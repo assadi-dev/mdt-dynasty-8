@@ -33,7 +33,7 @@ Frames at x 12520. The shell is copied from `Y69r3`. Administration is expanded 
 - `YylCe` (y 29923): the Admin-only **delete** modal, with mandatory reassignment of the members.
 - `T0x22a` was moved to x 14060 / y 26118 as "[Archive] … Liste en ligne (abandonnée)". It is the old inline-pills matrix.
 
-**The page is "Comptes", not "Membres"** (user correction). In that page you can create, delete and block a user account, change its password and assign a role. The catalog is `account:read|create|delete|block|reset-password|assign-role` (6). Total catalog 48. Admin sub-menu: Comptes / Rôles & permissions / Journal d'audit. The "Membres" tab inside the role editor still means the members holding that role.
+**The page is "Comptes", not "Membres"** (user correction). In that page you can create, delete and block a user account, change its password and assign a role. The catalog is `account:read|create|delete|block|reset-password|assign-role` (6). Total catalog 53 after adding Employés (`employee:*`, 5 actions, in Gestion de l'entreprise; see [[project-bo-employes]]). Admin sub-menu: Comptes / Rôles & permissions / Journal d'audit. The "Membres" tab inside the role editor still means the members holding that role.
 The user wants the Comptes page redesigned **without reusing the old page's layout**. They meant to attach a screenshot of the old page, but it was missing (the same cascade image was sent twice).
 
 The catalog keys shown are my proposal, not yet validated: dashboard, property, featured-property, gallery, sale-location, client, availability, team, accounting, supply, impound, member, role. The actions of Comptabilité, Fournitures and Fourrière are guesses.
