@@ -102342,7 +102342,7 @@
                                   "id": "lsDcw",
                                   "name": "Label",
                                   "fill": "$bo-muted",
-                                  "content": "Masquer les biens déjà placés",
+                                  "content": "Masquer les biens placés ailleurs",
                                   "fontFamily": "$font-bo",
                                   "fontSize": 11.5,
                                   "fontWeight": "normal"
@@ -102450,7 +102450,7 @@
                                       "id": "c3mzPs",
                                       "name": "Label",
                                       "fill": "$bo-muted",
-                                      "content": "Dans une autre catégorie",
+                                      "content": "Aussi dans une autre catégorie",
                                       "fontFamily": "$font-bo",
                                       "fontSize": 11,
                                       "fontWeight": "normal"
@@ -103336,15 +103336,12 @@
                                       "name": "Image",
                                       "width": "fill_container",
                                       "height": 92,
-                                      "fill": [
-                                        {
-                                          "type": "image",
-                                          "enabled": true,
-                                          "url": "images/generated-1788254404719.png",
-                                          "mode": "cover"
-                                        },
-                                        "#0B0908A6"
-                                      ],
+                                      "fill": {
+                                        "type": "image",
+                                        "enabled": true,
+                                        "url": "images/generated-1788254404719.png",
+                                        "mode": "cover"
+                                      },
                                       "padding": 8,
                                       "justifyContent": "space_between",
                                       "children": [
@@ -103353,9 +103350,9 @@
                                           "id": "XUEt4",
                                           "name": "Category Tag",
                                           "height": 22,
-                                          "fill": "#0B0908CC",
+                                          "fill": "#0B0908B3",
                                           "cornerRadius": 999,
-                                          "stroke": "#F2ECE126",
+                                          "stroke": "#F2ECE11F",
                                           "strokeWidth": 1,
                                           "padding": [
                                             0,
@@ -103368,7 +103365,7 @@
                                               "id": "AWqZ0",
                                               "name": "Label",
                                               "fill": "$bo-text",
-                                              "content": "Catégorie 02",
+                                              "content": "Aussi en 02",
                                               "fontFamily": "$font-bo",
                                               "fontSize": 10,
                                               "fontWeight": "600"
@@ -103407,7 +103404,7 @@
                                           "type": "text",
                                           "id": "l3SDfI",
                                           "name": "Name",
-                                          "fill": "$bo-muted",
+                                          "fill": "$lux-cream",
                                           "textGrowth": "fixed-width",
                                           "width": "fill_container",
                                           "content": "Penthouse Belvédère",
@@ -103438,15 +103435,12 @@
                                       "name": "Image",
                                       "width": "fill_container",
                                       "height": 92,
-                                      "fill": [
-                                        {
-                                          "type": "image",
-                                          "enabled": true,
-                                          "url": "images/generated-1788254061321.png",
-                                          "mode": "cover"
-                                        },
-                                        "#0B0908A6"
-                                      ],
+                                      "fill": {
+                                        "type": "image",
+                                        "enabled": true,
+                                        "url": "images/generated-1788254061321.png",
+                                        "mode": "cover"
+                                      },
                                       "padding": 8,
                                       "justifyContent": "space_between",
                                       "children": [
@@ -103455,9 +103449,9 @@
                                           "id": "nPDss",
                                           "name": "Category Tag",
                                           "height": 22,
-                                          "fill": "#0B0908CC",
+                                          "fill": "#0B0908B3",
                                           "cornerRadius": 999,
-                                          "stroke": "#F2ECE126",
+                                          "stroke": "#F2ECE11F",
                                           "strokeWidth": 1,
                                           "padding": [
                                             0,
@@ -103470,7 +103464,7 @@
                                               "id": "rUDOT",
                                               "name": "Label",
                                               "fill": "$bo-text",
-                                              "content": "Catégorie 02",
+                                              "content": "Aussi en 02",
                                               "fontFamily": "$font-bo",
                                               "fontSize": 10,
                                               "fontWeight": "600"
@@ -103509,7 +103503,7 @@
                                           "type": "text",
                                           "id": "H53Sj",
                                           "name": "Name",
-                                          "fill": "$bo-muted",
+                                          "fill": "$lux-cream",
                                           "textGrowth": "fixed-width",
                                           "width": "fill_container",
                                           "content": "Duplex Horizon",
@@ -103540,15 +103534,12 @@
                                       "name": "Image",
                                       "width": "fill_container",
                                       "height": 92,
-                                      "fill": [
-                                        {
-                                          "type": "image",
-                                          "enabled": true,
-                                          "url": "images/generated-1788265779848.png",
-                                          "mode": "cover"
-                                        },
-                                        "#0B0908A6"
-                                      ],
+                                      "fill": {
+                                        "type": "image",
+                                        "enabled": true,
+                                        "url": "images/generated-1788265779848.png",
+                                        "mode": "cover"
+                                      },
                                       "padding": 8,
                                       "justifyContent": "space_between",
                                       "children": [
@@ -103557,9 +103548,9 @@
                                           "id": "dNGkE",
                                           "name": "Category Tag",
                                           "height": 22,
-                                          "fill": "#0B0908CC",
+                                          "fill": "#0B0908B3",
                                           "cornerRadius": 999,
-                                          "stroke": "#F2ECE126",
+                                          "stroke": "#F2ECE11F",
                                           "strokeWidth": 1,
                                           "padding": [
                                             0,
@@ -103572,7 +103563,7 @@
                                               "id": "Xqx11",
                                               "name": "Label",
                                               "fill": "$bo-text",
-                                              "content": "Catégorie 02",
+                                              "content": "Aussi en 02",
                                               "fontFamily": "$font-bo",
                                               "fontSize": 10,
                                               "fontWeight": "600"
@@ -103611,7 +103602,7 @@
                                           "type": "text",
                                           "id": "Tpl5U",
                                           "name": "Name",
-                                          "fill": "$bo-muted",
+                                          "fill": "$lux-cream",
                                           "textGrowth": "fixed-width",
                                           "width": "fill_container",
                                           "content": "Penthouse Odéon",
@@ -103651,15 +103642,12 @@
                                       "name": "Image",
                                       "width": "fill_container",
                                       "height": 92,
-                                      "fill": [
-                                        {
-                                          "type": "image",
-                                          "enabled": true,
-                                          "url": "images/generated-1788254404742.png",
-                                          "mode": "cover"
-                                        },
-                                        "#0B0908A6"
-                                      ],
+                                      "fill": {
+                                        "type": "image",
+                                        "enabled": true,
+                                        "url": "images/generated-1788254404742.png",
+                                        "mode": "cover"
+                                      },
                                       "padding": 8,
                                       "justifyContent": "space_between",
                                       "children": [
@@ -103668,9 +103656,9 @@
                                           "id": "JPEpj",
                                           "name": "Category Tag",
                                           "height": 22,
-                                          "fill": "#0B0908CC",
+                                          "fill": "#0B0908B3",
                                           "cornerRadius": 999,
-                                          "stroke": "#F2ECE126",
+                                          "stroke": "#F2ECE11F",
                                           "strokeWidth": 1,
                                           "padding": [
                                             0,
@@ -103683,7 +103671,7 @@
                                               "id": "EhNGP",
                                               "name": "Label",
                                               "fill": "$bo-text",
-                                              "content": "Catégorie 02",
+                                              "content": "Aussi en 02",
                                               "fontFamily": "$font-bo",
                                               "fontSize": 10,
                                               "fontWeight": "600"
@@ -103722,7 +103710,7 @@
                                           "type": "text",
                                           "id": "AdyIf",
                                           "name": "Name",
-                                          "fill": "$bo-muted",
+                                          "fill": "$lux-cream",
                                           "textGrowth": "fixed-width",
                                           "width": "fill_container",
                                           "content": "Loft Atelier Sud",
@@ -103753,15 +103741,12 @@
                                       "name": "Image",
                                       "width": "fill_container",
                                       "height": 92,
-                                      "fill": [
-                                        {
-                                          "type": "image",
-                                          "enabled": true,
-                                          "url": "images/generated-1788254062095.png",
-                                          "mode": "cover"
-                                        },
-                                        "#0B0908A6"
-                                      ],
+                                      "fill": {
+                                        "type": "image",
+                                        "enabled": true,
+                                        "url": "images/generated-1788254062095.png",
+                                        "mode": "cover"
+                                      },
                                       "padding": 8,
                                       "justifyContent": "space_between",
                                       "children": [
@@ -103770,9 +103755,9 @@
                                           "id": "IpdEX",
                                           "name": "Category Tag",
                                           "height": 22,
-                                          "fill": "#0B0908CC",
+                                          "fill": "#0B0908B3",
                                           "cornerRadius": 999,
-                                          "stroke": "#F2ECE126",
+                                          "stroke": "#F2ECE11F",
                                           "strokeWidth": 1,
                                           "padding": [
                                             0,
@@ -103785,7 +103770,7 @@
                                               "id": "prc82",
                                               "name": "Label",
                                               "fill": "$bo-text",
-                                              "content": "Catégorie 03",
+                                              "content": "Aussi en 03",
                                               "fontFamily": "$font-bo",
                                               "fontSize": 10,
                                               "fontWeight": "600"
@@ -103824,7 +103809,7 @@
                                           "type": "text",
                                           "id": "lzTLw",
                                           "name": "Name",
-                                          "fill": "$bo-muted",
+                                          "fill": "$lux-cream",
                                           "textGrowth": "fixed-width",
                                           "width": "fill_container",
                                           "content": "Maison Perrine",
@@ -103855,15 +103840,12 @@
                                       "name": "Image",
                                       "width": "fill_container",
                                       "height": 92,
-                                      "fill": [
-                                        {
-                                          "type": "image",
-                                          "enabled": true,
-                                          "url": "images/generated-1788254061626.png",
-                                          "mode": "cover"
-                                        },
-                                        "#0B0908A6"
-                                      ],
+                                      "fill": {
+                                        "type": "image",
+                                        "enabled": true,
+                                        "url": "images/generated-1788254061626.png",
+                                        "mode": "cover"
+                                      },
                                       "padding": 8,
                                       "justifyContent": "space_between",
                                       "children": [
@@ -103872,9 +103854,9 @@
                                           "id": "P7Mn5N",
                                           "name": "Category Tag",
                                           "height": 22,
-                                          "fill": "#0B0908CC",
+                                          "fill": "#0B0908B3",
                                           "cornerRadius": 999,
-                                          "stroke": "#F2ECE126",
+                                          "stroke": "#F2ECE11F",
                                           "strokeWidth": 1,
                                           "padding": [
                                             0,
@@ -103887,7 +103869,7 @@
                                               "id": "hM47Z",
                                               "name": "Label",
                                               "fill": "$bo-text",
-                                              "content": "Catégorie 03",
+                                              "content": "Aussi en 03",
                                               "fontFamily": "$font-bo",
                                               "fontSize": 10,
                                               "fontWeight": "600"
@@ -103926,7 +103908,7 @@
                                           "type": "text",
                                           "id": "yb9v0",
                                           "name": "Name",
-                                          "fill": "$bo-muted",
+                                          "fill": "$lux-cream",
                                           "textGrowth": "fixed-width",
                                           "width": "fill_container",
                                           "content": "Maison Bluv Est",
@@ -103957,15 +103939,12 @@
                                       "name": "Image",
                                       "width": "fill_container",
                                       "height": 92,
-                                      "fill": [
-                                        {
-                                          "type": "image",
-                                          "enabled": true,
-                                          "url": "images/generated-1788265779996.png",
-                                          "mode": "cover"
-                                        },
-                                        "#0B0908A6"
-                                      ],
+                                      "fill": {
+                                        "type": "image",
+                                        "enabled": true,
+                                        "url": "images/generated-1788265779996.png",
+                                        "mode": "cover"
+                                      },
                                       "padding": 8,
                                       "justifyContent": "space_between",
                                       "children": [
@@ -103974,9 +103953,9 @@
                                           "id": "qT5aP",
                                           "name": "Category Tag",
                                           "height": 22,
-                                          "fill": "#0B0908CC",
+                                          "fill": "#0B0908B3",
                                           "cornerRadius": 999,
-                                          "stroke": "#F2ECE126",
+                                          "stroke": "#F2ECE11F",
                                           "strokeWidth": 1,
                                           "padding": [
                                             0,
@@ -103989,7 +103968,7 @@
                                               "id": "VZVr1",
                                               "name": "Label",
                                               "fill": "$bo-text",
-                                              "content": "Catégorie 03",
+                                              "content": "Aussi en 03",
                                               "fontFamily": "$font-bo",
                                               "fontSize": 10,
                                               "fontWeight": "600"
@@ -104028,7 +104007,7 @@
                                           "type": "text",
                                           "id": "ZjOro",
                                           "name": "Name",
-                                          "fill": "$bo-muted",
+                                          "fill": "$lux-cream",
                                           "textGrowth": "fixed-width",
                                           "width": "fill_container",
                                           "content": "Hôtel Vasseur",
@@ -104059,15 +104038,12 @@
                                       "name": "Image",
                                       "width": "fill_container",
                                       "height": 92,
-                                      "fill": [
-                                        {
-                                          "type": "image",
-                                          "enabled": true,
-                                          "url": "images/generated-1788265780395.png",
-                                          "mode": "cover"
-                                        },
-                                        "#0B0908A6"
-                                      ],
+                                      "fill": {
+                                        "type": "image",
+                                        "enabled": true,
+                                        "url": "images/generated-1788265780395.png",
+                                        "mode": "cover"
+                                      },
                                       "padding": 8,
                                       "justifyContent": "space_between",
                                       "children": [
@@ -104076,9 +104052,9 @@
                                           "id": "U0kMBB",
                                           "name": "Category Tag",
                                           "height": 22,
-                                          "fill": "#0B0908CC",
+                                          "fill": "#0B0908B3",
                                           "cornerRadius": 999,
-                                          "stroke": "#F2ECE126",
+                                          "stroke": "#F2ECE11F",
                                           "strokeWidth": 1,
                                           "padding": [
                                             0,
@@ -104091,7 +104067,7 @@
                                               "id": "Mf9pu",
                                               "name": "Label",
                                               "fill": "$bo-text",
-                                              "content": "Catégorie 03",
+                                              "content": "Aussi en 03",
                                               "fontFamily": "$font-bo",
                                               "fontSize": 10,
                                               "fontWeight": "600"
@@ -104130,7 +104106,7 @@
                                           "type": "text",
                                           "id": "lp95t",
                                           "name": "Name",
-                                          "fill": "$bo-muted",
+                                          "fill": "$lux-cream",
                                           "textGrowth": "fixed-width",
                                           "width": "fill_container",
                                           "content": "Maison des Remparts",
