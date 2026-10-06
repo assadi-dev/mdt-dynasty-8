@@ -46,7 +46,9 @@
       "Bash(sleep 1; cp /Users/assadi/.claude/projects/-Users-assadi-Projects-Next-dynasty-8/memory/project_bo_trombinoscope.md /Users/assadi/Projects/Next/dynasty-8/maquette/decisions/bo-trombinoscope.md && ls /Users/assadi/Projects/Next/dynasty-8/maquette/decisions)",
       "Bash(cp /Users/assadi/.claude/projects/-Users-assadi-Projects-Next-dynasty-8/memory/project_bo_biens_exception.md /Users/assadi/Projects/Next/dynasty-8/maquette/decisions/bo-biens-exception.md)",
       "Bash(cp /Users/assadi/.claude/projects/-Users-assadi-Projects-Next-dynasty-8/memory/project_bo_galerie.md /Users/assadi/Projects/Next/dynasty-8/maquette/decisions/bo-galerie.md)",
-      "Bash(python3 - /Users/assadi/.claude/projects/-Users-assadi-Projects-Next-dynasty-8/memory/project_bo_galerie.md)"
+      "Bash(python3 - /Users/assadi/.claude/projects/-Users-assadi-Projects-Next-dynasty-8/memory/project_bo_galerie.md)",
+      "Bash(npx ctx7@latest library \"Better Auth\" \"admin plugin access control custom roles permissions dynamic roles\")",
+      "Bash(cp /Users/assadi/.claude/projects/-Users-assadi-Projects-Next-dynasty-8/memory/project_bo_rbac.md /Users/assadi/Projects/Next/dynasty-8/maquette/decisions/bo-rbac.md)"
     ],
     "additionalDirectories": [
       "/private/tmp/claude-501/-Users-assadi-Projects-Next-dorset-dream-agency/9e77c025-35d8-4c1a-9480-fa81e479b584/images",
