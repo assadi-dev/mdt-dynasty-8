@@ -16,10 +16,33 @@
       "Bash(grep -n -A8 '\"pencil\"' ~/.claude.json /Users/assadi/Projects/Next/dynasty-8/.mcp.json 2>/dev/null | head -40)",
       "Read(//Users/assadi/**)",
       "Bash(ls ~/.pencil/mcp/)",
-      "Read(//Users/assadi/.pencil/mcp/**)"
+      "Read(//Users/assadi/.pencil/mcp/**)",
+      "Bash(ls /Applications | grep -i -E 'pencil|antigravity|pen'; ls ~/.pencil/mcp/ 2>/dev/null; ps aux | grep -i -E 'antigravity|pencil' | grep -v grep | head -5 | cut -c1-200)",
+      "Read(//Users/assadi/.pencil/mcp/antigravity_ide/**)",
+      "Read(//Users/assadi/.pencil/**)",
+      "Read(//Users/assadi/.pencil/mcp/antigravity_ide/out/**)",
+      "Bash(ls -la ~/.pencil/socket ~/.pencil/documents | head -20; ls ~/.vscode/extensions 2>/dev/null | grep -i pencil; ls ~/.antigravity*/extensions 2>/dev/null | grep -i pencil)",
+      "Read(//Users/assadi/.pencil/socket/**)",
+      "Read(//Users/assadi/.vscode/extensions/**)",
+      "Bash(L=\"$HOME/Library/Application Support/Antigravity IDE/logs/20261006T175403\"; ls -R \"$L\" | head -40; grep -rl -i \"highagency\\\\|pencildev\" \"$L\" | head)",
+      "Read(//Users/assadi/Library/Application Support/Antigravity IDE/logs/20261006T175403/**)",
+      "Read(//Users/assadi/Library/Application Support/Antigravity IDE/logs/**)",
+      "Read(//Users/assadi/Library/Application Support/Antigravity IDE/User/**)",
+      "Read(//Users/assadi/Library/Application Support/Antigravity IDE/User/globalStorage/**)",
+      "Bash(L=\"$HOME/Library/Application Support/Antigravity IDE/logs\"; grep -i pencil \"$L/20261006T155315/window1/exthost/exthost.log\" | tail -8 | cut -c1-250; echo ---; ls \"$L/20261006T155426\"; ls \"$L/20261006T155426\"/window*/exthost 2>/dev/null; grep -i -E \"pencil|error\" \"$L/20261006T155426\"/window*/exthost/exthost.log 2>/dev/null | tail -10 | cut -c1-250)",
+      "Read(//Users/assadi/Library/Application Support/Antigravity IDE/logs/20261006T155315/window1/exthost/**)",
+      "Bash(tail -40 \"$HOME/Library/Application Support/Antigravity IDE/logs/20261006T155426/window1/exthost/output_logging_20261006T155858/1-pen.dev.log\" | cut -c1-260)",
+      "Read(//Users/assadi/Library/Application Support/Antigravity IDE/logs/20261006T155426/window1/exthost/output_logging_20261006T155858/**)",
+      "Bash(grep -n -i -E \"mcp|socket|server|dispos|close|error|connect\" \"$HOME/Library/Application Support/Antigravity IDE/logs/20261006T155426/window1/exthost/output_logging_20261006T155858/1-pen.dev.log\" | grep -v \"update\\\\|extension version\" | tail -30 | cut -c1-260)",
+      "Bash(ps -o pid,lstart,command -ax)",
+      "Bash(F=\"$HOME/Library/Application Support/Antigravity IDE/logs/20261006T155426/window1/exthost/output_logging_20261006T155858/1-pen.dev.log\"; sed -n '700,770p' \"$F\" | grep -v \"Registering\" | cut -c1-260; grep -n -i -E \"listen|path|port|\\\\.sock\" \"$F\" | head -10 | cut -c1-260)",
+      "Bash(mkdir -p /Users/assadi/Projects/Next/dynasty-8/maquette/images/trombinoscope)",
+      "Bash(mv /Users/assadi/Projects/Next/dynasty-8/generated.png /Users/assadi/Projects/Next/dynasty-8/maquette/images/trombinoscope/bad-leon.png)",
+      "Bash(cd /Users/assadi/Projects/Next/dynasty-8/maquette/images && mv generated.png trombinoscope/lyons-romy.png && ls trombinoscope)"
     ],
     "additionalDirectories": [
-      "/private/tmp/claude-501/-Users-assadi-Projects-Next-dorset-dream-agency/9e77c025-35d8-4c1a-9480-fa81e479b584/images"
+      "/private/tmp/claude-501/-Users-assadi-Projects-Next-dorset-dream-agency/9e77c025-35d8-4c1a-9480-fa81e479b584/images",
+      "/Users/assadi/Projects/Next/dynasty-8/maquette/images"
     ]
   }
 }
