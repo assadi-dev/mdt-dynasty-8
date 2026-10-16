@@ -9,7 +9,7 @@ const RATE_LIMITED_STATUS = 429
 // de session de `lib/auth.ts` (`AUTH_ERROR`). Importer `AUTH_ERROR` ici embarquerait le
 // serveur d'auth dans le bundle navigateur : on reprend les valeurs.
 const ERROR_MESSAGES: Record<string, string> = {
-  INVALID_EMAIL_OR_PASSWORD: "Identifiant ou mot de passe incorrect.",
+  INVALID_EMAIL_OR_PASSWORD: "Email ou mot de passe incorrect.",
   ACCOUNT_BLOCKED: "Ce compte est bloqué. Contactez un responsable.",
   ACCOUNT_ARCHIVED: "Ce compte n'existe plus.",
 }

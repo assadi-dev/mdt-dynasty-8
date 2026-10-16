@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils"
 
 import { FieldError } from "./field-error"
 
-type InputFieldProps<TValues extends FieldValues> = Omit<
+export type InputFieldProps<TValues extends FieldValues> = Omit<
   React.ComponentProps<"input">,
   "name" | "value" | "defaultValue" | "onChange" | "onBlur" | "ref" | "id"
 > & {
@@ -27,13 +27,18 @@ type InputFieldProps<TValues extends FieldValues> = Omit<
   id?: string
   labelClassName?: string
   errorClassName?: string
+  // Réécrit la saisie au fil de l'eau (ex. forcer les minuscules) : le champ affiche et
+  // enregistre la valeur transformée, collage compris. Pensé pour une transformation qui
+  // garde la longueur du texte (casse…) : le curseur reste où il était.
+  transform?: (value: string) => string
 }
 
 // Champ complet branché sur React Hook Form : label, input, message d'erreur animé.
 // Il lit sa valeur et son erreur dans `control` (aucun `register` à étaler) et pose les
 // attributs d'accessibilité (`htmlFor`, `aria-invalid`, `aria-describedby`).
-// `type="password"` ajoute le bouton afficher / masquer. `className` s'applique à l'input ;
-// toutes les autres props natives d'un `<input>` sont transmises.
+// `type="password"` ajoute le bouton afficher / masquer. `transform` réécrit la saisie.
+// `className` s'applique à l'input ; toutes les autres props natives d'un `<input>` sont
+// transmises.
 //
 //   <InputField control={form.control} name="email" label="Email" type="email" />
 //   <InputField control={form.control} name="password" label="Mot de passe" type="password" />
@@ -49,6 +54,7 @@ export function InputField<TValues extends FieldValues>({
   className,
   labelClassName,
   errorClassName,
+  transform,
   ...inputProps
 }: InputFieldProps<TValues>) {
   const generatedId = useId()
@@ -81,7 +87,25 @@ export function InputField<TValues extends FieldValues>({
                 name={field.name}
                 ref={field.ref}
                 value={field.value ?? ""}
-                onChange={field.onChange}
+                onChange={(event) => {
+                  if (!transform) return field.onChange(event)
+                  const input = event.currentTarget
+                  const next = transform(input.value)
+                  if (next !== input.value) {
+                    // On corrige le DOM avant que React ne le fasse : réécrit après coup,
+                    // il renverrait le curseur en fin de champ à chaque lettre corrigée.
+                    const { selectionStart, selectionEnd } = input
+                    input.value = next
+                    try {
+                      if (selectionStart !== null && selectionEnd !== null) {
+                        input.setSelectionRange(selectionStart, selectionEnd)
+                      }
+                    } catch {
+                      // Types sans sélection (`email`, `number`) : le curseur passe en fin.
+                    }
+                  }
+                  field.onChange(next)
+                }}
                 onBlur={field.onBlur}
                 type={isPassword && revealed ? "text" : type}
                 aria-invalid={!!message}

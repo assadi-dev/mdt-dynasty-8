@@ -1,8 +1,13 @@
 import { z } from "zod"
 
 import { RoleSchema } from "@/features/roles/dto/schema"
+import {
+  MIN_PASSWORD_LENGTH,
+  PASSWORD_TOO_SHORT_MESSAGE,
+} from "@/lib/password-policy"
 
-export const LOGIN_DOMAIN = "@dynasty8.us"
+// Un email libre : seul le format est validé, aucune contrainte de domaine.
+export const EMAIL_INVALID_MESSAGE = "Adresse email invalide."
 
 export const CurrentUserSchema = z.object({
   id: z.string(),
@@ -16,14 +21,12 @@ export type CurrentUser = z.infer<typeof CurrentUserSchema>
 
 export const bootstrapAdminSchema = z.object({
   name: z.string().trim().min(1),
-  email: z
-    .email()
-    .toLowerCase()
-    .refine((email) => email.endsWith(LOGIN_DOMAIN), {
-      message: `L'identifiant doit se terminer par ${LOGIN_DOMAIN}.`,
-    }),
+  email: z.email(EMAIL_INVALID_MESSAGE).toLowerCase(),
   // Absent : un mot de passe temporaire est généré et le changement est forcé.
-  password: z.string().min(12).optional(),
+  password: z
+    .string()
+    .min(MIN_PASSWORD_LENGTH, PASSWORD_TOO_SHORT_MESSAGE)
+    .optional(),
 })
 
 export type BootstrapAdminDto = z.infer<typeof bootstrapAdminSchema>

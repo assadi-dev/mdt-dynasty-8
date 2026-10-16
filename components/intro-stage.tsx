@@ -6,7 +6,7 @@ import { useRef } from "react"
 
 import { cn } from "@/lib/utils"
 
-import { INTRO_CARD_AT, INTRO_CARD_DURATION } from "../services/animation"
+import { INTRO_CARD_AT, INTRO_CARD_DURATION } from "@/lib/animation"
 
 gsap.registerPlugin(useGSAP)
 

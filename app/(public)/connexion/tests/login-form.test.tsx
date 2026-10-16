@@ -42,9 +42,7 @@ test("bloque l'envoi et affiche les erreurs de champ", async () => {
 
   // Présence seulement : les messages apparaissent en fondu (`opacity: 0` au départ),
   // leur visibilité à l'écran est vérifiée dans `connexion.e2e.ts`.
-  expect(
-    await screen.findByText("Saisissez votre identifiant.")
-  ).toBeInTheDocument()
+  expect(await screen.findByText("Saisissez votre email.")).toBeInTheDocument()
   expect(screen.getByText("Saisissez votre mot de passe.")).toBeInTheDocument()
   expect(signInEmail).not.toHaveBeenCalled()
 })
@@ -98,8 +96,32 @@ test("affiche l'erreur serveur et vide le mot de passe", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Se connecter" }))
 
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Identifiant ou mot de passe incorrect."
+    "Email ou mot de passe incorrect."
   )
   expect(screen.getByLabelText("Mot de passe")).toHaveValue("")
   expect(router.replace).not.toHaveBeenCalled()
+})
+
+test("force les minuscules dans le champ email et à l'envoi", async () => {
+  signInEmail.mockResolvedValue({
+    data: { user: { mustChangePassword: false } },
+    error: null,
+  })
+  render(<LoginForm />)
+
+  fireEvent.change(screen.getByLabelText("Email"), {
+    target: { value: "Jean.DUPONT@Dynasty8.US" },
+  })
+  expect(screen.getByLabelText("Email")).toHaveValue("jean.dupont@dynasty8.us")
+
+  fireEvent.change(screen.getByLabelText("Mot de passe"), {
+    target: { value: "mot-de-passe-12345" },
+  })
+  fireEvent.click(screen.getByRole("button", { name: "Se connecter" }))
+
+  await waitFor(() =>
+    expect(signInEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ email: "jean.dupont@dynasty8.us" })
+    )
+  )
 })

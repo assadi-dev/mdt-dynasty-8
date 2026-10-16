@@ -122,3 +122,33 @@ test("le champ mot de passe se démasque, pas le champ email", () => {
     1
   )
 })
+
+function TransformHarness({
+  onValid,
+}: {
+  onValid: (values: { code: string }) => void
+}) {
+  const form = useForm<{ code: string }>({ defaultValues: { code: "" } })
+  return (
+    <form onSubmit={form.handleSubmit(onValid)}>
+      <InputField
+        control={form.control}
+        name="code"
+        label="Code"
+        transform={(value) => value.toUpperCase()}
+      />
+      <button type="submit">Envoyer</button>
+    </form>
+  )
+}
+
+test("`transform` réécrit la saisie : affichée et enregistrée transformée", async () => {
+  const onValid = vi.fn()
+  render(<TransformHarness onValid={onValid} />)
+  fireEvent.change(screen.getByLabelText("Code"), { target: { value: "ab-c" } })
+  expect(screen.getByLabelText("Code")).toHaveValue("AB-C")
+
+  fireEvent.click(screen.getByRole("button", { name: "Envoyer" }))
+  await waitFor(() => expect(onValid).toHaveBeenCalledTimes(1))
+  expect(onValid.mock.calls[0][0]).toEqual({ code: "AB-C" })
+})

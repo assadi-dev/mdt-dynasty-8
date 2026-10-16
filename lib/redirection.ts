@@ -25,6 +25,17 @@ export async function redirectIfNoAdminAccount(): Promise<void> {
     redirect(ROUTES.createAdmin)
 }
 
+// Garde inverse, pour le layout de la création du premier Admin : la page n'existe que
+// tant qu'aucun compte Admin (rôle `system`) n'est en base ; dès qu'il y en a un, on
+// renvoie vers la connexion. Même règle de cache que `redirectIfNoAdminAccount`.
+// Défense en profondeur : `AccountsServicesImpl.bootstrapAdmin` refuse aussi s'il existe
+// déjà un Admin, la garde ne remplace pas ce contrôle.
+export async function redirectIfAdminAccountExists(): Promise<void> {
+    await connection()
+    if (!(await AccountsServicesImpl.hasAdminAccount())) return
+    redirect(ROUTES.signIn)
+}
+
 
 export async function redirectNoAdmin(): Promise<void> {
     const session = await auth.api.getSession({ headers: await headers() })

@@ -1,12 +1,21 @@
 import { expect, test } from "@playwright/test"
 
+import {
+  adminAccountExists,
+  NO_ADMIN_REASON,
+} from "@/tests/helpers/admin-state"
+
 test("le back-office redirige vers la connexion sans session", async ({
   page,
+  request,
 }) => {
-  await page.goto("/tableau-de-bord/comptes")
+  // Sans Admin, la chaîne continue jusqu'à `/creer-admin` : ce test ne s'applique pas.
+  test.skip(!(await adminAccountExists(request)), NO_ADMIN_REASON)
+  // Le proxy protège `/dashboard/*` (cf. `matcher` de `proxy.ts`) et garde la destination.
+  await page.goto("/dashboard/comptes")
   const url = new URL(page.url())
   expect(url.pathname).toBe("/connexion")
-  expect(url.searchParams.get("callbackUrl")).toBe("/tableau-de-bord/comptes")
+  expect(url.searchParams.get("callbackUrl")).toBe("/dashboard/comptes")
 })
 
 test("l'API d'auth répond", async ({ request }) => {

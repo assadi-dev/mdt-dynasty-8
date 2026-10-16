@@ -164,7 +164,7 @@ besoin, jamais de dossier vide.
 
 ### Authentification et RBAC — implémentation
 
-- **Better Auth** (`lib/auth.ts`) : email + mot de passe (12 car. min.), `disableSignUp`,
+- **Better Auth** (`lib/auth.ts`) : email + mot de passe (8 car. min., aucune autre règle de composition ; `lib/password-policy.ts`), `disableSignUp`,
   cookies préfixés `dynasty8`, rate limit en base (connexion : 5/min), route
   `app/api/auth/[...all]`. Client navigateur : `lib/auth-client.ts`.
 - Champs ajoutés à `user` : `roleId`, `banned`, `banReason`, `banExpires`,
@@ -187,12 +187,16 @@ besoin, jamais de dossier vide.
   `/changer-mot-de-passe` restent à créer.
 - **Premier Admin** : `SEED_ADMIN_EMAIL=… pnpm db:seed` ; sans `SEED_ADMIN_PASSWORD`, un mot
   de passe temporaire est affiché une fois et son changement est forcé. Refusé si un Admin
-  existe déjà.
+  existe déjà. Alternative : la page `/creer-admin` (`app/(setup)/`, hors `(public)`),
+  accessible **uniquement tant qu'aucun compte de rôle `system` n'existe** (sinon retour à
+  `/connexion`) ; en sens inverse, `(public)` renvoie vers elle tant qu'il n'y a pas d'Admin
+  (`redirectIfNoAdminAccount` / `redirectIfAdminAccountExists`, `lib/redirection.ts`).
+  L'email du premier Admin est libre (format email seulement, forcé en minuscules).
 
 ### Comptes et employés
 
 - **Employé** = fiche RH (nom, prénom, secteurs, IBAN, téléphone, genre, photo 3:4).
-  **Compte** = son login optionnel (0..1). Login au format `prenom.nom@dynasty8.us`.
+  **Compte** = son login optionnel (0..1). Login = email en minuscules ; convention des comptes employés : `prenom.nom@dynasty8.us`.
 - **Bloquer** (action normale) : motif + durée obligatoires, déblocage auto, coupe les sessions.
 - **Supprimer** = archiver + anonymiser : identité/login/mdp effacés ; ventes, biens, clients
   et journal d'audit conservés et rattachés à « Compte supprimé #000X ».

@@ -76,7 +76,11 @@ défini, il crée aussi le premier compte Admin :
   dans le terminal et son changement est forcé à la première connexion ;
 - le seed est idempotent et refuse de créer un Admin s'il en existe déjà un.
 
-Les identifiants de connexion ont la forme `prenom.nom@dynasty8.us`.
+Sans seed, la page `/creer-admin` permet de créer le premier Admin depuis le navigateur ;
+elle n'est accessible que tant qu'aucun Admin n'existe.
+
+L'email du premier Admin est libre (format email seulement, toujours en minuscules). Pour
+les comptes employés, la convention est `prenom.nom@dynasty8.us`.
 
 ---
 

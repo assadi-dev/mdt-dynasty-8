@@ -46,7 +46,7 @@ describe("resolveCallbackUrl", () => {
 describe("loginErrorMessage", () => {
   test("traduit les codes connus", () => {
     expect(loginErrorMessage({ code: "INVALID_EMAIL_OR_PASSWORD" })).toBe(
-      "Identifiant ou mot de passe incorrect."
+      "Email ou mot de passe incorrect."
     )
     expect(loginErrorMessage({ message: "ACCOUNT_BLOCKED" })).toMatch(/bloqué/)
     expect(loginErrorMessage({ message: "ACCOUNT_ARCHIVED" })).toMatch(
@@ -108,7 +108,7 @@ describe("signInWithEmail", () => {
     })
     expect(await signInWithEmail(values, undefined)).toEqual({
       ok: false,
-      message: "Identifiant ou mot de passe incorrect.",
+      message: "Email ou mot de passe incorrect.",
     })
   })
 

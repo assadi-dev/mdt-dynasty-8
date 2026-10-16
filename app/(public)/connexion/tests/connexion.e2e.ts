@@ -1,6 +1,11 @@
 import { expect, test, type Page } from "@playwright/test"
 
-const INVALID_CREDENTIALS_MESSAGE = "Identifiant ou mot de passe incorrect."
+import { requireAdminAccount } from "@/tests/helpers/admin-state"
+
+// Sans compte Admin en base, `/connexion` renvoie vers `/creer-admin` : rien à tester ici.
+requireAdminAccount(true)
+
+const INVALID_CREDENTIALS_MESSAGE = "Email ou mot de passe incorrect."
 
 // Réponse de Better Auth pour un mauvais identifiant. Les tests d'animation la simulent
 // : `/sign-in/email` est limité à 5 requêtes par minute, des échecs répétés rendraient la
@@ -62,7 +67,7 @@ test("un envoi vide affiche les erreurs sans appeler l'API", async ({
   await page.goto("/connexion")
   await page.getByRole("button", { name: "Se connecter" }).click()
 
-  await expect(page.getByText("Saisissez votre identifiant.")).toBeVisible()
+  await expect(page.getByText("Saisissez votre email.")).toBeVisible()
   await expect(page.getByText("Saisissez votre mot de passe.")).toBeVisible()
   expect(apiCalled).toBe(false)
 })
@@ -126,6 +131,32 @@ test("le bouton œil reste immobile, seule son icône apparaît en fondu au clic
   const icon = toggle.locator("span")
   await expect(icon).toHaveCSS("animation-name", "enter")
   await expect(icon).toHaveCSS("opacity", "1")
+})
+
+test("l'email est forcé en minuscules à la saisie et à l'envoi", async ({
+  page,
+}) => {
+  let sentEmail: string | undefined
+  await page.route("**/api/auth/sign-in/email", (route) => {
+    sentEmail = route.request().postDataJSON().email
+    return route.fulfill({
+      status: 401,
+      contentType: "application/json",
+      body: JSON.stringify({ code: "INVALID_EMAIL_OR_PASSWORD", message: "x" }),
+    })
+  })
+  await page.goto("/connexion")
+
+  const email = page.getByLabel("Email")
+  await email.pressSequentially("Jean.DUPONT@Dynasty8.US")
+  await expect(email).toHaveValue("jean.dupont@dynasty8.us")
+
+  await page
+    .getByLabel("Mot de passe", { exact: true })
+    .fill("mot-de-passe-incorrect")
+  await page.getByRole("button", { name: "Se connecter" }).click()
+  await expect(page.getByText(INVALID_CREDENTIALS_MESSAGE)).toBeVisible()
+  expect(sentEmail).toBe("jean.dupont@dynasty8.us")
 })
 
 test.describe("animations", () => {

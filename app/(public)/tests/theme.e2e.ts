@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test"
 
+import { requireAdminAccount } from "@/tests/helpers/admin-state"
+
+// `/connexion` n'est servie que si un compte Admin existe.
+requireAdminAccount(true)
+
 // Le layout public pose le thème V4 « lux » (maquette/design-tokens-v4.md).
 test("les pages publiques utilisent le thème lux", async ({ page }) => {
   await page.goto("/connexion")

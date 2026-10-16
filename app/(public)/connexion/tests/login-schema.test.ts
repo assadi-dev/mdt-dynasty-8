@@ -24,7 +24,7 @@ describe("loginSchema", () => {
   test("refuse un email vide avec un message dédié", () => {
     const result = loginSchema.safeParse({ ...valid, email: "   " })
     expect(!result.success && result.error.issues[0].message).toBe(
-      "Saisissez votre identifiant."
+      "Saisissez votre email."
     )
   })
 
@@ -39,6 +39,20 @@ describe("loginSchema", () => {
     expect(!result.success && result.error.issues[0].message).toBe(
       "Saisissez votre mot de passe."
     )
+  })
+
+  test("normalise l'email : espaces retirés, minuscules", () => {
+    const result = loginSchema.safeParse({
+      ...valid,
+      email: "  Jean.Dupont@Dynasty8.US ",
+    })
+    expect(result.success && result.data.email).toBe("jean.dupont@dynasty8.us")
+  })
+
+  test("n'impose aucun domaine à la connexion", () => {
+    expect(
+      loginSchema.safeParse({ ...valid, email: "admin@gmail.com" }).success
+    ).toBe(true)
   })
 
   test("n'impose pas la longueur minimale à la connexion", () => {

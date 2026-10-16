@@ -181,7 +181,7 @@ describe("bootstrapAdmin", () => {
     await expect(
       AccountsServicesImpl.bootstrapAdmin({
         name: "Admin",
-        email: "admin@gmail.com",
+        email: "pas-un-email",
       })
     ).rejects.toBeInstanceOf(ValidationError)
     expect(write.createWithPassword).not.toHaveBeenCalled()

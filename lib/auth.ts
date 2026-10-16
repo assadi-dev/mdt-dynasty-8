@@ -9,6 +9,7 @@ import { db } from "@/db"
 import * as schema from "@/db/schemas"
 import type { UserSqlInfer } from "@/db/schemas"
 import { AUTH_COOKIE_PREFIX } from "@/lib/auth-cookie"
+import { MIN_PASSWORD_LENGTH } from "@/lib/password-policy"
 
 type AccountStatus = Pick<UserSqlInfer, "banned" | "banExpires" | "archivedAt">
 
@@ -37,7 +38,7 @@ export const auth = betterAuth({
     enabled: true,
     // Pas d'inscription publique : les comptes sont créés par un membre qui a `account:create`.
     disableSignUp: true,
-    minPasswordLength: 12,
+    minPasswordLength: MIN_PASSWORD_LENGTH,
     revokeSessionsOnPasswordReset: true,
   },
 
