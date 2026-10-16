@@ -4,10 +4,11 @@
 feature dans `features/`.** Elle complète `convention-code.md` (structure des pages `app/`) :
 celle-ci couvre le côté page/UI, celle-ci couvre le côté logique métier/backend.
 
-Ce document fait foi tant qu'aucune feature de Dynasty 8 n'est implémentée ; la première
-feature complète (voir section 6) deviendra la référence canonique. Les noms d'exemple
-(`Prospect`, `Search`, `LeadFinder`…) viennent du projet d'origine de cette convention et
-ne sont là que pour illustrer le nommage.
+Référence canonique : `features/roles/` et `features/accounts/` (premières features de
+Dynasty 8, avec tests). Les noms d'exemple (`Prospect`, `Search`, `LeadFinder`…) viennent
+du projet d'origine de cette convention et ne sont là que pour illustrer le nommage.
+Le préfixe des objets reprend le nom du dossier : `features/roles/` →
+`RolesServicesImpl`, `IRolesReadRepository`, `rolesValidator`.
 
 ---
 
@@ -21,8 +22,13 @@ ne sont là que pour illustrer le nommage.
 | `features/<feature>/` | règles métier, validation Zod, contrats, accès aux données (Drizzle, S3) | JSX, hooks React, état UI |
 | `app/<page>/` | UI de la page (`convention-code.md`), server actions qui appellent `services.ts` | règle métier, accès `@/db` |
 | `components/` | composants UI partagés (shadcn, providers) | logique métier |
-| `lib/` | infrastructure technique transverse (`utils`, `query-client`, futurs clients S3/auth) | règle métier |
-| `database/drizzle/` | client `db` (`@/db`), schémas (`@/db/schemas`), migrations | logique métier |
+| `lib/` | infrastructure technique transverse (`utils`, `query-client`, `auth`, `errors`, `routes`, futur client S3) | règle métier |
+| `core/` | configuration transverse : `env.ts` (`ENV` validé par Zod), `params.ts` | logique métier |
+| `database/drizzle/` | client `db` (`@/db`), schémas (`@/db/schemas`), `utils/timestamps`, migrations, seed | logique métier |
+
+**Seule exception à « `@/db` uniquement dans les repositories »** : `lib/auth.ts`, dont
+l'adapter Better Auth a besoin du client `db`. Les features n'appellent jamais `auth.api`
+ni `auth.$context` ailleurs que dans leurs repositories.
 
 - Import depuis l'app : **uniquement** `@/features/<feature>/services` (et les types/DTO
   exportés par `dto/schema.ts` si l'UI en a besoin pour typer un formulaire).
@@ -127,8 +133,9 @@ Couche d'orchestration et de règles métier. **C'est la seule couche que le res
 l'app (routes, server actions, pages) est autorisé à importer.** Responsabilités :
 1. Valider les entrées via `dto/validator.ts`, et throw l'erreur Zod si `success` est `false`.
 2. Résoudre le contexte utilisateur **et vérifier la permission** (`resource:action`) via le
-   service dédié (`AccountServices.getCurrentUser()` / helper de permission, à créer avec
-   l'auth), jamais en accédant directement à la session ou à une autre feature en dur.
+   service dédié — `AccountsServicesImpl.requirePermission("resource:action")` (ou
+   `requireUser()` / `getCurrentUser()`) —, jamais en accédant directement à la session ou à
+   une autre feature en dur.
    **C'est la seule couche où les permissions sont validées** — ni dans les repositories,
    ni uniquement dans l'UI ou `proxy.ts` (qui ne font qu'un contrôle d'affichage/optimiste).
 3. Appeler les repositories `read`/`write` — jamais Drizzle (`db`) directement depuis
@@ -166,8 +173,8 @@ instances.
 1. **Réutilisation d'abord** : avant d'ajouter une méthode de repository ou un DTO, vérifier
    qu'un équivalent générique n'existe pas déjà dans une autre feature ou dans `lib/`.
 2. **Une feature ne touche pas au repository d'une autre feature.** Si `sale-locations` a
-   besoin de données `clients`, il passe par `ClientServices`, jamais par
-   `ClientReadRepository` en direct.
+   besoin de données `clients`, il passe par `ClientsServicesImpl`, jamais par
+   `ClientsReadRepositoriesImpl` en direct.
 3. **Aucun accès direct à `@/db` en dehors de `repositories/read.ts` et
    `repositories/write.ts`.**
 4. **Aucun `fetch` ni appel externe dans `services.ts`** tant que la source réelle n'est pas
@@ -190,8 +197,10 @@ directement si elles ne sont pas exportées).
 
 ## 6. Carte des features de Dynasty 8 (16/10/2026)
 
-Aucune feature n'est encore implémentée. Liste cible, alignée sur les pages du back-office
-et sur les ressources RBAC — à créer au fil des besoins, pas en avance (pas de dossier vide) :
+Implémentées : `roles/` et `accounts/` (socle auth + RBAC). Liste cible, alignée sur les
+pages du back-office et sur les ressources RBAC — à créer au fil des besoins, pas en avance
+(pas de dossier vide). Chaque nouvelle feature ajoute ses actions au catalogue
+`features/roles/entities/permissions.ts` :
 
 | Feature | Ressource RBAC | Périmètre |
 |---|---|---|

@@ -31,8 +31,23 @@
       "Bash(git merge *)",
       "Bash(pnpm view *)",
       "Bash(npx ctx7@latest library \"Better Auth\" \"admin plugin features ban impersonate roles permissions\")",
-      "Bash(npm_config_cache=/private/tmp/claude-501/-Users-assadi-Projects-Next-dynasty-8/189ea9d4-eddc-4bb1-bb57-d86a462c6f9f/scratchpad/npm-cache npx -y ctx7@latest library \"Better Auth\" \"admin plugin features ban impersonate roles permissions\")",
-      "Bash(npm_config_cache=/private/tmp/claude-501/-Users-assadi-Projects-Next-dynasty-8/189ea9d4-eddc-4bb1-bb57-d86a462c6f9f/scratchpad/npm-cache npx -y ctx7@latest docs /better-auth/better-auth \"admin plugin: what it does, endpoints \\(createUser, banUser, impersonate, setRole, listUsers\\), schema fields, access control roles permissions\")"
+      "Bash(node -e \"const p=require\\('./package.json'\\);console.log\\(Object.keys\\(p.exports\\).filter\\(k=>/drizzle|next-js|cookies|^\\\\.\\\\/api$|client\\\\/plugins|^\\\\.\\\\/plugins$|crypto/.test\\(k\\)\\)\\)\")",
+      "Bash(docker --version)",
+      "Bash(pnpm db:generate --name auth_rbac)",
+      "Bash(pnpm db:migrate)",
+      "Bash(SEED_ADMIN_EMAIL=admin@dynasty8.us SEED_ADMIN_NAME=\"Admin Dynasty\" pnpm db:seed)",
+      "Bash(grep -v \"^\\\\$\")",
+      "Bash(sed -E 's/\\(temporaire.*: \\).*/\\\\1<masqué>/')",
+      "Bash(SEED_ADMIN_EMAIL=admin@dynasty8.us pnpm db:seed)",
+      "Bash(curl -s --retry-connrefused --retry 40 --retry-delay 1 http://localhost:3100/api/auth/ok)",
+      "Bash(curl -s -o /dev/null -w '%{http_code} -> %{redirect_url}\\\\n' http://localhost:3100/tableau-de-bord/comptes?x=1)",
+      "Bash(curl -s -X POST http://localhost:3100/api/auth/sign-up/email -H 'Content-Type: application/json' -H 'Origin: http://localhost:3100' -d '{\"email\":\"intrus@dynasty8.us\",\"password\":\"Intrus-Password-1\",\"name\":\"Intrus\"}')",
+      "Bash(curl -s -X POST http://localhost:3100/api/auth/sign-in/email -H 'Content-Type: application/json' -H 'Origin: http://localhost:3100' -d '{\"email\":\"test.admin@dynasty8.us\",\"password\":\"faux-mot-de-passe\"}')",
+      "Bash(curl -s -o /dev/null -w '%{http_code} ' -X POST http://localhost:3100/api/auth/sign-in/email -H 'Content-Type: application/json' -H 'Origin: http://localhost:3000' -d '{\"email\":\"test.admin@dynasty8.us\",\"password\":\"faux\"}')",
+      "Bash(xargs kill)",
+      "Bash(grep -n \"Better Auth\\\\|db:studio\\\\|### Organisation du code\\\\|| \\\\`lib/\\\\`\\\\|État du repo\\\\|placeholder\\\\|Beeker\\\\|historique git\\\\|RBAC — règles décidées\\\\|Clés validées\\\\|Points ouverts\" CLAUDE.md)",
+      "Bash(grep -n \"Si Drizzle n'est pas encore installé\\\\|features/accounts/\\\\` \\(ou\\\\|lib/auth-client.ts\\\\` ou\" .claude/agents/auth-expert.md)",
+      "Bash(python3 -I -)"
     ]
   }
 }

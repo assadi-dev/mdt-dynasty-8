@@ -27,7 +27,8 @@ Tout le contenu (UI, code métier, commits, docs) est en **français**.
   **Tailwind v4** (config CSS dans `app/globals.css`, pas de `tailwind.config.ts`).
   `cn` vient du paquet `cn` (remplace clsx + tailwind-merge). Ajouter un composant :
   `pnpm dlx shadcn@latest add <composant>`.
-- **Better Auth** pour l'authentification — *à installer* (agent `auth-expert`).
+- **Better Auth 1.7** (email + mot de passe, sans inscription publique) — voir la section
+  « Authentification et RBAC » ; agent `auth-expert`.
 - **Drizzle ORM 0.45 + node-postgres** sur PostgreSQL 17 (image pgvector). Client `db`
   exporté par `@/db` (= `database/drizzle/index.ts`), schémas importables via
   `@/db/schemas` (= `database/drizzle/schemas/`).
@@ -41,7 +42,7 @@ Tout le contenu (UI, code métier, commits, docs) est en **français**.
   vers S3 par URL pré-signée. Doc : https://uppy.io/docs/.
 - **AWS SDK v3** (`@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`) côté serveur pour
   signer les uploads et gérer les objets. MinIO en local, compatible S3 en prod.
-- Zod — *à installer au besoin*.
+- **Zod 4** pour les DTO des features et la validation de l'environnement (`core/env.ts`).
 - Tests : **Vitest** + Testing Library (jsdom) et **Playwright** (chromium + mobile).
 
 ## Commandes
@@ -64,12 +65,21 @@ docker compose up -d     # postgres (DOCKER_DB_PORT), minio (DOCKER_S3_STORAGE_P
 pnpm db:generate         # générer une migration Drizzle depuis les schémas
 pnpm db:migrate          # appliquer les migrations
 pnpm db:studio           # Drizzle Studio
+pnpm db:seed             # rôles Admin/Patron + premier Admin si SEED_ADMIN_EMAIL (idempotent)
+pnpm auth:generate       # régénère schemas/auth.ts après un changement de config Better Auth
 ```
 
 - Schémas Drizzle : `database/drizzle/schemas/` · migrations : `database/drizzle/migrations/`
   (cf. `drizzle.config.ts`). **Jamais de SQL de migration écrit à la main.**
-- Variables d'env : `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `DOCKER_DB_*`,
-  `DOCKER_S3_*`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_REGION`, `S3_ENDPOINT`, `S3_BUCKET`.
+- Colonnes d'horodatage réutilisables : `...timestamps` (`database/drizzle/utils/timestamps.ts`,
+  `createdAt` / `updatedAt` / `deletedAt`). `deletedAt` = suppression douce, filtrée par les
+  repositories de lecture. Pas sur les tables Better Auth.
+- `schemas/auth.ts` est généré puis complété à la main (FK `roleId`, index, types) : après
+  `pnpm auth:generate`, reporter ces ajouts avant `pnpm db:generate`.
+- Variables d'env : validées par Zod dans `core/env.ts` (import `ENV`, serveur uniquement) ;
+  modèle dans `.env.example`. `DOCKER_*` ne servent qu'à `compose.yml`, `SEED_*` qu'au seed.
+- La base nommée dans `DATABASE_URL` doit exister : le conteneur ne crée que `postgres`
+  (`docker compose exec postgres createdb -U <user> <base>`).
 
 ---
 
@@ -92,8 +102,9 @@ Les règles détaillées vivent dans `.claude/rules/` et priment sur ce fichier 
 | `app/` | routes et UI des pages (`convention-code.md`) ; server actions qui appellent les features |
 | `features/` | **toute la logique métier**, côté serveur (`convention-code-metier.md`) — l'app n'importe que `@/features/<feature>/services` |
 | `components/` | composants UI partagés (`ui/` = shadcn) et providers |
-| `lib/` | infrastructure technique transverse (`utils`, `query-client`, clients S3/auth) |
-| `database/drizzle/` | client `@/db`, schémas `@/db/schemas`, migrations |
+| `lib/` | infrastructure technique transverse (`utils`, `query-client`, `auth`, `auth-client`, `errors`, `routes`) |
+| `core/` | configuration transverse : `env.ts` (variables validées), `params.ts` (pagination, tri) |
+| `database/drizzle/` | client `@/db`, schémas `@/db/schemas`, utilitaires (`utils/`), migrations, seed |
 
 Les features prévues (`accounts`, `roles`, `employees`, `properties`, `sale-locations`,
 `clients`, `gallery`, `storage`, `audit`…) et leur lien avec les ressources RBAC sont
@@ -141,6 +152,30 @@ besoin, jamais de dossier vide.
   `featured-property`, `gallery`, `sale-location`, `client`, `availability`, `accounting`,
   `supply`, `impound`, `role`…) sont des **propositions non validées**.
 
+### Authentification et RBAC — implémentation
+
+- **Better Auth** (`lib/auth.ts`) : email + mot de passe (12 car. min.), `disableSignUp`,
+  cookies préfixés `dynasty8`, rate limit en base (connexion : 5/min), route
+  `app/api/auth/[...all]`. Client navigateur : `lib/auth-client.ts`.
+- Champs ajoutés à `user` : `roleId`, `banned`, `banReason`, `banExpires`,
+  `mustChangePassword`, `archivedAt`. Un hook de création de session refuse un compte
+  archivé (`ACCOUNT_ARCHIVED`) ou bloqué (`ACCOUNT_BLOCKED`) et lève un blocage échu ;
+  un changement de mot de passe réussi remet `mustChangePassword` à `false`.
+- **RBAC maison** : tables `roles` (nom, rang — 1 = le plus haut —, `kind`
+  `system|default|custom`, suppression douce) et `role_permissions`. Catalogue typé dans
+  `features/roles/entities/permissions.ts` ; le rôle `system` (Admin) reçoit tout le
+  catalogue sans ligne en base ; `role:delete` est réservé au rôle système.
+- **Vérification des droits** : uniquement dans les `services.ts`, via
+  `AccountsServicesImpl.requireUser()` / `requirePermission("resource:action")`, qui lèvent
+  `UnauthenticatedError`, `PasswordChangeRequiredError` ou `ForbiddenError` (`lib/errors.ts`).
+  Règles de rang : `RolesServicesImpl.canManage` / `canGrant` / `withImpliedRead`.
+- **proxy.ts** : contrôle optimiste du cookie sur `/tableau-de-bord/*`, redirection vers
+  `/connexion?callbackUrl=…` (`lib/routes.ts`). Les pages `/connexion` et
+  `/changer-mot-de-passe` restent à créer.
+- **Premier Admin** : `SEED_ADMIN_EMAIL=… pnpm db:seed` ; sans `SEED_ADMIN_PASSWORD`, un mot
+  de passe temporaire est affiché une fois et son changement est forcé. Refusé si un Admin
+  existe déjà.
+
 ### Comptes et employés
 
 - **Employé** = fiche RH (nom, prénom, secteurs, IBAN, téléphone, genre, photo 3:4).
@@ -185,11 +220,11 @@ d'objet**, pas l'URL ; servir via URL signée ou publique selon que le bien est 
 
 ## État du repo (16/10/2026)
 
-- `proxy.ts` est un **placeholder** qui laisse tout passer : la protection du back-office
-  arrive avec Better Auth.
-- `.env.example` est encore celui d'un autre projet (`APP_NAME="Beeker's Auto"`, clés
-  S3 obsolètes) : l'aligner sur les variables listées plus haut.
+- Socle auth + RBAC en place (backend seul) : pas encore de pages de connexion, de
+  changement de mot de passe, ni de pages Comptes / Rôles.
 - `.env` a été versionné par le passé : ses secrets sont dans l'historique git et
   doivent être changés si le dépôt a été poussé.
+- Pas encore implémentés : journal d'audit, règle « dernier Admin » (à poser avec les
+  actions supprimer / changer de rôle), création / blocage / reset de compte côté service.
 - Points ouverts : comptes en attente de validation (`account:validate` ?), actions de
   Comptabilité / Fournitures / Fourrière, ordre Nom/Prénom à unifier entre Comptes et Employés.

@@ -1,12 +1,26 @@
-import { NextResponse } from "next/server"
+import { getSessionCookie } from "better-auth/cookies"
+import { NextResponse, type NextRequest } from "next/server"
 
-// Placeholder : laisse tout passer. La protection du back-office (session Better Auth,
-// redirection vers la connexion, comptes bloqués) sera branchée ici avec l'auth.
-// La protection réelle reste revérifiée côté serveur dans chaque action / route.
-export function proxy() {
-  return NextResponse.next()
+import { AUTH_COOKIE_PREFIX } from "@/lib/auth-cookie"
+import { ROUTES } from "@/lib/routes"
+
+// Contrôle optimiste : présence du cookie de session uniquement (pas d'accès base).
+// La session, le statut du compte et les permissions sont revérifiés côté serveur par
+// `AccountsServicesImpl.requireUser()` / `requirePermission()` dans chaque service.
+export function proxy(request: NextRequest) {
+  const sessionCookie = getSessionCookie(request, {
+    cookiePrefix: AUTH_COOKIE_PREFIX,
+  })
+  if (sessionCookie) return NextResponse.next()
+
+  const signInUrl = new URL(ROUTES.signIn, request.url)
+  signInUrl.searchParams.set(
+    "callbackUrl",
+    request.nextUrl.pathname + request.nextUrl.search
+  )
+  return NextResponse.redirect(signInUrl)
 }
 
 export const config = {
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|.*\\..*).*)"],
+  matcher: ["/tableau-de-bord/:path*"],
 }

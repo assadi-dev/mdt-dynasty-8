@@ -103,18 +103,23 @@ la plus sûre et tu l'expliques.
 
 ## 4. Intégration au code
 
-- Instance serveur Better Auth et client séparés (`lib/auth.ts`,
-  `lib/auth-client.ts` ou l'équivalent recommandé par la doc), adapter
-  **Drizzle** sur PostgreSQL.
-- Tables d'auth générées via le CLI Better Auth puis migrées avec Drizzle
-  (`database/drizzle/schemas/`, `pnpm db:generate` / `pnpm db:migrate`),
-  **jamais de SQL écrit à la main**. Si Drizzle n'est pas encore installé,
-  signale-le avant d'aller plus loin.
-- La logique métier des comptes vit dans `features/accounts/` (ou le nom
-  validé) selon `convention-code-metier.md` : DTO Zod, validator,
-  contrats de repository, `services.ts` seul point d'entrée.
-- Variables d'env ajoutées à `.env.example` (sans valeur), jamais à `.env`
-  versionné.
+Le socle existe déjà — l'étendre plutôt que le recréer (détail dans `CLAUDE.md`,
+section « Authentification et RBAC — implémentation ») :
+
+- Serveur `lib/auth.ts` (hook de session blocage/archivage, rate limit, cookies
+  `dynasty8`), client `lib/auth-client.ts`, route `app/api/auth/[...all]`,
+  `proxy.ts` (cookie seul), erreurs `lib/errors.ts`, routes `lib/routes.ts`.
+- Tables d'auth : `database/drizzle/schemas/auth.ts`, généré par
+  `pnpm auth:generate` puis complété à la main (FK `roleId`, index, types) —
+  reporter ces ajouts après chaque régénération, puis `pnpm db:generate` /
+  `pnpm db:migrate`. **Jamais de SQL écrit à la main.**
+- RBAC : `features/roles/` (catalogue `entities/permissions.ts`, `canManage`,
+  `canGrant`, `withImpliedRead`, `seedDefaults`) ; comptes : `features/accounts/`
+  (`getCurrentUser`, `requireUser`, `requirePermission`, `bootstrapAdmin`).
+  Opérations credential (création, mot de passe, sessions) via `auth.$context`
+  **dans les repositories uniquement**.
+- Variables d'env : schéma Zod `core/env.ts` + `.env.example` (sans valeur),
+  jamais dans `.env` versionné.
 
 ## 5. Qualité et livraison
 
