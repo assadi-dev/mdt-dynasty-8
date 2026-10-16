@@ -12,7 +12,19 @@
       "Bash(npx ctx7@latest library \"Better Auth\" \"admin plugin access control custom roles permissions dynamic roles\")",
       "Bash(python3 -I -c \"import json;[json.load\\(open\\(f\\)\\) for f in \\('.claude/settings.json','.claude/settings.local.json'\\)];print\\('json ok'\\)\")",
       "Bash(git status *)",
-      "Bash(git switch *)"
+      "Bash(git switch *)",
+      "Bash(npm -v)",
+      "Bash(npx ctx7@latest library \"shadcn/ui\" \"init Next.js project with Base UI instead of Radix CLI options\")",
+      "Bash(pnpm dlx *)",
+      "Bash(pnpm install *)",
+      "Bash(pnpm peers *)",
+      "Bash(pnpm why *)",
+      "Bash(pnpm remove *)",
+      "Bash(node -e \"console.log\\(Object.keys\\(require\\('./node_modules/@testing-library/jest-dom/package.json'\\).exports\\)\\)\")",
+      "Bash(pnpm vitest *)",
+      "Bash(pnpm typecheck *)",
+      "Bash(pnpm test:e2e --reporter=line)",
+      "Bash(echo \"exit=$?\")"
     ]
   }
 }
