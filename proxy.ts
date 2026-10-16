@@ -1,47 +1,12 @@
-import { NextRequest, NextResponse } from "next/server";
-import { accountValidationRedirect, authRedirect } from "./middlewares/redirect";
-import { auth } from "./lib/auth";
-import { headers } from "next/headers";
-import { PRIVATE_ROUTES_MATCHERS } from "./core/routers/proxy";
+import { NextResponse } from "next/server"
 
-
-export async function proxy(request: NextRequest) {
-
-
-    const session = await auth.api.getSession({
-        headers: await headers()
-    })
-
-
-    if (!session?.user) {
-        return authRedirect(request);
-    }
-
-    //Is aprouved
-    if (session) {
-
-        return accountValidationRedirect(request, session);
-    }
-
-    return NextResponse.next()
-
-
-
+// Placeholder : laisse tout passer. La protection du back-office (session Better Auth,
+// redirection vers la connexion, comptes bloqués) sera branchée ici avec l'auth.
+// La protection réelle reste revérifiée côté serveur dans chaque action / route.
+export function proxy() {
+  return NextResponse.next()
 }
 
 export const config = {
-    matcher: [
-
-        "/reglement",
-        "/dashboard",
-        "/customisation",
-        "/comptabilite",
-        "/fournitures",
-        "/database",
-        "/fourriere",
-        "/historique",
-        "/admin",
-        "/profile"
-
-    ],
-};
+  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|.*\\..*).*)"],
+}

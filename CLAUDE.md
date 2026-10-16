@@ -1,3 +1,5 @@
+@AGENTS.md
+
 # Dynasty 8 — V2
 
 Application de l'agence immobilière **Dynasty 8** pour un serveur GTA RP (Flashback WL).
@@ -18,14 +20,30 @@ Tout le contenu (UI, code métier, commits, docs) est en **français**.
 
 ## Stack
 
-- **Next.js 16+ (App Router)** — `proxy.ts` à la racine remplace `middleware.ts`.
-  Lire le guide concerné dans `node_modules/next/dist/docs/` avant d'écrire du code Next.
-- **Better Auth** pour l'authentification (skills `better-auth-best-practices` et
-  `better-auth-security-best-practices` disponibles).
-- **Drizzle ORM + PostgreSQL 17** (image pgvector).
+- **Next.js 16 (App Router)**, React 19, TypeScript strict, **pnpm**. `proxy.ts` à la
+  racine remplace `middleware.ts`. Lire le guide concerné dans
+  `node_modules/next/dist/docs/` avant d'écrire du code Next.
+- **shadcn/ui v4 sur Base UI** (`@base-ui/react`, style `base-nova`, pas Radix) +
+  **Tailwind v4** (config CSS dans `app/globals.css`, pas de `tailwind.config.ts`).
+  `cn` vient du paquet `cn` (remplace clsx + tailwind-merge). Ajouter un composant :
+  `pnpm dlx shadcn@latest add <composant>`.
+- **Better Auth** pour l'authentification — *à installer* (agent `auth-expert`).
+- **Drizzle ORM + PostgreSQL 17** (image pgvector) — *à installer* ; `drizzle.config.ts`
+  est exclu du typecheck en attendant.
 - **Stockage S3** — MinIO en local, compatible S3 en prod.
-- **shadcn/ui + Tailwind**, TanStack Table / Query, Zod, nuqs.
-- Tests : **vitest** (unitaires) et **Playwright** (e2e, `npm run test:e2e`).
+- TanStack Table / Query, Zod, nuqs — *à installer au besoin*.
+- Tests : **Vitest** + Testing Library (jsdom) et **Playwright** (chromium + mobile).
+
+## Commandes
+
+```bash
+pnpm dev                 # serveur de dev
+pnpm build               # build de prod (inclut le typecheck)
+pnpm typecheck && pnpm lint
+pnpm test                # vitest (watch) — fichiers **/tests/**/*.test.ts[x]
+pnpm test:e2e            # playwright — fichiers **/tests/**/*.e2e.ts, lance `pnpm dev`
+pnpm format              # prettier (+ tri des classes Tailwind)
+```
 
 Toujours vérifier la doc à jour via `ctx7` avant d'utiliser l'API d'une lib.
 
@@ -136,19 +154,20 @@ d'objet**, pas l'URL ; servir via URL signée ou publique selon que le bien est 
 ## Agents du projet
 
 - `next-expert` — implémentation front + features, applique les conventions.
+- `auth-expert` — Better Auth, sessions, proxy, blocage/mot de passe, RBAC côté serveur
+  (skills `better-auth-best-practices` + `better-auth-security-best-practices` préchargés).
 - `brainstormer` — challenge une décision (pas de code).
 - `conseiller` — décision à enjeux via llm-council.
 
 ---
 
-## État du repo (16/10/2026) — à corriger avant de coder
+## État du repo (16/10/2026)
 
-- Pas encore de `package.json` : l'app Next n'est pas initialisée.
-- `proxy.ts` et `.env.example` sont **copiés d'un autre projet** (routes `/fourriere`,
-  `/customisation`…, `APP_NAME="Beeker's Auto"`, imports `./middlewares`, `./lib/auth`,
-  `./core/routers/proxy` inexistants). À réécrire pour Dynasty 8.
-- **Pas de `.gitignore`** et `.env` est versionné : ajouter un `.gitignore`
-  (`.env`, `node_modules/`, `.next/`, `docker/data/`, `.claude/settings.local.json`) et
-  sortir `.env` de l'index.
+- `proxy.ts` est un **placeholder** qui laisse tout passer : la protection du back-office
+  arrive avec Better Auth.
+- `.env.example` est encore celui d'un autre projet (`APP_NAME="Beeker's Auto"`, clés
+  S3 obsolètes) : l'aligner sur les variables listées plus haut.
+- `.env` a été versionné par le passé : ses secrets sont dans l'historique git et
+  doivent être changés si le dépôt a été poussé.
 - Points ouverts : comptes en attente de validation (`account:validate` ?), actions de
   Comptabilité / Fournitures / Fourrière, ordre Nom/Prénom à unifier entre Comptes et Employés.
