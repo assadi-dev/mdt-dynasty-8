@@ -28,10 +28,18 @@ Tout le contenu (UI, code métier, commits, docs) est en **français**.
   `cn` vient du paquet `cn` (remplace clsx + tailwind-merge). Ajouter un composant :
   `pnpm dlx shadcn@latest add <composant>`.
 - **Better Auth** pour l'authentification — *à installer* (agent `auth-expert`).
-- **Drizzle ORM + PostgreSQL 17** (image pgvector) — *à installer* ; `drizzle.config.ts`
-  est exclu du typecheck en attendant.
-- **Stockage S3** — MinIO en local, compatible S3 en prod.
-- TanStack Table / Query, Zod, nuqs — *à installer au besoin*.
+- **Drizzle ORM 0.45 + node-postgres** sur PostgreSQL 17 (image pgvector). Client `db`
+  exporté par `@/db` (= `database/drizzle/index.ts`), schémas importables via
+  `@/db/schemas` (= `database/drizzle/schemas/`).
+- **TanStack Query v5** (`getQueryClient()` dans `lib/query-client.ts`, utilisable côté
+  serveur pour prefetch + `HydrationBoundary`) et **TanStack Table v9** (API différente
+  de la v8 : vérifier la doc).
+- **nuqs** pour l'état d'URL. `NuqsAdapter`, `QueryClientProvider`, devtools et thème sont
+  regroupés dans `components/providers.tsx`, monté par `app/layout.tsx`.
+- **Uppy 6** pour les uploads (`@uppy/core`, `@uppy/react`, `@uppy/dashboard`,
+  `@uppy/aws-s3`), envoi direct vers S3 par URL pré-signée générée côté serveur.
+  Doc : https://uppy.io/docs/. MinIO en local, compatible S3 en prod.
+- Zod — *à installer au besoin*.
 - Tests : **Vitest** + Testing Library (jsdom) et **Playwright** (chromium + mobile).
 
 ## Commandes
@@ -53,6 +61,7 @@ Toujours vérifier la doc à jour via `ctx7` avant d'utiliser l'API d'une lib.
 docker compose up -d     # postgres (DOCKER_DB_PORT), minio (DOCKER_S3_STORAGE_PORT / DOCKER_S3_UI_PORT), pgadmin (:8336)
 pnpm db:generate         # générer une migration Drizzle depuis les schémas
 pnpm db:migrate          # appliquer les migrations
+pnpm db:studio           # Drizzle Studio
 ```
 
 - Schémas Drizzle : `database/drizzle/schemas/` · migrations : `database/drizzle/migrations/`
@@ -74,9 +83,9 @@ Les règles détaillées vivent dans `.claude/rules/` et priment sur ce fichier 
 - `convention-settings.md` — permissions Claude : chemins machine dans
   `.claude/settings.local.json`, jamais dans `settings.json`.
 
-Les exemples cités dans `convention-code-metier.md` (`features/search/`, `prospects/`,
-`users/`, `@/db/schemas`) viennent d'un autre projet et n'existent pas encore ici : appliquer
-le **modèle**, et adapter les chemins (`database/drizzle/schemas/`).
+Les features citées dans `convention-code-metier.md` (`features/search/`, `prospects/`,
+`users/`) viennent d'un autre projet et n'existent pas encore ici : appliquer le **modèle**.
+Les alias `@/db` et `@/db/schemas` de la convention, eux, fonctionnent (cf. `tsconfig.json`).
 
 ### Découpage cible de `app/`
 
