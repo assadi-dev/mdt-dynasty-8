@@ -91,7 +91,7 @@ test("le bouton œil affiche le mot de passe", async ({ page }) => {
   await expect(password).toHaveAttribute("type", "text")
 })
 
-test("le bouton œil ne bouge ni ne s'anime au survol et à l'appui", async ({
+test("le bouton œil reste immobile, seule son icône apparaît en fondu au clic", async ({
   page,
   isMobile,
 }) => {
@@ -116,7 +116,16 @@ test("le bouton œil ne bouge ni ne s'anime au survol et à l'appui", async ({
   expect(await eye.boundingBox()).toEqual(rest)
   await expect(eye).toHaveCSS("transition-property", "none")
   await expect(eye).toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
+  // Au premier rendu, l'icône n'est pas animée : le fondu ne se joue qu'au clic.
+  await expect(eye.locator("span")).toHaveCSS("animation-name", "none")
   await page.mouse.up()
+
+  // Le clic ne déplace toujours rien ; la nouvelle icône apparaît en fondu (opacité seule).
+  const toggle = page.getByRole("button", { name: "Masquer le mot de passe" })
+  expect(await toggle.boundingBox()).toEqual(rest)
+  const icon = toggle.locator("span")
+  await expect(icon).toHaveCSS("animation-name", "enter")
+  await expect(icon).toHaveCSS("opacity", "1")
 })
 
 test.describe("animations", () => {

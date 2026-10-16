@@ -55,7 +55,10 @@ export function InputField<TValues extends FieldValues>({
   const inputId = id ?? generatedId
   const errorId = `${inputId}-error`
 
-  const [revealed, setRevealed] = useState(false)
+  // Nombre de clics sur l'œil : impair = mot de passe affiché. Sert aussi de `key` à
+  // l'icône pour rejouer son fondu à chaque clic (et pas au premier rendu).
+  const [toggleCount, setToggleCount] = useState(0)
+  const revealed = toggleCount % 2 === 1
   const isPassword = type === "password"
 
   return (
@@ -97,13 +100,27 @@ export function InputField<TValues extends FieldValues>({
                       : "Afficher le mot de passe"
                   }
                   aria-pressed={revealed}
-                  onClick={() => setRevealed((visible) => !visible)}
-                  // Aucune transition : la variante `ghost` fait apparaître un fond au
-                  // survol (`dark:hover:bg-muted/50`, actif aussi sous `.theme-lux`) et
-                  // `transition-all` l'anime en 150 ms. Le survol change la couleur d'un coup.
-                  className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted-foreground transition-none hover:bg-transparent hover:text-foreground dark:hover:bg-transparent"
+                  onClick={() => setToggleCount((count) => count + 1)}
+                  // Bouton immobile ; seule l'icône s'anime (fondu, ci-dessous). Deux
+                  // pièges de `Button` neutralisés :
+                  //  - `active:translate-y-px` remplace tout `translate` à l'appui : un
+                  //    centrage en `-translate-y-1/2` ferait glisser le bouton d'environ
+                  //    15 px pendant le clic. On centre donc avec `inset-y-0 my-auto` et on
+                  //    annule le décalage d'appui ;
+                  //  - la variante `ghost` fait apparaître un fond au survol
+                  //    (`dark:hover:bg-muted/50`, actif aussi sous `.theme-lux`) que
+                  //    `transition-all` anime en 150 ms : la couleur change d'un coup.
+                  className="absolute inset-y-0 right-1.5 my-auto text-muted-foreground transition-none hover:bg-transparent hover:text-foreground active:not-aria-[haspopup]:translate-y-0 dark:hover:bg-transparent"
                 >
-                  {revealed ? <EyeOffIcon /> : <EyeIcon />}
+                  <span
+                    key={toggleCount}
+                    className={cn(
+                      "flex",
+                      toggleCount > 0 && "animate-in duration-200 fade-in"
+                    )}
+                  >
+                    {revealed ? <EyeOffIcon /> : <EyeIcon />}
+                  </span>
                 </Button>
               )}
             </div>
