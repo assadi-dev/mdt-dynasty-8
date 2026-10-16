@@ -27,6 +27,13 @@
       "request": "launch",
       "url": "http://localhost:3000",
       "webRoot": "${workspaceFolder}"
+    },
+        {
+      "name": "Drizzle Studio",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "pnpm db:studio",
+      "cwd": "${workspaceFolder}"
     }
   ],
   "compounds": [

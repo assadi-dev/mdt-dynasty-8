@@ -3,7 +3,7 @@
 import { CircleAlertIcon } from "lucide-react"
 import { AnimatePresence, motion } from "motion/react"
 
-import { EASE_OUT } from "../../services/animation"
+import { EASE_OUT } from "@/lib/animation"
 
 // Alerte de refus du serveur. À l'apparition, en quatre temps :
 //   1. l'enveloppe se déplie (hauteur + fondu) et pousse les champs vers le bas ;

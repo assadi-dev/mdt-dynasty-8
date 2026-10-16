@@ -1,31 +1,33 @@
 "use client"
 
-import { EyeIcon, EyeOffIcon, Loader2Icon } from "lucide-react"
+import { Loader2Icon } from "lucide-react"
 import {
   motion,
   useAnimate,
   useReducedMotion,
   type Variants,
 } from "motion/react"
-import { useEffect, useState } from "react"
+import { useEffect } from "react"
 import { Controller } from "react-hook-form"
 
+import { InputField } from "@/components/Inputs/input-field"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { EASE_OUT } from "@/lib/animation"
 
 import { useLoginForm } from "../../hooks/use-login-form"
-import {
-  EASE_OUT,
-  FORM_REVEAL_DELAY,
-  FORM_STAGGER,
-} from "../../services/animation"
-import { FieldError } from "./field-error"
+import { FORM_REVEAL_DELAY, FORM_STAGGER } from "../../services/animation"
 import { ServerErrorAlert } from "./server-error-alert"
 
-const FIELD_CLASS =
-  "h-11 rounded-md border-lux-cream/12 bg-lux-surface-1 px-3.5 text-lux-cream placeholder:text-lux-text-dim focus-visible:border-lux-gold/50 focus-visible:shadow-lux-focus focus-visible:ring-0 dark:bg-lux-surface-1"
+// Habillage « lux » des champs de cette page : `InputField` reste neutre, on lui passe
+// les classes du thème (input h-44, label crème, erreur corail lisible sur fond sombre).
+const LUX_FIELD = {
+  className:
+    "h-11 rounded-md border-lux-cream/12 bg-lux-surface-1 px-3.5 text-lux-cream placeholder:text-lux-text-dim focus-visible:border-lux-gold/50 focus-visible:shadow-lux-focus focus-visible:ring-0 dark:bg-lux-surface-1",
+  labelClassName: "text-lux-text-soft",
+  errorClassName: "text-lux-alert-soft",
+}
 
 const MotionButton = motion.create(Button)
 
@@ -37,8 +39,7 @@ const itemVariants: Variants = {
 
 export function LoginForm({ callbackUrl }: { callbackUrl?: string }) {
   const { form, onSubmit, serverError } = useLoginForm(callbackUrl)
-  const [showPassword, setShowPassword] = useState(false)
-  const { errors, isSubmitting } = form.formState
+  const { isSubmitting } = form.formState
 
   const reducedMotion = useReducedMotion()
   const [scope, animate] = useAnimate<HTMLFormElement>()
@@ -78,58 +79,31 @@ export function LoginForm({ callbackUrl }: { callbackUrl?: string }) {
       <ServerErrorAlert message={serverError} />
 
       <div className="flex flex-col gap-5">
-        <motion.div variants={itemVariants} className="flex flex-col gap-2">
-          <Label htmlFor="email" className="text-lux-text-soft">
-            Email
-          </Label>
-          <Input
-            id="email"
+        <motion.div variants={itemVariants}>
+          <InputField
+            control={form.control}
+            name="email"
+            label="Email"
             type="email"
             inputMode="email"
             autoComplete="username"
             autoCapitalize="none"
             spellCheck={false}
             placeholder="prenom.nom@dynasty8.us"
-            aria-invalid={!!errors.email}
-            aria-describedby={errors.email ? "email-error" : undefined}
-            className={FIELD_CLASS}
-            {...form.register("email")}
+            {...LUX_FIELD}
           />
-          <FieldError id="email-error" message={errors.email?.message} />
         </motion.div>
 
-        <motion.div variants={itemVariants} className="flex flex-col gap-2">
-          <Label htmlFor="password" className="text-lux-text-soft">
-            Mot de passe
-          </Label>
-          <div className="relative">
-            <Input
-              id="password"
-              type={showPassword ? "text" : "password"}
-              autoComplete="current-password"
-              placeholder="••••••••••••"
-              aria-invalid={!!errors.password}
-              aria-describedby={errors.password ? "password-error" : undefined}
-              className={`${FIELD_CLASS} pr-11`}
-              {...form.register("password")}
-            />
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={
-                showPassword
-                  ? "Masquer le mot de passe"
-                  : "Afficher le mot de passe"
-              }
-              aria-pressed={showPassword}
-              onClick={() => setShowPassword((visible) => !visible)}
-              className="absolute top-1/2 right-1.5 -translate-y-1/2 text-lux-text-dim hover:bg-transparent hover:text-lux-cream"
-            >
-              {showPassword ? <EyeOffIcon /> : <EyeIcon />}
-            </Button>
-          </div>
-          <FieldError id="password-error" message={errors.password?.message} />
+        <motion.div variants={itemVariants}>
+          <InputField
+            control={form.control}
+            name="password"
+            label="Mot de passe"
+            type="password"
+            autoComplete="current-password"
+            placeholder="••••••••••••"
+            {...LUX_FIELD}
+          />
         </motion.div>
 
         <motion.div variants={itemVariants}>

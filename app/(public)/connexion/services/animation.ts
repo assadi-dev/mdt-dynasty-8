@@ -7,7 +7,3 @@ export const INTRO_CARD_AT = 0.55
 export const INTRO_CARD_DURATION = 0.9
 export const FORM_REVEAL_DELAY = INTRO_CARD_AT + INTRO_CARD_DURATION - 0.35
 export const FORM_STAGGER = 0.08
-
-// Courbe « expo out » des deux côtés (GSAP : `expo.out`, Motion : bézier ci-dessous) :
-// départ vif, arrivée douce, cohérent avec le ton sobre du thème lux.
-export const EASE_OUT = [0.22, 1, 0.36, 1] as const
