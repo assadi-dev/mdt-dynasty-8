@@ -62,6 +62,10 @@ export const AccountsServicesImpl: AccountsServices = {
     return currentUser
   },
 
+  async hasAdminAccount() {
+    return AccountsReadRepositoriesImpl.existsWithSystemRole()
+  },
+
   async bootstrapAdmin(dto) {
     const result = accountsValidator.validateBootstrapAdmin(dto)
     if (!result.success) throw new ValidationError(result.error)

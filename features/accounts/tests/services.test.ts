@@ -20,6 +20,7 @@ vi.mock("../repositories/read", () => ({
   AccountsReadRepositoriesImpl: {
     findCurrentSession: vi.fn(),
     countByRoleId: vi.fn(),
+    existsWithSystemRole: vi.fn(),
   },
 }))
 vi.mock("../repositories/write", () => ({
@@ -211,5 +212,23 @@ describe("bootstrapAdmin", () => {
       expect.objectContaining({ mustChangePassword: false }),
       "Un-Mot-De-Passe-Long"
     )
+  })
+})
+
+describe("hasAdminAccount", () => {
+  test("vrai quand un compte porte le rôle système", async () => {
+    read.existsWithSystemRole.mockResolvedValue(true)
+    expect(await AccountsServicesImpl.hasAdminAccount()).toBe(true)
+  })
+
+  test("faux quand aucun compte Admin n'existe", async () => {
+    read.existsWithSystemRole.mockResolvedValue(false)
+    expect(await AccountsServicesImpl.hasAdminAccount()).toBe(false)
+  })
+
+  test("est public : aucune session ni permission requise", async () => {
+    read.existsWithSystemRole.mockResolvedValue(true)
+    await AccountsServicesImpl.hasAdminAccount()
+    expect(read.findCurrentSession).not.toHaveBeenCalled()
   })
 })

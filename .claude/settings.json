@@ -60,7 +60,12 @@
       "Bash(node -e \"const p=require\\('./node_modules/@hookform/resolvers/package.json'\\);console.log\\(Object.keys\\(p.exports\\).filter\\(k=>k.includes\\('zod'\\)\\), p.peerDependencies\\)\")",
       "Bash(lsof -iTCP -sTCP:LISTEN -P -n)",
       "Bash(awk 'NR==1 || /node|next/')",
-      "Bash(ps -ax -o pid,command)"
+      "Bash(ps -ax -o pid,command)",
+      "Bash(npm_config_cache=/private/tmp/claude-501/-Users-assadi-Projects-Next-dynasty-8/4d1289ff-0f4a-4fd8-935a-56afb2a151d6/scratchpad/npm-cache npx ctx7@latest docs /drizzle-team/drizzle-orm-docs 'select with innerJoin on eq and where with and, then limit\\(1\\) in PostgreSQL')",
+      "Bash(curl -s -o /dev/null -w \"%{http_code} -> %{redirect_url}\\\\n\" http://localhost:3000/connexion)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code} -> %{redirect_url}\\\\n\" \"http://localhost:3000/connexion?callbackUrl=/tableau-de-bord/comptes\")",
+      "Bash(curl -s -o /dev/null -w \"%{http_code} -> %{redirect_url}\\\\n\" http://localhost:3000/tableau-de-bord/comptes)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" http://localhost:3000/creer-admin)"
     ]
   }
 }
