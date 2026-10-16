@@ -1,6 +1,6 @@
 import { betterAuth } from "better-auth"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
-import { APIError, createAuthMiddleware } from "better-auth/api"
+import { APIError } from "better-auth/api"
 import { nextCookies } from "better-auth/next-js"
 
 // Exception à la convention : l'adapter Better Auth a besoin du client `db`. C'est le seul
@@ -48,11 +48,6 @@ export const auth = betterAuth({
       banned: { type: "boolean", defaultValue: false, input: false },
       banReason: { type: "string", required: false, input: false },
       banExpires: { type: "date", required: false, input: false },
-      mustChangePassword: {
-        type: "boolean",
-        defaultValue: false,
-        input: false,
-      },
       archivedAt: { type: "date", required: false, input: false },
     },
   },
@@ -104,19 +99,6 @@ export const auth = betterAuth({
         },
       },
     },
-  },
-
-  hooks: {
-    // Un changement de mot de passe réussi lève l'obligation de changement forcé.
-    after: createAuthMiddleware(async (ctx) => {
-      if (ctx.path !== "/change-password") return
-      if (ctx.context.returned instanceof APIError) return
-      const userId = ctx.context.session?.user.id
-      if (!userId) return
-      await ctx.context.internalAdapter.updateUser(userId, {
-        mustChangePassword: false,
-      })
-    }),
   },
 
   // nextCookies doit rester le dernier plugin.

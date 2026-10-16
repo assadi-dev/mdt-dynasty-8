@@ -40,19 +40,14 @@ export async function signInWithEmail(
   callbackUrl: string | undefined
 ): Promise<LoginResult> {
   try {
-    const { data, error } = await authClient.signIn.email({
+    const { error } = await authClient.signIn.email({
       email: values.email,
       password: values.password,
       rememberMe: values.rememberMe,
     })
     if (error) return { ok: false, message: loginErrorMessage(error) }
 
-    return {
-      ok: true,
-      redirectTo: data.user.mustChangePassword
-        ? ROUTES.changePassword
-        : resolveCallbackUrl(callbackUrl),
-    }
+    return { ok: true, redirectTo: resolveCallbackUrl(callbackUrl) }
   } catch {
     // Réseau coupé : le client Better Auth lève au lieu de renvoyer `error`.
     return { ok: false, message: DEFAULT_ERROR_MESSAGE }

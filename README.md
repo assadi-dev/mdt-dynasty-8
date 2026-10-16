@@ -72,8 +72,8 @@ L'app répond sur <http://localhost:3000>. `GET /api/auth/ok` doit renvoyer `{"o
 `pnpm db:seed` crée les rôles **Admin** et **Patron**. Si `SEED_ADMIN_EMAIL` est
 défini, il crée aussi le premier compte Admin :
 
-- sans `SEED_ADMIN_PASSWORD`, un mot de passe temporaire est **affiché une seule fois**
-  dans le terminal et son changement est forcé à la première connexion ;
+- sans `SEED_ADMIN_PASSWORD`, un mot de passe généré est **affiché une seule fois**
+  dans le terminal ;
 - le seed est idempotent et refuse de créer un Admin s'il en existe déjà un.
 
 Sans seed, la page `/creer-admin` permet de créer le premier Admin depuis le navigateur ;
@@ -162,7 +162,8 @@ Une feature suit toujours la même structure (`dto/`, `entities/`, `repositories
 - **Pas d'inscription publique.** Les comptes sont créés par un membre autorisé.
 - **Compte bloqué :** la connexion est refusée jusqu'à la date de fin, puis le blocage
   est levé automatiquement. Un compte archivé ne peut plus se connecter.
-- **Mot de passe temporaire :** son changement est forcé avant toute autre action.
+- **Mot de passe temporaire :** il reste valable tant que son titulaire ne le change pas ;
+  aucun changement n'est forcé.
 - **Rôles hiérarchisés :** un rôle par compte. **Admin** est le seul rôle système et a
   toutes les permissions ; **Patron** est créé par défaut. Un membre ne gère que les
   rôles de rang inférieur au sien et ne peut donner que les droits qu'il possède.

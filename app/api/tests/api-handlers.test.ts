@@ -6,7 +6,6 @@ import { NotFound } from "@/core/http/http-errors"
 import {
   ERROR_REASON,
   ForbiddenError,
-  PasswordChangeRequiredError,
   UnauthenticatedError,
   ValidationError,
 } from "@/lib/errors"
@@ -20,11 +19,6 @@ beforeEach(() => {
 describe("handleApiError", () => {
   test.each([
     [new UnauthenticatedError(), 401, ERROR_REASON.unauthenticated],
-    [
-      new PasswordChangeRequiredError(),
-      403,
-      ERROR_REASON.passwordChangeRequired,
-    ],
     [new ForbiddenError("account:block"), 403, ERROR_REASON.forbidden],
     [
       new ValidationError(z.email().safeParse("pas-un-email").error!),

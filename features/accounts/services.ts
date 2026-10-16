@@ -4,7 +4,6 @@ import { Conflict } from "@/core/http/http-errors"
 import { RolesServicesImpl } from "@/features/roles/services"
 import {
   ForbiddenError,
-  PasswordChangeRequiredError,
   UnauthenticatedError,
   ValidationError,
 } from "@/lib/errors"
@@ -40,7 +39,6 @@ export const AccountsServicesImpl: AccountsServices = {
       id: session.user.id,
       name: session.user.name,
       email: session.user.email,
-      mustChangePassword: session.user.mustChangePassword ?? false,
       role,
     }
     return currentUser
@@ -49,7 +47,6 @@ export const AccountsServicesImpl: AccountsServices = {
   async requireUser() {
     const currentUser = await AccountsServicesImpl.getCurrentUser()
     if (!currentUser) throw new UnauthenticatedError()
-    if (currentUser.mustChangePassword) throw new PasswordChangeRequiredError()
     return currentUser
   },
 
@@ -81,7 +78,6 @@ export const AccountsServicesImpl: AccountsServices = {
         name: result.data.name,
         email: result.data.email,
         roleId: admin.id,
-        mustChangePassword: temporaryPassword !== null,
       },
       result.data.password ?? temporaryPassword!
     )

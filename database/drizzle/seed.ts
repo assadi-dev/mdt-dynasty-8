@@ -25,7 +25,7 @@ async function main() {
     console.log(`Compte Admin créé : ${result.email}`)
     if (result.temporaryPassword) {
       console.log(
-        `Mot de passe temporaire (affiché une seule fois, changement forcé) : ${result.temporaryPassword}`
+        `Mot de passe généré (affiché une seule fois) : ${result.temporaryPassword}`
       )
     }
   } catch (error) {

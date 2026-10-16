@@ -27,8 +27,8 @@ function pageUrls(): string[] {
   return urls
 }
 
-// Les redirections d'authentification ne doivent jamais mener à une 404. `backOffice` et
-// `changePassword` ne sont pas testées : ces pages restent à créer.
+// Les redirections d'authentification ne doivent jamais mener à une 404. `backOffice` n'est
+// pas testée : son URL prévue (`/tableau-de-bord`) n'a pas encore de page.
 describe("ROUTES : les redirections mènent à de vraies pages", () => {
   const urls = pageUrls()
 

@@ -64,7 +64,7 @@ test("affiche ou masque le mot de passe", () => {
 
 test("connecte avec « se souvenir de moi » coché puis redirige", async () => {
   signInEmail.mockResolvedValue({
-    data: { user: { mustChangePassword: false } },
+    data: { user: {} },
     error: null,
   })
   render(<LoginForm callbackUrl="/tableau-de-bord/comptes" />)
@@ -104,7 +104,7 @@ test("affiche l'erreur serveur et vide le mot de passe", async () => {
 
 test("force les minuscules dans le champ email et à l'envoi", async () => {
   signInEmail.mockResolvedValue({
-    data: { user: { mustChangePassword: false } },
+    data: { user: {} },
     error: null,
   })
   render(<LoginForm />)

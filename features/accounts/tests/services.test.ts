@@ -6,7 +6,6 @@ import type { Role } from "@/features/roles/dto/schema"
 import { RolesServicesImpl } from "@/features/roles/services"
 import {
   ForbiddenError,
-  PasswordChangeRequiredError,
   UnauthenticatedError,
   ValidationError,
 } from "@/lib/errors"
@@ -73,7 +72,6 @@ function session(
       banned: false,
       banReason: null,
       banExpires: null,
-      mustChangePassword: false,
       archivedAt: null,
       ...user,
     } as AuthSessionPayload["user"],
@@ -121,15 +119,6 @@ describe("requireUser / requirePermission", () => {
     await expect(AccountsServicesImpl.requireUser()).rejects.toBeInstanceOf(
       UnauthenticatedError
     )
-  })
-
-  test("PasswordChangeRequiredError si le changement est forcé", async () => {
-    read.findCurrentSession.mockResolvedValue(
-      session({ mustChangePassword: true })
-    )
-    await expect(
-      AccountsServicesImpl.requirePermission("account:read")
-    ).rejects.toBeInstanceOf(PasswordChangeRequiredError)
   })
 
   test("ForbiddenError si la permission manque", async () => {
@@ -187,7 +176,7 @@ describe("bootstrapAdmin", () => {
     expect(write.createWithPassword).not.toHaveBeenCalled()
   })
 
-  test("sans mot de passe : temporaire généré et changement forcé", async () => {
+  test("sans mot de passe : un mot de passe temporaire est généré", async () => {
     read.countByRoleId.mockResolvedValue(0)
     const result = await AccountsServicesImpl.bootstrapAdmin({
       name: "Admin",
@@ -195,12 +184,12 @@ describe("bootstrapAdmin", () => {
     })
     expect(result.temporaryPassword).toMatch(/^[A-Za-z0-9]{20}$/)
     expect(write.createWithPassword).toHaveBeenCalledWith(
-      expect.objectContaining({ roleId: "admin", mustChangePassword: true }),
+      expect.objectContaining({ roleId: "admin" }),
       result.temporaryPassword
     )
   })
 
-  test("avec mot de passe : pas de changement forcé", async () => {
+  test("avec mot de passe : il est utilisé tel quel, rien n'est généré", async () => {
     read.countByRoleId.mockResolvedValue(0)
     const result = await AccountsServicesImpl.bootstrapAdmin({
       name: "Admin",
@@ -209,7 +198,7 @@ describe("bootstrapAdmin", () => {
     })
     expect(result.temporaryPassword).toBeNull()
     expect(write.createWithPassword).toHaveBeenCalledWith(
-      expect.objectContaining({ mustChangePassword: false }),
+      expect.objectContaining({ roleId: "admin" }),
       "Un-Mot-De-Passe-Long"
     )
   })

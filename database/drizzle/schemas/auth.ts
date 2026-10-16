@@ -36,9 +36,6 @@ export const user = pgTable(
     banned: boolean("banned").default(false).notNull(),
     banReason: text("ban_reason"),
     banExpires: timestamp("ban_expires"),
-    mustChangePassword: boolean("must_change_password")
-      .default(false)
-      .notNull(),
     archivedAt: timestamp("archived_at"),
   },
   (table) => [index("user_roleId_idx").on(table.roleId)]

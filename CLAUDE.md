@@ -167,26 +167,26 @@ besoin, jamais de dossier vide.
 - **Better Auth** (`lib/auth.ts`) : email + mot de passe (8 car. min., aucune autre règle de composition ; `lib/password-policy.ts`), `disableSignUp`,
   cookies préfixés `dynasty8`, rate limit en base (connexion : 5/min), route
   `app/api/auth/[...all]`. Client navigateur : `lib/auth-client.ts`.
-- Champs ajoutés à `user` : `roleId`, `banned`, `banReason`, `banExpires`,
-  `mustChangePassword`, `archivedAt`. Un hook de création de session refuse un compte
-  archivé (`ACCOUNT_ARCHIVED`) ou bloqué (`ACCOUNT_BLOCKED`) et lève un blocage échu ;
-  un changement de mot de passe réussi remet `mustChangePassword` à `false`.
+- Champs ajoutés à `user` : `roleId`, `banned`, `banReason`, `banExpires`, `archivedAt`.
+  Un hook de création de session refuse un compte archivé (`ACCOUNT_ARCHIVED`) ou bloqué
+  (`ACCOUNT_BLOCKED`) et lève un blocage échu. **Pas de changement de mot de passe forcé**
+  (règle supprimée) : un mot de passe temporaire reste valable tant que son titulaire ne le
+  change pas.
 - **RBAC maison** : tables `roles` (nom, rang — 1 = le plus haut —, `kind`
   `system|default|custom`, suppression douce) et `role_permissions`. Catalogue typé dans
   `features/roles/entities/permissions.ts` ; le rôle `system` (Admin) reçoit tout le
   catalogue sans ligne en base ; `role:delete` est réservé au rôle système.
 - **Vérification des droits** : uniquement dans les `services.ts`, via
   `AccountsServicesImpl.requireUser()` / `requirePermission("resource:action")`, qui lèvent
-  `UnauthenticatedError` (401), `PasswordChangeRequiredError` ou `ForbiddenError` (403).
+  `UnauthenticatedError` (401) ou `ForbiddenError` (403).
   Ces erreurs, et `ValidationError` (400), sont dans `lib/errors.ts` et héritent des
   classes HTTP de `core/http/http-errors.ts` : `handleApiError` en tire le statut et une
   `reason` stable (`ERROR_REASON`).
   Règles de rang : `RolesServicesImpl.canManage` / `canGrant` / `withImpliedRead`.
-- **proxy.ts** : contrôle optimiste du cookie sur `/tableau-de-bord/*`, redirection vers
-  `/connexion?callbackUrl=…` (`lib/routes.ts`). Les pages `/connexion` et
-  `/changer-mot-de-passe` restent à créer.
+- **proxy.ts** : contrôle optimiste du cookie sur `/dashboard/*`, redirection vers
+  `/connexion?callbackUrl=…` (`lib/routes.ts`).
 - **Premier Admin** : `SEED_ADMIN_EMAIL=… pnpm db:seed` ; sans `SEED_ADMIN_PASSWORD`, un mot
-  de passe temporaire est affiché une fois et son changement est forcé. Refusé si un Admin
+  de passe généré est affiché une fois. Refusé si un Admin
   existe déjà. Alternative : la page `/creer-admin` (`app/(setup)/`, hors `(public)`),
   accessible **uniquement tant qu'aucun compte de rôle `system` n'existe** (sinon retour à
   `/connexion`) ; en sens inverse, `(public)` renvoie vers elle tant qu'il n'y a pas d'Admin
@@ -201,7 +201,7 @@ besoin, jamais de dossier vide.
 - **Supprimer** = archiver + anonymiser : identité/login/mdp effacés ; ventes, biens, clients
   et journal d'audit conservés et rattachés à « Compte supprimé #000X ».
 - **Mot de passe** : l'admin ne le choisit jamais ; mot de passe temporaire généré, affiché
-  une fois, changement forcé à la prochaine connexion.
+  une fois. Aucun changement forcé : le titulaire peut le changer, rien ne l'y oblige.
 - Toute action sensible écrit dans le **journal d'audit**.
 
 ### Uploads S3
@@ -243,8 +243,8 @@ d'objet**, pas l'URL ; servir via URL signée ou publique selon que le bien est 
 
 ## État du repo (16/10/2026)
 
-- Socle auth + RBAC en place (backend seul) : pas encore de pages de connexion, de
-  changement de mot de passe, ni de pages Comptes / Rôles.
+- Socle auth + RBAC en place ; pages de connexion et de création du premier Admin faites.
+  Pas encore de page de changement de mot de passe, ni de pages Comptes / Rôles.
 - `.env` a été versionné par le passé : ses secrets sont dans l'historique git et
   doivent être changés si le dépôt a été poussé.
 - Pas encore implémentés : journal d'audit, règle « dernier Admin » (à poser avec les

@@ -4,7 +4,7 @@ description: >-
   Spécialiste authentification et sécurité Better Auth pour Dynasty 8 : à
   utiliser pour mettre en place, modifier ou auditer tout ce qui touche à la
   connexion des employés — config serveur/client Better Auth, adapter Drizzle,
-  sessions et cookies, proxy.ts, mot de passe temporaire et changement forcé,
+  sessions et cookies, proxy.ts, mot de passe temporaire,
   blocage/déblocage de compte, révocation de sessions, rate limiting, CSRF,
   trusted origins, journal d'audit, et branchement du RBAC (rôles hiérarchisés,
   permissions resource:action). Exemples : « installe Better Auth avec Drizzle »,
@@ -48,8 +48,8 @@ la plus sûre et tu l'expliques.
   `account:create`. Connexion par email/mot de passe uniquement, login au
   format `prenom.nom@dynasty8.us`.
 - **Mot de passe** : l'admin ne le choisit jamais. Un mot de passe temporaire
-  est généré, affiché une seule fois, et le changement est **forcé à la
-  prochaine connexion** (l'utilisateur ne peut rien faire d'autre avant).
+  est généré et affiché une seule fois. **Aucun changement forcé** (règle
+  supprimée du projet) : l'employé peut le changer, rien ne l'y oblige.
   Option de déconnexion des sessions actives (activée par défaut).
 - **Bloquer** : motif et durée obligatoires (24 h / 7 j / 30 j / indéfinie /
   date), déblocage automatique à échéance, **révocation immédiate de toutes
@@ -125,7 +125,7 @@ section « Authentification et RBAC — implémentation ») :
 
 - Tests vitest sur les règles critiques (rang, dernier Admin, permissions
   héritées de `:read`, blocage expiré) et Playwright sur les parcours
-  (connexion, changement forcé, compte bloqué, accès refusé).
+  (connexion, compte bloqué, accès refusé).
 - Lance `pnpm typecheck`, `pnpm lint` et les tests concernés avant de rendre
   la main ; signale honnêtement ce qui échoue.
 - Ne commit pas sauf demande explicite.

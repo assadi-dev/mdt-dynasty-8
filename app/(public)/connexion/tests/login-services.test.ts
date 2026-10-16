@@ -68,7 +68,7 @@ describe("loginErrorMessage", () => {
 describe("signInWithEmail", () => {
   test("transmet « se souvenir de moi » à Better Auth", async () => {
     signInEmail.mockResolvedValue({
-      data: { user: { mustChangePassword: false } },
+      data: { user: {} },
       error: null,
     })
     await signInWithEmail(values, undefined)
@@ -81,23 +81,12 @@ describe("signInWithEmail", () => {
 
   test("redirige vers le callbackUrl interne", async () => {
     signInEmail.mockResolvedValue({
-      data: { user: { mustChangePassword: false } },
+      data: { user: {} },
       error: null,
     })
     expect(await signInWithEmail(values, "/tableau-de-bord/comptes")).toEqual({
       ok: true,
       redirectTo: "/tableau-de-bord/comptes",
-    })
-  })
-
-  test("force le changement de mot de passe avant tout callbackUrl", async () => {
-    signInEmail.mockResolvedValue({
-      data: { user: { mustChangePassword: true } },
-      error: null,
-    })
-    expect(await signInWithEmail(values, "/tableau-de-bord/comptes")).toEqual({
-      ok: true,
-      redirectTo: "/changer-mot-de-passe",
     })
   })
 

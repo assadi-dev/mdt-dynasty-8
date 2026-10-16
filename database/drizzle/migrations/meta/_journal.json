@@ -8,6 +8,13 @@
       "when": 1792175962546,
       "tag": "0000_auth_rbac",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1792188414481,
+      "tag": "0001_remove_must_change_password",
+      "breakpoints": true
     }
   ]
 }

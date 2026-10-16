@@ -8,7 +8,6 @@ import { BadRequest, Forbidden, Unauthorized } from "@/core/http/http-errors"
 
 export const ERROR_REASON = {
   unauthenticated: "UNAUTHENTICATED",
-  passwordChangeRequired: "PASSWORD_CHANGE_REQUIRED",
   forbidden: "FORBIDDEN",
   validation: "VALIDATION_ERROR",
 } as const
@@ -18,14 +17,6 @@ export class UnauthenticatedError extends Unauthorized {
   readonly reason = ERROR_REASON.unauthenticated
   constructor() {
     super("Authentification requise.")
-  }
-}
-
-// 403 : connecté, mais doit changer son mot de passe avant toute autre action.
-export class PasswordChangeRequiredError extends Forbidden {
-  readonly reason = ERROR_REASON.passwordChangeRequired
-  constructor() {
-    super("Le mot de passe doit être changé avant de continuer.")
   }
 }
 

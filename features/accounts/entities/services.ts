@@ -5,7 +5,7 @@ import type { BootstrapAdminDto, CurrentUser } from "../dto/schema"
 export type AccountsServices = {
   // null si pas de session, compte archivé ou bloqué.
   getCurrentUser(): Promise<CurrentUser | null>
-  // Lève UnauthenticatedError ou PasswordChangeRequiredError.
+  // Lève UnauthenticatedError.
   requireUser(): Promise<CurrentUser>
   // Lève en plus ForbiddenError si la permission manque.
   requirePermission(permission: Permission): Promise<CurrentUser>

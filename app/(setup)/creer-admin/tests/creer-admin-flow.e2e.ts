@@ -43,11 +43,10 @@ test.describe("création du premier Admin, parcours réel", () => {
     await expect(page).toHaveURL(/\/dashboard$/)
     await expect(page.getByText("Dashboard", { exact: true })).toBeVisible()
 
-    // La session est ouverte : email en minuscules, aucun changement de mot de passe exigé.
+    // La session est ouverte, avec l'email en minuscules.
     const response = await page.request.get("/api/auth/get-session")
     const session = await response.json()
     expect(session.user.email).toBe("premier.admin@exemple.fr")
-    expect(session.user.mustChangePassword).toBe(false)
 
     // Déjà connecté : la page de connexion renvoie directement au tableau de bord.
     await page.goto("/connexion")
