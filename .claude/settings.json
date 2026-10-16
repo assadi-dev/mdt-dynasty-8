@@ -6,7 +6,6 @@
       "Bash(python3 .claude/skills/ui-ux-pro-max/scripts/search.py 'real estate finance light green trust' --domain color -n 4)",
       "Bash(open -a Pencil maquette/pencil-new.pen)",
       "Bash(code maquette/pencil-new.pen)",
-      "Bash(\"/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code\" -r maquette/pencil-new.pen)",
       "Bash(ps -o pid,lstart,command -ax)",
       "Bash(mkdir -p maquette/decisions)",
       "Bash(npx ctx7@latest library \"Better Auth\" \"admin plugin access control custom roles permissions dynamic roles\")",
@@ -61,11 +60,18 @@
       "Bash(lsof -iTCP -sTCP:LISTEN -P -n)",
       "Bash(awk 'NR==1 || /node|next/')",
       "Bash(ps -ax -o pid,command)",
-      "Bash(npm_config_cache=/private/tmp/claude-501/-Users-assadi-Projects-Next-dynasty-8/4d1289ff-0f4a-4fd8-935a-56afb2a151d6/scratchpad/npm-cache npx ctx7@latest docs /drizzle-team/drizzle-orm-docs 'select with innerJoin on eq and where with and, then limit\\(1\\) in PostgreSQL')",
       "Bash(curl -s -o /dev/null -w \"%{http_code} -> %{redirect_url}\\\\n\" http://localhost:3000/connexion)",
       "Bash(curl -s -o /dev/null -w \"%{http_code} -> %{redirect_url}\\\\n\" \"http://localhost:3000/connexion?callbackUrl=/tableau-de-bord/comptes\")",
       "Bash(curl -s -o /dev/null -w \"%{http_code} -> %{redirect_url}\\\\n\" http://localhost:3000/tableau-de-bord/comptes)",
-      "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" http://localhost:3000/creer-admin)"
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" http://localhost:3000/creer-admin)",
+      "Bash(curl -s http://localhost:3000/creer-admin)",
+      "Bash(grep -o -E \"\\(Error|error\\)[^<]{0,200}\")",
+      "Bash(PORT=3200 pnpm exec playwright test --reporter=line)",
+      "Bash(grep -rn -i -E 'password.{0,30}\\\\b12\\\\b|\\\\b12\\\\b.{0,30}password|mot de passe.{0,30}\\\\b12\\\\b' --include='*.ts' --include='*.tsx' --include='*.md' . --exclude-dir=node_modules --exclude-dir=.next --exclude-dir=test-results --exclude-dir=maquette)",
+      "Bash(curl -s -o /dev/null -w \"sans cookie : %{http_code} -> %{redirect_url}\\\\n\" http://localhost:3200/tableau-de-bord/comptes)",
+      "Bash(pkill -f \"next start -p 3200\")",
+      "Bash(PORT=3200 pnpm exec playwright test --project=chromium --reporter=line)",
+      "Bash(pnpm db:generate --name remove_must_change_password)"
     ]
   }
 }
