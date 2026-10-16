@@ -5,8 +5,9 @@ import { requireAdminAccount } from "@/tests/helpers/admin-state"
 const PASSWORD = " mot de passe libre 1 "
 
 // Parcours réel : création du premier Admin, connexion immédiate, arrivée sur le tableau de
-// bord. DESTRUCTIF : l'Admin créé reste en base (et ferme `/creer-admin`). Il ne tourne que
-// sur demande et sur une base sans Admin, de préférence une base jetable :
+// bord, puis la page de connexion renvoie vers lui (session existante). DESTRUCTIF : l'Admin
+// créé reste en base (et ferme `/creer-admin`). Il ne tourne que sur demande et sur une base
+// sans Admin, de préférence une base jetable :
 //
 //   E2E_CREATE_FIRST_ADMIN=1 pnpm test:e2e creer-admin-flow
 //
@@ -48,8 +49,15 @@ test.describe("création du premier Admin, parcours réel", () => {
     expect(session.user.email).toBe("premier.admin@exemple.fr")
     expect(session.user.mustChangePassword).toBe(false)
 
-    // La page de création est désormais fermée.
-    await page.goto("/creer-admin")
-    await expect(page).toHaveURL(/\/connexion$/)
+    // Déjà connecté : la page de connexion renvoie directement au tableau de bord.
+    await page.goto("/connexion")
+    await expect(page).toHaveURL(/\/dashboard$/)
+
+    // La page de création est désormais fermée : elle renvoie vers la connexion.
+    const closed = await page.request.get("/creer-admin", { maxRedirects: 0 })
+    expect(closed.status()).toBe(307)
+    expect(new URL(closed.headers().location, closed.url()).pathname).toBe(
+      "/connexion"
+    )
   })
 })

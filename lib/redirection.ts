@@ -48,3 +48,10 @@ export async function redirectNoAccessToThisRoute(): Promise<void> {
 }
 
     
+
+// Garde de la page de connexion : si la requête porte déjà une session valide, on renvoie
+// vers le tableau de bord. Sans session (ou cookie périmé), la page s'affiche normalement.
+export async function isAlreadyLogged(): Promise<void> {
+    const session = await auth.api.getSession({ headers: await headers() })
+    if (session) redirect(ROUTES.dashboard)
+}

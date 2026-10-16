@@ -9,16 +9,21 @@ const redirect = vi.hoisted(() =>
   })
 )
 const hasAdminAccount = vi.hoisted(() => vi.fn())
+const getSession = vi.hoisted(() => vi.fn())
+const requestHeaders = vi.hoisted(
+  () => new Headers({ cookie: "dynasty8.session_token=abc" })
+)
 
 vi.mock("next/server", () => ({ connection }))
 vi.mock("next/navigation", () => ({ redirect }))
-vi.mock("next/headers", () => ({ headers: vi.fn() }))
-vi.mock("../auth", () => ({ auth: { api: { getSession: vi.fn() } } }))
+vi.mock("next/headers", () => ({ headers: vi.fn(async () => requestHeaders) }))
+vi.mock("../auth", () => ({ auth: { api: { getSession } } }))
 vi.mock("@/features/accounts/services", () => ({
   AccountsServicesImpl: { hasAdminAccount },
 }))
 
 import {
+  isAlreadyLogged,
   redirectIfAdminAccountExists,
   redirectIfNoAdminAccount,
 } from "../redirection"
@@ -28,6 +33,7 @@ beforeEach(() => {
   connection.mockReset()
   redirect.mockClear()
   hasAdminAccount.mockReset()
+  getSession.mockReset()
 })
 
 describe("redirectIfNoAdminAccount", () => {
@@ -115,5 +121,33 @@ describe("redirectIfAdminAccountExists", () => {
       // Exactement une des deux redirige : jamais deux, jamais zéro (sinon boucle ou trou).
       expect(outcomes.filter((o) => o.status === "rejected")).toHaveLength(1)
     }
+  })
+})
+
+describe("isAlreadyLogged", () => {
+  test("laisse voir la connexion sans session", async () => {
+    getSession.mockResolvedValue(null)
+    await expect(isAlreadyLogged()).resolves.toBeUndefined()
+    expect(redirect).not.toHaveBeenCalled()
+  })
+
+  test("renvoie vers le tableau de bord quand une session existe", async () => {
+    getSession.mockResolvedValue({ user: { id: "user-id" }, session: {} })
+    await expect(isAlreadyLogged()).rejects.toThrow(
+      `NEXT_REDIRECT:${ROUTES.dashboard}`
+    )
+    expect(redirect).toHaveBeenCalledWith("/dashboard")
+  })
+
+  test("lit la session de la requête en cours (ses cookies)", async () => {
+    getSession.mockResolvedValue(null)
+    await isAlreadyLogged()
+    expect(getSession).toHaveBeenCalledWith({ headers: requestHeaders })
+  })
+
+  test("une panne de lecture de la session n'est pas prise pour une session", async () => {
+    getSession.mockRejectedValue(new Error("base injoignable"))
+    await expect(isAlreadyLogged()).rejects.toThrow("base injoignable")
+    expect(redirect).not.toHaveBeenCalled()
   })
 })
