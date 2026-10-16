@@ -1,3 +1,5 @@
+name: dynasty-8
+
 services:
   postgres:
     image: pgvector/pgvector:pg17-trixie
