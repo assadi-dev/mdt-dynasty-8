@@ -92,6 +92,8 @@ Les règles détaillées vivent dans `.claude/rules/` et priment sur ce fichier 
 
 - `convention-code.md` — structure d'une page `app/` (`hooks/`, `types/`, `services/`,
   `components/{form,table,modal}/`, `tests/`), réutilisation des composants d'abord.
+  Métadonnées via `generateTitleMetadata` et props des pages à paramètres via `PageProps`
+  importé de `@/lib/page-metadata` (jamais le `PageProps` global de Next).
 - `convention-code-metier.md` — structure d'une feature `features/` (`dto/`, `entities/`,
   `repositories/read|write.ts`, `mocks/`, `services.ts`). Seul `services.ts` est importé par
   l'app ; seuls les repositories touchent la base ; objets `const`, jamais de classes.

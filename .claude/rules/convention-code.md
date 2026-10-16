@@ -31,4 +31,59 @@ Règles :
 3. **Tests unitaires** : vitest, fichiers `*.test.ts` / `*.test.tsx` dans `tests/`.
 4. **Tests e2e** : Playwright (`@playwright/test`), fichiers `*.e2e.ts` dans `tests/`. Lancer avec `npm run test:e2e`. Si Playwright n'est pas installé dans le projet, l'installer avant d'écrire les tests.
 5. Les dossiers `hooks/`, `types/`, `services/`, `components/`, `tests/` ne génèrent pas de routes : seul `page.tsx` (et les fichiers de convention Next) est routé — la colocation est sûre.
+
+## Métadonnées et props des pages
+
+Les deux helpers viennent de `lib/page-metadata.ts`.
+
+6. **Métadonnées** : toute page (et tout layout qui définit un titre) exporte une
+   fonction `generateMetadata(): Metadata` **synchrone** qui retourne
+   `generateTitleMetadata({ title, description? })` — jamais d'objet
+   `export const metadata`, pas d'`async`/`await` inutile. Le helper produit
+   `"<APP_NAME> - <title>"` : ne jamais écrire le titre à la main ni utiliser
+   `title.template` dans un layout (le nom de l'app serait doublé).
+
+   ```tsx
+   import type { Metadata } from "next"
+
+   import { generateTitleMetadata } from "@/lib/page-metadata"
+
+   export function generateMetadata(): Metadata {
+       return generateTitleMetadata({
+           title: "Connexion",
+       })
+   }
+   ```
+
+   Seule exception : un titre qui dépend des paramètres ou d'une donnée chargée. La
+   fonction devient alors `async` (pour `await params`) et retourne `Promise<Metadata>`,
+   mais l'appel au helper reste identique.
+
+   ```tsx
+   export async function generateMetadata({ params }: PageProps<{ id: string }>): Promise<Metadata> {
+       const { id } = await params
+       const property = await PropertiesServicesImpl.getById(id)
+       return generateTitleMetadata({
+           title: property.name,
+       })
+   }
+   ```
+
+7. **Props d'une page avec paramètres** (segment dynamique `[id]` et/ou `searchParams`) :
+   typer avec `PageProps<Params, SearchParams>` **importé** depuis `@/lib/page-metadata`.
+   `params` et `searchParams` sont des `Promise` : toujours les `await`.
+
+   ```tsx
+   import { type PageProps } from "@/lib/page-metadata"
+
+   export default async function Page({ params, searchParams }: PageProps<{ id: string }>) {
+     const { id } = await params
+     const { onglet } = await searchParams
+     // …
+   }
+   ```
+
+   Ne pas confondre avec le helper global `PageProps<"/route">` généré par Next : l'import
+   explicite depuis `@/lib/page-metadata` est obligatoire. Une page sans paramètre n'a pas
+   besoin de props.
 <!-- END:code-conventions -->

@@ -57,7 +57,10 @@
       "Bash(grep -n \"| \\\\`core/\\\\`\" CLAUDE.md .claude/rules/convention-code-metier.md)",
       "Bash(sed -i '' 's#| `core/` | configuration transverse : `env.ts` \\(variables validées\\), `params.ts` \\(pagination, tri\\) |#| `core/` | configuration transverse : `env.ts` \\(variables validées\\), `params.ts` \\(pagination, tri\\), `http/` \\(classes d'\\\\''erreurs et statuts HTTP, importables par les features\\) |#' CLAUDE.md)",
       "Bash(sed -i '' 's#| `core/` | configuration transverse : `env.ts` \\(`ENV` validé par Zod\\), `params.ts` | logique métier |#| `core/` | configuration transverse : `env.ts` \\(`ENV` validé par Zod\\), `params.ts`, `http/` \\(erreurs HTTP\\) | logique métier |#' .claude/rules/convention-code-metier.md)",
-      "Bash(node -e \"const p=require\\('./node_modules/@hookform/resolvers/package.json'\\);console.log\\(Object.keys\\(p.exports\\).filter\\(k=>k.includes\\('zod'\\)\\), p.peerDependencies\\)\")"
+      "Bash(node -e \"const p=require\\('./node_modules/@hookform/resolvers/package.json'\\);console.log\\(Object.keys\\(p.exports\\).filter\\(k=>k.includes\\('zod'\\)\\), p.peerDependencies\\)\")",
+      "Bash(lsof -iTCP -sTCP:LISTEN -P -n)",
+      "Bash(awk 'NR==1 || /node|next/')",
+      "Bash(ps -ax -o pid,command)"
     ]
   }
 }

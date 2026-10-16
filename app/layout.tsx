@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google"
 
 import "./globals.css"
 import { Providers } from "@/components/providers"
+import { generateTitleMetadata } from "@/lib/page-metadata"
 import { cn } from "@/lib/utils"
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" })
@@ -12,12 +13,13 @@ const fontMono = Geist_Mono({
   variable: "--font-mono",
 })
 
-export const metadata: Metadata = {
-  title: {
-    default: "Dynasty 8",
-    template: "%s · Dynasty 8",
-  },
-  description: "Agence immobilière Dynasty 8",
+// Titre par défaut : le nom de l'app seul. Chaque page ajoute le sien via
+// generateTitleMetadata (pas de title.template, sinon le nom serait doublé).
+export function generateMetadata(): Metadata {
+  return generateTitleMetadata({
+    title: "",
+    description: "Agence immobilière Dynasty 8",
+  })
 }
 
 export default function RootLayout({
