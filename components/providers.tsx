@@ -2,6 +2,7 @@
 
 import { QueryClientProvider } from "@tanstack/react-query"
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools"
+import { MotionConfig } from "motion/react"
 import { NuqsAdapter } from "nuqs/adapters/next/app"
 
 import { ThemeProvider } from "@/components/theme-provider"
@@ -13,7 +14,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <NuqsAdapter>
-        <ThemeProvider>{children}</ThemeProvider>
+        {/* `user` : Motion désactive les animations de mouvement (translation, échelle,
+            rotation) pour qui a choisi « réduire les animations » dans son système. */}
+        <MotionConfig reducedMotion="user">
+          <ThemeProvider>{children}</ThemeProvider>
+        </MotionConfig>
       </NuqsAdapter>
       <ReactQueryDevtools initialIsOpen={false} />
     </QueryClientProvider>
