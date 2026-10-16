@@ -1,0 +1,184 @@
+# Dynasty 8 — V2
+
+Application de l'agence immobilière **Dynasty 8** pour le serveur GTA RP **Flashback WL**.
+Cette V2 remplace l'application actuellement en production
+([dynasty8.mdt-flashbackwl.fr](https://dynasty8.mdt-flashbackwl.fr)).
+
+L'application a deux parties :
+
+| Partie | Accès | Contenu |
+|---|---|---|
+| **Catalogue** | public | vitrine des biens : accueil, liste, fiche d'un bien, décorateurs |
+| **Back-office** | employés connectés | biens, locations et ventes, clients, équipe, comptes, rôles et permissions |
+
+> **État actuel :** le socle technique et le backend d'authentification + RBAC sont en
+> place. Les pages (catalogue, connexion, back-office) restent à construire à partir de
+> la maquette (`maquette/`).
+
+---
+
+## Stack
+
+| Domaine | Outils |
+|---|---|
+| Framework | Next.js 16 (App Router, `proxy.ts`), React 19, TypeScript strict |
+| UI | shadcn/ui v4 sur **Base UI**, Tailwind CSS v4, lucide-react |
+| Données | PostgreSQL 17, Drizzle ORM 0.45 (node-postgres), Zod 4 |
+| Auth | Better Auth 1.7 (email + mot de passe) + RBAC maison |
+| Client | TanStack Query v5, TanStack Table v9, nuqs |
+| Fichiers | Stockage S3 (MinIO en local), AWS SDK v3, Uppy 6 |
+| Tests | Vitest + Testing Library, Playwright |
+| Outillage | pnpm, ESLint, Prettier (tri des classes Tailwind) |
+
+---
+
+## Prérequis
+
+- **Node.js 24 ou plus**
+- **pnpm** (v11 utilisée pour le lockfile)
+- **Docker** (Postgres, MinIO et pgAdmin via `compose.yml`)
+
+---
+
+## Installation
+
+```bash
+# 1. Dépendances
+pnpm install
+
+# 2. Variables d'environnement
+cp .env.example .env
+#    puis remplir .env (voir la section « Variables d'environnement »)
+
+# 3. Services locaux : Postgres, MinIO, pgAdmin
+docker compose up -d
+
+# 4. Créer la base nommée dans DATABASE_URL
+#    (le conteneur ne crée que la base « postgres »)
+docker compose exec postgres createdb -U <DOCKER_DB_USER> <nom_de_la_base>
+
+# 5. Schéma et données initiales
+pnpm db:migrate
+SEED_ADMIN_EMAIL=prenom.nom@dynasty8.us pnpm db:seed
+
+# 6. Lancer l'application
+pnpm dev
+```
+
+L'app répond sur <http://localhost:3000>. `GET /api/auth/ok` doit renvoyer `{"ok":true}`.
+
+### Premier compte Admin
+
+`pnpm db:seed` crée les rôles **Admin** et **Patron**. Si `SEED_ADMIN_EMAIL` est
+défini, il crée aussi le premier compte Admin :
+
+- sans `SEED_ADMIN_PASSWORD`, un mot de passe temporaire est **affiché une seule fois**
+  dans le terminal et son changement est forcé à la première connexion ;
+- le seed est idempotent et refuse de créer un Admin s'il en existe déjà un.
+
+Les identifiants de connexion ont la forme `prenom.nom@dynasty8.us`.
+
+---
+
+## Variables d'environnement
+
+Le modèle est `.env.example`. Les variables lues par l'application sont validées au
+démarrage par Zod dans `core/env.ts` : une variable manquante ou invalide fait échouer
+le lancement.
+
+| Variable | Rôle |
+|---|---|
+| `DATABASE_URL` | URL Postgres, ex. `postgres://user:pass@localhost:5432/dynasty_immo_db` |
+| `BETTER_AUTH_SECRET` | secret de signature, 32 caractères min. (`openssl rand -base64 32`) |
+| `BETTER_AUTH_URL` | URL publique de l'app (`http://localhost:3000` en local) |
+| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` | stockage S3 (MinIO en local) |
+| `NEXT_PUBLIC_API_URL` | URL de l'API exposée au navigateur (optionnelle) |
+| `DOCKER_DB_*`, `DOCKER_S3_*` | ports et identifiants utilisés **uniquement** par `compose.yml` |
+| `SEED_ADMIN_NAME`, `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` | premier Admin créé par `pnpm db:seed` |
+
+Ne jamais versionner `.env` : il est ignoré par git.
+
+### Services locaux
+
+| Service | Adresse |
+|---|---|
+| Postgres | `localhost:${DOCKER_DB_PORT}` |
+| MinIO (API S3) | `localhost:${DOCKER_S3_STORAGE_PORT}` |
+| MinIO (console) | `localhost:${DOCKER_S3_UI_PORT}` |
+| pgAdmin | <http://localhost:8336> |
+
+---
+
+## Scripts
+
+| Commande | Rôle |
+|---|---|
+| `pnpm dev` | serveur de développement |
+| `pnpm build` / `pnpm start` | build de production / lancement du build |
+| `pnpm typecheck` | vérification TypeScript |
+| `pnpm lint` | ESLint |
+| `pnpm format` | Prettier |
+| `pnpm test` | tests unitaires Vitest (mode watch) |
+| `pnpm test:e2e` | tests e2e Playwright (démarre `pnpm dev` tout seul) |
+| `pnpm db:generate` | génère une migration depuis les schémas Drizzle |
+| `pnpm db:migrate` | applique les migrations |
+| `pnpm db:studio` | Drizzle Studio |
+| `pnpm db:seed` | rôles par défaut + premier Admin |
+| `pnpm auth:generate` | régénère le schéma des tables Better Auth |
+
+Les migrations sont **toujours générées** par `pnpm db:generate`, jamais écrites à la main.
+
+Avant la première exécution de Playwright : `pnpm exec playwright install chromium`.
+
+---
+
+## Structure
+
+```
+app/                 routes et UI des pages (+ app/api/auth pour Better Auth)
+features/            logique métier côté serveur, une feature par dossier
+  accounts/            utilisateur courant, requireUser / requirePermission
+  roles/               rôles, rangs, catalogue des permissions
+components/          composants partagés (ui/ = shadcn) et providers
+lib/                 infrastructure : auth, auth-client, query-client, errors, routes
+core/                configuration : env.ts (variables validées), params.ts
+database/drizzle/    client @/db, schémas, utils (timestamps), migrations, seed
+maquette/            maquette Pencil, décisions de design, design tokens
+proxy.ts             protection optimiste des routes du back-office
+```
+
+Une feature suit toujours la même structure (`dto/`, `entities/`, `repositories/`,
+`services.ts`, `tests/`). Le reste de l'application n'importe que
+`@/features/<feature>/services`.
+
+---
+
+## Authentification et permissions
+
+- **Pas d'inscription publique.** Les comptes sont créés par un membre autorisé.
+- **Compte bloqué :** la connexion est refusée jusqu'à la date de fin, puis le blocage
+  est levé automatiquement. Un compte archivé ne peut plus se connecter.
+- **Mot de passe temporaire :** son changement est forcé avant toute autre action.
+- **Rôles hiérarchisés :** un rôle par compte. **Admin** est le seul rôle système et a
+  toutes les permissions ; **Patron** est créé par défaut. Un membre ne gère que les
+  rôles de rang inférieur au sien et ne peut donner que les droits qu'il possède.
+- **Permissions `resource:action`** (ex. `account:block`), définies dans le code
+  (`features/roles/entities/permissions.ts`) et attribuées aux rôles en base.
+- **Où sont vérifiés les droits :** `proxy.ts` ne fait qu'un contrôle rapide du cookie
+  de session. Les droits sont vérifiés dans les services métier, avec
+  `AccountsServicesImpl.requirePermission("resource:action")`.
+
+---
+
+## Documentation du projet
+
+| Fichier | Contenu |
+|---|---|
+| [`CLAUDE.md`](CLAUDE.md) | contexte complet : règles métier, RBAC, design, état du projet |
+| [`.claude/rules/convention-code.md`](.claude/rules/convention-code.md) | structure d'une page dans `app/` |
+| [`.claude/rules/convention-code-metier.md`](.claude/rules/convention-code-metier.md) | structure d'une feature et carte des features |
+| [`maquette/decisions/`](maquette/decisions/) | décisions d'interface écran par écran |
+| [`maquette/design-tokens-v4.md`](maquette/design-tokens-v4.md) | palette et tokens du catalogue |
+
+La maquette `maquette/pencil-new.pen` est chiffrée et s'ouvre avec
+[Pencil](https://pen.dev).
