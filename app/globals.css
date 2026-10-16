@@ -2,7 +2,106 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+/* `.theme-lux` (catalogue) est sombre uniquement : les styles `dark:` des composants s'y
+   appliquent aussi, quel que soit le thème choisi pour le back-office. */
+@custom-variant dark (&:is(.dark *, .theme-lux *));
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Design system V4 « lux » — source : maquette/design-tokens-v4.md
+   Primitives disponibles partout (`bg-lux-gold/20`, `text-lux-cream`…) ; la
+   correspondance avec les variables shadcn n'est active que sous `.theme-lux`.
+   Alpha : utiliser l'échelle /8 /12 /16 /20 /25 /30 /40 /50 /65 /85.
+   ───────────────────────────────────────────────────────────────────────────── */
+@theme {
+    /* Fonds */
+    --color-lux-ink: #0b0908;
+    --color-lux-ink-deep: #0e0c0b;
+    --color-lux-surface-1: #17130f;
+    --color-lux-surface-2: #141210;
+    --color-lux-surface-3: #1c140a;
+
+    /* Accent */
+    --color-lux-gold: #c9a24b;
+    --color-lux-gold-soft: #e3c88e;
+
+    /* Textes, du plus clair au plus sombre */
+    --color-lux-cream: #f2ece1;
+    --color-lux-text-soft: #d8cfc0;
+    --color-lux-text-nav: #c3b9a6;
+    --color-lux-muted: #b4a891;
+    --color-lux-text-dim: #8e8471;
+    --color-lux-text-disabled: #6e6555;
+
+    /* Neutre « indisponible » */
+    --color-lux-stone: #8c8676;
+
+    /* Alerte (RÉSERVÉ / LOUÉ / NON DISPONIBLE) */
+    --color-lux-alert: #ff6a4d;
+    --color-lux-alert-strong: #c2200e;
+    --color-lux-alert-soft: #ff8a70;
+    --color-lux-alert-text: #fff1ed;
+
+    /* Rayon 2 px (tag hero, marqueur carte) */
+    --radius-xs: 2px;
+
+    /* Ombres : nav verre, bouton rond or, lueur du point d'état, halo de focus */
+    --shadow-lux-nav: 0 14px 40px -10px rgb(0 0 0 / 0.4);
+    --shadow-lux-gold: 0 8px 26px -4px
+        color-mix(in oklab, var(--color-lux-gold) 40%, transparent);
+    --shadow-lux-alert-glow: 0 0 9px 1px
+        color-mix(in oklab, var(--color-lux-alert) 85%, transparent);
+    --shadow-lux-focus: 0 0 0 3px
+        color-mix(in oklab, var(--color-lux-gold) 16%, transparent);
+
+    /* Flous de verre (backdrop-blur-lux-sm / -lg) */
+    --blur-lux-sm: 12px;
+    --blur-lux-lg: 20px;
+}
+
+/* Scrims sur images, tous en lux-ink, de haut en bas */
+@utility bg-scrim-card {
+    background-image: linear-gradient(
+        to bottom,
+        transparent 20%,
+        color-mix(in oklab, var(--color-lux-ink) 45%, transparent) 60%,
+        color-mix(in oklab, var(--color-lux-ink) 90%, transparent) 100%
+    );
+}
+
+@utility bg-scrim-card-unavailable {
+    background-image: linear-gradient(
+        to bottom,
+        color-mix(in oklab, var(--color-lux-ink) 35%, transparent) 20%,
+        color-mix(in oklab, var(--color-lux-ink) 65%, transparent) 60%,
+        color-mix(in oklab, var(--color-lux-ink) 90%, transparent) 100%
+    );
+}
+
+@utility bg-scrim-hero-card {
+    background-image: linear-gradient(
+        to bottom,
+        transparent 0%,
+        color-mix(in oklab, var(--color-lux-ink) 20%, transparent) 42%,
+        color-mix(in oklab, var(--color-lux-ink) 80%, transparent) 68%,
+        color-mix(in oklab, var(--color-lux-ink) 98%, transparent) 100%
+    );
+}
+
+@utility bg-scrim-hero-vignette {
+    background-image: linear-gradient(
+        to bottom,
+        transparent 25%,
+        color-mix(in oklab, var(--color-lux-ink) 80%, transparent) 100%
+    );
+}
+
+@utility bg-scrim-hero-bottom {
+    background-image: linear-gradient(
+        to bottom,
+        transparent 55%,
+        color-mix(in oklab, var(--color-lux-ink) 90%, transparent) 100%
+    );
+}
 
 @theme inline {
     --font-heading: var(--font-sans);
@@ -38,8 +137,10 @@
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
-    --radius-sm: calc(var(--radius) * 0.6);
-    --radius-md: calc(var(--radius) * 0.8);
+    /* sm / md en soustraction : 4 / 6 / 8 px exacts sous .theme-lux (--radius 8px),
+       valeurs inchangées pour le back-office (--radius 10px → 6 / 8 / 10 px). */
+    --radius-sm: calc(var(--radius) - 4px);
+    --radius-md: calc(var(--radius) - 2px);
     --radius-lg: var(--radius);
     --radius-xl: calc(var(--radius) * 1.4);
     --radius-2xl: calc(var(--radius) * 1.8);
@@ -114,6 +215,36 @@
     --sidebar-accent-foreground: oklch(0.985 0 0);
     --sidebar-border: oklch(1 0 0 / 10%);
     --sidebar-ring: oklch(0.556 0 0);
+}
+
+/* Catalogue public : thème V4 « lux », posé sur le layout `app/(public)`.
+   Les valeurs translucides sont aplaties sur ink (cf. design-tokens-v4.md §3) ; sur une
+   photo, utiliser les primitives avec alpha (`border-lux-cream/20`), pas `border-border`.
+   --sidebar-* et --chart-* ne sont pas redéfinis (absents de la V4). */
+.theme-lux {
+    --background: var(--color-lux-ink);
+    --foreground: var(--color-lux-cream);
+    --card: var(--color-lux-surface-1);
+    --card-foreground: var(--color-lux-cream);
+    --popover: var(--color-lux-surface-1);
+    --popover-foreground: var(--color-lux-cream);
+    --primary: var(--color-lux-gold);
+    --primary-foreground: var(--color-lux-ink);
+    --secondary: var(--color-lux-surface-2);
+    --secondary-foreground: var(--color-lux-text-soft);
+    --muted: var(--color-lux-surface-1);
+    --muted-foreground: var(--color-lux-muted);
+    --accent: #292113; /* gold/16 aplati sur ink */
+    --accent-foreground: var(--color-lux-gold-soft);
+    --destructive: var(--color-lux-alert-strong);
+    --border: #393633; /* cream/20 aplati sur ink */
+    --input: #312d28; /* cream/12 aplati sur surface-1 */
+    --ring: var(--color-lux-gold);
+    --radius: 0.5rem;
+
+    color-scheme: dark;
+    background-color: var(--background);
+    color: var(--foreground);
 }
 
 @layer base {

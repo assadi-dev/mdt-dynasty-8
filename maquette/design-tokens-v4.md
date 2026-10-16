@@ -205,6 +205,14 @@ Recette « verre » : `bg-lux-ink/65 + border-lux-gold/20 + backdrop-blur-lux-lg
 
 ## 6. Code à coller
 
+> **Implémenté (16/10/2026) en Tailwind v4 dans `app/globals.css`** — le code ci-dessous
+> (Tailwind 3.4, triplets HSL, `tailwind.config.ts`) n'est plus à coller tel quel.
+> Équivalences : primitives `--color-lux-*` en hex dans `@theme` (mêmes utilitaires
+> `bg-lux-gold/20`…), ombres `--shadow-lux-*`, flous `--blur-lux-*`, `--radius-xs`,
+> scrims en `@utility bg-scrim-*`, variables shadcn redéfinies sous `.theme-lux` (posé
+> par `app/(public)/layout.tsx`). `--body` et `--destructive-foreground` n'existent pas en
+> shadcn v4 et ne sont pas repris.
+
 ### `src/app/globals.css` — dans `@layer base`, après `.dark { … }`
 
 ```css

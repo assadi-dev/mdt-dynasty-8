@@ -122,7 +122,8 @@ besoin, jamais de dossier vide.
 
 ### Découpage cible de `app/`
 
-- `app/(catalogue)/…` — pages publiques ; le layout pose `className="theme-lux"`.
+- `app/(public)/…` — pages publiques (catalogue, connexion) ; `app/(public)/layout.tsx`
+  pose `className="theme-lux"`.
 - `app/(back-office)/…` — pages protégées par `proxy.ts` + vérification de permission côté
   serveur (le proxy seul ne suffit pas : chaque server action / route revérifie la session
   et la permission).
@@ -213,10 +214,16 @@ d'objet**, pas l'URL ; servir via URL signée ou publique selon que le bien est 
   `maquette/decisions/pencil-reconnect.md`.
 - Décisions par écran : `maquette/decisions/*.md` (IDs de frames + choix validés).
   Les lire avant d'implémenter la page correspondante.
-- Tokens du catalogue : `maquette/design-tokens-v4.md` — palette `lux-*` scopée sous
-  `.theme-lux` ; le BO garde son propre thème (`:root` / `.dark`). Le doc est écrit pour
-  Tailwind 3.4 (`tailwind.config.ts`) : si le projet part sur Tailwind 4, transposer dans
-  `@theme`.
+- Design system V4 « lux » : `maquette/design-tokens-v4.md` (spec), **implémenté dans
+  `app/globals.css`** (Tailwind v4). Primitives utilisables partout : `bg-lux-ink`,
+  `text-lux-cream`, `bg-lux-gold/20` (alpha sur l'échelle /8 /12 /16 /20 /25 /30 /40 /50
+  /65 /85), `shadow-lux-nav|gold|alert-glow|focus`, `backdrop-blur-lux-sm|lg`,
+  `rounded-xs`, `bg-scrim-card|card-unavailable|hero-card|hero-vignette|hero-bottom`.
+  Les variables shadcn (`bg-background`, `bg-primary`, `border-border`…) prennent la
+  palette lux sous `.theme-lux`, posé par `app/(public)/layout.tsx` ; les `dark:` y
+  s'appliquent toujours. Le back-office garde `:root` / `.dark` (thème BO pas encore défini).
+- Sur une photo, utiliser les primitives avec alpha (`border-lux-cream/20`), pas
+  `border-border` (valeurs aplaties sur ink).
 - Règles BO : un seul bouton or plein par page ; listes en cartes sauf besoin de tri /
   colonnes (alors tableau, cf. Locations - Ventes).
 
