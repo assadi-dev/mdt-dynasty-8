@@ -1,0 +1,42 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Next.js : pnpm dev",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "pnpm dev --inspect",
+      "serverReadyAction": {
+        "action": "openExternally",
+        "pattern": "- Local:.+(https?://\\S+)"
+      }
+    },
+    {
+      "name": "Next.js : pnpm start (build + start)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "pnpm build && pnpm start",
+      "serverReadyAction": {
+        "action": "openExternally",
+        "pattern": "- Local:.+(https?://\\S+)"
+      }
+    },
+    {
+      "name": "Next.js : debug client (Chrome)",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:3000",
+      "webRoot": "${workspaceFolder}"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Next.js : debug full stack",
+      "configurations": [
+        "Next.js : pnpm dev",
+        "Next.js : debug client (Chrome)"
+      ],
+      "stopAll": true
+    }
+  ]
+}
