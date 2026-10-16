@@ -37,8 +37,10 @@ Tout le contenu (UI, code métier, commits, docs) est en **français**.
 - **nuqs** pour l'état d'URL. `NuqsAdapter`, `QueryClientProvider`, devtools et thème sont
   regroupés dans `components/providers.tsx`, monté par `app/layout.tsx`.
 - **Uppy 6** pour les uploads (`@uppy/core`, `@uppy/react`, `@uppy/dashboard`,
-  `@uppy/aws-s3`), envoi direct vers S3 par URL pré-signée générée côté serveur.
-  Doc : https://uppy.io/docs/. MinIO en local, compatible S3 en prod.
+  `@uppy/aws-s3`, `@uppy/image-editor` pour le recadrage 3:4 des photos), envoi direct
+  vers S3 par URL pré-signée. Doc : https://uppy.io/docs/.
+- **AWS SDK v3** (`@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`) côté serveur pour
+  signer les uploads et gérer les objets. MinIO en local, compatible S3 en prod.
 - Zod — *à installer au besoin*.
 - Tests : **Vitest** + Testing Library (jsdom) et **Playwright** (chromium + mobile).
 
@@ -83,9 +85,20 @@ Les règles détaillées vivent dans `.claude/rules/` et priment sur ce fichier 
 - `convention-settings.md` — permissions Claude : chemins machine dans
   `.claude/settings.local.json`, jamais dans `settings.json`.
 
-Les features citées dans `convention-code-metier.md` (`features/search/`, `prospects/`,
-`users/`) viennent d'un autre projet et n'existent pas encore ici : appliquer le **modèle**.
-Les alias `@/db` et `@/db/schemas` de la convention, eux, fonctionnent (cf. `tsconfig.json`).
+### Organisation du code
+
+| Dossier | Rôle |
+|---|---|
+| `app/` | routes et UI des pages (`convention-code.md`) ; server actions qui appellent les features |
+| `features/` | **toute la logique métier**, côté serveur (`convention-code-metier.md`) — l'app n'importe que `@/features/<feature>/services` |
+| `components/` | composants UI partagés (`ui/` = shadcn) et providers |
+| `lib/` | infrastructure technique transverse (`utils`, `query-client`, clients S3/auth) |
+| `database/drizzle/` | client `@/db`, schémas `@/db/schemas`, migrations |
+
+Les features prévues (`accounts`, `roles`, `employees`, `properties`, `sale-locations`,
+`clients`, `gallery`, `storage`, `audit`…) et leur lien avec les ressources RBAC sont
+listés en section 6 de `convention-code-metier.md`. On crée une feature quand on en a
+besoin, jamais de dossier vide.
 
 ### Découpage cible de `app/`
 

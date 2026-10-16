@@ -26,7 +26,8 @@
       "Bash(pnpm test:e2e --reporter=line)",
       "Bash(echo \"exit=$?\")",
       "Bash(node -e \"console.log\\(Object.keys\\(require\\('./node_modules/@uppy/react/package.json'\\).exports||{}\\)\\)\")",
-      "Bash(grep -n \"à installer\\\\|cn\\\\` vient\\\\|drizzle.config.ts\\\\|database/drizzle/schemas\\\\|@/db\" CLAUDE.md)"
+      "Bash(grep -n \"à installer\\\\|cn\\\\` vient\\\\|drizzle.config.ts\\\\|database/drizzle/schemas\\\\|@/db\" CLAUDE.md)",
+      "Bash(node -e \"console.log\\(Object.keys\\(require\\('./node_modules/@uppy/image-editor/package.json'\\).exports||{}\\)\\)\")"
     ]
   }
 }

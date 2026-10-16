@@ -4,9 +4,31 @@
 feature dans `features/`.** Elle complète `convention-code.md` (structure des pages `app/`) :
 celle-ci couvre le côté page/UI, celle-ci couvre le côté logique métier/backend.
 
-Référence canonique : `features/search/` et `features/prospects/`. En cas de doute, s'aligner
-sur ces deux features plutôt que sur `features/users/`, plus ancienne et pas encore mise à
-niveau (voir section 7).
+Ce document fait foi tant qu'aucune feature de Dynasty 8 n'est implémentée ; la première
+feature complète (voir section 6) deviendra la référence canonique. Les noms d'exemple
+(`Prospect`, `Search`, `LeadFinder`…) viennent du projet d'origine de cette convention et
+ne sont là que pour illustrer le nommage.
+
+---
+
+## 0. Emplacement et périmètre de `features/`
+
+`features/` est à la **racine du repo** (à côté de `app/`, `components/`, `lib/`,
+`database/`) et contient **toute la logique métier** du projet, côté serveur uniquement.
+
+| Dossier | Contient | Ne contient pas |
+|---|---|---|
+| `features/<feature>/` | règles métier, validation Zod, contrats, accès aux données (Drizzle, S3) | JSX, hooks React, état UI |
+| `app/<page>/` | UI de la page (`convention-code.md`), server actions qui appellent `services.ts` | règle métier, accès `@/db` |
+| `components/` | composants UI partagés (shadcn, providers) | logique métier |
+| `lib/` | infrastructure technique transverse (`utils`, `query-client`, futurs clients S3/auth) | règle métier |
+| `database/drizzle/` | client `db` (`@/db`), schémas (`@/db/schemas`), migrations | logique métier |
+
+- Import depuis l'app : **uniquement** `@/features/<feature>/services` (et les types/DTO
+  exportés par `dto/schema.ts` si l'UI en a besoin pour typer un formulaire).
+- Un fichier de `features/` n'importe jamais `react`, `next/navigation` ni un composant.
+- Nom de dossier : **kebab-case, anglais, pluriel**, aligné sur la clé de ressource RBAC
+  (`sale-location:*` → `features/sale-locations/`).
 
 ---
 
@@ -68,8 +90,8 @@ types Drizzle inférés dans `@/db/schemas` — jamais un type retapé à la mai
 - création : `<Table>SqlInsert` (= `typeof table.$inferInsert`)
 
 Ces deux types (`SqlInfer` / `SqlInsert`) doivent déjà exister dans le fichier de schéma
-Drizzle correspondant (`db/schemas/<table>.ts`) — les y ajouter s'ils manquent, ne pas les
-redéfinir dans la feature.
+Drizzle correspondant (`database/drizzle/schemas/<table>.ts`, importé via `@/db/schemas`) —
+les y ajouter s'ils manquent, ne pas les redéfinir dans la feature.
 
 ### `entities/services.ts`
 Contrat du service : un type `<Feature>Services` qui déclare la forme publique que
@@ -80,13 +102,16 @@ si les types internes restent `any` en attendant que la feature soit stabilisée
 Nommage à respecter : `deleteMultiple` est remplacé par `deleteMany` partout (service et
 repository). `truncate` en revanche ne change qu'au niveau du service, où il devient `clear`
 (le nom exposé à l'appelant) ; la méthode de repository sous-jacente garde `truncate`, qui
-décrit l'opération SQL réelle (voir `features/search/`, référence de ce renommage).
+décrit l'opération SQL réelle.
 
 ### `repositories/read.ts` et `repositories/write.ts`
 Implémentations concrètes des interfaces d'`entities/repository.ts`, nommées
 `<Feature>ReadRepositoriesImpl` et `<Feature>WriteRepositoriesImpl`, typées explicitement
 contre le contrat (`: I<Feature>ReadRepository`). **C'est la seule couche autorisée à
-importer `@/db`.** Une méthode pas encore branchée doit throw
+importer `@/db`** — et, de la même façon, la seule à appeler une source externe (SDK S3,
+API tierce). **Aucune vérification de session ni de permission ici** : un repository fait
+confiance à son appelant, c'est `services.ts` qui contrôle les droits avant de l'appeler.
+Une méthode pas encore branchée doit throw
 `new Error("Method not implemented.")` plutôt que d'être omise : l'interface reste la seule
 source de vérité de ce que le repository supportera à terme.
 
@@ -101,8 +126,11 @@ l'appel réel, `services.ts` ne doit pas changer de forme.
 Couche d'orchestration et de règles métier. **C'est la seule couche que le reste de
 l'app (routes, server actions, pages) est autorisé à importer.** Responsabilités :
 1. Valider les entrées via `dto/validator.ts`, et throw l'erreur Zod si `success` est `false`.
-2. Résoudre le contexte utilisateur via le service dédié (`UserServices.getCurrentUser()`),
-   jamais en accédant directement à la session ou à une autre feature en dur.
+2. Résoudre le contexte utilisateur **et vérifier la permission** (`resource:action`) via le
+   service dédié (`AccountServices.getCurrentUser()` / helper de permission, à créer avec
+   l'auth), jamais en accédant directement à la session ou à une autre feature en dur.
+   **C'est la seule couche où les permissions sont validées** — ni dans les repositories,
+   ni uniquement dans l'UI ou `proxy.ts` (qui ne font qu'un contrôle d'affichage/optimiste).
 3. Appeler les repositories `read`/`write` — jamais Drizzle (`db`) directement depuis
    `services.ts`.
 4. Appliquer les règles métier et le mapping de données via des fonctions "factory" privées,
@@ -136,16 +164,17 @@ instances.
 ## 4. Règles transverses
 
 1. **Réutilisation d'abord** : avant d'ajouter une méthode de repository ou un DTO, vérifier
-   qu'un équivalent générique n'existe pas déjà dans une autre feature ou dans `core/`.
-2. **Une feature ne touche pas au repository d'une autre feature.** Si `search` a besoin de
-   données `users`, il passe par `UserServices`, jamais par `UserReadRepository` en direct.
+   qu'un équivalent générique n'existe pas déjà dans une autre feature ou dans `lib/`.
+2. **Une feature ne touche pas au repository d'une autre feature.** Si `sale-locations` a
+   besoin de données `clients`, il passe par `ClientServices`, jamais par
+   `ClientReadRepository` en direct.
 3. **Aucun accès direct à `@/db` en dehors de `repositories/read.ts` et
    `repositories/write.ts`.**
 4. **Aucun `fetch` ni appel externe dans `services.ts`** tant que la source réelle n'est pas
    branchée : passer par `mocks/`, remplacé ensuite sans changer la signature.
 5. Migrations Drizzle générées (`pnpm db:generate`) puis appliquées (`pnpm db:migrate`),
    jamais de SQL écrit à la main — règle déjà actée dans `CLAUDE.md`, rappelée ici car c'est
-   la couche `db/schemas` que `entities/repository.ts` consomme directement.
+   la couche `@/db/schemas` que `entities/repository.ts` consomme directement.
 
 ---
 
@@ -159,16 +188,29 @@ directement si elles ne sont pas exportées).
 
 ---
 
-## 6. État actuel des features (26/07/2026 → 15/08/2026)
+## 6. Carte des features de Dynasty 8 (16/10/2026)
 
-- `search/` et `prospects/` suivent déjà cette convention et servent de référence.
-- `stats/` s'en approche mais avec des sous-domaines (`kpis/`, `last-search/`,
-  `recents-activities/`) qui répètent une partie de la structure à leur propre niveau —
-  garder ce découpage si chaque sous-domaine a son propre contrat read/write, sinon le
-  remonter à la racine de `stats/`.
-- `users/` ne respecte pas encore cette convention (`repository/` sans séparation contrat
-  d'interface / implémentation dans `entities/repository.ts`, pas de couche `mocks/`). Ne pas
-  la copier pour une nouvelle feature ; l'aligner sur ce document est un chantier à part,
-  pas un prérequis bloquant pour le reste.
-- `companies/`, `emails/`, `adresses/`, `persons/` sont encore des dossiers vides ou à
-  peine amorcés : leur première implémentation doit suivre cette convention dès le départ.
+Aucune feature n'est encore implémentée. Liste cible, alignée sur les pages du back-office
+et sur les ressources RBAC — à créer au fil des besoins, pas en avance (pas de dossier vide) :
+
+| Feature | Ressource RBAC | Périmètre |
+|---|---|---|
+| `accounts/` | `account` | comptes de connexion, blocage, mot de passe temporaire, utilisateur courant |
+| `roles/` | `role` | rôles hiérarchisés (rang), catalogue `resource:action` défini dans le code, vérification de permission |
+| `employees/` | `employee` | fiche RH (identité, secteurs, IBAN, photo), lien 0..1 vers un compte |
+| `properties/` | `property` | biens immobiliers (catalogue public + gestion BO) |
+| `featured-properties/` | `featured-property` | les 5 biens d'exception et leur ordre |
+| `gallery/` | `gallery` | catégories (max 5) × biens (max 10) |
+| `sale-locations/` | `sale-location` | locations et ventes |
+| `clients/` | `client` | clients de l'agence |
+| `availability/` | `availability` | disponibilités |
+| `dashboard/` | `dashboard` | KPIs et stats (perso, ou équipe avec `dashboard:read-team-stats`) |
+| `audit/` | — | journal d'audit des actions sensibles |
+| `storage/` | — | uploads S3 : URLs pré-signées, clés d'objet ; utilisé par les autres features via `StorageServices` |
+| `accounting/`, `supplies/`, `impound/` | à confirmer | périmètre et actions encore à définir |
+
+- `audit/` et `storage/` sont transverses : les autres features les appellent via leurs
+  services, jamais via leurs repositories.
+- Une feature volumineuse (ex. `dashboard/`) peut se découper en sous-domaines qui
+  répètent la structure à leur niveau, **uniquement** si chaque sous-domaine a son propre
+  contrat read/write.
