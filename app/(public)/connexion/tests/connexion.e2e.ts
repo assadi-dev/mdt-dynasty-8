@@ -91,6 +91,34 @@ test("le bouton œil affiche le mot de passe", async ({ page }) => {
   await expect(password).toHaveAttribute("type", "text")
 })
 
+test("le bouton œil ne bouge ni ne s'anime au survol et à l'appui", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "Survol et appui à la souris : desktop uniquement.")
+
+  await page.goto("/connexion")
+  const eye = page.getByRole("button", { name: "Afficher le mot de passe" })
+  await expect(eye).toBeVisible()
+  // Attend la fin de l'entrée du champ (il glisse de 14 px) avant de mesurer.
+  await expect
+    .poll(async () => {
+      const first = await eye.boundingBox()
+      await page.waitForTimeout(150)
+      return first?.y === (await eye.boundingBox())?.y
+    })
+    .toBe(true)
+  const rest = await eye.boundingBox()
+
+  await eye.hover()
+  await page.mouse.down()
+  // `Button` décale de 1 px à l'appui et anime un fond au survol : rien de tout ça ici.
+  expect(await eye.boundingBox()).toEqual(rest)
+  await expect(eye).toHaveCSS("transition-property", "none")
+  await expect(eye).toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
+  await page.mouse.up()
+})
+
 test.describe("animations", () => {
   test("l'entrée révèle le logo, le panneau, la note et les champs", async ({
     page,

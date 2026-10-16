@@ -98,7 +98,10 @@ export function InputField<TValues extends FieldValues>({
                   }
                   aria-pressed={revealed}
                   onClick={() => setRevealed((visible) => !visible)}
-                  className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted-foreground hover:bg-transparent hover:text-foreground"
+                  // Aucune transition : la variante `ghost` fait apparaître un fond au
+                  // survol (`dark:hover:bg-muted/50`, actif aussi sous `.theme-lux`) et
+                  // `transition-all` l'anime en 150 ms. Le survol change la couleur d'un coup.
+                  className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted-foreground transition-none hover:bg-transparent hover:text-foreground dark:hover:bg-transparent"
                 >
                   {revealed ? <EyeOffIcon /> : <EyeIcon />}
                 </Button>
