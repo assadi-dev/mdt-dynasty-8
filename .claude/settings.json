@@ -28,7 +28,11 @@
       "Bash(node -e \"console.log\\(Object.keys\\(require\\('./node_modules/@uppy/react/package.json'\\).exports||{}\\)\\)\")",
       "Bash(grep -n \"à installer\\\\|cn\\\\` vient\\\\|drizzle.config.ts\\\\|database/drizzle/schemas\\\\|@/db\" CLAUDE.md)",
       "Bash(node -e \"console.log\\(Object.keys\\(require\\('./node_modules/@uppy/image-editor/package.json'\\).exports||{}\\)\\)\")",
-      "Bash(git merge *)"
+      "Bash(git merge *)",
+      "Bash(pnpm view *)",
+      "Bash(npx ctx7@latest library \"Better Auth\" \"admin plugin features ban impersonate roles permissions\")",
+      "Bash(npm_config_cache=/private/tmp/claude-501/-Users-assadi-Projects-Next-dynasty-8/189ea9d4-eddc-4bb1-bb57-d86a462c6f9f/scratchpad/npm-cache npx -y ctx7@latest library \"Better Auth\" \"admin plugin features ban impersonate roles permissions\")",
+      "Bash(npm_config_cache=/private/tmp/claude-501/-Users-assadi-Projects-Next-dynasty-8/189ea9d4-eddc-4bb1-bb57-d86a462c6f9f/scratchpad/npm-cache npx -y ctx7@latest docs /better-auth/better-auth \"admin plugin: what it does, endpoints \\(createUser, banUser, impersonate, setRole, listUsers\\), schema fields, access control roles permissions\")"
     ]
   }
 }
