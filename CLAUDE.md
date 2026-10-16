@@ -92,6 +92,10 @@ Les règles détaillées vivent dans `.claude/rules/` et priment sur ce fichier 
 - `convention-code-metier.md` — structure d'une feature `features/` (`dto/`, `entities/`,
   `repositories/read|write.ts`, `mocks/`, `services.ts`). Seul `services.ts` est importé par
   l'app ; seuls les repositories touchent la base ; objets `const`, jamais de classes.
+- `convention-api.md` — chaque route handler `app/api/**/route.ts` : tout le corps dans un
+  `try/catch`, et le `catch` fait uniquement `return handleApiError(error)`
+  (`@/app/api/api-handlers`). Erreurs levées avec les classes de
+  `core/http/http-errors.ts` (ou de `lib/errors.ts`, qui en héritent). Exception : la route Better Auth.
 - `convention-settings.md` — permissions Claude : chemins machine dans
   `.claude/settings.local.json`, jamais dans `settings.json`.
 
@@ -103,7 +107,7 @@ Les règles détaillées vivent dans `.claude/rules/` et priment sur ce fichier 
 | `features/` | **toute la logique métier**, côté serveur (`convention-code-metier.md`) — l'app n'importe que `@/features/<feature>/services` |
 | `components/` | composants UI partagés (`ui/` = shadcn) et providers |
 | `lib/` | infrastructure technique transverse (`utils`, `query-client`, `auth`, `auth-client`, `errors`, `routes`) |
-| `core/` | configuration transverse : `env.ts` (variables validées), `params.ts` (pagination, tri) |
+| `core/` | configuration transverse : `env.ts` (variables validées), `params.ts` (pagination, tri), `http/` (classes d'erreurs et statuts HTTP, importables par les features) |
 | `database/drizzle/` | client `@/db`, schémas `@/db/schemas`, utilitaires (`utils/`), migrations, seed |
 
 Les features prévues (`accounts`, `roles`, `employees`, `properties`, `sale-locations`,
@@ -167,7 +171,10 @@ besoin, jamais de dossier vide.
   catalogue sans ligne en base ; `role:delete` est réservé au rôle système.
 - **Vérification des droits** : uniquement dans les `services.ts`, via
   `AccountsServicesImpl.requireUser()` / `requirePermission("resource:action")`, qui lèvent
-  `UnauthenticatedError`, `PasswordChangeRequiredError` ou `ForbiddenError` (`lib/errors.ts`).
+  `UnauthenticatedError` (401), `PasswordChangeRequiredError` ou `ForbiddenError` (403).
+  Ces erreurs, et `ValidationError` (400), sont dans `lib/errors.ts` et héritent des
+  classes HTTP de `core/http/http-errors.ts` : `handleApiError` en tire le statut et une
+  `reason` stable (`ERROR_REASON`).
   Règles de rang : `RolesServicesImpl.canManage` / `canGrant` / `withImpliedRead`.
 - **proxy.ts** : contrôle optimiste du cookie sur `/tableau-de-bord/*`, redirection vers
   `/connexion?callbackUrl=…` (`lib/routes.ts`). Les pages `/connexion` et

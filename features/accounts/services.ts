@@ -1,10 +1,12 @@
 import { generateRandomString } from "better-auth/crypto"
 
+import { Conflict } from "@/core/http/http-errors"
 import { RolesServicesImpl } from "@/features/roles/services"
 import {
   ForbiddenError,
   PasswordChangeRequiredError,
   UnauthenticatedError,
+  ValidationError,
 } from "@/lib/errors"
 
 import type { CurrentUser } from "./dto/schema"
@@ -62,10 +64,10 @@ export const AccountsServicesImpl: AccountsServices = {
 
   async bootstrapAdmin(dto) {
     const result = accountsValidator.validateBootstrapAdmin(dto)
-    if (!result.success) throw result.error
+    if (!result.success) throw new ValidationError(result.error)
     const { admin } = await RolesServicesImpl.seedDefaults()
     if ((await AccountsReadRepositoriesImpl.countByRoleId(admin.id)) > 0) {
-      throw new Error("Un compte Admin existe déjà : bootstrap refusé.")
+      throw new Conflict("Un compte Admin existe déjà : bootstrap refusé.")
     }
     const temporaryPassword = result.data.password
       ? null

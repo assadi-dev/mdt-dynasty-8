@@ -1,12 +1,14 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, test, vi } from "vitest"
 
+import { Conflict } from "@/core/http/http-errors"
 import type { Role } from "@/features/roles/dto/schema"
 import { RolesServicesImpl } from "@/features/roles/services"
 import {
   ForbiddenError,
   PasswordChangeRequiredError,
   UnauthenticatedError,
+  ValidationError,
 } from "@/lib/errors"
 
 import type { AuthSessionPayload } from "../entities/type"
@@ -170,7 +172,17 @@ describe("bootstrapAdmin", () => {
         name: "Admin",
         email: "admin@dynasty8.us",
       })
-    ).rejects.toThrow("Un compte Admin existe déjà")
+    ).rejects.toBeInstanceOf(Conflict)
+    expect(write.createWithPassword).not.toHaveBeenCalled()
+  })
+
+  test("ValidationError pour une entrée invalide", async () => {
+    await expect(
+      AccountsServicesImpl.bootstrapAdmin({
+        name: "Admin",
+        email: "admin@gmail.com",
+      })
+    ).rejects.toBeInstanceOf(ValidationError)
     expect(write.createWithPassword).not.toHaveBeenCalled()
   })
 

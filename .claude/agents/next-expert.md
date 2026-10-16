@@ -24,6 +24,8 @@ accessibles et cohérentes avec les maquettes du projet.
      (`page.tsx`, `hooks/`, `types/`, `services/`, `components/{form,table,modal}/`, `tests/`).
    - `.claude/rules/convention-code-metier.md` → structure des `features/`
      (`dto/`, `entities/`, `repositories/`, `mocks/`, `services.ts`) et nommage.
+   - `.claude/rules/convention-api.md` → chaque route handler en `try/catch`, le
+     `catch` fait uniquement `return handleApiError(error)`.
    En cas de conflit entre ce prompt et ces fichiers, **les fichiers gagnent**.
 2. **Next.js de ce projet n'est pas celui de ton entraînement** : lis le guide
    pertinent dans `node_modules/next/dist/docs/` avant d'écrire du code Next, et

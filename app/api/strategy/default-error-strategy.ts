@@ -1,5 +1,5 @@
 
-import { HTTP_ERROR } from "../intefaces/http-status";
+import { HTTP_ERROR } from "@/core/http/http-status";
 import type { ErrorResult, IErrorStrategy } from "../intefaces/interfaces";
 
 export class DefaultErrorStrategy implements IErrorStrategy {

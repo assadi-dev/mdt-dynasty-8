@@ -47,7 +47,16 @@
       "Bash(xargs kill)",
       "Bash(grep -n \"Better Auth\\\\|db:studio\\\\|### Organisation du code\\\\|| \\\\`lib/\\\\`\\\\|État du repo\\\\|placeholder\\\\|Beeker\\\\|historique git\\\\|RBAC — règles décidées\\\\|Clés validées\\\\|Points ouverts\" CLAUDE.md)",
       "Bash(grep -n \"Si Drizzle n'est pas encore installé\\\\|features/accounts/\\\\` \\(ou\\\\|lib/auth-client.ts\\\\` ou\" .claude/agents/auth-expert.md)",
-      "Bash(python3 -I -)"
+      "Bash(python3 -I -)",
+      "Bash(grep -n \"convention-code-metier.md\\\\` → structure des\" -A2 .claude/agents/next-expert.md)",
+      "Bash(sed -i '' 's#} from \"./intefaces/http-errors\";#} from \"@/core/http/http-errors\";#; s#import { HTTP_ERROR } from \"./intefaces/http-status\";#import { HTTP_ERROR } from \"@/core/http/http-status\";#' app/api/api-handlers.ts)",
+      "Bash(sed -i '' 's#from \"../intefaces/http-status\";#from \"@/core/http/http-status\";#' app/api/strategy/default-error-strategy.ts)",
+      "Bash(sed -i '' 's#import { BadRequest } from \"@/app/api/intefaces/http-errors\"#import { BadRequest } from \"@/core/http/http-errors\"#; s#`throw` une classe de `app/api/intefaces/http-errors.ts`#`throw` une classe de `core/http/http-errors.ts`#' .claude/rules/convention-api.md)",
+      "Bash(sed -i '' 's#  `app/api/intefaces/http-errors.ts`. Exception : la route Better Auth.#  `core/http/http-errors.ts` \\(ou de `lib/errors.ts`, qui en héritent\\). Exception : la route Better Auth.#' CLAUDE.md)",
+      "Bash(grep -n \"UnauthenticatedError\\\\`, \\\\`PasswordChangeRequiredError\\\\` ou \\\\`ForbiddenError\\\\`\" CLAUDE.md)",
+      "Bash(grep -n \"| \\\\`core/\\\\`\" CLAUDE.md .claude/rules/convention-code-metier.md)",
+      "Bash(sed -i '' 's#| `core/` | configuration transverse : `env.ts` \\(variables validées\\), `params.ts` \\(pagination, tri\\) |#| `core/` | configuration transverse : `env.ts` \\(variables validées\\), `params.ts` \\(pagination, tri\\), `http/` \\(classes d'\\\\''erreurs et statuts HTTP, importables par les features\\) |#' CLAUDE.md)",
+      "Bash(sed -i '' 's#| `core/` | configuration transverse : `env.ts` \\(`ENV` validé par Zod\\), `params.ts` | logique métier |#| `core/` | configuration transverse : `env.ts` \\(`ENV` validé par Zod\\), `params.ts`, `http/` \\(erreurs HTTP\\) | logique métier |#' .claude/rules/convention-code-metier.md)"
     ]
   }
 }

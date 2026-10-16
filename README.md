@@ -141,7 +141,7 @@ features/            logique métier côté serveur, une feature par dossier
   roles/               rôles, rangs, catalogue des permissions
 components/          composants partagés (ui/ = shadcn) et providers
 lib/                 infrastructure : auth, auth-client, query-client, errors, routes
-core/                configuration : env.ts (variables validées), params.ts
+core/                configuration : env.ts (variables validées), params.ts, http/ (erreurs HTTP)
 database/drizzle/    client @/db, schémas, utils (timestamps), migrations, seed
 maquette/            maquette Pencil, décisions de design, design tokens
 proxy.ts             protection optimiste des routes du back-office

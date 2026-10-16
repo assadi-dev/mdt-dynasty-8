@@ -23,7 +23,7 @@ Le préfixe des objets reprend le nom du dossier : `features/roles/` →
 | `app/<page>/` | UI de la page (`convention-code.md`), server actions qui appellent `services.ts` | règle métier, accès `@/db` |
 | `components/` | composants UI partagés (shadcn, providers) | logique métier |
 | `lib/` | infrastructure technique transverse (`utils`, `query-client`, `auth`, `errors`, `routes`, futur client S3) | règle métier |
-| `core/` | configuration transverse : `env.ts` (`ENV` validé par Zod), `params.ts` | logique métier |
+| `core/` | configuration transverse : `env.ts` (`ENV` validé par Zod), `params.ts`, `http/` (erreurs HTTP) | logique métier |
 | `database/drizzle/` | client `db` (`@/db`), schémas (`@/db/schemas`), `utils/timestamps`, migrations, seed | logique métier |
 
 **Seule exception à « `@/db` uniquement dans les repositories »** : `lib/auth.ts`, dont
@@ -131,7 +131,10 @@ l'appel réel, `services.ts` ne doit pas changer de forme.
 ### `services.ts` (racine de la feature)
 Couche d'orchestration et de règles métier. **C'est la seule couche que le reste de
 l'app (routes, server actions, pages) est autorisé à importer.** Responsabilités :
-1. Valider les entrées via `dto/validator.ts`, et throw l'erreur Zod si `success` est `false`.
+1. Valider les entrées via `dto/validator.ts`, et si `success` est `false`,
+   `throw new ValidationError(result.error)` (`lib/errors.ts`, réponse 400). Toute autre
+   erreur métier se lève avec une classe HTTP de `core/http/http-errors.ts` (`NotFound`,
+   `Conflict`…) ou de `lib/errors.ts` — jamais un `Error` générique, qui deviendrait un 500.
 2. Résoudre le contexte utilisateur **et vérifier la permission** (`resource:action`) via le
    service dédié — `AccountsServicesImpl.requirePermission("resource:action")` (ou
    `requireUser()` / `getCurrentUser()`) —, jamais en accédant directement à la session ou à
