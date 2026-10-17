@@ -8,8 +8,7 @@ import { SelectionActionBar } from "@/components/shared/selection-action-bar/sel
 import type { Client } from "@/features/clients/dto/schema"
 import { useSelection } from "@/hooks/use-selection"
 
-import { useClientMutation } from "../hooks/use-client-mutation"
-import { useClientsList, type ClientFilters } from "../hooks/use-clients-list"
+import { CLIENT_PAGE_SIZES, useClientsList } from "../hooks/use-clients-list"
 import type {
   ClientAbilities,
   ClientDeleteTarget,
@@ -23,9 +22,10 @@ import { ClientFormDialog } from "./modal/client-form-dialog"
 import { DeleteClientsDialog } from "./modal/delete-clients-dialog"
 import { RemoveClientsAction } from "./selection-actions/remove-clients-action"
 
-// La page Clients (BO V4, liste en cartes). Elle assemble l'état de la liste (URL + requête), la
-// sélection multiple et les deux fenêtres (formulaire, confirmation de suppression). Le
+// La page Clients (maquette « BO Clients V4 - Cards »). Elle assemble l'état de la liste (URL +
+// requête), le mode sélection et les deux fenêtres (ajout, confirmation de suppression). Le
 // composant `page.tsx` reste un Server Component : il ne fait que calculer `abilities`.
+// Modifier ou supprimer un seul client se fait depuis sa fiche (la carte y mène).
 export function ClientsPageClient({
   abilities,
 }: {
@@ -33,10 +33,8 @@ export function ClientsPageClient({
 }) {
   const list = useClientsList()
   const selection = useSelection(list.clients)
-  const {
-    update: { mutate: updateClient },
-  } = useClientMutation()
 
+  const [selecting, setSelecting] = useState(false)
   const [formTarget, setFormTarget] = useState<ClientFormTarget>({
     open: false,
   })
@@ -45,18 +43,31 @@ export function ClientsPageClient({
     clients: [],
   })
 
-  // Changer de page ou de filtre vide la sélection : elle ne porte que sur la page affichée.
+  // Changer de page, de taille de page ou de recherche vide la sélection : elle ne porte que sur
+  // la page affichée.
   const changePage = (page: number) => {
     selection.clear()
     list.setPage(page)
   }
-  const changeFilters = (patch: Partial<ClientFilters>) => {
+  const changePageSize = (pageSize: number) => {
     selection.clear()
-    list.setFilters(patch)
+    list.setPageSize(pageSize)
   }
-  const resetFilters = () => {
+  const changeSearch = (search: string) => {
     selection.clear()
-    list.resetFilters()
+    list.setSearch(search)
+  }
+  const resetSearch = () => {
+    selection.clear()
+    list.resetSearch()
+  }
+  const toggleSelecting = () => {
+    selection.clear()
+    setSelecting((previous) => !previous)
+  }
+  const endSelection = () => {
+    selection.clear()
+    setSelecting(false)
   }
 
   const requestDelete = (clients: Client[]) =>
@@ -67,11 +78,11 @@ export function ClientsPageClient({
       <Reveal className="flex flex-col gap-5">
         <RevealItem>
           <ClientsToolbar
-            filters={list.filters}
-            onFiltersChange={changeFilters}
-            onReset={resetFilters}
-            hasFilters={list.hasFilters}
-            total={list.isPending || list.isError ? null : list.total}
+            search={list.search}
+            onSearchChange={changeSearch}
+            selecting={selecting}
+            onToggleSelecting={toggleSelecting}
+            canSelect={abilities.canDelete}
             canCreate={abilities.canCreate}
             onCreate={() => setFormTarget({ open: true })}
           />
@@ -86,8 +97,8 @@ export function ClientsPageClient({
             onRetry={() => list.refetch()}
             empty={
               <ClientsEmpty
-                isFiltered={list.hasFilters}
-                onReset={resetFilters}
+                isSearching={list.isSearching}
+                onReset={resetSearch}
               />
             }
             renderCard={(client, index) => (
@@ -95,33 +106,26 @@ export function ClientsPageClient({
                 key={client.id}
                 client={client}
                 index={index}
-                abilities={abilities}
+                selecting={selecting}
                 selected={selection.isSelected(client.id)}
-                selectionActive={selection.selected.length > 0}
                 onToggleSelect={(target) => selection.toggle(target.id)}
-                onEdit={(target) =>
-                  setFormTarget({ open: true, client: target })
-                }
-                onToggleDead={(target) =>
-                  updateClient({ id: target.id, isDead: !target.isDead })
-                }
-                onDelete={(target) => requestDelete([target])}
               />
             )}
           />
           {!list.isPending && !list.isError && list.total > 0 ? (
             <Pagination
               page={list.page}
-              pageSize={list.pageSize}
-              total={list.total}
               pageCount={list.pageCount}
+              pageSize={list.pageSize}
+              pageSizeOptions={CLIENT_PAGE_SIZES}
               onPageChange={changePage}
+              onPageSizeChange={changePageSize}
             />
           ) : null}
         </RevealItem>
       </Reveal>
 
-      {abilities.canDelete ? (
+      {abilities.canDelete && selecting ? (
         <SelectionActionBar
           selectedCount={selection.selected.length}
           onClear={selection.clear}
@@ -144,7 +148,7 @@ export function ClientsPageClient({
         onOpenChange={(open) =>
           setDeleteTarget((previous) => ({ ...previous, open }))
         }
-        onDeleted={selection.clear}
+        onDeleted={endSelection}
       />
     </>
   )

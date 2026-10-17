@@ -51,16 +51,20 @@ Schéma, service, routes API, hooks et page en cartes (sur données fictives) en
   et booléens typés comme leur écriture en texte (`page=2`, `isDead=false`) et refuse le reste
   (400).
 
-- **Page Clients = BO V4, liste en cartes** (`/clients`, branche `feat/clients-page`) : barre
-  d'outils (recherche, genre, statut, pastille « N clients », bouton or « Ajouter un client »), grille
-  de cartes (12 par page, par nom de A à Z), pagination « Page 1 sur N ». Une carte montre le
-  médaillon d'initiales, « Nom Prénom », le statut (En vie / Décédé), le genre, le téléphone et la
-  date d'ajout ; menu « ⋯ » (modifier, marquer décédé / en vie, supprimer) ; case de sélection au
-  survol. Cocher une carte ouvre la barre d'actions « Supprimer la sélection ». Ajout et
-  modification : une fenêtre avec un formulaire (« Personnage décédé » en modification seulement).
-  Suppression : une seule confirmation, pour un client ou plusieurs. État de la liste dans l'URL
-  (`page`, `search`, `gender`, `isDead`). Les boutons que l'utilisateur ne peut pas utiliser sont
-  masqués (`abilities` calculé par `page.tsx`), l'API les refuse de toute façon.
+- **Page Clients = « BO Clients V4 - Cards »** (`ntHuv`, relevé dans `maquette/decisions/bo-clients.md`),
+  branche `feat/clients-page`. Barre d'outils : recherche, « Sélectionner », « Ajouter » (le seul
+  bouton or plein). Cartes **horizontales**, trois par ligne : médaillon d'initiales (or, ou gris si
+  décédé), « Prénom Nom », pastille Actif / Décédé, téléphone et « N contrats ». Pas de menu ni de
+  filtres sur la liste. Pagination : « Éléments par page » (15, 30 ou 60) et « Page 1 sur N » avec
+  première, précédente, suivante, dernière. Liste triée par nom de A à Z ; état dans l'URL (`page`,
+  `pageSize`, `search`).
+- **Une carte mène à la fiche** (`/clients/[id]`) ; « Modifier » et « Supprimer » un seul client
+  sont sur la fiche (maquette `o4kbD`). Sur la liste : « Ajouter » ouvre une fenêtre de formulaire,
+  « Sélectionner » active le **mode sélection** (les cartes se cochent, « Annuler » en sort) et la
+  barre d'actions « Supprimer la sélection » ouvre une confirmation unique (un client ou
+  plusieurs). Boutons masqués selon les permissions (`abilities`, calculé par `page.tsx`).
+- **Nombre de contrats** : `Client.contractCount`, **facultatif**. Il viendra de la feature
+  `sale-locations` ; absent, la carte ne parle pas de contrats. Les données fictives le fournissent.
 - **Données fictives pour l'instant** : `mocks/clients.mock.ts` (37 clients, mêmes schémas de
   validation et mêmes erreurs que l'API) est appelé par `services/clients.api.ts` tant que
   `USE_CLIENTS_MOCK` est à `true`. Les hooks, les composants et les tests de la page ne le savent
@@ -118,16 +122,15 @@ Schéma, service, routes API, hooks et page en cartes (sur données fictives) en
   (refuser avec une `reason` dans `fail` / un `Conflict`, ou conserver le lien vers un client
   supprimé comme pour un compte archivé).
 - **Doublons** : aucune unicité (téléphone, nom + prénom) pour l'instant.
-- **Maquette non lue** : la page suit la trame « BO Clients V4 - Cards » (`ntHuv` dans
-  `maquette/pencil-new.pen`), mais Pencil n'a pas pu l'ouvrir (aucun fichier actif dans
-  l'extension d'Antigravity). La mise en page a été reconstruite d'après ce que les décisions du
-  Trombinoscope en disent (barre de recherche, pastille de décompte, cartes, pagination) et le
-  design system lux : à comparer à la trame, puis ajuster (contenu de la carte, nombre par ligne,
-  filtres, texte de la barre d'outils).
-- **Fiche client** (`/clients/[id]`) : toujours le gabarit vide ; les cartes n'y mènent pas encore.
-- **Tri** : la liste est triée par nom, sans choix pour l'utilisateur (une liste en cartes n'a
-  pas d'en-têtes). Un sélecteur « Trier par » reste possible : l'API sait trier par prénom et
-  par date.
+- **Fiche client** (`/clients/[id]`) : toujours le gabarit vide. Elle porte « Modifier » et
+  « Supprimer » (formulaire et confirmation déjà prêts : `ClientForm` gère la modification,
+  `DeleteClientsDialog` reçoit une liste), les onglets Locations / Ventes / Mandat perquisition /
+  Prestige. Tant qu'elle n'existe pas, on ne peut modifier ni supprimer un seul client
+  qu'en le cochant (suppression) : la modification n'a pas d'accès.
+- **Mode sélection** : non dessiné dans la maquette ; cases sur les cartes, bouton « Annuler »,
+  barre flottante : à valider.
+- **Ordre des cartes** : celui de la maquette n'est pas alphabétique ; la liste trie par nom.
+- **Origine du nombre de contrats** : à brancher sur `sale-locations` (ventes + locations du client).
 - **Sécurité des routes** : seules les permissions du service protègent les routes ; `proxy.ts`
   ne couvre que `/dashboard/*`, pas `/api/v1/*`. Sans session ni permission, le service répond
   401 / 403.

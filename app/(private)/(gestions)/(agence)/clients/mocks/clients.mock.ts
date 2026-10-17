@@ -36,47 +36,52 @@ type SeedClient = [
   firstName: string,
   gender: Client["gender"],
   phone: string,
+  contractCount: number,
   isDead?: boolean,
 ]
 
+// Les neuf premiers sont ceux de la maquette (« BO Clients V4 - Cards »).
 const SEED: SeedClient[] = [
-  ["Weston", "Dominic", "male", "555-0142"],
-  ["Lyons", "Romy", "female", "555-0187"],
-  ["Carter", "Owen", "male", "555-0119"],
-  ["Callahan", "Willy", "male", "555-0166", true],
-  ["Spencer", "Dante", "male", ""],
-  ["Dupont", "Jean", "male", "555-0101"],
-  ["Moreau", "Camille", "female", "555-0102"],
-  ["Laurent", "Nathan", "male", ""],
-  ["Bernard", "Léa", "female", "555-0104"],
-  ["Petit", "Hugo", "male", "555-0105"],
-  ["Roux", "Chloé", "female", "555-0106"],
-  ["Fournier", "Lucas", "male", ""],
-  ["Girard", "Manon", "female", "555-0108"],
-  ["Lambert", "Théo", "male", "555-0109"],
-  ["Fontaine", "Inès", "female", "555-0110"],
-  ["Rousseau", "Maxime", "male", "555-0111"],
-  ["Vincent", "Sarah", "female", "", true],
-  ["Muller", "Antoine", "male", "555-0113"],
-  ["Lefèvre", "Jade", "female", "555-0114"],
-  ["Faure", "Louis", "male", "555-0115"],
-  ["André", "Emma", "female", "555-0116"],
-  ["Mercier", "Raphaël", "male", ""],
-  ["Blanc", "Alice", "female", "555-0118"],
-  ["Guerin", "Noah", "male", "555-0120"],
-  ["Boyer", "Zoé", "female", "555-0121"],
-  ["Garnier", "Ethan", "male", "555-0122"],
-  ["Chevalier", "Lina", "female", "555-0123"],
-  ["Francois", "Adam", "male", "555-0124", true],
-  ["Perrin", "Clara", "female", "555-0125"],
-  ["Morin", "Tom", "male", "555-0126"],
-  ["Mathieu", "Anna", "female", ""],
-  ["Clement", "Paul", "male", "555-0128"],
-  ["Gauthier", "Eva", "female", "555-0129"],
-  ["Dumont", "Arthur", "male", "555-0130"],
-  ["Lopez", "Rose", "female", "555-0131"],
-  ["Fuchs", "Victor", "male", "555-0132"],
-  ["Henry", "Nina", "female", "555-0133"],
+  ["Drake", "Malick", "male", "555-0064", 3],
+  ["Gates", "Joseph Merlin", "male", "555-0607", 1],
+  ["Vance", "Elias", "male", "555-4715", 2],
+  ["Lyons", "Romy", "female", "555-2148", 0],
+  ["Makua", "Gadalero", "male", "555-3391", 4, true],
+  ["Zachariassen", "Eli", "male", "555-7720", 1],
+  ["Parker", "Harley", "female", "555-9034", 2, true],
+  ["De Obaldia", "Carmelo", "male", "555-1256", 1],
+  ["Prince", "Cassidy", "female", "555-6689", 3],
+  ["Weston", "Dominic", "male", "555-0142", 2],
+  ["Carter", "Owen", "male", "555-0119", 1],
+  ["Callahan", "Willy", "male", "555-0166", 0, true],
+  ["Spencer", "Dante", "male", "", 1],
+  ["Dupont", "Jean", "male", "555-0101", 0],
+  ["Moreau", "Camille", "female", "555-0102", 2],
+  ["Laurent", "Nathan", "male", "", 0],
+  ["Bernard", "Léa", "female", "555-0104", 5],
+  ["Petit", "Hugo", "male", "555-0105", 1],
+  ["Roux", "Chloé", "female", "555-0106", 0],
+  ["Fournier", "Lucas", "male", "", 3],
+  ["Girard", "Manon", "female", "555-0108", 1],
+  ["Lambert", "Théo", "male", "555-0109", 2],
+  ["Fontaine", "Inès", "female", "555-0110", 0],
+  ["Rousseau", "Maxime", "male", "555-0111", 1],
+  ["Vincent", "Sarah", "female", "555-0112", 2, true],
+  ["Muller", "Antoine", "male", "555-0113", 0],
+  ["Lefèvre", "Jade", "female", "555-0114", 4],
+  ["Faure", "Louis", "male", "555-0115", 1],
+  ["André", "Emma", "female", "555-0116", 0],
+  ["Mercier", "Raphaël", "male", "", 2],
+  ["Blanc", "Alice", "female", "555-0118", 1],
+  ["Guerin", "Noah", "male", "555-0120", 3],
+  ["Boyer", "Zoé", "female", "555-0121", 0],
+  ["Garnier", "Ethan", "male", "555-0122", 1],
+  ["Chevalier", "Lina", "female", "555-0123", 2],
+  ["Francois", "Adam", "male", "555-0124", 1, true],
+  ["Perrin", "Clara", "female", "555-0125", 0],
+  ["Morin", "Tom", "male", "555-0126", 2],
+  ["Mathieu", "Anna", "female", "", 1],
+  ["Clement", "Paul", "male", "555-0128", 1],
 ]
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -88,19 +93,22 @@ const idOf = (index: number) =>
 // ensuite est toujours le plus récent.
 function seedClients(): Client[] {
   const now = Date.now()
-  return SEED.map(([lastName, firstName, gender, phone, isDead], index) => {
-    const createdAt = new Date(now - (SEED.length - index) * DAY_MS)
-    return {
-      id: idOf(index),
-      lastName,
-      firstName,
-      gender,
-      phone,
-      isDead: isDead ?? false,
-      createdAt,
-      updatedAt: createdAt,
+  return SEED.map(
+    ([lastName, firstName, gender, phone, contractCount, isDead], index) => {
+      const createdAt = new Date(now - (SEED.length - index) * DAY_MS)
+      return {
+        id: idOf(index),
+        lastName,
+        firstName,
+        gender,
+        phone,
+        isDead: isDead ?? false,
+        contractCount,
+        createdAt,
+        updatedAt: createdAt,
+      }
     }
-  })
+  )
 }
 
 let store = seedClients()
@@ -183,6 +191,7 @@ export const ClientsMock = {
     const client: Client = {
       id: idOf(nextIndex++),
       ...data,
+      contractCount: 0,
       createdAt: now,
       updatedAt: now,
     }

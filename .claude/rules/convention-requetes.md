@@ -197,7 +197,7 @@ use-clients-list ──►  useFetchClientCollection(query)  ──►  clients.
 
 | Brique | Rôle |
 |---|---|
-| `components/shared/pagination/pagination.tsx` | « 1–12 sur 37 », « Page 1 sur 4 », précédent / suivant ; contrôlé (`page` à partir de 1) |
+| `components/shared/pagination/pagination.tsx` | pied de liste de la maquette : « Éléments par page » + choix à gauche, « Page 1 sur N » et quatre boutons (première, précédente, suivante, dernière) à droite ; contrôlé (`page` à partir de 1) |
 | `components/shared/selection-action-bar/selection-action-bar.tsx` | la barre flottante des actions groupées (`ActionBar`), nombre sélectionné + croix |
 | `hooks/use-selection.ts` | éléments cochés de la page affichée : `selected`, `isSelected`, `toggle`, `clear` |
 | `hooks/use-debounced-value.ts` | valeur temporisée, pour la recherche |
@@ -206,19 +206,25 @@ use-clients-list ──►  useFetchClientCollection(query)  ──►  clients.
 ### Liste en cartes (BO V4)
 
 La règle du back-office : **listes en cartes, sauf besoin de tri ou de colonnes** (alors tableau).
-Référence : `app/(private)/(gestions)/(agence)/clients/`.
+**La maquette fait foi** : relever la trame avec le MCP `pencil` et la consigner dans
+`maquette/decisions/` avant de coder (clients : `bo-clients.md`). Référence :
+`app/(private)/(gestions)/(agence)/clients/`.
 
 - `components/card/` : la carte (`client-card.tsx`), la grille et ses états (`client-card-grid.tsx`
-  : squelettes, erreur avec « Réessayer », liste vide), le menu « ⋯ » de la carte, les pastilles.
+  : squelettes, erreur avec « Réessayer », liste vide), les pastilles et médaillons.
+- **Une carte mène à la fiche de l'élément** (un `Link` vers `APP_PAGES.<ressource>(id)`) ; modifier
+  ou supprimer un seul élément se fait depuis sa fiche, pas depuis un menu de carte.
+- **Mode sélection** : le bouton « Sélectionner » de la barre d'outils le bascule (et devient
+  « Annuler »). Actif, les cartes se cochent au lieu d'ouvrir la fiche (`role="checkbox"`) et la
+  barre d'actions apparaît dès qu'une carte est cochée. Changer de page, de taille de page ou de
+  recherche vide la sélection ; la suppression réussie ferme le mode.
 - **Apparition avec Motion** : la page entre en cascade (`Reveal` / `RevealItem` : barre d'outils,
   puis liste), chaque carte entre par un fondu et un léger glissement décalé selon son rang
   (`motion.li`, `EASE_OUT` de `lib/animation.ts`), le formulaire d'une fenêtre entre champ par
   champ. Sous `prefers-reduced-motion`, `MotionConfig` ne laisse que le fondu. Les tests coupent
   les animations (`MotionGlobalConfig.skipAnimations`).
-- La case de sélection d'une carte apparaît au survol, au focus, ou dès qu'une carte est cochée ;
-  toujours visible sur écran tactile (`pointer-coarse`).
 - Pas de tri choisi par l'utilisateur : la liste est triée par un réglage du hook (par nom, de A à
-  Z, pour un annuaire).
+  Z, pour un annuaire). La taille de page se choisit (`pageSize` dans l'URL).
 
 ### Sélection multiple et actions groupées
 

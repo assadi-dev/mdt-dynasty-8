@@ -3,16 +3,16 @@ import { SearchXIcon, UsersIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { CLIENT } from "@/constants/client"
 
-// La liste n'a aucune ligne : soit aucun client n'existe encore, soit les filtres n'en laissent
-// aucun (avec de quoi les réinitialiser).
+// La liste n'a aucune carte : soit aucun client n'existe encore, soit la recherche n'en laisse
+// aucun (avec de quoi l'effacer).
 export function ClientsEmpty({
-  isFiltered,
+  isSearching,
   onReset,
 }: {
-  isFiltered: boolean
+  isSearching: boolean
   onReset: () => void
 }) {
-  const Icon = isFiltered ? SearchXIcon : UsersIcon
+  const Icon = isSearching ? SearchXIcon : UsersIcon
 
   return (
     <div className="flex flex-col items-center gap-3 text-center">
@@ -24,22 +24,22 @@ export function ClientsEmpty({
       </span>
       <div className="flex flex-col gap-1">
         <p className="text-sm font-semibold text-lux-cream">
-          {isFiltered ? CLIENT.empty.filteredTitle : CLIENT.empty.title}
+          {isSearching ? CLIENT.empty.searchTitle : CLIENT.empty.title}
         </p>
         <p className="text-sm text-lux-muted">
-          {isFiltered
-            ? CLIENT.empty.filteredDescription
+          {isSearching
+            ? CLIENT.empty.searchDescription
             : CLIENT.empty.description}
         </p>
       </div>
-      {isFiltered ? (
+      {isSearching ? (
         <Button
           type="button"
           variant="outline"
           onClick={onReset}
           className="h-9 rounded-md border-lux-gold/50 bg-transparent px-4 text-lux-gold hover:bg-lux-gold/12 hover:text-lux-gold-soft dark:border-lux-gold/50 dark:bg-transparent dark:hover:bg-lux-gold/12"
         >
-          {CLIENT.filter.reset}
+          {CLIENT.search.reset}
         </Button>
       ) : null}
     </div>

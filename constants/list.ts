@@ -3,11 +3,14 @@
 export const LIST = {
   pagination: {
     label: "Pagination",
-    previous: "Page précédente",
-    next: "Page suivante",
+    perPage: "Éléments par page",
+    perPageLabel: "Nombre d'éléments par page",
     page: "Page",
     of: "sur",
-    range: "sur",
+    first: "Première page",
+    previous: "Page précédente",
+    next: "Page suivante",
+    last: "Dernière page",
   },
   selection: {
     one: "sélectionné",

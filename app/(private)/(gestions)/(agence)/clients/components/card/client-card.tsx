@@ -1,50 +1,83 @@
 "use client"
 
-import { PhoneIcon } from "lucide-react"
+import { CheckIcon, FileTextIcon, PhoneIcon } from "lucide-react"
 import { motion } from "motion/react"
+import Link from "next/link"
 
-import { Checkbox } from "@/components/ui/checkbox"
 import { CLIENT } from "@/constants/client"
 import { LIST } from "@/constants/list"
+import { APP_PAGES } from "@/core/page-and-routes"
 import type { Client } from "@/features/clients/dto/schema"
 import { EASE_OUT } from "@/lib/animation"
 import { cn } from "@/lib/utils"
 
-import { toFullName, toShortDate } from "../../services/clients.utils"
-import type { ClientAbilities } from "../../types/client"
-import { ClientAvatar, GenderBadge, StatusBadge } from "./client-badges"
-import {
-  ClientCardActions,
-  type ClientCardActionHandlers,
-} from "./client-card-actions"
+import { toContractsLabel, toFullName } from "../../services/clients.utils"
+import { ClientAvatar, StatusBadge } from "./client-badges"
 
 // Les premières cartes entrent l'une après l'autre ; au-delà, toutes ensemble.
 const STAGGERED_CARDS = 12
 const CARD_STAGGER = 0.04
 
-// Une carte de la liste. Elle entre par un fondu et un léger glissement, en cascade avec ses
-// voisines (sous `prefers-reduced-motion`, `MotionConfig` ne laisse que le fondu). Au survol :
-// liseré et halo or, et la case de sélection apparaît.
+// La carte de la maquette : médaillon de 52 px, « Prénom Nom » et pastille de statut sur la
+// première ligne, téléphone et contrats sur la seconde. Hors du mode sélection, c'est un lien vers
+// la fiche du client ; en mode sélection, un bouton qui coche la carte.
+const CARD =
+  "flex w-full items-center gap-3.5 rounded-[14px] border p-4 text-left transition-colors duration-200 outline-none focus-visible:shadow-lux-focus"
+
+function ClientCardBody({ client }: { client: Client }) {
+  const { contractCount } = client
+
+  return (
+    <>
+      <ClientAvatar client={client} />
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <div className="flex items-center gap-2">
+          <span
+            title={toFullName(client)}
+            className={cn(
+              "min-w-0 flex-1 truncate text-[14.5px] font-semibold",
+              client.isDead ? "text-lux-muted" : "text-lux-cream"
+            )}
+          >
+            {toFullName(client)}
+          </span>
+          <StatusBadge isDead={client.isDead} />
+        </div>
+        <div className="flex items-center gap-1.5 text-[12.5px] text-lux-muted">
+          <PhoneIcon aria-hidden="true" className="size-3 shrink-0" />
+          <span className="truncate">
+            {client.phone || CLIENT.card.noPhone}
+          </span>
+          {contractCount === undefined ? null : (
+            <>
+              <span aria-hidden="true">•</span>
+              <FileTextIcon aria-hidden="true" className="size-3 shrink-0" />
+              <span className="whitespace-nowrap">
+                {toContractsLabel(contractCount)}
+              </span>
+            </>
+          )}
+        </div>
+      </div>
+    </>
+  )
+}
+
 export function ClientCard({
   client,
   index,
-  abilities,
+  selecting,
   selected,
-  selectionActive,
   onToggleSelect,
-  ...handlers
-}: ClientCardActionHandlers & {
+}: {
   client: Client
   // Rang dans la page, pour l'ordre d'entrée.
   index: number
-  abilities: Pick<ClientAbilities, "canUpdate" | "canDelete">
+  // Le mode sélection est actif : la carte se coche au lieu d'ouvrir la fiche.
+  selecting: boolean
   selected: boolean
-  // Au moins une carte est cochée : toutes montrent leur case, pour cocher la suivante.
-  selectionActive: boolean
   onToggleSelect: (client: Client) => void
 }) {
-  const fullName = toFullName(client)
-
   return (
     <motion.li
       initial={{ opacity: 0, y: 14 }}
@@ -54,73 +87,46 @@ export function ClientCard({
         ease: EASE_OUT,
         delay: Math.min(index, STAGGERED_CARDS) * CARD_STAGGER,
       }}
-      data-selected={selected ? "" : undefined}
-      className={cn(
-        "group relative flex flex-col gap-4 rounded-2xl border p-5 transition-[border-color,box-shadow,background-color] duration-200",
-        selected
-          ? "border-lux-gold/50 bg-lux-gold/8"
-          : "border-lux-cream/12 bg-lux-surface-1 focus-within:border-lux-gold/40 hover:border-lux-gold/40 hover:shadow-lux-gold"
-      )}
     >
-      <div className="flex items-start justify-between gap-3">
-        <ClientAvatar client={client} />
-        <div className="flex items-center gap-1.5">
-          {abilities.canDelete ? (
-            <Checkbox
-              aria-label={`${LIST.selection.select} ${fullName}`}
-              checked={selected}
-              onCheckedChange={() => onToggleSelect(client)}
-              className={cn(
-                "border-lux-cream/30 bg-transparent transition-opacity dark:bg-transparent",
-                selected || selectionActive
-                  ? "opacity-100"
-                  : "opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100"
-              )}
-            />
-          ) : null}
-          <ClientCardActions
-            client={client}
-            abilities={abilities}
-            {...handlers}
-          />
-        </div>
-      </div>
-
-      <div className="flex min-w-0 flex-col gap-2">
-        <h3
-          title={fullName}
+      {selecting ? (
+        <button
+          type="button"
+          role="checkbox"
+          aria-checked={selected}
+          aria-label={`${LIST.selection.select} ${toFullName(client)}`}
+          onClick={() => onToggleSelect(client)}
           className={cn(
-            "truncate text-base font-semibold",
-            client.isDead ? "text-lux-text-dim" : "text-lux-cream"
+            CARD,
+            "cursor-pointer",
+            selected
+              ? "border-lux-gold/50 bg-lux-gold/8"
+              : "border-lux-cream/12 bg-lux-surface-1 hover:border-lux-gold/40"
           )}
         >
-          {fullName}
-        </h3>
-        <div className="flex flex-wrap gap-2">
-          <StatusBadge isDead={client.isDead} />
-          <GenderBadge gender={client.gender} />
-        </div>
-      </div>
-
-      <div className="mt-auto flex items-center justify-between gap-3 border-t border-lux-cream/12 pt-3.5">
-        <span
-          className={cn(
-            "inline-flex min-w-0 items-center gap-1.5 rounded-full border border-lux-cream/12 bg-lux-cream/8 px-2.5 py-1 text-xs",
-            client.phone ? "text-lux-text-soft" : "text-lux-text-dim"
-          )}
-        >
-          <PhoneIcon
+          <span
             aria-hidden="true"
-            className="size-3 shrink-0 text-lux-gold"
-          />
-          <span className={cn("truncate", client.phone && "font-mono")}>
-            {client.phone || CLIENT.card.noPhone}
+            className={cn(
+              "grid size-[18px] shrink-0 place-items-center rounded-[5px] border transition-colors",
+              selected
+                ? "border-lux-gold bg-lux-gold text-lux-ink"
+                : "border-lux-cream/30"
+            )}
+          >
+            {selected ? <CheckIcon className="size-3.5" /> : null}
           </span>
-        </span>
-        <span className="shrink-0 text-xs text-lux-text-dim tabular-nums">
-          {CLIENT.card.addedOn} {toShortDate(client.createdAt)}
-        </span>
-      </div>
+          <ClientCardBody client={client} />
+        </button>
+      ) : (
+        <Link
+          href={APP_PAGES.client(client.id).path}
+          className={cn(
+            CARD,
+            "border-lux-cream/12 bg-lux-surface-1 hover:border-lux-gold/40 hover:shadow-lux-gold"
+          )}
+        >
+          <ClientCardBody client={client} />
+        </Link>
+      )}
     </motion.li>
   )
 }

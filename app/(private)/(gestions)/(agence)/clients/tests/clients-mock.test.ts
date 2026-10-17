@@ -14,7 +14,7 @@ describe("list", () => {
   test("sans paramètre : première page de 25, les plus récents d'abord", async () => {
     const page = await ClientsMock.list()
     expect(page).toMatchObject({
-      total: 37,
+      total: 40,
       page: 1,
       pageSize: 25,
       pageCount: 2,
@@ -35,26 +35,37 @@ describe("list", () => {
       "Bernard",
       "Blanc",
     ])
+    // « De Obaldia » se range à D, pas à O.
+    const all = await ClientsMock.list({
+      orderBy: "lastName",
+      orderDirection: "asc",
+      pageSize: 100,
+    })
+    const names = all.items.map((client) => client.lastName)
+    expect(names.indexOf("De Obaldia")).toBeLessThan(names.indexOf("Drake"))
     const desc = await ClientsMock.list({
       orderBy: "lastName",
       orderDirection: "desc",
       pageSize: 2,
-      page: 19,
+      page: 20,
     })
-    expect(desc.items.map((client) => client.lastName)).toEqual(["André"])
-    expect(desc.pageCount).toBe(19)
+    expect(desc.items.map((client) => client.lastName)).toEqual([
+      "Bernard",
+      "André",
+    ])
+    expect(desc.pageCount).toBe(20)
   })
 
   test("cherche chaque mot dans le prénom, le nom ou le téléphone, sans tenir compte de la casse", async () => {
     const byName = await ClientsMock.list({ search: "DOMINIC weston" })
-    expect(byName.items.map((client) => client.id)).toEqual(["mock-client-001"])
-    expect((await ClientsMock.list({ search: "555-0187" })).total).toBe(1)
+    expect(byName.items.map((client) => client.lastName)).toEqual(["Weston"])
+    expect((await ClientsMock.list({ search: "555-2148" })).total).toBe(1)
     expect((await ClientsMock.list({ search: "jean zzz" })).total).toBe(0)
   })
 
   test("filtre par genre et par statut", async () => {
-    expect((await ClientsMock.list({ isDead: true })).total).toBe(3)
-    expect((await ClientsMock.list({ isDead: false })).total).toBe(34)
+    expect((await ClientsMock.list({ isDead: true })).total).toBe(5)
+    expect((await ClientsMock.list({ isDead: false })).total).toBe(35)
     const women = await ClientsMock.list({ gender: "female", pageSize: 100 })
     expect(women.items.every((client) => client.gender === "female")).toBe(true)
   })
@@ -80,7 +91,7 @@ describe("list", () => {
 
 describe("get / create / update / remove", () => {
   test("get : un client, ou NotFound", async () => {
-    expect((await ClientsMock.get("mock-client-001")).lastName).toBe("Weston")
+    expect((await ClientsMock.get("mock-client-001")).lastName).toBe("Drake")
     await expect(ClientsMock.get("nope")).rejects.toBeInstanceOf(NotFound)
   })
 
@@ -95,8 +106,10 @@ describe("get / create / update / remove", () => {
       phone: "",
       isDead: false,
     })
-    expect((await ClientsMock.list()).total).toBe(38)
+    expect((await ClientsMock.list()).total).toBe(41)
     expect((await ClientsMock.list()).items[0].id).toBe(created.id)
+    // Un client qu'on vient d'ajouter n'a encore aucun contrat.
+    expect(created.contractCount).toBe(0)
   })
 
   test("create : refuse une saisie invalide avec le message du champ", async () => {
@@ -129,7 +142,7 @@ describe("get / create / update / remove", () => {
 
   test("remove : supprime, puis NotFound", async () => {
     await ClientsMock.remove("mock-client-001")
-    expect((await ClientsMock.list()).total).toBe(36)
+    expect((await ClientsMock.list()).total).toBe(39)
     await expect(ClientsMock.remove("mock-client-001")).rejects.toBeInstanceOf(
       NotFound
     )
@@ -146,12 +159,38 @@ describe("removeMany", () => {
       success: ["mock-client-002", "mock-client-001"],
       fail: [{ id: "inconnu", reason: "Client introuvable." }],
     })
-    expect((await ClientsMock.list()).total).toBe(35)
+    expect((await ClientsMock.list()).total).toBe(38)
   })
 
   test("une sélection vide est refusée", async () => {
     await expect(ClientsMock.removeMany({ ids: [] })).rejects.toBeInstanceOf(
       ValidationError
     )
+  })
+})
+
+describe("jeu de données", () => {
+  test("reprend les clients de la maquette, avec leurs contrats et leur statut", async () => {
+    const drake = await ClientsMock.get("mock-client-001")
+    expect(drake).toMatchObject({
+      firstName: "Malick",
+      lastName: "Drake",
+      phone: "555-0064",
+      contractCount: 3,
+      isDead: false,
+    })
+    const makua = await ClientsMock.get("mock-client-005")
+    expect(makua).toMatchObject({
+      lastName: "Makua",
+      isDead: true,
+      contractCount: 4,
+    })
+  })
+
+  test("chaque client a un nombre de contrats", async () => {
+    const page = await ClientsMock.list({ pageSize: 100 })
+    expect(
+      page.items.every((client) => typeof client.contractCount === "number")
+    ).toBe(true)
   })
 })

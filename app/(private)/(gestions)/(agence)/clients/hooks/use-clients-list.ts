@@ -1,25 +1,21 @@
 "use client"
 
 import {
-  parseAsBoolean,
   parseAsInteger,
+  parseAsNumberLiteral,
   parseAsString,
-  parseAsStringLiteral,
   useQueryStates,
 } from "nuqs"
 import { useEffect } from "react"
 
-import {
-  CLIENT_GENDERS,
-  type Client,
-  type ListClientsDto,
-} from "@/features/clients/dto/schema"
+import type { Client, ListClientsDto } from "@/features/clients/dto/schema"
 import { useDebouncedValue } from "@/hooks/use-debounced-value"
 
 import { useFetchClientCollection } from "./use-fetch-client-collection"
 
-// 12 cartes : 2, 3 ou 4 par ligne, la dernière ligne est toujours pleine.
-const PAGE_SIZE = 12
+// « Éléments par page » : 15 par défaut, cinq lignes de trois cartes.
+export const CLIENT_PAGE_SIZES = [15, 30, 60] as const
+const DEFAULT_PAGE_SIZE = 15
 const SEARCH_DEBOUNCE_MS = 300
 const FIRST_PAGE = 1
 
@@ -32,36 +28,28 @@ const ORDER_DIRECTION = "asc"
 // retour rouvrent la liste telle quelle. Les valeurs par défaut n'y sont pas écrites.
 const PARSERS = {
   page: parseAsInteger.withDefault(FIRST_PAGE),
+  pageSize:
+    parseAsNumberLiteral(CLIENT_PAGE_SIZES).withDefault(DEFAULT_PAGE_SIZE),
   search: parseAsString.withDefault(""),
-  gender: parseAsStringLiteral(CLIENT_GENDERS),
-  isDead: parseAsBoolean,
 }
 
 // Référence stable : `data?.items ?? []` créerait un tableau neuf à chaque rendu tant que la
 // requête charge.
 const NO_CLIENTS: Client[] = []
 
-export type ClientFilters = {
-  search: string
-  gender: Client["gender"] | null
-  isDead: boolean | null
-}
-
-// La liste des clients : son état d'URL (page, recherche, filtres) donne la requête de la page
-// affichée (cf. `convention-requetes.md` §6).
+// La liste des clients : son état d'URL (page, taille de page, recherche) donne la requête de la
+// page affichée (cf. `convention-requetes.md` §6).
 export function useClientsList() {
   const [params, setParams] = useQueryStates(PARSERS)
-  const { page, search, gender, isDead } = params
+  const { page, pageSize, search } = params
 
   // La saisie met l'URL à jour tout de suite ; la requête attend une pause de frappe.
   const debouncedSearch = useDebouncedValue(search.trim(), SEARCH_DEBOUNCE_MS)
 
   const query: ListClientsDto = {
     page,
-    pageSize: PAGE_SIZE,
+    pageSize,
     search: debouncedSearch,
-    gender: gender ?? undefined,
-    isDead: isDead ?? undefined,
     orderBy: ORDER_BY,
     orderDirection: ORDER_DIRECTION,
   }
@@ -75,32 +63,32 @@ export function useClientsList() {
     if (lastPage !== null && page > lastPage) setParams({ page: lastPage })
   }, [lastPage, page, setParams])
 
-  const filters: ClientFilters = { search, gender, isDead }
-
   return {
     clients: data?.items ?? NO_CLIENTS,
     total: data?.total ?? 0,
     pageCount: data?.pageCount ?? 0,
     page,
-    pageSize: PAGE_SIZE,
+    pageSize,
     isPending,
     isError,
-    // Une autre page ou un autre filtre charge : les cartes affichées sont celles d'avant.
+    // Une autre page ou une autre recherche charge : les cartes affichées sont celles d'avant.
     isRefetching: isPlaceholderData || (isFetching && !isPending),
     refetch,
 
     setPage: (next: number) => setParams({ page: next }),
+    // Changer la taille de page ramène à la première page : la page courante n'existe peut-être plus.
+    setPageSize: (next: number) =>
+      setParams({
+        pageSize: CLIENT_PAGE_SIZES.find((size) => size === next) ?? null,
+        page: null,
+      }),
 
-    filters,
-    // Changer la recherche ou un filtre ramène à la première page. La frappe remplace l'entrée
-    // d'historique plutôt que d'en empiler une par touche.
-    setFilters: (patch: Partial<ClientFilters>) =>
-      setParams(
-        { ...patch, page: null },
-        { history: "search" in patch ? "replace" : "push" }
-      ),
-    hasFilters: search.trim() !== "" || gender !== null || isDead !== null,
-    resetFilters: () =>
-      setParams({ search: null, gender: null, isDead: null, page: null }),
+    search,
+    // La frappe remplace l'entrée d'historique plutôt que d'en empiler une par touche ; elle
+    // ramène à la première page.
+    setSearch: (next: string) =>
+      setParams({ search: next, page: null }, { history: "replace" }),
+    isSearching: search.trim() !== "",
+    resetSearch: () => setParams({ search: null, page: null }),
   }
 }

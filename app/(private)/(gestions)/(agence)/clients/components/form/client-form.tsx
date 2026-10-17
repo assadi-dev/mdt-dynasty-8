@@ -121,7 +121,7 @@ export function ClientForm({
             ? CLIENT.button.saving
             : client
               ? CLIENT.button.update
-              : CLIENT.button.create}
+              : CLIENT.form.createTitle}
         </Button>
       </div>
     </form>

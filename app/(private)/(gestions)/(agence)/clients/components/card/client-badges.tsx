@@ -4,23 +4,17 @@ import { cn } from "@/lib/utils"
 
 import { toInitials } from "../../services/clients.utils"
 
-// Médaillon d'initiales : un client n'a pas de photo. Éteint pour un client décédé.
-export function ClientAvatar({
-  client,
-  className,
-}: {
-  client: Client
-  className?: string
-}) {
+// Médaillon d'initiales de 52 px : un client n'a pas de photo. Or plein pour un client actif,
+// gris éteint pour un client décédé.
+export function ClientAvatar({ client }: { client: Client }) {
   return (
     <span
       aria-hidden="true"
       className={cn(
-        "grid size-12 shrink-0 place-items-center rounded-full text-base font-semibold",
+        "grid size-[52px] shrink-0 place-items-center rounded-full text-base font-semibold",
         client.isDead
-          ? "bg-lux-cream/8 text-lux-text-dim"
-          : "bg-lux-gold/16 text-lux-gold",
-        className
+          ? "bg-lux-cream/12 text-lux-muted"
+          : "bg-lux-gold text-lux-ink"
       )}
     >
       {toInitials(client)}
@@ -28,28 +22,18 @@ export function ClientAvatar({
   )
 }
 
-export function GenderBadge({ gender }: { gender: Client["gender"] }) {
-  return (
-    <span className="inline-flex items-center rounded-full border border-lux-cream/12 bg-lux-cream/8 px-2.5 py-0.5 text-xs font-medium text-lux-text-soft">
-      {CLIENT.gender[gender]}
-    </span>
-  )
-}
-
+// « • Actif » en or sur fond or léger ; « • Décédé » en pastille contourée, sans fond.
 export function StatusBadge({ isDead }: { isDead: boolean }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium",
+        "inline-flex shrink-0 items-center gap-[5px] rounded-full border px-2 py-[3px] text-[10.5px] leading-none font-semibold",
         isDead
-          ? "bg-lux-alert-strong/16 text-lux-alert-soft"
-          : "bg-lux-gold/12 text-lux-gold-soft"
+          ? "border-lux-cream/12 text-lux-muted"
+          : "border-transparent bg-lux-gold/16 text-lux-gold"
       )}
     >
-      <span
-        aria-hidden="true"
-        className="size-1.5 rounded-full bg-current opacity-80"
-      />
+      <span aria-hidden="true" className="size-[5px] rounded-full bg-current" />
       {isDead ? CLIENT.status.dead : CLIENT.status.alive}
     </span>
   )

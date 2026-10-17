@@ -30,21 +30,16 @@ const READ_ONLY: ClientAbilities = {
   canDelete: false,
 }
 
-// Les 12 premiers clients par nom : le mock en compte 37, la page affiche 12 cartes.
-const FIRST_PAGE = [
-  "André Emma",
-  "Bernard Léa",
-  "Blanc Alice",
-  "Boyer Zoé",
-  "Callahan Willy",
-  "Carter Owen",
-  "Chevalier Lina",
-  "Clement Paul",
-  "Dumont Arthur",
-  "Dupont Jean",
-  "Faure Louis",
-  "Fontaine Inès",
-]
+// Les noms (« Prénom Nom ») d'une page du mock, triés par nom de famille comme la page.
+async function pageNames(page: number, pageSize = 15) {
+  const { items } = await ClientsMock.list({
+    orderBy: "lastName",
+    orderDirection: "asc",
+    page,
+    pageSize,
+  })
+  return items.map((client) => `${client.firstName} ${client.lastName}`)
+}
 
 function renderPage({
   abilities = ALL,
@@ -72,16 +67,19 @@ function renderPage({
   return { onUrlUpdate }
 }
 
-const cardNames = () =>
-  screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)
+// Le nom de chaque carte de la page, dans l'ordre.
+const shownNames = () =>
+  screen
+    .getAllByRole("listitem")
+    .map((item) => item.querySelector("span[title]")?.textContent)
 
 const lastQuery = (onUrlUpdate: ReturnType<typeof vi.fn>) =>
   onUrlUpdate.mock.calls.at(-1)?.[0] as string | undefined
 
 const card = (name: string) =>
-  screen.getByRole("heading", { name }).closest("li") as HTMLElement
+  screen.getByText(name).closest("li") as HTMLElement
 
-// Les menus et fenêtres de Base UI réagissent aux événements de pointeur complets.
+// Les listes, fenêtres et cases de Base UI réagissent aux événements de pointeur complets.
 function click(element: HTMLElement) {
   fireEvent.pointerDown(element)
   fireEvent.mouseDown(element)
@@ -90,114 +88,139 @@ function click(element: HTMLElement) {
   fireEvent.click(element)
 }
 
-async function openMenu(name: string) {
-  click(within(card(name)).getByRole("button", { name: /^Actions pour/ }))
-  return screen.findByRole("menu")
-}
-
 beforeEach(() => {
   ClientsMock.reset()
   vi.clearAllMocks()
 })
 
 describe("liste", () => {
-  test("affiche la première page par nom, le décompte et la pagination", async () => {
+  test("affiche la première page par nom : 15 cartes, la barre d'outils et la pagination", async () => {
     renderPage()
 
-    expect(await screen.findByText("André Emma")).toBeInTheDocument()
-    expect(cardNames()).toEqual(FIRST_PAGE)
-    expect(screen.getByText("37 clients")).toBeInTheDocument()
-    expect(screen.getByText("1–12 sur 37")).toBeInTheDocument()
-    expect(screen.getByText("Page 1 sur 4")).toBeInTheDocument()
+    await screen.findByText("Malick Drake")
+    expect(shownNames()).toEqual(await pageNames(1))
+    expect(shownNames()).toHaveLength(15)
+
+    expect(
+      screen.getByRole("searchbox", { name: "Rechercher un client" })
+    ).toHaveAttribute("placeholder", "Rechercher un client...")
+    expect(
+      screen.getByRole("button", { name: "Sélectionner" })
+    ).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Ajouter" })).toBeInTheDocument()
+    expect(screen.getByText("Page 1 sur 3")).toBeInTheDocument()
   })
 
-  test("pendant le chargement, des cartes squelettes ; en cas d'échec, une alerte avec « Réessayer »", async () => {
+  test("pendant le chargement la liste est occupée, puis ne l'est plus", async () => {
     renderPage()
-    expect(
-      screen.getByRole("list", { name: "Liste des clients" })
-    ).toHaveAttribute("aria-busy", "true")
-    await screen.findByText("André Emma")
+    const list = screen.getByRole("list", { name: "Liste des clients" })
+    expect(list).toHaveAttribute("aria-busy", "true")
+    await screen.findByText("Malick Drake")
     expect(
       screen.getByRole("list", { name: "Liste des clients" })
     ).toHaveAttribute("aria-busy", "false")
   })
 
-  test("une carte montre le statut, le genre, le téléphone et la date d'ajout", async () => {
-    renderPage()
-    await screen.findByText("André Emma")
+  test("une carte montre le nom, le statut, le téléphone et les contrats", async () => {
+    renderPage({ searchParams: "?pageSize=60" })
+    await screen.findByText("Malick Drake")
 
-    const carter = within(card("Carter Owen"))
-    expect(carter.getByText("En vie")).toBeInTheDocument()
-    expect(carter.getByText("Homme")).toBeInTheDocument()
-    expect(carter.getByText("555-0119")).toBeInTheDocument()
-    expect(carter.getByText(/^Ajouté le /)).toBeInTheDocument()
+    const drake = within(card("Malick Drake"))
+    expect(drake.getByText("Actif")).toBeInTheDocument()
+    expect(drake.getByText("555-0064")).toBeInTheDocument()
+    expect(drake.getByText("3 contrats")).toBeInTheDocument()
+    expect(drake.getByText("MD")).toBeInTheDocument()
+
+    const makua = within(card("Gadalero Makua"))
+    expect(makua.getByText("Décédé")).toBeInTheDocument()
+    expect(makua.getByText("4 contrats")).toBeInTheDocument()
 
     expect(
-      within(card("Callahan Willy")).getByText("Décédé")
+      within(card("Joseph Merlin Gates")).getByText("1 contrat")
     ).toBeInTheDocument()
-    // Pas de numéro : mention explicite, pas une pastille vide.
     expect(
-      within(card("Dumont Arthur")).getByText("555-0130")
+      within(card("Romy Lyons")).getByText("0 contrats")
+    ).toBeInTheDocument()
+    // Pas de numéro : une mention explicite, pas une ligne vide.
+    expect(
+      within(card("Dante Spencer")).getByText("Aucun numéro")
     ).toBeInTheDocument()
   })
 
-  test("page suivante : autres cartes, page dans l'URL", async () => {
+  test("une carte est un lien vers la fiche du client", async () => {
+    renderPage()
+    await screen.findByText("Malick Drake")
+
+    const link = within(card("Malick Drake")).getByRole("link")
+    expect(link).toHaveAttribute("href", "/clients/mock-client-001")
+  })
+
+  test("pagination : suivante, dernière, première, avec la page dans l'URL", async () => {
     const { onUrlUpdate } = renderPage()
-    await screen.findByText("André Emma")
+    await screen.findByText("Malick Drake")
 
     fireEvent.click(screen.getByRole("button", { name: "Page suivante" }))
-
-    expect(await screen.findByText("Fournier Lucas")).toBeInTheDocument()
-    expect(screen.queryByText("André Emma")).not.toBeInTheDocument()
-    expect(screen.getByText("13–24 sur 37")).toBeInTheDocument()
+    await waitFor(async () => expect(shownNames()).toEqual(await pageNames(2)))
+    expect(screen.getByText("Page 2 sur 3")).toBeInTheDocument()
     expect(lastQuery(onUrlUpdate)).toBe("?page=2")
+
+    fireEvent.click(screen.getByRole("button", { name: "Dernière page" }))
+    await waitFor(() =>
+      expect(screen.getByText("Page 3 sur 3")).toBeInTheDocument()
+    )
+    await waitFor(async () => expect(shownNames()).toEqual(await pageNames(3)))
+    expect(shownNames()).toHaveLength(10)
+
+    fireEvent.click(screen.getByRole("button", { name: "Première page" }))
+    await waitFor(async () => expect(shownNames()).toEqual(await pageNames(1)))
+    expect(lastQuery(onUrlUpdate)).toBe("")
   })
 
-  test("démarre à la page de l'URL", async () => {
-    renderPage({ searchParams: "?page=2" })
-    expect(await screen.findByText("Fournier Lucas")).toBeInTheDocument()
-    expect(screen.getByText("Page 2 sur 4")).toBeInTheDocument()
+  test("« Éléments par page » change la taille et ramène en première page", async () => {
+    const { onUrlUpdate } = renderPage({ searchParams: "?page=2" })
+    await screen.findByText("Page 2 sur 3")
+
+    click(screen.getByRole("combobox", { name: "Nombre d'éléments par page" }))
+    click(await screen.findByRole("option", { name: "30" }))
+
+    await waitFor(() =>
+      expect(screen.getByText("Page 1 sur 2")).toBeInTheDocument()
+    )
+    await waitFor(() => expect(shownNames()).toHaveLength(30))
+    expect(lastQuery(onUrlUpdate)).toBe("?pageSize=30")
+  })
+
+  test("démarre à la page et à la taille de l'URL", async () => {
+    renderPage({ searchParams: "?page=2&pageSize=15" })
+    await waitFor(async () => expect(shownNames()).toEqual(await pageNames(2)))
+    expect(screen.getByText("Page 2 sur 3")).toBeInTheDocument()
   })
 
   test("une page au-delà de la dernière ramène à la dernière", async () => {
     const { onUrlUpdate } = renderPage({ searchParams: "?page=9" })
 
-    expect(await screen.findByText("Weston Dominic")).toBeInTheDocument()
-    expect(cardNames()).toEqual(["Weston Dominic"])
-    expect(lastQuery(onUrlUpdate)).toBe("?page=4")
+    await waitFor(async () => expect(shownNames()).toEqual(await pageNames(3)))
+    expect(lastQuery(onUrlUpdate)).toBe("?page=3")
   })
 })
 
-describe("recherche et filtres", () => {
-  test("le filtre de l'URL s'applique : seulement les décédés", async () => {
-    renderPage({ searchParams: "?isDead=true" })
-
-    expect(await screen.findByText("Callahan Willy")).toBeInTheDocument()
-    expect(cardNames()).toEqual([
-      "Callahan Willy",
-      "Francois Adam",
-      "Vincent Sarah",
-    ])
-    expect(screen.getByText("3 clients")).toBeInTheDocument()
-  })
-
-  test("la recherche filtre après une pause de frappe et ramène en première page", async () => {
+describe("recherche", () => {
+  test("filtre après une pause de frappe et ramène en première page", async () => {
     const { onUrlUpdate } = renderPage({ searchParams: "?page=2" })
-    await screen.findByText("Fournier Lucas")
+    await screen.findByText("Page 2 sur 3")
 
     fireEvent.change(
       screen.getByRole("searchbox", { name: "Rechercher un client" }),
-      { target: { value: "dupont" } }
+      { target: { value: "drake" } }
     )
 
-    await waitFor(() => expect(cardNames()).toEqual(["Dupont Jean"]), {
+    await waitFor(() => expect(shownNames()).toEqual(["Malick Drake"]), {
       timeout: 2000,
     })
-    expect(screen.getByText("1 client")).toBeInTheDocument()
-    expect(lastQuery(onUrlUpdate)).toBe("?search=dupont")
+    expect(lastQuery(onUrlUpdate)).toBe("?search=drake")
   })
 
-  test("aucun résultat : message et bouton pour réinitialiser", async () => {
+  test("aucun résultat : message et bouton pour effacer la recherche", async () => {
     const { onUrlUpdate } = renderPage({ searchParams: "?search=zzzz" })
 
     expect(await screen.findByText("Aucun résultat")).toBeInTheDocument()
@@ -206,23 +229,31 @@ describe("recherche et filtres", () => {
     ).not.toBeInTheDocument()
 
     fireEvent.click(
-      screen.getAllByRole("button", { name: "Réinitialiser les filtres" })[0]
+      screen.getByRole("button", { name: "Effacer la recherche" })
     )
 
-    expect(await screen.findByText("André Emma")).toBeInTheDocument()
+    expect(await screen.findByText("Malick Drake")).toBeInTheDocument()
     expect(lastQuery(onUrlUpdate)).toBe("")
   })
 })
 
 describe("ajout", () => {
-  test("le formulaire refuse une saisie incomplète, sans rien envoyer", async () => {
+  test("« Ajouter » ouvre la fenêtre ; une saisie incomplète est refusée", async () => {
     renderPage()
-    await screen.findByText("André Emma")
+    await screen.findByText("Malick Drake")
 
-    click(screen.getByRole("button", { name: "Ajouter un client" }))
-    await screen.findByRole("dialog")
-    fireEvent.click(
-      screen.getByRole("button", { name: "Ajouter un client", hidden: false })
+    click(screen.getByRole("button", { name: "Ajouter" }))
+    const dialog = await screen.findByRole("dialog")
+    expect(
+      within(dialog).getByRole("heading", { name: "Ajouter un client" })
+    ).toBeInTheDocument()
+    // « Personnage décédé » ne se propose qu'en modification.
+    expect(
+      within(dialog).queryByText("Personnage décédé")
+    ).not.toBeInTheDocument()
+
+    fireEvent.submit(
+      within(dialog).getByRole("button", { name: "Ajouter un client" })
     )
 
     expect(await screen.findByText("Saisissez le prénom.")).toBeInTheDocument()
@@ -233,9 +264,9 @@ describe("ajout", () => {
 
   test("ajoute un client : toast, fenêtre fermée, carte en tête de liste", async () => {
     renderPage()
-    await screen.findByText("André Emma")
+    await screen.findByText("Malick Drake")
 
-    click(screen.getByRole("button", { name: "Ajouter un client" }))
+    click(screen.getByRole("button", { name: "Ajouter" }))
     const dialog = await screen.findByRole("dialog")
 
     fireEvent.change(within(dialog).getByLabelText("Nom"), {
@@ -258,125 +289,60 @@ describe("ajout", () => {
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
     )
-    expect(await screen.findByText("Aaron Zed")).toBeInTheDocument()
-    expect(cardNames()[0]).toBe("Aaron Zed")
-    expect(screen.getByText("38 clients")).toBeInTheDocument()
-  })
-})
-
-describe("modification", () => {
-  test("le formulaire reprend le client ; enregistrer met la carte à jour", async () => {
-    renderPage()
-    await screen.findByText("André Emma")
-
-    await openMenu("Carter Owen")
-    click(screen.getByRole("menuitem", { name: "Modifier" }))
-    const dialog = await screen.findByRole("dialog")
-
-    expect(within(dialog).getByLabelText("Nom")).toHaveValue("Carter")
-    expect(within(dialog).getByLabelText("Prénom")).toHaveValue("Owen")
-    expect(within(dialog).getByRole("radio", { name: "Homme" })).toBeChecked()
-    // Rien n'a changé : rien à enregistrer.
+    expect(await screen.findByText("Zed Aaron")).toBeInTheDocument()
+    expect(shownNames()[0]).toBe("Zed Aaron")
     expect(
-      within(dialog).getByRole("button", { name: "Enregistrer" })
-    ).toBeDisabled()
-
-    fireEvent.change(within(dialog).getByLabelText("Prénom"), {
-      target: { value: "Owen-Jay" },
-    })
-    fireEvent.submit(
-      within(dialog).getByRole("button", { name: "Enregistrer" })
-    )
-
-    await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith({
-        title: "Client mis à jour.",
-      })
-    )
-    expect(await screen.findByText("Carter Owen-Jay")).toBeInTheDocument()
-  })
-
-  test("« Marquer comme décédé » bascule le statut sans ouvrir de fenêtre", async () => {
-    renderPage()
-    await screen.findByText("André Emma")
-
-    await openMenu("Carter Owen")
-    click(screen.getByRole("menuitem", { name: "Marquer comme décédé" }))
-
-    await waitFor(() =>
-      expect(
-        within(card("Carter Owen")).getByText("Décédé")
-      ).toBeInTheDocument()
-    )
-    expect(toast.success).toHaveBeenCalledWith({ title: "Client mis à jour." })
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
-  })
-})
-
-describe("suppression", () => {
-  test("un client : confirmation nommée, puis la carte disparaît", async () => {
-    renderPage()
-    await screen.findByText("André Emma")
-
-    await openMenu("Carter Owen")
-    click(screen.getByRole("menuitem", { name: "Supprimer" }))
-
-    const dialog = await screen.findByRole("alertdialog")
-    expect(
-      within(dialog).getByRole("heading", { name: "Supprimer ce client ?" })
+      within(card("Zed Aaron")).getByText("0 contrats")
     ).toBeInTheDocument()
-    expect(within(dialog).getByText("Carter Owen")).toBeInTheDocument()
+    expect(screen.getByText("Page 1 sur 3")).toBeInTheDocument()
+  })
+})
 
-    click(within(dialog).getByRole("button", { name: "Supprimer" }))
+describe("sélection et suppression", () => {
+  test("« Sélectionner » : les cartes se cochent au lieu d'ouvrir la fiche, « Annuler » revient", async () => {
+    renderPage()
+    await screen.findByText("Malick Drake")
+    expect(screen.queryAllByRole("link").length).toBeGreaterThan(0)
 
-    await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith({ title: "Client supprimé." })
+    click(screen.getByRole("button", { name: "Sélectionner" }))
+
+    expect(screen.queryAllByRole("link")).toHaveLength(0)
+    expect(screen.getAllByRole("checkbox")).toHaveLength(15)
+    expect(screen.getByRole("button", { name: "Annuler" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
     )
-    await waitFor(() =>
-      expect(screen.queryByText("Carter Owen")).not.toBeInTheDocument()
-    )
-    expect(screen.getByText("36 clients")).toBeInTheDocument()
+
+    click(screen.getByRole("button", { name: "Annuler" }))
+
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0)
+    expect(screen.queryAllByRole("link").length).toBeGreaterThan(0)
+    expect(
+      screen.getByRole("button", { name: "Sélectionner" })
+    ).toBeInTheDocument()
   })
 
-  test("annuler ne supprime rien", async () => {
+  test("cocher des cartes ouvre la barre d'actions ; la suppression demande confirmation", async () => {
     renderPage()
-    await screen.findByText("André Emma")
+    await screen.findByText("Malick Drake")
+    click(screen.getByRole("button", { name: "Sélectionner" }))
 
-    await openMenu("Carter Owen")
-    click(screen.getByRole("menuitem", { name: "Supprimer" }))
-    const dialog = await screen.findByRole("alertdialog")
-    click(within(dialog).getByRole("button", { name: "Annuler" }))
-
-    await waitFor(() =>
-      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
-    )
-    expect(screen.getByText("Carter Owen")).toBeInTheDocument()
-    expect(toast.success).not.toHaveBeenCalled()
-  })
-
-  test("plusieurs clients cochés : barre d'actions, confirmation, puis sélection vidée", async () => {
-    renderPage()
-    await screen.findByText("André Emma")
-
-    click(
-      within(card("Blanc Alice")).getByRole("checkbox", {
-        name: "Sélectionner Blanc Alice",
-      })
-    )
-    click(
-      within(card("Boyer Zoé")).getByRole("checkbox", {
-        name: "Sélectionner Boyer Zoé",
-      })
-    )
+    click(screen.getByRole("checkbox", { name: "Sélectionner Malick Drake" }))
+    click(screen.getByRole("checkbox", { name: "Sélectionner Alice Blanc" }))
 
     const bar = await screen.findByRole("toolbar")
     expect(within(bar).getByText(/2\s+sélectionnés/)).toBeInTheDocument()
+    expect(
+      screen.getByRole("checkbox", { name: "Sélectionner Alice Blanc" })
+    ).toBeChecked()
 
     click(within(bar).getByRole("button", { name: "Supprimer la sélection" }))
     const dialog = await screen.findByRole("alertdialog")
     expect(
       within(dialog).getByRole("heading", { name: "Supprimer 2 clients ?" })
     ).toBeInTheDocument()
+    expect(within(dialog).getByText("Malick Drake")).toBeInTheDocument()
+    expect(within(dialog).getByText("Alice Blanc")).toBeInTheDocument()
     // La barre reste affichée pendant la confirmation (la modale la masque seulement aux
     // technologies d'assistance).
     expect(screen.getByRole("toolbar", { hidden: true })).toBeInTheDocument()
@@ -389,42 +355,86 @@ describe("suppression", () => {
       })
     )
     await waitFor(() =>
-      expect(screen.queryByText("Blanc Alice")).not.toBeInTheDocument()
+      expect(screen.queryByText("Malick Drake")).not.toBeInTheDocument()
     )
-    expect(screen.queryByText("Boyer Zoé")).not.toBeInTheDocument()
+    expect(screen.queryByText("Alice Blanc")).not.toBeInTheDocument()
+    // La sélection est terminée : fin du mode, plus de barre.
     await waitFor(() =>
       expect(screen.queryByRole("toolbar")).not.toBeInTheDocument()
     )
-    expect(screen.getByText("35 clients")).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "Sélectionner" })
+    ).toBeInTheDocument()
+  })
+
+  test("un client coché seul : « Supprimer ce client ? »", async () => {
+    renderPage()
+    await screen.findByText("Malick Drake")
+    click(screen.getByRole("button", { name: "Sélectionner" }))
+    click(screen.getByRole("checkbox", { name: "Sélectionner Malick Drake" }))
+
+    click(
+      within(await screen.findByRole("toolbar")).getByRole("button", {
+        name: "Supprimer la sélection",
+      })
+    )
+    const dialog = await screen.findByRole("alertdialog")
+    expect(
+      within(dialog).getByRole("heading", { name: "Supprimer ce client ?" })
+    ).toBeInTheDocument()
+
+    click(within(dialog).getByRole("button", { name: "Supprimer" }))
+
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith({ title: "Client supprimé." })
+    )
+    await waitFor(() =>
+      expect(screen.queryByText("Malick Drake")).not.toBeInTheDocument()
+    )
+  })
+
+  test("annuler la confirmation ne supprime rien", async () => {
+    renderPage()
+    await screen.findByText("Malick Drake")
+    click(screen.getByRole("button", { name: "Sélectionner" }))
+    click(screen.getByRole("checkbox", { name: "Sélectionner Malick Drake" }))
+    click(
+      within(await screen.findByRole("toolbar")).getByRole("button", {
+        name: "Supprimer la sélection",
+      })
+    )
+    const dialog = await screen.findByRole("alertdialog")
+
+    click(within(dialog).getByRole("button", { name: "Annuler" }))
+
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
+    )
+    expect(screen.getByText("Malick Drake")).toBeInTheDocument()
+    expect(toast.success).not.toHaveBeenCalled()
   })
 
   test("changer de page vide la sélection", async () => {
     renderPage()
-    await screen.findByText("André Emma")
-
-    click(
-      within(card("Blanc Alice")).getByRole("checkbox", {
-        name: "Sélectionner Blanc Alice",
-      })
-    )
+    await screen.findByText("Malick Drake")
+    click(screen.getByRole("button", { name: "Sélectionner" }))
+    click(screen.getByRole("checkbox", { name: "Sélectionner Malick Drake" }))
     expect(await screen.findByRole("toolbar")).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole("button", { name: "Page suivante" }))
-    await screen.findByText("Fournier Lucas")
 
     await waitFor(() =>
       expect(screen.queryByRole("toolbar")).not.toBeInTheDocument()
     )
+    // Le mode sélection reste actif sur la page suivante.
+    expect(screen.getAllByRole("checkbox").length).toBeGreaterThan(0)
   })
 
   test("la croix de la barre désélectionne tout", async () => {
     renderPage()
-    await screen.findByText("André Emma")
-    click(
-      within(card("Blanc Alice")).getByRole("checkbox", {
-        name: "Sélectionner Blanc Alice",
-      })
-    )
+    await screen.findByText("Malick Drake")
+    click(screen.getByRole("button", { name: "Sélectionner" }))
+    click(screen.getByRole("checkbox", { name: "Sélectionner Malick Drake" }))
     const bar = await screen.findByRole("toolbar")
 
     click(within(bar).getByRole("button", { name: "Désélectionner" }))
@@ -432,35 +442,34 @@ describe("suppression", () => {
     await waitFor(() =>
       expect(screen.queryByRole("toolbar")).not.toBeInTheDocument()
     )
+    expect(
+      screen.getByRole("checkbox", { name: "Sélectionner Malick Drake" })
+    ).not.toBeChecked()
   })
 })
 
 describe("permissions", () => {
-  test("lecture seule : ni ajout, ni case à cocher, ni menu de carte", async () => {
+  test("lecture seule : ni « Ajouter » ni « Sélectionner », les cartes mènent à la fiche", async () => {
     renderPage({ abilities: READ_ONLY })
-    await screen.findByText("André Emma")
+    await screen.findByText("Malick Drake")
 
     expect(
-      screen.queryByRole("button", { name: "Ajouter un client" })
+      screen.queryByRole("button", { name: "Ajouter" })
     ).not.toBeInTheDocument()
-    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument()
     expect(
-      screen.queryByRole("button", { name: /^Actions pour/ })
+      screen.queryByRole("button", { name: "Sélectionner" })
     ).not.toBeInTheDocument()
-    expect(cardNames()).toEqual(FIRST_PAGE)
+    expect(shownNames()).toEqual(await pageNames(1))
+    expect(within(card("Malick Drake")).getByRole("link")).toBeInTheDocument()
   })
 
-  test("modifier sans supprimer : le menu n'offre pas « Supprimer »", async () => {
-    renderPage({ abilities: { ...READ_ONLY, canUpdate: true } })
-    await screen.findByText("André Emma")
+  test("créer sans supprimer : « Ajouter » mais pas « Sélectionner »", async () => {
+    renderPage({ abilities: { ...READ_ONLY, canCreate: true } })
+    await screen.findByText("Malick Drake")
 
-    await openMenu("Carter Owen")
+    expect(screen.getByRole("button", { name: "Ajouter" })).toBeInTheDocument()
     expect(
-      screen.getByRole("menuitem", { name: "Modifier" })
-    ).toBeInTheDocument()
-    expect(
-      screen.queryByRole("menuitem", { name: "Supprimer" })
+      screen.queryByRole("button", { name: "Sélectionner" })
     ).not.toBeInTheDocument()
-    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument()
   })
 })

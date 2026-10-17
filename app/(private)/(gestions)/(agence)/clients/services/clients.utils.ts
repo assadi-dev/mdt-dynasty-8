@@ -3,46 +3,25 @@ import { CLIENT_GENDERS, type Client } from "@/features/clients/dto/schema"
 
 type ClientName = Pick<Client, "lastName" | "firstName">
 
-// « Dupont Jean » : l'ordre Nom Prénom de l'ancienne page, celui du tri par défaut.
+// « Malick Drake » : Prénom Nom, comme sur les cartes de la maquette.
 export const toFullName = ({ lastName, firstName }: ClientName) =>
-  `${lastName} ${firstName}`
+  `${firstName} ${lastName}`
 
-// « DJ » : les initiales du médaillon.
+// « MD » : les initiales du médaillon, première lettre du prénom puis du nom.
 export const toInitials = ({ lastName, firstName }: ClientName) =>
   `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase()
 
-// « 12 sept. 2026 », dans le fuseau du lecteur (c'est un horodatage, pas une date calendaire).
-export const toShortDate = (date: Date) =>
-  date.toLocaleDateString("fr-FR", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  })
-
-export const toResultsLabel = (count: number) =>
-  `${count} ${count > 1 ? CLIENT.count.many : CLIENT.count.one}`
+// « 0 contrats », « 1 contrat », « 3 contrats » : seul 1 prend le singulier, comme la maquette.
+export const toContractsLabel = (count: number) =>
+  `${count} ${count === 1 ? CLIENT.card.contractOne : CLIENT.card.contractMany}`
 
 // « Supprimer ce client ? », « Supprimer 3 clients ? »
 export const toDeleteTitle = (count: number) =>
   count > 1
-    ? `${CLIENT.dialog.deleteManyTitle} ${count} ${CLIENT.count.many} ?`
+    ? `${CLIENT.dialog.deleteManyTitle} ${count} clients ?`
     : CLIENT.dialog.deleteTitle
 
 export const GENDER_OPTIONS = CLIENT_GENDERS.map((value) => ({
   value,
   label: CLIENT.gender[value],
 }))
-
-// Les valeurs « toutes » des listes de filtre : une liste déroulante ne porte que des textes.
-export const ALL = "all"
-
-export const GENDER_FILTER_OPTIONS = [
-  { value: ALL, label: CLIENT.filter.allGenders },
-  ...GENDER_OPTIONS,
-]
-
-export const STATUS_FILTER_OPTIONS = [
-  { value: ALL, label: CLIENT.filter.allStatuses },
-  { value: "alive", label: CLIENT.status.alive },
-  { value: "dead", label: CLIENT.status.dead },
-]

@@ -9,19 +9,19 @@ import { LIST } from "@/constants/list"
 import type { Client } from "@/features/clients/dto/schema"
 import { cn } from "@/lib/utils"
 
-const SKELETON_CARDS = 8
+const SKELETON_CARDS = 9
 
-const GRID = "grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
+// Trois cartes par ligne sur grand écran, comme la maquette.
+const GRID = "grid gap-4 md:grid-cols-2 xl:grid-cols-3"
 
 function CardSkeleton() {
   return (
-    <li className="flex flex-col gap-4 rounded-2xl border border-lux-cream/12 bg-lux-surface-1 p-5">
-      <Skeleton className="size-12 rounded-full bg-lux-cream/8" />
-      <div className="flex flex-col gap-2.5">
+    <li className="flex items-center gap-3.5 rounded-[14px] border border-lux-cream/12 bg-lux-surface-1 p-4">
+      <Skeleton className="size-[52px] shrink-0 rounded-full bg-lux-cream/8" />
+      <div className="flex flex-1 flex-col gap-2.5">
         <Skeleton className="h-4 w-3/5 bg-lux-cream/8" />
-        <Skeleton className="h-5 w-2/5 rounded-full bg-lux-cream/8" />
+        <Skeleton className="h-3 w-4/5 bg-lux-cream/8" />
       </div>
-      <Skeleton className="mt-auto h-7 w-full rounded-full bg-lux-cream/8" />
     </li>
   )
 }
