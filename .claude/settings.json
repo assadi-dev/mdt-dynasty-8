@@ -71,7 +71,16 @@
       "Bash(curl -s -o /dev/null -w \"sans cookie : %{http_code} -> %{redirect_url}\\\\n\" http://localhost:3200/tableau-de-bord/comptes)",
       "Bash(pkill -f \"next start -p 3200\")",
       "Bash(PORT=3200 pnpm exec playwright test --project=chromium --reporter=line)",
-      "Bash(pnpm db:generate --name remove_must_change_password)"
+      "Bash(pnpm db:generate --name remove_must_change_password)",
+      "Bash(sed -i -e '481s/\\(event\\)/\\(event: React.MouseEvent<HTMLButtonElement>\\)/' -e '507s/\\(event\\)/\\(event: React.FocusEvent<HTMLButtonElement>\\)/' -e '518s/\\(event\\)/\\(event: React.KeyboardEvent<HTMLButtonElement>\\)/' -e '571s/\\(event\\)/\\(event: React.MouseEvent<HTMLButtonElement>\\)/' -e '617s/\\(event\\)/\\(event: React.MouseEvent<HTMLButtonElement>\\)/' components/ui/action-bar.tsx)",
+      "Bash(pnpm prettier *)",
+      "Bash(sed -i '' -e '480s/\\(event\\)/\\(event: React.MouseEvent<HTMLButtonElement>\\)/' -e '506s/\\(event\\)/\\(event: React.FocusEvent<HTMLButtonElement>\\)/' -e '517s/\\(event\\)/\\(event: React.KeyboardEvent<HTMLButtonElement>\\)/' -e '570s/\\(event\\)/\\(event: React.MouseEvent<HTMLButtonElement>\\)/' -e '616s/\\(event\\)/\\(event: React.MouseEvent<HTMLButtonElement>\\)/' components/ui/action-bar.tsx)",
+      "Bash(pnpm eslint *)",
+      "Bash(git stash *)",
+      "Bash(f=components/ui/action-bar.tsx *)"
+    ],
+    "additionalDirectories": [
+      "/Users/assadi/Projects/Next/dynasty-8/components/ui"
     ]
   }
 }
