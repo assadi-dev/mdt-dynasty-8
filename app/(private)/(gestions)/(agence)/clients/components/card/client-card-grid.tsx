@@ -8,15 +8,16 @@ import { cn } from "@/lib/utils"
 
 const SKELETON_CARDS = 9
 
-// Trois cartes par ligne sur grand écran, comme la maquette.
-const GRID = "grid gap-4 md:grid-cols-2 xl:grid-cols-3"
+// Trois cartes par ligne sur grand écran, comme la maquette ; deux dès le mobile, où le contenu de la
+// carte s'empile et se centre jusqu'à `sm` (cf. `client-card.tsx`).
+const GRID = "grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3"
 
 function CardSkeleton() {
   return (
-    <li className="flex items-center gap-3.5 rounded-[14px] border border-lux-cream/12 bg-lux-surface-1 p-4">
+    <li className="flex flex-col items-center gap-3 rounded-[14px] border border-lux-cream/12 bg-lux-surface-1 p-4 sm:flex-row sm:gap-3.5">
       <Skeleton className="size-[52px] shrink-0 rounded-full bg-lux-cream/8" />
-      <div className="flex flex-1 flex-col gap-2.5">
-        <Skeleton className="h-4 w-3/5 bg-lux-cream/8" />
+      <div className="flex w-full flex-col items-center gap-2.5 sm:flex-1 sm:items-stretch">
+        <Skeleton className="h-4 w-3/5 bg-lux-cream/8 sm:w-3/5" />
         <Skeleton className="h-3 w-4/5 bg-lux-cream/8" />
       </div>
     </li>

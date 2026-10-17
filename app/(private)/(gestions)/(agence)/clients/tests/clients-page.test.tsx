@@ -163,6 +163,45 @@ describe("liste", () => {
     )
   })
 
+  test("mobile : deux cartes par ligne, contenu en colonne centrée jusqu'à sm, trois colonnes en xl", async () => {
+    renderPage()
+    await screen.findByText("Malick Drake")
+
+    // jsdom ne calcule pas le CSS : on vérifie les classes responsive posées.
+    const list = screen.getByRole("list", { name: "Liste des clients" })
+    expect(list).toHaveClass("grid-cols-2", "xl:grid-cols-3")
+
+    const link = within(card("Malick Drake")).getByRole("link")
+    // Sous `sm` : colonne centrée ; à partir de `sm` : la carte de la maquette, en ligne.
+    expect(link).toHaveClass("flex-col", "items-center", "text-center")
+    expect(link).toHaveClass("sm:flex-row", "sm:text-left")
+  })
+
+  test("mobile : la barre d'outils et ses boutons occupent toute la largeur jusqu'à sm", async () => {
+    renderPage()
+    await screen.findByText("Malick Drake")
+
+    const add = screen.getByRole("button", { name: "Ajouter" })
+    const select = screen.getByRole("button", { name: "Sélectionner" })
+    // Les deux boutons se partagent la ligne (`flex-1`), puis reprennent leur largeur de la maquette.
+    for (const button of [add, select]) {
+      expect(button).toHaveClass("flex-1", "sm:flex-none")
+    }
+    expect(add.parentElement).toHaveClass("w-full", "sm:w-auto")
+    expect(
+      screen.getByRole("searchbox", { name: "Rechercher un client" })
+        .parentElement
+    ).toHaveClass("w-full")
+  })
+
+  test("mobile : le « • » entre téléphone et contrats n'apparaît qu'à partir de sm", async () => {
+    renderPage()
+    await screen.findByText("Malick Drake")
+
+    const separator = within(card("Malick Drake")).getByText("•")
+    expect(separator).toHaveClass("hidden", "sm:inline")
+  })
+
   test("pagination : suivante, dernière, première, avec la page dans l'URL", async () => {
     const { onUrlUpdate } = renderPage()
     await screen.findByText("Malick Drake")
@@ -334,6 +373,19 @@ describe("sélection et suppression", () => {
     expect(
       screen.getByRole("button", { name: "Sélectionner" })
     ).toBeInTheDocument()
+  })
+
+  test("mobile : la case de sélection est dans le coin de la carte, en ligne à partir de sm", async () => {
+    renderPage()
+    await screen.findByText("Malick Drake")
+    click(screen.getByRole("button", { name: "Sélectionner" }))
+
+    const box = screen.getByRole("checkbox", {
+      name: "Sélectionner Malick Drake",
+    })
+    const indicator = box.querySelector("span[aria-hidden]")
+    expect(indicator).toHaveClass("absolute", "top-3", "left-3", "sm:static")
+    expect(box).toHaveClass("relative", "flex-col", "sm:flex-row")
   })
 
   test("cocher des cartes ouvre la barre d'actions ; la suppression demande confirmation", async () => {

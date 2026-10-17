@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { CLIENT } from "@/constants/client"
 
 // La barre d'outils de la maquette : recherche à gauche, « Sélectionner » et « Ajouter » à droite.
+// Sous `sm`, la recherche puis les deux boutons occupent toute la largeur, les boutons à parts égales.
 // Le seul bouton or plein de la page est « Ajouter ». « Sélectionner » active le mode sélection
 // (les cartes se cochent au lieu d'ouvrir la fiche) et devient « Annuler » tant qu'il est actif.
 export function ClientsToolbar({
@@ -36,14 +37,14 @@ export function ClientsToolbar({
         className="sm:w-[380px]"
       />
 
-      <div className="flex items-center gap-3">
+      <div className="flex w-full items-center gap-3 sm:w-auto">
         {canSelect ? (
           <Button
             type="button"
             variant="outline"
             aria-pressed={selecting}
             onClick={onToggleSelecting}
-            className="h-[38px] gap-2 rounded-[10px] border-lux-cream/12 bg-lux-surface-1 px-3.5 text-[13px] font-medium text-lux-cream hover:bg-lux-cream/8 dark:border-lux-cream/12 dark:bg-lux-surface-1 dark:hover:bg-lux-cream/8"
+            className="h-[38px] flex-1 gap-2 rounded-[10px] border-lux-cream/12 bg-lux-surface-1 px-3.5 text-[13px] font-medium text-lux-cream hover:bg-lux-cream/8 sm:flex-none dark:border-lux-cream/12 dark:bg-lux-surface-1 dark:hover:bg-lux-cream/8"
           >
             {selecting ? (
               <XIcon className="size-[15px]" />
@@ -57,7 +58,7 @@ export function ClientsToolbar({
           <Button
             type="button"
             onClick={onCreate}
-            className="h-[38px] gap-2 rounded-[10px] px-4 text-[13.5px] font-semibold"
+            className="h-[38px] flex-1 gap-2 rounded-[10px] px-3.5 text-[13.5px] font-semibold sm:flex-none sm:px-4"
           >
             <PlusIcon className="size-4" />
             {CLIENT.button.create}
