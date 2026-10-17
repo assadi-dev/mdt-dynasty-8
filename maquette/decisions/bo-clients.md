@@ -23,15 +23,87 @@ Horizontale, rayon 14, fond `bo-card`, bordure `bo-border` 1 px, padding 16, gap
 
 `bo-card` = `lux-surface-1` · `bo-border` = `lux-cream/12` · `bo-text` = `lux-cream` · `bo-muted` = `lux-muted` · `bo-accent` = `lux-gold` · `bo-accent-soft` = `lux-gold/16` (14 % dans la maquette) · `bo-danger` = `lux-alert`. La maquette est en Inter ; le projet garde sa police.
 
-## Fiche : « BO Client Détail V4 - Mandat perquisition » (`o4kbD`)
+## Fiche : « BO Client Détail V4 - Bento » (`G5XW7D`, 1440 × 753) — la vue à suivre
+
+Décidé le 17/10/2026 : pour un client unique, on suit la **vue bento**, pas la trame `o4kbD` (plus bas,
+pour mémoire). Relevé via le MCP `pencil` le 17/10/2026. Autres frames de fiche : `cM896` « BO Client
+Détail V4 » (non relevée), `o4kbD` « Mandat perquisition ».
+
+**Bandeau de titre** (comme toutes les pages BO de la maquette) : fil d'Ariane « Tableau de bord ›
+Clients › *Malick Drake* » (le dernier niveau est le nom du client), titre = le nom (27 px), **sous-titre**
+« Fiche client ». Sur la liste, le sous-titre est « Gestion des clients » : toutes les pages ont un
+sous-titre, que la topbar de l'app n'affiche pas encore.
+
+**Colonne principale** : `Main` (padding 20 / 28 / 28 / 28, gap 20). `Content Row` (gap 24) : la carte
+profil de 320 px et le panneau de droite (`fill`), alignés en haut ; puis la pagination.
+
+### Carte profil (`GxCwM`, 320 × 495)
+
+Verticale, centrée, gap 20, padding 28, fond `lux-surface-1`, bordure `lux-cream/12`, rayon 16.
+
+- **Avatar** 96 px rond, fond `lux-gold`, initiales (prénom + nom) `lux-ink` 30 px / 700.
+- **Nom** 20 px / 700 `lux-cream`, puis la **pastille de statut** (gap 6, padding 4 / 10, rayon 999, fond
+  `lux-gold/16`, point de 6 px et texte « Actif » en `lux-gold` 12 px / 600).
+- **Tuiles** « Nom » et « Prénom » côte à côte (gap 12), puis « Téléphone » en pleine largeur : padding
+  12, fond `lux-ink`, rayon 10, libellé 11,5 px `lux-muted`, valeur 14,5 px / 700 `lux-cream`.
+- **Actions** (gap 10), pleine largeur, padding 11 / 0, rayon 10, texte 13 px / 600 : **« Modifier »**
+  (fond `lux-ink`, bordure `lux-cream/12`, texte `lux-cream`) et **« Supprimer »** (fond `lux-alert`
+  `#FF6A4D`, texte `lux-ink`).
+
+### Panneau de droite (`R0Pi4D`, 784 px, gap 16)
+
+- **Onglets** (gap 8, sans conteneur autour) : Locations, Ventes, Mandat perquisition, Prestige. Padding
+  9 / 16, rayon 10, 13 px. Actif : fond `lux-gold/16`, texte `lux-gold` 600. Inactif : transparent,
+  `lux-muted` 500.
+- **Titre de section** (« Locations ») 20 px / 700, puis une **recherche** pleine largeur (38 px, fond
+  `lux-surface-1`, bordure `lux-cream/12`, rayon 10, loupe 15 px, « Rechercher... » 12,5 px).
+- **Bento** : colonne de rangées (gap 16) ; chaque rangée mêle une carte **`fill`** (≈ 488 px) et une carte
+  de **280 px**, **en alternance** : rangée 1 `[fill, 280]`, rangée 2 `[280, fill]`.
+- **Carte de contrat** (padding 18, gap 12, fond `lux-surface-1`, bordure `lux-cream/12`, rayon 14) :
+  - *Head* (espacé) : à gauche une tuile d'icône 34 × 34 (fond `lux-gold/16`, rayon 9, icône lucide 17 px
+    `lux-gold` : `building-2` Appartement, `house` Villa, `warehouse` Loft, `building` Duplex) et la
+    catégorie (11 px / 600 `lux-muted`) ; à droite la **pastille de statut** (gap 5, padding 4 / 9, rayon
+    999, point de 5 px, texte 10,5 px / 600) : « En cours » et « Signé » = fond `lux-gold/16` + `lux-gold` ;
+    « Terminé » et « En attente » = transparent, contour `lux-cream/12`, `lux-muted`.
+  - Titre du bien 16 px / 700 `lux-cream` ; *Meta* « Agent • Location LS » ou « Agent • Vente » 11,5 px
+    `lux-muted` ;
+  - *Bottom* (espacé, alignés en bas) : le **prix** 20 px / 800 `lux-cream` et la **date**
+    (« 19-09-2026 à 02:18 ») 10,5 px `lux-muted` ;
+  - *Refs* « Clé 4598 · Facture — » (ou « Facture INV-0231 ») 10,5 px `lux-muted`.
+- **Pagination** : celle de la liste (« Éléments par page », valeur 5 ; « Page 1 sur 1 »).
+
+### Incohérences de la maquette (décisions de l'app, à confirmer)
+
+- La carte « Loft Central » (meta « Vente ») est sous l'onglet **Locations** : on tient l'onglet pour un
+  filtre sur le type du contrat (Locations / Ventes).
+- Malick Drake a **4 cartes** ici et « 3 contrats » sur la liste (`ntHuv`) ; la pagination dit 5 par page
+  pour 4 cartes. Les données fictives de l'app suivent le nombre de la liste.
+- Les onglets « Mandat perquisition » et « Prestige » listent des fichiers (`o4kbD`) : sans feature de
+  stockage, l'app y affiche un état vide.
+
+### Trame `o4kbD` : « BO Client Détail V4 - Mandat perquisition » (autre vue, pour mémoire)
 
 Fil d'Ariane « Tableau de bord › Clients › Malick Drake », titre = le nom, sous-titre « Fiche client ». À gauche une **carte profil** (320 px) : médaillon 112 px, nom, pastille « Actif », tuiles Nom / Prénom / Téléphone, boutons **« Modifier »** (contouré) et **« Supprimer »** (rouge plein `bo-danger`). À droite des **onglets** (Locations, Ventes, Mandat perquisition, Prestige) ; l'onglet ouvert liste des fichiers en cartes (recherche, bouton « Ajouter un fichier », pagination « Éléments par page 5 »).
 
 **Modifier et supprimer un seul client se font donc depuis la fiche**, pas depuis la liste.
 
+## Mode sélection : « BO Clients V4 - Cards (Sélection active) » (`VzbTt`, 1440 × 634)
+
+**Dessiné** (une version précédente de cette fiche le disait à tort absent). Lecture à l'œil de l'export ;
+**les valeurs exactes sont à relever (Pencil) avant d'aligner l'app**.
+
+- « Sélectionner » actif : fond or léger, texte et icône (`square-check`) or ; « Ajouter » ne change pas.
+- **Barre de sélection** dans le flux, sous la barre d'outils, pleine largeur (≈ 55 px) : fond et bordure
+  or léger. À gauche « **2 clients sélectionnés** » (or, 600). À droite : **« Exporter »** (contouré, icône
+  `download`), **« Supprimer »** (contour `lux-alert`, icône `trash`), **« Annuler »** (sans fond,
+  icône `x`).
+- **Cartes** : une **case 18 × 18 à gauche du médaillon** (cochée : fond or et coche) ; une carte cochée a
+  la bordure dorée.
+- **Écart avec l'app** : l'app a une `ActionBar` flottante en bas (« N sélectionnés », « Supprimer la
+  sélection ») et « Annuler » dans la barre d'outils ; pas d'« Exporter ». À aligner.
+
 ## Non dessiné
 
-- Le **mode sélection** (après « Sélectionner ») : cases, barre d'actions, texte du bouton. L'app l'a déduit : cases sur les cartes, bouton « Annuler », barre flottante `ActionBar`.
 - Le **formulaire d'ajout** (fenêtre ou page) et les états vide, chargement, erreur.
 - L'**ordre des cartes** : celui de la maquette n'est pas alphabétique (Drake, Gates, Vance, Lyons, Makua…). L'app trie par nom, de A à Z.
 - Le **tri** et les **filtres** : absents de la maquette.

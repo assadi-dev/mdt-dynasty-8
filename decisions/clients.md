@@ -128,13 +128,16 @@ Schéma, service, routes API, hooks et page en cartes (sur données fictives) en
   (refuser avec une `reason` dans `fail` / un `Conflict`, ou conserver le lien vers un client
   supprimé comme pour un compte archivé).
 - **Doublons** : aucune unicité (téléphone, nom + prénom) pour l'instant.
-- **Fiche client** (`/clients/[id]`) : toujours le gabarit vide. Elle porte « Modifier » et
+- **Fiche client** (`/clients/[id]`) : à faire d'après la vue **bento** (`G5XW7D`, relevée) — toujours le gabarit vide. Elle porte « Modifier » et
   « Supprimer » (formulaire et confirmation déjà prêts : `ClientForm` gère la modification,
   `DeleteClientsModal` reçoit une liste), les onglets Locations / Ventes / Mandat perquisition /
   Prestige. Tant qu'elle n'existe pas, on ne peut modifier ni supprimer un seul client
   qu'en le cochant (suppression) : la modification n'a pas d'accès.
-- **Mode sélection** : non dessiné dans la maquette ; cases sur les cartes, bouton « Annuler »,
-  barre flottante : à valider.
+- **Mode sélection : l'app s'écarte de la maquette.** La frame « Sélection active » (`VzbTt`) existe :
+  une barre de sélection dans le flux (« 2 clients sélectionnés », Exporter / Supprimer / Annuler), des
+  cases à gauche des cartes, « Sélectionner » en or léger. L'app a une `ActionBar` flottante et un
+  « Annuler » dans la barre d'outils (déduits quand la frame n'avait pas été vue). À aligner :
+  relevé dans `maquette/decisions/bo-clients.md`.
 - **Ordre des cartes** : celui de la maquette n'est pas alphabétique ; la liste trie par nom.
 - **Origine du nombre de contrats** : à brancher sur `sale-locations` (ventes + locations du client).
 - **Sécurité des routes** : seules les permissions du service protègent les routes ; `proxy.ts`
