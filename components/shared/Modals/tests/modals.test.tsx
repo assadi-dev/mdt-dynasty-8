@@ -5,13 +5,18 @@ import {
   waitFor,
   within,
 } from "@testing-library/react"
+import { KeyRoundIcon, Trash2Icon, UserPlusIcon } from "lucide-react"
 import { beforeEach, describe, expect, test, vi } from "vitest"
 
+import { DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { useModalController } from "@/hooks/use-modal-controller"
 import { useModalLock } from "@/hooks/use-modal-lock"
 
+import { AvatarModalHeader } from "../avatar-modal-header"
 import { ConfirmModalContent } from "../confirm-modal-content"
+import { CustomFormModalContent } from "../custom-form-modal-content"
 import { FormModalContent } from "../form-modal-content"
+import { IconModalHeader } from "../icon-modal-header"
 import type { ModalOptions } from "../modal-context"
 import { ModalProvider } from "../modal-provider"
 
@@ -56,6 +61,10 @@ function renderWindows(windows: Record<string, ModalOptions>) {
   const view = render(ui())
   return { ...view, rerenderWindows: () => view.rerender(ui()) }
 }
+
+// L'icône du titre d'une fenêtre ouverte, ou `null`.
+const titleIcon = (dialog: HTMLElement) =>
+  dialog.querySelector<SVGElement>('[data-slot="modal-icon"]')
 
 const closed = () =>
   waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
@@ -211,6 +220,228 @@ describe("FormModalContent", () => {
     click(within(dialog).getByRole("button", { name: "Fermer" }))
     await closed()
   })
+
+  test("une icône se place à gauche du titre, sans changer son nom accessible", async () => {
+    renderWindows({
+      Formulaire: {
+        components: (
+          <FormModalContent title="Ajouter un client" icon={UserPlusIcon}>
+            <input aria-label="Nom" />
+          </FormModalContent>
+        ),
+      },
+    })
+    click(screen.getByRole("button", { name: "Formulaire" }))
+    const dialog = await screen.findByRole("dialog", {
+      name: "Ajouter un client",
+    })
+
+    const heading = within(dialog).getByRole("heading", {
+      name: "Ajouter un client",
+    })
+    const icon = titleIcon(dialog)
+    expect(icon).not.toBeNull()
+    // Dans le titre, avant le texte : à sa gauche, sur sa ligne.
+    expect(heading.firstElementChild).toBe(icon)
+    expect(icon).toHaveAttribute("aria-hidden", "true")
+    expect(icon).toHaveClass("text-lux-gold")
+  })
+
+  test("sans icône, le titre n'en porte pas", async () => {
+    renderWindows({
+      Formulaire: {
+        components: (
+          <FormModalContent title="Ajouter un client">
+            <input aria-label="Nom" />
+          </FormModalContent>
+        ),
+      },
+    })
+    click(screen.getByRole("button", { name: "Formulaire" }))
+    const dialog = await screen.findByRole("dialog")
+
+    expect(titleIcon(dialog)).toBeNull()
+  })
+})
+
+describe("CustomFormModalContent", () => {
+  test("l'en-tête libre nomme la fenêtre ; croix et formulaire comme FormModalContent", async () => {
+    renderWindows({
+      Perso: {
+        components: (
+          <CustomFormModalContent
+            header={
+              <div>
+                <DialogTitle>Mon en-tête</DialogTitle>
+                <DialogDescription>Sur mesure.</DialogDescription>
+              </div>
+            }
+          >
+            <input aria-label="Nom" />
+          </CustomFormModalContent>
+        ),
+      },
+    })
+    click(screen.getByRole("button", { name: "Perso" }))
+    const dialog = await screen.findByRole("dialog", { name: "Mon en-tête" })
+
+    expect(within(dialog).getByText("Sur mesure.")).toBeInTheDocument()
+    expect(within(dialog).getByLabelText("Nom")).toBeInTheDocument()
+
+    click(within(dialog).getByRole("button", { name: "Fermer" }))
+    await closed()
+  })
+
+  test("AvatarModalHeader : l'avatar à gauche du titre, les initiales du nom complet à défaut de photo", async () => {
+    renderWindows({
+      Avatar: {
+        components: (
+          <CustomFormModalContent
+            header={
+              <AvatarModalHeader
+                fullName="Malick Drake"
+                title="Modifier le client"
+                description="Visible par toute l'agence."
+              />
+            }
+          >
+            <input aria-label="Nom" />
+          </CustomFormModalContent>
+        ),
+      },
+    })
+    click(screen.getByRole("button", { name: "Avatar" }))
+    const dialog = await screen.findByRole("dialog", {
+      name: "Modifier le client",
+    })
+
+    const avatar = within(dialog).getByRole("img", { name: "Malick Drake" })
+    expect(within(avatar).getByText("MD")).toBeInTheDocument()
+    expect(
+      within(dialog).getByText("Visible par toute l'agence.")
+    ).toBeInTheDocument()
+    // L'avatar précède le titre dans la page : il est à sa gauche.
+    const heading = within(dialog).getByRole("heading", {
+      name: "Modifier le client",
+    })
+    expect(
+      avatar.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+  })
+
+  test("AvatarModalHeader : une photo qui n'est pas chargée laisse les initiales ; un seul mot en donne deux", async () => {
+    renderWindows({
+      Photo: {
+        components: (
+          <CustomFormModalContent
+            header={
+              <AvatarModalHeader
+                fullName="Madonna"
+                src="https://exemple.test/photo.jpg"
+                title="Profil"
+              />
+            }
+          >
+            <p>…</p>
+          </CustomFormModalContent>
+        ),
+      },
+    })
+    click(screen.getByRole("button", { name: "Photo" }))
+    const dialog = await screen.findByRole("dialog", { name: "Profil" })
+
+    // jsdom ne charge pas les images : le repli reste affiché, comme pendant un vrai chargement.
+    expect(
+      within(within(dialog).getByRole("img", { name: "Madonna" })).getByText(
+        "MA"
+      )
+    ).toBeInTheDocument()
+  })
+
+  test("AvatarModalHeader : `initials` remplace celles du nom complet", async () => {
+    renderWindows({
+      Initiales: {
+        components: (
+          <CustomFormModalContent
+            header={
+              <AvatarModalHeader
+                fullName="Joseph Merlin Gates"
+                initials="JG"
+                title="Fiche"
+              />
+            }
+          >
+            <p>…</p>
+          </CustomFormModalContent>
+        ),
+      },
+    })
+    click(screen.getByRole("button", { name: "Initiales" }))
+    const dialog = await screen.findByRole("dialog", { name: "Fiche" })
+
+    const avatar = within(dialog).getByRole("img", {
+      name: "Joseph Merlin Gates",
+    })
+    expect(within(avatar).getByText("JG")).toBeInTheDocument()
+    expect(within(avatar).queryByText("JM")).not.toBeInTheDocument()
+  })
+
+  test("IconModalHeader : le médaillon à gauche du titre, rouge en ton destructif", async () => {
+    renderWindows({
+      Defaut: {
+        components: (
+          <CustomFormModalContent
+            header={
+              <IconModalHeader
+                icon={KeyRoundIcon}
+                title="Mot de passe"
+                description="Temporaire."
+              />
+            }
+          >
+            <p>…</p>
+          </CustomFormModalContent>
+        ),
+      },
+      Alerte: {
+        components: (
+          <CustomFormModalContent
+            header={
+              <IconModalHeader
+                icon={Trash2Icon}
+                tone="destructive"
+                title="Danger"
+              />
+            }
+          >
+            <p>…</p>
+          </CustomFormModalContent>
+        ),
+      },
+    })
+
+    click(screen.getByRole("button", { name: "Defaut" }))
+    const dialog = await screen.findByRole("dialog", { name: "Mot de passe" })
+    const badge = dialog.querySelector('[data-slot="modal-icon-badge"]')
+    expect(badge).not.toBeNull()
+    expect(badge).toHaveClass("text-lux-gold")
+    expect(badge).toHaveAttribute("aria-hidden", "true")
+    expect(within(dialog).getByText("Temporaire.")).toBeInTheDocument()
+    expect(
+      badge!.compareDocumentPosition(
+        within(dialog).getByRole("heading", { name: "Mot de passe" })
+      ) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+
+    click(within(dialog).getByRole("button", { name: "Fermer" }))
+    await closed()
+
+    click(screen.getByRole("button", { name: "Alerte" }))
+    const alert = await screen.findByRole("dialog", { name: "Danger" })
+    expect(alert.querySelector('[data-slot="modal-icon-badge"]')).toHaveClass(
+      "text-lux-alert-soft"
+    )
+  })
 })
 
 describe("ConfirmModalContent", () => {
@@ -306,6 +537,38 @@ describe("ConfirmModalContent", () => {
       expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
     )
     expect(onConfirm).not.toHaveBeenCalled()
+  })
+
+  test("destructive : un triangle d'alerte rouge à gauche du titre, par défaut", async () => {
+    confirmWindow({ tone: "destructive", onConfirm: vi.fn() })
+    click(screen.getByRole("button", { name: "Confirmer" }))
+    const dialog = await screen.findByRole("alertdialog", {
+      name: "Supprimer ?",
+    })
+
+    const icon = titleIcon(dialog)
+    expect(icon).not.toBeNull()
+    expect(icon).toHaveClass("text-lux-alert-soft")
+    expect(
+      within(dialog).getByRole("heading", { name: "Supprimer ?" })
+        .firstElementChild
+    ).toBe(icon)
+  })
+
+  test("`icon` remplace l'icône par défaut ; sans ton destructif, il n'y en a pas", async () => {
+    const { unmount } = confirmWindow({
+      tone: "destructive",
+      icon: Trash2Icon,
+      onConfirm: vi.fn(),
+    })
+    click(screen.getByRole("button", { name: "Confirmer" }))
+    const dialog = await screen.findByRole("alertdialog")
+    expect(titleIcon(dialog)?.getAttribute("class")).toContain("trash")
+    unmount()
+
+    confirmWindow({ onConfirm: vi.fn() })
+    click(screen.getByRole("button", { name: "Confirmer" }))
+    expect(titleIcon(await screen.findByRole("alertdialog"))).toBeNull()
   })
 
   test("`isConfirmDisabled` bloque la confirmation", async () => {

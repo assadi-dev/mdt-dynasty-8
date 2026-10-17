@@ -153,9 +153,15 @@ TanStack Query et nuqs) rend l'unique `Dialog`. Détail et raisons : `decisions/
     `<Nom>Modal` (`ClientFormModal`, `DeleteClientsModal`), qui reçoit ses données en props
     (l'élément est créé à l'ouverture : il garde l'instantané) et se compose de briques de
     `components/shared/Modals/` :
-    - **formulaire** : `FormModalContent` (titre, description, croix) enveloppe le formulaire de
+    - **formulaire** : `FormModalContent` (titre, description, croix, `icon` facultative à
+      gauche du titre : un composant `lucide-react`) enveloppe le formulaire de
       `form/`, qui garde ses boutons. La fenêtre se ferme à la réussite (`onSuccess` → `close`),
       jamais sur un échec : la saisie reste ;
+    - **formulaire à en-tête libre** : `CustomFormModalContent` est identique, mais reçoit un
+      `header` (n'importe quel élément qui contient un `DialogTitle`). Deux en-têtes prêts :
+      `AvatarModalHeader` (avatar à gauche, puis titre et description ; `fullName` donne les
+      initiales quand `src` manque ou ne charge pas, ou `initials` s'il est fourni) et `IconModalHeader` (icône dans un médaillon,
+      `tone`). `FormModalContent` n'est que `CustomFormModalContent` avec `ModalHeader` ;
     - **confirmation** : `ConfirmModalContent` (titre, description, `children` pour la liste des
       éléments visés, boutons). `onConfirm` est une promesse : on y passe `mutateAsync`, qui lève en
       cas d'échec, et la fenêtre reste alors ouverte. Le toast part du hook de mutation, pas de la

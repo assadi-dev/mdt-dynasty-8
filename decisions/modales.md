@@ -14,8 +14,29 @@ En place, appliquée à `clients` · 17/10/2026 · `components/shared/Modals/`, 
 - **Deux briques de contenu**, communes à toutes les pages :
   - `FormModalContent` : titre, description, croix de fermeture, puis le formulaire de la page ;
   - `ConfirmModalContent` : titre, description, `children` (liste des éléments visés), boutons
-    Annuler / Confirmer, `tone="destructive"` (bouton rouge, pictogramme d'alerte).
+    Annuler / Confirmer, `tone="destructive"` (bouton rouge, icône d'alerte).
   Elles partagent `ModalHeader`.
+- **Icône facultative à gauche du titre** : `icon` (un composant `lucide-react`) sur
+  `FormModalContent` et `ConfirmModalContent`, placée dans le titre, sur sa ligne ; décorative
+  (`aria-hidden`), le nom accessible reste le titre. Or par défaut, rouge avec `tone="destructive"`
+  (qui prend un triangle d'alerte si aucune icône n'est donnée).
+- **En-tête libre** : `CustomFormModalContent` fait ce que fait `FormModalContent` (croix,
+  formulaire) mais reçoit un `header` quelconque, qui doit porter un `DialogTitle` (il nomme la
+  fenêtre) ; `FormModalContent` l'utilise avec `ModalHeader`. Deux en-têtes « média » prêts, qui
+  partagent `ModalMediaHeader` (visuel de 48 px à gauche, puis titre et description) :
+  - `AvatarModalHeader` : l'avatar (`components/ui/avatar.tsx`, shadcn base-nova) montre la photo
+    `src` ; sans `src`, pendant son chargement ou s'il échoue, les initiales de `fullName`
+    (`showUserInitials`, `lib/user-session.ts`) la remplacent. `initials` (facultatif) les
+    remplace quand la fiche sait mieux les composer. L'avatar est nommé par `fullName`
+    (`role="img"`) ;
+  - `IconModalHeader` : une icône dans un médaillon rond (or, ou rouge avec `tone="destructive"`),
+    même emprise que l'avatar. Pour une icône sur la ligne du titre, `icon` de `FormModalContent`
+    suffit.
+- **Clients** (`ClientFormModal`, `CustomFormModalContent`) : l'ajout porte un `IconModalHeader`
+  (`UserPlusIcon`), la modification un `AvatarModalHeader`. Un client n'a pas de photo : l'avatar
+  montre ses initiales, passées en `initials` (`toInitials` : première lettre du prénom et du nom),
+  pour qu'elles soient celles de sa carte. Sans cela, « Joseph Merlin » + « Gates » aurait donné
+  `JM` dans l'en-tête et `JG` sur la carte (`showUserInitials` lit les deux premiers mots).
 - **Réglages de `open()`** : `size` (`sm` / `md` / `lg`), `role: "alertdialog"`,
   `disablePointerDismissal`, `contentClassName`. Un formulaire s'ouvre en `lg` avec
   `disablePointerDismissal` ; une suppression en `md` avec `role: "alertdialog"` (ce rôle
@@ -68,7 +89,9 @@ Le composant réutilisable développé à part (`ModalProvider`, `ModalContext`,
 ## Où dans le code
 
 - `components/shared/Modals/` : `modal-context.tsx`, `modal-provider.tsx`, `modal-header.tsx`,
-  `form-modal-content.tsx`, `confirm-modal-content.tsx`, `tests/modals.test.tsx`.
+  `modal-media-header.tsx`, `avatar-modal-header.tsx`, `icon-modal-header.tsx`,
+  `custom-form-modal-content.tsx`, `form-modal-content.tsx`, `confirm-modal-content.tsx`,
+  `tests/modals.test.tsx`.
 - `hooks/use-modal-controller.ts`, `hooks/use-modal-lock.ts`, `constants/modal.ts`.
 - `components/providers.tsx` : monte `ModalProvider` sous `QueryClientProvider` et nuqs.
 - Clients : `app/(private)/(gestions)/(agence)/clients/components/modal/client-form-modal.tsx`,

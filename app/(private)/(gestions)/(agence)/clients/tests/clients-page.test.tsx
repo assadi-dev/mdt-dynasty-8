@@ -259,6 +259,12 @@ describe("ajout", () => {
     expect(
       within(dialog).queryByText("Personnage décédé")
     ).not.toBeInTheDocument()
+    // L'ajout porte un médaillon d'icône à gauche du titre (pas d'avatar : il n'y a pas encore
+    // de client).
+    expect(
+      dialog.querySelector('[data-slot="modal-icon-badge"]')
+    ).not.toBeNull()
+    expect(within(dialog).queryByRole("img")).not.toBeInTheDocument()
 
     fireEvent.submit(
       within(dialog).getByRole("button", { name: "Ajouter un client" })

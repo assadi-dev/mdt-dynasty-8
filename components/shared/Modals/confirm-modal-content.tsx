@@ -1,6 +1,6 @@
 "use client"
 
-import { Loader2Icon, TriangleAlertIcon } from "lucide-react"
+import { Loader2Icon, TriangleAlertIcon, type LucideIcon } from "lucide-react"
 import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -8,7 +8,7 @@ import { MODAL } from "@/constants/modal"
 import { useModalController } from "@/hooks/use-modal-controller"
 import { useModalLock } from "@/hooks/use-modal-lock"
 
-import { ModalHeader } from "./modal-header"
+import { ModalHeader, type ModalTone } from "./modal-header"
 
 type ConfirmModalContentProps = {
   title: string
@@ -17,8 +17,10 @@ type ConfirmModalContentProps = {
   // Libellé du bouton pendant l'envoi.
   pendingLabel?: string
   cancelLabel?: string
-  // `destructive` : bouton rouge et pictogramme d'alerte. À ouvrir avec `role: "alertdialog"`.
-  tone?: "default" | "destructive"
+  // `destructive` : bouton rouge et icône d'alerte. À ouvrir avec `role: "alertdialog"`.
+  tone?: ModalTone
+  // Icône à gauche du titre. Une confirmation `destructive` prend un triangle d'alerte par défaut.
+  icon?: LucideIcon
   isLoading?: boolean
   closeOnConfirm?: boolean
   closeOnCancel?: boolean
@@ -50,6 +52,7 @@ export function ConfirmModalContent({
   pendingLabel = MODAL.button.pending,
   cancelLabel = MODAL.button.cancel,
   tone = "default",
+  icon,
   isLoading = false,
   closeOnConfirm = true,
   closeOnCancel = true,
@@ -86,14 +89,12 @@ export function ConfirmModalContent({
 
   return (
     <>
-      <div className="flex items-start gap-4">
-        {tone === "destructive" ? (
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-lux-alert-strong/16 text-lux-alert-soft">
-            <TriangleAlertIcon className="size-6" />
-          </span>
-        ) : null}
-        <ModalHeader title={title} description={description} />
-      </div>
+      <ModalHeader
+        title={title}
+        description={description}
+        icon={icon ?? (tone === "destructive" ? TriangleAlertIcon : undefined)}
+        tone={tone}
+      />
 
       {children}
 
