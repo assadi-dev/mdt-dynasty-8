@@ -1,0 +1,83 @@
+# RBAC : rôles hiérarchisés et permissions
+
+**Statut** : socle en place (règles, catalogue, vérification), pages Comptes / Rôles à faire
+**Décidé** : 2026-10-06 (règles), implémenté jusqu'au 2026-10-17
+**Design** : [maquette/decisions/bo-rbac.md](../maquette/decisions/bo-rbac.md)
+
+## Décision
+
+- **Poste = Rôle** : un seul concept, **un seul rôle par membre**. Le « grade » d'un employé est
+  son rôle. Pas de champ « poste » à part.
+- **Admin** est le seul rôle système (`kind = system`, rang 1), au-dessus de tout. Le dernier
+  Admin ne peut être ni supprimé ni rétrogradé.
+- **Patron** est seedé par défaut (`kind = default`, rang 2). Seul l'Admin peut l'éditer ou le
+  supprimer. Le Patron crée et modifie des rôles `custom`, il n'en supprime jamais.
+- **Rôles hiérarchisés par rang** (1 = le plus haut) : on ne gère que les rôles et membres de rang
+  strictement inférieur, et on ne donne que les droits qu'on possède. Le rang trie aussi le
+  trombinoscope.
+- **Permissions = `resource:action`** (ex. `sale-location:create`), stockées en base. Le
+  **catalogue d'actions est défini dans le code** : rien ne se crée depuis l'UI.
+- Cocher une action coche automatiquement `<resource>:read`.
+- **Pas de scope de propriété** : une action autorisée s'applique à toutes les données. Un scope
+  « les siennes / toutes » a été proposé puis retiré. Exception : les stats, chacun voit les
+  siennes sauf avec `dashboard:read-team-stats`.
+- **Interface d'édition** : sélecteur en cascade (page puis actions) avec un « Récapitulatif du
+  rôle » toujours visible. Pas de retour aux pilules en ligne.
+
+## Pourquoi
+
+- Poste et rôle séparés prêtaient à confusion.
+- Au-delà d'une dizaine d'actions par page, les pilules en ligne deviennent illisibles ; la cascade
+  passe à l'échelle, et le récapitulatif garde la vue d'ensemble (sa recherche transversale,
+  « supprimer » donne tous les `*:delete`, absorbe un changement de règle RP en une opération).
+- Le rôle système n'a **aucune ligne** dans `role_permissions` : il reçoit tout le catalogue par
+  construction, donc aussi les actions ajoutées plus tard, sans migration.
+- `role:delete` est réservé au rôle système : c'est ce qui traduit « le Patron ne supprime jamais
+  un rôle » sans cas particulier dans l'UI.
+
+## Règles
+
+- **Les droits se vérifient uniquement dans les `services.ts`**, via
+  `AccountsServicesImpl.requirePermission("resource:action")` (ou `requireUser()`). Jamais dans un
+  repository, et jamais seulement dans l'UI ou `proxy.ts`, qui ne font qu'un contrôle d'affichage ou
+  optimiste.
+- Erreurs : `UnauthenticatedError` (401), `ForbiddenError` (403), `ValidationError` (400), dans
+  `lib/errors.ts`.
+- `RolesServicesImpl.canManage(actor, target)` : l'Admin gère tout sauf un rôle système ; un autre
+  rôle ne gère que les rôles `custom` de rang plus grand que le sien.
+- `RolesServicesImpl.canGrant(actor, requested)` : l'Admin peut tout donner ; sinon chaque
+  permission demandée doit être détenue par l'acteur et ne pas être réservée au système.
+- Une clé stockée qui n'est plus au catalogue (action retirée du code) est ignorée à la lecture.
+- Nom et rang d'un rôle sont uniques **parmi les rôles non supprimés** (suppression douce : un rôle
+  supprimé libère son nom et son rang).
+- Chaque nouvelle feature ajoute ses actions à `PERMISSION_CATALOG`.
+
+## Catalogue en code (17 actions)
+
+| Ressource | Actions |
+|---|---|
+| `account` | `read`, `create`, `delete`, `block`, `reset-password`, `assign-role` |
+| `employee` | `read`, `create`, `update`, `update-photo`, `delete` |
+| `role` | `read`, `create`, `update`, `delete` (`delete` réservé au système) |
+| `dashboard` | `read`, `read-team-stats` |
+
+Clés validées avec l'utilisateur : `account:*` et `employee:*`. Les autres ressources prévues
+(`property`, `featured-property`, `gallery`, `sale-location`, `client`, `availability`,
+`accounting`, `supply`, `impound`) sont des **propositions non validées**.
+
+## Où dans le code
+
+- Catalogue : `features/roles/entities/permissions.ts`
+- Règles de rang et seed : `features/roles/services.ts` (`canManage`, `canGrant`, `withImpliedRead`,
+  `seedDefaults`)
+- Tables : `database/drizzle/schemas/roles.ts` (`roles`, `role_permissions`)
+- Vérification : `features/accounts/services.ts` (`requireUser`, `requirePermission`)
+
+## Points ouverts
+
+- **Règle du dernier Admin** : décidée, pas encore posée (à faire avec les actions supprimer /
+  changer de rôle).
+- Pages **Comptes** et **Rôles & permissions** : pas encore implémentées.
+- **Journal d'audit** : toute action sensible doit y écrire, la feature `audit/` n'existe pas encore.
+- Comptes en attente de validation : faut-il une action `account:validate` ? Non tranché.
+- Actions de Comptabilité, Fournitures et Fourrière : à définir.

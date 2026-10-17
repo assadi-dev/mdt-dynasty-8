@@ -1,5 +1,5 @@
 {
-  "version": "2.20",
+  "version": "2.21",
   "children": [
     {
       "type": "frame",
@@ -142127,31 +142127,6 @@
                                       "fontFamily": "$font-bo",
                                       "fontSize": 13,
                                       "fontWeight": "600"
-                                    },
-                                    {
-                                      "type": "frame",
-                                      "id": "R3pmkL",
-                                      "name": "Temp",
-                                      "cornerRadius": 4,
-                                      "stroke": "#C9A24B66",
-                                      "strokeWidth": 1,
-                                      "padding": [
-                                        1,
-                                        6
-                                      ],
-                                      "children": [
-                                        {
-                                          "type": "text",
-                                          "id": "nlWuC",
-                                          "name": "Label",
-                                          "fill": "$bo-accent",
-                                          "content": "MDP TEMPORAIRE",
-                                          "fontFamily": "$font-bo",
-                                          "fontSize": 8.5,
-                                          "fontWeight": "700",
-                                          "letterSpacing": 0.6
-                                        }
-                                      ]
                                     }
                                   ]
                                 },
@@ -146059,31 +146034,6 @@
                                       "fontFamily": "$font-bo",
                                       "fontSize": 13,
                                       "fontWeight": "600"
-                                    },
-                                    {
-                                      "type": "frame",
-                                      "id": "B8VR4I",
-                                      "name": "Temp",
-                                      "cornerRadius": 4,
-                                      "stroke": "#C9A24B66",
-                                      "strokeWidth": 1,
-                                      "padding": [
-                                        1,
-                                        6
-                                      ],
-                                      "children": [
-                                        {
-                                          "type": "text",
-                                          "id": "J1DxxV",
-                                          "name": "Label",
-                                          "fill": "$bo-accent",
-                                          "content": "MDP TEMPORAIRE",
-                                          "fontFamily": "$font-bo",
-                                          "fontSize": 8.5,
-                                          "fontWeight": "700",
-                                          "letterSpacing": 0.6
-                                        }
-                                      ]
                                     }
                                   ]
                                 },
@@ -150557,31 +150507,6 @@
                                       "fontFamily": "$font-bo",
                                       "fontSize": 13,
                                       "fontWeight": "600"
-                                    },
-                                    {
-                                      "type": "frame",
-                                      "id": "hHLrI",
-                                      "name": "Temp",
-                                      "cornerRadius": 4,
-                                      "stroke": "#C9A24B66",
-                                      "strokeWidth": 1,
-                                      "padding": [
-                                        1,
-                                        6
-                                      ],
-                                      "children": [
-                                        {
-                                          "type": "text",
-                                          "id": "nQeLd",
-                                          "name": "Label",
-                                          "fill": "$bo-accent",
-                                          "content": "MDP TEMPORAIRE",
-                                          "fontFamily": "$font-bo",
-                                          "fontSize": 8.5,
-                                          "fontWeight": "700",
-                                          "letterSpacing": 0.6
-                                        }
-                                      ]
                                     }
                                   ]
                                 },
@@ -151970,7 +151895,7 @@
                     {
                       "type": "frame",
                       "id": "f96f8",
-                      "name": "Field Mot de passe temporaire",
+                      "name": "Field Mot de passe",
                       "width": "fill_container",
                       "layout": "vertical",
                       "gap": 7,
@@ -151986,7 +151911,7 @@
                               "id": "jdMKT",
                               "name": "Label",
                               "fill": "$bo-text",
-                              "content": "Mot de passe temporaire",
+                              "content": "Mot de passe",
                               "fontFamily": "$font-bo",
                               "fontSize": 12,
                               "fontWeight": "600"
@@ -152108,91 +152033,6 @@
                           "fontFamily": "$font-bo",
                           "fontSize": 11,
                           "fontWeight": "normal"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "M275iV",
-                      "name": "Toggle Changement obligatoire à la prochaine connexion",
-                      "width": "fill_container",
-                      "gap": 12,
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "type": "frame",
-                          "id": "wsVWd",
-                          "name": "Text",
-                          "width": "fill_container",
-                          "layout": "vertical",
-                          "gap": 2,
-                          "children": [
-                            {
-                              "type": "frame",
-                              "id": "WxWDM",
-                              "name": "Title Row",
-                              "gap": 6,
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "lYs2l",
-                                  "name": "Title",
-                                  "fill": "$bo-text",
-                                  "content": "Changement obligatoire à la prochaine connexion",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "600"
-                                },
-                                {
-                                  "type": "icon",
-                                  "id": "U9xpn",
-                                  "name": "Icon",
-                                  "width": 11,
-                                  "height": 11,
-                                  "icon": "lock",
-                                  "library": "lucide",
-                                  "fill": "#B4A89199"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "text",
-                              "id": "alRkg",
-                              "name": "Sub",
-                              "fill": "$bo-muted",
-                              "textGrowth": "fixed-width",
-                              "width": "fill_container",
-                              "content": "Personne d'autre que lui ne connaîtra son mot de passe définitif.",
-                              "fontFamily": "$font-bo",
-                              "fontSize": 11,
-                              "fontWeight": "normal"
-                            }
-                          ]
-                        },
-                        {
-                          "type": "frame",
-                          "id": "v5Fpk2",
-                          "name": "Switch",
-                          "opacity": 0.6,
-                          "width": 34,
-                          "height": 19,
-                          "fill": "$bo-accent",
-                          "cornerRadius": 999,
-                          "padding": 2,
-                          "justifyContent": "end",
-                          "alignItems": "center",
-                          "children": [
-                            {
-                              "type": "frame",
-                              "id": "ucVkL",
-                              "name": "Knob",
-                              "width": 15,
-                              "height": 15,
-                              "fill": "$lux-ink",
-                              "cornerRadius": 999
-                            }
-                          ]
                         }
                       ]
                     },
@@ -155077,31 +154917,6 @@
                                       "fontFamily": "$font-bo",
                                       "fontSize": 13,
                                       "fontWeight": "600"
-                                    },
-                                    {
-                                      "type": "frame",
-                                      "id": "oaOsD",
-                                      "name": "Temp",
-                                      "cornerRadius": 4,
-                                      "stroke": "#C9A24B66",
-                                      "strokeWidth": 1,
-                                      "padding": [
-                                        1,
-                                        6
-                                      ],
-                                      "children": [
-                                        {
-                                          "type": "text",
-                                          "id": "ir6vB",
-                                          "name": "Label",
-                                          "fill": "$bo-accent",
-                                          "content": "MDP TEMPORAIRE",
-                                          "fontFamily": "$font-bo",
-                                          "fontSize": 8.5,
-                                          "fontWeight": "700",
-                                          "letterSpacing": 0.6
-                                        }
-                                      ]
                                     }
                                   ]
                                 },
@@ -156441,7 +156256,7 @@
                           "fill": "$bo-muted",
                           "textGrowth": "fixed-width",
                           "width": "fill_container",
-                          "content": "Le compte pourra se connecter dès sa création avec un mot de passe temporaire.",
+                          "content": "Le compte pourra se connecter dès sa création avec le mot de passe ci-dessous.",
                           "fontFamily": "$font-bo",
                           "fontSize": 12,
                           "fontWeight": "normal"
@@ -156918,7 +156733,7 @@
                     {
                       "type": "frame",
                       "id": "LHZJE",
-                      "name": "Field Mot de passe temporaire",
+                      "name": "Field Mot de passe",
                       "width": "fill_container",
                       "layout": "vertical",
                       "gap": 7,
@@ -156934,7 +156749,7 @@
                               "id": "NqACY",
                               "name": "Label",
                               "fill": "$bo-text",
-                              "content": "Mot de passe temporaire",
+                              "content": "Mot de passe",
                               "fontFamily": "$font-bo",
                               "fontSize": 12,
                               "fontWeight": "600"
@@ -157052,7 +156867,7 @@
                           "id": "nQxDV",
                           "name": "Hint",
                           "fill": "$bo-muted",
-                          "content": "Il devra le changer à sa première connexion.",
+                          "content": "Généré automatiquement · affiché une seule fois.",
                           "fontFamily": "$font-bo",
                           "fontSize": 11,
                           "fontWeight": "normal"
@@ -159829,31 +159644,6 @@
                                       "fontFamily": "$font-bo",
                                       "fontSize": 13,
                                       "fontWeight": "600"
-                                    },
-                                    {
-                                      "type": "frame",
-                                      "id": "UewFX",
-                                      "name": "Temp",
-                                      "cornerRadius": 4,
-                                      "stroke": "#C9A24B66",
-                                      "strokeWidth": 1,
-                                      "padding": [
-                                        1,
-                                        6
-                                      ],
-                                      "children": [
-                                        {
-                                          "type": "text",
-                                          "id": "rYxm2",
-                                          "name": "Label",
-                                          "fill": "$bo-accent",
-                                          "content": "MDP TEMPORAIRE",
-                                          "fontFamily": "$font-bo",
-                                          "fontSize": 8.5,
-                                          "fontWeight": "700",
-                                          "letterSpacing": 0.6
-                                        }
-                                      ]
                                     }
                                   ]
                                 },
@@ -181584,7 +181374,7 @@
                             {
                               "type": "frame",
                               "id": "Yv4WI",
-                              "name": "Temp Password",
+                              "name": "Password Field",
                               "width": 200,
                               "layout": "vertical",
                               "gap": 7,
@@ -181594,7 +181384,7 @@
                                   "id": "a3Wneg",
                                   "name": "Label",
                                   "fill": "$bo-text",
-                                  "content": "Mot de passe temporaire",
+                                  "content": "Mot de passe",
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12,
                                   "fontWeight": "600"

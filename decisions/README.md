@@ -1,0 +1,40 @@
+# Décisions
+
+Journal des choix techniques et produit pris pendant le développement de Dynasty 8 V2.
+Une fiche par sujet : on y retrouve **ce qui a été décidé, pourquoi, et où c'est dans le code**,
+sans relire l'historique des conversations.
+
+Trois dossiers voisins, trois rôles différents :
+
+| Dossier | Contenu |
+|---|---|
+| `decisions/` (ici) | choix techniques et produit transverses, avec leur justification |
+| `maquette/decisions/` | choix de design **par écran** (IDs de frames Pencil) |
+| `.claude/rules/` | conventions de code à appliquer (structure des pages, features, API) |
+
+## Fiches
+
+| Fiche | Sujet | Statut |
+|---|---|---|
+| [rbac.md](rbac.md) | Rôles hiérarchisés, permissions `resource:action`, vérification côté services | socle en place, pages Comptes / Rôles à faire |
+| [premier-admin.md](premier-admin.md) | Création du premier Admin (page `/creer-admin` ou seed) et connexion immédiate | en place |
+| [action-bar.md](action-bar.md) | Barre d'actions flottante pour les sélections multiples | installée, pas encore utilisée |
+| [toast.md](toast.md) | Notifications éphémères (Base UI Toast) | installé, pas encore utilisé |
+
+## Format d'une fiche
+
+```
+# Titre
+Statut · Date · Code concerné
+## Décision          ce qui est acté, en peu de lignes
+## Pourquoi          la raison, seulement si on la connaît
+## Règles            comment l'appliquer au quotidien
+## Où dans le code   fichiers et symboles
+## Points ouverts    ce qui reste à trancher ou à faire
+```
+
+Règles de tenue :
+
+- Une décision change → on **met à jour la fiche** (et sa date), on n'empile pas de contradictions.
+- Une raison inconnue n'est pas inventée : elle est notée « non consignée ».
+- Un nouveau sujet = un nouveau fichier `kebab-case.md`, ajouté au tableau ci-dessus.
