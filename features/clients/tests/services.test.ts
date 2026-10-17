@@ -307,25 +307,52 @@ describe("delete", () => {
 })
 
 describe("deleteMany", () => {
-  test("supprime les clients et renvoie le nombre réellement supprimé", async () => {
-    write.deleteMany.mockResolvedValue(2)
+  test("résultat client par client : les supprimés en success, les autres en fail avec leur raison", async () => {
+    write.deleteMany.mockResolvedValue(["a", "b"])
     expect(
-      await ClientsServicesImpl.deleteMany({ ids: ["a", "b", "inconnu"] })
-    ).toEqual({ deletedCount: 2 })
-    expect(write.deleteMany).toHaveBeenCalledWith(["a", "b", "inconnu"])
+      await ClientsServicesImpl.deleteMany({ ids: ["a", "inconnu", "b"] })
+    ).toEqual({
+      success: ["a", "b"],
+      fail: [{ id: "inconnu", reason: "Client introuvable." }],
+    })
+    expect(write.deleteMany).toHaveBeenCalledWith(["a", "inconnu", "b"])
+  })
+
+  test("tout supprimé : fail est vide", async () => {
+    write.deleteMany.mockResolvedValue(["a", "b"])
+    expect(await ClientsServicesImpl.deleteMany({ ids: ["a", "b"] })).toEqual({
+      success: ["a", "b"],
+      fail: [],
+    })
+  })
+
+  test("aucun client trouvé : tout en fail, sans erreur", async () => {
+    write.deleteMany.mockResolvedValue([])
+    expect(await ClientsServicesImpl.deleteMany({ ids: ["a", "b"] })).toEqual({
+      success: [],
+      fail: [
+        { id: "a", reason: "Client introuvable." },
+        { id: "b", reason: "Client introuvable." },
+      ],
+    })
+  })
+
+  test("les deux listes gardent l'ordre de la demande, quel que soit l'ordre de la base", async () => {
+    write.deleteMany.mockResolvedValue(["c", "a"])
+    const result = await ClientsServicesImpl.deleteMany({
+      ids: ["a", "b", "c", "d"],
+    })
+    expect(result.success).toEqual(["a", "c"])
+    expect(result.fail.map(({ id }) => id)).toEqual(["b", "d"])
   })
 
   test("un identifiant en double n'est transmis qu'une fois", async () => {
-    write.deleteMany.mockResolvedValue(1)
-    await ClientsServicesImpl.deleteMany({ ids: ["a", "a"] })
-    expect(write.deleteMany).toHaveBeenCalledWith(["a"])
-  })
-
-  test("aucun client trouvé : 0, sans erreur (suppression idempotente)", async () => {
-    write.deleteMany.mockResolvedValue(0)
-    expect(await ClientsServicesImpl.deleteMany({ ids: ["a"] })).toEqual({
-      deletedCount: 0,
+    write.deleteMany.mockResolvedValue(["a"])
+    expect(await ClientsServicesImpl.deleteMany({ ids: ["a", "a"] })).toEqual({
+      success: ["a"],
+      fail: [],
     })
+    expect(write.deleteMany).toHaveBeenCalledWith(["a"])
   })
 
   test("ValidationError sur une sélection vide : aucune écriture", async () => {

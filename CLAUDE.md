@@ -91,17 +91,27 @@ pnpm auth:generate       # régénère schemas/auth.ts après un changement de c
 Les règles détaillées vivent dans `.claude/rules/` et priment sur ce fichier :
 
 - `convention-code.md` — structure d'une page `app/` (`hooks/`, `types/`, `services/`,
-  `components/{form,table,modal}/`, `tests/`), réutilisation des composants d'abord,
-  composants réutilisables dans `components/shared/`.
+  `components/{form,table,modal,selection-actions}/`, `tests/` — **sans préfixe `_`**, fichiers
+  en kebab-case), `page.tsx` toujours Server Component qui rend `<NomPage>Client`,
+  réutilisation des composants d'abord, composants réutilisables dans `components/shared/`.
   Métadonnées via `generateTitleMetadata` et props des pages à paramètres via `PageProps`
   importé de `@/lib/page-metadata` (jamais le `PageProps` global de Next).
+- `convention-requetes.md` — données d'une page de gestion : routes API + TanStack Query.
+  `services/<ressources>.{api,queries,utils}.ts`, hooks `useFetch*` (lecture) et
+  `use<Ressource>Mutation` (`create/update/remove/removeMany`), clés de requête, invalidation,
+  toasts **toujours via `@/lib/toaster`** (jamais Sonner ni `components/ui/toast`) et textes
+  dans `constants/`, listes paginées pilotées par l'URL (nuqs).
 - `convention-code-metier.md` — structure d'une feature `features/` (`dto/`, `entities/`,
   `repositories/read|write.ts`, `mocks/`, `services.ts`). Seul `services.ts` est importé par
   l'app ; seuls les repositories touchent la base ; objets `const`, jamais de classes.
-- `convention-api.md` — chaque route handler `app/api/**/route.ts` : tout le corps dans un
-  `try/catch`, et le `catch` fait uniquement `return handleApiError(error)`
-  (`@/app/api/api-handlers`). Erreurs levées avec les classes de
-  `core/http/http-errors.ts` (ou de `lib/errors.ts`, qui en héritent). Exception : la route Better Auth.
+- `convention-api.md` — chaque route handler `app/api/v1/(ressources)/**/route.ts` : tout le
+  corps dans un `try/catch`, et le `catch` fait uniquement `return handleApiError(error)`
+  (`@/app/api/api-handlers`). Erreurs levées avec les classes de `core/http/http-errors.ts` (ou
+  de `lib/errors.ts`, qui en héritent). Le handler ne valide rien : il lit le corps / la query
+  (`readJsonBody`, `readSearchParams`) et appelle le service. Routes : collection au pluriel
+  (`GET`, `DELETE {ids}` → `{ success, fail }`), élément et écritures au singulier (`POST`,
+  `GET` / `PATCH` / `DELETE` `[id]`) ; pagination `page` / `pageSize` / `orderBy` /
+  `orderDirection`. Exception : la route Better Auth.
 - `convention-pages-routes.md` — toute page est déclarée dans `APP_PAGES`
   (`core/page-and-routes.ts`) à sa création : `label`, `path`, `description` (50 caractères
   max), `icon` facultative. Titre, description et route d'une page se lisent toujours dans
@@ -113,11 +123,12 @@ Les règles détaillées vivent dans `.claude/rules/` et priment sur ce fichier 
 
 | Dossier | Rôle |
 |---|---|
-| `app/` | routes et UI des pages (`convention-code.md`) ; server actions qui appellent les features |
+| `app/` | routes et UI des pages (`convention-code.md`) ; routes API `app/api/v1/` (`convention-api.md`) ; les server actions existantes (« Mon profil ») restent, les nouvelles ressources passent par les routes API |
 | `features/` | **toute la logique métier**, côté serveur (`convention-code-metier.md`) — l'app n'importe que `@/features/<feature>/services` |
 | `components/` | `ui/` = shadcn · `shared/` = composants réutilisables dans plusieurs contextes (`Inputs/`, `Modals/`…) · providers |
-| `lib/` | infrastructure technique transverse (`utils`, `query-client`, `auth`, `auth-client`, `errors`, `routes`) |
-| `core/` | configuration transverse : `env.ts` (variables validées), `params.ts` (pagination, tri), `page-and-routes.ts` (registre `APP_PAGES` des pages), `http/` (classes d'erreurs et statuts HTTP, importables par les features) |
+| `lib/` | infrastructure technique transverse (`utils`, `query-client`, `auth`, `auth-client`, `errors`, `routes`, `query-string`, `http-error-message`, `toaster`) |
+| `constants/` | textes de l'interface par entité (`CLIENT` : toasts `success` / `error`, libellés `button`), jamais en dur dans un composant ou un hook (`convention-requetes.md`) |
+| `core/` | configuration transverse : `env.ts` (variables validées), `params.ts` (pagination, tri, `Paginated<T>`), `page-and-routes.ts` (registre `APP_PAGES` des pages), `http/` (classes d'erreurs et statuts HTTP, importables par les features) |
 | `database/drizzle/` | client `@/db`, schémas `@/db/schemas`, utilitaires (`utils/`), migrations, seed |
 
 Les features prévues (`accounts`, `roles`, `employees`, `properties`, `sale-locations`,

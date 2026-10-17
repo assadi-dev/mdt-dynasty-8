@@ -11,19 +11,50 @@ export const API_BASE_URL =
 
 export const ORDER_DIRECTIONS = ["asc", "desc"] as const
 
+// Une liste se demande par une query string (`?page=2&isDead=false`), donc en texte : les
+// paramètres numériques et booléens acceptent la valeur typée (appelant TypeScript) comme son
+// écriture en texte, et refusent le reste (`page=abc`).
+export function integerParam(message: string) {
+  return z
+    .union([z.number(), z.string().trim().min(1).transform(Number)], message)
+    .pipe(z.number(message).int(message))
+}
+
+export function booleanParam(message: string) {
+  return z.union(
+    [z.boolean(), z.stringbool({ truthy: ["true"], falsy: ["false"] })],
+    message
+  )
+}
+
 // Pagination et sens de tri communs aux listes : chaque feature l'étend avec ses filtres et
 // son champ de tri (`orderBy`, propre à ses colonnes). Les valeurs absentes prennent les
 // défauts ci-dessus.
 export const paginationSchema = z.object({
-  page: z.number().int().min(1, "Page invalide.").default(DEFAULT_PAGE),
-  pageSize: z
-    .number()
-    .int()
-    .min(1, "Taille de page invalide.")
-    .max(MAX_PAGE_SIZE, `Pas plus de ${MAX_PAGE_SIZE} éléments par page.`)
+  page: integerParam("Page invalide.")
+    .pipe(z.number().min(1, "Page invalide."))
+    .default(DEFAULT_PAGE),
+  pageSize: integerParam("Taille de page invalide.")
+    .pipe(
+      z
+        .number()
+        .min(1, "Taille de page invalide.")
+        .max(MAX_PAGE_SIZE, `Pas plus de ${MAX_PAGE_SIZE} éléments par page.`)
+    )
     .default(PAGE_SIZE),
   orderDirection: z.enum(ORDER_DIRECTIONS).default(DEFAULT_ORDER_DIRECTION),
 })
+
+// Réponse JSON d'une liste, telle que `Paginated<T>` : le front la valide avec ce schéma.
+export function paginatedSchema<TItem extends z.ZodType>(item: TItem) {
+  return z.object({
+    items: z.array(item),
+    total: z.number().int().nonnegative(),
+    page: z.number().int().min(1),
+    pageSize: z.number().int().min(1),
+    pageCount: z.number().int().nonnegative(),
+  })
+}
 
 // Une page de résultats. `total` compte toutes les lignes qui correspondent aux filtres,
 // pas seulement celles de la page.

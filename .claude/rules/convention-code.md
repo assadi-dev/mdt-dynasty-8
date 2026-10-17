@@ -13,16 +13,24 @@ Dans Next.js (App Router), une page = un dossier dans `app/`. Toute page créée
 
 ```
 app/ma-page/
-├── page.tsx                  # point d'entrée de la route
-├── hooks/                    # hooks React spécifiques à cette page
+├── page.tsx                  # point d'entrée de la route : Server Component
+├── hooks/                    # logique métier côté client : use-fetch-*, *-mutation, *-form, *-table
 ├── types/                    # types et interfaces TypeScript de la page
-├── services/                 # fonctions utilitaires, appels API, accès données
+├── services/                 # un fichier par rôle : <ressources>.api.ts, .queries.ts, .utils.ts
 ├── components/               # composants propres à la page
+│   ├── ma-page-client.tsx    # <MaPage>Client : le composant client que page.tsx rend
 │   ├── form/                 # si la page comporte un ou plusieurs formulaires
-│   ├── table/                # tableaux de la page
-│   └── modal/                # modals de la page
+│   ├── table/                # carte du tableau, colonnes, cellules, actions de ligne
+│   ├── modal/                # modals de la page
+│   └── selection-actions/    # actions groupées de la barre de sélection multiple
 └── tests/                    # tests unitaires (*.test.ts[x]) et e2e (*.e2e.ts)
 ```
+
+**Pas de préfixe `_`** sur ces dossiers (`hooks/`, pas `_hooks/`) : les dossiers qui ne
+contiennent pas de `page.tsx` / `route.ts` ne sont jamais routés, la colocation est sûre sans
+préfixe. **Fichiers en kebab-case** (`use-client-mutation.ts`, `clients.api.ts`,
+`clients-page-client.tsx`) ; les composants et les hooks exportés gardent PascalCase /
+camelCase.
 
 Règles :
 
@@ -31,12 +39,23 @@ Règles :
 3. **Tests unitaires** : vitest, fichiers `*.test.ts` / `*.test.tsx` dans `tests/`.
 4. **Tests e2e** : Playwright (`@playwright/test`), fichiers `*.e2e.ts` dans `tests/`. Lancer avec `npm run test:e2e`. Si Playwright n'est pas installé dans le projet, l'installer avant d'écrire les tests.
 5. Les dossiers `hooks/`, `types/`, `services/`, `components/`, `tests/` ne génèrent pas de routes : seul `page.tsx` (et les fichiers de convention Next) est routé — la colocation est sûre.
+6. **`page.tsx` reste un Server Component**, sans `"use client"`. Dès que la page a besoin d'un
+   hook client (TanStack Query, React Hook Form, `useState`, nuqs…), elle rend un **unique
+   composant enfant** `<NomPage>Client`, qui porte `"use client"` et enveloppe tout ce qui en
+   dépend (`components/clients-page-client.tsx`). Un composant affiche, un hook porte la logique
+   métier, un service appelle l'API : jamais de `fetch` dans un composant.
+7. **Données d'une ressource** (liste, fiche, création, modification, suppression) : routes API
+   + TanStack Query, hooks dans `hooks/`, appels dans `services/`. Détail, nommage et
+   invalidation : `convention-requetes.md` ; routes : `convention-api.md`.
+8. **Sous-dossiers de `components/`** : `form/`, `table/`, `modal/`, `selection-actions/`, créés
+   seulement quand la page en a besoin (règle 2). Une modale qui contient un formulaire importe
+   celui de `form/`, elle ne le redéclare pas.
 
 ## Métadonnées et props des pages
 
 Les deux helpers viennent de `lib/page-metadata.ts`.
 
-6. **Métadonnées** : toute page (et tout layout qui définit un titre) exporte une
+9. **Métadonnées** : toute page (et tout layout qui définit un titre) exporte une
    fonction `generateMetadata(): Metadata` **synchrone** qui retourne
    `generateTitleMetadata({ title, description? })` — jamais d'objet
    `export const metadata`, pas d'`async`/`await` inutile. Le helper produit
@@ -73,7 +92,7 @@ Les deux helpers viennent de `lib/page-metadata.ts`.
    }
    ```
 
-7. **Props d'une page avec paramètres** (segment dynamique `[id]` et/ou `searchParams`) :
+10. **Props d'une page avec paramètres** (segment dynamique `[id]` et/ou `searchParams`) :
    typer avec `PageProps<Params, SearchParams>` **importé** depuis `@/lib/page-metadata`.
    `params` et `searchParams` sont des `Promise` : toujours les `await`.
 
@@ -93,7 +112,7 @@ Les deux helpers viennent de `lib/page-metadata.ts`.
 
 ## Composants partagés (`components/` à la racine)
 
-8. **Répartition de `components/`** :
+11. **Répartition de `components/`** :
 
    | Dossier | Contenu |
    |---|---|
@@ -101,11 +120,11 @@ Les deux helpers viennent de `lib/page-metadata.ts`.
    | `components/shared/` | **tout composant réutilisable dans plusieurs contextes** (plusieurs pages, ou une page et un layout / une modal) : champs de formulaire (`Inputs/`), modals génériques (`Modals/`), dropdowns (`Dropdown/`), galerie (`light-gallery/`)… |
    | `components/` (fichiers à plat) | providers et briques globales de l'app (`providers.tsx`, `theme-provider.tsx`…) — un nouveau composant réutilisable n'y va pas, il va dans `shared/` |
 
-9. **Quand un composant devient « shared »** : dès qu'il sert (ou servira à coup sûr) dans
+12. **Quand un composant devient « shared »** : dès qu'il sert (ou servira à coup sûr) dans
    2+ contextes. Utilisé par une seule page, il reste dans `app/<page>/components/`. Au
    moment où une deuxième page en a besoin, on le **déplace** (`git mv`) dans
    `components/shared/` et on met à jour les imports — jamais de copie.
-10. **Organisation** : un dossier par famille de composants (`components/shared/<Famille>/`),
+13. **Organisation** : un dossier par famille de composants (`components/shared/<Famille>/`),
     avec ses tests dans `components/shared/<Famille>/tests/` (vitest, cf. règle 3). Entre
     fichiers d'une même famille : imports relatifs. Depuis l'extérieur : l'alias complet,
     p. ex. `@/components/shared/Inputs/input-field`. Un composant `shared/` ne contient

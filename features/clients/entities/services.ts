@@ -4,6 +4,7 @@ import type {
   Client,
   CreateClientDto,
   DeleteManyClientsDto,
+  DeleteManyClientsResult,
   ListClientsDto,
   UpdateClientDto,
 } from "../dto/schema"
@@ -21,7 +22,8 @@ export type ClientsServices = {
   update(id: string, dto: UpdateClientDto): Promise<Client>
   // `client:delete`. Suppression douce. Lève NotFound.
   delete(id: string): Promise<void>
-  // `client:delete`. Suppression douce de plusieurs clients ; un identifiant inconnu ou déjà
-  // supprimé est ignoré. `deletedCount` = clients réellement supprimés.
-  deleteMany(dto: DeleteManyClientsDto): Promise<{ deletedCount: number }>
+  // `client:delete`. Suppression douce de plusieurs clients, résultat client par client : un
+  // identifiant inconnu ou déjà supprimé est en `fail` avec sa raison, sans faire échouer les
+  // autres. Ne lève que pour une entrée invalide ou un accès refusé.
+  deleteMany(dto: DeleteManyClientsDto): Promise<DeleteManyClientsResult>
 }

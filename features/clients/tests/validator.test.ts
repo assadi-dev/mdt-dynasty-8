@@ -139,6 +139,34 @@ describe("validateList", () => {
     })
   })
 
+  test("accepte les paramètres écrits en texte, comme dans une query string", () => {
+    const result = clientsValidator.validateList({
+      page: "2",
+      pageSize: "10",
+      isDead: "false",
+    })
+    expect(result.success).toBe(true)
+    expect(result.data).toMatchObject({ page: 2, pageSize: 10, isDead: false })
+    expect(
+      clientsValidator.validateList({ isDead: "true" }).data
+    ).toMatchObject({ isDead: true })
+  })
+
+  test("refuse un nombre ou un booléen en texte mal formé", () => {
+    for (const dto of [
+      { page: "abc" },
+      { page: "" },
+      { page: "1.5" },
+      { page: "0" },
+      { pageSize: "101" },
+      { isDead: "peut-être" },
+      { isDead: "" },
+      { isDead: 1 },
+    ]) {
+      expect(clientsValidator.validateList(dto).success).toBe(false)
+    }
+  })
+
   test("refuse une page, une taille ou un tri invalides", () => {
     for (const dto of [
       { page: 0 },

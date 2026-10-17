@@ -23,10 +23,14 @@ composant **Toast basé sur Base UI** (`@base-ui/react/toast`), dans `components
 ## Comment l'utiliser
 
 ```tsx
-import { toast } from "@/components/ui/toast"
+import { toast } from "@/lib/toaster"
 
-toast.add({ title: "Compte bloqué", description: "Jusqu'au 24/10.", type: "success" })
+toast.success({ title: "Compte bloqué", description: "Jusqu'au 24/10." })
 ```
+
+**Toujours `@/lib/toaster`** (`success`, `error`, `warning`, `info`, `promise`) : c'est le point
+d'entrée unique de l'app. On n'appelle ni Sonner, ni le gestionnaire de `components/ui/toast`
+directement (`toast.add`), qui n'en est que l'implémentation.
 
 - Types gérés avec icône : `success`, `info`, `warning`, `error`, `loading`. Sans type, pas d'icône.
 - Un toast peut porter un bouton d'action (`ToastAction`) et se ferme par une croix, par balayage ou

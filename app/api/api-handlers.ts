@@ -44,6 +44,23 @@ const errorContext = new ErrorContextStrategy(
 
 
 
+// Le corps d'une écriture (POST, PATCH, DELETE groupé) : un objet JSON. `T` est le DTO que le
+// service attend ; sa forme n'est pas vérifiée ici, c'est le service qui la valide.
+export const readJsonBody = async <T = Record<string, unknown>>(request: Request): Promise<T> => {
+    const body: unknown = await request.json().catch(() => undefined);
+    if (typeof body !== "object" || body === null || Array.isArray(body)) {
+        throw new BadRequest("Corps de requête invalide.");
+    }
+    return body as T;
+}
+
+
+// La query string d'une lecture, en objet. Ses valeurs sont du texte : le service les valide et
+// les convertit (nombres, booléens). `T` est le DTO de liste que le service attend.
+export const readSearchParams = <T = Record<string, string>>(request: Request): T =>
+    Object.fromEntries(new URL(request.url).searchParams) as T;
+
+
 export const handleApiError = async (error: unknown) => {
     const { message, code } = errorContext.handle(error);
     debugApiError(error);

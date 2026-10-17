@@ -1,6 +1,6 @@
 # Clients
 
-Schéma, repositories et service en place, page Clients à faire · 17/10/2026 · `features/clients/`, `database/drizzle/schemas/clients.ts`
+Schéma, service, routes API et hooks en place, page Clients à faire · 17/10/2026 · `features/clients/`, `database/drizzle/schemas/clients.ts`
 
 ## Décision
 
@@ -30,10 +30,26 @@ Schéma, repositories et service en place, page Clients à faire · 17/10/2026 �
 - **Recherche** : chaque mot doit se retrouver dans le prénom, le nom ou le téléphone, sans
   tenir compte de la casse ni de l'ordre (« dupont jean » = « jean dupont »). Les jokers `%`
   et `_` saisis se cherchent littéralement.
-- **Suppression multiple** : `deleteMany({ ids })`, 1 à 100 identifiants, doublons retirés.
-  Un identifiant inconnu ou déjà supprimé est ignoré ; le service renvoie `deletedCount`, le
-  nombre de clients réellement supprimés (suppression idempotente, pas d'erreur si une
-  sélection est périmée). La suppression simple, elle, lève `NotFound` si le client n'existe pas.
+- **Suppression d'un client** : `delete(id)` renvoie `Promise<void>` et lève `NotFound` si le
+  client n'existe pas (ou plus).
+- **Suppression multiple** : `deleteMany({ ids })`, 1 à 100 identifiants, doublons retirés. Le
+  service rend compte client par client : `{ success: string[], fail: { id, reason }[] }`.
+  Un identifiant inconnu ou déjà supprimé est en `fail` (« Client introuvable. ») sans empêcher
+  la suppression des autres ; ça ne lève que pour une sélection vide ou un accès refusé. Les
+  deux listes gardent l'ordre de la demande.
+
+- **Accès par routes API + TanStack Query** (cf. `api-et-requetes.md`) : `GET /api/v1/clients`
+  (liste), `GET` / `PATCH` / `DELETE /api/v1/client/[id]` (`DELETE` → `204`), `POST
+  /api/v1/client`, `DELETE /api/v1/clients` `{ ids }` (→ `200 { success, fail }`).
+- **Hooks de la page** (`app/(private)/(gestions)/(agence)/clients/hooks/`) :
+  `useFetchClientCollection(query?)`, `useFetchClient(id)`, `useClientMutation()` →
+  `{ create, update, remove, removeMany }`. Chaque mutation invalide les lectures qu'elle touche
+  et notifie par un toast de `@/lib/toaster` (textes : `constants/client.ts`). Une fiche
+  supprimée est oubliée du cache, pas rechargée. `removeMany` : toast de réussite si tout est
+  supprimé, d'erreur si rien ne l'est, d'avertissement (avec les raisons) entre les deux.
+- **Liste en texte** : la query string arrive en texte ; le schéma de liste accepte les nombres
+  et booléens typés comme leur écriture en texte (`page=2`, `isDead=false`) et refuse le reste
+  (400).
 
 ## Pourquoi
 
@@ -41,8 +57,11 @@ Schéma, repositories et service en place, page Clients à faire · 17/10/2026 �
   liste de champs fournie, qui ne précisait pas la nullabilité du genre : à confirmer.
 - Enum `client_gender` distincte de `employee_gender` : les deux concepts peuvent diverger.
 - Suppression douce : règle du projet (`deletedAt`) et historique des ventes à conserver.
-- `deleteMany` tolérant plutôt qu'« tout ou rien » : une sélection cochée dans un tableau peut
-  être périmée si un collègue a déjà supprimé l'un des clients.
+- `deleteMany` rend compte client par client plutôt que « tout ou rien » : une sélection cochée
+  dans un tableau peut être périmée si un collègue a déjà supprimé l'un des clients, et
+  l'utilisateur doit savoir lesquels n'ont pas été supprimés. La forme `{ success, fail }`
+  laissera aussi une règle métier future (« client lié à une vente ») refuser un client avec sa
+  raison, sans changer la réponse.
 
 ## Règles
 
@@ -55,9 +74,14 @@ Schéma, repositories et service en place, page Clients à faire · 17/10/2026 �
 
 - `database/drizzle/schemas/clients.ts` ; migration `0005_clients.sql`.
 - `features/clients/` (`dto`, `entities`, `repositories`, `services.ts`, `tests`).
+- `app/api/v1/(clients)/` : `clients/route.ts`, `client/route.ts`, `client/[id]/route.ts`, `tests/`.
+- `app/(private)/(gestions)/(agence)/clients/` : `services/clients.api.ts`, `clients.queries.ts`,
+  `hooks/`, `types/`, `tests/`. Textes : `constants/client.ts`.
 - `features/roles/entities/permissions.ts` : ressource `client`.
-- `core/params.ts` : `paginationSchema`, `Paginated`, `toPaginated`. `lib/phone.ts` : format du
-  téléphone, partagé avec `employees`.
+- `core/params.ts` : `paginationSchema`, `integerParam`, `booleanParam`, `Paginated`,
+  `paginatedSchema`, `toPaginated`. `lib/phone.ts` : format du téléphone, partagé avec
+  `employees`. `lib/query-string.ts`, `lib/http-error-message.ts` : sérialisation de la query,
+  message d'erreur montrable.
 
 ## Points ouverts
 
@@ -69,6 +93,13 @@ Schéma, repositories et service en place, page Clients à faire · 17/10/2026 �
 - **Journal d'audit** : création, modification et suppression ne sont pas encore tracées
   (la feature `audit/` n'a ni table ni repositories).
 - **Suppression d'un client lié à des ventes** : à trancher quand `sale-locations` existera
-  (refuser, ou conserver le lien vers un client supprimé comme pour un compte archivé).
+  (refuser avec une `reason` dans `fail` / un `Conflict`, ou conserver le lien vers un client
+  supprimé comme pour un compte archivé).
 - **Doublons** : aucune unicité (téléphone, nom + prénom) pour l'instant.
-- Pages (liste, fiche, modals) et routes API : à faire.
+- **Page Clients** : tableau (TanStack Table v9, mode serveur, état dans l'URL avec nuqs),
+  fiche, formulaire, modales, actions de sélection. Le hook `use-clients-table` et les briques
+  partagées du tableau (`use-data-table`, `components/shared/data-table/`) n'existent pas
+  encore : à créer avec la page.
+- **Sécurité des routes** : seules les permissions du service protègent les routes ; `proxy.ts`
+  ne couvre que `/dashboard/*`, pas `/api/v1/*`. Sans session ni permission, le service répond
+  401 / 403.

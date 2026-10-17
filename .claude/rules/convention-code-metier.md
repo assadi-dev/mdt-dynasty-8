@@ -229,3 +229,53 @@ pages du back-office et sur les ressources RBAC — à créer au fil des besoins
 - Une feature volumineuse (ex. `dashboard/`) peut se découper en sous-domaines qui
   répètent la structure à leur niveau, **uniquement** si chaque sous-domaine a son propre
   contrat read/write.
+
+---
+
+## 7. Listes paginées
+
+Une feature dont l'UI affiche une liste expose `collections(query?)`, qui renvoie
+`Paginated<T>` (`core/params.ts`). Le contrat côté HTTP est dans `convention-api.md` §5.
+
+- **DTO de liste** (`dto/schema.ts`) : `paginationSchema.extend({ search, <filtres>, orderBy })`.
+  `orderBy` est un `z.enum` d'une liste de colonnes déclarée dans la feature
+  (`CLIENT_SORT_FIELDS`) : jamais un nom de colonne libre. Les paramètres numériques et
+  booléens utilisent `integerParam` / `booleanParam` (valeur typée **ou** texte de query string).
+  Le type d'entrée `<Feature>ListDto` (`z.input`) est ce que l'appelant fournit ; le type validé
+  (`ListClientsQuery`) est ce que les repositories reçoivent.
+- **Repository de lecture** : `findPage(query)` renvoie `{ rows, total }`. Le `total` se calcule
+  avec le **même `where`** que la page ; la requête de page et celle du total partent en
+  parallèle. Les colonnes de tri viennent d'un `Record` indexé par la liste de colonnes
+  (`satisfies Record<…, AnyColumn>`), et le tri ajoute **toujours `id` en départage** : sans lui,
+  une ligne peut passer d'une page à l'autre.
+- **Recherche** : chaque mot de `search` doit se retrouver dans l'un des champs cherchés (AND
+  entre les mots, OR entre les champs), sans tenir compte de la casse ni de l'ordre. Les jokers
+  `%` `_` `\` saisis sont échappés.
+- **Service** : valide, vérifie la permission `resource:read`, appelle `findPage`, puis
+  `toPaginated(items, total, query)`.
+- **Réponse validée côté front** : la feature exporte `<Feature>CollectionSchema =
+  paginatedSchema(<Entité>Schema)`, que `services/<ressources>.api.ts` de la page réutilise.
+
+---
+
+## 8. Actions sur plusieurs éléments
+
+Une action multiple (`deleteMany`, `blockMany`…) valide une liste d'ids (1 à N, doublons
+retirés par le schéma), vérifie la permission **une fois**, puis rend compte élément par
+élément (`convention-api.md` §4.1) :
+
+```ts
+type ManyResult = { success: string[]; fail: { id: string; reason: string }[] }
+```
+
+- Le repository fait **une seule requête** et renvoie les ids réellement traités
+  (`returning`) ; le service en déduit `fail` : tout id demandé qui n'y figure pas. Les deux
+  listes gardent l'ordre de la demande (fonction « factory » privée du service).
+- `reason` est un message pour l'utilisateur. Un id absent des ids traités n'existe pas ou l'est
+  déjà (« Client introuvable. ») ; une règle métier qui refuse un élément (« client lié à une
+  vente ») ajoute sa propre raison au même endroit, sans changer la forme de la réponse.
+- Ne lève que pour une demande invalide (`ValidationError`) ou refusée (`ForbiddenError`) : un
+  échec sur un élément n'annule pas les autres.
+- L'action sur **un seul** élément reste séparée (`delete(id)` : `Promise<void>`, lève
+  `NotFound`).
+

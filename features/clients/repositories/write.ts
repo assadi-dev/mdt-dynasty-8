@@ -8,13 +8,14 @@ import type { IClientsWriteRepository } from "../entities/repository"
 const notDeleted = isNull(clients.deletedAt)
 
 // Suppression douce des clients qui correspondent à `condition`, ceux déjà supprimés exclus.
+// Renvoie les ids supprimés.
 async function softDelete(condition: SQL) {
   const rows = await db
     .update(clients)
     .set({ deletedAt: new Date() })
     .where(and(condition, notDeleted))
     .returning({ id: clients.id })
-  return rows.length
+  return rows.map((row) => row.id)
 }
 
 export const ClientsWriteRepositoriesImpl: IClientsWriteRepository = {
@@ -33,7 +34,7 @@ export const ClientsWriteRepositoriesImpl: IClientsWriteRepository = {
   },
 
   async delete(id) {
-    return (await softDelete(eq(clients.id, id))) > 0
+    return (await softDelete(eq(clients.id, id))).length > 0
   },
 
   async deleteMany(ids) {

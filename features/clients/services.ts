@@ -6,7 +6,11 @@ import type { ClientsSqlInfer } from "@/db/schemas"
 import { AccountsServicesImpl } from "@/features/accounts/services"
 import { ValidationError } from "@/lib/errors"
 
-import type { Client, UpdateClientDto } from "./dto/schema"
+import type {
+  Client,
+  DeleteManyClientsResult,
+  UpdateClientDto,
+} from "./dto/schema"
 import { clientsValidator } from "./dto/validator"
 import type { ClientsSqlUpdate } from "./entities/repository"
 import type { ClientsServices } from "./entities/services"
@@ -41,6 +45,21 @@ function updateFactory({
   return {
     ...fields,
     ...(phone !== undefined && { phone: phone || null }),
+  }
+}
+
+// Un id absent des clients supprimés n'existe pas ou l'est déjà : c'est le seul échec possible
+// pour l'instant (une règle comme « client lié à une vente » ajoutera ses raisons ici).
+// Les deux listes gardent l'ordre de la demande.
+function deleteManyResultFactory(
+  ids: string[],
+  deleted: Set<string>
+): DeleteManyClientsResult {
+  return {
+    success: ids.filter((id) => deleted.has(id)),
+    fail: ids
+      .filter((id) => !deleted.has(id))
+      .map((id) => ({ id, reason: CLIENT_NOT_FOUND })),
   }
 }
 
@@ -94,6 +113,7 @@ export const ClientsServicesImpl: ClientsServices = {
   async deleteMany(dto) {
     await AccountsServicesImpl.requirePermission("client:delete")
     const { ids } = unwrap(clientsValidator.validateDeleteMany(dto))
-    return { deletedCount: await ClientsWriteRepositoriesImpl.deleteMany(ids) }
+    const deleted = new Set(await ClientsWriteRepositoriesImpl.deleteMany(ids))
+    return deleteManyResultFactory(ids, deleted)
   },
 }

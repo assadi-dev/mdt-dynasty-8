@@ -25,7 +25,7 @@ export interface IClientsWriteRepository {
   update(id: string, data: ClientsSqlUpdate): Promise<ClientsSqlInfer | null>
   // Suppression douce. false si le client n'existe pas (ou plus).
   delete(id: string): Promise<boolean>
-  // Suppression douce. Renvoie le nombre de clients réellement supprimés : un identifiant
-  // inconnu ou déjà supprimé ne compte pas.
-  deleteMany(ids: string[]): Promise<number>
+  // Suppression douce. Renvoie les ids réellement supprimés : un identifiant inconnu ou déjà
+  // supprimé n'y figure pas.
+  deleteMany(ids: string[]): Promise<string[]>
 }

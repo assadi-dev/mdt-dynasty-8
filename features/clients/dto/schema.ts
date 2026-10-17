@@ -1,6 +1,11 @@
 import { z } from "zod"
 
-import { DEFAULT_ORDER_BY, paginationSchema } from "@/core/params"
+import {
+  booleanParam,
+  DEFAULT_ORDER_BY,
+  paginatedSchema,
+  paginationSchema,
+} from "@/core/params"
 import { PHONE_MAX_LENGTH, PHONE_PATTERN } from "@/lib/phone"
 
 export const CLIENT_GENDERS = ["male", "female"] as const
@@ -19,7 +24,8 @@ export const CLIENT_SORT_FIELDS = [
 ] as const
 
 // Client tel qu'il circule dans l'app. Le téléphone absent en base revient vide (`""`) :
-// l'UI n'a pas de `null` à gérer.
+// l'UI n'a pas de `null` à gérer. Les dates arrivent en texte ISO quand le front lit l'API :
+// `coerce` les relit en `Date`.
 export const ClientSchema = z.object({
   id: z.string(),
   firstName: z.string(),
@@ -27,11 +33,26 @@ export const ClientSchema = z.object({
   phone: z.string(),
   gender: z.enum(CLIENT_GENDERS),
   isDead: z.boolean(),
-  createdAt: z.date(),
-  updatedAt: z.date(),
+  createdAt: z.coerce.date(),
+  updatedAt: z.coerce.date(),
 })
 
 export type Client = z.infer<typeof ClientSchema>
+
+// Réponses de l'API que le front valide : la page de clients de `GET /clients` et le résultat
+// de la suppression multiple.
+export const ClientCollectionSchema = paginatedSchema(ClientSchema)
+
+// Suppression multiple, client par client : les ids supprimés, et pour chaque échec son id et
+// sa raison (un message écrit pour l'utilisateur).
+export const DeleteManyClientsResultSchema = z.object({
+  success: z.array(z.string()),
+  fail: z.array(z.object({ id: z.string(), reason: z.string() })),
+})
+
+export type DeleteManyClientsResult = z.infer<
+  typeof DeleteManyClientsResultSchema
+>
 
 export const clientIdSchema = z.string().trim().min(1, "Client introuvable.")
 
@@ -93,7 +114,7 @@ export type UpdateClientDto = z.infer<typeof updateClientSchema>
 export const listClientsSchema = paginationSchema.extend({
   search: z.string().trim().max(CLIENT_SEARCH_MAX_LENGTH).default(""),
   gender: z.enum(CLIENT_GENDERS).optional(),
-  isDead: z.boolean().optional(),
+  isDead: booleanParam("Filtre « décédé » invalide.").optional(),
   orderBy: z.enum(CLIENT_SORT_FIELDS).default(DEFAULT_ORDER_BY),
 })
 
