@@ -7,6 +7,7 @@ import {
 } from "@/components/shared/Inputs/animated-form"
 import { EmailField } from "@/components/shared/Inputs/email-field"
 import { InputField } from "@/components/shared/Inputs/input-field"
+import { InputPassword } from "@/components/shared/Inputs/input-password"
 import { LUX_FIELD } from "@/components/shared/Inputs/lux-field"
 import { MIN_PASSWORD_LENGTH } from "@/lib/password-policy"
 
@@ -41,23 +42,21 @@ export function CreateAdminForm() {
       </FormItem>
 
       <FormItem>
-        <InputField
+        <InputPassword
           control={form.control}
           name="password"
           label="Mot de passe"
-          type="password"
-          autoComplete="new-password"
           placeholder={`${MIN_PASSWORD_LENGTH} caractères minimum`}
+          showStrength
           {...LUX_FIELD}
         />
       </FormItem>
 
       <FormItem>
-        <InputField
+        <InputPassword
           control={form.control}
           name="confirmPassword"
           label="Confirmer le mot de passe"
-          type="password"
           autoComplete="new-password"
           placeholder="••••••••••••"
           {...LUX_FIELD}
