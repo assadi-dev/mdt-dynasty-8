@@ -104,10 +104,36 @@
       "Bash(perl -pi -e 's/toHaveText\\\\\\(\"\\(Système|Clair|Sombre\\)\"\\\\\\)/toContainText\\(\"$1\"\\)/g' tmp-e2e/tests/prefs.e2e.ts)",
       "Bash(PORT=3100 pnpm exec playwright test tmp-e2e --project=chromium --reporter=line --grep-invert \"dernier Admin\" -g \"déconnecter|supprimer\")",
       "Bash(PORT=3100 pnpm exec playwright test tmp-e2e --project=chromium --reporter=line -g \"dernier Admin\")",
-      "Bash(grep -n \"Implémentées\\\\|employees/\\\\` \\(fiche\" .claude/rules/convention-code-metier.md)"
+      "Bash(grep -n \"Implémentées\\\\|employees/\\\\` \\(fiche\" .claude/rules/convention-code-metier.md)",
+      "Bash(npx ctx7@latest library \"TanStack Table\" \"v9 useTable tableFeatures manual server-side pagination sorting row selection\")",
+      "Bash(npx ctx7@latest docs /tanstack/table \"v9 React useTable tableFeatures rowSelectionFeature rowPaginationFeature rowSortingFeature manualPagination manualSorting rowCount state onPaginationChange table.FlexRender createColumnHelper\")",
+      "Bash(npx ctx7@latest docs /tanstack/table \"v9 React server-side manual pagination manualSorting rowCount rowSelectionFeature state.rowSelection onRowSelectionChange getRowId row.getIsSelected getToggleSelectedHandler table.getIsAllRowsSelected header.column.getToggleSortingHandler getIsSorted\")",
+      "Bash(npx ctx7@latest library Ollama \"where models are stored on macOS, OLLAMA_MODELS\")",
+      "Bash(npx ctx7@latest docs /websites/ollama \"where are models stored on macOS, change model storage location OLLAMA_MODELS\")",
+      "Bash(npx ctx7@latest library \"nuqs\" \"useQueryStates parseAsInteger parseAsStringLiteral parseAsBoolean withDefault clearOnDefault\")",
+      "Bash(npx ctx7@latest docs /47ng/nuqs \"useQueryStates multiple keys parsers parseAsInteger.withDefault parseAsStringLiteral parseAsBoolean clearOnDefault history replace setting null resets key shallow\")",
+      "Bash(grep -z \"\\\\.DS_Store$\")",
+      "Bash(xargs -0 git rm --cached --quiet)",
+      "Bash(git push *)",
+      "Bash(open -a \"Antigravity IDE\" \"/Users/assadi/Projects/Next/dynasty-8/maquette/pencil-new.pen\")",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" --max-time 3 http://localhost:3000/connexion)",
+      "Bash(grep -v \"^\\\\s*$\")",
+      "Bash(grep -n \"Feature \\\\`clients\\\\`\" -A4 CLAUDE.md)",
+      "Bash(sed -i '' 's/width: 1200, height: 760/width: 1440, height: 640/; s/deviceScaleFactor: 1.6/deviceScaleFactor: 1.4/' /private/tmp/claude-501/-Users-assadi-Projects-Next-dynasty-8/48afc9f6-48db-40bd-9c6c-c054b3253d6c/scratchpad/shot.mjs)",
+      "Bash(node /private/tmp/claude-501/-Users-assadi-Projects-Next-dynasty-8/48afc9f6-48db-40bd-9c6c-c054b3253d6c/scratchpad/shot.mjs)",
+      "Bash(cat > *)",
+      "Bash(npx ctx7@latest library \"Base UI\" \"Dialog onOpenChangeComplete unmount after exit animation\")",
+      "Bash(npx ctx7@latest docs /websites/base-ui_react \"Dialog onOpenChangeComplete called after exit animation completes; unmount content when closed\")",
+      "Bash(mv components/shared/Modals/ModalContext.tsx components/shared/Modals/modal-context.tsx)",
+      "Bash(mv components/shared/Modals/ModalProvider.tsx components/shared/Modals/modal-provider.tsx)",
+      "Bash(mv components/shared/Modals/ConfirmModalContent.tsx components/shared/Modals/confirm-modal-content.tsx)",
+      "Bash(mv hooks/useModalController.ts hooks/use-modal-controller.ts)",
+      "Bash(node /private/tmp/claude-501/-Users-assadi-Projects-Next-dynasty-8/48afc9f6-48db-40bd-9c6c-c054b3253d6c/scratchpad/shoot.mjs)",
+      "Bash(sed -i '' 's#/Users/assadi/Projects/Next/dynasty-8/node_modules/playwright/index.mjs#/Users/assadi/Projects/Next/dynasty-8/node_modules/@playwright/test/index.mjs#' /private/tmp/claude-501/-Users-assadi-Projects-Next-dynasty-8/48afc9f6-48db-40bd-9c6c-c054b3253d6c/scratchpad/shoot.mjs)"
     ],
     "additionalDirectories": [
-      "/Users/assadi/Projects/Next/dynasty-8"
+      "/Users/assadi/Projects/Next/dynasty-8",
+      "/Users/assadi/Projects/Next/dynasty-8/maquette/decisions"
     ]
   }
 }

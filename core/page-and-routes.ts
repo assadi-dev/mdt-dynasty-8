@@ -47,20 +47,20 @@ export const APP_PAGES = {
   }),
   availability: {
     label: "Disponibilités",
-    path: "/dashboard/availability",
+    path: "/availability",
     description: "Disponibilités",
     icon: CalendarDays,
   },
 
   trombinoscope: {
     label: "Trombinoscope",
-    path: "/dashboard/trombinoscope",
+    path: "/trombinoscope",
     description: "Trombinoscope",
     icon: Users,
   },
   properties: {
     label: "Biens",
-    path: "/dashboard/properties",
+    path: "/properties",
     description: "Biens",
     icon: Home,
   },
@@ -76,7 +76,7 @@ export const APP_PAGES = {
   },
   saleLocations: {
     label: "Locations - Ventes",
-    path: "/dashboard/sales-locations",
+    path: "/sales-locations",
     description: "Locations - Ventes",
   },
   employees: {
