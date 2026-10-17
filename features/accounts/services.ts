@@ -4,6 +4,7 @@ import { Conflict } from "@/core/http/http-errors"
 import { RolesServicesImpl } from "@/features/roles/services"
 import {
   ForbiddenError,
+  InvalidPasswordError,
   UnauthenticatedError,
   ValidationError,
 } from "@/lib/errors"
@@ -24,6 +25,15 @@ function isBlockedFactory(user: AuthSessionPayload["user"], now = new Date()) {
 // Mot de passe temporaire : 20 caractères alphanumériques, source cryptographique.
 function temporaryPasswordFactory() {
   return generateRandomString(20, "a-z", "A-Z", "0-9")
+}
+
+// Session ouverte d'un compte actif, sinon UnauthenticatedError.
+async function requireActiveSession() {
+  const session = await AccountsReadRepositoriesImpl.findCurrentSession()
+  if (!session || isBlockedFactory(session.user)) {
+    throw new UnauthenticatedError()
+  }
+  return session
 }
 
 export const AccountsServicesImpl: AccountsServices = {
@@ -82,5 +92,36 @@ export const AccountsServicesImpl: AccountsServices = {
       result.data.password ?? temporaryPassword!
     )
     return { email: result.data.email, temporaryPassword }
+  },
+
+  async getMyAccount() {
+    const session = await requireActiveSession()
+    return {
+      memberSince: session.user.createdAt,
+      lastSignInAt: session.session.createdAt,
+      passwordChangedAt:
+        await AccountsReadRepositoriesImpl.findPasswordChangedAt(
+          session.user.id
+        ),
+    }
+  },
+
+  async changeEmail(dto) {
+    const result = accountsValidator.validateChangeEmail(dto)
+    if (!result.success) throw new ValidationError(result.error)
+    const currentUser = await AccountsServicesImpl.requireUser()
+    const { newEmail, currentPassword } = result.data
+    if (newEmail === currentUser.email.toLowerCase()) {
+      throw new Conflict("C'est déjà l'adresse e-mail de votre compte.")
+    }
+    // Le mot de passe d'abord : sans lui, on ne révèle pas si une adresse est déjà prise.
+    const passwordIsValid =
+      await AccountsReadRepositoriesImpl.verifyCurrentPassword(currentPassword)
+    if (!passwordIsValid) throw new InvalidPasswordError()
+    if (await AccountsReadRepositoriesImpl.existsByEmail(newEmail)) {
+      throw new Conflict("Cette adresse e-mail est déjà utilisée.")
+    }
+    await AccountsWriteRepositoriesImpl.updateEmail(currentUser.id, newEmail)
+    return { email: newEmail }
   },
 }

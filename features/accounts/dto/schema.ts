@@ -18,6 +18,26 @@ export const CurrentUserSchema = z.object({
 
 export type CurrentUser = z.infer<typeof CurrentUserSchema>
 
+// Ce que la page « Mon profil » lit du compte connecté, en plus de `CurrentUser`.
+export const MyAccountSchema = z.object({
+  memberSince: z.date(),
+  // Début de la session courante : l'app ne garde pas d'historique des connexions.
+  lastSignInAt: z.date(),
+  // null : jamais changé depuis la création du compte (ou compte sans mot de passe).
+  passwordChangedAt: z.date().nullable(),
+})
+
+export type MyAccount = z.infer<typeof MyAccountSchema>
+
+// Changement d'email du compte connecté : effet immédiat, sans lien de confirmation (l'app
+// n'envoie pas d'email). Le mot de passe actuel est redemandé.
+export const changeEmailSchema = z.object({
+  newEmail: z.email(EMAIL_INVALID_MESSAGE).toLowerCase(),
+  currentPassword: z.string().min(1, "Saisissez votre mot de passe actuel."),
+})
+
+export type ChangeEmailDto = z.infer<typeof changeEmailSchema>
+
 export const bootstrapAdminSchema = z.object({
   name: z.string().trim().min(1),
   email: z.email(EMAIL_INVALID_MESSAGE).toLowerCase(),

@@ -1,6 +1,11 @@
 import type { Permission } from "@/features/roles/entities/permissions"
 
-import type { BootstrapAdminDto, CurrentUser } from "../dto/schema"
+import type {
+  BootstrapAdminDto,
+  ChangeEmailDto,
+  CurrentUser,
+  MyAccount,
+} from "../dto/schema"
 
 export type AccountsServices = {
   // null si pas de session, compte archivé ou bloqué.
@@ -16,4 +21,9 @@ export type AccountsServices = {
   bootstrapAdmin(
     dto: BootstrapAdminDto
   ): Promise<{ email: string; temporaryPassword: string | null }>
+  // Infos du compte connecté pour « Mon profil ». Lève UnauthenticatedError.
+  getMyAccount(): Promise<MyAccount>
+  // Change l'email du compte connecté, mot de passe actuel redemandé. Lève
+  // ValidationError, InvalidPasswordError, Conflict (déjà utilisé / inchangé).
+  changeEmail(dto: ChangeEmailDto): Promise<{ email: string }>
 }

@@ -63,3 +63,40 @@ describe("validateBootstrapAdmin", () => {
     expect(result.success).toBe(false)
   })
 })
+
+describe("validateChangeEmail", () => {
+  test("normalise la casse de la nouvelle adresse", () => {
+    const result = accountsValidator.validateChangeEmail({
+      newEmail: "Nouvelle@Dynasty8.us",
+      currentPassword: "x",
+    })
+    expect(result.success).toBe(true)
+    expect(result.data?.newEmail).toBe("nouvelle@dynasty8.us")
+  })
+
+  test("refuse une adresse mal formée, en français", () => {
+    const result = accountsValidator.validateChangeEmail({
+      newEmail: "nouvelle",
+      currentPassword: "x",
+    })
+    expect(result.success).toBe(false)
+    expect(result.error?.issues[0].message).toBe("Adresse email invalide.")
+  })
+
+  test("exige le mot de passe actuel, sans le modifier", () => {
+    const empty = accountsValidator.validateChangeEmail({
+      newEmail: "a@b.fr",
+      currentPassword: "",
+    })
+    expect(empty.success).toBe(false)
+    expect(empty.error?.issues[0].message).toBe(
+      "Saisissez votre mot de passe actuel."
+    )
+
+    const spaced = accountsValidator.validateChangeEmail({
+      newEmail: "a@b.fr",
+      currentPassword: " mot de passe ",
+    })
+    expect(spaced.data?.currentPassword).toBe(" mot de passe ")
+  })
+})

@@ -1,3 +1,7 @@
+import { eq } from "drizzle-orm"
+
+import { db } from "@/db"
+import { user } from "@/db/schemas"
 import type { UserSqlInfer } from "@/db/schemas"
 import { auth } from "@/lib/auth"
 
@@ -20,5 +24,11 @@ export const AccountsWriteRepositoriesImpl: IAccountsWriteRepository = {
       password: hash,
     })
     return created as UserSqlInfer
+  },
+
+  // Le compte « credential » est lié par l'identifiant de l'utilisateur (`accountId`), pas
+  // par l'email : rien d'autre à mettre à jour. Les sessions restent ouvertes.
+  async updateEmail(userId, email) {
+    await db.update(user).set({ email }).where(eq(user.id, userId))
   },
 }

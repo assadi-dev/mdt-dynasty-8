@@ -2,10 +2,14 @@ import { and, count, eq, isNull } from "drizzle-orm"
 import { headers } from "next/headers"
 
 import { db } from "@/db"
-import { roles, user } from "@/db/schemas"
+import { account, roles, user } from "@/db/schemas"
 import { auth } from "@/lib/auth"
+import { isAPIError } from "better-auth/api"
 
 import type { IAccountsReadRepository } from "../entities/repository"
+
+// Code du refus de `verifyPassword` (Better Auth) quand le mot de passe est faux.
+const INVALID_PASSWORD_CODE = "INVALID_PASSWORD"
 
 export const AccountsReadRepositoriesImpl: IAccountsReadRepository = {
   async findCurrentSession() {
@@ -29,6 +33,43 @@ export const AccountsReadRepositoriesImpl: IAccountsReadRepository = {
       .from(user)
       .innerJoin(roles, eq(user.roleId, roles.id))
       .where(and(eq(roles.kind, "system"), isNull(roles.deletedAt)))
+      .limit(1)
+    return row !== undefined
+  },
+
+  // Même vérification (hachage compris) que le changement de mot de passe de Better Auth.
+  // Appel serveur direct : la limite de requêtes des routes HTTP ne s'y applique pas.
+  async verifyCurrentPassword(password) {
+    try {
+      await auth.api.verifyPassword({
+        body: { password },
+        headers: await headers(),
+      })
+      return true
+    } catch (error) {
+      if (isAPIError(error) && error.body?.code === INVALID_PASSWORD_CODE) {
+        return false
+      }
+      throw error
+    }
+  },
+
+  async findPasswordChangedAt(userId) {
+    const [row] = await db
+      .select({ updatedAt: account.updatedAt })
+      .from(account)
+      .where(
+        and(eq(account.userId, userId), eq(account.providerId, "credential"))
+      )
+      .limit(1)
+    return row?.updatedAt ?? null
+  },
+
+  async existsByEmail(email) {
+    const [row] = await db
+      .select({ id: user.id })
+      .from(user)
+      .where(eq(user.email, email))
       .limit(1)
     return row !== undefined
   },

@@ -6,6 +6,7 @@ import type { Role } from "@/features/roles/dto/schema"
 import { RolesServicesImpl } from "@/features/roles/services"
 import {
   ForbiddenError,
+  InvalidPasswordError,
   UnauthenticatedError,
   ValidationError,
 } from "@/lib/errors"
@@ -20,10 +21,16 @@ vi.mock("../repositories/read", () => ({
     findCurrentSession: vi.fn(),
     countByRoleId: vi.fn(),
     existsWithSystemRole: vi.fn(),
+    verifyCurrentPassword: vi.fn(),
+    findPasswordChangedAt: vi.fn(),
+    existsByEmail: vi.fn(),
   },
 }))
 vi.mock("../repositories/write", () => ({
-  AccountsWriteRepositoriesImpl: { createWithPassword: vi.fn() },
+  AccountsWriteRepositoriesImpl: {
+    createWithPassword: vi.fn(),
+    updateEmail: vi.fn(),
+  },
 }))
 // Les repositories des rôles touchent `@/db` : on les isole aussi.
 vi.mock("@/features/roles/repositories/read", () => ({
@@ -219,5 +226,112 @@ describe("hasAdminAccount", () => {
     read.existsWithSystemRole.mockResolvedValue(true)
     await AccountsServicesImpl.hasAdminAccount()
     expect(read.findCurrentSession).not.toHaveBeenCalled()
+  })
+})
+
+describe("getMyAccount", () => {
+  test("UnauthenticatedError sans session, ou pour un compte bloqué", async () => {
+    read.findCurrentSession.mockResolvedValue(null)
+    await expect(AccountsServicesImpl.getMyAccount()).rejects.toBeInstanceOf(
+      UnauthenticatedError
+    )
+
+    read.findCurrentSession.mockResolvedValue(session({ banned: true }))
+    await expect(AccountsServicesImpl.getMyAccount()).rejects.toBeInstanceOf(
+      UnauthenticatedError
+    )
+  })
+
+  test("renvoie l'ancienneté, la session courante et le dernier changement de mot de passe", async () => {
+    const createdAt = new Date("2025-03-14T10:00:00Z")
+    const signedInAt = new Date("2026-10-17T09:42:00Z")
+    const changedAt = new Date("2026-07-01T08:00:00Z")
+    const payload = session({ createdAt })
+    payload.session = { createdAt: signedInAt } as AuthSessionPayload["session"]
+    read.findCurrentSession.mockResolvedValue(payload)
+    read.findPasswordChangedAt.mockResolvedValue(changedAt)
+
+    expect(await AccountsServicesImpl.getMyAccount()).toEqual({
+      memberSince: createdAt,
+      lastSignInAt: signedInAt,
+      passwordChangedAt: changedAt,
+    })
+    expect(read.findPasswordChangedAt).toHaveBeenCalledWith("user-id")
+  })
+})
+
+describe("changeEmail", () => {
+  const dto = {
+    newEmail: "Nouvelle@Dynasty8.us",
+    currentPassword: "secret-123",
+  }
+
+  beforeEach(() => {
+    read.findCurrentSession.mockResolvedValue(session())
+    read.verifyCurrentPassword.mockResolvedValue(true)
+    read.existsByEmail.mockResolvedValue(false)
+  })
+
+  test("ValidationError pour un email invalide ou un mot de passe vide", async () => {
+    await expect(
+      AccountsServicesImpl.changeEmail({ ...dto, newEmail: "nope" })
+    ).rejects.toBeInstanceOf(ValidationError)
+    await expect(
+      AccountsServicesImpl.changeEmail({ ...dto, currentPassword: "" })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(write.updateEmail).not.toHaveBeenCalled()
+  })
+
+  test("UnauthenticatedError sans session", async () => {
+    read.findCurrentSession.mockResolvedValue(null)
+    await expect(AccountsServicesImpl.changeEmail(dto)).rejects.toBeInstanceOf(
+      UnauthenticatedError
+    )
+  })
+
+  test("Conflict si l'adresse est celle du compte, sans vérifier le mot de passe", async () => {
+    await expect(
+      AccountsServicesImpl.changeEmail({
+        ...dto,
+        newEmail: "DOMINIC.weston@dynasty8.us",
+      })
+    ).rejects.toBeInstanceOf(Conflict)
+    expect(read.verifyCurrentPassword).not.toHaveBeenCalled()
+  })
+
+  test("InvalidPasswordError si le mot de passe est faux : rien n'est écrit", async () => {
+    read.verifyCurrentPassword.mockResolvedValue(false)
+    await expect(AccountsServicesImpl.changeEmail(dto)).rejects.toBeInstanceOf(
+      InvalidPasswordError
+    )
+    expect(write.updateEmail).not.toHaveBeenCalled()
+  })
+
+  test("le mot de passe est contrôlé avant l'existence de l'adresse", async () => {
+    read.verifyCurrentPassword.mockResolvedValue(false)
+    read.existsByEmail.mockResolvedValue(true)
+    await expect(AccountsServicesImpl.changeEmail(dto)).rejects.toBeInstanceOf(
+      InvalidPasswordError
+    )
+    expect(read.existsByEmail).not.toHaveBeenCalled()
+  })
+
+  test("Conflict si l'adresse appartient déjà à un autre compte", async () => {
+    read.existsByEmail.mockResolvedValue(true)
+    await expect(AccountsServicesImpl.changeEmail(dto)).rejects.toBeInstanceOf(
+      Conflict
+    )
+    expect(write.updateEmail).not.toHaveBeenCalled()
+  })
+
+  test("enregistre l'adresse en minuscules et la renvoie", async () => {
+    expect(await AccountsServicesImpl.changeEmail(dto)).toEqual({
+      email: "nouvelle@dynasty8.us",
+    })
+    expect(read.verifyCurrentPassword).toHaveBeenCalledWith("secret-123")
+    expect(write.updateEmail).toHaveBeenCalledWith(
+      "user-id",
+      "nouvelle@dynasty8.us"
+    )
   })
 })
