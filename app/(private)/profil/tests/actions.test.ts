@@ -10,12 +10,14 @@ import {
 import { z } from "zod"
 
 const changeEmail = vi.hoisted(() => vi.fn())
+const signOutEverywhere = vi.hoisted(() => vi.fn())
+const deleteMyAccount = vi.hoisted(() => vi.fn())
 const updateMyProfile = vi.hoisted(() => vi.fn())
 const listMyActivities = vi.hoisted(() => vi.fn())
 const getMyActivitySummary = vi.hoisted(() => vi.fn())
 
 vi.mock("@/features/accounts/services", () => ({
-  AccountsServicesImpl: { changeEmail },
+  AccountsServicesImpl: { changeEmail, signOutEverywhere, deleteMyAccount },
 }))
 vi.mock("@/features/employees/services", () => ({
   EmployeesServicesImpl: { updateMyProfile },
@@ -29,6 +31,8 @@ import {
   listActivitiesAction,
 } from "../services/activities-action"
 import { changeEmailAction } from "../services/change-email-action"
+import { deleteAccountAction } from "../services/delete-account-action"
+import { signOutEverywhereAction } from "../services/sign-out-everywhere-action"
 import { updateProfileAction } from "../services/update-profile-action"
 
 const SESSION_EXPIRED = "Votre session a expiré. Reconnectez-vous."
@@ -84,6 +88,71 @@ describe("changeEmailAction", () => {
   test("une autre erreur remonte (erreur serveur)", async () => {
     changeEmail.mockRejectedValue(new Error("base injoignable"))
     await expect(changeEmailAction(dto)).rejects.toThrow("base injoignable")
+  })
+})
+
+describe("signOutEverywhereAction", () => {
+  test("réussite, session expirée", async () => {
+    signOutEverywhere.mockResolvedValue(undefined)
+    expect(await signOutEverywhereAction()).toEqual({ ok: true })
+
+    signOutEverywhere.mockRejectedValue(new UnauthenticatedError())
+    expect(await signOutEverywhereAction()).toEqual({
+      ok: false,
+      message: SESSION_EXPIRED,
+    })
+  })
+
+  test("une autre erreur remonte", async () => {
+    signOutEverywhere.mockRejectedValue(new Error("boom"))
+    await expect(signOutEverywhereAction()).rejects.toThrow("boom")
+  })
+})
+
+describe("deleteAccountAction", () => {
+  const dto = { currentPassword: "secret" }
+
+  test("réussite", async () => {
+    deleteMyAccount.mockResolvedValue(undefined)
+    expect(await deleteAccountAction(dto)).toEqual({ ok: true })
+    expect(deleteMyAccount).toHaveBeenCalledWith(dto)
+  })
+
+  test("les refus métier reviennent en message", async () => {
+    deleteMyAccount.mockRejectedValue(new InvalidPasswordError())
+    expect(await deleteAccountAction(dto)).toEqual({
+      ok: false,
+      message: "Mot de passe actuel incorrect.",
+    })
+
+    deleteMyAccount.mockRejectedValue(
+      new Conflict("Le dernier compte Admin ne peut pas être supprimé.")
+    )
+    expect(await deleteAccountAction(dto)).toEqual({
+      ok: false,
+      message: "Le dernier compte Admin ne peut pas être supprimé.",
+    })
+
+    deleteMyAccount.mockRejectedValue(
+      validationError("Saisissez votre mot de passe actuel.")
+    )
+    expect(await deleteAccountAction(dto)).toEqual({
+      ok: false,
+      message: "Saisissez votre mot de passe actuel.",
+    })
+  })
+
+  test("session expirée : message dédié", async () => {
+    deleteMyAccount.mockRejectedValue(new UnauthenticatedError())
+    expect(await deleteAccountAction(dto)).toEqual({
+      ok: false,
+      message: SESSION_EXPIRED,
+    })
+  })
+
+  test("une autre erreur remonte", async () => {
+    deleteMyAccount.mockRejectedValue(new Error("boom"))
+    await expect(deleteAccountAction(dto)).rejects.toThrow("boom")
   })
 })
 

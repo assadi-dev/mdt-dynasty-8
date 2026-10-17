@@ -45,6 +45,7 @@ function renderTabs(searchParams = "") {
         profile={profile}
         profileUpdatedLabel="28 sept. 2026"
         passwordAgeLabel="Jamais modifié depuis la création du compte."
+        isAdmin={false}
       />
     </NuqsTestingAdapter>
   )
@@ -54,27 +55,31 @@ beforeEach(() => {
   onUrlUpdate = vi.fn()
 })
 
-test("trois onglets ; « Informations personnelles » est ouvert par défaut", () => {
+test("quatre onglets ; « Informations personnelles » est ouvert par défaut", async () => {
   renderTabs()
   const tabs = screen.getAllByRole("tab")
   expect(tabs.map((tab) => tab.textContent)).toEqual([
     "Informations personnelles",
     "Sécurité",
     "Mes activités",
+    "Préférences",
   ])
   expect(
     screen.getByRole("tab", { name: "Informations personnelles" })
   ).toHaveAttribute("aria-selected", "true")
-  expect(screen.getByLabelText("Prénom")).toBeVisible()
+  // Le panneau apparaît en fondu : visible une fois l'animation d'entrée jouée.
+  await waitFor(() => expect(screen.getByLabelText("Prénom")).toBeVisible())
 })
 
-test("l'onglet de l'URL est ouvert au chargement", () => {
+test("l'onglet de l'URL est ouvert au chargement", async () => {
   renderTabs("?onglet=securite")
   expect(screen.getByRole("tab", { name: "Sécurité" })).toHaveAttribute(
     "aria-selected",
     "true"
   )
-  expect(screen.getByLabelText("Nouvelle adresse e-mail")).toBeVisible()
+  await waitFor(() =>
+    expect(screen.getByLabelText("Nouvelle adresse e-mail")).toBeVisible()
+  )
   expect(
     screen.getByLabelText("Confirmer le nouveau mot de passe")
   ).toBeVisible()

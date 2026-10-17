@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 
+import { RevealItem } from "@/components/shared/Motion/reveal"
 import {
   Select,
   SelectContent,
@@ -31,7 +32,10 @@ export function ActivitiesPanel({ userId }: { userId: string }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <RevealItem
+        as="header"
+        className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"
+      >
         <div className="flex flex-col gap-1">
           <h2 className="text-base font-semibold text-lux-cream">
             Journal d&apos;activité
@@ -64,17 +68,21 @@ export function ActivitiesPanel({ userId }: { userId: string }) {
             ))}
           </SelectContent>
         </Select>
-      </header>
+      </RevealItem>
 
-      <ActivityKpis userId={userId} period={period} />
+      <RevealItem>
+        <ActivityKpis userId={userId} period={period} />
+      </RevealItem>
 
-      <ActivityFeed
-        userId={userId}
-        filters={{ type, search, period }}
-        searchInput={searchInput}
-        onSearchInputChange={setSearchInput}
-        onTypeChange={setType}
-      />
+      <RevealItem>
+        <ActivityFeed
+          userId={userId}
+          filters={{ type, search, period }}
+          searchInput={searchInput}
+          onSearchInputChange={setSearchInput}
+          onTypeChange={setType}
+        />
+      </RevealItem>
     </div>
   )
 }

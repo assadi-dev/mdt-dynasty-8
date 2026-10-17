@@ -44,4 +44,11 @@ export interface IAccountsWriteRepository {
   ): Promise<UserSqlInfer>
   updateEmail(userId: string, email: string): Promise<void>
   updateName(userId: string, name: string): Promise<void>
+  // Révoque toutes les sessions du compte connecté (appareil courant compris) et retire le
+  // cookie de ce navigateur.
+  revokeAllSessions(): Promise<void>
+  // Supprime le compte de la base (sessions et mots de passe suivent) et archive sa fiche
+  // employé (`deletedAt`) ; la fiche perd son lien `userId`. Une seule transaction. Retire
+  // ensuite le cookie de session de ce navigateur.
+  deleteAccount(userId: string): Promise<void>
 }

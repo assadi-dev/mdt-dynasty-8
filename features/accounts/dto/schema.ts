@@ -41,6 +41,14 @@ export const changeEmailSchema = z.object({
 
 export type ChangeEmailDto = z.infer<typeof changeEmailSchema>
 
+// Suppression du compte connecté : le mot de passe actuel est redemandé (une session volée
+// ne suffit pas à détruire le compte).
+export const deleteMyAccountSchema = z.object({
+  currentPassword: z.string().min(1, "Saisissez votre mot de passe actuel."),
+})
+
+export type DeleteMyAccountDto = z.infer<typeof deleteMyAccountSchema>
+
 // Premier Admin : son compte (email, mot de passe) et sa fiche employé, créés ensemble. Le
 // compte est toujours rattaché à un employé ; `user.name` en est déduit (« prénom nom »).
 export const bootstrapAdminSchema = z.object({

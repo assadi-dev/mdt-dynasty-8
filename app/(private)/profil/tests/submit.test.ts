@@ -4,16 +4,24 @@ import { beforeEach, describe, expect, test, vi } from "vitest"
 const updateProfileAction = vi.hoisted(() => vi.fn())
 const changeEmailAction = vi.hoisted(() => vi.fn())
 const changePassword = vi.hoisted(() => vi.fn())
+const signOutEverywhereAction = vi.hoisted(() => vi.fn())
+const deleteAccountAction = vi.hoisted(() => vi.fn())
 
 vi.mock("../services/update-profile-action", () => ({ updateProfileAction }))
 vi.mock("../services/change-email-action", () => ({ changeEmailAction }))
+vi.mock("../services/sign-out-everywhere-action", () => ({
+  signOutEverywhereAction,
+}))
+vi.mock("../services/delete-account-action", () => ({ deleteAccountAction }))
 vi.mock("@/lib/auth-client", () => ({ authClient: { changePassword } }))
 
 import {
   changePasswordErrorMessage,
   submitEmailChange,
+  submitAccountDeletion,
   submitPasswordChange,
   submitPersonalInfo,
+  submitSignOutEverywhere,
 } from "../services/submit"
 
 const GENERIC = "Enregistrement impossible. Réessayez dans un instant."
@@ -53,6 +61,35 @@ describe("submitPersonalInfo / submitEmailChange", () => {
     expect(await submitEmailChange(email)).toEqual({
       ok: false,
       message: GENERIC,
+    })
+  })
+})
+
+describe("submitSignOutEverywhere / submitAccountDeletion", () => {
+  test("relaient le résultat de la server action", async () => {
+    signOutEverywhereAction.mockResolvedValue({ ok: true })
+    deleteAccountAction.mockResolvedValue({
+      ok: false,
+      message: "Mot de passe actuel incorrect.",
+    })
+    expect(await submitSignOutEverywhere()).toEqual({ ok: true })
+    expect(await submitAccountDeletion({ currentPassword: "x" })).toEqual({
+      ok: false,
+      message: "Mot de passe actuel incorrect.",
+    })
+    expect(deleteAccountAction).toHaveBeenCalledWith({ currentPassword: "x" })
+  })
+
+  test("une action qui lève devient un message lisible", async () => {
+    signOutEverywhereAction.mockRejectedValue(new Error("base injoignable"))
+    deleteAccountAction.mockRejectedValue(new Error("base injoignable"))
+    expect(await submitSignOutEverywhere()).toEqual({
+      ok: false,
+      message: "Déconnexion impossible. Réessayez dans un instant.",
+    })
+    expect(await submitAccountDeletion({ currentPassword: "x" })).toEqual({
+      ok: false,
+      message: "Suppression impossible. Réessayez dans un instant.",
     })
   })
 })

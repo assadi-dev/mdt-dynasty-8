@@ -9,6 +9,7 @@ import {
   LUX_FIELD,
 } from "@/components/shared/Inputs/lux-field"
 import { ServerErrorAlert } from "@/components/shared/Inputs/server-error-alert"
+import { RevealItem } from "@/components/shared/Motion/reveal"
 import { Button } from "@/components/ui/button"
 import type { EmployeeProfile } from "@/features/employees/dto/schema"
 import { birthDatePickerBounds } from "@/lib/iso-date"
@@ -26,12 +27,12 @@ function FieldGroup({
   children: React.ReactNode
 }) {
   return (
-    <fieldset className="flex flex-col gap-4">
+    <RevealItem as="fieldset" className="flex flex-col gap-4">
       <legend className="mb-4 text-[11px] font-semibold tracking-widest text-lux-text-dim uppercase">
         {title}
       </legend>
       {children}
-    </fieldset>
+    </RevealItem>
   )
 }
 
@@ -108,7 +109,7 @@ export function PersonalInfoForm({
           </p>
         </FieldGroup>
 
-        <div className="flex flex-col-reverse gap-3 border-t border-lux-cream/12 pt-5 sm:flex-row sm:items-center sm:justify-between">
+        <RevealItem className="flex flex-col-reverse gap-3 border-t border-lux-cream/12 pt-5 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-lux-text-dim">
             Dernière modification le {updatedAtLabel}
           </p>
@@ -131,7 +132,7 @@ export function PersonalInfoForm({
               {isSubmitting ? "Enregistrement…" : "Enregistrer"}
             </Button>
           </div>
-        </div>
+        </RevealItem>
       </form>
     </SectionCard>
   )

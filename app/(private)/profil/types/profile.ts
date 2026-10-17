@@ -1,6 +1,9 @@
 import { z } from "zod"
 
-import { changeEmailSchema } from "@/features/accounts/dto/schema"
+import {
+  changeEmailSchema,
+  deleteMyAccountSchema,
+} from "@/features/accounts/dto/schema"
 import { updateMyProfileSchema } from "@/features/employees/dto/schema"
 import {
   MIN_PASSWORD_LENGTH,
@@ -8,7 +11,12 @@ import {
 } from "@/lib/password-policy"
 
 // Onglets de la page, dans l'ordre d'affichage ; `onglet` dans l'URL.
-export const PROFILE_TABS = ["informations", "securite", "activites"] as const
+export const PROFILE_TABS = [
+  "informations",
+  "securite",
+  "activites",
+  "preferences",
+] as const
 export type ProfileTab = (typeof PROFILE_TABS)[number]
 export const DEFAULT_PROFILE_TAB: ProfileTab = "informations"
 export const PROFILE_TAB_PARAM = "onglet"
@@ -56,3 +64,16 @@ export const changePasswordSchema = z
     message: "Le nouveau mot de passe doit différer de l'actuel.",
   })
 export type ChangePasswordValues = z.infer<typeof changePasswordSchema>
+
+// Suppression du compte : même DTO que le serveur (le mot de passe actuel est redemandé).
+export const deleteAccountFormSchema = deleteMyAccountSchema
+export type DeleteAccountValues = z.infer<typeof deleteAccountFormSchema>
+
+// Thème de l'interface : « system » suit le réglage de l'appareil. Les valeurs sont celles
+// de `next-themes` (`useTheme`), qui garde le choix dans le navigateur.
+export const THEME_OPTIONS = [
+  { value: "system", label: "Système" },
+  { value: "light", label: "Clair" },
+  { value: "dark", label: "Sombre" },
+] as const
+export type ThemeChoice = (typeof THEME_OPTIONS)[number]["value"]

@@ -145,7 +145,8 @@ besoin, jamais de dossier vide.
   Locations - Ventes (tableau avec tri, colonnes masquables, filtres), Clients, Disponibilités.
 - **Gestion de l'entreprise** : Employés, Comptabilité, Fournitures, Fourrière.
 - **Administration** : Comptes, Rôles & permissions, Journal d'audit.
-- **Mon profil** : infos, sécurité, activités.
+- **Mon profil** : infos, sécurité, activités, préférences (thème, déconnexion de tous les
+  appareils, suppression de son compte).
 
 ### RBAC — règles décidées
 
@@ -207,8 +208,10 @@ besoin, jamais de dossier vide.
   **Compte** = son login optionnel (0..1) ; un compte est toujours rattaché à un employé
   (`employees.userId`). Le grade n'est pas sur la fiche : c'est le rôle du compte lié. Login = email en minuscules ; convention des comptes employés : `prenom.nom@dynasty8.us`.
 - **Bloquer** (action normale) : motif + durée obligatoires, déblocage auto, coupe les sessions.
-- **Supprimer** = archiver + anonymiser : identité/login/mdp effacés ; ventes, biens, clients
+- **Supprimer** (par un administrateur) = archiver + anonymiser : identité/login/mdp effacés ; ventes, biens, clients
   et journal d'audit conservés et rattachés à « Compte supprimé #000X ».
+  **Se supprimer soi-même** (Mon profil › Préférences, mot de passe redemandé) : le compte
+  disparaît de la base, la fiche employé est archivée (`deletedAt`) ; le dernier Admin ne le peut pas.
 - **Mot de passe** : l'admin ne le choisit jamais ; mot de passe temporaire généré, affiché
   une fois. Aucun changement forcé : le titulaire peut le changer, rien ne l'y oblige.
 - Toute action sensible écrit dans le **journal d'audit**.

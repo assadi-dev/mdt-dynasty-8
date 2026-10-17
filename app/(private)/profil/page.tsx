@@ -43,6 +43,7 @@ export default async function ProfilPage() {
         profile={profile}
         profileUpdatedLabel={view.profileUpdatedLabel}
         passwordAgeLabel={view.passwordAgeLabel}
+        isAdmin={currentUser.role?.kind === "system"}
       />
     </div>
   )

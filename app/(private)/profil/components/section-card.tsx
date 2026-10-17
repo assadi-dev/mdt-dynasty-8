@@ -1,8 +1,10 @@
 import type { LucideIcon } from "lucide-react"
 
+import { RevealItem } from "@/components/shared/Motion/reveal"
 import { cn } from "@/lib/utils"
 
 // Carte de section de la page : pastille d'icône or, titre, description, puis le contenu.
+// Elle entre dans la cascade du panneau d'onglet qui la porte (`Reveal`).
 export function SectionCard({
   icon: Icon,
   title,
@@ -17,7 +19,8 @@ export function SectionCard({
   children: React.ReactNode
 }) {
   return (
-    <section
+    <RevealItem
+      as="section"
       aria-label={title}
       className={cn(
         "flex flex-col gap-6 rounded-2xl border border-lux-cream/12 bg-lux-surface-1 p-5 md:p-6",
@@ -39,6 +42,6 @@ export function SectionCard({
         </div>
       </header>
       {children}
-    </section>
+    </RevealItem>
   )
 }

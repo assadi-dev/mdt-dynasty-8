@@ -78,6 +78,9 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
   verrouiller si besoin (hook `databaseHooks.user.update`).
 - **Suppression d'un compte** (pas encore implémentée) : délier `userId` ET supprimer la fiche
   en douce, dans la même opération du service.
+- **Suppression de son propre compte** (« Mon profil › Préférences ») : le compte est supprimé
+  de la base et la fiche est archivée (`deletedAt`, `userId` à null), en une transaction ;
+  le dernier Admin en est empêché. La fiche garde son identité (cf. `profil.md`).
 - **Anonymisation** : « archiver + anonymiser » est défini pour le compte ; la fiche, elle, est
   seulement supprimée en douce (identité, IBAN et téléphone restent). À trancher.
 - **IBAN** : stocké en clair, non validé (format, clé de contrôle). « Mon profil » l'affiche à

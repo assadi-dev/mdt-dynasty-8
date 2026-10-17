@@ -142,6 +142,35 @@ export const AccountsServicesImpl: AccountsServices = {
     return { email: newEmail }
   },
 
+  async signOutEverywhere() {
+    await AccountsServicesImpl.requireUser()
+    await AccountsWriteRepositoriesImpl.revokeAllSessions()
+  },
+
+  async deleteMyAccount(dto) {
+    const result = accountsValidator.validateDeleteMyAccount(dto)
+    if (!result.success) throw new ValidationError(result.error)
+    const currentUser = await AccountsServicesImpl.requireUser()
+    // Règle « dernier Admin » : le dernier compte du rôle système ne disparaît pas, sinon
+    // plus personne ne gère l'application. Vérifiée avant le mot de passe : elle ne dépend
+    // que du compte lui-même et évite de faire saisir un secret pour rien.
+    const { role } = currentUser
+    if (
+      role?.kind === "system" &&
+      (await AccountsReadRepositoriesImpl.countByRoleId(role.id)) <= 1
+    ) {
+      throw new Conflict(
+        "Vous êtes le seul Admin : le dernier compte Admin ne peut pas être supprimé."
+      )
+    }
+    const passwordIsValid =
+      await AccountsReadRepositoriesImpl.verifyCurrentPassword(
+        result.data.currentPassword
+      )
+    if (!passwordIsValid) throw new InvalidPasswordError()
+    await AccountsWriteRepositoriesImpl.deleteAccount(currentUser.id)
+  },
+
   async syncMyAccountName(person) {
     const currentUser = await AccountsServicesImpl.requireUser()
     await AccountsWriteRepositoriesImpl.updateName(

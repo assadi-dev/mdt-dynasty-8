@@ -32,6 +32,8 @@ vi.mock("../repositories/write", () => ({
     createWithPassword: vi.fn(),
     updateEmail: vi.fn(),
     updateName: vi.fn(),
+    revokeAllSessions: vi.fn(),
+    deleteAccount: vi.fn(),
   },
 }))
 // Les repositories des rôles touchent `@/db` : on les isole aussi.
@@ -56,6 +58,14 @@ vi.mock("@/features/roles/services", async (importOriginal) => {
 const read = vi.mocked(AccountsReadRepositoriesImpl)
 const write = vi.mocked(AccountsWriteRepositoriesImpl)
 const roles = vi.mocked(RolesServicesImpl)
+
+const admin: Role = {
+  id: "admin",
+  name: "Admin",
+  rank: 1,
+  kind: "system",
+  permissions: [],
+}
 
 const manager: Role = {
   id: "manager",
@@ -438,6 +448,86 @@ describe("changeEmail", () => {
       "user-id",
       "nouvelle@dynasty8.us"
     )
+  })
+})
+
+describe("signOutEverywhere", () => {
+  test("UnauthenticatedError sans session : rien n'est révoqué", async () => {
+    read.findCurrentSession.mockResolvedValue(null)
+    await expect(AccountsServicesImpl.signOutEverywhere()).rejects.toBeInstanceOf(
+      UnauthenticatedError
+    )
+    expect(write.revokeAllSessions).not.toHaveBeenCalled()
+  })
+
+  test("révoque toutes les sessions du compte connecté", async () => {
+    read.findCurrentSession.mockResolvedValue(session())
+    await AccountsServicesImpl.signOutEverywhere()
+    expect(write.revokeAllSessions).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("deleteMyAccount", () => {
+  const dto = { currentPassword: "secret-123" }
+
+  beforeEach(() => {
+    read.findCurrentSession.mockResolvedValue(session())
+    read.verifyCurrentPassword.mockResolvedValue(true)
+  })
+
+  test("ValidationError sans mot de passe : rien n'est supprimé", async () => {
+    await expect(
+      AccountsServicesImpl.deleteMyAccount({ currentPassword: "" })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(write.deleteAccount).not.toHaveBeenCalled()
+  })
+
+  test("UnauthenticatedError sans session", async () => {
+    read.findCurrentSession.mockResolvedValue(null)
+    await expect(
+      AccountsServicesImpl.deleteMyAccount(dto)
+    ).rejects.toBeInstanceOf(UnauthenticatedError)
+    expect(write.deleteAccount).not.toHaveBeenCalled()
+  })
+
+  test("InvalidPasswordError si le mot de passe est faux : rien n'est supprimé", async () => {
+    read.verifyCurrentPassword.mockResolvedValue(false)
+    await expect(
+      AccountsServicesImpl.deleteMyAccount(dto)
+    ).rejects.toBeInstanceOf(InvalidPasswordError)
+    expect(write.deleteAccount).not.toHaveBeenCalled()
+  })
+
+  test("supprime le compte connecté, jamais un autre, après contrôle du mot de passe", async () => {
+    await AccountsServicesImpl.deleteMyAccount(dto)
+    expect(read.verifyCurrentPassword).toHaveBeenCalledWith("secret-123")
+    expect(write.deleteAccount).toHaveBeenCalledTimes(1)
+    expect(write.deleteAccount).toHaveBeenCalledWith("user-id")
+  })
+
+  test("le dernier Admin ne peut pas supprimer son compte, sans même vérifier le mot de passe", async () => {
+    roles.getById.mockResolvedValue(admin)
+    read.countByRoleId.mockResolvedValue(1)
+    await expect(
+      AccountsServicesImpl.deleteMyAccount(dto)
+    ).rejects.toBeInstanceOf(Conflict)
+    expect(read.countByRoleId).toHaveBeenCalledWith("admin")
+    expect(read.verifyCurrentPassword).not.toHaveBeenCalled()
+    expect(write.deleteAccount).not.toHaveBeenCalled()
+  })
+
+  test("un Admin peut supprimer son compte s'il en reste un autre", async () => {
+    roles.getById.mockResolvedValue(admin)
+    read.countByRoleId.mockResolvedValue(2)
+    await AccountsServicesImpl.deleteMyAccount(dto)
+    expect(write.deleteAccount).toHaveBeenCalledWith("user-id")
+  })
+
+  test("un rôle ordinaire n'est pas soumis à la règle du dernier Admin", async () => {
+    read.countByRoleId.mockResolvedValue(1)
+    await AccountsServicesImpl.deleteMyAccount(dto)
+    expect(read.countByRoleId).not.toHaveBeenCalled()
+    expect(write.deleteAccount).toHaveBeenCalled()
   })
 })
 

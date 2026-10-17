@@ -2,6 +2,7 @@ import { ClockIcon, LandmarkIcon, MailIcon, PhoneIcon } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 
 import { SignOutButton } from "@/components/shared/Auth/sign-out-button"
+import { Reveal, RevealItem } from "@/components/shared/Motion/reveal"
 import { showUserInitials } from "@/lib/user-session"
 
 import type { ProfileTile, ProfileTileKey } from "../types/profile"
@@ -20,6 +21,9 @@ const TILE_ICONS: Record<ProfileTileKey, LucideIcon> = {
 // effet). `top-24` laisse passer la topbar collante (≈ 70 px une fois compacte). Si
 // l'écran est trop bas pour toute la carte, elle défile en interne : « Se déconnecter »
 // reste atteignable.
+// Apparition : la carte glisse depuis la gauche, puis ses blocs la suivent en cascade
+// (bandeau, identité dont le médaillon « s'ouvre », tuiles, déconnexion). `Reveal` est la
+// `section` collante elle-même : un parent intermédiaire ôterait son effet à `sticky`.
 export function ProfileCard({
   name,
   roleName,
@@ -32,21 +36,29 @@ export function ProfileCard({
   tiles: ProfileTile[]
 }) {
   return (
-    <section
+    <Reveal
+      as="section"
       aria-label="Mon profil"
+      from={{ x: -20 }}
+      stagger={0.08}
       className="overflow-hidden rounded-2xl border border-lux-cream/12 bg-lux-surface-1 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto lg:overscroll-contain"
     >
-      <div
+      <RevealItem
         aria-hidden="true"
+        from={{ y: 0 }}
         className="h-24 bg-linear-to-br from-lux-gold/40 via-lux-gold/16 to-lux-surface-3"
       />
-      <div className="-mt-10 flex flex-col items-center gap-1.5 px-5 pb-5 text-center">
-        <span
-          aria-hidden="true"
+      <RevealItem
+        from={{ y: 10 }}
+        className="-mt-10 flex flex-col items-center gap-1.5 px-5 pb-5 text-center"
+      >
+        <RevealItem
+          as="span"
+          from={{ scale: 0.6, y: 0 }}
           className="grid size-20 place-items-center rounded-full border-4 border-lux-surface-1 bg-lux-gold text-2xl font-semibold text-lux-ink"
         >
           {showUserInitials(name)}
-        </span>
+        </RevealItem>
         <h2 className="text-lg font-bold text-lux-cream">{name}</h2>
         <span className="rounded-full border border-lux-gold/30 bg-lux-gold/12 px-3 py-0.5 text-xs font-medium text-lux-gold-soft">
           {roleName ?? "Sans rôle"}
@@ -54,13 +66,13 @@ export function ProfileCard({
         <p className="text-xs text-lux-text-dim">
           Membre depuis le {memberSinceLabel}
         </p>
-      </div>
+      </RevealItem>
 
       <dl className="flex flex-col gap-2 px-4 pb-4">
         {tiles.map(({ key, label, value }) => {
           const Icon = TILE_ICONS[key]
           return (
-            <div
+            <RevealItem
               key={key}
               className="flex items-center gap-3 rounded-xl border border-lux-cream/8 bg-lux-ink p-3"
             >
@@ -76,14 +88,14 @@ export function ProfileCard({
                   {value}
                 </dd>
               </div>
-            </div>
+            </RevealItem>
           )
         })}
       </dl>
 
-      <div className="border-t border-lux-cream/12 p-4">
+      <RevealItem from={{ y: 8 }} className="border-t border-lux-cream/12 p-4">
         <SignOutButton className="h-10 w-full rounded-md" />
-      </div>
-    </section>
+      </RevealItem>
+    </Reveal>
   )
 }

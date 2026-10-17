@@ -162,3 +162,23 @@ describe("validateChangeEmail", () => {
     expect(spaced.data?.currentPassword).toBe(" mot de passe ")
   })
 })
+
+describe("validateDeleteMyAccount", () => {
+  test("accepte un mot de passe, conservé tel quel", () => {
+    const result = accountsValidator.validateDeleteMyAccount({
+      currentPassword: " mot de passe ",
+    })
+    expect(result.success).toBe(true)
+    expect(result.data?.currentPassword).toBe(" mot de passe ")
+  })
+
+  test("exige le mot de passe actuel, en français", () => {
+    const result = accountsValidator.validateDeleteMyAccount({
+      currentPassword: "",
+    })
+    expect(result.success).toBe(false)
+    expect(result.error?.issues[0].message).toBe(
+      "Saisissez votre mot de passe actuel."
+    )
+  })
+})

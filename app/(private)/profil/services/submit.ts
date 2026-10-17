@@ -3,10 +3,13 @@ import { authClient } from "@/lib/auth-client"
 import type {
   ChangeEmailValues,
   ChangePasswordValues,
+  DeleteAccountValues,
   FormActionResult,
   PersonalInfoValues,
 } from "../types/profile"
 import { changeEmailAction } from "./change-email-action"
+import { deleteAccountAction } from "./delete-account-action"
+import { signOutEverywhereAction } from "./sign-out-everywhere-action"
 import { updateProfileAction } from "./update-profile-action"
 
 const FAILURE_MESSAGE = "Enregistrement impossible. Réessayez dans un instant."
@@ -37,6 +40,30 @@ export async function submitEmailChange(
     return await changeEmailAction(values)
   } catch {
     return { ok: false, message: FAILURE_MESSAGE }
+  }
+}
+
+export async function submitSignOutEverywhere(): Promise<FormActionResult> {
+  try {
+    return await signOutEverywhereAction()
+  } catch {
+    return {
+      ok: false,
+      message: "Déconnexion impossible. Réessayez dans un instant.",
+    }
+  }
+}
+
+export async function submitAccountDeletion(
+  values: DeleteAccountValues
+): Promise<FormActionResult> {
+  try {
+    return await deleteAccountAction(values)
+  } catch {
+    return {
+      ok: false,
+      message: "Suppression impossible. Réessayez dans un instant.",
+    }
   }
 }
 

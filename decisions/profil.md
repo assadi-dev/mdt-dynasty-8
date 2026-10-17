@@ -4,9 +4,28 @@ En place (journal d'activité simulé) · 17/10/2026 · `app/(private)/profil/`,
 
 ## Décision
 
-- Page `/profil` en trois onglets (`?onglet=informations|securite|activites`, état d'URL via
-  nuqs) : Informations personnelles, Sécurité, Mes activités. Colonne de gauche commune
-  (identité, coordonnées, déconnexion). Maquette : `maquette/decisions/bo-mon-profil.md`.
+- Page `/profil` en quatre onglets (`?onglet=informations|securite|activites|preferences`, état
+  d'URL via nuqs) : Informations personnelles, Sécurité, Mes activités, Préférences. Colonne
+  de gauche commune (identité, coordonnées, déconnexion). Maquette :
+  `maquette/decisions/bo-mon-profil.md` (l'onglet Préférences n'y figure pas).
+- **Onglet Préférences** (trois cartes) :
+  - **Apparence** : sélecteur de thème Système / Clair / Sombre, géré par `next-themes`
+    (`useTheme`) et gardé **dans le navigateur** : un choix par appareil, rien en base.
+  - **Appareils connectés** : « Se déconnecter de tous les appareils ». Service
+    `AccountsServicesImpl.signOutEverywhere` → `auth.api.revokeSessions` (toutes les sessions
+    en base, celle-ci comprise) puis `auth.api.signOut` pour retirer le cookie de ce
+    navigateur ; retour à `/connexion`. Pas de confirmation (on se reconnecte aussitôt).
+  - **Supprimer mon compte** : fenêtre de confirmation (`AlertDialog`) qui redemande le mot de
+    passe actuel. `AccountsServicesImpl.deleteMyAccount` : **le compte est supprimé de la
+    base** (`user` ; `session` et `account` suivent par cascade) et **la fiche employé est
+    archivée** (`employees.deletedAt`, `userId` repasse à null) dans une seule transaction.
+    **Le dernier Admin ne peut pas supprimer son compte** (`Conflict`) : règle vérifiée avant
+    le mot de passe, et rappelée dans la carte aux seuls Admins.
+- **Animations d'apparition** (`components/shared/Motion/reveal.tsx`, Motion) : `Reveal`
+  lance une cascade, `RevealItem` s'y accroche. La carte du profil glisse depuis la gauche
+  puis ses blocs la suivent (médaillon, tuiles, déconnexion) ; la barre d'onglets descend ;
+  chaque panneau rejoue sa cascade quand on l'ouvre (`show`), sans être démonté, donc la
+  saisie en cours survit. Sous `prefers-reduced-motion` il ne reste que le fondu.
 - **Données réelles** : fiche employé (prénom, nom, date de naissance, téléphone, IBAN :
   table `employees`, cf. `employes.md`), email, grade (= rôle du compte),
   ancienneté du compte, session courante (« dernière connexion »), date du dernier changement
@@ -28,6 +47,11 @@ En place (journal d'activité simulé) · 17/10/2026 · `app/(private)/profil/`,
   (`showStrength`) ; utilisé ici et dans la création du premier Admin.
 
 ## Pourquoi
+
+- **Suppression = suppression réelle du compte, fiche archivée** : c'est le choix du produit
+  pour la suppression de son propre compte. Elle diffère de « archiver + anonymiser » (action
+  d'un administrateur sur un autre compte, pas encore faite) : ici le login disparaît tout de
+  suite, et la fiche garde son identité pour l'historique de l'agence.
 
 - Journal simulé : la feature `audit` n'a pas encore de table ; la décision est de simuler
   plutôt que d'anticiper un schéma. La fiche RH, d'abord simulée, est passée en base
@@ -63,7 +87,13 @@ En place (journal d'activité simulé) · 17/10/2026 · `app/(private)/profil/`,
 - `features/employees/` (fiche, repositories) et `features/audit/` (mocks) : DTO, validators,
   services, tests.
 - `components/shared/Inputs/` : `input-password.tsx`, `password-strength.tsx`.
-- `components/ui/` : `tabs.tsx`, `select.tsx` (shadcn).
+- `components/shared/Motion/` : `reveal.tsx` (`Reveal`, `RevealItem`).
+- `components/ui/` : `tabs.tsx`, `select.tsx`, `alert-dialog.tsx` (shadcn).
+- Préférences : `components/preferences/` (`theme-card`, `sessions-card`,
+  `delete-account-card`), `components/modal/delete-account-modal.tsx`, hooks
+  `use-theme-preference`, `use-sign-out-everywhere`, `use-delete-account-form` ;
+  `features/accounts/` : `signOutEverywhere`, `deleteMyAccount`, `deleteMyAccountSchema`,
+  dépôts `revokeAllSessions` / `deleteAccount`.
 
 ## Écarts avec la maquette
 
@@ -88,5 +118,16 @@ En place (journal d'activité simulé) · 17/10/2026 · `app/(private)/profil/`,
   `auth.api.verifyPassword`, appel serveur direct hors de la limite 5/min des routes HTTP
   de Better Auth. Une session volée pourrait tenter des mots de passe en rafale ; à limiter
   (compteur en base) avant la mise en production.
+- **Thème sans effet visible dans le back-office** : le shell du back-office pose `theme-lux`
+  (palette sombre uniquement, cf. `app/globals.css`). Le sélecteur change bien la classe
+  `light` / `dark` de `<html>` (et la mémorise), mais « Clair » ne rend rien de clair tant que
+  le thème clair du back-office n'est pas défini (maquette + variables). À trancher avec le
+  design.
+- **Suppression du compte : limite de requêtes** : comme `changeEmail`, le mot de passe est
+  vérifié par `auth.api.verifyPassword`, hors de la limite 5/min des routes HTTP.
+- **Suppression du compte : fiche non anonymisée** : la fiche archivée garde nom, téléphone et
+  IBAN (cf. `employes.md`, « Anonymisation »).
+- **Journal d'audit** : ni « déconnexion de tous les appareils » ni suppression du compte
+  n'écrivent dans le journal tant que la feature `audit` n'écrit pas.
 - Le formulaire de connexion utilise encore `InputField type="password"` : à passer sur
   `InputPassword` pour homogénéiser.

@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm"
+import { headers } from "next/headers"
 
 import { db } from "@/db"
 import { employees, user } from "@/db/schemas"
@@ -43,5 +44,28 @@ export const AccountsWriteRepositoriesImpl: IAccountsWriteRepository = {
 
   async updateName(userId, name) {
     await db.update(user).set({ name }).where(eq(user.id, userId))
+  },
+
+  // `revokeSessions` coupe toutes les sessions en base ; `signOut` (qui n'exige plus de
+  // session valide) retire en plus le cookie de ce navigateur : le plugin `nextCookies`
+  // applique l'en-tête `Set-Cookie` depuis une server action.
+  async revokeAllSessions() {
+    const requestHeaders = await headers()
+    await auth.api.revokeSessions({ headers: requestHeaders })
+    await auth.api.signOut({ headers: requestHeaders })
+  },
+
+  // Les clés étrangères font le reste : `session` et `account` suivent l'utilisateur
+  // (cascade), `employees.userId` repasse à null. La fiche est archivée dans la même
+  // transaction : pas de compte supprimé avec une fiche encore active, ni l'inverse.
+  async deleteAccount(userId) {
+    await db.transaction(async (tx) => {
+      await tx
+        .update(employees)
+        .set({ deletedAt: new Date() })
+        .where(eq(employees.userId, userId))
+      await tx.delete(user).where(eq(user.id, userId))
+    })
+    await auth.api.signOut({ headers: await headers() })
   },
 }
