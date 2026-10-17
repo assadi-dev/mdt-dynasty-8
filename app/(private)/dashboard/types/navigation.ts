@@ -1,0 +1,36 @@
+import type { LucideIcon } from "lucide-react"
+
+import type { Role } from "@/features/roles/dto/schema"
+
+export type Permission = Role["permissions"][number]
+
+// `permission` masque le lien à qui ne l'a pas. Affichage seulement : la page et ses
+// services revérifient le droit.
+export type NavLink = {
+  label: string
+  href: string
+  permission?: Permission
+}
+
+export type NavLeaf = NavLink & { icon: LucideIcon }
+
+// Groupe dépliable (Agence Immobilière, Gestion de l'entreprise, Administration) : il n'a
+// pas de page à lui, seulement des sous-liens.
+export type NavGroup = {
+  label: string
+  icon: LucideIcon
+  children: NavLink[]
+}
+
+export type NavItem = NavLeaf | NavGroup
+
+// Un bloc de la sidebar, séparé du suivant par un trait.
+export type NavSection = NavItem[]
+
+// Ce que le shell affiche de l'utilisateur connecté (carte de la sidebar, avatar mobile).
+export type ShellUser = {
+  name: string
+  email: string
+  roleName: string | null
+  permissions: Permission[]
+}

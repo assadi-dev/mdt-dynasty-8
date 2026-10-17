@@ -1,3 +1,5 @@
+export { cn } from "cn"
+
 export const isDevMode: boolean =
   process.env.NODE_ENV?.toLowerCase() === "development"
 

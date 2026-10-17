@@ -4,7 +4,7 @@ import { Geist, Geist_Mono } from "next/font/google"
 import "./globals.css"
 import { Providers } from "@/components/providers"
 import { generateTitleMetadata } from "@/lib/page-metadata"
-import { cn } from "@/lib/utils"
+import { cn } from "cn"
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" })
 

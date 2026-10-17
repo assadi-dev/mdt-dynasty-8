@@ -158,7 +158,11 @@ shadcn ne sait pas lire d'alpha dans `hsl(var(--x))` : les valeurs translucides 
 | `--ring` | `lux-gold` | `41 53.8% 54.1%` |
 | `--radius` | 8 px | `0.5rem` |
 
-Non redéfinis (absents de la V4, héritent du BO) : `--success`, `--warning`, `--sidebar-*`, `--chart-*`.
+Non redéfinis (absents de la V4, héritent du BO) : `--success`, `--warning`, `--chart-*`.
+
+`--sidebar-*` (shell du back-office, maquette `gdau6`) : fond `lux-surface-1`, texte `lux-cream`,
+primary/ring `lux-gold`, accent gold/16 (item actif) avec texte `lux-gold`, bordure cream/12.
+La sidebar a un fond plein : ces valeurs restent translucides (`color-mix`), sans aplatissement.
 
 ---
 

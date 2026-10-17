@@ -1,14 +1,14 @@
+import type { Metadata } from "next"
+
 import { generateTitleMetadata } from "@/lib/page-metadata"
-import { Metadata } from "next"
 
-export const metadata:Metadata = generateTitleMetadata({
+export function generateMetadata(): Metadata {
+  return generateTitleMetadata({
     title: "Tableau de bord",
-})
+  })
+}
 
-export default async function DashboardPage() {
-    return (
-        <main>
-            <p>Dashboard</p>
-        </main>
-    )
+// Le titre de la page est affiché par la topbar du shell (cf. layout).
+export default function DashboardPage() {
+  return <p className="text-lux-muted">Dashboard</p>
 }
