@@ -93,7 +93,7 @@ export function PersonalInfoForm({
 
         <FieldGroup title="Agence">
           <div className="grid gap-5 sm:grid-cols-2">
-            <LockedField label="Poste" value={profile.grade || "Sans rôle"} />
+            <LockedField label="Grade" value={profile.grade || "Sans rôle"} />
             <LockedField
               label="IBAN"
               value={

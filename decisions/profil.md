@@ -38,7 +38,7 @@ En place (journal d'activité simulé) · 17/10/2026 · `app/(private)/profil/`,
 
 ## Règles
 
-- Poste (= rôle du compte), IBAN et secteurs : lecture seule, « modifiables uniquement
+- Grade (= rôle du compte), IBAN et secteurs : lecture seule, « modifiables uniquement
   par un administrateur ».
 - Un seul bouton or plein par page : « Enregistrer » (Informations). Sécurité : boutons or
   contourés (`GOLD_OUTLINE_BUTTON`).
@@ -68,6 +68,8 @@ En place (journal d'activité simulé) · 17/10/2026 · `app/(private)/profil/`,
 - **Pas de bouton appareil photo** sur l'avatar : l'upload de photo relève de la feature
   `employees` (S3, recadrage 3:4), pas encore faite. L'avatar affiche les initiales.
 - Carte email : pas de badge « Vérifiée » ni de lien de confirmation (voir plus haut).
+- **« Poste » renommé « Grade »** (champ verrouillé du formulaire), pour parler comme le reste
+  de l'app : le grade d'un employé est son rôle.
 - **Matricule remplacé par l'IBAN** (tuile de la colonne de gauche et champ verrouillé), la
   fiche n'ayant pas de matricule. L'IBAN s'affiche collé et en majuscules (espaces ignorés), sans groupes.
 - Onglet Activités : pas de pastille de compteur sur l'onglet.

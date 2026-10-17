@@ -179,7 +179,7 @@ describe("updateMyProfile", () => {
     )
   })
 
-  test("ignore IBAN, poste et secteurs envoyés en trop", async () => {
+  test("ignore IBAN, grade et secteurs envoyés en trop", async () => {
     await EmployeesServicesImpl.updateMyProfile({
       ...dto,
       // @ts-expect-error — champs hors DTO, ignorés par le schéma.

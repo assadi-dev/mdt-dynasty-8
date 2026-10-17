@@ -42,7 +42,7 @@ beforeEach(() => {
   vi.resetAllMocks()
 })
 
-test("préremplit la fiche ; poste, IBAN et secteurs sont verrouillés", () => {
+test("préremplit la fiche ; grade, IBAN et secteurs sont verrouillés", () => {
   renderForm()
   expect(screen.getByLabelText("Prénom")).toHaveValue("Weston")
   expect(screen.getByLabelText("Nom")).toHaveValue("Dominic")
@@ -52,7 +52,7 @@ test("préremplit la fiche ; poste, IBAN et secteurs sont verrouillés", () => {
   expect(screen.getByLabelText("Téléphone")).toHaveValue("555-0142")
 
   for (const [label, value] of [
-    ["Poste", "Patron"],
+    ["Grade", "Patron"],
     ["IBAN", "FR7630006000011234567890189"],
     ["Secteurs", "Del Perro, Vinewood"],
   ]) {
@@ -88,14 +88,14 @@ test("sans secteur, le champ Secteurs affiche « Aucun »", () => {
   expect(screen.getByLabelText("Secteurs")).toHaveValue("Aucun")
 })
 
-test("sans rôle, le poste affiche « Sans rôle »", () => {
+test("sans rôle, le grade affiche « Sans rôle »", () => {
   render(
     <PersonalInfoForm
       profile={{ ...profile, grade: "" }}
       updatedAtLabel="28 sept. 2026"
     />
   )
-  expect(screen.getByLabelText("Poste")).toHaveValue("Sans rôle")
+  expect(screen.getByLabelText("Grade")).toHaveValue("Sans rôle")
 })
 
 test("Enregistrer et Annuler restent grisés tant que rien ne change", () => {

@@ -20,7 +20,7 @@ export const EmployeeProfileSchema = z.object({
   // `AAAA-MM-JJ`, ou vide quand elle n'est pas renseignée.
   birthDate: z.string(),
   phone: z.string(),
-  // Grade = nom du rôle du compte lié (« poste = rôle ») : lecture seule, jamais saisi ici.
+  // Grade = nom du rôle du compte lié (grade = rôle) : lecture seule, jamais saisi ici.
   // Toujours une chaîne ; vide quand le compte n'a pas de rôle.
   grade: z.string(),
   // Verrouillé aussi : renseigné par un administrateur. Vide quand il ne l'est pas.
@@ -32,7 +32,7 @@ export const EmployeeProfileSchema = z.object({
 
 export type EmployeeProfile = z.infer<typeof EmployeeProfileSchema>
 
-// Ce que l'employé modifie lui-même sur sa fiche (poste, IBAN et secteurs : non).
+// Ce que l'employé modifie lui-même sur sa fiche (grade, IBAN et secteurs : non).
 export const updateMyProfileSchema = z.object({
   firstName: z.string().trim().min(1, "Saisissez votre prénom."),
   lastName: z.string().trim().min(1, "Saisissez votre nom."),

@@ -31,4 +31,4 @@ Related: [[reference-pencil-reconnect]], [[project-bo-trombinoscope]].
 
 Page `/profil` faite : voir `decisions/profil.md` pour les écarts avec cette maquette (carte
 « Sécurité du compte » absente, pas de bouton photo, email modifiable directement avec le
-mot de passe actuel, jauge de mot de passe indicative, IBAN à la place du matricule).
+mot de passe actuel, jauge de mot de passe indicative, IBAN à la place du matricule, « Poste » renommé « Grade »).
