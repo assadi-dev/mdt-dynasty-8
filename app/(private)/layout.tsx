@@ -2,9 +2,9 @@ import { cookies } from "next/headers"
 
 import { AccountsServicesImpl } from "@/features/accounts/services"
 import { redirectNoAuth } from "@/lib/redirection"
-import { DashboardShell } from "./components/dashboard-shell"
-import { SIDEBAR_STATE_COOKIE } from "./services/navigation"
-import { ShellUser } from "./types/navigation"
+import { ShellUser } from "@/components/shared/DashboardLayout/types/navigation"
+import { DashboardShell } from "@/components/shared/DashboardLayout/components/dashboard-shell"
+import { SIDEBAR_STATE_COOKIE } from "@/components/shared/DashboardLayout/services/navigation"
 
 export default async function DashboardLayout({
   children,
