@@ -54,6 +54,36 @@ export const CLIENT = {
     searchTitle: "Aucun résultat",
     searchDescription: "Aucun client ne correspond à votre recherche.",
   },
+  // La fiche d'un client (vue bento) : carte profil, onglets, introuvable.
+  detail: {
+    subtitle: "Fiche client",
+    profile: {
+      label: "Profil du client",
+      lastName: "Nom",
+      firstName: "Prénom",
+      phone: "Téléphone",
+    },
+    edit: "Modifier",
+    remove: "Supprimer",
+    back: "Retour aux clients",
+    notFound: {
+      title: "Client introuvable",
+      description: "Ce client n'existe pas ou a été supprimé.",
+    },
+    // Indexés par l'onglet de l'URL (`?onglet=`).
+    tabs: {
+      label: "Contrats et fichiers du client",
+      locations: "Locations",
+      ventes: "Ventes",
+      "mandat-perquisition": "Mandat perquisition",
+      prestige: "Prestige",
+    },
+    // Les onglets de fichiers : pas de feature de stockage pour l'instant.
+    files: {
+      title: "Aucun fichier",
+      description: "Les fichiers de ce client apparaîtront ici.",
+    },
+  },
   form: {
     createTitle: "Ajouter un client",
     createDescription: "Renseignez l'identité du client.",
