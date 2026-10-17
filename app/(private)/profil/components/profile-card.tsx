@@ -15,6 +15,11 @@ const TILE_ICONS: Record<ProfileTileKey, LucideIcon> = {
 
 // Colonne de gauche, identique sur les trois onglets : identité du compte et coordonnées.
 // Rendue côté serveur : les dates sont formatées par l'appelant (`profile-view.ts`).
+// Sur grand écran la carte reste collée pendant qu'on défile les onglets (le parent de la
+// page est en `items-start`, sinon la cellule de la grille s'étire et `sticky` n'a aucun
+// effet). `top-24` laisse passer la topbar collante (≈ 70 px une fois compacte). Si
+// l'écran est trop bas pour toute la carte, elle défile en interne : « Se déconnecter »
+// reste atteignable.
 export function ProfileCard({
   name,
   roleName,
@@ -29,7 +34,7 @@ export function ProfileCard({
   return (
     <section
       aria-label="Mon profil"
-      className="overflow-hidden rounded-2xl border border-lux-cream/12 bg-lux-surface-1"
+      className="overflow-hidden rounded-2xl border border-lux-cream/12 bg-lux-surface-1 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto lg:overscroll-contain"
     >
       <div
         aria-hidden="true"

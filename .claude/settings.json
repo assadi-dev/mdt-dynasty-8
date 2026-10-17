@@ -79,7 +79,14 @@
       "Bash(git stash *)",
       "Bash(f=components/ui/action-bar.tsx *)",
       "Bash(git ls-tree *)",
-      "Bash(git fetch *)"
+      "Bash(git fetch *)",
+      "Bash(npx ctx7@latest library \"Next.js\" \"colocation: are folders inside app routable without page.tsx\")",
+      "Bash(npx ctx7@latest docs /websites/nextjs_app_getting-started_project-structure \"colocation: is a folder inside app routable without page.js or route.js, private folders\")",
+      "Bash(npx ctx7@latest library \"Better Auth\" \"change password and verify current password server side\")",
+      "Bash(npx ctx7@latest docs /better-auth/better-auth/v1.6.23 \"changePassword client and server verifyPassword api to check current password\")",
+      "Bash(pnpm tsc *)",
+      "Bash(timeout 170 pnpm playwright test \"app/\\(private\\)/profil\" --project=chromium --reporter=line)",
+      "Bash(pnpm playwright *)"
     ]
   }
 }
