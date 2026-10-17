@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, test } from "vitest"
 
-import { DASHBOARD_ROUTES } from "@/lib/routes"
+import { APP_PAGES } from "@/core/page-and-routes"
 
 import {
   filterNavSections,
@@ -12,6 +12,7 @@ import {
   isNavGroup,
   NAV_SECTIONS,
 } from "../services/navigation"
+import type { NavSection } from "../types/navigation"
 
 const labels = (sections: ReturnType<typeof filterNavSections>) =>
   sections
@@ -24,49 +25,48 @@ const labels = (sections: ReturnType<typeof filterNavSections>) =>
 
 describe("isActiveHref", () => {
   test("le tableau de bord n'est actif que sur lui-même", () => {
-    expect(isActiveHref("/dashboard", DASHBOARD_ROUTES.home)).toBe(true)
-    expect(isActiveHref("/dashboard/biens", DASHBOARD_ROUTES.home)).toBe(false)
+    const { path } = APP_PAGES.dashboard
+    expect(isActiveHref(path, path)).toBe(true)
+    expect(isActiveHref(APP_PAGES.properties.path, path)).toBe(false)
   })
 
   test("une page reste active sur ses sous-pages", () => {
-    expect(
-      isActiveHref("/dashboard/biens/42", DASHBOARD_ROUTES.properties)
-    ).toBe(true)
+    const { path } = APP_PAGES.properties
+    expect(isActiveHref(`${path}/42`, path)).toBe(true)
   })
 
   test("un préfixe commun ne suffit pas", () => {
-    expect(
-      isActiveHref("/dashboard/biens-exception", DASHBOARD_ROUTES.properties)
-    ).toBe(false)
+    const { path } = APP_PAGES.properties
+    expect(isActiveHref(`${path}-exception`, path)).toBe(false)
   })
 })
 
 describe("filterNavSections", () => {
   test("sans permission, les liens protégés disparaissent", () => {
     const visible = labels(filterNavSections(NAV_SECTIONS, []))
-    expect(visible).not.toContain("Employés")
-    expect(visible).not.toContain("Comptes")
-    expect(visible).not.toContain("Rôles & permissions")
-    expect(visible).toContain("Journal d'audit")
+    expect(visible).not.toContain(APP_PAGES.employees.label)
+    expect(visible).not.toContain(APP_PAGES.accounts.label)
+    expect(visible).not.toContain(APP_PAGES.roles.label)
+    expect(visible).toContain(APP_PAGES.audit.label)
   })
 
   test("avec la permission, le lien est affiché", () => {
     const visible = labels(filterNavSections(NAV_SECTIONS, ["account:read"]))
-    expect(visible).toContain("Comptes")
-    expect(visible).not.toContain("Rôles & permissions")
+    expect(visible).toContain(APP_PAGES.accounts.label)
+    expect(visible).not.toContain(APP_PAGES.roles.label)
   })
 
   test("un groupe dont tous les liens sont masqués disparaît", () => {
-    const sections = [
+    const sections: NavSection[] = [
       [
         {
           label: "Administration",
           icon: NAV_SECTIONS[1][1].icon,
           children: [
             {
-              label: "Comptes",
-              href: DASHBOARD_ROUTES.accounts,
-              permission: "account:read" as const,
+              label: APP_PAGES.accounts.label,
+              href: APP_PAGES.accounts.path,
+              permission: "account:read",
             },
           ],
         },
@@ -78,60 +78,67 @@ describe("filterNavSections", () => {
 
 describe("findActiveGroup", () => {
   test("renvoie le groupe de la page courante", () => {
-    expect(findActiveGroup(NAV_SECTIONS, "/dashboard/galerie")).toBe(
+    expect(findActiveGroup(NAV_SECTIONS, APP_PAGES.clients.path)).toBe(
       "Agence Immobilière"
     )
-    expect(findActiveGroup(NAV_SECTIONS, "/dashboard/roles")).toBe(
+    expect(findActiveGroup(NAV_SECTIONS, APP_PAGES.gallery.path)).toBe(
+      "Gestion de l'entreprise"
+    )
+    expect(findActiveGroup(NAV_SECTIONS, APP_PAGES.roles.path)).toBe(
       "Administration"
     )
   })
 
   test("aucun groupe pour une page de premier niveau", () => {
-    expect(findActiveGroup(NAV_SECTIONS, "/dashboard/trombinoscope")).toBeNull()
+    expect(
+      findActiveGroup(NAV_SECTIONS, APP_PAGES.trombinoscope.path)
+    ).toBeNull()
   })
 })
 
 describe("getBreadcrumb", () => {
   test("une page de groupe est précédée du groupe, sans lien", () => {
-    expect(getBreadcrumb("/dashboard/galerie")).toEqual([
-      { label: "Agence Immobilière" },
-      { label: "Galerie" },
+    expect(getBreadcrumb(APP_PAGES.gallery.path)).toEqual([
+      { label: "Gestion de l'entreprise" },
+      { label: APP_PAGES.gallery.label },
     ])
   })
 
   test("une page de premier niveau est rattachée au tableau de bord", () => {
-    expect(getBreadcrumb("/dashboard/trombinoscope")).toEqual([
-      { label: "Tableau de bord", href: "/dashboard" },
-      { label: "Trombinoscope" },
+    expect(getBreadcrumb(APP_PAGES.trombinoscope.path)).toEqual([
+      { label: APP_PAGES.dashboard.label, href: APP_PAGES.dashboard.path },
+      { label: APP_PAGES.trombinoscope.label },
     ])
   })
 
   test("le profil est sous « Compte »", () => {
-    expect(getBreadcrumb("/dashboard/profil")).toEqual([
+    expect(getBreadcrumb(APP_PAGES.profile.path)).toEqual([
       { label: "Compte" },
-      { label: "Mon profil" },
+      { label: APP_PAGES.profile.label },
     ])
   })
 
   test("le tableau de bord et une route inconnue n'ont qu'un niveau", () => {
-    expect(getBreadcrumb("/dashboard")).toEqual([{ label: "Tableau de bord" }])
-    expect(getBreadcrumb("/dashboard/inconnu")).toEqual([
-      { label: "Tableau de bord" },
-    ])
+    const home = [{ label: APP_PAGES.dashboard.label }]
+    expect(getBreadcrumb(APP_PAGES.dashboard.path)).toEqual(home)
+    expect(getBreadcrumb("/inconnue")).toEqual(home)
   })
 
   test("une sous-page garde le fil de sa page parente", () => {
-    expect(getBreadcrumb("/dashboard/biens/42").at(-1)?.label).toBe("Biens")
+    expect(getBreadcrumb(APP_PAGES.client("42").path)).toEqual([
+      { label: "Agence Immobilière" },
+      { label: APP_PAGES.clients.label },
+    ])
   })
 })
 
 describe("getPageTitle", () => {
   test.each([
-    ["/dashboard", "Tableau de bord"],
-    ["/dashboard/biens-exception", "Biens d'exception"],
-    ["/dashboard/locations-ventes", "Locations - Ventes"],
-    ["/dashboard/profil", "Mon profil"],
-    ["/dashboard/inconnu", "Tableau de bord"],
+    [APP_PAGES.dashboard.path, APP_PAGES.dashboard.label],
+    [APP_PAGES.featuredProperties.path, APP_PAGES.featuredProperties.label],
+    [APP_PAGES.saleLocations.path, APP_PAGES.saleLocations.label],
+    [APP_PAGES.profile.path, APP_PAGES.profile.label],
+    ["/inconnue", APP_PAGES.dashboard.label],
   ])("%s → %s", (pathname, title) => {
     expect(getPageTitle(pathname)).toBe(title)
   })

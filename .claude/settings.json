@@ -79,9 +79,7 @@
       "Bash(git stash *)",
       "Bash(f=components/ui/action-bar.tsx *)",
       "Bash(git ls-tree *)",
-      "Bash(git fetch *)",
-      "Bash(grep -vE \"^\\\\s*$|jsdom|environment|learn more\")",
-      "Bash(sed -i '' 's#description: \"Gestion des clients\"#description: \"Gestion des clients de lagence immobiliere Dynasty 8!!\"#' core/page-and-routes.ts)"
+      "Bash(git fetch *)"
     ]
   }
 }

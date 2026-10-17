@@ -26,6 +26,10 @@ accessibles et cohérentes avec les maquettes du projet.
      (`dto/`, `entities/`, `repositories/`, `mocks/`, `services.ts`) et nommage.
    - `.claude/rules/convention-api.md` → chaque route handler en `try/catch`, le
      `catch` fait uniquement `return handleApiError(error)`.
+   - `.claude/rules/convention-pages-routes.md` → toute page créée est déclarée dans
+     `APP_PAGES` (`core/page-and-routes.ts` : `label`, `path`, `description` ≤ 50
+     caractères, `icon` facultative) ; titre, description et route se lisent dans ce
+     registre, jamais en dur.
    En cas de conflit entre ce prompt et ces fichiers, **les fichiers gagnent**.
 2. **Next.js de ce projet n'est pas celui de ton entraînement** : lis le guide
    pertinent dans `node_modules/next/dist/docs/` avant d'écrire du code Next, et

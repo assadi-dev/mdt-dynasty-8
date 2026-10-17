@@ -5,6 +5,8 @@ vi.mock("@/lib/auth-client", () => ({
   authClient: { signIn: { email: signInEmail } },
 }))
 
+import { APP_PAGES } from "@/core/page-and-routes"
+
 import {
   loginErrorMessage,
   resolveCallbackUrl,
@@ -39,7 +41,7 @@ describe("resolveCallbackUrl", () => {
     "javascript:alert(1)",
     "tableau-de-bord",
   ])("retombe sur le back-office pour %s", (input) => {
-    expect(resolveCallbackUrl(input)).toBe("/tableau-de-bord")
+    expect(resolveCallbackUrl(input)).toBe(APP_PAGES.dashboard.path)
   })
 })
 

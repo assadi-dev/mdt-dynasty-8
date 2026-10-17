@@ -12,6 +12,8 @@ vi.mock("@/hooks/use-sign-out", () => ({
   useSignOut: () => ({ signOut: vi.fn(), isSigningOut: false }),
 }))
 
+import { APP_PAGES } from "@/core/page-and-routes"
+
 import { DashboardShell } from "../components/dashboard-shell"
 import type { ShellUser } from "../types/navigation"
 
@@ -31,7 +33,7 @@ function renderShell(user: ShellUser = admin) {
 }
 
 beforeEach(() => {
-  navigation.pathname = "/dashboard"
+  navigation.pathname = APP_PAGES.dashboard.path
   media.mobile = false
   window.matchMedia = (query: string) =>
     ({
@@ -64,50 +66,53 @@ test("le fil d'Ariane n'est pas affiché sur le tableau de bord", () => {
 })
 
 test("le fil d'Ariane indique le groupe et la page courante", () => {
-  navigation.pathname = "/dashboard/roles"
+  navigation.pathname = APP_PAGES.roles.path
   renderShell()
   const breadcrumb = screen.getByRole("navigation", { name: "Fil d'Ariane" })
   expect(within(breadcrumb).getByText("Administration")).toBeInTheDocument()
-  expect(within(breadcrumb).getByText("Rôles & permissions")).toHaveAttribute(
+  expect(within(breadcrumb).getByText(APP_PAGES.roles.label)).toHaveAttribute(
     "aria-current",
     "page"
   )
   expect(
-    screen.getByRole("heading", { level: 1, name: "Rôles & permissions" })
+    screen.getByRole("heading", { level: 1, name: APP_PAGES.roles.label })
   ).toBeInTheDocument()
 })
 
 test("le groupe de la page courante est déplié, les autres non", () => {
-  navigation.pathname = "/dashboard/roles"
+  navigation.pathname = APP_PAGES.roles.path
   renderShell()
   const administration = screen.getByRole("button", { name: "Administration" })
   expect(administration).toHaveAttribute("aria-expanded", "true")
   expect(
-    screen.getByRole("link", { name: "Rôles & permissions" })
+    screen.getByRole("link", { name: APP_PAGES.roles.label })
   ).toHaveAttribute("aria-current", "page")
   expect(
     screen.getByRole("button", { name: "Agence Immobilière" })
   ).toHaveAttribute("aria-expanded", "false")
-  expect(screen.queryByRole("link", { name: "Galerie" })).toBeNull()
+  expect(
+    screen.queryByRole("link", { name: APP_PAGES.clients.label })
+  ).toBeNull()
 })
 
 test("cliquer sur un groupe le déplie", () => {
   renderShell()
   fireEvent.click(screen.getByRole("button", { name: "Agence Immobilière" }))
-  expect(screen.getByRole("link", { name: "Galerie" })).toHaveAttribute(
-    "href",
-    "/dashboard/galerie"
-  )
+  expect(
+    screen.getByRole("link", { name: APP_PAGES.clients.label })
+  ).toHaveAttribute("href", APP_PAGES.clients.path)
 })
 
 test("sans permission, les liens protégés ne sont pas proposés", () => {
-  navigation.pathname = "/dashboard/journal-audit"
+  navigation.pathname = APP_PAGES.audit.path
   renderShell({ ...admin, permissions: [] })
   expect(
-    screen.getByRole("link", { name: "Journal d'audit" })
+    screen.getByRole("link", { name: APP_PAGES.audit.label })
   ).toBeInTheDocument()
-  expect(screen.queryByRole("link", { name: "Comptes" })).toBeNull()
-  expect(screen.queryByRole("link", { name: "Rôles & permissions" })).toBeNull()
+  expect(
+    screen.queryByRole("link", { name: APP_PAGES.accounts.label })
+  ).toBeNull()
+  expect(screen.queryByRole("link", { name: APP_PAGES.roles.label })).toBeNull()
 })
 
 test("mobile : le hamburger ouvre la sidebar en tiroir, la croix la ferme", () => {

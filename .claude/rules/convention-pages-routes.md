@@ -58,10 +58,8 @@ export function generateMetadata(): Metadata {
 description, si la description dépasse 50 caractères, si deux pages ont la même route, ou
 si un `page.tsx` n'est pas déclaré dans `APP_PAGES`.
 
-## Pages pas encore migrées
+## `ROUTES` et le menu
 
-Existaient avant le registre : l'accueil `/`, `/connexion`, `/creer-admin`
-(`NOT_YET_REGISTERED` dans le test), ainsi que `ROUTES` et `DASHBOARD_ROUTES`
-(`lib/routes.ts`) et le menu du back-office (`app/(private)/services/navigation.ts`).
-Cette liste ne grandit pas : on n'y ajoute aucune page, on migre vers `APP_PAGES` quand on
-touche à l'une d'elles.
+`ROUTES` et `DASHBOARD_ROUTES` (`lib/routes.ts`) ne sont que des alias qui lisent
+`APP_PAGES` (pour `proxy.ts` et l'auth) : on n'y écrit aucune URL en dur. Le menu du
+back-office (`app/(private)/services/navigation.ts`) lit aussi `APP_PAGES`.
