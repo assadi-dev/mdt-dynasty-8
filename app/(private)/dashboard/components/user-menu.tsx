@@ -68,7 +68,7 @@ export function UserMenu({ user, variant }: UserMenuProps) {
       </DropdownMenuTrigger>
       {/* Le menu est rendu hors du shell (portail) : il reprend lui-même le thème lux. */}
       <DropdownMenuContent
-        align={variant === "card" ? "start" : "end"}
+        align="start"
         sideOffset={6}
         className="theme-lux w-56 ring-lux-cream/12"
       >

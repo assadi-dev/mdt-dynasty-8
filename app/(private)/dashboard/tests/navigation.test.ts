@@ -6,6 +6,7 @@ import { DASHBOARD_ROUTES } from "@/lib/routes"
 import {
   filterNavSections,
   findActiveGroup,
+  getBreadcrumb,
   getPageTitle,
   isActiveHref,
   isNavGroup,
@@ -87,6 +88,40 @@ describe("findActiveGroup", () => {
 
   test("aucun groupe pour une page de premier niveau", () => {
     expect(findActiveGroup(NAV_SECTIONS, "/dashboard/trombinoscope")).toBeNull()
+  })
+})
+
+describe("getBreadcrumb", () => {
+  test("une page de groupe est précédée du groupe, sans lien", () => {
+    expect(getBreadcrumb("/dashboard/galerie")).toEqual([
+      { label: "Agence Immobilière" },
+      { label: "Galerie" },
+    ])
+  })
+
+  test("une page de premier niveau est rattachée au tableau de bord", () => {
+    expect(getBreadcrumb("/dashboard/trombinoscope")).toEqual([
+      { label: "Tableau de bord", href: "/dashboard" },
+      { label: "Trombinoscope" },
+    ])
+  })
+
+  test("le profil est sous « Compte »", () => {
+    expect(getBreadcrumb("/dashboard/profil")).toEqual([
+      { label: "Compte" },
+      { label: "Mon profil" },
+    ])
+  })
+
+  test("le tableau de bord et une route inconnue n'ont qu'un niveau", () => {
+    expect(getBreadcrumb("/dashboard")).toEqual([{ label: "Tableau de bord" }])
+    expect(getBreadcrumb("/dashboard/inconnu")).toEqual([
+      { label: "Tableau de bord" },
+    ])
+  })
+
+  test("une sous-page garde le fil de sa page parente", () => {
+    expect(getBreadcrumb("/dashboard/biens/42").at(-1)?.label).toBe("Biens")
   })
 })
 

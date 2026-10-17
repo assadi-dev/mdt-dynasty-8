@@ -58,6 +58,25 @@ test("affiche le titre de la page, la carte du compte et le lien actif", () => {
   )
 })
 
+test("le fil d'Ariane n'est pas affiché sur le tableau de bord", () => {
+  renderShell()
+  expect(screen.queryByRole("navigation", { name: "Fil d'Ariane" })).toBeNull()
+})
+
+test("le fil d'Ariane indique le groupe et la page courante", () => {
+  navigation.pathname = "/dashboard/roles"
+  renderShell()
+  const breadcrumb = screen.getByRole("navigation", { name: "Fil d'Ariane" })
+  expect(within(breadcrumb).getByText("Administration")).toBeInTheDocument()
+  expect(within(breadcrumb).getByText("Rôles & permissions")).toHaveAttribute(
+    "aria-current",
+    "page"
+  )
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Rôles & permissions" })
+  ).toBeInTheDocument()
+})
+
 test("le groupe de la page courante est déplié, les autres non", () => {
   navigation.pathname = "/dashboard/roles"
   renderShell()

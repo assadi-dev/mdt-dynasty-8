@@ -12,8 +12,16 @@ En place · 17/10/2026 · `app/(private)/dashboard/`, `components/ui/animated-si
   dépliés en cascade, un tiroir mobile avec piège à focus et blocage du scroll.
 - **Mobile : menu hamburger** qui ouvre la sidebar en tiroir. La maquette mobile `GqPje`
   prévoit une tab bar flottante : choix de l'utilisateur, la tab bar n'est pas faite.
+  Topbar mobile : avatar du compte à gauche, titre, hamburger à droite (demande de
+  l'utilisateur, à l'inverse de la maquette qui met le logo à gauche).
 - Topbar collante : transparente en haut de page, verre dépoli (`bg-lux-ink/85`,
   `backdrop-blur-lux-lg`, bordure, ombre) et plus compacte dès que la page défile.
+- **Fil d'Ariane** : un composant unique, `components/shared/Breadcrumb/breadcrumb.tsx`
+  (présentationnel, reçoit `items: { label, href? }[]`, le dernier est la page courante).
+  La topbar le place au-dessus du titre ; `getBreadcrumb(pathname)` construit les niveaux
+  depuis le menu (groupe › page, ou Tableau de bord › page, Compte › Mon profil). Il est
+  masqué sur le tableau de bord, où il répéterait le titre. Les pages n'ont pas à en
+  poser un : il s'affiche pour toutes.
 - Toutes les URL du back-office sont des constantes : `DASHBOARD_ROUTES` dans
   `lib/routes.ts`. Le menu (`NAV_SECTIONS`) ne contient aucune URL en dur.
 - Un seul groupe déplié à la fois ; changer de page déplie le groupe de la page.

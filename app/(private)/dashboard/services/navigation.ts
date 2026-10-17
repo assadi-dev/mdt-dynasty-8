@@ -7,6 +7,7 @@ import {
   Users,
 } from "lucide-react"
 
+import type { BreadcrumbItem } from "@/components/shared/Breadcrumb/breadcrumb"
 import { DASHBOARD_ROUTES } from "@/lib/routes"
 
 import type {
@@ -23,6 +24,8 @@ export const SIDEBAR_STATE_COOKIE = "dynasty8_sidebar"
 const SIDEBAR_STATE_MAX_AGE = 60 * 60 * 24 * 365
 
 const DEFAULT_TITLE = "Tableau de bord"
+// Niveau parent de « Mon profil » (maquette : Compte › Mon profil).
+const PROFILE_GROUP_LABEL = "Compte"
 
 // Menu de la maquette (gdau6). Les sous-items d'Agence Immobilière ne sont pas dessinés
 // dans la maquette : ils reprennent la liste des pages de CLAUDE.md.
@@ -139,17 +142,37 @@ export function findActiveGroup(sections: NavSection[], pathname: string) {
   return group?.label ?? null
 }
 
+// Fil d'Ariane de la page courante, du haut niveau à la page. Un groupe de menu précède
+// ses pages (il n'a pas de lien : il n'a pas de page), une page de premier niveau
+// (Trombinoscope…) est rattachée au Tableau de bord, comme dans la maquette.
+export function getBreadcrumb(pathname: string): BreadcrumbItem[] {
+  if (isActiveHref(pathname, PROFILE_LINK.href)) {
+    return [{ label: PROFILE_GROUP_LABEL }, { label: PROFILE_LINK.label }]
+  }
+
+  for (const item of NAV_SECTIONS.flat()) {
+    if (isNavGroup(item)) {
+      const page = item.children.find((child) =>
+        isActiveHref(pathname, child.href)
+      )
+      if (page) return [{ label: item.label }, { label: page.label }]
+    } else if (
+      item.href !== DASHBOARD_ROUTES.home &&
+      isActiveHref(pathname, item.href)
+    ) {
+      return [
+        { label: DEFAULT_TITLE, href: DASHBOARD_ROUTES.home },
+        { label: item.label },
+      ]
+    }
+  }
+
+  return [{ label: DEFAULT_TITLE }]
+}
+
+// Le titre de la page est le dernier niveau du fil d'Ariane.
 export function getPageTitle(pathname: string) {
-  const links = [
-    ...NAV_SECTIONS.flat().flatMap((item) =>
-      isNavGroup(item) ? item.children : [item]
-    ),
-    PROFILE_LINK,
-  ]
-  return (
-    links.find((link) => isActiveHref(pathname, link.href))?.label ??
-    DEFAULT_TITLE
-  )
+  return getBreadcrumb(pathname).at(-1)?.label ?? DEFAULT_TITLE
 }
 
 export function persistSidebarState(open: boolean) {
