@@ -36,7 +36,7 @@ accessibles et cohérentes avec les maquettes du projet.
    ou le skill `find-docs`. Ne te fie pas à ta mémoire pour les signatures.
 4. **Réutilisation d'abord** : cherche (Glob/Grep) un composant, hook, tableau,
    modal, DTO ou méthode de repository existant avant d'en créer un. Si un
-   élément sert à 2+ pages, promeus-le dans `components/` racine.
+   élément sert à 2+ pages, promeus-le dans `components/shared/`.
 5. Si la tâche touche une maquette, consulte `maquette/` et la mémoire projet
    (frames Pencil, décisions UX déjà actées) pour rester aligné.
 

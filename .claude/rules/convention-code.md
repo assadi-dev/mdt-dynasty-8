@@ -26,7 +26,7 @@ app/ma-page/
 
 Règles :
 
-1. **Réutilisation d'abord** : avant de créer une modal ou un tableau, TOUJOURS vérifier qu'il n'en existe pas déjà un réutilisable (dans `components/` à la racine du projet ou dans les autres pages). Si un composant sert à 2+ pages, le promouvoir dans `components/` à la racine plutôt que le dupliquer.
+1. **Réutilisation d'abord** : avant de créer une modal ou un tableau, TOUJOURS vérifier qu'il n'en existe pas déjà un réutilisable (dans `components/shared/` et `components/ui/` à la racine du projet, ou dans les autres pages). Si un composant sert à 2+ pages, le promouvoir dans `components/shared/` plutôt que le dupliquer (cf. section « Composants partagés »).
 2. Ne créer les sous-dossiers que s'ils ont du contenu (pas de dossiers vides) — mais dès qu'un hook/type/service/formulaire existe, il va dans le bon dossier, jamais en vrac dans `page.tsx`.
 3. **Tests unitaires** : vitest, fichiers `*.test.ts` / `*.test.tsx` dans `tests/`.
 4. **Tests e2e** : Playwright (`@playwright/test`), fichiers `*.e2e.ts` dans `tests/`. Lancer avec `npm run test:e2e`. Si Playwright n'est pas installé dans le projet, l'installer avant d'écrire les tests.
@@ -86,4 +86,24 @@ Les deux helpers viennent de `lib/page-metadata.ts`.
    Ne pas confondre avec le helper global `PageProps<"/route">` généré par Next : l'import
    explicite depuis `@/lib/page-metadata` est obligatoire. Une page sans paramètre n'a pas
    besoin de props.
+
+## Composants partagés (`components/` à la racine)
+
+8. **Répartition de `components/`** :
+
+   | Dossier | Contenu |
+   |---|---|
+   | `components/ui/` | primitives shadcn / Base UI (ajoutées via `shadcn add`), sans logique propre au projet |
+   | `components/shared/` | **tout composant réutilisable dans plusieurs contextes** (plusieurs pages, ou une page et un layout / une modal) : champs de formulaire (`Inputs/`), modals génériques (`Modals/`), dropdowns (`Dropdown/`), galerie (`light-gallery/`)… |
+   | `components/` (fichiers à plat) | providers et briques globales de l'app (`providers.tsx`, `theme-provider.tsx`…) — un nouveau composant réutilisable n'y va pas, il va dans `shared/` |
+
+9. **Quand un composant devient « shared »** : dès qu'il sert (ou servira à coup sûr) dans
+   2+ contextes. Utilisé par une seule page, il reste dans `app/<page>/components/`. Au
+   moment où une deuxième page en a besoin, on le **déplace** (`git mv`) dans
+   `components/shared/` et on met à jour les imports — jamais de copie.
+10. **Organisation** : un dossier par famille de composants (`components/shared/<Famille>/`),
+    avec ses tests dans `components/shared/<Famille>/tests/` (vitest, cf. règle 3). Entre
+    fichiers d'une même famille : imports relatifs. Depuis l'extérieur : l'alias complet,
+    p. ex. `@/components/shared/Inputs/input-field`. Un composant `shared/` ne contient
+    aucune règle métier, n'importe rien de `app/` ni de `features/`.
 <!-- END:code-conventions -->

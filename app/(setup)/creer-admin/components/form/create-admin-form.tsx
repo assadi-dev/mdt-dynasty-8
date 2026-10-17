@@ -4,10 +4,10 @@ import {
   AnimatedForm,
   FormItem,
   SubmitButton,
-} from "@/components/Inputs/animated-form"
-import { EmailField } from "@/components/Inputs/email-field"
-import { InputField } from "@/components/Inputs/input-field"
-import { LUX_FIELD } from "@/components/Inputs/lux-field"
+} from "@/components/shared/Inputs/animated-form"
+import { EmailField } from "@/components/shared/Inputs/email-field"
+import { InputField } from "@/components/shared/Inputs/input-field"
+import { LUX_FIELD } from "@/components/shared/Inputs/lux-field"
 import { MIN_PASSWORD_LENGTH } from "@/lib/password-policy"
 
 import { useCreateAdminForm } from "../../hooks/use-create-admin-form"

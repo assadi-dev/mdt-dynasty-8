@@ -21,7 +21,7 @@ Le préfixe des objets reprend le nom du dossier : `features/roles/` →
 |---|---|---|
 | `features/<feature>/` | règles métier, validation Zod, contrats, accès aux données (Drizzle, S3) | JSX, hooks React, état UI |
 | `app/<page>/` | UI de la page (`convention-code.md`), server actions qui appellent `services.ts` | règle métier, accès `@/db` |
-| `components/` | composants UI partagés (shadcn, providers) | logique métier |
+| `components/` | composants UI partagés (`ui/` shadcn, `shared/` réutilisables, providers) | logique métier |
 | `lib/` | infrastructure technique transverse (`utils`, `query-client`, `auth`, `errors`, `routes`, futur client S3) | règle métier |
 | `core/` | configuration transverse : `env.ts` (`ENV` validé par Zod), `params.ts`, `http/` (erreurs HTTP) | logique métier |
 | `database/drizzle/` | client `db` (`@/db`), schémas (`@/db/schemas`), `utils/timestamps`, migrations, seed | logique métier |

@@ -91,7 +91,8 @@ pnpm auth:generate       # régénère schemas/auth.ts après un changement de c
 Les règles détaillées vivent dans `.claude/rules/` et priment sur ce fichier :
 
 - `convention-code.md` — structure d'une page `app/` (`hooks/`, `types/`, `services/`,
-  `components/{form,table,modal}/`, `tests/`), réutilisation des composants d'abord.
+  `components/{form,table,modal}/`, `tests/`), réutilisation des composants d'abord,
+  composants réutilisables dans `components/shared/`.
   Métadonnées via `generateTitleMetadata` et props des pages à paramètres via `PageProps`
   importé de `@/lib/page-metadata` (jamais le `PageProps` global de Next).
 - `convention-code-metier.md` — structure d'une feature `features/` (`dto/`, `entities/`,
@@ -110,7 +111,7 @@ Les règles détaillées vivent dans `.claude/rules/` et priment sur ce fichier 
 |---|---|
 | `app/` | routes et UI des pages (`convention-code.md`) ; server actions qui appellent les features |
 | `features/` | **toute la logique métier**, côté serveur (`convention-code-metier.md`) — l'app n'importe que `@/features/<feature>/services` |
-| `components/` | composants UI partagés (`ui/` = shadcn) et providers |
+| `components/` | `ui/` = shadcn · `shared/` = composants réutilisables dans plusieurs contextes (`Inputs/`, `Modals/`…) · providers |
 | `lib/` | infrastructure technique transverse (`utils`, `query-client`, `auth`, `auth-client`, `errors`, `routes`) |
 | `core/` | configuration transverse : `env.ts` (variables validées), `params.ts` (pagination, tri), `http/` (classes d'erreurs et statuts HTTP, importables par les features) |
 | `database/drizzle/` | client `@/db`, schémas `@/db/schemas`, utilitaires (`utils/`), migrations, seed |
