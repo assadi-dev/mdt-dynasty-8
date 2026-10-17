@@ -26,6 +26,13 @@ En place · 17/10/2026 · `app/(private)/dashboard/`, `components/ui/animated-si
   `lib/routes.ts`. Le menu (`NAV_SECTIONS`) ne contient aucune URL en dur.
 - Un seul groupe déplié à la fois ; changer de page déplie le groupe de la page.
 
+- **Titre dépendant d'une donnée** : une page dont le titre vient d'une donnée chargée (la fiche d'un
+  client : son nom) appelle `usePageHeader({ title, subtitle, parentHref })`. La topbar affiche alors ce
+  titre et le sous-titre, et le fil d'Ariane nomme la page : « Agence Immobilière › Clients › Malick
+  Drake » (la page de la route devient le niveau parent, cliquable via `parentHref`). `null` tant que la
+  donnée charge (la topbar garde le titre de la route) ; l'en-tête disparaît avec la page. La maquette
+  met un sous-titre sur toutes les pages ; seules les pages qui en fournissent un l'affichent.
+
 ## Règles
 
 - Ajouter une page au menu : sa route dans `DASHBOARD_ROUTES`, puis l'entrée dans
@@ -44,6 +51,8 @@ En place · 17/10/2026 · `app/(private)/dashboard/`, `components/ui/animated-si
 - `app/(private)/dashboard/layout.tsx` : session, utilisateur courant, cookie.
 - `components/` : `dashboard-shell`, `app-sidebar`, `dashboard-topbar`, `user-menu`.
 - `services/navigation.ts` : menu, filtrage par permission, lien actif, titre de page.
+- `components/page-header-provider.tsx` et `hooks/use-page-header.ts` : l'en-tête qu'une page donne à
+  la topbar.
 - `hooks/use-scrolled.ts` : bascule de la topbar au défilement.
 - `app/globals.css` : `--sidebar-*` sous `.theme-lux`.
 

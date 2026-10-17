@@ -58,8 +58,8 @@ Schéma, service, routes API, hooks et page en cartes (sur données fictives) en
   filtres sur la liste. Pagination : « Éléments par page » (15, 30 ou 60) et « Page 1 sur N » avec
   première, précédente, suivante, dernière. Liste triée par nom de A à Z ; état dans l'URL (`page`,
   `pageSize`, `search`).
-- **Une carte mène à la fiche** (`/clients/[id]`) ; « Modifier » et « Supprimer » un seul client
-  sont sur la fiche (maquette `o4kbD`). Sur la liste : « Ajouter » ouvre une fenêtre de formulaire,
+- **Une carte mène à la fiche** (`/clients/[id]`, cf. ci-dessous) ; « Modifier » et « Supprimer » un
+  seul client sont sur la fiche. Sur la liste : « Ajouter » ouvre une fenêtre de formulaire,
   « Sélectionner » active le **mode sélection** (les cartes se cochent, « Annuler » en sort) et la
   barre d'actions « Supprimer la sélection » ouvre une confirmation unique (un client ou
   plusieurs). Boutons masqués selon les permissions (`abilities`, calculé par `page.tsx`).
@@ -70,7 +70,23 @@ Schéma, service, routes API, hooks et page en cartes (sur données fictives) en
   `role: "alertdialog"`. Les deux se verrouillent pendant l'envoi.
 - **Nombre de contrats** : `Client.contractCount`, **facultatif**. Il viendra de la feature
   `sale-locations` ; absent, la carte ne parle pas de contrats. Les données fictives le fournissent.
-- **Données fictives pour l'instant** : `mocks/clients.mock.ts` (37 clients, mêmes schémas de
+- **Fiche client = « BO Client Détail V4 - Bento »** (`G5XW7D`, relevée dans
+  `maquette/decisions/bo-clients.md`), sur données fictives. À gauche la **carte profil** (médaillon
+  de 96 px, nom, pastille, tuiles Nom / Prénom / Téléphone, « Modifier » et « Supprimer ») ; à droite
+  les **onglets** Locations, Ventes, Mandat perquisition, Prestige (`?onglet=`), et pour les deux
+  premiers une recherche et une **grille bento** de cartes de contrat (rangées alternant une carte
+  large et une carte de 280 px), paginée (5, 10 ou 20 par page). « Modifier » ouvre
+  `ClientFormModal` (avatar d'initiales dans l'en-tête), « Supprimer » `DeleteClientsModal` puis ramène
+  à la liste ; boutons masqués selon `canUpdate` / `canDelete`. Un client introuvable affiche un
+  message et le retour à la liste. Le **titre de la topbar est le nom du client**, avec « Fiche client »
+  en sous-titre et le fil d'Ariane « Agence Immobilière › Clients › nom » (`usePageHeader`, cf.
+  `layout-back-office.md`).
+- **Contrats d'un client (fictifs)** : le modèle (`ClientContract` : type, statut, bien, employé,
+  montant, date, clé, facture) est celui de la fiche ; les contrats viendront de `sale-locations`.
+  `mocks/client-contracts.mock.ts` en génère autant que le `contractCount` de la carte du client (la
+  fiche et la liste disent la même chose), sans hasard ; un contrat sur quatre est une vente. Les
+  onglets Mandat perquisition et Prestige affichent un état vide (pas de stockage de fichiers).
+- **Données fictives pour l'instant** : `mocks/clients.mock.ts` (40 clients, mêmes schémas de
   validation et mêmes erreurs que l'API) est appelé par `services/clients.api.ts` tant que
   `USE_CLIENTS_MOCK` est à `true`. Les hooks, les composants et les tests de la page ne le savent
   pas. Brancher l'API : mettre le drapeau à `false`, vérifier la page, puis supprimer `mocks/` et
@@ -104,8 +120,13 @@ Schéma, service, routes API, hooks et page en cartes (sur données fictives) en
 - `app/api/v1/(clients)/` : `clients/route.ts`, `client/route.ts`, `client/[id]/route.ts`, `tests/`.
 - `app/(private)/(gestions)/(agence)/clients/` : `page.tsx`, `components/` (`card/`, `form/`,
   `modal/`, `selection-actions/`), `hooks/`, `services/` (`clients.api.ts`, `clients.queries.ts`,
-  `clients.utils.ts`), `mocks/`, `types/`, `tests/`. Textes : `constants/client.ts`.
-- Partagé : `components/shared/pagination/`, `components/shared/selection-action-bar/`,
+  `clients.utils.ts`, `clients.abilities.ts` pour les droits côté serveur), `mocks/`, `types/`,
+  `tests/`. Textes : `constants/client.ts`.
+- `app/(private)/(gestions)/(agence)/clients/[id]/` : la fiche (`page.tsx`, `components/` avec `card/`
+  et les onglets, `hooks/`, `services/client-contracts.*`, `mocks/client-contracts.mock.ts`,
+  `types/contract.ts`, `tests/`). Textes : `constants/client-contract.ts`.
+- Partagé : `components/shared/Inputs/search-field.tsx` et `components/shared/ListStates/` (erreur et
+  vide des listes, aussi utilisés par la fiche), `components/shared/DashboardLayout/` (`usePageHeader`), `components/shared/pagination/`, `components/shared/selection-action-bar/`,
   `components/shared/Modals/` (cf. `modales.md`), `hooks/use-selection.ts`,
   `hooks/use-debounced-value.ts` (promu depuis « Mon profil »), `hooks/use-modal-controller.ts`,
   `hooks/use-modal-lock.ts`, `constants/list.ts`, `constants/modal.ts`.
@@ -128,11 +149,11 @@ Schéma, service, routes API, hooks et page en cartes (sur données fictives) en
   (refuser avec une `reason` dans `fail` / un `Conflict`, ou conserver le lien vers un client
   supprimé comme pour un compte archivé).
 - **Doublons** : aucune unicité (téléphone, nom + prénom) pour l'instant.
-- **Fiche client** (`/clients/[id]`) : à faire d'après la vue **bento** (`G5XW7D`, relevée) — toujours le gabarit vide. Elle porte « Modifier » et
-  « Supprimer » (formulaire et confirmation déjà prêts : `ClientForm` gère la modification,
-  `DeleteClientsModal` reçoit une liste), les onglets Locations / Ventes / Mandat perquisition /
-  Prestige. Tant qu'elle n'existe pas, on ne peut modifier ni supprimer un seul client
-  qu'en le cochant (suppression) : la modification n'a pas d'accès.
+- **Fiche client** : faite sur données fictives. Reste à brancher les contrats sur `sale-locations`
+  (route, filtre par client) et les onglets de fichiers sur la feature de stockage (`storage/`) ; la
+  maquette mêle une « Vente » à l'onglet Locations et compte 4 cartes pour un client de « 3 contrats »
+  (choix de l'app : l'onglet filtre sur le type, le nombre suit la liste, cf. `bo-clients.md`). Le
+  montant s'affiche sans devise (la maquette n'en montre pas).
 - **Mode sélection : l'app s'écarte de la maquette.** La frame « Sélection active » (`VzbTt`) existe :
   une barre de sélection dans le flux (« 2 clients sélectionnés », Exporter / Supprimer / Annuler), des
   cases à gauche des cartes, « Sélectionner » en or léger. L'app a une `ActionBar` flottante et un

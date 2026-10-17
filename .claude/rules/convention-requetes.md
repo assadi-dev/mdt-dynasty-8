@@ -240,6 +240,26 @@ plutôt que d'exister en deux versions, appelle `remove.mutateAsync` (un éléme
 `removeMany.mutateAsync` (plusieurs), et vide la sélection à la réussite (`onDeleted`). La page
 l'ouvre avec `role: "alertdialog"`.
 
+### Fiche d'un élément (`[id]/`)
+
+La page de détail d'une ressource (`clients/[id]/`) a sa propre arborescence (`convention-code.md`) et
+réutilise les hooks, services et fenêtres de la page de la liste : `useFetch<Ressource>(id)`,
+`use<Ressource>Mutation`, `<Nom>Modal`. Règles :
+
+- **Droits** : `page.tsx` (Server Component) les calcule avec `get<Ressource>Abilities()`
+  (`services/<ressources>.abilities.ts`, serveur seulement) et les passe en props ; l'API refuse
+  vraiment.
+- **États** : squelette au chargement, « introuvable » si l'erreur est un `NotFound` (message et lien
+  vers la liste), `ListError` (« Réessayer ») pour une autre erreur.
+- **Titre** : le nom de la ressource devient le titre de la topbar par `usePageHeader` (`null` tant que la
+  donnée charge). L'onglet du navigateur garde le libellé de `APP_PAGES.<ressource>(id)`.
+- **Modifier** : la fenêtre du formulaire ; la fiche se met à jour par l'invalidation de `detail(id)`.
+  **Supprimer** : la fenêtre de confirmation, puis retour à la liste (`router.push`) ; la page passe en
+  squelette en attendant (la fiche supprimée est oubliée du cache, la recharger afficherait un 404).
+- **Onglets** dans l'URL (`?onglet=`, nuqs) ; changer d'onglet repart d'une liste neuve.
+- Les listes d'une autre ressource affichées sur la fiche (contrats d'un client) ont leurs propres
+  clés (racine à part : `CLIENT_CONTRACTS`), pour qu'une modification du client ne les recharge pas.
+
 ### Tableaux (TanStack Table v9)
 
 Aucun tableau n'existe encore dans le projet. Le premier à venir utilise TanStack Table **v9**

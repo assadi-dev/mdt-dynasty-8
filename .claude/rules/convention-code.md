@@ -119,6 +119,12 @@ Les deux helpers viennent de `lib/page-metadata.ts`.
    explicite depuis `@/lib/page-metadata` est obligatoire. Une page sans paramètre n'a pas
    besoin de props.
 
+   **Titre affiché dans la page** (topbar) : il vient de la route (`NAV_SECTIONS`). Une page dont le
+   titre dépend d'une donnée chargée (la fiche d'un client : son nom) appelle
+   `usePageHeader({ title, subtitle, parentHref })`
+   (`components/shared/DashboardLayout/hooks/use-page-header.ts`) ; `null` tant que la donnée charge.
+   Ne pas confondre avec `generateMetadata`, qui nomme l'onglet du navigateur.
+
 ## Composants partagés (`components/` à la racine)
 
 11. **Répartition de `components/`** :
