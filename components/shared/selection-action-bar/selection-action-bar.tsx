@@ -34,7 +34,7 @@ export function SelectionActionBar({
       }}
       className="theme-lux border-lux-cream/12 bg-lux-surface-1 text-lux-cream shadow-lux-nav"
     >
-      <ActionBarSelection className="border-lux-cream/12">
+      <ActionBarSelection className="border-lux-cream/12 text-nowrap">
         {selectedCount} {selectedCount > 1 ? selection.many : selection.one}
         <ActionBarSeparator />
         <ActionBarClose aria-label={selection.clear}>
