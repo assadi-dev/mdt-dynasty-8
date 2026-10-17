@@ -2,7 +2,7 @@ import { and, count, eq, isNull } from "drizzle-orm"
 import { headers } from "next/headers"
 
 import { db } from "@/db"
-import { account, roles, user } from "@/db/schemas"
+import { account, employees, roles, user } from "@/db/schemas"
 import { auth } from "@/lib/auth"
 import { isAPIError } from "better-auth/api"
 
@@ -14,6 +14,22 @@ const INVALID_PASSWORD_CODE = "INVALID_PASSWORD"
 export const AccountsReadRepositoriesImpl: IAccountsReadRepository = {
   async findCurrentSession() {
     return auth.api.getSession({ headers: await headers() })
+  },
+
+  // La fiche vit dans la table `employees` (feature `employees`) : lue ici par jointure
+  // directe sur la table partagée, comme `roles` plus bas, pour ne pas faire dépendre
+  // `accounts` du service `employees` (qui dépend lui-même de `accounts`).
+  async findEmployeeByUserId(userId) {
+    const [row] = await db
+      .select({
+        id: employees.id,
+        firstName: employees.firstName,
+        lastName: employees.lastName,
+      })
+      .from(employees)
+      .where(and(eq(employees.userId, userId), isNull(employees.deletedAt)))
+      .limit(1)
+    return row ?? null
   },
 
   async countByRoleId(roleId) {

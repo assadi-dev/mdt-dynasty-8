@@ -19,6 +19,7 @@ import { AccountsServicesImpl } from "../services"
 vi.mock("../repositories/read", () => ({
   AccountsReadRepositoriesImpl: {
     findCurrentSession: vi.fn(),
+    findEmployeeByUserId: vi.fn(),
     countByRoleId: vi.fn(),
     existsWithSystemRole: vi.fn(),
     verifyCurrentPassword: vi.fn(),
@@ -120,6 +121,37 @@ describe("getCurrentUser", () => {
   })
 })
 
+describe("getCurrentUser — fiche employé", () => {
+  test("le nom de la fiche fait foi sur celui du compte", async () => {
+    read.findCurrentSession.mockResolvedValue(session())
+    read.findEmployeeByUserId.mockResolvedValue({
+      id: "employee-id",
+      firstName: "Dominic",
+      lastName: "Weston",
+    })
+    const user = await AccountsServicesImpl.getCurrentUser()
+    expect(user?.name).toBe("Dominic Weston")
+    expect(read.findEmployeeByUserId).toHaveBeenCalledWith("user-id")
+  })
+
+  test("sans fiche : le nom du compte, et le rôle reste celui du compte", async () => {
+    read.findCurrentSession.mockResolvedValue(session())
+    read.findEmployeeByUserId.mockResolvedValue(null)
+    const user = await AccountsServicesImpl.getCurrentUser()
+    expect(user).toMatchObject({ name: "Weston Dominic", role: manager })
+  })
+
+  test("une fiche sans nom de famille s'affiche sans espace en trop", async () => {
+    read.findCurrentSession.mockResolvedValue(session())
+    read.findEmployeeByUserId.mockResolvedValue({
+      id: "employee-id",
+      firstName: "Admin",
+      lastName: "",
+    })
+    expect((await AccountsServicesImpl.getCurrentUser())?.name).toBe("Admin")
+  })
+})
+
 describe("requireUser / requirePermission", () => {
   test("UnauthenticatedError sans session", async () => {
     read.findCurrentSession.mockResolvedValue(null)
@@ -192,7 +224,25 @@ describe("bootstrapAdmin", () => {
     expect(result.temporaryPassword).toMatch(/^[A-Za-z0-9]{20}$/)
     expect(write.createWithPassword).toHaveBeenCalledWith(
       expect.objectContaining({ roleId: "admin" }),
-      result.temporaryPassword
+      result.temporaryPassword,
+      expect.any(Object)
+    )
+  })
+
+  test("crée en même temps la fiche employé, prénom et nom tirés du nom complet", async () => {
+    read.countByRoleId.mockResolvedValue(0)
+    await AccountsServicesImpl.bootstrapAdmin({
+      name: "Weston Dominic Junior",
+      email: "admin@dynasty8.us",
+      password: "Un-Mot-De-Passe-Long",
+    })
+    expect(write.createWithPassword).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: "Weston Dominic Junior",
+        roleId: "admin",
+      }),
+      "Un-Mot-De-Passe-Long",
+      { firstName: "Weston", lastName: "Dominic Junior" }
     )
   })
 
@@ -206,7 +256,8 @@ describe("bootstrapAdmin", () => {
     expect(result.temporaryPassword).toBeNull()
     expect(write.createWithPassword).toHaveBeenCalledWith(
       expect.objectContaining({ roleId: "admin" }),
-      "Un-Mot-De-Passe-Long"
+      "Un-Mot-De-Passe-Long",
+      expect.any(Object)
     )
   })
 })

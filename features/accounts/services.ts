@@ -2,6 +2,7 @@ import { generateRandomString } from "better-auth/crypto"
 
 import { Conflict } from "@/core/http/http-errors"
 import { RolesServicesImpl } from "@/features/roles/services"
+import { joinFullName, splitFullName } from "@/lib/full-name"
 import {
   ForbiddenError,
   InvalidPasswordError,
@@ -42,12 +43,16 @@ export const AccountsServicesImpl: AccountsServices = {
     if (!session) return null
     // Défense en profondeur : la connexion est déjà refusée par le hook de session.
     if (isBlockedFactory(session.user)) return null
-    const role = session.user.roleId
-      ? await RolesServicesImpl.getById(session.user.roleId)
-      : null
+    const [role, employee] = await Promise.all([
+      session.user.roleId
+        ? RolesServicesImpl.getById(session.user.roleId)
+        : null,
+      AccountsReadRepositoriesImpl.findEmployeeByUserId(session.user.id),
+    ])
     const currentUser: CurrentUser = {
       id: session.user.id,
-      name: session.user.name,
+      // Le nom de la fiche employé fait foi ; `user.name` ne sert qu'à défaut de fiche.
+      name: employee ? joinFullName(employee) : session.user.name,
       email: session.user.email,
       role,
     }
@@ -89,7 +94,10 @@ export const AccountsServicesImpl: AccountsServices = {
         email: result.data.email,
         roleId: admin.id,
       },
-      result.data.password ?? temporaryPassword!
+      result.data.password ?? temporaryPassword!,
+      // Un seul « nom complet » à la création : prénom et nom se complètent ensuite sur
+      // la fiche (page Mon profil).
+      splitFullName(result.data.name)
     )
     return { email: result.data.email, temporaryPassword }
   },

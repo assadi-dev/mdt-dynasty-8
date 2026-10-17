@@ -1,9 +1,24 @@
-import type { UserSqlInfer, UserSqlInsert } from "@/db/schemas"
+import type {
+  EmployeesSqlInfer,
+  EmployeesSqlInsert,
+  UserSqlInfer,
+  UserSqlInsert,
+} from "@/db/schemas"
 
 import type { AuthSessionPayload } from "./type"
 
+// Ce que `accounts` lit de la fiche employé rattachée à un compte : son nom, qui fait foi
+// (`user.name` n'est qu'une valeur initiale exigée par Better Auth). Le rôle, lui, reste
+// celui du compte (`user.roleId`) : c'est le grade de l'employé.
+export type AccountEmployee = Pick<
+  EmployeesSqlInfer,
+  "id" | "firstName" | "lastName"
+>
+
 export interface IAccountsReadRepository {
   findCurrentSession(): Promise<AuthSessionPayload | null>
+  // Fiche (non supprimée) liée au compte, null si aucune.
+  findEmployeeByUserId(userId: string): Promise<AccountEmployee | null>
   countByRoleId(roleId: string): Promise<number>
   // Au moins un compte dont le rôle est de type `system` (Admin), rôle non supprimé.
   existsWithSystemRole(): Promise<boolean>
@@ -16,9 +31,12 @@ export interface IAccountsReadRepository {
 }
 
 export interface IAccountsWriteRepository {
+  // Crée le compte ET la fiche employé qui le porte : un compte est toujours rattaché à
+  // un employé. Si la fiche échoue, le compte est supprimé (pas de login sans fiche).
   createWithPassword(
     data: Pick<UserSqlInsert, "name" | "email" | "roleId">,
-    password: string
+    password: string,
+    employee: Pick<EmployeesSqlInsert, "firstName" | "lastName">
   ): Promise<UserSqlInfer>
   updateEmail(userId: string, email: string): Promise<void>
 }
