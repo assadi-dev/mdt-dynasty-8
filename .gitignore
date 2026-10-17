@@ -49,4 +49,3 @@ next-env.d.ts
 # Claude Code — permissions locales (chemins du poste utilisateur), jamais poussées
 .claude/settings.local.json
 node_modules
-.DS_Store
