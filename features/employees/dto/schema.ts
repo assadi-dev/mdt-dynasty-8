@@ -11,17 +11,21 @@ function isBirthDateValid(value: string) {
   return value <= new Date().toISOString().slice(0, 10)
 }
 
-// Fiche RH de l'employé connecté, telle que « Mon profil » l'affiche.
+// Fiche RH de l'employé connecté, telle que « Mon profil » l'affiche. Les valeurs absentes
+// en base reviennent vides (`""`, `[]`) : l'UI n'a pas de `null` à gérer.
 export const EmployeeProfileSchema = z.object({
   firstName: z.string(),
   lastName: z.string(),
-  // Vide quand elle n'est pas renseignée.
+  gender: z.enum(["male", "female"]).nullable(),
+  // `AAAA-MM-JJ`, ou vide quand elle n'est pas renseignée.
   birthDate: z.string(),
   phone: z.string(),
-  // Le poste est le rôle du compte (« poste = rôle ») : lecture seule, jamais saisi ici.
+  // Le grade est le rôle du compte lié (« poste = rôle ») : lecture seule, jamais saisi ici.
   position: z.string().nullable(),
   // Verrouillé : attribué par un administrateur.
   matricule: z.string(),
+  // Verrouillés aussi : relèvent d'un administrateur.
+  sectors: z.array(z.string()),
   updatedAt: z.date(),
 })
 
