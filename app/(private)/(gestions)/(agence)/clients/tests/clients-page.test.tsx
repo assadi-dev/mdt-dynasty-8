@@ -9,6 +9,8 @@ import {
 import { NuqsTestingAdapter } from "nuqs/adapters/testing"
 import { beforeEach, describe, expect, test, vi } from "vitest"
 
+import { ModalProvider } from "@/components/shared/Modals/modal-provider"
+import { APP_PAGES } from "@/core/page-and-routes"
 import { toast } from "@/lib/toaster"
 
 import { ClientsPageClient } from "../components/clients-page-client"
@@ -60,7 +62,10 @@ function renderPage({
         searchParams={searchParams}
         onUrlUpdate={({ queryString }) => onUrlUpdate(queryString)}
       >
-        <ClientsPageClient abilities={abilities} />
+        {/* Comme `Providers` : les fenêtres de la page s'ouvrent par le ModalProvider. */}
+        <ModalProvider>
+          <ClientsPageClient abilities={abilities} />
+        </ModalProvider>
       </NuqsTestingAdapter>
     </QueryClientProvider>
   )
@@ -152,7 +157,10 @@ describe("liste", () => {
     await screen.findByText("Malick Drake")
 
     const link = within(card("Malick Drake")).getByRole("link")
-    expect(link).toHaveAttribute("href", "/clients/mock-client-001")
+    expect(link).toHaveAttribute(
+      "href",
+      APP_PAGES.client("mock-client-001").path
+    )
   })
 
   test("pagination : suivante, dernière, première, avec la page dans l'URL", async () => {

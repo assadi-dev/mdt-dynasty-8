@@ -11,13 +11,15 @@ import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 import { CLIENT } from "@/constants/client"
 import type { Client } from "@/features/clients/dto/schema"
+import { useModalLock } from "@/hooks/use-modal-lock"
 
 import { useClientForm } from "../../hooks/use-client-form"
 import { GENDER_OPTIONS } from "../../services/clients.utils"
 
 // Formulaire d'ajout (sans `client`) ou de modification d'un client. Les champs entrent en
 // cascade à l'ouverture de la fenêtre. « Personnage décédé » ne se propose qu'en modification :
-// on n'ajoute pas un client déjà décédé.
+// on n'ajoute pas un client déjà décédé. Pendant l'envoi, la fenêtre qui le porte ne se ferme
+// pas (`useModalLock`).
 export function ClientForm({
   client,
   onSuccess,
@@ -28,6 +30,7 @@ export function ClientForm({
   onCancel: () => void
 }) {
   const { form, onSubmit, isPending } = useClientForm({ client, onSuccess })
+  useModalLock(isPending)
   const { isDirty } = form.formState
   // Une modification sans changement n'a rien à enregistrer.
   const isSubmitDisabled = isPending || (client !== undefined && !isDirty)

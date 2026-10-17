@@ -63,6 +63,11 @@ Schéma, service, routes API, hooks et page en cartes (sur données fictives) en
   « Sélectionner » active le **mode sélection** (les cartes se cochent, « Annuler » en sort) et la
   barre d'actions « Supprimer la sélection » ouvre une confirmation unique (un client ou
   plusieurs). Boutons masqués selon les permissions (`abilities`, calculé par `page.tsx`).
+- **Les deux fenêtres passent par le `ModalProvider` de l'app** (cf. `modales.md`) : la page les
+  ouvre avec `useModalController().open(…)`, sans état local. Formulaire : `ClientFormModal`
+  (`FormModalContent` + `ClientForm`), en `lg`, sans fermeture par un clic à côté. Suppression :
+  `DeleteClientsModal` (`ConfirmModalContent`, `tone="destructive"`), en `md` avec
+  `role: "alertdialog"`. Les deux se verrouillent pendant l'envoi.
 - **Nombre de contrats** : `Client.contractCount`, **facultatif**. Il viendra de la feature
   `sale-locations` ; absent, la carte ne parle pas de contrats. Les données fictives le fournissent.
 - **Données fictives pour l'instant** : `mocks/clients.mock.ts` (37 clients, mêmes schémas de
@@ -101,8 +106,9 @@ Schéma, service, routes API, hooks et page en cartes (sur données fictives) en
   `modal/`, `selection-actions/`), `hooks/`, `services/` (`clients.api.ts`, `clients.queries.ts`,
   `clients.utils.ts`), `mocks/`, `types/`, `tests/`. Textes : `constants/client.ts`.
 - Partagé : `components/shared/pagination/`, `components/shared/selection-action-bar/`,
-  `hooks/use-selection.ts`, `hooks/use-debounced-value.ts` (promu depuis « Mon profil »),
-  `constants/list.ts`.
+  `components/shared/Modals/` (cf. `modales.md`), `hooks/use-selection.ts`,
+  `hooks/use-debounced-value.ts` (promu depuis « Mon profil »), `hooks/use-modal-controller.ts`,
+  `hooks/use-modal-lock.ts`, `constants/list.ts`, `constants/modal.ts`.
 - `features/roles/entities/permissions.ts` : ressource `client`.
 - `core/params.ts` : `paginationSchema`, `integerParam`, `booleanParam`, `Paginated`,
   `paginatedSchema`, `toPaginated`. `lib/phone.ts` : format du téléphone, partagé avec
@@ -124,7 +130,7 @@ Schéma, service, routes API, hooks et page en cartes (sur données fictives) en
 - **Doublons** : aucune unicité (téléphone, nom + prénom) pour l'instant.
 - **Fiche client** (`/clients/[id]`) : toujours le gabarit vide. Elle porte « Modifier » et
   « Supprimer » (formulaire et confirmation déjà prêts : `ClientForm` gère la modification,
-  `DeleteClientsDialog` reçoit une liste), les onglets Locations / Ventes / Mandat perquisition /
+  `DeleteClientsModal` reçoit une liste), les onglets Locations / Ventes / Mandat perquisition /
   Prestige. Tant qu'elle n'existe pas, on ne peut modifier ni supprimer un seul client
   qu'en le cochant (suppression) : la modification n'a pas d'accès.
 - **Mode sélection** : non dessiné dans la maquette ; cases sur les cartes, bouton « Annuler »,

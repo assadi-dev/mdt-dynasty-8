@@ -35,8 +35,9 @@ Tout le contenu (UI, code métier, commits, docs) est en **français**.
 - **TanStack Query v5** (`getQueryClient()` dans `lib/query-client.ts`, utilisable côté
   serveur pour prefetch + `HydrationBoundary`) et **TanStack Table v9** (API différente
   de la v8 : vérifier la doc).
-- **nuqs** pour l'état d'URL. `NuqsAdapter`, `QueryClientProvider`, devtools et thème sont
-  regroupés dans `components/providers.tsx`, monté par `app/layout.tsx`.
+- **nuqs** pour l'état d'URL. `NuqsAdapter`, `QueryClientProvider`, devtools, thème et
+  `ModalProvider` (la fenêtre unique de l'app) sont regroupés dans `components/providers.tsx`,
+  monté par `app/layout.tsx`.
 - **Uppy 6** pour les uploads (`@uppy/core`, `@uppy/react`, `@uppy/dashboard`,
   `@uppy/aws-s3`, `@uppy/image-editor` pour le recadrage 3:4 des photos), envoi direct
   vers S3 par URL pré-signée. Doc : https://uppy.io/docs/.
@@ -93,7 +94,8 @@ Les règles détaillées vivent dans `.claude/rules/` et priment sur ce fichier 
 - `convention-code.md` — structure d'une page `app/` (`hooks/`, `types/`, `services/`,
   `mocks/`, `components/{form,card|table,modal,selection-actions}/`, `tests/` — **sans préfixe
   `_`**, fichiers en kebab-case), `page.tsx` toujours Server Component qui rend `<NomPage>Client`,
-  réutilisation des composants d'abord, composants réutilisables dans `components/shared/`.
+  réutilisation des composants d'abord, composants réutilisables dans `components/shared/`,
+  fenêtres ouvertes par `useModalController` (jamais de `Dialog` local à une page).
   Métadonnées via `generateTitleMetadata` et props des pages à paramètres via `PageProps`
   importé de `@/lib/page-metadata` (jamais le `PageProps` global de Next).
 - `convention-requetes.md` — données d'une page de gestion : routes API + TanStack Query.

@@ -67,7 +67,8 @@ Fichiers en kebab-case, hooks en camelCase.
   que pour une demande refusée.
 - Un hook de formulaire (`use-<ressource>-form.ts`) crée le `form` React Hook Form avec
   `zodResolver` sur **le schéma de la feature** (`createClientSchema`) et appelle la mutation ;
-  il ferme la modale dans `mutate(…, { onSuccess })`, jamais sur un échec.
+  il ferme la modale dans `mutate(…, { onSuccess })`, jamais sur un échec. La modale elle-même
+  s'ouvre par `useModalController` (`convention-code.md`, « Fenêtres (modals) »).
 - Un hook de liste (`use-<ressources>-list.ts`, ou `-table.ts`) : §6.
 - Chaque fichier de hook client commence par `"use client"`.
 
@@ -234,8 +235,10 @@ Cocher un élément ouvre l'`ActionBar` (`components/ui/action-bar.tsx`, cf.
 elle reçoit les éléments cochés. Une action destructive **ne s'exécute pas elle-même** : elle
 appelle `preventDefault()` dans `onSelect` (la barre et la sélection restent) et demande à la page
 d'ouvrir **une seule** modale de confirmation, partagée avec l'action de ligne. Cette modale
-reçoit une **liste** (`clients: Client[]`) plutôt que d'exister en deux versions, et vide la
-sélection à la réussite (`onDeleted`).
+(`DeleteClientsModal`, contenu de `ConfirmModalContent`) reçoit une **liste** (`clients: Client[]`)
+plutôt que d'exister en deux versions, appelle `remove.mutateAsync` (un élément) ou
+`removeMany.mutateAsync` (plusieurs), et vide la sélection à la réussite (`onDeleted`). La page
+l'ouvre avec `role: "alertdialog"`.
 
 ### Tableaux (TanStack Table v9)
 

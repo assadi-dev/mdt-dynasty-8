@@ -26,7 +26,6 @@ export const CLIENT = {
     select: "Sélectionner",
     cancelSelect: "Annuler",
     cancel: "Annuler",
-    close: "Fermer",
     saving: "Enregistrement…",
     deleting: "Suppression…",
   },

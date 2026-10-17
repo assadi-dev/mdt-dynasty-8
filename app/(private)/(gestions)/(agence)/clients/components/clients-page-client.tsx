@@ -6,25 +6,23 @@ import { Pagination } from "@/components/shared/pagination/pagination"
 import { Reveal, RevealItem } from "@/components/shared/Motion/reveal"
 import { SelectionActionBar } from "@/components/shared/selection-action-bar/selection-action-bar"
 import type { Client } from "@/features/clients/dto/schema"
+import { useModalController } from "@/hooks/use-modal-controller"
 import { useSelection } from "@/hooks/use-selection"
 
 import { CLIENT_PAGE_SIZES, useClientsList } from "../hooks/use-clients-list"
-import type {
-  ClientAbilities,
-  ClientDeleteTarget,
-  ClientFormTarget,
-} from "../types/client"
+import type { ClientAbilities } from "../types/client"
 import { ClientCard } from "./card/client-card"
 import { ClientCardGrid } from "./card/client-card-grid"
 import { ClientsEmpty } from "./card/clients-empty"
 import { ClientsToolbar } from "./clients-toolbar"
-import { ClientFormDialog } from "./modal/client-form-dialog"
-import { DeleteClientsDialog } from "./modal/delete-clients-dialog"
+import { ClientFormModal } from "./modal/client-form-modal"
+import { DeleteClientsModal } from "./modal/delete-clients-modal"
 import { RemoveClientsAction } from "./selection-actions/remove-clients-action"
 
 // La page Clients (maquette « BO Clients V4 - Cards »). Elle assemble l'état de la liste (URL +
-// requête), le mode sélection et les deux fenêtres (ajout, confirmation de suppression). Le
-// composant `page.tsx` reste un Server Component : il ne fait que calculer `abilities`.
+// requête), le mode sélection et les deux fenêtres (ajout, confirmation de suppression), qu'elle
+// ouvre par le `ModalProvider` de l'application. Le composant `page.tsx` reste un Server
+// Component : il ne fait que calculer `abilities`.
 // Modifier ou supprimer un seul client se fait depuis sa fiche (la carte y mène).
 export function ClientsPageClient({
   abilities,
@@ -34,14 +32,9 @@ export function ClientsPageClient({
   const list = useClientsList()
   const selection = useSelection(list.clients)
 
+  const modal = useModalController()
+
   const [selecting, setSelecting] = useState(false)
-  const [formTarget, setFormTarget] = useState<ClientFormTarget>({
-    open: false,
-  })
-  const [deleteTarget, setDeleteTarget] = useState<ClientDeleteTarget>({
-    open: false,
-    clients: [],
-  })
 
   // Changer de page, de taille de page ou de recherche vide la sélection : elle ne porte que sur
   // la page affichée.
@@ -70,8 +63,23 @@ export function ClientsPageClient({
     setSelecting(false)
   }
 
+  // Un formulaire ne se ferme pas par un faux clic à côté : la saisie serait perdue.
+  const openCreate = () =>
+    modal.open({
+      components: <ClientFormModal />,
+      size: "lg",
+      disablePointerDismissal: true,
+    })
+
+  // `alertdialog` : une confirmation qui interrompt l'utilisateur.
   const requestDelete = (clients: Client[]) =>
-    setDeleteTarget({ open: true, clients })
+    modal.open({
+      components: (
+        <DeleteClientsModal clients={clients} onDeleted={endSelection} />
+      ),
+      size: "md",
+      role: "alertdialog",
+    })
 
   return (
     <>
@@ -84,7 +92,7 @@ export function ClientsPageClient({
             onToggleSelecting={toggleSelecting}
             canSelect={abilities.canDelete}
             canCreate={abilities.canCreate}
-            onCreate={() => setFormTarget({ open: true })}
+            onCreate={openCreate}
           />
         </RevealItem>
 
@@ -136,20 +144,6 @@ export function ClientsPageClient({
           />
         </SelectionActionBar>
       ) : null}
-
-      <ClientFormDialog
-        target={formTarget}
-        onOpenChange={(open) =>
-          setFormTarget((previous) => ({ ...previous, open }))
-        }
-      />
-      <DeleteClientsDialog
-        target={deleteTarget}
-        onOpenChange={(open) =>
-          setDeleteTarget((previous) => ({ ...previous, open }))
-        }
-        onDeleted={endSelection}
-      />
     </>
   )
 }

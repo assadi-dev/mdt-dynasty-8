@@ -23,7 +23,7 @@ app/ma-page/
 │   ├── form/                 # si la page comporte un ou plusieurs formulaires
 │   ├── card/                 # liste en cartes : la carte, la grille et ses états, le menu de carte
 │   ├── table/                # liste en tableau : colonnes, cellules, actions de ligne
-│   ├── modal/                # modals de la page
+│   ├── modal/                # contenus des fenêtres de la page (<Nom>Modal), ouverts par useModalController
 │   └── selection-actions/    # actions groupées de la barre de sélection multiple
 └── tests/                    # tests unitaires (*.test.ts[x]) et e2e (*.e2e.ts)
 ```
@@ -57,7 +57,8 @@ Règles :
 8. **Sous-dossiers de `components/`** : `form/`, `card/` ou `table/` (selon que la liste est en
    cartes ou en tableau : « listes en cartes sauf besoin de tri / colonnes »), `modal/`,
    `selection-actions/`, créés seulement quand la page en a besoin (règle 2). Une modale qui contient un formulaire importe
-   celui de `form/`, elle ne le redéclare pas.
+   celui de `form/`, elle ne le redéclare pas. Les fenêtres s'ouvrent toutes par le
+   `ModalProvider` de l'application : section « Fenêtres (modals) » ci-dessous.
 
 ## Métadonnées et props des pages
 
@@ -137,4 +138,35 @@ Les deux helpers viennent de `lib/page-metadata.ts`.
     fichiers d'une même famille : imports relatifs. Depuis l'extérieur : l'alias complet,
     p. ex. `@/components/shared/Inputs/input-field`. Un composant `shared/` ne contient
     aucune règle métier, n'importe rien de `app/` ni de `features/`.
+
+## Fenêtres (modals)
+
+Une seule fenêtre pour toute l'application : `ModalProvider`
+(`components/shared/Modals/modal-provider.tsx`, monté dans `components/providers.tsx`, sous
+TanStack Query et nuqs) rend l'unique `Dialog`. Détail et raisons : `decisions/modales.md`.
+
+14. **Une page n'importe jamais `Dialog` ni `AlertDialog`** (`components/ui/`) pour sa propre
+    fenêtre, et ne garde pas d'état « ouverte / fermée » : elle l'ouvre avec
+    `useModalController().open({ components: <MonContenu … /> })` (`hooks/use-modal-controller.ts`).
+    Le contenu se ferme lui-même avec `close()`. Hors d'un `ModalProvider`, le hook lève.
+15. **Le contenu d'une fenêtre** est un composant de `components/modal/` de la page, nommé
+    `<Nom>Modal` (`ClientFormModal`, `DeleteClientsModal`), qui reçoit ses données en props
+    (l'élément est créé à l'ouverture : il garde l'instantané) et se compose de briques de
+    `components/shared/Modals/` :
+    - **formulaire** : `FormModalContent` (titre, description, croix) enveloppe le formulaire de
+      `form/`, qui garde ses boutons. La fenêtre se ferme à la réussite (`onSuccess` → `close`),
+      jamais sur un échec : la saisie reste ;
+    - **confirmation** : `ConfirmModalContent` (titre, description, `children` pour la liste des
+      éléments visés, boutons). `onConfirm` est une promesse : on y passe `mutateAsync`, qui lève en
+      cas d'échec, et la fenêtre reste alors ouverte. Le toast part du hook de mutation, pas de la
+      fenêtre.
+16. **Réglages de `open()`** : `size` (`sm` par défaut, `md` pour une confirmation, `lg` pour un
+    formulaire), `role: "alertdialog"` pour une confirmation qui interrompt (suppression : plus de
+    fermeture par un clic à côté, comme `AlertDialog`), `disablePointerDismissal: true` pour un
+    formulaire (un faux clic ne vide pas la saisie), `contentClassName` pour le reste.
+17. **Pendant un envoi**, `useModalLock(isPending)` (`hooks/use-modal-lock.ts`) empêche Échap et le
+    clic à côté de fermer la fenêtre : le résultat reste visible. Le formulaire et
+    `ConfirmModalContent` l'appellent déjà.
+18. **Textes** : ceux de l'entité dans `constants/<entité>.ts` ; fermer, annuler et le libellé
+    d'attente par défaut dans `constants/modal.ts` (`MODAL`).
 <!-- END:code-conventions -->
