@@ -145,7 +145,8 @@ besoin, jamais de dossier vide.
   Locations - Ventes (tableau avec tri, colonnes masquables, filtres), Clients, Disponibilités.
 - **Gestion de l'entreprise** : Employés, Comptabilité, Fournitures, Fourrière.
 - **Administration** : Comptes, Rôles & permissions, Journal d'audit.
-- **Mon profil** : infos, sécurité, activités.
+- **Mon profil** : infos, sécurité, activités, préférences (thème, déconnexion de tous les
+  appareils, suppression de son compte).
 
 ### RBAC — règles décidées
 
@@ -190,9 +191,12 @@ besoin, jamais de dossier vide.
   Règles de rang : `RolesServicesImpl.canManage` / `canGrant` / `withImpliedRead`.
 - **proxy.ts** : contrôle optimiste du cookie sur `/dashboard/*`, redirection vers
   `/connexion?callbackUrl=…` (`lib/routes.ts`).
-- **Premier Admin** : `SEED_ADMIN_EMAIL=… pnpm db:seed` ; sans `SEED_ADMIN_PASSWORD`, un mot
+- **Premier Admin** : `SEED_ADMIN_EMAIL=… SEED_ADMIN_GENDER=male|female pnpm db:seed` (nom,
+  téléphone : `SEED_ADMIN_NAME`, `SEED_ADMIN_PHONE`) ; sans `SEED_ADMIN_PASSWORD`, un mot
   de passe généré est affiché une fois. Refusé si un Admin
-  existe déjà. Alternative : la page `/creer-admin` (`app/(setup)/`, hors `(public)`),
+  existe déjà. Alternative : la page `/creer-admin` (`app/(setup)/`, hors `(public)`) en
+  **deux étapes** — 1. le compte (email, mot de passe), 2. la fiche employé (prénom, nom,
+  genre, téléphone obligatoires ; date de naissance et IBAN facultatifs) —,
   accessible **uniquement tant qu'aucun compte de rôle `system` n'existe** (sinon retour à
   `/connexion`) ; en sens inverse, `(public)` renvoie vers elle tant qu'il n'y a pas d'Admin
   (`redirectIfNoAdminAccount` / `redirectIfAdminAccountExists`, `lib/redirection.ts`).
@@ -200,19 +204,25 @@ besoin, jamais de dossier vide.
 
 ### Comptes et employés
 
-- **Employé** = fiche RH (nom, prénom, secteurs, IBAN, téléphone, genre, photo 3:4).
-  **Compte** = son login optionnel (0..1). Login = email en minuscules ; convention des comptes employés : `prenom.nom@dynasty8.us`.
+- **Employé** = fiche RH (nom, prénom, genre — obligatoire —, secteurs, IBAN, téléphone, photo 3:4).
+  **Compte** = son login optionnel (0..1) ; un compte est toujours rattaché à un employé
+  (`employees.userId`). Le grade n'est pas sur la fiche : c'est le rôle du compte lié. Login = email en minuscules ; convention des comptes employés : `prenom.nom@dynasty8.us`.
 - **Bloquer** (action normale) : motif + durée obligatoires, déblocage auto, coupe les sessions.
-- **Supprimer** = archiver + anonymiser : identité/login/mdp effacés ; ventes, biens, clients
+- **Supprimer** (par un administrateur) = archiver + anonymiser : identité/login/mdp effacés ; ventes, biens, clients
   et journal d'audit conservés et rattachés à « Compte supprimé #000X ».
+  **Se supprimer soi-même** (Mon profil › Préférences, mot de passe redemandé) : le compte
+  disparaît de la base, la fiche employé est archivée (`deletedAt`) ; le dernier Admin ne le peut pas.
 - **Mot de passe** : l'admin ne le choisit jamais ; mot de passe temporaire généré, affiché
   une fois. Aucun changement forcé : le titulaire peut le changer, rien ne l'y oblige.
 - Toute action sensible écrit dans le **journal d'audit**.
 
 ### Uploads S3
 
-Photos d'employés (recadrage 3:4), images de biens, galerie. Stocker en base la **clé
-d'objet**, pas l'URL ; servir via URL signée ou publique selon que le bien est publié.
+Photos d'employés (recadrage 3:4), images de biens, galerie. Tous les fichiers sont dans la
+table unique `medias` (`id`, `originalName`, `size` en octets, `mimetype`, `extension`,
+`key`), que les entités référencent par clé étrangère (ex. `employees.photoId`) : cf.
+`decisions/medias.md`. Stocker en base la **clé d'objet** (`medias.key`), pas l'URL ; servir
+via URL signée ou publique selon que le bien est publié.
 
 ---
 
@@ -249,7 +259,10 @@ d'objet**, pas l'URL ; servir via URL signée ou publique selon que le bien est 
 ## État du repo (16/10/2026)
 
 - Socle auth + RBAC en place ; pages de connexion et de création du premier Admin faites.
-  Pas encore de page de changement de mot de passe, ni de pages Comptes / Rôles.
+  Page « Mon profil » faite (changement de mot de passe et d'email réels, fiche employé en
+  base — cf. `decisions/employes.md` ; journal d'activité **simulé** dans `mocks/`, cf.
+  `decisions/profil.md`). Le premier Admin se crée avec sa fiche employé, en deux étapes
+  (cf. `decisions/premier-admin.md`). Pas encore de pages Comptes / Rôles.
 - `.env` a été versionné par le passé : ses secrets sont dans l'historique git et
   doivent être changés si le dépôt a été poussé.
 - Pas encore implémentés : journal d'audit, règle « dernier Admin » (à poser avec les

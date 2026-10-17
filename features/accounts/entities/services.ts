@@ -1,6 +1,12 @@
 import type { Permission } from "@/features/roles/entities/permissions"
 
-import type { BootstrapAdminDto, CurrentUser } from "../dto/schema"
+import type {
+  BootstrapAdminDto,
+  ChangeEmailDto,
+  CurrentUser,
+  DeleteMyAccountDto,
+  MyAccount,
+} from "../dto/schema"
 
 export type AccountsServices = {
   // null si pas de session, compte archivé ou bloqué.
@@ -16,4 +22,22 @@ export type AccountsServices = {
   bootstrapAdmin(
     dto: BootstrapAdminDto
   ): Promise<{ email: string; temporaryPassword: string | null }>
+  // Infos du compte connecté pour « Mon profil ». Lève UnauthenticatedError.
+  getMyAccount(): Promise<MyAccount>
+  // Change l'email du compte connecté, mot de passe actuel redemandé. Lève
+  // ValidationError, InvalidPasswordError, Conflict (déjà utilisé / inchangé).
+  changeEmail(dto: ChangeEmailDto): Promise<{ email: string }>
+  // Déconnecte le compte connecté de tous ses appareils, celui-ci compris. Lève
+  // UnauthenticatedError.
+  signOutEverywhere(): Promise<void>
+  // Supprime le compte connecté, mot de passe actuel redemandé : le compte disparaît de la
+  // base, sa fiche employé est archivée. Lève ValidationError, InvalidPasswordError,
+  // Conflict (dernier Admin), UnauthenticatedError.
+  deleteMyAccount(dto: DeleteMyAccountDto): Promise<void>
+  // Aligne `user.name` (nom de la session Better Auth) sur la fiche employé : « prénom nom ».
+  // Agit sur le compte connecté uniquement, jamais sur un autre. Lève UnauthenticatedError.
+  syncMyAccountName(person: {
+    firstName: string
+    lastName: string
+  }): Promise<void>
 }

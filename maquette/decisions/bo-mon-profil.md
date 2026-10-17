@@ -26,3 +26,9 @@ Design choices I made; the user has not contested them:
 
 Layout gotcha: the screen height is fixed (sidebar uses fill_container, so fit_content is circular). After any content change, recompute it from the height of the "Main" frame. The `problems` check right after an Insert reports false "clipped" warnings, so re-run it in a separate execute.
 Related: [[reference-pencil-reconnect]], [[project-bo-trombinoscope]].
+
+## Implémentation (17/10/2026)
+
+Page `/profil` faite : voir `decisions/profil.md` pour les écarts avec cette maquette (carte
+« Sécurité du compte » absente, pas de bouton photo, email modifiable directement avec le
+mot de passe actuel, jauge de mot de passe indicative, IBAN à la place du matricule, « Poste » renommé « Grade »).

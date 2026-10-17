@@ -6,6 +6,7 @@ import type { Role } from "@/features/roles/dto/schema"
 import { RolesServicesImpl } from "@/features/roles/services"
 import {
   ForbiddenError,
+  InvalidPasswordError,
   UnauthenticatedError,
   ValidationError,
 } from "@/lib/errors"
@@ -18,12 +19,22 @@ import { AccountsServicesImpl } from "../services"
 vi.mock("../repositories/read", () => ({
   AccountsReadRepositoriesImpl: {
     findCurrentSession: vi.fn(),
+    findEmployeeByUserId: vi.fn(),
     countByRoleId: vi.fn(),
     existsWithSystemRole: vi.fn(),
+    verifyCurrentPassword: vi.fn(),
+    findPasswordChangedAt: vi.fn(),
+    existsByEmail: vi.fn(),
   },
 }))
 vi.mock("../repositories/write", () => ({
-  AccountsWriteRepositoriesImpl: { createWithPassword: vi.fn() },
+  AccountsWriteRepositoriesImpl: {
+    createWithPassword: vi.fn(),
+    updateEmail: vi.fn(),
+    updateName: vi.fn(),
+    revokeAllSessions: vi.fn(),
+    deleteAccount: vi.fn(),
+  },
 }))
 // Les repositories des rôles touchent `@/db` : on les isole aussi.
 vi.mock("@/features/roles/repositories/read", () => ({
@@ -47,6 +58,14 @@ vi.mock("@/features/roles/services", async (importOriginal) => {
 const read = vi.mocked(AccountsReadRepositoriesImpl)
 const write = vi.mocked(AccountsWriteRepositoriesImpl)
 const roles = vi.mocked(RolesServicesImpl)
+
+const admin: Role = {
+  id: "admin",
+  name: "Admin",
+  rank: 1,
+  kind: "system",
+  permissions: [],
+}
 
 const manager: Role = {
   id: "manager",
@@ -113,6 +132,37 @@ describe("getCurrentUser", () => {
   })
 })
 
+describe("getCurrentUser — fiche employé", () => {
+  test("le nom de la fiche fait foi sur celui du compte", async () => {
+    read.findCurrentSession.mockResolvedValue(session())
+    read.findEmployeeByUserId.mockResolvedValue({
+      id: "employee-id",
+      firstName: "Dominic",
+      lastName: "Weston",
+    })
+    const user = await AccountsServicesImpl.getCurrentUser()
+    expect(user?.name).toBe("Dominic Weston")
+    expect(read.findEmployeeByUserId).toHaveBeenCalledWith("user-id")
+  })
+
+  test("sans fiche : le nom du compte, et le rôle reste celui du compte", async () => {
+    read.findCurrentSession.mockResolvedValue(session())
+    read.findEmployeeByUserId.mockResolvedValue(null)
+    const user = await AccountsServicesImpl.getCurrentUser()
+    expect(user).toMatchObject({ name: "Weston Dominic", role: manager })
+  })
+
+  test("une fiche sans nom de famille s'affiche sans espace en trop", async () => {
+    read.findCurrentSession.mockResolvedValue(session())
+    read.findEmployeeByUserId.mockResolvedValue({
+      id: "employee-id",
+      firstName: "Admin",
+      lastName: "",
+    })
+    expect((await AccountsServicesImpl.getCurrentUser())?.name).toBe("Admin")
+  })
+})
+
 describe("requireUser / requirePermission", () => {
   test("UnauthenticatedError sans session", async () => {
     read.findCurrentSession.mockResolvedValue(null)
@@ -155,22 +205,31 @@ describe("bootstrapAdmin", () => {
     roles.seedDefaults.mockResolvedValue({ admin, patron: admin })
   })
 
+  const person = {
+    firstName: "Weston",
+    lastName: "Dominic",
+    gender: "male" as const,
+    phone: "555-0142",
+    birthDate: "",
+  }
+  const dto = { email: "admin@dynasty8.us", employee: person }
+
   test("refuse s'il existe déjà un Admin", async () => {
     read.countByRoleId.mockResolvedValue(1)
     await expect(
-      AccountsServicesImpl.bootstrapAdmin({
-        name: "Admin",
-        email: "admin@dynasty8.us",
-      })
+      AccountsServicesImpl.bootstrapAdmin(dto)
     ).rejects.toBeInstanceOf(Conflict)
     expect(write.createWithPassword).not.toHaveBeenCalled()
   })
 
   test("ValidationError pour une entrée invalide", async () => {
     await expect(
+      AccountsServicesImpl.bootstrapAdmin({ ...dto, email: "pas-un-email" })
+    ).rejects.toBeInstanceOf(ValidationError)
+    await expect(
       AccountsServicesImpl.bootstrapAdmin({
-        name: "Admin",
-        email: "pas-un-email",
+        ...dto,
+        employee: { ...person, lastName: "" },
       })
     ).rejects.toBeInstanceOf(ValidationError)
     expect(write.createWithPassword).not.toHaveBeenCalled()
@@ -178,28 +237,91 @@ describe("bootstrapAdmin", () => {
 
   test("sans mot de passe : un mot de passe temporaire est généré", async () => {
     read.countByRoleId.mockResolvedValue(0)
-    const result = await AccountsServicesImpl.bootstrapAdmin({
-      name: "Admin",
-      email: "admin@dynasty8.us",
-    })
+    const result = await AccountsServicesImpl.bootstrapAdmin(dto)
     expect(result.temporaryPassword).toMatch(/^[A-Za-z0-9]{20}$/)
     expect(write.createWithPassword).toHaveBeenCalledWith(
       expect.objectContaining({ roleId: "admin" }),
-      result.temporaryPassword
+      result.temporaryPassword,
+      expect.any(Object)
+    )
+  })
+
+  test("crée en même temps la fiche employé, avec le rôle Admin sur le compte", async () => {
+    read.countByRoleId.mockResolvedValue(0)
+    await AccountsServicesImpl.bootstrapAdmin({
+      ...dto,
+      password: "Un-Mot-De-Passe-Long",
+      employee: {
+        ...person,
+        gender: "female",
+        birthDate: "1994-04-12",
+        iban: "ASSADI",
+      },
+    })
+    expect(write.createWithPassword).toHaveBeenCalledWith(
+      { name: "Weston Dominic", email: "admin@dynasty8.us", roleId: "admin" },
+      "Un-Mot-De-Passe-Long",
+      {
+        firstName: "Weston",
+        lastName: "Dominic",
+        gender: "female",
+        birthDate: "1994-04-12",
+        phone: "555-0142",
+        iban: "ASSADI",
+      }
+    )
+  })
+
+  test("sans genre : refusé (ValidationError), rien n'est créé", async () => {
+    read.countByRoleId.mockResolvedValue(0)
+    await expect(
+      AccountsServicesImpl.bootstrapAdmin({
+        ...dto,
+        // @ts-expect-error — le genre est obligatoire.
+        employee: { ...person, gender: undefined },
+      })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(write.createWithPassword).not.toHaveBeenCalled()
+  })
+
+  test("les champs facultatifs vides (date de naissance, IBAN) s'écrivent null, pas une chaîne vide", async () => {
+    read.countByRoleId.mockResolvedValue(0)
+    await AccountsServicesImpl.bootstrapAdmin({
+      ...dto,
+      password: "Un-Mot-De-Passe-Long",
+    })
+    expect(write.createWithPassword).toHaveBeenCalledWith(
+      expect.anything(),
+      "Un-Mot-De-Passe-Long",
+      expect.objectContaining({ gender: "male", birthDate: null, iban: null })
+    )
+  })
+
+  test("user.name reprend le format « prénom nom » de la fiche, espaces retirés", async () => {
+    read.countByRoleId.mockResolvedValue(0)
+    await AccountsServicesImpl.bootstrapAdmin({
+      ...dto,
+      password: "Un-Mot-De-Passe-Long",
+      employee: { ...person, firstName: "  Weston ", lastName: " Dominic " },
+    })
+    expect(write.createWithPassword).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "Weston Dominic" }),
+      "Un-Mot-De-Passe-Long",
+      expect.objectContaining({ firstName: "Weston", lastName: "Dominic" })
     )
   })
 
   test("avec mot de passe : il est utilisé tel quel, rien n'est généré", async () => {
     read.countByRoleId.mockResolvedValue(0)
     const result = await AccountsServicesImpl.bootstrapAdmin({
-      name: "Admin",
-      email: "admin@dynasty8.us",
+      ...dto,
       password: "Un-Mot-De-Passe-Long",
     })
     expect(result.temporaryPassword).toBeNull()
     expect(write.createWithPassword).toHaveBeenCalledWith(
       expect.objectContaining({ roleId: "admin" }),
-      "Un-Mot-De-Passe-Long"
+      "Un-Mot-De-Passe-Long",
+      expect.any(Object)
     )
   })
 })
@@ -219,5 +341,227 @@ describe("hasAdminAccount", () => {
     read.existsWithSystemRole.mockResolvedValue(true)
     await AccountsServicesImpl.hasAdminAccount()
     expect(read.findCurrentSession).not.toHaveBeenCalled()
+  })
+})
+
+describe("getMyAccount", () => {
+  test("UnauthenticatedError sans session, ou pour un compte bloqué", async () => {
+    read.findCurrentSession.mockResolvedValue(null)
+    await expect(AccountsServicesImpl.getMyAccount()).rejects.toBeInstanceOf(
+      UnauthenticatedError
+    )
+
+    read.findCurrentSession.mockResolvedValue(session({ banned: true }))
+    await expect(AccountsServicesImpl.getMyAccount()).rejects.toBeInstanceOf(
+      UnauthenticatedError
+    )
+  })
+
+  test("renvoie l'ancienneté, la session courante et le dernier changement de mot de passe", async () => {
+    const createdAt = new Date("2025-03-14T10:00:00Z")
+    const signedInAt = new Date("2026-10-17T09:42:00Z")
+    const changedAt = new Date("2026-07-01T08:00:00Z")
+    const payload = session({ createdAt })
+    payload.session = { createdAt: signedInAt } as AuthSessionPayload["session"]
+    read.findCurrentSession.mockResolvedValue(payload)
+    read.findPasswordChangedAt.mockResolvedValue(changedAt)
+
+    expect(await AccountsServicesImpl.getMyAccount()).toEqual({
+      memberSince: createdAt,
+      lastSignInAt: signedInAt,
+      passwordChangedAt: changedAt,
+    })
+    expect(read.findPasswordChangedAt).toHaveBeenCalledWith("user-id")
+  })
+})
+
+describe("changeEmail", () => {
+  const dto = {
+    newEmail: "Nouvelle@Dynasty8.us",
+    currentPassword: "secret-123",
+  }
+
+  beforeEach(() => {
+    read.findCurrentSession.mockResolvedValue(session())
+    read.verifyCurrentPassword.mockResolvedValue(true)
+    read.existsByEmail.mockResolvedValue(false)
+  })
+
+  test("ValidationError pour un email invalide ou un mot de passe vide", async () => {
+    await expect(
+      AccountsServicesImpl.changeEmail({ ...dto, newEmail: "nope" })
+    ).rejects.toBeInstanceOf(ValidationError)
+    await expect(
+      AccountsServicesImpl.changeEmail({ ...dto, currentPassword: "" })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(write.updateEmail).not.toHaveBeenCalled()
+  })
+
+  test("UnauthenticatedError sans session", async () => {
+    read.findCurrentSession.mockResolvedValue(null)
+    await expect(AccountsServicesImpl.changeEmail(dto)).rejects.toBeInstanceOf(
+      UnauthenticatedError
+    )
+  })
+
+  test("Conflict si l'adresse est celle du compte, sans vérifier le mot de passe", async () => {
+    await expect(
+      AccountsServicesImpl.changeEmail({
+        ...dto,
+        newEmail: "DOMINIC.weston@dynasty8.us",
+      })
+    ).rejects.toBeInstanceOf(Conflict)
+    expect(read.verifyCurrentPassword).not.toHaveBeenCalled()
+  })
+
+  test("InvalidPasswordError si le mot de passe est faux : rien n'est écrit", async () => {
+    read.verifyCurrentPassword.mockResolvedValue(false)
+    await expect(AccountsServicesImpl.changeEmail(dto)).rejects.toBeInstanceOf(
+      InvalidPasswordError
+    )
+    expect(write.updateEmail).not.toHaveBeenCalled()
+  })
+
+  test("le mot de passe est contrôlé avant l'existence de l'adresse", async () => {
+    read.verifyCurrentPassword.mockResolvedValue(false)
+    read.existsByEmail.mockResolvedValue(true)
+    await expect(AccountsServicesImpl.changeEmail(dto)).rejects.toBeInstanceOf(
+      InvalidPasswordError
+    )
+    expect(read.existsByEmail).not.toHaveBeenCalled()
+  })
+
+  test("Conflict si l'adresse appartient déjà à un autre compte", async () => {
+    read.existsByEmail.mockResolvedValue(true)
+    await expect(AccountsServicesImpl.changeEmail(dto)).rejects.toBeInstanceOf(
+      Conflict
+    )
+    expect(write.updateEmail).not.toHaveBeenCalled()
+  })
+
+  test("enregistre l'adresse en minuscules et la renvoie", async () => {
+    expect(await AccountsServicesImpl.changeEmail(dto)).toEqual({
+      email: "nouvelle@dynasty8.us",
+    })
+    expect(read.verifyCurrentPassword).toHaveBeenCalledWith("secret-123")
+    expect(write.updateEmail).toHaveBeenCalledWith(
+      "user-id",
+      "nouvelle@dynasty8.us"
+    )
+  })
+})
+
+describe("signOutEverywhere", () => {
+  test("UnauthenticatedError sans session : rien n'est révoqué", async () => {
+    read.findCurrentSession.mockResolvedValue(null)
+    await expect(AccountsServicesImpl.signOutEverywhere()).rejects.toBeInstanceOf(
+      UnauthenticatedError
+    )
+    expect(write.revokeAllSessions).not.toHaveBeenCalled()
+  })
+
+  test("révoque toutes les sessions du compte connecté", async () => {
+    read.findCurrentSession.mockResolvedValue(session())
+    await AccountsServicesImpl.signOutEverywhere()
+    expect(write.revokeAllSessions).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("deleteMyAccount", () => {
+  const dto = { currentPassword: "secret-123" }
+
+  beforeEach(() => {
+    read.findCurrentSession.mockResolvedValue(session())
+    read.verifyCurrentPassword.mockResolvedValue(true)
+  })
+
+  test("ValidationError sans mot de passe : rien n'est supprimé", async () => {
+    await expect(
+      AccountsServicesImpl.deleteMyAccount({ currentPassword: "" })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(write.deleteAccount).not.toHaveBeenCalled()
+  })
+
+  test("UnauthenticatedError sans session", async () => {
+    read.findCurrentSession.mockResolvedValue(null)
+    await expect(
+      AccountsServicesImpl.deleteMyAccount(dto)
+    ).rejects.toBeInstanceOf(UnauthenticatedError)
+    expect(write.deleteAccount).not.toHaveBeenCalled()
+  })
+
+  test("InvalidPasswordError si le mot de passe est faux : rien n'est supprimé", async () => {
+    read.verifyCurrentPassword.mockResolvedValue(false)
+    await expect(
+      AccountsServicesImpl.deleteMyAccount(dto)
+    ).rejects.toBeInstanceOf(InvalidPasswordError)
+    expect(write.deleteAccount).not.toHaveBeenCalled()
+  })
+
+  test("supprime le compte connecté, jamais un autre, après contrôle du mot de passe", async () => {
+    await AccountsServicesImpl.deleteMyAccount(dto)
+    expect(read.verifyCurrentPassword).toHaveBeenCalledWith("secret-123")
+    expect(write.deleteAccount).toHaveBeenCalledTimes(1)
+    expect(write.deleteAccount).toHaveBeenCalledWith("user-id")
+  })
+
+  test("le dernier Admin ne peut pas supprimer son compte, sans même vérifier le mot de passe", async () => {
+    roles.getById.mockResolvedValue(admin)
+    read.countByRoleId.mockResolvedValue(1)
+    await expect(
+      AccountsServicesImpl.deleteMyAccount(dto)
+    ).rejects.toBeInstanceOf(Conflict)
+    expect(read.countByRoleId).toHaveBeenCalledWith("admin")
+    expect(read.verifyCurrentPassword).not.toHaveBeenCalled()
+    expect(write.deleteAccount).not.toHaveBeenCalled()
+  })
+
+  test("un Admin peut supprimer son compte s'il en reste un autre", async () => {
+    roles.getById.mockResolvedValue(admin)
+    read.countByRoleId.mockResolvedValue(2)
+    await AccountsServicesImpl.deleteMyAccount(dto)
+    expect(write.deleteAccount).toHaveBeenCalledWith("user-id")
+  })
+
+  test("un rôle ordinaire n'est pas soumis à la règle du dernier Admin", async () => {
+    read.countByRoleId.mockResolvedValue(1)
+    await AccountsServicesImpl.deleteMyAccount(dto)
+    expect(read.countByRoleId).not.toHaveBeenCalled()
+    expect(write.deleteAccount).toHaveBeenCalled()
+  })
+})
+
+describe("syncMyAccountName", () => {
+  test("UnauthenticatedError sans session : rien n'est écrit", async () => {
+    read.findCurrentSession.mockResolvedValue(null)
+    await expect(
+      AccountsServicesImpl.syncMyAccountName({
+        firstName: "Wes",
+        lastName: "D",
+      })
+    ).rejects.toBeInstanceOf(UnauthenticatedError)
+    expect(write.updateName).not.toHaveBeenCalled()
+  })
+
+  test("écrit « prénom nom » sur le compte connecté, jamais sur un autre", async () => {
+    read.findCurrentSession.mockResolvedValue(session())
+    await AccountsServicesImpl.syncMyAccountName({
+      firstName: "Wes",
+      lastName: "Dominic-Smith",
+    })
+    expect(write.updateName).toHaveBeenCalledTimes(1)
+    expect(write.updateName).toHaveBeenCalledWith(
+      "user-id",
+      "Wes Dominic-Smith"
+    )
+  })
+
+  test("un nom de famille vide ne laisse pas d'espace à la fin", async () => {
+    read.findCurrentSession.mockResolvedValue(session())
+    await AccountsServicesImpl.syncMyAccountName({
+      firstName: "Admin",
+      lastName: "",
+    })
+    expect(write.updateName).toHaveBeenCalledWith("user-id", "Admin")
   })
 })

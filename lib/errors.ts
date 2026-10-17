@@ -10,6 +10,7 @@ export const ERROR_REASON = {
   unauthenticated: "UNAUTHENTICATED",
   forbidden: "FORBIDDEN",
   validation: "VALIDATION_ERROR",
+  invalidPassword: "INVALID_PASSWORD",
 } as const
 
 // 401
@@ -25,6 +26,14 @@ export class ForbiddenError extends Forbidden {
   readonly reason = ERROR_REASON.forbidden
   constructor(readonly permission: string) {
     super(`Permission manquante : ${permission}.`)
+  }
+}
+
+// 400 : le mot de passe actuel redemandé avant une action sensible est faux.
+export class InvalidPasswordError extends BadRequest {
+  readonly reason = ERROR_REASON.invalidPassword
+  constructor() {
+    super("Mot de passe actuel incorrect.")
   }
 }
 

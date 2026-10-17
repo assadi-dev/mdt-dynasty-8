@@ -1,0 +1,50 @@
+import type { Metadata } from "next"
+
+import { APP_PAGES } from "@/core/page-and-routes"
+import { AccountsServicesImpl } from "@/features/accounts/services"
+import { EmployeesServicesImpl } from "@/features/employees/services"
+import { generateTitleMetadata } from "@/lib/page-metadata"
+
+import { ProfileCard } from "./components/profile-card"
+import { ProfileTabs } from "./components/profile-tabs"
+import { profileViewFactory } from "./services/profile-view"
+
+export function generateMetadata(): Metadata {
+  return generateTitleMetadata({
+    title: APP_PAGES.profile.label,
+    description: APP_PAGES.profile.description,
+  })
+}
+
+// Le titre et le fil d'Ariane sont affichés par la topbar du shell (cf. layout).
+export default async function ProfilPage() {
+  const currentUser = await AccountsServicesImpl.requireUser()
+  const [account, profile] = await Promise.all([
+    AccountsServicesImpl.getMyAccount(),
+    EmployeesServicesImpl.getMyProfile(),
+  ])
+  const view = profileViewFactory({
+    email: currentUser.email,
+    account,
+    profile,
+  })
+
+  return (
+    <div className="grid items-start gap-5 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)]">
+      <ProfileCard
+        name={currentUser.name}
+        roleName={currentUser.role?.name ?? null}
+        memberSinceLabel={view.memberSinceLabel}
+        tiles={view.tiles}
+      />
+      <ProfileTabs
+        userId={currentUser.id}
+        currentEmail={currentUser.email}
+        profile={profile}
+        profileUpdatedLabel={view.profileUpdatedLabel}
+        passwordAgeLabel={view.passwordAgeLabel}
+        isAdmin={currentUser.role?.kind === "system"}
+      />
+    </div>
+  )
+}

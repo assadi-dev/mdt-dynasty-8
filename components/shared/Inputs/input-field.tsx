@@ -36,12 +36,12 @@ export type InputFieldProps<TValues extends FieldValues> = Omit<
 // Champ complet branché sur React Hook Form : label, input, message d'erreur animé.
 // Il lit sa valeur et son erreur dans `control` (aucun `register` à étaler) et pose les
 // attributs d'accessibilité (`htmlFor`, `aria-invalid`, `aria-describedby`).
-// `type="password"` ajoute le bouton afficher / masquer. `transform` réécrit la saisie.
+// `type="password"` ajoute le bouton afficher / masquer (pour un mot de passe, préférer
+// `InputPassword`, qui l'enrobe). `transform` réécrit la saisie.
 // `className` s'applique à l'input ; toutes les autres props natives d'un `<input>` sont
 // transmises.
 //
 //   <InputField control={form.control} name="email" label="Email" type="email" />
-//   <InputField control={form.control} name="password" label="Mot de passe" type="password" />
 //
 // `Controller` plutôt que `useController` : le `field` de ce dernier embarque un `ref` que
 // la règle `react-hooks/refs` prend pour un accès à une ref pendant le rendu.

@@ -1,0 +1,139 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { NuqsTestingAdapter, type UrlUpdateEvent } from "nuqs/adapters/testing"
+import { beforeEach, expect, test, vi } from "vitest"
+
+import type { EmployeeProfile } from "@/features/employees/dto/schema"
+
+vi.mock("../services/submit", () => ({
+  submitPersonalInfo: vi.fn(),
+  submitEmailChange: vi.fn(),
+  submitPasswordChange: vi.fn(),
+}))
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
+vi.mock("@/lib/toaster", () => ({
+  toast: { success: vi.fn(), error: vi.fn() },
+}))
+// Le panneau charge des données : il a ses propres tests.
+vi.mock("../components/activities/activities-panel", () => ({
+  ActivitiesPanel: ({ userId }: { userId: string }) => (
+    <p>Panneau des activités de {userId}</p>
+  ),
+}))
+
+import { ProfileTabs } from "../components/profile-tabs"
+
+const profile: EmployeeProfile = {
+  firstName: "Weston",
+  lastName: "Dominic",
+  birthDate: "",
+  phone: "555-0142",
+  grade: "Patron",
+  iban: "FR7630006000011234567890189",
+  gender: "male",
+  sectors: ["Del Perro", "Vinewood"],
+  updatedAt: new Date(2026, 8, 28),
+}
+
+let onUrlUpdate: ReturnType<typeof vi.fn<(event: UrlUpdateEvent) => void>>
+
+function renderTabs(searchParams = "") {
+  return render(
+    <NuqsTestingAdapter searchParams={searchParams} onUrlUpdate={onUrlUpdate}>
+      <ProfileTabs
+        userId="user-id"
+        currentEmail="dominic.weston@dynasty8.us"
+        profile={profile}
+        profileUpdatedLabel="28 sept. 2026"
+        passwordAgeLabel="Jamais modifié depuis la création du compte."
+        isAdmin={false}
+      />
+    </NuqsTestingAdapter>
+  )
+}
+
+beforeEach(() => {
+  onUrlUpdate = vi.fn()
+})
+
+test("quatre onglets ; « Informations personnelles » est ouvert par défaut", async () => {
+  renderTabs()
+  const tabs = screen.getAllByRole("tab")
+  expect(tabs.map((tab) => tab.textContent)).toEqual([
+    "Informations personnelles",
+    "Sécurité",
+    "Mes activités",
+    "Préférences",
+  ])
+  expect(
+    screen.getByRole("tab", { name: "Informations personnelles" })
+  ).toHaveAttribute("aria-selected", "true")
+  // Le panneau apparaît en fondu : visible une fois l'animation d'entrée jouée.
+  await waitFor(() => expect(screen.getByLabelText("Prénom")).toBeVisible())
+})
+
+test("l'onglet de l'URL est ouvert au chargement", async () => {
+  renderTabs("?onglet=securite")
+  expect(screen.getByRole("tab", { name: "Sécurité" })).toHaveAttribute(
+    "aria-selected",
+    "true"
+  )
+  await waitFor(() =>
+    expect(screen.getByLabelText("Nouvelle adresse e-mail")).toBeVisible()
+  )
+  expect(
+    screen.getByLabelText("Confirmer le nouveau mot de passe")
+  ).toBeVisible()
+})
+
+test("un onglet inconnu dans l'URL retombe sur l'onglet par défaut", () => {
+  renderTabs("?onglet=nimporte")
+  expect(
+    screen.getByRole("tab", { name: "Informations personnelles" })
+  ).toHaveAttribute("aria-selected", "true")
+})
+
+test("changer d'onglet écrit `onglet` dans l'URL", async () => {
+  renderTabs()
+  fireEvent.click(screen.getByRole("tab", { name: "Sécurité" }))
+  // L'onglet change tout de suite ; nuqs écrit l'URL un instant après.
+  expect(screen.getByRole("tab", { name: "Sécurité" })).toHaveAttribute(
+    "aria-selected",
+    "true"
+  )
+  await waitFor(() => expect(onUrlUpdate).toHaveBeenCalledTimes(1))
+  expect(onUrlUpdate.mock.calls[0][0].searchParams.get("onglet")).toBe(
+    "securite"
+  )
+})
+
+test("revenir à l'onglet par défaut retire `onglet` de l'URL", async () => {
+  renderTabs("?onglet=securite")
+  fireEvent.click(
+    screen.getByRole("tab", { name: "Informations personnelles" })
+  )
+  await waitFor(() => expect(onUrlUpdate).toHaveBeenCalled())
+  expect(onUrlUpdate.mock.calls.at(-1)![0].searchParams.has("onglet")).toBe(
+    false
+  )
+})
+
+test("le journal n'est monté qu'à l'ouverture de son onglet", () => {
+  renderTabs()
+  expect(screen.queryByText(/Panneau des activités/)).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole("tab", { name: "Mes activités" }))
+  expect(
+    screen.getByText("Panneau des activités de user-id")
+  ).toBeInTheDocument()
+})
+
+test("changer d'onglet ne perd pas une saisie en cours", () => {
+  renderTabs()
+  fireEvent.change(screen.getByLabelText("Prénom"), {
+    target: { value: "Wes" },
+  })
+  fireEvent.click(screen.getByRole("tab", { name: "Sécurité" }))
+  fireEvent.click(
+    screen.getByRole("tab", { name: "Informations personnelles" })
+  )
+  expect(screen.getByLabelText("Prénom")).toHaveValue("Wes")
+})

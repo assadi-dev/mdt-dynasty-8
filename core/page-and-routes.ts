@@ -107,6 +107,6 @@ export const APP_PAGES = {
   profile: {
     label: "Mon profil",
     path: "/profil",
-    description: "Mon profil",
+    description: "Vos informations et la sécurité du compte",
   },
 } satisfies AppPageRouteRecord

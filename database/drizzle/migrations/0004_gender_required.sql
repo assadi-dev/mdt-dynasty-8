@@ -1,0 +1,1 @@
+ALTER TABLE "employees" ALTER COLUMN "gender" SET NOT NULL;

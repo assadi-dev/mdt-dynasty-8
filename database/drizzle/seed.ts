@@ -3,6 +3,7 @@
 import { db } from "@/db"
 import { AccountsServicesImpl } from "@/features/accounts/services"
 import { RolesServicesImpl } from "@/features/roles/services"
+import { splitFullName } from "@/lib/full-name"
 
 async function main() {
   const { admin, patron } = await RolesServicesImpl.seedDefaults()
@@ -17,10 +18,29 @@ async function main() {
   }
 
   try {
+    // Le genre est obligatoire sur la fiche et ne se devine pas à partir du nom.
+    const gender = process.env.SEED_ADMIN_GENDER
+    if (gender !== "male" && gender !== "female") {
+      console.log(
+        "SEED_ADMIN_GENDER absent ou invalide (male ou female) : aucun compte Admin créé."
+      )
+      return
+    }
+    // « Prénom Nom » : le premier mot est le prénom, le reste le nom (la fiche exige les deux).
+    const { firstName, lastName } = splitFullName(
+      process.env.SEED_ADMIN_NAME ?? "Admin Admin"
+    )
     const result = await AccountsServicesImpl.bootstrapAdmin({
-      name: process.env.SEED_ADMIN_NAME ?? "Admin",
       email,
       password: process.env.SEED_ADMIN_PASSWORD || undefined,
+      employee: {
+        firstName,
+        lastName,
+        gender,
+        // Le téléphone est obligatoire sur la fiche : valeur à corriger depuis « Mon profil ».
+        phone: process.env.SEED_ADMIN_PHONE ?? "555-0100",
+        birthDate: "",
+      },
     })
     console.log(`Compte Admin créé : ${result.email}`)
     if (result.temporaryPassword) {

@@ -79,7 +79,34 @@
       "Bash(git stash *)",
       "Bash(f=components/ui/action-bar.tsx *)",
       "Bash(git ls-tree *)",
-      "Bash(git fetch *)"
+      "Bash(git fetch *)",
+      "Bash(npx ctx7@latest library \"Next.js\" \"colocation: are folders inside app routable without page.tsx\")",
+      "Bash(npx ctx7@latest docs /websites/nextjs_app_getting-started_project-structure \"colocation: is a folder inside app routable without page.js or route.js, private folders\")",
+      "Bash(npx ctx7@latest library \"Better Auth\" \"change password and verify current password server side\")",
+      "Bash(npx ctx7@latest docs /better-auth/better-auth/v1.6.23 \"changePassword client and server verifyPassword api to check current password\")",
+      "Bash(pnpm tsc *)",
+      "Bash(timeout 170 pnpm playwright test \"app/\\(private\\)/profil\" --project=chromium --reporter=line)",
+      "Bash(pnpm playwright *)",
+      "Bash(pnpm db:generate --name employees)",
+      "Bash(pnpm db:generate --name employees_medias)",
+      "Bash(shasum -a 256 database/drizzle/migrations/0002_employees_medias.sql)",
+      "Bash(pnpm db:generate --name drop_matricule)",
+      "Bash(git log *)",
+      "Bash(node -e \"const p=require\\('path'\\);const nextDir=p.dirname\\(require.resolve\\('next/package.json'\\)\\);console.log\\(require.resolve\\('babel-plugin-react-compiler',{paths:[nextDir]}\\)\\)\")",
+      "Bash(grep -v \"^$\")",
+      "Bash(rsync -a --exclude node_modules --exclude .next --exclude .git --exclude playwright-report --exclude test-results ./ /private/tmp/claude-501/-Users-assadi-Projects-Next-dynasty-8/65977af5-24f9-4dc0-9375-8b098b3dec5f/scratchpad/app/)",
+      "Bash(time cp -cR node_modules /private/tmp/claude-501/-Users-assadi-Projects-Next-dynasty-8/65977af5-24f9-4dc0-9375-8b098b3dec5f/scratchpad/app/node_modules)",
+      "Bash(PORT=3100 timeout 570 pnpm exec playwright test tmp-e2e --project=chromium --reporter=line --grep-invert \"dernier Admin\")",
+      "Bash(PORT=3100 pnpm exec playwright test tmp-e2e --project=chromium --reporter=line --grep-invert \"dernier Admin\")",
+      "Bash(sed -i 's/getByLabel\\(\"Mot de passe\"\\)/getByLabel\\(\"Mot de passe\", { exact: true }\\)/g; s/getByLabel\\(\"Mot de passe actuel\"\\)/getByLabel\\(\"Mot de passe actuel\", { exact: true }\\)/g' tmp-e2e/tests/prefs.e2e.ts)",
+      "Bash(sed -i '' 's/getByLabel\\(\"Mot de passe\"\\)/getByLabel\\(\"Mot de passe\", { exact: true }\\)/g; s/getByLabel\\(\"Mot de passe actuel\"\\)/getByLabel\\(\"Mot de passe actuel\", { exact: true }\\)/g' tmp-e2e/tests/prefs.e2e.ts)",
+      "Bash(sed -i '' 's/toHaveText\\(\"\\\\\\(Système\\\\|Clair\\\\|Sombre\\\\\\)\"\\)/toContainText\\(\"\\\\1\"\\)/g' tmp-e2e/tests/prefs.e2e.ts)",
+      "Bash(perl -pi -e 's/toHaveText\\\\\\(\"\\(Système|Clair|Sombre\\)\"\\\\\\)/toContainText\\(\"$1\"\\)/g' tmp-e2e/tests/prefs.e2e.ts)",
+      "Bash(PORT=3100 pnpm exec playwright test tmp-e2e --project=chromium --reporter=line --grep-invert \"dernier Admin\" -g \"déconnecter|supprimer\")",
+      "Bash(PORT=3100 pnpm exec playwright test tmp-e2e --project=chromium --reporter=line -g \"dernier Admin\")"
+    ],
+    "additionalDirectories": [
+      "/Users/assadi/Projects/Next/dynasty-8"
     ]
   }
 }
