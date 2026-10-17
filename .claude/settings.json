@@ -78,10 +78,8 @@
       "Bash(pnpm eslint *)",
       "Bash(git stash *)",
       "Bash(f=components/ui/action-bar.tsx *)",
-      "Bash(open -a \"Antigravity IDE\" /Users/assadi/Projects/Next/dynasty-8/maquette/pencil-new.pen)"
-    ],
-    "additionalDirectories": [
-      "/Users/assadi/Projects/Next/dynasty-8/components/ui"
+      "Bash(git ls-tree *)",
+      "Bash(git fetch *)"
     ]
   }
 }

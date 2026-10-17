@@ -220,7 +220,9 @@
 /* Catalogue public : thème V4 « lux », posé sur le layout `app/(public)`.
    Les valeurs translucides sont aplaties sur ink (cf. design-tokens-v4.md §3) ; sur une
    photo, utiliser les primitives avec alpha (`border-lux-cream/20`), pas `border-border`.
-   --sidebar-* et --chart-* ne sont pas redéfinis (absents de la V4). */
+   --sidebar-* : shell du back-office (maquette gdau6). La sidebar a un fond plein
+   (surface-1), ses valeurs translucides n'ont donc pas besoin d'être aplaties.
+   --chart-* n'est pas redéfini (absent de la V4). */
 .theme-lux {
     --background: var(--color-lux-ink);
     --foreground: var(--color-lux-cream);
@@ -241,6 +243,14 @@
     --input: #312d28; /* cream/12 aplati sur surface-1 */
     --ring: var(--color-lux-gold);
     --radius: 0.5rem;
+    --sidebar: var(--color-lux-surface-1);
+    --sidebar-foreground: var(--color-lux-cream);
+    --sidebar-primary: var(--color-lux-gold);
+    --sidebar-primary-foreground: var(--color-lux-ink);
+    --sidebar-accent: color-mix(in oklab, var(--color-lux-gold) 16%, transparent);
+    --sidebar-accent-foreground: var(--color-lux-gold);
+    --sidebar-border: color-mix(in oklab, var(--color-lux-cream) 12%, transparent);
+    --sidebar-ring: var(--color-lux-gold);
 
     color-scheme: dark;
     background-color: var(--background);

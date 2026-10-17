@@ -1,0 +1,42 @@
+"use client"
+
+import {
+  AnimatedSidebarInset,
+  AnimatedSidebarProvider,
+} from "@/components/ui/animated-sidebar"
+
+import { persistSidebarState } from "../services/navigation"
+import type { ShellUser } from "../types/navigation"
+import { AppSidebar } from "./app-sidebar"
+import { DashboardTopbar } from "./dashboard-topbar"
+
+type DashboardShellProps = {
+  user: ShellUser
+  // Relu du cookie par le layout : la sidebar s'affiche directement dans son dernier état.
+  defaultOpen: boolean
+  children: React.ReactNode
+}
+
+// Shell du back-office (maquette gdau6) : sidebar, topbar collante et contenu, sous le
+// thème lux. Le tiroir mobile est rendu dans ce wrapper et hérite donc du thème.
+export function DashboardShell({
+  user,
+  defaultOpen,
+  children,
+}: DashboardShellProps) {
+  return (
+    <AnimatedSidebarProvider
+      defaultOpen={defaultOpen}
+      onOpenChange={persistSidebarState}
+      className="theme-lux"
+    >
+      <AppSidebar user={user} />
+      <AnimatedSidebarInset>
+        <DashboardTopbar user={user} />
+        <div className="flex flex-1 flex-col gap-5 px-4 pt-1 pb-7 md:px-7">
+          {children}
+        </div>
+      </AnimatedSidebarInset>
+    </AnimatedSidebarProvider>
+  )
+}
