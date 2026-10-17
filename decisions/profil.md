@@ -1,19 +1,19 @@
 # Page « Mon profil »
 
-En place (données partiellement simulées) · 17/10/2026 · `app/(private)/profil/`, `features/employees/`, `features/audit/`, `features/accounts/`
+En place (journal d'activité simulé) · 17/10/2026 · `app/(private)/profil/`, `features/employees/`, `features/audit/`, `features/accounts/`
 
 ## Décision
 
 - Page `/profil` en trois onglets (`?onglet=informations|securite|activites`, état d'URL via
   nuqs) : Informations personnelles, Sécurité, Mes activités. Colonne de gauche commune
   (identité, coordonnées, déconnexion). Maquette : `maquette/decisions/bo-mon-profil.md`.
-- **Données réelles** : nom, email, rôle (= poste), ancienneté du compte, session courante
-  (« dernière connexion »), date du dernier changement de mot de passe, changement d'email,
-  changement de mot de passe.
-- **Données simulées** (`mocks/`, rien en base) : fiche RH (téléphone, date de naissance,
-  matricule, date de modification) dans `features/employees/mocks/profile.ts`, journal et
-  indicateurs d'activité dans `features/audit/mocks/activities.ts`. Les mocks gardent la
-  forme async du futur repository : seul l'appel dans `services.ts` changera.
+- **Données réelles** : fiche employé (prénom, nom, date de naissance, téléphone, matricule,
+  secteurs : table `employees`, cf. `employes.md`), email, grade (= rôle du compte),
+  ancienneté du compte, session courante (« dernière connexion »), date du dernier changement
+  de mot de passe, changement d'email, changement de mot de passe.
+- **Données simulées** (`mocks/`, rien en base) : uniquement le journal et les indicateurs
+  d'activité, dans `features/audit/mocks/activities.ts`. Le mock garde la forme async du futur
+  repository : seul l'appel dans `services.ts` changera.
 - Mot de passe : changé depuis le navigateur par Better Auth (`authClient.changePassword`,
   limité à 5/min) avec `revokeOtherSessions: true` — les autres appareils sont déconnectés,
   la session courante reste ouverte.
@@ -27,8 +27,9 @@ En place (données partiellement simulées) · 17/10/2026 · `app/(private)/prof
 
 ## Pourquoi
 
-- Fiche RH et journal simulés : les features `employees` et `audit` n'ont pas encore de
-  table ; la décision est de simuler plutôt que d'anticiper un schéma.
+- Journal simulé : la feature `audit` n'a pas encore de table ; la décision est de simuler
+  plutôt que d'anticiper un schéma. La fiche RH, d'abord simulée, est passée en base
+  (`employes.md`).
 - Pas de permission `*:update` pour sa propre fiche : `employee:update` vise la fiche des
   autres. Modifier son profil, son mot de passe ou voir son journal exige seulement une
   session (`requireUser`). Cohérent avec « chacun voit ses stats ».
@@ -37,7 +38,8 @@ En place (données partiellement simulées) · 17/10/2026 · `app/(private)/prof
 
 ## Règles
 
-- Poste (= rôle) et matricule : lecture seule, « modifiables uniquement par un administrateur ».
+- Poste (= rôle du compte), matricule et secteurs : lecture seule, « modifiables uniquement
+  par un administrateur ».
 - Un seul bouton or plein par page : « Enregistrer » (Informations). Sécurité : boutons or
   contourés (`GOLD_OUTLINE_BUTTON`).
 - Les libellés de date (« Aujourd'hui, 09:42 », « il y a 3 mois ») sont formatés **côté
@@ -53,7 +55,8 @@ En place (données partiellement simulées) · 17/10/2026 · `app/(private)/prof
   `types/profile.ts` (schémas de formulaires), `tests/`.
 - `features/accounts/` : `getMyAccount`, `changeEmail` (+ `verifyCurrentPassword`,
   `findPasswordChangedAt`, `existsByEmail`, `updateEmail`) ; `InvalidPasswordError` dans `lib/errors.ts`.
-- `features/employees/`, `features/audit/` : DTO, validators, services, mocks, tests.
+- `features/employees/` (fiche, repositories) et `features/audit/` (mocks) : DTO, validators,
+  services, tests.
 - `components/shared/Inputs/` : `input-password.tsx`, `password-strength.tsx`.
 - `components/ui/` : `tabs.tsx`, `select.tsx` (shadcn).
 
@@ -76,8 +79,5 @@ En place (données partiellement simulées) · 17/10/2026 · `app/(private)/prof
   `auth.api.verifyPassword`, appel serveur direct hors de la limite 5/min des routes HTTP
   de Better Auth. Une session volée pourrait tenter des mots de passe en rafale ; à limiter
   (compteur en base) avant la mise en production.
-- Quand `employees` aura sa table : remplacer `EmployeeProfileMock` dans `services.ts` par
-  les repositories ; le prénom et le nom viennent aujourd'hui du nom du compte (premier mot
-  / reste).
 - Le formulaire de connexion utilise encore `InputField type="password"` : à passer sur
   `InputPassword` pour homogénéiser.

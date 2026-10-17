@@ -69,6 +69,7 @@ pnpm db:generate         # générer une migration Drizzle depuis les schémas
 pnpm db:migrate          # appliquer les migrations
 pnpm db:studio           # Drizzle Studio
 pnpm db:seed             # rôles Admin/Patron + premier Admin si SEED_ADMIN_EMAIL (idempotent)
+pnpm db:backfill-employees  # crée la fiche employé des comptes qui n'en ont pas (idempotent)
 pnpm auth:generate       # régénère schemas/auth.ts après un changement de config Better Auth
 ```
 
@@ -201,7 +202,8 @@ besoin, jamais de dossier vide.
 ### Comptes et employés
 
 - **Employé** = fiche RH (nom, prénom, secteurs, IBAN, téléphone, genre, photo 3:4).
-  **Compte** = son login optionnel (0..1). Login = email en minuscules ; convention des comptes employés : `prenom.nom@dynasty8.us`.
+  **Compte** = son login optionnel (0..1) ; un compte est toujours rattaché à un employé
+  (`employees.userId`). Le grade n'est pas sur la fiche : c'est le rôle du compte lié. Login = email en minuscules ; convention des comptes employés : `prenom.nom@dynasty8.us`.
 - **Bloquer** (action normale) : motif + durée obligatoires, déblocage auto, coupe les sessions.
 - **Supprimer** = archiver + anonymiser : identité/login/mdp effacés ; ventes, biens, clients
   et journal d'audit conservés et rattachés à « Compte supprimé #000X ».
@@ -249,8 +251,10 @@ d'objet**, pas l'URL ; servir via URL signée ou publique selon que le bien est 
 ## État du repo (16/10/2026)
 
 - Socle auth + RBAC en place ; pages de connexion et de création du premier Admin faites.
-  Page « Mon profil » faite (changement de mot de passe et d'email réels ; fiche RH et
-  journal d'activité **simulés** dans `mocks/`, cf. `decisions/profil.md`).
+  Page « Mon profil » faite (changement de mot de passe et d'email réels, fiche employé en
+  base — cf. `decisions/employes.md` ; journal d'activité **simulé** dans `mocks/`, cf.
+  `decisions/profil.md`). Après `pnpm db:migrate`, lancer `pnpm db:backfill-employees` une
+  fois pour donner une fiche aux comptes existants.
   Pas encore de pages Comptes / Rôles.
 - `.env` a été versionné par le passé : ses secrets sont dans l'historique git et
   doivent être changés si le dépôt a été poussé.
