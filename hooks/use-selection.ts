@@ -17,6 +17,8 @@ export function useSelection<T extends { id: string }>(items: T[]) {
 
   return {
     selected,
+    // Tous les éléments de la page affichée sont cochés (une liste vide n'est jamais « tout »).
+    allSelected: items.length > 0 && selected.length === items.length,
     isSelected: (id: string) => ids.has(id),
     toggle: (id: string) =>
       setIds((previous) => {
@@ -24,6 +26,8 @@ export function useSelection<T extends { id: string }>(items: T[]) {
         if (!next.delete(id)) next.add(id)
         return next
       }),
+    // Coche toute la page affichée (pas les pages d'avant : `items` est la page courante).
+    selectAll: () => setIds(new Set(items.map((item) => item.id))),
     clear: () => setIds(NOTHING),
   }
 }

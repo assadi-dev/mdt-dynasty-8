@@ -1,20 +1,28 @@
 "use client"
 
-import { PlusIcon, SquareCheckIcon, XIcon } from "lucide-react"
+import { CheckCheckIcon, PlusIcon, SquareCheckIcon, XIcon } from "lucide-react"
 
 import { SearchField } from "@/components/shared/Inputs/search-field"
 import { Button } from "@/components/ui/button"
 import { CLIENT } from "@/constants/client"
 
+// Les deux boutons contourés de la barre (« Sélectionner » / « Annuler », « Tout sélectionner »).
+const OUTLINE_BUTTON =
+  "h-[38px] flex-1 gap-2 rounded-[10px] border-lux-cream/12 bg-lux-surface-1 px-3.5 text-[13px] font-medium text-lux-cream hover:bg-lux-cream/8 sm:flex-none dark:border-lux-cream/12 dark:bg-lux-surface-1 dark:hover:bg-lux-cream/8"
+
 // La barre d'outils de la maquette : recherche à gauche, « Sélectionner » et « Ajouter » à droite.
 // Sous `sm`, la recherche puis les deux boutons occupent toute la largeur, les boutons à parts égales.
 // Le seul bouton or plein de la page est « Ajouter ». « Sélectionner » active le mode sélection
-// (les cartes se cochent au lieu d'ouvrir la fiche) et devient « Annuler » tant qu'il est actif.
+// (les cartes se cochent au lieu d'ouvrir la fiche) et devient « Annuler » tant qu'il est actif ;
+// « Ajouter » est alors remplacé par « Tout sélectionner », qui coche toute la page affichée (et
+// devient « Tout désélectionner » quand elle l'est).
 export function ClientsToolbar({
   search,
   onSearchChange,
   selecting,
   onToggleSelecting,
+  allSelected,
+  onToggleSelectAll,
   canSelect,
   canCreate,
   onCreate,
@@ -23,6 +31,10 @@ export function ClientsToolbar({
   onSearchChange: (search: string) => void
   selecting: boolean
   onToggleSelecting: () => void
+  // Tous les clients de la page affichée sont cochés ; `onToggleSelectAll` les coche tous, ou les
+  // décoche tous s'ils l'étaient.
+  allSelected: boolean
+  onToggleSelectAll: () => void
   canSelect: boolean
   canCreate: boolean
   onCreate: () => void
@@ -44,7 +56,7 @@ export function ClientsToolbar({
             variant="outline"
             aria-pressed={selecting}
             onClick={onToggleSelecting}
-            className="h-[38px] flex-1 gap-2 rounded-[10px] border-lux-cream/12 bg-lux-surface-1 px-3.5 text-[13px] font-medium text-lux-cream hover:bg-lux-cream/8 sm:flex-none dark:border-lux-cream/12 dark:bg-lux-surface-1 dark:hover:bg-lux-cream/8"
+            className={OUTLINE_BUTTON}
           >
             {selecting ? (
               <XIcon className="size-[15px]" />
@@ -54,7 +66,17 @@ export function ClientsToolbar({
             {selecting ? CLIENT.button.cancelSelect : CLIENT.button.select}
           </Button>
         ) : null}
-        {canCreate ? (
+        {selecting ? (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onToggleSelectAll}
+            className={OUTLINE_BUTTON}
+          >
+            <CheckCheckIcon className="size-[15px]" />
+            {allSelected ? CLIENT.button.deselectAll : CLIENT.button.selectAll}
+          </Button>
+        ) : canCreate ? (
           <Button
             type="button"
             onClick={onCreate}

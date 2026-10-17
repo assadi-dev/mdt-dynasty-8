@@ -375,6 +375,118 @@ describe("sélection et suppression", () => {
     ).toBeInTheDocument()
   })
 
+  test("en mode sélection, « Ajouter » est remplacé par « Tout sélectionner » ; « Annuler » le rétablit", async () => {
+    renderPage()
+    await screen.findByText("Malick Drake")
+    expect(screen.getByRole("button", { name: "Ajouter" })).toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: "Tout sélectionner" })
+    ).not.toBeInTheDocument()
+
+    click(screen.getByRole("button", { name: "Sélectionner" }))
+
+    expect(
+      screen.queryByRole("button", { name: "Ajouter" })
+    ).not.toBeInTheDocument()
+    const selectAll = screen.getByRole("button", { name: "Tout sélectionner" })
+    // Comme les autres boutons de la barre : toute la largeur sous sm, sa taille ensuite.
+    expect(selectAll).toHaveClass("flex-1", "sm:flex-none")
+
+    click(screen.getByRole("button", { name: "Annuler" }))
+
+    expect(screen.getByRole("button", { name: "Ajouter" })).toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: "Tout sélectionner" })
+    ).not.toBeInTheDocument()
+  })
+
+  test("« Tout sélectionner » coche la page affichée, puis devient « Tout désélectionner »", async () => {
+    renderPage()
+    await screen.findByText("Malick Drake")
+    click(screen.getByRole("button", { name: "Sélectionner" }))
+
+    click(screen.getByRole("button", { name: "Tout sélectionner" }))
+
+    const bar = await screen.findByRole("toolbar")
+    expect(within(bar).getByText(/15\s+sélectionnés/)).toBeInTheDocument()
+    for (const box of screen.getAllByRole("checkbox")) {
+      expect(box).toBeChecked()
+    }
+    expect(
+      screen.queryByRole("button", { name: "Tout sélectionner" })
+    ).not.toBeInTheDocument()
+
+    click(screen.getByRole("button", { name: "Tout désélectionner" }))
+
+    await waitFor(() =>
+      expect(screen.queryByRole("toolbar")).not.toBeInTheDocument()
+    )
+    for (const box of screen.getAllByRole("checkbox")) {
+      expect(box).not.toBeChecked()
+    }
+    expect(
+      screen.getByRole("button", { name: "Tout sélectionner" })
+    ).toBeInTheDocument()
+  })
+
+  test("décocher une carte après « Tout sélectionner » rend « Tout sélectionner »", async () => {
+    renderPage()
+    await screen.findByText("Malick Drake")
+    click(screen.getByRole("button", { name: "Sélectionner" }))
+    click(screen.getByRole("button", { name: "Tout sélectionner" }))
+    await screen.findByRole("button", { name: "Tout désélectionner" })
+
+    click(screen.getByRole("checkbox", { name: "Sélectionner Malick Drake" }))
+
+    expect(
+      await screen.findByRole("button", { name: "Tout sélectionner" })
+    ).toBeInTheDocument()
+    expect(
+      within(screen.getByRole("toolbar")).getByText(/14\s+sélectionnés/)
+    ).toBeInTheDocument()
+  })
+
+  test("« Tout sélectionner » ne coche que la page affichée (la dernière en compte 10)", async () => {
+    renderPage({ searchParams: "?page=3" })
+    await screen.findByText("Page 3 sur 3")
+    click(screen.getByRole("button", { name: "Sélectionner" }))
+
+    click(screen.getByRole("button", { name: "Tout sélectionner" }))
+
+    expect(
+      within(await screen.findByRole("toolbar")).getByText(/10\s+sélectionnés/)
+    ).toBeInTheDocument()
+  })
+
+  test("« Tout sélectionner » puis la suppression de la sélection supprime toute la page", async () => {
+    renderPage({ searchParams: "?page=3" })
+    await screen.findByText("Page 3 sur 3")
+    const names = await pageNames(3)
+    click(screen.getByRole("button", { name: "Sélectionner" }))
+    click(screen.getByRole("button", { name: "Tout sélectionner" }))
+
+    click(
+      within(await screen.findByRole("toolbar")).getByRole("button", {
+        name: "Supprimer la sélection",
+      })
+    )
+    const dialog = await screen.findByRole("alertdialog")
+    expect(
+      within(dialog).getByRole("heading", { name: "Supprimer 10 clients ?" })
+    ).toBeInTheDocument()
+    click(within(dialog).getByRole("button", { name: "Supprimer" }))
+
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith({
+        title: "Clients supprimés.",
+      })
+    )
+    // Les 10 clients de la dernière page n'existent plus : la page 3 n'existe plus non plus.
+    await waitFor(() =>
+      expect(screen.queryByText(names[0])).not.toBeInTheDocument()
+    )
+  })
+
   test("mobile : la case de sélection est dans le coin de la carte, en ligne à partir de sm", async () => {
     renderPage()
     await screen.findByText("Malick Drake")

@@ -217,8 +217,10 @@ La règle du back-office : **listes en cartes, sauf besoin de tri ou de colonnes
   ou supprimer un seul élément se fait depuis sa fiche, pas depuis un menu de carte.
 - **Mode sélection** : le bouton « Sélectionner » de la barre d'outils le bascule (et devient
   « Annuler »). Actif, les cartes se cochent au lieu d'ouvrir la fiche (`role="checkbox"`) et la
-  barre d'actions apparaît dès qu'une carte est cochée. Changer de page, de taille de page ou de
-  recherche vide la sélection ; la suppression réussie ferme le mode.
+  barre d'actions apparaît dès qu'une carte est cochée. Le bouton principal de la barre d'outils
+  (« Ajouter ») est alors remplacé par « Tout sélectionner » (`selectAll` de `useSelection` : la page
+  affichée seulement), qui devient « Tout désélectionner » quand tout est coché. Changer de page, de taille
+  de page ou de recherche vide la sélection ; la suppression réussie ferme le mode.
 - **Apparition avec Motion** : la page entre en cascade (`Reveal` / `RevealItem` : barre d'outils,
   puis liste), chaque carte entre par un fondu et un léger glissement décalé selon son rang
   (`motion.li`, `EASE_OUT` de `lib/animation.ts`), le formulaire d'une fenêtre entre champ par

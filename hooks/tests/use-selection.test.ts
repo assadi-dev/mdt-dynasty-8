@@ -35,6 +35,48 @@ describe("useSelection", () => {
     expect(result.current.selected).toEqual([])
   })
 
+  test("selectAll coche toute la liste affichée ; allSelected le dit", () => {
+    const { result } = renderHook(() => useSelection(items))
+    expect(result.current.allSelected).toBe(false)
+
+    act(() => result.current.toggle("a"))
+    expect(result.current.allSelected).toBe(false)
+
+    act(() => result.current.selectAll())
+    expect(result.current.selected.map(({ id }) => id)).toEqual(["a", "b", "c"])
+    expect(result.current.allSelected).toBe(true)
+
+    // Décocher un élément : plus « tout ».
+    act(() => result.current.toggle("b"))
+    expect(result.current.allSelected).toBe(false)
+
+    act(() => result.current.clear())
+    expect(result.current.allSelected).toBe(false)
+  })
+
+  test("une liste vide n'est jamais « tout sélectionné »", () => {
+    const { result } = renderHook(() => useSelection<{ id: string }>([]))
+    expect(result.current.allSelected).toBe(false)
+    act(() => result.current.selectAll())
+    expect(result.current.selected).toEqual([])
+    expect(result.current.allSelected).toBe(false)
+  })
+
+  test("selectAll ne garde que la liste affichée : les ids d'une autre page disparaissent", () => {
+    const { result, rerender } = renderHook(({ list }) => useSelection(list), {
+      initialProps: { list: items },
+    })
+    act(() => result.current.toggle("b"))
+
+    rerender({ list: [{ id: "x" }, { id: "y" }] })
+    act(() => result.current.selectAll())
+    expect(result.current.selected.map(({ id }) => id)).toEqual(["x", "y"])
+
+    // Revenir à la première page : « b » a été remplacé, il n'est plus coché.
+    rerender({ list: items })
+    expect(result.current.selected).toEqual([])
+  })
+
   test("ne renvoie que des éléments de la liste affichée : un id d'une autre page est ignoré", () => {
     const { result, rerender } = renderHook(({ list }) => useSelection(list), {
       initialProps: { list: items },

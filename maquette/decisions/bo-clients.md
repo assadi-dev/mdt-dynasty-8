@@ -99,6 +99,8 @@ Fil d'Ariane « Tableau de bord › Clients › Malick Drake », titre = le nom,
   icône `x`).
 - **Cartes** : une **case 18 × 18 à gauche du médaillon** (cochée : fond or et coche) ; une carte cochée a
   la bordure dorée.
+- **Ajout demandé, absent de la maquette** : en mode sélection, « Ajouter » est remplacé par « Tout
+  sélectionner » (la page affichée), puis « Tout désélectionner ». L'app le fait déjà.
 - **Écart avec l'app** : l'app a une `ActionBar` flottante en bas (« N sélectionnés », « Supprimer la
   sélection ») et « Annuler » dans la barre d'outils ; pas d'« Exporter ». À aligner.
 

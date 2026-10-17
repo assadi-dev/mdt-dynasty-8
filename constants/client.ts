@@ -24,6 +24,9 @@ export const CLIENT = {
     delete: "Supprimer",
     deleteMany: "Supprimer la sélection",
     select: "Sélectionner",
+    // En mode sélection, ces boutons remplacent « Ajouter ».
+    selectAll: "Tout sélectionner",
+    deselectAll: "Tout désélectionner",
     cancelSelect: "Annuler",
     cancel: "Annuler",
     saving: "Enregistrement…",

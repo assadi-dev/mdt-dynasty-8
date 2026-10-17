@@ -60,7 +60,8 @@ Schéma, service, routes API, hooks et page en cartes (sur données fictives) en
   `pageSize`, `search`).
 - **Une carte mène à la fiche** (`/clients/[id]`, cf. ci-dessous) ; « Modifier » et « Supprimer » un
   seul client sont sur la fiche. Sur la liste : « Ajouter » ouvre une fenêtre de formulaire,
-  « Sélectionner » active le **mode sélection** (les cartes se cochent, « Annuler » en sort) et la
+  « Sélectionner » active le **mode sélection** (les cartes se cochent, « Annuler » en sort ; « Ajouter » est
+  alors remplacé par « Tout sélectionner », qui coche la page affichée et devient « Tout désélectionner ») et la
   barre d'actions « Supprimer la sélection » ouvre une confirmation unique (un client ou
   plusieurs). Boutons masqués selon les permissions (`abilities`, calculé par `page.tsx`).
 - **Les deux fenêtres passent par le `ModalProvider` de l'app** (cf. `modales.md`) : la page les

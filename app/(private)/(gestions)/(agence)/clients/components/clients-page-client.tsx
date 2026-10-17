@@ -90,6 +90,10 @@ export function ClientsPageClient({
             onSearchChange={changeSearch}
             selecting={selecting}
             onToggleSelecting={toggleSelecting}
+            allSelected={selection.allSelected}
+            onToggleSelectAll={
+              selection.allSelected ? selection.clear : selection.selectAll
+            }
             canSelect={abilities.canDelete}
             canCreate={abilities.canCreate}
             onCreate={openCreate}
