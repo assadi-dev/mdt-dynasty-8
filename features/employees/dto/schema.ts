@@ -1,14 +1,12 @@
 import { z } from "zod"
 
+import { PHONE_MAX_LENGTH, PHONE_PATTERN } from "@/lib/phone"
+
 export const EMPLOYEE_GENDERS = ["male", "female"] as const
 
 // Libre : l'IBAN de l'agence est un identifiant de jeu (« ASSADI »), pas un vrai IBAN : aucun
 // format ni clé de contrôle n'est vérifié, seulement une longueur raisonnable.
 export const IBAN_MAX_LENGTH = 34
-
-// Chiffres et séparateurs usuels d'un numéro RP (« 555-0142 »).
-const PHONE_PATTERN = /^[0-9 ()+.-]+$/
-const PHONE_MAX_LENGTH = 20
 
 // `AAAA-MM-JJ` ou vide (facultatif) ; une date future est refusée.
 function isBirthDateValid(value: string) {

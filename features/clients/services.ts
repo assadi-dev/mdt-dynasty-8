@@ -1,0 +1,99 @@
+import type { z } from "zod"
+
+import { NotFound } from "@/core/http/http-errors"
+import { toPaginated } from "@/core/params"
+import type { ClientsSqlInfer } from "@/db/schemas"
+import { AccountsServicesImpl } from "@/features/accounts/services"
+import { ValidationError } from "@/lib/errors"
+
+import type { Client, UpdateClientDto } from "./dto/schema"
+import { clientsValidator } from "./dto/validator"
+import type { ClientsSqlUpdate } from "./entities/repository"
+import type { ClientsServices } from "./entities/services"
+import { ClientsReadRepositoriesImpl } from "./repositories/read"
+import { ClientsWriteRepositoriesImpl } from "./repositories/write"
+
+const CLIENT_NOT_FOUND = "Client introuvable."
+
+function unwrap<T>(result: z.ZodSafeParseResult<T>) {
+  if (!result.success) throw new ValidationError(result.error)
+  return result.data
+}
+
+function clientFactory(row: ClientsSqlInfer): Client {
+  return {
+    id: row.id,
+    firstName: row.firstName,
+    lastName: row.lastName,
+    phone: row.phone ?? "",
+    gender: row.gender,
+    isDead: row.isDead,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  }
+}
+
+// Un téléphone vide = pas de numéro (null en base). Les champs absents ne sont pas touchés.
+function updateFactory({
+  phone,
+  ...fields
+}: UpdateClientDto): ClientsSqlUpdate {
+  return {
+    ...fields,
+    ...(phone !== undefined && { phone: phone || null }),
+  }
+}
+
+export const ClientsServicesImpl: ClientsServices = {
+  async getById(id) {
+    await AccountsServicesImpl.requirePermission("client:read")
+    const row = await ClientsReadRepositoriesImpl.findById(
+      unwrap(clientsValidator.validateId(id))
+    )
+    if (!row) throw new NotFound(CLIENT_NOT_FOUND)
+    return clientFactory(row)
+  },
+
+  async collections(query = {}) {
+    await AccountsServicesImpl.requirePermission("client:read")
+    const params = unwrap(clientsValidator.validateList(query))
+    const { rows, total } = await ClientsReadRepositoriesImpl.findPage(params)
+    return toPaginated(rows.map(clientFactory), total, params)
+  },
+
+  async create(dto) {
+    await AccountsServicesImpl.requirePermission("client:create")
+    const data = unwrap(clientsValidator.validateCreate(dto))
+    const row = await ClientsWriteRepositoriesImpl.create({
+      ...data,
+      phone: data.phone || null,
+    })
+    return clientFactory(row)
+  },
+
+  async update(id, dto) {
+    await AccountsServicesImpl.requirePermission("client:update")
+    const clientId = unwrap(clientsValidator.validateId(id))
+    const data = unwrap(clientsValidator.validateUpdate(dto))
+    const row = await ClientsWriteRepositoriesImpl.update(
+      clientId,
+      updateFactory(data)
+    )
+    if (!row) throw new NotFound(CLIENT_NOT_FOUND)
+    return clientFactory(row)
+  },
+
+  async delete(id) {
+    await AccountsServicesImpl.requirePermission("client:delete")
+    const clientId = unwrap(clientsValidator.validateId(id))
+    if (!(await ClientsWriteRepositoriesImpl.delete(clientId))) {
+      throw new NotFound(CLIENT_NOT_FOUND)
+    }
+  },
+
+  async deleteMany(dto) {
+    await AccountsServicesImpl.requirePermission("client:delete")
+    const { ids } = unwrap(clientsValidator.validateDeleteMany(dto))
+    return { deletedCount: await ClientsWriteRepositoriesImpl.deleteMany(ids) }
+  },
+}

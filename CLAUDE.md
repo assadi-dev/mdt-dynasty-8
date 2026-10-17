@@ -262,7 +262,9 @@ via URL signée ou publique selon que le bien est publié.
   Page « Mon profil » faite (changement de mot de passe et d'email réels, fiche employé en
   base — cf. `decisions/employes.md` ; journal d'activité **simulé** dans `mocks/`, cf.
   `decisions/profil.md`). Le premier Admin se crée avec sa fiche employé, en deux étapes
-  (cf. `decisions/premier-admin.md`). Pas encore de pages Comptes / Rôles.
+  (cf. `decisions/premier-admin.md`). Pas encore de pages Comptes / Rôles. Feature `clients`
+  (schéma, repositories, service CRUD + suppression multiple) en place, sans page ni
+  route API (cf. `decisions/clients.md`).
 - `.env` a été versionné par le passé : ses secrets sont dans l'historique git et
   doivent être changés si le dépôt a été poussé.
 - Pas encore implémentés : journal d'audit, règle « dernier Admin » (à poser avec les

@@ -10,6 +10,7 @@ export const PERMISSION_CATALOG = {
     "reset-password",
     "assign-role",
   ],
+  client: ["read", "create", "update", "delete"],
   employee: ["read", "create", "update", "update-photo", "delete"],
   role: ["read", "create", "update", "delete"],
   dashboard: ["read", "read-team-stats"],

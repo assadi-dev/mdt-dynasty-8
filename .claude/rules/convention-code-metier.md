@@ -201,7 +201,8 @@ directement si elles ne sont pas exportées).
 ## 6. Carte des features de Dynasty 8 (16/10/2026)
 
 Implémentées : `roles/` et `accounts/` (socle auth + RBAC), `employees/` (fiche : « Mon
-profil » seulement, pas encore les pages Employés). `audit/` n'a pour l'instant que ses
+profil » seulement, pas encore les pages Employés), `clients/` (CRUD complet et suppression
+multiple côté service, pas encore de page). `audit/` n'a pour l'instant que ses
 `mocks/` : ni table ni repositories, `services.ts` appelle le mock. Liste cible, alignée sur les
 pages du back-office et sur les ressources RBAC — à créer au fil des besoins, pas en avance
 (pas de dossier vide). Chaque nouvelle feature ajoute ses actions au catalogue

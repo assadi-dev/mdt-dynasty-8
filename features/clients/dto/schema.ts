@@ -1,0 +1,117 @@
+import { z } from "zod"
+
+import { DEFAULT_ORDER_BY, paginationSchema } from "@/core/params"
+import { PHONE_MAX_LENGTH, PHONE_PATTERN } from "@/lib/phone"
+
+export const CLIENT_GENDERS = ["male", "female"] as const
+
+export const CLIENT_NAME_MAX_LENGTH = 60
+export const CLIENT_SEARCH_MAX_LENGTH = 100
+// Plafond d'une suppression multiple : borne la taille de la requête SQL.
+export const DELETE_MANY_CLIENTS_MAX = 100
+
+// Colonnes sur lesquelles la liste se trie.
+export const CLIENT_SORT_FIELDS = [
+  "lastName",
+  "firstName",
+  "createdAt",
+  "updatedAt",
+] as const
+
+// Client tel qu'il circule dans l'app. Le téléphone absent en base revient vide (`""`) :
+// l'UI n'a pas de `null` à gérer.
+export const ClientSchema = z.object({
+  id: z.string(),
+  firstName: z.string(),
+  lastName: z.string(),
+  phone: z.string(),
+  gender: z.enum(CLIENT_GENDERS),
+  isDead: z.boolean(),
+  createdAt: z.date(),
+  updatedAt: z.date(),
+})
+
+export type Client = z.infer<typeof ClientSchema>
+
+export const clientIdSchema = z.string().trim().min(1, "Client introuvable.")
+
+function nameField(missing: string) {
+  return z
+    .string()
+    .trim()
+    .min(1, missing)
+    .max(
+      CLIENT_NAME_MAX_LENGTH,
+      `Trop long (${CLIENT_NAME_MAX_LENGTH} caractères au plus).`
+    )
+}
+
+// Facultatif : vide = pas de numéro.
+const phoneField = z
+  .string()
+  .trim()
+  .max(PHONE_MAX_LENGTH, "Numéro de téléphone trop long.")
+  .refine(
+    (value) => value === "" || PHONE_PATTERN.test(value),
+    "Numéro de téléphone invalide."
+  )
+
+// Sans valeurs par défaut : `updateClientSchema` en dérive, et un défaut y écraserait en
+// base un champ que l'appelant n'a pas envoyé.
+const clientFields = {
+  firstName: nameField("Saisissez le prénom."),
+  lastName: nameField("Saisissez le nom."),
+  phone: phoneField,
+  // Obligatoire, comme pour un employé : le genre ne se devine jamais.
+  gender: z.enum(CLIENT_GENDERS, "Choisissez un genre."),
+  isDead: z.boolean(),
+}
+
+// Le formulaire de création reprend ce schéma. Le téléphone et `isDead` peuvent manquer ;
+// `CreateClientDto` est ce que l'appelant fournit, la valeur validée a toujours les deux.
+export const createClientSchema = z.object({
+  ...clientFields,
+  phone: phoneField.default(""),
+  isDead: z.boolean().default(false),
+})
+
+export type CreateClientDto = z.input<typeof createClientSchema>
+
+// Modification partielle : seuls les champs envoyés changent (basculer `isDead` ne demande
+// pas de renvoyer toute la fiche). Au moins un champ est exigé.
+export const updateClientSchema = z
+  .object(clientFields)
+  .partial()
+  .refine(
+    (value) => Object.values(value).some((field) => field !== undefined),
+    "Aucune modification à enregistrer."
+  )
+
+export type UpdateClientDto = z.infer<typeof updateClientSchema>
+
+// Recherche : chaque mot doit se retrouver dans le prénom, le nom ou le téléphone.
+export const listClientsSchema = paginationSchema.extend({
+  search: z.string().trim().max(CLIENT_SEARCH_MAX_LENGTH).default(""),
+  gender: z.enum(CLIENT_GENDERS).optional(),
+  isDead: z.boolean().optional(),
+  orderBy: z.enum(CLIENT_SORT_FIELDS).default(DEFAULT_ORDER_BY),
+})
+
+// Ce que l'appelant fournit (tout est facultatif) ; `ListClientsQuery` est la valeur validée,
+// défauts appliqués, que les repositories reçoivent.
+export type ListClientsDto = z.input<typeof listClientsSchema>
+export type ListClientsQuery = z.infer<typeof listClientsSchema>
+
+export const deleteManyClientsSchema = z.object({
+  ids: z
+    .array(clientIdSchema)
+    .min(1, "Sélectionnez au moins un client.")
+    .max(
+      DELETE_MANY_CLIENTS_MAX,
+      `Pas plus de ${DELETE_MANY_CLIENTS_MAX} clients à la fois.`
+    )
+    // Un identifiant coché deux fois ne compte qu'une fois.
+    .transform((ids) => [...new Set(ids)]),
+})
+
+export type DeleteManyClientsDto = z.input<typeof deleteManyClientsSchema>

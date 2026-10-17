@@ -103,7 +103,8 @@
       "Bash(sed -i '' 's/toHaveText\\(\"\\\\\\(Système\\\\|Clair\\\\|Sombre\\\\\\)\"\\)/toContainText\\(\"\\\\1\"\\)/g' tmp-e2e/tests/prefs.e2e.ts)",
       "Bash(perl -pi -e 's/toHaveText\\\\\\(\"\\(Système|Clair|Sombre\\)\"\\\\\\)/toContainText\\(\"$1\"\\)/g' tmp-e2e/tests/prefs.e2e.ts)",
       "Bash(PORT=3100 pnpm exec playwright test tmp-e2e --project=chromium --reporter=line --grep-invert \"dernier Admin\" -g \"déconnecter|supprimer\")",
-      "Bash(PORT=3100 pnpm exec playwright test tmp-e2e --project=chromium --reporter=line -g \"dernier Admin\")"
+      "Bash(PORT=3100 pnpm exec playwright test tmp-e2e --project=chromium --reporter=line -g \"dernier Admin\")",
+      "Bash(grep -n \"Implémentées\\\\|employees/\\\\` \\(fiche\" .claude/rules/convention-code-metier.md)"
     ],
     "additionalDirectories": [
       "/Users/assadi/Projects/Next/dynasty-8"
