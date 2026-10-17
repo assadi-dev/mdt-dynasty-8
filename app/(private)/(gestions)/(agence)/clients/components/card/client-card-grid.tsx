@@ -1,11 +1,8 @@
 "use client"
 
-import { TriangleAlertIcon } from "lucide-react"
-
-import { Button } from "@/components/ui/button"
+import { ListError } from "@/components/shared/ListStates/list-states"
 import { Skeleton } from "@/components/ui/skeleton"
 import { CLIENT } from "@/constants/client"
-import { LIST } from "@/constants/list"
 import type { Client } from "@/features/clients/dto/schema"
 import { cn } from "@/lib/utils"
 
@@ -27,7 +24,7 @@ function CardSkeleton() {
 }
 
 // La grille de cartes et ses états : chargement (cartes squelettes), erreur (avec « Réessayer »),
-// liste vide (`empty`), ou les cartes que `renderCard` dessine. Pendant le chargement d'une autre
+// liste vide (`empty`, qui porte son cadre), ou les cartes que `renderCard` dessine. Pendant le chargement d'une autre
 // page, les cartes affichées restent, atténuées.
 export function ClientCardGrid({
   clients,
@@ -46,36 +43,9 @@ export function ClientCardGrid({
   onRetry: () => void
   empty: React.ReactNode
 }) {
-  if (isError) {
-    return (
-      <div
-        role="alert"
-        className="flex flex-col items-center gap-3 rounded-2xl border border-lux-cream/12 bg-lux-surface-1 px-4 py-14 text-center"
-      >
-        <TriangleAlertIcon
-          aria-hidden="true"
-          className="size-6 text-lux-alert-soft"
-        />
-        <p className="text-sm text-lux-text-soft">{LIST.error.title}</p>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onRetry}
-          className="h-9 rounded-md border-lux-gold/50 bg-transparent px-4 text-lux-gold hover:bg-lux-gold/12 hover:text-lux-gold-soft dark:border-lux-gold/50 dark:bg-transparent dark:hover:bg-lux-gold/12"
-        >
-          {LIST.error.retry}
-        </Button>
-      </div>
-    )
-  }
+  if (isError) return <ListError onRetry={onRetry} />
 
-  if (!isPending && clients.length === 0) {
-    return (
-      <div className="rounded-2xl border border-dashed border-lux-cream/20 bg-lux-surface-1 px-4 py-14">
-        {empty}
-      </div>
-    )
-  }
+  if (!isPending && clients.length === 0) return empty
 
   return (
     <ul

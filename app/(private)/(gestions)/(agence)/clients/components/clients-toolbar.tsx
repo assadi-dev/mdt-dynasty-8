@@ -1,9 +1,9 @@
 "use client"
 
-import { PlusIcon, SearchIcon, SquareCheckIcon, XIcon } from "lucide-react"
+import { PlusIcon, SquareCheckIcon, XIcon } from "lucide-react"
 
+import { SearchField } from "@/components/shared/Inputs/search-field"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { CLIENT } from "@/constants/client"
 
 // La barre d'outils de la maquette : recherche à gauche, « Sélectionner » et « Ajouter » à droite.
@@ -28,20 +28,13 @@ export function ClientsToolbar({
 }) {
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="relative w-full sm:w-[380px]">
-        <SearchIcon
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-3 size-[15px] -translate-y-1/2 text-lux-muted"
-        />
-        <Input
-          type="search"
-          aria-label={CLIENT.search.label}
-          placeholder={CLIENT.search.placeholder}
-          value={search}
-          onChange={(event) => onSearchChange(event.target.value)}
-          className="h-[38px] rounded-[10px] border-lux-cream/12 bg-lux-surface-1 pr-3 pl-[37px] text-[12.5px] text-lux-cream placeholder:text-lux-muted focus-visible:border-lux-gold/50 focus-visible:shadow-lux-focus focus-visible:ring-0 dark:bg-lux-surface-1"
-        />
-      </div>
+      <SearchField
+        value={search}
+        onChange={onSearchChange}
+        label={CLIENT.search.label}
+        placeholder={CLIENT.search.placeholder}
+        className="sm:w-[380px]"
+      />
 
       <div className="flex items-center gap-3">
         {canSelect ? (
