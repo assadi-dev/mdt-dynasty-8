@@ -76,7 +76,7 @@ export const APP_PAGES = {
   },
   saleLocations: {
     label: "Locations - Ventes",
-    path: "/dashboard/locations-ventes",
+    path: "/dashboard/sales-locations",
     description: "Locations - Ventes",
   },
   employees: {
