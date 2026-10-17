@@ -86,7 +86,9 @@
       "Bash(npx ctx7@latest docs /better-auth/better-auth/v1.6.23 \"changePassword client and server verifyPassword api to check current password\")",
       "Bash(pnpm tsc *)",
       "Bash(timeout 170 pnpm playwright test \"app/\\(private\\)/profil\" --project=chromium --reporter=line)",
-      "Bash(pnpm playwright *)"
+      "Bash(pnpm playwright *)",
+      "Bash(pnpm db:generate --name employees)",
+      "Bash(pnpm db:generate --name employees_medias)"
     ]
   }
 }

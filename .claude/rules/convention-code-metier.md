@@ -220,7 +220,7 @@ pages du back-office et sur les ressources RBAC — à créer au fil des besoins
 | `availability/` | `availability` | disponibilités |
 | `dashboard/` | `dashboard` | KPIs et stats (perso, ou équipe avec `dashboard:read-team-stats`) |
 | `audit/` | — | journal d'audit des actions sensibles |
-| `storage/` | — | uploads S3 : URLs pré-signées, clés d'objet ; utilisé par les autres features via `StorageServices` |
+| `storage/` | — | uploads S3 : URLs pré-signées, clés d'objet, lignes de la table `medias` ; utilisé par les autres features via `StorageServices` |
 | `accounting/`, `supplies/`, `impound/` | à confirmer | périmètre et actions encore à définir |
 
 - `audit/` et `storage/` sont transverses : les autres features les appellent via leurs

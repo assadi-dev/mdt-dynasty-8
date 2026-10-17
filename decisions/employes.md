@@ -17,8 +17,8 @@ Modèle et repositories en place, pages Employés à faire · 17/10/2026 · `fea
   complet seulement, le reste se complète ensuite.
 - **Secteurs** : plusieurs par employé, table `employee_sectors` (`employeeId`, `sector`,
   clé primaire composée). Libellé libre pour l'instant : le catalogue n'est pas défini.
-- **Photo** : table dédiée `employee_photos` (clé d'objet S3 `objectKey`, pas l'URL), liée par
-  `employees.photoId` (FK `set null`). Pas encore branchée à l'upload.
+- **Photo** : un fichier de la table unique `medias` (cf. `medias.md`), liée par
+  `employees.photoId` → `medias.id` (FK `set null`). Pas encore branchée à l'upload.
 - **Matricule** : `D8-0001`, attribué par la base à l'insertion (séquence
   `employee_matricule_seq` dans la valeur par défaut). Unique, jamais réutilisé.
 - `user.name` n'est plus que la valeur initiale exigée par Better Auth : le **nom affiché**
@@ -44,7 +44,7 @@ Modèle et repositories en place, pages Employés à faire · 17/10/2026 · `fea
 
 ## Où dans le code
 
-- `database/drizzle/schemas/employees.ts` ; migration `0002_employees.sql` (additive).
+- `database/drizzle/schemas/employees.ts` ; `database/drizzle/schemas/medias.ts` ; migration `0002_employees_medias.sql` (additive).
 - `database/drizzle/backfill-employees.ts` : `pnpm db:backfill-employees`.
 - `features/employees/` (`dto`, `entities`, `repositories`, `services.ts`) :
   `getMyProfile`, `updateMyProfile`.
@@ -66,7 +66,7 @@ Modèle et repositories en place, pages Employés à faire · 17/10/2026 · `fea
   seulement supprimée en douce (identité, IBAN et téléphone restent). À trancher.
 - **IBAN** : stocké en clair, non validé, non exposé (« Mon profil » ne le montre pas).
 - **Secteurs** : catalogue à définir (liste fixe dans le code, comme les permissions ?).
-- **Photo** : upload S3 (feature `storage`) et permission `employee:update-photo` pour sa
+- **Photo** : upload S3 (feature `storage`, qui crée la ligne `medias`) et permission `employee:update-photo` pour sa
   propre photo.
 - **Trombinoscope** : un employé sans compte n'a pas de grade ni de rang : à placer en fin de
   liste (jointure `employees` → `user` → `roles`, ouverte à gauche).

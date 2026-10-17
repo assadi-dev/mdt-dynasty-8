@@ -213,8 +213,11 @@ besoin, jamais de dossier vide.
 
 ### Uploads S3
 
-Photos d'employés (recadrage 3:4), images de biens, galerie. Stocker en base la **clé
-d'objet**, pas l'URL ; servir via URL signée ou publique selon que le bien est publié.
+Photos d'employés (recadrage 3:4), images de biens, galerie. Tous les fichiers sont dans la
+table unique `medias` (`id`, `originalName`, `size` en octets, `mimetype`, `extension`,
+`key`), que les entités référencent par clé étrangère (ex. `employees.photoId`) : cf.
+`decisions/medias.md`. Stocker en base la **clé d'objet** (`medias.key`), pas l'URL ; servir
+via URL signée ou publique selon que le bien est publié.
 
 ---
 

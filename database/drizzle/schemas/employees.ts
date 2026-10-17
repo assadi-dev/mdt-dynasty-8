@@ -10,6 +10,7 @@ import {
 
 import { timestamps } from "../utils/timestamps"
 import { user } from "./auth"
+import { medias } from "./medias"
 
 export const employeeGender = pgEnum("employee_gender", ["male", "female"])
 
@@ -18,16 +19,6 @@ export const employeeGender = pgEnum("employee_gender", ["male", "female"])
 // pas réutilisé, même après la suppression douce de la fiche.
 export const employeeMatriculeSeq = pgSequence("employee_matricule_seq", {
   startWith: 1,
-})
-
-// Photo d'un employé : la clé de l'objet dans le stockage S3 (pas l'URL, qui se signe à la
-// lecture). L'employé la référence par `photoId`.
-export const employeePhotos = pgTable("employee_photos", {
-  id: text("id")
-    .primaryKey()
-    .$defaultFn(() => crypto.randomUUID()),
-  objectKey: text("object_key").notNull().unique(),
-  ...timestamps,
 })
 
 // Fiche RH. L'employé existe avec ou sans compte de connexion ; un compte, lui, est toujours
@@ -56,7 +47,9 @@ export const employees = pgTable("employees", {
     .default(
       sql`'D8-' || lpad(nextval('employee_matricule_seq')::text, 4, '0')`
     ),
-  photoId: text("photo_id").references(() => employeePhotos.id, {
+  // Photo (facultative, nullable) : un fichier de la table `medias`. Null tant qu'aucune
+  // photo n'est envoyée ; retirer le média délie la photo.
+  photoId: text("photo_id").references(() => medias.id, {
     onDelete: "set null",
   }),
   ...timestamps,
@@ -77,7 +70,5 @@ export const employeeSectors = pgTable(
 
 export type EmployeesSqlInfer = typeof employees.$inferSelect
 export type EmployeesSqlInsert = typeof employees.$inferInsert
-export type EmployeePhotosSqlInfer = typeof employeePhotos.$inferSelect
-export type EmployeePhotosSqlInsert = typeof employeePhotos.$inferInsert
 export type EmployeeSectorsSqlInfer = typeof employeeSectors.$inferSelect
 export type EmployeeSectorsSqlInsert = typeof employeeSectors.$inferInsert

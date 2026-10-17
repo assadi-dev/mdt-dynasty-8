@@ -1,5 +1,5 @@
 {
-  "id": "86783f74-25a7-4c8e-b91a-20dacf6975b1",
+  "id": "24c0c06e-f1c4-446b-9a80-e87884c3b694",
   "prevId": "5c7c29d4-ad62-448f-b60f-c17f0b81a668",
   "version": "7",
   "dialect": "postgresql",
@@ -465,59 +465,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.employee_photos": {
-      "name": "employee_photos",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "object_key": {
-          "name": "object_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "employee_photos_object_key_unique": {
-          "name": "employee_photos_object_key_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "object_key"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.employee_sectors": {
       "name": "employee_sectors",
       "schema": "",
@@ -667,10 +614,10 @@
           "onDelete": "set null",
           "onUpdate": "no action"
         },
-        "employees_photo_id_employee_photos_id_fk": {
-          "name": "employees_photo_id_employee_photos_id_fk",
+        "employees_photo_id_medias_id_fk": {
+          "name": "employees_photo_id_medias_id_fk",
           "tableFrom": "employees",
-          "tableTo": "employee_photos",
+          "tableTo": "medias",
           "columnsFrom": [
             "photo_id"
           ],
@@ -695,6 +642,83 @@
           "nullsNotDistinct": false,
           "columns": [
             "matricule"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.medias": {
+      "name": "medias",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "original_name": {
+          "name": "original_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "size": {
+          "name": "size",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mimetype": {
+          "name": "mimetype",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "extension": {
+          "name": "extension",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "medias_key_unique": {
+          "name": "medias_key_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "key"
           ]
         }
       },

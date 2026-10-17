@@ -3,4 +3,5 @@
 // Ce fichier est lu par drizzle-kit, par le client `@/db` et par l'adapter Better Auth.
 export * from "./auth"
 export * from "./employees"
+export * from "./medias"
 export * from "./roles"
