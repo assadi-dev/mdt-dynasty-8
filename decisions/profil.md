@@ -7,8 +7,8 @@ En place (journal d'activité simulé) · 17/10/2026 · `app/(private)/profil/`,
 - Page `/profil` en trois onglets (`?onglet=informations|securite|activites`, état d'URL via
   nuqs) : Informations personnelles, Sécurité, Mes activités. Colonne de gauche commune
   (identité, coordonnées, déconnexion). Maquette : `maquette/decisions/bo-mon-profil.md`.
-- **Données réelles** : fiche employé (prénom, nom, date de naissance, téléphone, IBAN,
-  secteurs : table `employees`, cf. `employes.md`), email, grade (= rôle du compte),
+- **Données réelles** : fiche employé (prénom, nom, date de naissance, téléphone, IBAN :
+  table `employees`, cf. `employes.md`), email, grade (= rôle du compte),
   ancienneté du compte, session courante (« dernière connexion »), date du dernier changement
   de mot de passe, changement d'email, changement de mot de passe.
 - **Données simulées** (`mocks/`, rien en base) : uniquement le journal et les indicateurs
@@ -40,8 +40,11 @@ En place (journal d'activité simulé) · 17/10/2026 · `app/(private)/profil/`,
 
 ## Règles
 
-- Grade (= rôle du compte), IBAN et secteurs : lecture seule, « modifiables uniquement
-  par un administrateur ».
+- Grade (= rôle du compte) et IBAN : lecture seule, « modifiables uniquement par un
+  administrateur ».
+- **Secteurs masqués** : les secteurs ne sont pas exploités dans cette version, la page
+  « Mon profil » n'affiche pas de champ Secteurs. La table `employee_sectors` et
+  `EmployeeProfile.sectors` restent en place pour quand ils serviront.
 - Un seul bouton or plein par page : « Enregistrer » (Informations). Sécurité : boutons or
   contourés (`GOLD_OUTLINE_BUTTON`).
 - Les libellés de date (« Aujourd'hui, 09:42 », « il y a 3 mois ») sont formatés **côté

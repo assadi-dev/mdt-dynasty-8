@@ -6,7 +6,7 @@ import { useId } from "react"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
-// Champ en lecture seule (grade, IBAN, secteurs) : visible mais non modifiable par l'employé.
+// Champ en lecture seule (grade, IBAN) : visible mais non modifiable par l'employé.
 // `readOnly` plutôt que `disabled` : le champ reste atteignable au clavier et lu par les
 // lecteurs d'écran.
 export function LockedField({

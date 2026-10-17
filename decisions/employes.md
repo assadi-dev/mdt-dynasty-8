@@ -45,7 +45,8 @@ Modèle et repositories en place, pages Employés à faire · 17/10/2026 · `fea
 - `accounts` lit la fiche par jointure directe sur la table (`findEmployeeByUserId`), jamais
   via `EmployeesServicesImpl` : `employees` dépend déjà d'`accounts` (`requireUser`).
 - Se modifier soi-même (prénom, nom, date de naissance, téléphone) ne demande qu'une session ;
-  IBAN, grade et secteurs sont en lecture seule pour l'employé (réservés à un administrateur).
+  IBAN et grade sont en lecture seule pour l'employé (réservés à un administrateur). Les
+  secteurs ne sont pas affichés dans « Mon profil » (non exploités dans cette version).
 - La synchronisation du nom agit sur le **compte connecté** uniquement (pas de `userId` en
   paramètre) : un service ne peut pas renommer le compte d'un autre. Fiche et compte sont deux
   écritures sans transaction commune ; la fiche est écrite d'abord, donc un échec du compte

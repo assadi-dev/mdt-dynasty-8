@@ -88,7 +88,14 @@
       "Bash(timeout 170 pnpm playwright test \"app/\\(private\\)/profil\" --project=chromium --reporter=line)",
       "Bash(pnpm playwright *)",
       "Bash(pnpm db:generate --name employees)",
-      "Bash(pnpm db:generate --name employees_medias)"
+      "Bash(pnpm db:generate --name employees_medias)",
+      "Bash(shasum -a 256 database/drizzle/migrations/0002_employees_medias.sql)",
+      "Bash(pnpm db:generate --name drop_matricule)",
+      "Bash(git log *)",
+      "Bash(node -e \"const p=require\\('path'\\);const nextDir=p.dirname\\(require.resolve\\('next/package.json'\\)\\);console.log\\(require.resolve\\('babel-plugin-react-compiler',{paths:[nextDir]}\\)\\)\")"
+    ],
+    "additionalDirectories": [
+      "/Users/assadi/Projects/Next/dynasty-8"
     ]
   }
 }

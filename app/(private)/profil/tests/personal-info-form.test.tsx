@@ -45,7 +45,7 @@ beforeEach(() => {
   vi.resetAllMocks()
 })
 
-test("préremplit la fiche ; grade, IBAN et secteurs sont verrouillés", () => {
+test("préremplit la fiche ; grade et IBAN sont verrouillés, les secteurs masqués", () => {
   renderForm()
   expect(screen.getByLabelText("Prénom")).toHaveValue("Weston")
   expect(screen.getByLabelText("Nom")).toHaveValue("Dominic")
@@ -57,12 +57,14 @@ test("préremplit la fiche ; grade, IBAN et secteurs sont verrouillés", () => {
   for (const [label, value] of [
     ["Grade", "Patron"],
     ["IBAN", "FR7630006000011234567890189"],
-    ["Secteurs", "Del Perro, Vinewood"],
   ]) {
     const field = screen.getByLabelText(label)
     expect(field).toHaveValue(value)
     expect(field).toHaveAttribute("readonly")
   }
+  // Les secteurs ne sont pas exploités dans cette version : aucun champ affiché.
+  expect(screen.queryByLabelText("Secteurs")).not.toBeInTheDocument()
+  expect(screen.queryByText("Del Perro, Vinewood")).not.toBeInTheDocument()
   expect(
     screen.getByText("Modifiable uniquement par un administrateur.")
   ).toBeInTheDocument()
@@ -79,16 +81,6 @@ test("sans IBAN, le champ IBAN affiche « Non renseigné »", () => {
     />
   )
   expect(screen.getByLabelText("IBAN")).toHaveValue("Non renseigné")
-})
-
-test("sans secteur, le champ Secteurs affiche « Aucun »", () => {
-  render(
-    <PersonalInfoForm
-      profile={{ ...profile, sectors: [] }}
-      updatedAtLabel="28 sept. 2026"
-    />
-  )
-  expect(screen.getByLabelText("Secteurs")).toHaveValue("Aucun")
 })
 
 test("sans rôle, le grade affiche « Sans rôle »", () => {
