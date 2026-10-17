@@ -97,6 +97,8 @@ export const createClientSchema = z.object({
 })
 
 export type CreateClientDto = z.input<typeof createClientSchema>
+// La valeur validée : téléphone et `isDead` toujours présents.
+export type CreateClient = z.infer<typeof createClientSchema>
 
 // Modification partielle : seuls les champs envoyés changent (basculer `isDead` ne demande
 // pas de renvoyer toute la fiche). Au moins un champ est exigé.

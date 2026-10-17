@@ -14,8 +14,8 @@ import type {
   ActivityFilter,
   ActivityPeriod,
 } from "@/features/audit/dto/schema"
+import { useDebouncedValue } from "@/hooks/use-debounced-value"
 
-import { useDebouncedValue } from "../../hooks/use-debounced-value"
 import { ActivityFeed } from "./activity-feed"
 import { ActivityKpis } from "./activity-kpis"
 import { ACTIVITY_PERIOD_OPTIONS } from "./activity-meta"

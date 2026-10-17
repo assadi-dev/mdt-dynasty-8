@@ -22,7 +22,7 @@ Trois dossiers voisins, trois rôles différents :
 | [toast.md](toast.md) | Notifications éphémères (Base UI Toast) | installé, pas encore utilisé |
 | [employes.md](employes.md) | Fiche employé : table, lien avec le compte, grade via le compte, secteurs, photo, IBAN | modèle et repositories en place |
 | [api-et-requetes.md](api-et-requetes.md) | Données par routes API + TanStack Query : structure des routes, pagination, hooks, services, textes | règles écrites, appliquées à `clients` |
-| [clients.md](clients.md) | Clients de l'agence : champs, suppression douce, CRUD, liste paginée, suppression multiple | schéma, service, routes API et hooks en place, page à faire |
+| [clients.md](clients.md) | Clients de l'agence : champs, suppression douce, CRUD, liste paginée, suppression multiple | schéma, service, routes API, hooks et page en cartes (données fictives) en place |
 | [medias.md](medias.md) | Table unique des fichiers (clé S3, taille, type) référencée par les entités | table en place, upload à faire |
 | [profil.md](profil.md) | Page « Mon profil » : onglets, données réelles vs simulées, changement d'email et de mot de passe | en place, fiche RH et journal simulés |
 | [layout-back-office.md](layout-back-office.md) | Shell du back-office : sidebar animée, topbar collante, menu hamburger mobile, routes en constantes | en place |

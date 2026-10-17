@@ -17,10 +17,12 @@ app/ma-page/
 ├── hooks/                    # logique métier côté client : use-fetch-*, *-mutation, *-form, *-table
 ├── types/                    # types et interfaces TypeScript de la page
 ├── services/                 # un fichier par rôle : <ressources>.api.ts, .queries.ts, .utils.ts
+├── mocks/                    # données fictives, tant que la page n'est pas branchée sur l'API
 ├── components/               # composants propres à la page
 │   ├── ma-page-client.tsx    # <MaPage>Client : le composant client que page.tsx rend
 │   ├── form/                 # si la page comporte un ou plusieurs formulaires
-│   ├── table/                # carte du tableau, colonnes, cellules, actions de ligne
+│   ├── card/                 # liste en cartes : la carte, la grille et ses états, le menu de carte
+│   ├── table/                # liste en tableau : colonnes, cellules, actions de ligne
 │   ├── modal/                # modals de la page
 │   └── selection-actions/    # actions groupées de la barre de sélection multiple
 └── tests/                    # tests unitaires (*.test.ts[x]) et e2e (*.e2e.ts)
@@ -47,8 +49,14 @@ Règles :
 7. **Données d'une ressource** (liste, fiche, création, modification, suppression) : routes API
    + TanStack Query, hooks dans `hooks/`, appels dans `services/`. Détail, nommage et
    invalidation : `convention-requetes.md` ; routes : `convention-api.md`.
-8. **Sous-dossiers de `components/`** : `form/`, `table/`, `modal/`, `selection-actions/`, créés
-   seulement quand la page en a besoin (règle 2). Une modale qui contient un formulaire importe
+   **Données fictives** : tant que la page n'est pas branchée, `mocks/<ressources>.mock.ts`
+   porte des données typées et des fonctions async de même forme que l'API (mêmes schémas de
+   validation, mêmes erreurs). Il n'est importé que par `services/<ressources>.api.ts`, jamais
+   par un composant ou un hook ; un drapeau (`USE_<RESSOURCES>_MOCK`) choisit le mock ou le
+   réseau. Passer à l'API réelle ne touche que ce dossier et `<ressources>.api.ts`.
+8. **Sous-dossiers de `components/`** : `form/`, `card/` ou `table/` (selon que la liste est en
+   cartes ou en tableau : « listes en cartes sauf besoin de tri / colonnes »), `modal/`,
+   `selection-actions/`, créés seulement quand la page en a besoin (règle 2). Une modale qui contient un formulaire importe
    celui de `form/`, elle ne le redéclare pas.
 
 ## Métadonnées et props des pages

@@ -91,8 +91,8 @@ pnpm auth:generate       # régénère schemas/auth.ts après un changement de c
 Les règles détaillées vivent dans `.claude/rules/` et priment sur ce fichier :
 
 - `convention-code.md` — structure d'une page `app/` (`hooks/`, `types/`, `services/`,
-  `components/{form,table,modal,selection-actions}/`, `tests/` — **sans préfixe `_`**, fichiers
-  en kebab-case), `page.tsx` toujours Server Component qui rend `<NomPage>Client`,
+  `mocks/`, `components/{form,card|table,modal,selection-actions}/`, `tests/` — **sans préfixe
+  `_`**, fichiers en kebab-case), `page.tsx` toujours Server Component qui rend `<NomPage>Client`,
   réutilisation des composants d'abord, composants réutilisables dans `components/shared/`.
   Métadonnées via `generateTitleMetadata` et props des pages à paramètres via `PageProps`
   importé de `@/lib/page-metadata` (jamais le `PageProps` global de Next).
@@ -273,9 +273,10 @@ via URL signée ou publique selon que le bien est publié.
   Page « Mon profil » faite (changement de mot de passe et d'email réels, fiche employé en
   base — cf. `decisions/employes.md` ; journal d'activité **simulé** dans `mocks/`, cf.
   `decisions/profil.md`). Le premier Admin se crée avec sa fiche employé, en deux étapes
-  (cf. `decisions/premier-admin.md`). Pas encore de pages Comptes / Rôles. Feature `clients`
-  (schéma, repositories, service CRUD + suppression multiple) en place, sans page ni
-  route API (cf. `decisions/clients.md`).
+  (cf. `decisions/premier-admin.md`). Pas encore de pages Comptes / Rôles. Feature `clients` en place :
+  schéma, repositories, service CRUD + suppression multiple, routes API, hooks TanStack Query et
+  page `/clients` en cartes (BO V4) sur **données fictives** (`USE_CLIENTS_MOCK`) — cf.
+  `decisions/clients.md`.
 - `.env` a été versionné par le passé : ses secrets sont dans l'historique git et
   doivent être changés si le dépôt a été poussé.
 - Pas encore implémentés : journal d'audit, règle « dernier Admin » (à poser avec les

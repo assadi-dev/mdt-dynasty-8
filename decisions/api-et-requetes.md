@@ -56,10 +56,12 @@ permission dans une route.
 
 - **Briques de tableau partagées** (`use-data-table`, `components/shared/data-table/`, état d'URL
   nuqs) : décrites dans `convention-requetes.md` §6, à créer avec la première page à tableau.
-- **Protection des routes** : `proxy.ts` ne filtre que `/dashboard/*` ; ni les routes `/api/v1/*`
-  ni la page `/clients` n'y sont. Les routes s'appuient sur la seule vérification de session et
-  de permission des services (401 / 403) : aucune donnée ne sort sans elles, mais la page elle-même
-  s'affichera sans cookie tant que son contrôle d'accès n'est pas posé.
+- **Protection des routes** : `proxy.ts` ne filtre que `/dashboard/*` ; les routes `/api/v1/*`
+  n'y sont pas et s'appuient sur la seule vérification de session et de permission des services
+  (401 / 403). Les pages du back-office sont protégées par le layout `app/(private)/layout.tsx`
+  (`redirectNoAuth()`, côté serveur), pas par le proxy. La permission de lecture d'une page n'est
+  pas vérifiée à l'affichage : sans `client:read`, la liste répond 403 et la page montre l'état
+  d'erreur.
 - **`BACKEND_API_BASE_URL`** (`app/api/api-handlers.ts`) et `API_BASE_URL` (`core/params.ts`)
   viennent du projet d'origine et ne servent à rien ici : à retirer.
 - **Textes d'erreur des 5xx** : `HTTP_ERROR.INTERNAL_ERROR.message` n'est pas traduit ; le front

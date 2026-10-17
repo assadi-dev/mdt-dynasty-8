@@ -1,6 +1,6 @@
 # Clients
 
-Schéma, service, routes API et hooks en place, page Clients à faire · 17/10/2026 · `features/clients/`, `database/drizzle/schemas/clients.ts`
+Schéma, service, routes API, hooks et page en cartes (sur données fictives) en place · 17/10/2026 · `features/clients/`, `database/drizzle/schemas/clients.ts`
 
 ## Décision
 
@@ -51,6 +51,24 @@ Schéma, service, routes API et hooks en place, page Clients à faire · 17/10/2
   et booléens typés comme leur écriture en texte (`page=2`, `isDead=false`) et refuse le reste
   (400).
 
+- **Page Clients = BO V4, liste en cartes** (`/clients`, branche `feat/clients-page`) : barre
+  d'outils (recherche, genre, statut, pastille « N clients », bouton or « Ajouter un client »), grille
+  de cartes (12 par page, par nom de A à Z), pagination « Page 1 sur N ». Une carte montre le
+  médaillon d'initiales, « Nom Prénom », le statut (En vie / Décédé), le genre, le téléphone et la
+  date d'ajout ; menu « ⋯ » (modifier, marquer décédé / en vie, supprimer) ; case de sélection au
+  survol. Cocher une carte ouvre la barre d'actions « Supprimer la sélection ». Ajout et
+  modification : une fenêtre avec un formulaire (« Personnage décédé » en modification seulement).
+  Suppression : une seule confirmation, pour un client ou plusieurs. État de la liste dans l'URL
+  (`page`, `search`, `gender`, `isDead`). Les boutons que l'utilisateur ne peut pas utiliser sont
+  masqués (`abilities` calculé par `page.tsx`), l'API les refuse de toute façon.
+- **Données fictives pour l'instant** : `mocks/clients.mock.ts` (37 clients, mêmes schémas de
+  validation et mêmes erreurs que l'API) est appelé par `services/clients.api.ts` tant que
+  `USE_CLIENTS_MOCK` est à `true`. Les hooks, les composants et les tests de la page ne le savent
+  pas. Brancher l'API : mettre le drapeau à `false`, vérifier la page, puis supprimer `mocks/` et
+  les `if` d'`api.ts`.
+- **Animations d'apparition (Motion)** : entrée en cascade de la page (`Reveal`), de chaque carte
+  (fondu + glissement décalé), des champs du formulaire.
+
 ## Pourquoi
 
 - Genre obligatoire : même règle que pour les employés (il ne se devine jamais). Déduit de la
@@ -75,8 +93,12 @@ Schéma, service, routes API et hooks en place, page Clients à faire · 17/10/2
 - `database/drizzle/schemas/clients.ts` ; migration `0005_clients.sql`.
 - `features/clients/` (`dto`, `entities`, `repositories`, `services.ts`, `tests`).
 - `app/api/v1/(clients)/` : `clients/route.ts`, `client/route.ts`, `client/[id]/route.ts`, `tests/`.
-- `app/(private)/(gestions)/(agence)/clients/` : `services/clients.api.ts`, `clients.queries.ts`,
-  `hooks/`, `types/`, `tests/`. Textes : `constants/client.ts`.
+- `app/(private)/(gestions)/(agence)/clients/` : `page.tsx`, `components/` (`card/`, `form/`,
+  `modal/`, `selection-actions/`), `hooks/`, `services/` (`clients.api.ts`, `clients.queries.ts`,
+  `clients.utils.ts`), `mocks/`, `types/`, `tests/`. Textes : `constants/client.ts`.
+- Partagé : `components/shared/pagination/`, `components/shared/selection-action-bar/`,
+  `hooks/use-selection.ts`, `hooks/use-debounced-value.ts` (promu depuis « Mon profil »),
+  `constants/list.ts`.
 - `features/roles/entities/permissions.ts` : ressource `client`.
 - `core/params.ts` : `paginationSchema`, `integerParam`, `booleanParam`, `Paginated`,
   `paginatedSchema`, `toPaginated`. `lib/phone.ts` : format du téléphone, partagé avec
@@ -96,10 +118,16 @@ Schéma, service, routes API et hooks en place, page Clients à faire · 17/10/2
   (refuser avec une `reason` dans `fail` / un `Conflict`, ou conserver le lien vers un client
   supprimé comme pour un compte archivé).
 - **Doublons** : aucune unicité (téléphone, nom + prénom) pour l'instant.
-- **Page Clients** : tableau (TanStack Table v9, mode serveur, état dans l'URL avec nuqs),
-  fiche, formulaire, modales, actions de sélection. Le hook `use-clients-table` et les briques
-  partagées du tableau (`use-data-table`, `components/shared/data-table/`) n'existent pas
-  encore : à créer avec la page.
+- **Maquette non lue** : la page suit la trame « BO Clients V4 - Cards » (`ntHuv` dans
+  `maquette/pencil-new.pen`), mais Pencil n'a pas pu l'ouvrir (aucun fichier actif dans
+  l'extension d'Antigravity). La mise en page a été reconstruite d'après ce que les décisions du
+  Trombinoscope en disent (barre de recherche, pastille de décompte, cartes, pagination) et le
+  design system lux : à comparer à la trame, puis ajuster (contenu de la carte, nombre par ligne,
+  filtres, texte de la barre d'outils).
+- **Fiche client** (`/clients/[id]`) : toujours le gabarit vide ; les cartes n'y mènent pas encore.
+- **Tri** : la liste est triée par nom, sans choix pour l'utilisateur (une liste en cartes n'a
+  pas d'en-têtes). Un sélecteur « Trier par » reste possible : l'API sait trier par prénom et
+  par date.
 - **Sécurité des routes** : seules les permissions du service protègent les routes ; `proxy.ts`
   ne couvre que `/dashboard/*`, pas `/api/v1/*`. Sans session ni permission, le service répond
   401 / 403.

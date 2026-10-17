@@ -12,6 +12,31 @@ import {
   updateClientApi,
 } from "../services/clients.api"
 
+// Ces tests visent la voie réseau : le mock est coupé (`delegates to the mock` ci-dessous le réactive).
+const mock = vi.hoisted(() => ({
+  enabled: false,
+  list: vi.fn(),
+  get: vi.fn(),
+  create: vi.fn(),
+  update: vi.fn(),
+  remove: vi.fn(),
+  removeMany: vi.fn(),
+}))
+
+vi.mock("../mocks/clients.mock", () => ({
+  get USE_CLIENTS_MOCK() {
+    return mock.enabled
+  },
+  ClientsMock: {
+    list: mock.list,
+    get: mock.get,
+    create: mock.create,
+    update: mock.update,
+    remove: mock.remove,
+    removeMany: mock.removeMany,
+  },
+}))
+
 const fetchMock = vi.fn()
 
 const rawClient = {
@@ -32,6 +57,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  mock.enabled = false
   fetchMock.mockReset()
   vi.unstubAllGlobals()
 })
@@ -209,5 +235,33 @@ describe("removeClientsApi", () => {
   test("403 : lève une erreur HTTP 403", async () => {
     fetchMock.mockResolvedValue(respond({ message: "Interdit." }, 403))
     await expect(removeClientsApi(["a"])).rejects.toMatchObject({ code: 403 })
+  })
+})
+
+describe("avec le mock activé", () => {
+  test("chaque fonction délègue au mock et n'appelle jamais le réseau", async () => {
+    mock.enabled = true
+    mock.list.mockResolvedValue("liste")
+    mock.get.mockResolvedValue("fiche")
+    mock.create.mockResolvedValue("créé")
+    mock.update.mockResolvedValue("modifié")
+    mock.remove.mockResolvedValue(undefined)
+    mock.removeMany.mockResolvedValue("résultat")
+
+    expect(await fetchClientCollectionApi({ page: 2 })).toBe("liste")
+    expect(await fetchClientApi("a")).toBe("fiche")
+    expect(
+      await createClientApi({ firstName: "A", lastName: "B", gender: "male" })
+    ).toBe("créé")
+    expect(await updateClientApi({ id: "a", isDead: true })).toBe("modifié")
+    await removeClientApi("a")
+    expect(await removeClientsApi(["a", "b"])).toBe("résultat")
+
+    expect(mock.list).toHaveBeenCalledWith({ page: 2 })
+    expect(mock.get).toHaveBeenCalledWith("a")
+    expect(mock.update).toHaveBeenCalledWith("a", { isDead: true })
+    expect(mock.remove).toHaveBeenCalledWith("a")
+    expect(mock.removeMany).toHaveBeenCalledWith({ ids: ["a", "b"] })
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })
