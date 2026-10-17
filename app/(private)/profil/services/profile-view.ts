@@ -9,6 +9,9 @@ import {
   formatShortDate,
 } from "./format"
 
+// Valeur affichée à la place d'une information non renseignée.
+const EMPTY_VALUE = "—"
+
 // Ce que la page affiche, formaté côté serveur : les composants clients reçoivent des
 // libellés prêts, sans refaire le calcul de dates (fuseau, « Aujourd'hui »…).
 export function profileViewFactory(input: {
@@ -20,7 +23,7 @@ export function profileViewFactory(input: {
   const { email, account, profile, now = new Date() } = input
   const tiles: ProfileTile[] = [
     { key: "email", label: "Adresse e-mail", value: email },
-    { key: "phone", label: "Téléphone", value: profile.phone },
+    { key: "phone", label: "Téléphone", value: profile.phone || EMPTY_VALUE },
     { key: "matricule", label: "Matricule", value: profile.matricule },
     {
       key: "lastSignIn",

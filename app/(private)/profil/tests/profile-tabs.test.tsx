@@ -29,6 +29,8 @@ const profile: EmployeeProfile = {
   phone: "555-0142",
   position: "Patron",
   matricule: "D8-0001",
+  gender: "male",
+  sectors: ["Del Perro", "Vinewood"],
   updatedAt: new Date(2026, 8, 28),
 }
 

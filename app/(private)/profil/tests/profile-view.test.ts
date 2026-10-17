@@ -1,17 +1,21 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 
+import type { EmployeeProfile } from "@/features/employees/dto/schema"
+
 import { profileViewFactory } from "../services/profile-view"
 
 const NOW = new Date(2026, 9, 17, 12, 0, 0)
 
-const profile = {
+const profile: EmployeeProfile = {
   firstName: "Weston",
   lastName: "Dominic",
   birthDate: "1994-04-12",
   phone: "555-0142",
   position: "Patron",
   matricule: "D8-0001",
+  gender: "male",
+  sectors: ["Del Perro", "Vinewood"],
   updatedAt: new Date(2026, 8, 28, 10),
 }
 
@@ -65,5 +69,15 @@ describe("profileViewFactory", () => {
         value: "Aujourd'hui, 09:42",
       },
     ])
+  })
+
+  test("un téléphone non renseigné s'affiche « — »", () => {
+    const { tiles } = profileViewFactory({
+      email: "dominic.weston@dynasty8.us",
+      account,
+      profile: { ...profile, phone: "" },
+      now: NOW,
+    })
+    expect(tiles.find((tile) => tile.key === "phone")?.value).toBe("—")
   })
 })

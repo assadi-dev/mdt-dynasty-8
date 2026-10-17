@@ -97,6 +97,12 @@ export function PersonalInfoForm({
               value={profile.position ?? "Sans rôle"}
             />
             <LockedField label="Matricule" value={profile.matricule} />
+            <div className="sm:col-span-2">
+              <LockedField
+                label="Secteurs"
+                value={profile.sectors.join(", ") || "Aucun"}
+              />
+            </div>
           </div>
           <p className="flex items-center gap-1.5 text-xs text-lux-text-dim">
             <LockIcon aria-hidden="true" className="size-3" />

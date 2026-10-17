@@ -20,6 +20,8 @@ const profile: EmployeeProfile = {
   phone: "555-0142",
   position: "Patron",
   matricule: "D8-0001",
+  gender: "male",
+  sectors: ["Del Perro", "Vinewood"],
   updatedAt: new Date(2026, 8, 28),
 }
 
@@ -52,6 +54,7 @@ test("préremplit la fiche ; poste et matricule sont verrouillés", () => {
   for (const [label, value] of [
     ["Poste", "Patron"],
     ["Matricule", "D8-0001"],
+    ["Secteurs", "Del Perro, Vinewood"],
   ]) {
     const field = screen.getByLabelText(label)
     expect(field).toHaveValue(value)
@@ -63,6 +66,16 @@ test("préremplit la fiche ; poste et matricule sont verrouillés", () => {
   expect(
     screen.getByText("Dernière modification le 28 sept. 2026")
   ).toBeInTheDocument()
+})
+
+test("sans secteur, le champ Secteurs affiche « Aucun »", () => {
+  render(
+    <PersonalInfoForm
+      profile={{ ...profile, sectors: [] }}
+      updatedAtLabel="28 sept. 2026"
+    />
+  )
+  expect(screen.getByLabelText("Secteurs")).toHaveValue("Aucun")
 })
 
 test("sans rôle, le poste affiche « Sans rôle »", () => {
