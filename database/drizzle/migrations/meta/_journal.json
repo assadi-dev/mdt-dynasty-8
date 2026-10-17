@@ -15,6 +15,13 @@
       "when": 1792188414481,
       "tag": "0001_remove_must_change_password",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1792246293981,
+      "tag": "0002_employees",
+      "breakpoints": true
     }
   ]
 }
