@@ -69,7 +69,6 @@ pnpm db:generate         # générer une migration Drizzle depuis les schémas
 pnpm db:migrate          # appliquer les migrations
 pnpm db:studio           # Drizzle Studio
 pnpm db:seed             # rôles Admin/Patron + premier Admin si SEED_ADMIN_EMAIL (idempotent)
-pnpm db:backfill-employees  # crée la fiche employé des comptes qui n'en ont pas (idempotent)
 pnpm auth:generate       # régénère schemas/auth.ts après un changement de config Better Auth
 ```
 
@@ -191,9 +190,12 @@ besoin, jamais de dossier vide.
   Règles de rang : `RolesServicesImpl.canManage` / `canGrant` / `withImpliedRead`.
 - **proxy.ts** : contrôle optimiste du cookie sur `/dashboard/*`, redirection vers
   `/connexion?callbackUrl=…` (`lib/routes.ts`).
-- **Premier Admin** : `SEED_ADMIN_EMAIL=… pnpm db:seed` ; sans `SEED_ADMIN_PASSWORD`, un mot
+- **Premier Admin** : `SEED_ADMIN_EMAIL=… SEED_ADMIN_GENDER=male|female pnpm db:seed` (nom,
+  téléphone : `SEED_ADMIN_NAME`, `SEED_ADMIN_PHONE`) ; sans `SEED_ADMIN_PASSWORD`, un mot
   de passe généré est affiché une fois. Refusé si un Admin
-  existe déjà. Alternative : la page `/creer-admin` (`app/(setup)/`, hors `(public)`),
+  existe déjà. Alternative : la page `/creer-admin` (`app/(setup)/`, hors `(public)`) en
+  **deux étapes** — 1. le compte (email, mot de passe), 2. la fiche employé (prénom, nom,
+  genre, téléphone obligatoires ; date de naissance et IBAN facultatifs) —,
   accessible **uniquement tant qu'aucun compte de rôle `system` n'existe** (sinon retour à
   `/connexion`) ; en sens inverse, `(public)` renvoie vers elle tant qu'il n'y a pas d'Admin
   (`redirectIfNoAdminAccount` / `redirectIfAdminAccountExists`, `lib/redirection.ts`).
@@ -201,7 +203,7 @@ besoin, jamais de dossier vide.
 
 ### Comptes et employés
 
-- **Employé** = fiche RH (nom, prénom, secteurs, IBAN, téléphone, genre, photo 3:4).
+- **Employé** = fiche RH (nom, prénom, genre — obligatoire —, secteurs, IBAN, téléphone, photo 3:4).
   **Compte** = son login optionnel (0..1) ; un compte est toujours rattaché à un employé
   (`employees.userId`). Le grade n'est pas sur la fiche : c'est le rôle du compte lié. Login = email en minuscules ; convention des comptes employés : `prenom.nom@dynasty8.us`.
 - **Bloquer** (action normale) : motif + durée obligatoires, déblocage auto, coupe les sessions.
@@ -256,9 +258,8 @@ via URL signée ou publique selon que le bien est publié.
 - Socle auth + RBAC en place ; pages de connexion et de création du premier Admin faites.
   Page « Mon profil » faite (changement de mot de passe et d'email réels, fiche employé en
   base — cf. `decisions/employes.md` ; journal d'activité **simulé** dans `mocks/`, cf.
-  `decisions/profil.md`). Après `pnpm db:migrate`, lancer `pnpm db:backfill-employees` une
-  fois pour donner une fiche aux comptes existants.
-  Pas encore de pages Comptes / Rôles.
+  `decisions/profil.md`). Le premier Admin se crée avec sa fiche employé, en deux étapes
+  (cf. `decisions/premier-admin.md`). Pas encore de pages Comptes / Rôles.
 - `.env` a été versionné par le passé : ses secrets sont dans l'historique git et
   doivent être changés si le dépôt a été poussé.
 - Pas encore implémentés : journal d'audit, règle « dernier Admin » (à poser avec les

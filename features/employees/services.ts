@@ -28,8 +28,8 @@ function profileFactory(
   }
 }
 
-// Un compte est toujours rattaché à un employé : une fiche absente signale une donnée à
-// reprendre (compte antérieur aux fiches : `pnpm db:backfill-employees`), pas un cas normal.
+// Un compte est toujours rattaché à un employé (la création du compte crée sa fiche) : une
+// fiche absente signale une donnée anormale (fiche supprimée à la main…), pas un cas normal.
 async function findMyEmployee(currentUser: CurrentUser) {
   const row = await EmployeesReadRepositoriesImpl.findByUserId(currentUser.id)
   if (!row) {

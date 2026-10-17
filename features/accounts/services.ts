@@ -2,7 +2,7 @@ import { generateRandomString } from "better-auth/crypto"
 
 import { Conflict } from "@/core/http/http-errors"
 import { RolesServicesImpl } from "@/features/roles/services"
-import { joinFullName, splitFullName } from "@/lib/full-name"
+import { joinFullName } from "@/lib/full-name"
 import {
   ForbiddenError,
   InvalidPasswordError,
@@ -89,17 +89,24 @@ export const AccountsServicesImpl: AccountsServices = {
     const temporaryPassword = result.data.password
       ? null
       : temporaryPasswordFactory()
-    // Un seul « nom complet » à la création : prénom et nom se complètent ensuite sur la
-    // fiche (page Mon profil). `user.name` reprend le format « prénom nom » de la fiche.
-    const person = splitFullName(result.data.name)
+    // Le compte et sa fiche employé se créent ensemble. `user.name` reprend le format
+    // « prénom nom » de la fiche ; les champs facultatifs vides ne s'écrivent pas (null).
+    const { employee } = result.data
     await AccountsWriteRepositoriesImpl.createWithPassword(
       {
-        name: joinFullName(person),
+        name: joinFullName(employee),
         email: result.data.email,
         roleId: admin.id,
       },
       result.data.password ?? temporaryPassword!,
-      person
+      {
+        firstName: employee.firstName,
+        lastName: employee.lastName,
+        gender: employee.gender,
+        birthDate: employee.birthDate || null,
+        phone: employee.phone,
+        iban: employee.iban || null,
+      }
     )
     return { email: result.data.email, temporaryPassword }
   },

@@ -37,7 +37,10 @@ export interface IAccountsWriteRepository {
   createWithPassword(
     data: Pick<UserSqlInsert, "name" | "email" | "roleId">,
     password: string,
-    employee: Pick<EmployeesSqlInsert, "firstName" | "lastName">
+    employee: Pick<
+      EmployeesSqlInsert,
+      "firstName" | "lastName" | "gender" | "birthDate" | "phone" | "iban"
+    >
   ): Promise<UserSqlInfer>
   updateEmail(userId: string, email: string): Promise<void>
   updateName(userId: string, name: string): Promise<void>

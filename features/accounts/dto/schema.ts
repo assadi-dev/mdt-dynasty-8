@@ -1,5 +1,8 @@
 import { z } from "zod"
 
+// Import d'un DTO d'une autre feature (zod seul, aucun code serveur) : le premier Admin
+// saisit en même temps sa fiche employé.
+import { newEmployeeSchema } from "@/features/employees/dto/schema"
 import { RoleSchema } from "@/features/roles/dto/schema"
 import {
   MIN_PASSWORD_LENGTH,
@@ -38,14 +41,16 @@ export const changeEmailSchema = z.object({
 
 export type ChangeEmailDto = z.infer<typeof changeEmailSchema>
 
+// Premier Admin : son compte (email, mot de passe) et sa fiche employé, créés ensemble. Le
+// compte est toujours rattaché à un employé ; `user.name` en est déduit (« prénom nom »).
 export const bootstrapAdminSchema = z.object({
-  name: z.string().trim().min(1),
   email: z.email(EMAIL_INVALID_MESSAGE).toLowerCase(),
   // Absent : un mot de passe temporaire est généré (affiché une seule fois).
   password: z
     .string()
     .min(MIN_PASSWORD_LENGTH, PASSWORD_TOO_SHORT_MESSAGE)
     .optional(),
+  employee: newEmployeeSchema,
 })
 
-export type BootstrapAdminDto = z.infer<typeof bootstrapAdminSchema>
+export type BootstrapAdminDto = z.input<typeof bootstrapAdminSchema>

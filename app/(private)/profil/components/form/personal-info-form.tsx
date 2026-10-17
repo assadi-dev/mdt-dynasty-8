@@ -2,19 +2,21 @@
 
 import { Loader2Icon, LockIcon, UserRoundIcon } from "lucide-react"
 
+import { DatePickerField } from "@/components/shared/Inputs/date-picker-field"
 import { InputField } from "@/components/shared/Inputs/input-field"
-import { LUX_FIELD } from "@/components/shared/Inputs/lux-field"
+import {
+  LUX_DATE_PICKER,
+  LUX_FIELD,
+} from "@/components/shared/Inputs/lux-field"
 import { ServerErrorAlert } from "@/components/shared/Inputs/server-error-alert"
 import { Button } from "@/components/ui/button"
 import type { EmployeeProfile } from "@/features/employees/dto/schema"
-import { cn } from "@/lib/utils"
+import { birthDatePickerBounds } from "@/lib/iso-date"
 
 import { usePersonalInfoForm } from "../../hooks/use-personal-info-form"
 import { normalizeIban } from "../../services/format"
 import { LockedField } from "../locked-field"
 import { SectionCard } from "../section-card"
-
-const DATE_FIELD_CLASS_NAME = cn(LUX_FIELD.className, "scheme-dark")
 
 function FieldGroup({
   title,
@@ -70,14 +72,13 @@ export function PersonalInfoForm({
               autoComplete="family-name"
               {...LUX_FIELD}
             />
-            <InputField
+            <DatePickerField
               control={form.control}
               name="birthDate"
               label="Date de naissance (facultatif)"
-              type="date"
-              autoComplete="bday"
-              {...LUX_FIELD}
-              className={DATE_FIELD_CLASS_NAME}
+              clearable
+              {...birthDatePickerBounds()}
+              {...LUX_DATE_PICKER}
             />
             <InputField
               control={form.control}

@@ -22,6 +22,8 @@ En place (journal d'activité simulé) · 17/10/2026 · `app/(private)/profil/`,
 - Jauge de mot de passe (`PasswordStrength`) **indicative** : teste longueur, majuscule,
   chiffre et caractère spécial, mais seule la longueur (8, `lib/password-policy.ts`) bloque.
   Sous 8 caractères elle ne dépasse pas « Faible ».
+- Date de naissance : sélecteur de date shadcn (`DatePickerField`, facultatif, « Effacer la
+  date »), comme à la création du premier Admin (cf. `premier-admin.md`).
 - Champ mot de passe : `InputPassword` (`components/shared/Inputs/`), avec jauge en option
   (`showStrength`) ; utilisé ici et dans la création du premier Admin.
 

@@ -34,6 +34,9 @@ function renderForm() {
   )
 }
 
+const birthDateButton = () =>
+  screen.getByRole("button", { name: "Date de naissance (facultatif)" })
+
 function type(label: string, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } })
 }
@@ -46,9 +49,9 @@ test("préremplit la fiche ; grade, IBAN et secteurs sont verrouillés", () => {
   renderForm()
   expect(screen.getByLabelText("Prénom")).toHaveValue("Weston")
   expect(screen.getByLabelText("Nom")).toHaveValue("Dominic")
-  expect(screen.getByLabelText("Date de naissance (facultatif)")).toHaveValue(
-    "1994-04-12"
-  )
+  expect(
+    screen.getByRole("button", { name: "Date de naissance (facultatif)" })
+  ).toHaveTextContent("12 avril 1994")
   expect(screen.getByLabelText("Téléphone")).toHaveValue("555-0142")
 
   for (const [label, value] of [
@@ -127,11 +130,33 @@ test("refuse un prénom vide et un téléphone invalide", async () => {
   expect(submitPersonalInfo).not.toHaveBeenCalled()
 })
 
+test("choisir une autre date de naissance l'envoie en AAAA-MM-JJ", async () => {
+  submitPersonalInfo.mockResolvedValue({ ok: true })
+  renderForm()
+  fireEvent.click(birthDateButton())
+  // Le sélecteur s'ouvre sur avril 1994 (la date actuelle de la fiche).
+  fireEvent.click(
+    await screen.findByRole("button", { name: "vendredi 15 avril 1994" })
+  )
+  expect(birthDateButton()).toHaveTextContent("15 avril 1994")
+  expect(save()).toBeEnabled()
+  fireEvent.click(save())
+
+  await waitFor(() => expect(submitPersonalInfo).toHaveBeenCalledTimes(1))
+  expect(submitPersonalInfo.mock.calls[0][0]).toMatchObject({
+    birthDate: "1994-04-15",
+  })
+})
+
 test("réussite : valeurs nettoyées envoyées, notification, page relue, bouton regrisé", async () => {
   submitPersonalInfo.mockResolvedValue({ ok: true })
   renderForm()
   type("Prénom", "  Wes ")
-  type("Date de naissance (facultatif)", "")
+  // La date de naissance est facultative : « Effacer la date » la vide.
+  fireEvent.click(birthDateButton())
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Effacer la date" })
+  )
   fireEvent.click(save())
 
   await waitFor(() => expect(router.refresh).toHaveBeenCalled())

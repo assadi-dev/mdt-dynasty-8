@@ -11,10 +11,15 @@ vi.mock("@/lib/auth-client", () => ({
 import { createAdmin } from "../services/create-admin"
 
 const values = {
-  name: "Jean Dupont",
   email: "jean.dupont@exemple.fr",
   password: " un mot de passe libre ",
   confirmPassword: " un mot de passe libre ",
+  firstName: "Jean",
+  lastName: "Dupont",
+  gender: "male" as const,
+  phone: "555-0142",
+  birthDate: "1994-04-12",
+  iban: "ASSADI",
 }
 
 beforeEach(() => {
@@ -38,14 +43,21 @@ describe("createAdmin : création puis connexion immédiate", () => {
     })
   })
 
-  test("n'envoie pas la confirmation à la server action", async () => {
+  test("envoie le compte et la fiche employé ensemble, sans la confirmation", async () => {
     createAdminAction.mockResolvedValue({ ok: true })
     signInEmail.mockResolvedValue({ data: {}, error: null })
     await createAdmin(values)
     expect(createAdminAction).toHaveBeenCalledWith({
-      name: "Jean Dupont",
       email: "jean.dupont@exemple.fr",
       password: " un mot de passe libre ",
+      employee: {
+        firstName: "Jean",
+        lastName: "Dupont",
+        gender: "male",
+        birthDate: "1994-04-12",
+        phone: "555-0142",
+        iban: "ASSADI",
+      },
     })
   })
 

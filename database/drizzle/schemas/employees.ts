@@ -21,7 +21,7 @@ export const employees = pgTable("employees", {
     .references(() => user.id, { onDelete: "set null" }),
   firstName: text("first_name").notNull(),
   lastName: text("last_name").notNull(),
-  gender: employeeGender("gender"),
+  gender: employeeGender("gender").notNull(),
   // Date calendaire (`AAAA-MM-JJ`), sans heure ni fuseau.
   birthDate: date("birth_date", { mode: "string" }),
   phone: text("phone"),

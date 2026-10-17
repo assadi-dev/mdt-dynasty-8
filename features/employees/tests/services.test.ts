@@ -111,18 +111,18 @@ describe("getMyProfile", () => {
     expect(typeof profile.grade).toBe("string")
   })
 
-  test("les champs absents en base reviennent vides, sans null", async () => {
+  test("les champs facultatifs absents en base reviennent vides, sans null ; le genre est toujours là", async () => {
     read.findByUserId.mockResolvedValue({
       ...row,
       birthDate: null,
       phone: null,
-      gender: null,
+      gender: "female",
     })
     read.findSectors.mockResolvedValue([])
     expect(await EmployeesServicesImpl.getMyProfile()).toMatchObject({
       birthDate: "",
       phone: "",
-      gender: null,
+      gender: "female",
       sectors: [],
     })
   })

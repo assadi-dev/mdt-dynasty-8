@@ -33,10 +33,17 @@ test.describe("création du premier Admin, parcours réel", () => {
       )
     ).toBe(false)
 
-    await page.getByLabel("Nom complet").fill("Premier Admin")
+    // Étape 1 : le compte.
     await page.getByLabel("Email").pressSequentially("Premier.Admin@Exemple.FR")
     await page.getByLabel("Mot de passe", { exact: true }).fill(PASSWORD)
     await page.getByLabel("Confirmer le mot de passe").fill(PASSWORD)
+    await page.getByRole("button", { name: "Continuer" }).click()
+
+    // Étape 2 : la fiche employé rattachée au compte.
+    await page.getByLabel("Prénom").fill("Premier")
+    await page.getByLabel("Nom", { exact: true }).fill("Admin")
+    await page.getByRole("radio", { name: "Femme" }).click()
+    await page.getByLabel("Téléphone").fill("555-0100")
     await page.getByRole("button", { name: "Créer le compte Admin" }).click()
 
     // Directement le tableau de bord, sans repasser par la page de connexion.
@@ -47,6 +54,8 @@ test.describe("création du premier Admin, parcours réel", () => {
     const response = await page.request.get("/api/auth/get-session")
     const session = await response.json()
     expect(session.user.email).toBe("premier.admin@exemple.fr")
+    // `user.name` reprend le format « prénom nom » de la fiche.
+    expect(session.user.name).toBe("Premier Admin")
 
     // Déjà connecté : la page de connexion renvoie directement au tableau de bord.
     await page.goto("/connexion")

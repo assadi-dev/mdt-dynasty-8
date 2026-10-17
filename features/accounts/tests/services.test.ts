@@ -195,22 +195,31 @@ describe("bootstrapAdmin", () => {
     roles.seedDefaults.mockResolvedValue({ admin, patron: admin })
   })
 
+  const person = {
+    firstName: "Weston",
+    lastName: "Dominic",
+    gender: "male" as const,
+    phone: "555-0142",
+    birthDate: "",
+  }
+  const dto = { email: "admin@dynasty8.us", employee: person }
+
   test("refuse s'il existe déjà un Admin", async () => {
     read.countByRoleId.mockResolvedValue(1)
     await expect(
-      AccountsServicesImpl.bootstrapAdmin({
-        name: "Admin",
-        email: "admin@dynasty8.us",
-      })
+      AccountsServicesImpl.bootstrapAdmin(dto)
     ).rejects.toBeInstanceOf(Conflict)
     expect(write.createWithPassword).not.toHaveBeenCalled()
   })
 
   test("ValidationError pour une entrée invalide", async () => {
     await expect(
+      AccountsServicesImpl.bootstrapAdmin({ ...dto, email: "pas-un-email" })
+    ).rejects.toBeInstanceOf(ValidationError)
+    await expect(
       AccountsServicesImpl.bootstrapAdmin({
-        name: "Admin",
-        email: "pas-un-email",
+        ...dto,
+        employee: { ...person, lastName: "" },
       })
     ).rejects.toBeInstanceOf(ValidationError)
     expect(write.createWithPassword).not.toHaveBeenCalled()
@@ -218,10 +227,7 @@ describe("bootstrapAdmin", () => {
 
   test("sans mot de passe : un mot de passe temporaire est généré", async () => {
     read.countByRoleId.mockResolvedValue(0)
-    const result = await AccountsServicesImpl.bootstrapAdmin({
-      name: "Admin",
-      email: "admin@dynasty8.us",
-    })
+    const result = await AccountsServicesImpl.bootstrapAdmin(dto)
     expect(result.temporaryPassword).toMatch(/^[A-Za-z0-9]{20}$/)
     expect(write.createWithPassword).toHaveBeenCalledWith(
       expect.objectContaining({ roleId: "admin" }),
@@ -230,42 +236,75 @@ describe("bootstrapAdmin", () => {
     )
   })
 
-  test("crée en même temps la fiche employé, prénom et nom tirés du nom complet", async () => {
+  test("crée en même temps la fiche employé, avec le rôle Admin sur le compte", async () => {
     read.countByRoleId.mockResolvedValue(0)
     await AccountsServicesImpl.bootstrapAdmin({
-      name: "Weston Dominic Junior",
-      email: "admin@dynasty8.us",
+      ...dto,
       password: "Un-Mot-De-Passe-Long",
+      employee: {
+        ...person,
+        gender: "female",
+        birthDate: "1994-04-12",
+        iban: "ASSADI",
+      },
     })
     expect(write.createWithPassword).toHaveBeenCalledWith(
-      expect.objectContaining({
-        name: "Weston Dominic Junior",
-        roleId: "admin",
-      }),
+      { name: "Weston Dominic", email: "admin@dynasty8.us", roleId: "admin" },
       "Un-Mot-De-Passe-Long",
-      { firstName: "Weston", lastName: "Dominic Junior" }
+      {
+        firstName: "Weston",
+        lastName: "Dominic",
+        gender: "female",
+        birthDate: "1994-04-12",
+        phone: "555-0142",
+        iban: "ASSADI",
+      }
     )
   })
 
-  test("user.name reprend le format « prénom nom » de la fiche, espaces superflus retirés", async () => {
+  test("sans genre : refusé (ValidationError), rien n'est créé", async () => {
+    read.countByRoleId.mockResolvedValue(0)
+    await expect(
+      AccountsServicesImpl.bootstrapAdmin({
+        ...dto,
+        // @ts-expect-error — le genre est obligatoire.
+        employee: { ...person, gender: undefined },
+      })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(write.createWithPassword).not.toHaveBeenCalled()
+  })
+
+  test("les champs facultatifs vides (date de naissance, IBAN) s'écrivent null, pas une chaîne vide", async () => {
     read.countByRoleId.mockResolvedValue(0)
     await AccountsServicesImpl.bootstrapAdmin({
-      name: "Weston    Dominic",
-      email: "admin@dynasty8.us",
+      ...dto,
       password: "Un-Mot-De-Passe-Long",
+    })
+    expect(write.createWithPassword).toHaveBeenCalledWith(
+      expect.anything(),
+      "Un-Mot-De-Passe-Long",
+      expect.objectContaining({ gender: "male", birthDate: null, iban: null })
+    )
+  })
+
+  test("user.name reprend le format « prénom nom » de la fiche, espaces retirés", async () => {
+    read.countByRoleId.mockResolvedValue(0)
+    await AccountsServicesImpl.bootstrapAdmin({
+      ...dto,
+      password: "Un-Mot-De-Passe-Long",
+      employee: { ...person, firstName: "  Weston ", lastName: " Dominic " },
     })
     expect(write.createWithPassword).toHaveBeenCalledWith(
       expect.objectContaining({ name: "Weston Dominic" }),
       "Un-Mot-De-Passe-Long",
-      { firstName: "Weston", lastName: "Dominic" }
+      expect.objectContaining({ firstName: "Weston", lastName: "Dominic" })
     )
   })
 
   test("avec mot de passe : il est utilisé tel quel, rien n'est généré", async () => {
     read.countByRoleId.mockResolvedValue(0)
     const result = await AccountsServicesImpl.bootstrapAdmin({
-      name: "Admin",
-      email: "admin@dynasty8.us",
+      ...dto,
       password: "Un-Mot-De-Passe-Long",
     })
     expect(result.temporaryPassword).toBeNull()

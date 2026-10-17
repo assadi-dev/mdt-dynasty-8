@@ -13,14 +13,17 @@ Modèle et repositories en place, pages Employés à faire · 17/10/2026 · `fea
   (`user.roleId`). Un employé sans compte n'a donc pas de grade.
 - Colonnes : `firstName`, `lastName`, `gender` (enum `male` | `female`), `birthDate` (`date`,
   sans fuseau), `phone`, `iban`, `photoId`, `...timestamps` (suppression douce).
-  Seuls prénom et nom sont obligatoires : le premier Admin est créé avec un nom
-  complet seulement, le reste se complète ensuite.
+  **Prénom, nom et genre sont obligatoires en base** (`NOT NULL`, migration `0004`) ; le genre
+  est aussi obligatoire dans le DTO (`newEmployeeSchema`) et le formulaire de création, il ne
+  se devine jamais (ni d'un nom, ni par défaut). Téléphone, date de naissance et IBAN restent
+  facultatifs en base ; le téléphone est exigé par le DTO (« Mon profil » le réclame à chaque
+  enregistrement).
 - **Secteurs** : plusieurs par employé, table `employee_sectors` (`employeeId`, `sector`,
   clé primaire composée). Libellé libre pour l'instant : le catalogue n'est pas défini.
 - **Photo** : un fichier de la table unique `medias` (cf. `medias.md`), liée par
   `employees.photoId` → `medias.id` (FK `set null`). Pas encore branchée à l'upload.
-- **Pas de matricule** : la fiche n'en porte pas (colonne et séquence retirées avant la
-  première migration). L'IBAN prend sa place dans « Mon profil » (tuile et champ verrouillé).
+- **Pas de matricule** : la fiche n'en porte pas (colonne et séquence retirées par la
+  migration `0003`). L'IBAN prend sa place dans « Mon profil » (tuile et champ verrouillé).
 - **Nom** : la fiche (`firstName`, `lastName`) fait foi ; `user.name` (le nom de la session
   Better Auth) en est le **miroir au format « prénom nom »**. Il est posé à la création du
   compte et **resynchronisé à chaque modification** du prénom ou du nom
@@ -51,18 +54,18 @@ Modèle et repositories en place, pages Employés à faire · 17/10/2026 · `fea
 
 ## Où dans le code
 
-- `database/drizzle/schemas/employees.ts` ; `database/drizzle/schemas/medias.ts` ; migration `0002_employees_medias.sql` (additive).
-- `database/drizzle/backfill-employees.ts` : `pnpm db:backfill-employees`.
+- `database/drizzle/schemas/employees.ts` ; `database/drizzle/schemas/medias.ts` ; migrations `0002_employees_medias.sql` (tables), `0003_drop_matricule.sql`, `0004_gender_required.sql`.
 - `features/employees/` (`dto`, `entities`, `repositories`, `services.ts`) :
   `getMyProfile`, `updateMyProfile`.
 - `features/accounts/` : `findEmployeeByUserId`, `createWithPassword` (compte + fiche).
 - `lib/full-name.ts` : `splitFullName` / `joinFullName` (nom complet ↔ prénom + nom).
 
-## Mise en route d'une base existante
+## Mise en route d'une base
 
-1. `pnpm db:migrate` : ajoute les tables, ne modifie aucune table existante.
-2. `pnpm db:backfill-employees` : crée la fiche des comptes actifs qui n'en ont pas. Idempotent. Sans cette étape, « Mon profil » répond « fiche
-   introuvable ».
+`pnpm db:migrate`, puis création du premier Admin (page `/creer-admin` ou seed) : son compte et
+sa fiche naissent ensemble. Il n'y a pas de reprise de comptes sans fiche : le script
+`db:backfill-employees` a été retiré, car il aurait dû inventer un genre (obligatoire) ; un
+compte antérieur aux fiches se recrée ou se complète à la main en base.
 
 ## Points ouverts
 
@@ -83,5 +86,5 @@ Modèle et repositories en place, pages Employés à faire · 17/10/2026 · `fea
   propre photo.
 - **Trombinoscope** : un employé sans compte n'a pas de grade ni de rang : à placer en fin de
   liste (jointure `employees` → `user` → `roles`, ouverte à gauche).
-- Prénom et nom du premier Admin : découpés d'un « nom complet » ; à demander séparément
-  dans `/creer-admin` si le découpage gêne.
+- Un compte sans fiche fait répondre « fiche introuvable » à « Mon profil » : possible seulement
+  avec des données saisies à la main (la création d'un compte crée toujours sa fiche).

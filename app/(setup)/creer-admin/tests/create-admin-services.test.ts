@@ -13,9 +13,15 @@ vi.mock("@/features/accounts/services", () => ({
 import { createAdminAction } from "../services/create-admin-action"
 
 const dto = {
-  name: "Jean Dupont",
   email: "jean.dupont@dynasty8.us",
   password: "un-mot-de-passe-long",
+  employee: {
+    firstName: "Jean",
+    lastName: "Dupont",
+    gender: "male" as const,
+    phone: "555-0142",
+    birthDate: "",
+  },
 }
 
 beforeEach(() => {

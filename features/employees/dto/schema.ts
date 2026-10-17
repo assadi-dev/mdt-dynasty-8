@@ -1,5 +1,11 @@
 import { z } from "zod"
 
+export const EMPLOYEE_GENDERS = ["male", "female"] as const
+
+// Libre : l'IBAN de l'agence est un identifiant de jeu (« ASSADI »), pas un vrai IBAN : aucun
+// format ni clé de contrôle n'est vérifié, seulement une longueur raisonnable.
+export const IBAN_MAX_LENGTH = 34
+
 // Chiffres et séparateurs usuels d'un numéro RP (« 555-0142 »).
 const PHONE_PATTERN = /^[0-9 ()+.-]+$/
 const PHONE_MAX_LENGTH = 20
@@ -16,7 +22,7 @@ function isBirthDateValid(value: string) {
 export const EmployeeProfileSchema = z.object({
   firstName: z.string(),
   lastName: z.string(),
-  gender: z.enum(["male", "female"]).nullable(),
+  gender: z.enum(EMPLOYEE_GENDERS),
   // `AAAA-MM-JJ`, ou vide quand elle n'est pas renseignée.
   birthDate: z.string(),
   phone: z.string(),
@@ -46,3 +52,24 @@ export const updateMyProfileSchema = z.object({
 })
 
 export type UpdateMyProfileDto = z.infer<typeof updateMyProfileSchema>
+
+// Fiche renseignée à la création d'un employé (aujourd'hui : le premier Admin, qui saisit la
+// sienne ; demain les pages Employés). Mêmes règles que « Mon profil » pour prénom, nom,
+// date de naissance et téléphone ; le genre est obligatoire, l'IBAN facultatif. Le téléphone
+// est obligatoire : « Mon profil » l'exige à chaque enregistrement.
+export const ibanSchema = z
+  .string()
+  .trim()
+  .max(
+    IBAN_MAX_LENGTH,
+    `IBAN trop long (${IBAN_MAX_LENGTH} caractères au plus).`
+  )
+
+export const newEmployeeSchema = updateMyProfileSchema.extend({
+  gender: z.enum(EMPLOYEE_GENDERS, "Choisissez un genre."),
+  iban: ibanSchema.default(""),
+})
+
+// Ce que l'appelant fournit (l'IBAN peut manquer) ; `NewEmployee` est la valeur validée.
+export type NewEmployeeDto = z.input<typeof newEmployeeSchema>
+export type NewEmployee = z.infer<typeof newEmployeeSchema>
