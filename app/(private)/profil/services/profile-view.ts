@@ -7,6 +7,7 @@ import {
   formatMemberSince,
   formatPasswordAge,
   formatShortDate,
+  normalizeIban,
 } from "./format"
 
 // Valeur affichée à la place d'une information non renseignée.
@@ -24,7 +25,11 @@ export function profileViewFactory(input: {
   const tiles: ProfileTile[] = [
     { key: "email", label: "Adresse e-mail", value: email },
     { key: "phone", label: "Téléphone", value: profile.phone || EMPTY_VALUE },
-    { key: "matricule", label: "Matricule", value: profile.matricule },
+    {
+      key: "iban",
+      label: "IBAN",
+      value: profile.iban ? normalizeIban(profile.iban) : EMPTY_VALUE,
+    },
     {
       key: "lastSignIn",
       label: "Dernière connexion",

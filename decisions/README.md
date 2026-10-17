@@ -20,7 +20,7 @@ Trois dossiers voisins, trois rôles différents :
 | [premier-admin.md](premier-admin.md) | Création du premier Admin (page `/creer-admin` ou seed) et connexion immédiate | en place |
 | [action-bar.md](action-bar.md) | Barre d'actions flottante pour les sélections multiples | installée, pas encore utilisée |
 | [toast.md](toast.md) | Notifications éphémères (Base UI Toast) | installé, pas encore utilisé |
-| [employes.md](employes.md) | Fiche employé : table, lien avec le compte, grade via le compte, secteurs, photo, matricule | modèle et repositories en place |
+| [employes.md](employes.md) | Fiche employé : table, lien avec le compte, grade via le compte, secteurs, photo, IBAN | modèle et repositories en place |
 | [medias.md](medias.md) | Table unique des fichiers (clé S3, taille, type) référencée par les entités | table en place, upload à faire |
 | [profil.md](profil.md) | Page « Mon profil » : onglets, données réelles vs simulées, changement d'email et de mot de passe | en place, fiche RH et journal simulés |
 | [layout-back-office.md](layout-back-office.md) | Shell du back-office : sidebar animée, topbar collante, menu hamburger mobile, routes en constantes | en place |

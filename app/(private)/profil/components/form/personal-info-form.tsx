@@ -10,6 +10,7 @@ import type { EmployeeProfile } from "@/features/employees/dto/schema"
 import { cn } from "@/lib/utils"
 
 import { usePersonalInfoForm } from "../../hooks/use-personal-info-form"
+import { normalizeIban } from "../../services/format"
 import { LockedField } from "../locked-field"
 import { SectionCard } from "../section-card"
 
@@ -92,11 +93,13 @@ export function PersonalInfoForm({
 
         <FieldGroup title="Agence">
           <div className="grid gap-5 sm:grid-cols-2">
+            <LockedField label="Poste" value={profile.grade || "Sans rôle"} />
             <LockedField
-              label="Poste"
-              value={profile.position ?? "Sans rôle"}
+              label="IBAN"
+              value={
+                profile.iban ? normalizeIban(profile.iban) : "Non renseigné"
+              }
             />
-            <LockedField label="Matricule" value={profile.matricule} />
             <div className="sm:col-span-2">
               <LockedField
                 label="Secteurs"

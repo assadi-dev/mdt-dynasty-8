@@ -31,6 +31,7 @@ vi.mock("../repositories/write", () => ({
   AccountsWriteRepositoriesImpl: {
     createWithPassword: vi.fn(),
     updateEmail: vi.fn(),
+    updateName: vi.fn(),
   },
 }))
 // Les repositories des rôles touchent `@/db` : on les isole aussi.
@@ -246,6 +247,20 @@ describe("bootstrapAdmin", () => {
     )
   })
 
+  test("user.name reprend le format « prénom nom » de la fiche, espaces superflus retirés", async () => {
+    read.countByRoleId.mockResolvedValue(0)
+    await AccountsServicesImpl.bootstrapAdmin({
+      name: "Weston    Dominic",
+      email: "admin@dynasty8.us",
+      password: "Un-Mot-De-Passe-Long",
+    })
+    expect(write.createWithPassword).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "Weston Dominic" }),
+      "Un-Mot-De-Passe-Long",
+      { firstName: "Weston", lastName: "Dominic" }
+    )
+  })
+
   test("avec mot de passe : il est utilisé tel quel, rien n'est généré", async () => {
     read.countByRoleId.mockResolvedValue(0)
     const result = await AccountsServicesImpl.bootstrapAdmin({
@@ -384,5 +399,40 @@ describe("changeEmail", () => {
       "user-id",
       "nouvelle@dynasty8.us"
     )
+  })
+})
+
+describe("syncMyAccountName", () => {
+  test("UnauthenticatedError sans session : rien n'est écrit", async () => {
+    read.findCurrentSession.mockResolvedValue(null)
+    await expect(
+      AccountsServicesImpl.syncMyAccountName({
+        firstName: "Wes",
+        lastName: "D",
+      })
+    ).rejects.toBeInstanceOf(UnauthenticatedError)
+    expect(write.updateName).not.toHaveBeenCalled()
+  })
+
+  test("écrit « prénom nom » sur le compte connecté, jamais sur un autre", async () => {
+    read.findCurrentSession.mockResolvedValue(session())
+    await AccountsServicesImpl.syncMyAccountName({
+      firstName: "Wes",
+      lastName: "Dominic-Smith",
+    })
+    expect(write.updateName).toHaveBeenCalledTimes(1)
+    expect(write.updateName).toHaveBeenCalledWith(
+      "user-id",
+      "Wes Dominic-Smith"
+    )
+  })
+
+  test("un nom de famille vide ne laisse pas d'espace à la fin", async () => {
+    read.findCurrentSession.mockResolvedValue(session())
+    await AccountsServicesImpl.syncMyAccountName({
+      firstName: "Admin",
+      lastName: "",
+    })
+    expect(write.updateName).toHaveBeenCalledWith("user-id", "Admin")
   })
 })

@@ -18,8 +18,8 @@ const profile: EmployeeProfile = {
   lastName: "Dominic",
   birthDate: "1994-04-12",
   phone: "555-0142",
-  position: "Patron",
-  matricule: "D8-0001",
+  grade: "Patron",
+  iban: "FR7630006000011234567890189",
   gender: "male",
   sectors: ["Del Perro", "Vinewood"],
   updatedAt: new Date(2026, 8, 28),
@@ -42,7 +42,7 @@ beforeEach(() => {
   vi.resetAllMocks()
 })
 
-test("préremplit la fiche ; poste et matricule sont verrouillés", () => {
+test("préremplit la fiche ; poste, IBAN et secteurs sont verrouillés", () => {
   renderForm()
   expect(screen.getByLabelText("Prénom")).toHaveValue("Weston")
   expect(screen.getByLabelText("Nom")).toHaveValue("Dominic")
@@ -53,7 +53,7 @@ test("préremplit la fiche ; poste et matricule sont verrouillés", () => {
 
   for (const [label, value] of [
     ["Poste", "Patron"],
-    ["Matricule", "D8-0001"],
+    ["IBAN", "FR7630006000011234567890189"],
     ["Secteurs", "Del Perro, Vinewood"],
   ]) {
     const field = screen.getByLabelText(label)
@@ -66,6 +66,16 @@ test("préremplit la fiche ; poste et matricule sont verrouillés", () => {
   expect(
     screen.getByText("Dernière modification le 28 sept. 2026")
   ).toBeInTheDocument()
+})
+
+test("sans IBAN, le champ IBAN affiche « Non renseigné »", () => {
+  render(
+    <PersonalInfoForm
+      profile={{ ...profile, iban: "" }}
+      updatedAtLabel="28 sept. 2026"
+    />
+  )
+  expect(screen.getByLabelText("IBAN")).toHaveValue("Non renseigné")
 })
 
 test("sans secteur, le champ Secteurs affiche « Aucun »", () => {
@@ -81,7 +91,7 @@ test("sans secteur, le champ Secteurs affiche « Aucun »", () => {
 test("sans rôle, le poste affiche « Sans rôle »", () => {
   render(
     <PersonalInfoForm
-      profile={{ ...profile, position: null }}
+      profile={{ ...profile, grade: "" }}
       updatedAtLabel="28 sept. 2026"
     />
   )

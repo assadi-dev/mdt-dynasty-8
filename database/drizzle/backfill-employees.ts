@@ -2,7 +2,7 @@
 // comptes qui n'en ont pas encore (comptes créés avant l'existence des fiches). Un compte
 // est toujours rattaché à un employé ; sans cela, « Mon profil » répond « fiche introuvable ».
 // Idempotent : un compte qui a déjà sa fiche est ignoré. Les comptes archivés (anonymisés)
-// n'en reçoivent pas. Le plus ancien compte prend le matricule D8-0001, et ainsi de suite.
+// n'en reçoivent pas.
 // Lancer avec `pnpm db:backfill-employees` (charge `.env`).
 import { asc, eq, isNull } from "drizzle-orm"
 
@@ -26,11 +26,10 @@ async function main() {
   let created = 0
   for (const account of accountsWithoutEmployee) {
     if (!activeIds.has(account.id)) continue
-    const [employee] = await db
+    await db
       .insert(employees)
       .values({ userId: account.id, ...splitFullName(account.name) })
-      .returning({ matricule: employees.matricule })
-    console.log(`Fiche créée : ${account.email} → ${employee.matricule}`)
+    console.log(`Fiche créée : ${account.email}`)
     created++
   }
   console.log(

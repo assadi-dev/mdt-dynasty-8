@@ -12,8 +12,8 @@ const profile: EmployeeProfile = {
   lastName: "Dominic",
   birthDate: "1994-04-12",
   phone: "555-0142",
-  position: "Patron",
-  matricule: "D8-0001",
+  grade: "Patron",
+  iban: "FR7630006000011234567890189",
   gender: "male",
   sectors: ["Del Perro", "Vinewood"],
   updatedAt: new Date(2026, 8, 28, 10),
@@ -48,7 +48,7 @@ describe("profileViewFactory", () => {
     })
   })
 
-  test("quatre tuiles : email, téléphone, matricule, dernière connexion", () => {
+  test("quatre tuiles : email, téléphone, IBAN, dernière connexion", () => {
     const { tiles } = profileViewFactory({
       email: "dominic.weston@dynasty8.us",
       account,
@@ -62,13 +62,27 @@ describe("profileViewFactory", () => {
         value: "dominic.weston@dynasty8.us",
       },
       { key: "phone", label: "Téléphone", value: "555-0142" },
-      { key: "matricule", label: "Matricule", value: "D8-0001" },
+      {
+        key: "iban",
+        label: "IBAN",
+        value: "FR7630006000011234567890189",
+      },
       {
         key: "lastSignIn",
         label: "Dernière connexion",
         value: "Aujourd'hui, 09:42",
       },
     ])
+  })
+
+  test("un IBAN non renseigné s'affiche « — »", () => {
+    const { tiles } = profileViewFactory({
+      email: "dominic.weston@dynasty8.us",
+      account,
+      profile: { ...profile, iban: "" },
+      now: NOW,
+    })
+    expect(tiles.find((tile) => tile.key === "iban")?.value).toBe("—")
   })
 
   test("un téléphone non renseigné s'affiche « — »", () => {

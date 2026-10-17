@@ -1,4 +1,4 @@
-import { ClockIcon, IdCardIcon, MailIcon, PhoneIcon } from "lucide-react"
+import { ClockIcon, LandmarkIcon, MailIcon, PhoneIcon } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 
 import { SignOutButton } from "@/components/shared/Auth/sign-out-button"
@@ -9,7 +9,7 @@ import type { ProfileTile, ProfileTileKey } from "../types/profile"
 const TILE_ICONS: Record<ProfileTileKey, LucideIcon> = {
   email: MailIcon,
   phone: PhoneIcon,
-  matricule: IdCardIcon,
+  iban: LandmarkIcon,
   lastSignIn: ClockIcon,
 }
 

@@ -53,3 +53,9 @@ export function formatPasswordAge(changedAt: Date | null) {
   const when = relative === "à l'instant" ? relative : `il y a ${relative}`
   return `Modifié pour la dernière fois ${when}.`
 }
+
+// IBAN affiché collé et en majuscules (« FR7630006000011234567890189 ») : les espaces saisis
+// sont ignorés, l'IBAN est stocké tel que l'administrateur l'a saisi.
+export function normalizeIban(iban: string) {
+  return iban.replace(/\s+/g, "").toUpperCase()
+}

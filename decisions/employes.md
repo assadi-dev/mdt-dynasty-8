@@ -12,22 +12,25 @@ Modèle et repositories en place, pages Employés à faire · 17/10/2026 · `fea
 - **Pas de colonne « grade »** sur `employees` : le grade est le rôle du compte lié
   (`user.roleId`). Un employé sans compte n'a donc pas de grade.
 - Colonnes : `firstName`, `lastName`, `gender` (enum `male` | `female`), `birthDate` (`date`,
-  sans fuseau), `phone`, `iban`, `matricule`, `photoId`, `...timestamps` (suppression douce).
-  Seuls prénom, nom et matricule sont obligatoires : le premier Admin est créé avec un nom
+  sans fuseau), `phone`, `iban`, `photoId`, `...timestamps` (suppression douce).
+  Seuls prénom et nom sont obligatoires : le premier Admin est créé avec un nom
   complet seulement, le reste se complète ensuite.
 - **Secteurs** : plusieurs par employé, table `employee_sectors` (`employeeId`, `sector`,
   clé primaire composée). Libellé libre pour l'instant : le catalogue n'est pas défini.
 - **Photo** : un fichier de la table unique `medias` (cf. `medias.md`), liée par
   `employees.photoId` → `medias.id` (FK `set null`). Pas encore branchée à l'upload.
-- **Matricule** : `D8-0001`, attribué par la base à l'insertion (séquence
-  `employee_matricule_seq` dans la valeur par défaut). Unique, jamais réutilisé.
-- `user.name` n'est plus que la valeur initiale exigée par Better Auth : le **nom affiché**
-  est celui de la fiche (`AccountsServicesImpl.getCurrentUser`).
+- **Pas de matricule** : la fiche n'en porte pas (colonne et séquence retirées avant la
+  première migration). L'IBAN prend sa place dans « Mon profil » (tuile et champ verrouillé).
+- **Nom** : la fiche (`firstName`, `lastName`) fait foi ; `user.name` (le nom de la session
+  Better Auth) en est le **miroir au format « prénom nom »**. Il est posé à la création du
+  compte et **resynchronisé à chaque modification** du prénom ou du nom
+  (`AccountsServicesImpl.syncMyAccountName`, appelé par `updateMyProfile`). L'app affiche le
+  nom de la fiche (`getCurrentUser`) ; `user.name` ne sert qu'à défaut de fiche.
 
 ## Pourquoi
 
 - Une fiche RH existe indépendamment de l'accès à l'application (employé sans compte), et un
-  compte sans fiche n'aurait ni identité ni matricule.
+  compte sans fiche n'aurait pas d'identité.
 - Le grade n'est pas dupliqué sur la fiche : une seule source de vérité (`user.roleId`), pas
   de changement du RBAC ni de l'auth.
 - Séquence plutôt que « dernier + 1 » dans le code : pas de course entre deux créations.
@@ -39,7 +42,11 @@ Modèle et repositories en place, pages Employés à faire · 17/10/2026 · `fea
 - `accounts` lit la fiche par jointure directe sur la table (`findEmployeeByUserId`), jamais
   via `EmployeesServicesImpl` : `employees` dépend déjà d'`accounts` (`requireUser`).
 - Se modifier soi-même (prénom, nom, date de naissance, téléphone) ne demande qu'une session ;
-  matricule, grade et secteurs sont réservés à un administrateur.
+  IBAN, grade et secteurs sont en lecture seule pour l'employé (réservés à un administrateur).
+- La synchronisation du nom agit sur le **compte connecté** uniquement (pas de `userId` en
+  paramètre) : un service ne peut pas renommer le compte d'un autre. Fiche et compte sont deux
+  écritures sans transaction commune ; la fiche est écrite d'abord, donc un échec du compte
+  laisse l'affichage juste et un nouvel enregistrement resynchronise.
 - Les lectures filtrent `deletedAt` ; `employees_user_id_unique` laisse plusieurs fiches déliées.
 
 ## Où dans le code
@@ -54,17 +61,23 @@ Modèle et repositories en place, pages Employés à faire · 17/10/2026 · `fea
 ## Mise en route d'une base existante
 
 1. `pnpm db:migrate` : ajoute les tables, ne modifie aucune table existante.
-2. `pnpm db:backfill-employees` : crée la fiche des comptes actifs qui n'en ont pas (le plus
-   ancien prend `D8-0001`). Idempotent. Sans cette étape, « Mon profil » répond « fiche
+2. `pnpm db:backfill-employees` : crée la fiche des comptes actifs qui n'en ont pas. Idempotent. Sans cette étape, « Mon profil » répond « fiche
    introuvable ».
 
 ## Points ouverts
 
+- **Modification de la fiche d'un autre employé** (pages Employés, `employee:update`) : devra
+  aussi synchroniser le nom de son compte lié, avec une méthode d'`accounts` qui prend un
+  `userId` et vérifie la permission (celle d'aujourd'hui ne vise que soi).
+- **`/api/auth/update-user`** (Better Auth) permet encore de changer `user.name` seul depuis le
+  navigateur : sans effet sur l'affichage (la fiche fait foi), mais le miroir divergerait. À
+  verrouiller si besoin (hook `databaseHooks.user.update`).
 - **Suppression d'un compte** (pas encore implémentée) : délier `userId` ET supprimer la fiche
   en douce, dans la même opération du service.
 - **Anonymisation** : « archiver + anonymiser » est défini pour le compte ; la fiche, elle, est
   seulement supprimée en douce (identité, IBAN et téléphone restent). À trancher.
-- **IBAN** : stocké en clair, non validé, non exposé (« Mon profil » ne le montre pas).
+- **IBAN** : stocké en clair, non validé (format, clé de contrôle). « Mon profil » l'affiche à
+  son titulaire seulement, en lecture seule : le rendre modifiable par l'employé reste à décider.
 - **Secteurs** : catalogue à définir (liste fixe dans le code, comme les permissions ?).
 - **Photo** : upload S3 (feature `storage`, qui crée la ligne `medias`) et permission `employee:update-photo` pour sa
   propre photo.

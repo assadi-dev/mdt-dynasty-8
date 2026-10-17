@@ -7,6 +7,7 @@ import {
   formatMemberSince,
   formatPasswordAge,
   formatShortDate,
+  normalizeIban,
 } from "../services/format"
 
 // Dates en heure locale : le formatage lit le fuseau local, comme à l'exécution.
@@ -70,5 +71,21 @@ describe("formatPasswordAge", () => {
     expect(formatPasswordAge(new Date(NOW.getTime() - 5_000))).toBe(
       "Modifié pour la dernière fois à l'instant."
     )
+  })
+})
+
+describe("normalizeIban", () => {
+  test("collé et en majuscules, sans groupes", () => {
+    expect(normalizeIban("FR7630006000011234567890189")).toBe(
+      "FR7630006000011234567890189"
+    )
+    expect(normalizeIban("fr76 3000 6000 0112 3456 7890 189")).toBe(
+      "FR7630006000011234567890189"
+    )
+  })
+
+  test("ignore tout espace (insécable compris) ; vide reste vide", () => {
+    expect(normalizeIban(" fr76\u00a03000\t6000 ")).toBe("FR7630006000")
+    expect(normalizeIban("")).toBe("")
   })
 })

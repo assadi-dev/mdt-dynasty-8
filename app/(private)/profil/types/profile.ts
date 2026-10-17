@@ -14,7 +14,7 @@ export const DEFAULT_PROFILE_TAB: ProfileTab = "informations"
 export const PROFILE_TAB_PARAM = "onglet"
 
 // Une tuile de coordonnées de la carte profil ; la carte choisit son icône d'après `key`.
-export type ProfileTileKey = "email" | "phone" | "matricule" | "lastSignIn"
+export type ProfileTileKey = "email" | "phone" | "iban" | "lastSignIn"
 export type ProfileTile = { key: ProfileTileKey; label: string; value: string }
 
 // Réponse d'une action de formulaire : la réussite, ou le message à afficher en alerte.

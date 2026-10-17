@@ -12,7 +12,7 @@ import { EmployeesWriteRepositoriesImpl } from "../repositories/write"
 import { EmployeesServicesImpl } from "../services"
 
 vi.mock("@/features/accounts/services", () => ({
-  AccountsServicesImpl: { requireUser: vi.fn() },
+  AccountsServicesImpl: { requireUser: vi.fn(), syncMyAccountName: vi.fn() },
 }))
 vi.mock("../repositories/read", () => ({
   EmployeesReadRepositoriesImpl: {
@@ -50,7 +50,6 @@ const row: EmployeesSqlInfer = {
   birthDate: "1994-04-12",
   phone: "555-0142",
   iban: "FR7630006000011234567890189",
-  matricule: "D8-0001",
   photoId: null,
   createdAt: new Date("2025-03-14T10:00:00Z"),
   updatedAt: new Date("2026-09-28T09:00:00Z"),
@@ -94,8 +93,8 @@ describe("getMyProfile", () => {
       gender: "male",
       birthDate: "1994-04-12",
       phone: "555-0142",
-      position: "Patron",
-      matricule: "D8-0001",
+      grade: "Patron",
+      iban: "FR7630006000011234567890189",
       sectors: ["Del Perro", "Vinewood"],
       updatedAt: row.updatedAt,
     })
@@ -103,9 +102,13 @@ describe("getMyProfile", () => {
     expect(read.findSectors).toHaveBeenCalledWith("employee-id")
   })
 
-  test("le poste est le rôle du compte ; sans rôle, null", async () => {
+  test("le grade est le nom du rôle du compte ; sans rôle, une chaîne vide (jamais null)", async () => {
+    expect((await EmployeesServicesImpl.getMyProfile()).grade).toBe("Patron")
+
     accounts.requireUser.mockResolvedValue({ ...user, role: null })
-    expect((await EmployeesServicesImpl.getMyProfile()).position).toBeNull()
+    const profile = await EmployeesServicesImpl.getMyProfile()
+    expect(profile.grade).toBe("")
+    expect(typeof profile.grade).toBe("string")
   })
 
   test("les champs absents en base reviennent vides, sans null", async () => {
@@ -124,10 +127,9 @@ describe("getMyProfile", () => {
     })
   })
 
-  test("n'expose pas l'IBAN", async () => {
-    expect(await EmployeesServicesImpl.getMyProfile()).not.toHaveProperty(
-      "iban"
-    )
+  test("l'IBAN revient vide quand il n'est pas renseigné", async () => {
+    read.findByUserId.mockResolvedValue({ ...row, iban: null })
+    expect((await EmployeesServicesImpl.getMyProfile()).iban).toBe("")
   })
 })
 
@@ -177,11 +179,11 @@ describe("updateMyProfile", () => {
     )
   })
 
-  test("ignore matricule, poste et secteurs envoyés en trop", async () => {
+  test("ignore IBAN, poste et secteurs envoyés en trop", async () => {
     await EmployeesServicesImpl.updateMyProfile({
       ...dto,
       // @ts-expect-error — champs hors DTO, ignorés par le schéma.
-      matricule: "D8-9999",
+      iban: "FR0000000000000000000000000",
       sectors: ["Autre"],
     })
     expect(write.updateProfile).toHaveBeenCalledWith("employee-id", {
@@ -190,6 +192,45 @@ describe("updateMyProfile", () => {
       birthDate: null,
       phone: "555-0199",
     })
+  })
+
+  test("synchronise le nom du compte (session Better Auth) après avoir écrit la fiche", async () => {
+    await EmployeesServicesImpl.updateMyProfile(dto)
+    expect(accounts.syncMyAccountName).toHaveBeenCalledWith({
+      firstName: "Wes",
+      lastName: "Dominic-Smith",
+    })
+    expect(write.updateProfile.mock.invocationCallOrder[0]).toBeLessThan(
+      accounts.syncMyAccountName.mock.invocationCallOrder[0]
+    )
+  })
+
+  test("ne touche pas au compte si la fiche n'a pas été mise à jour", async () => {
+    await expect(
+      EmployeesServicesImpl.updateMyProfile({ ...dto, phone: "" })
+    ).rejects.toBeInstanceOf(ValidationError)
+    read.findByUserId.mockResolvedValue(null)
+    await expect(
+      EmployeesServicesImpl.updateMyProfile(dto)
+    ).rejects.toBeInstanceOf(NotFound)
+    write.updateProfile.mockRejectedValueOnce(new Error("base injoignable"))
+    read.findByUserId.mockResolvedValue(row)
+    await expect(EmployeesServicesImpl.updateMyProfile(dto)).rejects.toThrow(
+      "base injoignable"
+    )
+    expect(accounts.syncMyAccountName).not.toHaveBeenCalled()
+  })
+
+  test("un échec de la synchronisation remonte (rien n'est avalé)", async () => {
+    accounts.syncMyAccountName.mockRejectedValue(new Error("base injoignable"))
+    await expect(EmployeesServicesImpl.updateMyProfile(dto)).rejects.toThrow(
+      "base injoignable"
+    )
+  })
+
+  test("getMyProfile ne synchronise rien", async () => {
+    await EmployeesServicesImpl.getMyProfile()
+    expect(accounts.syncMyAccountName).not.toHaveBeenCalled()
   })
 
   test("relit la fiche après l'écriture et la renvoie", async () => {

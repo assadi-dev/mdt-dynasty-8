@@ -1,25 +1,10 @@
-import { sql } from "drizzle-orm"
-import {
-  date,
-  pgEnum,
-  pgSequence,
-  pgTable,
-  primaryKey,
-  text,
-} from "drizzle-orm/pg-core"
+import { date, pgEnum, pgTable, primaryKey, text } from "drizzle-orm/pg-core"
 
 import { timestamps } from "../utils/timestamps"
 import { user } from "./auth"
 import { medias } from "./medias"
 
 export const employeeGender = pgEnum("employee_gender", ["male", "female"])
-
-// Matricule « D8-0001 » : numéro pris dans cette séquence à l'insertion (valeur par défaut
-// de `employees.matricule`). Une séquence ne revient jamais en arrière : un matricule n'est
-// pas réutilisé, même après la suppression douce de la fiche.
-export const employeeMatriculeSeq = pgSequence("employee_matricule_seq", {
-  startWith: 1,
-})
 
 // Fiche RH. L'employé existe avec ou sans compte de connexion ; un compte, lui, est toujours
 // rattaché à un employé (règle tenue par les services : la clé est de ce côté pour que la
@@ -41,12 +26,6 @@ export const employees = pgTable("employees", {
   birthDate: date("birth_date", { mode: "string" }),
   phone: text("phone"),
   iban: text("iban"),
-  matricule: text("matricule")
-    .notNull()
-    .unique()
-    .default(
-      sql`'D8-' || lpad(nextval('employee_matricule_seq')::text, 4, '0')`
-    ),
   // Photo (facultative, nullable) : un fichier de la table `medias`. Null tant qu'aucune
   // photo n'est envoyée ; retirer le média délie la photo.
   photoId: text("photo_id").references(() => medias.id, {

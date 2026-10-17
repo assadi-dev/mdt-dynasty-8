@@ -13,7 +13,7 @@ import { EmployeesWriteRepositoriesImpl } from "./repositories/write"
 function profileFactory(
   row: EmployeesSqlInfer,
   sectors: string[],
-  position: string | null
+  grade: string
 ): EmployeeProfile {
   return {
     firstName: row.firstName,
@@ -21,8 +21,8 @@ function profileFactory(
     gender: row.gender,
     birthDate: row.birthDate ?? "",
     phone: row.phone ?? "",
-    position,
-    matricule: row.matricule,
+    grade,
+    iban: row.iban ?? "",
     sectors,
     updatedAt: row.updatedAt,
   }
@@ -41,8 +41,9 @@ async function findMyEmployee(currentUser: CurrentUser) {
 async function loadProfile(currentUser: CurrentUser) {
   const row = await findMyEmployee(currentUser)
   const sectors = await EmployeesReadRepositoriesImpl.findSectors(row.id)
-  // Le grade est le rôle du compte : `currentUser.role` le porte déjà.
-  return profileFactory(row, sectors, currentUser.role?.name ?? null)
+  // Le grade est le nom du rôle du compte : `currentUser.role` le porte déjà. Chaîne vide si
+  // le compte n'a pas de rôle.
+  return profileFactory(row, sectors, currentUser.role?.name ?? "")
 }
 
 export const EmployeesServicesImpl: EmployeesServices = {
@@ -62,6 +63,13 @@ export const EmployeesServicesImpl: EmployeesServices = {
       // Facultative : vide = pas de date.
       birthDate: result.data.birthDate || null,
       phone: result.data.phone,
+    })
+    // `user.name` (nom de la session Better Auth) suit la fiche : « prénom nom ». Deux écritures
+    // sans transaction commune ; si la seconde échoue, la fiche est déjà à jour (c'est elle qui
+    // fait foi à l'affichage) et un nouvel enregistrement resynchronise le compte.
+    await AccountsServicesImpl.syncMyAccountName({
+      firstName: result.data.firstName,
+      lastName: result.data.lastName,
     })
     return loadProfile(currentUser)
   },

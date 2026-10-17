@@ -1,5 +1,5 @@
 {
-  "id": "24c0c06e-f1c4-446b-9a80-e87884c3b694",
+  "id": "858a2127-7381-4c3f-8329-a960b6e1b360",
   "prevId": "5c7c29d4-ad62-448f-b60f-c17f0b81a668",
   "version": "7",
   "dialect": "postgresql",
@@ -565,13 +565,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "matricule": {
-          "name": "matricule",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'D8-' || lpad(nextval('employee_matricule_seq')::text, 4, '0')"
-        },
         "photo_id": {
           "name": "photo_id",
           "type": "text",
@@ -635,13 +628,6 @@
           "nullsNotDistinct": false,
           "columns": [
             "user_id"
-          ]
-        },
-        "employees_matricule_unique": {
-          "name": "employees_matricule_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "matricule"
           ]
         }
       },
@@ -886,18 +872,7 @@
     }
   },
   "schemas": {},
-  "sequences": {
-    "public.employee_matricule_seq": {
-      "name": "employee_matricule_seq",
-      "schema": "public",
-      "increment": "1",
-      "startWith": "1",
-      "minValue": "1",
-      "maxValue": "9223372036854775807",
-      "cache": "1",
-      "cycle": false
-    }
-  },
+  "sequences": {},
   "roles": {},
   "policies": {},
   "views": {},

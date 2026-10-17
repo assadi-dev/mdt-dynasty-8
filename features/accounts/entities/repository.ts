@@ -8,7 +8,8 @@ import type {
 import type { AuthSessionPayload } from "./type"
 
 // Ce que `accounts` lit de la fiche employé rattachée à un compte : son nom, qui fait foi
-// (`user.name` n'est qu'une valeur initiale exigée par Better Auth). Le rôle, lui, reste
+// (`user.name`, le nom de la session Better Auth, en est le miroir : cf. `syncMyAccountName`).
+// Le rôle, lui, reste
 // celui du compte (`user.roleId`) : c'est le grade de l'employé.
 export type AccountEmployee = Pick<
   EmployeesSqlInfer,
@@ -39,4 +40,5 @@ export interface IAccountsWriteRepository {
     employee: Pick<EmployeesSqlInsert, "firstName" | "lastName">
   ): Promise<UserSqlInfer>
   updateEmail(userId: string, email: string): Promise<void>
+  updateName(userId: string, name: string): Promise<void>
 }

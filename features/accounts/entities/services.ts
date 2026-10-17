@@ -26,4 +26,10 @@ export type AccountsServices = {
   // Change l'email du compte connecté, mot de passe actuel redemandé. Lève
   // ValidationError, InvalidPasswordError, Conflict (déjà utilisé / inchangé).
   changeEmail(dto: ChangeEmailDto): Promise<{ email: string }>
+  // Aligne `user.name` (nom de la session Better Auth) sur la fiche employé : « prénom nom ».
+  // Agit sur le compte connecté uniquement, jamais sur un autre. Lève UnauthenticatedError.
+  syncMyAccountName(person: {
+    firstName: string
+    lastName: string
+  }): Promise<void>
 }

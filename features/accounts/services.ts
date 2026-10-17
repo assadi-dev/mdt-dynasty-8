@@ -51,7 +51,8 @@ export const AccountsServicesImpl: AccountsServices = {
     ])
     const currentUser: CurrentUser = {
       id: session.user.id,
-      // Le nom de la fiche employé fait foi ; `user.name` ne sert qu'à défaut de fiche.
+      // Le nom de la fiche employé fait foi ; `user.name` en est le miroir (synchronisé à
+      // chaque modification) et ne sert qu'à défaut de fiche.
       name: employee ? joinFullName(employee) : session.user.name,
       email: session.user.email,
       role,
@@ -88,16 +89,17 @@ export const AccountsServicesImpl: AccountsServices = {
     const temporaryPassword = result.data.password
       ? null
       : temporaryPasswordFactory()
+    // Un seul « nom complet » à la création : prénom et nom se complètent ensuite sur la
+    // fiche (page Mon profil). `user.name` reprend le format « prénom nom » de la fiche.
+    const person = splitFullName(result.data.name)
     await AccountsWriteRepositoriesImpl.createWithPassword(
       {
-        name: result.data.name,
+        name: joinFullName(person),
         email: result.data.email,
         roleId: admin.id,
       },
       result.data.password ?? temporaryPassword!,
-      // Un seul « nom complet » à la création : prénom et nom se complètent ensuite sur
-      // la fiche (page Mon profil).
-      splitFullName(result.data.name)
+      person
     )
     return { email: result.data.email, temporaryPassword }
   },
@@ -131,5 +133,13 @@ export const AccountsServicesImpl: AccountsServices = {
     }
     await AccountsWriteRepositoriesImpl.updateEmail(currentUser.id, newEmail)
     return { email: newEmail }
+  },
+
+  async syncMyAccountName(person) {
+    const currentUser = await AccountsServicesImpl.requireUser()
+    await AccountsWriteRepositoriesImpl.updateName(
+      currentUser.id,
+      joinFullName(person)
+    )
   },
 }

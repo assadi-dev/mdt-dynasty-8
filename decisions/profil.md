@@ -7,7 +7,7 @@ En place (journal d'activité simulé) · 17/10/2026 · `app/(private)/profil/`,
 - Page `/profil` en trois onglets (`?onglet=informations|securite|activites`, état d'URL via
   nuqs) : Informations personnelles, Sécurité, Mes activités. Colonne de gauche commune
   (identité, coordonnées, déconnexion). Maquette : `maquette/decisions/bo-mon-profil.md`.
-- **Données réelles** : fiche employé (prénom, nom, date de naissance, téléphone, matricule,
+- **Données réelles** : fiche employé (prénom, nom, date de naissance, téléphone, IBAN,
   secteurs : table `employees`, cf. `employes.md`), email, grade (= rôle du compte),
   ancienneté du compte, session courante (« dernière connexion »), date du dernier changement
   de mot de passe, changement d'email, changement de mot de passe.
@@ -38,7 +38,7 @@ En place (journal d'activité simulé) · 17/10/2026 · `app/(private)/profil/`,
 
 ## Règles
 
-- Poste (= rôle du compte), matricule et secteurs : lecture seule, « modifiables uniquement
+- Poste (= rôle du compte), IBAN et secteurs : lecture seule, « modifiables uniquement
   par un administrateur ».
 - Un seul bouton or plein par page : « Enregistrer » (Informations). Sécurité : boutons or
   contourés (`GOLD_OUTLINE_BUTTON`).
@@ -68,6 +68,8 @@ En place (journal d'activité simulé) · 17/10/2026 · `app/(private)/profil/`,
 - **Pas de bouton appareil photo** sur l'avatar : l'upload de photo relève de la feature
   `employees` (S3, recadrage 3:4), pas encore faite. L'avatar affiche les initiales.
 - Carte email : pas de badge « Vérifiée » ni de lien de confirmation (voir plus haut).
+- **Matricule remplacé par l'IBAN** (tuile de la colonne de gauche et champ verrouillé), la
+  fiche n'ayant pas de matricule. L'IBAN s'affiche collé et en majuscules (espaces ignorés), sans groupes.
 - Onglet Activités : pas de pastille de compteur sur l'onglet.
 - Date de naissance facultative, signalée dans son libellé plutôt que par un astérisque.
 

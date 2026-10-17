@@ -40,4 +40,8 @@ export const AccountsWriteRepositoriesImpl: IAccountsWriteRepository = {
   async updateEmail(userId, email) {
     await db.update(user).set({ email }).where(eq(user.id, userId))
   },
+
+  async updateName(userId, name) {
+    await db.update(user).set({ name }).where(eq(user.id, userId))
+  },
 }
