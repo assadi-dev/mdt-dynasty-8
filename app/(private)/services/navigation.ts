@@ -8,7 +8,6 @@ import {
 } from "lucide-react"
 
 import type { BreadcrumbItem } from "@/components/shared/Breadcrumb/breadcrumb"
-import { DASHBOARD_ROUTES } from "@/lib/routes"
 
 import type {
   NavGroup,
@@ -17,13 +16,15 @@ import type {
   NavSection,
   Permission,
 } from "../types/navigation"
+import { APP_PAGES } from "@/core/page-and-routes"
+import { DASHBOARD_ROUTES, DASHBOARD_SECTIONS } from "@/lib/routes"
 
 // État replié/déplié de la sidebar desktop, relu par le layout pour éviter un saut au
 // chargement.
 export const SIDEBAR_STATE_COOKIE = "dynasty8_sidebar"
 const SIDEBAR_STATE_MAX_AGE = 60 * 60 * 24 * 365
 
-const DEFAULT_TITLE = "Tableau de bord"
+const DEFAULT_TITLE = APP_PAGES.dashboard.label
 // Niveau parent de « Mon profil » (maquette : Compte › Mon profil).
 const PROFILE_GROUP_LABEL = "Compte"
 
@@ -32,73 +33,81 @@ const PROFILE_GROUP_LABEL = "Compte"
 export const NAV_SECTIONS: NavSection[] = [
   [
     {
-      label: "Tableau de bord",
-      icon: LayoutGrid,
-      href: DASHBOARD_ROUTES.home,
+      label: DASHBOARD_SECTIONS.dashboard,
+      icon: APP_PAGES.dashboard.icon ?? LayoutGrid,
+      href: APP_PAGES.dashboard.path,
     },
     {
-      label: "Agence Immobilière",
+      label: DASHBOARD_SECTIONS.agenceImmobiliere,
       icon: Building2,
       children: [
-        { label: "Biens", href: DASHBOARD_ROUTES.properties },
         {
-          label: "Biens d'exception",
-          href: DASHBOARD_ROUTES.featuredProperties,
+          label: APP_PAGES.saleLocations.label,
+          href: APP_PAGES.saleLocations.path,
         },
-        { label: "Galerie", href: DASHBOARD_ROUTES.gallery },
-        { label: "Locations - Ventes", href: DASHBOARD_ROUTES.saleLocations },
-        { label: "Clients", href: DASHBOARD_ROUTES.clients },
+        { label: APP_PAGES.clients.label, href: APP_PAGES.clients.path },
       ],
     },
     {
-      label: "Disponibilités",
-      icon: CalendarDays,
-      href: DASHBOARD_ROUTES.availability,
+      label: APP_PAGES.availability.label,
+      icon: APP_PAGES.availability.icon ?? CalendarDays,
+      href: APP_PAGES.availability.path,
     },
     {
-      label: "Trombinoscope",
-      icon: Users,
-      href: DASHBOARD_ROUTES.trombinoscope,
+      label: APP_PAGES.trombinoscope.label,
+      icon: APP_PAGES.trombinoscope.icon ?? Users,
+      href: APP_PAGES.trombinoscope.path,
     },
   ],
   [
     {
-      label: "Gestion de l'entreprise",
+      label: DASHBOARD_SECTIONS.gestionEntreprise,
       icon: Briefcase,
       children: [
         {
-          label: "Employés",
-          href: DASHBOARD_ROUTES.employees,
+          label: APP_PAGES.properties.label,
+          href: APP_PAGES.properties.path,
+        },
+
+        {
+          label: APP_PAGES.featuredProperties.label,
+          href: APP_PAGES.featuredProperties.path,
+        },
+        { label: APP_PAGES.gallery.label, href: APP_PAGES.gallery.path },
+        {
+          label: APP_PAGES.employees.label,
+          href: APP_PAGES.employees.path,
           permission: "employee:read",
         },
-        { label: "Comptabilité", href: DASHBOARD_ROUTES.accounting },
-        { label: "Fournitures", href: DASHBOARD_ROUTES.supplies },
-        { label: "Fourrière", href: DASHBOARD_ROUTES.impound },
+        {
+          label: APP_PAGES.accounting.label,
+          href: APP_PAGES.accounting.path,
+        },
       ],
     },
     {
-      label: "Administration",
+      label: DASHBOARD_SECTIONS.administration,
       icon: Shield,
       children: [
         {
-          label: "Comptes",
-          href: DASHBOARD_ROUTES.accounts,
+          label: APP_PAGES.accounts.label,
+          href: APP_PAGES.accounts.path,
           permission: "account:read",
         },
         {
-          label: "Rôles & permissions",
-          href: DASHBOARD_ROUTES.roles,
+          label: APP_PAGES.roles.label,
+          href: APP_PAGES.roles.path,
           permission: "role:read",
         },
-        { label: "Journal d'audit", href: DASHBOARD_ROUTES.audit },
+        { label: APP_PAGES.audit.label, href: APP_PAGES.audit.path },
       ],
     },
   ],
 ]
 
 export const PROFILE_LINK: NavLink = {
-  label: "Mon profil",
-  href: DASHBOARD_ROUTES.profile,
+  label: APP_PAGES.profile.label,
+  href: APP_PAGES.profile.path,
 }
 
 export function isNavGroup(item: NavItem): item is NavGroup {

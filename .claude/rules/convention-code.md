@@ -41,16 +41,20 @@ Les deux helpers viennent de `lib/page-metadata.ts`.
    `generateTitleMetadata({ title, description? })` — jamais d'objet
    `export const metadata`, pas d'`async`/`await` inutile. Le helper produit
    `"<APP_NAME> - <title>"` : ne jamais écrire le titre à la main ni utiliser
-   `title.template` dans un layout (le nom de l'app serait doublé).
+   `title.template` dans un layout (le nom de l'app serait doublé). Le titre et la
+   description d'une page viennent du registre `APP_PAGES`
+   (`convention-pages-routes.md`), pas d'un littéral.
 
    ```tsx
    import type { Metadata } from "next"
 
+   import { APP_PAGES } from "@/core/page-and-routes"
    import { generateTitleMetadata } from "@/lib/page-metadata"
 
    export function generateMetadata(): Metadata {
        return generateTitleMetadata({
-           title: "Connexion",
+           title: APP_PAGES.clients.label,
+           description: APP_PAGES.clients.description,
        })
    }
    ```

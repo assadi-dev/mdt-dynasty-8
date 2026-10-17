@@ -1,10 +1,12 @@
 import type { Metadata } from "next"
 
+import { APP_PAGES } from "@/core/page-and-routes"
 import { generateTitleMetadata } from "@/lib/page-metadata"
 
 export function generateMetadata(): Metadata {
   return generateTitleMetadata({
-    title: "Tableau de bord",
+    title: APP_PAGES.dashboard.label,
+    description: APP_PAGES.dashboard.description,
   })
 }
 

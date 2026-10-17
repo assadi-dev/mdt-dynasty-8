@@ -102,6 +102,10 @@ Les règles détaillées vivent dans `.claude/rules/` et priment sur ce fichier 
   `try/catch`, et le `catch` fait uniquement `return handleApiError(error)`
   (`@/app/api/api-handlers`). Erreurs levées avec les classes de
   `core/http/http-errors.ts` (ou de `lib/errors.ts`, qui en héritent). Exception : la route Better Auth.
+- `convention-pages-routes.md` — toute page est déclarée dans `APP_PAGES`
+  (`core/page-and-routes.ts`) à sa création : `label`, `path`, `description` (50 caractères
+  max), `icon` facultative. Titre, description et route d'une page se lisent toujours dans
+  ce registre, jamais en dur.
 - `convention-settings.md` — permissions Claude : chemins machine dans
   `.claude/settings.local.json`, jamais dans `settings.json`.
 
@@ -113,7 +117,7 @@ Les règles détaillées vivent dans `.claude/rules/` et priment sur ce fichier 
 | `features/` | **toute la logique métier**, côté serveur (`convention-code-metier.md`) — l'app n'importe que `@/features/<feature>/services` |
 | `components/` | `ui/` = shadcn · `shared/` = composants réutilisables dans plusieurs contextes (`Inputs/`, `Modals/`…) · providers |
 | `lib/` | infrastructure technique transverse (`utils`, `query-client`, `auth`, `auth-client`, `errors`, `routes`) |
-| `core/` | configuration transverse : `env.ts` (variables validées), `params.ts` (pagination, tri), `http/` (classes d'erreurs et statuts HTTP, importables par les features) |
+| `core/` | configuration transverse : `env.ts` (variables validées), `params.ts` (pagination, tri), `page-and-routes.ts` (registre `APP_PAGES` des pages), `http/` (classes d'erreurs et statuts HTTP, importables par les features) |
 | `database/drizzle/` | client `@/db`, schémas `@/db/schemas`, utilitaires (`utils/`), migrations, seed |
 
 Les features prévues (`accounts`, `roles`, `employees`, `properties`, `sale-locations`,

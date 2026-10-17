@@ -4,6 +4,12 @@ import type { Role } from "@/features/roles/dto/schema"
 
 export type Permission = Role["permissions"][number]
 
+export type NavSectionName =
+  | "Tableau de bord"
+  | "Agence Immobilière"
+  | "Gestion de l'entreprise"
+  | "Administration"
+
 // `permission` masque le lien à qui ne l'a pas. Affichage seulement : la page et ses
 // services revérifient le droit.
 export type NavLink = {
@@ -17,7 +23,7 @@ export type NavLeaf = NavLink & { icon: LucideIcon }
 // Groupe dépliable (Agence Immobilière, Gestion de l'entreprise, Administration) : il n'a
 // pas de page à lui, seulement des sous-liens.
 export type NavGroup = {
-  label: string
+  label: NavSectionName
   icon: LucideIcon
   children: NavLink[]
 }
