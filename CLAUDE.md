@@ -249,7 +249,9 @@ d'objet**, pas l'URL ; servir via URL signée ou publique selon que le bien est 
 ## État du repo (16/10/2026)
 
 - Socle auth + RBAC en place ; pages de connexion et de création du premier Admin faites.
-  Pas encore de page de changement de mot de passe, ni de pages Comptes / Rôles.
+  Page « Mon profil » faite (changement de mot de passe et d'email réels ; fiche RH et
+  journal d'activité **simulés** dans `mocks/`, cf. `decisions/profil.md`).
+  Pas encore de pages Comptes / Rôles.
 - `.env` a été versionné par le passé : ses secrets sont dans l'historique git et
   doivent être changés si le dépôt a été poussé.
 - Pas encore implémentés : journal d'audit, règle « dernier Admin » (à poser avec les

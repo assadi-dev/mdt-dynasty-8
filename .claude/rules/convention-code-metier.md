@@ -200,7 +200,9 @@ directement si elles ne sont pas exportées).
 
 ## 6. Carte des features de Dynasty 8 (16/10/2026)
 
-Implémentées : `roles/` et `accounts/` (socle auth + RBAC). Liste cible, alignée sur les
+Implémentées : `roles/` et `accounts/` (socle auth + RBAC). `employees/` et `audit/`
+n'ont pour l'instant que leurs `mocks/` (page « Mon profil ») : ni table ni repositories,
+`services.ts` appelle le mock. Liste cible, alignée sur les
 pages du back-office et sur les ressources RBAC — à créer au fil des besoins, pas en avance
 (pas de dossier vide). Chaque nouvelle feature ajoute ses actions au catalogue
 `features/roles/entities/permissions.ts` :
