@@ -1,7 +1,14 @@
 "use client"
 
-import { CheckCheckIcon, PlusIcon, SquareCheckIcon, XIcon } from "lucide-react"
+import {
+  CheckCheckIcon,
+  ListFilterIcon,
+  PlusIcon,
+  SquareCheckIcon,
+  XIcon,
+} from "lucide-react"
 
+import { MenuSelect } from "@/components/shared/Inputs/menu-select"
 import { SearchField } from "@/components/shared/Inputs/search-field"
 import { Button } from "@/components/ui/button"
 import { CLIENT } from "@/constants/client"
@@ -10,8 +17,24 @@ import { CLIENT } from "@/constants/client"
 const OUTLINE_BUTTON =
   "h-[38px] flex-1 gap-2 rounded-[10px] border-lux-cream/12 bg-lux-surface-1 px-3.5 text-[13px] font-medium text-lux-cream hover:bg-lux-cream/8 sm:flex-none dark:border-lux-cream/12 dark:bg-lux-surface-1 dark:hover:bg-lux-cream/8"
 
-// La barre d'outils de la maquette : recherche à gauche, « Sélectionner » et « Ajouter » à droite.
-// Sous `sm`, la recherche puis les deux boutons occupent toute la largeur, les boutons à parts égales.
+// Le menu d'état : « Tous », « Actif », « Décédé ». Dans l'URL, `isDead` absent, `false` ou `true`.
+const ALL = "all"
+const ALIVE = "alive"
+const DEAD = "dead"
+
+const STATE_ITEMS = [
+  { value: ALL, label: CLIENT.filter.all },
+  { value: ALIVE, label: CLIENT.status.alive },
+  { value: DEAD, label: CLIENT.status.dead },
+]
+
+const toStateValue = (isDead: boolean | null) =>
+  isDead === null ? ALL : isDead ? DEAD : ALIVE
+const toIsDead = (value: string) => (value === ALL ? null : value === DEAD)
+
+// La barre d'outils de la maquette : recherche et menu d'état à gauche, « Sélectionner » et
+// « Ajouter » à droite. Sous `sm`, la recherche, le menu, puis les deux boutons occupent toute la
+// largeur, les boutons à parts égales.
 // Le seul bouton or plein de la page est « Ajouter ». « Sélectionner » active le mode sélection
 // (les cartes se cochent au lieu d'ouvrir la fiche) et devient « Annuler » tant qu'il est actif ;
 // « Ajouter » est alors remplacé par « Tout sélectionner », qui coche toute la page affichée (et
@@ -19,6 +42,8 @@ const OUTLINE_BUTTON =
 export function ClientsToolbar({
   search,
   onSearchChange,
+  isDead,
+  onIsDeadChange,
   selecting,
   onToggleSelecting,
   allSelected,
@@ -29,6 +54,9 @@ export function ClientsToolbar({
 }: {
   search: string
   onSearchChange: (search: string) => void
+  // Le filtre d'état : `null` pour tous les clients, `false` les actifs, `true` les décédés.
+  isDead: boolean | null
+  onIsDeadChange: (isDead: boolean | null) => void
   selecting: boolean
   onToggleSelecting: () => void
   // Tous les clients de la page affichée sont cochés ; `onToggleSelectAll` les coche tous, ou les
@@ -41,13 +69,23 @@ export function ClientsToolbar({
 }) {
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <SearchField
-        value={search}
-        onChange={onSearchChange}
-        label={CLIENT.search.label}
-        placeholder={CLIENT.search.placeholder}
-        className="sm:w-[380px]"
-      />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <SearchField
+          value={search}
+          onChange={onSearchChange}
+          label={CLIENT.search.label}
+          placeholder={CLIENT.search.placeholder}
+          className="sm:w-[380px]"
+        />
+        <MenuSelect
+          label={CLIENT.filter.label}
+          icon={ListFilterIcon}
+          items={STATE_ITEMS}
+          value={toStateValue(isDead)}
+          onValueChange={(value) => onIsDeadChange(toIsDead(value))}
+          className="w-full sm:w-auto"
+        />
+      </div>
 
       <div className="flex w-full items-center gap-3 sm:w-auto">
         {canSelect ? (

@@ -3,16 +3,16 @@ import { SearchXIcon, UsersIcon } from "lucide-react"
 import { ListEmpty } from "@/components/shared/ListStates/list-states"
 import { CLIENT } from "@/constants/client"
 
-// La liste n'a aucune carte : soit aucun client n'existe encore, soit la recherche n'en laisse
-// aucun (avec de quoi l'effacer).
+// La liste n'a aucune carte : soit aucun client n'existe encore, soit la recherche ou le filtre
+// d'état n'en laisse aucun (avec de quoi les effacer).
 export function ClientsEmpty({
-  isSearching,
+  isFiltered,
   onReset,
 }: {
-  isSearching: boolean
+  isFiltered: boolean
   onReset: () => void
 }) {
-  return isSearching ? (
+  return isFiltered ? (
     <ListEmpty
       icon={SearchXIcon}
       title={CLIENT.empty.searchTitle}

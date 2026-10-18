@@ -5,17 +5,10 @@ import {
   ArrowUpNarrowWideIcon,
   CircleDotIcon,
   ListFilterIcon,
-  type LucideIcon,
 } from "lucide-react"
 
 import { SearchField } from "@/components/shared/Inputs/search-field"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { MenuSelect } from "@/components/shared/Inputs/menu-select"
 import { CLIENT_CONTRACT } from "@/constants/client-contract"
 import { ORDER_DIRECTIONS } from "@/core/params"
 
@@ -48,51 +41,6 @@ const SORT_ITEMS = ORDER_DIRECTIONS.map((value) => ({
   value,
   label: filters.sort[value],
 }))
-
-// Les menus de la maquette : 38 px comme la recherche, fond `lux-surface-1`, icône à gauche.
-const SELECT_TRIGGER =
-  "gap-2 rounded-[10px] border-lux-cream/12 bg-lux-surface-1 px-3 text-[12.5px] font-semibold text-lux-cream data-[size=default]:h-[38px] dark:bg-lux-surface-1 dark:hover:bg-lux-surface-3"
-
-// Un menu de la barre : l'icône, la valeur choisie (ou `renderValue`) et la liste des choix.
-function MenuSelect({
-  label,
-  icon: Icon,
-  items,
-  value,
-  onValueChange,
-  renderValue,
-}: {
-  label: string
-  icon: LucideIcon
-  items: { value: string; label: string }[]
-  value: string
-  onValueChange: (value: string) => void
-  renderValue?: () => string
-}) {
-  return (
-    <Select
-      items={items}
-      value={value}
-      onValueChange={(next) => next && onValueChange(next)}
-    >
-      <SelectTrigger aria-label={label} className={SELECT_TRIGGER}>
-        <Icon aria-hidden="true" className="size-3.5 text-lux-muted" />
-        <SelectValue>{renderValue}</SelectValue>
-      </SelectTrigger>
-      <SelectContent
-        alignItemWithTrigger={false}
-        align="end"
-        className="theme-lux ring-lux-cream/12"
-      >
-        {items.map((item) => (
-          <SelectItem key={item.value} value={item.value}>
-            {item.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  )
-}
 
 // La barre de la vue Contrats (maquette « BO Client Détail V4 - Bento ») : la recherche, puis le
 // type de contrat (Tous, Locations, Ventes, Prestiges), le tri par date de création (récents

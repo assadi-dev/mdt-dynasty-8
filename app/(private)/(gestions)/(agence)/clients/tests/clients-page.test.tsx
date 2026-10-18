@@ -94,6 +94,27 @@ function click(element: HTMLElement) {
   fireEvent.click(element)
 }
 
+// Ouvre le menu d'état, choisit une option, puis attend que la liste soit refermée : un menu
+// rouvert avant sa fermeture complète ignore le clic.
+async function chooseState(option: string) {
+  click(screen.getByRole("combobox", { name: "Filtrer par état" }))
+  click(await screen.findByRole("option", { name: option }))
+  await waitFor(() =>
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument()
+  )
+}
+
+// Les noms (« Prénom Nom ») des clients actifs ou décédés du mock, triés par nom de famille.
+async function namesWhere(isDead: boolean, pageSize = 15) {
+  const { items } = await ClientsMock.list({
+    isDead,
+    orderBy: "lastName",
+    orderDirection: "asc",
+    pageSize,
+  })
+  return items.map((client) => `${client.firstName} ${client.lastName}`)
+}
+
 beforeEach(() => {
   ClientsMock.reset()
   vi.clearAllMocks()
@@ -342,12 +363,131 @@ describe("recherche", () => {
       screen.queryByRole("navigation", { name: "Pagination" })
     ).not.toBeInTheDocument()
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "Effacer la recherche" })
-    )
+    fireEvent.click(screen.getByRole("button", { name: "Effacer les filtres" }))
 
     expect(await screen.findByText("Malick Drake")).toBeInTheDocument()
     expect(lastQuery(onUrlUpdate)).toBe("")
+  })
+})
+
+describe("filtre d'état", () => {
+  test("le menu propose Tous, Actif et Décédé ; « Tous » par défaut", async () => {
+    renderPage()
+    await screen.findByText("Malick Drake")
+
+    const filter = screen.getByRole("combobox", { name: "Filtrer par état" })
+    expect(filter).toHaveTextContent("Tous")
+
+    click(filter)
+    expect(
+      (await screen.findAllByRole("option")).map((option) => option.textContent)
+    ).toEqual(["Tous", "Actif", "Décédé"])
+  })
+
+  test("Décédé : seuls les clients décédés ; l'état est dans l'URL", async () => {
+    const { onUrlUpdate } = renderPage()
+    await screen.findByText("Malick Drake")
+
+    await chooseState("Décédé")
+
+    const dead = await namesWhere(true)
+    await waitFor(() => expect(shownNames()).toEqual(dead))
+    expect(dead.length).toBeGreaterThan(0)
+    for (const name of dead) {
+      expect(within(card(name)).getByText("Décédé")).toBeInTheDocument()
+    }
+    expect(lastQuery(onUrlUpdate)).toBe("?isDead=true")
+    expect(
+      screen.getByRole("combobox", { name: "Filtrer par état" })
+    ).toHaveTextContent("Décédé")
+    expect(screen.getByText("Page 1 sur 1")).toBeInTheDocument()
+  })
+
+  test("Actif : seuls les clients actifs ; l'état est dans l'URL", async () => {
+    const { onUrlUpdate } = renderPage()
+    await screen.findByText("Malick Drake")
+
+    await chooseState("Actif")
+
+    const alive = await namesWhere(false)
+    await waitFor(() => expect(shownNames()).toEqual(alive))
+    // Aucune pastille « Décédé » sur les cartes (le texte reste dans le menu natif caché).
+    expect(
+      within(
+        screen.getByRole("list", { name: "Liste des clients" })
+      ).queryByText("Décédé")
+    ).not.toBeInTheDocument()
+    expect(lastQuery(onUrlUpdate)).toBe("?isDead=false")
+    // 35 clients actifs sur 40 : trois pages de 15.
+    expect(screen.getByText("Page 1 sur 3")).toBeInTheDocument()
+  })
+
+  test("« Tous » retire l'état de l'URL", async () => {
+    const { onUrlUpdate } = renderPage({ searchParams: "?isDead=true" })
+    await screen.findByText("Gadalero Makua")
+
+    await chooseState("Tous")
+
+    await waitFor(() => expect(shownNames()).toHaveLength(15))
+    expect(lastQuery(onUrlUpdate)).toBe("")
+  })
+
+  test("l'état de l'URL est appliqué au chargement", async () => {
+    renderPage({ searchParams: "?isDead=true" })
+
+    const dead = await namesWhere(true)
+    await waitFor(() => expect(shownNames()).toEqual(dead))
+    expect(
+      screen.getByRole("combobox", { name: "Filtrer par état" })
+    ).toHaveTextContent("Décédé")
+  })
+
+  test("changer d'état ramène à la première page", async () => {
+    const { onUrlUpdate } = renderPage({ searchParams: "?page=2" })
+    await screen.findByText("Page 2 sur 3")
+
+    await chooseState("Décédé")
+
+    await screen.findByText("Page 1 sur 1")
+    expect(lastQuery(onUrlUpdate)).toBe("?isDead=true")
+  })
+
+  test("changer d'état vide la sélection", async () => {
+    renderPage()
+    await screen.findByText("Malick Drake")
+    click(screen.getByRole("button", { name: "Sélectionner" }))
+    click(screen.getByRole("checkbox", { name: "Sélectionner Malick Drake" }))
+    expect(
+      within(await screen.findByRole("toolbar")).getByText(/1\s+sélectionné/)
+    ).toBeInTheDocument()
+
+    await chooseState("Décédé")
+
+    await waitFor(() =>
+      expect(screen.queryByRole("toolbar")).not.toBeInTheDocument()
+    )
+  })
+
+  test("l'état et la recherche se combinent ; sans résultat, « Effacer les filtres » efface les deux", async () => {
+    const { onUrlUpdate } = renderPage({
+      searchParams: "?isDead=true&search=drake",
+    })
+
+    // Malick Drake est actif : aucun client décédé ne s'appelle Drake.
+    expect(await screen.findByText("Aucun résultat")).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        "Aucun client ne correspond à votre recherche ou à ce filtre."
+      )
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("button", { name: "Effacer les filtres" }))
+
+    expect(await screen.findByText("Malick Drake")).toBeInTheDocument()
+    expect(lastQuery(onUrlUpdate)).toBe("")
+    expect(
+      screen.getByRole("combobox", { name: "Filtrer par état" })
+    ).toHaveTextContent("Tous")
   })
 })
 

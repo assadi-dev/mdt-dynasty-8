@@ -1,6 +1,7 @@
 "use client"
 
 import {
+  parseAsBoolean,
   parseAsInteger,
   parseAsNumberLiteral,
   parseAsString,
@@ -25,12 +26,14 @@ const ORDER_BY = "lastName"
 const ORDER_DIRECTION = "asc"
 
 // L'état de la liste vit dans l'URL, sous les noms du DTO de liste : un lien partagé ou le bouton
-// retour rouvrent la liste telle quelle. Les valeurs par défaut n'y sont pas écrites.
+// retour rouvrent la liste telle quelle. Les valeurs par défaut n'y sont pas écrites ; `isDead`
+// absent veut dire « tous les clients » (`false` : les actifs, `true` : les décédés).
 const PARSERS = {
   page: parseAsInteger.withDefault(FIRST_PAGE),
   pageSize:
     parseAsNumberLiteral(CLIENT_PAGE_SIZES).withDefault(DEFAULT_PAGE_SIZE),
   search: parseAsString.withDefault(""),
+  isDead: parseAsBoolean,
 }
 
 // Référence stable : `data?.items ?? []` créerait un tableau neuf à chaque rendu tant que la
@@ -41,7 +44,7 @@ const NO_CLIENTS: Client[] = []
 // page affichée (cf. `convention-requetes.md` §6).
 export function useClientsList() {
   const [params, setParams] = useQueryStates(PARSERS)
-  const { page, pageSize, search } = params
+  const { page, pageSize, search, isDead } = params
 
   // La saisie met l'URL à jour tout de suite ; la requête attend une pause de frappe.
   const debouncedSearch = useDebouncedValue(search.trim(), SEARCH_DEBOUNCE_MS)
@@ -50,6 +53,7 @@ export function useClientsList() {
     page,
     pageSize,
     search: debouncedSearch,
+    isDead: isDead ?? undefined,
     orderBy: ORDER_BY,
     orderDirection: ORDER_DIRECTION,
   }
@@ -88,7 +92,15 @@ export function useClientsList() {
     // ramène à la première page.
     setSearch: (next: string) =>
       setParams({ search: next, page: null }, { history: "replace" }),
-    isSearching: search.trim() !== "",
-    resetSearch: () => setParams({ search: null, page: null }),
+
+    // Un filtre ramène à la première page, comme la recherche.
+    isDead,
+    setIsDead: (next: boolean | null) =>
+      setParams({ isDead: next, page: null }),
+
+    // Une recherche ou un filtre qui ne laisse aucun client : « Aucun résultat » et de quoi tout
+    // effacer.
+    isFiltered: search.trim() !== "" || isDead !== null,
+    resetFilters: () => setParams({ search: null, isDead: null, page: null }),
   }
 }

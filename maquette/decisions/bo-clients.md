@@ -6,7 +6,7 @@ Relevé de la maquette `maquette/pencil-new.pen`, lu le 17/10/2026 via le MCP `p
 
 Le shell (sidebar, topbar) est celui des autres écrans BO ; la trame du Trombinoscope (`RD7HS`) en est copiée. Contenu de la colonne principale (1128 px), de haut en bas, espacé de 20 px :
 
-- **Barre d'outils** (`jUpBN`, 38 px de haut) : à gauche la recherche (380 px, fond `bo-card`, rayon 10, bordure `bo-border`, loupe 15 px, « Rechercher un client... », 12,5 px) ; à droite deux boutons, **« Sélectionner »** (contouré, icône `square-check`, 13 px / 500) et **« Ajouter »** (or plein `bo-accent`, icône `plus`, texte `lux-ink` 13,5 px / 600). Pas de filtres, pas de compteur.
+- **Barre d'outils** (`jUpBN`, 38 px de haut) : à gauche la recherche (380 px, fond `bo-card`, rayon 10, bordure `bo-border`, loupe 15 px, « Rechercher un client... », 12,5 px) ; à droite deux boutons, **« Sélectionner »** (contouré, icône `square-check`, 13 px / 500) et **« Ajouter »** (or plein `bo-accent`, icône `plus`, texte `lux-ink` 13,5 px / 600). Pas de filtres, pas de compteur. *(18/10/2026 : l'app ajoute un menu d'état « Tous / Actif / Décédé » à droite de la recherche, même style que les menus de la fiche ; il n'est pas encore dessiné dans la maquette.)*
 - **Grille de cartes** (`kTNlA`) : lignes de **trois cartes**, 16 px d'écart. Pas de menu « ⋯ » sur la carte.
 - **Pagination** (`XjyN1`) : à gauche « Éléments par page » et une liste (valeur 15) ; à droite « Page 1 sur 45 » et **quatre boutons 32 × 32** (première, précédente, suivante, dernière : `chevrons-left`, `chevron-left`, `chevron-right`, `chevrons-right`).
 
@@ -125,6 +125,6 @@ contenu ne change pas. Fil d'Ariane « Tableau de bord › Clients › Malick Dr
 
 - Le **formulaire d'ajout** (fenêtre ou page) et les états vide, chargement, erreur.
 - L'**ordre des cartes** : celui de la maquette n'est pas alphabétique (Drake, Gates, Vance, Lyons, Makua…). L'app trie par nom, de A à Z.
-- Le **tri** et les **filtres** : absents de la maquette.
+- Le **tri** et les **filtres** de la liste : absents de la maquette (sauf le menu d'état, ajouté dans l'app et à dessiner).
 
 Frames liées : [[bo-trombinoscope]] (même shell), [[bo-comptes]], [[bo-employes]].

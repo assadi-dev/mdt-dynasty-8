@@ -48,16 +48,22 @@ export const CLIENT = {
     documentOne: "document",
     documentMany: "documents",
   },
+  // Le menu de la barre d'outils : « Tous », puis les deux états (`status`).
+  filter: {
+    label: "Filtrer par état",
+    all: "Tous",
+  },
   search: {
     placeholder: "Rechercher un client...",
     label: "Rechercher un client",
-    reset: "Effacer la recherche",
+    reset: "Effacer les filtres",
   },
   empty: {
     title: "Aucun client enregistré",
     description: "Les clients que vous ajoutez apparaissent ici.",
     searchTitle: "Aucun résultat",
-    searchDescription: "Aucun client ne correspond à votre recherche.",
+    searchDescription:
+      "Aucun client ne correspond à votre recherche ou à ce filtre.",
   },
   // La fiche d'un client (vue bento) : carte profil, onglets, introuvable.
   detail: {

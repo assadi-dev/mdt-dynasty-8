@@ -54,10 +54,13 @@ Schéma, service, routes API, hooks et page en cartes, branchés sur l'API réel
 - **Page Clients = « BO Clients V4 - Cards »** (`ntHuv`, relevé dans `maquette/decisions/bo-clients.md`),
   branche `feat/clients-page`. Barre d'outils : recherche, « Sélectionner », « Ajouter » (le seul
   bouton or plein). Cartes **horizontales**, trois par ligne : médaillon d'initiales (or, ou gris si
-  décédé), « Prénom Nom », pastille Actif / Décédé, téléphone et « N contrats ». Pas de menu ni de
-  filtres sur la liste. Pagination : « Éléments par page » (15, 30 ou 60) et « Page 1 sur N » avec
+  décédé), « Prénom Nom », pastille Actif / Décédé, téléphone et « N contrats ». Pas de menu sur la
+  carte. **Filtre d'état** (18/10/2026, absent de la maquette, à y dessiner) : un menu « Tous / Actif /
+  Décédé » à droite de la recherche (`MenuSelect`, `?isDead=` : absent, `false`, `true`) ; il ramène à
+  la page 1, vide la sélection et se combine avec la recherche ; sans résultat, « Aucun résultat » et
+  « Effacer les filtres » (recherche et état). Pagination : « Éléments par page » (15, 30 ou 60) et « Page 1 sur N » avec
   première, précédente, suivante, dernière. Liste triée par nom de A à Z ; état dans l'URL (`page`,
-  `pageSize`, `search`).
+  `pageSize`, `search`, `isDead`).
 - **Une carte mène à la fiche** (`/clients/[id]`, cf. ci-dessous) ; « Modifier » et « Supprimer » un
   seul client sont sur la fiche. Sur la liste : « Ajouter » ouvre une fenêtre de formulaire,
   « Sélectionner » active le **mode sélection** (les cartes se cochent, « Annuler » en sort ; « Ajouter » est
@@ -155,7 +158,7 @@ Schéma, service, routes API, hooks et page en cartes, branchés sur l'API réel
 - `app/(private)/(gestions)/(agence)/clients/[id]/` : la fiche (`page.tsx`, `components/` avec `card/`
   et les onglets, `hooks/`, `services/client-contracts.*`, `mocks/client-contracts.mock.ts`,
   `types/contract.ts`, `tests/`). Textes : `constants/client-contract.ts`.
-- Partagé : `components/shared/Inputs/search-field.tsx` et `components/shared/ListStates/` (erreur et
+- Partagé : `components/shared/Inputs/search-field.tsx`, `components/shared/Inputs/menu-select.tsx` (le menu des barres d'outils : filtre d'état de la liste, type, tri et statut de la fiche) et `components/shared/ListStates/` (erreur et
   vide des listes, aussi utilisés par la fiche), `components/shared/DashboardLayout/` (`usePageHeader`), `components/shared/pagination/`, `components/shared/selection-action-bar/`,
   `components/shared/Modals/` (cf. `modales.md`), `hooks/use-selection.ts`,
   `hooks/use-debounced-value.ts` (promu depuis « Mon profil »), `hooks/use-modal-controller.ts`,

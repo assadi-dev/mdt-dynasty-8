@@ -36,7 +36,7 @@ export function ClientsPageClient({
 
   const [selecting, setSelecting] = useState(false)
 
-  // Changer de page, de taille de page ou de recherche vide la sélection : elle ne porte que sur
+  // Changer de page, de taille de page, de recherche ou de filtre vide la sélection : elle ne porte que sur
   // la page affichée.
   const changePage = (page: number) => {
     selection.clear()
@@ -50,9 +50,13 @@ export function ClientsPageClient({
     selection.clear()
     list.setSearch(search)
   }
-  const resetSearch = () => {
+  const changeIsDead = (isDead: boolean | null) => {
     selection.clear()
-    list.resetSearch()
+    list.setIsDead(isDead)
+  }
+  const resetFilters = () => {
+    selection.clear()
+    list.resetFilters()
   }
   const toggleSelecting = () => {
     selection.clear()
@@ -88,6 +92,8 @@ export function ClientsPageClient({
           <ClientsToolbar
             search={list.search}
             onSearchChange={changeSearch}
+            isDead={list.isDead}
+            onIsDeadChange={changeIsDead}
             selecting={selecting}
             onToggleSelecting={toggleSelecting}
             allSelected={selection.allSelected}
@@ -109,8 +115,8 @@ export function ClientsPageClient({
             onRetry={() => list.refetch()}
             empty={
               <ClientsEmpty
-                isSearching={list.isSearching}
-                onReset={resetSearch}
+                isFiltered={list.isFiltered}
+                onReset={resetFilters}
               />
             }
             renderCard={(client, index) => (
