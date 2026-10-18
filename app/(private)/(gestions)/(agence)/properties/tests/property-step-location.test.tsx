@@ -216,6 +216,19 @@ describe("PropertyStepLocation : l'aperçu de carte", () => {
     await waitFor(() => expect(map()).toHaveTextContent("[[-75,-818]]"))
   })
 
+  test("un clic sur l'aperçu pose le repère : X et Y, arrondis à deux décimales", async () => {
+    render(<Harness />)
+
+    fireEvent.click(
+      within(map()).getByRole("button", { name: "Cliquer sur la carte" })
+    )
+
+    await waitFor(() =>
+      expect(values()).toMatchObject({ x: 140.88, y: -301.68 })
+    )
+    expect(map()).toHaveTextContent("[[140.88,-301.68]]")
+  })
+
   test("« Ouvrir la carte » ouvre la fenêtre « Coordonnées GPS » avec la position du bien", async () => {
     render(<Harness values={{ x: -1265.42, y: -812.77 }} />)
 

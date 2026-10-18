@@ -5,8 +5,12 @@ import { Controller, type Control } from "react-hook-form"
 
 import type { GtaPosition } from "@/components/shared/Map/gta-coordinates"
 import { GtaMap } from "@/components/shared/Map/gta-map"
+import { GtaMapButton } from "@/components/shared/Map/gta-map-button"
 import { PROPERTY } from "@/constants/property"
-import type { CreatePropertyDto } from "@/features/properties/dto/schema"
+import {
+  roundCoordinate,
+  type CreatePropertyDto,
+} from "@/features/properties/dto/schema"
 import { useModalController } from "@/hooks/use-modal-controller"
 
 import { useAddressAutofill } from "../../../hooks/use-address-autofill"
@@ -14,9 +18,10 @@ import { toMapPositions } from "../../../services/properties.utils"
 import { PropertyLocationModal } from "../../modal/property-location-modal"
 
 // L'aperçu de carte (688 × 260 dans la maquette ; carrée sur mobile, toute la hauteur libre à partir
-// de `md`) : le repère suit les coordonnées saisies au-dessus. La carte est
-// figée (la page défile, elle ne doit pas capter la molette) ; « Ouvrir la carte » ouvre la fenêtre
-// « Coordonnées GPS », où l'on pose le repère au clic.
+// de `md`) : le repère suit les coordonnées saisies au-dessus, et un clic l'y pose (arrondi à deux
+// décimales). On la fait glisser, on zoome (`+` / `−`, pincement) et l'on recentre sur le repère (en
+// bas à droite) ; la molette, elle, fait défiler la page. L'icône en haut à droite ouvre la fenêtre
+// « Coordonnées GPS », plus grande.
 function LocationMap({
   position,
   onSave,
@@ -45,19 +50,21 @@ function LocationMap({
     <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-lux-cream/12 md:aspect-auto md:min-h-65 md:flex-1">
       <GtaMap
         positions={position ? [position] : []}
-        interactive={false}
+        wheelZoom={false}
+        onSelect={([x, y]) => onSave([roundCoordinate(x), roundCoordinate(y)])}
+        controls
+        controlsPosition="bottom"
         label={PROPERTY.form.mapPreview}
         className="size-full rounded-none"
       />
-      <button
-        type="button"
+      <GtaMapButton
+        label={PROPERTY.form.openMap}
         aria-haspopup="dialog"
         onClick={openMap}
-        className="absolute top-3 right-3 z-10 flex items-center gap-2 rounded-[9px] border border-lux-cream/18 bg-lux-ink/85 px-3.5 py-[9px] text-[12.5px] leading-[15px] font-semibold text-lux-cream transition-colors outline-none hover:bg-lux-ink focus-visible:shadow-lux-focus"
+        className="absolute top-3 right-3 z-10 [&_svg]:size-3.5 [&_svg]:text-lux-gold"
       >
-        <Maximize2Icon aria-hidden="true" className="size-3.5 text-lux-gold" />
-        {PROPERTY.form.openMap}
-      </button>
+        <Maximize2Icon aria-hidden="true" />
+      </GtaMapButton>
     </div>
   )
 }

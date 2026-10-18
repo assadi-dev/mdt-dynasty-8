@@ -63056,39 +63056,114 @@
                         {
                           "type": "frame",
                           "id": "p3f4Y3",
-                          "x": 512,
+                          "x": 642,
                           "y": 12,
                           "name": "Open Map Button",
+                          "width": 34,
+                          "height": 34,
                           "fill": "#0B0908D9",
                           "cornerRadius": 9,
                           "stroke": "#F2ECE12E",
                           "strokeWidth": 1,
                           "gap": 8,
-                          "padding": [
-                            9,
-                            14
-                          ],
+                          "justifyContent": "center",
                           "alignItems": "center",
                           "children": [
                             {
                               "type": "icon",
                               "id": "mVSJ2",
                               "name": "Icon",
-                              "width": 14,
-                              "height": 14,
+                              "width": 15,
+                              "height": 15,
                               "icon": "maximize-2",
                               "library": "lucide",
                               "fill": "$bo-accent"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "B7s3Of",
+                          "x": 642,
+                          "y": 134,
+                          "name": "Zoom",
+                          "layout": "vertical",
+                          "gap": 6,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "FewhG",
+                              "name": "Zoom plus",
+                              "width": 34,
+                              "height": 34,
+                              "fill": "#0B0908D9",
+                              "cornerRadius": 9,
+                              "stroke": "#F2ECE12E",
+                              "strokeWidth": 1,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "g309o",
+                                  "name": "Icon",
+                                  "width": 15,
+                                  "height": 15,
+                                  "icon": "plus",
+                                  "library": "lucide",
+                                  "fill": "$bo-text"
+                                }
+                              ]
                             },
                             {
-                              "type": "text",
-                              "id": "bh78U",
-                              "name": "Label",
-                              "fill": "$bo-text",
-                              "content": "Ouvrir la carte",
-                              "fontFamily": "$font-bo",
-                              "fontSize": 12.5,
-                              "fontWeight": "600"
+                              "type": "frame",
+                              "id": "VQuC6",
+                              "name": "Zoom minus",
+                              "width": 34,
+                              "height": 34,
+                              "fill": "#0B0908D9",
+                              "cornerRadius": 9,
+                              "stroke": "#F2ECE12E",
+                              "strokeWidth": 1,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "ZrRvI",
+                                  "name": "Icon",
+                                  "width": 15,
+                                  "height": 15,
+                                  "icon": "minus",
+                                  "library": "lucide",
+                                  "fill": "$bo-text"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "ZiJ00",
+                              "name": "Center",
+                              "width": 34,
+                              "height": 34,
+                              "fill": "#0B0908D9",
+                              "cornerRadius": 9,
+                              "stroke": "#F2ECE12E",
+                              "strokeWidth": 1,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "AF7Nt",
+                                  "name": "Icon",
+                                  "width": 15,
+                                  "height": 15,
+                                  "icon": "locate-fixed",
+                                  "library": "lucide",
+                                  "fill": "$bo-text"
+                                }
+                              ]
                             }
                           ]
                         }
@@ -64861,39 +64936,114 @@
                         {
                           "type": "frame",
                           "id": "YWUTi",
-                          "x": 512,
+                          "x": 642,
                           "y": 12,
                           "name": "Open Map Button",
+                          "width": 34,
+                          "height": 34,
                           "fill": "#0B0908D9",
                           "cornerRadius": 9,
                           "stroke": "#F2ECE12E",
                           "strokeWidth": 1,
                           "gap": 8,
-                          "padding": [
-                            9,
-                            14
-                          ],
+                          "justifyContent": "center",
                           "alignItems": "center",
                           "children": [
                             {
                               "type": "icon",
                               "id": "ARRwn",
                               "name": "Icon",
-                              "width": 14,
-                              "height": 14,
+                              "width": 15,
+                              "height": 15,
                               "icon": "maximize-2",
                               "library": "lucide",
                               "fill": "$bo-accent"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "v1Dqe",
+                          "x": 642,
+                          "y": 134,
+                          "name": "Zoom",
+                          "layout": "vertical",
+                          "gap": 6,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "OSYbJ",
+                              "name": "Zoom plus",
+                              "width": 34,
+                              "height": 34,
+                              "fill": "#0B0908D9",
+                              "cornerRadius": 9,
+                              "stroke": "#F2ECE12E",
+                              "strokeWidth": 1,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "NzwWC",
+                                  "name": "Icon",
+                                  "width": 15,
+                                  "height": 15,
+                                  "icon": "plus",
+                                  "library": "lucide",
+                                  "fill": "$bo-text"
+                                }
+                              ]
                             },
                             {
-                              "type": "text",
-                              "id": "dyUpE",
-                              "name": "Label",
-                              "fill": "$bo-text",
-                              "content": "Ouvrir la carte",
-                              "fontFamily": "$font-bo",
-                              "fontSize": 12.5,
-                              "fontWeight": "600"
+                              "type": "frame",
+                              "id": "Q7tkH5",
+                              "name": "Zoom minus",
+                              "width": 34,
+                              "height": 34,
+                              "fill": "#0B0908D9",
+                              "cornerRadius": 9,
+                              "stroke": "#F2ECE12E",
+                              "strokeWidth": 1,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "GHJUx",
+                                  "name": "Icon",
+                                  "width": 15,
+                                  "height": 15,
+                                  "icon": "minus",
+                                  "library": "lucide",
+                                  "fill": "$bo-text"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "e8Mry",
+                              "name": "Center",
+                              "width": 34,
+                              "height": 34,
+                              "fill": "#0B0908D9",
+                              "cornerRadius": 9,
+                              "stroke": "#F2ECE12E",
+                              "strokeWidth": 1,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "O0Ynb",
+                                  "name": "Icon",
+                                  "width": 15,
+                                  "height": 15,
+                                  "icon": "locate-fixed",
+                                  "library": "lucide",
+                                  "fill": "$bo-text"
+                                }
+                              ]
                             }
                           ]
                         }
@@ -65594,6 +65744,31 @@
                                   "width": 15,
                                   "height": 15,
                                   "icon": "minus",
+                                  "library": "lucide",
+                                  "fill": "$bo-text"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "Cx9xd",
+                              "name": "Center",
+                              "width": 34,
+                              "height": 34,
+                              "fill": "#0B0908D9",
+                              "cornerRadius": 9,
+                              "stroke": "#F2ECE12E",
+                              "strokeWidth": 1,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "Yw0rU",
+                                  "name": "Icon",
+                                  "width": 15,
+                                  "height": 15,
+                                  "icon": "locate-fixed",
                                   "library": "lucide",
                                   "fill": "$bo-text"
                                 }

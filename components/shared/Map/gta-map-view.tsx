@@ -3,7 +3,7 @@
 import "leaflet/dist/leaflet.css"
 
 import L from "leaflet"
-import { MinusIcon, PlusIcon } from "lucide-react"
+import { LocateFixedIcon, MinusIcon, PlusIcon } from "lucide-react"
 import { useEffect, useMemo, useRef } from "react"
 import {
   MapContainer,
@@ -25,6 +25,7 @@ import {
   toView,
   type GtaPosition,
 } from "./gta-coordinates"
+import { GtaMapButton } from "./gta-map-button"
 import { GtaStreetLabels } from "./gta-street-labels"
 
 // La carte Leaflet elle-même. Leaflet a besoin de `window` : ce fichier n'est chargé que dans le
@@ -34,10 +35,14 @@ export type GtaMapViewProps = {
   positions: readonly GtaPosition[]
   zoom?: number
   interactive?: boolean
+  // `false` : la molette ne zoome pas la carte, elle fait défiler la page (une carte posée dans une
+  // page qui défile). On zoome alors par les boutons, le pincement.
+  wheelZoom?: boolean
   // Un clic sur la carte : la position du jeu `[x, y]` du point cliqué, non arrondie.
   onSelect?: (position: GtaPosition) => void
-  // Les boutons de zoom `+` / `−`, en haut à droite.
+  // Les boutons `+`, `−` et « Centrer sur le repère », dans un coin à droite.
   controls?: boolean
+  controlsPosition?: "top" | "bottom"
   // Les noms des rues, à partir du zoom 3.
   streets?: boolean
 }
@@ -125,12 +130,23 @@ function SelectOnClick({
   return null
 }
 
-const CONTROL_CLASS =
-  "grid size-[34px] place-items-center rounded-[9px] border border-lux-cream/18 bg-lux-ink/85 text-lux-cream outline-none transition-colors hover:bg-lux-ink focus-visible:shadow-lux-focus disabled:opacity-40"
+const LABELS = {
+  zoomIn: "Zoomer",
+  zoomOut: "Dézoomer",
+  center: "Centrer sur le repère",
+}
 
-// Les boutons `+` / `−` de la maquette (34 px, fond `lux-ink` translucide). Leaflet écoute les clics
-// sur toute la carte : ceux des boutons ne doivent pas lui parvenir (ils placeraient le repère).
-function ZoomControls() {
+// Les boutons de la maquette (34 px, fond `lux-ink` translucide, infobulle). Leaflet écoute les
+// clics sur toute la carte : ceux des boutons ne doivent pas lui parvenir (ils placeraient le
+// repère). « Centrer » ramène la vue sur le repère (ou les repères), au zoom courant ; grisé sans
+// repère.
+function MapControls({
+  positions,
+  position,
+}: {
+  positions: readonly GtaPosition[]
+  position: "top" | "bottom"
+}) {
   const map = useMap()
   const ref = useRef<HTMLDivElement>(null)
 
@@ -140,27 +156,34 @@ function ZoomControls() {
     L.DomEvent.disableScrollPropagation(ref.current)
   }, [])
 
+  function center() {
+    const view = toView(positions)
+    if (view.kind === "bounds")
+      map.fitBounds(view.bounds, { padding: [40, 40] })
+    else map.setView(view.center, map.getZoom())
+  }
+
   return (
     <div
       ref={ref}
-      className="absolute top-3 right-3 z-1000 flex flex-col gap-1.5"
+      className={cn(
+        "absolute right-3 z-1000 flex flex-col gap-1.5",
+        position === "top" ? "top-3" : "bottom-3"
+      )}
     >
-      <button
-        type="button"
-        aria-label="Zoomer"
-        onClick={() => map.zoomIn()}
-        className={CONTROL_CLASS}
+      <GtaMapButton label={LABELS.zoomIn} onClick={() => map.zoomIn()}>
+        <PlusIcon />
+      </GtaMapButton>
+      <GtaMapButton label={LABELS.zoomOut} onClick={() => map.zoomOut()}>
+        <MinusIcon />
+      </GtaMapButton>
+      <GtaMapButton
+        label={LABELS.center}
+        onClick={center}
+        disabled={positions.length === 0}
       >
-        <PlusIcon className="size-3.75" />
-      </button>
-      <button
-        type="button"
-        aria-label="Dézoomer"
-        onClick={() => map.zoomOut()}
-        className={CONTROL_CLASS}
-      >
-        <MinusIcon className="size-3.75" />
-      </button>
+        <LocateFixedIcon />
+      </GtaMapButton>
     </div>
   )
 }
@@ -169,8 +192,10 @@ export function GtaMapView({
   positions,
   zoom,
   interactive = true,
+  wheelZoom = true,
   onSelect,
   controls = false,
+  controlsPosition = "top",
   streets = true,
 }: GtaMapViewProps) {
   const initial = useMemo(() => toView(positions, zoom), [positions, zoom])
@@ -188,7 +213,8 @@ export function GtaMapView({
       attributionControl={false}
       zoomControl={false}
       dragging={interactive}
-      scrollWheelZoom={interactive}
+      scrollWheelZoom={interactive && wheelZoom}
+      // Un double clic sert à placer le repère, pas à zoomer.
       doubleClickZoom={interactive && !onSelect}
       touchZoom={interactive}
       boxZoom={interactive}
@@ -215,7 +241,9 @@ export function GtaMapView({
       <FollowPositions positions={positions} zoom={zoom} />
       <TrackSize />
       {onSelect ? <SelectOnClick onSelect={onSelect} /> : null}
-      {controls ? <ZoomControls /> : null}
+      {controls ? (
+        <MapControls positions={positions} position={controlsPosition} />
+      ) : null}
     </MapContainer>
   )
 }

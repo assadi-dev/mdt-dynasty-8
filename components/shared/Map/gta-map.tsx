@@ -18,9 +18,12 @@ import type { GtaPosition } from "./gta-coordinates"
 //   changements (un repère seul qui bouge sans sortir du cadre ne la déplace pas).
 // - `interactive` : `false` fige la carte (ni glisser ni zoomer), pour un aperçu dans une page qui
 //   défile.
+// - `wheelZoom` : `false` laisse la molette faire défiler la page au lieu de zoomer (une carte dans
+//   une page qui défile) ; on zoome par les boutons ou le pincement.
 // - `onSelect` : un clic sur la carte renvoie la position du jeu `[x, y]` du point (non arrondie) ;
 //   c'est à l'appelant de déplacer le repère (`positions`).
-// - `controls` : les boutons de zoom `+` / `−`, en haut à droite.
+// - `controls` : les boutons `+`, `−` et « Centrer sur le repère » (grisé sans repère), en haut à droite
+//   ou en bas (`controlsPosition`).
 // - `streets` : les noms des rues, à partir du zoom 3 (par défaut ; `false` pour une carte nue).
 // - la taille vient de `className` (hauteur obligatoire : Leaflet remplit son conteneur).
 //
@@ -36,8 +39,10 @@ export type GtaMapProps = {
   positions: readonly GtaPosition[]
   zoom?: number
   interactive?: boolean
+  wheelZoom?: boolean
   onSelect?: (position: GtaPosition) => void
   controls?: boolean
+  controlsPosition?: "top" | "bottom"
   streets?: boolean
   className?: string
   // Nom accessible de la carte (une image pour un lecteur d'écran).
@@ -48,8 +53,10 @@ export function GtaMap({
   positions,
   zoom,
   interactive = true,
+  wheelZoom,
   onSelect,
   controls,
+  controlsPosition,
   streets,
   className,
   label,
@@ -73,8 +80,10 @@ export function GtaMap({
         positions={positions}
         zoom={zoom}
         interactive={interactive}
+        wheelZoom={wheelZoom}
         onSelect={onSelect}
         controls={controls}
+        controlsPosition={controlsPosition}
         streets={streets}
       />
     </div>

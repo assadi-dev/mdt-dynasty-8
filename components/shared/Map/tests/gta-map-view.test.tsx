@@ -113,6 +113,17 @@ describe("GtaMapView : la fenêtre de saisie", () => {
     expect(onSelect).not.toHaveBeenCalled()
   })
 
+  test("« Centrer sur le repère » est grisé sans repère, actif avec", () => {
+    const { rerender } = render(<GtaMapView positions={[]} controls />)
+    const center = screen.getByRole("button", { name: "Centrer sur le repère" })
+    expect(center).toHaveAttribute("aria-disabled", "true")
+
+    rerender(<GtaMapView positions={[[-1265.42, -812.77]]} controls />)
+    expect(center).not.toHaveAttribute("aria-disabled")
+    // Le clic ne place pas de repère et ne lève rien.
+    fireEvent.click(center)
+  })
+
   test("sans `controls`, pas de boutons de zoom", () => {
     render(<GtaMapView positions={[[0, 0]]} />)
 

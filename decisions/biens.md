@@ -100,6 +100,11 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes, étape 1 �
   un clic pose le repère, zoom `+` / `−`, X et Y à la main, « Valider la position » (exige les deux) ou
   « Annuler ». Brouillon, comme la description. Le formulaire de la fenêtre est en `noValidate` : le
   champ de Base UI rend un `<input type="number" step="1">` caché, et le navigateur refusait « 140.87 ».
+- **Aperçu de carte interactif** (demande du 18/10/2026, maquette mise à jour d'abord) : un clic y
+  pose le repère (X et Y arrondis), on la fait glisser, on zoome par `+` / `−` (ou en pinçant) et
+  « Centrer sur le repère » (grisé sans repère) la ramène au bien. **La molette fait défiler la page**,
+  elle ne zoome pas (`wheelZoom={false}`) : la carte occupe presque toute la hauteur de l'écran.
+  « Ouvrir la carte » et les boutons de carte sont des **icônes seules avec infobulle** (`GtaMapButton`).
 - **Adresse proposée d'après la position** (demande du 18/10/2026) : dès que X et Y sont saisis (à la
   main ou dans la fenêtre), l'adresse est remplie par « Rue, Quartier » (« Prosperity St, Del Perro »,
   `findGtaAddress`, `decisions/carte.md`) — **seulement si le champ est vide, ou s'il contient encore
