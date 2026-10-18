@@ -58,6 +58,12 @@ export const APP_PAGES = {
     description: "Trombinoscope",
     icon: Users,
   },
+  propertiesEditor: {
+    label: "Éditeur de bien",
+    path: "/properties/editor",
+    description: "Éditeur de bien",
+    icon: Home,
+  },
   properties: {
     label: "Biens",
     path: "/properties",
