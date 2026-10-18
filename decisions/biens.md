@@ -44,14 +44,25 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes et étape 1
   « Continuer » refusé restait affichée jusqu'à ce qu'on quitte le champ, même corrigé. « Continuer »
   fait apparaître d'un coup les erreurs de l'étape, y compris celles qui lient plusieurs champs
   (capacité du coffre manquante) à côté des champs vides.
+- **`ComboboxField`** (`components/shared/Inputs/`) : shadcn `Combobox` (Base UI) branché sur React
+  Hook Form, même contrat que `SelectField` (libellé, astérisque, erreur animée), avec `clearable` et
+  `emptyText`. Le champ a un `aria-label` en plus du `<label>` : ouverte, la liste passe le reste de la
+  page, `<label>` compris, en `aria-hidden`, et le champ perdait son nom. `SelectField` reste dispo
+  (listes courtes sans recherche), il n'est plus utilisé par l'éditeur.
 - **Briques partagées ajoutées pour l'étape 1** (`components/shared/Inputs/`) : `FieldLabel`
   (astérisque or, complément à droite), `ChoiceCardsField` (cartes-choix à rond de sélection),
   `NumberInput` (Base UI `NumberField` : valeur `number | null`, préfixe / suffixe, flèches en
   option), `BO_*` dans `bo-field.ts` (champs de 40 px sur `lux-ink`) ; `InputField` gagne `required`,
   `hint` et `labelAddon`, `SelectField` gagne `required`, `SwitchField` et l'interrupteur shadcn une
   taille `lg` (44 × 26, celle de la maquette).
+- **Type de propriété et catégorie : deux combobox** (décision du 18/10/2026). Le type est
+  obligatoire, la **catégorie** (`property_categories`) est un champ **ajouté à la demande, absent de
+  la maquette** : facultative, une croix l'efface (`""` = aucune). Ce sont des `ComboboxField` : on
+  tape pour filtrer la liste (sans tenir compte de la casse ni des accents), « Aucun résultat » si rien
+  ne correspond. Elle est posée sur la ligne du dessous, sous le nom, dans la même grille à deux
+  colonnes (la maquette n'a que Nom / Type sur cette ligne).
 - **Modèle de données** (`features/properties/dto/schema.ts`, relevé de la spec de la maquette) : nom,
-  type de propriété (`property_types`, **pas de catégorie** dans la maquette), accroche (50 caractères
+  type de propriété (`property_types`), catégorie facultative (`property_categories`), accroche (50 caractères
   au plus), meublé, coffre (`none | onRequest | chest` + capacité en kg), description, adresse,
   coordonnées X / Y (facultatives, les deux ou aucune), mode de commercialisation
   (`rental | sale | both`) et prix selon le mode, disponible, photos (au moins une, la première est la
@@ -105,7 +116,10 @@ l'astérisque 3 px (3). Écarts restants : la carte du formulaire fait 643 px de
   la feature `storage` (URL pré-signées, table `medias`), qui n'existe pas encore.
 - **Feature `properties/`** : table + migration, repositories, service (qui validera `typeId` via
   `PropertyTypesServicesImpl`), routes `/api/v1/property…`, puis `NEXT_PUBLIC_USE_PROPERTIES_MOCK=false`.
-- **Liste déroulante des types et permissions** : elle appelle `GET /property-types`, qui exige
-  `property-type:read`. Un rôle qui a `property:create` sans ce droit verrait une liste vide.
+- **Listes de choix et permissions** : elles appellent `GET /property-types` et
+  `GET /property-categories`, qui exigent `property-type:read` et `property-category:read`. Un rôle
+  qui a `property:create` sans ces droits verrait des listes vides.
+- **Catégorie** : placement (sous le nom, à gauche) à confirmer, et facultative ou obligatoire ?
+  Facultative par défaut, faute de précision.
 - **À trancher avec la maquette** : les six points de `maquette/decisions/bo-ajouter-bien.md`.
 - **Quitter sans enregistrer** : aucune garde sur la navigation.

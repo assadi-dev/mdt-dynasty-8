@@ -58,6 +58,9 @@ const propertyFields = {
   // Étape 1 : le bien.
   name: textField("Saisissez le nom du bien.", PROPERTY_NAME_MAX_LENGTH),
   typeId: z.string().trim().min(1, "Choisissez un type de propriété."),
+  // Une catégorie de bien (`property_categories`), facultative : `""` = aucune. Absente de la
+  // maquette, ajoutée à la demande (`decisions/biens.md`).
+  categoryId: z.string().trim(),
   summary: textField(
     "Saisissez l'accroche du bien.",
     PROPERTY_SUMMARY_MAX_LENGTH
@@ -140,6 +143,7 @@ function normalize(value: PropertyFields): PropertyFields {
 export const createPropertySchema = z
   .object({
     ...propertyFields,
+    categoryId: propertyFields.categoryId.default(""),
     description: propertyFields.description.default(""),
     isFurnished: propertyFields.isFurnished.default(false),
     storageType: propertyFields.storageType.default("none"),

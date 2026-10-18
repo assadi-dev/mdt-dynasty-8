@@ -121,3 +121,12 @@ caractéristique).
 
 Socle des étapes (stepper, aperçu, « Avant publication », barre d'action, transitions) et **étape 1**
 faites ; étapes 2, 3, 4 à venir. Détail et choix dans `decisions/biens.md`.
+
+## Ajouts à la maquette (demandés le 18/10/2026)
+
+- **Catégorie de bien** (étape 1, Identité) : un champ absent de la maquette, facultatif, sous « Nom du
+  bien ». Ce que la maquette appelle « Type de propriété » est le **type** (`property_types`), la
+  catégorie est un second axe (`property_categories`).
+- **Type de propriété et catégorie sont des combobox** (champ de saisie qui filtre la liste), pas des
+  listes déroulantes simples comme le dessine la maquette (chevron seul). Le champ reste de la même
+  taille (40 px, fond `bo-bg`).

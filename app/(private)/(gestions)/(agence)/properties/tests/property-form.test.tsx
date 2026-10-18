@@ -260,6 +260,33 @@ describe("création : l'étape 1 « Le bien »", () => {
     )
   })
 
+  test("la catégorie, facultative, ne bloque pas « Continuer » et se garde en revenant en arrière", async () => {
+    setup()
+    await fillStepOne()
+    const category = screen.getByRole("combobox", { name: "Catégorie" })
+    click(category)
+    click(await screen.findByRole("option", { name: "Commercial" }))
+    await waitFor(() => expect(category).toHaveValue("Commercial"))
+
+    await next()
+    await waitFor(() => expect(currentStep()).toBe("Adresse et localisation"))
+    fireEvent.click(button("Précédent"))
+    await waitFor(() => expect(currentStep()).toBe("Le bien"))
+
+    expect(screen.getByRole("combobox", { name: "Catégorie" })).toHaveValue(
+      "Commercial"
+    )
+  })
+
+  test("sans catégorie, l'étape passe aussi", async () => {
+    setup()
+    await fillStepOne()
+
+    await next()
+
+    await waitFor(() => expect(currentStep()).toBe("Adresse et localisation"))
+  })
+
   test("« Avec coffre » sans capacité bloque l'étape et signale la capacité", async () => {
     setup()
     await fillStepOne()
@@ -299,6 +326,19 @@ describe("modification : un bien complet", () => {
     await screen.findByText("Appartement · Del Perro")
     return { property, ...view }
   }
+
+  test("l'étape 1 reprend le type et la catégorie du bien dans leurs champs", async () => {
+    await editVilla()
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole("combobox", { name: "Type de propriété" })
+      ).toHaveValue("Appartement")
+    )
+    expect(screen.getByRole("combobox", { name: "Catégorie" })).toHaveValue(
+      "Prestige"
+    )
+  })
 
   test("l'aperçu reprend le bien : nom, type · secteur, pastilles, couverture", async () => {
     const { container } = await editVilla()

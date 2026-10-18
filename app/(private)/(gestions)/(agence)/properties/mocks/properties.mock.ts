@@ -12,7 +12,11 @@ import {
 } from "@/features/properties/dto/schema"
 import { ValidationError } from "@/lib/errors"
 
-import { mockTypeId, PropertyOptionsMock } from "./property-options.mock"
+import {
+  mockCategoryId,
+  mockTypeId,
+  PropertyOptionsMock,
+} from "./property-options.mock"
 
 // SIMULATION des biens, pour travailler sans base et pour les tests : ni table, ni service, ni
 // route API n'existent encore (`decisions/biens.md`). Ce dossier n'est importé que par
@@ -46,6 +50,7 @@ const SEED: SeedProperty[] = [
   {
     name: "Villa Vespucci Beach",
     typeId: mockTypeId(0),
+    categoryId: mockCategoryId(2),
     summary: "Villa pieds dans l'eau, vue sur la baie",
     isFurnished: true,
     storageType: "chest",
@@ -68,6 +73,7 @@ const SEED: SeedProperty[] = [
   {
     name: "Loft Vinewood Hills",
     typeId: mockTypeId(0),
+    categoryId: mockCategoryId(0),
     summary: "Grand loft lumineux sur les collines",
     isFurnished: false,
     storageType: "onRequest",
@@ -103,6 +109,7 @@ const SEED: SeedProperty[] = [
   {
     name: "Bureau Downtown",
     typeId: mockTypeId(9),
+    categoryId: mockCategoryId(1),
     summary: "Plateau de bureaux au cœur de Downtown",
     isFurnished: true,
     storageType: "onRequest",
@@ -183,10 +190,19 @@ function findIndexOrThrow(id: string) {
   return index
 }
 
-// Comme le service le fera : un type inconnu est refusé (400), pas ignoré.
-function checkReferences({ typeId }: { typeId: string }) {
+// Comme le service le fera : un type ou une catégorie inconnus sont refusés (400), pas ignorés.
+function checkReferences({
+  typeId,
+  categoryId,
+}: {
+  typeId: string
+  categoryId: string
+}) {
   if (!PropertyOptionsMock.hasType(typeId)) {
     throw new BadRequest("Type de propriété introuvable.")
+  }
+  if (categoryId && !PropertyOptionsMock.hasCategory(categoryId)) {
+    throw new BadRequest("Catégorie de bien introuvable.")
   }
 }
 

@@ -27,6 +27,18 @@ export const BO_SELECT = {
   contentClassName: "theme-lux ring-lux-cream/12",
 }
 
+// `ComboboxField` : le champ de saisie à liste (type de propriété, catégorie). Le cadre est celui du
+// `InputGroup` qui porte le champ, le chevron et la croix ; le texte saisi se règle par
+// `*:data-[slot=input-group-control]:`.
+export const BO_COMBOBOX = {
+  labelClassName: BO_FIELD.labelClassName,
+  requiredClassName: BO_FIELD.requiredClassName,
+  errorClassName: BO_FIELD.errorClassName,
+  inputClassName:
+    "h-10 w-full rounded-[10px] border-lux-cream/12 bg-lux-ink dark:bg-lux-ink has-[[data-slot=input-group-control]:focus-visible]:border-lux-gold/50 has-[[data-slot=input-group-control]:focus-visible]:shadow-lux-focus has-[[data-slot=input-group-control]:focus-visible]:ring-0 has-[[data-slot][aria-invalid=true]]:border-lux-alert-soft has-[[data-slot][aria-invalid=true]]:ring-0 *:data-[slot=input-group-control]:text-[13px] *:data-[slot=input-group-control]:font-medium *:data-[slot=input-group-control]:text-lux-cream *:data-[slot=input-group-control]:placeholder:font-normal *:data-[slot=input-group-control]:placeholder:text-lux-text-dim",
+  contentClassName: "theme-lux ring-lux-cream/12",
+}
+
 // `TextareaField` : la zone de texte (rédaction de la description).
 export const BO_TEXTAREA = {
   className: `min-h-32 py-2.5 md:text-[13px] font-normal placeholder:text-lux-text-dim ${BO_FRAME}`,

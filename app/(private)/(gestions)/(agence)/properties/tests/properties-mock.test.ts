@@ -5,7 +5,11 @@ import type { CreatePropertyDto } from "@/features/properties/dto/schema"
 import { ValidationError } from "@/lib/errors"
 
 import { PropertiesMock } from "../mocks/properties.mock"
-import { mockTypeId, PropertyOptionsMock } from "../mocks/property-options.mock"
+import {
+  mockCategoryId,
+  mockTypeId,
+  PropertyOptionsMock,
+} from "../mocks/property-options.mock"
 
 const VILLA = "mock-property-001"
 // Un bien à vendre seulement : pas de loyer.
@@ -81,6 +85,34 @@ describe("PropertiesMock", () => {
     ).rejects.toBeInstanceOf(BadRequest)
   })
 
+  test("create : la catégorie est facultative, mais une catégorie inconnue est refusée", async () => {
+    expect((await PropertiesMock.create(NEW_PROPERTY)).categoryId).toBe("")
+    const known = await PropertiesMock.create({
+      ...NEW_PROPERTY,
+      categoryId: mockCategoryId(1),
+    })
+    expect(known.categoryId).toBe(mockCategoryId(1))
+
+    await expect(
+      PropertiesMock.create({ ...NEW_PROPERTY, categoryId: "inconnue" })
+    ).rejects.toBeInstanceOf(BadRequest)
+  })
+
+  test("update peut changer ou retirer la catégorie, et refuse une catégorie inconnue", async () => {
+    expect((await PropertiesMock.get(VILLA)).categoryId).toBe(mockCategoryId(2))
+
+    expect(
+      (await PropertiesMock.update(VILLA, { categoryId: mockCategoryId(0) }))
+        .categoryId
+    ).toBe(mockCategoryId(0))
+    expect(
+      (await PropertiesMock.update(VILLA, { categoryId: "" })).categoryId
+    ).toBe("")
+    await expect(
+      PropertiesMock.update(VILLA, { categoryId: "inconnue" })
+    ).rejects.toBeInstanceOf(BadRequest)
+  })
+
   test("update ne change que les champs envoyés et date la modification", async () => {
     const before = await PropertiesMock.get(VILLA)
 
@@ -145,6 +177,20 @@ describe("PropertyOptionsMock", () => {
       "Appartement",
       "Garage",
       "Décorations Proposées",
+    ])
+  })
+
+  test("les catégories se trient par nom, avec le contrat paginé", async () => {
+    const page = await PropertyOptionsMock.listCategories({
+      orderBy: "name",
+      orderDirection: "asc",
+    })
+
+    expect(page).toMatchObject({ total: 3, page: 1, pageCount: 1 })
+    expect(page.items.map((category) => category.name)).toEqual([
+      "Commercial",
+      "Prestige",
+      "Résidentiel",
     ])
   })
 

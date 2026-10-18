@@ -26,6 +26,7 @@ export const PROPERTY_STEPS = [
     fields: [
       "name",
       "typeId",
+      "categoryId",
       "summary",
       "isFurnished",
       "storageType",
@@ -44,12 +45,15 @@ export const PROPERTY_STEPS = [
 export const PROPERTY_STEP_COUNT = PROPERTY_STEPS.length
 export const LAST_PROPERTY_STEP = PROPERTY_STEP_COUNT - 1
 
-// Ce que `PropertyForm` donne à chaque étape : le formulaire (un seul pour les quatre étapes) et la
-// liste des types de propriété, que l'étape 1 propose et que l'aperçu nomme.
+// Ce que `PropertyForm` donne à chaque étape : le formulaire (un seul pour les quatre étapes) et les
+// listes de choix (types de propriété, catégories), que l'étape 1 propose et dont l'aperçu nomme le
+// type. `isOptionsError` : l'une des listes n'a pas pu se charger, `onRetryOptions` relance celles
+// qui ont échoué.
 export type PropertyStepProps = {
   control: Control<CreatePropertyDto>
   typeOptions: SelectFieldOption[]
-  isTypesPending: boolean
-  isTypesError: boolean
-  onRetryTypes: () => void
+  categoryOptions: SelectFieldOption[]
+  isOptionsPending: boolean
+  isOptionsError: boolean
+  onRetryOptions: () => void
 }

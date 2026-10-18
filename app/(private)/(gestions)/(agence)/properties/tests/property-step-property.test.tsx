@@ -24,6 +24,12 @@ const TYPES = [
   { value: "type-garage", label: "Garage" },
 ]
 
+const CATEGORIES = [
+  { value: "cat-residential", label: "Résidentiel" },
+  { value: "cat-commercial", label: "Commercial" },
+  { value: "cat-prestige", label: "Prestige" },
+]
+
 // Les listes, les cartes et les interrupteurs de Base UI réagissent aux événements de pointeur complets.
 function click(element: HTMLElement) {
   fireEvent.pointerDown(element)
@@ -33,8 +39,10 @@ function click(element: HTMLElement) {
   fireEvent.click(element)
 }
 
-async function choose(trigger: HTMLElement, option: string) {
-  click(trigger)
+// Ouvre une liste, choisit une option, puis attend qu'elle soit refermée : une liste rouverte
+// avant sa fermeture complète ignore le clic.
+async function choose(field: HTMLElement, option: string) {
+  click(field)
   click(await screen.findByRole("option", { name: option }))
   await waitFor(() =>
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument()
@@ -45,14 +53,14 @@ async function choose(trigger: HTMLElement, option: string) {
 // « Continuer », un autre affiche les valeurs du formulaire.
 function Harness({
   values = {},
-  isTypesPending = false,
-  isTypesError = false,
-  onRetryTypes = vi.fn(),
+  isOptionsPending = false,
+  isOptionsError = false,
+  onRetryOptions = vi.fn(),
 }: {
   values?: Partial<CreatePropertyDto>
-  isTypesPending?: boolean
-  isTypesError?: boolean
-  onRetryTypes?: () => void
+  isOptionsPending?: boolean
+  isOptionsError?: boolean
+  onRetryOptions?: () => void
 }) {
   const form = useForm<CreatePropertyDto, unknown, CreateProperty>({
     resolver: zodResolver(createPropertySchema),
@@ -65,9 +73,10 @@ function Harness({
       <PropertyStepProperty
         control={form.control}
         typeOptions={TYPES}
-        isTypesPending={isTypesPending}
-        isTypesError={isTypesError}
-        onRetryTypes={onRetryTypes}
+        categoryOptions={CATEGORIES}
+        isOptionsPending={isOptionsPending}
+        isOptionsError={isOptionsError}
+        onRetryOptions={onRetryOptions}
       />
       <button
         type="button"
@@ -92,8 +101,10 @@ const values = () =>
 const validate = () =>
   fireEvent.click(screen.getByRole("button", { name: "Valider l'étape" }))
 const nameField = () => screen.getByRole("textbox", { name: "Nom du bien" })
-const typeSelect = () =>
+// Le type et la catégorie sont des combobox : un champ de saisie qui filtre une liste.
+const typeField = () =>
   screen.getByRole("combobox", { name: "Type de propriété" })
+const categoryField = () => screen.getByRole("combobox", { name: "Catégorie" })
 const summaryField = () => screen.getByRole("textbox", { name: "Accroche" })
 const storage = () =>
   screen.getByRole("radiogroup", { name: "Coffre de stockage" })
@@ -112,17 +123,29 @@ describe("PropertyStepProperty : les champs", () => {
   test("nom, type et accroche sont obligatoires : astérisque et `aria-required`", () => {
     render(<Harness />)
 
-    for (const field of [nameField(), typeSelect(), summaryField()]) {
+    for (const field of [nameField(), typeField(), summaryField()]) {
       expect(field).toHaveAttribute("aria-required", "true")
     }
     expect(screen.getAllByText("*")).toHaveLength(3)
+  })
+
+  test("la catégorie est facultative : ni astérisque ni `aria-required`", () => {
+    render(<Harness />)
+
+    expect(categoryField()).not.toHaveAttribute("aria-required")
   })
 
   test("les champs partent vides pour un nouveau bien", () => {
     render(<Harness />)
 
     expect(nameField()).toHaveValue("")
-    expect(typeSelect()).toHaveTextContent("Choisir un type")
+    expect(typeField()).toHaveValue("")
+    expect(typeField()).toHaveAttribute("placeholder", "Choisir un type")
+    expect(categoryField()).toHaveValue("")
+    expect(categoryField()).toHaveAttribute(
+      "placeholder",
+      "Choisir une catégorie"
+    )
     expect(summaryField()).toHaveValue("")
     expect(
       screen.getByRole("switch", { name: "Bien meublé" })
@@ -135,6 +158,7 @@ describe("PropertyStepProperty : les champs", () => {
         values={{
           name: "Villa Vespucci Beach",
           typeId: "type-garage",
+          categoryId: "cat-prestige",
           summary: "Villa pieds dans l'eau, vue sur la baie",
           isFurnished: true,
         }}
@@ -142,7 +166,8 @@ describe("PropertyStepProperty : les champs", () => {
     )
 
     expect(nameField()).toHaveValue("Villa Vespucci Beach")
-    expect(typeSelect()).toHaveTextContent("Garage")
+    expect(typeField()).toHaveValue("Garage")
+    expect(categoryField()).toHaveValue("Prestige")
     expect(summaryField()).toHaveValue(
       "Villa pieds dans l'eau, vue sur la baie"
     )
@@ -157,31 +182,114 @@ describe("PropertyStepProperty : les champs", () => {
     expect(values().name).toBe("Loft Vinewood")
   })
 
-  test("choisir un type enregistre son identifiant", async () => {
+  test("choisir un type enregistre son identifiant et l'affiche dans le champ", async () => {
     render(<Harness />)
 
-    await choose(typeSelect(), "Appartement")
+    await choose(typeField(), "Appartement")
 
     expect(values().typeId).toBe("type-apartment")
+    expect(typeField()).toHaveValue("Appartement")
   })
 
-  test("pendant le chargement des types, la liste est désactivée", () => {
-    render(<Harness isTypesPending />)
+  test("pendant le chargement des listes, le type et la catégorie sont désactivés", () => {
+    render(<Harness isOptionsPending />)
 
-    expect(typeSelect()).toBeDisabled()
+    expect(typeField()).toBeDisabled()
+    expect(categoryField()).toBeDisabled()
   })
 
-  test("si les types ne se chargent pas, une alerte propose de réessayer", () => {
-    const onRetryTypes = vi.fn()
-    render(<Harness isTypesError onRetryTypes={onRetryTypes} />)
+  test("si les listes ne se chargent pas, une alerte propose de réessayer", () => {
+    const onRetryOptions = vi.fn()
+    render(<Harness isOptionsError onRetryOptions={onRetryOptions} />)
 
     const alert = screen.getByRole("alert")
     expect(alert).toHaveTextContent(
-      "Impossible de charger les types de propriété."
+      "Impossible de charger les types et catégories de biens."
     )
     click(within(alert).getByRole("button", { name: "Réessayer" }))
 
-    expect(onRetryTypes).toHaveBeenCalledTimes(1)
+    expect(onRetryOptions).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("PropertyStepProperty : les combobox (type de propriété, catégorie)", () => {
+  test("la liste du type propose tous les types", async () => {
+    render(<Harness />)
+
+    click(typeField())
+
+    await screen.findByRole("option", { name: "Garage" })
+    expect(
+      screen.getAllByRole("option").map((option) => option.textContent)
+    ).toEqual(["Appartement", "Garage"])
+  })
+
+  test("taper dans le type filtre la liste", async () => {
+    render(<Harness />)
+
+    click(typeField())
+    fireEvent.change(typeField(), { target: { value: "gar" } })
+
+    await waitFor(() =>
+      expect(
+        screen.getAllByRole("option").map((option) => option.textContent)
+      ).toEqual(["Garage"])
+    )
+  })
+
+  test("une recherche sans résultat affiche « Aucun résultat »", async () => {
+    render(<Harness />)
+
+    click(typeField())
+    fireEvent.change(typeField(), { target: { value: "zzz" } })
+
+    expect(await screen.findByText("Aucun résultat")).toBeInTheDocument()
+  })
+
+  test("choisir une catégorie enregistre son identifiant", async () => {
+    render(<Harness />)
+
+    await choose(categoryField(), "Commercial")
+
+    expect(values().categoryId).toBe("cat-commercial")
+    expect(categoryField()).toHaveValue("Commercial")
+  })
+
+  test("la catégorie s'efface par la croix : la valeur revient à vide", async () => {
+    render(<Harness values={{ categoryId: "cat-prestige" }} />)
+    expect(categoryField()).toHaveValue("Prestige")
+
+    click(document.querySelector('[data-slot="combobox-clear"]') as HTMLElement)
+
+    await waitFor(() => expect(categoryField()).toHaveValue(""))
+    expect(values().categoryId).toBe("")
+  })
+
+  test("le type n'a pas de croix : il est obligatoire", () => {
+    render(<Harness values={{ typeId: "type-garage" }} />)
+
+    // Une seule croix sur la page : celle de la catégorie (absente tant qu'elle est vide).
+    expect(
+      document.querySelectorAll('[data-slot="combobox-clear"]')
+    ).toHaveLength(0)
+  })
+
+  test("la catégorie reste facultative à la validation", async () => {
+    render(
+      <Harness
+        values={{
+          name: "Loft",
+          typeId: "type-apartment",
+          summary: "Grand loft lumineux",
+        }}
+      />
+    )
+
+    validate()
+
+    await waitFor(() =>
+      expect(screen.queryByText(/Saisissez|Choisissez/)).not.toBeInTheDocument()
+    )
   })
 })
 
@@ -297,7 +405,7 @@ describe("PropertyStepProperty : la validation de l'étape", () => {
       screen.getByText("Saisissez l'accroche du bien.")
     ).toBeInTheDocument()
     expect(nameField()).toHaveAttribute("aria-invalid", "true")
-    expect(typeSelect()).toHaveAttribute("aria-invalid", "true")
+    expect(typeField()).toHaveAttribute("aria-invalid", "true")
   })
 
   test("l'erreur disparaît quand le champ est corrigé", async () => {

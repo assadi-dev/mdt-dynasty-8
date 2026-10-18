@@ -7,15 +7,15 @@ import { Controller, useWatch, type Control } from "react-hook-form"
 
 import {
   BO_CHOICE,
+  BO_COMBOBOX,
   BO_FIELD,
-  BO_SELECT,
   BO_SWITCH,
 } from "@/components/shared/Inputs/bo-field"
 import { ChoiceCardsField } from "@/components/shared/Inputs/choice-cards-field"
+import { ComboboxField } from "@/components/shared/Inputs/combobox-field"
 import { FieldError } from "@/components/shared/Inputs/field-error"
 import { InputField } from "@/components/shared/Inputs/input-field"
 import { NumberInput } from "@/components/shared/Inputs/number-input"
-import { SelectField } from "@/components/shared/Inputs/select-field"
 import { SwitchField } from "@/components/shared/Inputs/switch-field"
 import { Button } from "@/components/ui/button"
 import { PROPERTY } from "@/constants/property"
@@ -102,16 +102,17 @@ function CapacityStrip({ control }: { control: Control<CreatePropertyDto> }) {
   )
 }
 
-// L'étape 1, « Le bien » (maquette `hGZ7c`) : l'identité (nom, type de propriété, accroche et son
-// compteur), les caractéristiques (meublé, coffre de stockage et sa capacité) et la description,
+// L'étape 1, « Le bien » (maquette `hGZ7c`) : l'identité (nom, type de propriété, catégorie,
+// accroche et son compteur), les caractéristiques (meublé, coffre de stockage et sa capacité) et la description,
 // rédigée en ligne. Les champs obligatoires portent l'astérisque or ; leurs erreurs s'affichent
 // sous eux quand « Continuer » valide l'étape.
 export function PropertyStepProperty({
   control,
   typeOptions,
-  isTypesPending,
-  isTypesError,
-  onRetryTypes,
+  categoryOptions,
+  isOptionsPending,
+  isOptionsError,
+  onRetryOptions,
 }: PropertyStepProps) {
   const summary = useWatch({ control, name: "summary" }) ?? ""
   const storageType = useWatch({ control, name: "storageType" })
@@ -130,31 +131,45 @@ export function PropertyStepProperty({
           autoComplete="off"
           {...BO_FIELD}
         />
-        <SelectField
+        {/* Le type et la catégorie sont des combobox : on tape pour filtrer la liste. */}
+        <ComboboxField
           control={control}
           name="typeId"
           label={PROPERTY.form.type}
           placeholder={PROPERTY.form.typePlaceholder}
+          emptyText={PROPERTY.form.optionsEmpty}
           options={typeOptions}
-          disabled={isTypesPending}
+          disabled={isOptionsPending}
           required
-          {...BO_SELECT}
+          {...BO_COMBOBOX}
+        />
+        {/* Ajoutée à la demande, absente de la maquette : facultative, une croix l'efface. */}
+        <ComboboxField
+          control={control}
+          name="categoryId"
+          label={PROPERTY.form.category}
+          placeholder={PROPERTY.form.categoryPlaceholder}
+          emptyText={PROPERTY.form.optionsEmpty}
+          options={categoryOptions}
+          disabled={isOptionsPending}
+          clearable
+          {...BO_COMBOBOX}
         />
       </div>
 
-      {isTypesError ? (
+      {isOptionsError ? (
         <div
           role="alert"
           className="flex flex-col gap-2 rounded-[10px] border border-lux-alert-strong/40 bg-lux-alert-strong/12 px-3.5 py-2.5 text-xs text-lux-alert-soft sm:flex-row sm:items-center sm:justify-between"
         >
-          <span>{PROPERTY.form.typesError}</span>
+          <span>{PROPERTY.form.optionsError}</span>
           <Button
             type="button"
             variant="outline"
             size="sm"
-            onClick={onRetryTypes}
+            onClick={onRetryOptions}
           >
-            {PROPERTY.form.typesRetry}
+            {PROPERTY.form.optionsRetry}
           </Button>
         </div>
       ) : null}

@@ -47,6 +47,7 @@ describe("createPropertySchema", () => {
   test("accepte le strict nécessaire et pose les défauts", () => {
     expect(createPropertySchema.parse(VALID)).toEqual({
       ...VALID,
+      categoryId: "",
       description: "",
       isFurnished: false,
       storageType: "none",
@@ -56,6 +57,18 @@ describe("createPropertySchema", () => {
       sellingPrice: null,
       isAvailable: true,
     })
+  })
+
+  test("la catégorie est facultative : vide ou absente, le bien passe ; renseignée, elle est gardée", () => {
+    expect(createPropertySchema.parse(VALID).categoryId).toBe("")
+    expect(
+      createPropertySchema.parse(withFields({ categoryId: "" })).categoryId
+    ).toBe("")
+    expect(
+      createPropertySchema.parse(withFields({ categoryId: " cat-1 " }))
+        .categoryId
+    ).toBe("cat-1")
+    expect(errorsOf(withFields({ categoryId: "" }), "categoryId")).toEqual([])
   })
 
   test("rogne les espaces autour des textes", () => {

@@ -17,6 +17,7 @@ import { usePropertyMutation } from "./use-property-mutation"
 export const EMPTY_PROPERTY: CreatePropertyDto = {
   name: "",
   typeId: "",
+  categoryId: "",
   summary: "",
   isFurnished: false,
   storageType: "none",

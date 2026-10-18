@@ -92,8 +92,13 @@ export const PROPERTY = {
     name: "Nom du bien",
     type: "Type de propriété",
     typePlaceholder: "Choisir un type",
-    typesError: "Impossible de charger les types de propriété.",
-    typesRetry: "Réessayer",
+    // Absente de la maquette, ajoutée à la demande : facultative, la croix l'efface.
+    category: "Catégorie",
+    categoryPlaceholder: "Choisir une catégorie",
+    // La recherche d'un type ou d'une catégorie ne trouve rien.
+    optionsEmpty: "Aucun résultat",
+    optionsError: "Impossible de charger les types et catégories de biens.",
+    optionsRetry: "Réessayer",
     summary: "Accroche",
     summaryHint: "Phrase courte qui résume le bien",
     // « … · 50 caractères maximum » : le nombre vient du schéma.

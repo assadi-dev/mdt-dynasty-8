@@ -114,9 +114,10 @@ export function PropertyForm({
                 step={steps.current}
                 control={form.control}
                 typeOptions={options.typeOptions}
-                isTypesPending={options.isPending}
-                isTypesError={options.isError}
-                onRetryTypes={options.refetch}
+                categoryOptions={options.categoryOptions}
+                isOptionsPending={options.isPending}
+                isOptionsError={options.isError}
+                onRetryOptions={options.refetch}
               />
             </StepTransition>
           </section>
