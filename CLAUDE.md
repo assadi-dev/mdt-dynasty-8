@@ -278,7 +278,8 @@ via URL signée ou publique selon que le bien est publié.
   (cf. `decisions/premier-admin.md`). Pas encore de pages Comptes / Rôles. Feature `clients` en place :
   schéma, repositories, service CRUD + suppression multiple, routes API, hooks TanStack Query et
   page `/clients` en cartes (BO V4, trame `ntHuv`) et fiche `/clients/[id]` (vue bento, trame `G5XW7D`)
-  sur **données fictives** (`USE_CLIENTS_MOCK`, contrats fictifs) — cf. `decisions/clients.md` et
+  branchées sur l'**API réelle** (ajout, modification, suppression en base ; contrats et documents
+  encore fictifs ; mock via `NEXT_PUBLIC_USE_CLIENTS_MOCK=true`) — cf. `decisions/clients.md` et
   `maquette/decisions/bo-clients.md`.
 - `.env` a été versionné par le passé : ses secrets sont dans l'historique git et
   doivent être changés si le dépôt a été poussé.

@@ -1,6 +1,6 @@
 # Clients
 
-Schéma, service, routes API, hooks et page en cartes (sur données fictives) en place · 17/10/2026 · `features/clients/`, `database/drizzle/schemas/clients.ts`
+Schéma, service, routes API, hooks et page en cartes, branchés sur l'API réelle · 18/10/2026 · `features/clients/`, `database/drizzle/schemas/clients.ts`
 
 ## Décision
 
@@ -106,11 +106,21 @@ Schéma, service, routes API, hooks et page en cartes (sur données fictives) en
   résultat » et « Effacer les filtres » (recherche, type et statut) ; un type seul sans contrat :
   l'état vide du type (« Aucune vente »). Un statut « Annulé » a été ajouté au modèle (pastille
   contourée) pour le filtre.
-- **Données fictives pour l'instant** : `mocks/clients.mock.ts` (40 clients, mêmes schémas de
-  validation et mêmes erreurs que l'API) est appelé par `services/clients.api.ts` tant que
-  `USE_CLIENTS_MOCK` est à `true`. Les hooks, les composants et les tests de la page ne le savent
-  pas. Brancher l'API : mettre le drapeau à `false`, vérifier la page, puis supprimer `mocks/` et
-  les `if` d'`api.ts`.
+- **Page branchée sur l'API réelle (18/10/2026)** : `services/clients.api.ts` appelle les routes
+  `/api/v1/client…` (`features/clients`, base PostgreSQL). Liste, fiche, **ajout**, modification et
+  **suppression** (simple et multiple) passent tous par la base : la liste et la fiche devaient suivre
+  l'ajout et la suppression, sans quoi un client créé n'apparaît pas et un client fictif ne se supprime
+  pas (ses ids n'existent pas en base). Vérifié contre la base de dev (script jetable sur les
+  repositories) : création (id UUID, téléphone `null`), recherche, suppression douce simple et
+  multiple (un id inconnu ou déjà supprimé n'est pas compté), suppressions filtrées des lectures.
+- **Mock conservé** : `mocks/clients.mock.ts` (40 clients, mêmes schémas de validation et mêmes
+  erreurs que l'API) reste pour travailler sans base et pour les tests. `USE_CLIENTS_MOCK` vient de
+  `NEXT_PUBLIC_USE_CLIENTS_MOCK=true` (absent : API réelle) ; `vitest.setup.ts` le pose, sauf
+  `clients-api.test.ts`, qui vise la voie réseau. Supprimer `mocks/` et les `if` d'`api.ts` demandera
+  de réécrire les tests de la page sur un `fetch` simulé.
+- **Contrats et documents restent fictifs** : un client de la base n'a ni `contractCount` ni
+  `documentCount` (la carte n'en parle pas) et sa fiche n'a aucun contrat fictif (état vide) ; les
+  contrats viendront de `sale-locations`, les documents de `storage/`.
 - **Animations d'apparition (Motion)** : entrée en cascade de la page (`Reveal`), de chaque carte
   (fondu + glissement décalé), des champs du formulaire.
 
@@ -175,7 +185,7 @@ Schéma, service, routes API, hooks et page en cartes (sur données fictives) en
   cours, Terminé, Annulé). Documents reprend la vue fichiers (`o4kbD`). Reste à définir avec
   `sale-locations` : le type de contrat « prestige » et le statut « annulé », que la feature ne
   connaît pas encore (le mock les porte).
-- **Fiche client** : faite sur données fictives. Reste à brancher les contrats sur `sale-locations`
+- **Fiche client** : le client vient de la base ; contrats et documents sont fictifs. Reste à brancher les contrats sur `sale-locations`
   (route, filtre par client) et les onglets de fichiers sur la feature de stockage (`storage/`) ; la
   maquette mêle une « Vente » à l'onglet Locations et compte 4 cartes pour un client de « 3 contrats »
   (choix de l'app : l'onglet filtre sur le type, le nombre suit la liste, cf. `bo-clients.md`). Le

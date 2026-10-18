@@ -11,9 +11,9 @@ import { toQueryString } from "@/lib/query-string"
 import { ClientsMock, USE_CLIENTS_MOCK } from "../mocks/clients.mock"
 import type { UpdateClientInput } from "../types/client"
 
-// Tant que `USE_CLIENTS_MOCK` est vrai (`mocks/clients.mock.ts`), chaque fonction répond avec des
-// données fictives au lieu d'appeler l'API ; les deux voies renvoient la même forme. Passer à
-// l'API réelle : mettre le drapeau à `false`, puis supprimer `mocks/` et les `if`.
+// Chaque fonction appelle l'API réelle. Avec `NEXT_PUBLIC_USE_CLIENTS_MOCK=true` (et dans les
+// tests), `USE_CLIENTS_MOCK` la remplace par des données fictives (`mocks/clients.mock.ts`) ; les
+// deux voies renvoient la même forme.
 //
 // La collection se lit et se supprime au pluriel, un client se crée, se lit, se modifie et se
 // supprime au singulier (`app/api/v1/(clients)`).

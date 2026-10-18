@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, test } from "vitest"
 
-import { NotFound } from "@/core/http/http-errors"
-
 import { ClientsMock } from "../../mocks/clients.mock"
 import { ClientContractsMock } from "../mocks/client-contracts.mock"
 import {
@@ -194,10 +192,12 @@ describe("ClientContractsMock", () => {
     expect(beyond.items).toEqual([])
   })
 
-  test("un client inconnu lève NotFound, comme sa fiche", async () => {
-    await expect(
-      ClientContractsMock.list("mock-client-999", { kind: "location" })
-    ).rejects.toBeInstanceOf(NotFound)
+  test("un client que le mock ne connaît pas (créé sur l'API réelle) n'a aucun contrat", async () => {
+    const page = await ClientContractsMock.list(
+      "0b6f2d3e-7c41-4a5b-9d8e-123456789abc",
+      {}
+    )
+    expect(page).toMatchObject({ items: [], total: 0, pageCount: 0 })
   })
 })
 

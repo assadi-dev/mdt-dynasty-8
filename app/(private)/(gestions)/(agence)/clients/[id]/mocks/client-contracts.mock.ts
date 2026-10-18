@@ -84,11 +84,15 @@ const normalize = (text: string) =>
     .toLowerCase()
 
 export const ClientContractsMock = {
-  // Les contrats (d'un type et d'un statut, ou de tous), filtrés par la recherche (le bien ou l'employé), triés
-  // par date de création (du plus récent au plus ancien par défaut) puis paginés. Un client
-  // inconnu lève `NotFound`, comme la fiche.
+  // Les contrats (d'un type et d'un statut, ou de tous), filtrés par la recherche (le bien ou
+  // l'employé), triés par date de création (du plus récent au plus ancien par défaut) puis
+  // paginés. Un client inconnu du mock (un client créé sur l'API réelle) n'a aucun contrat : sa
+  // fiche reste vide jusqu'à la feature `sale-locations`.
   async list(clientId: string, query: ListClientContractsDto) {
-    const { contractCount } = await ClientsMock.get(clientId)
+    const contractCount = await ClientsMock.get(clientId).then(
+      (client) => client.contractCount ?? 0,
+      () => 0
+    )
     const {
       kind,
       status,

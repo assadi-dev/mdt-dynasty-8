@@ -17,14 +17,14 @@ import {
 } from "@/features/clients/dto/schema"
 import { ValidationError } from "@/lib/errors"
 
-// Données fictives tant que la page n'est pas branchée sur l'API. Ce dossier n'est importé que par
-// `services/clients.api.ts` (jamais par un composant ou un hook) : passer à l'API réelle ne
-// touche que ce fichier et `clients.api.ts`. Les fonctions respectent la forme async et les
-// erreurs des vraies (mêmes schémas de validation, mêmes `NotFound`), pour que la page ne
-// change pas le jour du branchement.
+// Données fictives, pour travailler sans base et pour les tests. Ce dossier n'est importé que par
+// `services/clients.api.ts` (jamais par un composant ou un hook). Les fonctions respectent la forme
+// async et les erreurs des vraies (mêmes schémas de validation, mêmes `NotFound`).
 
-// Passer à `false` pour appeler les routes API (`/api/v1/client…`) à la place du mock.
-export const USE_CLIENTS_MOCK = true
+// La page appelle l'API réelle (`/api/v1/client…`, `features/clients`). `NEXT_PUBLIC_USE_CLIENTS_MOCK=true`
+// la ramène sur ce mock, sans base de données ; les tests le posent (`vitest.setup.ts`).
+export const USE_CLIENTS_MOCK =
+  process.env.NEXT_PUBLIC_USE_CLIENTS_MOCK === "true"
 
 // Un délai réseau simulé, pour voir les squelettes et les états de chargement.
 const LATENCY_MS = process.env.NODE_ENV === "test" ? 0 : 350
