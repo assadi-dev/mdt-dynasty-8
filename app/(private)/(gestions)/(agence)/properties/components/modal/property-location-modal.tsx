@@ -12,10 +12,7 @@ import { FormModalContent } from "@/components/shared/Modals/form-modal-content"
 import { Button } from "@/components/ui/button"
 import { MODAL } from "@/constants/modal"
 import { PROPERTY } from "@/constants/property"
-import {
-  PROPERTY_COORDINATE_MAX,
-  roundCoordinate,
-} from "@/features/properties/dto/schema"
+import { PROPERTY_COORDINATE_MAX } from "@/features/properties/dto/schema"
 import { useModalController } from "@/hooks/use-modal-controller"
 import { cn } from "@/lib/utils"
 
@@ -69,8 +66,8 @@ function CoordinateInput({
 // `useModalController().open()` : la carte (clic = le repère s'y pose, zoom `+` / `−`) et les deux
 // coordonnées, que l'on peut aussi saisir à la main ; la carte et les champs restent d'accord.
 //
-// La position est un brouillon : « Valider la position » la remet à la page (`onSave`, arrondie à deux
-// décimales) et ferme la fenêtre ; « Annuler » (ou la croix, Échap) l'abandonne. Valider demande les
+// La position est un brouillon : « Valider la position » la remet à la page (`onSave`, telle que la
+// carte ou les champs l'ont donnée, sans arrondi) et ferme la fenêtre ; « Annuler » (ou la croix, Échap) l'abandonne. Valider demande les
 // deux coordonnées. À ouvrir avec `disablePointerDismissal` : un faux clic à côté de la carte ne
 // perd pas le repère posé.
 export function PropertyLocationModal({
@@ -85,14 +82,14 @@ export function PropertyLocationModal({
   const [y, setY] = useState<number | null>(initialPosition?.[1] ?? null)
 
   function place([nextX, nextY]: GtaPosition) {
-    setX(roundCoordinate(nextX))
-    setY(roundCoordinate(nextY))
+    setX(nextX)
+    setY(nextY)
   }
 
   function submit(event: FormEvent) {
     event.preventDefault()
     if (x === null || y === null) return
-    onSave([roundCoordinate(x), roundCoordinate(y)])
+    onSave([x, y])
     close()
   }
 

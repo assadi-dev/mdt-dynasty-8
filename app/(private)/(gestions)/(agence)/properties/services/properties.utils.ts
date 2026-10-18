@@ -1,10 +1,7 @@
 import type { SelectFieldOption } from "@/components/shared/Inputs/select-field"
 import type { GtaPosition } from "@/components/shared/Map/gta-coordinates"
 import { PROPERTY } from "@/constants/property"
-import {
-  PROPERTY_COORDINATE_DECIMALS,
-  PROPERTY_COORDINATE_MAX,
-} from "@/features/properties/dto/schema"
+import { PROPERTY_COORDINATE_MAX } from "@/features/properties/dto/schema"
 
 import { PROPERTY_STEPS, PROPERTY_STEP_COUNT } from "../types/property-step"
 
@@ -29,13 +26,15 @@ export function toSector(address: string) {
   return (comma === -1 ? address : address.slice(comma + 1)).trim()
 }
 
-// Une coordonnée s'affiche et se saisit comme le jeu la donne : point décimal, deux décimales, sans
-// séparateur de milliers (« -1265.42 »), quelle que soit la langue du navigateur. Un « -1265.42 »
-// copié du jeu se colle tel quel ; une virgule tapée au clavier français devient un point
-// (`acceptDecimalComma` du champ).
+// Une coordonnée s'affiche et se saisit comme le jeu la donne : point décimal, sans séparateur de
+// milliers (« -1265.42 »), quelle que soit la langue du navigateur. Un « -1265.42 » copié du jeu se
+// colle tel quel ; une virgule tapée au clavier français devient un point (`acceptDecimalComma` du
+// champ).
+// **Aucune option d'arrondi** (`maximumFractionDigits`…) : Base UI appliquerait alors l'arrondi à la
+// valeur du formulaire dès que le champ perd le focus. Sans elles, l'affichage s'arrête à trois
+// décimales (le défaut d'`Intl`) mais la valeur gardée reste entière, comme la carte l'a rendue.
 export const COORDINATE_LOCALE = "en-US"
 export const COORDINATE_FORMAT = {
-  maximumFractionDigits: PROPERTY_COORDINATE_DECIMALS,
   useGrouping: false,
 } satisfies Intl.NumberFormatOptions
 

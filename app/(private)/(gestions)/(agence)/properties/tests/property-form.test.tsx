@@ -731,7 +731,7 @@ describe("modification : un bien complet", () => {
     })
   })
 
-  test("étape 2 : les coordonnées du bien, sur la carte ; modifiées, elles s'enregistrent à deux décimales", async () => {
+  test("étape 2 : les coordonnées du bien, sur la carte ; modifiées, elles s'enregistrent sans arrondi, avec la vue", async () => {
     await editVilla()
     fireEvent.click(
       within(stepper()).getByRole("button", { name: /Adresse et localisation/ })
@@ -744,18 +744,21 @@ describe("modification : un bien complet", () => {
     expect(x).toHaveValue("-1265.42")
     expect(map).toHaveTextContent("[[-1265.42,-812.77]]")
 
-    fireEvent.change(x, { target: { value: "100.456" } })
+    fireEvent.change(x, { target: { value: "100.45678" } })
     fireEvent.blur(x)
-    await waitFor(() => expect(map).toHaveTextContent("[[100.46,-812.77]]"))
+    await waitFor(() => expect(map).toHaveTextContent("[[100.45678,-812.77]]"))
 
     fireEvent.click(within(stepper()).getByRole("button", { name: /Photos/ }))
     await waitFor(() => expect(currentStep()).toBe("Photos"))
     fireEvent.click(button("Enregistrer"))
 
     await waitFor(() => expect(toast.success).toHaveBeenCalled())
-    expect(await PropertiesMock.get(VILLA)).toMatchObject({
-      x: 100.46,
+    // Le repère change, le cadrage laissé par l'agent (centre et zoom) reste celui du bien.
+    expect((await PropertiesMock.get(VILLA)).mapView).toEqual({
+      x: 100.45678,
       y: -812.77,
+      center: [-1266.28861003861, -811.585365853658],
+      zoom: 5,
     })
   })
 

@@ -65,7 +65,8 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes, étapes 1 
 - **Modèle de données** (`features/properties/dto/schema.ts`, relevé de la spec de la maquette) : nom,
   type de propriété (`property_types`), catégorie (`property_categories`, obligatoire), accroche (50 caractères
   au plus), meublé, coffre (`none | onRequest | chest` + capacité en kg), description, adresse,
-  coordonnées X / Y (facultatives, les deux ou aucune) et vue de la carte (`mapView`), mode de commercialisation
+  repère, centre et zoom de la carte dans un seul objet `mapView` (`{ x, y, center, zoom }`, facultatif :
+  `null` sans repère), mode de commercialisation
   (`rental | sale | both`) et **prix de location et de vente (toujours des nombres : 0 pour le prix que
   le mode ne concerne pas)**, mise en ligne (`isOnline`), disponible (`isAvailable`), photos (au moins
   une, la première est la couverture). Règles inter-champs : capacité exigée avec un coffre, prix
@@ -88,12 +89,15 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes, étapes 1 
   fenêtre GPS, 40 px, lettre de l'axe et flèches) remplacent le champ en lecture seule « X … · Y … ».
   Les coordonnées se saisissent donc aussi à la main ; rappel de la barre d'action : « Saisissez les
   coordonnées, ou placez le repère depuis la carte. »
-- **Type des coordonnées : nombre décimal**, gardé à **deux décimales** (`roundCoordinate`, dans le
-  schéma : un clic sur la carte en donne bien plus) ; future colonne `double precision`, comme
-  `transaction_types.value`. Pas de texte : il ne se compare, ne se trie ni ne se borne. Elles
-  s'affichent et se saisissent **comme le jeu les donne**, point décimal sans séparateur de milliers
-  (« -1265.42 », `locale` `en-US` du champ) ; une virgule tapée ou collée au clavier français devient
-  un point (`acceptDecimalComma` de `NumberInput`), sinon la décimale se perdait.
+- **Type des coordonnées : nombre décimal, jamais arrondi** (décision du 19/10/2026 : « exactement ce que
+  renvoie la carte » ; elles étaient gardées à deux décimales par `roundCoordinate`, supprimé). Pas de
+  texte : une coordonnée ne se compare, ne se trie ni ne se borne comme du texte. Elles s'affichent et se
+  saisissent **comme le jeu les donne**, point décimal sans séparateur de milliers (« -1265.42 »,
+  `locale` `en-US` du champ) ; une virgule tapée ou collée au clavier français devient un point
+  (`acceptDecimalComma` de `NumberInput`), sinon la décimale se perdait. **L'affichage s'arrête à trois
+  décimales** (le défaut d'`Intl`), la valeur gardée reste entière. Le champ ne reçoit **aucune option
+  d'arrondi** (`maximumFractionDigits`…) : Base UI arrondirait alors la valeur du formulaire dès que le
+  champ perd le focus, même sans y toucher (`COORDINATE_FORMAT`, `properties.utils.ts`).
 - **Facultatives, mais ensemble** : l'erreur « Renseignez les deux coordonnées. » s'affiche sous celle
   qui manque, et chaque champ revalide l'autre (`deps` de `NumberField`) : vider la seconde efface
   l'erreur.
@@ -102,22 +106,30 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes, étapes 1 
   un clic pose le repère, zoom `+` / `−`, X et Y à la main, « Valider la position » (exige les deux) ou
   « Annuler ». Brouillon, comme la description. Le formulaire de la fenêtre est en `noValidate` : le
   champ de Base UI rend un `<input type="number" step="1">` caché, et le navigateur refusait « 140.87 ».
-- **Vue de la carte enregistrée** (`mapView`, demande du 18/10/2026) : le centre et le zoom de
-  l'aperçu, pour que **le catalogue affiche la carte telle que l'agent l'a réglée**. Distincte du
-  repère (`x`, `y`) : on peut cadrer une rue entière autour d'un bien, ou le décaler de la pointe du
-  repère. Enregistrée **dans tous les cas où il y a un repère** : le centrage de départ (sur le
-  repère, zoom 4, même si l'agent n'a pas touché la carte), puis chaque déplacement, zoom ou
-  « Centrer sur le repère ». Retirée avec les coordonnées. Le centre est arrondi à deux décimales (comme
-  les coordonnées) ; le zoom est un entier de 1 à 5 (`PROPERTY_MAP_ZOOM_MIN` / `MAX`). `null` : pas de
-  vue enregistrée (bien sans coordonnées, ou ancien bien : le catalogue se centre alors sur le repère).
-  **Colonnes prévues** : `map_center_x` et `map_center_y` (`double precision`, comme `x` et `y`),
-  `map_zoom` (`integer`), **toutes les trois remplies ou toutes les trois vides** (le schéma les
-  regroupe en un objet `{ x, y, zoom }`, refusé s'il est incomplet). Côté catalogue : `<GtaMap
-  positions={[[x, y]]} viewport={{ center: [mapView.x, mapView.y], zoom: mapView.zoom }}
-  interactive={false} />`. Le cadre visible dépend de la taille de la carte : à centre et zoom égaux,
-  une carte plus large montre plus de terrain autour.
+- **Carte du bien : tout dans `mapView`** (demande du 18/10/2026, format changé le 19/10/2026) : le repère
+  du bien, le centre et le zoom de l'aperçu, **dans un seul objet** `{ x, y, center: [x, y], zoom }`, pour
+  que **le catalogue affiche la carte telle que l'agent l'a réglée**. `x`, `y` = le repère ; `center` = le
+  centre de la vue (le tuple que renvoie `onViewChange`, qui peut être loin du repère : on peut cadrer une
+  rue entière autour d'un bien) ; `zoom` = entier de 1 à 5 (`PROPERTY_MAP_ZOOM_MIN` / `MAX`).
+  **Plus de champs `x` ni `y` à part** dans le schéma, le formulaire et le mock : les champs
+  « Coordonnée X / Y » se lient à `mapView.x` et `mapView.y`, et chaque valeur s'écrit sur son propre
+  chemin (`mapView.x`, `.y`, `.center`, `.zoom`) pour qu'un clic qui pose le repère et la carte qui se
+  recentre ensuite ne s'écrasent pas. **Aucune valeur n'est arrondie.**
+  Le centre et le zoom s'enregistrent **dès qu'il y a un repère** : le centrage de départ (sur le repère,
+  zoom 4, même si l'agent n'a pas touché la carte), puis chaque déplacement, zoom ou « Centrer sur le
+  repère ». Sans repère, la sortie du schéma est `null` ; si la carte n'a rien renvoyé, la vue est celle de
+  départ (centrée sur le repère, zoom `PROPERTY_MAP_DEFAULT_ZOOM` = 4). Pendant la saisie, le schéma
+  accepte l'état intermédiaire (un seul des deux champs rempli : « Renseignez les deux coordonnées. » sous
+  celui qui manque) ; la sortie est toujours un objet complet ou `null`, et rejouer la sortie en entrée
+  donne la même sortie (le front envoie ce que le schéma a validé).
+  **En base** (`table-properties.md`) : **une seule colonne `jsonb` nommée `mapView`**, ce même objet ;
+  elle remplace les colonnes `x`, `y` et les trois colonnes `map_center_x`, `map_center_y`, `map_zoom`
+  prévues d'abord. Côté catalogue : `<GtaMap positions={[[mapView.x, mapView.y]]}
+  viewport={{ center: mapView.center, zoom: mapView.zoom }} interactive={false} />`. Le cadre visible
+  dépend de la taille de la carte : à centre et zoom égaux, une carte plus large montre plus de terrain
+  autour.
 - **Aperçu de carte interactif** (demande du 18/10/2026, maquette mise à jour d'abord) : un clic y
-  pose le repère (X et Y arrondis), on la fait glisser, on zoome par `+` / `−` (ou en pinçant) et
+  pose le repère (X et Y tels que la carte les donne), on la fait glisser, on zoome par `+` / `−` (ou en pinçant) et
   « Centrer sur le repère » (grisé sans repère) la ramène au bien. **La molette seule fait défiler la
   page ; avec Ctrl ou ⌘, elle zoome** (`wheelZoom="modifier"`, comme une carte Google intégrée) : la
   carte occupe presque toute la hauteur de l'écran. Une étiquette le dit en bas à gauche, selon
@@ -244,6 +256,8 @@ l'astérisque 3 px (3). Écarts restants : la carte du formulaire fait 643 px de
   la feature `storage` (URL pré-signées, table `medias`), qui n'existe pas encore.
 - **Feature `properties/`** : table + migration, repositories, service (qui validera `typeId` via
   `PropertyTypesServicesImpl`), routes `/api/v1/property…`, puis `NEXT_PUBLIC_USE_PROPERTIES_MOCK=false`.
+  Le modèle de la table (noms de colonnes, contraintes, ce qui est reporté, dont les **caractéristiques**)
+  est dans [table-properties.md](table-properties.md).
 - **Listes de choix et permissions** : elles appellent `GET /property-types` et
   `GET /property-categories`, qui exigent `property-type:read` et `property-category:read`. Un rôle
   qui a `property:create` sans ces droits verrait des listes vides.

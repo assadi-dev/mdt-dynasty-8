@@ -52,18 +52,18 @@ export function PropertyStepLocation({ control }: PropertyStepProps) {
         <div className="grid gap-4 sm:grid-cols-2">
           <NumberField
             control={control}
-            name="x"
+            name="mapView.x"
             label={PROPERTY.form.coordinateX}
             prefix={PROPERTY.form.axisX}
-            deps={["y"]}
+            deps={["mapView.y"]}
             {...COORDINATE_PROPS}
           />
           <NumberField
             control={control}
-            name="y"
+            name="mapView.y"
             label={PROPERTY.form.coordinateY}
             prefix={PROPERTY.form.axisY}
-            deps={["x"]}
+            deps={["mapView.x"]}
             {...COORDINATE_PROPS}
           />
         </div>

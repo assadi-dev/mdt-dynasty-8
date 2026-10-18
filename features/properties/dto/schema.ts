@@ -12,12 +12,12 @@ export const PROPERTY_PRICE_MAX = 2_000_000_000
 export const PROPERTY_STORAGE_CAPACITY_MAX = 1_000_000
 // Les coordonnées de jeu tiennent largement dans cette plage (la carte est bien plus petite).
 export const PROPERTY_COORDINATE_MAX = 10_000
-// Une coordonnée est un nombre décimal (future colonne `double precision`, comme
-// `transaction_types.value`), gardé au centimètre : deux décimales, comme les affiche le jeu.
-export const PROPERTY_COORDINATE_DECIMALS = 2
 // Les zooms de la carte (tuiles atlas, zooms 1 à 5 : `GTA_MIN_ZOOM` / `GTA_MAX_ZOOM` de la carte).
 export const PROPERTY_MAP_ZOOM_MIN = 1
 export const PROPERTY_MAP_ZOOM_MAX = 5
+// Le zoom de départ d'un repère seul (`GTA_POSITION_ZOOM` de la carte) : celui de `mapView` quand la
+// carte n'a rien renvoyé.
+export const PROPERTY_MAP_DEFAULT_ZOOM = 4
 
 // Coffre de stockage : pas de coffre, sur demande (selon la négociation), ou avec coffre (capacité
 // en kg définie).
@@ -67,37 +67,77 @@ const priceField = z
 // Un prix enregistré : toujours un nombre, 0 quand le mode ne le concerne pas.
 const storedPriceField = z.number().int().min(0).max(PROPERTY_PRICE_MAX)
 
-const COORDINATE_FACTOR = 10 ** PROPERTY_COORDINATE_DECIMALS
-
-// Arrondie à deux décimales : un clic sur la carte en donne bien plus.
-export function roundCoordinate(value: number) {
-  return Math.round(value * COORDINATE_FACTOR) / COORDINATE_FACTOR
-}
-
+// Une coordonnée du jeu, exactement ce que renvoie la carte (un clic, un centre) ou ce que l'agent
+// tape : **jamais arrondie**.
 const coordinateValue = z
   .number("Coordonnée invalide.")
   .min(-PROPERTY_COORDINATE_MAX, "Coordonnée hors de la carte.")
   .max(PROPERTY_COORDINATE_MAX, "Coordonnée hors de la carte.")
-  .transform(roundCoordinate)
 
-const coordinateField = coordinateValue.nullable()
+// Le centre de la vue : le tuple `[x, y]` que renvoie la carte (`onViewChange`).
+const centerValue = z.tuple(
+  [coordinateValue, coordinateValue],
+  "Centre de la carte invalide."
+)
 
-// La vue de la carte du bien, telle que l'agent l'a laissée à l'étape 2 (déplacée, zoomée) : son
-// centre en coordonnées du jeu et son zoom. Le catalogue l'affiche telle quelle. Les trois vont
-// ensemble ; `null` : pas de vue enregistrée, la carte se centre sur le repère au zoom par défaut.
-// En base : trois colonnes facultatives (`map_center_x`, `map_center_y` en `double precision`,
-// `map_zoom` entier), toutes trois remplies ou toutes trois vides.
+const zoomValue = z
+  .number("Zoom invalide.")
+  .int("Zoom invalide.")
+  .min(PROPERTY_MAP_ZOOM_MIN, "Zoom invalide.")
+  .max(PROPERTY_MAP_ZOOM_MAX, "Zoom invalide.")
+
+// Tout ce que dit la carte du bien, dans un seul objet (colonne `jsonb` `mapView`) :
+// - `x`, `y` : le repère du bien, en coordonnées du jeu ;
+// - `center` : le centre de la vue que l'agent a laissée à l'étape 2 (déplacée, zoomée), `[x, y]` ;
+// - `zoom` : son zoom (entier, de 1 à 5).
+// Le catalogue réaffiche la vue telle quelle. Les valeurs sont celles de la carte, sans arrondi.
+// `null` (hors de ce schéma) : un bien sans repère.
 export const PropertyMapViewSchema = z.object({
   x: coordinateValue,
   y: coordinateValue,
-  zoom: z
-    .number("Zoom invalide.")
-    .int("Zoom invalide.")
-    .min(PROPERTY_MAP_ZOOM_MIN, "Zoom invalide.")
-    .max(PROPERTY_MAP_ZOOM_MAX, "Zoom invalide."),
+  center: centerValue,
+  zoom: zoomValue,
 })
 
 export type PropertyMapView = z.output<typeof PropertyMapViewSchema>
+
+const MAP_VIEW_BOTH_COORDINATES = "Renseignez les deux coordonnées."
+
+// Ce que le formulaire tient pendant la saisie : chaque membre peut manquer (l'agent a tapé X et pas
+// encore Y ; la carte n'a pas encore renvoyé sa vue). Une coordonnée sans l'autre est refusée sous
+// celle qui manque.
+const MapViewFormSchema = z
+  .object({
+    x: coordinateValue.nullish(),
+    y: coordinateValue.nullish(),
+    center: centerValue.nullish(),
+    zoom: zoomValue.nullish(),
+  })
+  .superRefine((value, ctx) => {
+    if ((value.x == null) !== (value.y == null)) {
+      ctx.addIssue({
+        code: "custom",
+        path: [value.x == null ? "x" : "y"],
+        message: MAP_VIEW_BOTH_COORDINATES,
+      })
+    }
+  })
+
+// Le champ du bien : en entrée l'état du formulaire (ou un `PropertyMapView` complet), en sortie un
+// `PropertyMapView` complet ou `null`. Sans repère, rien n'est enregistré, même si la carte a rendu une
+// vue ; avec un repère, une vue manquante est celle de départ de la carte (centrée sur le repère, zoom
+// 4). Rejouer la sortie en entrée donne la même sortie.
+const mapViewField = MapViewFormSchema.nullable().transform(
+  (value): PropertyMapView | null => {
+    if (!value || value.x == null || value.y == null) return null
+    return {
+      x: value.x,
+      y: value.y,
+      center: value.center ?? [value.x, value.y],
+      zoom: value.zoom ?? PROPERTY_MAP_DEFAULT_ZOOM,
+    }
+  }
+)
 
 // Sans valeurs par défaut : `updatePropertySchema` en dérive, et un défaut y écraserait en base un
 // champ que l'appelant n'a pas envoyé. Un champ « nombre » vide est `null` (le champ numérique du
@@ -133,9 +173,7 @@ const propertyFields = {
     "Saisissez l'adresse du bien.",
     PROPERTY_ADDRESS_MAX_LENGTH
   ),
-  x: coordinateField,
-  y: coordinateField,
-  mapView: PropertyMapViewSchema.nullable(),
+  mapView: mapViewField,
   // Étape 3 : commercialisation. Les prix demandés sont ceux du mode (`checkConsistency`) ; l'autre
   // est remis à 0. `null` n'est que l'état du champ numérique vide.
   commercialMode: z.enum(
@@ -189,10 +227,6 @@ function checkConsistency(value: PropertyFields, ctx: z.RefinementCtx) {
       "Saisissez le prix de vente."
     )
   }
-  // Une position se donne en entier : l'un sans l'autre ne place rien sur la carte.
-  if ((value.x === null) !== (value.y === null)) {
-    missing(value.x === null ? "x" : "y", "Renseignez les deux coordonnées.")
-  }
 }
 
 // Le bien validé : les deux prix sont des nombres (0 = non concerné).
@@ -230,8 +264,6 @@ export const createPropertySchema = z
     isFurnished: propertyFields.isFurnished.default(false),
     storageType: propertyFields.storageType.default("none"),
     storageCapacity: propertyFields.storageCapacity.default(null),
-    x: propertyFields.x.default(null),
-    y: propertyFields.y.default(null),
     mapView: propertyFields.mapView.default(null),
     rentalPrice: propertyFields.rentalPrice.default(null),
     sellingPrice: propertyFields.sellingPrice.default(null),

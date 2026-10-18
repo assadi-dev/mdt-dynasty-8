@@ -140,8 +140,8 @@ Celle de `bo-clients.md` : `bo-card` = `lux-surface-1` · `bo-border` = `lux-cre
 
 ## Données (spec)
 
-Accroche = colonne `resume` de la V1, règle durcie de 250 à 50 caractères. Les coordonnées X / Y sont
-deux colonnes numériques nouvelles. Les **variantes disparaissent** : les photos s'attachent au bien
+Accroche = colonne `resume` de la V1, règle durcie de 250 à 50 caractères. Les coordonnées X / Y vivent dans
+la colonne `mapView` (`jsonb`), avec le centre et le zoom de la carte, sans arrondi (`decisions/biens.md`). Les **variantes disparaissent** : les photos s'attachent au bien
 (`medias`, `decisions/medias.md`). `isAvailable` passe à l'étape 3 (décision commerciale, plus une
 caractéristique), avec un second booléen pour la **mise en ligne** (visible dans le catalogue ; nom de
 colonne à choisir). Le **mode de commercialisation** (`rental | sale | both`) est dans le

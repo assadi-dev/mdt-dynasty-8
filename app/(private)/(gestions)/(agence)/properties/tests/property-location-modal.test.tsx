@@ -122,16 +122,17 @@ describe("PropertyLocationModal", () => {
     expect(confirm(dialog)).toBeDisabled()
   })
 
-  test("un clic sur la carte pose le repère et remplit les champs, arrondis à deux décimales", async () => {
+  test("un clic sur la carte pose le repère et remplit les champs, sans arrondir la position", async () => {
     const { dialog } = await setup()
 
     fireEvent.click(
       within(dialog).getByRole("button", { name: "Cliquer sur la carte" })
     )
 
-    expect(field(dialog, "Coordonnée X")).toHaveValue("140.88")
-    expect(field(dialog, "Coordonnée Y")).toHaveValue("-301.68")
-    expect(map(dialog)).toHaveTextContent("[[140.88,-301.68]]")
+    // Les champs montrent trois décimales au plus ; la position, elle, reste entière.
+    expect(field(dialog, "Coordonnée X")).toHaveValue("140.876")
+    expect(field(dialog, "Coordonnée Y")).toHaveValue("-301.685")
+    expect(map(dialog)).toHaveTextContent("[[140.8761,-301.6849]]")
     expect(confirm(dialog)).toBeEnabled()
   })
 
@@ -155,7 +156,7 @@ describe("PropertyLocationModal", () => {
 
     click(confirm(dialog))
 
-    expect(onSave).toHaveBeenCalledWith([140.88, -301.68])
+    expect(onSave).toHaveBeenCalledWith([140.8761, -301.6849])
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
     )

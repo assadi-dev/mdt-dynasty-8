@@ -8,6 +8,7 @@ import {
   PROPERTY_ADDRESS_MAX_LENGTH,
   PROPERTY_COMMERCIAL_MODES,
   PROPERTY_COORDINATE_MAX,
+  PROPERTY_MAP_DEFAULT_ZOOM,
   PROPERTY_DESCRIPTION_MAX_LENGTH,
   PROPERTY_NAME_MAX_LENGTH,
   PROPERTY_PRICE_MAX,
@@ -43,6 +44,16 @@ function errorsOf(value: unknown, field: string) {
         .map((issue) => issue.message)
 }
 
+// Les messages d'un chemin précis (« mapView.y »), ou `[]` si rien n'y est refusé.
+function messagesAt(value: unknown, path: string) {
+  const result = createPropertySchema.safeParse(value)
+  return result.success
+    ? []
+    : result.error.issues
+        .filter((issue) => issue.path.join(".") === path)
+        .map((issue) => issue.message)
+}
+
 const withFields = (fields: Record<string, unknown>) => ({
   ...VALID,
   ...fields,
@@ -56,8 +67,6 @@ describe("createPropertySchema", () => {
       isFurnished: false,
       storageType: "none",
       storageCapacity: null,
-      x: null,
-      y: null,
       mapView: null,
       isOnline: true,
       isAvailable: true,
@@ -360,97 +369,140 @@ describe("createPropertySchema", () => {
     })
   })
 
-  describe("vue de la carte (`mapView`)", () => {
-    test("absente : pas de vue enregistrée", () => {
+  describe("carte du bien (`mapView`) : le repère, le centre et le zoom", () => {
+    // Ce que renvoie la carte : rien n'est arrondi (centre pris sur une capture réelle du front).
+    const MAP_VIEW = {
+      x: -1265.41873,
+      y: -812.7749,
+      center: [-1266.28861003861, -811.585365853658],
+      zoom: 5,
+    }
+
+    test("absent : pas de repère, `mapView` est nul", () => {
       expect(createPropertySchema.parse(VALID).mapView).toBeNull()
+      expect(
+        createPropertySchema.parse(withFields({ mapView: null })).mapView
+      ).toBeNull()
     })
 
-    test("le centre se garde à deux décimales, avec le zoom", () => {
+    test("tout ce que renvoie la carte est gardé tel quel, sans arrondi", () => {
+      expect(
+        createPropertySchema.parse(withFields({ mapView: MAP_VIEW })).mapView
+      ).toEqual(MAP_VIEW)
+    })
+
+    test("le repère et la vue sont dans un seul objet : plus de champs `x` ni `y` à part", () => {
+      const parsed = createPropertySchema.parse(
+        withFields({ mapView: MAP_VIEW })
+      )
+
+      expect(parsed).not.toHaveProperty("x")
+      expect(parsed).not.toHaveProperty("y")
+    })
+
+    test("rejouer la sortie donne la même sortie : le front envoie ce que le schéma a validé", () => {
+      const once = createPropertySchema.parse(withFields({ mapView: MAP_VIEW }))
+
+      expect(createPropertySchema.parse(once)).toEqual(once)
+    })
+
+    test("sans centre ni zoom (la carte n'a rien renvoyé) : centré sur le repère, zoom 4", () => {
       expect(
         createPropertySchema.parse(
-          withFields({ mapView: { x: -1000.8437, y: -954.8812, zoom: 5 } })
+          withFields({ mapView: { x: -1265.42, y: -812.77 } })
         ).mapView
-      ).toEqual({ x: -1000.84, y: -954.88, zoom: 5 })
+      ).toEqual({
+        x: -1265.42,
+        y: -812.77,
+        center: [-1265.42, -812.77],
+        zoom: PROPERTY_MAP_DEFAULT_ZOOM,
+      })
+    })
+
+    test("sans repère, rien n'est enregistré, même si la carte a rendu une vue", () => {
+      for (const mapView of [
+        { x: null, y: null },
+        { center: [1, 2], zoom: 3 },
+        { x: null, y: null, center: [1, 2], zoom: 3 },
+      ]) {
+        expect(
+          createPropertySchema.parse(withFields({ mapView })).mapView
+        ).toBeNull()
+      }
+    })
+
+    test("une coordonnée sans l'autre est refusée sous celle qui manque", () => {
+      expect(
+        messagesAt(withFields({ mapView: { x: 10, y: null } }), "mapView.y")
+      ).toEqual(["Renseignez les deux coordonnées."])
+      expect(
+        messagesAt(withFields({ mapView: { y: 10 } }), "mapView.x")
+      ).toEqual(["Renseignez les deux coordonnées."])
     })
 
     test("le zoom est un entier de 1 à 5", () => {
       for (const zoom of [0, 6, 2.5]) {
         expect(
-          errorsOf(withFields({ mapView: { x: 0, y: 0, zoom } }), "mapView")
+          messagesAt(
+            withFields({ mapView: { ...MAP_VIEW, zoom } }),
+            "mapView.zoom"
+          )
         ).toEqual(["Zoom invalide."])
+      }
+      for (const zoom of [1, 5]) {
+        expect(
+          messagesAt(
+            withFields({ mapView: { ...MAP_VIEW, zoom } }),
+            "mapView.zoom"
+          )
+        ).toEqual([])
       }
     })
 
-    test("centre et zoom vont ensemble : une vue incomplète est refusée", () => {
+    test("refuse une coordonnée ou un centre hors de la carte", () => {
+      const out = PROPERTY_COORDINATE_MAX + 1
       expect(
-        errorsOf(withFields({ mapView: { x: 0, zoom: 3 } }), "mapView")
-      ).not.toEqual([])
-    })
-
-    test("un centre hors de la carte est refusé", () => {
+        messagesAt(
+          withFields({ mapView: { ...MAP_VIEW, x: out } }),
+          "mapView.x"
+        )
+      ).toEqual(["Coordonnée hors de la carte."])
       expect(
-        errorsOf(
-          withFields({
-            mapView: { x: PROPERTY_COORDINATE_MAX + 1, y: 0, zoom: 3 },
-          }),
-          "mapView"
+        messagesAt(
+          withFields({ mapView: { ...MAP_VIEW, center: [0, out] } }),
+          "mapView.center.1"
         )
       ).toEqual(["Coordonnée hors de la carte."])
     })
 
-    test("se modifie seule, et peut être retirée", () => {
+    test("refuse du texte : une coordonnée est un nombre", () => {
       expect(
-        updatePropertySchema.parse({ mapView: { x: 1, y: 2, zoom: 4 } })
-      ).toEqual({ mapView: { x: 1, y: 2, zoom: 4 } })
+        messagesAt(
+          withFields({ mapView: { ...MAP_VIEW, x: "-1265.42" } }),
+          "mapView.x"
+        )
+      ).toEqual(["Coordonnée invalide."])
+    })
+
+    test("un centre qui n'est pas un couple de nombres est refusé", () => {
+      expect(
+        messagesAt(
+          withFields({ mapView: { ...MAP_VIEW, center: "abc" } }),
+          "mapView.center"
+        )
+      ).toEqual(["Centre de la carte invalide."])
+    })
+
+    test("se modifie seule, et peut être retirée", () => {
+      expect(updatePropertySchema.parse({ mapView: MAP_VIEW })).toEqual({
+        mapView: MAP_VIEW,
+      })
       expect(updatePropertySchema.parse({ mapView: null })).toEqual({
         mapView: null,
       })
-    })
-  })
-
-  describe("coordonnées", () => {
-    test("accepte les deux, décimales et négatives comme sur la carte", () => {
-      const parsed = createPropertySchema.parse(
-        withFields({ x: -1265.42, y: -812.77 })
-      )
-
-      expect(parsed).toMatchObject({ x: -1265.42, y: -812.77 })
-    })
-
-    test("accepte aucune des deux : la position est facultative", () => {
       expect(
-        createPropertySchema.parse(withFields({ x: null, y: null }))
-      ).toMatchObject({ x: null, y: null })
-    })
-
-    test("l'une sans l'autre est refusée sous celle qui manque", () => {
-      expect(errorsOf(withFields({ x: 10, y: null }), "y")).toEqual([
-        "Renseignez les deux coordonnées.",
-      ])
-      expect(errorsOf(withFields({ x: null, y: 10 }), "x")).toEqual([
-        "Renseignez les deux coordonnées.",
-      ])
-    })
-
-    test("refuse une coordonnée hors de la carte", () => {
-      expect(
-        errorsOf(withFields({ x: PROPERTY_COORDINATE_MAX + 1, y: 0 }), "x")
-      ).toEqual(["Coordonnée hors de la carte."])
-    })
-
-    test("garde deux décimales : un clic sur la carte en donne bien plus", () => {
-      expect(
-        createPropertySchema.parse(withFields({ x: -1265.41873, y: -812.7749 }))
-      ).toMatchObject({ x: -1265.42, y: -812.77 })
-      expect(
-        updatePropertySchema.parse({ x: 100.005, y: 0.004 })
-      ).toMatchObject({ x: 100.01, y: 0 })
-    })
-
-    test("refuse du texte : une coordonnée est un nombre", () => {
-      expect(errorsOf(withFields({ x: "-1265.42", y: 0 }), "x")).toEqual([
-        "Coordonnée invalide.",
-      ])
+        updatePropertySchema.safeParse({ mapView: { x: 1 } }).success
+      ).toBe(false)
     })
   })
 
@@ -483,8 +535,12 @@ describe("createPropertySchema", () => {
       storageType: "chest",
       storageCapacity: 250,
       description: "Villa contemporaine.",
-      x: -1265.42,
-      y: -812.77,
+      mapView: {
+        x: -1265.42,
+        y: -812.77,
+        center: [-1265.42, -812.77],
+        zoom: 4,
+      },
       rentalPrice: 250,
       sellingPrice: 30000,
       isOnline: true,
@@ -493,6 +549,7 @@ describe("createPropertySchema", () => {
 
     expect(parsed).toMatchObject({
       isFurnished: true,
+      mapView: { x: -1265.42, y: -812.77, zoom: 4 },
       storageCapacity: 250,
       rentalPrice: 250,
       sellingPrice: 30000,

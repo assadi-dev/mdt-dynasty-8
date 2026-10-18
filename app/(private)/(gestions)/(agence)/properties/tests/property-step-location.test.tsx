@@ -139,6 +139,14 @@ const values = () =>
     string,
     unknown
   >
+// Le repère, le centre et le zoom de la carte, tels que le formulaire les tient (`mapView`).
+type MapViewValues = {
+  x?: number | null
+  y?: number | null
+  center?: [number, number] | null
+  zoom?: number | null
+} | null
+const mapView = () => values().mapView as MapViewValues
 const validate = () =>
   fireEvent.click(screen.getByRole("button", { name: "Valider l'étape" }))
 const address = () => screen.getByRole("textbox", { name: "Adresse" })
@@ -173,10 +181,44 @@ describe("PropertyStepLocation : les champs", () => {
   })
 
   test("les coordonnées s'affichent comme le jeu les donne : point décimal, sans séparateur", () => {
-    render(<Harness values={{ x: -1265.42, y: -812.77 }} />)
+    render(<Harness values={{ mapView: { x: -1265.42, y: -812.77 } }} />)
 
     expect(x()).toHaveValue("-1265.42")
     expect(y()).toHaveValue("-812.77")
+  })
+
+  test("les coordonnées ne sont pas arrondies : l'affichage s'arrête à trois décimales, la valeur reste entière", async () => {
+    render(
+      <Harness
+        values={{
+          mapView: { x: -1266.28861003861, y: -811.585365853658 },
+        }}
+      />
+    )
+
+    expect(x()).toHaveValue("-1266.289")
+    // Le champ perd le focus sans qu'on y ait touché : la valeur du formulaire n'est pas ré-arrondie.
+    fireEvent.focus(x())
+    fireEvent.blur(x())
+    fireEvent.focus(y())
+    fireEvent.blur(y())
+
+    await waitFor(() => expect(mapView()?.x).toBe(-1266.28861003861))
+    expect(mapView()?.y).toBe(-811.585365853658)
+  })
+
+  test("une coordonnée tapée est gardée exactement, sans arrondi", async () => {
+    render(<Harness />)
+
+    type(x(), "-1266.28861003861")
+    type(y(), "-811.585365853658")
+
+    await waitFor(() =>
+      expect(mapView()).toMatchObject({
+        x: -1266.28861003861,
+        y: -811.585365853658,
+      })
+    )
   })
 
   test("la saisie devient un nombre dans le formulaire", async () => {
@@ -185,7 +227,7 @@ describe("PropertyStepLocation : les champs", () => {
     type(x(), "-75.5")
     type(y(), "-818")
 
-    await waitFor(() => expect(values()).toMatchObject({ x: -75.5, y: -818 }))
+    await waitFor(() => expect(mapView()).toMatchObject({ x: -75.5, y: -818 }))
   })
 })
 
@@ -220,7 +262,9 @@ describe("PropertyStepLocation : la validation", () => {
 
   test("X sans Y : l'erreur est sous Y, et vider X l'efface", async () => {
     render(
-      <Harness values={{ address: "4 Vespucci Boulevard", x: -1265.42 }} />
+      <Harness
+        values={{ address: "4 Vespucci Boulevard", mapView: { x: -1265.42 } }}
+      />
     )
 
     validate()
@@ -243,7 +287,7 @@ describe("PropertyStepLocation : la validation", () => {
 
     type(x(), "25000")
 
-    await waitFor(() => expect(values().x).toBe(10000))
+    await waitFor(() => expect(mapView()?.x).toBe(10000))
   })
 })
 
@@ -259,7 +303,7 @@ describe("PropertyStepLocation : l'aperçu de carte", () => {
     await waitFor(() => expect(map()).toHaveTextContent("[[-75,-818]]"))
   })
 
-  test("un clic sur l'aperçu pose le repère : X et Y, arrondis à deux décimales", async () => {
+  test("un clic sur l'aperçu pose le repère : X et Y, tels que la carte les donne, sans arrondi", async () => {
     render(<Harness />)
 
     fireEvent.click(
@@ -267,13 +311,13 @@ describe("PropertyStepLocation : l'aperçu de carte", () => {
     )
 
     await waitFor(() =>
-      expect(values()).toMatchObject({ x: 140.88, y: -301.68 })
+      expect(mapView()).toMatchObject({ x: 140.8761, y: -301.6849 })
     )
-    expect(map()).toHaveTextContent("[[140.88,-301.68]]")
+    expect(map()).toHaveTextContent("[[140.8761,-301.6849]]")
   })
 
   test("« Ouvrir la carte » ouvre la fenêtre « Coordonnées GPS » avec la position du bien", async () => {
-    render(<Harness values={{ x: -1265.42, y: -812.77 }} />)
+    render(<Harness values={{ mapView: { x: -1265.42, y: -812.77 } }} />)
 
     click(screen.getByRole("button", { name: "Ouvrir la carte" }))
 
@@ -285,7 +329,7 @@ describe("PropertyStepLocation : l'aperçu de carte", () => {
     ).toHaveValue("-1265.42")
   })
 
-  test("la position posée dans la fenêtre remplit les deux champs, arrondie à deux décimales", async () => {
+  test("la position posée dans la fenêtre remplit les deux champs, sans arrondi", async () => {
     render(<Harness />)
     click(screen.getByRole("button", { name: "Ouvrir la carte" }))
     const dialog = await screen.findByRole("dialog", {
@@ -298,16 +342,16 @@ describe("PropertyStepLocation : l'aperçu de carte", () => {
     click(within(dialog).getByRole("button", { name: "Valider la position" }))
 
     await waitFor(() =>
-      expect(values()).toMatchObject({ x: 140.88, y: -301.68 })
+      expect(mapView()).toMatchObject({ x: 140.8761, y: -301.6849 })
     )
-    expect(x()).toHaveValue("140.88")
+    expect(x()).toHaveValue("140.876")
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
     )
   })
 
   test("« Annuler » dans la fenêtre ne touche pas au formulaire", async () => {
-    render(<Harness values={{ x: -1265.42, y: -812.77 }} />)
+    render(<Harness values={{ mapView: { x: -1265.42, y: -812.77 } }} />)
     click(screen.getByRole("button", { name: "Ouvrir la carte" }))
     const dialog = await screen.findByRole("dialog", {
       name: "Coordonnées GPS",
@@ -321,7 +365,7 @@ describe("PropertyStepLocation : l'aperçu de carte", () => {
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
     )
-    expect(values()).toMatchObject({ x: -1265.42, y: -812.77 })
+    expect(mapView()).toMatchObject({ x: -1265.42, y: -812.77 })
   })
 })
 
@@ -378,14 +422,19 @@ describe("PropertyStepLocation : l'adresse proposée d'après la position", () =
   })
 })
 
-describe("PropertyStepLocation : la vue de la carte enregistrée (`mapView`)", () => {
-  const WITH_MARKER = { x: -1265.42, y: -812.77 }
+describe("PropertyStepLocation : tout dans `mapView` : repère, centre et zoom", () => {
+  const WITH_MARKER = { mapView: { x: -1265.42, y: -812.77 } }
 
   test("avec un repère, le centrage de départ est enregistré sans toucher la carte", async () => {
     render(<Harness values={WITH_MARKER} />)
 
     await waitFor(() =>
-      expect(values().mapView).toEqual({ x: -1265.42, y: -812.77, zoom: 4 })
+      expect(mapView()).toEqual({
+        x: -1265.42,
+        y: -812.77,
+        center: [-1265.42, -812.77],
+        zoom: 4,
+      })
     )
   })
 
@@ -393,10 +442,10 @@ describe("PropertyStepLocation : la vue de la carte enregistrée (`mapView`)", (
     render(<Harness />)
 
     await waitFor(() => expect(map()).toBeInTheDocument())
-    expect(values().mapView).toBeNull()
+    expect(mapView()).toBeNull()
   })
 
-  test("un déplacement ou un zoom enregistre la vue : centre à deux décimales, et zoom", async () => {
+  test("un déplacement ou un zoom enregistre le centre et le zoom, tels que la carte les renvoie", async () => {
     render(<Harness values={WITH_MARKER} />)
 
     fireEvent.click(
@@ -404,14 +453,26 @@ describe("PropertyStepLocation : la vue de la carte enregistrée (`mapView`)", (
     )
 
     await waitFor(() =>
-      expect(values().mapView).toEqual({ x: -500.43, y: -600.99, zoom: 3 })
+      expect(mapView()).toEqual({
+        x: -1265.42,
+        y: -812.77,
+        center: [-500.4321, -600.9876],
+        zoom: 3,
+      })
     )
   })
 
   test("la vue enregistrée se réaffiche telle quelle : elle est donnée à la carte", () => {
     render(
       <Harness
-        values={{ ...WITH_MARKER, mapView: { x: -900.5, y: -700.25, zoom: 3 } }}
+        values={{
+          mapView: {
+            x: -1265.42,
+            y: -812.77,
+            center: [-900.5, -700.25],
+            zoom: 3,
+          },
+        }}
       />
     )
 
@@ -421,13 +482,22 @@ describe("PropertyStepLocation : la vue de la carte enregistrée (`mapView`)", (
     })
   })
 
-  test("coordonnées retirées : la vue est retirée avec elles", async () => {
+  test("sans repère, aucune vue n'est donnée à la carte, même si le formulaire en garde une", () => {
+    render(
+      <Harness values={{ mapView: { center: [-900.5, -700.25], zoom: 3 } }} />
+    )
+
+    expect(JSON.parse(map().dataset.viewport!)).toBeNull()
+  })
+
+  test("coordonnées retirées : la carte n'est plus recadrée sur l'ancienne vue", async () => {
     render(<Harness values={WITH_MARKER} />)
-    await waitFor(() => expect(values().mapView).not.toBeNull())
+    await waitFor(() => expect(mapView()?.zoom).toBe(4))
 
     type(x(), "")
 
-    await waitFor(() => expect(values().mapView).toBeNull())
+    await waitFor(() => expect(map()).toHaveTextContent("[]"))
+    expect(JSON.parse(map().dataset.viewport!)).toBeNull()
   })
 
   test("coordonnées tapées sur un bien neuf : la vue apparaît, centrée sur le repère", async () => {
@@ -437,8 +507,31 @@ describe("PropertyStepLocation : la vue de la carte enregistrée (`mapView`)", (
     type(y(), "-818")
 
     await waitFor(() =>
-      expect(values().mapView).toMatchObject({ x: -75, y: -818 })
+      expect(mapView()).toEqual({
+        x: -75,
+        y: -818,
+        center: [-75, -818],
+        zoom: 4,
+      })
     )
+  })
+
+  test("le repère se déplace sans écraser la vue, et la vue sans écraser le repère", async () => {
+    render(<Harness values={WITH_MARKER} />)
+    await waitFor(() => expect(mapView()?.center).toEqual([-1265.42, -812.77]))
+
+    fireEvent.click(
+      within(map()).getByRole("button", { name: "Déplacer la carte" })
+    )
+    await waitFor(() => expect(mapView()?.zoom).toBe(3))
+    fireEvent.click(
+      within(map()).getByRole("button", { name: "Cliquer sur la carte" })
+    )
+
+    await waitFor(() =>
+      expect(mapView()).toMatchObject({ x: 140.8761, y: -301.6849 })
+    )
+    expect(mapView()?.zoom).toBeDefined()
   })
 })
 

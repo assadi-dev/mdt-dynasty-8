@@ -34,7 +34,7 @@ export const PROPERTY_STEPS = [
       "description",
     ],
   },
-  { id: "location", fields: ["address", "x", "y", "mapView"] },
+  { id: "location", fields: ["address", "mapView"] },
   {
     id: "commercial",
     fields: [
