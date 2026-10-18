@@ -1,8 +1,14 @@
 "use client"
 
-import { FileTextIcon, FolderOpenIcon, SearchXIcon } from "lucide-react"
+import {
+  FileTextIcon,
+  FolderOpenIcon,
+  SearchXIcon,
+  UploadIcon,
+} from "lucide-react"
 
 import { ListEmpty } from "@/components/shared/ListStates/list-states"
+import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { CLIENT } from "@/constants/client"
 import { CLIENT_CONTRACT } from "@/constants/client-contract"
@@ -61,10 +67,26 @@ function ContractsPanel({ list }: { list: ContractsList }) {
 }
 
 // La vue Documents liste des fichiers : pas de feature de stockage pour l'instant, donc un état vide.
-function DocumentsPanel() {
+// Le bouton or « Ajouter un fichier » est celui de la maquette (le seul de la fiche) ; il est réservé
+// à qui peut modifier le client. Sans stockage, il ne fait rien pour l'instant : l'envoi (Uppy, puis
+// la feature `storage/`) s'y branchera.
+function DocumentsPanel({ canUpdate }: { canUpdate: boolean }) {
+  const { files } = CLIENT.detail
+
   return (
     <div className="flex flex-col gap-4">
-      <SectionTitle>{CLIENT.detail.tabs.documents}</SectionTitle>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SectionTitle>{CLIENT.detail.tabs.documents}</SectionTitle>
+        {canUpdate ? (
+          <Button
+            type="button"
+            className="h-[34px] gap-2 rounded-[10px] px-3.5 text-[13px] font-semibold"
+          >
+            <UploadIcon className="size-[15px]" />
+            {files.addFile}
+          </Button>
+        ) : null}
+      </div>
       <ListEmpty
         icon={FolderOpenIcon}
         title={CLIENT.detail.files.title}
@@ -77,7 +99,13 @@ function DocumentsPanel() {
 // Le panneau de droite de la fiche : les deux onglets, Contrats et Documents (dans l'URL,
 // `?view=`), et le panneau de l'onglet ouvert. Le panneau d'un onglet qu'on quitte est démonté : sa
 // recherche repart de zéro.
-export function ClientDetailTabs({ list }: { list: ContractsList }) {
+export function ClientDetailTabs({
+  list,
+  canUpdate,
+}: {
+  list: ContractsList
+  canUpdate: boolean
+}) {
   return (
     <Tabs
       value={list.view}
@@ -100,7 +128,7 @@ export function ClientDetailTabs({ list }: { list: ContractsList }) {
           {view === "contracts" ? (
             <ContractsPanel list={list} />
           ) : (
-            <DocumentsPanel />
+            <DocumentsPanel canUpdate={canUpdate} />
           )}
         </TabsContent>
       ))}

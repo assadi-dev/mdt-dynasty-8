@@ -26,7 +26,7 @@ vi.mock("@/hooks/use-sign-out", () => ({
   useSignOut: () => ({ signOut: vi.fn(), isSigningOut: false }),
 }))
 vi.mock("@/lib/toaster", () => ({
-  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
+  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() },
 }))
 
 import { DashboardShell } from "@/components/shared/DashboardLayout/components/dashboard-shell"
@@ -267,6 +267,39 @@ describe("onglets et grille bento", () => {
       screen.queryByRole("combobox", { name: "Type de contrat" })
     ).not.toBeInTheDocument()
     expect(screen.queryByText("Page 1 sur 1")).not.toBeInTheDocument()
+  })
+
+  test("Documents : le bouton « Ajouter un fichier » est là et ne fait rien pour l'instant", async () => {
+    renderDetail({ searchParams: "?view=documents" })
+
+    const add = await screen.findByRole("button", {
+      name: "Ajouter un fichier",
+    })
+    click(add)
+
+    // Pas d'envoi tant que le stockage n'existe pas : ni message, ni fenêtre.
+    expect(toast.info).not.toHaveBeenCalled()
+    expect(toast.success).not.toHaveBeenCalled()
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    expect(screen.getByText("Aucun document")).toBeInTheDocument()
+  })
+
+  test("Documents : sans le droit de modifier, pas de bouton d'ajout", async () => {
+    renderDetail({ searchParams: "?view=documents", canUpdate: false })
+
+    await screen.findByText("Aucun document")
+    expect(
+      screen.queryByRole("button", { name: "Ajouter un fichier" })
+    ).not.toBeInTheDocument()
+  })
+
+  test("Contrats : pas de bouton d'ajout de fichier", async () => {
+    renderDetail()
+    await screen.findByRole("heading", { level: 3, name: /Appart Moyen/ })
+
+    expect(
+      screen.queryByRole("button", { name: "Ajouter un fichier" })
+    ).not.toBeInTheDocument()
   })
 
   test("démarre sur la vue de l'URL ; l'ancien `onglet` n'est plus lu", async () => {

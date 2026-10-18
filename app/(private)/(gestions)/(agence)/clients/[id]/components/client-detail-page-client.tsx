@@ -106,7 +106,7 @@ export function ClientDetailPageClient({
           onEdit={openEdit}
           onDelete={openDelete}
         />
-        <ClientDetailTabs list={list} />
+        <ClientDetailTabs list={list} canUpdate={canUpdate} />
       </div>
 
       {showPagination ? (
