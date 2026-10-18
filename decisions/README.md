@@ -24,6 +24,7 @@ Trois dossiers voisins, trois rôles différents :
 | [api-et-requetes.md](api-et-requetes.md) | Données par routes API + TanStack Query : structure des routes, pagination, hooks, services, textes | règles écrites, appliquées à `clients` |
 | [clients.md](clients.md) | Clients de l'agence : champs, suppression douce, CRUD, liste paginée, suppression multiple | schéma, service, routes API, hooks et page en cartes branchés sur l'API réelle |
 | [types-et-categories-de-biens.md](types-et-categories-de-biens.md) | Types de biens (position, visibilité, seed V1) et catégories de biens : nom unique, suppression douce, CRUD, routes, permissions | tables, services, routes API et seed en place ; pas de page ni de hooks |
+| [types-de-transaction.md](types-de-transaction.md) | Types de transaction (nom, valeur décimale négative permise, seed V1) : nom unique, ordre de création, CRUD, routes, permissions | table, service, routes API et seed en place ; valeurs à fournir, pas de page ni de hooks |
 | [modales.md](modales.md) | Fenêtre unique de l'app (`ModalProvider`), contenus formulaire et confirmation, verrou pendant l'envoi | en place, appliquée à `clients` |
 | [medias.md](medias.md) | Table unique des fichiers (clé S3, taille, type) référencée par les entités | table en place, upload à faire |
 | [profil.md](profil.md) | Page « Mon profil » : onglets, données réelles vs simulées, changement d'email et de mot de passe | en place, fiche RH et journal simulés |

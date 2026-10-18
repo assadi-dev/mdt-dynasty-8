@@ -282,7 +282,9 @@ via URL signée ou publique selon que le bien est publié.
   encore fictifs ; mock via `NEXT_PUBLIC_USE_CLIENTS_MOCK=true`) — cf. `decisions/clients.md` et
   `maquette/decisions/bo-clients.md`. Features `property-types` (types de biens, seedés par
   `pnpm db:seed`) et `property-categories` en place côté serveur : tables, services CRUD, routes
-  API ; pas encore de page ni de hooks — cf. `decisions/types-et-categories-de-biens.md`.
+  API ; pas encore de page ni de hooks — cf. `decisions/types-et-categories-de-biens.md`. Même
+  chose pour `transaction-types` (types de transaction, seedés ; valeurs à fournir) — cf.
+  `decisions/types-de-transaction.md`.
 - `.env` a été versionné par le passé : ses secrets sont dans l'historique git et
   doivent être changés si le dépôt a été poussé.
 - Pas encore implémentés : journal d'audit, règle « dernier Admin » (à poser avec les

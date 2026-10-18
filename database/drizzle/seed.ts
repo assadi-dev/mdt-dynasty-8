@@ -1,11 +1,20 @@
-// Seed idempotent : rôles par défaut (Admin, Patron), types de biens par défaut (table
-// jamais remplie seulement) puis, si SEED_ADMIN_EMAIL est défini, le premier compte Admin.
-// Lancer avec `pnpm db:seed` (charge `.env`).
+// Seed idempotent : rôles par défaut (Admin, Patron), types de biens et types de transaction
+// par défaut (table jamais remplie seulement) puis, si SEED_ADMIN_EMAIL est défini, le premier
+// compte Admin. Lancer avec `pnpm db:seed` (charge `.env`).
 import { db } from "@/db"
 import { AccountsServicesImpl } from "@/features/accounts/services"
 import { PropertyTypesServicesImpl } from "@/features/property-types/services"
 import { RolesServicesImpl } from "@/features/roles/services"
+import { TransactionTypesServicesImpl } from "@/features/transaction-types/services"
 import { splitFullName } from "@/lib/full-name"
+
+function logSeeded(label: string, created: unknown[]) {
+  console.log(
+    created.length > 0
+      ? `${label} créés : ${created.length}.`
+      : `${label} déjà présents : rien à créer.`
+  )
+}
 
 async function main() {
   const { admin, patron } = await RolesServicesImpl.seedDefaults()
@@ -13,11 +22,10 @@ async function main() {
     `Rôles prêts : ${admin.name} (rang ${admin.rank}), ${patron.name} (rang ${patron.rank}).`
   )
 
-  const propertyTypes = await PropertyTypesServicesImpl.seedDefaults()
-  console.log(
-    propertyTypes.length > 0
-      ? `Types de biens créés : ${propertyTypes.length}.`
-      : "Types de biens déjà présents : rien à créer."
+  logSeeded("Types de biens", await PropertyTypesServicesImpl.seedDefaults())
+  logSeeded(
+    "Types de transaction",
+    await TransactionTypesServicesImpl.seedDefaults()
   )
 
   const email = process.env.SEED_ADMIN_EMAIL

@@ -50,6 +50,13 @@
       "when": 1792332280429,
       "tag": "0006_property_types_categories",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1792333952736,
+      "tag": "0007_transaction_types",
+      "breakpoints": true
     }
   ]
 }
