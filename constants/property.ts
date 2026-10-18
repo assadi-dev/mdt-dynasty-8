@@ -118,7 +118,13 @@ export const PROPERTY = {
       "Affiché sur la fiche publique du catalogue. Rédaction en ligne, sans quitter l'étape.",
     write: "Rédiger",
     edit: "Modifier",
-    done: "Terminer",
+    // La fenêtre de rédaction ouverte par « Rédiger » / « Modifier ».
+    descriptionModal: {
+      title: "Texte de présentation",
+      description: "Affiché sur la fiche publique du catalogue.",
+      label: "Texte de présentation du bien",
+      confirm: "Valider",
+    },
   },
   dialog: {
     deleteTitle: "Supprimer ce bien ?",

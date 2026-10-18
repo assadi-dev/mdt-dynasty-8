@@ -62,7 +62,7 @@ le fil d'Ariane de son shell, « Gestion de l'entreprise › Biens › … ».)
   (110 px, contour `bo-accent`) ; sans cela, rien n'est réservé.
 - **DESCRIPTION** : « Texte de présentation » (« Affiché sur la fiche publique du catalogue. Rédaction
   en ligne, sans quitter l'étape. ») et le bouton **« Rédiger »** (contour, icône `pen-line`). Seul
-  l'état fermé est dessiné ; l'état ouvert (rédaction en ligne) est à déduire.
+  l'état fermé est dessiné ; ce que fait le bouton est décidé hors maquette (voir plus bas).
 
 ## Étape 2 — Adresse et localisation (`v1Nxv`, `orKZW`)
 
@@ -130,3 +130,5 @@ faites ; étapes 2, 3, 4 à venir. Détail et choix dans `decisions/biens.md`.
 - **Type de propriété et catégorie sont des combobox** (champ de saisie qui filtre la liste), pas des
   listes déroulantes simples comme le dessine la maquette (chevron seul). Le champ reste de la même
   taille (40 px, fond `bo-bg`).
+- **« Rédiger » ouvre une fenêtre** avec une zone de texte de 5 lignes, sans redimensionnement. C'est
+  provisoire : un éditeur de texte riche (markdown) la remplacera.

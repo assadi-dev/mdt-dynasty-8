@@ -36,7 +36,7 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes et étape 1
   entrent par un fondu ; le libellé du bouton principal change par un fondu. Sous
   `prefers-reduced-motion`, il ne reste que les fondus (`MotionConfig`).
 - **Champs : étape par étape.** **Étape 1 « Le bien » faite** (nom, type de propriété, accroche et son
-  compteur, meublé, coffre de stockage et sa capacité, description rédigée en ligne). Les étapes 2, 3
+  compteur, meublé, coffre de stockage et sa capacité, description rédigée dans une fenêtre). Les étapes 2, 3
   et 4 montrent un contenu provisoire (`PropertyStepPlaceholder`) : en création on peut remplir
   l'étape 1 puis parcourir les suivantes, mais **l'enregistrement final échouera** tant que l'adresse,
   les prix et les photos n'ont pas leurs champs.
@@ -81,9 +81,17 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes et étape 1
 
 ## Choix faits faute de précision dans la maquette (à confirmer)
 
-- **« Rédiger » ouvert** : la maquette ne dessine que l'état fermé. Ouvert, la zone de texte se déplie
-  sous la ligne et le bouton devient « Terminer » ; refermé avec un texte, le bouton dit « Modifier »
-  et le texte s'aperçoit sur deux lignes. Texte brut, 2 000 caractères au plus.
+- **« Rédiger » ouvre une fenêtre** (décision du 18/10/2026, à la place de la rédaction dépliée sous la
+  ligne que j'avais déduite : la maquette ne dessine que l'état fermé). `PropertyDescriptionModal`
+  (`components/modal/`, ouverte par le `ModalProvider`, `size: "lg"`, `disablePointerDismissal`) porte
+  une **zone de texte de 5 lignes, sans redimensionnement** (`rows={5}`, `resize-none`,
+  `field-sizing-fixed` : le `Textarea` de shadcn grandit sinon avec son contenu), 2 000 caractères au
+  plus. C'est un **brouillon** : « Valider » le remet au formulaire et ferme, « Annuler », la croix ou
+  Échap l'abandonnent, un clic à côté ne ferme pas. Le bouton dit « Rédiger » (« Modifier » avec un
+  texte, qui s'aperçoit sur deux lignes sous la ligne). **PROVISOIRE** : un éditeur de texte riche
+  prenant en charge le **markdown** la remplacera ; seul `PropertyDescriptionModal` change (la page
+  lui donne `initialValue` et reçoit `onSave`). Le texte est aujourd'hui du texte brut, sans rendu.
+  Conséquence : `PropertyForm` doit être sous un `ModalProvider` (toujours vrai dans l'app).
 - **Mode de commercialisation par défaut : « Location et vente »** (les deux prix, comme la V1).
 - **Prix et capacité du coffre : au moins 1** (un prix de 0 est refusé, « gratuit » et « non concerné »
   se confondraient).

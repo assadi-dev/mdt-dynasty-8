@@ -8,12 +8,15 @@ import {
 } from "@testing-library/react"
 import { beforeEach, describe, expect, test, vi } from "vitest"
 
+import { ModalProvider } from "@/components/shared/Modals/modal-provider"
 import type { Property } from "@/features/properties/dto/schema"
 import { toast } from "@/lib/toaster"
 
 import { PropertyForm } from "../components/form/property-form"
 import { PropertiesMock } from "../mocks/properties.mock"
 
+// Le `ModalProvider` ferme sa fenêtre quand la route change : il lit le chemin courant.
+vi.mock("next/navigation", () => ({ usePathname: () => "/properties/editor" }))
 vi.mock("@/lib/toaster", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
 }))
@@ -31,11 +34,14 @@ function setup(property?: Property) {
   })
   const view = render(
     <QueryClientProvider client={queryClient}>
-      <PropertyForm
-        property={property}
-        onSuccess={onSuccess}
-        onStepChange={onStepChange}
-      />
+      {/* La description se rédige dans la fenêtre unique de l'app. */}
+      <ModalProvider>
+        <PropertyForm
+          property={property}
+          onSuccess={onSuccess}
+          onStepChange={onStepChange}
+        />
+      </ModalProvider>
     </QueryClientProvider>
   )
   return { onSuccess, onStepChange, ...view }

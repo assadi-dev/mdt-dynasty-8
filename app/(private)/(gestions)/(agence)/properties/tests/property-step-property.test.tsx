@@ -15,9 +15,14 @@ import {
   type CreatePropertyDto,
 } from "@/features/properties/dto/schema"
 
+import { ModalProvider } from "@/components/shared/Modals/modal-provider"
+
 import { PropertyStepProperty } from "../components/form/steps/property-step-property"
 import { EMPTY_PROPERTY } from "../hooks/use-property-form"
 import { PROPERTY_STEPS } from "../types/property-step"
+
+// Le `ModalProvider` ferme sa fenêtre quand la route change : il lit le chemin courant.
+vi.mock("next/navigation", () => ({ usePathname: () => "/properties/editor" }))
 
 const TYPES = [
   { value: "type-apartment", label: "Appartement" },
@@ -69,7 +74,8 @@ function Harness({
   })
   const watched = useWatch({ control: form.control })
   return (
-    <>
+    // La description se rédige dans la fenêtre unique de l'app.
+    <ModalProvider>
       <PropertyStepProperty
         control={form.control}
         typeOptions={TYPES}
@@ -89,7 +95,7 @@ function Harness({
         Valider l&apos;étape
       </button>
       <output data-testid="values">{JSON.stringify(watched)}</output>
-    </>
+    </ModalProvider>
   )
 }
 
@@ -429,10 +435,13 @@ describe("PropertyStepProperty : la validation de l'étape", () => {
   })
 })
 
-describe("PropertyStepProperty : la description, rédigée en ligne", () => {
+describe("PropertyStepProperty : la description, rédigée dans une fenêtre", () => {
   const writeButton = () => screen.getByRole("button", { name: "Rédiger" })
+  const dialog = () => screen.findByRole("dialog")
+  const textarea = () =>
+    screen.getByRole("textbox", { name: "Texte de présentation du bien" })
 
-  test("fermée : le titre, l'explication et « Rédiger », sans zone de texte", () => {
+  test("fermée : le titre, l'explication et « Rédiger », sans fenêtre", () => {
     render(<Harness />)
 
     expect(screen.getByText("Texte de présentation")).toBeInTheDocument()
@@ -441,76 +450,97 @@ describe("PropertyStepProperty : la description, rédigée en ligne", () => {
         "Affiché sur la fiche publique du catalogue. Rédaction en ligne, sans quitter l'étape."
       )
     ).toBeInTheDocument()
-    expect(writeButton()).toHaveAttribute("aria-expanded", "false")
-    expect(
-      screen.queryByRole("textbox", { name: "Texte de présentation" })
-    ).not.toBeInTheDocument()
+    expect(writeButton()).toHaveAttribute("aria-haspopup", "dialog")
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
   })
 
-  test("« Rédiger » déplie la zone de texte et devient « Terminer »", async () => {
+  test("« Rédiger » ouvre une fenêtre avec une zone de texte vide", async () => {
     render(<Harness />)
 
     fireEvent.click(writeButton())
 
-    // La zone se déplie par une animation : on attend qu'elle soit visible.
-    const textarea = await screen.findByRole("textbox", {
-      name: "Texte de présentation",
-    })
-    await waitFor(() => expect(textarea).toBeVisible())
-    const done = screen.getByRole("button", { name: "Terminer" })
-    expect(done).toHaveAttribute("aria-expanded", "true")
+    const modal = await dialog()
     expect(
-      screen.queryByRole("button", { name: "Rédiger" })
-    ).not.toBeInTheDocument()
+      within(modal).getByRole("heading", { name: "Texte de présentation" })
+    ).toBeInTheDocument()
+    expect(textarea()).toHaveValue("")
   })
 
-  test("le texte saisi est enregistré, la zone limitée à 2000 caractères", async () => {
+  test("la fenêtre porte le texte existant", async () => {
+    render(<Harness values={{ description: "Texte existant." }} />)
+
+    fireEvent.click(screen.getByRole("button", { name: "Modifier" }))
+
+    await dialog()
+    expect(textarea()).toHaveValue("Texte existant.")
+  })
+
+  test("« Valider » met le texte dans le formulaire, ferme la fenêtre et le bouton dit « Modifier »", async () => {
     render(<Harness />)
     fireEvent.click(writeButton())
+    const modal = await dialog()
 
-    const textarea = await screen.findByRole("textbox", {
-      name: "Texte de présentation",
-    })
-    fireEvent.change(textarea, { target: { value: "Villa contemporaine." } })
+    fireEvent.change(textarea(), { target: { value: "Villa contemporaine." } })
+    // Rien n'est enregistré tant qu'on n'a pas validé : le texte n'est qu'un brouillon.
+    expect(values().description).toBe("")
+    click(within(modal).getByRole("button", { name: "Valider" }))
 
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    )
     expect(values().description).toBe("Villa contemporaine.")
-    expect(textarea).toHaveAttribute("maxlength", "2000")
-  })
-
-  test("« Terminer » referme : le bouton dit « Modifier » et le texte s'aperçoit", async () => {
-    render(<Harness />)
-    fireEvent.click(writeButton())
-    fireEvent.change(
-      await screen.findByRole("textbox", { name: "Texte de présentation" }),
-      { target: { value: "Villa contemporaine." } }
-    )
-
-    fireEvent.click(screen.getByRole("button", { name: "Terminer" }))
-
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("textbox", { name: "Texte de présentation" })
-      ).not.toBeInTheDocument()
-    )
     expect(screen.getByRole("button", { name: "Modifier" })).toBeInTheDocument()
-    expect(await screen.findByText("Villa contemporaine.")).toBeInTheDocument()
+    // Le texte s'aperçoit sous la ligne.
+    expect(screen.getByText("Villa contemporaine.")).toBeInTheDocument()
   })
 
-  test("sans texte, refermer redonne « Rédiger » et n'aperçoit rien", async () => {
-    render(<Harness />)
-    fireEvent.click(writeButton())
-    await screen.findByRole("textbox", { name: "Texte de présentation" })
+  test("« Annuler » abandonne le brouillon : le formulaire n'est pas touché", async () => {
+    render(<Harness values={{ description: "Texte existant." }} />)
+    fireEvent.click(screen.getByRole("button", { name: "Modifier" }))
+    const modal = await dialog()
 
-    fireEvent.click(screen.getByRole("button", { name: "Terminer" }))
+    fireEvent.change(textarea(), { target: { value: "Autre texte." } })
+    click(within(modal).getByRole("button", { name: "Annuler" }))
 
     await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: "Rédiger" })
-      ).toBeInTheDocument()
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
     )
+    expect(values().description).toBe("Texte existant.")
   })
 
-  test("un bien qui a déjà une description propose « Modifier » dès l'ouverture", () => {
+  test("rouvrir la fenêtre repart du texte du formulaire, pas d'un brouillon abandonné", async () => {
+    render(<Harness />)
+    fireEvent.click(writeButton())
+    const modal = await dialog()
+    fireEvent.change(textarea(), { target: { value: "Brouillon perdu." } })
+    click(within(modal).getByRole("button", { name: "Annuler" }))
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    )
+
+    fireEvent.click(writeButton())
+
+    await dialog()
+    expect(textarea()).toHaveValue("")
+  })
+
+  test("vider le texte et valider retire la description : « Rédiger » revient", async () => {
+    render(<Harness values={{ description: "Texte existant." }} />)
+    fireEvent.click(screen.getByRole("button", { name: "Modifier" }))
+    const modal = await dialog()
+
+    fireEvent.change(textarea(), { target: { value: "" } })
+    click(within(modal).getByRole("button", { name: "Valider" }))
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    )
+    expect(values().description).toBe("")
+    expect(screen.getByRole("button", { name: "Rédiger" })).toBeInTheDocument()
+    expect(screen.queryByText("Texte existant.")).not.toBeInTheDocument()
+  })
+
+  test("un bien qui a déjà une description propose « Modifier » et en montre l'aperçu", () => {
     render(<Harness values={{ description: "Texte existant." }} />)
 
     expect(screen.getByRole("button", { name: "Modifier" })).toBeInTheDocument()
