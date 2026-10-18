@@ -258,7 +258,7 @@ réutilise les hooks, services et fenêtres de la page de la liste : `useFetch<R
 - **Modifier** : la fenêtre du formulaire ; la fiche se met à jour par l'invalidation de `detail(id)`.
   **Supprimer** : la fenêtre de confirmation, puis retour à la liste (`router.push`) ; la page passe en
   squelette en attendant (la fiche supprimée est oubliée du cache, la recharger afficherait un 404).
-- **Onglets** dans l'URL (`?onglet=`, nuqs) ; changer d'onglet repart d'une liste neuve.
+- **Onglets** dans l'URL (`?view=`, nuqs) ; changer d'onglet repart d'une liste neuve.
 - Les listes d'une autre ressource affichées sur la fiche (contrats d'un client) ont leurs propres
   clés (racine à part : `CLIENT_CONTRACTS`), pour qu'une modification du client ne les recharge pas.
 
