@@ -43714,7 +43714,7 @@
       "name": "BO Clients V4 - Cards",
       "clip": true,
       "width": 1440,
-      "height": 559,
+      "height": 586,
       "fill": "$bo-bg",
       "children": [
         {
@@ -44669,7 +44669,7 @@
                             {
                               "type": "frame",
                               "id": "fxdc3",
-                              "name": "Meta Row",
+                              "name": "Phone Row",
                               "gap": 6,
                               "alignItems": "center",
                               "children": [
@@ -44692,17 +44692,16 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "w8DAUR",
-                                  "name": "Dot Sep",
-                                  "fill": "$bo-muted",
-                                  "content": "•",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "sJKV8",
+                              "name": "Counts Row",
+                              "gap": 6,
+                              "alignItems": "center",
+                              "children": [
                                 {
                                   "type": "icon",
                                   "id": "c5szP5",
@@ -44719,6 +44718,36 @@
                                   "name": "Biens",
                                   "fill": "$bo-muted",
                                   "content": "3 contrats",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "n9kxB",
+                                  "name": "Dot Sep 2",
+                                  "fill": "$bo-muted",
+                                  "content": "•",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "icon",
+                                  "id": "i6Cg4",
+                                  "name": "Documents Icon",
+                                  "width": 12,
+                                  "height": 12,
+                                  "icon": "folder",
+                                  "library": "lucide",
+                                  "fill": "$bo-muted"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "g3mWWL",
+                                  "name": "Documents",
+                                  "fill": "$bo-muted",
+                                  "content": "4 documents",
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
@@ -44834,7 +44863,7 @@
                             {
                               "type": "frame",
                               "id": "muhsd",
-                              "name": "Meta Row",
+                              "name": "Phone Row",
                               "gap": 6,
                               "alignItems": "center",
                               "children": [
@@ -44857,17 +44886,16 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "G3lWg2",
-                                  "name": "Dot Sep",
-                                  "fill": "$bo-muted",
-                                  "content": "•",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "kpXXU",
+                              "name": "Counts Row",
+                              "gap": 6,
+                              "alignItems": "center",
+                              "children": [
                                 {
                                   "type": "icon",
                                   "id": "o5nh26",
@@ -44884,6 +44912,36 @@
                                   "name": "Biens",
                                   "fill": "$bo-muted",
                                   "content": "1 contrat",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "n5Mxl",
+                                  "name": "Dot Sep 2",
+                                  "fill": "$bo-muted",
+                                  "content": "•",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "icon",
+                                  "id": "e91Sp9",
+                                  "name": "Documents Icon",
+                                  "width": 12,
+                                  "height": 12,
+                                  "icon": "folder",
+                                  "library": "lucide",
+                                  "fill": "$bo-muted"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "epvp9",
+                                  "name": "Documents",
+                                  "fill": "$bo-muted",
+                                  "content": "1 document",
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
@@ -44999,7 +45057,7 @@
                             {
                               "type": "frame",
                               "id": "sMPqV",
-                              "name": "Meta Row",
+                              "name": "Phone Row",
                               "gap": 6,
                               "alignItems": "center",
                               "children": [
@@ -45022,17 +45080,16 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "l8eEi7",
-                                  "name": "Dot Sep",
-                                  "fill": "$bo-muted",
-                                  "content": "•",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "mgjha",
+                              "name": "Counts Row",
+                              "gap": 6,
+                              "alignItems": "center",
+                              "children": [
                                 {
                                   "type": "icon",
                                   "id": "ydD5V",
@@ -45049,6 +45106,36 @@
                                   "name": "Biens",
                                   "fill": "$bo-muted",
                                   "content": "2 contrats",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "NPJQL",
+                                  "name": "Dot Sep 2",
+                                  "fill": "$bo-muted",
+                                  "content": "•",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "icon",
+                                  "id": "nKrQW",
+                                  "name": "Documents Icon",
+                                  "width": 12,
+                                  "height": 12,
+                                  "icon": "folder",
+                                  "library": "lucide",
+                                  "fill": "$bo-muted"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "G1TUs",
+                                  "name": "Documents",
+                                  "fill": "$bo-muted",
+                                  "content": "2 documents",
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
@@ -45173,7 +45260,7 @@
                             {
                               "type": "frame",
                               "id": "l1AZ9",
-                              "name": "Meta Row",
+                              "name": "Phone Row",
                               "gap": 6,
                               "alignItems": "center",
                               "children": [
@@ -45196,17 +45283,16 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "OBNIg",
-                                  "name": "Dot Sep",
-                                  "fill": "$bo-muted",
-                                  "content": "•",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "a0ThIT",
+                              "name": "Counts Row",
+                              "gap": 6,
+                              "alignItems": "center",
+                              "children": [
                                 {
                                   "type": "icon",
                                   "id": "fz0bA",
@@ -45223,6 +45309,36 @@
                                   "name": "Biens",
                                   "fill": "$bo-muted",
                                   "content": "0 contrats",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "LcSzX",
+                                  "name": "Dot Sep 2",
+                                  "fill": "$bo-muted",
+                                  "content": "•",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "icon",
+                                  "id": "j1Ru9",
+                                  "name": "Documents Icon",
+                                  "width": 12,
+                                  "height": 12,
+                                  "icon": "folder",
+                                  "library": "lucide",
+                                  "fill": "$bo-muted"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "o8hra",
+                                  "name": "Documents",
+                                  "fill": "$bo-muted",
+                                  "content": "0 documents",
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
@@ -45338,7 +45454,7 @@
                             {
                               "type": "frame",
                               "id": "Wuxhm",
-                              "name": "Meta Row",
+                              "name": "Phone Row",
                               "gap": 6,
                               "alignItems": "center",
                               "children": [
@@ -45361,17 +45477,16 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "bfrgs",
-                                  "name": "Dot Sep",
-                                  "fill": "$bo-muted",
-                                  "content": "•",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "cDiqf",
+                              "name": "Counts Row",
+                              "gap": 6,
+                              "alignItems": "center",
+                              "children": [
                                 {
                                   "type": "icon",
                                   "id": "PoO9Z",
@@ -45388,6 +45503,36 @@
                                   "name": "Biens",
                                   "fill": "$bo-muted",
                                   "content": "4 contrats",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "A0IxqM",
+                                  "name": "Dot Sep 2",
+                                  "fill": "$bo-muted",
+                                  "content": "•",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "icon",
+                                  "id": "Wqmjq",
+                                  "name": "Documents Icon",
+                                  "width": 12,
+                                  "height": 12,
+                                  "icon": "folder",
+                                  "library": "lucide",
+                                  "fill": "$bo-muted"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "MOWeV",
+                                  "name": "Documents",
+                                  "fill": "$bo-muted",
+                                  "content": "3 documents",
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
@@ -45503,7 +45648,7 @@
                             {
                               "type": "frame",
                               "id": "aFlvg",
-                              "name": "Meta Row",
+                              "name": "Phone Row",
                               "gap": 6,
                               "alignItems": "center",
                               "children": [
@@ -45526,17 +45671,16 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "JzB07",
-                                  "name": "Dot Sep",
-                                  "fill": "$bo-muted",
-                                  "content": "•",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "OPu4D",
+                              "name": "Counts Row",
+                              "gap": 6,
+                              "alignItems": "center",
+                              "children": [
                                 {
                                   "type": "icon",
                                   "id": "m0QLAX",
@@ -45553,6 +45697,36 @@
                                   "name": "Biens",
                                   "fill": "$bo-muted",
                                   "content": "1 contrat",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "oy2En",
+                                  "name": "Dot Sep 2",
+                                  "fill": "$bo-muted",
+                                  "content": "•",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "icon",
+                                  "id": "hTLqf",
+                                  "name": "Documents Icon",
+                                  "width": 12,
+                                  "height": 12,
+                                  "icon": "folder",
+                                  "library": "lucide",
+                                  "fill": "$bo-muted"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "LtQ6X",
+                                  "name": "Documents",
+                                  "fill": "$bo-muted",
+                                  "content": "1 document",
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
@@ -45677,7 +45851,7 @@
                             {
                               "type": "frame",
                               "id": "Jpnkg",
-                              "name": "Meta Row",
+                              "name": "Phone Row",
                               "gap": 6,
                               "alignItems": "center",
                               "children": [
@@ -45700,17 +45874,16 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "P6JL3r",
-                                  "name": "Dot Sep",
-                                  "fill": "$bo-muted",
-                                  "content": "•",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "SNMPS",
+                              "name": "Counts Row",
+                              "gap": 6,
+                              "alignItems": "center",
+                              "children": [
                                 {
                                   "type": "icon",
                                   "id": "b0hxCR",
@@ -45727,6 +45900,36 @@
                                   "name": "Biens",
                                   "fill": "$bo-muted",
                                   "content": "2 contrats",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "yJNRq",
+                                  "name": "Dot Sep 2",
+                                  "fill": "$bo-muted",
+                                  "content": "•",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "icon",
+                                  "id": "uuJaW",
+                                  "name": "Documents Icon",
+                                  "width": 12,
+                                  "height": 12,
+                                  "icon": "folder",
+                                  "library": "lucide",
+                                  "fill": "$bo-muted"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "DwCSJ",
+                                  "name": "Documents",
+                                  "fill": "$bo-muted",
+                                  "content": "0 documents",
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
@@ -45842,7 +46045,7 @@
                             {
                               "type": "frame",
                               "id": "s5FYFf",
-                              "name": "Meta Row",
+                              "name": "Phone Row",
                               "gap": 6,
                               "alignItems": "center",
                               "children": [
@@ -45865,17 +46068,16 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "l3lqI",
-                                  "name": "Dot Sep",
-                                  "fill": "$bo-muted",
-                                  "content": "•",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "csNSN",
+                              "name": "Counts Row",
+                              "gap": 6,
+                              "alignItems": "center",
+                              "children": [
                                 {
                                   "type": "icon",
                                   "id": "BArvc",
@@ -45892,6 +46094,36 @@
                                   "name": "Biens",
                                   "fill": "$bo-muted",
                                   "content": "1 contrat",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "C1pf1",
+                                  "name": "Dot Sep 2",
+                                  "fill": "$bo-muted",
+                                  "content": "•",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "icon",
+                                  "id": "R6b6F",
+                                  "name": "Documents Icon",
+                                  "width": 12,
+                                  "height": 12,
+                                  "icon": "folder",
+                                  "library": "lucide",
+                                  "fill": "$bo-muted"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "ivpYg",
+                                  "name": "Documents",
+                                  "fill": "$bo-muted",
+                                  "content": "2 documents",
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
@@ -46007,7 +46239,7 @@
                             {
                               "type": "frame",
                               "id": "yudkU",
-                              "name": "Meta Row",
+                              "name": "Phone Row",
                               "gap": 6,
                               "alignItems": "center",
                               "children": [
@@ -46030,17 +46262,16 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "WPqrn",
-                                  "name": "Dot Sep",
-                                  "fill": "$bo-muted",
-                                  "content": "•",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "T08Iw",
+                              "name": "Counts Row",
+                              "gap": 6,
+                              "alignItems": "center",
+                              "children": [
                                 {
                                   "type": "icon",
                                   "id": "fLnSC",
@@ -46057,6 +46288,36 @@
                                   "name": "Biens",
                                   "fill": "$bo-muted",
                                   "content": "3 contrats",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "ESp9q",
+                                  "name": "Dot Sep 2",
+                                  "fill": "$bo-muted",
+                                  "content": "•",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "icon",
+                                  "id": "RaaAB",
+                                  "name": "Documents Icon",
+                                  "width": 12,
+                                  "height": 12,
+                                  "icon": "folder",
+                                  "library": "lucide",
+                                  "fill": "$bo-muted"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "xUjYQ",
+                                  "name": "Documents",
+                                  "fill": "$bo-muted",
+                                  "content": "3 documents",
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
@@ -46287,7 +46548,7 @@
       "name": "BO Clients V4 - Cards (Sélection active)",
       "clip": true,
       "width": 1440,
-      "height": 634,
+      "height": 661,
       "fill": "$bo-bg",
       "children": [
         {
@@ -47411,7 +47672,7 @@
                             {
                               "type": "frame",
                               "id": "xaS13",
-                              "name": "Meta Row",
+                              "name": "Phone Row",
                               "gap": 6,
                               "alignItems": "center",
                               "children": [
@@ -47434,17 +47695,16 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "w0BN09",
-                                  "name": "Dot Sep",
-                                  "fill": "$bo-muted",
-                                  "content": "•",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "fudQ4",
+                              "name": "Counts Row",
+                              "gap": 6,
+                              "alignItems": "center",
+                              "children": [
                                 {
                                   "type": "icon",
                                   "id": "XIOLY",
@@ -47461,6 +47721,36 @@
                                   "name": "Biens",
                                   "fill": "$bo-muted",
                                   "content": "3 contrats",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "v3WgQO",
+                                  "name": "Dot Sep 2",
+                                  "fill": "$bo-muted",
+                                  "content": "•",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "icon",
+                                  "id": "eM4fD",
+                                  "name": "Documents Icon",
+                                  "width": 12,
+                                  "height": 12,
+                                  "icon": "folder",
+                                  "library": "lucide",
+                                  "fill": "$bo-muted"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "W8vIa",
+                                  "name": "Documents",
+                                  "fill": "$bo-muted",
+                                  "content": "4 documents",
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
@@ -47589,7 +47879,7 @@
                             {
                               "type": "frame",
                               "id": "d2Whz",
-                              "name": "Meta Row",
+                              "name": "Phone Row",
                               "gap": 6,
                               "alignItems": "center",
                               "children": [
@@ -47612,17 +47902,16 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "a4WUPv",
-                                  "name": "Dot Sep",
-                                  "fill": "$bo-muted",
-                                  "content": "•",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "g6B7K",
+                              "name": "Counts Row",
+                              "gap": 6,
+                              "alignItems": "center",
+                              "children": [
                                 {
                                   "type": "icon",
                                   "id": "EqQ2S",
@@ -47639,6 +47928,36 @@
                                   "name": "Biens",
                                   "fill": "$bo-muted",
                                   "content": "1 contrat",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "uywbF",
+                                  "name": "Dot Sep 2",
+                                  "fill": "$bo-muted",
+                                  "content": "•",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "icon",
+                                  "id": "ID4pU",
+                                  "name": "Documents Icon",
+                                  "width": 12,
+                                  "height": 12,
+                                  "icon": "folder",
+                                  "library": "lucide",
+                                  "fill": "$bo-muted"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "yZm9M",
+                                  "name": "Documents",
+                                  "fill": "$bo-muted",
+                                  "content": "1 document",
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
@@ -47779,7 +48098,7 @@
                             {
                               "type": "frame",
                               "id": "Pgcxr",
-                              "name": "Meta Row",
+                              "name": "Phone Row",
                               "gap": 6,
                               "alignItems": "center",
                               "children": [
@@ -47802,17 +48121,16 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "Y2V8b",
-                                  "name": "Dot Sep",
-                                  "fill": "$bo-muted",
-                                  "content": "•",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "y7ECmS",
+                              "name": "Counts Row",
+                              "gap": 6,
+                              "alignItems": "center",
+                              "children": [
                                 {
                                   "type": "icon",
                                   "id": "bMlOE",
@@ -47829,6 +48147,36 @@
                                   "name": "Biens",
                                   "fill": "$bo-muted",
                                   "content": "2 contrats",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "lsOV7",
+                                  "name": "Dot Sep 2",
+                                  "fill": "$bo-muted",
+                                  "content": "•",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "icon",
+                                  "id": "t8Q921",
+                                  "name": "Documents Icon",
+                                  "width": 12,
+                                  "height": 12,
+                                  "icon": "folder",
+                                  "library": "lucide",
+                                  "fill": "$bo-muted"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "r6Vt2E",
+                                  "name": "Documents",
+                                  "fill": "$bo-muted",
+                                  "content": "2 documents",
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
@@ -47966,7 +48314,7 @@
                             {
                               "type": "frame",
                               "id": "Mr2yX",
-                              "name": "Meta Row",
+                              "name": "Phone Row",
                               "gap": 6,
                               "alignItems": "center",
                               "children": [
@@ -47989,17 +48337,16 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "w3ywb",
-                                  "name": "Dot Sep",
-                                  "fill": "$bo-muted",
-                                  "content": "•",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "enXW0",
+                              "name": "Counts Row",
+                              "gap": 6,
+                              "alignItems": "center",
+                              "children": [
                                 {
                                   "type": "icon",
                                   "id": "zGX5j",
@@ -48016,6 +48363,36 @@
                                   "name": "Biens",
                                   "fill": "$bo-muted",
                                   "content": "0 contrats",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "QR7g2",
+                                  "name": "Dot Sep 2",
+                                  "fill": "$bo-muted",
+                                  "content": "•",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "icon",
+                                  "id": "X91jg8",
+                                  "name": "Documents Icon",
+                                  "width": 12,
+                                  "height": 12,
+                                  "icon": "folder",
+                                  "library": "lucide",
+                                  "fill": "$bo-muted"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "EzN3b",
+                                  "name": "Documents",
+                                  "fill": "$bo-muted",
+                                  "content": "0 documents",
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
@@ -48144,7 +48521,7 @@
                             {
                               "type": "frame",
                               "id": "o8sSKq",
-                              "name": "Meta Row",
+                              "name": "Phone Row",
                               "gap": 6,
                               "alignItems": "center",
                               "children": [
@@ -48167,17 +48544,16 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "O3AMx4",
-                                  "name": "Dot Sep",
-                                  "fill": "$bo-muted",
-                                  "content": "•",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "h3FLQ",
+                              "name": "Counts Row",
+                              "gap": 6,
+                              "alignItems": "center",
+                              "children": [
                                 {
                                   "type": "icon",
                                   "id": "G3nSMY",
@@ -48194,6 +48570,36 @@
                                   "name": "Biens",
                                   "fill": "$bo-muted",
                                   "content": "4 contrats",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "HnG00",
+                                  "name": "Dot Sep 2",
+                                  "fill": "$bo-muted",
+                                  "content": "•",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "icon",
+                                  "id": "HsCfB",
+                                  "name": "Documents Icon",
+                                  "width": 12,
+                                  "height": 12,
+                                  "icon": "folder",
+                                  "library": "lucide",
+                                  "fill": "$bo-muted"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "efUSd",
+                                  "name": "Documents",
+                                  "fill": "$bo-muted",
+                                  "content": "3 documents",
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
@@ -48322,7 +48728,7 @@
                             {
                               "type": "frame",
                               "id": "l3aU9",
-                              "name": "Meta Row",
+                              "name": "Phone Row",
                               "gap": 6,
                               "alignItems": "center",
                               "children": [
@@ -48345,17 +48751,16 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "a5urc0",
-                                  "name": "Dot Sep",
-                                  "fill": "$bo-muted",
-                                  "content": "•",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "HMyLD",
+                              "name": "Counts Row",
+                              "gap": 6,
+                              "alignItems": "center",
+                              "children": [
                                 {
                                   "type": "icon",
                                   "id": "qBWOw",
@@ -48372,6 +48777,36 @@
                                   "name": "Biens",
                                   "fill": "$bo-muted",
                                   "content": "1 contrat",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "gz2JA",
+                                  "name": "Dot Sep 2",
+                                  "fill": "$bo-muted",
+                                  "content": "•",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "icon",
+                                  "id": "e0VXBP",
+                                  "name": "Documents Icon",
+                                  "width": 12,
+                                  "height": 12,
+                                  "icon": "folder",
+                                  "library": "lucide",
+                                  "fill": "$bo-muted"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "saW1M",
+                                  "name": "Documents",
+                                  "fill": "$bo-muted",
+                                  "content": "1 document",
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
@@ -48509,7 +48944,7 @@
                             {
                               "type": "frame",
                               "id": "Mksvx",
-                              "name": "Meta Row",
+                              "name": "Phone Row",
                               "gap": 6,
                               "alignItems": "center",
                               "children": [
@@ -48532,17 +48967,16 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "oBbRK",
-                                  "name": "Dot Sep",
-                                  "fill": "$bo-muted",
-                                  "content": "•",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "eaUwx",
+                              "name": "Counts Row",
+                              "gap": 6,
+                              "alignItems": "center",
+                              "children": [
                                 {
                                   "type": "icon",
                                   "id": "MkS83",
@@ -48559,6 +48993,36 @@
                                   "name": "Biens",
                                   "fill": "$bo-muted",
                                   "content": "2 contrats",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "xuM8d",
+                                  "name": "Dot Sep 2",
+                                  "fill": "$bo-muted",
+                                  "content": "•",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "icon",
+                                  "id": "Vpx8M",
+                                  "name": "Documents Icon",
+                                  "width": 12,
+                                  "height": 12,
+                                  "icon": "folder",
+                                  "library": "lucide",
+                                  "fill": "$bo-muted"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "f8S7Cu",
+                                  "name": "Documents",
+                                  "fill": "$bo-muted",
+                                  "content": "0 documents",
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
@@ -48687,7 +49151,7 @@
                             {
                               "type": "frame",
                               "id": "Ppzre",
-                              "name": "Meta Row",
+                              "name": "Phone Row",
                               "gap": 6,
                               "alignItems": "center",
                               "children": [
@@ -48710,17 +49174,16 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "s3vk4t",
-                                  "name": "Dot Sep",
-                                  "fill": "$bo-muted",
-                                  "content": "•",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "XidbM",
+                              "name": "Counts Row",
+                              "gap": 6,
+                              "alignItems": "center",
+                              "children": [
                                 {
                                   "type": "icon",
                                   "id": "iQKZi",
@@ -48737,6 +49200,36 @@
                                   "name": "Biens",
                                   "fill": "$bo-muted",
                                   "content": "1 contrat",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "fxqTG",
+                                  "name": "Dot Sep 2",
+                                  "fill": "$bo-muted",
+                                  "content": "•",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "icon",
+                                  "id": "gOCoL",
+                                  "name": "Documents Icon",
+                                  "width": 12,
+                                  "height": 12,
+                                  "icon": "folder",
+                                  "library": "lucide",
+                                  "fill": "$bo-muted"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "tzZRq",
+                                  "name": "Documents",
+                                  "fill": "$bo-muted",
+                                  "content": "2 documents",
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
@@ -48865,7 +49358,7 @@
                             {
                               "type": "frame",
                               "id": "lfNCP",
-                              "name": "Meta Row",
+                              "name": "Phone Row",
                               "gap": 6,
                               "alignItems": "center",
                               "children": [
@@ -48888,17 +49381,16 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "Y77AX",
-                                  "name": "Dot Sep",
-                                  "fill": "$bo-muted",
-                                  "content": "•",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "oscsI",
+                              "name": "Counts Row",
+                              "gap": 6,
+                              "alignItems": "center",
+                              "children": [
                                 {
                                   "type": "icon",
                                   "id": "CqTHG",
@@ -48915,6 +49407,36 @@
                                   "name": "Biens",
                                   "fill": "$bo-muted",
                                   "content": "3 contrats",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "yHR21",
+                                  "name": "Dot Sep 2",
+                                  "fill": "$bo-muted",
+                                  "content": "•",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "icon",
+                                  "id": "sqBNd",
+                                  "name": "Documents Icon",
+                                  "width": 12,
+                                  "height": 12,
+                                  "icon": "folder",
+                                  "library": "lucide",
+                                  "fill": "$bo-muted"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "h2FiK",
+                                  "name": "Documents",
+                                  "fill": "$bo-muted",
+                                  "content": "3 documents",
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"

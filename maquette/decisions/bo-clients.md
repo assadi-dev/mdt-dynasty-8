@@ -2,7 +2,7 @@
 
 Relevé de la maquette `maquette/pencil-new.pen`, lu le 17/10/2026 via le MCP `pencil`.
 
-## Liste : « BO Clients V4 - Cards » (`ntHuv`, 1440 × 559)
+## Liste : « BO Clients V4 - Cards » (`ntHuv`, 1440 × 586)
 
 Le shell (sidebar, topbar) est celui des autres écrans BO ; la trame du Trombinoscope (`RD7HS`) en est copiée. Contenu de la colonne principale (1128 px), de haut en bas, espacé de 20 px :
 
@@ -10,13 +10,16 @@ Le shell (sidebar, topbar) est celui des autres écrans BO ; la trame du Trombin
 - **Grille de cartes** (`kTNlA`) : lignes de **trois cartes**, 16 px d'écart. Pas de menu « ⋯ » sur la carte.
 - **Pagination** (`XjyN1`) : à gauche « Éléments par page » et une liste (valeur 15) ; à droite « Page 1 sur 45 » et **quatre boutons 32 × 32** (première, précédente, suivante, dernière : `chevrons-left`, `chevron-left`, `chevron-right`, `chevrons-right`).
 
-### La carte (365 × 84)
+### La carte (365 × 93)
 
 Horizontale, rayon 14, fond `bo-card`, bordure `bo-border` 1 px, padding 16, gap 14, contenu centré verticalement.
 
 - **Médaillon** 52 px rond : initiales (prénom + nom, 16 px / 600). Client actif : fond `bo-accent`, initiales `lux-ink`. Client décédé : fond `bo-border`, initiales `bo-muted`.
 - **Ligne 1** : « Prénom Nom » (14,5 px / 600, `bo-text` ; `bo-muted` si décédé) et, à droite, la **pastille de statut** (rayon 999, padding 3 / 8, point de 5 px + texte 10,5 px / 600). « Actif » : fond `bo-accent-soft`, texte et point `bo-accent`. « Décédé » : sans fond, contour `bo-border`, texte et point `bo-muted`.
-- **Ligne 2** (gap 6, 12,5 px, `bo-muted`) : icône `phone` 12 px, le téléphone, « • », icône `file-text` 12 px, « N contrats » (« 1 contrat » au singulier, « 0 contrats » au pluriel).
+- **Ligne 2** : le **téléphone seul** (gap 6, 12,5 px, `bo-muted`) : icône `phone` 12 px et le numéro (`Phone Row`).
+- **Ligne 3** (`Counts Row`, mêmes réglages) : icône `file-text` 12 px, « N contrats » (« 1 contrat » au singulier, « 0 contrats » au pluriel), « • », icône `folder` 12 px, « N documents » (« 1 document » au singulier, « 0 documents » au pluriel : le nombre de documents du client).
+
+  Modifié le 18/10/2026 : les documents d'abord ajoutés à la ligne du téléphone (avec le mot, 292 px : débordement des 267 px de l'`Info` ; seuls l'icône et le nombre tenaient), puis le téléphone passe **seul sur sa ligne**, ce qui libère la place du mot. La ligne la plus large fait 194 px (`Info` : 267 px, ou 235 px en mode sélection). Les `Info` ont maintenant trois lignes (gap 6) : la carte fait 93 px de haut au lieu de 84, et les frames `ntHuv` et `VzbTt` gagnent 27 px. L'app suit (carte, `Client.documentCount`, mock).
 - Cliquer une carte ouvre la fiche du client.
 
 ### Correspondance avec les tokens du projet
@@ -101,7 +104,7 @@ contenu ne change pas. Fil d'Ariane « Tableau de bord › Clients › Malick Dr
 
 **Modifier et supprimer un seul client se font donc depuis la fiche**, pas depuis la liste.
 
-## Mode sélection : « BO Clients V4 - Cards (Sélection active) » (`VzbTt`, 1440 × 634)
+## Mode sélection : « BO Clients V4 - Cards (Sélection active) » (`VzbTt`, 1440 × 661)
 
 **Dessiné** (une version précédente de cette fiche le disait à tort absent). Lecture à l'œil de l'export ;
 **les valeurs exactes sont à relever (Pencil) avant d'aligner l'app**.

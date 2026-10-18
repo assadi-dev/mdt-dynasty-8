@@ -71,6 +71,15 @@ Schéma, service, routes API, hooks et page en cartes (sur données fictives) en
   `role: "alertdialog"`. Les deux se verrouillent pendant l'envoi.
 - **Nombre de contrats** : `Client.contractCount`, **facultatif**. Il viendra de la feature
   `sale-locations` ; absent, la carte ne parle pas de contrats. Les données fictives le fournissent.
+- **Nombre de documents** (18/10/2026) : `Client.documentCount`, **facultatif** comme `contractCount`. Il
+  viendra de la feature `storage/` (les fichiers d'un client) ; absent, la carte n'en parle pas. Le mock
+  le fournit (Drake : 4, comme les quatre cartes de la maquette « Documents »). **La carte** a trois
+  lignes (maquette `ntHuv`) : « Prénom Nom » et pastille, le **téléphone seul**, puis « N contrats •
+  N documents » (icônes `file-text` et `folder`). Sous `sm`, tout s'empile et le « • » disparaît.
+  Écart connu : l'onglet Documents de la fiche affiche toujours un état vide, alors que la carte dit
+  « 4 documents » ; la liste des documents viendra avec `storage/`. Le bouton or **« Ajouter un
+  fichier »** de la maquette (`o4kbD`) est en place, à droite du titre de l'onglet Documents (visible si
+  `canUpdate`) : **il ne fait rien pour l'instant**, l'envoi (Uppy, puis `storage/`) s'y branchera.
 - **Fiche client = « BO Client Détail V4 - Bento »** (`G5XW7D`, relevée dans
   `maquette/decisions/bo-clients.md`), sur données fictives. À gauche la **carte profil** (médaillon
   de 96 px, nom, pastille, tuiles Nom / Prénom / Téléphone, « Modifier » et « Supprimer ») ; à droite
