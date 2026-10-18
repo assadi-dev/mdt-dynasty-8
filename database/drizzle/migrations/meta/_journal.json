@@ -43,6 +43,13 @@
       "when": 1792262153340,
       "tag": "0005_clients",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1792332280429,
+      "tag": "0006_property_types_categories",
+      "breakpoints": true
     }
   ]
 }

@@ -120,7 +120,8 @@
       "Bash(mv components/shared/Modals/ModalContext.tsx components/shared/Modals/modal-context.tsx)",
       "Bash(mv components/shared/Modals/ModalProvider.tsx components/shared/Modals/modal-provider.tsx)",
       "Bash(mv components/shared/Modals/ConfirmModalContent.tsx components/shared/Modals/confirm-modal-content.tsx)",
-      "Bash(mv hooks/useModalController.ts hooks/use-modal-controller.ts)"
+      "Bash(mv hooks/useModalController.ts hooks/use-modal-controller.ts)",
+      "Bash(pnpm db:generate --name=property_types_categories)"
     ]
   }
 }

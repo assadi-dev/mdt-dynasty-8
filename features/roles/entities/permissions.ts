@@ -11,6 +11,8 @@ export const PERMISSION_CATALOG = {
     "assign-role",
   ],
   client: ["read", "create", "update", "delete"],
+  "property-type": ["read", "create", "update", "delete"],
+  "property-category": ["read", "create", "update", "delete"],
   employee: ["read", "create", "update", "update-photo", "delete"],
   role: ["read", "create", "update", "delete"],
   dashboard: ["read", "read-team-stats"],
