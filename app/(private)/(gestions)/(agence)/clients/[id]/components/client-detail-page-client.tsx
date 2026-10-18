@@ -24,7 +24,7 @@ import { ClientDetailTabs } from "./client-detail-tabs"
 import { ClientDetailSkeleton, ClientNotFound } from "./client-detail-states"
 
 // La fiche d'un client (maquette « BO Client Détail V4 - Bento ») : la carte profil à gauche, les
-// onglets (locations, ventes, fichiers) à droite, la pagination des contrats dessous. « Modifier »
+// onglets (contrats, documents) à droite, la pagination des contrats dessous. « Modifier »
 // et « Supprimer » ouvrent leurs fenêtres par le `ModalProvider` ; supprimer ramène à la liste.
 // Le nom du client devient le titre de la topbar (`usePageHeader`) une fois chargé.
 export function ClientDetailPageClient({
@@ -94,7 +94,7 @@ export function ClientDetailPageClient({
     })
 
   const showPagination =
-    list.kind !== null && !list.isPending && !list.isError && list.total > 0
+    list.isContractsView && !list.isPending && !list.isError && list.total > 0
 
   return (
     <div className="flex flex-col gap-5">

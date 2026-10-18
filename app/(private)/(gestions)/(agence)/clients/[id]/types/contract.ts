@@ -1,19 +1,30 @@
-// Les contrats (locations et ventes) d'un client, tels que sa fiche les affiche. Ils viendront de
-// la feature `sale-locations`, qui n'existe pas encore : en attendant, ce modèle est celui de la
-// page (cf. `mocks/client-contracts.mock.ts`).
+import type { ORDER_DIRECTIONS } from "@/core/params"
 
-export const CONTRACT_KINDS = ["location", "sale"] as const
+// Les contrats (locations, ventes et prestiges) d'un client, tels que sa fiche les affiche. Ils
+// viendront de la feature `sale-locations`, qui n'existe pas encore : en attendant, ce modèle est
+// celui de la page (cf. `mocks/client-contracts.mock.ts`).
+
+export const CONTRACT_KINDS = ["location", "sale", "prestige"] as const
 export type ContractKind = (typeof CONTRACT_KINDS)[number]
 
-// « En cours » et « Signé » sont dans l'élan (pastille or) ; « Terminé » et « En attente » restent
-// en retrait (pastille contourée), comme la maquette.
+// « En cours » et « Signé » sont dans l'élan (pastille or) ; « Terminé », « En attente » et
+// « Annulé » restent en retrait (pastille contourée), comme la maquette.
 export const CONTRACT_STATUSES = [
   "inProgress",
   "signed",
   "done",
   "pending",
+  "cancelled",
 ] as const
 export type ContractStatus = (typeof CONTRACT_STATUSES)[number]
+// Les statuts du menu de filtre : « Signé » et « En attente » restent visibles sur les cartes, mais
+// ne se filtrent pas (maquette : En cours, Terminé, Annulé).
+export const CONTRACT_STATUS_FILTERS = [
+  "inProgress",
+  "done",
+  "cancelled",
+] as const satisfies readonly ContractStatus[]
+export type ContractStatusFilter = (typeof CONTRACT_STATUS_FILTERS)[number]
 
 export const PROPERTY_CATEGORIES = [
   "apartment",
@@ -38,27 +49,19 @@ export type ClientContract = {
   invoiceRef: string | null
 }
 
-// Les onglets de la fiche : les deux premiers listent des contrats, les deux autres des fichiers
-// (sans feature de stockage pour l'instant : ils affichent un état vide).
-export const CLIENT_TABS = [
-  "locations",
-  "ventes",
-  "mandat-perquisition",
-  "prestige",
-] as const
-export type ClientTab = (typeof CLIENT_TABS)[number]
-export const DEFAULT_CLIENT_TAB: ClientTab = "locations"
-export const CLIENT_TAB_PARAM = "onglet"
+// Les deux vues de la fiche, dans l'URL (`?view=documents`) : les contrats du client, puis ses
+// fichiers (sans feature de stockage pour l'instant : un état vide).
+export const CLIENT_VIEWS = ["contracts", "documents"] as const
+export type ClientView = (typeof CLIENT_VIEWS)[number]
+export const DEFAULT_CLIENT_VIEW: ClientView = "contracts"
 
-// Le type de contrat que liste un onglet ; absent pour un onglet de fichiers.
-export const TAB_CONTRACT_KIND = {
-  locations: "location",
-  ventes: "sale",
-} as const satisfies Partial<Record<ClientTab, ContractKind>>
-
+// `kind` et `status` absents : tous les types, tous les statuts. Le tri est celui de la date de
+// création du contrat.
 export type ListClientContractsDto = {
-  kind: ContractKind
+  kind?: ContractKind
+  status?: ContractStatusFilter
   search?: string
   page?: number
   pageSize?: number
+  orderDirection?: (typeof ORDER_DIRECTIONS)[number]
 }

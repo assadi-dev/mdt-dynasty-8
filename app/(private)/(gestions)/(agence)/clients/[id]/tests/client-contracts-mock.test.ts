@@ -26,14 +26,22 @@ describe("ClientContractsMock", () => {
   test("la fiche d'un client compte autant de contrats que sa carte dans la liste", async () => {
     const { items } = await ClientsMock.list({ pageSize: 60 })
     for (const client of items) {
-      const [locations, sales] = await Promise.all([
+      const [all, locations, sales, prestiges] = await Promise.all([
+        ClientContractsMock.list(client.id, { pageSize: 100 }),
         ClientContractsMock.list(client.id, {
           kind: "location",
           pageSize: 100,
         }),
         ClientContractsMock.list(client.id, { kind: "sale", pageSize: 100 }),
+        ClientContractsMock.list(client.id, {
+          kind: "prestige",
+          pageSize: 100,
+        }),
       ])
-      expect(locations.total + sales.total).toBe(client.contractCount)
+      expect(all.total).toBe(client.contractCount)
+      expect(locations.total + sales.total + prestiges.total).toBe(
+        client.contractCount
+      )
     }
   })
 
@@ -71,6 +79,54 @@ describe("ClientContractsMock", () => {
     const sales = await ClientContractsMock.list(makua.id, { kind: "sale" })
     expect(sales.total).toBe(1)
     expect(sales.items[0].kind).toBe("sale")
+  })
+
+  test("sans type : tous les contrats ; le cinquième est un contrat prestige", async () => {
+    const bernard = await idOf("bernard")
+    expect(bernard.contractCount).toBe(5)
+
+    const all = await ClientContractsMock.list(bernard.id, {})
+    expect(all.total).toBe(5)
+    expect(new Set(all.items.map((c) => c.kind))).toEqual(
+      new Set(["location", "sale", "prestige"])
+    )
+
+    const prestiges = await ClientContractsMock.list(bernard.id, {
+      kind: "prestige",
+    })
+    expect(prestiges.total).toBe(1)
+    expect(prestiges.items[0].kind).toBe("prestige")
+  })
+
+  test("le tri porte sur la date : décroissant par défaut, croissant sur demande", async () => {
+    const desc = await ClientContractsMock.list(DRAKE, {})
+    const asc = await ClientContractsMock.list(DRAKE, { orderDirection: "asc" })
+
+    expect(desc.items.map((c) => c.propertyName)).toEqual([
+      "Appart Moyen - Appart Moyen Vide",
+      "Villa Solaire - Suite Ouest",
+      "Duplex Riverside",
+    ])
+    expect(asc.items.map((c) => c.id)).toEqual(
+      desc.items.map((c) => c.id).reverse()
+    )
+  })
+
+  test("le statut filtre : Makua a un contrat annulé, Drake n'en a aucun", async () => {
+    const makua = await idOf("makua")
+    const cancelled = await ClientContractsMock.list(makua.id, {
+      status: "cancelled",
+    })
+    expect(cancelled.total).toBe(1)
+    expect(cancelled.items[0].status).toBe("cancelled")
+
+    const done = await ClientContractsMock.list(DRAKE, { status: "done" })
+    expect(done.items.map((c) => c.propertyName)).toEqual([
+      "Villa Solaire - Suite Ouest",
+    ])
+    expect(
+      (await ClientContractsMock.list(DRAKE, { status: "cancelled" })).total
+    ).toBe(0)
   })
 
   test("les données sont les mêmes à chaque appel (aucun hasard)", async () => {
@@ -161,6 +217,9 @@ describe("formateurs de contrat", () => {
     ).toBe("Yetzin Solis • Location LS")
     expect(toContractMeta({ agentName: "Priya Shah", kind: "sale" })).toBe(
       "Priya Shah • Vente"
+    )
+    expect(toContractMeta({ agentName: "Owen Blake", kind: "prestige" })).toBe(
+      "Owen Blake • Prestige"
     )
   })
 

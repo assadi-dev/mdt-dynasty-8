@@ -9,15 +9,18 @@ import {
 } from "nuqs"
 import { useEffect } from "react"
 
+import { DEFAULT_ORDER_DIRECTION, ORDER_DIRECTIONS } from "@/core/params"
 import { useDebouncedValue } from "@/hooks/use-debounced-value"
 
 import {
-  CLIENT_TAB_PARAM,
-  CLIENT_TABS,
-  DEFAULT_CLIENT_TAB,
-  TAB_CONTRACT_KIND,
+  CLIENT_VIEWS,
+  CONTRACT_KINDS,
+  CONTRACT_STATUS_FILTERS,
+  DEFAULT_CLIENT_VIEW,
   type ClientContract,
-  type ClientTab,
+  type ClientView,
+  type ContractKind,
+  type ContractStatusFilter,
   type ListClientContractsDto,
 } from "../types/contract"
 import { useFetchClientContracts } from "./use-fetch-client-contracts"
@@ -28,12 +31,17 @@ const DEFAULT_PAGE_SIZE = 5
 const SEARCH_DEBOUNCE_MS = 300
 const FIRST_PAGE = 1
 
-// L'onglet, la page, sa taille et la recherche vivent dans l'URL (`?onglet=ventes&page=2`) : un
-// lien partagé ou « précédent » rouvrent la fiche telle quelle. Les valeurs par défaut n'y sont
-// pas écrites.
+// La vue, le type de contrat, le statut, le tri, la page, sa taille et la recherche vivent dans
+// l'URL (`?view=contracts&kind=sale&status=done&orderDirection=asc&page=2`) : un lien partagé ou
+// « précédent » rouvrent la fiche telle quelle. Les valeurs par défaut n'y sont pas écrites ;
+// `kind` ou `status` absent veut dire « tous ».
 const PARSERS = {
-  [CLIENT_TAB_PARAM]:
-    parseAsStringLiteral(CLIENT_TABS).withDefault(DEFAULT_CLIENT_TAB),
+  view: parseAsStringLiteral(CLIENT_VIEWS).withDefault(DEFAULT_CLIENT_VIEW),
+  kind: parseAsStringLiteral(CONTRACT_KINDS),
+  status: parseAsStringLiteral(CONTRACT_STATUS_FILTERS),
+  orderDirection: parseAsStringLiteral(ORDER_DIRECTIONS).withDefault(
+    DEFAULT_ORDER_DIRECTION
+  ),
   page: parseAsInteger.withDefault(FIRST_PAGE),
   pageSize:
     parseAsNumberLiteral(CONTRACT_PAGE_SIZES).withDefault(DEFAULT_PAGE_SIZE),
@@ -42,25 +50,25 @@ const PARSERS = {
 
 const NO_CONTRACTS: ClientContract[] = []
 
-// Le panneau d'onglets de la fiche d'un client : l'onglet ouvert et, pour Locations et Ventes, la
-// page de contrats affichée (cf. `convention-requetes.md` §6). Les onglets de fichiers n'ont pas
-// de requête.
+// Le panneau de la fiche d'un client : la vue ouverte et, pour les contrats, la page affichée
+// (cf. `convention-requetes.md` §6). La vue Documents n'a pas de requête.
 export function useClientContractsList(clientId: string) {
   const [params, setParams] = useQueryStates(PARSERS)
-  const { onglet: tab, page, pageSize, search } = params
+  const { view, kind, status, orderDirection, page, pageSize, search } = params
 
-  const kind =
-    tab === "locations" || tab === "ventes" ? TAB_CONTRACT_KIND[tab] : null
+  const isContractsView = view === "contracts"
   const debouncedSearch = useDebouncedValue(search.trim(), SEARCH_DEBOUNCE_MS)
 
   const query: ListClientContractsDto = {
-    kind: kind ?? "location",
+    kind: kind ?? undefined,
+    status: status ?? undefined,
+    orderDirection,
     page,
     pageSize,
     search: debouncedSearch,
   }
   const { data, isPending, isError, isFetching, isPlaceholderData, refetch } =
-    useFetchClientContracts(clientId, query, { enabled: kind !== null })
+    useFetchClientContracts(clientId, query, { enabled: isContractsView })
 
   // Une page au-delà de la dernière (un lien périmé) : retour à la dernière page qui existe.
   const lastPage = data ? Math.max(data.pageCount, FIRST_PAGE) : null
@@ -69,17 +77,25 @@ export function useClientContractsList(clientId: string) {
   }, [lastPage, page, setParams])
 
   return {
-    tab,
-    // Changer d'onglet repart d'une liste neuve : première page, recherche vide.
-    setTab: (next: ClientTab) =>
-      setParams({ onglet: next, page: null, search: null }),
-    kind,
+    view,
+    isContractsView,
+    // Changer de vue repart d'une liste neuve : première page, ni filtre, ni recherche, tri par défaut.
+    setView: (next: ClientView) =>
+      setParams({
+        view: next,
+        kind: null,
+        status: null,
+        orderDirection: null,
+        page: null,
+        search: null,
+      }),
+
     contracts: data?.items ?? NO_CONTRACTS,
     total: data?.total ?? 0,
     pageCount: data?.pageCount ?? 0,
     page,
     pageSize,
-    isPending: kind !== null && isPending,
+    isPending: isContractsView && isPending,
     isError,
     isRefetching: isPlaceholderData || (isFetching && !isPending),
     refetch,
@@ -91,10 +107,23 @@ export function useClientContractsList(clientId: string) {
         page: null,
       }),
 
+    // Un filtre ou un tri ramène en première page.
+    kind,
+    setKind: (next: ContractKind | null) =>
+      setParams({ kind: next, page: null }),
+    status,
+    setStatus: (next: ContractStatusFilter | null) =>
+      setParams({ status: next, page: null }),
+    orderDirection,
+    setOrderDirection: (next: (typeof ORDER_DIRECTIONS)[number]) =>
+      setParams({ orderDirection: next, page: null }),
+
     search,
     setSearch: (next: string) =>
       setParams({ search: next, page: null }, { history: "replace" }),
-    isSearching: search.trim() !== "",
-    resetSearch: () => setParams({ search: null, page: null }),
+    // Une recherche ou un statut qui ne donne rien : « Aucun résultat » et un bouton pour tout effacer.
+    isFiltered: search.trim() !== "" || status !== null,
+    resetFilters: () =>
+      setParams({ search: null, kind: null, status: null, page: null }),
   }
 }

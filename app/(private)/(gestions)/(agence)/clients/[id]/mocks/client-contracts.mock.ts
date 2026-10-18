@@ -3,6 +3,7 @@ import { toPaginated } from "@/core/params"
 import { ClientsMock } from "../../mocks/clients.mock"
 import type {
   ClientContract,
+  ContractKind,
   ContractStatus,
   ListClientContractsDto,
   PropertyCategory,
@@ -26,10 +27,25 @@ const PROPERTIES: [name: string, category: PropertyCategory][] = [
   ["Duplex Vinewood", "duplex"],
 ]
 const AGENTS = ["Yetzin Solis", "Marco Dinapoli", "Owen Blake", "Priya Shah"]
-const STATUSES: ContractStatus[] = ["inProgress", "done", "pending", "signed"]
+const STATUSES: ContractStatus[] = [
+  "inProgress",
+  "done",
+  "pending",
+  "signed",
+  "cancelled",
+]
 const AMOUNTS = [40, 85, 62, 310, 120, 95, 150, 275]
 // Un contrat sur quatre est une vente : un client de trois contrats ou moins n'a que des locations.
+// Un sur cinq est un contrat prestige (la vente l'emporte quand les deux tombent ensemble) : le
+// cinquième contrat d'un client est le premier.
 const SALE_EVERY = 4
+const PRESTIGE_EVERY = 5
+
+const kindOf = (index: number): ContractKind => {
+  if (index % SALE_EVERY === SALE_EVERY - 1) return "sale"
+  if (index % PRESTIGE_EVERY === PRESTIGE_EVERY - 1) return "prestige"
+  return "location"
+}
 
 // Le numéro d'un client fictif (`mock-client-007` → 7) ; 1 si l'id n'en a pas.
 const clientNumber = (clientId: string) =>
@@ -44,7 +60,7 @@ function contractsOf(clientId: string, count: number): ClientContract[] {
     const date = new Date(2026, 8, 19 - (n - 1) * 2 - i * 37, 2 + (at % 12), 18)
     return {
       id: `${clientId}-contract-${i + 1}`,
-      kind: i % SALE_EVERY === SALE_EVERY - 1 ? "sale" : "location",
+      kind: kindOf(i),
       status: STATUSES[at % STATUSES.length],
       propertyName,
       propertyCategory,
@@ -68,22 +84,32 @@ const normalize = (text: string) =>
     .toLowerCase()
 
 export const ClientContractsMock = {
-  // Les contrats d'un type, du plus récent au plus ancien, filtrés par la recherche (le bien ou
-  // l'employé) puis paginés. Un client inconnu lève `NotFound`, comme la fiche.
+  // Les contrats (d'un type et d'un statut, ou de tous), filtrés par la recherche (le bien ou l'employé), triés
+  // par date de création (du plus récent au plus ancien par défaut) puis paginés. Un client
+  // inconnu lève `NotFound`, comme la fiche.
   async list(clientId: string, query: ListClientContractsDto) {
     const { contractCount } = await ClientsMock.get(clientId)
-    const { kind, search = "", page = 1, pageSize = 5 } = query
+    const {
+      kind,
+      status,
+      search = "",
+      page = 1,
+      pageSize = 5,
+      orderDirection = "desc",
+    } = query
+    const direction = orderDirection === "asc" ? 1 : -1
 
     const words = normalize(search).split(/\s+/).filter(Boolean)
     const matching = contractsOf(clientId, contractCount ?? 0)
-      .filter((contract) => contract.kind === kind)
+      .filter((contract) => kind === undefined || contract.kind === kind)
+      .filter((contract) => status === undefined || contract.status === status)
       .filter((contract) => {
         const haystack = normalize(
           `${contract.propertyName} ${contract.agentName}`
         )
         return words.every((word) => haystack.includes(word))
       })
-      .sort((a, b) => b.date.getTime() - a.date.getTime())
+      .sort((a, b) => direction * (a.date.getTime() - b.date.getTime()))
 
     const start = (page - 1) * pageSize
     return toPaginated(

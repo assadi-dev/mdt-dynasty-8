@@ -73,18 +73,16 @@ export const CLIENT = {
       title: "Client introuvable",
       description: "Ce client n'existe pas ou a été supprimé.",
     },
-    // Indexés par l'onglet de l'URL (`?onglet=`).
+    // Indexés par la vue de l'URL (`?view=`).
     tabs: {
-      label: "Contrats et fichiers du client",
-      locations: "Locations",
-      ventes: "Ventes",
-      "mandat-perquisition": "Mandat perquisition",
-      prestige: "Prestige",
+      label: "Contrats et documents du client",
+      contracts: "Contrats",
+      documents: "Documents",
     },
-    // Les onglets de fichiers : pas de feature de stockage pour l'instant.
+    // La vue Documents : pas de feature de stockage pour l'instant.
     files: {
-      title: "Aucun fichier",
-      description: "Les fichiers de ce client apparaîtront ici.",
+      title: "Aucun document",
+      description: "Les documents de ce client apparaîtront ici.",
     },
   },
   form: {

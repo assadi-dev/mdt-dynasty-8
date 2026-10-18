@@ -39,13 +39,23 @@ import { ClientDetailPageClient } from "../components/client-detail-page-client"
 
 const DRAKE = "mock-client-001"
 
-// Les fenêtres, les onglets et les cases de Base UI réagissent aux événements de pointeur complets.
+// Les fenêtres, les onglets, les menus et les cases de Base UI réagissent aux événements de pointeur complets.
 function click(element: HTMLElement) {
   fireEvent.pointerDown(element)
   fireEvent.mouseDown(element)
   fireEvent.pointerUp(element)
   fireEvent.mouseUp(element)
   fireEvent.click(element)
+}
+
+// Ouvre un menu, choisit une option, puis attend que la liste soit refermée : un menu rouvert
+// avant sa fermeture complète ignore le clic.
+async function choose(trigger: HTMLElement, option: string) {
+  click(trigger)
+  click(await screen.findByRole("option", { name: option }))
+  await waitFor(() =>
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument()
+  )
 }
 
 async function idOf(search: string) {
@@ -186,7 +196,7 @@ describe("carte profil", () => {
 })
 
 describe("onglets et grille bento", () => {
-  test("Locations par défaut : les contrats du client, avec leurs détails", async () => {
+  test("Contrats par défaut : les contrats du client, avec leurs détails", async () => {
     renderDetail()
 
     await screen.findByRole("heading", { level: 3, name: /Appart Moyen/ })
@@ -196,7 +206,7 @@ describe("onglets et grille bento", () => {
       "Duplex Riverside",
     ])
     expect(
-      screen.getByRole("heading", { level: 2, name: "Locations" })
+      screen.getByRole("heading", { level: 2, name: "Contrats" })
     ).toBeInTheDocument()
 
     const first = screen
@@ -214,12 +224,26 @@ describe("onglets et grille bento", () => {
     ).toBeInTheDocument()
   })
 
+  test("deux onglets seulement : Contrats et Documents", async () => {
+    renderDetail()
+    await screen.findByRole("heading", { level: 3, name: /Appart Moyen/ })
+
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+      "Contrats",
+      "Documents",
+    ])
+    expect(screen.getByRole("tab", { name: "Contrats" })).toHaveAttribute(
+      "aria-selected",
+      "true"
+    )
+  })
+
   test("les rangées alternent [large, étroite] puis [étroite, large]", async () => {
     renderDetail()
     await screen.findByRole("heading", { level: 3, name: /Appart Moyen/ })
 
     const cards = screen
-      .getByRole("list", { name: "Locations du client" })
+      .getByRole("list", { name: "Contrats du client" })
       .querySelectorAll(":scope > li")
     expect(cards).toHaveLength(3)
     expect(cards[0]).toHaveClass("xl:col-span-2", "xl:col-start-1")
@@ -227,54 +251,197 @@ describe("onglets et grille bento", () => {
     expect(cards[2]).toHaveClass("xl:col-start-1")
   })
 
-  test("Ventes : vide pour ce client ; l'onglet est dans l'URL", async () => {
+  test("Documents : un état vide (pas de stockage de fichiers) ; la vue est dans l'URL", async () => {
     const { onUrlUpdate } = renderDetail()
     await screen.findByRole("heading", { level: 3, name: /Appart Moyen/ })
 
-    click(screen.getByRole("tab", { name: "Ventes" }))
+    click(screen.getByRole("tab", { name: "Documents" }))
 
-    expect(await screen.findByText("Aucune vente")).toBeInTheDocument()
+    expect(await screen.findByText("Aucun document")).toBeInTheDocument()
     expect(
-      screen.getByRole("heading", { level: 2, name: "Ventes" })
+      screen.getByRole("heading", { level: 2, name: "Documents" })
     ).toBeInTheDocument()
-    expect(lastQuery(onUrlUpdate)).toBe("?onglet=ventes")
+    expect(lastQuery(onUrlUpdate)).toBe("?view=documents")
+    // Ni filtre ni pagination de contrats sur cette vue.
+    expect(
+      screen.queryByRole("combobox", { name: "Type de contrat" })
+    ).not.toBeInTheDocument()
+    expect(screen.queryByText("Page 1 sur 1")).not.toBeInTheDocument()
   })
 
-  test("Ventes pour un client qui en a : la vente est listée", async () => {
-    renderDetail({ id: await idOf("makua"), searchParams: "?onglet=ventes" })
-
-    const card = (await screen.findByRole("list", { name: "Ventes du client" }))
-      .firstElementChild as HTMLElement
-    expect(within(card).getByText(/• Vente$/)).toBeInTheDocument()
-  })
-
-  test("Mandat perquisition et Prestige : un état vide (pas de stockage de fichiers)", async () => {
-    renderDetail()
-    await screen.findByRole("heading", { level: 3, name: /Appart Moyen/ })
-
-    click(screen.getByRole("tab", { name: "Mandat perquisition" }))
-    expect(await screen.findByText("Aucun fichier")).toBeInTheDocument()
-    expect(
-      screen.getByRole("heading", { level: 2, name: "Mandat perquisition" })
-    ).toBeInTheDocument()
-
-    click(screen.getByRole("tab", { name: "Prestige" }))
-    expect(
-      await screen.findByRole("heading", { level: 2, name: "Prestige" })
-    ).toBeInTheDocument()
-    expect(screen.getByText("Aucun fichier")).toBeInTheDocument()
-  })
-
-  test("démarre sur l'onglet de l'URL", async () => {
-    renderDetail({ searchParams: "?onglet=prestige" })
+  test("démarre sur la vue de l'URL ; l'ancien `onglet` n'est plus lu", async () => {
+    const { unmount } = render(ui({ searchParams: "?view=documents" }))
 
     expect(
-      await screen.findByRole("heading", { level: 2, name: "Prestige" })
+      await screen.findByRole("heading", { level: 2, name: "Documents" })
     ).toBeInTheDocument()
-    expect(screen.getByRole("tab", { name: "Prestige" })).toHaveAttribute(
+    expect(screen.getByRole("tab", { name: "Documents" })).toHaveAttribute(
       "aria-selected",
       "true"
     )
+    unmount()
+
+    render(ui({ searchParams: "?onglet=documents" }))
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "Contrats" })
+    ).toBeInTheDocument()
+  })
+
+  test("le type de contrat filtre la liste ; il est dans l'URL", async () => {
+    const { onUrlUpdate } = renderDetail({ id: await idOf("makua") })
+    await screen.findByRole("list", { name: "Contrats du client" })
+    const kind = screen.getByRole("combobox", { name: "Type de contrat" })
+    expect(kind).toHaveTextContent("Tous les types")
+
+    await choose(kind, "Ventes")
+
+    const sales = await screen.findByRole("list", { name: "Ventes du client" })
+    expect(within(sales).getAllByRole("listitem")).toHaveLength(1)
+    expect(within(sales).getByText(/• Vente$/)).toBeInTheDocument()
+    expect(lastQuery(onUrlUpdate)).toBe("?kind=sale")
+    expect(kind).toHaveTextContent("Ventes")
+  })
+
+  test("« Tous les types » retire le type de l'URL", async () => {
+    const { onUrlUpdate } = renderDetail({
+      id: await idOf("makua"),
+      searchParams: "?kind=sale",
+    })
+    await screen.findByRole("list", { name: "Ventes du client" })
+
+    await choose(
+      screen.getByRole("combobox", { name: "Type de contrat" }),
+      "Tous les types"
+    )
+
+    await screen.findByRole("list", { name: "Contrats du client" })
+    expect(lastQuery(onUrlUpdate)).toBe("")
+  })
+
+  test("un type sans contrat : l'état vide du type (Drake n'a que des locations)", async () => {
+    renderDetail()
+    await screen.findByRole("heading", { level: 3, name: /Appart Moyen/ })
+
+    await choose(
+      screen.getByRole("combobox", { name: "Type de contrat" }),
+      "Ventes"
+    )
+
+    expect(await screen.findByText("Aucune vente")).toBeInTheDocument()
+  })
+
+  test("les prestiges : le contrat prestige est listé", async () => {
+    renderDetail({
+      id: await idOf("bernard"),
+      searchParams: "?kind=prestige",
+    })
+
+    const list = await screen.findByRole("list", {
+      name: "Prestiges du client",
+    })
+    expect(within(list).getAllByRole("listitem")).toHaveLength(1)
+    expect(within(list).getByText(/• Prestige$/)).toBeInTheDocument()
+  })
+
+  test("le statut filtre la liste (En cours, Terminé, Annulé) ; il est dans l'URL", async () => {
+    const { onUrlUpdate } = renderDetail()
+    await screen.findByRole("list", { name: "Contrats du client" })
+    const status = screen.getByRole("combobox", { name: "Statut du contrat" })
+    expect(status).toHaveTextContent("Tous les statuts")
+
+    click(status)
+    expect(
+      (await screen.findAllByRole("option")).map((option) => option.textContent)
+    ).toEqual(["Tous les statuts", "En cours", "Terminé", "Annulé"])
+    click(screen.getByRole("option", { name: "Terminé" }))
+
+    await waitFor(() =>
+      expect(contractTitles()).toEqual(["Villa Solaire - Suite Ouest"])
+    )
+    expect(lastQuery(onUrlUpdate)).toBe("?status=done")
+    expect(status).toHaveTextContent("Terminé")
+  })
+
+  test("un statut sans contrat : « Aucun résultat » ; « Effacer les filtres » rend tous les contrats", async () => {
+    const { onUrlUpdate } = renderDetail({ searchParams: "?status=cancelled" })
+
+    expect(await screen.findByText("Aucun résultat")).toBeInTheDocument()
+    click(screen.getByRole("button", { name: "Effacer les filtres" }))
+
+    await waitFor(() => expect(contractTitles()).toHaveLength(3))
+    expect(lastQuery(onUrlUpdate)).toBe("")
+  })
+
+  test("un contrat annulé : pastille « Annulé »", async () => {
+    renderDetail({ id: await idOf("makua"), searchParams: "?status=cancelled" })
+
+    const list = await screen.findByRole("list", { name: "Contrats du client" })
+    expect(within(list).getAllByRole("listitem")).toHaveLength(1)
+    expect(within(list).getByText("Annulé")).toBeInTheDocument()
+  })
+
+  test("un statut qui n'est pas dans le menu (`signed`) est ignoré dans l'URL", async () => {
+    renderDetail({ searchParams: "?status=signed" })
+
+    await screen.findByRole("list", { name: "Contrats du client" })
+    expect(contractTitles()).toHaveLength(3)
+    expect(
+      screen.getByRole("combobox", { name: "Statut du contrat" })
+    ).toHaveTextContent("Tous les statuts")
+  })
+
+  test("le tri par date de création : récents d'abord par défaut, anciens d'abord sur demande", async () => {
+    const { onUrlUpdate } = renderDetail()
+    await screen.findByRole("heading", { level: 3, name: /Appart Moyen/ })
+    const sort = screen.getByRole("combobox", {
+      name: "Trier par date de création",
+    })
+    expect(sort).toHaveTextContent("Date de création")
+
+    await choose(sort, "Plus anciens d'abord")
+
+    await waitFor(() =>
+      expect(contractTitles()).toEqual([
+        "Duplex Riverside",
+        "Villa Solaire - Suite Ouest",
+        "Appart Moyen - Appart Moyen Vide",
+      ])
+    )
+    expect(lastQuery(onUrlUpdate)).toBe("?orderDirection=asc")
+  })
+
+  test("revenir à « Plus récents d'abord » retire le tri de l'URL", async () => {
+    const { onUrlUpdate } = renderDetail({
+      searchParams: "?orderDirection=asc",
+    })
+    await screen.findByRole("heading", { level: 3, name: /Duplex Riverside/ })
+    expect(contractTitles()[0]).toBe("Duplex Riverside")
+
+    await choose(
+      screen.getByRole("combobox", { name: "Trier par date de création" }),
+      "Plus récents d'abord"
+    )
+
+    await waitFor(() =>
+      expect(contractTitles()[0]).toBe("Appart Moyen - Appart Moyen Vide")
+    )
+    expect(lastQuery(onUrlUpdate)).toBe("")
+  })
+
+  test("changer de vue repart d'une liste neuve : plus de filtre, de tri ni de recherche", async () => {
+    const { onUrlUpdate } = renderDetail({
+      searchParams:
+        "?kind=location&status=done&orderDirection=asc&search=villa",
+    })
+    await screen.findByRole("heading", { level: 3, name: /Villa Solaire/ })
+
+    click(screen.getByRole("tab", { name: "Documents" }))
+    await screen.findByText("Aucun document")
+    expect(lastQuery(onUrlUpdate)).toBe("?view=documents")
+
+    click(screen.getByRole("tab", { name: "Contrats" }))
+    await screen.findByRole("heading", { level: 3, name: /Appart Moyen/ })
+    expect(lastQuery(onUrlUpdate)).toBe("")
   })
 
   test("la recherche filtre après une pause de frappe ; sans résultat, on peut l'effacer", async () => {
@@ -302,7 +469,7 @@ describe("onglets et grille bento", () => {
       await screen.findByText("Aucun résultat", {}, { timeout: 2000 })
     ).toBeInTheDocument()
 
-    click(screen.getByRole("button", { name: "Effacer la recherche" }))
+    click(screen.getByRole("button", { name: "Effacer les filtres" }))
     await waitFor(() => expect(contractTitles()).toHaveLength(3))
     expect(lastQuery(onUrlUpdate)).toBe("")
   })
