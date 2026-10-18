@@ -1,0 +1,82 @@
+"use client"
+
+import dynamic from "next/dynamic"
+
+import { Skeleton } from "@/components/ui/skeleton"
+import { cn } from "@/lib/utils"
+
+import type { GtaPosition } from "./gta-coordinates"
+
+// Carte de Los Santos (tuiles « atlas ») avec un repère par position du jeu. Un seul composant
+// pour l'aperçu de l'éditeur de bien, sa fenêtre « Coordonnées GPS » et la section Localisation
+// de la fiche du catalogue.
+//
+//   <GtaMap positions={[[-1265.42, -812.77]]} className="h-65" />
+//
+// - `positions` : les repères, chacun `[x, y]` en coordonnées du jeu. Vide : la vue d'ensemble ;
+//   un seul : centré dessus (`zoom`) ; plusieurs : cadrés tous ensemble. La vue suit leurs
+//   changements (un repère seul qui bouge sans sortir du cadre ne la déplace pas).
+// - `interactive` : `false` fige la carte (ni glisser ni zoomer), pour un aperçu dans une page qui
+//   défile.
+// - `onSelect` : un clic sur la carte renvoie la position du jeu `[x, y]` du point (non arrondie) ;
+//   c'est à l'appelant de déplacer le repère (`positions`).
+// - `controls` : les boutons de zoom `+` / `−`, en haut à droite.
+// - `streets` : les noms des rues, à partir du zoom 3 (par défaut ; `false` pour une carte nue).
+// - la taille vient de `className` (hauteur obligatoire : Leaflet remplit son conteneur).
+//
+// Leaflet a besoin de `window` : la carte n'est chargée que dans le navigateur, un squelette tient
+// sa place en attendant.
+
+const GtaMapView = dynamic(
+  () => import("./gta-map-view").then((module) => module.GtaMapView),
+  { ssr: false, loading: () => <Skeleton className="size-full rounded-none" /> }
+)
+
+export type GtaMapProps = {
+  positions: readonly GtaPosition[]
+  zoom?: number
+  interactive?: boolean
+  onSelect?: (position: GtaPosition) => void
+  controls?: boolean
+  streets?: boolean
+  className?: string
+  // Nom accessible de la carte (une image pour un lecteur d'écran).
+  label?: string
+}
+
+export function GtaMap({
+  positions,
+  zoom,
+  interactive = true,
+  onSelect,
+  controls,
+  streets,
+  className,
+  label,
+}: GtaMapProps) {
+  return (
+    <div
+      // Figée, la carte n'est qu'une image ; sinon une zone qu'on manipule (Leaflet la rend
+      // focalisable et la pilote au clavier).
+      role={interactive ? "region" : "img"}
+      aria-label={label}
+      // `isolate` : les calques de Leaflet (z-index jusqu'à 1000) restent sous la barre du haut et
+      // les fenêtres. Le fond reprend l'océan du bord des tuiles : au-delà de la carte, la mer
+      // continue ; il s'arrête à l'intérieur d'une bordure (`bg-clip-padding`), sinon une bordure
+      // translucide se teinterait de bleu.
+      className={cn(
+        "relative isolate overflow-hidden rounded-xl bg-[#0fa8d2] bg-clip-padding",
+        className
+      )}
+    >
+      <GtaMapView
+        positions={positions}
+        zoom={zoom}
+        interactive={interactive}
+        onSelect={onSelect}
+        controls={controls}
+        streets={streets}
+      />
+    </div>
+  )
+}

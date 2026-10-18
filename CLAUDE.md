@@ -41,6 +41,8 @@ Tout le contenu (UI, code métier, commits, docs) est en **français**.
 - **Uppy 6** pour les uploads (`@uppy/core`, `@uppy/react`, `@uppy/dashboard`,
   `@uppy/aws-s3`, `@uppy/image-editor` pour le recadrage 3:4 des photos), envoi direct
   vers S3 par URL pré-signée. Doc : https://uppy.io/docs/.
+- **Leaflet 1.9 + react-leaflet 5** pour la carte de Los Santos : composant unique
+  `GtaMap` (`components/shared/Map/`), repères en coordonnées du jeu — cf. `decisions/carte.md`.
 - **AWS SDK v3** (`@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`) côté serveur pour
   signer les uploads et gérer les objets. MinIO en local, compatible S3 en prod.
 - **Zod 4** pour les DTO des features et la validation de l'environnement (`core/env.ts`).

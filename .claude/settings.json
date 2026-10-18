@@ -130,7 +130,9 @@
       "Bash(npx ctx7@latest library \"Base UI\" \"NumberField component with increment decrement buttons and formatting\")",
       "Bash(npx ctx7@latest docs /websites/base-ui_react \"NumberField Root Group Input Increment Decrement props: value onValueChange format min max step smallStep allowOutOfRange locale\")",
       "Bash(npx ctx7@latest library Motion \"AnimatePresence custom direction variants popLayout mode wait\")",
-      "Bash(npx ctx7@latest docs /websites/motion_dev \"AnimatePresence custom prop with variants for direction-aware slide, mode popLayout and wait, initial false\")"
+      "Bash(npx ctx7@latest docs /websites/motion_dev \"AnimatePresence custom prop with variants for direction-aware slide, mode popLayout and wait, initial false\")",
+      "Bash(npx ctx7@latest library \"React Leaflet\" \"MapContainer custom CRS markers Next.js client only\")",
+      "Bash(npx ctx7@latest docs /websites/react-leaflet_js \"MapContainer props, immutable props after mount, useMap hook to fitBounds or setView when positions change\")"
     ]
   }
 }

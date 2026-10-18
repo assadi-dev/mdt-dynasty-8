@@ -1,0 +1,78 @@
+# Carte de Los Santos (`GtaMap`)
+
+Composant en place, utilisé par l'étape 2 de l'éditeur de bien · 18/10/2026 · `components/shared/Map/`
+
+Repris du POC `gta-v-map-scaffold` (Next 16 + react-leaflet, projet à part). Servira à l'étape 2
+de l'éditeur de bien (aperçu 688 × 260 et fenêtre « Coordonnées GPS ») et à la section
+Localisation de la fiche du catalogue (`maquette/decisions/bo-ajouter-bien.md`).
+
+## Décision
+
+- **Leaflet 1.9 + react-leaflet 5** (`leaflet`, `react-leaflet`, `@types/leaflet`).
+- **Un seul composant**, `GtaMap` (`gta-map.tsx`) :
+
+  ```tsx
+  <GtaMap positions={[[x, y]]} interactive={false} className="h-65" label="Emplacement du bien" />
+  ```
+
+  | Prop | Rôle |
+  |---|---|
+  | `positions` | les repères, chacun `[x, y]` **en coordonnées du jeu** ; vide → vue d'ensemble, un seul → centré dessus, plusieurs → cadrés ensemble ; la vue suit les changements |
+  | `zoom` | zoom sur un repère seul (défaut 4, de 1 à 5) |
+  | `interactive` | `false` fige la carte (ni glisser ni zoomer) : un aperçu dans une page qui défile |
+  | `className` | la taille (une hauteur est obligatoire : Leaflet remplit son conteneur) |
+  | `onSelect` | un clic sur la carte renvoie `[x, y]` (non arrondi) ; l'appelant déplace le repère |
+  | `controls` | boutons de zoom `+` / `−` de la maquette (34 px, en haut à droite) ; leurs clics ne placent pas de repère |
+  | `streets` | noms des rues à partir du zoom 3 (par défaut) |
+  | `label` | nom accessible |
+
+- **Pas de calibrage à la main** : un CRS Leaflet « plat » dont la transformation affine
+  (`GTA_CRS_CONFIG`, `gta-coordinates.ts`) cale les tuiles sur les coordonnées du jeu. Une position
+  se pose telle que le jeu la donne (`GetEntityCoords` en FiveM), `[lat, lng] = [y, x]`.
+- **Chargé seulement dans le navigateur** : `gta-map.tsx` importe `gta-map-view.tsx` par
+  `next/dynamic` (`ssr: false`) ; un squelette tient la place. `gta-coordinates.ts` (conversion,
+  calcul de la vue) ne charge pas Leaflet : il reste testable et importable partout.
+- **Tuiles « atlas »** uniquement (maquette : « toujours en atlas, pas de satellite »), zooms 0 à 5,
+  repère rouge `lux-alert` en SVG (pas d'image à fournir). Fond du conteneur = l'océan des tuiles
+  (`#0fa8d2`), `isolate` pour que les calques Leaflet (z-index 1000) restent sous la topbar et les
+  fenêtres.
+
+## Repris du POC / laissé de côté
+
+| Élément du POC | Sort |
+|---|---|
+| CRS personnalisé + constantes de calage (`gtaCRS.ts`) | **repris** (`gta-coordinates.ts`, `gta-map-view.tsx`) |
+| Pin SVG en `divIcon` (`pinIcon.ts`) | **repris**, couleur du thème, plus petit (28 × 38) |
+| Chargement client (`next/dynamic`, `ssr: false`) | **repris** |
+| Limites de la carte (`maxBounds`) | **reprises**, plus `minZoom` 1 (au zoom 0, la carte fait 256 px) |
+| Formulaire d'ajout de pins, popup « Supprimer » | **laissé** : l'état des repères appartient à la page (le formulaire du bien) |
+| Calque des noms de rues (`StreetLabelsLayer`, GeoJSON Foxxite) | **repris à la demande** (`gta-street-labels.tsx`) : chargé en direct (270 Ko, une fois par session), sans clic, à partir du zoom 3, dans un calque sous les repères ; dépôt **sans licence** |
+| Commandes de zoom Leaflet | **retirées** (style clair hors thème) ; la fenêtre GPS aura ses `+` / `−` de la maquette |
+
+## Vérifié
+
+Dans un vrai navigateur (Playwright), un repère par lieu connu : Maze Bank Tower (-75, -818),
+terminal de LSIA (-1037, -2737), ponton de Del Perro (-1850, -1231), aérodrome de Sandy Shores
+(1747, 3273), piste de Fort Zancudo (-2047, 3132), Mont Chiliad (501, 5604), Paleto Bay (-448, 6008),
+panneau Vinewood (711, 1198) : tous tombent au bon endroit au zoom 5. Le repère de la maquette
+(-1265.42, -812.77) tombe à Del Perro, comme son adresse.
+
+Aussi : une carte qui change de taille dans la page recalcule ses tuiles (`ResizeObserver`), un repère
+seul qui bouge sans sortir du cadre ne déplace pas la vue (placer au clic ne recentre pas sous le
+pointeur), le fond océan s'arrête à l'intérieur d'une bordure (`bg-clip-padding`).
+
+## Reste à faire
+
+- **Héberger les tuiles** : elles viennent de GitHub Pages (`VIRUXE/gtav-map-tiles`), sans garantie
+  de durée. 1 365 tuiles WebP (zooms 0 à 5), légères : à copier dans `public/` ou sur le stockage
+  S3, puis changer `GTA_TILE_URL`. Ce sont des rendus communautaires de la carte de Rockstar : usage
+  toléré pour un serveur RP, pas une licence libre.
+- **Noms des rues** : même situation que les tuiles, et sans licence du tout (Foxxite/GTAV-Geo-Json) :
+  trouver une source équivalente sous licence claire, ou demander l'accord de l'auteur, avant de les
+  servir nous-mêmes. Chaque nom est posé au centre du polygone de sa rue : il tombe parfois à côté de
+  la chaussée, et deux noms peuvent se chevaucher.
+- **Posée sur un demi-pixel** (une fenêtre centrée par `-50 %`), la carte montre un joint d'un pixel
+  entre deux tuiles : la fenêtre GPS arrondit son centrage ; à faire de même pour tout autre conteneur
+  centré ainsi.
+- La carte du serveur (`maquette/images/map-atlas.png`) et les tuiles atlas sont deux rendus
+  différents du même jeu : si le serveur a des lieux propres (MLO), ils n'apparaissent pas.
