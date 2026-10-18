@@ -17,6 +17,7 @@ import { toast } from "@/lib/toaster"
 import { useClientMutation } from "../hooks/use-client-mutation"
 import {
   createClientApi,
+  declareClientsDeathApi,
   removeClientApi,
   removeClientsApi,
   updateClientApi,
@@ -28,6 +29,7 @@ vi.mock("../services/clients.api", () => ({
   updateClientApi: vi.fn(),
   removeClientApi: vi.fn(),
   removeClientsApi: vi.fn(),
+  declareClientsDeathApi: vi.fn(),
 }))
 vi.mock("@/lib/toaster", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
@@ -38,6 +40,7 @@ const api = {
   update: vi.mocked(updateClientApi),
   remove: vi.mocked(removeClientApi),
   removeMany: vi.mocked(removeClientsApi),
+  declareDeath: vi.mocked(declareClientsDeathApi),
 }
 
 let queryClient: QueryClient
@@ -242,6 +245,113 @@ describe("removeMany", () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalled())
     expect(toast.error).toHaveBeenCalledWith({
       title: CLIENT.error.deleteMany,
+      description: "Sélectionnez au moins un client.",
+    })
+    expect(invalidate).not.toHaveBeenCalled()
+  })
+})
+
+describe("declareDeath", () => {
+  const reason = "Client introuvable."
+
+  test("tout réussi : recharge la liste et les fiches modifiées, toast « Décès déclaré. »", async () => {
+    api.declareDeath.mockResolvedValue({ success: ["a", "b"], fail: [] })
+    const result = setup()
+
+    await act(() =>
+      result.current.declareDeath.mutateAsync({ ids: ["a", "b"], isDead: true })
+    )
+
+    expect(api.declareDeath.mock.calls[0][0]).toEqual({
+      ids: ["a", "b"],
+      isDead: true,
+    })
+    expect(invalidatedKeys()).toEqual([
+      CLIENTS.collection,
+      CLIENTS.detail("a"),
+      CLIENTS.detail("b"),
+    ])
+    // Le client modifié existe toujours : ses fiches sont rechargées, pas oubliées.
+    expect(forget).not.toHaveBeenCalled()
+    expect(toast.success).toHaveBeenCalledWith({
+      title: CLIENT.success.declareDeath,
+    })
+  })
+
+  test("retirer le décès : toast « Décès retiré. »", async () => {
+    api.declareDeath.mockResolvedValue({ success: ["a"], fail: [] })
+    const result = setup()
+
+    await act(() =>
+      result.current.declareDeath.mutateAsync({ ids: ["a"], isDead: false })
+    )
+
+    expect(toast.success).toHaveBeenCalledWith({
+      title: CLIENT.success.declareAlive,
+    })
+  })
+
+  test("échec partiel : seules les fiches modifiées sont rechargées, toast d'avertissement avec la raison", async () => {
+    api.declareDeath.mockResolvedValue({
+      success: ["a"],
+      fail: [
+        { id: "b", reason },
+        { id: "c", reason },
+      ],
+    })
+    const result = setup()
+
+    await act(() =>
+      result.current.declareDeath.mutateAsync({
+        ids: ["a", "b", "c"],
+        isDead: true,
+      })
+    )
+
+    expect(invalidatedKeys()).toEqual([CLIENTS.collection, CLIENTS.detail("a")])
+    expect(toast.warning).toHaveBeenCalledWith({
+      title: CLIENT.partial.declareDeath,
+      description: reason,
+    })
+    expect(toast.success).not.toHaveBeenCalled()
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  test("rien de modifié : toast d'erreur avec les raisons, aucune fiche rechargée", async () => {
+    api.declareDeath.mockResolvedValue({
+      success: [],
+      fail: [{ id: "a", reason }],
+    })
+    const result = setup()
+
+    await act(() =>
+      result.current.declareDeath.mutateAsync({ ids: ["a"], isDead: true })
+    )
+
+    // La liste se recharge toujours ; aucune fiche n'a changé.
+    expect(invalidatedKeys()).toEqual([CLIENTS.collection])
+    expect(toast.error).toHaveBeenCalledWith({
+      title: CLIENT.error.declareDeath,
+      description: reason,
+    })
+    expect(toast.success).not.toHaveBeenCalled()
+  })
+
+  test("une demande refusée (permission) : toast d'erreur, rien n'est rechargé", async () => {
+    api.declareDeath.mockRejectedValue(
+      new BadRequest("Sélectionnez au moins un client.")
+    )
+    const result = setup()
+
+    await act(() =>
+      result.current.declareDeath
+        .mutateAsync({ ids: [], isDead: true })
+        .catch(() => {})
+    )
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalled())
+    expect(toast.error).toHaveBeenCalledWith({
+      title: CLIENT.error.declareDeath,
       description: "Sélectionnez au moins un client.",
     })
     expect(invalidate).not.toHaveBeenCalled()

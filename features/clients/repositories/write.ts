@@ -40,4 +40,13 @@ export const ClientsWriteRepositoriesImpl: IClientsWriteRepository = {
   async deleteMany(ids) {
     return softDelete(inArray(clients.id, ids))
   },
+
+  async setIsDeadMany(ids, isDead) {
+    const rows = await db
+      .update(clients)
+      .set({ isDead })
+      .where(and(inArray(clients.id, ids), notDeleted))
+      .returning({ id: clients.id })
+    return rows.map((row) => row.id)
+  },
 }

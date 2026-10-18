@@ -5,14 +5,17 @@ import { toPaginated } from "@/core/params"
 import {
   clientIdSchema,
   createClientSchema,
+  declareDeathManyClientsSchema,
   deleteManyClientsSchema,
   listClientsSchema,
   updateClientSchema,
   type Client,
   type CreateClientDto,
+  type DeclareDeathManyClientsDto,
   type DeleteManyClientsDto,
   type DeleteManyClientsResult,
   type ListClientsDto,
+  type ManyClientsResult,
   type UpdateClientDto,
 } from "@/features/clients/dto/schema"
 import { ValidationError } from "@/lib/errors"
@@ -248,6 +251,25 @@ export const ClientsMock = {
       success: ids.filter((id) => deleted.has(id)),
       fail: ids
         .filter((id) => !deleted.has(id))
+        .map((id) => ({ id, reason: NOT_FOUND })),
+    }
+  },
+
+  async declareDeathMany(
+    dto: DeclareDeathManyClientsDto
+  ): Promise<ManyClientsResult> {
+    await wait()
+    const { ids, isDead } = unwrap(declareDeathManyClientsSchema.safeParse(dto))
+    const existing = new Set(store.map((client) => client.id))
+    const found = new Set(ids.filter((id) => existing.has(id)))
+    const now = new Date()
+    store = store.map((client) =>
+      found.has(client.id) ? { ...client, isDead, updatedAt: now } : client
+    )
+    return {
+      success: ids.filter((id) => found.has(id)),
+      fail: ids
+        .filter((id) => !found.has(id))
         .map((id) => ({ id, reason: NOT_FOUND })),
     }
   },

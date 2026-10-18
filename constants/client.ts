@@ -8,18 +8,26 @@ export const CLIENT = {
     update: "Client mis à jour.",
     delete: "Client supprimé.",
     deleteMany: "Clients supprimés.",
+    // Déclaration de décès : le décès posé, ou retiré (le switch de la fenêtre sur « NON »).
+    declareDeath: "Décès déclaré.",
+    declareAlive: "Décès retiré.",
   },
   error: {
     create: "Impossible d'ajouter le client.",
     update: "Impossible de mettre à jour le client.",
     delete: "Impossible de supprimer le client.",
     deleteMany: "Impossible de supprimer les clients.",
+    declareDeath: "Impossible d'enregistrer le décès.",
   },
   partial: {
     deleteMany: "Certains clients n'ont pas pu être supprimés.",
+    declareDeath: "Certains clients n'ont pas pu être modifiés.",
   },
   button: {
     create: "Ajouter",
+    // L'action « Décès » de la barre de sélection, et le bouton de sa fenêtre.
+    declareDeath: "Décès",
+    confirm: "Confirmer",
     update: "Enregistrer",
     delete: "Supprimer",
     deleteMany: "Supprimer la sélection",
@@ -115,5 +123,11 @@ export const CLIENT = {
     deleteManyDescription:
       "Les clients disparaissent de la liste. Leurs ventes et locations restent dans l'historique de l'agence.",
     others: "autres",
+    deathTitle: "Déclaration de décès",
+    deathSwitch: "État du décès",
+    deathYes: "OUI",
+    deathNo: "NON",
+    selectedOne: "client sélectionné",
+    selectedMany: "clients sélectionnés",
   },
 } as const

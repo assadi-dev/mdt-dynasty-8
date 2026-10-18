@@ -202,6 +202,43 @@ describe("validateDeleteMany", () => {
   })
 })
 
+describe("validateDeclareDeathMany", () => {
+  test("accepte une liste d'identifiants et l'état demandé ; retire les doublons", () => {
+    const result = clientsValidator.validateDeclareDeathMany({
+      ids: ["a", "b", "a"],
+      isDead: true,
+    })
+    expect(result.success).toBe(true)
+    expect(result.data).toEqual({ ids: ["a", "b"], isDead: true })
+    // `false` retire le décès : une valeur valide, pas une valeur absente.
+    expect(
+      clientsValidator.validateDeclareDeathMany({ ids: ["a"], isDead: false })
+        .data
+    ).toEqual({ ids: ["a"], isDead: false })
+  })
+
+  test("refuse une liste vide, un identifiant vide ou trop d'identifiants", () => {
+    for (const ids of [
+      [],
+      ["a", " "],
+      Array.from({ length: 101 }, (_, i) => `id-${i}`),
+    ]) {
+      expect(
+        clientsValidator.validateDeclareDeathMany({ ids, isDead: true }).success
+      ).toBe(false)
+    }
+  })
+
+  test("l'état est obligatoire et doit être un booléen", () => {
+    for (const isDead of [undefined, null, "true", 1]) {
+      expect(
+        clientsValidator.validateDeclareDeathMany({ ids: ["a"], isDead })
+          .success
+      ).toBe(false)
+    }
+  })
+})
+
 describe("validateId", () => {
   test("refuse un identifiant vide", () => {
     expect(clientsValidator.validateId("  ").success).toBe(false)

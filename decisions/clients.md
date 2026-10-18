@@ -15,8 +15,9 @@ Schéma, service, routes API, hooks et page en cartes, branchés sur l'API réel
 - **`isDead`** : le personnage est décédé en RP, le client reste dans la base. Se bascule par
   une modification partielle (`update(id, { isDead: true })`).
 - Service `ClientsServicesImpl` : `getById`, `collections` (liste), `create`, `update`,
-  `delete`, `deleteMany`. Permissions `client:read` (lecture et liste), `client:create`,
-  `client:update`, `client:delete` (suppression simple et multiple). Chaque méthode contrôle
+  `delete`, `deleteMany`, `declareDeathMany`. Permissions `client:read` (lecture et liste), `client:create`,
+  `client:update` (modification et déclaration de décès), `client:delete` (suppression simple et
+  multiple). Chaque méthode contrôle
   la session et la permission **avant** de valider l'entrée.
 - **Modification partielle** : seuls les champs envoyés changent, au moins un est exigé. Le
   schéma de modification ne porte aucune valeur par défaut, sinon un champ absent serait
@@ -37,13 +38,31 @@ Schéma, service, routes API, hooks et page en cartes, branchés sur l'API réel
   Un identifiant inconnu ou déjà supprimé est en `fail` (« Client introuvable. ») sans empêcher
   la suppression des autres ; ça ne lève que pour une sélection vide ou un accès refusé. Les
   deux listes gardent l'ordre de la demande.
+- **Déclaration de décès** (18/10/2026) : `declareDeathMany({ ids, isDead })`, permission
+  `client:update`, même sélection que la suppression multiple (1 à 100 ids, doublons retirés) et
+  même résultat `{ success, fail }`. `isDead: true` déclare le décès, `false` le retire ; l'état est
+  obligatoire. Un client déjà dans l'état demandé est en `success` (poser l'état qu'il a déjà n'est
+  pas un échec) ; un id inconnu ou supprimé est en `fail` (« Client introuvable. »). Route dédiée
+  `POST /api/v1/clients/death` `{ ids, isDead }` (→ `200 { success, fail }`) : une action propre à
+  la ressource est une sous-route de la collection, au pluriel pour plusieurs clients. Pas de route
+  « un seul client » : un client est une sélection de un, et la fiche garde `PATCH { isDead }`.
+  Repository : `setIsDeadMany(ids, isDead)` (une requête, vérifiée sur la base de dev).
+- **Interface de la déclaration** : l'action **« Décès »** (icône tête de mort) de la barre de
+  sélection, avant « Supprimer la sélection » (visible si `canUpdate`). Elle ouvre `DeclareDeathModal`
+  (`ConfirmModalContent`, comme la référence : « Déclaration de décès », « N client(s) sélectionné(s) »,
+  un interrupteur « État du décès » sur **OUI** par défaut avec sa pastille OUI / NON, « Annuler » et
+  « Confirmer »). Sur NON, le décès est retiré. Le mode sélection est ouvert dès que l'on peut
+  supprimer **ou** modifier. Toast : « Décès déclaré. » / « Décès retiré. », avertissement avec les
+  raisons si une partie seulement a réussi. La fenêtre et l'action ne sont pas dans la maquette (à
+  dessiner), ils suivent la référence fournie.
 
 - **Accès par routes API + TanStack Query** (cf. `api-et-requetes.md`) : `GET /api/v1/clients`
   (liste), `GET` / `PATCH` / `DELETE /api/v1/client/[id]` (`DELETE` → `204`), `POST
-  /api/v1/client`, `DELETE /api/v1/clients` `{ ids }` (→ `200 { success, fail }`).
+  /api/v1/client`, `DELETE /api/v1/clients` `{ ids }` (→ `200 { success, fail }`), `POST
+  /api/v1/clients/death` `{ ids, isDead }` (→ `200 { success, fail }`).
 - **Hooks de la page** (`app/(private)/(gestions)/(agence)/clients/hooks/`) :
   `useFetchClientCollection(query?)`, `useFetchClient(id)`, `useClientMutation()` →
-  `{ create, update, remove, removeMany }`. Chaque mutation invalide les lectures qu'elle touche
+  `{ create, update, remove, removeMany, declareDeath }`. Chaque mutation invalide les lectures qu'elle touche
   et notifie par un toast de `@/lib/toaster` (textes : `constants/client.ts`). Une fiche
   supprimée est oubliée du cache, pas rechargée. `removeMany` : toast de réussite si tout est
   supprimé, d'erreur si rien ne l'est, d'avertissement (avec les raisons) entre les deux.

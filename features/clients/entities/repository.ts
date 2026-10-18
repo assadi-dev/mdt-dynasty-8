@@ -28,4 +28,8 @@ export interface IClientsWriteRepository {
   // Suppression douce. Renvoie les ids réellement supprimés : un identifiant inconnu ou déjà
   // supprimé n'y figure pas.
   deleteMany(ids: string[]): Promise<string[]>
+  // Pose `isDead` sur les clients trouvés. Renvoie les ids des clients trouvés, qu'ils aient
+  // changé d'état ou non (poser l'état qu'ils ont déjà n'est pas un échec) : un identifiant
+  // inconnu ou supprimé n'y figure pas.
+  setIsDeadMany(ids: string[], isDead: boolean): Promise<string[]>
 }

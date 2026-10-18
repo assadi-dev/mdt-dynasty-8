@@ -104,6 +104,8 @@ contenu ne change pas. Fil d'Ariane « Tableau de bord › Clients › Malick Dr
 
 **Modifier et supprimer un seul client se font donc depuis la fiche**, pas depuis la liste.
 
+> *18/10/2026 : l'app ajoute l'action **« Décès »** (tête de mort) à la barre de sélection et sa fenêtre « Déclaration de décès » (interrupteur « État du décès », OUI / NON), d'après une référence fournie ; ni l'action ni la fenêtre ne sont encore dessinées dans la maquette.*
+
 ## Mode sélection : « BO Clients V4 - Cards (Sélection active) » (`VzbTt`, 1440 × 661)
 
 **Dessiné** (une version précédente de cette fiche le disait à tort absent). Lecture à l'œil de l'export ;

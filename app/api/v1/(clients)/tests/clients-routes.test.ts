@@ -13,6 +13,7 @@ import {
   GET as GET_ONE,
   PATCH,
 } from "../client/[id]/route"
+import { POST as DECLARE_DEATH } from "../clients/death/route"
 import { DELETE, GET } from "../clients/route"
 
 vi.mock("@/features/clients/services", () => ({
@@ -23,6 +24,7 @@ vi.mock("@/features/clients/services", () => ({
     update: vi.fn(),
     delete: vi.fn(),
     deleteMany: vi.fn(),
+    declareDeathMany: vi.fn(),
   },
 }))
 
@@ -244,5 +246,58 @@ describe("DELETE /client/[id]", () => {
     expect(await response.json()).toMatchObject({
       reason: ERROR_REASON.forbidden,
     })
+  })
+})
+
+describe("POST /clients/death", () => {
+  test("transmet les ids et l'état du corps, renvoie le résultat client par client", async () => {
+    const result = {
+      success: ["a"],
+      fail: [{ id: "b", reason: "Client introuvable." }],
+    }
+    clients.declareDeathMany.mockResolvedValue(result)
+    const response = await DECLARE_DEATH(
+      request("clients/death", json("POST", '{"ids":["a","b"],"isDead":true}'))
+    )
+    expect(clients.declareDeathMany).toHaveBeenCalledWith({
+      ids: ["a", "b"],
+      isDead: true,
+    })
+    // Un échec partiel reste un 200 : le détail est dans `fail`.
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual(result)
+  })
+
+  test("une entrée refusée par le service répond 400", async () => {
+    clients.declareDeathMany.mockRejectedValue(
+      new ValidationError(z.number().safeParse("x").error!)
+    )
+    const response = await DECLARE_DEATH(
+      request("clients/death", json("POST", '{"ids":[],"isDead":true}'))
+    )
+    expect(response.status).toBe(400)
+  })
+
+  test("sans la permission : 403 avec sa reason", async () => {
+    clients.declareDeathMany.mockRejectedValue(
+      new ForbiddenError("client:update")
+    )
+    const response = await DECLARE_DEATH(
+      request("clients/death", json("POST", '{"ids":["a"],"isDead":true}'))
+    )
+    expect(response.status).toBe(403)
+    expect(await response.json()).toMatchObject({
+      reason: ERROR_REASON.forbidden,
+    })
+  })
+
+  test("un corps qui n'est pas un objet JSON répond 400, sans appeler le service", async () => {
+    for (const body of ["pas du json", "[1]", ""]) {
+      const response = await DECLARE_DEATH(
+        request("clients/death", json("POST", body))
+      )
+      expect(response.status).toBe(400)
+    }
+    expect(clients.declareDeathMany).not.toHaveBeenCalled()
   })
 })

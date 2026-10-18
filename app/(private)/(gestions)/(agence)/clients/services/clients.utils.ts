@@ -19,6 +19,10 @@ export const toContractsLabel = (count: number) =>
 export const toDocumentsLabel = (count: number) =>
   `${count} ${count === 1 ? CLIENT.card.documentOne : CLIENT.card.documentMany}`
 
+// « 1 client sélectionné », « 3 clients sélectionnés » : la sélection d'une action groupée.
+export const toSelectedLabel = (count: number) =>
+  `${count} ${count === 1 ? CLIENT.dialog.selectedOne : CLIENT.dialog.selectedMany}`
+
 // « Supprimer ce client ? », « Supprimer 3 clients ? »
 export const toDeleteTitle = (count: number) =>
   count > 1

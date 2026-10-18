@@ -836,6 +836,174 @@ describe("sélection et suppression", () => {
   })
 })
 
+describe("déclaration de décès", () => {
+  // Active le mode sélection et coche les clients nommés.
+  async function selectClients(...names: string[]) {
+    click(screen.getByRole("button", { name: "Sélectionner" }))
+    for (const name of names) {
+      click(screen.getByRole("checkbox", { name: `Sélectionner ${name}` }))
+    }
+    return within(await screen.findByRole("toolbar"))
+  }
+
+  test("la barre de sélection propose « Décès » (tête de mort) avant « Supprimer la sélection »", async () => {
+    renderPage()
+    await screen.findByText("Malick Drake")
+
+    const bar = await selectClients("Malick Drake")
+
+    const buttons = bar.getAllByRole("button").map((b) => b.textContent)
+    expect(buttons).toContain("Décès")
+    expect(buttons.indexOf("Décès")).toBeLessThan(
+      buttons.indexOf("Supprimer la sélection")
+    )
+  })
+
+  test("« Décès » ouvre la fenêtre : titre, nombre de clients, interrupteur sur OUI", async () => {
+    renderPage()
+    await screen.findByText("Malick Drake")
+    const bar = await selectClients("Malick Drake")
+
+    click(bar.getByRole("button", { name: "Décès" }))
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Déclaration de décès",
+    })
+    expect(within(dialog).getByText("1 client sélectionné")).toBeInTheDocument()
+    expect(
+      within(dialog).getByRole("switch", { name: "État du décès" })
+    ).toBeChecked()
+    expect(within(dialog).getByText("OUI")).toBeInTheDocument()
+    expect(
+      within(dialog).getByRole("button", { name: "Annuler" })
+    ).toBeInTheDocument()
+    // La barre et la sélection restent pendant que la fenêtre est ouverte (la fenêtre masque le
+    // reste de la page aux technologies d'assistance, d'où `hidden`).
+    expect(screen.getByRole("toolbar", { hidden: true })).toBeInTheDocument()
+  })
+
+  test("Confirmer déclare le décès : toast, la carte devient « Décédé », la sélection se termine", async () => {
+    renderPage()
+    await screen.findByText("Malick Drake")
+    const bar = await selectClients("Malick Drake")
+    expect(within(card("Malick Drake")).getByText("Actif")).toBeInTheDocument()
+    click(bar.getByRole("button", { name: "Décès" }))
+    const dialog = await screen.findByRole("dialog", {
+      name: "Déclaration de décès",
+    })
+
+    click(within(dialog).getByRole("button", { name: "Confirmer" }))
+
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith({ title: "Décès déclaré." })
+    )
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    )
+    expect(
+      await within(card("Malick Drake")).findByText("Décédé")
+    ).toBeInTheDocument()
+    expect((await ClientsMock.get("mock-client-001")).isDead).toBe(true)
+    // Comme après une suppression : le mode sélection se ferme.
+    expect(screen.queryByRole("toolbar")).not.toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "Sélectionner" })
+    ).toBeInTheDocument()
+  })
+
+  test("l'interrupteur sur NON retire le décès", async () => {
+    // Makua est décédé dans le jeu de départ ; la recherche le met sur la page.
+    renderPage({ searchParams: "?search=makua" })
+    await screen.findByText("Gadalero Makua")
+    const bar = await selectClients("Gadalero Makua")
+    expect(
+      within(card("Gadalero Makua")).getByText("Décédé")
+    ).toBeInTheDocument()
+    click(bar.getByRole("button", { name: "Décès" }))
+    const dialog = await screen.findByRole("dialog", {
+      name: "Déclaration de décès",
+    })
+
+    click(within(dialog).getByRole("switch", { name: "État du décès" }))
+
+    expect(within(dialog).getByText("NON")).toBeInTheDocument()
+    click(within(dialog).getByRole("button", { name: "Confirmer" }))
+
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith({ title: "Décès retiré." })
+    )
+    expect(
+      await within(card("Gadalero Makua")).findByText("Actif")
+    ).toBeInTheDocument()
+    expect((await ClientsMock.get("mock-client-005")).isDead).toBe(false)
+  })
+
+  test("plusieurs clients : une seule demande, le nombre dans la fenêtre", async () => {
+    renderPage()
+    await screen.findByText("Malick Drake")
+    click(screen.getByRole("button", { name: "Sélectionner" }))
+    click(screen.getByRole("button", { name: "Tout sélectionner" }))
+    const bar = within(await screen.findByRole("toolbar"))
+
+    click(bar.getByRole("button", { name: "Décès" }))
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Déclaration de décès",
+    })
+    expect(
+      within(dialog).getByText("15 clients sélectionnés")
+    ).toBeInTheDocument()
+    click(within(dialog).getByRole("button", { name: "Confirmer" }))
+
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith({ title: "Décès déclaré." })
+    )
+    const { items } = await ClientsMock.list({ pageSize: 60, isDead: true })
+    // Les 15 de la page, plus les cinq décédés du jeu de départ s'ils n'y étaient pas.
+    expect(items.length).toBeGreaterThanOrEqual(15)
+  })
+
+  test("annuler ne modifie rien", async () => {
+    renderPage()
+    await screen.findByText("Malick Drake")
+    const bar = await selectClients("Malick Drake")
+    click(bar.getByRole("button", { name: "Décès" }))
+    const dialog = await screen.findByRole("dialog", {
+      name: "Déclaration de décès",
+    })
+
+    click(within(dialog).getByRole("button", { name: "Annuler" }))
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    )
+    expect(toast.success).not.toHaveBeenCalled()
+    expect((await ClientsMock.get("mock-client-001")).isDead).toBe(false)
+  })
+
+  test("client supprimé entre-temps : toast d'erreur avec la raison, la fenêtre reste ouverte pour la liste affichée", async () => {
+    renderPage()
+    await screen.findByText("Malick Drake")
+    const bar = await selectClients("Malick Drake")
+    click(bar.getByRole("button", { name: "Décès" }))
+    const dialog = await screen.findByRole("dialog", {
+      name: "Déclaration de décès",
+    })
+    // Un collègue supprime Drake pendant que la fenêtre est ouverte.
+    await ClientsMock.remove("mock-client-001")
+
+    click(within(dialog).getByRole("button", { name: "Confirmer" }))
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith({
+        title: "Impossible d'enregistrer le décès.",
+        description: "Client introuvable.",
+      })
+    )
+    expect(toast.success).not.toHaveBeenCalled()
+  })
+})
+
 describe("permissions", () => {
   test("lecture seule : ni « Ajouter » ni « Sélectionner », les cartes mènent à la fiche", async () => {
     renderPage({ abilities: READ_ONLY })
@@ -849,6 +1017,34 @@ describe("permissions", () => {
     ).not.toBeInTheDocument()
     expect(shownNames()).toEqual(await pageNames(1))
     expect(within(card("Malick Drake")).getByRole("link")).toBeInTheDocument()
+  })
+
+  test("modifier sans supprimer : « Décès » dans la barre, mais pas « Supprimer la sélection »", async () => {
+    renderPage({ abilities: { ...READ_ONLY, canUpdate: true } })
+    await screen.findByText("Malick Drake")
+
+    click(screen.getByRole("button", { name: "Sélectionner" }))
+    click(screen.getByRole("checkbox", { name: "Sélectionner Malick Drake" }))
+
+    const bar = within(await screen.findByRole("toolbar"))
+    expect(bar.getByRole("button", { name: "Décès" })).toBeInTheDocument()
+    expect(
+      bar.queryByRole("button", { name: "Supprimer la sélection" })
+    ).not.toBeInTheDocument()
+  })
+
+  test("supprimer sans modifier : « Supprimer la sélection » dans la barre, mais pas « Décès »", async () => {
+    renderPage({ abilities: { ...READ_ONLY, canDelete: true } })
+    await screen.findByText("Malick Drake")
+
+    click(screen.getByRole("button", { name: "Sélectionner" }))
+    click(screen.getByRole("checkbox", { name: "Sélectionner Malick Drake" }))
+
+    const bar = within(await screen.findByRole("toolbar"))
+    expect(
+      bar.getByRole("button", { name: "Supprimer la sélection" })
+    ).toBeInTheDocument()
+    expect(bar.queryByRole("button", { name: "Décès" })).not.toBeInTheDocument()
   })
 
   test("créer sans supprimer : « Ajouter » mais pas « Sélectionner »", async () => {

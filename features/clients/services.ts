@@ -6,11 +6,7 @@ import type { ClientsSqlInfer } from "@/db/schemas"
 import { AccountsServicesImpl } from "@/features/accounts/services"
 import { ValidationError } from "@/lib/errors"
 
-import type {
-  Client,
-  DeleteManyClientsResult,
-  UpdateClientDto,
-} from "./dto/schema"
+import type { Client, ManyClientsResult, UpdateClientDto } from "./dto/schema"
 import { clientsValidator } from "./dto/validator"
 import type { ClientsSqlUpdate } from "./entities/repository"
 import type { ClientsServices } from "./entities/services"
@@ -48,17 +44,17 @@ function updateFactory({
   }
 }
 
-// Un id absent des clients supprimés n'existe pas ou l'est déjà : c'est le seul échec possible
+// Un id absent des clients traités n'existe pas ou est supprimé : c'est le seul échec possible
 // pour l'instant (une règle comme « client lié à une vente » ajoutera ses raisons ici).
 // Les deux listes gardent l'ordre de la demande.
-function deleteManyResultFactory(
+function manyResultFactory(
   ids: string[],
-  deleted: Set<string>
-): DeleteManyClientsResult {
+  done: Set<string>
+): ManyClientsResult {
   return {
-    success: ids.filter((id) => deleted.has(id)),
+    success: ids.filter((id) => done.has(id)),
     fail: ids
-      .filter((id) => !deleted.has(id))
+      .filter((id) => !done.has(id))
       .map((id) => ({ id, reason: CLIENT_NOT_FOUND })),
   }
 }
@@ -114,6 +110,17 @@ export const ClientsServicesImpl: ClientsServices = {
     await AccountsServicesImpl.requirePermission("client:delete")
     const { ids } = unwrap(clientsValidator.validateDeleteMany(dto))
     const deleted = new Set(await ClientsWriteRepositoriesImpl.deleteMany(ids))
-    return deleteManyResultFactory(ids, deleted)
+    return manyResultFactory(ids, deleted)
+  },
+
+  async declareDeathMany(dto) {
+    await AccountsServicesImpl.requirePermission("client:update")
+    const { ids, isDead } = unwrap(
+      clientsValidator.validateDeclareDeathMany(dto)
+    )
+    const updated = new Set(
+      await ClientsWriteRepositoriesImpl.setIsDeadMany(ids, isDead)
+    )
+    return manyResultFactory(ids, updated)
   },
 }

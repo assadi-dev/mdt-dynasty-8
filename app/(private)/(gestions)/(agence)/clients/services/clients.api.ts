@@ -3,7 +3,9 @@ import {
   ClientCollectionSchema,
   ClientSchema,
   DeleteManyClientsResultSchema,
+  ManyClientsResultSchema,
   type CreateClientDto,
+  type DeclareDeathManyClientsDto,
   type ListClientsDto,
 } from "@/features/clients/dto/schema"
 import { toQueryString } from "@/lib/query-string"
@@ -89,4 +91,20 @@ export const removeClientsApi = async (ids: string[]) => {
   })
   if (!response.ok) throw await readHttpError(response)
   return DeleteManyClientsResultSchema.parse(await response.json())
+}
+
+// Déclare le décès de plusieurs clients (`isDead: true`) ou le retire (`false`), résultat client
+// par client comme la suppression multiple : un échec partiel ne lève pas, seule une demande
+// refusée (permission, sélection vide) lève. Route dédiée : `POST /api/v1/clients/death`.
+export const declareClientsDeathApi = async (
+  input: DeclareDeathManyClientsDto
+) => {
+  if (USE_CLIENTS_MOCK) return ClientsMock.declareDeathMany(input)
+  const response = await fetch(`${COLLECTION_URL}/death`, {
+    method: "POST",
+    headers: JSON_HEADERS,
+    body: JSON.stringify(input),
+  })
+  if (!response.ok) throw await readHttpError(response)
+  return ManyClientsResultSchema.parse(await response.json())
 }

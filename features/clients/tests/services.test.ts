@@ -26,6 +26,7 @@ vi.mock("../repositories/write", () => ({
     update: vi.fn(),
     delete: vi.fn(),
     deleteMany: vi.fn(),
+    setIsDeadMany: vi.fn(),
   },
 }))
 
@@ -85,6 +86,15 @@ describe.each([
     "deleteMany",
     "client:delete",
     () => ClientsServicesImpl.deleteMany({ ids: ["client-id"] }),
+  ],
+  [
+    "declareDeathMany",
+    "client:update",
+    () =>
+      ClientsServicesImpl.declareDeathMany({
+        ids: ["client-id"],
+        isDead: true,
+      }),
   ],
 ] as const)("%s : contrôle d'accès", (_name, permission, call) => {
   test(`exige ${permission}`, async () => {
@@ -360,5 +370,81 @@ describe("deleteMany", () => {
       ClientsServicesImpl.deleteMany({ ids: [] })
     ).rejects.toBeInstanceOf(ValidationError)
     expect(write.deleteMany).not.toHaveBeenCalled()
+  })
+})
+
+describe("declareDeathMany", () => {
+  test("pose l'état demandé sur les clients ; résultat client par client avec la raison des échecs", async () => {
+    write.setIsDeadMany.mockResolvedValue(["a", "b"])
+    expect(
+      await ClientsServicesImpl.declareDeathMany({
+        ids: ["a", "inconnu", "b"],
+        isDead: true,
+      })
+    ).toEqual({
+      success: ["a", "b"],
+      fail: [{ id: "inconnu", reason: "Client introuvable." }],
+    })
+    expect(write.setIsDeadMany).toHaveBeenCalledWith(
+      ["a", "inconnu", "b"],
+      true
+    )
+  })
+
+  test("`isDead: false` retire le décès", async () => {
+    write.setIsDeadMany.mockResolvedValue(["a"])
+    expect(
+      await ClientsServicesImpl.declareDeathMany({ ids: ["a"], isDead: false })
+    ).toEqual({ success: ["a"], fail: [] })
+    expect(write.setIsDeadMany).toHaveBeenCalledWith(["a"], false)
+  })
+
+  test("aucun client trouvé : tout en fail, sans erreur", async () => {
+    write.setIsDeadMany.mockResolvedValue([])
+    expect(
+      await ClientsServicesImpl.declareDeathMany({
+        ids: ["a", "b"],
+        isDead: true,
+      })
+    ).toEqual({
+      success: [],
+      fail: [
+        { id: "a", reason: "Client introuvable." },
+        { id: "b", reason: "Client introuvable." },
+      ],
+    })
+  })
+
+  test("les deux listes gardent l'ordre de la demande, quel que soit l'ordre de la base", async () => {
+    write.setIsDeadMany.mockResolvedValue(["c", "a"])
+    const result = await ClientsServicesImpl.declareDeathMany({
+      ids: ["a", "b", "c", "d"],
+      isDead: true,
+    })
+    expect(result.success).toEqual(["a", "c"])
+    expect(result.fail.map(({ id }) => id)).toEqual(["b", "d"])
+  })
+
+  test("un identifiant en double n'est transmis qu'une fois", async () => {
+    write.setIsDeadMany.mockResolvedValue(["a"])
+    await ClientsServicesImpl.declareDeathMany({
+      ids: ["a", "a"],
+      isDead: true,
+    })
+    expect(write.setIsDeadMany).toHaveBeenCalledWith(["a"], true)
+  })
+
+  test("ValidationError sur une sélection vide ou un état manquant : aucune écriture", async () => {
+    await expect(
+      ClientsServicesImpl.declareDeathMany({ ids: [], isDead: true })
+    ).rejects.toBeInstanceOf(ValidationError)
+    await expect(
+      ClientsServicesImpl.declareDeathMany({
+        ids: ["a"],
+      } as unknown as Parameters<
+        typeof ClientsServicesImpl.declareDeathMany
+      >[0])
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(write.setIsDeadMany).not.toHaveBeenCalled()
   })
 })

@@ -170,6 +170,59 @@ describe("removeMany", () => {
   })
 })
 
+describe("declareDeathMany", () => {
+  test("déclare le décès ; résultat client par client, dans l'ordre de la demande", async () => {
+    expect(
+      await ClientsMock.declareDeathMany({
+        ids: ["mock-client-002", "inconnu", "mock-client-001"],
+        isDead: true,
+      })
+    ).toEqual({
+      success: ["mock-client-002", "mock-client-001"],
+      fail: [{ id: "inconnu", reason: "Client introuvable." }],
+    })
+    expect((await ClientsMock.get("mock-client-001")).isDead).toBe(true)
+    expect((await ClientsMock.get("mock-client-002")).isDead).toBe(true)
+    // Les autres clients ne bougent pas, et personne n'est supprimé.
+    expect((await ClientsMock.get("mock-client-003")).isDead).toBe(false)
+    expect((await ClientsMock.list()).total).toBe(40)
+  })
+
+  test("`isDead: false` retire le décès ; un client déjà dans l'état demandé n'est pas un échec", async () => {
+    // Makua (n° 5) est décédé dans le jeu de départ, Drake (n° 1) est actif.
+    const result = await ClientsMock.declareDeathMany({
+      ids: ["mock-client-005", "mock-client-001"],
+      isDead: false,
+    })
+    expect(result.fail).toEqual([])
+    expect((await ClientsMock.get("mock-client-005")).isDead).toBe(false)
+    expect((await ClientsMock.get("mock-client-001")).isDead).toBe(false)
+  })
+
+  test("la date de modification est mise à jour", async () => {
+    const before = await ClientsMock.get("mock-client-001")
+    await ClientsMock.declareDeathMany({
+      ids: ["mock-client-001"],
+      isDead: true,
+    })
+    const after = await ClientsMock.get("mock-client-001")
+    expect(after.updatedAt.getTime()).toBeGreaterThan(
+      before.updatedAt.getTime()
+    )
+  })
+
+  test("une sélection vide ou un état manquant sont refusés", async () => {
+    await expect(
+      ClientsMock.declareDeathMany({ ids: [], isDead: true })
+    ).rejects.toBeInstanceOf(ValidationError)
+    await expect(
+      ClientsMock.declareDeathMany({
+        ids: ["mock-client-001"],
+      } as unknown as Parameters<typeof ClientsMock.declareDeathMany>[0])
+    ).rejects.toBeInstanceOf(ValidationError)
+  })
+})
+
 describe("jeu de données", () => {
   test("reprend les clients de la maquette, avec leurs contrats, leurs documents et leur statut", async () => {
     const drake = await ClientsMock.get("mock-client-001")

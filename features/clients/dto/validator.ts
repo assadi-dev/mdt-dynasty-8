@@ -1,6 +1,7 @@
 import {
   clientIdSchema,
   createClientSchema,
+  declareDeathManyClientsSchema,
   deleteManyClientsSchema,
   listClientsSchema,
   updateClientSchema,
@@ -13,4 +14,6 @@ export const clientsValidator = {
   validateList: (data: unknown) => listClientsSchema.safeParse(data),
   validateDeleteMany: (data: unknown) =>
     deleteManyClientsSchema.safeParse(data),
+  validateDeclareDeathMany: (data: unknown) =>
+    declareDeathManyClientsSchema.safeParse(data),
 }

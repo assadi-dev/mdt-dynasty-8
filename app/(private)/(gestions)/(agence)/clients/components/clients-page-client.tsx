@@ -16,7 +16,9 @@ import { ClientCardGrid } from "./card/client-card-grid"
 import { ClientsEmpty } from "./card/clients-empty"
 import { ClientsToolbar } from "./clients-toolbar"
 import { ClientFormModal } from "./modal/client-form-modal"
+import { DeclareDeathModal } from "./modal/declare-death-modal"
 import { DeleteClientsModal } from "./modal/delete-clients-modal"
+import { DeclareDeathClientsAction } from "./selection-actions/declare-death-clients-action"
 import { RemoveClientsAction } from "./selection-actions/remove-clients-action"
 
 // La page Clients (maquette « BO Clients V4 - Cards »). Elle assemble l'état de la liste (URL +
@@ -85,6 +87,16 @@ export function ClientsPageClient({
       role: "alertdialog",
     })
 
+  // Une fenêtre simple (un interrupteur) : ni confirmation qui interrompt, ni saisie à protéger.
+  const requestDeath = (clients: Client[]) =>
+    modal.open({
+      components: <DeclareDeathModal clients={clients} onDone={endSelection} />,
+      size: "md",
+    })
+
+  // Sélectionner sert à supprimer ou à déclarer un décès (modifier).
+  const canSelect = abilities.canDelete || abilities.canUpdate
+
   return (
     <>
       <Reveal className="flex flex-col gap-5">
@@ -100,7 +112,7 @@ export function ClientsPageClient({
             onToggleSelectAll={
               selection.allSelected ? selection.clear : selection.selectAll
             }
-            canSelect={abilities.canDelete}
+            canSelect={canSelect}
             canCreate={abilities.canCreate}
             onCreate={openCreate}
           />
@@ -143,15 +155,23 @@ export function ClientsPageClient({
         </RevealItem>
       </Reveal>
 
-      {abilities.canDelete && selecting ? (
+      {canSelect && selecting ? (
         <SelectionActionBar
           selectedCount={selection.selected.length}
           onClear={selection.clear}
         >
-          <RemoveClientsAction
-            clients={selection.selected}
-            onRequest={requestDelete}
-          />
+          {abilities.canUpdate ? (
+            <DeclareDeathClientsAction
+              clients={selection.selected}
+              onRequest={requestDeath}
+            />
+          ) : null}
+          {abilities.canDelete ? (
+            <RemoveClientsAction
+              clients={selection.selected}
+              onRequest={requestDelete}
+            />
+          ) : null}
         </SelectionActionBar>
       ) : null}
     </>
