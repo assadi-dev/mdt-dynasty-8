@@ -74,9 +74,9 @@ Schéma, service, routes API, hooks et page en cartes (sur données fictives) en
 - **Fiche client = « BO Client Détail V4 - Bento »** (`G5XW7D`, relevée dans
   `maquette/decisions/bo-clients.md`), sur données fictives. À gauche la **carte profil** (médaillon
   de 96 px, nom, pastille, tuiles Nom / Prénom / Téléphone, « Modifier » et « Supprimer ») ; à droite
-  les **onglets** Locations, Ventes, Mandat perquisition, Prestige (`?onglet=`), et pour les deux
-  premiers une recherche et une **grille bento** de cartes de contrat (rangées alternant une carte
-  large et une carte de 280 px), paginée (5, 10 ou 20 par page). « Modifier » ouvre
+  les **onglets** Contrats et Documents (`?view=contracts|documents`), et sous Contrats une barre
+  (recherche, type de contrat, tri par date de création, statut) et une **grille bento** de cartes de
+  contrat (rangées alternant une carte large et une carte de 280 px), paginée (5, 10 ou 20 par page). « Modifier » ouvre
   `ClientFormModal` (avatar d'initiales dans l'en-tête), « Supprimer » `DeleteClientsModal` puis ramène
   à la liste ; boutons masqués selon `canUpdate` / `canDelete`. Un client introuvable affiche un
   message et le retour à la liste. Le **titre de la topbar est le nom du client**, avec « Fiche client »
@@ -85,8 +85,18 @@ Schéma, service, routes API, hooks et page en cartes (sur données fictives) en
 - **Contrats d'un client (fictifs)** : le modèle (`ClientContract` : type, statut, bien, employé,
   montant, date, clé, facture) est celui de la fiche ; les contrats viendront de `sale-locations`.
   `mocks/client-contracts.mock.ts` en génère autant que le `contractCount` de la carte du client (la
-  fiche et la liste disent la même chose), sans hasard ; un contrat sur quatre est une vente. Les
-  onglets Mandat perquisition et Prestige affichent un état vide (pas de stockage de fichiers).
+  fiche et la liste disent la même chose), sans hasard ; un contrat sur quatre est une vente, un sur
+  cinq un contrat prestige. L'onglet Documents affiche un état vide (pas de stockage de fichiers).
+- **État d'URL de la fiche** (`use-client-contracts-list.ts`) : `view` (`contracts` par défaut,
+  `documents`), `kind` (`location|sale|prestige`, absent = tous), `status` (`inProgress|done|cancelled`,
+  absent = tous ; `signed` et `pending` existent sur les cartes mais ne se filtrent pas),
+  `orderDirection` (`desc` par défaut = récents d'abord, `asc`), `page`, `pageSize`, `search`. Le
+  paramètre s'appelait `onglet` (changé en `view`, 18/10/2026) ; les anciens liens `?onglet=…` sont
+  ignorés. Changer d'onglet repart d'une liste neuve (ni filtre, ni recherche, tri par défaut) ;
+  changer un filtre ou le tri ramène en page 1. Une recherche ou un statut sans résultat : « Aucun
+  résultat » et « Effacer les filtres » (recherche, type et statut) ; un type seul sans contrat :
+  l'état vide du type (« Aucune vente »). Un statut « Annulé » a été ajouté au modèle (pastille
+  contourée) pour le filtre.
 - **Données fictives pour l'instant** : `mocks/clients.mock.ts` (40 clients, mêmes schémas de
   validation et mêmes erreurs que l'API) est appelé par `services/clients.api.ts` tant que
   `USE_CLIENTS_MOCK` est à `true`. Les hooks, les composants et les tests de la page ne le savent
@@ -150,6 +160,12 @@ Schéma, service, routes API, hooks et page en cartes (sur données fictives) en
   (refuser avec une `reason` dans `fail` / un `Conflict`, ou conserver le lien vers un client
   supprimé comme pour un compte archivé).
 - **Doublons** : aucune unicité (téléphone, nom + prénom) pour l'instant.
+- **Fiche client : onglets Contrats / Documents (maquette et app, 18/10/2026).** Avant : Locations,
+  Ventes, Mandat perquisition, Prestige. Sous Contrats, à côté de la recherche : trois menus, **type de
+  contrat** (Tous, Locations, Ventes, Prestiges), **tri par date de création** et **statut** (Tous, En
+  cours, Terminé, Annulé). Documents reprend la vue fichiers (`o4kbD`). Reste à définir avec
+  `sale-locations` : le type de contrat « prestige » et le statut « annulé », que la feature ne
+  connaît pas encore (le mock les porte).
 - **Fiche client** : faite sur données fictives. Reste à brancher les contrats sur `sale-locations`
   (route, filtre par client) et les onglets de fichiers sur la feature de stockage (`storage/`) ; la
   maquette mêle une « Vente » à l'onglet Locations et compte 4 cartes pour un client de « 3 contrats »

@@ -52020,7 +52020,7 @@
                         {
                           "type": "frame",
                           "id": "yPXlY",
-                          "name": "Tab Locations",
+                          "name": "Tab Contrats",
                           "fill": "$bo-accent-soft",
                           "cornerRadius": 10,
                           "padding": [
@@ -52035,7 +52035,7 @@
                               "id": "dhpwZ",
                               "name": "Label",
                               "fill": "$bo-accent",
-                              "content": "Locations",
+                              "content": "Contrats",
                               "fontFamily": "$font-bo",
                               "fontSize": 13,
                               "fontWeight": "600"
@@ -52045,7 +52045,7 @@
                         {
                           "type": "frame",
                           "id": "I4VlC",
-                          "name": "Tab Ventes",
+                          "name": "Tab Documents",
                           "fill": "#00000000",
                           "cornerRadius": 10,
                           "padding": [
@@ -52060,57 +52060,7 @@
                               "id": "fLSuy",
                               "name": "Label",
                               "fill": "$bo-muted",
-                              "content": "Ventes",
-                              "fontFamily": "$font-bo",
-                              "fontSize": 13,
-                              "fontWeight": "500"
-                            }
-                          ]
-                        },
-                        {
-                          "type": "frame",
-                          "id": "AUJn2",
-                          "name": "Tab Mandat perquisition",
-                          "fill": "#00000000",
-                          "cornerRadius": 10,
-                          "padding": [
-                            9,
-                            16
-                          ],
-                          "justifyContent": "center",
-                          "alignItems": "center",
-                          "children": [
-                            {
-                              "type": "text",
-                              "id": "PDbZW",
-                              "name": "Label",
-                              "fill": "$bo-muted",
-                              "content": "Mandat perquisition",
-                              "fontFamily": "$font-bo",
-                              "fontSize": 13,
-                              "fontWeight": "500"
-                            }
-                          ]
-                        },
-                        {
-                          "type": "frame",
-                          "id": "Xamf9",
-                          "name": "Tab Prestige",
-                          "fill": "#00000000",
-                          "cornerRadius": 10,
-                          "padding": [
-                            9,
-                            16
-                          ],
-                          "justifyContent": "center",
-                          "alignItems": "center",
-                          "children": [
-                            {
-                              "type": "text",
-                              "id": "g4MfZ",
-                              "name": "Label",
-                              "fill": "$bo-muted",
-                              "content": "Prestige",
+                              "content": "Documents",
                               "fontFamily": "$font-bo",
                               "fontSize": 13,
                               "fontWeight": "500"
@@ -52124,49 +52074,203 @@
                       "id": "Ht59W",
                       "name": "Section Title",
                       "fill": "$bo-text",
-                      "content": "Locations",
+                      "content": "Contrats",
                       "fontFamily": "$font-bo",
                       "fontSize": 20,
                       "fontWeight": "700"
                     },
                     {
                       "type": "frame",
-                      "id": "x41P3",
-                      "name": "Search",
+                      "id": "o5LM8H",
+                      "name": "Toolbar",
                       "width": "fill_container",
-                      "height": 38,
-                      "fill": "$bo-card",
-                      "cornerRadius": 10,
-                      "stroke": "$bo-border",
-                      "strokeWidth": 1,
-                      "gap": 10,
-                      "padding": [
-                        0,
-                        12
-                      ],
+                      "gap": 12,
                       "alignItems": "center",
                       "children": [
                         {
-                          "type": "icon",
-                          "id": "TTsqF",
-                          "name": "Icon",
-                          "width": 15,
-                          "height": 15,
-                          "icon": "search",
-                          "library": "lucide",
-                          "fill": "$bo-muted"
+                          "type": "frame",
+                          "id": "x41P3",
+                          "name": "Search",
+                          "width": "fill_container",
+                          "height": 38,
+                          "fill": "$bo-card",
+                          "cornerRadius": 10,
+                          "stroke": "$bo-border",
+                          "strokeWidth": 1,
+                          "gap": 10,
+                          "padding": [
+                            0,
+                            12
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "TTsqF",
+                              "name": "Icon",
+                              "width": 15,
+                              "height": 15,
+                              "icon": "search",
+                              "library": "lucide",
+                              "fill": "$bo-muted"
+                            },
+                            {
+                              "type": "text",
+                              "id": "H3OnUK",
+                              "name": "Placeholder",
+                              "fill": "$bo-muted",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "Rechercher...",
+                              "fontFamily": "$font-bo",
+                              "fontSize": 12.5,
+                              "fontWeight": "normal"
+                            }
+                          ]
                         },
                         {
-                          "type": "text",
-                          "id": "H3OnUK",
-                          "name": "Placeholder",
-                          "fill": "$bo-muted",
-                          "textGrowth": "fixed-width",
-                          "width": "fill_container",
-                          "content": "Rechercher...",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 12.5,
-                          "fontWeight": "normal"
+                          "type": "frame",
+                          "id": "Kif1f",
+                          "name": "Type Select",
+                          "height": 38,
+                          "fill": "$bo-card",
+                          "cornerRadius": 10,
+                          "stroke": "$bo-border",
+                          "strokeWidth": 1,
+                          "gap": 8,
+                          "padding": [
+                            0,
+                            12
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "bfajx",
+                              "name": "Icon",
+                              "width": 14,
+                              "height": 14,
+                              "icon": "list-filter",
+                              "library": "lucide",
+                              "fill": "$bo-muted"
+                            },
+                            {
+                              "type": "text",
+                              "id": "aEhcZ",
+                              "name": "Value",
+                              "fill": "$bo-text",
+                              "content": "Tous les types",
+                              "fontFamily": "$font-bo",
+                              "fontSize": 12.5,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "type": "icon",
+                              "id": "G081G3",
+                              "name": "Chevron",
+                              "width": 12,
+                              "height": 12,
+                              "icon": "chevron-down",
+                              "library": "lucide",
+                              "fill": "$bo-muted"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "KUHe6",
+                          "name": "Sort Select",
+                          "height": 38,
+                          "fill": "$bo-card",
+                          "cornerRadius": 10,
+                          "stroke": "$bo-border",
+                          "strokeWidth": 1,
+                          "gap": 8,
+                          "padding": [
+                            0,
+                            12
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "fFprt",
+                              "name": "Icon",
+                              "width": 14,
+                              "height": 14,
+                              "icon": "arrow-down-wide-narrow",
+                              "library": "lucide",
+                              "fill": "$bo-muted"
+                            },
+                            {
+                              "type": "text",
+                              "id": "d7dfuZ",
+                              "name": "Value",
+                              "fill": "$bo-text",
+                              "content": "Date de création",
+                              "fontFamily": "$font-bo",
+                              "fontSize": 12.5,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "type": "icon",
+                              "id": "zdU7Y",
+                              "name": "Chevron",
+                              "width": 12,
+                              "height": 12,
+                              "icon": "chevron-down",
+                              "library": "lucide",
+                              "fill": "$bo-muted"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "n1lbnn",
+                          "name": "Status Select",
+                          "height": 38,
+                          "fill": "$bo-card",
+                          "cornerRadius": 10,
+                          "stroke": "$bo-border",
+                          "strokeWidth": 1,
+                          "gap": 8,
+                          "padding": [
+                            0,
+                            12
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "vRwVV",
+                              "name": "Icon",
+                              "width": 14,
+                              "height": 14,
+                              "icon": "circle-dot",
+                              "library": "lucide",
+                              "fill": "$bo-muted"
+                            },
+                            {
+                              "type": "text",
+                              "id": "Z9QFrF",
+                              "name": "Value",
+                              "fill": "$bo-text",
+                              "content": "Tous les statuts",
+                              "fontFamily": "$font-bo",
+                              "fontSize": 12.5,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "type": "icon",
+                              "id": "UrsOn",
+                              "name": "Chevron",
+                              "width": 12,
+                              "height": 12,
+                              "icon": "chevron-down",
+                              "library": "lucide",
+                              "fill": "$bo-muted"
+                            }
+                          ]
                         }
                       ]
                     },
@@ -53075,7 +53179,7 @@
       "id": "o4kbD",
       "x": 12520,
       "y": 10430,
-      "name": "BO Client Détail V4 - Mandat perquisition",
+      "name": "BO Client Détail V4 - Documents",
       "clip": true,
       "width": 1440,
       "height": 712,
@@ -54091,7 +54195,7 @@
                         {
                           "type": "frame",
                           "id": "rBTlK",
-                          "name": "Tab Locations",
+                          "name": "Tab Contrats",
                           "fill": "#00000000",
                           "cornerRadius": 10,
                           "padding": [
@@ -54106,32 +54210,7 @@
                               "id": "aOxL7",
                               "name": "Label",
                               "fill": "$bo-muted",
-                              "content": "Locations",
-                              "fontFamily": "$font-bo",
-                              "fontSize": 13,
-                              "fontWeight": "500"
-                            }
-                          ]
-                        },
-                        {
-                          "type": "frame",
-                          "id": "NT5N3",
-                          "name": "Tab Ventes",
-                          "fill": "#00000000",
-                          "cornerRadius": 10,
-                          "padding": [
-                            9,
-                            16
-                          ],
-                          "justifyContent": "center",
-                          "alignItems": "center",
-                          "children": [
-                            {
-                              "type": "text",
-                              "id": "LJxam",
-                              "name": "Label",
-                              "fill": "$bo-muted",
-                              "content": "Ventes",
+                              "content": "Contrats",
                               "fontFamily": "$font-bo",
                               "fontSize": 13,
                               "fontWeight": "500"
@@ -54141,7 +54220,7 @@
                         {
                           "type": "frame",
                           "id": "Kla9y",
-                          "name": "Tab Mandat perquisition",
+                          "name": "Tab Documents",
                           "fill": "$bo-accent-soft",
                           "cornerRadius": 10,
                           "padding": [
@@ -54156,35 +54235,10 @@
                               "id": "x3Ih6U",
                               "name": "Label",
                               "fill": "$bo-accent",
-                              "content": "Mandat perquisition",
+                              "content": "Documents",
                               "fontFamily": "$font-bo",
                               "fontSize": 13,
                               "fontWeight": "600"
-                            }
-                          ]
-                        },
-                        {
-                          "type": "frame",
-                          "id": "ssDyR",
-                          "name": "Tab Prestige",
-                          "fill": "#00000000",
-                          "cornerRadius": 10,
-                          "padding": [
-                            9,
-                            16
-                          ],
-                          "justifyContent": "center",
-                          "alignItems": "center",
-                          "children": [
-                            {
-                              "type": "text",
-                              "id": "RfV41",
-                              "name": "Label",
-                              "fill": "$bo-muted",
-                              "content": "Prestige",
-                              "fontFamily": "$font-bo",
-                              "fontSize": 13,
-                              "fontWeight": "500"
                             }
                           ]
                         }
@@ -54203,7 +54257,7 @@
                           "id": "e9Rol",
                           "name": "Section Title",
                           "fill": "$bo-text",
-                          "content": "Mandat perquisition",
+                          "content": "Documents",
                           "fontFamily": "$font-bo",
                           "fontSize": 20,
                           "fontWeight": "700"

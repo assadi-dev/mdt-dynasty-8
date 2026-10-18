@@ -52,11 +52,22 @@ Verticale, centrée, gap 20, padding 28, fond `lux-surface-1`, bordure `lux-crea
 
 ### Panneau de droite (`R0Pi4D`, 784 px, gap 16)
 
-- **Onglets** (gap 8, sans conteneur autour) : Locations, Ventes, Mandat perquisition, Prestige. Padding
-  9 / 16, rayon 10, 13 px. Actif : fond `lux-gold/16`, texte `lux-gold` 600. Inactif : transparent,
-  `lux-muted` 500.
-- **Titre de section** (« Locations ») 20 px / 700, puis une **recherche** pleine largeur (38 px, fond
-  `lux-surface-1`, bordure `lux-cream/12`, rayon 10, loupe 15 px, « Rechercher... » 12,5 px).
+- **Onglets** (gap 8, sans conteneur autour) : **Contrats** et **Documents** (modifié le 18/10/2026 ;
+  avant : Locations, Ventes, Mandat perquisition, Prestige). Padding 9 / 16, rayon 10, 13 px. Actif :
+  fond `lux-gold/16`, texte `lux-gold` 600. Inactif : transparent, `lux-muted` 500.
+- **Titre de section** (« Contrats ») 20 px / 700, puis la **barre de filtres** (`Toolbar`, `o5LM8H`,
+  gap 12, 38 px) : la **recherche** (`fill`, fond `lux-surface-1`, bordure `lux-cream/12`, rayon 10,
+  loupe 15 px, « Rechercher... » 12,5 px) et, à sa droite, deux **menus de sélection** de même hauteur
+  (fond `lux-surface-1`, bordure `lux-cream/12`, rayon 10, padding 0 / 12, gap 8, icône 14 px
+  `lux-muted`, valeur 12,5 px / 600 `lux-cream`, chevron 12 px) :
+  - **Type de contrat** (`Kif1f`, icône `list-filter`, « Tous les types ») : Tous les types, **Locations,
+    Ventes, Prestiges** ;
+  - **Tri** (`KUHe6`, icône `arrow-down-wide-narrow`, « Date de création ») : par **date de création**,
+    **décroissant** (récents d'abord, par défaut) ou **croissant** (anciens d'abord) ;
+  - **Statut** (`n1lbnn`, dernier menu, icône `circle-dot`, « Tous les statuts ») : Tous les statuts,
+    **En cours, Terminé, Annulé**. « Signé » et « En attente » restent des pastilles de carte, sans
+    entrée dans ce menu.
+  Les menus ouverts ne sont pas dessinés.
 - **Bento** : colonne de rangées (gap 16) ; chaque rangée mêle une carte **`fill`** (≈ 488 px) et une carte
   de **280 px**, **en alternance** : rangée 1 `[fill, 280]`, rangée 2 `[280, fill]`.
 - **Carte de contrat** (padding 18, gap 12, fond `lux-surface-1`, bordure `lux-cream/12`, rayon 14) :
@@ -74,16 +85,19 @@ Verticale, centrée, gap 20, padding 28, fond `lux-surface-1`, bordure `lux-crea
 
 ### Incohérences de la maquette (décisions de l'app, à confirmer)
 
-- La carte « Loft Central » (meta « Vente ») est sous l'onglet **Locations** : on tient l'onglet pour un
-  filtre sur le type du contrat (Locations / Ventes).
+- La carte « Loft Central » (meta « Vente ») est sous l'onglet Contrats avec le filtre « Tous les types » :
+  la maquette montre un mélange, ce qui est cohérent. Le filtre **Prestiges** suppose un type de contrat
+  « prestige » que le modèle de l'app (`ClientContract` : location / vente) n'a pas encore.
 - Malick Drake a **4 cartes** ici et « 3 contrats » sur la liste (`ntHuv`) ; la pagination dit 5 par page
   pour 4 cartes. Les données fictives de l'app suivent le nombre de la liste.
-- Les onglets « Mandat perquisition » et « Prestige » listent des fichiers (`o4kbD`) : sans feature de
-  stockage, l'app y affiche un état vide.
+- L'onglet **Documents** liste des fichiers (`o4kbD`) : sans feature de stockage, l'app y affiche un
+  état vide.
 
-### Trame `o4kbD` : « BO Client Détail V4 - Mandat perquisition » (autre vue, pour mémoire)
+### Onglet Documents : « BO Client Détail V4 - Documents » (`o4kbD`, ex-« Mandat perquisition »)
 
-Fil d'Ariane « Tableau de bord › Clients › Malick Drake », titre = le nom, sous-titre « Fiche client ». À gauche une **carte profil** (320 px) : médaillon 112 px, nom, pastille « Actif », tuiles Nom / Prénom / Téléphone, boutons **« Modifier »** (contouré) et **« Supprimer »** (rouge plein `bo-danger`). À droite des **onglets** (Locations, Ventes, Mandat perquisition, Prestige) ; l'onglet ouvert liste des fichiers en cartes (recherche, bouton « Ajouter un fichier », pagination « Éléments par page 5 »).
+Renommée le 18/10/2026 : le titre de section et l'onglet actif disent **« Documents »** au lieu de
+« Mandat perquisition » ; les onglets sont les deux mêmes que sur le Bento (Contrats, Documents). Le
+contenu ne change pas. Fil d'Ariane « Tableau de bord › Clients › Malick Drake », titre = le nom, sous-titre « Fiche client ». À gauche la même **carte profil** (320 px, médaillon 96 px). À droite : titre de section « Documents » avec, à sa droite, le bouton or **« Ajouter un fichier »** (icône `upload`), une recherche « Rechercher un fichier... », puis une **grille bento** de cartes de fichier (tuile d'icône `file-text`, pastille de format PDF / XLSX, titre, nom du fichier, taille, « Uploadé le … à … »), et la pagination « Éléments par page 5 ». Pas de filtre ni de tri ici.
 
 **Modifier et supprimer un seul client se font donc depuis la fiche**, pas depuis la liste.
 
