@@ -6,6 +6,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react"
+import { useContext } from "react"
 import { beforeEach, describe, expect, test, vi } from "vitest"
 
 const navigation = vi.hoisted(() => ({ push: vi.fn() }))
@@ -23,6 +24,10 @@ vi.mock("@/lib/toaster", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() },
 }))
 
+import {
+  PageHeaderProvider,
+  pageHeaderContext,
+} from "@/components/shared/DashboardLayout/components/page-header-provider"
 import { ModalProvider } from "@/components/shared/Modals/modal-provider"
 import { NotFound } from "@/core/http/http-errors"
 import { APP_PAGES } from "@/core/page-and-routes"
@@ -31,15 +36,27 @@ import { toast } from "@/lib/toaster"
 import { PropertiesMock } from "../mocks/properties.mock"
 import { PropertyEditorPageClient } from "../editor/components/property-editor-page-client"
 
-const LOFT = "mock-property-001"
+const VILLA = "mock-property-001"
 
-// Les fenêtres, les listes et les interrupteurs de Base UI réagissent aux événements de pointeur complets.
+// Les fenêtres de Base UI réagissent aux événements de pointeur complets.
 function click(element: HTMLElement) {
   fireEvent.pointerDown(element)
   fireEvent.mouseDown(element)
   fireEvent.pointerUp(element)
   fireEvent.mouseUp(element)
   fireEvent.click(element)
+}
+
+// Ce que la topbar du shell afficherait : le titre, le sous-titre et le parent de la page.
+function HeaderProbe() {
+  const header = useContext(pageHeaderContext)?.header
+  return (
+    <div data-testid="header">
+      {header
+        ? `${header.title} | ${header.subtitle} | ${header.parentHref}`
+        : "—"}
+    </div>
+  )
 }
 
 function renderEditor(props: { id?: string; canDelete?: boolean } = {}) {
@@ -51,15 +68,23 @@ function renderEditor(props: { id?: string; canDelete?: boolean } = {}) {
   })
   return render(
     <QueryClientProvider client={queryClient}>
-      <ModalProvider>
-        <PropertyEditorPageClient {...props} />
-      </ModalProvider>
+      <PageHeaderProvider>
+        <ModalProvider>
+          <HeaderProbe />
+          <PropertyEditorPageClient {...props} />
+        </ModalProvider>
+      </PageHeaderProvider>
     </QueryClientProvider>
   )
 }
 
-const typeSelect = () => screen.getByRole("combobox", { name: "Type de bien" })
-const optionsLoaded = () => waitFor(() => expect(typeSelect()).toBeEnabled())
+const header = () => screen.getByTestId("header").textContent
+const stepper = () =>
+  screen.getByRole("navigation", { name: "Étapes de l'éditeur de bien" })
+const currentStep = () =>
+  within(stepper())
+    .getByRole("button", { current: "step" })
+    .textContent?.replace(/^\d/, "")
 
 beforeEach(() => {
   PropertiesMock.reset()
@@ -67,82 +92,66 @@ beforeEach(() => {
 })
 
 describe("création (/properties/editor)", () => {
-  test("montre le formulaire vide, sans « Supprimer »", async () => {
+  test("montre l'éditeur à l'étape 1, sans « Supprimer »", async () => {
     renderEditor()
-    await optionsLoaded()
 
-    expect(screen.getByLabelText("Nom du bien")).toHaveValue("")
-    expect(
-      screen.getByRole("button", { name: "Ajouter un bien" })
-    ).toBeEnabled()
+    expect(await screen.findByRole("navigation")).toBeInTheDocument()
+    expect(currentStep()).toBe("Le bien")
+    expect(screen.getByRole("button", { name: "Continuer" })).toBeEnabled()
     expect(
       screen.queryByRole("button", { name: "Supprimer" })
     ).not.toBeInTheDocument()
   })
 
-  test("Annuler ramène à la liste des biens", async () => {
+  test("la topbar annonce « Ajouter un bien immobilier » et l'étape, « Biens » est le parent", () => {
     renderEditor()
-    await optionsLoaded()
 
-    click(screen.getByRole("button", { name: "Annuler" }))
-
-    expect(navigation.push).toHaveBeenCalledWith(APP_PAGES.properties.path)
-  })
-
-  test("un bien créé ramène à la liste", async () => {
-    renderEditor()
-    await optionsLoaded()
-    fireEvent.change(screen.getByLabelText("Nom du bien"), {
-      target: { value: "Studio Del Perro" },
-    })
-    click(typeSelect())
-    click(await screen.findByRole("option", { name: "Garage" }))
-    await waitFor(() =>
-      expect(screen.queryByRole("listbox")).not.toBeInTheDocument()
-    )
-    fireEvent.change(screen.getByLabelText("Adresse"), {
-      target: { value: "12 Del Perro Beach" },
-    })
-    fireEvent.change(screen.getByLabelText("Prix ($)"), {
-      target: { value: "180000" },
-    })
-
-    fireEvent.submit(screen.getByRole("button", { name: "Ajouter un bien" }))
-
-    await waitFor(() =>
-      expect(navigation.push).toHaveBeenCalledWith(APP_PAGES.properties.path)
-    )
-    expect(toast.success).toHaveBeenCalledWith({ title: "Bien ajouté." })
-    expect((await PropertiesMock.get("mock-property-006")).name).toBe(
-      "Studio Del Perro"
+    expect(header()).toBe(
+      `Ajouter un bien immobilier | Étape 1 sur 4 — Le bien | ${APP_PAGES.properties.path}`
     )
   })
 })
 
 describe("modification (/properties/editor/[id])", () => {
-  test("squelette pendant le chargement, puis le formulaire du bien", async () => {
-    const { container } = renderEditor({ id: LOFT, canDelete: true })
+  test("squelette pendant le chargement, puis l'éditeur avec le bien", async () => {
+    const { container } = renderEditor({ id: VILLA, canDelete: true })
     expect(container.querySelector('[aria-busy="true"]')).not.toBeNull()
 
-    expect(await screen.findByLabelText("Nom du bien")).toHaveValue(
-      "Loft Vinewood Hills"
-    )
-    expect(screen.getByRole("button", { name: "Enregistrer" })).toBeDisabled()
+    expect(await screen.findByRole("navigation")).toBeInTheDocument()
+    expect(await screen.findByText("Villa Vespucci Beach")).toBeInTheDocument()
   })
 
-  test("un bien modifié ramène à la liste", async () => {
-    renderEditor({ id: LOFT })
-    const name = await screen.findByLabelText("Nom du bien")
-    await optionsLoaded()
+  test("la topbar annonce « Modifier un bien immobilier » dès le chargement", () => {
+    renderEditor({ id: VILLA })
 
-    fireEvent.change(name, { target: { value: "Loft Vinewood Premium" } })
-    fireEvent.submit(screen.getByRole("button", { name: "Enregistrer" }))
+    expect(header()).toBe(
+      `Modifier un bien immobilier | Étape 1 sur 4 — Le bien | ${APP_PAGES.properties.path}`
+    )
+  })
+
+  test("le sous-titre de la topbar suit l'étape", async () => {
+    renderEditor({ id: VILLA })
+    await screen.findByRole("navigation")
+
+    fireEvent.click(screen.getByRole("button", { name: "Continuer" }))
+
+    await waitFor(() =>
+      expect(header()).toContain("Étape 2 sur 4 — Adresse et localisation")
+    )
+  })
+
+  test("enregistrer à la dernière étape ramène à la liste", async () => {
+    renderEditor({ id: VILLA })
+    await screen.findByRole("navigation")
+    fireEvent.click(within(stepper()).getByRole("button", { name: /Photos/ }))
+    await waitFor(() => expect(currentStep()).toBe("Photos"))
+
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }))
 
     await waitFor(() =>
       expect(navigation.push).toHaveBeenCalledWith(APP_PAGES.properties.path)
     )
     expect(toast.success).toHaveBeenCalledWith({ title: "Bien mis à jour." })
-    expect((await PropertiesMock.get(LOFT)).name).toBe("Loft Vinewood Premium")
   })
 
   test("un bien inconnu affiche « introuvable » et un lien vers la liste", async () => {
@@ -152,29 +161,27 @@ describe("modification (/properties/editor/[id])", () => {
     expect(
       screen.getByRole("link", { name: "Retour aux biens" })
     ).toHaveAttribute("href", APP_PAGES.properties.path)
-    expect(screen.queryByLabelText("Nom du bien")).not.toBeInTheDocument()
+    expect(screen.queryByRole("navigation")).not.toBeInTheDocument()
   })
 
   test("une panne de chargement propose de réessayer, sans prétendre que le bien n'existe pas", async () => {
     const get = vi
       .spyOn(PropertiesMock, "get")
       .mockRejectedValueOnce(new Error("panne"))
-    renderEditor({ id: LOFT })
+    renderEditor({ id: VILLA })
 
     expect(await screen.findByRole("alert")).toBeInTheDocument()
     expect(screen.queryByText("Bien introuvable")).not.toBeInTheDocument()
 
     click(screen.getByRole("button", { name: "Réessayer" }))
 
-    expect(await screen.findByLabelText("Nom du bien")).toHaveValue(
-      "Loft Vinewood Hills"
-    )
+    expect(await screen.findByRole("navigation")).toBeInTheDocument()
     get.mockRestore()
   })
 
   test("« Supprimer » est masqué sans le droit de supprimer", async () => {
-    renderEditor({ id: LOFT, canDelete: false })
-    await screen.findByLabelText("Nom du bien")
+    renderEditor({ id: VILLA, canDelete: false })
+    await screen.findByRole("navigation")
 
     expect(
       screen.queryByRole("button", { name: "Supprimer" })
@@ -182,17 +189,17 @@ describe("modification (/properties/editor/[id])", () => {
   })
 
   test("supprimer demande confirmation, puis ramène à la liste", async () => {
-    renderEditor({ id: LOFT, canDelete: true })
-    await screen.findByLabelText("Nom du bien")
+    renderEditor({ id: VILLA, canDelete: true })
+    await screen.findByRole("navigation")
 
     click(screen.getByRole("button", { name: "Supprimer" }))
     const dialog = await screen.findByRole("alertdialog")
     expect(
       within(dialog).getByRole("heading", { name: "Supprimer ce bien ?" })
     ).toBeInTheDocument()
-    expect(within(dialog).getByText("Loft Vinewood Hills")).toBeInTheDocument()
+    expect(within(dialog).getByText("Villa Vespucci Beach")).toBeInTheDocument()
     // Rien n'est supprimé tant qu'on n'a pas confirmé.
-    expect(await PropertiesMock.get(LOFT)).toBeDefined()
+    expect(await PropertiesMock.get(VILLA)).toBeDefined()
 
     click(within(dialog).getByRole("button", { name: "Supprimer" }))
 
@@ -200,12 +207,12 @@ describe("modification (/properties/editor/[id])", () => {
       expect(navigation.push).toHaveBeenCalledWith(APP_PAGES.properties.path)
     )
     expect(toast.success).toHaveBeenCalledWith({ title: "Bien supprimé." })
-    await expect(PropertiesMock.get(LOFT)).rejects.toBeInstanceOf(NotFound)
+    await expect(PropertiesMock.get(VILLA)).rejects.toBeInstanceOf(NotFound)
   })
 
   test("annuler la confirmation ne supprime rien", async () => {
-    renderEditor({ id: LOFT, canDelete: true })
-    await screen.findByLabelText("Nom du bien")
+    renderEditor({ id: VILLA, canDelete: true })
+    await screen.findByRole("navigation")
 
     click(screen.getByRole("button", { name: "Supprimer" }))
     const dialog = await screen.findByRole("alertdialog")
@@ -215,6 +222,6 @@ describe("modification (/properties/editor/[id])", () => {
       expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
     )
     expect(navigation.push).not.toHaveBeenCalled()
-    expect((await PropertiesMock.get(LOFT)).name).toBe("Loft Vinewood Hills")
+    expect((await PropertiesMock.get(VILLA)).name).toBe("Villa Vespucci Beach")
   })
 })

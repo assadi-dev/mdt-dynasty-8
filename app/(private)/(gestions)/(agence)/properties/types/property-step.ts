@@ -1,0 +1,42 @@
+import type { CreatePropertyDto } from "@/features/properties/dto/schema"
+
+// Les quatre étapes de l'éditeur de bien (maquette « BO Ajouter un bien V4 »), dans l'ordre. `fields`
+// sont les champs du formulaire que l'étape porte : « Continuer » ne valide que ceux de l'étape
+// courante, et la liste « Avant publication » coche une étape quand aucun d'eux n'est en erreur.
+export const PROPERTY_STEP_IDS = [
+  "property",
+  "location",
+  "commercial",
+  "photos",
+] as const
+
+export type PropertyStepId = (typeof PROPERTY_STEP_IDS)[number]
+
+export type PropertyStep = {
+  id: PropertyStepId
+  fields: readonly (keyof CreatePropertyDto)[]
+}
+
+export const PROPERTY_STEPS = [
+  {
+    id: "property",
+    fields: [
+      "name",
+      "typeId",
+      "summary",
+      "isFurnished",
+      "storageType",
+      "storageCapacity",
+      "description",
+    ],
+  },
+  { id: "location", fields: ["address", "x", "y"] },
+  {
+    id: "commercial",
+    fields: ["commercialMode", "rentalPrice", "sellingPrice", "isAvailable"],
+  },
+  { id: "photos", fields: ["photos"] },
+] as const satisfies readonly PropertyStep[]
+
+export const PROPERTY_STEP_COUNT = PROPERTY_STEPS.length
+export const LAST_PROPERTY_STEP = PROPERTY_STEP_COUNT - 1

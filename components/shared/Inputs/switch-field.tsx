@@ -30,8 +30,8 @@ export type SwitchFieldProps<TValues extends FieldValues> = {
 // explication à gauche, interrupteur à droite). La valeur du champ est un booléen, `false` tant
 // qu'elle n'est pas posée.
 //
-//   <SwitchField control={form.control} name="isPublished" label="Bien publié"
-//     hint="Visible dans le catalogue public." />
+//   <SwitchField control={form.control} name="isAvailable" label="Bien disponible"
+//     hint="Visible dans le catalogue public dès sa publication." />
 export function SwitchField<TValues extends FieldValues>({
   control,
   name,

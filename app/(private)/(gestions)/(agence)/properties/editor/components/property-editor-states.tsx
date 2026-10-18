@@ -9,24 +9,19 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { PROPERTY } from "@/constants/property"
 import { APP_PAGES } from "@/core/page-and-routes"
 
-// L'éditeur charge un bien à modifier : les deux groupes de champs en squelettes, à la place où ils
-// apparaîtront (la mise en page ne saute pas).
+// L'éditeur charge un bien à modifier : le stepper, la carte de l'étape, l'aperçu et la barre d'action en
+// squelettes, à la place où ils apparaîtront (la mise en page ne saute pas).
 export function PropertyEditorSkeleton() {
   return (
-    <div aria-busy="true" className="flex flex-col gap-7">
-      <div className="flex flex-col gap-5">
-        <Skeleton className="h-3 w-24 bg-lux-cream/8" />
-        <Skeleton className="h-[68px] rounded-md bg-lux-cream/8" />
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Skeleton className="h-[68px] rounded-md bg-lux-cream/8" />
-          <Skeleton className="h-[68px] rounded-md bg-lux-cream/8" />
-        </div>
-        <Skeleton className="h-[68px] rounded-md bg-lux-cream/8" />
+    <div aria-busy="true" className="flex flex-col gap-5">
+      <Skeleton className="h-13.5 rounded-[14px] bg-lux-cream/8" />
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_376px]">
+        <Skeleton className="h-105 rounded-[14px] bg-lux-cream/8" />
+        <Skeleton className="h-122.5 rounded-[14px] bg-lux-cream/8" />
       </div>
-      <div className="flex flex-col gap-5">
-        <Skeleton className="h-3 w-24 bg-lux-cream/8" />
-        <Skeleton className="h-36 rounded-md bg-lux-cream/8" />
-        <Skeleton className="h-[68px] rounded-md bg-lux-cream/8" />
+      <div className="flex justify-between">
+        <Skeleton className="h-4 w-72 bg-lux-cream/8" />
+        <Skeleton className="h-9 w-56 rounded-[10px] bg-lux-cream/8" />
       </div>
     </div>
   )

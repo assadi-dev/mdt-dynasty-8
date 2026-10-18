@@ -3,48 +3,74 @@ import { describe, expect, test } from "vitest"
 
 import {
   createPropertySchema,
+  PROPERTY_ADDRESS_MAX_LENGTH,
+  PROPERTY_COORDINATE_MAX,
   PROPERTY_DESCRIPTION_MAX_LENGTH,
   PROPERTY_NAME_MAX_LENGTH,
   PROPERTY_PRICE_MAX,
+  PROPERTY_STORAGE_CAPACITY_MAX,
+  PROPERTY_SUMMARY_MAX_LENGTH,
   propertyIdSchema,
   updatePropertySchema,
+  type CreatePropertyDto,
 } from "../dto/schema"
 
-const VALID = {
-  name: "Loft Vinewood Hills",
+const PHOTO = { id: "photo-1", name: "facade.jpg", url: "blob:facade" }
+
+// Le strict nécessaire : un bien en location, avec une photo.
+const VALID: CreatePropertyDto = {
+  name: "Villa Vespucci Beach",
   typeId: "type-1",
-  address: "3677 Whispymound Drive",
-  price: 450000,
+  summary: "Villa pieds dans l'eau, vue sur la baie",
+  address: "4 Vespucci Boulevard, Del Perro",
+  commercialMode: "rental",
+  rentalPrice: 250,
+  photos: [PHOTO],
 }
 
-// Le premier message d'erreur d'un champ, ou `undefined` si le champ est valide.
-function errorOf(field: string, value: unknown) {
-  const result = createPropertySchema.safeParse({ ...VALID, [field]: value })
+// Les erreurs d'un champ, ou `[]` si le champ est valide.
+function errorsOf(value: unknown, field: string) {
+  const result = createPropertySchema.safeParse(value)
   return result.success
-    ? undefined
-    : result.error.issues.find((issue) => issue.path[0] === field)?.message
+    ? []
+    : result.error.issues
+        .filter((issue) => issue.path[0] === field)
+        .map((issue) => issue.message)
 }
+
+const withFields = (fields: Record<string, unknown>) => ({
+  ...VALID,
+  ...fields,
+})
 
 describe("createPropertySchema", () => {
-  test("accepte les champs obligatoires seuls et pose les défauts", () => {
+  test("accepte le strict nécessaire et pose les défauts", () => {
     expect(createPropertySchema.parse(VALID)).toEqual({
       ...VALID,
-      categoryId: "",
       description: "",
-      isPublished: false,
+      isFurnished: false,
+      storageType: "none",
+      storageCapacity: null,
+      x: null,
+      y: null,
+      sellingPrice: null,
+      isAvailable: true,
     })
   })
 
   test("rogne les espaces autour des textes", () => {
-    const parsed = createPropertySchema.parse({
-      ...VALID,
-      name: "  Villa  ",
-      address: "  1 rue de la Paix ",
-      description: " Belle vue ",
-    })
+    const parsed = createPropertySchema.parse(
+      withFields({
+        name: "  Villa  ",
+        summary: " Vue mer ",
+        address: " 1 rue de la Paix ",
+        description: " Belle vue ",
+      })
+    )
 
     expect(parsed).toMatchObject({
       name: "Villa",
+      summary: "Vue mer",
       address: "1 rue de la Paix",
       description: "Belle vue",
     })
@@ -52,85 +78,242 @@ describe("createPropertySchema", () => {
 
   test.each([
     ["name", "   ", "Saisissez le nom du bien."],
+    ["typeId", "", "Choisissez un type de propriété."],
+    ["summary", "", "Saisissez l'accroche du bien."],
     ["address", "", "Saisissez l'adresse du bien."],
-    ["typeId", "", "Choisissez un type de bien."],
-  ])("refuse un %s vide", (field, value, message) => {
-    expect(errorOf(field, value)).toBe(message)
+    ["photos", [], "Ajoutez au moins une photo."],
+  ])("refuse %s vide", (field, value, message) => {
+    expect(errorsOf(withFields({ [field]: value }), field)).toEqual([message])
   })
 
-  test("refuse un nom ou une description trop longs", () => {
-    expect(errorOf("name", "a".repeat(PROPERTY_NAME_MAX_LENGTH + 1))).toMatch(
-      /^Trop long/
-    )
-    expect(
-      errorOf("description", "a".repeat(PROPERTY_DESCRIPTION_MAX_LENGTH + 1))
-    ).toMatch(/^Trop long/)
-  })
-
-  describe("prix", () => {
-    test("accepte un nombre comme son écriture en texte (champ du formulaire)", () => {
+  test("refuse les textes trop longs", () => {
+    for (const [field, max] of [
+      ["name", PROPERTY_NAME_MAX_LENGTH],
+      ["summary", PROPERTY_SUMMARY_MAX_LENGTH],
+      ["address", PROPERTY_ADDRESS_MAX_LENGTH],
+      ["description", PROPERTY_DESCRIPTION_MAX_LENGTH],
+    ] as const) {
       expect(
-        createPropertySchema.parse({ ...VALID, price: "250000" }).price
-      ).toBe(250000)
-      expect(createPropertySchema.parse({ ...VALID, price: 0 }).price).toBe(0)
+        errorsOf(withFields({ [field]: "a".repeat(max + 1) }), field)
+      ).toEqual([`Trop long (${max} caractères au plus).`])
+      expect(errorsOf(withFields({ [field]: "a".repeat(max) }), field)).toEqual(
+        []
+      )
+    }
+  })
+
+  test("l'accroche tient en 50 caractères (la V1 en admettait 250)", () => {
+    expect(PROPERTY_SUMMARY_MAX_LENGTH).toBe(50)
+  })
+
+  describe("coffre de stockage", () => {
+    test("« avec coffre » exige une capacité, portée par le champ capacité", () => {
+      const errors = errorsOf(
+        withFields({ storageType: "chest", storageCapacity: null }),
+        "storageCapacity"
+      )
+
+      expect(errors).toEqual(["Indiquez la capacité du coffre."])
     })
 
-    test.each([
-      ["vide", ""],
-      ["espaces", "   "],
-      ["texte", "abc"],
-      ["décimal", 10.5],
-      ["décimal en texte", "10.5"],
-      ["absent", undefined],
-    ])("refuse un prix %s", (_label, value) => {
-      expect(errorOf("price", value)).toBe("Saisissez un prix valide.")
+    test("accepte « avec coffre » et sa capacité", () => {
+      const parsed = createPropertySchema.parse(
+        withFields({ storageType: "chest", storageCapacity: 250 })
+      )
+
+      expect(parsed).toMatchObject({
+        storageType: "chest",
+        storageCapacity: 250,
+      })
     })
 
-    // Le resolver de React Hook Form affiche l'erreur imbriquée d'une union : toutes doivent être
-    // en français, sinon le champ montre « Invalid input: expected number… ».
-    test.each(["", "abc", "10.5", undefined])(
-      "aucun message anglais ne fuit pour le prix %j",
-      (value) => {
-        const result = createPropertySchema.safeParse({
-          ...VALID,
-          price: value,
-        })
-        const messages: string[] = []
-        const collect = (issues: { message: string; errors?: unknown }[]) => {
-          for (const issue of issues) {
-            messages.push(issue.message)
-            if (Array.isArray(issue.errors)) {
-              issue.errors.forEach((group) => collect(group))
-            }
-          }
-        }
-        collect(result.error?.issues ?? [])
-
-        expect(messages.length).toBeGreaterThan(0)
-        expect(new Set(messages)).toEqual(
-          new Set(["Saisissez un prix valide."])
+    test.each(["none", "onRequest"] as const)(
+      "une capacité restée en mémoire est écartée avec « %s »",
+      (storageType) => {
+        const parsed = createPropertySchema.parse(
+          withFields({ storageType, storageCapacity: 250 })
         )
+
+        expect(parsed.storageCapacity).toBeNull()
       }
     )
 
-    test("refuse un prix négatif ou au-delà du maximum", () => {
-      expect(errorOf("price", -1)).toBe("Le prix ne peut pas être négatif.")
-      expect(errorOf("price", PROPERTY_PRICE_MAX + 1)).toBe("Prix trop élevé.")
-      expect(errorOf("price", PROPERTY_PRICE_MAX)).toBeUndefined()
+    test("refuse une capacité nulle, décimale ou démesurée", () => {
+      const chest = { storageType: "chest" }
+
+      expect(
+        errorsOf(
+          withFields({ ...chest, storageCapacity: 0 }),
+          "storageCapacity"
+        )
+      ).toEqual(["La capacité doit être supérieure à 0."])
+      expect(
+        errorsOf(
+          withFields({ ...chest, storageCapacity: 1.5 }),
+          "storageCapacity"
+        )
+      ).toEqual(["Indiquez la capacité du coffre."])
+      expect(
+        errorsOf(
+          withFields({
+            ...chest,
+            storageCapacity: PROPERTY_STORAGE_CAPACITY_MAX + 1,
+          }),
+          "storageCapacity"
+        )
+      ).toEqual(["Capacité trop élevée."])
+    })
+  })
+
+  describe("mode de commercialisation et prix", () => {
+    test("« location » ne demande que le loyer, le prix de vente est écarté", () => {
+      const parsed = createPropertySchema.parse(
+        withFields({
+          commercialMode: "rental",
+          rentalPrice: 250,
+          sellingPrice: 30000,
+        })
+      )
+
+      expect(parsed).toMatchObject({ rentalPrice: 250, sellingPrice: null })
+    })
+
+    test("« vente » ne demande que le prix de vente, le loyer est écarté", () => {
+      const parsed = createPropertySchema.parse(
+        withFields({
+          commercialMode: "sale",
+          rentalPrice: 250,
+          sellingPrice: 30000,
+        })
+      )
+
+      expect(parsed).toMatchObject({ rentalPrice: null, sellingPrice: 30000 })
+    })
+
+    test("« location et vente » demande les deux, chacun sous son champ", () => {
+      const value = withFields({
+        commercialMode: "both",
+        rentalPrice: null,
+        sellingPrice: null,
+      })
+
+      expect(errorsOf(value, "rentalPrice")).toEqual([
+        "Saisissez le prix de location.",
+      ])
+      expect(errorsOf(value, "sellingPrice")).toEqual([
+        "Saisissez le prix de vente.",
+      ])
+    })
+
+    test("un prix hors du mode choisi n'est pas exigé", () => {
+      expect(
+        errorsOf(
+          withFields({ commercialMode: "sale", rentalPrice: null }),
+          "rentalPrice"
+        )
+      ).toEqual([])
+      expect(
+        errorsOf(
+          withFields({ commercialMode: "sale", sellingPrice: null }),
+          "sellingPrice"
+        )
+      ).toEqual(["Saisissez le prix de vente."])
+    })
+
+    test.each([
+      [0, "Le prix doit être supérieur à 0."],
+      [-5, "Le prix doit être supérieur à 0."],
+      [10.5, "Saisissez un prix valide."],
+      ["abc", "Saisissez un prix valide."],
+      [PROPERTY_PRICE_MAX + 1, "Prix trop élevé."],
+    ])("refuse le prix %j", (price, message) => {
+      expect(
+        errorsOf(withFields({ rentalPrice: price }), "rentalPrice")
+      ).toEqual([message])
+    })
+
+    test("accepte le prix maximal", () => {
+      expect(
+        errorsOf(withFields({ rentalPrice: PROPERTY_PRICE_MAX }), "rentalPrice")
+      ).toEqual([])
+    })
+
+    test("refuse un mode inconnu ou absent", () => {
+      expect(
+        errorsOf(withFields({ commercialMode: "gift" }), "commercialMode")
+      ).toEqual(["Choisissez un mode de commercialisation."])
+      expect(
+        errorsOf(withFields({ commercialMode: undefined }), "commercialMode")
+      ).toEqual(["Choisissez un mode de commercialisation."])
+    })
+  })
+
+  describe("coordonnées", () => {
+    test("accepte les deux, décimales et négatives comme sur la carte", () => {
+      const parsed = createPropertySchema.parse(
+        withFields({ x: -1265.42, y: -812.77 })
+      )
+
+      expect(parsed).toMatchObject({ x: -1265.42, y: -812.77 })
+    })
+
+    test("accepte aucune des deux : la position est facultative", () => {
+      expect(
+        createPropertySchema.parse(withFields({ x: null, y: null }))
+      ).toMatchObject({ x: null, y: null })
+    })
+
+    test("l'une sans l'autre est refusée sous celle qui manque", () => {
+      expect(errorsOf(withFields({ x: 10, y: null }), "y")).toEqual([
+        "Renseignez les deux coordonnées.",
+      ])
+      expect(errorsOf(withFields({ x: null, y: 10 }), "x")).toEqual([
+        "Renseignez les deux coordonnées.",
+      ])
+    })
+
+    test("refuse une coordonnée hors de la carte", () => {
+      expect(
+        errorsOf(withFields({ x: PROPERTY_COORDINATE_MAX + 1, y: 0 }), "x")
+      ).toEqual(["Coordonnée hors de la carte."])
+    })
+  })
+
+  test("un bien à vendre, meublé, avec coffre, passe en entier", () => {
+    const parsed = createPropertySchema.parse({
+      ...VALID,
+      isFurnished: true,
+      storageType: "chest",
+      storageCapacity: 250,
+      description: "Villa contemporaine.",
+      x: -1265.42,
+      y: -812.77,
+      commercialMode: "both",
+      rentalPrice: 250,
+      sellingPrice: 30000,
+      isAvailable: false,
+    })
+
+    expect(parsed).toMatchObject({
+      isFurnished: true,
+      storageCapacity: 250,
+      rentalPrice: 250,
+      sellingPrice: 30000,
+      isAvailable: false,
     })
   })
 })
 
 describe("updatePropertySchema", () => {
   test("accepte un seul champ : modification partielle, sans défaut qui écraserait le reste", () => {
-    expect(updatePropertySchema.parse({ isPublished: true })).toEqual({
-      isPublished: true,
+    expect(updatePropertySchema.parse({ isAvailable: false })).toEqual({
+      isAvailable: false,
     })
   })
 
   test("valide les champs envoyés comme à la création", () => {
-    expect(updatePropertySchema.parse({ price: "300" })).toEqual({ price: 300 })
     expect(updatePropertySchema.safeParse({ typeId: "" }).success).toBe(false)
+    expect(updatePropertySchema.safeParse({ photos: [] }).success).toBe(false)
   })
 
   test("exige au moins un champ", () => {

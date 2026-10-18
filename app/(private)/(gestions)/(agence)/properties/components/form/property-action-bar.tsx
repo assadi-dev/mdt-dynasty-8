@@ -1,0 +1,125 @@
+"use client"
+
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  CheckIcon,
+  InfoIcon,
+  Loader2Icon,
+} from "lucide-react"
+import { AnimatePresence, motion } from "motion/react"
+
+import { Button } from "@/components/ui/button"
+import { PROPERTY } from "@/constants/property"
+import { EASE_OUT } from "@/lib/animation"
+import { cn } from "@/lib/utils"
+
+import { PROPERTY_STEPS } from "../../types/property-step"
+
+const FADE = { duration: 0.2, ease: EASE_OUT }
+
+// La barre d'action en bas de l'éditeur (maquette `Action Bar`) : à gauche le rappel de règle de
+// l'étape, à droite « Précédent » (atténué à l'étape 1) et « Continuer », qui devient
+// « Publier le bien » à la dernière étape (« Enregistrer » en modification).
+//
+// Le rappel change avec l'étape (fondu). Quand « Continuer » est refusé (`blockedCount` monte), il
+// passe en corail et se secoue une fois : l'utilisateur sait qu'il manque quelque chose même si
+// le champ en cause n'est pas à l'écran.
+export function PropertyActionBar({
+  step,
+  isLast,
+  isEditing,
+  isPending,
+  blockedCount,
+  onPrevious,
+  onNext,
+}: {
+  step: number
+  isLast: boolean
+  isEditing: boolean
+  isPending: boolean
+  blockedCount: number
+  onPrevious: () => void
+  onNext: () => void
+}) {
+  const blocked = blockedCount > 0
+  const finalLabel = isEditing ? PROPERTY.button.save : PROPERTY.button.publish
+  const label = isPending
+    ? PROPERTY.button.saving
+    : isLast
+      ? finalLabel
+      : PROPERTY.button.next
+
+  return (
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div
+        role="status"
+        className={cn(
+          "flex items-center gap-2 text-xs transition-colors duration-300",
+          blocked ? "text-lux-alert-soft" : "text-lux-muted"
+        )}
+      >
+        <InfoIcon aria-hidden="true" className="size-3.5 shrink-0" />
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.span
+            key={step}
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={FADE}
+          >
+            {/* Remonté à chaque refus : la secousse rejoue. */}
+            <motion.span
+              key={blockedCount}
+              className="inline-block"
+              animate={blocked ? { x: [0, -6, 6, -4, 4, 0] } : undefined}
+              transition={{ duration: 0.4 }}
+            >
+              {PROPERTY.steps[PROPERTY_STEPS[step].id].hint}
+            </motion.span>
+          </motion.span>
+        </AnimatePresence>
+      </div>
+
+      <div className="flex items-center gap-2.5">
+        <Button
+          type="button"
+          variant="outline"
+          disabled={step === 0 || isPending}
+          onClick={onPrevious}
+          className="h-9 flex-1 gap-2 rounded-[10px] border-lux-cream/12 px-4 text-[13px] font-medium text-lux-muted hover:bg-lux-cream/8 hover:text-lux-cream disabled:opacity-45 sm:flex-none dark:border-lux-cream/12 dark:bg-transparent dark:hover:bg-lux-cream/8"
+        >
+          <ArrowLeftIcon className="size-[15px]" />
+          {PROPERTY.button.previous}
+        </Button>
+        {/* Sur la dernière étape le bouton envoie le formulaire ; avant, il fait avancer. */}
+        <Button
+          type={isLast ? "submit" : "button"}
+          disabled={isPending}
+          onClick={isLast ? undefined : onNext}
+          className="h-9 flex-1 gap-2 rounded-[10px] px-4.5 text-[13.5px] font-semibold sm:flex-none"
+        >
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.span
+              key={label}
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.15, ease: EASE_OUT }}
+              className="inline-flex items-center gap-2"
+            >
+              {label}
+              {isPending ? (
+                <Loader2Icon className="animate-spin" />
+              ) : isLast ? (
+                <CheckIcon />
+              ) : (
+                <ArrowRightIcon />
+              )}
+            </motion.span>
+          </AnimatePresence>
+        </Button>
+      </div>
+    </div>
+  )
+}

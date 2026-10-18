@@ -7,15 +7,12 @@ import {
   updatePropertySchema,
   type CreatePropertyDto,
   type Property,
+  type PropertyPhoto,
   type UpdatePropertyDto,
 } from "@/features/properties/dto/schema"
 import { ValidationError } from "@/lib/errors"
 
-import {
-  mockCategoryId,
-  mockTypeId,
-  PropertyOptionsMock,
-} from "./property-options.mock"
+import { mockTypeId, PropertyOptionsMock } from "./property-options.mock"
 
 // SIMULATION des biens, pour travailler sans base et pour les tests : ni table, ni service, ni
 // route API n'existent encore (`decisions/biens.md`). Ce dossier n'est importé que par
@@ -33,54 +30,110 @@ const LATENCY_MS = process.env.NODE_ENV === "test" ? 0 : 350
 
 const NOT_FOUND = "Bien introuvable."
 
-type SeedProperty = [
-  name: string,
-  typeIndex: number,
-  categoryIndex: number | null,
-  address: string,
-  price: number,
-  isPublished: boolean,
-  description: string,
-]
+// Une photo fictive : un dégradé en SVG, sans fichier à servir.
+function mockPhoto(id: string, name: string, hue: number): PropertyPhoto {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${hue} 55% 38%)"/><stop offset="1" stop-color="hsl(${(hue + 40) % 360} 60% 14%)"/></linearGradient></defs><rect width="640" height="360" fill="url(#g)"/></svg>`
+  return {
+    id,
+    name,
+    url: `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`,
+  }
+}
+
+type SeedProperty = CreatePropertyDto
 
 const SEED: SeedProperty[] = [
-  [
-    "Loft Vinewood Hills",
-    0,
-    0,
-    "3677 Whispymound Drive",
-    450_000,
-    true,
-    "Grand loft lumineux, vue sur les collines.",
-  ],
-  [
-    "Villa Prestige Sud",
-    5,
-    2,
-    "2874 Hillcrest Avenue",
-    1_850_000,
-    true,
-    "Villa d'exception avec piscine et garage double.",
-  ],
-  ["Garage Strawberry", 1, null, "1120 Strawberry Avenue", 90_000, false, ""],
-  [
-    "Bureau Downtown",
-    9,
-    1,
-    "412 Eclipse Boulevard",
-    320_000,
-    true,
-    "Plateau de bureaux au cœur de Downtown.",
-  ],
-  [
-    "Maison Grapeseed",
-    7,
-    0,
-    "18 Grapeseed Main Street",
-    210_000,
-    false,
-    "Petite maison de campagne à rénover.",
-  ],
+  {
+    name: "Villa Vespucci Beach",
+    typeId: mockTypeId(0),
+    summary: "Villa pieds dans l'eau, vue sur la baie",
+    isFurnished: true,
+    storageType: "chest",
+    storageCapacity: 250,
+    description:
+      "Villa contemporaine les pieds dans l'eau, grande terrasse et accès direct à la plage.",
+    address: "4 Vespucci Boulevard, Del Perro",
+    x: -1265.42,
+    y: -812.77,
+    commercialMode: "both",
+    rentalPrice: 250,
+    sellingPrice: 30000,
+    isAvailable: true,
+    photos: [
+      mockPhoto("mock-photo-001", "facade.jpg", 24),
+      mockPhoto("mock-photo-002", "piscine.jpg", 200),
+      mockPhoto("mock-photo-003", "salon.jpg", 340),
+    ],
+  },
+  {
+    name: "Loft Vinewood Hills",
+    typeId: mockTypeId(0),
+    summary: "Grand loft lumineux sur les collines",
+    isFurnished: false,
+    storageType: "onRequest",
+    storageCapacity: null,
+    description:
+      "Plateau ouvert de 120 m², baies vitrées, vue sur les collines.",
+    address: "3677 Whispymound Drive, Vinewood",
+    x: -174.5,
+    y: 502.1,
+    commercialMode: "sale",
+    rentalPrice: null,
+    sellingPrice: 450000,
+    isAvailable: true,
+    photos: [mockPhoto("mock-photo-004", "loft.jpg", 280)],
+  },
+  {
+    name: "Garage Strawberry",
+    typeId: mockTypeId(1),
+    summary: "Garage double près de l'avenue",
+    isFurnished: false,
+    storageType: "none",
+    storageCapacity: null,
+    description: "",
+    address: "1120 Strawberry Avenue, Strawberry",
+    x: null,
+    y: null,
+    commercialMode: "rental",
+    rentalPrice: 90,
+    sellingPrice: null,
+    isAvailable: false,
+    photos: [mockPhoto("mock-photo-005", "garage.jpg", 120)],
+  },
+  {
+    name: "Bureau Downtown",
+    typeId: mockTypeId(9),
+    summary: "Plateau de bureaux au cœur de Downtown",
+    isFurnished: true,
+    storageType: "onRequest",
+    storageCapacity: null,
+    description: "",
+    address: "412 Eclipse Boulevard, Downtown",
+    x: 98.3,
+    y: -211.9,
+    commercialMode: "both",
+    rentalPrice: 320,
+    sellingPrice: 120000,
+    isAvailable: true,
+    photos: [mockPhoto("mock-photo-006", "bureau.jpg", 210)],
+  },
+  {
+    name: "Maison Grapeseed",
+    typeId: mockTypeId(7),
+    summary: "Petite maison de campagne à rénover",
+    isFurnished: false,
+    storageType: "none",
+    storageCapacity: null,
+    description: "",
+    address: "18 Grapeseed Main Street, Grapeseed",
+    x: 1702.6,
+    y: 4818.2,
+    commercialMode: "sale",
+    rentalPrice: null,
+    sellingPrice: 210000,
+    isAvailable: false,
+    photos: [mockPhoto("mock-photo-007", "maison.jpg", 80)],
+  },
 ]
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -88,38 +141,24 @@ const DAY_MS = 24 * 60 * 60 * 1000
 const idOf = (index: number) =>
   `mock-property-${String(index + 1).padStart(3, "0")}`
 
-// Les biens de départ ont été ajoutés jour après jour jusqu'à aujourd'hui : un bien ajouté
-// ensuite est toujours le plus récent.
+function unwrap<T>(result: z.ZodSafeParseResult<T>) {
+  if (!result.success) throw new ValidationError(result.error)
+  return result.data
+}
+
+// Les biens de départ ont été ajoutés jour après jour jusqu'à aujourd'hui : un bien ajouté ensuite
+// est toujours le plus récent.
 function seedProperties(): Property[] {
   const now = Date.now()
-  return SEED.map(
-    (
-      [
-        name,
-        typeIndex,
-        categoryIndex,
-        address,
-        price,
-        isPublished,
-        description,
-      ],
-      index
-    ) => {
-      const createdAt = new Date(now - (SEED.length - index) * DAY_MS)
-      return {
-        id: idOf(index),
-        name,
-        typeId: mockTypeId(typeIndex),
-        categoryId: categoryIndex === null ? "" : mockCategoryId(categoryIndex),
-        address,
-        description,
-        price,
-        isPublished,
-        createdAt,
-        updatedAt: createdAt,
-      }
+  return SEED.map((dto, index) => {
+    const createdAt = new Date(now - (SEED.length - index) * DAY_MS)
+    return {
+      id: idOf(index),
+      ...unwrap(createPropertySchema.safeParse(dto)),
+      createdAt,
+      updatedAt: createdAt,
     }
-  )
+  })
 }
 
 let store = seedProperties()
@@ -133,14 +172,10 @@ const wait = () =>
 // Une copie : l'appelant ne doit pas pouvoir modifier le « serveur » par référence.
 const copy = (property: Property): Property => ({
   ...property,
+  photos: property.photos.map((photo) => ({ ...photo })),
   createdAt: new Date(property.createdAt),
   updatedAt: new Date(property.updatedAt),
 })
-
-function unwrap<T>(result: z.ZodSafeParseResult<T>) {
-  if (!result.success) throw new ValidationError(result.error)
-  return result.data
-}
 
 function findIndexOrThrow(id: string) {
   const index = store.findIndex((property) => property.id === id)
@@ -148,20 +183,21 @@ function findIndexOrThrow(id: string) {
   return index
 }
 
-// Comme le service le fera : un type ou une catégorie inconnus sont refusés (400), pas ignorés.
-function checkReferences({
-  typeId,
-  categoryId,
-}: {
-  typeId?: string
-  categoryId?: string
-}) {
-  if (typeId !== undefined && !PropertyOptionsMock.hasType(typeId)) {
-    throw new BadRequest("Type de bien introuvable.")
+// Comme le service le fera : un type inconnu est refusé (400), pas ignoré.
+function checkReferences({ typeId }: { typeId: string }) {
+  if (!PropertyOptionsMock.hasType(typeId)) {
+    throw new BadRequest("Type de propriété introuvable.")
   }
-  if (categoryId && !PropertyOptionsMock.hasCategory(categoryId)) {
-    throw new BadRequest("Catégorie de bien introuvable.")
-  }
+}
+
+// Le bien sans ses champs de gestion : la forme que `createPropertySchema` attend.
+function toDto({
+  id: _id,
+  createdAt: _createdAt,
+  updatedAt: _updatedAt,
+  ...fields
+}: Property): CreatePropertyDto {
+  return fields
 }
 
 export const PropertiesMock = {
@@ -188,8 +224,12 @@ export const PropertiesMock = {
   async update(id: string, dto: UpdatePropertyDto) {
     await wait()
     const propertyId = unwrap(propertyIdSchema.safeParse(id))
-    const data = unwrap(updatePropertySchema.safeParse(dto))
+    const changes = unwrap(updatePropertySchema.safeParse(dto))
     const index = findIndexOrThrow(propertyId)
+    // Les règles qui lient plusieurs champs se vérifient sur le bien entier, modification faite.
+    const data = unwrap(
+      createPropertySchema.safeParse({ ...toDto(store[index]), ...changes })
+    )
     checkReferences(data)
     const updated: Property = {
       ...store[index],

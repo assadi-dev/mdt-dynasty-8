@@ -1,180 +1,137 @@
 "use client"
 
-import { Loader2Icon } from "lucide-react"
+import { useRef, type FormEvent } from "react"
+import type { FieldErrors, FieldPath } from "react-hook-form"
 
-import { InputField } from "@/components/shared/Inputs/input-field"
-import {
-  LUX_FIELD,
-  LUX_SELECT,
-  LUX_SWITCH,
-  LUX_TEXTAREA,
-} from "@/components/shared/Inputs/lux-field"
-import { SelectField } from "@/components/shared/Inputs/select-field"
-import { SwitchField } from "@/components/shared/Inputs/switch-field"
-import { TextareaField } from "@/components/shared/Inputs/textarea-field"
 import { Reveal, RevealItem } from "@/components/shared/Motion/reveal"
-import { Button } from "@/components/ui/button"
-import { PROPERTY } from "@/constants/property"
-import {
-  PROPERTY_ADDRESS_MAX_LENGTH,
-  PROPERTY_DESCRIPTION_MAX_LENGTH,
-  PROPERTY_NAME_MAX_LENGTH,
-  PROPERTY_PRICE_MAX,
-  type Property,
+import { StepTransition } from "@/components/shared/Motion/step-transition"
+import type {
+  CreatePropertyDto,
+  Property,
 } from "@/features/properties/dto/schema"
-import { useModalLock } from "@/hooks/use-modal-lock"
 
+import { usePropertyCompletion } from "../../hooks/use-property-completion"
 import { usePropertyForm } from "../../hooks/use-property-form"
 import { usePropertyOptions } from "../../hooks/use-property-options"
+import { usePropertySteps } from "../../hooks/use-property-steps"
+import { toStepSubtitle } from "../../services/properties.utils"
+import { LAST_PROPERTY_STEP, PROPERTY_STEPS } from "../../types/property-step"
+import { PropertyActionBar } from "./property-action-bar"
+import { PropertyPreview } from "./property-preview"
+import { PropertyStepper } from "./property-stepper"
+import { PropertyStepPlaceholder } from "./steps/property-step-placeholder"
 
-// Le prix s'écrit en chiffres seulement ; la saisie est plafonnée au nombre de chiffres du maximum.
-const PRICE_MAX_DIGITS = String(PROPERTY_PRICE_MAX).length
-const digitsOnly = (value: string) => value.replace(/\D/g, "")
+// Le halo de focus des champs dépasse de 3 px : le conteneur animé des étapes lui laisse la place.
+const STEP_INSET = 6
 
-const LEGEND =
-  "mb-4 text-xs font-semibold tracking-[0.14em] text-lux-muted uppercase"
+// L'étape en erreur la plus proche du début : l'enregistrement final y ramène.
+function firstStepWithError(errors: FieldErrors<CreatePropertyDto>) {
+  return PROPERTY_STEPS.findIndex((step) =>
+    step.fields.some((field) => field in errors)
+  )
+}
 
-// Formulaire d'ajout (sans `property`) ou de modification d'un bien. Il ne sait pas où il est
-// affiché : la page de l'éditeur (`/properties/editor`) comme une fenêtre (`PropertyFormModal`) le
-// portent, et décident de ce que « réussi » et « annuler » font (`onSuccess`, `onCancel`).
-// Il charge lui-même les types et catégories de ses listes déroulantes. Les champs entrent en
-// cascade à l'ouverture. Pendant l'envoi, la fenêtre qui le porte ne se ferme pas
-// (`useModalLock`, sans effet hors fenêtre).
+// Formulaire d'ajout (sans `property`) ou de modification d'un bien, en quatre étapes (maquette
+// « BO Ajouter un bien V4 ») : un stepper, la carte de l'étape courante à gauche, l'aperçu de la
+// fiche et la liste « Avant publication » à droite, la barre d'action en bas. Un seul formulaire
+// (React Hook Form) porte les quatre étapes ; chacune ne montre que ses champs.
+//
+// Il ne sait pas où il est affiché : la page de l'éditeur lui dit ce que « réussi » fait
+// (`onSuccess`) et suit l'étape pour le titre de la topbar (`onStepChange`).
+// « Continuer » valide l'étape courante avant d'avancer ; l'enregistrement final valide tout et,
+// s'il refuse, ramène à la première étape en erreur.
 export function PropertyForm({
   property,
   onSuccess,
-  onCancel,
+  onStepChange,
 }: {
   property?: Property
   onSuccess: () => void
-  onCancel: () => void
+  onStepChange?: (step: number) => void
 }) {
-  const { form, onSubmit, isPending } = usePropertyForm({ property, onSuccess })
+  const { form, save, isPending } = usePropertyForm({ property, onSuccess })
   const options = usePropertyOptions()
-  useModalLock(isPending)
-  const { isDirty } = form.formState
-  // Une modification sans changement n'a rien à enregistrer.
-  const isSubmitDisabled = isPending || (property !== undefined && !isDirty)
+  const completion = usePropertyCompletion(form.control)
+  // La carte reçoit le focus à chaque changement d'étape : le lecteur d'écran annonce « Étape 2 sur
+  // 4 », et la tabulation repart des champs de la nouvelle étape.
+  const cardRef = useRef<HTMLElement>(null)
+
+  const steps = usePropertySteps({
+    // Une modification part d'un bien complet : toutes les étapes sont atteintes.
+    initialReached: property ? LAST_PROPERTY_STEP : 0,
+    validateStep: (index) =>
+      form.trigger(
+        [...PROPERTY_STEPS[index].fields] as FieldPath<CreatePropertyDto>[],
+        {
+          shouldFocus: true,
+        }
+      ),
+    onStepChange: (index) => {
+      onStepChange?.(index)
+      cardRef.current?.focus({ preventScroll: true })
+    },
+  })
+
+  // Refusé : on retourne à la première étape en erreur, puis on signale le refus (un
+  // déplacement remet le compte à zéro, le signal vient donc après).
+  const submit = form.handleSubmit(save, (errors) => {
+    const index = firstStepWithError(errors)
+    if (index !== -1) steps.goTo(index)
+    steps.signalBlocked()
+  })
+
+  // Entrée dans un champ : avant la dernière étape, c'est « Continuer », pas un envoi.
+  function onSubmit(event: FormEvent) {
+    event.preventDefault()
+    if (steps.isLast) void submit()
+    else void steps.next()
+  }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
-      <Reveal className="flex flex-col gap-7" stagger={0.05} from={{ y: 10 }}>
-        {options.isError ? (
-          <RevealItem>
-            <div
-              role="alert"
-              className="flex flex-col gap-3 rounded-md border border-lux-alert-strong/40 bg-lux-alert-strong/12 px-3.5 py-3 text-sm text-lux-alert-soft sm:flex-row sm:items-center sm:justify-between"
-            >
-              <span>{PROPERTY.form.optionsError}</span>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={options.refetch}
-              >
-                {PROPERTY.form.optionsRetry}
-              </Button>
-            </div>
-          </RevealItem>
-        ) : null}
-
-        <RevealItem as="fieldset" className="flex min-w-0 flex-col gap-5">
-          <legend className={LEGEND}>{PROPERTY.form.identityTitle}</legend>
-          <InputField
-            control={form.control}
-            name="name"
-            label={PROPERTY.form.name}
-            placeholder={PROPERTY.form.namePlaceholder}
-            maxLength={PROPERTY_NAME_MAX_LENGTH}
-            autoComplete="off"
-            {...LUX_FIELD}
-          />
-          <div className="grid gap-5 sm:grid-cols-2">
-            <SelectField
-              control={form.control}
-              name="typeId"
-              label={PROPERTY.form.type}
-              placeholder={PROPERTY.form.typePlaceholder}
-              options={options.typeOptions}
-              disabled={options.isPending}
-              {...LUX_SELECT}
-            />
-            <SelectField
-              control={form.control}
-              name="categoryId"
-              label={PROPERTY.form.category}
-              placeholder={PROPERTY.form.categoryPlaceholder}
-              emptyLabel={PROPERTY.form.categoryNone}
-              options={options.categoryOptions}
-              disabled={options.isPending}
-              {...LUX_SELECT}
-            />
-          </div>
-          <InputField
-            control={form.control}
-            name="address"
-            label={PROPERTY.form.address}
-            placeholder={PROPERTY.form.addressPlaceholder}
-            maxLength={PROPERTY_ADDRESS_MAX_LENGTH}
-            autoComplete="off"
-            {...LUX_FIELD}
+    <form onSubmit={onSubmit} noValidate>
+      <Reveal className="flex flex-col gap-5">
+        <RevealItem>
+          <PropertyStepper
+            current={steps.current}
+            reached={steps.reached}
+            onSelect={steps.goTo}
           />
         </RevealItem>
 
-        <RevealItem as="fieldset" className="flex min-w-0 flex-col gap-5">
-          <legend className={LEGEND}>{PROPERTY.form.offerTitle}</legend>
-          <TextareaField
+        <RevealItem className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_376px]">
+          <section
+            ref={cardRef}
+            tabIndex={-1}
+            aria-label={toStepSubtitle(steps.current)}
+            className="rounded-[14px] border border-lux-cream/12 bg-lux-surface-1 p-5.5 outline-none"
+          >
+            <StepTransition
+              stepKey={steps.current}
+              direction={steps.direction}
+              inset={STEP_INSET}
+            >
+              <PropertyStepPlaceholder step={steps.current} />
+            </StepTransition>
+          </section>
+          <PropertyPreview
             control={form.control}
-            name="description"
-            label={PROPERTY.form.description}
-            maxLength={PROPERTY_DESCRIPTION_MAX_LENGTH}
-            rows={5}
-            {...LUX_TEXTAREA}
+            typeOptions={options.typeOptions}
+            completion={completion}
           />
-          <InputField
-            control={form.control}
-            name="price"
-            label={PROPERTY.form.price}
-            placeholder={PROPERTY.form.pricePlaceholder}
-            inputMode="numeric"
-            maxLength={PRICE_MAX_DIGITS}
-            autoComplete="off"
-            transform={digitsOnly}
-            {...LUX_FIELD}
-          />
-          <SwitchField
-            control={form.control}
-            name="isPublished"
-            label={PROPERTY.form.isPublished}
-            hint={PROPERTY.form.isPublishedHint}
-            {...LUX_SWITCH}
+        </RevealItem>
+
+        <RevealItem>
+          <PropertyActionBar
+            step={steps.current}
+            isLast={steps.isLast}
+            isEditing={property !== undefined}
+            isPending={isPending}
+            blockedCount={steps.blockedCount}
+            onPrevious={steps.previous}
+            onNext={() => void steps.next()}
           />
         </RevealItem>
       </Reveal>
-
-      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onCancel}
-          disabled={isPending}
-          className="h-10 rounded-md px-5"
-        >
-          {PROPERTY.button.cancel}
-        </Button>
-        <Button
-          type="submit"
-          disabled={isSubmitDisabled}
-          className="h-10 rounded-md px-5 font-semibold"
-        >
-          {isPending ? <Loader2Icon className="animate-spin" /> : null}
-          {isPending
-            ? PROPERTY.button.saving
-            : property
-              ? PROPERTY.button.save
-              : PROPERTY.button.create}
-        </Button>
-      </div>
     </form>
   )
 }

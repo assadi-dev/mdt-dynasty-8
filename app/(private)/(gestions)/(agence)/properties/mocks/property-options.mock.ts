@@ -2,22 +2,15 @@ import type { z } from "zod"
 
 import { toPaginated } from "@/core/params"
 import {
-  listPropertyCategoriesSchema,
-  type ListPropertyCategoriesDto,
-  type PropertyCategory,
-} from "@/features/property-categories/dto/schema"
-import {
   listPropertyTypesSchema,
   type ListPropertyTypesDto,
   type PropertyType,
 } from "@/features/property-types/dto/schema"
 import { ValidationError } from "@/lib/errors"
 
-// SIMULATION des listes de choix du formulaire d'un bien (types, catégories), pour travailler
+// SIMULATION de la liste de choix du formulaire d'un bien (les types de propriété), pour travailler
 // sans base et pour les tests. Ce dossier n'est importé que par `services/property-options.api.ts`
-// (jamais par un composant ou un hook). Les types sont ceux que `pnpm db:seed` crée ; aucune valeur
-// de départ n'est connue pour les catégories (`decisions/types-et-categories-de-biens.md`) : les
-// trois ci-dessous sont inventées.
+// (jamais par un composant ou un hook). Les types sont ceux que `pnpm db:seed` crée.
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -35,23 +28,14 @@ const TYPE_NAMES = [
   "Bureau",
 ]
 
-const CATEGORY_NAMES = ["Résidentiel", "Commercial", "Prestige"]
-
 const LATENCY_MS = process.env.NODE_ENV === "test" ? 0 : 200
 
-const idOf = (prefix: string, index: number) =>
-  `${prefix}-${String(index + 1).padStart(3, "0")}`
+export const mockTypeId = (index: number) =>
+  `mock-property-type-${String(index + 1).padStart(3, "0")}`
 
-export const mockTypeId = (index: number) => idOf("mock-property-type", index)
-export const mockCategoryId = (index: number) =>
-  idOf("mock-property-category", index)
-
-// Les entités ont été créées jour après jour jusqu'à aujourd'hui.
-const dateOf = (index: number, total: number) =>
-  new Date(Date.now() - (total - index) * DAY_MS)
-
+// Les types ont été créés jour après jour jusqu'à aujourd'hui.
 const TYPES: PropertyType[] = TYPE_NAMES.map((name, index) => {
-  const createdAt = dateOf(index, TYPE_NAMES.length)
+  const createdAt = new Date(Date.now() - (TYPE_NAMES.length - index) * DAY_MS)
   return {
     id: mockTypeId(index),
     name,
@@ -60,11 +44,6 @@ const TYPES: PropertyType[] = TYPE_NAMES.map((name, index) => {
     createdAt,
     updatedAt: createdAt,
   }
-})
-
-const CATEGORIES: PropertyCategory[] = CATEGORY_NAMES.map((name, index) => {
-  const createdAt = dateOf(index, CATEGORY_NAMES.length)
-  return { id: mockCategoryId(index), name, createdAt, updatedAt: createdAt }
 })
 
 const wait = () =>
@@ -77,26 +56,22 @@ function unwrap<T>(result: z.ZodSafeParseResult<T>) {
   return result.data
 }
 
-type Sortable = { name: string; createdAt: Date; updatedAt: Date }
-
-// Les colonnes de tri communes aux deux listes ; les types y ajoutent `position`.
-const BASE_COMPARATORS = {
-  name: (a: Sortable, b: Sortable) => a.name.localeCompare(b.name, "fr"),
-  createdAt: (a: Sortable, b: Sortable) =>
+const COMPARATORS = {
+  position: (a: PropertyType, b: PropertyType) => a.position - b.position,
+  name: (a: PropertyType, b: PropertyType) =>
+    a.name.localeCompare(b.name, "fr"),
+  createdAt: (a: PropertyType, b: PropertyType) =>
     a.createdAt.getTime() - b.createdAt.getTime(),
-  updatedAt: (a: Sortable, b: Sortable) =>
+  updatedAt: (a: PropertyType, b: PropertyType) =>
     a.updatedAt.getTime() - b.updatedAt.getTime(),
-}
+} satisfies Record<string, (a: PropertyType, b: PropertyType) => number>
 
 export const PropertyOptionsMock = {
   async listTypes(query: ListPropertyTypesDto = {}) {
     await wait()
     const params = unwrap(listPropertyTypesSchema.safeParse(query))
     const direction = params.orderDirection === "asc" ? 1 : -1
-    const compare =
-      params.orderBy === "position"
-        ? (a: PropertyType, b: PropertyType) => a.position - b.position
-        : BASE_COMPARATORS[params.orderBy]
+    const compare = COMPARATORS[params.orderBy]
 
     const matching = TYPES.filter(
       (type) =>
@@ -111,27 +86,7 @@ export const PropertyOptionsMock = {
     )
   },
 
-  async listCategories(query: ListPropertyCategoriesDto = {}) {
-    await wait()
-    const params = unwrap(listPropertyCategoriesSchema.safeParse(query))
-    const direction = params.orderDirection === "asc" ? 1 : -1
-    const compare = BASE_COMPARATORS[params.orderBy]
-
-    const matching = [...CATEGORIES].sort(
-      (a, b) => direction * compare(a, b) || a.id.localeCompare(b.id)
-    )
-
-    const start = (params.page - 1) * params.pageSize
-    return toPaginated(
-      matching.slice(start, start + params.pageSize),
-      matching.length,
-      params
-    )
-  },
-
-  // Un identifiant de type ou de catégorie du mock : le mock des biens refuse les autres, comme le
-  // fera le service (qui passera par `PropertyTypesServicesImpl`).
+  // Un identifiant de type du mock : le mock des biens refuse les autres, comme le fera le service
+  // (qui passera par `PropertyTypesServicesImpl`).
   hasType: (id: string) => TYPES.some((type) => type.id === id),
-  hasCategory: (id: string) =>
-    CATEGORIES.some((category) => category.id === id),
 }

@@ -1,41 +1,28 @@
 "use client"
 
 import { MAX_PAGE_SIZE } from "@/core/params"
-import type { ListPropertyCategoriesDto } from "@/features/property-categories/dto/schema"
 import type { ListPropertyTypesDto } from "@/features/property-types/dto/schema"
 
 import { toOptions } from "../services/properties.utils"
-import { useFetchPropertyCategoryCollection } from "./use-fetch-property-category-collection"
 import { useFetchPropertyTypeCollection } from "./use-fetch-property-type-collection"
 
-// Les types dans leur ordre d'affichage, les catégories de A à Z. Une seule page : un menu n'est
-// pas paginé, et l'agence n'a que quelques dizaines de types et de catégories.
+// Les types dans leur ordre d'affichage. Une seule page : un menu n'est pas paginé, et l'agence
+// n'a que quelques dizaines de types.
 const TYPES_QUERY = {
   orderBy: "position",
   orderDirection: "asc",
   pageSize: MAX_PAGE_SIZE,
 } satisfies ListPropertyTypesDto
-const CATEGORIES_QUERY = {
-  orderBy: "name",
-  orderDirection: "asc",
-  pageSize: MAX_PAGE_SIZE,
-} satisfies ListPropertyCategoriesDto
 
-// Les choix des deux listes déroulantes du formulaire d'un bien (type, catégorie), prêts pour
-// `SelectField`. `isError` dès qu'une des deux listes n'a pas pu se charger ; `refetch` relance
-// celles qui ont échoué.
+// Les choix de la liste déroulante « Type de propriété », prêts pour `SelectField`. `refetch`
+// relance la liste si elle n'a pas pu se charger.
 export function usePropertyOptions() {
   const types = useFetchPropertyTypeCollection(TYPES_QUERY)
-  const categories = useFetchPropertyCategoryCollection(CATEGORIES_QUERY)
 
   return {
     typeOptions: toOptions(types.data?.items ?? []),
-    categoryOptions: toOptions(categories.data?.items ?? []),
-    isPending: types.isPending || categories.isPending,
-    isError: types.isError || categories.isError,
-    refetch: () => {
-      if (types.isError) void types.refetch()
-      if (categories.isError) void categories.refetch()
-    },
+    isPending: types.isPending,
+    isError: types.isError,
+    refetch: () => void types.refetch(),
   }
 }

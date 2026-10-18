@@ -12,10 +12,43 @@ import {
 
 import { usePropertyMutation } from "./use-property-mutation"
 
-// Le formulaire d'ajout et de modification d'un bien. `property` présent : il modifie ce bien ;
-// absent : il en ajoute un. Le schéma est celui de la feature (une seule source de vérité avec
-// l'API). Le toast part de la mutation ; `onSuccess` n'est appelé qu'à la réussite (la page
-// revient à la liste, la fenêtre se ferme) : en cas d'échec, la saisie reste.
+// Un nouveau bien : champs vides, sans coffre, disponible. Le mode de commercialisation part sur
+// « Location et vente » (les deux prix, comme la V1) ; l'étape 3 le confirmera ou le changera.
+export const EMPTY_PROPERTY: CreatePropertyDto = {
+  name: "",
+  typeId: "",
+  summary: "",
+  isFurnished: false,
+  storageType: "none",
+  storageCapacity: null,
+  description: "",
+  address: "",
+  x: null,
+  y: null,
+  commercialMode: "both",
+  rentalPrice: null,
+  sellingPrice: null,
+  isAvailable: true,
+  photos: [],
+}
+
+// Un bien enregistré, tel que le formulaire le reprend : ses champs, sans ceux de gestion.
+export function toFormValues({
+  id: _id,
+  createdAt: _createdAt,
+  updatedAt: _updatedAt,
+  ...fields
+}: Property): CreatePropertyDto {
+  return fields
+}
+
+// Le formulaire d'ajout et de modification d'un bien, de ses quatre étapes. `property` présent :
+// il modifie ce bien ; absent : il en ajoute un. Le schéma est celui de la feature (une seule
+// source de vérité avec l'API). Le toast part de la mutation ; `onSuccess` n'est appelé qu'à la
+// réussite (la page revient à la liste) : en cas d'échec, la saisie reste.
+//
+// `mode: "onTouched"` : un champ se valide quand on le quitte, puis à chaque frappe ; « Continuer »
+// valide en plus les champs de son étape d'un coup (`form.trigger`).
 export function usePropertyForm({
   property,
   onSuccess,
@@ -27,22 +60,16 @@ export function usePropertyForm({
 
   const form = useForm<CreatePropertyDto, unknown, CreateProperty>({
     resolver: zodResolver(createPropertySchema),
-    defaultValues: {
-      name: property?.name ?? "",
-      typeId: property?.typeId ?? "",
-      categoryId: property?.categoryId ?? "",
-      address: property?.address ?? "",
-      description: property?.description ?? "",
-      // Le prix se saisit dans un champ texte : le formulaire le garde en texte.
-      price: property ? String(property.price) : "",
-      isPublished: property?.isPublished ?? false,
-    },
+    mode: "onTouched",
+    defaultValues: property ? toFormValues(property) : EMPTY_PROPERTY,
   })
 
-  const onSubmit = form.handleSubmit((values) => {
+  // Le bien validé est envoyé en entier (modification comprise) : le service revérifie les
+  // règles qui lient plusieurs champs sur le bien complet.
+  const save = (values: CreateProperty) => {
     if (property) update.mutate({ id: property.id, ...values }, { onSuccess })
     else create.mutate(values, { onSuccess })
-  })
+  }
 
-  return { form, onSubmit, isPending: create.isPending || update.isPending }
+  return { form, save, isPending: create.isPending || update.isPending }
 }

@@ -14,12 +14,15 @@ export const PROPERTY = {
   },
   button: {
     create: "Ajouter un bien",
-    save: "Enregistrer",
-    cancel: "Annuler",
-    saving: "Enregistrement…",
     delete: "Supprimer",
     deleting: "Suppression…",
     back: "Retour aux biens",
+    previous: "Précédent",
+    next: "Continuer",
+    // Dernière étape : créer le bien (« Publier ») ou enregistrer la modification.
+    publish: "Publier le bien",
+    save: "Enregistrer",
+    saving: "Enregistrement…",
   },
   // La page « Biens » : la liste n'est pas encore dessinée dans la maquette, elle ne porte pour
   // l'instant que le lien vers l'éditeur.
@@ -29,38 +32,56 @@ export const PROPERTY = {
       "En attendant, vous pouvez déjà ajouter un bien à l'agence.",
   },
   // L'éditeur de bien : la page de création (`/properties/editor`) et de modification
-  // (`/properties/editor/[id]`) partagent le même formulaire.
+  // (`/properties/editor/[id]`) partagent les quatre mêmes étapes.
   editor: {
-    createTitle: "Nouveau bien",
-    createSubtitle: "Éditeur de bien",
-    createDescription: "Renseignez les informations du bien.",
-    editTitle: "Modifier le bien",
-    editDescription: "Les modifications sont visibles par toute l'agence.",
+    createTitle: "Ajouter un bien immobilier",
+    editTitle: "Modifier un bien immobilier",
+    // « Étape 1 sur 4 — Le bien » : le sous-titre de la topbar.
+    stepOf: "Étape",
+    stepOfTotal: "sur",
+    stepsLabel: "Étapes de l'éditeur de bien",
     notFound: {
       title: "Bien introuvable",
       description: "Ce bien n'existe pas ou a été supprimé.",
     },
   },
-  form: {
-    identityTitle: "Le bien",
-    offerTitle: "L'annonce",
-    name: "Nom du bien",
-    namePlaceholder: "Villa Vinewood Hills",
-    type: "Type de bien",
-    typePlaceholder: "Choisir un type",
-    category: "Catégorie (facultative)",
-    categoryPlaceholder: "Choisir une catégorie",
-    categoryNone: "Aucune",
-    address: "Adresse",
-    addressPlaceholder: "3677 Whispymound Drive",
-    description: "Description (facultative)",
-    price: "Prix ($)",
-    pricePlaceholder: "250000",
-    isPublished: "Bien publié",
-    isPublishedHint: "Visible dans le catalogue public.",
-    // Les listes de types et de catégories n'ont pas pu être chargées.
-    optionsError: "Impossible de charger les types et catégories de biens.",
-    optionsRetry: "Réessayer",
+  // Les quatre étapes : leur nom (stepper, sous-titre), la ligne qui les résume dans « Avant
+  // publication », et le rappel de règle de la barre d'action.
+  steps: {
+    property: {
+      label: "Le bien",
+      checklist: "Nom, type et accroche",
+      hint: "Les champs marqués d'un astérisque sont nécessaires pour publier.",
+    },
+    location: {
+      label: "Adresse et localisation",
+      checklist: "Adresse et localisation",
+      hint: "Les coordonnées se saisissent depuis la carte.",
+    },
+    commercial: {
+      label: "Commercialisation",
+      checklist: "Prix de commercialisation",
+      hint: "Les champs marqués d'un astérisque sont nécessaires pour publier.",
+    },
+    photos: {
+      label: "Photos",
+      checklist: "Au moins une photo",
+      hint: "Au moins une photo est nécessaire pour publier.",
+    },
+    // Tant qu'une étape n'a pas ses champs : cf. `decisions/biens.md`.
+    placeholder: "Les champs de cette étape arrivent.",
+  },
+  // L'aperçu de la fiche (colonne de droite, la même à chaque étape) et sa liste « Avant publication ».
+  preview: {
+    title: "Aperçu de la fiche",
+    context: "Catalogue",
+    emptyCover: "Photo de couverture — étape 4",
+    cover: "Couverture",
+    unnamed: "Nom du bien",
+    furnished: "Meublé",
+    available: "Disponible",
+    checklistTitle: "Avant publication",
+    stepTag: "Étape",
   },
   dialog: {
     deleteTitle: "Supprimer ce bien ?",

@@ -15,19 +15,15 @@ import { useModalController } from "@/hooks/use-modal-controller"
 import { PropertyForm } from "../../components/form/property-form"
 import { DeletePropertyModal } from "../../components/modal/delete-property-modal"
 import { useFetchProperty } from "../../hooks/use-fetch-property"
+import { toStepSubtitle } from "../../services/properties.utils"
 import {
   PropertyEditorSkeleton,
   PropertyNotFound,
 } from "./property-editor-states"
 
-// La colonne du formulaire : étroite, centrée, comme un formulaire de page.
-function EditorColumn({ children }: { children: React.ReactNode }) {
-  return <div className="mx-auto w-full max-w-3xl">{children}</div>
-}
-
 // L'éditeur de bien. Sans `id` (`/properties/editor`) il ajoute un bien ; avec (`/properties/
-// editor/[id]`) il modifie celui-là. Les deux montrent le même `PropertyForm`, et reviennent à la
-// liste une fois le bien enregistré ou l'on annule.
+// editor/[id]`) il modifie celui-là. Les deux montrent le même `PropertyForm` en quatre étapes, et
+// reviennent à la liste une fois le bien enregistré.
 export function PropertyEditorPageClient({
   id,
   canDelete = false,
@@ -43,29 +39,37 @@ export function PropertyEditorPageClient({
   )
 }
 
-function CreateProperty() {
-  const router = useRouter()
-  const goToList = () => router.push(APP_PAGES.properties.path)
-
-  // Le titre est celui de l'éditeur, pas de la route : « Biens » devient le niveau parent.
+// Le titre de la topbar est celui de l'éditeur, son sous-titre l'étape courante (« Étape 2 sur 4 —
+// Adresse et localisation ») : le formulaire dit à chaque changement d'étape où il en est.
+// « Biens » devient le niveau parent du fil d'Ariane.
+function useEditorHeader(title: string) {
+  const [step, setStep] = useState(0)
   usePageHeader({
-    title: PROPERTY.editor.createTitle,
-    subtitle: PROPERTY.editor.createSubtitle,
+    title,
+    subtitle: toStepSubtitle(step),
     parentHref: APP_PAGES.properties.path,
   })
+  return setStep
+}
+
+function CreateProperty() {
+  const router = useRouter()
+  const setStep = useEditorHeader(PROPERTY.editor.createTitle)
 
   return (
-    <EditorColumn>
-      <PropertyForm onSuccess={goToList} onCancel={goToList} />
-    </EditorColumn>
+    <PropertyForm
+      onSuccess={() => router.push(APP_PAGES.properties.path)}
+      onStepChange={setStep}
+    />
   )
 }
 
-// « Supprimer » ouvre sa fenêtre par le `ModalProvider` ; supprimer ramène à la liste. Le nom du
-// bien devient le titre de la topbar (`usePageHeader`) une fois chargé.
+// « Supprimer » ouvre sa fenêtre par le `ModalProvider` ; supprimer ramène à la liste. La maquette
+// ne dessine pas la modification : elle reprend les quatre étapes de l'ajout.
 function EditProperty({ id, canDelete }: { id: string; canDelete: boolean }) {
   const router = useRouter()
   const modal = useModalController()
+  const setStep = useEditorHeader(PROPERTY.editor.editTitle)
   const {
     data: property,
     isPending,
@@ -73,37 +77,17 @@ function EditProperty({ id, canDelete }: { id: string; canDelete: boolean }) {
     error,
     refetch,
   } = useFetchProperty(id)
-  // Le bien vient d'être supprimé : la page attend le changement de route sans recharger une
-  // fiche qui n'existe plus (ce serait un « introuvable » qui clignote).
+  // Le bien vient d'être supprimé : la page attend le changement de route sans recharger un
+  // bien qui n'existe plus (ce serait un « introuvable » qui clignote).
   const [isRemoved, setRemoved] = useState(false)
   const goToList = () => router.push(APP_PAGES.properties.path)
 
-  usePageHeader(
-    property
-      ? {
-          title: property.name,
-          subtitle: PROPERTY.editor.editTitle,
-          parentHref: APP_PAGES.properties.path,
-        }
-      : null
-  )
-
-  if (isPending || isRemoved) {
-    return (
-      <EditorColumn>
-        <PropertyEditorSkeleton />
-      </EditorColumn>
-    )
-  }
+  if (isPending || isRemoved) return <PropertyEditorSkeleton />
   if (isError) {
-    return (
-      <EditorColumn>
-        {error instanceof NotFound ? (
-          <PropertyNotFound />
-        ) : (
-          <ListError onRetry={() => refetch()} />
-        )}
-      </EditorColumn>
+    return error instanceof NotFound ? (
+      <PropertyNotFound />
+    ) : (
+      <ListError onRetry={() => refetch()} />
     )
   }
 
@@ -124,27 +108,26 @@ function EditProperty({ id, canDelete }: { id: string; canDelete: boolean }) {
     })
 
   return (
-    <EditorColumn>
-      <div className="flex flex-col gap-6">
-        {canDelete ? (
-          <div className="flex justify-end">
-            <Button
-              type="button"
-              variant="destructive"
-              onClick={openDelete}
-              className="h-9 gap-2 rounded-md px-4"
-            >
-              <Trash2Icon />
-              {PROPERTY.button.delete}
-            </Button>
-          </div>
-        ) : null}
-        <PropertyForm
-          property={property}
-          onSuccess={goToList}
-          onCancel={goToList}
-        />
-      </div>
-    </EditorColumn>
+    <div className="flex flex-col gap-5">
+      {canDelete ? (
+        <div className="flex justify-end">
+          <Button
+            type="button"
+            variant="destructive"
+            onClick={openDelete}
+            className="h-9 gap-2 rounded-[10px] px-4"
+          >
+            <Trash2Icon />
+            {PROPERTY.button.delete}
+          </Button>
+        </div>
+      ) : null}
+      <PropertyForm
+        key={property.id}
+        property={property}
+        onSuccess={goToList}
+        onStepChange={setStep}
+      />
+    </div>
   )
 }

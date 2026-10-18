@@ -1,0 +1,118 @@
+# BO Ajouter un bien V4 — formulaire en 4 étapes
+
+Relevé de la maquette `maquette/pencil-new.pen`, lu le 18/10/2026 via le MCP `pencil`. Spec de la
+maquette : la note `StEIW` « Spec Ajout d'un bien — Formulaire 3 étapes (V1) » (V1, **non définitive**).
+Remplace l'écran unique `/gestion-des-biens-immobiliers/ajouter` de la V1. L'écran « Modifier un
+bien » n'est pas dessiné : « même structure attendue ».
+
+## Les frames (1440 px de large)
+
+| Frame | Nom | Hauteur |
+|---|---|---|
+| `hGZ7c` | Étape 1 — Le bien | 925 |
+| `v1Nxv` | Étape 2 — Adresse et localisation | 785 |
+| `orKZW` | Étape 2 · Modale Coordonnées GPS (modale `tYGBN`, 680 × 575) | 785 |
+| `gnets` | Étape 3 — Commercialisation | 785 |
+| `ldTRd` | Étape 4 — Photos | 817 |
+
+Shell repris de BO Clients V4. Fil d'Ariane de la maquette « Biens immobiliers › Ajouter un bien » ;
+titre « Ajouter un bien immobilier » ; sous-titre « Étape N sur 4 — <nom de l'étape> ». (L'app garde
+le fil d'Ariane de son shell, « Gestion de l'entreprise › Biens › … ».)
+
+## Structure commune (colonne principale de 1128 px, gap 20)
+
+- **Stepper** (`Nh73n`, 54 px) : cadre `bo-card`, rayon 14, padding 14 / 22, gap 14. Quatre pastilles
+  (26 px, rondes) reliées par un trait 1 px `bo-border`. **En cours** : fond `bo-accent`, numéro
+  `lux-ink` 12,5 / 600, libellé `bo-text` 600. **Faite** : fond `bo-accent-soft`, contour et coche
+  (14 px) `bo-accent`, libellé `bo-muted` 500. **À venir** : contour `bo-border`, numéro et libellé
+  `bo-muted`. Pastilles **cliquables en arrière** seulement.
+- **Ligne de contenu** (gap 20) : la carte du formulaire (732 px, `Form Card` : verticale, gap 18,
+  padding 22, `bo-card`, rayon 14, bordure `bo-border`) et l'**aperçu** (376 px).
+- **Aperçu de la fiche** (`Preview Panel`, padding 18, gap 14) : en-tête « APERÇU DE LA FICHE » (10,5 /
+  600, majuscules) et « Catalogue » à droite (11) ; **carte** (fond `bo-bg`, rayon 12, padding 12, gap
+  12) : emplacement photo 316 × 178 (« Photo de couverture — étape 4 », icône `image` 22 px), nom (15 /
+  600), « Type · Secteur » (12, `bo-muted`), pastilles **Meublé** (fond `bo-accent-soft`, texte
+  `bo-accent`) et **Disponible** (contour `bo-border`, texte `bo-muted`), 11 / 600. À l'étape 4 la
+  première photo remplit l'emplacement avec la pastille or **Couverture** (étoile).
+- **Avant publication** (sous un trait) : 4 lignes, une par étape (« Nom, type et accroche »,
+  « Adresse et localisation », « Prix de commercialisation », « Au moins une photo »), 12,5 px. Faite :
+  icône `circle-check` `bo-accent`, texte `bo-text` 500. À faire : `circle-dashed` `bo-muted`, texte
+  `bo-muted`, et à droite « Étape N » (11). Plus de numéro quand tout est fait.
+- **Barre d'action** (36 px) : à gauche l'icône `info` (14) et le rappel de règle ; à droite
+  « Précédent » (contour `bo-border`, icône `arrow-left`, **opacité 0,45 à l'étape 1**) et
+  « Continuer » (or plein `bo-accent`, texte `lux-ink` 13,5 / 600, icône `arrow-right`), qui devient
+  **« Publier le bien »** (icône `check`) à l'étape 4. Pied de page « © 2026 Dynasty 8 — Tous droits
+  réservés ».
+- **Rappels** : étapes 1 et 3 « Les champs marqués d'un astérisque sont nécessaires pour publier. » ;
+  étape 2 « Les coordonnées se saisissent depuis la carte. » ; étape 4 « Au moins une photo est
+  nécessaire pour publier. »
+- Champs : fond `bo-bg`, rayon 10, bordure `bo-border`, 40 px ; libellé 12 / 500 `bo-muted`, **`*` en
+  `bo-accent`** pour un champ obligatoire ; titres de section 10,5 / 600 en majuscules.
+
+## Étape 1 — Le bien (`hGZ7c`)
+
+- **IDENTITÉ** : `Nom du bien *` et `Type de propriété *` (liste, chevron) côte à côte ; `Accroche *`
+  (pleine largeur, compteur « 39 / 50 » aligné à droite du libellé, aide « Phrase courte qui résume le
+  bien · 50 caractères maximum »).
+- **CARACTÉRISTIQUES** : ligne à interrupteur **« Bien meublé »** (« Le mobilier est inclus dans le
+  bien », interrupteur or 44 × 26) ; **« Coffre de stockage »** : trois cartes-choix (radio) **Pas de
+  coffre** (« Aucun stockage »), **Sur demande** (« Selon la négociation »), **Avec coffre**
+  (« Capacité définie ») ; choisie : fond `bo-accent-soft`, contour `bo-accent`. « Avec coffre » fait
+  apparaître une **bande or** « Capacité du coffre » (icône `package`) avec un champ numérique `kg`
+  (110 px, contour `bo-accent`) ; sans cela, rien n'est réservé.
+- **DESCRIPTION** : « Texte de présentation » (« Affiché sur la fiche publique du catalogue. Rédaction
+  en ligne, sans quitter l'étape. ») et le bouton **« Rédiger »** (contour, icône `pen-line`). Seul
+  l'état fermé est dessiné ; l'état ouvert (rédaction en ligne) est à déduire.
+
+## Étape 2 — Adresse et localisation (`v1Nxv`, `orKZW`)
+
+- `Adresse` (icône `map-pin`, « 4 Vespucci Boulevard, Del Perro ») et `Coordonnées GPS` (lecture seule,
+  « X -1265.42 · Y -812.77 », icône `map-pin` or) côte à côte ; dessous l'**aperçu de carte** (688 × 260,
+  rayon 12) avec le repère rouge et le bouton « Ouvrir la carte » (icône `maximize-2`).
+- **Modale « Coordonnées GPS »** (680 px, rayon 16) : titre et « Placez le repère à l'emplacement exact
+  du bien », croix 32 px ; carte 636 × 300 avec repère, zoom `+` / `−` ; deux champs **Coordonnée X** /
+  **Coordonnée Y** (préfixe `X` / `Y`, flèches haut / bas) ; « Cliquez sur la carte pour déplacer le
+  repère, ou saisissez les valeurs à la main. » ; **Annuler** et **Valider la position** (or, `check`).
+- Carte : le composant **Atlas Map** (`s3L8K`, 1600 × 919, image `maquette/images/map-atlas.png`, une
+  capture de la vraie carte du serveur) — « toujours en atlas, pas de satellite ». Le même composant
+  sert la section Localisation de la fiche bien du catalogue.
+
+## Étape 3 — Commercialisation (`gnets`)
+
+- **MODE DE COMMERCIALISATION** : trois cartes-choix **Location** (« Loyer uniquement »), **Vente**
+  (« Prix de vente uniquement »), **Location et vente** (« Les deux prix sont saisis », coche) ; seuls
+  les prix concernés s'affichent.
+- **PRIX** : `Prix de location *` et `Prix de vente *` (44 px, préfixe `$`, valeur 15 / 600 avec
+  séparateur de milliers « 30 000 », flèches haut / bas, aide « Entrer la valeur en nombre »).
+- **MISE EN LIGNE** : interrupteur **« Bien disponible »** (« Le bien apparaît dans le catalogue public
+  dès sa publication »).
+
+## Étape 4 — Photos (`ldTRd`)
+
+- **Zone de dépôt** (688 × 168, contour `bo-accent`) : « Cliquez ou glissez vos photos ici », « Vous
+  pouvez aussi coller vos photos dans la zone », « JPG · PNG · 500 Ko maximum par photo ».
+- **PHOTOS DU BIEN** : « 6 photos · glissez pour réordonner » ; galerie en **3 colonnes** (221 × 124,
+  16:9 environ, rayon 10) ; chaque photo a une **croix de retrait** (26 px) ; la première porte la
+  pastille **Couverture** et le contour `bo-accent`.
+
+## Correspondance avec les tokens du projet
+
+Celle de `bo-clients.md` : `bo-card` = `lux-surface-1` · `bo-border` = `lux-cream/12` · `bo-text` =
+`lux-cream` · `bo-muted` = `lux-muted` · `bo-accent` = `lux-gold` · `bo-accent-soft` = `lux-gold/16` ·
+`bo-danger` = `lux-alert`. Et `bo-bg` = `lux-ink` (le fond des champs, plus sombre que la carte).
+
+## Données (spec)
+
+Accroche = colonne `resume` de la V1, règle durcie de 250 à 50 caractères. Les coordonnées X / Y sont
+deux colonnes numériques nouvelles. Les **variantes disparaissent** : les photos s'attachent au bien
+(`medias`, `decisions/medias.md`). `isAvailable` passe à l'étape 3 (décision commerciale, plus une
+caractéristique).
+
+## À trancher (V2 de la maquette)
+
+1. Location / Vente / Les deux : vrai choix métier, ou les deux prix toujours saisis ?
+2. `factoryPrice` (requis côté DTO de la V1, envoyé à 0) et `isPrestige` : à exposer ou non.
+3. Brouillon : pas de statut en base ; si retenu, un bouton « Enregistrer en brouillon ».
+4. Migration des variantes existantes.
+5. Source de la carte (fond de carte du serveur ou image statique).
+6. Progression d'upload des photos (la création boucle sur les envois sans retour visuel).

@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react"
 import { beforeEach, describe, expect, test, vi } from "vitest"
 
 import type { Property } from "@/features/properties/dto/schema"
@@ -7,76 +13,48 @@ import { toast } from "@/lib/toaster"
 
 import { PropertyForm } from "../components/form/property-form"
 import { PropertiesMock } from "../mocks/properties.mock"
-import {
-  mockCategoryId,
-  mockTypeId,
-  PropertyOptionsMock,
-} from "../mocks/property-options.mock"
 
 vi.mock("@/lib/toaster", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
 }))
 
-// Les listes et les interrupteurs de Base UI réagissent aux événements de pointeur complets.
-function click(element: HTMLElement) {
-  fireEvent.pointerDown(element)
-  fireEvent.mouseDown(element)
-  fireEvent.pointerUp(element)
-  fireEvent.mouseUp(element)
-  fireEvent.click(element)
-}
-
-// Ouvre une liste, choisit une option, puis attend qu'elle soit refermée : une liste rouverte
-// avant sa fermeture complète ignore le clic.
-async function choose(trigger: HTMLElement, option: string) {
-  click(trigger)
-  click(await screen.findByRole("option", { name: option }))
-  await waitFor(() =>
-    expect(screen.queryByRole("listbox")).not.toBeInTheDocument()
-  )
-}
-
-const typeSelect = () => screen.getByRole("combobox", { name: "Type de bien" })
-const categorySelect = () =>
-  screen.getByRole("combobox", { name: "Catégorie (facultative)" })
-const submitButton = (name: string) => screen.getByRole("button", { name })
+const VILLA = "mock-property-001"
 
 function setup(property?: Property) {
   const onSuccess = vi.fn()
-  const onCancel = vi.fn()
+  const onStepChange = vi.fn()
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: { retry: false },
       mutations: { retry: false },
     },
   })
-  render(
+  const view = render(
     <QueryClientProvider client={queryClient}>
       <PropertyForm
         property={property}
         onSuccess={onSuccess}
-        onCancel={onCancel}
+        onStepChange={onStepChange}
       />
     </QueryClientProvider>
   )
-  return { onSuccess, onCancel }
+  return { onSuccess, onStepChange, ...view }
 }
 
-// Les listes de types et de catégories se chargent après le premier rendu.
-const optionsLoaded = () => waitFor(() => expect(typeSelect()).toBeEnabled())
+const button = (name: string) => screen.getByRole("button", { name })
+// Le nom de la carte de l'étape courante : « Étape 2 sur 4 — Adresse et localisation ».
+const card = (name: string) => screen.getByRole("region", { name })
+const stepper = () =>
+  screen.getByRole("navigation", { name: "Étapes de l'éditeur de bien" })
+const currentStep = () =>
+  within(stepper())
+    .getByRole("button", { current: "step" })
+    .textContent?.replace(/^\d/, "")
+const checklist = () =>
+  screen.getByRole("region", { name: "Avant publication" })
 
-async function fillRequired() {
-  await optionsLoaded()
-  fireEvent.change(screen.getByLabelText("Nom du bien"), {
-    target: { value: "Studio Del Perro" },
-  })
-  await choose(typeSelect(), "Garage")
-  fireEvent.change(screen.getByLabelText("Adresse"), {
-    target: { value: "12 Del Perro Beach" },
-  })
-  fireEvent.change(screen.getByLabelText("Prix ($)"), {
-    target: { value: "180000" },
-  })
+async function next() {
+  fireEvent.click(button("Continuer"))
 }
 
 beforeEach(() => {
@@ -84,232 +62,255 @@ beforeEach(() => {
   vi.clearAllMocks()
 })
 
-describe("PropertyForm en création", () => {
-  test("tous les champs sont là, vides, et le bouton dit « Ajouter un bien »", async () => {
+describe("création : à l'étape 1", () => {
+  test("le stepper est à la première étape, « Précédent » est désactivé", () => {
     setup()
-    await optionsLoaded()
 
-    expect(screen.getByLabelText("Nom du bien")).toHaveValue("")
-    expect(typeSelect()).toHaveTextContent("Choisir un type")
-    expect(categorySelect()).toHaveTextContent("Aucune")
-    expect(screen.getByLabelText("Adresse")).toHaveValue("")
-    expect(screen.getByLabelText("Description (facultative)")).toHaveValue("")
-    expect(screen.getByLabelText("Prix ($)")).toHaveValue("")
-    expect(
-      screen.getByRole("switch", { name: "Bien publié" })
-    ).not.toBeChecked()
-    expect(submitButton("Ajouter un bien")).toBeEnabled()
+    expect(currentStep()).toBe("Le bien")
+    expect(button("Précédent")).toBeDisabled()
+    expect(button("Continuer")).toBeEnabled()
+    expect(card("Étape 1 sur 4 — Le bien")).toBeInTheDocument()
   })
 
-  test("les listes proposent les types dans l'ordre d'affichage et les catégories de A à Z", async () => {
+  test("rien n'est coché dans « Avant publication » : chaque ligne montre son étape", () => {
     setup()
-    await optionsLoaded()
 
-    click(typeSelect())
-    const types = (await screen.findAllByRole("option")).map(
-      (option) => option.textContent
-    )
-    expect(types.slice(0, 3)).toEqual([
-      "Appartement",
-      "Garage",
-      "Décorations Proposées",
-    ])
-    expect(types).toHaveLength(10)
+    expect(
+      within(checklist())
+        .getAllByText(/^Étape \d$/)
+        .map((tag) => tag.textContent)
+    ).toEqual(["Étape 1", "Étape 2", "Étape 3", "Étape 4"])
   })
 
-  test("envoyer à vide affiche les erreurs sous les champs, sans rien créer", async () => {
-    const { onSuccess } = setup()
-    await optionsLoaded()
+  test("l'aperçu attend le nom du bien et ne montre que « Disponible »", () => {
+    setup()
 
-    fireEvent.submit(submitButton("Ajouter un bien"))
+    const preview = screen.getByRole("complementary", {
+      name: "Aperçu de la fiche",
+    })
+    expect(within(preview).getByText("Nom du bien")).toBeInTheDocument()
+    expect(within(preview).getByText("Disponible")).toBeInTheDocument()
+    expect(within(preview).queryByText("Meublé")).not.toBeInTheDocument()
+  })
 
-    // Les messages se déplient (Motion) : on vérifie leur présence, pas leur hauteur.
-    expect(
-      await screen.findByText("Saisissez le nom du bien.")
-    ).toBeInTheDocument()
-    expect(screen.getByText("Choisissez un type de bien.")).toBeInTheDocument()
-    expect(screen.getByText("Saisissez l'adresse du bien.")).toBeInTheDocument()
-    expect(screen.getByText("Saisissez un prix valide.")).toBeInTheDocument()
-    expect(screen.getByLabelText("Nom du bien")).toHaveAttribute(
-      "aria-invalid",
-      "true"
+  test("« Continuer » refusé : on reste à l'étape 1 et le rappel passe en corail", async () => {
+    const { onStepChange } = setup()
+
+    await next()
+
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveClass("text-lux-alert-soft")
     )
-    expect(onSuccess).not.toHaveBeenCalled()
+    expect(currentStep()).toBe("Le bien")
+    expect(onStepChange).not.toHaveBeenCalled()
+  })
+
+  test("Entrée dans le formulaire se comporte comme « Continuer » : refusée ici", async () => {
+    const { container } = setup()
+
+    fireEvent.submit(container.querySelector("form") as HTMLFormElement)
+
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveClass("text-lux-alert-soft")
+    )
+    expect(currentStep()).toBe("Le bien")
     expect(toast.success).not.toHaveBeenCalled()
   })
 
-  test("le prix n'accepte que des chiffres", async () => {
-    setup()
-    await optionsLoaded()
-
-    fireEvent.change(screen.getByLabelText("Prix ($)"), {
-      target: { value: "12a 3,4$" },
-    })
-
-    expect(screen.getByLabelText("Prix ($)")).toHaveValue("1234")
-  })
-
-  test("crée le bien : toast, fermeture et bien en « base »", async () => {
-    const { onSuccess } = setup()
-    await fillRequired()
-    await choose(categorySelect(), "Commercial")
-    fireEvent.change(screen.getByLabelText("Description (facultative)"), {
-      target: { value: "Studio avec vue sur la plage." },
-    })
-    click(screen.getByRole("switch", { name: "Bien publié" }))
-    await waitFor(() =>
-      expect(screen.getByRole("switch", { name: "Bien publié" })).toBeChecked()
-    )
-
-    fireEvent.submit(submitButton("Ajouter un bien"))
-
-    await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith({ title: "Bien ajouté." })
-    )
-    expect(onSuccess).toHaveBeenCalledTimes(1)
-    expect(await PropertiesMock.get("mock-property-006")).toMatchObject({
-      name: "Studio Del Perro",
-      typeId: mockTypeId(1),
-      // « Commercial » est la deuxième catégorie du mock (rang 1), pas la première de la liste triée.
-      categoryId: mockCategoryId(1),
-      address: "12 Del Perro Beach",
-      description: "Studio avec vue sur la plage.",
-      price: 180000,
-      isPublished: true,
-    })
-  })
-
-  test("la catégorie reste facultative : on peut créer sans en choisir", async () => {
-    const { onSuccess } = setup()
-    await fillRequired()
-
-    fireEvent.submit(submitButton("Ajouter un bien"))
-
-    await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1))
-    expect((await PropertiesMock.get("mock-property-006")).categoryId).toBe("")
-  })
-
-  test("un refus de l'API laisse la saisie en place : toast d'erreur, pas de fermeture", async () => {
-    const { onSuccess } = setup()
-    await fillRequired()
-    const create = vi
-      .spyOn(PropertiesMock, "create")
-      .mockRejectedValueOnce(new Error("panne"))
-
-    fireEvent.submit(submitButton("Ajouter un bien"))
-
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith({
-        title: "Impossible d'ajouter le bien.",
-        description: undefined,
-      })
-    )
-    expect(onSuccess).not.toHaveBeenCalled()
-    expect(screen.getByLabelText("Nom du bien")).toHaveValue("Studio Del Perro")
-    create.mockRestore()
-  })
-
-  test("Annuler appelle onCancel sans rien enregistrer", async () => {
-    const { onCancel, onSuccess } = setup()
-    await optionsLoaded()
-
-    click(submitButton("Annuler"))
-
-    expect(onCancel).toHaveBeenCalledTimes(1)
-    expect(onSuccess).not.toHaveBeenCalled()
-  })
-
-  test("si les listes ne se chargent pas, une alerte propose de réessayer", async () => {
-    const listTypes = vi
-      .spyOn(PropertyOptionsMock, "listTypes")
-      .mockRejectedValueOnce(new Error("panne"))
+  test("la pastille d'une étape pas encore atteinte ne mène nulle part", () => {
     setup()
 
-    const alert = await screen.findByRole("alert")
-    expect(alert).toHaveTextContent(
-      "Impossible de charger les types et catégories de biens."
-    )
+    fireEvent.click(within(stepper()).getByRole("button", { name: /Photos/ }))
 
-    click(screen.getByRole("button", { name: "Réessayer" }))
-
-    await waitFor(() =>
-      expect(screen.queryByRole("alert")).not.toBeInTheDocument()
-    )
-    await optionsLoaded()
-    listTypes.mockRestore()
+    expect(currentStep()).toBe("Le bien")
   })
 })
 
-describe("PropertyForm en modification", () => {
-  async function editLoft() {
-    const property = await PropertiesMock.get("mock-property-001")
-    const handlers = setup(property)
-    await optionsLoaded()
-    return { property, ...handlers }
+describe("modification : un bien complet", () => {
+  async function editVilla() {
+    const property = await PropertiesMock.get(VILLA)
+    const view = setup(property)
+    // Les types se chargent après le premier rendu.
+    await screen.findByText("Appartement · Del Perro")
+    return { property, ...view }
   }
 
-  test("reprend le bien ; enregistrer est désactivé tant que rien n'a changé", async () => {
-    await editLoft()
+  test("l'aperçu reprend le bien : nom, type · secteur, pastilles, couverture", async () => {
+    const { container } = await editVilla()
 
-    expect(screen.getByLabelText("Nom du bien")).toHaveValue(
-      "Loft Vinewood Hills"
-    )
-    expect(typeSelect()).toHaveTextContent("Appartement")
-    expect(categorySelect()).toHaveTextContent("Résidentiel")
-    expect(screen.getByLabelText("Adresse")).toHaveValue(
-      "3677 Whispymound Drive"
-    )
-    expect(screen.getByLabelText("Description (facultative)")).toHaveValue(
-      "Grand loft lumineux, vue sur les collines."
-    )
-    expect(screen.getByLabelText("Prix ($)")).toHaveValue("450000")
-    expect(screen.getByRole("switch", { name: "Bien publié" })).toBeChecked()
-    expect(submitButton("Enregistrer")).toBeDisabled()
+    const preview = screen.getByRole("complementary", {
+      name: "Aperçu de la fiche",
+    })
     expect(
-      screen.queryByRole("button", { name: "Ajouter un bien" })
+      within(preview).getByText("Villa Vespucci Beach")
+    ).toBeInTheDocument()
+    expect(within(preview).getByText("Meublé")).toBeInTheDocument()
+    expect(within(preview).getByText("Disponible")).toBeInTheDocument()
+    expect(within(preview).getByText("Couverture")).toBeInTheDocument()
+    expect(container.querySelector("aside img")).not.toBeNull()
+  })
+
+  test("toutes les étapes sont cochées : aucune ligne ne montre de numéro d'étape", async () => {
+    await editVilla()
+
+    expect(
+      within(checklist()).queryByText(/^Étape \d$/)
+    ).not.toBeInTheDocument()
+    expect(within(checklist()).getAllByText(": fait")).toHaveLength(4)
+  })
+
+  test("« Continuer » parcourt les quatre étapes, le titre suit à chaque pas", async () => {
+    const { onStepChange } = await editVilla()
+
+    await next()
+    await waitFor(() => expect(currentStep()).toBe("Adresse et localisation"))
+    expect(card("Étape 2 sur 4 — Adresse et localisation")).toBeInTheDocument()
+    expect(button("Précédent")).toBeEnabled()
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Les coordonnées se saisissent depuis la carte."
+    )
+
+    await next()
+    await waitFor(() => expect(currentStep()).toBe("Commercialisation"))
+    await next()
+    await waitFor(() => expect(currentStep()).toBe("Photos"))
+
+    expect(onStepChange.mock.calls.map(([step]) => step)).toEqual([1, 2, 3])
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Au moins une photo est nécessaire pour publier."
+    )
+  })
+
+  test("la carte de la nouvelle étape reçoit le focus", async () => {
+    await editVilla()
+
+    await next()
+
+    await waitFor(() =>
+      expect(card("Étape 2 sur 4 — Adresse et localisation")).toHaveFocus()
+    )
+  })
+
+  test("à la dernière étape, « Enregistrer » remplace « Continuer »", async () => {
+    await editVilla()
+    await next()
+    await waitFor(() => expect(currentStep()).toBe("Adresse et localisation"))
+    await next()
+    await waitFor(() => expect(currentStep()).toBe("Commercialisation"))
+    await next()
+    await waitFor(() => expect(currentStep()).toBe("Photos"))
+
+    expect(button("Enregistrer")).toHaveAttribute("type", "submit")
+    expect(
+      screen.queryByRole("button", { name: "Continuer" })
     ).not.toBeInTheDocument()
   })
 
-  test("enregistre la modification : toast, fermeture, bien mis à jour", async () => {
-    const { onSuccess } = await editLoft()
+  test("« Précédent » et les pastilles reviennent en arrière sans rien valider", async () => {
+    await editVilla()
+    await next()
+    await waitFor(() => expect(currentStep()).toBe("Adresse et localisation"))
+    await next()
+    await waitFor(() => expect(currentStep()).toBe("Commercialisation"))
 
-    fireEvent.change(screen.getByLabelText("Prix ($)"), {
-      target: { value: "475000" },
-    })
-    expect(submitButton("Enregistrer")).toBeEnabled()
-    fireEvent.submit(submitButton("Enregistrer"))
+    fireEvent.click(button("Précédent"))
+    await waitFor(() => expect(currentStep()).toBe("Adresse et localisation"))
+
+    fireEvent.click(within(stepper()).getByRole("button", { name: /Le bien/ }))
+    await waitFor(() => expect(currentStep()).toBe("Le bien"))
+    expect(button("Précédent")).toBeDisabled()
+  })
+
+  test("un bien en modification peut sauter à n'importe quelle étape par les pastilles", async () => {
+    await editVilla()
+
+    fireEvent.click(within(stepper()).getByRole("button", { name: /Photos/ }))
+
+    await waitFor(() => expect(currentStep()).toBe("Photos"))
+    expect(button("Enregistrer")).toBeInTheDocument()
+  })
+
+  test("Entrée avant la dernière étape avance, elle n'enregistre pas", async () => {
+    const { container } = await editVilla()
+
+    fireEvent.submit(container.querySelector("form") as HTMLFormElement)
+
+    await waitFor(() => expect(currentStep()).toBe("Adresse et localisation"))
+    expect(toast.success).not.toHaveBeenCalled()
+  })
+
+  test("« Enregistrer » à la dernière étape : toast, retour à la page et bien mis à jour", async () => {
+    const { onSuccess, property } = await editVilla()
+    fireEvent.click(within(stepper()).getByRole("button", { name: /Photos/ }))
+    await waitFor(() => expect(currentStep()).toBe("Photos"))
+
+    fireEvent.click(button("Enregistrer"))
 
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith({ title: "Bien mis à jour." })
     )
     expect(onSuccess).toHaveBeenCalledTimes(1)
-    expect(await PropertiesMock.get("mock-property-001")).toMatchObject({
-      price: 475000,
-      name: "Loft Vinewood Hills",
-    })
-  })
-
-  test("« Aucune » retire la catégorie du bien", async () => {
-    await editLoft()
-
-    await choose(categorySelect(), "Aucune")
-    fireEvent.submit(submitButton("Enregistrer"))
-
-    await waitFor(async () =>
-      expect((await PropertiesMock.get("mock-property-001")).categoryId).toBe(
-        ""
-      )
+    const saved = await PropertiesMock.get(VILLA)
+    expect(saved).toMatchObject({ name: property.name, rentalPrice: 250 })
+    expect(saved.updatedAt.getTime()).toBeGreaterThanOrEqual(
+      property.updatedAt.getTime()
     )
   })
 
-  test("un bien sans catégorie affiche « Aucune »", async () => {
-    const property = await PropertiesMock.get("mock-property-003")
-    setup(property)
-    await optionsLoaded()
+  test("un refus de l'API laisse le formulaire en place : toast d'erreur, pas de retour", async () => {
+    const { onSuccess } = await editVilla()
+    fireEvent.click(within(stepper()).getByRole("button", { name: /Photos/ }))
+    await waitFor(() => expect(currentStep()).toBe("Photos"))
+    const update = vi
+      .spyOn(PropertiesMock, "update")
+      .mockRejectedValueOnce(new Error("panne"))
 
-    expect(categorySelect()).toHaveTextContent("Aucune")
-    expect(
-      screen.getByRole("switch", { name: "Bien publié" })
-    ).not.toBeChecked()
+    fireEvent.click(button("Enregistrer"))
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith({
+        title: "Impossible de mettre à jour le bien.",
+        description: undefined,
+      })
+    )
+    expect(onSuccess).not.toHaveBeenCalled()
+    expect(currentStep()).toBe("Photos")
+    update.mockRestore()
+  })
+
+  test("un enregistrement refusé par le schéma ramène à la première étape en erreur", async () => {
+    // Un bien dont le nom (étape 1) et les photos (étape 4) manquent.
+    const property = {
+      ...(await PropertiesMock.get(VILLA)),
+      name: "",
+      photos: [],
+    }
+    const { onSuccess } = setup(property)
+    fireEvent.click(within(stepper()).getByRole("button", { name: /Photos/ }))
+    await waitFor(() => expect(currentStep()).toBe("Photos"))
+
+    fireEvent.click(button("Enregistrer"))
+
+    await waitFor(() => expect(currentStep()).toBe("Le bien"))
+    expect(screen.getByRole("status")).toHaveClass("text-lux-alert-soft")
+    expect(onSuccess).not.toHaveBeenCalled()
+    expect(toast.success).not.toHaveBeenCalled()
+  })
+
+  test("la liste « Avant publication » décoche les étapes d'un bien incomplet", async () => {
+    const property = {
+      ...(await PropertiesMock.get(VILLA)),
+      address: "",
+      photos: [],
+    }
+    setup(property)
+
+    await waitFor(() =>
+      expect(
+        within(checklist())
+          .getAllByText(/^Étape \d$/)
+          .map((tag) => tag.textContent)
+      ).toEqual(["Étape 2", "Étape 4"])
+    )
   })
 })
