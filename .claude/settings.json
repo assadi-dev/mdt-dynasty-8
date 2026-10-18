@@ -121,7 +121,16 @@
       "Bash(mv components/shared/Modals/ModalProvider.tsx components/shared/Modals/modal-provider.tsx)",
       "Bash(mv components/shared/Modals/ConfirmModalContent.tsx components/shared/Modals/confirm-modal-content.tsx)",
       "Bash(mv hooks/useModalController.ts hooks/use-modal-controller.ts)",
-      "Bash(pnpm db:generate --name=property_types_categories)"
+      "Bash(pnpm db:generate --name=property_types_categories)",
+      "Bash(npx ctx7@latest library shadcn/ui \"Button as link render prop Base UI\")",
+      "Bash(npx ctx7@latest docs /shadcn-ui/ui \"Button component render prop with Link for Base UI, nativeButton false\")",
+      "Bash(grep -E '\\\\.\\(ts|tsx\\)$')",
+      "Bash(xargs -0 pnpm exec prettier --write)",
+      "Bash(xargs -0 pnpm exec prettier --check)",
+      "Bash(npx ctx7@latest library \"Base UI\" \"NumberField component with increment decrement buttons and formatting\")",
+      "Bash(npx ctx7@latest docs /websites/base-ui_react \"NumberField Root Group Input Increment Decrement props: value onValueChange format min max step smallStep allowOutOfRange locale\")",
+      "Bash(npx ctx7@latest library Motion \"AnimatePresence custom direction variants popLayout mode wait\")",
+      "Bash(npx ctx7@latest docs /websites/motion_dev \"AnimatePresence custom prop with variants for direction-aware slide, mode popLayout and wait, initial false\")"
     ]
   }
 }
