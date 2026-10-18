@@ -13,6 +13,7 @@ import { ModalProvider } from "@/components/shared/Modals/modal-provider"
 import { APP_PAGES } from "@/core/page-and-routes"
 import { toast } from "@/lib/toaster"
 
+import { ClientCard } from "../components/card/client-card"
 import { ClientsPageClient } from "../components/clients-page-client"
 import { ClientsMock } from "../mocks/clients.mock"
 import type { ClientAbilities } from "../types/client"
@@ -126,7 +127,7 @@ describe("liste", () => {
     ).toHaveAttribute("aria-busy", "false")
   })
 
-  test("une carte montre le nom, le statut, le téléphone et les contrats", async () => {
+  test("une carte montre le nom, le statut, le téléphone, les contrats et les documents", async () => {
     renderPage({ searchParams: "?pageSize=60" })
     await screen.findByText("Malick Drake")
 
@@ -134,17 +135,25 @@ describe("liste", () => {
     expect(drake.getByText("Actif")).toBeInTheDocument()
     expect(drake.getByText("555-0064")).toBeInTheDocument()
     expect(drake.getByText("3 contrats")).toBeInTheDocument()
+    expect(drake.getByText("4 documents")).toBeInTheDocument()
     expect(drake.getByText("MD")).toBeInTheDocument()
 
     const makua = within(card("Gadalero Makua"))
     expect(makua.getByText("Décédé")).toBeInTheDocument()
     expect(makua.getByText("4 contrats")).toBeInTheDocument()
+    expect(makua.getByText("3 documents")).toBeInTheDocument()
 
     expect(
       within(card("Joseph Merlin Gates")).getByText("1 contrat")
     ).toBeInTheDocument()
     expect(
+      within(card("Joseph Merlin Gates")).getByText("1 document")
+    ).toBeInTheDocument()
+    expect(
       within(card("Romy Lyons")).getByText("0 contrats")
+    ).toBeInTheDocument()
+    expect(
+      within(card("Romy Lyons")).getByText("0 documents")
     ).toBeInTheDocument()
     // Pas de numéro : une mention explicite, pas une ligne vide.
     expect(
@@ -194,12 +203,70 @@ describe("liste", () => {
     ).toHaveClass("w-full")
   })
 
-  test("mobile : le « • » entre téléphone et contrats n'apparaît qu'à partir de sm", async () => {
+  test("le téléphone est seul sur sa ligne ; les contrats et les documents sont sur la suivante", async () => {
     renderPage()
     await screen.findByText("Malick Drake")
 
-    const separator = within(card("Malick Drake")).getByText("•")
-    expect(separator).toHaveClass("hidden", "sm:inline")
+    const drake = within(card("Malick Drake"))
+    const phoneRow = drake.getByText("555-0064").parentElement as HTMLElement
+    const countsRow = drake
+      .getByText("3 contrats")
+      .closest("div") as HTMLElement
+    expect(phoneRow).toHaveTextContent(/^555-0064$/)
+    expect(phoneRow).not.toBe(countsRow)
+    expect(countsRow).toHaveTextContent("3 contrats")
+    expect(countsRow).toHaveTextContent("4 documents")
+    expect(countsRow).not.toHaveTextContent("555-0064")
+    // Une ligne sous l'autre, dans cet ordre : téléphone, puis compteurs.
+    expect(
+      phoneRow.compareDocumentPosition(countsRow) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+  })
+
+  test("mobile : le « • » entre contrats et documents n'apparaît qu'à partir de sm", async () => {
+    renderPage()
+    await screen.findByText("Malick Drake")
+
+    const separators = within(card("Malick Drake")).getAllByText("•")
+    expect(separators).toHaveLength(1)
+    expect(separators[0]).toHaveClass("hidden", "sm:inline")
+  })
+
+  test("un compteur absent n'est pas affiché ; ni l'un ni l'autre : pas de ligne de compteurs", () => {
+    const base = {
+      id: "c-1",
+      firstName: "Ada",
+      lastName: "Test",
+      phone: "555-0000",
+      gender: "female" as const,
+      isDead: false,
+      createdAt: new Date(0),
+      updatedAt: new Date(0),
+    }
+    const props = {
+      index: 0,
+      selecting: false,
+      selected: false,
+      onToggleSelect: () => {},
+    }
+    const { unmount } = render(
+      <ul>
+        <ClientCard client={{ ...base, documentCount: 2 }} {...props} />
+      </ul>
+    )
+    expect(screen.getByText("2 documents")).toBeInTheDocument()
+    expect(screen.queryByText(/contrat/)).not.toBeInTheDocument()
+    expect(screen.queryByText("•")).not.toBeInTheDocument()
+    unmount()
+
+    render(
+      <ul>
+        <ClientCard client={base} {...props} />
+      </ul>
+    )
+    expect(screen.getByText("555-0000")).toBeInTheDocument()
+    expect(screen.queryByText(/contrat|document/)).not.toBeInTheDocument()
   })
 
   test("pagination : suivante, dernière, première, avec la page dans l'URL", async () => {
@@ -346,6 +413,9 @@ describe("ajout", () => {
     expect(shownNames()[0]).toBe("Zed Aaron")
     expect(
       within(card("Zed Aaron")).getByText("0 contrats")
+    ).toBeInTheDocument()
+    expect(
+      within(card("Zed Aaron")).getByText("0 documents")
     ).toBeInTheDocument()
     expect(screen.getByText("Page 1 sur 3")).toBeInTheDocument()
   })

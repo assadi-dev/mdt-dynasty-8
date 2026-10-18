@@ -45,6 +45,8 @@ export const CLIENT = {
     noPhone: "Aucun numéro",
     contractOne: "contrat",
     contractMany: "contrats",
+    documentOne: "document",
+    documentMany: "documents",
   },
   search: {
     placeholder: "Rechercher un client...",

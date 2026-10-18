@@ -108,8 +108,9 @@ describe("get / create / update / remove", () => {
     })
     expect((await ClientsMock.list()).total).toBe(41)
     expect((await ClientsMock.list()).items[0].id).toBe(created.id)
-    // Un client qu'on vient d'ajouter n'a encore aucun contrat.
+    // Un client qu'on vient d'ajouter n'a encore ni contrat ni document.
     expect(created.contractCount).toBe(0)
+    expect(created.documentCount).toBe(0)
   })
 
   test("create : refuse une saisie invalide avec le message du champ", async () => {
@@ -170,13 +171,14 @@ describe("removeMany", () => {
 })
 
 describe("jeu de données", () => {
-  test("reprend les clients de la maquette, avec leurs contrats et leur statut", async () => {
+  test("reprend les clients de la maquette, avec leurs contrats, leurs documents et leur statut", async () => {
     const drake = await ClientsMock.get("mock-client-001")
     expect(drake).toMatchObject({
       firstName: "Malick",
       lastName: "Drake",
       phone: "555-0064",
       contractCount: 3,
+      documentCount: 4,
       isDead: false,
     })
     const makua = await ClientsMock.get("mock-client-005")
@@ -184,13 +186,18 @@ describe("jeu de données", () => {
       lastName: "Makua",
       isDead: true,
       contractCount: 4,
+      documentCount: 3,
     })
   })
 
-  test("chaque client a un nombre de contrats", async () => {
+  test("chaque client a un nombre de contrats et un nombre de documents", async () => {
     const page = await ClientsMock.list({ pageSize: 100 })
     expect(
-      page.items.every((client) => typeof client.contractCount === "number")
+      page.items.every(
+        (client) =>
+          typeof client.contractCount === "number" &&
+          typeof client.documentCount === "number"
+      )
     ).toBe(true)
   })
 })

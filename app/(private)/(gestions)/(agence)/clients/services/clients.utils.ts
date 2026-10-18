@@ -15,6 +15,10 @@ export const toInitials = ({ lastName, firstName }: ClientName) =>
 export const toContractsLabel = (count: number) =>
   `${count} ${count === 1 ? CLIENT.card.contractOne : CLIENT.card.contractMany}`
 
+// « 0 documents », « 1 document », « 4 documents » : même règle que les contrats.
+export const toDocumentsLabel = (count: number) =>
+  `${count} ${count === 1 ? CLIENT.card.documentOne : CLIENT.card.documentMany}`
+
 // « Supprimer ce client ? », « Supprimer 3 clients ? »
 export const toDeleteTitle = (count: number) =>
   count > 1
