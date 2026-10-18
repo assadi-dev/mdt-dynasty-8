@@ -64,6 +64,12 @@ export const APP_PAGES = {
     description: "Éditeur de bien",
     icon: Home,
   },
+  propertyEditor: (id: string) => ({
+    path: `/properties/editor/${id}`,
+    label: "Modifier le bien",
+    description: "Modifier un bien de l'agence",
+    icon: Home,
+  }),
   properties: {
     label: "Biens",
     path: "/properties",
