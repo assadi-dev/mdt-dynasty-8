@@ -1,0 +1,319 @@
+// @vitest-environment node
+import { beforeEach, describe, expect, test, vi } from "vitest"
+
+import { Conflict, NotFound } from "@/core/http/http-errors"
+import type { PropertyCategoriesSqlInfer } from "@/db/schemas"
+import { AccountsServicesImpl } from "@/features/accounts/services"
+import {
+  ForbiddenError,
+  UnauthenticatedError,
+  ValidationError,
+} from "@/lib/errors"
+
+import { PropertyCategoriesReadRepositoriesImpl } from "../repositories/read"
+import { PropertyCategoriesWriteRepositoriesImpl } from "../repositories/write"
+import { PropertyCategoriesServicesImpl } from "../services"
+
+vi.mock("@/features/accounts/services", () => ({
+  AccountsServicesImpl: { requirePermission: vi.fn() },
+}))
+vi.mock("../repositories/read", () => ({
+  PropertyCategoriesReadRepositoriesImpl: {
+    findById: vi.fn(),
+    findByName: vi.fn(),
+    findPage: vi.fn(),
+  },
+}))
+vi.mock("../repositories/write", () => ({
+  PropertyCategoriesWriteRepositoriesImpl: {
+    create: vi.fn(),
+    update: vi.fn(),
+    delete: vi.fn(),
+    deleteMany: vi.fn(),
+  },
+}))
+
+const accounts = vi.mocked(AccountsServicesImpl)
+const read = vi.mocked(PropertyCategoriesReadRepositoriesImpl)
+const write = vi.mocked(PropertyCategoriesWriteRepositoriesImpl)
+
+const row: PropertyCategoriesSqlInfer = {
+  id: "cat-id",
+  name: "Luxe",
+  createdAt: new Date("2026-10-01T10:00:00Z"),
+  updatedAt: new Date("2026-10-02T09:00:00Z"),
+  deletedAt: null,
+}
+
+const propertyCategory = {
+  id: "cat-id",
+  name: "Luxe",
+  createdAt: row.createdAt,
+  updatedAt: row.updatedAt,
+}
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  accounts.requirePermission.mockResolvedValue({} as never)
+})
+
+// Chaque méthode refuse avant de lire, d'écrire ou même de valider l'entrée.
+describe.each([
+  [
+    "getById",
+    "property-category:read",
+    () => PropertyCategoriesServicesImpl.getById("cat-id"),
+  ],
+  [
+    "collections",
+    "property-category:read",
+    () => PropertyCategoriesServicesImpl.collections(),
+  ],
+  [
+    "create",
+    "property-category:create",
+    () => PropertyCategoriesServicesImpl.create({ name: "Luxe" }),
+  ],
+  [
+    "update",
+    "property-category:update",
+    () => PropertyCategoriesServicesImpl.update("cat-id", { name: "Luxe" }),
+  ],
+  [
+    "delete",
+    "property-category:delete",
+    () => PropertyCategoriesServicesImpl.delete("cat-id"),
+  ],
+  [
+    "deleteMany",
+    "property-category:delete",
+    () => PropertyCategoriesServicesImpl.deleteMany({ ids: ["cat-id"] }),
+  ],
+] as const)("%s : contrôle d'accès", (_name, permission, call) => {
+  test(`exige ${permission}`, async () => {
+    await call().catch(() => undefined)
+    expect(accounts.requirePermission).toHaveBeenCalledWith(permission)
+  })
+
+  test("ForbiddenError sans la permission : ni lecture ni écriture", async () => {
+    accounts.requirePermission.mockRejectedValue(new ForbiddenError(permission))
+    await expect(call()).rejects.toBeInstanceOf(ForbiddenError)
+    for (const method of [...Object.values(read), ...Object.values(write)]) {
+      expect(method).not.toHaveBeenCalled()
+    }
+  })
+
+  test("UnauthenticatedError sans session", async () => {
+    accounts.requirePermission.mockRejectedValue(new UnauthenticatedError())
+    await expect(call()).rejects.toBeInstanceOf(UnauthenticatedError)
+  })
+})
+
+describe("getById", () => {
+  test("renvoie la catégorie", async () => {
+    read.findById.mockResolvedValue(row)
+    expect(await PropertyCategoriesServicesImpl.getById("cat-id")).toEqual(
+      propertyCategory
+    )
+    expect(read.findById).toHaveBeenCalledWith("cat-id")
+  })
+
+  test("NotFound si la catégorie n'existe pas ou est supprimée", async () => {
+    read.findById.mockResolvedValue(null)
+    await expect(
+      PropertyCategoriesServicesImpl.getById("nope")
+    ).rejects.toBeInstanceOf(NotFound)
+  })
+
+  test("ValidationError sur un identifiant vide : aucune lecture", async () => {
+    await expect(
+      PropertyCategoriesServicesImpl.getById(" ")
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(read.findById).not.toHaveBeenCalled()
+  })
+})
+
+describe("collections", () => {
+  test("sans argument : première page, défauts transmis au repository", async () => {
+    read.findPage.mockResolvedValue({ rows: [row], total: 1 })
+    const page = await PropertyCategoriesServicesImpl.collections()
+    expect(read.findPage).toHaveBeenCalledWith({
+      page: 1,
+      pageSize: 25,
+      orderDirection: "desc",
+      orderBy: "createdAt",
+      search: "",
+    })
+    expect(page).toEqual({
+      items: [propertyCategory],
+      total: 1,
+      page: 1,
+      pageSize: 25,
+      pageCount: 1,
+    })
+  })
+
+  test("transmet la recherche et calcule le nombre de pages sur le total", async () => {
+    read.findPage.mockResolvedValue({ rows: [row], total: 41 })
+    const page = await PropertyCategoriesServicesImpl.collections({
+      search: " luxe ",
+      page: 2,
+      pageSize: 20,
+    })
+    expect(read.findPage).toHaveBeenCalledWith(
+      expect.objectContaining({ search: "luxe", page: 2, pageSize: 20 })
+    )
+    expect(page).toMatchObject({ total: 41, page: 2, pageCount: 3 })
+  })
+
+  test("ValidationError sur une taille de page excessive : aucune lecture", async () => {
+    await expect(
+      PropertyCategoriesServicesImpl.collections({ pageSize: 1000 })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(read.findPage).not.toHaveBeenCalled()
+  })
+})
+
+describe("create", () => {
+  test("crée la catégorie et la renvoie", async () => {
+    read.findByName.mockResolvedValue(null)
+    write.create.mockResolvedValue(row)
+    const created = await PropertyCategoriesServicesImpl.create({
+      name: " Luxe ",
+    })
+    expect(read.findByName).toHaveBeenCalledWith("Luxe")
+    expect(write.create).toHaveBeenCalledWith({ name: "Luxe" })
+    expect(created).toEqual(propertyCategory)
+  })
+
+  test("Conflict si une autre catégorie porte déjà ce nom : aucune écriture", async () => {
+    read.findByName.mockResolvedValue(row)
+    await expect(
+      PropertyCategoriesServicesImpl.create({ name: "luxe" })
+    ).rejects.toBeInstanceOf(Conflict)
+    expect(write.create).not.toHaveBeenCalled()
+  })
+
+  test("ValidationError : ni lecture ni écriture", async () => {
+    await expect(
+      PropertyCategoriesServicesImpl.create({ name: "" })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(read.findByName).not.toHaveBeenCalled()
+    expect(write.create).not.toHaveBeenCalled()
+  })
+})
+
+describe("update", () => {
+  test("renomme la catégorie", async () => {
+    read.findByName.mockResolvedValue(null)
+    write.update.mockResolvedValue({ ...row, name: "Standard" })
+    const updated = await PropertyCategoriesServicesImpl.update("cat-id", {
+      name: "Standard",
+    })
+    expect(write.update).toHaveBeenCalledWith("cat-id", { name: "Standard" })
+    expect(updated.name).toBe("Standard")
+  })
+
+  test("garder son propre nom (casse changée) n'est pas un conflit", async () => {
+    read.findByName.mockResolvedValue(row)
+    write.update.mockResolvedValue({ ...row, name: "LUXE" })
+    await PropertyCategoriesServicesImpl.update("cat-id", { name: "LUXE" })
+    expect(write.update).toHaveBeenCalledWith("cat-id", { name: "LUXE" })
+  })
+
+  test("Conflict si le nouveau nom est celui d'une autre catégorie : aucune écriture", async () => {
+    read.findByName.mockResolvedValue({ ...row, id: "other-id" })
+    await expect(
+      PropertyCategoriesServicesImpl.update("cat-id", { name: "Standard" })
+    ).rejects.toBeInstanceOf(Conflict)
+    expect(write.update).not.toHaveBeenCalled()
+  })
+
+  test("NotFound si la catégorie n'existe pas ou est supprimée", async () => {
+    read.findByName.mockResolvedValue(null)
+    write.update.mockResolvedValue(null)
+    await expect(
+      PropertyCategoriesServicesImpl.update("nope", { name: "Luxe" })
+    ).rejects.toBeInstanceOf(NotFound)
+  })
+
+  test("ValidationError sur une modification vide ou un identifiant vide : aucune écriture", async () => {
+    await expect(
+      PropertyCategoriesServicesImpl.update("cat-id", {})
+    ).rejects.toBeInstanceOf(ValidationError)
+    await expect(
+      PropertyCategoriesServicesImpl.update(" ", { name: "Luxe" })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(write.update).not.toHaveBeenCalled()
+  })
+})
+
+describe("delete", () => {
+  test("supprime la catégorie", async () => {
+    write.delete.mockResolvedValue(true)
+    await expect(
+      PropertyCategoriesServicesImpl.delete("cat-id")
+    ).resolves.toBeUndefined()
+    expect(write.delete).toHaveBeenCalledWith("cat-id")
+  })
+
+  test("NotFound si la catégorie n'existe pas ou est déjà supprimée", async () => {
+    write.delete.mockResolvedValue(false)
+    await expect(
+      PropertyCategoriesServicesImpl.delete("nope")
+    ).rejects.toBeInstanceOf(NotFound)
+  })
+
+  test("ValidationError sur un identifiant vide : aucune écriture", async () => {
+    await expect(
+      PropertyCategoriesServicesImpl.delete("")
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(write.delete).not.toHaveBeenCalled()
+  })
+})
+
+describe("deleteMany", () => {
+  test("résultat catégorie par catégorie : les supprimées en success, les autres en fail avec leur raison", async () => {
+    write.deleteMany.mockResolvedValue(["a", "b"])
+    expect(
+      await PropertyCategoriesServicesImpl.deleteMany({
+        ids: ["a", "inconnue", "b"],
+      })
+    ).toEqual({
+      success: ["a", "b"],
+      fail: [{ id: "inconnue", reason: "Catégorie de bien introuvable." }],
+    })
+    expect(write.deleteMany).toHaveBeenCalledWith(["a", "inconnue", "b"])
+  })
+
+  test("les deux listes gardent l'ordre de la demande, quel que soit l'ordre de la base", async () => {
+    write.deleteMany.mockResolvedValue(["c", "a"])
+    const result = await PropertyCategoriesServicesImpl.deleteMany({
+      ids: ["a", "b", "c", "d"],
+    })
+    expect(result.success).toEqual(["a", "c"])
+    expect(result.fail.map(({ id }) => id)).toEqual(["b", "d"])
+  })
+
+  test("aucune catégorie trouvée : tout en fail, sans erreur", async () => {
+    write.deleteMany.mockResolvedValue([])
+    const result = await PropertyCategoriesServicesImpl.deleteMany({
+      ids: ["a", "b"],
+    })
+    expect(result.success).toEqual([])
+    expect(result.fail).toHaveLength(2)
+  })
+
+  test("un identifiant en double n'est transmis qu'une fois", async () => {
+    write.deleteMany.mockResolvedValue(["a"])
+    await PropertyCategoriesServicesImpl.deleteMany({ ids: ["a", "a"] })
+    expect(write.deleteMany).toHaveBeenCalledWith(["a"])
+  })
+
+  test("ValidationError sur une sélection vide : aucune écriture", async () => {
+    await expect(
+      PropertyCategoriesServicesImpl.deleteMany({ ids: [] })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(write.deleteMany).not.toHaveBeenCalled()
+  })
+})

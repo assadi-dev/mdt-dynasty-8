@@ -1,0 +1,34 @@
+import type { Paginated } from "@/core/params"
+
+import type {
+  CreatePropertyCategoryDto,
+  DeleteManyPropertyCategoriesDto,
+  DeleteManyPropertyCategoriesResult,
+  ListPropertyCategoriesDto,
+  PropertyCategory,
+  UpdatePropertyCategoryDto,
+} from "../dto/schema"
+
+// Chaque méthode vérifie d'abord la session et la permission (UnauthenticatedError,
+// ForbiddenError), puis valide l'entrée (ValidationError).
+export type PropertyCategoriesServices = {
+  // `property-category:read`. Lève NotFound.
+  getById(id: string): Promise<PropertyCategory>
+  // `property-category:read`. Page filtrée et triée ; sans argument : première page, défauts.
+  collections(
+    query?: ListPropertyCategoriesDto
+  ): Promise<Paginated<PropertyCategory>>
+  // `property-category:create`. Lève Conflict si le nom est déjà pris par une autre catégorie.
+  create(dto: CreatePropertyCategoryDto): Promise<PropertyCategory>
+  // `property-category:update`. Modification partielle. Lève NotFound, et Conflict si le
+  // nouveau nom est déjà pris par une autre catégorie.
+  update(id: string, dto: UpdatePropertyCategoryDto): Promise<PropertyCategory>
+  // `property-category:delete`. Suppression douce. Lève NotFound.
+  delete(id: string): Promise<void>
+  // `property-category:delete`. Suppression douce de plusieurs catégories, résultat catégorie
+  // par catégorie : un identifiant inconnu ou déjà supprimé est en `fail` avec sa raison, sans
+  // faire échouer les autres. Ne lève que pour une entrée invalide ou un accès refusé.
+  deleteMany(
+    dto: DeleteManyPropertyCategoriesDto
+  ): Promise<DeleteManyPropertyCategoriesResult>
+}

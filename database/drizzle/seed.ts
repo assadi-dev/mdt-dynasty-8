@@ -1,7 +1,9 @@
-// Seed idempotent : rôles par défaut (Admin, Patron) puis, si SEED_ADMIN_EMAIL est
-// défini, le premier compte Admin. Lancer avec `pnpm db:seed` (charge `.env`).
+// Seed idempotent : rôles par défaut (Admin, Patron), types de biens par défaut (table
+// jamais remplie seulement) puis, si SEED_ADMIN_EMAIL est défini, le premier compte Admin.
+// Lancer avec `pnpm db:seed` (charge `.env`).
 import { db } from "@/db"
 import { AccountsServicesImpl } from "@/features/accounts/services"
+import { PropertyTypesServicesImpl } from "@/features/property-types/services"
 import { RolesServicesImpl } from "@/features/roles/services"
 import { splitFullName } from "@/lib/full-name"
 
@@ -9,6 +11,13 @@ async function main() {
   const { admin, patron } = await RolesServicesImpl.seedDefaults()
   console.log(
     `Rôles prêts : ${admin.name} (rang ${admin.rank}), ${patron.name} (rang ${patron.rank}).`
+  )
+
+  const propertyTypes = await PropertyTypesServicesImpl.seedDefaults()
+  console.log(
+    propertyTypes.length > 0
+      ? `Types de biens créés : ${propertyTypes.length}.`
+      : "Types de biens déjà présents : rien à créer."
   )
 
   const email = process.env.SEED_ADMIN_EMAIL

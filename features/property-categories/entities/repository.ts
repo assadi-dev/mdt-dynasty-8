@@ -1,0 +1,36 @@
+import type {
+  PropertyCategoriesSqlInfer,
+  PropertyCategoriesSqlInsert,
+} from "@/db/schemas"
+
+import type { ListPropertyCategoriesQuery } from "../dto/schema"
+
+// Champs modifiables d'une catégorie, tous facultatifs (modification partielle).
+export type PropertyCategoriesSqlUpdate = Partial<
+  Pick<PropertyCategoriesSqlInsert, "name">
+>
+
+// Les catégories supprimées (suppression douce) ne sont jamais renvoyées.
+export interface IPropertyCategoriesReadRepository {
+  findById(id: string): Promise<PropertyCategoriesSqlInfer | null>
+  // Casse ignorée, comme l'unicité du nom en base.
+  findByName(name: string): Promise<PropertyCategoriesSqlInfer | null>
+  // Une page filtrée et triée, et le nombre total de lignes qui correspondent aux filtres.
+  findPage(
+    query: ListPropertyCategoriesQuery
+  ): Promise<{ rows: PropertyCategoriesSqlInfer[]; total: number }>
+}
+
+export interface IPropertyCategoriesWriteRepository {
+  create(data: PropertyCategoriesSqlInsert): Promise<PropertyCategoriesSqlInfer>
+  // null si la catégorie n'existe pas (ou plus).
+  update(
+    id: string,
+    data: PropertyCategoriesSqlUpdate
+  ): Promise<PropertyCategoriesSqlInfer | null>
+  // Suppression douce. false si la catégorie n'existe pas (ou plus).
+  delete(id: string): Promise<boolean>
+  // Suppression douce. Renvoie les ids réellement supprimés : un identifiant inconnu ou déjà
+  // supprimé n'y figure pas.
+  deleteMany(ids: string[]): Promise<string[]>
+}

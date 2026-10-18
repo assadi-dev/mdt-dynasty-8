@@ -202,7 +202,8 @@ directement si elles ne sont pas exportées).
 
 Implémentées : `roles/` et `accounts/` (socle auth + RBAC), `employees/` (fiche : « Mon
 profil » seulement, pas encore les pages Employés), `clients/` (CRUD complet et suppression
-multiple côté service, pas encore de page). `audit/` n'a pour l'instant que ses
+multiple côté service, pas encore de page), `property-types/` et `property-categories/` (CRUD
+complet, routes API, seed des types ; pas encore de page). `audit/` n'a pour l'instant que ses
 `mocks/` : ni table ni repositories, `services.ts` appelle le mock. Liste cible, alignée sur les
 pages du back-office et sur les ressources RBAC — à créer au fil des besoins, pas en avance
 (pas de dossier vide). Chaque nouvelle feature ajoute ses actions au catalogue
@@ -214,6 +215,8 @@ pages du back-office et sur les ressources RBAC — à créer au fil des besoins
 | `roles/` | `role` | rôles hiérarchisés (rang), catalogue `resource:action` défini dans le code, vérification de permission |
 | `employees/` | `employee` | fiche RH (identité, secteurs, IBAN, photo), lien 0..1 vers un compte |
 | `properties/` | `property` | biens immobiliers (catalogue public + gestion BO) |
+| `property-types/` | `property-type` | types de biens (nom, position, visibilité), seedés depuis la V1 |
+| `property-categories/` | `property-category` | catégories de biens (nom) |
 | `featured-properties/` | `featured-property` | les 5 biens d'exception et leur ordre |
 | `gallery/` | `gallery` | catégories (max 5) × biens (max 10) |
 | `sale-locations/` | `sale-location` | locations et ventes |
