@@ -20,6 +20,11 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/properties/editor" }))
 vi.mock("@/lib/toaster", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
 }))
+// L'adresse proposée d'après la position, sans charger les rues depuis GitHub.
+vi.mock("@/components/shared/Map/gta-places", () => ({
+  findGtaAddress: vi.fn(async () => "Prosperity St, Del Perro"),
+}))
+
 // La carte (Leaflet, et les noms de rues chargés en ligne) n'est pas le sujet ici : un simple cadre
 // qui donne ses repères.
 vi.mock("@/components/shared/Map/gta-map", () => ({

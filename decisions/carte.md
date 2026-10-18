@@ -57,6 +57,14 @@ terminal de LSIA (-1037, -2737), ponton de Del Perro (-1850, -1231), aérodrome 
 panneau Vinewood (711, 1198) : tous tombent au bon endroit au zoom 5. Le repère de la maquette
 (-1265.42, -812.77) tombe à Del Perro, comme son adresse.
 
+**Nom d'un lieu** (`gta-places.ts`, sans Leaflet) : `findGtaAddress([x, y])` renvoie « Rue, Quartier »
+(« Prosperity St, Del Perro »), d'après les rues et les **quartiers** (`area.geojson`, 81 zones) de la
+même source. Les « rues » de la source sont des zones larges qui se chevauchent (une autoroute couvre
+des quartiers entiers) : on prend **le plus petit polygone qui contient le point**, plus juste que le
+bord le plus proche (essayé : « Bay City Ave » au lieu de « Prosperity St » à Del Perro). Vérifié sur
+des lieux connus : Grove St (Davis), Vinewood Blvd, Paleto Blvd, Power St (Pillbox Hill) ; les quartiers
+tombent juste. Chaque fichier n'est demandé qu'une fois par session (partagé avec les noms de rues).
+
 Aussi : une carte qui change de taille dans la page recalcule ses tuiles (`ResizeObserver`), un repère
 seul qui bouge sans sortir du cadre ne déplace pas la vue (placer au clic ne recentre pas sous le
 pointeur), le fond océan s'arrête à l'intérieur d'une bordure (`bg-clip-padding`).
@@ -67,7 +75,7 @@ pointeur), le fond océan s'arrête à l'intérieur d'une bordure (`bg-clip-padd
   de durée. 1 365 tuiles WebP (zooms 0 à 5), légères : à copier dans `public/` ou sur le stockage
   S3, puis changer `GTA_TILE_URL`. Ce sont des rendus communautaires de la carte de Rockstar : usage
   toléré pour un serveur RP, pas une licence libre.
-- **Noms des rues** : même situation que les tuiles, et sans licence du tout (Foxxite/GTAV-Geo-Json) :
+- **Noms des rues et quartiers** : même situation que les tuiles, et sans licence du tout (Foxxite/GTAV-Geo-Json) :
   trouver une source équivalente sous licence claire, ou demander l'accord de l'auteur, avant de les
   servir nous-mêmes. Chaque nom est posé au centre du polygone de sa rue : il tombe parfois à côté de
   la chaussée, et deux noms peuvent se chevaucher.

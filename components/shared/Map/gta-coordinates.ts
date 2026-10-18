@@ -29,6 +29,9 @@ export const GTA_TILE_URL =
 // sans licence : chargé en direct plutôt que copié chez nous, comme dans le POC (`decisions/carte.md`).
 export const GTA_STREETS_URL =
   "https://raw.githubusercontent.com/Foxxite/GTAV-Geo-Json/main/street.geojson"
+// Les quartiers (81 zones : Del Perro, Pillbox Hill…), même source : ils complètent l'adresse.
+export const GTA_AREAS_URL =
+  "https://raw.githubusercontent.com/Foxxite/GTAV-Geo-Json/main/area.geojson"
 // En dessous de ce zoom, les noms encombreraient la vue.
 export const GTA_STREETS_MIN_ZOOM = 3
 export const GTA_MIN_ZOOM = 1

@@ -25,6 +25,11 @@ import { PROPERTY_STEPS } from "../types/property-step"
 // Le `ModalProvider` ferme sa fenêtre quand la route change : il lit le chemin courant.
 vi.mock("next/navigation", () => ({ usePathname: () => "/properties/editor" }))
 
+// L'adresse proposée d'après la position, sans charger les rues depuis GitHub.
+vi.mock("@/components/shared/Map/gta-places", () => ({
+  findGtaAddress: vi.fn(async () => "Prosperity St, Del Perro"),
+}))
+
 // La carte (Leaflet, noms de rues chargés en ligne) est remplacée par un cadre qui donne ses repères,
 // et dont un bouton simule un clic sur la carte quand elle en accepte (`onSelect`).
 vi.mock("@/components/shared/Map/gta-map", () => ({
@@ -261,6 +266,30 @@ describe("PropertyStepLocation : l'aperçu de carte", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
     )
     expect(values()).toMatchObject({ x: -1265.42, y: -812.77 })
+  })
+})
+
+describe("PropertyStepLocation : l'adresse proposée d'après la position", () => {
+  test("adresse vide : les coordonnées saisies la remplissent (rue, quartier)", async () => {
+    render(<Harness />)
+
+    type(x(), "-1265.42")
+    type(y(), "-812.77")
+
+    await waitFor(() =>
+      expect(address()).toHaveValue("Prosperity St, Del Perro")
+    )
+    expect(values().address).toBe("Prosperity St, Del Perro")
+  })
+
+  test("une adresse déjà saisie n'est pas remplacée", async () => {
+    render(<Harness values={{ address: "4 Vespucci Boulevard, Del Perro" }} />)
+
+    type(x(), "-1265.42")
+    type(y(), "-812.77")
+    await waitFor(() => expect(map()).toHaveTextContent("[[-1265.42,-812.77]]"))
+
+    expect(address()).toHaveValue("4 Vespucci Boulevard, Del Perro")
   })
 })
 

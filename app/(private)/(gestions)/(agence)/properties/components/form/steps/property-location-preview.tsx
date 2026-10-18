@@ -9,6 +9,7 @@ import { PROPERTY } from "@/constants/property"
 import type { CreatePropertyDto } from "@/features/properties/dto/schema"
 import { useModalController } from "@/hooks/use-modal-controller"
 
+import { useAddressAutofill } from "../../../hooks/use-address-autofill"
 import { toMapPositions } from "../../../services/properties.utils"
 import { PropertyLocationModal } from "../../modal/property-location-modal"
 
@@ -61,9 +62,16 @@ function LocationMap({
   )
 }
 
-// Branché sur les champs `x` et `y` du formulaire par deux `Controller` (le `ref` de
+// Propose l'adresse d'après la position (`useAddressAutofill`) ; n'affiche rien.
+function AddressAutofill(props: Parameters<typeof useAddressAutofill>[0]) {
+  useAddressAutofill(props)
+  return null
+}
+
+// Branché sur les champs `x`, `y` et `address` du formulaire par des `Controller` (le `ref` de
 // `useController` ferait râler la règle `react-hooks/refs`, comme pour la description). La position
-// validée dans la fenêtre remplit les deux champs.
+// validée dans la fenêtre remplit les deux coordonnées ; la position, d'où qu'elle vienne, propose
+// l'adresse.
 export function PropertyLocationPreview({
   control,
 }: {
@@ -77,15 +85,31 @@ export function PropertyLocationPreview({
         <Controller
           control={control}
           name="y"
-          render={({ field: y }) => (
-            <LocationMap
-              position={toMapPositions(x.value, y.value)[0] ?? null}
-              onSave={([nextX, nextY]) => {
-                x.onChange(nextX)
-                y.onChange(nextY)
-              }}
-            />
-          )}
+          render={({ field: y }) => {
+            const position = toMapPositions(x.value, y.value)[0] ?? null
+            return (
+              <>
+                <Controller
+                  control={control}
+                  name="address"
+                  render={({ field: address }) => (
+                    <AddressAutofill
+                      position={position}
+                      address={address.value ?? ""}
+                      onFill={address.onChange}
+                    />
+                  )}
+                />
+                <LocationMap
+                  position={position}
+                  onSave={([nextX, nextY]) => {
+                    x.onChange(nextX)
+                    y.onChange(nextY)
+                  }}
+                />
+              </>
+            )
+          }}
         />
       )}
     />

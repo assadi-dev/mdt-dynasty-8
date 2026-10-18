@@ -100,6 +100,12 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes, étape 1 �
   un clic pose le repère, zoom `+` / `−`, X et Y à la main, « Valider la position » (exige les deux) ou
   « Annuler ». Brouillon, comme la description. Le formulaire de la fenêtre est en `noValidate` : le
   champ de Base UI rend un `<input type="number" step="1">` caché, et le navigateur refusait « 140.87 ».
+- **Adresse proposée d'après la position** (demande du 18/10/2026) : dès que X et Y sont saisis (à la
+  main ou dans la fenêtre), l'adresse est remplie par « Rue, Quartier » (« Prosperity St, Del Perro »,
+  `findGtaAddress`, `decisions/carte.md`) — **seulement si le champ est vide, ou s'il contient encore
+  la dernière adresse proposée** (elle suit alors le repère). Une adresse tapée ou retouchée à la main
+  n'est jamais remplacée. **Approchée** : la rue est une rue du coin, pas forcément celle du bâtiment,
+  et il n'y a pas de numéro ; en mer, rien n'est proposé. Hook `use-address-autofill.ts`.
 - **Mise en page demandée en cours de route** (pas dans la maquette) :
   - à partir de `md`, la carte du formulaire de l'étape 2 fait **toute la hauteur de la fenêtre**
     (`100dvh`), l'aperçu de carte remplit ce que les champs laissent (au moins 260 px) ; sur mobile,
