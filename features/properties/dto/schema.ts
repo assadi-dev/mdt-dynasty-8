@@ -15,6 +15,9 @@ export const PROPERTY_COORDINATE_MAX = 10_000
 // Une coordonnée est un nombre décimal (future colonne `double precision`, comme
 // `transaction_types.value`), gardé au centimètre : deux décimales, comme les affiche le jeu.
 export const PROPERTY_COORDINATE_DECIMALS = 2
+// Les zooms de la carte (tuiles atlas, zooms 1 à 5 : `GTA_MIN_ZOOM` / `GTA_MAX_ZOOM` de la carte).
+export const PROPERTY_MAP_ZOOM_MIN = 1
+export const PROPERTY_MAP_ZOOM_MAX = 5
 
 // Coffre de stockage : pas de coffre, sur demande (selon la négociation), ou avec coffre (capacité
 // en kg définie).
@@ -71,12 +74,30 @@ export function roundCoordinate(value: number) {
   return Math.round(value * COORDINATE_FACTOR) / COORDINATE_FACTOR
 }
 
-const coordinateField = z
+const coordinateValue = z
   .number("Coordonnée invalide.")
   .min(-PROPERTY_COORDINATE_MAX, "Coordonnée hors de la carte.")
   .max(PROPERTY_COORDINATE_MAX, "Coordonnée hors de la carte.")
   .transform(roundCoordinate)
-  .nullable()
+
+const coordinateField = coordinateValue.nullable()
+
+// La vue de la carte du bien, telle que l'agent l'a laissée à l'étape 2 (déplacée, zoomée) : son
+// centre en coordonnées du jeu et son zoom. Le catalogue l'affiche telle quelle. Les trois vont
+// ensemble ; `null` : pas de vue enregistrée, la carte se centre sur le repère au zoom par défaut.
+// En base : trois colonnes facultatives (`map_center_x`, `map_center_y` en `double precision`,
+// `map_zoom` entier), toutes trois remplies ou toutes trois vides.
+export const PropertyMapViewSchema = z.object({
+  x: coordinateValue,
+  y: coordinateValue,
+  zoom: z
+    .number("Zoom invalide.")
+    .int("Zoom invalide.")
+    .min(PROPERTY_MAP_ZOOM_MIN, "Zoom invalide.")
+    .max(PROPERTY_MAP_ZOOM_MAX, "Zoom invalide."),
+})
+
+export type PropertyMapView = z.output<typeof PropertyMapViewSchema>
 
 // Sans valeurs par défaut : `updatePropertySchema` en dérive, et un défaut y écraserait en base un
 // champ que l'appelant n'a pas envoyé. Un champ « nombre » vide est `null` (le champ numérique du
@@ -114,6 +135,7 @@ const propertyFields = {
   ),
   x: coordinateField,
   y: coordinateField,
+  mapView: PropertyMapViewSchema.nullable(),
   // Étape 3 : commercialisation. Les prix demandés sont ceux du mode (`checkConsistency`) ; l'autre
   // est remis à 0. `null` n'est que l'état du champ numérique vide.
   commercialMode: z.enum(
@@ -210,6 +232,7 @@ export const createPropertySchema = z
     storageCapacity: propertyFields.storageCapacity.default(null),
     x: propertyFields.x.default(null),
     y: propertyFields.y.default(null),
+    mapView: propertyFields.mapView.default(null),
     rentalPrice: propertyFields.rentalPrice.default(null),
     sellingPrice: propertyFields.sellingPrice.default(null),
     isOnline: propertyFields.isOnline.default(true),

@@ -22,6 +22,8 @@ Localisation de la fiche du catalogue (`maquette/decisions/bo-ajouter-bien.md`).
   | `interactive` | `false` fige la carte (ni glisser ni zoomer) : un aperçu dans une page qui défile |
   | `className` | la taille (une hauteur est obligatoire : Leaflet remplit son conteneur) |
   | `onSelect` | un clic sur la carte renvoie `[x, y]` (non arrondi) ; l'appelant déplace le repère |
+  | `viewport` | la vue de départ `{ center: [x, y], zoom }`, à la place de celle des repères : une vue enregistrée se réaffiche telle quelle (lue seulement au montage) |
+  | `onViewChange` | la vue `{ center, zoom }` remontée au montage, puis après chaque déplacement, zoom ou centrage, y compris quand la carte suit un repère ; centre non arrondi |
   | `controls` | boutons `+`, `−` et « Centrer sur le repère » (grisé sans repère), icônes seules avec infobulle (`GtaMapButton`), en haut ou en bas à droite (`controlsPosition`) ; leurs clics ne placent pas de repère |
   | `wheelZoom` | `"modifier"` : la molette ne zoome qu'avec Ctrl ou ⌘ (seule, elle fait défiler la page) et une étiquette le dit selon l'appareil (Mac, Windows / Linux, tactile), à partir de `md` ; `false` : jamais |
   | `streets` | noms des rues à partir du zoom 3 (par défaut) |

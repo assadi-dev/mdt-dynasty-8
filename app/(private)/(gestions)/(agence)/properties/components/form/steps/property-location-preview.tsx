@@ -1,15 +1,20 @@
 "use client"
 
 import { Maximize2Icon } from "lucide-react"
+import { useEffect } from "react"
 import { Controller, type Control } from "react-hook-form"
 
-import type { GtaPosition } from "@/components/shared/Map/gta-coordinates"
+import type {
+  GtaPosition,
+  GtaViewport,
+} from "@/components/shared/Map/gta-coordinates"
 import { GtaMap } from "@/components/shared/Map/gta-map"
 import { GtaMapButton } from "@/components/shared/Map/gta-map-button"
 import { PROPERTY } from "@/constants/property"
 import {
   roundCoordinate,
   type CreatePropertyDto,
+  type PropertyMapView,
 } from "@/features/properties/dto/schema"
 import { useModalController } from "@/hooks/use-modal-controller"
 
@@ -22,13 +27,18 @@ import { PropertyLocationModal } from "../../modal/property-location-modal"
 // décimales). On la fait glisser, on zoome (`+` / `−`, pincement) et l'on recentre sur le repère (en
 // bas à droite) ; la molette seule fait défiler la page, avec Ctrl ou ⌘ elle zoome (une étiquette
 // le dit, à partir de la tablette). L'icône en haut à droite ouvre la fenêtre « Coordonnées GPS »,
-// plus grande.
+// plus grande. La vue (centre et zoom) s'enregistre avec le bien : le catalogue l'affiche telle
+// quelle, et l'éditeur la reprend en modification.
 function LocationMap({
   position,
   onSave,
+  viewport,
+  onViewChange,
 }: {
   position: GtaPosition | null
   onSave: (position: GtaPosition) => void
+  viewport?: GtaViewport
+  onViewChange: (viewport: GtaViewport) => void
 }) {
   const modal = useModalController()
 
@@ -53,6 +63,8 @@ function LocationMap({
         positions={position ? [position] : []}
         wheelZoom="modifier"
         onSelect={([x, y]) => onSave([roundCoordinate(x), roundCoordinate(y)])}
+        viewport={viewport}
+        onViewChange={onViewChange}
         controls
         controlsPosition="bottom"
         label={PROPERTY.form.mapPreview}
@@ -77,11 +89,14 @@ function LocationMapWithAddress({
   address,
   onAddressChange,
   onPositionChange,
+  ...view
 }: {
   position: GtaPosition | null
   address: string
   onAddressChange: (address: string) => void
   onPositionChange: (position: GtaPosition) => void
+  viewport?: GtaViewport
+  onViewChange: (viewport: GtaViewport) => void
 }) {
   const fillFromMap = useAddressAutofill({
     position,
@@ -91,6 +106,7 @@ function LocationMapWithAddress({
 
   return (
     <LocationMap
+      {...view}
       position={position}
       onSave={(next) => {
         onPositionChange(next)
@@ -100,9 +116,38 @@ function LocationMapWithAddress({
   )
 }
 
-// Branché sur les champs `x`, `y` et `address` du formulaire par des `Controller` (le `ref` de
-// `useController` ferait râler la règle `react-hooks/refs`, comme pour la description). La position
-// choisie sur la carte remplit les deux coordonnées et l'adresse.
+// La vue enregistrée (`mapView` du formulaire) et celle de la carte.
+const toViewport = (view: PropertyMapView | null | undefined) =>
+  view ? { center: [view.x, view.y] as const, zoom: view.zoom } : undefined
+
+const toMapView = ({ center: [x, y], zoom }: GtaViewport): PropertyMapView => ({
+  x: roundCoordinate(x),
+  y: roundCoordinate(y),
+  zoom,
+})
+
+// Sans coordonnées, il n'y a pas de repère à montrer dans le catalogue : la vue enregistrée est
+// retirée (elle reviendra, avec le centrage de départ, dès que les deux coordonnées sont là).
+function ClearViewWithoutPosition({
+  position,
+  hasView,
+  onClear,
+}: {
+  position: GtaPosition | null
+  hasView: boolean
+  onClear: () => void
+}) {
+  useEffect(() => {
+    if (!position && hasView) onClear()
+  }, [position, hasView, onClear])
+  return null
+}
+
+// Branché sur les champs `x`, `y`, `address` et `mapView` du formulaire par des `Controller` (le `ref`
+// de `useController` ferait râler la règle `react-hooks/refs`, comme pour la description). La
+// position choisie sur la carte remplit les deux coordonnées et l'adresse. La vue de la carte
+// (`mapView` : centre et zoom) s'enregistre dès qu'il y a un repère : le centrage de départ, chaque
+// déplacement, zoom ou « Centrer sur le repère » — le catalogue l'affiche telle quelle.
 export function PropertyLocationPreview({
   control,
 }: {
@@ -123,14 +168,38 @@ export function PropertyLocationPreview({
                 control={control}
                 name="address"
                 render={({ field: address }) => (
-                  <LocationMapWithAddress
-                    position={position}
-                    address={address.value ?? ""}
-                    onAddressChange={address.onChange}
-                    onPositionChange={([nextX, nextY]) => {
-                      x.onChange(nextX)
-                      y.onChange(nextY)
-                    }}
+                  <Controller
+                    control={control}
+                    name="mapView"
+                    render={({ field: mapView }) => (
+                      <>
+                        <ClearViewWithoutPosition
+                          position={position}
+                          hasView={!!mapView.value}
+                          onClear={() => mapView.onChange(null)}
+                        />
+                        <LocationMapWithAddress
+                          position={position}
+                          address={address.value ?? ""}
+                          onAddressChange={address.onChange}
+                          onPositionChange={([nextX, nextY]) => {
+                            x.onChange(nextX)
+                            y.onChange(nextY)
+                          }}
+                          viewport={toViewport(mapView.value)}
+                          onViewChange={(next) => {
+                            if (!position) return
+                            const view = toMapView(next)
+                            const { value } = mapView
+                            const same =
+                              value?.x === view.x &&
+                              value.y === view.y &&
+                              value.zoom === view.zoom
+                            if (!same) mapView.onChange(view)
+                          }}
+                        />
+                      </>
+                    )}
                   />
                 )}
               />

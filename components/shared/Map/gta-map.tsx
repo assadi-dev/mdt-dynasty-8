@@ -5,7 +5,7 @@ import dynamic from "next/dynamic"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 
-import type { GtaPosition } from "./gta-coordinates"
+import type { GtaPosition, GtaViewport } from "./gta-coordinates"
 
 // Carte de Los Santos (tuiles « atlas ») avec un repère par position du jeu. Un seul composant
 // pour l'aperçu de l'éditeur de bien, sa fenêtre « Coordonnées GPS » et la section Localisation
@@ -23,6 +23,9 @@ import type { GtaPosition } from "./gta-coordinates"
 //   Windows, tactile), à partir de la largeur tablette ; `false` : jamais à la molette.
 // - `onSelect` : un clic sur la carte renvoie la position du jeu `[x, y]` du point (non arrondie) ;
 //   c'est à l'appelant de déplacer le repère (`positions`).
+// - `viewport` : la vue de départ (centre, zoom) à la place de celle des repères — une vue enregistrée
+//   se réaffiche telle quelle ; `onViewChange` : la vue au montage, puis après chaque déplacement,
+//   zoom ou centrage (pour l'enregistrer).
 // - `controls` : les boutons `+`, `−` et « Centrer sur le repère » (grisé sans repère), en haut à droite
 //   ou en bas (`controlsPosition`).
 // - `streets` : les noms des rues, à partir du zoom 3 (par défaut ; `false` pour une carte nue).
@@ -42,6 +45,8 @@ export type GtaMapProps = {
   interactive?: boolean
   wheelZoom?: boolean | "modifier"
   onSelect?: (position: GtaPosition) => void
+  viewport?: GtaViewport
+  onViewChange?: (viewport: GtaViewport) => void
   controls?: boolean
   controlsPosition?: "top" | "bottom"
   streets?: boolean
@@ -56,6 +61,8 @@ export function GtaMap({
   interactive = true,
   wheelZoom,
   onSelect,
+  viewport,
+  onViewChange,
   controls,
   controlsPosition,
   streets,
@@ -83,6 +90,8 @@ export function GtaMap({
         interactive={interactive}
         wheelZoom={wheelZoom}
         onSelect={onSelect}
+        viewport={viewport}
+        onViewChange={onViewChange}
         controls={controls}
         controlsPosition={controlsPosition}
         streets={streets}

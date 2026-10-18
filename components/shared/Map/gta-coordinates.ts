@@ -53,6 +53,10 @@ export function toLatLng([x, y]: GtaPosition): GtaLatLng {
   return [y, x]
 }
 
+// Ce que montre une carte : son centre (position du jeu) et son zoom. Une vue enregistrée se
+// réaffiche telle quelle (`viewport` de `GtaMap`).
+export type GtaViewport = { center: GtaPosition; zoom: number }
+
 // Ce que la carte montre pour des repères donnés : la vue d'ensemble sans repère, le quartier d'un
 // repère seul, sinon le cadre qui les contient tous.
 export type GtaView =

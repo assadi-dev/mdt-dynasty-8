@@ -229,3 +229,97 @@ describe('GtaMapView : `wheelZoom="modifier"`', () => {
     expect(wheelReaches(container, { deltaY: 100 })).toBe(true)
   })
 })
+
+describe("GtaMapView : la vue (`viewport`, `onViewChange`)", () => {
+  test("chaque zoom remonte la vue : centre et zoom", () => {
+    const onViewChange = vi.fn()
+    render(
+      <GtaMapView
+        positions={[[-1265.42, -812.77]]}
+        viewport={{ center: [-1000, -950], zoom: 3 }}
+        onViewChange={onViewChange}
+        controls
+      />
+    )
+
+    fireEvent.click(screen.getByRole("button", { name: "Zoomer" }))
+
+    // La vue de départ est celle donnée (zoom 3, centre gardé), pas celle du repère (zoom 4).
+    const { center, zoom } = onViewChange.mock.lastCall![0]
+    expect(zoom).toBe(4)
+    expect(center[0]).toBeCloseTo(-1000, 0)
+    expect(center[1]).toBeCloseTo(-950, 0)
+  })
+
+  test("sans `viewport`, la vue part du repère (zoom 4)", () => {
+    const onViewChange = vi.fn()
+    render(
+      <GtaMapView
+        positions={[[-1265.42, -812.77]]}
+        onViewChange={onViewChange}
+        controls
+      />
+    )
+
+    fireEvent.click(screen.getByRole("button", { name: "Zoomer" }))
+
+    const { center, zoom } = onViewChange.mock.lastCall![0]
+    expect(zoom).toBe(5)
+    expect(center[0]).toBeCloseTo(-1265.42, 0)
+    expect(center[1]).toBeCloseTo(-812.77, 0)
+  })
+
+  test("la vue est remontée dès le montage : le centrage de départ, sans rien toucher", () => {
+    const onViewChange = vi.fn()
+    render(
+      <GtaMapView
+        positions={[[-1265.42, -812.77]]}
+        onViewChange={onViewChange}
+      />
+    )
+
+    expect(onViewChange).toHaveBeenCalled()
+    const { center, zoom } = onViewChange.mock.calls[0][0]
+    expect(zoom).toBe(4)
+    expect(center[0]).toBeCloseTo(-1265.42, 0)
+    expect(center[1]).toBeCloseTo(-812.77, 0)
+  })
+
+  test("avec une vue de départ, c'est elle qui est remontée au montage", () => {
+    const onViewChange = vi.fn()
+    render(
+      <GtaMapView
+        positions={[[-1265.42, -812.77]]}
+        viewport={{ center: [-1000, -950], zoom: 3 }}
+        onViewChange={onViewChange}
+      />
+    )
+
+    const { center, zoom } = onViewChange.mock.calls[0][0]
+    expect(zoom).toBe(3)
+    expect(center[0]).toBeCloseTo(-1000, 0)
+    expect(center[1]).toBeCloseTo(-950, 0)
+  })
+
+  test("« Centrer sur le repère » remonte la vue : le centre redevient le repère", () => {
+    const onViewChange = vi.fn()
+    render(
+      <GtaMapView
+        positions={[[-1265.42, -812.77]]}
+        viewport={{ center: [-1000, -950], zoom: 3 }}
+        onViewChange={onViewChange}
+        controls
+      />
+    )
+    onViewChange.mockClear()
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Centrer sur le repère" })
+    )
+
+    const { center, zoom } = onViewChange.mock.lastCall![0]
+    expect(zoom).toBe(3)
+    expect(center[0]).toBeCloseTo(-1265.42, 0)
+    expect(center[1]).toBeCloseTo(-812.77, 0)
+  })
+})

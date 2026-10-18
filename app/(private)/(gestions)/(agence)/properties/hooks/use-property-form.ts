@@ -26,6 +26,7 @@ export const EMPTY_PROPERTY: CreatePropertyDto = {
   address: "",
   x: null,
   y: null,
+  mapView: null,
   commercialMode: "both",
   rentalPrice: null,
   sellingPrice: null,

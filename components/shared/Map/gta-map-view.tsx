@@ -30,6 +30,7 @@ import {
   toLatLng,
   toView,
   type GtaPosition,
+  type GtaViewport,
 } from "./gta-coordinates"
 import { GtaMapButton } from "./gta-map-button"
 import { GtaStreetLabels } from "./gta-street-labels"
@@ -47,6 +48,12 @@ export type GtaMapViewProps = {
   wheelZoom?: boolean | "modifier"
   // Un clic sur la carte : la position du jeu `[x, y]` du point cliqué, non arrondie.
   onSelect?: (position: GtaPosition) => void
+  // La vue de départ (centre et zoom), à la place de celle que donnent les repères : une vue
+  // enregistrée se réaffiche telle quelle.
+  viewport?: GtaViewport
+  // La vue de la carte (centre non arrondi et zoom) : au montage, puis après chaque déplacement,
+  // zoom ou centrage, de l'utilisateur ou de la carte (elle suit un repère).
+  onViewChange?: (viewport: GtaViewport) => void
   // Les boutons `+`, `−` et « Centrer sur le repère », dans un coin à droite.
   controls?: boolean
   controlsPosition?: "top" | "bottom"
@@ -85,13 +92,22 @@ const GTA_CRS = createGtaCRS()
 function FollowPositions({
   positions,
   zoom,
-}: Pick<GtaMapViewProps, "positions" | "zoom">) {
+  keepInitialView,
+}: Pick<GtaMapViewProps, "positions" | "zoom"> & {
+  // Une vue de départ est donnée (`viewport`) : on ne la remplace pas au montage.
+  keepInitialView: boolean
+}) {
   const map = useMap()
   const view = toView(positions, zoom)
   const key = JSON.stringify(view)
   const previousCount = useRef(positions.length)
+  const mounted = useRef(false)
 
   useEffect(() => {
+    if (!mounted.current) {
+      mounted.current = true
+      if (keepInitialView) return
+    }
     const count = positions.length
     const moved = count === 1 && previousCount.current === 1
     previousCount.current = count
@@ -106,6 +122,37 @@ function FollowPositions({
     // `key` résume `view` : la vue ne bouge que si les repères ou le zoom changent vraiment.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, key])
+
+  return null
+}
+
+// La vue de la carte, remontée à l'appelant : une fois au montage (le centrage de départ, sur le
+// repère ou sur la vue enregistrée), puis à chaque fin de mouvement (`moveend`) — glisser, zoom,
+// « Centrer sur le repère », mais aussi la carte qui suit un repère déplacé. Centre non arrondi.
+// À poser AVANT `FollowPositions` dans la carte : ses effets passent en premier, si bien que
+// `onViewChange` est à jour quand `FollowPositions` bouge la carte.
+function ReportView({
+  onViewChange,
+}: {
+  onViewChange: (viewport: GtaViewport) => void
+}) {
+  const map = useMap()
+  const latest = useRef(onViewChange)
+  useEffect(() => {
+    latest.current = onViewChange
+  })
+
+  useEffect(() => {
+    const report = () => {
+      const { lat, lng } = map.getCenter()
+      latest.current({ center: [lng, lat], zoom: map.getZoom() })
+    }
+    report()
+    map.on("moveend", report)
+    return () => {
+      map.off("moveend", report)
+    }
+  }, [map])
 
   return null
 }
@@ -252,11 +299,25 @@ export function GtaMapView({
   interactive = true,
   wheelZoom = true,
   onSelect,
+  viewport,
+  onViewChange,
   controls = false,
   controlsPosition = "top",
   streets = true,
 }: GtaMapViewProps) {
-  const initial = useMemo(() => toView(positions, zoom), [positions, zoom])
+  // Seulement au montage : `MapContainer` ignore ensuite ces valeurs.
+  const initial = useMemo(
+    () =>
+      viewport
+        ? {
+            kind: "center" as const,
+            center: toLatLng(viewport.center),
+            zoom: viewport.zoom,
+          }
+        : toView(positions, zoom),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  )
 
   return (
     <MapContainer
@@ -296,7 +357,12 @@ export function GtaMapView({
           interactive={false}
         />
       ))}
-      <FollowPositions positions={positions} zoom={zoom} />
+      {onViewChange ? <ReportView onViewChange={onViewChange} /> : null}
+      <FollowPositions
+        positions={positions}
+        zoom={zoom}
+        keepInitialView={viewport !== undefined}
+      />
       <TrackSize />
       {interactive && wheelZoom === "modifier" ? (
         <>

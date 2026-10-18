@@ -30,28 +30,71 @@ vi.mock("@/components/shared/Map/gta-places", () => ({
   findGtaAddress: vi.fn(async () => "Prosperity St, Del Perro"),
 }))
 
-// La carte (Leaflet, noms de rues chargés en ligne) est remplacée par un cadre qui donne ses repères,
-// et dont un bouton simule un clic sur la carte quand elle en accepte (`onSelect`).
-vi.mock("@/components/shared/Map/gta-map", () => ({
-  GtaMap: ({
-    positions,
-    label,
-    onSelect,
-  }: {
-    positions: readonly (readonly [number, number])[]
-    label?: string
-    onSelect?: (position: readonly [number, number]) => void
-  }) => (
-    <div role="img" aria-label={label}>
-      {JSON.stringify(positions)}
-      {onSelect ? (
-        <button type="button" onClick={() => onSelect([140.8761, -301.6849])}>
-          Cliquer sur la carte
-        </button>
-      ) : null}
-    </div>
-  ),
-}))
+// La carte (Leaflet, noms de rues chargés en ligne) est remplacée par un cadre qui donne ses repères
+// et la vue de départ qu'on lui a donnée (`data-viewport`). Un bouton simule un clic sur la carte
+// quand elle en accepte (`onSelect`), un autre un déplacement quand elle remonte sa vue
+// (`onViewChange`) ; comme la vraie carte, elle remonte sa vue au montage et quand elle suit un
+// repère qui change (centrée dessus, zoom 4).
+vi.mock("@/components/shared/Map/gta-map", async () => {
+  const { useEffect, useRef } = await import("react")
+  type Position = readonly [number, number]
+  return {
+    GtaMap: ({
+      positions,
+      label,
+      onSelect,
+      viewport,
+      onViewChange,
+    }: {
+      positions: readonly Position[]
+      label?: string
+      onSelect?: (position: Position) => void
+      viewport?: { center: Position; zoom: number }
+      onViewChange?: (view: { center: Position; zoom: number }) => void
+    }) => {
+      const key = JSON.stringify(positions)
+      const mounted = useRef(false)
+      useEffect(() => {
+        const first = !mounted.current
+        mounted.current = true
+        onViewChange?.({
+          // Au montage, la vue donnée ; ensuite, centrée sur le repère.
+          center: (first && viewport?.center) || positions[0] || [0, 1500],
+          zoom: (first && viewport?.zoom) || 4,
+        })
+        // `key` résume `positions`.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+      }, [key])
+      return (
+        <div
+          role="img"
+          aria-label={label}
+          data-viewport={JSON.stringify(viewport ?? null)}
+        >
+          {JSON.stringify(positions)}
+          {onSelect ? (
+            <button
+              type="button"
+              onClick={() => onSelect([140.8761, -301.6849])}
+            >
+              Cliquer sur la carte
+            </button>
+          ) : null}
+          {onViewChange ? (
+            <button
+              type="button"
+              onClick={() =>
+                onViewChange({ center: [-500.4321, -600.9876], zoom: 3 })
+              }
+            >
+              Déplacer la carte
+            </button>
+          ) : null}
+        </div>
+      )
+    },
+  }
+})
 
 // L'étape seule, dans le formulaire des quatre étapes : un bouton valide ses champs comme le fait
 // « Continuer » (et affiche son verdict), un autre affiche les valeurs du formulaire.
@@ -331,6 +374,70 @@ describe("PropertyStepLocation : l'adresse proposée d'après la position", () =
 
     await waitFor(() =>
       expect(address()).toHaveValue("Prosperity St, Del Perro")
+    )
+  })
+})
+
+describe("PropertyStepLocation : la vue de la carte enregistrée (`mapView`)", () => {
+  const WITH_MARKER = { x: -1265.42, y: -812.77 }
+
+  test("avec un repère, le centrage de départ est enregistré sans toucher la carte", async () => {
+    render(<Harness values={WITH_MARKER} />)
+
+    await waitFor(() =>
+      expect(values().mapView).toEqual({ x: -1265.42, y: -812.77, zoom: 4 })
+    )
+  })
+
+  test("sans coordonnées, aucune vue n'est enregistrée", async () => {
+    render(<Harness />)
+
+    await waitFor(() => expect(map()).toBeInTheDocument())
+    expect(values().mapView).toBeNull()
+  })
+
+  test("un déplacement ou un zoom enregistre la vue : centre à deux décimales, et zoom", async () => {
+    render(<Harness values={WITH_MARKER} />)
+
+    fireEvent.click(
+      within(map()).getByRole("button", { name: "Déplacer la carte" })
+    )
+
+    await waitFor(() =>
+      expect(values().mapView).toEqual({ x: -500.43, y: -600.99, zoom: 3 })
+    )
+  })
+
+  test("la vue enregistrée se réaffiche telle quelle : elle est donnée à la carte", () => {
+    render(
+      <Harness
+        values={{ ...WITH_MARKER, mapView: { x: -900.5, y: -700.25, zoom: 3 } }}
+      />
+    )
+
+    expect(JSON.parse(map().dataset.viewport!)).toEqual({
+      center: [-900.5, -700.25],
+      zoom: 3,
+    })
+  })
+
+  test("coordonnées retirées : la vue est retirée avec elles", async () => {
+    render(<Harness values={WITH_MARKER} />)
+    await waitFor(() => expect(values().mapView).not.toBeNull())
+
+    type(x(), "")
+
+    await waitFor(() => expect(values().mapView).toBeNull())
+  })
+
+  test("coordonnées tapées sur un bien neuf : la vue apparaît, centrée sur le repère", async () => {
+    render(<Harness />)
+
+    type(x(), "-75")
+    type(y(), "-818")
+
+    await waitFor(() =>
+      expect(values().mapView).toMatchObject({ x: -75, y: -818 })
     )
   })
 })

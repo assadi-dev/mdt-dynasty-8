@@ -58,6 +58,7 @@ describe("createPropertySchema", () => {
       storageCapacity: null,
       x: null,
       y: null,
+      mapView: null,
       isOnline: true,
       isAvailable: true,
     })
@@ -356,6 +357,54 @@ describe("createPropertySchema", () => {
       expect(
         errorsOf(withFields({ isAvailable: 1 }), "isAvailable")
       ).toHaveLength(1)
+    })
+  })
+
+  describe("vue de la carte (`mapView`)", () => {
+    test("absente : pas de vue enregistrée", () => {
+      expect(createPropertySchema.parse(VALID).mapView).toBeNull()
+    })
+
+    test("le centre se garde à deux décimales, avec le zoom", () => {
+      expect(
+        createPropertySchema.parse(
+          withFields({ mapView: { x: -1000.8437, y: -954.8812, zoom: 5 } })
+        ).mapView
+      ).toEqual({ x: -1000.84, y: -954.88, zoom: 5 })
+    })
+
+    test("le zoom est un entier de 1 à 5", () => {
+      for (const zoom of [0, 6, 2.5]) {
+        expect(
+          errorsOf(withFields({ mapView: { x: 0, y: 0, zoom } }), "mapView")
+        ).toEqual(["Zoom invalide."])
+      }
+    })
+
+    test("centre et zoom vont ensemble : une vue incomplète est refusée", () => {
+      expect(
+        errorsOf(withFields({ mapView: { x: 0, zoom: 3 } }), "mapView")
+      ).not.toEqual([])
+    })
+
+    test("un centre hors de la carte est refusé", () => {
+      expect(
+        errorsOf(
+          withFields({
+            mapView: { x: PROPERTY_COORDINATE_MAX + 1, y: 0, zoom: 3 },
+          }),
+          "mapView"
+        )
+      ).toEqual(["Coordonnée hors de la carte."])
+    })
+
+    test("se modifie seule, et peut être retirée", () => {
+      expect(
+        updatePropertySchema.parse({ mapView: { x: 1, y: 2, zoom: 4 } })
+      ).toEqual({ mapView: { x: 1, y: 2, zoom: 4 } })
+      expect(updatePropertySchema.parse({ mapView: null })).toEqual({
+        mapView: null,
+      })
     })
   })
 

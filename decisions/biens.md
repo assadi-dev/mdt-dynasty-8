@@ -65,7 +65,7 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes, étapes 1 
 - **Modèle de données** (`features/properties/dto/schema.ts`, relevé de la spec de la maquette) : nom,
   type de propriété (`property_types`), catégorie (`property_categories`, obligatoire), accroche (50 caractères
   au plus), meublé, coffre (`none | onRequest | chest` + capacité en kg), description, adresse,
-  coordonnées X / Y (facultatives, les deux ou aucune), mode de commercialisation
+  coordonnées X / Y (facultatives, les deux ou aucune) et vue de la carte (`mapView`), mode de commercialisation
   (`rental | sale | both`) et **prix de location et de vente (toujours des nombres : 0 pour le prix que
   le mode ne concerne pas)**, mise en ligne (`isOnline`), disponible (`isAvailable`), photos (au moins
   une, la première est la couverture). Règles inter-champs : capacité exigée avec un coffre, prix
@@ -102,6 +102,20 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes, étapes 1 
   un clic pose le repère, zoom `+` / `−`, X et Y à la main, « Valider la position » (exige les deux) ou
   « Annuler ». Brouillon, comme la description. Le formulaire de la fenêtre est en `noValidate` : le
   champ de Base UI rend un `<input type="number" step="1">` caché, et le navigateur refusait « 140.87 ».
+- **Vue de la carte enregistrée** (`mapView`, demande du 18/10/2026) : le centre et le zoom de
+  l'aperçu, pour que **le catalogue affiche la carte telle que l'agent l'a réglée**. Distincte du
+  repère (`x`, `y`) : on peut cadrer une rue entière autour d'un bien, ou le décaler de la pointe du
+  repère. Enregistrée **dans tous les cas où il y a un repère** : le centrage de départ (sur le
+  repère, zoom 4, même si l'agent n'a pas touché la carte), puis chaque déplacement, zoom ou
+  « Centrer sur le repère ». Retirée avec les coordonnées. Le centre est arrondi à deux décimales (comme
+  les coordonnées) ; le zoom est un entier de 1 à 5 (`PROPERTY_MAP_ZOOM_MIN` / `MAX`). `null` : pas de
+  vue enregistrée (bien sans coordonnées, ou ancien bien : le catalogue se centre alors sur le repère).
+  **Colonnes prévues** : `map_center_x` et `map_center_y` (`double precision`, comme `x` et `y`),
+  `map_zoom` (`integer`), **toutes les trois remplies ou toutes les trois vides** (le schéma les
+  regroupe en un objet `{ x, y, zoom }`, refusé s'il est incomplet). Côté catalogue : `<GtaMap
+  positions={[[x, y]]} viewport={{ center: [mapView.x, mapView.y], zoom: mapView.zoom }}
+  interactive={false} />`. Le cadre visible dépend de la taille de la carte : à centre et zoom égaux,
+  une carte plus large montre plus de terrain autour.
 - **Aperçu de carte interactif** (demande du 18/10/2026, maquette mise à jour d'abord) : un clic y
   pose le repère (X et Y arrondis), on la fait glisser, on zoome par `+` / `−` (ou en pinçant) et
   « Centrer sur le repère » (grisé sans repère) la ramène au bien. **La molette seule fait défiler la
