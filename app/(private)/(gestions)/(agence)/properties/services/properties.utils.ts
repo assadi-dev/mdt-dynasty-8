@@ -22,10 +22,11 @@ export const toStepSubtitle = (index: number) =>
   `${PROPERTY.editor.stepOf} ${index + 1} ${PROPERTY.editor.stepOfTotal} ${PROPERTY_STEP_COUNT} — ${toStepLabel(index)}`
 
 // Le secteur d'un bien, lu dans son adresse : ce qui suit la dernière virgule
-// (« 4 Vespucci Boulevard, Del Perro » → « Del Perro »). Vide sans virgule.
+// (« 4 Vespucci Boulevard, Del Perro » → « Del Perro »). Sans virgule, l'adresse entière : une
+// adresse tapée à la main s'affiche dans l'aperçu telle quelle.
 export function toSector(address: string) {
   const comma = address.lastIndexOf(",")
-  return comma === -1 ? "" : address.slice(comma + 1).trim()
+  return (comma === -1 ? address : address.slice(comma + 1)).trim()
 }
 
 // Une coordonnée s'affiche et se saisit comme le jeu la donne : point décimal, deux décimales, sans

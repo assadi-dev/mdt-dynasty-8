@@ -70,16 +70,39 @@ function LocationMap({
   )
 }
 
-// Propose l'adresse d'après la position (`useAddressAutofill`) ; n'affiche rien.
-function AddressAutofill(props: Parameters<typeof useAddressAutofill>[0]) {
-  useAddressAutofill(props)
-  return null
+// L'aperçu, et l'adresse proposée d'après la position (`useAddressAutofill`) : un point choisi sur
+// la carte (clic sur l'aperçu, « Valider la position » dans la fenêtre) la remplace.
+function LocationMapWithAddress({
+  position,
+  address,
+  onAddressChange,
+  onPositionChange,
+}: {
+  position: GtaPosition | null
+  address: string
+  onAddressChange: (address: string) => void
+  onPositionChange: (position: GtaPosition) => void
+}) {
+  const fillFromMap = useAddressAutofill({
+    position,
+    address,
+    onFill: onAddressChange,
+  })
+
+  return (
+    <LocationMap
+      position={position}
+      onSave={(next) => {
+        onPositionChange(next)
+        fillFromMap(next)
+      }}
+    />
+  )
 }
 
 // Branché sur les champs `x`, `y` et `address` du formulaire par des `Controller` (le `ref` de
 // `useController` ferait râler la règle `react-hooks/refs`, comme pour la description). La position
-// validée dans la fenêtre remplit les deux coordonnées ; la position, d'où qu'elle vienne, propose
-// l'adresse.
+// choisie sur la carte remplit les deux coordonnées et l'adresse.
 export function PropertyLocationPreview({
   control,
 }: {
@@ -96,26 +119,21 @@ export function PropertyLocationPreview({
           render={({ field: y }) => {
             const position = toMapPositions(x.value, y.value)[0] ?? null
             return (
-              <>
-                <Controller
-                  control={control}
-                  name="address"
-                  render={({ field: address }) => (
-                    <AddressAutofill
-                      position={position}
-                      address={address.value ?? ""}
-                      onFill={address.onChange}
-                    />
-                  )}
-                />
-                <LocationMap
-                  position={position}
-                  onSave={([nextX, nextY]) => {
-                    x.onChange(nextX)
-                    y.onChange(nextY)
-                  }}
-                />
-              </>
+              <Controller
+                control={control}
+                name="address"
+                render={({ field: address }) => (
+                  <LocationMapWithAddress
+                    position={position}
+                    address={address.value ?? ""}
+                    onAddressChange={address.onChange}
+                    onPositionChange={([nextX, nextY]) => {
+                      x.onChange(nextX)
+                      y.onChange(nextY)
+                    }}
+                  />
+                )}
+              />
             )
           }}
         />

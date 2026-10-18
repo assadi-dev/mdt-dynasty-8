@@ -295,7 +295,7 @@ describe("PropertyStepLocation : l'adresse proposée d'après la position", () =
     expect(values().address).toBe("Prosperity St, Del Perro")
   })
 
-  test("une adresse déjà saisie n'est pas remplacée", async () => {
+  test("coordonnées tapées : une adresse déjà saisie n'est pas remplacée", async () => {
     render(<Harness values={{ address: "4 Vespucci Boulevard, Del Perro" }} />)
 
     type(x(), "-1265.42")
@@ -303,6 +303,35 @@ describe("PropertyStepLocation : l'adresse proposée d'après la position", () =
     await waitFor(() => expect(map()).toHaveTextContent("[[-1265.42,-812.77]]"))
 
     expect(address()).toHaveValue("4 Vespucci Boulevard, Del Perro")
+  })
+
+  test("un clic sur l'aperçu remplace une adresse tapée à la main", async () => {
+    render(<Harness values={{ address: "4 Vespucci Boulevard" }} />)
+
+    fireEvent.click(
+      within(map()).getByRole("button", { name: "Cliquer sur la carte" })
+    )
+
+    await waitFor(() =>
+      expect(address()).toHaveValue("Prosperity St, Del Perro")
+    )
+  })
+
+  test("« Valider la position » dans la fenêtre remplace aussi l'adresse", async () => {
+    render(<Harness values={{ address: "4 Vespucci Boulevard" }} />)
+    click(screen.getByRole("button", { name: "Ouvrir la carte" }))
+    const dialog = await screen.findByRole("dialog", {
+      name: "Coordonnées GPS",
+    })
+
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Cliquer sur la carte" })
+    )
+    click(within(dialog).getByRole("button", { name: "Valider la position" }))
+
+    await waitFor(() =>
+      expect(address()).toHaveValue("Prosperity St, Del Perro")
+    )
   })
 })
 

@@ -109,12 +109,15 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes, étapes 1 
   pincement du trackpad zoome aussi), « Pincez pour zoomer » (tablette tactile, iPad compris) ;
   masquée sur smartphone.
   « Ouvrir la carte » et les boutons de carte sont des **icônes seules avec infobulle** (`GtaMapButton`).
-- **Adresse proposée d'après la position** (demande du 18/10/2026) : dès que X et Y sont saisis (à la
-  main ou dans la fenêtre), l'adresse est remplie par « Rue, Quartier » (« Prosperity St, Del Perro »,
-  `findGtaAddress`, `decisions/carte.md`) — **seulement si le champ est vide, ou s'il contient encore
-  la dernière adresse proposée** (elle suit alors le repère). Une adresse tapée ou retouchée à la main
-  n'est jamais remplacée. **Approchée** : la rue est une rue du coin, pas forcément celle du bâtiment,
-  et il n'y a pas de numéro ; en mer, rien n'est proposé. Hook `use-address-autofill.ts`.
+- **Adresse proposée d'après la position** (demandes du 18/10/2026) : « Rue, Quartier »
+  (« Prosperity St, Del Perro », `findGtaAddress`, `decisions/carte.md`). **Un point choisi sur la
+  carte** (clic sur l'aperçu, « Valider la position » dans la fenêtre) **remplace l'adresse**, même
+  tapée à la main : choisir sur la carte, c'est désigner le lieu. **Des coordonnées tapées à la main**
+  ne la remplissent que si le champ est vide ou contient encore la dernière adresse proposée (ajuster
+  X ou Y n'efface pas une adresse précise). **Approchée** : une rue du coin, pas forcément celle du
+  bâtiment, sans numéro ; en mer, rien n'est proposé. Hook `use-address-autofill.ts`.
+- **Aperçu de la fiche** : « Type · Secteur », le secteur étant ce qui suit la dernière virgule de
+  l'adresse ; **sans virgule, l'adresse entière** (une adresse tapée à la main s'y voit).
 - **Mise en page demandée en cours de route** (pas dans la maquette) :
   - à partir de `md`, la carte du formulaire de l'étape 2 fait **toute la hauteur de la fenêtre**
     (`100dvh`), l'aperçu de carte remplit ce que les champs laissent (au moins 260 px) ; sur mobile,

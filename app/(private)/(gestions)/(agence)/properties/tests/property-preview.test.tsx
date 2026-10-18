@@ -70,14 +70,21 @@ describe("PropertyPreview : la carte", () => {
     expect(within(preview()).getByText("Disponible")).toBeInTheDocument()
   })
 
-  test("sans virgule dans l'adresse, seul le type est montré", () => {
+  test("sans virgule, l'adresse tapée à la main s'affiche entière", () => {
     render(
       <Harness
         values={{ typeId: "type-garage", address: "1120 Strawberry Avenue" }}
       />
     )
 
-    expect(within(preview()).getByText("Garage")).toBeInTheDocument()
+    expect(
+      within(preview()).getByText("Garage · 1120 Strawberry Avenue")
+    ).toBeInTheDocument()
+  })
+
+  test("sans type ni adresse, pas de ligne vide", () => {
+    render(<Harness values={{ typeId: "", address: "  " }} />)
+
     expect(within(preview()).queryByText(/·/)).not.toBeInTheDocument()
   })
 

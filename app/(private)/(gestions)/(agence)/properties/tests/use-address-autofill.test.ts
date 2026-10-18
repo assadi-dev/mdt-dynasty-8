@@ -107,4 +107,45 @@ describe("useAddressAutofill", () => {
     await settle()
     expect(onFill).not.toHaveBeenCalled()
   })
+
+  test("un point choisi sur la carte remplace même une adresse tapée à la main", async () => {
+    const { result, onFill } = setup({
+      position: DEL_PERRO,
+      address: "4 Vespucci Boulevard, Del Perro",
+    })
+    await settle()
+    expect(onFill).not.toHaveBeenCalled()
+
+    result.current(PILLBOX)
+
+    await waitFor(() =>
+      expect(onFill).toHaveBeenCalledWith("Power St, Pillbox Hill")
+    )
+  })
+
+  test("après un choix sur la carte, l'adresse suit les coordonnées tapées", async () => {
+    const { result, onFill, rerender } = setup({
+      position: DEL_PERRO,
+      address: "4 Vespucci Boulevard, Del Perro",
+    })
+    result.current(DEL_PERRO)
+    await waitFor(() => expect(onFill).toHaveBeenCalledTimes(1))
+
+    // Le formulaire a pris l'adresse ; on tape d'autres coordonnées.
+    rerender({ position: PILLBOX, address: "Prosperity St, Del Perro" })
+
+    await waitFor(() =>
+      expect(onFill).toHaveBeenLastCalledWith("Power St, Pillbox Hill")
+    )
+  })
+
+  test("en mer, un point choisi sur la carte ne vide pas l'adresse", async () => {
+    const { result, onFill } = setup({ position: null, address: "Ma rue" })
+
+    result.current(SEA)
+
+    await waitFor(() => expect(findGtaAddress).toHaveBeenCalled())
+    await settle()
+    expect(onFill).not.toHaveBeenCalled()
+  })
 })

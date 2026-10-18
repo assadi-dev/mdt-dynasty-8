@@ -6,10 +6,13 @@ import type { GtaPosition } from "@/components/shared/Map/gta-coordinates"
 import { findGtaAddress } from "@/components/shared/Map/gta-places"
 
 // L'adresse proposée d'après la position du bien (« Prosperity St, Del Perro » : la rue et le
-// quartier où tombe le repère, sans numéro). Elle remplit le champ quand il est vide, ou quand il
-// contient encore la dernière adresse proposée (le repère a bougé) ; une adresse tapée à la main
-// n'est jamais remplacée. Rien n'est proposé hors de toute rue et de tout quartier (en mer), ni si les
-// données des rues ne se chargent pas.
+// quartier où tombe le repère, sans numéro). Deux cas :
+// - la position change (coordonnées tapées à la main) : l'adresse est remplie si le champ est vide,
+//   ou s'il contient encore la dernière adresse proposée ; une adresse tapée à la main reste ;
+// - un point est choisi sur la carte (`fillFromMap`, que le hook renvoie) : l'adresse est remplacée,
+//   même tapée à la main — choisir sur la carte, c'est désigner le lieu.
+// Rien n'est proposé hors de toute rue et de tout quartier (en mer), ni si les données des rues ne
+// se chargent pas.
 export function useAddressAutofill({
   position,
   address,
@@ -48,4 +51,14 @@ export function useAddressAutofill({
     // l'adresse.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
+
+  return function fillFromMap(target: GtaPosition) {
+    findGtaAddress(target)
+      .then((found) => {
+        if (!found) return
+        lastFilled.current = found
+        current.current.onFill(found)
+      })
+      .catch(() => {})
+  }
 }
