@@ -1,6 +1,6 @@
 # Biens : éditeur de bien en quatre étapes
 
-Page « Biens » (un lien) en place ; éditeur : **socle des étapes, étape 1 « Le bien » et étape 2 « Adresse et localisation » en place, étapes 3 et 4 à venir**, sur **données simulées** · 18/10/2026 · `app/(private)/(gestions)/(agence)/properties/`, `features/properties/dto/schema.ts`
+Page « Biens » (un lien) en place ; éditeur : **socle des étapes, étapes 1 « Le bien », 2 « Adresse et localisation » et 3 « Commercialisation » en place, étape 4 à venir**, sur **données simulées** · 18/10/2026 · `app/(private)/(gestions)/(agence)/properties/`, `features/properties/dto/schema.ts`
 
 ## Décision
 
@@ -36,10 +36,10 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes, étape 1 �
   entrent par un fondu ; le libellé du bouton principal change par un fondu. Sous
   `prefers-reduced-motion`, il ne reste que les fondus (`MotionConfig`).
 - **Champs : étape par étape.** **Étape 1 « Le bien » faite** (nom, type de propriété, accroche et son
-  compteur, meublé, coffre de stockage et sa capacité, description rédigée dans une fenêtre). Les étapes 2, 3
-  et 4 montrent un contenu provisoire (`PropertyStepPlaceholder`) : en création on peut remplir
-  l'étape 1 puis parcourir les suivantes, mais **l'enregistrement final échouera** tant que l'adresse,
-  les prix et les photos n'ont pas leurs champs.
+  compteur, meublé, coffre de stockage et sa capacité, description rédigée dans une fenêtre). **Les étapes 2 et 3 sont faites** (voir
+  leurs sections plus bas). L'étape 4 montre encore un contenu provisoire (`PropertyStepPlaceholder`) :
+  en création on peut parcourir les étapes, mais **l'enregistrement final échouera** tant que les
+  photos n'ont pas leur champ.
 - **Validation** : le formulaire est en `mode: "onChange"`. Avec `onTouched`, l'erreur laissée par un
   « Continuer » refusé restait affichée jusqu'à ce qu'on quitte le champ, même corrigé. « Continuer »
   fait apparaître d'un coup les erreurs de l'étape, y compris celles qui lient plusieurs champs
@@ -65,10 +65,10 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes, étape 1 �
 - **Modèle de données** (`features/properties/dto/schema.ts`, relevé de la spec de la maquette) : nom,
   type de propriété (`property_types`), catégorie (`property_categories`, obligatoire), accroche (50 caractères
   au plus), meublé, coffre (`none | onRequest | chest` + capacité en kg), description, adresse,
-  coordonnées X / Y (facultatives, les deux ou aucune), mode de commercialisation
-  (`rental | sale | both`) et prix selon le mode, disponible, photos (au moins une, la première est la
-  couverture). Règles inter-champs : capacité exigée avec un coffre, prix exigé selon le mode ; ce qui
-  n'a plus de sens (capacité sans coffre, prix hors du mode) est remis à `null`.
+  coordonnées X / Y (facultatives, les deux ou aucune), **prix de location et prix de vente (les deux
+  obligatoires)**, mise en ligne (`isOnline`), disponible (`isAvailable`), photos (au moins une, la
+  première est la couverture). Règles inter-champs : capacité exigée avec un coffre ; une capacité sans
+  coffre n'a plus de sens et est remise à `null`.
 - **Données simulées** (`mocks/properties.mock.ts`) : ni table, ni service, ni route API pour les
   biens. Le mock est **le comportement par défaut** ; `NEXT_PUBLIC_USE_PROPERTIES_MOCK=false` envoie
   les appels vers `/api/v1/property…` (qui n'existent pas encore). C'est l'inverse de `clients`, dont
@@ -128,6 +128,30 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes, étape 1 �
   `deps`), `icon` d'`InputField`, `locale` / `acceptDecimalComma` / `aria-required` de `NumberInput`,
   habillage `BO_NUMBER`.
 
+## Étape 3 — Commercialisation (18/10/2026)
+
+- **Maquette modifiée d'abord, à la demande** (`gnets`) : la section « Mode de commercialisation »
+  (Location / Vente / Location et vente) est retirée, **tout bien a un prix de location ET un prix de
+  vente** ; la section « Mise en ligne » devient **deux interrupteurs indépendants** (une première
+  version à deux cartes-choix a été refusée).
+- **Modèle** : `commercialMode` et `PROPERTY_COMMERCIAL_MODES` disparaissent du schéma ; `rentalPrice` et
+  `sellingPrice` sont **toujours exigés** (`checkConsistency`, « Saisissez le prix de location. » /
+  « … de vente. », chacun sous son champ) ; nouveau booléen **`isOnline`** (visible dans le catalogue,
+  vrai par défaut) à côté de `isAvailable` (vrai par défaut). Les types de sortie gardent
+  `number | null` pour les prix (le champ numérique vide est `null`), comme `storageCapacity`.
+- **Écran** (`PropertyStepCommercial`) : « Prix » (`NumberField` ×2, 44 px, `$`, flèches, astérisque,
+  « Entrer la valeur en nombre », habillage `BO_PRICE`), puis « Mise en ligne » : deux `SwitchField` :
+  **« Mise en ligne »** (« Le bien est visible dans le catalogue public dès sa publication ») et
+  **« Bien disponible »** (« Désactivé : le bien reste visible dans le catalogue, mais on ne peut ni
+  l'acheter ni le louer »). Les interrupteurs ne bloquent jamais « Continuer ».
+- **Indépendants, rien n'est grisé** : couper « Mise en ligne » ne touche pas à « Bien disponible ». Un
+  bien hors ligne et « disponible » est un état sans effet visible ; griser le second interrupteur
+  hors ligne est **à confirmer** (non dessiné dans la maquette).
+- **Aperçu inchangé** : la pastille « Disponible » suit `isAvailable` et disparaît quand il est coupé ;
+  elle ne dit ni « Indisponible » ni « Hors ligne » (à décider avec le catalogue).
+- **Mock** : les cinq biens de départ ont leurs deux prix ; « Garage Strawberry » est en ligne mais
+  indisponible, « Maison Grapeseed » est hors ligne.
+
 ## Choix faits faute de précision dans la maquette (à confirmer)
 
 - **« Rédiger » ouvre une fenêtre** (décision du 18/10/2026, à la place de la rédaction dépliée sous la
@@ -141,9 +165,8 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes, étape 1 �
   prenant en charge le **markdown** la remplacera ; seul `PropertyDescriptionModal` change (la page
   lui donne `initialValue` et reçoit `onSave`). Le texte est aujourd'hui du texte brut, sans rendu.
   Conséquence : `PropertyForm` doit être sous un `ModalProvider` (toujours vrai dans l'app).
-- **Mode de commercialisation par défaut : « Location et vente »** (les deux prix, comme la V1).
 - **Prix et capacité du coffre : au moins 1** (un prix de 0 est refusé, « gratuit » et « non concerné »
-  se confondraient).
+  se confondraient ; le champ ramène d'ailleurs un « 0 » tapé à 1, et une valeur démesurée au maximum).
 - **Coordonnées facultatives** : seule l'adresse est exigée à l'étape 2.
 - **Secteur de l'aperçu** (« Appartement · Del Perro ») : ce qui suit la dernière virgule de l'adresse.
 - **« Supprimer » en modification** : un bouton au-dessus du stepper, la maquette n'en dessine pas.
@@ -167,7 +190,7 @@ l'astérisque 3 px (3). Écarts restants : la carte du formulaire fait 643 px de
 
 ## Points ouverts
 
-- **Étapes 3 et 4** : les champs, un par un.
+- **Étape 4** : les champs (photos).
 - **Carte** : tuiles et noms de rues encore chargés depuis GitHub (`decisions/carte.md`).
 - **Photos** (étape 4) : dépôt, collage, retrait, réordonnancement ; les envois passeront par Uppy et
   la feature `storage` (URL pré-signées, table `medias`), qui n'existe pas encore.

@@ -37,7 +37,7 @@ export const PROPERTY_STEPS = [
   { id: "location", fields: ["address", "x", "y"] },
   {
     id: "commercial",
-    fields: ["commercialMode", "rentalPrice", "sellingPrice", "isAvailable"],
+    fields: ["rentalPrice", "sellingPrice", "isOnline", "isAvailable"],
   },
   { id: "photos", fields: ["photos"] },
 ] as const satisfies readonly PropertyStep[]

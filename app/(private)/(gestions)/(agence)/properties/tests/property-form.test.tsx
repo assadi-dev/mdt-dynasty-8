@@ -364,6 +364,90 @@ describe("création : l'étape 1 « Le bien »", () => {
   })
 })
 
+describe("création : l'étape 3 « Commercialisation »", () => {
+  async function reachStepThree() {
+    const view = setup()
+    await fillStepOne()
+    await next()
+    await waitFor(() => expect(currentStep()).toBe("Adresse et localisation"))
+    fireEvent.change(screen.getByRole("textbox", { name: "Adresse" }), {
+      target: { value: "4 Vespucci Boulevard, Del Perro" },
+    })
+    await next()
+    await waitFor(() => expect(currentStep()).toBe("Commercialisation"))
+    return view
+  }
+
+  test("elle montre les deux prix et les deux interrupteurs, sans mode de commercialisation", async () => {
+    await reachStepThree()
+
+    const step = card("Étape 3 sur 4 — Commercialisation")
+    expect(
+      within(step).getByRole("textbox", { name: "Prix de location" })
+    ).toBeInTheDocument()
+    expect(
+      within(step).getByRole("textbox", { name: "Prix de vente" })
+    ).toBeInTheDocument()
+    expect(
+      within(step).getByRole("switch", { name: "Mise en ligne" })
+    ).toBeChecked()
+    expect(
+      within(step).getByRole("switch", { name: "Bien disponible" })
+    ).toBeChecked()
+    expect(
+      within(step).queryByText(/mode de commercialisation/i)
+    ).not.toBeInTheDocument()
+  })
+
+  test("« Continuer » sans prix signale les deux champs et reste à l'étape 3", async () => {
+    await reachStepThree()
+
+    await next()
+
+    expect(
+      await screen.findByText("Saisissez le prix de location.")
+    ).toBeInTheDocument()
+    expect(screen.getByText("Saisissez le prix de vente.")).toBeInTheDocument()
+    expect(currentStep()).toBe("Commercialisation")
+  })
+
+  test("avec les deux prix, « Continuer » passe aux photos et coche la ligne « Prix de commercialisation »", async () => {
+    await reachStepThree()
+    fireEvent.change(
+      screen.getByRole("textbox", { name: "Prix de location" }),
+      {
+        target: { value: "250" },
+      }
+    )
+    fireEvent.change(screen.getByRole("textbox", { name: "Prix de vente" }), {
+      target: { value: "30000" },
+    })
+
+    await next()
+
+    await waitFor(() => expect(currentStep()).toBe("Photos"))
+    await waitFor(() =>
+      expect(within(checklist()).queryByText("Étape 3")).not.toBeInTheDocument()
+    )
+    expect(within(checklist()).getByText("Étape 4")).toBeInTheDocument()
+  })
+
+  test("couper « Bien disponible » retire la pastille « Disponible » de l'aperçu, le bien reste en ligne", async () => {
+    await reachStepThree()
+    const preview = screen.getByRole("complementary", {
+      name: "Aperçu de la fiche",
+    })
+    expect(within(preview).getByText("Disponible")).toBeInTheDocument()
+
+    click(screen.getByRole("switch", { name: "Bien disponible" }))
+
+    await waitFor(() =>
+      expect(within(preview).queryByText("Disponible")).not.toBeInTheDocument()
+    )
+    expect(screen.getByRole("switch", { name: "Mise en ligne" })).toBeChecked()
+  })
+})
+
 describe("modification : un bien complet", () => {
   async function editVilla() {
     const property = await PropertiesMock.get(VILLA)
@@ -511,6 +595,48 @@ describe("modification : un bien complet", () => {
     expect(saved.updatedAt.getTime()).toBeGreaterThanOrEqual(
       property.updatedAt.getTime()
     )
+  })
+
+  test("étape 3 : les prix et la mise en ligne du bien ; modifiés, ils s'enregistrent", async () => {
+    await editVilla()
+    fireEvent.click(
+      within(stepper()).getByRole("button", { name: /Commercialisation/ })
+    )
+    const rental = await screen.findByRole("textbox", {
+      name: "Prix de location",
+    })
+
+    expect(rental).toHaveValue("250")
+    // Le séparateur de milliers suit la langue du navigateur : « 30,000 » ou « 30 000 ».
+    expect(
+      (
+        screen.getByRole("textbox", {
+          name: "Prix de vente",
+        }) as HTMLInputElement
+      ).value
+    ).toMatch(/^30\D?000$/)
+    expect(screen.getByRole("switch", { name: "Mise en ligne" })).toBeChecked()
+
+    fireEvent.change(rental, { target: { value: "300" } })
+    fireEvent.blur(rental)
+    click(screen.getByRole("switch", { name: "Bien disponible" }))
+    await waitFor(() =>
+      expect(
+        screen.getByRole("switch", { name: "Bien disponible" })
+      ).not.toBeChecked()
+    )
+
+    fireEvent.click(within(stepper()).getByRole("button", { name: /Photos/ }))
+    await waitFor(() => expect(currentStep()).toBe("Photos"))
+    fireEvent.click(button("Enregistrer"))
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalled())
+    expect(await PropertiesMock.get(VILLA)).toMatchObject({
+      rentalPrice: 300,
+      sellingPrice: 30000,
+      isOnline: true,
+      isAvailable: false,
+    })
   })
 
   test("étape 2 : les coordonnées du bien, sur la carte ; modifiées, elles s'enregistrent à deux décimales", async () => {

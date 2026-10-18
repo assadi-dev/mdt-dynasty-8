@@ -12,8 +12,7 @@ import {
 
 import { usePropertyMutation } from "./use-property-mutation"
 
-// Un nouveau bien : champs vides, sans coffre, disponible. Le mode de commercialisation part sur
-// « Location et vente » (les deux prix, comme la V1) ; l'étape 3 le confirmera ou le changera.
+// Un nouveau bien : champs vides, sans coffre, en ligne et disponible.
 export const EMPTY_PROPERTY: CreatePropertyDto = {
   name: "",
   typeId: "",
@@ -26,9 +25,9 @@ export const EMPTY_PROPERTY: CreatePropertyDto = {
   address: "",
   x: null,
   y: null,
-  commercialMode: "both",
   rentalPrice: null,
   sellingPrice: null,
+  isOnline: true,
   isAvailable: true,
   photos: [],
 }

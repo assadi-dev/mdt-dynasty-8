@@ -39,6 +39,10 @@ export const BO_COMBOBOX = {
   contentClassName: "theme-lux ring-lux-cream/12",
 }
 
+// Le cadre d'un champ numérique, sans sa hauteur (40 px pour une coordonnée, 44 px pour un prix).
+const NUMBER_FRAME =
+  "gap-2.5 rounded-[10px] border-lux-cream/12 bg-lux-ink pr-1 pl-3.5 focus-within:border-lux-gold/50 focus-within:shadow-lux-focus focus-within:ring-0 data-[invalid]:border-lux-alert-soft data-[invalid]:ring-0"
+
 // `NumberField` : le champ numérique (coordonnées X / Y). Lettre ou symbole collé à gauche (`prefix`),
 // flèches haut / bas à droite (`steppers`).
 export const BO_NUMBER = {
@@ -46,12 +50,20 @@ export const BO_NUMBER = {
   requiredClassName: BO_FIELD.requiredClassName,
   hintClassName: BO_FIELD.hintClassName,
   errorClassName: BO_FIELD.errorClassName,
-  className:
-    "h-10 gap-2.5 rounded-[10px] border-lux-cream/12 bg-lux-ink pr-1 pl-3.5 focus-within:border-lux-gold/50 focus-within:shadow-lux-focus focus-within:ring-0 data-[invalid]:border-lux-alert-soft data-[invalid]:ring-0",
+  className: `h-10 ${NUMBER_FRAME}`,
   inputClassName:
     "text-[13px] font-medium text-lux-cream placeholder:font-normal placeholder:text-lux-text-dim",
   prefixClassName: "text-[13px] font-semibold text-lux-muted",
   stepperClassName: "w-[26px] text-lux-muted hover:text-lux-cream",
+}
+
+// `NumberField` pour un prix (étape 3) : un champ de 44 px, valeur 15 px en gras, `$` collé à gauche.
+export const BO_PRICE = {
+  ...BO_NUMBER,
+  className: `h-11 ${NUMBER_FRAME}`,
+  inputClassName:
+    "text-[15px] font-semibold text-lux-cream placeholder:font-normal placeholder:text-lux-text-dim",
+  prefixClassName: "text-[15px] font-semibold text-lux-muted",
 }
 
 // `TextareaField` : la zone de texte (rédaction de la description).

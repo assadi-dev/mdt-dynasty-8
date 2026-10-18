@@ -143,6 +143,19 @@ export const PROPERTY = {
       hint: "Cliquez sur la carte pour déplacer le repère, ou saisissez les valeurs à la main.",
       confirm: "Valider la position",
     },
+    // Étape 3 — Commercialisation : les deux prix, toujours, puis deux interrupteurs indépendants.
+    pricesTitle: "Prix",
+    rentalPrice: "Prix de location",
+    sellingPrice: "Prix de vente",
+    priceHint: "Entrer la valeur en nombre",
+    currency: "$",
+    onlineTitle: "Mise en ligne",
+    online: "Mise en ligne",
+    onlineHint:
+      "Le bien est visible dans le catalogue public dès sa publication",
+    availability: "Bien disponible",
+    availabilityHint:
+      "Désactivé : le bien reste visible dans le catalogue, mais on ne peut ni l'acheter ni le louer",
   },
   dialog: {
     deleteTitle: "Supprimer ce bien ?",

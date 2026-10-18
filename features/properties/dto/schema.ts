@@ -19,9 +19,6 @@ export const PROPERTY_COORDINATE_DECIMALS = 2
 // Coffre de stockage : pas de coffre, sur demande (selon la négociation), ou avec coffre (capacité
 // en kg définie).
 export const PROPERTY_STORAGE_TYPES = ["none", "onRequest", "chest"] as const
-// Mode de commercialisation : les prix saisis sont ceux du mode (location : le loyer, vente : le
-// prix de vente, les deux : les deux).
-export const PROPERTY_COMMERCIAL_MODES = ["rental", "sale", "both"] as const
 
 // Une photo du bien. En simulation, `url` est une adresse locale du navigateur ; avec le stockage,
 // ce sera une clé de la table `medias` (`decisions/medias.md`). La première photo est la couverture.
@@ -98,13 +95,15 @@ const propertyFields = {
   ),
   x: coordinateField,
   y: coordinateField,
-  // Étape 3 : commercialisation.
-  commercialMode: z.enum(
-    PROPERTY_COMMERCIAL_MODES,
-    "Choisissez un mode de commercialisation."
-  ),
+  // Étape 3 : commercialisation. Tout bien a un prix de location ET un prix de vente (plus de mode
+  // de commercialisation, `decisions/biens.md`) : `checkConsistency` exige les deux, `null` n'est que
+  // l'état du champ numérique vide.
   rentalPrice: priceField,
   sellingPrice: priceField,
+  // Mise en ligne : le bien est visible dans le catalogue public.
+  isOnline: z.boolean(),
+  // Disponible : on peut l'acheter ou le louer. Désactivé, le bien reste visible dans le catalogue
+  // (s'il est en ligne) mais ne peut être ni acheté ni loué.
   isAvailable: z.boolean(),
   // Étape 4 : photos.
   photos: z.array(PropertyPhotoSchema).min(1, "Ajoutez au moins une photo."),
@@ -123,12 +122,10 @@ function checkConsistency(value: PropertyFields, ctx: z.RefinementCtx) {
   if (value.storageType === "chest" && value.storageCapacity === null) {
     missing("storageCapacity", "Indiquez la capacité du coffre.")
   }
-  const hasRental = value.commercialMode !== "sale"
-  const hasSale = value.commercialMode !== "rental"
-  if (hasRental && value.rentalPrice === null) {
+  if (value.rentalPrice === null) {
     missing("rentalPrice", "Saisissez le prix de location.")
   }
-  if (hasSale && value.sellingPrice === null) {
+  if (value.sellingPrice === null) {
     missing("sellingPrice", "Saisissez le prix de vente.")
   }
   // Une position se donne en entier : l'un sans l'autre ne place rien sur la carte.
@@ -137,15 +134,13 @@ function checkConsistency(value: PropertyFields, ctx: z.RefinementCtx) {
   }
 }
 
-// Ce que la validation garde : une capacité sans coffre, ou un prix hors du mode choisi, n'a pas de
-// sens (le formulaire peut les garder en mémoire quand on change de choix) : ils sont remis à `null`.
+// Ce que la validation garde : une capacité sans coffre n'a pas de sens (le formulaire peut la garder
+// en mémoire quand on change de choix) : elle est remise à `null`.
 function normalize(value: PropertyFields): PropertyFields {
   return {
     ...value,
     storageCapacity:
       value.storageType === "chest" ? value.storageCapacity : null,
-    rentalPrice: value.commercialMode === "sale" ? null : value.rentalPrice,
-    sellingPrice: value.commercialMode === "rental" ? null : value.sellingPrice,
   }
 }
 
@@ -160,8 +155,7 @@ export const createPropertySchema = z
     storageCapacity: propertyFields.storageCapacity.default(null),
     x: propertyFields.x.default(null),
     y: propertyFields.y.default(null),
-    rentalPrice: propertyFields.rentalPrice.default(null),
-    sellingPrice: propertyFields.sellingPrice.default(null),
+    isOnline: propertyFields.isOnline.default(true),
     isAvailable: propertyFields.isAvailable.default(true),
   })
   .superRefine(checkConsistency)

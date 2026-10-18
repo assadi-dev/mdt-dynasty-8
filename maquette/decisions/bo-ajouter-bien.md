@@ -94,13 +94,26 @@ le fil d'Ariane de son shell, « Gestion de l'entreprise › Biens › … ».)
 
 ## Étape 3 — Commercialisation (`gnets`)
 
-- **MODE DE COMMERCIALISATION** : trois cartes-choix **Location** (« Loyer uniquement »), **Vente**
-  (« Prix de vente uniquement »), **Location et vente** (« Les deux prix sont saisis », coche) ; seuls
-  les prix concernés s'affichent.
-- **PRIX** : `Prix de location *` et `Prix de vente *` (44 px, préfixe `$`, valeur 15 / 600 avec
-  séparateur de milliers « 30 000 », flèches haut / bas, aide « Entrer la valeur en nombre »).
-- **MISE EN LIGNE** : interrupteur **« Bien disponible »** (« Le bien apparaît dans le catalogue public
-  dès sa publication »).
+- **Modifié le 18/10/2026 (demande)** : la section **MODE DE COMMERCIALISATION** (trois cartes
+  Location / Vente / Location et vente) est **retirée** : tout bien a un prix de location **et** un prix
+  de vente. La carte du formulaire passe de 421 à 322 px ; la carte d'aperçu garde ses 490 px.
+- **PRIX** (première section) : `Prix de location *` et `Prix de vente *`, **toujours les deux et
+  obligatoires** (44 px, préfixe `$`, valeur 15 / 600 avec séparateur de milliers « 30 000 », flèches
+  haut / bas, aide « Entrer la valeur en nombre »).
+- **MISE EN LIGNE** (après le prix) : **deux comportements distincts, chacun avec son interrupteur or**
+  (44 × 26), deux lignes `bo-bg` de 58 px (rayon 12, padding 12 / 14, gap 12 entre elles), tous deux
+  activés dans la maquette :
+  - **Mise en ligne** : « Le bien est visible dans le catalogue public dès sa publication » ;
+  - **Bien disponible** : « Désactivé : le bien reste visible dans le catalogue, mais on ne peut ni
+    l'acheter ni le louer ».
+
+  Trois états en résultent : en ligne et disponible ; en ligne mais indisponible (visible, ni achat ni
+  location) ; hors ligne. **Hypothèse à confirmer** : « Bien disponible » n'a de sens que si le bien est
+  en ligne, donc l'interrupteur serait grisé quand « Mise en ligne » est désactivé (non dessiné).
+  Dans l'app, la pastille « Disponible » de l'aperçu suit « Bien disponible » et disparaît quand il est
+  coupé (ni « Indisponible » ni « Hors ligne » : non dessinés, à décider).
+  *(Une première version de cette section, le 18/10/2026, avait deux cartes-choix « Visible et
+  disponible » / « Visible, non disponible » ; remplacée par les deux interrupteurs à la demande.)*
 
 ## Étape 4 — Photos (`ldTRd`)
 
@@ -121,11 +134,13 @@ Celle de `bo-clients.md` : `bo-card` = `lux-surface-1` · `bo-border` = `lux-cre
 Accroche = colonne `resume` de la V1, règle durcie de 250 à 50 caractères. Les coordonnées X / Y sont
 deux colonnes numériques nouvelles. Les **variantes disparaissent** : les photos s'attachent au bien
 (`medias`, `decisions/medias.md`). `isAvailable` passe à l'étape 3 (décision commerciale, plus une
-caractéristique).
+caractéristique), avec un second booléen pour la **mise en ligne** (visible dans le catalogue ; nom de
+colonne à choisir). Le mode de commercialisation (`rental | sale | both`) disparaît du modèle :
+`rentalPrice` et `sellingPrice` sont toujours renseignés.
 
 ## À trancher (V2 de la maquette)
 
-1. Location / Vente / Les deux : vrai choix métier, ou les deux prix toujours saisis ?
+1. ~~Location / Vente / Les deux~~ — **tranché le 18/10/2026** : les deux prix sont toujours saisis.
 2. `factoryPrice` (requis côté DTO de la V1, envoyé à 0) et `isPrestige` : à exposer ou non.
 3. Brouillon : pas de statut en base ; si retenu, un bouton « Enregistrer en brouillon ».
 4. Migration des variantes existantes.
@@ -136,7 +151,7 @@ caractéristique).
 ## État de l'implémentation (18/10/2026)
 
 Socle des étapes (stepper, aperçu, « Avant publication », barre d'action, transitions), **étape 1** et
-**étape 2** (avec la fenêtre GPS) faites ; étapes 3 et 4 à venir. Détail et choix dans
+**étape 2** (avec la fenêtre GPS) et **étape 3** (les deux prix, deux interrupteurs) faites ; étape 4 à venir. Détail et choix dans
 `decisions/biens.md`. Demandés en cours de route et **pas reportés dans la maquette** (règles de mise en
 page) : carte du formulaire de l'étape 2 sur toute la hauteur de la fenêtre à partir de `md`, aperçu de
 carte carré sur mobile, carte de la fenêtre GPS presque carrée, pastilles seules et aperçu de la fiche

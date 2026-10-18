@@ -17,15 +17,15 @@ import {
 
 const PHOTO = { id: "photo-1", name: "facade.jpg", url: "blob:facade" }
 
-// Le strict nécessaire : un bien en location, avec une photo.
+// Le strict nécessaire : les deux prix et une photo.
 const VALID: CreatePropertyDto = {
   name: "Villa Vespucci Beach",
   typeId: "type-1",
   categoryId: "category-1",
   summary: "Villa pieds dans l'eau, vue sur la baie",
   address: "4 Vespucci Boulevard, Del Perro",
-  commercialMode: "rental",
   rentalPrice: 250,
+  sellingPrice: 30000,
   photos: [PHOTO],
 }
 
@@ -54,7 +54,7 @@ describe("createPropertySchema", () => {
       storageCapacity: null,
       x: null,
       y: null,
-      sellingPrice: null,
+      isOnline: true,
       isAvailable: true,
     })
   })
@@ -180,37 +180,9 @@ describe("createPropertySchema", () => {
     })
   })
 
-  describe("mode de commercialisation et prix", () => {
-    test("« location » ne demande que le loyer, le prix de vente est écarté", () => {
-      const parsed = createPropertySchema.parse(
-        withFields({
-          commercialMode: "rental",
-          rentalPrice: 250,
-          sellingPrice: 30000,
-        })
-      )
-
-      expect(parsed).toMatchObject({ rentalPrice: 250, sellingPrice: null })
-    })
-
-    test("« vente » ne demande que le prix de vente, le loyer est écarté", () => {
-      const parsed = createPropertySchema.parse(
-        withFields({
-          commercialMode: "sale",
-          rentalPrice: 250,
-          sellingPrice: 30000,
-        })
-      )
-
-      expect(parsed).toMatchObject({ rentalPrice: null, sellingPrice: 30000 })
-    })
-
-    test("« location et vente » demande les deux, chacun sous son champ", () => {
-      const value = withFields({
-        commercialMode: "both",
-        rentalPrice: null,
-        sellingPrice: null,
-      })
+  describe("prix et mise en ligne", () => {
+    test("tout bien a un prix de location ET un prix de vente, chacun sous son champ", () => {
+      const value = withFields({ rentalPrice: null, sellingPrice: null })
 
       expect(errorsOf(value, "rentalPrice")).toEqual([
         "Saisissez le prix de location.",
@@ -220,19 +192,23 @@ describe("createPropertySchema", () => {
       ])
     })
 
-    test("un prix hors du mode choisi n'est pas exigé", () => {
+    test("un seul prix manquant n'est refusé que sous son champ", () => {
       expect(
-        errorsOf(
-          withFields({ commercialMode: "sale", rentalPrice: null }),
-          "rentalPrice"
-        )
+        errorsOf(withFields({ rentalPrice: null }), "sellingPrice")
       ).toEqual([])
       expect(
-        errorsOf(
-          withFields({ commercialMode: "sale", sellingPrice: null }),
-          "sellingPrice"
-        )
+        errorsOf(withFields({ sellingPrice: null }), "rentalPrice")
+      ).toEqual([])
+      expect(
+        errorsOf(withFields({ sellingPrice: null }), "sellingPrice")
       ).toEqual(["Saisissez le prix de vente."])
+    })
+
+    test("les deux prix sont gardés tels quels", () => {
+      expect(createPropertySchema.parse(VALID)).toMatchObject({
+        rentalPrice: 250,
+        sellingPrice: 30000,
+      })
     })
 
     test.each([
@@ -245,6 +221,9 @@ describe("createPropertySchema", () => {
       expect(
         errorsOf(withFields({ rentalPrice: price }), "rentalPrice")
       ).toEqual([message])
+      expect(
+        errorsOf(withFields({ sellingPrice: price }), "sellingPrice")
+      ).toEqual([message])
     })
 
     test("accepte le prix maximal", () => {
@@ -253,13 +232,37 @@ describe("createPropertySchema", () => {
       ).toEqual([])
     })
 
-    test("refuse un mode inconnu ou absent", () => {
+    test("le mode de commercialisation n'existe plus : un `commercialMode` envoyé est ignoré", () => {
+      const parsed = createPropertySchema.parse(
+        withFields({ commercialMode: "sale" })
+      )
+
+      expect(parsed).not.toHaveProperty("commercialMode")
+      expect(parsed).toMatchObject({ rentalPrice: 250, sellingPrice: 30000 })
+    })
+
+    test("la mise en ligne et la disponibilité sont deux booléens indépendants, vrais par défaut", () => {
+      expect(createPropertySchema.parse(VALID)).toMatchObject({
+        isOnline: true,
+        isAvailable: true,
+      })
+      // Visible dans le catalogue mais ni achetable ni louable.
       expect(
-        errorsOf(withFields({ commercialMode: "gift" }), "commercialMode")
-      ).toEqual(["Choisissez un mode de commercialisation."])
+        createPropertySchema.parse(withFields({ isAvailable: false }))
+      ).toMatchObject({ isOnline: true, isAvailable: false })
+      // Hors ligne.
       expect(
-        errorsOf(withFields({ commercialMode: undefined }), "commercialMode")
-      ).toEqual(["Choisissez un mode de commercialisation."])
+        createPropertySchema.parse(withFields({ isOnline: false }))
+      ).toMatchObject({ isOnline: false, isAvailable: true })
+    })
+
+    test("refuse une mise en ligne ou une disponibilité qui ne sont pas des booléens", () => {
+      expect(
+        errorsOf(withFields({ isOnline: "oui" }), "isOnline")
+      ).toHaveLength(1)
+      expect(
+        errorsOf(withFields({ isAvailable: 1 }), "isAvailable")
+      ).toHaveLength(1)
     })
   })
 
@@ -315,8 +318,8 @@ describe("createPropertySchema", () => {
         name: "",
         storageType: "chest",
         storageCapacity: null,
-        commercialMode: "both",
         rentalPrice: null,
+        sellingPrice: null,
       })
     )
 
@@ -331,7 +334,7 @@ describe("createPropertySchema", () => {
     )
   })
 
-  test("un bien à vendre, meublé, avec coffre, passe en entier", () => {
+  test("un bien meublé, avec coffre, en ligne mais indisponible, passe en entier", () => {
     const parsed = createPropertySchema.parse({
       ...VALID,
       isFurnished: true,
@@ -340,9 +343,9 @@ describe("createPropertySchema", () => {
       description: "Villa contemporaine.",
       x: -1265.42,
       y: -812.77,
-      commercialMode: "both",
       rentalPrice: 250,
       sellingPrice: 30000,
+      isOnline: true,
       isAvailable: false,
     })
 
@@ -351,6 +354,7 @@ describe("createPropertySchema", () => {
       storageCapacity: 250,
       rentalPrice: 250,
       sellingPrice: 30000,
+      isOnline: true,
       isAvailable: false,
     })
   })

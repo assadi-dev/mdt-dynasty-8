@@ -58783,245 +58783,6 @@
                   "children": [
                     {
                       "type": "text",
-                      "id": "mq3vD",
-                      "name": "Section Mode de commercialisation",
-                      "fill": "$bo-muted",
-                      "content": "MODE DE COMMERCIALISATION",
-                      "fontFamily": "$font-bo",
-                      "fontSize": 10.5,
-                      "fontWeight": "600",
-                      "letterSpacing": 0.9
-                    },
-                    {
-                      "type": "frame",
-                      "id": "QPc6O",
-                      "name": "Modes",
-                      "width": "fill_container",
-                      "gap": 12,
-                      "children": [
-                        {
-                          "type": "frame",
-                          "id": "omjsc",
-                          "name": "Mode Location",
-                          "width": "fill_container",
-                          "fill": "$bo-bg",
-                          "cornerRadius": 12,
-                          "stroke": "$bo-border",
-                          "strokeWidth": 1,
-                          "layout": "vertical",
-                          "gap": 8,
-                          "padding": 14,
-                          "children": [
-                            {
-                              "type": "frame",
-                              "id": "FBoAU",
-                              "name": "Head",
-                              "width": "fill_container",
-                              "gap": 8,
-                              "justifyContent": "space_between",
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "frame",
-                                  "id": "mIXkf",
-                                  "name": "Left",
-                                  "gap": 8,
-                                  "alignItems": "center",
-                                  "children": [
-                                    {
-                                      "type": "icon",
-                                      "id": "bDsbh",
-                                      "name": "Icon",
-                                      "width": 16,
-                                      "height": 16,
-                                      "icon": "key",
-                                      "library": "lucide",
-                                      "fill": "$bo-muted"
-                                    },
-                                    {
-                                      "type": "text",
-                                      "id": "y2jjFX",
-                                      "name": "Title",
-                                      "fill": "$bo-text",
-                                      "content": "Location",
-                                      "fontFamily": "$font-bo",
-                                      "fontSize": 13,
-                                      "fontWeight": "600"
-                                    }
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "type": "text",
-                              "id": "JZJjI",
-                              "name": "Desc",
-                              "fill": "$bo-muted",
-                              "textGrowth": "fixed-width",
-                              "width": "fill_container",
-                              "content": "Loyer uniquement",
-                              "fontFamily": "$font-bo",
-                              "fontSize": 11.5,
-                              "fontWeight": "normal"
-                            }
-                          ]
-                        },
-                        {
-                          "type": "frame",
-                          "id": "a7Wra",
-                          "name": "Mode Vente",
-                          "width": "fill_container",
-                          "fill": "$bo-bg",
-                          "cornerRadius": 12,
-                          "stroke": "$bo-border",
-                          "strokeWidth": 1,
-                          "layout": "vertical",
-                          "gap": 8,
-                          "padding": 14,
-                          "children": [
-                            {
-                              "type": "frame",
-                              "id": "BM9V4",
-                              "name": "Head",
-                              "width": "fill_container",
-                              "gap": 8,
-                              "justifyContent": "space_between",
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "frame",
-                                  "id": "a25Wfx",
-                                  "name": "Left",
-                                  "gap": 8,
-                                  "alignItems": "center",
-                                  "children": [
-                                    {
-                                      "type": "icon",
-                                      "id": "wv3Mz",
-                                      "name": "Icon",
-                                      "width": 16,
-                                      "height": 16,
-                                      "icon": "banknote",
-                                      "library": "lucide",
-                                      "fill": "$bo-muted"
-                                    },
-                                    {
-                                      "type": "text",
-                                      "id": "PsAHs",
-                                      "name": "Title",
-                                      "fill": "$bo-text",
-                                      "content": "Vente",
-                                      "fontFamily": "$font-bo",
-                                      "fontSize": 13,
-                                      "fontWeight": "600"
-                                    }
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "type": "text",
-                              "id": "q8RpER",
-                              "name": "Desc",
-                              "fill": "$bo-muted",
-                              "textGrowth": "fixed-width",
-                              "width": "fill_container",
-                              "content": "Prix de vente uniquement",
-                              "fontFamily": "$font-bo",
-                              "fontSize": 11.5,
-                              "fontWeight": "normal"
-                            }
-                          ]
-                        },
-                        {
-                          "type": "frame",
-                          "id": "fLlxA",
-                          "name": "Mode Location et vente",
-                          "width": "fill_container",
-                          "fill": "$bo-accent-soft",
-                          "cornerRadius": 12,
-                          "stroke": "$bo-accent",
-                          "strokeWidth": 1,
-                          "layout": "vertical",
-                          "gap": 8,
-                          "padding": 14,
-                          "children": [
-                            {
-                              "type": "frame",
-                              "id": "NtCq9",
-                              "name": "Head",
-                              "width": "fill_container",
-                              "gap": 8,
-                              "justifyContent": "space_between",
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "frame",
-                                  "id": "Dnibn",
-                                  "name": "Left",
-                                  "gap": 8,
-                                  "alignItems": "center",
-                                  "children": [
-                                    {
-                                      "type": "icon",
-                                      "id": "fdSGi",
-                                      "name": "Icon",
-                                      "width": 16,
-                                      "height": 16,
-                                      "icon": "arrow-left-right",
-                                      "library": "lucide",
-                                      "fill": "$bo-accent"
-                                    },
-                                    {
-                                      "type": "text",
-                                      "id": "i4kHGI",
-                                      "name": "Title",
-                                      "fill": "$bo-accent",
-                                      "content": "Location et vente",
-                                      "fontFamily": "$font-bo",
-                                      "fontSize": 13,
-                                      "fontWeight": "600"
-                                    }
-                                  ]
-                                },
-                                {
-                                  "type": "icon",
-                                  "id": "vYCcL",
-                                  "name": "Check",
-                                  "width": 15,
-                                  "height": 15,
-                                  "icon": "circle-check",
-                                  "library": "lucide",
-                                  "fill": "$bo-accent"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "text",
-                              "id": "P75SId",
-                              "name": "Desc",
-                              "fill": "$bo-muted",
-                              "textGrowth": "fixed-width",
-                              "width": "fill_container",
-                              "content": "Les deux prix sont saisis",
-                              "fontFamily": "$font-bo",
-                              "fontSize": 11.5,
-                              "fontWeight": "normal"
-                            }
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "type": "rectangle",
-                      "id": "cVOnt",
-                      "name": "Divider",
-                      "fill": "$bo-border",
-                      "width": "fill_container",
-                      "height": 1
-                    },
-                    {
-                      "type": "text",
                       "id": "x7Vl7",
                       "name": "Section Prix",
                       "fill": "$bo-muted",
@@ -59311,69 +59072,155 @@
                     },
                     {
                       "type": "frame",
-                      "id": "agS6h",
-                      "name": "Switch Row Disponible",
+                      "id": "Vxf6h",
+                      "name": "Interrupteurs Mise en ligne",
                       "width": "fill_container",
-                      "fill": "$bo-bg",
-                      "cornerRadius": 12,
-                      "stroke": "$bo-border",
-                      "strokeWidth": 1,
-                      "gap": 14,
-                      "padding": [
-                        12,
-                        14
-                      ],
-                      "justifyContent": "space_between",
-                      "alignItems": "center",
+                      "layout": "vertical",
+                      "gap": 12,
                       "children": [
                         {
                           "type": "frame",
-                          "id": "bOT2y",
-                          "name": "Text",
-                          "layout": "vertical",
-                          "gap": 3,
+                          "id": "UiHBk",
+                          "name": "Switch Row Mise en ligne",
+                          "width": "fill_container",
+                          "fill": "$bo-bg",
+                          "cornerRadius": 12,
+                          "stroke": "$bo-border",
+                          "strokeWidth": 1,
+                          "gap": 14,
+                          "padding": [
+                            12,
+                            14
+                          ],
+                          "justifyContent": "space_between",
+                          "alignItems": "center",
                           "children": [
                             {
-                              "type": "text",
-                              "id": "p2nOu",
-                              "name": "Title",
-                              "fill": "$bo-text",
-                              "content": "Bien disponible",
-                              "fontFamily": "$font-bo",
-                              "fontSize": 13.5,
-                              "fontWeight": "600"
+                              "type": "frame",
+                              "id": "Kv2Oq",
+                              "name": "Text",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 3,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "wyHz0",
+                                  "name": "Title",
+                                  "fill": "$bo-text",
+                                  "content": "Mise en ligne",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 13.5,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "t2Fwy",
+                                  "name": "Desc",
+                                  "fill": "$bo-muted",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "Le bien est visible dans le catalogue public dès sa publication",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                }
+                              ]
                             },
                             {
-                              "type": "text",
-                              "id": "ZWeEx",
-                              "name": "Desc",
-                              "fill": "$bo-muted",
-                              "content": "Le bien apparaît dans le catalogue public dès sa publication",
-                              "fontFamily": "$font-bo",
-                              "fontSize": 12,
-                              "fontWeight": "normal"
+                              "type": "frame",
+                              "id": "n1VMnQ",
+                              "name": "Switch On",
+                              "width": 44,
+                              "height": 26,
+                              "fill": "$bo-accent",
+                              "cornerRadius": 999,
+                              "padding": 3,
+                              "justifyContent": "end",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "ellipse",
+                                  "id": "Urc59",
+                                  "name": "Knob",
+                                  "fill": "$lux-ink",
+                                  "width": 20,
+                                  "height": 20
+                                }
+                              ]
                             }
                           ]
                         },
                         {
                           "type": "frame",
-                          "id": "US0eF",
-                          "name": "Switch On",
-                          "width": 44,
-                          "height": 26,
-                          "fill": "$bo-accent",
-                          "cornerRadius": 999,
-                          "padding": 3,
-                          "justifyContent": "end",
+                          "id": "ydT5u",
+                          "name": "Switch Row Bien disponible",
+                          "width": "fill_container",
+                          "fill": "$bo-bg",
+                          "cornerRadius": 12,
+                          "stroke": "$bo-border",
+                          "strokeWidth": 1,
+                          "gap": 14,
+                          "padding": [
+                            12,
+                            14
+                          ],
+                          "justifyContent": "space_between",
                           "alignItems": "center",
                           "children": [
                             {
-                              "type": "ellipse",
-                              "id": "QuRWF",
-                              "name": "Knob",
-                              "fill": "$lux-ink",
-                              "width": 20,
-                              "height": 20
+                              "type": "frame",
+                              "id": "i4eluo",
+                              "name": "Text",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 3,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "vodk9",
+                                  "name": "Title",
+                                  "fill": "$bo-text",
+                                  "content": "Bien disponible",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 13.5,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "UlDz0",
+                                  "name": "Desc",
+                                  "fill": "$bo-muted",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "Désactivé : le bien reste visible dans le catalogue, mais on ne peut ni l'acheter ni le louer",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "d4tU83",
+                              "name": "Switch On",
+                              "width": 44,
+                              "height": 26,
+                              "fill": "$bo-accent",
+                              "cornerRadius": 999,
+                              "padding": 3,
+                              "justifyContent": "end",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "ellipse",
+                                  "id": "LCx7b",
+                                  "name": "Knob",
+                                  "fill": "$lux-ink",
+                                  "width": 20,
+                                  "height": 20
+                                }
+                              ]
                             }
                           ]
                         }
