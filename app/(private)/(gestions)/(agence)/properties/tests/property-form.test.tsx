@@ -57,6 +57,32 @@ async function next() {
   fireEvent.click(button("Continuer"))
 }
 
+// Les listes et les cartes de Base UI réagissent aux événements de pointeur complets.
+function click(element: HTMLElement) {
+  fireEvent.pointerDown(element)
+  fireEvent.mouseDown(element)
+  fireEvent.pointerUp(element)
+  fireEvent.mouseUp(element)
+  fireEvent.click(element)
+}
+
+// Remplit les champs obligatoires de l'étape 1.
+async function fillStepOne() {
+  fireEvent.change(screen.getByRole("textbox", { name: "Nom du bien" }), {
+    target: { value: "Studio Del Perro" },
+  })
+  const type = screen.getByRole("combobox", { name: "Type de propriété" })
+  await waitFor(() => expect(type).toBeEnabled())
+  click(type)
+  click(await screen.findByRole("option", { name: "Garage" }))
+  await waitFor(() =>
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument()
+  )
+  fireEvent.change(screen.getByRole("textbox", { name: "Accroche" }), {
+    target: { value: "Studio avec vue sur la plage" },
+  })
+}
+
 beforeEach(() => {
   PropertiesMock.reset()
   vi.clearAllMocks()
@@ -126,6 +152,145 @@ describe("création : à l'étape 1", () => {
   })
 })
 
+describe("création : l'étape 1 « Le bien »", () => {
+  test("elle montre ses champs : nom, type, accroche, meublé, coffre, description", () => {
+    setup()
+
+    const step = card("Étape 1 sur 4 — Le bien")
+    expect(
+      within(step).getByRole("textbox", { name: "Nom du bien" })
+    ).toBeInTheDocument()
+    expect(
+      within(step).getByRole("combobox", { name: "Type de propriété" })
+    ).toBeInTheDocument()
+    expect(
+      within(step).getByRole("textbox", { name: "Accroche" })
+    ).toBeInTheDocument()
+    expect(
+      within(step).getByRole("switch", { name: "Bien meublé" })
+    ).toBeInTheDocument()
+    expect(
+      within(step).getByRole("radiogroup", { name: "Coffre de stockage" })
+    ).toBeInTheDocument()
+    expect(
+      within(step).getByRole("button", { name: "Rédiger" })
+    ).toBeInTheDocument()
+  })
+
+  test("« Continuer » à vide affiche les erreurs sous les champs obligatoires et reste à l'étape 1", async () => {
+    setup()
+
+    await next()
+
+    expect(
+      await screen.findByText("Saisissez le nom du bien.")
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText("Choisissez un type de propriété.")
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText("Saisissez l'accroche du bien.")
+    ).toBeInTheDocument()
+    expect(currentStep()).toBe("Le bien")
+    expect(screen.getByRole("status")).toHaveClass("text-lux-alert-soft")
+  })
+
+  test("corriger un champ fait disparaître son erreur sans attendre de le quitter", async () => {
+    setup()
+    await next()
+    await screen.findByText("Saisissez le nom du bien.")
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Nom du bien" }), {
+      target: { value: "Studio" },
+    })
+
+    await waitFor(() =>
+      expect(
+        screen.queryByText("Saisissez le nom du bien.")
+      ).not.toBeInTheDocument()
+    )
+    // Les autres erreurs restent.
+    expect(
+      screen.getByText("Saisissez l'accroche du bien.")
+    ).toBeInTheDocument()
+  })
+
+  test("l'aperçu suit la saisie : le nom, puis le type", async () => {
+    setup()
+    const preview = screen.getByRole("complementary", {
+      name: "Aperçu de la fiche",
+    })
+
+    await fillStepOne()
+
+    expect(within(preview).getByText("Studio Del Perro")).toBeInTheDocument()
+    expect(within(preview).getByText("Garage")).toBeInTheDocument()
+    expect(within(preview).queryByText("Nom du bien")).not.toBeInTheDocument()
+  })
+
+  test("l'aperçu montre la pastille « Meublé » quand on coche l'interrupteur", async () => {
+    setup()
+    const preview = screen.getByRole("complementary", {
+      name: "Aperçu de la fiche",
+    })
+
+    click(screen.getByRole("switch", { name: "Bien meublé" }))
+
+    expect(await within(preview).findByText("Meublé")).toBeInTheDocument()
+  })
+
+  test("avec les champs obligatoires remplis, « Continuer » passe à l'étape 2 et coche la première ligne", async () => {
+    const { onStepChange } = setup()
+    await fillStepOne()
+
+    await next()
+
+    await waitFor(() => expect(currentStep()).toBe("Adresse et localisation"))
+    expect(onStepChange).toHaveBeenCalledWith(1)
+    // « Nom, type et accroche » est faite : plus de « Étape 1 » dans la liste.
+    await waitFor(() =>
+      expect(within(checklist()).queryByText("Étape 1")).not.toBeInTheDocument()
+    )
+    expect(within(checklist()).getByText("Étape 2")).toBeInTheDocument()
+    // Revenir en arrière garde la saisie.
+    fireEvent.click(button("Précédent"))
+    await waitFor(() => expect(currentStep()).toBe("Le bien"))
+    expect(screen.getByRole("textbox", { name: "Nom du bien" })).toHaveValue(
+      "Studio Del Perro"
+    )
+  })
+
+  test("« Avec coffre » sans capacité bloque l'étape et signale la capacité", async () => {
+    setup()
+    await fillStepOne()
+    click(screen.getByText("Avec coffre"))
+    await screen.findByRole("textbox", { name: "Capacité du coffre" })
+
+    await next()
+
+    expect(
+      await screen.findByText("Indiquez la capacité du coffre.")
+    ).toBeInTheDocument()
+    expect(currentStep()).toBe("Le bien")
+  })
+
+  test("« Avec coffre » et une capacité : l'étape passe", async () => {
+    setup()
+    await fillStepOne()
+    click(screen.getByText("Avec coffre"))
+    fireEvent.change(
+      await screen.findByRole("textbox", { name: "Capacité du coffre" }),
+      {
+        target: { value: "250" },
+      }
+    )
+
+    await next()
+
+    await waitFor(() => expect(currentStep()).toBe("Adresse et localisation"))
+  })
+})
+
 describe("modification : un bien complet", () => {
   async function editVilla() {
     const property = await PropertiesMock.get(VILLA)
@@ -166,8 +331,11 @@ describe("modification : un bien complet", () => {
     await waitFor(() => expect(currentStep()).toBe("Adresse et localisation"))
     expect(card("Étape 2 sur 4 — Adresse et localisation")).toBeInTheDocument()
     expect(button("Précédent")).toBeEnabled()
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Les coordonnées se saisissent depuis la carte."
+    // Le rappel change par un fondu en deux temps : l'ancien sort, puis le nouveau entre.
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Les coordonnées se saisissent depuis la carte."
+      )
     )
 
     await next()
@@ -176,8 +344,10 @@ describe("modification : un bien complet", () => {
     await waitFor(() => expect(currentStep()).toBe("Photos"))
 
     expect(onStepChange.mock.calls.map(([step]) => step)).toEqual([1, 2, 3])
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Au moins une photo est nécessaire pour publier."
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Au moins une photo est nécessaire pour publier."
+      )
     )
   })
 

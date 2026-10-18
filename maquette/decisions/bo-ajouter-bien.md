@@ -116,3 +116,8 @@ caractéristique).
 4. Migration des variantes existantes.
 5. Source de la carte (fond de carte du serveur ou image statique).
 6. Progression d'upload des photos (la création boucle sur les envois sans retour visuel).
+
+## État de l'implémentation (18/10/2026)
+
+Socle des étapes (stepper, aperçu, « Avant publication », barre d'action, transitions) et **étape 1**
+faites ; étapes 2, 3, 4 à venir. Détail et choix dans `decisions/biens.md`.

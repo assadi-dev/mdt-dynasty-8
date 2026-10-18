@@ -83,6 +83,38 @@ export const PROPERTY = {
     checklistTitle: "Avant publication",
     stepTag: "Étape",
   },
+  // Les champs du formulaire, étape par étape (maquette « BO Ajouter un bien V4 »).
+  form: {
+    // Étape 1 — Le bien.
+    identityTitle: "Identité",
+    featuresTitle: "Caractéristiques",
+    descriptionTitle: "Description",
+    name: "Nom du bien",
+    type: "Type de propriété",
+    typePlaceholder: "Choisir un type",
+    typesError: "Impossible de charger les types de propriété.",
+    typesRetry: "Réessayer",
+    summary: "Accroche",
+    summaryHint: "Phrase courte qui résume le bien",
+    // « … · 50 caractères maximum » : le nombre vient du schéma.
+    charactersMax: "caractères maximum",
+    furnished: "Bien meublé",
+    furnishedHint: "Le mobilier est inclus dans le bien",
+    storage: "Coffre de stockage",
+    storageOptions: {
+      none: { label: "Pas de coffre", description: "Aucun stockage" },
+      onRequest: { label: "Sur demande", description: "Selon la négociation" },
+      chest: { label: "Avec coffre", description: "Capacité définie" },
+    },
+    storageCapacity: "Capacité du coffre",
+    storageCapacityUnit: "kg",
+    description: "Texte de présentation",
+    descriptionHint:
+      "Affiché sur la fiche publique du catalogue. Rédaction en ligne, sans quitter l'étape.",
+    write: "Rédiger",
+    edit: "Modifier",
+    done: "Terminer",
+  },
   dialog: {
     deleteTitle: "Supprimer ce bien ?",
     deleteDescription:

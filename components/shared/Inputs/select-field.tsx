@@ -8,7 +8,6 @@ import {
   type FieldValues,
 } from "react-hook-form"
 
-import { Label } from "@/components/ui/label"
 import {
   Select,
   SelectContent,
@@ -19,6 +18,7 @@ import {
 import { cn } from "@/lib/utils"
 
 import { FieldError } from "./field-error"
+import { FieldLabel } from "./field-label"
 
 export type SelectFieldOption = { value: string; label: string }
 
@@ -35,7 +35,10 @@ export type SelectFieldProps<TValues extends FieldValues> = {
   // du champ à `""`, comme un champ jamais renseigné.
   emptyLabel?: string
   disabled?: boolean
+  // Champ obligatoire : un astérisque suit le libellé et `aria-required` le dit au bouton.
+  required?: boolean
   labelClassName?: string
+  requiredClassName?: string
   errorClassName?: string
   triggerClassName?: string
   // La liste est rendue dans un portail, hors du thème de la page : y poser la classe de thème
@@ -64,7 +67,9 @@ export function SelectField<TValues extends FieldValues>({
   placeholder,
   emptyLabel,
   disabled,
+  required,
   labelClassName,
+  requiredClassName,
   errorClassName,
   triggerClassName,
   contentClassName,
@@ -91,9 +96,14 @@ export function SelectField<TValues extends FieldValues>({
 
         return (
           <div className="flex flex-col gap-2">
-            <Label htmlFor={triggerId} className={labelClassName}>
+            <FieldLabel
+              htmlFor={triggerId}
+              required={required}
+              className={labelClassName}
+              requiredClassName={requiredClassName}
+            >
               {label}
-            </Label>
+            </FieldLabel>
 
             <Select
               items={items}
@@ -110,6 +120,7 @@ export function SelectField<TValues extends FieldValues>({
                 id={triggerId}
                 name={field.name}
                 aria-invalid={!!message}
+                aria-required={required || undefined}
                 aria-describedby={message ? errorId : undefined}
                 className={cn("w-full", triggerClassName)}
               >

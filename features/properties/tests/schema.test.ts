@@ -279,6 +279,28 @@ describe("createPropertySchema", () => {
     })
   })
 
+  test("les erreurs inter-champs s'ajoutent à celles des champs vides : tout apparaît d'un coup", () => {
+    const result = createPropertySchema.safeParse(
+      withFields({
+        name: "",
+        storageType: "chest",
+        storageCapacity: null,
+        commercialMode: "both",
+        rentalPrice: null,
+      })
+    )
+
+    expect(result.success).toBe(false)
+    expect(result.error?.issues.map((issue) => issue.path[0])).toEqual(
+      expect.arrayContaining([
+        "name",
+        "storageCapacity",
+        "rentalPrice",
+        "sellingPrice",
+      ])
+    )
+  })
+
   test("un bien à vendre, meublé, avec coffre, passe en entier", () => {
     const parsed = createPropertySchema.parse({
       ...VALID,

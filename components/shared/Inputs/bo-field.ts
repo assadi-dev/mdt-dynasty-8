@@ -1,0 +1,60 @@
+// Habillage « back-office » des champs de formulaire de page (maquette « BO Ajouter un bien V4 ») :
+// des champs de 40 px sur fond `lux-ink`, plus sombre que la carte `lux-surface-1` qui les porte,
+// bordure `lux-cream/12`, rayon 10, libellé 12 px et astérisque or. Même principe que `lux-field.ts`
+// (le composant reste neutre, on lui passe les classes), pour les formulaires posés dans une carte
+// du back-office plutôt que dans une fenêtre.
+//   <InputField control={form.control} name="name" label="Nom du bien" required {...BO_FIELD} />
+
+// Le cadre d'un champ de saisie ou d'un sélecteur : fond `lux-ink`, halo or au focus.
+const BO_FRAME =
+  "rounded-[10px] border-lux-cream/12 bg-lux-ink px-3 text-[13px] font-medium text-lux-cream focus-visible:border-lux-gold/50 focus-visible:shadow-lux-focus focus-visible:ring-0 dark:bg-lux-ink"
+
+// `InputField` : le champ de saisie, son libellé, l'astérisque, l'aide et l'erreur.
+export const BO_FIELD = {
+  className: `h-10 md:text-[13px] placeholder:font-normal placeholder:text-lux-text-dim ${BO_FRAME}`,
+  labelClassName: "text-xs font-medium text-lux-muted",
+  requiredClassName: "text-lux-gold",
+  hintClassName: "text-[11px] leading-[13px] text-lux-muted",
+  errorClassName: "text-lux-alert-soft",
+}
+
+// `SelectField` : le bouton du sélecteur et sa liste.
+export const BO_SELECT = {
+  labelClassName: BO_FIELD.labelClassName,
+  requiredClassName: BO_FIELD.requiredClassName,
+  errorClassName: BO_FIELD.errorClassName,
+  triggerClassName: `data-[size=default]:h-10 data-placeholder:font-normal data-placeholder:text-lux-text-dim hover:bg-lux-surface-3 aria-expanded:border-lux-gold/50 dark:hover:bg-lux-surface-3 ${BO_FRAME}`,
+  contentClassName: "theme-lux ring-lux-cream/12",
+}
+
+// `TextareaField` : la zone de texte (rédaction de la description).
+export const BO_TEXTAREA = {
+  className: `min-h-32 py-2.5 md:text-[13px] font-normal placeholder:text-lux-text-dim ${BO_FRAME}`,
+  labelClassName: BO_FIELD.labelClassName,
+  errorClassName: BO_FIELD.errorClassName,
+}
+
+// `SwitchField` : la ligne à interrupteur (« Bien meublé »), titre 13,5 px et explication 12 px.
+export const BO_SWITCH = {
+  size: "lg" as const,
+  className:
+    "items-center rounded-xl border-lux-cream/12 bg-lux-ink px-3.5 py-3",
+  labelClassName: "text-[13.5px] leading-4 font-semibold text-lux-cream",
+  hintClassName: "text-xs leading-[15px] text-lux-muted",
+}
+
+// `ChoiceCardsField` : les cartes-choix. Choisie : fond or discret, contour, rond et titre or.
+export const BO_CHOICE = {
+  labelClassName: BO_FIELD.labelClassName,
+  requiredClassName: BO_FIELD.requiredClassName,
+  errorClassName: BO_FIELD.errorClassName,
+  cardClassName:
+    "border-lux-cream/12 bg-lux-ink has-[[data-checked]]:border-lux-gold has-[[data-checked]]:bg-lux-gold/16 has-[:focus-visible]:shadow-lux-focus",
+  titleClassName:
+    "text-[13px] leading-4 text-lux-cream group-has-[[data-checked]]/card:text-lux-gold",
+  descriptionClassName: "text-[11.5px] leading-3.5 text-lux-muted",
+  indicatorClassName:
+    "border-lux-cream/20 group-has-[[data-checked]]/card:border-lux-gold",
+  indicatorDotClassName:
+    "bg-lux-gold group-has-[[data-checked]]/card:scale-100",
+}

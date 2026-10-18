@@ -19,7 +19,7 @@ import { LAST_PROPERTY_STEP, PROPERTY_STEPS } from "../../types/property-step"
 import { PropertyActionBar } from "./property-action-bar"
 import { PropertyPreview } from "./property-preview"
 import { PropertyStepper } from "./property-stepper"
-import { PropertyStepPlaceholder } from "./steps/property-step-placeholder"
+import { PropertyStepPanel } from "./steps/property-step-panel"
 
 // Le halo de focus des champs dépasse de 3 px : le conteneur animé des étapes lui laisse la place.
 const STEP_INSET = 6
@@ -110,7 +110,14 @@ export function PropertyForm({
               direction={steps.direction}
               inset={STEP_INSET}
             >
-              <PropertyStepPlaceholder step={steps.current} />
+              <PropertyStepPanel
+                step={steps.current}
+                control={form.control}
+                typeOptions={options.typeOptions}
+                isTypesPending={options.isPending}
+                isTypesError={options.isError}
+                onRetryTypes={options.refetch}
+              />
             </StepTransition>
           </section>
           <PropertyPreview

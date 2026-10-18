@@ -107,3 +107,15 @@ test("les classes d'habillage vont à la carte, au libellé et à l'explication"
   expect(screen.getByText("Bien publié")).toHaveClass("classe-label")
   expect(screen.getByText("Explication")).toHaveClass("classe-explication")
 })
+
+test("`size` règle la taille de l'interrupteur (`lg` : celui de la maquette du back-office)", () => {
+  render(<Harness size="lg" />)
+
+  expect(toggle()).toHaveAttribute("data-size", "lg")
+})
+
+test("sans `size`, l'interrupteur garde sa taille par défaut", () => {
+  render(<Harness />)
+
+  expect(toggle()).toHaveAttribute("data-size", "default")
+})

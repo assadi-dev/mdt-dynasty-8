@@ -20,6 +20,8 @@ export type SwitchFieldProps<TValues extends FieldValues> = {
   // Par défaut un identifiant généré : plusieurs formulaires peuvent cohabiter sur la page.
   id?: string
   disabled?: boolean
+  // La taille de l'interrupteur : `lg` est celui de la maquette du back-office (44 × 26).
+  size?: "sm" | "default" | "lg"
   // Classes de la carte entière (cadre, fond) : le composant reste neutre.
   className?: string
   labelClassName?: string
@@ -39,6 +41,7 @@ export function SwitchField<TValues extends FieldValues>({
   hint,
   id,
   disabled,
+  size,
   className,
   labelClassName,
   hintClassName,
@@ -76,6 +79,7 @@ export function SwitchField<TValues extends FieldValues>({
             aria-label={label}
             aria-describedby={hint ? hintId : undefined}
             disabled={disabled}
+            size={size}
             checked={field.value ?? false}
             onCheckedChange={field.onChange}
             onBlur={field.onBlur}

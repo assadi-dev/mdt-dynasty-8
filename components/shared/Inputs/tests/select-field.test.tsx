@@ -152,3 +152,17 @@ test("les classes d'habillage vont au libellé et au bouton", () => {
   expect(screen.getByText("Type de bien")).toHaveClass("classe-label")
   expect(trigger()).toHaveClass("classe-bouton")
 })
+
+test("`required` ajoute l'astérisque au libellé et `aria-required` au bouton", () => {
+  render(<Harness required requiredClassName="classe-etoile" />)
+
+  expect(screen.getByText("*")).toHaveClass("classe-etoile")
+  expect(trigger()).toHaveAttribute("aria-required", "true")
+})
+
+test("sans `required`, ni astérisque ni `aria-required`", () => {
+  render(<Harness />)
+
+  expect(screen.queryByText("*")).not.toBeInTheDocument()
+  expect(trigger()).not.toHaveAttribute("aria-required")
+})

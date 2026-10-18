@@ -1,3 +1,6 @@
+import type { Control } from "react-hook-form"
+
+import type { SelectFieldOption } from "@/components/shared/Inputs/select-field"
 import type { CreatePropertyDto } from "@/features/properties/dto/schema"
 
 // Les quatre étapes de l'éditeur de bien (maquette « BO Ajouter un bien V4 »), dans l'ordre. `fields`
@@ -40,3 +43,13 @@ export const PROPERTY_STEPS = [
 
 export const PROPERTY_STEP_COUNT = PROPERTY_STEPS.length
 export const LAST_PROPERTY_STEP = PROPERTY_STEP_COUNT - 1
+
+// Ce que `PropertyForm` donne à chaque étape : le formulaire (un seul pour les quatre étapes) et la
+// liste des types de propriété, que l'étape 1 propose et que l'aperçu nomme.
+export type PropertyStepProps = {
+  control: Control<CreatePropertyDto>
+  typeOptions: SelectFieldOption[]
+  isTypesPending: boolean
+  isTypesError: boolean
+  onRetryTypes: () => void
+}

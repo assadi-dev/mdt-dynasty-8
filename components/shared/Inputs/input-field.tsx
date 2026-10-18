@@ -11,10 +11,10 @@ import {
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
 
 import { FieldError } from "./field-error"
+import { FieldLabel } from "./field-label"
 
 export type InputFieldProps<TValues extends FieldValues> = Omit<
   React.ComponentProps<"input">,
@@ -25,7 +25,16 @@ export type InputFieldProps<TValues extends FieldValues> = Omit<
   label: string
   // Par défaut un identifiant généré : plusieurs formulaires peuvent cohabiter sur la page.
   id?: string
+  // Champ obligatoire : un astérisque suit le libellé et `aria-required` le dit au champ. La
+  // validation reste celle du schéma (`noValidate`) ; ceci n'est qu'un repère.
+  required?: boolean
+  // Une ligne d'aide sous le champ (« Phrase courte qui résume le bien »), reliée au champ.
+  hint?: string
+  // À droite du libellé : le compteur d'un texte limité (« 39 / 50 »), par exemple.
+  labelAddon?: React.ReactNode
   labelClassName?: string
+  requiredClassName?: string
+  hintClassName?: string
   errorClassName?: string
   // Réécrit la saisie au fil de l'eau (ex. forcer les minuscules) : le champ affiche et
   // enregistre la valeur transformée, collage compris. Pensé pour une transformation qui
@@ -51,8 +60,13 @@ export function InputField<TValues extends FieldValues>({
   label,
   id,
   type = "text",
+  required,
+  hint,
+  labelAddon,
   className,
   labelClassName,
+  requiredClassName,
+  hintClassName,
   errorClassName,
   transform,
   ...inputProps
@@ -60,6 +74,7 @@ export function InputField<TValues extends FieldValues>({
   const generatedId = useId()
   const inputId = id ?? generatedId
   const errorId = `${inputId}-error`
+  const hintId = `${inputId}-hint`
 
   // Nombre de clics sur l'œil : impair = mot de passe affiché. Sert aussi de `key` à
   // l'icône pour rejouer son fondu à chaque clic (et pas au premier rendu).
@@ -76,9 +91,15 @@ export function InputField<TValues extends FieldValues>({
 
         return (
           <div className="flex flex-col gap-2">
-            <Label htmlFor={inputId} className={labelClassName}>
+            <FieldLabel
+              htmlFor={inputId}
+              required={required}
+              addon={labelAddon}
+              className={labelClassName}
+              requiredClassName={requiredClassName}
+            >
               {label}
-            </Label>
+            </FieldLabel>
 
             <div className="relative">
               <Input
@@ -109,7 +130,12 @@ export function InputField<TValues extends FieldValues>({
                 onBlur={field.onBlur}
                 type={isPassword && revealed ? "text" : type}
                 aria-invalid={!!message}
-                aria-describedby={message ? errorId : undefined}
+                aria-required={required || undefined}
+                aria-describedby={
+                  [hint ? hintId : null, message ? errorId : null]
+                    .filter(Boolean)
+                    .join(" ") || undefined
+                }
                 // `className` d'abord : `pr-11` doit passer après un éventuel `px-*`.
                 className={cn(className, isPassword && "pr-11")}
               />
@@ -148,6 +174,15 @@ export function InputField<TValues extends FieldValues>({
                 </Button>
               )}
             </div>
+
+            {hint ? (
+              <p
+                id={hintId}
+                className={cn("text-xs text-muted-foreground", hintClassName)}
+              >
+                {hint}
+              </p>
+            ) : null}
 
             <FieldError
               id={errorId}

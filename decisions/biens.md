@@ -1,6 +1,6 @@
 # Biens : éditeur de bien en quatre étapes
 
-Page « Biens » (un lien) en place ; éditeur : **socle des étapes en place, champs étape par étape**, sur **données simulées** · 18/10/2026 · `app/(private)/(gestions)/(agence)/properties/`, `features/properties/dto/schema.ts`
+Page « Biens » (un lien) en place ; éditeur : **socle des étapes et étape 1 « Le bien » en place, étapes 2 à 4 à venir**, sur **données simulées** · 18/10/2026 · `app/(private)/(gestions)/(agence)/properties/`, `features/properties/dto/schema.ts`
 
 ## Décision
 
@@ -35,10 +35,21 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes en place, c
   contenu (numéro → coche) ; la checklist, les pastilles « Meublé » / « Disponible » et la couverture
   entrent par un fondu ; le libellé du bouton principal change par un fondu. Sous
   `prefers-reduced-motion`, il ne reste que les fondus (`MotionConfig`).
-- **Champs : étape par étape.** Étape 1 « Le bien » : prochaine. Les étapes 2, 3 et 4 montrent un
-  contenu provisoire (`PropertyStepPlaceholder`) tant que leurs champs ne sont pas construits. **En
-  création, « Continuer » reste donc bloqué à l'étape 1** tant que ses champs n'existent pas ; la
-  modification (`/properties/editor/mock-property-001`) permet de parcourir les quatre étapes.
+- **Champs : étape par étape.** **Étape 1 « Le bien » faite** (nom, type de propriété, accroche et son
+  compteur, meublé, coffre de stockage et sa capacité, description rédigée en ligne). Les étapes 2, 3
+  et 4 montrent un contenu provisoire (`PropertyStepPlaceholder`) : en création on peut remplir
+  l'étape 1 puis parcourir les suivantes, mais **l'enregistrement final échouera** tant que l'adresse,
+  les prix et les photos n'ont pas leurs champs.
+- **Validation** : le formulaire est en `mode: "onChange"`. Avec `onTouched`, l'erreur laissée par un
+  « Continuer » refusé restait affichée jusqu'à ce qu'on quitte le champ, même corrigé. « Continuer »
+  fait apparaître d'un coup les erreurs de l'étape, y compris celles qui lient plusieurs champs
+  (capacité du coffre manquante) à côté des champs vides.
+- **Briques partagées ajoutées pour l'étape 1** (`components/shared/Inputs/`) : `FieldLabel`
+  (astérisque or, complément à droite), `ChoiceCardsField` (cartes-choix à rond de sélection),
+  `NumberInput` (Base UI `NumberField` : valeur `number | null`, préfixe / suffixe, flèches en
+  option), `BO_*` dans `bo-field.ts` (champs de 40 px sur `lux-ink`) ; `InputField` gagne `required`,
+  `hint` et `labelAddon`, `SelectField` gagne `required`, `SwitchField` et l'interrupteur shadcn une
+  taille `lg` (44 × 26, celle de la maquette).
 - **Modèle de données** (`features/properties/dto/schema.ts`, relevé de la spec de la maquette) : nom,
   type de propriété (`property_types`, **pas de catégorie** dans la maquette), accroche (50 caractères
   au plus), meublé, coffre (`none | onRequest | chest` + capacité en kg), description, adresse,
@@ -58,12 +69,23 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes en place, c
 
 ## Choix faits faute de précision dans la maquette (à confirmer)
 
+- **« Rédiger » ouvert** : la maquette ne dessine que l'état fermé. Ouvert, la zone de texte se déplie
+  sous la ligne et le bouton devient « Terminer » ; refermé avec un texte, le bouton dit « Modifier »
+  et le texte s'aperçoit sur deux lignes. Texte brut, 2 000 caractères au plus.
 - **Mode de commercialisation par défaut : « Location et vente »** (les deux prix, comme la V1).
 - **Prix et capacité du coffre : au moins 1** (un prix de 0 est refusé, « gratuit » et « non concerné »
   se confondraient).
 - **Coordonnées facultatives** : seule l'adresse est exigée à l'étape 2.
 - **Secteur de l'aperçu** (« Appartement · Del Perro ») : ce qui suit la dernière virgule de l'adresse.
 - **« Supprimer » en modification** : un bouton au-dessus du stepper, la maquette n'en dessine pas.
+
+## Fidélité à la maquette (étape 1)
+
+Vérifiée dans un navigateur (Chromium, page temporaire à 1128 px, non commitée) contre les cotes de
+`maquette/decisions/bo-ajouter-bien.md` : champ de nom 335 × 40 (336 × 40), cartes du coffre 221 × 62
+(221 × 60), bande de capacité 686 × 54 (688 × 54), bouton « Continuer » 126 × 36 (125 × 36), écart de
+l'astérisque 3 px (3). Écarts restants : la carte du formulaire fait 643 px de haut (630) et l'aperçu
+503 (490), des interlignes un peu plus larges que ceux de la maquette (police Geist au lieu d'Inter).
 
 ## Où dans le code
 
@@ -76,7 +98,7 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes en place, c
 
 ## Points ouverts
 
-- **Étapes 1 à 4** : les champs, un par un (étape 1 d'abord).
+- **Étapes 2, 3 et 4** : les champs, un par un.
 - **Carte** (étape 2) : composant Atlas partagé (`components/shared/`), repère déplaçable, modale GPS.
   La maquette n'en donne ni l'étalonnage (pixels ↔ coordonnées de jeu) ni la source ; à fournir.
 - **Photos** (étape 4) : dépôt, collage, retrait, réordonnancement ; les envois passeront par Uppy et

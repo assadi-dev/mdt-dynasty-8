@@ -47,8 +47,10 @@ export function toFormValues({
 // source de vérité avec l'API). Le toast part de la mutation ; `onSuccess` n'est appelé qu'à la
 // réussite (la page revient à la liste) : en cas d'échec, la saisie reste.
 //
-// `mode: "onTouched"` : un champ se valide quand on le quitte, puis à chaque frappe ; « Continuer »
-// valide en plus les champs de son étape d'un coup (`form.trigger`).
+// `mode: "onChange"` : un champ se revalide à chaque modification, si bien que l'erreur laissée par
+// un « Continuer » refusé disparaît dès que le champ est corrigé (avec `onTouched`, elle resterait
+// jusqu'à ce qu'on le quitte). « Continuer » valide en plus les champs de son étape d'un coup
+// (`form.trigger`), c'est lui qui fait apparaître les erreurs des champs encore vides.
 export function usePropertyForm({
   property,
   onSuccess,
@@ -60,7 +62,7 @@ export function usePropertyForm({
 
   const form = useForm<CreatePropertyDto, unknown, CreateProperty>({
     resolver: zodResolver(createPropertySchema),
-    mode: "onTouched",
+    mode: "onChange",
     defaultValues: property ? toFormValues(property) : EMPTY_PROPERTY,
   })
 
