@@ -3,9 +3,11 @@ import type { Paginated } from "@/core/params"
 import type {
   Client,
   CreateClientDto,
+  DeclareDeathManyClientsDto,
   DeleteManyClientsDto,
   DeleteManyClientsResult,
   ListClientsDto,
+  ManyClientsResult,
   UpdateClientDto,
 } from "../dto/schema"
 
@@ -26,4 +28,9 @@ export type ClientsServices = {
   // identifiant inconnu ou déjà supprimé est en `fail` avec sa raison, sans faire échouer les
   // autres. Ne lève que pour une entrée invalide ou un accès refusé.
   deleteMany(dto: DeleteManyClientsDto): Promise<DeleteManyClientsResult>
+  // `client:update`. Déclare le décès de plusieurs clients (`isDead: true`) ou le retire
+  // (`false`), résultat client par client : un identifiant inconnu ou supprimé est en `fail`
+  // avec sa raison, sans faire échouer les autres ; un client déjà dans l'état demandé est en
+  // `success`. Ne lève que pour une entrée invalide ou un accès refusé.
+  declareDeathMany(dto: DeclareDeathManyClientsDto): Promise<ManyClientsResult>
 }

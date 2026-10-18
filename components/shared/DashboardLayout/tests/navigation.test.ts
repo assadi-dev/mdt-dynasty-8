@@ -132,6 +132,49 @@ describe("getBreadcrumb", () => {
   })
 })
 
+describe("getBreadcrumb avec un en-tête de page", () => {
+  const header = {
+    title: "Malick Drake",
+    subtitle: "Fiche client",
+    parentHref: APP_PAGES.clients.path,
+  }
+  const path = APP_PAGES.client("42").path
+
+  test("la page de la route devient le niveau parent, cliquable, puis le titre", () => {
+    expect(getBreadcrumb(path, header)).toEqual([
+      { label: "Agence Immobilière" },
+      { label: APP_PAGES.clients.label, href: APP_PAGES.clients.path },
+      { label: "Malick Drake" },
+    ])
+  })
+
+  test("sans parentHref, le parent garde son lien d'origine (aucun ici)", () => {
+    expect(getBreadcrumb(path, { title: "Malick Drake" })).toEqual([
+      { label: "Agence Immobilière" },
+      { label: APP_PAGES.clients.label, href: undefined },
+      { label: "Malick Drake" },
+    ])
+  })
+
+  test("sans en-tête (ou null), le fil de la route seule", () => {
+    expect(getBreadcrumb(path, null)).toEqual(getBreadcrumb(path))
+  })
+
+  test("une route inconnue : le titre de l'en-tête suit le tableau de bord", () => {
+    expect(getBreadcrumb("/inconnue", header).at(-1)).toEqual({
+      label: "Malick Drake",
+    })
+  })
+})
+
+describe("getPageTitle avec un en-tête de page", () => {
+  test("le titre de l'en-tête l'emporte sur celui de la route", () => {
+    expect(
+      getPageTitle(APP_PAGES.client("42").path, { title: "Malick Drake" })
+    ).toBe("Malick Drake")
+  })
+})
+
 describe("getPageTitle", () => {
   test.each([
     [APP_PAGES.dashboard.path, APP_PAGES.dashboard.label],

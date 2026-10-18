@@ -10,7 +10,7 @@ import {
   PASSWORD_TOO_SHORT_MESSAGE,
 } from "@/lib/password-policy"
 
-// Onglets de la page, dans l'ordre d'affichage ; `onglet` dans l'URL.
+// Onglets de la page, dans l'ordre d'affichage ; `view` dans l'URL.
 export const PROFILE_TABS = [
   "informations",
   "securite",
@@ -19,7 +19,7 @@ export const PROFILE_TABS = [
 ] as const
 export type ProfileTab = (typeof PROFILE_TABS)[number]
 export const DEFAULT_PROFILE_TAB: ProfileTab = "informations"
-export const PROFILE_TAB_PARAM = "onglet"
+export const PROFILE_TAB_PARAM = "view"
 
 // Une tuile de coordonnées de la carte profil ; la carte choisit son icône d'après `key`.
 export type ProfileTileKey = "email" | "phone" | "iban" | "lastSignIn"

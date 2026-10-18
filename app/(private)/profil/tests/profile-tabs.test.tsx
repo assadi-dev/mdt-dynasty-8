@@ -72,7 +72,7 @@ test("quatre onglets ; « Informations personnelles » est ouvert par défaut", 
 })
 
 test("l'onglet de l'URL est ouvert au chargement", async () => {
-  renderTabs("?onglet=securite")
+  renderTabs("?view=securite")
   expect(screen.getByRole("tab", { name: "Sécurité" })).toHaveAttribute(
     "aria-selected",
     "true"
@@ -86,13 +86,13 @@ test("l'onglet de l'URL est ouvert au chargement", async () => {
 })
 
 test("un onglet inconnu dans l'URL retombe sur l'onglet par défaut", () => {
-  renderTabs("?onglet=nimporte")
+  renderTabs("?view=nimporte")
   expect(
     screen.getByRole("tab", { name: "Informations personnelles" })
   ).toHaveAttribute("aria-selected", "true")
 })
 
-test("changer d'onglet écrit `onglet` dans l'URL", async () => {
+test("changer d'onglet écrit `view` dans l'URL", async () => {
   renderTabs()
   fireEvent.click(screen.getByRole("tab", { name: "Sécurité" }))
   // L'onglet change tout de suite ; nuqs écrit l'URL un instant après.
@@ -101,20 +101,16 @@ test("changer d'onglet écrit `onglet` dans l'URL", async () => {
     "true"
   )
   await waitFor(() => expect(onUrlUpdate).toHaveBeenCalledTimes(1))
-  expect(onUrlUpdate.mock.calls[0][0].searchParams.get("onglet")).toBe(
-    "securite"
-  )
+  expect(onUrlUpdate.mock.calls[0][0].searchParams.get("view")).toBe("securite")
 })
 
-test("revenir à l'onglet par défaut retire `onglet` de l'URL", async () => {
-  renderTabs("?onglet=securite")
+test("revenir à l'onglet par défaut retire `view` de l'URL", async () => {
+  renderTabs("?view=securite")
   fireEvent.click(
     screen.getByRole("tab", { name: "Informations personnelles" })
   )
   await waitFor(() => expect(onUrlUpdate).toHaveBeenCalled())
-  expect(onUrlUpdate.mock.calls.at(-1)![0].searchParams.has("onglet")).toBe(
-    false
-  )
+  expect(onUrlUpdate.mock.calls.at(-1)![0].searchParams.has("view")).toBe(false)
 })
 
 test("le journal n'est monté qu'à l'ouverture de son onglet", () => {

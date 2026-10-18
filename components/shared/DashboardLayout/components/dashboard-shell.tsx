@@ -9,6 +9,7 @@ import { persistSidebarState } from "../services/navigation"
 import type { ShellUser } from "../types/navigation"
 import { AppSidebar } from "./app-sidebar"
 import { DashboardTopbar } from "./dashboard-topbar"
+import { PageHeaderProvider } from "./page-header-provider"
 
 type DashboardShellProps = {
   user: ShellUser
@@ -32,10 +33,13 @@ export function DashboardShell({
     >
       <AppSidebar user={user} />
       <AnimatedSidebarInset>
-        <DashboardTopbar user={user} />
-        <div className="flex flex-1 flex-col gap-5 px-4 pt-1 pb-7 md:px-7">
-          {children}
-        </div>
+        {/* La topbar lit l'en-tête que la page courante lui donne (`usePageHeader`). */}
+        <PageHeaderProvider>
+          <DashboardTopbar user={user} />
+          <div className="flex flex-1 flex-col gap-5 px-4 pt-1 pb-7 md:px-7">
+            {children}
+          </div>
+        </PageHeaderProvider>
       </AnimatedSidebarInset>
     </AnimatedSidebarProvider>
   )

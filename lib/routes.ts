@@ -1,6 +1,6 @@
 // Routes partagées entre proxy.ts, l'auth et les pages. Les pages correspondantes
 
-import { NavSectionName } from "@/app/(private)/types/navigation"
+import { NavSectionName } from "@/components/shared/DashboardLayout/types/navigation"
 import { APP_PAGES } from "@/core/page-and-routes"
 
 // n'existent pas encore (socle backend) : seules les URL sont figées ici.

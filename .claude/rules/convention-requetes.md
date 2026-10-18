@@ -67,8 +67,9 @@ Fichiers en kebab-case, hooks en camelCase.
   que pour une demande refusée.
 - Un hook de formulaire (`use-<ressource>-form.ts`) crée le `form` React Hook Form avec
   `zodResolver` sur **le schéma de la feature** (`createClientSchema`) et appelle la mutation ;
-  il ferme la modale dans `mutate(…, { onSuccess })`, jamais sur un échec.
-- Un hook de tableau (`use-<ressources>-table.ts`) : §6.
+  il ferme la modale dans `mutate(…, { onSuccess })`, jamais sur un échec. La modale elle-même
+  s'ouvre par `useModalController` (`convention-code.md`, « Fenêtres (modals) »).
+- Un hook de liste (`use-<ressources>-list.ts`, ou `-table.ts`) : §6.
 - Chaque fichier de hook client commence par `"use client"`.
 
 ```ts
@@ -160,56 +161,113 @@ formulaire soumis par une mutation en hérite.
 ## 6. Listes paginées côté serveur
 
 Une liste venue de la base **ne charge jamais tout** : l'API pagine, trie, cherche et filtre
-(contrat : `convention-api.md` §5, implémentation : `convention-code-metier.md` §7). L'état du
-tableau vit dans l'**URL**, au format de l'API : un lien partagé, un rechargement ou le bouton
-retour rouvrent le tableau tel quel.
+(contrat : `convention-api.md` §5, implémentation : `convention-code-metier.md` §7). L'état de la
+liste vit dans l'**URL**, au format de l'API : un lien partagé, un rechargement ou le bouton
+retour rouvrent la liste telle quelle.
 
 ```
-URL  /clients?page=2&orderBy=lastName&search=jean&isDead=false
+URL  /clients?page=2&search=jean&isDead=false
    │ nuqs (NuqsAdapter déjà monté dans components/providers.tsx)
-use-clients-table ─┬─ état d'URL  →  server (état contrôlé + rowCount)  →  useDataTable({ server })
-                   └─ useFetchClientCollection(query)  →  clients.api.ts  →  GET /api/v1/clients?…
+use-clients-list ──►  useFetchClientCollection(query)  ──►  clients.api.ts  ──►  GET /api/v1/clients?…
 ```
 
-- **Un hook de tableau par page**, `hooks/use-<ressources>-table.ts` : il lit l'état d'URL avec
-  nuqs, le convertit en `ListClientsDto`, appelle `useFetch<Ressource>Collection(query)` et
-  renvoie les lignes de la page, l'état contrôlé du tableau avec `rowCount: total`,
-  `isPending`, `isError` et `refetch`. Le composant `<NomPage>Client` l'appelle à la place des
-  hooks de lecture.
-- Les options du hook (taille de page, tri par défaut, parsers de filtres) sont des
-  **constantes de module**, déclarées en haut du fichier. Le tri par défaut reprend celui de
-  l'API (`createdAt` décroissant).
-- **Un id de colonne triable est un champ que l'API sait trier** (`CLIENT_SORT_FIELDS`). Une
-  colonne que l'API ne trie pas prend `enableSorting: false` ; une colonne d'actions n'est
-  jamais triable.
-- **Un filtre porte le nom du champ du DTO** (`gender`, `isDead`) et se déclare par un parser
-  nuqs.
-- Changer le tri, la recherche ou un filtre **ramène en page 1**. En mode serveur, changer de
-  page, de tri ou de filtre vide la sélection.
-- La recherche part vers l'API après une pause de frappe (`useDebouncedValue`, 300 ms) ; la
-  page, le tri et les filtres partent tout de suite.
+- **Un hook de liste par page**, `hooks/use-<ressources>-list.ts` (ou `-table.ts` pour un
+  tableau) : il lit l'état d'URL avec nuqs, le convertit en DTO de liste, appelle
+  `useFetch<Ressource>Collection(query)` et renvoie les éléments de la page, le total,
+  `isPending`, `isError`, `isRefetching`, `refetch`, la page et ses setters, les filtres.
+  `<NomPage>Client` l'appelle à la place des hooks de lecture.
+- Les réglages du hook (taille de page, tri, parsers de filtres) sont des **constantes de
+  module**, en haut du fichier. L'état d'URL porte les noms du DTO (`page`, `search`, `gender`,
+  `isDead`) ; les valeurs par défaut n'y sont pas écrites.
+- Changer la recherche ou un filtre **ramène en page 1** ; changer de page, de recherche ou de
+  filtre **vide la sélection**. La frappe remplace l'entrée d'historique (`history: "replace"`)
+  au lieu d'en empiler une par touche.
+- La recherche part vers l'API après une pause de frappe (`useDebouncedValue`, 300 ms, dans
+  `hooks/`) ; la page et les filtres partent tout de suite. L'URL, elle, suit la frappe.
+- Une page au-delà de la dernière (le dernier élément d'une page vient d'être supprimé, un lien
+  périmé) ramène à la dernière page qui existe.
+- Pendant le chargement d'une autre page, les éléments affichés restent, atténués
+  (`placeholderData: keepPreviousData`) ; des squelettes ne s'affichent qu'au premier chargement.
 - **Total global** (« 12 clients enregistrés ») : `total` compte les résultats **filtrés**. Un
   total qui ne doit pas bouger avec la recherche est une requête à part (`pageSize=1`) avec sa
   clé `count` sous le préfixe `collection`.
-- Une page statique qui lit l'URL (`useSearchParams`) s'enveloppe dans `<Suspense>` ; les
-  pages du back-office sont dynamiques (session) et n'en ont pas besoin.
+- Une page statique qui lit l'URL (`useSearchParams`) s'enveloppe dans `<Suspense>` ; les pages
+  du back-office sont dynamiques (session) et n'en ont pas besoin.
+
+### Briques partagées
+
+| Brique | Rôle |
+|---|---|
+| `components/shared/pagination/pagination.tsx` | pied de liste de la maquette : « Éléments par page » + choix à gauche, « Page 1 sur N » et quatre boutons (première, précédente, suivante, dernière) à droite ; contrôlé (`page` à partir de 1) |
+| `components/shared/selection-action-bar/selection-action-bar.tsx` | la barre flottante des actions groupées (`ActionBar`), nombre sélectionné + croix |
+| `hooks/use-selection.ts` | éléments cochés de la page affichée : `selected`, `isSelected`, `toggle`, `clear` |
+| `hooks/use-debounced-value.ts` | valeur temporisée, pour la recherche |
+| `constants/list.ts` | textes communs : pagination, sélection, erreur de chargement |
+
+### Liste en cartes (BO V4)
+
+La règle du back-office : **listes en cartes, sauf besoin de tri ou de colonnes** (alors tableau).
+**La maquette fait foi** : relever la trame avec le MCP `pencil` et la consigner dans
+`maquette/decisions/` avant de coder (clients : `bo-clients.md`). Référence :
+`app/(private)/(gestions)/(agence)/clients/`.
+
+- `components/card/` : la carte (`client-card.tsx`), la grille et ses états (`client-card-grid.tsx`
+  : squelettes, erreur avec « Réessayer », liste vide), les pastilles et médaillons.
+- **Une carte mène à la fiche de l'élément** (un `Link` vers `APP_PAGES.<ressource>(id)`) ; modifier
+  ou supprimer un seul élément se fait depuis sa fiche, pas depuis un menu de carte.
+- **Mode sélection** : le bouton « Sélectionner » de la barre d'outils le bascule (et devient
+  « Annuler »). Actif, les cartes se cochent au lieu d'ouvrir la fiche (`role="checkbox"`) et la
+  barre d'actions apparaît dès qu'une carte est cochée. Le bouton principal de la barre d'outils
+  (« Ajouter ») est alors remplacé par « Tout sélectionner » (`selectAll` de `useSelection` : la page
+  affichée seulement), qui devient « Tout désélectionner » quand tout est coché. Changer de page, de taille
+  de page ou de recherche vide la sélection ; la suppression réussie ferme le mode.
+- **Apparition avec Motion** : la page entre en cascade (`Reveal` / `RevealItem` : barre d'outils,
+  puis liste), chaque carte entre par un fondu et un léger glissement décalé selon son rang
+  (`motion.li`, `EASE_OUT` de `lib/animation.ts`), le formulaire d'une fenêtre entre champ par
+  champ. Sous `prefers-reduced-motion`, `MotionConfig` ne laisse que le fondu. Les tests coupent
+  les animations (`MotionGlobalConfig.skipAnimations`).
+- Pas de tri choisi par l'utilisateur : la liste est triée par un réglage du hook (par nom, de A à
+  Z, pour un annuaire). La taille de page se choisit (`pageSize` dans l'URL).
+
+### Sélection multiple et actions groupées
+
+Cocher un élément ouvre l'`ActionBar` (`components/ui/action-bar.tsx`, cf.
+`decisions/action-bar.md`) via `SelectionActionBar`. Chaque action groupée a son fichier dans
+`components/selection-actions/`, nommé `<Verbe><Ressources>Action.tsx` (`RemoveClientsAction`) ;
+elle reçoit les éléments cochés. Une action destructive **ne s'exécute pas elle-même** : elle
+appelle `preventDefault()` dans `onSelect` (la barre et la sélection restent) et demande à la page
+d'ouvrir **une seule** modale de confirmation, partagée avec l'action de ligne. Cette modale
+(`DeleteClientsModal`, contenu de `ConfirmModalContent`) reçoit une **liste** (`clients: Client[]`)
+plutôt que d'exister en deux versions, appelle `remove.mutateAsync` (un élément) ou
+`removeMany.mutateAsync` (plusieurs), et vide la sélection à la réussite (`onDeleted`). La page
+l'ouvre avec `role: "alertdialog"`.
+
+### Fiche d'un élément (`[id]/`)
+
+La page de détail d'une ressource (`clients/[id]/`) a sa propre arborescence (`convention-code.md`) et
+réutilise les hooks, services et fenêtres de la page de la liste : `useFetch<Ressource>(id)`,
+`use<Ressource>Mutation`, `<Nom>Modal`. Règles :
+
+- **Droits** : `page.tsx` (Server Component) les calcule avec `get<Ressource>Abilities()`
+  (`services/<ressources>.abilities.ts`, serveur seulement) et les passe en props ; l'API refuse
+  vraiment.
+- **États** : squelette au chargement, « introuvable » si l'erreur est un `NotFound` (message et lien
+  vers la liste), `ListError` (« Réessayer ») pour une autre erreur.
+- **Titre** : le nom de la ressource devient le titre de la topbar par `usePageHeader` (`null` tant que la
+  donnée charge). L'onglet du navigateur garde le libellé de `APP_PAGES.<ressource>(id)`.
+- **Modifier** : la fenêtre du formulaire ; la fiche se met à jour par l'invalidation de `detail(id)`.
+  **Supprimer** : la fenêtre de confirmation, puis retour à la liste (`router.push`) ; la page passe en
+  squelette en attendant (la fiche supprimée est oubliée du cache, la recharger afficherait un 404).
+- **Onglets** dans l'URL (`?view=`, nuqs) ; changer d'onglet repart d'une liste neuve.
+- Les listes d'une autre ressource affichées sur la fiche (contrats d'un client) ont leurs propres
+  clés (racine à part : `CLIENT_CONTRACTS`), pour qu'une modification du client ne les recharge pas.
 
 ### Tableaux (TanStack Table v9)
 
-TanStack Table **v9** : l'API diffère de la v8 (vérifier la doc avec `ctx7`). Pas encore de
-tableau dans le projet : les briques partagées se créent avec la première page à tableau, dans
-`hooks/use-data-table.ts` (état, tri, pagination, sélection) et `components/shared/data-table/`
-(rendu), pour qu'aucune page ne déclare ses propres fonctionnalités de table.
-
-- **Mode serveur** pour toute liste de la base : `data` n'est que la page courante, le tri, la
-  pagination et le filtre sont manuels, `rowCount` vient de `total`. Le mode client (tri et
-  recherche en mémoire) est réservé aux petites listes déjà chargées.
-- Chaque page ne définit que ses colonnes, dans `components/table/<entité>-columns.tsx` : pas de
-  texte en dur dans les en-têtes (`constants/`).
-- **Sélection multiple** : cocher une ligne ouvre l'`ActionBar` (`components/ui/action-bar.tsx`,
-  cf. `decisions/action-bar.md`). Chaque action groupée a son fichier dans
-  `components/selection-actions/`, nommé `<Verbe><Ressources>Action.tsx`
-  (`RemoveClientsAction`) ; elle reçoit les lignes cochées. Une action qui demande une
-  confirmation garde la barre ouverte pendant la confirmation et vide la sélection après la
-  réussite. Une confirmation qui sert à une ligne et à une sélection reçoit une **liste**
-  (`clients: Client[]`) plutôt que d'exister en deux versions.
+Aucun tableau n'existe encore dans le projet. Le premier à venir utilise TanStack Table **v9**
+(l'API diffère de la v8 : `useTable`, `tableFeatures`, `FlexRender` ; vérifier la doc avec
+`ctx7`) en **mode serveur** : `manualPagination` / `manualSorting`, `rowCount` = `total`, l'état
+de pagination et de tri contrôlé depuis l'URL. Les briques de pagination et de sélection
+ci-dessus se réutilisent. Un id de colonne triable est un champ que l'API sait trier
+(`CLIENT_SORT_FIELDS`) ; une colonne que l'API ne trie pas prend `enableSorting: false`. Les
+colonnes vont dans `components/table/`, sans texte en dur dans les en-têtes (`constants/`).

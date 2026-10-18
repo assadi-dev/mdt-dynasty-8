@@ -5,12 +5,40 @@ import { getHttpErrorReason } from "@/core/http/http-errors"
 
 import {
   createClientApi,
+  declareClientsDeathApi,
   fetchClientApi,
   fetchClientCollectionApi,
   removeClientApi,
   removeClientsApi,
   updateClientApi,
 } from "../services/clients.api"
+
+// Ces tests visent la voie réseau : le mock est coupé (`delegates to the mock` ci-dessous le réactive).
+const mock = vi.hoisted(() => ({
+  enabled: false,
+  list: vi.fn(),
+  get: vi.fn(),
+  create: vi.fn(),
+  update: vi.fn(),
+  remove: vi.fn(),
+  removeMany: vi.fn(),
+  declareDeathMany: vi.fn(),
+}))
+
+vi.mock("../mocks/clients.mock", () => ({
+  get USE_CLIENTS_MOCK() {
+    return mock.enabled
+  },
+  ClientsMock: {
+    list: mock.list,
+    get: mock.get,
+    create: mock.create,
+    update: mock.update,
+    remove: mock.remove,
+    removeMany: mock.removeMany,
+    declareDeathMany: mock.declareDeathMany,
+  },
+}))
 
 const fetchMock = vi.fn()
 
@@ -32,6 +60,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  mock.enabled = false
   fetchMock.mockReset()
   vi.unstubAllGlobals()
 })
@@ -209,5 +238,94 @@ describe("removeClientsApi", () => {
   test("403 : lève une erreur HTTP 403", async () => {
     fetchMock.mockResolvedValue(respond({ message: "Interdit." }, 403))
     await expect(removeClientsApi(["a"])).rejects.toMatchObject({ code: 403 })
+  })
+})
+
+describe("declareClientsDeathApi", () => {
+  test("POST sur /clients/death avec les ids et l'état, et renvoie le résultat client par client", async () => {
+    const result = {
+      success: ["a"],
+      fail: [{ id: "b", reason: "Client introuvable." }],
+    }
+    fetchMock.mockResolvedValue(respond(result))
+    expect(
+      await declareClientsDeathApi({ ids: ["a", "b"], isDead: true })
+    ).toEqual(result)
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe("/api/v1/clients/death")
+    expect(init).toMatchObject({
+      method: "POST",
+      body: '{"ids":["a","b"],"isDead":true}',
+    })
+  })
+
+  test("`isDead: false` s'envoie : retirer le décès", async () => {
+    fetchMock.mockResolvedValue(respond({ success: ["a"], fail: [] }))
+    await declareClientsDeathApi({ ids: ["a"], isDead: false })
+    expect(fetchMock.mock.calls[0][1]).toMatchObject({
+      body: '{"ids":["a"],"isDead":false}',
+    })
+  })
+
+  test("un échec partiel ne lève pas", async () => {
+    fetchMock.mockResolvedValue(
+      respond({
+        success: [],
+        fail: [{ id: "a", reason: "Client introuvable." }],
+      })
+    )
+    await expect(
+      declareClientsDeathApi({ ids: ["a"], isDead: true })
+    ).resolves.toMatchObject({ success: [] })
+  })
+
+  test("une réponse qui n'a pas la forme attendue lève", async () => {
+    fetchMock.mockResolvedValue(respond({ updated: 2 }))
+    await expect(
+      declareClientsDeathApi({ ids: ["a"], isDead: true })
+    ).rejects.toThrow()
+  })
+
+  test("403 : lève une erreur HTTP 403", async () => {
+    fetchMock.mockResolvedValue(respond({ message: "Interdit." }, 403))
+    await expect(
+      declareClientsDeathApi({ ids: ["a"], isDead: true })
+    ).rejects.toMatchObject({ code: 403 })
+  })
+})
+
+describe("avec le mock activé", () => {
+  test("chaque fonction délègue au mock et n'appelle jamais le réseau", async () => {
+    mock.enabled = true
+    mock.list.mockResolvedValue("liste")
+    mock.get.mockResolvedValue("fiche")
+    mock.create.mockResolvedValue("créé")
+    mock.update.mockResolvedValue("modifié")
+    mock.remove.mockResolvedValue(undefined)
+    mock.removeMany.mockResolvedValue("résultat")
+    mock.declareDeathMany.mockResolvedValue("décès")
+
+    expect(await fetchClientCollectionApi({ page: 2 })).toBe("liste")
+    expect(await fetchClientApi("a")).toBe("fiche")
+    expect(
+      await createClientApi({ firstName: "A", lastName: "B", gender: "male" })
+    ).toBe("créé")
+    expect(await updateClientApi({ id: "a", isDead: true })).toBe("modifié")
+    await removeClientApi("a")
+    expect(await removeClientsApi(["a", "b"])).toBe("résultat")
+    expect(await declareClientsDeathApi({ ids: ["a"], isDead: true })).toBe(
+      "décès"
+    )
+
+    expect(mock.list).toHaveBeenCalledWith({ page: 2 })
+    expect(mock.get).toHaveBeenCalledWith("a")
+    expect(mock.update).toHaveBeenCalledWith("a", { isDead: true })
+    expect(mock.remove).toHaveBeenCalledWith("a")
+    expect(mock.removeMany).toHaveBeenCalledWith({ ids: ["a", "b"] })
+    expect(mock.declareDeathMany).toHaveBeenCalledWith({
+      ids: ["a"],
+      isDead: true,
+    })
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })

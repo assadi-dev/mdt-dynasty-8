@@ -35,8 +35,9 @@ Tout le contenu (UI, code métier, commits, docs) est en **français**.
 - **TanStack Query v5** (`getQueryClient()` dans `lib/query-client.ts`, utilisable côté
   serveur pour prefetch + `HydrationBoundary`) et **TanStack Table v9** (API différente
   de la v8 : vérifier la doc).
-- **nuqs** pour l'état d'URL. `NuqsAdapter`, `QueryClientProvider`, devtools et thème sont
-  regroupés dans `components/providers.tsx`, monté par `app/layout.tsx`.
+- **nuqs** pour l'état d'URL. `NuqsAdapter`, `QueryClientProvider`, devtools, thème et
+  `ModalProvider` (la fenêtre unique de l'app) sont regroupés dans `components/providers.tsx`,
+  monté par `app/layout.tsx`.
 - **Uppy 6** pour les uploads (`@uppy/core`, `@uppy/react`, `@uppy/dashboard`,
   `@uppy/aws-s3`, `@uppy/image-editor` pour le recadrage 3:4 des photos), envoi direct
   vers S3 par URL pré-signée. Doc : https://uppy.io/docs/.
@@ -91,9 +92,10 @@ pnpm auth:generate       # régénère schemas/auth.ts après un changement de c
 Les règles détaillées vivent dans `.claude/rules/` et priment sur ce fichier :
 
 - `convention-code.md` — structure d'une page `app/` (`hooks/`, `types/`, `services/`,
-  `components/{form,table,modal,selection-actions}/`, `tests/` — **sans préfixe `_`**, fichiers
-  en kebab-case), `page.tsx` toujours Server Component qui rend `<NomPage>Client`,
-  réutilisation des composants d'abord, composants réutilisables dans `components/shared/`.
+  `mocks/`, `components/{form,card|table,modal,selection-actions}/`, `tests/` — **sans préfixe
+  `_`**, fichiers en kebab-case), `page.tsx` toujours Server Component qui rend `<NomPage>Client`,
+  réutilisation des composants d'abord, composants réutilisables dans `components/shared/`,
+  fenêtres ouvertes par `useModalController` (jamais de `Dialog` local à une page).
   Métadonnées via `generateTitleMetadata` et props des pages à paramètres via `PageProps`
   importé de `@/lib/page-metadata` (jamais le `PageProps` global de Next).
 - `convention-requetes.md` — données d'une page de gestion : routes API + TanStack Query.
@@ -273,9 +275,12 @@ via URL signée ou publique selon que le bien est publié.
   Page « Mon profil » faite (changement de mot de passe et d'email réels, fiche employé en
   base — cf. `decisions/employes.md` ; journal d'activité **simulé** dans `mocks/`, cf.
   `decisions/profil.md`). Le premier Admin se crée avec sa fiche employé, en deux étapes
-  (cf. `decisions/premier-admin.md`). Pas encore de pages Comptes / Rôles. Feature `clients`
-  (schéma, repositories, service CRUD + suppression multiple) en place, sans page ni
-  route API (cf. `decisions/clients.md`).
+  (cf. `decisions/premier-admin.md`). Pas encore de pages Comptes / Rôles. Feature `clients` en place :
+  schéma, repositories, service CRUD + suppression multiple, routes API, hooks TanStack Query et
+  page `/clients` en cartes (BO V4, trame `ntHuv`) et fiche `/clients/[id]` (vue bento, trame `G5XW7D`)
+  branchées sur l'**API réelle** (ajout, modification, suppression en base ; contrats et documents
+  encore fictifs ; mock via `NEXT_PUBLIC_USE_CLIENTS_MOCK=true`) — cf. `decisions/clients.md` et
+  `maquette/decisions/bo-clients.md`.
 - `.env` a été versionné par le passé : ses secrets sont dans l'historique git et
   doivent être changés si le dépôt a été poussé.
 - Pas encore implémentés : journal d'audit, règle « dernier Admin » (à poser avec les

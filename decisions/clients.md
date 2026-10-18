@@ -1,6 +1,6 @@
 # Clients
 
-Schéma, service, routes API et hooks en place, page Clients à faire · 17/10/2026 · `features/clients/`, `database/drizzle/schemas/clients.ts`
+Schéma, service, routes API, hooks et page en cartes, branchés sur l'API réelle · 18/10/2026 · `features/clients/`, `database/drizzle/schemas/clients.ts`
 
 ## Décision
 
@@ -15,8 +15,9 @@ Schéma, service, routes API et hooks en place, page Clients à faire · 17/10/2
 - **`isDead`** : le personnage est décédé en RP, le client reste dans la base. Se bascule par
   une modification partielle (`update(id, { isDead: true })`).
 - Service `ClientsServicesImpl` : `getById`, `collections` (liste), `create`, `update`,
-  `delete`, `deleteMany`. Permissions `client:read` (lecture et liste), `client:create`,
-  `client:update`, `client:delete` (suppression simple et multiple). Chaque méthode contrôle
+  `delete`, `deleteMany`, `declareDeathMany`. Permissions `client:read` (lecture et liste), `client:create`,
+  `client:update` (modification et déclaration de décès), `client:delete` (suppression simple et
+  multiple). Chaque méthode contrôle
   la session et la permission **avant** de valider l'entrée.
 - **Modification partielle** : seuls les champs envoyés changent, au moins un est exigé. Le
   schéma de modification ne porte aucune valeur par défaut, sinon un champ absent serait
@@ -37,19 +38,113 @@ Schéma, service, routes API et hooks en place, page Clients à faire · 17/10/2
   Un identifiant inconnu ou déjà supprimé est en `fail` (« Client introuvable. ») sans empêcher
   la suppression des autres ; ça ne lève que pour une sélection vide ou un accès refusé. Les
   deux listes gardent l'ordre de la demande.
+- **Déclaration de décès** (18/10/2026) : `declareDeathMany({ ids, isDead })`, permission
+  `client:update`, même sélection que la suppression multiple (1 à 100 ids, doublons retirés) et
+  même résultat `{ success, fail }`. `isDead: true` déclare le décès, `false` le retire ; l'état est
+  obligatoire. Un client déjà dans l'état demandé est en `success` (poser l'état qu'il a déjà n'est
+  pas un échec) ; un id inconnu ou supprimé est en `fail` (« Client introuvable. »). Route dédiée
+  `POST /api/v1/clients/death` `{ ids, isDead }` (→ `200 { success, fail }`) : une action propre à
+  la ressource est une sous-route de la collection, au pluriel pour plusieurs clients. Pas de route
+  « un seul client » : un client est une sélection de un, et la fiche garde `PATCH { isDead }`.
+  Repository : `setIsDeadMany(ids, isDead)` (une requête, vérifiée sur la base de dev).
+- **Interface de la déclaration** : l'action **« Décès »** (icône tête de mort) de la barre de
+  sélection, avant « Supprimer la sélection » (visible si `canUpdate`). Elle ouvre `DeclareDeathModal`
+  (`ConfirmModalContent`, comme la référence : « Déclaration de décès », « N client(s) sélectionné(s) »,
+  un interrupteur « État du décès » sur **OUI** par défaut avec sa pastille OUI / NON, « Annuler » et
+  « Confirmer »). Sur NON, le décès est retiré. Le mode sélection est ouvert dès que l'on peut
+  supprimer **ou** modifier. Toast : « Décès déclaré. » / « Décès retiré. », avertissement avec les
+  raisons si une partie seulement a réussi. La fenêtre et l'action ne sont pas dans la maquette (à
+  dessiner), ils suivent la référence fournie.
 
 - **Accès par routes API + TanStack Query** (cf. `api-et-requetes.md`) : `GET /api/v1/clients`
   (liste), `GET` / `PATCH` / `DELETE /api/v1/client/[id]` (`DELETE` → `204`), `POST
-  /api/v1/client`, `DELETE /api/v1/clients` `{ ids }` (→ `200 { success, fail }`).
+  /api/v1/client`, `DELETE /api/v1/clients` `{ ids }` (→ `200 { success, fail }`), `POST
+  /api/v1/clients/death` `{ ids, isDead }` (→ `200 { success, fail }`).
 - **Hooks de la page** (`app/(private)/(gestions)/(agence)/clients/hooks/`) :
   `useFetchClientCollection(query?)`, `useFetchClient(id)`, `useClientMutation()` →
-  `{ create, update, remove, removeMany }`. Chaque mutation invalide les lectures qu'elle touche
+  `{ create, update, remove, removeMany, declareDeath }`. Chaque mutation invalide les lectures qu'elle touche
   et notifie par un toast de `@/lib/toaster` (textes : `constants/client.ts`). Une fiche
   supprimée est oubliée du cache, pas rechargée. `removeMany` : toast de réussite si tout est
   supprimé, d'erreur si rien ne l'est, d'avertissement (avec les raisons) entre les deux.
 - **Liste en texte** : la query string arrive en texte ; le schéma de liste accepte les nombres
   et booléens typés comme leur écriture en texte (`page=2`, `isDead=false`) et refuse le reste
   (400).
+
+- **Page Clients = « BO Clients V4 - Cards »** (`ntHuv`, relevé dans `maquette/decisions/bo-clients.md`),
+  branche `feat/clients-page`. Barre d'outils : recherche, « Sélectionner », « Ajouter » (le seul
+  bouton or plein). Cartes **horizontales**, trois par ligne : médaillon d'initiales (or, ou gris si
+  décédé), « Prénom Nom », pastille Actif / Décédé, téléphone et « N contrats ». Pas de menu sur la
+  carte. **Filtre d'état** (18/10/2026, absent de la maquette, à y dessiner) : un menu « Tous / Actif /
+  Décédé » à droite de la recherche (`MenuSelect`, `?isDead=` : absent, `false`, `true`) ; il ramène à
+  la page 1, vide la sélection et se combine avec la recherche ; sans résultat, « Aucun résultat » et
+  « Effacer les filtres » (recherche et état). Pagination : « Éléments par page » (15, 30 ou 60) et « Page 1 sur N » avec
+  première, précédente, suivante, dernière. Liste triée par nom de A à Z ; état dans l'URL (`page`,
+  `pageSize`, `search`, `isDead`).
+- **Une carte mène à la fiche** (`/clients/[id]`, cf. ci-dessous) ; « Modifier » et « Supprimer » un
+  seul client sont sur la fiche. Sur la liste : « Ajouter » ouvre une fenêtre de formulaire,
+  « Sélectionner » active le **mode sélection** (les cartes se cochent, « Annuler » en sort ; « Ajouter » est
+  alors remplacé par « Tout sélectionner », qui coche la page affichée et devient « Tout désélectionner ») et la
+  barre d'actions « Supprimer la sélection » ouvre une confirmation unique (un client ou
+  plusieurs). Boutons masqués selon les permissions (`abilities`, calculé par `page.tsx`).
+- **Les deux fenêtres passent par le `ModalProvider` de l'app** (cf. `modales.md`) : la page les
+  ouvre avec `useModalController().open(…)`, sans état local. Formulaire : `ClientFormModal`
+  (`FormModalContent` + `ClientForm`), en `lg`, sans fermeture par un clic à côté. Suppression :
+  `DeleteClientsModal` (`ConfirmModalContent`, `tone="destructive"`), en `md` avec
+  `role: "alertdialog"`. Les deux se verrouillent pendant l'envoi.
+- **Nombre de contrats** : `Client.contractCount`, **facultatif**. Il viendra de la feature
+  `sale-locations` ; absent, la carte ne parle pas de contrats. Les données fictives le fournissent.
+- **Nombre de documents** (18/10/2026) : `Client.documentCount`, **facultatif** comme `contractCount`. Il
+  viendra de la feature `storage/` (les fichiers d'un client) ; absent, la carte n'en parle pas. Le mock
+  le fournit (Drake : 4, comme les quatre cartes de la maquette « Documents »). **La carte** a trois
+  lignes (maquette `ntHuv`) : « Prénom Nom » et pastille, le **téléphone seul**, puis « N contrats •
+  N documents » (icônes `file-text` et `folder`). Sous `sm`, tout s'empile et le « • » disparaît.
+  Écart connu : l'onglet Documents de la fiche affiche toujours un état vide, alors que la carte dit
+  « 4 documents » ; la liste des documents viendra avec `storage/`. Le bouton or **« Ajouter un
+  fichier »** de la maquette (`o4kbD`) est en place, à droite du titre de l'onglet Documents (visible si
+  `canUpdate`) : **il ne fait rien pour l'instant**, l'envoi (Uppy, puis `storage/`) s'y branchera.
+- **Fiche client = « BO Client Détail V4 - Bento »** (`G5XW7D`, relevée dans
+  `maquette/decisions/bo-clients.md`), sur données fictives. À gauche la **carte profil** (médaillon
+  de 96 px, nom, pastille, tuiles Nom / Prénom / Téléphone, « Modifier » et « Supprimer ») ; à droite
+  les **onglets** Contrats et Documents (`?view=contracts|documents`), et sous Contrats une barre
+  (recherche, type de contrat, tri par date de création, statut) et une **grille bento** de cartes de
+  contrat (rangées alternant une carte large et une carte de 280 px), paginée (5, 10 ou 20 par page). « Modifier » ouvre
+  `ClientFormModal` (avatar d'initiales dans l'en-tête), « Supprimer » `DeleteClientsModal` puis ramène
+  à la liste ; boutons masqués selon `canUpdate` / `canDelete`. Un client introuvable affiche un
+  message et le retour à la liste. Le **titre de la topbar est le nom du client**, avec « Fiche client »
+  en sous-titre et le fil d'Ariane « Agence Immobilière › Clients › nom » (`usePageHeader`, cf.
+  `layout-back-office.md`).
+- **Contrats d'un client (fictifs)** : le modèle (`ClientContract` : type, statut, bien, employé,
+  montant, date, clé, facture) est celui de la fiche ; les contrats viendront de `sale-locations`.
+  `mocks/client-contracts.mock.ts` en génère autant que le `contractCount` de la carte du client (la
+  fiche et la liste disent la même chose), sans hasard ; un contrat sur quatre est une vente, un sur
+  cinq un contrat prestige. L'onglet Documents affiche un état vide (pas de stockage de fichiers).
+- **État d'URL de la fiche** (`use-client-contracts-list.ts`) : `view` (`contracts` par défaut,
+  `documents`), `kind` (`location|sale|prestige`, absent = tous), `status` (`inProgress|done|cancelled`,
+  absent = tous ; `signed` et `pending` existent sur les cartes mais ne se filtrent pas),
+  `orderDirection` (`desc` par défaut = récents d'abord, `asc`), `page`, `pageSize`, `search`. Le
+  paramètre s'appelait `onglet` (changé en `view`, 18/10/2026) ; les anciens liens `?onglet=…` sont
+  ignorés. Changer d'onglet repart d'une liste neuve (ni filtre, ni recherche, tri par défaut) ;
+  changer un filtre ou le tri ramène en page 1. Une recherche ou un statut sans résultat : « Aucun
+  résultat » et « Effacer les filtres » (recherche, type et statut) ; un type seul sans contrat :
+  l'état vide du type (« Aucune vente »). Un statut « Annulé » a été ajouté au modèle (pastille
+  contourée) pour le filtre.
+- **Page branchée sur l'API réelle (18/10/2026)** : `services/clients.api.ts` appelle les routes
+  `/api/v1/client…` (`features/clients`, base PostgreSQL). Liste, fiche, **ajout**, modification et
+  **suppression** (simple et multiple) passent tous par la base : la liste et la fiche devaient suivre
+  l'ajout et la suppression, sans quoi un client créé n'apparaît pas et un client fictif ne se supprime
+  pas (ses ids n'existent pas en base). Vérifié contre la base de dev (script jetable sur les
+  repositories) : création (id UUID, téléphone `null`), recherche, suppression douce simple et
+  multiple (un id inconnu ou déjà supprimé n'est pas compté), suppressions filtrées des lectures.
+- **Mock conservé** : `mocks/clients.mock.ts` (40 clients, mêmes schémas de validation et mêmes
+  erreurs que l'API) reste pour travailler sans base et pour les tests. `USE_CLIENTS_MOCK` vient de
+  `NEXT_PUBLIC_USE_CLIENTS_MOCK=true` (absent : API réelle) ; `vitest.setup.ts` le pose, sauf
+  `clients-api.test.ts`, qui vise la voie réseau. Supprimer `mocks/` et les `if` d'`api.ts` demandera
+  de réécrire les tests de la page sur un `fetch` simulé.
+- **Contrats et documents restent fictifs** : un client de la base n'a ni `contractCount` ni
+  `documentCount` (la carte n'en parle pas) et sa fiche n'a aucun contrat fictif (état vide) ; les
+  contrats viendront de `sale-locations`, les documents de `storage/`.
+- **Animations d'apparition (Motion)** : entrée en cascade de la page (`Reveal`), de chaque carte
+  (fondu + glissement décalé), des champs du formulaire.
 
 ## Pourquoi
 
@@ -75,8 +170,18 @@ Schéma, service, routes API et hooks en place, page Clients à faire · 17/10/2
 - `database/drizzle/schemas/clients.ts` ; migration `0005_clients.sql`.
 - `features/clients/` (`dto`, `entities`, `repositories`, `services.ts`, `tests`).
 - `app/api/v1/(clients)/` : `clients/route.ts`, `client/route.ts`, `client/[id]/route.ts`, `tests/`.
-- `app/(private)/(gestions)/(agence)/clients/` : `services/clients.api.ts`, `clients.queries.ts`,
-  `hooks/`, `types/`, `tests/`. Textes : `constants/client.ts`.
+- `app/(private)/(gestions)/(agence)/clients/` : `page.tsx`, `components/` (`card/`, `form/`,
+  `modal/`, `selection-actions/`), `hooks/`, `services/` (`clients.api.ts`, `clients.queries.ts`,
+  `clients.utils.ts`, `clients.abilities.ts` pour les droits côté serveur), `mocks/`, `types/`,
+  `tests/`. Textes : `constants/client.ts`.
+- `app/(private)/(gestions)/(agence)/clients/[id]/` : la fiche (`page.tsx`, `components/` avec `card/`
+  et les onglets, `hooks/`, `services/client-contracts.*`, `mocks/client-contracts.mock.ts`,
+  `types/contract.ts`, `tests/`). Textes : `constants/client-contract.ts`.
+- Partagé : `components/shared/Inputs/search-field.tsx`, `components/shared/Inputs/menu-select.tsx` (le menu des barres d'outils : filtre d'état de la liste, type, tri et statut de la fiche) et `components/shared/ListStates/` (erreur et
+  vide des listes, aussi utilisés par la fiche), `components/shared/DashboardLayout/` (`usePageHeader`), `components/shared/pagination/`, `components/shared/selection-action-bar/`,
+  `components/shared/Modals/` (cf. `modales.md`), `hooks/use-selection.ts`,
+  `hooks/use-debounced-value.ts` (promu depuis « Mon profil »), `hooks/use-modal-controller.ts`,
+  `hooks/use-modal-lock.ts`, `constants/list.ts`, `constants/modal.ts`.
 - `features/roles/entities/permissions.ts` : ressource `client`.
 - `core/params.ts` : `paginationSchema`, `integerParam`, `booleanParam`, `Paginated`,
   `paginatedSchema`, `toPaginated`. `lib/phone.ts` : format du téléphone, partagé avec
@@ -96,10 +201,24 @@ Schéma, service, routes API et hooks en place, page Clients à faire · 17/10/2
   (refuser avec une `reason` dans `fail` / un `Conflict`, ou conserver le lien vers un client
   supprimé comme pour un compte archivé).
 - **Doublons** : aucune unicité (téléphone, nom + prénom) pour l'instant.
-- **Page Clients** : tableau (TanStack Table v9, mode serveur, état dans l'URL avec nuqs),
-  fiche, formulaire, modales, actions de sélection. Le hook `use-clients-table` et les briques
-  partagées du tableau (`use-data-table`, `components/shared/data-table/`) n'existent pas
-  encore : à créer avec la page.
+- **Fiche client : onglets Contrats / Documents (maquette et app, 18/10/2026).** Avant : Locations,
+  Ventes, Mandat perquisition, Prestige. Sous Contrats, à côté de la recherche : trois menus, **type de
+  contrat** (Tous, Locations, Ventes, Prestiges), **tri par date de création** et **statut** (Tous, En
+  cours, Terminé, Annulé). Documents reprend la vue fichiers (`o4kbD`). Reste à définir avec
+  `sale-locations` : le type de contrat « prestige » et le statut « annulé », que la feature ne
+  connaît pas encore (le mock les porte).
+- **Fiche client** : le client vient de la base ; contrats et documents sont fictifs. Reste à brancher les contrats sur `sale-locations`
+  (route, filtre par client) et les onglets de fichiers sur la feature de stockage (`storage/`) ; la
+  maquette mêle une « Vente » à l'onglet Locations et compte 4 cartes pour un client de « 3 contrats »
+  (choix de l'app : l'onglet filtre sur le type, le nombre suit la liste, cf. `bo-clients.md`). Le
+  montant s'affiche sans devise (la maquette n'en montre pas).
+- **Mode sélection : l'app s'écarte de la maquette.** La frame « Sélection active » (`VzbTt`) existe :
+  une barre de sélection dans le flux (« 2 clients sélectionnés », Exporter / Supprimer / Annuler), des
+  cases à gauche des cartes, « Sélectionner » en or léger. L'app a une `ActionBar` flottante et un
+  « Annuler » dans la barre d'outils (déduits quand la frame n'avait pas été vue). À aligner :
+  relevé dans `maquette/decisions/bo-clients.md`.
+- **Ordre des cartes** : celui de la maquette n'est pas alphabétique ; la liste trie par nom.
+- **Origine du nombre de contrats** : à brancher sur `sale-locations` (ventes + locations du client).
 - **Sécurité des routes** : seules les permissions du service protègent les routes ; `proxy.ts`
   ne couvre que `/dashboard/*`, pas `/api/v1/*`. Sans session ni permission, le service répond
   401 / 403.

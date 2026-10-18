@@ -33,6 +33,13 @@ export const ClientSchema = z.object({
   phone: z.string(),
   gender: z.enum(CLIENT_GENDERS),
   isDead: z.boolean(),
+  // Nombre de contrats (ventes et locations) du client, affiché sur sa carte. Facultatif : il
+  // viendra de la feature `sale-locations`, qui n'existe pas encore ; absent, la carte n'en parle pas.
+  contractCount: z.number().int().nonnegative().optional(),
+  // Nombre de documents du client, affiché sur sa carte. Facultatif comme `contractCount` : il
+  // viendra de la feature `storage/`, qui n'a pas encore de lien avec les clients ; absent, la
+  // carte n'en parle pas.
+  documentCount: z.number().int().nonnegative().optional(),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),
 })
@@ -40,19 +47,21 @@ export const ClientSchema = z.object({
 export type Client = z.infer<typeof ClientSchema>
 
 // Réponses de l'API que le front valide : la page de clients de `GET /clients` et le résultat
-// de la suppression multiple.
+// d'une action sur plusieurs clients.
 export const ClientCollectionSchema = paginatedSchema(ClientSchema)
 
-// Suppression multiple, client par client : les ids supprimés, et pour chaque échec son id et
-// sa raison (un message écrit pour l'utilisateur).
-export const DeleteManyClientsResultSchema = z.object({
+// Action sur plusieurs clients (suppression, déclaration de décès), client par client : les ids
+// traités, et pour chaque échec son id et sa raison (un message écrit pour l'utilisateur).
+export const ManyClientsResultSchema = z.object({
   success: z.array(z.string()),
   fail: z.array(z.object({ id: z.string(), reason: z.string() })),
 })
 
-export type DeleteManyClientsResult = z.infer<
-  typeof DeleteManyClientsResultSchema
->
+export type ManyClientsResult = z.infer<typeof ManyClientsResultSchema>
+
+// Le résultat de la suppression multiple.
+export const DeleteManyClientsResultSchema = ManyClientsResultSchema
+export type DeleteManyClientsResult = ManyClientsResult
 
 export const clientIdSchema = z.string().trim().min(1, "Client introuvable.")
 
@@ -97,6 +106,8 @@ export const createClientSchema = z.object({
 })
 
 export type CreateClientDto = z.input<typeof createClientSchema>
+// La valeur validée : téléphone et `isDead` toujours présents.
+export type CreateClient = z.infer<typeof createClientSchema>
 
 // Modification partielle : seuls les champs envoyés changent (basculer `isDead` ne demande
 // pas de renvoyer toute la fiche). Au moins un champ est exigé.
@@ -123,16 +134,28 @@ export const listClientsSchema = paginationSchema.extend({
 export type ListClientsDto = z.input<typeof listClientsSchema>
 export type ListClientsQuery = z.infer<typeof listClientsSchema>
 
-export const deleteManyClientsSchema = z.object({
-  ids: z
-    .array(clientIdSchema)
-    .min(1, "Sélectionnez au moins un client.")
-    .max(
-      DELETE_MANY_CLIENTS_MAX,
-      `Pas plus de ${DELETE_MANY_CLIENTS_MAX} clients à la fois.`
-    )
-    // Un identifiant coché deux fois ne compte qu'une fois.
-    .transform((ids) => [...new Set(ids)]),
-})
+// La sélection d'une action multiple : 1 à `DELETE_MANY_CLIENTS_MAX` identifiants.
+const clientIdsSchema = z
+  .array(clientIdSchema)
+  .min(1, "Sélectionnez au moins un client.")
+  .max(
+    DELETE_MANY_CLIENTS_MAX,
+    `Pas plus de ${DELETE_MANY_CLIENTS_MAX} clients à la fois.`
+  )
+  // Un identifiant coché deux fois ne compte qu'une fois.
+  .transform((ids) => [...new Set(ids)])
+
+export const deleteManyClientsSchema = z.object({ ids: clientIdsSchema })
 
 export type DeleteManyClientsDto = z.input<typeof deleteManyClientsSchema>
+
+// Déclaration de décès : `isDead` à `true` déclare le décès, à `false` le retire. Même sélection
+// que la suppression multiple ; l'état demandé est obligatoire (il ne se devine pas).
+export const declareDeathManyClientsSchema = z.object({
+  ids: clientIdsSchema,
+  isDead: z.boolean("Indiquez l'état du décès."),
+})
+
+export type DeclareDeathManyClientsDto = z.input<
+  typeof declareDeathManyClientsSchema
+>

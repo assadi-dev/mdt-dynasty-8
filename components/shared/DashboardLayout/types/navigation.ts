@@ -40,3 +40,12 @@ export type ShellUser = {
   roleName: string | null
   permissions: Permission[]
 }
+
+// Ce qu'une page fournit au bandeau de titre quand le titre dépend d'une donnée chargée (la fiche
+// d'un client : son nom). Sans lui, la topbar tire titre et fil d'Ariane de la route
+// (`getBreadcrumb`). `parentHref` rend la page parente cliquable dans le fil d'Ariane.
+export type PageHeader = {
+  title: string
+  subtitle?: string
+  parentHref?: string
+}
