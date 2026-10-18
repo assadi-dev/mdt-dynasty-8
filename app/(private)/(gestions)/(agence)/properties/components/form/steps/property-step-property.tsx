@@ -143,7 +143,7 @@ export function PropertyStepProperty({
           required
           {...BO_COMBOBOX}
         />
-        {/* Ajoutée à la demande, absente de la maquette : facultative, une croix l'efface. */}
+        {/* Ajoutée à la demande, absente de la maquette : obligatoire comme le type. */}
         <ComboboxField
           control={control}
           name="categoryId"
@@ -152,7 +152,7 @@ export function PropertyStepProperty({
           emptyText={PROPERTY.form.optionsEmpty}
           options={categoryOptions}
           disabled={isOptionsPending}
-          clearable
+          required
           {...BO_COMBOBOX}
         />
       </div>

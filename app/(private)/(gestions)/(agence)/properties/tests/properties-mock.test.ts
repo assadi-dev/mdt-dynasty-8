@@ -18,6 +18,7 @@ const LOFT = "mock-property-002"
 const NEW_PROPERTY: CreatePropertyDto = {
   name: "Studio Del Perro",
   typeId: mockTypeId(0),
+  categoryId: mockCategoryId(0),
   summary: "Studio avec vue sur la plage",
   address: "12 Del Perro Beach, Del Perro",
   commercialMode: "rental",
@@ -61,6 +62,7 @@ describe("PropertiesMock", () => {
 
     expect(created).toMatchObject({
       name: "Studio Del Perro",
+      categoryId: mockCategoryId(0),
       rentalPrice: 180,
       sellingPrice: null,
       isFurnished: false,
@@ -85,29 +87,31 @@ describe("PropertiesMock", () => {
     ).rejects.toBeInstanceOf(BadRequest)
   })
 
-  test("create : la catégorie est facultative, mais une catégorie inconnue est refusée", async () => {
-    expect((await PropertiesMock.create(NEW_PROPERTY)).categoryId).toBe("")
-    const known = await PropertiesMock.create({
-      ...NEW_PROPERTY,
-      categoryId: mockCategoryId(1),
-    })
-    expect(known.categoryId).toBe(mockCategoryId(1))
-
+  test("create : la catégorie est obligatoire, et une catégorie inconnue est refusée", async () => {
+    await expect(
+      PropertiesMock.create({ ...NEW_PROPERTY, categoryId: "" })
+    ).rejects.toBeInstanceOf(ValidationError)
     await expect(
       PropertiesMock.create({ ...NEW_PROPERTY, categoryId: "inconnue" })
     ).rejects.toBeInstanceOf(BadRequest)
+
+    const created = await PropertiesMock.create({
+      ...NEW_PROPERTY,
+      categoryId: mockCategoryId(1),
+    })
+    expect(created.categoryId).toBe(mockCategoryId(1))
   })
 
-  test("update peut changer ou retirer la catégorie, et refuse une catégorie inconnue", async () => {
+  test("update peut changer la catégorie, refuse de la vider et refuse une catégorie inconnue", async () => {
     expect((await PropertiesMock.get(VILLA)).categoryId).toBe(mockCategoryId(2))
 
     expect(
       (await PropertiesMock.update(VILLA, { categoryId: mockCategoryId(0) }))
         .categoryId
     ).toBe(mockCategoryId(0))
-    expect(
-      (await PropertiesMock.update(VILLA, { categoryId: "" })).categoryId
-    ).toBe("")
+    await expect(
+      PropertiesMock.update(VILLA, { categoryId: "" })
+    ).rejects.toBeInstanceOf(ValidationError)
     await expect(
       PropertiesMock.update(VILLA, { categoryId: "inconnue" })
     ).rejects.toBeInstanceOf(BadRequest)

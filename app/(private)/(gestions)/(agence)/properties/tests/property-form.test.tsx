@@ -66,18 +66,24 @@ function click(element: HTMLElement) {
   fireEvent.click(element)
 }
 
-// Remplit les champs obligatoires de l'étape 1.
-async function fillStepOne() {
-  fireEvent.change(screen.getByRole("textbox", { name: "Nom du bien" }), {
-    target: { value: "Studio Del Perro" },
-  })
-  const type = screen.getByRole("combobox", { name: "Type de propriété" })
-  await waitFor(() => expect(type).toBeEnabled())
-  click(type)
-  click(await screen.findByRole("option", { name: "Garage" }))
+// Choisit une option dans un combobox (type, catégorie) et attend que la liste soit refermée.
+async function chooseOption(field: string, option: string) {
+  const input = screen.getByRole("combobox", { name: field })
+  await waitFor(() => expect(input).toBeEnabled())
+  click(input)
+  click(await screen.findByRole("option", { name: option }))
   await waitFor(() =>
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument()
   )
+}
+
+// Remplit les champs obligatoires de l'étape 1 : nom, type, catégorie, accroche.
+async function fillStepOne({ category = true } = {}) {
+  fireEvent.change(screen.getByRole("textbox", { name: "Nom du bien" }), {
+    target: { value: "Studio Del Perro" },
+  })
+  await chooseOption("Type de propriété", "Garage")
+  if (category) await chooseOption("Catégorie", "Commercial")
   fireEvent.change(screen.getByRole("textbox", { name: "Accroche" }), {
     target: { value: "Studio avec vue sur la plage" },
   })
@@ -164,6 +170,9 @@ describe("création : l'étape 1 « Le bien »", () => {
       within(step).getByRole("combobox", { name: "Type de propriété" })
     ).toBeInTheDocument()
     expect(
+      within(step).getByRole("combobox", { name: "Catégorie" })
+    ).toBeInTheDocument()
+    expect(
       within(step).getByRole("textbox", { name: "Accroche" })
     ).toBeInTheDocument()
     expect(
@@ -188,6 +197,7 @@ describe("création : l'étape 1 « Le bien »", () => {
     expect(
       screen.getByText("Choisissez un type de propriété.")
     ).toBeInTheDocument()
+    expect(screen.getByText("Choisissez une catégorie.")).toBeInTheDocument()
     expect(
       screen.getByText("Saisissez l'accroche du bien.")
     ).toBeInTheDocument()
@@ -260,31 +270,33 @@ describe("création : l'étape 1 « Le bien »", () => {
     )
   })
 
-  test("la catégorie, facultative, ne bloque pas « Continuer » et se garde en revenant en arrière", async () => {
+  test("le type et la catégorie choisis se gardent en revenant en arrière", async () => {
     setup()
     await fillStepOne()
-    const category = screen.getByRole("combobox", { name: "Catégorie" })
-    click(category)
-    click(await screen.findByRole("option", { name: "Commercial" }))
-    await waitFor(() => expect(category).toHaveValue("Commercial"))
 
     await next()
     await waitFor(() => expect(currentStep()).toBe("Adresse et localisation"))
     fireEvent.click(button("Précédent"))
     await waitFor(() => expect(currentStep()).toBe("Le bien"))
 
+    expect(
+      screen.getByRole("combobox", { name: "Type de propriété" })
+    ).toHaveValue("Garage")
     expect(screen.getByRole("combobox", { name: "Catégorie" })).toHaveValue(
       "Commercial"
     )
   })
 
-  test("sans catégorie, l'étape passe aussi", async () => {
+  test("sans catégorie, « Continuer » est refusé et signale la catégorie", async () => {
     setup()
-    await fillStepOne()
+    await fillStepOne({ category: false })
 
     await next()
 
-    await waitFor(() => expect(currentStep()).toBe("Adresse et localisation"))
+    expect(
+      await screen.findByText("Choisissez une catégorie.")
+    ).toBeInTheDocument()
+    expect(currentStep()).toBe("Le bien")
   })
 
   test("« Avec coffre » sans capacité bloque l'étape et signale la capacité", async () => {

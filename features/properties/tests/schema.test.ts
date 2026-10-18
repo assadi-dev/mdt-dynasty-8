@@ -21,6 +21,7 @@ const PHOTO = { id: "photo-1", name: "facade.jpg", url: "blob:facade" }
 const VALID: CreatePropertyDto = {
   name: "Villa Vespucci Beach",
   typeId: "type-1",
+  categoryId: "category-1",
   summary: "Villa pieds dans l'eau, vue sur la baie",
   address: "4 Vespucci Boulevard, Del Perro",
   commercialMode: "rental",
@@ -47,7 +48,6 @@ describe("createPropertySchema", () => {
   test("accepte le strict nécessaire et pose les défauts", () => {
     expect(createPropertySchema.parse(VALID)).toEqual({
       ...VALID,
-      categoryId: "",
       description: "",
       isFurnished: false,
       storageType: "none",
@@ -59,16 +59,17 @@ describe("createPropertySchema", () => {
     })
   })
 
-  test("la catégorie est facultative : vide ou absente, le bien passe ; renseignée, elle est gardée", () => {
-    expect(createPropertySchema.parse(VALID).categoryId).toBe("")
+  test("la catégorie est obligatoire, comme le type : absente ou vide, elle est refusée", () => {
     expect(
-      createPropertySchema.parse(withFields({ categoryId: "" })).categoryId
-    ).toBe("")
+      errorsOf(withFields({ categoryId: undefined }), "categoryId")
+    ).toHaveLength(1)
+    expect(errorsOf(withFields({ categoryId: "" }), "categoryId")).toEqual([
+      "Choisissez une catégorie.",
+    ])
     expect(
       createPropertySchema.parse(withFields({ categoryId: " cat-1 " }))
         .categoryId
     ).toBe("cat-1")
-    expect(errorsOf(withFields({ categoryId: "" }), "categoryId")).toEqual([])
   })
 
   test("rogne les espaces autour des textes", () => {
@@ -92,6 +93,7 @@ describe("createPropertySchema", () => {
   test.each([
     ["name", "   ", "Saisissez le nom du bien."],
     ["typeId", "", "Choisissez un type de propriété."],
+    ["categoryId", "  ", "Choisissez une catégorie."],
     ["summary", "", "Saisissez l'accroche du bien."],
     ["address", "", "Saisissez l'adresse du bien."],
     ["photos", [], "Ajoutez au moins une photo."],

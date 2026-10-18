@@ -55,14 +55,15 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes et étape 1
   option), `BO_*` dans `bo-field.ts` (champs de 40 px sur `lux-ink`) ; `InputField` gagne `required`,
   `hint` et `labelAddon`, `SelectField` gagne `required`, `SwitchField` et l'interrupteur shadcn une
   taille `lg` (44 × 26, celle de la maquette).
-- **Type de propriété et catégorie : deux combobox** (décision du 18/10/2026). Le type est
-  obligatoire, la **catégorie** (`property_categories`) est un champ **ajouté à la demande, absent de
-  la maquette** : facultative, une croix l'efface (`""` = aucune). Ce sont des `ComboboxField` : on
-  tape pour filtrer la liste (sans tenir compte de la casse ni des accents), « Aucun résultat » si rien
-  ne correspond. Elle est posée sur la ligne du dessous, sous le nom, dans la même grille à deux
+- **Type de propriété et catégorie : deux combobox obligatoires** (décision du 18/10/2026). La
+  **catégorie** (`property_categories`) est un champ **ajouté à la demande, absent de la maquette** ;
+  comme le type, elle est obligatoire (« Choisissez une catégorie. ») et sans croix pour la vider. Ce
+  sont des `ComboboxField` : on tape pour filtrer la liste (sans tenir compte de la casse ni des
+  accents), « Aucun résultat » si rien ne correspond. La liste « Avant publication » (« Nom, type et
+  accroche ») attend donc aussi la catégorie. Elle est posée sur la ligne du dessous, sous le nom, dans la même grille à deux
   colonnes (la maquette n'a que Nom / Type sur cette ligne).
 - **Modèle de données** (`features/properties/dto/schema.ts`, relevé de la spec de la maquette) : nom,
-  type de propriété (`property_types`), catégorie facultative (`property_categories`), accroche (50 caractères
+  type de propriété (`property_types`), catégorie (`property_categories`, obligatoire), accroche (50 caractères
   au plus), meublé, coffre (`none | onRequest | chest` + capacité en kg), description, adresse,
   coordonnées X / Y (facultatives, les deux ou aucune), mode de commercialisation
   (`rental | sale | both`) et prix selon le mode, disponible, photos (au moins une, la première est la
@@ -119,7 +120,7 @@ l'astérisque 3 px (3). Écarts restants : la carte du formulaire fait 643 px de
 - **Listes de choix et permissions** : elles appellent `GET /property-types` et
   `GET /property-categories`, qui exigent `property-type:read` et `property-category:read`. Un rôle
   qui a `property:create` sans ces droits verrait des listes vides.
-- **Catégorie** : placement (sous le nom, à gauche) à confirmer, et facultative ou obligatoire ?
-  Facultative par défaut, faute de précision.
+- **Catégorie** : placement (sous le nom, à gauche, la moitié droite de la ligne reste vide) à
+  confirmer.
 - **À trancher avec la maquette** : les six points de `maquette/decisions/bo-ajouter-bien.md`.
 - **Quitter sans enregistrer** : aucune garde sur la navigation.

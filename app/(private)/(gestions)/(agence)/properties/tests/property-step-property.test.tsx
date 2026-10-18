@@ -120,19 +120,18 @@ describe("PropertyStepProperty : les champs", () => {
     ).toEqual(["Identité", "Caractéristiques", "Description"])
   })
 
-  test("nom, type et accroche sont obligatoires : astérisque et `aria-required`", () => {
+  test("nom, type, catégorie et accroche sont obligatoires : astérisque et `aria-required`", () => {
     render(<Harness />)
 
-    for (const field of [nameField(), typeField(), summaryField()]) {
+    for (const field of [
+      nameField(),
+      typeField(),
+      categoryField(),
+      summaryField(),
+    ]) {
       expect(field).toHaveAttribute("aria-required", "true")
     }
-    expect(screen.getAllByText("*")).toHaveLength(3)
-  })
-
-  test("la catégorie est facultative : ni astérisque ni `aria-required`", () => {
-    render(<Harness />)
-
-    expect(categoryField()).not.toHaveAttribute("aria-required")
+    expect(screen.getAllByText("*")).toHaveLength(4)
   })
 
   test("les champs partent vides pour un nouveau bien", () => {
@@ -255,41 +254,14 @@ describe("PropertyStepProperty : les combobox (type de propriété, catégorie)"
     expect(categoryField()).toHaveValue("Commercial")
   })
 
-  test("la catégorie s'efface par la croix : la valeur revient à vide", async () => {
-    render(<Harness values={{ categoryId: "cat-prestige" }} />)
-    expect(categoryField()).toHaveValue("Prestige")
+  test("le type et la catégorie sont obligatoires : pas de croix pour les vider", () => {
+    render(
+      <Harness values={{ typeId: "type-garage", categoryId: "cat-prestige" }} />
+    )
 
-    click(document.querySelector('[data-slot="combobox-clear"]') as HTMLElement)
-
-    await waitFor(() => expect(categoryField()).toHaveValue(""))
-    expect(values().categoryId).toBe("")
-  })
-
-  test("le type n'a pas de croix : il est obligatoire", () => {
-    render(<Harness values={{ typeId: "type-garage" }} />)
-
-    // Une seule croix sur la page : celle de la catégorie (absente tant qu'elle est vide).
     expect(
       document.querySelectorAll('[data-slot="combobox-clear"]')
     ).toHaveLength(0)
-  })
-
-  test("la catégorie reste facultative à la validation", async () => {
-    render(
-      <Harness
-        values={{
-          name: "Loft",
-          typeId: "type-apartment",
-          summary: "Grand loft lumineux",
-        }}
-      />
-    )
-
-    validate()
-
-    await waitFor(() =>
-      expect(screen.queryByText(/Saisissez|Choisissez/)).not.toBeInTheDocument()
-    )
   })
 })
 
@@ -390,7 +362,7 @@ describe("PropertyStepProperty : le coffre de stockage", () => {
 })
 
 describe("PropertyStepProperty : la validation de l'étape", () => {
-  test("valider à vide affiche les trois erreurs sous les champs obligatoires", async () => {
+  test("valider à vide affiche les quatre erreurs sous les champs obligatoires", async () => {
     render(<Harness />)
 
     validate()
@@ -401,6 +373,8 @@ describe("PropertyStepProperty : la validation de l'étape", () => {
     expect(
       screen.getByText("Choisissez un type de propriété.")
     ).toBeInTheDocument()
+    expect(screen.getByText("Choisissez une catégorie.")).toBeInTheDocument()
+    expect(categoryField()).toHaveAttribute("aria-invalid", "true")
     expect(
       screen.getByText("Saisissez l'accroche du bien.")
     ).toBeInTheDocument()
@@ -435,12 +409,13 @@ describe("PropertyStepProperty : la validation de l'étape", () => {
     ).toHaveAttribute("aria-invalid", "true")
   })
 
-  test("l'étape est valide une fois nom, type et accroche remplis (le coffre « aucun » n'exige rien)", async () => {
+  test("l'étape est valide une fois nom, type, catégorie et accroche remplis (le coffre « aucun » n'exige rien)", async () => {
     render(
       <Harness
         values={{
           name: "Loft",
           typeId: "type-apartment",
+          categoryId: "cat-residential",
           summary: "Grand loft lumineux",
         }}
       />

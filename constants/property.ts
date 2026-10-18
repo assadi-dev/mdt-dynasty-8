@@ -92,7 +92,7 @@ export const PROPERTY = {
     name: "Nom du bien",
     type: "Type de propriété",
     typePlaceholder: "Choisir un type",
-    // Absente de la maquette, ajoutée à la demande : facultative, la croix l'efface.
+    // Absente de la maquette, ajoutée à la demande : obligatoire comme le type.
     category: "Catégorie",
     categoryPlaceholder: "Choisir une catégorie",
     // La recherche d'un type ou d'une catégorie ne trouve rien.

@@ -92,6 +92,7 @@ const SEED: SeedProperty[] = [
   {
     name: "Garage Strawberry",
     typeId: mockTypeId(1),
+    categoryId: mockCategoryId(1),
     summary: "Garage double près de l'avenue",
     isFurnished: false,
     storageType: "none",
@@ -127,6 +128,7 @@ const SEED: SeedProperty[] = [
   {
     name: "Maison Grapeseed",
     typeId: mockTypeId(7),
+    categoryId: mockCategoryId(0),
     summary: "Petite maison de campagne à rénover",
     isFurnished: false,
     storageType: "none",
@@ -201,7 +203,7 @@ function checkReferences({
   if (!PropertyOptionsMock.hasType(typeId)) {
     throw new BadRequest("Type de propriété introuvable.")
   }
-  if (categoryId && !PropertyOptionsMock.hasCategory(categoryId)) {
+  if (!PropertyOptionsMock.hasCategory(categoryId)) {
     throw new BadRequest("Catégorie de bien introuvable.")
   }
 }
