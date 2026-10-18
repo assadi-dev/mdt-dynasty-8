@@ -3,7 +3,10 @@ import { describe, expect, test } from "vitest"
 
 import {
   createPropertySchema,
+  hasRentalPrice,
+  hasSellingPrice,
   PROPERTY_ADDRESS_MAX_LENGTH,
+  PROPERTY_COMMERCIAL_MODES,
   PROPERTY_COORDINATE_MAX,
   PROPERTY_DESCRIPTION_MAX_LENGTH,
   PROPERTY_NAME_MAX_LENGTH,
@@ -17,13 +20,14 @@ import {
 
 const PHOTO = { id: "photo-1", name: "facade.jpg", url: "blob:facade" }
 
-// Le strict nécessaire : les deux prix et une photo.
+// Le strict nécessaire : « location et vente » avec ses deux prix, et une photo.
 const VALID: CreatePropertyDto = {
   name: "Villa Vespucci Beach",
   typeId: "type-1",
   categoryId: "category-1",
   summary: "Villa pieds dans l'eau, vue sur la baie",
   address: "4 Vespucci Boulevard, Del Perro",
+  commercialMode: "both",
   rentalPrice: 250,
   sellingPrice: 30000,
   photos: [PHOTO],
@@ -180,9 +184,13 @@ describe("createPropertySchema", () => {
     })
   })
 
-  describe("prix et mise en ligne", () => {
-    test("tout bien a un prix de location ET un prix de vente, chacun sous son champ", () => {
-      const value = withFields({ rentalPrice: null, sellingPrice: null })
+  describe("mode de commercialisation, prix et mise en ligne", () => {
+    test("« location et vente » demande les deux prix, chacun sous son champ", () => {
+      const value = withFields({
+        commercialMode: "both",
+        rentalPrice: null,
+        sellingPrice: null,
+      })
 
       expect(errorsOf(value, "rentalPrice")).toEqual([
         "Saisissez le prix de location.",
@@ -192,23 +200,94 @@ describe("createPropertySchema", () => {
       ])
     })
 
-    test("un seul prix manquant n'est refusé que sous son champ", () => {
-      expect(
-        errorsOf(withFields({ rentalPrice: null }), "sellingPrice")
-      ).toEqual([])
-      expect(
-        errorsOf(withFields({ sellingPrice: null }), "rentalPrice")
-      ).toEqual([])
-      expect(
-        errorsOf(withFields({ sellingPrice: null }), "sellingPrice")
-      ).toEqual(["Saisissez le prix de vente."])
+    test("« location » ne demande que le loyer : le prix de vente part à 0", () => {
+      const parsed = createPropertySchema.parse(
+        withFields({
+          commercialMode: "rental",
+          rentalPrice: 250,
+          sellingPrice: 30000,
+        })
+      )
+
+      expect(parsed).toMatchObject({ rentalPrice: 250, sellingPrice: 0 })
     })
 
-    test("les deux prix sont gardés tels quels", () => {
-      expect(createPropertySchema.parse(VALID)).toMatchObject({
-        rentalPrice: 250,
-        sellingPrice: 30000,
-      })
+    test("« vente » ne demande que le prix de vente : le loyer part à 0", () => {
+      const parsed = createPropertySchema.parse(
+        withFields({
+          commercialMode: "sale",
+          rentalPrice: 250,
+          sellingPrice: 30000,
+        })
+      )
+
+      expect(parsed).toMatchObject({ rentalPrice: 0, sellingPrice: 30000 })
+    })
+
+    test("un prix hors du mode n'est pas exigé : absent ou vide, il part à 0", () => {
+      const sale = createPropertySchema.parse(
+        withFields({ commercialMode: "sale", rentalPrice: null })
+      )
+      expect(sale).toMatchObject({ rentalPrice: 0, sellingPrice: 30000 })
+
+      const rental = createPropertySchema.parse(
+        withFields({
+          commercialMode: "rental",
+          rentalPrice: 90,
+          sellingPrice: null,
+        })
+      )
+      expect(rental).toMatchObject({ rentalPrice: 90, sellingPrice: 0 })
+
+      // Le prix que le mode demande, lui, reste exigé.
+      expect(
+        errorsOf(
+          withFields({ commercialMode: "sale", sellingPrice: null }),
+          "sellingPrice"
+        )
+      ).toEqual(["Saisissez le prix de vente."])
+      expect(
+        errorsOf(
+          withFields({ commercialMode: "rental", rentalPrice: null }),
+          "rentalPrice"
+        )
+      ).toEqual(["Saisissez le prix de location."])
+    })
+
+    test("les deux prix enregistrés sont toujours des nombres, 0 pour « non concerné »", () => {
+      for (const [commercialMode, rentalPrice, sellingPrice] of [
+        ["rental", 250, 0],
+        ["sale", 0, 30000],
+        ["both", 250, 30000],
+      ] as const) {
+        const parsed = createPropertySchema.parse(
+          withFields({ commercialMode })
+        )
+
+        expect(parsed.rentalPrice).toBe(rentalPrice)
+        expect(parsed.sellingPrice).toBe(sellingPrice)
+      }
+    })
+
+    test("un prix à 0 est refusé quand le mode le demande, accepté sinon", () => {
+      expect(
+        errorsOf(
+          withFields({ commercialMode: "both", rentalPrice: 0 }),
+          "rentalPrice"
+        )
+      ).toEqual(["Le prix doit être supérieur à 0."])
+      expect(
+        errorsOf(
+          withFields({ commercialMode: "rental", sellingPrice: 0 }),
+          "sellingPrice"
+        )
+      ).toEqual([])
+      expect(
+        errorsOf(
+          withFields({ commercialMode: "sale", rentalPrice: 0 }),
+          "rentalPrice"
+        )
+      ).toEqual([])
     })
 
     test.each([
@@ -232,13 +311,27 @@ describe("createPropertySchema", () => {
       ).toEqual([])
     })
 
-    test("le mode de commercialisation n'existe plus : un `commercialMode` envoyé est ignoré", () => {
-      const parsed = createPropertySchema.parse(
-        withFields({ commercialMode: "sale" })
-      )
+    test("refuse un mode inconnu ou absent", () => {
+      expect(
+        errorsOf(withFields({ commercialMode: "gift" }), "commercialMode")
+      ).toEqual(["Choisissez un mode de commercialisation."])
+      expect(
+        errorsOf(withFields({ commercialMode: undefined }), "commercialMode")
+      ).toEqual(["Choisissez un mode de commercialisation."])
+    })
 
-      expect(parsed).not.toHaveProperty("commercialMode")
-      expect(parsed).toMatchObject({ rentalPrice: 250, sellingPrice: 30000 })
+    test("hasRentalPrice et hasSellingPrice disent quel prix le mode demande", () => {
+      expect(
+        PROPERTY_COMMERCIAL_MODES.map((mode) => [
+          mode,
+          hasRentalPrice(mode),
+          hasSellingPrice(mode),
+        ])
+      ).toEqual([
+        ["rental", true, false],
+        ["sale", false, true],
+        ["both", true, true],
+      ])
     })
 
     test("la mise en ligne et la disponibilité sont deux booléens indépendants, vrais par défaut", () => {

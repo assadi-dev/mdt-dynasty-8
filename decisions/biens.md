@@ -65,10 +65,12 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes, étapes 1 
 - **Modèle de données** (`features/properties/dto/schema.ts`, relevé de la spec de la maquette) : nom,
   type de propriété (`property_types`), catégorie (`property_categories`, obligatoire), accroche (50 caractères
   au plus), meublé, coffre (`none | onRequest | chest` + capacité en kg), description, adresse,
-  coordonnées X / Y (facultatives, les deux ou aucune), **prix de location et prix de vente (les deux
-  obligatoires)**, mise en ligne (`isOnline`), disponible (`isAvailable`), photos (au moins une, la
-  première est la couverture). Règles inter-champs : capacité exigée avec un coffre ; une capacité sans
-  coffre n'a plus de sens et est remise à `null`.
+  coordonnées X / Y (facultatives, les deux ou aucune), mode de commercialisation
+  (`rental | sale | both`) et **prix de location et de vente (toujours des nombres : 0 pour le prix que
+  le mode ne concerne pas)**, mise en ligne (`isOnline`), disponible (`isAvailable`), photos (au moins
+  une, la première est la couverture). Règles inter-champs : capacité exigée avec un coffre, prix
+  exigé (et supérieur à 0) selon le mode ; ce qui n'a plus de sens (capacité sans coffre, prix hors du
+  mode) est remis à `null` pour la capacité, à **0** pour le prix.
 - **Données simulées** (`mocks/properties.mock.ts`) : ni table, ni service, ni route API pour les
   biens. Le mock est **le comportement par défaut** ; `NEXT_PUBLIC_USE_PROPERTIES_MOCK=false` envoie
   les appels vers `/api/v1/property…` (qui n'existent pas encore). C'est l'inverse de `clients`, dont
@@ -133,27 +135,54 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes, étapes 1 
 
 ## Étape 3 — Commercialisation (18/10/2026)
 
-- **Maquette modifiée d'abord, à la demande** (`gnets`) : la section « Mode de commercialisation »
-  (Location / Vente / Location et vente) est retirée, **tout bien a un prix de location ET un prix de
-  vente** ; la section « Mise en ligne » devient **deux interrupteurs indépendants** (une première
-  version à deux cartes-choix a été refusée).
-- **Modèle** : `commercialMode` et `PROPERTY_COMMERCIAL_MODES` disparaissent du schéma ; `rentalPrice` et
-  `sellingPrice` sont **toujours exigés** (`checkConsistency`, « Saisissez le prix de location. » /
-  « … de vente. », chacun sous son champ) ; nouveau booléen **`isOnline`** (visible dans le catalogue,
-  vrai par défaut) à côté de `isAvailable` (vrai par défaut). Les types de sortie gardent
-  `number | null` pour les prix (le champ numérique vide est `null`), comme `storageCapacity`.
-- **Écran** (`PropertyStepCommercial`) : « Prix » (`NumberField` ×2, 44 px, `$`, flèches, astérisque,
-  « Entrer la valeur en nombre », habillage `BO_PRICE`), puis « Mise en ligne » : deux `SwitchField` :
-  **« Mise en ligne »** (« Le bien est visible dans le catalogue public dès sa publication ») et
-  **« Bien disponible »** (« Désactivé : le bien reste visible dans le catalogue, mais on ne peut ni
-  l'acheter ni le louer »). Les interrupteurs ne bloquent jamais « Continuer ».
-- **Indépendants, rien n'est grisé** : couper « Mise en ligne » ne touche pas à « Bien disponible ». Un
-  bien hors ligne et « disponible » est un état sans effet visible ; griser le second interrupteur
-  hors ligne est **à confirmer** (non dessiné dans la maquette).
+- **Maquette modifiée d'abord, à la demande** (`gnets`). Historique des changements d'avis le même
+  jour : (1) « Mode de commercialisation » retiré (tous les biens auraient eu les deux prix) ; (2) la
+  « Mise en ligne » devient deux interrupteurs indépendants ; (3) **le mode est rétabli**, à
+  l'identique, avec un nouveau comportement des prix (ci-dessous). La maquette a donc : mode, prix,
+  deux interrupteurs.
+- **Mode de commercialisation** : trois cartes-choix (`ChoiceCardsField`, `indicator="check"`, icônes
+  `key` / `tag` / `arrow-left-right`) : **Location**, **Vente**, **Location et vente**, cette
+  dernière **par défaut** (`EMPTY_PROPERTY`). La carte choisie se signale par une coche or à droite du
+  titre (habillage `BO_CHOICE_MODE`) ; le titre de la section nomme le groupe, son libellé de champ
+  n'est que pour le lecteur d'écran.
+- **Le mode décide des champs de prix** :
+  - **Vente** : « Prix de location » est **grisé** (désactivé, opacité 0,45 avec son libellé et son
+    aide, pas d'astérisque), montre **0** ; seul le prix de vente est demandé ;
+  - **Location** : « Prix de vente » est grisé de la même façon ; seul le loyer est demandé ;
+  - **Location et vente** : les deux sont déverrouillés et obligatoires.
+- **Ce qui part en base** : le prix d'un mode non choisi est **0** (`normalize` du schéma), jamais
+  `null` ; les deux prix enregistrés sont donc toujours des nombres (`Property.rentalPrice` /
+  `sellingPrice`, `storedPriceField`). Un prix que le mode demande doit être saisi (« Saisissez le prix
+  de location. » / « … de vente. ») **et supérieur à 0** (« Le prix doit être supérieur à 0. ») : un 0
+  n'est jamais un prix, c'est le « non concerné ».
+- **La saisie d'un prix grisé reste en mémoire** (comme la capacité du coffre) : l'écran montre 0 mais
+  la valeur du formulaire est gardée ; repasser en « Location et vente » la rend. Un bien enregistré
+  qu'on rouvre part avec le prix 0 → champ **vide** (`toFormValues`) : quand le champ se déverrouille,
+  il attend une saisie. Griser un champ **efface son message d'erreur** (un prix grisé ne compte plus) ;
+  le déverrouiller le remontre s'il est toujours invalide.
+- **Schéma** : `commercialMode` et `PROPERTY_COMMERCIAL_MODES` sont rétablis ; `hasRentalPrice(mode)` /
+  `hasSellingPrice(mode)` (exportés) disent quel prix un mode demande, pour le formulaire comme pour
+  `checkConsistency` et `normalize`. Le champ de prix accepte 0 (`min(0)`) ; c'est `checkConsistency`
+  qui le refuse pour un prix demandé. Nouveau booléen **`isOnline`** (visible dans le catalogue, vrai par
+  défaut) à côté de `isAvailable` (vrai par défaut).
+- **Briques partagées** : `ChoiceCardsField` gagne `icon` (par option), `indicator` (`"radio"` par défaut
+  ou `"check"`), `iconClassName` et `checkClassName` ; `NumberField` gagne `disabled` (sans erreur
+  affichée) et `disabledValue` (la valeur montrée tant qu'il est désactivé, sans toucher au
+  formulaire) ; `BO_PRICE` s'estompe quand il est désactivé (`data-[disabled]`).
+- **Mise en ligne** : deux `SwitchField` indépendants, **« Mise en ligne »** (« Le bien est visible dans
+  le catalogue public dès sa publication ») et **« Bien disponible »** (« Désactivé : le bien reste
+  visible dans le catalogue, mais on ne peut ni l'acheter ni le louer »). Ils ne bloquent jamais
+  « Continuer ». **Rien n'y est grisé** : couper « Mise en ligne » ne touche pas à « Bien disponible » ;
+  griser le second hors ligne est **à confirmer** (non dessiné).
 - **Aperçu inchangé** : la pastille « Disponible » suit `isAvailable` et disparaît quand il est coupé ;
   elle ne dit ni « Indisponible » ni « Hors ligne » (à décider avec le catalogue).
-- **Mock** : les cinq biens de départ ont leurs deux prix ; « Garage Strawberry » est en ligne mais
-  indisponible, « Maison Grapeseed » est hors ligne.
+- **Mock** : « Villa Vespucci Beach » et « Bureau Downtown » en « Location et vente », « Loft Vinewood
+  Hills » et « Maison Grapeseed » en « Vente » (loyer 0), « Garage Strawberry » en « Location » (prix de
+  vente 0). Le garage est en ligne mais indisponible, la maison est hors ligne.
+- **Pour la future table** : seuls les deux prix suffisent à retrouver le mode (0 = non concerné) ; une
+  colonne `commercial_mode` serait redondante. Contrainte utile : `rental_price >= 0 and selling_price
+  >= 0 and (rental_price > 0 or selling_price > 0)` (au moins un prix), plutôt que `> 0` partout.
+  **À décider** : colonne ou déduction.
 
 ## Choix faits faute de précision dans la maquette (à confirmer)
 
@@ -168,8 +197,10 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes, étapes 1 
   prenant en charge le **markdown** la remplacera ; seul `PropertyDescriptionModal` change (la page
   lui donne `initialValue` et reçoit `onSave`). Le texte est aujourd'hui du texte brut, sans rendu.
   Conséquence : `PropertyForm` doit être sous un `ModalProvider` (toujours vrai dans l'app).
-- **Prix et capacité du coffre : au moins 1** (un prix de 0 est refusé, « gratuit » et « non concerné »
-  se confondraient ; le champ ramène d'ailleurs un « 0 » tapé à 1, et une valeur démesurée au maximum).
+- **Prix et capacité du coffre : au moins 1** pour ce qui est demandé : un prix que le mode demande ne
+  peut pas valoir 0 (« gratuit » et « non concerné » se confondraient). Le 0 est réservé au « non
+  concerné » enregistré. Le champ ramène d'ailleurs un « 0 » tapé à 1, et une valeur démesurée au
+  maximum.
 - **Coordonnées facultatives** : seule l'adresse est exigée à l'étape 2.
 - **Secteur de l'aperçu** (« Appartement · Del Perro ») : ce qui suit la dernière virgule de l'adresse.
 - **« Supprimer » en modification** : un bouton au-dessus du stepper, la maquette n'en dessine pas.

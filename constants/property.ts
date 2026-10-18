@@ -143,7 +143,18 @@ export const PROPERTY = {
       hint: "Cliquez sur la carte pour déplacer le repère, ou saisissez les valeurs à la main.",
       confirm: "Valider la position",
     },
-    // Étape 3 — Commercialisation : les deux prix, toujours, puis deux interrupteurs indépendants.
+    // Étape 3 — Commercialisation : le mode (location, vente, ou les deux), les prix qu'il demande
+    // (l'autre est grisé et enregistré à 0), puis deux interrupteurs indépendants.
+    commercialModeTitle: "Mode de commercialisation",
+    commercialMode: "Mode de commercialisation",
+    commercialModes: {
+      rental: { label: "Location", description: "Loyer uniquement" },
+      sale: { label: "Vente", description: "Prix de vente uniquement" },
+      both: {
+        label: "Location et vente",
+        description: "Les deux prix sont saisis",
+      },
+    },
     pricesTitle: "Prix",
     rentalPrice: "Prix de location",
     sellingPrice: "Prix de vente",

@@ -60,7 +60,7 @@ export const BO_NUMBER = {
 // `NumberField` pour un prix (étape 3) : un champ de 44 px, valeur 15 px en gras, `$` collé à gauche.
 export const BO_PRICE = {
   ...BO_NUMBER,
-  className: `h-11 ${NUMBER_FRAME}`,
+  className: `h-11 ${NUMBER_FRAME} data-[disabled]:cursor-not-allowed data-[disabled]:opacity-45`,
   inputClassName:
     "text-[15px] font-semibold text-lux-cream placeholder:font-normal placeholder:text-lux-text-dim",
   prefixClassName: "text-[15px] font-semibold text-lux-muted",
@@ -96,4 +96,13 @@ export const BO_CHOICE = {
     "border-lux-cream/20 group-has-[[data-checked]]/card:border-lux-gold",
   indicatorDotClassName:
     "bg-lux-gold group-has-[[data-checked]]/card:scale-100",
+}
+
+// `ChoiceCardsField` en cartes à icône (mode de commercialisation) : l'icône et le titre passent à l'or
+// une fois la carte choisie, et une coche or se pose à droite du titre au lieu du rond.
+export const BO_CHOICE_MODE = {
+  ...BO_CHOICE,
+  indicator: "check" as const,
+  iconClassName: "text-lux-muted group-has-[[data-checked]]/card:text-lux-gold",
+  checkClassName: "text-lux-gold",
 }

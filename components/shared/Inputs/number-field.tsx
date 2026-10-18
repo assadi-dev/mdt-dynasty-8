@@ -39,6 +39,11 @@ export type NumberFieldProps<TValues extends FieldValues> = Omit<
   // Les champs à revalider quand celui-ci change : une règle qui les lie (X et Y vont ensemble), dont
   // l'erreur s'affiche sous l'autre champ, s'efface dès que la saisie la corrige.
   deps?: FieldPath<TValues>[]
+  // Désactivé, le champ ne montre pas d'erreur (il ne compte plus) et affiche `disabledValue` à la
+  // place de sa valeur, si elle est donnée (un prix « non concerné » s'affiche 0). La valeur du
+  // formulaire, elle, ne change pas : elle revient en réactivant le champ.
+  disabled?: boolean
+  disabledValue?: number | null
   labelClassName?: string
   requiredClassName?: string
   hintClassName?: string
@@ -59,6 +64,8 @@ export function NumberField<TValues extends FieldValues>({
   required,
   hint,
   deps,
+  disabled,
+  disabledValue,
   labelClassName,
   requiredClassName,
   hintClassName,
@@ -76,7 +83,11 @@ export function NumberField<TValues extends FieldValues>({
       name={name}
       rules={deps ? { deps } : undefined}
       render={({ field, fieldState }) => {
-        const message = fieldState.error?.message
+        const message = disabled ? undefined : fieldState.error?.message
+        const shown =
+          disabled && disabledValue !== undefined
+            ? disabledValue
+            : (field.value ?? null)
 
         return (
           <div className="flex flex-col gap-2">
@@ -93,7 +104,8 @@ export function NumberField<TValues extends FieldValues>({
               {...inputProps}
               id={inputId}
               name={field.name}
-              value={field.value ?? null}
+              value={shown}
+              disabled={disabled}
               onValueChange={field.onChange}
               onBlur={field.onBlur}
               invalid={!!message}

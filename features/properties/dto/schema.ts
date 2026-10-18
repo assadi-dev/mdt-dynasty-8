@@ -19,6 +19,18 @@ export const PROPERTY_COORDINATE_DECIMALS = 2
 // Coffre de stockage : pas de coffre, sur demande (selon la négociation), ou avec coffre (capacité
 // en kg définie).
 export const PROPERTY_STORAGE_TYPES = ["none", "onRequest", "chest"] as const
+// Mode de commercialisation : location (le loyer seul), vente (le prix de vente seul) ou les deux.
+// Le prix d'un mode non choisi n'a pas de sens : il est enregistré à 0 (« non concerné »).
+export const PROPERTY_COMMERCIAL_MODES = ["rental", "sale", "both"] as const
+
+export type PropertyCommercialMode = (typeof PROPERTY_COMMERCIAL_MODES)[number]
+
+// Le mode comprend-il un loyer ? un prix de vente ? (« les deux » : oui aux deux.) Le formulaire
+// grise le champ du prix qui n'en fait pas partie.
+export const hasRentalPrice = (mode: PropertyCommercialMode | undefined) =>
+  mode !== "sale"
+export const hasSellingPrice = (mode: PropertyCommercialMode | undefined) =>
+  mode !== "rental"
 
 // Une photo du bien. En simulation, `url` est une adresse locale du navigateur ; avec le stockage,
 // ce sera une clé de la table `medias` (`decisions/medias.md`). La première photo est la couverture.
@@ -38,12 +50,19 @@ function textField(missing: string, max: number) {
     .max(max, `Trop long (${max} caractères au plus).`)
 }
 
+const PRICE_POSITIVE = "Le prix doit être supérieur à 0."
+
+// Un prix saisi : 0 est permis par le champ (c'est le « non concerné » enregistré), mais
+// `checkConsistency` le refuse pour un prix que le mode demande.
 const priceField = z
   .number("Saisissez un prix valide.")
   .int("Saisissez un prix valide.")
-  .min(1, "Le prix doit être supérieur à 0.")
+  .min(0, PRICE_POSITIVE)
   .max(PROPERTY_PRICE_MAX, "Prix trop élevé.")
   .nullable()
+
+// Un prix enregistré : toujours un nombre, 0 quand le mode ne le concerne pas.
+const storedPriceField = z.number().int().min(0).max(PROPERTY_PRICE_MAX)
 
 const COORDINATE_FACTOR = 10 ** PROPERTY_COORDINATE_DECIMALS
 
@@ -95,9 +114,12 @@ const propertyFields = {
   ),
   x: coordinateField,
   y: coordinateField,
-  // Étape 3 : commercialisation. Tout bien a un prix de location ET un prix de vente (plus de mode
-  // de commercialisation, `decisions/biens.md`) : `checkConsistency` exige les deux, `null` n'est que
-  // l'état du champ numérique vide.
+  // Étape 3 : commercialisation. Les prix demandés sont ceux du mode (`checkConsistency`) ; l'autre
+  // est remis à 0. `null` n'est que l'état du champ numérique vide.
+  commercialMode: z.enum(
+    PROPERTY_COMMERCIAL_MODES,
+    "Choisissez un mode de commercialisation."
+  ),
   rentalPrice: priceField,
   sellingPrice: priceField,
   // Mise en ligne : le bien est visible dans le catalogue public.
@@ -122,11 +144,28 @@ function checkConsistency(value: PropertyFields, ctx: z.RefinementCtx) {
   if (value.storageType === "chest" && value.storageCapacity === null) {
     missing("storageCapacity", "Indiquez la capacité du coffre.")
   }
-  if (value.rentalPrice === null) {
-    missing("rentalPrice", "Saisissez le prix de location.")
+  // Un prix que le mode demande : saisi, et supérieur à 0 (un négatif est déjà refusé par le champ).
+  const requirePrice = (
+    path: "rentalPrice" | "sellingPrice",
+    price: number | null,
+    absent: string
+  ) => {
+    if (price === null) missing(path, absent)
+    else if (price === 0) missing(path, PRICE_POSITIVE)
   }
-  if (value.sellingPrice === null) {
-    missing("sellingPrice", "Saisissez le prix de vente.")
+  if (hasRentalPrice(value.commercialMode)) {
+    requirePrice(
+      "rentalPrice",
+      value.rentalPrice,
+      "Saisissez le prix de location."
+    )
+  }
+  if (hasSellingPrice(value.commercialMode)) {
+    requirePrice(
+      "sellingPrice",
+      value.sellingPrice,
+      "Saisissez le prix de vente."
+    )
   }
   // Une position se donne en entier : l'un sans l'autre ne place rien sur la carte.
   if ((value.x === null) !== (value.y === null)) {
@@ -134,13 +173,29 @@ function checkConsistency(value: PropertyFields, ctx: z.RefinementCtx) {
   }
 }
 
-// Ce que la validation garde : une capacité sans coffre n'a pas de sens (le formulaire peut la garder
-// en mémoire quand on change de choix) : elle est remise à `null`.
-function normalize(value: PropertyFields): PropertyFields {
+// Le bien validé : les deux prix sont des nombres (0 = non concerné).
+type NormalizedProperty = Omit<
+  PropertyFields,
+  "rentalPrice" | "sellingPrice"
+> & {
+  rentalPrice: number
+  sellingPrice: number
+}
+
+// Ce que la validation garde : une capacité sans coffre, ou un prix hors du mode choisi, n'a pas de
+// sens (le formulaire peut les garder en mémoire quand on change de choix) : la capacité est remise
+// à `null`, le prix à 0.
+function normalize(value: PropertyFields): NormalizedProperty {
   return {
     ...value,
     storageCapacity:
       value.storageType === "chest" ? value.storageCapacity : null,
+    rentalPrice: hasRentalPrice(value.commercialMode)
+      ? (value.rentalPrice ?? 0)
+      : 0,
+    sellingPrice: hasSellingPrice(value.commercialMode)
+      ? (value.sellingPrice ?? 0)
+      : 0,
   }
 }
 
@@ -155,6 +210,8 @@ export const createPropertySchema = z
     storageCapacity: propertyFields.storageCapacity.default(null),
     x: propertyFields.x.default(null),
     y: propertyFields.y.default(null),
+    rentalPrice: propertyFields.rentalPrice.default(null),
+    sellingPrice: propertyFields.sellingPrice.default(null),
     isOnline: propertyFields.isOnline.default(true),
     isAvailable: propertyFields.isAvailable.default(true),
   })
@@ -171,6 +228,8 @@ export type CreateProperty = z.output<typeof createPropertySchema>
 export const PropertySchema = z.object({
   id: z.string(),
   ...propertyFields,
+  rentalPrice: storedPriceField,
+  sellingPrice: storedPriceField,
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),
 })

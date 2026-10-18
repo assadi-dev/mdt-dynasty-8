@@ -27,10 +27,14 @@ function Harness({
   defaults = { x: null, y: null },
   required,
   hint,
+  disabled,
+  disabledValue,
 }: {
   defaults?: Values
   required?: boolean
   hint?: string
+  disabled?: boolean
+  disabledValue?: number | null
 }) {
   const form = useForm<Values>({
     resolver: zodResolver(schema),
@@ -47,6 +51,8 @@ function Harness({
         prefix="X"
         required={required}
         hint={hint}
+        disabled={disabled}
+        disabledValue={disabledValue}
         deps={["y"]}
         locale="en-US"
         format={{ maximumFractionDigits: 2, useGrouping: false }}
@@ -129,5 +135,44 @@ describe("NumberField", () => {
     await waitFor(() =>
       expect(screen.queryByText("Les deux, ou aucun.")).not.toBeInTheDocument()
     )
+  })
+
+  test("`disabled` : le champ est bloqué et montre `disabledValue`, la valeur du formulaire reste", async () => {
+    const { rerender } = render(
+      <Harness defaults={{ x: 12, y: null }} disabled disabledValue={0} />
+    )
+
+    expect(field("Coordonnée X")).toBeDisabled()
+    expect(field("Coordonnée X")).toHaveValue("0")
+    expect(values().x).toBe(12)
+
+    // Réactivé, il retrouve sa valeur.
+    rerender(<Harness defaults={{ x: 12, y: null }} />)
+    await waitFor(() => expect(field("Coordonnée X")).toBeEnabled())
+    expect(field("Coordonnée X")).toHaveValue("12")
+  })
+
+  test("`disabled` sans `disabledValue` garde la valeur du formulaire à l'écran", () => {
+    render(<Harness defaults={{ x: 12, y: null }} disabled />)
+
+    expect(field("Coordonnée X")).toBeDisabled()
+    expect(field("Coordonnée X")).toHaveValue("12")
+  })
+
+  test("`disabled` : un champ désactivé ne montre plus son erreur, réactivé il la montre", async () => {
+    const defaults = { x: null, y: 4 }
+    const { rerender } = render(<Harness defaults={defaults} />)
+    fireEvent.click(screen.getByRole("button", { name: "Valider" }))
+    // L'erreur est celle de X (« Les deux, ou aucun. »).
+    expect(await screen.findByText("Les deux, ou aucun.")).toBeInTheDocument()
+    expect(field("Coordonnée X")).toHaveAttribute("aria-invalid", "true")
+
+    rerender(<Harness defaults={defaults} disabled />)
+    await waitFor(() => expect(field("Coordonnée X")).toBeDisabled())
+    expect(screen.queryByText("Les deux, ou aucun.")).not.toBeInTheDocument()
+    expect(field("Coordonnée X")).not.toHaveAttribute("aria-invalid", "true")
+
+    rerender(<Harness defaults={defaults} />)
+    expect(await screen.findByText("Les deux, ou aucun.")).toBeInTheDocument()
   })
 })

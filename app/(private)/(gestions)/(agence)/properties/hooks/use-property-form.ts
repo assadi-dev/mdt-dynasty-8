@@ -12,7 +12,8 @@ import {
 
 import { usePropertyMutation } from "./use-property-mutation"
 
-// Un nouveau bien : champs vides, sans coffre, en ligne et disponible.
+// Un nouveau bien : champs vides, sans coffre, en location et vente (les deux prix, comme la V1), en
+// ligne et disponible.
 export const EMPTY_PROPERTY: CreatePropertyDto = {
   name: "",
   typeId: "",
@@ -25,6 +26,7 @@ export const EMPTY_PROPERTY: CreatePropertyDto = {
   address: "",
   x: null,
   y: null,
+  commercialMode: "both",
   rentalPrice: null,
   sellingPrice: null,
   isOnline: true,
@@ -32,14 +34,19 @@ export const EMPTY_PROPERTY: CreatePropertyDto = {
   photos: [],
 }
 
-// Un bien enregistré, tel que le formulaire le reprend : ses champs, sans ceux de gestion.
+// Un bien enregistré, tel que le formulaire le reprend : ses champs, sans ceux de gestion. Un prix à
+// 0 (« non concerné ») redevient un champ vide : s'il se déverrouille, il attend une saisie.
 export function toFormValues({
   id: _id,
   createdAt: _createdAt,
   updatedAt: _updatedAt,
   ...fields
 }: Property): CreatePropertyDto {
-  return fields
+  return {
+    ...fields,
+    rentalPrice: fields.rentalPrice || null,
+    sellingPrice: fields.sellingPrice || null,
+  }
 }
 
 // Le formulaire d'ajout et de modification d'un bien, de ses quatre étapes. `property` présent :

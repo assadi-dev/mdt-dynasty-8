@@ -378,25 +378,56 @@ describe("création : l'étape 3 « Commercialisation »", () => {
     return view
   }
 
-  test("elle montre les deux prix et les deux interrupteurs, sans mode de commercialisation", async () => {
+  test("elle montre le mode (« Location et vente » par défaut), les deux prix et les deux interrupteurs", async () => {
     await reachStepThree()
 
     const step = card("Étape 3 sur 4 — Commercialisation")
     expect(
-      within(step).getByRole("textbox", { name: "Prix de location" })
+      within(step).getByRole("radiogroup", {
+        name: "Mode de commercialisation",
+      })
     ).toBeInTheDocument()
     expect(
+      within(step).getByRole("radio", { checked: true }).closest("label")
+    ).toHaveTextContent("Location et vente")
+    expect(
+      within(step).getByRole("textbox", { name: "Prix de location" })
+    ).toBeEnabled()
+    expect(
       within(step).getByRole("textbox", { name: "Prix de vente" })
-    ).toBeInTheDocument()
+    ).toBeEnabled()
     expect(
       within(step).getByRole("switch", { name: "Mise en ligne" })
     ).toBeChecked()
     expect(
       within(step).getByRole("switch", { name: "Bien disponible" })
     ).toBeChecked()
+  })
+
+  test("« Vente » grise le prix de location : « Continuer » ne demande que le prix de vente", async () => {
+    await reachStepThree()
+    click(screen.getByText("Vente"))
+    await waitFor(() =>
+      expect(
+        screen.getByRole("textbox", { name: "Prix de location" })
+      ).toBeDisabled()
+    )
+
+    await next()
     expect(
-      within(step).queryByText(/mode de commercialisation/i)
+      await screen.findByText("Saisissez le prix de vente.")
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByText("Saisissez le prix de location.")
     ).not.toBeInTheDocument()
+    expect(currentStep()).toBe("Commercialisation")
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Prix de vente" }), {
+      target: { value: "450000" },
+    })
+    await next()
+
+    await waitFor(() => expect(currentStep()).toBe("Photos"))
   })
 
   test("« Continuer » sans prix signale les deux champs et reste à l'étape 3", async () => {
@@ -636,6 +667,67 @@ describe("modification : un bien complet", () => {
       sellingPrice: 30000,
       isOnline: true,
       isAvailable: false,
+    })
+  })
+
+  test("étape 3 : un bien à vendre seulement grise le loyer (0) ; passer en « Location et vente » l'enregistre", async () => {
+    const loft = await PropertiesMock.get("mock-property-002")
+    setup(loft)
+    await screen.findByText("Appartement · Vinewood")
+    fireEvent.click(
+      within(stepper()).getByRole("button", { name: /Commercialisation/ })
+    )
+    const rental = await screen.findByRole("textbox", {
+      name: "Prix de location",
+    })
+
+    expect(
+      screen.getByRole("radio", { checked: true }).closest("label")
+    ).toHaveTextContent("Vente")
+    expect(rental).toBeDisabled()
+    expect(rental).toHaveValue("0")
+
+    click(screen.getByText("Location et vente"))
+    await waitFor(() => expect(rental).toBeEnabled())
+    // Le 0 enregistré redevient un champ vide à remplir.
+    expect(rental).toHaveValue("")
+    fireEvent.change(rental, { target: { value: "1800" } })
+    fireEvent.blur(rental)
+
+    fireEvent.click(within(stepper()).getByRole("button", { name: /Photos/ }))
+    await waitFor(() => expect(currentStep()).toBe("Photos"))
+    fireEvent.click(button("Enregistrer"))
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalled())
+    expect(await PropertiesMock.get("mock-property-002")).toMatchObject({
+      commercialMode: "both",
+      rentalPrice: 1800,
+      sellingPrice: 450000,
+    })
+  })
+
+  test("étape 3 : passer un bien en « Vente » enregistre son loyer à 0", async () => {
+    await editVilla()
+    fireEvent.click(
+      within(stepper()).getByRole("button", { name: /Commercialisation/ })
+    )
+    await screen.findByRole("textbox", { name: "Prix de location" })
+
+    click(screen.getByText("Vente"))
+    await waitFor(() =>
+      expect(
+        screen.getByRole("textbox", { name: "Prix de location" })
+      ).toBeDisabled()
+    )
+    fireEvent.click(within(stepper()).getByRole("button", { name: /Photos/ }))
+    await waitFor(() => expect(currentStep()).toBe("Photos"))
+    fireEvent.click(button("Enregistrer"))
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalled())
+    expect(await PropertiesMock.get(VILLA)).toMatchObject({
+      commercialMode: "sale",
+      rentalPrice: 0,
+      sellingPrice: 30000,
     })
   })
 

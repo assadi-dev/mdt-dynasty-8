@@ -94,12 +94,21 @@ le fil d'Ariane de son shell, « Gestion de l'entreprise › Biens › … ».)
 
 ## Étape 3 — Commercialisation (`gnets`)
 
-- **Modifié le 18/10/2026 (demande)** : la section **MODE DE COMMERCIALISATION** (trois cartes
-  Location / Vente / Location et vente) est **retirée** : tout bien a un prix de location **et** un prix
-  de vente. La carte du formulaire passe de 421 à 322 px ; la carte d'aperçu garde ses 490 px.
-- **PRIX** (première section) : `Prix de location *` et `Prix de vente *`, **toujours les deux et
-  obligatoires** (44 px, préfixe `$`, valeur 15 / 600 avec séparateur de milliers « 30 000 », flèches
-  haut / bas, aide « Entrer la valeur en nombre »).
+- **MODE DE COMMERCIALISATION** (en tête ; retirée puis **rétablie le 18/10/2026 à la demande**, à
+  l'identique de l'original) : trois cartes-choix (221 × 66, gap 12, icône 16 px + titre 13 / 600, texte
+  11,5) **Location** (`key`, « Loyer uniquement »), **Vente** (`tag`, « Prix de vente uniquement ») et
+  **Location et vente** (`arrow-left-right`, « Les deux prix sont saisis »). **Choisie** : fond
+  `bo-accent-soft`, contour, icône et titre `bo-accent`, coche `circle-check` (15 px) à droite du titre ;
+  **par défaut, « Location et vente »** (c'est l'état dessiné). Un séparateur la sépare de « Prix ».
+  La carte du formulaire passe à 491 px (le cadre de la frame à 786).
+- **Comportement** (non dessiné, voir la fiche `decisions/biens.md`) : le mode décide des champs de
+  prix. **Vente** grise « Prix de location », **Location** grise « Prix de vente », **Location et
+  vente** déverrouille les deux. Un champ grisé : opacité 0,45 (comme « Précédent » à l'étape 1) y
+  compris libellé et aide, **valeur 0**, plus d'astérisque, non modifiable ; **0 est ce qui part en
+  base** pour le prix non concerné.
+- **PRIX** : `Prix de location *` et `Prix de vente *` (44 px, préfixe `$`, valeur 15 / 600 avec
+  séparateur de milliers « 30 000 », flèches haut / bas, aide « Entrer la valeur en nombre »), tous deux
+  obligatoires **quand le mode les demande**.
 - **MISE EN LIGNE** (après le prix) : **deux comportements distincts, chacun avec son interrupteur or**
   (44 × 26), deux lignes `bo-bg` de 58 px (rayon 12, padding 12 / 14, gap 12 entre elles), tous deux
   activés dans la maquette :
@@ -135,12 +144,14 @@ Accroche = colonne `resume` de la V1, règle durcie de 250 à 50 caractères. Le
 deux colonnes numériques nouvelles. Les **variantes disparaissent** : les photos s'attachent au bien
 (`medias`, `decisions/medias.md`). `isAvailable` passe à l'étape 3 (décision commerciale, plus une
 caractéristique), avec un second booléen pour la **mise en ligne** (visible dans le catalogue ; nom de
-colonne à choisir). Le mode de commercialisation (`rental | sale | both`) disparaît du modèle :
-`rentalPrice` et `sellingPrice` sont toujours renseignés.
+colonne à choisir). Le **mode de commercialisation** (`rental | sale | both`) est dans le
+modèle ; `rentalPrice` et `sellingPrice` sont **toujours des nombres**, **0 pour le prix que le mode
+ne concerne pas** (le mode se déduit des 0 : à décider si la future table le stocke aussi).
 
 ## À trancher (V2 de la maquette)
 
-1. ~~Location / Vente / Les deux~~ — **tranché le 18/10/2026** : les deux prix sont toujours saisis.
+1. ~~Location / Vente / Les deux~~ — **tranché le 18/10/2026** : vrai choix métier, « Location et vente »
+   par défaut ; le prix non concerné est grisé et enregistré à 0.
 2. `factoryPrice` (requis côté DTO de la V1, envoyé à 0) et `isPrestige` : à exposer ou non.
 3. Brouillon : pas de statut en base ; si retenu, un bouton « Enregistrer en brouillon ».
 4. Migration des variantes existantes.

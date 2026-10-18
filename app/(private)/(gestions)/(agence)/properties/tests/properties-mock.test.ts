@@ -12,6 +12,8 @@ import {
 } from "../mocks/property-options.mock"
 
 const VILLA = "mock-property-001"
+// Un bien à vendre seulement : pas de loyer (enregistré à 0).
+const LOFT = "mock-property-002"
 
 const NEW_PROPERTY: CreatePropertyDto = {
   name: "Studio Del Perro",
@@ -19,8 +21,8 @@ const NEW_PROPERTY: CreatePropertyDto = {
   categoryId: mockCategoryId(0),
   summary: "Studio avec vue sur la plage",
   address: "12 Del Perro Beach, Del Perro",
+  commercialMode: "rental",
   rentalPrice: 180,
-  sellingPrice: 5000,
   photos: [{ id: "photo-1", name: "studio.jpg", url: "blob:studio" }],
 }
 
@@ -52,14 +54,18 @@ describe("PropertiesMock", () => {
     await expect(PropertiesMock.get("absent")).rejects.toBeInstanceOf(NotFound)
   })
 
-  test("create valide, garde les deux prix et pose les défauts", async () => {
-    const created = await PropertiesMock.create(NEW_PROPERTY)
+  test("create valide, pose les défauts et enregistre à 0 le prix hors du mode", async () => {
+    const created = await PropertiesMock.create({
+      ...NEW_PROPERTY,
+      sellingPrice: 5000,
+    })
 
     expect(created).toMatchObject({
       name: "Studio Del Perro",
       categoryId: mockCategoryId(0),
+      commercialMode: "rental",
       rentalPrice: 180,
-      sellingPrice: 5000,
+      sellingPrice: 0,
       isFurnished: false,
       storageType: "none",
       isOnline: true,
@@ -77,13 +83,30 @@ describe("PropertiesMock", () => {
     ).rejects.toBeInstanceOf(ValidationError)
   })
 
-  test("create exige les deux prix : un bien sans prix de vente ou de location est refusé", async () => {
+  test("create exige les prix du mode : « location et vente » sans prix de vente est refusé", async () => {
     await expect(
-      PropertiesMock.create({ ...NEW_PROPERTY, sellingPrice: null })
+      PropertiesMock.create({
+        ...NEW_PROPERTY,
+        commercialMode: "both",
+        sellingPrice: null,
+      })
     ).rejects.toBeInstanceOf(ValidationError)
     await expect(
       PropertiesMock.create({ ...NEW_PROPERTY, rentalPrice: null })
     ).rejects.toBeInstanceOf(ValidationError)
+  })
+
+  test("les biens de départ enregistrent 0 pour le prix que leur mode ne demande pas", async () => {
+    expect(await PropertiesMock.get(LOFT)).toMatchObject({
+      commercialMode: "sale",
+      rentalPrice: 0,
+      sellingPrice: 450000,
+    })
+    expect(await PropertiesMock.get("mock-property-003")).toMatchObject({
+      commercialMode: "rental",
+      rentalPrice: 90,
+      sellingPrice: 0,
+    })
   })
 
   test("create refuse un type de propriété inconnu (BadRequest)", async () => {
@@ -139,13 +162,28 @@ describe("PropertiesMock", () => {
   })
 
   test("update revérifie les règles qui lient plusieurs champs sur le bien entier", async () => {
-    // Un bien a toujours ses deux prix : en retirer un est refusé.
+    // Le loft ne se loue pas : passer en « location et vente » exige un loyer.
     await expect(
-      PropertiesMock.update(VILLA, { rentalPrice: null })
+      PropertiesMock.update(LOFT, { commercialMode: "both" })
     ).rejects.toBeInstanceOf(ValidationError)
 
-    const updated = await PropertiesMock.update(VILLA, { rentalPrice: 120 })
-    expect(updated).toMatchObject({ rentalPrice: 120, sellingPrice: 30000 })
+    const updated = await PropertiesMock.update(LOFT, {
+      commercialMode: "both",
+      rentalPrice: 120,
+    })
+    expect(updated).toMatchObject({ rentalPrice: 120, sellingPrice: 450000 })
+  })
+
+  test("update : passer en « vente » remet le loyer à 0", async () => {
+    const updated = await PropertiesMock.update(VILLA, {
+      commercialMode: "sale",
+    })
+
+    expect(updated).toMatchObject({
+      commercialMode: "sale",
+      rentalPrice: 0,
+      sellingPrice: 30000,
+    })
   })
 
   test("update met un bien hors ligne sans toucher à sa disponibilité", async () => {

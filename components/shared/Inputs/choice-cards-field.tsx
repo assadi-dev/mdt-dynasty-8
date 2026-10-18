@@ -1,5 +1,6 @@
 "use client"
 
+import { CircleCheckIcon } from "lucide-react"
 import { useId } from "react"
 import {
   Controller,
@@ -19,6 +20,8 @@ export type ChoiceCardOption = {
   label: string
   // Une ligne sous le titre (« Aucun stockage »).
   description?: string
+  // Une icône (16 px) avant le titre : `<KeyIcon className="size-4" />`.
+  icon?: React.ReactNode
 }
 
 // Nombre de colonnes à partir de `sm` ; en dessous, les cartes s'empilent.
@@ -36,6 +39,9 @@ export type ChoiceCardsFieldProps<TValues extends FieldValues> = {
   // Par défaut un identifiant généré : plusieurs formulaires peuvent cohabiter sur la page.
   id?: string
   columns?: keyof typeof COLUMNS
+  // Comment la carte choisie se signale : par un rond rempli à gauche du titre (`"radio"`, défaut),
+  // ou par une coche à droite du titre (`"check"`, avec l'icône de l'option).
+  indicator?: "radio" | "check"
   required?: boolean
   labelClassName?: string
   requiredClassName?: string
@@ -49,6 +55,9 @@ export type ChoiceCardsFieldProps<TValues extends FieldValues> = {
   // groupe de la carte (`group-has-[[data-checked]]/card:`).
   indicatorClassName?: string
   indicatorDotClassName?: string
+  // L'icône de l'option et la coche (`indicator="check"`) : même groupe `group/card`.
+  iconClassName?: string
+  checkClassName?: string
 }
 
 // Un choix unique parmi quelques cartes (titre, description et rond de sélection), branché sur
@@ -66,6 +75,7 @@ export function ChoiceCardsField<TValues extends FieldValues>({
   options,
   id,
   columns = 3,
+  indicator = "radio",
   required,
   labelClassName,
   requiredClassName,
@@ -75,6 +85,8 @@ export function ChoiceCardsField<TValues extends FieldValues>({
   descriptionClassName,
   indicatorClassName,
   indicatorDotClassName,
+  iconClassName,
+  checkClassName,
 }: ChoiceCardsFieldProps<TValues>) {
   const generatedId = useId()
   const groupId = id ?? generatedId
@@ -127,25 +139,47 @@ export function ChoiceCardsField<TValues extends FieldValues>({
                       value={option.value}
                       className="absolute size-px opacity-0"
                     />
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "grid size-4 shrink-0 place-items-center rounded-full border transition-colors",
-                        indicatorClassName
-                      )}
-                    >
+                    {indicator === "radio" ? (
                       <span
+                        aria-hidden="true"
                         className={cn(
-                          "size-2 scale-0 rounded-full transition-transform duration-200",
-                          indicatorDotClassName
+                          "grid size-4 shrink-0 place-items-center rounded-full border transition-colors",
+                          indicatorClassName
                         )}
-                      />
-                    </span>
+                      >
+                        <span
+                          className={cn(
+                            "size-2 scale-0 rounded-full transition-transform duration-200",
+                            indicatorDotClassName
+                          )}
+                        />
+                      </span>
+                    ) : null}
+                    {option.icon ? (
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "flex shrink-0 transition-colors",
+                          iconClassName
+                        )}
+                      >
+                        {option.icon}
+                      </span>
+                    ) : null}
                     <span
                       className={cn("text-sm font-semibold", titleClassName)}
                     >
                       {option.label}
                     </span>
+                    {indicator === "check" ? (
+                      <CircleCheckIcon
+                        aria-hidden="true"
+                        className={cn(
+                          "ml-auto size-[15px] shrink-0 opacity-0 transition-opacity group-has-[[data-checked]]/card:opacity-100",
+                          checkClassName
+                        )}
+                      />
+                    ) : null}
                   </span>
                   {option.description ? (
                     <span

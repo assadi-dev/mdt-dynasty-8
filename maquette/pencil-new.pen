@@ -57840,7 +57840,7 @@
       "name": "BO Ajouter un bien V4 — Étape 3 Commercialisation",
       "clip": true,
       "width": 1440,
-      "height": 785,
+      "height": 786,
       "fill": "$bo-bg",
       "children": [
         {
@@ -58781,6 +58781,245 @@
                   "gap": 18,
                   "padding": 22,
                   "children": [
+                    {
+                      "type": "text",
+                      "id": "iMdpU",
+                      "name": "Section Mode de commercialisation",
+                      "fill": "$bo-muted",
+                      "content": "MODE DE COMMERCIALISATION",
+                      "fontFamily": "$font-bo",
+                      "fontSize": 10.5,
+                      "fontWeight": "600",
+                      "letterSpacing": 0.9
+                    },
+                    {
+                      "type": "frame",
+                      "id": "lX9Fb",
+                      "name": "Modes",
+                      "width": "fill_container",
+                      "gap": 12,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "q3td3q",
+                          "name": "Mode Location",
+                          "width": "fill_container",
+                          "fill": "$bo-bg",
+                          "cornerRadius": 12,
+                          "stroke": "$bo-border",
+                          "strokeWidth": 1,
+                          "layout": "vertical",
+                          "gap": 8,
+                          "padding": 14,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "gvSb2",
+                              "name": "Head",
+                              "width": "fill_container",
+                              "gap": 8,
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "pf1xj",
+                                  "name": "Left",
+                                  "gap": 8,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "mvBN0",
+                                      "name": "Icon",
+                                      "width": 16,
+                                      "height": 16,
+                                      "icon": "key",
+                                      "library": "lucide",
+                                      "fill": "$bo-muted"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "CHzyA",
+                                      "name": "Title",
+                                      "fill": "$bo-text",
+                                      "content": "Location",
+                                      "fontFamily": "$font-bo",
+                                      "fontSize": 13,
+                                      "fontWeight": "600"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "eYHox",
+                              "name": "Desc",
+                              "fill": "$bo-muted",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "Loyer uniquement",
+                              "fontFamily": "$font-bo",
+                              "fontSize": 11.5,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "RlMwa",
+                          "name": "Mode Vente",
+                          "width": "fill_container",
+                          "fill": "$bo-bg",
+                          "cornerRadius": 12,
+                          "stroke": "$bo-border",
+                          "strokeWidth": 1,
+                          "layout": "vertical",
+                          "gap": 8,
+                          "padding": 14,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "kCWVP",
+                              "name": "Head",
+                              "width": "fill_container",
+                              "gap": 8,
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "l5nRi",
+                                  "name": "Left",
+                                  "gap": 8,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "pLkoo",
+                                      "name": "Icon",
+                                      "width": 16,
+                                      "height": 16,
+                                      "icon": "tag",
+                                      "library": "lucide",
+                                      "fill": "$bo-muted"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "C3a4Y7",
+                                      "name": "Title",
+                                      "fill": "$bo-text",
+                                      "content": "Vente",
+                                      "fontFamily": "$font-bo",
+                                      "fontSize": 13,
+                                      "fontWeight": "600"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "NDcjE",
+                              "name": "Desc",
+                              "fill": "$bo-muted",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "Prix de vente uniquement",
+                              "fontFamily": "$font-bo",
+                              "fontSize": 11.5,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "q7M5V",
+                          "name": "Mode Location et vente",
+                          "width": "fill_container",
+                          "fill": "$bo-accent-soft",
+                          "cornerRadius": 12,
+                          "stroke": "$bo-accent",
+                          "strokeWidth": 1,
+                          "layout": "vertical",
+                          "gap": 8,
+                          "padding": 14,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "Jz97u",
+                              "name": "Head",
+                              "width": "fill_container",
+                              "gap": 8,
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "zZlFm",
+                                  "name": "Left",
+                                  "gap": 8,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "HME1A",
+                                      "name": "Icon",
+                                      "width": 16,
+                                      "height": 16,
+                                      "icon": "arrow-left-right",
+                                      "library": "lucide",
+                                      "fill": "$bo-accent"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "yxwVW",
+                                      "name": "Title",
+                                      "fill": "$bo-accent",
+                                      "content": "Location et vente",
+                                      "fontFamily": "$font-bo",
+                                      "fontSize": 13,
+                                      "fontWeight": "600"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "icon",
+                                  "id": "jDQmn",
+                                  "name": "Check",
+                                  "width": 15,
+                                  "height": 15,
+                                  "icon": "circle-check",
+                                  "library": "lucide",
+                                  "fill": "$bo-accent"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "lwZqF",
+                              "name": "Desc",
+                              "fill": "$bo-muted",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "Les deux prix sont saisis",
+                              "fontFamily": "$font-bo",
+                              "fontSize": 11.5,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "fRjI7",
+                      "name": "Divider",
+                      "fill": "$bo-border",
+                      "width": "fill_container",
+                      "height": 1
+                    },
                     {
                       "type": "text",
                       "id": "x7Vl7",

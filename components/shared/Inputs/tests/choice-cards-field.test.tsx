@@ -165,3 +165,56 @@ test("trois colonnes par défaut à partir de `sm`, réglables", () => {
   rerender(<Harness columns={2} />)
   expect(group()).toHaveClass("sm:grid-cols-2")
 })
+
+test("par défaut, un rond de sélection à gauche et pas de coche", () => {
+  const { container } = render(<Harness />)
+
+  expect(container.querySelector("svg.lucide-circle-check")).toBeNull()
+  // Le point qui remplit le rond : un par carte.
+  expect(container.querySelectorAll("span.scale-0")).toHaveLength(3)
+})
+
+test("`indicator=\"check\"` : une coche à droite du titre à la place du rond, et l'icône de l'option", () => {
+  const options = OPTIONS.map((option) => ({
+    ...option,
+    icon: <svg data-testid={`icon-${option.value}`} />,
+  }))
+  const { container } = render(
+    <Harness
+      options={options}
+      indicator="check"
+      iconClassName="classe-icone"
+      checkClassName="classe-coche"
+    />
+  )
+
+  const card = screen.getByText("Pas de coffre").closest("label")
+  expect(card?.querySelectorAll("svg.lucide-circle-check")).toHaveLength(1)
+  expect(container.querySelectorAll("svg.lucide-circle-check")).toHaveLength(3)
+  expect(container.querySelector("svg.lucide-circle-check")).toHaveClass(
+    "classe-coche",
+    "ml-auto"
+  )
+  // Plus de rond de sélection (son point de remplissage a disparu).
+  expect(container.querySelectorAll("span.scale-0")).toHaveLength(0)
+  // L'icône précède le titre et porte sa classe.
+  expect(screen.getByTestId("icon-none").parentElement).toHaveClass(
+    "classe-icone"
+  )
+  expect(screen.getByTestId("icon-none").parentElement).toHaveAttribute(
+    "aria-hidden",
+    "true"
+  )
+})
+
+test('`indicator="check"` : choisir une carte garde le comportement radio', async () => {
+  render(<Harness indicator="check" />)
+
+  click(screen.getByText("Sur demande"))
+
+  await waitFor(() =>
+    expect(
+      screen.getByRole("radio", { checked: true }).closest("label")
+    ).toHaveTextContent("Sur demande")
+  )
+})
