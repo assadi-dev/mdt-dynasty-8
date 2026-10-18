@@ -3,8 +3,14 @@
 import "leaflet/dist/leaflet.css"
 
 import L from "leaflet"
-import { LocateFixedIcon, MinusIcon, PlusIcon } from "lucide-react"
-import { useEffect, useMemo, useRef } from "react"
+import {
+  HandIcon,
+  LocateFixedIcon,
+  MinusIcon,
+  MouseIcon,
+  PlusIcon,
+} from "lucide-react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import {
   MapContainer,
   Marker,
@@ -35,9 +41,10 @@ export type GtaMapViewProps = {
   positions: readonly GtaPosition[]
   zoom?: number
   interactive?: boolean
-  // `false` : la molette ne zoome pas la carte, elle fait défiler la page (une carte posée dans une
-  // page qui défile). On zoome alors par les boutons, le pincement.
-  wheelZoom?: boolean
+  // La molette zoome-t-elle ? `true` (par défaut) ; `false` : jamais, elle fait défiler la page ;
+  // `"modifier"` : seulement avec Ctrl ou ⌘ (une carte posée dans une page qui défile), et une
+  // étiquette le dit, à partir de la largeur tablette.
+  wheelZoom?: boolean | "modifier"
   // Un clic sur la carte : la position du jeu `[x, y]` du point cliqué, non arrondie.
   onSelect?: (position: GtaPosition) => void
   // Les boutons `+`, `−` et « Centrer sur le repère », dans un coin à droite.
@@ -134,6 +141,57 @@ const LABELS = {
   zoomIn: "Zoomer",
   zoomOut: "Dézoomer",
   center: "Centrer sur le repère",
+  // L'étiquette de `wheelZoom="modifier"`, selon l'appareil.
+  hint: {
+    mac: "⌘ + molette pour zoomer",
+    other: "Ctrl + molette pour zoomer",
+    touch: "Pincez pour zoomer",
+  },
+}
+
+type Device = keyof typeof LABELS.hint
+
+// L'appareil, pour le geste à indiquer : un écran tactile sans souris (tablette, iPad compris : il se
+// dit « Mac »), un Mac, ou le reste (Windows, Linux).
+function detectDevice(): Device {
+  if (window.matchMedia?.("(pointer: coarse)").matches) return "touch"
+  const platform =
+    (navigator as Navigator & { userAgentData?: { platform?: string } })
+      .userAgentData?.platform ?? navigator.platform
+  return /mac/i.test(platform) ? "mac" : "other"
+}
+
+// La molette ne zoome qu'avec Ctrl ou ⌘ ; seule, elle fait défiler la page. Le pincement d'un
+// trackpad arrive aussi en molette avec Ctrl : il zoome. L'écoute en capture passe avant celle de
+// Leaflet (sur le même conteneur) et l'arrête quand il n'y a pas de touche.
+function ModifierWheelZoom() {
+  const map = useMap()
+
+  useEffect(() => {
+    const container = map.getContainer()
+    const filter = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) event.stopImmediatePropagation()
+    }
+    container.addEventListener("wheel", filter, { capture: true })
+    return () =>
+      container.removeEventListener("wheel", filter, { capture: true })
+  }, [map])
+
+  return null
+}
+
+// L'étiquette qui dit comment zoomer (maquette : en bas à gauche, même habillage que les boutons).
+// Masquée sous `md` : sur un téléphone, on pince sans qu'il faille le dire.
+function ZoomHint() {
+  const [device] = useState(detectDevice)
+  const Icon = device === "touch" ? HandIcon : MouseIcon
+
+  return (
+    <p className="pointer-events-none absolute bottom-3 left-3 z-1000 hidden items-center gap-1.5 rounded-[9px] border border-lux-cream/18 bg-lux-ink/85 px-2.5 py-1.5 text-[11.5px] leading-3.5 font-medium text-lux-cream md:flex">
+      <Icon aria-hidden="true" className="size-3.25 text-lux-muted" />
+      {LABELS.hint[device]}
+    </p>
+  )
 }
 
 // Les boutons de la maquette (34 px, fond `lux-ink` translucide, infobulle). Leaflet écoute les
@@ -213,7 +271,7 @@ export function GtaMapView({
       attributionControl={false}
       zoomControl={false}
       dragging={interactive}
-      scrollWheelZoom={interactive && wheelZoom}
+      scrollWheelZoom={interactive && wheelZoom !== false}
       // Un double clic sert à placer le repère, pas à zoomer.
       doubleClickZoom={interactive && !onSelect}
       touchZoom={interactive}
@@ -240,6 +298,12 @@ export function GtaMapView({
       ))}
       <FollowPositions positions={positions} zoom={zoom} />
       <TrackSize />
+      {interactive && wheelZoom === "modifier" ? (
+        <>
+          <ModifierWheelZoom />
+          <ZoomHint />
+        </>
+      ) : null}
       {onSelect ? <SelectOnClick onSelect={onSelect} /> : null}
       {controls ? (
         <MapControls positions={positions} position={controlsPosition} />

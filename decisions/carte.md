@@ -23,7 +23,7 @@ Localisation de la fiche du catalogue (`maquette/decisions/bo-ajouter-bien.md`).
   | `className` | la taille (une hauteur est obligatoire : Leaflet remplit son conteneur) |
   | `onSelect` | un clic sur la carte renvoie `[x, y]` (non arrondi) ; l'appelant déplace le repère |
   | `controls` | boutons `+`, `−` et « Centrer sur le repère » (grisé sans repère), icônes seules avec infobulle (`GtaMapButton`), en haut ou en bas à droite (`controlsPosition`) ; leurs clics ne placent pas de repère |
-  | `wheelZoom` | `false` : la molette fait défiler la page au lieu de zoomer (carte dans une page qui défile) |
+  | `wheelZoom` | `"modifier"` : la molette ne zoome qu'avec Ctrl ou ⌘ (seule, elle fait défiler la page) et une étiquette le dit selon l'appareil (Mac, Windows / Linux, tactile), à partir de `md` ; `false` : jamais |
   | `streets` | noms des rues à partir du zoom 3 (par défaut) |
   | `label` | nom accessible |
 

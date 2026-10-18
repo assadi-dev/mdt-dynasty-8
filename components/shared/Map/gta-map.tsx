@@ -18,8 +18,9 @@ import type { GtaPosition } from "./gta-coordinates"
 //   changements (un repère seul qui bouge sans sortir du cadre ne la déplace pas).
 // - `interactive` : `false` fige la carte (ni glisser ni zoomer), pour un aperçu dans une page qui
 //   défile.
-// - `wheelZoom` : `false` laisse la molette faire défiler la page au lieu de zoomer (une carte dans
-//   une page qui défile) ; on zoome par les boutons ou le pincement.
+// - `wheelZoom` : `"modifier"` ne zoome à la molette qu'avec Ctrl ou ⌘ (une carte dans une page qui
+//   défile : la molette seule fait défiler la page), et une étiquette le dit selon l'appareil (Mac,
+//   Windows, tactile), à partir de la largeur tablette ; `false` : jamais à la molette.
 // - `onSelect` : un clic sur la carte renvoie la position du jeu `[x, y]` du point (non arrondie) ;
 //   c'est à l'appelant de déplacer le repère (`positions`).
 // - `controls` : les boutons `+`, `−` et « Centrer sur le repère » (grisé sans repère), en haut à droite
@@ -39,7 +40,7 @@ export type GtaMapProps = {
   positions: readonly GtaPosition[]
   zoom?: number
   interactive?: boolean
-  wheelZoom?: boolean
+  wheelZoom?: boolean | "modifier"
   onSelect?: (position: GtaPosition) => void
   controls?: boolean
   controlsPosition?: "top" | "bottom"

@@ -63166,6 +63166,45 @@
                               ]
                             }
                           ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "nf2Ok",
+                          "x": 12,
+                          "y": 222,
+                          "name": "Zoom Hint",
+                          "fill": "#0B0908D9",
+                          "cornerRadius": 9,
+                          "stroke": "#F2ECE12E",
+                          "strokeWidth": 1,
+                          "gap": 6,
+                          "padding": [
+                            6,
+                            10
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "e3kety",
+                              "name": "Icon",
+                              "width": 13,
+                              "height": 13,
+                              "icon": "mouse",
+                              "library": "lucide",
+                              "fill": "$bo-muted"
+                            },
+                            {
+                              "type": "text",
+                              "id": "tSvWG",
+                              "name": "Label",
+                              "fill": "$bo-text",
+                              "content": "Ctrl + molette pour zoomer",
+                              "fontFamily": "$font-bo",
+                              "fontSize": 11.5,
+                              "fontWeight": "500"
+                            }
+                          ]
                         }
                       ]
                     }
@@ -65044,6 +65083,45 @@
                                   "fill": "$bo-text"
                                 }
                               ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "i3ltY",
+                          "x": 12,
+                          "y": 222,
+                          "name": "Zoom Hint",
+                          "fill": "#0B0908D9",
+                          "cornerRadius": 9,
+                          "stroke": "#F2ECE12E",
+                          "strokeWidth": 1,
+                          "gap": 6,
+                          "padding": [
+                            6,
+                            10
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "fZqKS",
+                              "name": "Icon",
+                              "width": 13,
+                              "height": 13,
+                              "icon": "mouse",
+                              "library": "lucide",
+                              "fill": "$bo-muted"
+                            },
+                            {
+                              "type": "text",
+                              "id": "Y8AhX",
+                              "name": "Label",
+                              "fill": "$bo-text",
+                              "content": "Ctrl + molette pour zoomer",
+                              "fontFamily": "$font-bo",
+                              "fontSize": 11.5,
+                              "fontWeight": "500"
                             }
                           ]
                         }

@@ -79,6 +79,9 @@ le fil d'Ariane de son shell, « Gestion de l'entreprise › Biens › … ».)
   `maximize-2` or, le libellé en infobulle) ; en bas à droite, les boutons `+`, `−` et **« Centrer sur
   le repère »** (`locate-fixed`, grisé sans repère), même habillage (fond `lux-ink` 85 %, contour
   `lux-cream` 18 %, rayon 9), libellés en infobulle. Appliqué dans `v1Nxv` et `orKZW`.
+  En bas à gauche, l'étiquette **« Ctrl + molette pour zoomer »** (icône `mouse`, 11,5 / 500, même
+  habillage) : la molette seule fait défiler la page. Son texte suit l'appareil (« ⌘ + molette » sur
+  Mac, « Pincez pour zoomer » sur tablette tactile) ; masquée sur smartphone (sous `md`).
 - **Modale « Coordonnées GPS »** (680 px, rayon 16) : titre (17 / 700) et « Placez le repère à
   l'emplacement exact du bien » (12,5), croix 32 px ; carte 636 × 300 avec repère, zoom `+` / `−` (34 px,
   en haut à droite, même habillage que « Ouvrir la carte ») ; deux champs **Coordonnée X** /

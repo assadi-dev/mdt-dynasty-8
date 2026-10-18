@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react"
-import { beforeEach, describe, expect, test, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 
 import { GtaMapView } from "../gta-map-view"
 
@@ -164,5 +164,68 @@ describe("GtaMapView : les noms des rues", () => {
 
     await screen.findByText("Vespucci Blvd")
     expect(screen.getAllByText("Vespucci Blvd")).toHaveLength(1)
+  })
+})
+
+describe('GtaMapView : `wheelZoom="modifier"`', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
+  // L'appareil se lit dans `navigator.platform` et la requête `(pointer: coarse)`.
+  function asDevice(platform: string, coarse = false) {
+    vi.spyOn(navigator, "platform", "get").mockReturnValue(platform)
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((query: string) => ({
+        matches: coarse && query.includes("coarse"),
+      }))
+    )
+  }
+
+  // Ce qu'un écouteur posé sur le conteneur après Leaflet reçoit de la molette.
+  function wheelReaches(container: HTMLElement, init: WheelEventInit) {
+    const map = container.querySelector<HTMLElement>(".leaflet-container")!
+    const received = vi.fn()
+    map.addEventListener("wheel", received)
+    map
+      .querySelector(".leaflet-map-pane")!
+      .dispatchEvent(new WheelEvent("wheel", { bubbles: true, ...init }))
+    return received.mock.calls.length > 0
+  }
+
+  test.each([
+    ["Win32", false, "Ctrl + molette pour zoomer"],
+    ["MacIntel", false, "⌘ + molette pour zoomer"],
+    ["MacIntel", true, "Pincez pour zoomer"],
+  ])(
+    "sur %s (tactile : %s), l'étiquette dit « %s »",
+    (platform, coarse, text) => {
+      asDevice(platform, coarse)
+      render(<GtaMapView positions={[[0, 0]]} wheelZoom="modifier" />)
+
+      // Masquée sous `md` : sur un téléphone, on pince sans qu'il faille le dire.
+      expect(screen.getByText(text)).toHaveClass("hidden", "md:flex")
+    }
+  )
+
+  test("la molette seule n'atteint pas la carte ; avec Ctrl ou ⌘, elle zoome", () => {
+    asDevice("Win32")
+    const { container } = render(
+      <GtaMapView positions={[[0, 0]]} wheelZoom="modifier" />
+    )
+
+    expect(wheelReaches(container, { deltaY: 100 })).toBe(false)
+    expect(wheelReaches(container, { deltaY: 100, ctrlKey: true })).toBe(true)
+    expect(wheelReaches(container, { deltaY: 100, metaKey: true })).toBe(true)
+  })
+
+  test("sans l'option, pas d'étiquette et la molette passe", () => {
+    asDevice("Win32")
+    const { container } = render(<GtaMapView positions={[[0, 0]]} />)
+
+    expect(screen.queryByText(/pour zoomer/)).not.toBeInTheDocument()
+    expect(wheelReaches(container, { deltaY: 100 })).toBe(true)
   })
 })

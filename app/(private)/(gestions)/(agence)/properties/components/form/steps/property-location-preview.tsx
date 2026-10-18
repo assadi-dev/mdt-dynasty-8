@@ -20,8 +20,9 @@ import { PropertyLocationModal } from "../../modal/property-location-modal"
 // L'aperçu de carte (688 × 260 dans la maquette ; carrée sur mobile, toute la hauteur libre à partir
 // de `md`) : le repère suit les coordonnées saisies au-dessus, et un clic l'y pose (arrondi à deux
 // décimales). On la fait glisser, on zoome (`+` / `−`, pincement) et l'on recentre sur le repère (en
-// bas à droite) ; la molette, elle, fait défiler la page. L'icône en haut à droite ouvre la fenêtre
-// « Coordonnées GPS », plus grande.
+// bas à droite) ; la molette seule fait défiler la page, avec Ctrl ou ⌘ elle zoome (une étiquette
+// le dit, à partir de la tablette). L'icône en haut à droite ouvre la fenêtre « Coordonnées GPS »,
+// plus grande.
 function LocationMap({
   position,
   onSave,
@@ -50,7 +51,7 @@ function LocationMap({
     <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-lux-cream/12 md:aspect-auto md:min-h-65 md:flex-1">
       <GtaMap
         positions={position ? [position] : []}
-        wheelZoom={false}
+        wheelZoom="modifier"
         onSelect={([x, y]) => onSave([roundCoordinate(x), roundCoordinate(y)])}
         controls
         controlsPosition="bottom"
