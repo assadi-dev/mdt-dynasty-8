@@ -1,0 +1,276 @@
+import { zodResolver } from "@hookform/resolvers/zod"
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react"
+import { useState } from "react"
+import { useForm, useWatch, type FieldPath } from "react-hook-form"
+import { describe, expect, test, vi } from "vitest"
+
+import { ModalProvider } from "@/components/shared/Modals/modal-provider"
+import {
+  createPropertySchema,
+  type CreateProperty,
+  type CreatePropertyDto,
+} from "@/features/properties/dto/schema"
+
+import { PropertyStepLocation } from "../components/form/steps/property-step-location"
+import { EMPTY_PROPERTY } from "../hooks/use-property-form"
+import { toMapPositions } from "../services/properties.utils"
+import { PROPERTY_STEPS } from "../types/property-step"
+
+// Le `ModalProvider` ferme sa fenêtre quand la route change : il lit le chemin courant.
+vi.mock("next/navigation", () => ({ usePathname: () => "/properties/editor" }))
+
+// La carte (Leaflet, noms de rues chargés en ligne) est remplacée par un cadre qui donne ses repères,
+// et dont un bouton simule un clic sur la carte quand elle en accepte (`onSelect`).
+vi.mock("@/components/shared/Map/gta-map", () => ({
+  GtaMap: ({
+    positions,
+    label,
+    onSelect,
+  }: {
+    positions: readonly (readonly [number, number])[]
+    label?: string
+    onSelect?: (position: readonly [number, number]) => void
+  }) => (
+    <div role="img" aria-label={label}>
+      {JSON.stringify(positions)}
+      {onSelect ? (
+        <button type="button" onClick={() => onSelect([140.8761, -301.6849])}>
+          Cliquer sur la carte
+        </button>
+      ) : null}
+    </div>
+  ),
+}))
+
+// L'étape seule, dans le formulaire des quatre étapes : un bouton valide ses champs comme le fait
+// « Continuer » (et affiche son verdict), un autre affiche les valeurs du formulaire.
+function Harness({ values = {} }: { values?: Partial<CreatePropertyDto> }) {
+  const form = useForm<CreatePropertyDto, unknown, CreateProperty>({
+    resolver: zodResolver(createPropertySchema),
+    mode: "onChange",
+    defaultValues: { ...EMPTY_PROPERTY, ...values },
+  })
+  const watched = useWatch({ control: form.control })
+  const [isValid, setIsValid] = useState<boolean | null>(null)
+  return (
+    <ModalProvider>
+      <PropertyStepLocation
+        control={form.control}
+        typeOptions={[]}
+        categoryOptions={[]}
+        isOptionsPending={false}
+        isOptionsError={false}
+        onRetryOptions={vi.fn()}
+      />
+      <button
+        type="button"
+        onClick={async () =>
+          setIsValid(
+            await form.trigger([
+              ...PROPERTY_STEPS[1].fields,
+            ] as FieldPath<CreatePropertyDto>[])
+          )
+        }
+      >
+        Valider l&apos;étape
+      </button>
+      <output data-testid="valid">{String(isValid)}</output>
+      <output data-testid="values">{JSON.stringify(watched)}</output>
+    </ModalProvider>
+  )
+}
+
+const values = () =>
+  JSON.parse(screen.getByTestId("values").textContent ?? "{}") as Record<
+    string,
+    unknown
+  >
+const validate = () =>
+  fireEvent.click(screen.getByRole("button", { name: "Valider l'étape" }))
+const address = () => screen.getByRole("textbox", { name: "Adresse" })
+const x = () => screen.getByRole("textbox", { name: "Coordonnée X" })
+const y = () => screen.getByRole("textbox", { name: "Coordonnée Y" })
+const map = () =>
+  screen.getByRole("img", { name: "Emplacement du bien sur la carte" })
+
+function type(element: HTMLElement, text: string) {
+  fireEvent.change(element, { target: { value: text } })
+  fireEvent.blur(element)
+}
+
+// Les fenêtres de Base UI réagissent aux événements de pointeur complets.
+function click(element: HTMLElement) {
+  fireEvent.pointerDown(element)
+  fireEvent.mouseDown(element)
+  fireEvent.pointerUp(element)
+  fireEvent.mouseUp(element)
+  fireEvent.click(element)
+}
+
+describe("PropertyStepLocation : les champs", () => {
+  test("l'adresse, obligatoire, puis les coordonnées X et Y, facultatives", () => {
+    render(<Harness />)
+
+    expect(address()).toHaveAttribute("aria-required", "true")
+    expect(x()).not.toHaveAttribute("aria-required")
+    expect(y()).not.toHaveAttribute("aria-required")
+    // Une seule étoile : celle de l'adresse.
+    expect(screen.getAllByText("*")).toHaveLength(1)
+  })
+
+  test("les coordonnées s'affichent comme le jeu les donne : point décimal, sans séparateur", () => {
+    render(<Harness values={{ x: -1265.42, y: -812.77 }} />)
+
+    expect(x()).toHaveValue("-1265.42")
+    expect(y()).toHaveValue("-812.77")
+  })
+
+  test("la saisie devient un nombre dans le formulaire", async () => {
+    render(<Harness />)
+
+    type(x(), "-75.5")
+    type(y(), "-818")
+
+    await waitFor(() => expect(values()).toMatchObject({ x: -75.5, y: -818 }))
+  })
+})
+
+describe("PropertyStepLocation : la validation", () => {
+  test("sans adresse, l'étape est refusée et l'erreur s'affiche sous le champ", async () => {
+    render(<Harness />)
+
+    validate()
+
+    expect(
+      await screen.findByText("Saisissez l'adresse du bien.")
+    ).toBeInTheDocument()
+    expect(screen.getByTestId("valid")).toHaveTextContent("false")
+    expect(address()).toHaveAttribute("aria-invalid", "true")
+  })
+
+  test("sans coordonnées, l'étape passe : la position est facultative", async () => {
+    render(<Harness values={{ address: "4 Vespucci Boulevard, Del Perro" }} />)
+
+    validate()
+
+    await waitFor(() =>
+      expect(screen.getByTestId("valid")).toHaveTextContent("true")
+    )
+    for (const field of [x(), y()]) {
+      expect(field).not.toHaveAttribute("aria-invalid", "true")
+    }
+    expect(
+      screen.queryByText("Renseignez les deux coordonnées.")
+    ).not.toBeInTheDocument()
+  })
+
+  test("X sans Y : l'erreur est sous Y, et vider X l'efface", async () => {
+    render(
+      <Harness values={{ address: "4 Vespucci Boulevard", x: -1265.42 }} />
+    )
+
+    validate()
+    expect(
+      await screen.findByText("Renseignez les deux coordonnées.")
+    ).toBeInTheDocument()
+    expect(y()).toHaveAttribute("aria-invalid", "true")
+
+    type(x(), "")
+
+    await waitFor(() =>
+      expect(
+        screen.queryByText("Renseignez les deux coordonnées.")
+      ).not.toBeInTheDocument()
+    )
+  })
+
+  test("une coordonnée hors de la carte est ramenée à la borne par le champ", async () => {
+    render(<Harness />)
+
+    type(x(), "25000")
+
+    await waitFor(() => expect(values().x).toBe(10000))
+  })
+})
+
+describe("PropertyStepLocation : l'aperçu de carte", () => {
+  test("sans coordonnées, pas de repère ; il apparaît quand les deux sont saisies", async () => {
+    render(<Harness />)
+    expect(map()).toHaveTextContent("[]")
+
+    type(x(), "-75")
+    expect(map()).toHaveTextContent("[]")
+    type(y(), "-818")
+
+    await waitFor(() => expect(map()).toHaveTextContent("[[-75,-818]]"))
+  })
+
+  test("« Ouvrir la carte » ouvre la fenêtre « Coordonnées GPS » avec la position du bien", async () => {
+    render(<Harness values={{ x: -1265.42, y: -812.77 }} />)
+
+    click(screen.getByRole("button", { name: "Ouvrir la carte" }))
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Coordonnées GPS",
+    })
+    expect(
+      within(dialog).getByRole("textbox", { name: "Coordonnée X" })
+    ).toHaveValue("-1265.42")
+  })
+
+  test("la position posée dans la fenêtre remplit les deux champs, arrondie à deux décimales", async () => {
+    render(<Harness />)
+    click(screen.getByRole("button", { name: "Ouvrir la carte" }))
+    const dialog = await screen.findByRole("dialog", {
+      name: "Coordonnées GPS",
+    })
+
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Cliquer sur la carte" })
+    )
+    click(within(dialog).getByRole("button", { name: "Valider la position" }))
+
+    await waitFor(() =>
+      expect(values()).toMatchObject({ x: 140.88, y: -301.68 })
+    )
+    expect(x()).toHaveValue("140.88")
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    )
+  })
+
+  test("« Annuler » dans la fenêtre ne touche pas au formulaire", async () => {
+    render(<Harness values={{ x: -1265.42, y: -812.77 }} />)
+    click(screen.getByRole("button", { name: "Ouvrir la carte" }))
+    const dialog = await screen.findByRole("dialog", {
+      name: "Coordonnées GPS",
+    })
+
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Cliquer sur la carte" })
+    )
+    click(within(dialog).getByRole("button", { name: "Annuler" }))
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    )
+    expect(values()).toMatchObject({ x: -1265.42, y: -812.77 })
+  })
+})
+
+describe("toMapPositions", () => {
+  test("un repère seulement si les deux coordonnées sont sur la carte", () => {
+    expect(toMapPositions(-1265.42, -812.77)).toEqual([[-1265.42, -812.77]])
+    expect(toMapPositions(0, 0)).toEqual([[0, 0]])
+    expect(toMapPositions(null, -812.77)).toEqual([])
+    expect(toMapPositions(-1265.42, undefined)).toEqual([])
+    expect(toMapPositions(20000, 0)).toEqual([])
+    expect(toMapPositions(Number.NaN, 0)).toEqual([])
+  })
+})

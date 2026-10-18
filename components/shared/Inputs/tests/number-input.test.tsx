@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react"
 import { useState } from "react"
-import { expect, test, vi } from "vitest"
+import { beforeEach, describe, expect, test, vi } from "vitest"
 
 import { NumberInput, type NumberInputProps } from "../number-input"
 
@@ -145,4 +145,55 @@ test("les classes vont au cadre, au texte saisi et au suffixe", () => {
   expect(input().closest("[data-slot], div")).not.toBeNull()
   expect(document.querySelector(".classe-cadre")).not.toBeNull()
   expect(screen.getByText("kg")).toHaveClass("classe-suffixe")
+})
+
+describe("`acceptDecimalComma` : la virgule d'un clavier français devient un point", () => {
+  // jsdom ne saisit pas de texte : on vérifie ce qui est demandé au navigateur.
+  const execCommand = vi.fn(() => true)
+  beforeEach(() => {
+    execCommand.mockClear()
+    Object.defineProperty(document, "execCommand", {
+      value: execCommand,
+      configurable: true,
+    })
+  })
+
+  const paste = (text: string) =>
+    fireEvent.paste(input(), { clipboardData: { getData: () => text } })
+
+  test("une virgule tapée est remplacée par un point", () => {
+    render(<Harness acceptDecimalComma locale="en-US" />)
+
+    expect(fireEvent.keyDown(input(), { key: "," })).toBe(false)
+    expect(execCommand).toHaveBeenCalledWith("insertText", false, ".")
+  })
+
+  test("les autres touches passent telles quelles", () => {
+    render(<Harness acceptDecimalComma locale="en-US" />)
+
+    expect(fireEvent.keyDown(input(), { key: "4" })).toBe(true)
+    expect(execCommand).not.toHaveBeenCalled()
+  })
+
+  test("collé : la virgule décimale devient un point, les séparateurs de milliers disparaissent", () => {
+    render(<Harness acceptDecimalComma locale="en-US" />)
+
+    paste("-812,77")
+    expect(execCommand).toHaveBeenLastCalledWith("insertText", false, "-812.77")
+
+    paste("1,265.42")
+    expect(execCommand).toHaveBeenLastCalledWith("insertText", false, "1265.42")
+
+    execCommand.mockClear()
+    paste("-1265.42")
+    expect(execCommand).not.toHaveBeenCalled()
+  })
+
+  test("sans l'option, la virgule n'est pas touchée", () => {
+    render(<Harness />)
+
+    expect(fireEvent.keyDown(input(), { key: "," })).toBe(true)
+    paste("12,5")
+    expect(execCommand).not.toHaveBeenCalled()
+  })
 })

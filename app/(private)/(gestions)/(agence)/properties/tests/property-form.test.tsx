@@ -20,6 +20,21 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/properties/editor" }))
 vi.mock("@/lib/toaster", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
 }))
+// La carte (Leaflet, et les noms de rues chargés en ligne) n'est pas le sujet ici : un simple cadre
+// qui donne ses repères.
+vi.mock("@/components/shared/Map/gta-map", () => ({
+  GtaMap: ({
+    positions,
+    label,
+  }: {
+    positions: readonly (readonly [number, number])[]
+    label?: string
+  }) => (
+    <div role="img" aria-label={label}>
+      {JSON.stringify(positions)}
+    </div>
+  ),
+}))
 
 const VILLA = "mock-property-001"
 
@@ -129,6 +144,14 @@ describe("création : à l'étape 1", () => {
     expect(within(preview).getByText("Nom du bien")).toBeInTheDocument()
     expect(within(preview).getByText("Disponible")).toBeInTheDocument()
     expect(within(preview).queryByText("Meublé")).not.toBeInTheDocument()
+  })
+
+  test("sous `md`, l'aperçu est masqué : le formulaire prend l'écran", () => {
+    setup()
+
+    expect(
+      screen.getByRole("complementary", { name: "Aperçu de la fiche" })
+    ).toHaveClass("hidden", "md:flex")
   })
 
   test("« Continuer » refusé : on reste à l'étape 1 et le rappel passe en corail", async () => {
@@ -392,7 +415,7 @@ describe("modification : un bien complet", () => {
     // Le rappel change par un fondu en deux temps : l'ancien sort, puis le nouveau entre.
     await waitFor(() =>
       expect(screen.getByRole("status")).toHaveTextContent(
-        "Les coordonnées se saisissent depuis la carte."
+        "Saisissez les coordonnées, ou placez le repère depuis la carte."
       )
     )
 
@@ -483,6 +506,34 @@ describe("modification : un bien complet", () => {
     expect(saved.updatedAt.getTime()).toBeGreaterThanOrEqual(
       property.updatedAt.getTime()
     )
+  })
+
+  test("étape 2 : les coordonnées du bien, sur la carte ; modifiées, elles s'enregistrent à deux décimales", async () => {
+    await editVilla()
+    fireEvent.click(
+      within(stepper()).getByRole("button", { name: /Adresse et localisation/ })
+    )
+    const x = await screen.findByRole("textbox", { name: "Coordonnée X" })
+    const map = screen.getByRole("img", {
+      name: "Emplacement du bien sur la carte",
+    })
+
+    expect(x).toHaveValue("-1265.42")
+    expect(map).toHaveTextContent("[[-1265.42,-812.77]]")
+
+    fireEvent.change(x, { target: { value: "100.456" } })
+    fireEvent.blur(x)
+    await waitFor(() => expect(map).toHaveTextContent("[[100.46,-812.77]]"))
+
+    fireEvent.click(within(stepper()).getByRole("button", { name: /Photos/ }))
+    await waitFor(() => expect(currentStep()).toBe("Photos"))
+    fireEvent.click(button("Enregistrer"))
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalled())
+    expect(await PropertiesMock.get(VILLA)).toMatchObject({
+      x: 100.46,
+      y: -812.77,
+    })
   })
 
   test("un refus de l'API laisse le formulaire en place : toast d'erreur, pas de retour", async () => {

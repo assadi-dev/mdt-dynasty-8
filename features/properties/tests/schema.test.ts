@@ -292,6 +292,21 @@ describe("createPropertySchema", () => {
         errorsOf(withFields({ x: PROPERTY_COORDINATE_MAX + 1, y: 0 }), "x")
       ).toEqual(["Coordonnée hors de la carte."])
     })
+
+    test("garde deux décimales : un clic sur la carte en donne bien plus", () => {
+      expect(
+        createPropertySchema.parse(withFields({ x: -1265.41873, y: -812.7749 }))
+      ).toMatchObject({ x: -1265.42, y: -812.77 })
+      expect(
+        updatePropertySchema.parse({ x: 100.005, y: 0.004 })
+      ).toMatchObject({ x: 100.01, y: 0 })
+    })
+
+    test("refuse du texte : une coordonnée est un nombre", () => {
+      expect(errorsOf(withFields({ x: "-1265.42", y: 0 }), "x")).toEqual([
+        "Coordonnée invalide.",
+      ])
+    })
   })
 
   test("les erreurs inter-champs s'ajoutent à celles des champs vides : tout apparaît d'un coup", () => {

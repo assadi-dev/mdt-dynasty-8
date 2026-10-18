@@ -227,3 +227,21 @@ test("`labelAddon` se place à droite du libellé", () => {
   const addon = screen.getByText("0 / 50")
   expect(label.parentElement).toBe(addon.parentElement)
 })
+
+test("`icon` se place dans le champ, décorative, et décale le texte", () => {
+  render(<PageFieldHarness icon={<svg data-testid="icone" />} />)
+
+  const icon = screen.getByTestId("icone")
+  expect(icon.parentElement).toHaveAttribute("aria-hidden", "true")
+  expect(screen.getByRole("textbox", { name: "Accroche" })).toHaveClass(
+    "pl-8.75"
+  )
+})
+
+test("sans `icon`, le texte garde sa marge", () => {
+  render(<PageFieldHarness />)
+
+  expect(screen.getByRole("textbox", { name: "Accroche" })).not.toHaveClass(
+    "pl-8.75"
+  )
+})

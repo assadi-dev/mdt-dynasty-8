@@ -62747,6 +62747,7 @@
                       "id": "awJft",
                       "name": "Row Localisation",
                       "width": "fill_container",
+                      "layout": "vertical",
                       "gap": 16,
                       "children": [
                         {
@@ -62773,6 +62774,16 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12,
                                   "fontWeight": "500"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "ikMFJ",
+                                  "name": "Req",
+                                  "fill": "$bo-accent",
+                                  "content": "*",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12,
+                                  "fontWeight": "600"
                                 }
                               ]
                             },
@@ -62821,60 +62832,200 @@
                         },
                         {
                           "type": "frame",
-                          "id": "MJabr",
-                          "name": "Field Coordonnées GPS",
-                          "width": 356,
-                          "layout": "vertical",
-                          "gap": 7,
+                          "id": "QJF7E",
+                          "name": "Row Coordonnées",
+                          "width": "fill_container",
+                          "gap": 16,
                           "children": [
                             {
-                              "type": "text",
-                              "id": "O8IFd",
-                              "name": "Label",
-                              "fill": "$bo-muted",
-                              "content": "Coordonnées GPS",
-                              "fontFamily": "$font-bo",
-                              "fontSize": 12,
-                              "fontWeight": "500"
+                              "type": "frame",
+                              "id": "QofXf",
+                              "name": "Field X",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 7,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "x0uq7O",
+                                  "name": "Label",
+                                  "fill": "$bo-muted",
+                                  "content": "Coordonnée X",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12,
+                                  "fontWeight": "500"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "icita",
+                                  "name": "Input",
+                                  "width": "fill_container",
+                                  "height": 40,
+                                  "fill": "$bo-bg",
+                                  "cornerRadius": 10,
+                                  "stroke": "$bo-border",
+                                  "strokeWidth": 1,
+                                  "gap": 10,
+                                  "padding": [
+                                    0,
+                                    4,
+                                    0,
+                                    14
+                                  ],
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "GdImw",
+                                      "name": "Axis",
+                                      "fill": "$bo-muted",
+                                      "content": "X",
+                                      "fontFamily": "$font-bo",
+                                      "fontSize": 13,
+                                      "fontWeight": "600"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "l3KDd",
+                                      "name": "Value",
+                                      "fill": "$bo-text",
+                                      "textGrowth": "fixed-width",
+                                      "width": "fill_container",
+                                      "content": "-1265.42",
+                                      "fontFamily": "$font-bo",
+                                      "fontSize": 13,
+                                      "fontWeight": "500"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "GI8Nr",
+                                      "name": "Stepper",
+                                      "layout": "vertical",
+                                      "gap": 2,
+                                      "padding": [
+                                        0,
+                                        6
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "icon",
+                                          "id": "r8FES",
+                                          "name": "Up",
+                                          "width": 14,
+                                          "height": 14,
+                                          "icon": "chevron-up",
+                                          "library": "lucide",
+                                          "fill": "$bo-muted"
+                                        },
+                                        {
+                                          "type": "icon",
+                                          "id": "y7mZ8",
+                                          "name": "Down",
+                                          "width": 14,
+                                          "height": 14,
+                                          "icon": "chevron-down",
+                                          "library": "lucide",
+                                          "fill": "$bo-muted"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
                             },
                             {
                               "type": "frame",
-                              "id": "e7CdxO",
-                              "name": "Trigger",
+                              "id": "V1pCKK",
+                              "name": "Field Y",
                               "width": "fill_container",
-                              "height": 40,
-                              "fill": "$bo-bg",
-                              "cornerRadius": 10,
-                              "stroke": "$bo-border",
-                              "strokeWidth": 1,
-                              "gap": 10,
-                              "padding": [
-                                0,
-                                12
-                              ],
-                              "alignItems": "center",
+                              "layout": "vertical",
+                              "gap": 7,
                               "children": [
                                 {
-                                  "type": "icon",
-                                  "id": "N2pqE",
-                                  "name": "Icon",
-                                  "width": 15,
-                                  "height": 15,
-                                  "icon": "map-pin",
-                                  "library": "lucide",
-                                  "fill": "$bo-accent"
+                                  "type": "text",
+                                  "id": "rj67d",
+                                  "name": "Label",
+                                  "fill": "$bo-muted",
+                                  "content": "Coordonnée Y",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12,
+                                  "fontWeight": "500"
                                 },
                                 {
-                                  "type": "text",
-                                  "id": "nhTvb",
-                                  "name": "Value",
-                                  "fill": "$bo-text",
-                                  "textGrowth": "fixed-width",
+                                  "type": "frame",
+                                  "id": "rmwix",
+                                  "name": "Input",
                                   "width": "fill_container",
-                                  "content": "X -1265.42  ·  Y -812.77",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 13,
-                                  "fontWeight": "500"
+                                  "height": 40,
+                                  "fill": "$bo-bg",
+                                  "cornerRadius": 10,
+                                  "stroke": "$bo-border",
+                                  "strokeWidth": 1,
+                                  "gap": 10,
+                                  "padding": [
+                                    0,
+                                    4,
+                                    0,
+                                    14
+                                  ],
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "N18Tq",
+                                      "name": "Axis",
+                                      "fill": "$bo-muted",
+                                      "content": "Y",
+                                      "fontFamily": "$font-bo",
+                                      "fontSize": 13,
+                                      "fontWeight": "600"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "fmCY8",
+                                      "name": "Value",
+                                      "fill": "$bo-text",
+                                      "textGrowth": "fixed-width",
+                                      "width": "fill_container",
+                                      "content": "-812.77",
+                                      "fontFamily": "$font-bo",
+                                      "fontSize": 13,
+                                      "fontWeight": "500"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "F83cqN",
+                                      "name": "Stepper",
+                                      "layout": "vertical",
+                                      "gap": 2,
+                                      "padding": [
+                                        0,
+                                        6
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "icon",
+                                          "id": "n31mW",
+                                          "name": "Up",
+                                          "width": 14,
+                                          "height": 14,
+                                          "icon": "chevron-up",
+                                          "library": "lucide",
+                                          "fill": "$bo-muted"
+                                        },
+                                        {
+                                          "type": "icon",
+                                          "id": "jZJxu",
+                                          "name": "Down",
+                                          "width": 14,
+                                          "height": 14,
+                                          "icon": "chevron-down",
+                                          "library": "lucide",
+                                          "fill": "$bo-muted"
+                                        }
+                                      ]
+                                    }
+                                  ]
                                 }
                               ]
                             }
@@ -63343,7 +63494,7 @@
                       "id": "F0lzGb",
                       "name": "Hint",
                       "fill": "$bo-muted",
-                      "content": "Les coordonnées se saisissent depuis la carte.",
+                      "content": "Saisissez les coordonnées, ou placez le repère depuis la carte.",
                       "fontFamily": "$font-bo",
                       "fontSize": 12,
                       "fontWeight": "normal"
@@ -64401,6 +64552,7 @@
                       "id": "n8QVPL",
                       "name": "Row Localisation",
                       "width": "fill_container",
+                      "layout": "vertical",
                       "gap": 16,
                       "children": [
                         {
@@ -64427,6 +64579,16 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12,
                                   "fontWeight": "500"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "n19BC",
+                                  "name": "Req",
+                                  "fill": "$bo-accent",
+                                  "content": "*",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12,
+                                  "fontWeight": "600"
                                 }
                               ]
                             },
@@ -64475,60 +64637,200 @@
                         },
                         {
                           "type": "frame",
-                          "id": "vVUjj",
-                          "name": "Field Coordonnées GPS",
-                          "width": 356,
-                          "layout": "vertical",
-                          "gap": 7,
+                          "id": "lZAun",
+                          "name": "Row Coordonnées",
+                          "width": "fill_container",
+                          "gap": 16,
                           "children": [
                             {
-                              "type": "text",
-                              "id": "EthUN",
-                              "name": "Label",
-                              "fill": "$bo-muted",
-                              "content": "Coordonnées GPS",
-                              "fontFamily": "$font-bo",
-                              "fontSize": 12,
-                              "fontWeight": "500"
+                              "type": "frame",
+                              "id": "bBATu",
+                              "name": "Field X",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 7,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "x9DC5",
+                                  "name": "Label",
+                                  "fill": "$bo-muted",
+                                  "content": "Coordonnée X",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12,
+                                  "fontWeight": "500"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "wqEi7",
+                                  "name": "Input",
+                                  "width": "fill_container",
+                                  "height": 40,
+                                  "fill": "$bo-bg",
+                                  "cornerRadius": 10,
+                                  "stroke": "$bo-border",
+                                  "strokeWidth": 1,
+                                  "gap": 10,
+                                  "padding": [
+                                    0,
+                                    4,
+                                    0,
+                                    14
+                                  ],
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "BZ2d5",
+                                      "name": "Axis",
+                                      "fill": "$bo-muted",
+                                      "content": "X",
+                                      "fontFamily": "$font-bo",
+                                      "fontSize": 13,
+                                      "fontWeight": "600"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "fQX5k",
+                                      "name": "Value",
+                                      "fill": "$bo-text",
+                                      "textGrowth": "fixed-width",
+                                      "width": "fill_container",
+                                      "content": "-1265.42",
+                                      "fontFamily": "$font-bo",
+                                      "fontSize": 13,
+                                      "fontWeight": "500"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "DXX48",
+                                      "name": "Stepper",
+                                      "layout": "vertical",
+                                      "gap": 2,
+                                      "padding": [
+                                        0,
+                                        6
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "icon",
+                                          "id": "MWwzQ",
+                                          "name": "Up",
+                                          "width": 14,
+                                          "height": 14,
+                                          "icon": "chevron-up",
+                                          "library": "lucide",
+                                          "fill": "$bo-muted"
+                                        },
+                                        {
+                                          "type": "icon",
+                                          "id": "H0UerB",
+                                          "name": "Down",
+                                          "width": 14,
+                                          "height": 14,
+                                          "icon": "chevron-down",
+                                          "library": "lucide",
+                                          "fill": "$bo-muted"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
                             },
                             {
                               "type": "frame",
-                              "id": "R6h4ZX",
-                              "name": "Trigger",
+                              "id": "UYVRs",
+                              "name": "Field Y",
                               "width": "fill_container",
-                              "height": 40,
-                              "fill": "$bo-bg",
-                              "cornerRadius": 10,
-                              "stroke": "$bo-border",
-                              "strokeWidth": 1,
-                              "gap": 10,
-                              "padding": [
-                                0,
-                                12
-                              ],
-                              "alignItems": "center",
+                              "layout": "vertical",
+                              "gap": 7,
                               "children": [
                                 {
-                                  "type": "icon",
-                                  "id": "u86Zh",
-                                  "name": "Icon",
-                                  "width": 15,
-                                  "height": 15,
-                                  "icon": "map-pin",
-                                  "library": "lucide",
-                                  "fill": "$bo-accent"
+                                  "type": "text",
+                                  "id": "B7KKvA",
+                                  "name": "Label",
+                                  "fill": "$bo-muted",
+                                  "content": "Coordonnée Y",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12,
+                                  "fontWeight": "500"
                                 },
                                 {
-                                  "type": "text",
-                                  "id": "FzHja",
-                                  "name": "Value",
-                                  "fill": "$bo-text",
-                                  "textGrowth": "fixed-width",
+                                  "type": "frame",
+                                  "id": "aOasu",
+                                  "name": "Input",
                                   "width": "fill_container",
-                                  "content": "X -1265.42  ·  Y -812.77",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 13,
-                                  "fontWeight": "500"
+                                  "height": 40,
+                                  "fill": "$bo-bg",
+                                  "cornerRadius": 10,
+                                  "stroke": "$bo-border",
+                                  "strokeWidth": 1,
+                                  "gap": 10,
+                                  "padding": [
+                                    0,
+                                    4,
+                                    0,
+                                    14
+                                  ],
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "CakFe",
+                                      "name": "Axis",
+                                      "fill": "$bo-muted",
+                                      "content": "Y",
+                                      "fontFamily": "$font-bo",
+                                      "fontSize": 13,
+                                      "fontWeight": "600"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "kKJcg",
+                                      "name": "Value",
+                                      "fill": "$bo-text",
+                                      "textGrowth": "fixed-width",
+                                      "width": "fill_container",
+                                      "content": "-812.77",
+                                      "fontFamily": "$font-bo",
+                                      "fontSize": 13,
+                                      "fontWeight": "500"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "e3FUQ",
+                                      "name": "Stepper",
+                                      "layout": "vertical",
+                                      "gap": 2,
+                                      "padding": [
+                                        0,
+                                        6
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "icon",
+                                          "id": "FJRAl",
+                                          "name": "Up",
+                                          "width": 14,
+                                          "height": 14,
+                                          "icon": "chevron-up",
+                                          "library": "lucide",
+                                          "fill": "$bo-muted"
+                                        },
+                                        {
+                                          "type": "icon",
+                                          "id": "cnKLv",
+                                          "name": "Down",
+                                          "width": 14,
+                                          "height": 14,
+                                          "icon": "chevron-down",
+                                          "library": "lucide",
+                                          "fill": "$bo-muted"
+                                        }
+                                      ]
+                                    }
+                                  ]
                                 }
                               ]
                             }
@@ -64997,7 +65299,7 @@
                       "id": "EKaQ6",
                       "name": "Hint",
                       "fill": "$bo-muted",
-                      "content": "Les coordonnées se saisissent depuis la carte.",
+                      "content": "Saisissez les coordonnées, ou placez le repère depuis la carte.",
                       "fontFamily": "$font-bo",
                       "fontSize": 12,
                       "fontWeight": "normal"

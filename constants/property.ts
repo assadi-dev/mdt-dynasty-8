@@ -56,7 +56,7 @@ export const PROPERTY = {
     location: {
       label: "Adresse et localisation",
       checklist: "Adresse et localisation",
-      hint: "Les coordonnées se saisissent depuis la carte.",
+      hint: "Saisissez les coordonnées, ou placez le repère depuis la carte.",
     },
     commercial: {
       label: "Commercialisation",
@@ -124,6 +124,24 @@ export const PROPERTY = {
       description: "Affiché sur la fiche publique du catalogue.",
       label: "Texte de présentation du bien",
       confirm: "Valider",
+    },
+    // Étape 2 — Adresse et localisation.
+    address: "Adresse",
+    // Les deux coordonnées du jeu (facultatives, mais l'une ne va pas sans l'autre) et la lettre de
+    // leur axe, collée dans le champ.
+    coordinateX: "Coordonnée X",
+    coordinateY: "Coordonnée Y",
+    axisX: "X",
+    axisY: "Y",
+    mapPreview: "Emplacement du bien sur la carte",
+    openMap: "Ouvrir la carte",
+    // La fenêtre « Coordonnées GPS » ouverte par « Ouvrir la carte ».
+    locationModal: {
+      title: "Coordonnées GPS",
+      description: "Placez le repère à l'emplacement exact du bien",
+      map: "Carte : cliquez pour placer le repère",
+      hint: "Cliquez sur la carte pour déplacer le repère, ou saisissez les valeurs à la main.",
+      confirm: "Valider la position",
     },
   },
   dialog: {

@@ -18,6 +18,13 @@ export type NumberInputProps = {
   step?: number
   // Le formatage affiché (séparateur de milliers, décimales…), `Intl.NumberFormat`.
   format?: Intl.NumberFormatOptions
+  // La langue de lecture et d'affichage (virgule ou point décimal). Par défaut celle du navigateur ;
+  // `"en-US"` pour une valeur copiée d'un autre outil au format anglais (coordonnées du jeu).
+  locale?: Intl.LocalesArgument
+  // Avec un point décimal imposé (`locale` anglaise) : la virgule d'un clavier français, tapée ou
+  // collée (« 140,87 »), devient un point. Sans cela, Base UI la prend pour un séparateur de milliers
+  // et la décimale se perd.
+  acceptDecimalComma?: boolean
   placeholder?: string
   disabled?: boolean
   invalid?: boolean
@@ -28,12 +35,34 @@ export type NumberInputProps = {
   steppers?: boolean
   "aria-label"?: string
   "aria-describedby"?: string
+  "aria-required"?: boolean
   // Le cadre (bordure, fond, hauteur, rayon) ; `inputClassName` pour le texte saisi.
   className?: string
   inputClassName?: string
   prefixClassName?: string
   suffixClassName?: string
   stepperClassName?: string
+}
+
+// La virgule tapée devient un point. `insertText` passe par la saisie du navigateur : Base UI la
+// voit comme une frappe ordinaire (curseur, sélection, annulation).
+function typeDecimalPoint(event: React.KeyboardEvent<HTMLInputElement>) {
+  if (event.key !== ",") return
+  event.preventDefault()
+  document.execCommand("insertText", false, ".")
+}
+
+// Collé : « 1265,42 » devient « 1265.42 » ; dans un texte qui a déjà un point, les virgules sont des
+// séparateurs de milliers (« 1,265.42 » devient « 1265.42 »).
+function pasteDecimalPoint(event: React.ClipboardEvent<HTMLInputElement>) {
+  const text = event.clipboardData.getData("text")
+  if (!text.includes(",")) return
+  event.preventDefault()
+  document.execCommand(
+    "insertText",
+    false,
+    text.includes(".") ? text.replaceAll(",", "") : text.replace(",", ".")
+  )
 }
 
 // Un champ numérique : une valeur `number | null` (jamais du texte), saisie au clavier, avec les
@@ -53,6 +82,8 @@ export function NumberInput({
   max,
   step = 1,
   format,
+  locale,
+  acceptDecimalComma = false,
   placeholder,
   disabled,
   invalid,
@@ -76,6 +107,7 @@ export function NumberInput({
       max={max}
       step={step}
       format={format}
+      locale={locale}
       disabled={disabled}
       className="w-full"
     >
@@ -99,7 +131,10 @@ export function NumberInput({
           aria-invalid={invalid || undefined}
           aria-label={aria["aria-label"]}
           aria-describedby={aria["aria-describedby"]}
+          aria-required={aria["aria-required"] || undefined}
           onBlur={onBlur}
+          onKeyDown={acceptDecimalComma ? typeDecimalPoint : undefined}
+          onPaste={acceptDecimalComma ? pasteDecimalPoint : undefined}
           className={cn(
             "min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground",
             inputClassName

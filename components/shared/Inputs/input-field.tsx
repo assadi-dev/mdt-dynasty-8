@@ -32,6 +32,9 @@ export type InputFieldProps<TValues extends FieldValues> = Omit<
   hint?: string
   // À droite du libellé : le compteur d'un texte limité (« 39 / 50 »), par exemple.
   labelAddon?: React.ReactNode
+  // Une icône décorative dans le champ, à gauche (`<MapPinIcon className="size-[15px]" />`) ; sa
+  // couleur se règle sur l'élément.
+  icon?: React.ReactNode
   labelClassName?: string
   requiredClassName?: string
   hintClassName?: string
@@ -63,6 +66,7 @@ export function InputField<TValues extends FieldValues>({
   required,
   hint,
   labelAddon,
+  icon,
   className,
   labelClassName,
   requiredClassName,
@@ -102,6 +106,14 @@ export function InputField<TValues extends FieldValues>({
             </FieldLabel>
 
             <div className="relative">
+              {icon ? (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 left-3 flex items-center"
+                >
+                  {icon}
+                </span>
+              ) : null}
               <Input
                 {...inputProps}
                 id={inputId}
@@ -136,8 +148,13 @@ export function InputField<TValues extends FieldValues>({
                     .filter(Boolean)
                     .join(" ") || undefined
                 }
-                // `className` d'abord : `pr-11` doit passer après un éventuel `px-*`.
-                className={cn(className, isPassword && "pr-11")}
+                // `className` d'abord : `pr-11` / `pl-8.75` doivent passer après un éventuel `px-*`.
+                // L'icône (15 px) est à 12 px du bord, le texte à 8 px d'elle.
+                className={cn(
+                  className,
+                  isPassword && "pr-11",
+                  icon && "pl-8.75"
+                )}
               />
               {isPassword && (
                 <Button

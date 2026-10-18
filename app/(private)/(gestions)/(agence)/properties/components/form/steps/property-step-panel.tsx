@@ -1,4 +1,5 @@
 import type { PropertyStepProps } from "../../../types/property-step"
+import { PropertyStepLocation } from "./property-step-location"
 import { PropertyStepPlaceholder } from "./property-step-placeholder"
 import { PropertyStepProperty } from "./property-step-property"
 
@@ -11,6 +12,8 @@ export function PropertyStepPanel({
   switch (step) {
     case 0:
       return <PropertyStepProperty {...props} />
+    case 1:
+      return <PropertyStepLocation {...props} />
     default:
       return <PropertyStepPlaceholder step={step} />
   }

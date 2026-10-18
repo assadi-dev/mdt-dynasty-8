@@ -66,12 +66,20 @@ le fil d'Ariane de son shell, « Gestion de l'entreprise › Biens › … ».)
 
 ## Étape 2 — Adresse et localisation (`v1Nxv`, `orKZW`)
 
-- `Adresse` (icône `map-pin`, « 4 Vespucci Boulevard, Del Perro ») et `Coordonnées GPS` (lecture seule,
-  « X -1265.42 · Y -812.77 », icône `map-pin` or) côte à côte ; dessous l'**aperçu de carte** (688 × 260,
-  rayon 12) avec le repère rouge et le bouton « Ouvrir la carte » (icône `maximize-2`).
-- **Modale « Coordonnées GPS »** (680 px, rayon 16) : titre et « Placez le repère à l'emplacement exact
-  du bien », croix 32 px ; carte 636 × 300 avec repère, zoom `+` / `−` ; deux champs **Coordonnée X** /
-  **Coordonnée Y** (préfixe `X` / `Y`, flèches haut / bas) ; « Cliquez sur la carte pour déplacer le
+- **Modifié le 18/10/2026 (demande)** : `Adresse *` (icône `map-pin`, « 4 Vespucci Boulevard, Del
+  Perro ») occupe **toute la largeur** ; dessous, **deux champs `Coordonnée X` / `Coordonnée Y`** côte à
+  côte (40 px, lettre de l'axe `X` / `Y` 13 / 600 `bo-muted` à gauche, valeur 13 / 500, flèches haut /
+  bas), ceux de la fenêtre GPS. Ils remplacent le champ en lecture seule « Coordonnées GPS » (« X -1265.42
+  · Y -812.77 »). L'astérisque de l'adresse, oublié, est ajouté (l'adresse est obligatoire). Rappel de la
+  barre d'action : « Saisissez les coordonnées, ou placez le repère depuis la carte. » Appliqué dans
+  `v1Nxv` et dans le formulaire derrière la fenêtre (`orKZW`).
+- Dessous, l'**aperçu de carte** (688 × 260, rayon 12, contour `bo-border`) avec le repère rouge et le
+  bouton « Ouvrir la carte » (en haut à droite à 12 px ; fond `lux-ink` 85 %, contour `lux-cream` 18 %,
+  rayon 9, padding 9 / 14, icône `maximize-2` 14 px or, texte 12,5 / 600).
+- **Modale « Coordonnées GPS »** (680 px, rayon 16) : titre (17 / 700) et « Placez le repère à
+  l'emplacement exact du bien » (12,5), croix 32 px ; carte 636 × 300 avec repère, zoom `+` / `−` (34 px,
+  en haut à droite, même habillage que « Ouvrir la carte ») ; deux champs **Coordonnée X** /
+  **Coordonnée Y** (42 px, préfixe `X` / `Y`, flèches haut / bas, valeur 14 / 500) ; « Cliquez sur la carte pour déplacer le
   repère, ou saisissez les valeurs à la main. » ; **Annuler** et **Valider la position** (or, `check`).
 - Carte : le composant **Atlas Map** (`s3L8K`, 1600 × 919, image `maquette/images/map-atlas.png`, une
   capture de la vraie carte du serveur) — « toujours en atlas, pas de satellite ». Le même composant
@@ -114,13 +122,18 @@ caractéristique).
 2. `factoryPrice` (requis côté DTO de la V1, envoyé à 0) et `isPrestige` : à exposer ou non.
 3. Brouillon : pas de statut en base ; si retenu, un bouton « Enregistrer en brouillon ».
 4. Migration des variantes existantes.
-5. Source de la carte (fond de carte du serveur ou image statique).
+5. Source de la carte (fond de carte du serveur ou image statique). Composant prêt : `GtaMap`,
+   tuiles atlas calées sur les coordonnées du jeu (`decisions/carte.md`) ; reste à héberger les tuiles.
 6. Progression d'upload des photos (la création boucle sur les envois sans retour visuel).
 
 ## État de l'implémentation (18/10/2026)
 
-Socle des étapes (stepper, aperçu, « Avant publication », barre d'action, transitions) et **étape 1**
-faites ; étapes 2, 3, 4 à venir. Détail et choix dans `decisions/biens.md`.
+Socle des étapes (stepper, aperçu, « Avant publication », barre d'action, transitions), **étape 1** et
+**étape 2** (avec la fenêtre GPS) faites ; étapes 3 et 4 à venir. Détail et choix dans
+`decisions/biens.md`. Demandés en cours de route et **pas reportés dans la maquette** (règles de mise en
+page) : carte du formulaire de l'étape 2 sur toute la hauteur de la fenêtre à partir de `md`, aperçu de
+carte carré sur mobile, carte de la fenêtre GPS presque carrée, pastilles seules et aperçu de la fiche
+masqué sous `md`.
 
 ## Ajouts à la maquette (demandés le 18/10/2026)
 

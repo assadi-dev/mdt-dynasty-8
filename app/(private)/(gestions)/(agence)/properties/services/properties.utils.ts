@@ -1,5 +1,10 @@
 import type { SelectFieldOption } from "@/components/shared/Inputs/select-field"
+import type { GtaPosition } from "@/components/shared/Map/gta-coordinates"
 import { PROPERTY } from "@/constants/property"
+import {
+  PROPERTY_COORDINATE_DECIMALS,
+  PROPERTY_COORDINATE_MAX,
+} from "@/features/properties/dto/schema"
 
 import { PROPERTY_STEPS, PROPERTY_STEP_COUNT } from "../types/property-step"
 
@@ -21,4 +26,28 @@ export const toStepSubtitle = (index: number) =>
 export function toSector(address: string) {
   const comma = address.lastIndexOf(",")
   return comma === -1 ? "" : address.slice(comma + 1).trim()
+}
+
+// Une coordonnée s'affiche et se saisit comme le jeu la donne : point décimal, deux décimales, sans
+// séparateur de milliers (« -1265.42 »), quelle que soit la langue du navigateur. Un « -1265.42 »
+// copié du jeu se colle tel quel ; une virgule tapée au clavier français devient un point
+// (`acceptDecimalComma` du champ).
+export const COORDINATE_LOCALE = "en-US"
+export const COORDINATE_FORMAT = {
+  maximumFractionDigits: PROPERTY_COORDINATE_DECIMALS,
+  useGrouping: false,
+} satisfies Intl.NumberFormatOptions
+
+const isOnMap = (value: number | null | undefined): value is number =>
+  typeof value === "number" &&
+  Number.isFinite(value) &&
+  Math.abs(value) <= PROPERTY_COORDINATE_MAX
+
+// Le repère d'un bien sur la carte : aucun tant que les deux coordonnées ne sont pas saisies (et sur
+// la carte).
+export function toMapPositions(
+  x: number | null | undefined,
+  y: number | null | undefined
+): GtaPosition[] {
+  return isOnMap(x) && isOnMap(y) ? [[x, y]] : []
 }

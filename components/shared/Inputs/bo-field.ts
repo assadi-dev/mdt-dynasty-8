@@ -39,6 +39,21 @@ export const BO_COMBOBOX = {
   contentClassName: "theme-lux ring-lux-cream/12",
 }
 
+// `NumberField` : le champ numérique (coordonnées X / Y). Lettre ou symbole collé à gauche (`prefix`),
+// flèches haut / bas à droite (`steppers`).
+export const BO_NUMBER = {
+  labelClassName: BO_FIELD.labelClassName,
+  requiredClassName: BO_FIELD.requiredClassName,
+  hintClassName: BO_FIELD.hintClassName,
+  errorClassName: BO_FIELD.errorClassName,
+  className:
+    "h-10 gap-2.5 rounded-[10px] border-lux-cream/12 bg-lux-ink pr-1 pl-3.5 focus-within:border-lux-gold/50 focus-within:shadow-lux-focus focus-within:ring-0 data-[invalid]:border-lux-alert-soft data-[invalid]:ring-0",
+  inputClassName:
+    "text-[13px] font-medium text-lux-cream placeholder:font-normal placeholder:text-lux-text-dim",
+  prefixClassName: "text-[13px] font-semibold text-lux-muted",
+  stepperClassName: "w-[26px] text-lux-muted hover:text-lux-cream",
+}
+
 // `TextareaField` : la zone de texte (rédaction de la description).
 export const BO_TEXTAREA = {
   className: `min-h-32 py-2.5 md:text-[13px] font-normal placeholder:text-lux-text-dim ${BO_FRAME}`,

@@ -89,4 +89,17 @@ describe("PropertyStepper", () => {
       screen.getAllByRole("button").some((b) => b.querySelector("svg"))
     ).toBe(false)
   })
+
+  test("sous `md`, les noms des étapes sont masqués à l'écran mais restent lus", () => {
+    setup(1)
+
+    for (const label of [
+      "Le bien",
+      "Adresse et localisation",
+      "Commercialisation",
+      "Photos",
+    ]) {
+      expect(screen.getByText(label)).toHaveClass("sr-only", "md:not-sr-only")
+    }
+  })
 })

@@ -121,10 +121,12 @@ export function PropertyForm({
               />
             </StepTransition>
           </section>
+          {/* Sous `md`, l'aperçu est masqué (demande du 18/10/2026) : le formulaire prend l'écran. */}
           <PropertyPreview
             control={form.control}
             typeOptions={options.typeOptions}
             completion={completion}
+            className="hidden md:flex"
           />
         </RevealItem>
 

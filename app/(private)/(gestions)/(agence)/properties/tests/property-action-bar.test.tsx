@@ -25,7 +25,7 @@ function setup(
 
 const HINTS = [
   "Les champs marqués d'un astérisque sont nécessaires pour publier.",
-  "Les coordonnées se saisissent depuis la carte.",
+  "Saisissez les coordonnées, ou placez le repère depuis la carte.",
   "Les champs marqués d'un astérisque sont nécessaires pour publier.",
   "Au moins une photo est nécessaire pour publier.",
 ]

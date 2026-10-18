@@ -1,6 +1,6 @@
 # Biens : éditeur de bien en quatre étapes
 
-Page « Biens » (un lien) en place ; éditeur : **socle des étapes et étape 1 « Le bien » en place, étapes 2 à 4 à venir**, sur **données simulées** · 18/10/2026 · `app/(private)/(gestions)/(agence)/properties/`, `features/properties/dto/schema.ts`
+Page « Biens » (un lien) en place ; éditeur : **socle des étapes, étape 1 « Le bien » et étape 2 « Adresse et localisation » en place, étapes 3 et 4 à venir**, sur **données simulées** · 18/10/2026 · `app/(private)/(gestions)/(agence)/properties/`, `features/properties/dto/schema.ts`
 
 ## Décision
 
@@ -79,6 +79,40 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes et étape 1
 - **Champs partagés** `SelectField`, `TextareaField`, `SwitchField` ajoutés à
   `components/shared/Inputs/` (habillages `LUX_SELECT`, `LUX_TEXTAREA`, `LUX_SWITCH`).
 
+## Étape 2 — Adresse et localisation (18/10/2026)
+
+- **Maquette modifiée d'abord, à la demande** (`v1Nxv`, `orKZW`) : l'adresse (`Adresse *`, icône
+  `map-pin`) prend toute la largeur ; dessous, deux champs **Coordonnée X / Coordonnée Y** (ceux de la
+  fenêtre GPS, 40 px, lettre de l'axe et flèches) remplacent le champ en lecture seule « X … · Y … ».
+  Les coordonnées se saisissent donc aussi à la main ; rappel de la barre d'action : « Saisissez les
+  coordonnées, ou placez le repère depuis la carte. »
+- **Type des coordonnées : nombre décimal**, gardé à **deux décimales** (`roundCoordinate`, dans le
+  schéma : un clic sur la carte en donne bien plus) ; future colonne `double precision`, comme
+  `transaction_types.value`. Pas de texte : il ne se compare, ne se trie ni ne se borne. Elles
+  s'affichent et se saisissent **comme le jeu les donne**, point décimal sans séparateur de milliers
+  (« -1265.42 », `locale` `en-US` du champ) ; une virgule tapée ou collée au clavier français devient
+  un point (`acceptDecimalComma` de `NumberInput`), sinon la décimale se perdait.
+- **Facultatives, mais ensemble** : l'erreur « Renseignez les deux coordonnées. » s'affiche sous celle
+  qui manque, et chaque champ revalide l'autre (`deps` de `NumberField`) : vider la seconde efface
+  l'erreur.
+- **Aperçu de carte** (`GtaMap`, `decisions/carte.md`) : figé, le repère suit la saisie ; « Ouvrir la
+  carte » ouvre la **fenêtre « Coordonnées GPS »** (`PropertyLocationModal`, 680 px, maquette `tYGBN`) :
+  un clic pose le repère, zoom `+` / `−`, X et Y à la main, « Valider la position » (exige les deux) ou
+  « Annuler ». Brouillon, comme la description. Le formulaire de la fenêtre est en `noValidate` : le
+  champ de Base UI rend un `<input type="number" step="1">` caché, et le navigateur refusait « 140.87 ».
+- **Mise en page demandée en cours de route** (pas dans la maquette) :
+  - à partir de `md`, la carte du formulaire de l'étape 2 fait **toute la hauteur de la fenêtre**
+    (`100dvh`), l'aperçu de carte remplit ce que les champs laissent (au moins 260 px) ; sur mobile,
+    l'aperçu est **carré** ;
+  - dans la fenêtre GPS, la carte est **presque carrée**, plafonnée pour que la fenêtre tienne dans
+    l'écran (`100dvh` moins 344 px, 480 sur mobile) ; le centrage de cette fenêtre est arrondi au pixel
+    (un demi-pixel laissait un joint entre deux tuiles) ;
+  - sous `md`, le stepper ne montre que ses pastilles (les noms restent lus par un lecteur d'écran) et
+    l'**aperçu de la fiche est masqué** (toutes les étapes).
+- **Briques partagées ajoutées** : `NumberField` (le `NumberInput` branché sur React Hook Form, avec
+  `deps`), `icon` d'`InputField`, `locale` / `acceptDecimalComma` / `aria-required` de `NumberInput`,
+  habillage `BO_NUMBER`.
+
 ## Choix faits faute de précision dans la maquette (à confirmer)
 
 - **« Rédiger » ouvre une fenêtre** (décision du 18/10/2026, à la place de la rédaction dépliée sous la
@@ -118,9 +152,8 @@ l'astérisque 3 px (3). Écarts restants : la carte du formulaire fait 643 px de
 
 ## Points ouverts
 
-- **Étapes 2, 3 et 4** : les champs, un par un.
-- **Carte** (étape 2) : composant Atlas partagé (`components/shared/`), repère déplaçable, modale GPS.
-  La maquette n'en donne ni l'étalonnage (pixels ↔ coordonnées de jeu) ni la source ; à fournir.
+- **Étapes 3 et 4** : les champs, un par un.
+- **Carte** : tuiles et noms de rues encore chargés depuis GitHub (`decisions/carte.md`).
 - **Photos** (étape 4) : dépôt, collage, retrait, réordonnancement ; les envois passeront par Uppy et
   la feature `storage` (URL pré-signées, table `medias`), qui n'existe pas encore.
 - **Feature `properties/`** : table + migration, repositories, service (qui validera `typeId` via

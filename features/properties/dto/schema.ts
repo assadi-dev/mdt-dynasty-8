@@ -12,6 +12,9 @@ export const PROPERTY_PRICE_MAX = 2_000_000_000
 export const PROPERTY_STORAGE_CAPACITY_MAX = 1_000_000
 // Les coordonnées de jeu tiennent largement dans cette plage (la carte est bien plus petite).
 export const PROPERTY_COORDINATE_MAX = 10_000
+// Une coordonnée est un nombre décimal (future colonne `double precision`, comme
+// `transaction_types.value`), gardé au centimètre : deux décimales, comme les affiche le jeu.
+export const PROPERTY_COORDINATE_DECIMALS = 2
 
 // Coffre de stockage : pas de coffre, sur demande (selon la négociation), ou avec coffre (capacité
 // en kg définie).
@@ -45,10 +48,18 @@ const priceField = z
   .max(PROPERTY_PRICE_MAX, "Prix trop élevé.")
   .nullable()
 
+const COORDINATE_FACTOR = 10 ** PROPERTY_COORDINATE_DECIMALS
+
+// Arrondie à deux décimales : un clic sur la carte en donne bien plus.
+export function roundCoordinate(value: number) {
+  return Math.round(value * COORDINATE_FACTOR) / COORDINATE_FACTOR
+}
+
 const coordinateField = z
   .number("Coordonnée invalide.")
   .min(-PROPERTY_COORDINATE_MAX, "Coordonnée hors de la carte.")
   .max(PROPERTY_COORDINATE_MAX, "Coordonnée hors de la carte.")
+  .transform(roundCoordinate)
   .nullable()
 
 // Sans valeurs par défaut : `updatePropertySchema` en dérive, et un défaut y écraserait en base un

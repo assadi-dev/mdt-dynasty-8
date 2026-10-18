@@ -91,10 +91,10 @@ export function PropertyStepper({
                   )}
                 >
                   <Bullet state={state} number={index + 1} />
-                  {/* Sous `md`, seul le nom de l'étape courante tient dans la ligne. */}
-                  <span
-                    className={cn(state !== "current" && "hidden md:inline")}
-                  >
+                  {/* Sous `md`, les pastilles seules (demande du 18/10/2026) : le nom de l'étape en
+                      cours est déjà dans le sous-titre de la topbar. Il reste lu par un lecteur
+                      d'écran, et nomme le bouton. */}
+                  <span className="sr-only md:not-sr-only">
                     {toStepLabel(index)}
                   </span>
                 </button>

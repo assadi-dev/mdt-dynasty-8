@@ -151,10 +151,12 @@ export function PropertyPreview({
   control,
   typeOptions,
   completion,
+  className,
 }: {
   control: Control<CreatePropertyDto>
   typeOptions: SelectFieldOption[]
   completion: boolean[]
+  className?: string
 }) {
   const [name, typeId, address, isFurnished, isAvailable, photos] = useWatch({
     control,
@@ -168,7 +170,10 @@ export function PropertyPreview({
   return (
     <aside
       aria-label={PROPERTY.preview.title}
-      className="flex flex-col gap-3.5 rounded-[14px] border border-lux-cream/12 bg-lux-surface-1 p-4.5"
+      className={cn(
+        "flex flex-col gap-3.5 rounded-[14px] border border-lux-cream/12 bg-lux-surface-1 p-4.5",
+        className
+      )}
     >
       <div className="flex items-center justify-between">
         <h2 className={SECTION_TITLE}>{PROPERTY.preview.title}</h2>
