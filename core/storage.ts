@@ -1,5 +1,5 @@
 export const S3_STORAGE_PREFIXES = {
-  photos: "photos",
+  pictures: "photos",
   videos: "videos",
   documents: "documents",
 } as const
