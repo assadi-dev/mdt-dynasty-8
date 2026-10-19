@@ -30,7 +30,7 @@ const envSchema = z.object({
   S3_SECRET_KEY: z.string().min(1),
 
   // Dossier où les fichiers reçus attendent avant d'aller sur S3 (`features/uploads`) : relatif à la
-  // racine du projet, ou absolu (un volume en production).
+  // racine du projet (le dépôt de l'app, `process.cwd()`).
   UPLOAD_CHUNK_DIR: z.string().min(1).default("chunk"),
 
   // Public (exposée au navigateur par Next)

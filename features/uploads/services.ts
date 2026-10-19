@@ -28,25 +28,25 @@ function originalNameFactory(name: string) {
 export const UploadsServicesImpl: UploadsServices = {
   async receive(dto) {
     await AccountsServicesImpl.requireUser()
-    const { file } = unwrap(uploadsValidator.validateReceive(dto))
+    const { file, prefix } = unwrap(uploadsValidator.validateReceive(dto))
 
     // Le validator a vérifié que le type est de la liste : l'extension s'en déduit.
     const extension = UPLOAD_MIME_TYPES[file.type as UploadMimeType]
     const bytes = new Uint8Array(await file.arrayBuffer())
 
-    const { key, tempPath } = await write.save({
+    const { key: fileName, savedPath } = await write.save({
       timestamp: Date.now(),
       extension,
       bytes,
     })
 
     return {
-      key,
+      key: `${prefix}/${fileName}`,
       originalName: originalNameFactory(file.name),
       size: bytes.byteLength,
       mimetype: file.type,
       extension,
-      tempPath,
+      savedPath,
     }
   },
 }

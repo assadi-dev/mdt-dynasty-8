@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 
+import { S3_STORAGE_PREFIXES } from "@/core/storage"
 import { AccountsServicesImpl } from "@/features/accounts/services"
 import { UnauthenticatedError, ValidationError } from "@/lib/errors"
 
@@ -19,9 +20,14 @@ const accounts = vi.mocked(AccountsServicesImpl)
 const write = vi.mocked(UploadsWriteRepositoriesImpl)
 
 const NOW = new Date("2026-10-19T12:00:00Z")
+const PICTURES = S3_STORAGE_PREFIXES.pictures
 
 const file = (content: BlobPart, type: string, name: string) =>
   new File([content], name, { type })
+
+// Ce que la route passe au service : le fichier et son dossier de destination.
+const receive = (sent: File, prefix: string = PICTURES) =>
+  UploadsServicesImpl.receive({ file: sent, prefix } as never)
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -29,7 +35,8 @@ beforeEach(() => {
   vi.setSystemTime(NOW)
   accounts.requireUser.mockResolvedValue({} as never)
   write.save.mockImplementation(async ({ timestamp, extension }) => ({
-    key: `${timestamp}/${timestamp}.${extension}`,
+    key: `${timestamp}.${extension}`,
+    savedPath: `${timestamp}/${timestamp}.${extension}`,
   }))
 })
 
@@ -38,10 +45,8 @@ afterEach(() => {
 })
 
 describe("receive", () => {
-  test("pose le fichier avec la milliseconde de réception, ses octets et son extension, et rend sa clé", async () => {
-    const uploaded = await UploadsServicesImpl.receive({
-      file: file("abc", "image/png", "salon.png"),
-    })
+  test("pose le fichier avec la milliseconde de réception, ses octets et son extension, et rend sa clé de stockage", async () => {
+    const uploaded = await receive(file("abc", "image/png", "salon.png"))
 
     expect(write.save).toHaveBeenCalledTimes(1)
     const input = write.save.mock.calls[0][0]
@@ -51,18 +56,36 @@ describe("receive", () => {
 
     const stamp = NOW.getTime()
     expect(uploaded).toEqual({
-      key: `${stamp}/${stamp}.png`,
+      key: `photos/${stamp}.png`,
       originalName: "salon.png",
       size: 3,
       mimetype: "image/png",
       extension: "png",
+      savedPath: `${stamp}/${stamp}.png`,
     })
   })
 
+  test("la clé de stockage est « {dossier}/{timestamp}.{extension} », pour chaque dossier de S3_STORAGE_PREFIXES", async () => {
+    const stamp = NOW.getTime()
+    for (const prefix of Object.values(S3_STORAGE_PREFIXES)) {
+      const uploaded = await receive(file("x", "image/jpeg", "a.jpg"), prefix)
+      expect(uploaded.key).toBe(`${prefix}/${stamp}.jpg`)
+    }
+  })
+
+  test("le dossier ne change rien au chemin sur le disque", async () => {
+    const stamp = NOW.getTime()
+    const uploaded = await receive(
+      file("x", "image/jpeg", "a.jpg"),
+      S3_STORAGE_PREFIXES.documents
+    )
+
+    expect(uploaded.savedPath).toBe(`${stamp}/${stamp}.jpg`)
+    expect(write.save.mock.calls[0][0]).not.toHaveProperty("prefix")
+  })
+
   test("l'extension vient du type vérifié, pas du nom : « evil.php » en image/jpeg s'écrit « .jpg »", async () => {
-    const uploaded = await UploadsServicesImpl.receive({
-      file: file("x", "image/jpeg", "evil.php"),
-    })
+    const uploaded = await receive(file("x", "image/jpeg", "evil.php"))
 
     expect(write.save.mock.calls[0][0].extension).toBe("jpg")
     expect(uploaded.key).toMatch(/\.jpg$/)
@@ -77,9 +100,7 @@ describe("receive", () => {
       ["a".repeat(400) + ".jpg", "a".repeat(UPLOAD_NAME_MAX_LENGTH)],
     ] as const
     for (const [sent, expected] of names) {
-      const uploaded = await UploadsServicesImpl.receive({
-        file: file("x", "image/jpeg", sent),
-      })
+      const uploaded = await receive(file("x", "image/jpeg", sent))
       expect(uploaded.originalName).toBe(expected)
     }
   })
@@ -88,7 +109,7 @@ describe("receive", () => {
     accounts.requireUser.mockRejectedValue(new UnauthenticatedError())
 
     await expect(
-      UploadsServicesImpl.receive({ file: file("x", "image/png", "a.png") })
+      receive(file("x", "image/png", "a.png"))
     ).rejects.toBeInstanceOf(UnauthenticatedError)
     await expect(
       UploadsServicesImpl.receive({ file: "pas un fichier" } as never)
@@ -96,13 +117,21 @@ describe("receive", () => {
     expect(write.save).not.toHaveBeenCalled()
   })
 
-  test("refuse un fichier invalide par une ValidationError, sans rien écrire", async () => {
+  test("refuse un fichier ou un dossier invalide par une ValidationError, sans rien écrire", async () => {
+    const png = file("x", "image/png", "a.png")
     const invalid = [
       {},
-      { file: "photo.jpg" },
-      { file: file("", "image/png", "a.png") },
-      { file: file(new Uint8Array(UPLOAD_MAX_SIZE + 1), "image/png", "a.png") },
-      { file: file("x", "application/pdf", "a.pdf") },
+      { prefix: PICTURES },
+      { file: "photo.jpg", prefix: PICTURES },
+      { file: file("", "image/png", "a.png"), prefix: PICTURES },
+      {
+        file: file(new Uint8Array(UPLOAD_MAX_SIZE + 1), "image/png", "a.png"),
+        prefix: PICTURES,
+      },
+      { file: file("x", "application/pdf", "a.pdf"), prefix: PICTURES },
+      { file: png },
+      { file: png, prefix: "inconnu" },
+      { file: png, prefix: "../photos" },
     ]
     for (const dto of invalid) {
       await expect(
@@ -118,8 +147,6 @@ describe("receive", () => {
     })
     write.save.mockRejectedValue(failure)
 
-    await expect(
-      UploadsServicesImpl.receive({ file: file("x", "image/png", "a.png") })
-    ).rejects.toBe(failure)
+    await expect(receive(file("x", "image/png", "a.png"))).rejects.toBe(failure)
   })
 })

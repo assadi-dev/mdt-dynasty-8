@@ -292,8 +292,10 @@ via URL signée ou publique selon que le bien est publié.
   la feature `storage` — cf. `decisions/table-properties.md` et `decisions/photos-des-biens.md`. Le service
   S3 (`features/storage` : `put`, `remove`, `presign`, `clear`, `delete` du bucket, testé sur MinIO) est en
   place, sans route ni lignes `medias` — cf. `decisions/stockage-s3.md`. La feature `uploads` reçoit les
-  fichiers d'Uppy (`POST /api/v1/upload`, multipart) et les écrit dans `chunk/{timestamp}/{timestamp}.{ext}`
-  (dossier `UPLOAD_CHUNK_DIR`, ignoré par git), sans S3 pour l'instant — cf. `decisions/reception-des-fichiers.md`.
+  fichiers d'Uppy (`POST /api/v1/upload?prefix=photos`, multipart ; `prefix` = une valeur de
+  `S3_STORAGE_PREFIXES`, `core/storage.ts`) et les écrit dans `chunk/{timestamp}/{timestamp}.{ext}` (dossier
+  `UPLOAD_CHUNK_DIR`, ignoré par git) ; la réponse donne la clé de stockage `photos/{timestamp}.{ext}`, sans
+  S3 pour l'instant — cf. `decisions/reception-des-fichiers.md`.
 - `.env` a été versionné par le passé : ses secrets sont dans l'historique git et
   doivent être changés si le dépôt a été poussé.
 - Pas encore implémentés : journal d'audit, règle « dernier Admin » (à poser avec les

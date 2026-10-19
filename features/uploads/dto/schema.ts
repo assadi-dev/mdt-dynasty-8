@@ -1,5 +1,7 @@
 import { z } from "zod"
 
+import { S3_STORAGE_PREFIXES } from "@/core/storage"
+
 // Les fichiers que la réception accepte, et l'extension que le serveur leur donne. L'extension vient du
 // type MIME vérifié, jamais du nom envoyé par le navigateur : « photo.php » ou « ../x.png » ne décident
 // de rien sur le disque. Pour accepter un autre format, on l'ajoute ici.
@@ -39,18 +41,31 @@ const uploadFileSchema = z
     abort: true,
   })
 
-// Ce que reçoit `receive` : le corps du formulaire. Les autres champs (Uppy ajoute `name`, `type`…) sont
-// ignorés.
+// Le dossier de destination du fichier dans le stockage : l'une des valeurs de `S3_STORAGE_PREFIXES`
+// (`core/storage.ts` : « photos », « videos », « documents »). Le navigateur le donne en paramètre de
+// l'adresse (`/api/v1/upload?prefix=photos`). Il est obligatoire et vient d'une liste fermée : jamais un
+// texte libre, qui finirait dans une clé de stockage.
+const uploadPrefixSchema = z.enum(Object.values(S3_STORAGE_PREFIXES), {
+  error: (issue) =>
+    issue.input === undefined
+      ? "Dossier de stockage manquant."
+      : "Dossier de stockage inconnu.",
+})
+
+// Ce que reçoit `receive` : le fichier (le champ `file` du formulaire) et son dossier de destination. Les
+// autres champs du formulaire (Uppy ajoute `name`, `type`…) sont ignorés.
 export const receiveUploadSchema = z.object(
-  { file: uploadFileSchema },
+  { file: uploadFileSchema, prefix: uploadPrefixSchema },
   { error: "Aucun fichier reçu." }
 )
 
 export type ReceiveUploadDto = z.input<typeof receiveUploadSchema>
 
-// Un fichier reçu et posé sur le disque. `key` est sa clé (`{timestamp}/{timestamp}.{extension}`, relative
-// au dossier d'attente) : c'est elle que l'envoi sur S3, puis la ligne `medias`, reprendront. Les autres
-// champs sont ceux de `medias`, que le disque ne garde pas (le nom d'origine surtout).
+// Un fichier reçu et posé sur le disque. `key` est sa clé dans le stockage, celle qu'il aura sur S3 :
+// `{prefix}/{timestamp}.{extension}` (« photos/1760875200000.jpg »). `savedPath` est son chemin sur le
+// disque, relatif au dossier d'attente (`{timestamp}/{timestamp}.{extension}`) : le serveur le garde pour
+// lui, la route ne le rend pas. Le timestamp de la clé est celui du chemin, qui permet de retrouver le
+// fichier. Les autres champs sont ceux de `medias`, que le disque ne garde pas (le nom d'origine surtout).
 export const UploadedFileSchema = z.object({
   key: z.string(),
   originalName: z.string(),

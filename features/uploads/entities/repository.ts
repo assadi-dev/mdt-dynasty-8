@@ -7,9 +7,11 @@ export type SaveUploadInput = {
 }
 
 export type SavedUpload = {
-  // `{timestamp}/{timestamp}.{extension}`, avec le timestamp finalement retenu.
-  savedPath: string
+  // Le nom du fichier, `{timestamp}.{extension}`, avec le timestamp finalement retenu : la fin de sa clé de
+  // stockage (le service y met le dossier devant).
   key: string
+  // Son chemin sur le disque, relatif au dossier d'attente : `{timestamp}/{timestamp}.{extension}`.
+  savedPath: string
 }
 
 export interface IUploadsWriteRepository {
