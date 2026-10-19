@@ -145,7 +145,6 @@
       "Bash(echo \"eslint exit $?\")",
       "Bash(grep -v ':0$')",
       "Bash(pnpm db:generate --name=photo_cover)",
-      "Bash(DATABASE_URL=postgres://postgres:password@localhost:5432/dynasty_scratch_cover pnpm exec tsx --env-file=.env --tsconfig tsconfig.json /private/tmp/claude-501/-Users-assadi-Projects-Next-dynasty-8/8376f4bf-ee04-4d5f-a855-79559d4e9e52/scratchpad/cover-check.ts)",
       "Bash(DATABASE_URL=\"postgres://postgres:password@localhost:5432/dynasty_scratch_cover\" pnpm exec tsx --env-file=.env --tsconfig tsconfig.json ./tmp-cover-check.ts)",
       "Bash(export DATABASE_URL=\"postgres://postgres:password@localhost:5432/dynasty_scratch_cover\")",
       "Bash(git reset *)",
@@ -154,8 +153,6 @@
       "Bash(npx ctx7@latest docs /websites/uppy_io \"React useDropzone hook headless dropzone: getRootProps, getInputProps, paste, restrictions maxFileSize allowedFileTypes, Uppy constructor in React with useState/useRef\")",
       "WebFetch(domain:swapy.tahazsh.com)",
       "Bash(python3 pencil_rpc.py get_app_state '{}')",
-      "Bash(python3 pencil_rpc.py execute '{\"filePath\":\"/Users/assadi/Projects/Next/dynasty-8/maquette/pencil-new.pen\",\"description\":\"Export step 4 frame as PNG\",\"input\":\"await Export\\([\\\\\"ldTRd\\\\\"], \\\\\"png\\\\\", \\\\\"/private/tmp/claude-501/-Users-assadi-Projects-Next-dynasty-8/8376f4bf-ee04-4d5f-a855-79559d4e9e52/scratchpad\\\\\", {scale: 2}\\); Print\\(\\\\\"exported\\\\\"\\)\"}')",
-      "Bash(python3 pencil_rpc.py execute '{\"filePath\":\"/Users/assadi/Projects/Next/dynasty-8/maquette/pencil-new.pen\",\"description\":\"Export step 4 frame as PNG\",\"input\":\"Export\\([\\\\\"ldTRd\\\\\"], \\\\\"png\\\\\", \\\\\"/private/tmp/claude-501/-Users-assadi-Projects-Next-dynasty-8/8376f4bf-ee04-4d5f-a855-79559d4e9e52/scratchpad\\\\\", {scale: 2}\\); Print\\(\\\\\"exported\\\\\"\\)\"}')",
       "Bash(node -e \"console.log\\(require\\('react/package.json'\\).version\\)\")",
       "Bash(grep -n \"=> \\\\`\\\\|=>\" constants/property.ts)",
       "Bash(grep -n \"^export const\\\\|^  [a-zA-Z]*: {$\\\\|^}\" constants/property.ts)",
@@ -170,9 +167,6 @@
       "Bash(S3_ENDPOINT=http://localhost:9233 S3_BUCKET=scratch-sign pnpm exec tsx --env-file=.env --tsconfig tsconfig.json ./tmp-sign-check.ts)",
       "Bash(S3_ENDPOINT=http://localhost:9233 S3_BUCKET=scratch-storage-check pnpm exec tsx --env-file=.env --tsconfig tsconfig.json ./tmp-storage-check.ts)",
       "Bash(docker compose *)"
-    ],
-    "additionalDirectories": [
-      "/tmp"
     ]
   }
 }
