@@ -36,7 +36,7 @@ export const UploadsWriteRepositoriesImpl: IUploadsWriteRepository = {
         throw error
       }
 
-      const key = `${stamp}/${stamp}.${extension}`
+      const key = `${stamp}.${extension}`
       try {
         await writeFile(path.join(root, key), bytes, { flag: "wx" })
       } catch (error) {
@@ -44,7 +44,7 @@ export const UploadsWriteRepositoriesImpl: IUploadsWriteRepository = {
         await rm(directory, { recursive: true, force: true })
         throw error
       }
-      return { key }
+      return { key, tempPath: `${stamp}/${stamp}.${extension}` }
     }
 
     throw new Error(

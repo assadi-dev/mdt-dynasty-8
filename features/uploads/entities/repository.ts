@@ -8,6 +8,7 @@ export type SaveUploadInput = {
 
 export type SavedUpload = {
   // `{timestamp}/{timestamp}.{extension}`, avec le timestamp finalement retenu.
+  tempPath: string
   key: string
 }
 

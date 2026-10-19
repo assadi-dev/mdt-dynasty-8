@@ -34,7 +34,7 @@ export const UploadsServicesImpl: UploadsServices = {
     const extension = UPLOAD_MIME_TYPES[file.type as UploadMimeType]
     const bytes = new Uint8Array(await file.arrayBuffer())
 
-    const { key } = await write.save({
+    const { key, tempPath } = await write.save({
       timestamp: Date.now(),
       extension,
       bytes,
@@ -46,6 +46,7 @@ export const UploadsServicesImpl: UploadsServices = {
       size: bytes.byteLength,
       mimetype: file.type,
       extension,
+      tempPath,
     }
   },
 }
