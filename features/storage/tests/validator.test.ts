@@ -1,0 +1,281 @@
+// @vitest-environment node
+import { describe, expect, test } from "vitest"
+
+import {
+  STORAGE_DEFAULT_CONTENT_TYPE,
+  STORAGE_KEY_MAX_BYTES,
+  STORAGE_PRESIGN_DEFAULT_EXPIRES,
+  STORAGE_PRESIGN_MAX_EXPIRES,
+  STORAGE_PUT_MAX_SIZE,
+} from "../dto/schema"
+import { storageValidator } from "../dto/validator"
+
+describe("validateKey", () => {
+  test("accepte des clés d'objet ordinaires, avec des « dossiers »", () => {
+    for (const key of [
+      "photo.jpg",
+      "properties/3f2a/9c1d.jpg",
+      "employees/photo 1.png",
+      "é/à.jpg",
+      "a.b.c/d-e_f.txt",
+    ]) {
+      expect(storageValidator.validateKey(key).success).toBe(true)
+    }
+  })
+
+  test("refuse une clé vide, ou à espace au bord (on ne la corrige pas en silence)", () => {
+    for (const key of ["", " photo.jpg", "photo.jpg ", "\tphoto.jpg"]) {
+      expect(storageValidator.validateKey(key).success).toBe(false)
+    }
+  })
+
+  test("refuse un « / » au bord, un segment vide, « . » ou « .. » (un objet n'est pas un dossier)", () => {
+    for (const key of [
+      "/photo.jpg",
+      "photo.jpg/",
+      "a//b.jpg",
+      "./photo.jpg",
+      "a/./b.jpg",
+      "../secret",
+      "a/../b.jpg",
+    ]) {
+      expect(storageValidator.validateKey(key).success).toBe(false)
+    }
+  })
+
+  test("refuse un antislash et les caractères de contrôle", () => {
+    for (const key of [
+      "a\\b.jpg",
+      "a\u0000b.jpg",
+      "a\nb.jpg",
+      "a\u007fb.jpg",
+    ]) {
+      expect(storageValidator.validateKey(key).success).toBe(false)
+    }
+  })
+
+  test("tient en 1024 octets UTF-8 : la limite se compte en octets, pas en caractères", () => {
+    expect(
+      storageValidator.validateKey("a".repeat(STORAGE_KEY_MAX_BYTES)).success
+    ).toBe(true)
+    expect(
+      storageValidator.validateKey("a".repeat(STORAGE_KEY_MAX_BYTES + 1))
+        .success
+    ).toBe(false)
+    // 513 « é » = 1026 octets.
+    expect(storageValidator.validateKey("é".repeat(513)).success).toBe(false)
+    expect(storageValidator.validateKey("é".repeat(512)).success).toBe(true)
+  })
+
+  test("refuse ce qui n'est pas du texte", () => {
+    for (const key of [undefined, null, 42, {}]) {
+      expect(storageValidator.validateKey(key).success).toBe(false)
+    }
+  })
+})
+
+describe("validatePut", () => {
+  test("du texte ou des octets, avec un type par défaut", () => {
+    const text = storageValidator.validatePut({ key: "a.txt", body: "bonjour" })
+    expect(text).toMatchObject({
+      success: true,
+      data: { contentType: STORAGE_DEFAULT_CONTENT_TYPE },
+    })
+    expect(
+      storageValidator.validatePut({ key: "a.bin", body: Buffer.from([1, 2]) })
+        .success
+    ).toBe(true)
+    expect(
+      storageValidator.validatePut({ key: "a.bin", body: new Uint8Array(3) })
+        .success
+    ).toBe(true)
+  })
+
+  test("garde le type de contenu donné, paramètres compris", () => {
+    for (const contentType of [
+      "image/jpeg",
+      "text/plain; charset=utf-8",
+      "application/vnd.api+json",
+    ]) {
+      const result = storageValidator.validatePut({
+        key: "a",
+        body: "x",
+        contentType,
+      })
+      expect(result.data?.contentType).toBe(contentType)
+    }
+  })
+
+  test("refuse un type de contenu mal formé", () => {
+    for (const contentType of [
+      "image",
+      "image/",
+      "/jpeg",
+      "image jpeg",
+      "image/jpeg;",
+      "",
+    ]) {
+      expect(
+        storageValidator.validatePut({ key: "a", body: "x", contentType })
+          .success
+      ).toBe(false)
+    }
+  })
+
+  test("refuse un corps qui n'est ni du texte ni des octets, ou absent", () => {
+    for (const body of [undefined, null, 42, {}, [1, 2], new Blob(["x"])]) {
+      expect(storageValidator.validatePut({ key: "a", body }).success).toBe(
+        false
+      )
+    }
+  })
+
+  test("refuse un fichier de plus de 25 Mo et renvoie vers l'URL pré-signée ; 25 Mo pile passent", () => {
+    const tooBig = storageValidator.validatePut({
+      key: "a.bin",
+      body: new Uint8Array(STORAGE_PUT_MAX_SIZE + 1),
+    })
+    expect(tooBig.success).toBe(false)
+    expect(tooBig.error?.issues[0].message).toMatch(/pré-signée/)
+    expect(
+      storageValidator.validatePut({
+        key: "a.bin",
+        body: new Uint8Array(STORAGE_PUT_MAX_SIZE),
+      }).success
+    ).toBe(true)
+  })
+
+  test("le poids d'un texte se compte en octets UTF-8, pas en caractères", () => {
+    // 13,2 millions de « é » : moins de 26 214 400 caractères, mais 26,4 millions d'octets (2 chacun).
+    expect(
+      storageValidator.validatePut({
+        key: "a.txt",
+        body: "é".repeat(13_200_000),
+      }).success
+    ).toBe(false)
+    expect(
+      storageValidator.validatePut({
+        key: "a.txt",
+        body: "é".repeat(13_000_000),
+      }).success
+    ).toBe(true)
+  })
+
+  test("refuse une clé invalide", () => {
+    expect(
+      storageValidator.validatePut({ key: "../a", body: "x" }).success
+    ).toBe(false)
+  })
+})
+
+describe("validatePresign", () => {
+  test("un envoi ou une lecture, valable 15 minutes par défaut", () => {
+    for (const operation of ["upload", "download"] as const) {
+      expect(
+        storageValidator.validatePresign({ key: "a.jpg", operation })
+      ).toMatchObject({
+        success: true,
+        data: { operation, expiresIn: STORAGE_PRESIGN_DEFAULT_EXPIRES },
+      })
+    }
+    expect(STORAGE_PRESIGN_DEFAULT_EXPIRES).toBe(900)
+  })
+
+  test("refuse une opération inconnue (le GET et le PUT ne sont pas les noms du service)", () => {
+    for (const operation of ["get", "put", "delete", "", undefined]) {
+      expect(
+        storageValidator.validatePresign({ key: "a", operation }).success
+      ).toBe(false)
+    }
+  })
+
+  test("la durée : de 1 seconde à 7 jours, en secondes entières", () => {
+    const ok = (expiresIn: number) =>
+      storageValidator.validatePresign({
+        key: "a",
+        operation: "download",
+        expiresIn,
+      }).success
+    expect(ok(1)).toBe(true)
+    expect(ok(STORAGE_PRESIGN_MAX_EXPIRES)).toBe(true)
+    expect(ok(0)).toBe(false)
+    expect(ok(-5)).toBe(false)
+    expect(ok(STORAGE_PRESIGN_MAX_EXPIRES + 1)).toBe(false)
+    expect(ok(1.5)).toBe(false)
+    expect(ok(Number.NaN)).toBe(false)
+  })
+
+  test("le type de contenu se signe pour un envoi seulement", () => {
+    expect(
+      storageValidator.validatePresign({
+        key: "a",
+        operation: "upload",
+        contentType: "image/png",
+      }).success
+    ).toBe(true)
+    const download = storageValidator.validatePresign({
+      key: "a",
+      operation: "download",
+      contentType: "image/png",
+    })
+    expect(download.success).toBe(false)
+    expect(download.error?.issues[0].path).toEqual(["contentType"])
+  })
+
+  test("refuse une clé invalide", () => {
+    expect(
+      storageValidator.validatePresign({ key: "/a", operation: "download" })
+        .success
+    ).toBe(false)
+  })
+})
+
+describe("validateClear et validateDeleteBucket", () => {
+  const validators = [
+    ["validateClear", storageValidator.validateClear],
+    ["validateDeleteBucket", storageValidator.validateDeleteBucket],
+  ] as const
+
+  test.each(validators)(
+    "%s : le nom du bucket est exigé, jamais deviné",
+    (_name, validate) => {
+      expect(validate({}).success).toBe(false)
+      expect(validate({ bucket: undefined }).success).toBe(false)
+      expect(validate(undefined).success).toBe(false)
+    }
+  )
+
+  test.each(validators)(
+    "%s : un nom de bucket S3 valide",
+    (_name, validate) => {
+      for (const bucket of [
+        "dynasty8",
+        "dynasty-8.medias",
+        "abc",
+        "a".repeat(63),
+        "1abc9",
+      ]) {
+        expect(validate({ bucket }).success).toBe(true)
+      }
+    }
+  )
+
+  test.each(validators)(
+    "%s : refuse un nom hors règles S3",
+    (_name, validate) => {
+      for (const bucket of [
+        "ab",
+        "a".repeat(64),
+        "Dynasty",
+        "-dynasty",
+        "dynasty-",
+        "dyna_sty",
+        "dyna sty",
+        ".dynasty",
+        "",
+      ]) {
+        expect(validate({ bucket }).success).toBe(false)
+      }
+    }
+  )
+})

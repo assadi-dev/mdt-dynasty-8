@@ -1,6 +1,6 @@
 # Médias (fichiers)
 
-Table en place, feature `storage` à faire · 17/10/2026 · `database/drizzle/schemas/medias.ts`
+Table en place, service S3 (`storage`) en place, lignes `medias` à créer · 17/10/2026, mis à jour le 19/10/2026 · `database/drizzle/schemas/medias.ts`
 
 ## Décision
 
@@ -38,8 +38,9 @@ Table en place, feature `storage` à faire · 17/10/2026 · `database/drizzle/sc
 
 ## Points ouverts
 
-- **Qui crée la ligne** : la feature `storage` (URL pré-signée → `medias` à la confirmation de
-  l'envoi, ou à la demande de signature) reste à définir.
+- **Qui crée la ligne** : le service S3 (`features/storage`, voir [stockage-s3.md](stockage-s3.md)) écrit
+  (`put`), signe (`presign`) et retire (`remove`) des objets, mais ne crée aucune ligne ; qui la crée (à la
+  demande de signature, ou à la confirmation de l'envoi) reste à définir.
 - **Visibilité** : un média est-il public ou signé ? Aujourd'hui rien ne le dit (pas de colonne) ;
   la visibilité suit l'entité qui le référence.
 - **Dimensions** (largeur / hauteur pour les images) et **recadrage 3:4** : absents du modèle.

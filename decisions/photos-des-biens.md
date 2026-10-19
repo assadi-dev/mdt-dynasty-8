@@ -44,7 +44,7 @@ La restauration n'a **pas de route** : une « corbeille » n'est pas décidée.
 ## Points ouverts
 
 - **Plafond de 30 photos** : technique (borne les requêtes), pas une règle de la maquette ; à confirmer.
-- **Purge à reprendre avec `storage`** : supprimer pour de bon les photos retirées depuis plus de 30 jours, puis leurs fichiers S3 et leurs lignes `medias`. À décider alors :
+- **Purge à reprendre avec `storage`** (le service existe : `StorageServicesImpl.remove(key)` retire un fichier du bucket, idempotent ; un `removeMany` reste à écrire, voir [stockage-s3.md](stockage-s3.md)) : supprimer pour de bon les photos retirées depuis plus de 30 jours, puis leurs fichiers S3 et leurs lignes `medias`. À décider alors :
   - le mécanisme : le projet n'a aucun planificateur (route protégée appelée par un cron, script, `pg_cron`) ;
   - le périmètre : les photos seules, ou toute ligne supprimée en douce ;
   - l'usage : une « corbeille » où l'on restaure, ou un simple délai de sécurité avant le nettoyage S3 ;

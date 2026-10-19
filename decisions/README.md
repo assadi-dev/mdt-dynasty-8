@@ -31,6 +31,7 @@ Trois dossiers voisins, trois rôles différents :
 | [photos-formulaire.md](photos-formulaire.md) | Étape 4 du formulaire de bien : dépôt par Uppy, glisser par Swapy, un seul composant `PhotoUploader`, la première photo est la couverture, accessibilité, licence de Swapy | en place ; photos locales en attendant `storage` |
 | [carte.md](carte.md) | Carte de Los Santos (`GtaMap`, Leaflet) : repères en coordonnées du jeu, tuiles atlas, ce qui est repris du POC | en place, utilisé par l'étape 2 ; tuiles et noms de rues chargés depuis GitHub |
 | [modales.md](modales.md) | Fenêtre unique de l'app (`ModalProvider`), contenus formulaire et confirmation, verrou pendant l'envoi | en place, appliquée à `clients` |
+| [stockage-s3.md](stockage-s3.md) | Feature `storage` : service S3 transverse (`put`, `remove`, `presign`, `clear`, `delete` du bucket), gardes, erreurs, deux pièges du SDK trouvés sur MinIO | en place, testée sur MinIO ; aucune route, lignes `medias` à créer |
 | [medias.md](medias.md) | Table unique des fichiers (clé S3, taille, type) référencée par les entités | table en place, upload à faire |
 | [profil.md](profil.md) | Page « Mon profil » : onglets, données réelles vs simulées, changement d'email et de mot de passe | en place, fiche RH et journal simulés |
 | [layout-back-office.md](layout-back-office.md) | Shell du back-office : sidebar animée, topbar collante, menu hamburger mobile, routes en constantes | en place |

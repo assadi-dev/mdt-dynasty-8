@@ -1,0 +1,160 @@
+import { z } from "zod"
+
+// Limites du stockage S3 (S3 et MinIO).
+// Une clé d'objet tient dans 1024 octets (UTF-8).
+export const STORAGE_KEY_MAX_BYTES = 1024
+// Un fichier envoyé par le serveur (`put`) passe par la mémoire : au-delà de 25 Mo, on le fait envoyer
+// directement par le navigateur, par URL pré-signée.
+export const STORAGE_PUT_MAX_SIZE = 25 * 1024 * 1024
+// Une URL pré-signée vit 15 minutes par défaut, et au plus 7 jours (la limite de la signature V4).
+export const STORAGE_PRESIGN_DEFAULT_EXPIRES = 15 * 60
+export const STORAGE_PRESIGN_MAX_EXPIRES = 7 * 24 * 60 * 60
+// Une suppression groupée (`DeleteObjects`) prend 1000 clés au plus ; une page de liste en rend autant.
+export const STORAGE_DELETE_BATCH_SIZE = 1000
+export const STORAGE_DEFAULT_CONTENT_TYPE = "application/octet-stream"
+
+const encoder = new TextEncoder()
+
+// La clé d'un objet (`medias.key`), telle qu'elle est stockée : on la refuse plutôt que de la
+// corriger en silence (la clé rendue doit être celle qu'on a demandée). Une clé générée n'a rien de
+// tout cela : pas de `/` au bord (un objet n'est pas un dossier), pas de segment `..` ni `.`, pas de
+// `\` ni de caractère de contrôle, pas d'espace au bord.
+export const storageKeySchema = z
+  .string()
+  .min(1, "La clé du fichier est obligatoire.")
+  .refine(
+    (key) => encoder.encode(key).length <= STORAGE_KEY_MAX_BYTES,
+    `La clé du fichier tient en ${STORAGE_KEY_MAX_BYTES} octets au plus.`
+  )
+  .refine(
+    (key) => key === key.trim(),
+    "La clé du fichier ne commence ni ne finit par une espace."
+  )
+  .refine(
+    (key) => !key.startsWith("/") && !key.endsWith("/"),
+    "La clé du fichier ne commence ni ne finit par « / »."
+  )
+  .refine(
+    (key) =>
+      key
+        .split("/")
+        .every((part) => part !== "" && part !== "." && part !== ".."),
+    "La clé du fichier ne contient ni segment vide, ni « . », ni « .. »."
+  )
+  .refine(
+    (key) => !/[\\\u0000-\u001f\u007f]/.test(key),
+    "La clé du fichier ne contient ni « \\ » ni caractère de contrôle."
+  )
+
+// « image/jpeg », avec des paramètres s'il y en a (« text/plain; charset=utf-8 »).
+const contentTypeSchema = z
+  .string()
+  .regex(
+    /^[a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+(\s*;\s*[a-z0-9-]+=[^;\s]+)*$/i,
+    "Type de contenu invalide (attendu : « type/sous-type »)."
+  )
+
+// Le nom d'un bucket S3 : 3 à 63 caractères, minuscules, chiffres, points et tirets, commence et finit
+// par une lettre ou un chiffre.
+export const bucketNameSchema = z
+  .string()
+  .regex(
+    /^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/,
+    "Nom de bucket invalide (3 à 63 caractères : minuscules, chiffres, points et tirets)."
+  )
+
+// ------------------------------------------------------------------------------------------------
+// Entrées
+// ------------------------------------------------------------------------------------------------
+
+// Écrire un objet depuis le serveur. `body` : le texte ou les octets du fichier (un `Buffer` est un
+// `Uint8Array`). Sans type de contenu : un flux d'octets quelconque.
+export const putObjectSchema = z.object({
+  key: storageKeySchema,
+  body: z
+    .union([z.string(), z.instanceof(Uint8Array)])
+    .refine(
+      (body) =>
+        (typeof body === "string"
+          ? encoder.encode(body).length
+          : body.byteLength) <= STORAGE_PUT_MAX_SIZE,
+      "Fichier trop volumineux (25 Mo au plus) : envoyez-le par une URL pré-signée."
+    ),
+  contentType: contentTypeSchema.default(STORAGE_DEFAULT_CONTENT_TYPE),
+})
+
+export type PutObjectDto = z.input<typeof putObjectSchema>
+
+export const STORAGE_PRESIGN_OPERATIONS = ["upload", "download"] as const
+
+// Signer l'adresse d'un objet : `upload` pour qu'un client l'envoie directement (PUT), `download` pour
+// qu'il le lise (GET) sans que le bucket soit public. Le type de contenu ne se signe que pour un envoi :
+// le client devra alors envoyer exactement ce `Content-Type`.
+export const presignSchema = z
+  .object({
+    key: storageKeySchema,
+    operation: z.enum(STORAGE_PRESIGN_OPERATIONS),
+    expiresIn: z
+      .number()
+      .int("La durée se compte en secondes entières.")
+      .min(1, "La durée de l'URL est d'une seconde au moins.")
+      .max(
+        STORAGE_PRESIGN_MAX_EXPIRES,
+        "La durée de l'URL ne dépasse pas 7 jours."
+      )
+      .default(STORAGE_PRESIGN_DEFAULT_EXPIRES),
+    contentType: contentTypeSchema.optional(),
+  })
+  .refine(
+    (dto) => dto.operation === "upload" || dto.contentType === undefined,
+    {
+      path: ["contentType"],
+      message: "Le type de contenu ne se signe que pour un envoi.",
+    }
+  )
+
+export type PresignDto = z.input<typeof presignSchema>
+
+// Vider un bucket, ou le supprimer : le nom est exigé, jamais deviné, pour qu'on ne touche pas au bucket
+// sans l'avoir nommé. Le service ne touche qu'à celui de l'application.
+export const clearBucketSchema = z.object({ bucket: bucketNameSchema })
+export const deleteBucketSchema = z.object({ bucket: bucketNameSchema })
+
+export type ClearBucketDto = z.input<typeof clearBucketSchema>
+export type DeleteBucketDto = z.input<typeof deleteBucketSchema>
+
+// ------------------------------------------------------------------------------------------------
+// Entités rendues
+// ------------------------------------------------------------------------------------------------
+
+// Un objet écrit : de quoi remplir une ligne `medias` (`key`, `size`, `mimetype`).
+export const StoredObjectSchema = z.object({
+  bucket: z.string(),
+  key: z.string(),
+  // Octets.
+  size: z.number().int().min(0),
+  contentType: z.string(),
+  // L'empreinte que S3 renvoie, sans ses guillemets ; `null` s'il n'en donne pas.
+  etag: z.string().nullable(),
+})
+
+export type StoredObject = z.infer<typeof StoredObjectSchema>
+
+// Une adresse signée : l'URL, la méthode à employer et les en-têtes que le client doit envoyer
+// avec (`Content-Type` d'un envoi signé). `expiresAt` : quand elle cesse de valoir.
+export const PresignedUrlSchema = z.object({
+  key: z.string(),
+  method: z.enum(["GET", "PUT"]),
+  url: z.url(),
+  headers: z.record(z.string(), z.string()),
+  expiresAt: z.coerce.date(),
+})
+
+export type PresignedUrl = z.infer<typeof PresignedUrlSchema>
+
+export const ClearBucketResultSchema = z.object({
+  bucket: z.string(),
+  deleted: z.number().int().min(0),
+})
+
+export type ClearBucketResult = z.infer<typeof ClearBucketResultSchema>

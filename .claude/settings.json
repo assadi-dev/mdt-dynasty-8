@@ -163,7 +163,16 @@
       "Bash(node check-photos.cjs)",
       "Bash(node check-photos-debug.cjs)",
       "Bash(node check-anim.cjs)",
-      "Bash(sed -i '' 's/on lâche une photo sur la première \\(échange de places\\)/on promène une photo sur la première \\(échange de places\\)/' decisions/table-properties.md)"
+      "Bash(sed -i '' 's/on lâche une photo sur la première \\(échange de places\\)/on promène une photo sur la première \\(échange de places\\)/' decisions/table-properties.md)",
+      "Bash(lsof -nP -iTCP:9000 -sTCP:LISTEN)",
+      "Bash(curl -s -o /dev/null -w \"minio health: %{http_code}\\\\n\" http://localhost:9000/minio/health/live)",
+      "Bash(npx ctx7@latest docs /aws/aws-sdk-js-v3 \"S3Client requestChecksumCalculation WHEN_REQUIRED presigned URL getSignedUrl checksum signableHeaders content-type\")",
+      "Bash(S3_ENDPOINT=http://localhost:9233 S3_BUCKET=scratch-sign pnpm exec tsx --env-file=.env --tsconfig tsconfig.json ./tmp-sign-check.ts)",
+      "Bash(S3_ENDPOINT=http://localhost:9233 S3_BUCKET=scratch-storage-check pnpm exec tsx --env-file=.env --tsconfig tsconfig.json ./tmp-storage-check.ts)",
+      "Bash(docker compose *)"
+    ],
+    "additionalDirectories": [
+      "/tmp"
     ]
   }
 }

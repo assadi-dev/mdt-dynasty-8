@@ -9,4 +9,10 @@ export const S3_CLIENT = new S3Client({
     secretAccessKey: ENV.S3_SECRET_KEY,
   },
   forcePathStyle: true, // ⚠️ Obligatoire pour MinIO
+  // Depuis 2025, le SDK ajoute une somme de contrôle (CRC32) à chaque requête, URL pré-signées comprises :
+  // l'URL d'envoi porte alors `x-amz-checksum-crc32` (celle d'un corps vide) et un navigateur, qui
+  // enverra un autre corps, ne peut pas la satisfaire (S3 et R2 refusent l'envoi). On ne la calcule que
+  // quand une opération l'exige (`DeleteObjects`).
+  requestChecksumCalculation: "WHEN_REQUIRED",
+  responseChecksumValidation: "WHEN_REQUIRED",
 })
