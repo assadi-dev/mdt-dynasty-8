@@ -15,7 +15,10 @@ export async function POST(request: NextRequest) {
     const uploaded = await UploadsServicesImpl.receive(
       await readFormData<ReceiveUploadDto>(request)
     )
-    return NextResponse.json(uploaded, { status: 201 })
+    const { savedPath, ...rest } = uploaded
+    const path = request.nextUrl.searchParams.get("path")
+    const storageKey = path ? `${path}/${rest.key}` : savedPath
+    return NextResponse.json({ ...rest, key: storageKey }, { status: 201 })
   } catch (error) {
     return handleApiError(error)
   }

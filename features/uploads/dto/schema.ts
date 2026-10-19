@@ -57,6 +57,7 @@ export const UploadedFileSchema = z.object({
   size: z.number().int().min(1),
   mimetype: z.string(),
   extension: z.string(),
+  savedPath: z.string(),
 })
 
 export type UploadedFile = z.infer<typeof UploadedFileSchema>
