@@ -69,8 +69,7 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes, étapes 1 
   `null` sans repère), mode de commercialisation
   (`rental | sale | both`) et **prix de location et de vente (toujours des nombres : 0 pour le prix que
   le mode ne concerne pas)**, mise en ligne (`isOnline`), disponible (`isAvailable`), photos (au moins
-  une à la création ; feature `property-photos`) et couverture (`isCover` sur la photo, choisie à part, pas
-  forcément la première). Règles inter-champs : capacité exigée avec un coffre, prix exigé (et
+  une à la création ; feature `property-photos`) dont la première est la couverture. Règles inter-champs : capacité exigée avec un coffre, prix exigé (et
   supérieur à 0) selon le mode ; ce qui n'a plus de sens (capacité sans coffre, prix hors du mode) est
   remis à **0**, comme la base l'enregistre. **Noms alignés sur la base le 19/10/2026** : `tagline`
   (accroche), `chestType` / `chestCapacity` (coffre), `salePrice` (prix de vente) ; le mode reste
@@ -80,7 +79,7 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes, étapes 1 
   `table-properties.md`, `photos-des-biens.md`), mais le formulaire reste sur le mock : c'est **le
   comportement par défaut**, et `NEXT_PUBLIC_USE_PROPERTIES_MOCK=false` enverrait les appels aux routes.
   Il faut d'abord la feature `storage` (un bien demande au moins une photo, donc des médias envoyés). Le
-  mock imite le service : mêmes schémas de validation, photos avec rang et couverture, la modification
+  mock imite le service : mêmes schémas de validation, photos avec rang (la première est la couverture), la modification
   ne touche pas aux photos. C'est l'inverse de `clients`, dont la voie réseau est branchée. La liste
   des types suit le même drapeau (sa route existe).
 - **RBAC** : ressource `property` (`read | create | update | delete`) ajoutée au catalogue,

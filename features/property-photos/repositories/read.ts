@@ -13,7 +13,6 @@ const columns = {
   mediaId: propertyPhotos.mediaId,
   name: medias.originalName,
   position: propertyPhotos.position,
-  isCover: propertyPhotos.isCover,
 }
 
 export const PropertyPhotosReadRepositoriesImpl: IPropertyPhotosReadRepository =

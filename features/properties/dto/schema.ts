@@ -7,7 +7,7 @@ import {
   paginationSchema,
 } from "@/core/params"
 import {
-  photoInputsSchema,
+  PropertyPhotoInputSchema,
   PropertyPhotoSchema,
 } from "@/features/property-photos/dto/schema"
 
@@ -301,11 +301,15 @@ export type PropertyDataDto = z.input<typeof propertyDataSchema>
 export type PropertyData = z.output<typeof propertyDataSchema>
 
 // La création : les données du bien, plus ses photos (au moins une). Le formulaire de l'éditeur
-// (quatre étapes) reprend ce schéma. `photos` : les médias que l'envoi a créés (leur id), dont une
-// au plus porte `isCover: true` (la couverture ; sans elle, la première). La modification, elle, ne
-// touche pas aux photos : elles se gèrent par la feature `property-photos`.
+// (quatre étapes) reprend ce schéma. `photos` : les médias que l'envoi a créés (leur id), dans l'ordre
+// voulu : la première est la couverture. La modification, elle, ne touche pas aux photos : elles se
+// gèrent par la feature `property-photos`.
 export const createPropertySchema = propertyObject
-  .extend({ photos: photoInputsSchema })
+  .extend({
+    photos: z
+      .array(PropertyPhotoInputSchema)
+      .min(1, "Ajoutez au moins une photo."),
+  })
   .superRefine(checkConsistency)
   .transform(normalize)
 
@@ -314,8 +318,8 @@ export type CreatePropertyDto = z.input<typeof createPropertySchema>
 export type CreateProperty = z.output<typeof createPropertySchema>
 
 // Bien tel qu'il circule dans l'app. Les dates arrivent en texte ISO quand le front lit l'API :
-// `coerce` les relit en `Date`. `photos` vient de la feature `property-photos` : la couverture est celle
-// dont `isCover` est vrai.
+// `coerce` les relit en `Date`. `photos` vient de la feature `property-photos`, dans l'ordre : la première
+// est la couverture.
 export const PropertySchema = z.object({
   id: z.string(),
   ...propertyFields,

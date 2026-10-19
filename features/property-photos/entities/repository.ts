@@ -1,10 +1,9 @@
-// Une photo active d'un bien, lue avec le nom d'origine de son média et le fait d'être la couverture.
+// Une photo active d'un bien, lue avec le nom d'origine de son média.
 export type PropertyPhotoRow = {
   propertyId: string
   mediaId: string
   name: string
   position: number
-  isCover: boolean
 }
 
 // Ce que cette feature sait d'un bien : s'il existe (non supprimé) et s'il est en ligne.
@@ -40,33 +39,24 @@ export interface IPropertyPhotosReadRepository {
   findExistingMediaIds(ids: string[]): Promise<string[]>
 }
 
-// `cover` : le média qui devient la couverture du bien (`is_cover`, l'ancienne la perd) ; `undefined`
-// laisse la couverture telle quelle, `null` la retire. Chaque méthode est atomique.
+// Chaque méthode est atomique. La couverture n'a pas d'écriture à part : c'est la photo de rang 1.
 export interface IPropertyPhotosWriteRepository {
   // Ajoute les médias à la suite, à partir de `firstPosition`.
   attach(input: {
     propertyId: string
     mediaIds: string[]
     firstPosition: number
-    cover?: string | null
   }): Promise<void>
-  // Suppression douce de la photo active (elle cesse d'être la couverture), et les suivantes remontent
-  // d'un rang. false si ce média n'est pas une photo active du bien.
-  remove(input: {
-    propertyId: string
-    mediaId: string
-    cover?: string | null
-  }): Promise<boolean>
+  // Suppression douce de la photo active, et les suivantes remontent d'un rang. false si ce média
+  // n'est pas une photo active du bien.
+  remove(propertyId: string, mediaId: string): Promise<boolean>
   // Pose les rangs 1..n dans l'ordre donné.
   reorder(propertyId: string, mediaIds: string[]): Promise<void>
-  // Fait de ce média la couverture du bien : l'ancienne la perd.
-  setCover(propertyId: string, mediaId: string): Promise<void>
-  // Remet la photo retirée (`photoId` : sa ligne) parmi les actives, au rang donné, et comme couverture
-  // si `isCover`. false si elle n'est plus retirée (ou n'existe plus).
+  // Remet la photo retirée (`photoId` : sa ligne) parmi les actives, au rang donné. false si elle n'est
+  // plus retirée (ou n'existe plus).
   restore(input: {
     propertyId: string
     photoId: string
     position: number
-    isCover: boolean
   }): Promise<boolean>
 }

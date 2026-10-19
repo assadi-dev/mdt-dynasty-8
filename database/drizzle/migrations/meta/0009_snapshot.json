@@ -1,5 +1,5 @@
 {
-  "id": "305756fa-7082-4696-9f03-8343d340f387",
+  "id": "aa52384f-0ce3-4347-8e61-a4b831f8bb20",
   "prevId": "32f2b669-290c-4948-9c92-b546eb21b5b2",
   "version": "7",
   "dialect": "postgresql",
@@ -1080,13 +1080,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "is_cover": {
-          "name": "is_cover",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp",
@@ -1151,22 +1144,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "property_photos_cover_idx": {
-          "name": "property_photos_cover_idx",
-          "columns": [
-            {
-              "expression": "property_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"property_photos\".\"is_cover\" and \"property_photos\".\"deleted_at\" is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -1200,12 +1177,7 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {
-        "property_photos_cover_active_check": {
-          "name": "property_photos_cover_active_check",
-          "value": "not \"property_photos\".\"is_cover\" or \"property_photos\".\"deleted_at\" is null"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.property_types": {

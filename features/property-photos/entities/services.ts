@@ -29,7 +29,8 @@ export type PropertyPhotosServices = {
     propertyId: string,
     dto: ReorderPropertyPhotosDto
   ): Promise<PropertyPhoto[]>
-  // `property:update`. Choisit la couverture parmi les photos et renvoie la liste. Lève NotFound.
+  // `property:update`. Choisit la couverture parmi les photos : elle passe en première position, les
+  // autres gardent leur ordre. Renvoie la liste. Lève NotFound.
   setCover(propertyId: string, mediaId: string): Promise<PropertyPhoto[]>
   // `property:update`. Restaure une photo retirée depuis moins de 30 jours, en dernière position.
   // Lève NotFound (jamais retirée, ou retirée depuis plus de 30 jours), Conflict (média déjà parmi les photos),

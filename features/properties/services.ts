@@ -83,8 +83,8 @@ function dataFactory(row: PropertiesSqlInfer): PropertyDataDto {
   }
 }
 
-// Les données validées, telles que la base les écrit. La couverture n'en fait pas partie : elle est
-// à la feature `property-photos`.
+// Les données validées, telles que la base les écrit. Les photos n'en font pas partie : elles sont
+// à la feature `property-photos` (la première est la couverture).
 function rowFactory(data: PropertyData): PropertiesSqlData {
   return {
     name: data.name,
@@ -184,9 +184,9 @@ export const PropertiesServicesImpl: PropertiesServices = {
       rowFactory(data)
     )
     try {
-      // Les photos et la couverture sont de la feature `property-photos` (ses règles, ses droits).
+      // Les photos sont de la feature `property-photos` (ses règles, ses droits) ; la première est la couverture.
       const attached = await PropertyPhotosServicesImpl.attach(created.id, {
-        photos,
+        mediaIds: photos.map((photo) => photo.id),
       })
       return propertyFactory(created, attached)
     } catch (error) {
@@ -209,9 +209,9 @@ export const PropertiesServicesImpl: PropertiesServices = {
       propertiesValidator.validateData({ ...dataFactory(current), ...changes })
     )
     await assertReferences(data, current)
-    // Un bien en ligne a toujours une photo : sa couverture est posée dès qu'il en a une.
+    // Un bien en ligne a toujours une photo (sa première est sa couverture).
     const photos = await PropertyPhotosServicesImpl.list(propertyId)
-    if (data.isOnline && !current.isOnline && !photos.some((p) => p.isCover)) {
+    if (data.isOnline && !current.isOnline && photos.length === 0) {
       throw new Conflict(NO_PHOTO_TO_GO_ONLINE)
     }
 

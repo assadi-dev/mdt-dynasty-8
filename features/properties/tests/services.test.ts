@@ -84,8 +84,8 @@ const row: PropertiesSqlInfer = {
 }
 
 const photos: PropertyPhoto[] = [
-  { id: "media-1", name: "facade.jpg", position: 1, isCover: true },
-  { id: "media-2", name: "salon.jpg", position: 2, isCover: false },
+  { id: "media-1", name: "facade.jpg", position: 1 },
+  { id: "media-2", name: "salon.jpg", position: 2 },
 ]
 
 // Le bien tel que le service le rend : les champs de la ligne, ses photos, sans `deletedAt`.
@@ -316,30 +316,16 @@ describe("collections", () => {
 })
 
 describe("create", () => {
-  test("écrit le bien sans ses photos, puis les attache avec leur couverture, et rend le bien avec elles", async () => {
+  test("écrit le bien sans ses photos, puis attache leurs médias dans l'ordre (la première est la couverture), et rend le bien avec elles", async () => {
     write.create.mockResolvedValue(row)
 
-    const created = await PropertiesServicesImpl.create({
-      ...CREATE,
-      photos: [{ id: "media-1" }, { id: "media-2", isCover: true }],
-    })
+    const created = await PropertiesServicesImpl.create(CREATE)
 
     expect(write.create).toHaveBeenCalledWith(CREATE_ROW)
-    // La couverture est celle de la photo marquée : la feature des photos la pose.
     expect(photosService.attach).toHaveBeenCalledWith("property-id", {
-      photos: [{ id: "media-1" }, { id: "media-2", isCover: true }],
+      mediaIds: ["media-1", "media-2"],
     })
     expect(created).toEqual(property)
-  })
-
-  test("sans photo marquée, la feature des photos choisit la couverture (la première)", async () => {
-    write.create.mockResolvedValue(row)
-
-    await PropertiesServicesImpl.create(CREATE)
-
-    expect(photosService.attach).toHaveBeenCalledWith("property-id", {
-      photos: [{ id: "media-1" }, { id: "media-2" }],
-    })
   })
 
   test("vérifie le type et la catégorie par leurs services, avant d'écrire", async () => {
@@ -436,16 +422,9 @@ describe("create", () => {
     )
   })
 
-  test("ValidationError sans photo, ou avec deux couvertures : ni lecture ni écriture", async () => {
+  test("ValidationError sans photo : ni lecture ni écriture", async () => {
     for (const dto of [
       { ...CREATE, photos: [] },
-      {
-        ...CREATE,
-        photos: [
-          { id: "media-1", isCover: true },
-          { id: "media-2", isCover: true },
-        ],
-      },
       { ...CREATE, name: "" },
       { ...CREATE, commercialMode: "sale" as const, salePrice: null },
     ]) {
@@ -643,7 +622,7 @@ describe("update", () => {
 
     await PropertiesServicesImpl.update("property-id", {
       name: "Autre nom",
-      photos: [{ id: "media-9", isCover: true }],
+      photos: [{ id: "media-9" }],
     } as never)
 
     expect(write.update.mock.calls[0][1]).not.toHaveProperty("photos")

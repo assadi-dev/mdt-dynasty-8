@@ -48,16 +48,13 @@ function mockPhoto(id: string, name: string, hue: number): PropertyPhotoInput {
   }
 }
 
-// Les photos d'un bien, telles que la feature `property-photos` les rend : un rang, et la couverture
-// (celle qu'on a marquée, la première par défaut). Elles viennent de la création : la modification ne
-// les touche pas, comme avec l'API.
+// Les photos d'un bien, telles que la feature `property-photos` les rend : un rang (la première est la
+// couverture). Elles viennent de la création : la modification ne les touche pas, comme avec l'API.
 function toPhotos(inputs: PropertyPhotoInput[]): PropertyPhoto[] {
-  const cover = inputs.find((photo) => photo.isCover) ?? inputs[0]
   return inputs.map((photo, index) => ({
     id: photo.id,
     name: photo.name ?? photo.id,
     position: index + 1,
-    isCover: photo === cover,
     url: photo.url,
   }))
 }
@@ -278,7 +275,7 @@ export const PropertiesMock = {
       ...changes,
     })
     checkReferences(data)
-    // Les photos et la couverture ne changent pas ici : elles ont leurs propres actions.
+    // Les photos ne changent pas ici : elles ont leurs propres actions.
     const updated: Property = {
       ...store[index],
       ...data,

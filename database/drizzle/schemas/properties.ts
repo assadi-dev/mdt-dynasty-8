@@ -42,8 +42,9 @@ export type PropertyMapViewJson = {
 }
 
 // Bien immobilier de l'agence (location, vente, ou les deux). Les photos sont dans
-// `property_photos` (feature `property-photos`), couverture comprise (`is_cover`). Un bien supprimé (suppression douce, `deletedAt`) reste lisible pour les ventes
-// et locations qui le référenceront. Le nom n'est pas unique : des doublons sont acceptés.
+// `property_photos` (feature `property-photos`) ; la première est la couverture. Un bien supprimé
+// (suppression douce, `deletedAt`) reste lisible pour les ventes et locations qui le référenceront. Le
+// nom n'est pas unique : des doublons sont acceptés.
 export const properties = pgTable(
   "properties",
   {

@@ -40,7 +40,7 @@ const property = {
     center: [-1266.28861003861, -811.585365853658],
     zoom: 5,
   },
-  photos: [{ id: "media-1", name: "facade.jpg", position: 1, isCover: true }],
+  photos: [{ id: "media-1", name: "facade.jpg", position: 1 }],
   createdAt: new Date("2026-10-01T10:00:00Z"),
   updatedAt: new Date("2026-10-02T09:00:00Z"),
 }
@@ -216,7 +216,7 @@ describe("GET /property/[id]", () => {
     expect(response.status).toBe(200)
     expect(await response.json()).toMatchObject({
       id: "property-id",
-      photos: [{ id: "media-1", isCover: true }],
+      photos: [{ id: "media-1", position: 1 }],
     })
   })
 

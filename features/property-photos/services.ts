@@ -39,7 +39,6 @@ function photoFactory(row: PropertyPhotoRow): PropertyPhoto {
     id: row.mediaId,
     name: row.name,
     position: row.position,
-    isCover: row.isCover,
   }
 }
 
@@ -78,8 +77,7 @@ export const PropertyPhotosServicesImpl: PropertyPhotosServices = {
   async attach(propertyId, dto) {
     await AccountsServicesImpl.requirePermission("property:update")
     const id = unwrap(propertyPhotosValidator.validateId(propertyId))
-    const { photos } = unwrap(propertyPhotosValidator.validateAttach(dto))
-    const mediaIds = photos.map((photo) => photo.id)
+    const { mediaIds } = unwrap(propertyPhotosValidator.validateAttach(dto))
     await requireProperty(id)
 
     const existing = await read.findActive(id)
@@ -95,15 +93,11 @@ export const PropertyPhotosServicesImpl: PropertyPhotosServices = {
       throw new BadRequest(MEDIA_NOT_FOUND)
     }
 
-    // La photo marquée comme couverture le devient ; sans elle, un bien qui n'en a pas prend sa première
-    // photo ajoutée.
-    const requested = photos.find((photo) => photo.isCover)?.id
-    const hasCover = existing.some((photo) => photo.isCover)
+    // À la suite des photos du bien : sur un bien qui n'en a pas, la première ajoutée est la couverture.
     await write.attach({
       propertyId: id,
       mediaIds,
       firstPosition: existing.length + 1,
-      cover: requested ?? (hasCover ? undefined : mediaIds[0]),
     })
     return listFactory(id)
   },
@@ -115,19 +109,14 @@ export const PropertyPhotosServicesImpl: PropertyPhotosServices = {
     const property = await requireProperty(id)
 
     const photos = await read.findActive(id)
-    const index = photos.findIndex((photo) => photo.mediaId === photoId)
-    if (index === -1) throw new NotFound(PHOTO_NOT_FOUND)
+    if (!photos.some((photo) => photo.mediaId === photoId)) {
+      throw new NotFound(PHOTO_NOT_FOUND)
+    }
     if (photos.length === 1 && property.isOnline) {
       throw new Conflict(LAST_PHOTO_ONLINE)
     }
-    // Retirer la couverture donne la place à la photo qui la suit par rang (la précédente si c'était la
-    // dernière) ; sans autre photo, le bien n'a plus de couverture.
-    const next = photos[index + 1] ?? photos[index - 1]
-    await write.remove({
-      propertyId: id,
-      mediaId: photoId,
-      cover: photos[index].isCover ? (next?.mediaId ?? null) : undefined,
-    })
+    // Les suivantes remontent d'un rang : retirer la première donne la couverture à la deuxième.
+    await write.remove(id, photoId)
   },
 
   async reorder(propertyId, dto) {
@@ -158,7 +147,13 @@ export const PropertyPhotosServicesImpl: PropertyPhotosServices = {
     if (!photos.some((photo) => photo.mediaId === photoId)) {
       throw new NotFound(PHOTO_NOT_FOUND)
     }
-    await write.setCover(id, photoId)
+    // La couverture est la première photo : la choisir la passe en tête, les autres gardent leur ordre.
+    await write.reorder(id, [
+      photoId,
+      ...photos
+        .map((photo) => photo.mediaId)
+        .filter((mediaId) => mediaId !== photoId),
+    ])
     return listFactory(id)
   },
 
@@ -188,8 +183,6 @@ export const PropertyPhotosServicesImpl: PropertyPhotosServices = {
       propertyId: id,
       photoId: removed.id,
       position: existing.length + 1,
-      // Un bien sans couverture reprend la photo restaurée ; sinon la couverture ne bouge pas.
-      isCover: !existing.some((photo) => photo.isCover),
     })
     return listFactory(id)
   },

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, test } from "vitest"
 
-import { ONE_COVER_ONLY, PROPERTY_PHOTOS_MAX } from "../dto/schema"
+import { PROPERTY_PHOTOS_MAX } from "../dto/schema"
 import { propertyPhotosValidator } from "../dto/validator"
 
 describe("validateId", () => {
@@ -20,64 +20,33 @@ describe("validateId", () => {
 })
 
 describe("validateAttach", () => {
-  test("des photos, dont une au plus marquée comme couverture", () => {
+  test("des ids de médias, dans l'ordre voulu", () => {
     expect(
-      propertyPhotosValidator.validateAttach({
-        photos: [{ id: "a" }, { id: "b", isCover: true }],
-      })
-    ).toMatchObject({
-      success: true,
-      data: { photos: [{ id: "a" }, { id: "b", isCover: true }] },
-    })
-    expect(
-      propertyPhotosValidator.validateAttach({ photos: [{ id: "a" }] })
-    ).toMatchObject({ success: true, data: { photos: [{ id: "a" }] } })
+      propertyPhotosValidator.validateAttach({ mediaIds: ["a", "b"] })
+    ).toMatchObject({ success: true, data: { mediaIds: ["a", "b"] } })
   })
 
-  test("un média répété ne compte qu'une fois : le premier rang gagne, la couverture est gardée", () => {
+  test("un média répété ne compte qu'une fois : le premier rang gagne", () => {
     const result = propertyPhotosValidator.validateAttach({
-      photos: [
-        { id: "a" },
-        { id: "b" },
-        { id: "a", isCover: true },
-        { id: "c" },
-        { id: "b" },
-      ],
+      mediaIds: ["a", "b", "a", "c", "b"],
     })
-    expect(result.data?.photos.map((photo) => photo.id)).toEqual([
-      "a",
-      "b",
-      "c",
-    ])
-    expect(result.data?.photos.filter((photo) => photo.isCover)).toEqual([
-      { id: "a", isCover: true },
-    ])
+    expect(result.data?.mediaIds).toEqual(["a", "b", "c"])
   })
 
   test("refuse une liste vide, trop longue ou un identifiant vide", () => {
-    for (const photos of [
+    for (const mediaIds of [
       [],
-      Array.from({ length: PROPERTY_PHOTOS_MAX + 1 }, (_, index) => ({
-        id: `m-${index}`,
-      })),
-      [{ id: "a" }, { id: "" }],
+      Array.from(
+        { length: PROPERTY_PHOTOS_MAX + 1 },
+        (_, index) => `m-${index}`
+      ),
+      ["a", ""],
       "a",
     ]) {
-      expect(propertyPhotosValidator.validateAttach({ photos }).success).toBe(
+      expect(propertyPhotosValidator.validateAttach({ mediaIds }).success).toBe(
         false
       )
     }
-  })
-
-  test("refuse deux couvertures", () => {
-    const result = propertyPhotosValidator.validateAttach({
-      photos: [
-        { id: "a", isCover: true },
-        { id: "b", isCover: true },
-      ],
-    })
-    expect(result.success).toBe(false)
-    expect(result.error?.issues[0].message).toBe(ONE_COVER_ONLY)
   })
 })
 

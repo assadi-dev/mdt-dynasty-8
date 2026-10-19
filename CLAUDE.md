@@ -287,7 +287,7 @@ via URL signée ou publique selon que le bien est publié.
   API ; pas encore de page ni de hooks — cf. `decisions/types-et-categories-de-biens.md`. Même
   chose pour `transaction-types` (types de transaction, seedés ; valeurs à fournir) — cf.
   `decisions/types-de-transaction.md`. Tables `properties` et `property_photos` (migration `0008`),
-  features `properties` et `property-photos` (CRUD, liste filtrée, couverture, ordre, restauration sous
+  features `properties` et `property-photos` (CRUD, liste filtrée, ordre — la première photo est la couverture —, restauration sous
   30 jours) et leurs routes API en place ; le formulaire d'ajout de bien reste sur le mock en attendant
   la feature `storage` — cf. `decisions/table-properties.md` et `decisions/photos-des-biens.md`.
 - `.env` a été versionné par le passé : ses secrets sont dans l'historique git et

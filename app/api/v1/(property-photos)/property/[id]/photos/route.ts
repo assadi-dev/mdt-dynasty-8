@@ -8,7 +8,7 @@ import { PropertyPhotosServicesImpl } from "@/features/property-photos/services"
 // Ajouter et réordonner sont des actions de la collection (`/photos/add`, `/photos/order`).
 
 // GET /api/v1/property/[id]/photos  → les photos actives, dans l'ordre :
-// [{ id, name, position, isCover, url? }]. 404 si le bien n'existe pas.
+// [{ id, name, position, url? }] (la première est la couverture). 404 si le bien n'existe pas.
 export async function GET(
   _request: NextRequest,
   ctx: RouteContext<"/api/v1/property/[id]/photos">
