@@ -6,12 +6,13 @@ Service en place, testé sur MinIO ; aucune route, la création des lignes `medi
 
 - **Un service transverse**, `StorageServicesImpl` (`features/storage/services.ts`), que les autres features appellent (photos d'un bien, fiche d'un employé), jamais l'interface. Comme `audit`, **pas de ressource RBAC** et **aucune permission vérifiée** : c'est la feature appelante qui contrôle les droits de son utilisateur (`property:update`…) avant de lui demander une adresse ou d'écrire un fichier. **Aucune route ne l'expose.**
 - **Un client** (`S3_CLIENT`, `lib/s3-storage.ts`, variables `S3_*` validées par `core/env.ts`) et **un bucket** (`S3_BUCKET`) ; seuls les repositories de la feature touchent au SDK (`@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`).
-- **Cinq méthodes**, chacune une opération différente :
+- **Six méthodes**, chacune une opération différente :
 
 | Méthode | Rôle |
 |---|---|
 | `put({ key, body, contentType? })` | écrit un fichier venu du serveur ; rend `{ bucket, key, size, contentType, etag }`, de quoi remplir une ligne `medias` |
 | `remove(key)` | retire un fichier du bucket ; **idempotent** (S3 répond pareil pour une clé absente) |
+| `removeMany(keys)` | retire plusieurs fichiers, **fichier par fichier** : rend `{ success, fail }` (clés retirées ; clés refusées avec `id` = la clé et `reason`) ; par lots de 1000 ; **idempotent** lui aussi |
 | `presign({ key, operation, expiresIn?, contentType? })` | adresse signée : `upload` (PUT, le navigateur envoie sans passer par le serveur) ou `download` (GET, lecture sans bucket public) ; rend `{ key, method, url, headers, expiresAt }` |
 | `clear({ bucket })` | **vide** le bucket, par lots de 1000, et rend le nombre d'objets supprimés |
 | `delete({ bucket })` | **supprime le bucket** lui-même, qui doit être vide |
@@ -23,6 +24,7 @@ Service en place, testé sur MinIO ; aucune route, la création des lignes `medi
 - **Clé d'objet** (`medias.key`) : 1 à 1024 octets UTF-8, ni `/` au bord, ni segment vide, `.` ou `..`, ni `\`, ni caractère de contrôle, ni espace au bord. Elle est **refusée, pas corrigée** : la clé rendue est celle qu'on a demandée.
 - **`put`** : texte ou octets (un `Buffer` est un `Uint8Array`), **25 Mo au plus** (le corps passe par la mémoire du serveur ; au-delà, `presign`). Type de contenu par défaut : `application/octet-stream`.
 - **`presign`** : 15 minutes par défaut, 1 seconde à 7 jours (limite de la signature V4). Le **type de contenu ne se signe que pour un envoi** ; signé, le stockage refuse (403) tout autre `Content-Type` : le client doit renvoyer celui des `headers` rendus.
+- **`removeMany`** : un tableau de clés (`string[]`), au moins une, chacune valide ; une clé répétée ne compte qu'une fois. **Une clé invalide refuse toute la demande** (ValidationError, rien n'est supprimé). Sinon il ne lève pas : S3 refuse un fichier → il est en `fail` avec le motif générique « Impossible de retirer le fichier. » (jamais le message du SDK) ; une requête de lot qui échoue (refus de S3, stockage injoignable) met les clés du lot en `fail` (« … injoignable ») et **les lots suivants partent quand même**. Une clé que S3 ne donne ni supprimée ni refusée est un échec. Les deux listes gardent l'ordre de la demande ; pas de plafond, une demande de 2 500 clés fait trois requêtes. Même forme de résultat que les autres actions multiples du projet (`convention-api.md` §4.1), mais le service n'a pas de route.
 - **`clear` et `delete`** : le nom du bucket est **exigé, jamais deviné**, et ce ne peut être que celui de l'application (BadRequest sinon) ; ce sont des opérations de script d'administration ou de test, **pas d'une action de l'interface**. `clear` relit la première page de la liste après chaque lot et s'arrête sur un objet refusé (il reviendrait à chaque lecture) ; il ne supprime pas les versions d'un bucket versionné. `delete` rend Conflict (409) si le bucket n'est pas vide, NotFound (404) s'il n'existe pas, et **rien ne le recrée**.
 - **Erreurs** : une entrée invalide est une ValidationError (400) ; un refus de S3 une **BadGateway (502)**, un stockage éteint, injoignable ou trop lent une **ServiceUnavailable (503)**, **sans détail du SDK** (ni message, ni adresse interne).
 
@@ -46,5 +48,5 @@ Les tests `tests/presign.test.ts` signent pour de vrai (sans réseau) et vérifi
 - **`S3_ENDPOINT` et le port de MinIO** : `S3_ENDPOINT` doit pointer le port publié par Docker (`DOCKER_S3_STORAGE_PORT`), pas celui du conteneur (9000) : dans un `.env` où ce port est 9233, un endpoint en `:9000` ne joint rien.
 - **La ligne `medias`** : ce service écrit et signe, il ne crée aucune ligne. Qui la crée et quand (à la demande de signature, ou à la confirmation de l'envoi) est dans [medias.md](medias.md).
 - **Envoi du navigateur** : pour l'instant les fichiers passent par le serveur (`POST /api/v1/upload`, disque d'attente, cf. [reception-des-fichiers.md](reception-des-fichiers.md)), sans S3. Ensuite, soit le serveur les relaie par `put`, soit on branche `@uppy/aws-s3` sur `presign` (`getUploadParameters` → `{ method, url, headers }`) ; MinIO a `MINIO_API_CORS_ALLOW_ORIGIN: "*"`, un bucket S3 réel demandera sa règle CORS (PUT, en-tête `Content-Type`).
-- **Suppression groupée de fichiers** : seul `clear` supprime en lot ; un `removeMany(keys)` (purge des photos retirées depuis plus de 30 jours, cf. [photos-des-biens.md](photos-des-biens.md)) s'appuiera sur `deleteMany` du repository.
+- **Purge** : `removeMany(keys)` existe pour la purge des photos retirées depuis plus de 30 jours (cf. [photos-des-biens.md](photos-des-biens.md)) ; reste à écrire la purge elle-même, qui ne supprimera les lignes `medias` que des clés en `success`.
 - **Lecture publique** : `download` signe pour tous ; servir un bien publié sans signer (bucket ou préfixe public, ou CDN) reste à décider avec le catalogue.

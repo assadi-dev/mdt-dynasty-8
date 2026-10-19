@@ -180,6 +180,195 @@ describe("remove", () => {
   })
 })
 
+describe("removeMany", () => {
+  // S3 range dans `deleted` toute clé qu'il a traitée, présente ou non.
+  const deletedAll = (keys: string[]) => ({ deleted: keys, failed: [] })
+
+  test("retire les fichiers dans le bucket de l'application, en une requête, et les rend en `success` dans l'ordre", async () => {
+    write.deleteMany.mockImplementation(async ({ keys }) => deletedAll(keys))
+
+    const result = await StorageServicesImpl.removeMany([
+      "photos/b.jpg",
+      "photos/a.jpg",
+      "photos/c.jpg",
+    ])
+
+    expect(write.deleteMany).toHaveBeenCalledTimes(1)
+    expect(write.deleteMany).toHaveBeenCalledWith({
+      bucket: BUCKET,
+      keys: ["photos/b.jpg", "photos/a.jpg", "photos/c.jpg"],
+    })
+    expect(result).toEqual({
+      success: ["photos/b.jpg", "photos/a.jpg", "photos/c.jpg"],
+      fail: [],
+    })
+  })
+
+  test("une clé répétée n'est demandée qu'une fois et ne compte qu'une fois", async () => {
+    write.deleteMany.mockImplementation(async ({ keys }) => deletedAll(keys))
+
+    const result = await StorageServicesImpl.removeMany(["a", "b", "a"])
+
+    expect(write.deleteMany).toHaveBeenCalledWith({
+      bucket: BUCKET,
+      keys: ["a", "b"],
+    })
+    expect(result).toEqual({ success: ["a", "b"], fail: [] })
+  })
+
+  test("est idempotent : une clé absente du bucket reste en `success` (S3 la range parmi les supprimées)", async () => {
+    write.deleteMany.mockImplementation(async ({ keys }) => deletedAll(keys))
+
+    await StorageServicesImpl.removeMany(["deja-retire.jpg"])
+    const again = await StorageServicesImpl.removeMany(["deja-retire.jpg"])
+
+    expect(again).toEqual({ success: ["deja-retire.jpg"], fail: [] })
+  })
+
+  test("plus de 1000 clés partent en lots de 1000, dans l'ordre, et toutes sont rendues", async () => {
+    write.deleteMany.mockImplementation(async ({ keys }) => deletedAll(keys))
+    const keys = Array.from({ length: 2500 }, (_, index) => `k/${index}.jpg`)
+
+    const result = await StorageServicesImpl.removeMany(keys)
+
+    expect(write.deleteMany).toHaveBeenCalledTimes(3)
+    const sent = write.deleteMany.mock.calls.map(([input]) => input.keys)
+    expect(sent.map((batch) => batch.length)).toEqual([
+      STORAGE_DELETE_BATCH_SIZE,
+      STORAGE_DELETE_BATCH_SIZE,
+      500,
+    ])
+    expect(sent.flat()).toEqual(keys)
+    expect(result.success).toEqual(keys)
+    expect(result.fail).toEqual([])
+  })
+
+  test("pile 1000 clés : un seul lot", async () => {
+    write.deleteMany.mockImplementation(async ({ keys }) => deletedAll(keys))
+    const keys = Array.from(
+      { length: STORAGE_DELETE_BATCH_SIZE },
+      (_, index) => `k/${index}`
+    )
+
+    await StorageServicesImpl.removeMany(keys)
+
+    expect(write.deleteMany).toHaveBeenCalledTimes(1)
+  })
+
+  test("un fichier que S3 refuse est en `fail` avec un motif générique (jamais le message du SDK), les autres passent", async () => {
+    write.deleteMany.mockResolvedValue({
+      deleted: ["a.jpg", "c.jpg"],
+      failed: [
+        {
+          key: "b.jpg",
+          message: "AccessDenied sur arn:aws:s3:::interne/b.jpg",
+        },
+      ],
+    })
+
+    const result = await StorageServicesImpl.removeMany([
+      "a.jpg",
+      "b.jpg",
+      "c.jpg",
+    ])
+
+    expect(result).toEqual({
+      success: ["a.jpg", "c.jpg"],
+      fail: [{ id: "b.jpg", reason: "Impossible de retirer le fichier." }],
+    })
+    expect(JSON.stringify(result)).not.toContain("arn:aws")
+  })
+
+  test("une clé que S3 ne donne ni supprimée ni refusée est un échec, pas un succès", async () => {
+    write.deleteMany.mockResolvedValue({ deleted: ["a.jpg"], failed: [] })
+
+    const result = await StorageServicesImpl.removeMany(["a.jpg", "b.jpg"])
+
+    expect(result.success).toEqual(["a.jpg"])
+    expect(result.fail).toEqual([
+      { id: "b.jpg", reason: "Impossible de retirer le fichier." },
+    ])
+  })
+
+  test("les deux listes gardent l'ordre de la demande", async () => {
+    write.deleteMany.mockResolvedValue({
+      deleted: ["e", "a", "c"],
+      failed: [
+        { key: "d", message: "x" },
+        { key: "b", message: "x" },
+      ],
+    })
+
+    const result = await StorageServicesImpl.removeMany([
+      "a",
+      "b",
+      "c",
+      "d",
+      "e",
+    ])
+
+    expect(result.success).toEqual(["a", "c", "e"])
+    expect(result.fail.map((entry) => entry.id)).toEqual(["b", "d"])
+  })
+
+  test("un lot dont la requête échoue met ses clés en `fail` ; les lots suivants partent quand même", async () => {
+    const keys = Array.from({ length: 2500 }, (_, index) => `k/${index}.jpg`)
+    write.deleteMany
+      .mockImplementationOnce(async ({ keys: batch }) => deletedAll(batch))
+      .mockRejectedValueOnce(s3Error("InternalError"))
+      .mockImplementationOnce(async ({ keys: batch }) => deletedAll(batch))
+
+    const result = await StorageServicesImpl.removeMany(keys)
+
+    expect(write.deleteMany).toHaveBeenCalledTimes(3)
+    expect(result.success).toEqual([
+      ...keys.slice(0, 1000),
+      ...keys.slice(2000),
+    ])
+    expect(result.fail).toHaveLength(1000)
+    expect(result.fail[0]).toEqual({
+      id: "k/1000.jpg",
+      reason: "Impossible de retirer le fichier.",
+    })
+    expect(result.fail.map((entry) => entry.id)).toEqual(keys.slice(1000, 2000))
+    // Aucun détail du SDK ne remonte dans les motifs.
+    expect(JSON.stringify(result)).not.toContain("interne:9000")
+  })
+
+  test("un stockage éteint met tout en `fail` avec « injoignable » et ne lève pas", async () => {
+    write.deleteMany.mockRejectedValue(networkError("ECONNREFUSED"))
+
+    const result = await StorageServicesImpl.removeMany(["a", "b"])
+
+    expect(result.success).toEqual([])
+    expect(result.fail).toEqual([
+      { id: "a", reason: "Le stockage est injoignable." },
+      { id: "b", reason: "Le stockage est injoignable." },
+    ])
+  })
+
+  test("ValidationError : aucune clé, pas une liste, une clé invalide — S3 n'est pas appelé", async () => {
+    for (const keys of [[], undefined, "a.jpg", ["a.jpg", "../b"], ["a", 1]]) {
+      await expect(
+        StorageServicesImpl.removeMany(keys as never)
+      ).rejects.toBeInstanceOf(ValidationError)
+    }
+    expect(
+      everyRepositoryMethod().every(
+        (method) => !vi.mocked(method).mock.calls.length
+      )
+    ).toBe(true)
+  })
+
+  test("une clé invalide refuse toute la demande : même les clés valides ne sont pas supprimées", async () => {
+    await expect(
+      StorageServicesImpl.removeMany(["a.jpg", "b.jpg", "/c.jpg"])
+    ).rejects.toBeInstanceOf(ValidationError)
+
+    expect(write.deleteMany).not.toHaveBeenCalled()
+  })
+})
+
 describe("presign", () => {
   test("un envoi : l'adresse PUT, les en-têtes à renvoyer, valable 15 minutes", async () => {
     write.presignPut.mockResolvedValue({

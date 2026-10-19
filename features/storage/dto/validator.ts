@@ -3,11 +3,13 @@ import {
   deleteBucketSchema,
   presignSchema,
   putObjectSchema,
+  removeManyKeysSchema,
   storageKeySchema,
 } from "./schema"
 
 export const storageValidator = {
   validateKey: (data: unknown) => storageKeySchema.safeParse(data),
+  validateKeys: (data: unknown) => removeManyKeysSchema.safeParse(data),
   validatePut: (data: unknown) => putObjectSchema.safeParse(data),
   validatePresign: (data: unknown) => presignSchema.safeParse(data),
   validateClear: (data: unknown) => clearBucketSchema.safeParse(data),

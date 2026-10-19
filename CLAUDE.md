@@ -290,7 +290,7 @@ via URL signée ou publique selon que le bien est publié.
   features `properties` et `property-photos` (CRUD, liste filtrée, ordre — la première photo est la couverture —, restauration sous
   30 jours) et leurs routes API en place ; le formulaire d'ajout de bien (ses quatre étapes sont faites, la dernière, les photos, avec Uppy et Swapy : `decisions/photos-formulaire.md`) reste sur le mock en attendant
   la feature `storage` — cf. `decisions/table-properties.md` et `decisions/photos-des-biens.md`. Le service
-  S3 (`features/storage` : `put`, `remove`, `presign`, `clear`, `delete` du bucket, testé sur MinIO) est en
+  S3 (`features/storage` : `put`, `remove`, `removeMany`, `presign`, `clear`, `delete` du bucket, testé sur MinIO) est en
   place, sans route ni lignes `medias` — cf. `decisions/stockage-s3.md`. La feature `uploads` reçoit les
   fichiers d'Uppy (`POST /api/v1/upload?prefix=photos`, multipart ; `prefix` = une valeur de
   `S3_STORAGE_PREFIXES`, `core/storage.ts`) et les écrit dans `chunk/{timestamp}/{timestamp}.{ext}` (dossier

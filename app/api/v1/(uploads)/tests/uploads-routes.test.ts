@@ -11,7 +11,7 @@ import {
 } from "@/lib/errors"
 import { z } from "zod"
 
-import { POST } from "../upload/route"
+import { POST } from "../upload/pictures/route"
 
 vi.mock("@/features/uploads/services", () => ({
   UploadsServicesImpl: { receive: vi.fn() },

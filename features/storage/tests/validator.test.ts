@@ -74,6 +74,51 @@ describe("validateKey", () => {
   })
 })
 
+describe("validateKeys", () => {
+  test("accepte une liste de clés valides, dans l'ordre", () => {
+    const result = storageValidator.validateKeys(["b.jpg", "a/c.png", "a.jpg"])
+
+    expect(result.success).toBe(true)
+    expect(result.data).toEqual(["b.jpg", "a/c.png", "a.jpg"])
+  })
+
+  test("une clé répétée ne compte qu'une fois : la première place gagne", () => {
+    const result = storageValidator.validateKeys(["a", "b", "a", "c", "b"])
+
+    expect(result.data).toEqual(["a", "b", "c"])
+  })
+
+  test("refuse une liste vide, ou qui n'est pas une liste", () => {
+    expect(storageValidator.validateKeys([]).success).toBe(false)
+    for (const keys of [undefined, null, "a.jpg", {}, 42, new Set(["a"])]) {
+      expect(storageValidator.validateKeys(keys).success).toBe(false)
+    }
+  })
+
+  test("une seule clé invalide refuse toute la demande, avec la raison de la clé", () => {
+    for (const keys of [
+      ["a.jpg", "../secret"],
+      ["a.jpg", ""],
+      ["a.jpg", "/b.jpg"],
+      ["a.jpg", " b.jpg"],
+      ["a.jpg", 42],
+      ["a.jpg", null],
+    ]) {
+      expect(storageValidator.validateKeys(keys).success).toBe(false)
+    }
+    const result = storageValidator.validateKeys(["a.jpg", "../secret"])
+    expect(result.error?.issues[0]?.message).toBe(
+      "La clé du fichier ne contient ni segment vide, ni « . », ni « .. »."
+    )
+  })
+
+  test("accepte beaucoup de clés : le service découpe en lots, il n'y a pas de plafond ici", () => {
+    const keys = Array.from({ length: 5000 }, (_, index) => `k/${index}.jpg`)
+
+    expect(storageValidator.validateKeys(keys).data).toHaveLength(5000)
+  })
+})
+
 describe("validatePut", () => {
   test("du texte ou des octets, avec un type par défaut", () => {
     const text = storageValidator.validatePut({ key: "a.txt", body: "bonjour" })

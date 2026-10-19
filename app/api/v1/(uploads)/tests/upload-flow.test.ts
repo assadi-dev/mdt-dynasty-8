@@ -10,7 +10,7 @@ import { S3_STORAGE_PREFIXES } from "@/core/storage"
 import { AccountsServicesImpl } from "@/features/accounts/services"
 import { UnauthenticatedError } from "@/lib/errors"
 
-import { POST } from "../upload/route"
+import { POST } from "../upload/pictures/route"
 
 // Le parcours complet d'un envoi, sans rien simuler de la réception : la route lit le multipart et le
 // dossier de l'adresse, le vrai service valide, le vrai repository écrit sur le disque (un dossier

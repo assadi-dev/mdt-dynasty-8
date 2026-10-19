@@ -5,12 +5,11 @@ import {
   readFormData,
   readSearchParams,
 } from "@/app/api/api-handlers"
-import {
-  UPLOAD_MIME_TYPES,
-  UploadMimeType,
-  type ReceiveUploadDto,
-} from "@/features/uploads/dto/schema"
+import { type ReceiveUploadDto } from "@/features/uploads/dto/schema"
 import { StorageServicesImpl } from "@/features/storage/services"
+
+import { storageRequestValidator } from "../validations"
+import { generateS3Key } from "../utils"
 
 // Un fichier reçu s'écrit au singulier (`/upload`), comme toute écriture. L'adresse que donne Uppy à son
 // plugin d'envoi : `POST`, `multipart/form-data`, champ `file` (les réglages par défaut du plugin). Le
@@ -50,19 +49,15 @@ export async function POST(request: NextRequest) {
   }
 }
 
-const generateS3Key = async (prefix: string, file: File) => {
-  const extension = UPLOAD_MIME_TYPES[file.type as UploadMimeType]
-  const bytes = new Uint8Array(await file.arrayBuffer())
-  const tempFileName = `${Date.now()}.${extension}`
-  const key = `${prefix}/${tempFileName}`
-  return { key, bytes, extension }
-}
-
 export async function DELETE(request: NextRequest) {
   try {
-    const { key } =
-      await readSearchParams<Pick<ReceiveUploadDto, "key">>(request)
-    await StorageServicesImpl.remove(key)
+    const body = await request.json()
+    console.log(body)
+    const validatedBody = storageRequestValidator.deleteMany(body)
+    if (!validatedBody.success) {
+      throw validatedBody.error
+    }
+    await StorageServicesImpl.removeMany(validatedBody.data.keys)
     return NextResponse.json({ status: 204 })
   } catch (error) {
     return handleApiError(error)
