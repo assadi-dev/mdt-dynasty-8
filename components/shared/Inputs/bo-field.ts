@@ -106,3 +106,31 @@ export const BO_CHOICE_MODE = {
   iconClassName: "text-lux-muted group-has-[[data-checked]]/card:text-lux-gold",
   checkClassName: "text-lux-gold",
 }
+
+// `PhotoUploader` (étape « Photos », maquette `ldTRd`) : la zone de dépôt de 168 px au contour or sur fond
+// `lux-ink`, puis la galerie en 3 colonnes de vignettes de 124 px, la première cernée d'or avec sa
+// pastille « Couverture », et la croix de retrait ronde de 26 px (même habillage que les boutons de la
+// carte : fond `lux-ink` 85 %, contour `lux-cream` 18 %).
+export const BO_PHOTOS = {
+  dropzone:
+    "h-[168px] gap-[7px] rounded-[12px] border-solid border-lux-gold bg-lux-ink p-4 hover:bg-lux-gold/8 focus-visible:shadow-lux-focus focus-visible:ring-0 data-[dragging]:bg-lux-gold/16 data-[invalid]:border-lux-alert-soft",
+  dropIcon: "size-7 text-lux-gold",
+  dropTitle: "text-[14.5px] leading-[18px] font-semibold text-lux-cream",
+  dropPaste: "text-xs leading-[15px] text-lux-muted",
+  dropFormats: "text-[11px] leading-[14px] text-lux-muted",
+  rejections: "text-lux-alert-soft",
+  // Le message d'erreur du champ : un bloc « Empty » à contour pointillé rouge, icône dans un médaillon.
+  error: "rounded-xl border-lux-alert-soft/40 bg-lux-alert-soft/8 p-4",
+  errorMedia:
+    "size-9 rounded-[10px] bg-lux-alert-soft/16 text-lux-alert-soft [&_svg:not([class*='size-'])]:size-[18px]",
+  errorText: "text-[13px] leading-4 font-medium text-lux-alert-soft",
+  meta: "leading-[14px] text-lux-muted",
+  pagerButton:
+    "border-lux-cream/12 bg-lux-ink text-lux-muted hover:bg-lux-surface-3 hover:text-lux-cream focus-visible:shadow-lux-focus focus-visible:ring-0 disabled:opacity-45 dark:border-lux-cream/12 dark:bg-lux-ink dark:hover:bg-lux-surface-3",
+  slot: "aspect-auto h-31 rounded-[10px] data-[swapy-highlighted]:ring-lux-gold/60",
+  tile: "rounded-[10px] border-lux-cream/12 bg-lux-surface-2 focus-visible:shadow-lux-focus focus-visible:ring-0",
+  tileCover: "border-lux-gold",
+  coverPill: "bg-lux-gold text-lux-ink",
+  remove:
+    "border-lux-cream/18 bg-lux-ink/85 text-lux-cream hover:bg-lux-ink focus-visible:shadow-lux-focus focus-visible:ring-0",
+}

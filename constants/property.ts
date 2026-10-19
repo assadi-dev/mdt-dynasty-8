@@ -68,8 +68,6 @@ export const PROPERTY = {
       checklist: "Au moins une photo",
       hint: "Au moins une photo est nécessaire pour publier.",
     },
-    // Tant qu'une étape n'a pas ses champs : cf. `decisions/biens.md`.
-    placeholder: "Les champs de cette étape arrivent.",
   },
   // L'aperçu de la fiche (colonne de droite, la même à chaque étape) et sa liste « Avant publication ».
   preview: {
@@ -82,6 +80,39 @@ export const PROPERTY = {
     available: "Disponible",
     checklistTitle: "Avant publication",
     stepTag: "Étape",
+  },
+  // L'étape 4, « Photos » (maquette `ldTRd`) : la zone de dépôt, la galerie et les refus d'un fichier.
+  // `PhotoUploader` n'écrit aucun texte : ce sont ces libellés qu'on lui passe. Les nombres (poids,
+  // plafond) viennent des règles de la feature `property-photos`.
+  photos: {
+    dropTitle: "Cliquez ou glissez vos photos ici",
+    dropPaste: "Vous pouvez aussi coller vos photos dans la zone",
+    dropFull: (max: number) => `Maximum de ${max} photos atteint`,
+    // « JPG · PNG · 500 Ko maximum par photo » : le poids vient de la règle.
+    dropFormats: (size: string) => `JPG · PNG · ${size} maximum par photo`,
+    title: "Photos du bien",
+    count: (count: number) => `${count} photo${count > 1 ? "s" : ""}`,
+    reorderHint: "· glissez pour réordonner",
+    previousPage: "Photos précédentes",
+    nextPage: "Photos suivantes",
+    cover: "Couverture",
+    remove: (name: string) => `Retirer la photo ${name}`,
+    photo: (name: string, position: number, total: number) =>
+      `Photo ${position} sur ${total} : ${name}. Flèches gauche et droite pour la déplacer.`,
+    moved: (name: string, position: number, total: number) =>
+      `${name} déplacée en position ${position} sur ${total}`,
+    // Pourquoi un fichier est refusé. `size` et `count` reçoivent la règle (« 500 Ko », 30).
+    rejected: {
+      type: (name: string) =>
+        `${name} : format refusé, seuls JPG et PNG passent.`,
+      size: (name: string, max: string) => `${name} : dépasse ${max}.`,
+      count: (name: string, max: number) =>
+        `${name} : le maximum de ${max} photos est atteint.`,
+      duplicate: (name: string) => `${name} : déjà ajoutée.`,
+      other: (name: string) => `${name} : fichier refusé.`,
+    },
+    rejectedMore: (count: number) =>
+      `… et ${count} autre${count > 1 ? "s" : ""} fichier${count > 1 ? "s" : ""} refusé${count > 1 ? "s" : ""}.`,
   },
   // Les champs du formulaire, étape par étape (maquette « BO Ajouter un bien V4 »).
   form: {

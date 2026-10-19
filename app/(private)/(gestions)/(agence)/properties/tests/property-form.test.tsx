@@ -68,6 +68,10 @@ function setup(property?: Property) {
 }
 
 const button = (name: string) => screen.getByRole("button", { name })
+
+// Le libellé du bouton d'action change par un fondu en deux temps (l'ancien sort, le nouveau entre) :
+// à la dernière étape on attend « Enregistrer » au lieu de le lire au même instant que le stepper.
+const savingButton = () => waitFor(() => button("Enregistrer"))
 // Le nom de la carte de l'étape courante : « Étape 2 sur 4 — Adresse et localisation ».
 const card = (name: string) => screen.getByRole("region", { name })
 const stepper = () =>
@@ -571,7 +575,9 @@ describe("modification : un bien complet", () => {
     await next()
     await waitFor(() => expect(currentStep()).toBe("Photos"))
 
-    expect(button("Enregistrer")).toHaveAttribute("type", "submit")
+    // Le libellé du bouton change par un fondu en deux temps (l'ancien sort, le nouveau entre) : on
+    // l'attend, comme le rappel de règle, au lieu de le lire dans le même instant que le stepper.
+    expect(await savingButton()).toHaveAttribute("type", "submit")
     expect(
       screen.queryByRole("button", { name: "Continuer" })
     ).not.toBeInTheDocument()
@@ -598,7 +604,7 @@ describe("modification : un bien complet", () => {
     fireEvent.click(within(stepper()).getByRole("button", { name: /Photos/ }))
 
     await waitFor(() => expect(currentStep()).toBe("Photos"))
-    expect(button("Enregistrer")).toBeInTheDocument()
+    expect(await savingButton()).toBeInTheDocument()
   })
 
   test("Entrée avant la dernière étape avance, elle n'enregistre pas", async () => {
@@ -615,7 +621,7 @@ describe("modification : un bien complet", () => {
     fireEvent.click(within(stepper()).getByRole("button", { name: /Photos/ }))
     await waitFor(() => expect(currentStep()).toBe("Photos"))
 
-    fireEvent.click(button("Enregistrer"))
+    fireEvent.click(await savingButton())
 
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith({ title: "Bien mis à jour." })
@@ -659,7 +665,7 @@ describe("modification : un bien complet", () => {
 
     fireEvent.click(within(stepper()).getByRole("button", { name: /Photos/ }))
     await waitFor(() => expect(currentStep()).toBe("Photos"))
-    fireEvent.click(button("Enregistrer"))
+    fireEvent.click(await savingButton())
 
     await waitFor(() => expect(toast.success).toHaveBeenCalled())
     expect(await PropertiesMock.get(VILLA)).toMatchObject({
@@ -696,7 +702,7 @@ describe("modification : un bien complet", () => {
 
     fireEvent.click(within(stepper()).getByRole("button", { name: /Photos/ }))
     await waitFor(() => expect(currentStep()).toBe("Photos"))
-    fireEvent.click(button("Enregistrer"))
+    fireEvent.click(await savingButton())
 
     await waitFor(() => expect(toast.success).toHaveBeenCalled())
     expect(await PropertiesMock.get("mock-property-002")).toMatchObject({
@@ -721,7 +727,7 @@ describe("modification : un bien complet", () => {
     )
     fireEvent.click(within(stepper()).getByRole("button", { name: /Photos/ }))
     await waitFor(() => expect(currentStep()).toBe("Photos"))
-    fireEvent.click(button("Enregistrer"))
+    fireEvent.click(await savingButton())
 
     await waitFor(() => expect(toast.success).toHaveBeenCalled())
     expect(await PropertiesMock.get(VILLA)).toMatchObject({
@@ -750,7 +756,7 @@ describe("modification : un bien complet", () => {
 
     fireEvent.click(within(stepper()).getByRole("button", { name: /Photos/ }))
     await waitFor(() => expect(currentStep()).toBe("Photos"))
-    fireEvent.click(button("Enregistrer"))
+    fireEvent.click(await savingButton())
 
     await waitFor(() => expect(toast.success).toHaveBeenCalled())
     // Le repère change, le cadrage laissé par l'agent (centre et zoom) reste celui du bien.
@@ -770,7 +776,7 @@ describe("modification : un bien complet", () => {
       .spyOn(PropertiesMock, "update")
       .mockRejectedValueOnce(new Error("panne"))
 
-    fireEvent.click(button("Enregistrer"))
+    fireEvent.click(await savingButton())
 
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith({
@@ -794,7 +800,7 @@ describe("modification : un bien complet", () => {
     fireEvent.click(within(stepper()).getByRole("button", { name: /Photos/ }))
     await waitFor(() => expect(currentStep()).toBe("Photos"))
 
-    fireEvent.click(button("Enregistrer"))
+    fireEvent.click(await savingButton())
 
     await waitFor(() => expect(currentStep()).toBe("Le bien"))
     expect(screen.getByRole("status")).toHaveClass("text-lux-alert-soft")

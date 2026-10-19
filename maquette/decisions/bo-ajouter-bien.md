@@ -161,12 +161,23 @@ ne concerne pas** (le mode se déduit des 0 : à décider si la future table le 
 
 ## État de l'implémentation (18/10/2026)
 
-Socle des étapes (stepper, aperçu, « Avant publication », barre d'action, transitions), **étape 1** et
-**étape 2** (avec la fenêtre GPS) et **étape 3** (les deux prix, deux interrupteurs) faites ; étape 4 à venir. Détail et choix dans
+Socle des étapes (stepper, aperçu, « Avant publication », barre d'action, transitions), **étape 1**,
+**étape 2** (avec la fenêtre GPS), **étape 3** (les deux prix, deux interrupteurs) et **étape 4** (photos,
+faite le 19/10/2026 : zone 168 px au contour or, galerie en 3 colonnes de 124 px, glisser pour réordonner)
+faites ; détail dans `decisions/photos-formulaire.md`. Détail et choix dans
 `decisions/biens.md`. Demandés en cours de route et **pas reportés dans la maquette** (règles de mise en
 page) : carte du formulaire de l'étape 2 sur toute la hauteur de la fenêtre à partir de `md`, aperçu de
 carte carré sur mobile, carte de la fenêtre GPS presque carrée, pastilles seules et aperçu de la fiche
 masqué sous `md`.
+
+## Ajouts à la maquette (demandés le 19/10/2026, étape 4)
+
+Pas encore dessinés dans `ldTRd` :
+
+- **Pagination de la galerie** : deux rangées par page, soit **4 photos sous `sm`** (deux colonnes) et **6 à partir de `sm`** (trois colonnes, la maquette) ; deux boutons « précédent » / « suivant » à **droite** de l'en-tête, **toujours visibles dès la première photo et grisés** quand ils ne servent pas, et le décompte « N photos · glissez pour réordonner » à **gauche**, à la place du titre « PHOTOS DU BIEN ».
+- **Animations** : une photo qui arrive grandit de 0 à 1 (échelonnée pour un lot) ; une photo retirée rétrécit à 0.
+- **Erreur « Ajoutez au moins une photo. »** : un bloc « Empty » (icône dans un médaillon + message) sous la zone de dépôt, contour pointillé rouge.
+- **Glisser** : la photo échange sa place avec chaque photo qu'elle survole.
 
 ## Ajouts à la maquette (demandés le 18/10/2026)
 

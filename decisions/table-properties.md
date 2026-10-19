@@ -81,7 +81,7 @@ Aucun `check` pour le repère : `mapView` est complet ou nul.
 ## Points ouverts
 
 - **Brancher le formulaire sur l'API** (`NEXT_PUBLIC_USE_PROPERTIES_MOCK=false`) : les routes existent, mais un bien demande au moins une photo, donc l'envoi des fichiers (Uppy, URL pré-signées, feature `storage` qui crée les lignes `medias`) doit exister d'abord. Sans `storage`, une photo n'a pas d'`url` : le front n'a que le nom.
-- **Choisir la couverture** dans le formulaire (étape 4) : mettre une photo en première position (glisser, ou action « Définir comme couverture » qui appelle `POST …/photo/[mediaId]/cover`). La maquette dit déjà « la première porte la pastille Couverture ».
+- **Choisir la couverture** dans le formulaire : fait à l'étape 4, on promène une photo sur la première (échange de places) ; voir [photos-formulaire.md](photos-formulaire.md). Un bouton « Définir comme couverture » (`POST …/photo/[mediaId]/cover`) n'est pas dessiné dans la maquette.
 - **Purge à 30 jours** : à écrire avec `storage` (mécanisme, portée, usage, et ne supprimer que les médias plus référencés) : détail dans [photos-des-biens.md](photos-des-biens.md).
 - **Plafond de photos par bien** (30) : plafond technique, pas une règle de la maquette ; à confirmer.
 - **Cadre du catalogue** : à centre et zoom égaux, une carte plus petite montre moins de terrain. Si l'agent a déplacé la vue loin du repère, le repère peut sortir du cadre du catalogue ; le front pourrait retomber sur la vue centrée sur le repère quand il n'est pas visible (côté front).

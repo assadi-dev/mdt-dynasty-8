@@ -256,10 +256,11 @@ l'astérisque 3 px (3). Écarts restants : la carte du formulaire fait 643 px de
 
 ## Points ouverts
 
-- **Étape 4** : les champs (photos).
 - **Carte** : tuiles et noms de rues encore chargés depuis GitHub (`decisions/carte.md`).
-- **Photos** (étape 4) : dépôt, collage, retrait, réordonnancement ; les envois passeront par Uppy et
-  la feature `storage` (URL pré-signées, table `medias`), qui n'existe pas encore.
+- **Photos** (étape 4, faite le 19/10/2026, voir [photos-formulaire.md](photos-formulaire.md)) : dépôt,
+  collage, retrait, réordonnancement ; reste l'envoi réel, par Uppy et la feature `storage` (URL
+  pré-signées, table `medias`), qui n'existe pas encore. **Licence de Swapy** à trancher (GPL-3.0 ou
+  commerciale).
 - **Brancher le formulaire sur l'API** : `NEXT_PUBLIC_USE_PROPERTIES_MOCK=false`, après la feature
   `storage`. La table, les features et les routes sont faites ; leur modèle (colonnes, contraintes, ce
   qui est reporté, dont les **caractéristiques**) est dans [table-properties.md](table-properties.md),
