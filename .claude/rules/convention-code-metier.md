@@ -206,7 +206,7 @@ multiple côté service, pas encore de page), `property-types/` et `property-cat
 complet, routes API, seed des types ; pas encore de page), `transaction-types/` (idem, avec
 seed), `properties/` (CRUD, liste paginée filtrée, suppression multiple, routes API ; le formulaire
 reste sur le mock) et `property-photos/` (photos d'un bien : couverture, ordre, retrait, restauration
-sous 30 jours, purge ; routes API). `audit/` n'a pour l'instant que ses
+sous 30 jours ; routes API). `audit/` n'a pour l'instant que ses
 `mocks/` : ni table ni repositories, `services.ts` appelle le mock. Liste cible, alignée sur les
 pages du back-office et sur les ressources RBAC — à créer au fil des besoins, pas en avance
 (pas de dossier vide). Chaque nouvelle feature ajoute ses actions au catalogue
@@ -218,7 +218,7 @@ pages du back-office et sur les ressources RBAC — à créer au fil des besoins
 | `roles/` | `role` | rôles hiérarchisés (rang), catalogue `resource:action` défini dans le code, vérification de permission |
 | `employees/` | `employee` | fiche RH (identité, secteurs, IBAN, photo), lien 0..1 vers un compte |
 | `properties/` | `property` | biens immobiliers (catalogue public + gestion BO) |
-| `property-photos/` | `property` (pas de ressource propre) | photos d'un bien : liaison ordonnée vers `medias`, couverture, retrait doux restaurable 30 jours, purge ; appelée par `properties/` |
+| `property-photos/` | `property` (pas de ressource propre) | photos d'un bien : liaison ordonnée vers `medias`, couverture, retrait doux restaurable 30 jours ; appelée par `properties/` |
 | `property-types/` | `property-type` | types de biens (nom, position, visibilité), seedés depuis la V1 |
 | `property-categories/` | `property-category` | catégories de biens (nom) |
 | `transaction-types/` | `transaction-type` | types de transaction (nom, valeur décimale), seedés depuis la V1 |

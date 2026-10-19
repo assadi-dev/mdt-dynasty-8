@@ -1,4 +1,4 @@
-import { and, eq, gt, isNotNull, isNull, lt, sql } from "drizzle-orm"
+import { and, eq, gt, isNotNull, isNull, sql } from "drizzle-orm"
 
 import { db } from "@/db"
 import { propertyPhotos } from "@/db/schemas"
@@ -126,18 +126,5 @@ export const PropertyPhotosWriteRepositoriesImpl: IPropertyPhotosWriteRepository
         if (isCover) await writeCover(tx, propertyId, restored.mediaId)
         return true
       })
-    },
-
-    async purgeBefore(date) {
-      const rows = await db
-        .delete(propertyPhotos)
-        .where(
-          and(
-            isNotNull(propertyPhotos.deletedAt),
-            lt(propertyPhotos.deletedAt, date)
-          )
-        )
-        .returning({ mediaId: propertyPhotos.mediaId })
-      return rows.map((row) => row.mediaId)
     },
   }

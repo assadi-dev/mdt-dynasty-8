@@ -14,8 +14,7 @@ export type PropertyPhotosServices = {
   // liste vide). Les biens inconnus n'y figurent pas.
   listMany(propertyIds: string[]): Promise<Record<string, PropertyPhoto[]>>
   // `property:update`. Ajoute des photos à la suite et renvoie la liste. Lève NotFound (bien),
-  // BadRequest (média inconnu, trop de photos) ou
-  // Conflict (média déjà parmi les photos).
+  // BadRequest (média inconnu, trop de photos) ou Conflict (média déjà parmi les photos).
   attach(
     propertyId: string,
     dto: AttachPropertyPhotosDto
@@ -33,11 +32,7 @@ export type PropertyPhotosServices = {
   // `property:update`. Choisit la couverture parmi les photos et renvoie la liste. Lève NotFound.
   setCover(propertyId: string, mediaId: string): Promise<PropertyPhoto[]>
   // `property:update`. Restaure une photo retirée depuis moins de 30 jours, en dernière position.
-  // Lève NotFound (jamais retirée, ou supprimée pour de bon), Conflict (média déjà parmi les photos),
+  // Lève NotFound (jamais retirée, ou retirée depuis plus de 30 jours), Conflict (média déjà parmi les photos),
   // BadRequest (trop de photos).
   restore(propertyId: string, mediaId: string): Promise<PropertyPhoto[]>
-  // `property:delete`. Supprime pour de bon les photos retirées depuis plus de 30 jours et renvoie les
-  // ids de leurs médias : la feature `storage` (à venir) en supprimera les fichiers. Pas de
-  // planificateur dans le projet : rien ne l'appelle encore.
-  purgeExpired(): Promise<string[]>
 }

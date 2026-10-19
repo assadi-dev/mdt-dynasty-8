@@ -3,7 +3,8 @@ import { z } from "zod"
 // Plafond technique du nombre de photos d'un bien : borne la taille d'une requête et d'une page de
 // liste. Pas une règle métier de la maquette : à confirmer.
 export const PROPERTY_PHOTOS_MAX = 30
-// Une photo retirée se restaure pendant ce nombre de jours, puis elle est supprimée pour de bon.
+// Une photo retirée se restaure pendant ce nombre de jours. Au-delà elle reste retirée (aucune purge
+// pour l'instant : elle viendra avec la feature `storage`).
 export const PROPERTY_PHOTO_RETENTION_DAYS = 30
 
 // Une photo d'un bien, telle qu'elle circule dans l'app. Son `id` est celui du **média** (table

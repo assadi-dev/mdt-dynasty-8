@@ -38,7 +38,7 @@ Aucun `check` pour le repère : `mapView` est complet ou nul.
 
 - **Coffre à trois états** (enum + capacité, pas un booléen : il n'en porte que deux).
 - **Couverture choisie à part**, « plus simple pour les utilisateurs » : elle n'est pas forcément la première photo. Décidé d'abord en colonne `properties.coverMediaId`, **remplacée le 19/10/2026 par `property_photos.isCover`** (migration `0009`) : la couverture est un état de la photo, la table `properties` n'a plus de lien vers `medias`, et un seul endroit dit quelle photo est la couverture.
-- **Photos en suppression douce, définitive au bout de 30 jours.**
+- **Photos en suppression douce, restaurables 30 jours.** La suppression définitive au bout de 30 jours (purge) est **reportée à la feature `storage`** (retirée le 19/10/2026).
 - **Nom de bien non unique** : des doublons sont acceptés.
 - **Caractéristiques : plus tard** (voir « Prochaines features »).
 - **Repère et vue de la carte : une seule colonne `jsonb` `mapView`**, sans arrondi (« exactement ce que renvoie la carte »).
@@ -55,7 +55,7 @@ Aucun `check` pour le repère : `mapView` est complet ou nul.
 
 ## Règles
 
-- **Les photos sont une feature à part** (`property-photos`, voir [photos-des-biens.md](photos-des-biens.md)) : la couverture, l'ordre, le retrait, la restauration et la purge y sont tenus. `properties` l'appelle (création avec ses photos, lecture du bien avec les siennes) ; elle n'appelle jamais `properties` (elle lit la ligne du bien, rien de plus).
+- **Les photos sont une feature à part** (`property-photos`, voir [photos-des-biens.md](photos-des-biens.md)) : la couverture, l'ordre, le retrait et la restauration y sont tenus. `properties` l'appelle (création avec ses photos, lecture du bien avec les siennes) ; elle n'appelle jamais `properties` (elle lit la ligne du bien, rien de plus).
 - **Un bien en ligne a toujours une photo** : on ne retire pas la dernière photo d'un bien en ligne (409), et on ne met pas en ligne un bien sans photo, donc sans couverture (409).
 - **Prix** : 0 = non concerné ; `rental` met `salePrice` à 0, `sale` met `rentalPrice` à 0, `both` exige les deux, et un prix demandé est supérieur à 0. Le service normalise (le prix hors mode part à 0), comme le `check`.
 - **Coffre** : une capacité sans « avec coffre » part à 0 ; « avec coffre » exige une capacité supérieure à 0.
@@ -69,7 +69,7 @@ Aucun `check` pour le repère : `mapView` est complet ou nul.
 
 - **Caractéristiques d'un bien** (liste de paires nom / valeur, table enfant liée à `properties`) : reportée à la demande, aucun écran ne la porte pour l'instant. À trancher avec sa maquette : table enfant libre ou catalogue partagé plus table de liaison ; une valeur ou plusieurs (`value` plutôt que `values`, mot-clé SQL) ; une colonne `position` pour l'ordre. `isFurnished` reste une colonne (c'est une pastille de l'aperçu).
 - **Biens proches d'une position** : possible sur `mapView` (voir plus haut), pas demandé encore.
-- **Purge à 30 jours** : la méthode existe (`purgeExpired`), rien ne l'appelle (voir [photos-des-biens.md](photos-des-biens.md)).
+- **Purge à 30 jours** : retirée pour l'instant, à reprendre avec `storage` et S3 (voir [photos-des-biens.md](photos-des-biens.md)).
 
 ## Où dans le code
 
@@ -83,7 +83,7 @@ Aucun `check` pour le repère : `mapView` est complet ou nul.
 
 - **Brancher le formulaire sur l'API** (`NEXT_PUBLIC_USE_PROPERTIES_MOCK=false`) : les routes existent, mais un bien demande au moins une photo, donc l'envoi des fichiers (Uppy, URL pré-signées, feature `storage` qui crée les lignes `medias`) doit exister d'abord. Sans `storage`, une photo n'a pas d'`url` : le front n'a que le nom.
 - **Couverture choisie à part** : la maquette de l'étape 4 (« la première porte la pastille Couverture ») et le formulaire sont à mettre à jour, par exemple une action « Définir comme couverture » sur chaque photo, la première envoyée l'étant par défaut.
-- **Purge à 30 jours** : mécanisme (le projet n'a aucun planificateur : route protégée appelée par un cron, script, `pg_cron`), portée (les photos seules, ou toute ligne supprimée en douce) et usage (une « corbeille » où l'on restaure, ou un simple délai de sécurité avant le nettoyage S3).
+- **Purge à 30 jours** : à écrire avec `storage` (mécanisme, portée, usage, et ne supprimer que les médias plus référencés) : détail dans [photos-des-biens.md](photos-des-biens.md).
 - **Plafond de photos par bien** (30) : plafond technique, pas une règle de la maquette ; à confirmer.
 - **Cadre du catalogue** : à centre et zoom égaux, une carte plus petite montre moins de terrain. Si l'agent a déplacé la vue loin du repère, le repère peut sortir du cadre du catalogue ; le front pourrait retomber sur la vue centrée sur le repère quand il n'est pas visible (côté front).
 - **Un bien dont le type est masqué** (`isVisible = false`) apparaît-il au catalogue ? Règle de lecture publique, à écrire avec la page du catalogue.

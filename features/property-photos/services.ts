@@ -24,8 +24,7 @@ const ORDER_MISMATCH =
   "L'ordre doit reprendre toutes les photos du bien, une seule fois chacune."
 const LAST_PHOTO_ONLINE =
   "Un bien en ligne garde au moins une photo : mettez-le hors ligne d'abord."
-const RESTORE_EXPIRED =
-  "Photo introuvable ou supprimée définitivement (30 jours écoulés)."
+const RESTORE_EXPIRED = "Photo introuvable, ou retirée depuis plus de 30 jours."
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -193,12 +192,5 @@ export const PropertyPhotosServicesImpl: PropertyPhotosServices = {
       isCover: !existing.some((photo) => photo.isCover),
     })
     return listFactory(id)
-  },
-
-  async purgeExpired() {
-    await AccountsServicesImpl.requirePermission("property:delete")
-    return write.purgeBefore(
-      new Date(Date.now() - PROPERTY_PHOTO_RETENTION_DAYS * DAY_MS)
-    )
   },
 }

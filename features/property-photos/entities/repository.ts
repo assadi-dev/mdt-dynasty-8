@@ -69,6 +69,4 @@ export interface IPropertyPhotosWriteRepository {
     position: number
     isCover: boolean
   }): Promise<boolean>
-  // Supprime pour de bon les photos retirées avant `date`. Renvoie les ids de leurs médias.
-  purgeBefore(date: Date): Promise<string[]>
 }

@@ -34,7 +34,6 @@ vi.mock("../repositories/write", () => ({
     reorder: vi.fn(),
     setCover: vi.fn(),
     restore: vi.fn(),
-    purgeBefore: vi.fn(),
   },
 }))
 
@@ -122,11 +121,6 @@ describe.each([
     "restore",
     "property:update",
     () => PropertyPhotosServicesImpl.restore("property-id", "media-2"),
-  ],
-  [
-    "purgeExpired",
-    "property:delete",
-    () => PropertyPhotosServicesImpl.purgeExpired(),
   ],
 ] as const)("%s : contrôle d'accès", (_name, permission, call) => {
   test(`exige ${permission}`, async () => {
@@ -543,24 +537,5 @@ describe("restore", () => {
       PropertyPhotosServicesImpl.restore("property-id", "media-9")
     ).rejects.toBeInstanceOf(NotFound)
     expect(write.restore).not.toHaveBeenCalled()
-  })
-})
-
-describe("purgeExpired", () => {
-  test("supprime pour de bon les photos retirées avant 30 jours et renvoie leurs médias", async () => {
-    write.purgeBefore.mockResolvedValue(["media-7", "media-8"])
-
-    expect(await PropertyPhotosServicesImpl.purgeExpired()).toEqual([
-      "media-7",
-      "media-8",
-    ])
-    expect(write.purgeBefore).toHaveBeenCalledWith(
-      new Date(NOW.getTime() - 30 * DAY_MS)
-    )
-  })
-
-  test("rien à purger : liste vide", async () => {
-    write.purgeBefore.mockResolvedValue([])
-    expect(await PropertyPhotosServicesImpl.purgeExpired()).toEqual([])
   })
 })

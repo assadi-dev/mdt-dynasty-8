@@ -15,7 +15,7 @@ import { properties } from "./properties"
 
 // Les photos d'un bien : une table de liaison ordonnée vers `medias` (le fichier est dans S3, ici
 // seulement son rang). Retirer une photo la supprime en douce (`deletedAt`) : elle peut revenir
-// pendant 30 jours, puis la feature `property-photos` supprime la ligne pour de bon. La photo de
+// pendant 30 jours (la suppression définitive viendra avec la feature `storage`). La photo de
 // couverture du bien est celle dont `is_cover` est vrai (une seule par bien, pas forcément la première).
 export const propertyPhotos = pgTable(
   "property_photos",

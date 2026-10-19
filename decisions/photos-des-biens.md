@@ -4,7 +4,7 @@ Table, feature et routes en place (testées sur une base de test) ; pas encore b
 
 ## Décision
 
-- **Une feature à part**, `property-photos/`, avec la logique métier des photos d'un bien : ajout, retrait, ordre, couverture, restauration, purge. Elle est séparée de `properties/` à la demande. Pas de ressource RBAC propre : les photos se gèrent avec **les droits du bien** (`property:read` pour les lire, `property:update` pour les changer, `property:delete` pour la purge).
+- **Une feature à part**, `property-photos/`, avec la logique métier des photos d'un bien : ajout, retrait, ordre, couverture, restauration. Elle est séparée de `properties/` à la demande. Pas de ressource RBAC propre : les photos se gèrent avec **les droits du bien** (`property:read` pour les lire, `property:update` pour les changer).
 - **Table de liaison `property_photos`** vers `medias` (modèle complet dans [table-properties.md](table-properties.md)) : `position` ordonne les photos actives (1 = en premier), la suppression est **douce**.
 - **L'id d'une photo est l'id de son média.** Un média ne figure qu'une fois parmi les photos actives d'un bien ; l'une d'elles est la couverture du bien (`property_photos.is_cover`, une seule par bien). La photo rendue est `{ id, name, position, isCover, url? }` (`name` : le nom d'origine du fichier ; `url` : absente tant que `storage` n'existe pas).
 - **La couverture** est la colonne **`isCover`** de la photo, **choisie à part**, pas forcément la première. Une seule photo active par bien l'est (index unique partiel) ; changer de couverture retire le drapeau à l'ancienne dans la même transaction. Elle remplace la colonne `properties.cover_media_id` du premier jet (migration `0009_photo_cover.sql`) : tout se tient dans cette table et cette feature, `properties` n'a rien à garder cohérent.
@@ -17,7 +17,7 @@ Table, feature et routes en place (testées sur une base de test) ; pas encore b
 - **Réordonner** (`reorder`) : l'ordre reprend **toutes** les photos du bien, chacune une fois (400 sinon).
 - **Couverture** (`setCover`) : parmi les photos du bien (404 sinon).
 - **Restaurer** (`restore`) : une photo retirée depuis **moins de 30 jours** revient, **en dernière position** ; un bien sans couverture reprend la photo restaurée. Une photo retirée perd `isCover` : elle ne reprend pas sa place de couverture en revenant. 404 si elle n'a jamais été retirée, si les 30 jours sont écoulés ou si son média a disparu ; 409 si ce média est revenu entre-temps parmi les photos ; 400 au-delà de 30 photos.
-- **Purger** (`purgeExpired`) : supprime **pour de bon** les lignes retirées depuis plus de 30 jours et **renvoie les ids de leurs médias** ; la feature `storage` (à venir) supprimera les fichiers S3 et les lignes `medias`. Le fichier d'une photo retirée reste donc dans S3 pendant les 30 jours.
+- **Pas de purge pour l'instant** (retirée le 19/10/2026, à reprendre avec `storage` et S3) : une photo retirée reste en base, et son fichier dans S3, sans suppression définitive. Seule la restauration respecte les 30 jours (au-delà, la photo reste retirée et ne revient plus).
 - **Lire** : `list(propertyId)` (404 si le bien n'existe pas) et `listMany(ids)` (une seule requête pour une page de biens ; un bien sans photo n'y figure pas). Une photo dont le média est supprimé n'est plus active.
 - **À la création d'un bien**, `properties` appelle `attach` : il faut donc `property:create` et `property:update`.
 
@@ -33,18 +33,22 @@ Sous `app/api/v1/(property-photos)/property/[id]/…` (l'id d'une photo est celu
 | `POST …/photo/[mediaId]/cover` | choisir la couverture | `200` + liste |
 | `DELETE …/photo/[mediaId]` | retirer la photo | `204` |
 
-La restauration et la purge n'ont **pas de route** : une « corbeille » et un planificateur ne sont pas décidés.
+La restauration n'a **pas de route** : une « corbeille » n'est pas décidée.
 
 ## Où dans le code
 
 - `features/property-photos/` : `dto/` (`PropertyPhotoSchema`, `PropertyPhotoInputSchema`, `attachPropertyPhotosSchema`, `reorderPropertyPhotosSchema`, `PROPERTY_PHOTOS_MAX`, `PROPERTY_PHOTO_RETENTION_DAYS`), `entities/`, `repositories/` (lecture avec jointure sur `medias` et `properties` ; écriture en transactions), `services.ts` (`PropertyPhotosServicesImpl`), `tests/`.
 - Routes et leurs tests : `app/api/v1/(property-photos)/`.
-- Vérifié sur une base de test (migration appliquée, vrais repositories et services) : ajout, couverture, ordre, retrait avec reprise de la couverture, dernière photo d'un bien en ligne, restauration à 29 jours puis refus à 31, purge, création qui échoue (bien supprimé en douce).
+- Vérifié sur une base de test (migration appliquée, vrais repositories et services) : ajout, couverture, ordre, retrait avec reprise de la couverture, dernière photo d'un bien en ligne, restauration à 29 jours puis refus à 31, création qui échoue (bien supprimé en douce).
 
 ## Points ouverts
 
 - **Plafond de 30 photos** : technique (borne les requêtes), pas une règle de la maquette ; à confirmer.
-- **Purge** : aucun planificateur dans le projet ; la méthode attend d'être appelée (route protégée + cron, script, `pg_cron`). Son périmètre (photos seules, ou toute ligne supprimée en douce) et son usage (« corbeille » avec restauration, ou simple délai de sécurité) restent à décider.
+- **Purge à reprendre avec `storage`** : supprimer pour de bon les photos retirées depuis plus de 30 jours, puis leurs fichiers S3 et leurs lignes `medias`. À décider alors :
+  - le mécanisme : le projet n'a aucun planificateur (route protégée appelée par un cron, script, `pg_cron`) ;
+  - le périmètre : les photos seules, ou toute ligne supprimée en douce ;
+  - l'usage : une « corbeille » où l'on restaure, ou un simple délai de sécurité avant le nettoyage S3 ;
+  - **ne supprimer que les médias qui n'ont plus aucune ligne dans `property_photos`** (et aucune autre référence, comme `employees.photoId`) : rien n'empêche aujourd'hui le même média d'être attaché à deux biens, et supprimer son fichier casserait l'autre bien.
 - **`storage`** : les photos n'ont pas d'`url` tant que la feature n'existe pas (URL signées) ; elle créera aussi les lignes `medias` à l'envoi, que les photos supposent déjà présentes.
 - **Médias orphelins** : un média envoyé puis jamais attaché à un bien n'est pas détecté (déjà noté dans [medias.md](medias.md)).
 - **Maquette de l'étape 4** : à mettre à jour pour la couverture choisie à part (action « Définir comme couverture » sur chaque photo, la première envoyée l'étant par défaut) ; le formulaire ne la porte pas encore.
