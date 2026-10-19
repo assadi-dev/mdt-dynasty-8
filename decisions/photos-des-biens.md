@@ -6,17 +6,17 @@ Table, feature et routes en place (testées sur une base de test) ; pas encore b
 
 - **Une feature à part**, `property-photos/`, avec la logique métier des photos d'un bien : ajout, retrait, ordre, couverture, restauration, purge. Elle est séparée de `properties/` à la demande. Pas de ressource RBAC propre : les photos se gèrent avec **les droits du bien** (`property:read` pour les lire, `property:update` pour les changer, `property:delete` pour la purge).
 - **Table de liaison `property_photos`** vers `medias` (modèle complet dans [table-properties.md](table-properties.md)) : `position` ordonne les photos actives (1 = en premier), la suppression est **douce**.
-- **L'id d'une photo est l'id de son média.** Un média ne figure qu'une fois parmi les photos actives d'un bien ; la couverture du bien (`properties.cover_media_id`) est l'un de ces ids. La photo rendue est `{ id, name, position, isCover, url? }` (`name` : le nom d'origine du fichier ; `url` : absente tant que `storage` n'existe pas).
-- **La couverture** est une colonne de `properties` (`coverMediaId`), **choisie à part**, pas forcément la première photo. Cette feature est **la seule à l'écrire** (son repository met à jour `properties.cover_media_id` en même temps que les photos, dans une transaction) ; `properties` la lit.
-- **Sens des dépendances** : `properties` appelle `property-photos` (création avec photos, lecture), jamais l'inverse. Pour savoir si un bien existe, s'il est en ligne et quelle est sa couverture, le repository de lecture des photos lit la table `properties` directement (le bien et ses photos forment un seul ensemble).
+- **L'id d'une photo est l'id de son média.** Un média ne figure qu'une fois parmi les photos actives d'un bien ; l'une d'elles est la couverture du bien (`property_photos.is_cover`, une seule par bien). La photo rendue est `{ id, name, position, isCover, url? }` (`name` : le nom d'origine du fichier ; `url` : absente tant que `storage` n'existe pas).
+- **La couverture** est la colonne **`isCover`** de la photo, **choisie à part**, pas forcément la première. Une seule photo active par bien l'est (index unique partiel) ; changer de couverture retire le drapeau à l'ancienne dans la même transaction. Elle remplace la colonne `properties.cover_media_id` du premier jet (migration `0009_photo_cover.sql`) : tout se tient dans cette table et cette feature, `properties` n'a rien à garder cohérent.
+- **Sens des dépendances** : `properties` appelle `property-photos` (création avec photos, lecture), jamais l'inverse. Pour savoir si un bien existe et s'il est en ligne, le repository de lecture des photos lit la table `properties` directement (le bien et ses photos forment un seul ensemble).
 
 ## Règles
 
-- **Ajouter** (`attach`) : les médias sont ajoutés à la suite. Un média inconnu ou supprimé (400), un média déjà parmi les photos (409), plus de 30 photos (400) sont refusés ; une couverture demandée doit être l'une des photos du bien, déjà là ou ajoutée (400). Sans couverture demandée, le bien garde la sienne, ou prend la **première photo ajoutée** s'il n'en a pas. Un média répété dans la demande ne compte qu'une fois (le premier rang gagne).
+- **Ajouter** (`attach`) : les médias sont ajoutés à la suite. Un média inconnu ou supprimé (400), un média déjà parmi les photos (409), plus de 30 photos (400) sont refusés ; la photo marquée `isCover` devient la couverture (deux photos marquées : 400). Sans photo marquée, le bien garde sa couverture, ou prend la **première photo ajoutée** s'il n'en a pas. Un média répété dans la demande ne compte qu'une fois (le premier rang gagne).
 - **Retirer** (`remove`) : suppression **douce** ; les photos suivantes remontent d'un rang (les rangs restent 1..n). Si c'était la couverture, la photo **qui la suit par rang** la devient (la précédente si c'était la dernière) ; sans autre photo, le bien n'a plus de couverture. **On ne retire pas la dernière photo d'un bien en ligne** (409) : un bien en ligne a toujours une photo.
 - **Réordonner** (`reorder`) : l'ordre reprend **toutes** les photos du bien, chacune une fois (400 sinon).
 - **Couverture** (`setCover`) : parmi les photos du bien (404 sinon).
-- **Restaurer** (`restore`) : une photo retirée depuis **moins de 30 jours** revient, **en dernière position** ; un bien sans couverture reprend la photo restaurée. 404 si elle n'a jamais été retirée, si les 30 jours sont écoulés ou si son média a disparu ; 409 si ce média est revenu entre-temps parmi les photos ; 400 au-delà de 30 photos.
+- **Restaurer** (`restore`) : une photo retirée depuis **moins de 30 jours** revient, **en dernière position** ; un bien sans couverture reprend la photo restaurée. Une photo retirée perd `isCover` : elle ne reprend pas sa place de couverture en revenant. 404 si elle n'a jamais été retirée, si les 30 jours sont écoulés ou si son média a disparu ; 409 si ce média est revenu entre-temps parmi les photos ; 400 au-delà de 30 photos.
 - **Purger** (`purgeExpired`) : supprime **pour de bon** les lignes retirées depuis plus de 30 jours et **renvoie les ids de leurs médias** ; la feature `storage` (à venir) supprimera les fichiers S3 et les lignes `medias`. Le fichier d'une photo retirée reste donc dans S3 pendant les 30 jours.
 - **Lire** : `list(propertyId)` (404 si le bien n'existe pas) et `listMany(ids)` (une seule requête pour une page de biens ; un bien sans photo n'y figure pas). Une photo dont le média est supprimé n'est plus active.
 - **À la création d'un bien**, `properties` appelle `attach` : il faut donc `property:create` et `property:update`.
@@ -28,7 +28,7 @@ Sous `app/api/v1/(property-photos)/property/[id]/…` (l'id d'une photo est celu
 | Route | Rôle | Réponse |
 |---|---|---|
 | `GET …/photos` | les photos actives, dans l'ordre | `200` + liste |
-| `POST …/photos/add` `{ mediaIds, coverMediaId? }` | ajouter des photos | `201` + liste |
+| `POST …/photos/add` `{ photos: [{ id, isCover? }] }` | ajouter des photos (id = celui du média) | `201` + liste |
 | `POST …/photos/order` `{ ids }` | poser l'ordre | `200` + liste |
 | `POST …/photo/[mediaId]/cover` | choisir la couverture | `200` + liste |
 | `DELETE …/photo/[mediaId]` | retirer la photo | `204` |

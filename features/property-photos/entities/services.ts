@@ -14,7 +14,7 @@ export type PropertyPhotosServices = {
   // liste vide). Les biens inconnus n'y figurent pas.
   listMany(propertyIds: string[]): Promise<Record<string, PropertyPhoto[]>>
   // `property:update`. Ajoute des photos à la suite et renvoie la liste. Lève NotFound (bien),
-  // BadRequest (média inconnu, couverture qui n'est pas une photo du bien, trop de photos) ou
+  // BadRequest (média inconnu, trop de photos) ou
   // Conflict (média déjà parmi les photos).
   attach(
     propertyId: string,

@@ -1,29 +1,51 @@
 import { and, eq, gt, isNotNull, isNull, lt, sql } from "drizzle-orm"
 
 import { db } from "@/db"
-import { properties, propertyPhotos } from "@/db/schemas"
+import { propertyPhotos } from "@/db/schemas"
 
 import type { IPropertyPhotosWriteRepository } from "../entities/repository"
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
-// La couverture du bien : `undefined` ne touche à rien, `null` la retire, un id la pose. Seule cette
-// feature écrit `properties.cover_media_id`.
+// Le bien n'a plus de couverture. Toujours avant d'en poser une : une seule par bien (index unique), y
+// compris sur une photo dont le média a été supprimé et que les lectures ne montrent plus.
+async function clearCover(tx: Tx, propertyId: string) {
+  await tx
+    .update(propertyPhotos)
+    .set({ isCover: false })
+    .where(
+      and(
+        eq(propertyPhotos.propertyId, propertyId),
+        eq(propertyPhotos.isCover, true)
+      )
+    )
+}
+
+// La couverture du bien : `undefined` ne touche à rien, `null` la retire, un id la pose (l'ancienne la
+// perd).
 async function writeCover(
   tx: Tx,
   propertyId: string,
-  coverMediaId: string | null | undefined
+  cover: string | null | undefined
 ) {
-  if (coverMediaId === undefined) return
+  if (cover === undefined) return
+  await clearCover(tx, propertyId)
+  if (cover === null) return
   await tx
-    .update(properties)
-    .set({ coverMediaId })
-    .where(and(eq(properties.id, propertyId), isNull(properties.deletedAt)))
+    .update(propertyPhotos)
+    .set({ isCover: true })
+    .where(
+      and(
+        eq(propertyPhotos.propertyId, propertyId),
+        eq(propertyPhotos.mediaId, cover),
+        isNull(propertyPhotos.deletedAt)
+      )
+    )
 }
 
 export const PropertyPhotosWriteRepositoriesImpl: IPropertyPhotosWriteRepository =
   {
-    async attach({ propertyId, mediaIds, firstPosition, coverMediaId }) {
+    async attach({ propertyId, mediaIds, firstPosition, cover }) {
       await db.transaction(async (tx) => {
         await tx.insert(propertyPhotos).values(
           mediaIds.map((mediaId, index) => ({
@@ -32,15 +54,15 @@ export const PropertyPhotosWriteRepositoriesImpl: IPropertyPhotosWriteRepository
             position: firstPosition + index,
           }))
         )
-        await writeCover(tx, propertyId, coverMediaId)
+        await writeCover(tx, propertyId, cover)
       })
     },
 
-    async remove({ propertyId, mediaId, coverMediaId }) {
+    async remove({ propertyId, mediaId, cover }) {
       return db.transaction(async (tx) => {
         const [removed] = await tx
           .update(propertyPhotos)
-          .set({ deletedAt: new Date() })
+          .set({ deletedAt: new Date(), isCover: false })
           .where(
             and(
               eq(propertyPhotos.propertyId, propertyId),
@@ -61,7 +83,7 @@ export const PropertyPhotosWriteRepositoriesImpl: IPropertyPhotosWriteRepository
               gt(propertyPhotos.position, removed.position)
             )
           )
-        await writeCover(tx, propertyId, coverMediaId)
+        await writeCover(tx, propertyId, cover)
         return true
       })
     },
@@ -87,7 +109,7 @@ export const PropertyPhotosWriteRepositoriesImpl: IPropertyPhotosWriteRepository
       await db.transaction((tx) => writeCover(tx, propertyId, mediaId))
     },
 
-    async restore({ propertyId, photoId, position, coverMediaId }) {
+    async restore({ propertyId, photoId, position, isCover }) {
       return db.transaction(async (tx) => {
         const [restored] = await tx
           .update(propertyPhotos)
@@ -99,9 +121,9 @@ export const PropertyPhotosWriteRepositoriesImpl: IPropertyPhotosWriteRepository
               isNotNull(propertyPhotos.deletedAt)
             )
           )
-          .returning({ id: propertyPhotos.id })
+          .returning({ mediaId: propertyPhotos.mediaId })
         if (!restored) return false
-        await writeCover(tx, propertyId, coverMediaId)
+        if (isCover) await writeCover(tx, propertyId, restored.mediaId)
         return true
       })
     },

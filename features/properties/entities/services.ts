@@ -19,7 +19,7 @@ export type PropertiesServices = {
   // `property:read`. Page filtrée et triée ; sans argument : première page, défauts.
   collections(query?: ListPropertiesDto): Promise<Paginated<Property>>
   // `property:create`. Crée le bien et ses photos (les médias existent déjà : l'envoi les a créés).
-  // Lève BadRequest (type, catégorie ou média inconnu, couverture qui n'est pas une photo).
+  // Lève BadRequest (type, catégorie ou média inconnu).
   // Créer avec des photos demande aussi `property:update` (la feature des photos). Si l'ajout des
   // photos échoue, le bien n'est pas gardé.
   create(dto: CreatePropertyDto): Promise<Property>

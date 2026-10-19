@@ -54,7 +54,6 @@ function propertyFactory(
     salePrice: row.salePrice,
     isOnline: row.isOnline,
     isAvailable: row.isAvailable,
-    coverMediaId: row.coverMediaId,
     photos,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -178,9 +177,7 @@ export const PropertiesServicesImpl: PropertiesServices = {
 
   async create(dto) {
     await AccountsServicesImpl.requirePermission("property:create")
-    const { photos, coverMediaId, ...data } = unwrap(
-      propertiesValidator.validateCreate(dto)
-    )
+    const { photos, ...data } = unwrap(propertiesValidator.validateCreate(dto))
     await assertReferences(data)
 
     const created = await PropertiesWriteRepositoriesImpl.create(
@@ -189,13 +186,9 @@ export const PropertiesServicesImpl: PropertiesServices = {
     try {
       // Les photos et la couverture sont de la feature `property-photos` (ses règles, ses droits).
       const attached = await PropertyPhotosServicesImpl.attach(created.id, {
-        mediaIds: photos.map((photo) => photo.id),
-        coverMediaId,
+        photos,
       })
-      // La couverture vient d'être posée par la feature des photos : on relit le bien.
-      const row =
-        (await PropertiesReadRepositoriesImpl.findById(created.id)) ?? created
-      return propertyFactory(row, attached)
+      return propertyFactory(created, attached)
     } catch (error) {
       // Pas de bien sans ses photos : le bien créé n'est pas gardé.
       await PropertiesWriteRepositoriesImpl.delete(created.id)
@@ -217,7 +210,8 @@ export const PropertiesServicesImpl: PropertiesServices = {
     )
     await assertReferences(data, current)
     // Un bien en ligne a toujours une photo : sa couverture est posée dès qu'il en a une.
-    if (data.isOnline && !current.isOnline && !current.coverMediaId) {
+    const photos = await PropertyPhotosServicesImpl.list(propertyId)
+    if (data.isOnline && !current.isOnline && !photos.some((p) => p.isCover)) {
       throw new Conflict(NO_PHOTO_TO_GO_ONLINE)
     }
 
@@ -226,7 +220,7 @@ export const PropertiesServicesImpl: PropertiesServices = {
       rowFactory(data)
     )
     if (!row) throw new NotFound(PROPERTY_NOT_FOUND)
-    return propertyFactory(row, await PropertyPhotosServicesImpl.list(row.id))
+    return propertyFactory(row, photos)
   },
 
   async delete(id) {

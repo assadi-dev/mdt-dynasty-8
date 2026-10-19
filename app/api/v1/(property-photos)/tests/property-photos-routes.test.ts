@@ -86,21 +86,20 @@ describe("GET /property/[id]/photos", () => {
 })
 
 describe("POST /property/[id]/photos/add", () => {
-  test("ajoute les médias du corps, avec la couverture demandée, et répond 201 avec la liste", async () => {
+  test("ajoute les photos du corps, avec la couverture marquée, et répond 201 avec la liste", async () => {
     photosService.attach.mockResolvedValue(photos)
     const response = await POST_ADD(
       request(
         "property/property-id/photos/add",
         json(
           "POST",
-          '{"mediaIds":["media-1","media-2"],"coverMediaId":"media-2"}'
+          '{"photos":[{"id":"media-1"},{"id":"media-2","isCover":true}]}'
         )
       ),
       ctx("property-id")
     )
     expect(photosService.attach).toHaveBeenCalledWith("property-id", {
-      mediaIds: ["media-1", "media-2"],
-      coverMediaId: "media-2",
+      photos: [{ id: "media-1" }, { id: "media-2", isCover: true }],
     })
     expect(response.status).toBe(201)
     expect(await response.json()).toEqual(photos)
@@ -113,7 +112,7 @@ describe("POST /property/[id]/photos/add", () => {
     const response = await POST_ADD(
       request(
         "property/property-id/photos/add",
-        json("POST", '{"mediaIds":["media-1"]}')
+        json("POST", '{"photos":[{"id":"media-1"}]}')
       ),
       ctx("property-id")
     )
@@ -127,7 +126,7 @@ describe("POST /property/[id]/photos/add", () => {
     const response = await POST_ADD(
       request(
         "property/property-id/photos/add",
-        json("POST", '{"mediaIds":["media-9"]}')
+        json("POST", '{"photos":[{"id":"media-9"}]}')
       ),
       ctx("property-id")
     )

@@ -12,7 +12,6 @@ import {
 } from "drizzle-orm/pg-core"
 
 import { timestamps } from "../utils/timestamps"
-import { medias } from "./medias"
 import { propertyCategories } from "./property-categories"
 import { propertyTypes } from "./property-types"
 
@@ -43,8 +42,7 @@ export type PropertyMapViewJson = {
 }
 
 // Bien immobilier de l'agence (location, vente, ou les deux). Les photos sont dans
-// `property_photos` (feature `property-photos`, qui est aussi la seule à écrire
-// `cover_media_id`). Un bien supprimé (suppression douce, `deletedAt`) reste lisible pour les ventes
+// `property_photos` (feature `property-photos`), couverture comprise (`is_cover`). Un bien supprimé (suppression douce, `deletedAt`) reste lisible pour les ventes
 // et locations qui le référenceront. Le nom n'est pas unique : des doublons sont acceptés.
 export const properties = pgTable(
   "properties",
@@ -82,11 +80,6 @@ export const properties = pgTable(
     // Achetable ou louable. Désactivé, le bien reste visible (s'il est en ligne) mais ne peut être ni
     // acheté ni loué.
     isAvailable: boolean("is_available").notNull().default(true),
-    // La photo de couverture, un média du bien (pas forcément la première). Gardée cohérente avec
-    // `property_photos` par la feature `property-photos`, seule à l'écrire ; retirer le média la délie.
-    coverMediaId: text("cover_media_id").references(() => medias.id, {
-      onDelete: "set null",
-    }),
     ...timestamps,
   },
   (table) => [

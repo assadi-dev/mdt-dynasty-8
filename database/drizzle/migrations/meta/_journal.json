@@ -64,6 +64,13 @@
       "when": 1792392721580,
       "tag": "0008_properties_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1792394385033,
+      "tag": "0009_photo_cover",
+      "breakpoints": true
     }
   ]
 }

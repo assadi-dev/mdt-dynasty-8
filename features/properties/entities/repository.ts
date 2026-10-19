@@ -2,11 +2,10 @@ import type { PropertiesSqlInfer, PropertiesSqlInsert } from "@/db/schemas"
 
 import type { ListPropertiesQuery } from "../dto/schema"
 
-// Les champs d'un bien que ce repository écrit : tous sauf la couverture, que seule la feature
-// `property-photos` écrit (`properties.cover_media_id`), et les champs de gestion.
+// Les champs d'un bien que ce repository écrit : tous sauf les champs de gestion.
 export type PropertiesSqlData = Omit<
   PropertiesSqlInsert,
-  "id" | "coverMediaId" | "createdAt" | "updatedAt" | "deletedAt"
+  "id" | "createdAt" | "updatedAt" | "deletedAt"
 >
 
 // Les biens supprimés (suppression douce) ne sont jamais renvoyés.

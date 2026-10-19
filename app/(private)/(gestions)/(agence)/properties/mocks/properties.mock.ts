@@ -49,17 +49,15 @@ function mockPhoto(id: string, name: string, hue: number): PropertyPhotoInput {
 }
 
 // Les photos d'un bien, telles que la feature `property-photos` les rend : un rang, et la couverture
-// (celle qu'on a choisie, la première par défaut). Elles viennent de la création : la modification ne
+// (celle qu'on a marquée, la première par défaut). Elles viennent de la création : la modification ne
 // les touche pas, comme avec l'API.
-function toPhotos(
-  inputs: PropertyPhotoInput[],
-  coverMediaId: string
-): PropertyPhoto[] {
+function toPhotos(inputs: PropertyPhotoInput[]): PropertyPhoto[] {
+  const cover = inputs.find((photo) => photo.isCover) ?? inputs[0]
   return inputs.map((photo, index) => ({
     id: photo.id,
     name: photo.name ?? photo.id,
     position: index + 1,
-    isCover: photo.id === coverMediaId,
+    isCover: photo === cover,
     url: photo.url,
   }))
 }
@@ -67,15 +65,13 @@ function toPhotos(
 // Le bien tel que le service le rend, d'après les données validées d'une création.
 function toProperty(
   id: string,
-  { photos, coverMediaId, ...fields }: ReturnType<typeof validateCreate>,
+  { photos, ...fields }: ReturnType<typeof validateCreate>,
   now: Date
 ): Property {
-  const cover = coverMediaId ?? photos[0].id
   return {
     id,
     ...fields,
-    coverMediaId: cover,
-    photos: toPhotos(photos, cover),
+    photos: toPhotos(photos),
     createdAt: now,
     updatedAt: now,
   }
@@ -277,11 +273,10 @@ export const PropertiesMock = {
     const changes = unwrap(updatePropertySchema.safeParse(dto))
     const index = findIndexOrThrow(propertyId)
     // Les règles qui lient plusieurs champs se vérifient sur le bien entier, modification faite.
-    const {
-      photos: _photos,
-      coverMediaId: _coverMediaId,
-      ...data
-    } = validateCreate({ ...toDto(store[index]), ...changes })
+    const { photos: _photos, ...data } = validateCreate({
+      ...toDto(store[index]),
+      ...changes,
+    })
     checkReferences(data)
     // Les photos et la couverture ne changent pas ici : elles ont leurs propres actions.
     const updated: Property = {

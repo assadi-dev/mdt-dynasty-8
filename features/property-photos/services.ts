@@ -20,7 +20,6 @@ const PHOTO_NOT_FOUND = "Photo introuvable."
 const MEDIA_NOT_FOUND = "Une photo envoyée est introuvable."
 const ALREADY_ATTACHED = "Cette photo est déjà parmi les photos du bien."
 const TOO_MANY = `Pas plus de ${PROPERTY_PHOTOS_MAX} photos par bien.`
-const COVER_NOT_A_PHOTO = "La couverture doit être l'une des photos du bien."
 const ORDER_MISMATCH =
   "L'ordre doit reprendre toutes les photos du bien, une seule fois chacune."
 const LAST_PHOTO_ONLINE =
@@ -80,10 +79,9 @@ export const PropertyPhotosServicesImpl: PropertyPhotosServices = {
   async attach(propertyId, dto) {
     await AccountsServicesImpl.requirePermission("property:update")
     const id = unwrap(propertyPhotosValidator.validateId(propertyId))
-    const { mediaIds, coverMediaId } = unwrap(
-      propertyPhotosValidator.validateAttach(dto)
-    )
-    const property = await requireProperty(id)
+    const { photos } = unwrap(propertyPhotosValidator.validateAttach(dto))
+    const mediaIds = photos.map((photo) => photo.id)
+    await requireProperty(id)
 
     const existing = await read.findActive(id)
     const existingIds = new Set(existing.map((photo) => photo.mediaId))
@@ -97,21 +95,16 @@ export const PropertyPhotosServicesImpl: PropertyPhotosServices = {
     if (mediaIds.some((mediaId) => !found.has(mediaId))) {
       throw new BadRequest(MEDIA_NOT_FOUND)
     }
-    if (
-      coverMediaId &&
-      !existingIds.has(coverMediaId) &&
-      !mediaIds.includes(coverMediaId)
-    ) {
-      throw new BadRequest(COVER_NOT_A_PHOTO)
-    }
 
+    // La photo marquée comme couverture le devient ; sans elle, un bien qui n'en a pas prend sa première
+    // photo ajoutée.
+    const requested = photos.find((photo) => photo.isCover)?.id
+    const hasCover = existing.some((photo) => photo.isCover)
     await write.attach({
       propertyId: id,
       mediaIds,
       firstPosition: existing.length + 1,
-      // Sans couverture demandée, un bien qui n'en a pas prend sa première photo ajoutée.
-      coverMediaId:
-        coverMediaId ?? (property.coverMediaId ? undefined : mediaIds[0]),
+      cover: requested ?? (hasCover ? undefined : mediaIds[0]),
     })
     return listFactory(id)
   },
@@ -123,21 +116,18 @@ export const PropertyPhotosServicesImpl: PropertyPhotosServices = {
     const property = await requireProperty(id)
 
     const photos = await read.findActive(id)
-    if (!photos.some((photo) => photo.mediaId === photoId)) {
-      throw new NotFound(PHOTO_NOT_FOUND)
-    }
+    const index = photos.findIndex((photo) => photo.mediaId === photoId)
+    if (index === -1) throw new NotFound(PHOTO_NOT_FOUND)
     if (photos.length === 1 && property.isOnline) {
       throw new Conflict(LAST_PHOTO_ONLINE)
     }
     // Retirer la couverture donne la place à la photo qui la suit par rang (la précédente si c'était la
     // dernière) ; sans autre photo, le bien n'a plus de couverture.
-    const wasCover = property.coverMediaId === photoId
-    const index = photos.findIndex((photo) => photo.mediaId === photoId)
     const next = photos[index + 1] ?? photos[index - 1]
     await write.remove({
       propertyId: id,
       mediaId: photoId,
-      coverMediaId: wasCover ? (next?.mediaId ?? null) : undefined,
+      cover: photos[index].isCover ? (next?.mediaId ?? null) : undefined,
     })
   },
 
@@ -177,7 +167,7 @@ export const PropertyPhotosServicesImpl: PropertyPhotosServices = {
     await AccountsServicesImpl.requirePermission("property:update")
     const id = unwrap(propertyPhotosValidator.validateId(propertyId))
     const photoId = unwrap(propertyPhotosValidator.validateId(mediaId))
-    const property = await requireProperty(id)
+    await requireProperty(id)
 
     const removed = await read.findRemoved(id, photoId)
     const limit = Date.now() - PROPERTY_PHOTO_RETENTION_DAYS * DAY_MS
@@ -200,7 +190,7 @@ export const PropertyPhotosServicesImpl: PropertyPhotosServices = {
       photoId: removed.id,
       position: existing.length + 1,
       // Un bien sans couverture reprend la photo restaurée ; sinon la couverture ne bouge pas.
-      coverMediaId: property.coverMediaId ? undefined : photoId,
+      isCover: !existing.some((photo) => photo.isCover),
     })
     return listFactory(id)
   },

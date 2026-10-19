@@ -69,8 +69,8 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes, étapes 1 
   `null` sans repère), mode de commercialisation
   (`rental | sale | both`) et **prix de location et de vente (toujours des nombres : 0 pour le prix que
   le mode ne concerne pas)**, mise en ligne (`isOnline`), disponible (`isAvailable`), photos (au moins
-  une à la création ; feature `property-photos`) et couverture (`coverMediaId`, choisie à part, pas
-  forcément la première photo). Règles inter-champs : capacité exigée avec un coffre, prix exigé (et
+  une à la création ; feature `property-photos`) et couverture (`isCover` sur la photo, choisie à part, pas
+  forcément la première). Règles inter-champs : capacité exigée avec un coffre, prix exigé (et
   supérieur à 0) selon le mode ; ce qui n'a plus de sens (capacité sans coffre, prix hors du mode) est
   remis à **0**, comme la base l'enregistre. **Noms alignés sur la base le 19/10/2026** : `tagline`
   (accroche), `chestType` / `chestCapacity` (coffre), `salePrice` (prix de vente) ; le mode reste

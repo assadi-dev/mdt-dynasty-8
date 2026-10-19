@@ -78,7 +78,6 @@ const row: PropertiesSqlInfer = {
   salePrice: 30000,
   isOnline: true,
   isAvailable: true,
-  coverMediaId: "media-1",
   createdAt: new Date("2026-10-01T10:00:00Z"),
   updatedAt: new Date("2026-10-02T09:00:00Z"),
   deletedAt: null,
@@ -107,7 +106,6 @@ const property = {
   salePrice: 30000,
   isOnline: true,
   isAvailable: true,
-  coverMediaId: "media-1",
   photos,
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,
@@ -318,34 +316,29 @@ describe("collections", () => {
 })
 
 describe("create", () => {
-  test("écrit le bien sans ses photos, puis les attache avec leur couverture, et rend le bien relu", async () => {
-    write.create.mockResolvedValue({ ...row, coverMediaId: null })
-    read.findById.mockResolvedValue(row)
+  test("écrit le bien sans ses photos, puis les attache avec leur couverture, et rend le bien avec elles", async () => {
+    write.create.mockResolvedValue(row)
 
     const created = await PropertiesServicesImpl.create({
       ...CREATE,
-      coverMediaId: "media-2",
+      photos: [{ id: "media-1" }, { id: "media-2", isCover: true }],
     })
 
     expect(write.create).toHaveBeenCalledWith(CREATE_ROW)
+    // La couverture est celle de la photo marquée : la feature des photos la pose.
     expect(photosService.attach).toHaveBeenCalledWith("property-id", {
-      mediaIds: ["media-1", "media-2"],
-      coverMediaId: "media-2",
+      photos: [{ id: "media-1" }, { id: "media-2", isCover: true }],
     })
-    // La couverture est posée par la feature des photos : le bien rendu est relu après.
-    expect(read.findById).toHaveBeenCalledWith("property-id")
     expect(created).toEqual(property)
   })
 
-  test("sans couverture demandée, la feature des photos choisit (la première)", async () => {
+  test("sans photo marquée, la feature des photos choisit la couverture (la première)", async () => {
     write.create.mockResolvedValue(row)
-    read.findById.mockResolvedValue(row)
 
     await PropertiesServicesImpl.create(CREATE)
 
     expect(photosService.attach).toHaveBeenCalledWith("property-id", {
-      mediaIds: ["media-1", "media-2"],
-      coverMediaId: undefined,
+      photos: [{ id: "media-1" }, { id: "media-2" }],
     })
   })
 
@@ -443,10 +436,16 @@ describe("create", () => {
     )
   })
 
-  test("ValidationError sans photo, ou avec une couverture qui n'en est pas une : ni lecture ni écriture", async () => {
+  test("ValidationError sans photo, ou avec deux couvertures : ni lecture ni écriture", async () => {
     for (const dto of [
       { ...CREATE, photos: [] },
-      { ...CREATE, coverMediaId: "media-3" },
+      {
+        ...CREATE,
+        photos: [
+          { id: "media-1", isCover: true },
+          { id: "media-2", isCover: true },
+        ],
+      },
       { ...CREATE, name: "" },
       { ...CREATE, commercialMode: "sale" as const, salePrice: null },
     ]) {
@@ -482,15 +481,6 @@ describe("update", () => {
     )
     expect(updated.isAvailable).toBe(false)
     expect(updated.photos).toEqual(photos)
-  })
-
-  test("la couverture n'est jamais écrite par la modification", async () => {
-    read.findById.mockResolvedValue(row)
-    write.update.mockResolvedValue(row)
-
-    await PropertiesServicesImpl.update("property-id", { name: "Autre nom" })
-
-    expect(write.update.mock.calls[0][1]).not.toHaveProperty("coverMediaId")
   })
 
   test("passer en « vente » remet le loyer à 0", async () => {
@@ -595,11 +585,8 @@ describe("update", () => {
   })
 
   test("mettre en ligne un bien sans photo : Conflict, aucune écriture", async () => {
-    read.findById.mockResolvedValue({
-      ...row,
-      isOnline: false,
-      coverMediaId: null,
-    })
+    read.findById.mockResolvedValue({ ...row, isOnline: false })
+    photosService.list.mockResolvedValue([])
     await expect(
       PropertiesServicesImpl.update("property-id", { isOnline: true })
     ).rejects.toBeInstanceOf(Conflict)
@@ -612,7 +599,8 @@ describe("update", () => {
     await PropertiesServicesImpl.update("property-id", { isOnline: true })
     expect(write.update).toHaveBeenCalledTimes(1)
 
-    read.findById.mockResolvedValue({ ...row, coverMediaId: null })
+    photosService.list.mockResolvedValue([])
+    read.findById.mockResolvedValue(row)
     write.update.mockResolvedValue({ ...row, isOnline: false })
     await PropertiesServicesImpl.update("property-id", { isOnline: false })
     expect(write.update).toHaveBeenCalledTimes(2)
@@ -655,12 +643,10 @@ describe("update", () => {
 
     await PropertiesServicesImpl.update("property-id", {
       name: "Autre nom",
-      photos: [{ id: "media-9" }],
-      coverMediaId: "media-9",
+      photos: [{ id: "media-9", isCover: true }],
     } as never)
 
     expect(write.update.mock.calls[0][1]).not.toHaveProperty("photos")
-    expect(write.update.mock.calls[0][1]).not.toHaveProperty("coverMediaId")
     expect(photosService.attach).not.toHaveBeenCalled()
   })
 })

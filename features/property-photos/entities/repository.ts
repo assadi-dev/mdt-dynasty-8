@@ -7,11 +7,10 @@ export type PropertyPhotoRow = {
   isCover: boolean
 }
 
-// Ce que cette feature sait d'un bien : s'il existe (non supprimé), s'il est en ligne, sa couverture.
+// Ce que cette feature sait d'un bien : s'il existe (non supprimé) et s'il est en ligne.
 export type PropertyState = {
   id: string
   isOnline: boolean
-  coverMediaId: string | null
 }
 
 // Une photo retirée en douce, que l'on peut encore restaurer.
@@ -41,33 +40,34 @@ export interface IPropertyPhotosReadRepository {
   findExistingMediaIds(ids: string[]): Promise<string[]>
 }
 
-// `coverMediaId` : `undefined` laisse la couverture du bien telle quelle, `null` la retire, un id la
-// pose. Cette feature est la seule à écrire `properties.cover_media_id`. Chaque méthode est atomique.
+// `cover` : le média qui devient la couverture du bien (`is_cover`, l'ancienne la perd) ; `undefined`
+// laisse la couverture telle quelle, `null` la retire. Chaque méthode est atomique.
 export interface IPropertyPhotosWriteRepository {
   // Ajoute les médias à la suite, à partir de `firstPosition`.
   attach(input: {
     propertyId: string
     mediaIds: string[]
     firstPosition: number
-    coverMediaId?: string | null
+    cover?: string | null
   }): Promise<void>
-  // Suppression douce de la photo active, et les suivantes remontent d'un rang. false si ce média
-  // n'est pas une photo active du bien.
+  // Suppression douce de la photo active (elle cesse d'être la couverture), et les suivantes remontent
+  // d'un rang. false si ce média n'est pas une photo active du bien.
   remove(input: {
     propertyId: string
     mediaId: string
-    coverMediaId?: string | null
+    cover?: string | null
   }): Promise<boolean>
   // Pose les rangs 1..n dans l'ordre donné.
   reorder(propertyId: string, mediaIds: string[]): Promise<void>
-  setCover(propertyId: string, mediaId: string | null): Promise<void>
-  // Remet la photo retirée (`photoId` : sa ligne) parmi les actives, au rang donné. false si elle n'est
-  // plus retirée (ou n'existe plus).
+  // Fait de ce média la couverture du bien : l'ancienne la perd.
+  setCover(propertyId: string, mediaId: string): Promise<void>
+  // Remet la photo retirée (`photoId` : sa ligne) parmi les actives, au rang donné, et comme couverture
+  // si `isCover`. false si elle n'est plus retirée (ou n'existe plus).
   restore(input: {
     propertyId: string
     photoId: string
     position: number
-    coverMediaId?: string | null
+    isCover: boolean
   }): Promise<boolean>
   // Supprime pour de bon les photos retirées avant `date`. Renvoie les ids de leurs médias.
   purgeBefore(date: Date): Promise<string[]>

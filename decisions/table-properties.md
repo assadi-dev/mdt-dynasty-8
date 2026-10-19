@@ -1,6 +1,6 @@
 # Table `properties` (modèle de données)
 
-Table, migration, features et routes API en place ; le formulaire reste sur le mock · 18/10/2026, mis à jour le 19/10/2026 · `database/drizzle/schemas/properties.ts` et `property-photos.ts`, migration `0008_properties_photos.sql`, `features/properties/`, `features/property-photos/`
+Table, migrations, features et routes API en place ; le formulaire reste sur le mock · 18/10/2026, mis à jour le 19/10/2026 · `database/drizzle/schemas/properties.ts` et `property-photos.ts`, migrations `0008_properties_photos.sql` et `0009_photo_cover.sql`, `features/properties/`, `features/property-photos/`
 
 ## Décision
 
@@ -22,22 +22,22 @@ Table, migration, features et routes API en place ; le formulaire reste sur le m
 | `rentalPrice`, `salePrice` | `integer`, `0` par défaut | 0 = « non concerné » (le mode ne comprend pas ce prix). Pas de `factoryPrice` |
 | `isOnline` | `boolean`, `true` par défaut | visible dans le catalogue |
 | `isAvailable` | `boolean`, `true` par défaut | achetable ou louable |
-| `coverMediaId` | `text` nullable, clé étrangère vers `medias` (`set null`) | **la couverture**, pas forcément la première photo. Écrite **seulement** par la feature `property-photos` |
 | `createdAt`, `updatedAt`, `deletedAt` | helper `timestamps` | suppression douce |
 
-**`property_photos`** (liaison ordonnée, plusieurs photos par bien) : `id` (UUID), `propertyId` (clé étrangère `cascade`), `mediaId` (clé étrangère vers `medias`, `cascade`), `position` (entier, 1 = en premier), `...timestamps` (donc **suppression douce**). Index unique partiel sur `(propertyId, mediaId)` là où `deletedAt` est nul (un média ne figure qu'une fois parmi les photos actives ; une photo retirée libère sa place) ; index sur `(propertyId, position)` ; **pas d'unicité sur `position`** (réordonner crée des doublons transitoires).
+**`property_photos`** (liaison ordonnée, plusieurs photos par bien) : `id` (UUID), `propertyId` (clé étrangère `cascade`), `mediaId` (clé étrangère vers `medias`, `cascade`), `position` (entier, 1 = en premier), **`isCover`** (`boolean`, `false` par défaut : la couverture du bien), `...timestamps` (donc **suppression douce**). Index unique partiel sur `(propertyId, mediaId)` là où `deletedAt` est nul (un média ne figure qu'une fois parmi les photos actives ; une photo retirée libère sa place) ; index sur `(propertyId, position)` ; **pas d'unicité sur `position`** (réordonner crée des doublons transitoires) ; **index unique partiel sur `(propertyId)` là où `isCover` est vrai et `deletedAt` nul** (une seule couverture active par bien).
 
 **Contraintes `check`** (la base reste cohérente même sans passer par le service) :
 
 - coffre : `chestCapacity > 0` si et seulement si `chestType = 'chest'`, et `0` sinon ;
-- commercialisation : `rental` impose `salePrice = 0` et `rentalPrice > 0`, `sale` impose l'inverse, `both` impose les deux prix `> 0`.
+- commercialisation : `rental` impose `salePrice = 0` et `rentalPrice > 0`, `sale` impose l'inverse, `both` impose les deux prix `> 0` ;
+- photos : une photo retirée n'est plus la couverture (`property_photos_cover_active_check`).
 
 Aucun `check` pour le repère : `mapView` est complet ou nul.
 
 **Décidé le 18 et le 19/10/2026, à la demande :**
 
 - **Coffre à trois états** (enum + capacité, pas un booléen : il n'en porte que deux).
-- **`coverMediaId` gardée**, parce que c'est « plus simple pour les utilisateurs » : la couverture se choisit à part, elle n'est pas forcément la première photo.
+- **Couverture choisie à part**, « plus simple pour les utilisateurs » : elle n'est pas forcément la première photo. Décidé d'abord en colonne `properties.coverMediaId`, **remplacée le 19/10/2026 par `property_photos.isCover`** (migration `0009`) : la couverture est un état de la photo, la table `properties` n'a plus de lien vers `medias`, et un seul endroit dit quelle photo est la couverture.
 - **Photos en suppression douce, définitive au bout de 30 jours.**
 - **Nom de bien non unique** : des doublons sont acceptés.
 - **Caractéristiques : plus tard** (voir « Prochaines features »).
@@ -55,8 +55,8 @@ Aucun `check` pour le repère : `mapView` est complet ou nul.
 
 ## Règles
 
-- **Les photos sont une feature à part** (`property-photos`, voir [photos-des-biens.md](photos-des-biens.md)) : la couverture, l'ordre, le retrait, la restauration et la purge y sont tenus. `properties` l'appelle (création avec ses photos, lecture du bien avec les siennes) ; elle n'appelle jamais `properties` (elle lit la ligne du bien et écrit `cover_media_id` par son propre repository).
-- **Un bien en ligne a toujours une photo** : on ne retire pas la dernière photo d'un bien en ligne (409), et on ne met pas en ligne un bien sans couverture (409).
+- **Les photos sont une feature à part** (`property-photos`, voir [photos-des-biens.md](photos-des-biens.md)) : la couverture, l'ordre, le retrait, la restauration et la purge y sont tenus. `properties` l'appelle (création avec ses photos, lecture du bien avec les siennes) ; elle n'appelle jamais `properties` (elle lit la ligne du bien, rien de plus).
+- **Un bien en ligne a toujours une photo** : on ne retire pas la dernière photo d'un bien en ligne (409), et on ne met pas en ligne un bien sans photo, donc sans couverture (409).
 - **Prix** : 0 = non concerné ; `rental` met `salePrice` à 0, `sale` met `rentalPrice` à 0, `both` exige les deux, et un prix demandé est supérieur à 0. Le service normalise (le prix hors mode part à 0), comme le `check`.
 - **Coffre** : une capacité sans « avec coffre » part à 0 ; « avec coffre » exige une capacité supérieure à 0.
 - **Modification partielle** : le service reconstitue le bien entier, applique les champs envoyés, et **revalide l'ensemble** (changer de mode remet l'autre prix à 0, repasser en « location et vente » exige le prix qui était à 0). La couverture et les photos ne passent pas par là.
@@ -73,11 +73,11 @@ Aucun `check` pour le repère : `mapView` est complet ou nul.
 
 ## Où dans le code
 
-- Schémas : `database/drizzle/schemas/properties.ts`, `property-photos.ts` (types `PropertiesSqlInfer` / `PropertiesSqlInsert`, `PropertyPhotosSqlInfer` / `PropertyPhotosSqlInsert`) ; migration générée `0008_properties_photos.sql` (**pas appliquée à la base de dev** : `pnpm db:migrate`).
+- Schémas : `database/drizzle/schemas/properties.ts`, `property-photos.ts` (types `PropertiesSqlInfer` / `PropertiesSqlInsert`, `PropertyPhotosSqlInfer` / `PropertyPhotosSqlInsert`) ; migrations générées `0008_properties_photos.sql` puis `0009_photo_cover.sql` (couverture déplacée de `properties` vers `property_photos` ; **pas appliquées à la base de dev** : `pnpm db:migrate`).
 - Features : `features/properties/` (`dto/`, `entities/`, `repositories/`, `services.ts`, `tests/`) et `features/property-photos/` (idem).
 - Routes : `app/api/v1/(properties)/` (`properties`, `property`, `property/[id]`) et `app/api/v1/(property-photos)/` (voir [photos-des-biens.md](photos-des-biens.md)), tests dans leurs `tests/`.
 - Le schéma Zod `features/properties/dto/schema.ts` est partagé avec le formulaire (une seule source de vérité). **Renommages faits le 19/10/2026** dans le DTO, le formulaire, le mock et les tests : `summary` en `tagline`, `storageType` / `storageCapacity` en `chestType` / `chestCapacity` (0 au lieu de `null`), `sellingPrice` en `salePrice`. Le mode reste `rental`.
-- Le DTO de création reçoit `photos: [{ id: <id du média> }, …]` et `coverMediaId?` ; le bien rendu porte `photos` (feature `property-photos`) et `coverMediaId`. La modification ne porte pas sur les photos.
+- Le DTO de création reçoit `photos: [{ id: <id du média>, isCover? }, …]` (au plus une couverture ; sans elle, la première) ; le bien rendu porte `photos` (feature `property-photos`), chacune avec son `isCover`. La modification ne porte pas sur les photos.
 
 ## Points ouverts
 

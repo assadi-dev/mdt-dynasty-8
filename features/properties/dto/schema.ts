@@ -7,7 +7,7 @@ import {
   paginationSchema,
 } from "@/core/params"
 import {
-  PropertyPhotoInputSchema,
+  photoInputsSchema,
   PropertyPhotoSchema,
 } from "@/features/property-photos/dto/schema"
 
@@ -300,30 +300,13 @@ export const propertyDataSchema = propertyObject
 export type PropertyDataDto = z.input<typeof propertyDataSchema>
 export type PropertyData = z.output<typeof propertyDataSchema>
 
-// La création : les données du bien, plus ses photos (au moins une) et sa couverture. Le formulaire de
-// l'éditeur (quatre étapes) reprend ce schéma. `photos` : les médias que l'envoi a créés (leur id) ;
-// `coverMediaId` : celle qui sert de couverture, la première par défaut. La modification, elle, ne
+// La création : les données du bien, plus ses photos (au moins une). Le formulaire de l'éditeur
+// (quatre étapes) reprend ce schéma. `photos` : les médias que l'envoi a créés (leur id), dont une
+// au plus porte `isCover: true` (la couverture ; sans elle, la première). La modification, elle, ne
 // touche pas aux photos : elles se gèrent par la feature `property-photos`.
 export const createPropertySchema = propertyObject
-  .extend({
-    photos: z
-      .array(PropertyPhotoInputSchema)
-      .min(1, "Ajoutez au moins une photo."),
-    coverMediaId: z.string().trim().min(1).nullish(),
-  })
+  .extend({ photos: photoInputsSchema })
   .superRefine(checkConsistency)
-  .superRefine((value, ctx) => {
-    if (
-      value.coverMediaId &&
-      !value.photos.some((photo) => photo.id === value.coverMediaId)
-    ) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["coverMediaId"],
-        message: "La couverture doit être l'une des photos du bien.",
-      })
-    }
-  })
   .transform(normalize)
 
 export type CreatePropertyDto = z.input<typeof createPropertySchema>
@@ -331,15 +314,14 @@ export type CreatePropertyDto = z.input<typeof createPropertySchema>
 export type CreateProperty = z.output<typeof createPropertySchema>
 
 // Bien tel qu'il circule dans l'app. Les dates arrivent en texte ISO quand le front lit l'API :
-// `coerce` les relit en `Date`. `photos` vient de la feature `property-photos` ; `coverMediaId` est
-// l'id du média de la couverture (`null` sans photo).
+// `coerce` les relit en `Date`. `photos` vient de la feature `property-photos` : la couverture est celle
+// dont `isCover` est vrai.
 export const PropertySchema = z.object({
   id: z.string(),
   ...propertyFields,
   chestCapacity: storedChestCapacityField,
   rentalPrice: storedPriceField,
   salePrice: storedPriceField,
-  coverMediaId: z.string().nullable(),
   photos: z.array(PropertyPhotoSchema),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),

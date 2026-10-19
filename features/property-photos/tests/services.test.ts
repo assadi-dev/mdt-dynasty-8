@@ -48,7 +48,6 @@ const NOW = new Date("2026-10-19T12:00:00Z")
 const property: PropertyState = {
   id: "property-id",
   isOnline: true,
-  coverMediaId: "media-1",
 }
 
 // Trois photos, la couverture est la première.
@@ -98,7 +97,10 @@ describe.each([
   [
     "attach",
     "property:update",
-    () => PropertyPhotosServicesImpl.attach("property-id", { mediaIds: ["m"] }),
+    () =>
+      PropertyPhotosServicesImpl.attach("property-id", {
+        photos: [{ id: "m" }],
+      }),
   ],
   [
     "remove",
@@ -204,7 +206,7 @@ describe("attach", () => {
     read.findActive.mockResolvedValueOnce([rows[0]]).mockResolvedValueOnce(rows)
 
     const list = await PropertyPhotosServicesImpl.attach("property-id", {
-      mediaIds: ["media-2", "media-3"],
+      photos: [{ id: "media-2" }, { id: "media-3" }],
     })
 
     expect(write.attach).toHaveBeenCalledWith({
@@ -212,59 +214,51 @@ describe("attach", () => {
       mediaIds: ["media-2", "media-3"],
       firstPosition: 2,
       // Le bien a déjà une couverture : elle ne bouge pas.
-      coverMediaId: undefined,
+      cover: undefined,
     })
     expect(list).toHaveLength(3)
   })
 
   test("un bien sans couverture prend la première photo ajoutée", async () => {
-    read.findProperty.mockResolvedValue({ ...property, coverMediaId: null })
     read.findActive.mockResolvedValue([])
 
     await PropertyPhotosServicesImpl.attach("property-id", {
-      mediaIds: ["media-1", "media-2"],
+      photos: [{ id: "media-1" }, { id: "media-2" }],
     })
 
     expect(write.attach).toHaveBeenCalledWith(
-      expect.objectContaining({ firstPosition: 1, coverMediaId: "media-1" })
+      expect.objectContaining({ firstPosition: 1, cover: "media-1" })
     )
   })
 
-  test("la couverture demandée l'emporte : une photo ajoutée, ou une photo déjà au bien", async () => {
+  test("la photo marquée `isCover` devient la couverture, même si le bien en a déjà une", async () => {
     read.findActive.mockResolvedValue([rows[0]])
 
     await PropertyPhotosServicesImpl.attach("property-id", {
-      mediaIds: ["media-2"],
-      coverMediaId: "media-2",
+      photos: [{ id: "media-2" }, { id: "media-3", isCover: true }],
     })
-    expect(write.attach).toHaveBeenLastCalledWith(
-      expect.objectContaining({ coverMediaId: "media-2" })
-    )
 
-    await PropertyPhotosServicesImpl.attach("property-id", {
-      mediaIds: ["media-3"],
-      coverMediaId: "media-1",
-    })
-    expect(write.attach).toHaveBeenLastCalledWith(
-      expect.objectContaining({ coverMediaId: "media-1" })
+    expect(write.attach).toHaveBeenCalledWith(
+      expect.objectContaining({ cover: "media-3" })
     )
   })
 
-  test("BadRequest si la couverture n'est pas une photo du bien : aucune écriture", async () => {
-    read.findActive.mockResolvedValue([rows[0]])
+  test("ValidationError si deux photos sont marquées comme couverture : aucune écriture", async () => {
     await expect(
       PropertyPhotosServicesImpl.attach("property-id", {
-        mediaIds: ["media-2"],
-        coverMediaId: "media-9",
+        photos: [
+          { id: "media-2", isCover: true },
+          { id: "media-3", isCover: true },
+        ],
       })
-    ).rejects.toBeInstanceOf(BadRequest)
+    ).rejects.toBeInstanceOf(ValidationError)
     expect(write.attach).not.toHaveBeenCalled()
   })
 
   test("Conflict si un média est déjà parmi les photos : aucune écriture", async () => {
     await expect(
       PropertyPhotosServicesImpl.attach("property-id", {
-        mediaIds: ["media-2"],
+        photos: [{ id: "media-2" }],
       })
     ).rejects.toBeInstanceOf(Conflict)
     expect(write.attach).not.toHaveBeenCalled()
@@ -275,7 +269,7 @@ describe("attach", () => {
     read.findExistingMediaIds.mockResolvedValue(["media-1"])
     await expect(
       PropertyPhotosServicesImpl.attach("property-id", {
-        mediaIds: ["media-1", "media-9"],
+        photos: [{ id: "media-1" }, { id: "media-9" }],
       })
     ).rejects.toBeInstanceOf(BadRequest)
     expect(write.attach).not.toHaveBeenCalled()
@@ -288,35 +282,44 @@ describe("attach", () => {
       )
     )
     await expect(
-      PropertyPhotosServicesImpl.attach("property-id", { mediaIds: ["new"] })
+      PropertyPhotosServicesImpl.attach("property-id", {
+        photos: [{ id: "new" }],
+      })
     ).rejects.toBeInstanceOf(BadRequest)
     expect(write.attach).not.toHaveBeenCalled()
   })
 
-  test("un média répété dans la demande n'est ajouté qu'une fois", async () => {
-    read.findActive.mockResolvedValue([])
+  test("un média répété dans la demande n'est ajouté qu'une fois, et reste la couverture s'il l'est", async () => {
+    read.findActive.mockResolvedValue([rows[0]])
     await PropertyPhotosServicesImpl.attach("property-id", {
-      mediaIds: ["media-1", "media-1", "media-2"],
+      photos: [
+        { id: "media-2" },
+        { id: "media-3" },
+        { id: "media-2", isCover: true },
+      ],
     })
     expect(write.attach).toHaveBeenCalledWith(
-      expect.objectContaining({ mediaIds: ["media-1", "media-2"] })
+      expect.objectContaining({
+        mediaIds: ["media-2", "media-3"],
+        cover: "media-2",
+      })
     )
   })
 
   test("NotFound si le bien n'existe pas : aucune écriture", async () => {
     read.findProperty.mockResolvedValue(null)
     await expect(
-      PropertyPhotosServicesImpl.attach("nope", { mediaIds: ["media-1"] })
+      PropertyPhotosServicesImpl.attach("nope", { photos: [{ id: "media-1" }] })
     ).rejects.toBeInstanceOf(NotFound)
     expect(write.attach).not.toHaveBeenCalled()
   })
 
   test("ValidationError sur une liste vide ou un identifiant vide : ni lecture ni écriture", async () => {
     await expect(
-      PropertyPhotosServicesImpl.attach("property-id", { mediaIds: [] })
+      PropertyPhotosServicesImpl.attach("property-id", { photos: [] })
     ).rejects.toBeInstanceOf(ValidationError)
     await expect(
-      PropertyPhotosServicesImpl.attach(" ", { mediaIds: ["media-1"] })
+      PropertyPhotosServicesImpl.attach(" ", { photos: [{ id: "media-1" }] })
     ).rejects.toBeInstanceOf(ValidationError)
     expect(read.findProperty).not.toHaveBeenCalled()
     expect(write.attach).not.toHaveBeenCalled()
@@ -332,7 +335,7 @@ describe("remove", () => {
     expect(write.remove).toHaveBeenCalledWith({
       propertyId: "property-id",
       mediaId: "media-2",
-      coverMediaId: undefined,
+      cover: undefined,
     })
   })
 
@@ -342,33 +345,35 @@ describe("remove", () => {
     expect(write.remove).toHaveBeenCalledWith({
       propertyId: "property-id",
       mediaId: "media-1",
-      coverMediaId: "media-2",
+      cover: "media-2",
     })
   })
 
   test("retirer la couverture quand c'est la dernière photo en rang : la précédente la devient", async () => {
-    read.findProperty.mockResolvedValue({
-      ...property,
-      coverMediaId: "media-3",
-    })
+    read.findActive.mockResolvedValue([
+      photo("media-1", 1),
+      photo("media-2", 2),
+      photo("media-3", 3, true),
+    ])
 
     await PropertyPhotosServicesImpl.remove("property-id", "media-3")
 
     expect(write.remove).toHaveBeenCalledWith(
-      expect.objectContaining({ mediaId: "media-3", coverMediaId: "media-2" })
+      expect.objectContaining({ mediaId: "media-3", cover: "media-2" })
     )
   })
 
   test("retirer la couverture du milieu : la suivante, pas la première", async () => {
-    read.findProperty.mockResolvedValue({
-      ...property,
-      coverMediaId: "media-2",
-    })
+    read.findActive.mockResolvedValue([
+      photo("media-1", 1),
+      photo("media-2", 2, true),
+      photo("media-3", 3),
+    ])
 
     await PropertyPhotosServicesImpl.remove("property-id", "media-2")
 
     expect(write.remove).toHaveBeenCalledWith(
-      expect.objectContaining({ coverMediaId: "media-3" })
+      expect.objectContaining({ cover: "media-3" })
     )
   })
 
@@ -389,7 +394,7 @@ describe("remove", () => {
     expect(write.remove).toHaveBeenCalledWith({
       propertyId: "property-id",
       mediaId: "media-1",
-      coverMediaId: null,
+      cover: null,
     })
   })
 
@@ -480,20 +485,19 @@ describe("restore", () => {
       propertyId: "property-id",
       photoId: "link-2",
       position: 4,
-      // Le bien a sa couverture : elle ne bouge pas.
-      coverMediaId: undefined,
+      // Le bien a sa couverture : la photo restaurée ne la prend pas.
+      isCover: false,
     })
   })
 
   test("un bien sans couverture reprend la photo restaurée", async () => {
-    read.findProperty.mockResolvedValue({ ...property, coverMediaId: null })
     read.findActive.mockResolvedValue([])
     read.findRemoved.mockResolvedValue(removed(1))
 
     await PropertyPhotosServicesImpl.restore("property-id", "media-9")
 
     expect(write.restore).toHaveBeenCalledWith(
-      expect.objectContaining({ position: 1, coverMediaId: "media-9" })
+      expect.objectContaining({ position: 1, isCover: true })
     )
   })
 

@@ -1,13 +1,4 @@
-import {
-  and,
-  asc,
-  desc,
-  eq,
-  inArray,
-  isNotNull,
-  isNull,
-  sql,
-} from "drizzle-orm"
+import { and, asc, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm"
 
 import { db } from "@/db"
 import { medias, properties, propertyPhotos } from "@/db/schemas"
@@ -22,8 +13,7 @@ const columns = {
   mediaId: propertyPhotos.mediaId,
   name: medias.originalName,
   position: propertyPhotos.position,
-  // La couverture du bien est un média ; `=` donne `null` sans couverture.
-  isCover: sql<boolean>`coalesce(${properties.coverMediaId} = ${propertyPhotos.mediaId}, false)`,
+  isCover: propertyPhotos.isCover,
 }
 
 export const PropertyPhotosReadRepositoriesImpl: IPropertyPhotosReadRepository =
@@ -33,7 +23,6 @@ export const PropertyPhotosReadRepositoriesImpl: IPropertyPhotosReadRepository =
         .select({
           id: properties.id,
           isOnline: properties.isOnline,
-          coverMediaId: properties.coverMediaId,
         })
         .from(properties)
         .where(and(eq(properties.id, propertyId), isNull(properties.deletedAt)))
@@ -47,7 +36,6 @@ export const PropertyPhotosReadRepositoriesImpl: IPropertyPhotosReadRepository =
           .select(columns)
           .from(propertyPhotos)
           .innerJoin(medias, eq(medias.id, propertyPhotos.mediaId))
-          .innerJoin(properties, eq(properties.id, propertyPhotos.propertyId))
           .where(and(eq(propertyPhotos.propertyId, propertyId), active))
           // `id` départage les rangs égaux (doublons transitoires d'un réordonnancement).
           .orderBy(asc(propertyPhotos.position), asc(propertyPhotos.id))
@@ -60,7 +48,6 @@ export const PropertyPhotosReadRepositoriesImpl: IPropertyPhotosReadRepository =
         .select(columns)
         .from(propertyPhotos)
         .innerJoin(medias, eq(medias.id, propertyPhotos.mediaId))
-        .innerJoin(properties, eq(properties.id, propertyPhotos.propertyId))
         .where(and(inArray(propertyPhotos.propertyId, propertyIds), active))
         .orderBy(
           asc(propertyPhotos.propertyId),

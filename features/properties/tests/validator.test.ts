@@ -121,10 +121,8 @@ describe("validateData", () => {
   test("les photos n'en font pas partie", () => {
     const result = propertiesValidator.validateData({
       ...DATA,
-      photos: [{ id: "m1" }],
-      coverMediaId: "m1",
+      photos: [{ id: "m1", isCover: true }],
     })
     expect(result.data).not.toHaveProperty("photos")
-    expect(result.data).not.toHaveProperty("coverMediaId")
   })
 })
