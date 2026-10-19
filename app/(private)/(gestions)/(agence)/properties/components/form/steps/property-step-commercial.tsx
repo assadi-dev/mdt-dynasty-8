@@ -14,7 +14,7 @@ import { SwitchField } from "@/components/shared/Inputs/switch-field"
 import { PROPERTY } from "@/constants/property"
 import {
   hasRentalPrice,
-  hasSellingPrice,
+  hasSalePrice,
   PROPERTY_COMMERCIAL_MODES,
   PROPERTY_PRICE_MAX,
 } from "@/features/properties/dto/schema"
@@ -97,9 +97,9 @@ export function PropertyStepCommercial({ control }: PropertyStepProps) {
         />
         <NumberField
           control={control}
-          name="sellingPrice"
-          label={PROPERTY.form.sellingPrice}
-          {...priceProps(hasSellingPrice(mode))}
+          name="salePrice"
+          label={PROPERTY.form.salePrice}
+          {...priceProps(hasSalePrice(mode))}
         />
       </div>
 

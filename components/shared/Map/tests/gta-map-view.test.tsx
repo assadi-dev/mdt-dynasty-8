@@ -168,7 +168,16 @@ describe("GtaMapView : les noms des rues", () => {
 })
 
 describe('GtaMapView : `wheelZoom="modifier"`', () => {
+  // Une molette qui atteint Leaflet lance un zoom différé (`_performZoom`). Sans horloge simulée, il
+  // se déclencherait après le démontage de la carte et lèverait une erreur hors du test, qui fait
+  // échouer toute la suite (« unhandled errors »).
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
   afterEach(() => {
+    vi.clearAllTimers()
+    vi.useRealTimers()
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
   })

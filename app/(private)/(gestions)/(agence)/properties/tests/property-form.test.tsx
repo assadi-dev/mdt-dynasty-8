@@ -664,7 +664,7 @@ describe("modification : un bien complet", () => {
     await waitFor(() => expect(toast.success).toHaveBeenCalled())
     expect(await PropertiesMock.get(VILLA)).toMatchObject({
       rentalPrice: 300,
-      sellingPrice: 30000,
+      salePrice: 30000,
       isOnline: true,
       isAvailable: false,
     })
@@ -702,7 +702,7 @@ describe("modification : un bien complet", () => {
     expect(await PropertiesMock.get("mock-property-002")).toMatchObject({
       commercialMode: "both",
       rentalPrice: 1800,
-      sellingPrice: 450000,
+      salePrice: 450000,
     })
   })
 
@@ -727,7 +727,7 @@ describe("modification : un bien complet", () => {
     expect(await PropertiesMock.get(VILLA)).toMatchObject({
       commercialMode: "sale",
       rentalPrice: 0,
-      sellingPrice: 30000,
+      salePrice: 30000,
     })
   })
 

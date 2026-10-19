@@ -164,7 +164,7 @@ describe("PropertyStepProperty : les champs", () => {
           name: "Villa Vespucci Beach",
           typeId: "type-garage",
           categoryId: "cat-prestige",
-          summary: "Villa pieds dans l'eau, vue sur la baie",
+          tagline: "Villa pieds dans l'eau, vue sur la baie",
           isFurnished: true,
         }}
       />
@@ -295,7 +295,7 @@ describe("PropertyStepProperty : l'accroche", () => {
   test("le compteur reprend le texte d'un bien existant", () => {
     render(
       <Harness
-        values={{ summary: "Villa pieds dans l'eau, vue sur la baie" }}
+        values={{ tagline: "Villa pieds dans l'eau, vue sur la baie" }}
       />
     )
 
@@ -328,11 +328,11 @@ describe("PropertyStepProperty : le coffre de stockage", () => {
     })
     await waitFor(() => expect(field).toBeVisible())
     expect(screen.getByText("kg")).toBeInTheDocument()
-    expect(values().storageType).toBe("chest")
+    expect(values().chestType).toBe("chest")
   })
 
   test("saisir la capacité l'enregistre en nombre", async () => {
-    render(<Harness values={{ storageType: "chest" }} />)
+    render(<Harness values={{ chestType: "chest" }} />)
 
     fireEvent.change(
       await screen.findByRole("textbox", { name: "Capacité du coffre" }),
@@ -341,11 +341,11 @@ describe("PropertyStepProperty : le coffre de stockage", () => {
       }
     )
 
-    expect(values().storageCapacity).toBe(250)
+    expect(values().chestCapacity).toBe(250)
   })
 
   test("reprend la capacité d'un bien avec coffre", async () => {
-    render(<Harness values={{ storageType: "chest", storageCapacity: 250 }} />)
+    render(<Harness values={{ chestType: "chest", chestCapacity: 250 }} />)
 
     expect(
       await screen.findByRole("textbox", { name: "Capacité du coffre" })
@@ -355,9 +355,7 @@ describe("PropertyStepProperty : le coffre de stockage", () => {
   test.each(["Pas de coffre", "Sur demande"])(
     "choisir « %s » referme la capacité",
     async (title) => {
-      render(
-        <Harness values={{ storageType: "chest", storageCapacity: 250 }} />
-      )
+      render(<Harness values={{ chestType: "chest", chestCapacity: 250 }} />)
       await screen.findByRole("textbox", { name: "Capacité du coffre" })
 
       click(screen.getByText(title))
@@ -403,7 +401,7 @@ describe("PropertyStepProperty : la validation de l'étape", () => {
   })
 
   test("« Avec coffre » sans capacité : l'erreur s'affiche sous la bande de capacité", async () => {
-    render(<Harness values={{ storageType: "chest" }} />)
+    render(<Harness values={{ chestType: "chest" }} />)
 
     validate()
 
@@ -422,7 +420,7 @@ describe("PropertyStepProperty : la validation de l'étape", () => {
           name: "Loft",
           typeId: "type-apartment",
           categoryId: "cat-residential",
-          summary: "Grand loft lumineux",
+          tagline: "Grand loft lumineux",
         }}
       />
     )

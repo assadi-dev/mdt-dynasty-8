@@ -1,0 +1,248 @@
+import type { z } from "zod"
+
+import { BadRequest, Conflict, NotFound } from "@/core/http/http-errors"
+import { toPaginated } from "@/core/params"
+import type { PropertiesSqlInfer } from "@/db/schemas"
+import { AccountsServicesImpl } from "@/features/accounts/services"
+import { PropertyCategoriesServicesImpl } from "@/features/property-categories/services"
+import type { PropertyPhoto } from "@/features/property-photos/dto/schema"
+import { PropertyPhotosServicesImpl } from "@/features/property-photos/services"
+import { PropertyTypesServicesImpl } from "@/features/property-types/services"
+import { ValidationError } from "@/lib/errors"
+
+import type {
+  DeleteManyPropertiesResult,
+  Property,
+  PropertyData,
+  PropertyDataDto,
+} from "./dto/schema"
+import { propertiesValidator } from "./dto/validator"
+import type { PropertiesSqlData } from "./entities/repository"
+import type { PropertiesServices } from "./entities/services"
+import { PropertiesReadRepositoriesImpl } from "./repositories/read"
+import { PropertiesWriteRepositoriesImpl } from "./repositories/write"
+
+const PROPERTY_NOT_FOUND = "Bien introuvable."
+const TYPE_NOT_FOUND = "Type de propriété introuvable."
+const CATEGORY_NOT_FOUND = "Catégorie de bien introuvable."
+const NO_PHOTO_TO_GO_ONLINE =
+  "Ajoutez au moins une photo avant de mettre le bien en ligne."
+
+function unwrap<T>(result: z.ZodSafeParseResult<T>) {
+  if (!result.success) throw new ValidationError(result.error)
+  return result.data
+}
+
+function propertyFactory(
+  row: PropertiesSqlInfer,
+  photos: PropertyPhoto[]
+): Property {
+  return {
+    id: row.id,
+    name: row.name,
+    typeId: row.typeId,
+    categoryId: row.categoryId,
+    tagline: row.tagline,
+    description: row.description,
+    isFurnished: row.isFurnished,
+    chestType: row.chestType,
+    chestCapacity: row.chestCapacity,
+    address: row.address,
+    mapView: row.mapView ?? null,
+    commercialMode: row.commercialMode,
+    rentalPrice: row.rentalPrice,
+    salePrice: row.salePrice,
+    isOnline: row.isOnline,
+    isAvailable: row.isAvailable,
+    coverMediaId: row.coverMediaId,
+    photos,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  }
+}
+
+// Le bien tel que la base le tient, rendu à la forme que le schéma de données attend : c'est sur elle
+// que la modification partielle s'applique avant d'être revérifiée. Une capacité à 0 (pas de coffre)
+// est un champ vide pour le schéma, comme dans le formulaire.
+function dataFactory(row: PropertiesSqlInfer): PropertyDataDto {
+  return {
+    name: row.name,
+    typeId: row.typeId,
+    categoryId: row.categoryId,
+    tagline: row.tagline,
+    description: row.description,
+    isFurnished: row.isFurnished,
+    chestType: row.chestType,
+    chestCapacity: row.chestCapacity || null,
+    address: row.address,
+    mapView: row.mapView,
+    commercialMode: row.commercialMode,
+    rentalPrice: row.rentalPrice,
+    salePrice: row.salePrice,
+    isOnline: row.isOnline,
+    isAvailable: row.isAvailable,
+  }
+}
+
+// Les données validées, telles que la base les écrit. La couverture n'en fait pas partie : elle est
+// à la feature `property-photos`.
+function rowFactory(data: PropertyData): PropertiesSqlData {
+  return {
+    name: data.name,
+    typeId: data.typeId,
+    categoryId: data.categoryId,
+    tagline: data.tagline,
+    description: data.description,
+    isFurnished: data.isFurnished,
+    chestType: data.chestType,
+    chestCapacity: data.chestCapacity,
+    address: data.address,
+    mapView: data.mapView,
+    commercialMode: data.commercialMode,
+    rentalPrice: data.rentalPrice,
+    salePrice: data.salePrice,
+    isOnline: data.isOnline,
+    isAvailable: data.isAvailable,
+  }
+}
+
+// Un id absent des biens traités n'existe pas ou est supprimé : c'est le seul échec possible pour
+// l'instant (une règle comme « bien lié à une vente » ajoutera ses raisons ici). Les deux listes
+// gardent l'ordre de la demande.
+function deleteManyResultFactory(
+  ids: string[],
+  deleted: Set<string>
+): DeleteManyPropertiesResult {
+  return {
+    success: ids.filter((id) => deleted.has(id)),
+    fail: ids
+      .filter((id) => !deleted.has(id))
+      .map((id) => ({ id, reason: PROPERTY_NOT_FOUND })),
+  }
+}
+
+// Un type ou une catégorie inconnus dans le corps d'une requête sont une erreur de saisie (400), pas
+// une ressource introuvable (404). Passer par les services de ces features demande aussi
+// `property-type:read` et `property-category:read`.
+async function assertReference(check: () => Promise<unknown>, message: string) {
+  try {
+    await check()
+  } catch (error) {
+    if (error instanceof NotFound) throw new BadRequest(message)
+    throw error
+  }
+}
+
+async function assertReferences(
+  { typeId, categoryId }: { typeId: string; categoryId: string },
+  except?: { typeId: string; categoryId: string }
+) {
+  if (typeId !== except?.typeId) {
+    await assertReference(
+      () => PropertyTypesServicesImpl.getById(typeId),
+      TYPE_NOT_FOUND
+    )
+  }
+  if (categoryId !== except?.categoryId) {
+    await assertReference(
+      () => PropertyCategoriesServicesImpl.getById(categoryId),
+      CATEGORY_NOT_FOUND
+    )
+  }
+}
+
+export const PropertiesServicesImpl: PropertiesServices = {
+  async getById(id) {
+    await AccountsServicesImpl.requirePermission("property:read")
+    const propertyId = unwrap(propertiesValidator.validateId(id))
+    const row = await PropertiesReadRepositoriesImpl.findById(propertyId)
+    if (!row) throw new NotFound(PROPERTY_NOT_FOUND)
+    return propertyFactory(row, await PropertyPhotosServicesImpl.list(row.id))
+  },
+
+  async collections(query = {}) {
+    await AccountsServicesImpl.requirePermission("property:read")
+    const params = unwrap(propertiesValidator.validateList(query))
+    const { rows, total } =
+      await PropertiesReadRepositoriesImpl.findPage(params)
+    // Les photos de toute la page, en une seule lecture.
+    const photos = await PropertyPhotosServicesImpl.listMany(
+      rows.map((row) => row.id)
+    )
+    return toPaginated(
+      rows.map((row) => propertyFactory(row, photos[row.id] ?? [])),
+      total,
+      params
+    )
+  },
+
+  async create(dto) {
+    await AccountsServicesImpl.requirePermission("property:create")
+    const { photos, coverMediaId, ...data } = unwrap(
+      propertiesValidator.validateCreate(dto)
+    )
+    await assertReferences(data)
+
+    const created = await PropertiesWriteRepositoriesImpl.create(
+      rowFactory(data)
+    )
+    try {
+      // Les photos et la couverture sont de la feature `property-photos` (ses règles, ses droits).
+      const attached = await PropertyPhotosServicesImpl.attach(created.id, {
+        mediaIds: photos.map((photo) => photo.id),
+        coverMediaId,
+      })
+      // La couverture vient d'être posée par la feature des photos : on relit le bien.
+      const row =
+        (await PropertiesReadRepositoriesImpl.findById(created.id)) ?? created
+      return propertyFactory(row, attached)
+    } catch (error) {
+      // Pas de bien sans ses photos : le bien créé n'est pas gardé.
+      await PropertiesWriteRepositoriesImpl.delete(created.id)
+      throw error
+    }
+  },
+
+  async update(id, dto) {
+    await AccountsServicesImpl.requirePermission("property:update")
+    const propertyId = unwrap(propertiesValidator.validateId(id))
+    const changes = unwrap(propertiesValidator.validateUpdate(dto))
+    const current = await PropertiesReadRepositoriesImpl.findById(propertyId)
+    if (!current) throw new NotFound(PROPERTY_NOT_FOUND)
+
+    // Les règles qui lient plusieurs champs se vérifient sur le bien entier, modification faite
+    // (changer de mode remet l'autre prix à 0, par exemple).
+    const data = unwrap(
+      propertiesValidator.validateData({ ...dataFactory(current), ...changes })
+    )
+    await assertReferences(data, current)
+    // Un bien en ligne a toujours une photo : sa couverture est posée dès qu'il en a une.
+    if (data.isOnline && !current.isOnline && !current.coverMediaId) {
+      throw new Conflict(NO_PHOTO_TO_GO_ONLINE)
+    }
+
+    const row = await PropertiesWriteRepositoriesImpl.update(
+      propertyId,
+      rowFactory(data)
+    )
+    if (!row) throw new NotFound(PROPERTY_NOT_FOUND)
+    return propertyFactory(row, await PropertyPhotosServicesImpl.list(row.id))
+  },
+
+  async delete(id) {
+    await AccountsServicesImpl.requirePermission("property:delete")
+    const propertyId = unwrap(propertiesValidator.validateId(id))
+    if (!(await PropertiesWriteRepositoriesImpl.delete(propertyId))) {
+      throw new NotFound(PROPERTY_NOT_FOUND)
+    }
+  },
+
+  async deleteMany(dto) {
+    await AccountsServicesImpl.requirePermission("property:delete")
+    const { ids } = unwrap(propertiesValidator.validateDeleteMany(dto))
+    const deleted = new Set(
+      await PropertiesWriteRepositoriesImpl.deleteMany(ids)
+    )
+    return deleteManyResultFactory(ids, deleted)
+  },
+}

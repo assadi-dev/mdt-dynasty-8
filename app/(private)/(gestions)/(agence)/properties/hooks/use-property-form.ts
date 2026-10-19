@@ -18,23 +18,24 @@ export const EMPTY_PROPERTY: CreatePropertyDto = {
   name: "",
   typeId: "",
   categoryId: "",
-  summary: "",
+  tagline: "",
   isFurnished: false,
-  storageType: "none",
-  storageCapacity: null,
+  chestType: "none",
+  chestCapacity: null,
   description: "",
   address: "",
   mapView: null,
   commercialMode: "both",
   rentalPrice: null,
-  sellingPrice: null,
+  salePrice: null,
   isOnline: true,
   isAvailable: true,
   photos: [],
 }
 
-// Un bien enregistré, tel que le formulaire le reprend : ses champs, sans ceux de gestion. Un prix à
-// 0 (« non concerné ») redevient un champ vide : s'il se déverrouille, il attend une saisie.
+// Un bien enregistré, tel que le formulaire le reprend : ses champs, sans ceux de gestion. Un prix ou
+// une capacité de coffre à 0 (« non concerné ») redevient un champ vide : s'il se déverrouille, il
+// attend une saisie.
 export function toFormValues({
   id: _id,
   createdAt: _createdAt,
@@ -43,8 +44,9 @@ export function toFormValues({
 }: Property): CreatePropertyDto {
   return {
     ...fields,
+    chestCapacity: fields.chestCapacity || null,
     rentalPrice: fields.rentalPrice || null,
-    sellingPrice: fields.sellingPrice || null,
+    salePrice: fields.salePrice || null,
   }
 }
 

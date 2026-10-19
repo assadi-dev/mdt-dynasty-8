@@ -69,13 +69,20 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes, étapes 1 
   `null` sans repère), mode de commercialisation
   (`rental | sale | both`) et **prix de location et de vente (toujours des nombres : 0 pour le prix que
   le mode ne concerne pas)**, mise en ligne (`isOnline`), disponible (`isAvailable`), photos (au moins
-  une, la première est la couverture). Règles inter-champs : capacité exigée avec un coffre, prix
-  exigé (et supérieur à 0) selon le mode ; ce qui n'a plus de sens (capacité sans coffre, prix hors du
-  mode) est remis à `null` pour la capacité, à **0** pour le prix.
-- **Données simulées** (`mocks/properties.mock.ts`) : ni table, ni service, ni route API pour les
-  biens. Le mock est **le comportement par défaut** ; `NEXT_PUBLIC_USE_PROPERTIES_MOCK=false` envoie
-  les appels vers `/api/v1/property…` (qui n'existent pas encore). C'est l'inverse de `clients`, dont
-  la voie réseau existe. La liste des types suit le même drapeau (sa route existe).
+  une à la création ; feature `property-photos`) et couverture (`coverMediaId`, choisie à part, pas
+  forcément la première photo). Règles inter-champs : capacité exigée avec un coffre, prix exigé (et
+  supérieur à 0) selon le mode ; ce qui n'a plus de sens (capacité sans coffre, prix hors du mode) est
+  remis à **0**, comme la base l'enregistre. **Noms alignés sur la base le 19/10/2026** : `tagline`
+  (accroche), `chestType` / `chestCapacity` (coffre), `salePrice` (prix de vente) ; le mode reste
+  `rental | sale | both`.
+- **Données simulées** (`mocks/properties.mock.ts`) : la table, la feature `properties/`, la feature
+  `property-photos/` et les routes `/api/v1/property…` **existent depuis le 19/10/2026** (voir
+  `table-properties.md`, `photos-des-biens.md`), mais le formulaire reste sur le mock : c'est **le
+  comportement par défaut**, et `NEXT_PUBLIC_USE_PROPERTIES_MOCK=false` enverrait les appels aux routes.
+  Il faut d'abord la feature `storage` (un bien demande au moins une photo, donc des médias envoyés). Le
+  mock imite le service : mêmes schémas de validation, photos avec rang et couverture, la modification
+  ne touche pas aux photos. C'est l'inverse de `clients`, dont la voie réseau est branchée. La liste
+  des types suit le même drapeau (sa route existe).
 - **RBAC** : ressource `property` (`read | create | update | delete`) ajoutée au catalogue,
   **proposition non validée**. Sans `property:create` (ou `property:update`), l'éditeur renvoie vers
   la liste ; « Supprimer » (en modification, hors maquette) est masqué sans `property:delete`.
@@ -178,7 +185,7 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes, étapes 1 
   - **Location et vente** : les deux sont déverrouillés et obligatoires.
 - **Ce qui part en base** : le prix d'un mode non choisi est **0** (`normalize` du schéma), jamais
   `null` ; les deux prix enregistrés sont donc toujours des nombres (`Property.rentalPrice` /
-  `sellingPrice`, `storedPriceField`). Un prix que le mode demande doit être saisi (« Saisissez le prix
+  `salePrice`, `storedPriceField`). Un prix que le mode demande doit être saisi (« Saisissez le prix
   de location. » / « … de vente. ») **et supérieur à 0** (« Le prix doit être supérieur à 0. ») : un 0
   n'est jamais un prix, c'est le « non concerné ».
 - **La saisie d'un prix grisé reste en mémoire** (comme la capacité du coffre) : l'écran montre 0 mais
@@ -187,7 +194,7 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes, étapes 1 
   il attend une saisie. Griser un champ **efface son message d'erreur** (un prix grisé ne compte plus) ;
   le déverrouiller le remontre s'il est toujours invalide.
 - **Schéma** : `commercialMode` et `PROPERTY_COMMERCIAL_MODES` sont rétablis ; `hasRentalPrice(mode)` /
-  `hasSellingPrice(mode)` (exportés) disent quel prix un mode demande, pour le formulaire comme pour
+  `hasSalePrice(mode)` (exportés) disent quel prix un mode demande, pour le formulaire comme pour
   `checkConsistency` et `normalize`. Le champ de prix accepte 0 (`min(0)`) ; c'est `checkConsistency`
   qui le refuse pour un prix demandé. Nouveau booléen **`isOnline`** (visible dans le catalogue, vrai par
   défaut) à côté de `isAvailable` (vrai par défaut).
@@ -254,10 +261,11 @@ l'astérisque 3 px (3). Écarts restants : la carte du formulaire fait 643 px de
 - **Carte** : tuiles et noms de rues encore chargés depuis GitHub (`decisions/carte.md`).
 - **Photos** (étape 4) : dépôt, collage, retrait, réordonnancement ; les envois passeront par Uppy et
   la feature `storage` (URL pré-signées, table `medias`), qui n'existe pas encore.
-- **Feature `properties/`** : table + migration, repositories, service (qui validera `typeId` via
-  `PropertyTypesServicesImpl`), routes `/api/v1/property…`, puis `NEXT_PUBLIC_USE_PROPERTIES_MOCK=false`.
-  Le modèle de la table (noms de colonnes, contraintes, ce qui est reporté, dont les **caractéristiques**)
-  est dans [table-properties.md](table-properties.md).
+- **Brancher le formulaire sur l'API** : `NEXT_PUBLIC_USE_PROPERTIES_MOCK=false`, après la feature
+  `storage`. La table, les features et les routes sont faites ; leur modèle (colonnes, contraintes, ce
+  qui est reporté, dont les **caractéristiques**) est dans [table-properties.md](table-properties.md),
+  les photos dans [photos-des-biens.md](photos-des-biens.md). La migration `0008` est générée mais pas
+  appliquée à la base de dev (`pnpm db:migrate`).
 - **Listes de choix et permissions** : elles appellent `GET /property-types` et
   `GET /property-categories`, qui exigent `property-type:read` et `property-category:read`. Un rôle
   qui a `property:create` sans ces droits verrait des listes vides.

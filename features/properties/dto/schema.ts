@@ -1,15 +1,38 @@
 import { z } from "zod"
 
+import {
+  booleanParam,
+  DEFAULT_ORDER_BY,
+  paginatedSchema,
+  paginationSchema,
+} from "@/core/params"
+import {
+  PropertyPhotoInputSchema,
+  PropertyPhotoSchema,
+} from "@/features/property-photos/dto/schema"
+
 export const PROPERTY_NAME_MAX_LENGTH = 100
 // « Accroche » : la phrase courte qui résume le bien. C'est la colonne `resume` de la V1, dont la
 // règle passe de 250 à 50 caractères (maquette « BO Ajouter un bien V4 », étape 1).
-export const PROPERTY_SUMMARY_MAX_LENGTH = 50
+export const PROPERTY_TAGLINE_MAX_LENGTH = 50
 export const PROPERTY_ADDRESS_MAX_LENGTH = 150
 export const PROPERTY_DESCRIPTION_MAX_LENGTH = 2000
+export const PROPERTY_SEARCH_MAX_LENGTH = 100
+// Plafond d'une suppression multiple : borne la taille de la requête SQL.
+export const DELETE_MANY_PROPERTIES_MAX = 100
+
+// Colonnes sur lesquelles la liste se trie.
+export const PROPERTY_SORT_FIELDS = [
+  "name",
+  "rentalPrice",
+  "salePrice",
+  "createdAt",
+  "updatedAt",
+] as const
 // Prix maximal en dollars : borne la colonne `integer` de la future table.
 export const PROPERTY_PRICE_MAX = 2_000_000_000
 // Capacité maximale du coffre, en kg.
-export const PROPERTY_STORAGE_CAPACITY_MAX = 1_000_000
+export const PROPERTY_CHEST_CAPACITY_MAX = 1_000_000
 // Les coordonnées de jeu tiennent largement dans cette plage (la carte est bien plus petite).
 export const PROPERTY_COORDINATE_MAX = 10_000
 // Les zooms de la carte (tuiles atlas, zooms 1 à 5 : `GTA_MIN_ZOOM` / `GTA_MAX_ZOOM` de la carte).
@@ -21,7 +44,7 @@ export const PROPERTY_MAP_DEFAULT_ZOOM = 4
 
 // Coffre de stockage : pas de coffre, sur demande (selon la négociation), ou avec coffre (capacité
 // en kg définie).
-export const PROPERTY_STORAGE_TYPES = ["none", "onRequest", "chest"] as const
+export const PROPERTY_CHEST_TYPES = ["none", "onRequest", "chest"] as const
 // Mode de commercialisation : location (le loyer seul), vente (le prix de vente seul) ou les deux.
 // Le prix d'un mode non choisi n'a pas de sens : il est enregistré à 0 (« non concerné »).
 export const PROPERTY_COMMERCIAL_MODES = ["rental", "sale", "both"] as const
@@ -32,18 +55,8 @@ export type PropertyCommercialMode = (typeof PROPERTY_COMMERCIAL_MODES)[number]
 // grise le champ du prix qui n'en fait pas partie.
 export const hasRentalPrice = (mode: PropertyCommercialMode | undefined) =>
   mode !== "sale"
-export const hasSellingPrice = (mode: PropertyCommercialMode | undefined) =>
+export const hasSalePrice = (mode: PropertyCommercialMode | undefined) =>
   mode !== "rental"
-
-// Une photo du bien. En simulation, `url` est une adresse locale du navigateur ; avec le stockage,
-// ce sera une clé de la table `medias` (`decisions/medias.md`). La première photo est la couverture.
-export const PropertyPhotoSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  url: z.string(),
-})
-
-export type PropertyPhoto = z.infer<typeof PropertyPhotoSchema>
 
 function textField(missing: string, max: number) {
   return z
@@ -54,6 +67,7 @@ function textField(missing: string, max: number) {
 }
 
 const PRICE_POSITIVE = "Le prix doit être supérieur à 0."
+const CAPACITY_POSITIVE = "La capacité doit être supérieure à 0."
 
 // Un prix saisi : 0 est permis par le champ (c'est le « non concerné » enregistré), mais
 // `checkConsistency` le refuse pour un prix que le mode demande.
@@ -66,6 +80,13 @@ const priceField = z
 
 // Un prix enregistré : toujours un nombre, 0 quand le mode ne le concerne pas.
 const storedPriceField = z.number().int().min(0).max(PROPERTY_PRICE_MAX)
+
+// Une capacité de coffre enregistrée : toujours un nombre, 0 sans coffre ou « sur demande ».
+const storedChestCapacityField = z
+  .number()
+  .int()
+  .min(0)
+  .max(PROPERTY_CHEST_CAPACITY_MAX)
 
 // Une coordonnée du jeu, exactement ce que renvoie la carte (un clic, un centre) ou ce que l'agent
 // tape : **jamais arrondie**.
@@ -139,6 +160,8 @@ const mapViewField = MapViewFormSchema.nullable().transform(
   }
 )
 
+// Les champs d'une ligne `properties`. Les photos n'en font pas partie : elles ont leur feature
+// (`property-photos`), la création les reçoit à part (`createPropertySchema`).
 // Sans valeurs par défaut : `updatePropertySchema` en dérive, et un défaut y écraserait en base un
 // champ que l'appelant n'a pas envoyé. Un champ « nombre » vide est `null` (le champ numérique du
 // formulaire rend `null`, jamais du texte).
@@ -149,17 +172,19 @@ const propertyFields = {
   // Une catégorie de bien (`property_categories`), obligatoire. Absente de la maquette, ajoutée à la
   // demande (`decisions/biens.md`).
   categoryId: z.string().trim().min(1, "Choisissez une catégorie."),
-  summary: textField(
+  tagline: textField(
     "Saisissez l'accroche du bien.",
-    PROPERTY_SUMMARY_MAX_LENGTH
+    PROPERTY_TAGLINE_MAX_LENGTH
   ),
   isFurnished: z.boolean(),
-  storageType: z.enum(PROPERTY_STORAGE_TYPES, "Choisissez un type de coffre."),
-  storageCapacity: z
+  chestType: z.enum(PROPERTY_CHEST_TYPES, "Choisissez un type de coffre."),
+  // 0 est permis par le champ (c'est la capacité enregistrée sans coffre, que la sortie du schéma
+  // rejoue en entrée) ; `checkConsistency` le refuse pour « avec coffre ».
+  chestCapacity: z
     .number("Indiquez la capacité du coffre.")
     .int("Indiquez la capacité du coffre.")
-    .min(1, "La capacité doit être supérieure à 0.")
-    .max(PROPERTY_STORAGE_CAPACITY_MAX, "Capacité trop élevée.")
+    .min(0, CAPACITY_POSITIVE)
+    .max(PROPERTY_CHEST_CAPACITY_MAX, "Capacité trop élevée.")
     .nullable(),
   description: z
     .string()
@@ -181,14 +206,12 @@ const propertyFields = {
     "Choisissez un mode de commercialisation."
   ),
   rentalPrice: priceField,
-  sellingPrice: priceField,
+  salePrice: priceField,
   // Mise en ligne : le bien est visible dans le catalogue public.
   isOnline: z.boolean(),
   // Disponible : on peut l'acheter ou le louer. Désactivé, le bien reste visible dans le catalogue
   // (s'il est en ligne) mais ne peut être ni acheté ni loué.
   isAvailable: z.boolean(),
-  // Étape 4 : photos.
-  photos: z.array(PropertyPhotoSchema).min(1, "Ajoutez au moins une photo."),
 }
 
 type PropertyFields = {
@@ -201,12 +224,16 @@ function checkConsistency(value: PropertyFields, ctx: z.RefinementCtx) {
   const missing = (path: keyof PropertyFields, message: string) =>
     ctx.addIssue({ code: "custom", path: [path], message })
 
-  if (value.storageType === "chest" && value.storageCapacity === null) {
-    missing("storageCapacity", "Indiquez la capacité du coffre.")
+  if (value.chestType === "chest") {
+    if (value.chestCapacity === null) {
+      missing("chestCapacity", "Indiquez la capacité du coffre.")
+    } else if (value.chestCapacity === 0) {
+      missing("chestCapacity", CAPACITY_POSITIVE)
+    }
   }
   // Un prix que le mode demande : saisi, et supérieur à 0 (un négatif est déjà refusé par le champ).
   const requirePrice = (
-    path: "rentalPrice" | "sellingPrice",
+    path: "rentalPrice" | "salePrice",
     price: number | null,
     absent: string
   ) => {
@@ -220,82 +247,127 @@ function checkConsistency(value: PropertyFields, ctx: z.RefinementCtx) {
       "Saisissez le prix de location."
     )
   }
-  if (hasSellingPrice(value.commercialMode)) {
-    requirePrice(
-      "sellingPrice",
-      value.sellingPrice,
-      "Saisissez le prix de vente."
-    )
+  if (hasSalePrice(value.commercialMode)) {
+    requirePrice("salePrice", value.salePrice, "Saisissez le prix de vente.")
   }
 }
 
-// Le bien validé : les deux prix sont des nombres (0 = non concerné).
-type NormalizedProperty = Omit<
-  PropertyFields,
-  "rentalPrice" | "sellingPrice"
+// Le bien validé : les deux prix et la capacité du coffre sont des nombres (0 = non concerné).
+type Normalized<T extends PropertyFields> = Omit<
+  T,
+  "rentalPrice" | "salePrice" | "chestCapacity"
 > & {
   rentalPrice: number
-  sellingPrice: number
+  salePrice: number
+  chestCapacity: number
 }
 
 // Ce que la validation garde : une capacité sans coffre, ou un prix hors du mode choisi, n'a pas de
-// sens (le formulaire peut les garder en mémoire quand on change de choix) : la capacité est remise
-// à `null`, le prix à 0.
-function normalize(value: PropertyFields): NormalizedProperty {
+// sens (le formulaire peut les garder en mémoire quand on change de choix) : ils sont remis à 0, comme
+// la base les enregistre.
+function normalize<T extends PropertyFields>(value: T): Normalized<T> {
   return {
     ...value,
-    storageCapacity:
-      value.storageType === "chest" ? value.storageCapacity : null,
+    chestCapacity: value.chestType === "chest" ? (value.chestCapacity ?? 0) : 0,
     rentalPrice: hasRentalPrice(value.commercialMode)
       ? (value.rentalPrice ?? 0)
       : 0,
-    sellingPrice: hasSellingPrice(value.commercialMode)
-      ? (value.sellingPrice ?? 0)
-      : 0,
+    salePrice: hasSalePrice(value.commercialMode) ? (value.salePrice ?? 0) : 0,
   }
 }
 
-// Le formulaire de l'éditeur (quatre étapes) reprend ce schéma. Les champs facultatifs peuvent
-// manquer ; `CreatePropertyDto` est ce que l'appelant fournit, la valeur validée les a tous.
-export const createPropertySchema = z
-  .object({
-    ...propertyFields,
-    description: propertyFields.description.default(""),
-    isFurnished: propertyFields.isFurnished.default(false),
-    storageType: propertyFields.storageType.default("none"),
-    storageCapacity: propertyFields.storageCapacity.default(null),
-    mapView: propertyFields.mapView.default(null),
-    rentalPrice: propertyFields.rentalPrice.default(null),
-    sellingPrice: propertyFields.sellingPrice.default(null),
-    isOnline: propertyFields.isOnline.default(true),
-    isAvailable: propertyFields.isAvailable.default(true),
+// Les champs facultatifs reçoivent leur défaut : `CreatePropertyDto` est ce que l'appelant fournit,
+// la valeur validée les a tous.
+const propertyObject = z.object({
+  ...propertyFields,
+  description: propertyFields.description.default(""),
+  isFurnished: propertyFields.isFurnished.default(false),
+  chestType: propertyFields.chestType.default("none"),
+  chestCapacity: propertyFields.chestCapacity.default(null),
+  mapView: propertyFields.mapView.default(null),
+  rentalPrice: propertyFields.rentalPrice.default(null),
+  salePrice: propertyFields.salePrice.default(null),
+  isOnline: propertyFields.isOnline.default(true),
+  isAvailable: propertyFields.isAvailable.default(true),
+})
+
+// Les données d'un bien, hors photos, règles inter-champs comprises : ce que le service revalide sur le
+// bien entier quand une modification partielle est appliquée.
+export const propertyDataSchema = propertyObject
+  .superRefine(checkConsistency)
+  .transform(normalize)
+
+export type PropertyDataDto = z.input<typeof propertyDataSchema>
+export type PropertyData = z.output<typeof propertyDataSchema>
+
+// La création : les données du bien, plus ses photos (au moins une) et sa couverture. Le formulaire de
+// l'éditeur (quatre étapes) reprend ce schéma. `photos` : les médias que l'envoi a créés (leur id) ;
+// `coverMediaId` : celle qui sert de couverture, la première par défaut. La modification, elle, ne
+// touche pas aux photos : elles se gèrent par la feature `property-photos`.
+export const createPropertySchema = propertyObject
+  .extend({
+    photos: z
+      .array(PropertyPhotoInputSchema)
+      .min(1, "Ajoutez au moins une photo."),
+    coverMediaId: z.string().trim().min(1).nullish(),
   })
   .superRefine(checkConsistency)
+  .superRefine((value, ctx) => {
+    if (
+      value.coverMediaId &&
+      !value.photos.some((photo) => photo.id === value.coverMediaId)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["coverMediaId"],
+        message: "La couverture doit être l'une des photos du bien.",
+      })
+    }
+  })
   .transform(normalize)
 
 export type CreatePropertyDto = z.input<typeof createPropertySchema>
 // La valeur validée : tous les champs présents, normalisés.
 export type CreateProperty = z.output<typeof createPropertySchema>
 
-// Bien tel qu'il circule dans l'app. Seuls les DTO d'entrée ont leur validation pour l'instant :
-// la table, les repositories et le service viennent après l'éditeur (cf. `decisions/biens.md`).
-// Les dates arrivent en texte ISO quand le front lit l'API : `coerce` les relit en `Date`.
+// Bien tel qu'il circule dans l'app. Les dates arrivent en texte ISO quand le front lit l'API :
+// `coerce` les relit en `Date`. `photos` vient de la feature `property-photos` ; `coverMediaId` est
+// l'id du média de la couverture (`null` sans photo).
 export const PropertySchema = z.object({
   id: z.string(),
   ...propertyFields,
+  chestCapacity: storedChestCapacityField,
   rentalPrice: storedPriceField,
-  sellingPrice: storedPriceField,
+  salePrice: storedPriceField,
+  coverMediaId: z.string().nullable(),
+  photos: z.array(PropertyPhotoSchema),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),
 })
 
 export type Property = z.infer<typeof PropertySchema>
 
+// Réponses de l'API que le front valide : la page de biens de `GET /properties` et le résultat
+// de la suppression multiple.
+export const PropertyCollectionSchema = paginatedSchema(PropertySchema)
+
+// Action sur plusieurs biens (suppression), bien par bien : les ids traités, et pour chaque échec son
+// id et sa raison (un message écrit pour l'utilisateur).
+export const ManyPropertiesResultSchema = z.object({
+  success: z.array(z.string()),
+  fail: z.array(z.object({ id: z.string(), reason: z.string() })),
+})
+
+export type ManyPropertiesResult = z.infer<typeof ManyPropertiesResultSchema>
+
+export const DeleteManyPropertiesResultSchema = ManyPropertiesResultSchema
+export type DeleteManyPropertiesResult = ManyPropertiesResult
+
 export const propertyIdSchema = z.string().trim().min(1, "Bien introuvable.")
 
 // Modification partielle : seuls les champs envoyés changent. Au moins un est exigé. Les règles
 // qui lient plusieurs champs se revérifient sur le bien entier, une fois la modification
-// appliquée (le service, ou le mock, repasse par `createPropertySchema`).
+// appliquée (le service, ou le mock, repasse par `propertyDataSchema`). Pas de photos ici.
 export const updatePropertySchema = z
   .object(propertyFields)
   .partial()
@@ -306,3 +378,36 @@ export const updatePropertySchema = z
 
 export type UpdatePropertyDto = z.input<typeof updatePropertySchema>
 export type UpdateProperty = z.output<typeof updatePropertySchema>
+
+// Recherche : chaque mot doit se retrouver dans le nom, l'accroche ou l'adresse.
+export const listPropertiesSchema = paginationSchema.extend({
+  search: z.string().trim().max(PROPERTY_SEARCH_MAX_LENGTH).default(""),
+  typeId: z.string().trim().min(1, "Type de propriété invalide.").optional(),
+  categoryId: z.string().trim().min(1, "Catégorie invalide.").optional(),
+  commercialMode: z
+    .enum(PROPERTY_COMMERCIAL_MODES, "Mode de commercialisation invalide.")
+    .optional(),
+  isOnline: booleanParam("Filtre « en ligne » invalide.").optional(),
+  isAvailable: booleanParam("Filtre « disponible » invalide.").optional(),
+  orderBy: z.enum(PROPERTY_SORT_FIELDS).default(DEFAULT_ORDER_BY),
+})
+
+// Ce que l'appelant fournit (tout est facultatif) ; `ListPropertiesQuery` est la valeur validée,
+// défauts appliqués, que les repositories reçoivent.
+export type ListPropertiesDto = z.input<typeof listPropertiesSchema>
+export type ListPropertiesQuery = z.infer<typeof listPropertiesSchema>
+
+// La sélection d'une suppression multiple : 1 à `DELETE_MANY_PROPERTIES_MAX` identifiants.
+export const deleteManyPropertiesSchema = z.object({
+  ids: z
+    .array(propertyIdSchema)
+    .min(1, "Sélectionnez au moins un bien.")
+    .max(
+      DELETE_MANY_PROPERTIES_MAX,
+      `Pas plus de ${DELETE_MANY_PROPERTIES_MAX} biens à la fois.`
+    )
+    // Un identifiant coché deux fois ne compte qu'une fois.
+    .transform((ids) => [...new Set(ids)]),
+})
+
+export type DeleteManyPropertiesDto = z.input<typeof deleteManyPropertiesSchema>

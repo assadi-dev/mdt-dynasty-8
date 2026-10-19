@@ -142,7 +142,7 @@ describe("PropertyStepCommercial : les prix", () => {
   })
 
   test("« Vente » grise le prix de location, qui montre 0 et n'est plus obligatoire", () => {
-    render(<Harness values={{ commercialMode: "sale", sellingPrice: 30000 }} />)
+    render(<Harness values={{ commercialMode: "sale", salePrice: 30000 }} />)
 
     expect(rental()).toBeDisabled()
     expect(rental()).toHaveValue("0")
@@ -194,7 +194,7 @@ describe("PropertyStepCommercial : les prix", () => {
   })
 
   test("les prix du bien sont repris dans les champs", () => {
-    render(<Harness values={{ rentalPrice: 250, sellingPrice: 30000 }} />)
+    render(<Harness values={{ rentalPrice: 250, salePrice: 30000 }} />)
 
     expect(rental()).toHaveValue("250")
     expect(selling().getAttribute("value")).toMatch(/^30\D?000$/)
@@ -207,7 +207,7 @@ describe("PropertyStepCommercial : les prix", () => {
     type(selling(), "30000")
 
     await waitFor(() =>
-      expect(values()).toMatchObject({ rentalPrice: 250, sellingPrice: 30000 })
+      expect(values()).toMatchObject({ rentalPrice: 250, salePrice: 30000 })
     )
   })
 })
@@ -257,7 +257,7 @@ describe("PropertyStepCommercial : la validation", () => {
   })
 
   test("« Vente » : le prix de location grisé n'est pas demandé, l'étape passe avec le prix de vente seul", async () => {
-    render(<Harness values={{ commercialMode: "sale", sellingPrice: 30000 }} />)
+    render(<Harness values={{ commercialMode: "sale", salePrice: 30000 }} />)
 
     validate()
 
@@ -316,7 +316,7 @@ describe("PropertyStepCommercial : la validation", () => {
   })
 
   test("un prix nul ou démesuré est ramené à la borne par le champ (le schéma refuse un 0)", async () => {
-    render(<Harness values={{ rentalPrice: 250, sellingPrice: 30000 }} />)
+    render(<Harness values={{ rentalPrice: 250, salePrice: 30000 }} />)
 
     type(rental(), "0")
     type(selling(), "9999999999")
@@ -324,7 +324,7 @@ describe("PropertyStepCommercial : la validation", () => {
     await waitFor(() =>
       expect(values()).toMatchObject({
         rentalPrice: 1,
-        sellingPrice: 2_000_000_000,
+        salePrice: 2_000_000_000,
       })
     )
   })
@@ -377,7 +377,7 @@ describe("PropertyStepCommercial : la mise en ligne", () => {
       <Harness
         values={{
           rentalPrice: 250,
-          sellingPrice: 30000,
+          salePrice: 30000,
           isOnline: false,
           isAvailable: false,
         }}

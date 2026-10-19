@@ -4,7 +4,7 @@ import { describe, expect, test } from "vitest"
 import {
   createPropertySchema,
   hasRentalPrice,
-  hasSellingPrice,
+  hasSalePrice,
   PROPERTY_ADDRESS_MAX_LENGTH,
   PROPERTY_COMMERCIAL_MODES,
   PROPERTY_COORDINATE_MAX,
@@ -12,8 +12,8 @@ import {
   PROPERTY_DESCRIPTION_MAX_LENGTH,
   PROPERTY_NAME_MAX_LENGTH,
   PROPERTY_PRICE_MAX,
-  PROPERTY_STORAGE_CAPACITY_MAX,
-  PROPERTY_SUMMARY_MAX_LENGTH,
+  PROPERTY_CHEST_CAPACITY_MAX,
+  PROPERTY_TAGLINE_MAX_LENGTH,
   propertyIdSchema,
   updatePropertySchema,
   type CreatePropertyDto,
@@ -26,11 +26,11 @@ const VALID: CreatePropertyDto = {
   name: "Villa Vespucci Beach",
   typeId: "type-1",
   categoryId: "category-1",
-  summary: "Villa pieds dans l'eau, vue sur la baie",
+  tagline: "Villa pieds dans l'eau, vue sur la baie",
   address: "4 Vespucci Boulevard, Del Perro",
   commercialMode: "both",
   rentalPrice: 250,
-  sellingPrice: 30000,
+  salePrice: 30000,
   photos: [PHOTO],
 }
 
@@ -65,8 +65,8 @@ describe("createPropertySchema", () => {
       ...VALID,
       description: "",
       isFurnished: false,
-      storageType: "none",
-      storageCapacity: null,
+      chestType: "none",
+      chestCapacity: 0,
       mapView: null,
       isOnline: true,
       isAvailable: true,
@@ -90,7 +90,7 @@ describe("createPropertySchema", () => {
     const parsed = createPropertySchema.parse(
       withFields({
         name: "  Villa  ",
-        summary: " Vue mer ",
+        tagline: " Vue mer ",
         address: " 1 rue de la Paix ",
         description: " Belle vue ",
       })
@@ -98,7 +98,7 @@ describe("createPropertySchema", () => {
 
     expect(parsed).toMatchObject({
       name: "Villa",
-      summary: "Vue mer",
+      tagline: "Vue mer",
       address: "1 rue de la Paix",
       description: "Belle vue",
     })
@@ -108,7 +108,7 @@ describe("createPropertySchema", () => {
     ["name", "   ", "Saisissez le nom du bien."],
     ["typeId", "", "Choisissez un type de propriété."],
     ["categoryId", "  ", "Choisissez une catégorie."],
-    ["summary", "", "Saisissez l'accroche du bien."],
+    ["tagline", "", "Saisissez l'accroche du bien."],
     ["address", "", "Saisissez l'adresse du bien."],
     ["photos", [], "Ajoutez au moins une photo."],
   ])("refuse %s vide", (field, value, message) => {
@@ -118,7 +118,7 @@ describe("createPropertySchema", () => {
   test("refuse les textes trop longs", () => {
     for (const [field, max] of [
       ["name", PROPERTY_NAME_MAX_LENGTH],
-      ["summary", PROPERTY_SUMMARY_MAX_LENGTH],
+      ["tagline", PROPERTY_TAGLINE_MAX_LENGTH],
       ["address", PROPERTY_ADDRESS_MAX_LENGTH],
       ["description", PROPERTY_DESCRIPTION_MAX_LENGTH],
     ] as const) {
@@ -132,14 +132,14 @@ describe("createPropertySchema", () => {
   })
 
   test("l'accroche tient en 50 caractères (la V1 en admettait 250)", () => {
-    expect(PROPERTY_SUMMARY_MAX_LENGTH).toBe(50)
+    expect(PROPERTY_TAGLINE_MAX_LENGTH).toBe(50)
   })
 
   describe("coffre de stockage", () => {
     test("« avec coffre » exige une capacité, portée par le champ capacité", () => {
       const errors = errorsOf(
-        withFields({ storageType: "chest", storageCapacity: null }),
-        "storageCapacity"
+        withFields({ chestType: "chest", chestCapacity: null }),
+        "chestCapacity"
       )
 
       expect(errors).toEqual(["Indiquez la capacité du coffre."])
@@ -147,48 +147,51 @@ describe("createPropertySchema", () => {
 
     test("accepte « avec coffre » et sa capacité", () => {
       const parsed = createPropertySchema.parse(
-        withFields({ storageType: "chest", storageCapacity: 250 })
+        withFields({ chestType: "chest", chestCapacity: 250 })
       )
 
       expect(parsed).toMatchObject({
-        storageType: "chest",
-        storageCapacity: 250,
+        chestType: "chest",
+        chestCapacity: 250,
       })
     })
 
     test.each(["none", "onRequest"] as const)(
-      "une capacité restée en mémoire est écartée avec « %s »",
-      (storageType) => {
+      "une capacité restée en mémoire est remise à 0 avec « %s »",
+      (chestType) => {
         const parsed = createPropertySchema.parse(
-          withFields({ storageType, storageCapacity: 250 })
+          withFields({ chestType, chestCapacity: 250 })
         )
 
-        expect(parsed.storageCapacity).toBeNull()
+        expect(parsed.chestCapacity).toBe(0)
       }
     )
 
+    test("sans coffre, une capacité vide ou à 0 est acceptée et enregistrée à 0", () => {
+      for (const chestCapacity of [null, 0]) {
+        expect(
+          createPropertySchema.parse(withFields({ chestCapacity }))
+            .chestCapacity
+        ).toBe(0)
+      }
+    })
+
     test("refuse une capacité nulle, décimale ou démesurée", () => {
-      const chest = { storageType: "chest" }
+      const chest = { chestType: "chest" }
 
       expect(
-        errorsOf(
-          withFields({ ...chest, storageCapacity: 0 }),
-          "storageCapacity"
-        )
+        errorsOf(withFields({ ...chest, chestCapacity: 0 }), "chestCapacity")
       ).toEqual(["La capacité doit être supérieure à 0."])
       expect(
-        errorsOf(
-          withFields({ ...chest, storageCapacity: 1.5 }),
-          "storageCapacity"
-        )
+        errorsOf(withFields({ ...chest, chestCapacity: 1.5 }), "chestCapacity")
       ).toEqual(["Indiquez la capacité du coffre."])
       expect(
         errorsOf(
           withFields({
             ...chest,
-            storageCapacity: PROPERTY_STORAGE_CAPACITY_MAX + 1,
+            chestCapacity: PROPERTY_CHEST_CAPACITY_MAX + 1,
           }),
-          "storageCapacity"
+          "chestCapacity"
         )
       ).toEqual(["Capacité trop élevée."])
     })
@@ -199,13 +202,13 @@ describe("createPropertySchema", () => {
       const value = withFields({
         commercialMode: "both",
         rentalPrice: null,
-        sellingPrice: null,
+        salePrice: null,
       })
 
       expect(errorsOf(value, "rentalPrice")).toEqual([
         "Saisissez le prix de location.",
       ])
-      expect(errorsOf(value, "sellingPrice")).toEqual([
+      expect(errorsOf(value, "salePrice")).toEqual([
         "Saisissez le prix de vente.",
       ])
     })
@@ -215,11 +218,11 @@ describe("createPropertySchema", () => {
         withFields({
           commercialMode: "rental",
           rentalPrice: 250,
-          sellingPrice: 30000,
+          salePrice: 30000,
         })
       )
 
-      expect(parsed).toMatchObject({ rentalPrice: 250, sellingPrice: 0 })
+      expect(parsed).toMatchObject({ rentalPrice: 250, salePrice: 0 })
     })
 
     test("« vente » ne demande que le prix de vente : le loyer part à 0", () => {
@@ -227,33 +230,33 @@ describe("createPropertySchema", () => {
         withFields({
           commercialMode: "sale",
           rentalPrice: 250,
-          sellingPrice: 30000,
+          salePrice: 30000,
         })
       )
 
-      expect(parsed).toMatchObject({ rentalPrice: 0, sellingPrice: 30000 })
+      expect(parsed).toMatchObject({ rentalPrice: 0, salePrice: 30000 })
     })
 
     test("un prix hors du mode n'est pas exigé : absent ou vide, il part à 0", () => {
       const sale = createPropertySchema.parse(
         withFields({ commercialMode: "sale", rentalPrice: null })
       )
-      expect(sale).toMatchObject({ rentalPrice: 0, sellingPrice: 30000 })
+      expect(sale).toMatchObject({ rentalPrice: 0, salePrice: 30000 })
 
       const rental = createPropertySchema.parse(
         withFields({
           commercialMode: "rental",
           rentalPrice: 90,
-          sellingPrice: null,
+          salePrice: null,
         })
       )
-      expect(rental).toMatchObject({ rentalPrice: 90, sellingPrice: 0 })
+      expect(rental).toMatchObject({ rentalPrice: 90, salePrice: 0 })
 
       // Le prix que le mode demande, lui, reste exigé.
       expect(
         errorsOf(
-          withFields({ commercialMode: "sale", sellingPrice: null }),
-          "sellingPrice"
+          withFields({ commercialMode: "sale", salePrice: null }),
+          "salePrice"
         )
       ).toEqual(["Saisissez le prix de vente."])
       expect(
@@ -265,7 +268,7 @@ describe("createPropertySchema", () => {
     })
 
     test("les deux prix enregistrés sont toujours des nombres, 0 pour « non concerné »", () => {
-      for (const [commercialMode, rentalPrice, sellingPrice] of [
+      for (const [commercialMode, rentalPrice, salePrice] of [
         ["rental", 250, 0],
         ["sale", 0, 30000],
         ["both", 250, 30000],
@@ -275,7 +278,7 @@ describe("createPropertySchema", () => {
         )
 
         expect(parsed.rentalPrice).toBe(rentalPrice)
-        expect(parsed.sellingPrice).toBe(sellingPrice)
+        expect(parsed.salePrice).toBe(salePrice)
       }
     })
 
@@ -288,8 +291,8 @@ describe("createPropertySchema", () => {
       ).toEqual(["Le prix doit être supérieur à 0."])
       expect(
         errorsOf(
-          withFields({ commercialMode: "rental", sellingPrice: 0 }),
-          "sellingPrice"
+          withFields({ commercialMode: "rental", salePrice: 0 }),
+          "salePrice"
         )
       ).toEqual([])
       expect(
@@ -310,9 +313,9 @@ describe("createPropertySchema", () => {
       expect(
         errorsOf(withFields({ rentalPrice: price }), "rentalPrice")
       ).toEqual([message])
-      expect(
-        errorsOf(withFields({ sellingPrice: price }), "sellingPrice")
-      ).toEqual([message])
+      expect(errorsOf(withFields({ salePrice: price }), "salePrice")).toEqual([
+        message,
+      ])
     })
 
     test("accepte le prix maximal", () => {
@@ -330,12 +333,12 @@ describe("createPropertySchema", () => {
       ).toEqual(["Choisissez un mode de commercialisation."])
     })
 
-    test("hasRentalPrice et hasSellingPrice disent quel prix le mode demande", () => {
+    test("hasRentalPrice et hasSalePrice disent quel prix le mode demande", () => {
       expect(
         PROPERTY_COMMERCIAL_MODES.map((mode) => [
           mode,
           hasRentalPrice(mode),
-          hasSellingPrice(mode),
+          hasSalePrice(mode),
         ])
       ).toEqual([
         ["rental", true, false],
@@ -510,10 +513,10 @@ describe("createPropertySchema", () => {
     const result = createPropertySchema.safeParse(
       withFields({
         name: "",
-        storageType: "chest",
-        storageCapacity: null,
+        chestType: "chest",
+        chestCapacity: null,
         rentalPrice: null,
-        sellingPrice: null,
+        salePrice: null,
       })
     )
 
@@ -521,9 +524,9 @@ describe("createPropertySchema", () => {
     expect(result.error?.issues.map((issue) => issue.path[0])).toEqual(
       expect.arrayContaining([
         "name",
-        "storageCapacity",
+        "chestCapacity",
         "rentalPrice",
-        "sellingPrice",
+        "salePrice",
       ])
     )
   })
@@ -532,8 +535,8 @@ describe("createPropertySchema", () => {
     const parsed = createPropertySchema.parse({
       ...VALID,
       isFurnished: true,
-      storageType: "chest",
-      storageCapacity: 250,
+      chestType: "chest",
+      chestCapacity: 250,
       description: "Villa contemporaine.",
       mapView: {
         x: -1265.42,
@@ -542,7 +545,7 @@ describe("createPropertySchema", () => {
         zoom: 4,
       },
       rentalPrice: 250,
-      sellingPrice: 30000,
+      salePrice: 30000,
       isOnline: true,
       isAvailable: false,
     })
@@ -550,9 +553,9 @@ describe("createPropertySchema", () => {
     expect(parsed).toMatchObject({
       isFurnished: true,
       mapView: { x: -1265.42, y: -812.77, zoom: 4 },
-      storageCapacity: 250,
+      chestCapacity: 250,
       rentalPrice: 250,
-      sellingPrice: 30000,
+      salePrice: 30000,
       isOnline: true,
       isAvailable: false,
     })

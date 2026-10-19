@@ -19,7 +19,7 @@ const NEW_PROPERTY: CreatePropertyDto = {
   name: "Studio Del Perro",
   typeId: mockTypeId(0),
   categoryId: mockCategoryId(0),
-  summary: "Studio avec vue sur la plage",
+  tagline: "Studio avec vue sur la plage",
   address: "12 Del Perro Beach, Del Perro",
   commercialMode: "rental",
   rentalPrice: 180,
@@ -57,7 +57,7 @@ describe("PropertiesMock", () => {
   test("create valide, pose les défauts et enregistre à 0 le prix hors du mode", async () => {
     const created = await PropertiesMock.create({
       ...NEW_PROPERTY,
-      sellingPrice: 5000,
+      salePrice: 5000,
     })
 
     expect(created).toMatchObject({
@@ -65,9 +65,9 @@ describe("PropertiesMock", () => {
       categoryId: mockCategoryId(0),
       commercialMode: "rental",
       rentalPrice: 180,
-      sellingPrice: 0,
+      salePrice: 0,
       isFurnished: false,
-      storageType: "none",
+      chestType: "none",
       isOnline: true,
       isAvailable: true,
     })
@@ -88,7 +88,7 @@ describe("PropertiesMock", () => {
       PropertiesMock.create({
         ...NEW_PROPERTY,
         commercialMode: "both",
-        sellingPrice: null,
+        salePrice: null,
       })
     ).rejects.toBeInstanceOf(ValidationError)
     await expect(
@@ -100,12 +100,12 @@ describe("PropertiesMock", () => {
     expect(await PropertiesMock.get(LOFT)).toMatchObject({
       commercialMode: "sale",
       rentalPrice: 0,
-      sellingPrice: 450000,
+      salePrice: 450000,
     })
     expect(await PropertiesMock.get("mock-property-003")).toMatchObject({
       commercialMode: "rental",
       rentalPrice: 90,
-      sellingPrice: 0,
+      salePrice: 0,
     })
   })
 
@@ -171,7 +171,7 @@ describe("PropertiesMock", () => {
       commercialMode: "both",
       rentalPrice: 120,
     })
-    expect(updated).toMatchObject({ rentalPrice: 120, sellingPrice: 450000 })
+    expect(updated).toMatchObject({ rentalPrice: 120, salePrice: 450000 })
   })
 
   test("update : passer en « vente » remet le loyer à 0", async () => {
@@ -182,7 +182,7 @@ describe("PropertiesMock", () => {
     expect(updated).toMatchObject({
       commercialMode: "sale",
       rentalPrice: 0,
-      sellingPrice: 30000,
+      salePrice: 30000,
     })
   })
 

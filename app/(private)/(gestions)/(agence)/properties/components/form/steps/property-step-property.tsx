@@ -21,9 +21,9 @@ import { Button } from "@/components/ui/button"
 import { PROPERTY } from "@/constants/property"
 import {
   PROPERTY_NAME_MAX_LENGTH,
-  PROPERTY_STORAGE_CAPACITY_MAX,
-  PROPERTY_STORAGE_TYPES,
-  PROPERTY_SUMMARY_MAX_LENGTH,
+  PROPERTY_CHEST_CAPACITY_MAX,
+  PROPERTY_CHEST_TYPES,
+  PROPERTY_TAGLINE_MAX_LENGTH,
   type CreatePropertyDto,
 } from "@/features/properties/dto/schema"
 import { EASE_OUT } from "@/lib/animation"
@@ -32,9 +32,9 @@ import type { PropertyStepProps } from "../../../types/property-step"
 import { PropertyDescriptionEditor } from "./property-description-editor"
 import { StepDivider, StepSectionTitle } from "./step-parts"
 
-const STORAGE_OPTIONS = PROPERTY_STORAGE_TYPES.map((value) => ({
+const CHEST_OPTIONS = PROPERTY_CHEST_TYPES.map((value) => ({
   value,
-  ...PROPERTY.form.storageOptions[value],
+  ...PROPERTY.form.chestOptions[value],
 }))
 
 // La bande or sous les cartes du coffre : elle n'existe que pour « Avec coffre » (rien n'est
@@ -54,7 +54,7 @@ function CapacityStrip({ control }: { control: Control<CreatePropertyDto> }) {
     >
       <Controller
         control={control}
-        name="storageCapacity"
+        name="chestCapacity"
         render={({ field, fieldState }) => {
           const message = fieldState.error?.message
           return (
@@ -68,7 +68,7 @@ function CapacityStrip({ control }: { control: Control<CreatePropertyDto> }) {
                   htmlFor={id}
                   className="flex-1 text-[12.5px] font-medium text-lux-cream"
                 >
-                  {PROPERTY.form.storageCapacity}
+                  {PROPERTY.form.chestCapacity}
                 </label>
                 <div className="w-[110px] shrink-0">
                   <NumberInput
@@ -78,9 +78,9 @@ function CapacityStrip({ control }: { control: Control<CreatePropertyDto> }) {
                     onValueChange={field.onChange}
                     onBlur={field.onBlur}
                     min={1}
-                    max={PROPERTY_STORAGE_CAPACITY_MAX}
+                    max={PROPERTY_CHEST_CAPACITY_MAX}
                     format={{ maximumFractionDigits: 0 }}
-                    suffix={PROPERTY.form.storageCapacityUnit}
+                    suffix={PROPERTY.form.chestCapacityUnit}
                     invalid={!!message}
                     aria-describedby={message ? errorId : undefined}
                     className="h-[34px] rounded-lg border-lux-gold bg-lux-ink px-2.5 focus-within:border-lux-gold focus-within:shadow-lux-focus focus-within:ring-0 data-[invalid]:border-lux-alert-soft data-[invalid]:ring-0"
@@ -114,8 +114,8 @@ export function PropertyStepProperty({
   isOptionsError,
   onRetryOptions,
 }: PropertyStepProps) {
-  const summary = useWatch({ control, name: "summary" }) ?? ""
-  const storageType = useWatch({ control, name: "storageType" })
+  const tagline = useWatch({ control, name: "tagline" }) ?? ""
+  const chestType = useWatch({ control, name: "chestType" })
 
   return (
     <div className="flex flex-col gap-4.5">
@@ -176,17 +176,17 @@ export function PropertyStepProperty({
 
       <InputField
         control={control}
-        name="summary"
-        label={PROPERTY.form.summary}
+        name="tagline"
+        label={PROPERTY.form.tagline}
         required
-        maxLength={PROPERTY_SUMMARY_MAX_LENGTH}
+        maxLength={PROPERTY_TAGLINE_MAX_LENGTH}
         autoComplete="off"
         labelAddon={
           <span className="text-[11px] leading-[13px] font-medium text-lux-muted">
-            {summary.length} / {PROPERTY_SUMMARY_MAX_LENGTH}
+            {tagline.length} / {PROPERTY_TAGLINE_MAX_LENGTH}
           </span>
         }
-        hint={`${PROPERTY.form.summaryHint} · ${PROPERTY_SUMMARY_MAX_LENGTH} ${PROPERTY.form.charactersMax}`}
+        hint={`${PROPERTY.form.taglineHint} · ${PROPERTY_TAGLINE_MAX_LENGTH} ${PROPERTY.form.charactersMax}`}
         {...BO_FIELD}
       />
 
@@ -204,13 +204,13 @@ export function PropertyStepProperty({
       <div className="flex flex-col gap-2.5">
         <ChoiceCardsField
           control={control}
-          name="storageType"
-          label={PROPERTY.form.storage}
-          options={STORAGE_OPTIONS}
+          name="chestType"
+          label={PROPERTY.form.chest}
+          options={CHEST_OPTIONS}
           {...BO_CHOICE}
         />
         <AnimatePresence initial={false}>
-          {storageType === "chest" ? (
+          {chestType === "chest" ? (
             <CapacityStrip key="capacity" control={control} />
           ) : null}
         </AnimatePresence>

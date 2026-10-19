@@ -7,9 +7,12 @@ import {
   updatePropertySchema,
   type CreatePropertyDto,
   type Property,
-  type PropertyPhoto,
   type UpdatePropertyDto,
 } from "@/features/properties/dto/schema"
+import type {
+  PropertyPhoto,
+  PropertyPhotoInput,
+} from "@/features/property-photos/dto/schema"
 import { ValidationError } from "@/lib/errors"
 
 import {
@@ -34,13 +37,47 @@ const LATENCY_MS = process.env.NODE_ENV === "test" ? 0 : 350
 
 const NOT_FOUND = "Bien introuvable."
 
-// Une photo fictive : un dégradé en SVG, sans fichier à servir.
-function mockPhoto(id: string, name: string, hue: number): PropertyPhoto {
+// Une photo fictive, telle que le formulaire l'envoie (l'id du média, son nom, un aperçu) : un dégradé
+// en SVG, sans fichier à servir.
+function mockPhoto(id: string, name: string, hue: number): PropertyPhotoInput {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${hue} 55% 38%)"/><stop offset="1" stop-color="hsl(${(hue + 40) % 360} 60% 14%)"/></linearGradient></defs><rect width="640" height="360" fill="url(#g)"/></svg>`
   return {
     id,
     name,
     url: `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`,
+  }
+}
+
+// Les photos d'un bien, telles que la feature `property-photos` les rend : un rang, et la couverture
+// (celle qu'on a choisie, la première par défaut). Elles viennent de la création : la modification ne
+// les touche pas, comme avec l'API.
+function toPhotos(
+  inputs: PropertyPhotoInput[],
+  coverMediaId: string
+): PropertyPhoto[] {
+  return inputs.map((photo, index) => ({
+    id: photo.id,
+    name: photo.name ?? photo.id,
+    position: index + 1,
+    isCover: photo.id === coverMediaId,
+    url: photo.url,
+  }))
+}
+
+// Le bien tel que le service le rend, d'après les données validées d'une création.
+function toProperty(
+  id: string,
+  { photos, coverMediaId, ...fields }: ReturnType<typeof validateCreate>,
+  now: Date
+): Property {
+  const cover = coverMediaId ?? photos[0].id
+  return {
+    id,
+    ...fields,
+    coverMediaId: cover,
+    photos: toPhotos(photos, cover),
+    createdAt: now,
+    updatedAt: now,
   }
 }
 
@@ -51,10 +88,10 @@ const SEED: SeedProperty[] = [
     name: "Villa Vespucci Beach",
     typeId: mockTypeId(0),
     categoryId: mockCategoryId(2),
-    summary: "Villa pieds dans l'eau, vue sur la baie",
+    tagline: "Villa pieds dans l'eau, vue sur la baie",
     isFurnished: true,
-    storageType: "chest",
-    storageCapacity: 250,
+    chestType: "chest",
+    chestCapacity: 250,
     description:
       "Villa contemporaine les pieds dans l'eau, grande terrasse et accès direct à la plage.",
     address: "4 Vespucci Boulevard, Del Perro",
@@ -67,7 +104,7 @@ const SEED: SeedProperty[] = [
     },
     commercialMode: "both",
     rentalPrice: 250,
-    sellingPrice: 30000,
+    salePrice: 30000,
     isOnline: true,
     isAvailable: true,
     photos: [
@@ -80,16 +117,16 @@ const SEED: SeedProperty[] = [
     name: "Loft Vinewood Hills",
     typeId: mockTypeId(0),
     categoryId: mockCategoryId(0),
-    summary: "Grand loft lumineux sur les collines",
+    tagline: "Grand loft lumineux sur les collines",
     isFurnished: false,
-    storageType: "onRequest",
-    storageCapacity: null,
+    chestType: "onRequest",
+    chestCapacity: null,
     description:
       "Plateau ouvert de 120 m², baies vitrées, vue sur les collines.",
     address: "3677 Whispymound Drive, Vinewood",
     mapView: { x: -174.5, y: 502.1, center: [-174.5, 502.1], zoom: 4 },
     commercialMode: "sale",
-    sellingPrice: 450000,
+    salePrice: 450000,
     isOnline: true,
     isAvailable: true,
     photos: [mockPhoto("mock-photo-004", "loft.jpg", 280)],
@@ -98,10 +135,10 @@ const SEED: SeedProperty[] = [
     name: "Garage Strawberry",
     typeId: mockTypeId(1),
     categoryId: mockCategoryId(1),
-    summary: "Garage double près de l'avenue",
+    tagline: "Garage double près de l'avenue",
     isFurnished: false,
-    storageType: "none",
-    storageCapacity: null,
+    chestType: "none",
+    chestCapacity: null,
     description: "",
     address: "1120 Strawberry Avenue, Strawberry",
     commercialMode: "rental",
@@ -114,16 +151,16 @@ const SEED: SeedProperty[] = [
     name: "Bureau Downtown",
     typeId: mockTypeId(9),
     categoryId: mockCategoryId(1),
-    summary: "Plateau de bureaux au cœur de Downtown",
+    tagline: "Plateau de bureaux au cœur de Downtown",
     isFurnished: true,
-    storageType: "onRequest",
-    storageCapacity: null,
+    chestType: "onRequest",
+    chestCapacity: null,
     description: "",
     address: "412 Eclipse Boulevard, Downtown",
     mapView: { x: 98.3, y: -211.9, center: [98.3, -211.9], zoom: 4 },
     commercialMode: "both",
     rentalPrice: 320,
-    sellingPrice: 120000,
+    salePrice: 120000,
     isOnline: true,
     isAvailable: true,
     photos: [mockPhoto("mock-photo-006", "bureau.jpg", 210)],
@@ -132,15 +169,15 @@ const SEED: SeedProperty[] = [
     name: "Maison Grapeseed",
     typeId: mockTypeId(7),
     categoryId: mockCategoryId(0),
-    summary: "Petite maison de campagne à rénover",
+    tagline: "Petite maison de campagne à rénover",
     isFurnished: false,
-    storageType: "none",
-    storageCapacity: null,
+    chestType: "none",
+    chestCapacity: null,
     description: "",
     address: "18 Grapeseed Main Street, Grapeseed",
     mapView: { x: 1702.6, y: 4818.2, center: [1702.6, 4818.2], zoom: 4 },
     commercialMode: "sale",
-    sellingPrice: 210000,
+    salePrice: 210000,
     isOnline: false,
     isAvailable: false,
     photos: [mockPhoto("mock-photo-007", "maison.jpg", 80)],
@@ -157,18 +194,16 @@ function unwrap<T>(result: z.ZodSafeParseResult<T>) {
   return result.data
 }
 
+const validateCreate = (dto: CreatePropertyDto) =>
+  unwrap(createPropertySchema.safeParse(dto))
+
 // Les biens de départ ont été ajoutés jour après jour jusqu'à aujourd'hui : un bien ajouté ensuite
 // est toujours le plus récent.
 function seedProperties(): Property[] {
   const now = Date.now()
   return SEED.map((dto, index) => {
     const createdAt = new Date(now - (SEED.length - index) * DAY_MS)
-    return {
-      id: idOf(index),
-      ...unwrap(createPropertySchema.safeParse(dto)),
-      createdAt,
-      updatedAt: createdAt,
-    }
+    return toProperty(idOf(index), validateCreate(dto), createdAt)
   })
 }
 
@@ -210,14 +245,15 @@ function checkReferences({
   }
 }
 
-// Le bien sans ses champs de gestion : la forme que `createPropertySchema` attend.
+// Le bien sans ses champs de gestion : la forme que `createPropertySchema` attend. Une capacité à 0
+// (pas de coffre) redevient un champ vide, comme dans le formulaire.
 function toDto({
   id: _id,
   createdAt: _createdAt,
   updatedAt: _updatedAt,
   ...fields
 }: Property): CreatePropertyDto {
-  return fields
+  return { ...fields, chestCapacity: fields.chestCapacity || null }
 }
 
 export const PropertiesMock = {
@@ -228,15 +264,9 @@ export const PropertiesMock = {
 
   async create(dto: CreatePropertyDto) {
     await wait()
-    const data = unwrap(createPropertySchema.safeParse(dto))
+    const data = validateCreate(dto)
     checkReferences(data)
-    const now = new Date()
-    const property: Property = {
-      id: idOf(nextIndex++),
-      ...data,
-      createdAt: now,
-      updatedAt: now,
-    }
+    const property = toProperty(idOf(nextIndex++), data, new Date())
     store = [property, ...store]
     return copy(property)
   },
@@ -247,10 +277,13 @@ export const PropertiesMock = {
     const changes = unwrap(updatePropertySchema.safeParse(dto))
     const index = findIndexOrThrow(propertyId)
     // Les règles qui lient plusieurs champs se vérifient sur le bien entier, modification faite.
-    const data = unwrap(
-      createPropertySchema.safeParse({ ...toDto(store[index]), ...changes })
-    )
+    const {
+      photos: _photos,
+      coverMediaId: _coverMediaId,
+      ...data
+    } = validateCreate({ ...toDto(store[index]), ...changes })
     checkReferences(data)
+    // Les photos et la couverture ne changent pas ici : elles ont leurs propres actions.
     const updated: Property = {
       ...store[index],
       ...data,

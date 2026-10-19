@@ -145,7 +145,7 @@ la colonne `mapView` (`jsonb`), avec le centre et le zoom de la carte, sans arro
 (`medias`, `decisions/medias.md`). `isAvailable` passe à l'étape 3 (décision commerciale, plus une
 caractéristique), avec un second booléen pour la **mise en ligne** (visible dans le catalogue ; nom de
 colonne à choisir). Le **mode de commercialisation** (`rental | sale | both`) est dans le
-modèle ; `rentalPrice` et `sellingPrice` sont **toujours des nombres**, **0 pour le prix que le mode
+modèle ; `rentalPrice` et `salePrice` sont **toujours des nombres**, **0 pour le prix que le mode
 ne concerne pas** (le mode se déduit des 0 : à décider si la future table le stocke aussi).
 
 ## À trancher (V2 de la maquette)
