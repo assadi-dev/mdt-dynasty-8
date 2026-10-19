@@ -5,6 +5,8 @@ import type {
   PresignDto,
   PresignedUrl,
   PutObjectDto,
+  RemoveManyKeysDto,
+  RemoveManyResult,
   StoredObject,
 } from "../dto/schema"
 
@@ -23,6 +25,13 @@ export type StorageServices = {
   // Retire un fichier du bucket. **Idempotent** : S3 répond pareil pour une clé absente, retirer deux
   // fois n'est pas une erreur.
   remove(key: string): Promise<void>
+  // Retire plusieurs fichiers du bucket, résultat fichier par fichier : un fichier que S3 refuse est en
+  // `fail` avec sa raison, sans faire échouer les autres, et une demande de plus de 1000 clés part en lots
+  // (une requête S3 par lot). Une clé absente compte comme retirée, comme pour `remove` (idempotent). Un
+  // lot dont la requête échoue (refus de S3, stockage injoignable) met ses clés en `fail` et les lots
+  // suivants partent quand même. Ne lève que pour une entrée invalide : aucune clé, ou une clé refusée
+  // (ValidationError, rien n'est supprimé) ; les clés répétées ne comptent qu'une fois.
+  removeMany(keys: RemoveManyKeysDto): Promise<RemoveManyResult>
   // L'adresse signée d'un objet : `upload` (PUT, le navigateur l'envoie sans passer par le serveur) ou
   // `download` (GET, lecture sans bucket public).
   presign(dto: PresignDto): Promise<PresignedUrl>

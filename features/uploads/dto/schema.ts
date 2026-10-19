@@ -8,6 +8,8 @@ import { S3_STORAGE_PREFIXES } from "@/core/storage"
 export const UPLOAD_MIME_TYPES = {
   "image/jpeg": "jpg",
   "image/png": "png",
+  "image/webp": "webp",
+  "image/avif": "avif",
 } as const
 
 export type UploadMimeType = keyof typeof UPLOAD_MIME_TYPES

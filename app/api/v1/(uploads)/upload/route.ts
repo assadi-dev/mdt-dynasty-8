@@ -5,8 +5,12 @@ import {
   readFormData,
   readSearchParams,
 } from "@/app/api/api-handlers"
-import type { ReceiveUploadDto } from "@/features/uploads/dto/schema"
-import { UploadsServicesImpl } from "@/features/uploads/services"
+import {
+  UPLOAD_MIME_TYPES,
+  UploadMimeType,
+  type ReceiveUploadDto,
+} from "@/features/uploads/dto/schema"
+import { StorageServicesImpl } from "@/features/storage/services"
 
 // Un fichier reçu s'écrit au singulier (`/upload`), comme toute écriture. L'adresse que donne Uppy à son
 // plugin d'envoi : `POST`, `multipart/form-data`, champ `file` (les réglages par défaut du plugin). Le
@@ -21,16 +25,45 @@ export async function POST(request: NextRequest) {
   try {
     const { prefix } =
       readSearchParams<Pick<ReceiveUploadDto, "prefix">>(request)
-    const uploaded = await UploadsServicesImpl.receive({
-      ...(await readFormData<ReceiveUploadDto>(request)),
-      prefix,
+
+    const { file } = await readFormData<ReceiveUploadDto>(request)
+
+    const { key, bytes, extension } = await generateS3Key(prefix, file)
+
+    const uploaded = await StorageServicesImpl.put({
+      key,
+      body: bytes,
+      contentType: file.type,
     })
-    // Le chemin sur le disque reste au serveur : on ne rend que ce que le navigateur a à savoir.
-    const { key, originalName, size, mimetype, extension } = uploaded
     return NextResponse.json(
-      { key, originalName, size, mimetype, extension },
+      {
+        key: uploaded.key,
+        originalName: file.name,
+        size: file.size,
+        contentType: file.type,
+        extension,
+      },
       { status: 201 }
     )
+  } catch (error) {
+    return handleApiError(error)
+  }
+}
+
+const generateS3Key = async (prefix: string, file: File) => {
+  const extension = UPLOAD_MIME_TYPES[file.type as UploadMimeType]
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  const tempFileName = `${Date.now()}.${extension}`
+  const key = `${prefix}/${tempFileName}`
+  return { key, bytes, extension }
+}
+
+export async function DELETE(request: NextRequest) {
+  try {
+    const { key } =
+      await readSearchParams<Pick<ReceiveUploadDto, "key">>(request)
+    await StorageServicesImpl.remove(key)
+    return NextResponse.json({ status: 204 })
   } catch (error) {
     return handleApiError(error)
   }

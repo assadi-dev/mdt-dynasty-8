@@ -13,6 +13,7 @@ import { ValidationError } from "@/lib/errors"
 import {
   STORAGE_DELETE_BATCH_SIZE,
   type PresignedUrl,
+  type RemoveManyResult,
   type StoredObject,
 } from "./dto/schema"
 import { storageValidator } from "./dto/validator"
@@ -86,6 +87,34 @@ function byteLength(body: string | Uint8Array) {
   return typeof body === "string" ? Buffer.byteLength(body) : body.byteLength
 }
 
+// Les clés rangées en lots d'au plus `size`, dans l'ordre : une suppression groupée de S3 en prend 1000.
+function batchFactory<T>(items: readonly T[], size: number) {
+  const batches: T[][] = []
+  for (let start = 0; start < items.length; start += size) {
+    batches.push(items.slice(start, start + size))
+  }
+  return batches
+}
+
+// Une clé que S3 n'a pas donnée comme supprimée est un échec : refusée par S3 (motif générique, jamais le
+// message du SDK), ou dans un lot dont la requête a échoué (`batchFailures`, le message de l'erreur HTTP).
+// Les deux listes gardent l'ordre de la demande.
+function removeManyResultFactory(
+  keys: string[],
+  removed: Set<string>,
+  batchFailures: Map<string, string>
+): RemoveManyResult {
+  return {
+    success: keys.filter((key) => removed.has(key)),
+    fail: keys
+      .filter((key) => !removed.has(key))
+      .map((key) => ({
+        id: key,
+        reason: batchFailures.get(key) ?? REMOVE_FAILED,
+      })),
+  }
+}
+
 export const StorageServicesImpl: StorageServices = {
   async put(dto) {
     const { key, body, contentType } = unwrap(storageValidator.validatePut(dto))
@@ -110,6 +139,30 @@ export const StorageServicesImpl: StorageServices = {
       () => write.delete({ bucket: ENV.S3_BUCKET, key: validKey }),
       REMOVE_FAILED
     )
+  },
+
+  async removeMany(keys) {
+    const validKeys = unwrap(storageValidator.validateKeys(keys))
+    const bucket = ENV.S3_BUCKET
+
+    const removed = new Set<string>()
+    const batchFailures = new Map<string, string>()
+    // Un lot après l'autre : un lot qui échoue ne retient pas les suivants, et le résultat dit ce qui est
+    // parti. S3 range une clé absente parmi les supprimées : retirer deux fois ne lève rien.
+    for (const batch of batchFactory(validKeys, STORAGE_DELETE_BATCH_SIZE)) {
+      try {
+        const result = await call(
+          () => write.deleteMany({ bucket, keys: batch }),
+          REMOVE_FAILED
+        )
+        for (const key of result.deleted) removed.add(key)
+      } catch (error) {
+        // `call` ne lève que des erreurs HTTP au message sans détail du SDK.
+        const reason = error instanceof Error ? error.message : REMOVE_FAILED
+        for (const key of batch) batchFailures.set(key, reason)
+      }
+    }
+    return removeManyResultFactory(validKeys, removed, batchFailures)
   },
 
   async presign(dto) {

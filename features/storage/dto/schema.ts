@@ -85,6 +85,16 @@ export const putObjectSchema = z.object({
 
 export type PutObjectDto = z.input<typeof putObjectSchema>
 
+// Retirer plusieurs fichiers : au moins une clé, chacune valide ; une clé répétée ne compte qu'une fois (la
+// première place gagne). Une clé invalide refuse toute la demande : rien n'est supprimé. Pas de plafond :
+// `removeMany` découpe en lots de `STORAGE_DELETE_BATCH_SIZE`.
+export const removeManyKeysSchema = z
+  .array(storageKeySchema)
+  .min(1, "Indiquez au moins un fichier à retirer.")
+  .transform((keys) => [...new Set(keys)])
+
+export type RemoveManyKeysDto = z.input<typeof removeManyKeysSchema>
+
 export const STORAGE_PRESIGN_OPERATIONS = ["upload", "download"] as const
 
 // Signer l'adresse d'un objet : `upload` pour qu'un client l'envoie directement (PUT), `download` pour
@@ -151,6 +161,16 @@ export const PresignedUrlSchema = z.object({
 })
 
 export type PresignedUrl = z.infer<typeof PresignedUrlSchema>
+
+// Le résultat de `removeMany`, fichier par fichier, dans la forme des autres actions multiples du projet :
+// `success` les clés retirées, `fail` les autres, chacune avec son `id` (la clé) et sa `reason` (un message
+// sans détail du SDK). Les deux listes gardent l'ordre de la demande.
+export const RemoveManyResultSchema = z.object({
+  success: z.array(z.string()),
+  fail: z.array(z.object({ id: z.string(), reason: z.string() })),
+})
+
+export type RemoveManyResult = z.infer<typeof RemoveManyResultSchema>
 
 export const ClearBucketResultSchema = z.object({
   bucket: z.string(),
