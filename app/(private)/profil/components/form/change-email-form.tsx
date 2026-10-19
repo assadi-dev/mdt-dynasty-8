@@ -1,7 +1,8 @@
 "use client"
 
-import { InfoIcon, Loader2Icon, MailIcon } from "lucide-react"
+import { InfoIcon, MailIcon } from "lucide-react"
 
+import LoaderSpinner from "@/components/shared/Icons/LoaderSpinner"
 import { EmailField } from "@/components/shared/Inputs/email-field"
 import { InputPassword } from "@/components/shared/Inputs/input-password"
 import { LUX_FIELD } from "@/components/shared/Inputs/lux-field"
@@ -66,7 +67,7 @@ export function ChangeEmailForm({ currentEmail }: { currentEmail: string }) {
           disabled={isSubmitting}
           className={GOLD_OUTLINE_BUTTON}
         >
-          {isSubmitting && <Loader2Icon className="animate-spin" />}
+          {isSubmitting && <LoaderSpinner />}
           {isSubmitting ? "Mise à jour…" : "Mettre à jour l'e-mail"}
         </Button>
       </form>

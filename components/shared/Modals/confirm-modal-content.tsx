@@ -1,8 +1,9 @@
 "use client"
 
-import { Loader2Icon, TriangleAlertIcon, type LucideIcon } from "lucide-react"
+import { TriangleAlertIcon, type LucideIcon } from "lucide-react"
 import { useState } from "react"
 
+import LoaderSpinner from "@/components/shared/Icons/LoaderSpinner"
 import { Button } from "@/components/ui/button"
 import { MODAL } from "@/constants/modal"
 import { useModalController } from "@/hooks/use-modal-controller"
@@ -115,7 +116,7 @@ export function ConfirmModalContent({
           disabled={isBusy || isConfirmDisabled}
           className="h-10 rounded-md px-5 font-semibold"
         >
-          {isBusy ? <Loader2Icon className="animate-spin" /> : null}
+          {isBusy ? <LoaderSpinner /> : null}
           {isBusy ? pendingLabel : confirmLabel}
         </Button>
       </div>

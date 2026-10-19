@@ -132,7 +132,7 @@ Les deux helpers viennent de `lib/page-metadata.ts`.
    | Dossier | Contenu |
    |---|---|
    | `components/ui/` | primitives shadcn / Base UI (ajoutées via `shadcn add`), sans logique propre au projet |
-   | `components/shared/` | **tout composant réutilisable dans plusieurs contextes** (plusieurs pages, ou une page et un layout / une modal) : champs de formulaire (`Inputs/`), modals génériques (`Modals/`), dropdowns (`Dropdown/`), galerie (`light-gallery/`)… |
+   | `components/shared/` | **tout composant réutilisable dans plusieurs contextes** (plusieurs pages, ou une page et un layout / une modal) : champs de formulaire (`Inputs/`), modals génériques (`Modals/`), dropdowns (`Dropdown/`), galerie (`light-gallery/`), icônes maison (`Icons/`)… |
    | `components/` (fichiers à plat) | providers et briques globales de l'app (`providers.tsx`, `theme-provider.tsx`…) — un nouveau composant réutilisable n'y va pas, il va dans `shared/` |
 
 12. **Quand un composant devient « shared »** : dès qu'il sert (ou servira à coup sûr) dans
@@ -181,4 +181,13 @@ TanStack Query et nuqs) rend l'unique `Dialog`. Détail et raisons : `decisions/
     `ConfirmModalContent` l'appellent déjà.
 18. **Textes** : ceux de l'entité dans `constants/<entité>.ts` ; fermer, annuler et le libellé
     d'attente par défaut dans `constants/modal.ts` (`MODAL`).
+
+## Indicateur de chargement
+
+19. **Tout spinner est `LoaderSpinner`** (`components/shared/Icons/LoaderSpinner.tsx`, export par
+    défaut) : jamais `Loader2Icon` ni une autre icône de `lucide-react` avec `animate-spin`. Il
+    porte déjà `h-4 w-4 animate-spin` — ne pas repasser `animate-spin`. Dans un bouton :
+    `{isPending && <LoaderSpinner />}` avant le libellé. Sans texte à côté (chargement annoncé
+    seul), utiliser `Spinner` (`components/ui/spinner.tsx`, avec `role="status"`), qui le délègue.
+    Cf. `decisions/loader-spinner.md`.
 <!-- END:code-conventions -->

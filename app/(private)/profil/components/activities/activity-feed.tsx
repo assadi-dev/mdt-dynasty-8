@@ -1,8 +1,9 @@
 "use client"
 
-import { Loader2Icon, SearchIcon } from "lucide-react"
+import { SearchIcon } from "lucide-react"
 import { useMemo } from "react"
 
+import LoaderSpinner from "@/components/shared/Icons/LoaderSpinner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import type { ActivityFilter } from "@/features/audit/dto/schema"
@@ -193,9 +194,7 @@ export function ActivityFeed({
               onClick={() => feed.fetchNextPage()}
               className="h-9 rounded-md px-4"
             >
-              {feed.isFetchingNextPage && (
-                <Loader2Icon className="animate-spin" />
-              )}
+              {feed.isFetchingNextPage && <LoaderSpinner />}
               Charger plus
             </Button>
           ) : null}

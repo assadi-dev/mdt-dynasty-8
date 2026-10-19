@@ -129,7 +129,7 @@ Les règles détaillées vivent dans `.claude/rules/` et priment sur ce fichier 
 |---|---|
 | `app/` | routes et UI des pages (`convention-code.md`) ; routes API `app/api/v1/` (`convention-api.md`) ; les server actions existantes (« Mon profil ») restent, les nouvelles ressources passent par les routes API |
 | `features/` | **toute la logique métier**, côté serveur (`convention-code-metier.md`) — l'app n'importe que `@/features/<feature>/services` |
-| `components/` | `ui/` = shadcn · `shared/` = composants réutilisables dans plusieurs contextes (`Inputs/`, `Modals/`…) · providers |
+| `components/` | `ui/` = shadcn · `shared/` = composants réutilisables dans plusieurs contextes (`Inputs/`, `Modals/`, `Icons/`…) ; tout spinner de chargement est `LoaderSpinner` (`shared/Icons/`), jamais `Loader2Icon` · providers |
 | `lib/` | infrastructure technique transverse (`utils`, `query-client`, `auth`, `auth-client`, `errors`, `routes`, `query-string`, `http-error-message`, `toaster`) |
 | `constants/` | textes de l'interface par entité (`CLIENT` : toasts `success` / `error`, libellés `button`), jamais en dur dans un composant ou un hook (`convention-requetes.md`) |
 | `core/` | configuration transverse : `env.ts` (variables validées), `params.ts` (pagination, tri, `Paginated<T>`), `page-and-routes.ts` (registre `APP_PAGES` des pages), `http/` (classes d'erreurs et statuts HTTP, importables par les features) |

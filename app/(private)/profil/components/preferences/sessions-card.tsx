@@ -1,7 +1,8 @@
 "use client"
 
-import { Loader2Icon, MonitorSmartphoneIcon } from "lucide-react"
+import { MonitorSmartphoneIcon } from "lucide-react"
 
+import LoaderSpinner from "@/components/shared/Icons/LoaderSpinner"
 import { Button } from "@/components/ui/button"
 
 import { useSignOutEverywhere } from "../../hooks/use-sign-out-everywhere"
@@ -25,7 +26,7 @@ export function SessionsCard() {
           disabled={isPending}
           className={GOLD_OUTLINE_BUTTON}
         >
-          {isPending && <Loader2Icon className="animate-spin" />}
+          {isPending && <LoaderSpinner />}
           {isPending ? "Déconnexion…" : "Se déconnecter de tous les appareils"}
         </Button>
       </div>

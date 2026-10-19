@@ -1,8 +1,9 @@
 "use client"
 
-import { Loader2Icon, TriangleAlertIcon } from "lucide-react"
+import { TriangleAlertIcon } from "lucide-react"
 import { useState } from "react"
 
+import LoaderSpinner from "@/components/shared/Icons/LoaderSpinner"
 import { InputPassword } from "@/components/shared/Inputs/input-password"
 import { LUX_FIELD } from "@/components/shared/Inputs/lux-field"
 import { ServerErrorAlert } from "@/components/shared/Inputs/server-error-alert"
@@ -75,7 +76,7 @@ export function DeleteAccountModal({
               Annuler
             </AlertDialogCancel>
             <Button type="submit" variant="destructive" disabled={isBusy}>
-              {isBusy && <Loader2Icon className="animate-spin" />}
+              {isBusy && <LoaderSpinner />}
               {isBusy ? "Suppression…" : "Supprimer mon compte"}
             </Button>
           </AlertDialogFooter>

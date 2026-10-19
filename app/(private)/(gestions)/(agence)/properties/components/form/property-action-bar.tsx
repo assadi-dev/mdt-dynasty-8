@@ -5,10 +5,10 @@ import {
   ArrowRightIcon,
   CheckIcon,
   InfoIcon,
-  Loader2Icon,
 } from "lucide-react"
 import { AnimatePresence, motion } from "motion/react"
 
+import LoaderSpinner from "@/components/shared/Icons/LoaderSpinner"
 import { Button } from "@/components/ui/button"
 import { PROPERTY } from "@/constants/property"
 import { EASE_OUT } from "@/lib/animation"
@@ -110,7 +110,7 @@ export function PropertyActionBar({
             >
               {label}
               {isPending ? (
-                <Loader2Icon className="animate-spin" />
+                <LoaderSpinner />
               ) : isLast ? (
                 <CheckIcon />
               ) : (
