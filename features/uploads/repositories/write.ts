@@ -37,7 +37,8 @@ export const UploadsWriteRepositoriesImpl: IUploadsWriteRepository = {
       }
 
       const key = `${stamp}.${extension}`
-      const savedPath = `${stamp}/${key}`
+      const savedPath = path.join(stamp.toString(), key)
+
       try {
         await writeFile(path.join(root, savedPath), bytes, { flag: "wx" })
       } catch (error) {
