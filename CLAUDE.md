@@ -39,7 +39,7 @@ Tout le contenu (UI, code métier, commits, docs) est en **français**.
   `ModalProvider` (la fenêtre unique de l'app) sont regroupés dans `components/providers.tsx`,
   monté par `app/layout.tsx`.
 - **Uppy 6** pour les uploads (`@uppy/core`, `@uppy/react`, `@uppy/dashboard`,
-  `@uppy/aws-s3`, `@uppy/image-editor` pour le recadrage 3:4 des photos), envoi direct
+  `@uppy/aws-s3`, `@uppy/xhr-upload` pour l'envoi par le serveur (`POST /api/v1/upload`), `@uppy/image-editor` pour le recadrage 3:4 des photos), envoi direct
   vers S3 par URL pré-signée. Doc : https://uppy.io/docs/.
 - **Leaflet 1.9 + react-leaflet 5** pour la carte de Los Santos : composant unique
   `GtaMap` (`components/shared/Map/`), repères en coordonnées du jeu — cf. `decisions/carte.md`.

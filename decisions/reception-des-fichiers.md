@@ -39,7 +39,7 @@ Uppy a besoin d'une adresse où envoyer les fichiers. `POST /api/v1/upload` reç
 
 - **Dossier d'attente** : `UPLOAD_CHUNK_DIR` (`core/env.ts`), facultatif, `chunk` par défaut — relatif à la
   racine du projet, ou absolu (un volume). `chunk/` est dans `.gitignore`.
-- **Côté Uppy** (à brancher, non fait) : le plugin `@uppy/xhr-upload` (pas encore installé) avec
+- **Côté Uppy** (à brancher, non fait) : le plugin `@uppy/xhr-upload` (installé le 2026-10-19, pas encore utilisé) avec
   `endpoint: "/api/v1/upload"`. Ses réglages par défaut conviennent : `POST`, `formData: true`, champ
   `file`, toutes les méta-données envoyées en champs (le service les ignore).
 
