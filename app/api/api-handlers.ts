@@ -55,6 +55,17 @@ export const readJsonBody = async <T = Record<string, unknown>>(request: Request
 }
 
 
+// Le corps d'un envoi de fichier (`multipart/form-data`), en objet : un champ texte donne une chaîne, un
+// champ fichier un `File`. `T` est le DTO que le service attend ; le service le valide.
+export const readFormData = async <T = Record<string, FormDataEntryValue>>(request: Request): Promise<T> => {
+    const form = await request.formData().catch(() => undefined);
+    if (!form) {
+        throw new BadRequest("Corps de requête invalide.");
+    }
+    return Object.fromEntries(form) as T;
+}
+
+
 // La query string d'une lecture, en objet. Ses valeurs sont du texte : le service les valide et
 // les convertit (nombres, booléens). `T` est le DTO de liste que le service attend.
 export const readSearchParams = <T = Record<string, string>>(request: Request): T =>

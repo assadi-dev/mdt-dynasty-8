@@ -206,7 +206,7 @@ multiple côté service, pas encore de page), `property-types/` et `property-cat
 complet, routes API, seed des types ; pas encore de page), `transaction-types/` (idem, avec
 seed), `properties/` (CRUD, liste paginée filtrée, suppression multiple, routes API ; le formulaire
 reste sur le mock) et `property-photos/` (photos d'un bien : ordre (la première est la couverture), retrait, restauration
-sous 30 jours ; routes API) et `storage/` (service S3 transverse : écrire, retirer, signer, vider, supprimer le bucket ; pas de route, pas de ressource RBAC). `audit/` n'a pour l'instant que ses
+sous 30 jours ; routes API) et `storage/` (service S3 transverse : écrire, retirer, signer, vider, supprimer le bucket ; pas de route, pas de ressource RBAC) et `uploads/` (réception des fichiers d'Uppy : `POST /api/v1/upload` les écrit sur le disque, dans `chunk/`, et rend leur clé ; pas encore sur S3). `audit/` n'a pour l'instant que ses
 `mocks/` : ni table ni repositories, `services.ts` appelle le mock. Liste cible, alignée sur les
 pages du back-office et sur les ressources RBAC — à créer au fil des besoins, pas en avance
 (pas de dossier vide). Chaque nouvelle feature ajoute ses actions au catalogue
@@ -230,6 +230,7 @@ pages du back-office et sur les ressources RBAC — à créer au fil des besoins
 | `dashboard/` | `dashboard` | KPIs et stats (perso, ou équipe avec `dashboard:read-team-stats`) |
 | `audit/` | — | journal d'audit des actions sensibles |
 | `storage/` | — | stockage S3 : `put`, `remove`, `presign`, `clear` (vider le bucket), `delete` (le bucket) ; lignes de la table `medias` à venir ; utilisé par les autres features via `StorageServices`, qui ne vérifie aucune permission (c'est l'appelant qui contrôle les droits) |
+| `uploads/` | — | réception des fichiers envoyés par le navigateur : écrit `{timestamp}/{timestamp}.{ext}` dans le dossier d'attente (`UPLOAD_CHUNK_DIR`, `chunk/`) et rend la clé ; exige une session, pas de permission (c'est le rattachement du fichier à une entité qui contrôle les droits) ; l'envoi sur S3 par `StorageServices.put` et la ligne `medias` viendront ensuite |
 | `accounting/`, `supplies/`, `impound/` | à confirmer | périmètre et actions encore à définir |
 
 - `audit/` et `storage/` sont transverses : les autres features les appellent via leurs

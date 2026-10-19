@@ -33,6 +33,7 @@ Trois dossiers voisins, trois rôles différents :
 | [loader-spinner.md](loader-spinner.md) | Spinner de chargement unique `LoaderSpinner` (`components/shared/Icons/`), remplace `Loader2Icon` partout | en place |
 | [modales.md](modales.md) | Fenêtre unique de l'app (`ModalProvider`), contenus formulaire et confirmation, verrou pendant l'envoi | en place, appliquée à `clients` |
 | [stockage-s3.md](stockage-s3.md) | Feature `storage` : service S3 transverse (`put`, `remove`, `presign`, `clear`, `delete` du bucket), gardes, erreurs, deux pièges du SDK trouvés sur MinIO | en place, testée sur MinIO ; aucune route, lignes `medias` à créer |
+| [reception-des-fichiers.md](reception-des-fichiers.md) | Feature `uploads` : `POST /api/v1/upload` reçoit un fichier d'Uppy et l'écrit dans `chunk/{timestamp}/{timestamp}.{ext}`, rend la clé ; extension tirée du type MIME, deux envois simultanés sans collision | première étape en place ; pas encore sur S3 ni dans `medias`, Uppy pas branché |
 | [medias.md](medias.md) | Table unique des fichiers (clé S3, taille, type) référencée par les entités | table en place, upload à faire |
 | [profil.md](profil.md) | Page « Mon profil » : onglets, données réelles vs simulées, changement d'email et de mot de passe | en place, fiche RH et journal simulés |
 | [layout-back-office.md](layout-back-office.md) | Shell du back-office : sidebar animée, topbar collante, menu hamburger mobile, routes en constantes | en place |

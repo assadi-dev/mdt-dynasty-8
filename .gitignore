@@ -39,6 +39,9 @@ pnpm-debug.log*
 # docker volumes (compose.yml)
 /docker/data/
 
+# fichiers reçus en attente d'être envoyés sur S3 (features/uploads)
+/chunk/
+
 # vercel
 .vercel
 
