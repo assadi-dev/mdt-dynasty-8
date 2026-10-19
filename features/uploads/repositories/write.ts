@@ -37,14 +37,15 @@ export const UploadsWriteRepositoriesImpl: IUploadsWriteRepository = {
       }
 
       const key = `${stamp}.${extension}`
+      const savedPath = `${stamp}/${key}`
       try {
-        await writeFile(path.join(root, key), bytes, { flag: "wx" })
+        await writeFile(path.join(root, savedPath), bytes, { flag: "wx" })
       } catch (error) {
         // Pas de dossier vide laissé derrière un envoi qui a échoué.
         await rm(directory, { recursive: true, force: true })
         throw error
       }
-      return { key, tempPath: `${stamp}/${stamp}.${extension}` }
+      return { key, savedPath }
     }
 
     throw new Error(
