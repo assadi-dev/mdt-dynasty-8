@@ -11,6 +11,10 @@ export const STORAGE_PRESIGN_DEFAULT_EXPIRES = 15 * 60
 export const STORAGE_PRESIGN_MAX_EXPIRES = 7 * 24 * 60 * 60
 // Une suppression groupée (`DeleteObjects`) prend 1000 clés au plus ; une page de liste en rend autant.
 export const STORAGE_DELETE_BATCH_SIZE = 1000
+// S3 n'écrit qu'un objet par requête (pas de `put` groupé) : `putMany` en envoie plusieurs à la fois, mais
+// pas tous d'un coup (le réseau et la mémoire du serveur ne suivraient pas). Autant qu'Uppy en envoie en
+// parallèle par défaut.
+export const STORAGE_PUT_MANY_CONCURRENCY = 5
 export const STORAGE_DEFAULT_CONTENT_TYPE = "application/octet-stream"
 
 const encoder = new TextEncoder()
@@ -85,6 +89,21 @@ export const putObjectSchema = z.object({
 
 export type PutObjectDto = z.input<typeof putObjectSchema>
 
+// Écrire plusieurs objets : au moins un, chacun valide comme pour `put`, et **chaque clé une seule fois**
+// (deux corps pour la même clé : lequel garder ? la demande est refusée plutôt que devinée). Un objet
+// invalide refuse toute la demande, rien n'est écrit. Pas de plafond sur le nombre : `putMany` les envoie
+// `STORAGE_PUT_MANY_CONCURRENCY` à la fois.
+export const putManySchema = z
+  .array(putObjectSchema)
+  .min(1, "Indiquez au moins un fichier à envoyer.")
+  .refine(
+    (objects) =>
+      new Set(objects.map((object) => object.key)).size === objects.length,
+    "Deux fichiers portent la même clé."
+  )
+
+export type PutManyDto = z.input<typeof putManySchema>
+
 // Retirer plusieurs fichiers : au moins une clé, chacune valide ; une clé répétée ne compte qu'une fois (la
 // première place gagne). Une clé invalide refuse toute la demande : rien n'est supprimé. Pas de plafond :
 // `removeMany` découpe en lots de `STORAGE_DELETE_BATCH_SIZE`.
@@ -149,6 +168,17 @@ export const StoredObjectSchema = z.object({
 })
 
 export type StoredObject = z.infer<typeof StoredObjectSchema>
+
+// Le résultat de `putMany`, fichier par fichier, dans la forme des autres actions multiples du projet :
+// `fail` dit pour chaque refus son `id` (la clé) et sa `reason` (un message sans détail du SDK). À la
+// différence de `removeMany`, `success` rend les objets écrits (pas seulement leurs clés) : taille, type et
+// empreinte servent à remplir les lignes `medias`. Les deux listes gardent l'ordre de la demande.
+export const PutManyResultSchema = z.object({
+  success: z.array(StoredObjectSchema),
+  fail: z.array(z.object({ id: z.string(), reason: z.string() })),
+})
+
+export type PutManyResult = z.infer<typeof PutManyResultSchema>
 
 // Une adresse signée : l'URL, la méthode à employer et les en-têtes que le client doit envoyer
 // avec (`Content-Type` d'un envoi signé). `expiresAt` : quand elle cesse de valoir.

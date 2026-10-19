@@ -4,6 +4,8 @@ import type {
   DeleteBucketDto,
   PresignDto,
   PresignedUrl,
+  PutManyDto,
+  PutManyResult,
   PutObjectDto,
   RemoveManyKeysDto,
   RemoveManyResult,
@@ -22,6 +24,13 @@ export type StorageServices = {
   // Écrit un fichier venu du serveur (une photo recadrée, un fichier généré) et rend de quoi remplir sa
   // ligne `medias`. Un fichier de plus de 25 Mo se fait envoyer par `presign`.
   put(dto: PutObjectDto): Promise<StoredObject>
+  // Écrit plusieurs fichiers (un tableau d'objets comme ceux de `put`), résultat fichier par fichier : S3 n'a
+  // pas d'écriture groupée, chaque fichier est une requête, `STORAGE_PUT_MANY_CONCURRENCY` (5) à la fois.
+  // `success` rend les objets écrits (de quoi remplir les lignes `medias`), `fail` les fichiers refusés
+  // avec leur raison (`id` = la clé), sans faire échouer les autres ; les deux gardent l'ordre de la
+  // demande. Ne lève que pour une entrée invalide, **avant d'écrire quoi que ce soit** : aucun fichier,
+  // un fichier invalide (clé, corps de plus de 25 Mo, type) ou deux fichiers de même clé (ValidationError).
+  putMany(dtos: PutManyDto): Promise<PutManyResult>
   // Retire un fichier du bucket. **Idempotent** : S3 répond pareil pour une clé absente, retirer deux
   // fois n'est pas une erreur.
   remove(key: string): Promise<void>

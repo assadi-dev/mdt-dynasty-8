@@ -12,7 +12,9 @@ import { ValidationError } from "@/lib/errors"
 
 import {
   STORAGE_DELETE_BATCH_SIZE,
+  STORAGE_PUT_MANY_CONCURRENCY,
   type PresignedUrl,
+  type PutManyResult,
   type RemoveManyResult,
   type StoredObject,
 } from "./dto/schema"
@@ -87,6 +89,49 @@ function byteLength(body: string | Uint8Array) {
   return typeof body === "string" ? Buffer.byteLength(body) : body.byteLength
 }
 
+// Écrit un objet déjà validé dans le bucket de l'application et rend de quoi remplir sa ligne `medias`
+// (`put` et `putMany` l'emploient). Lève BadGateway / ServiceUnavailable.
+async function storeObject(object: {
+  key: string
+  body: string | Uint8Array
+  contentType: string
+}): Promise<StoredObject> {
+  const { key, body, contentType } = object
+  const bucket = ENV.S3_BUCKET
+
+  const { etag } = await call(
+    () => write.put({ bucket, key, body, contentType }),
+    PUT_FAILED
+  )
+  return { bucket, key, size: byteLength(body), contentType, etag }
+}
+
+// Ce que devient un fichier de `putMany` : écrit, ou refusé avec sa raison.
+type PutOutcome =
+  { stored: StoredObject } | { failed: { id: string; reason: string } }
+
+// Le résultat de chaque élément, dans l'ordre des éléments, en lançant au plus `limit` tâches à la fois :
+// la file se vide à mesure que les tâches finissent. `task` ne doit pas rejeter (il rend son échec comme
+// une valeur).
+async function mapWithLimit<T, R>(
+  items: readonly T[],
+  limit: number,
+  task: (item: T) => Promise<R>
+) {
+  const results = new Array<R>(items.length)
+  let next = 0
+  const worker = async () => {
+    while (next < items.length) {
+      const index = next++
+      results[index] = await task(items[index])
+    }
+  }
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, worker)
+  )
+  return results
+}
+
 // Les clés rangées en lots d'au plus `size`, dans l'ordre : une suppression groupée de S3 en prend 1000.
 function batchFactory<T>(items: readonly T[], size: number) {
   const batches: T[][] = []
@@ -117,20 +162,33 @@ function removeManyResultFactory(
 
 export const StorageServicesImpl: StorageServices = {
   async put(dto) {
-    const { key, body, contentType } = unwrap(storageValidator.validatePut(dto))
-    const bucket = ENV.S3_BUCKET
+    return storeObject(unwrap(storageValidator.validatePut(dto)))
+  },
 
-    const { etag } = await call(
-      () => write.put({ bucket, key, body, contentType }),
-      PUT_FAILED
+  async putMany(dtos) {
+    const objects = unwrap(storageValidator.validatePutMany(dtos))
+
+    // Un fichier qui échoue ne retient pas les autres : son échec est rendu comme une valeur, avec le
+    // message de l'erreur HTTP (`call` ne lève que des messages sans détail du SDK).
+    const outcomes = await mapWithLimit(
+      objects,
+      STORAGE_PUT_MANY_CONCURRENCY,
+      async (object): Promise<PutOutcome> => {
+        try {
+          return { stored: await storeObject(object) }
+        } catch (error) {
+          const reason = error instanceof Error ? error.message : PUT_FAILED
+          return { failed: { id: object.key, reason } }
+        }
+      }
     )
-    return {
-      bucket,
-      key,
-      size: byteLength(body),
-      contentType,
-      etag,
-    } satisfies StoredObject
+
+    const result: PutManyResult = { success: [], fail: [] }
+    for (const outcome of outcomes) {
+      if ("stored" in outcome) result.success.push(outcome.stored)
+      else result.fail.push(outcome.failed)
+    }
+    return result
   },
 
   async remove(key) {

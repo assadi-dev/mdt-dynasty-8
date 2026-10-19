@@ -10,7 +10,7 @@ import {
 } from "@/core/http/http-errors"
 import { ValidationError } from "@/lib/errors"
 
-import { STORAGE_DELETE_BATCH_SIZE } from "../dto/schema"
+import { STORAGE_DELETE_BATCH_SIZE, STORAGE_PUT_MAX_SIZE } from "../dto/schema"
 import { StorageReadRepositoriesImpl } from "../repositories/read"
 import { StorageWriteRepositoriesImpl } from "../repositories/write"
 import { StorageServicesImpl } from "../services"
@@ -135,6 +135,207 @@ describe("put", () => {
     await expect(
       StorageServicesImpl.put({ key: "a", body: "x" })
     ).rejects.toBeInstanceOf(ServiceUnavailable)
+  })
+})
+
+describe("putMany", () => {
+  const file = (key: string, body = "x") => ({
+    key,
+    body,
+    contentType: "image/jpeg",
+  })
+  const stored = (key: string, size = 1) => ({
+    bucket: BUCKET,
+    key,
+    size,
+    contentType: "image/jpeg",
+    etag: `etag-${key}`,
+  })
+
+  test("écrit chaque fichier dans le bucket de l'application et rend les objets écrits, dans l'ordre", async () => {
+    write.put.mockImplementation(async ({ key }) => ({ etag: `etag-${key}` }))
+
+    const result = await StorageServicesImpl.putMany([
+      file("photos/b.jpg", "bb"),
+      file("photos/a.jpg", "a"),
+      file("photos/c.jpg", "cccc"),
+    ])
+
+    expect(write.put).toHaveBeenCalledTimes(3)
+    expect(write.put).toHaveBeenCalledWith({
+      bucket: BUCKET,
+      key: "photos/a.jpg",
+      body: "a",
+      contentType: "image/jpeg",
+    })
+    expect(result).toEqual({
+      success: [
+        stored("photos/b.jpg", 2),
+        stored("photos/a.jpg", 1),
+        stored("photos/c.jpg", 4),
+      ],
+      fail: [],
+    })
+  })
+
+  test("chaque objet est rendu comme le rendrait `put` : taille en octets, type par défaut, empreinte", async () => {
+    write.put.mockResolvedValue({ etag: "9e1f" })
+
+    const [single, many] = await Promise.all([
+      StorageServicesImpl.put({ key: "é.txt", body: "é" }),
+      StorageServicesImpl.putMany([{ key: "é.txt", body: "é" }]),
+    ])
+
+    expect(many.success).toEqual([single])
+    expect(single.size).toBe(2)
+    expect(single.contentType).toBe("application/octet-stream")
+  })
+
+  test("n'en envoie que 5 à la fois, et lance le suivant dès qu'un envoi se termine", async () => {
+    vi.useRealTimers()
+    let inFlight = 0
+    let maxInFlight = 0
+    const started: string[] = []
+    // Les envois en cours, chacun avec de quoi le terminer.
+    const running = new Set<() => void>()
+    write.put.mockImplementation(({ key }) => {
+      started.push(key)
+      inFlight++
+      maxInFlight = Math.max(maxInFlight, inFlight)
+      return new Promise((resolve) => {
+        const finish = () => {
+          running.delete(finish)
+          inFlight--
+          resolve({ etag: null })
+        }
+        running.add(finish)
+      })
+    })
+    const tick = () => new Promise((resolve) => setTimeout(resolve, 0))
+    const keys = Array.from({ length: 12 }, (_, index) => `k/${index}.jpg`)
+
+    const pending = StorageServicesImpl.putMany(keys.map((key) => file(key)))
+    await tick()
+    // Cinq partent d'un coup, les sept autres attendent.
+    expect(started).toEqual(keys.slice(0, 5))
+
+    // Le premier se termine : le sixième part aussitôt, et pas davantage.
+    const [first] = running
+    first()
+    await tick()
+    expect(started).toEqual(keys.slice(0, 6))
+    expect(inFlight).toBe(5)
+
+    // Le reste finit au fil des envois, jusqu'à ce que tout soit parti.
+    while (running.size > 0 || started.length < keys.length) {
+      for (const finish of [...running]) finish()
+      await tick()
+    }
+    const result = await pending
+
+    expect(maxInFlight).toBe(5)
+    expect(started).toHaveLength(12)
+    expect(result.success.map((object) => object.key)).toEqual(keys)
+    expect(result.fail).toEqual([])
+  })
+
+  test("l'ordre du résultat est celui de la demande, même si les envois finissent dans un autre ordre", async () => {
+    write.put.mockImplementation(async ({ key }) => {
+      // Le premier est le plus lent.
+      await new Promise((resolve) => setTimeout(resolve, key === "a" ? 50 : 1))
+      return { etag: null }
+    })
+    vi.useRealTimers()
+
+    const result = await StorageServicesImpl.putMany([
+      file("a"),
+      file("b"),
+      file("c"),
+    ])
+
+    expect(result.success.map((object) => object.key)).toEqual(["a", "b", "c"])
+  })
+
+  test("un fichier que S3 refuse est en `fail` avec un motif sans détail du SDK, les autres sont écrits", async () => {
+    write.put.mockImplementation(async ({ key }) => {
+      if (key === "b.jpg") throw s3Error("AccessDenied")
+      return { etag: "e" }
+    })
+
+    const result = await StorageServicesImpl.putMany([
+      file("a.jpg"),
+      file("b.jpg"),
+      file("c.jpg"),
+    ])
+
+    expect(result.success.map((object) => object.key)).toEqual([
+      "a.jpg",
+      "c.jpg",
+    ])
+    expect(result.fail).toEqual([
+      { id: "b.jpg", reason: "Impossible d'enregistrer le fichier." },
+    ])
+    expect(JSON.stringify(result)).not.toMatch(/AccessDenied|interne|9000/)
+  })
+
+  test("un stockage éteint met tout en `fail` avec « injoignable » et ne lève pas", async () => {
+    write.put.mockRejectedValue(networkError("ECONNREFUSED"))
+
+    const result = await StorageServicesImpl.putMany([file("a"), file("b")])
+
+    expect(result.success).toEqual([])
+    expect(result.fail).toEqual([
+      { id: "a", reason: "Le stockage est injoignable." },
+      { id: "b", reason: "Le stockage est injoignable." },
+    ])
+  })
+
+  test("les deux listes gardent l'ordre de la demande quand les échecs sont mêlés aux succès", async () => {
+    write.put.mockImplementation(async ({ key }) => {
+      if (["b", "d"].includes(key)) throw s3Error("InternalError")
+      return { etag: null }
+    })
+
+    const result = await StorageServicesImpl.putMany(
+      ["a", "b", "c", "d", "e"].map((key) => file(key))
+    )
+
+    expect(result.success.map((object) => object.key)).toEqual(["a", "c", "e"])
+    expect(result.fail.map((entry) => entry.id)).toEqual(["b", "d"])
+  })
+
+  test("ValidationError : aucun fichier, pas une liste, un fichier invalide, deux fichiers de même clé — S3 n'est pas appelé", async () => {
+    const tooBig = {
+      key: "gros.bin",
+      body: new Uint8Array(STORAGE_PUT_MAX_SIZE + 1),
+    }
+    for (const dtos of [
+      [],
+      undefined,
+      file("a"),
+      [file("a"), { key: "../b", body: "x" }],
+      [file("a"), { key: "b", body: 42 }],
+      [file("a"), { key: "b", body: "x", contentType: "n'importe quoi" }],
+      [file("a"), tooBig],
+      [file("a"), file("b"), file("a", "autre corps")],
+    ]) {
+      await expect(
+        StorageServicesImpl.putMany(dtos as never)
+      ).rejects.toBeInstanceOf(ValidationError)
+    }
+    expect(write.put).not.toHaveBeenCalled()
+  })
+
+  test("un fichier invalide refuse toute la demande : même les fichiers valides ne sont pas écrits", async () => {
+    await expect(
+      StorageServicesImpl.putMany([
+        file("a.jpg"),
+        file("b.jpg"),
+        file("/c.jpg"),
+      ])
+    ).rejects.toBeInstanceOf(ValidationError)
+
+    expect(write.put).not.toHaveBeenCalled()
   })
 })
 

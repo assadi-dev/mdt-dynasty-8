@@ -119,6 +119,81 @@ describe("validateKeys", () => {
   })
 })
 
+describe("validatePutMany", () => {
+  test("accepte une liste de fichiers valides, dans l'ordre, avec le type par défaut de chacun", () => {
+    const result = storageValidator.validatePutMany([
+      { key: "b.jpg", body: "bb", contentType: "image/jpeg" },
+      { key: "a/c.txt", body: new Uint8Array([1, 2]) },
+    ])
+
+    expect(result.success).toBe(true)
+    expect(result.data?.map((object) => object.key)).toEqual([
+      "b.jpg",
+      "a/c.txt",
+    ])
+    expect(result.data?.[0].contentType).toBe("image/jpeg")
+    expect(result.data?.[1].contentType).toBe(STORAGE_DEFAULT_CONTENT_TYPE)
+  })
+
+  test("refuse une liste vide, ou qui n'est pas une liste", () => {
+    expect(storageValidator.validatePutMany([]).success).toBe(false)
+    for (const dtos of [undefined, null, "a.jpg", {}, 42]) {
+      expect(storageValidator.validatePutMany(dtos).success).toBe(false)
+    }
+  })
+
+  test("deux fichiers de même clé sont refusés : on ne devine pas lequel garder", () => {
+    const result = storageValidator.validatePutMany([
+      { key: "a.jpg", body: "un" },
+      { key: "b.jpg", body: "deux" },
+      { key: "a.jpg", body: "trois" },
+    ])
+
+    expect(result.success).toBe(false)
+    expect(result.error?.issues[0]?.message).toBe(
+      "Deux fichiers portent la même clé."
+    )
+  })
+
+  test("un seul fichier invalide refuse toute la demande, avec la raison de ce fichier", () => {
+    for (const dtos of [
+      [
+        { key: "a.jpg", body: "x" },
+        { key: "../b", body: "x" },
+      ],
+      [
+        { key: "a.jpg", body: "x" },
+        { key: "b", body: 42 },
+      ],
+      [
+        { key: "a.jpg", body: "x" },
+        { key: "b", body: "x", contentType: "?" },
+      ],
+      [{ key: "a.jpg", body: "x" }, { body: "sans clé" }],
+      [{ key: "a.jpg", body: "x" }, null],
+    ]) {
+      expect(storageValidator.validatePutMany(dtos).success).toBe(false)
+    }
+
+    const tooBig = storageValidator.validatePutMany([
+      { key: "a.jpg", body: "x" },
+      { key: "gros", body: new Uint8Array(STORAGE_PUT_MAX_SIZE + 1) },
+    ])
+    expect(tooBig.error?.issues[0]?.message).toMatch(/25 Mo/)
+  })
+
+  test("le plafond de 25 Mo vaut pour chaque fichier, pas pour le total", () => {
+    const quarter = new Uint8Array(STORAGE_PUT_MAX_SIZE)
+
+    expect(
+      storageValidator.validatePutMany([
+        { key: "a", body: quarter },
+        { key: "b", body: quarter },
+      ]).success
+    ).toBe(true)
+  })
+})
+
 describe("validatePut", () => {
   test("du texte ou des octets, avec un type par défaut", () => {
     const text = storageValidator.validatePut({ key: "a.txt", body: "bonjour" })

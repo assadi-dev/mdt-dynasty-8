@@ -229,7 +229,7 @@ pages du back-office et sur les ressources RBAC — à créer au fil des besoins
 | `availability/` | `availability` | disponibilités |
 | `dashboard/` | `dashboard` | KPIs et stats (perso, ou équipe avec `dashboard:read-team-stats`) |
 | `audit/` | — | journal d'audit des actions sensibles |
-| `storage/` | — | stockage S3 : `put`, `remove`, `removeMany` (un tableau de clés, résultat `{ success, fail }`), `presign`, `clear` (vider le bucket), `delete` (le bucket) ; lignes de la table `medias` à venir ; utilisé par les autres features via `StorageServices`, qui ne vérifie aucune permission (c'est l'appelant qui contrôle les droits) |
+| `storage/` | — | stockage S3 : `put`, `putMany` (un tableau de fichiers, résultat `{ success, fail }`), `remove`, `removeMany` (un tableau de clés, résultat `{ success, fail }`), `presign`, `clear` (vider le bucket), `delete` (le bucket) ; lignes de la table `medias` à venir ; utilisé par les autres features via `StorageServices`, qui ne vérifie aucune permission (c'est l'appelant qui contrôle les droits) |
 | `uploads/` | — | réception des fichiers envoyés par le navigateur : écrit `{timestamp}/{timestamp}.{ext}` dans le dossier d'attente (`UPLOAD_CHUNK_DIR`, `chunk/`) et rend la clé de stockage `{prefix}/{timestamp}.{ext}` (`prefix` : une valeur de `S3_STORAGE_PREFIXES`, `core/storage.ts`, donnée en paramètre) ; exige une session, pas de permission (c'est le rattachement du fichier à une entité qui contrôle les droits) ; l'envoi sur S3 par `StorageServices.put` et la ligne `medias` viendront ensuite |
 | `accounting/`, `supplies/`, `impound/` | à confirmer | périmètre et actions encore à définir |
 
