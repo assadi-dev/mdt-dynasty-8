@@ -52,13 +52,12 @@ export async function POST(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
   try {
     const body = await request.json()
-    console.log(body)
     const validatedBody = storageRequestValidator.deleteMany(body)
     if (!validatedBody.success) {
       throw validatedBody.error
     }
-    await StorageServicesImpl.removeMany(validatedBody.data.keys)
-    return NextResponse.json({ status: 204 })
+    const result = await StorageServicesImpl.removeMany(validatedBody.data.keys)
+    return NextResponse.json({ status: 200, result })
   } catch (error) {
     return handleApiError(error)
   }
