@@ -11,7 +11,7 @@ const MAX_ATTEMPTS = 1000
 
 // Le dossier d'attente : relatif à la racine du projet, ou absolu.
 function chunkRoot() {
-  return path.resolve(process.cwd(), ENV.UPLOAD_CHUNK_DIR)
+  return path.join(process.cwd(), ENV.UPLOAD_CHUNK_DIR)
 }
 
 function isAlreadyThere(error: unknown) {
