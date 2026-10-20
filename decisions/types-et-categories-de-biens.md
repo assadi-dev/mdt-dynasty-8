@@ -85,7 +85,7 @@ Tables, services, routes API et seed en place (pas encore de page ni de hooks) �
 - **Front** : l'éditeur de bien (`/properties/editor`) lit ces listes par `services/property-options.api.ts`,
   les hooks `useFetchPropertyTypeCollection` / `useFetchPropertyCategoryCollection` et `usePropertyOptions`
   (types dans leur ordre d'affichage, catégories de A à Z, une page de 100) : les **vraies données de la
-  base** par défaut, le mock seulement pour les tests ou `NEXT_PUBLIC_USE_PROPERTY_OPTIONS_MOCK=true`
-  (20/10/2026). La catégorie y est **facultative** (`decisions/biens.md`). Pas encore de page de réglages.
+  base**, le mock seulement pour les tests (`NODE_ENV === "test"`, 21/10/2026). La catégorie y est
+  **facultative** (`decisions/biens.md`) et son champ est grisé quand la liste est vide. Pas encore de page de réglages.
 - **Sens du mot « catégorie »** : la Galerie (max 5 catégories × 10 biens) a ses propres
   catégories, distinctes de `property_categories`.

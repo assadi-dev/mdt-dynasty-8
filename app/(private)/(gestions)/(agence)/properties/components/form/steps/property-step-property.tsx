@@ -143,7 +143,8 @@ export function PropertyStepProperty({
           required
           {...BO_COMBOBOX}
         />
-        {/* Ajoutée à la demande, absente de la maquette : facultative (sans astérisque), une croix efface le choix. */}
+        {/* Ajoutée à la demande, absente de la maquette : facultative (sans astérisque), une croix efface le choix.
+            Grisée tant que la liste charge et quand elle est vide : il n'y a rien à choisir. */}
         <ComboboxField
           control={control}
           name="categoryId"
@@ -151,7 +152,7 @@ export function PropertyStepProperty({
           placeholder={PROPERTY.form.categoryPlaceholder}
           emptyText={PROPERTY.form.optionsEmpty}
           options={categoryOptions}
-          disabled={isOptionsPending}
+          disabled={isOptionsPending || categoryOptions.length === 0}
           clearable
           {...BO_COMBOBOX}
         />

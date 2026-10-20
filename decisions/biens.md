@@ -77,20 +77,20 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes, étapes 1 
   remis à **0**, comme la base l'enregistre. **Noms alignés sur la base le 19/10/2026** : `tagline`
   (accroche), `chestType` / `chestCapacity` (coffre), `salePrice` (prix de vente) ; le mode reste
   `rental | sale | both`.
-- **Données simulées** (`mocks/properties.mock.ts`) : la table, la feature `properties/`, la feature
-  `property-photos/` et les routes `/api/v1/property…` **existent depuis le 19/10/2026** (voir
-  `table-properties.md`, `photos-des-biens.md`), mais le formulaire reste sur le mock : c'est **le
-  comportement par défaut**, et `NEXT_PUBLIC_USE_PROPERTIES_MOCK=false` envoie les appels aux routes, photos
-  comprises (elles partent d'abord, au clic sur « Publier le bien » : `photos-formulaire.md`). Le
-  mock imite le service : mêmes schémas de validation, photos avec rang (la première est la couverture), la modification
-  pose la liste de photos envoyée (comme l'API) et laisse les photos telles quelles quand elle est absente. C'est l'inverse de `clients`, dont la voie réseau est branchée. **Les listes « Type de propriété » et
-  « Catégorie » ne suivent plus ce drapeau** (20/10/2026) : le formulaire lit toujours les **vraies données de la
-  base** (`GET /api/v1/property-types` et `property-categories`, sessions et droits `property-type:read` /
-  `property-category:read` requis). Seuls les tests et `NEXT_PUBLIC_USE_PROPERTY_OPTIONS_MOCK=true` les ramènent
-  sur des données fictives. Avec les biens simulés et les vraies listes, le mock des biens ne vérifie plus les
-  ids de type et de catégorie (il ne connaît pas ceux de la base) ; ses biens de départ gardent leurs ids
-  fictifs, donc leur type s'affiche vide en modification : pour une édition cohérente, passer aussi
-  `NEXT_PUBLIC_USE_PROPERTIES_MOCK=false`.
+- **Données simulées, pour les tests seulement** (`mocks/properties.mock.ts`, `mocks/property-options.mock.ts`) :
+  la table, la feature `properties/`, la feature `property-photos/` et les routes `/api/v1/property…`
+  **existent depuis le 19/10/2026** (voir `table-properties.md`, `photos-des-biens.md`). Le formulaire appelle
+  **toujours l'API réelle** (développement comme production) : les photos partent d'abord, au clic sur
+  « Publier le bien » (`photos-formulaire.md`), puis le bien se crée. Les mocks ne servent plus que sous Vitest
+  (`process.env.NODE_ENV === "test"`, dans `USE_PROPERTIES_MOCK` et `USE_PROPERTY_OPTIONS_MOCK`) ; les variables
+  `NEXT_PUBLIC_USE_PROPERTIES_MOCK` et `NEXT_PUBLIC_USE_PROPERTY_OPTIONS_MOCK` n'existent plus (21/10/2026).
+  Un test peut quand même remplacer l'un des deux drapeaux par `vi.mock` pour exercer la voie réseau (les tests
+  de `properties-upload-api`, `use-property-options-real`). Le mock imite le service : mêmes schémas de
+  validation, photos avec rang (la première est la couverture), la modification pose la liste de photos envoyée
+  (comme l'API) et laisse les photos telles quelles quand elle est absente. Les listes « Type de propriété » et
+  « Catégorie » viennent des **vraies données de la base** (`GET /api/v1/property-types` et
+  `property-categories`, session et droits `property-type:read` / `property-category:read` requis) ; la
+  catégorie est grisée quand sa liste est vide.
 - **RBAC** : ressource `property` (`read | create | update | delete`) ajoutée au catalogue,
   **proposition non validée**. Sans `property:create` (ou `property:update`), l'éditeur renvoie vers
   la liste ; « Supprimer » (en modification, hors maquette) est masqué sans `property:delete`.
@@ -270,8 +270,8 @@ l'astérisque 3 px (3). Écarts restants : la carte du formulaire fait 643 px de
   collage, retrait, réordonnancement ; reste l'envoi réel, par Uppy et la feature `storage` (URL
   pré-signées, table `medias`), qui n'existe pas encore. **Licence de Swapy** à trancher (GPL-3.0 ou
   commerciale).
-- **Brancher le formulaire sur l'API** : `NEXT_PUBLIC_USE_PROPERTIES_MOCK=false`, après la feature
-  `storage`. La table, les features et les routes sont faites ; leur modèle (colonnes, contraintes, ce
+- **Brancher le formulaire sur l'API** : fait (le formulaire appelle les routes ; les mocks ne servent plus
+  qu'aux tests). La table, les features et les routes sont faites ; leur modèle (colonnes, contraintes, ce
   qui est reporté, dont les **caractéristiques**) est dans [table-properties.md](table-properties.md),
   les photos dans [photos-des-biens.md](photos-des-biens.md). La migration `0008` est générée mais pas
   appliquée à la base de dev (`pnpm db:migrate`).

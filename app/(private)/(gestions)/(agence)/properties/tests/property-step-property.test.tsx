@@ -58,11 +58,13 @@ async function choose(field: HTMLElement, option: string) {
 // « Continuer », un autre affiche les valeurs du formulaire.
 function Harness({
   values = {},
+  categoryOptions = CATEGORIES,
   isOptionsPending = false,
   isOptionsError = false,
   onRetryOptions = vi.fn(),
 }: {
   values?: Partial<CreatePropertyDto>
+  categoryOptions?: typeof CATEGORIES
   isOptionsPending?: boolean
   isOptionsError?: boolean
   onRetryOptions?: () => void
@@ -79,7 +81,7 @@ function Harness({
       <PropertyStepProperty
         control={form.control}
         typeOptions={TYPES}
-        categoryOptions={CATEGORIES}
+        categoryOptions={categoryOptions}
         isOptionsPending={isOptionsPending}
         isOptionsError={isOptionsError}
         onRetryOptions={onRetryOptions}
@@ -197,6 +199,19 @@ describe("PropertyStepProperty : les champs", () => {
 
     expect(typeField()).toBeDisabled()
     expect(categoryField()).toBeDisabled()
+  })
+
+  test("la catégorie est grisée quand sa liste est vide, le type reste actif", () => {
+    render(<Harness categoryOptions={[]} />)
+
+    expect(categoryField()).toBeDisabled()
+    expect(typeField()).toBeEnabled()
+  })
+
+  test("la catégorie est active dès que sa liste a des choix", () => {
+    render(<Harness />)
+
+    expect(categoryField()).toBeEnabled()
   })
 
   test("si les listes ne se chargent pas, une alerte propose de réessayer", () => {

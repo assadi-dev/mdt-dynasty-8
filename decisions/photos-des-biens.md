@@ -1,6 +1,6 @@
 # Photos des biens (`property-photos`)
 
-Table, feature et routes en place (testées sur une base de test) ; branchées au formulaire d'ajout par l'envoi des photos au clic sur « Publier le bien » (voie réseau derrière `NEXT_PUBLIC_USE_PROPERTIES_MOCK=false`) · 19/10/2026, mis à jour le 20/10/2026 · `database/drizzle/schemas/property-photos.ts`, `features/property-photos/`, `app/api/v1/(property-photos)/`
+Table, feature et routes en place (testées sur une base de test) ; branchées au formulaire d'ajout par l'envoi des photos au clic sur « Publier le bien » (le formulaire appelle l'API réelle ; les mocks ne servent qu'aux tests) · 19/10/2026, mis à jour le 20/10/2026 · `database/drizzle/schemas/property-photos.ts`, `features/property-photos/`, `app/api/v1/(property-photos)/`
 
 ## Décision
 

@@ -23,16 +23,13 @@ import {
   USE_PROPERTY_OPTIONS_MOCK,
 } from "./property-options.mock"
 
-// SIMULATION des biens, pour travailler sans base et pour les tests : ni table, ni service, ni
-// route API n'existent encore (`decisions/biens.md`). Ce dossier n'est importé que par
+// SIMULATION des biens, pour les tests, qui n'ont ni base ni serveur. Ce dossier n'est importé que par
 // `services/properties.api.ts` (jamais par un composant ou un hook). Les fonctions respectent la
 // forme async et les erreurs des vraies (mêmes schémas de validation, mêmes `NotFound`).
 
-// Tant que les routes `/api/v1/property…` n'existent pas, le mock est le comportement par défaut ;
-// `NEXT_PUBLIC_USE_PROPERTIES_MOCK=false` envoie les appels au réseau (l'inverse de `clients`, dont
-// la voie réseau existe).
-export const USE_PROPERTIES_MOCK =
-  process.env.NEXT_PUBLIC_USE_PROPERTIES_MOCK !== "false"
+// Le mock ne sert qu'aux tests : partout ailleurs (développement, production) les appels vont aux
+// routes `/api/v1/property…`. Aucune variable d'environnement ne le choisit.
+export const USE_PROPERTIES_MOCK = process.env.NODE_ENV === "test"
 
 // Un délai réseau simulé, pour voir les squelettes et les états de chargement.
 const LATENCY_MS = process.env.NODE_ENV === "test" ? 0 : 350
@@ -224,9 +221,9 @@ function findIndexOrThrow(id: string) {
   return index
 }
 
-// Comme le service le fera : un type ou une catégorie inconnus sont refusés (400), pas ignorés. Seulement
-// avec les listes simulées : quand le formulaire lit les vraies listes de la base, le mock des biens ne
-// connaît pas leurs ids et ne peut pas les juger.
+// Comme le service le fait : un type ou une catégorie inconnus sont refusés (400), pas ignorés. Seulement
+// avec les listes simulées : un test qui lit les vraies listes (`USE_PROPERTY_OPTIONS_MOCK` à faux) donne au
+// mock des ids qu'il ne connaît pas, et il ne peut pas les juger.
 function checkReferences({
   typeId,
   categoryId,

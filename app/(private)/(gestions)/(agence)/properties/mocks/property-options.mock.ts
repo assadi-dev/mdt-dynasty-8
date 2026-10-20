@@ -13,18 +13,17 @@ import {
 } from "@/features/property-types/dto/schema"
 import { ValidationError } from "@/lib/errors"
 
-// SIMULATION des listes de choix du formulaire d'un bien (types de propriété, catégories), pour
-// travailler sans base et pour les tests. Ce dossier n'est importé que par
+// SIMULATION des listes de choix du formulaire d'un bien (types de propriété, catégories), pour les
+// tests, qui n'ont ni base ni serveur. Ce dossier n'est importé que par
 // `services/property-options.api.ts` (jamais par un composant ou un hook). Les types sont ceux que
 // `pnpm db:seed` crée ; aucune valeur de départ n'est connue pour les catégories
 // (`decisions/types-et-categories-de-biens.md`) : les trois ci-dessous sont inventées.
 
-// Les routes des types et des catégories existent : la voie réseau (les vraies listes de la base) est le
-// comportement par défaut, quel que soit le drapeau des biens (`USE_PROPERTIES_MOCK`). Le mock sert aux
-// tests, qui n'ont pas de serveur, et à `NEXT_PUBLIC_USE_PROPERTY_OPTIONS_MOCK=true` (un éditeur sans base).
-export const USE_PROPERTY_OPTIONS_MOCK =
-  process.env.NODE_ENV === "test" ||
-  process.env.NEXT_PUBLIC_USE_PROPERTY_OPTIONS_MOCK === "true"
+// Le mock ne sert qu'aux tests : partout ailleurs (développement, production) le formulaire lit les vraies
+// listes de la base, par les routes des types et des catégories. Aucune variable d'environnement ne le
+// choisit, et il ne dépend pas de `USE_PROPERTIES_MOCK` : un test peut lire les vraies listes avec des biens
+// simulés.
+export const USE_PROPERTY_OPTIONS_MOCK = process.env.NODE_ENV === "test"
 
 const DAY_MS = 24 * 60 * 60 * 1000
 

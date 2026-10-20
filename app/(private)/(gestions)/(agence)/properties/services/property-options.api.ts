@@ -14,11 +14,10 @@ import {
   USE_PROPERTY_OPTIONS_MOCK,
 } from "../mocks/property-options.mock"
 
-// Les listes de choix du formulaire d'un bien (types de propriété, catégories). Leurs routes existent
-// (`app/api/v1/(property-types)`, `(property-categories)`) : le formulaire lit les vraies listes de la base,
-// même quand les biens eux-mêmes sont encore simulés (`USE_PROPERTIES_MOCK`). Elles demandent une session et
-// les droits `property-type:read` / `property-category:read`. Seul le drapeau des listes
-// (`USE_PROPERTY_OPTIONS_MOCK`) les ramène sur le mock.
+// Les listes de choix du formulaire d'un bien (types de propriété, catégories). Le formulaire lit les vraies
+// listes de la base (`app/api/v1/(property-types)`, `(property-categories)`), qui demandent une session et
+// les droits `property-type:read` / `property-category:read`. Dans les tests seulement
+// (`USE_PROPERTY_OPTIONS_MOCK`), elles viennent du mock.
 const TYPES_URL = "/api/v1/property-types"
 const CATEGORIES_URL = "/api/v1/property-categories"
 

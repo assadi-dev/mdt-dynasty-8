@@ -13,10 +13,8 @@ import { mapWithLimit } from "@/lib/map-with-limit"
 import { PropertiesMock, USE_PROPERTIES_MOCK } from "../mocks/properties.mock"
 import type { PhotoUploadOutcome, UpdatePropertyInput } from "../types/property"
 
-// Chaque fonction vise l'API réelle, qui n'existe pas encore : tant que `USE_PROPERTIES_MOCK`
-// l'emporte (par défaut, et dans les tests), elle est remplacée par des données fictives
-// (`mocks/properties.mock.ts`). Les deux voies renvoient la même forme ; passer à l'API réelle ne
-// touche que ce fichier et ce dossier de mocks.
+// Chaque fonction appelle l'API réelle. Dans les tests seulement (`USE_PROPERTIES_MOCK`), elle est
+// remplacée par des données fictives (`mocks/properties.mock.ts`). Les deux voies renvoient la même forme.
 //
 // Un bien se crée, se lit, se modifie et se supprime au singulier (`app/api/v1/(properties)`,
 // `convention-api.md` §4). La lecture de la collection viendra avec la liste.
