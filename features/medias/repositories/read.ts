@@ -33,4 +33,11 @@ export const MediasReadRepositoriesImpl: IMediasReadRepository = {
       .from(medias)
       .where(and(inArray(medias.id, ids), notDeleted))
   },
+
+  async findByKeys(keys) {
+    return db
+      .select()
+      .from(medias)
+      .where(and(inArray(medias.key, keys), notDeleted))
+  },
 }

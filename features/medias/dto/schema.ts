@@ -67,23 +67,39 @@ export const createMediaSchema = z.object({
 
 export type CreateMediaDto = z.input<typeof createMediaSchema>
 
-// La sélection d'une action multiple : 1 à `DELETE_MANY_MEDIAS_MAX` identifiants.
-const mediaIdsSchema = z
-  .array(mediaIdSchema)
-  .min(1, "Sélectionnez au moins un fichier.")
-  .max(
-    DELETE_MANY_MEDIAS_MAX,
-    `Pas plus de ${DELETE_MANY_MEDIAS_MAX} fichiers à la fois.`
+// La sélection d'une action multiple : 1 à `DELETE_MANY_MEDIAS_MAX` éléments (ids ou clés).
+function selectionSchema<TItem extends z.ZodType<string>>(item: TItem) {
+  return (
+    z
+      .array(item)
+      .min(1, "Sélectionnez au moins un fichier.")
+      .max(
+        DELETE_MANY_MEDIAS_MAX,
+        `Pas plus de ${DELETE_MANY_MEDIAS_MAX} fichiers à la fois.`
+      )
+      // Un élément coché deux fois ne compte qu'une fois.
+      .transform((items) => [...new Set(items)])
   )
-  // Un identifiant coché deux fois ne compte qu'une fois.
-  .transform((ids) => [...new Set(ids)])
+}
 
-export const deleteManyMediasSchema = z.object({ ids: mediaIdsSchema })
+export const deleteManyMediasSchema = z.object({
+  ids: selectionSchema(mediaIdSchema),
+})
 
 export type DeleteManyMediasDto = z.input<typeof deleteManyMediasSchema>
 
-// Le résultat de la suppression multiple, fichier par fichier : les ids supprimés, et pour chaque échec
-// son id et sa raison (un message écrit pour l'utilisateur).
+// La même suppression, par les clés des fichiers.
+export const deleteManyMediasByKeysSchema = z.object({
+  keys: selectionSchema(mediaKeySchema),
+})
+
+export type DeleteManyMediasByKeysDto = z.input<
+  typeof deleteManyMediasByKeysSchema
+>
+
+// Le résultat de la suppression multiple, fichier par fichier : les éléments supprimés, et pour chaque
+// échec son élément et sa raison (un message écrit pour l'utilisateur). « Élément » : l'id du média pour
+// `deleteMany`, sa clé pour `deleteManyByKeys` (c'est ce que l'appelant a donné).
 export const DeleteManyMediasResultSchema = z.object({
   success: z.array(z.string()),
   fail: z.array(z.object({ id: z.string(), reason: z.string() })),
@@ -92,3 +108,4 @@ export const DeleteManyMediasResultSchema = z.object({
 export type DeleteManyMediasResult = z.infer<
   typeof DeleteManyMediasResultSchema
 >
+export type DeleteManyMediasByKeysResult = DeleteManyMediasResult

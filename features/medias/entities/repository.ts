@@ -7,6 +7,8 @@ export interface IMediasReadRepository {
   // Les médias trouvés parmi `ids` (une seule requête), dans l'ordre de la base : un identifiant inconnu
   // ou supprimé n'y figure pas.
   findByIds(ids: string[]): Promise<MediasSqlInfer[]>
+  // Idem par clés : une clé inconnue ou supprimée n'y figure pas.
+  findByKeys(keys: string[]): Promise<MediasSqlInfer[]>
 }
 
 export interface IMediasWriteRepository {

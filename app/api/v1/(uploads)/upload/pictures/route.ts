@@ -8,7 +8,7 @@ import {
 import { StorageServicesImpl } from "@/features/storage/services"
 import { type ReceiveUploadDto } from "@/features/uploads/dto/schema"
 
-import { putPictures } from "../utils"
+import { deletePictures, putPictures } from "../utils"
 import { storageRequestValidator } from "../validations"
 
 // Les photos reçues s'écrivent au singulier (`/upload/pictures`), comme toute écriture. Un envoi peut porter
@@ -40,8 +40,8 @@ export async function DELETE(request: NextRequest) {
     if (!validatedBody.success) {
       throw validatedBody.error
     }
-    const result = await StorageServicesImpl.removeMany(validatedBody.data.keys)
-    return NextResponse.json({ status: 200, result })
+    const result = await deletePictures(validatedBody.data.keys)
+    return NextResponse.json(result, { status: 200 })
   } catch (error) {
     return handleApiError(error)
   }

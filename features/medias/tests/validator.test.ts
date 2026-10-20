@@ -137,3 +137,47 @@ describe("validateDeleteMany", () => {
     ).toBe(true)
   })
 })
+
+describe("validateDeleteManyByKeys", () => {
+  test("accepte une sélection de clés et retire les doublons", () => {
+    const result = mediasValidator.validateDeleteManyByKeys({
+      keys: ["photos/a.jpg", "photos/b.jpg", "photos/a.jpg"],
+    })
+    expect(result.data).toEqual({ keys: ["photos/a.jpg", "photos/b.jpg"] })
+  })
+
+  test("refuse une sélection vide ou sans keys", () => {
+    expect(mediasValidator.validateDeleteManyByKeys({ keys: [] }).success).toBe(
+      false
+    )
+    expect(mediasValidator.validateDeleteManyByKeys({}).success).toBe(false)
+  })
+
+  test("refuse une clé que le stockage refuserait", () => {
+    for (const key of [
+      "",
+      "/photos/a.jpg",
+      "photos/../a.jpg",
+      " photos/a.jpg",
+    ]) {
+      expect(
+        mediasValidator.validateDeleteManyByKeys({
+          keys: ["photos/a.jpg", key],
+        }).success
+      ).toBe(false)
+    }
+  })
+
+  test(`refuse plus de ${DELETE_MANY_MEDIAS_MAX} fichiers`, () => {
+    const keys = Array.from(
+      { length: DELETE_MANY_MEDIAS_MAX + 1 },
+      (_, i) => `photos/${i}.jpg`
+    )
+    expect(mediasValidator.validateDeleteManyByKeys({ keys }).success).toBe(
+      false
+    )
+    expect(
+      mediasValidator.validateDeleteManyByKeys({ keys: keys.slice(1) }).success
+    ).toBe(true)
+  })
+})

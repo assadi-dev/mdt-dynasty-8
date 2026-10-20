@@ -38,7 +38,7 @@ Table en place, service S3 (`storage`) en place, feature `medias` en place (pas 
 
 ## Feature `medias` (20/10/2026)
 
-`MediasServicesImpl` (`features/medias/services.ts`) a cinq méthodes :
+`MediasServicesImpl` (`features/medias/services.ts`) a sept méthodes :
 
 | Méthode | Rôle |
 |---|---|
@@ -47,6 +47,8 @@ Table en place, service S3 (`storage`) en place, feature `medias` en place (pas 
 | `getByKey(key)` | idem, par la clé de l'objet S3 |
 | `delete(id)` | retire l'objet de S3, puis supprime la ligne (suppression douce). `NotFound` |
 | `deleteMany({ ids })` | idem pour 1 à 100 ids, résultat `{ success, fail }` fichier par fichier (`convention-api.md` §4.1) |
+| `deleteByKey(key)` | comme `delete`, à partir de la clé (celle que la route d'envoi rend au navigateur). `NotFound` |
+| `deleteManyByKeys({ keys })` | comme `deleteMany`, à partir de 1 à 100 clés ; dans le résultat, `success` et `fail.id` sont des **clés** (ce que l'appelant a donné) |
 
 - **Transverse, comme `storage`** : pas de ressource RBAC, aucune permission. Chaque méthode exige une
   **session** (`requireUser`, 401 sinon) ; le droit de rattacher ou de retirer un fichier se contrôle dans la

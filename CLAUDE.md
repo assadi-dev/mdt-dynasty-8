@@ -292,7 +292,7 @@ via URL signée ou publique selon que le bien est publié.
   la feature `storage` — cf. `decisions/table-properties.md` et `decisions/photos-des-biens.md`. Le service
   S3 (`features/storage` : `put`, `putMany`, `remove`, `removeMany`, `presign`, `clear`, `delete` du bucket, testé sur MinIO) est en
   place, sans route — cf. `decisions/stockage-s3.md`. La feature `medias` (`create`, `getById`,
-  `getByKey`, `delete`, `deleteMany`) est en place, sans route, mais la route d'envoi ne l'appelle pas encore
+  `getByKey`, `delete`, `deleteMany`, `deleteByKey`, `deleteManyByKeys`) est en place, sans route, mais la route d'envoi ne l'appelle pas encore
   (`saveMediasInDb` de `upload/utils.ts` est un stub, donc aucune ligne `medias` n'est créée) — cf.
   `decisions/medias.md`. La route
   `POST /api/v1/upload/pictures?prefix=photos` (multipart, un ou plusieurs fichiers ; `prefix` = une valeur de

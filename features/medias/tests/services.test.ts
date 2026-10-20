@@ -22,6 +22,7 @@ vi.mock("../repositories/read", () => ({
     findById: vi.fn(),
     findByKey: vi.fn(),
     findByIds: vi.fn(),
+    findByKeys: vi.fn(),
   },
 }))
 vi.mock("../repositories/write", () => ({
@@ -88,6 +89,11 @@ describe.each([
   ["getByKey", () => MediasServicesImpl.getByKey("photos/a.jpg")],
   ["delete", () => MediasServicesImpl.delete("media-id")],
   ["deleteMany", () => MediasServicesImpl.deleteMany({ ids: ["media-id"] })],
+  ["deleteByKey", () => MediasServicesImpl.deleteByKey("photos/a.jpg")],
+  [
+    "deleteManyByKeys",
+    () => MediasServicesImpl.deleteManyByKeys({ keys: ["photos/a.jpg"] }),
+  ],
 ] as const)("%s : contrôle d'accès", (_name, call) => {
   test("UnauthenticatedError sans session : ni lecture, ni écriture, ni stockage", async () => {
     accounts.requireUser.mockRejectedValue(new UnauthenticatedError())
@@ -377,6 +383,215 @@ describe("deleteMany", () => {
       MediasServicesImpl.deleteMany({ ids: [] })
     ).rejects.toBeInstanceOf(ValidationError)
     expect(read.findByIds).not.toHaveBeenCalled()
+    expect(storage.removeMany).not.toHaveBeenCalled()
+    expect(write.deleteMany).not.toHaveBeenCalled()
+  })
+})
+
+describe("deleteByKey", () => {
+  test("retire le fichier du stockage, puis supprime la ligne", async () => {
+    read.findByKey.mockResolvedValue(row)
+    const order: string[] = []
+    storage.remove.mockImplementation(async () => void order.push("storage"))
+    write.delete.mockImplementation(async () => {
+      order.push("db")
+      return true
+    })
+
+    await expect(
+      MediasServicesImpl.deleteByKey(row.key)
+    ).resolves.toBeUndefined()
+    expect(read.findByKey).toHaveBeenCalledWith(row.key)
+    expect(storage.remove).toHaveBeenCalledWith(row.key)
+    expect(write.delete).toHaveBeenCalledWith("media-id")
+    expect(order).toEqual(["storage", "db"])
+  })
+
+  test("NotFound si aucun média n'a cette clé : le stockage n'est pas touché", async () => {
+    read.findByKey.mockResolvedValue(null)
+    await expect(
+      MediasServicesImpl.deleteByKey("photos/nope.jpg")
+    ).rejects.toBeInstanceOf(NotFound)
+    expect(storage.remove).not.toHaveBeenCalled()
+    expect(write.delete).not.toHaveBeenCalled()
+  })
+
+  test("le stockage refuse : l'erreur remonte et la ligne reste", async () => {
+    read.findByKey.mockResolvedValue(row)
+    storage.remove.mockRejectedValue(new BadGateway("Stockage en panne."))
+    await expect(
+      MediasServicesImpl.deleteByKey(row.key)
+    ).rejects.toBeInstanceOf(BadGateway)
+    expect(write.delete).not.toHaveBeenCalled()
+  })
+
+  test("NotFound si un autre appel a supprimé la ligne entre-temps", async () => {
+    read.findByKey.mockResolvedValue(row)
+    write.delete.mockResolvedValue(false)
+    await expect(
+      MediasServicesImpl.deleteByKey(row.key)
+    ).rejects.toBeInstanceOf(NotFound)
+  })
+
+  test("ValidationError sur une clé vide ou hors règle du stockage : ni lecture, ni écriture", async () => {
+    for (const key of ["", "photos/../a.jpg", "/photos/a.jpg"]) {
+      await expect(MediasServicesImpl.deleteByKey(key)).rejects.toBeInstanceOf(
+        ValidationError
+      )
+    }
+    expect(read.findByKey).not.toHaveBeenCalled()
+    expect(storage.remove).not.toHaveBeenCalled()
+    expect(write.delete).not.toHaveBeenCalled()
+  })
+})
+
+describe("deleteManyByKeys", () => {
+  test("retire les fichiers du stockage en un appel, puis supprime les lignes ; le résultat porte les clés", async () => {
+    read.findByKeys.mockResolvedValue([rowOf("a"), rowOf("b")])
+    storage.removeMany.mockResolvedValue({
+      success: ["photos/a.jpg", "photos/b.jpg"],
+      fail: [],
+    })
+    write.deleteMany.mockResolvedValue(["a", "b"])
+
+    expect(
+      await MediasServicesImpl.deleteManyByKeys({
+        keys: ["photos/a.jpg", "photos/b.jpg"],
+      })
+    ).toEqual({ success: ["photos/a.jpg", "photos/b.jpg"], fail: [] })
+    expect(read.findByKeys).toHaveBeenCalledWith([
+      "photos/a.jpg",
+      "photos/b.jpg",
+    ])
+    expect(storage.removeMany).toHaveBeenCalledWith([
+      "photos/a.jpg",
+      "photos/b.jpg",
+    ])
+    // La base se supprime par ids, ceux des médias trouvés.
+    expect(write.deleteMany).toHaveBeenCalledWith(["a", "b"])
+  })
+
+  test("une clé inconnue est en fail, les autres sont supprimées", async () => {
+    read.findByKeys.mockResolvedValue([rowOf("a"), rowOf("b")])
+    storage.removeMany.mockResolvedValue({
+      success: ["photos/a.jpg", "photos/b.jpg"],
+      fail: [],
+    })
+    write.deleteMany.mockResolvedValue(["a", "b"])
+
+    expect(
+      await MediasServicesImpl.deleteManyByKeys({
+        keys: ["photos/a.jpg", "photos/inconnue.jpg", "photos/b.jpg"],
+      })
+    ).toEqual({
+      success: ["photos/a.jpg", "photos/b.jpg"],
+      fail: [{ id: "photos/inconnue.jpg", reason: "Fichier introuvable." }],
+    })
+    // Seuls les médias trouvés vont au stockage.
+    expect(storage.removeMany).toHaveBeenCalledWith([
+      "photos/a.jpg",
+      "photos/b.jpg",
+    ])
+  })
+
+  test("un fichier que le stockage refuse garde sa ligne et est en fail avec la raison du stockage", async () => {
+    read.findByKeys.mockResolvedValue([rowOf("a"), rowOf("b"), rowOf("c")])
+    storage.removeMany.mockResolvedValue({
+      success: ["photos/a.jpg", "photos/c.jpg"],
+      fail: [
+        { id: "photos/b.jpg", reason: "Impossible de retirer le fichier." },
+      ],
+    })
+    write.deleteMany.mockResolvedValue(["a", "c"])
+
+    expect(
+      await MediasServicesImpl.deleteManyByKeys({
+        keys: ["photos/a.jpg", "photos/b.jpg", "photos/c.jpg"],
+      })
+    ).toEqual({
+      success: ["photos/a.jpg", "photos/c.jpg"],
+      fail: [
+        { id: "photos/b.jpg", reason: "Impossible de retirer le fichier." },
+      ],
+    })
+    // La ligne du fichier refusé n'est pas supprimée.
+    expect(write.deleteMany).toHaveBeenCalledWith(["a", "c"])
+  })
+
+  test("aucune clé trouvée : tout en fail, sans toucher au stockage ni à la base", async () => {
+    read.findByKeys.mockResolvedValue([])
+    expect(
+      await MediasServicesImpl.deleteManyByKeys({
+        keys: ["photos/a.jpg", "photos/b.jpg"],
+      })
+    ).toEqual({
+      success: [],
+      fail: [
+        { id: "photos/a.jpg", reason: "Fichier introuvable." },
+        { id: "photos/b.jpg", reason: "Fichier introuvable." },
+      ],
+    })
+    expect(storage.removeMany).not.toHaveBeenCalled()
+    expect(write.deleteMany).not.toHaveBeenCalled()
+  })
+
+  test("une ligne supprimée entre-temps par un autre appel est en fail", async () => {
+    read.findByKeys.mockResolvedValue([rowOf("a"), rowOf("b")])
+    storage.removeMany.mockResolvedValue({
+      success: ["photos/a.jpg", "photos/b.jpg"],
+      fail: [],
+    })
+    write.deleteMany.mockResolvedValue(["a"])
+    expect(
+      await MediasServicesImpl.deleteManyByKeys({
+        keys: ["photos/a.jpg", "photos/b.jpg"],
+      })
+    ).toEqual({
+      success: ["photos/a.jpg"],
+      fail: [{ id: "photos/b.jpg", reason: "Fichier introuvable." }],
+    })
+  })
+
+  test("les deux listes gardent l'ordre de la demande, quel que soit l'ordre de la base", async () => {
+    read.findByKeys.mockResolvedValue([rowOf("c"), rowOf("a")])
+    storage.removeMany.mockResolvedValue({
+      success: ["photos/c.jpg", "photos/a.jpg"],
+      fail: [],
+    })
+    write.deleteMany.mockResolvedValue(["c", "a"])
+    const result = await MediasServicesImpl.deleteManyByKeys({
+      keys: ["photos/a.jpg", "photos/b.jpg", "photos/c.jpg", "photos/d.jpg"],
+    })
+    expect(result.success).toEqual(["photos/a.jpg", "photos/c.jpg"])
+    expect(result.fail.map(({ id }) => id)).toEqual([
+      "photos/b.jpg",
+      "photos/d.jpg",
+    ])
+  })
+
+  test("une clé en double n'est traitée qu'une fois", async () => {
+    read.findByKeys.mockResolvedValue([rowOf("a")])
+    storage.removeMany.mockResolvedValue({
+      success: ["photos/a.jpg"],
+      fail: [],
+    })
+    write.deleteMany.mockResolvedValue(["a"])
+    expect(
+      await MediasServicesImpl.deleteManyByKeys({
+        keys: ["photos/a.jpg", "photos/a.jpg"],
+      })
+    ).toEqual({ success: ["photos/a.jpg"], fail: [] })
+    expect(read.findByKeys).toHaveBeenCalledWith(["photos/a.jpg"])
+  })
+
+  test("ValidationError sur une sélection vide ou une clé hors règle : ni lecture, ni stockage, ni écriture", async () => {
+    await expect(
+      MediasServicesImpl.deleteManyByKeys({ keys: [] })
+    ).rejects.toBeInstanceOf(ValidationError)
+    await expect(
+      MediasServicesImpl.deleteManyByKeys({ keys: ["photos/../a.jpg"] })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(read.findByKeys).not.toHaveBeenCalled()
     expect(storage.removeMany).not.toHaveBeenCalled()
     expect(write.deleteMany).not.toHaveBeenCalled()
   })

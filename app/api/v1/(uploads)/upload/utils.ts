@@ -7,8 +7,8 @@ import {
 } from "@/features/uploads/dto/schema"
 import { storageRequestValidator } from "./validations"
 import { MediasServicesImpl } from "@/features/medias/services"
-import type { CreateMediaDto, Media } from "@/features/medias/dto/schema"
-import type { SaveMediaDto } from "./schema"
+import type { Media } from "@/features/medias/dto/schema"
+import { createMediaFactory } from "./factory/media-factory"
 
 const STORAGE_PREFIXES: readonly string[] = Object.values(S3_STORAGE_PREFIXES)
 const ACCEPTED_FORMATS = Object.values(UPLOAD_MIME_TYPES)
@@ -90,19 +90,17 @@ export const putPictures = async (prefix: string, files: File[]) => {
   }
 }
 
-// Ce que `MediasServicesImpl.create` attend pour un fichier reçu : le nom, la taille et le type viennent du
-// fichier ; la clé et l'extension, de ce que `generateS3Key` en a tiré (jamais du nom envoyé).
-const createMediaFactory = ({
-  key,
-  file,
-  extension,
-}: SaveMediaDto): CreateMediaDto => ({
-  key,
-  originalName: file.name,
-  mimetype: file.type,
-  size: file.size,
-  extension,
-})
+export const deletePictures = async (keys: string[]) => {
+  try {
+    const result = await deleteMediaFromDb(keys)
+    // await StorageServicesImpl.removeMany(keys)
+    return result
+  } catch (error) {
+    console.log("*** error deleting media : ", keys, error)
+  }
+}
+
+// Media Callbacks //
 
 const saveMediasInDb = async (entry: unknown) => {
   try {
@@ -120,14 +118,19 @@ const saveMediasInDb = async (entry: unknown) => {
   }
 }
 
-const removeMediaFromDb = async (key: string) => {
+const deleteMediaFromDb = async (keys: string[]) => {
   try {
-    await MediasServicesImpl.delete(key)
-    deleteAnnouncement(key)
+    const result = await MediasServicesImpl.deleteManyByKeys({ keys })
+    await Promise.allSettled(
+      result.success.map((key) => deleteAnnouncement(key))
+    )
+    return result
   } catch (error) {
-    console.log("*** error deleting media : ", key, error)
+    console.log("*** error deleting media : ", keys, error)
   }
 }
+
+// Announcement Callbacks //
 
 const createdAnnouncement = (media: Media) => {
   console.log(

@@ -1,5 +1,7 @@
 import type {
   CreateMediaDto,
+  DeleteManyMediasByKeysDto,
+  DeleteManyMediasByKeysResult,
   DeleteManyMediasDto,
   DeleteManyMediasResult,
   Media,
@@ -26,4 +28,12 @@ export type MediasServices = {
   // supprimé, ou un fichier que le stockage refuse (la ligne reste alors), est en `fail` avec sa raison, sans
   // faire échouer les autres. Ne lève que pour une entrée invalide ou un accès refusé.
   deleteMany(dto: DeleteManyMediasDto): Promise<DeleteManyMediasResult>
+  // Comme `delete`, à partir de la clé du fichier (celle que l'appelant connaît après un envoi). Lève
+  // NotFound.
+  deleteByKey(key: string): Promise<void>
+  // Comme `deleteMany`, à partir des clés : `success` et chaque `fail.id` sont des **clés**, dans l'ordre de
+  // la demande. Une clé inconnue ou déjà supprimée est en `fail` (« Fichier introuvable. »).
+  deleteManyByKeys(
+    dto: DeleteManyMediasByKeysDto
+  ): Promise<DeleteManyMediasByKeysResult>
 }

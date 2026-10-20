@@ -168,7 +168,8 @@
       "Bash(S3_ENDPOINT=http://localhost:9233 S3_BUCKET=scratch-storage-check pnpm exec tsx --env-file=.env --tsconfig tsconfig.json ./tmp-storage-check.ts)",
       "Bash(docker compose *)",
       "Bash(npx ctx7@latest library \"Drizzle ORM\" \"insert onConflictDoNothing returning\")",
-      "Bash(npx ctx7@latest docs /drizzle-team/drizzle-orm-docs \"insert onConflictDoNothing with target and returning in PostgreSQL\")"
+      "Bash(npx ctx7@latest docs /drizzle-team/drizzle-orm-docs \"insert onConflictDoNothing with target and returning in PostgreSQL\")",
+      "Bash(python3 - /private/tmp/claude-501/-Users-assadi-Projects-Next-dynasty-8/fff0c744-d391-4f73-a095-96122e812ac9/scratchpad/medias-db-check.ts)"
     ]
   }
 }
