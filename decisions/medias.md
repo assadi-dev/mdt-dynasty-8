@@ -89,10 +89,12 @@ Table en place, service S3 (`storage`) en place, feature `medias` en place (appe
 ## Points ouverts
 
 - **Qui appelle `create`** : la route d'envoi (`app/api/v1/(uploads)/upload/utils.ts`, voir
-  [reception-des-fichiers.md](reception-des-fichiers.md)) appelle `create` après `putMany`, mais pour **toute la
-  demande** : un fichier que le stockage a refusé (`fail`) reçoit quand même sa ligne. À restreindre aux
-  fichiers réellement écrits (`success`). Côté suppression, `deletePictures` n'appelle que `deleteManyByKeys`
-  (la ligne) : le retrait du fichier S3 y est commenté, `deleteManyWithFilesByKeys` fait les deux.
+  [reception-des-fichiers.md](reception-des-fichiers.md)) appelle `create` après `putMany`, **pour les seuls
+  fichiers que le stockage a écrits** (`success`, 20/10/2026) : un fichier refusé (`fail`) n'existe pas sur S3,
+  il n'a pas de ligne. Reste que `saveMediasInDb` attrape et journalise l'échec d'une ligne : le fichier est
+  alors sur S3 sans ligne, et la réponse le rend quand même dans `success`.
+  Côté suppression, `deletePictures` n'appelle que `deleteManyByKeys` (la ligne) : le retrait du fichier S3 y
+  est commenté, `deleteManyWithFilesByKeys` fait les deux.
 - **Visibilité** : un média est-il public ou signé ? Aujourd'hui rien ne le dit (pas de colonne) ;
   la visibilité suit l'entité qui le référence.
 - **Dimensions** (largeur / hauteur pour les images) et **recadrage 3:4** : absents du modèle.

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 import { z } from "zod"
 
 import { S3_STORAGE_PREFIXES } from "@/core/storage"
+import { MediasServicesImpl } from "@/features/medias/services"
 import { StorageServicesImpl } from "@/features/storage/services"
 import { ERROR_REASON, ValidationError } from "@/lib/errors"
 
@@ -15,7 +16,14 @@ vi.mock("@/features/storage/services", () => ({
   StorageServicesImpl: { putMany: vi.fn(), removeMany: vi.fn() },
 }))
 
+// Les lignes `medias` se créent par `MediasServicesImpl.create` : simulé lui aussi (le vrai service lit la
+// session et la base), on vérifie pour quels fichiers la route le demande.
+vi.mock("@/features/medias/services", () => ({
+  MediasServicesImpl: { create: vi.fn(), deleteManyByKeys: vi.fn() },
+}))
+
 const storage = vi.mocked(StorageServicesImpl)
+const medias = vi.mocked(MediasServicesImpl)
 
 const STAMP = new Date("2026-10-20T10:00:00Z").getTime()
 const PICTURES = S3_STORAGE_PREFIXES.pictures
@@ -72,6 +80,16 @@ beforeEach(() => {
   vi.setSystemTime(STAMP)
   vi.spyOn(console, "error").mockImplementation(() => {})
   storage.putMany.mockImplementation(async (objects) => storedAll(objects))
+  medias.create.mockImplementation(async (dto) => ({
+    id: `media-${dto.key}`,
+    originalName: dto.originalName,
+    size: dto.size,
+    mimetype: dto.mimetype,
+    extension: dto.extension,
+    key: dto.key,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  }))
 })
 
 afterEach(() => {
@@ -187,6 +205,87 @@ describe("POST /upload/pictures", () => {
         originalName: "refuse.png",
       },
     ])
+  })
+
+  test("une ligne `medias` par fichier écrit, avec sa clé et ses métadonnées", async () => {
+    await POST(
+      upload(
+        formWith([
+          ["file", picture("Salon.JPG")],
+          ["file", picture("cuisine.png", "image/png", "xyz")],
+        ])
+      )
+    )
+
+    expect(medias.create).toHaveBeenCalledTimes(2)
+    expect(medias.create).toHaveBeenNthCalledWith(1, {
+      key: `photos/${STAMP}.jpg`,
+      originalName: "Salon.JPG",
+      mimetype: "image/jpeg",
+      size: 1,
+      extension: "jpg",
+    })
+    expect(medias.create).toHaveBeenNthCalledWith(2, {
+      key: `photos/${STAMP + 1}.png`,
+      originalName: "cuisine.png",
+      mimetype: "image/png",
+      size: 3,
+      extension: "png",
+    })
+  })
+
+  test("un fichier que le stockage refuse n'a pas de ligne `medias` : seul le fichier écrit en reçoit une", async () => {
+    storage.putMany.mockImplementation(async (objects) => {
+      const [first, second] = objects
+      return {
+        ...storedAll([first]),
+        fail: [
+          { id: second.key, reason: "Impossible d'enregistrer le fichier." },
+        ],
+      }
+    })
+
+    await POST(
+      upload(
+        formWith([
+          ["file", picture("bon.jpg")],
+          ["file", picture("refuse.png", "image/png")],
+        ])
+      )
+    )
+
+    expect(medias.create).toHaveBeenCalledTimes(1)
+    expect(medias.create).toHaveBeenCalledWith(
+      expect.objectContaining({ key: `photos/${STAMP}.jpg` })
+    )
+    expect(medias.create).not.toHaveBeenCalledWith(
+      expect.objectContaining({ key: `photos/${STAMP + 1}.png` })
+    )
+  })
+
+  test("tous les fichiers refusés par le stockage : aucune ligne `medias`, la réponse liste les échecs", async () => {
+    storage.putMany.mockImplementation(async (objects) => ({
+      success: [],
+      fail: objects.map((object) => ({
+        id: object.key,
+        reason: "Impossible d'enregistrer le fichier.",
+      })),
+    }))
+
+    const response = await POST(
+      upload(
+        formWith([
+          ["file", picture("a.jpg")],
+          ["file", picture("b.jpg")],
+        ])
+      )
+    )
+
+    expect(response.status).toBe(201)
+    const body = await response.json()
+    expect(body.success).toEqual([])
+    expect(body.fail).toHaveLength(2)
+    expect(medias.create).not.toHaveBeenCalled()
   })
 
   test("un format hors liste refuse toute la demande, même si les autres fichiers sont bons : rien n'est envoyé", async () => {

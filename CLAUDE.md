@@ -294,7 +294,7 @@ via URL signée ou publique selon que le bien est publié.
   place, sans route — cf. `decisions/stockage-s3.md`. La feature `medias` (`create`, `getById`,
   `getByKey`, `delete`, `deleteMany`, `deleteByKey`, `deleteManyByKeys`, `deleteWithFileByKey`,
   `deleteManyWithFilesByKeys`) est en place, sans route ; la route d'envoi l'appelle (`create` après `putMany`,
-  pour toute la demande : à restreindre aux fichiers écrits) — cf. `decisions/medias.md`. La route
+  pour les seuls fichiers écrits) — cf. `decisions/medias.md`. La route
   `POST /api/v1/upload/pictures?prefix=photos` (multipart, un ou plusieurs fichiers ; `prefix` = une valeur de
   `S3_STORAGE_PREFIXES`, `core/storage.ts`) envoie les photos directement sur S3 par `putMany` et rend
   `{ success, fail }` avec les clés `photos/{timestamp}.{ext}` ; le circuit par le disque de la feature

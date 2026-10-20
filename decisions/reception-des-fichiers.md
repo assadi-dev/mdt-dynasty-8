@@ -11,7 +11,10 @@
 - **Réponse** `201 { success: [{ key, originalName, size, contentType, extension }], fail: [{ id, reason, originalName }] }`. `key` est la clé du fichier sur S3 (`photos/1792453108407.jpg`) ; `fail` liste les fichiers que le stockage a refusés (les autres sont écrits), avec leur nom d'origine puisque le navigateur ne connaît pas la clé qu'on leur avait donnée. Un client Uppy en une requête par fichier lit `body.success[0]`.
 - **Un seul appel à `StorageServicesImpl.putMany`** pour tous les fichiers (5 envois à la fois, cf. [stockage-s3.md](stockage-s3.md)). Les clés partent de la milliseconde de réception et prennent chacune la suivante : deux fichiers d'une même requête ne portent jamais la même clé (`putMany` refuserait la demande).
 - **Gardes dans `upload/utils.ts`** (`generateS3Key`), car la route n'appelle plus `UploadsServicesImpl` qui les faisait : le dossier doit être une valeur de `S3_STORAGE_PREFIXES` (manquant ou inconnu : 400) et le **format** du type MIME annoncé doit être dans `UPLOAD_MIME_TYPES` (JPG, PNG, WebP, AVIF ; sinon 400). Un fichier hors liste **refuse toute la demande**, rien n'est envoyé. L'extension vient du type, jamais du nom.
-- **`DELETE`** (même route) : `{ keys: [...] }` → `StorageServicesImpl.removeMany`.
+- **Lignes `medias`** (20/10/2026) : après `putMany`, la route crée une ligne par fichier **écrit** (`success`),
+  jamais pour un fichier refusé (`fail`) — `MediasServicesImpl.create`, cf. [medias.md](medias.md).
+- **`DELETE`** (même route) : `{ keys: [...] }` → `deletePictures` → `MediasServicesImpl.deleteManyByKeys` (les lignes
+  seulement ; le retrait du fichier S3 par `StorageServicesImpl.removeMany` y est commenté).
 
 **Pas fait dans cette route** : aucune vérification de session (`requireUser` n'est appelé nulle part), le plafond de 5 Mo (`UPLOAD_MAX_SIZE`) n'est pas appliqué (celui de `putMany`, 25 Mo par fichier, l'est), et deux requêtes parallèles dans la même milliseconde avec le même format obtiennent la **même clé** (la seconde écrase la première en silence, et Uppy envoie 5 fichiers en parallèle par défaut en mode non groupé).
 

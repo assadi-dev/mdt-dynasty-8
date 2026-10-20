@@ -61,10 +61,12 @@ export const putPictures = async (prefix: string, files: File[]) => {
   )
 
   const byKey = new Map(prepared.map((entry) => [entry.key, entry]))
-  //TODO save medias in db
   if (byKey.size > 0) {
-    for (const [key, entry] of byKey.entries()) {
-      await saveMediasInDb(entry)
+    // Une ligne `medias` pour chaque fichier que le stockage a réellement écrit (`success`) : un fichier
+    // refusé (`fail`) n'existe pas sur S3, il n'a pas de ligne.
+    for (const { key } of success) {
+      const origin = byKey.get(key)
+      if (origin) await saveMediasInDb(origin)
     }
 
     return {
