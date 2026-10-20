@@ -4,11 +4,15 @@ import { StorageServicesImpl } from "@/features/storage/services"
 import {
   UPLOAD_MIME_TYPES,
   isUploadMimeType,
+  type UploadedPicture,
+  type UploadPicturesResult,
 } from "@/features/uploads/dto/schema"
 import { storageRequestValidator } from "./validations"
 import { MediasServicesImpl } from "@/features/medias/services"
 import type { Media } from "@/features/medias/dto/schema"
 import { createMediaFactory } from "./factory/media-factory"
+
+const MEDIA_NOT_SAVED = "Impossible d'enregistrer le fichier."
 
 const STORAGE_PREFIXES: readonly string[] = Object.values(S3_STORAGE_PREFIXES)
 const ACCEPTED_FORMATS = Object.values(UPLOAD_MIME_TYPES)
@@ -37,13 +41,20 @@ export const generateS3Key = async (
   return { key, bytes, extension }
 }
 
-// Envoie plusieurs fichiers d'un coup sur S3 (`StorageServicesImpl.putMany`) et rend, fichier par fichier, ce
-// que le navigateur a à savoir : la clé de stockage de chacun, son nom d'origine, sa taille, son type.
+// Envoie plusieurs fichiers d'un coup sur S3 (`StorageServicesImpl.putMany`), crée la ligne `medias` de chacun
+// de ceux qui sont écrits, et rend, fichier par fichier, ce que le navigateur a à savoir : l'id du média, la
+// clé de stockage, le nom d'origine, la taille, le type.
 // Les clés partent de la milliseconde de réception et prennent chacune la suivante (`+ rang`) : deux fichiers
 // d'une même requête ne portent jamais la même clé, `putMany` refuserait la demande. Un fichier refusé par
 // le stockage est en `fail` avec son nom d'origine (le navigateur ne connaît pas la clé qu'on lui avait
 // donnée) ; les autres sont écrits.
-export const putPictures = async (prefix: string, files: File[]) => {
+// Un fichier écrit dont la ligne `medias` n'a pas pu être créée (session absente, clé déjà prise, base en
+// panne) n'est pas un succès : un objet sans ligne, plus rien ne le retrouverait. Il est retiré du stockage
+// et rendu en `fail`, comme un refus.
+export const putPictures = async (
+  prefix: string,
+  files: File[]
+): Promise<UploadPicturesResult> => {
   const stamp = Date.now()
   const prepared = await Promise.all(
     files.map(async (file, index) => ({
@@ -61,34 +72,44 @@ export const putPictures = async (prefix: string, files: File[]) => {
   )
 
   const byKey = new Map(prepared.map((entry) => [entry.key, entry]))
-  if (byKey.size > 0) {
-    // Une ligne `medias` pour chaque fichier que le stockage a réellement écrit (`success`) : un fichier
-    // refusé (`fail`) n'existe pas sur S3, il n'a pas de ligne.
-    for (const { key } of success) {
-      const origin = byKey.get(key)
-      if (origin) await saveMediasInDb(origin)
-    }
 
-    return {
-      success: success.flatMap(({ key }) => {
-        const origin = byKey.get(key)
-        if (!origin) return []
-        const { file, extension } = origin
-        return [
-          {
-            key,
-            originalName: file.name,
-            size: file.size,
-            contentType: file.type,
-            extension,
-          },
-        ]
-      }),
-      fail: fail.flatMap(({ id, reason }) => {
+  // Une ligne `medias` pour chaque fichier que le stockage a réellement écrit (`success`) : un fichier
+  // refusé (`fail`) n'existe pas sur S3, il n'a pas de ligne.
+  const saved: UploadedPicture[] = []
+  const unsaved: { key: string; originalName: string }[] = []
+  for (const { key } of success) {
+    const origin = byKey.get(key)
+    if (!origin) continue
+    const { file, extension } = origin
+    const media = await saveMediasInDb(origin)
+    if (media) {
+      saved.push({
+        id: media.id,
+        key,
+        originalName: file.name,
+        size: file.size,
+        contentType: file.type,
+        extension,
+      })
+    } else {
+      unsaved.push({ key, originalName: file.name })
+    }
+  }
+  if (unsaved.length > 0) await discardFromStorage(unsaved.map((u) => u.key))
+
+  return {
+    success: saved,
+    fail: [
+      ...fail.flatMap(({ id, reason }) => {
         const origin = byKey.get(id)
         return origin ? [{ id, reason, originalName: origin.file.name }] : []
       }),
-    }
+      ...unsaved.map(({ key, originalName }) => ({
+        id: key,
+        reason: MEDIA_NOT_SAVED,
+        originalName,
+      })),
+    ],
   }
 }
 
@@ -102,6 +123,19 @@ export const deletePictures = async (keys: string[]) => {
 }
 
 // Media Callbacks //
+
+// Retire du stockage des fichiers dont la ligne n'a pas pu être créée. Au mieux : un échec est journalisé, il
+// ne fait pas échouer la réponse (le fichier est déjà rendu en échec au navigateur).
+const discardFromStorage = async (keys: string[]) => {
+  try {
+    const { fail } = await StorageServicesImpl.removeMany(keys)
+    if (fail.length > 0) {
+      console.log("*** files without media left in storage : ", fail)
+    }
+  } catch (error) {
+    console.log("*** error removing files without media : ", keys, error)
+  }
+}
 
 const saveMediasInDb = async (entry: unknown) => {
   try {

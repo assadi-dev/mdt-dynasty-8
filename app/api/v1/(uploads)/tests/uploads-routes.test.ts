@@ -6,6 +6,7 @@ import { z } from "zod"
 import { S3_STORAGE_PREFIXES } from "@/core/storage"
 import { MediasServicesImpl } from "@/features/medias/services"
 import { StorageServicesImpl } from "@/features/storage/services"
+import { UploadPicturesResultSchema } from "@/features/uploads/dto/schema"
 import { ERROR_REASON, ValidationError } from "@/lib/errors"
 
 import { POST } from "../upload/pictures/route"
@@ -113,6 +114,8 @@ describe("POST /upload/pictures", () => {
     expect(await response.json()).toEqual({
       success: [
         {
+          // L'id du média créé pour ce fichier : celui qu'une photo de bien attend.
+          id: `media-photos/${STAMP}.jpg`,
           key: `photos/${STAMP}.jpg`,
           originalName: "Mon Salon.JPG",
           size: 3,
@@ -286,6 +289,110 @@ describe("POST /upload/pictures", () => {
     expect(body.success).toEqual([])
     expect(body.fail).toHaveLength(2)
     expect(medias.create).not.toHaveBeenCalled()
+  })
+
+  test("la réponse respecte le contrat partagé avec le front, et chaque fichier écrit porte l'id de son média", async () => {
+    const response = await POST(
+      upload(
+        formWith([
+          ["file", picture("a.jpg")],
+          ["file", picture("b.png", "image/png")],
+        ])
+      )
+    )
+
+    const body = UploadPicturesResultSchema.parse(await response.json())
+    expect(body.success.map(({ id, key }) => [id, key])).toEqual([
+      [`media-photos/${STAMP}.jpg`, `photos/${STAMP}.jpg`],
+      [`media-photos/${STAMP + 1}.png`, `photos/${STAMP + 1}.png`],
+    ])
+  })
+
+  test("un fichier écrit dont la ligne `medias` échoue n'est pas un succès : retiré du stockage et rendu en `fail`", async () => {
+    medias.create.mockImplementation(async (dto) => {
+      if (dto.originalName === "sans-ligne.png") {
+        throw new Error("Authentification requise.")
+      }
+      return {
+        id: `media-${dto.key}`,
+        originalName: dto.originalName,
+        size: dto.size,
+        mimetype: dto.mimetype,
+        extension: dto.extension,
+        key: dto.key,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }
+    })
+    storage.removeMany.mockResolvedValue({
+      success: [`photos/${STAMP + 1}.png`],
+      fail: [],
+    })
+
+    const response = await POST(
+      upload(
+        formWith([
+          ["file", picture("bon.jpg")],
+          ["file", picture("sans-ligne.png", "image/png")],
+        ])
+      )
+    )
+
+    expect(response.status).toBe(201)
+    const body = UploadPicturesResultSchema.parse(await response.json())
+    expect(body.success.map(({ originalName }) => originalName)).toEqual([
+      "bon.jpg",
+    ])
+    expect(body.fail).toEqual([
+      {
+        id: `photos/${STAMP + 1}.png`,
+        reason: "Impossible d'enregistrer le fichier.",
+        originalName: "sans-ligne.png",
+      },
+    ])
+    // Seul le fichier sans ligne quitte le stockage.
+    expect(storage.removeMany).toHaveBeenCalledTimes(1)
+    expect(storage.removeMany).toHaveBeenCalledWith([`photos/${STAMP + 1}.png`])
+  })
+
+  test("aucune ligne créée (pas de session) : rien en succès, tous les fichiers retirés du stockage", async () => {
+    medias.create.mockRejectedValue(new Error("Authentification requise."))
+    storage.removeMany.mockResolvedValue({ success: [], fail: [] })
+
+    const response = await POST(
+      upload(
+        formWith([
+          ["file", picture("a.jpg")],
+          ["file", picture("b.jpg")],
+        ])
+      )
+    )
+
+    const body = UploadPicturesResultSchema.parse(await response.json())
+    expect(body.success).toEqual([])
+    expect(body.fail).toHaveLength(2)
+    expect(storage.removeMany).toHaveBeenCalledWith([
+      `photos/${STAMP}.jpg`,
+      `photos/${STAMP + 1}.jpg`,
+    ])
+  })
+
+  test("un retrait du stockage qui échoue ne fait pas échouer la réponse : le fichier est quand même rendu en `fail`", async () => {
+    medias.create.mockRejectedValue(new Error("Base en panne."))
+    storage.removeMany.mockRejectedValue(new Error("Stockage en panne."))
+
+    const response = await POST(upload(formWith([["file", picture("a.jpg")]])))
+
+    expect(response.status).toBe(201)
+    const body = UploadPicturesResultSchema.parse(await response.json())
+    expect(body.success).toEqual([])
+    expect(body.fail).toEqual([
+      {
+        id: `photos/${STAMP}.jpg`,
+        reason: "Impossible d'enregistrer le fichier.",
+        originalName: "a.jpg",
+      },
+    ])
   })
 
   test("un format hors liste refuse toute la demande, même si les autres fichiers sont bons : rien n'est envoyé", async () => {

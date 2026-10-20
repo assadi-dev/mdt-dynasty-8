@@ -78,3 +78,28 @@ export const UploadedFileSchema = z.object({
 })
 
 export type UploadedFile = z.infer<typeof UploadedFileSchema>
+
+// Ce que la route d'envoi des photos (`POST /api/v1/upload/pictures`) rend au navigateur. Un fichier est en
+// `success` quand le stockage l'a écrit **et** que sa ligne `medias` existe : `id` est l'id de ce média (celui
+// que la création d'un bien attend pour une photo), `key` sa clé dans le stockage. Sans ligne, le fichier est
+// retiré du stockage et rendu en `fail` : le navigateur n'a jamais une clé sans id. `fail.id` est la clé que
+// le serveur avait donnée au fichier ; le navigateur le reconnaît par `originalName`.
+export const UploadedPictureSchema = z.object({
+  id: z.string(),
+  key: z.string(),
+  originalName: z.string(),
+  size: z.number().int().min(0),
+  contentType: z.string(),
+  extension: z.string(),
+})
+
+export type UploadedPicture = z.infer<typeof UploadedPictureSchema>
+
+export const UploadPicturesResultSchema = z.object({
+  success: z.array(UploadedPictureSchema),
+  fail: z.array(
+    z.object({ id: z.string(), reason: z.string(), originalName: z.string() })
+  ),
+})
+
+export type UploadPicturesResult = z.infer<typeof UploadPicturesResultSchema>
