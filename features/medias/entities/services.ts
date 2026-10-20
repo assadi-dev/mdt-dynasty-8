@@ -37,4 +37,20 @@ export type MediasServices = {
   deleteManyByKeys(
     dto: DeleteManyMediasByKeysDto
   ): Promise<DeleteManyMediasByKeysResult>
+  // Les deux suivantes touchent au stockage, à la différence des quatre précédentes : elles vérifient que le
+  // fichier existe dans le stockage (`StorageServices.exists` / `existsMany`), le retirent (`remove` /
+  // `removeMany`), **puis seulement** suppriment la ligne. Si le stockage refuse ou ne répond pas, la ligne
+  // reste et l'appel se rejoue. Seul un fichier **enregistré** (un média non supprimé) peut être retiré par cette
+  // voie : la clé ne désigne pas un objet quelconque du bucket. Un fichier absent du stockage n'est pas retiré
+  // en silence : la ligne reste, c'est une erreur (pour nettoyer une ligne orpheline, `deleteByKey`).
+  // Retire le fichier de cette clé puis sa ligne. Lève NotFound si aucun média n'a cette clé, ou si son
+  // fichier n'existe pas dans le stockage (BadGateway / ServiceUnavailable si le stockage ne répond pas).
+  deleteWithFileByKey(key: string): Promise<void>
+  // Même chose pour plusieurs clés, résultat média par média (`success` et `fail.id` sont des **clés**, dans
+  // l'ordre de la demande) : une clé sans média, un fichier absent du stockage ou que le stockage refuse de
+  // retirer est en `fail` avec sa raison, sans faire échouer les autres. Ne lève que pour une entrée
+  // invalide, un accès refusé, ou un stockage qui ne répond pas à la vérification (rien n'est alors changé).
+  deleteManyWithFilesByKeys(
+    dto: DeleteManyMediasByKeysDto
+  ): Promise<DeleteManyMediasByKeysResult>
 }

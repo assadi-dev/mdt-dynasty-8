@@ -93,7 +93,6 @@ export const putPictures = async (prefix: string, files: File[]) => {
 export const deletePictures = async (keys: string[]) => {
   try {
     const result = await deleteMediaFromDb(keys)
-    // await StorageServicesImpl.removeMany(keys)
     return result
   } catch (error) {
     console.log("*** error deleting media : ", keys, error)

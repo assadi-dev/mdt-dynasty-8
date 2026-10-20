@@ -290,11 +290,11 @@ via URL signée ou publique selon que le bien est publié.
   features `properties` et `property-photos` (CRUD, liste filtrée, ordre — la première photo est la couverture —, restauration sous
   30 jours) et leurs routes API en place ; le formulaire d'ajout de bien (ses quatre étapes sont faites, la dernière, les photos, avec Uppy et Swapy : `decisions/photos-formulaire.md`) reste sur le mock en attendant
   la feature `storage` — cf. `decisions/table-properties.md` et `decisions/photos-des-biens.md`. Le service
-  S3 (`features/storage` : `put`, `putMany`, `remove`, `removeMany`, `presign`, `clear`, `delete` du bucket, testé sur MinIO) est en
+  S3 (`features/storage` : `put`, `putMany`, `remove`, `removeMany`, `exists`, `existsMany`, `presign`, `clear`, `delete` du bucket, testé sur MinIO) est en
   place, sans route — cf. `decisions/stockage-s3.md`. La feature `medias` (`create`, `getById`,
-  `getByKey`, `delete`, `deleteMany`, `deleteByKey`, `deleteManyByKeys`) est en place, sans route, mais la route d'envoi ne l'appelle pas encore
-  (`saveMediasInDb` de `upload/utils.ts` est un stub, donc aucune ligne `medias` n'est créée) — cf.
-  `decisions/medias.md`. La route
+  `getByKey`, `delete`, `deleteMany`, `deleteByKey`, `deleteManyByKeys`, `deleteWithFileByKey`,
+  `deleteManyWithFilesByKeys`) est en place, sans route ; la route d'envoi l'appelle (`create` après `putMany`,
+  pour toute la demande : à restreindre aux fichiers écrits) — cf. `decisions/medias.md`. La route
   `POST /api/v1/upload/pictures?prefix=photos` (multipart, un ou plusieurs fichiers ; `prefix` = une valeur de
   `S3_STORAGE_PREFIXES`, `core/storage.ts`) envoie les photos directement sur S3 par `putMany` et rend
   `{ success, fail }` avec les clés `photos/{timestamp}.{ext}` ; le circuit par le disque de la feature

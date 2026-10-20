@@ -4,6 +4,7 @@ import {
   DeleteObjectCommand,
   DeleteObjectsCommand,
   GetObjectCommand,
+  HeadObjectCommand,
   ListObjectsV2Command,
   PutObjectCommand,
 } from "@aws-sdk/client-s3"
@@ -214,5 +215,53 @@ describe("StorageReadRepositoriesImpl", () => {
     await expect(
       StorageReadRepositoriesImpl.listKeys({ bucket: "b", limit: 10 })
     ).resolves.toEqual([])
+  })
+
+  test("exists : un HeadObject sur la clé, vrai si S3 répond", async () => {
+    send.mockResolvedValue({ ContentLength: 3 })
+
+    await expect(
+      StorageReadRepositoriesImpl.exists({ bucket: "b", key: "a/b.png" })
+    ).resolves.toBe(true)
+
+    expect(sentCommand(HeadObjectCommand).input).toEqual({
+      Bucket: "b",
+      Key: "a/b.png",
+    })
+  })
+
+  test("exists : faux quand S3 répond « introuvable » (NotFound, NoSuchKey ou 404)", async () => {
+    for (const error of [
+      Object.assign(new Error("x"), { name: "NotFound" }),
+      Object.assign(new Error("x"), { name: "NoSuchKey" }),
+      Object.assign(new Error("x"), {
+        name: "UnknownError",
+        $metadata: { httpStatusCode: 404 },
+      }),
+    ]) {
+      send.mockRejectedValueOnce(error)
+      await expect(
+        StorageReadRepositoriesImpl.exists({ bucket: "b", key: "a" })
+      ).resolves.toBe(false)
+    }
+  })
+
+  test("exists : toute autre erreur est relancée, ce n'est pas « absent »", async () => {
+    const denied = Object.assign(new Error("x"), {
+      name: "AccessDenied",
+      $metadata: { httpStatusCode: 403 },
+    })
+    send.mockRejectedValueOnce(denied)
+    await expect(
+      StorageReadRepositoriesImpl.exists({ bucket: "b", key: "a" })
+    ).rejects.toBe(denied)
+
+    const down = Object.assign(new TypeError("fetch failed"), {
+      cause: { code: "ECONNREFUSED" },
+    })
+    send.mockRejectedValueOnce(down)
+    await expect(
+      StorageReadRepositoriesImpl.exists({ bucket: "b", key: "a" })
+    ).rejects.toBe(down)
   })
 })

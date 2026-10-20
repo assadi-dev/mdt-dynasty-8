@@ -10,14 +10,22 @@ import {
 } from "@/core/http/http-errors"
 import { ValidationError } from "@/lib/errors"
 
-import { STORAGE_DELETE_BATCH_SIZE, STORAGE_PUT_MAX_SIZE } from "../dto/schema"
+import {
+  STORAGE_DELETE_BATCH_SIZE,
+  STORAGE_EXISTS_MANY_CONCURRENCY,
+  STORAGE_PUT_MAX_SIZE,
+} from "../dto/schema"
 import { StorageReadRepositoriesImpl } from "../repositories/read"
 import { StorageWriteRepositoriesImpl } from "../repositories/write"
 import { StorageServicesImpl } from "../services"
 
 vi.mock("@/core/env", () => ({ ENV: { S3_BUCKET: "dynasty8-test" } }))
 vi.mock("../repositories/read", () => ({
-  StorageReadRepositoriesImpl: { presignGet: vi.fn(), listKeys: vi.fn() },
+  StorageReadRepositoriesImpl: {
+    presignGet: vi.fn(),
+    listKeys: vi.fn(),
+    exists: vi.fn(),
+  },
 }))
 vi.mock("../repositories/write", () => ({
   StorageWriteRepositoriesImpl: {
@@ -567,6 +575,106 @@ describe("removeMany", () => {
     ).rejects.toBeInstanceOf(ValidationError)
 
     expect(write.deleteMany).not.toHaveBeenCalled()
+  })
+})
+
+describe("exists", () => {
+  test("interroge le bucket de l'application et rend la réponse du stockage", async () => {
+    read.exists.mockResolvedValueOnce(true).mockResolvedValueOnce(false)
+
+    await expect(StorageServicesImpl.exists("a/b.jpg")).resolves.toBe(true)
+    await expect(StorageServicesImpl.exists("a/c.jpg")).resolves.toBe(false)
+
+    expect(read.exists).toHaveBeenNthCalledWith(1, {
+      bucket: BUCKET,
+      key: "a/b.jpg",
+    })
+  })
+
+  test("ValidationError sur une clé invalide : S3 n'est pas appelé", async () => {
+    for (const key of ["", "/a", "a/../b", " a"]) {
+      await expect(StorageServicesImpl.exists(key)).rejects.toBeInstanceOf(
+        ValidationError
+      )
+    }
+    expect(read.exists).not.toHaveBeenCalled()
+  })
+
+  test("un échec de S3 devient une BadGateway ; un stockage éteint un ServiceUnavailable : jamais `false`", async () => {
+    read.exists.mockRejectedValueOnce(s3Error("InternalError"))
+    await expect(StorageServicesImpl.exists("a")).rejects.toBeInstanceOf(
+      BadGateway
+    )
+
+    read.exists.mockRejectedValueOnce(networkError("ECONNREFUSED"))
+    await expect(StorageServicesImpl.exists("a")).rejects.toBeInstanceOf(
+      ServiceUnavailable
+    )
+  })
+})
+
+describe("existsMany", () => {
+  test("found et missing, dans l'ordre de la demande", async () => {
+    const present = new Set(["a", "c"])
+    read.exists.mockImplementation(async ({ key }) => present.has(key))
+
+    await expect(
+      StorageServicesImpl.existsMany(["a", "b", "c", "d"])
+    ).resolves.toEqual({ found: ["a", "c"], missing: ["b", "d"] })
+    expect(read.exists).toHaveBeenCalledWith({ bucket: BUCKET, key: "b" })
+  })
+
+  test("une clé répétée n'est vérifiée qu'une fois", async () => {
+    read.exists.mockResolvedValue(true)
+    await expect(
+      StorageServicesImpl.existsMany(["a", "b", "a"])
+    ).resolves.toEqual({ found: ["a", "b"], missing: [] })
+    expect(read.exists).toHaveBeenCalledTimes(2)
+  })
+
+  test(`pas plus de ${STORAGE_EXISTS_MANY_CONCURRENCY} requêtes à la fois`, async () => {
+    let running = 0
+    let peak = 0
+    read.exists.mockImplementation(async () => {
+      running++
+      peak = Math.max(peak, running)
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      running--
+      return true
+    })
+    const keys = Array.from({ length: 23 }, (_, i) => `a/${i}.jpg`)
+
+    const promise = StorageServicesImpl.existsMany(keys)
+    await vi.runAllTimersAsync()
+    const result = await promise
+
+    expect(result.found).toEqual(keys)
+    expect(peak).toBe(STORAGE_EXISTS_MANY_CONCURRENCY)
+  })
+
+  test("ValidationError : aucune clé, ou une clé refusée. S3 n'est pas appelé", async () => {
+    await expect(StorageServicesImpl.existsMany([])).rejects.toBeInstanceOf(
+      ValidationError
+    )
+    await expect(
+      StorageServicesImpl.existsMany(["a.jpg", "../secret"])
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(read.exists).not.toHaveBeenCalled()
+  })
+
+  test("une clé qu'on n'a pas pu vérifier fait lever toute la demande, au lieu d'un résultat qui mentirait", async () => {
+    read.exists.mockImplementation(async ({ key }) => {
+      if (key === "b") throw s3Error("InternalError")
+      return true
+    })
+    await expect(
+      StorageServicesImpl.existsMany(["a", "b", "c"])
+    ).rejects.toBeInstanceOf(BadGateway)
+
+    read.exists.mockRejectedValue(networkError("ECONNREFUSED"))
+    await expect(StorageServicesImpl.existsMany(["a"])).rejects.toBeInstanceOf(
+      ServiceUnavailable
+    )
   })
 })
 

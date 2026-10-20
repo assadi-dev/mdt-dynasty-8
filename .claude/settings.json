@@ -169,7 +169,12 @@
       "Bash(docker compose *)",
       "Bash(npx ctx7@latest library \"Drizzle ORM\" \"insert onConflictDoNothing returning\")",
       "Bash(npx ctx7@latest docs /drizzle-team/drizzle-orm-docs \"insert onConflictDoNothing with target and returning in PostgreSQL\")",
-      "Bash(python3 - /private/tmp/claude-501/-Users-assadi-Projects-Next-dynasty-8/fff0c744-d391-4f73-a095-96122e812ac9/scratchpad/medias-db-check.ts)"
+      "Bash(python3 - /private/tmp/claude-501/-Users-assadi-Projects-Next-dynasty-8/fff0c744-d391-4f73-a095-96122e812ac9/scratchpad/medias-db-check.ts)",
+      "Bash(sed -n '/export async function DELETE/,$p' 'app/api/v1/\\(uploads\\)/upload/pictures/route.ts')",
+      "Bash(sed -n '/removeMediaFromDb\\\\|const removeMedia/,$p' 'app/api/v1/\\(uploads\\)/upload/utils.ts')",
+      "Bash(grep -n \"removeMany\\\\|## \\\\|presign\\\\`\" decisions/stockage-s3.md)",
+      "Bash(grep -n \"storage/\\\\` |\" .claude/rules/convention-code-metier.md)",
+      "Bash(grep -n \"^| \\\\`medias/\\\\`\" .claude/rules/convention-code-metier.md)"
     ]
   }
 }

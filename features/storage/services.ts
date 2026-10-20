@@ -12,6 +12,7 @@ import { ValidationError } from "@/lib/errors"
 
 import {
   STORAGE_DELETE_BATCH_SIZE,
+  STORAGE_EXISTS_MANY_CONCURRENCY,
   STORAGE_PUT_MANY_CONCURRENCY,
   type PresignedUrl,
   type PutManyResult,
@@ -25,6 +26,7 @@ import { StorageWriteRepositoriesImpl as write } from "./repositories/write"
 
 const PUT_FAILED = "Impossible d'enregistrer le fichier."
 const REMOVE_FAILED = "Impossible de retirer le fichier."
+const CHECK_FAILED = "Impossible de vérifier le fichier."
 const PRESIGN_FAILED = "Impossible de préparer l'adresse du fichier."
 const CLEAR_FAILED = "Impossible de vider le stockage."
 const DELETE_BUCKET_FAILED = "Impossible de supprimer le bucket."
@@ -221,6 +223,52 @@ export const StorageServicesImpl: StorageServices = {
       }
     }
     return removeManyResultFactory(validKeys, removed, batchFailures)
+  },
+
+  async exists(key) {
+    const validKey = unwrap(storageValidator.validateKey(key))
+    return call(
+      () => read.exists({ bucket: ENV.S3_BUCKET, key: validKey }),
+      CHECK_FAILED
+    )
+  },
+
+  async existsMany(keys) {
+    const validKeys = unwrap(storageValidator.validateExistsKeys(keys))
+    const bucket = ENV.S3_BUCKET
+
+    // Comme `putMany`, l'échec d'une clé est rendu comme une valeur : la file se vide jusqu'au bout au lieu
+    // de laisser des requêtes partir derrière une erreur déjà levée.
+    const outcomes = await mapWithLimit(
+      validKeys,
+      STORAGE_EXISTS_MANY_CONCURRENCY,
+      async (key) => {
+        try {
+          return {
+            key,
+            exists: await call(
+              () => read.exists({ bucket, key }),
+              CHECK_FAILED
+            ),
+          }
+        } catch (error) {
+          return { key, error }
+        }
+      }
+    )
+
+    // Une clé non vérifiée n'est ni trouvée ni manquante : on ne rend pas un résultat qui mentirait.
+    for (const outcome of outcomes) {
+      if ("error" in outcome) throw outcome.error
+    }
+    return {
+      found: outcomes.flatMap((o) =>
+        "exists" in o && o.exists ? [o.key] : []
+      ),
+      missing: outcomes.flatMap((o) =>
+        "exists" in o && !o.exists ? [o.key] : []
+      ),
+    }
   },
 
   async presign(dto) {

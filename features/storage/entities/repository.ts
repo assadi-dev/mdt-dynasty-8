@@ -17,6 +17,10 @@ export type DeleteManyResult = {
 }
 
 export interface IStorageReadRepository {
+  // L'objet existe-t-il ? Une requête `HeadObject`, sans lire le fichier. S3 répond « introuvable » pour une
+  // clé absente (`false`) ; toute autre erreur (droits, réseau) est relancée : on ne sait pas, ce n'est pas
+  // « absent ». Un bucket absent répond aussi « introuvable » à un HEAD (pas de corps pour le distinguer).
+  exists(input: { bucket: string; key: string }): Promise<boolean>
   // L'adresse signée pour lire un objet. Aucune requête réseau : l'URL se calcule avec la clé secrète.
   presignGet(input: PresignInput): Promise<string>
   // Au plus `limit` clés du bucket (la première page de la liste : après une suppression, la page

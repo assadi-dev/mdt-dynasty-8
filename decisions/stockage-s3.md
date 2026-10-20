@@ -14,6 +14,8 @@ Service en place, testé sur MinIO ; aucune route, la création des lignes `medi
 | `putMany(files)` | écrit **plusieurs** fichiers (un tableau d'objets comme ceux de `put`), fichier par fichier : rend `{ success, fail }` où `success` porte les **objets écrits** (taille, type, empreinte : de quoi remplir les lignes `medias`) et `fail` les refus (`id` = la clé, `reason`) ; 5 envois à la fois |
 | `remove(key)` | retire un fichier du bucket ; **idempotent** (S3 répond pareil pour une clé absente) |
 | `removeMany(keys)` | retire plusieurs fichiers, **fichier par fichier** : rend `{ success, fail }` (clés retirées ; clés refusées avec `id` = la clé et `reason`) ; par lots de 1000 ; **idempotent** lui aussi |
+| `exists(key)` | l'objet existe-t-il ? Un `HeadObject` (le fichier n'est pas lu) : `true` / `false` ; **lève** (502/503) si le stockage ne peut pas répondre, jamais `false` par défaut |
+| `existsMany(keys)` | même question pour plusieurs clés (5 requêtes à la fois, `STORAGE_EXISTS_MANY_CONCURRENCY`) : rend `{ found, missing }` dans l'ordre de la demande ; lève si une clé n'a pas pu être vérifiée |
 | `presign({ key, operation, expiresIn?, contentType? })` | adresse signée : `upload` (PUT, le navigateur envoie sans passer par le serveur) ou `download` (GET, lecture sans bucket public) ; rend `{ key, method, url, headers, expiresAt }` |
 | `clear({ bucket })` | **vide** le bucket, par lots de 1000, et rend le nombre d'objets supprimés |
 | `delete({ bucket })` | **supprime le bucket** lui-même, qui doit être vide |
@@ -42,6 +44,7 @@ Les tests `tests/presign.test.ts` signent pour de vrai (sans réseau) et vérifi
 ## Où dans le code
 
 - `lib/s3-storage.ts` (le client), `features/storage/` : `dto/` (schémas, validateur), `entities/` (contrats `StorageServices`, `IStorageReadRepository`, `IStorageWriteRepository`), `repositories/` (`read` : `presignGet`, `listKeys` ; `write` : `put`, `delete`, `deleteMany`, `deleteBucket`, `presignPut`), `services.ts`, `tests/`.
+- `exists` et `existsMany` vérifiés sur le MinIO du projet (objet écrit -> `true`, clé absente -> `false` sans erreur, doublon ignoré, après `remove` -> `false`), sous un préfixe jetable.
 - `putMany` et `removeMany` vérifiés sur le MinIO du projet (23 fichiers écrits en 69 ms, ordre respecté, relecture par URL signée, doublon refusé sans rien écrire, 23 fichiers + une clé absente retirés, relecture en 404), sous un préfixe jetable.
 - Vérifié sur le MinIO du projet (`docker compose up -d minio`, bucket jetable créé puis supprimé) : écriture, relecture par URL signée, envoi par URL signée (PUT 200, autre `Content-Type` en 403), URL expirée (403), `remove` idempotent, `clear` de 1 103 objets en deux lots, `delete` (Conflict, puis réussi, puis NotFound), `put` dans un bucket absent (BadGateway sans détail).
 

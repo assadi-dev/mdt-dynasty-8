@@ -1,6 +1,6 @@
 # Médias (fichiers)
 
-Table en place, service S3 (`storage`) en place, feature `medias` en place (pas encore appelée par la route d'envoi) · 17/10/2026, mis à jour le 20/10/2026 · `database/drizzle/schemas/medias.ts`
+Table en place, service S3 (`storage`) en place, feature `medias` en place (appelée par la route d'envoi) · 17/10/2026, mis à jour le 20/10/2026 · `database/drizzle/schemas/medias.ts`
 
 ## Décision
 
@@ -38,7 +38,7 @@ Table en place, service S3 (`storage`) en place, feature `medias` en place (pas 
 
 ## Feature `medias` (20/10/2026)
 
-`MediasServicesImpl` (`features/medias/services.ts`) a sept méthodes :
+`MediasServicesImpl` (`features/medias/services.ts`) a neuf méthodes :
 
 | Méthode | Rôle |
 |---|---|
@@ -49,6 +49,8 @@ Table en place, service S3 (`storage`) en place, feature `medias` en place (pas 
 | `deleteMany({ ids })` | idem pour 1 à 100 ids, résultat `{ success, fail }` média par média (`convention-api.md` §4.1) ; un id inconnu ou déjà supprimé est en `fail` |
 | `deleteByKey(key)` | comme `delete`, à partir de la clé (celle que la route d'envoi rend au navigateur). `NotFound` |
 | `deleteManyByKeys({ keys })` | comme `deleteMany`, à partir de 1 à 100 clés ; dans le résultat, `success` et `fail.id` sont des **clés** (ce que l'appelant a donné) |
+| `deleteWithFileByKey(key)` | **avec le fichier** : vérifie qu'il existe dans le stockage, le retire, puis supprime la ligne. `NotFound` |
+| `deleteManyWithFilesByKeys({ keys })` | idem pour 1 à 100 clés, résultat `{ success, fail }` par clé |
 
 - **Transverse, comme `storage`** : pas de ressource RBAC, aucune permission. Chaque méthode exige une
   **session** (`requireUser`, 401 sinon) ; le droit de rattacher ou de retirer un fichier se contrôle dans la
@@ -61,22 +63,36 @@ Table en place, service S3 (`storage`) en place, feature `medias` en place (pas 
 - **Le média ne porte pas d'adresse** : `Media` = métadonnées seulement. L'URL se demande à
   `StorageServicesImpl.presign` (ou se publie) selon la visibilité de l'entité qui l'affiche, un point encore
   ouvert plus bas.
-- **Supprimer n'agit que sur la table `medias`** (20/10/2026). Les quatre suppressions (`delete`,
+- **Les quatre suppressions simples n'agissent que sur la table `medias`** (20/10/2026) (`delete`,
   `deleteMany`, `deleteByKey`, `deleteManyByKeys`) font une seule requête `UPDATE … RETURNING` : elles ne lisent
   pas la ligne avant, n'appellent pas `StorageServicesImpl` et ne savent pas si le fichier existe sur S3. Un
   id ou une clé inconnu, ou déjà supprimé, est un `NotFound` (une seule suppression) ou un `fail` (plusieurs).
   **L'appelant retire le fichier du stockage** (`StorageServicesImpl.remove` / `removeMany`), avant ou après
   selon son besoin ; s'il l'oublie, l'objet reste sur S3 sans ligne pour le retrouver. Jusqu'au 20/10 la
   suppression retirait S3 d'abord puis la ligne : abandonné pour garder la feature indépendante du stockage.
+- **`deleteWithFileByKey` et `deleteManyWithFilesByKeys` touchent au stockage** (20/10/2026), dans cet ordre :
+  1. la clé doit être celle d'un **média enregistré** (sinon `NotFound` / `fail` « Fichier introuvable. »,
+     le stockage n'est pas appelé : on ne retire pas du bucket une clé sans média) ;
+  2. le fichier doit **exister dans le stockage** (`StorageServicesImpl.exists` / `existsMany`, un `HeadObject`
+     par clé) : un fichier absent n'est pas retiré en silence, c'est une erreur (« Le fichier est introuvable
+     dans le stockage. ») et **la ligne reste**. Pour nettoyer une ligne dont le fichier a disparu, c'est
+     `deleteByKey` (table seule) ;
+  3. le fichier est retiré (`remove` / `removeMany`) ;
+  4. **puis seulement** la ligne est supprimée (une requête pour les clés réellement retirées).
+  Si le stockage refuse ou ne répond pas, la ligne reste et l'appel se rejoue (`remove` est idempotent). Dans
+  l'ordre inverse, un échec du stockage laisserait un objet sans ligne pour le retrouver. Pour plusieurs clés,
+  un fichier absent ou refusé est en `fail` sans faire échouer les autres ; seule une vérification qui ne peut
+  pas se faire (stockage injoignable) lève, avant tout changement. Contrepartie : si la base échoue juste après
+  que le stockage a retiré le fichier, la ligne pointe vers un objet absent jusqu'au rejeu.
 - La suppression de la ligne est **sans retour** : pas de restauration d'un média, et sa clé reste réservée.
 
 ## Points ouverts
 
 - **Qui appelle `create`** : la route d'envoi (`app/api/v1/(uploads)/upload/utils.ts`, voir
-  [reception-des-fichiers.md](reception-des-fichiers.md)) écrit sur S3 mais son `saveMediasInDb` n'est encore
-  qu'un stub (`console.log`) : il reste à le brancher sur `MediasServicesImpl.create`, **uniquement pour les
-  fichiers que `putMany` a réellement écrits** (`success`), pas pour toute la demande. Les lignes `medias`
-  sont donc encore à créer en pratique.
+  [reception-des-fichiers.md](reception-des-fichiers.md)) appelle `create` après `putMany`, mais pour **toute la
+  demande** : un fichier que le stockage a refusé (`fail`) reçoit quand même sa ligne. À restreindre aux
+  fichiers réellement écrits (`success`). Côté suppression, `deletePictures` n'appelle que `deleteManyByKeys`
+  (la ligne) : le retrait du fichier S3 y est commenté, `deleteManyWithFilesByKeys` fait les deux.
 - **Visibilité** : un média est-il public ou signé ? Aujourd'hui rien ne le dit (pas de colonne) ;
   la visibilité suit l'entité qui le référence.
 - **Dimensions** (largeur / hauteur pour les images) et **recadrage 3:4** : absents du modèle.

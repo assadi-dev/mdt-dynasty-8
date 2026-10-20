@@ -119,6 +119,33 @@ describe("validateKeys", () => {
   })
 })
 
+describe("validateExistsKeys", () => {
+  test("accepte des clés valides et retire les doublons (la première place gagne)", () => {
+    const result = storageValidator.validateExistsKeys([
+      "b.jpg",
+      "a/c.png",
+      "b.jpg",
+    ])
+    expect(result.success).toBe(true)
+    expect(result.data).toEqual(["b.jpg", "a/c.png"])
+  })
+
+  test("refuse une liste vide, avec le message de la vérification", () => {
+    const result = storageValidator.validateExistsKeys([])
+    expect(result.success).toBe(false)
+    expect(result.error?.issues[0].message).toBe(
+      "Indiquez au moins un fichier à vérifier."
+    )
+  })
+
+  test("une clé invalide refuse toute la demande", () => {
+    expect(
+      storageValidator.validateExistsKeys(["a.jpg", "../secret"]).success
+    ).toBe(false)
+    expect(storageValidator.validateExistsKeys(["/a"]).success).toBe(false)
+  })
+})
+
 describe("validatePutMany", () => {
   test("accepte une liste de fichiers valides, dans l'ordre, avec le type par défaut de chacun", () => {
     const result = storageValidator.validatePutMany([

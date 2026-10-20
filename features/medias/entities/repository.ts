@@ -4,6 +4,9 @@ import type { MediasSqlInfer, MediasSqlInsert } from "@/db/schemas"
 export interface IMediasReadRepository {
   findById(id: string): Promise<MediasSqlInfer | null>
   findByKey(key: string): Promise<MediasSqlInfer | null>
+  // Les médias trouvés parmi `keys` (une seule requête), dans l'ordre de la base : une clé inconnue ou
+  // supprimée n'y figure pas.
+  findByKeys(keys: string[]): Promise<MediasSqlInfer[]>
 }
 
 // Les suppressions ne touchent que la table `medias` : le fichier du stockage S3 n'est pas l'affaire de ce

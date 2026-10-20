@@ -15,6 +15,8 @@ export const STORAGE_DELETE_BATCH_SIZE = 1000
 // pas tous d'un coup (le réseau et la mémoire du serveur ne suivraient pas). Autant qu'Uppy en envoie en
 // parallèle par défaut.
 export const STORAGE_PUT_MANY_CONCURRENCY = 5
+// `existsMany` fait une requête par clé (`HeadObject`), pas plus de ce nombre à la fois.
+export const STORAGE_EXISTS_MANY_CONCURRENCY = 5
 export const STORAGE_DEFAULT_CONTENT_TYPE = "application/octet-stream"
 
 const encoder = new TextEncoder()
@@ -104,15 +106,30 @@ export const putManySchema = z
 
 export type PutManyDto = z.input<typeof putManySchema>
 
-// Retirer plusieurs fichiers : au moins une clé, chacune valide ; une clé répétée ne compte qu'une fois (la
-// première place gagne). Une clé invalide refuse toute la demande : rien n'est supprimé. Pas de plafond :
-// `removeMany` découpe en lots de `STORAGE_DELETE_BATCH_SIZE`.
-export const removeManyKeysSchema = z
-  .array(storageKeySchema)
-  .min(1, "Indiquez au moins un fichier à retirer.")
-  .transform((keys) => [...new Set(keys)])
+// Une liste de clés pour une action multiple : au moins une, chacune valide ; une clé répétée ne compte
+// qu'une fois (la première place gagne). Une clé invalide refuse toute la demande : rien n'est fait. Pas de
+// plafond : chaque action borne elle-même son travail (lots de `STORAGE_DELETE_BATCH_SIZE`, requêtes
+// `STORAGE_EXISTS_MANY_CONCURRENCY` à la fois).
+function keyListSchema(emptyMessage: string) {
+  return z
+    .array(storageKeySchema)
+    .min(1, emptyMessage)
+    .transform((keys) => [...new Set(keys)])
+}
+
+// Retirer plusieurs fichiers.
+export const removeManyKeysSchema = keyListSchema(
+  "Indiquez au moins un fichier à retirer."
+)
 
 export type RemoveManyKeysDto = z.input<typeof removeManyKeysSchema>
+
+// Vérifier plusieurs fichiers.
+export const existsManyKeysSchema = keyListSchema(
+  "Indiquez au moins un fichier à vérifier."
+)
+
+export type ExistsManyKeysDto = z.input<typeof existsManyKeysSchema>
 
 export const STORAGE_PRESIGN_OPERATIONS = ["upload", "download"] as const
 
@@ -208,3 +225,13 @@ export const ClearBucketResultSchema = z.object({
 })
 
 export type ClearBucketResult = z.infer<typeof ClearBucketResultSchema>
+
+// Le résultat de `existsMany`, clé par clé : `found` celles dont l'objet existe, `missing` les autres. Les
+// deux listes gardent l'ordre de la demande. Pas de `fail` : une clé qu'on n'a pas pu vérifier n'est ni
+// trouvée ni manquante, `existsMany` lève alors (BadGateway / ServiceUnavailable).
+export const ExistsManyResultSchema = z.object({
+  found: z.array(z.string()),
+  missing: z.array(z.string()),
+})
+
+export type ExistsManyResult = z.infer<typeof ExistsManyResultSchema>

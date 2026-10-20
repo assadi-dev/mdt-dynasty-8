@@ -2,6 +2,8 @@ import type {
   ClearBucketDto,
   ClearBucketResult,
   DeleteBucketDto,
+  ExistsManyKeysDto,
+  ExistsManyResult,
   PresignDto,
   PresignedUrl,
   PutManyDto,
@@ -41,6 +43,14 @@ export type StorageServices = {
   // suivants partent quand même. Ne lève que pour une entrée invalide : aucune clé, ou une clé refusée
   // (ValidationError, rien n'est supprimé) ; les clés répétées ne comptent qu'une fois.
   removeMany(keys: RemoveManyKeysDto): Promise<RemoveManyResult>
+  // L'objet existe-t-il dans le bucket ? Une requête `HeadObject`, le fichier n'est pas lu. Lève
+  // BadGateway / ServiceUnavailable si le stockage ne peut pas répondre : on ne sait pas, ce n'est pas `false`.
+  exists(key: string): Promise<boolean>
+  // Même question pour plusieurs clés, `STORAGE_EXISTS_MANY_CONCURRENCY` (5) requêtes à la fois : `found` les
+  // clés dont l'objet existe, `missing` les autres, dans l'ordre de la demande. Les clés répétées ne comptent
+  // qu'une fois. Lève pour une entrée invalide (aucune clé, ou une clé refusée : ValidationError) et, comme
+  // `exists`, si une clé n'a pas pu être vérifiée.
+  existsMany(keys: ExistsManyKeysDto): Promise<ExistsManyResult>
   // L'adresse signée d'un objet : `upload` (PUT, le navigateur l'envoie sans passer par le serveur) ou
   // `download` (GET, lecture sans bucket public).
   presign(dto: PresignDto): Promise<PresignedUrl>
