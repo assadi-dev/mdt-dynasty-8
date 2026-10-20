@@ -56,7 +56,7 @@ function deleteManyResultFactory(
 
 export const MediasServicesImpl: MediasServices = {
   async create(dto) {
-    // await AccountsServicesImpl.requireUser()
+    await AccountsServicesImpl.requireUser()
     const data = unwrap(mediasValidator.validateCreate(dto))
     const row = await write.create(data)
     if (!row) throw new Conflict(KEY_TAKEN)
@@ -78,13 +78,13 @@ export const MediasServicesImpl: MediasServices = {
   },
 
   async delete(id) {
-    //await AccountsServicesImpl.requireUser()
+    await AccountsServicesImpl.requireUser()
     const mediaId = unwrap(mediasValidator.validateId(id))
     if (!(await write.delete(mediaId))) throw new NotFound(MEDIA_NOT_FOUND)
   },
 
   async deleteMany(dto) {
-    // await AccountsServicesImpl.requireUser()
+    await AccountsServicesImpl.requireUser()
     const { ids } = unwrap(mediasValidator.validateDeleteMany(dto))
     const deleted = new Set(await write.deleteMany(ids))
     return deleteManyResultFactory(ids, deleted)
@@ -99,7 +99,7 @@ export const MediasServicesImpl: MediasServices = {
   },
 
   async deleteManyByKeys(dto) {
-    // await AccountsServicesImpl.requireUser()
+    await AccountsServicesImpl.requireUser()
     const { keys } = unwrap(mediasValidator.validateDeleteManyByKeys(dto))
     const deleted = new Set(await write.deleteManyByKeys(keys))
     return deleteManyResultFactory(keys, deleted)
