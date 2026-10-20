@@ -288,8 +288,10 @@ via URL signée ou publique selon que le bien est publié.
   chose pour `transaction-types` (types de transaction, seedés ; valeurs à fournir) — cf.
   `decisions/types-de-transaction.md`. Tables `properties` et `property_photos` (migration `0008`),
   features `properties` et `property-photos` (CRUD, liste filtrée, ordre — la première photo est la couverture —, restauration sous
-  30 jours) et leurs routes API en place ; le formulaire d'ajout de bien (ses quatre étapes sont faites, la dernière, les photos, avec Uppy et Swapy : `decisions/photos-formulaire.md`) reste sur le mock en attendant
-  la feature `storage` — cf. `decisions/table-properties.md` et `decisions/photos-des-biens.md`. Le service
+  30 jours) et leurs routes API en place ; le formulaire d'ajout de bien (ses quatre étapes sont faites, la dernière, les photos, avec Uppy et Swapy : `decisions/photos-formulaire.md`) reste sur le mock par défaut ; avec
+  `NEXT_PUBLIC_USE_PROPERTIES_MOCK=false` il envoie ses photos au clic sur « Publier le bien » (fenêtre d'attente sans
+  fermeture, une requête par photo, id du média rendu par la route), puis crée le bien en une requête — cf.
+  `decisions/photos-formulaire.md`, `decisions/table-properties.md` et `decisions/photos-des-biens.md`. Le service
   S3 (`features/storage` : `put`, `putMany`, `remove`, `removeMany`, `exists`, `existsMany`, `presign`, `clear`, `delete` du bucket, testé sur MinIO) est en
   place, sans route — cf. `decisions/stockage-s3.md`. La feature `medias` (`create`, `getById`,
   `getByKey`, `delete`, `deleteMany`, `deleteByKey`, `deleteManyByKeys`, `deleteWithFileByKey`,

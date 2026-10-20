@@ -1,6 +1,6 @@
 # Table `properties` (modèle de données)
 
-Table, migrations, features et routes API en place ; le formulaire reste sur le mock · 18/10/2026, mis à jour le 19/10/2026 · `database/drizzle/schemas/properties.ts` et `property-photos.ts`, migrations `0008_properties_photos.sql` et `0009_drop_property_cover.sql`, `features/properties/`, `features/property-photos/`
+Table, migrations, features et routes API en place ; le formulaire reste sur le mock par défaut ; la voie réseau envoie les photos puis crée le bien · 18/10/2026, mis à jour le 20/10/2026 · `database/drizzle/schemas/properties.ts` et `property-photos.ts`, migrations `0008_properties_photos.sql` et `0009_drop_property_cover.sql`, `features/properties/`, `features/property-photos/`
 
 ## Décision
 

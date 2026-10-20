@@ -51,3 +51,20 @@ export function toMapPositions(
 ): GtaPosition[] {
   return isOnMap(x) && isOnMap(y) ? [[x, y]] : []
 }
+
+// Des photos n'ont pas pu être envoyées : le bien n'est pas créé. `message` dit combien (« 2 photos sur 5 n'ont
+// pas pu être envoyées. ») ; `reasons`, les raisons distinctes à y ajouter, une par cause (jamais répétée).
+export class PhotosUploadError extends Error {
+  readonly reasons: string[]
+
+  constructor(failures: string[], total: number) {
+    super(PROPERTY.photosUpload.failed(failures.length, total))
+    this.name = "PhotosUploadError"
+    this.reasons = [...new Set(failures)]
+  }
+
+  // Le texte du toast sous son titre : le compte, puis les raisons.
+  get description() {
+    return [this.message, ...this.reasons].join(" ")
+  }
+}

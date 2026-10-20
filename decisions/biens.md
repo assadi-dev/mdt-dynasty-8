@@ -77,8 +77,8 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes, étapes 1 
 - **Données simulées** (`mocks/properties.mock.ts`) : la table, la feature `properties/`, la feature
   `property-photos/` et les routes `/api/v1/property…` **existent depuis le 19/10/2026** (voir
   `table-properties.md`, `photos-des-biens.md`), mais le formulaire reste sur le mock : c'est **le
-  comportement par défaut**, et `NEXT_PUBLIC_USE_PROPERTIES_MOCK=false` enverrait les appels aux routes.
-  Il faut d'abord la feature `storage` (un bien demande au moins une photo, donc des médias envoyés). Le
+  comportement par défaut**, et `NEXT_PUBLIC_USE_PROPERTIES_MOCK=false` envoie les appels aux routes, photos
+  comprises (elles partent d'abord, au clic sur « Publier le bien » : `photos-formulaire.md`). Le
   mock imite le service : mêmes schémas de validation, photos avec rang (la première est la couverture), la modification
   ne touche pas aux photos. C'est l'inverse de `clients`, dont la voie réseau est branchée. La liste
   des types suit le même drapeau (sa route existe).

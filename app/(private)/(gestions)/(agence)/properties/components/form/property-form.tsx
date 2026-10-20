@@ -9,6 +9,7 @@ import type {
   CreatePropertyDto,
   Property,
 } from "@/features/properties/dto/schema"
+import { useModalController } from "@/hooks/use-modal-controller"
 
 import { usePropertyCompletion } from "../../hooks/use-property-completion"
 import { usePropertyForm } from "../../hooks/use-property-form"
@@ -16,6 +17,7 @@ import { usePropertyOptions } from "../../hooks/use-property-options"
 import { usePropertySteps } from "../../hooks/use-property-steps"
 import { toStepSubtitle } from "../../services/properties.utils"
 import { LAST_PROPERTY_STEP, PROPERTY_STEPS } from "../../types/property-step"
+import { SavingPropertyModal } from "../modal/saving-property-modal"
 import { PropertyActionBar } from "./property-action-bar"
 import { PropertyPreview } from "./property-preview"
 import { PropertyStepper } from "./property-stepper"
@@ -39,7 +41,8 @@ function firstStepWithError(errors: FieldErrors<CreatePropertyDto>) {
 // Il ne sait pas où il est affiché : la page de l'éditeur lui dit ce que « réussi » fait
 // (`onSuccess`) et suit l'étape pour le titre de la topbar (`onStepChange`).
 // « Continuer » valide l'étape courante avant d'avancer ; l'enregistrement final valide tout et,
-// s'il refuse, ramène à la première étape en erreur.
+// s'il refuse, ramène à la première étape en erreur. Un ajout ouvre ensuite une fenêtre d'attente
+// (`SavingPropertyModal`) jusqu'à la fin de l'envoi des photos et de la création.
 export function PropertyForm({
   property,
   onSuccess,
@@ -49,7 +52,13 @@ export function PropertyForm({
   onSuccess: () => void
   onStepChange?: (step: number) => void
 }) {
-  const { form, save, isPending } = usePropertyForm({ property, onSuccess })
+  const { open, close } = useModalController()
+  // La fenêtre d'attente se ferme à la fin de l'ajout, réussi ou non (en cas d'échec la saisie reste).
+  const { form, save, isPending } = usePropertyForm({
+    property,
+    onSuccess,
+    onSettled: close,
+  })
   const options = usePropertyOptions()
   const completion = usePropertyCompletion(form.control)
   // La carte reçoit le focus à chaque changement d'étape : le lecteur d'écran annonce « Étape 2 sur
@@ -74,11 +83,25 @@ export function PropertyForm({
 
   // Refusé : on retourne à la première étape en erreur, puis on signale le refus (un
   // déplacement remet le compte à zéro, le signal vient donc après).
-  const submit = form.handleSubmit(save, (errors) => {
-    const index = firstStepWithError(errors)
-    if (index !== -1) steps.goTo(index)
-    steps.signalBlocked()
-  })
+  const submit = form.handleSubmit(
+    (values) => {
+      // Un ajout envoie les photos puis crée le bien : une fenêtre sans fermeture le dit pendant l'attente.
+      // Une modification ne touche pas aux photos, elle est instantanée.
+      if (!property) {
+        open({
+          components: <SavingPropertyModal />,
+          role: "alertdialog",
+          disablePointerDismissal: true,
+        })
+      }
+      return save(values)
+    },
+    (errors) => {
+      const index = firstStepWithError(errors)
+      if (index !== -1) steps.goTo(index)
+      steps.signalBlocked()
+    }
+  )
 
   // Entrée dans un champ : avant la dernière étape, c'est « Continuer », pas un envoi.
   function onSubmit(event: FormEvent) {

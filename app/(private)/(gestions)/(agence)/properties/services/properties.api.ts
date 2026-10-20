@@ -1,11 +1,17 @@
+import { PROPERTY } from "@/constants/property"
 import { readHttpError } from "@/core/http/http-errors"
+import { S3_STORAGE_PREFIXES } from "@/core/storage"
 import {
   PropertySchema,
   type CreatePropertyDto,
 } from "@/features/properties/dto/schema"
+import type { PropertyPhotoInput } from "@/features/property-photos/dto/schema"
+import { UploadPicturesResultSchema } from "@/features/uploads/dto/schema"
+import { userFacingMessage } from "@/lib/http-error-message"
+import { mapWithLimit } from "@/lib/map-with-limit"
 
 import { PropertiesMock, USE_PROPERTIES_MOCK } from "../mocks/properties.mock"
-import type { UpdatePropertyInput } from "../types/property"
+import type { PhotoUploadOutcome, UpdatePropertyInput } from "../types/property"
 
 // Chaque fonction vise l'API réelle, qui n'existe pas encore : tant que `USE_PROPERTIES_MOCK`
 // l'emporte (par défaut, et dans les tests), elle est remplacée par des données fictives
@@ -16,6 +22,11 @@ import type { UpdatePropertyInput } from "../types/property"
 // `convention-api.md` §4). La lecture de la collection viendra avec la liste.
 const ITEM_URL = "/api/v1/property"
 const JSON_HEADERS = { "Content-Type": "application/json" }
+// Les photos partent vers le stockage, une requête par photo : un refus ne touche que la sienne, et la
+// réponse dit à quelle photo elle répond sans avoir à les apparier.
+const UPLOAD_URL = `/api/v1/upload/pictures?prefix=${S3_STORAGE_PREFIXES.pictures}`
+// Combien de photos partent en même temps.
+const UPLOAD_CONCURRENCY = 3
 
 const itemUrl = (id: string) => `${ITEM_URL}/${encodeURIComponent(id)}`
 
@@ -59,4 +70,60 @@ export const removePropertyApi = async (id: string): Promise<void> => {
   if (USE_PROPERTIES_MOCK) return PropertiesMock.remove(id)
   const response = await fetch(itemUrl(id), { method: "DELETE" })
   if (!response.ok) throw await readHttpError(response)
+}
+
+// Le fichier d'une photo du formulaire. Uppy ne garde pas les fichiers (`usePhotoIntake` ne retient qu'un
+// aperçu `blob:`) : le contenu se relit depuis l'aperçu, qui vit tant que la photo est dans la liste.
+async function toFile(photo: PropertyPhotoInput) {
+  if (!photo.url) throw new Error("Photo sans aperçu.")
+  const blob = await (await fetch(photo.url)).blob()
+  return new File([blob], photo.name ?? photo.id, { type: blob.type })
+}
+
+// Envoie une photo. Ne lève jamais : son échec est rendu comme une valeur, pour que les autres photos
+// partent quand même et que l'appelant sache lesquelles ont échoué. Un refus de l'API (4xx) dit sa
+// raison ; une panne serveur ou réseau reste générique (`userFacingMessage`). Le serveur a déjà créé la
+// ligne `medias` quand il répond « écrit » : `id` est celui du média.
+async function uploadPhoto(
+  photo: PropertyPhotoInput,
+  signal?: AbortSignal
+): Promise<PhotoUploadOutcome> {
+  const T = PROPERTY.photosUpload
+  let file: File
+  try {
+    file = await toFile(photo)
+  } catch {
+    return { ok: false, reason: T.unreadable }
+  }
+
+  try {
+    const form = new FormData()
+    form.append("file", file)
+    const response = await fetch(UPLOAD_URL, {
+      method: "POST",
+      body: form,
+      signal,
+    })
+    if (!response.ok) throw await readHttpError(response)
+    const { success, fail } = UploadPicturesResultSchema.parse(
+      await response.json()
+    )
+    const stored = success[0]
+    if (stored) return { ok: true, mediaId: stored.id }
+    return { ok: false, reason: fail[0]?.reason ?? T.unknown }
+  } catch (error) {
+    return { ok: false, reason: userFacingMessage(error) ?? T.unknown }
+  }
+}
+
+// Envoie les photos locales d'un nouveau bien, `UPLOAD_CONCURRENCY` à la fois, et rend le sort de chacune
+// dans l'ordre reçu. Ne lève pas : c'est à l'appelant de décider quoi faire des échecs.
+export const uploadPhotosApi = async (
+  photos: PropertyPhotoInput[],
+  signal?: AbortSignal
+): Promise<PhotoUploadOutcome[]> => {
+  if (USE_PROPERTIES_MOCK) return PropertiesMock.uploadPhotos(photos)
+  return mapWithLimit(photos, UPLOAD_CONCURRENCY, (photo) =>
+    uploadPhoto(photo, signal)
+  )
 }

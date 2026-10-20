@@ -1,6 +1,6 @@
 # Photos des biens (`property-photos`)
 
-Table, feature et routes en place (testées sur une base de test) ; pas encore branchées au formulaire · 19/10/2026 · `database/drizzle/schemas/property-photos.ts`, `features/property-photos/`, `app/api/v1/(property-photos)/`
+Table, feature et routes en place (testées sur une base de test) ; branchées au formulaire d'ajout par l'envoi des photos au clic sur « Publier le bien » (voie réseau derrière `NEXT_PUBLIC_USE_PROPERTIES_MOCK=false`) · 19/10/2026, mis à jour le 20/10/2026 · `database/drizzle/schemas/property-photos.ts`, `features/property-photos/`, `app/api/v1/(property-photos)/`
 
 ## Décision
 
@@ -51,5 +51,5 @@ La restauration n'a **pas de route** : une « corbeille » n'est pas décidée.
   - **ne supprimer que les médias qui n'ont plus aucune ligne dans `property_photos`** (et aucune autre référence, comme `employees.photoId`) : rien n'empêche aujourd'hui le même média d'être attaché à deux biens, et supprimer son fichier casserait l'autre bien.
 - **`storage`** : les photos n'ont pas d'`url` tant que la feature n'existe pas (URL signées) ; elle créera aussi les lignes `medias` à l'envoi, que les photos supposent déjà présentes.
 - **Médias orphelins** : un média envoyé puis jamais attaché à un bien n'est pas détecté (déjà noté dans [medias.md](medias.md)).
-- **Étape 4 du formulaire** : faite le 19/10/2026 (dépôt par Uppy, glisser par Swapy, la première photo est la couverture), voir [photos-formulaire.md](photos-formulaire.md). Ses photos sont locales tant que `storage` n'existe pas ; la modification d'un bien n'enregistre pas encore leurs changements.
+- **Étape 4 du formulaire** : faite le 19/10/2026 (dépôt par Uppy, glisser par Swapy, la première photo est la couverture), voir [photos-formulaire.md](photos-formulaire.md). Ses photos sont locales jusqu'au clic sur « Publier le bien », qui les envoie puis crée le bien avec l'id de leur média (cf. [photos-formulaire.md](photos-formulaire.md)) ; la modification d'un bien n'enregistre pas encore leurs changements.
 - **Droits à la création** : créer avec des photos demande `property:create` et `property:update`. Si ce n'est pas voulu, il faudra une méthode d'ajout propre à la création (ou le droit de modifier inclus dans celui de créer).

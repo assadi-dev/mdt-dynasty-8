@@ -15,6 +15,7 @@ import type {
 } from "@/features/property-photos/dto/schema"
 import { ValidationError } from "@/lib/errors"
 
+import type { PhotoUploadOutcome } from "../types/property"
 import {
   mockCategoryId,
   mockTypeId,
@@ -262,6 +263,14 @@ export const PropertiesMock = {
     const property = toProperty(idOf(nextIndex++), data, new Date())
     store = [property, ...store]
     return copy(property)
+  },
+
+  // L'envoi des photos : aucun fichier ne part, chaque photo garde son id (elle prend celui de son média).
+  async uploadPhotos(
+    photos: PropertyPhotoInput[]
+  ): Promise<PhotoUploadOutcome[]> {
+    await wait()
+    return photos.map((photo) => ({ ok: true, mediaId: photo.id }))
   },
 
   async update(id: string, dto: UpdatePropertyDto) {

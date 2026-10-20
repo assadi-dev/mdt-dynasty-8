@@ -86,15 +86,31 @@ Table en place, service S3 (`storage`) en place, feature `medias` en place (appe
   que le stockage a retiré le fichier, la ligne pointe vers un objet absent jusqu'au rejeu.
 - La suppression de la ligne est **sans retour** : pas de restauration d'un média, et sa clé reste réservée.
 
+## Qui choisit l'id et la clé : le serveur (20/10/2026)
+
+L'`id` d'un média (`crypto.randomUUID()` en base) et sa `key` (`photos/{timestamp}.{ext}`, dossier et extension
+décidés par le serveur) ne viennent **jamais du front**, qui ne fait que renvoyer ce qu'il a reçu. L'écriture
+sur S3 précède la création de la ligne et **remplace** un objet existant sans rien dire : une clé ou un id
+choisis par le navigateur permettraient d'écraser le fichier d'un autre média (une photo publiée, par
+exemple), la contrainte d'unicité de `key` ne refusant la ligne qu'après coup. Même règle pour l'id d'un bien
+(généré à la création). Le seul usage d'un identifiant tiré par le front serait une **clé d'idempotence**
+(dédoublonner un renvoi), jamais une clé primaire ; pas nécessaire aujourd'hui, le bouton est désactivé
+pendant l'envoi.
+
 ## Points ouverts
 
 - **Qui appelle `create`** : la route d'envoi (`app/api/v1/(uploads)/upload/utils.ts`, voir
   [reception-des-fichiers.md](reception-des-fichiers.md)) appelle `create` après `putMany`, **pour les seuls
-  fichiers que le stockage a écrits** (`success`, 20/10/2026) : un fichier refusé (`fail`) n'existe pas sur S3,
-  il n'a pas de ligne. Reste que `saveMediasInDb` attrape et journalise l'échec d'une ligne : le fichier est
-  alors sur S3 sans ligne, et la réponse le rend quand même dans `success`.
+  fichiers que le stockage a écrits** (`success`, 20/10/2026). Un fichier dont la ligne ne peut pas être créée
+  (pas de session, clé prise, base en panne) est **retiré du stockage et rendu en `fail`** : jamais d'objet sans
+  ligne, jamais de succès sans id. La réponse porte l'`id` du média, que la création d'un bien utilise.
   Côté suppression, `deletePictures` n'appelle que `deleteManyByKeys` (la ligne) : le retrait du fichier S3 y
   est commenté, `deleteManyWithFilesByKeys` fait les deux.
+- **Médias sans bien** : au clic sur « Publier le bien » les photos partent avant la création ; si le bien n'est
+  jamais créé (page quittée, création refusée sans nouvel essai, photos retirées entre deux essais), ses médias
+  et leurs fichiers restent. Le formulaire évite d'en ajouter à chaque essai (il ne renvoie pas ce qui est déjà
+  parti), mais il faudra une purge des médias sans photo de bien après un délai (à décider avec la purge des
+  photos retirées : `photos-des-biens.md`).
 - **Visibilité** : un média est-il public ou signé ? Aujourd'hui rien ne le dit (pas de colonne) ;
   la visibilité suit l'entité qui le référence.
 - **Dimensions** (largeur / hauteur pour les images) et **recadrage 3:4** : absents du modèle.

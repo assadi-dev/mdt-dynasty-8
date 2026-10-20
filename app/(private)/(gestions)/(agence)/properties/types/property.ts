@@ -10,3 +10,8 @@ export type PropertyAbilities = {
   canUpdate: boolean
   canDelete: boolean
 }
+
+// Le sort d'une photo à l'envoi, dans l'ordre de celles qu'on a envoyées : l'id de son média (celui que la
+// création du bien attend), ou la raison du refus (un message à montrer à l'utilisateur).
+export type PhotoUploadOutcome =
+  { ok: true; mediaId: string } | { ok: false; reason: string }

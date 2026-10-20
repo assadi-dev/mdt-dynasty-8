@@ -1,6 +1,6 @@
 # Étape 4 du formulaire de bien : dépôt et classement des photos
 
-En place, testée (vitest, et Chromium sur une page temporaire) ; les photos restent des fichiers locaux tant que `storage` n'existe pas · 19/10/2026 · `components/shared/PhotoUploader/`, `properties/components/form/steps/property-step-photos.tsx`
+En place, testée (vitest, et Chromium sur une page temporaire) ; les photos restent locales dans le formulaire et partent au clic sur « Publier le bien » (voir plus bas) · 19/10/2026, envoi ajouté le 20/10/2026 · `components/shared/PhotoUploader/`, `properties/components/form/steps/property-step-photos.tsx`
 
 ## Décision
 
@@ -31,10 +31,21 @@ En place, testée (vitest, et Chromium sur une page temporaire) ; les photos res
 - Étape : `properties/components/form/steps/property-step-photos.tsx` (relie les règles de `property-photos` et les textes), branchée dans `property-step-panel.tsx` ; l'ancien contenu provisoire (`property-step-placeholder.tsx`) est supprimé.
 - Vérifié dans Chromium (page temporaire supprimée) : zone 686 × 168 contour or rayon 12, vignettes 221 × 124 sur 3 colonnes (écart 12), croix 26 × 26 à 7 px du coin, glissements successifs (avant et après un retrait), clavier, dépôt, sélecteur, collage, refus, aucune erreur de console.
 
+## Envoi des photos et création du bien (20/10/2026)
+
+Les photos restent locales dans le formulaire (un id d'Uppy, un aperçu `blob:`) jusqu'au clic sur « Publier le bien ». Alors, **dans cet ordre** (`usePropertyForm`) : les photos partent, puis le bien est créé en **une seule requête** (`POST /api/v1/property`) avec l'id du média de chaque photo, dans l'ordre (la première est la couverture). Une modification ne touche pas aux photos : pas d'envoi, pas de fenêtre.
+
+- **Fenêtre d'attente sans fermeture** (`SavingPropertyModal`, ouverte par `PropertyForm`) : titre, description, `LoaderSpinner` et « Envoi en cours… ». `role: "alertdialog"`, `disablePointerDismissal` et `useModalLock(true)` : ni Échap, ni clic à côté, et pas de croix (la fenêtre unique n'en dessine pas). Le formulaire la ferme à la fin de l'ajout, **réussi ou non** (`onSettled`) ; en cas d'échec la saisie reste et un toast dit pourquoi.
+- **Une requête par photo**, 3 à la fois (`uploadPhotosApi`, `mapWithLimit`), vers `POST /api/v1/upload/pictures?prefix=photos`. Le fichier se relit depuis l'aperçu `blob:` au moment de l'envoi : Uppy ne garde pas les fichiers. Une photo refusée ne touche que la sienne ; la réponse dit à quelle photo elle répond, sans appariement par rang.
+- **`fetch` et non le plugin `@uppy/xhr-upload`** pour ce transport. Mesuré dans Chromium (Uppy 6.0) : en mode groupé (`bundle`) chaque fichier reçoit le **même** corps complet et un seul format refusé (400) fait échouer **tout le lot** ; dans les deux modes Uppy remplace l'erreur du serveur par « This looks like a network error… » (le message du serveur est perdu) et **rejoue un 400 trois fois** (4 requêtes par fichier refusé). Un `fetch` lit l'erreur du serveur (`readHttpError`) et ne rejoue rien. Uppy reste la porte d'entrée (types, poids, doublons).
+- **Reprise sans doublon** : `usePropertyPhotosUpload` retient l'id local → id du média de chaque photo partie. Si des photos sont refusées (le bien n'est pas créé) ou si la création échoue ensuite, le nouvel essai **n'envoie que ce qui manque**. Les photos retirées entre deux essais restent envoyées : des médias sans bien, qu'aucune purge ne ramasse encore.
+- **Des photos refusées = le bien n'est pas créé** : toast « Impossible d'envoyer les photos. » puis « 1 photo sur 5 n'a pas pu être envoyée. » et les raisons distinctes (celles que le serveur écrit pour l'utilisateur ; une panne serveur ou réseau reste générique).
+- **Mock** : `NEXT_PUBLIC_USE_PROPERTIES_MOCK` (vrai par défaut et dans les tests) remplace aussi l'envoi : `PropertiesMock.uploadPhotos` ne fait partir aucun fichier, chaque photo garde son id. `=false` envoie vraiment les photos et crée le bien par l'API.
+
 ## Points ouverts
 
 - **Licence de Swapy** : GPL-3.0 pour un projet libre compatible, **licence commerciale payante** pour un projet qui garde son code propriétaire (swapy.tahazsh.com/license). À trancher pour Dynasty 8 avant la mise en ligne.
-- **Envoi vers le stockage** (feature `storage`) : brancher le plugin d'envoi d'Uppy dans `usePhotoIntake`, l'`id` d'une photo deviendra celui de son média, `url` une adresse signée. La maquette ne dessine pas la progression d'envoi (point 6 de `maquette/decisions/bo-ajouter-bien.md`).
+- **Envoi vers le stockage** : fait au clic sur « Publier le bien » (section ci-dessus), pas dans `usePhotoIntake`. Reste que la maquette ne dessine pas la progression d'envoi (point 6 de `maquette/decisions/bo-ajouter-bien.md`) : la fenêtre d'attente n'a qu'un spinner et un texte, sans compte de photos.
 - **Doublons après l'envoi** : le doublon se reconnaît à l'id d'Uppy (nom, taille, date) ; quand l'id sera celui du média, il faudra une autre clé.
 - **Modification d'un bien** : l'étape montre ses photos et permet de les réordonner ou retirer, mais `PATCH /property/[id]` ignore les photos (elles ont leurs routes : `photos/order`, `photo/[mediaId]`…), donc ces changements ne sont pas encore enregistrés. À brancher avec `storage`.
 - **Pas de glissement d'une page à l'autre** : Swapy n'échange que des photos affichées ensemble. D'une page à l'autre, on déplace une photo **au clavier** (flèche droite / gauche, la galerie la suit), ou on la retire et on la redépose. Pour mettre à la souris en couverture une photo de la page 2, il faudra un bouton « Définir comme couverture » (la route existe) ou un survol des boutons de page pendant le glissement.

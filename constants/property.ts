@@ -12,6 +12,26 @@ export const PROPERTY = {
     update: "Impossible de mettre à jour le bien.",
     delete: "Impossible de supprimer le bien.",
   },
+  // La fenêtre qui reste ouverte, sans pouvoir être fermée, pendant l'enregistrement d'un nouveau bien :
+  // les photos partent d'abord, puis le bien est créé.
+  saving: {
+    title: "Enregistrement du bien",
+    description:
+      "Les photos sont envoyées, puis le bien est créé. Ne fermez pas cette page.",
+    status: "Envoi en cours…",
+  },
+  // L'envoi des photos au clic sur « Publier le bien ».
+  photosUpload: {
+    // Le titre du toast quand les photos n'ont pas toutes pu être envoyées : le bien n'est pas créé.
+    title: "Impossible d'envoyer les photos.",
+    failed: (count: number, total: number) =>
+      count === 1
+        ? `1 photo sur ${total} n'a pas pu être envoyée.`
+        : `${count} photos sur ${total} n'ont pas pu être envoyées.`,
+    // Aucune raison lisible (panne du serveur, réseau) : le détail technique ne s'affiche jamais.
+    unknown: "Réessayez dans un instant.",
+    unreadable: "La photo n'a pas pu être lue.",
+  },
   button: {
     create: "Ajouter un bien",
     delete: "Supprimer",
