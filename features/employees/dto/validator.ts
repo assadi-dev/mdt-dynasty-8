@@ -1,6 +1,20 @@
-import { updateMyProfileSchema } from "./schema"
+import {
+  changeRoleSchema,
+  createEmployeeSchema,
+  employeeIdSchema,
+  listEmployeesSchema,
+  updateEmployeeSchema,
+  updateMyProfileSchema,
+  updatePhotoSchema,
+} from "./schema"
 
 export const employeesValidator = {
   validateUpdateMyProfile: (data: unknown) =>
     updateMyProfileSchema.safeParse(data),
+  validateId: (data: unknown) => employeeIdSchema.safeParse(data),
+  validateCreate: (data: unknown) => createEmployeeSchema.safeParse(data),
+  validateUpdate: (data: unknown) => updateEmployeeSchema.safeParse(data),
+  validateList: (data: unknown) => listEmployeesSchema.safeParse(data),
+  validateChangeRole: (data: unknown) => changeRoleSchema.safeParse(data),
+  validateUpdatePhoto: (data: unknown) => updatePhotoSchema.safeParse(data),
 }

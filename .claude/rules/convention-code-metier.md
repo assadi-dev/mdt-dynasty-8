@@ -30,6 +30,12 @@ Le préfixe des objets reprend le nom du dossier : `features/roles/` →
 l'adapter Better Auth a besoin du client `db`. Les features n'appellent jamais `auth.api`
 ni `auth.$context` ailleurs que dans leurs repositories.
 
+**Seconde exception (décidée le 21/10/2026)** : `features/employees/services.ts` appelle
+`auth.$context` lui-même (créer, supprimer, renommer, changer le rôle et le mot de passe du compte
+d'un employé), car c'est le service qui orchestre la fiche et son compte. Les repositories
+d'`employees` n'écrivent que la fiche. N'étendre cette exception à une autre feature qu'avec la même
+décision explicite (cf. `decisions/employes.md`).
+
 - Import depuis l'app : **uniquement** `@/features/<feature>/services` (et les types/DTO
   exportés par `dto/schema.ts` si l'UI en a besoin pour typer un formulaire).
 - Un fichier de `features/` n'importe jamais `react`, `next/navigation` ni un composant.
@@ -201,7 +207,9 @@ directement si elles ne sont pas exportées).
 ## 6. Carte des features de Dynasty 8 (19/10/2026)
 
 Implémentées : `roles/` et `accounts/` (socle auth + RBAC), `employees/` (fiche : « Mon
-profil » seulement, pas encore les pages Employés), `clients/` (CRUD complet et suppression
+profil », et la gestion côté service : créer avec son compte, modifier, supprimer, mot de passe,
+photo, grade, liste ; `ban` vide ; pas encore de routes ni de pages Employés), `paginations/`
+(brique transverse des listes, cf. `decisions/pagination.md`), `clients/` (CRUD complet et suppression
 multiple côté service, pas encore de page), `property-types/` et `property-categories/` (CRUD
 complet, routes API, seed des types ; pas encore de page), `transaction-types/` (idem, avec
 seed), `properties/` (CRUD, liste paginée filtrée, suppression multiple, routes API ; le formulaire
@@ -216,7 +224,8 @@ pages du back-office et sur les ressources RBAC — à créer au fil des besoins
 |---|---|---|
 | `accounts/` | `account` | comptes de connexion, blocage, mot de passe temporaire, utilisateur courant |
 | `roles/` | `role` | rôles hiérarchisés (rang), catalogue `resource:action` défini dans le code, vérification de permission |
-| `employees/` | `employee` | fiche RH (identité, secteurs, IBAN, photo), lien 0..1 vers un compte |
+| `employees/` | `employee` | fiche RH (identité, secteurs, IBAN, photo) et son compte de connexion, créé et supprimé avec elle (Better Auth appelé par le service) |
+| `paginations/` | — | recherche, tri, filtres et page d'une liste : `createCollectionQuerySchema` (DTO de liste), `toClauses` (clauses SQL) ; pur, sans permission ni accès à la base ; appelé par les repositories de lecture |
 | `properties/` | `property` | biens immobiliers (catalogue public + gestion BO) |
 | `property-photos/` | `property` (pas de ressource propre) | photos d'un bien : liaison ordonnée vers `medias` (la première est la couverture), retrait doux restaurable 30 jours ; appelée par `properties/` |
 | `property-types/` | `property-type` | types de biens (nom, position, visibilité), seedés depuis la V1 |

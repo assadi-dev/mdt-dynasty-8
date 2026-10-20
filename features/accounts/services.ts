@@ -1,5 +1,3 @@
-import { generateRandomString } from "better-auth/crypto"
-
 import { Conflict } from "@/core/http/http-errors"
 import { RolesServicesImpl } from "@/features/roles/services"
 import { joinFullName } from "@/lib/full-name"
@@ -9,6 +7,7 @@ import {
   UnauthenticatedError,
   ValidationError,
 } from "@/lib/errors"
+import { generateTemporaryPassword } from "@/lib/temporary-password"
 
 import type { CurrentUser } from "./dto/schema"
 import { accountsValidator } from "./dto/validator"
@@ -21,11 +20,6 @@ function isBlockedFactory(user: AuthSessionPayload["user"], now = new Date()) {
   if (user.archivedAt) return true
   if (!user.banned) return false
   return !(user.banExpires instanceof Date) || user.banExpires > now
-}
-
-// Mot de passe temporaire : 20 caractères alphanumériques, source cryptographique.
-function temporaryPasswordFactory() {
-  return generateRandomString(20, "a-z", "A-Z", "0-9")
 }
 
 // Session ouverte d'un compte actif, sinon UnauthenticatedError.
@@ -88,7 +82,7 @@ export const AccountsServicesImpl: AccountsServices = {
     }
     const temporaryPassword = result.data.password
       ? null
-      : temporaryPasswordFactory()
+      : generateTemporaryPassword()
     // Le compte et sa fiche employé se créent ensemble. `user.name` reprend le format
     // « prénom nom » de la fiche ; les champs facultatifs vides ne s'écrivent pas (null).
     const { employee } = result.data

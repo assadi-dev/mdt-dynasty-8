@@ -73,3 +73,225 @@ describe("validateUpdateMyProfile", () => {
     expect(long.error?.issues[0].message).toBe("Numéro de téléphone trop long.")
   })
 })
+
+const validCreate = {
+  firstName: "Marc",
+  lastName: "Dupont",
+  gender: "male",
+  phone: "555-0100",
+  roleId: "agent",
+}
+
+describe("validateCreate", () => {
+  test("accepte le minimum et complète les champs facultatifs (date, IBAN, secteurs)", () => {
+    const result = employeesValidator.validateCreate(validCreate)
+    expect(result.success).toBe(true)
+    expect(result.data).toEqual({
+      ...validCreate,
+      birthDate: "",
+      iban: "",
+      sectors: [],
+    })
+    expect(result.data).not.toHaveProperty("login")
+    expect(result.data).not.toHaveProperty("password")
+  })
+
+  test("prénom, nom, genre, téléphone et grade sont obligatoires", () => {
+    for (const [field, message] of [
+      ["firstName", "Saisissez le prénom."],
+      ["lastName", "Saisissez le nom."],
+      ["gender", "Choisissez un genre."],
+      ["phone", "Saisissez le numéro de téléphone."],
+      ["roleId", "Choisissez un grade."],
+    ] as const) {
+      const result = employeesValidator.validateCreate({
+        ...validCreate,
+        [field]: field === "gender" ? "autre" : "  ",
+      })
+      expect(result.success).toBe(false)
+      expect(result.error?.issues[0].message).toBe(message)
+    }
+  })
+
+  test("l'identifiant est mis en minuscules et sans espaces autour ; seuls lettres, chiffres et . _ - sont permis", () => {
+    expect(
+      employeesValidator.validateCreate({
+        ...validCreate,
+        login: "  Marc.Dupont ",
+      }).data?.login
+    ).toBe("marc.dupont")
+    for (const login of [
+      "marc dupont",
+      "marc@dupont",
+      ".marc",
+      "marc..dupont",
+      "é",
+    ]) {
+      expect(
+        employeesValidator.validateCreate({ ...validCreate, login }).success
+      ).toBe(false)
+    }
+  })
+
+  test("le mot de passe fourni respecte la longueur minimale, sans autre règle ni retrait d'espaces", () => {
+    expect(
+      employeesValidator.validateCreate({ ...validCreate, password: "court" })
+        .success
+    ).toBe(false)
+    expect(
+      employeesValidator.validateCreate({
+        ...validCreate,
+        password: "  huit car  ",
+      }).data?.password
+    ).toBe("  huit car  ")
+  })
+
+  test("retire les doublons de secteurs et refuse trop de secteurs ou un secteur vide", () => {
+    expect(
+      employeesValidator.validateCreate({
+        ...validCreate,
+        sectors: [" San Andreas ", "San Andreas", "Blaine County"],
+      }).data?.sectors
+    ).toEqual(["San Andreas", "Blaine County"])
+    expect(
+      employeesValidator.validateCreate({
+        ...validCreate,
+        sectors: Array.from({ length: 11 }, (_, index) => `Secteur ${index}`),
+      }).success
+    ).toBe(false)
+    expect(
+      employeesValidator.validateCreate({ ...validCreate, sectors: ["  "] })
+        .success
+    ).toBe(false)
+  })
+
+  test("refuse une date de naissance invalide, un téléphone invalide et un IBAN trop long", () => {
+    for (const override of [
+      { birthDate: "1994-13-40" },
+      { phone: "abc" },
+      { iban: "X".repeat(35) },
+    ]) {
+      expect(
+        employeesValidator.validateCreate({ ...validCreate, ...override })
+          .success
+      ).toBe(false)
+    }
+  })
+})
+
+describe("validateUpdate", () => {
+  test("modification partielle : un champ non envoyé reste absent (jamais remplacé par un défaut)", () => {
+    const result = employeesValidator.validateUpdate({ phone: "555-0000" })
+    expect(result.success).toBe(true)
+    expect(result.data).toEqual({ phone: "555-0000" })
+    expect(result.data).not.toHaveProperty("iban")
+    expect(result.data).not.toHaveProperty("birthDate")
+    expect(result.data).not.toHaveProperty("sectors")
+  })
+
+  test("un champ vidé volontairement (IBAN, date, secteurs) est bien transmis", () => {
+    expect(
+      employeesValidator.validateUpdate({
+        iban: "",
+        birthDate: "",
+        sectors: [],
+      }).data
+    ).toEqual({ iban: "", birthDate: "", sectors: [] })
+  })
+
+  test("au moins un champ est exigé", () => {
+    const result = employeesValidator.validateUpdate({})
+    expect(result.success).toBe(false)
+    expect(result.error?.issues[0].message).toBe(
+      "Aucune modification à enregistrer."
+    )
+  })
+
+  test("ne laisse passer ni le grade, ni le mot de passe, ni la photo, ni l'identifiant", () => {
+    const result = employeesValidator.validateUpdate({
+      phone: "555-0000",
+      roleId: "admin",
+      password: "motdepasse1",
+      photoId: "media",
+      login: "x",
+    })
+    expect(result.data).toEqual({ phone: "555-0000" })
+  })
+
+  test("un champ présent doit être valide", () => {
+    expect(employeesValidator.validateUpdate({ firstName: " " }).success).toBe(
+      false
+    )
+  })
+})
+
+describe("validateList", () => {
+  test("défauts : première page, tri par date de création décroissant, aucun filtre", () => {
+    expect(employeesValidator.validateList({}).data).toEqual({
+      page: 1,
+      pageSize: 25,
+      search: "",
+      orderBy: "createdAt",
+      orderDirection: "desc",
+    })
+  })
+
+  test("lit les filtres depuis une query string (texte)", () => {
+    expect(
+      employeesValidator.validateList({
+        hasAccount: "false",
+        roleId: "agent",
+        sector: "San Andreas",
+        orderBy: "lastName",
+        orderDirection: "asc",
+      }).data
+    ).toMatchObject({
+      hasAccount: false,
+      roleId: "agent",
+      sector: "San Andreas",
+      orderBy: "lastName",
+      orderDirection: "asc",
+    })
+  })
+
+  test("refuse un tri hors liste et un filtre « compte » invalide", () => {
+    expect(employeesValidator.validateList({ orderBy: "iban" }).success).toBe(
+      false
+    )
+    expect(
+      employeesValidator.validateList({ hasAccount: "peut-être" }).success
+    ).toBe(false)
+  })
+})
+
+describe("validateChangeRole et validateUpdatePhoto", () => {
+  test("le grade est obligatoire", () => {
+    expect(
+      employeesValidator.validateChangeRole({ roleId: "agent" }).data
+    ).toEqual({ roleId: "agent" })
+    expect(employeesValidator.validateChangeRole({ roleId: " " }).success).toBe(
+      false
+    )
+    expect(employeesValidator.validateChangeRole({}).success).toBe(false)
+  })
+
+  test("la photo : un identifiant de média, ou null pour la retirer ; jamais absente ni vide", () => {
+    expect(
+      employeesValidator.validateUpdatePhoto({ photoId: "media-1" }).success
+    ).toBe(true)
+    expect(
+      employeesValidator.validateUpdatePhoto({ photoId: null }).success
+    ).toBe(true)
+    expect(employeesValidator.validateUpdatePhoto({}).success).toBe(false)
+    expect(
+      employeesValidator.validateUpdatePhoto({ photoId: " " }).success
+    ).toBe(false)
+  })
+})
+
+describe("validateId", () => {
+  test("refuse un identifiant vide", () => {
+    expect(employeesValidator.validateId("employee-id").success).toBe(true)
+    expect(employeesValidator.validateId("  ").success).toBe(false)
+  })
+})

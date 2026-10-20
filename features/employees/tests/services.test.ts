@@ -23,6 +23,16 @@ vi.mock("../repositories/read", () => ({
 vi.mock("../repositories/write", () => ({
   EmployeesWriteRepositoriesImpl: { updateProfile: vi.fn() },
 }))
+// Dépendances de la gestion des employés (`management.test.ts`), sans objet ici : on les isole
+// pour qu'elles ne chargent ni la base, ni S3, ni Better Auth.
+vi.mock("@/lib/auth", () => ({ auth: { $context: Promise.resolve({}) } }))
+vi.mock("@/features/medias/services", () => ({ MediasServicesImpl: {} }))
+vi.mock("@/features/roles/repositories/read", () => ({
+  RolesReadRepositoriesImpl: {},
+}))
+vi.mock("@/features/roles/repositories/write", () => ({
+  RolesWriteRepositoriesImpl: {},
+}))
 
 const accounts = vi.mocked(AccountsServicesImpl)
 const read = vi.mocked(EmployeesReadRepositoriesImpl)

@@ -1,11 +1,56 @@
 import type { EmployeesSqlInfer, EmployeesSqlInsert } from "@/db/schemas"
 
+import type { ListEmployeesQuery } from "../dto/schema"
+
+// Champs de la fiche qu'une modification touche, tous facultatifs.
+export type EmployeesSqlUpdate = Partial<
+  Pick<
+    EmployeesSqlInsert,
+    "firstName" | "lastName" | "gender" | "birthDate" | "phone" | "iban"
+  >
+>
+
+// Le compte de connexion d'une fiche et le grade de celui-ci (le rôle du compte). Lu par
+// jointure directe sur les tables `user` et `roles`, comme `accounts` lit la fiche : la table
+// est partagée, le repository de l'autre feature n'est pas touché.
+export type EmployeeAccountRow = {
+  id: string
+  email: string
+  role: {
+    id: string
+    name: string
+    rank: number
+    kind: "system" | "default" | "custom"
+  } | null
+}
+
+export type EmployeeRow = {
+  employee: EmployeesSqlInfer
+  account: EmployeeAccountRow | null
+}
+
+// Les fiches supprimées (suppression douce) ne sont jamais renvoyées.
 export interface IEmployeesReadRepository {
   // Fiche (non supprimée) rattachée à un compte, null si aucune.
   findByUserId(userId: string): Promise<EmployeesSqlInfer | null>
   findSectors(employeeId: string): Promise<string[]>
+  // La fiche avec son compte et le grade de celui-ci, null si elle n'existe pas (ou plus).
+  findById(id: string): Promise<EmployeeRow | null>
+  // Une page filtrée et triée, le nombre total de lignes qui correspondent aux filtres, et le
+  // nombre de pages qu'elles font (`totalPage`, 0 sans résultat).
+  findPage(
+    query: ListEmployeesQuery
+  ): Promise<{ rows: EmployeeRow[]; total: number; totalPage: number }>
+  // Les secteurs de plusieurs fiches en une requête, par id de fiche. Une fiche sans secteur
+  // n'y figure pas.
+  findSectorsByEmployeeIds(ids: string[]): Promise<Record<string, string[]>>
+  // Combien de comptes portent ce rôle (règle « dernier Admin »).
+  countAccountsByRoleId(roleId: string): Promise<number>
+  existsAccountByEmail(email: string): Promise<boolean>
 }
 
+// Ce repository n'écrit que la fiche : le compte de connexion (Better Auth) est créé, modifié et
+// supprimé par `services.ts`, jamais ici.
 export interface IEmployeesWriteRepository {
   // Champs que l'employé modifie lui-même sur sa fiche.
   updateProfile(
@@ -15,4 +60,29 @@ export interface IEmployeesWriteRepository {
       "firstName" | "lastName" | "birthDate" | "phone"
     >
   ): Promise<void>
+  // Crée la fiche et ses secteurs en une transaction.
+  create(
+    data: Pick<
+      EmployeesSqlInsert,
+      | "userId"
+      | "firstName"
+      | "lastName"
+      | "gender"
+      | "birthDate"
+      | "phone"
+      | "iban"
+    >,
+    sectors: string[]
+  ): Promise<EmployeesSqlInfer>
+  // Modifie la fiche ; `sectors` absent laisse les secteurs tels quels, un tableau (même vide)
+  // les remplace. Une transaction.
+  update(
+    employeeId: string,
+    data: EmployeesSqlUpdate,
+    sectors?: string[]
+  ): Promise<void>
+  // Pose le média de la photo, ou la retire (`null`).
+  setPhoto(employeeId: string, photoId: string | null): Promise<void>
+  // Suppression douce : la fiche est archivée et perd son lien avec le compte.
+  archive(employeeId: string): Promise<void>
 }

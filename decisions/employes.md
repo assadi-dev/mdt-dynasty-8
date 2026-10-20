@@ -1,11 +1,14 @@
 # Employés (fiche RH)
 
-Modèle et repositories en place, pages Employés à faire · 17/10/2026 · `features/employees/`, `database/drizzle/schemas/employees.ts`
+Modèle, repositories et services de gestion (créer, modifier, supprimer, mot de passe, photo, grade, liste paginée) en place côté serveur ; routes API et pages Employés à faire · 17/10/2026, mis à jour le 21/10/2026 · `features/employees/`, `database/drizzle/schemas/employees.ts`
 
 ## Décision
 
 - **Employé** = fiche RH (table `employees`). **Compte** = son login (table `user`, Better Auth).
-  Un employé peut exister **sans compte** ; un compte est **toujours** rattaché à un employé.
+  Depuis le 21/10/2026, un employé a **toujours** un compte : le créer crée son compte, le
+  supprimer le supprime (cf. « Gestion des employés »). La base reste tolérante (`userId`
+  nullable) pour une fiche archivée ou antérieure à cette règle. Un compte est **toujours**
+  rattaché à un employé.
 - Le lien est `employees.userId` (nullable, unique, FK `set null`) : la clé est côté fiche, la
   table `user` générée par Better Auth n'est pas touchée. Supprimer un compte délie la fiche
   (`userId` = null) ; la fiche est alors supprimée en douce (`deletedAt`).
@@ -53,13 +56,64 @@ Modèle et repositories en place, pages Employés à faire · 17/10/2026 · `fea
   laisse l'affichage juste et un nouvel enregistrement resynchronise.
 - Les lectures filtrent `deletedAt` ; `employees_user_id_unique` laisse plusieurs fiches déliées.
 
+## Gestion des employés (serveur, 21/10/2026)
+
+**Better Auth est appelé par le service, pas par un repository** (décision explicite, exception à
+`convention-code-metier.md` §0) : créer, supprimer, changer le mot de passe, renommer et changer le
+rôle d'un compte sont des fonctions privées de `features/employees/services.ts` qui passent par
+`auth.$context` (pas de plugin admin : `password.hash`, `internalAdapter.createUser` /
+`linkAccount` / `deleteUser` / `updatePassword` / `updateUser` / `deleteUserSessions`, comme
+`accounts`). Les repositories d'`employees` n'écrivent que la fiche. Le service orchestre fiche et
+compte, ce qu'un repository ne peut pas faire proprement (Better Auth et Drizzle n'ont pas de
+transaction commune).
+
+| Méthode | Permissions | Ce qu'elle fait |
+|---|---|---|
+| `getById`, `collections` | `employee:read` | lecture ; la liste est paginée par `features/paginations` (cf. `pagination.md`) |
+| `create` | `employee:create` **et** `account:create` | compte (Better Auth) puis fiche ; le grade (`roleId`) doit être de rang inférieur ; identifiant = `login` ou `prenom.nom` déduit du nom, suffixe `@dynasty8.us` ; mot de passe fourni, sinon généré et rendu **une seule fois** |
+| `update` | `employee:update` | modification partielle de la fiche ; le nom du compte suit (« prénom nom ») ; on peut modifier sa propre fiche |
+| `delete` | `employee:delete` **et** `account:delete` | supprime le compte (sessions et comptes suivent), puis archive la fiche (`deletedAt`, `userId` à null) |
+| `changePassword` | `account:reset-password` | mot de passe temporaire **généré** (jamais choisi), sessions du compte fermées, rendu une seule fois |
+| `updatePhoto` | `employee:update-photo` | pose un média (`photoId`, doit être une image) ou le retire (`null`) ; l'ancienne photo est supprimée de S3 et de `medias` |
+| `changeRole` | `account:assign-role` | change `user.roleId` |
+| `ban(id, reason)` | — | **vide, rend `void`** : le blocage (motif + durée) viendra avec la page Comptes |
+
+Règles communes :
+
+- **Rang** : on ne gère que les membres de rang inférieur (`RolesServicesImpl.canManage`), on ne
+  donne qu'un grade de rang inférieur dont on possède les droits (`canGrant`). Un **Admin** gère
+  tous les membres, Admin compris ; la règle « dernier Admin » (ni supprimé, ni rétrogradé :
+  `Conflict`) le protège. Un employé sans compte ou sans rôle n'a pas de rang : la permission suffit.
+- **Soi-même** : supprimer, changer son mot de passe ou son grade par ce service est refusé
+  (`Conflict`) : « Mon profil » s'en charge (mot de passe redemandé). Modifier sa fiche ou sa photo
+  reste permis.
+- **Ordre des écritures** (pas de transaction commune) : `create` écrit le compte puis la fiche, et
+  défait le compte si la fiche échoue (pas de login sans fiche) ; `delete` supprime le compte
+  **avant** la fiche : si la fiche échoue ensuite, plus personne ne peut se connecter et l'appel se
+  rejoue (la fiche, déliée, n'a plus de compte à supprimer) ; `update` écrit la fiche (qui fait foi)
+  puis renomme le compte.
+- **Nettoyage de la photo** : fait après la pose de la nouvelle, au mieux. Un échec (S3 injoignable)
+  ne fait pas échouer la mise à jour : il laisse un fichier orphelin sur S3.
+- **Suppression = compte supprimé pour de bon + fiche archivée** (l'identité reste sur la fiche
+  archivée), comme « se supprimer soi-même » ; ce n'est pas l'« archiver + anonymiser » de
+  `CLAUDE.md`. Les futures tables (ventes, clients) doivent pointer vers `employees.id`, **pas**
+  vers `user.id`, pour que l'historique survive à la suppression du compte.
+
+Vérifié sur une base jetable (migrations réelles, vrai Better Auth, vrai `EmployeesServicesImpl`) :
+connexion avec le mot de passe généré, refus de l'ancien après `changePassword`, sessions fermées,
+suppression du compte et de ses lignes, jointures et liste paginée (28 vérifications).
+
 ## Où dans le code
 
 - `database/drizzle/schemas/employees.ts` ; `database/drizzle/schemas/medias.ts` ; migrations `0002_employees_medias.sql` (tables), `0003_drop_matricule.sql`, `0004_gender_required.sql`.
 - `features/employees/` (`dto`, `entities`, `repositories`, `services.ts`) :
-  `getMyProfile`, `updateMyProfile`.
-- `features/accounts/` : `findEmployeeByUserId`, `createWithPassword` (compte + fiche).
+  `getMyProfile`, `updateMyProfile`, et la gestion : `getById`, `collections`, `create`,
+  `update`, `delete`, `changePassword`, `updatePhoto`, `changeRole`, `ban` (vide). Tests :
+  `tests/management.test.ts` (Better Auth simulé), `tests/validator.test.ts`.
+- `features/paginations/` : la liste (cf. `pagination.md`).
+- `features/accounts/` : `findEmployeeByUserId`, `createWithPassword` (compte + fiche, premier Admin).
 - `lib/full-name.ts` : `splitFullName` / `joinFullName` (nom complet ↔ prénom + nom).
+- `lib/temporary-password.ts` : `generateTemporaryPassword` (serveur seulement), partagé par `accounts` et `employees`.
 
 ## Mise en route d'une base
 
@@ -70,14 +124,23 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
 
 ## Points ouverts
 
-- **Modification de la fiche d'un autre employé** (pages Employés, `employee:update`) : devra
-  aussi synchroniser le nom de son compte lié, avec une méthode d'`accounts` qui prend un
-  `userId` et vérifie la permission (celle d'aujourd'hui ne vise que soi).
+- **Routes API et pages Employés** : à faire. Le service existe, pas de route (`convention-api.md`) ni de
+  hooks ; la suppression multiple (`deleteMany`, cases à cocher de la maquette) n'existe pas
+  encore, ni la restauration d'une fiche archivée.
+- **Employé sans compte dans la maquette** : la maquette montre 3 employés « Sans compte » et un
+  bloc « Créer aussi son compte » ; la règle du 21/10/2026 (compte systématique) les rend sans
+  objet. À reporter dans la maquette ; le filtre « Sans compte » ne trouvera que des données
+  anciennes.
+- **Permissions doubles** : `create` exige aussi `account:create`, `delete` aussi `account:delete`
+  (le compte est créé et supprimé avec la fiche). À relâcher si un rôle doit pouvoir gérer les
+  fiches sans toucher aux comptes.
+- **Mot de passe à la création** : accepté du client (maquette : généré dans le navigateur, montré
+  avant l'envoi) ou généré par le serveur et rendu une seule fois. Rien n'impose lequel à l'UI.
 - **`/api/auth/update-user`** (Better Auth) permet encore de changer `user.name` seul depuis le
   navigateur : sans effet sur l'affichage (la fiche fait foi), mais le miroir divergerait. À
   verrouiller si besoin (hook `databaseHooks.user.update`).
-- **Suppression d'un compte** (pas encore implémentée) : délier `userId` ET supprimer la fiche
-  en douce, dans la même opération du service.
+- **Suppression d'un compte depuis la page Comptes** (pas encore implémentée) : devra délier
+  `userId` ET archiver la fiche, comme `EmployeesServicesImpl.delete` le fait déjà par l'employé.
 - **Suppression de son propre compte** (« Mon profil › Préférences ») : le compte est supprimé
   de la base et la fiche est archivée (`deletedAt`, `userId` à null), en une transaction ;
   le dernier Admin en est empêché. La fiche garde son identité (cf. `profil.md`).
@@ -86,9 +149,10 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
 - **IBAN** : stocké en clair, non validé (format, clé de contrôle). « Mon profil » l'affiche à
   son titulaire seulement, en lecture seule : le rendre modifiable par l'employé reste à décider.
 - **Secteurs** : catalogue à définir (liste fixe dans le code, comme les permissions ?).
-- **Photo** : upload S3 (feature `storage`, qui crée la ligne `medias`) et permission `employee:update-photo` pour sa
-  propre photo.
-- **Trombinoscope** : un employé sans compte n'a pas de grade ni de rang : à placer en fin de
-  liste (jointure `employees` → `user` → `roles`, ouverte à gauche).
+- **Photo** : `updatePhoto` attend un média déjà envoyé (`POST /api/v1/upload/pictures`) ; sa propre
+  photo exige aussi `employee:update-photo`. Le recadrage 3:4 et l'adresse signée à la lecture
+  (`storage.presign`) restent à faire côté liste et pages.
+- **Trombinoscope** : une fiche sans compte (donnée ancienne) n'a pas de grade ni de rang : à placer
+  en fin de liste (jointure `employees` → `user` → `roles`, ouverte à gauche).
 - Un compte sans fiche fait répondre « fiche introuvable » à « Mon profil » : possible seulement
   avec des données saisies à la main (la création d'un compte crée toujours sa fiche).

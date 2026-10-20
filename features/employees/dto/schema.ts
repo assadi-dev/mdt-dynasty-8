@@ -1,5 +1,12 @@
 import { z } from "zod"
 
+import { booleanParam, paginatedSchema } from "@/core/params"
+import { createCollectionQuerySchema } from "@/features/paginations/dto/schema"
+import { RoleSchema } from "@/features/roles/dto/schema"
+import {
+  MIN_PASSWORD_LENGTH,
+  PASSWORD_TOO_SHORT_MESSAGE,
+} from "@/lib/password-policy"
 import { PHONE_MAX_LENGTH, PHONE_PATTERN } from "@/lib/phone"
 
 export const EMPLOYEE_GENDERS = ["male", "female"] as const
@@ -71,3 +78,192 @@ export const newEmployeeSchema = updateMyProfileSchema.extend({
 // Ce que l'appelant fournit (l'IBAN peut manquer) ; `NewEmployee` est la valeur validée.
 export type NewEmployeeDto = z.input<typeof newEmployeeSchema>
 export type NewEmployee = z.infer<typeof newEmployeeSchema>
+
+// ---------------------------------------------------------------------------------------------
+// Gestion des employés (pages Employés) : un employé a toujours un compte de connexion, créé et
+// supprimé avec lui (cf. `decisions/employes.md`).
+
+// Le compte d'un employé se connecte avec `<identifiant>@dynasty8.us` (convention
+// `prenom.nom`).
+export const EMPLOYEE_EMAIL_DOMAIN = "dynasty8.us"
+export const EMPLOYEE_NAME_MAX_LENGTH = 60
+export const EMPLOYEE_LOGIN_MAX_LENGTH = 40
+export const EMPLOYEE_SECTORS_MAX = 10
+export const EMPLOYEE_SECTOR_MAX_LENGTH = 50
+
+// Colonnes sur lesquelles la liste se trie.
+export const EMPLOYEE_SORT_FIELDS = [
+  "lastName",
+  "firstName",
+  "createdAt",
+  "updatedAt",
+] as const
+
+// Lettres minuscules et chiffres, séparés par un point, un tiret ou un souligné (`marc.dupont`).
+const LOGIN_PATTERN = /^[a-z0-9]+(?:[._-][a-z0-9]+)*$/
+
+// Employé tel qu'il circule dans l'app. Les valeurs absentes en base reviennent vides (`""`,
+// `[]`) : l'UI n'a pas de `null` à gérer. Les dates arrivent en texte ISO quand le front lit
+// l'API : `coerce` les relit en `Date`.
+export const EmployeeAccountSchema = z.object({
+  id: z.string(),
+  // L'identifiant de connexion.
+  email: z.string(),
+  // Le grade de l'employé est le rôle de son compte. Null tant que le compte n'a pas de rôle.
+  role: RoleSchema.pick({
+    id: true,
+    name: true,
+    rank: true,
+    kind: true,
+  }).nullable(),
+})
+
+export const EmployeeSchema = z.object({
+  id: z.string(),
+  firstName: z.string(),
+  lastName: z.string(),
+  gender: z.enum(EMPLOYEE_GENDERS),
+  // `AAAA-MM-JJ`, ou vide quand elle n'est pas renseignée.
+  birthDate: z.string(),
+  phone: z.string(),
+  iban: z.string(),
+  sectors: z.array(z.string()),
+  // Un fichier de la table `medias`. L'adresse se demande à `storage`.
+  photoId: z.string().nullable(),
+  // Null pour une fiche sans compte (une donnée anormale : la création en crée toujours un).
+  account: EmployeeAccountSchema.nullable(),
+  createdAt: z.coerce.date(),
+  updatedAt: z.coerce.date(),
+})
+
+export type Employee = z.infer<typeof EmployeeSchema>
+
+export const EmployeeCollectionSchema = paginatedSchema(EmployeeSchema)
+
+export const employeeIdSchema = z.string().trim().min(1, "Employé introuvable.")
+
+const roleIdSchema = z.string().trim().min(1, "Choisissez un grade.")
+
+// Libellé libre tant que le catalogue des secteurs n'est pas défini.
+const sectorSchema = z
+  .string()
+  .trim()
+  .min(1, "Secteur invalide.")
+  .max(
+    EMPLOYEE_SECTOR_MAX_LENGTH,
+    `Secteur trop long (${EMPLOYEE_SECTOR_MAX_LENGTH} caractères au plus).`
+  )
+
+// Les champs de la fiche, sans valeur par défaut : la création les complète, la modification
+// n'en a pas (un défaut effacerait la valeur d'un champ non envoyé).
+const employeeFields = {
+  firstName: z
+    .string()
+    .trim()
+    .min(1, "Saisissez le prénom.")
+    .max(EMPLOYEE_NAME_MAX_LENGTH, "Prénom trop long."),
+  lastName: z
+    .string()
+    .trim()
+    .min(1, "Saisissez le nom.")
+    .max(EMPLOYEE_NAME_MAX_LENGTH, "Nom trop long."),
+  gender: z.enum(EMPLOYEE_GENDERS, "Choisissez un genre."),
+  birthDate: z.string().refine(isBirthDateValid, "Date de naissance invalide."),
+  phone: z
+    .string()
+    .trim()
+    .min(1, "Saisissez le numéro de téléphone.")
+    .max(PHONE_MAX_LENGTH, "Numéro de téléphone trop long.")
+    .regex(PHONE_PATTERN, "Numéro de téléphone invalide."),
+  iban: ibanSchema,
+  // Les doublons sont retirés (« San Andreas » saisi deux fois ne compte qu'une fois).
+  sectors: z
+    .array(sectorSchema)
+    .max(
+      EMPLOYEE_SECTORS_MAX,
+      `Pas plus de ${EMPLOYEE_SECTORS_MAX} secteurs par employé.`
+    )
+    .transform((sectors) => [...new Set(sectors)]),
+}
+
+// Création : la fiche et son compte de connexion, ensemble.
+//  - `roleId` : le grade, donc le rôle du compte ;
+//  - `login` : la partie avant `@dynasty8.us` ; absent, il se déduit du nom (`prenom.nom`) ;
+//  - `password` : absent, un mot de passe temporaire est généré et rendu une seule fois.
+export const createEmployeeSchema = z.object({
+  ...employeeFields,
+  birthDate: employeeFields.birthDate.default(""),
+  iban: employeeFields.iban.default(""),
+  sectors: employeeFields.sectors.default([]),
+  roleId: roleIdSchema,
+  login: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(1, "Saisissez l'identifiant.")
+    .max(EMPLOYEE_LOGIN_MAX_LENGTH, "Identifiant trop long.")
+    .regex(
+      LOGIN_PATTERN,
+      "Identifiant invalide : lettres, chiffres, points et tirets seulement."
+    )
+    .optional(),
+  password: z
+    .string()
+    .min(MIN_PASSWORD_LENGTH, PASSWORD_TOO_SHORT_MESSAGE)
+    .optional(),
+})
+
+export type CreateEmployeeDto = z.input<typeof createEmployeeSchema>
+export type CreateEmployee = z.infer<typeof createEmployeeSchema>
+
+// Modification partielle de la fiche : seuls les champs envoyés changent. Le grade, le mot de
+// passe et la photo ont leurs propres actions. Au moins un champ est exigé.
+export const updateEmployeeSchema = z
+  .object(employeeFields)
+  .partial()
+  .refine(
+    (value) => Object.values(value).some((field) => field !== undefined),
+    "Aucune modification à enregistrer."
+  )
+
+export type UpdateEmployeeDto = z.input<typeof updateEmployeeSchema>
+export type UpdateEmployee = z.infer<typeof updateEmployeeSchema>
+
+export const changeRoleSchema = z.object({ roleId: roleIdSchema })
+
+export type ChangeRoleDto = z.input<typeof changeRoleSchema>
+
+// `photoId` : un média déjà envoyé (`medias.id`) ; `null` retire la photo.
+export const updatePhotoSchema = z.object({
+  photoId: z.string().trim().min(1, "Fichier introuvable.").nullable(),
+})
+
+export type UpdatePhotoDto = z.input<typeof updatePhotoSchema>
+
+// Recherche : chaque mot doit se retrouver dans le prénom, le nom, le téléphone ou l'IBAN.
+// Filtres : `hasAccount` (avec / sans compte), `roleId` (le grade), `sector`.
+export const listEmployeesSchema = createCollectionQuerySchema({
+  sortFields: EMPLOYEE_SORT_FIELDS,
+  defaultOrderBy: "createdAt",
+  filters: {
+    hasAccount: booleanParam("Filtre « compte » invalide.").optional(),
+    roleId: z.string().trim().min(1, "Grade invalide.").optional(),
+    sector: z.string().trim().min(1, "Secteur invalide.").optional(),
+  },
+})
+
+// Ce que l'appelant fournit (tout est facultatif) ; `ListEmployeesQuery` est la valeur validée,
+// défauts appliqués, que les repositories reçoivent.
+export type ListEmployeesDto = z.input<typeof listEmployeesSchema>
+export type ListEmployeesQuery = z.infer<typeof listEmployeesSchema>
+
+export type CreateEmployeeResult = {
+  employee: Employee
+  // Le mot de passe généré, à montrer une seule fois ; null quand l'appelant a fourni le sien.
+  temporaryPassword: string | null
+}
+
+export type ChangePasswordResult = {
+  // Jamais choisi par l'administrateur : généré, à montrer une seule fois.
+  temporaryPassword: string
+}
