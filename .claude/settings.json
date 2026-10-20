@@ -166,7 +166,9 @@
       "Bash(npx ctx7@latest docs /aws/aws-sdk-js-v3 \"S3Client requestChecksumCalculation WHEN_REQUIRED presigned URL getSignedUrl checksum signableHeaders content-type\")",
       "Bash(S3_ENDPOINT=http://localhost:9233 S3_BUCKET=scratch-sign pnpm exec tsx --env-file=.env --tsconfig tsconfig.json ./tmp-sign-check.ts)",
       "Bash(S3_ENDPOINT=http://localhost:9233 S3_BUCKET=scratch-storage-check pnpm exec tsx --env-file=.env --tsconfig tsconfig.json ./tmp-storage-check.ts)",
-      "Bash(docker compose *)"
+      "Bash(docker compose *)",
+      "Bash(npx ctx7@latest library \"Drizzle ORM\" \"insert onConflictDoNothing returning\")",
+      "Bash(npx ctx7@latest docs /drizzle-team/drizzle-orm-docs \"insert onConflictDoNothing with target and returning in PostgreSQL\")"
     ]
   }
 }

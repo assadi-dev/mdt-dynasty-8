@@ -54,7 +54,7 @@ function deleteManyResultFactory(
 
 export const MediasServicesImpl: MediasServices = {
   async create(dto) {
-    await AccountsServicesImpl.requireUser()
+    // await AccountsServicesImpl.requireUser()
     const data = unwrap(mediasValidator.validateCreate(dto))
     const row = await write.create(data)
     if (!row) throw new Conflict(KEY_TAKEN)

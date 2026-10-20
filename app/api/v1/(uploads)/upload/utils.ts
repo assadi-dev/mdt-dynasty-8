@@ -6,6 +6,9 @@ import {
   isUploadMimeType,
 } from "@/features/uploads/dto/schema"
 import { storageRequestValidator } from "./validations"
+import { MediasServicesImpl } from "@/features/medias/services"
+import type { CreateMediaDto, Media } from "@/features/medias/dto/schema"
+import type { SaveMediaDto } from "./schema"
 
 const STORAGE_PREFIXES: readonly string[] = Object.values(S3_STORAGE_PREFIXES)
 const ACCEPTED_FORMATS = Object.values(UPLOAD_MIME_TYPES)
@@ -87,18 +90,54 @@ export const putPictures = async (prefix: string, files: File[]) => {
   }
 }
 
+// Ce que `MediasServicesImpl.create` attend pour un fichier reçu : le nom, la taille et le type viennent du
+// fichier ; la clé et l'extension, de ce que `generateS3Key` en a tiré (jamais du nom envoyé).
+const createMediaFactory = ({
+  key,
+  file,
+  extension,
+}: SaveMediaDto): CreateMediaDto => ({
+  key,
+  originalName: file.name,
+  mimetype: file.type,
+  size: file.size,
+  extension,
+})
+
 const saveMediasInDb = async (entry: unknown) => {
-  const validatedEntry = storageRequestValidator.saveMedia(entry)
-  if (!validatedEntry.success) {
-    throw validatedEntry.error
+  try {
+    const validatedEntry = storageRequestValidator.saveMedia(entry)
+    if (!validatedEntry.success) {
+      throw validatedEntry.error
+    }
+    const createdMedia = await MediasServicesImpl.create(
+      createMediaFactory(validatedEntry.data)
+    )
+    createdAnnouncement(createdMedia)
+    return createdMedia
+  } catch (error) {
+    console.log("*** error saving media : ", entry, error)
   }
-  const media = {
-    key: validatedEntry.data.key,
-    originalName: validatedEntry.data.file.name,
-    size: validatedEntry.data.file.size,
-    mimetype: validatedEntry.data.file.type,
-    extension: validatedEntry.data.extension,
+}
+
+const removeMediaFromDb = async (key: string) => {
+  try {
+    await MediasServicesImpl.delete(key)
+    deleteAnnouncement(key)
+  } catch (error) {
+    console.log("*** error deleting media : ", key, error)
   }
-  console.log(media)
-  return media
+}
+
+const createdAnnouncement = (media: Media) => {
+  console.log(
+    "*** created media : ",
+    media.originalName,
+    "has been created successfully in DB with Id : ",
+    media.id
+  )
+}
+
+const deleteAnnouncement = (key: string) => {
+  console.log("*** media : ", key, "has been deleted successfully from DB")
 }
