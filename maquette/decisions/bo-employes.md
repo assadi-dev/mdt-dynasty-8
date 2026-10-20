@@ -32,3 +32,42 @@ The references were 3 screenshots of the old page:
 Names use the Nom Prénom order, as in the old page. The Comptes frames use Prénom Nom for some people; this inconsistency is not fixed yet.
 
 Related: [[project-bo-comptes]], [[project-bo-rbac]], [[project-bo-trombinoscope]].
+
+## Trame relevée le 21/10/2026 (avant d'implémenter `/employes`)
+
+Relevée avec le MCP `pencil` sur `I06FEl` et les 4 modales (overlays `tZBT8` Modifier, `s518m2` Ajouter,
+`a3zdgt` Photo, `Z8pae` Supprimer). Frame 1440×835 ; contenu 1128 de large = liste 744 + écart 24 +
+panneau de détail 360.
+
+**Barre d'outils** (h 38) : recherche 290 « Nom, téléphone, IBAN… » · filtre segmenté 288 `Tous 9` /
+`Avec compte 6` / `Sans compte 3` (compteurs en gras or / gris) · filtre grade 163 « Tous les grades » ·
+filtre secteur 173 « Tous les secteurs » · bouton or « Ajouter un employé » 174 (le seul bouton or plein).
+
+**Liste = tableau** (pas de cartes : colonnes). En-tête h 37, lignes h 54, pied h 34. Colonnes : case 15 ·
+EMPLOYÉ 215 (avatar 36 photo ou monogramme, « Nom Prénom » 13/600, « Compte actif » avec coche verte ou
+« Sans compte » italique pointillé) · GRADE 118 (pastille ; dorée avec couronne pour « Patron ») ·
+SECTEURS 112 (première pastille + « +n ») · IBAN 78 (JetBrains Mono, majuscules) · TÉLÉPHONE 74 · menu ⋯ 28.
+Aucun tri visible dans les en-têtes. Ligne sélectionnée : bordure et fond or, nom en `lux-gold-soft`.
+Pied : à gauche « 9 employés · 3 sans compte », à droite « 15 par page · Page 1 sur 1 ».
+
+**Panneau de détail** (360, ouvert par clic sur une ligne, croix pour fermer) : portrait 200 de haut avec
+scrim, bouton « Changer la photo » en haut à gauche, nom 19/700 blanc, pastilles grade + genre ;
+COORDONNÉES (téléphone, IBAN, un bouton copier chacun) ; SECTEURS (pastilles avec épingle) ;
+COMPTE DE CONNEXION (lien « Gérer dans Comptes », login, pastille d'état « Actif », rappel « le grade est
+le rôle du compte ») ; « Modifier la fiche » (contour or) et « Supprimer l'employé » (rouge discret).
+
+**Modales** (largeurs ≈) : *Modifier la fiche* 560 — Nom*, Prénom*, Grade (liste « Nom · Rang 04 », rangs
+inférieurs seulement), Genre (3 choix), Secteurs (multi-pastilles + « Ajouter un secteur… »), N° Téléphone,
+IBAN, encadré d'information sur le grade. *Ajouter un employé* 600 — mêmes champs (Grade*) + bloc « Créer aussi
+son compte de connexion » (interrupteur ; Identifiant `prenom.nom` + suffixe `@dynasty8.us` ; Mot de passe
+généré, monospace, bouton copier). *Changer la photo* 600 — zone « Glissez ou collez (⌘V) » + Parcourir,
+canevas de recadrage noir 3:4 (outils : annuler, pivoter, zoom +/−, recentrer), « Retirer la photo ».
+*Supprimer* 520 — résumé de l'employé, puis, s'il a un compte, choix « Archiver aussi le compte »
+(défaut) / « Bloquer le compte seulement », rappel que ventes, locations et clients sont conservés.
+Chaque pied de modale affiche la clé de permission en monospace (`employee:update`, `employee:create`,
+`employee:update-photo`, `employee:delete`) : annotation de conception.
+
+**À ne pas reproduire** : le niveau « Catalogue » du fil d'Ariane (copie de la frame Biens ; le fil du code
+vient de `NAV_SECTIONS` : « Gestion de l'entreprise › Employés ») ; les noms de nœuds « Actifs » / « Bloqués »
+du filtre (les libellés sont « Avec compte » / « Sans compte ») ; le login `dominicweston@…` du panneau
+(la convention est `prenom.nom@dynasty8.us`, comme dans la modale d'ajout).
