@@ -11,10 +11,11 @@ export type PropertiesSqlData = Omit<
 // Les biens supprimés (suppression douce) ne sont jamais renvoyés.
 export interface IPropertiesReadRepository {
   findById(id: string): Promise<PropertiesSqlInfer | null>
-  // Une page filtrée et triée, et le nombre total de lignes qui correspondent aux filtres.
+  // Une page filtrée et triée, le nombre total de lignes qui correspondent aux filtres, et le
+  // nombre de pages qu'elles font (`totalPage`, 0 sans résultat).
   findPage(
     query: ListPropertiesQuery
-  ): Promise<{ rows: PropertiesSqlInfer[]; total: number }>
+  ): Promise<{ rows: PropertiesSqlInfer[]; total: number; totalPage: number }>
 }
 
 export interface IPropertiesWriteRepository {

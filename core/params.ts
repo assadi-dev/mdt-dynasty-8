@@ -66,6 +66,12 @@ export type Paginated<T> = {
   pageCount: number
 }
 
+// Nombre de pages d'une liste : 0 sans résultat, la dernière page peut n'être qu'à moitié pleine.
+// Une seule formule, pour `toPaginated` et pour le `totalPage` que rendent les `findPage`.
+export function toPageCount(total: number, pageSize: number) {
+  return Math.ceil(total / pageSize)
+}
+
 export function toPaginated<T>(
   items: T[],
   total: number,
@@ -76,6 +82,6 @@ export function toPaginated<T>(
     total,
     page,
     pageSize,
-    pageCount: Math.ceil(total / pageSize),
+    pageCount: toPageCount(total, pageSize),
   }
 }

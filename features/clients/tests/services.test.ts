@@ -145,7 +145,7 @@ describe("getById", () => {
 
 describe("collections", () => {
   test("sans argument : première page, défauts transmis au repository", async () => {
-    read.findPage.mockResolvedValue({ rows: [row], total: 1 })
+    read.findPage.mockResolvedValue({ rows: [row], total: 1, totalPage: 1 })
     const page = await ClientsServicesImpl.collections()
     expect(read.findPage).toHaveBeenCalledWith({
       page: 1,
@@ -164,7 +164,7 @@ describe("collections", () => {
   })
 
   test("transmet les filtres et calcule le nombre de pages sur le total", async () => {
-    read.findPage.mockResolvedValue({ rows: [row], total: 41 })
+    read.findPage.mockResolvedValue({ rows: [row], total: 41, totalPage: 3 })
     const page = await ClientsServicesImpl.collections({
       search: " dupont ",
       isDead: true,
@@ -188,7 +188,7 @@ describe("collections", () => {
   })
 
   test("une liste vide : zéro page", async () => {
-    read.findPage.mockResolvedValue({ rows: [], total: 0 })
+    read.findPage.mockResolvedValue({ rows: [], total: 0, totalPage: 0 })
     expect(await ClientsServicesImpl.collections()).toMatchObject({
       items: [],
       total: 0,

@@ -239,7 +239,7 @@ describe("getById", () => {
 
 describe("collections", () => {
   test("sans argument : première page, défauts transmis au repository", async () => {
-    read.findPage.mockResolvedValue({ rows: [row], total: 1 })
+    read.findPage.mockResolvedValue({ rows: [row], total: 1, totalPage: 1 })
     const page = await PropertiesServicesImpl.collections()
     expect(read.findPage).toHaveBeenCalledWith({
       page: 1,
@@ -259,7 +259,11 @@ describe("collections", () => {
 
   test("les photos de toute la page se lisent en une seule fois", async () => {
     const other = { ...row, id: "other-id" }
-    read.findPage.mockResolvedValue({ rows: [row, other], total: 2 })
+    read.findPage.mockResolvedValue({
+      rows: [row, other],
+      total: 2,
+      totalPage: 1,
+    })
     photosService.listMany.mockResolvedValue({ "property-id": photos })
 
     const page = await PropertiesServicesImpl.collections()
@@ -274,7 +278,7 @@ describe("collections", () => {
   })
 
   test("transmet la recherche, les filtres et le tri, convertis depuis la query string", async () => {
-    read.findPage.mockResolvedValue({ rows: [], total: 41 })
+    read.findPage.mockResolvedValue({ rows: [], total: 41, totalPage: 3 })
     const page = await PropertiesServicesImpl.collections({
       search: " vespucci ",
       typeId: "type-id",

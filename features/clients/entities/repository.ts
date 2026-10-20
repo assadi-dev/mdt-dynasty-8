@@ -13,10 +13,11 @@ export type ClientsSqlUpdate = Partial<
 // Les clients supprimés (suppression douce) ne sont jamais renvoyés.
 export interface IClientsReadRepository {
   findById(id: string): Promise<ClientsSqlInfer | null>
-  // Une page filtrée et triée, et le nombre total de lignes qui correspondent aux filtres.
+  // Une page filtrée et triée, le nombre total de lignes qui correspondent aux filtres, et le
+  // nombre de pages qu'elles font (`totalPage`, 0 sans résultat).
   findPage(
     query: ListClientsQuery
-  ): Promise<{ rows: ClientsSqlInfer[]; total: number }>
+  ): Promise<{ rows: ClientsSqlInfer[]; total: number; totalPage: number }>
 }
 
 export interface IClientsWriteRepository {

@@ -11,6 +11,7 @@ import {
   type SQL,
 } from "drizzle-orm"
 
+import { toPageCount } from "@/core/params"
 import { db } from "@/db"
 import { propertyCategories } from "@/db/schemas"
 
@@ -85,6 +86,6 @@ export const PropertyCategoriesReadRepositoriesImpl: IPropertyCategoriesReadRepo
           .offset((query.page - 1) * query.pageSize),
         db.select({ total: count() }).from(propertyCategories).where(where),
       ])
-      return { rows, total }
+      return { rows, total, totalPage: toPageCount(total, query.pageSize) }
     },
   }
