@@ -5,6 +5,7 @@ import {
   UPLOAD_MIME_TYPES,
   isUploadMimeType,
 } from "@/features/uploads/dto/schema"
+import { storageRequestValidator } from "./validations"
 
 const STORAGE_PREFIXES: readonly string[] = Object.values(S3_STORAGE_PREFIXES)
 const ACCEPTED_FORMATS = Object.values(UPLOAD_MIME_TYPES)
@@ -57,24 +58,47 @@ export const putPictures = async (prefix: string, files: File[]) => {
   )
 
   const byKey = new Map(prepared.map((entry) => [entry.key, entry]))
-  return {
-    success: success.flatMap(({ key }) => {
-      const origin = byKey.get(key)
-      if (!origin) return []
-      const { file, extension } = origin
-      return [
-        {
-          key,
-          originalName: file.name,
-          size: file.size,
-          contentType: file.type,
-          extension,
-        },
-      ]
-    }),
-    fail: fail.flatMap(({ id, reason }) => {
-      const origin = byKey.get(id)
-      return origin ? [{ id, reason, originalName: origin.file.name }] : []
-    }),
+  //TODO save medias in db
+  if (byKey.size > 0) {
+    for (const [key, entry] of byKey.entries()) {
+      await saveMediasInDb(entry)
+    }
+
+    return {
+      success: success.flatMap(({ key }) => {
+        const origin = byKey.get(key)
+        if (!origin) return []
+        const { file, extension } = origin
+        return [
+          {
+            key,
+            originalName: file.name,
+            size: file.size,
+            contentType: file.type,
+            extension,
+          },
+        ]
+      }),
+      fail: fail.flatMap(({ id, reason }) => {
+        const origin = byKey.get(id)
+        return origin ? [{ id, reason, originalName: origin.file.name }] : []
+      }),
+    }
   }
+}
+
+const saveMediasInDb = async (entry: unknown) => {
+  const validatedEntry = storageRequestValidator.saveMedia(entry)
+  if (!validatedEntry.success) {
+    throw validatedEntry.error
+  }
+  const media = {
+    key: validatedEntry.data.key,
+    originalName: validatedEntry.data.file.name,
+    size: validatedEntry.data.file.size,
+    mimetype: validatedEntry.data.file.type,
+    extension: validatedEntry.data.extension,
+  }
+  console.log(media)
+  return media
 }
