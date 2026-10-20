@@ -1,36 +1,26 @@
 // @vitest-environment node
 import { NextRequest } from "next/server"
-import { beforeEach, describe, expect, test, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
+import { z } from "zod"
 
 import { S3_STORAGE_PREFIXES } from "@/core/storage"
-import { UploadsServicesImpl } from "@/features/uploads/services"
-import {
-  ERROR_REASON,
-  UnauthenticatedError,
-  ValidationError,
-} from "@/lib/errors"
-import { z } from "zod"
+import { StorageServicesImpl } from "@/features/storage/services"
+import { ERROR_REASON, ValidationError } from "@/lib/errors"
 
 import { POST } from "../upload/pictures/route"
 
-vi.mock("@/features/uploads/services", () => ({
-  UploadsServicesImpl: { receive: vi.fn() },
+// La route envoie les photos sur S3 par `StorageServicesImpl.putMany` : le service est simulé, on vérifie ce
+// que la route lui passe (clés, octets, type) et ce qu'elle répond.
+vi.mock("@/features/storage/services", () => ({
+  StorageServicesImpl: { putMany: vi.fn(), removeMany: vi.fn() },
 }))
 
-const uploads = vi.mocked(UploadsServicesImpl)
+const storage = vi.mocked(StorageServicesImpl)
 
-// Ce que rend le service : la clé de stockage, et le chemin sur le disque que la route garde pour elle.
-const uploaded = {
-  key: "photos/1760875200000.jpg",
-  originalName: "salon.jpg",
-  size: 3,
-  mimetype: "image/jpeg",
-  extension: "jpg",
-  savedPath: "1760875200000/1760875200000.jpg",
-}
-const { savedPath: _savedPath, ...published } = uploaded
-
+const STAMP = new Date("2026-10-20T10:00:00Z").getTime()
 const PICTURES = S3_STORAGE_PREFIXES.pictures
+
+type PutManyArgs = Parameters<typeof StorageServicesImpl.putMany>[0]
 
 const upload = (
   body: BodyInit | null,
@@ -39,85 +29,254 @@ const upload = (
     query = `?prefix=${PICTURES}`,
   }: { headers?: HeadersInit; query?: string } = {}
 ) =>
-  new NextRequest(`http://localhost/api/v1/upload${query}`, {
+  new NextRequest(`http://localhost/api/v1/upload/pictures${query}`, {
     method: "POST",
     body,
     headers,
   })
 
-function formWith(entries: Record<string, string | File>) {
+function formWith(entries: [string, string | File][]) {
   const form = new FormData()
-  for (const [name, value] of Object.entries(entries)) form.append(name, value)
+  for (const [name, value] of entries) form.append(name, value)
   return form
 }
 
-const png = () => new File(["x"], "a.png", { type: "image/png" })
+const picture = (name: string, type = "image/jpeg", content = "x") =>
+  new File([content], name, { type })
+
+// Ce que rend `putMany` quand tout passe : un objet écrit par fichier.
+function storedAll(objects: PutManyArgs) {
+  return {
+    success: objects.map((object) => ({
+      bucket: "dynasty8-test",
+      key: object.key,
+      size: 1,
+      contentType: object.contentType ?? "application/octet-stream",
+      etag: null,
+    })),
+    fail: [],
+  }
+}
+
+const sentObjects = () =>
+  storage.putMany.mock.calls[0][0] as unknown as {
+    key: string
+    body: Uint8Array
+    contentType: string
+  }[]
 
 beforeEach(() => {
   vi.resetAllMocks()
+  // Seule l'horloge est simulée : la lecture du formulaire a besoin des vraies minuteries.
+  vi.useFakeTimers({ toFake: ["Date"] })
+  vi.setSystemTime(STAMP)
   vi.spyOn(console, "error").mockImplementation(() => {})
+  storage.putMany.mockImplementation(async (objects) => storedAll(objects))
 })
 
-describe("POST /upload", () => {
-  test("passe le champ « file » et le dossier de l'adresse au service, et répond 201 avec la clé de stockage", async () => {
-    uploads.receive.mockResolvedValue(uploaded)
-    const photo = new File(["abc"], "salon.jpg", { type: "image/jpeg" })
+afterEach(() => {
+  vi.useRealTimers()
+})
 
+describe("POST /upload/pictures", () => {
+  test("un fichier : putMany reçoit sa clé « photos/{ms}.jpg », ses octets et son type ; la réponse 201 le décrit", async () => {
     const response = await POST(
-      upload(formWith({ name: "salon.jpg", type: "image/jpeg", file: photo }))
+      upload(
+        formWith([["file", picture("Mon Salon.JPG", "image/jpeg", "abc")]])
+      )
     )
 
     expect(response.status).toBe(201)
-    expect(await response.json()).toEqual(published)
-    const sent = uploads.receive.mock.calls[0][0] as unknown as {
-      file: File
-      name: string
-      prefix: string
-    }
-    expect(sent.prefix).toBe("photos")
-    expect(sent.name).toBe("salon.jpg")
-    // Le fichier arrive au service comme un vrai `File` (c'est ce que le validator exige).
-    expect(sent.file).toBeInstanceOf(File)
-    expect(sent.file.name).toBe("salon.jpg")
-    expect(sent.file.type).toBe("image/jpeg")
-    expect(await sent.file.text()).toBe("abc")
+    expect(storage.putMany).toHaveBeenCalledTimes(1)
+    const [object] = sentObjects()
+    expect(object.key).toBe(`photos/${STAMP}.jpg`)
+    expect(object.contentType).toBe("image/jpeg")
+    expect(Buffer.from(object.body).toString()).toBe("abc")
+    expect(await response.json()).toEqual({
+      success: [
+        {
+          key: `photos/${STAMP}.jpg`,
+          originalName: "Mon Salon.JPG",
+          size: 3,
+          contentType: "image/jpeg",
+          extension: "jpg",
+        },
+      ],
+      fail: [],
+    })
   })
 
-  test("ne rend pas le chemin du fichier sur le disque du serveur", async () => {
-    uploads.receive.mockResolvedValue(uploaded)
-
-    const response = await POST(upload(formWith({ file: png() })))
-
-    const body = await response.json()
-    expect(body).not.toHaveProperty("savedPath")
-    expect(JSON.stringify(body)).not.toContain(uploaded.savedPath)
-  })
-
-  test("le dossier ne se donne que par l'adresse : un champ « prefix » du formulaire est ignoré", async () => {
-    uploads.receive.mockResolvedValue(uploaded)
-
-    await POST(upload(formWith({ file: png(), prefix: "documents" })))
-    expect(uploads.receive.mock.calls[0][0]).toMatchObject({ prefix: "photos" })
-
-    await POST(
-      upload(formWith({ file: png(), prefix: "documents" }), { query: "" })
+  test("plusieurs fichiers, quel que soit le nom de leur champ : une seule demande à putMany, dans l'ordre, chacun avec sa clé", async () => {
+    const response = await POST(
+      upload(
+        formWith([
+          ["name", "ignoré : un champ texte"],
+          ["file", picture("a.jpg", "image/jpeg", "aa")],
+          ["files[]", picture("b.png", "image/png", "bbb")],
+          ["files[]", picture("c.webp", "image/webp", "c")],
+        ])
+      )
     )
-    expect(uploads.receive.mock.calls[1][0]).toMatchObject({
-      prefix: undefined,
+
+    expect(response.status).toBe(201)
+    expect(storage.putMany).toHaveBeenCalledTimes(1)
+    const objects = sentObjects()
+    expect(objects.map((object) => object.key)).toEqual([
+      `photos/${STAMP}.jpg`,
+      `photos/${STAMP + 1}.png`,
+      `photos/${STAMP + 2}.webp`,
+    ])
+    expect(objects.map((object) => object.contentType)).toEqual([
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+    ])
+    const body = await response.json()
+    expect(
+      body.success.map((entry: { originalName: string }) => entry.originalName)
+    ).toEqual(["a.jpg", "b.png", "c.webp"])
+    expect(body.success.map((entry: { size: number }) => entry.size)).toEqual([
+      2, 3, 1,
+    ])
+    expect(body.fail).toEqual([])
+  })
+
+  test("deux fichiers de même format dans la même milliseconde n'ont jamais la même clé (putMany refuserait la demande)", async () => {
+    await POST(
+      upload(
+        formWith([
+          ["file", picture("un.jpg")],
+          ["file", picture("deux.jpg")],
+          ["file", picture("trois.jpg")],
+        ])
+      )
+    )
+
+    const keys = sentObjects().map((object) => object.key)
+    expect(new Set(keys).size).toBe(3)
+  })
+
+  test("un fichier que le stockage refuse est en `fail` avec son nom d'origine ; les autres sont rendus", async () => {
+    storage.putMany.mockImplementation(async (objects) => {
+      const [first, second] = objects
+      return {
+        ...storedAll([first]),
+        fail: [
+          { id: second.key, reason: "Impossible d'enregistrer le fichier." },
+        ],
+      }
+    })
+
+    const response = await POST(
+      upload(
+        formWith([
+          ["file", picture("bon.jpg")],
+          ["file", picture("refuse.png", "image/png")],
+        ])
+      )
+    )
+
+    expect(response.status).toBe(201)
+    const body = await response.json()
+    expect(body.success).toHaveLength(1)
+    expect(body.success[0].originalName).toBe("bon.jpg")
+    expect(body.fail).toEqual([
+      {
+        id: `photos/${STAMP + 1}.png`,
+        reason: "Impossible d'enregistrer le fichier.",
+        originalName: "refuse.png",
+      },
+    ])
+  })
+
+  test("un format hors liste refuse toute la demande, même si les autres fichiers sont bons : rien n'est envoyé", async () => {
+    const response = await POST(
+      upload(
+        formWith([
+          ["file", picture("bon.jpg")],
+          ["file", picture("anim.gif", "image/gif")],
+        ])
+      )
+    )
+
+    expect(response.status).toBe(400)
+    expect((await response.json()).message).toBe(
+      "Format non accepté (JPG, PNG, WEBP, AVIF)."
+    )
+    expect(storage.putMany).not.toHaveBeenCalled()
+  })
+
+  test("le format se juge sur le type annoncé, pas sur l'extension du nom", async () => {
+    const response = await POST(
+      upload(
+        formWith([["file", picture("photo.png", "text/html", "<script>")]])
+      )
+    )
+
+    expect(response.status).toBe(400)
+    expect(storage.putMany).not.toHaveBeenCalled()
+  })
+
+  test("un dossier manquant ou hors de S3_STORAGE_PREFIXES répond 400 : rien n'est envoyé", async () => {
+    for (const [query, message] of [
+      ["", "Dossier de stockage manquant."],
+      ["?prefix=", "Dossier de stockage manquant."],
+      ["?prefix=photo", "Dossier de stockage inconnu."],
+      ["?prefix=Photos", "Dossier de stockage inconnu."],
+      ["?prefix=../etc", "Dossier de stockage inconnu."],
+      ["?prefix=photos/../documents", "Dossier de stockage inconnu."],
+      ["?prefix=admin", "Dossier de stockage inconnu."],
+    ]) {
+      const response = await POST(
+        upload(formWith([["file", picture("a.jpg")]]), { query })
+      )
+
+      expect(response.status).toBe(400)
+      expect((await response.json()).message).toBe(message)
+    }
+    expect(storage.putMany).not.toHaveBeenCalled()
+  })
+
+  test("chaque dossier de S3_STORAGE_PREFIXES est accepté et se retrouve en tête de la clé", async () => {
+    for (const prefix of Object.values(S3_STORAGE_PREFIXES)) {
+      storage.putMany.mockClear()
+      const response = await POST(
+        upload(formWith([["file", picture("a.jpg")]]), {
+          query: `?prefix=${prefix}`,
+        })
+      )
+
+      expect(response.status).toBe(201)
+      expect(sentObjects()[0].key).toBe(`${prefix}/${STAMP}.jpg`)
+    }
+  })
+
+  test("aucun fichier : la liste vide est passée à putMany, qui la refuse (400)", async () => {
+    storage.putMany.mockRejectedValue(
+      new ValidationError(
+        new z.ZodError([
+          {
+            code: "custom",
+            path: [],
+            message: "Indiquez au moins un fichier à envoyer.",
+          },
+        ])
+      )
+    )
+
+    const response = await POST(
+      upload(formWith([["name", "seulement du texte"]]))
+    )
+
+    expect(storage.putMany).toHaveBeenCalledWith([])
+    expect(response.status).toBe(400)
+    expect(await response.json()).toEqual({
+      message: "Indiquez au moins un fichier à envoyer.",
+      reason: ERROR_REASON.validation,
     })
   })
 
-  test("transmet tel quel un dossier inconnu : c'est le service qui le refuse", async () => {
-    uploads.receive.mockResolvedValue(uploaded)
-
-    await POST(upload(formWith({ file: png() }), { query: "?prefix=../etc" }))
-
-    expect(uploads.receive.mock.calls[0][0]).toMatchObject({
-      prefix: "../etc",
-    })
-  })
-
-  test("un corps qui n'est pas un formulaire répond 400, sans appeler le service", async () => {
+  test("un corps qui n'est pas un formulaire répond 400, sans appeler le stockage", async () => {
     for (const request of [
       upload(JSON.stringify({ file: "x" }), {
         headers: { "Content-Type": "application/json" },
@@ -133,76 +292,17 @@ describe("POST /upload", () => {
         message: "Corps de requête invalide.",
       })
     }
-    expect(uploads.receive).not.toHaveBeenCalled()
+    expect(storage.putMany).not.toHaveBeenCalled()
   })
 
-  test("un dossier manquant ou inconnu, refusé par le service, répond 400 avec son message et la raison de validation", async () => {
-    uploads.receive.mockRejectedValue(
-      new ValidationError(
-        new z.ZodError([
-          {
-            code: "custom",
-            path: ["prefix"],
-            message: "Dossier de stockage inconnu.",
-          },
-        ])
-      )
+  test("une panne inattendue répond 500 sans en dire le détail", async () => {
+    storage.putMany.mockRejectedValue(
+      new Error("boom : s3://interne:9000/secret")
     )
 
-    const response = await POST(
-      upload(formWith({ file: png() }), { query: "?prefix=nimporte" })
-    )
-
-    expect(response.status).toBe(400)
-    expect(await response.json()).toEqual({
-      message: "Dossier de stockage inconnu.",
-      reason: ERROR_REASON.validation,
-    })
-  })
-
-  test("un fichier refusé par le service répond 400 avec son message et la raison de validation", async () => {
-    uploads.receive.mockRejectedValue(
-      new ValidationError(
-        new z.ZodError([
-          {
-            code: "custom",
-            path: ["file"],
-            message: "Format non accepté : JPG ou PNG uniquement.",
-          },
-        ])
-      )
-    )
-
-    const response = await POST(
-      upload(
-        formWith({ file: new File(["x"], "a.gif", { type: "image/gif" }) })
-      )
-    )
-
-    expect(response.status).toBe(400)
-    expect(await response.json()).toEqual({
-      message: "Format non accepté : JPG ou PNG uniquement.",
-      reason: ERROR_REASON.validation,
-    })
-  })
-
-  test("sans session, répond 401", async () => {
-    uploads.receive.mockRejectedValue(new UnauthenticatedError())
-
-    const response = await POST(upload(formWith({ file: png() })))
-
-    expect(response.status).toBe(401)
-    expect((await response.json()).reason).toBe(ERROR_REASON.unauthenticated)
-  })
-
-  test("une panne du disque répond 500 sans le chemin ni le message de l'erreur", async () => {
-    uploads.receive.mockRejectedValue(
-      new Error("EACCES: /srv/chunk/1760875200000")
-    )
-
-    const response = await POST(upload(formWith({ file: png() })))
+    const response = await POST(upload(formWith([["file", picture("a.jpg")]])))
 
     expect(response.status).toBe(500)
-    expect(JSON.stringify(await response.json())).not.toContain("/srv/chunk")
+    expect(JSON.stringify(await response.json())).not.toContain("interne")
   })
 })

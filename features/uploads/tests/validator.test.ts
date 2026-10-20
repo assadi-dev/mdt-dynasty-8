@@ -75,7 +75,7 @@ describe("validateReceive", () => {
     const refused = "Format non accepté : JPG ou PNG uniquement."
     for (const [type, name] of [
       ["image/gif", "photo.gif"],
-      ["image/webp", "photo.webp"],
+      ["image/svg+xml", "photo.svg"],
       ["application/pdf", "contrat.pdf"],
       ["text/html", "photo.jpg"],
       ["", "photo.jpg"],

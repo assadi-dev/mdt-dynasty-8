@@ -1,12 +1,80 @@
+import { BadRequest } from "@/core/http/http-errors"
+import { S3_STORAGE_PREFIXES } from "@/core/storage"
+import { StorageServicesImpl } from "@/features/storage/services"
 import {
   UPLOAD_MIME_TYPES,
-  UploadMimeType,
+  isUploadMimeType,
 } from "@/features/uploads/dto/schema"
 
-export const generateS3Key = async (prefix: string, file: File) => {
-  const extension = UPLOAD_MIME_TYPES[file.type as UploadMimeType]
+const STORAGE_PREFIXES: readonly string[] = Object.values(S3_STORAGE_PREFIXES)
+const ACCEPTED_FORMATS = Object.values(UPLOAD_MIME_TYPES)
+  .map((extension) => extension.toUpperCase())
+  .join(", ")
+
+// La clé qu'aura un fichier dans le stockage : `{prefix}/{timestamp}.{extension}` (« photos/1760875200000.jpg »).
+// Le dossier vient de la liste fermée `S3_STORAGE_PREFIXES` et l'extension du type MIME vérifié, jamais du
+// nom envoyé par le navigateur. `timestamp` : la milliseconde du nom (maintenant par défaut).
+export const generateS3Key = async (
+  prefix: string,
+  file: File,
+  timestamp = Date.now()
+) => {
+  if (!STORAGE_PREFIXES.includes(prefix)) {
+    throw new BadRequest(
+      prefix ? "Dossier de stockage inconnu." : "Dossier de stockage manquant."
+    )
+  }
+  if (!isUploadMimeType(file.type)) {
+    throw new BadRequest(`Format non accepté (${ACCEPTED_FORMATS}).`)
+  }
+  const extension = UPLOAD_MIME_TYPES[file.type]
   const bytes = new Uint8Array(await file.arrayBuffer())
-  const tempFileName = `${Date.now()}.${extension}`
-  const key = `${prefix}/${tempFileName}`
+  const key = `${prefix}/${timestamp}.${extension}`
   return { key, bytes, extension }
+}
+
+// Envoie plusieurs fichiers d'un coup sur S3 (`StorageServicesImpl.putMany`) et rend, fichier par fichier, ce
+// que le navigateur a à savoir : la clé de stockage de chacun, son nom d'origine, sa taille, son type.
+// Les clés partent de la milliseconde de réception et prennent chacune la suivante (`+ rang`) : deux fichiers
+// d'une même requête ne portent jamais la même clé, `putMany` refuserait la demande. Un fichier refusé par
+// le stockage est en `fail` avec son nom d'origine (le navigateur ne connaît pas la clé qu'on lui avait
+// donnée) ; les autres sont écrits.
+export const putPictures = async (prefix: string, files: File[]) => {
+  const stamp = Date.now()
+  const prepared = await Promise.all(
+    files.map(async (file, index) => ({
+      file,
+      ...(await generateS3Key(prefix, file, stamp + index)),
+    }))
+  )
+
+  const { success, fail } = await StorageServicesImpl.putMany(
+    prepared.map(({ key, bytes, file }) => ({
+      key,
+      body: bytes,
+      contentType: file.type,
+    }))
+  )
+
+  const byKey = new Map(prepared.map((entry) => [entry.key, entry]))
+  return {
+    success: success.flatMap(({ key }) => {
+      const origin = byKey.get(key)
+      if (!origin) return []
+      const { file, extension } = origin
+      return [
+        {
+          key,
+          originalName: file.name,
+          size: file.size,
+          contentType: file.type,
+          extension,
+        },
+      ]
+    }),
+    fail: fail.flatMap(({ id, reason }) => {
+      const origin = byKey.get(id)
+      return origin ? [{ id, reason, originalName: origin.file.name }] : []
+    }),
+  }
 }

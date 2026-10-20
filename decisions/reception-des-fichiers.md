@@ -1,8 +1,23 @@
 # Réception des fichiers (`uploads`)
 
-**Statut** : première étape en place — le fichier est posé sur le disque du serveur, pas encore sur S3
-**Date** : 2026-10-19
-**Code** : `features/uploads/`, `app/api/v1/(uploads)/upload/route.ts`
+**Statut** : la route `POST /api/v1/upload/pictures` envoie les photos **directement sur S3** (un ou plusieurs fichiers, `putMany`) ; le circuit par le disque décrit plus bas (`features/uploads`) n'est plus appelé par la route
+**Date** : 2026-10-19 · mis à jour le 2026-10-20
+**Code** : `app/api/v1/(uploads)/upload/pictures/route.ts` et `upload/utils.ts` (route actuelle), `features/uploads/` (circuit disque, plus appelé)
+
+## Route actuelle : plusieurs photos d'un coup sur S3 (2026-10-20)
+
+`POST /api/v1/upload/pictures?prefix=photos`, `multipart/form-data` avec **un ou plusieurs fichiers**, quel que soit le nom de leur champ (`file`, `files[]`…) : les champs texte d'Uppy (`name`, `type`) sont ignorés (`readFormFiles`, `app/api/api-handlers.ts`).
+
+- **Réponse** `201 { success: [{ key, originalName, size, contentType, extension }], fail: [{ id, reason, originalName }] }`. `key` est la clé du fichier sur S3 (`photos/1792453108407.jpg`) ; `fail` liste les fichiers que le stockage a refusés (les autres sont écrits), avec leur nom d'origine puisque le navigateur ne connaît pas la clé qu'on leur avait donnée. Un client Uppy en une requête par fichier lit `body.success[0]`.
+- **Un seul appel à `StorageServicesImpl.putMany`** pour tous les fichiers (5 envois à la fois, cf. [stockage-s3.md](stockage-s3.md)). Les clés partent de la milliseconde de réception et prennent chacune la suivante : deux fichiers d'une même requête ne portent jamais la même clé (`putMany` refuserait la demande).
+- **Gardes dans `upload/utils.ts`** (`generateS3Key`), car la route n'appelle plus `UploadsServicesImpl` qui les faisait : le dossier doit être une valeur de `S3_STORAGE_PREFIXES` (manquant ou inconnu : 400) et le **format** du type MIME annoncé doit être dans `UPLOAD_MIME_TYPES` (JPG, PNG, WebP, AVIF ; sinon 400). Un fichier hors liste **refuse toute la demande**, rien n'est envoyé. L'extension vient du type, jamais du nom.
+- **`DELETE`** (même route) : `{ keys: [...] }` → `StorageServicesImpl.removeMany`.
+
+**Pas fait dans cette route** : aucune vérification de session (`requireUser` n'est appelé nulle part), le plafond de 5 Mo (`UPLOAD_MAX_SIZE`) n'est pas appliqué (celui de `putMany`, 25 Mo par fichier, l'est), et deux requêtes parallèles dans la même milliseconde avec le même format obtiennent la **même clé** (la seconde écrase la première en silence, et Uppy envoie 5 fichiers en parallèle par défaut en mode non groupé).
+
+---
+
+## Premier circuit : par le disque (2026-10-19, plus appelé par la route)
 
 ## Décision
 

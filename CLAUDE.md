@@ -291,11 +291,11 @@ via URL signée ou publique selon que le bien est publié.
   30 jours) et leurs routes API en place ; le formulaire d'ajout de bien (ses quatre étapes sont faites, la dernière, les photos, avec Uppy et Swapy : `decisions/photos-formulaire.md`) reste sur le mock en attendant
   la feature `storage` — cf. `decisions/table-properties.md` et `decisions/photos-des-biens.md`. Le service
   S3 (`features/storage` : `put`, `putMany`, `remove`, `removeMany`, `presign`, `clear`, `delete` du bucket, testé sur MinIO) est en
-  place, sans route ni lignes `medias` — cf. `decisions/stockage-s3.md`. La feature `uploads` reçoit les
-  fichiers d'Uppy (`POST /api/v1/upload?prefix=photos`, multipart ; `prefix` = une valeur de
-  `S3_STORAGE_PREFIXES`, `core/storage.ts`) et les écrit dans `chunk/{timestamp}/{timestamp}.{ext}` (dossier
-  `UPLOAD_CHUNK_DIR`, ignoré par git) ; la réponse donne la clé de stockage `photos/{timestamp}.{ext}`, sans
-  S3 pour l'instant — cf. `decisions/reception-des-fichiers.md`.
+  place, sans route ni lignes `medias` — cf. `decisions/stockage-s3.md`. La route
+  `POST /api/v1/upload/pictures?prefix=photos` (multipart, un ou plusieurs fichiers ; `prefix` = une valeur de
+  `S3_STORAGE_PREFIXES`, `core/storage.ts`) envoie les photos directement sur S3 par `putMany` et rend
+  `{ success, fail }` avec les clés `photos/{timestamp}.{ext}` ; le circuit par le disque de la feature
+  `uploads` (`chunk/`) n'est plus appelé par la route — cf. `decisions/reception-des-fichiers.md`.
 - `.env` a été versionné par le passé : ses secrets sont dans l'historique git et
   doivent être changés si le dépôt a été poussé.
 - Pas encore implémentés : journal d'audit, règle « dernier Admin » (à poser avec les
