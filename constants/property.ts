@@ -1,0 +1,230 @@
+// Textes de l'interface liés aux biens, hors titre et description de page (ils viennent de
+// `APP_PAGES`). `success` / `error` : toasts d'une action, une clé par action. L'erreur reste
+// générique ; le détail d'un refus (4xx) s'ajoute en description (`userFacingMessage`).
+export const PROPERTY = {
+  success: {
+    create: "Bien ajouté.",
+    update: "Bien mis à jour.",
+    delete: "Bien supprimé.",
+  },
+  error: {
+    create: "Impossible d'ajouter le bien.",
+    update: "Impossible de mettre à jour le bien.",
+    delete: "Impossible de supprimer le bien.",
+  },
+  // La fenêtre qui reste ouverte, sans pouvoir être fermée, pendant l'enregistrement d'un bien qui a des
+  // photos à envoyer : elles partent d'abord, puis le bien est créé (`description`) ou modifié
+  // (`descriptionUpdate`).
+  saving: {
+    title: "Enregistrement du bien",
+    description:
+      "Les photos sont envoyées, puis le bien est créé. Ne fermez pas cette page.",
+    descriptionUpdate:
+      "Les nouvelles photos sont envoyées, puis le bien est mis à jour. Ne fermez pas cette page.",
+    status: "Envoi en cours…",
+  },
+  // L'envoi des photos au clic sur « Publier le bien ».
+  photosUpload: {
+    // Le titre du toast quand les photos n'ont pas toutes pu être envoyées : le bien n'est pas créé.
+    title: "Impossible d'envoyer les photos.",
+    failed: (count: number, total: number) =>
+      count === 1
+        ? `1 photo sur ${total} n'a pas pu être envoyée.`
+        : `${count} photos sur ${total} n'ont pas pu être envoyées.`,
+    // Aucune raison lisible (panne du serveur, réseau) : le détail technique ne s'affiche jamais.
+    unknown: "Réessayez dans un instant.",
+    unreadable: "La photo n'a pas pu être lue.",
+  },
+  button: {
+    create: "Ajouter un bien",
+    delete: "Supprimer",
+    deleting: "Suppression…",
+    back: "Retour aux biens",
+    previous: "Précédent",
+    next: "Continuer",
+    // Dernière étape : créer le bien (« Publier ») ou enregistrer la modification.
+    publish: "Publier le bien",
+    save: "Enregistrer",
+    saving: "Enregistrement…",
+  },
+  // La page « Biens » : la liste n'est pas encore dessinée dans la maquette, elle ne porte pour
+  // l'instant que le lien vers l'éditeur.
+  list: {
+    emptyTitle: "La liste des biens arrive bientôt",
+    emptyDescription:
+      "En attendant, vous pouvez déjà ajouter un bien à l'agence.",
+  },
+  // L'éditeur de bien : la page de création (`/properties/editor`) et de modification
+  // (`/properties/editor/[id]`) partagent les quatre mêmes étapes.
+  editor: {
+    createTitle: "Ajouter un bien immobilier",
+    editTitle: "Modifier un bien immobilier",
+    // « Étape 1 sur 4 — Le bien » : le sous-titre de la topbar.
+    stepOf: "Étape",
+    stepOfTotal: "sur",
+    stepsLabel: "Étapes de l'éditeur de bien",
+    notFound: {
+      title: "Bien introuvable",
+      description: "Ce bien n'existe pas ou a été supprimé.",
+    },
+  },
+  // Les quatre étapes : leur nom (stepper, sous-titre), la ligne qui les résume dans « Avant
+  // publication », et le rappel de règle de la barre d'action.
+  steps: {
+    property: {
+      label: "Le bien",
+      checklist: "Nom, type et accroche",
+      hint: "Les champs marqués d'un astérisque sont nécessaires pour publier.",
+    },
+    location: {
+      label: "Adresse et localisation",
+      checklist: "Adresse et localisation",
+      hint: "Saisissez les coordonnées, ou placez le repère depuis la carte.",
+    },
+    commercial: {
+      label: "Commercialisation",
+      checklist: "Prix de commercialisation",
+      hint: "Les champs marqués d'un astérisque sont nécessaires pour publier.",
+    },
+    photos: {
+      label: "Photos",
+      checklist: "Au moins une photo",
+      hint: "Au moins une photo est nécessaire pour publier.",
+    },
+  },
+  // L'aperçu de la fiche (colonne de droite, la même à chaque étape) et sa liste « Avant publication ».
+  preview: {
+    title: "Aperçu de la fiche",
+    context: "Catalogue",
+    emptyCover: "Photo de couverture — étape 4",
+    cover: "Couverture",
+    unnamed: "Nom du bien",
+    furnished: "Meublé",
+    available: "Disponible",
+    checklistTitle: "Avant publication",
+    stepTag: "Étape",
+  },
+  // L'étape 4, « Photos » (maquette `ldTRd`) : la zone de dépôt, la galerie et les refus d'un fichier.
+  // `PhotoUploader` n'écrit aucun texte : ce sont ces libellés qu'on lui passe. Les nombres (poids,
+  // plafond) viennent des règles de la feature `property-photos`.
+  photos: {
+    dropTitle: "Cliquez ou glissez vos photos ici",
+    dropPaste: "Vous pouvez aussi coller vos photos dans la zone",
+    dropFull: (max: number) => `Maximum de ${max} photos atteint`,
+    // « JPG · PNG · 500 Ko maximum par photo » : le poids vient de la règle.
+    dropFormats: (size: string) => `JPG · PNG · ${size} maximum par photo`,
+    title: "Photos du bien",
+    count: (count: number) => `${count} photo${count > 1 ? "s" : ""}`,
+    reorderHint: "· glissez pour réordonner",
+    previousPage: "Photos précédentes",
+    nextPage: "Photos suivantes",
+    cover: "Couverture",
+    remove: (name: string) => `Retirer la photo ${name}`,
+    photo: (name: string, position: number, total: number) =>
+      `Photo ${position} sur ${total} : ${name}. Flèches gauche et droite pour la déplacer.`,
+    moved: (name: string, position: number, total: number) =>
+      `${name} déplacée en position ${position} sur ${total}`,
+    // Pourquoi un fichier est refusé. `size` et `count` reçoivent la règle (« 500 Ko », 30).
+    rejected: {
+      type: (name: string) =>
+        `${name} : format refusé, seuls JPG et PNG passent.`,
+      size: (name: string, max: string) => `${name} : dépasse ${max}.`,
+      count: (name: string, max: number) =>
+        `${name} : le maximum de ${max} photos est atteint.`,
+      duplicate: (name: string) => `${name} : déjà ajoutée.`,
+      other: (name: string) => `${name} : fichier refusé.`,
+    },
+    rejectedMore: (count: number) =>
+      `… et ${count} autre${count > 1 ? "s" : ""} fichier${count > 1 ? "s" : ""} refusé${count > 1 ? "s" : ""}.`,
+  },
+  // Les champs du formulaire, étape par étape (maquette « BO Ajouter un bien V4 »).
+  form: {
+    // Étape 1 — Le bien.
+    identityTitle: "Identité",
+    featuresTitle: "Caractéristiques",
+    descriptionTitle: "Description",
+    name: "Nom du bien",
+    type: "Type de propriété",
+    typePlaceholder: "Choisir un type",
+    // Absente de la maquette, ajoutée à la demande : obligatoire comme le type.
+    category: "Catégorie",
+    categoryPlaceholder: "Choisir une catégorie",
+    // La recherche d'un type ou d'une catégorie ne trouve rien.
+    optionsEmpty: "Aucun résultat",
+    optionsError: "Impossible de charger les types et catégories de biens.",
+    optionsRetry: "Réessayer",
+    tagline: "Accroche",
+    taglineHint: "Phrase courte qui résume le bien",
+    // « … · 50 caractères maximum » : le nombre vient du schéma.
+    charactersMax: "caractères maximum",
+    furnished: "Bien meublé",
+    furnishedHint: "Le mobilier est inclus dans le bien",
+    chest: "Coffre de stockage",
+    chestOptions: {
+      none: { label: "Pas de coffre", description: "Aucun stockage" },
+      onRequest: { label: "Sur demande", description: "Selon la négociation" },
+      chest: { label: "Avec coffre", description: "Capacité définie" },
+    },
+    chestCapacity: "Capacité du coffre",
+    chestCapacityUnit: "kg",
+    description: "Texte de présentation",
+    descriptionHint:
+      "Affiché sur la fiche publique du catalogue. Rédaction en ligne, sans quitter l'étape.",
+    write: "Rédiger",
+    edit: "Modifier",
+    // La fenêtre de rédaction ouverte par « Rédiger » / « Modifier ».
+    descriptionModal: {
+      title: "Texte de présentation",
+      description: "Affiché sur la fiche publique du catalogue.",
+      label: "Texte de présentation du bien",
+      confirm: "Valider",
+    },
+    // Étape 2 — Adresse et localisation.
+    address: "Adresse",
+    // Les deux coordonnées du jeu (facultatives, mais l'une ne va pas sans l'autre) et la lettre de
+    // leur axe, collée dans le champ.
+    coordinateX: "Coordonnée X",
+    coordinateY: "Coordonnée Y",
+    axisX: "X",
+    axisY: "Y",
+    mapPreview: "Emplacement du bien sur la carte",
+    openMap: "Ouvrir la carte",
+    // La fenêtre « Coordonnées GPS » ouverte par « Ouvrir la carte ».
+    locationModal: {
+      title: "Coordonnées GPS",
+      description: "Placez le repère à l'emplacement exact du bien",
+      map: "Carte : cliquez pour placer le repère",
+      hint: "Cliquez sur la carte pour déplacer le repère, ou saisissez les valeurs à la main.",
+      confirm: "Valider la position",
+    },
+    // Étape 3 — Commercialisation : le mode (location, vente, ou les deux), les prix qu'il demande
+    // (l'autre est grisé et enregistré à 0), puis deux interrupteurs indépendants.
+    commercialModeTitle: "Mode de commercialisation",
+    commercialMode: "Mode de commercialisation",
+    commercialModes: {
+      rental: { label: "Location", description: "Loyer uniquement" },
+      sale: { label: "Vente", description: "Prix de vente uniquement" },
+      both: {
+        label: "Location et vente",
+        description: "Les deux prix sont saisis",
+      },
+    },
+    pricesTitle: "Prix",
+    rentalPrice: "Prix de location",
+    salePrice: "Prix de vente",
+    priceHint: "Entrer la valeur en nombre",
+    currency: "$",
+    onlineTitle: "Mise en ligne",
+    online: "Mise en ligne",
+    onlineHint:
+      "Le bien est visible dans le catalogue public dès sa publication",
+    availability: "Bien disponible",
+    availabilityHint:
+      "Désactivé : le bien reste visible dans le catalogue, mais on ne peut ni l'acheter ni le louer",
+  },
+  dialog: {
+    deleteTitle: "Supprimer ce bien ?",
+    deleteDescription:
+      "Le bien disparaît de la liste et du catalogue. Ses ventes et locations restent dans l'historique de l'agence.",
+  },
+} as const

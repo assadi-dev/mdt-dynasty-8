@@ -1,6 +1,5 @@
 "use client"
 
-import { Loader2Icon } from "lucide-react"
 import {
   motion,
   useAnimate,
@@ -9,6 +8,7 @@ import {
 } from "motion/react"
 import { useEffect } from "react"
 
+import LoaderSpinner from "@/components/shared/Icons/LoaderSpinner"
 import { Button } from "@/components/ui/button"
 import { EASE_OUT, FORM_REVEAL_DELAY, FORM_STAGGER } from "@/lib/animation"
 
@@ -105,7 +105,7 @@ export function SubmitButton({
       disabled={isSubmitting}
       className="h-11 w-full rounded-md text-sm font-semibold"
     >
-      {isSubmitting && <Loader2Icon className="animate-spin" />}
+      {isSubmitting && <LoaderSpinner />}
       {isSubmitting ? pendingLabel : children}
     </MotionButton>
   )

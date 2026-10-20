@@ -1,0 +1,43 @@
+import type {
+  TransactionTypesSqlInfer,
+  TransactionTypesSqlInsert,
+} from "@/db/schemas"
+
+import type { ListTransactionTypesQuery } from "../dto/schema"
+
+// Champs modifiables d'un type, tous facultatifs (modification partielle).
+export type TransactionTypesSqlUpdate = Partial<
+  Pick<TransactionTypesSqlInsert, "name" | "value">
+>
+
+// Les types supprimés (suppression douce) ne sont jamais renvoyés, sauf par `hasAny`.
+export interface ITransactionTypesReadRepository {
+  findById(id: string): Promise<TransactionTypesSqlInfer | null>
+  // Casse ignorée, comme l'unicité du nom en base.
+  findByName(name: string): Promise<TransactionTypesSqlInfer | null>
+  // Une page filtrée et triée, et le nombre total de lignes qui correspondent aux filtres.
+  findPage(
+    query: ListTransactionTypesQuery
+  ): Promise<{ rows: TransactionTypesSqlInfer[]; total: number }>
+  // La table contient au moins une ligne, **suppression douce comprise** : le seed ne
+  // remplit qu'une table jamais remplie, jamais une table que l'on a vidée exprès.
+  hasAny(): Promise<boolean>
+}
+
+export interface ITransactionTypesWriteRepository {
+  create(data: TransactionTypesSqlInsert): Promise<TransactionTypesSqlInfer>
+  // Une seule requête : tout ou rien.
+  createMany(
+    data: TransactionTypesSqlInsert[]
+  ): Promise<TransactionTypesSqlInfer[]>
+  // null si le type n'existe pas (ou plus).
+  update(
+    id: string,
+    data: TransactionTypesSqlUpdate
+  ): Promise<TransactionTypesSqlInfer | null>
+  // Suppression douce. false si le type n'existe pas (ou plus).
+  delete(id: string): Promise<boolean>
+  // Suppression douce. Renvoie les ids réellement supprimés : un identifiant inconnu ou déjà
+  // supprimé n'y figure pas.
+  deleteMany(ids: string[]): Promise<string[]>
+}

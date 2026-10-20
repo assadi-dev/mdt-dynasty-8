@@ -43,6 +43,41 @@
       "when": 1792262153340,
       "tag": "0005_clients",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1792332280429,
+      "tag": "0006_property_types_categories",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1792333952736,
+      "tag": "0007_transaction_types",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1792392721580,
+      "tag": "0008_properties_photos",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1792395723002,
+      "tag": "0009_drop_property_cover",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1792530892430,
+      "tag": "0010_properties_category_optional",
+      "breakpoints": true
     }
   ]
 }

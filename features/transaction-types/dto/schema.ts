@@ -1,0 +1,119 @@
+import { z } from "zod"
+
+import {
+  DEFAULT_ORDER_BY,
+  paginatedSchema,
+  paginationSchema,
+} from "@/core/params"
+
+export const TRANSACTION_TYPE_NAME_MAX_LENGTH = 60
+export const TRANSACTION_TYPE_SEARCH_MAX_LENGTH = 100
+// Plafond d'une suppression multiple : borne la taille de la requête SQL.
+export const DELETE_MANY_TRANSACTION_TYPES_MAX = 100
+
+// Colonnes sur lesquelles la liste se trie.
+export const TRANSACTION_TYPE_SORT_FIELDS = [
+  "name",
+  "value",
+  "createdAt",
+  "updatedAt",
+] as const
+
+// Type de transaction tel qu'il circule dans l'app. Les dates arrivent en texte ISO quand le
+// front lit l'API : `coerce` les relit en `Date`.
+export const TransactionTypeSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  value: z.number(),
+  createdAt: z.coerce.date(),
+  updatedAt: z.coerce.date(),
+})
+
+export type TransactionType = z.infer<typeof TransactionTypeSchema>
+
+// Réponse de `GET /transaction-types` que le front valide.
+export const TransactionTypeCollectionSchema = paginatedSchema(
+  TransactionTypeSchema
+)
+
+// Résultat de la suppression de plusieurs types, type par type : les ids traités, et pour
+// chaque échec son id et sa raison (un message écrit pour l'utilisateur).
+export const DeleteManyTransactionTypesResultSchema = z.object({
+  success: z.array(z.string()),
+  fail: z.array(z.object({ id: z.string(), reason: z.string() })),
+})
+
+export type DeleteManyTransactionTypesResult = z.infer<
+  typeof DeleteManyTransactionTypesResultSchema
+>
+
+export const transactionTypeIdSchema = z
+  .string()
+  .trim()
+  .min(1, "Type de transaction introuvable.")
+
+// Sans valeurs par défaut : `updateTransactionTypeSchema` en dérive, et un défaut y écraserait
+// en base un champ que l'appelant n'a pas envoyé.
+const transactionTypeFields = {
+  name: z
+    .string()
+    .trim()
+    .min(1, "Saisissez le nom du type.")
+    .max(
+      TRANSACTION_TYPE_NAME_MAX_LENGTH,
+      `Trop long (${TRANSACTION_TYPE_NAME_MAX_LENGTH} caractères au plus).`
+    ),
+  // Décimale et négative permises (-0.80). Zod refuse déjà NaN et l'infini : un nombre fini,
+  // rien d'autre à borner.
+  value: z.number("Saisissez une valeur numérique."),
+}
+
+// Le formulaire de création reprend ce schéma. La valeur est obligatoire : elle ne se devine pas.
+export const createTransactionTypeSchema = z.object(transactionTypeFields)
+
+export type CreateTransactionTypeDto = z.input<
+  typeof createTransactionTypeSchema
+>
+
+// Modification partielle : seuls les champs envoyés changent. Au moins un est exigé.
+export const updateTransactionTypeSchema = z
+  .object(transactionTypeFields)
+  .partial()
+  .refine(
+    (value) => Object.values(value).some((field) => field !== undefined),
+    "Aucune modification à enregistrer."
+  )
+
+export type UpdateTransactionTypeDto = z.infer<
+  typeof updateTransactionTypeSchema
+>
+
+// Recherche : chaque mot doit se retrouver dans le nom.
+export const listTransactionTypesSchema = paginationSchema.extend({
+  search: z.string().trim().max(TRANSACTION_TYPE_SEARCH_MAX_LENGTH).default(""),
+  orderBy: z.enum(TRANSACTION_TYPE_SORT_FIELDS).default(DEFAULT_ORDER_BY),
+})
+
+// Ce que l'appelant fournit (tout est facultatif) ; `ListTransactionTypesQuery` est la valeur
+// validée, défauts appliqués, que les repositories reçoivent.
+export type ListTransactionTypesDto = z.input<typeof listTransactionTypesSchema>
+export type ListTransactionTypesQuery = z.infer<
+  typeof listTransactionTypesSchema
+>
+
+// La sélection d'une action multiple : 1 à `DELETE_MANY_TRANSACTION_TYPES_MAX` identifiants.
+export const deleteManyTransactionTypesSchema = z.object({
+  ids: z
+    .array(transactionTypeIdSchema)
+    .min(1, "Sélectionnez au moins un type de transaction.")
+    .max(
+      DELETE_MANY_TRANSACTION_TYPES_MAX,
+      `Pas plus de ${DELETE_MANY_TRANSACTION_TYPES_MAX} types de transaction à la fois.`
+    )
+    // Un identifiant coché deux fois ne compte qu'une fois.
+    .transform((ids) => [...new Set(ids)]),
+})
+
+export type DeleteManyTransactionTypesDto = z.input<
+  typeof deleteManyTransactionTypesSchema
+>

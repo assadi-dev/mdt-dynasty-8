@@ -62,6 +62,10 @@ export async function PATCH(
   `ValidationError` (400), `ForbiddenError` (403), `NotFound` (404).
 - **Lire la requête avec les helpers de `api-handlers.ts`** :
   - `readJsonBody<Dto>(request)` : le corps, un objet JSON (sinon `BadRequest` 400) ;
+  - `readFormFiles(request)` : tous les fichiers d'un envoi multiple (`multipart/form-data`), dans l'ordre,
+    quel que soit le nom de leur champ (`readFormData` ne garde que le dernier d'un champ répété) ;
+  - `readFormData<Dto>(request)` : un envoi de fichier (`multipart/form-data`), en objet dont les
+    champs fichier sont des `File` (sinon `BadRequest` 400) ; le service valide le fichier ;
   - `readSearchParams<Dto>(request)` : la query string, en objet dont les valeurs sont du
     **texte** (`{ page: "2", isDead: "false" }`).
 
@@ -73,7 +77,7 @@ export async function PATCH(
 
 ```
 app/api/
-├── api-handlers.ts              handleApiError, readJsonBody, readSearchParams
+├── api-handlers.ts              handleApiError, readJsonBody, readFormData, readFormFiles, readSearchParams
 ├── auth/[...all]/route.ts       exception : handlers Better Auth
 └── v1/
     └── (clients)/               un groupe par ressource (absent de l'URL)

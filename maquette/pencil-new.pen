@@ -55622,7 +55622,7 @@
       "type": "frame",
       "id": "hGZ7c",
       "x": 12520,
-      "y": 11250,
+      "y": 11251,
       "name": "BO Ajouter un bien V4 — Étape 1 Le bien",
       "clip": true,
       "width": 1440,
@@ -57840,7 +57840,7 @@
       "name": "BO Ajouter un bien V4 — Étape 3 Commercialisation",
       "clip": true,
       "width": 1440,
-      "height": 785,
+      "height": 786,
       "fill": "$bo-bg",
       "children": [
         {
@@ -58783,7 +58783,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "id": "mq3vD",
+                      "id": "iMdpU",
                       "name": "Section Mode de commercialisation",
                       "fill": "$bo-muted",
                       "content": "MODE DE COMMERCIALISATION",
@@ -58794,14 +58794,14 @@
                     },
                     {
                       "type": "frame",
-                      "id": "QPc6O",
+                      "id": "lX9Fb",
                       "name": "Modes",
                       "width": "fill_container",
                       "gap": 12,
                       "children": [
                         {
                           "type": "frame",
-                          "id": "omjsc",
+                          "id": "q3td3q",
                           "name": "Mode Location",
                           "width": "fill_container",
                           "fill": "$bo-bg",
@@ -58814,7 +58814,7 @@
                           "children": [
                             {
                               "type": "frame",
-                              "id": "FBoAU",
+                              "id": "gvSb2",
                               "name": "Head",
                               "width": "fill_container",
                               "gap": 8,
@@ -58823,14 +58823,14 @@
                               "children": [
                                 {
                                   "type": "frame",
-                                  "id": "mIXkf",
+                                  "id": "pf1xj",
                                   "name": "Left",
                                   "gap": 8,
                                   "alignItems": "center",
                                   "children": [
                                     {
                                       "type": "icon",
-                                      "id": "bDsbh",
+                                      "id": "mvBN0",
                                       "name": "Icon",
                                       "width": 16,
                                       "height": 16,
@@ -58840,7 +58840,7 @@
                                     },
                                     {
                                       "type": "text",
-                                      "id": "y2jjFX",
+                                      "id": "CHzyA",
                                       "name": "Title",
                                       "fill": "$bo-text",
                                       "content": "Location",
@@ -58854,7 +58854,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "JZJjI",
+                              "id": "eYHox",
                               "name": "Desc",
                               "fill": "$bo-muted",
                               "textGrowth": "fixed-width",
@@ -58868,7 +58868,7 @@
                         },
                         {
                           "type": "frame",
-                          "id": "a7Wra",
+                          "id": "RlMwa",
                           "name": "Mode Vente",
                           "width": "fill_container",
                           "fill": "$bo-bg",
@@ -58881,7 +58881,7 @@
                           "children": [
                             {
                               "type": "frame",
-                              "id": "BM9V4",
+                              "id": "kCWVP",
                               "name": "Head",
                               "width": "fill_container",
                               "gap": 8,
@@ -58890,24 +58890,24 @@
                               "children": [
                                 {
                                   "type": "frame",
-                                  "id": "a25Wfx",
+                                  "id": "l5nRi",
                                   "name": "Left",
                                   "gap": 8,
                                   "alignItems": "center",
                                   "children": [
                                     {
                                       "type": "icon",
-                                      "id": "wv3Mz",
+                                      "id": "pLkoo",
                                       "name": "Icon",
                                       "width": 16,
                                       "height": 16,
-                                      "icon": "banknote",
+                                      "icon": "tag",
                                       "library": "lucide",
                                       "fill": "$bo-muted"
                                     },
                                     {
                                       "type": "text",
-                                      "id": "PsAHs",
+                                      "id": "C3a4Y7",
                                       "name": "Title",
                                       "fill": "$bo-text",
                                       "content": "Vente",
@@ -58921,7 +58921,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "q8RpER",
+                              "id": "NDcjE",
                               "name": "Desc",
                               "fill": "$bo-muted",
                               "textGrowth": "fixed-width",
@@ -58935,7 +58935,7 @@
                         },
                         {
                           "type": "frame",
-                          "id": "fLlxA",
+                          "id": "q7M5V",
                           "name": "Mode Location et vente",
                           "width": "fill_container",
                           "fill": "$bo-accent-soft",
@@ -58948,7 +58948,7 @@
                           "children": [
                             {
                               "type": "frame",
-                              "id": "NtCq9",
+                              "id": "Jz97u",
                               "name": "Head",
                               "width": "fill_container",
                               "gap": 8,
@@ -58957,14 +58957,14 @@
                               "children": [
                                 {
                                   "type": "frame",
-                                  "id": "Dnibn",
+                                  "id": "zZlFm",
                                   "name": "Left",
                                   "gap": 8,
                                   "alignItems": "center",
                                   "children": [
                                     {
                                       "type": "icon",
-                                      "id": "fdSGi",
+                                      "id": "HME1A",
                                       "name": "Icon",
                                       "width": 16,
                                       "height": 16,
@@ -58974,7 +58974,7 @@
                                     },
                                     {
                                       "type": "text",
-                                      "id": "i4kHGI",
+                                      "id": "yxwVW",
                                       "name": "Title",
                                       "fill": "$bo-accent",
                                       "content": "Location et vente",
@@ -58986,7 +58986,7 @@
                                 },
                                 {
                                   "type": "icon",
-                                  "id": "vYCcL",
+                                  "id": "jDQmn",
                                   "name": "Check",
                                   "width": 15,
                                   "height": 15,
@@ -58998,7 +58998,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "P75SId",
+                              "id": "lwZqF",
                               "name": "Desc",
                               "fill": "$bo-muted",
                               "textGrowth": "fixed-width",
@@ -59014,7 +59014,7 @@
                     },
                     {
                       "type": "rectangle",
-                      "id": "cVOnt",
+                      "id": "fRjI7",
                       "name": "Divider",
                       "fill": "$bo-border",
                       "width": "fill_container",
@@ -59311,69 +59311,155 @@
                     },
                     {
                       "type": "frame",
-                      "id": "agS6h",
-                      "name": "Switch Row Disponible",
+                      "id": "Vxf6h",
+                      "name": "Interrupteurs Mise en ligne",
                       "width": "fill_container",
-                      "fill": "$bo-bg",
-                      "cornerRadius": 12,
-                      "stroke": "$bo-border",
-                      "strokeWidth": 1,
-                      "gap": 14,
-                      "padding": [
-                        12,
-                        14
-                      ],
-                      "justifyContent": "space_between",
-                      "alignItems": "center",
+                      "layout": "vertical",
+                      "gap": 12,
                       "children": [
                         {
                           "type": "frame",
-                          "id": "bOT2y",
-                          "name": "Text",
-                          "layout": "vertical",
-                          "gap": 3,
+                          "id": "UiHBk",
+                          "name": "Switch Row Mise en ligne",
+                          "width": "fill_container",
+                          "fill": "$bo-bg",
+                          "cornerRadius": 12,
+                          "stroke": "$bo-border",
+                          "strokeWidth": 1,
+                          "gap": 14,
+                          "padding": [
+                            12,
+                            14
+                          ],
+                          "justifyContent": "space_between",
+                          "alignItems": "center",
                           "children": [
                             {
-                              "type": "text",
-                              "id": "p2nOu",
-                              "name": "Title",
-                              "fill": "$bo-text",
-                              "content": "Bien disponible",
-                              "fontFamily": "$font-bo",
-                              "fontSize": 13.5,
-                              "fontWeight": "600"
+                              "type": "frame",
+                              "id": "Kv2Oq",
+                              "name": "Text",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 3,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "wyHz0",
+                                  "name": "Title",
+                                  "fill": "$bo-text",
+                                  "content": "Mise en ligne",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 13.5,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "t2Fwy",
+                                  "name": "Desc",
+                                  "fill": "$bo-muted",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "Le bien est visible dans le catalogue public dès sa publication",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                }
+                              ]
                             },
                             {
-                              "type": "text",
-                              "id": "ZWeEx",
-                              "name": "Desc",
-                              "fill": "$bo-muted",
-                              "content": "Le bien apparaît dans le catalogue public dès sa publication",
-                              "fontFamily": "$font-bo",
-                              "fontSize": 12,
-                              "fontWeight": "normal"
+                              "type": "frame",
+                              "id": "n1VMnQ",
+                              "name": "Switch On",
+                              "width": 44,
+                              "height": 26,
+                              "fill": "$bo-accent",
+                              "cornerRadius": 999,
+                              "padding": 3,
+                              "justifyContent": "end",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "ellipse",
+                                  "id": "Urc59",
+                                  "name": "Knob",
+                                  "fill": "$lux-ink",
+                                  "width": 20,
+                                  "height": 20
+                                }
+                              ]
                             }
                           ]
                         },
                         {
                           "type": "frame",
-                          "id": "US0eF",
-                          "name": "Switch On",
-                          "width": 44,
-                          "height": 26,
-                          "fill": "$bo-accent",
-                          "cornerRadius": 999,
-                          "padding": 3,
-                          "justifyContent": "end",
+                          "id": "ydT5u",
+                          "name": "Switch Row Bien disponible",
+                          "width": "fill_container",
+                          "fill": "$bo-bg",
+                          "cornerRadius": 12,
+                          "stroke": "$bo-border",
+                          "strokeWidth": 1,
+                          "gap": 14,
+                          "padding": [
+                            12,
+                            14
+                          ],
+                          "justifyContent": "space_between",
                           "alignItems": "center",
                           "children": [
                             {
-                              "type": "ellipse",
-                              "id": "QuRWF",
-                              "name": "Knob",
-                              "fill": "$lux-ink",
-                              "width": 20,
-                              "height": 20
+                              "type": "frame",
+                              "id": "i4eluo",
+                              "name": "Text",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 3,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "vodk9",
+                                  "name": "Title",
+                                  "fill": "$bo-text",
+                                  "content": "Bien disponible",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 13.5,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "UlDz0",
+                                  "name": "Desc",
+                                  "fill": "$bo-muted",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "Désactivé : le bien reste visible dans le catalogue, mais on ne peut ni l'acheter ni le louer",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "d4tU83",
+                              "name": "Switch On",
+                              "width": 44,
+                              "height": 26,
+                              "fill": "$bo-accent",
+                              "cornerRadius": 999,
+                              "padding": 3,
+                              "justifyContent": "end",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "ellipse",
+                                  "id": "LCx7b",
+                                  "name": "Knob",
+                                  "fill": "$lux-ink",
+                                  "width": 20,
+                                  "height": 20
+                                }
+                              ]
                             }
                           ]
                         }
@@ -62747,6 +62833,7 @@
                       "id": "awJft",
                       "name": "Row Localisation",
                       "width": "fill_container",
+                      "layout": "vertical",
                       "gap": 16,
                       "children": [
                         {
@@ -62773,6 +62860,16 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12,
                                   "fontWeight": "500"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "ikMFJ",
+                                  "name": "Req",
+                                  "fill": "$bo-accent",
+                                  "content": "*",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12,
+                                  "fontWeight": "600"
                                 }
                               ]
                             },
@@ -62821,60 +62918,200 @@
                         },
                         {
                           "type": "frame",
-                          "id": "MJabr",
-                          "name": "Field Coordonnées GPS",
-                          "width": 356,
-                          "layout": "vertical",
-                          "gap": 7,
+                          "id": "QJF7E",
+                          "name": "Row Coordonnées",
+                          "width": "fill_container",
+                          "gap": 16,
                           "children": [
                             {
-                              "type": "text",
-                              "id": "O8IFd",
-                              "name": "Label",
-                              "fill": "$bo-muted",
-                              "content": "Coordonnées GPS",
-                              "fontFamily": "$font-bo",
-                              "fontSize": 12,
-                              "fontWeight": "500"
+                              "type": "frame",
+                              "id": "QofXf",
+                              "name": "Field X",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 7,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "x0uq7O",
+                                  "name": "Label",
+                                  "fill": "$bo-muted",
+                                  "content": "Coordonnée X",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12,
+                                  "fontWeight": "500"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "icita",
+                                  "name": "Input",
+                                  "width": "fill_container",
+                                  "height": 40,
+                                  "fill": "$bo-bg",
+                                  "cornerRadius": 10,
+                                  "stroke": "$bo-border",
+                                  "strokeWidth": 1,
+                                  "gap": 10,
+                                  "padding": [
+                                    0,
+                                    4,
+                                    0,
+                                    14
+                                  ],
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "GdImw",
+                                      "name": "Axis",
+                                      "fill": "$bo-muted",
+                                      "content": "X",
+                                      "fontFamily": "$font-bo",
+                                      "fontSize": 13,
+                                      "fontWeight": "600"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "l3KDd",
+                                      "name": "Value",
+                                      "fill": "$bo-text",
+                                      "textGrowth": "fixed-width",
+                                      "width": "fill_container",
+                                      "content": "-1265.42",
+                                      "fontFamily": "$font-bo",
+                                      "fontSize": 13,
+                                      "fontWeight": "500"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "GI8Nr",
+                                      "name": "Stepper",
+                                      "layout": "vertical",
+                                      "gap": 2,
+                                      "padding": [
+                                        0,
+                                        6
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "icon",
+                                          "id": "r8FES",
+                                          "name": "Up",
+                                          "width": 14,
+                                          "height": 14,
+                                          "icon": "chevron-up",
+                                          "library": "lucide",
+                                          "fill": "$bo-muted"
+                                        },
+                                        {
+                                          "type": "icon",
+                                          "id": "y7mZ8",
+                                          "name": "Down",
+                                          "width": 14,
+                                          "height": 14,
+                                          "icon": "chevron-down",
+                                          "library": "lucide",
+                                          "fill": "$bo-muted"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
                             },
                             {
                               "type": "frame",
-                              "id": "e7CdxO",
-                              "name": "Trigger",
+                              "id": "V1pCKK",
+                              "name": "Field Y",
                               "width": "fill_container",
-                              "height": 40,
-                              "fill": "$bo-bg",
-                              "cornerRadius": 10,
-                              "stroke": "$bo-border",
-                              "strokeWidth": 1,
-                              "gap": 10,
-                              "padding": [
-                                0,
-                                12
-                              ],
-                              "alignItems": "center",
+                              "layout": "vertical",
+                              "gap": 7,
                               "children": [
                                 {
-                                  "type": "icon",
-                                  "id": "N2pqE",
-                                  "name": "Icon",
-                                  "width": 15,
-                                  "height": 15,
-                                  "icon": "map-pin",
-                                  "library": "lucide",
-                                  "fill": "$bo-accent"
+                                  "type": "text",
+                                  "id": "rj67d",
+                                  "name": "Label",
+                                  "fill": "$bo-muted",
+                                  "content": "Coordonnée Y",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12,
+                                  "fontWeight": "500"
                                 },
                                 {
-                                  "type": "text",
-                                  "id": "nhTvb",
-                                  "name": "Value",
-                                  "fill": "$bo-text",
-                                  "textGrowth": "fixed-width",
+                                  "type": "frame",
+                                  "id": "rmwix",
+                                  "name": "Input",
                                   "width": "fill_container",
-                                  "content": "X -1265.42  ·  Y -812.77",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 13,
-                                  "fontWeight": "500"
+                                  "height": 40,
+                                  "fill": "$bo-bg",
+                                  "cornerRadius": 10,
+                                  "stroke": "$bo-border",
+                                  "strokeWidth": 1,
+                                  "gap": 10,
+                                  "padding": [
+                                    0,
+                                    4,
+                                    0,
+                                    14
+                                  ],
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "N18Tq",
+                                      "name": "Axis",
+                                      "fill": "$bo-muted",
+                                      "content": "Y",
+                                      "fontFamily": "$font-bo",
+                                      "fontSize": 13,
+                                      "fontWeight": "600"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "fmCY8",
+                                      "name": "Value",
+                                      "fill": "$bo-text",
+                                      "textGrowth": "fixed-width",
+                                      "width": "fill_container",
+                                      "content": "-812.77",
+                                      "fontFamily": "$font-bo",
+                                      "fontSize": 13,
+                                      "fontWeight": "500"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "F83cqN",
+                                      "name": "Stepper",
+                                      "layout": "vertical",
+                                      "gap": 2,
+                                      "padding": [
+                                        0,
+                                        6
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "icon",
+                                          "id": "n31mW",
+                                          "name": "Up",
+                                          "width": 14,
+                                          "height": 14,
+                                          "icon": "chevron-up",
+                                          "library": "lucide",
+                                          "fill": "$bo-muted"
+                                        },
+                                        {
+                                          "type": "icon",
+                                          "id": "jZJxu",
+                                          "name": "Down",
+                                          "width": 14,
+                                          "height": 14,
+                                          "icon": "chevron-down",
+                                          "library": "lucide",
+                                          "fill": "$bo-muted"
+                                        }
+                                      ]
+                                    }
+                                  ]
                                 }
                               ]
                             }
@@ -62905,39 +63142,153 @@
                         {
                           "type": "frame",
                           "id": "p3f4Y3",
-                          "x": 512,
+                          "x": 642,
                           "y": 12,
                           "name": "Open Map Button",
+                          "width": 34,
+                          "height": 34,
                           "fill": "#0B0908D9",
                           "cornerRadius": 9,
                           "stroke": "#F2ECE12E",
                           "strokeWidth": 1,
                           "gap": 8,
-                          "padding": [
-                            9,
-                            14
-                          ],
+                          "justifyContent": "center",
                           "alignItems": "center",
                           "children": [
                             {
                               "type": "icon",
                               "id": "mVSJ2",
                               "name": "Icon",
-                              "width": 14,
-                              "height": 14,
+                              "width": 15,
+                              "height": 15,
                               "icon": "maximize-2",
                               "library": "lucide",
                               "fill": "$bo-accent"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "B7s3Of",
+                          "x": 642,
+                          "y": 134,
+                          "name": "Zoom",
+                          "layout": "vertical",
+                          "gap": 6,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "FewhG",
+                              "name": "Zoom plus",
+                              "width": 34,
+                              "height": 34,
+                              "fill": "#0B0908D9",
+                              "cornerRadius": 9,
+                              "stroke": "#F2ECE12E",
+                              "strokeWidth": 1,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "g309o",
+                                  "name": "Icon",
+                                  "width": 15,
+                                  "height": 15,
+                                  "icon": "plus",
+                                  "library": "lucide",
+                                  "fill": "$bo-text"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "VQuC6",
+                              "name": "Zoom minus",
+                              "width": 34,
+                              "height": 34,
+                              "fill": "#0B0908D9",
+                              "cornerRadius": 9,
+                              "stroke": "#F2ECE12E",
+                              "strokeWidth": 1,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "ZrRvI",
+                                  "name": "Icon",
+                                  "width": 15,
+                                  "height": 15,
+                                  "icon": "minus",
+                                  "library": "lucide",
+                                  "fill": "$bo-text"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "ZiJ00",
+                              "name": "Center",
+                              "width": 34,
+                              "height": 34,
+                              "fill": "#0B0908D9",
+                              "cornerRadius": 9,
+                              "stroke": "#F2ECE12E",
+                              "strokeWidth": 1,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "AF7Nt",
+                                  "name": "Icon",
+                                  "width": 15,
+                                  "height": 15,
+                                  "icon": "locate-fixed",
+                                  "library": "lucide",
+                                  "fill": "$bo-text"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "nf2Ok",
+                          "x": 12,
+                          "y": 222,
+                          "name": "Zoom Hint",
+                          "fill": "#0B0908D9",
+                          "cornerRadius": 9,
+                          "stroke": "#F2ECE12E",
+                          "strokeWidth": 1,
+                          "gap": 6,
+                          "padding": [
+                            6,
+                            10
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "e3kety",
+                              "name": "Icon",
+                              "width": 13,
+                              "height": 13,
+                              "icon": "mouse",
+                              "library": "lucide",
+                              "fill": "$bo-muted"
                             },
                             {
                               "type": "text",
-                              "id": "bh78U",
+                              "id": "tSvWG",
                               "name": "Label",
                               "fill": "$bo-text",
-                              "content": "Ouvrir la carte",
+                              "content": "Ctrl + molette pour zoomer",
                               "fontFamily": "$font-bo",
-                              "fontSize": 12.5,
-                              "fontWeight": "600"
+                              "fontSize": 11.5,
+                              "fontWeight": "500"
                             }
                           ]
                         }
@@ -63343,7 +63694,7 @@
                       "id": "F0lzGb",
                       "name": "Hint",
                       "fill": "$bo-muted",
-                      "content": "Les coordonnées se saisissent depuis la carte.",
+                      "content": "Saisissez les coordonnées, ou placez le repère depuis la carte.",
                       "fontFamily": "$font-bo",
                       "fontSize": 12,
                       "fontWeight": "normal"
@@ -64401,6 +64752,7 @@
                       "id": "n8QVPL",
                       "name": "Row Localisation",
                       "width": "fill_container",
+                      "layout": "vertical",
                       "gap": 16,
                       "children": [
                         {
@@ -64427,6 +64779,16 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12,
                                   "fontWeight": "500"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "n19BC",
+                                  "name": "Req",
+                                  "fill": "$bo-accent",
+                                  "content": "*",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12,
+                                  "fontWeight": "600"
                                 }
                               ]
                             },
@@ -64475,60 +64837,200 @@
                         },
                         {
                           "type": "frame",
-                          "id": "vVUjj",
-                          "name": "Field Coordonnées GPS",
-                          "width": 356,
-                          "layout": "vertical",
-                          "gap": 7,
+                          "id": "lZAun",
+                          "name": "Row Coordonnées",
+                          "width": "fill_container",
+                          "gap": 16,
                           "children": [
                             {
-                              "type": "text",
-                              "id": "EthUN",
-                              "name": "Label",
-                              "fill": "$bo-muted",
-                              "content": "Coordonnées GPS",
-                              "fontFamily": "$font-bo",
-                              "fontSize": 12,
-                              "fontWeight": "500"
+                              "type": "frame",
+                              "id": "bBATu",
+                              "name": "Field X",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 7,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "x9DC5",
+                                  "name": "Label",
+                                  "fill": "$bo-muted",
+                                  "content": "Coordonnée X",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12,
+                                  "fontWeight": "500"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "wqEi7",
+                                  "name": "Input",
+                                  "width": "fill_container",
+                                  "height": 40,
+                                  "fill": "$bo-bg",
+                                  "cornerRadius": 10,
+                                  "stroke": "$bo-border",
+                                  "strokeWidth": 1,
+                                  "gap": 10,
+                                  "padding": [
+                                    0,
+                                    4,
+                                    0,
+                                    14
+                                  ],
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "BZ2d5",
+                                      "name": "Axis",
+                                      "fill": "$bo-muted",
+                                      "content": "X",
+                                      "fontFamily": "$font-bo",
+                                      "fontSize": 13,
+                                      "fontWeight": "600"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "fQX5k",
+                                      "name": "Value",
+                                      "fill": "$bo-text",
+                                      "textGrowth": "fixed-width",
+                                      "width": "fill_container",
+                                      "content": "-1265.42",
+                                      "fontFamily": "$font-bo",
+                                      "fontSize": 13,
+                                      "fontWeight": "500"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "DXX48",
+                                      "name": "Stepper",
+                                      "layout": "vertical",
+                                      "gap": 2,
+                                      "padding": [
+                                        0,
+                                        6
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "icon",
+                                          "id": "MWwzQ",
+                                          "name": "Up",
+                                          "width": 14,
+                                          "height": 14,
+                                          "icon": "chevron-up",
+                                          "library": "lucide",
+                                          "fill": "$bo-muted"
+                                        },
+                                        {
+                                          "type": "icon",
+                                          "id": "H0UerB",
+                                          "name": "Down",
+                                          "width": 14,
+                                          "height": 14,
+                                          "icon": "chevron-down",
+                                          "library": "lucide",
+                                          "fill": "$bo-muted"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
                             },
                             {
                               "type": "frame",
-                              "id": "R6h4ZX",
-                              "name": "Trigger",
+                              "id": "UYVRs",
+                              "name": "Field Y",
                               "width": "fill_container",
-                              "height": 40,
-                              "fill": "$bo-bg",
-                              "cornerRadius": 10,
-                              "stroke": "$bo-border",
-                              "strokeWidth": 1,
-                              "gap": 10,
-                              "padding": [
-                                0,
-                                12
-                              ],
-                              "alignItems": "center",
+                              "layout": "vertical",
+                              "gap": 7,
                               "children": [
                                 {
-                                  "type": "icon",
-                                  "id": "u86Zh",
-                                  "name": "Icon",
-                                  "width": 15,
-                                  "height": 15,
-                                  "icon": "map-pin",
-                                  "library": "lucide",
-                                  "fill": "$bo-accent"
+                                  "type": "text",
+                                  "id": "B7KKvA",
+                                  "name": "Label",
+                                  "fill": "$bo-muted",
+                                  "content": "Coordonnée Y",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12,
+                                  "fontWeight": "500"
                                 },
                                 {
-                                  "type": "text",
-                                  "id": "FzHja",
-                                  "name": "Value",
-                                  "fill": "$bo-text",
-                                  "textGrowth": "fixed-width",
+                                  "type": "frame",
+                                  "id": "aOasu",
+                                  "name": "Input",
                                   "width": "fill_container",
-                                  "content": "X -1265.42  ·  Y -812.77",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 13,
-                                  "fontWeight": "500"
+                                  "height": 40,
+                                  "fill": "$bo-bg",
+                                  "cornerRadius": 10,
+                                  "stroke": "$bo-border",
+                                  "strokeWidth": 1,
+                                  "gap": 10,
+                                  "padding": [
+                                    0,
+                                    4,
+                                    0,
+                                    14
+                                  ],
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "CakFe",
+                                      "name": "Axis",
+                                      "fill": "$bo-muted",
+                                      "content": "Y",
+                                      "fontFamily": "$font-bo",
+                                      "fontSize": 13,
+                                      "fontWeight": "600"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "kKJcg",
+                                      "name": "Value",
+                                      "fill": "$bo-text",
+                                      "textGrowth": "fixed-width",
+                                      "width": "fill_container",
+                                      "content": "-812.77",
+                                      "fontFamily": "$font-bo",
+                                      "fontSize": 13,
+                                      "fontWeight": "500"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "e3FUQ",
+                                      "name": "Stepper",
+                                      "layout": "vertical",
+                                      "gap": 2,
+                                      "padding": [
+                                        0,
+                                        6
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "icon",
+                                          "id": "FJRAl",
+                                          "name": "Up",
+                                          "width": 14,
+                                          "height": 14,
+                                          "icon": "chevron-up",
+                                          "library": "lucide",
+                                          "fill": "$bo-muted"
+                                        },
+                                        {
+                                          "type": "icon",
+                                          "id": "cnKLv",
+                                          "name": "Down",
+                                          "width": 14,
+                                          "height": 14,
+                                          "icon": "chevron-down",
+                                          "library": "lucide",
+                                          "fill": "$bo-muted"
+                                        }
+                                      ]
+                                    }
+                                  ]
                                 }
                               ]
                             }
@@ -64559,39 +65061,153 @@
                         {
                           "type": "frame",
                           "id": "YWUTi",
-                          "x": 512,
+                          "x": 642,
                           "y": 12,
                           "name": "Open Map Button",
+                          "width": 34,
+                          "height": 34,
                           "fill": "#0B0908D9",
                           "cornerRadius": 9,
                           "stroke": "#F2ECE12E",
                           "strokeWidth": 1,
                           "gap": 8,
-                          "padding": [
-                            9,
-                            14
-                          ],
+                          "justifyContent": "center",
                           "alignItems": "center",
                           "children": [
                             {
                               "type": "icon",
                               "id": "ARRwn",
                               "name": "Icon",
-                              "width": 14,
-                              "height": 14,
+                              "width": 15,
+                              "height": 15,
                               "icon": "maximize-2",
                               "library": "lucide",
                               "fill": "$bo-accent"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "v1Dqe",
+                          "x": 642,
+                          "y": 134,
+                          "name": "Zoom",
+                          "layout": "vertical",
+                          "gap": 6,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "OSYbJ",
+                              "name": "Zoom plus",
+                              "width": 34,
+                              "height": 34,
+                              "fill": "#0B0908D9",
+                              "cornerRadius": 9,
+                              "stroke": "#F2ECE12E",
+                              "strokeWidth": 1,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "NzwWC",
+                                  "name": "Icon",
+                                  "width": 15,
+                                  "height": 15,
+                                  "icon": "plus",
+                                  "library": "lucide",
+                                  "fill": "$bo-text"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "Q7tkH5",
+                              "name": "Zoom minus",
+                              "width": 34,
+                              "height": 34,
+                              "fill": "#0B0908D9",
+                              "cornerRadius": 9,
+                              "stroke": "#F2ECE12E",
+                              "strokeWidth": 1,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "GHJUx",
+                                  "name": "Icon",
+                                  "width": 15,
+                                  "height": 15,
+                                  "icon": "minus",
+                                  "library": "lucide",
+                                  "fill": "$bo-text"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "e8Mry",
+                              "name": "Center",
+                              "width": 34,
+                              "height": 34,
+                              "fill": "#0B0908D9",
+                              "cornerRadius": 9,
+                              "stroke": "#F2ECE12E",
+                              "strokeWidth": 1,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "O0Ynb",
+                                  "name": "Icon",
+                                  "width": 15,
+                                  "height": 15,
+                                  "icon": "locate-fixed",
+                                  "library": "lucide",
+                                  "fill": "$bo-text"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "i3ltY",
+                          "x": 12,
+                          "y": 222,
+                          "name": "Zoom Hint",
+                          "fill": "#0B0908D9",
+                          "cornerRadius": 9,
+                          "stroke": "#F2ECE12E",
+                          "strokeWidth": 1,
+                          "gap": 6,
+                          "padding": [
+                            6,
+                            10
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "fZqKS",
+                              "name": "Icon",
+                              "width": 13,
+                              "height": 13,
+                              "icon": "mouse",
+                              "library": "lucide",
+                              "fill": "$bo-muted"
                             },
                             {
                               "type": "text",
-                              "id": "dyUpE",
+                              "id": "Y8AhX",
                               "name": "Label",
                               "fill": "$bo-text",
-                              "content": "Ouvrir la carte",
+                              "content": "Ctrl + molette pour zoomer",
                               "fontFamily": "$font-bo",
-                              "fontSize": 12.5,
-                              "fontWeight": "600"
+                              "fontSize": 11.5,
+                              "fontWeight": "500"
                             }
                           ]
                         }
@@ -64997,7 +65613,7 @@
                       "id": "EKaQ6",
                       "name": "Hint",
                       "fill": "$bo-muted",
-                      "content": "Les coordonnées se saisissent depuis la carte.",
+                      "content": "Saisissez les coordonnées, ou placez le repère depuis la carte.",
                       "fontFamily": "$font-bo",
                       "fontSize": 12,
                       "fontWeight": "normal"
@@ -65292,6 +65908,31 @@
                                   "width": 15,
                                   "height": 15,
                                   "icon": "minus",
+                                  "library": "lucide",
+                                  "fill": "$bo-text"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "Cx9xd",
+                              "name": "Center",
+                              "width": 34,
+                              "height": 34,
+                              "fill": "#0B0908D9",
+                              "cornerRadius": 9,
+                              "stroke": "#F2ECE12E",
+                              "strokeWidth": 1,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "Yw0rU",
+                                  "name": "Icon",
+                                  "width": 15,
+                                  "height": 15,
+                                  "icon": "locate-fixed",
                                   "library": "lucide",
                                   "fill": "$bo-text"
                                 }

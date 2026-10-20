@@ -39,8 +39,10 @@ Tout le contenu (UI, code métier, commits, docs) est en **français**.
   `ModalProvider` (la fenêtre unique de l'app) sont regroupés dans `components/providers.tsx`,
   monté par `app/layout.tsx`.
 - **Uppy 6** pour les uploads (`@uppy/core`, `@uppy/react`, `@uppy/dashboard`,
-  `@uppy/aws-s3`, `@uppy/image-editor` pour le recadrage 3:4 des photos), envoi direct
+  `@uppy/aws-s3`, `@uppy/xhr-upload` pour l'envoi par le serveur (`POST /api/v1/upload`), `@uppy/image-editor` pour le recadrage 3:4 des photos), envoi direct
   vers S3 par URL pré-signée. Doc : https://uppy.io/docs/.
+- **Leaflet 1.9 + react-leaflet 5** pour la carte de Los Santos : composant unique
+  `GtaMap` (`components/shared/Map/`), repères en coordonnées du jeu — cf. `decisions/carte.md`.
 - **AWS SDK v3** (`@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`) côté serveur pour
   signer les uploads et gérer les objets. MinIO en local, compatible S3 en prod.
 - **Zod 4** pour les DTO des features et la validation de l'environnement (`core/env.ts`).
@@ -127,7 +129,7 @@ Les règles détaillées vivent dans `.claude/rules/` et priment sur ce fichier 
 |---|---|
 | `app/` | routes et UI des pages (`convention-code.md`) ; routes API `app/api/v1/` (`convention-api.md`) ; les server actions existantes (« Mon profil ») restent, les nouvelles ressources passent par les routes API |
 | `features/` | **toute la logique métier**, côté serveur (`convention-code-metier.md`) — l'app n'importe que `@/features/<feature>/services` |
-| `components/` | `ui/` = shadcn · `shared/` = composants réutilisables dans plusieurs contextes (`Inputs/`, `Modals/`…) · providers |
+| `components/` | `ui/` = shadcn · `shared/` = composants réutilisables dans plusieurs contextes (`Inputs/`, `Modals/`, `Icons/`…) ; tout spinner de chargement est `LoaderSpinner` (`shared/Icons/`), jamais `Loader2Icon` · providers |
 | `lib/` | infrastructure technique transverse (`utils`, `query-client`, `auth`, `auth-client`, `errors`, `routes`, `query-string`, `http-error-message`, `toaster`) |
 | `constants/` | textes de l'interface par entité (`CLIENT` : toasts `success` / `error`, libellés `button`), jamais en dur dans un composant ou un hook (`convention-requetes.md`) |
 | `core/` | configuration transverse : `env.ts` (variables validées), `params.ts` (pagination, tri, `Paginated<T>`), `page-and-routes.ts` (registre `APP_PAGES` des pages), `http/` (classes d'erreurs et statuts HTTP, importables par les features) |
@@ -280,7 +282,24 @@ via URL signée ou publique selon que le bien est publié.
   page `/clients` en cartes (BO V4, trame `ntHuv`) et fiche `/clients/[id]` (vue bento, trame `G5XW7D`)
   branchées sur l'**API réelle** (ajout, modification, suppression en base ; contrats et documents
   encore fictifs ; mock via `NEXT_PUBLIC_USE_CLIENTS_MOCK=true`) — cf. `decisions/clients.md` et
-  `maquette/decisions/bo-clients.md`.
+  `maquette/decisions/bo-clients.md`. Features `property-types` (types de biens, seedés par
+  `pnpm db:seed`) et `property-categories` en place côté serveur : tables, services CRUD, routes
+  API ; pas encore de page ni de hooks — cf. `decisions/types-et-categories-de-biens.md`. Même
+  chose pour `transaction-types` (types de transaction, seedés ; valeurs à fournir) — cf.
+  `decisions/types-de-transaction.md`. Tables `properties` et `property_photos` (migration `0008`),
+  features `properties` et `property-photos` (CRUD, liste filtrée, ordre — la première photo est la couverture —, restauration sous
+  30 jours) et leurs routes API en place ; le formulaire d'ajout de bien (ses quatre étapes sont faites, la dernière, les photos, avec Uppy et Swapy : `decisions/photos-formulaire.md`) appelle l'**API réelle** (les mocks de `properties/mocks/` ne servent qu'aux tests, aucune variable d'environnement ne les active) ; il envoie ses photos au clic sur « Publier le bien » (fenêtre d'attente sans
+  fermeture, une requête par photo, id du média rendu par la route), puis crée le bien en une requête ; la modification d'un bien pose de même sa liste entière de photos (`PATCH /property/[id]` avec `photos`, une transaction côté `property-photos`, adresses signées à la lecture) — cf.
+  `decisions/photos-formulaire.md`, `decisions/table-properties.md` et `decisions/photos-des-biens.md`. Le service
+  S3 (`features/storage` : `put`, `putMany`, `remove`, `removeMany`, `exists`, `existsMany`, `presign`, `clear`, `delete` du bucket, testé sur MinIO) est en
+  place, sans route — cf. `decisions/stockage-s3.md`. La feature `medias` (`create`, `getById`,
+  `getByKey`, `delete`, `deleteMany`, `deleteByKey`, `deleteManyByKeys`, `deleteWithFileByKey`,
+  `deleteManyWithFilesByKeys`) est en place, sans route ; la route d'envoi l'appelle (`create` après `putMany`,
+  pour les seuls fichiers écrits) — cf. `decisions/medias.md`. La route
+  `POST /api/v1/upload/pictures?prefix=photos` (multipart, un ou plusieurs fichiers ; `prefix` = une valeur de
+  `S3_STORAGE_PREFIXES`, `core/storage.ts`) envoie les photos directement sur S3 par `putMany` et rend
+  `{ success, fail }` avec les clés `photos/{timestamp}.{ext}` ; le circuit par le disque de la feature
+  `uploads` (`chunk/`) n'est plus appelé par la route — cf. `decisions/reception-des-fichiers.md`.
 - `.env` a été versionné par le passé : ses secrets sont dans l'historique git et
   doivent être changés si le dépôt a été poussé.
 - Pas encore implémentés : journal d'audit, règle « dernier Admin » (à poser avec les

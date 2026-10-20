@@ -1,8 +1,8 @@
 "use client"
 
-import { Loader2Icon } from "lucide-react"
 import { Controller } from "react-hook-form"
 
+import LoaderSpinner from "@/components/shared/Icons/LoaderSpinner"
 import { InputField } from "@/components/shared/Inputs/input-field"
 import { LUX_FIELD, LUX_RADIO } from "@/components/shared/Inputs/lux-field"
 import { RadioGroupField } from "@/components/shared/Inputs/radio-group-field"
@@ -119,7 +119,7 @@ export function ClientForm({
           disabled={isSubmitDisabled}
           className="h-10 rounded-md px-5 font-semibold"
         >
-          {isPending ? <Loader2Icon className="animate-spin" /> : null}
+          {isPending ? <LoaderSpinner /> : null}
           {isPending
             ? CLIENT.button.saving
             : client

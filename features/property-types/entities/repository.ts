@@ -1,0 +1,43 @@
+import type {
+  PropertyTypesSqlInfer,
+  PropertyTypesSqlInsert,
+} from "@/db/schemas"
+
+import type { ListPropertyTypesQuery } from "../dto/schema"
+
+// Champs modifiables d'un type, tous facultatifs (modification partielle).
+export type PropertyTypesSqlUpdate = Partial<
+  Pick<PropertyTypesSqlInsert, "name" | "position" | "isVisible">
+>
+
+// Les types supprimés (suppression douce) ne sont jamais renvoyés, sauf par `hasAny`.
+export interface IPropertyTypesReadRepository {
+  findById(id: string): Promise<PropertyTypesSqlInfer | null>
+  // Casse ignorée, comme l'unicité du nom en base.
+  findByName(name: string): Promise<PropertyTypesSqlInfer | null>
+  // Une page filtrée et triée, et le nombre total de lignes qui correspondent aux filtres.
+  findPage(
+    query: ListPropertyTypesQuery
+  ): Promise<{ rows: PropertyTypesSqlInfer[]; total: number }>
+  // La plus grande position des types non supprimés ; 0 s'il n'y en a aucun.
+  lastPosition(): Promise<number>
+  // La table contient au moins une ligne, **suppression douce comprise** : le seed ne
+  // remplit qu'une table jamais remplie, jamais une table que l'on a vidée exprès.
+  hasAny(): Promise<boolean>
+}
+
+export interface IPropertyTypesWriteRepository {
+  create(data: PropertyTypesSqlInsert): Promise<PropertyTypesSqlInfer>
+  // Une seule requête.
+  createMany(data: PropertyTypesSqlInsert[]): Promise<PropertyTypesSqlInfer[]>
+  // null si le type n'existe pas (ou plus).
+  update(
+    id: string,
+    data: PropertyTypesSqlUpdate
+  ): Promise<PropertyTypesSqlInfer | null>
+  // Suppression douce. false si le type n'existe pas (ou plus).
+  delete(id: string): Promise<boolean>
+  // Suppression douce. Renvoie les ids réellement supprimés : un identifiant inconnu ou déjà
+  // supprimé n'y figure pas.
+  deleteMany(ids: string[]): Promise<string[]>
+}

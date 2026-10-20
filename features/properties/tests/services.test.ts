@@ -1,0 +1,867 @@
+// @vitest-environment node
+import { beforeEach, describe, expect, test, vi } from "vitest"
+
+import { BadRequest, Conflict, NotFound } from "@/core/http/http-errors"
+import type { PropertiesSqlInfer } from "@/db/schemas"
+import { AccountsServicesImpl } from "@/features/accounts/services"
+import { PropertyCategoriesServicesImpl } from "@/features/property-categories/services"
+import type { PropertyPhoto } from "@/features/property-photos/dto/schema"
+import { PropertyPhotosServicesImpl } from "@/features/property-photos/services"
+import { PropertyTypesServicesImpl } from "@/features/property-types/services"
+import {
+  ForbiddenError,
+  UnauthenticatedError,
+  ValidationError,
+} from "@/lib/errors"
+
+import type { CreatePropertyDto } from "../dto/schema"
+import { PropertiesReadRepositoriesImpl } from "../repositories/read"
+import { PropertiesWriteRepositoriesImpl } from "../repositories/write"
+import { PropertiesServicesImpl } from "../services"
+
+vi.mock("@/features/accounts/services", () => ({
+  AccountsServicesImpl: { requirePermission: vi.fn() },
+}))
+vi.mock("@/features/property-types/services", () => ({
+  PropertyTypesServicesImpl: { getById: vi.fn() },
+}))
+vi.mock("@/features/property-categories/services", () => ({
+  PropertyCategoriesServicesImpl: { getById: vi.fn() },
+}))
+vi.mock("@/features/property-photos/services", () => ({
+  PropertyPhotosServicesImpl: {
+    list: vi.fn(),
+    listMany: vi.fn(),
+    attach: vi.fn(),
+    replace: vi.fn(),
+  },
+}))
+vi.mock("../repositories/read", () => ({
+  PropertiesReadRepositoriesImpl: { findById: vi.fn(), findPage: vi.fn() },
+}))
+vi.mock("../repositories/write", () => ({
+  PropertiesWriteRepositoriesImpl: {
+    create: vi.fn(),
+    update: vi.fn(),
+    delete: vi.fn(),
+    deleteMany: vi.fn(),
+  },
+}))
+
+const accounts = vi.mocked(AccountsServicesImpl)
+const types = vi.mocked(PropertyTypesServicesImpl)
+const categories = vi.mocked(PropertyCategoriesServicesImpl)
+const photosService = vi.mocked(PropertyPhotosServicesImpl)
+const read = vi.mocked(PropertiesReadRepositoriesImpl)
+const write = vi.mocked(PropertiesWriteRepositoriesImpl)
+
+const MAP_VIEW = {
+  x: -1265.42,
+  y: -812.77,
+  center: [-1266.28861003861, -811.585365853658] as [number, number],
+  zoom: 5,
+}
+
+const row: PropertiesSqlInfer = {
+  id: "property-id",
+  name: "Villa Vespucci Beach",
+  typeId: "type-id",
+  categoryId: "category-id",
+  tagline: "Villa pieds dans l'eau",
+  description: "Grande terrasse.",
+  isFurnished: true,
+  chestType: "chest",
+  chestCapacity: 250,
+  address: "4 Vespucci Boulevard, Del Perro",
+  mapView: MAP_VIEW,
+  commercialMode: "both",
+  rentalPrice: 250,
+  salePrice: 30000,
+  isOnline: true,
+  isAvailable: true,
+  createdAt: new Date("2026-10-01T10:00:00Z"),
+  updatedAt: new Date("2026-10-02T09:00:00Z"),
+  deletedAt: null,
+}
+
+const photos: PropertyPhoto[] = [
+  { id: "media-1", name: "facade.jpg", position: 1 },
+  { id: "media-2", name: "salon.jpg", position: 2 },
+]
+
+// Le bien tel que le service le rend : les champs de la ligne, ses photos, sans `deletedAt`.
+const property = {
+  id: "property-id",
+  name: "Villa Vespucci Beach",
+  typeId: "type-id",
+  categoryId: "category-id",
+  tagline: "Villa pieds dans l'eau",
+  description: "Grande terrasse.",
+  isFurnished: true,
+  chestType: "chest",
+  chestCapacity: 250,
+  address: "4 Vespucci Boulevard, Del Perro",
+  mapView: MAP_VIEW,
+  commercialMode: "both",
+  rentalPrice: 250,
+  salePrice: 30000,
+  isOnline: true,
+  isAvailable: true,
+  photos,
+  createdAt: row.createdAt,
+  updatedAt: row.updatedAt,
+}
+
+const CREATE: CreatePropertyDto = {
+  name: "Villa Vespucci Beach",
+  typeId: "type-id",
+  categoryId: "category-id",
+  tagline: "Villa pieds dans l'eau",
+  address: "4 Vespucci Boulevard, Del Perro",
+  commercialMode: "both",
+  rentalPrice: 250,
+  salePrice: 30000,
+  photos: [{ id: "media-1" }, { id: "media-2" }],
+}
+
+// Ce que la création écrit en base : les champs du bien, défauts posés, sans photos ni couverture.
+const CREATE_ROW = {
+  name: "Villa Vespucci Beach",
+  typeId: "type-id",
+  categoryId: "category-id",
+  tagline: "Villa pieds dans l'eau",
+  description: "",
+  isFurnished: false,
+  chestType: "none",
+  chestCapacity: 0,
+  address: "4 Vespucci Boulevard, Del Perro",
+  mapView: null,
+  commercialMode: "both",
+  rentalPrice: 250,
+  salePrice: 30000,
+  isOnline: true,
+  isAvailable: true,
+}
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  accounts.requirePermission.mockResolvedValue({} as never)
+  types.getById.mockResolvedValue({} as never)
+  categories.getById.mockResolvedValue({} as never)
+  photosService.list.mockResolvedValue(photos)
+  photosService.listMany.mockResolvedValue({ "property-id": photos })
+  photosService.attach.mockResolvedValue(photos)
+  photosService.replace.mockResolvedValue(photos)
+})
+
+// Chaque méthode refuse avant de lire, d'écrire ou même de valider l'entrée.
+describe.each([
+  [
+    "getById",
+    "property:read",
+    () => PropertiesServicesImpl.getById("property-id"),
+  ],
+  ["collections", "property:read", () => PropertiesServicesImpl.collections()],
+  ["create", "property:create", () => PropertiesServicesImpl.create(CREATE)],
+  [
+    "update",
+    "property:update",
+    () => PropertiesServicesImpl.update("property-id", { isOnline: false }),
+  ],
+  [
+    "delete",
+    "property:delete",
+    () => PropertiesServicesImpl.delete("property-id"),
+  ],
+  [
+    "deleteMany",
+    "property:delete",
+    () => PropertiesServicesImpl.deleteMany({ ids: ["property-id"] }),
+  ],
+] as const)("%s : contrôle d'accès", (_name, permission, call) => {
+  test(`exige ${permission}`, async () => {
+    await call().catch(() => undefined)
+    expect(accounts.requirePermission).toHaveBeenCalledWith(permission)
+  })
+
+  test("ForbiddenError sans la permission : ni lecture, ni écriture, ni photos", async () => {
+    accounts.requirePermission.mockRejectedValue(new ForbiddenError(permission))
+    await expect(call()).rejects.toBeInstanceOf(ForbiddenError)
+    for (const method of [
+      ...Object.values(read),
+      ...Object.values(write),
+      ...Object.values(photosService),
+      types.getById,
+      categories.getById,
+    ]) {
+      expect(method).not.toHaveBeenCalled()
+    }
+  })
+
+  test("UnauthenticatedError sans session", async () => {
+    accounts.requirePermission.mockRejectedValue(new UnauthenticatedError())
+    await expect(call()).rejects.toBeInstanceOf(UnauthenticatedError)
+  })
+})
+
+describe("getById", () => {
+  test("renvoie le bien avec ses photos", async () => {
+    read.findById.mockResolvedValue(row)
+    expect(await PropertiesServicesImpl.getById("property-id")).toEqual(
+      property
+    )
+    expect(read.findById).toHaveBeenCalledWith("property-id")
+    expect(photosService.list).toHaveBeenCalledWith("property-id")
+  })
+
+  test("un bien sans repère revient avec `mapView` nul", async () => {
+    read.findById.mockResolvedValue({ ...row, mapView: null })
+    expect((await PropertiesServicesImpl.getById("property-id")).mapView).toBe(
+      null
+    )
+  })
+
+  test("NotFound si le bien n'existe pas ou est supprimé : pas de lecture des photos", async () => {
+    read.findById.mockResolvedValue(null)
+    await expect(PropertiesServicesImpl.getById("nope")).rejects.toBeInstanceOf(
+      NotFound
+    )
+    expect(photosService.list).not.toHaveBeenCalled()
+  })
+
+  test("ValidationError sur un identifiant vide : aucune lecture", async () => {
+    await expect(PropertiesServicesImpl.getById(" ")).rejects.toBeInstanceOf(
+      ValidationError
+    )
+    expect(read.findById).not.toHaveBeenCalled()
+  })
+})
+
+describe("collections", () => {
+  test("sans argument : première page, défauts transmis au repository", async () => {
+    read.findPage.mockResolvedValue({ rows: [row], total: 1 })
+    const page = await PropertiesServicesImpl.collections()
+    expect(read.findPage).toHaveBeenCalledWith({
+      page: 1,
+      pageSize: 25,
+      orderDirection: "desc",
+      orderBy: "createdAt",
+      search: "",
+    })
+    expect(page).toEqual({
+      items: [property],
+      total: 1,
+      page: 1,
+      pageSize: 25,
+      pageCount: 1,
+    })
+  })
+
+  test("les photos de toute la page se lisent en une seule fois", async () => {
+    const other = { ...row, id: "other-id" }
+    read.findPage.mockResolvedValue({ rows: [row, other], total: 2 })
+    photosService.listMany.mockResolvedValue({ "property-id": photos })
+
+    const page = await PropertiesServicesImpl.collections()
+
+    expect(photosService.listMany).toHaveBeenCalledTimes(1)
+    expect(photosService.listMany).toHaveBeenCalledWith([
+      "property-id",
+      "other-id",
+    ])
+    // Un bien sans photo a une liste vide.
+    expect(page.items.map((item) => item.photos.length)).toEqual([2, 0])
+  })
+
+  test("transmet la recherche, les filtres et le tri, convertis depuis la query string", async () => {
+    read.findPage.mockResolvedValue({ rows: [], total: 41 })
+    const page = await PropertiesServicesImpl.collections({
+      search: " vespucci ",
+      typeId: "type-id",
+      categoryId: "category-id",
+      commercialMode: "sale",
+      isOnline: "true",
+      isAvailable: "false",
+      orderBy: "salePrice",
+      orderDirection: "asc",
+      page: "2",
+      pageSize: "20",
+    })
+    expect(read.findPage).toHaveBeenCalledWith({
+      search: "vespucci",
+      typeId: "type-id",
+      categoryId: "category-id",
+      commercialMode: "sale",
+      isOnline: true,
+      isAvailable: false,
+      orderBy: "salePrice",
+      orderDirection: "asc",
+      page: 2,
+      pageSize: 20,
+    })
+    expect(page).toMatchObject({ total: 41, page: 2, pageCount: 3 })
+  })
+
+  test("ValidationError sur une colonne de tri, un mode ou un filtre inconnus : aucune lecture", async () => {
+    for (const query of [
+      { orderBy: "deletedAt" },
+      { commercialMode: "gift" },
+      { isOnline: "peut-être" },
+      { pageSize: "1000" },
+    ]) {
+      await expect(
+        PropertiesServicesImpl.collections(query as never)
+      ).rejects.toBeInstanceOf(ValidationError)
+    }
+    expect(read.findPage).not.toHaveBeenCalled()
+  })
+})
+
+describe("create", () => {
+  test("écrit le bien sans ses photos, puis attache leurs médias dans l'ordre (la première est la couverture), et rend le bien avec elles", async () => {
+    write.create.mockResolvedValue(row)
+
+    const created = await PropertiesServicesImpl.create(CREATE)
+
+    expect(write.create).toHaveBeenCalledWith(CREATE_ROW)
+    expect(photosService.attach).toHaveBeenCalledWith("property-id", {
+      mediaIds: ["media-1", "media-2"],
+    })
+    expect(created).toEqual(property)
+  })
+
+  test("vérifie le type et la catégorie par leurs services, avant d'écrire", async () => {
+    write.create.mockResolvedValue(row)
+    read.findById.mockResolvedValue(row)
+
+    await PropertiesServicesImpl.create(CREATE)
+
+    expect(types.getById).toHaveBeenCalledWith("type-id")
+    expect(categories.getById).toHaveBeenCalledWith("category-id")
+  })
+
+  test("un type inconnu est une erreur de saisie (BadRequest), pas un 404 : aucune écriture", async () => {
+    types.getById.mockRejectedValue(new NotFound("Type de bien introuvable."))
+    await expect(PropertiesServicesImpl.create(CREATE)).rejects.toMatchObject({
+      constructor: BadRequest,
+      message: "Type de propriété introuvable.",
+    })
+    expect(write.create).not.toHaveBeenCalled()
+  })
+
+  test("une catégorie inconnue est une erreur de saisie (BadRequest) : aucune écriture", async () => {
+    categories.getById.mockRejectedValue(new NotFound("introuvable"))
+    await expect(PropertiesServicesImpl.create(CREATE)).rejects.toMatchObject({
+      constructor: BadRequest,
+      message: "Catégorie de bien introuvable.",
+    })
+    expect(write.create).not.toHaveBeenCalled()
+  })
+
+  test("un refus d'accès aux types n'est pas pris pour une saisie erronée", async () => {
+    types.getById.mockRejectedValue(new ForbiddenError("property-type:read"))
+    await expect(PropertiesServicesImpl.create(CREATE)).rejects.toBeInstanceOf(
+      ForbiddenError
+    )
+    expect(write.create).not.toHaveBeenCalled()
+  })
+
+  test("si les photos ne s'ajoutent pas, le bien créé n'est pas gardé et l'erreur remonte", async () => {
+    write.create.mockResolvedValue(row)
+    write.delete.mockResolvedValue(true)
+    photosService.attach.mockRejectedValue(new BadRequest("média inconnu"))
+
+    await expect(PropertiesServicesImpl.create(CREATE)).rejects.toBeInstanceOf(
+      BadRequest
+    )
+    expect(write.delete).toHaveBeenCalledWith("property-id")
+  })
+
+  test("sans le droit de modifier (photos) : le bien n'est pas gardé non plus", async () => {
+    write.create.mockResolvedValue(row)
+    write.delete.mockResolvedValue(true)
+    photosService.attach.mockRejectedValue(
+      new ForbiddenError("property:update")
+    )
+
+    await expect(PropertiesServicesImpl.create(CREATE)).rejects.toBeInstanceOf(
+      ForbiddenError
+    )
+    expect(write.delete).toHaveBeenCalledWith("property-id")
+  })
+
+  test("le prix d'un mode non choisi part à 0, la capacité sans coffre aussi", async () => {
+    write.create.mockResolvedValue(row)
+    read.findById.mockResolvedValue(row)
+
+    await PropertiesServicesImpl.create({
+      ...CREATE,
+      commercialMode: "sale",
+      rentalPrice: 250,
+      chestType: "onRequest",
+      chestCapacity: 500,
+    })
+
+    expect(write.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        commercialMode: "sale",
+        rentalPrice: 0,
+        salePrice: 30000,
+        chestType: "onRequest",
+        chestCapacity: 0,
+      })
+    )
+  })
+
+  test("le repère et la vue de la carte sont écrits tels quels, sans arrondi", async () => {
+    write.create.mockResolvedValue(row)
+    read.findById.mockResolvedValue(row)
+
+    await PropertiesServicesImpl.create({ ...CREATE, mapView: MAP_VIEW })
+
+    expect(write.create).toHaveBeenCalledWith(
+      expect.objectContaining({ mapView: MAP_VIEW })
+    )
+  })
+
+  test("ValidationError sans photo : ni lecture ni écriture", async () => {
+    for (const dto of [
+      { ...CREATE, photos: [] },
+      { ...CREATE, name: "" },
+      { ...CREATE, commercialMode: "sale" as const, salePrice: null },
+    ]) {
+      await expect(PropertiesServicesImpl.create(dto)).rejects.toBeInstanceOf(
+        ValidationError
+      )
+    }
+    expect(types.getById).not.toHaveBeenCalled()
+    expect(write.create).not.toHaveBeenCalled()
+    expect(photosService.attach).not.toHaveBeenCalled()
+  })
+})
+
+describe("update", () => {
+  test("applique la modification au bien entier et l'écrit en entier", async () => {
+    read.findById.mockResolvedValue(row)
+    write.update.mockResolvedValue({ ...row, isAvailable: false })
+
+    const updated = await PropertiesServicesImpl.update("property-id", {
+      isAvailable: false,
+    })
+
+    expect(write.update).toHaveBeenCalledWith(
+      "property-id",
+      expect.objectContaining({
+        name: "Villa Vespucci Beach",
+        chestCapacity: 250,
+        mapView: MAP_VIEW,
+        rentalPrice: 250,
+        salePrice: 30000,
+        isAvailable: false,
+      })
+    )
+    expect(updated.isAvailable).toBe(false)
+    expect(updated.photos).toEqual(photos)
+  })
+
+  test("passer en « vente » remet le loyer à 0", async () => {
+    read.findById.mockResolvedValue(row)
+    write.update.mockResolvedValue(row)
+
+    await PropertiesServicesImpl.update("property-id", {
+      commercialMode: "sale",
+    })
+
+    expect(write.update).toHaveBeenCalledWith(
+      "property-id",
+      expect.objectContaining({
+        commercialMode: "sale",
+        rentalPrice: 0,
+        salePrice: 30000,
+      })
+    )
+  })
+
+  test("revenir à « location et vente » exige le prix qui était à 0 : ValidationError, aucune écriture", async () => {
+    read.findById.mockResolvedValue({
+      ...row,
+      commercialMode: "sale",
+      rentalPrice: 0,
+    })
+
+    await expect(
+      PropertiesServicesImpl.update("property-id", { commercialMode: "both" })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(write.update).not.toHaveBeenCalled()
+
+    write.update.mockResolvedValue(row)
+    await PropertiesServicesImpl.update("property-id", {
+      commercialMode: "both",
+      rentalPrice: 120,
+    })
+    expect(write.update).toHaveBeenCalledWith(
+      "property-id",
+      expect.objectContaining({ rentalPrice: 120, salePrice: 30000 })
+    )
+  })
+
+  test("« avec coffre » sans capacité est refusé ; sans coffre, la capacité repart à 0", async () => {
+    read.findById.mockResolvedValue({
+      ...row,
+      chestType: "none",
+      chestCapacity: 0,
+    })
+    await expect(
+      PropertiesServicesImpl.update("property-id", { chestType: "chest" })
+    ).rejects.toBeInstanceOf(ValidationError)
+
+    read.findById.mockResolvedValue(row)
+    write.update.mockResolvedValue(row)
+    await PropertiesServicesImpl.update("property-id", { chestType: "none" })
+    expect(write.update).toHaveBeenCalledWith(
+      "property-id",
+      expect.objectContaining({ chestType: "none", chestCapacity: 0 })
+    )
+  })
+
+  test("le repère se retire avec `mapView: null`", async () => {
+    read.findById.mockResolvedValue(row)
+    write.update.mockResolvedValue({ ...row, mapView: null })
+
+    await PropertiesServicesImpl.update("property-id", { mapView: null })
+
+    expect(write.update).toHaveBeenCalledWith(
+      "property-id",
+      expect.objectContaining({ mapView: null })
+    )
+  })
+
+  test("un type ou une catégorie inchangés ne sont pas revérifiés ; changés, ils le sont", async () => {
+    read.findById.mockResolvedValue(row)
+    write.update.mockResolvedValue(row)
+
+    await PropertiesServicesImpl.update("property-id", { name: "Autre nom" })
+    expect(types.getById).not.toHaveBeenCalled()
+    expect(categories.getById).not.toHaveBeenCalled()
+
+    await PropertiesServicesImpl.update("property-id", {
+      typeId: "other-type",
+    })
+    expect(types.getById).toHaveBeenCalledWith("other-type")
+    expect(categories.getById).not.toHaveBeenCalled()
+  })
+
+  test("un nouveau type ou une nouvelle catégorie inconnus : BadRequest, aucune écriture", async () => {
+    read.findById.mockResolvedValue(row)
+    types.getById.mockRejectedValue(new NotFound("introuvable"))
+    await expect(
+      PropertiesServicesImpl.update("property-id", { typeId: "inconnu" })
+    ).rejects.toBeInstanceOf(BadRequest)
+
+    categories.getById.mockRejectedValue(new NotFound("introuvable"))
+    await expect(
+      PropertiesServicesImpl.update("property-id", { categoryId: "inconnue" })
+    ).rejects.toBeInstanceOf(BadRequest)
+    expect(write.update).not.toHaveBeenCalled()
+  })
+
+  test("mettre en ligne un bien sans photo : Conflict, aucune écriture", async () => {
+    read.findById.mockResolvedValue({ ...row, isOnline: false })
+    photosService.list.mockResolvedValue([])
+    await expect(
+      PropertiesServicesImpl.update("property-id", { isOnline: true })
+    ).rejects.toBeInstanceOf(Conflict)
+    expect(write.update).not.toHaveBeenCalled()
+  })
+
+  test("mettre en ligne un bien qui a une couverture passe ; le mettre hors ligne n'exige rien", async () => {
+    read.findById.mockResolvedValue({ ...row, isOnline: false })
+    write.update.mockResolvedValue(row)
+    await PropertiesServicesImpl.update("property-id", { isOnline: true })
+    expect(write.update).toHaveBeenCalledTimes(1)
+
+    photosService.list.mockResolvedValue([])
+    read.findById.mockResolvedValue(row)
+    write.update.mockResolvedValue({ ...row, isOnline: false })
+    await PropertiesServicesImpl.update("property-id", { isOnline: false })
+    expect(write.update).toHaveBeenCalledTimes(2)
+  })
+
+  test("NotFound si le bien n'existe pas ou est supprimé", async () => {
+    read.findById.mockResolvedValue(null)
+    await expect(
+      PropertiesServicesImpl.update("nope", { name: "X" })
+    ).rejects.toBeInstanceOf(NotFound)
+    expect(write.update).not.toHaveBeenCalled()
+  })
+
+  test("NotFound si le bien disparaît entre la lecture et l'écriture", async () => {
+    read.findById.mockResolvedValue(row)
+    write.update.mockResolvedValue(null)
+    await expect(
+      PropertiesServicesImpl.update("property-id", { name: "X" })
+    ).rejects.toBeInstanceOf(NotFound)
+  })
+
+  test("ValidationError sur une modification vide, un identifiant vide ou un champ invalide : aucune lecture", async () => {
+    for (const [id, dto] of [
+      ["property-id", {}],
+      [" ", { name: "X" }],
+      ["property-id", { tagline: "a".repeat(51) }],
+      ["property-id", { name: "" }],
+    ] as const) {
+      await expect(
+        PropertiesServicesImpl.update(id, dto)
+      ).rejects.toBeInstanceOf(ValidationError)
+    }
+    expect(read.findById).not.toHaveBeenCalled()
+    expect(write.update).not.toHaveBeenCalled()
+  })
+
+  test("sans `photos`, les photos ne bougent pas : aucune écriture côté photos", async () => {
+    read.findById.mockResolvedValue(row)
+    write.update.mockResolvedValue(row)
+
+    const updated = await PropertiesServicesImpl.update("property-id", {
+      name: "Autre nom",
+    })
+
+    expect(photosService.replace).not.toHaveBeenCalled()
+    expect(updated.photos).toEqual(photos)
+  })
+
+  test("avec `photos`, la liste entière est posée par la feature des photos, dans l'ordre, et le bien rend ces photos", async () => {
+    const posed: PropertyPhoto[] = [
+      { id: "media-2", name: "salon.jpg", position: 1 },
+      { id: "media-9", name: "cuisine.jpg", position: 2 },
+    ]
+    read.findById.mockResolvedValue(row)
+    write.update.mockResolvedValue(row)
+    photosService.replace.mockResolvedValue(posed)
+
+    const updated = await PropertiesServicesImpl.update("property-id", {
+      name: "Autre nom",
+      // L'aperçu et le nom ne partent pas à la feature des photos : seuls les ids.
+      photos: [
+        { id: "media-2", name: "salon.jpg", url: "https://signed.test/x" },
+        { id: "media-9" },
+      ],
+    })
+
+    expect(photosService.replace).toHaveBeenCalledWith("property-id", {
+      mediaIds: ["media-2", "media-9"],
+    })
+    expect(write.update.mock.calls[0][1]).not.toHaveProperty("photos")
+    expect(updated.photos).toEqual(posed)
+  })
+
+  test("`photos` seul est une modification : les photos changent, le bien est réécrit tel quel", async () => {
+    read.findById.mockResolvedValue(row)
+    write.update.mockResolvedValue(row)
+
+    await PropertiesServicesImpl.update("property-id", {
+      photos: [{ id: "media-1" }],
+    })
+
+    expect(photosService.replace).toHaveBeenCalledTimes(1)
+    expect(write.update).toHaveBeenCalledWith(
+      "property-id",
+      expect.objectContaining({ name: "Villa Vespucci Beach" })
+    )
+  })
+
+  test("les photos se posent avant le reste : si elles sont refusées (média inconnu), le bien n'est pas modifié", async () => {
+    read.findById.mockResolvedValue(row)
+    photosService.replace.mockRejectedValue(new BadRequest("Média inconnu."))
+
+    await expect(
+      PropertiesServicesImpl.update("property-id", {
+        name: "Autre nom",
+        photos: [{ id: "media-9" }],
+      })
+    ).rejects.toBeInstanceOf(BadRequest)
+    expect(write.update).not.toHaveBeenCalled()
+  })
+
+  test("une donnée du bien invalide est refusée avant de toucher aux photos", async () => {
+    read.findById.mockResolvedValue(row)
+    await expect(
+      PropertiesServicesImpl.update("property-id", {
+        chestType: "chest",
+        chestCapacity: null,
+        photos: [{ id: "media-9" }],
+      })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(photosService.replace).not.toHaveBeenCalled()
+    expect(write.update).not.toHaveBeenCalled()
+  })
+
+  test("mettre en ligne un bien sans photo mais en envoyant des photos passe : on compte celles qu'on envoie", async () => {
+    read.findById.mockResolvedValue({ ...row, isOnline: false })
+    photosService.list.mockResolvedValue([])
+    write.update.mockResolvedValue(row)
+
+    await PropertiesServicesImpl.update("property-id", {
+      isOnline: true,
+      photos: [{ id: "media-1" }],
+    })
+
+    expect(photosService.replace).toHaveBeenCalledTimes(1)
+    expect(write.update).toHaveBeenCalledTimes(1)
+  })
+
+  test("ValidationError : `photos` vide. Ni lecture, ni écriture", async () => {
+    await expect(
+      PropertiesServicesImpl.update("property-id", { photos: [] })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(read.findById).not.toHaveBeenCalled()
+    expect(photosService.replace).not.toHaveBeenCalled()
+  })
+})
+
+describe("delete", () => {
+  test("supprime le bien", async () => {
+    write.delete.mockResolvedValue(true)
+    await expect(
+      PropertiesServicesImpl.delete("property-id")
+    ).resolves.toBeUndefined()
+    expect(write.delete).toHaveBeenCalledWith("property-id")
+  })
+
+  test("NotFound si le bien n'existe pas ou est déjà supprimé", async () => {
+    write.delete.mockResolvedValue(false)
+    await expect(PropertiesServicesImpl.delete("nope")).rejects.toBeInstanceOf(
+      NotFound
+    )
+  })
+
+  test("ValidationError sur un identifiant vide : aucune écriture", async () => {
+    await expect(PropertiesServicesImpl.delete("")).rejects.toBeInstanceOf(
+      ValidationError
+    )
+    expect(write.delete).not.toHaveBeenCalled()
+  })
+})
+
+describe("deleteMany", () => {
+  test("résultat bien par bien : les supprimés en success, les autres en fail avec leur raison", async () => {
+    write.deleteMany.mockResolvedValue(["a", "b"])
+    expect(
+      await PropertiesServicesImpl.deleteMany({ ids: ["a", "inconnu", "b"] })
+    ).toEqual({
+      success: ["a", "b"],
+      fail: [{ id: "inconnu", reason: "Bien introuvable." }],
+    })
+  })
+
+  test("un identifiant coché deux fois ne compte qu'une fois", async () => {
+    write.deleteMany.mockResolvedValue(["a"])
+    await PropertiesServicesImpl.deleteMany({ ids: ["a", "a"] })
+    expect(write.deleteMany).toHaveBeenCalledWith(["a"])
+  })
+
+  test("tout est en échec si rien n'a été supprimé : la réponse reste un résultat, pas une erreur", async () => {
+    write.deleteMany.mockResolvedValue([])
+    expect(await PropertiesServicesImpl.deleteMany({ ids: ["x"] })).toEqual({
+      success: [],
+      fail: [{ id: "x", reason: "Bien introuvable." }],
+    })
+  })
+
+  test("ValidationError sans identifiant ou avec trop d'identifiants : aucune écriture", async () => {
+    await expect(
+      PropertiesServicesImpl.deleteMany({ ids: [] })
+    ).rejects.toBeInstanceOf(ValidationError)
+    await expect(
+      PropertiesServicesImpl.deleteMany({
+        ids: Array.from({ length: 101 }, (_, index) => `id-${index}`),
+      })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(write.deleteMany).not.toHaveBeenCalled()
+  })
+})
+
+describe("catégorie facultative", () => {
+  test("create sans catégorie : le bien s'écrit avec `categoryId` nul, et aucune catégorie n'est vérifiée", async () => {
+    const { categoryId: _category, ...withoutCategory } = CREATE
+    write.create.mockResolvedValue({ ...row, categoryId: null })
+
+    const created = await PropertiesServicesImpl.create(withoutCategory)
+
+    expect(categories.getById).not.toHaveBeenCalled()
+    expect(types.getById).toHaveBeenCalledTimes(1)
+    expect(write.create).toHaveBeenCalledWith(
+      expect.objectContaining({ categoryId: null })
+    )
+    expect(created.categoryId).toBeNull()
+  })
+
+  test("create avec une catégorie vide ou nulle : même résultat, sans vérification", async () => {
+    write.create.mockResolvedValue({ ...row, categoryId: null })
+
+    for (const categoryId of ["", "  ", null]) {
+      await PropertiesServicesImpl.create({ ...CREATE, categoryId })
+    }
+
+    expect(categories.getById).not.toHaveBeenCalled()
+    expect(write.create).toHaveBeenCalledTimes(3)
+    for (const [data] of write.create.mock.calls) {
+      expect(data.categoryId).toBeNull()
+    }
+  })
+
+  test("create avec une catégorie renseignée la vérifie toujours", async () => {
+    write.create.mockResolvedValue(row)
+    await PropertiesServicesImpl.create(CREATE)
+    expect(categories.getById).toHaveBeenCalledWith("category-id")
+  })
+
+  test("un bien sans catégorie se lit tel quel : `categoryId` nul", async () => {
+    read.findById.mockResolvedValue({ ...row, categoryId: null })
+    expect(
+      (await PropertiesServicesImpl.getById("property-id")).categoryId
+    ).toBeNull()
+  })
+
+  test("update avec `categoryId: null` (ou vide) retire la catégorie sans la vérifier", async () => {
+    read.findById.mockResolvedValue(row)
+    write.update.mockResolvedValue({ ...row, categoryId: null })
+
+    for (const categoryId of [null, ""]) {
+      await PropertiesServicesImpl.update("property-id", { categoryId })
+    }
+
+    expect(categories.getById).not.toHaveBeenCalled()
+    for (const [, data] of write.update.mock.calls) {
+      expect(data.categoryId).toBeNull()
+    }
+  })
+
+  test("update sans `categoryId` garde la catégorie du bien, y compris l'absence de catégorie", async () => {
+    read.findById.mockResolvedValue(row)
+    write.update.mockResolvedValue(row)
+    await PropertiesServicesImpl.update("property-id", { isAvailable: false })
+    expect(write.update.mock.calls[0][1].categoryId).toBe("category-id")
+
+    read.findById.mockResolvedValue({ ...row, categoryId: null })
+    write.update.mockResolvedValue({ ...row, categoryId: null })
+    await PropertiesServicesImpl.update("property-id", { isAvailable: false })
+    expect(write.update.mock.calls[1][1].categoryId).toBeNull()
+    expect(categories.getById).not.toHaveBeenCalled()
+  })
+
+  test("update donne une catégorie à un bien qui n'en avait pas : elle est vérifiée, et refusée si inconnue", async () => {
+    read.findById.mockResolvedValue({ ...row, categoryId: null })
+    write.update.mockResolvedValue(row)
+
+    await PropertiesServicesImpl.update("property-id", {
+      categoryId: "category-id",
+    })
+    expect(categories.getById).toHaveBeenCalledWith("category-id")
+
+    categories.getById.mockRejectedValue(new NotFound("Catégorie introuvable."))
+    await expect(
+      PropertiesServicesImpl.update("property-id", { categoryId: "inconnue" })
+    ).rejects.toBeInstanceOf(BadRequest)
+  })
+})

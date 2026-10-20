@@ -1,7 +1,8 @@
 "use client"
 
-import { KeyRoundIcon, Loader2Icon } from "lucide-react"
+import { KeyRoundIcon } from "lucide-react"
 
+import LoaderSpinner from "@/components/shared/Icons/LoaderSpinner"
 import { InputPassword } from "@/components/shared/Inputs/input-password"
 import { LUX_FIELD } from "@/components/shared/Inputs/lux-field"
 import { ServerErrorAlert } from "@/components/shared/Inputs/server-error-alert"
@@ -61,7 +62,7 @@ export function ChangePasswordForm({
           disabled={isSubmitting}
           className={GOLD_OUTLINE_BUTTON}
         >
-          {isSubmitting && <Loader2Icon className="animate-spin" />}
+          {isSubmitting && <LoaderSpinner />}
           {isSubmitting ? "Modification…" : "Changer le mot de passe"}
         </Button>
       </form>
