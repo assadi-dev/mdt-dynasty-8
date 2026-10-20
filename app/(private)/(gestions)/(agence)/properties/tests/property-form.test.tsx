@@ -235,7 +235,8 @@ describe("création : l'étape 1 « Le bien »", () => {
     expect(
       screen.getByText("Choisissez un type de propriété.")
     ).toBeInTheDocument()
-    expect(screen.getByText("Choisissez une catégorie.")).toBeInTheDocument()
+    // La catégorie est facultative : aucune erreur sous elle.
+    expect(screen.queryByText("Choisissez une catégorie.")).toBeNull()
     expect(
       screen.getByText("Saisissez l'accroche du bien.")
     ).toBeInTheDocument()
@@ -325,16 +326,14 @@ describe("création : l'étape 1 « Le bien »", () => {
     )
   })
 
-  test("sans catégorie, « Continuer » est refusé et signale la catégorie", async () => {
+  test("sans catégorie, « Continuer » passe à l'étape 2 : la catégorie est facultative", async () => {
     setup()
     await fillStepOne({ category: false })
 
     await next()
 
-    expect(
-      await screen.findByText("Choisissez une catégorie.")
-    ).toBeInTheDocument()
-    expect(currentStep()).toBe("Le bien")
+    await waitFor(() => expect(currentStep()).toBe("Adresse et localisation"))
+    expect(screen.queryByText("Choisissez une catégorie.")).toBeNull()
   })
 
   test("« Avec coffre » sans capacité bloque l'étape et signale la capacité", async () => {

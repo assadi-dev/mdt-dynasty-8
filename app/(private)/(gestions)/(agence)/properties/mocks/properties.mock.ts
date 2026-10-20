@@ -20,6 +20,7 @@ import {
   mockCategoryId,
   mockTypeId,
   PropertyOptionsMock,
+  USE_PROPERTY_OPTIONS_MOCK,
 } from "./property-options.mock"
 
 // SIMULATION des biens, pour travailler sans base et pour les tests : ni table, ni service, ni
@@ -223,18 +224,22 @@ function findIndexOrThrow(id: string) {
   return index
 }
 
-// Comme le service le fera : un type ou une catégorie inconnus sont refusés (400), pas ignorés.
+// Comme le service le fera : un type ou une catégorie inconnus sont refusés (400), pas ignorés. Seulement
+// avec les listes simulées : quand le formulaire lit les vraies listes de la base, le mock des biens ne
+// connaît pas leurs ids et ne peut pas les juger.
 function checkReferences({
   typeId,
   categoryId,
 }: {
   typeId: string
-  categoryId: string
+  categoryId: string | null
 }) {
+  if (!USE_PROPERTY_OPTIONS_MOCK) return
   if (!PropertyOptionsMock.hasType(typeId)) {
     throw new BadRequest("Type de propriété introuvable.")
   }
-  if (!PropertyOptionsMock.hasCategory(categoryId)) {
+  // La catégorie est facultative : sans elle, rien à vérifier.
+  if (categoryId !== null && !PropertyOptionsMock.hasCategory(categoryId)) {
     throw new BadRequest("Catégorie de bien introuvable.")
   }
 }

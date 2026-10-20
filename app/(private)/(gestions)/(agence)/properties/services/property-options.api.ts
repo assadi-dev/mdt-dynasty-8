@@ -9,13 +9,16 @@ import {
 } from "@/features/property-types/dto/schema"
 import { toQueryString } from "@/lib/query-string"
 
-import { USE_PROPERTIES_MOCK } from "../mocks/properties.mock"
-import { PropertyOptionsMock } from "../mocks/property-options.mock"
+import {
+  PropertyOptionsMock,
+  USE_PROPERTY_OPTIONS_MOCK,
+} from "../mocks/property-options.mock"
 
-// Les listes de choix du formulaire d'un bien (types de propriété, catégories). Contrairement aux
-// biens, leurs routes existent (`app/api/v1/(property-types)`, `(property-categories)`) : seul le
-// drapeau des biens les ramène sur le mock, pour qu'un éditeur en simulation n'ait pas besoin de
-// base.
+// Les listes de choix du formulaire d'un bien (types de propriété, catégories). Leurs routes existent
+// (`app/api/v1/(property-types)`, `(property-categories)`) : le formulaire lit les vraies listes de la base,
+// même quand les biens eux-mêmes sont encore simulés (`USE_PROPERTIES_MOCK`). Elles demandent une session et
+// les droits `property-type:read` / `property-category:read`. Seul le drapeau des listes
+// (`USE_PROPERTY_OPTIONS_MOCK`) les ramène sur le mock.
 const TYPES_URL = "/api/v1/property-types"
 const CATEGORIES_URL = "/api/v1/property-categories"
 
@@ -23,7 +26,7 @@ export const fetchPropertyTypeCollectionApi = async (
   query: ListPropertyTypesDto = {},
   signal?: AbortSignal
 ) => {
-  if (USE_PROPERTIES_MOCK) return PropertyOptionsMock.listTypes(query)
+  if (USE_PROPERTY_OPTIONS_MOCK) return PropertyOptionsMock.listTypes(query)
   const queryString = toQueryString(query)
   const response = await fetch(
     queryString ? `${TYPES_URL}?${queryString}` : TYPES_URL,
@@ -37,7 +40,9 @@ export const fetchPropertyCategoryCollectionApi = async (
   query: ListPropertyCategoriesDto = {},
   signal?: AbortSignal
 ) => {
-  if (USE_PROPERTIES_MOCK) return PropertyOptionsMock.listCategories(query)
+  if (USE_PROPERTY_OPTIONS_MOCK) {
+    return PropertyOptionsMock.listCategories(query)
+  }
   const queryString = toQueryString(query)
   const response = await fetch(
     queryString ? `${CATEGORIES_URL}?${queryString}` : CATEGORIES_URL,

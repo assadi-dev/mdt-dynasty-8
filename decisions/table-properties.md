@@ -10,7 +10,7 @@ Table, migrations, features et routes API en place ; le formulaire reste sur le 
 |---|---|---|
 | `id` | `text` (UUID), clé primaire | |
 | `name` | `text` non nul | **pas unique**, doublons acceptés |
-| `typeId`, `categoryId` | `text` non nuls, clés étrangères vers `property_types` / `property_categories` (`restrict`) | index sur chacun (règle « type utilisé par un bien ») |
+| `typeId`, `categoryId` | `typeId` `text` non nul ; `categoryId` `text` **nullable** (un bien peut n'avoir aucune catégorie, migration `0010`). Clés étrangères vers `property_types` / `property_categories` (`restrict`) | index sur chacun (règle « type utilisé par un bien ») |
 | `tagline` | `varchar(50)` non nul | l'accroche (50 caractères au plus) |
 | `description` | `text` non nul, `''` par défaut | |
 | `isFurnished` | `boolean`, `false` par défaut | |
@@ -49,7 +49,7 @@ Aucun `check` pour le repère : `mapView` est complet ou nul.
 - **Enum + capacité** : trois états explicites et lisibles dans la base, un `check` qui interdit « sur demande, 500 kg » ou « avec coffre, 0 kg ». Un booléen nullable ferait porter un sens métier au `NULL`.
 - **Mode stocké en plus des zéros** : le 0 dit « non concerné », le mode dit pourquoi. Le `check` les tient d'accord.
 - **`mapView` en `jsonb`, repère compris** : tout ce que dit la carte (où est le bien, comment elle est cadrée) s'écrit et se lit d'un bloc ; objet complet ou colonne nulle, donc plus de règle à contrôler. Contrepartie : pas de colonnes typées ni de `check` sur les coordonnées (la validation reste celle de Zod). **Une recherche « biens proches de… » reste possible** : distance euclidienne sur `(map_view->>'x')::float8` et `(map_view->>'y')::float8` (la carte est plane, en coordonnées du jeu) ; vérifié sur une base de test. À cette échelle un parcours complet suffit. Si la table grossit : un index d'expression `gist` sur `point(x, y)` (opérateur `<->` pour les plus proches, sans PostGIS), ou deux colonnes générées (`generatedAlwaysAs`) lues dans le `jsonb`, ajoutées plus tard par une migration sans toucher au code de l'app. Il faut viser `x` et `y` (le repère), pas `center`.
-- **`restrict` sur le type et la catégorie** : ils ne se suppriment qu'en douce, et un `set null` est impossible sur une colonne non nulle.
+- **`restrict` sur le type et la catégorie** : ils ne se suppriment qu'en douce. Le type est non nul (un `set null` y est impossible) ; la catégorie accepte `NULL` depuis le 20/10/2026, mais garde `restrict` : une suppression réelle resterait refusée plutôt que de retirer en silence la catégorie des biens.
 - **Suppression douce des photos sur 30 jours, nom non unique** : raisons non consignées.
 
 ## Règles
@@ -60,7 +60,7 @@ Aucun `check` pour le repère : `mapView` est complet ou nul.
 - **Coffre** : une capacité sans « avec coffre » part à 0 ; « avec coffre » exige une capacité supérieure à 0.
 - **Modification partielle** : le service reconstitue le bien entier, applique les champs envoyés, et **revalide l'ensemble** (changer de mode remet l'autre prix à 0, repasser en « location et vente » exige le prix qui était à 0). Les photos (donc la couverture) ne passent pas par là.
 - **Création avec photos** : le bien est écrit, puis ses photos attachées par la feature `property-photos` ; si cet ajout échoue, **le bien créé est supprimé en douce** (pas de bien sans ses photos). Créer avec des photos demande donc `property:create` **et** `property:update` (les photos se gèrent avec les droits du bien).
-- **Type et catégorie** : un id inconnu dans le corps est une erreur de saisie (400), pas un 404. La vérification passe par les services de ces features (donc `property-type:read` et `property-category:read`).
+- **Type et catégorie** : un id inconnu dans le corps est une erreur de saisie (400), pas un 404. La catégorie est facultative : sans elle (`null`, `""` ou absente), rien n'est vérifié et le bien s'écrit avec `category_id` nul ; en modification, absente elle ne change pas, `null` ou `""` la retire. La vérification passe par les services de ces features (donc `property-type:read` et `property-category:read`).
 - **Pas de `Conflict` sur le nom** : un double envoi accidentel du formulaire créerait deux biens identiques ; le bouton est verrouillé pendant l'envoi.
 - **Mise en ligne et disponibilité** sont indépendantes (aucune ne force l'autre).
 

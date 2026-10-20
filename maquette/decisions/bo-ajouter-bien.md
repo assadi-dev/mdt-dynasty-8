@@ -181,8 +181,9 @@ Pas encore dessinés dans `ldTRd` :
 
 ## Ajouts à la maquette (demandés le 18/10/2026)
 
-- **Catégorie de bien** (étape 1, Identité) : un champ absent de la maquette, **obligatoire** comme le
-  type, sous « Nom du bien ». Ce que la maquette appelle « Type de propriété » est le **type** (`property_types`), la
+- **Catégorie de bien** (étape 1, Identité) : un champ absent de la maquette, **facultatif** (demandé
+  obligatoire le 18/10/2026, rendu facultatif le 20/10/2026 : un bien peut n'avoir aucune catégorie, une croix
+  efface le choix), sous « Nom du bien ». Ce que la maquette appelle « Type de propriété » est le **type** (`property_types`), la
   catégorie est un second axe (`property_categories`).
 - **Type de propriété et catégorie sont des combobox** (champ de saisie qui filtre la liste), pas des
   listes déroulantes simples comme le dessine la maquette (chevron seul). Le champ reste de la même

@@ -57,9 +57,10 @@ export const properties = pgTable(
     typeId: text("type_id")
       .notNull()
       .references(() => propertyTypes.id, { onDelete: "restrict" }),
-    categoryId: text("category_id")
-      .notNull()
-      .references(() => propertyCategories.id, { onDelete: "restrict" }),
+    // Facultative : un bien peut n'avoir aucune catégorie (`null`). Quand il en a une, même règle que le type.
+    categoryId: text("category_id").references(() => propertyCategories.id, {
+      onDelete: "restrict",
+    }),
     // L'accroche : la phrase courte qui résume le bien (50 caractères au plus).
     tagline: varchar("tagline", { length: 50 }).notNull(),
     description: text("description").notNull().default(""),

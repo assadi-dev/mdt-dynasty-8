@@ -19,6 +19,13 @@ import { ValidationError } from "@/lib/errors"
 // `pnpm db:seed` crée ; aucune valeur de départ n'est connue pour les catégories
 // (`decisions/types-et-categories-de-biens.md`) : les trois ci-dessous sont inventées.
 
+// Les routes des types et des catégories existent : la voie réseau (les vraies listes de la base) est le
+// comportement par défaut, quel que soit le drapeau des biens (`USE_PROPERTIES_MOCK`). Le mock sert aux
+// tests, qui n'ont pas de serveur, et à `NEXT_PUBLIC_USE_PROPERTY_OPTIONS_MOCK=true` (un éditeur sans base).
+export const USE_PROPERTY_OPTIONS_MOCK =
+  process.env.NODE_ENV === "test" ||
+  process.env.NEXT_PUBLIC_USE_PROPERTY_OPTIONS_MOCK === "true"
+
 const DAY_MS = 24 * 60 * 60 * 1000
 
 // Dans l'ordre d'affichage de la V1 : leur rang est leur `position`.

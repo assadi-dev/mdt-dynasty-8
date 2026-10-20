@@ -105,7 +105,7 @@ function CapacityStrip({ control }: { control: Control<CreatePropertyDto> }) {
 // L'étape 1, « Le bien » (maquette `hGZ7c`) : l'identité (nom, type de propriété, catégorie,
 // accroche et son compteur), les caractéristiques (meublé, coffre de stockage et sa capacité) et la description,
 // rédigée en ligne. Les champs obligatoires portent l'astérisque or ; leurs erreurs s'affichent
-// sous eux quand « Continuer » valide l'étape.
+// sous eux quand « Continuer » valide l'étape. La catégorie est facultative.
 export function PropertyStepProperty({
   control,
   typeOptions,
@@ -143,7 +143,7 @@ export function PropertyStepProperty({
           required
           {...BO_COMBOBOX}
         />
-        {/* Ajoutée à la demande, absente de la maquette : obligatoire comme le type. */}
+        {/* Ajoutée à la demande, absente de la maquette : facultative (sans astérisque), une croix efface le choix. */}
         <ComboboxField
           control={control}
           name="categoryId"
@@ -152,7 +152,7 @@ export function PropertyStepProperty({
           emptyText={PROPERTY.form.optionsEmpty}
           options={categoryOptions}
           disabled={isOptionsPending}
-          required
+          clearable
           {...BO_COMBOBOX}
         />
       </div>

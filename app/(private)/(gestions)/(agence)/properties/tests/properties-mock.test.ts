@@ -115,13 +115,19 @@ describe("PropertiesMock", () => {
     ).rejects.toBeInstanceOf(BadRequest)
   })
 
-  test("create : la catégorie est obligatoire, et une catégorie inconnue est refusée", async () => {
-    await expect(
-      PropertiesMock.create({ ...NEW_PROPERTY, categoryId: "" })
-    ).rejects.toBeInstanceOf(ValidationError)
+  test("create : la catégorie est facultative, mais une catégorie inconnue est refusée", async () => {
     await expect(
       PropertiesMock.create({ ...NEW_PROPERTY, categoryId: "inconnue" })
     ).rejects.toBeInstanceOf(BadRequest)
+
+    // Vide, nulle ou absente : le bien n'a pas de catégorie.
+    for (const categoryId of ["", null, undefined]) {
+      const created = await PropertiesMock.create({
+        ...NEW_PROPERTY,
+        categoryId,
+      })
+      expect(created.categoryId).toBeNull()
+    }
 
     const created = await PropertiesMock.create({
       ...NEW_PROPERTY,
@@ -130,7 +136,7 @@ describe("PropertiesMock", () => {
     expect(created.categoryId).toBe(mockCategoryId(1))
   })
 
-  test("update peut changer la catégorie, refuse de la vider et refuse une catégorie inconnue", async () => {
+  test("update peut changer ou retirer la catégorie, et refuse une catégorie inconnue", async () => {
     expect((await PropertiesMock.get(VILLA)).categoryId).toBe(mockCategoryId(2))
 
     expect(
@@ -138,11 +144,24 @@ describe("PropertiesMock", () => {
         .categoryId
     ).toBe(mockCategoryId(0))
     await expect(
-      PropertiesMock.update(VILLA, { categoryId: "" })
-    ).rejects.toBeInstanceOf(ValidationError)
-    await expect(
       PropertiesMock.update(VILLA, { categoryId: "inconnue" })
     ).rejects.toBeInstanceOf(BadRequest)
+
+    // Retirée : `""` ou `null`.
+    expect(
+      (await PropertiesMock.update(VILLA, { categoryId: "" })).categoryId
+    ).toBeNull()
+    await PropertiesMock.update(VILLA, { categoryId: mockCategoryId(1) })
+    expect(
+      (await PropertiesMock.update(VILLA, { categoryId: null })).categoryId
+    ).toBeNull()
+  })
+
+  test("update sans `categoryId` ne touche pas à la catégorie", async () => {
+    const before = (await PropertiesMock.get(VILLA)).categoryId
+    expect(
+      (await PropertiesMock.update(VILLA, { isAvailable: false })).categoryId
+    ).toBe(before)
   })
 
   test("update ne change que les champs envoyés et date la modification", async () => {

@@ -50,6 +50,8 @@ export function toFormValues({
 }: Property): CreatePropertyDto {
   return {
     ...fields,
+    // Pas de catégorie : le champ est vide (`""`), pas `null`.
+    categoryId: fields.categoryId ?? "",
     chestCapacity: fields.chestCapacity || null,
     rentalPrice: fields.rentalPrice || null,
     salePrice: fields.salePrice || null,

@@ -71,6 +71,13 @@
       "when": 1792395723002,
       "tag": "0009_drop_property_cover",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1792530892430,
+      "tag": "0010_properties_category_optional",
+      "breakpoints": true
     }
   ]
 }

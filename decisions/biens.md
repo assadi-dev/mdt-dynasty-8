@@ -55,15 +55,18 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes, étapes 1 
   option), `BO_*` dans `bo-field.ts` (champs de 40 px sur `lux-ink`) ; `InputField` gagne `required`,
   `hint` et `labelAddon`, `SelectField` gagne `required`, `SwitchField` et l'interrupteur shadcn une
   taille `lg` (44 × 26, celle de la maquette).
-- **Type de propriété et catégorie : deux combobox obligatoires** (décision du 18/10/2026). La
-  **catégorie** (`property_categories`) est un champ **ajouté à la demande, absent de la maquette** ;
-  comme le type, elle est obligatoire (« Choisissez une catégorie. ») et sans croix pour la vider. Ce
+- **Type de propriété (obligatoire) et catégorie (facultative) : deux combobox** (décision du 18/10/2026,
+  **catégorie rendue facultative le 20/10/2026**). La **catégorie** (`property_categories`) est un champ
+  **ajouté à la demande, absent de la maquette** ; un bien peut n'en avoir aucune : sans astérisque, sans
+  erreur, et une croix efface le choix. Vide, elle est `""` dans le formulaire et **`null` en base**
+  (`properties.category_id` accepte `NULL`, migration `0010_properties_category_optional`) ; le type, lui,
+  reste obligatoire et sans croix. Ce
   sont des `ComboboxField` : on tape pour filtrer la liste (sans tenir compte de la casse ni des
   accents), « Aucun résultat » si rien ne correspond. La liste « Avant publication » (« Nom, type et
-  accroche ») attend donc aussi la catégorie. Elle est posée sur la ligne du dessous, sous le nom, dans la même grille à deux
+  accroche ») n'attend donc pas la catégorie. Elle est posée sur la ligne du dessous, sous le nom, dans la même grille à deux
   colonnes (la maquette n'a que Nom / Type sur cette ligne).
 - **Modèle de données** (`features/properties/dto/schema.ts`, relevé de la spec de la maquette) : nom,
-  type de propriété (`property_types`), catégorie (`property_categories`, obligatoire), accroche (50 caractères
+  type de propriété (`property_types`), catégorie (`property_categories`, **facultative**, `null` sans catégorie), accroche (50 caractères
   au plus), meublé, coffre (`none | onRequest | chest` + capacité en kg), description, adresse,
   repère, centre et zoom de la carte dans un seul objet `mapView` (`{ x, y, center, zoom }`, facultatif :
   `null` sans repère), mode de commercialisation
@@ -80,8 +83,14 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes, étapes 1 
   comportement par défaut**, et `NEXT_PUBLIC_USE_PROPERTIES_MOCK=false` envoie les appels aux routes, photos
   comprises (elles partent d'abord, au clic sur « Publier le bien » : `photos-formulaire.md`). Le
   mock imite le service : mêmes schémas de validation, photos avec rang (la première est la couverture), la modification
-  pose la liste de photos envoyée (comme l'API) et laisse les photos telles quelles quand elle est absente. C'est l'inverse de `clients`, dont la voie réseau est branchée. La liste
-  des types suit le même drapeau (sa route existe).
+  pose la liste de photos envoyée (comme l'API) et laisse les photos telles quelles quand elle est absente. C'est l'inverse de `clients`, dont la voie réseau est branchée. **Les listes « Type de propriété » et
+  « Catégorie » ne suivent plus ce drapeau** (20/10/2026) : le formulaire lit toujours les **vraies données de la
+  base** (`GET /api/v1/property-types` et `property-categories`, sessions et droits `property-type:read` /
+  `property-category:read` requis). Seuls les tests et `NEXT_PUBLIC_USE_PROPERTY_OPTIONS_MOCK=true` les ramènent
+  sur des données fictives. Avec les biens simulés et les vraies listes, le mock des biens ne vérifie plus les
+  ids de type et de catégorie (il ne connaît pas ceux de la base) ; ses biens de départ gardent leurs ids
+  fictifs, donc leur type s'affiche vide en modification : pour une édition cohérente, passer aussi
+  `NEXT_PUBLIC_USE_PROPERTIES_MOCK=false`.
 - **RBAC** : ressource `property` (`read | create | update | delete`) ajoutée au catalogue,
   **proposition non validée**. Sans `property:create` (ou `property:update`), l'éditeur renvoie vers
   la liste ; « Supprimer » (en modification, hors maquette) est masqué sans `property:delete`.

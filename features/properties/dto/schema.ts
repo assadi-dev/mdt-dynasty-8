@@ -58,6 +58,14 @@ export const hasRentalPrice = (mode: PropertyCommercialMode | undefined) =>
 export const hasSalePrice = (mode: PropertyCommercialMode | undefined) =>
   mode !== "rental"
 
+// La catégorie est facultative : un champ vide du formulaire est `""` (ou `null`), et un bien sans catégorie
+// l'enregistre à `null`. Ce n'est pas un champ « optionnel » de Zod (`undefined` ne passe pas par la
+// transformation) : en modification partielle, une catégorie absente de la requête reste telle quelle, alors
+// que `null` ou `""` la retire. À la création, absente = `null` (`.default(null)`, plus bas).
+const categoryField = z
+  .union([z.string().trim(), z.null()])
+  .transform((value) => value || null)
+
 function textField(missing: string, max: number) {
   return z
     .string()
@@ -169,9 +177,9 @@ const propertyFields = {
   // Étape 1 : le bien.
   name: textField("Saisissez le nom du bien.", PROPERTY_NAME_MAX_LENGTH),
   typeId: z.string().trim().min(1, "Choisissez un type de propriété."),
-  // Une catégorie de bien (`property_categories`), obligatoire. Absente de la maquette, ajoutée à la
-  // demande (`decisions/biens.md`).
-  categoryId: z.string().trim().min(1, "Choisissez une catégorie."),
+  // Une catégorie de bien (`property_categories`), facultative. Absente de la maquette, ajoutée à la demande
+  // (`decisions/biens.md`).
+  categoryId: categoryField,
   tagline: textField(
     "Saisissez l'accroche du bien.",
     PROPERTY_TAGLINE_MAX_LENGTH
@@ -287,6 +295,7 @@ const photosField = z
 const propertyObject = z.object({
   ...propertyFields,
   description: propertyFields.description.default(""),
+  categoryId: propertyFields.categoryId.default(null),
   isFurnished: propertyFields.isFurnished.default(false),
   chestType: propertyFields.chestType.default("none"),
   chestCapacity: propertyFields.chestCapacity.default(null),

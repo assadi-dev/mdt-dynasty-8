@@ -126,18 +126,14 @@ describe("PropertyStepProperty : les champs", () => {
     ).toEqual(["Identité", "Caractéristiques", "Description"])
   })
 
-  test("nom, type, catégorie et accroche sont obligatoires : astérisque et `aria-required`", () => {
+  test("nom, type et accroche sont obligatoires : astérisque et `aria-required` ; la catégorie est facultative", () => {
     render(<Harness />)
 
-    for (const field of [
-      nameField(),
-      typeField(),
-      categoryField(),
-      summaryField(),
-    ]) {
+    for (const field of [nameField(), typeField(), summaryField()]) {
       expect(field).toHaveAttribute("aria-required", "true")
     }
-    expect(screen.getAllByText("*")).toHaveLength(4)
+    expect(categoryField()).not.toHaveAttribute("aria-required", "true")
+    expect(screen.getAllByText("*")).toHaveLength(3)
   })
 
   test("les champs partent vides pour un nouveau bien", () => {
@@ -260,14 +256,29 @@ describe("PropertyStepProperty : les combobox (type de propriété, catégorie)"
     expect(categoryField()).toHaveValue("Commercial")
   })
 
-  test("le type et la catégorie sont obligatoires : pas de croix pour les vider", () => {
+  test("le type est obligatoire (pas de croix pour le vider), la catégorie facultative : une croix l'efface", () => {
     render(
       <Harness values={{ typeId: "type-garage", categoryId: "cat-prestige" }} />
     )
 
+    // Une seule croix : celle de la catégorie.
     expect(
       document.querySelectorAll('[data-slot="combobox-clear"]')
-    ).toHaveLength(0)
+    ).toHaveLength(1)
+  })
+
+  test("effacer la catégorie remet le champ vide, sans erreur", async () => {
+    render(
+      <Harness values={{ typeId: "type-garage", categoryId: "cat-prestige" }} />
+    )
+    expect(categoryField()).toHaveValue("Prestige")
+
+    fireEvent.click(
+      document.querySelector('[data-slot="combobox-clear"]') as HTMLElement
+    )
+
+    await waitFor(() => expect(categoryField()).toHaveValue(""))
+    expect(categoryField()).not.toHaveAttribute("aria-invalid", "true")
   })
 })
 
@@ -366,7 +377,7 @@ describe("PropertyStepProperty : le coffre de stockage", () => {
 })
 
 describe("PropertyStepProperty : la validation de l'étape", () => {
-  test("valider à vide affiche les quatre erreurs sous les champs obligatoires", async () => {
+  test("valider à vide affiche les trois erreurs des champs obligatoires, pas celle de la catégorie", async () => {
     render(<Harness />)
 
     validate()
@@ -377,13 +388,14 @@ describe("PropertyStepProperty : la validation de l'étape", () => {
     expect(
       screen.getByText("Choisissez un type de propriété.")
     ).toBeInTheDocument()
-    expect(screen.getByText("Choisissez une catégorie.")).toBeInTheDocument()
-    expect(categoryField()).toHaveAttribute("aria-invalid", "true")
     expect(
       screen.getByText("Saisissez l'accroche du bien.")
     ).toBeInTheDocument()
     expect(nameField()).toHaveAttribute("aria-invalid", "true")
     expect(typeField()).toHaveAttribute("aria-invalid", "true")
+    // La catégorie est facultative : ni message, ni champ en erreur.
+    expect(screen.queryByText("Choisissez une catégorie.")).toBeNull()
+    expect(categoryField()).not.toHaveAttribute("aria-invalid", "true")
   })
 
   test("l'erreur disparaît quand le champ est corrigé", async () => {

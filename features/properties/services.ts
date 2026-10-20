@@ -132,9 +132,10 @@ async function assertReference(check: () => Promise<unknown>, message: string) {
   }
 }
 
+// Sans catégorie (`null`), il n'y a rien à vérifier.
 async function assertReferences(
-  { typeId, categoryId }: { typeId: string; categoryId: string },
-  except?: { typeId: string; categoryId: string }
+  { typeId, categoryId }: { typeId: string; categoryId: string | null },
+  except?: { typeId: string; categoryId: string | null }
 ) {
   if (typeId !== except?.typeId) {
     await assertReference(
@@ -142,7 +143,7 @@ async function assertReferences(
       TYPE_NOT_FOUND
     )
   }
-  if (categoryId !== except?.categoryId) {
+  if (categoryId !== null && categoryId !== except?.categoryId) {
     await assertReference(
       () => PropertyCategoriesServicesImpl.getById(categoryId),
       CATEGORY_NOT_FOUND
