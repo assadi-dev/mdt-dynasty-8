@@ -93,27 +93,27 @@ export const APP_PAGES = {
   },
   employees: {
     label: "Employés",
-    path: "/dashboard/employes",
+    path: "/employes",
     description: "Employés",
   },
   accounting: {
     label: "Comptabilité",
-    path: "/dashboard/comptabilite",
+    path: "/comptabilite",
     description: "Comptabilité",
   },
   accounts: {
     label: "Comptes",
-    path: "/dashboard/comptes",
+    path: "/admin/comptes",
     description: "Comptes",
   },
   roles: {
     label: "Rôles",
-    path: "/dashboard/roles",
+    path: "/admin/roles",
     description: "Rôles",
   },
   audit: {
     label: "Journal d'audit",
-    path: "/dashboard/journal-audit",
+    path: "/admin/journal-audit",
     description: "Journal d'audit",
   },
   profile: {
