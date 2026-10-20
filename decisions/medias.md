@@ -27,8 +27,8 @@ Table en place, service S3 (`storage`) en place, feature `medias` en place (pas 
   `onDelete: "set null"`. Plusieurs entités peuvent pointer vers des médias différents ; une
   entité à plusieurs fichiers (galerie) passera par une table de liaison.
 - `extension` et `mimetype` viennent du fichier reçu, pas du nom saisi.
-- Un média supprimé en douce (`deletedAt`) doit aussi disparaître du stockage S3 : à faire
-  par la feature `storage`.
+- Un média supprimé en douce (`deletedAt`) doit aussi disparaître du stockage S3 : c'est **l'appelant**
+  qui le retire (`StorageServicesImpl.remove` / `removeMany`), la feature `medias` ne le fait pas (cf. plus bas).
 
 ## Où dans le code
 
@@ -45,8 +45,8 @@ Table en place, service S3 (`storage`) en place, feature `medias` en place (pas 
 | `create(dto)` | enregistre un fichier **déjà écrit** sur S3 : `{ originalName, size, mimetype, extension, key }` → `Media`. `Conflict` (409) si la clé est prise |
 | `getById(id)` | le média, `NotFound` s'il n'existe pas ou est supprimé |
 | `getByKey(key)` | idem, par la clé de l'objet S3 |
-| `delete(id)` | retire l'objet de S3, puis supprime la ligne (suppression douce). `NotFound` |
-| `deleteMany({ ids })` | idem pour 1 à 100 ids, résultat `{ success, fail }` fichier par fichier (`convention-api.md` §4.1) |
+| `delete(id)` | supprime la ligne (suppression douce), **sans toucher à S3**. `NotFound` |
+| `deleteMany({ ids })` | idem pour 1 à 100 ids, résultat `{ success, fail }` média par média (`convention-api.md` §4.1) ; un id inconnu ou déjà supprimé est en `fail` |
 | `deleteByKey(key)` | comme `delete`, à partir de la clé (celle que la route d'envoi rend au navigateur). `NotFound` |
 | `deleteManyByKeys({ keys })` | comme `deleteMany`, à partir de 1 à 100 clés ; dans le résultat, `success` et `fail.id` sont des **clés** (ce que l'appelant a donné) |
 
@@ -61,12 +61,14 @@ Table en place, service S3 (`storage`) en place, feature `medias` en place (pas 
 - **Le média ne porte pas d'adresse** : `Media` = métadonnées seulement. L'URL se demande à
   `StorageServicesImpl.presign` (ou se publie) selon la visibilité de l'entité qui l'affiche, un point encore
   ouvert plus bas.
-- **Supprimer = fichier S3 d'abord, ligne ensuite.** Si S3 refuse, la ligne reste (502/503 pour `delete`,
-  `fail` avec la raison du stockage pour `deleteMany`) et l'appel se rejoue : `remove` est idempotent. Dans
-  l'ordre inverse, un échec de S3 laisserait un objet sans ligne, que plus rien ne retrouve. Contrepartie : si
-  la base échoue juste après que S3 a retiré le fichier, la ligne pointe vers un objet absent jusqu'au rejeu.
-  La suppression est **définitive pour le fichier** (la ligne, elle, reste en base avec `deletedAt`) : il
-  n'y a pas de restauration d'un média.
+- **Supprimer n'agit que sur la table `medias`** (20/10/2026). Les quatre suppressions (`delete`,
+  `deleteMany`, `deleteByKey`, `deleteManyByKeys`) font une seule requête `UPDATE … RETURNING` : elles ne lisent
+  pas la ligne avant, n'appellent pas `StorageServicesImpl` et ne savent pas si le fichier existe sur S3. Un
+  id ou une clé inconnu, ou déjà supprimé, est un `NotFound` (une seule suppression) ou un `fail` (plusieurs).
+  **L'appelant retire le fichier du stockage** (`StorageServicesImpl.remove` / `removeMany`), avant ou après
+  selon son besoin ; s'il l'oublie, l'objet reste sur S3 sans ligne pour le retrouver. Jusqu'au 20/10 la
+  suppression retirait S3 d'abord puis la ligne : abandonné pour garder la feature indépendante du stockage.
+- La suppression de la ligne est **sans retour** : pas de restauration d'un média, et sa clé reste réservée.
 
 ## Points ouverts
 

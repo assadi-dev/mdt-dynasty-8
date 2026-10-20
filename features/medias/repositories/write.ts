@@ -8,14 +8,13 @@ import type { IMediasWriteRepository } from "../entities/repository"
 const notDeleted = isNull(medias.deletedAt)
 
 // Suppression douce des médias qui correspondent à `condition`, ceux déjà supprimés exclus.
-// Renvoie les ids supprimés.
+// Renvoie les médias supprimés (id et clé) : chaque méthode en tire ce que l'appelant a désigné.
 async function softDelete(condition: SQL) {
-  const rows = await db
+  return db
     .update(medias)
     .set({ deletedAt: new Date() })
     .where(and(condition, notDeleted))
-    .returning({ id: medias.id })
-  return rows.map((row) => row.id)
+    .returning({ id: medias.id, key: medias.key })
 }
 
 export const MediasWriteRepositoriesImpl: IMediasWriteRepository = {
@@ -35,6 +34,16 @@ export const MediasWriteRepositoriesImpl: IMediasWriteRepository = {
   },
 
   async deleteMany(ids) {
-    return softDelete(inArray(medias.id, ids))
+    const rows = await softDelete(inArray(medias.id, ids))
+    return rows.map((row) => row.id)
+  },
+
+  async deleteByKey(key) {
+    return (await softDelete(eq(medias.key, key))).length > 0
+  },
+
+  async deleteManyByKeys(keys) {
+    const rows = await softDelete(inArray(medias.key, keys))
+    return rows.map((row) => row.key)
   },
 }

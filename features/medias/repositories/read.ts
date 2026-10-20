@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull } from "drizzle-orm"
+import { and, eq, isNull } from "drizzle-orm"
 
 import { db } from "@/db"
 import { medias } from "@/db/schemas"
@@ -25,19 +25,5 @@ export const MediasReadRepositoriesImpl: IMediasReadRepository = {
       .where(and(eq(medias.key, key), notDeleted))
       .limit(1)
     return row ?? null
-  },
-
-  async findByIds(ids) {
-    return db
-      .select()
-      .from(medias)
-      .where(and(inArray(medias.id, ids), notDeleted))
-  },
-
-  async findByKeys(keys) {
-    return db
-      .select()
-      .from(medias)
-      .where(and(inArray(medias.key, keys), notDeleted))
   },
 }

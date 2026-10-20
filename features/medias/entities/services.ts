@@ -20,19 +20,20 @@ export type MediasServices = {
   getById(id: string): Promise<Media>
   // Lève NotFound.
   getByKey(key: string): Promise<Media>
-  // Retire le fichier du stockage, puis supprime la ligne (suppression douce). Lève NotFound. Si le stockage
-  // refuse, la ligne reste (BadGateway / ServiceUnavailable) : l'appel se rejoue, retirer deux fois un objet
-  // n'est pas une erreur.
+  // Les suppressions n'agissent que sur la table `medias` (suppression douce) : elles ne savent rien du
+  // fichier du stockage, ne le lisent ni ne le retirent. C'est l'appelant qui le retire
+  // (`StorageServices.remove` / `removeMany`) ; sans cela l'objet reste sur S3 sans ligne pour le retrouver.
+  // Supprime la ligne. Lève NotFound si le média n'existe pas ou est déjà supprimé.
   delete(id: string): Promise<void>
-  // Même chose pour plusieurs fichiers, résultat fichier par fichier : un identifiant inconnu ou déjà
-  // supprimé, ou un fichier que le stockage refuse (la ligne reste alors), est en `fail` avec sa raison, sans
-  // faire échouer les autres. Ne lève que pour une entrée invalide ou un accès refusé.
+  // Même chose pour plusieurs médias, résultat média par média : un identifiant inconnu ou déjà supprimé est
+  // en `fail` (« Fichier introuvable. »), sans faire échouer les autres. Ne lève que pour une entrée invalide
+  // ou un accès refusé.
   deleteMany(dto: DeleteManyMediasDto): Promise<DeleteManyMediasResult>
   // Comme `delete`, à partir de la clé du fichier (celle que l'appelant connaît après un envoi). Lève
   // NotFound.
   deleteByKey(key: string): Promise<void>
   // Comme `deleteMany`, à partir des clés : `success` et chaque `fail.id` sont des **clés**, dans l'ordre de
-  // la demande. Une clé inconnue ou déjà supprimée est en `fail` (« Fichier introuvable. »).
+  // la demande.
   deleteManyByKeys(
     dto: DeleteManyMediasByKeysDto
   ): Promise<DeleteManyMediasByKeysResult>
