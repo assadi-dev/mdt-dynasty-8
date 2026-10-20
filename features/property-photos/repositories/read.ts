@@ -12,6 +12,7 @@ const columns = {
   propertyId: propertyPhotos.propertyId,
   mediaId: propertyPhotos.mediaId,
   name: medias.originalName,
+  key: medias.key,
   position: propertyPhotos.position,
 }
 

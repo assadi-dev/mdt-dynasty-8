@@ -3,6 +3,8 @@ export type PropertyPhotoRow = {
   propertyId: string
   mediaId: string
   name: string
+  // La clé du fichier dans le stockage : de quoi signer l'adresse de la photo.
+  key: string
   position: number
 }
 
@@ -52,6 +54,10 @@ export interface IPropertyPhotosWriteRepository {
   remove(propertyId: string, mediaId: string): Promise<boolean>
   // Pose les rangs 1..n dans l'ordre donné.
   reorder(propertyId: string, mediaIds: string[]): Promise<void>
+  // Pose les photos du bien : `mediaIds`, dans l'ordre, sont ses photos actives (rangs 1..n). Celles qui n'y
+  // figurent plus sont retirées (suppression douce), les nouvelles ajoutées, les autres changent de rang. Une
+  // seule transaction : le bien n'est jamais vu à moitié modifié.
+  replace(input: { propertyId: string; mediaIds: string[] }): Promise<void>
   // Remet la photo retirée (`photoId` : sa ligne) parmi les actives, au rang donné. false si elle n'est
   // plus retirée (ou n'existe plus).
   restore(input: {

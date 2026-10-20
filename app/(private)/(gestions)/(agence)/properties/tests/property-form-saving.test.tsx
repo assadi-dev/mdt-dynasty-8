@@ -27,6 +27,8 @@ vi.mock("@/components/shared/Map/gta-map", () => ({
 const saving = vi.hoisted(() => ({
   save: vi.fn(),
   finish: undefined as (() => void) | undefined,
+  // Une photo nouvelle en plus de celles du bien, à la modification.
+  withNewPhoto: false,
 }))
 
 vi.mock("../hooks/use-property-form", async () => {
@@ -45,11 +47,31 @@ vi.mock("../hooks/use-property-form", async () => {
     photos: [{ id: "local-1", name: "salon.jpg" }],
   })
   return {
-    usePropertyForm: ({ onSettled }: { onSettled?: () => void }) => {
-      const form = useForm({ defaultValues: complete })
+    usePropertyForm: ({
+      property,
+      onSettled,
+    }: {
+      property?: { photos: { id: string; name: string }[] }
+      onSettled?: () => void
+    }) => {
+      // Un ajout part de ses photos locales ; une modification, de celles du bien (+ une nouvelle, au besoin).
+      const photos = property
+        ? [
+            ...property.photos,
+            ...(saving.withNewPhoto
+              ? [{ id: "local-new", name: "neuve.jpg" }]
+              : []),
+          ]
+        : complete.photos
+      const form = useForm({ defaultValues: { ...complete, photos } })
       return {
         form,
         isPending: false,
+        hasLocalPhotos: (list: { id: string }[]) =>
+          list.some(
+            (photo) =>
+              !property?.photos.some((stored) => stored.id === photo.id)
+          ),
         save: async (values: unknown) => {
           saving.save(values)
           await new Promise<void>((resolve) => (saving.finish = resolve))
@@ -88,6 +110,7 @@ async function goToLastStep() {
 beforeEach(() => {
   vi.clearAllMocks()
   saving.finish = undefined
+  saving.withNewPhoto = false
   PropertiesMock.reset()
 })
 
@@ -114,7 +137,7 @@ describe("PropertyForm : la fenêtre d'attente de l'ajout", () => {
     )
   })
 
-  test("une modification n'ouvre aucune fenêtre d'attente : elle ne touche pas aux photos", async () => {
+  test("une modification sans nouvelle photo n'ouvre aucune fenêtre d'attente : rien à envoyer", async () => {
     const property = await PropertiesMock.get("mock-property-001")
     setup(property)
     await goToLastStep()
@@ -124,5 +147,26 @@ describe("PropertyForm : la fenêtre d'attente de l'ajout", () => {
     await waitFor(() => expect(saving.save).toHaveBeenCalledTimes(1))
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
     saving.finish?.()
+  })
+
+  test("une modification avec une nouvelle photo ouvre la fenêtre, avec le texte de la mise à jour", async () => {
+    saving.withNewPhoto = true
+    const property = await PropertiesMock.get("mock-property-001")
+    setup(property)
+    await goToLastStep()
+
+    fireEvent.click(await waitFor(() => button(PROPERTY.button.save)))
+
+    const dialog = await screen.findByRole("alertdialog", {
+      name: PROPERTY.saving.title,
+    })
+    expect(dialog).toHaveAccessibleDescription(
+      PROPERTY.saving.descriptionUpdate
+    )
+
+    saving.finish?.()
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
+    )
   })
 })

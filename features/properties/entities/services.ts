@@ -23,9 +23,11 @@ export type PropertiesServices = {
   // Créer avec des photos demande aussi `property:update` (la feature des photos). Si l'ajout des
   // photos échoue, le bien n'est pas gardé.
   create(dto: CreatePropertyDto): Promise<Property>
-  // `property:update`. Modification partielle, hors photos. Revérifie le bien entier (mode, prix,
-  // coffre). Lève NotFound ; BadRequest (type ou catégorie inconnus) ; Conflict si l'on met en ligne
-  // un bien sans photo.
+  // `property:update`. Modification partielle. Revérifie le bien entier (mode, prix, coffre). `photos`,
+  // s'il est envoyé, est la liste entière des photos voulues, dans l'ordre : elles sont posées avant le
+  // reste (voir `PropertyPhotosServices.replace`) ; absent, les photos ne bougent pas. Lève NotFound ;
+  // BadRequest (type ou catégorie inconnus, média inconnu) ; Conflict si l'on met en ligne un bien sans
+  // photo.
   update(id: string, dto: UpdatePropertyDto): Promise<Property>
   // `property:delete`. Suppression douce. Lève NotFound.
   delete(id: string): Promise<void>

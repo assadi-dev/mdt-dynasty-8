@@ -571,7 +571,39 @@ describe("updatePropertySchema", () => {
 
   test("valide les champs envoyés comme à la création", () => {
     expect(updatePropertySchema.safeParse({ typeId: "" }).success).toBe(false)
-    expect(updatePropertySchema.safeParse({ photos: [] }).success).toBe(false)
+  })
+
+  describe("photos : la liste entière voulue, dans l'ordre", () => {
+    test("`photos` seul est une modification, et garde l'ordre envoyé", () => {
+      expect(
+        updatePropertySchema.parse({ photos: [{ id: "b" }, { id: "a" }] })
+      ).toEqual({ photos: [{ id: "b" }, { id: "a" }] })
+    })
+
+    test("le nom et l'aperçu passent, le reste (rang…) est écarté", () => {
+      expect(
+        updatePropertySchema.parse({
+          photos: [
+            { id: "a", name: "salon.jpg", url: "https://x", position: 3 },
+          ],
+        })
+      ).toEqual({ photos: [{ id: "a", name: "salon.jpg", url: "https://x" }] })
+    })
+
+    test("refuse une liste vide avec le message de la création, et un identifiant vide", () => {
+      const empty = updatePropertySchema.safeParse({ photos: [] })
+      expect(empty.success).toBe(false)
+      expect(empty.error?.issues[0].message).toBe("Ajoutez au moins une photo.")
+      expect(
+        updatePropertySchema.safeParse({ photos: [{ id: " " }] }).success
+      ).toBe(false)
+    })
+
+    test("absent, il n'apparaît pas : les photos ne bougent pas", () => {
+      expect(
+        updatePropertySchema.parse({ name: "Autre nom" })
+      ).not.toHaveProperty("photos")
+    })
   })
 
   test("exige au moins un champ", () => {

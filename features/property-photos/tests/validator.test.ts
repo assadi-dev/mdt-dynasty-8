@@ -64,3 +64,35 @@ describe("validateReorder", () => {
     expect(propertyPhotosValidator.validateReorder({}).success).toBe(false)
   })
 })
+
+describe("validateReplace", () => {
+  test("accepte la liste entière des photos, dans l'ordre", () => {
+    const result = propertyPhotosValidator.validateReplace({
+      mediaIds: ["b", "a", "c"],
+    })
+    expect(result.success).toBe(true)
+    expect(result.data).toEqual({ mediaIds: ["b", "a", "c"] })
+  })
+
+  test("un média répété ne compte qu'une fois, le premier rang gagne", () => {
+    expect(
+      propertyPhotosValidator.validateReplace({ mediaIds: ["a", "b", "a"] })
+        .data
+    ).toEqual({ mediaIds: ["a", "b"] })
+  })
+
+  test("refuse une liste vide, sans mediaIds, avec un identifiant vide ou au-delà du plafond", () => {
+    const tooMany = Array.from(
+      { length: PROPERTY_PHOTOS_MAX + 1 },
+      (_, i) => `m-${i}`
+    )
+    for (const input of [
+      { mediaIds: [] },
+      {},
+      { mediaIds: ["a", " "] },
+      { mediaIds: tooMany },
+    ]) {
+      expect(propertyPhotosValidator.validateReplace(input).success).toBe(false)
+    }
+  })
+})

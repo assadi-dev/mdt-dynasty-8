@@ -199,7 +199,9 @@ export const PropertiesServicesImpl: PropertiesServices = {
   async update(id, dto) {
     await AccountsServicesImpl.requirePermission("property:update")
     const propertyId = unwrap(propertiesValidator.validateId(id))
-    const changes = unwrap(propertiesValidator.validateUpdate(dto))
+    const { photos: photoInputs, ...changes } = unwrap(
+      propertiesValidator.validateUpdate(dto)
+    )
     const current = await PropertiesReadRepositoriesImpl.findById(propertyId)
     if (!current) throw new NotFound(PROPERTY_NOT_FOUND)
 
@@ -209,11 +211,22 @@ export const PropertiesServicesImpl: PropertiesServices = {
       propertiesValidator.validateData({ ...dataFactory(current), ...changes })
     )
     await assertReferences(data, current)
-    // Un bien en ligne a toujours une photo (sa première est sa couverture).
-    const photos = await PropertyPhotosServicesImpl.list(propertyId)
-    if (data.isOnline && !current.isOnline && photos.length === 0) {
+    // Un bien en ligne a toujours une photo (sa première est sa couverture) : celles qu'on envoie, sinon
+    // celles qu'il a.
+    const currentPhotos = await PropertyPhotosServicesImpl.list(propertyId)
+    const photoCount = photoInputs ? photoInputs.length : currentPhotos.length
+    if (data.isOnline && !current.isOnline && photoCount === 0) {
       throw new Conflict(NO_PHOTO_TO_GO_ONLINE)
     }
+
+    // Les photos d'abord : c'est ce qui peut refuser (média inconnu), et un nouvel essai après un échec du
+    // reste est sans effet sur elles (la même liste redonne la même liste). Une feature à part, ses règles
+    // et ses droits (`property:update`).
+    const photos = photoInputs
+      ? await PropertyPhotosServicesImpl.replace(propertyId, {
+          mediaIds: photoInputs.map((photo) => photo.id),
+        })
+      : currentPhotos
 
     const row = await PropertiesWriteRepositoriesImpl.update(
       propertyId,

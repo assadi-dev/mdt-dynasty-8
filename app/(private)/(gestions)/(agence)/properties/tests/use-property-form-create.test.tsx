@@ -205,25 +205,112 @@ describe("ajout d'un bien : les photos partent d'abord, puis le bien est créé"
   })
 })
 
-describe("modification d'un bien", () => {
-  test("aucune photo n'est envoyée : elle ne touche pas aux photos", async () => {
+describe("modification d'un bien : mêmes photos, ou photos changées", () => {
+  // Le bien du mock et ses photos (déjà enregistrées : l'id d'une photo est celui de son média).
+  async function editSetup() {
     PropertiesMock.reset()
     const property = await PropertiesMock.get("mock-property-001")
     update.mockResolvedValue(property)
-    const { result, onSuccess, onSettled } = setup({ property })
+    const view = setup({ property })
+    const stored = property.photos.map(({ id, name, url }) => ({
+      id,
+      name,
+      url,
+    }))
+    return { property, stored, ...view }
+  }
+  const valuesWith = (photos: CreatePropertyDto["photos"]) =>
+    createPropertySchema.parse({ ...DTO, photos })
+
+  test("mêmes photos, rien à envoyer : la modification ne touche pas aux photos (la clé `photos` ne part pas)", async () => {
+    const { property, stored, result, onSuccess, onSettled } = await editSetup()
 
     await act(async () => {
-      await result.current.save(
-        createPropertySchema.parse({ ...DTO, photos: property.photos })
-      )
+      await result.current.save(valuesWith(stored))
     })
     await vi.waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1))
 
     expect(upload).not.toHaveBeenCalled()
     expect(create).not.toHaveBeenCalled()
-    expect(update).toHaveBeenCalledTimes(1)
-    expect(update.mock.calls[0][0].id).toBe(property.id)
-    // Pas de fenêtre d'attente à libérer pour une modification.
-    expect(onSettled).not.toHaveBeenCalled()
+    const [sent] = update.mock.calls[0]
+    expect(sent.id).toBe(property.id)
+    expect(sent).not.toHaveProperty("photos")
+    expect(onSettled).toHaveBeenCalledTimes(1)
+  })
+
+  test("`hasLocalPhotos` : faux pour les photos du bien, vrai dès qu'une photo est nouvelle", async () => {
+    const { stored, result } = await editSetup()
+    expect(result.current.hasLocalPhotos(stored)).toBe(false)
+    expect(result.current.hasLocalPhotos([...stored, photo("local-1")])).toBe(
+      true
+    )
+  })
+
+  test("une photo ajoutée : seule elle part, puis la liste entière est envoyée, dans l'ordre", async () => {
+    const { stored, result, onSuccess } = await editSetup()
+    upload.mockResolvedValue([ok("media-new")])
+
+    await act(async () => {
+      // La nouvelle photo passe en tête : elle devient la couverture.
+      await result.current.save(valuesWith([photo("local-1"), ...stored]))
+    })
+    await vi.waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1))
+
+    expect(upload).toHaveBeenCalledWith([photo("local-1")])
+    expect(update.mock.calls[0][0].photos?.map((p) => p.id)).toEqual([
+      "media-new",
+      ...stored.map((p) => p.id),
+    ])
+  })
+
+  test("une photo retirée : la liste, sans elle, part ; rien n'est envoyé au stockage", async () => {
+    const { stored, result, onSuccess } = await editSetup()
+    // Le bien du mock a trois photos : on retire la deuxième.
+    const [first, second, third] = stored
+
+    await act(async () => {
+      await result.current.save(valuesWith([first, third]))
+    })
+    await vi.waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1))
+
+    expect(upload).not.toHaveBeenCalled()
+    expect(update.mock.calls[0][0].photos?.map((p) => p.id)).toEqual([
+      first.id,
+      third.id,
+    ])
+    expect(second.id).not.toBe(first.id)
+  })
+
+  test("des photos réordonnées : la liste part dans le nouvel ordre, la première est la couverture", async () => {
+    const { stored, result, onSuccess } = await editSetup()
+    const [first, second, third] = stored
+
+    await act(async () => {
+      await result.current.save(valuesWith([third, first, second]))
+    })
+    await vi.waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1))
+
+    expect(update.mock.calls[0][0].photos?.map((p) => p.id)).toEqual([
+      third.id,
+      first.id,
+      second.id,
+    ])
+  })
+
+  test("des photos refusées à la modification : le bien n'est pas modifié, le toast dit lesquelles, la fenêtre est libérée", async () => {
+    const { stored, result, onSuccess, onSettled } = await editSetup()
+    upload.mockResolvedValue([{ ok: false, reason: "Format non accepté." }])
+
+    await act(async () => {
+      await result.current.save(valuesWith([...stored, photo("local-1")]))
+    })
+
+    expect(update).not.toHaveBeenCalled()
+    expect(onSuccess).not.toHaveBeenCalled()
+    expect(toast.error).toHaveBeenCalledWith({
+      title: PROPERTY.photosUpload.title,
+      description: `${PROPERTY.photosUpload.failed(1, 1)} Format non accepté.`,
+    })
+    expect(onSettled).toHaveBeenCalledTimes(1)
   })
 })

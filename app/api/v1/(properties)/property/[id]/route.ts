@@ -19,10 +19,12 @@ export async function GET(
 
 // PATCH /api/v1/property/[id]  { name?, typeId?, categoryId?, tagline?, description?, isFurnished?,
 //   chestType?, chestCapacity?, address?, mapView?, commercialMode?, rentalPrice?, salePrice?,
-//   isOnline?, isAvailable? }
+//   isOnline?, isAvailable?, photos?: [{ id }] }
 // Modification partielle : l'id est dans l'URL, le corps ne porte que les champs modifiés. Le bien est
-// revérifié en entier (mode, prix, coffre). Les photos ne se changent pas ici : voir
-// `/property/[id]/photos`. 409 si l'on met en ligne un bien sans photo.
+// revérifié en entier (mode, prix, coffre). `photos`, s'il est envoyé, est la liste ENTIÈRE des photos voulues
+// (ids de médias, dans l'ordre, la première est la couverture) : ce qui n'y figure plus est retiré, les
+// nouveaux sont ajoutés ; absent, les photos ne bougent pas. Elles ont aussi leurs routes
+// (`/property/[id]/photos`…). 409 si l'on met en ligne un bien sans photo.
 export async function PATCH(
   request: NextRequest,
   ctx: RouteContext<"/api/v1/property/[id]">

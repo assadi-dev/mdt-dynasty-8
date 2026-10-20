@@ -2,22 +2,33 @@ import type {
   AttachPropertyPhotosDto,
   PropertyPhoto,
   ReorderPropertyPhotosDto,
+  ReplacePropertyPhotosDto,
 } from "../dto/schema"
 
 // Chaque méthode vérifie d'abord la session et la permission (UnauthenticatedError,
 // ForbiddenError), puis valide l'entrée (ValidationError). Les photos d'un bien se gèrent avec les
 // droits du bien : `property:read` pour les lire, `property:update` pour les changer.
 export type PropertyPhotosServices = {
-  // `property:read`. Les photos actives, dans l'ordre. Lève NotFound si le bien n'existe pas.
+  // `property:read`. Les photos actives, dans l'ordre, chacune avec son adresse signée (`url`, valable
+  // `PROPERTY_PHOTO_URL_EXPIRES`). Lève NotFound si le bien n'existe pas.
   list(propertyId: string): Promise<PropertyPhoto[]>
   // `property:read`. Les photos actives de plusieurs biens, par id de bien (un bien sans photo a une
-  // liste vide). Les biens inconnus n'y figurent pas.
+  // liste vide). Les biens inconnus n'y figurent pas. Sans `url` : une page de biens n'a pas à signer toutes
+  // leurs photos.
   listMany(propertyIds: string[]): Promise<Record<string, PropertyPhoto[]>>
   // `property:update`. Ajoute des photos à la suite et renvoie la liste. Lève NotFound (bien),
   // BadRequest (média inconnu, trop de photos) ou Conflict (média déjà parmi les photos).
   attach(
     propertyId: string,
     dto: AttachPropertyPhotosDto
+  ): Promise<PropertyPhoto[]>
+  // `property:update`. Pose les photos du bien en une fois : la liste entière, dans l'ordre (la première est la
+  // couverture). Ce qui n'y figure plus est retiré (suppression douce, restaurable 30 jours), les nouveaux
+  // médias sont ajoutés, les autres changent de rang ; une seule transaction. Renvoie la liste. Lève NotFound
+  // (bien), BadRequest (média inconnu ; au moins une photo, 30 au plus).
+  replace(
+    propertyId: string,
+    dto: ReplacePropertyPhotosDto
   ): Promise<PropertyPhoto[]>
   // `property:update`. Retire la photo (suppression douce, restaurable 30 jours). Si c'était la
   // couverture, la photo suivante la devient. Lève NotFound ; Conflict si c'est la dernière photo d'un

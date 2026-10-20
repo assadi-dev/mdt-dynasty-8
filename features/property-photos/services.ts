@@ -2,10 +2,12 @@ import type { z } from "zod"
 
 import { BadRequest, Conflict, NotFound } from "@/core/http/http-errors"
 import { AccountsServicesImpl } from "@/features/accounts/services"
+import { StorageServicesImpl } from "@/features/storage/services"
 import { ValidationError } from "@/lib/errors"
 
 import {
   PROPERTY_PHOTO_RETENTION_DAYS,
+  PROPERTY_PHOTO_URL_EXPIRES,
   PROPERTY_PHOTOS_MAX,
   type PropertyPhoto,
 } from "./dto/schema"
@@ -57,8 +59,26 @@ async function requireProperty(propertyId: string): Promise<PropertyState> {
   return property
 }
 
+// L'adresse signée d'une photo : le navigateur la lit sans que le bucket soit public. Un calcul local (aucune
+// requête au stockage) ; une erreur, c'est un stockage mal configuré : elle remonte.
+async function signedUrl(key: string) {
+  const { url } = await StorageServicesImpl.presign({
+    key,
+    operation: "download",
+    expiresIn: PROPERTY_PHOTO_URL_EXPIRES,
+  })
+  return url
+}
+
+// Les photos actives d'un bien, chacune avec son adresse signée.
 async function listFactory(propertyId: string) {
-  return (await read.findActive(propertyId)).map(photoFactory)
+  const rows = await read.findActive(propertyId)
+  return Promise.all(
+    rows.map(async (row) => ({
+      ...photoFactory(row),
+      url: await signedUrl(row.key),
+    }))
+  )
 }
 
 export const PropertyPhotosServicesImpl: PropertyPhotosServices = {
@@ -99,6 +119,25 @@ export const PropertyPhotosServicesImpl: PropertyPhotosServices = {
       mediaIds,
       firstPosition: existing.length + 1,
     })
+    return listFactory(id)
+  },
+
+  async replace(propertyId, dto) {
+    await AccountsServicesImpl.requirePermission("property:update")
+    const id = unwrap(propertyPhotosValidator.validateId(propertyId))
+    const { mediaIds } = unwrap(propertyPhotosValidator.validateReplace(dto))
+    await requireProperty(id)
+
+    // Seuls les médias qui ne sont pas déjà des photos du bien sont à vérifier : les autres existent.
+    const current = new Set((await read.findActive(id)).map((p) => p.mediaId))
+    const added = mediaIds.filter((mediaId) => !current.has(mediaId))
+    if (added.length > 0) {
+      const found = new Set(await read.findExistingMediaIds(added))
+      if (added.some((mediaId) => !found.has(mediaId))) {
+        throw new BadRequest(MEDIA_NOT_FOUND)
+      }
+    }
+    await write.replace({ propertyId: id, mediaIds })
     return listFactory(id)
   },
 

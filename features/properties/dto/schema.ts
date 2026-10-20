@@ -276,6 +276,12 @@ function normalize<T extends PropertyFields>(value: T): Normalized<T> {
   }
 }
 
+// Les photos du bien : au moins une, dans l'ordre voulu (la première est la couverture). Les médias existent
+// déjà : l'envoi les a créés.
+const photosField = z
+  .array(PropertyPhotoInputSchema)
+  .min(1, "Ajoutez au moins une photo.")
+
 // Les champs facultatifs reçoivent leur défaut : `CreatePropertyDto` est ce que l'appelant fournit,
 // la valeur validée les a tous.
 const propertyObject = z.object({
@@ -305,11 +311,7 @@ export type PropertyData = z.output<typeof propertyDataSchema>
 // voulu : la première est la couverture. La modification, elle, ne touche pas aux photos : elles se
 // gèrent par la feature `property-photos`.
 export const createPropertySchema = propertyObject
-  .extend({
-    photos: z
-      .array(PropertyPhotoInputSchema)
-      .min(1, "Ajoutez au moins une photo."),
-  })
+  .extend({ photos: photosField })
   .superRefine(checkConsistency)
   .transform(normalize)
 
@@ -353,9 +355,11 @@ export const propertyIdSchema = z.string().trim().min(1, "Bien introuvable.")
 
 // Modification partielle : seuls les champs envoyés changent. Au moins un est exigé. Les règles
 // qui lient plusieurs champs se revérifient sur le bien entier, une fois la modification
-// appliquée (le service, ou le mock, repasse par `propertyDataSchema`). Pas de photos ici.
+// appliquée (le service, ou le mock, repasse par `propertyDataSchema`). `photos`, quand il est envoyé,
+// est la liste **entière** des photos voulues, dans l'ordre : ce qui n'y figure plus est retiré, les
+// nouveaux médias sont ajoutés (feature `property-photos`). Absent, les photos ne bougent pas.
 export const updatePropertySchema = z
-  .object(propertyFields)
+  .object({ ...propertyFields, photos: photosField })
   .partial()
   .refine(
     (value) => Object.values(value).some((field) => field !== undefined),

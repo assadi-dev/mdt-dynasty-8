@@ -1,6 +1,7 @@
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
+import { useMemo } from "react"
 import { useForm } from "react-hook-form"
 
 import { PROPERTY } from "@/constants/property"
@@ -60,10 +61,12 @@ export function toFormValues({
 // source de vérité avec l'API). Le toast part de la mutation ; `onSuccess` n'est appelé qu'à la
 // réussite (la page revient à la liste) : en cas d'échec, la saisie reste.
 //
-// L'ajout se fait en deux temps : les photos partent d'abord (`usePropertyPhotosUpload`, elles donnent
-// chacune l'id de leur média), puis le bien est créé en une seule requête avec ces ids. `onSettled` est
-// appelé à la fin de l'ajout, réussi ou non (le formulaire y ferme sa fenêtre d'attente) ; si des photos
-// sont refusées, le bien n'est pas créé et le toast dit lesquelles.
+// L'enregistrement se fait en deux temps : les photos locales partent d'abord (`usePropertyPhotosUpload`,
+// elles donnent chacune l'id de leur média), puis le bien est créé ou modifié en une seule requête avec la
+// liste entière de ses photos, dans l'ordre. En modification, la liste n'est envoyée que si elle a changé
+// (photos ajoutées, retirées ou réordonnées). `onSettled` est appelé à la fin, réussie ou non (le
+// formulaire y ferme sa fenêtre d'attente) ; si des photos sont refusées, le bien n'est ni créé ni modifié
+// et le toast dit lesquelles.
 //
 // `mode: "onChange"` : un champ se revalide à chaque modification, si bien que l'erreur laissée par
 // un « Continuer » refusé disparaît dès que le champ est corrigé (avec `onTouched`, elle resterait
@@ -79,7 +82,13 @@ export function usePropertyForm({
   onSettled?: () => void
 }) {
   const { create, update } = usePropertyMutation()
-  const { upload, isUploading } = usePropertyPhotosUpload()
+  // Les photos du bien déjà enregistrées : leur id est celui de leur média, elles ne repartent pas.
+  const storedIds = useMemo(
+    () => property?.photos.map((photo) => photo.id) ?? [],
+    [property]
+  )
+  const { upload, isUploading, hasLocalPhotos } =
+    usePropertyPhotosUpload(storedIds)
 
   const form = useForm<CreatePropertyDto, unknown, CreateProperty>({
     resolver: zodResolver(createPropertySchema),
@@ -90,13 +99,9 @@ export function usePropertyForm({
   // Le bien validé est envoyé en entier (modification comprise) : le service revérifie les
   // règles qui lient plusieurs champs sur le bien complet.
   const save = async (values: CreateProperty) => {
-    if (property) {
-      update.mutate({ id: property.id, ...values }, { onSuccess })
-      return
-    }
+    let photos
     try {
-      const photos = await upload(values.photos)
-      create.mutate({ ...values, photos }, { onSuccess, onSettled })
+      photos = await upload(values.photos)
     } catch (error) {
       toast.error({
         title: PROPERTY.photosUpload.title,
@@ -106,12 +111,31 @@ export function usePropertyForm({
             : userFacingMessage(error),
       })
       onSettled?.()
+      return
     }
+
+    const options = { onSuccess, onSettled }
+    if (!property) {
+      create.mutate({ ...values, photos }, options)
+      return
+    }
+    // La liste des photos ne part que si elle a changé : sinon la modification ne les touche pas (la clé
+    // `photos` n'est pas envoyée du tout).
+    const { photos: _local, ...fields } = values
+    const unchanged =
+      property.photos.length === photos.length &&
+      property.photos.every((photo, index) => photo.id === photos[index].id)
+    update.mutate(
+      { id: property.id, ...fields, ...(unchanged ? {} : { photos }) },
+      options
+    )
   }
 
   return {
     form,
     save,
     isPending: create.isPending || update.isPending || isUploading,
+    // Une photo qui n'est pas encore celle du bien : l'enregistrement est long, le formulaire le dit.
+    hasLocalPhotos,
   }
 }

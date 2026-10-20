@@ -80,7 +80,7 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes, étapes 1 
   comportement par défaut**, et `NEXT_PUBLIC_USE_PROPERTIES_MOCK=false` envoie les appels aux routes, photos
   comprises (elles partent d'abord, au clic sur « Publier le bien » : `photos-formulaire.md`). Le
   mock imite le service : mêmes schémas de validation, photos avec rang (la première est la couverture), la modification
-  ne touche pas aux photos. C'est l'inverse de `clients`, dont la voie réseau est branchée. La liste
+  pose la liste de photos envoyée (comme l'API) et laisse les photos telles quelles quand elle est absente. C'est l'inverse de `clients`, dont la voie réseau est branchée. La liste
   des types suit le même drapeau (sa route existe).
 - **RBAC** : ressource `property` (`read | create | update | delete`) ajoutée au catalogue,
   **proposition non validée**. Sans `property:create` (ou `property:update`), l'éditeur renvoie vers

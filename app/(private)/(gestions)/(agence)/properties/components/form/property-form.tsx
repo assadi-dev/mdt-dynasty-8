@@ -41,8 +41,8 @@ function firstStepWithError(errors: FieldErrors<CreatePropertyDto>) {
 // Il ne sait pas où il est affiché : la page de l'éditeur lui dit ce que « réussi » fait
 // (`onSuccess`) et suit l'étape pour le titre de la topbar (`onStepChange`).
 // « Continuer » valide l'étape courante avant d'avancer ; l'enregistrement final valide tout et,
-// s'il refuse, ramène à la première étape en erreur. Un ajout ouvre ensuite une fenêtre d'attente
-// (`SavingPropertyModal`) jusqu'à la fin de l'envoi des photos et de la création.
+// s'il refuse, ramène à la première étape en erreur. Quand il y a des photos à envoyer, une fenêtre
+// d'attente (`SavingPropertyModal`) reste ouverte jusqu'à la fin de l'envoi et de l'enregistrement.
 export function PropertyForm({
   property,
   onSuccess,
@@ -54,7 +54,7 @@ export function PropertyForm({
 }) {
   const { open, close } = useModalController()
   // La fenêtre d'attente se ferme à la fin de l'ajout, réussi ou non (en cas d'échec la saisie reste).
-  const { form, save, isPending } = usePropertyForm({
+  const { form, save, isPending, hasLocalPhotos } = usePropertyForm({
     property,
     onSuccess,
     onSettled: close,
@@ -85,11 +85,14 @@ export function PropertyForm({
   // déplacement remet le compte à zéro, le signal vient donc après).
   const submit = form.handleSubmit(
     (values) => {
-      // Un ajout envoie les photos puis crée le bien : une fenêtre sans fermeture le dit pendant l'attente.
-      // Une modification ne touche pas aux photos, elle est instantanée.
-      if (!property) {
+      // Des photos à envoyer (toutes, pour un ajout ; les nouvelles, pour une modification) : elles partent
+      // puis le bien s'enregistre, une fenêtre sans fermeture le dit pendant l'attente. Sans photo à envoyer,
+      // l'enregistrement est instantané.
+      if (hasLocalPhotos(values.photos)) {
         open({
-          components: <SavingPropertyModal />,
+          components: (
+            <SavingPropertyModal isEditing={property !== undefined} />
+          ),
           role: "alertdialog",
           disablePointerDismissal: true,
         })

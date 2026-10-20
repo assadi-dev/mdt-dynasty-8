@@ -12,12 +12,15 @@ export const PROPERTY = {
     update: "Impossible de mettre à jour le bien.",
     delete: "Impossible de supprimer le bien.",
   },
-  // La fenêtre qui reste ouverte, sans pouvoir être fermée, pendant l'enregistrement d'un nouveau bien :
-  // les photos partent d'abord, puis le bien est créé.
+  // La fenêtre qui reste ouverte, sans pouvoir être fermée, pendant l'enregistrement d'un bien qui a des
+  // photos à envoyer : elles partent d'abord, puis le bien est créé (`description`) ou modifié
+  // (`descriptionUpdate`).
   saving: {
     title: "Enregistrement du bien",
     description:
       "Les photos sont envoyées, puis le bien est créé. Ne fermez pas cette page.",
+    descriptionUpdate:
+      "Les nouvelles photos sont envoyées, puis le bien est mis à jour. Ne fermez pas cette page.",
     status: "Envoi en cours…",
   },
   // L'envoi des photos au clic sur « Publier le bien ».

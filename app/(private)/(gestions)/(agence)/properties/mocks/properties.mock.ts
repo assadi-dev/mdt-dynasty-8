@@ -279,15 +279,16 @@ export const PropertiesMock = {
     const changes = unwrap(updatePropertySchema.safeParse(dto))
     const index = findIndexOrThrow(propertyId)
     // Les règles qui lient plusieurs champs se vérifient sur le bien entier, modification faite.
-    const { photos: _photos, ...data } = validateCreate({
+    // `photos`, envoyé, est la liste entière voulue (comme avec l'API) ; absent, les photos ne bougent pas.
+    const { photos, ...data } = validateCreate({
       ...toDto(store[index]),
       ...changes,
     })
     checkReferences(data)
-    // Les photos ne changent pas ici : elles ont leurs propres actions.
     const updated: Property = {
       ...store[index],
       ...data,
+      photos: toPhotos(photos),
       updatedAt: new Date(),
     }
     store = store.map((property, position) =>

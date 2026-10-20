@@ -33,6 +33,7 @@ vi.mock("@/features/property-photos/services", () => ({
     list: vi.fn(),
     listMany: vi.fn(),
     attach: vi.fn(),
+    replace: vi.fn(),
   },
 }))
 vi.mock("../repositories/read", () => ({
@@ -150,6 +151,7 @@ beforeEach(() => {
   photosService.list.mockResolvedValue(photos)
   photosService.listMany.mockResolvedValue({ "property-id": photos })
   photosService.attach.mockResolvedValue(photos)
+  photosService.replace.mockResolvedValue(photos)
 })
 
 // Chaque méthode refuse avant de lire, d'écrire ou même de valider l'entrée.
@@ -616,17 +618,104 @@ describe("update", () => {
     expect(write.update).not.toHaveBeenCalled()
   })
 
-  test("les photos envoyées à la modification sont ignorées : elles ont leurs propres actions", async () => {
+  test("sans `photos`, les photos ne bougent pas : aucune écriture côté photos", async () => {
+    read.findById.mockResolvedValue(row)
+    write.update.mockResolvedValue(row)
+
+    const updated = await PropertiesServicesImpl.update("property-id", {
+      name: "Autre nom",
+    })
+
+    expect(photosService.replace).not.toHaveBeenCalled()
+    expect(updated.photos).toEqual(photos)
+  })
+
+  test("avec `photos`, la liste entière est posée par la feature des photos, dans l'ordre, et le bien rend ces photos", async () => {
+    const posed: PropertyPhoto[] = [
+      { id: "media-2", name: "salon.jpg", position: 1 },
+      { id: "media-9", name: "cuisine.jpg", position: 2 },
+    ]
+    read.findById.mockResolvedValue(row)
+    write.update.mockResolvedValue(row)
+    photosService.replace.mockResolvedValue(posed)
+
+    const updated = await PropertiesServicesImpl.update("property-id", {
+      name: "Autre nom",
+      // L'aperçu et le nom ne partent pas à la feature des photos : seuls les ids.
+      photos: [
+        { id: "media-2", name: "salon.jpg", url: "https://signed.test/x" },
+        { id: "media-9" },
+      ],
+    })
+
+    expect(photosService.replace).toHaveBeenCalledWith("property-id", {
+      mediaIds: ["media-2", "media-9"],
+    })
+    expect(write.update.mock.calls[0][1]).not.toHaveProperty("photos")
+    expect(updated.photos).toEqual(posed)
+  })
+
+  test("`photos` seul est une modification : les photos changent, le bien est réécrit tel quel", async () => {
     read.findById.mockResolvedValue(row)
     write.update.mockResolvedValue(row)
 
     await PropertiesServicesImpl.update("property-id", {
-      name: "Autre nom",
-      photos: [{ id: "media-9" }],
-    } as never)
+      photos: [{ id: "media-1" }],
+    })
 
-    expect(write.update.mock.calls[0][1]).not.toHaveProperty("photos")
-    expect(photosService.attach).not.toHaveBeenCalled()
+    expect(photosService.replace).toHaveBeenCalledTimes(1)
+    expect(write.update).toHaveBeenCalledWith(
+      "property-id",
+      expect.objectContaining({ name: "Villa Vespucci Beach" })
+    )
+  })
+
+  test("les photos se posent avant le reste : si elles sont refusées (média inconnu), le bien n'est pas modifié", async () => {
+    read.findById.mockResolvedValue(row)
+    photosService.replace.mockRejectedValue(new BadRequest("Média inconnu."))
+
+    await expect(
+      PropertiesServicesImpl.update("property-id", {
+        name: "Autre nom",
+        photos: [{ id: "media-9" }],
+      })
+    ).rejects.toBeInstanceOf(BadRequest)
+    expect(write.update).not.toHaveBeenCalled()
+  })
+
+  test("une donnée du bien invalide est refusée avant de toucher aux photos", async () => {
+    read.findById.mockResolvedValue(row)
+    await expect(
+      PropertiesServicesImpl.update("property-id", {
+        chestType: "chest",
+        chestCapacity: null,
+        photos: [{ id: "media-9" }],
+      })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(photosService.replace).not.toHaveBeenCalled()
+    expect(write.update).not.toHaveBeenCalled()
+  })
+
+  test("mettre en ligne un bien sans photo mais en envoyant des photos passe : on compte celles qu'on envoie", async () => {
+    read.findById.mockResolvedValue({ ...row, isOnline: false })
+    photosService.list.mockResolvedValue([])
+    write.update.mockResolvedValue(row)
+
+    await PropertiesServicesImpl.update("property-id", {
+      isOnline: true,
+      photos: [{ id: "media-1" }],
+    })
+
+    expect(photosService.replace).toHaveBeenCalledTimes(1)
+    expect(write.update).toHaveBeenCalledTimes(1)
+  })
+
+  test("ValidationError : `photos` vide. Ni lecture, ni écriture", async () => {
+    await expect(
+      PropertiesServicesImpl.update("property-id", { photos: [] })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(read.findById).not.toHaveBeenCalled()
+    expect(photosService.replace).not.toHaveBeenCalled()
   })
 })
 

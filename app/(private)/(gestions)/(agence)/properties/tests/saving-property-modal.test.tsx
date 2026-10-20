@@ -21,7 +21,7 @@ function click(element: Element) {
 }
 
 // Comme le formulaire : il ouvre la fenêtre d'attente, puis la ferme quand l'ajout est fini.
-function Page() {
+function Page({ isEditing = false }: { isEditing?: boolean }) {
   const { open, close } = useModalController()
   return (
     <>
@@ -29,7 +29,7 @@ function Page() {
         type="button"
         onClick={() =>
           open({
-            components: <SavingPropertyModal />,
+            components: <SavingPropertyModal isEditing={isEditing} />,
             role: "alertdialog",
             disablePointerDismissal: true,
           })
@@ -44,10 +44,10 @@ function Page() {
   )
 }
 
-async function openModal() {
+async function openModal(isEditing = false) {
   render(
     <ModalProvider>
-      <Page />
+      <Page isEditing={isEditing} />
     </ModalProvider>
   )
   click(screen.getByRole("button", { name: "ouvrir" }))
@@ -65,6 +65,12 @@ describe("SavingPropertyModal", () => {
     const spinner = status.querySelector("svg")
     expect(spinner).toHaveClass("animate-spin")
     expect(spinner).toHaveAttribute("aria-hidden", "true")
+  })
+
+  test("à la modification d'un bien, la description parle de mise à jour", async () => {
+    const dialog = await openModal(true)
+    expect(dialog).toHaveAccessibleDescription(T.descriptionUpdate)
+    expect(dialog).not.toHaveAccessibleDescription(T.description)
   })
 
   test("aucun moyen de la fermer : ni croix, ni bouton", async () => {

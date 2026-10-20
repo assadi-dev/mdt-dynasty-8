@@ -3,13 +3,14 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 
 import { BadRequest, Conflict, NotFound } from "@/core/http/http-errors"
 import { AccountsServicesImpl } from "@/features/accounts/services"
+import { StorageServicesImpl } from "@/features/storage/services"
 import {
   ForbiddenError,
   UnauthenticatedError,
   ValidationError,
 } from "@/lib/errors"
 
-import { PROPERTY_PHOTOS_MAX } from "../dto/schema"
+import { PROPERTY_PHOTO_URL_EXPIRES, PROPERTY_PHOTOS_MAX } from "../dto/schema"
 import type { PropertyPhotoRow, PropertyState } from "../entities/repository"
 import { PropertyPhotosReadRepositoriesImpl } from "../repositories/read"
 import { PropertyPhotosWriteRepositoriesImpl } from "../repositories/write"
@@ -17,6 +18,9 @@ import { PropertyPhotosServicesImpl } from "../services"
 
 vi.mock("@/features/accounts/services", () => ({
   AccountsServicesImpl: { requirePermission: vi.fn() },
+}))
+vi.mock("@/features/storage/services", () => ({
+  StorageServicesImpl: { presign: vi.fn() },
 }))
 vi.mock("../repositories/read", () => ({
   PropertyPhotosReadRepositoriesImpl: {
@@ -31,12 +35,14 @@ vi.mock("../repositories/write", () => ({
   PropertyPhotosWriteRepositoriesImpl: {
     attach: vi.fn(),
     remove: vi.fn(),
+    replace: vi.fn(),
     reorder: vi.fn(),
     restore: vi.fn(),
   },
 }))
 
 const accounts = vi.mocked(AccountsServicesImpl)
+const storage = vi.mocked(StorageServicesImpl)
 const read = vi.mocked(PropertyPhotosReadRepositoriesImpl)
 const write = vi.mocked(PropertyPhotosWriteRepositoriesImpl)
 
@@ -53,8 +59,12 @@ const photo = (mediaId: string, position: number): PropertyPhotoRow => ({
   propertyId: "property-id",
   mediaId,
   name: `${mediaId}.jpg`,
+  key: `photos/${mediaId}.jpg`,
   position,
 })
+
+// L'adresse signée qu'on attend d'une photo.
+const signed = (mediaId: string) => `https://signed.test/photos/${mediaId}.jpg`
 const rows = [photo("media-1", 1), photo("media-2", 2), photo("media-3", 3)]
 
 beforeEach(() => {
@@ -65,6 +75,9 @@ beforeEach(() => {
   read.findProperty.mockResolvedValue(property)
   read.findActive.mockResolvedValue(rows)
   read.findExistingMediaIds.mockImplementation(async (ids) => ids)
+  storage.presign.mockImplementation(
+    async ({ key }) => ({ url: `https://signed.test/${key}` }) as never
+  )
 })
 
 afterEach(() => {
@@ -87,6 +100,12 @@ describe.each([
     "attach",
     "property:update",
     () => PropertyPhotosServicesImpl.attach("property-id", { mediaIds: ["m"] }),
+  ],
+  [
+    "replace",
+    "property:update",
+    () =>
+      PropertyPhotosServicesImpl.replace("property-id", { mediaIds: ["m"] }),
   ],
   [
     "remove",
@@ -130,12 +149,45 @@ describe.each([
 })
 
 describe("list", () => {
-  test("renvoie les photos : l'id d'une photo est celui de son média", async () => {
+  test("renvoie les photos, avec leur adresse signée : l'id d'une photo est celui de son média", async () => {
     expect(await PropertyPhotosServicesImpl.list("property-id")).toEqual([
-      { id: "media-1", name: "media-1.jpg", position: 1 },
-      { id: "media-2", name: "media-2.jpg", position: 2 },
-      { id: "media-3", name: "media-3.jpg", position: 3 },
+      {
+        id: "media-1",
+        name: "media-1.jpg",
+        position: 1,
+        url: signed("media-1"),
+      },
+      {
+        id: "media-2",
+        name: "media-2.jpg",
+        position: 2,
+        url: signed("media-2"),
+      },
+      {
+        id: "media-3",
+        name: "media-3.jpg",
+        position: 3,
+        url: signed("media-3"),
+      },
     ])
+  })
+
+  test("signe la clé de chaque fichier en lecture, pour la durée prévue", async () => {
+    await PropertyPhotosServicesImpl.list("property-id")
+
+    expect(storage.presign).toHaveBeenCalledTimes(3)
+    expect(storage.presign).toHaveBeenCalledWith({
+      key: "photos/media-2.jpg",
+      operation: "download",
+      expiresIn: PROPERTY_PHOTO_URL_EXPIRES,
+    })
+  })
+
+  test("un stockage mal configuré fait remonter l'erreur : pas de photos sans adresse en silence", async () => {
+    storage.presign.mockRejectedValue(new BadRequest("Stockage mal configuré."))
+    await expect(
+      PropertyPhotosServicesImpl.list("property-id")
+    ).rejects.toBeInstanceOf(BadRequest)
   })
 
   test("NotFound si le bien n'existe pas ou est supprimé", async () => {
@@ -179,6 +231,16 @@ describe("listMany", () => {
       "media-2",
     ])
     expect(groups["other-id"]).toHaveLength(1)
+  })
+})
+
+describe("listMany : sans adresse signée", () => {
+  test("une page de biens ne signe aucune photo", async () => {
+    read.findActiveMany.mockResolvedValue(rows)
+    const grouped = await PropertyPhotosServicesImpl.listMany(["property-id"])
+
+    expect(grouped["property-id"][0]).not.toHaveProperty("url")
+    expect(storage.presign).not.toHaveBeenCalled()
   })
 })
 
@@ -269,6 +331,82 @@ describe("attach", () => {
     ).rejects.toBeInstanceOf(ValidationError)
     expect(read.findProperty).not.toHaveBeenCalled()
     expect(write.attach).not.toHaveBeenCalled()
+  })
+})
+
+describe("replace", () => {
+  test("pose la liste entière, dans l'ordre, et renvoie les photos avec leur adresse signée", async () => {
+    // Le bien a media-1, media-2, media-3 : on garde media-3 en tête, on retire media-1 et media-2, on ajoute media-9.
+    const result = await PropertyPhotosServicesImpl.replace("property-id", {
+      mediaIds: ["media-3", "media-9"],
+    })
+
+    expect(write.replace).toHaveBeenCalledWith({
+      propertyId: "property-id",
+      mediaIds: ["media-3", "media-9"],
+    })
+    expect(result.map((p) => p.url)).toEqual(rows.map((r) => signed(r.mediaId)))
+  })
+
+  test("ne vérifie que les médias qui ne sont pas déjà des photos du bien", async () => {
+    await PropertyPhotosServicesImpl.replace("property-id", {
+      mediaIds: ["media-2", "media-9", "media-1"],
+    })
+    expect(read.findExistingMediaIds).toHaveBeenCalledWith(["media-9"])
+  })
+
+  test("aucun nouveau média : rien à vérifier, la liste est quand même posée (réordonner, retirer)", async () => {
+    await PropertyPhotosServicesImpl.replace("property-id", {
+      mediaIds: ["media-3", "media-1"],
+    })
+    expect(read.findExistingMediaIds).not.toHaveBeenCalled()
+    expect(write.replace).toHaveBeenCalledTimes(1)
+  })
+
+  test("BadRequest si un nouveau média n'existe pas (ou plus) : aucune écriture", async () => {
+    read.findExistingMediaIds.mockResolvedValue([])
+    await expect(
+      PropertyPhotosServicesImpl.replace("property-id", {
+        mediaIds: ["media-1", "media-9"],
+      })
+    ).rejects.toBeInstanceOf(BadRequest)
+    expect(write.replace).not.toHaveBeenCalled()
+  })
+
+  test("NotFound si le bien n'existe pas : ni lecture des photos ni écriture", async () => {
+    read.findProperty.mockResolvedValue(null)
+    await expect(
+      PropertyPhotosServicesImpl.replace("nope", { mediaIds: ["media-1"] })
+    ).rejects.toBeInstanceOf(NotFound)
+    expect(read.findActive).not.toHaveBeenCalled()
+    expect(write.replace).not.toHaveBeenCalled()
+  })
+
+  test("un média répété ne compte qu'une fois, le premier rang gagne", async () => {
+    await PropertyPhotosServicesImpl.replace("property-id", {
+      mediaIds: ["media-2", "media-1", "media-2"],
+    })
+    expect(write.replace).toHaveBeenCalledWith({
+      propertyId: "property-id",
+      mediaIds: ["media-2", "media-1"],
+    })
+  })
+
+  test("ValidationError : aucune photo, un identifiant vide, ou plus que le plafond. Ni lecture ni écriture", async () => {
+    for (const mediaIds of [
+      [],
+      [" "],
+      Array.from({ length: PROPERTY_PHOTOS_MAX + 1 }, (_, i) => `m-${i}`),
+    ]) {
+      await expect(
+        PropertyPhotosServicesImpl.replace("property-id", { mediaIds })
+      ).rejects.toBeInstanceOf(ValidationError)
+    }
+    await expect(
+      PropertyPhotosServicesImpl.replace(" ", { mediaIds: ["media-1"] })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(read.findProperty).not.toHaveBeenCalled()
+    expect(write.replace).not.toHaveBeenCalled()
   })
 })
 

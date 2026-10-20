@@ -149,4 +149,61 @@ describe("usePropertyPhotosUpload", () => {
       { id: "media-a", name: "a.jpg" },
     ])
   })
+
+  describe("photos déjà enregistrées du bien (`storedIds`)", () => {
+    test("elles ne partent pas : seules les photos locales sont envoyées, l'ordre du formulaire est gardé", async () => {
+      upload.mockResolvedValue([ok("media-new")])
+      const { result } = renderHook(() =>
+        usePropertyPhotosUpload(["stored-1", "stored-2"])
+      )
+
+      let sent
+      await act(async () => {
+        sent = await result.current.upload([
+          photo("stored-2"),
+          photo("local-1"),
+          photo("stored-1"),
+        ])
+      })
+
+      expect(upload).toHaveBeenCalledWith([photo("local-1")])
+      expect(sent).toEqual([
+        { id: "stored-2", name: "stored-2.jpg" },
+        { id: "media-new", name: "local-1.jpg" },
+        { id: "stored-1", name: "stored-1.jpg" },
+      ])
+    })
+
+    test("que des photos du bien : aucun envoi, mais `isUploading` retombe", async () => {
+      const { result } = renderHook(() => usePropertyPhotosUpload(["stored-1"]))
+      await act(async () => {
+        await result.current.upload([photo("stored-1")])
+      })
+      expect(upload).not.toHaveBeenCalled()
+      expect(result.current.isUploading).toBe(false)
+    })
+
+    test("`hasLocalPhotos` : vrai dès qu'une photo n'est pas celle du bien, même déjà envoyée", async () => {
+      upload.mockResolvedValue([ok("media-new")])
+      const { result } = renderHook(() => usePropertyPhotosUpload(["stored-1"]))
+      expect(result.current.hasLocalPhotos([photo("stored-1")])).toBe(false)
+      expect(
+        result.current.hasLocalPhotos([photo("stored-1"), photo("local-1")])
+      ).toBe(true)
+
+      await act(async () => {
+        await result.current.upload([photo("stored-1"), photo("local-1")])
+      })
+      // Envoyée, mais l'enregistrement reste à faire.
+      expect(
+        result.current.hasLocalPhotos([photo("stored-1"), photo("local-1")])
+      ).toBe(true)
+    })
+
+    test("sans `storedIds` (un ajout), toute photo est locale", () => {
+      const { result } = renderHook(() => usePropertyPhotosUpload())
+      expect(result.current.hasLocalPhotos([photo("a")])).toBe(true)
+      expect(result.current.hasLocalPhotos([])).toBe(false)
+    })
+  })
 })
