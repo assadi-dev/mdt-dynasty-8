@@ -25,6 +25,14 @@ export const RolesReadRepositoriesImpl: IRolesReadRepository = {
     return role ?? null
   },
 
+  async findByKindAndName(kind, name) {
+    const [role] = await db
+      .select()
+      .from(roles)
+      .where(and(eq(roles.kind, kind), eq(roles.name, name), notDeleted))
+    return role ?? null
+  },
+
   async findAll() {
     return db
       .select()

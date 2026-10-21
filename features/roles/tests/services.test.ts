@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, test, vi } from "vitest"
 
+import { DEFAULT_ROLES } from "@/core/roles"
 import type { RolesSqlInfer } from "@/db/schemas"
 
 import { ALL_PERMISSIONS } from "../entities/permissions"
@@ -12,6 +13,7 @@ vi.mock("../repositories/read", () => ({
   RolesReadRepositoriesImpl: {
     findById: vi.fn(),
     findByKind: vi.fn(),
+    findByKindAndName: vi.fn(),
     findAll: vi.fn(),
     findPermissions: vi.fn(),
   },
@@ -161,8 +163,9 @@ describe("list", () => {
 })
 
 describe("seedDefaults", () => {
-  test("crée Admin et Patron, sans role:delete pour le Patron", async () => {
+  test("crée Admin, Patron et Employé, sans role:delete pour le Patron", async () => {
     read.findByKind.mockResolvedValue(null)
+    read.findByKindAndName.mockResolvedValue(null)
     write.create.mockImplementation(async (data) =>
       roleRow({ ...data, id: data.name })
     )
@@ -170,29 +173,45 @@ describe("seedDefaults", () => {
 
     await RolesServicesImpl.seedDefaults()
 
-    expect(write.create).toHaveBeenCalledTimes(2)
-    const [adminCall, patronCall] = write.create.mock.calls
-    expect(adminCall[0]).toMatchObject({
-      name: "Admin",
-      rank: 1,
-      kind: "system",
-    })
+    expect(write.create).toHaveBeenCalledTimes(3)
+    const [adminCall, patronCall, employeeCall] = write.create.mock.calls
+    // Dans l'ordre des rangs, chacun avec la définition de `core/roles.ts`.
+    expect(adminCall[0]).toMatchObject(DEFAULT_ROLES.admin)
     expect(adminCall[1]).toEqual([])
-    expect(patronCall[0]).toMatchObject({
-      name: "Patron",
-      rank: 2,
-      kind: "default",
-    })
+    expect(patronCall[0]).toMatchObject(DEFAULT_ROLES.patron)
     expect(patronCall[1]).not.toContain("role:delete")
     expect(patronCall[1]).toContain("account:create")
+    expect(employeeCall[0]).toMatchObject(DEFAULT_ROLES.employee)
+    expect(employeeCall[1]).toEqual([
+      "dashboard:read",
+      "client:read",
+      "property:read",
+    ])
   })
 
   test("ne recrée pas un rôle existant", async () => {
-    read.findByKind.mockImplementation(async (kind) =>
-      roleRow({ kind, rank: kind === "system" ? 1 : 2 })
+    read.findByKind.mockResolvedValue(roleRow({ kind: "system", rank: 1 }))
+    read.findByKindAndName.mockImplementation(async (kind, name) =>
+      roleRow({ kind, name, rank: name === "Patron" ? 2 : 3 })
     )
     read.findPermissions.mockResolvedValue([])
     await RolesServicesImpl.seedDefaults()
     expect(write.create).not.toHaveBeenCalled()
+  })
+
+  test("crée l'Employé quand seul le Patron existe (les deux sont `default`)", async () => {
+    read.findByKind.mockResolvedValue(roleRow({ kind: "system", rank: 1 }))
+    read.findByKindAndName.mockImplementation(async (kind, name) =>
+      name === "Patron" ? roleRow({ kind, name, rank: 2 }) : null
+    )
+    write.create.mockImplementation(async (data) =>
+      roleRow({ ...data, id: data.name })
+    )
+    read.findPermissions.mockResolvedValue([])
+
+    const { employee } = await RolesServicesImpl.seedDefaults()
+
+    expect(write.create).toHaveBeenCalledTimes(1)
+    expect(employee).toMatchObject({ name: "Employé", kind: "default" })
   })
 })

@@ -145,9 +145,12 @@ async function requireActor(...permissions: [Permission, ...Permission[]]) {
 }
 
 // Un Admin gère tous les membres (le dernier Admin est protégé à part, `assertNotLastAdmin`) ;
-// les autres ne gèrent que les rangs inférieurs au leur.
+// les autres ne gèrent que les rangs inférieurs au leur, quel que soit le `kind` du rôle : le
+// Patron recrute des Employés (rôle par défaut) même s'il ne peut pas modifier ce rôle
+// (`RolesServicesImpl.canManage`).
 function canManageMember(actor: RoleRef, target: RoleRef) {
-  return actor.kind === "system" || RolesServicesImpl.canManage(actor, target)
+  if (actor.kind === "system") return true
+  return target.kind !== "system" && target.rank > actor.rank
 }
 
 // Un employé sans compte, ou sans rôle, n'a pas de rang : la permission suffit.

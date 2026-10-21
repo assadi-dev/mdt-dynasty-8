@@ -11,7 +11,7 @@ import {
 import { timestamps } from "../utils/timestamps"
 
 // system  = Admin : seul rôle système, toutes les permissions, au-dessus de tout.
-// default = Patron : seedé, modifiable/supprimable uniquement par l'Admin.
+// default = Patron, Employé : seedés, modifiables/supprimables uniquement par l'Admin.
 // custom  = rôles créés depuis le back-office.
 export const roleKind = pgEnum("role_kind", ["system", "default", "custom"])
 
@@ -22,7 +22,7 @@ export const roles = pgTable(
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),
     name: text("name").notNull(),
-    // 1 = rang le plus haut. Un membre ne gère que les rôles de rang strictement
+    // 0 = rang le plus haut. Un membre ne gère que les rôles de rang strictement
     // inférieur (nombre plus grand). Le rang trie aussi le trombinoscope.
     rank: integer("rank").notNull(),
     kind: roleKind("kind").notNull().default("custom"),

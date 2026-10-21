@@ -202,7 +202,11 @@ describe("bootstrapAdmin", () => {
   }
 
   beforeEach(() => {
-    roles.seedDefaults.mockResolvedValue({ admin, patron: admin })
+    roles.seedDefaults.mockResolvedValue({
+      admin,
+      patron: admin,
+      employee: admin,
+    })
   })
 
   const person = {

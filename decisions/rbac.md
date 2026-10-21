@@ -12,6 +12,15 @@
   Admin ne peut être ni supprimé ni rétrogradé.
 - **Patron** est seedé par défaut (`kind = default`, rang 2). Seul l'Admin peut l'éditer ou le
   supprimer. Le Patron crée et modifie des rôles `custom`, il n'en supprime jamais.
+- **Employé** est seedé par défaut lui aussi (`kind = default`, juste sous le Patron) : le grade
+  d'entrée, en consultation seule (`dashboard:read`, `client:read`, `property:read`). Comme le
+  Patron, seul l'Admin modifie ou supprime ce rôle ; mais le Patron (et tout rang supérieur)
+  **attribue** ce grade et gère ses membres : la gestion d'un membre suit le rang seul, quel que
+  soit le `kind` de son rôle (`canManageMember`, `features/employees/services.ts`).
+- Noms, rangs et `kind` des rôles du seed : `DEFAULT_ROLES` (`core/roles.ts`, lu aussi par le badge
+  de grade) ; permissions de départ : `features/roles/services.ts`. Le seed retrouve l'Admin par son
+  `kind`, les rôles par défaut par leur nom (ils partagent `default`) : renommer un rôle par défaut
+  le ferait recréer au prochain `pnpm db:seed` (à revoir avec la page Rôles).
 - **Rôles hiérarchisés par rang** (1 = le plus haut) : on ne gère que les rôles et membres de rang
   strictement inférieur, et on ne donne que les droits qu'on possède. Le rang trie aussi le
   trombinoscope.

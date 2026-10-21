@@ -148,12 +148,21 @@ const powerful: Role = {
   kind: "custom",
   permissions: ["property:delete"],
 }
+// Rôle par défaut (seedé comme le Patron), en bas de la hiérarchie.
+const employe: Role = {
+  id: "employe",
+  name: "Employé",
+  rank: 6,
+  kind: "default",
+  permissions: ["dashboard:read", "client:read", "property:read"],
+}
 const roleById: Record<string, Role> = {
   admin,
   patron,
   manager,
   agent,
   powerful,
+  employe,
 }
 
 function actAs(role: Role | null, id = "actor-id") {
@@ -312,6 +321,18 @@ describe("grades", () => {
       "powerful",
       "agent",
     ])
+  })
+
+  test("`assignable` : le Patron donne les grades de rang inférieur, Employé (rôle par défaut) compris", async () => {
+    vi.mocked(RolesServicesImpl.list).mockResolvedValue([
+      admin,
+      patron,
+      manager,
+      agent,
+      employe,
+    ])
+    actAs(patron)
+    expect(await assignableIds()).toEqual(["manager", "agent", "employe"])
   })
 
   test("`assignable` : sans rôle, aucun grade", async () => {
@@ -494,6 +515,12 @@ describe("create", () => {
     ).rejects.toBeInstanceOf(Forbidden)
     expect(adapter.createUser).not.toHaveBeenCalled()
     expect(write.create).not.toHaveBeenCalled()
+  })
+
+  test("un Patron recrute un Employé (rôle par défaut de rang inférieur)", async () => {
+    actAs(patron)
+    await EmployeesServicesImpl.create({ ...validCreate, roleId: "employe" })
+    expect(adapter.createUser).toHaveBeenCalledTimes(1)
   })
 
   test("un Admin peut attribuer n'importe quel grade, Admin compris", async () => {

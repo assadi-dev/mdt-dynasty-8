@@ -15,5 +15,5 @@ export type RolesServices = {
     actor: RoleRef & { permissions: readonly Permission[] },
     requested: readonly Permission[]
   ): boolean
-  seedDefaults(): Promise<{ admin: Role; patron: Role }>
+  seedDefaults(): Promise<{ admin: Role; patron: Role; employee: Role }>
 }

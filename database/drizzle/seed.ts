@@ -1,4 +1,4 @@
-// Seed idempotent : rôles par défaut (Admin, Patron), types de biens et types de transaction
+// Seed idempotent : rôles par défaut (Admin, Patron, Employé), types de biens et types de transaction
 // par défaut (table jamais remplie seulement) puis, si SEED_ADMIN_EMAIL est défini, le premier
 // compte Admin. Lancer avec `pnpm db:seed` (charge `.env`).
 import { db } from "@/db"
@@ -17,9 +17,9 @@ function logSeeded(label: string, created: unknown[]) {
 }
 
 async function main() {
-  const { admin, patron } = await RolesServicesImpl.seedDefaults()
+  const roles = Object.values(await RolesServicesImpl.seedDefaults())
   console.log(
-    `Rôles prêts : ${admin.name} (rang ${admin.rank}), ${patron.name} (rang ${patron.rank}).`
+    `Rôles prêts : ${roles.map((role) => `${role.name} (rang ${role.rank})`).join(", ")}.`
   )
 
   logSeeded("Types de biens", await PropertyTypesServicesImpl.seedDefaults())

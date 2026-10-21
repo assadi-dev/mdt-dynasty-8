@@ -71,7 +71,7 @@ docker compose up -d     # postgres (DOCKER_DB_PORT), minio (DOCKER_S3_STORAGE_P
 pnpm db:generate         # générer une migration Drizzle depuis les schémas
 pnpm db:migrate          # appliquer les migrations
 pnpm db:studio           # Drizzle Studio
-pnpm db:seed             # rôles Admin/Patron + premier Admin si SEED_ADMIN_EMAIL (idempotent)
+pnpm db:seed             # rôles Admin/Patron/Employé + premier Admin si SEED_ADMIN_EMAIL (idempotent)
 pnpm auth:generate       # régénère schemas/auth.ts après un changement de config Better Auth
 ```
 
@@ -171,6 +171,9 @@ besoin, jamais de dossier vide.
   supprimé ni rétrogradé.
 - **Patron** : rôle seedé par défaut, éditable/supprimable uniquement par l'Admin.
   Le Patron crée et modifie des rôles custom mais n'en supprime jamais.
+- **Employé** : rôle seedé par défaut (grade d'entrée, sous le Patron, consultation seule),
+  éditable/supprimable uniquement par l'Admin, attribuable par les rangs supérieurs
+  (`DEFAULT_ROLES`, `core/roles.ts`).
 - **Rôles hiérarchisés (rang)** : on ne gère que les rôles/membres de rang inférieur et on
   ne donne que les droits qu'on possède. Le rang trie aussi le trombinoscope.
 - **Permissions = `resource:action`** stockées en base (ex. `sale-location:create`).
