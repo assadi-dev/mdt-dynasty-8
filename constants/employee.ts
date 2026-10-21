@@ -26,6 +26,11 @@ export const EMPLOYEE = {
     },
     reset: "Effacer les filtres",
   },
+  // Les actions groupées de la barre de sélection.
+  button: {
+    suspendMany: "Suspendre",
+    deleteMany: "Supprimer",
+  },
   account: {
     active: "Compte actif",
     none: "Sans compte",

@@ -131,7 +131,11 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
   colonnes masquables, sélection, **filtre « Grade » à choix multiple** (`roleIds=a,b` ; les choix
   viennent de `GET /api/v1/employees/grades`, qui exige `employee:read` et non `role:read`, et rend les
   rôles du plus haut rang au plus bas par `RolesServicesImpl.list`). Le filtre `roleId` (un seul grade)
-  est devenu `roleIds` (un ou plusieurs). Colonnes : Employé, Grade, IBAN, Téléphone, Ajouté le, Modifié le
+  est devenu `roleIds` (un ou plusieurs). **Sélection** : cocher des lignes ouvre la barre d'actions
+  groupées avec « Suspendre » (`account:block`) et « Supprimer » (`employee:delete` et
+  `account:delete`) ; chacune n'apparaît qu'avec ses droits (`getEmployeeAbilities`, calculé par
+  `page.tsx`), et sans aucun des deux, pas de cases. Les deux actions **ne font rien encore**
+  (`useEmployeesSelectionActions`) : elles attendent le blocage (page Comptes) et `deleteMany`. Colonnes : Employé, Grade, IBAN, Téléphone, Ajouté le, Modifié le
   (masquée). **Pas de colonne Secteurs** : non exploités dans cette version (décision du 21/10/2026).
   Restent : modifier, supprimer, photo, grade, mot de passe (routes et actions), les filtres (compte,
   grade), le panneau de détail, la photo dans l'avatar (adresse signée), la suppression multiple

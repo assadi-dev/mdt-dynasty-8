@@ -1,6 +1,7 @@
 "use client"
 
 import { parseAsArrayOf, parseAsString } from "nuqs"
+import { useMemo } from "react"
 
 import {
   useDataTable,
@@ -47,9 +48,17 @@ export function useEmployeesTable() {
   const table = useDataTable(OPTIONS)
   const { data, isPending, isError, isFetching, isPlaceholderData, refetch } =
     useFetchEmployeeCollection(table.query)
+  const employees = data?.items ?? NO_EMPLOYEES
+
+  // Les employés cochés, parmi les lignes affichées (un id resté d'une ligne disparue est ignoré).
+  const { selectedIds } = table
+  const selected = useMemo(() => {
+    const ids = new Set(selectedIds)
+    return employees.filter((employee) => ids.has(employee.id))
+  }, [employees, selectedIds])
 
   return {
-    employees: data?.items ?? NO_EMPLOYEES,
+    employees,
     total: data?.total ?? 0,
     pageCount: data?.pageCount ?? 0,
     isPending,
@@ -59,7 +68,8 @@ export function useEmployeesTable() {
     isRefetching: isPlaceholderData || (isFetching && !isPending),
     refetch,
     controls: table.controls,
-    selectedIds: table.selectedIds,
+    selected,
+    clearSelection: table.clearSelection,
 
     // Les grades cochés ; aucun : tous les employés.
     roleIds: table.filters.roleIds ?? NO_ROLES,

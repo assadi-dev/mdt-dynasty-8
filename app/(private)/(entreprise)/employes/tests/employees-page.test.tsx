@@ -18,11 +18,24 @@ import {
   fetchEmployeeCollectionApi,
   fetchEmployeeGradesApi,
 } from "../services/employees.api"
+import type { EmployeeAbilities } from "../types/employee"
 
 vi.mock("../services/employees.api", () => ({
   fetchEmployeeCollectionApi: vi.fn(),
   fetchEmployeeGradesApi: vi.fn(),
 }))
+
+// Les actions groupées ne font rien encore : on vérifie seulement qu'elles reçoivent la sélection.
+const selectionActions = vi.hoisted(() => ({
+  suspend: vi.fn(),
+  remove: vi.fn(),
+}))
+vi.mock("../hooks/use-employees-selection-actions", () => ({
+  useEmployeesSelectionActions: () => selectionActions,
+}))
+
+const ALL: EmployeeAbilities = { canSuspend: true, canDelete: true }
+const NONE: EmployeeAbilities = { canSuspend: false, canDelete: false }
 
 const fetchCollection = vi.mocked(fetchEmployeeCollectionApi)
 const fetchGrades = vi.mocked(fetchEmployeeGradesApi)
@@ -70,7 +83,7 @@ const PAGE = {
   pageCount: 1,
 }
 
-function renderPage(searchParams = "") {
+function renderPage(searchParams = "", abilities: EmployeeAbilities = ALL) {
   const onUrlUpdate = vi.fn<(queryString: string) => void>()
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
@@ -82,7 +95,7 @@ function renderPage(searchParams = "") {
         searchParams={searchParams}
         onUrlUpdate={({ queryString }) => onUrlUpdate(queryString)}
       >
-        <EmployeesPageClient />
+        <EmployeesPageClient abilities={abilities} />
       </NuqsTestingAdapter>
     </QueryClientProvider>
   )
@@ -215,6 +228,72 @@ describe("EmployeesPageClient", () => {
       await screen.findByRole("button", { name: EMPLOYEE.filter.reset })
     )
     await waitFor(() => expect(lastUrl()).toBe(""))
+  })
+
+  test("sélection : la barre s'ouvre avec « Suspendre » et « Supprimer », qui reçoivent les employés cochés", async () => {
+    fetchCollection.mockResolvedValue(PAGE)
+    renderPage()
+    fireEvent.click(
+      await screen.findByRole("checkbox", {
+        name: `${LIST.table.selectRow} Weston Dominic`,
+      })
+    )
+    expect(await screen.findByText(/1\s+sélectionné$/)).toBeInTheDocument()
+
+    fireEvent.click(
+      screen.getByRole("button", { name: EMPLOYEE.button.suspendMany })
+    )
+    expect(selectionActions.suspend).toHaveBeenCalledWith([PAGE.items[0]])
+
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: LIST.table.selectPage })
+    )
+    expect(await screen.findByText(/2\s+sélectionnés/)).toBeInTheDocument()
+    fireEvent.click(
+      screen.getByRole("button", { name: EMPLOYEE.button.deleteMany })
+    )
+    expect(selectionActions.remove).toHaveBeenCalledWith(PAGE.items)
+    // Les actions ne font rien encore : la barre et la sélection restent.
+    expect(screen.getByRole("toolbar")).toBeInTheDocument()
+  })
+
+  test("la croix de la barre vide la sélection", async () => {
+    fetchCollection.mockResolvedValue(PAGE)
+    renderPage()
+    const checkbox = await screen.findByRole("checkbox", {
+      name: `${LIST.table.selectRow} Hunter Selina`,
+    })
+    fireEvent.click(checkbox)
+    fireEvent.click(
+      await screen.findByRole("button", { name: LIST.selection.clear })
+    )
+    await waitFor(() =>
+      expect(screen.queryByRole("toolbar")).not.toBeInTheDocument()
+    )
+    expect(checkbox).not.toBeChecked()
+  })
+
+  test("une seule action permise : la barre n'a qu'elle", async () => {
+    fetchCollection.mockResolvedValue(PAGE)
+    renderPage("", { canSuspend: true, canDelete: false })
+    fireEvent.click(
+      await screen.findByRole("checkbox", {
+        name: `${LIST.table.selectRow} Weston Dominic`,
+      })
+    )
+    expect(
+      await screen.findByRole("button", { name: EMPLOYEE.button.suspendMany })
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: EMPLOYEE.button.deleteMany })
+    ).not.toBeInTheDocument()
+  })
+
+  test("sans droit de suspendre ni de supprimer : pas de cases à cocher", async () => {
+    fetchCollection.mockResolvedValue(PAGE)
+    renderPage("", NONE)
+    await screen.findByText("Weston Dominic")
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument()
   })
 
   test("aucun employé : l'état vide", async () => {
