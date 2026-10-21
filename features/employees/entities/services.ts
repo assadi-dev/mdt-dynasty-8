@@ -6,6 +6,7 @@ import type {
   CreateEmployeeDto,
   CreateEmployeeResult,
   Employee,
+  EmployeeGrade,
   EmployeeProfile,
   ListEmployeesDto,
   UpdateEmployeeDto,
@@ -34,6 +35,9 @@ export type EmployeesServices = {
   getById(id: string): Promise<Employee>
   // `employee:read`. Page filtrée et triée ; sans argument : première page, défauts.
   collections(query?: ListEmployeesDto): Promise<Paginated<Employee>>
+  // `employee:read`. Les grades (rôles) existants, du plus haut rang au plus bas : les choix du
+  // filtre « Grade » de la liste (pas besoin de `role:read` pour filtrer les employés).
+  grades(): Promise<EmployeeGrade[]>
   // `employee:create` et `account:create`. Crée le compte de connexion puis la fiche ; si la fiche
   // échoue, le compte est supprimé. Le grade (`roleId`) doit être de rang inférieur au sien. Lève
   // NotFound (grade inconnu), Forbidden (grade trop haut), Conflict (identifiant déjà pris).

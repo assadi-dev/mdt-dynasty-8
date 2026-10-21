@@ -1,0 +1,220 @@
+// @vitest-environment node
+import { NextRequest } from "next/server"
+import { beforeEach, describe, expect, test, vi } from "vitest"
+import { z } from "zod"
+
+import { Conflict, NotFound } from "@/core/http/http-errors"
+import { EmployeesServicesImpl } from "@/features/employees/services"
+import {
+  ERROR_REASON,
+  ForbiddenError,
+  UnauthenticatedError,
+  ValidationError,
+} from "@/lib/errors"
+
+import { POST } from "../employee/route"
+import { GET as GET_ONE } from "../employee/[id]/route"
+import { GET as GET_GRADES } from "../employees/grades/route"
+import { GET } from "../employees/route"
+
+vi.mock("@/features/employees/services", () => ({
+  EmployeesServicesImpl: {
+    getById: vi.fn(),
+    collections: vi.fn(),
+    grades: vi.fn(),
+    create: vi.fn(),
+  },
+}))
+
+const employees = vi.mocked(EmployeesServicesImpl)
+
+const employee = {
+  id: "employee-id",
+  firstName: "Dominic",
+  lastName: "Weston",
+  gender: "male",
+  birthDate: "",
+  phone: "555-0101",
+  iban: "ASSADI",
+  sectors: ["Vinewood"],
+  photoId: null,
+  account: {
+    id: "user-id",
+    email: "dominic.weston@dynasty8.us",
+    role: { id: "role-id", name: "Agent", rank: 4, kind: "custom" },
+  },
+  createdAt: new Date("2026-10-01T10:00:00Z"),
+  updatedAt: new Date("2026-10-02T09:00:00Z"),
+}
+
+const request = (
+  path: string,
+  init?: ConstructorParameters<typeof NextRequest>[1]
+) => new NextRequest(`http://localhost/api/v1/${path}`, init)
+
+const json = (method: string, body: string) => ({
+  method,
+  body,
+  headers: { "Content-Type": "application/json" },
+})
+
+const ctx = (id: string) => ({ params: Promise.resolve({ id }) })
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  vi.spyOn(console, "error").mockImplementation(() => {})
+})
+
+describe("GET /employees", () => {
+  test("passe la query string au service, en texte, et renvoie la page", async () => {
+    employees.collections.mockResolvedValue({
+      items: [employee],
+      total: 1,
+      page: 2,
+      pageSize: 15,
+      pageCount: 1,
+    } as never)
+
+    const response = await GET(
+      request(
+        "employees?page=2&pageSize=15&search=weston&orderBy=lastName&orderDirection=asc&hasAccount=true&roleIds=r1,r2"
+      )
+    )
+
+    expect(employees.collections).toHaveBeenCalledWith({
+      page: "2",
+      pageSize: "15",
+      search: "weston",
+      orderBy: "lastName",
+      orderDirection: "asc",
+      hasAccount: "true",
+      roleIds: "r1,r2",
+    })
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({
+      total: 1,
+      page: 2,
+      items: [{ id: "employee-id" }],
+    })
+  })
+
+  test("sans query string : appel sans paramètre", async () => {
+    employees.collections.mockResolvedValue({} as never)
+    await GET(request("employees"))
+    expect(employees.collections).toHaveBeenCalledWith({})
+  })
+
+  test("sans session : 401", async () => {
+    employees.collections.mockRejectedValue(new UnauthenticatedError())
+    const response = await GET(request("employees"))
+    expect(response.status).toBe(401)
+  })
+
+  test("sans `employee:read` : 403 et sa reason", async () => {
+    employees.collections.mockRejectedValue(new ForbiddenError("employee:read"))
+    const response = await GET(request("employees"))
+    expect(response.status).toBe(403)
+    expect(await response.json()).toMatchObject({
+      reason: ERROR_REASON.forbidden,
+    })
+  })
+
+  test("un paramètre invalide refusé par le service répond 400", async () => {
+    employees.collections.mockRejectedValue(
+      new ValidationError(z.number().safeParse("x").error!)
+    )
+    expect((await GET(request("employees?orderBy=iban"))).status).toBe(400)
+  })
+})
+
+describe("GET /employees/grades", () => {
+  test("renvoie les grades", async () => {
+    const grades = [{ id: "r1", name: "Patron", rank: 2, kind: "default" }]
+    employees.grades.mockResolvedValue(grades as never)
+    const response = await GET_GRADES()
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual(grades)
+  })
+
+  test("sans `employee:read` : 403", async () => {
+    employees.grades.mockRejectedValue(new ForbiddenError("employee:read"))
+    expect((await GET_GRADES()).status).toBe(403)
+  })
+})
+
+describe("POST /employee", () => {
+  const body = {
+    firstName: "Dominic",
+    lastName: "Weston",
+    gender: "male",
+    phone: "555-0101",
+    roleId: "role-id",
+  }
+
+  test("crée l'employé et son compte, répond 201 avec le mot de passe temporaire", async () => {
+    employees.create.mockResolvedValue({
+      employee,
+      temporaryPassword: "Temp-1234-abcd",
+    } as never)
+
+    const response = await POST(
+      request("employee", json("POST", JSON.stringify(body)))
+    )
+
+    expect(employees.create).toHaveBeenCalledWith(body)
+    expect(response.status).toBe(201)
+    expect(await response.json()).toMatchObject({
+      employee: { id: "employee-id" },
+      temporaryPassword: "Temp-1234-abcd",
+    })
+  })
+
+  test("un identifiant déjà pris répond 409", async () => {
+    employees.create.mockRejectedValue(
+      new Conflict("Cet identifiant est déjà utilisé.")
+    )
+    const response = await POST(
+      request("employee", json("POST", JSON.stringify(body)))
+    )
+    expect(response.status).toBe(409)
+    expect(await response.json()).toMatchObject({
+      message: "Cet identifiant est déjà utilisé.",
+    })
+  })
+
+  test("une validation refusée répond 400", async () => {
+    employees.create.mockRejectedValue(
+      new ValidationError(z.number().safeParse("x").error!)
+    )
+    const response = await POST(request("employee", json("POST", "{}")))
+    expect(response.status).toBe(400)
+  })
+
+  test("un corps qui n'est pas un objet JSON répond 400, sans appeler le service", async () => {
+    for (const invalid of ["pas du json", "[1]", ""]) {
+      const response = await POST(request("employee", json("POST", invalid)))
+      expect(response.status).toBe(400)
+    }
+    expect(employees.create).not.toHaveBeenCalled()
+  })
+})
+
+describe("GET /employee/[id]", () => {
+  test("renvoie l'employé", async () => {
+    employees.getById.mockResolvedValue(employee as never)
+    const response = await GET_ONE(
+      request("employee/employee-id"),
+      ctx("employee-id")
+    )
+    expect(employees.getById).toHaveBeenCalledWith("employee-id")
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ id: "employee-id" })
+  })
+
+  test("employé inconnu : 404", async () => {
+    employees.getById.mockRejectedValue(new NotFound("Employé introuvable."))
+    const response = await GET_ONE(request("employee/nope"), ctx("nope"))
+    expect(response.status).toBe(404)
+    expect(await response.json()).toEqual({ message: "Employé introuvable." })
+  })
+})

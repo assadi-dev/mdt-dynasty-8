@@ -348,6 +348,11 @@ export const EmployeesServicesImpl: EmployeesServices = {
     )
   },
 
+  async grades() {
+    await AccountsServicesImpl.requirePermission("employee:read")
+    return RolesServicesImpl.list()
+  },
+
   async create(dto) {
     const { actorRole } = await requireActor(
       "employee:create",

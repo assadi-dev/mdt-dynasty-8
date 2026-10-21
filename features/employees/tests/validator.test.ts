@@ -240,18 +240,32 @@ describe("validateList", () => {
     expect(
       employeesValidator.validateList({
         hasAccount: "false",
-        roleId: "agent",
+        roleIds: "agent,manager",
         sector: "San Andreas",
         orderBy: "lastName",
         orderDirection: "asc",
       }).data
     ).toMatchObject({
       hasAccount: false,
-      roleId: "agent",
+      roleIds: ["agent", "manager"],
       sector: "San Andreas",
       orderBy: "lastName",
       orderDirection: "asc",
     })
+  })
+
+  test("`roleIds` : liste en texte (virgules) ou en tableau, sans vide ni doublon", () => {
+    expect(
+      employeesValidator.validateList({ roleIds: " agent, ,manager,agent " })
+        .data?.roleIds
+    ).toEqual(["agent", "manager"])
+    expect(
+      employeesValidator.validateList({ roleIds: ["agent", "patron"] }).data
+        ?.roleIds
+    ).toEqual(["agent", "patron"])
+    // Une liste vide n'est pas un filtre : l'appelant l'omet.
+    expect(employeesValidator.validateList({ roleIds: "" }).success).toBe(false)
+    expect(employeesValidator.validateList({ roleIds: [] }).success).toBe(false)
   })
 
   test("refuse un tri hors liste et un filtre « compte » invalide", () => {

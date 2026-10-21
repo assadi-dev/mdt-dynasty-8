@@ -12,6 +12,7 @@ vi.mock("../repositories/read", () => ({
   RolesReadRepositoriesImpl: {
     findById: vi.fn(),
     findByKind: vi.fn(),
+    findAll: vi.fn(),
     findPermissions: vi.fn(),
   },
 }))
@@ -128,6 +129,20 @@ describe("getById", () => {
   test("renvoie null si le rôle n'existe pas", async () => {
     read.findById.mockResolvedValue(null)
     expect(await RolesServicesImpl.getById("absent")).toBeNull()
+  })
+})
+
+describe("list", () => {
+  test("rend les rôles dans l'ordre du repository, sans leurs permissions", async () => {
+    read.findAll.mockResolvedValue([
+      roleRow({ id: "admin", name: "Admin", rank: 1, kind: "system" }),
+      roleRow({ id: "agent", name: "Agent", rank: 4 }),
+    ])
+    expect(await RolesServicesImpl.list()).toEqual([
+      { id: "admin", name: "Admin", rank: 1, kind: "system" },
+      { id: "agent", name: "Agent", rank: 4, kind: "custom" },
+    ])
+    expect(read.findPermissions).not.toHaveBeenCalled()
   })
 })
 

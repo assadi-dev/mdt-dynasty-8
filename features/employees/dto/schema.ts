@@ -1,8 +1,11 @@
 import { z } from "zod"
 
-import { booleanParam, paginatedSchema } from "@/core/params"
+import { booleanParam, listParam, paginatedSchema } from "@/core/params"
 import { createCollectionQuerySchema } from "@/features/paginations/dto/schema"
-import { RoleSchema } from "@/features/roles/dto/schema"
+import {
+  RoleSummarySchema,
+  type RoleSummary,
+} from "@/features/roles/dto/schema"
 import {
   MIN_PASSWORD_LENGTH,
   PASSWORD_TOO_SHORT_MESSAGE,
@@ -110,13 +113,14 @@ export const EmployeeAccountSchema = z.object({
   // L'identifiant de connexion.
   email: z.string(),
   // Le grade de l'employé est le rôle de son compte. Null tant que le compte n'a pas de rôle.
-  role: RoleSchema.pick({
-    id: true,
-    name: true,
-    rank: true,
-    kind: true,
-  }).nullable(),
+  role: RoleSummarySchema.nullable(),
 })
+
+// Les grades qu'un employé peut avoir (les rôles), du plus haut rang au plus bas : les choix du
+// filtre « Grade » de la liste.
+export const EmployeeGradesSchema = z.array(RoleSummarySchema)
+
+export type EmployeeGrade = RoleSummary
 
 export const EmployeeSchema = z.object({
   id: z.string(),
@@ -241,13 +245,14 @@ export const updatePhotoSchema = z.object({
 export type UpdatePhotoDto = z.input<typeof updatePhotoSchema>
 
 // Recherche : chaque mot doit se retrouver dans le prénom, le nom, le téléphone ou l'IBAN.
-// Filtres : `hasAccount` (avec / sans compte), `roleId` (le grade), `sector`.
+// Filtres : `hasAccount` (avec / sans compte), `roleIds` (un ou plusieurs grades : l'employé a
+// l'un d'eux ; `roleIds=a,b` en query string), `sector`.
 export const listEmployeesSchema = createCollectionQuerySchema({
   sortFields: EMPLOYEE_SORT_FIELDS,
   defaultOrderBy: "createdAt",
   filters: {
     hasAccount: booleanParam("Filtre « compte » invalide.").optional(),
-    roleId: z.string().trim().min(1, "Grade invalide.").optional(),
+    roleIds: listParam("Grade invalide.").optional(),
     sector: z.string().trim().min(1, "Secteur invalide.").optional(),
   },
 })

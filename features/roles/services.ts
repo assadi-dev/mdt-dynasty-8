@@ -48,6 +48,11 @@ export const RolesServicesImpl: RolesServices = {
     return roleFactory(row)
   },
 
+  async list() {
+    const rows = await RolesReadRepositoriesImpl.findAll()
+    return rows.map(({ id, name, rank, kind }) => ({ id, name, rank, kind }))
+  },
+
   hasPermission(granted, required) {
     return granted.includes(required)
   },

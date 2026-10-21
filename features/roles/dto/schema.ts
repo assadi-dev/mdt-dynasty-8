@@ -14,6 +14,16 @@ export const RoleSchema = z.object({
 
 export type Role = z.infer<typeof RoleSchema>
 
+// Un rôle sans ses permissions : ce qu'une liste ou un choix de grade affiche.
+export const RoleSummarySchema = RoleSchema.pick({
+  id: true,
+  name: true,
+  rank: true,
+  kind: true,
+})
+
+export type RoleSummary = z.infer<typeof RoleSummarySchema>
+
 export const permissionsSchema = z.array(z.string())
 
 export type PermissionsDto = z.infer<typeof permissionsSchema>

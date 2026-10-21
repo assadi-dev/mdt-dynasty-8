@@ -37,7 +37,7 @@ const EMPLOYEES_COLLECTION = {
   filters: {
     hasAccount: (value) =>
       value ? isNotNull(employees.userId) : isNull(employees.userId),
-    roleId: (value) => eq(user.roleId, value),
+    roleIds: (values) => inArray(user.roleId, values),
     sector: (value) =>
       inArray(
         employees.id,

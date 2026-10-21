@@ -84,6 +84,7 @@ vi.mock("@/features/roles/services", async (importOriginal) => {
     RolesServicesImpl: {
       ...original.RolesServicesImpl,
       getById: vi.fn(),
+      list: vi.fn(),
       seedDefaults: vi.fn(),
     },
   }
@@ -221,6 +222,25 @@ beforeEach(() => {
   })
   adapter.createUser.mockResolvedValue({ id: "new-user-id" })
   adapter.findCredentialAccount.mockResolvedValue({ id: "credential" })
+})
+
+describe("grades", () => {
+  test("exige employee:read, puis rend les rôles", async () => {
+    const grades = [
+      { id: "agent", name: "Agent", rank: 4, kind: "custom" as const },
+    ]
+    vi.mocked(RolesServicesImpl.list).mockResolvedValue(grades)
+    expect(await EmployeesServicesImpl.grades()).toEqual(grades)
+    expect(accounts.requirePermission).toHaveBeenCalledWith("employee:read")
+  })
+
+  test("sans employee:read : Forbidden, sans lire les rôles", async () => {
+    accounts.requirePermission.mockRejectedValue(
+      new ForbiddenError("employee:read")
+    )
+    await expect(EmployeesServicesImpl.grades()).rejects.toThrow(ForbiddenError)
+    expect(RolesServicesImpl.list).not.toHaveBeenCalled()
+  })
 })
 
 describe("getById et collections", () => {
