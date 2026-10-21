@@ -22,7 +22,7 @@ export type EmployeeAccountRow = {
   role: {
     id: string
     name: string
-    rank: number
+    level: number
     kind: "system" | "default" | "custom"
   } | null
 }

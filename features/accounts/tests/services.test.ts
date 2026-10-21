@@ -62,7 +62,7 @@ const roles = vi.mocked(RolesServicesImpl)
 const admin: Role = {
   id: "admin",
   name: "Admin",
-  rank: 1,
+  level: 1,
   kind: "system",
   permissions: [],
 }
@@ -70,7 +70,7 @@ const admin: Role = {
 const manager: Role = {
   id: "manager",
   name: "Manager",
-  rank: 3,
+  level: 3,
   kind: "custom",
   permissions: ["account:read", "account:block"],
 }
@@ -196,7 +196,7 @@ describe("bootstrapAdmin", () => {
   const admin: Role = {
     id: "admin",
     name: "Admin",
-    rank: 1,
+    level: 1,
     kind: "system",
     permissions: [],
   }

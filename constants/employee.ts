@@ -41,7 +41,7 @@ export const EMPLOYEE = {
     grade: "Grade",
     gradePlaceholder: "Choisir un grade",
     // « Stagiaire · Rang 06 »
-    rank: "Rang",
+    level: "Rang",
     gender: "Genre",
     phone: "N° Téléphone",
     phonePlaceholder: "555-",

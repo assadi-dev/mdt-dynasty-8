@@ -84,7 +84,7 @@ function rowFactory(raw: {
       role: role && {
         id: role.id,
         name: role.name,
-        rank: role.rank,
+        level: role.level,
         kind: role.kind,
       },
     },

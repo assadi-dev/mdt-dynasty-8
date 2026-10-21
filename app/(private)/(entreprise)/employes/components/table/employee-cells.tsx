@@ -57,7 +57,7 @@ export function GradeBadge({
     return (
       <span className="text-[12px] text-lux-muted">{EMPLOYEE.noGrade}</span>
     )
-  const isTop = role.rank <= DEFAULT_ROLES.patron.rank
+  const isTop = role.level <= DEFAULT_ROLES.patron.level
   return (
     <span
       className={cn(

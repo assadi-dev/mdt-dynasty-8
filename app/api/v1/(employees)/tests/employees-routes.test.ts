@@ -42,7 +42,7 @@ const employee = {
     id: "user-id",
     email: "dominic.weston@dynasty8.us",
     suspended: false,
-    role: { id: "role-id", name: "Agent", rank: 4, kind: "custom" },
+    role: { id: "role-id", name: "Agent", level: 4, kind: "custom" },
   },
   createdAt: new Date("2026-10-01T10:00:00Z"),
   updatedAt: new Date("2026-10-02T09:00:00Z"),
@@ -130,7 +130,7 @@ describe("GET /employees", () => {
 
 describe("GET /employees/grades", () => {
   test("renvoie les grades", async () => {
-    const grades = [{ id: "r1", name: "Patron", rank: 2, kind: "default" }]
+    const grades = [{ id: "r1", name: "Patron", level: 2, kind: "default" }]
     employees.grades.mockResolvedValue(grades as never)
     const response = await GET_GRADES()
     expect(response.status).toBe(200)

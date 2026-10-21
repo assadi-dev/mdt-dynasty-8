@@ -113,14 +113,14 @@ const EMPLOYEE_PERMISSIONS = [
 const admin: Role = {
   id: "admin",
   name: "Admin",
-  rank: 1,
+  level: 1,
   kind: "system",
   permissions: [...ALL_PERMISSIONS],
 }
 const patron: Role = {
   id: "patron",
   name: "Patron",
-  rank: 2,
+  level: 2,
   kind: "default",
   permissions: ALL_PERMISSIONS.filter(
     (permission) => !SYSTEM_ONLY_PERMISSIONS.includes(permission)
@@ -129,14 +129,14 @@ const patron: Role = {
 const manager: Role = {
   id: "manager",
   name: "Manager",
-  rank: 3,
+  level: 3,
   kind: "custom",
   permissions: [...EMPLOYEE_PERMISSIONS],
 }
 const agent: Role = {
   id: "agent",
   name: "Agent immobilier",
-  rank: 5,
+  level: 5,
   kind: "custom",
   permissions: [],
 }
@@ -144,7 +144,7 @@ const agent: Role = {
 const powerful: Role = {
   id: "powerful",
   name: "Comptable",
-  rank: 4,
+  level: 4,
   kind: "custom",
   permissions: ["property:delete"],
 }
@@ -152,7 +152,7 @@ const powerful: Role = {
 const employe: Role = {
   id: "employe",
   name: "Employé",
-  rank: 6,
+  level: 6,
   kind: "default",
   permissions: ["dashboard:read", "client:read", "property:read"],
 }
@@ -204,7 +204,7 @@ function accountOf(
     role: role && {
       id: role.id,
       name: role.name,
-      rank: role.rank,
+      level: role.level,
       kind: role.kind,
     },
   }
@@ -300,7 +300,7 @@ describe("grades", () => {
     expect(grades[0]).toEqual({
       id: "admin",
       name: "Admin",
-      rank: 1,
+      level: 1,
       kind: "system",
       assignable: false,
     })
@@ -390,7 +390,7 @@ describe("getById et collections", () => {
         role: {
           id: "agent",
           name: "Agent immobilier",
-          rank: 5,
+          level: 5,
           kind: "custom",
         },
       },

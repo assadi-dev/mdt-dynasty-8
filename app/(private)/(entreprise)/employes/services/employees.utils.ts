@@ -14,8 +14,8 @@ export const toInitials = ({ lastName, firstName }: Employee) =>
   `${lastName.charAt(0)}${firstName.charAt(0)}`.toUpperCase()
 
 // Un choix de grade du formulaire : « Stagiaire · Rang 06 ».
-export const toGradeLabel = ({ name, rank }: EmployeeGrade) =>
-  `${name} · ${EMPLOYEE.form.rank} ${String(rank).padStart(2, "0")}`
+export const toGradeLabel = ({ name, level }: EmployeeGrade) =>
+  `${name} · ${EMPLOYEE.form.level} ${String(level).padStart(2, "0")}`
 
 // Les deux genres, dans l'ordre du formulaire.
 export const GENDER_OPTIONS = EMPLOYEE_GENDERS.map((gender) => ({

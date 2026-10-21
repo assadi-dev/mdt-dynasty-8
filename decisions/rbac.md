@@ -8,9 +8,9 @@
 
 - **Poste = Rôle** : un seul concept, **un seul rôle par membre**. Le « grade » d'un employé est
   son rôle. Pas de champ « poste » à part.
-- **Admin** est le seul rôle système (`kind = system`, rang 1), au-dessus de tout. Le dernier
+- **Admin** est le seul rôle système (`kind = system`, `level` 0), au-dessus de tout. Le dernier
   Admin ne peut être ni supprimé ni rétrogradé.
-- **Patron** est seedé par défaut (`kind = default`, rang 2). Seul l'Admin peut l'éditer ou le
+- **Patron** est seedé par défaut (`kind = default`, `level` 1). Seul l'Admin peut l'éditer ou le
   supprimer. Le Patron crée et modifie des rôles `custom`, il n'en supprime jamais.
 - **Employé** est seedé par défaut lui aussi (`kind = default`, juste sous le Patron) : le grade
   d'entrée, en consultation seule (`dashboard:read`, `client:read`, `property:read`). Comme le
@@ -21,7 +21,7 @@
   de grade) ; permissions de départ : `features/roles/services.ts`. Le seed retrouve l'Admin par son
   `kind`, les rôles par défaut par leur nom (ils partagent `default`) : renommer un rôle par défaut
   le ferait recréer au prochain `pnpm db:seed` (à revoir avec la page Rôles).
-- **Rôles hiérarchisés par rang** (1 = le plus haut) : on ne gère que les rôles et membres de rang
+- **Rôles hiérarchisés par rang** (colonne `level`, 0 = le plus haut) : on ne gère que les rôles et membres de rang
   strictement inférieur, et on ne donne que les droits qu'on possède. Le rang trie aussi le
   trombinoscope.
 - **Permissions = `resource:action`** (ex. `sale-location:create`), stockées en base. Le

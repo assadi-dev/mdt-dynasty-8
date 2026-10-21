@@ -1,7 +1,7 @@
 import type { Role } from "../dto/schema"
 import type { Permission } from "./permissions"
 
-export type RoleRef = Pick<Role, "rank" | "kind">
+export type RoleRef = Pick<Role, "level" | "kind">
 
 export type RolesServices = {
   getById(id: string): Promise<Role | null>

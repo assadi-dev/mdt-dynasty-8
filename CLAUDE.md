@@ -196,7 +196,7 @@ besoin, jamais de dossier vide.
   (`ACCOUNT_BLOCKED`) et lève un blocage échu. **Pas de changement de mot de passe forcé**
   (règle supprimée) : un mot de passe temporaire reste valable tant que son titulaire ne le
   change pas.
-- **RBAC maison** : tables `roles` (nom, rang — 1 = le plus haut —, `kind`
+- **RBAC maison** : tables `roles` (nom, rang `level` — 0 = le plus haut —, `kind`
   `system|default|custom`, suppression douce) et `role_permissions`. Catalogue typé dans
   `features/roles/entities/permissions.ts` ; le rôle `system` (Admin) reçoit tout le
   catalogue sans ligne en base ; `role:delete` est réservé au rôle système.

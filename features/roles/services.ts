@@ -42,7 +42,7 @@ async function roleFactory(row: RolesSqlInfer): Promise<Role> {
   return {
     id: row.id,
     name: row.name,
-    rank: row.rank,
+    level: row.level,
     kind: row.kind,
     permissions,
   }
@@ -78,7 +78,7 @@ export const RolesServicesImpl: RolesServices = {
     if (actor.kind === "system") return target.kind !== "system"
     // Le Patron (rôle par défaut) n'est modifiable que par l'Admin.
     if (target.kind !== "custom") return false
-    return target.rank > actor.rank
+    return target.level > actor.level
   },
 
   canGrant(actor, requested) {

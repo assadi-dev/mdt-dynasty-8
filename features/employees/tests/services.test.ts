@@ -45,7 +45,7 @@ const user: CurrentUser = {
   role: {
     id: "patron",
     name: "Patron",
-    rank: 2,
+    level: 2,
     kind: "default",
     permissions: [],
   },

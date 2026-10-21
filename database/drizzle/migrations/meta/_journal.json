@@ -78,6 +78,13 @@
       "when": 1792530892430,
       "tag": "0010_properties_category_optional",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1792619298113,
+      "tag": "0011_roles_level",
+      "breakpoints": true
     }
   ]
 }

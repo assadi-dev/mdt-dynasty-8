@@ -7,7 +7,8 @@ export const permissionSchema = z.enum(ALL_PERMISSIONS)
 export const RoleSchema = z.object({
   id: z.string(),
   name: z.string().min(1),
-  rank: z.number().int().positive(),
+  // 0 = le niveau le plus haut (Admin).
+  level: z.number().int().nonnegative(),
   kind: z.enum(["system", "default", "custom"]),
   permissions: z.array(permissionSchema),
 })
@@ -18,7 +19,7 @@ export type Role = z.infer<typeof RoleSchema>
 export const RoleSummarySchema = RoleSchema.pick({
   id: true,
   name: true,
-  rank: true,
+  level: true,
   kind: true,
 })
 

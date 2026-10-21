@@ -19,7 +19,7 @@ function logSeeded(label: string, created: unknown[]) {
 async function main() {
   const roles = Object.values(await RolesServicesImpl.seedDefaults())
   console.log(
-    `Rôles prêts : ${roles.map((role) => `${role.name} (rang ${role.rank})`).join(", ")}.`
+    `Rôles prêts : ${roles.map((role) => `${role.name} (rang ${role.level})`).join(", ")}.`
   )
 
   logSeeded("Types de biens", await PropertyTypesServicesImpl.seedDefaults())

@@ -37,8 +37,8 @@ const ROLE_NOT_FOUND = "Grade introuvable."
 const NO_ACCOUNT = "Cet employé n'a pas de compte de connexion."
 const OWN_ACCOUNT =
   "Cette action ne vise pas votre propre compte : utilisez « Mon profil »."
-const MEMBER_RANK = "Vous ne gérez que les membres de rang inférieur au vôtre."
-const ROLE_RANK =
+const MEMBER_LEVEL = "Vous ne gérez que les membres de rang inférieur au vôtre."
+const ROLE_LEVEL =
   "Vous ne pouvez attribuer qu'un grade de rang inférieur au vôtre, dont vous possédez les droits."
 const LAST_ADMIN =
   "C'est le dernier Admin : il ne peut être ni supprimé ni rétrogradé."
@@ -150,14 +150,14 @@ async function requireActor(...permissions: [Permission, ...Permission[]]) {
 // (`RolesServicesImpl.canManage`).
 function canManageMember(actor: RoleRef, target: RoleRef) {
   if (actor.kind === "system") return true
-  return target.kind !== "system" && target.rank > actor.rank
+  return target.kind !== "system" && target.level > actor.level
 }
 
 // Un employé sans compte, ou sans rôle, n'a pas de rang : la permission suffit.
 function assertCanManage(actorRole: Role, row: EmployeeRow) {
   const target = row.account?.role
   if (target && !canManageMember(actorRole, target)) {
-    throw new Forbidden(MEMBER_RANK)
+    throw new Forbidden(MEMBER_LEVEL)
   }
 }
 
@@ -170,7 +170,7 @@ function canAssign(actorRole: Role, role: Role) {
 }
 
 function assertCanAssign(actorRole: Role, role: Role) {
-  if (!canAssign(actorRole, role)) throw new Forbidden(ROLE_RANK)
+  if (!canAssign(actorRole, role)) throw new Forbidden(ROLE_LEVEL)
 }
 
 // Le dernier compte du rôle système ne disparaît pas et n'est pas rétrogradé, sinon plus personne
@@ -363,7 +363,7 @@ export const EmployeesServicesImpl: EmployeesServices = {
     return roles.map((role) => ({
       id: role.id,
       name: role.name,
-      rank: role.rank,
+      level: role.level,
       kind: role.kind,
       // Même règle que la création : le formulaire ne propose que ces grades-là.
       assignable: actorRole !== null && canAssign(actorRole, role),

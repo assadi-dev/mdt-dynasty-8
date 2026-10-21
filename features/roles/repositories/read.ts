@@ -38,7 +38,7 @@ export const RolesReadRepositoriesImpl: IRolesReadRepository = {
       .select()
       .from(roles)
       .where(notDeleted)
-      .orderBy(asc(roles.rank), asc(roles.name), asc(roles.id))
+      .orderBy(asc(roles.level), asc(roles.name), asc(roles.id))
   },
 
   async findPermissions(roleId) {

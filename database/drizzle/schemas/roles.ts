@@ -22,19 +22,19 @@ export const roles = pgTable(
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),
     name: text("name").notNull(),
-    // 0 = rang le plus haut. Un membre ne gère que les rôles de rang strictement
-    // inférieur (nombre plus grand). Le rang trie aussi le trombinoscope.
-    rank: integer("rank").notNull(),
+    // Niveau hiérarchique (le « rang »), 0 = le plus haut. Un membre ne gère que les rôles de
+    // niveau strictement inférieur (nombre plus grand). Le niveau trie aussi le trombinoscope.
+    level: integer("level").notNull(),
     kind: roleKind("kind").notNull().default("custom"),
     ...timestamps,
   },
-  // Unicité limitée aux rôles non supprimés : un rôle supprimé libère son nom et son rang.
+  // Unicité limitée aux rôles non supprimés : un rôle supprimé libère son nom et son niveau.
   (table) => [
     uniqueIndex("roles_name_active_idx")
       .on(table.name)
       .where(isNull(table.deletedAt)),
-    uniqueIndex("roles_rank_active_idx")
-      .on(table.rank)
+    uniqueIndex("roles_level_active_idx")
+      .on(table.level)
       .where(isNull(table.deletedAt)),
   ]
 )
