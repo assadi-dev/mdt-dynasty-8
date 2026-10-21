@@ -4,10 +4,9 @@ import { EMPLOYEE } from "@/constants/employee"
 import { DEFAULT_ROLES } from "@/core/roles"
 import type { Employee } from "@/features/employees/dto/schema"
 import { cn } from "@/lib/utils"
+import { toFullName, toInitials } from "@/lib/full-name"
 
-import { toFullName, toInitials } from "../../services/employees.utils"
-
-// Avatar (monogramme : l'adresse de la photo n'est pas encore servie par la liste), « Nom Prénom »
+// Avatar (monogramme : l'adresse de la photo n'est pas encore servie par la liste), « Prénom Nom »
 // et l'état du compte : coche verte « Compte actif », « Compte suspendu » en rouge doux, ou « Sans
 // compte » en italique (donnée ancienne).
 export function EmployeeIdentityCell({ employee }: { employee: Employee }) {

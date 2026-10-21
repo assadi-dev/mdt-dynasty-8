@@ -33,6 +33,10 @@ export const EMPLOYEE = {
     reset: "Effacer les filtres",
   },
   form: {
+    editTitle: "Modifier la fiche",
+    // Rappel sous le formulaire de modification : le grade n'est pas un simple libellé.
+    gradeNote:
+      "Le grade est le rôle du compte de connexion : le modifier change ses droits d'accès.",
     createTitle: "Ajouter un employé",
     createDescription:
       "La fiche apparaît sur le trombinoscope dès sa création.",
@@ -66,15 +70,18 @@ export const EMPLOYEE = {
   },
   success: {
     create: "Employé ajouté.",
+    update: "Fiche modifiée.",
     copyPassword: "Mot de passe copié.",
   },
   error: {
     create: "Impossible d'ajouter l'employé.",
+    update: "Impossible de modifier la fiche.",
     copyPassword: "Impossible de copier le mot de passe.",
   },
   button: {
     create: "Ajouter un employé",
     submitCreate: "Ajouter l'employé",
+    submitUpdate: "Enregistrer",
     next: "Suivant",
     back: "Retour",
     saving: "Enregistrement…",

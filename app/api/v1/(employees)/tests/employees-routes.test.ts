@@ -13,7 +13,8 @@ import {
 } from "@/lib/errors"
 
 import { POST } from "../employee/route"
-import { GET as GET_ONE } from "../employee/[id]/route"
+import { GET as GET_ONE, PATCH } from "../employee/[id]/route"
+import { POST as POST_ROLE } from "../employee/[id]/role/route"
 import { GET as GET_GRADES } from "../employees/grades/route"
 import { GET } from "../employees/route"
 
@@ -23,6 +24,8 @@ vi.mock("@/features/employees/services", () => ({
     collections: vi.fn(),
     grades: vi.fn(),
     create: vi.fn(),
+    update: vi.fn(),
+    changeRole: vi.fn(),
   },
 }))
 
@@ -217,5 +220,129 @@ describe("GET /employee/[id]", () => {
     const response = await GET_ONE(request("employee/nope"), ctx("nope"))
     expect(response.status).toBe(404)
     expect(await response.json()).toEqual({ message: "Employé introuvable." })
+  })
+})
+
+describe("PATCH /employee/[id]", () => {
+  test("modifie la fiche avec les champs envoyés, l'id vient de l'URL", async () => {
+    employees.update.mockResolvedValue({
+      ...employee,
+      phone: "555-0000",
+    } as never)
+
+    const response = await PATCH(
+      request(
+        "employee/employee-id",
+        json("PATCH", JSON.stringify({ phone: "555-0000" }))
+      ),
+      ctx("employee-id")
+    )
+
+    expect(employees.update).toHaveBeenCalledWith("employee-id", {
+      phone: "555-0000",
+    })
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({
+      id: "employee-id",
+      phone: "555-0000",
+    })
+  })
+
+  test("une fiche introuvable répond 404", async () => {
+    employees.update.mockRejectedValue(new NotFound("Employé introuvable."))
+    const response = await PATCH(
+      request(
+        "employee/x",
+        json("PATCH", JSON.stringify({ phone: "555-0000" }))
+      ),
+      ctx("x")
+    )
+    expect(response.status).toBe(404)
+  })
+
+  test("sans `employee:update` : 403 ; un rang supérieur aussi", async () => {
+    employees.update.mockRejectedValue(new ForbiddenError("employee:update"))
+    const response = await PATCH(
+      request(
+        "employee/e",
+        json("PATCH", JSON.stringify({ phone: "555-0000" }))
+      ),
+      ctx("e")
+    )
+    expect(response.status).toBe(403)
+  })
+
+  test("une validation refusée répond 400 ; un corps qui n'est pas un objet aussi, sans appeler le service", async () => {
+    employees.update.mockRejectedValue(
+      new ValidationError(z.number().safeParse("x").error!)
+    )
+    expect(
+      (await PATCH(request("employee/e", json("PATCH", "{}")), ctx("e"))).status
+    ).toBe(400)
+
+    employees.update.mockClear()
+    const response = await PATCH(
+      request("employee/e", json("PATCH", "pas du json")),
+      ctx("e")
+    )
+    expect(response.status).toBe(400)
+    expect(employees.update).not.toHaveBeenCalled()
+  })
+})
+
+describe("POST /employee/[id]/role", () => {
+  test("change le grade et renvoie l'employé", async () => {
+    employees.changeRole.mockResolvedValue(employee as never)
+
+    const response = await POST_ROLE(
+      request(
+        "employee/employee-id/role",
+        json("POST", JSON.stringify({ roleId: "r6" }))
+      ),
+      ctx("employee-id")
+    )
+
+    expect(employees.changeRole).toHaveBeenCalledWith("employee-id", {
+      roleId: "r6",
+    })
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ id: "employee-id" })
+  })
+
+  test("sa propre fiche, une fiche sans compte ou le dernier Admin : 409", async () => {
+    employees.changeRole.mockRejectedValue(
+      new Conflict("Modifiez votre grade depuis un autre compte.")
+    )
+    const response = await POST_ROLE(
+      request(
+        "employee/e/role",
+        json("POST", JSON.stringify({ roleId: "r6" }))
+      ),
+      ctx("e")
+    )
+    expect(response.status).toBe(409)
+  })
+
+  test("sans `account:assign-role` : 403", async () => {
+    employees.changeRole.mockRejectedValue(
+      new ForbiddenError("account:assign-role")
+    )
+    const response = await POST_ROLE(
+      request(
+        "employee/e/role",
+        json("POST", JSON.stringify({ roleId: "r6" }))
+      ),
+      ctx("e")
+    )
+    expect(response.status).toBe(403)
+  })
+
+  test("un corps qui n'est pas un objet JSON répond 400, sans appeler le service", async () => {
+    const response = await POST_ROLE(
+      request("employee/e/role", json("POST", "[1]")),
+      ctx("e")
+    )
+    expect(response.status).toBe(400)
+    expect(employees.changeRole).not.toHaveBeenCalled()
   })
 })

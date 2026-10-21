@@ -112,7 +112,12 @@ suppression du compte et de ses lignes, jointures et liste paginée (28 vérific
   `tests/management.test.ts` (Better Auth simulé), `tests/validator.test.ts`.
 - `features/paginations/` : la liste (cf. `pagination.md`).
 - `features/accounts/` : `findEmployeeByUserId`, `createWithPassword` (compte + fiche, premier Admin).
-- `lib/full-name.ts` : `splitFullName` / `joinFullName` (nom complet ↔ prénom + nom).
+- `lib/full-name.ts` : `splitFullName` (nom complet → prénom + nom) et, pour **l'affichage du nom
+  d'une personne, toujours « Prénom Nom »** (décidé le 22/10/2026), `toFullName` et `toInitials`
+  (« Dominic Weston », « DW ») : l'utilitaire global des pages Employés et Clients et du nom du compte
+  (`user.name`), qui remplace `joinFullName` et les `toFullName` / `toInitials` propres à chaque page
+  (la page Employés affichait « Nom Prénom », monogramme compris). Le tri de la colonne Employé reste
+  par nom de famille (`lastName`) ; l'ordre Nom / Prénom des champs du formulaire n'a pas changé.
 - `lib/temporary-password.ts` : `generateTemporaryPassword` (serveur seulement), partagé par `accounts` et `employees`.
 
 ## Mise en route d'une base
@@ -170,12 +175,30 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
   suspendre** (`components/table/<verbe>-employee-action.tsx`, `createEmployeeColumns`). Chacune
   suit son droit (`account:reset-password`, `employee:update`, `employee:delete` + `account:delete`,
   `account:block`) ; mot de passe et suspension sont omis pour une fiche sans compte, et
-  « Suspendre » pour un compte déjà suspendu ; sans aucun droit, pas de colonne. Elles **ne font rien
-  encore** (`useEmployeeRowActions`) : à brancher une par une, en commençant par le mot de passe
-  (`changePassword` existe côté service, sans route). Colonnes : Employé, Grade, IBAN, Téléphone,
-  Ajouté le, Modifié le (masquée). **Pas de colonne Secteurs** : non exploités dans cette version (décision du 21/10/2026).
-  Restent : brancher modifier, supprimer, mot de passe et suspendre (routes, fenêtres, mutations),
-  photo, grade, le panneau de détail, la photo dans l'avatar (adresse signée), la suppression multiple
+  « Suspendre » pour un compte déjà suspendu ; sans aucun droit, pas de colonne. **« Modifier » est
+  branché** (voir ci-dessous) ; les trois autres **ne font rien encore** (`useEmployeeRowActions`) :
+  à brancher une par une, en commençant par le mot de passe (`changePassword` existe côté service,
+  sans route). Colonnes : Employé, Grade, IBAN, Téléphone, Ajouté le, Modifié le (masquée).
+  **Pas de colonne Secteurs** : non exploités dans cette version (décision du 21/10/2026).
+  **Modifier la fiche** (22/10/2026, overlay `tZBT8`, 560 px de large) : **un seul formulaire**
+  (`EditEmployeeForm`, `useEditEmployeeForm`), sans étapes, ouvert par l'action « Modifier » avec
+  l'employé de la ligne. Mêmes champs et même mise en forme que l'étape 1 de l'ajout — Nom / Prénom,
+  Grade seul, Genre seul sur sa rangée (Homme ou Femme), N° Téléphone / IBAN, **pas de secteurs** —
+  puis le rappel « le grade est le rôle du compte » et un seul bouton « Enregistrer » (pas
+  d'« Annuler »). **Les deux formulaires partagent leurs champs** : `EmployeeProfileFields`
+  (`components/form/`, un bloc générique sur leurs valeurs communes) et `useEmployeeGradeOptions`
+  (les grades `assignable`, plus le grade actuel de l'employé, même s'il n'est pas attribuable).
+  Le schéma du formulaire est `editEmployeeSchema` (fiche + `roleId`, tout prérempli). À l'envoi,
+  seul ce qui a changé part (`toProfileChanges`) : la fiche à `PATCH /api/v1/employee/[id]`
+  (`employee:update`), le grade à `POST /api/v1/employee/[id]/role` (`account:assign-role`), dans
+  cet ordre, par la mutation `update` ; un seul toast. Rien de changé : la fenêtre se ferme sans
+  requête. Le grade est **verrouillé** sans `account:assign-role` (`canChangeRole`) et pour une
+  fiche sans compte (« Sans grade »). Si le grade est refusé après la fiche (sa propre fiche, le
+  dernier Admin), la fiche est déjà enregistrée : erreur affichée, listes rechargées. Pas de date de
+  naissance : la maquette n'en a pas. Texte du rappel écrit sans la maquette sous les yeux (Pencil
+  déconnecté le 22/10/2026) : à comparer avec `tZBT8`.
+  Restent : brancher supprimer, mot de passe et suspendre (routes, fenêtres, mutations),
+  photo, le panneau de détail, la photo dans l'avatar (adresse signée), la suppression multiple
   (`deleteMany`) et la restauration d'une fiche archivée.
 - **Employé sans compte dans la maquette** : la maquette montre 3 employés « Sans compte » et un
   bloc « Créer aussi son compte » ; la règle du 21/10/2026 (compte systématique) les rend sans

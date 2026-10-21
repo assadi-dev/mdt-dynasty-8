@@ -5,12 +5,12 @@ import { Button } from "@/components/ui/button"
 import { CLIENT } from "@/constants/client"
 import type { Client } from "@/features/clients/dto/schema"
 import { cn } from "@/lib/utils"
+import { toFullName } from "@/lib/full-name"
 
 import {
   ClientAvatar,
   StatusBadge,
 } from "../../../components/card/client-badges"
-import { toFullName } from "../../../services/clients.utils"
 
 function Tile({
   label,

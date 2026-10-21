@@ -1,6 +1,6 @@
 import { Conflict } from "@/core/http/http-errors"
 import { RolesServicesImpl } from "@/features/roles/services"
-import { joinFullName } from "@/lib/full-name"
+import { toFullName } from "@/lib/full-name"
 import {
   ForbiddenError,
   InvalidPasswordError,
@@ -47,7 +47,7 @@ export const AccountsServicesImpl: AccountsServices = {
       id: session.user.id,
       // Le nom de la fiche employé fait foi ; `user.name` en est le miroir (synchronisé à
       // chaque modification) et ne sert qu'à défaut de fiche.
-      name: employee ? joinFullName(employee) : session.user.name,
+      name: employee ? toFullName(employee) : session.user.name,
       email: session.user.email,
       role,
     }
@@ -88,7 +88,7 @@ export const AccountsServicesImpl: AccountsServices = {
     const { employee } = result.data
     await AccountsWriteRepositoriesImpl.createWithPassword(
       {
-        name: joinFullName(employee),
+        name: toFullName(employee),
         email: result.data.email,
         roleId: admin.id,
       },
@@ -169,7 +169,7 @@ export const AccountsServicesImpl: AccountsServices = {
     const currentUser = await AccountsServicesImpl.requireUser()
     await AccountsWriteRepositoriesImpl.updateName(
       currentUser.id,
-      joinFullName(person)
+      toFullName(person)
     )
   },
 }

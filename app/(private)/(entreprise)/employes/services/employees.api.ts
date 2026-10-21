@@ -3,8 +3,11 @@ import {
   CreateEmployeeResultSchema,
   EmployeeCollectionSchema,
   EmployeeGradesSchema,
+  EmployeeSchema,
+  type ChangeRoleDto,
   type CreateEmployeeDto,
   type ListEmployeesDto,
+  type UpdateEmployeeDto,
 } from "@/features/employees/dto/schema"
 import { toQueryString } from "@/lib/query-string"
 
@@ -46,4 +49,33 @@ export const createEmployeeApi = async (input: CreateEmployeeDto) => {
   })
   if (!response.ok) throw await readHttpError(response)
   return CreateEmployeeResultSchema.parse(await response.json())
+}
+
+// Modifie la fiche : seuls les champs envoyés changent (au moins un). Le grade a sa propre route.
+// L'id part dans l'URL, jamais dans le corps.
+export const updateEmployeeApi = async (
+  id: string,
+  input: UpdateEmployeeDto
+) => {
+  const response = await fetch(`${ITEM_URL}/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: JSON_HEADERS,
+    body: JSON.stringify(input),
+  })
+  if (!response.ok) throw await readHttpError(response)
+  return EmployeeSchema.parse(await response.json())
+}
+
+// Change le grade, donc le rôle du compte de l'employé.
+export const changeEmployeeRoleApi = async (
+  id: string,
+  input: ChangeRoleDto
+) => {
+  const response = await fetch(`${ITEM_URL}/${encodeURIComponent(id)}/role`, {
+    method: "POST",
+    headers: JSON_HEADERS,
+    body: JSON.stringify(input),
+  })
+  if (!response.ok) throw await readHttpError(response)
+  return EmployeeSchema.parse(await response.json())
 }

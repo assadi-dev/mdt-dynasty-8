@@ -1,8 +1,12 @@
 import { afterEach, describe, expect, test, vi } from "vitest"
 
-import { Forbidden } from "@/core/http/http-errors"
+import { Conflict, Forbidden } from "@/core/http/http-errors"
 
-import { fetchEmployeeCollectionApi } from "../services/employees.api"
+import {
+  changeEmployeeRoleApi,
+  fetchEmployeeCollectionApi,
+  updateEmployeeApi,
+} from "../services/employees.api"
 
 const page = {
   items: [
@@ -66,5 +70,48 @@ describe("fetchEmployeeCollectionApi", () => {
   test("un refus de l'API devient une erreur typée", async () => {
     respond({ message: "Accès refusé.", reason: "forbidden" }, 403)
     await expect(fetchEmployeeCollectionApi()).rejects.toBeInstanceOf(Forbidden)
+  })
+})
+
+describe("updateEmployeeApi", () => {
+  test("PATCH l'employé : l'id dans l'URL (encodé), les champs modifiés dans le corps", async () => {
+    const fetchSpy = respond(page.items[0])
+    const result = await updateEmployeeApi("e/1", { phone: "555-0000" })
+    const [url, init] = fetchSpy.mock.calls[0]
+    expect(url).toBe("/api/v1/employee/e%2F1")
+    expect(init).toMatchObject({
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phone: "555-0000" }),
+    })
+    // Les dates sont relues.
+    expect(result.updatedAt).toBeInstanceOf(Date)
+  })
+
+  test("un refus de l'API devient une erreur typée", async () => {
+    respond({ message: "Accès refusé.", reason: "forbidden" }, 403)
+    await expect(
+      updateEmployeeApi("e1", { phone: "555-0000" })
+    ).rejects.toBeInstanceOf(Forbidden)
+  })
+})
+
+describe("changeEmployeeRoleApi", () => {
+  test("POST le grade sur la sous-route de l'employé", async () => {
+    const fetchSpy = respond(page.items[0])
+    await changeEmployeeRoleApi("e1", { roleId: "r6" })
+    const [url, init] = fetchSpy.mock.calls[0]
+    expect(url).toBe("/api/v1/employee/e1/role")
+    expect(init).toMatchObject({
+      method: "POST",
+      body: JSON.stringify({ roleId: "r6" }),
+    })
+  })
+
+  test("un conflit (sa propre fiche, dernier Admin) devient une erreur typée", async () => {
+    respond({ message: "Impossible.", reason: "conflict" }, 409)
+    await expect(
+      changeEmployeeRoleApi("e1", { roleId: "r6" })
+    ).rejects.toBeInstanceOf(Conflict)
   })
 })

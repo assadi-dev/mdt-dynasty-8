@@ -17,11 +17,11 @@ import { APP_PAGES } from "@/core/page-and-routes"
 import type { Client } from "@/features/clients/dto/schema"
 import { EASE_OUT } from "@/lib/animation"
 import { cn } from "@/lib/utils"
+import { toFullName } from "@/lib/full-name"
 
 import {
   toContractsLabel,
   toDocumentsLabel,
-  toFullName,
 } from "../../services/clients.utils"
 import { ClientAvatar, StatusBadge } from "./client-badges"
 

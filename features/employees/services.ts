@@ -18,7 +18,7 @@ import { RolesServicesImpl } from "@/features/roles/services"
 import { auth } from "@/lib/auth"
 import { ForbiddenError, ValidationError } from "@/lib/errors"
 import { toEmployeeEmail, toEmployeeLogin } from "@/lib/employee-login"
-import { joinFullName } from "@/lib/full-name"
+import { toFullName } from "@/lib/full-name"
 import { generateTemporaryPassword } from "@/lib/temporary-password"
 
 import {
@@ -395,7 +395,7 @@ export const EmployeesServicesImpl: EmployeesServices = {
     // compte pour ne pas laisser un login sans fiche.
     const password = data.password ?? generateTemporaryPassword()
     const userId = await createLogin(
-      { name: joinFullName(data), email, roleId: role.id },
+      { name: toFullName(data), email, roleId: role.id },
       password
     )
     let employeeId: string
@@ -445,7 +445,7 @@ export const EmployeesServicesImpl: EmployeesServices = {
     ) {
       await renameLogin(
         row.account.id,
-        joinFullName({
+        toFullName({
           firstName: fields.firstName ?? row.employee.firstName,
           lastName: fields.lastName ?? row.employee.lastName,
         })

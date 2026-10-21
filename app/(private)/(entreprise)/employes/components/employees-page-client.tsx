@@ -9,11 +9,11 @@ import { SelectionActionBar } from "@/components/shared/selection-action-bar/sel
 import { Button } from "@/components/ui/button"
 import { EMPLOYEE } from "@/constants/employee"
 import { useModalController } from "@/hooks/use-modal-controller"
+import { toFullName } from "@/lib/full-name"
 
 import { useEmployeeRowActions } from "../hooks/use-employee-row-actions"
 import { useEmployeesSelectionActions } from "../hooks/use-employees-selection-actions"
 import { useEmployeesTable } from "../hooks/use-employees-table"
-import { toFullName } from "../services/employees.utils"
 import type { EmployeeAbilities } from "../types/employee"
 import { EmployeeFormModal } from "./modal/employee-form-modal"
 import { RemoveEmployeesAction } from "./selection-actions/remove-employees-action"
@@ -37,7 +37,7 @@ export function EmployeesPageClient({
 }) {
   const list = useEmployeesTable()
   const actions = useEmployeesSelectionActions()
-  const rowActions = useEmployeeRowActions()
+  const rowActions = useEmployeeRowActions({ abilities })
   const modal = useModalController()
 
   const columns = useMemo(

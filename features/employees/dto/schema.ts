@@ -243,6 +243,24 @@ export const updateEmployeeSchema = z
 export type UpdateEmployeeDto = z.input<typeof updateEmployeeSchema>
 export type UpdateEmployee = z.infer<typeof updateEmployeeSchema>
 
+// Le formulaire « Modifier la fiche » de la page Employés : la fiche et le grade en **une seule
+// saisie**, tous les champs préremplis (donc, contrairement à `updateEmployeeSchema`, obligatoires
+// pour le nom, le prénom, le genre et le téléphone). À l'envoi il se découpe : les champs de la
+// fiche vont à `update` (`employee:update`), le grade à `changeRole` (`account:assign-role`) — le
+// serveur garde ses deux actions et leurs droits. Pas de secteurs ni de date de naissance, comme
+// le formulaire d'ajout. `roleId` reste vide pour une fiche sans compte (pas de grade).
+export const editEmployeeSchema = z.object({
+  firstName: employeeFields.firstName,
+  lastName: employeeFields.lastName,
+  gender: employeeFields.gender,
+  phone: employeeFields.phone,
+  iban: employeeFields.iban,
+  roleId: z.string().trim(),
+})
+
+export type EditEmployeeDto = z.input<typeof editEmployeeSchema>
+export type EditEmployee = z.infer<typeof editEmployeeSchema>
+
 export const changeRoleSchema = z.object({ roleId: roleIdSchema })
 
 export type ChangeRoleDto = z.input<typeof changeRoleSchema>

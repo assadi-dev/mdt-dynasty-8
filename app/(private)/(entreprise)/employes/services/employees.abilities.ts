@@ -16,6 +16,10 @@ export async function getEmployeeAbilities(): Promise<EmployeeAbilities> {
       RolesServicesImpl.hasPermission(granted, "employee:create") &&
       RolesServicesImpl.hasPermission(granted, "account:create"),
     canUpdate: RolesServicesImpl.hasPermission(granted, "employee:update"),
+    canChangeRole: RolesServicesImpl.hasPermission(
+      granted,
+      "account:assign-role"
+    ),
     canChangePassword: RolesServicesImpl.hasPermission(
       granted,
       "account:reset-password"

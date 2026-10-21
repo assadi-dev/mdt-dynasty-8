@@ -8,9 +8,9 @@ import { IconModalHeader } from "@/components/shared/Modals/icon-modal-header"
 import { CLIENT } from "@/constants/client"
 import type { Client } from "@/features/clients/dto/schema"
 import { useModalController } from "@/hooks/use-modal-controller"
+import { toFullName, toInitials } from "@/lib/full-name"
 
 import { ClientForm } from "../form/client-form"
-import { toFullName, toInitials } from "../../services/clients.utils"
 
 // Contenu de la fenêtre d'ajout (sans `client`) ou de modification d'un client, à passer à
 // `useModalController().open()`. L'ajout porte une icône ; la modification, l'avatar du client :

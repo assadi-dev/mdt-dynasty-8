@@ -1,8 +1,7 @@
 import { CLIENT } from "@/constants/client"
 import type { Client } from "@/features/clients/dto/schema"
 import { cn } from "@/lib/utils"
-
-import { toInitials } from "../../services/clients.utils"
+import { toInitials } from "@/lib/full-name"
 
 // Médaillon d'initiales : un client n'a pas de photo. Or plein pour un client actif, gris éteint
 // pour un client décédé. 52 px sur une carte de la liste, 96 px (`xl`) sur sa fiche.

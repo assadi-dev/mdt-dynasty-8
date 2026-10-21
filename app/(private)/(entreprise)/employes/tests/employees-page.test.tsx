@@ -50,6 +50,7 @@ vi.mock("../hooks/use-employee-row-actions", () => ({
 const ALL: EmployeeAbilities = {
   canCreate: true,
   canUpdate: true,
+  canChangeRole: true,
   canChangePassword: true,
   canSuspend: true,
   canDelete: true,
@@ -57,6 +58,7 @@ const ALL: EmployeeAbilities = {
 const NONE: EmployeeAbilities = {
   canCreate: false,
   canUpdate: false,
+  canChangeRole: false,
   canChangePassword: false,
   canSuspend: false,
   canDelete: false,
@@ -175,7 +177,10 @@ describe("EmployeesPageClient", () => {
     const table = await screen.findByRole("table", {
       name: EMPLOYEE.table.label,
     })
-    await within(table).findByText("Weston Dominic")
+    await within(table).findByText("Dominic Weston")
+    // « Prénom Nom », et le monogramme suit le même ordre (DW, SH).
+    expect(within(table).getByText("DW")).toBeInTheDocument()
+    expect(within(table).getByText("SH")).toBeInTheDocument()
     expect(fetchCollection).toHaveBeenCalledWith(
       {
         page: 1,
@@ -193,7 +198,7 @@ describe("EmployeesPageClient", () => {
       })
     ).toHaveAttribute("aria-sort", "descending")
 
-    expect(within(table).getByText("Hunter Selina")).toBeInTheDocument()
+    expect(within(table).getByText("Selina Hunter")).toBeInTheDocument()
     expect(within(table).getByText(EMPLOYEE.account.active)).toBeInTheDocument()
     expect(within(table).getByText(EMPLOYEE.account.none)).toBeInTheDocument()
     expect(within(table).getByText("Patron")).toBeInTheDocument()
@@ -205,7 +210,7 @@ describe("EmployeesPageClient", () => {
     ).not.toBeInTheDocument()
     expect(
       screen.getByRole("checkbox", {
-        name: `${LIST.table.selectRow} Weston Dominic`,
+        name: `${LIST.table.selectRow} Dominic Weston`,
       })
     ).toBeInTheDocument()
   })
@@ -292,7 +297,7 @@ describe("EmployeesPageClient", () => {
     renderPage()
     fireEvent.click(
       await screen.findByRole("checkbox", {
-        name: `${LIST.table.selectRow} Weston Dominic`,
+        name: `${LIST.table.selectRow} Dominic Weston`,
       })
     )
     expect(await screen.findByText(/1\s+sélectionné$/)).toBeInTheDocument()
@@ -318,7 +323,7 @@ describe("EmployeesPageClient", () => {
     fetchCollection.mockResolvedValue(PAGE)
     renderPage()
     const checkbox = await screen.findByRole("checkbox", {
-      name: `${LIST.table.selectRow} Hunter Selina`,
+      name: `${LIST.table.selectRow} Selina Hunter`,
     })
     fireEvent.click(checkbox)
     fireEvent.click(
@@ -335,7 +340,7 @@ describe("EmployeesPageClient", () => {
     renderPage("", { ...NONE, canSuspend: true })
     fireEvent.click(
       await screen.findByRole("checkbox", {
-        name: `${LIST.table.selectRow} Weston Dominic`,
+        name: `${LIST.table.selectRow} Dominic Weston`,
       })
     )
     expect(
@@ -349,7 +354,7 @@ describe("EmployeesPageClient", () => {
   test("sans droit de suspendre ni de supprimer : pas de cases à cocher", async () => {
     fetchCollection.mockResolvedValue(PAGE)
     renderPage("", NONE)
-    await screen.findByText("Weston Dominic")
+    await screen.findByText("Dominic Weston")
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument()
   })
 
@@ -457,7 +462,7 @@ describe("EmployeesPageClient", () => {
     test("changer le mot de passe, modifier, supprimer, suspendre, dans cet ordre", async () => {
       fetchCollection.mockResolvedValue(PAGE)
       renderPage()
-      await openMenu("Weston Dominic")
+      await openMenu("Dominic Weston")
       expect(itemNames()).toEqual([
         EMPLOYEE.rowAction.changePassword,
         EMPLOYEE.rowAction.edit,
@@ -476,7 +481,7 @@ describe("EmployeesPageClient", () => {
         [EMPLOYEE.rowAction.delete, rowActions.remove],
         [EMPLOYEE.rowAction.suspend, rowActions.suspend],
       ] as const) {
-        await openMenu("Weston Dominic")
+        await openMenu("Dominic Weston")
         fireEvent.click(screen.getByRole("menuitem", { name: label }))
         expect(action).toHaveBeenCalledWith(weston)
         await waitFor(() =>
@@ -488,7 +493,7 @@ describe("EmployeesPageClient", () => {
     test("une fiche sans compte n'a ni mot de passe à changer, ni compte à suspendre", async () => {
       fetchCollection.mockResolvedValue(PAGE)
       renderPage()
-      await openMenu("Hunter Selina")
+      await openMenu("Selina Hunter")
       expect(itemNames()).toEqual([
         EMPLOYEE.rowAction.edit,
         EMPLOYEE.rowAction.delete,
@@ -507,7 +512,7 @@ describe("EmployeesPageClient", () => {
         ],
       })
       renderPage()
-      await openMenu("Weston Dominic")
+      await openMenu("Dominic Weston")
       expect(itemNames()).toEqual([
         EMPLOYEE.rowAction.changePassword,
         EMPLOYEE.rowAction.edit,
@@ -518,7 +523,7 @@ describe("EmployeesPageClient", () => {
     test("une action refusée par les droits est omise", async () => {
       fetchCollection.mockResolvedValue(PAGE)
       renderPage("", { ...NONE, canUpdate: true, canSuspend: true })
-      await openMenu("Weston Dominic")
+      await openMenu("Dominic Weston")
       expect(itemNames()).toEqual([
         EMPLOYEE.rowAction.edit,
         EMPLOYEE.rowAction.suspend,
@@ -528,10 +533,10 @@ describe("EmployeesPageClient", () => {
     test("sans aucun droit d'action : pas de colonne d'actions", async () => {
       fetchCollection.mockResolvedValue(PAGE)
       renderPage("", NONE)
-      await screen.findByText("Weston Dominic")
+      await screen.findByText("Dominic Weston")
       expect(
         screen.queryByRole("button", {
-          name: `${LIST.table.actionsFor} Weston Dominic`,
+          name: `${LIST.table.actionsFor} Dominic Weston`,
         })
       ).not.toBeInTheDocument()
     })
@@ -553,7 +558,7 @@ describe("EmployeesPageClient", () => {
   test("sans droit de création : pas de bouton « Ajouter un employé »", async () => {
     fetchCollection.mockResolvedValue(PAGE)
     renderPage("", { ...ALL, canCreate: false })
-    await screen.findByText("Weston Dominic")
+    await screen.findByText("Dominic Weston")
     expect(
       screen.queryByRole("button", { name: EMPLOYEE.button.create })
     ).not.toBeInTheDocument()

@@ -29,7 +29,7 @@ The references were 3 screenshots of the old page:
   - Detail panel for Weston Dominic: portrait header with "Changer la photo", Coordonnées (phone and IBAN with copy), Secteurs, Compte de connexion (link "Gérer dans Comptes"), "Modifier la fiche" / "Supprimer l'employé".
 - `CcRex` (y 40289): Modifier la fiche. `n7GuEq` (y 41224): Changer la photo. Layout follows the user's inspiration (old cropper): a compact one-line dropzone on top, then a big **crop canvas** (556×340, black background, image letterboxed, area outside the 3:4 portrait crop box dimmed, rule-of-thirds lines, white corner handles, a vertical tool column on the left: annuler / pivoter / zoom + / zoom − / recentrer, a "Portrait 3:4" chip), then a hint line + "Retirer la photo". Modal 600 wide. `sbpwZ` (y 42159): Ajouter un employé (with the account block). `QasoQ` (y 43094): Supprimer (account option).
 
-Names use the Nom Prénom order, as in the old page. The Comptes frames use Prénom Nom for some people; this inconsistency is not fixed yet.
+Names used the Nom Prénom order, as in the old page. **Superseded on 2026-10-22: a person's name is always displayed Prénom Nom** (and the monogram follows, first name then last name), see `convention-code.md` rule 20. The Employés frames (`I06FEl`, the detail panel and the modals) still show Nom Prénom: to redraw in Pencil.
 
 Related: [[project-bo-comptes]], [[project-bo-rbac]], [[project-bo-trombinoscope]].
 
@@ -44,7 +44,7 @@ panneau de détail 360.
 filtre secteur 173 « Tous les secteurs » · bouton or « Ajouter un employé » 174 (le seul bouton or plein).
 
 **Liste = tableau** (pas de cartes : colonnes). En-tête h 37, lignes h 54, pied h 34. Colonnes : case 15 ·
-EMPLOYÉ 215 (avatar 36 photo ou monogramme, « Nom Prénom » 13/600, « Compte actif » avec coche verte ou
+EMPLOYÉ 215 (avatar 36 photo ou monogramme, « Prénom Nom » 13/600 (ordre du 22/10/2026), « Compte actif » avec coche verte ou
 « Sans compte » italique pointillé) · GRADE 118 (pastille ; dorée avec couronne pour « Patron ») ·
 SECTEURS 112 (première pastille + « +n ») · IBAN 78 (JetBrains Mono, majuscules) · TÉLÉPHONE 74 · menu ⋯ 28.
 Aucun tri visible dans les en-têtes. Ligne sélectionnée : bordure et fond or, nom en `lux-gold-soft`.
@@ -102,3 +102,16 @@ du filtre (les libellés sont « Avec compte » / « Sans compte ») ; le login 
 - **À reporter dans Pencil** (pas fait : MCP déconnecté le 21/10/2026, socket absent) : retirer la colonne
   SECTEURS de `I06FEl` (en-tête et cellules), le filtre secteur de la barre d'outils, la section SECTEURS
   du panneau et le champ Secteurs des overlays `tZBT8` (Modifier) et `s518m2` (Ajouter).
+
+## Décisions du 22/10/2026 (modale « Modifier la fiche », overlay `tZBT8`)
+
+- **Un seul formulaire**, sans étapes, 560 px. Mise en forme **identique à l'ajout** pour le Grade
+  (seul sur sa rangée) et le Genre (seul sur sa rangée, deux choix Homme / Femme, pas de 3e choix).
+  Pas de champ Secteurs. Un seul bouton « Enregistrer » (pas d'« Annuler »).
+- Champs préremplis : Nom*, Prénom*, Grade, Genre, N° Téléphone*, IBAN ; en dessous, l'encadré
+  d'information sur le grade (« le grade est le rôle du compte »).
+- **À reporter dans Pencil** (MCP déconnecté, socket absent) : retirer le champ Secteurs de `tZBT8`,
+  passer le Genre à deux choix, retirer « Annuler ». Le code a servi de référence pour la modale.
+- **Ordre du nom (règle du 22/10/2026)** : « Prénom Nom » partout à l'affichage (colonne EMPLOYÉ,
+  libellés d'accessibilité, en-tête de la modale Modifier : « Rebecca Thompson », monogramme « RT »).
+  La trame relevée plus haut (« Nom Prénom 13/600 ») est à redessiner dans Pencil.

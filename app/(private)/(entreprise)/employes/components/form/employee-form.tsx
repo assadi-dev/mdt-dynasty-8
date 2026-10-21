@@ -6,22 +6,12 @@ import {
   AtSignIcon,
   CheckIcon,
   CopyIcon,
-  LandmarkIcon,
-  PhoneIcon,
   RefreshCwIcon,
 } from "lucide-react"
-import { useMemo } from "react"
 
 import LoaderSpinner from "@/components/shared/Icons/LoaderSpinner"
 import { InputField } from "@/components/shared/Inputs/input-field"
-import {
-  LUX_FIELD,
-  LUX_RADIO,
-  LUX_SELECT,
-} from "@/components/shared/Inputs/lux-field"
-import { RadioGroupField } from "@/components/shared/Inputs/radio-group-field"
-import { SelectField } from "@/components/shared/Inputs/select-field"
-import { Reveal, RevealItem } from "@/components/shared/Motion/reveal"
+import { LUX_FIELD } from "@/components/shared/Inputs/lux-field"
 import { StepTransition } from "@/components/shared/Motion/step-transition"
 import { Button } from "@/components/ui/button"
 import { EMPLOYEE } from "@/constants/employee"
@@ -29,9 +19,9 @@ import { ACCOUNT_EMAIL_DOMAIN } from "@/core/accounts"
 import { useModalLock } from "@/hooks/use-modal-lock"
 
 import { useEmployeeForm } from "../../hooks/use-employee-form"
-import { useFetchEmployeeGrades } from "../../hooks/use-fetch-employee-grades"
-import { GENDER_OPTIONS, toGradeLabel } from "../../services/employees.utils"
+import { useEmployeeGradeOptions } from "../../hooks/use-employee-grade-options"
 import { EmployeeFormStepper } from "./employee-form-stepper"
+import { EmployeeProfileFields } from "./employee-profile-fields"
 
 const FIELD_ICON = "size-[15px] text-lux-muted"
 
@@ -41,7 +31,6 @@ const ICON_BUTTON =
 // Marge du conteneur des étapes : le halo de focus des champs n'est pas rogné sur les bords.
 const STEP_INSET = 4
 
-const toUpperCase = (value: string) => value.toUpperCase()
 // Le domaine est verrouillé : un email collé en entier ne garde que sa partie avant `@`.
 const toLogin = (value: string) => value.split("@")[0].toLowerCase()
 
@@ -72,84 +61,15 @@ export function EmployeeForm({ onSuccess }: { onSuccess: () => void }) {
   } = useEmployeeForm({ onSuccess })
   useModalLock(isPending)
 
-  const { data: grades } = useFetchEmployeeGrades()
-  const gradeOptions = useMemo(
-    () =>
-      (grades ?? [])
-        .filter((grade) => grade.assignable)
-        .map((grade) => ({ value: grade.id, label: toGradeLabel(grade) })),
-    [grades]
-  )
+  const { options: gradeOptions, isReady: isGradesReady } =
+    useEmployeeGradeOptions()
 
   const profileStep = (
-    <Reveal className="flex flex-col gap-5" stagger={0.05} from={{ y: 10 }}>
-      <RevealItem className="grid gap-5 sm:grid-cols-2">
-        <InputField
-          control={form.control}
-          name="lastName"
-          label={EMPLOYEE.form.lastName}
-          required
-          autoComplete="off"
-          {...LUX_FIELD}
-        />
-        <InputField
-          control={form.control}
-          name="firstName"
-          label={EMPLOYEE.form.firstName}
-          required
-          autoComplete="off"
-          {...LUX_FIELD}
-        />
-      </RevealItem>
-
-      <RevealItem>
-        <SelectField
-          control={form.control}
-          name="roleId"
-          label={EMPLOYEE.form.grade}
-          placeholder={EMPLOYEE.form.gradePlaceholder}
-          options={gradeOptions}
-          disabled={!grades}
-          required
-          {...LUX_SELECT}
-        />
-      </RevealItem>
-
-      <RevealItem>
-        <RadioGroupField
-          control={form.control}
-          name="gender"
-          label={EMPLOYEE.form.gender}
-          options={GENDER_OPTIONS}
-          {...LUX_RADIO}
-        />
-      </RevealItem>
-
-      <RevealItem className="grid gap-5 sm:grid-cols-2">
-        <InputField
-          control={form.control}
-          name="phone"
-          label={EMPLOYEE.form.phone}
-          type="tel"
-          required
-          autoComplete="off"
-          placeholder={EMPLOYEE.form.phonePlaceholder}
-          icon={<PhoneIcon className={FIELD_ICON} />}
-          {...LUX_FIELD}
-        />
-        <InputField
-          control={form.control}
-          name="iban"
-          label={EMPLOYEE.form.iban}
-          autoComplete="off"
-          placeholder={EMPLOYEE.form.ibanPlaceholder}
-          icon={<LandmarkIcon className={FIELD_ICON} />}
-          transform={toUpperCase}
-          {...LUX_FIELD}
-          className={`${LUX_FIELD.className} font-mono tracking-wide`}
-        />
-      </RevealItem>
-    </Reveal>
+    <EmployeeProfileFields
+      control={form.control}
+      gradeOptions={gradeOptions}
+      gradeDisabled={!isGradesReady}
+    />
   )
 
   const accountStep = (

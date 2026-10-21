@@ -190,4 +190,16 @@ TanStack Query et nuqs) rend l'unique `Dialog`. Détail et raisons : `decisions/
     `{isPending && <LoaderSpinner />}` avant le libellé. Sans texte à côté (chargement annoncé
     seul), utiliser `Spinner` (`components/ui/spinner.tsx`, avec `role="status"`), qui le délègue.
     Cf. `decisions/loader-spinner.md`.
+
+## Nom d'une personne
+
+20. **Le nom d'une personne (employé, client, compte) s'affiche toujours « Prénom Nom »**
+    (« Dominic Weston »), jamais « Nom Prénom » : listes, cartes, titres, fenêtres, libellés
+    d'accessibilité (`aria-label`, `getRowLabel`), toasts, initiales d'avatar. Aucun écran ni aucune
+    page n'assemble `firstName` et `lastName` lui-même ni n'écrit son propre `toFullName` : on
+    appelle `toFullName(personne)` et `toInitials(personne)` de **`@/lib/full-name`** (« Dominic
+    Weston », « DW »), qui acceptent tout objet portant `firstName` et `lastName`. Le nom du compte
+    de connexion (`user.name`) est écrit avec la même fonction. Une personne dont on n'a que le nom
+    complet de la session : `showUserInitials` (`lib/user-session.ts`). Ne concerne pas l'ordre des
+    champs d'un formulaire, ni les colonnes de tri (le tri par nom de famille reste `lastName`).
 <!-- END:code-conventions -->

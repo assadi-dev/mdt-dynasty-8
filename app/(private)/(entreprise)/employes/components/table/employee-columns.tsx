@@ -2,9 +2,10 @@ import { createDataTableColumnHelper } from "@/components/shared/DataTable/data-
 import { createActionsColumn } from "@/components/shared/DataTable/data-table-row-actions"
 import { EMPLOYEE } from "@/constants/employee"
 import type { Employee } from "@/features/employees/dto/schema"
+import { toFullName } from "@/lib/full-name"
 
 import type { EmployeeRowActions } from "../../hooks/use-employee-row-actions"
-import { formatEmployeeDate, toFullName } from "../../services/employees.utils"
+import { formatEmployeeDate } from "../../services/employees.utils"
 import type { EmployeeAbilities } from "../../types/employee"
 import { ChangeEmployeePasswordAction } from "./change-employee-password-action"
 import { DeleteEmployeeAction } from "./delete-employee-action"

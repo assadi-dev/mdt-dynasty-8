@@ -98,7 +98,8 @@ Les règles détaillées vivent dans `.claude/rules/` et priment sur ce fichier 
   `_`**, fichiers en kebab-case), `page.tsx` toujours Server Component qui rend `<NomPage>Client`,
   réutilisation des composants d'abord, composants réutilisables dans `components/shared/`,
   fenêtres ouvertes par `useModalController` (jamais de `Dialog` local à une page).
-  Métadonnées via `generateTitleMetadata` et props des pages à paramètres via `PageProps`
+  Nom d'une personne toujours affiché « Prénom Nom », via `toFullName` / `toInitials` de
+  `@/lib/full-name` (règle 20). Métadonnées via `generateTitleMetadata` et props des pages à paramètres via `PageProps`
   importé de `@/lib/page-metadata` (jamais le `PageProps` global de Next).
 - `convention-requetes.md` — données d'une page de gestion : routes API + TanStack Query.
   `services/<ressources>.{api,queries,utils}.ts`, hooks `useFetch*` (lecture) et
@@ -309,4 +310,5 @@ via URL signée ou publique selon que le bien est publié.
 - Pas encore implémentés : journal d'audit, règle « dernier Admin » (à poser avec les
   actions supprimer / changer de rôle), création / blocage / reset de compte côté service.
 - Points ouverts : comptes en attente de validation (`account:validate` ?), actions de
-  Comptabilité / Fournitures / Fourrière, ordre Nom/Prénom à unifier entre Comptes et Employés.
+  Comptabilité / Fournitures / Fourrière. (Ordre Nom/Prénom : tranché le 22/10/2026, voir
+  `convention-code.md` règle 20.)
