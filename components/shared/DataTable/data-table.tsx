@@ -72,11 +72,10 @@ type DataTableProps<TData extends { id: string }> = {
   getRowLabel?: (row: TData) => string
   // Rend la ligne cliquable (souris et Entrée) ; sans lui, la ligne est inerte.
   onRowClick?: (row: TData) => void
-  // Contrôles propres à la page, à droite de la barre (« Ajouter »).
-  toolbar?: React.ReactNode
-  // Filtres de la page (`DataTableMultiSelectFilter`), en fin de barre, juste à gauche de
-  // « Colonnes ».
+  // Filtres de la page (`DataTableMultiSelectFilter`, `MenuSelect`), juste à gauche de « Colonnes ».
   filters?: React.ReactNode
+  // Contrôles propres à la page, tout à droite de la barre, après « Colonnes » (« Ajouter »).
+  toolbar?: React.ReactNode
   // Classe de la zone qui défile : sa hauteur maximale borne le tableau et garde l'en-tête
   // collé en haut.
   scrollAreaClassName?: string
@@ -210,9 +209,9 @@ export function DataTable<TData extends { id: string }>({
           <span />
         )}
         <div className="flex flex-wrap items-center gap-3">
-          {toolbar}
           {filters}
           <DataTableColumnsMenu table={table} />
+          {toolbar}
         </div>
       </div>
 

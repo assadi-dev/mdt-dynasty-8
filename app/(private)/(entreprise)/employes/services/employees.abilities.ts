@@ -11,6 +11,10 @@ export async function getEmployeeAbilities(): Promise<EmployeeAbilities> {
   const granted = role?.permissions ?? []
 
   return {
+    // Le compte est créé avec la fiche : le service exige les deux droits.
+    canCreate:
+      RolesServicesImpl.hasPermission(granted, "employee:create") &&
+      RolesServicesImpl.hasPermission(granted, "account:create"),
     canSuspend: RolesServicesImpl.hasPermission(granted, "account:block"),
     // Le compte est supprimé avec la fiche : le service exige les deux droits.
     canDelete:

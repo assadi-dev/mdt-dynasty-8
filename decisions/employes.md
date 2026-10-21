@@ -131,7 +131,34 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
   colonnes masquables, sélection, **filtre « Grade » à choix multiple** (`roleIds=a,b` ; les choix
   viennent de `GET /api/v1/employees/grades`, qui exige `employee:read` et non `role:read`, et rend les
   rôles du plus haut rang au plus bas par `RolesServicesImpl.list`). Le filtre `roleId` (un seul grade)
-  est devenu `roleIds` (un ou plusieurs). **Sélection** : cocher des lignes ouvre la barre d'actions
+  est devenu `roleIds` (un ou plusieurs). **Filtre « Statut »** (Tous / Actifs / Suspendus,
+  `status=active|suspended`) à la place de `hasAccount` : un compte est **suspendu** tant que son
+  blocage court (`user.banned` et `banExpires` vide ou futur ; un blocage échu est levé à la connexion
+  suivante, il ne compte plus). La règle est écrite deux fois, en SQL pour le filtre (repository) et en
+  TypeScript pour `account.suspended` (service) ; une fiche sans compte compte parmi les actifs.
+  **« Ajouter un employé »** (bouton or, tout à droite de la barre après « Colonnes »,
+  `employee:create` et `account:create`) ouvre la fenêtre d'ajout (`EmployeeFormModal` →
+  `EmployeeForm`, `POST /api/v1/employee`) : Nom*, Prénom*, Grade* (seulement les grades
+  `assignable`, « Stagiaire · Rang 06 »), Genre (seul sur sa rangée, Homme ou Femme), N° Téléphone*,
+  IBAN (majuscules). Le formulaire est **en deux étapes**, repérées par des pastilles numérotées
+  **sans libellé** (`EmployeeFormStepper`) : 1. la fiche (« Suivant » la valide), 2. le compte de
+  connexion, **sans en-tête ni interrupteur** (un employé a toujours un compte), un champ par rangée :
+  **Email**, pré-rempli `prenom.nom@<ACCOUNT_EMAIL_DOMAIN>` pendant la saisie du nom tant qu'on ne le
+  modifie pas (`toEmployeeEmail`, `lib/employee-login.ts`, partagé avec le service ; domaine dans
+  `core/accounts.ts`, aussi lu par la page de connexion), format seul vérifié comme les autres
+  comptes ; et Mot de passe **généré dans le navigateur** (`lib/generate-password.ts`, Web Crypto,
+  12 caractères sans ambiguïté), en lecture seule, à
+  régénérer ou copier ; il part avec la fiche et n'est montré qu'ici. Pas de bouton « Annuler » (la
+  croix ferme la fenêtre) ; « Retour » à la 2e étape. Fenêtre de 600 px. **Le formulaire ne
+  s'envoie qu'à la 2e étape, par « Ajouter l'employé »** : aucun bouton n'est `submit`, et « Suivant »
+  et « Ajouter » sont deux éléments distincts (`key`). Corrigé le 21/10/2026 : React réutilisait le
+  même `<button>` en passant son `type` à `submit` pendant la validation asynchrone de « Suivant », et
+  le clic finissait en envoi dès l'arrivée à l'étape 2. Le DTO de création reçoit `email` (et non plus
+  `login`, la partie avant `@`). Pas de secteurs ni de date
+  de naissance. `GET /api/v1/employees/grades` rend pour chaque grade `assignable`, calculé par la
+  même règle que la création (`canAssign`) ; `RolesServicesImpl.list` rend donc les rôles avec
+  leurs permissions.
+  **Sélection** : cocher des lignes ouvre la barre d'actions
   groupées avec « Suspendre » (`account:block`) et « Supprimer » (`employee:delete` et
   `account:delete`) ; chacune n'apparaît qu'avec ses droits (`getEmployeeAbilities`, calculé par
   `page.tsx`), et sans aucun des deux, pas de cases. Les deux actions **ne font rien encore**

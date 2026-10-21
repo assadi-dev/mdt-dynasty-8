@@ -1,4 +1,9 @@
-import type { Employee } from "@/features/employees/dto/schema"
+import { EMPLOYEE } from "@/constants/employee"
+import {
+  EMPLOYEE_GENDERS,
+  type Employee,
+  type EmployeeGrade,
+} from "@/features/employees/dto/schema"
 
 // « Nom Prénom », l'ordre de la page Employés (maquette `I06FEl`).
 export const toFullName = ({ lastName, firstName }: Employee) =>
@@ -7,6 +12,16 @@ export const toFullName = ({ lastName, firstName }: Employee) =>
 // Le monogramme de l'avatar, dans le même ordre que le nom affiché.
 export const toInitials = ({ lastName, firstName }: Employee) =>
   `${lastName.charAt(0)}${firstName.charAt(0)}`.toUpperCase()
+
+// Un choix de grade du formulaire : « Stagiaire · Rang 06 ».
+export const toGradeLabel = ({ name, rank }: EmployeeGrade) =>
+  `${name} · ${EMPLOYEE.form.rank} ${String(rank).padStart(2, "0")}`
+
+// Les deux genres, dans l'ordre du formulaire.
+export const GENDER_OPTIONS = EMPLOYEE_GENDERS.map((gender) => ({
+  value: gender,
+  label: EMPLOYEE.gender[gender],
+}))
 
 const DATE_FORMAT = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium" })
 

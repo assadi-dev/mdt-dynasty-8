@@ -35,6 +35,9 @@ export type InputFieldProps<TValues extends FieldValues> = Omit<
   // Une icône décorative dans le champ, à gauche (`<MapPinIcon className="size-[15px]" />`) ; sa
   // couleur se règle sur l'élément.
   icon?: React.ReactNode
+  // Dans le champ, à droite : un suffixe (le domaine d'un identifiant) ou des boutons (copier). Il
+  // peut être interactif ; l'appelant réserve sa place avec un `pr-*` dans `className`.
+  suffix?: React.ReactNode
   labelClassName?: string
   requiredClassName?: string
   hintClassName?: string
@@ -67,6 +70,7 @@ export function InputField<TValues extends FieldValues>({
   hint,
   labelAddon,
   icon,
+  suffix,
   className,
   labelClassName,
   requiredClassName,
@@ -190,6 +194,11 @@ export function InputField<TValues extends FieldValues>({
                   </span>
                 </Button>
               )}
+              {suffix ? (
+                <span className="absolute inset-y-0 right-1.5 flex items-center gap-1">
+                  {suffix}
+                </span>
+              ) : null}
             </div>
 
             {hint ? (

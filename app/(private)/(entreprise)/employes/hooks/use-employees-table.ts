@@ -1,6 +1,6 @@
 "use client"
 
-import { parseAsArrayOf, parseAsString } from "nuqs"
+import { parseAsArrayOf, parseAsString, parseAsStringLiteral } from "nuqs"
 import { useMemo } from "react"
 
 import {
@@ -9,7 +9,9 @@ import {
 } from "@/components/shared/DataTable/hooks/use-data-table"
 import {
   EMPLOYEE_SORT_FIELDS,
+  EMPLOYEE_STATUSES,
   type Employee,
+  type EmployeeStatus,
 } from "@/features/employees/dto/schema"
 
 import { useFetchEmployeeCollection } from "./use-fetch-employee-collection"
@@ -17,8 +19,10 @@ import { useFetchEmployeeCollection } from "./use-fetch-employee-collection"
 // « 15 par page » (maquette), puis 30 et 60.
 export const EMPLOYEE_PAGE_SIZES = [15, 30, 60] as const
 
-// Le filtre « Grade » : un ou plusieurs rôles, `?roleIds=a,b` (le format de l'API).
+// Les filtres, au format de l'API : « Statut » (`?status=suspended`) et « Grade », un ou plusieurs
+// rôles (`?roleIds=a,b`).
 const FILTERS = {
+  status: parseAsStringLiteral(EMPLOYEE_STATUSES),
   roleIds: parseAsArrayOf(parseAsString, ","),
 }
 
@@ -70,6 +74,11 @@ export function useEmployeesTable() {
     controls: table.controls,
     selected,
     clearSelection: table.clearSelection,
+
+    // Le statut du compte ; `null` : tous les employés.
+    status: table.filters.status,
+    setStatus: (next: EmployeeStatus | null) =>
+      table.setFilters({ status: next }),
 
     // Les grades cochés ; aucun : tous les employés.
     roleIds: table.filters.roleIds ?? NO_ROLES,

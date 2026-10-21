@@ -18,6 +18,12 @@ export const EMPLOYEE = {
     placeholder: "Nom, téléphone, IBAN…",
   },
   filter: {
+    status: {
+      label: "Filtrer par statut",
+      all: "Tous",
+      active: "Actifs",
+      suspended: "Suspendus",
+    },
     grade: {
       label: "Filtrer par grade",
       all: "Tous les grades",
@@ -26,13 +32,57 @@ export const EMPLOYEE = {
     },
     reset: "Effacer les filtres",
   },
-  // Les actions groupées de la barre de sélection.
+  form: {
+    createTitle: "Ajouter un employé",
+    createDescription:
+      "La fiche apparaît sur le trombinoscope dès sa création.",
+    lastName: "Nom",
+    firstName: "Prénom",
+    grade: "Grade",
+    gradePlaceholder: "Choisir un grade",
+    // « Stagiaire · Rang 06 »
+    rank: "Rang",
+    gender: "Genre",
+    phone: "N° Téléphone",
+    phonePlaceholder: "555-",
+    iban: "IBAN",
+    ibanPlaceholder: "Ex. DUPONT",
+    // Les étapes : pastilles sans libellé à l'écran, noms lus par un lecteur d'écran.
+    steps: {
+      label: "Étapes du formulaire",
+      names: ["Fiche de l'employé", "Compte de connexion"],
+    },
+    email: "Email",
+    password: "Mot de passe",
+    passwordHint: "Notez-le : il n'est montré qu'ici.",
+    regeneratePassword: "Générer un autre mot de passe",
+    copyPassword: "Copier le mot de passe",
+  },
+  gender: {
+    male: "Homme",
+    female: "Femme",
+  },
+  success: {
+    create: "Employé ajouté.",
+    copyPassword: "Mot de passe copié.",
+  },
+  error: {
+    create: "Impossible d'ajouter l'employé.",
+    copyPassword: "Impossible de copier le mot de passe.",
+  },
   button: {
+    create: "Ajouter un employé",
+    submitCreate: "Ajouter l'employé",
+    next: "Suivant",
+    back: "Retour",
+    saving: "Enregistrement…",
+    // Les actions groupées de la barre de sélection.
     suspendMany: "Suspendre",
     deleteMany: "Supprimer",
   },
   account: {
     active: "Compte actif",
+    suspended: "Compte suspendu",
     none: "Sans compte",
   },
   noGrade: "Sans grade",

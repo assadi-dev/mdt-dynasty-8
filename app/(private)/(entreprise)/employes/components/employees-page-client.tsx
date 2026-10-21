@@ -1,23 +1,30 @@
 "use client"
 
+import { PlusIcon } from "lucide-react"
+
 import { DataTable } from "@/components/shared/DataTable/data-table"
 import { Reveal, RevealItem } from "@/components/shared/Motion/reveal"
 import { SelectionActionBar } from "@/components/shared/selection-action-bar/selection-action-bar"
+import { Button } from "@/components/ui/button"
 import { EMPLOYEE } from "@/constants/employee"
+import { useModalController } from "@/hooks/use-modal-controller"
 
 import { useEmployeesSelectionActions } from "../hooks/use-employees-selection-actions"
 import { useEmployeesTable } from "../hooks/use-employees-table"
 import { toFullName } from "../services/employees.utils"
 import type { EmployeeAbilities } from "../types/employee"
+import { EmployeeFormModal } from "./modal/employee-form-modal"
 import { RemoveEmployeesAction } from "./selection-actions/remove-employees-action"
 import { SuspendEmployeesAction } from "./selection-actions/suspend-employees-action"
 import { EMPLOYEE_COLUMNS } from "./table/employee-columns"
 import { EmployeesEmpty } from "./table/employees-empty"
 import { GradeFilter } from "./table/grade-filter"
+import { StatusFilter } from "./table/status-filter"
 
 // La page Employés (maquette `I06FEl`) : le tableau partagé, branché sur `GET /api/v1/employees`.
-// Recherche, filtre de grades, tri, page, colonnes affichées et sélection passent par
-// `useEmployeesTable`. Cocher des lignes ouvre la barre d'actions groupées (« Suspendre »,
+// Recherche, filtres (statut, grades), tri, page, colonnes affichées et sélection passent par
+// `useEmployeesTable`. « Ajouter un employé » (le seul bouton or plein) ouvre la fenêtre d'ajout,
+// encore vide. Cocher des lignes ouvre la barre d'actions groupées (« Suspendre »,
 // « Supprimer », pas encore branchées) ; les cases n'apparaissent que si l'une des deux est
 // permise. Les actions d'une ligne et le panneau de détail viendront ensuite.
 export function EmployeesPageClient({
@@ -27,8 +34,19 @@ export function EmployeesPageClient({
 }) {
   const list = useEmployeesTable()
   const actions = useEmployeesSelectionActions()
+  const modal = useModalController()
 
   const canSelect = abilities.canSuspend || abilities.canDelete
+
+  // Un formulaire ne se ferme pas par un faux clic à côté : la saisie serait perdue. 600 px de
+  // large (maquette `s518m2`), un peu plus que `lg`.
+  const openCreate = () =>
+    modal.open({
+      components: <EmployeeFormModal />,
+      size: "lg",
+      contentClassName: "sm:max-w-[600px]",
+      disablePointerDismissal: true,
+    })
 
   return (
     <>
@@ -52,11 +70,29 @@ export function EmployeesPageClient({
               />
             }
             search={EMPLOYEE.search}
+            toolbar={
+              abilities.canCreate ? (
+                <Button
+                  type="button"
+                  onClick={openCreate}
+                  className="h-[38px] gap-2 rounded-[10px] px-4 text-[13.5px] font-semibold"
+                >
+                  <PlusIcon className="size-4" />
+                  {EMPLOYEE.button.create}
+                </Button>
+              ) : null
+            }
             filters={
-              <GradeFilter
-                value={list.roleIds}
-                onValueChange={list.setRoleIds}
-              />
+              <>
+                <StatusFilter
+                  value={list.status}
+                  onValueChange={list.setStatus}
+                />
+                <GradeFilter
+                  value={list.roleIds}
+                  onValueChange={list.setRoleIds}
+                />
+              </>
             }
             selectable={canSelect}
             getRowLabel={toFullName}

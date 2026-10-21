@@ -9,6 +9,7 @@ import {
 import { NuqsTestingAdapter } from "nuqs/adapters/testing"
 import { beforeEach, describe, expect, test, vi } from "vitest"
 
+import { ModalProvider } from "@/components/shared/Modals/modal-provider"
 import { EMPLOYEE } from "@/constants/employee"
 import { LIST } from "@/constants/list"
 import type { Employee } from "@/features/employees/dto/schema"
@@ -23,6 +24,7 @@ import type { EmployeeAbilities } from "../types/employee"
 vi.mock("../services/employees.api", () => ({
   fetchEmployeeCollectionApi: vi.fn(),
   fetchEmployeeGradesApi: vi.fn(),
+  createEmployeeApi: vi.fn(),
 }))
 
 // Les actions groupées ne font rien encore : on vérifie seulement qu'elles reçoivent la sélection.
@@ -34,16 +36,43 @@ vi.mock("../hooks/use-employees-selection-actions", () => ({
   useEmployeesSelectionActions: () => selectionActions,
 }))
 
-const ALL: EmployeeAbilities = { canSuspend: true, canDelete: true }
-const NONE: EmployeeAbilities = { canSuspend: false, canDelete: false }
+const ALL: EmployeeAbilities = {
+  canCreate: true,
+  canSuspend: true,
+  canDelete: true,
+}
+const NONE: EmployeeAbilities = {
+  canCreate: false,
+  canSuspend: false,
+  canDelete: false,
+}
 
 const fetchCollection = vi.mocked(fetchEmployeeCollectionApi)
 const fetchGrades = vi.mocked(fetchEmployeeGradesApi)
 
+// Le filtre propose tous les grades ; le formulaire d'ajout, les seuls `assignable`.
 const GRADES = [
-  { id: "r0", name: "Admin", rank: 1, kind: "system" as const },
-  { id: "r1", name: "Patron", rank: 2, kind: "default" as const },
-  { id: "r4", name: "Agent", rank: 4, kind: "custom" as const },
+  {
+    id: "r0",
+    name: "Admin",
+    rank: 1,
+    kind: "system" as const,
+    assignable: false,
+  },
+  {
+    id: "r1",
+    name: "Patron",
+    rank: 2,
+    kind: "default" as const,
+    assignable: false,
+  },
+  {
+    id: "r4",
+    name: "Agent",
+    rank: 4,
+    kind: "custom" as const,
+    assignable: true,
+  },
 ]
 
 const employee = (overrides: Partial<Employee>): Employee => ({
@@ -59,6 +88,7 @@ const employee = (overrides: Partial<Employee>): Employee => ({
   account: {
     id: "u1",
     email: "dominic.weston@dynasty8.us",
+    suspended: false,
     role: { id: "r1", name: "Patron", rank: 2, kind: "default" },
   },
   createdAt: new Date("2026-10-01T10:00:00Z"),
@@ -83,6 +113,15 @@ const PAGE = {
   pageCount: 1,
 }
 
+// Le Select de Base UI réagit au pointeur, pas au seul `click`.
+function press(element: HTMLElement) {
+  fireEvent.pointerDown(element)
+  fireEvent.mouseDown(element)
+  fireEvent.pointerUp(element)
+  fireEvent.mouseUp(element)
+  fireEvent.click(element)
+}
+
 function renderPage(searchParams = "", abilities: EmployeeAbilities = ALL) {
   const onUrlUpdate = vi.fn<(queryString: string) => void>()
   const queryClient = new QueryClient({
@@ -95,7 +134,10 @@ function renderPage(searchParams = "", abilities: EmployeeAbilities = ALL) {
         searchParams={searchParams}
         onUrlUpdate={({ queryString }) => onUrlUpdate(queryString)}
       >
-        <EmployeesPageClient abilities={abilities} />
+        {/* Comme `Providers` : les fenêtres de la page s'ouvrent par le ModalProvider. */}
+        <ModalProvider>
+          <EmployeesPageClient abilities={abilities} />
+        </ModalProvider>
       </NuqsTestingAdapter>
     </QueryClientProvider>
   )
@@ -275,7 +317,7 @@ describe("EmployeesPageClient", () => {
 
   test("une seule action permise : la barre n'a qu'elle", async () => {
     fetchCollection.mockResolvedValue(PAGE)
-    renderPage("", { canSuspend: true, canDelete: false })
+    renderPage("", { ...NONE, canSuspend: true })
     fireEvent.click(
       await screen.findByRole("checkbox", {
         name: `${LIST.table.selectRow} Weston Dominic`,
@@ -294,6 +336,117 @@ describe("EmployeesPageClient", () => {
     renderPage("", NONE)
     await screen.findByText("Weston Dominic")
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument()
+  })
+
+  test("filtre « Statut » : « Suspendus » part en `status` et ramène en page 1", async () => {
+    fetchCollection.mockResolvedValue(PAGE)
+    const { lastUrl } = renderPage("?page=3")
+    const filter = screen.getByRole("combobox", {
+      name: EMPLOYEE.filter.status.label,
+    })
+    expect(filter).toHaveTextContent(EMPLOYEE.filter.status.all)
+
+    press(filter)
+    expect(
+      (await screen.findAllByRole("option")).map((o) => o.textContent)
+    ).toEqual([
+      EMPLOYEE.filter.status.all,
+      EMPLOYEE.filter.status.active,
+      EMPLOYEE.filter.status.suspended,
+    ])
+    press(
+      screen.getByRole("option", { name: EMPLOYEE.filter.status.suspended })
+    )
+
+    await waitFor(() => expect(lastUrl()).toBe("?status=suspended"))
+    await waitFor(() =>
+      expect(fetchCollection).toHaveBeenLastCalledWith(
+        expect.objectContaining({ page: 1, status: "suspended" }),
+        expect.anything()
+      )
+    )
+  })
+
+  test("« Tous » retire le filtre de statut", async () => {
+    fetchCollection.mockResolvedValue(PAGE)
+    const { lastUrl } = renderPage("?status=active")
+    const filter = screen.getByRole("combobox", {
+      name: EMPLOYEE.filter.status.label,
+    })
+    expect(filter).toHaveTextContent(EMPLOYEE.filter.status.active)
+    press(filter)
+    press(
+      await screen.findByRole("option", { name: EMPLOYEE.filter.status.all })
+    )
+    await waitFor(() =>
+      expect(fetchCollection).toHaveBeenLastCalledWith(
+        expect.not.objectContaining({ status: expect.anything() }),
+        expect.anything()
+      )
+    )
+    expect(lastUrl()).toBe("")
+    expect(filter).toHaveTextContent(EMPLOYEE.filter.status.all)
+  })
+
+  test("un compte suspendu est signalé dans la ligne", async () => {
+    fetchCollection.mockResolvedValue({
+      ...PAGE,
+      items: [
+        employee({
+          account: {
+            id: "u1",
+            email: "dominic.weston@dynasty8.us",
+            suspended: true,
+            role: null,
+          },
+        }),
+      ],
+      total: 1,
+    })
+    renderPage()
+    expect(
+      await screen.findByText(EMPLOYEE.account.suspended)
+    ).toBeInTheDocument()
+    expect(screen.queryByText(EMPLOYEE.account.active)).not.toBeInTheDocument()
+  })
+
+  test("« Ajouter un employé » ouvre la fenêtre d'ajout et son formulaire", async () => {
+    fetchCollection.mockResolvedValue(PAGE)
+    renderPage()
+    fireEvent.click(
+      screen.getByRole("button", { name: EMPLOYEE.button.create })
+    )
+    const dialog = await screen.findByRole("dialog", {
+      name: EMPLOYEE.form.createTitle,
+    })
+    expect(
+      within(dialog).getByText(EMPLOYEE.form.createDescription)
+    ).toBeInTheDocument()
+    expect(
+      within(dialog).getByRole("button", { name: EMPLOYEE.button.next })
+    ).toBeInTheDocument()
+  })
+
+  test("« Ajouter un employé » est tout à droite de la barre, après « Colonnes »", () => {
+    fetchCollection.mockResolvedValue(PAGE)
+    renderPage()
+    const create = screen.getByRole("button", { name: EMPLOYEE.button.create })
+    const columns = screen.getByRole("button", {
+      name: LIST.table.columnsLabel,
+    })
+    expect(
+      columns.compareDocumentPosition(create) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+    expect(create.parentElement?.lastElementChild).toBe(create)
+  })
+
+  test("sans droit de création : pas de bouton « Ajouter un employé »", async () => {
+    fetchCollection.mockResolvedValue(PAGE)
+    renderPage("", { ...ALL, canCreate: false })
+    await screen.findByText("Weston Dominic")
+    expect(
+      screen.queryByRole("button", { name: EMPLOYEE.button.create })
+    ).not.toBeInTheDocument()
   })
 
   test("aucun employé : l'état vide", async () => {

@@ -81,7 +81,22 @@ du filtre (les libellés sont « Avec compte » / « Sans compte ») ; le login 
   avec elle.
 - **Filtre grade** : à choix multiple (« Tous les grades », « Patron +1 » et un compteur doré), placé en
   fin de barre d'outils, juste à gauche du bouton « Colonnes » (et non à côté de la recherche comme dans
-  `I06FEl`). Le filtre segmenté « Tous / Avec compte / Sans compte » n'est pas repris pour l'instant.
+  `I06FEl`).
+- **Filtre « Statut »** à la place du filtre segmenté « Tous / Avec compte / Sans compte » (un employé a
+  toujours un compte) : un menu (`MenuSelect`) « Tous » / « Actifs » / « Suspendus », juste avant le
+  filtre grade. La ligne affiche « Compte suspendu » (rouge doux, icône pause) au lieu de « Compte
+  actif ». À reporter dans Pencil avec le retrait des secteurs.
+- **Modale « Ajouter un employé »** (capture du 21/10/2026, overlay `s518m2`) : description « La fiche
+  apparaît sur le trombinoscope dès sa création. » ; Nom* / Prénom* ; Grade* seul ; **Genre seul sur sa
+  rangée, deux choix Homme / Femme** (pas « Autre ») ; **pas de champ Secteurs** ; N° Téléphone / IBAN ;
+  bloc « Compte de connexion » **sans interrupteur** (compte toujours créé), Identifiant + suffixe
+  `@dynasty8.us`, Mot de passe généré (mono, régénérer, copier). La clé `employee:create` du pied
+  reste une annotation de conception. **Ajusté ensuite (même jour)** : deux étapes (pastilles
+  numérotées sans libellé) — la fiche, puis le compte de connexion sans en-tête, un champ par rangée
+  sur toute la largeur ; pas de bouton « Annuler » (« Suivant », puis « Retour » / « Ajouter
+  l'employé ») ; fenêtre de 600 px.
+- **Barre d'outils** : recherche à gauche ; à droite Statut, Grade, « Colonnes », puis « Ajouter un
+  employé » tout à droite.
 - **Tri par défaut** : `createdAt` décroissant (les derniers ajoutés d'abord) ; les en-têtes triables
   portent une flèche (EMPLOYÉ par nom, AJOUTÉ LE, MODIFIÉ LE).
 - **À reporter dans Pencil** (pas fait : MCP déconnecté le 21/10/2026, socket absent) : retirer la colonne
