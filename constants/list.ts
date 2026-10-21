@@ -22,4 +22,17 @@ export const LIST = {
     title: "Impossible de charger les données.",
     retry: "Réessayer",
   },
+  // Le tableau partagé (`components/shared/DataTable/`).
+  table: {
+    columns: "Colonnes",
+    columnsLabel: "Choisir les colonnes affichées",
+    selectPage: "Sélectionner toute la page",
+    selectRow: "Sélectionner la ligne",
+    sortAsc: "trié par ordre croissant",
+    sortDesc: "trié par ordre décroissant",
+    sortBy: "Trier par",
+    clearFilter: "Effacer",
+    actions: "Actions",
+    actionsFor: "Actions pour",
+  },
 } as const
