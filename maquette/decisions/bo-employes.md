@@ -71,3 +71,19 @@ Chaque pied de modale affiche la clé de permission en monospace (`employee:upda
 vient de `NAV_SECTIONS` : « Gestion de l'entreprise › Employés ») ; les noms de nœuds « Actifs » / « Bloqués »
 du filtre (les libellés sont « Avec compte » / « Sans compte ») ; le login `dominicweston@…` du panneau
 (la convention est `prenom.nom@dynasty8.us`, comme dans la modale d'ajout).
+
+## Décisions du 21/10/2026 (implémentation du tableau)
+
+- **Colonne SECTEURS retirée** : les secteurs ne sont pas exploités dans cette version. Le tableau du
+  code a pour colonnes : case · EMPLOYÉ · GRADE · IBAN · TÉLÉPHONE · AJOUTÉ LE (· MODIFIÉ LE, masquée par
+  défaut, via le menu « Colonnes ») · menu ⋯. Le filtre « Tous les secteurs » de la barre d'outils, la
+  section SECTEURS du panneau de détail et le champ Secteurs des modales *Modifier* / *Ajouter* tombent
+  avec elle.
+- **Filtre grade** : à choix multiple (« Tous les grades », « Patron +1 » et un compteur doré), placé en
+  fin de barre d'outils, juste à gauche du bouton « Colonnes » (et non à côté de la recherche comme dans
+  `I06FEl`). Le filtre segmenté « Tous / Avec compte / Sans compte » n'est pas repris pour l'instant.
+- **Tri par défaut** : `createdAt` décroissant (les derniers ajoutés d'abord) ; les en-têtes triables
+  portent une flèche (EMPLOYÉ par nom, AJOUTÉ LE, MODIFIÉ LE).
+- **À reporter dans Pencil** (pas fait : MCP déconnecté le 21/10/2026, socket absent) : retirer la colonne
+  SECTEURS de `I06FEl` (en-tête et cellules), le filtre secteur de la barre d'outils, la section SECTEURS
+  du panneau et le champ Secteurs des overlays `tZBT8` (Modifier) et `s518m2` (Ajouter).

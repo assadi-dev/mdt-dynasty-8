@@ -1,6 +1,6 @@
 # Employés (fiche RH)
 
-Modèle, repositories et services de gestion (créer, modifier, supprimer, mot de passe, photo, grade, liste paginée) en place côté serveur ; routes API et pages Employés à faire · 17/10/2026, mis à jour le 21/10/2026 · `features/employees/`, `database/drizzle/schemas/employees.ts`
+Modèle, repositories et services de gestion (créer, modifier, supprimer, mot de passe, photo, grade, liste paginée) en place côté serveur ; routes de lecture et de création, et tableau de la page Employés en place, actions à faire · 17/10/2026, mis à jour le 21/10/2026 · `features/employees/`, `database/drizzle/schemas/employees.ts`
 
 ## Décision
 
@@ -124,9 +124,18 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
 
 ## Points ouverts
 
-- **Routes API et pages Employés** : à faire. Le service existe, pas de route (`convention-api.md`) ni de
-  hooks ; la suppression multiple (`deleteMany`, cases à cocher de la maquette) n'existe pas
-  encore, ni la restauration d'une fiche archivée.
+- **Routes API et page Employés** (21/10/2026) : `GET /api/v1/employees` (liste paginée),
+  `GET /api/v1/employee/[id]`, `POST /api/v1/employee` (201, `{ employee, temporaryPassword }`) en place ;
+  la page `/employes` affiche le tableau partagé (`DataTable`, cf. `data-table.md`) branché sur l'API
+  réelle : recherche, tri (par défaut **`createdAt` décroissant**, les derniers ajoutés d'abord),
+  colonnes masquables, sélection, **filtre « Grade » à choix multiple** (`roleIds=a,b` ; les choix
+  viennent de `GET /api/v1/employees/grades`, qui exige `employee:read` et non `role:read`, et rend les
+  rôles du plus haut rang au plus bas par `RolesServicesImpl.list`). Le filtre `roleId` (un seul grade)
+  est devenu `roleIds` (un ou plusieurs). Colonnes : Employé, Grade, IBAN, Téléphone, Ajouté le, Modifié le
+  (masquée). **Pas de colonne Secteurs** : non exploités dans cette version (décision du 21/10/2026).
+  Restent : modifier, supprimer, photo, grade, mot de passe (routes et actions), les filtres (compte,
+  grade), le panneau de détail, la photo dans l'avatar (adresse signée), la suppression multiple
+  (`deleteMany`) et la restauration d'une fiche archivée.
 - **Employé sans compte dans la maquette** : la maquette montre 3 employés « Sans compte » et un
   bloc « Créer aussi son compte » ; la règle du 21/10/2026 (compte systématique) les rend sans
   objet. À reporter dans la maquette ; le filtre « Sans compte » ne trouvera que des données
