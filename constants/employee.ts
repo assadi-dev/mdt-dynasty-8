@@ -82,6 +82,13 @@ export const EMPLOYEE = {
     suspendMany: "Suspendre",
     deleteMany: "Supprimer",
   },
+  // Le menu « ⋮ » d'une ligne, dans l'ordre d'affichage.
+  rowAction: {
+    changePassword: "Changer le mot de passe",
+    edit: "Modifier",
+    delete: "Supprimer",
+    suspend: "Suspendre",
+  },
   account: {
     active: "Compte actif",
     suspended: "Compte suspendu",

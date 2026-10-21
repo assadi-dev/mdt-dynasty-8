@@ -1,6 +1,7 @@
 "use client"
 
 import { PlusIcon } from "lucide-react"
+import { useMemo } from "react"
 
 import { DataTable } from "@/components/shared/DataTable/data-table"
 import { Reveal, RevealItem } from "@/components/shared/Motion/reveal"
@@ -9,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { EMPLOYEE } from "@/constants/employee"
 import { useModalController } from "@/hooks/use-modal-controller"
 
+import { useEmployeeRowActions } from "../hooks/use-employee-row-actions"
 import { useEmployeesSelectionActions } from "../hooks/use-employees-selection-actions"
 import { useEmployeesTable } from "../hooks/use-employees-table"
 import { toFullName } from "../services/employees.utils"
@@ -16,7 +18,7 @@ import type { EmployeeAbilities } from "../types/employee"
 import { EmployeeFormModal } from "./modal/employee-form-modal"
 import { RemoveEmployeesAction } from "./selection-actions/remove-employees-action"
 import { SuspendEmployeesAction } from "./selection-actions/suspend-employees-action"
-import { EMPLOYEE_COLUMNS } from "./table/employee-columns"
+import { createEmployeeColumns } from "./table/employee-columns"
 import { EmployeesEmpty } from "./table/employees-empty"
 import { GradeFilter } from "./table/grade-filter"
 import { StatusFilter } from "./table/status-filter"
@@ -26,7 +28,8 @@ import { StatusFilter } from "./table/status-filter"
 // `useEmployeesTable`. « Ajouter un employé » (le seul bouton or plein) ouvre la fenêtre d'ajout,
 // encore vide. Cocher des lignes ouvre la barre d'actions groupées (« Suspendre »,
 // « Supprimer », pas encore branchées) ; les cases n'apparaissent que si l'une des deux est
-// permise. Les actions d'une ligne et le panneau de détail viendront ensuite.
+// permise. Chaque ligne a son menu « ⋮ » (changer le mot de passe, modifier, supprimer, suspendre,
+// pas encore branchées non plus). Le panneau de détail viendra ensuite.
 export function EmployeesPageClient({
   abilities,
 }: {
@@ -34,7 +37,13 @@ export function EmployeesPageClient({
 }) {
   const list = useEmployeesTable()
   const actions = useEmployeesSelectionActions()
+  const rowActions = useEmployeeRowActions()
   const modal = useModalController()
+
+  const columns = useMemo(
+    () => createEmployeeColumns({ abilities, actions: rowActions }),
+    [abilities, rowActions]
+  )
 
   const canSelect = abilities.canSuspend || abilities.canDelete
 
@@ -54,7 +63,7 @@ export function EmployeesPageClient({
         <RevealItem>
           <DataTable
             label={EMPLOYEE.table.label}
-            columns={EMPLOYEE_COLUMNS}
+            columns={columns}
             data={list.employees}
             controls={list.controls}
             total={list.total}

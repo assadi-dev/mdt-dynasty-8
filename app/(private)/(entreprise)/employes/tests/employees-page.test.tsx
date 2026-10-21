@@ -36,13 +36,28 @@ vi.mock("../hooks/use-employees-selection-actions", () => ({
   useEmployeesSelectionActions: () => selectionActions,
 }))
 
+// Les actions d'une ligne non plus : on vérifie qu'elles reçoivent l'employé de la ligne.
+const rowActions = vi.hoisted(() => ({
+  changePassword: vi.fn(),
+  edit: vi.fn(),
+  remove: vi.fn(),
+  suspend: vi.fn(),
+}))
+vi.mock("../hooks/use-employee-row-actions", () => ({
+  useEmployeeRowActions: () => rowActions,
+}))
+
 const ALL: EmployeeAbilities = {
   canCreate: true,
+  canUpdate: true,
+  canChangePassword: true,
   canSuspend: true,
   canDelete: true,
 }
 const NONE: EmployeeAbilities = {
   canCreate: false,
+  canUpdate: false,
+  canChangePassword: false,
   canSuspend: false,
   canDelete: false,
 }
@@ -425,6 +440,101 @@ describe("EmployeesPageClient", () => {
     expect(
       within(dialog).getByRole("button", { name: EMPLOYEE.button.next })
     ).toBeInTheDocument()
+  })
+
+  describe("menu « ⋮ » d'une ligne", () => {
+    const openMenu = async (name: string) => {
+      fireEvent.click(
+        await screen.findByRole("button", {
+          name: `${LIST.table.actionsFor} ${name}`,
+        })
+      )
+      await screen.findAllByRole("menuitem")
+    }
+    const itemNames = () =>
+      screen.getAllByRole("menuitem").map((item) => item.textContent)
+
+    test("changer le mot de passe, modifier, supprimer, suspendre, dans cet ordre", async () => {
+      fetchCollection.mockResolvedValue(PAGE)
+      renderPage()
+      await openMenu("Weston Dominic")
+      expect(itemNames()).toEqual([
+        EMPLOYEE.rowAction.changePassword,
+        EMPLOYEE.rowAction.edit,
+        EMPLOYEE.rowAction.delete,
+        EMPLOYEE.rowAction.suspend,
+      ])
+    })
+
+    test("chaque action reçoit l'employé de la ligne (elles ne font rien encore)", async () => {
+      fetchCollection.mockResolvedValue(PAGE)
+      renderPage()
+      const [weston] = PAGE.items
+      for (const [label, action] of [
+        [EMPLOYEE.rowAction.changePassword, rowActions.changePassword],
+        [EMPLOYEE.rowAction.edit, rowActions.edit],
+        [EMPLOYEE.rowAction.delete, rowActions.remove],
+        [EMPLOYEE.rowAction.suspend, rowActions.suspend],
+      ] as const) {
+        await openMenu("Weston Dominic")
+        fireEvent.click(screen.getByRole("menuitem", { name: label }))
+        expect(action).toHaveBeenCalledWith(weston)
+        await waitFor(() =>
+          expect(screen.queryByRole("menuitem")).not.toBeInTheDocument()
+        )
+      }
+    })
+
+    test("une fiche sans compte n'a ni mot de passe à changer, ni compte à suspendre", async () => {
+      fetchCollection.mockResolvedValue(PAGE)
+      renderPage()
+      await openMenu("Hunter Selina")
+      expect(itemNames()).toEqual([
+        EMPLOYEE.rowAction.edit,
+        EMPLOYEE.rowAction.delete,
+      ])
+    })
+
+    test("un compte déjà suspendu ne propose plus « Suspendre »", async () => {
+      const [weston] = PAGE.items
+      fetchCollection.mockResolvedValue({
+        ...PAGE,
+        items: [
+          {
+            ...weston,
+            account: { ...weston.account!, suspended: true },
+          },
+        ],
+      })
+      renderPage()
+      await openMenu("Weston Dominic")
+      expect(itemNames()).toEqual([
+        EMPLOYEE.rowAction.changePassword,
+        EMPLOYEE.rowAction.edit,
+        EMPLOYEE.rowAction.delete,
+      ])
+    })
+
+    test("une action refusée par les droits est omise", async () => {
+      fetchCollection.mockResolvedValue(PAGE)
+      renderPage("", { ...NONE, canUpdate: true, canSuspend: true })
+      await openMenu("Weston Dominic")
+      expect(itemNames()).toEqual([
+        EMPLOYEE.rowAction.edit,
+        EMPLOYEE.rowAction.suspend,
+      ])
+    })
+
+    test("sans aucun droit d'action : pas de colonne d'actions", async () => {
+      fetchCollection.mockResolvedValue(PAGE)
+      renderPage("", NONE)
+      await screen.findByText("Weston Dominic")
+      expect(
+        screen.queryByRole("button", {
+          name: `${LIST.table.actionsFor} Weston Dominic`,
+        })
+      ).not.toBeInTheDocument()
+    })
   })
 
   test("« Ajouter un employé » est tout à droite de la barre, après « Colonnes »", () => {

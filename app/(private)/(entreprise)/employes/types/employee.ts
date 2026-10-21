@@ -3,6 +3,10 @@
 export type EmployeeAbilities = {
   // Ajouter un employé et son compte : `employee:create` et `account:create`.
   canCreate: boolean
+  // Modifier la fiche : `employee:update`.
+  canUpdate: boolean
+  // Changer le mot de passe d'un compte : `account:reset-password`.
+  canChangePassword: boolean
   // Suspendre un compte : `account:block`.
   canSuspend: boolean
   // Supprimer un employé et son compte : `employee:delete` et `account:delete`.

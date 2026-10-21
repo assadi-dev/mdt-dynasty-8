@@ -278,7 +278,7 @@ et raisons : `decisions/data-table.md`. Référence : `app/(private)/(entreprise
   chacune avec `meta.label` (texte de `constants/`). Un id de colonne triable est un champ que l'API sait
   trier (`EMPLOYEE_SORT_FIELDS`) ; une colonne que l'API ne trie pas prend `enableSorting: false`.
 - **Actions de ligne** : une seule colonne, `createActionsColumn({ getActions, getLabel })`, qui rend
-  `DataTableRowActions` (menu « ⋯ ») avec le **tableau** de composants d'action de la page. Chaque action
+  `DataTableRowActions` (menu « ⋮ ») avec le **tableau** de composants d'action de la page. Chaque action
   est un composant de `components/table/` (`<Verbe><Ressource>Action`, p. ex. `DeleteEmployeeAction`)
   qui rend `DataTableAction` et porte son hook ; une action refusée est omise (`can && <Action />`).
 - **Filtres** : des parsers nuqs passés en `filters` à `useDataTable` (nommés comme le champ du DTO ;

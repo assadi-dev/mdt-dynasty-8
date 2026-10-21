@@ -297,7 +297,7 @@ describe("colonne d'actions", () => {
 
     fireEvent.click(screen.getByRole("menuitem", { name: "Modifier" }))
     expect(onEdit).toHaveBeenCalledWith("b")
-    // Ni le bouton « ⋯ » ni l'action n'ouvrent la ligne.
+    // Ni le bouton « ⋮ » ni l'action n'ouvrent la ligne.
     expect(onRowClick).not.toHaveBeenCalled()
   })
 

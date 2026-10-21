@@ -15,6 +15,11 @@ export async function getEmployeeAbilities(): Promise<EmployeeAbilities> {
     canCreate:
       RolesServicesImpl.hasPermission(granted, "employee:create") &&
       RolesServicesImpl.hasPermission(granted, "account:create"),
+    canUpdate: RolesServicesImpl.hasPermission(granted, "employee:update"),
+    canChangePassword: RolesServicesImpl.hasPermission(
+      granted,
+      "account:reset-password"
+    ),
     canSuspend: RolesServicesImpl.hasPermission(granted, "account:block"),
     // Le compte est supprimé avec la fiche : le service exige les deux droits.
     canDelete:

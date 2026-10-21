@@ -46,7 +46,7 @@ Ce que le composant fait :
 - **`isLoading`** : 5 lignes de squelette (`SKELETON_ROWS`), une barre par colonne affichée.
   `isRefetching` atténue les lignes pendant le chargement d'une autre page (`keepPreviousData`).
   `isError` → `ListError` (« Réessayer ») ; aucune ligne → `empty`.
-- **Colonne d'actions** : un composant unique, `DataTableRowActions` (bouton « ⋯ » et son menu), qui reçoit
+- **Colonne d'actions** : un composant unique, `DataTableRowActions` (bouton « ⋮ » et son menu), qui reçoit
   un **tableau d'actions**. Chaque action est un composant de la page (`<DeleteEmployeeAction />`,
   `<EditEmployeeAction />`, `<ViewEmployeeAction />`) qui rend `DataTableAction` (icône, texte, `onClick`,
   `destructive`) et porte son propre hook. `createActionsColumn({ getActions, getLabel })` en fait la

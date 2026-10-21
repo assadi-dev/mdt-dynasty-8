@@ -1,7 +1,7 @@
 "use client"
 
 import type { ColumnDef, RowData } from "@tanstack/react-table"
-import { EllipsisIcon, type LucideIcon } from "lucide-react"
+import { EllipsisVerticalIcon, type LucideIcon } from "lucide-react"
 import { Children } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -47,7 +47,7 @@ export function DataTableAction({
   )
 }
 
-// La colonne d'actions d'un tableau : un seul composant, un bouton « ⋯ » qui ouvre le menu des
+// La colonne d'actions d'un tableau : un seul composant, un bouton « ⋮ » qui ouvre le menu des
 // `actions` reçues, dans leur ordre. Une action absente (`canDelete && <DeleteAction />` faux) est
 // ignorée ; sans aucune action, rien n'est affiché. `label` nomme le bouton pour les
 // technologies d'assistance (« Actions pour Weston Dominic »).
@@ -74,7 +74,7 @@ export function DataTableRowActions({
           />
         }
       >
-        <EllipsisIcon className="size-4" />
+        <EllipsisVerticalIcon className="size-4" />
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"

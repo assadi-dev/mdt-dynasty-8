@@ -164,10 +164,18 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
   groupées avec « Suspendre » (`account:block`) et « Supprimer » (`employee:delete` et
   `account:delete`) ; chacune n'apparaît qu'avec ses droits (`getEmployeeAbilities`, calculé par
   `page.tsx`), et sans aucun des deux, pas de cases. Les deux actions **ne font rien encore**
-  (`useEmployeesSelectionActions`) : elles attendent le blocage (page Comptes) et `deleteMany`. Colonnes : Employé, Grade, IBAN, Téléphone, Ajouté le, Modifié le
-  (masquée). **Pas de colonne Secteurs** : non exploités dans cette version (décision du 21/10/2026).
-  Restent : modifier, supprimer, photo, grade, mot de passe (routes et actions), les filtres (compte,
-  grade), le panneau de détail, la photo dans l'avatar (adresse signée), la suppression multiple
+  (`useEmployeesSelectionActions`) : elles attendent le blocage (page Comptes) et `deleteMany`.
+  **Actions de ligne** (22/10/2026) : dernière colonne, un seul composant (`createActionsColumn`)
+  qui reçoit le tableau d'actions, dans l'ordre **changer le mot de passe, modifier, supprimer,
+  suspendre** (`components/table/<verbe>-employee-action.tsx`, `createEmployeeColumns`). Chacune
+  suit son droit (`account:reset-password`, `employee:update`, `employee:delete` + `account:delete`,
+  `account:block`) ; mot de passe et suspension sont omis pour une fiche sans compte, et
+  « Suspendre » pour un compte déjà suspendu ; sans aucun droit, pas de colonne. Elles **ne font rien
+  encore** (`useEmployeeRowActions`) : à brancher une par une, en commençant par le mot de passe
+  (`changePassword` existe côté service, sans route). Colonnes : Employé, Grade, IBAN, Téléphone,
+  Ajouté le, Modifié le (masquée). **Pas de colonne Secteurs** : non exploités dans cette version (décision du 21/10/2026).
+  Restent : brancher modifier, supprimer, mot de passe et suspendre (routes, fenêtres, mutations),
+  photo, grade, le panneau de détail, la photo dans l'avatar (adresse signée), la suppression multiple
   (`deleteMany`) et la restauration d'une fiche archivée.
 - **Employé sans compte dans la maquette** : la maquette montre 3 employés « Sans compte » et un
   bloc « Créer aussi son compte » ; la règle du 21/10/2026 (compte systématique) les rend sans
