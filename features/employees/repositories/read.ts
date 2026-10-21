@@ -1,4 +1,4 @@
-import { and, asc, count, eq, inArray, isNotNull, isNull } from "drizzle-orm"
+import { and, asc, count, eq, inArray, isNull, sql } from "drizzle-orm"
 
 import { toPageCount } from "@/core/params"
 import { db } from "@/db"
@@ -17,8 +17,13 @@ import type {
 // Les fiches supprimées (suppression douce) ne sont jamais renvoyées.
 const notDeleted = isNull(employees.deletedAt)
 
+// Un compte suspendu : bloqué, sans fin de blocage ou avec une fin pas encore atteinte (un blocage
+// échu est levé à la connexion suivante, il ne compte plus). Même règle que
+// `isSuspended` (`services.ts`), écrite en SQL pour filtrer.
+const suspended = sql`(${user.banned} and (${user.banExpires} is null or ${user.banExpires} > now()))`
+
 // Ce que la liste déclare une fois pour la brique `paginations` : tri, départage, recherche et
-// condition de chaque filtre. Les filtres « grade » et « compte » lisent la table `user`
+// condition de chaque filtre. Les filtres « grade » et « statut » lisent la table `user`
 // (jointe) ; « secteur » passe par `employee_sectors`.
 const EMPLOYEES_COLLECTION = {
   sortable: {
@@ -35,8 +40,12 @@ const EMPLOYEES_COLLECTION = {
     employees.iban,
   ],
   filters: {
-    hasAccount: (value) =>
-      value ? isNotNull(employees.userId) : isNull(employees.userId),
+    // « Actifs » : tout ce qui n'est pas suspendu. Une fiche sans compte (donnée ancienne) n'a
+    // pas de ligne `user` : `isNull(user.id)` la compte, sans quoi `not(NULL)` l'écarterait.
+    status: (value) =>
+      value === "suspended"
+        ? suspended
+        : sql`(${user.id} is null or not ${suspended})`,
     roleIds: (values) => inArray(user.roleId, values),
     sector: (value) =>
       inArray(
@@ -70,6 +79,8 @@ function rowFactory(raw: {
     account: account && {
       id: account.id,
       email: account.email,
+      banned: account.banned,
+      banExpires: account.banExpires,
       role: role && {
         id: role.id,
         name: role.name,

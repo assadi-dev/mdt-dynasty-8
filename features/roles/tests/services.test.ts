@@ -133,16 +133,30 @@ describe("getById", () => {
 })
 
 describe("list", () => {
-  test("rend les rôles dans l'ordre du repository, sans leurs permissions", async () => {
+  test("rend les rôles dans l'ordre du repository, avec leurs permissions", async () => {
     read.findAll.mockResolvedValue([
       roleRow({ id: "admin", name: "Admin", rank: 1, kind: "system" }),
       roleRow({ id: "agent", name: "Agent", rank: 4 }),
     ])
+    read.findPermissions.mockResolvedValue(["client:read"])
     expect(await RolesServicesImpl.list()).toEqual([
-      { id: "admin", name: "Admin", rank: 1, kind: "system" },
-      { id: "agent", name: "Agent", rank: 4, kind: "custom" },
+      {
+        id: "admin",
+        name: "Admin",
+        rank: 1,
+        kind: "system",
+        permissions: [...ALL_PERMISSIONS],
+      },
+      {
+        id: "agent",
+        name: "Agent",
+        rank: 4,
+        kind: "custom",
+        permissions: ["client:read"],
+      },
     ])
-    expect(read.findPermissions).not.toHaveBeenCalled()
+    // Le rôle système reçoit tout le catalogue sans lecture en base.
+    expect(read.findPermissions).toHaveBeenCalledTimes(1)
   })
 })
 

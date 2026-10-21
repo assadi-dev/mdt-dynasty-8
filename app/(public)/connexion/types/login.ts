@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { EMAIL_INVALID_MESSAGE } from "@/features/accounts/dto/schema"
+import { EMAIL_INVALID_MESSAGE } from "@/lib/email-policy"
 
 // Connexion : on ne rejoue pas la politique de mot de passe (8 car. min.) ici, elle ne
 // s'applique qu'à sa création ; un champ vide est la seule erreur utile côté client.

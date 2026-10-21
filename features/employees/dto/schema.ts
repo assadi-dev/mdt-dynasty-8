@@ -1,11 +1,9 @@
 import { z } from "zod"
 
-import { booleanParam, listParam, paginatedSchema } from "@/core/params"
+import { listParam, paginatedSchema } from "@/core/params"
 import { createCollectionQuerySchema } from "@/features/paginations/dto/schema"
-import {
-  RoleSummarySchema,
-  type RoleSummary,
-} from "@/features/roles/dto/schema"
+import { RoleSummarySchema } from "@/features/roles/dto/schema"
+import { EMAIL_INVALID_MESSAGE } from "@/lib/email-policy"
 import {
   MIN_PASSWORD_LENGTH,
   PASSWORD_TOO_SHORT_MESSAGE,
@@ -86,13 +84,17 @@ export type NewEmployee = z.infer<typeof newEmployeeSchema>
 // Gestion des employés (pages Employés) : un employé a toujours un compte de connexion, créé et
 // supprimé avec lui (cf. `decisions/employes.md`).
 
-// Le compte d'un employé se connecte avec `<identifiant>@dynasty8.us` (convention
-// `prenom.nom`).
-export const EMPLOYEE_EMAIL_DOMAIN = "dynasty8.us"
+// Le compte d'un employé se connecte avec `<identifiant>@<ACCOUNT_EMAIL_DOMAIN>` (convention
+// `prenom.nom`, domaine dans `core/accounts.ts`).
 export const EMPLOYEE_NAME_MAX_LENGTH = 60
-export const EMPLOYEE_LOGIN_MAX_LENGTH = 40
+export const EMPLOYEE_EMAIL_MAX_LENGTH = 100
 export const EMPLOYEE_SECTORS_MAX = 10
 export const EMPLOYEE_SECTOR_MAX_LENGTH = 50
+
+// Le statut du compte d'un employé, pour filtrer la liste.
+export const EMPLOYEE_STATUSES = ["active", "suspended"] as const
+
+export type EmployeeStatus = (typeof EMPLOYEE_STATUSES)[number]
 
 // Colonnes sur lesquelles la liste se trie.
 export const EMPLOYEE_SORT_FIELDS = [
@@ -102,9 +104,6 @@ export const EMPLOYEE_SORT_FIELDS = [
   "updatedAt",
 ] as const
 
-// Lettres minuscules et chiffres, séparés par un point, un tiret ou un souligné (`marc.dupont`).
-const LOGIN_PATTERN = /^[a-z0-9]+(?:[._-][a-z0-9]+)*$/
-
 // Employé tel qu'il circule dans l'app. Les valeurs absentes en base reviennent vides (`""`,
 // `[]`) : l'UI n'a pas de `null` à gérer. Les dates arrivent en texte ISO quand le front lit
 // l'API : `coerce` les relit en `Date`.
@@ -112,15 +111,23 @@ export const EmployeeAccountSchema = z.object({
   id: z.string(),
   // L'identifiant de connexion.
   email: z.string(),
+  // Le compte est bloqué et le blocage court encore (sans fin, ou fin pas atteinte).
+  suspended: z.boolean(),
   // Le grade de l'employé est le rôle de son compte. Null tant que le compte n'a pas de rôle.
   role: RoleSummarySchema.nullable(),
 })
 
 // Les grades qu'un employé peut avoir (les rôles), du plus haut rang au plus bas : les choix du
-// filtre « Grade » de la liste.
-export const EmployeeGradesSchema = z.array(RoleSummarySchema)
+// filtre « Grade » de la liste. `assignable` : l'utilisateur connecté peut donner ce grade (rang
+// inférieur au sien, droits qu'il possède ; un Admin les donne tous) — les seuls que le formulaire
+// d'ajout propose.
+export const EmployeeGradeSchema = RoleSummarySchema.extend({
+  assignable: z.boolean(),
+})
 
-export type EmployeeGrade = RoleSummary
+export const EmployeeGradesSchema = z.array(EmployeeGradeSchema)
+
+export type EmployeeGrade = z.infer<typeof EmployeeGradeSchema>
 
 export const EmployeeSchema = z.object({
   id: z.string(),
@@ -192,7 +199,8 @@ const employeeFields = {
 
 // Création : la fiche et son compte de connexion, ensemble.
 //  - `roleId` : le grade, donc le rôle du compte ;
-//  - `login` : la partie avant `@dynasty8.us` ; absent, il se déduit du nom (`prenom.nom`) ;
+//  - `email` : l'identifiant de connexion, en minuscules (format seul vérifié, comme les autres
+//    comptes) ; absent, il se déduit du nom : `prenom.nom@<ACCOUNT_EMAIL_DOMAIN>` ;
 //  - `password` : absent, un mot de passe temporaire est généré et rendu une seule fois.
 export const createEmployeeSchema = z.object({
   ...employeeFields,
@@ -200,16 +208,13 @@ export const createEmployeeSchema = z.object({
   iban: employeeFields.iban.default(""),
   sectors: employeeFields.sectors.default([]),
   roleId: roleIdSchema,
-  login: z
+  email: z
     .string()
     .trim()
     .toLowerCase()
-    .min(1, "Saisissez l'identifiant.")
-    .max(EMPLOYEE_LOGIN_MAX_LENGTH, "Identifiant trop long.")
-    .regex(
-      LOGIN_PATTERN,
-      "Identifiant invalide : lettres, chiffres, points et tirets seulement."
-    )
+    .min(1, "Saisissez l'email.")
+    .max(EMPLOYEE_EMAIL_MAX_LENGTH, "Email trop long.")
+    .pipe(z.email(EMAIL_INVALID_MESSAGE))
     .optional(),
   password: z
     .string()
@@ -245,13 +250,14 @@ export const updatePhotoSchema = z.object({
 export type UpdatePhotoDto = z.input<typeof updatePhotoSchema>
 
 // Recherche : chaque mot doit se retrouver dans le prénom, le nom, le téléphone ou l'IBAN.
-// Filtres : `hasAccount` (avec / sans compte), `roleIds` (un ou plusieurs grades : l'employé a
-// l'un d'eux ; `roleIds=a,b` en query string), `sector`.
+// Filtres : `status` (`active` : comptes actifs, `suspended` : comptes suspendus ; absent : tous),
+// `roleIds` (un ou plusieurs grades : l'employé a l'un d'eux ; `roleIds=a,b` en query string),
+// `sector`.
 export const listEmployeesSchema = createCollectionQuerySchema({
   sortFields: EMPLOYEE_SORT_FIELDS,
   defaultOrderBy: "createdAt",
   filters: {
-    hasAccount: booleanParam("Filtre « compte » invalide.").optional(),
+    status: z.enum(EMPLOYEE_STATUSES, "Statut invalide.").optional(),
     roleIds: listParam("Grade invalide.").optional(),
     sector: z.string().trim().min(1, "Secteur invalide.").optional(),
   },
@@ -262,11 +268,14 @@ export const listEmployeesSchema = createCollectionQuerySchema({
 export type ListEmployeesDto = z.input<typeof listEmployeesSchema>
 export type ListEmployeesQuery = z.infer<typeof listEmployeesSchema>
 
-export type CreateEmployeeResult = {
-  employee: Employee
+// Réponse de `POST /api/v1/employee` : le front la valide avec ce schéma.
+export const CreateEmployeeResultSchema = z.object({
+  employee: EmployeeSchema,
   // Le mot de passe généré, à montrer une seule fois ; null quand l'appelant a fourni le sien.
-  temporaryPassword: string | null
-}
+  temporaryPassword: z.string().nullable(),
+})
+
+export type CreateEmployeeResult = z.infer<typeof CreateEmployeeResultSchema>
 
 export type ChangePasswordResult = {
   // Jamais choisi par l'administrateur : généré, à montrer une seule fois.

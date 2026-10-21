@@ -92,7 +92,7 @@ describe("validateCreate", () => {
       iban: "",
       sectors: [],
     })
-    expect(result.data).not.toHaveProperty("login")
+    expect(result.data).not.toHaveProperty("email")
     expect(result.data).not.toHaveProperty("password")
   })
 
@@ -113,23 +113,31 @@ describe("validateCreate", () => {
     }
   })
 
-  test("l'identifiant est mis en minuscules et sans espaces autour ; seuls lettres, chiffres et . _ - sont permis", () => {
+  test("l'email est mis en minuscules et sans espaces autour ; seul son format est vérifié", () => {
     expect(
       employeesValidator.validateCreate({
         ...validCreate,
-        login: "  Marc.Dupont ",
-      }).data?.login
-    ).toBe("marc.dupont")
-    for (const login of [
-      "marc dupont",
-      "marc@dupont",
-      ".marc",
-      "marc..dupont",
-      "é",
+        email: "  Marc.Dupont@Dynasty8.us ",
+      }).data?.email
+    ).toBe("marc.dupont@dynasty8.us")
+    // Un autre domaine reste permis, comme pour les autres comptes.
+    expect(
+      employeesValidator.validateCreate({
+        ...validCreate,
+        email: "marc@exemple.fr",
+      }).success
+    ).toBe(true)
+    for (const [email, message] of [
+      ["  ", "Saisissez l'email."],
+      ["marc.dupont", "Adresse email invalide."],
+      ["marc dupont@dynasty8.us", "Adresse email invalide."],
     ]) {
-      expect(
-        employeesValidator.validateCreate({ ...validCreate, login }).success
-      ).toBe(false)
+      const result = employeesValidator.validateCreate({
+        ...validCreate,
+        email,
+      })
+      expect(result.success).toBe(false)
+      expect(result.error?.issues[0].message).toBe(message)
     }
   })
 
@@ -207,13 +215,13 @@ describe("validateUpdate", () => {
     )
   })
 
-  test("ne laisse passer ni le grade, ni le mot de passe, ni la photo, ni l'identifiant", () => {
+  test("ne laisse passer ni le grade, ni le mot de passe, ni la photo, ni l'email", () => {
     const result = employeesValidator.validateUpdate({
       phone: "555-0000",
       roleId: "admin",
       password: "motdepasse1",
       photoId: "media",
-      login: "x",
+      email: "x@dynasty8.us",
     })
     expect(result.data).toEqual({ phone: "555-0000" })
   })
@@ -239,14 +247,14 @@ describe("validateList", () => {
   test("lit les filtres depuis une query string (texte)", () => {
     expect(
       employeesValidator.validateList({
-        hasAccount: "false",
+        status: "active",
         roleIds: "agent,manager",
         sector: "San Andreas",
         orderBy: "lastName",
         orderDirection: "asc",
       }).data
     ).toMatchObject({
-      hasAccount: false,
+      status: "active",
       roleIds: ["agent", "manager"],
       sector: "San Andreas",
       orderBy: "lastName",
@@ -268,13 +276,13 @@ describe("validateList", () => {
     expect(employeesValidator.validateList({ roleIds: [] }).success).toBe(false)
   })
 
-  test("refuse un tri hors liste et un filtre « compte » invalide", () => {
+  test("refuse un tri hors liste et un statut inconnu", () => {
     expect(employeesValidator.validateList({ orderBy: "iban" }).success).toBe(
       false
     )
-    expect(
-      employeesValidator.validateList({ hasAccount: "peut-être" }).success
-    ).toBe(false)
+    expect(employeesValidator.validateList({ status: "banni" }).success).toBe(
+      false
+    )
   })
 })
 

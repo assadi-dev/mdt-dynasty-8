@@ -180,10 +180,18 @@ const employee: EmployeesSqlInfer = {
   deletedAt: null,
 }
 
-function accountOf(role: Role | null, id = "user-1") {
+function accountOf(
+  role: Role | null,
+  id = "user-1",
+  ban: { banned: boolean; banExpires: Date | null } = {
+    banned: false,
+    banExpires: null,
+  }
+) {
   return {
     id,
     email: "dominic.weston@dynasty8.us",
+    ...ban,
     role: role && {
       id: role.id,
       name: role.name,
@@ -224,14 +232,91 @@ beforeEach(() => {
   adapter.findCredentialAccount.mockResolvedValue({ id: "credential" })
 })
 
+describe("statut du compte (suspended)", () => {
+  const DAY = 24 * 60 * 60 * 1000
+
+  test.each([
+    ["non bloqué", { banned: false, banExpires: null }, false],
+    ["bloqué sans fin", { banned: true, banExpires: null }, true],
+    [
+      "bloqué jusqu'à demain",
+      { banned: true, banExpires: new Date(Date.now() + DAY) },
+      true,
+    ],
+    [
+      "blocage échu hier",
+      { banned: true, banExpires: new Date(Date.now() - DAY) },
+      false,
+    ],
+  ])("%s → suspended = %s", async (_, ban, expected) => {
+    read.findById.mockResolvedValue({
+      employee,
+      account: accountOf(agent, "user-1", ban),
+    })
+    const result = await EmployeesServicesImpl.getById("employee-id")
+    expect(result.account?.suspended).toBe(expected)
+    // Le détail du blocage (`banned`, `banExpires`) ne sort pas du service.
+    expect(result.account).not.toHaveProperty("banned")
+    expect(result.account).not.toHaveProperty("banExpires")
+  })
+})
+
 describe("grades", () => {
-  test("exige employee:read, puis rend les rôles", async () => {
-    const grades = [
-      { id: "agent", name: "Agent", rank: 4, kind: "custom" as const },
-    ]
-    vi.mocked(RolesServicesImpl.list).mockResolvedValue(grades)
-    expect(await EmployeesServicesImpl.grades()).toEqual(grades)
+  const assignableIds = async () =>
+    (await EmployeesServicesImpl.grades())
+      .filter((grade) => grade.assignable)
+      .map((grade) => grade.id)
+
+  beforeEach(() => {
+    vi.mocked(RolesServicesImpl.list).mockResolvedValue([
+      admin,
+      patron,
+      manager,
+      powerful,
+      agent,
+    ])
+  })
+
+  test("exige employee:read, puis rend tous les grades, sans leurs permissions", async () => {
+    actAs(manager)
+    const grades = await EmployeesServicesImpl.grades()
     expect(accounts.requirePermission).toHaveBeenCalledWith("employee:read")
+    expect(grades.map((grade) => grade.id)).toEqual([
+      "admin",
+      "patron",
+      "manager",
+      "powerful",
+      "agent",
+    ])
+    expect(grades[0]).toEqual({
+      id: "admin",
+      name: "Admin",
+      rank: 1,
+      kind: "system",
+      assignable: false,
+    })
+  })
+
+  test("`assignable` : rang inférieur et droits possédés (Manager)", async () => {
+    actAs(manager)
+    // Pas Admin, Patron, ni son propre rang ; pas Comptable, qui a un droit que Manager n'a pas.
+    expect(await assignableIds()).toEqual(["agent"])
+  })
+
+  test("`assignable` : l'Admin donne tous les grades", async () => {
+    actAs(admin)
+    expect(await assignableIds()).toEqual([
+      "admin",
+      "patron",
+      "manager",
+      "powerful",
+      "agent",
+    ])
+  })
+
+  test("`assignable` : sans rôle, aucun grade", async () => {
+    actAs(null)
+    expect(await assignableIds()).toEqual([])
   })
 
   test("sans employee:read : Forbidden, sans lire les rôles", async () => {
@@ -280,6 +365,7 @@ describe("getById et collections", () => {
       account: {
         id: "user-1",
         email: "dominic.weston@dynasty8.us",
+        suspended: false,
         role: {
           id: "agent",
           name: "Agent immobilier",
@@ -327,14 +413,14 @@ describe("getById et collections", () => {
     const page = await EmployeesServicesImpl.collections({
       page: "2",
       pageSize: "20",
-      hasAccount: "true",
+      status: "suspended",
     })
 
     expect(read.findPage).toHaveBeenCalledWith(
       expect.objectContaining({
         page: 2,
         pageSize: 20,
-        hasAccount: true,
+        status: "suspended",
         orderBy: "createdAt",
       })
     )
@@ -418,7 +504,7 @@ describe("create", () => {
     expect(adapter.createUser).toHaveBeenCalledTimes(3)
   })
 
-  test("Conflict si l'identifiant est déjà pris : rien n'est créé", async () => {
+  test("Conflict si l'email est déjà pris : rien n'est créé", async () => {
     read.existsAccountByEmail.mockResolvedValue(true)
     await expect(
       EmployeesServicesImpl.create(validCreate)
@@ -453,7 +539,7 @@ describe("create", () => {
     })
   })
 
-  test("l'identifiant se déduit du nom (sans accent, en minuscules) ; un identifiant donné prime", async () => {
+  test("l'email se déduit du nom (prenom.nom@domaine, sans accent, en minuscules) ; un email donné prime", async () => {
     await EmployeesServicesImpl.create({
       ...validCreate,
       firstName: "Élodie-Anne",
@@ -464,14 +550,17 @@ describe("create", () => {
       expect.anything()
     )
 
-    await EmployeesServicesImpl.create({ ...validCreate, login: "  M.Dupont " })
+    await EmployeesServicesImpl.create({
+      ...validCreate,
+      email: "  M.Dupont@Dynasty8.us ",
+    })
     expect(adapter.createUser).toHaveBeenLastCalledWith(
       expect.objectContaining({ email: "m.dupont@dynasty8.us" }),
       expect.anything()
     )
   })
 
-  test("BadRequest quand le nom ne donne aucun identifiant", async () => {
+  test("BadRequest quand le nom ne donne aucun email", async () => {
     await expect(
       EmployeesServicesImpl.create({
         ...validCreate,

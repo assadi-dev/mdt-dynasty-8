@@ -12,6 +12,7 @@ import { InputField } from "@/components/shared/Inputs/input-field"
 import { LUX_FIELD } from "@/components/shared/Inputs/lux-field"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
+import { ACCOUNT_EMAIL_DOMAIN } from "@/core/accounts"
 
 import { useLoginForm } from "../../hooks/use-login-form"
 
@@ -27,7 +28,7 @@ export function LoginForm({ callbackUrl }: { callbackUrl?: string }) {
           name="email"
           label="Email"
           autoComplete="username"
-          placeholder="prenom.nom@dynasty8.us"
+          placeholder={`prenom.nom@${ACCOUNT_EMAIL_DOMAIN}`}
           {...LUX_FIELD}
         />
       </FormItem>

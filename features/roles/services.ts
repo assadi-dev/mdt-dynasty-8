@@ -50,7 +50,7 @@ export const RolesServicesImpl: RolesServices = {
 
   async list() {
     const rows = await RolesReadRepositoriesImpl.findAll()
-    return rows.map(({ id, name, rank, kind }) => ({ id, name, rank, kind }))
+    return Promise.all(rows.map(roleFactory))
   },
 
   hasPermission(granted, required) {

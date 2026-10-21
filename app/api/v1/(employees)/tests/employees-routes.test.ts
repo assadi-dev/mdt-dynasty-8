@@ -41,6 +41,7 @@ const employee = {
   account: {
     id: "user-id",
     email: "dominic.weston@dynasty8.us",
+    suspended: false,
     role: { id: "role-id", name: "Agent", rank: 4, kind: "custom" },
   },
   createdAt: new Date("2026-10-01T10:00:00Z"),
@@ -77,7 +78,7 @@ describe("GET /employees", () => {
 
     const response = await GET(
       request(
-        "employees?page=2&pageSize=15&search=weston&orderBy=lastName&orderDirection=asc&hasAccount=true&roleIds=r1,r2"
+        "employees?page=2&pageSize=15&search=weston&orderBy=lastName&orderDirection=asc&status=suspended&roleIds=r1,r2"
       )
     )
 
@@ -87,7 +88,7 @@ describe("GET /employees", () => {
       search: "weston",
       orderBy: "lastName",
       orderDirection: "asc",
-      hasAccount: "true",
+      status: "suspended",
       roleIds: "r1,r2",
     })
     expect(response.status).toBe(200)

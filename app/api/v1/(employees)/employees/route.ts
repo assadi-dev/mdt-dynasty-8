@@ -7,8 +7,9 @@ import { EmployeesServicesImpl } from "@/features/employees/services"
 // La collection se lit au pluriel (`/employees`) ; un employé se crée et se lit au singulier
 // (`/employee`).
 
-// GET /api/v1/employees?page&pageSize&search&orderBy&orderDirection&hasAccount&roleIds&sector
-// `roleIds` : un ou plusieurs grades séparés par des virgules (`roleIds=a,b`).
+// GET /api/v1/employees?page&pageSize&search&orderBy&orderDirection&status&roleIds&sector
+// `status` : `active` ou `suspended` ; `roleIds` : un ou plusieurs grades séparés par des
+// virgules (`roleIds=a,b`).
 export async function GET(request: NextRequest) {
   try {
     const page = await EmployeesServicesImpl.collections(

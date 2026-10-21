@@ -17,11 +17,11 @@ import type { RoleRef } from "@/features/roles/entities/services"
 import { RolesServicesImpl } from "@/features/roles/services"
 import { auth } from "@/lib/auth"
 import { ForbiddenError, ValidationError } from "@/lib/errors"
+import { toEmployeeEmail } from "@/lib/employee-login"
 import { joinFullName } from "@/lib/full-name"
 import { generateTemporaryPassword } from "@/lib/temporary-password"
 
 import {
-  EMPLOYEE_EMAIL_DOMAIN,
   type Employee,
   type EmployeeProfile,
   type UpdateEmployee,
@@ -42,7 +42,7 @@ const ROLE_RANK =
   "Vous ne pouvez attribuer qu'un grade de rang inférieur au vôtre, dont vous possédez les droits."
 const LAST_ADMIN =
   "C'est le dernier Admin : il ne peut être ni supprimé ni rétrogradé."
-const LOGIN_TAKEN = "Cet identifiant est déjà utilisé."
+const EMAIL_TAKEN = "Cet email est déjà utilisé."
 
 function unwrap<T>(result: z.ZodSafeParseResult<T>) {
   if (!result.success) throw new ValidationError(result.error)
@@ -67,6 +67,15 @@ function profileFactory(
   }
 }
 
+// Un compte est suspendu tant que son blocage court : sans fin, ou fin pas encore atteinte. Un
+// blocage échu est levé à la connexion suivante. Même règle que le filtre `status` du repository.
+function isSuspended(
+  { banned, banExpires }: { banned: boolean; banExpires: Date | null },
+  now = new Date()
+) {
+  return banned && (banExpires === null || banExpires > now)
+}
+
 function employeeFactory(
   { employee, account }: EmployeeRow,
   sectors: string[]
@@ -81,7 +90,12 @@ function employeeFactory(
     iban: employee.iban ?? "",
     sectors,
     photoId: employee.photoId,
-    account,
+    account: account && {
+      id: account.id,
+      email: account.email,
+      suspended: isSuspended(account),
+      role: account.role,
+    },
     createdAt: employee.createdAt,
     updatedAt: employee.updatedAt,
   }
@@ -103,25 +117,14 @@ function updateFactory({
 
 // « Jean-Pierre Élodie » → « jean-pierre-elodie » : sans accent, en minuscules, les autres
 // caractères devenant des tirets.
-function slug(value: string) {
-  return value
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-}
-
-// Convention des comptes employés : `prenom.nom`.
-function loginFactory(person: { firstName: string; lastName: string }) {
-  const firstName = slug(person.firstName)
-  const lastName = slug(person.lastName)
-  if (!firstName || !lastName) {
-    throw new BadRequest(
-      "Impossible de déduire l'identifiant du nom : saisissez-le."
-    )
+// Convention des comptes employés : `prenom.nom@<ACCOUNT_EMAIL_DOMAIN>`
+// (`lib/employee-login.ts`).
+function emailFactory(person: { firstName: string; lastName: string }) {
+  const email = toEmployeeEmail(person)
+  if (!email) {
+    throw new BadRequest("Impossible de déduire l'email du nom : saisissez-le.")
   }
-  return `${firstName}.${lastName}`
+  return email
 }
 
 // --- Droits ----------------------------------------------------------------------------------
@@ -156,13 +159,15 @@ function assertCanManage(actorRole: Role, row: EmployeeRow) {
 }
 
 // On ne donne qu'un grade de rang inférieur, et seulement des droits qu'on possède.
+function canAssign(actorRole: Role, role: Role) {
+  return (
+    canManageMember(actorRole, role) &&
+    RolesServicesImpl.canGrant(actorRole, role.permissions)
+  )
+}
+
 function assertCanAssign(actorRole: Role, role: Role) {
-  if (
-    !canManageMember(actorRole, role) ||
-    !RolesServicesImpl.canGrant(actorRole, role.permissions)
-  ) {
-    throw new Forbidden(ROLE_RANK)
-  }
+  if (!canAssign(actorRole, role)) throw new Forbidden(ROLE_RANK)
 }
 
 // Le dernier compte du rôle système ne disparaît pas et n'est pas rétrogradé, sinon plus personne
@@ -349,8 +354,17 @@ export const EmployeesServicesImpl: EmployeesServices = {
   },
 
   async grades() {
-    await AccountsServicesImpl.requirePermission("employee:read")
-    return RolesServicesImpl.list()
+    const { role: actorRole } =
+      await AccountsServicesImpl.requirePermission("employee:read")
+    const roles = await RolesServicesImpl.list()
+    return roles.map((role) => ({
+      id: role.id,
+      name: role.name,
+      rank: role.rank,
+      kind: role.kind,
+      // Même règle que la création : le formulaire ne propose que ces grades-là.
+      assignable: actorRole !== null && canAssign(actorRole, role),
+    }))
   },
 
   async create(dto) {
@@ -363,9 +377,9 @@ export const EmployeesServicesImpl: EmployeesServices = {
     if (!role) throw new NotFound(ROLE_NOT_FOUND)
     assertCanAssign(actorRole, role)
 
-    const email = `${data.login ?? loginFactory(data)}@${EMPLOYEE_EMAIL_DOMAIN}`
+    const email = data.email ?? emailFactory(data)
     if (await EmployeesReadRepositoriesImpl.existsAccountByEmail(email)) {
-      throw new Conflict(LOGIN_TAKEN)
+      throw new Conflict(EMAIL_TAKEN)
     }
 
     // Le compte d'abord : la fiche en porte l'identifiant. Si la fiche échoue, on défait le
