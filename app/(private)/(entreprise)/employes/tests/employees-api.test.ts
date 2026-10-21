@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, test, vi } from "vitest"
 
-import { Conflict, Forbidden } from "@/core/http/http-errors"
+import { Conflict, Forbidden, NotFound } from "@/core/http/http-errors"
 
 import {
   changeEmployeeRoleApi,
   fetchEmployeeCollectionApi,
+  removeEmployeeApi,
+  removeEmployeesApi,
   updateEmployeeApi,
 } from "../services/employees.api"
 
@@ -113,5 +115,56 @@ describe("changeEmployeeRoleApi", () => {
     await expect(
       changeEmployeeRoleApi("e1", { roleId: "r6" })
     ).rejects.toBeInstanceOf(Conflict)
+  })
+})
+
+describe("removeEmployeeApi", () => {
+  test("DELETE l'employé : l'id dans l'URL (encodé), réponse 204 sans corps", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response(null, { status: 204 }))
+    await expect(removeEmployeeApi("e/1")).resolves.toBeUndefined()
+    const [url, init] = fetchSpy.mock.calls[0]
+    expect(url).toBe("/api/v1/employee/e%2F1")
+    expect(init).toMatchObject({ method: "DELETE" })
+  })
+
+  test("un refus de l'API devient une erreur typée (404, 409)", async () => {
+    respond({ message: "Employé introuvable.", reason: "not_found" }, 404)
+    await expect(removeEmployeeApi("e1")).rejects.toBeInstanceOf(NotFound)
+    respond({ message: "Dernier Admin.", reason: "conflict" }, 409)
+    await expect(removeEmployeeApi("e1")).rejects.toBeInstanceOf(Conflict)
+  })
+})
+
+describe("removeEmployeesApi", () => {
+  test("DELETE la collection avec les ids dans le corps, rend { success, fail }", async () => {
+    const result = {
+      success: ["a"],
+      fail: [{ id: "b", reason: "Employé introuvable." }],
+    }
+    const fetchSpy = respond(result)
+    await expect(removeEmployeesApi(["a", "b"])).resolves.toEqual(result)
+    const [url, init] = fetchSpy.mock.calls[0]
+    expect(url).toBe("/api/v1/employees")
+    expect(init).toMatchObject({
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids: ["a", "b"] }),
+    })
+  })
+
+  test("un échec partiel ne lève pas ; une demande refusée lève", async () => {
+    respond({ success: [], fail: [{ id: "a", reason: "Introuvable." }] })
+    await expect(removeEmployeesApi(["a"])).resolves.toMatchObject({
+      success: [],
+    })
+    respond({ message: "Accès refusé.", reason: "forbidden" }, 403)
+    await expect(removeEmployeesApi(["a"])).rejects.toBeInstanceOf(Forbidden)
+  })
+
+  test("une réponse qui n'a pas la forme attendue est refusée", async () => {
+    respond({ success: "a" })
+    await expect(removeEmployeesApi(["a"])).rejects.toThrow()
   })
 })

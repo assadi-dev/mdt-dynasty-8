@@ -7,19 +7,22 @@ import { useModalController } from "@/hooks/use-modal-controller"
 
 import { EditEmployeeModal } from "../components/modal/edit-employee-modal"
 import type { EmployeeAbilities } from "../types/employee"
+import { useDeleteEmployeesModal } from "./use-delete-employees-modal"
 
-// Les actions du menu « ⋮ » d'une ligne. `edit` ouvre la fenêtre « Modifier la fiche » ; les trois
+// Les actions du menu « ⋮ » d'une ligne. `edit` ouvre la fenêtre « Modifier la fiche » et `remove`
+// la confirmation de suppression (la même fenêtre que l'action groupée de la sélection). Les deux
 // autres **ne sont pas encore branchées** : elles ne font rien. Elles ouvriront leur fenêtre
 // (`useModalController`) puis appelleront la mutation de la ressource : `changePassword` (mot de
-// passe temporaire, montré une seule fois), `remove` (confirmation) et `suspend` (motif et durée,
-// avec la page Comptes). Mêmes noms que les actions groupées de `use-employees-selection-actions.ts`,
-// qui reçoivent une liste là où celles-ci reçoivent un employé.
+// passe temporaire, montré une seule fois) et `suspend` (motif et durée, avec la page Comptes).
+// Mêmes noms que les actions groupées de `use-employees-selection-actions.tsx`, qui reçoivent une
+// liste là où celles-ci reçoivent un employé.
 export function useEmployeeRowActions({
   abilities,
 }: {
   abilities: EmployeeAbilities
 }) {
   const { open } = useModalController()
+  const requestDelete = useDeleteEmployeesModal()
   const { canChangeRole } = abilities
 
   return useMemo(
@@ -39,10 +42,10 @@ export function useEmployeeRowActions({
           contentClassName: "sm:max-w-[560px]",
           disablePointerDismissal: true,
         }),
-      remove: (_employee: Employee) => {},
+      remove: (employee: Employee) => requestDelete([employee]),
       suspend: (_employee: Employee) => {},
     }),
-    [open, canChangeRole]
+    [open, requestDelete, canChangeRole]
   )
 }
 

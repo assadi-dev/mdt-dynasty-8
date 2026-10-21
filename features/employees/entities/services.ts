@@ -5,10 +5,12 @@ import type {
   ChangeRoleDto,
   CreateEmployeeDto,
   CreateEmployeeResult,
+  DeleteManyEmployeesDto,
   Employee,
   EmployeeGrade,
   EmployeeProfile,
   ListEmployeesDto,
+  ManyEmployeesResult,
   UpdateEmployeeDto,
   UpdateMyProfileDto,
   UpdatePhotoDto,
@@ -50,6 +52,12 @@ export type EmployeesServices = {
   // personne ne peut plus se connecter et l'appel se rejoue. Lève Conflict pour le dernier Admin
   // ou pour sa propre fiche (« Mon profil › Préférences »).
   delete(id: string): Promise<void>
+  // Mêmes droits et mêmes règles que `delete`, pour plusieurs employés, **un par un et dans
+  // l'ordre** (le décompte des Admin voit les suppressions précédentes). Rend `{ success, fail }` :
+  // un employé refusé (sa propre fiche, un rang supérieur, le dernier Admin, introuvable) est en
+  // `fail` avec sa raison, sans empêcher les autres. Ne lève que pour une demande invalide
+  // (ValidationError) ou refusée (ForbiddenError).
+  deleteMany(dto: DeleteManyEmployeesDto): Promise<ManyEmployeesResult>
   // `account:reset-password`. Remplace le mot de passe du compte par un mot de passe temporaire
   // généré (jamais choisi) et ferme ses sessions. Lève Conflict (fiche sans compte, ou la sienne :
   // « Mon profil »).

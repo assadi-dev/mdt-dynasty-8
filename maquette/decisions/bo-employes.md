@@ -115,3 +115,7 @@ du filtre (les libellés sont « Avec compte » / « Sans compte ») ; le login 
 - **Ordre du nom (règle du 22/10/2026)** : « Prénom Nom » partout à l'affichage (colonne EMPLOYÉ,
   libellés d'accessibilité, en-tête de la modale Modifier : « Rebecca Thompson », monogramme « RT »).
   La trame relevée plus haut (« Nom Prénom 13/600 ») est à redessiner dans Pencil.
+- **Suppression (22/10/2026, overlay `Z8pae`)** : une confirmation unique pour un ou plusieurs
+  employés (liste des noms « Prénom Nom », « + N autres »), sans le choix « Archiver aussi le compte /
+  Bloquer le compte seulement » : le compte est toujours supprimé avec la fiche, bloquer = « Suspendre ».
+  À reporter dans Pencil (MCP déconnecté) ; le code suit la fenêtre de confirmation des Clients.

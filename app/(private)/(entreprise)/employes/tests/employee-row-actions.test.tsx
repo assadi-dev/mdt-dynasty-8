@@ -11,6 +11,8 @@ import { fetchEmployeeGradesApi } from "../services/employees.api"
 import type { EmployeeAbilities } from "../types/employee"
 
 vi.mock("../services/employees.api", () => ({
+  removeEmployeeApi: vi.fn(),
+  removeEmployeesApi: vi.fn(),
   createEmployeeApi: vi.fn(),
   fetchEmployeeGradesApi: vi.fn(),
   updateEmployeeApi: vi.fn(),

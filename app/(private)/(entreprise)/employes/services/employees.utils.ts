@@ -11,6 +11,12 @@ import {
 export const toGradeLabel = ({ name, level }: EmployeeGrade) =>
   `${name} · ${EMPLOYEE.form.level} ${String(level).padStart(2, "0")}`
 
+// « Supprimer cet employé ? », « Supprimer 3 employés ? »
+export const toDeleteTitle = (count: number) =>
+  count > 1
+    ? `${EMPLOYEE.dialog.deleteManyTitle} ${count} employés ?`
+    : EMPLOYEE.dialog.deleteTitle
+
 // Les deux genres, dans l'ordre du formulaire.
 export const GENDER_OPTIONS = EMPLOYEE_GENDERS.map((gender) => ({
   value: gender,

@@ -73,6 +73,7 @@ transaction commune).
 | `create` | `employee:create` **et** `account:create` | compte (Better Auth) puis fiche ; le grade (`roleId`) doit être de rang inférieur ; identifiant = `login` ou `prenom.nom` déduit du nom, suffixe `@dynasty8.us` ; mot de passe fourni, sinon généré et rendu **une seule fois** |
 | `update` | `employee:update` | modification partielle de la fiche ; le nom du compte suit (« prénom nom ») ; on peut modifier sa propre fiche |
 | `delete` | `employee:delete` **et** `account:delete` | supprime le compte (sessions et comptes suivent), puis archive la fiche (`deletedAt`, `userId` à null) |
+| `deleteMany` | mêmes droits, vérifiés une fois | `delete` pour chaque id, **un par un et dans l'ordre**, résultat `{ success, fail }` (ci-dessous) |
 | `changePassword` | `account:reset-password` | mot de passe temporaire **généré** (jamais choisi), sessions du compte fermées, rendu une seule fois |
 | `updatePhoto` | `employee:update-photo` | pose un média (`photoId`, doit être une image) ou le retire (`null`) ; l'ancienne photo est supprimée de S3 et de `medias` |
 | `changeRole` | `account:assign-role` | change `user.roleId` |
@@ -108,7 +109,7 @@ suppression du compte et de ses lignes, jointures et liste paginée (28 vérific
 - `database/drizzle/schemas/employees.ts` ; `database/drizzle/schemas/medias.ts` ; migrations `0002_employees_medias.sql` (tables), `0003_drop_matricule.sql`, `0004_gender_required.sql`.
 - `features/employees/` (`dto`, `entities`, `repositories`, `services.ts`) :
   `getMyProfile`, `updateMyProfile`, et la gestion : `getById`, `collections`, `create`,
-  `update`, `delete`, `changePassword`, `updatePhoto`, `changeRole`, `ban` (vide). Tests :
+  `update`, `delete`, `deleteMany`, `changePassword`, `updatePhoto`, `changeRole`, `ban` (vide). Tests :
   `tests/management.test.ts` (Better Auth simulé), `tests/validator.test.ts`.
 - `features/paginations/` : la liste (cf. `pagination.md`).
 - `features/accounts/` : `findEmployeeByUserId`, `createWithPassword` (compte + fiche, premier Admin).
@@ -168,16 +169,17 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
   **Sélection** : cocher des lignes ouvre la barre d'actions
   groupées avec « Suspendre » (`account:block`) et « Supprimer » (`employee:delete` et
   `account:delete`) ; chacune n'apparaît qu'avec ses droits (`getEmployeeAbilities`, calculé par
-  `page.tsx`), et sans aucun des deux, pas de cases. Les deux actions **ne font rien encore**
-  (`useEmployeesSelectionActions`) : elles attendent le blocage (page Comptes) et `deleteMany`.
+  `page.tsx`), et sans aucun des deux, pas de cases. « Supprimer » est
+  **branché** (voir « Suppression » ci-dessous) ; « Suspendre » **ne fait rien encore**
+  (`useEmployeesSelectionActions`) : il attend le blocage (page Comptes).
   **Actions de ligne** (22/10/2026) : dernière colonne, un seul composant (`createActionsColumn`)
   qui reçoit le tableau d'actions, dans l'ordre **changer le mot de passe, modifier, supprimer,
   suspendre** (`components/table/<verbe>-employee-action.tsx`, `createEmployeeColumns`). Chacune
   suit son droit (`account:reset-password`, `employee:update`, `employee:delete` + `account:delete`,
   `account:block`) ; mot de passe et suspension sont omis pour une fiche sans compte, et
   « Suspendre » pour un compte déjà suspendu ; sans aucun droit, pas de colonne. **« Modifier » est
-  branché** (voir ci-dessous) ; les trois autres **ne font rien encore** (`useEmployeeRowActions`) :
-  à brancher une par une, en commençant par le mot de passe (`changePassword` existe côté service,
+  branché** (voir ci-dessous), ainsi que « Supprimer » ; les deux autres **ne font rien encore**
+  (`useEmployeeRowActions`) : à brancher une par une, en commençant par le mot de passe (`changePassword` existe côté service,
   sans route). Colonnes : Employé, Grade, IBAN, Téléphone, Ajouté le, Modifié le (masquée).
   **Pas de colonne Secteurs** : non exploités dans cette version (décision du 21/10/2026).
   **Modifier la fiche** (22/10/2026, overlay `tZBT8`, 560 px de large) : **un seul formulaire**
@@ -197,9 +199,24 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
   dernier Admin), la fiche est déjà enregistrée : erreur affichée, listes rechargées. Pas de date de
   naissance : la maquette n'en a pas. Texte du rappel écrit sans la maquette sous les yeux (Pencil
   déconnecté le 22/10/2026) : à comparer avec `tZBT8`.
-  Restent : brancher supprimer, mot de passe et suspendre (routes, fenêtres, mutations),
-  photo, le panneau de détail, la photo dans l'avatar (adresse signée), la suppression multiple
-  (`deleteMany`) et la restauration d'une fiche archivée.
+  **Suppression** (22/10/2026), unique et multiple, comme les Clients : **une seule fenêtre de
+  confirmation** (`DeleteEmployeesModal`, `role: "alertdialog"`, `useDeleteEmployeesModal`), ouverte
+  par « Supprimer » du menu de ligne (un employé) et par « Supprimer » de la barre de sélection
+  (plusieurs) ; elle liste les noms (« Prénom Nom », cinq au plus puis « + N autres »), rappelle que
+  le compte de connexion part avec la fiche et que ventes, locations et clients restent. Un employé :
+  `DELETE /api/v1/employee/[id]` (204 ; 404, 403 rang supérieur, 409 sa propre fiche ou dernier
+  Admin) ; plusieurs : `DELETE /api/v1/employees { ids }` (1 à 100, 200 + `{ success, fail }`, une
+  raison par employé refusé). Le service refuse la demande entière sans les deux droits, puis traite
+  les ids **un par un dans l'ordre** : le décompte « dernier Admin » voit ainsi les suppressions
+  faites dans la même sélection. Une panne sur un employé (Better Auth, base) donne la raison
+  générique « La suppression a échoué. » (l'erreur est journalisée), sans arrêter les suivants.
+  Mutations `remove` / `removeMany` : la liste se recharge toujours, les fiches supprimées sont
+  oubliées ; toast de réussite, d'erreur (avec les raisons, sans doublon) ou d'avertissement (échec
+  partiel) ; la sélection se vide à la réussite. Pas le choix « Archiver le compte / Bloquer
+  seulement » de la maquette (overlay `Z8pae`, 520 px) : le compte est toujours supprimé, bloquer
+  c'est « Suspendre ».
+  Restent : brancher mot de passe et suspendre (routes, fenêtres, mutations), photo, le panneau de
+  détail, la photo dans l'avatar (adresse signée) et la restauration d'une fiche archivée.
 - **Employé sans compte dans la maquette** : la maquette montre 3 employés « Sans compte » et un
   bloc « Créer aussi son compte » ; la règle du 21/10/2026 (compte systématique) les rend sans
   objet. À reporter dans la maquette ; le filtre « Sans compte » ne trouvera que des données

@@ -35,3 +35,19 @@ export async function PATCH(
     return handleApiError(error)
   }
 }
+
+// DELETE /api/v1/employee/[id]  → 204, sans corps. Supprime le compte de connexion de l'employé,
+// puis archive sa fiche. 404 si la fiche n'existe pas (ou plus) ; 409 pour sa propre fiche ou le
+// dernier Admin ; 403 pour un rang supérieur ou égal au sien.
+export async function DELETE(
+  _request: NextRequest,
+  ctx: RouteContext<"/api/v1/employee/[id]">
+) {
+  try {
+    const { id } = await ctx.params
+    await EmployeesServicesImpl.delete(id)
+    return new NextResponse(null, { status: 204 })
+  } catch (error) {
+    return handleApiError(error)
+  }
+}

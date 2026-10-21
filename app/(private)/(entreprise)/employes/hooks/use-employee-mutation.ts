@@ -3,19 +3,29 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
 import { EMPLOYEE } from "@/constants/employee"
-import type { UpdateEmployeeDto } from "@/features/employees/dto/schema"
+import type {
+  ManyEmployeesResult,
+  UpdateEmployeeDto,
+} from "@/features/employees/dto/schema"
 import { userFacingMessage } from "@/lib/http-error-message"
 import { toast } from "@/lib/toaster"
 
 import {
   changeEmployeeRoleApi,
   createEmployeeApi,
+  removeEmployeeApi,
+  removeEmployeesApi,
   updateEmployeeApi,
 } from "../services/employees.api"
 import { EMPLOYEES } from "../services/employees.queries"
 
+// Les raisons d'échec d'une action multiple, sans doublon : « Employé introuvable. » ne s'écrit
+// qu'une fois pour dix employés.
+const failureReasons = ({ fail }: ManyEmployeesResult) =>
+  [...new Set(fail.map(({ reason }) => reason))].join(" ")
+
 // Les actions d'écriture d'un employé. Chacune invalide les lectures qu'elle touche, et seulement
-// celles-là, puis notifie par un toast. Pour l'instant : `create` et `update`.
+// celles-là, puis notifie par un toast : `create`, `update`, `remove` et `removeMany`.
 export function useEmployeeMutation() {
   const queryClient = useQueryClient()
 
@@ -68,5 +78,52 @@ export function useEmployeeMutation() {
     },
   })
 
-  return { create, update }
+  // Un employé : l'API répond sans corps (204) ou lève. La fiche supprimée est oubliée (la
+  // recharger répondrait 404), la liste se recharge.
+  const remove = useMutation({
+    mutationFn: (id: string) => removeEmployeeApi(id),
+    onSuccess: (_data, id) => {
+      queryClient.removeQueries({ queryKey: EMPLOYEES.detail(id) })
+      queryClient.invalidateQueries({ queryKey: EMPLOYEES.collection })
+      toast.success({ title: EMPLOYEE.success.delete })
+    },
+    onError: (error: Error) =>
+      toast.error({
+        title: EMPLOYEE.error.delete,
+        description: userFacingMessage(error),
+      }),
+  })
+
+  // Plusieurs employés : l'API répond employé par employé. La liste se recharge toujours, même en
+  // échec partiel ; seules les fiches réellement supprimées sont oubliées. Tout réussi : toast de
+  // réussite ; rien de supprimé : toast d'erreur avec les raisons ; entre les deux : avertissement.
+  const removeMany = useMutation({
+    mutationFn: (ids: string[]) => removeEmployeesApi(ids),
+    onSuccess: (result) => {
+      result.success.forEach((id) =>
+        queryClient.removeQueries({ queryKey: EMPLOYEES.detail(id) })
+      )
+      queryClient.invalidateQueries({ queryKey: EMPLOYEES.collection })
+      if (result.fail.length === 0) {
+        toast.success({ title: EMPLOYEE.success.deleteMany })
+      } else if (result.success.length === 0) {
+        toast.error({
+          title: EMPLOYEE.error.deleteMany,
+          description: failureReasons(result),
+        })
+      } else {
+        toast.warning({
+          title: EMPLOYEE.partial.deleteMany,
+          description: failureReasons(result),
+        })
+      }
+    },
+    onError: (error: Error) =>
+      toast.error({
+        title: EMPLOYEE.error.deleteMany,
+        description: userFacingMessage(error),
+      }),
+  })
+
+  return { create, update, remove, removeMany }
 }

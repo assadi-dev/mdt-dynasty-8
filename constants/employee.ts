@@ -71,12 +71,31 @@ export const EMPLOYEE = {
   success: {
     create: "Employé ajouté.",
     update: "Fiche modifiée.",
+    delete: "Employé supprimé.",
+    deleteMany: "Employés supprimés.",
     copyPassword: "Mot de passe copié.",
   },
   error: {
     create: "Impossible d'ajouter l'employé.",
     update: "Impossible de modifier la fiche.",
+    delete: "Impossible de supprimer l'employé.",
+    deleteMany: "Impossible de supprimer les employés.",
     copyPassword: "Impossible de copier le mot de passe.",
+  },
+  // Le toast d'une action multiple dont une partie seulement a réussi.
+  partial: {
+    deleteMany: "Certains employés n'ont pas pu être supprimés.",
+  },
+  // La confirmation de suppression, pour un employé (action de ligne) comme pour plusieurs
+  // (sélection).
+  dialog: {
+    deleteTitle: "Supprimer cet employé ?",
+    deleteManyTitle: "Supprimer",
+    deleteDescription:
+      "Son compte de connexion est supprimé avec sa fiche. Ses ventes, locations et clients restent dans l'historique de l'agence.",
+    deleteManyDescription:
+      "Leurs comptes de connexion sont supprimés avec leurs fiches. Leurs ventes, locations et clients restent dans l'historique de l'agence.",
+    others: "autres",
   },
   button: {
     create: "Ajouter un employé",
@@ -85,6 +104,9 @@ export const EMPLOYEE = {
     next: "Suivant",
     back: "Retour",
     saving: "Enregistrement…",
+    // La confirmation de suppression.
+    delete: "Supprimer",
+    deleting: "Suppression…",
     // Les actions groupées de la barre de sélection.
     suspendMany: "Suspendre",
     deleteMany: "Supprimer",

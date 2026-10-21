@@ -22,12 +22,15 @@ import {
 import type { EmployeeAbilities } from "../types/employee"
 
 vi.mock("../services/employees.api", () => ({
+  removeEmployeeApi: vi.fn(),
+  removeEmployeesApi: vi.fn(),
   fetchEmployeeCollectionApi: vi.fn(),
   fetchEmployeeGradesApi: vi.fn(),
   createEmployeeApi: vi.fn(),
 }))
 
-// Les actions groupées ne font rien encore : on vérifie seulement qu'elles reçoivent la sélection.
+// Les actions groupées ouvrent des fenêtres (testées à part, `delete-employees.test.tsx`) : ici on
+// vérifie seulement qu'elles reçoivent la sélection.
 const selectionActions = vi.hoisted(() => ({
   suspend: vi.fn(),
   remove: vi.fn(),
@@ -315,7 +318,7 @@ describe("EmployeesPageClient", () => {
       screen.getByRole("button", { name: EMPLOYEE.button.deleteMany })
     )
     expect(selectionActions.remove).toHaveBeenCalledWith(PAGE.items)
-    // Les actions ne font rien encore : la barre et la sélection restent.
+    // La confirmation est ouverte par l'action (simulée ici) : la barre et la sélection restent.
     expect(screen.getByRole("toolbar")).toBeInTheDocument()
   })
 
@@ -471,7 +474,7 @@ describe("EmployeesPageClient", () => {
       ])
     })
 
-    test("chaque action reçoit l'employé de la ligne (elles ne font rien encore)", async () => {
+    test("chaque action reçoit l'employé de la ligne (simulées ici ; la fenêtre est testée à part)", async () => {
       fetchCollection.mockResolvedValue(PAGE)
       renderPage()
       const [weston] = PAGE.items

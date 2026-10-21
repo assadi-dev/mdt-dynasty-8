@@ -295,6 +295,12 @@ type ManyResult = { success: string[]; fail: { id: string; reason: string }[] }
   vente ») ajoute sa propre raison au même endroit, sans changer la forme de la réponse.
 - Ne lève que pour une demande invalide (`ValidationError`) ou refusée (`ForbiddenError`) : un
   échec sur un élément n'annule pas les autres.
+- **Exception : une action qui n'est pas une seule requête SQL** (`employees/` : supprimer appelle
+  Better Auth, applique la règle de rang et celle du « dernier Admin »). Le service garde la même
+  forme de réponse mais traite les ids **un par un, dans l'ordre**, avec la logique de l'action
+  unique (`deleteEmployee`, partagée avec `delete`) : une erreur de règle (`NotFound`, `Conflict`,
+  `Forbidden`) devient la `reason` de l'id, une panne une raison générique (l'erreur est
+  journalisée, rien de technique n'est montré).
 - L'action sur **un seul** élément reste séparée (`delete(id)` : `Promise<void>`, lève
   `NotFound`).
 

@@ -25,18 +25,22 @@ import { StatusFilter } from "./table/status-filter"
 
 // La page Employés (maquette `I06FEl`) : le tableau partagé, branché sur `GET /api/v1/employees`.
 // Recherche, filtres (statut, grades), tri, page, colonnes affichées et sélection passent par
-// `useEmployeesTable`. « Ajouter un employé » (le seul bouton or plein) ouvre la fenêtre d'ajout,
-// encore vide. Cocher des lignes ouvre la barre d'actions groupées (« Suspendre »,
-// « Supprimer », pas encore branchées) ; les cases n'apparaissent que si l'une des deux est
-// permise. Chaque ligne a son menu « ⋮ » (changer le mot de passe, modifier, supprimer, suspendre,
-// pas encore branchées non plus). Le panneau de détail viendra ensuite.
+// `useEmployeesTable`. « Ajouter un employé » (le seul bouton or plein) ouvre la fenêtre d'ajout.
+// Cocher des lignes ouvre la barre d'actions groupées (« Suspendre », pas encore branché, et
+// « Supprimer », qui ouvre la confirmation) ; les cases n'apparaissent que si l'une des deux est
+// permise. Chaque ligne a son menu « ⋮ » (changer le mot de passe, modifier, supprimer, suspendre) :
+// « Modifier » et « Supprimer » sont branchés, les deux autres pas encore. Supprimer, par la ligne
+// ou par la sélection, passe par la même fenêtre de confirmation. Le panneau de détail viendra
+// ensuite.
 export function EmployeesPageClient({
   abilities,
 }: {
   abilities: EmployeeAbilities
 }) {
   const list = useEmployeesTable()
-  const actions = useEmployeesSelectionActions()
+  const actions = useEmployeesSelectionActions({
+    onDeleted: list.clearSelection,
+  })
   const rowActions = useEmployeeRowActions({ abilities })
   const modal = useModalController()
 

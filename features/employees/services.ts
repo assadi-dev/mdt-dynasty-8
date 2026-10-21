@@ -24,6 +24,7 @@ import { generateTemporaryPassword } from "@/lib/temporary-password"
 import {
   type Employee,
   type EmployeeProfile,
+  type ManyEmployeesResult,
   type UpdateEmployee,
 } from "./dto/schema"
 import { employeesValidator } from "./dto/validator"
@@ -43,6 +44,7 @@ const ROLE_LEVEL =
 const LAST_ADMIN =
   "C'est le dernier Admin : il ne peut être ni supprimé ni rétrogradé."
 const EMAIL_TAKEN = "Cet email est déjà utilisé."
+const DELETE_FAILED = "La suppression a échoué."
 
 function unwrap<T>(result: z.ZodSafeParseResult<T>) {
   if (!result.success) throw new ValidationError(result.error)
@@ -312,6 +314,42 @@ async function loadProfile(currentUser: CurrentUser) {
   return profileFactory(row, sectors, currentUser.role?.name ?? "")
 }
 
+type Actor = Awaited<ReturnType<typeof requireActor>>
+
+// Supprime un employé : son compte de connexion, puis sa fiche (archivée). Les droits de l'acteur
+// sont déjà vérifiés (`requireActor`) ; les règles propres à cet employé le sont ici — c'est ce
+// que `delete` applique une fois et `deleteMany` à chaque employé de la sélection.
+async function deleteEmployee({ currentUser, actorRole }: Actor, id: string) {
+  const row = await requireEmployee(id)
+  // Se supprimer soi-même passe par « Mon profil › Préférences » (mot de passe redemandé).
+  if (isSelf(currentUser, row)) throw new Conflict(OWN_ACCOUNT)
+  assertCanManage(actorRole, row)
+
+  // Le compte part avant la fiche : s'il échoue, rien n'a changé ; si c'est la fiche, plus
+  // personne ne peut se connecter et l'appel se rejoue (la fiche, déliée, n'a plus de compte
+  // à supprimer).
+  if (row.account) {
+    if (row.account.role) await assertNotLastAdmin(row.account.role)
+    await deleteLogin(row.account.id)
+  }
+  await EmployeesWriteRepositoriesImpl.archive(row.employee.id)
+}
+
+// La raison, écrite pour l'utilisateur, d'un employé que `deleteMany` n'a pas supprimé : le
+// message d'un refus de règle (introuvable, rang, dernier Admin, sa propre fiche) ; pour une panne
+// (Better Auth, base), rien de technique n'est montré, l'erreur est seulement journalisée.
+function failureReason(error: unknown) {
+  if (
+    error instanceof NotFound ||
+    error instanceof Conflict ||
+    error instanceof Forbidden
+  ) {
+    return error.message
+  }
+  console.error(error)
+  return DELETE_FAILED
+}
+
 export const EmployeesServicesImpl: EmployeesServices = {
   async getMyProfile() {
     const currentUser = await AccountsServicesImpl.requireUser()
@@ -455,23 +493,24 @@ export const EmployeesServicesImpl: EmployeesServices = {
   },
 
   async delete(id) {
-    const { currentUser, actorRole } = await requireActor(
-      "employee:delete",
-      "account:delete"
-    )
-    const row = await requireEmployee(unwrap(employeesValidator.validateId(id)))
-    // Se supprimer soi-même passe par « Mon profil › Préférences » (mot de passe redemandé).
-    if (isSelf(currentUser, row)) throw new Conflict(OWN_ACCOUNT)
-    assertCanManage(actorRole, row)
+    const actor = await requireActor("employee:delete", "account:delete")
+    await deleteEmployee(actor, unwrap(employeesValidator.validateId(id)))
+  },
 
-    // Le compte part avant la fiche : s'il échoue, rien n'a changé ; si c'est la fiche, plus
-    // personne ne peut se connecter et l'appel se rejoue (la fiche, déliée, n'a plus de compte
-    // à supprimer).
-    if (row.account) {
-      if (row.account.role) await assertNotLastAdmin(row.account.role)
-      await deleteLogin(row.account.id)
+  async deleteMany(dto) {
+    const actor = await requireActor("employee:delete", "account:delete")
+    const { ids } = unwrap(employeesValidator.validateDeleteMany(dto))
+    const result: ManyEmployeesResult = { success: [], fail: [] }
+    // Un par un : « dernier Admin » compte les comptes restants, il doit voir ceux déjà supprimés.
+    for (const id of ids) {
+      try {
+        await deleteEmployee(actor, id)
+        result.success.push(id)
+      } catch (error) {
+        result.fail.push({ id, reason: failureReason(error) })
+      }
     }
-    await EmployeesWriteRepositoriesImpl.archive(row.employee.id)
+    return result
   },
 
   async changePassword(id) {

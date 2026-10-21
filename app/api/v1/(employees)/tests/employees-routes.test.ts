@@ -13,10 +13,14 @@ import {
 } from "@/lib/errors"
 
 import { POST } from "../employee/route"
-import { GET as GET_ONE, PATCH } from "../employee/[id]/route"
+import {
+  DELETE as DELETE_ONE,
+  GET as GET_ONE,
+  PATCH,
+} from "../employee/[id]/route"
 import { POST as POST_ROLE } from "../employee/[id]/role/route"
 import { GET as GET_GRADES } from "../employees/grades/route"
-import { GET } from "../employees/route"
+import { DELETE, GET } from "../employees/route"
 
 vi.mock("@/features/employees/services", () => ({
   EmployeesServicesImpl: {
@@ -26,6 +30,8 @@ vi.mock("@/features/employees/services", () => ({
     create: vi.fn(),
     update: vi.fn(),
     changeRole: vi.fn(),
+    delete: vi.fn(),
+    deleteMany: vi.fn(),
   },
 }))
 
@@ -344,5 +350,130 @@ describe("POST /employee/[id]/role", () => {
     )
     expect(response.status).toBe(400)
     expect(employees.changeRole).not.toHaveBeenCalled()
+  })
+})
+
+describe("DELETE /employee/[id]", () => {
+  test("supprime l'employé : 204 sans corps, l'id vient de l'URL", async () => {
+    employees.delete.mockResolvedValue(undefined)
+    const response = await DELETE_ONE(
+      request("employee/employee-id", { method: "DELETE" }),
+      ctx("employee-id")
+    )
+    expect(employees.delete).toHaveBeenCalledWith("employee-id")
+    expect(response.status).toBe(204)
+    expect(await response.text()).toBe("")
+  })
+
+  test("une fiche introuvable répond 404", async () => {
+    employees.delete.mockRejectedValue(new NotFound("Employé introuvable."))
+    const response = await DELETE_ONE(
+      request("employee/x", { method: "DELETE" }),
+      ctx("x")
+    )
+    expect(response.status).toBe(404)
+  })
+
+  test("sa propre fiche ou le dernier Admin : 409 avec le message", async () => {
+    employees.delete.mockRejectedValue(
+      new Conflict(
+        "C'est le dernier Admin : il ne peut être ni supprimé ni rétrogradé."
+      )
+    )
+    const response = await DELETE_ONE(
+      request("employee/e", { method: "DELETE" }),
+      ctx("e")
+    )
+    expect(response.status).toBe(409)
+    expect(await response.json()).toMatchObject({
+      message: expect.stringContaining("dernier Admin"),
+    })
+  })
+
+  test("sans `employee:delete` ou `account:delete` : 403 ; sans session : 401", async () => {
+    employees.delete.mockRejectedValue(new ForbiddenError("account:delete"))
+    expect(
+      (await DELETE_ONE(request("employee/e", { method: "DELETE" }), ctx("e")))
+        .status
+    ).toBe(403)
+
+    employees.delete.mockRejectedValue(new UnauthenticatedError())
+    expect(
+      (await DELETE_ONE(request("employee/e", { method: "DELETE" }), ctx("e")))
+        .status
+    ).toBe(401)
+  })
+})
+
+describe("DELETE /employees", () => {
+  test("supprime plusieurs employés : 200 avec { success, fail }", async () => {
+    const result = {
+      success: ["a"],
+      fail: [{ id: "b", reason: "Employé introuvable." }],
+    }
+    employees.deleteMany.mockResolvedValue(result)
+
+    const response = await DELETE(
+      request("employees", json("DELETE", JSON.stringify({ ids: ["a", "b"] })))
+    )
+
+    expect(employees.deleteMany).toHaveBeenCalledWith({ ids: ["a", "b"] })
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual(result)
+  })
+
+  test("tout refusé : toujours 200, le détail est dans `fail`", async () => {
+    employees.deleteMany.mockResolvedValue({
+      success: [],
+      fail: [{ id: "a", reason: "Employé introuvable." }],
+    })
+    const response = await DELETE(
+      request("employees", json("DELETE", JSON.stringify({ ids: ["a"] })))
+    )
+    expect(response.status).toBe(200)
+  })
+
+  test("une sélection invalide répond 400 ; un corps qui n'est pas un objet aussi, sans appeler le service", async () => {
+    employees.deleteMany.mockRejectedValue(
+      new ValidationError(z.number().safeParse("x").error!)
+    )
+    expect(
+      (
+        await DELETE(
+          request("employees", json("DELETE", JSON.stringify({ ids: [] })))
+        )
+      ).status
+    ).toBe(400)
+
+    employees.deleteMany.mockClear()
+    for (const invalid of ["pas du json", "[1]", ""]) {
+      const response = await DELETE(
+        request("employees", json("DELETE", invalid))
+      )
+      expect(response.status).toBe(400)
+    }
+    expect(employees.deleteMany).not.toHaveBeenCalled()
+  })
+
+  test("sans permission : 403 ; sans session : 401", async () => {
+    employees.deleteMany.mockRejectedValue(
+      new ForbiddenError("employee:delete")
+    )
+    expect(
+      (
+        await DELETE(
+          request("employees", json("DELETE", JSON.stringify({ ids: ["a"] })))
+        )
+      ).status
+    ).toBe(403)
+
+    employees.deleteMany.mockRejectedValue(new UnauthenticatedError())
+    expect(
+      (
+        await DELETE(
+          request("employees", json("DELETE", JSON.stringify({ ids: ["a"] })))
+        )
+      ).status
+    ).toBe(401)
   })
 })

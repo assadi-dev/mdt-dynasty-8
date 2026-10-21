@@ -4,6 +4,7 @@ import {
   EmployeeCollectionSchema,
   EmployeeGradesSchema,
   EmployeeSchema,
+  ManyEmployeesResultSchema,
   type ChangeRoleDto,
   type CreateEmployeeDto,
   type ListEmployeesDto,
@@ -78,4 +79,26 @@ export const changeEmployeeRoleApi = async (
   })
   if (!response.ok) throw await readHttpError(response)
   return EmployeeSchema.parse(await response.json())
+}
+
+// Supprime un employé (son compte de connexion, puis sa fiche). L'API répond sans corps (204) ou
+// lève : 404 (introuvable), 409 (sa propre fiche, le dernier Admin), 403 (rang supérieur).
+export const removeEmployeeApi = async (id: string): Promise<void> => {
+  const response = await fetch(`${ITEM_URL}/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  })
+  if (!response.ok) throw await readHttpError(response)
+}
+
+// Supprime plusieurs employés, résultat employé par employé : `success` liste les ids supprimés,
+// `fail` les autres avec leur raison. Un échec partiel ne lève pas ; seule une demande refusée
+// (permission, sélection vide) lève.
+export const removeEmployeesApi = async (ids: string[]) => {
+  const response = await fetch(COLLECTION_URL, {
+    method: "DELETE",
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ ids }),
+  })
+  if (!response.ok) throw await readHttpError(response)
+  return ManyEmployeesResultSchema.parse(await response.json())
 }

@@ -6,7 +6,8 @@ import { DataTableAction } from "@/components/shared/DataTable/data-table-row-ac
 import { EMPLOYEE } from "@/constants/employee"
 import type { Employee } from "@/features/employees/dto/schema"
 
-// Action de ligne « Supprimer » : ouvrira la fenêtre de confirmation.
+// Action de ligne « Supprimer » : ouvre la fenêtre de confirmation (`useDeleteEmployeesModal`), la
+// même que celle de l'action groupée.
 export function DeleteEmployeeAction({
   employee,
   onRequest,

@@ -261,6 +261,32 @@ export const editEmployeeSchema = z.object({
 export type EditEmployeeDto = z.input<typeof editEmployeeSchema>
 export type EditEmployee = z.infer<typeof editEmployeeSchema>
 
+// Action sur plusieurs employés (suppression), employé par employé : les ids traités, et pour chaque
+// échec son id et sa raison (un message écrit pour l'utilisateur).
+export const ManyEmployeesResultSchema = z.object({
+  success: z.array(z.string()),
+  fail: z.array(z.object({ id: z.string(), reason: z.string() })),
+})
+
+export type ManyEmployeesResult = z.infer<typeof ManyEmployeesResultSchema>
+
+// Une suppression multiple vise de 1 à `DELETE_MANY_EMPLOYEES_MAX` employés, chacun une fois : un
+// identifiant coché deux fois ne compte qu'une fois.
+export const DELETE_MANY_EMPLOYEES_MAX = 100
+
+export const deleteManyEmployeesSchema = z.object({
+  ids: z
+    .array(employeeIdSchema)
+    .min(1, "Sélectionnez au moins un employé.")
+    .max(
+      DELETE_MANY_EMPLOYEES_MAX,
+      `Pas plus de ${DELETE_MANY_EMPLOYEES_MAX} employés à la fois.`
+    )
+    .transform((ids) => [...new Set(ids)]),
+})
+
+export type DeleteManyEmployeesDto = z.input<typeof deleteManyEmployeesSchema>
+
 export const changeRoleSchema = z.object({ roleId: roleIdSchema })
 
 export type ChangeRoleDto = z.input<typeof changeRoleSchema>

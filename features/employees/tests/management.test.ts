@@ -854,6 +854,157 @@ describe("delete", () => {
   })
 })
 
+describe("deleteMany", () => {
+  // Une fiche par id, avec son propre compte : `user-<id>`.
+  const rowFor = (id: string, role: Role | null = agent): EmployeeRow => ({
+    employee: { ...employee, id },
+    account: accountOf(role, `user-${id}`),
+  })
+  const serve = (rows: Record<string, EmployeeRow>) =>
+    read.findById.mockImplementation(async (id) => rows[id] ?? null)
+
+  test("exige employee:delete ET account:delete : sans la seconde, rien n'est lu ni supprimé", async () => {
+    actAs({ ...manager, permissions: ["employee:delete"] })
+    await expect(
+      EmployeesServicesImpl.deleteMany({ ids: ["a"] })
+    ).rejects.toMatchObject({ permission: "account:delete" })
+    expect(read.findById).not.toHaveBeenCalled()
+    expect(adapter.deleteUser).not.toHaveBeenCalled()
+  })
+
+  test("ValidationError pour une sélection vide, trop grande ou mal formée : rien n'est supprimé", async () => {
+    for (const dto of [
+      { ids: [] },
+      { ids: ["a", " "] },
+      { ids: Array.from({ length: 101 }, (_, i) => `e${i}`) },
+      {},
+    ]) {
+      await expect(
+        EmployeesServicesImpl.deleteMany(dto as never)
+      ).rejects.toBeInstanceOf(ValidationError)
+    }
+    expect(adapter.deleteUser).not.toHaveBeenCalled()
+    expect(write.archive).not.toHaveBeenCalled()
+  })
+
+  test("supprime chaque employé (compte puis fiche) et rend les ids traités dans l'ordre demandé", async () => {
+    serve({ a: rowFor("a"), b: rowFor("b"), c: rowFor("c") })
+    const result = await EmployeesServicesImpl.deleteMany({
+      ids: ["c", "a", "b"],
+    })
+
+    expect(result).toEqual({ success: ["c", "a", "b"], fail: [] })
+    expect(adapter.deleteUser.mock.calls.map(([id]) => id)).toEqual([
+      "user-c",
+      "user-a",
+      "user-b",
+    ])
+    expect(write.archive.mock.calls.map(([id]) => id)).toEqual(["c", "a", "b"])
+  })
+
+  test("un identifiant répété ne compte qu'une fois", async () => {
+    serve({ a: rowFor("a") })
+    const result = await EmployeesServicesImpl.deleteMany({
+      ids: ["a", "a", " a "],
+    })
+    expect(result).toEqual({ success: ["a"], fail: [] })
+    expect(adapter.deleteUser).toHaveBeenCalledTimes(1)
+  })
+
+  test("un employé refusé ne bloque pas les autres : sa raison est dans `fail`", async () => {
+    serve({
+      a: rowFor("a"),
+      // Rang supérieur ou égal au sien (Manager) : refusé.
+      b: rowFor("b", manager),
+      // Sa propre fiche.
+      me: {
+        employee: { ...employee, id: "me" },
+        account: accountOf(agent, "actor-id"),
+      },
+      d: rowFor("d"),
+    })
+    actAs(manager, "actor-id")
+
+    const result = await EmployeesServicesImpl.deleteMany({
+      ids: ["a", "b", "inconnu", "me", "d"],
+    })
+
+    expect(result.success).toEqual(["a", "d"])
+    expect(result.fail).toEqual([
+      {
+        id: "b",
+        reason: "Vous ne gérez que les membres de rang inférieur au vôtre.",
+      },
+      { id: "inconnu", reason: "Employé introuvable." },
+      {
+        id: "me",
+        reason:
+          "Cette action ne vise pas votre propre compte : utilisez « Mon profil ».",
+      },
+    ])
+    // Seuls a et d ont perdu leur compte et leur fiche.
+    expect(adapter.deleteUser.mock.calls.map(([id]) => id)).toEqual([
+      "user-a",
+      "user-d",
+    ])
+    expect(write.archive.mock.calls.map(([id]) => id)).toEqual(["a", "d"])
+  })
+
+  test("rien de supprimé : réponse normale, tout est dans `fail` (pas d'erreur levée)", async () => {
+    serve({})
+    const result = await EmployeesServicesImpl.deleteMany({ ids: ["x", "y"] })
+    expect(result).toEqual({
+      success: [],
+      fail: [
+        { id: "x", reason: "Employé introuvable." },
+        { id: "y", reason: "Employé introuvable." },
+      ],
+    })
+  })
+
+  test("le dernier Admin est protégé, même au milieu d'une sélection : le décompte voit les suppressions faites", async () => {
+    actAs(admin)
+    serve({ a1: rowFor("a1", admin), a2: rowFor("a2", admin) })
+    // Deux Admin au départ : le premier part, il n'en reste qu'un, le second est refusé.
+    read.countAccountsByRoleId.mockResolvedValueOnce(2).mockResolvedValueOnce(1)
+
+    const result = await EmployeesServicesImpl.deleteMany({
+      ids: ["a1", "a2"],
+    })
+
+    expect(result.success).toEqual(["a1"])
+    expect(result.fail).toEqual([
+      {
+        id: "a2",
+        reason:
+          "C'est le dernier Admin : il ne peut être ni supprimé ni rétrogradé.",
+      },
+    ])
+    expect(adapter.deleteUser).toHaveBeenCalledTimes(1)
+  })
+
+  test("une panne sur un employé : raison générique (aucun détail technique), les autres continuent", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {})
+    serve({ a: rowFor("a"), b: rowFor("b"), c: rowFor("c") })
+    adapter.deleteUser.mockRejectedValueOnce(
+      new Error("Better Auth injoignable")
+    )
+
+    const result = await EmployeesServicesImpl.deleteMany({
+      ids: ["a", "b", "c"],
+    })
+
+    expect(result.success).toEqual(["b", "c"])
+    expect(result.fail).toEqual([
+      { id: "a", reason: "La suppression a échoué." },
+    ])
+    // La fiche de l'employé en panne n'a pas été archivée : on peut rejouer.
+    expect(write.archive.mock.calls.map(([id]) => id)).toEqual(["b", "c"])
+    expect(log).toHaveBeenCalled()
+    log.mockRestore()
+  })
+})
+
 describe("changePassword", () => {
   test("exige account:reset-password", async () => {
     accounts.requirePermission.mockRejectedValue(
