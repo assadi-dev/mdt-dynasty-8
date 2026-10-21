@@ -53,6 +53,9 @@ const client = {
   phone: "555-0142",
   gender: "male",
   isDead: false,
+  // Provisoires : à 0 tant que `sale-locations` et `storage/` ne comptent rien (`clientFactory`).
+  contractCount: 0,
+  documentCount: 0,
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,
 }
@@ -121,6 +124,18 @@ describe("getById", () => {
     read.findById.mockResolvedValue(row)
     expect(await ClientsServicesImpl.getById("client-id")).toEqual(client)
     expect(read.findById).toHaveBeenCalledWith("client-id")
+  })
+
+  test("les compteurs de contrats et de documents sont à 0 en attendant `sale-locations` et `storage/` (provisoire)", async () => {
+    read.findById.mockResolvedValue(row)
+    expect(await ClientsServicesImpl.getById("client-id")).toMatchObject({
+      contractCount: 0,
+      documentCount: 0,
+    })
+
+    read.findPage.mockResolvedValue({ rows: [row], total: 1, totalPage: 1 })
+    const page = await ClientsServicesImpl.collections()
+    expect(page.items[0]).toMatchObject({ contractCount: 0, documentCount: 0 })
   })
 
   test("un téléphone absent en base revient vide, jamais null", async () => {

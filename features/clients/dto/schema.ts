@@ -35,10 +35,11 @@ export const ClientSchema = z.object({
   isDead: z.boolean(),
   // Nombre de contrats (ventes et locations) du client, affiché sur sa carte. Facultatif : il
   // viendra de la feature `sale-locations`, qui n'existe pas encore ; absent, la carte n'en parle pas.
+  // En attendant, le service le renvoie à 0 (`clientFactory`, provisoire).
   contractCount: z.number().int().nonnegative().optional(),
   // Nombre de documents du client, affiché sur sa carte. Facultatif comme `contractCount` : il
   // viendra de la feature `storage/`, qui n'a pas encore de lien avec les clients ; absent, la
-  // carte n'en parle pas.
+  // carte n'en parle pas. Le service le renvoie à 0 en attendant (`clientFactory`, provisoire).
   documentCount: z.number().int().nonnegative().optional(),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),
