@@ -11,8 +11,9 @@ export function slugify(value: string) {
     .replace(/^-+|-+$/g, "")
 }
 
-// La partie avant `@` de l'email proposé à un employé : `prenom.nom`. Vide si le prénom ou le nom
-// ne donne rien. Lue par `toEmployeeEmail`.
+// L'identifiant proposé à un employé, la partie avant `@` : `prenom.nom`. Vide si le prénom ou le
+// nom ne donne rien. Le formulaire d'ajout le pré-remplit pendant la saisie du nom ; le service le
+// prend quand l'identifiant manque.
 export function toEmployeeLogin({
   firstName,
   lastName,
@@ -25,14 +26,8 @@ export function toEmployeeLogin({
   return first && last ? `${first}.${last}` : ""
 }
 
-// L'email de connexion **proposé** à un employé : `prenom.nom@<ACCOUNT_EMAIL_DOMAIN>`. Une
-// suggestion, pas une règle : l'utilisateur saisit l'email qu'il veut, seul son format est vérifié
-// (`createEmployeeSchema`). Vide si le prénom ou le nom ne donne rien. Le formulaire d'ajout le
-// pré-remplit pendant la saisie du nom ; le service le prend quand l'email manque.
-export function toEmployeeEmail(person: {
-  firstName: string
-  lastName: string
-}) {
-  const login = toEmployeeLogin(person)
-  return login ? `${login}@${ACCOUNT_EMAIL_DOMAIN}` : ""
+// L'email de connexion d'un employé : son identifiant, au domaine verrouillé de l'agence
+// (`<login>@<ACCOUNT_EMAIL_DOMAIN>`).
+export function toEmployeeEmail(login: string) {
+  return `${login}@${ACCOUNT_EMAIL_DOMAIN}`
 }

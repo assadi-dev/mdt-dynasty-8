@@ -566,7 +566,7 @@ describe("create", () => {
     })
   })
 
-  test("l'email se déduit du nom (prenom.nom@domaine, sans accent, en minuscules) ; un email donné prime", async () => {
+  test("l'email est `identifiant@domaine` : l'identifiant se déduit du nom (sans accent, en minuscules) ; un identifiant donné prime", async () => {
     await EmployeesServicesImpl.create({
       ...validCreate,
       firstName: "Élodie-Anne",
@@ -579,7 +579,7 @@ describe("create", () => {
 
     await EmployeesServicesImpl.create({
       ...validCreate,
-      email: "  M.Dupont@Dynasty8.us ",
+      login: "  M.Dupont ",
     })
     expect(adapter.createUser).toHaveBeenLastCalledWith(
       expect.objectContaining({ email: "m.dupont@dynasty8.us" }),
@@ -587,7 +587,7 @@ describe("create", () => {
     )
   })
 
-  test("BadRequest quand le nom ne donne aucun email", async () => {
+  test("BadRequest quand le nom ne donne aucun identifiant", async () => {
     await expect(
       EmployeesServicesImpl.create({
         ...validCreate,

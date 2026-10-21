@@ -12,7 +12,7 @@ import {
   type CreateEmployee,
   type CreateEmployeeDto,
 } from "@/features/employees/dto/schema"
-import { toEmployeeEmail } from "@/lib/employee-login"
+import { toEmployeeLogin } from "@/lib/employee-login"
 import { generatePassword } from "@/lib/generate-password"
 import { toast } from "@/lib/toaster"
 
@@ -22,15 +22,15 @@ import { useEmployeeMutation } from "./use-employee-mutation"
 // valide que ceux de l'étape affichée.
 export const EMPLOYEE_FORM_STEPS = [
   ["lastName", "firstName", "roleId", "gender", "phone", "iban"],
-  ["email", "password"],
+  ["login", "password"],
 ] as const satisfies readonly (readonly FieldPath<CreateEmployeeDto>[])[]
 
 const LAST_STEP = EMPLOYEE_FORM_STEPS.length - 1
 
 // Le formulaire « Ajouter un employé », en deux étapes : la fiche, puis le compte de connexion. Le
 // schéma est celui de la feature (une seule source de vérité avec l'API).
-//  - l'email est pré-rempli avec le nom (`prenom.nom@<domaine>`) tant qu'il n'a pas été modifié
-//    à la main ;
+//  - l'identifiant (avant `@<domaine>`, domaine verrouillé) est pré-rempli avec le nom
+//    (`prenom.nom`) tant qu'il n'a pas été modifié à la main ;
 //  - le mot de passe est généré dans le navigateur, jamais choisi : on peut en tirer un autre et
 //    le copier, il part avec la fiche et n'est montré qu'ici.
 // Le toast part de la mutation ; la fenêtre ne se ferme qu'à la réussite (`onSuccess`).
@@ -48,7 +48,7 @@ export function useEmployeeForm({ onSuccess }: { onSuccess: () => void }) {
       roleId: "",
       phone: "",
       iban: "",
-      email: "",
+      login: "",
       password: initialPassword,
     },
   })
@@ -80,10 +80,10 @@ export function useEmployeeForm({ onSuccess }: { onSuccess: () => void }) {
         name: ["firstName", "lastName"],
         formState: { values: true },
         callback: ({ values }) => {
-          if (form.getFieldState("email").isDirty) return
+          if (form.getFieldState("login").isDirty) return
           form.setValue(
-            "email",
-            toEmployeeEmail({
+            "login",
+            toEmployeeLogin({
               firstName: values.firstName ?? "",
               lastName: values.lastName ?? "",
             })

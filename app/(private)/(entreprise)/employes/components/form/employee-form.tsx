@@ -42,14 +42,16 @@ const ICON_BUTTON =
 const STEP_INSET = 4
 
 const toUpperCase = (value: string) => value.toUpperCase()
-const toLowerCase = (value: string) => value.toLowerCase()
+// Le domaine est verrouillé : un email collé en entier ne garde que sa partie avant `@`.
+const toLogin = (value: string) => value.split("@")[0].toLowerCase()
 
 // Formulaire « Ajouter un employé » (maquette `s518m2`), en deux étapes repérées par des pastilles
 // sans libellé :
 //  1. la fiche : nom, prénom, grade (seulement ceux que l'utilisateur peut donner, `assignable`),
 //     genre (seul sur sa rangée, Homme ou Femme), téléphone, IBAN — pas de secteurs ;
-//  2. le compte de connexion, sans en-tête : email (pré-rempli, `prenom.nom@<domaine>`) et mot de
-//     passe, chacun sur sa rangée. Le formulaire ne s'envoie qu'à cette étape.
+//  2. le compte de connexion, sans en-tête : email — l'identifiant seul (pré-rempli, `prenom.nom`),
+//     le domaine `@<domaine>` verrouillé en suffixe — et mot de passe, chacun sur sa rangée. Le
+//     formulaire ne s'envoie qu'à cette étape.
 // « Suivant » valide l'étape avant d'avancer ; « Retour » revient sans rien perdre. Pas
 // d'« Annuler » : la croix de la fenêtre la ferme. Pendant l'envoi, la fenêtre ne se ferme pas
 // (`useModalLock`).
@@ -154,16 +156,22 @@ export function EmployeeForm({ onSuccess }: { onSuccess: () => void }) {
     <div className="flex flex-col gap-5">
       <InputField
         control={form.control}
-        name="email"
+        name="login"
         label={EMPLOYEE.form.email}
-        type="email"
         required
         autoComplete="off"
+        autoCapitalize="none"
         spellCheck={false}
-        placeholder={`prenom.nom@${ACCOUNT_EMAIL_DOMAIN}`}
+        placeholder={EMPLOYEE.form.loginPlaceholder}
         icon={<AtSignIcon className={FIELD_ICON} />}
-        transform={toLowerCase}
+        transform={toLogin}
+        suffix={
+          <span className="pointer-events-none rounded-sm bg-lux-cream/8 px-2.5 py-1 text-[13px] text-lux-muted select-none">
+            @{ACCOUNT_EMAIL_DOMAIN}
+          </span>
+        }
         {...LUX_FIELD}
+        className={`${LUX_FIELD.className} pr-32`}
       />
       <InputField
         control={form.control}

@@ -3,7 +3,6 @@ import { z } from "zod"
 import { listParam, paginatedSchema } from "@/core/params"
 import { createCollectionQuerySchema } from "@/features/paginations/dto/schema"
 import { RoleSummarySchema } from "@/features/roles/dto/schema"
-import { EMAIL_INVALID_MESSAGE } from "@/lib/email-policy"
 import {
   MIN_PASSWORD_LENGTH,
   PASSWORD_TOO_SHORT_MESSAGE,
@@ -84,10 +83,13 @@ export type NewEmployee = z.infer<typeof newEmployeeSchema>
 // Gestion des employés (pages Employés) : un employé a toujours un compte de connexion, créé et
 // supprimé avec lui (cf. `decisions/employes.md`).
 
-// Le compte d'un employé se connecte avec `<identifiant>@<ACCOUNT_EMAIL_DOMAIN>` (convention
-// `prenom.nom`, domaine dans `core/accounts.ts`).
+// Le compte d'un employé se connecte avec `<identifiant>@<ACCOUNT_EMAIL_DOMAIN>` : le domaine est
+// verrouillé (`core/accounts.ts`), seul l'identifiant se saisit (convention `prenom.nom`).
 export const EMPLOYEE_NAME_MAX_LENGTH = 60
-export const EMPLOYEE_EMAIL_MAX_LENGTH = 100
+export const EMPLOYEE_LOGIN_MAX_LENGTH = 40
+// Lettres minuscules et chiffres, séparés par un point, un tiret ou un tiret bas
+// (`marc.dupont`, `jean-marc.le-gall`) : jamais de `@`, d'espace ni de séparateur aux bords.
+const LOGIN_PATTERN = /^[a-z0-9]+(?:[._-][a-z0-9]+)*$/
 export const EMPLOYEE_SECTORS_MAX = 10
 export const EMPLOYEE_SECTOR_MAX_LENGTH = 50
 
@@ -199,8 +201,8 @@ const employeeFields = {
 
 // Création : la fiche et son compte de connexion, ensemble.
 //  - `roleId` : le grade, donc le rôle du compte ;
-//  - `email` : l'identifiant de connexion, en minuscules (format seul vérifié, comme les autres
-//    comptes) ; absent, il se déduit du nom : `prenom.nom@<ACCOUNT_EMAIL_DOMAIN>` ;
+//  - `login` : la partie avant `@<ACCOUNT_EMAIL_DOMAIN>`, en minuscules (le domaine est imposé) ;
+//    absent, il se déduit du nom (`prenom.nom`) ;
 //  - `password` : absent, un mot de passe temporaire est généré et rendu une seule fois.
 export const createEmployeeSchema = z.object({
   ...employeeFields,
@@ -208,13 +210,16 @@ export const createEmployeeSchema = z.object({
   iban: employeeFields.iban.default(""),
   sectors: employeeFields.sectors.default([]),
   roleId: roleIdSchema,
-  email: z
+  login: z
     .string()
     .trim()
     .toLowerCase()
-    .min(1, "Saisissez l'email.")
-    .max(EMPLOYEE_EMAIL_MAX_LENGTH, "Email trop long.")
-    .pipe(z.email(EMAIL_INVALID_MESSAGE))
+    .min(1, "Saisissez l'identifiant.")
+    .max(EMPLOYEE_LOGIN_MAX_LENGTH, "Identifiant trop long.")
+    .regex(
+      LOGIN_PATTERN,
+      "Identifiant invalide : lettres, chiffres, points et tirets seulement."
+    )
     .optional(),
   password: z
     .string()

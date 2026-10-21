@@ -17,7 +17,7 @@ import type { RoleRef } from "@/features/roles/entities/services"
 import { RolesServicesImpl } from "@/features/roles/services"
 import { auth } from "@/lib/auth"
 import { ForbiddenError, ValidationError } from "@/lib/errors"
-import { toEmployeeEmail } from "@/lib/employee-login"
+import { toEmployeeEmail, toEmployeeLogin } from "@/lib/employee-login"
 import { joinFullName } from "@/lib/full-name"
 import { generateTemporaryPassword } from "@/lib/temporary-password"
 
@@ -117,14 +117,20 @@ function updateFactory({
 
 // « Jean-Pierre Élodie » → « jean-pierre-elodie » : sans accent, en minuscules, les autres
 // caractères devenant des tirets.
-// Convention des comptes employés : `prenom.nom@<ACCOUNT_EMAIL_DOMAIN>`
-// (`lib/employee-login.ts`).
-function emailFactory(person: { firstName: string; lastName: string }) {
-  const email = toEmployeeEmail(person)
-  if (!email) {
-    throw new BadRequest("Impossible de déduire l'email du nom : saisissez-le.")
+// Convention des comptes employés : `prenom.nom@<ACCOUNT_EMAIL_DOMAIN>`, domaine verrouillé
+// (`lib/employee-login.ts`). L'identifiant saisi prime ; absent, il se déduit du nom.
+function emailFactory(data: {
+  login?: string
+  firstName: string
+  lastName: string
+}) {
+  const login = data.login ?? toEmployeeLogin(data)
+  if (!login) {
+    throw new BadRequest(
+      "Impossible de déduire l'identifiant du nom : saisissez-le."
+    )
   }
-  return email
+  return toEmployeeEmail(login)
 }
 
 // --- Droits ----------------------------------------------------------------------------------
@@ -380,7 +386,7 @@ export const EmployeesServicesImpl: EmployeesServices = {
     if (!role) throw new NotFound(ROLE_NOT_FOUND)
     assertCanAssign(actorRole, role)
 
-    const email = data.email ?? emailFactory(data)
+    const email = emailFactory(data)
     if (await EmployeesReadRepositoriesImpl.existsAccountByEmail(email)) {
       throw new Conflict(EMAIL_TAKEN)
     }

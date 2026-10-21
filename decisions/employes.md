@@ -143,18 +143,20 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
   IBAN (majuscules). Le formulaire est **en deux étapes**, repérées par des pastilles numérotées
   **sans libellé** (`EmployeeFormStepper`) : 1. la fiche (« Suivant » la valide), 2. le compte de
   connexion, **sans en-tête ni interrupteur** (un employé a toujours un compte), un champ par rangée :
-  **Email**, pré-rempli `prenom.nom@<ACCOUNT_EMAIL_DOMAIN>` pendant la saisie du nom tant qu'on ne le
-  modifie pas (`toEmployeeEmail`, `lib/employee-login.ts`, partagé avec le service ; domaine dans
-  `core/accounts.ts`, aussi lu par la page de connexion), format seul vérifié comme les autres
-  comptes ; et Mot de passe **généré dans le navigateur** (`lib/generate-password.ts`, Web Crypto,
+  **Email**, dont seul l'identifiant se saisit : le **domaine est verrouillé**, affiché en suffixe
+  `@<ACCOUNT_EMAIL_DOMAIN>` (`core/accounts.ts`). L'identifiant est pré-rempli `prenom.nom` pendant la
+  saisie du nom tant qu'on ne le modifie pas (`toEmployeeLogin`, `lib/employee-login.ts`, partagé
+  avec le service) ; minuscules, chiffres, `.` `-` `_` (40 caractères au plus), un email collé en
+  entier perd son domaine. Le service compose `identifiant@domaine` (`toEmployeeEmail`) ; et Mot de
+  passe **généré dans le navigateur** (`lib/generate-password.ts`, Web Crypto,
   12 caractères sans ambiguïté), en lecture seule, à
   régénérer ou copier ; il part avec la fiche et n'est montré qu'ici. Pas de bouton « Annuler » (la
   croix ferme la fenêtre) ; « Retour » à la 2e étape. Fenêtre de 600 px. **Le formulaire ne
   s'envoie qu'à la 2e étape, par « Ajouter l'employé »** : aucun bouton n'est `submit`, et « Suivant »
   et « Ajouter » sont deux éléments distincts (`key`). Corrigé le 21/10/2026 : React réutilisait le
   même `<button>` en passant son `type` à `submit` pendant la validation asynchrone de « Suivant », et
-  le clic finissait en envoi dès l'arrivée à l'étape 2. Le DTO de création reçoit `email` (et non plus
-  `login`, la partie avant `@`). Pas de secteurs ni de date
+  le clic finissait en envoi dès l'arrivée à l'étape 2. Le DTO de création reçoit `login`, la partie
+  avant `@` : rétabli le 22/10/2026 après un essai d'email libre (`email`), abandonné. Pas de secteurs ni de date
   de naissance. `GET /api/v1/employees/grades` rend pour chaque grade `assignable`, calculé par la
   même règle que la création (`canAssign`) ; `RolesServicesImpl.list` rend donc les rôles avec
   leurs permissions.

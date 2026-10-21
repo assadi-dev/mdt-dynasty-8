@@ -53,6 +53,8 @@ export const EMPLOYEE = {
       names: ["Fiche de l'employé", "Compte de connexion"],
     },
     email: "Email",
+    // L'identifiant seul : le domaine est affiché à côté, verrouillé.
+    loginPlaceholder: "prenom.nom",
     password: "Mot de passe",
     passwordHint: "Notez-le : il n'est montré qu'ici.",
     regeneratePassword: "Générer un autre mot de passe",

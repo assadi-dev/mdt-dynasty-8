@@ -212,24 +212,31 @@ describe("EmployeeForm — étape 2, le compte de connexion", () => {
     expect(button(PROFILE_STEP)).toBeEnabled()
   })
 
-  test("l'email est pré-rempli `prenom.nom@domaine`, jusqu'à ce qu'on le modifie", async () => {
+  test("le domaine est verrouillé : affiché à côté du champ, qui ne garde que l'identifiant", async () => {
+    renderForm()
+    await fillProfile()
+    await goToAccount()
+    expect(screen.getByText(`@${ACCOUNT_EMAIL_DOMAIN}`)).toBeInTheDocument()
+    // Un email collé en entier perd son domaine ; mis en minuscules à la saisie.
+    type(EMPLOYEE.form.email, "M.Dupont@Exemple.fr")
+    expect(field(EMPLOYEE.form.email)).toHaveValue("m.dupont")
+  })
+
+  test("l'identifiant est pré-rempli `prenom.nom`, jusqu'à ce qu'on le modifie", async () => {
     renderForm()
     await fillProfile({ firstName: "Jean Marc", lastName: "Le Gall" })
     await goToAccount()
-    expect(field(EMPLOYEE.form.email)).toHaveValue(
-      `jean-marc.le-gall@${ACCOUNT_EMAIL_DOMAIN}`
-    )
+    expect(field(EMPLOYEE.form.email)).toHaveValue("jean-marc.le-gall")
 
-    type(EMPLOYEE.form.email, "JM.Legall@Dynasty8.us")
-    // Mis en minuscules à la saisie.
-    expect(field(EMPLOYEE.form.email)).toHaveValue("jm.legall@dynasty8.us")
+    type(EMPLOYEE.form.email, "JM.Legall")
+    expect(field(EMPLOYEE.form.email)).toHaveValue("jm.legall")
 
-    // Retour à la fiche (la saisie reste), changement de nom : l'email modifié ne bouge plus.
+    // Retour à la fiche (la saisie reste), changement de nom : l'identifiant modifié ne bouge plus.
     await goBack()
     expect(field(EMPLOYEE.form.lastName)).toHaveValue("Le Gall")
     type(EMPLOYEE.form.lastName, "Dupont")
     await goToAccount()
-    expect(field(EMPLOYEE.form.email)).toHaveValue("jm.legall@dynasty8.us")
+    expect(field(EMPLOYEE.form.email)).toHaveValue("jm.legall")
   })
 
   test("arriver à l'étape 2 n'envoie rien : seul « Ajouter l'employé » envoie", async () => {
@@ -312,7 +319,7 @@ describe("EmployeeForm — étape 2, le compte de connexion", () => {
       gender: "male",
       phone: "555-0101",
       iban: "DUPONT",
-      email: `marc.dupont@${ACCOUNT_EMAIL_DOMAIN}`,
+      login: "marc.dupont",
       password: generated,
       birthDate: "",
       sectors: [],
@@ -323,27 +330,27 @@ describe("EmployeeForm — étape 2, le compte de connexion", () => {
     })
   })
 
-  test("l'email est libre : n'importe quelle adresse valide est envoyée telle quelle", async () => {
+  test("un identifiant modifié est envoyé tel quel (le service y ajoute le domaine)", async () => {
     createApi.mockResolvedValue({ employee: created, temporaryPassword: null })
     const { onSuccess } = renderForm()
     await fillProfile()
     await goToAccount()
-    type(EMPLOYEE.form.email, "marc.d@exemple.fr")
+    type(EMPLOYEE.form.email, "m.dupont")
     fireEvent.click(button(EMPLOYEE.button.submitCreate))
     await waitFor(() => expect(onSuccess).toHaveBeenCalled())
-    expect(createApi.mock.calls[0][0]).toMatchObject({
-      email: "marc.d@exemple.fr",
-    })
+    expect(createApi.mock.calls[0][0]).toMatchObject({ login: "m.dupont" })
   })
 
-  test("seul le format est vérifié : une adresse invalide bloque l'envoi", async () => {
+  test("un identifiant invalide bloque l'envoi", async () => {
     renderForm()
     await fillProfile()
     await goToAccount()
-    type(EMPLOYEE.form.email, "marc.dupont")
+    type(EMPLOYEE.form.email, "marc dupont")
     fireEvent.click(button(EMPLOYEE.button.submitCreate))
     expect(
-      await screen.findByText("Adresse email invalide.")
+      await screen.findByText(
+        "Identifiant invalide : lettres, chiffres, points et tirets seulement."
+      )
     ).toBeInTheDocument()
     expect(createApi).not.toHaveBeenCalled()
   })

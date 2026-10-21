@@ -92,7 +92,7 @@ describe("validateCreate", () => {
       iban: "",
       sectors: [],
     })
-    expect(result.data).not.toHaveProperty("email")
+    expect(result.data).not.toHaveProperty("login")
     expect(result.data).not.toHaveProperty("password")
   })
 
@@ -113,28 +113,33 @@ describe("validateCreate", () => {
     }
   })
 
-  test("l'email est mis en minuscules et sans espaces autour ; seul son format est vérifié", () => {
+  test("l'identifiant est mis en minuscules et sans espaces autour ; le domaine n'en fait pas partie", () => {
     expect(
       employeesValidator.validateCreate({
         ...validCreate,
-        email: "  Marc.Dupont@Dynasty8.us ",
-      }).data?.email
-    ).toBe("marc.dupont@dynasty8.us")
-    // Un autre domaine reste permis, comme pour les autres comptes.
-    expect(
-      employeesValidator.validateCreate({
-        ...validCreate,
-        email: "marc@exemple.fr",
-      }).success
-    ).toBe(true)
-    for (const [email, message] of [
-      ["  ", "Saisissez l'email."],
-      ["marc.dupont", "Adresse email invalide."],
-      ["marc dupont@dynasty8.us", "Adresse email invalide."],
+        login: "  Marc.Dupont ",
+      }).data?.login
+    ).toBe("marc.dupont")
+    for (const login of ["jean-marc.le-gall", "m_dupont2"]) {
+      expect(
+        employeesValidator.validateCreate({ ...validCreate, login }).success
+      ).toBe(true)
+    }
+    const INVALID =
+      "Identifiant invalide : lettres, chiffres, points et tirets seulement."
+    for (const [login, message] of [
+      ["  ", "Saisissez l'identifiant."],
+      // Le domaine est verrouillé : pas d'email complet, ni un autre domaine.
+      ["marc.dupont@dynasty8.us", INVALID],
+      ["marc@exemple.fr", INVALID],
+      ["marc dupont", INVALID],
+      [".marc", INVALID],
+      ["marc.", INVALID],
+      ["a".repeat(41), "Identifiant trop long."],
     ]) {
       const result = employeesValidator.validateCreate({
         ...validCreate,
-        email,
+        login,
       })
       expect(result.success).toBe(false)
       expect(result.error?.issues[0].message).toBe(message)
@@ -215,13 +220,13 @@ describe("validateUpdate", () => {
     )
   })
 
-  test("ne laisse passer ni le grade, ni le mot de passe, ni la photo, ni l'email", () => {
+  test("ne laisse passer ni le grade, ni le mot de passe, ni la photo, ni l'identifiant", () => {
     const result = employeesValidator.validateUpdate({
       phone: "555-0000",
       roleId: "admin",
       password: "motdepasse1",
       photoId: "media",
-      email: "x@dynasty8.us",
+      login: "x",
     })
     expect(result.data).toEqual({ phone: "555-0000" })
   })
