@@ -54,6 +54,7 @@ const created: Employee = {
   iban: "",
   sectors: [],
   photoId: null,
+  photoUrl: null,
   account: {
     id: "u1",
     email: "marc.dupont@dynasty8.us",

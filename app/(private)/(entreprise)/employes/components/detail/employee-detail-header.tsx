@@ -1,4 +1,7 @@
+"use client"
+
 import { BriefcaseBusinessIcon, XIcon } from "lucide-react"
+import { useState } from "react"
 
 import { EMPLOYEE } from "@/constants/employee"
 import type { Employee } from "@/features/employees/dto/schema"
@@ -21,8 +24,9 @@ export function EmployeeDetailClose({ onClose }: { onClose: () => void }) {
   )
 }
 
-// Le portrait (maquette `o1hT1q`) : la photo n'est pas encore servie par l'API, le monogramme en
-// tient lieu. Le dégradé foncit vers le bas pour que le nom et les pastilles restent lisibles.
+// Le portrait (maquette `o1hT1q`) : la photo de l'employé, centrée et recadrée pour remplir la zone
+// (`object-cover object-center`) ; sans photo, ou si elle ne se charge pas, le monogramme en tient
+// lieu. Le dégradé foncit vers le bas pour que le nom et les pastilles restent lisibles.
 export function EmployeeDetailHeader({
   employee,
   onClose,
@@ -31,15 +35,35 @@ export function EmployeeDetailHeader({
   onClose: () => void
 }) {
   const role = employee.account?.role
+  // L'adresse qui n'a pas pu se charger (signature périmée, fichier absent) : le monogramme revient.
+  // Une autre adresse (une nouvelle photo) retente.
+  const [failedUrl, setFailedUrl] = useState<string>()
+  const photoUrl =
+    employee.photoUrl && employee.photoUrl !== failedUrl
+      ? employee.photoUrl
+      : null
 
   return (
     <header className="relative flex h-60 flex-col justify-between overflow-hidden bg-lux-gold/12">
-      <span
-        aria-hidden="true"
-        className="absolute inset-0 grid place-items-center pb-12 text-[96px] font-bold text-lux-gold/30"
-      >
-        {toInitials(employee)}
-      </span>
+      {photoUrl ? (
+        // Image du navigateur (adresse signée) : `next/image` n'a rien à optimiser ici.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          key={photoUrl}
+          src={photoUrl}
+          alt=""
+          draggable={false}
+          onError={() => setFailedUrl(photoUrl)}
+          className="absolute inset-0 size-full object-cover object-center"
+        />
+      ) : (
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 grid place-items-center pb-12 text-[96px] font-bold text-lux-gold/30"
+        >
+          {toInitials(employee)}
+        </span>
+      )}
       <div
         aria-hidden="true"
         className="absolute inset-0 bg-linear-to-b from-lux-ink/20 via-transparent via-35% to-lux-surface-1/85"

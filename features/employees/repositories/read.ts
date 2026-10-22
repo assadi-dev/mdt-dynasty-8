@@ -6,10 +6,11 @@ import {
   employeeSectors,
   employeeSuspensions,
   employees,
+  medias,
   roles,
   user,
 } from "@/db/schemas"
-import type { RolesSqlInfer, UserSqlInfer } from "@/db/schemas"
+import type { MediasSqlInfer, RolesSqlInfer, UserSqlInfer } from "@/db/schemas"
 import type { EmployeesSqlInfer } from "@/db/schemas"
 import type { CollectionConfig } from "@/features/paginations/entities/services"
 import { PaginationsServicesImpl } from "@/features/paginations/services"
@@ -64,24 +65,31 @@ const EMPLOYEES_COLLECTION = {
   },
 } satisfies CollectionConfig<ListEmployeesQuery>
 
-// La fiche, son compte et le rôle de celui-ci : un employé sans compte (ou un compte sans rôle)
-// revient avec `null` à la place.
+// La fiche, son compte, le rôle de celui-ci et le fichier de la photo : un employé sans compte (ou un
+// compte sans rôle, ou une fiche sans photo) revient avec `null` à la place. Un média supprimé en
+// douce n'est pas la photo de personne.
 function selectEmployees() {
   return db
-    .select({ employee: employees, account: user, role: roles })
+    .select({ employee: employees, account: user, role: roles, media: medias })
     .from(employees)
     .leftJoin(user, eq(employees.userId, user.id))
     .leftJoin(roles, eq(user.roleId, roles.id))
+    .leftJoin(
+      medias,
+      and(eq(employees.photoId, medias.id), isNull(medias.deletedAt))
+    )
 }
 
 function rowFactory(raw: {
   employee: EmployeesSqlInfer
   account: UserSqlInfer | null
   role: RolesSqlInfer | null
+  media: MediasSqlInfer | null
 }): EmployeeRow {
-  const { employee, account, role } = raw
+  const { employee, account, role, media } = raw
   return {
     employee,
+    photoKey: media?.key ?? null,
     account: account && {
       id: account.id,
       email: account.email,

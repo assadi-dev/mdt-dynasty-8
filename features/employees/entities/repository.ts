@@ -35,6 +35,9 @@ export type EmployeeAccountRow = {
 export type EmployeeRow = {
   employee: EmployeesSqlInfer
   account: EmployeeAccountRow | null
+  // La clé du fichier de la photo dans le stockage (`medias.key`), null sans photo : le service la
+  // signe, le repository ne parle pas au stockage.
+  photoKey: string | null
 }
 
 // Les fiches supprimées (suppression douce) ne sont jamais renvoyées.

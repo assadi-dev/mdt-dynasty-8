@@ -24,7 +24,12 @@ Modèle, repositories et services de gestion (créer, modifier, supprimer, mot d
 - **Secteurs** : plusieurs par employé, table `employee_sectors` (`employeeId`, `sector`,
   clé primaire composée). Libellé libre pour l'instant : le catalogue n'est pas défini.
 - **Photo** : un fichier de la table unique `medias` (cf. `medias.md`), liée par
-  `employees.photoId` → `medias.id` (FK `set null`). Pas encore branchée à l'upload.
+  `employees.photoId` → `medias.id` (FK `set null`). Pas encore branchée à l'upload. **Servie par
+  `Employee.photoUrl`** (22/10/2026) : le repository de lecture joint `medias` (un média supprimé en
+  douce ne compte pas) et rend la clé (`EmployeeRow.photoKey`) ; le service la signe en lecture
+  (`StorageServicesImpl.presign`, `download`, `EMPLOYEE_PHOTO_URL_EXPIRES` = 1 h, un calcul local), dans
+  la liste comme dans la fiche. `null` sans photo, ou si la signature échoue (l'erreur est journalisée,
+  l'employé s'affiche sans photo plutôt que de faire échouer la liste).
 - **Pas de matricule** : la fiche n'en porte pas (colonne et séquence retirées par la
   migration `0003`). L'IBAN prend sa place dans « Mon profil » (tuile et champ verrouillé).
 - **Nom** : la fiche (`firstName`, `lastName`) fait foi ; `user.name` (le nom de la session
@@ -260,16 +265,18 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
   partiel) ; la sélection se vide à la réussite. Pas le choix « Archiver le compte / Bloquer
   seulement » de la maquette (overlay `Z8pae`, 520 px) : le compte est toujours supprimé, bloquer
   c'est « Suspendre ».
-  Restent : brancher mot de passe et suspendre (routes, fenêtres, mutations), photo, la photo dans
-  l'avatar (adresse signée) et la restauration d'une fiche archivée.
+  Restent : brancher mot de passe et suspendre (routes, fenêtres, mutations), le changement de photo,
+  la photo dans l'avatar du tableau (`photoUrl` est déjà dans la liste ; le panneau l'affiche) et la
+  restauration d'une fiche archivée.
   **Panneau de détail** (22/10/2026, maquette `RbeMX`, 360 px) : il s'ouvre au clic sur **l'avatar et
   le nom** d'une ligne (un bouton dans la cellule « Employé », pas la ligne entière : la case, le menu
-  « ⋮ » et le reste de la ligne restent inertes), à droite du tableau ; sous `lg` (64 rem) il passe
+  « ⋮ » et le reste de la ligne restent inertes), à droite du tableau à partir de `sm` (40 rem) ; en vue mobile, sous `sm`, il passe
   au-dessus. L'employé affiché est dans l'URL, `?employee=<id>` (nuqs, `useEmployeePanel`) : un lien,
   un rechargement ou le bouton retour le rouvrent, et changer de page ou de filtre ne le ferme pas. La
   fiche se lit par `GET /api/v1/employee/[id]` (`useFetchEmployee`, clé `EMPLOYEES.detail(id)`, que
-  « Modifier » invalide), avec la ligne de la liste en attendant. Contenu : portrait (le monogramme,
-  la photo n'étant pas servie), nom « Prénom Nom », pastilles grade et genre, COORDONNÉES (téléphone et
+  « Modifier » invalide), avec la ligne de la liste en attendant. Contenu : portrait (la photo, centrée
+  et recadrée pour remplir la zone, `object-cover object-center` ; le monogramme sans photo ou si elle
+  ne se charge pas), nom « Prénom Nom », pastilles grade et genre, COORDONNÉES (téléphone et
   IBAN, chacun avec un bouton copier et un toast), COMPTE DE CONNEXION (identifiant, pastille
   Actif / Suspendu, rappel « le grade est le rôle du compte »), puis « Modifier la fiche »
   (`employee:update`, la même fenêtre que le menu de ligne) et « Supprimer l'employé » (`employee:delete`
@@ -279,7 +286,7 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
   La ligne affichée a un fond et un contour or, son nom passe en `lux-gold-soft` (`activeRowId` du
   `DataTable`, en CSS : la cellule ne dépend pas de l'employé affiché, sinon TanStack remonterait les
   cellules à chaque ouverture et le focus se perdrait). **Animation** (Motion) : le panneau entre et
-  sort en changeant de **largeur** (384 px, 24 de marge comprise ; de hauteur sous `lg`) avec un fondu,
+  sort en changeant de **largeur** (384 px, 24 de marge comprise ; de hauteur sous `sm`) avec un fondu,
   sous `AnimatePresence` ; le tableau, en `flex-1`, s'élargit et se rétrécit avec lui, image par image.
   Le contenu garde sa largeur pendant la transition (rogné, il ne reflue pas) ; sous « réduire les
   animations », la taille change d'un coup et seul le fondu reste. Une fois sorti, le panneau garde la
@@ -313,8 +320,8 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
   son titulaire seulement, en lecture seule : le rendre modifiable par l'employé reste à décider.
 - **Secteurs** : catalogue à définir (liste fixe dans le code, comme les permissions ?).
 - **Photo** : `updatePhoto` attend un média déjà envoyé (`POST /api/v1/upload/pictures`) ; sa propre
-  photo exige aussi `employee:update-photo`. Le recadrage 3:4 et l'adresse signée à la lecture
-  (`storage.presign`) restent à faire côté liste et pages.
+  photo exige aussi `employee:update-photo`. Le recadrage 3:4 reste à faire ; l'adresse signée à la
+  lecture est faite (`photoUrl`), le panneau de détail l'affiche, l'avatar du tableau pas encore.
 - **Trombinoscope** : une fiche sans compte (donnée ancienne) n'a pas de grade ni de rang : à placer
   en fin de liste (jointure `employees` → `user` → `roles`, ouverte à gauche).
 - Un compte sans fiche fait répondre « fiche introuvable » à « Mon profil » : possible seulement

@@ -19,6 +19,7 @@ import {
   SYSTEM_ONLY_PERMISSIONS,
 } from "@/features/roles/entities/permissions"
 import { RolesServicesImpl } from "@/features/roles/services"
+import { StorageServicesImpl } from "@/features/storage/services"
 import { ForbiddenError, ValidationError } from "@/lib/errors"
 
 import type { EmployeeRow } from "../entities/repository"
@@ -51,6 +52,10 @@ vi.mock("@/features/accounts/services", () => ({
 }))
 vi.mock("@/features/medias/services", () => ({
   MediasServicesImpl: { getById: vi.fn(), deleteWithFileByKey: vi.fn() },
+}))
+// Le stockage : le service lui demande l'adresse signée de la photo (aucun appel réel à S3).
+vi.mock("@/features/storage/services", () => ({
+  StorageServicesImpl: { presign: vi.fn() },
 }))
 vi.mock("../repositories/read", () => ({
   EmployeesReadRepositoriesImpl: {
@@ -98,6 +103,7 @@ vi.mock("@/features/roles/services", async (importOriginal) => {
 
 const accounts = vi.mocked(AccountsServicesImpl)
 const medias = vi.mocked(MediasServicesImpl)
+const storage = vi.mocked(StorageServicesImpl)
 const roles = vi.mocked(RolesServicesImpl)
 const read = vi.mocked(EmployeesReadRepositoriesImpl)
 const write = vi.mocked(EmployeesWriteRepositoriesImpl)
@@ -220,7 +226,11 @@ function rowOf(
   role: Role | null = agent,
   overrides: Partial<EmployeesSqlInfer> = {}
 ): EmployeeRow {
-  return { employee: { ...employee, ...overrides }, account: accountOf(role) }
+  return {
+    employee: { ...employee, ...overrides },
+    photoKey: null,
+    account: accountOf(role),
+  }
 }
 
 const validCreate = {
@@ -266,6 +276,7 @@ describe("statut du compte (suspended)", () => {
   ])("%s → suspended = %s", async (_, ban, expected) => {
     read.findById.mockResolvedValue({
       employee,
+      photoKey: null,
       account: accountOf(agent, "user-1", ban),
     })
     const result = await EmployeesServicesImpl.getById("employee-id")
@@ -273,6 +284,76 @@ describe("statut du compte (suspended)", () => {
     // Le détail du blocage (`banned`, `banExpires`) ne sort pas du service.
     expect(result.account).not.toHaveProperty("banned")
     expect(result.account).not.toHaveProperty("banExpires")
+  })
+})
+
+describe("photo (adresse signée)", () => {
+  const SIGNED = "https://stockage.test/photos/1.jpg?signature=abc"
+
+  beforeEach(() => {
+    storage.presign.mockResolvedValue({
+      key: "photos/1.jpg",
+      method: "GET",
+      url: SIGNED,
+      headers: {},
+      expiresAt: new Date(Date.now() + 3600_000),
+    })
+  })
+
+  test("avec une photo : l'adresse est signée en lecture, une heure", async () => {
+    read.findById.mockResolvedValue({
+      ...rowOf(),
+      photoKey: "photos/1.jpg",
+    })
+    const result = await EmployeesServicesImpl.getById("employee-id")
+    expect(result.photoUrl).toBe(SIGNED)
+    expect(storage.presign).toHaveBeenCalledWith({
+      key: "photos/1.jpg",
+      operation: "download",
+      expiresIn: 3600,
+    })
+  })
+
+  test("sans photo : pas d'adresse, le stockage n'est pas sollicité", async () => {
+    const result = await EmployeesServicesImpl.getById("employee-id")
+    expect(result.photoUrl).toBeNull()
+    expect(storage.presign).not.toHaveBeenCalled()
+  })
+
+  test("une signature qui échoue : l'employé s'affiche sans photo, l'erreur est journalisée", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {})
+    storage.presign.mockRejectedValue(new Error("S3 mal configuré"))
+    read.findById.mockResolvedValue({
+      ...rowOf(),
+      photoKey: "photos/1.jpg",
+    })
+
+    const result = await EmployeesServicesImpl.getById("employee-id")
+
+    expect(result.photoUrl).toBeNull()
+    expect(result.id).toBe("employee-id")
+    expect(log).toHaveBeenCalled()
+    log.mockRestore()
+  })
+
+  test("la liste signe la photo de chaque employé qui en a une", async () => {
+    read.findPage.mockResolvedValue({
+      rows: [
+        { ...rowOf(), photoKey: "photos/1.jpg" },
+        {
+          ...rowOf(agent, { id: "no-photo" }),
+          photoKey: null,
+        },
+      ],
+      total: 2,
+      totalPage: 1,
+    })
+    read.findSectorsByEmployeeIds.mockResolvedValue({})
+
+    const { items } = await EmployeesServicesImpl.collections()
+
+    expect(items.map(({ photoUrl }) => photoUrl)).toEqual([SIGNED, null])
+    expect(storage.presign).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -389,6 +470,7 @@ describe("getById et collections", () => {
       iban: "068NOF",
       sectors: ["San Andreas"],
       photoId: null,
+      photoUrl: null,
       account: {
         id: "user-1",
         email: "dominic.weston@dynasty8.us",
@@ -427,6 +509,7 @@ describe("getById et collections", () => {
         rowOf(agent),
         {
           employee: { ...employee, id: "other-id", userId: null },
+          photoKey: null,
           account: null,
         },
       ],
@@ -731,7 +814,7 @@ describe("update", () => {
   })
 
   test("un employé sans compte n'a pas de rang : la permission suffit", async () => {
-    read.findById.mockResolvedValue({ employee, account: null })
+    read.findById.mockResolvedValue({ employee, photoKey: null, account: null })
     await EmployeesServicesImpl.update("employee-id", { phone: "555-0000" })
     expect(write.update).toHaveBeenCalledTimes(1)
     expect(adapter.updateUser).not.toHaveBeenCalled()
@@ -853,7 +936,7 @@ describe("delete", () => {
     )
     expect(adapter.deleteUser).toHaveBeenCalledTimes(1)
 
-    read.findById.mockResolvedValue({ employee, account: null })
+    read.findById.mockResolvedValue({ employee, photoKey: null, account: null })
     await EmployeesServicesImpl.delete("employee-id")
     expect(adapter.deleteUser).toHaveBeenCalledTimes(1)
     expect(write.archive).toHaveBeenCalledTimes(2)
@@ -864,6 +947,7 @@ describe("deleteMany", () => {
   // Une fiche par id, avec son propre compte : `user-<id>`.
   const rowFor = (id: string, role: Role | null = agent): EmployeeRow => ({
     employee: { ...employee, id },
+    photoKey: null,
     account: accountOf(role, `user-${id}`),
   })
   const serve = (rows: Record<string, EmployeeRow>) =>
@@ -925,6 +1009,7 @@ describe("deleteMany", () => {
       // Sa propre fiche.
       me: {
         employee: { ...employee, id: "me" },
+        photoKey: null,
         account: accountOf(agent, "actor-id"),
       },
       d: rowFor("d"),
@@ -1031,7 +1116,7 @@ describe("changePassword", () => {
       EmployeesServicesImpl.changePassword("employee-id")
     ).rejects.toBeInstanceOf(NotFound)
 
-    read.findById.mockResolvedValue({ employee, account: null })
+    read.findById.mockResolvedValue({ employee, photoKey: null, account: null })
     await expect(
       EmployeesServicesImpl.changePassword("employee-id")
     ).rejects.toBeInstanceOf(Conflict)
@@ -1219,7 +1304,7 @@ describe("changeRole", () => {
   })
 
   test("Conflict pour une fiche sans compte, ou pour son propre grade", async () => {
-    read.findById.mockResolvedValue({ employee, account: null })
+    read.findById.mockResolvedValue({ employee, photoKey: null, account: null })
     await expect(
       EmployeesServicesImpl.changeRole("employee-id", { roleId: "agent" })
     ).rejects.toBeInstanceOf(Conflict)
@@ -1301,6 +1386,7 @@ describe("suspension", () => {
     ban = { banned: false, banExpires: null as Date | null }
   ): EmployeeRow => ({
     employee: { ...employee, id },
+    photoKey: null,
     account: accountOf(role, `user-${id}`, ban),
   })
   const serve = (rows: Record<string, EmployeeRow>) =>
@@ -1417,6 +1503,7 @@ describe("suspension", () => {
     test("un blocage échu n'est plus une suspension : on peut suspendre de nouveau", async () => {
       read.findById.mockResolvedValue({
         employee,
+        photoKey: null,
         account: accountOf(agent, "user-1", {
           banned: true,
           banExpires: new Date(Date.now() - DAY),
@@ -1438,7 +1525,12 @@ describe("suspension", () => {
       ],
       [
         "fiche sans compte",
-        () => read.findById.mockResolvedValue({ employee, account: null }),
+        () =>
+          read.findById.mockResolvedValue({
+            employee,
+            photoKey: null,
+            account: null,
+          }),
         Conflict,
         "Cet employé n'a pas de compte de connexion.",
       ],
@@ -1462,6 +1554,7 @@ describe("suspension", () => {
         () =>
           read.findById.mockResolvedValue({
             employee,
+            photoKey: null,
             account: accountOf(agent, "user-1", suspendedBan()),
           }),
         Conflict,
@@ -1575,6 +1668,7 @@ describe("suspension", () => {
         b: rowFor("b", manager),
         me: {
           employee: { ...employee, id: "me" },
+          photoKey: null,
           account: accountOf(agent, "actor-id"),
         },
         d: rowFor("d", agent, suspendedBan()),
@@ -1626,6 +1720,7 @@ describe("suspension", () => {
   describe("lift", () => {
     const suspendedRow = (role: Role | null = agent): EmployeeRow => ({
       employee,
+      photoKey: null,
       account: accountOf(role, "user-1", suspendedBan()),
     })
 
@@ -1679,7 +1774,12 @@ describe("suspension", () => {
       ],
       [
         "fiche sans compte",
-        () => read.findById.mockResolvedValue({ employee, account: null }),
+        () =>
+          read.findById.mockResolvedValue({
+            employee,
+            photoKey: null,
+            account: null,
+          }),
         Conflict,
         "Cet employé n'a pas de compte de connexion.",
       ],
@@ -1700,6 +1800,7 @@ describe("suspension", () => {
         () =>
           read.findById.mockResolvedValue({
             employee,
+            photoKey: null,
             account: accountOf(agent, "user-1", {
               banned: true,
               banExpires: new Date(Date.now() - DAY),

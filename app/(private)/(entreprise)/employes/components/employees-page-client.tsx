@@ -74,7 +74,7 @@ export function EmployeesPageClient({
   return (
     <>
       <Reveal className="flex flex-col gap-5">
-        <RevealItem className="flex flex-col lg:flex-row lg:items-start">
+        <RevealItem className="flex flex-col sm:flex-row sm:items-start">
           <div className="min-w-0 flex-1">
             <DataTable
               label={EMPLOYEE.table.label}

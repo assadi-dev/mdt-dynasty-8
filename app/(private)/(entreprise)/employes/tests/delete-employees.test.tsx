@@ -52,6 +52,7 @@ const person = (id: string, firstName: string, lastName: string): Employee => ({
   iban: "",
   sectors: [],
   photoId: null,
+  photoUrl: null,
   account: null,
   createdAt: new Date("2026-10-01T10:00:00Z"),
   updatedAt: new Date("2026-10-02T10:00:00Z"),

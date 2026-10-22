@@ -74,6 +74,7 @@ const EMPLOYEE_ROW: Employee = {
   iban: "ASSADI",
   sectors: ["Vinewood"],
   photoId: null,
+  photoUrl: null,
   account: {
     id: "u1",
     email: "dominic.weston@dynasty8.us",

@@ -78,6 +78,7 @@ const employee = (overrides: Partial<Employee> = {}): Employee => ({
   iban: "068nof",
   sectors: [],
   photoId: null,
+  photoUrl: null,
   account: {
     id: "u1",
     email: "dominic.weston@dynasty8.us",
@@ -183,6 +184,43 @@ describe("panneau de détail d'un employé", () => {
     fireEvent.click(await trigger("Dominic Weston"))
     const aside = await panel("Dominic Weston")
     await waitFor(() => expect(aside).toHaveFocus())
+  })
+
+  describe("portrait", () => {
+    const PHOTO = "https://stockage.test/photos/weston.jpg?signature=abc"
+    const portrait = (aside: HTMLElement) =>
+      aside.querySelector<HTMLImageElement>("header img")
+
+    test("avec une photo : l'image remplit la zone, centrée et recadrée, à la place du monogramme", async () => {
+      fetchEmployee.mockResolvedValue(employee({ photoUrl: PHOTO }))
+      renderPage()
+      fireEvent.click(await trigger("Dominic Weston"))
+      const aside = await panel("Dominic Weston")
+
+      await waitFor(() => expect(portrait(aside)).toBeInTheDocument())
+      const image = portrait(aside)!
+      expect(image).toHaveAttribute("src", PHOTO)
+      expect(image).toHaveClass("object-cover", "object-center", "size-full")
+      expect(within(aside).queryByText("DW")).not.toBeInTheDocument()
+    })
+
+    test("sans photo : le monogramme, pas d'image", async () => {
+      renderPage("?employee=e1")
+      const aside = await panel("Dominic Weston")
+      expect(portrait(aside)).not.toBeInTheDocument()
+      expect(within(aside).getByText("DW")).toBeInTheDocument()
+    })
+
+    test("une image qui ne se charge pas : le monogramme revient", async () => {
+      fetchEmployee.mockResolvedValue(employee({ photoUrl: PHOTO }))
+      renderPage("?employee=e1")
+      const aside = await panel("Dominic Weston")
+      await waitFor(() => expect(portrait(aside)).toBeInTheDocument())
+
+      fireEvent.error(portrait(aside)!)
+      await waitFor(() => expect(portrait(aside)).not.toBeInTheDocument())
+      expect(within(aside).getByText("DW")).toBeInTheDocument()
+    })
   })
 
   test("coordonnées et compte de connexion", async () => {

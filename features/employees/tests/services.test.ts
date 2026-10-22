@@ -27,6 +27,7 @@ vi.mock("../repositories/write", () => ({
 // pour qu'elles ne chargent ni la base, ni S3, ni Better Auth.
 vi.mock("@/lib/auth", () => ({ auth: { $context: Promise.resolve({}) } }))
 vi.mock("@/features/medias/services", () => ({ MediasServicesImpl: {} }))
+vi.mock("@/features/storage/services", () => ({ StorageServicesImpl: {} }))
 vi.mock("@/features/roles/repositories/read", () => ({
   RolesReadRepositoriesImpl: {},
 }))

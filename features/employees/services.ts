@@ -18,6 +18,7 @@ import type { Role } from "@/features/roles/dto/schema"
 import type { Permission } from "@/features/roles/entities/permissions"
 import type { RoleRef } from "@/features/roles/entities/services"
 import { RolesServicesImpl } from "@/features/roles/services"
+import { StorageServicesImpl } from "@/features/storage/services"
 import { auth } from "@/lib/auth"
 import { ForbiddenError, ValidationError } from "@/lib/errors"
 import { toEmployeeEmail, toEmployeeLogin } from "@/lib/employee-login"
@@ -25,6 +26,7 @@ import { toFullName } from "@/lib/full-name"
 import { generateTemporaryPassword } from "@/lib/temporary-password"
 
 import {
+  EMPLOYEE_PHOTO_URL_EXPIRES,
   type Employee,
   type EmployeeProfile,
   type EmployeeSuspension,
@@ -94,10 +96,30 @@ function suspensionFactory(
   return { ...row, active: row.endedAt > now }
 }
 
-function employeeFactory(
-  { employee, account }: EmployeeRow,
+// L'adresse signée de la photo : un calcul local (aucune requête au stockage). Une erreur est un
+// stockage mal configuré : elle est journalisée, et l'employé s'affiche sans photo plutôt que de
+// faire échouer la liste ou la fiche entière.
+async function photoUrlFactory(photoKey: string | null) {
+  if (!photoKey) return null
+  try {
+    const { url } = await StorageServicesImpl.presign({
+      key: photoKey,
+      operation: "download",
+      expiresIn: EMPLOYEE_PHOTO_URL_EXPIRES,
+    })
+    return url
+  } catch (error) {
+    console.error(error)
+    return null
+  }
+}
+
+async function employeeFactory(
+  row: EmployeeRow,
   sectors: string[]
-): Employee {
+): Promise<Employee> {
+  const { employee, account } = row
+  const photoUrl = await photoUrlFactory(row.photoKey)
   return {
     id: employee.id,
     firstName: employee.firstName,
@@ -108,6 +130,7 @@ function employeeFactory(
     iban: employee.iban ?? "",
     sectors,
     photoId: employee.photoId,
+    photoUrl,
     account: account && {
       id: account.id,
       email: account.email,
@@ -479,7 +502,9 @@ export const EmployeesServicesImpl: EmployeesServices = {
         rows.map((row) => row.employee.id)
       )
     return toPaginated(
-      rows.map((row) => employeeFactory(row, sectors[row.employee.id] ?? [])),
+      await Promise.all(
+        rows.map((row) => employeeFactory(row, sectors[row.employee.id] ?? []))
+      ),
       total,
       params
     )

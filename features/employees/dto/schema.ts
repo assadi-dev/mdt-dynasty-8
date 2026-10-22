@@ -11,6 +11,11 @@ import { PHONE_MAX_LENGTH, PHONE_PATTERN } from "@/lib/phone"
 
 export const EMPLOYEE_GENDERS = ["male", "female"] as const
 
+// Combien de temps vaut l'adresse signée d'une photo rendue avec l'employé (secondes) : comme celle
+// des photos d'un bien, assez pour qu'une page ouverte un moment recharge ses images, bien en deçà de
+// la limite de la signature (7 jours).
+export const EMPLOYEE_PHOTO_URL_EXPIRES = 60 * 60
+
 // Libre : l'IBAN de l'agence est un identifiant de jeu (« ASSADI »), pas un vrai IBAN : aucun
 // format ni clé de contrôle n'est vérifié, seulement une longueur raisonnable.
 export const IBAN_MAX_LENGTH = 34
@@ -141,8 +146,11 @@ export const EmployeeSchema = z.object({
   phone: z.string(),
   iban: z.string(),
   sectors: z.array(z.string()),
-  // Un fichier de la table `medias`. L'adresse se demande à `storage`.
+  // Un fichier de la table `medias`.
   photoId: z.string().nullable(),
+  // L'adresse signée de la photo (lecture sans bucket public, valable `EMPLOYEE_PHOTO_URL_EXPIRES`
+  // secondes) ; null sans photo, ou si l'adresse n'a pas pu être signée.
+  photoUrl: z.string().nullable(),
   // Null pour une fiche sans compte (une donnée anormale : la création en crée toujours un).
   account: EmployeeAccountSchema.nullable(),
   createdAt: z.coerce.date(),
