@@ -46,7 +46,6 @@ const ABILITIES: EmployeeAbilities = {
   canCreate: true,
   canUpdate: true,
   canChangeRole: true,
-  canChangePassword: true,
   canSuspend: true,
   canDelete: true,
 }

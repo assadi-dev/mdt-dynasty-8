@@ -23,7 +23,6 @@ const ABILITIES: EmployeeAbilities = {
   canCreate: true,
   canUpdate: true,
   canChangeRole: true,
-  canChangePassword: true,
   canSuspend: true,
   canDelete: true,
 }
@@ -55,9 +54,6 @@ function Harness({ abilities }: { abilities: EmployeeAbilities }) {
   return (
     <>
       <button onClick={() => actions.edit(EMPLOYEE_ROW)}>edit</button>
-      <button onClick={() => actions.changePassword(EMPLOYEE_ROW)}>
-        password
-      </button>
       <button onClick={() => actions.remove(EMPLOYEE_ROW)}>remove</button>
       <button onClick={() => actions.suspend(EMPLOYEE_ROW)}>suspend</button>
     </>
@@ -119,13 +115,6 @@ describe("useEmployeeRowActions", () => {
     expect(screen.getByRole("combobox", { name: /Grade/ })).toHaveAttribute(
       "data-disabled"
     )
-  })
-
-  test("« Changer le mot de passe » ne fait rien encore : aucune fenêtre", () => {
-    renderHarness()
-    fireEvent.click(screen.getByText("password"))
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
-    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
   })
 
   test("« Suspendre » ouvre la fenêtre de suspension avec l'employé de la ligne", async () => {

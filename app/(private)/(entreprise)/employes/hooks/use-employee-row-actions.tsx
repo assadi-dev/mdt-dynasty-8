@@ -13,9 +13,7 @@ import { useSuspendEmployeesModal } from "./use-suspend-employees-modal"
 // Les actions du menu « ⋮ » d'une ligne. `edit` ouvre la fenêtre « Modifier la fiche », `remove`
 // la confirmation de suppression et `suspend` la fenêtre « Suspendre » (début, fin ou durée
 // indéterminée, motif) : les deux dernières sont les mêmes fenêtres que celles des actions groupées
-// de la sélection ; le panneau de détail appelle aussi `edit` et `remove`. `changePassword` **n'est
-// pas encore branchée** : elle ne fait rien. Elle ouvrira sa fenêtre (`useModalController`) puis
-// appellera la mutation de la ressource (mot de passe temporaire, montré une seule fois).
+// de la sélection ; le panneau de détail appelle aussi `edit` et `remove`.
 // Mêmes noms que les actions groupées de `use-employees-selection-actions.tsx`, qui reçoivent une
 // liste là où celles-ci reçoivent un employé.
 export function useEmployeeRowActions({
@@ -30,7 +28,6 @@ export function useEmployeeRowActions({
 
   return useMemo(
     () => ({
-      changePassword: (_employee: Employee) => {},
       // Un formulaire ne se ferme pas par un faux clic à côté : la saisie serait perdue. 560 px de
       // large (maquette `tZBT8`), un peu plus que `lg`.
       edit: (employee: Employee) =>

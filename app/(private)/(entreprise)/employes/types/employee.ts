@@ -7,8 +7,6 @@ export type EmployeeAbilities = {
   canUpdate: boolean
   // Changer le grade d'un employé, donc le rôle de son compte : `account:assign-role`.
   canChangeRole: boolean
-  // Changer le mot de passe d'un compte : `account:reset-password`.
-  canChangePassword: boolean
   // Suspendre un compte : `account:block`.
   canSuspend: boolean
   // Supprimer un employé et son compte : `employee:delete` et `account:delete`.

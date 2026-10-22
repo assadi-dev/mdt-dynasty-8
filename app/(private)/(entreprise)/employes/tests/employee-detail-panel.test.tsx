@@ -47,7 +47,6 @@ vi.mock("../hooks/use-employees-selection-actions", () => ({
   useEmployeesSelectionActions: () => selectionActions,
 }))
 const rowActions = vi.hoisted(() => ({
-  changePassword: vi.fn(),
   edit: vi.fn(),
   remove: vi.fn(),
   suspend: vi.fn(),
@@ -85,7 +84,6 @@ const ALL: EmployeeAbilities = {
   canCreate: true,
   canUpdate: true,
   canChangeRole: true,
-  canChangePassword: true,
   canSuspend: true,
   canDelete: true,
 }

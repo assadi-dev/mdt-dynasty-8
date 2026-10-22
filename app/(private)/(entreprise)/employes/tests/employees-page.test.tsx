@@ -41,7 +41,6 @@ vi.mock("../hooks/use-employees-selection-actions", () => ({
 
 // Les actions d'une ligne non plus : on vérifie qu'elles reçoivent l'employé de la ligne.
 const rowActions = vi.hoisted(() => ({
-  changePassword: vi.fn(),
   edit: vi.fn(),
   remove: vi.fn(),
   suspend: vi.fn(),
@@ -54,7 +53,6 @@ const ALL: EmployeeAbilities = {
   canCreate: true,
   canUpdate: true,
   canChangeRole: true,
-  canChangePassword: true,
   canSuspend: true,
   canDelete: true,
 }
@@ -62,7 +60,6 @@ const NONE: EmployeeAbilities = {
   canCreate: false,
   canUpdate: false,
   canChangeRole: false,
-  canChangePassword: false,
   canSuspend: false,
   canDelete: false,
 }
@@ -463,12 +460,11 @@ describe("EmployeesPageClient", () => {
     const itemNames = () =>
       screen.getAllByRole("menuitem").map((item) => item.textContent)
 
-    test("changer le mot de passe, modifier, supprimer, suspendre, dans cet ordre", async () => {
+    test("modifier, supprimer, suspendre, dans cet ordre", async () => {
       fetchCollection.mockResolvedValue(PAGE)
       renderPage()
       await openMenu("Dominic Weston")
       expect(itemNames()).toEqual([
-        EMPLOYEE.rowAction.changePassword,
         EMPLOYEE.rowAction.edit,
         EMPLOYEE.rowAction.delete,
         EMPLOYEE.rowAction.suspend,
@@ -480,7 +476,6 @@ describe("EmployeesPageClient", () => {
       renderPage()
       const [weston] = PAGE.items
       for (const [label, action] of [
-        [EMPLOYEE.rowAction.changePassword, rowActions.changePassword],
         [EMPLOYEE.rowAction.edit, rowActions.edit],
         [EMPLOYEE.rowAction.delete, rowActions.remove],
         [EMPLOYEE.rowAction.suspend, rowActions.suspend],
@@ -494,7 +489,7 @@ describe("EmployeesPageClient", () => {
       }
     })
 
-    test("une fiche sans compte n'a ni mot de passe à changer, ni compte à suspendre", async () => {
+    test("une fiche sans compte n'a pas de compte à suspendre", async () => {
       fetchCollection.mockResolvedValue(PAGE)
       renderPage()
       await openMenu("Selina Hunter")
@@ -518,7 +513,6 @@ describe("EmployeesPageClient", () => {
       renderPage()
       await openMenu("Dominic Weston")
       expect(itemNames()).toEqual([
-        EMPLOYEE.rowAction.changePassword,
         EMPLOYEE.rowAction.edit,
         EMPLOYEE.rowAction.delete,
       ])

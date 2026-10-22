@@ -7,7 +7,6 @@ import { toFullName } from "@/lib/full-name"
 import type { EmployeeRowActions } from "../../hooks/use-employee-row-actions"
 import { formatEmployeeDate } from "../../services/employees.utils"
 import type { EmployeeAbilities } from "../../types/employee"
-import { ChangeEmployeePasswordAction } from "./change-employee-password-action"
 import { DeleteEmployeeAction } from "./delete-employee-action"
 import { EditEmployeeAction } from "./edit-employee-action"
 import { EmployeeIdentityCell, GradeBadge } from "./employee-cells"
@@ -81,10 +80,9 @@ const baseColumns = ({ onOpen }: IdentityProps) =>
   ])
 
 // Les colonnes de la page : celles du tableau, puis la colonne d'actions (un seul composant, le
-// menu « ⋮ » de la ligne). Les actions, dans l'ordre : changer le mot de passe, modifier, supprimer,
-// suspendre. Une action refusée par les droits est omise ; celles qui visent le compte (mot de
-// passe, suspension) le sont aussi pour une fiche sans compte, et « Suspendre » pour un compte déjà
-// suspendu. Sans aucun droit d'action, la colonne n'existe pas. Les droits ne changent pas en cours
+// menu « ⋮ » de la ligne). Les actions, dans l'ordre : modifier, supprimer, suspendre. Une action
+// refusée par les droits est omise ; « Suspendre » l'est aussi pour une fiche sans compte et pour un
+// compte déjà suspendu. Sans aucun droit d'action, la colonne n'existe pas. Les droits ne changent pas en cours
 // de page : à construire une fois (`useMemo`) pour garder une référence stable à TanStack Table.
 export function createEmployeeColumns({
   abilities,
@@ -96,10 +94,7 @@ export function createEmployeeColumns({
 } & IdentityProps) {
   const columns = baseColumns({ onOpen })
   const canAct =
-    abilities.canChangePassword ||
-    abilities.canUpdate ||
-    abilities.canDelete ||
-    abilities.canSuspend
+    abilities.canUpdate || abilities.canDelete || abilities.canSuspend
   if (!canAct) return columns
 
   return [
@@ -107,13 +102,6 @@ export function createEmployeeColumns({
     createActionsColumn<Employee>({
       getLabel: toFullName,
       getActions: (employee) => [
-        abilities.canChangePassword && employee.account && (
-          <ChangeEmployeePasswordAction
-            key="change-password"
-            employee={employee}
-            onRequest={actions.changePassword}
-          />
-        ),
         abilities.canUpdate && (
           <EditEmployeeAction
             key="edit"

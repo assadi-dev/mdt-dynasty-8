@@ -257,14 +257,14 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
   **branché** (voir « Suppression » ci-dessous), ainsi que « Suspendre » (22/10/2026 : fenêtre début /
   fin / durée indéterminée / motif, cf. « Suspension »).
   **Actions de ligne** (22/10/2026) : dernière colonne, un seul composant (`createActionsColumn`)
-  qui reçoit le tableau d'actions, dans l'ordre **changer le mot de passe, modifier, supprimer,
-  suspendre** (`components/table/<verbe>-employee-action.tsx`, `createEmployeeColumns`). Chacune
-  suit son droit (`account:reset-password`, `employee:update`, `employee:delete` + `account:delete`,
-  `account:block`) ; mot de passe et suspension sont omis pour une fiche sans compte, et
-  « Suspendre » pour un compte déjà suspendu ; sans aucun droit, pas de colonne. **« Modifier » est
-  branché** (voir ci-dessous), ainsi que « Supprimer » et « Suspendre » (22/10/2026) ; seul « Changer
-  le mot de passe » **ne fait rien encore** (`useEmployeeRowActions` : `changePassword` existe côté
-  service, sans route ni fenêtre). Colonnes : Employé, Grade, IBAN, Téléphone, Ajouté le, Modifié le (masquée).
+  qui reçoit le tableau d'actions, dans l'ordre **modifier, supprimer, suspendre**
+  (`components/table/<verbe>-employee-action.tsx`, `createEmployeeColumns`). Chacune suit son droit
+  (`employee:update`, `employee:delete` + `account:delete`, `account:block`) ; « Suspendre » est omise
+  pour une fiche sans compte et pour un compte déjà suspendu ; sans aucun droit, pas de colonne. Les
+  trois sont branchées (« Modifier » ci-dessous, « Supprimer » et « Suspendre » le 22/10/2026).
+  **« Changer le mot de passe » retiré des actions** (22/10/2026, à la demande) : plus de composant,
+  de droit `canChangePassword` ni de libellé côté page. Le service `changePassword` et la permission
+  `account:reset-password` restent côté serveur (sans route) pour la page Comptes. Colonnes : Employé, Grade, IBAN, Téléphone, Ajouté le, Modifié le (masquée).
   **Pas de colonne Secteurs** : non exploités dans cette version (décision du 21/10/2026).
   **Modifier la fiche** (22/10/2026, overlay `tZBT8`, 560 px de large) : **un seul formulaire**
   (`EditEmployeeForm`, `useEditEmployeeForm`), sans étapes, ouvert par l'action « Modifier » avec
@@ -299,7 +299,7 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
   partiel) ; la sélection se vide à la réussite. Pas le choix « Archiver le compte / Bloquer
   seulement » de la maquette (overlay `Z8pae`, 520 px) : le compte est toujours supprimé, bloquer
   c'est « Suspendre ».
-  Restent : brancher le mot de passe (route, fenêtre, mutation), le changement de photo,
+  Restent : le changement de photo,
   la photo dans l'avatar du tableau (`photoUrl` est déjà dans la liste ; le panneau l'affiche) et la
   restauration d'une fiche archivée.
   **Panneau de détail** (22/10/2026, maquette `RbeMX`, 360 px) : il s'ouvre au clic sur **l'avatar et

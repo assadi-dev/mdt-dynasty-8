@@ -148,7 +148,6 @@ export const EMPLOYEE = {
   },
   // Le menu « ⋮ » d'une ligne, dans l'ordre d'affichage.
   rowAction: {
-    changePassword: "Changer le mot de passe",
     edit: "Modifier",
     delete: "Supprimer",
     suspend: "Suspendre",
