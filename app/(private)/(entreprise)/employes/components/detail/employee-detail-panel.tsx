@@ -10,7 +10,6 @@ import { EMPLOYEE } from "@/constants/employee"
 import { NotFound } from "@/core/http/http-errors"
 import type { Employee } from "@/features/employees/dto/schema"
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard"
-import { useMediaQuery } from "@/hooks/use-media-query"
 import { EASE_OUT } from "@/lib/animation"
 import { toFullName } from "@/lib/full-name"
 
@@ -27,21 +26,18 @@ import { DetailField, DetailSection } from "./employee-detail-section"
 
 const PANEL_WIDTH = 360
 const PANEL_GAP = 24
-// Le seuil `sm` de Tailwind (40 rem) : en dessous, la vue mobile (le panneau au-dessus du tableau) ;
-// à partir de là, le panneau est à droite du tableau.
-const DESKTOP = "(min-width: 40rem)"
 const DURATION = 0.35
 
 const PANEL =
   "w-full overflow-hidden rounded-2xl border border-lux-gold/20 bg-lux-surface-1 text-lux-cream outline-none"
 
-// Le panneau de détail d'un employé (maquette `RbeMX`, 360 px), à droite du tableau ; sous `sm`, il
-// passe au-dessus. Il lit la fiche par `GET /api/v1/employee/[id]`, avec la ligne de la liste en
+// Le panneau de détail d'un employé (maquette `RbeMX`, 360 px), à droite du tableau. Il n'existe qu'à
+// partir de `sm` : en vue mobile la page ne le rend pas (`useEmployeePanel`). Il lit la fiche par `GET /api/v1/employee/[id]`, avec la ligne de la liste en
 // attendant (`placeholder`). « Modifier la fiche » et « Supprimer l'employé » rouvrent les fenêtres de
 // la page, selon les droits ; supprimer ferme le panneau. Échap et la croix le ferment. Pas de
 // « Changer la photo » (la photo n'est pas encore envoyée par la page) ni de secteurs.
 //
-// Il entre et sort en changeant de largeur (de hauteur sous `sm`), avec un fondu : le tableau, qui
+// Il entre et sort en changeant de largeur, avec un fondu : le tableau, qui
 // prend la place restante, s'élargit et se rétrécit en même temps. À rendre sous `AnimatePresence`
 // (la sortie). Le contenu garde la largeur du panneau pendant la transition : le texte ne se
 // reflue pas, il est rogné par le conteneur. Sous « réduire les animations », la taille change d'un
@@ -77,7 +73,6 @@ export function EmployeeDetailPanel({
 
   const copy = useCopyToClipboard()
   const ref = useRef<HTMLElement>(null)
-  const isDesktop = useMediaQuery(DESKTOP)
   const reduceMotion = useReducedMotion()
 
   useEffect(() => {
@@ -87,12 +82,8 @@ export function EmployeeDetailPanel({
   const copyValue = (value: string, success: string) =>
     copy(value, { success, error: EMPLOYEE.error.copy })
 
-  const hidden = isDesktop
-    ? { width: 0, height: "auto", opacity: 0 }
-    : { width: "100%", height: 0, opacity: 0 }
-  const shown = isDesktop
-    ? { width: PANEL_WIDTH + PANEL_GAP, height: "auto", opacity: 1 }
-    : { width: "100%", height: "auto", opacity: 1 }
+  const hidden = { width: 0, opacity: 0 }
+  const shown = { width: PANEL_WIDTH + PANEL_GAP, opacity: 1 }
 
   return (
     <motion.div
@@ -103,9 +94,9 @@ export function EmployeeDetailPanel({
         default: { duration: reduceMotion ? 0 : DURATION, ease: EASE_OUT },
         opacity: { duration: 0.25, ease: EASE_OUT },
       }}
-      className="shrink-0 overflow-hidden max-sm:order-first sm:sticky sm:top-6"
+      className="sticky top-6 shrink-0 overflow-hidden"
     >
-      <div className="pb-6 sm:w-[384px] sm:pb-0 sm:pl-6">
+      <div className="w-[384px] pl-6">
         <aside
           ref={ref}
           id={EMPLOYEE_PANEL_ID}

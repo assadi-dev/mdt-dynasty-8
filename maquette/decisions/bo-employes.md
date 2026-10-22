@@ -109,6 +109,8 @@ du filtre (les libellés sont « Avec compte » / « Sans compte ») ; le login 
   l'indiquait la première lecture de la maquette). Croix, Échap pour fermer.
 - **Entrée et sortie animées** (Motion) : le panneau change de largeur (360 + 24 de marge), le tableau
   s'ajuste en même temps.
+- **Désactivé en vue mobile** (sous `sm`, 40 rem) : pas de place à côté du tableau, et empilé au-dessus
+  il n'est pas agréable. La maquette mobile n'a donc pas de panneau ; les lignes n'ouvrent rien.
 - **Pas reproduits** : « Changer la photo » (pas encore branché), « Gérer dans Comptes » (page à venir),
   section SECTEURS. Le monogramme tient lieu de photo dans le portrait.
 - **À reporter dans Pencil** (MCP non modifié) : retirer ces trois éléments de `RbeMX`, passer le nom en

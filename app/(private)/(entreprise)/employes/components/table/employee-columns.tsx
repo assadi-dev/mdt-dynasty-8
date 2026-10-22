@@ -16,8 +16,9 @@ import { SuspendEmployeeAction } from "./suspend-employee-action"
 const helper = createDataTableColumnHelper<Employee>()
 
 type IdentityProps = {
-  // Ouvre le panneau de détail de l'employé (référence stable : `useEmployeePanel`).
-  onOpen: (employeeId: string) => void
+  // Ouvre le panneau de détail de l'employé (référence stable : `useEmployeePanel`) ; absent en vue
+  // mobile, où le panneau est désactivé : la cellule n'est alors pas un bouton.
+  onOpen?: (employeeId: string) => void
 }
 
 const MONO = "font-mono text-[12px] tracking-wide text-lux-text-soft uppercase"

@@ -33,7 +33,7 @@ export function StatusFilter({
       onValueChange={(next) =>
         onValueChange(next === ALL ? null : (next as EmployeeStatus))
       }
-      className="w-full sm:w-auto"
+      className="w-full max-sm:col-span-2 sm:w-auto"
     />
   )
 }

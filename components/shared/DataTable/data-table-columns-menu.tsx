@@ -15,7 +15,7 @@ import { LIST } from "@/constants/list"
 import type { DataTableFeatures } from "./data-table-features"
 
 const TRIGGER =
-  "h-[38px] gap-2 rounded-[10px] border-lux-cream/12 bg-lux-surface-1 px-3.5 text-[13px] font-medium text-lux-cream hover:bg-lux-cream/8 dark:border-lux-cream/12 dark:bg-lux-surface-1 dark:hover:bg-lux-cream/8"
+  "h-[38px] gap-2 max-sm:w-full rounded-[10px] border-lux-cream/12 bg-lux-surface-1 px-3.5 text-[13px] font-medium text-lux-cream hover:bg-lux-cream/8 dark:border-lux-cream/12 dark:bg-lux-surface-1 dark:hover:bg-lux-cream/8"
 
 // « Colonnes » : une case par colonne masquable (`enableHiding` n'est pas `false`), sous son
 // `meta.label`. Le menu reste ouvert pendant qu'on coche.

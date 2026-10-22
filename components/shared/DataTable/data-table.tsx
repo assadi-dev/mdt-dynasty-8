@@ -212,7 +212,10 @@ export function DataTable<TData extends { id: string }>({
         ) : (
           <span />
         )}
-        <div className="flex flex-wrap items-center gap-3">
+        {/* Vue mobile : une grille à 2 colonnes, chaque contrôle remplit sa cellule (un filtre ou un
+            bouton de la page qui veut toute la largeur prend `max-sm:col-span-2`). Dès `sm` : une
+            rangée qui passe à la ligne. */}
+        <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center">
           {filters}
           <DataTableColumnsMenu table={table} />
           {toolbar}

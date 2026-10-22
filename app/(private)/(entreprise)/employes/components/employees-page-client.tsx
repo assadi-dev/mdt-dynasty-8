@@ -54,9 +54,10 @@ export function EmployeesPageClient({
       createEmployeeColumns({
         abilities,
         actions: rowActions,
-        onOpen: panel.open,
+        // Désactivé en vue mobile : les lignes ne s'ouvrent pas.
+        onOpen: panel.enabled ? panel.open : undefined,
       }),
-    [abilities, rowActions, panel.open]
+    [abilities, rowActions, panel.enabled, panel.open]
   )
 
   const canSelect = abilities.canSuspend || abilities.canDelete
@@ -74,7 +75,7 @@ export function EmployeesPageClient({
   return (
     <>
       <Reveal className="flex flex-col gap-5">
-        <RevealItem className="flex flex-col sm:flex-row sm:items-start">
+        <RevealItem className="flex items-start">
           <div className="min-w-0 flex-1">
             <DataTable
               label={EMPLOYEE.table.label}
@@ -99,7 +100,7 @@ export function EmployeesPageClient({
                   <Button
                     type="button"
                     onClick={openCreate}
-                    className="h-[38px] gap-2 rounded-[10px] px-4 text-[13.5px] font-semibold"
+                    className="h-[38px] gap-2 rounded-[10px] px-4 text-[13.5px] font-semibold max-sm:col-span-2 max-sm:w-full"
                   >
                     <PlusIcon className="size-4" />
                     {EMPLOYEE.button.create}

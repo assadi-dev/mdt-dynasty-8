@@ -17,6 +17,7 @@ import type { Employee } from "@/features/employees/dto/schema"
 import { toast } from "@/lib/toaster"
 
 import { EmployeesPageClient } from "../components/employees-page-client"
+import { EMPLOYEE_PANEL_MEDIA } from "../hooks/use-employee-panel"
 import {
   fetchEmployeeApi,
   fetchEmployeeCollectionApi,
@@ -54,6 +55,31 @@ const rowActions = vi.hoisted(() => ({
 vi.mock("../hooks/use-employee-row-actions", () => ({
   useEmployeeRowActions: () => rowActions,
 }))
+
+// jsdom n'a pas de `matchMedia` : on simule l'écran. `screenState.wide` dit si la vue est large
+// (`EMPLOYEE_PANEL_MEDIA`) ; `resize` le change et prévient les écouteurs, comme le navigateur.
+const screenState = { wide: true, listeners: new Set<() => void>() }
+function stubMatchMedia() {
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    writable: true,
+    value: (query: string) => ({
+      get matches() {
+        return query === EMPLOYEE_PANEL_MEDIA && screenState.wide
+      },
+      media: query,
+      addEventListener: (_type: string, listener: () => void) =>
+        screenState.listeners.add(listener),
+      removeEventListener: (_type: string, listener: () => void) =>
+        screenState.listeners.delete(listener),
+    }),
+  })
+}
+const resize = (wide: boolean) =>
+  act(() => {
+    screenState.wide = wide
+    screenState.listeners.forEach((listener) => listener())
+  })
 
 const ALL: EmployeeAbilities = {
   canCreate: true,
@@ -142,10 +168,57 @@ const panel = (name: string) =>
 
 beforeEach(() => {
   vi.resetAllMocks()
+  screenState.wide = true
+  screenState.listeners.clear()
+  stubMatchMedia()
   fetchGrades.mockResolvedValue([])
   fetchEmployee.mockImplementation(async (id) =>
     id === SELINA.id ? SELINA : DOMINIC
   )
+})
+
+describe("vue mobile : panneau désactivé", () => {
+  const openButtons = () =>
+    screen.queryAllByRole("button", {
+      name: new RegExp(`^${EMPLOYEE.detail.open}`),
+    })
+
+  test("sous `sm` : le nom et l'avatar sont du texte, pas des boutons", async () => {
+    screenState.wide = false
+    renderPage()
+    expect(await screen.findByText("Dominic Weston")).toBeInTheDocument()
+    expect(openButtons()).toHaveLength(0)
+    expect(screen.queryByRole("complementary")).not.toBeInTheDocument()
+  })
+
+  test("sous `sm`, un lien avec `?employee=` n'ouvre rien et ne lit aucune fiche", async () => {
+    screenState.wide = false
+    renderPage("?employee=e1")
+    expect(await screen.findByText("Dominic Weston")).toBeInTheDocument()
+    expect(screen.queryByRole("complementary")).not.toBeInTheDocument()
+    expect(fetchEmployee).not.toHaveBeenCalled()
+  })
+
+  test("à partir de `sm` : chaque ligne a son bouton", async () => {
+    renderPage()
+    await trigger("Dominic Weston")
+    expect(openButtons()).toHaveLength(2)
+  })
+
+  test("redimensionner : le panneau se ferme sous `sm` (l'URL le garde) et revient en élargissant", async () => {
+    renderPage("?employee=e1")
+    await panel("Dominic Weston")
+
+    await resize(false)
+    await waitFor(() =>
+      expect(screen.queryByRole("complementary")).not.toBeInTheDocument()
+    )
+    expect(openButtons()).toHaveLength(0)
+
+    await resize(true)
+    await panel("Dominic Weston")
+    expect(openButtons()).toHaveLength(2)
+  })
 })
 
 describe("panneau de détail d'un employé", () => {

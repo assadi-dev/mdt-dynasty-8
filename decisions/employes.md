@@ -270,8 +270,14 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
   restauration d'une fiche archivée.
   **Panneau de détail** (22/10/2026, maquette `RbeMX`, 360 px) : il s'ouvre au clic sur **l'avatar et
   le nom** d'une ligne (un bouton dans la cellule « Employé », pas la ligne entière : la case, le menu
-  « ⋮ » et le reste de la ligne restent inertes), à droite du tableau à partir de `sm` (40 rem) ; en vue mobile, sous `sm`, il passe
-  au-dessus. L'employé affiché est dans l'URL, `?employee=<id>` (nuqs, `useEmployeePanel`) : un lien,
+  « ⋮ » et le reste de la ligne restent inertes), à droite du tableau à partir de `sm` (40 rem). **Désactivé en vue
+  mobile** (sous `sm`, décidé le 22/10/2026 : pas de place à côté du tableau, et un panneau empilé
+  au-dessus n'est pas agréable) : la requête `(min-width: 40rem)` est lue en JavaScript
+  (`useMediaQuery`, `EMPLOYEE_PANEL_MEDIA` dans `use-employee-panel.ts`), pas seulement en CSS, pour que
+  la page sache s'il faut rendre le panneau. Dans ce cas les lignes n'ont pas de bouton (l'avatar et le
+  nom restent du texte, `onOpen` absent), et aucun panneau n'est rendu ni aucune fiche lue, même avec
+  `?employee=` dans l'URL (qui reprend effet en élargissant l'écran, le panneau se ferme en le
+  rétrécissant). L'employé affiché est dans l'URL, `?employee=<id>` (nuqs, `useEmployeePanel`) : un lien,
   un rechargement ou le bouton retour le rouvrent, et changer de page ou de filtre ne le ferme pas. La
   fiche se lit par `GET /api/v1/employee/[id]` (`useFetchEmployee`, clé `EMPLOYEES.detail(id)`, que
   « Modifier » invalide), avec la ligne de la liste en attendant. Contenu : portrait (la photo, centrée
@@ -286,7 +292,7 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
   La ligne affichée a un fond et un contour or, son nom passe en `lux-gold-soft` (`activeRowId` du
   `DataTable`, en CSS : la cellule ne dépend pas de l'employé affiché, sinon TanStack remonterait les
   cellules à chaque ouverture et le focus se perdrait). **Animation** (Motion) : le panneau entre et
-  sort en changeant de **largeur** (384 px, 24 de marge comprise ; de hauteur sous `sm`) avec un fondu,
+  sort en changeant de **largeur** (384 px, 24 de marge comprise) avec un fondu,
   sous `AnimatePresence` ; le tableau, en `flex-1`, s'élargit et se rétrécit avec lui, image par image.
   Le contenu garde sa largeur pendant la transition (rogné, il ne reflue pas) ; sous « réduire les
   animations », la taille change d'un coup et seul le fondu reste. Une fois sorti, le panneau garde la
