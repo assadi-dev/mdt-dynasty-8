@@ -6,20 +6,38 @@ import type { Employee } from "@/features/employees/dto/schema"
 import { cn } from "@/lib/utils"
 import { toFullName, toInitials } from "@/lib/full-name"
 
+import { employeeTriggerId } from "../../hooks/use-employee-panel"
+
 // Avatar (monogramme : l'adresse de la photo n'est pas encore servie par la liste), « Prénom Nom »
 // et l'état du compte : coche verte « Compte actif », « Compte suspendu » en rouge doux, ou « Sans
-// compte » en italique (donnée ancienne).
-export function EmployeeIdentityCell({ employee }: { employee: Employee }) {
+// compte » en italique (donnée ancienne). L'ensemble est un bouton : il ouvre le panneau de détail
+// de l'employé. Quand c'est celui qui est affiché, la ligne porte `data-active` (`DataTable`,
+// `activeRowId`) et l'avatar et le nom passent à l'or : en CSS, pour que la cellule ne dépende pas
+// de l'employé affiché (ses colonnes ne se reconstruisent pas à chaque ouverture, la cellule reste
+// montée et garde le focus).
+export function EmployeeIdentityCell({
+  employee,
+  onOpen,
+}: {
+  employee: Employee
+  onOpen: (employeeId: string) => void
+}) {
   return (
-    <div className="flex min-w-0 items-center gap-3">
+    <button
+      type="button"
+      id={employeeTriggerId(employee.id)}
+      aria-label={`${EMPLOYEE.detail.open} ${toFullName(employee)}`}
+      onClick={() => onOpen(employee.id)}
+      className="flex min-w-0 cursor-pointer items-center gap-3 rounded-lg text-left outline-none focus-visible:shadow-lux-focus"
+    >
       <span
         aria-hidden="true"
-        className="grid size-9 shrink-0 place-items-center rounded-full bg-lux-gold/16 text-[12.5px] font-semibold text-lux-gold"
+        className="grid size-9 shrink-0 place-items-center rounded-full bg-lux-gold/16 text-[12.5px] font-semibold text-lux-gold group-data-[active=true]/row:ring-1 group-data-[active=true]/row:ring-lux-gold/40"
       >
         {toInitials(employee)}
       </span>
       <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="truncate text-[13px] font-semibold text-lux-cream">
+        <span className="truncate text-[13px] font-semibold text-lux-cream group-data-[active=true]/row:text-lux-gold-soft">
           {toFullName(employee)}
         </span>
         {employee.account?.suspended ? (
@@ -38,7 +56,7 @@ export function EmployeeIdentityCell({ employee }: { employee: Employee }) {
           </span>
         )}
       </div>
-    </div>
+    </button>
   )
 }
 

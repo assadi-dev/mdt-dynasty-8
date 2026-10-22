@@ -12,9 +12,9 @@ import {
   type CreateEmployee,
   type CreateEmployeeDto,
 } from "@/features/employees/dto/schema"
+import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard"
 import { toEmployeeLogin } from "@/lib/employee-login"
 import { generatePassword } from "@/lib/generate-password"
-import { toast } from "@/lib/toaster"
 
 import { useEmployeeMutation } from "./use-employee-mutation"
 
@@ -96,14 +96,12 @@ export function useEmployeeForm({ onSuccess }: { onSuccess: () => void }) {
   const regeneratePassword = () =>
     form.setValue("password", generatePassword(), { shouldValidate: true })
 
-  const copyPassword = async () => {
-    try {
-      await navigator.clipboard.writeText(form.getValues("password") ?? "")
-      toast.success({ title: EMPLOYEE.success.copyPassword })
-    } catch {
-      toast.error({ title: EMPLOYEE.error.copyPassword })
-    }
-  }
+  const copy = useCopyToClipboard()
+  const copyPassword = () =>
+    copy(form.getValues("password") ?? "", {
+      success: EMPLOYEE.success.copyPassword,
+      error: EMPLOYEE.error.copyPassword,
+    })
 
   // Une erreur dans une étape précédente (ne devrait pas arriver : « Suivant » l'a validée) y
   // ramène, pour que son message soit visible.

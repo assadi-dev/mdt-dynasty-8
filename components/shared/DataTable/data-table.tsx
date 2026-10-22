@@ -72,6 +72,9 @@ type DataTableProps<TData extends { id: string }> = {
   getRowLabel?: (row: TData) => string
   // Rend la ligne cliquable (souris et Entrée) ; sans lui, la ligne est inerte.
   onRowClick?: (row: TData) => void
+  // La ligne dont la page affiche le détail à côté (un panneau) : fond et contour or. Distincte de
+  // la sélection (cases à cocher).
+  activeRowId?: string | null
   // Filtres de la page (`DataTableMultiSelectFilter`, `MenuSelect`), juste à gauche de « Colonnes ».
   filters?: React.ReactNode
   // Contrôles propres à la page, tout à droite de la barre, après « Colonnes » (« Ajouter »).
@@ -147,6 +150,7 @@ export function DataTable<TData extends { id: string }>({
   selectable = false,
   getRowLabel,
   onRowClick,
+  activeRowId,
   filters,
   toolbar,
   scrollAreaClassName,
@@ -260,6 +264,9 @@ export function DataTable<TData extends { id: string }>({
                       <TableRow
                         key={row.id}
                         data-state={selected ? "selected" : undefined}
+                        data-active={
+                          row.id === activeRowId ? "true" : undefined
+                        }
                         tabIndex={openRow ? 0 : undefined}
                         onClick={
                           openRow
@@ -278,7 +285,7 @@ export function DataTable<TData extends { id: string }>({
                             : undefined
                         }
                         className={cn(
-                          "h-[54px] border-lux-cream/8 hover:bg-lux-cream/8 data-[state=selected]:bg-lux-gold/8",
+                          "group/row h-[54px] border-lux-cream/8 hover:bg-lux-cream/8 data-[active=true]:bg-lux-gold/16 data-[active=true]:outline data-[active=true]:-outline-offset-1 data-[active=true]:outline-lux-gold/50 data-[state=selected]:bg-lux-gold/8",
                           openRow &&
                             "cursor-pointer outline-none focus-visible:bg-lux-cream/8 focus-visible:shadow-lux-focus"
                         )}

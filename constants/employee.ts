@@ -74,6 +74,8 @@ export const EMPLOYEE = {
     delete: "Employé supprimé.",
     deleteMany: "Employés supprimés.",
     copyPassword: "Mot de passe copié.",
+    copyPhone: "Numéro copié.",
+    copyIban: "IBAN copié.",
   },
   error: {
     create: "Impossible d'ajouter l'employé.",
@@ -81,6 +83,7 @@ export const EMPLOYEE = {
     delete: "Impossible de supprimer l'employé.",
     deleteMany: "Impossible de supprimer les employés.",
     copyPassword: "Impossible de copier le mot de passe.",
+    copy: "Impossible de copier.",
   },
   // Le toast d'une action multiple dont une partie seulement a réussi.
   partial: {
@@ -117,6 +120,31 @@ export const EMPLOYEE = {
     edit: "Modifier",
     delete: "Supprimer",
     suspend: "Suspendre",
+  },
+  // Le panneau de détail (maquette `RbeMX`), ouvert par l'avatar et le nom d'une ligne.
+  detail: {
+    // « Afficher la fiche de Dominic Weston »
+    open: "Afficher la fiche de",
+    // « Fiche de Dominic Weston »
+    panelLabel: "Fiche de",
+    loading: "Chargement de la fiche…",
+    close: "Fermer la fiche",
+    contact: "Coordonnées",
+    phone: "Téléphone",
+    iban: "IBAN",
+    copyPhone: "Copier le numéro de téléphone",
+    copyIban: "Copier l'IBAN",
+    account: "Compte de connexion",
+    accountActive: "Actif",
+    accountSuspended: "Suspendu",
+    accountHint:
+      "Le grade est le rôle du compte : il définit aussi ses permissions.",
+    noAccount: "Cet employé n'a pas de compte de connexion.",
+    edit: "Modifier la fiche",
+    delete: "Supprimer l'employé",
+    notFound: "Employé introuvable.",
+    error: "Impossible de charger la fiche.",
+    retry: "Réessayer",
   },
   account: {
     active: "Compte actif",

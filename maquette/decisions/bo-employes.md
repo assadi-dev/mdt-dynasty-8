@@ -103,6 +103,17 @@ du filtre (les libellés sont « Avec compte » / « Sans compte ») ; le login 
   SECTEURS de `I06FEl` (en-tête et cellules), le filtre secteur de la barre d'outils, la section SECTEURS
   du panneau et le champ Secteurs des overlays `tZBT8` (Modifier) et `s518m2` (Ajouter).
 
+## Décisions du 22/10/2026 (panneau de détail, `RbeMX`)
+
+- **Ouverture** : au clic sur l'avatar et le nom de la ligne (et non sur toute la ligne, comme
+  l'indiquait la première lecture de la maquette). Croix, Échap pour fermer.
+- **Entrée et sortie animées** (Motion) : le panneau change de largeur (360 + 24 de marge), le tableau
+  s'ajuste en même temps.
+- **Pas reproduits** : « Changer la photo » (pas encore branché), « Gérer dans Comptes » (page à venir),
+  section SECTEURS. Le monogramme tient lieu de photo dans le portrait.
+- **À reporter dans Pencil** (MCP non modifié) : retirer ces trois éléments de `RbeMX`, passer le nom en
+  « Prénom Nom », le login en `prenom.nom@dynasty8.us`, et ajouter l'état « Suspendu » de la pastille.
+
 ## Décisions du 22/10/2026 (modale « Modifier la fiche », overlay `tZBT8`)
 
 - **Un seul formulaire**, sans étapes, 560 px. Mise en forme **identique à l'ajout** pour le Grade

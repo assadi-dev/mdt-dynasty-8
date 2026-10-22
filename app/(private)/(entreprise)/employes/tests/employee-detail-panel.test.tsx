@@ -1,0 +1,445 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react"
+import { NuqsTestingAdapter } from "nuqs/adapters/testing"
+import { beforeEach, describe, expect, test, vi } from "vitest"
+
+import { ModalProvider } from "@/components/shared/Modals/modal-provider"
+import { EMPLOYEE } from "@/constants/employee"
+import { NotFound } from "@/core/http/http-errors"
+import type { Employee } from "@/features/employees/dto/schema"
+import { toast } from "@/lib/toaster"
+
+import { EmployeesPageClient } from "../components/employees-page-client"
+import {
+  fetchEmployeeApi,
+  fetchEmployeeCollectionApi,
+  fetchEmployeeGradesApi,
+} from "../services/employees.api"
+import type { EmployeeAbilities } from "../types/employee"
+
+vi.mock("../services/employees.api", () => ({
+  fetchEmployeeApi: vi.fn(),
+  fetchEmployeeCollectionApi: vi.fn(),
+  fetchEmployeeGradesApi: vi.fn(),
+  removeEmployeeApi: vi.fn(),
+  removeEmployeesApi: vi.fn(),
+  createEmployeeApi: vi.fn(),
+}))
+vi.mock("@/lib/toaster", () => ({
+  toast: { success: vi.fn(), error: vi.fn() },
+}))
+
+// Les fenêtres (modifier, supprimer) sont testées à part : on vérifie que le panneau les demande,
+// avec l'employé affiché.
+const selectionActions = vi.hoisted(() => ({
+  suspend: vi.fn(),
+  remove: vi.fn(),
+}))
+vi.mock("../hooks/use-employees-selection-actions", () => ({
+  useEmployeesSelectionActions: () => selectionActions,
+}))
+const rowActions = vi.hoisted(() => ({
+  changePassword: vi.fn(),
+  edit: vi.fn(),
+  remove: vi.fn(),
+  suspend: vi.fn(),
+}))
+vi.mock("../hooks/use-employee-row-actions", () => ({
+  useEmployeeRowActions: () => rowActions,
+}))
+
+const ALL: EmployeeAbilities = {
+  canCreate: true,
+  canUpdate: true,
+  canChangeRole: true,
+  canChangePassword: true,
+  canSuspend: true,
+  canDelete: true,
+}
+
+const fetchEmployee = vi.mocked(fetchEmployeeApi)
+const fetchCollection = vi.mocked(fetchEmployeeCollectionApi)
+const fetchGrades = vi.mocked(fetchEmployeeGradesApi)
+
+const employee = (overrides: Partial<Employee> = {}): Employee => ({
+  id: "e1",
+  firstName: "Dominic",
+  lastName: "Weston",
+  gender: "male",
+  birthDate: "",
+  phone: "555-1728",
+  iban: "068nof",
+  sectors: [],
+  photoId: null,
+  account: {
+    id: "u1",
+    email: "dominic.weston@dynasty8.us",
+    suspended: false,
+    role: { id: "r4", name: "Agent immobilier", level: 4, kind: "custom" },
+  },
+  createdAt: new Date("2026-10-01T10:00:00Z"),
+  updatedAt: new Date("2026-10-02T10:00:00Z"),
+  ...overrides,
+})
+
+const DOMINIC = employee()
+const SELINA = employee({
+  id: "e2",
+  firstName: "Selina",
+  lastName: "Hunter",
+  gender: "female",
+  phone: "555-0202",
+  iban: "",
+  account: null,
+})
+
+function renderPage(
+  searchParams = "",
+  abilities: EmployeeAbilities = ALL,
+  items: Employee[] = [DOMINIC, SELINA]
+) {
+  fetchCollection.mockResolvedValue({
+    items,
+    total: items.length,
+    page: 1,
+    pageSize: 15,
+    pageCount: 1,
+  })
+  const onUrlUpdate = vi.fn<(queryString: string) => void>()
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: 0 } },
+  })
+  render(
+    <QueryClientProvider client={queryClient}>
+      <NuqsTestingAdapter
+        hasMemory
+        searchParams={searchParams}
+        onUrlUpdate={({ queryString }) => onUrlUpdate(queryString)}
+      >
+        <ModalProvider>
+          <EmployeesPageClient abilities={abilities} />
+        </ModalProvider>
+      </NuqsTestingAdapter>
+    </QueryClientProvider>
+  )
+  return { lastUrl: () => onUrlUpdate.mock.lastCall?.[0] ?? "" }
+}
+
+const trigger = (name: string) =>
+  screen.findByRole("button", { name: `${EMPLOYEE.detail.open} ${name}` })
+const panel = (name: string) =>
+  screen.findByRole("complementary", {
+    name: `${EMPLOYEE.detail.panelLabel} ${name}`,
+  })
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  fetchGrades.mockResolvedValue([])
+  fetchEmployee.mockImplementation(async (id) =>
+    id === SELINA.id ? SELINA : DOMINIC
+  )
+})
+
+describe("panneau de détail d'un employé", () => {
+  test("fermé tant qu'on ne clique pas : aucune fiche n'est lue", async () => {
+    renderPage()
+    await trigger("Dominic Weston")
+    expect(screen.queryByRole("complementary")).not.toBeInTheDocument()
+    expect(fetchEmployee).not.toHaveBeenCalled()
+  })
+
+  test("un clic sur l'avatar et le nom l'ouvre : fiche lue, ligne marquée, id dans l'URL", async () => {
+    const { lastUrl } = renderPage()
+    const button = await trigger("Dominic Weston")
+    fireEvent.click(button)
+
+    const aside = await panel("Dominic Weston")
+    expect(fetchEmployee).toHaveBeenCalledWith("e1", expect.anything())
+    expect(lastUrl()).toBe("?employee=e1")
+    expect(
+      within(aside).getByRole("heading", { name: "Dominic Weston", level: 2 })
+    ).toBeInTheDocument()
+    expect(within(aside).getByText("Agent immobilier")).toBeInTheDocument()
+    expect(within(aside).getByText(EMPLOYEE.gender.male)).toBeInTheDocument()
+
+    // La ligne dit qu'elle est affichée ; les autres non. Le bouton reste le même nœud (la cellule
+    // n'est pas remontée : le focus n'est pas perdu).
+    expect(button.closest("tr")).toHaveAttribute("data-active", "true")
+    expect(await trigger("Dominic Weston")).toBe(button)
+    expect((await trigger("Selina Hunter")).closest("tr")).not.toHaveAttribute(
+      "data-active"
+    )
+  })
+
+  test("le panneau prend le focus à l'ouverture", async () => {
+    renderPage()
+    fireEvent.click(await trigger("Dominic Weston"))
+    const aside = await panel("Dominic Weston")
+    await waitFor(() => expect(aside).toHaveFocus())
+  })
+
+  test("coordonnées et compte de connexion", async () => {
+    renderPage()
+    fireEvent.click(await trigger("Dominic Weston"))
+    const aside = await panel("Dominic Weston")
+
+    expect(within(aside).getByText(EMPLOYEE.detail.contact)).toBeInTheDocument()
+    expect(within(aside).getByText("555-1728")).toBeInTheDocument()
+    expect(within(aside).getByText("068nof")).toBeInTheDocument()
+    expect(within(aside).getByText(EMPLOYEE.detail.account)).toBeInTheDocument()
+    expect(
+      within(aside).getByText("dominic.weston@dynasty8.us")
+    ).toBeInTheDocument()
+    expect(
+      within(aside).getByText(EMPLOYEE.detail.accountActive)
+    ).toBeInTheDocument()
+    expect(
+      within(aside).getByText(EMPLOYEE.detail.accountHint)
+    ).toBeInTheDocument()
+    // Les secteurs ne sont pas exploités dans cette version.
+    expect(within(aside).queryByText(/secteurs/i)).not.toBeInTheDocument()
+  })
+
+  test("un compte suspendu est signalé (la fiche lue remplace la ligne de la liste)", async () => {
+    fetchEmployee.mockResolvedValue(
+      employee({ account: { ...DOMINIC.account!, suspended: true } })
+    )
+    renderPage()
+    fireEvent.click(await trigger("Dominic Weston"))
+    const aside = await panel("Dominic Weston")
+    expect(
+      await within(aside).findByText(EMPLOYEE.detail.accountSuspended)
+    ).toBeInTheDocument()
+    expect(
+      within(aside).queryByText(EMPLOYEE.detail.accountActive)
+    ).not.toBeInTheDocument()
+  })
+
+  test("sans compte ni IBAN : le dit, et il n'y a rien à copier", async () => {
+    renderPage()
+    fireEvent.click(await trigger("Selina Hunter"))
+    const aside = await panel("Selina Hunter")
+
+    expect(
+      within(aside).getByText(EMPLOYEE.detail.noAccount)
+    ).toBeInTheDocument()
+    expect(within(aside).getByText(EMPLOYEE.noGrade)).toBeInTheDocument()
+    expect(within(aside).getByText(EMPLOYEE.gender.female)).toBeInTheDocument()
+    expect(within(aside).getByText(EMPLOYEE.noValue)).toBeInTheDocument()
+    expect(
+      within(aside).getByRole("button", { name: EMPLOYEE.detail.copyPhone })
+    ).toBeInTheDocument()
+    expect(
+      within(aside).queryByRole("button", { name: EMPLOYEE.detail.copyIban })
+    ).not.toBeInTheDocument()
+  })
+
+  test("la ligne de la liste s'affiche tout de suite, avant la réponse de la fiche", async () => {
+    fetchEmployee.mockReturnValue(new Promise(() => {}))
+    renderPage()
+    fireEvent.click(await trigger("Dominic Weston"))
+    const aside = await panel("Dominic Weston")
+    expect(within(aside).getByText("555-1728")).toBeInTheDocument()
+  })
+
+  test("la fiche pas encore chargée (lien direct) : un squelette annoncé, pas de nom", async () => {
+    fetchEmployee.mockReturnValue(new Promise(() => {}))
+    renderPage("?employee=inconnu-de-la-page")
+    const aside = await screen.findByRole("complementary", {
+      name: EMPLOYEE.detail.loading,
+    })
+    expect(aside).toHaveAttribute("aria-busy", "true")
+    expect(
+      within(aside).getByRole("button", { name: EMPLOYEE.detail.close })
+    ).toBeInTheDocument()
+  })
+
+  test("un lien avec `?employee=` rouvre le panneau, sans lui prendre le focus", async () => {
+    renderPage("?employee=e1")
+    const aside = await panel("Dominic Weston")
+    expect(fetchEmployee).toHaveBeenCalledWith("e1", expect.anything())
+    expect(aside).not.toHaveFocus()
+    expect((await trigger("Dominic Weston")).closest("tr")).toHaveAttribute(
+      "data-active",
+      "true"
+    )
+  })
+
+  test("un autre employé remplace la fiche affichée", async () => {
+    const { lastUrl } = renderPage("?employee=e1")
+    await panel("Dominic Weston")
+    fireEvent.click(await trigger("Selina Hunter"))
+
+    await panel("Selina Hunter")
+    expect(lastUrl()).toBe("?employee=e2")
+    expect(screen.getAllByRole("complementary")).toHaveLength(1)
+  })
+
+  test("la croix ferme le panneau, retire l'id de l'URL et rend le focus à l'avatar", async () => {
+    const { lastUrl } = renderPage()
+    const button = await trigger("Dominic Weston")
+    fireEvent.click(button)
+    const aside = await panel("Dominic Weston")
+
+    fireEvent.click(
+      within(aside).getByRole("button", { name: EMPLOYEE.detail.close })
+    )
+    await waitFor(() =>
+      expect(screen.queryByRole("complementary")).not.toBeInTheDocument()
+    )
+    expect(lastUrl()).toBe("")
+    expect(button).toHaveFocus()
+    expect(button.closest("tr")).not.toHaveAttribute("data-active")
+  })
+
+  test("Échap ferme le panneau", async () => {
+    renderPage("?employee=e1")
+    const aside = await panel("Dominic Weston")
+    fireEvent.keyDown(aside, { key: "Escape" })
+    await waitFor(() =>
+      expect(screen.queryByRole("complementary")).not.toBeInTheDocument()
+    )
+  })
+
+  describe("copier", () => {
+    const writeText = vi.fn()
+    beforeEach(() => {
+      writeText.mockReset().mockResolvedValue(undefined)
+      Object.assign(navigator, { clipboard: { writeText } })
+    })
+
+    test("le téléphone et l'IBAN partent dans le presse-papiers, avec un toast", async () => {
+      renderPage("?employee=e1")
+      const aside = await panel("Dominic Weston")
+
+      await act(async () => {
+        fireEvent.click(
+          within(aside).getByRole("button", { name: EMPLOYEE.detail.copyPhone })
+        )
+      })
+      expect(writeText).toHaveBeenLastCalledWith("555-1728")
+      expect(toast.success).toHaveBeenLastCalledWith({
+        title: EMPLOYEE.success.copyPhone,
+      })
+
+      await act(async () => {
+        fireEvent.click(
+          within(aside).getByRole("button", { name: EMPLOYEE.detail.copyIban })
+        )
+      })
+      expect(writeText).toHaveBeenLastCalledWith("068nof")
+      expect(toast.success).toHaveBeenLastCalledWith({
+        title: EMPLOYEE.success.copyIban,
+      })
+    })
+
+    test("une copie refusée par le navigateur : toast d'erreur", async () => {
+      writeText.mockRejectedValue(new Error("refusé"))
+      renderPage("?employee=e1")
+      const aside = await panel("Dominic Weston")
+      await act(async () => {
+        fireEvent.click(
+          within(aside).getByRole("button", { name: EMPLOYEE.detail.copyPhone })
+        )
+      })
+      expect(toast.error).toHaveBeenCalledWith({ title: EMPLOYEE.error.copy })
+    })
+  })
+
+  describe("actions", () => {
+    test("« Modifier la fiche » demande la fenêtre avec l'employé affiché", async () => {
+      renderPage("?employee=e1")
+      const aside = await panel("Dominic Weston")
+      fireEvent.click(
+        within(aside).getByRole("button", { name: EMPLOYEE.detail.edit })
+      )
+      expect(rowActions.edit).toHaveBeenCalledWith(DOMINIC)
+    })
+
+    test("« Supprimer l'employé » demande la confirmation ; une fois supprimé, le panneau se ferme", async () => {
+      renderPage("?employee=e1")
+      const aside = await panel("Dominic Weston")
+      fireEvent.click(
+        within(aside).getByRole("button", { name: EMPLOYEE.detail.delete })
+      )
+      expect(rowActions.remove).toHaveBeenCalledWith(
+        DOMINIC,
+        expect.any(Function)
+      )
+      // La confirmation, une fois validée, appelle ce rappel.
+      const onDeleted = rowActions.remove.mock.calls[0][1] as () => void
+      await act(async () => onDeleted())
+      await waitFor(() =>
+        expect(screen.queryByRole("complementary")).not.toBeInTheDocument()
+      )
+    })
+
+    test("une action refusée par les droits est omise", async () => {
+      renderPage("?employee=e1", { ...ALL, canUpdate: false })
+      const aside = await panel("Dominic Weston")
+      expect(
+        within(aside).queryByRole("button", { name: EMPLOYEE.detail.edit })
+      ).not.toBeInTheDocument()
+      expect(
+        within(aside).getByRole("button", { name: EMPLOYEE.detail.delete })
+      ).toBeInTheDocument()
+    })
+
+    test("sans droit de modifier ni de supprimer : pas de pied d'actions", async () => {
+      renderPage("?employee=e1", {
+        ...ALL,
+        canUpdate: false,
+        canDelete: false,
+      })
+      const aside = await panel("Dominic Weston")
+      expect(within(aside).queryByRole("contentinfo")).not.toBeInTheDocument()
+      expect(
+        within(aside).queryByRole("button", { name: EMPLOYEE.detail.edit })
+      ).not.toBeInTheDocument()
+      expect(
+        within(aside).queryByRole("button", { name: EMPLOYEE.detail.delete })
+      ).not.toBeInTheDocument()
+    })
+  })
+
+  describe("erreurs de chargement", () => {
+    test("fiche introuvable : le dit, sans « Réessayer », et on peut fermer", async () => {
+      fetchEmployee.mockRejectedValue(new NotFound("Employé introuvable."))
+      renderPage("?employee=disparu")
+      const alert = await screen.findByRole("alert")
+      expect(
+        within(alert).getByText(EMPLOYEE.detail.notFound)
+      ).toBeInTheDocument()
+      expect(
+        within(alert).queryByRole("button", { name: EMPLOYEE.detail.retry })
+      ).not.toBeInTheDocument()
+
+      fireEvent.click(
+        within(alert).getByRole("button", { name: EMPLOYEE.detail.close })
+      )
+      await waitFor(() =>
+        expect(screen.queryByRole("complementary")).not.toBeInTheDocument()
+      )
+    })
+
+    test("autre erreur : « Réessayer » relit la fiche", async () => {
+      fetchEmployee.mockRejectedValueOnce(new Error("réseau"))
+      renderPage("?employee=e1", ALL, [])
+      const alert = await screen.findByRole("alert")
+      expect(within(alert).getByText(EMPLOYEE.detail.error)).toBeInTheDocument()
+
+      fireEvent.click(
+        within(alert).getByRole("button", { name: EMPLOYEE.detail.retry })
+      )
+      await panel("Dominic Weston")
+      expect(fetchEmployee).toHaveBeenCalledTimes(2)
+    })
+  })
+})

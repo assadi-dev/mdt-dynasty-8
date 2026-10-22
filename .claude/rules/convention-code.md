@@ -23,6 +23,7 @@ app/ma-page/
 │   ├── form/                 # si la page comporte un ou plusieurs formulaires
 │   ├── card/                 # liste en cartes : la carte, la grille et ses états, le menu de carte
 │   ├── table/                # liste en tableau : colonnes, cellules, actions de ligne
+│   ├── detail/               # panneau de détail d'un élément, à côté de la liste (aside animé)
 │   ├── modal/                # contenus des fenêtres de la page (<Nom>Modal), ouverts par useModalController
 │   └── selection-actions/    # actions groupées de la barre de sélection multiple
 └── tests/                    # tests unitaires (*.test.ts[x]) et e2e (*.e2e.ts)
@@ -56,7 +57,8 @@ Règles :
    réseau. Passer à l'API réelle ne touche que ce dossier et `<ressources>.api.ts`.
 8. **Sous-dossiers de `components/`** : `form/`, `card/` ou `table/` (selon que la liste est en
    cartes ou en tableau : « listes en cartes sauf besoin de tri / colonnes »), `modal/`,
-   `selection-actions/`, créés seulement quand la page en a besoin (règle 2). Une modale qui contient un formulaire importe
+   `detail/` (le panneau latéral d'un élément : état dans l'URL, entrée et sortie animées par Motion,
+   cf. `decisions/employes.md`) et `selection-actions/`, créés seulement quand la page en a besoin (règle 2). Une modale qui contient un formulaire importe
    celui de `form/`, elle ne le redéclare pas. Les fenêtres s'ouvrent toutes par le
    `ModalProvider` de l'application : section « Fenêtres (modals) » ci-dessous.
 

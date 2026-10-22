@@ -1,6 +1,7 @@
 "use client"
 
 import { PlusIcon } from "lucide-react"
+import { AnimatePresence } from "motion/react"
 import { useMemo } from "react"
 
 import { DataTable } from "@/components/shared/DataTable/data-table"
@@ -11,10 +12,12 @@ import { EMPLOYEE } from "@/constants/employee"
 import { useModalController } from "@/hooks/use-modal-controller"
 import { toFullName } from "@/lib/full-name"
 
+import { useEmployeePanel } from "../hooks/use-employee-panel"
 import { useEmployeeRowActions } from "../hooks/use-employee-row-actions"
 import { useEmployeesSelectionActions } from "../hooks/use-employees-selection-actions"
 import { useEmployeesTable } from "../hooks/use-employees-table"
 import type { EmployeeAbilities } from "../types/employee"
+import { EmployeeDetailPanel } from "./detail/employee-detail-panel"
 import { EmployeeFormModal } from "./modal/employee-form-modal"
 import { RemoveEmployeesAction } from "./selection-actions/remove-employees-action"
 import { SuspendEmployeesAction } from "./selection-actions/suspend-employees-action"
@@ -30,8 +33,9 @@ import { StatusFilter } from "./table/status-filter"
 // « Supprimer », qui ouvre la confirmation) ; les cases n'apparaissent que si l'une des deux est
 // permise. Chaque ligne a son menu « ⋮ » (changer le mot de passe, modifier, supprimer, suspendre) :
 // « Modifier » et « Supprimer » sont branchés, les deux autres pas encore. Supprimer, par la ligne
-// ou par la sélection, passe par la même fenêtre de confirmation. Le panneau de détail viendra
-// ensuite.
+// ou par la sélection, passe par la même fenêtre de confirmation. L'avatar et le nom d'une ligne
+// ouvrent le panneau de détail à droite du tableau (maquette `RbeMX`, `?employee=<id>` dans l'URL) :
+// coordonnées, compte de connexion, « Modifier la fiche » et « Supprimer l'employé ».
 export function EmployeesPageClient({
   abilities,
 }: {
@@ -43,10 +47,16 @@ export function EmployeesPageClient({
   })
   const rowActions = useEmployeeRowActions({ abilities })
   const modal = useModalController()
+  const panel = useEmployeePanel()
 
   const columns = useMemo(
-    () => createEmployeeColumns({ abilities, actions: rowActions }),
-    [abilities, rowActions]
+    () =>
+      createEmployeeColumns({
+        abilities,
+        actions: rowActions,
+        onOpen: panel.open,
+      }),
+    [abilities, rowActions, panel.open]
   )
 
   const canSelect = abilities.canSuspend || abilities.canDelete
@@ -64,52 +74,70 @@ export function EmployeesPageClient({
   return (
     <>
       <Reveal className="flex flex-col gap-5">
-        <RevealItem>
-          <DataTable
-            label={EMPLOYEE.table.label}
-            columns={columns}
-            data={list.employees}
-            controls={list.controls}
-            total={list.total}
-            pageCount={list.pageCount}
-            isLoading={list.isPending}
-            isRefetching={list.isRefetching}
-            isError={list.isError}
-            onRetry={() => list.refetch()}
-            empty={
-              <EmployeesEmpty
-                isFiltered={list.isFiltered}
-                onReset={list.resetFilters}
+        <RevealItem className="flex flex-col lg:flex-row lg:items-start">
+          <div className="min-w-0 flex-1">
+            <DataTable
+              label={EMPLOYEE.table.label}
+              columns={columns}
+              data={list.employees}
+              controls={list.controls}
+              total={list.total}
+              pageCount={list.pageCount}
+              isLoading={list.isPending}
+              isRefetching={list.isRefetching}
+              isError={list.isError}
+              onRetry={() => list.refetch()}
+              empty={
+                <EmployeesEmpty
+                  isFiltered={list.isFiltered}
+                  onReset={list.resetFilters}
+                />
+              }
+              search={EMPLOYEE.search}
+              toolbar={
+                abilities.canCreate ? (
+                  <Button
+                    type="button"
+                    onClick={openCreate}
+                    className="h-[38px] gap-2 rounded-[10px] px-4 text-[13.5px] font-semibold"
+                  >
+                    <PlusIcon className="size-4" />
+                    {EMPLOYEE.button.create}
+                  </Button>
+                ) : null
+              }
+              filters={
+                <>
+                  <StatusFilter
+                    value={list.status}
+                    onValueChange={list.setStatus}
+                  />
+                  <GradeFilter
+                    value={list.roleIds}
+                    onValueChange={list.setRoleIds}
+                  />
+                </>
+              }
+              selectable={canSelect}
+              getRowLabel={toFullName}
+              activeRowId={panel.id}
+            />
+          </div>
+          {/* `initial={false}` : un lien `?employee=` rouvre le panneau déjà en place, sans l'animer.
+              La clé est fixe : passer d'un employé à un autre ne rejoue ni l'entrée ni la sortie. */}
+          <AnimatePresence initial={false}>
+            {panel.id ? (
+              <EmployeeDetailPanel
+                key="employee-detail"
+                id={panel.id}
+                placeholder={list.employees.find(({ id }) => id === panel.id)}
+                abilities={abilities}
+                actions={rowActions}
+                autoFocus={panel.interacted}
+                onClose={panel.close}
               />
-            }
-            search={EMPLOYEE.search}
-            toolbar={
-              abilities.canCreate ? (
-                <Button
-                  type="button"
-                  onClick={openCreate}
-                  className="h-[38px] gap-2 rounded-[10px] px-4 text-[13.5px] font-semibold"
-                >
-                  <PlusIcon className="size-4" />
-                  {EMPLOYEE.button.create}
-                </Button>
-              ) : null
-            }
-            filters={
-              <>
-                <StatusFilter
-                  value={list.status}
-                  onValueChange={list.setStatus}
-                />
-                <GradeFilter
-                  value={list.roleIds}
-                  onValueChange={list.setRoleIds}
-                />
-              </>
-            }
-            selectable={canSelect}
-            getRowLabel={toFullName}
-          />
+            ) : null}
+          </AnimatePresence>
         </RevealItem>
       </Reveal>
 

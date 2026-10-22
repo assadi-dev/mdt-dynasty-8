@@ -33,6 +33,15 @@ export const fetchEmployeeCollectionApi = async (
   return EmployeeCollectionSchema.parse(await response.json())
 }
 
+// La fiche d'un employé (panneau de détail) : 404 s'il n'existe pas (ou plus).
+export const fetchEmployeeApi = async (id: string, signal?: AbortSignal) => {
+  const response = await fetch(`${ITEM_URL}/${encodeURIComponent(id)}`, {
+    signal,
+  })
+  if (!response.ok) throw await readHttpError(response)
+  return EmployeeSchema.parse(await response.json())
+}
+
 // Les grades (rôles) existants, du plus haut rang au plus bas : les choix du filtre « Grade ».
 export const fetchEmployeeGradesApi = async (signal?: AbortSignal) => {
   const response = await fetch(`${COLLECTION_URL}/grades`, { signal })

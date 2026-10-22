@@ -260,8 +260,36 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
   partiel) ; la sélection se vide à la réussite. Pas le choix « Archiver le compte / Bloquer
   seulement » de la maquette (overlay `Z8pae`, 520 px) : le compte est toujours supprimé, bloquer
   c'est « Suspendre ».
-  Restent : brancher mot de passe et suspendre (routes, fenêtres, mutations), photo, le panneau de
-  détail, la photo dans l'avatar (adresse signée) et la restauration d'une fiche archivée.
+  Restent : brancher mot de passe et suspendre (routes, fenêtres, mutations), photo, la photo dans
+  l'avatar (adresse signée) et la restauration d'une fiche archivée.
+  **Panneau de détail** (22/10/2026, maquette `RbeMX`, 360 px) : il s'ouvre au clic sur **l'avatar et
+  le nom** d'une ligne (un bouton dans la cellule « Employé », pas la ligne entière : la case, le menu
+  « ⋮ » et le reste de la ligne restent inertes), à droite du tableau ; sous `lg` (64 rem) il passe
+  au-dessus. L'employé affiché est dans l'URL, `?employee=<id>` (nuqs, `useEmployeePanel`) : un lien,
+  un rechargement ou le bouton retour le rouvrent, et changer de page ou de filtre ne le ferme pas. La
+  fiche se lit par `GET /api/v1/employee/[id]` (`useFetchEmployee`, clé `EMPLOYEES.detail(id)`, que
+  « Modifier » invalide), avec la ligne de la liste en attendant. Contenu : portrait (le monogramme,
+  la photo n'étant pas servie), nom « Prénom Nom », pastilles grade et genre, COORDONNÉES (téléphone et
+  IBAN, chacun avec un bouton copier et un toast), COMPTE DE CONNEXION (identifiant, pastille
+  Actif / Suspendu, rappel « le grade est le rôle du compte »), puis « Modifier la fiche »
+  (`employee:update`, la même fenêtre que le menu de ligne) et « Supprimer l'employé » (`employee:delete`
+  et `account:delete`, la même confirmation ; une fois supprimé, le panneau se ferme). **Écartés par
+  rapport à la maquette** : « Changer la photo » (la photo n'est pas encore envoyée par la page), le
+  lien « Gérer dans Comptes » (la page n'existe pas) et la section SECTEURS (décision du 21/10/2026).
+  La ligne affichée a un fond et un contour or, son nom passe en `lux-gold-soft` (`activeRowId` du
+  `DataTable`, en CSS : la cellule ne dépend pas de l'employé affiché, sinon TanStack remonterait les
+  cellules à chaque ouverture et le focus se perdrait). **Animation** (Motion) : le panneau entre et
+  sort en changeant de **largeur** (384 px, 24 de marge comprise ; de hauteur sous `lg`) avec un fondu,
+  sous `AnimatePresence` ; le tableau, en `flex-1`, s'élargit et se rétrécit avec lui, image par image.
+  Le contenu garde sa largeur pendant la transition (rogné, il ne reflue pas) ; sous « réduire les
+  animations », la taille change d'un coup et seul le fondu reste. Une fois sorti, le panneau garde la
+  dernière fiche et ne relit rien (une fiche supprimée ne passe pas en « introuvable » en se fermant).
+  Largeur animée : le navigateur recalcule la mise en page à chaque image, acceptable pour 15 lignes ;
+  si le tableau devient lourd, passer à `layout` de Motion. **Accessibilité** : le panneau est un
+  `aside` nommé « Fiche de … » qui prend le focus à l'ouverture par l'utilisateur (pas pour un lien),
+  Échap et la croix le ferment, le focus revient sur l'avatar. Vérifié dans Chrome (Playwright) sur la
+  vraie page avec des données injectées : largeurs du tableau et du panneau, focus, aucune erreur
+  console ; le tout tourne aussi en tests (`employee-detail-panel.test.tsx`).
 - **Employé sans compte dans la maquette** : la maquette montre 3 employés « Sans compte » et un
   bloc « Créer aussi son compte » ; la règle du 21/10/2026 (compte systématique) les rend sans
   objet. À reporter dans la maquette ; le filtre « Sans compte » ne trouvera que des données

@@ -86,6 +86,7 @@ type HarnessProps = {
   isError?: boolean
   onRetry?: () => void
   onRowClick?: (item: Item) => void
+  activeRowId?: string | null
   withActions?: boolean
   onQuery?: (query: DataTableQuery<"name" | "createdAt">, ids: string[]) => void
 }
@@ -97,6 +98,7 @@ function Harness({
   isError,
   onRetry,
   onRowClick,
+  activeRowId,
   withActions,
   onQuery,
 }: HarnessProps) {
@@ -118,6 +120,7 @@ function Harness({
       selectable
       getRowLabel={getName}
       onRowClick={onRowClick}
+      activeRowId={activeRowId}
     />
   )
 }
@@ -269,6 +272,21 @@ describe("DataTable", () => {
       screen.getByRole("checkbox", { name: `${LIST.table.selectRow} Weston` })
     )
     expect(onRowClick).not.toHaveBeenCalled()
+  })
+
+  test("`activeRowId` marque la ligne dont le détail est affiché, sans la cocher", () => {
+    renderTable({ activeRowId: ITEMS[1].id })
+    const rows = bodyRows()
+    expect(rows[1]).toHaveAttribute("data-active", "true")
+    expect(rows[1]).not.toHaveAttribute("data-state", "selected")
+    expect(rows[0]).not.toHaveAttribute("data-active")
+  })
+
+  test("sans `activeRowId` (ou `null`), aucune ligne n'est marquée", () => {
+    renderTable({ activeRowId: null })
+    expect(bodyRows().some((row) => row.hasAttribute("data-active"))).toBe(
+      false
+    )
   })
 
   test("sans `onRowClick`, la ligne n'est pas focalisable", () => {
