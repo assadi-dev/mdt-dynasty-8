@@ -15,6 +15,9 @@ vi.mock("../services/employees.api", () => ({
   removeEmployeesApi: vi.fn(),
   createEmployeeApi: vi.fn(),
   fetchEmployeeGradesApi: vi.fn(),
+  liftEmployeeApi: vi.fn(),
+  suspendEmployeeApi: vi.fn(),
+  suspendEmployeesApi: vi.fn(),
   updateEmployeeApi: vi.fn(),
   changeEmployeeRoleApi: vi.fn(),
 }))
@@ -56,6 +59,7 @@ function Harness({ abilities }: { abilities: EmployeeAbilities }) {
       <button onClick={() => actions.edit(EMPLOYEE_ROW)}>edit</button>
       <button onClick={() => actions.remove(EMPLOYEE_ROW)}>remove</button>
       <button onClick={() => actions.suspend(EMPLOYEE_ROW)}>suspend</button>
+      <button onClick={() => actions.lift(EMPLOYEE_ROW)}>lift</button>
     </>
   )
 }
@@ -123,6 +127,16 @@ describe("useEmployeeRowActions", () => {
 
     const dialog = await screen.findByRole("dialog", {
       name: EMPLOYEE.suspend.title,
+    })
+    expect(dialog).toHaveTextContent("Dominic Weston")
+  })
+
+  test("« Lever la suspension » ouvre la confirmation avec l'employé de la ligne", async () => {
+    renderHarness()
+    fireEvent.click(screen.getByText("lift"))
+
+    const dialog = await screen.findByRole("dialog", {
+      name: EMPLOYEE.lift.title,
     })
     expect(dialog).toHaveTextContent("Dominic Weston")
   })

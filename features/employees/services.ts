@@ -53,6 +53,7 @@ const LAST_ADMIN =
 const EMAIL_TAKEN = "Cet email est déjà utilisé."
 const DELETE_FAILED = "La suppression a échoué."
 const SUSPEND_FAILED = "La suspension a échoué."
+const LIFT_FAILED = "La levée de la suspension a échoué."
 const SELF_SUSPEND = "Vous ne pouvez pas vous suspendre vous-même."
 const ALREADY_SUSPENDED = "Cet employé est déjà suspendu."
 const NOT_SUSPENDED = "Cet employé n'est pas suspendu."
@@ -426,7 +427,8 @@ async function liftSuspension({ actorRole }: Actor, id: string) {
 }
 
 // La raison, écrite pour l'utilisateur, d'un employé qu'une action multiple n'a pas traité : le
-// message d'un refus de règle (introuvable, rang, dernier Admin, sa propre fiche, déjà suspendu) ;
+// message d'un refus de règle (introuvable, rang, dernier Admin, sa propre fiche, déjà suspendu, pas
+// suspendu) ;
 // pour une panne (Better Auth, base), `fallback`, rien de technique n'est montré, l'erreur est
 // seulement journalisée.
 function failureReason(error: unknown, fallback: string) {
@@ -692,6 +694,22 @@ export const EmployeesServicesImpl: EmployeesServices = {
     const employeeId = unwrap(employeesValidator.validateId(id))
     await liftSuspension(actor, employeeId)
     return loadEmployee(employeeId)
+  },
+
+  async liftMany(dto) {
+    const actor = await requireActor("account:block")
+    const { ids } = unwrap(employeesValidator.validateLiftMany(dto))
+    const result: ManyEmployeesResult = { success: [], fail: [] }
+    // Un par un, dans l'ordre : même parcours que `deleteMany` et `suspendMany`.
+    for (const id of ids) {
+      try {
+        await liftSuspension(actor, id)
+        result.success.push(id)
+      } catch (error) {
+        result.fail.push({ id, reason: failureReason(error, LIFT_FAILED) })
+      }
+    }
+    return result
   },
 
   async suspensions(id) {

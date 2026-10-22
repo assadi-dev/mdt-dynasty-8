@@ -4,6 +4,7 @@ import type { Employee } from "@/features/employees/dto/schema"
 
 import {
   suspendDatePickerBounds,
+  toLiftTitle,
   toNamesSummary,
   toSuspendDefaults,
   toSuspendDto,
@@ -95,6 +96,13 @@ describe("toSuspendTitle", () => {
   test("un employé ou plusieurs", () => {
     expect(toSuspendTitle(1)).toBe("Suspendre l'employé")
     expect(toSuspendTitle(3)).toBe("Suspendre 3 employés")
+  })
+})
+
+describe("toLiftTitle", () => {
+  test("un employé ou plusieurs", () => {
+    expect(toLiftTitle(1)).toBe("Lever la suspension ?")
+    expect(toLiftTitle(3)).toBe("Lever la suspension de 3 employés ?")
   })
 })
 

@@ -16,9 +16,11 @@ import { useEmployeePanel } from "../hooks/use-employee-panel"
 import { useEmployeeRowActions } from "../hooks/use-employee-row-actions"
 import { useEmployeesSelectionActions } from "../hooks/use-employees-selection-actions"
 import { useEmployeesTable } from "../hooks/use-employees-table"
+import { isLiftable, isSuspendable } from "../services/employees.utils"
 import type { EmployeeAbilities } from "../types/employee"
 import { EmployeeDetailPanel } from "./detail/employee-detail-panel"
 import { EmployeeFormModal } from "./modal/employee-form-modal"
+import { LiftEmployeesAction } from "./selection-actions/lift-employees-action"
 import { RemoveEmployeesAction } from "./selection-actions/remove-employees-action"
 import { SuspendEmployeesAction } from "./selection-actions/suspend-employees-action"
 import { createEmployeeColumns } from "./table/employee-columns"
@@ -30,10 +32,12 @@ import { StatusFilter } from "./table/status-filter"
 // Recherche, filtres (statut, grades), tri, page, colonnes affichées et sélection passent par
 // `useEmployeesTable`. « Ajouter un employé » (le seul bouton or plein) ouvre la fenêtre d'ajout.
 // Cocher des lignes ouvre la barre d'actions groupées (« Suspendre », qui ouvre la fenêtre de
-// suspension, et « Supprimer », qui ouvre la confirmation) ; les cases n'apparaissent que si l'une
-// des deux est permise. Chaque ligne a son menu « ⋮ » (changer le mot de passe, modifier, supprimer,
-// suspendre) : tout est branché sauf « Changer le mot de passe ». Supprimer et suspendre, par la
-// ligne ou par la sélection, passent par la même fenêtre. L'avatar et le nom d'une ligne
+// suspension, « Lever la suspension » et « Supprimer », qui ouvrent une confirmation) ; les cases
+// n'apparaissent que si « Suspendre » ou « Supprimer » est permis. « Suspendre » et « Lever la
+// suspension » dépendent de ce qui est coché : comptes actifs, comptes suspendus, ou les deux. Chaque ligne a son menu « ⋮ »
+// (modifier, supprimer, suspendre — ou lever la suspension d'un compte suspendu). Supprimer,
+// suspendre et lever la suspension, par la ligne ou par la sélection, passent par la même fenêtre.
+// L'avatar et le nom d'une ligne
 // ouvrent le panneau de détail à droite du tableau (maquette `RbeMX`, `?employee=<id>` dans l'URL) :
 // coordonnées, compte de connexion, « Modifier la fiche » et « Supprimer l'employé ».
 export function EmployeesPageClient({
@@ -45,6 +49,7 @@ export function EmployeesPageClient({
   const actions = useEmployeesSelectionActions({
     onDeleted: list.clearSelection,
     onSuspended: list.clearSelection,
+    onLifted: list.clearSelection,
   })
   const rowActions = useEmployeeRowActions({ abilities })
   const modal = useModalController()
@@ -62,6 +67,11 @@ export function EmployeesPageClient({
   )
 
   const canSelect = abilities.canSuspend || abilities.canDelete
+  // La barre ne propose « Suspendre » que s'il y a un compte actif parmi les cochés, et « Lever la
+  // suspension » que s'il y a un compte suspendu : une sélection mêlée les propose toutes deux, chacune
+  // ne recevant que les employés qu'elle concerne.
+  const suspendable = list.selected.filter(isSuspendable)
+  const liftable = list.selected.filter(isLiftable)
 
   // Un formulaire ne se ferme pas par un faux clic à côté : la saisie serait perdue. 600 px de
   // large (maquette `s518m2`), un peu plus que `lg`.
@@ -148,10 +158,16 @@ export function EmployeesPageClient({
           selectedCount={list.selected.length}
           onClear={list.clearSelection}
         >
-          {abilities.canSuspend ? (
+          {abilities.canSuspend && suspendable.length > 0 ? (
             <SuspendEmployeesAction
-              employees={list.selected}
+              employees={suspendable}
               onRequest={actions.suspend}
+            />
+          ) : null}
+          {abilities.canSuspend && liftable.length > 0 ? (
+            <LiftEmployeesAction
+              employees={liftable}
+              onRequest={actions.lift}
             />
           ) : null}
           {abilities.canDelete ? (

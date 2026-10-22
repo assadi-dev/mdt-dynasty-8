@@ -5,11 +5,16 @@ import type { Employee } from "@/features/employees/dto/schema"
 import { toFullName } from "@/lib/full-name"
 
 import type { EmployeeRowActions } from "../../hooks/use-employee-row-actions"
-import { formatEmployeeDate } from "../../services/employees.utils"
+import {
+  formatEmployeeDate,
+  isLiftable,
+  isSuspendable,
+} from "../../services/employees.utils"
 import type { EmployeeAbilities } from "../../types/employee"
 import { DeleteEmployeeAction } from "./delete-employee-action"
 import { EditEmployeeAction } from "./edit-employee-action"
 import { EmployeeIdentityCell, GradeBadge } from "./employee-cells"
+import { LiftEmployeeSuspensionAction } from "./lift-employee-suspension-action"
 import { SuspendEmployeeAction } from "./suspend-employee-action"
 
 const helper = createDataTableColumnHelper<Employee>()
@@ -80,9 +85,10 @@ const baseColumns = ({ onOpen }: IdentityProps) =>
   ])
 
 // Les colonnes de la page : celles du tableau, puis la colonne d'actions (un seul composant, le
-// menu « ⋮ » de la ligne). Les actions, dans l'ordre : modifier, supprimer, suspendre. Une action
-// refusée par les droits est omise ; « Suspendre » l'est aussi pour une fiche sans compte et pour un
-// compte déjà suspendu. Sans aucun droit d'action, la colonne n'existe pas. Les droits ne changent pas en cours
+// menu « ⋮ » de la ligne). Les actions, dans l'ordre : modifier, supprimer, puis suspendre — ou, pour
+// un compte déjà suspendu, lever la suspension (même droit, `account:block`). Une action refusée par
+// les droits est omise ; « Suspendre » l'est aussi pour une fiche sans compte. Sans aucun droit
+// d'action, la colonne n'existe pas. Les droits ne changent pas en cours
 // de page : à construire une fois (`useMemo`) pour garder une référence stable à TanStack Table.
 export function createEmployeeColumns({
   abilities,
@@ -116,15 +122,20 @@ export function createEmployeeColumns({
             onRequest={actions.remove}
           />
         ),
-        abilities.canSuspend &&
-          employee.account &&
-          !employee.account.suspended && (
-            <SuspendEmployeeAction
-              key="suspend"
-              employee={employee}
-              onRequest={actions.suspend}
-            />
-          ),
+        abilities.canSuspend && isSuspendable(employee) && (
+          <SuspendEmployeeAction
+            key="suspend"
+            employee={employee}
+            onRequest={actions.suspend}
+          />
+        ),
+        abilities.canSuspend && isLiftable(employee) && (
+          <LiftEmployeeSuspensionAction
+            key="lift"
+            employee={employee}
+            onRequest={actions.lift}
+          />
+        ),
       ],
     }),
   ]

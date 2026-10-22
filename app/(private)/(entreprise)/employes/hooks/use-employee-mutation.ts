@@ -14,6 +14,8 @@ import { toast } from "@/lib/toaster"
 import {
   changeEmployeeRoleApi,
   createEmployeeApi,
+  liftEmployeeApi,
+  liftEmployeesApi,
   removeEmployeeApi,
   removeEmployeesApi,
   suspendEmployeeApi,
@@ -28,8 +30,8 @@ const failureReasons = ({ fail }: ManyEmployeesResult) =>
   [...new Set(fail.map(({ reason }) => reason))].join(" ")
 
 // Les actions d'écriture d'un employé. Chacune invalide les lectures qu'elle touche, et seulement
-// celles-là, puis notifie par un toast : `create`, `update`, `remove`, `removeMany`, `suspend` et
-// `suspendMany`.
+// celles-là, puis notifie par un toast : `create`, `update`, `remove`, `removeMany`, `suspend`,
+// `suspendMany`, `lift` et `liftMany`.
 export function useEmployeeMutation() {
   const queryClient = useQueryClient()
 
@@ -177,5 +179,59 @@ export function useEmployeeMutation() {
       }),
   })
 
-  return { create, update, remove, removeMany, suspend, suspendMany }
+  // La suspension levée : la ligne (statut du compte) et la fiche se rechargent, comme `suspend`.
+  const lift = useMutation({
+    mutationFn: (id: string) => liftEmployeeApi(id),
+    onSuccess: (_employee, id) => {
+      queryClient.invalidateQueries({ queryKey: EMPLOYEES.collection })
+      queryClient.invalidateQueries({ queryKey: EMPLOYEES.detail(id) })
+      toast.success({ title: EMPLOYEE.success.lift })
+    },
+    onError: (error: Error) =>
+      toast.error({
+        title: EMPLOYEE.error.lift,
+        description: userFacingMessage(error),
+      }),
+  })
+
+  // Plusieurs employés : l'API répond employé par employé. Mêmes règles et mêmes toasts que
+  // `suspendMany` : la liste se recharge toujours, seules les fiches rouvertes sont rechargées.
+  const liftMany = useMutation({
+    mutationFn: (ids: string[]) => liftEmployeesApi(ids),
+    onSuccess: (result) => {
+      result.success.forEach((id) =>
+        queryClient.invalidateQueries({ queryKey: EMPLOYEES.detail(id) })
+      )
+      queryClient.invalidateQueries({ queryKey: EMPLOYEES.collection })
+      if (result.fail.length === 0) {
+        toast.success({ title: EMPLOYEE.success.liftMany })
+      } else if (result.success.length === 0) {
+        toast.error({
+          title: EMPLOYEE.error.liftMany,
+          description: failureReasons(result),
+        })
+      } else {
+        toast.warning({
+          title: EMPLOYEE.partial.liftMany,
+          description: failureReasons(result),
+        })
+      }
+    },
+    onError: (error: Error) =>
+      toast.error({
+        title: EMPLOYEE.error.liftMany,
+        description: userFacingMessage(error),
+      }),
+  })
+
+  return {
+    create,
+    update,
+    remove,
+    removeMany,
+    suspend,
+    suspendMany,
+    lift,
+    liftMany,
+  }
 }

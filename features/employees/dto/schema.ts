@@ -419,6 +419,12 @@ export const suspendManyEmployeesSchema = deleteManyEmployeesSchema.extend(
 
 export type SuspendManyEmployeesDto = z.input<typeof suspendManyEmployeesSchema>
 
+// Lever la suspension de plusieurs employés : la sélection suit les règles de la suppression
+// multiple (1 à `DELETE_MANY_EMPLOYEES_MAX`, doublons retirés), sans autre champ.
+export const liftManyEmployeesSchema = deleteManyEmployeesSchema
+
+export type LiftManyEmployeesDto = z.input<typeof liftManyEmployeesSchema>
+
 export const changeRoleSchema = z.object({ roleId: roleIdSchema })
 
 export type ChangeRoleDto = z.input<typeof changeRoleSchema>

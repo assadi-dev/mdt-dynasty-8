@@ -85,6 +85,7 @@ transaction commune).
 | `suspend(id, { reason, startedAt?, endedAt })` | `account:block` | suspend l'employé dès maintenant, jusqu'à `endedAt` (`null` : durée indéterminée) (cf. « Suspension ») |
 | `suspendMany({ ids, reason, startedAt?, endedAt })` | `account:block`, vérifié une fois | `suspend` pour chaque id, **un par un et dans l'ordre**, résultat `{ success, fail }` |
 | `lift(id)` | `account:block` | lève la suspension avant son terme |
+| `liftMany({ ids })` | `account:block`, vérifié une fois | `lift` pour chaque id, **un par un et dans l'ordre**, résultat `{ success, fail }` |
 | `suspensions(id)` | `employee:read` | l'historique des suspensions de l'employé, la plus récente d'abord |
 
 Règles communes :
@@ -173,7 +174,10 @@ d'accès même avec une session déjà ouverte, une requête de plus par appel) 
   archivée ignorée (23 vérifications).
 - **Routes** (22/10/2026) : `POST /api/v1/employee/[id]/suspend { reason, startedAt?, endedAt }` (200 +
   l'employé ; 409 sa propre fiche, sans compte ou déjà suspendu ; 403 rang supérieur) et
-  `POST /api/v1/employees/suspend { ids, reason, startedAt?, endedAt }` (200 + `{ success, fail }`).
+  `POST /api/v1/employees/suspend { ids, reason, startedAt?, endedAt }` (200 + `{ success, fail }`) ;
+  pour la levée, `POST /api/v1/employee/[id]/lift` (sans corps, 200 + l'employé ; 409 pas suspendu ou
+  sans compte, 404, 403 rang supérieur) et `POST /api/v1/employees/lift { ids }` (200 + `{ success, fail }`,
+  une raison par employé refusé, « La levée de la suspension a échoué. » pour une panne).
 - **Fenêtre « Suspendre »** (22/10/2026, page Employés) : **une seule fenêtre** (`SuspendEmployeesModal`,
   `useSuspendEmployeesModal`, 560 px, fermeture par faux clic désactivée), ouverte par « Suspendre » du
   menu de ligne (un employé) et par « Suspendre » de la barre de sélection (plusieurs, mêmes dates et
@@ -194,16 +198,35 @@ d'accès même avec une session déjà ouverte, une requête de plus par appel) 
   suppression (réussite, erreur avec raisons sans doublon, avertissement en échec partiel). Pas de
   maquette pour cette fenêtre (la maquette Comptes `cz9ss` propose 24 h / 7 j / 30 j / indéfinie / date,
   les deux sélecteurs et l'interrupteur ont été demandés ensuite) : à reporter dans Pencil si besoin.
-- Reste à faire : `POST /employee/[id]/lift` et `GET /employee/[id]/suspensions` (routes), un moyen de
-  lever la suspension et de lire l'historique dans l'interface (panneau de détail : motif et fin), et
-  l'écriture dans le journal d'audit (qui suspend, quand) quand `audit/` aura sa table.
+- **« Lever la suspension »** (22/10/2026, page Employés) : une **confirmation unique** (`LiftSuspensionsModal`,
+  `useLiftSuspensionsModal`, `ConfirmModalContent`, icône lecture, 448 px, pas une alerte : lever ne
+  détruit rien) ouverte par l'action de ligne et par l'action de la barre de sélection. Titre « Lever la
+  suspension ? » ou « Lever la suspension de N employés ? », les noms « Prénom Nom » résumés
+  (`toNamesSummary`), et le rappel que le compte rouvre aussitôt et que la suspension reste dans
+  l'historique, sa fin ramenée à maintenant. **Action de ligne** : elle prend la place de « Suspendre »
+  dans le menu d'un compte suspendu (même droit `account:block`, `canSuspend`) ; l'ordre est modifier,
+  supprimer, puis suspendre ou lever. **Barre de sélection** : « Suspendre », « Lever la suspension »,
+  « Supprimer », chacune selon son droit **et selon ce qui est coché** (`isSuspendable`, `isLiftable`) :
+  que des comptes actifs, « Suspendre » seule ; que des comptes suspendus, « Lever la suspension »
+  seule ; une sélection mêlée, les deux. Chacune ne reçoit que les employés qu'elle concerne (la
+  fenêtre de suspension n'en liste pas des déjà suspendus), « Supprimer » les reçoit tous. Une fiche sans
+  compte n'a rien à suspendre ni à rouvrir (comme dans le menu de ligne) : sélectionnée seule, il ne
+  reste que « Supprimer ». La barre suit les cases, une action apparaît ou disparaît à chaque
+  (dé)cochage. Le serveur refuse toujours un employé hors de l'état visé (une suspension levée entre-temps
+  par un collègue) avec sa raison, sans empêcher les autres. Mutations `lift` /
+  `liftMany` : mêmes invalidations et mêmes toasts que la suspension. La barre flottante
+  (`SelectionActionBar`, partagée) passe à la ligne en vue mobile (`w-max`, plafonnée à l'écran) : avec
+  trois actions elle débordait à 390 px.
+- Reste à faire : `GET /employee/[id]/suspensions` (route) et la lecture de l'historique dans
+  l'interface (panneau de détail : motif et fin de la suspension en cours), et l'écriture dans le
+  journal d'audit (qui suspend, qui lève, quand) quand `audit/` aura sa table.
 
 ## Où dans le code
 
 - `database/drizzle/schemas/employees.ts` ; `database/drizzle/schemas/employee-suspensions.ts` ; `database/drizzle/schemas/medias.ts` ; migrations `0002_employees_medias.sql` (tables), `0003_drop_matricule.sql`, `0004_gender_required.sql`, `0012_employee_suspensions.sql`, `0013_employee_suspensions_open_ended.sql`, `0014_user_drop_ban_columns.sql`.
 - `features/employees/` (`dto`, `entities`, `repositories`, `services.ts`) :
   `getMyProfile`, `updateMyProfile`, et la gestion : `getById`, `collections`, `create`,
-  `update`, `delete`, `deleteMany`, `changePassword`, `updatePhoto`, `changeRole`, `suspend`, `suspendMany`, `lift`, `suspensions`. Tests :
+  `update`, `delete`, `deleteMany`, `changePassword`, `updatePhoto`, `changeRole`, `suspend`, `suspendMany`, `lift`, `liftMany`, `suspensions`. Tests :
   `tests/management.test.ts` (Better Auth simulé), `tests/validator.test.ts`.
 - `features/paginations/` : la liste (cf. `pagination.md`).
 - `features/accounts/` : `findEmployeeByUserId`, `createWithPassword` (compte + fiche, premier Admin).
@@ -261,17 +284,19 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
   même règle que la création (`canAssign`) ; `RolesServicesImpl.list` rend donc les rôles avec
   leurs permissions.
   **Sélection** : cocher des lignes ouvre la barre d'actions
-  groupées avec « Suspendre » (`account:block`) et « Supprimer » (`employee:delete` et
-  `account:delete`) ; chacune n'apparaît qu'avec ses droits (`getEmployeeAbilities`, calculé par
+  groupées avec « Suspendre » et « Lever la suspension » (`account:block`) et « Supprimer »
+  (`employee:delete` et `account:delete`) ; chacune n'apparaît qu'avec ses droits (`getEmployeeAbilities`, calculé par
   `page.tsx`), et sans aucun des deux, pas de cases. « Supprimer » est
   **branché** (voir « Suppression » ci-dessous), ainsi que « Suspendre » (22/10/2026 : fenêtre début /
-  fin / durée indéterminée / motif, cf. « Suspension »).
+  fin / durée indéterminée / motif, cf. « Suspension ») et « Lever la suspension » (22/10/2026).
   **Actions de ligne** (22/10/2026) : dernière colonne, un seul composant (`createActionsColumn`)
-  qui reçoit le tableau d'actions, dans l'ordre **modifier, supprimer, suspendre**
+  qui reçoit le tableau d'actions, dans l'ordre **modifier, supprimer, suspendre** — ou **lever la
+  suspension** à la place de « Suspendre » pour un compte déjà suspendu
   (`components/table/<verbe>-employee-action.tsx`, `createEmployeeColumns`). Chacune suit son droit
   (`employee:update`, `employee:delete` + `account:delete`, `account:block`) ; « Suspendre » est omise
-  pour une fiche sans compte et pour un compte déjà suspendu ; sans aucun droit, pas de colonne. Les
-  trois sont branchées (« Modifier » ci-dessous, « Supprimer » et « Suspendre » le 22/10/2026).
+  pour une fiche sans compte et pour un compte déjà suspendu ; sans aucun droit, pas de colonne. Toutes
+  sont branchées (« Modifier » ci-dessous, « Supprimer », « Suspendre » et « Lever la suspension » le
+  22/10/2026).
   **« Changer le mot de passe » retiré des actions** (22/10/2026, à la demande) : plus de composant,
   de droit `canChangePassword` ni de libellé côté page. Le service `changePassword` et la permission
   `account:reset-password` restent côté serveur (sans route) pour la page Comptes. Colonnes : Employé, Grade, IBAN, Téléphone, Ajouté le, Modifié le (masquée).

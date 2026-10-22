@@ -8,12 +8,14 @@ import { useModalController } from "@/hooks/use-modal-controller"
 import { EditEmployeeModal } from "../components/modal/edit-employee-modal"
 import type { EmployeeAbilities } from "../types/employee"
 import { useDeleteEmployeesModal } from "./use-delete-employees-modal"
+import { useLiftSuspensionsModal } from "./use-lift-suspensions-modal"
 import { useSuspendEmployeesModal } from "./use-suspend-employees-modal"
 
 // Les actions du menu « ⋮ » d'une ligne. `edit` ouvre la fenêtre « Modifier la fiche », `remove`
-// la confirmation de suppression et `suspend` la fenêtre « Suspendre » (début, fin ou durée
-// indéterminée, motif) : les deux dernières sont les mêmes fenêtres que celles des actions groupées
-// de la sélection ; le panneau de détail appelle aussi `edit` et `remove`.
+// la confirmation de suppression, `suspend` la fenêtre « Suspendre » (début, fin ou durée
+// indéterminée, motif) et `lift` la confirmation « Lever la suspension » : les trois dernières sont
+// les mêmes fenêtres que celles des actions groupées de la sélection ; le panneau de détail appelle
+// aussi `edit` et `remove`.
 // Mêmes noms que les actions groupées de `use-employees-selection-actions.tsx`, qui reçoivent une
 // liste là où celles-ci reçoivent un employé.
 export function useEmployeeRowActions({
@@ -24,6 +26,7 @@ export function useEmployeeRowActions({
   const { open } = useModalController()
   const requestDelete = useDeleteEmployeesModal()
   const requestSuspend = useSuspendEmployeesModal()
+  const requestLift = useLiftSuspensionsModal()
   const { canChangeRole } = abilities
 
   return useMemo(
@@ -46,8 +49,9 @@ export function useEmployeeRowActions({
       remove: (employee: Employee, onDeleted?: () => void) =>
         requestDelete([employee], onDeleted),
       suspend: (employee: Employee) => requestSuspend([employee]),
+      lift: (employee: Employee) => requestLift([employee]),
     }),
-    [open, requestDelete, requestSuspend, canChangeRole]
+    [open, requestDelete, requestSuspend, requestLift, canChangeRole]
   )
 }
 

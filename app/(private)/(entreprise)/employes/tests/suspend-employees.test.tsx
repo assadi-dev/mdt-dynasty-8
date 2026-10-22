@@ -82,6 +82,7 @@ function Harness({
   const bar = useEmployeesSelectionActions({
     onDeleted: vi.fn(),
     onSuspended,
+    onLifted: vi.fn(),
   })
   return (
     <>

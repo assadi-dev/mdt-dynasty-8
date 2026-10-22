@@ -424,6 +424,21 @@ describe("validateId", () => {
   })
 })
 
+describe("validateLiftMany", () => {
+  test("la sélection suit la suppression multiple (1 à 100, doublons retirés)", () => {
+    expect(
+      employeesValidator.validateLiftMany({ ids: ["a", " a ", "b"] }).data
+    ).toEqual({ ids: ["a", "b"] })
+    expect(employeesValidator.validateLiftMany({ ids: [] }).success).toBe(false)
+    expect(
+      employeesValidator.validateLiftMany({
+        ids: Array.from({ length: 101 }, (_, i) => `e${i}`),
+      }).success
+    ).toBe(false)
+    expect(employeesValidator.validateLiftMany({}).success).toBe(false)
+  })
+})
+
 describe("suspendEmployeeFormSchema (fenêtre « Suspendre »)", () => {
   const DAY = 24 * 60 * 60 * 1000
   // Les jours des sélecteurs sont des dates locales `AAAA-MM-JJ`.

@@ -22,11 +22,26 @@ export const toDeleteTitle = (count: number) =>
     ? `${EMPLOYEE.dialog.deleteManyTitle} ${count} employés ?`
     : EMPLOYEE.dialog.deleteTitle
 
+// Un compte actif peut être suspendu ; un compte suspendu (suspension en cours) peut être rouvert. Une
+// fiche sans compte n'a ni l'un ni l'autre. C'est ce qui décide des actions « Suspendre » et « Lever
+// la suspension » d'une ligne et de la barre de sélection (qui ne reçoit que les employés concernés).
+export const isSuspendable = (employee: Employee) =>
+  employee.account !== null && !employee.account.suspended
+
+export const isLiftable = (employee: Employee) =>
+  employee.account?.suspended === true
+
 // « Suspendre l'employé », « Suspendre 3 employés »
 export const toSuspendTitle = (count: number) =>
   count > 1
     ? `${EMPLOYEE.suspend.titleMany} ${count} employés`
     : EMPLOYEE.suspend.title
+
+// « Lever la suspension ? », « Lever la suspension de 3 employés ? »
+export const toLiftTitle = (count: number) =>
+  count > 1
+    ? `${EMPLOYEE.lift.titleMany} ${count} employés ?`
+    : EMPLOYEE.lift.title
 
 const SUSPEND_LISTED_NAMES = 3
 

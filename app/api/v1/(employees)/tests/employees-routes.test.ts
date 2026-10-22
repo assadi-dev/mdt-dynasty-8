@@ -18,10 +18,12 @@ import {
   GET as GET_ONE,
   PATCH,
 } from "../employee/[id]/route"
+import { POST as POST_LIFT } from "../employee/[id]/lift/route"
 import { POST as POST_ROLE } from "../employee/[id]/role/route"
 import { POST as POST_SUSPEND } from "../employee/[id]/suspend/route"
 import { GET as GET_GRADES } from "../employees/grades/route"
 import { DELETE, GET } from "../employees/route"
+import { POST as POST_LIFT_MANY } from "../employees/lift/route"
 import { POST as POST_SUSPEND_MANY } from "../employees/suspend/route"
 
 vi.mock("@/features/employees/services", () => ({
@@ -36,6 +38,8 @@ vi.mock("@/features/employees/services", () => ({
     deleteMany: vi.fn(),
     suspend: vi.fn(),
     suspendMany: vi.fn(),
+    lift: vi.fn(),
+    liftMany: vi.fn(),
   },
 }))
 
@@ -661,6 +665,146 @@ describe("POST /employees/suspend", () => {
       (
         await POST_SUSPEND_MANY(
           request("employees/suspend", json("POST", JSON.stringify(dto)))
+        )
+      ).status
+    ).toBe(401)
+  })
+})
+
+describe("POST /employee/[id]/lift", () => {
+  test("lève la suspension : l'id vient de l'URL, aucun corps, 200 avec l'employé", async () => {
+    employees.lift.mockResolvedValue(employee as never)
+
+    const response = await POST_LIFT(
+      request("employee/employee-id/lift", { method: "POST" }),
+      ctx("employee-id")
+    )
+
+    expect(employees.lift).toHaveBeenCalledWith("employee-id")
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ id: "employee-id" })
+  })
+
+  test("un employé pas suspendu ou sans compte : 409 avec le message", async () => {
+    employees.lift.mockRejectedValue(
+      new Conflict("Cet employé n'est pas suspendu.")
+    )
+    const response = await POST_LIFT(
+      request("employee/e/lift", { method: "POST" }),
+      ctx("e")
+    )
+    expect(response.status).toBe(409)
+    expect(await response.json()).toMatchObject({
+      message: "Cet employé n'est pas suspendu.",
+    })
+  })
+
+  test("une fiche introuvable répond 404", async () => {
+    employees.lift.mockRejectedValue(new NotFound("Employé introuvable."))
+    const response = await POST_LIFT(
+      request("employee/e/lift", { method: "POST" }),
+      ctx("e")
+    )
+    expect(response.status).toBe(404)
+  })
+
+  test("sans `account:block` : 403 ; sans session : 401", async () => {
+    employees.lift.mockRejectedValue(new ForbiddenError("account:block"))
+    expect(
+      (
+        await POST_LIFT(
+          request("employee/e/lift", { method: "POST" }),
+          ctx("e")
+        )
+      ).status
+    ).toBe(403)
+
+    employees.lift.mockRejectedValue(new UnauthenticatedError())
+    expect(
+      (
+        await POST_LIFT(
+          request("employee/e/lift", { method: "POST" }),
+          ctx("e")
+        )
+      ).status
+    ).toBe(401)
+  })
+})
+
+describe("POST /employees/lift", () => {
+  test("lève plusieurs suspensions : 200 avec { success, fail }", async () => {
+    const result = {
+      success: ["a"],
+      fail: [{ id: "b", reason: "Cet employé n'est pas suspendu." }],
+    }
+    employees.liftMany.mockResolvedValue(result)
+
+    const response = await POST_LIFT_MANY(
+      request(
+        "employees/lift",
+        json("POST", JSON.stringify({ ids: ["a", "b"] }))
+      )
+    )
+
+    expect(employees.liftMany).toHaveBeenCalledWith({ ids: ["a", "b"] })
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual(result)
+  })
+
+  test("tout refusé : toujours 200, le détail est dans `fail`", async () => {
+    employees.liftMany.mockResolvedValue({
+      success: [],
+      fail: [{ id: "a", reason: "Employé introuvable." }],
+    })
+    const response = await POST_LIFT_MANY(
+      request("employees/lift", json("POST", JSON.stringify({ ids: ["a"] })))
+    )
+    expect(response.status).toBe(200)
+  })
+
+  test("une sélection invalide répond 400 ; un corps qui n'est pas un objet aussi, sans appeler le service", async () => {
+    employees.liftMany.mockRejectedValue(
+      new ValidationError(z.number().safeParse("x").error!)
+    )
+    expect(
+      (
+        await POST_LIFT_MANY(
+          request("employees/lift", json("POST", JSON.stringify({ ids: [] })))
+        )
+      ).status
+    ).toBe(400)
+
+    employees.liftMany.mockClear()
+    for (const invalid of ["pas du json", "[1]", ""]) {
+      const response = await POST_LIFT_MANY(
+        request("employees/lift", json("POST", invalid))
+      )
+      expect(response.status).toBe(400)
+    }
+    expect(employees.liftMany).not.toHaveBeenCalled()
+  })
+
+  test("sans permission : 403 ; sans session : 401", async () => {
+    employees.liftMany.mockRejectedValue(new ForbiddenError("account:block"))
+    expect(
+      (
+        await POST_LIFT_MANY(
+          request(
+            "employees/lift",
+            json("POST", JSON.stringify({ ids: ["a"] }))
+          )
+        )
+      ).status
+    ).toBe(403)
+
+    employees.liftMany.mockRejectedValue(new UnauthenticatedError())
+    expect(
+      (
+        await POST_LIFT_MANY(
+          request(
+            "employees/lift",
+            json("POST", JSON.stringify({ ids: ["a"] }))
+          )
         )
       ).status
     ).toBe(401)

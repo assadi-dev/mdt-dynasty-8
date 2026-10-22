@@ -131,6 +131,29 @@ export const suspendEmployeeApi = async (
   return EmployeeSchema.parse(await response.json())
 }
 
+// Lève la suspension en cours d'un employé : son compte se rouvre aussitôt. 409 pour un employé pas
+// suspendu ou sans compte ; 403 pour un rang supérieur. L'id part dans l'URL, il n'y a pas de corps.
+export const liftEmployeeApi = async (id: string) => {
+  const response = await fetch(`${ITEM_URL}/${encodeURIComponent(id)}/lift`, {
+    method: "POST",
+  })
+  if (!response.ok) throw await readHttpError(response)
+  return EmployeeSchema.parse(await response.json())
+}
+
+// Lève la suspension de plusieurs employés, résultat employé par employé : `success` liste les ids
+// rouverts, `fail` les autres avec leur raison. Un échec partiel ne lève pas ; seule une demande
+// refusée (permission, sélection vide) lève.
+export const liftEmployeesApi = async (ids: string[]) => {
+  const response = await fetch(`${COLLECTION_URL}/lift`, {
+    method: "POST",
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ ids }),
+  })
+  if (!response.ok) throw await readHttpError(response)
+  return ManyEmployeesResultSchema.parse(await response.json())
+}
+
 // Suspend plusieurs employés avec le même motif, début et fin, résultat employé par employé :
 // `success` liste les ids suspendus, `fail` les autres avec leur raison. Un échec partiel ne lève
 // pas ; seule une demande refusée (permission, sélection vide) lève.

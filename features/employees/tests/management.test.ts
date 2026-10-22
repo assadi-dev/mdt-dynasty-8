@@ -1833,6 +1833,104 @@ describe("suspension", () => {
     })
   })
 
+  describe("liftMany", () => {
+    test("exige account:block : sans lui, rien n'est lu ni levé", async () => {
+      accounts.requirePermission.mockRejectedValue(
+        new ForbiddenError("account:block")
+      )
+      await expect(
+        EmployeesServicesImpl.liftMany({ ids: ["a"] })
+      ).rejects.toThrow(ForbiddenError)
+      expect(read.findById).not.toHaveBeenCalled()
+      expect(write.endSuspensions).not.toHaveBeenCalled()
+    })
+
+    test("ValidationError : sélection vide ou trop grande", async () => {
+      for (const dto of [
+        { ids: [] },
+        { ids: Array.from({ length: 101 }, (_, i) => `e${i}`) },
+        {},
+      ]) {
+        await expect(
+          EmployeesServicesImpl.liftMany(dto as never)
+        ).rejects.toBeInstanceOf(ValidationError)
+      }
+      expect(write.endSuspensions).not.toHaveBeenCalled()
+    })
+
+    test("lève chaque suspension, un par un dans l'ordre demandé (doublons retirés), sans toucher aux comptes", async () => {
+      serve({
+        a: rowFor("a", agent, true),
+        b: rowFor("b", agent, true),
+        c: rowFor("c", agent, true),
+      })
+      const before = Date.now()
+      const result = await EmployeesServicesImpl.liftMany({
+        ids: ["c", "a", "b", "a"],
+      })
+
+      expect(result).toEqual({ success: ["c", "a", "b"], fail: [] })
+      expect(write.endSuspensions.mock.calls.map(([id]) => id)).toEqual([
+        "c",
+        "a",
+        "b",
+      ])
+      for (const [, at] of write.endSuspensions.mock.calls) {
+        expect(at.getTime()).toBeGreaterThanOrEqual(before)
+        expect(at.getTime()).toBeLessThanOrEqual(Date.now())
+      }
+      expect(adapter.updateUser).not.toHaveBeenCalled()
+    })
+
+    test("un employé refusé ne bloque pas les autres : sa raison est dans `fail`", async () => {
+      serve({
+        a: rowFor("a", agent, true),
+        b: rowFor("b", manager, true),
+        c: rowFor("c", agent, false),
+        d: {
+          employee: { ...employee, id: "d" },
+          photoKey: null,
+          account: null,
+        },
+        e: rowFor("e", agent, true),
+      })
+
+      const result = await EmployeesServicesImpl.liftMany({
+        ids: ["a", "b", "c", "inconnu", "d", "e"],
+      })
+
+      expect(result.success).toEqual(["a", "e"])
+      expect(result.fail).toEqual([
+        {
+          id: "b",
+          reason: "Vous ne gérez que les membres de rang inférieur au vôtre.",
+        },
+        { id: "c", reason: "Cet employé n'est pas suspendu." },
+        { id: "inconnu", reason: "Employé introuvable." },
+        { id: "d", reason: "Cet employé n'a pas de compte de connexion." },
+      ])
+      expect(write.endSuspensions.mock.calls.map(([id]) => id)).toEqual([
+        "a",
+        "e",
+      ])
+    })
+
+    test("une panne sur un employé : raison générique (aucun détail technique), les autres continuent", async () => {
+      const log = vi.spyOn(console, "error").mockImplementation(() => {})
+      serve({ a: rowFor("a", agent, true), b: rowFor("b", agent, true) })
+      write.endSuspensions.mockRejectedValueOnce(new Error("base"))
+
+      const result = await EmployeesServicesImpl.liftMany({ ids: ["a", "b"] })
+
+      expect(result.success).toEqual(["b"])
+      expect(result.fail).toEqual([
+        { id: "a", reason: "La levée de la suspension a échoué." },
+      ])
+      expect(log).toHaveBeenCalled()
+      log.mockRestore()
+    })
+  })
+
   describe("suspensions (historique)", () => {
     const suspensionRow = (
       id: string,

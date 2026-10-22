@@ -75,6 +75,8 @@ export const EMPLOYEE = {
     deleteMany: "Employés supprimés.",
     suspend: "Employé suspendu.",
     suspendMany: "Employés suspendus.",
+    lift: "Suspension levée.",
+    liftMany: "Suspensions levées.",
     copyPassword: "Mot de passe copié.",
     copyPhone: "Numéro copié.",
     copyIban: "IBAN copié.",
@@ -86,6 +88,8 @@ export const EMPLOYEE = {
     deleteMany: "Impossible de supprimer les employés.",
     suspend: "Impossible de suspendre l'employé.",
     suspendMany: "Impossible de suspendre les employés.",
+    lift: "Impossible de lever la suspension.",
+    liftMany: "Impossible de lever les suspensions.",
     copyPassword: "Impossible de copier le mot de passe.",
     copy: "Impossible de copier.",
   },
@@ -93,6 +97,18 @@ export const EMPLOYEE = {
   partial: {
     deleteMany: "Certains employés n'ont pas pu être supprimés.",
     suspendMany: "Certains employés n'ont pas pu être suspendus.",
+    liftMany: "Certaines suspensions n'ont pas pu être levées.",
+  },
+  // La confirmation « Lever la suspension », pour un employé (action de ligne) comme pour plusieurs
+  // (sélection).
+  lift: {
+    title: "Lever la suspension ?",
+    // « Lever la suspension de 3 employés ? »
+    titleMany: "Lever la suspension de",
+    description:
+      "Le compte retrouve son accès immédiatement. La suspension reste dans l'historique, avec sa fin ramenée à maintenant.",
+    descriptionMany:
+      "Les comptes retrouvent leur accès immédiatement. Les suspensions restent dans l'historique, avec leur fin ramenée à maintenant.",
   },
   // La fenêtre « Suspendre » (un employé par l'action de ligne, plusieurs par la sélection).
   suspend: {
@@ -142,8 +158,12 @@ export const EMPLOYEE = {
     // La fenêtre « Suspendre ».
     submitSuspend: "Suspendre",
     suspending: "Suspension…",
+    // La confirmation « Lever la suspension ».
+    confirmLift: "Lever la suspension",
+    lifting: "Levée…",
     // Les actions groupées de la barre de sélection.
     suspendMany: "Suspendre",
+    liftMany: "Lever la suspension",
     deleteMany: "Supprimer",
   },
   // Le menu « ⋮ » d'une ligne, dans l'ordre d'affichage.
@@ -151,6 +171,7 @@ export const EMPLOYEE = {
     edit: "Modifier",
     delete: "Supprimer",
     suspend: "Suspendre",
+    lift: "Lever la suspension",
   },
   // Le panneau de détail (maquette `RbeMX`), ouvert par l'avatar et le nom d'une ligne.
   detail: {

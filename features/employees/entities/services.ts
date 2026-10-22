@@ -10,6 +10,7 @@ import type {
   EmployeeGrade,
   EmployeeProfile,
   EmployeeSuspension,
+  LiftManyEmployeesDto,
   ListEmployeesDto,
   ManyEmployeesResult,
   SuspendEmployeeDto,
@@ -89,6 +90,11 @@ export type EmployeesServices = {
   // ramenée à l'instant de l'appel, le compte se rouvre aussitôt. Lève Conflict (fiche sans compte, ou pas
   // suspendu), Forbidden (rang supérieur), NotFound.
   lift(id: string): Promise<Employee>
+  // Mêmes droits et mêmes règles que `lift`, pour plusieurs employés, **un par un et dans l'ordre**.
+  // Rend `{ success, fail }` : un employé refusé (pas suspendu, sans compte, rang supérieur,
+  // introuvable) est en `fail` avec sa raison, sans empêcher les autres. Ne lève que pour une demande
+  // invalide (ValidationError) ou refusée (ForbiddenError).
+  liftMany(dto: LiftManyEmployeesDto): Promise<ManyEmployeesResult>
   // `employee:read`. L'historique des suspensions de l'employé, la plus récente d'abord. Lève
   // NotFound.
   suspensions(id: string): Promise<EmployeeSuspension[]>

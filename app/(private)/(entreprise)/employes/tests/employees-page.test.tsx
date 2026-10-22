@@ -33,6 +33,7 @@ vi.mock("../services/employees.api", () => ({
 // vérifie seulement qu'elles reçoivent la sélection.
 const selectionActions = vi.hoisted(() => ({
   suspend: vi.fn(),
+  lift: vi.fn(),
   remove: vi.fn(),
 }))
 vi.mock("../hooks/use-employees-selection-actions", () => ({
@@ -44,6 +45,7 @@ const rowActions = vi.hoisted(() => ({
   edit: vi.fn(),
   remove: vi.fn(),
   suspend: vi.fn(),
+  lift: vi.fn(),
 }))
 vi.mock("../hooks/use-employee-row-actions", () => ({
   useEmployeeRowActions: () => rowActions,
@@ -293,31 +295,115 @@ describe("EmployeesPageClient", () => {
     await waitFor(() => expect(lastUrl()).toBe(""))
   })
 
-  test("sélection : la barre s'ouvre avec « Suspendre » et « Supprimer », qui reçoivent les employés cochés", async () => {
-    fetchCollection.mockResolvedValue(PAGE)
-    renderPage()
+  // Un compte actif, un compte suspendu, une fiche sans compte.
+  const ACTIVE = PAGE.items[0]
+  const SUSPENDED = employee({
+    id: "e3",
+    firstName: "Marc",
+    lastName: "Dupont",
+    account: { ...ACTIVE.account!, id: "u3", suspended: true },
+  })
+  const NO_ACCOUNT = PAGE.items[1]
+  const MIXED_PAGE = {
+    ...PAGE,
+    items: [ACTIVE, SUSPENDED, NO_ACCOUNT],
+    total: 3,
+  }
+
+  const check = async (name: string) =>
     fireEvent.click(
       await screen.findByRole("checkbox", {
-        name: `${LIST.table.selectRow} Dominic Weston`,
+        name: `${LIST.table.selectRow} ${name}`,
       })
     )
+  const suspendButton = () =>
+    screen.queryByRole("button", { name: EMPLOYEE.button.suspendMany })
+  const liftButton = () =>
+    screen.queryByRole("button", { name: EMPLOYEE.button.liftMany })
+
+  test("sélection de comptes actifs : « Suspendre » et « Supprimer », pas « Lever la suspension »", async () => {
+    fetchCollection.mockResolvedValue(MIXED_PAGE)
+    renderPage()
+    await check("Dominic Weston")
     expect(await screen.findByText(/1\s+sélectionné$/)).toBeInTheDocument()
 
-    fireEvent.click(
-      screen.getByRole("button", { name: EMPLOYEE.button.suspendMany })
-    )
-    expect(selectionActions.suspend).toHaveBeenCalledWith([PAGE.items[0]])
+    expect(suspendButton()).toBeInTheDocument()
+    expect(liftButton()).not.toBeInTheDocument()
+    fireEvent.click(suspendButton()!)
+    expect(selectionActions.suspend).toHaveBeenCalledWith([ACTIVE])
+    expect(selectionActions.lift).not.toHaveBeenCalled()
 
-    fireEvent.click(
-      screen.getByRole("checkbox", { name: LIST.table.selectPage })
-    )
-    expect(await screen.findByText(/2\s+sélectionnés/)).toBeInTheDocument()
     fireEvent.click(
       screen.getByRole("button", { name: EMPLOYEE.button.deleteMany })
     )
-    expect(selectionActions.remove).toHaveBeenCalledWith(PAGE.items)
-    // La confirmation est ouverte par l'action (simulée ici) : la barre et la sélection restent.
+    expect(selectionActions.remove).toHaveBeenCalledWith([ACTIVE])
+    // La fenêtre est ouverte par l'action (simulée ici) : la barre et la sélection restent.
     expect(screen.getByRole("toolbar")).toBeInTheDocument()
+  })
+
+  test("sélection de comptes suspendus : « Lever la suspension » et « Supprimer », pas « Suspendre »", async () => {
+    fetchCollection.mockResolvedValue(MIXED_PAGE)
+    renderPage()
+    await check("Marc Dupont")
+    await screen.findByText(/1\s+sélectionné$/)
+
+    expect(liftButton()).toBeInTheDocument()
+    expect(suspendButton()).not.toBeInTheDocument()
+    fireEvent.click(liftButton()!)
+    expect(selectionActions.lift).toHaveBeenCalledWith([SUSPENDED])
+    expect(selectionActions.suspend).not.toHaveBeenCalled()
+    expect(
+      screen.getByRole("button", { name: EMPLOYEE.button.deleteMany })
+    ).toBeInTheDocument()
+  })
+
+  test("sélection mêlée : les deux actions, chacune ne reçoit que les employés qu'elle concerne ; « Supprimer » les reçoit tous", async () => {
+    fetchCollection.mockResolvedValue(MIXED_PAGE)
+    renderPage()
+    // Les lignes d'abord : la case « toute la page » existe déjà pendant le chargement.
+    await screen.findByText("Marc Dupont")
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: LIST.table.selectPage })
+    )
+    expect(await screen.findByText(/3\s+sélectionnés/)).toBeInTheDocument()
+
+    expect(suspendButton()).toBeInTheDocument()
+    expect(liftButton()).toBeInTheDocument()
+    fireEvent.click(suspendButton()!)
+    expect(selectionActions.suspend).toHaveBeenCalledWith([ACTIVE])
+    fireEvent.click(liftButton()!)
+    expect(selectionActions.lift).toHaveBeenCalledWith([SUSPENDED])
+    fireEvent.click(
+      screen.getByRole("button", { name: EMPLOYEE.button.deleteMany })
+    )
+    expect(selectionActions.remove).toHaveBeenCalledWith(MIXED_PAGE.items)
+  })
+
+  test("la barre suit la sélection : décocher le dernier compte suspendu retire « Lever la suspension »", async () => {
+    fetchCollection.mockResolvedValue(MIXED_PAGE)
+    renderPage()
+    await check("Dominic Weston")
+    await check("Marc Dupont")
+    expect(await screen.findByText(/2\s+sélectionnés/)).toBeInTheDocument()
+    expect(suspendButton()).toBeInTheDocument()
+    expect(liftButton()).toBeInTheDocument()
+
+    await check("Marc Dupont")
+    await waitFor(() => expect(liftButton()).not.toBeInTheDocument())
+    expect(suspendButton()).toBeInTheDocument()
+  })
+
+  test("une fiche sans compte n'a rien à suspendre ni à rouvrir : seule « Supprimer » reste", async () => {
+    fetchCollection.mockResolvedValue(MIXED_PAGE)
+    renderPage()
+    await check("Selina Hunter")
+    await screen.findByText(/1\s+sélectionné$/)
+
+    expect(suspendButton()).not.toBeInTheDocument()
+    expect(liftButton()).not.toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: EMPLOYEE.button.deleteMany })
+    ).toBeInTheDocument()
   })
 
   test("la croix de la barre vide la sélection", async () => {
@@ -347,8 +433,26 @@ describe("EmployeesPageClient", () => {
     expect(
       await screen.findByRole("button", { name: EMPLOYEE.button.suspendMany })
     ).toBeInTheDocument()
+    expect(liftButton()).not.toBeInTheDocument()
     expect(
       screen.queryByRole("button", { name: EMPLOYEE.button.deleteMany })
+    ).not.toBeInTheDocument()
+  })
+
+  test("sans droit de suspendre : ni « Suspendre » ni « Lever la suspension » dans la barre", async () => {
+    fetchCollection.mockResolvedValue(PAGE)
+    renderPage("", { ...NONE, canDelete: true })
+    fireEvent.click(
+      await screen.findByRole("checkbox", {
+        name: `${LIST.table.selectRow} Dominic Weston`,
+      })
+    )
+    await screen.findByRole("button", { name: EMPLOYEE.button.deleteMany })
+    expect(
+      screen.queryByRole("button", { name: EMPLOYEE.button.suspendMany })
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: EMPLOYEE.button.liftMany })
     ).not.toBeInTheDocument()
   })
 
@@ -499,23 +603,37 @@ describe("EmployeesPageClient", () => {
       ])
     })
 
-    test("un compte déjà suspendu ne propose plus « Suspendre »", async () => {
+    test("un compte déjà suspendu ne propose plus « Suspendre » mais « Lever la suspension », qui reçoit l'employé de la ligne", async () => {
       const [weston] = PAGE.items
-      fetchCollection.mockResolvedValue({
-        ...PAGE,
-        items: [
-          {
-            ...weston,
-            account: { ...weston.account!, suspended: true },
-          },
-        ],
-      })
+      const suspended = {
+        ...weston,
+        account: { ...weston.account!, suspended: true },
+      }
+      fetchCollection.mockResolvedValue({ ...PAGE, items: [suspended] })
       renderPage()
       await openMenu("Dominic Weston")
       expect(itemNames()).toEqual([
         EMPLOYEE.rowAction.edit,
         EMPLOYEE.rowAction.delete,
+        EMPLOYEE.rowAction.lift,
       ])
+      fireEvent.click(
+        screen.getByRole("menuitem", { name: EMPLOYEE.rowAction.lift })
+      )
+      expect(rowActions.lift).toHaveBeenCalledWith(suspended)
+    })
+
+    test("« Lever la suspension » suit le droit de suspendre et n'existe pas pour un compte actif", async () => {
+      const [weston] = PAGE.items
+      fetchCollection.mockResolvedValue({
+        ...PAGE,
+        items: [
+          { ...weston, account: { ...weston.account!, suspended: true } },
+        ],
+      })
+      renderPage("", { ...NONE, canUpdate: true })
+      await openMenu("Dominic Weston")
+      expect(itemNames()).toEqual([EMPLOYEE.rowAction.edit])
     })
 
     test("une action refusée par les droits est omise", async () => {

@@ -5,6 +5,8 @@ import { Conflict, Forbidden, NotFound } from "@/core/http/http-errors"
 import {
   changeEmployeeRoleApi,
   fetchEmployeeCollectionApi,
+  liftEmployeeApi,
+  liftEmployeesApi,
   removeEmployeeApi,
   removeEmployeesApi,
   suspendEmployeeApi,
@@ -258,5 +260,53 @@ describe("suspendEmployeesApi", () => {
     await expect(
       suspendEmployeesApi(["a"], { reason: "x", endedAt: null })
     ).rejects.toThrow()
+  })
+})
+
+describe("liftEmployeeApi", () => {
+  test("POST sans corps sur la sous-route de l'employé : l'id dans l'URL (encodé)", async () => {
+    const fetchSpy = respond(page.items[0])
+    const employee = await liftEmployeeApi("e/1")
+    expect(employee.id).toBe("e1")
+    const [url, init] = fetchSpy.mock.calls[0]
+    expect(url).toBe("/api/v1/employee/e%2F1/lift")
+    expect(init).toMatchObject({ method: "POST" })
+    expect(init).not.toHaveProperty("body")
+  })
+
+  test("un employé pas suspendu (409) ou un rang supérieur (403) devient une erreur typée", async () => {
+    respond({ message: "Pas suspendu.", reason: "conflict" }, 409)
+    await expect(liftEmployeeApi("e1")).rejects.toBeInstanceOf(Conflict)
+    respond({ message: "Rang.", reason: "forbidden" }, 403)
+    await expect(liftEmployeeApi("e1")).rejects.toBeInstanceOf(Forbidden)
+  })
+})
+
+describe("liftEmployeesApi", () => {
+  test("POST les ids dans le corps sur la collection, rend { success, fail }", async () => {
+    const result = {
+      success: ["a"],
+      fail: [{ id: "b", reason: "Cet employé n'est pas suspendu." }],
+    }
+    const fetchSpy = respond(result)
+    await expect(liftEmployeesApi(["a", "b"])).resolves.toEqual(result)
+    const [url, init] = fetchSpy.mock.calls[0]
+    expect(url).toBe("/api/v1/employees/lift")
+    expect(init).toMatchObject({
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids: ["a", "b"] }),
+    })
+  })
+
+  test("un échec partiel ne lève pas ; une demande refusée lève ; une réponse invalide est refusée", async () => {
+    respond({ success: [], fail: [{ id: "a", reason: "Introuvable." }] })
+    await expect(liftEmployeesApi(["a"])).resolves.toMatchObject({
+      success: [],
+    })
+    respond({ message: "Accès refusé.", reason: "forbidden" }, 403)
+    await expect(liftEmployeesApi(["a"])).rejects.toBeInstanceOf(Forbidden)
+    respond({ success: "a" })
+    await expect(liftEmployeesApi(["a"])).rejects.toThrow()
   })
 })
