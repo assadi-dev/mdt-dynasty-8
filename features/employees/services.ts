@@ -93,7 +93,7 @@ function suspensionFactory(
   row: EmployeeSuspensionsSqlInfer,
   now = new Date()
 ): EmployeeSuspension {
-  return { ...row, active: row.endedAt > now }
+  return { ...row, active: row.endedAt === null || row.endedAt > now }
 }
 
 // L'adresse signée de la photo : un calcul local (aucune requête au stockage). Une erreur est un
@@ -306,9 +306,9 @@ async function setLoginRole(userId: string, roleId: string) {
 }
 
 // Bloque la connexion jusqu'à `until` (le hook de session de `lib/auth.ts` refuse un compte bloqué
-// et lève le blocage échu à la connexion suivante) et ferme les sessions ouvertes. Le compte porte
-// le blocage, la table `employee_suspensions` en garde la trace.
-async function blockLogin(userId: string, reason: string, until: Date) {
+// et lève le blocage échu à la connexion suivante) ; `null` : sans fin, jusqu'à la levée. Ferme les
+// sessions ouvertes. Le compte porte le blocage, la table `employee_suspensions` en garde la trace.
+async function blockLogin(userId: string, reason: string, until: Date | null) {
   const ctx = await auth.$context
   await ctx.internalAdapter.updateUser(userId, {
     banned: true,
@@ -396,13 +396,15 @@ async function deleteEmployee({ currentUser, actorRole }: Actor, id: string) {
   await EmployeesWriteRepositoriesImpl.archive(row.employee.id)
 }
 
-// Suspend un employé : son compte est bloqué jusqu'à `endedAt`, puis la suspension entre dans
-// l'historique. Les droits de l'acteur sont déjà vérifiés (`requireActor`) ; les règles propres à
-// cet employé le sont ici — c'est ce que `suspend` applique une fois et `suspendMany` à chacun.
+// Suspend un employé : son compte est bloqué dès maintenant, jusqu'à `endedAt` (`null` : sans fin),
+// puis la suspension entre dans l'historique, datée de `startedAt` (absent : maintenant ; un jour
+// passé date une décision déjà prise). Les droits de l'acteur sont déjà vérifiés (`requireActor`) ;
+// les règles propres à cet employé le sont ici — c'est ce que `suspend` applique une fois et
+// `suspendMany` à chacun.
 async function suspendEmployee(
   { currentUser, actorRole }: Actor,
   id: string,
-  { reason, endedAt }: SuspendEmployee
+  { reason, startedAt, endedAt }: SuspendEmployee
 ) {
   const row = await requireEmployee(id)
   const account = requireAccount(row)
@@ -417,7 +419,7 @@ async function suspendEmployee(
     await EmployeesWriteRepositoriesImpl.createSuspension({
       employeeId: row.employee.id,
       reason,
-      startedAt: new Date(),
+      startedAt: startedAt ?? new Date(),
       endedAt,
     })
   } catch (error) {

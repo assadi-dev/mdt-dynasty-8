@@ -4,8 +4,13 @@ import {
   type Employee,
   type EmployeeGrade,
   type EditEmployeeDto,
+  type SuspendEmployeeDto,
+  type SuspendEmployeeForm,
+  type SuspendEmployeeFormDto,
   type UpdateEmployeeDto,
 } from "@/features/employees/dto/schema"
+import { toFullName } from "@/lib/full-name"
+import { parseIsoDate, toIsoDate } from "@/lib/iso-date"
 
 // Un choix de grade du formulaire : « Stagiaire · Rang 06 ».
 export const toGradeLabel = ({ name, level }: EmployeeGrade) =>
@@ -16,6 +21,29 @@ export const toDeleteTitle = (count: number) =>
   count > 1
     ? `${EMPLOYEE.dialog.deleteManyTitle} ${count} employés ?`
     : EMPLOYEE.dialog.deleteTitle
+
+// « Suspendre l'employé », « Suspendre 3 employés »
+export const toSuspendTitle = (count: number) =>
+  count > 1
+    ? `${EMPLOYEE.suspend.titleMany} ${count} employés`
+    : EMPLOYEE.suspend.title
+
+const SUSPEND_LISTED_NAMES = 3
+
+// « Dominic Weston », « Dominic Weston et Marc Dupont », « Dominic Weston, Marc Dupont, Léa Martin
+// et 2 autres » : les noms des employés visés, résumés au-delà de `SUSPEND_LISTED_NAMES`.
+export function toNamesSummary(employees: Employee[]) {
+  const names = employees.slice(0, SUSPEND_LISTED_NAMES).map(toFullName)
+  const hidden = employees.length - names.length
+  if (hidden > 0) {
+    const others = hidden > 1 ? EMPLOYEE.suspend.others : EMPLOYEE.suspend.other
+    return `${names.join(", ")} ${EMPLOYEE.suspend.and} ${hidden} ${others}`
+  }
+  const last = names.pop()
+  return names.length > 0
+    ? `${names.join(", ")} ${EMPLOYEE.suspend.and} ${last}`
+    : (last ?? "")
+}
 
 // Les deux genres, dans l'ordre du formulaire.
 export const GENDER_OPTIONS = EMPLOYEE_GENDERS.map((gender) => ({
@@ -64,3 +92,62 @@ const DATE_FORMAT = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium" })
 
 // « 21 oct. 2026 », dans le fuseau du lecteur : un horodatage, pas une date calendaire.
 export const formatEmployeeDate = (date: Date) => DATE_FORMAT.format(date)
+
+// Les valeurs de départ de la fenêtre « Suspendre » : elle commence aujourd'hui, la fin reste à
+// choisir (une durée indéterminée se demande, elle n'est jamais le défaut).
+export const toSuspendDefaults = (
+  now: Date = new Date()
+): SuspendEmployeeFormDto => ({
+  reason: "",
+  startDate: toIsoDate(now),
+  indefinite: false,
+  endDate: "",
+})
+
+// Jusqu'où les sélecteurs de date de la fenêtre « Suspendre » vont : le début, d'un an en arrière à
+// aujourd'hui (jamais le futur : le blocage est immédiat) ; la fin, d'aujourd'hui à cinq ans.
+const SUSPEND_START_YEARS_BACK = 1
+const SUSPEND_END_YEARS_AHEAD = 5
+
+export function suspendDatePickerBounds(now: Date = new Date()) {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  return {
+    start: {
+      minDate: new Date(
+        today.getFullYear() - SUSPEND_START_YEARS_BACK,
+        today.getMonth(),
+        today.getDate()
+      ),
+      maxDate: today,
+    },
+    end: {
+      minDate: today,
+      maxDate: new Date(
+        today.getFullYear() + SUSPEND_END_YEARS_AHEAD,
+        today.getMonth(),
+        today.getDate()
+      ),
+    },
+  }
+}
+
+// Ce que reçoit `POST /employee/[id]/suspend` : les jours saisis, convertis en instants dans le fuseau
+// de l'utilisateur (celui de son calendrier).
+//  - début : aujourd'hui, absent (le serveur date la suspension à l'instant de l'appel, sans écart
+//    d'horloge) ; un jour passé, son premier instant (minuit) ;
+//  - fin : le jour choisi est compris, donc le premier instant du lendemain ; `null` pour une
+//    durée indéterminée.
+export function toSuspendDto(
+  { reason, startDate, indefinite, endDate }: SuspendEmployeeForm,
+  now: Date = new Date()
+): SuspendEmployeeDto {
+  const start = parseIsoDate(startDate)
+  const end = indefinite ? undefined : parseIsoDate(endDate)
+  return {
+    reason,
+    ...(start && startDate !== toIsoDate(now) && { startedAt: start }),
+    endedAt: end
+      ? new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1)
+      : null,
+  }
+}

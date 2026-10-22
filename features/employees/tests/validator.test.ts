@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, test } from "vitest"
 
+import { suspendEmployeeFormSchema } from "../dto/schema"
 import { employeesValidator } from "../dto/validator"
 
 const valid = {
@@ -347,7 +348,7 @@ describe("validateSuspend et validateSuspendMany", () => {
     )
   })
 
-  test("la fin est obligatoire et dans le futur", () => {
+  test("la fin est dans le futur, ou null pour une durée indéterminée ; jamais omise", () => {
     const check = (endedAt: unknown) =>
       employeesValidator.validateSuspend({ reason: "Retards", endedAt })
     expect(check(undefined).error?.issues[0].message).toBe(
@@ -356,14 +357,44 @@ describe("validateSuspend et validateSuspendMany", () => {
     expect(check("demain").error?.issues[0].message).toBe(
       "Date de fin invalide."
     )
-    expect(check(null).success).toBe(false)
     expect(check(new Date(Date.now() - HOUR)).error?.issues[0].message).toBe(
       "La fin de la suspension doit être dans le futur."
+    )
+    const indefinite = check(null)
+    expect(indefinite.success).toBe(true)
+    expect(indefinite.data).toEqual({ reason: "Retards", endedAt: null })
+  })
+
+  test("le début est facultatif (maintenant), aujourd'hui ou passé, jamais dans le futur", () => {
+    const check = (startedAt: unknown) =>
+      employeesValidator.validateSuspend({
+        reason: "Retards",
+        startedAt,
+        endedAt: future(),
+      })
+    const past = new Date(Date.now() - 48 * HOUR)
+    expect(check(undefined).data?.startedAt).toBeUndefined()
+    expect(check(past).data?.startedAt).toEqual(past)
+    expect(check(past.toISOString()).data?.startedAt).toEqual(past)
+    expect(check("hier").error?.issues[0].message).toBe(
+      "Date de début invalide."
+    )
+    expect(check(new Date(Date.now() + HOUR)).error?.issues[0].message).toBe(
+      "Le début de la suspension ne peut pas être dans le futur."
     )
   })
 
   test("plusieurs employés : la sélection suit la suppression multiple (1 à 100, doublons retirés)", () => {
     const base = { reason: "Retards", endedAt: future() }
+    const past = new Date(Date.now() - 48 * HOUR)
+    expect(
+      employeesValidator.validateSuspendMany({
+        ids: ["a"],
+        reason: "Retards",
+        startedAt: past,
+        endedAt: null,
+      }).data
+    ).toEqual({ ids: ["a"], reason: "Retards", startedAt: past, endedAt: null })
     expect(
       employeesValidator.validateSuspendMany({
         ...base,
@@ -390,5 +421,66 @@ describe("validateId", () => {
   test("refuse un identifiant vide", () => {
     expect(employeesValidator.validateId("employee-id").success).toBe(true)
     expect(employeesValidator.validateId("  ").success).toBe(false)
+  })
+})
+
+describe("suspendEmployeeFormSchema (fenêtre « Suspendre »)", () => {
+  const DAY = 24 * 60 * 60 * 1000
+  // Les jours des sélecteurs sont des dates locales `AAAA-MM-JJ`.
+  const day = (offset: number) => {
+    const date = new Date(Date.now() + offset * DAY)
+    const pad = (value: number) => String(value).padStart(2, "0")
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+  }
+  const form = {
+    reason: "Retards",
+    startDate: day(0),
+    indefinite: false,
+    endDate: day(3),
+  }
+  const check = (values: Partial<typeof form>) =>
+    suspendEmployeeFormSchema.safeParse({ ...form, ...values })
+  const messageAt = (values: Partial<typeof form>, field: string) =>
+    check(values).error?.issues.find((issue) => issue.path[0] === field)
+      ?.message
+
+  test("accepte un début d'aujourd'hui ou passé, avec une fin d'aujourd'hui ou à venir", () => {
+    expect(check({}).success).toBe(true)
+    expect(check({ startDate: day(-10), endDate: day(0) }).success).toBe(true)
+  })
+
+  test("durée indéterminée : la fin n'est pas demandée", () => {
+    expect(check({ indefinite: true, endDate: "" }).success).toBe(true)
+  })
+
+  test("sans durée indéterminée, la fin est obligatoire", () => {
+    expect(messageAt({ endDate: "" }, "endDate")).toBe(
+      "Choisissez la date de fin, ou une durée indéterminée."
+    )
+  })
+
+  test("fin passée ou invalide, début futur ou invalide : refusés sous le bon champ", () => {
+    expect(messageAt({ endDate: day(-1) }, "endDate")).toBe(
+      "La fin de la suspension ne peut pas être passée."
+    )
+    expect(messageAt({ endDate: "2026-02-31" }, "endDate")).toBe(
+      "Date de fin invalide."
+    )
+    expect(messageAt({ startDate: day(1) }, "startDate")).toBe(
+      "Le début de la suspension ne peut pas être dans le futur."
+    )
+    expect(messageAt({ startDate: "2026-13-01" }, "startDate")).toBe(
+      "Date de début invalide."
+    )
+    expect(messageAt({ startDate: "" }, "startDate")).toBe(
+      "Choisissez la date de début."
+    )
+  })
+
+  test("le motif est obligatoire, 500 caractères au plus", () => {
+    expect(messageAt({ reason: "  " }, "reason")).toBe(
+      "Saisissez le motif de la suspension."
+    )
+    expect(check({ reason: "x".repeat(501) }).success).toBe(false)
   })
 })

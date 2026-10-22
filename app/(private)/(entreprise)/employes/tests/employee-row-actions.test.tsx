@@ -121,11 +121,20 @@ describe("useEmployeeRowActions", () => {
     )
   })
 
-  test("les trois autres actions ne font rien encore : aucune fenêtre", () => {
+  test("« Changer le mot de passe » ne fait rien encore : aucune fenêtre", () => {
     renderHarness()
-    for (const name of ["password", "remove", "suspend"]) {
-      fireEvent.click(screen.getByText(name))
-    }
+    fireEvent.click(screen.getByText("password"))
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
+  })
+
+  test("« Suspendre » ouvre la fenêtre de suspension avec l'employé de la ligne", async () => {
+    renderHarness()
+    fireEvent.click(screen.getByText("suspend"))
+
+    const dialog = await screen.findByRole("dialog", {
+      name: EMPLOYEE.suspend.title,
+    })
+    expect(dialog).toHaveTextContent("Dominic Weston")
   })
 })

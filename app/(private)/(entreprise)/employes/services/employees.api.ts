@@ -8,6 +8,7 @@ import {
   type ChangeRoleDto,
   type CreateEmployeeDto,
   type ListEmployeesDto,
+  type SuspendEmployeeDto,
   type UpdateEmployeeDto,
 } from "@/features/employees/dto/schema"
 import { toQueryString } from "@/lib/query-string"
@@ -107,6 +108,40 @@ export const removeEmployeesApi = async (ids: string[]) => {
     method: "DELETE",
     headers: JSON_HEADERS,
     body: JSON.stringify({ ids }),
+  })
+  if (!response.ok) throw await readHttpError(response)
+  return ManyEmployeesResultSchema.parse(await response.json())
+}
+
+// Suspend un employé : son compte est bloqué dès l'appel. 409 pour sa propre fiche, une fiche sans
+// compte ou un employé déjà suspendu ; 403 pour un rang supérieur. L'id part dans l'URL.
+export const suspendEmployeeApi = async (
+  id: string,
+  input: SuspendEmployeeDto
+) => {
+  const response = await fetch(
+    `${ITEM_URL}/${encodeURIComponent(id)}/suspend`,
+    {
+      method: "POST",
+      headers: JSON_HEADERS,
+      body: JSON.stringify(input),
+    }
+  )
+  if (!response.ok) throw await readHttpError(response)
+  return EmployeeSchema.parse(await response.json())
+}
+
+// Suspend plusieurs employés avec le même motif, début et fin, résultat employé par employé :
+// `success` liste les ids suspendus, `fail` les autres avec leur raison. Un échec partiel ne lève
+// pas ; seule une demande refusée (permission, sélection vide) lève.
+export const suspendEmployeesApi = async (
+  ids: string[],
+  input: SuspendEmployeeDto
+) => {
+  const response = await fetch(`${COLLECTION_URL}/suspend`, {
+    method: "POST",
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ ids, ...input }),
   })
   if (!response.ok) throw await readHttpError(response)
   return ManyEmployeesResultSchema.parse(await response.json())

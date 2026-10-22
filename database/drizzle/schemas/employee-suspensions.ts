@@ -4,10 +4,10 @@ import { createdUpdatedTimestamps } from "../utils/timestamps"
 import { employees } from "./employees"
 
 // Historique des suspensions d'un employé : une ligne par suspension, jamais supprimée (pas de
-// `deletedAt`). Une suspension est **en cours** tant que `endedAt` n'est pas atteinte ; la lever
-// avant l'heure ramène `endedAt` à l'instant de la levée. Rien n'est à purger à l'échéance : l'état
-// se lit en comparant `endedAt` à l'heure courante. Le blocage de la connexion, lui, passe par le
-// compte (`user.banned`, cf. `decisions/employes.md`).
+// `deletedAt`). Une suspension est **en cours** tant que `endedAt` est vide (durée indéterminée) ou
+// pas atteinte ; la lever avant l'heure ramène `endedAt` à l'instant de la levée. Rien n'est à
+// purger à l'échéance : l'état se lit en comparant `endedAt` à l'heure courante. Le blocage de la
+// connexion, lui, passe par le compte (`user.banned`, cf. `decisions/employes.md`).
 export const employeeSuspensions = pgTable(
   "employee_suspensions",
   {
@@ -21,9 +21,9 @@ export const employeeSuspensions = pgTable(
       .references(() => employees.id, { onDelete: "cascade" }),
     reason: text("reason").notNull(),
     startedAt: timestamp("started_at").notNull().defaultNow(),
-    // Fin prévue, puis réelle si la suspension est levée plus tôt. Toujours renseignée : une
-    // suspension a une durée.
-    endedAt: timestamp("ended_at").notNull(),
+    // Fin prévue, puis réelle si la suspension est levée plus tôt. Vide : durée indéterminée,
+    // jusqu'à ce qu'elle soit levée.
+    endedAt: timestamp("ended_at"),
     ...createdUpdatedTimestamps,
   },
   (table) => [

@@ -226,7 +226,7 @@ besoin, jamais de dossier vide.
 - **Employé** = fiche RH (nom, prénom, genre — obligatoire —, secteurs, IBAN, téléphone, photo 3:4).
   **Compte** = son login optionnel (0..1) ; un compte est toujours rattaché à un employé
   (`employees.userId`). Le grade n'est pas sur la fiche : c'est le rôle du compte lié. Login = email en minuscules ; convention des comptes employés : `prenom.nom@dynasty8.us`.
-- **Bloquer** (action normale) : motif + durée obligatoires, déblocage auto, coupe les sessions.
+- **Bloquer** (action normale) : motif obligatoire, durée (une fin, ou indéterminée jusqu'à la levée), déblocage auto, coupe les sessions.
 - **Supprimer** (par un administrateur) = archiver + anonymiser : identité/login/mdp effacés ; ventes, biens, clients
   et journal d'audit conservés et rattachés à « Compte supprimé #000X ».
   **Se supprimer soi-même** (Mon profil › Préférences, mot de passe redemandé) : le compte

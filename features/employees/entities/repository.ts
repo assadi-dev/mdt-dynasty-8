@@ -101,14 +101,14 @@ export interface IEmployeesWriteRepository {
   // Suppression douce : la fiche est archivée et perd son lien avec le compte.
   archive(employeeId: string): Promise<void>
   // Ajoute une suspension à l'historique de la fiche. Le service date toujours le début
-  // (`startedAt`), même si la base saurait le faire.
+  // (`startedAt`), même si la base saurait le faire ; `endedAt` vide : durée indéterminée.
   createSuspension(
     data: Pick<
       EmployeeSuspensionsSqlInsert,
       "employeeId" | "reason" | "endedAt"
     > & { startedAt: Date }
   ): Promise<EmployeeSuspensionsSqlInfer>
-  // Met fin aux suspensions de la fiche qui courent encore à `at` : leur fin devient `at`. Sans
-  // suspension en cours, ne fait rien.
+  // Met fin aux suspensions de la fiche qui courent encore à `at` (sans fin, ou fin postérieure à
+  // `at`) : leur fin devient `at`. Sans suspension en cours, ne fait rien.
   endSuspensions(employeeId: string, at: Date): Promise<void>
 }

@@ -3,6 +3,7 @@ import { z } from "zod"
 import { listParam, paginatedSchema } from "@/core/params"
 import { createCollectionQuerySchema } from "@/features/paginations/dto/schema"
 import { RoleSummarySchema } from "@/features/roles/dto/schema"
+import { parseIsoDate, toIsoDate } from "@/lib/iso-date"
 import {
   MIN_PASSWORD_LENGTH,
   PASSWORD_TOO_SHORT_MESSAGE,
@@ -296,9 +297,11 @@ export const deleteManyEmployeesSchema = z.object({
 export type DeleteManyEmployeesDto = z.input<typeof deleteManyEmployeesSchema>
 
 // ---------------------------------------------------------------------------------------------
-// Suspension : une durée (la fin est obligatoire), un motif, et l'historique dans la table
-// `employee_suspensions`. Elle débute à l'instant où on la pose (`startedAt` est posé par le
-// service, pas saisi) et se lève avant l'heure par `lift`.
+// Suspension : un motif, un début, une fin facultative (vide : durée indéterminée), et l'historique
+// dans la table `employee_suspensions`. Le début est le jour où la suspension commence : aujourd'hui
+// (l'instant de l'appel, posé par le service) ou un jour passé, pour une décision déjà prise. Jamais
+// dans le futur : le blocage du compte est immédiat et rien ne le déclencherait plus tard. Elle se
+// lève avant l'heure par `lift`.
 
 export const SUSPENSION_REASON_MAX_LENGTH = 500
 
@@ -308,9 +311,10 @@ export const EmployeeSuspensionSchema = z.object({
   employeeId: z.string(),
   reason: z.string(),
   startedAt: z.coerce.date(),
-  // Fin prévue, ou fin réelle quand la suspension a été levée plus tôt.
-  endedAt: z.coerce.date(),
-  // Elle court encore : sa fin n'est pas atteinte.
+  // Fin prévue, ou fin réelle quand la suspension a été levée plus tôt ; null : durée
+  // indéterminée, jusqu'à ce qu'elle soit levée.
+  endedAt: z.coerce.date().nullable(),
+  // Elle court encore : sans fin, ou sa fin n'est pas atteinte.
   active: z.boolean(),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),
@@ -320,32 +324,95 @@ export type EmployeeSuspension = z.infer<typeof EmployeeSuspensionSchema>
 
 export const EmployeeSuspensionsSchema = z.array(EmployeeSuspensionSchema)
 
-// Une date (appelant TypeScript) ou son écriture ISO (corps JSON), dans le futur.
-const suspensionEndSchema = z
-  .union([z.date(), z.string().trim().min(1)], "Date de fin invalide.")
-  .pipe(z.coerce.date("Date de fin invalide."))
-  .refine(
-    (endedAt) => endedAt > new Date(),
-    "La fin de la suspension doit être dans le futur."
+const suspensionReasonSchema = z
+  .string()
+  .trim()
+  .min(1, "Saisissez le motif de la suspension.")
+  .max(
+    SUSPENSION_REASON_MAX_LENGTH,
+    `Motif trop long (${SUSPENSION_REASON_MAX_LENGTH} caractères au plus).`
   )
 
+// Un instant : une date (appelant TypeScript) ou son écriture ISO (corps JSON).
+const instantSchema = (message: string) =>
+  z
+    .union([z.date(), z.string().trim().min(1)], message)
+    .pipe(z.coerce.date(message))
+
 export const suspendEmployeeSchema = z.object({
-  reason: z
-    .string()
-    .trim()
-    .min(1, "Saisissez le motif de la suspension.")
-    .max(
-      SUSPENSION_REASON_MAX_LENGTH,
-      `Motif trop long (${SUSPENSION_REASON_MAX_LENGTH} caractères au plus).`
-    ),
-  endedAt: suspensionEndSchema,
+  reason: suspensionReasonSchema,
+  // Absent : la suspension commence à l'instant de l'appel.
+  startedAt: instantSchema("Date de début invalide.")
+    .refine(
+      (startedAt) => startedAt <= new Date(),
+      "Le début de la suspension ne peut pas être dans le futur."
+    )
+    .optional(),
+  // Dans le futur, ou `null` : durée indéterminée. Jamais omis : une suspension sans fin se demande.
+  endedAt: instantSchema("Date de fin invalide.")
+    .refine(
+      (endedAt) => endedAt > new Date(),
+      "La fin de la suspension doit être dans le futur."
+    )
+    .nullable(),
 })
 
 export type SuspendEmployeeDto = z.input<typeof suspendEmployeeSchema>
 export type SuspendEmployee = z.infer<typeof suspendEmployeeSchema>
 
-// Plusieurs employés, un même motif et une même fin : la sélection suit les règles de la
-// suppression multiple (1 à `DELETE_MANY_EMPLOYEES_MAX`, doublons retirés).
+// Le formulaire de la fenêtre « Suspendre » : des jours (`AAAA-MM-JJ`, ceux des sélecteurs de date,
+// dans le fuseau de l'utilisateur) là où le DTO attend des instants. Le début est aujourd'hui ou un
+// jour passé ; la fin, un jour compris (aujourd'hui ou plus tard), ou `indefinite` : durée
+// indéterminée, la fin reste alors vide. À l'envoi, `toSuspendDto` (page Employés) le convertit.
+export const suspendEmployeeFormSchema = z
+  .object({
+    reason: suspensionReasonSchema,
+    startDate: z.string().min(1, "Choisissez la date de début."),
+    indefinite: z.boolean(),
+    endDate: z.string(),
+  })
+  .superRefine(({ startDate, indefinite, endDate }, ctx) => {
+    const today = toIsoDate(new Date())
+    if (!parseIsoDate(startDate)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["startDate"],
+        message: "Date de début invalide.",
+      })
+    } else if (startDate > today) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["startDate"],
+        message: "Le début de la suspension ne peut pas être dans le futur.",
+      })
+    }
+    if (indefinite) return
+    if (endDate === "") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["endDate"],
+        message: "Choisissez la date de fin, ou une durée indéterminée.",
+      })
+    } else if (!parseIsoDate(endDate)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["endDate"],
+        message: "Date de fin invalide.",
+      })
+    } else if (endDate < today) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["endDate"],
+        message: "La fin de la suspension ne peut pas être passée.",
+      })
+    }
+  })
+
+export type SuspendEmployeeFormDto = z.input<typeof suspendEmployeeFormSchema>
+export type SuspendEmployeeForm = z.infer<typeof suspendEmployeeFormSchema>
+
+// Plusieurs employés, un même motif, un même début et une même fin : la sélection suit les règles
+// de la suppression multiple (1 à `DELETE_MANY_EMPLOYEES_MAX`, doublons retirés).
 export const suspendManyEmployeesSchema = deleteManyEmployeesSchema.extend(
   suspendEmployeeSchema.shape
 )

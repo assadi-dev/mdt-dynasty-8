@@ -73,7 +73,10 @@ function Harness({
   onDeleted: () => void
 }) {
   const row = useEmployeeRowActions({ abilities: ABILITIES })
-  const bar = useEmployeesSelectionActions({ onDeleted })
+  const bar = useEmployeesSelectionActions({
+    onDeleted,
+    onSuspended: vi.fn(),
+  })
   return (
     <>
       <button onClick={() => row.remove(WESTON)}>row</button>

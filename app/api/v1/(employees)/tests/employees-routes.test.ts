@@ -19,8 +19,10 @@ import {
   PATCH,
 } from "../employee/[id]/route"
 import { POST as POST_ROLE } from "../employee/[id]/role/route"
+import { POST as POST_SUSPEND } from "../employee/[id]/suspend/route"
 import { GET as GET_GRADES } from "../employees/grades/route"
 import { DELETE, GET } from "../employees/route"
+import { POST as POST_SUSPEND_MANY } from "../employees/suspend/route"
 
 vi.mock("@/features/employees/services", () => ({
   EmployeesServicesImpl: {
@@ -32,6 +34,8 @@ vi.mock("@/features/employees/services", () => ({
     changeRole: vi.fn(),
     delete: vi.fn(),
     deleteMany: vi.fn(),
+    suspend: vi.fn(),
+    suspendMany: vi.fn(),
   },
 }))
 
@@ -472,6 +476,191 @@ describe("DELETE /employees", () => {
       (
         await DELETE(
           request("employees", json("DELETE", JSON.stringify({ ids: ["a"] })))
+        )
+      ).status
+    ).toBe(401)
+  })
+})
+
+describe("POST /employee/[id]/suspend", () => {
+  const dto = {
+    reason: "Absences répétées",
+    startedAt: "2026-10-20T00:00:00.000Z",
+    endedAt: "2026-10-30T00:00:00.000Z",
+  }
+
+  test("suspend l'employé : le corps est relayé tel quel, l'id vient de l'URL", async () => {
+    employees.suspend.mockResolvedValue(employee as never)
+
+    const response = await POST_SUSPEND(
+      request(
+        "employee/employee-id/suspend",
+        json("POST", JSON.stringify(dto))
+      ),
+      ctx("employee-id")
+    )
+
+    expect(employees.suspend).toHaveBeenCalledWith("employee-id", dto)
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ id: "employee-id" })
+  })
+
+  test("une durée indéterminée s'envoie avec `endedAt: null`", async () => {
+    employees.suspend.mockResolvedValue(employee as never)
+    const body = { reason: "Enquête en cours", endedAt: null }
+
+    await POST_SUSPEND(
+      request("employee/e/suspend", json("POST", JSON.stringify(body))),
+      ctx("e")
+    )
+
+    expect(employees.suspend).toHaveBeenCalledWith("e", body)
+  })
+
+  test("sa propre fiche, une fiche sans compte ou un employé déjà suspendu : 409", async () => {
+    employees.suspend.mockRejectedValue(
+      new Conflict("Cet employé est déjà suspendu.")
+    )
+    const response = await POST_SUSPEND(
+      request("employee/e/suspend", json("POST", JSON.stringify(dto))),
+      ctx("e")
+    )
+    expect(response.status).toBe(409)
+    expect(await response.json()).toMatchObject({
+      message: "Cet employé est déjà suspendu.",
+    })
+  })
+
+  test("une fiche introuvable répond 404", async () => {
+    employees.suspend.mockRejectedValue(new NotFound("Employé introuvable."))
+    const response = await POST_SUSPEND(
+      request("employee/e/suspend", json("POST", JSON.stringify(dto))),
+      ctx("e")
+    )
+    expect(response.status).toBe(404)
+  })
+
+  test("sans `account:block` : 403 ; sans session : 401", async () => {
+    employees.suspend.mockRejectedValue(new ForbiddenError("account:block"))
+    expect(
+      (
+        await POST_SUSPEND(
+          request("employee/e/suspend", json("POST", JSON.stringify(dto))),
+          ctx("e")
+        )
+      ).status
+    ).toBe(403)
+
+    employees.suspend.mockRejectedValue(new UnauthenticatedError())
+    expect(
+      (
+        await POST_SUSPEND(
+          request("employee/e/suspend", json("POST", JSON.stringify(dto))),
+          ctx("e")
+        )
+      ).status
+    ).toBe(401)
+  })
+
+  test("une validation refusée répond 400 ; un corps qui n'est pas un objet aussi, sans appeler le service", async () => {
+    employees.suspend.mockRejectedValue(
+      new ValidationError(z.number().safeParse("x").error!)
+    )
+    expect(
+      (
+        await POST_SUSPEND(
+          request("employee/e/suspend", json("POST", JSON.stringify({}))),
+          ctx("e")
+        )
+      ).status
+    ).toBe(400)
+
+    employees.suspend.mockClear()
+    for (const invalid of ["pas du json", "[1]", ""]) {
+      const response = await POST_SUSPEND(
+        request("employee/e/suspend", json("POST", invalid)),
+        ctx("e")
+      )
+      expect(response.status).toBe(400)
+    }
+    expect(employees.suspend).not.toHaveBeenCalled()
+  })
+})
+
+describe("POST /employees/suspend", () => {
+  const dto = {
+    ids: ["a", "b"],
+    reason: "Absences répétées",
+    endedAt: null,
+  }
+
+  test("suspend plusieurs employés : 200 avec { success, fail }", async () => {
+    const result = {
+      success: ["a"],
+      fail: [{ id: "b", reason: "Cet employé est déjà suspendu." }],
+    }
+    employees.suspendMany.mockResolvedValue(result)
+
+    const response = await POST_SUSPEND_MANY(
+      request("employees/suspend", json("POST", JSON.stringify(dto)))
+    )
+
+    expect(employees.suspendMany).toHaveBeenCalledWith(dto)
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual(result)
+  })
+
+  test("tout refusé : toujours 200, le détail est dans `fail`", async () => {
+    employees.suspendMany.mockResolvedValue({
+      success: [],
+      fail: [{ id: "a", reason: "Employé introuvable." }],
+    })
+    const response = await POST_SUSPEND_MANY(
+      request("employees/suspend", json("POST", JSON.stringify(dto)))
+    )
+    expect(response.status).toBe(200)
+  })
+
+  test("une demande invalide répond 400 ; un corps qui n'est pas un objet aussi, sans appeler le service", async () => {
+    employees.suspendMany.mockRejectedValue(
+      new ValidationError(z.number().safeParse("x").error!)
+    )
+    expect(
+      (
+        await POST_SUSPEND_MANY(
+          request(
+            "employees/suspend",
+            json("POST", JSON.stringify({ ids: [] }))
+          )
+        )
+      ).status
+    ).toBe(400)
+
+    employees.suspendMany.mockClear()
+    for (const invalid of ["pas du json", "[1]", ""]) {
+      const response = await POST_SUSPEND_MANY(
+        request("employees/suspend", json("POST", invalid))
+      )
+      expect(response.status).toBe(400)
+    }
+    expect(employees.suspendMany).not.toHaveBeenCalled()
+  })
+
+  test("sans permission : 403 ; sans session : 401", async () => {
+    employees.suspendMany.mockRejectedValue(new ForbiddenError("account:block"))
+    expect(
+      (
+        await POST_SUSPEND_MANY(
+          request("employees/suspend", json("POST", JSON.stringify(dto)))
+        )
+      ).status
+    ).toBe(403)
+
+    employees.suspendMany.mockRejectedValue(new UnauthenticatedError())
+    expect(
+      (
+        await POST_SUSPEND_MANY(
+          request("employees/suspend", json("POST", JSON.stringify(dto)))
         )
       ).status
     ).toBe(401)

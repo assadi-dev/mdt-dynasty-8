@@ -1402,6 +1402,7 @@ describe("suspension", () => {
       createdAt: new Date(),
       updatedAt: new Date(),
       ...data,
+      endedAt: data.endedAt ?? null,
     }))
   })
 
@@ -1422,13 +1423,15 @@ describe("suspension", () => {
       expect(write.createSuspension).not.toHaveBeenCalled()
     })
 
-    test("ValidationError : motif vide ou trop long, fin absente, invalide ou passée ; rien n'est bloqué", async () => {
+    test("ValidationError : motif vide ou trop long, fin absente, invalide ou passée, début invalide ou futur ; rien n'est bloqué", async () => {
       for (const dto of [
         { reason: "  ", endedAt: endedAt() },
         { reason: "x".repeat(501), endedAt: endedAt() },
         { reason },
         { reason, endedAt: "demain" },
         { reason, endedAt: new Date(Date.now() - HOUR) },
+        { reason, endedAt: endedAt(), startedAt: "hier" },
+        { reason, endedAt: endedAt(), startedAt: new Date(Date.now() + HOUR) },
         {},
       ]) {
         await expect(
@@ -1461,12 +1464,51 @@ describe("suspension", () => {
         reason,
         endedAt: end,
       })
-      // Elle débute à l'instant de l'appel : le service la date, l'appelant ne la choisit pas.
+      // Sans début, elle débute à l'instant de l'appel : c'est le service qui la date.
       expect(created.startedAt?.getTime()).toBeGreaterThanOrEqual(before)
       expect(created.startedAt?.getTime()).toBeLessThanOrEqual(Date.now())
       // Le compte d'abord (il coupe l'accès), puis la trace.
       expect(adapter.updateUser.mock.invocationCallOrder[0]).toBeLessThan(
         write.createSuspension.mock.invocationCallOrder[0]
+      )
+    })
+
+    test("durée indéterminée (fin null) : le blocage n'a pas de fin, l'historique non plus", async () => {
+      await EmployeesServicesImpl.suspend("employee-id", {
+        reason,
+        endedAt: null,
+      })
+      expect(adapter.updateUser).toHaveBeenCalledWith("user-1", {
+        banned: true,
+        banReason: reason,
+        banExpires: null,
+      })
+      expect(adapter.deleteUserSessions).toHaveBeenCalledWith("user-1")
+      expect(write.createSuspension).toHaveBeenCalledWith(
+        expect.objectContaining({ employeeId: "employee-id", endedAt: null })
+      )
+    })
+
+    test("un début passé date la suspension de ce jour-là, le blocage reste immédiat", async () => {
+      const start = new Date(Date.now() - 2 * DAY)
+      await EmployeesServicesImpl.suspend("employee-id", {
+        reason,
+        startedAt: start,
+        endedAt: endedAt(),
+      })
+      expect(write.createSuspension).toHaveBeenCalledWith(
+        expect.objectContaining({ startedAt: start })
+      )
+      expect(adapter.updateUser).toHaveBeenCalledTimes(1)
+
+      // Écrit en texte ISO (corps JSON), le début se relit en date.
+      await EmployeesServicesImpl.suspend("employee-id", {
+        reason,
+        startedAt: start.toISOString(),
+        endedAt: null,
+      })
+      expect(write.createSuspension).toHaveBeenLastCalledWith(
+        expect.objectContaining({ startedAt: start, endedAt: null })
       )
     })
 
@@ -1498,6 +1540,20 @@ describe("suspension", () => {
         endedAt: endedAt(),
       })
       expect(adapter.updateUser).toHaveBeenCalledTimes(2)
+    })
+
+    test("une suspension sans fin court encore : on ne suspend pas de nouveau", async () => {
+      read.findById.mockResolvedValue(
+        rowFor("employee-id", agent, { banned: true, banExpires: null })
+      )
+      await expect(
+        EmployeesServicesImpl.suspend("employee-id", {
+          reason,
+          endedAt: endedAt(),
+        })
+      ).rejects.toBeInstanceOf(Conflict)
+      expect(adapter.updateUser).not.toHaveBeenCalled()
+      expect(write.createSuspension).not.toHaveBeenCalled()
     })
 
     test("un blocage échu n'est plus une suspension : on peut suspendre de nouveau", async () => {
@@ -1661,6 +1717,27 @@ describe("suspension", () => {
       ).toEqual(["c", "a", "b"])
     })
 
+    test("un même début et une durée indéterminée valent pour toute la sélection", async () => {
+      serve({ a: rowFor("a"), b: rowFor("b") })
+      const start = new Date(Date.now() - DAY)
+      const result = await EmployeesServicesImpl.suspendMany({
+        ids: ["a", "b"],
+        reason,
+        startedAt: start,
+        endedAt: null,
+      })
+
+      expect(result).toEqual({ success: ["a", "b"], fail: [] })
+      expect(adapter.updateUser.mock.calls).toEqual([
+        ["user-a", { banned: true, banReason: reason, banExpires: null }],
+        ["user-b", { banned: true, banReason: reason, banExpires: null }],
+      ])
+      expect(write.createSuspension.mock.calls.map(([data]) => data)).toEqual([
+        { employeeId: "a", reason, startedAt: start, endedAt: null },
+        { employeeId: "b", reason, startedAt: start, endedAt: null },
+      ])
+    })
+
     test("un employé refusé ne bloque pas les autres : sa raison est dans `fail`", async () => {
       actAs(manager, "actor-id")
       serve({
@@ -1718,10 +1795,13 @@ describe("suspension", () => {
   })
 
   describe("lift", () => {
-    const suspendedRow = (role: Role | null = agent): EmployeeRow => ({
+    const suspendedRow = (
+      role: Role | null = agent,
+      ban: { banned: boolean; banExpires: Date | null } = suspendedBan()
+    ): EmployeeRow => ({
       employee,
       photoKey: null,
-      account: accountOf(role, "user-1", suspendedBan()),
+      account: accountOf(role, "user-1", ban),
     })
 
     test("exige account:block : sans lui, rien n'est lu ni débloqué", async () => {
@@ -1755,6 +1835,19 @@ describe("suspension", () => {
       expect(write.endSuspensions.mock.invocationCallOrder[0]).toBeLessThan(
         adapter.updateUser.mock.invocationCallOrder[0]
       )
+    })
+
+    test("lève une suspension de durée indéterminée", async () => {
+      read.findById.mockResolvedValue(
+        suspendedRow(agent, { banned: true, banExpires: null })
+      )
+      await EmployeesServicesImpl.lift("employee-id")
+      expect(write.endSuspensions).toHaveBeenCalledTimes(1)
+      expect(adapter.updateUser).toHaveBeenCalledWith("user-1", {
+        banned: false,
+        banReason: null,
+        banExpires: null,
+      })
     })
 
     test("un compte bloqué sans suspension dans l'historique est débloqué quand même", async () => {
@@ -1839,13 +1932,13 @@ describe("suspension", () => {
     const suspensionRow = (
       id: string,
       startedAt: string,
-      endedAt: string
+      endedAt: string | null
     ): EmployeeSuspensionsSqlInfer => ({
       id,
       employeeId: "employee-id",
       reason: `Motif ${id}`,
       startedAt: new Date(startedAt),
-      endedAt: new Date(endedAt),
+      endedAt: endedAt === null ? null : new Date(endedAt),
       createdAt: new Date(startedAt),
       updatedAt: new Date(startedAt),
     })
@@ -1869,9 +1962,10 @@ describe("suspension", () => {
       expect(read.findSuspensionsByEmployeeId).not.toHaveBeenCalled()
     })
 
-    test("rend l'historique dans l'ordre du repository, `active` pour celles dont la fin n'est pas atteinte", async () => {
+    test("rend l'historique dans l'ordre du repository, `active` pour celles sans fin ou dont la fin n'est pas atteinte", async () => {
       const future = new Date(Date.now() + DAY).toISOString()
       read.findSuspensionsByEmployeeId.mockResolvedValue([
+        suspensionRow("s4", new Date(Date.now() - HOUR).toISOString(), null),
         suspensionRow("s3", new Date(Date.now() - HOUR).toISOString(), future),
         suspensionRow("s2", "2026-09-01T10:00:00Z", "2026-09-03T10:00:00Z"),
         suspensionRow("s1", "2026-08-01T10:00:00Z", "2026-08-02T10:00:00Z"),
@@ -1883,11 +1977,13 @@ describe("suspension", () => {
         "employee-id"
       )
       expect(result.map(({ id, active }) => [id, active])).toEqual([
+        ["s4", true],
         ["s3", true],
         ["s2", false],
         ["s1", false],
       ])
-      expect(result[1]).toMatchObject({
+      expect(result[0].endedAt).toBeNull()
+      expect(result[2]).toMatchObject({
         employeeId: "employee-id",
         reason: "Motif s2",
         startedAt: new Date("2026-09-01T10:00:00Z"),

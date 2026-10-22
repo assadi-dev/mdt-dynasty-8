@@ -8,13 +8,14 @@ import { useModalController } from "@/hooks/use-modal-controller"
 import { EditEmployeeModal } from "../components/modal/edit-employee-modal"
 import type { EmployeeAbilities } from "../types/employee"
 import { useDeleteEmployeesModal } from "./use-delete-employees-modal"
+import { useSuspendEmployeesModal } from "./use-suspend-employees-modal"
 
-// Les actions du menu « ⋮ » d'une ligne. `edit` ouvre la fenêtre « Modifier la fiche » et `remove`
-// la confirmation de suppression (la même fenêtre que l'action groupée de la sélection) ; le panneau
-// de détail les appelle aussi. Les deux
-// autres **ne sont pas encore branchées** : elles ne font rien. Elles ouvriront leur fenêtre
-// (`useModalController`) puis appelleront la mutation de la ressource : `changePassword` (mot de
-// passe temporaire, montré une seule fois) et `suspend` (motif et durée, avec la page Comptes).
+// Les actions du menu « ⋮ » d'une ligne. `edit` ouvre la fenêtre « Modifier la fiche », `remove`
+// la confirmation de suppression et `suspend` la fenêtre « Suspendre » (début, fin ou durée
+// indéterminée, motif) : les deux dernières sont les mêmes fenêtres que celles des actions groupées
+// de la sélection ; le panneau de détail appelle aussi `edit` et `remove`. `changePassword` **n'est
+// pas encore branchée** : elle ne fait rien. Elle ouvrira sa fenêtre (`useModalController`) puis
+// appellera la mutation de la ressource (mot de passe temporaire, montré une seule fois).
 // Mêmes noms que les actions groupées de `use-employees-selection-actions.tsx`, qui reçoivent une
 // liste là où celles-ci reçoivent un employé.
 export function useEmployeeRowActions({
@@ -24,6 +25,7 @@ export function useEmployeeRowActions({
 }) {
   const { open } = useModalController()
   const requestDelete = useDeleteEmployeesModal()
+  const requestSuspend = useSuspendEmployeesModal()
   const { canChangeRole } = abilities
 
   return useMemo(
@@ -46,9 +48,9 @@ export function useEmployeeRowActions({
       // `onDeleted` : ce qui suit la suppression (le panneau de détail se ferme).
       remove: (employee: Employee, onDeleted?: () => void) =>
         requestDelete([employee], onDeleted),
-      suspend: (_employee: Employee) => {},
+      suspend: (employee: Employee) => requestSuspend([employee]),
     }),
-    [open, requestDelete, canChangeRole]
+    [open, requestDelete, requestSuspend, canChangeRole]
   )
 }
 

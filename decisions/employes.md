@@ -82,8 +82,8 @@ transaction commune).
 | `changePassword` | `account:reset-password` | mot de passe temporaire **généré** (jamais choisi), sessions du compte fermées, rendu une seule fois |
 | `updatePhoto` | `employee:update-photo` | pose un média (`photoId`, doit être une image) ou le retire (`null`) ; l'ancienne photo est supprimée de S3 et de `medias` |
 | `changeRole` | `account:assign-role` | change `user.roleId` |
-| `suspend(id, { reason, endedAt })` | `account:block` | suspend l'employé jusqu'à `endedAt` (cf. « Suspension ») |
-| `suspendMany({ ids, reason, endedAt })` | `account:block`, vérifié une fois | `suspend` pour chaque id, **un par un et dans l'ordre**, résultat `{ success, fail }` |
+| `suspend(id, { reason, startedAt?, endedAt })` | `account:block` | suspend l'employé dès maintenant, jusqu'à `endedAt` (`null` : durée indéterminée) (cf. « Suspension ») |
+| `suspendMany({ ids, reason, startedAt?, endedAt })` | `account:block`, vérifié une fois | `suspend` pour chaque id, **un par un et dans l'ordre**, résultat `{ success, fail }` |
 | `lift(id)` | `account:block` | lève la suspension avant son terme |
 | `suspensions(id)` | `employee:read` | l'historique des suspensions de l'employé, la plus récente d'abord |
 
@@ -114,8 +114,9 @@ suppression du compte et de ses lignes, jointures et liste paginée (28 vérific
 
 ## Suspension (22/10/2026)
 
-Une **suspension** est une décision RH datée : un motif et une durée. Elle a sa table,
-`employee_suspensions` (migration `0012`), qui en garde l'**historique** ; le **blocage de la
+Une **suspension** est une décision RH datée : un motif, un début et une fin (ou aucune : durée
+indéterminée). Elle a sa table,
+`employee_suspensions` (migrations `0012` puis `0013`), qui en garde l'**historique** ; le **blocage de la
 connexion** reste porté par le compte (`user.banned`, `banReason`, `banExpires`, Better Auth), que le
 hook de session de `lib/auth.ts` fait déjà respecter. Le service écrit les deux.
 
@@ -123,14 +124,23 @@ hook de session de `lib/auth.ts` fait déjà respecter. Le service écrit les de
   cascade), `reason` (texte), `startedAt`, `endedAt`, `createdAt`, `updatedAt`. **Pas de suppression
   douce** (pas de `deletedAt` : `createdUpdatedTimestamps`, extrait de `timestamps`). Plusieurs lignes
   par employé : un historique, pas un état.
-- **`endedAt` est obligatoire** (une suspension a une durée, comme « Bloquer : motif + durée
-  obligatoires ») : c'est la fin **prévue**, ramenée à l'instant de la levée quand on lève plus tôt.
-  `startedAt` est posé par le service à l'instant de l'appel (pas de suspension programmée : rien ne
-  la déclencherait plus tard).
-- **En cours** = `endedAt` pas atteinte. Rien à purger à l'échéance : le blocage échu est levé par le
-  hook de session à la connexion suivante, `isSuspended` l'ignore déjà, et `suspensions(id)` calcule
-  `active` en comparant `endedAt` à l'heure.
-- **`suspend`** : motif (1 à 500 caractères) et fin dans le futur (date ou texte ISO). Refus : fiche
+- **`endedAt` est facultatif** (22/10/2026, migration `0013` : la colonne accepte `null`) : une fin
+  **prévue**, ramenée à l'instant de la levée quand on lève plus tôt, ou **`null` pour une durée
+  indéterminée** (jusqu'à la levée). Avant cette date la fin était obligatoire. Le blocage du compte
+  suit : `user.banExpires` à `null` n'a pas de fin, le hook de session le refuse tant qu'il n'est pas
+  levé (vérifié avec le vrai Better Auth : connexion refusée, puis acceptée après `lift`).
+- **`startedAt` se choisit, sans jamais viser le futur** : absent, la suspension commence à l'instant
+  de l'appel ; un jour passé date une décision déjà prise. **Pas de suspension programmée** : le
+  blocage du compte est immédiat et rien ne le déclencherait plus tard (pas de tâche planifiée, et le
+  hook de session ne lit que `user.banned`). Programmer un début futur demanderait de lire la table à la
+  connexion et à chaque requête, et de fermer les sessions ouvertes à l'échéance : non fait.
+- **En cours** = sans fin, ou `endedAt` pas atteinte. Rien à purger à l'échéance : le blocage échu est
+  levé par le hook de session à la connexion suivante, `isSuspended` l'ignore déjà, et `suspensions(id)`
+  calcule `active` en comparant `endedAt` à l'heure (`null` : toujours active). `lift` ramène aussi à
+  l'instant de la levée une suspension sans fin.
+- **`suspend`** : motif (1 à 500 caractères), début (date ou texte ISO, pas dans le futur, facultatif) et
+  fin (date ou texte ISO dans le futur, ou `null` ; **jamais omise** : une suspension sans fin se
+  demande). Refus : fiche
   sans compte, sa propre fiche, rang supérieur (même règle que les autres actions), déjà suspendu (un
   blocage échu ne compte pas). **Ordre des écritures** : le compte d'abord (blocage, sessions
   fermées), puis la ligne d'historique ; si elle échoue, le compte est rouvert. Better Auth et
@@ -139,7 +149,7 @@ hook de session de `lib/auth.ts` fait déjà respecter. Le service écrit les de
   suspension en cours est inscrite d'abord, puis le compte débloqué. Si le déblocage échoue, le compte
   reste bloqué et l'appel se rejoue. Un compte bloqué sans ligne d'historique (écart) est débloqué
   quand même. Refus : fiche sans compte, rang supérieur, pas suspendu.
-- **`suspendMany`** : un même motif et une même fin pour la sélection (1 à 100, comme la suppression
+- **`suspendMany`** : un même motif, un même début et une même fin pour la sélection (1 à 100, comme la suppression
   multiple) ; une raison par employé refusé, « La suspension a échoué. » pour une panne.
 - Le dernier Admin n'a pas de règle propre ici : seul un Admin gère un Admin, et personne ne se
   suspend soi-même.
@@ -148,14 +158,39 @@ hook de session de `lib/auth.ts` fait déjà respecter. Le service écrit les de
   l'objet `Employee`.
 - Vérifié sur une base jetable (migrations réelles, vrai Better Auth, vrais repositories) : tri de
   l'historique, clé étrangère, cascade, fin ramenée à la levée sans toucher les suspensions échues,
-  `updatedAt` mis à jour, filtre « Suspendus » / « Actifs » (15 vérifications).
-- Reste à faire : routes (`POST /employee/[id]/suspend`, `POST /employees/suspend`,
-  `POST /employee/[id]/lift`, `GET /employee/[id]/suspensions`), fenêtre de suspension, mutations, et
+  `updatedAt` mis à jour, filtre « Suspendus » / « Actifs » (15 vérifications) ; puis, après la
+  migration `0013`, une suspension sans fin et un début passé : colonne nullable, filtres,
+  connexion refusée puis acceptée après la levée, une échue qui garde sa fin (12 vérifications).
+- **Routes** (22/10/2026) : `POST /api/v1/employee/[id]/suspend { reason, startedAt?, endedAt }` (200 +
+  l'employé ; 409 sa propre fiche, sans compte ou déjà suspendu ; 403 rang supérieur) et
+  `POST /api/v1/employees/suspend { ids, reason, startedAt?, endedAt }` (200 + `{ success, fail }`).
+- **Fenêtre « Suspendre »** (22/10/2026, page Employés) : **une seule fenêtre** (`SuspendEmployeesModal`,
+  `useSuspendEmployeesModal`, 560 px, fermeture par faux clic désactivée), ouverte par « Suspendre » du
+  menu de ligne (un employé) et par « Suspendre » de la barre de sélection (plusieurs, mêmes dates et
+  même motif ; la sélection se vide à la réussite). Champs, dans l'ordre : l'interrupteur **« Durée
+  indéterminée »** (`SwitchField`, `LUX_SWITCH`) **au-dessus des dates**, puis **Début** et **Fin**
+  (`DatePickerField`, `LUX_DATE_PICKER`) côte à côte dès `sm` et l'un sous l'autre en vue mobile, puis le
+  **Motif** (la table le porte, il reste obligatoire). Interrupteur coché, la **Fin est grisée**
+  (« Jusqu'à la levée », elle n'est pas masquée : `DatePickerField` reçoit une prop `disabled`) et son
+  astuce disparaît ; la date de fin déjà choisie reste en mémoire si on le décoche, mais `toSuspendDto`
+  l'ignore et le schéma ne la réclame plus. Le début vaut aujourd'hui par défaut
+  et ne va pas plus loin qu'un an en arrière ; la fin va d'aujourd'hui à cinq ans et **le jour choisi est
+  compris** (le compte rouvre le lendemain). La fin n'est jamais indéterminée d'office : sans date ni
+  interrupteur, le formulaire la réclame. Le schéma du formulaire est `suspendEmployeeFormSchema` (des jours
+  `AAAA-MM-JJ`) ; à l'envoi `toSuspendDto` (page Employés) les convertit en instants **dans le fuseau
+  du navigateur** : début d'aujourd'hui = absent (le serveur date l'instant, sans écart d'horloge),
+  jour passé = son minuit, fin = minuit du lendemain, indéterminée = `null`. Mutations `suspend` /
+  `suspendMany` : la liste se recharge toujours, les fiches suspendues aussi ; mêmes toasts que la
+  suppression (réussite, erreur avec raisons sans doublon, avertissement en échec partiel). Pas de
+  maquette pour cette fenêtre (la maquette Comptes `cz9ss` propose 24 h / 7 j / 30 j / indéfinie / date,
+  les deux sélecteurs et l'interrupteur ont été demandés ensuite) : à reporter dans Pencil si besoin.
+- Reste à faire : `POST /employee/[id]/lift` et `GET /employee/[id]/suspensions` (routes), un moyen de
+  lever la suspension et de lire l'historique dans l'interface (panneau de détail : motif et fin), et
   l'écriture dans le journal d'audit (qui suspend, quand) quand `audit/` aura sa table.
 
 ## Où dans le code
 
-- `database/drizzle/schemas/employees.ts` ; `database/drizzle/schemas/employee-suspensions.ts` ; `database/drizzle/schemas/medias.ts` ; migrations `0002_employees_medias.sql` (tables), `0003_drop_matricule.sql`, `0004_gender_required.sql`, `0012_employee_suspensions.sql`.
+- `database/drizzle/schemas/employees.ts` ; `database/drizzle/schemas/employee-suspensions.ts` ; `database/drizzle/schemas/medias.ts` ; migrations `0002_employees_medias.sql` (tables), `0003_drop_matricule.sql`, `0004_gender_required.sql`, `0012_employee_suspensions.sql`, `0013_employee_suspensions_open_ended.sql`.
 - `features/employees/` (`dto`, `entities`, `repositories`, `services.ts`) :
   `getMyProfile`, `updateMyProfile`, et la gestion : `getById`, `collections`, `create`,
   `update`, `delete`, `deleteMany`, `changePassword`, `updatePhoto`, `changeRole`, `suspend`, `suspendMany`, `lift`, `suspensions`. Tests :
@@ -219,18 +254,17 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
   groupées avec « Suspendre » (`account:block`) et « Supprimer » (`employee:delete` et
   `account:delete`) ; chacune n'apparaît qu'avec ses droits (`getEmployeeAbilities`, calculé par
   `page.tsx`), et sans aucun des deux, pas de cases. « Supprimer » est
-  **branché** (voir « Suppression » ci-dessous) ; « Suspendre » **ne fait rien encore**
-  (`useEmployeesSelectionActions`) : le service existe (`suspend`, `suspendMany`, cf. « Suspension »),
-  il manque les routes, la fenêtre (motif + fin) et la mutation.
+  **branché** (voir « Suppression » ci-dessous), ainsi que « Suspendre » (22/10/2026 : fenêtre début /
+  fin / durée indéterminée / motif, cf. « Suspension »).
   **Actions de ligne** (22/10/2026) : dernière colonne, un seul composant (`createActionsColumn`)
   qui reçoit le tableau d'actions, dans l'ordre **changer le mot de passe, modifier, supprimer,
   suspendre** (`components/table/<verbe>-employee-action.tsx`, `createEmployeeColumns`). Chacune
   suit son droit (`account:reset-password`, `employee:update`, `employee:delete` + `account:delete`,
   `account:block`) ; mot de passe et suspension sont omis pour une fiche sans compte, et
   « Suspendre » pour un compte déjà suspendu ; sans aucun droit, pas de colonne. **« Modifier » est
-  branché** (voir ci-dessous), ainsi que « Supprimer » ; les deux autres **ne font rien encore**
-  (`useEmployeeRowActions`) : à brancher une par une, en commençant par le mot de passe (`changePassword` existe côté service,
-  sans route). Colonnes : Employé, Grade, IBAN, Téléphone, Ajouté le, Modifié le (masquée).
+  branché** (voir ci-dessous), ainsi que « Supprimer » et « Suspendre » (22/10/2026) ; seul « Changer
+  le mot de passe » **ne fait rien encore** (`useEmployeeRowActions` : `changePassword` existe côté
+  service, sans route ni fenêtre). Colonnes : Employé, Grade, IBAN, Téléphone, Ajouté le, Modifié le (masquée).
   **Pas de colonne Secteurs** : non exploités dans cette version (décision du 21/10/2026).
   **Modifier la fiche** (22/10/2026, overlay `tZBT8`, 560 px de large) : **un seul formulaire**
   (`EditEmployeeForm`, `useEditEmployeeForm`), sans étapes, ouvert par l'action « Modifier » avec
@@ -265,7 +299,7 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
   partiel) ; la sélection se vide à la réussite. Pas le choix « Archiver le compte / Bloquer
   seulement » de la maquette (overlay `Z8pae`, 520 px) : le compte est toujours supprimé, bloquer
   c'est « Suspendre ».
-  Restent : brancher mot de passe et suspendre (routes, fenêtres, mutations), le changement de photo,
+  Restent : brancher le mot de passe (route, fenêtre, mutation), le changement de photo,
   la photo dans l'avatar du tableau (`photoUrl` est déjà dans la liste ; le panneau l'affiche) et la
   restauration d'une fiche archivée.
   **Panneau de détail** (22/10/2026, maquette `RbeMX`, 360 px) : il s'ouvre au clic sur **l'avatar et

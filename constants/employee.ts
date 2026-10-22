@@ -73,6 +73,8 @@ export const EMPLOYEE = {
     update: "Fiche modifiée.",
     delete: "Employé supprimé.",
     deleteMany: "Employés supprimés.",
+    suspend: "Employé suspendu.",
+    suspendMany: "Employés suspendus.",
     copyPassword: "Mot de passe copié.",
     copyPhone: "Numéro copié.",
     copyIban: "IBAN copié.",
@@ -82,12 +84,39 @@ export const EMPLOYEE = {
     update: "Impossible de modifier la fiche.",
     delete: "Impossible de supprimer l'employé.",
     deleteMany: "Impossible de supprimer les employés.",
+    suspend: "Impossible de suspendre l'employé.",
+    suspendMany: "Impossible de suspendre les employés.",
     copyPassword: "Impossible de copier le mot de passe.",
     copy: "Impossible de copier.",
   },
   // Le toast d'une action multiple dont une partie seulement a réussi.
   partial: {
     deleteMany: "Certains employés n'ont pas pu être supprimés.",
+    suspendMany: "Certains employés n'ont pas pu être suspendus.",
+  },
+  // La fenêtre « Suspendre » (un employé par l'action de ligne, plusieurs par la sélection).
+  suspend: {
+    title: "Suspendre l'employé",
+    // « Suspendre 3 employés »
+    titleMany: "Suspendre",
+    // « Dominic Weston, Marc Dupont et 2 autres »
+    and: "et",
+    other: "autre",
+    others: "autres",
+    start: "Début",
+    end: "Fin",
+    datePlaceholder: "Choisir une date",
+    // La fin d'une suspension sans durée : le champ est grisé.
+    endIndefinite: "Jusqu'à la levée",
+    indefinite: "Durée indéterminée",
+    indefiniteHint:
+      "Sans date de fin : le compte reste bloqué jusqu'à ce que la suspension soit levée.",
+    endHint: "Le jour de fin est compris : le compte rouvre le lendemain.",
+    reason: "Motif",
+    reasonPlaceholder: "Ex. Absences répétées",
+    note: "Le compte est bloqué dès la validation et ses sessions sont fermées.",
+    noteMany:
+      "Les comptes sont bloqués dès la validation et leurs sessions sont fermées.",
   },
   // La confirmation de suppression, pour un employé (action de ligne) comme pour plusieurs
   // (sélection).
@@ -110,6 +139,9 @@ export const EMPLOYEE = {
     // La confirmation de suppression.
     delete: "Supprimer",
     deleting: "Suppression…",
+    // La fenêtre « Suspendre ».
+    submitSuspend: "Suspendre",
+    suspending: "Suspension…",
     // Les actions groupées de la barre de sélection.
     suspendMany: "Suspendre",
     deleteMany: "Supprimer",

@@ -37,6 +37,9 @@ export type DatePickerFieldProps<TValues extends FieldValues> = {
   defaultMonth?: Date
   // Champ facultatif : ajoute « Effacer la date » dans le sélecteur.
   clearable?: boolean
+  // Le bouton ne s'ouvre plus (le champ ne s'applique pas, p. ex. une durée indéterminée) ; sa
+  // valeur reste affichée, ou l'invite.
+  disabled?: boolean
   labelClassName?: string
   errorClassName?: string
   triggerClassName?: string
@@ -63,6 +66,7 @@ export function DatePickerField<TValues extends FieldValues>({
   maxDate,
   defaultMonth,
   clearable = false,
+  disabled = false,
   labelClassName,
   errorClassName,
   triggerClassName,
@@ -101,6 +105,7 @@ export function DatePickerField<TValues extends FieldValues>({
                     variant="outline"
                     id={triggerId}
                     name={field.name}
+                    disabled={disabled}
                     aria-invalid={!!message}
                     aria-describedby={message ? errorId : undefined}
                     className={cn(

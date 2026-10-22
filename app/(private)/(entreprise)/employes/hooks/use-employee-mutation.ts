@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { EMPLOYEE } from "@/constants/employee"
 import type {
   ManyEmployeesResult,
+  SuspendEmployeeDto,
   UpdateEmployeeDto,
 } from "@/features/employees/dto/schema"
 import { userFacingMessage } from "@/lib/http-error-message"
@@ -15,6 +16,8 @@ import {
   createEmployeeApi,
   removeEmployeeApi,
   removeEmployeesApi,
+  suspendEmployeeApi,
+  suspendEmployeesApi,
   updateEmployeeApi,
 } from "../services/employees.api"
 import { EMPLOYEES } from "../services/employees.queries"
@@ -25,7 +28,8 @@ const failureReasons = ({ fail }: ManyEmployeesResult) =>
   [...new Set(fail.map(({ reason }) => reason))].join(" ")
 
 // Les actions d'écriture d'un employé. Chacune invalide les lectures qu'elle touche, et seulement
-// celles-là, puis notifie par un toast : `create`, `update`, `remove` et `removeMany`.
+// celles-là, puis notifie par un toast : `create`, `update`, `remove`, `removeMany`, `suspend` et
+// `suspendMany`.
 export function useEmployeeMutation() {
   const queryClient = useQueryClient()
 
@@ -125,5 +129,53 @@ export function useEmployeeMutation() {
       }),
   })
 
-  return { create, update, remove, removeMany }
+  // Un employé suspendu : sa ligne (statut du compte) et sa fiche se rechargent.
+  const suspend = useMutation({
+    mutationFn: ({ id, dto }: { id: string; dto: SuspendEmployeeDto }) =>
+      suspendEmployeeApi(id, dto),
+    onSuccess: (_employee, { id }) => {
+      queryClient.invalidateQueries({ queryKey: EMPLOYEES.collection })
+      queryClient.invalidateQueries({ queryKey: EMPLOYEES.detail(id) })
+      toast.success({ title: EMPLOYEE.success.suspend })
+    },
+    onError: (error: Error) =>
+      toast.error({
+        title: EMPLOYEE.error.suspend,
+        description: userFacingMessage(error),
+      }),
+  })
+
+  // Plusieurs employés : l'API répond employé par employé. La liste se recharge toujours, même en
+  // échec partiel ; seules les fiches réellement suspendues sont rechargées. Mêmes toasts que
+  // `removeMany`.
+  const suspendMany = useMutation({
+    mutationFn: ({ ids, dto }: { ids: string[]; dto: SuspendEmployeeDto }) =>
+      suspendEmployeesApi(ids, dto),
+    onSuccess: (result) => {
+      result.success.forEach((id) =>
+        queryClient.invalidateQueries({ queryKey: EMPLOYEES.detail(id) })
+      )
+      queryClient.invalidateQueries({ queryKey: EMPLOYEES.collection })
+      if (result.fail.length === 0) {
+        toast.success({ title: EMPLOYEE.success.suspendMany })
+      } else if (result.success.length === 0) {
+        toast.error({
+          title: EMPLOYEE.error.suspendMany,
+          description: failureReasons(result),
+        })
+      } else {
+        toast.warning({
+          title: EMPLOYEE.partial.suspendMany,
+          description: failureReasons(result),
+        })
+      }
+    },
+    onError: (error: Error) =>
+      toast.error({
+        title: EMPLOYEE.error.suspendMany,
+        description: userFacingMessage(error),
+      }),
+  })
+
+  return { create, update, remove, removeMany, suspend, suspendMany }
 }

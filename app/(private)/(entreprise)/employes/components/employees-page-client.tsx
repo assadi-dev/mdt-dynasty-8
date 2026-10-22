@@ -29,11 +29,11 @@ import { StatusFilter } from "./table/status-filter"
 // La page Employés (maquette `I06FEl`) : le tableau partagé, branché sur `GET /api/v1/employees`.
 // Recherche, filtres (statut, grades), tri, page, colonnes affichées et sélection passent par
 // `useEmployeesTable`. « Ajouter un employé » (le seul bouton or plein) ouvre la fenêtre d'ajout.
-// Cocher des lignes ouvre la barre d'actions groupées (« Suspendre », pas encore branché, et
-// « Supprimer », qui ouvre la confirmation) ; les cases n'apparaissent que si l'une des deux est
-// permise. Chaque ligne a son menu « ⋮ » (changer le mot de passe, modifier, supprimer, suspendre) :
-// « Modifier » et « Supprimer » sont branchés, les deux autres pas encore. Supprimer, par la ligne
-// ou par la sélection, passe par la même fenêtre de confirmation. L'avatar et le nom d'une ligne
+// Cocher des lignes ouvre la barre d'actions groupées (« Suspendre », qui ouvre la fenêtre de
+// suspension, et « Supprimer », qui ouvre la confirmation) ; les cases n'apparaissent que si l'une
+// des deux est permise. Chaque ligne a son menu « ⋮ » (changer le mot de passe, modifier, supprimer,
+// suspendre) : tout est branché sauf « Changer le mot de passe ». Supprimer et suspendre, par la
+// ligne ou par la sélection, passent par la même fenêtre. L'avatar et le nom d'une ligne
 // ouvrent le panneau de détail à droite du tableau (maquette `RbeMX`, `?employee=<id>` dans l'URL) :
 // coordonnées, compte de connexion, « Modifier la fiche » et « Supprimer l'employé ».
 export function EmployeesPageClient({
@@ -44,6 +44,7 @@ export function EmployeesPageClient({
   const list = useEmployeesTable()
   const actions = useEmployeesSelectionActions({
     onDeleted: list.clearSelection,
+    onSuspended: list.clearSelection,
   })
   const rowActions = useEmployeeRowActions({ abilities })
   const modal = useModalController()

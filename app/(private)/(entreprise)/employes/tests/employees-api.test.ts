@@ -7,6 +7,8 @@ import {
   fetchEmployeeCollectionApi,
   removeEmployeeApi,
   removeEmployeesApi,
+  suspendEmployeeApi,
+  suspendEmployeesApi,
   updateEmployeeApi,
 } from "../services/employees.api"
 
@@ -167,5 +169,94 @@ describe("removeEmployeesApi", () => {
   test("une réponse qui n'a pas la forme attendue est refusée", async () => {
     respond({ success: "a" })
     await expect(removeEmployeesApi(["a"])).rejects.toThrow()
+  })
+})
+
+describe("suspendEmployeeApi", () => {
+  const end = new Date("2026-10-31T00:00:00.000Z")
+
+  test("POST le motif et les dates sur la sous-route de l'employé : l'id dans l'URL (encodé), les dates en ISO", async () => {
+    const fetchSpy = respond(page.items[0])
+    const employee = await suspendEmployeeApi("e/1", {
+      reason: "Absences répétées",
+      endedAt: end,
+    })
+    expect(employee.id).toBe("e1")
+    const [url, init] = fetchSpy.mock.calls[0]
+    expect(url).toBe("/api/v1/employee/e%2F1/suspend")
+    expect(init).toMatchObject({
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        reason: "Absences répétées",
+        endedAt: "2026-10-31T00:00:00.000Z",
+      }),
+    })
+  })
+
+  test("une durée indéterminée part avec `endedAt: null`", async () => {
+    const fetchSpy = respond(page.items[0])
+    await suspendEmployeeApi("e1", { reason: "Enquête", endedAt: null })
+    expect(fetchSpy.mock.calls[0][1]).toMatchObject({
+      body: JSON.stringify({ reason: "Enquête", endedAt: null }),
+    })
+  })
+
+  test("un conflit (déjà suspendu, sa propre fiche) ou un refus de rang devient une erreur typée", async () => {
+    respond({ message: "Déjà suspendu.", reason: "conflict" }, 409)
+    await expect(
+      suspendEmployeeApi("e1", { reason: "x", endedAt: null })
+    ).rejects.toBeInstanceOf(Conflict)
+    respond({ message: "Rang.", reason: "forbidden" }, 403)
+    await expect(
+      suspendEmployeeApi("e1", { reason: "x", endedAt: null })
+    ).rejects.toBeInstanceOf(Forbidden)
+  })
+})
+
+describe("suspendEmployeesApi", () => {
+  test("POST la sélection et la suspension dans un même corps sur la collection, rend { success, fail }", async () => {
+    const result = {
+      success: ["a"],
+      fail: [{ id: "b", reason: "Cet employé est déjà suspendu." }],
+    }
+    const fetchSpy = respond(result)
+    await expect(
+      suspendEmployeesApi(["a", "b"], {
+        reason: "Absences répétées",
+        startedAt: new Date("2026-10-20T00:00:00.000Z"),
+        endedAt: null,
+      })
+    ).resolves.toEqual(result)
+    const [url, init] = fetchSpy.mock.calls[0]
+    expect(url).toBe("/api/v1/employees/suspend")
+    expect(init).toMatchObject({
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ids: ["a", "b"],
+        reason: "Absences répétées",
+        startedAt: "2026-10-20T00:00:00.000Z",
+        endedAt: null,
+      }),
+    })
+  })
+
+  test("un échec partiel ne lève pas ; une demande refusée lève", async () => {
+    respond({ success: [], fail: [{ id: "a", reason: "Introuvable." }] })
+    await expect(
+      suspendEmployeesApi(["a"], { reason: "x", endedAt: null })
+    ).resolves.toMatchObject({ success: [] })
+    respond({ message: "Accès refusé.", reason: "forbidden" }, 403)
+    await expect(
+      suspendEmployeesApi(["a"], { reason: "x", endedAt: null })
+    ).rejects.toBeInstanceOf(Forbidden)
+  })
+
+  test("une réponse qui n'a pas la forme attendue est refusée", async () => {
+    respond({ success: "a" })
+    await expect(
+      suspendEmployeesApi(["a"], { reason: "x", endedAt: null })
+    ).rejects.toThrow()
   })
 })

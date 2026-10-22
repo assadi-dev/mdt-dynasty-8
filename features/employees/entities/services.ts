@@ -72,13 +72,15 @@ export type EmployeesServices = {
   // `account:assign-role`. Change le grade, donc le rôle du compte. Lève Conflict (fiche sans
   // compte, la sienne, ou rétrograder le dernier Admin), NotFound (grade), Forbidden.
   changeRole(id: string, dto: ChangeRoleDto): Promise<Employee>
-  // `account:block`. Suspend l'employé jusqu'à `endedAt` (futur, obligatoire) pour le `reason` donné :
-  // son compte est bloqué, ses sessions sont fermées, et la suspension entre dans l'historique
-  // (`employee_suspensions`). Elle débute à l'instant de l'appel. Lève Conflict (fiche sans compte,
-  // la sienne, déjà suspendu), Forbidden (rang supérieur), NotFound.
+  // `account:block`. Suspend l'employé pour le `reason` donné : son compte est bloqué dès l'appel,
+  // ses sessions sont fermées, et la suspension entre dans l'historique (`employee_suspensions`).
+  // `startedAt` : aujourd'hui (absent : l'instant de l'appel) ou un jour passé, jamais le futur ;
+  // `endedAt` : une date future, ou `null` pour une durée indéterminée (jusqu'à `lift`), jamais
+  // omis. Lève Conflict (fiche sans compte, la sienne, déjà suspendu), Forbidden (rang supérieur),
+  // NotFound.
   suspend(id: string, dto: SuspendEmployeeDto): Promise<Employee>
   // Mêmes droits et mêmes règles que `suspend`, pour plusieurs employés, **un par un et dans
-  // l'ordre**, avec un même motif et une même fin. Rend `{ success, fail }` : un employé refusé est
+  // l'ordre**, avec un même motif, un même début et une même fin. Rend `{ success, fail }` : un employé refusé est
   // en `fail` avec sa raison, sans empêcher les autres. Ne lève que pour une demande invalide
   // (ValidationError) ou refusée (ForbiddenError).
   suspendMany(dto: SuspendManyEmployeesDto): Promise<ManyEmployeesResult>

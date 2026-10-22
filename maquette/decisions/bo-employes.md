@@ -132,3 +132,12 @@ du filtre (les libellés sont « Avec compte » / « Sans compte ») ; le login 
   employés (liste des noms « Prénom Nom », « + N autres »), sans le choix « Archiver aussi le compte /
   Bloquer le compte seulement » : le compte est toujours supprimé avec la fiche, bloquer = « Suspendre ».
   À reporter dans Pencil (MCP déconnecté) ; le code suit la fenêtre de confirmation des Clients.
+- **Suspendre (22/10/2026, pas de trame dans Pencil)** : une fenêtre unique pour un ou plusieurs
+  employés (560 px, comme « Modifier la fiche », icône pause à gauche du titre, sous-titre = les noms
+  « Prénom Nom »). En tête, l'interrupteur **« Durée indéterminée »** (carte avec son explication) ; dessous deux champs
+  date côte à côte (l'un sous l'autre en mobile), **Début** (aujourd'hui par défaut, jamais le futur) et
+  **Fin** (jour compris). Interrupteur actif : la fin est grisée (« Jusqu'à la levée »), pas masquée.
+  Puis **Motif** (zone de texte) et l'encadré d'information « le
+  compte est bloqué dès la validation et ses sessions sont fermées », un seul bouton « Suspendre ».
+  Remplace les durées 24 h / 7 j / 30 j / indéfinie / date de la fenêtre Bloquer des Comptes (`cz9ss`)
+  pour les employés. À reporter dans Pencil (le code a servi de référence).
