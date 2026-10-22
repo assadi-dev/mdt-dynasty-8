@@ -7,7 +7,10 @@ import {
   NotFound,
 } from "@/core/http/http-errors"
 import { toPaginated } from "@/core/params"
-import type { EmployeesSqlInfer } from "@/db/schemas"
+import type {
+  EmployeeSuspensionsSqlInfer,
+  EmployeesSqlInfer,
+} from "@/db/schemas"
 import type { CurrentUser } from "@/features/accounts/dto/schema"
 import { AccountsServicesImpl } from "@/features/accounts/services"
 import { MediasServicesImpl } from "@/features/medias/services"
@@ -24,7 +27,9 @@ import { generateTemporaryPassword } from "@/lib/temporary-password"
 import {
   type Employee,
   type EmployeeProfile,
+  type EmployeeSuspension,
   type ManyEmployeesResult,
+  type SuspendEmployee,
   type UpdateEmployee,
 } from "./dto/schema"
 import { employeesValidator } from "./dto/validator"
@@ -45,6 +50,10 @@ const LAST_ADMIN =
   "C'est le dernier Admin : il ne peut être ni supprimé ni rétrogradé."
 const EMAIL_TAKEN = "Cet email est déjà utilisé."
 const DELETE_FAILED = "La suppression a échoué."
+const SUSPEND_FAILED = "La suspension a échoué."
+const SELF_SUSPEND = "Vous ne pouvez pas vous suspendre vous-même."
+const ALREADY_SUSPENDED = "Cet employé est déjà suspendu."
+const NOT_SUSPENDED = "Cet employé n'est pas suspendu."
 
 function unwrap<T>(result: z.ZodSafeParseResult<T>) {
   if (!result.success) throw new ValidationError(result.error)
@@ -76,6 +85,13 @@ function isSuspended(
   now = new Date()
 ) {
   return banned && (banExpires === null || banExpires > now)
+}
+
+function suspensionFactory(
+  row: EmployeeSuspensionsSqlInfer,
+  now = new Date()
+): EmployeeSuspension {
+  return { ...row, active: row.endedAt > now }
 }
 
 function employeeFactory(
@@ -266,6 +282,28 @@ async function setLoginRole(userId: string, roleId: string) {
   await ctx.internalAdapter.updateUser(userId, { roleId })
 }
 
+// Bloque la connexion jusqu'à `until` (le hook de session de `lib/auth.ts` refuse un compte bloqué
+// et lève le blocage échu à la connexion suivante) et ferme les sessions ouvertes. Le compte porte
+// le blocage, la table `employee_suspensions` en garde la trace.
+async function blockLogin(userId: string, reason: string, until: Date) {
+  const ctx = await auth.$context
+  await ctx.internalAdapter.updateUser(userId, {
+    banned: true,
+    banReason: reason,
+    banExpires: until,
+  })
+  await ctx.internalAdapter.deleteUserSessions(userId)
+}
+
+async function unblockLogin(userId: string) {
+  const ctx = await auth.$context
+  await ctx.internalAdapter.updateUser(userId, {
+    banned: false,
+    banReason: null,
+    banExpires: null,
+  })
+}
+
 // --- Lecture -----------------------------------------------------------------------------------
 
 async function requireEmployee(id: string) {
@@ -335,10 +373,57 @@ async function deleteEmployee({ currentUser, actorRole }: Actor, id: string) {
   await EmployeesWriteRepositoriesImpl.archive(row.employee.id)
 }
 
-// La raison, écrite pour l'utilisateur, d'un employé que `deleteMany` n'a pas supprimé : le
-// message d'un refus de règle (introuvable, rang, dernier Admin, sa propre fiche) ; pour une panne
-// (Better Auth, base), rien de technique n'est montré, l'erreur est seulement journalisée.
-function failureReason(error: unknown) {
+// Suspend un employé : son compte est bloqué jusqu'à `endedAt`, puis la suspension entre dans
+// l'historique. Les droits de l'acteur sont déjà vérifiés (`requireActor`) ; les règles propres à
+// cet employé le sont ici — c'est ce que `suspend` applique une fois et `suspendMany` à chacun.
+async function suspendEmployee(
+  { currentUser, actorRole }: Actor,
+  id: string,
+  { reason, endedAt }: SuspendEmployee
+) {
+  const row = await requireEmployee(id)
+  const account = requireAccount(row)
+  if (isSelf(currentUser, row)) throw new Conflict(SELF_SUSPEND)
+  assertCanManage(actorRole, row)
+  if (isSuspended(account)) throw new Conflict(ALREADY_SUSPENDED)
+
+  // Le compte d'abord : c'est lui qui coupe l'accès. Si la trace échoue ensuite, on rouvre le
+  // compte pour ne pas laisser une suspension absente de l'historique.
+  await blockLogin(account.id, reason, endedAt)
+  try {
+    await EmployeesWriteRepositoriesImpl.createSuspension({
+      employeeId: row.employee.id,
+      reason,
+      startedAt: new Date(),
+      endedAt,
+    })
+  } catch (error) {
+    await unblockLogin(account.id)
+    throw error
+  }
+}
+
+// Lève la suspension d'un employé avant son terme. « Suspendu » se lit sur le compte, comme
+// partout (liste, filtre) : la fin de la suspension est d'abord inscrite dans l'historique, puis le
+// compte débloqué. Si le déblocage échoue, le compte reste bloqué et l'appel se rejoue.
+async function liftSuspension({ actorRole }: Actor, id: string) {
+  const row = await requireEmployee(id)
+  const account = requireAccount(row)
+  assertCanManage(actorRole, row)
+  if (!isSuspended(account)) throw new Conflict(NOT_SUSPENDED)
+
+  await EmployeesWriteRepositoriesImpl.endSuspensions(
+    row.employee.id,
+    new Date()
+  )
+  await unblockLogin(account.id)
+}
+
+// La raison, écrite pour l'utilisateur, d'un employé qu'une action multiple n'a pas traité : le
+// message d'un refus de règle (introuvable, rang, dernier Admin, sa propre fiche, déjà suspendu) ;
+// pour une panne (Better Auth, base), `fallback`, rien de technique n'est montré, l'erreur est
+// seulement journalisée.
+function failureReason(error: unknown, fallback: string) {
   if (
     error instanceof NotFound ||
     error instanceof Conflict ||
@@ -347,7 +432,7 @@ function failureReason(error: unknown) {
     return error.message
   }
   console.error(error)
-  return DELETE_FAILED
+  return fallback
 }
 
 export const EmployeesServicesImpl: EmployeesServices = {
@@ -507,7 +592,7 @@ export const EmployeesServicesImpl: EmployeesServices = {
         await deleteEmployee(actor, id)
         result.success.push(id)
       } catch (error) {
-        result.fail.push({ id, reason: failureReason(error) })
+        result.fail.push({ id, reason: failureReason(error, DELETE_FAILED) })
       }
     }
     return result
@@ -568,5 +653,48 @@ export const EmployeesServicesImpl: EmployeesServices = {
     return loadEmployee(employeeId)
   },
 
-  async ban() {},
+  async suspend(id, dto) {
+    const actor = await requireActor("account:block")
+    const employeeId = unwrap(employeesValidator.validateId(id))
+    const data = unwrap(employeesValidator.validateSuspend(dto))
+    await suspendEmployee(actor, employeeId, data)
+    return loadEmployee(employeeId)
+  },
+
+  async suspendMany(dto) {
+    const actor = await requireActor("account:block")
+    const { ids, ...suspension } = unwrap(
+      employeesValidator.validateSuspendMany(dto)
+    )
+    const result: ManyEmployeesResult = { success: [], fail: [] }
+    // Un par un, dans l'ordre : même parcours que `deleteMany`.
+    for (const id of ids) {
+      try {
+        await suspendEmployee(actor, id, suspension)
+        result.success.push(id)
+      } catch (error) {
+        result.fail.push({ id, reason: failureReason(error, SUSPEND_FAILED) })
+      }
+    }
+    return result
+  },
+
+  async lift(id) {
+    const actor = await requireActor("account:block")
+    const employeeId = unwrap(employeesValidator.validateId(id))
+    await liftSuspension(actor, employeeId)
+    return loadEmployee(employeeId)
+  },
+
+  async suspensions(id) {
+    await AccountsServicesImpl.requirePermission("employee:read")
+    const employeeId = unwrap(employeesValidator.validateId(id))
+    await requireEmployee(employeeId)
+    const now = new Date()
+    const rows =
+      await EmployeesReadRepositoriesImpl.findSuspensionsByEmployeeId(
+        employeeId
+      )
+    return rows.map((row) => suspensionFactory(row, now))
+  },
 }

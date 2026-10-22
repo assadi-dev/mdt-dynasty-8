@@ -208,7 +208,7 @@ directement si elles ne sont pas exportées).
 
 Implémentées : `roles/` et `accounts/` (socle auth + RBAC), `employees/` (fiche : « Mon
 profil », et la gestion côté service : créer avec son compte, modifier, supprimer, mot de passe,
-photo, grade, liste ; `ban` vide ; pas encore de routes ni de pages Employés), `paginations/`
+photo, grade, suspension (table `employee_suspensions`), liste ; routes et page Employés partielles), `paginations/`
 (brique transverse des listes, cf. `decisions/pagination.md`), `clients/` (CRUD complet et suppression
 multiple côté service, pas encore de page), `property-types/` et `property-categories/` (CRUD
 complet, routes API, seed des types ; pas encore de page), `transaction-types/` (idem, avec

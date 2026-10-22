@@ -9,8 +9,11 @@ import type {
   Employee,
   EmployeeGrade,
   EmployeeProfile,
+  EmployeeSuspension,
   ListEmployeesDto,
   ManyEmployeesResult,
+  SuspendEmployeeDto,
+  SuspendManyEmployeesDto,
   UpdateEmployeeDto,
   UpdateMyProfileDto,
   UpdatePhotoDto,
@@ -69,7 +72,21 @@ export type EmployeesServices = {
   // `account:assign-role`. Change le grade, donc le rôle du compte. Lève Conflict (fiche sans
   // compte, la sienne, ou rétrograder le dernier Admin), NotFound (grade), Forbidden.
   changeRole(id: string, dto: ChangeRoleDto): Promise<Employee>
-  // Bloque le compte de l'employé, avec le motif donné. **Pas encore implémenté** : ne fait rien
-  // et ne renvoie rien (le blocage — motif et durée — viendra avec la page Comptes).
-  ban(id: string, reason: string): Promise<void>
+  // `account:block`. Suspend l'employé jusqu'à `endedAt` (futur, obligatoire) pour le `reason` donné :
+  // son compte est bloqué, ses sessions sont fermées, et la suspension entre dans l'historique
+  // (`employee_suspensions`). Elle débute à l'instant de l'appel. Lève Conflict (fiche sans compte,
+  // la sienne, déjà suspendu), Forbidden (rang supérieur), NotFound.
+  suspend(id: string, dto: SuspendEmployeeDto): Promise<Employee>
+  // Mêmes droits et mêmes règles que `suspend`, pour plusieurs employés, **un par un et dans
+  // l'ordre**, avec un même motif et une même fin. Rend `{ success, fail }` : un employé refusé est
+  // en `fail` avec sa raison, sans empêcher les autres. Ne lève que pour une demande invalide
+  // (ValidationError) ou refusée (ForbiddenError).
+  suspendMany(dto: SuspendManyEmployeesDto): Promise<ManyEmployeesResult>
+  // `account:block`. Lève la suspension avant son terme : le compte est débloqué et la fin de la
+  // suspension en cours ramenée à l'instant de l'appel. Lève Conflict (fiche sans compte, ou pas
+  // suspendu), Forbidden (rang supérieur), NotFound.
+  lift(id: string): Promise<Employee>
+  // `employee:read`. L'historique des suspensions de l'employé, la plus récente d'abord. Lève
+  // NotFound.
+  suspensions(id: string): Promise<EmployeeSuspension[]>
 }

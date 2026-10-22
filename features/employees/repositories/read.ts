@@ -1,8 +1,14 @@
-import { and, asc, count, eq, inArray, isNull, sql } from "drizzle-orm"
+import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm"
 
 import { toPageCount } from "@/core/params"
 import { db } from "@/db"
-import { employeeSectors, employees, roles, user } from "@/db/schemas"
+import {
+  employeeSectors,
+  employeeSuspensions,
+  employees,
+  roles,
+  user,
+} from "@/db/schemas"
 import type { RolesSqlInfer, UserSqlInfer } from "@/db/schemas"
 import type { EmployeesSqlInfer } from "@/db/schemas"
 import type { CollectionConfig } from "@/features/paginations/entities/services"
@@ -175,5 +181,17 @@ export const EmployeesReadRepositoriesImpl: IEmployeesReadRepository = {
       .where(eq(user.email, email))
       .limit(1)
     return row !== undefined
+  },
+
+  // `id` départage deux suspensions qui débutent à la même milliseconde.
+  async findSuspensionsByEmployeeId(employeeId) {
+    return db
+      .select()
+      .from(employeeSuspensions)
+      .where(eq(employeeSuspensions.employeeId, employeeId))
+      .orderBy(
+        desc(employeeSuspensions.startedAt),
+        desc(employeeSuspensions.id)
+      )
   },
 }

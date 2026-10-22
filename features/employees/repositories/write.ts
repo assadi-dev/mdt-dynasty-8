@@ -1,7 +1,7 @@
-import { and, eq, isNull } from "drizzle-orm"
+import { and, eq, gt, isNull } from "drizzle-orm"
 
 import { db } from "@/db"
-import { employeeSectors, employees } from "@/db/schemas"
+import { employeeSectors, employeeSuspensions, employees } from "@/db/schemas"
 
 import type { IEmployeesWriteRepository } from "../entities/repository"
 
@@ -64,5 +64,24 @@ export const EmployeesWriteRepositoriesImpl: IEmployeesWriteRepository = {
       .update(employees)
       .set({ deletedAt: new Date(), userId: null })
       .where(and(eq(employees.id, employeeId), notDeleted))
+  },
+
+  async createSuspension(data) {
+    const [row] = await db.insert(employeeSuspensions).values(data).returning()
+    return row
+  },
+
+  // Une suspension court tant que sa fin est postérieure à `at` : c'est elle que la levée ramène à
+  // `at`. Les suspensions déjà échues gardent leur fin.
+  async endSuspensions(employeeId, at) {
+    await db
+      .update(employeeSuspensions)
+      .set({ endedAt: at })
+      .where(
+        and(
+          eq(employeeSuspensions.employeeId, employeeId),
+          gt(employeeSuspensions.endedAt, at)
+        )
+      )
   },
 }

@@ -316,6 +316,76 @@ describe("validateChangeRole et validateUpdatePhoto", () => {
   })
 })
 
+describe("validateSuspend et validateSuspendMany", () => {
+  const HOUR = 60 * 60 * 1000
+  const future = () => new Date(Date.now() + 24 * HOUR)
+
+  test("accepte un motif et une fin dans le futur, date ou texte ISO ; retire les espaces du motif", () => {
+    const end = future()
+    expect(
+      employeesValidator.validateSuspend({ reason: "  Retards ", endedAt: end })
+        .data
+    ).toEqual({ reason: "Retards", endedAt: end })
+    expect(
+      employeesValidator.validateSuspend({
+        reason: "Retards",
+        endedAt: end.toISOString(),
+      }).data
+    ).toEqual({ reason: "Retards", endedAt: end })
+  })
+
+  test("le motif est obligatoire, 500 caractères au plus", () => {
+    const check = (reason: unknown) =>
+      employeesValidator.validateSuspend({ reason, endedAt: future() })
+    expect(check("  ").error?.issues[0].message).toBe(
+      "Saisissez le motif de la suspension."
+    )
+    expect(check(undefined).success).toBe(false)
+    expect(check("x".repeat(500)).success).toBe(true)
+    expect(check("x".repeat(501)).error?.issues[0].message).toBe(
+      "Motif trop long (500 caractères au plus)."
+    )
+  })
+
+  test("la fin est obligatoire et dans le futur", () => {
+    const check = (endedAt: unknown) =>
+      employeesValidator.validateSuspend({ reason: "Retards", endedAt })
+    expect(check(undefined).error?.issues[0].message).toBe(
+      "Date de fin invalide."
+    )
+    expect(check("demain").error?.issues[0].message).toBe(
+      "Date de fin invalide."
+    )
+    expect(check(null).success).toBe(false)
+    expect(check(new Date(Date.now() - HOUR)).error?.issues[0].message).toBe(
+      "La fin de la suspension doit être dans le futur."
+    )
+  })
+
+  test("plusieurs employés : la sélection suit la suppression multiple (1 à 100, doublons retirés)", () => {
+    const base = { reason: "Retards", endedAt: future() }
+    expect(
+      employeesValidator.validateSuspendMany({
+        ...base,
+        ids: ["a", " a ", "b"],
+      }).data?.ids
+    ).toEqual(["a", "b"])
+    expect(
+      employeesValidator.validateSuspendMany({ ...base, ids: [] }).success
+    ).toBe(false)
+    expect(
+      employeesValidator.validateSuspendMany({
+        ...base,
+        ids: Array.from({ length: 101 }, (_, i) => `e${i}`),
+      }).success
+    ).toBe(false)
+    expect(
+      employeesValidator.validateSuspendMany({ ids: ["a"], reason: "Retards" })
+        .success
+    ).toBe(false)
+  })
+})
+
 describe("validateId", () => {
   test("refuse un identifiant vide", () => {
     expect(employeesValidator.validateId("employee-id").success).toBe(true)

@@ -287,6 +287,63 @@ export const deleteManyEmployeesSchema = z.object({
 
 export type DeleteManyEmployeesDto = z.input<typeof deleteManyEmployeesSchema>
 
+// ---------------------------------------------------------------------------------------------
+// Suspension : une durée (la fin est obligatoire), un motif, et l'historique dans la table
+// `employee_suspensions`. Elle débute à l'instant où on la pose (`startedAt` est posé par le
+// service, pas saisi) et se lève avant l'heure par `lift`.
+
+export const SUSPENSION_REASON_MAX_LENGTH = 500
+
+// Une suspension en cours d'un employé, ou passée (l'historique).
+export const EmployeeSuspensionSchema = z.object({
+  id: z.string(),
+  employeeId: z.string(),
+  reason: z.string(),
+  startedAt: z.coerce.date(),
+  // Fin prévue, ou fin réelle quand la suspension a été levée plus tôt.
+  endedAt: z.coerce.date(),
+  // Elle court encore : sa fin n'est pas atteinte.
+  active: z.boolean(),
+  createdAt: z.coerce.date(),
+  updatedAt: z.coerce.date(),
+})
+
+export type EmployeeSuspension = z.infer<typeof EmployeeSuspensionSchema>
+
+export const EmployeeSuspensionsSchema = z.array(EmployeeSuspensionSchema)
+
+// Une date (appelant TypeScript) ou son écriture ISO (corps JSON), dans le futur.
+const suspensionEndSchema = z
+  .union([z.date(), z.string().trim().min(1)], "Date de fin invalide.")
+  .pipe(z.coerce.date("Date de fin invalide."))
+  .refine(
+    (endedAt) => endedAt > new Date(),
+    "La fin de la suspension doit être dans le futur."
+  )
+
+export const suspendEmployeeSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(1, "Saisissez le motif de la suspension.")
+    .max(
+      SUSPENSION_REASON_MAX_LENGTH,
+      `Motif trop long (${SUSPENSION_REASON_MAX_LENGTH} caractères au plus).`
+    ),
+  endedAt: suspensionEndSchema,
+})
+
+export type SuspendEmployeeDto = z.input<typeof suspendEmployeeSchema>
+export type SuspendEmployee = z.infer<typeof suspendEmployeeSchema>
+
+// Plusieurs employés, un même motif et une même fin : la sélection suit les règles de la
+// suppression multiple (1 à `DELETE_MANY_EMPLOYEES_MAX`, doublons retirés).
+export const suspendManyEmployeesSchema = deleteManyEmployeesSchema.extend(
+  suspendEmployeeSchema.shape
+)
+
+export type SuspendManyEmployeesDto = z.input<typeof suspendManyEmployeesSchema>
+
 export const changeRoleSchema = z.object({ roleId: roleIdSchema })
 
 export type ChangeRoleDto = z.input<typeof changeRoleSchema>

@@ -4,6 +4,8 @@ import {
   deleteManyEmployeesSchema,
   employeeIdSchema,
   listEmployeesSchema,
+  suspendEmployeeSchema,
+  suspendManyEmployeesSchema,
   updateEmployeeSchema,
   updateMyProfileSchema,
   updatePhotoSchema,
@@ -20,4 +22,7 @@ export const employeesValidator = {
     deleteManyEmployeesSchema.safeParse(data),
   validateChangeRole: (data: unknown) => changeRoleSchema.safeParse(data),
   validateUpdatePhoto: (data: unknown) => updatePhotoSchema.safeParse(data),
+  validateSuspend: (data: unknown) => suspendEmployeeSchema.safeParse(data),
+  validateSuspendMany: (data: unknown) =>
+    suspendManyEmployeesSchema.safeParse(data),
 }

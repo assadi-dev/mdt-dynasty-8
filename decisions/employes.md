@@ -77,7 +77,10 @@ transaction commune).
 | `changePassword` | `account:reset-password` | mot de passe temporaire **généré** (jamais choisi), sessions du compte fermées, rendu une seule fois |
 | `updatePhoto` | `employee:update-photo` | pose un média (`photoId`, doit être une image) ou le retire (`null`) ; l'ancienne photo est supprimée de S3 et de `medias` |
 | `changeRole` | `account:assign-role` | change `user.roleId` |
-| `ban(id, reason)` | — | **vide, rend `void`** : le blocage (motif + durée) viendra avec la page Comptes |
+| `suspend(id, { reason, endedAt })` | `account:block` | suspend l'employé jusqu'à `endedAt` (cf. « Suspension ») |
+| `suspendMany({ ids, reason, endedAt })` | `account:block`, vérifié une fois | `suspend` pour chaque id, **un par un et dans l'ordre**, résultat `{ success, fail }` |
+| `lift(id)` | `account:block` | lève la suspension avant son terme |
+| `suspensions(id)` | `employee:read` | l'historique des suspensions de l'employé, la plus récente d'abord |
 
 Règles communes :
 
@@ -104,12 +107,53 @@ Vérifié sur une base jetable (migrations réelles, vrai Better Auth, vrai `Emp
 connexion avec le mot de passe généré, refus de l'ancien après `changePassword`, sessions fermées,
 suppression du compte et de ses lignes, jointures et liste paginée (28 vérifications).
 
+## Suspension (22/10/2026)
+
+Une **suspension** est une décision RH datée : un motif et une durée. Elle a sa table,
+`employee_suspensions` (migration `0012`), qui en garde l'**historique** ; le **blocage de la
+connexion** reste porté par le compte (`user.banned`, `banReason`, `banExpires`, Better Auth), que le
+hook de session de `lib/auth.ts` fait déjà respecter. Le service écrit les deux.
+
+- **Table** (`database/drizzle/schemas/employee-suspensions.ts`) : `id`, `employeeId` (FK → `employees`,
+  cascade), `reason` (texte), `startedAt`, `endedAt`, `createdAt`, `updatedAt`. **Pas de suppression
+  douce** (pas de `deletedAt` : `createdUpdatedTimestamps`, extrait de `timestamps`). Plusieurs lignes
+  par employé : un historique, pas un état.
+- **`endedAt` est obligatoire** (une suspension a une durée, comme « Bloquer : motif + durée
+  obligatoires ») : c'est la fin **prévue**, ramenée à l'instant de la levée quand on lève plus tôt.
+  `startedAt` est posé par le service à l'instant de l'appel (pas de suspension programmée : rien ne
+  la déclencherait plus tard).
+- **En cours** = `endedAt` pas atteinte. Rien à purger à l'échéance : le blocage échu est levé par le
+  hook de session à la connexion suivante, `isSuspended` l'ignore déjà, et `suspensions(id)` calcule
+  `active` en comparant `endedAt` à l'heure.
+- **`suspend`** : motif (1 à 500 caractères) et fin dans le futur (date ou texte ISO). Refus : fiche
+  sans compte, sa propre fiche, rang supérieur (même règle que les autres actions), déjà suspendu (un
+  blocage échu ne compte pas). **Ordre des écritures** : le compte d'abord (blocage, sessions
+  fermées), puis la ligne d'historique ; si elle échoue, le compte est rouvert. Better Auth et
+  Drizzle n'ont pas de transaction commune.
+- **`lift`** : « suspendu » se lit sur le compte, comme dans la liste et le filtre ; la fin de la
+  suspension en cours est inscrite d'abord, puis le compte débloqué. Si le déblocage échoue, le compte
+  reste bloqué et l'appel se rejoue. Un compte bloqué sans ligne d'historique (écart) est débloqué
+  quand même. Refus : fiche sans compte, rang supérieur, pas suspendu.
+- **`suspendMany`** : un même motif et une même fin pour la sélection (1 à 100, comme la suppression
+  multiple) ; une raison par employé refusé, « La suspension a échoué. » pour une panne.
+- Le dernier Admin n'a pas de règle propre ici : seul un Admin gère un Admin, et personne ne se
+  suspend soi-même.
+- `Employee.account.suspended` ne change pas (toujours lu sur le compte) ; la liste et le filtre
+  « Statut » non plus. Le détail de la suspension (motif, fin) se lit par `suspensions(id)`, pas sur
+  l'objet `Employee`.
+- Vérifié sur une base jetable (migrations réelles, vrai Better Auth, vrais repositories) : tri de
+  l'historique, clé étrangère, cascade, fin ramenée à la levée sans toucher les suspensions échues,
+  `updatedAt` mis à jour, filtre « Suspendus » / « Actifs » (15 vérifications).
+- Reste à faire : routes (`POST /employee/[id]/suspend`, `POST /employees/suspend`,
+  `POST /employee/[id]/lift`, `GET /employee/[id]/suspensions`), fenêtre de suspension, mutations, et
+  l'écriture dans le journal d'audit (qui suspend, quand) quand `audit/` aura sa table.
+
 ## Où dans le code
 
-- `database/drizzle/schemas/employees.ts` ; `database/drizzle/schemas/medias.ts` ; migrations `0002_employees_medias.sql` (tables), `0003_drop_matricule.sql`, `0004_gender_required.sql`.
+- `database/drizzle/schemas/employees.ts` ; `database/drizzle/schemas/employee-suspensions.ts` ; `database/drizzle/schemas/medias.ts` ; migrations `0002_employees_medias.sql` (tables), `0003_drop_matricule.sql`, `0004_gender_required.sql`, `0012_employee_suspensions.sql`.
 - `features/employees/` (`dto`, `entities`, `repositories`, `services.ts`) :
   `getMyProfile`, `updateMyProfile`, et la gestion : `getById`, `collections`, `create`,
-  `update`, `delete`, `deleteMany`, `changePassword`, `updatePhoto`, `changeRole`, `ban` (vide). Tests :
+  `update`, `delete`, `deleteMany`, `changePassword`, `updatePhoto`, `changeRole`, `suspend`, `suspendMany`, `lift`, `suspensions`. Tests :
   `tests/management.test.ts` (Better Auth simulé), `tests/validator.test.ts`.
 - `features/paginations/` : la liste (cf. `pagination.md`).
 - `features/accounts/` : `findEmployeeByUserId`, `createWithPassword` (compte + fiche, premier Admin).
@@ -171,7 +215,8 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
   `account:delete`) ; chacune n'apparaît qu'avec ses droits (`getEmployeeAbilities`, calculé par
   `page.tsx`), et sans aucun des deux, pas de cases. « Supprimer » est
   **branché** (voir « Suppression » ci-dessous) ; « Suspendre » **ne fait rien encore**
-  (`useEmployeesSelectionActions`) : il attend le blocage (page Comptes).
+  (`useEmployeesSelectionActions`) : le service existe (`suspend`, `suspendMany`, cf. « Suspension »),
+  il manque les routes, la fenêtre (motif + fin) et la mutation.
   **Actions de ligne** (22/10/2026) : dernière colonne, un seul composant (`createActionsColumn`)
   qui reçoit le tableau d'actions, dans l'ordre **changer le mot de passe, modifier, supprimer,
   suspendre** (`components/table/<verbe>-employee-action.tsx`, `createEmployeeColumns`). Chacune

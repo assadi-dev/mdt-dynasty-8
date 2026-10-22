@@ -1,4 +1,9 @@
-import type { EmployeesSqlInfer, EmployeesSqlInsert } from "@/db/schemas"
+import type {
+  EmployeeSuspensionsSqlInfer,
+  EmployeeSuspensionsSqlInsert,
+  EmployeesSqlInfer,
+  EmployeesSqlInsert,
+} from "@/db/schemas"
 
 import type { ListEmployeesQuery } from "../dto/schema"
 
@@ -50,6 +55,10 @@ export interface IEmployeesReadRepository {
   // Combien de comptes portent ce rôle (règle « dernier Admin »).
   countAccountsByRoleId(roleId: string): Promise<number>
   existsAccountByEmail(email: string): Promise<boolean>
+  // L'historique des suspensions d'une fiche, la plus récente d'abord (en cours ou passées).
+  findSuspensionsByEmployeeId(
+    employeeId: string
+  ): Promise<EmployeeSuspensionsSqlInfer[]>
 }
 
 // Ce repository n'écrit que la fiche : le compte de connexion (Better Auth) est créé, modifié et
@@ -88,4 +97,15 @@ export interface IEmployeesWriteRepository {
   setPhoto(employeeId: string, photoId: string | null): Promise<void>
   // Suppression douce : la fiche est archivée et perd son lien avec le compte.
   archive(employeeId: string): Promise<void>
+  // Ajoute une suspension à l'historique de la fiche. Le service date toujours le début
+  // (`startedAt`), même si la base saurait le faire.
+  createSuspension(
+    data: Pick<
+      EmployeeSuspensionsSqlInsert,
+      "employeeId" | "reason" | "endedAt"
+    > & { startedAt: Date }
+  ): Promise<EmployeeSuspensionsSqlInfer>
+  // Met fin aux suspensions de la fiche qui courent encore à `at` : leur fin devient `at`. Sans
+  // suspension en cours, ne fait rien.
+  endSuspensions(employeeId: string, at: Date): Promise<void>
 }
