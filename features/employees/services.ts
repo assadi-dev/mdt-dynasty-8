@@ -80,20 +80,17 @@ function profileFactory(
   }
 }
 
-// Un compte est suspendu tant que son blocage court : sans fin, ou fin pas encore atteinte. Un
-// blocage échu est levé à la connexion suivante. Même règle que le filtre `status` du repository.
-function isSuspended(
-  { banned, banExpires }: { banned: boolean; banExpires: Date | null },
-  now = new Date()
-) {
-  return banned && (banExpires === null || banExpires > now)
-}
-
+// « En cours » : débutée, et sans fin ou avec une fin pas encore atteinte. Même règle que
+// `activeSuspension` (`database/drizzle/utils/suspensions.ts`), qui sert la liste, le hook de session
+// et le contrôle des requêtes ; ici elle se lit sur une ligne déjà chargée.
 function suspensionFactory(
   row: EmployeeSuspensionsSqlInfer,
   now = new Date()
 ): EmployeeSuspension {
-  return { ...row, active: row.endedAt === null || row.endedAt > now }
+  return {
+    ...row,
+    active: row.startedAt <= now && (row.endedAt === null || row.endedAt > now),
+  }
 }
 
 // L'adresse signée de la photo : un calcul local (aucune requête au stockage). Une erreur est un
@@ -134,7 +131,7 @@ async function employeeFactory(
     account: account && {
       id: account.id,
       email: account.email,
-      suspended: isSuspended(account),
+      suspended: account.suspended,
       role: account.role,
     },
     createdAt: employee.createdAt,
@@ -305,26 +302,17 @@ async function setLoginRole(userId: string, roleId: string) {
   await ctx.internalAdapter.updateUser(userId, { roleId })
 }
 
-// Bloque la connexion jusqu'à `until` (le hook de session de `lib/auth.ts` refuse un compte bloqué
-// et lève le blocage échu à la connexion suivante) ; `null` : sans fin, jusqu'à la levée. Ferme les
-// sessions ouvertes. Le compte porte le blocage, la table `employee_suspensions` en garde la trace.
-async function blockLogin(userId: string, reason: string, until: Date | null) {
-  const ctx = await auth.$context
-  await ctx.internalAdapter.updateUser(userId, {
-    banned: true,
-    banReason: reason,
-    banExpires: until,
-  })
-  await ctx.internalAdapter.deleteUserSessions(userId)
-}
-
-async function unblockLogin(userId: string) {
-  const ctx = await auth.$context
-  await ctx.internalAdapter.updateUser(userId, {
-    banned: false,
-    banReason: null,
-    banExpires: null,
-  })
+// Ferme les sessions ouvertes du compte. La suspension (la table `employee_suspensions`) coupe déjà
+// l'accès : `accounts` refuse chaque requête d'un compte suspendu, session ouverte ou non, et le hook
+// de session refuse la connexion. Fermer les sessions n'est donc qu'un nettoyage, au mieux : son échec
+// ne fait pas échouer une suspension déjà posée (rejouée, elle répondrait « déjà suspendu »).
+async function closeSessions(userId: string) {
+  try {
+    const ctx = await auth.$context
+    await ctx.internalAdapter.deleteUserSessions(userId)
+  } catch (error) {
+    console.error(error)
+  }
 }
 
 // --- Lecture -----------------------------------------------------------------------------------
@@ -396,11 +384,12 @@ async function deleteEmployee({ currentUser, actorRole }: Actor, id: string) {
   await EmployeesWriteRepositoriesImpl.archive(row.employee.id)
 }
 
-// Suspend un employé : son compte est bloqué dès maintenant, jusqu'à `endedAt` (`null` : sans fin),
-// puis la suspension entre dans l'historique, datée de `startedAt` (absent : maintenant ; un jour
-// passé date une décision déjà prise). Les droits de l'acteur sont déjà vérifiés (`requireActor`) ;
-// les règles propres à cet employé le sont ici — c'est ce que `suspend` applique une fois et
-// `suspendMany` à chacun.
+// Suspend un employé : la suspension entre dans l'historique, datée de `startedAt` (absent :
+// maintenant ; un jour passé date une décision déjà prise), jusqu'à `endedAt` (`null` : sans fin).
+// Cette ligne **est** le blocage : le compte n'en porte aucune trace, la connexion et les requêtes
+// la lisent. Ses sessions ouvertes sont ensuite fermées (nettoyage). Les droits de l'acteur sont déjà
+// vérifiés (`requireActor`) ; les règles propres à cet employé le sont ici — c'est ce que `suspend`
+// applique une fois et `suspendMany` à chacun.
 async function suspendEmployee(
   { currentUser, actorRole }: Actor,
   id: string,
@@ -410,38 +399,30 @@ async function suspendEmployee(
   const account = requireAccount(row)
   if (isSelf(currentUser, row)) throw new Conflict(SELF_SUSPEND)
   assertCanManage(actorRole, row)
-  if (isSuspended(account)) throw new Conflict(ALREADY_SUSPENDED)
+  if (account.suspended) throw new Conflict(ALREADY_SUSPENDED)
 
-  // Le compte d'abord : c'est lui qui coupe l'accès. Si la trace échoue ensuite, on rouvre le
-  // compte pour ne pas laisser une suspension absente de l'historique.
-  await blockLogin(account.id, reason, endedAt)
-  try {
-    await EmployeesWriteRepositoriesImpl.createSuspension({
-      employeeId: row.employee.id,
-      reason,
-      startedAt: startedAt ?? new Date(),
-      endedAt,
-    })
-  } catch (error) {
-    await unblockLogin(account.id)
-    throw error
-  }
+  await EmployeesWriteRepositoriesImpl.createSuspension({
+    employeeId: row.employee.id,
+    reason,
+    startedAt: startedAt ?? new Date(),
+    endedAt,
+  })
+  await closeSessions(account.id)
 }
 
-// Lève la suspension d'un employé avant son terme. « Suspendu » se lit sur le compte, comme
-// partout (liste, filtre) : la fin de la suspension est d'abord inscrite dans l'historique, puis le
-// compte débloqué. Si le déblocage échoue, le compte reste bloqué et l'appel se rejoue.
+// Lève la suspension d'un employé avant son terme : la fin de la suspension en cours est ramenée à
+// l'instant de l'appel, le compte se rouvre aussitôt. Rien d'autre à défaire : le compte ne porte
+// aucun blocage.
 async function liftSuspension({ actorRole }: Actor, id: string) {
   const row = await requireEmployee(id)
   const account = requireAccount(row)
   assertCanManage(actorRole, row)
-  if (!isSuspended(account)) throw new Conflict(NOT_SUSPENDED)
+  if (!account.suspended) throw new Conflict(NOT_SUSPENDED)
 
   await EmployeesWriteRepositoriesImpl.endSuspensions(
     row.employee.id,
     new Date()
   )
-  await unblockLogin(account.id)
 }
 
 // La raison, écrite pour l'utilisateur, d'un employé qu'une action multiple n'a pas traité : le

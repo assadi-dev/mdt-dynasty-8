@@ -115,10 +115,15 @@ suppression du compte et de ses lignes, jointures et liste paginée (28 vérific
 ## Suspension (22/10/2026)
 
 Une **suspension** est une décision RH datée : un motif, un début et une fin (ou aucune : durée
-indéterminée). Elle a sa table,
-`employee_suspensions` (migrations `0012` puis `0013`), qui en garde l'**historique** ; le **blocage de la
-connexion** reste porté par le compte (`user.banned`, `banReason`, `banExpires`, Better Auth), que le
-hook de session de `lib/auth.ts` fait déjà respecter. Le service écrit les deux.
+indéterminée). Elle a sa table, `employee_suspensions` (migrations `0012` et `0013`), qui est **l'unique
+source** du blocage de la connexion (règle du 22/10/2026, migration `0014`) : les colonnes `banned`,
+`ban_reason` et `ban_expires` de `user` sont supprimées, le compte ne porte plus aucun blocage. Une suspension est **en
+cours** quand elle a débuté et n'a pas de fin, ou que sa fin n'est pas atteinte
+(`database/drizzle/utils/suspensions.ts` : `activeSuspension`, `hasActiveSuspension`), et cette définition
+est lue à trois endroits : le **hook de session** de `lib/auth.ts` (connexion refusée, `ACCOUNT_BLOCKED`),
+le **contrôle de chaque requête** (`AccountsServicesImpl.getCurrentUser` : un compte suspendu n'a plus
+d'accès même avec une session déjà ouverte, une requête de plus par appel) et la **liste des employés**
+(filtre « Statut » et pastille `account.suspended`).
 
 - **Table** (`database/drizzle/schemas/employee-suspensions.ts`) : `id`, `employeeId` (FK → `employees`,
   cascade), `reason` (texte), `startedAt`, `endedAt`, `createdAt`, `updatedAt`. **Pas de suppression
@@ -126,41 +131,46 @@ hook de session de `lib/auth.ts` fait déjà respecter. Le service écrit les de
   par employé : un historique, pas un état.
 - **`endedAt` est facultatif** (22/10/2026, migration `0013` : la colonne accepte `null`) : une fin
   **prévue**, ramenée à l'instant de la levée quand on lève plus tôt, ou **`null` pour une durée
-  indéterminée** (jusqu'à la levée). Avant cette date la fin était obligatoire. Le blocage du compte
-  suit : `user.banExpires` à `null` n'a pas de fin, le hook de session le refuse tant qu'il n'est pas
-  levé (vérifié avec le vrai Better Auth : connexion refusée, puis acceptée après `lift`).
+  indéterminée** (jusqu'à la levée). Avant cette date la fin était obligatoire.
 - **`startedAt` se choisit, sans jamais viser le futur** : absent, la suspension commence à l'instant
-  de l'appel ; un jour passé date une décision déjà prise. **Pas de suspension programmée** : le
-  blocage du compte est immédiat et rien ne le déclencherait plus tard (pas de tâche planifiée, et le
-  hook de session ne lit que `user.banned`). Programmer un début futur demanderait de lire la table à la
-  connexion et à chaque requête, et de fermer les sessions ouvertes à l'échéance : non fait.
-- **En cours** = sans fin, ou `endedAt` pas atteinte. Rien à purger à l'échéance : le blocage échu est
-  levé par le hook de session à la connexion suivante, `isSuspended` l'ignore déjà, et `suspensions(id)`
-  calcule `active` en comparant `endedAt` à l'heure (`null` : toujours active). `lift` ramène aussi à
-  l'instant de la levée une suspension sans fin.
+  de l'appel ; un jour passé date une décision déjà prise. Le DTO et la fenêtre refusent un début futur.
+  Depuis que le blocage se lit dans la table (et non plus dans un champ du compte posé à l'appel), une
+  suspension **programmée** deviendrait possible sans tâche planifiée : la condition `startedAt <= now`
+  est déjà dans `activeSuspension`. Il resterait à autoriser le début futur dans le schéma et le
+  sélecteur, et à fermer les sessions ouvertes à l'échéance (le contrôle des requêtes les refuse déjà).
+  Non demandé : non fait.
+- **En cours** = débutée, et sans fin ou `endedAt` pas atteinte. Rien à purger à l'échéance : la
+  connexion et les requêtes rouvrent d'elles-mêmes, et `suspensions(id)` calcule `active` avec la
+  même règle (`null` : toujours active). `lift` ramène aussi à l'instant de la levée une suspension
+  sans fin.
 - **`suspend`** : motif (1 à 500 caractères), début (date ou texte ISO, pas dans le futur, facultatif) et
   fin (date ou texte ISO dans le futur, ou `null` ; **jamais omise** : une suspension sans fin se
   demande). Refus : fiche
-  sans compte, sa propre fiche, rang supérieur (même règle que les autres actions), déjà suspendu (un
-  blocage échu ne compte pas). **Ordre des écritures** : le compte d'abord (blocage, sessions
-  fermées), puis la ligne d'historique ; si elle échoue, le compte est rouvert. Better Auth et
-  Drizzle n'ont pas de transaction commune.
-- **`lift`** : « suspendu » se lit sur le compte, comme dans la liste et le filtre ; la fin de la
-  suspension en cours est inscrite d'abord, puis le compte débloqué. Si le déblocage échoue, le compte
-  reste bloqué et l'appel se rejoue. Un compte bloqué sans ligne d'historique (écart) est débloqué
-  quand même. Refus : fiche sans compte, rang supérieur, pas suspendu.
+  sans compte, sa propre fiche, rang supérieur (même règle que les autres actions), déjà suspendu (une
+  suspension échue ou levée ne compte pas). **Une seule écriture décisive** : la ligne d'historique, qui
+  *est* le blocage (plus de compte à bloquer ni à rouvrir, donc plus d'écriture croisée Better Auth /
+  Drizzle à compenser). Les sessions ouvertes du compte sont fermées ensuite, **au mieux** : leur échec
+  est journalisé et ne fait pas échouer une suspension déjà posée, puisque le contrôle des requêtes
+  refuse déjà ce compte.
+- **`lift`** : la fin de la suspension en cours est ramenée à l'instant de l'appel, c'est tout : le
+  compte se rouvre aussitôt, sans rien défaire sur `user`. Refus : fiche sans compte, rang supérieur,
+  pas suspendu (aucune suspension en cours).
 - **`suspendMany`** : un même motif, un même début et une même fin pour la sélection (1 à 100, comme la suppression
   multiple) ; une raison par employé refusé, « La suspension a échoué. » pour une panne.
 - Le dernier Admin n'a pas de règle propre ici : seul un Admin gère un Admin, et personne ne se
   suspend soi-même.
-- `Employee.account.suspended` ne change pas (toujours lu sur le compte) ; la liste et le filtre
-  « Statut » non plus. Le détail de la suspension (motif, fin) se lit par `suspensions(id)`, pas sur
-  l'objet `Employee`.
+- `Employee.account.suspended` garde sa forme, mais se lit maintenant dans l'historique (sous-requête
+  `exists` du repository de lecture, `EmployeeAccountRow.suspended`), comme le filtre « Statut ». Le
+  détail de la suspension (motif, fin) se lit par `suspensions(id)`, pas sur l'objet `Employee`.
 - Vérifié sur une base jetable (migrations réelles, vrai Better Auth, vrais repositories) : tri de
   l'historique, clé étrangère, cascade, fin ramenée à la levée sans toucher les suspensions échues,
   `updatedAt` mis à jour, filtre « Suspendus » / « Actifs » (15 vérifications) ; puis, après la
   migration `0013`, une suspension sans fin et un début passé : colonne nullable, filtres,
-  connexion refusée puis acceptée après la levée, une échue qui garde sa fin (12 vérifications).
+  connexion refusée puis acceptée après la levée, une échue qui garde sa fin (12 vérifications) ;
+  enfin, après la migration `0014` (colonnes `banned`, `ban_reason` et `ban_expires` supprimées), la table comme seule
+  source : hook de session (connexion refusée tant qu'une suspension sans fin court, rouverte à la levée
+  et à l'échéance sans rien purger), contrôle de `accounts`, filtre et pastille de la liste, fiche
+  archivée ignorée (23 vérifications).
 - **Routes** (22/10/2026) : `POST /api/v1/employee/[id]/suspend { reason, startedAt?, endedAt }` (200 +
   l'employé ; 409 sa propre fiche, sans compte ou déjà suspendu ; 403 rang supérieur) et
   `POST /api/v1/employees/suspend { ids, reason, startedAt?, endedAt }` (200 + `{ success, fail }`).
@@ -190,7 +200,7 @@ hook de session de `lib/auth.ts` fait déjà respecter. Le service écrit les de
 
 ## Où dans le code
 
-- `database/drizzle/schemas/employees.ts` ; `database/drizzle/schemas/employee-suspensions.ts` ; `database/drizzle/schemas/medias.ts` ; migrations `0002_employees_medias.sql` (tables), `0003_drop_matricule.sql`, `0004_gender_required.sql`, `0012_employee_suspensions.sql`, `0013_employee_suspensions_open_ended.sql`.
+- `database/drizzle/schemas/employees.ts` ; `database/drizzle/schemas/employee-suspensions.ts` ; `database/drizzle/schemas/medias.ts` ; migrations `0002_employees_medias.sql` (tables), `0003_drop_matricule.sql`, `0004_gender_required.sql`, `0012_employee_suspensions.sql`, `0013_employee_suspensions_open_ended.sql`, `0014_user_drop_ban_columns.sql`.
 - `features/employees/` (`dto`, `entities`, `repositories`, `services.ts`) :
   `getMyProfile`, `updateMyProfile`, et la gestion : `getById`, `collections`, `create`,
   `update`, `delete`, `deleteMany`, `changePassword`, `updatePhoto`, `changeRole`, `suspend`, `suspendMany`, `lift`, `suspensions`. Tests :
@@ -223,9 +233,9 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
   rôles du plus haut rang au plus bas par `RolesServicesImpl.list`). Le filtre `roleId` (un seul grade)
   est devenu `roleIds` (un ou plusieurs). **Filtre « Statut »** (Tous / Actifs / Suspendus,
   `status=active|suspended`) à la place de `hasAccount` : un compte est **suspendu** tant que son
-  blocage court (`user.banned` et `banExpires` vide ou futur ; un blocage échu est levé à la connexion
-  suivante, il ne compte plus). La règle est écrite deux fois, en SQL pour le filtre (repository) et en
-  TypeScript pour `account.suspended` (service) ; une fiche sans compte compte parmi les actifs.
+  blocage court : une ligne de `employee_suspensions` en cours (débutée, sans fin ou fin pas atteinte ;
+  cf. « Suspension »). Le filtre et la pastille `account.suspended` la lisent par la même sous-requête
+  (`activeSuspension`, repository de lecture) ; une fiche sans compte compte parmi les actifs.
   **« Ajouter un employé »** (bouton or, tout à droite de la barre après « Colonnes »,
   `employee:create` et `account:create`) ouvre la fenêtre d'ajout (`EmployeeFormModal` →
   `EmployeeForm`, `POST /api/v1/employee`) : Nom*, Prénom*, Grade* (seulement les grades

@@ -33,9 +33,6 @@ export const user = pgTable(
     roleId: text("role_id").references(() => roles.id, {
       onDelete: "restrict",
     }),
-    banned: boolean("banned").default(false).notNull(),
-    banReason: text("ban_reason"),
-    banExpires: timestamp("ban_expires"),
     archivedAt: timestamp("archived_at"),
   },
   (table) => [index("user_roleId_idx").on(table.roleId)]

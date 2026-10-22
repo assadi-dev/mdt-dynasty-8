@@ -72,8 +72,9 @@ export type EmployeesServices = {
   // `account:assign-role`. Change le grade, donc le rôle du compte. Lève Conflict (fiche sans
   // compte, la sienne, ou rétrograder le dernier Admin), NotFound (grade), Forbidden.
   changeRole(id: string, dto: ChangeRoleDto): Promise<Employee>
-  // `account:block`. Suspend l'employé pour le `reason` donné : son compte est bloqué dès l'appel,
-  // ses sessions sont fermées, et la suspension entre dans l'historique (`employee_suspensions`).
+  // `account:block`. Suspend l'employé pour le `reason` donné : la suspension entre dans l'historique
+  // (`employee_suspensions`), qui est **l'unique source** du blocage : le compte est refusé dès
+  // l'appel, à la connexion comme à chaque requête, et ses sessions ouvertes sont fermées.
   // `startedAt` : aujourd'hui (absent : l'instant de l'appel) ou un jour passé, jamais le futur ;
   // `endedAt` : une date future, ou `null` pour une durée indéterminée (jusqu'à `lift`), jamais
   // omis. Lève Conflict (fiche sans compte, la sienne, déjà suspendu), Forbidden (rang supérieur),
@@ -84,8 +85,8 @@ export type EmployeesServices = {
   // en `fail` avec sa raison, sans empêcher les autres. Ne lève que pour une demande invalide
   // (ValidationError) ou refusée (ForbiddenError).
   suspendMany(dto: SuspendManyEmployeesDto): Promise<ManyEmployeesResult>
-  // `account:block`. Lève la suspension avant son terme : le compte est débloqué et la fin de la
-  // suspension en cours ramenée à l'instant de l'appel. Lève Conflict (fiche sans compte, ou pas
+  // `account:block`. Lève la suspension avant son terme : la fin de la suspension en cours est
+  // ramenée à l'instant de l'appel, le compte se rouvre aussitôt. Lève Conflict (fiche sans compte, ou pas
   // suspendu), Forbidden (rang supérieur), NotFound.
   lift(id: string): Promise<Employee>
   // `employee:read`. L'historique des suspensions de l'employé, la plus récente d'abord. Lève

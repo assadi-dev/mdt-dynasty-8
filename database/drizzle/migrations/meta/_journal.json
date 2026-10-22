@@ -99,6 +99,13 @@
       "when": 1792688765573,
       "tag": "0013_employee_suspensions_open_ended",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1792696166960,
+      "tag": "0014_user_drop_ban_columns",
+      "breakpoints": true
     }
   ]
 }

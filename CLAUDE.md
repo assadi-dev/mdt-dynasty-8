@@ -192,9 +192,12 @@ besoin, jamais de dossier vide.
 - **Better Auth** (`lib/auth.ts`) : email + mot de passe (8 car. min., aucune autre règle de composition ; `lib/password-policy.ts`), `disableSignUp`,
   cookies préfixés `dynasty8`, rate limit en base (connexion : 5/min), route
   `app/api/auth/[...all]`. Client navigateur : `lib/auth-client.ts`.
-- Champs ajoutés à `user` : `roleId`, `banned`, `banReason`, `banExpires`, `archivedAt`.
-  Un hook de création de session refuse un compte archivé (`ACCOUNT_ARCHIVED`) ou bloqué
-  (`ACCOUNT_BLOCKED`) et lève un blocage échu. **Pas de changement de mot de passe forcé**
+- Champs ajoutés à `user` : `roleId`, `archivedAt`. **Le blocage d'un compte n'est plus porté par
+  `user`** (plus de `banned`, `banReason` ni `banExpires`, décidé le 22/10/2026) :
+  il se lit dans la table `employee_suspensions` (suspension en cours = débutée, sans fin ou fin pas
+  atteinte ; `database/drizzle/utils/suspensions.ts`). Un hook de création de session refuse un compte
+  archivé (`ACCOUNT_ARCHIVED`) ou suspendu (`ACCOUNT_BLOCKED`) ; `AccountsServicesImpl` refuse aussi, à
+  chaque requête, un compte suspendu ou archivé qui a déjà une session ouverte. **Pas de changement de mot de passe forcé**
   (règle supprimée) : un mot de passe temporaire reste valable tant que son titulaire ne le
   change pas.
 - **RBAC maison** : tables `roles` (nom, rang `level` — 0 = le plus haut —, `kind`

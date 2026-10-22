@@ -20,6 +20,10 @@ export interface IAccountsReadRepository {
   findCurrentSession(): Promise<AuthSessionPayload | null>
   // Fiche (non supprimée) liée au compte, null si aucune.
   findEmployeeByUserId(userId: string): Promise<AccountEmployee | null>
+  // Le compte a-t-il une suspension en cours (table `employee_suspensions`, sans fin ou fin pas
+  // atteinte) ? C'est ce que le hook de session fait à la connexion, rejoué à chaque requête pour
+  // couper aussi une session déjà ouverte.
+  hasActiveSuspension(userId: string): Promise<boolean>
   countByRoleId(roleId: string): Promise<number>
   // Au moins un compte dont le rôle est de type `system` (Admin), rôle non supprimé.
   existsWithSystemRole(): Promise<boolean>

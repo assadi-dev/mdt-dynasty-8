@@ -20,7 +20,6 @@ import {
   type Employee,
 } from "@/features/employees/dto/schema"
 import { useModalLock } from "@/hooks/use-modal-lock"
-import { cn } from "@/lib/utils"
 
 import { useSuspendEmployeesForm } from "../../hooks/use-suspend-employees-form"
 import { suspendDatePickerBounds } from "../../services/employees.utils"

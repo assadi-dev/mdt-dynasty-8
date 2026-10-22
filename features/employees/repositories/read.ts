@@ -1,4 +1,15 @@
-import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm"
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  exists,
+  inArray,
+  isNull,
+  not,
+  sql,
+} from "drizzle-orm"
 
 import { toPageCount } from "@/core/params"
 import { db } from "@/db"
@@ -12,6 +23,7 @@ import {
 } from "@/db/schemas"
 import type { MediasSqlInfer, RolesSqlInfer, UserSqlInfer } from "@/db/schemas"
 import type { EmployeesSqlInfer } from "@/db/schemas"
+import { activeSuspension } from "@/db/utils/suspensions"
 import type { CollectionConfig } from "@/features/paginations/entities/services"
 import { PaginationsServicesImpl } from "@/features/paginations/services"
 
@@ -24,14 +36,26 @@ import type {
 // Les fiches supprimées (suppression douce) ne sont jamais renvoyées.
 const notDeleted = isNull(employees.deletedAt)
 
-// Un compte suspendu : bloqué, sans fin de blocage ou avec une fin pas encore atteinte (un blocage
-// échu est levé à la connexion suivante, il ne compte plus). Même règle que
-// `isSuspended` (`services.ts`), écrite en SQL pour filtrer.
-const suspended = sql`(${user.banned} and (${user.banExpires} is null or ${user.banExpires} > now()))`
+// L'employé a une suspension en cours : une ligne de `employee_suspensions` sans fin, ou dont la fin
+// n'est pas atteinte (`activeSuspension`, la même condition que le hook de session). Une
+// sous-requête corrélée à la fiche, construite à chaque appel : « maintenant » ne se fige pas au
+// chargement du module.
+const suspended = () =>
+  exists(
+    db
+      .select({ id: employeeSuspensions.id })
+      .from(employeeSuspensions)
+      .where(
+        and(
+          eq(employeeSuspensions.employeeId, employees.id),
+          activeSuspension()
+        )
+      )
+  )
 
 // Ce que la liste déclare une fois pour la brique `paginations` : tri, départage, recherche et
-// condition de chaque filtre. Les filtres « grade » et « statut » lisent la table `user`
-// (jointe) ; « secteur » passe par `employee_sectors`.
+// condition de chaque filtre. Le filtre « grade » lit la table `user` (jointe), « statut »
+// `employee_suspensions` et « secteur » `employee_sectors`.
 const EMPLOYEES_COLLECTION = {
   sortable: {
     lastName: employees.lastName,
@@ -47,12 +71,8 @@ const EMPLOYEES_COLLECTION = {
     employees.iban,
   ],
   filters: {
-    // « Actifs » : tout ce qui n'est pas suspendu. Une fiche sans compte (donnée ancienne) n'a
-    // pas de ligne `user` : `isNull(user.id)` la compte, sans quoi `not(NULL)` l'écarterait.
-    status: (value) =>
-      value === "suspended"
-        ? suspended
-        : sql`(${user.id} is null or not ${suspended})`,
+    // « Actifs » : tout ce qui n'est pas suspendu, une fiche sans compte comprise.
+    status: (value) => (value === "suspended" ? suspended() : not(suspended())),
     roleIds: (values) => inArray(user.roleId, values),
     sector: (value) =>
       inArray(
@@ -67,10 +87,16 @@ const EMPLOYEES_COLLECTION = {
 
 // La fiche, son compte, le rôle de celui-ci et le fichier de la photo : un employé sans compte (ou un
 // compte sans rôle, ou une fiche sans photo) revient avec `null` à la place. Un média supprimé en
-// douce n'est pas la photo de personne.
+// douce n'est pas la photo de personne. `suspended` : une suspension est en cours.
 function selectEmployees() {
   return db
-    .select({ employee: employees, account: user, role: roles, media: medias })
+    .select({
+      employee: employees,
+      account: user,
+      role: roles,
+      media: medias,
+      suspended: sql<boolean>`${suspended()}`,
+    })
     .from(employees)
     .leftJoin(user, eq(employees.userId, user.id))
     .leftJoin(roles, eq(user.roleId, roles.id))
@@ -85,16 +111,16 @@ function rowFactory(raw: {
   account: UserSqlInfer | null
   role: RolesSqlInfer | null
   media: MediasSqlInfer | null
+  suspended: boolean
 }): EmployeeRow {
-  const { employee, account, role, media } = raw
+  const { employee, account, role, media, suspended } = raw
   return {
     employee,
     photoKey: media?.key ?? null,
     account: account && {
       id: account.id,
       email: account.email,
-      banned: account.banned,
-      banExpires: account.banExpires,
+      suspended,
       role: role && {
         id: role.id,
         name: role.name,

@@ -21,9 +21,9 @@ export type EmployeesSqlUpdate = Partial<
 export type EmployeeAccountRow = {
   id: string
   email: string
-  // Le blocage du compte, tel qu'en base : le service en déduit `suspended`.
-  banned: boolean
-  banExpires: Date | null
+  // Une suspension de la fiche est en cours (table `employee_suspensions`, sans fin ou fin pas
+  // atteinte) : le compte ne peut ni se connecter ni agir.
+  suspended: boolean
   role: {
     id: string
     name: string
