@@ -20,7 +20,9 @@ Trois dossiers voisins, trois rôles différents :
 | [premier-admin.md](premier-admin.md) | Création du premier Admin (page `/creer-admin` ou seed) et connexion immédiate | en place |
 | [action-bar.md](action-bar.md) | Barre d'actions flottante pour les sélections multiples | installée, pas encore utilisée |
 | [toast.md](toast.md) | Notifications éphémères (Base UI Toast) | installé, pas encore utilisé |
-| [employes.md](employes.md) | Fiche employé : table, lien avec le compte, grade via le compte, secteurs, photo, IBAN | modèle et repositories en place |
+| [employes.md](employes.md) | Fiche employé : table, lien avec le compte (créé et supprimé avec la fiche, Better Auth appelé par le service), grade via le compte, secteurs, photo, IBAN, règles de rang et du dernier Admin | services en place ; routes de lecture et de création, tableau de la page en place ; actions à faire |
+| [data-table.md](data-table.md) | Tableau partagé `DataTable` (TanStack Table v9) : mode serveur, état dans l'URL (`useDataTable`), en-tête collé, tri, colonnes masquables, recherche, sélection, ligne cliquable, squelette, colonne d'actions en composants | en place, utilisé par Employés |
+| [pagination.md](pagination.md) | Brique `features/paginations` : DTO de liste générique, clauses SQL (recherche mot par mot, tri, filtres, départage), config par repository ; contrat HTTP du projet conservé | en place, utilisée par `employees` ; `clients` et `properties` à migrer |
 | [api-et-requetes.md](api-et-requetes.md) | Données par routes API + TanStack Query : structure des routes, pagination, hooks, services, textes | règles écrites, appliquées à `clients` |
 | [clients.md](clients.md) | Clients de l'agence : champs, suppression douce, CRUD, liste paginée, suppression multiple | schéma, service, routes API, hooks et page en cartes branchés sur l'API réelle |
 | [types-et-categories-de-biens.md](types-et-categories-de-biens.md) | Types de biens (position, visibilité, seed V1) et catégories de biens : nom unique, suppression douce, CRUD, routes, permissions | tables, services, routes API et seed en place ; pas de page ni de hooks |

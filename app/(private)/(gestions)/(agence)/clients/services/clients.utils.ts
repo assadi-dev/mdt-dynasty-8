@@ -1,15 +1,5 @@
 import { CLIENT } from "@/constants/client"
-import { CLIENT_GENDERS, type Client } from "@/features/clients/dto/schema"
-
-type ClientName = Pick<Client, "lastName" | "firstName">
-
-// « Malick Drake » : Prénom Nom, comme sur les cartes de la maquette.
-export const toFullName = ({ lastName, firstName }: ClientName) =>
-  `${firstName} ${lastName}`
-
-// « MD » : les initiales du médaillon, première lettre du prénom puis du nom.
-export const toInitials = ({ lastName, firstName }: ClientName) =>
-  `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase()
+import { CLIENT_GENDERS } from "@/features/clients/dto/schema"
 
 // « 0 contrats », « 1 contrat », « 3 contrats » : seul 1 prend le singulier, comme la maquette.
 export const toContractsLabel = (count: number) =>

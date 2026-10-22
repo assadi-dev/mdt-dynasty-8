@@ -1,0 +1,95 @@
+# Tableau partagé (`DataTable`)
+
+En place, utilisé par la page Employés · 21/10/2026 · `components/shared/DataTable/`
+
+## Décision
+
+**Un seul composant de tableau pour toute l'app**, `DataTable` (TanStack Table v9), piloté par un
+hook, `useDataTable`, et **entièrement côté serveur** : le tableau ne trie, ne cherche et ne pagine
+rien lui-même. Chaque action (tri, recherche, page, taille de page) est écrite dans l'URL par le hook,
+qui en tire les paramètres de l'API (`page`, `pageSize`, `search`, `orderBy`, `orderDirection`,
+`convention-api.md` §5).
+
+```
+URL ──nuqs──► useDataTable ──query──► useFetch<Ressource>Collection ──► GET /api/v1/<ressources>
+                    │ controls
+                    ▼
+               <DataTable columns data controls total pageCount isLoading … />
+```
+
+Ce que le composant fait :
+
+- **En-tête collé** (`sticky top-0`) en haut de la zone qui défile ; cette zone a une hauteur maximale
+  (`max-h-[calc(100dvh-16rem)]`, réglable par `scrollAreaClassName`), sans quoi l'en-tête ne colle à rien.
+- **Colonnes triables** : l'id d'une colonne triable est un champ de tri de l'API
+  (`EMPLOYEE_SORT_FIELDS`) ; les autres déclarent `enableSorting: false`. Un seul tri à la fois ; le
+  troisième clic revient au tri par défaut. Le tri affiché est celui que l'API applique, défaut compris
+  (`aria-sort`, flèche).
+- **Colonnes masquables** : menu « Colonnes » (une case par colonne, sous `meta.label`) ;
+  `initialColumnVisibility` masque des colonnes au premier affichage.
+- **Recherche** (`search={{ label, placeholder }}`), temporisée de 300 ms avant la requête, ramène en page 1.
+- **Filtres** : `useDataTable({ filters })` reçoit des parsers nuqs nommés comme les champs du DTO
+  (`{ roleIds: parseAsArrayOf(parseAsString, ",") }`) ; leurs valeurs entrent dans l'URL et dans
+  `query` (un filtre vide n'est pas envoyé), et `setFilters` ramène en page 1 et vide la sélection.
+  `isFiltered` / `resetFilters` couvrent recherche et filtres. Le contrôle partagé est
+  `DataTableMultiSelectFilter` (choix multiple : bouton « Tous les grades » / « Patron +1 » et son
+  nombre, fenêtre avec recherche, coches, « Effacer »), bâti sur la `Combobox` Base UI du projet
+  (`multiple`, champ dans la fenêtre). Il se place par la prop `filters` de `DataTable`, **en fin de
+  barre, juste à gauche de « Colonnes »**. Une liste part vers l'API séparée par des virgules
+  (`roleIds=a,b`), relue par `listParam` (`core/params.ts`).
+- **Pagination** : le pied partagé `Pagination` ; une page au-delà de la dernière ramène à la dernière.
+- **Sélection** (`selectable`) : une colonne de cases, « tout cocher » pour la page affichée. La sélection
+  est attachée à la vue (page, taille, recherche, tri) : la changer, même par le bouton retour, la vide.
+  `useDataTable` rend `selectedIds`.
+- **Ligne cliquable** (`onRowClick`, facultatif) : clic et Entrée ; un clic sur un élément interactif d'une
+  cellule (case, bouton, lien, élément de menu) n'ouvre pas la ligne.
+- **`isLoading`** : 5 lignes de squelette (`SKELETON_ROWS`), une barre par colonne affichée.
+  `isRefetching` atténue les lignes pendant le chargement d'une autre page (`keepPreviousData`).
+  `isError` → `ListError` (« Réessayer ») ; aucune ligne → `empty`.
+- **Colonne d'actions** : un composant unique, `DataTableRowActions` (bouton « ⋮ » et son menu), qui reçoit
+  un **tableau d'actions**. Chaque action est un composant de la page (`<DeleteEmployeeAction />`,
+  `<EditEmployeeAction />`, `<ViewEmployeeAction />`) qui rend `DataTableAction` (icône, texte, `onClick`,
+  `destructive`) et porte son propre hook. `createActionsColumn({ getActions, getLabel })` en fait la
+  dernière colonne (ni triable ni masquable). Une action absente (`canDelete && …` faux) est ignorée ;
+  sans action, la cellule est vide.
+
+## Pourquoi
+
+- Les listes du back-office (employés, comptes, locations-ventes…) partagent le même comportement :
+  le répéter page par page aurait donné des tableaux qui divergent.
+- L'état dans l'URL (comme les listes en cartes, `convention-requetes.md` §6) : un lien partagé ou le
+  bouton retour rouvrent le tableau tel quel.
+- Les actions en composants plutôt qu'en objets `{ label, onClick }` : une action a besoin de hooks
+  (mutation, `useModalController`) et de ses droits, qu'un objet de configuration ne porte pas.
+
+## Règles
+
+- `features` (`DATA_TABLE_FEATURES`), `columns` et le repli de `data` sont des **références stables**
+  (constantes de module) : TanStack Table recalcule ses modèles à chaque nouvelle référence.
+- Colonnes écrites avec `createDataTableColumnHelper<T>()`, dans `components/table/` de la page, textes
+  dans `constants/<entité>.ts` ; `meta.label` est obligatoire (menu « Colonnes », annonce du tri).
+- Les options de `useDataTable` (`sortFields`, `defaultSort`, `pageSizes`, `defaultPageSize`) sont des
+  constantes de module du hook de la page (`use-<ressources>-table.ts`).
+- Les choix d'un filtre viennent de l'API (une route de lecture et son hook `useFetch…`), pas d'une liste
+  écrite dans la page : `GET /api/v1/employees/grades` pour les grades.
+- Aucun registre de composants n'a fourni de filtre multiple prêt à l'emploi (le MCP 21st demande une
+  authentification non faite, les registres shadcn configurés n'en ont pas) : le filtre réutilise la
+  primitive `components/ui/combobox.tsx`.
+
+## Où dans le code
+
+- `components/shared/DataTable/data-table.tsx` (`DataTable`), `data-table-features.ts` (features, `meta`,
+  helper de colonnes), `data-table-column-header.tsx`, `data-table-columns-menu.tsx`,
+  `data-table-skeleton.tsx`, `data-table-row-actions.tsx` (`DataTableRowActions`, `DataTableAction`,
+  `createActionsColumn`), `hooks/use-data-table.ts`, `tests/data-table.test.tsx`.
+- `components/ui/table.tsx` (primitive shadcn) : ses `TableHeader`, `TableRow`, `TableHead`, `TableCell`.
+- Textes communs : `constants/list.ts` (`LIST.table`).
+- Premier usage : `app/(private)/(entreprise)/employes/` (`hooks/use-employees-table.ts`,
+  `components/table/employee-columns.tsx`).
+
+## Points ouverts
+
+- **Visibilité des colonnes non retenue** d'une visite à l'autre (état React) : à mémoriser par tableau si
+  le besoin se confirme.
+- **Sélection d'une seule page** : pas de « sélectionner tous les résultats » sur plusieurs pages.
+- Pas de sélection d'une plage à la touche Maj.

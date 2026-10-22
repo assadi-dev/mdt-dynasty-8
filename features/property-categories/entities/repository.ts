@@ -15,10 +15,13 @@ export interface IPropertyCategoriesReadRepository {
   findById(id: string): Promise<PropertyCategoriesSqlInfer | null>
   // Casse ignorée, comme l'unicité du nom en base.
   findByName(name: string): Promise<PropertyCategoriesSqlInfer | null>
-  // Une page filtrée et triée, et le nombre total de lignes qui correspondent aux filtres.
-  findPage(
-    query: ListPropertyCategoriesQuery
-  ): Promise<{ rows: PropertyCategoriesSqlInfer[]; total: number }>
+  // Une page filtrée et triée, le nombre total de lignes qui correspondent aux filtres, et le
+  // nombre de pages qu'elles font (`totalPage`, 0 sans résultat).
+  findPage(query: ListPropertyCategoriesQuery): Promise<{
+    rows: PropertyCategoriesSqlInfer[]
+    total: number
+    totalPage: number
+  }>
 }
 
 export interface IPropertyCategoriesWriteRepository {

@@ -27,6 +27,21 @@ export function booleanParam(message: string) {
   )
 }
 
+// Un filtre à plusieurs valeurs : un tableau (appelant TypeScript) ou son écriture en query string,
+// séparée par des virgules (`roleIds=a,b`, ce qu'écrit `toQueryString`). Les éléments vides et les
+// doublons sont retirés ; une liste vide est refusée (un filtre absent s'omet).
+export function listParam(message: string) {
+  return z
+    .union(
+      [z.array(z.string()), z.string().transform((value) => value.split(","))],
+      message
+    )
+    .transform((values) => [
+      ...new Set(values.map((value) => value.trim()).filter(Boolean)),
+    ])
+    .pipe(z.array(z.string()).min(1, message))
+}
+
 // Pagination et sens de tri communs aux listes : chaque feature l'étend avec ses filtres et
 // son champ de tri (`orderBy`, propre à ses colonnes). Les valeurs absentes prennent les
 // défauts ci-dessus.
@@ -66,6 +81,12 @@ export type Paginated<T> = {
   pageCount: number
 }
 
+// Nombre de pages d'une liste : 0 sans résultat, la dernière page peut n'être qu'à moitié pleine.
+// Une seule formule, pour `toPaginated` et pour le `totalPage` que rendent les `findPage`.
+export function toPageCount(total: number, pageSize: number) {
+  return Math.ceil(total / pageSize)
+}
+
 export function toPaginated<T>(
   items: T[],
   total: number,
@@ -76,6 +97,6 @@ export function toPaginated<T>(
     total,
     page,
     pageSize,
-    pageCount: Math.ceil(total / pageSize),
+    pageCount: toPageCount(total, pageSize),
   }
 }

@@ -53,6 +53,9 @@ const client = {
   phone: "555-0142",
   gender: "male",
   isDead: false,
+  // Provisoires : à 0 tant que `sale-locations` et `storage/` ne comptent rien (`clientFactory`).
+  contractCount: 0,
+  documentCount: 0,
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,
 }
@@ -123,6 +126,18 @@ describe("getById", () => {
     expect(read.findById).toHaveBeenCalledWith("client-id")
   })
 
+  test("les compteurs de contrats et de documents sont à 0 en attendant `sale-locations` et `storage/` (provisoire)", async () => {
+    read.findById.mockResolvedValue(row)
+    expect(await ClientsServicesImpl.getById("client-id")).toMatchObject({
+      contractCount: 0,
+      documentCount: 0,
+    })
+
+    read.findPage.mockResolvedValue({ rows: [row], total: 1, totalPage: 1 })
+    const page = await ClientsServicesImpl.collections()
+    expect(page.items[0]).toMatchObject({ contractCount: 0, documentCount: 0 })
+  })
+
   test("un téléphone absent en base revient vide, jamais null", async () => {
     read.findById.mockResolvedValue({ ...row, phone: null })
     expect((await ClientsServicesImpl.getById("client-id")).phone).toBe("")
@@ -145,7 +160,7 @@ describe("getById", () => {
 
 describe("collections", () => {
   test("sans argument : première page, défauts transmis au repository", async () => {
-    read.findPage.mockResolvedValue({ rows: [row], total: 1 })
+    read.findPage.mockResolvedValue({ rows: [row], total: 1, totalPage: 1 })
     const page = await ClientsServicesImpl.collections()
     expect(read.findPage).toHaveBeenCalledWith({
       page: 1,
@@ -164,7 +179,7 @@ describe("collections", () => {
   })
 
   test("transmet les filtres et calcule le nombre de pages sur le total", async () => {
-    read.findPage.mockResolvedValue({ rows: [row], total: 41 })
+    read.findPage.mockResolvedValue({ rows: [row], total: 41, totalPage: 3 })
     const page = await ClientsServicesImpl.collections({
       search: " dupont ",
       isDead: true,
@@ -188,7 +203,7 @@ describe("collections", () => {
   })
 
   test("une liste vide : zéro page", async () => {
-    read.findPage.mockResolvedValue({ rows: [], total: 0 })
+    read.findPage.mockResolvedValue({ rows: [], total: 0, totalPage: 0 })
     expect(await ClientsServicesImpl.collections()).toMatchObject({
       items: [],
       total: 0,

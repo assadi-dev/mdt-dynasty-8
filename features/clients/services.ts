@@ -28,6 +28,15 @@ function clientFactory(row: ClientsSqlInfer): Client {
     phone: row.phone ?? "",
     gender: row.gender,
     isDead: row.isDead,
+    // PROVISOIRE : ces deux compteurs ne viennent encore d'aucune table, donc 0, pour que la carte
+    // affiche « 0 contrat • 0 document » comme la maquette (`ntHuv`). Ce 0 veut dire « pas encore
+    // compté », pas « aucun ». À remplacer par les vrais totaux quand les features existent :
+    //  - `contractCount` : les contrats du client, depuis `sale-locations` ;
+    //  - `documentCount` : les fichiers du client, depuis `storage/`.
+    // Passer par leurs services (`SaleLocationsServicesImpl`…), jamais par leurs repositories ; pour une
+    // page de clients, en un seul comptage groupé par client plutôt qu'une requête par carte.
+    contractCount: 0,
+    documentCount: 0,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   }

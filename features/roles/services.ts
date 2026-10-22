@@ -1,3 +1,4 @@
+import { DEFAULT_ROLES, type DefaultRoleKey } from "@/core/roles"
 import type { RolesSqlInfer } from "@/db/schemas"
 
 import type { Role } from "./dto/schema"
@@ -11,10 +12,16 @@ import type { RolesServices } from "./entities/services"
 import { RolesReadRepositoriesImpl } from "./repositories/read"
 import { RolesWriteRepositoriesImpl } from "./repositories/write"
 
-const DEFAULT_ROLES = {
-  admin: { name: "Admin", rank: 1, kind: "system" },
-  patron: { name: "Patron", rank: 2, kind: "default" },
-} as const
+// Les permissions de départ des rôles du seed. L'Admin n'en a aucune en base : il reçoit tout le
+// catalogue par construction (`roleFactory`). L'Employé ne fait que consulter.
+const DEFAULT_ROLE_PERMISSIONS: Record<DefaultRoleKey, readonly Permission[]> =
+  {
+    admin: [],
+    patron: ALL_PERMISSIONS.filter(
+      (permission) => !SYSTEM_ONLY_PERMISSIONS.includes(permission)
+    ),
+    employee: ["dashboard:read", "client:read", "property:read"],
+  }
 
 // Ignore les clés stockées qui ne sont plus au catalogue (action retirée du code).
 function storedPermissionsFactory(stored: string[]): Permission[] {
@@ -35,7 +42,7 @@ async function roleFactory(row: RolesSqlInfer): Promise<Role> {
   return {
     id: row.id,
     name: row.name,
-    rank: row.rank,
+    level: row.level,
     kind: row.kind,
     permissions,
   }
@@ -46,6 +53,11 @@ export const RolesServicesImpl: RolesServices = {
     const row = await RolesReadRepositoriesImpl.findById(id)
     if (!row) return null
     return roleFactory(row)
+  },
+
+  async list() {
+    const rows = await RolesReadRepositoriesImpl.findAll()
+    return Promise.all(rows.map(roleFactory))
   },
 
   hasPermission(granted, required) {
@@ -66,7 +78,7 @@ export const RolesServicesImpl: RolesServices = {
     if (actor.kind === "system") return target.kind !== "system"
     // Le Patron (rôle par défaut) n'est modifiable que par l'Admin.
     if (target.kind !== "custom") return false
-    return target.rank > actor.rank
+    return target.level > actor.level
   },
 
   canGrant(actor, requested) {
@@ -78,24 +90,30 @@ export const RolesServicesImpl: RolesServices = {
     )
   },
 
-  // Idempotent : crée Admin et Patron s'ils manquent, sans toucher à un rôle existant.
+  // Idempotent : crée Admin, Patron et Employé s'ils manquent, sans toucher à un rôle existant.
+  // Le rôle système est unique : on le retrouve par son `kind`. Les rôles par défaut sont plusieurs
+  // à partager `default` : on les retrouve par leur nom. Un à un, dans l'ordre des rangs.
   async seedDefaults() {
-    const ensure = async (key: keyof typeof DEFAULT_ROLES) => {
+    const ensure = async (key: DefaultRoleKey) => {
       const definition = DEFAULT_ROLES[key]
-      const existing = await RolesReadRepositoriesImpl.findByKind(
-        definition.kind
-      )
-      if (existing) return roleFactory(existing)
-      const permissions =
+      const existing =
         definition.kind === "system"
-          ? []
-          : ALL_PERMISSIONS.filter(
-              (permission) => !SYSTEM_ONLY_PERMISSIONS.includes(permission)
+          ? await RolesReadRepositoriesImpl.findByKind(definition.kind)
+          : await RolesReadRepositoriesImpl.findByKindAndName(
+              definition.kind,
+              definition.name
             )
+      if (existing) return roleFactory(existing)
       return roleFactory(
-        await RolesWriteRepositoriesImpl.create(definition, permissions)
+        await RolesWriteRepositoriesImpl.create(definition, [
+          ...DEFAULT_ROLE_PERMISSIONS[key],
+        ])
       )
     }
-    return { admin: await ensure("admin"), patron: await ensure("patron") }
+    return {
+      admin: await ensure("admin"),
+      patron: await ensure("patron"),
+      employee: await ensure("employee"),
+    }
   },
 }

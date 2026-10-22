@@ -78,6 +78,34 @@
       "when": 1792530892430,
       "tag": "0010_properties_category_optional",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1792619298113,
+      "tag": "0011_roles_level",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1792666031831,
+      "tag": "0012_employee_suspensions",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1792688765573,
+      "tag": "0013_employee_suspensions_open_ended",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1792696166960,
+      "tag": "0014_user_drop_ban_columns",
+      "breakpoints": true
     }
   ]
 }

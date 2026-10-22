@@ -1,14 +1,67 @@
-import { NotFound } from "@/core/http/http-errors"
-import type { EmployeesSqlInfer } from "@/db/schemas"
+import type { z } from "zod"
+
+import {
+  BadRequest,
+  Conflict,
+  Forbidden,
+  NotFound,
+} from "@/core/http/http-errors"
+import { toPaginated } from "@/core/params"
+import type {
+  EmployeeSuspensionsSqlInfer,
+  EmployeesSqlInfer,
+} from "@/db/schemas"
 import type { CurrentUser } from "@/features/accounts/dto/schema"
 import { AccountsServicesImpl } from "@/features/accounts/services"
-import { ValidationError } from "@/lib/errors"
+import { MediasServicesImpl } from "@/features/medias/services"
+import type { Role } from "@/features/roles/dto/schema"
+import type { Permission } from "@/features/roles/entities/permissions"
+import type { RoleRef } from "@/features/roles/entities/services"
+import { RolesServicesImpl } from "@/features/roles/services"
+import { StorageServicesImpl } from "@/features/storage/services"
+import { auth } from "@/lib/auth"
+import { ForbiddenError, ValidationError } from "@/lib/errors"
+import { toEmployeeEmail, toEmployeeLogin } from "@/lib/employee-login"
+import { toFullName } from "@/lib/full-name"
+import { generateTemporaryPassword } from "@/lib/temporary-password"
 
-import type { EmployeeProfile } from "./dto/schema"
+import {
+  EMPLOYEE_PHOTO_URL_EXPIRES,
+  type Employee,
+  type EmployeeProfile,
+  type EmployeeSuspension,
+  type ManyEmployeesResult,
+  type SuspendEmployee,
+  type UpdateEmployee,
+} from "./dto/schema"
 import { employeesValidator } from "./dto/validator"
+import type { EmployeeRow, EmployeesSqlUpdate } from "./entities/repository"
 import type { EmployeesServices } from "./entities/services"
 import { EmployeesReadRepositoriesImpl } from "./repositories/read"
 import { EmployeesWriteRepositoriesImpl } from "./repositories/write"
+
+const EMPLOYEE_NOT_FOUND = "Employé introuvable."
+const ROLE_NOT_FOUND = "Grade introuvable."
+const NO_ACCOUNT = "Cet employé n'a pas de compte de connexion."
+const OWN_ACCOUNT =
+  "Cette action ne vise pas votre propre compte : utilisez « Mon profil »."
+const MEMBER_LEVEL = "Vous ne gérez que les membres de rang inférieur au vôtre."
+const ROLE_LEVEL =
+  "Vous ne pouvez attribuer qu'un grade de rang inférieur au vôtre, dont vous possédez les droits."
+const LAST_ADMIN =
+  "C'est le dernier Admin : il ne peut être ni supprimé ni rétrogradé."
+const EMAIL_TAKEN = "Cet email est déjà utilisé."
+const DELETE_FAILED = "La suppression a échoué."
+const SUSPEND_FAILED = "La suspension a échoué."
+const LIFT_FAILED = "La levée de la suspension a échoué."
+const SELF_SUSPEND = "Vous ne pouvez pas vous suspendre vous-même."
+const ALREADY_SUSPENDED = "Cet employé est déjà suspendu."
+const NOT_SUSPENDED = "Cet employé n'est pas suspendu."
+
+function unwrap<T>(result: z.ZodSafeParseResult<T>) {
+  if (!result.success) throw new ValidationError(result.error)
+  return result.data
+}
 
 function profileFactory(
   row: EmployeesSqlInfer,
@@ -28,6 +81,271 @@ function profileFactory(
   }
 }
 
+// « En cours » : débutée, et sans fin ou avec une fin pas encore atteinte. Même règle que
+// `activeSuspension` (`database/drizzle/utils/suspensions.ts`), qui sert la liste, le hook de session
+// et le contrôle des requêtes ; ici elle se lit sur une ligne déjà chargée.
+function suspensionFactory(
+  row: EmployeeSuspensionsSqlInfer,
+  now = new Date()
+): EmployeeSuspension {
+  return {
+    ...row,
+    active: row.startedAt <= now && (row.endedAt === null || row.endedAt > now),
+  }
+}
+
+// L'adresse signée de la photo : un calcul local (aucune requête au stockage). Une erreur est un
+// stockage mal configuré : elle est journalisée, et l'employé s'affiche sans photo plutôt que de
+// faire échouer la liste ou la fiche entière.
+async function photoUrlFactory(photoKey: string | null) {
+  if (!photoKey) return null
+  try {
+    const { url } = await StorageServicesImpl.presign({
+      key: photoKey,
+      operation: "download",
+      expiresIn: EMPLOYEE_PHOTO_URL_EXPIRES,
+    })
+    return url
+  } catch (error) {
+    console.error(error)
+    return null
+  }
+}
+
+async function employeeFactory(
+  row: EmployeeRow,
+  sectors: string[]
+): Promise<Employee> {
+  const { employee, account } = row
+  const photoUrl = await photoUrlFactory(row.photoKey)
+  return {
+    id: employee.id,
+    firstName: employee.firstName,
+    lastName: employee.lastName,
+    gender: employee.gender,
+    birthDate: employee.birthDate ?? "",
+    phone: employee.phone ?? "",
+    iban: employee.iban ?? "",
+    sectors,
+    photoId: employee.photoId,
+    photoUrl,
+    account: account && {
+      id: account.id,
+      email: account.email,
+      suspended: account.suspended,
+      role: account.role,
+    },
+    createdAt: employee.createdAt,
+    updatedAt: employee.updatedAt,
+  }
+}
+
+// Un champ vidé (`""`) veut dire « pas de valeur » (null en base) ; un champ absent n'est pas
+// touché.
+function updateFactory({
+  birthDate,
+  iban,
+  ...fields
+}: Omit<UpdateEmployee, "sectors">): EmployeesSqlUpdate {
+  return {
+    ...fields,
+    ...(birthDate !== undefined && { birthDate: birthDate || null }),
+    ...(iban !== undefined && { iban: iban || null }),
+  }
+}
+
+// « Jean-Pierre Élodie » → « jean-pierre-elodie » : sans accent, en minuscules, les autres
+// caractères devenant des tirets.
+// Convention des comptes employés : `prenom.nom@<ACCOUNT_EMAIL_DOMAIN>`, domaine verrouillé
+// (`lib/employee-login.ts`). L'identifiant saisi prime ; absent, il se déduit du nom.
+function emailFactory(data: {
+  login?: string
+  firstName: string
+  lastName: string
+}) {
+  const login = data.login ?? toEmployeeLogin(data)
+  if (!login) {
+    throw new BadRequest(
+      "Impossible de déduire l'identifiant du nom : saisissez-le."
+    )
+  }
+  return toEmployeeEmail(login)
+}
+
+// --- Droits ----------------------------------------------------------------------------------
+
+// Les actions sur la fiche qui touchent aussi au compte demandent les deux permissions
+// (`employee:delete` et `account:delete`…). Le rôle de l'acteur est celui de la session.
+async function requireActor(...permissions: [Permission, ...Permission[]]) {
+  const [first, ...others] = permissions
+  const currentUser = await AccountsServicesImpl.requirePermission(first)
+  const actorRole = currentUser.role
+  if (!actorRole) throw new ForbiddenError(first)
+  for (const permission of others) {
+    if (!RolesServicesImpl.hasPermission(actorRole.permissions, permission)) {
+      throw new ForbiddenError(permission)
+    }
+  }
+  return { currentUser, actorRole }
+}
+
+// Un Admin gère tous les membres (le dernier Admin est protégé à part, `assertNotLastAdmin`) ;
+// les autres ne gèrent que les rangs inférieurs au leur, quel que soit le `kind` du rôle : le
+// Patron recrute des Employés (rôle par défaut) même s'il ne peut pas modifier ce rôle
+// (`RolesServicesImpl.canManage`).
+function canManageMember(actor: RoleRef, target: RoleRef) {
+  if (actor.kind === "system") return true
+  return target.kind !== "system" && target.level > actor.level
+}
+
+// Un employé sans compte, ou sans rôle, n'a pas de rang : la permission suffit.
+function assertCanManage(actorRole: Role, row: EmployeeRow) {
+  const target = row.account?.role
+  if (target && !canManageMember(actorRole, target)) {
+    throw new Forbidden(MEMBER_LEVEL)
+  }
+}
+
+// On ne donne qu'un grade de rang inférieur, et seulement des droits qu'on possède.
+function canAssign(actorRole: Role, role: Role) {
+  return (
+    canManageMember(actorRole, role) &&
+    RolesServicesImpl.canGrant(actorRole, role.permissions)
+  )
+}
+
+function assertCanAssign(actorRole: Role, role: Role) {
+  if (!canAssign(actorRole, role)) throw new Forbidden(ROLE_LEVEL)
+}
+
+// Le dernier compte du rôle système ne disparaît pas et n'est pas rétrogradé, sinon plus personne
+// ne gère l'application.
+async function assertNotLastAdmin(role: { id: string; kind: Role["kind"] }) {
+  if (
+    role.kind === "system" &&
+    (await EmployeesReadRepositoriesImpl.countAccountsByRoleId(role.id)) <= 1
+  ) {
+    throw new Conflict(LAST_ADMIN)
+  }
+}
+
+function isSelf(currentUser: CurrentUser, row: EmployeeRow) {
+  return row.account?.id === currentUser.id
+}
+
+function requireAccount(row: EmployeeRow) {
+  if (!row.account) throw new Conflict(NO_ACCOUNT)
+  return row.account
+}
+
+// --- Compte de connexion (Better Auth) ---------------------------------------------------------
+// Appelé ici et non dans un repository : c'est le service qui orchestre fiche et compte (cf.
+// `decisions/employes.md`). Pas de plugin admin : on passe par l'adapter interne, comme
+// `accounts` (l'inscription publique est désactivée), avec le même hachage que la connexion.
+
+// Crée l'utilisateur et son compte « credential » ; rend l'identifiant de l'utilisateur.
+async function createLogin(
+  data: { name: string; email: string; roleId: string },
+  password: string
+) {
+  const ctx = await auth.$context
+  const hash = await ctx.password.hash(password)
+  const created = await ctx.internalAdapter.createUser(
+    { ...data, emailVerified: true },
+    { method: "admin" }
+  )
+  try {
+    await ctx.internalAdapter.linkAccount({
+      userId: created.id,
+      providerId: "credential",
+      accountId: created.id,
+      password: hash,
+    })
+  } catch (error) {
+    await ctx.internalAdapter.deleteUser(created.id)
+    throw error
+  }
+  return created.id
+}
+
+// Supprime l'utilisateur, ses comptes et ses sessions.
+async function deleteLogin(userId: string) {
+  const ctx = await auth.$context
+  await ctx.internalAdapter.deleteUser(userId)
+}
+
+// Remplace le mot de passe, puis ferme les sessions : comme une réinitialisation
+// (`revokeSessionsOnPasswordReset`), l'ancien mot de passe ne garde rien d'ouvert.
+async function changeLoginPassword(userId: string, password: string) {
+  const ctx = await auth.$context
+  const hash = await ctx.password.hash(password)
+  if (await ctx.internalAdapter.findCredentialAccount(userId)) {
+    await ctx.internalAdapter.updatePassword(userId, hash)
+  } else {
+    await ctx.internalAdapter.linkAccount({
+      userId,
+      providerId: "credential",
+      accountId: userId,
+      password: hash,
+    })
+  }
+  await ctx.internalAdapter.deleteUserSessions(userId)
+}
+
+// `user.name` (le nom de la session) est le miroir « prénom nom » de la fiche.
+async function renameLogin(userId: string, name: string) {
+  const ctx = await auth.$context
+  await ctx.internalAdapter.updateUser(userId, { name })
+}
+
+async function setLoginRole(userId: string, roleId: string) {
+  const ctx = await auth.$context
+  await ctx.internalAdapter.updateUser(userId, { roleId })
+}
+
+// Ferme les sessions ouvertes du compte. La suspension (la table `employee_suspensions`) coupe déjà
+// l'accès : `accounts` refuse chaque requête d'un compte suspendu, session ouverte ou non, et le hook
+// de session refuse la connexion. Fermer les sessions n'est donc qu'un nettoyage, au mieux : son échec
+// ne fait pas échouer une suspension déjà posée (rejouée, elle répondrait « déjà suspendu »).
+async function closeSessions(userId: string) {
+  try {
+    const ctx = await auth.$context
+    await ctx.internalAdapter.deleteUserSessions(userId)
+  } catch (error) {
+    console.error(error)
+  }
+}
+
+// --- Lecture -----------------------------------------------------------------------------------
+
+async function requireEmployee(id: string) {
+  const row = await EmployeesReadRepositoriesImpl.findById(id)
+  if (!row) throw new NotFound(EMPLOYEE_NOT_FOUND)
+  return row
+}
+
+async function loadEmployee(id: string) {
+  const row = await requireEmployee(id)
+  return employeeFactory(
+    row,
+    await EmployeesReadRepositoriesImpl.findSectors(id)
+  )
+}
+
+// Le fichier de l'ancienne photo, puis sa ligne `medias`. La nouvelle photo est déjà posée : un
+// échec ici (stockage injoignable, fichier déjà absent) ne doit pas faire échouer la mise à jour,
+// il laisse seulement un fichier orphelin sur S3, sans effet pour l'utilisateur.
+async function discardPhoto(mediaId: string) {
+  try {
+    const media = await MediasServicesImpl.getById(mediaId)
+    await MediasServicesImpl.deleteWithFileByKey(media.key)
+  } catch {
+    // Voir le commentaire de la fonction : le nettoyage est au mieux.
+  }
+}
+
+// --- « Mon profil » ----------------------------------------------------------------------------
+
 // Un compte est toujours rattaché à un employé (la création du compte crée sa fiche) : une
 // fiche absente signale une donnée anormale (fiche supprimée à la main…), pas un cas normal.
 async function findMyEmployee(currentUser: CurrentUser) {
@@ -44,6 +362,85 @@ async function loadProfile(currentUser: CurrentUser) {
   // Le grade est le nom du rôle du compte : `currentUser.role` le porte déjà. Chaîne vide si
   // le compte n'a pas de rôle.
   return profileFactory(row, sectors, currentUser.role?.name ?? "")
+}
+
+type Actor = Awaited<ReturnType<typeof requireActor>>
+
+// Supprime un employé : son compte de connexion, puis sa fiche (archivée). Les droits de l'acteur
+// sont déjà vérifiés (`requireActor`) ; les règles propres à cet employé le sont ici — c'est ce
+// que `delete` applique une fois et `deleteMany` à chaque employé de la sélection.
+async function deleteEmployee({ currentUser, actorRole }: Actor, id: string) {
+  const row = await requireEmployee(id)
+  // Se supprimer soi-même passe par « Mon profil › Préférences » (mot de passe redemandé).
+  if (isSelf(currentUser, row)) throw new Conflict(OWN_ACCOUNT)
+  assertCanManage(actorRole, row)
+
+  // Le compte part avant la fiche : s'il échoue, rien n'a changé ; si c'est la fiche, plus
+  // personne ne peut se connecter et l'appel se rejoue (la fiche, déliée, n'a plus de compte
+  // à supprimer).
+  if (row.account) {
+    if (row.account.role) await assertNotLastAdmin(row.account.role)
+    await deleteLogin(row.account.id)
+  }
+  await EmployeesWriteRepositoriesImpl.archive(row.employee.id)
+}
+
+// Suspend un employé : la suspension entre dans l'historique, datée de `startedAt` (absent :
+// maintenant ; un jour passé date une décision déjà prise), jusqu'à `endedAt` (`null` : sans fin).
+// Cette ligne **est** le blocage : le compte n'en porte aucune trace, la connexion et les requêtes
+// la lisent. Ses sessions ouvertes sont ensuite fermées (nettoyage). Les droits de l'acteur sont déjà
+// vérifiés (`requireActor`) ; les règles propres à cet employé le sont ici — c'est ce que `suspend`
+// applique une fois et `suspendMany` à chacun.
+async function suspendEmployee(
+  { currentUser, actorRole }: Actor,
+  id: string,
+  { reason, startedAt, endedAt }: SuspendEmployee
+) {
+  const row = await requireEmployee(id)
+  const account = requireAccount(row)
+  if (isSelf(currentUser, row)) throw new Conflict(SELF_SUSPEND)
+  assertCanManage(actorRole, row)
+  if (account.suspended) throw new Conflict(ALREADY_SUSPENDED)
+
+  await EmployeesWriteRepositoriesImpl.createSuspension({
+    employeeId: row.employee.id,
+    reason,
+    startedAt: startedAt ?? new Date(),
+    endedAt,
+  })
+  await closeSessions(account.id)
+}
+
+// Lève la suspension d'un employé avant son terme : la fin de la suspension en cours est ramenée à
+// l'instant de l'appel, le compte se rouvre aussitôt. Rien d'autre à défaire : le compte ne porte
+// aucun blocage.
+async function liftSuspension({ actorRole }: Actor, id: string) {
+  const row = await requireEmployee(id)
+  const account = requireAccount(row)
+  assertCanManage(actorRole, row)
+  if (!account.suspended) throw new Conflict(NOT_SUSPENDED)
+
+  await EmployeesWriteRepositoriesImpl.endSuspensions(
+    row.employee.id,
+    new Date()
+  )
+}
+
+// La raison, écrite pour l'utilisateur, d'un employé qu'une action multiple n'a pas traité : le
+// message d'un refus de règle (introuvable, rang, dernier Admin, sa propre fiche, déjà suspendu, pas
+// suspendu) ;
+// pour une panne (Better Auth, base), `fallback`, rien de technique n'est montré, l'erreur est
+// seulement journalisée.
+function failureReason(error: unknown, fallback: string) {
+  if (
+    error instanceof NotFound ||
+    error instanceof Conflict ||
+    error instanceof Forbidden
+  ) {
+    return error.message
+  }
+  console.error(error)
+  return fallback
 }
 
 export const EmployeesServicesImpl: EmployeesServices = {
@@ -72,5 +469,258 @@ export const EmployeesServicesImpl: EmployeesServices = {
       lastName: result.data.lastName,
     })
     return loadProfile(currentUser)
+  },
+
+  // --- Gestion des employés ---
+
+  async getById(id) {
+    await AccountsServicesImpl.requirePermission("employee:read")
+    return loadEmployee(unwrap(employeesValidator.validateId(id)))
+  },
+
+  async collections(query = {}) {
+    await AccountsServicesImpl.requirePermission("employee:read")
+    const params = unwrap(employeesValidator.validateList(query))
+    const { rows, total } = await EmployeesReadRepositoriesImpl.findPage(params)
+    const sectors =
+      await EmployeesReadRepositoriesImpl.findSectorsByEmployeeIds(
+        rows.map((row) => row.employee.id)
+      )
+    return toPaginated(
+      await Promise.all(
+        rows.map((row) => employeeFactory(row, sectors[row.employee.id] ?? []))
+      ),
+      total,
+      params
+    )
+  },
+
+  async grades() {
+    const { role: actorRole } =
+      await AccountsServicesImpl.requirePermission("employee:read")
+    const roles = await RolesServicesImpl.list()
+    return roles.map((role) => ({
+      id: role.id,
+      name: role.name,
+      level: role.level,
+      kind: role.kind,
+      // Même règle que la création : le formulaire ne propose que ces grades-là.
+      assignable: actorRole !== null && canAssign(actorRole, role),
+    }))
+  },
+
+  async create(dto) {
+    const { actorRole } = await requireActor(
+      "employee:create",
+      "account:create"
+    )
+    const data = unwrap(employeesValidator.validateCreate(dto))
+    const role = await RolesServicesImpl.getById(data.roleId)
+    if (!role) throw new NotFound(ROLE_NOT_FOUND)
+    assertCanAssign(actorRole, role)
+
+    const email = emailFactory(data)
+    if (await EmployeesReadRepositoriesImpl.existsAccountByEmail(email)) {
+      throw new Conflict(EMAIL_TAKEN)
+    }
+
+    // Le compte d'abord : la fiche en porte l'identifiant. Si la fiche échoue, on défait le
+    // compte pour ne pas laisser un login sans fiche.
+    const password = data.password ?? generateTemporaryPassword()
+    const userId = await createLogin(
+      { name: toFullName(data), email, roleId: role.id },
+      password
+    )
+    let employeeId: string
+    try {
+      const created = await EmployeesWriteRepositoriesImpl.create(
+        {
+          userId,
+          firstName: data.firstName,
+          lastName: data.lastName,
+          gender: data.gender,
+          birthDate: data.birthDate || null,
+          phone: data.phone,
+          iban: data.iban || null,
+        },
+        data.sectors
+      )
+      employeeId = created.id
+    } catch (error) {
+      await deleteLogin(userId)
+      throw error
+    }
+    return {
+      employee: await loadEmployee(employeeId),
+      temporaryPassword: data.password ? null : password,
+    }
+  },
+
+  async update(id, dto) {
+    const { currentUser, actorRole } = await requireActor("employee:update")
+    const employeeId = unwrap(employeesValidator.validateId(id))
+    const { sectors, ...fields } = unwrap(
+      employeesValidator.validateUpdate(dto)
+    )
+    const row = await requireEmployee(employeeId)
+    if (!isSelf(currentUser, row)) assertCanManage(actorRole, row)
+
+    await EmployeesWriteRepositoriesImpl.update(
+      employeeId,
+      updateFactory(fields),
+      sectors
+    )
+    // Le nom du compte suit la fiche. Deux écritures sans transaction commune : la fiche, qui
+    // fait foi à l'affichage, est écrite d'abord ; un nouvel enregistrement resynchronise.
+    if (
+      row.account &&
+      (fields.firstName !== undefined || fields.lastName !== undefined)
+    ) {
+      await renameLogin(
+        row.account.id,
+        toFullName({
+          firstName: fields.firstName ?? row.employee.firstName,
+          lastName: fields.lastName ?? row.employee.lastName,
+        })
+      )
+    }
+    return loadEmployee(employeeId)
+  },
+
+  async delete(id) {
+    const actor = await requireActor("employee:delete", "account:delete")
+    await deleteEmployee(actor, unwrap(employeesValidator.validateId(id)))
+  },
+
+  async deleteMany(dto) {
+    const actor = await requireActor("employee:delete", "account:delete")
+    const { ids } = unwrap(employeesValidator.validateDeleteMany(dto))
+    const result: ManyEmployeesResult = { success: [], fail: [] }
+    // Un par un : « dernier Admin » compte les comptes restants, il doit voir ceux déjà supprimés.
+    for (const id of ids) {
+      try {
+        await deleteEmployee(actor, id)
+        result.success.push(id)
+      } catch (error) {
+        result.fail.push({ id, reason: failureReason(error, DELETE_FAILED) })
+      }
+    }
+    return result
+  },
+
+  async changePassword(id) {
+    const { currentUser, actorRole } = await requireActor(
+      "account:reset-password"
+    )
+    const row = await requireEmployee(unwrap(employeesValidator.validateId(id)))
+    const account = requireAccount(row)
+    if (isSelf(currentUser, row)) throw new Conflict(OWN_ACCOUNT)
+    assertCanManage(actorRole, row)
+
+    const temporaryPassword = generateTemporaryPassword()
+    await changeLoginPassword(account.id, temporaryPassword)
+    return { temporaryPassword }
+  },
+
+  async updatePhoto(id, dto) {
+    const { currentUser, actorRole } = await requireActor(
+      "employee:update-photo"
+    )
+    const employeeId = unwrap(employeesValidator.validateId(id))
+    const { photoId } = unwrap(employeesValidator.validateUpdatePhoto(dto))
+    const row = await requireEmployee(employeeId)
+    if (!isSelf(currentUser, row)) assertCanManage(actorRole, row)
+
+    const previousPhotoId = row.employee.photoId
+    if (photoId === previousPhotoId) return loadEmployee(employeeId)
+    if (photoId) {
+      const media = await MediasServicesImpl.getById(photoId)
+      if (!media.mimetype.startsWith("image/")) {
+        throw new BadRequest("Le fichier doit être une image.")
+      }
+    }
+    await EmployeesWriteRepositoriesImpl.setPhoto(employeeId, photoId)
+    if (previousPhotoId) await discardPhoto(previousPhotoId)
+    return loadEmployee(employeeId)
+  },
+
+  async changeRole(id, dto) {
+    const { currentUser, actorRole } = await requireActor("account:assign-role")
+    const employeeId = unwrap(employeesValidator.validateId(id))
+    const { roleId } = unwrap(employeesValidator.validateChangeRole(dto))
+    const row = await requireEmployee(employeeId)
+    const account = requireAccount(row)
+    if (isSelf(currentUser, row)) throw new Conflict(OWN_ACCOUNT)
+    assertCanManage(actorRole, row)
+
+    const role = await RolesServicesImpl.getById(roleId)
+    if (!role) throw new NotFound(ROLE_NOT_FOUND)
+    if (role.id === account.role?.id) return loadEmployee(employeeId)
+    assertCanAssign(actorRole, role)
+    if (account.role) await assertNotLastAdmin(account.role)
+
+    await setLoginRole(account.id, role.id)
+    return loadEmployee(employeeId)
+  },
+
+  async suspend(id, dto) {
+    const actor = await requireActor("account:block")
+    const employeeId = unwrap(employeesValidator.validateId(id))
+    const data = unwrap(employeesValidator.validateSuspend(dto))
+    await suspendEmployee(actor, employeeId, data)
+    return loadEmployee(employeeId)
+  },
+
+  async suspendMany(dto) {
+    const actor = await requireActor("account:block")
+    const { ids, ...suspension } = unwrap(
+      employeesValidator.validateSuspendMany(dto)
+    )
+    const result: ManyEmployeesResult = { success: [], fail: [] }
+    // Un par un, dans l'ordre : même parcours que `deleteMany`.
+    for (const id of ids) {
+      try {
+        await suspendEmployee(actor, id, suspension)
+        result.success.push(id)
+      } catch (error) {
+        result.fail.push({ id, reason: failureReason(error, SUSPEND_FAILED) })
+      }
+    }
+    return result
+  },
+
+  async lift(id) {
+    const actor = await requireActor("account:block")
+    const employeeId = unwrap(employeesValidator.validateId(id))
+    await liftSuspension(actor, employeeId)
+    return loadEmployee(employeeId)
+  },
+
+  async liftMany(dto) {
+    const actor = await requireActor("account:block")
+    const { ids } = unwrap(employeesValidator.validateLiftMany(dto))
+    const result: ManyEmployeesResult = { success: [], fail: [] }
+    // Un par un, dans l'ordre : même parcours que `deleteMany` et `suspendMany`.
+    for (const id of ids) {
+      try {
+        await liftSuspension(actor, id)
+        result.success.push(id)
+      } catch (error) {
+        result.fail.push({ id, reason: failureReason(error, LIFT_FAILED) })
+      }
+    }
+    return result
+  },
+
+  async suspensions(id) {
+    await AccountsServicesImpl.requirePermission("employee:read")
+    const employeeId = unwrap(employeesValidator.validateId(id))
+    await requireEmployee(employeeId)
+    const now = new Date()
+    const rows =
+      await EmployeesReadRepositoriesImpl.findSuspensionsByEmployeeId(
+        employeeId
+      )
+    return rows.map((row) => suspensionFactory(row, now))
   },
 }

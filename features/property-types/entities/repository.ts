@@ -15,10 +15,13 @@ export interface IPropertyTypesReadRepository {
   findById(id: string): Promise<PropertyTypesSqlInfer | null>
   // Casse ignorée, comme l'unicité du nom en base.
   findByName(name: string): Promise<PropertyTypesSqlInfer | null>
-  // Une page filtrée et triée, et le nombre total de lignes qui correspondent aux filtres.
-  findPage(
-    query: ListPropertyTypesQuery
-  ): Promise<{ rows: PropertyTypesSqlInfer[]; total: number }>
+  // Une page filtrée et triée, le nombre total de lignes qui correspondent aux filtres, et le
+  // nombre de pages qu'elles font (`totalPage`, 0 sans résultat).
+  findPage(query: ListPropertyTypesQuery): Promise<{
+    rows: PropertyTypesSqlInfer[]
+    total: number
+    totalPage: number
+  }>
   // La plus grande position des types non supprimés ; 0 s'il n'y en a aucun.
   lastPosition(): Promise<number>
   // La table contient au moins une ligne, **suppression douce comprise** : le seed ne

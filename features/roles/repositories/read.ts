@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm"
+import { and, asc, eq, isNull } from "drizzle-orm"
 
 import { db } from "@/db"
 import { rolePermissions, roles } from "@/db/schemas"
@@ -23,6 +23,22 @@ export const RolesReadRepositoriesImpl: IRolesReadRepository = {
       .from(roles)
       .where(and(eq(roles.kind, kind), notDeleted))
     return role ?? null
+  },
+
+  async findByKindAndName(kind, name) {
+    const [role] = await db
+      .select()
+      .from(roles)
+      .where(and(eq(roles.kind, kind), eq(roles.name, name), notDeleted))
+    return role ?? null
+  },
+
+  async findAll() {
+    return db
+      .select()
+      .from(roles)
+      .where(notDeleted)
+      .orderBy(asc(roles.level), asc(roles.name), asc(roles.id))
   },
 
   async findPermissions(roleId) {

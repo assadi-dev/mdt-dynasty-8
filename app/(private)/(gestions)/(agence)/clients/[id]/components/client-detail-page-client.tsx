@@ -10,9 +10,9 @@ import { NotFound } from "@/core/http/http-errors"
 import { APP_PAGES } from "@/core/page-and-routes"
 import { useModalController } from "@/hooks/use-modal-controller"
 import { usePageHeader } from "@/components/shared/DashboardLayout/hooks/use-page-header"
+import { toFullName } from "@/lib/full-name"
 
 import { useFetchClient } from "../../hooks/use-fetch-client"
-import { toFullName } from "../../services/clients.utils"
 import { ClientFormModal } from "../../components/modal/client-form-modal"
 import { DeleteClientsModal } from "../../components/modal/delete-clients-modal"
 import {

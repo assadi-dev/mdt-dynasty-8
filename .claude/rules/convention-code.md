@@ -23,6 +23,7 @@ app/ma-page/
 │   ├── form/                 # si la page comporte un ou plusieurs formulaires
 │   ├── card/                 # liste en cartes : la carte, la grille et ses états, le menu de carte
 │   ├── table/                # liste en tableau : colonnes, cellules, actions de ligne
+│   ├── detail/               # panneau de détail d'un élément, à côté de la liste (aside animé)
 │   ├── modal/                # contenus des fenêtres de la page (<Nom>Modal), ouverts par useModalController
 │   └── selection-actions/    # actions groupées de la barre de sélection multiple
 └── tests/                    # tests unitaires (*.test.ts[x]) et e2e (*.e2e.ts)
@@ -56,7 +57,8 @@ Règles :
    réseau. Passer à l'API réelle ne touche que ce dossier et `<ressources>.api.ts`.
 8. **Sous-dossiers de `components/`** : `form/`, `card/` ou `table/` (selon que la liste est en
    cartes ou en tableau : « listes en cartes sauf besoin de tri / colonnes »), `modal/`,
-   `selection-actions/`, créés seulement quand la page en a besoin (règle 2). Une modale qui contient un formulaire importe
+   `detail/` (le panneau latéral d'un élément : état dans l'URL, entrée et sortie animées par Motion,
+   cf. `decisions/employes.md`) et `selection-actions/`, créés seulement quand la page en a besoin (règle 2). Une modale qui contient un formulaire importe
    celui de `form/`, elle ne le redéclare pas. Les fenêtres s'ouvrent toutes par le
    `ModalProvider` de l'application : section « Fenêtres (modals) » ci-dessous.
 
@@ -190,4 +192,16 @@ TanStack Query et nuqs) rend l'unique `Dialog`. Détail et raisons : `decisions/
     `{isPending && <LoaderSpinner />}` avant le libellé. Sans texte à côté (chargement annoncé
     seul), utiliser `Spinner` (`components/ui/spinner.tsx`, avec `role="status"`), qui le délègue.
     Cf. `decisions/loader-spinner.md`.
+
+## Nom d'une personne
+
+20. **Le nom d'une personne (employé, client, compte) s'affiche toujours « Prénom Nom »**
+    (« Dominic Weston »), jamais « Nom Prénom » : listes, cartes, titres, fenêtres, libellés
+    d'accessibilité (`aria-label`, `getRowLabel`), toasts, initiales d'avatar. Aucun écran ni aucune
+    page n'assemble `firstName` et `lastName` lui-même ni n'écrit son propre `toFullName` : on
+    appelle `toFullName(personne)` et `toInitials(personne)` de **`@/lib/full-name`** (« Dominic
+    Weston », « DW »), qui acceptent tout objet portant `firstName` et `lastName`. Le nom du compte
+    de connexion (`user.name`) est écrit avec la même fonction. Une personne dont on n'a que le nom
+    complet de la session : `showUserInitials` (`lib/user-session.ts`). Ne concerne pas l'ordre des
+    champs d'un formulaire, ni les colonnes de tri (le tri par nom de famille reste `lastName`).
 <!-- END:code-conventions -->

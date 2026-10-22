@@ -3,9 +3,10 @@
 import { ConfirmModalContent } from "@/components/shared/Modals/confirm-modal-content"
 import { CLIENT } from "@/constants/client"
 import type { Client } from "@/features/clients/dto/schema"
+import { toFullName } from "@/lib/full-name"
 
 import { useClientMutation } from "../../hooks/use-client-mutation"
-import { toDeleteTitle, toFullName } from "../../services/clients.utils"
+import { toDeleteTitle } from "../../services/clients.utils"
 
 // Au-delà, la liste des noms se résume en « et N autres ».
 const LISTED_NAMES = 5

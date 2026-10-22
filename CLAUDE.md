@@ -71,7 +71,7 @@ docker compose up -d     # postgres (DOCKER_DB_PORT), minio (DOCKER_S3_STORAGE_P
 pnpm db:generate         # générer une migration Drizzle depuis les schémas
 pnpm db:migrate          # appliquer les migrations
 pnpm db:studio           # Drizzle Studio
-pnpm db:seed             # rôles Admin/Patron + premier Admin si SEED_ADMIN_EMAIL (idempotent)
+pnpm db:seed             # rôles Admin/Patron/Employé + premier Admin si SEED_ADMIN_EMAIL (idempotent)
 pnpm auth:generate       # régénère schemas/auth.ts après un changement de config Better Auth
 ```
 
@@ -98,7 +98,8 @@ Les règles détaillées vivent dans `.claude/rules/` et priment sur ce fichier 
   `_`**, fichiers en kebab-case), `page.tsx` toujours Server Component qui rend `<NomPage>Client`,
   réutilisation des composants d'abord, composants réutilisables dans `components/shared/`,
   fenêtres ouvertes par `useModalController` (jamais de `Dialog` local à une page).
-  Métadonnées via `generateTitleMetadata` et props des pages à paramètres via `PageProps`
+  Nom d'une personne toujours affiché « Prénom Nom », via `toFullName` / `toInitials` de
+  `@/lib/full-name` (règle 20). Métadonnées via `generateTitleMetadata` et props des pages à paramètres via `PageProps`
   importé de `@/lib/page-metadata` (jamais le `PageProps` global de Next).
 - `convention-requetes.md` — données d'une page de gestion : routes API + TanStack Query.
   `services/<ressources>.{api,queries,utils}.ts`, hooks `useFetch*` (lecture) et
@@ -171,6 +172,9 @@ besoin, jamais de dossier vide.
   supprimé ni rétrogradé.
 - **Patron** : rôle seedé par défaut, éditable/supprimable uniquement par l'Admin.
   Le Patron crée et modifie des rôles custom mais n'en supprime jamais.
+- **Employé** : rôle seedé par défaut (grade d'entrée, sous le Patron, consultation seule),
+  éditable/supprimable uniquement par l'Admin, attribuable par les rangs supérieurs
+  (`DEFAULT_ROLES`, `core/roles.ts`).
 - **Rôles hiérarchisés (rang)** : on ne gère que les rôles/membres de rang inférieur et on
   ne donne que les droits qu'on possède. Le rang trie aussi le trombinoscope.
 - **Permissions = `resource:action`** stockées en base (ex. `sale-location:create`).
@@ -188,12 +192,15 @@ besoin, jamais de dossier vide.
 - **Better Auth** (`lib/auth.ts`) : email + mot de passe (8 car. min., aucune autre règle de composition ; `lib/password-policy.ts`), `disableSignUp`,
   cookies préfixés `dynasty8`, rate limit en base (connexion : 5/min), route
   `app/api/auth/[...all]`. Client navigateur : `lib/auth-client.ts`.
-- Champs ajoutés à `user` : `roleId`, `banned`, `banReason`, `banExpires`, `archivedAt`.
-  Un hook de création de session refuse un compte archivé (`ACCOUNT_ARCHIVED`) ou bloqué
-  (`ACCOUNT_BLOCKED`) et lève un blocage échu. **Pas de changement de mot de passe forcé**
+- Champs ajoutés à `user` : `roleId`, `archivedAt`. **Le blocage d'un compte n'est plus porté par
+  `user`** (plus de `banned`, `banReason` ni `banExpires`, décidé le 22/10/2026) :
+  il se lit dans la table `employee_suspensions` (suspension en cours = débutée, sans fin ou fin pas
+  atteinte ; `database/drizzle/utils/suspensions.ts`). Un hook de création de session refuse un compte
+  archivé (`ACCOUNT_ARCHIVED`) ou suspendu (`ACCOUNT_BLOCKED`) ; `AccountsServicesImpl` refuse aussi, à
+  chaque requête, un compte suspendu ou archivé qui a déjà une session ouverte. **Pas de changement de mot de passe forcé**
   (règle supprimée) : un mot de passe temporaire reste valable tant que son titulaire ne le
   change pas.
-- **RBAC maison** : tables `roles` (nom, rang — 1 = le plus haut —, `kind`
+- **RBAC maison** : tables `roles` (nom, rang `level` — 0 = le plus haut —, `kind`
   `system|default|custom`, suppression douce) et `role_permissions`. Catalogue typé dans
   `features/roles/entities/permissions.ts` ; le rôle `system` (Admin) reçoit tout le
   catalogue sans ligne en base ; `role:delete` est réservé au rôle système.
@@ -222,7 +229,7 @@ besoin, jamais de dossier vide.
 - **Employé** = fiche RH (nom, prénom, genre — obligatoire —, secteurs, IBAN, téléphone, photo 3:4).
   **Compte** = son login optionnel (0..1) ; un compte est toujours rattaché à un employé
   (`employees.userId`). Le grade n'est pas sur la fiche : c'est le rôle du compte lié. Login = email en minuscules ; convention des comptes employés : `prenom.nom@dynasty8.us`.
-- **Bloquer** (action normale) : motif + durée obligatoires, déblocage auto, coupe les sessions.
+- **Bloquer** (action normale) : motif obligatoire, durée (une fin, ou indéterminée jusqu'à la levée), déblocage auto, coupe les sessions.
 - **Supprimer** (par un administrateur) = archiver + anonymiser : identité/login/mdp effacés ; ventes, biens, clients
   et journal d'audit conservés et rattachés à « Compte supprimé #000X ».
   **Se supprimer soi-même** (Mon profil › Préférences, mot de passe redemandé) : le compte
@@ -305,4 +312,5 @@ via URL signée ou publique selon que le bien est publié.
 - Pas encore implémentés : journal d'audit, règle « dernier Admin » (à poser avec les
   actions supprimer / changer de rôle), création / blocage / reset de compte côté service.
 - Points ouverts : comptes en attente de validation (`account:validate` ?), actions de
-  Comptabilité / Fournitures / Fourrière, ordre Nom/Prénom à unifier entre Comptes et Employés.
+  Comptabilité / Fournitures / Fourrière. (Ordre Nom/Prénom : tranché le 22/10/2026, voir
+  `convention-code.md` règle 20.)

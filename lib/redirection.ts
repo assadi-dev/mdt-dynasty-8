@@ -7,8 +7,8 @@ import { AccountsServicesImpl } from "@/features/accounts/services"
 import { ROUTES } from "./routes"
 
 export async function redirectNoAuth(): Promise<void> {
-    const session = await auth.api.getSession({ headers: await headers() })
-    if (!session) redirect("/connexion")
+  const session = await auth.api.getSession({ headers: await headers() })
+  if (!session) redirect("/connexion")
 }
 
 // Garde de premier lancement, à appeler depuis un layout : tant qu'aucun compte Admin
@@ -20,9 +20,9 @@ export async function redirectNoAuth(): Promise<void> {
 // Un layout ne se rend pas à chaque navigation côté client : le contrôle joue au
 // chargement de la page, pas à chaque changement de lien interne.
 export async function redirectIfNoAdminAccount(): Promise<void> {
-    await connection()
-    if (await AccountsServicesImpl.hasAdminAccount()) return
-    redirect(ROUTES.createAdmin)
+  await connection()
+  if (await AccountsServicesImpl.hasAdminAccount()) return
+  redirect(ROUTES.createAdmin)
 }
 
 // Garde inverse, pour le layout de la création du premier Admin : la page n'existe que
@@ -31,27 +31,23 @@ export async function redirectIfNoAdminAccount(): Promise<void> {
 // Défense en profondeur : `AccountsServicesImpl.bootstrapAdmin` refuse aussi s'il existe
 // déjà un Admin, la garde ne remplace pas ce contrôle.
 export async function redirectIfAdminAccountExists(): Promise<void> {
-    await connection()
-    if (!(await AccountsServicesImpl.hasAdminAccount())) return
-    redirect(ROUTES.signIn)
+  await connection()
+  if (!(await AccountsServicesImpl.hasAdminAccount())) return
+  redirect(ROUTES.signIn)
 }
 
-
 export async function redirectNoAdmin(): Promise<void> {
-    const session = await auth.api.getSession({ headers: await headers() })
-   redirect("/unauthorized")
+  const session = await auth.api.getSession({ headers: await headers() })
+  redirect("/unauthorized")
 }
 
 export async function redirectNoAccessToThisRoute(): Promise<void> {
-       redirect("/unauthorized")
-
+  redirect("/unauthorized")
 }
-
-    
 
 // Garde de la page de connexion : si la requête porte déjà une session valide, on renvoie
 // vers le tableau de bord. Sans session (ou cookie périmé), la page s'affiche normalement.
 export async function isAlreadyLogged(): Promise<void> {
-    const session = await auth.api.getSession({ headers: await headers() })
-    if (session) redirect(ROUTES.dashboard)
+  const session = await auth.api.getSession({ headers: await headers() })
+  if (session) redirect(ROUTES.dashboard)
 }

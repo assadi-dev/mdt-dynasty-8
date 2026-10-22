@@ -264,10 +264,25 @@ réutilise les hooks, services et fenêtres de la page de la liste : `useFetch<R
 
 ### Tableaux (TanStack Table v9)
 
-Aucun tableau n'existe encore dans le projet. Le premier à venir utilise TanStack Table **v9**
-(l'API diffère de la v8 : `useTable`, `tableFeatures`, `FlexRender` ; vérifier la doc avec
-`ctx7`) en **mode serveur** : `manualPagination` / `manualSorting`, `rowCount` = `total`, l'état
-de pagination et de tri contrôlé depuis l'URL. Les briques de pagination et de sélection
-ci-dessus se réutilisent. Un id de colonne triable est un champ que l'API sait trier
-(`CLIENT_SORT_FIELDS`) ; une colonne que l'API ne trie pas prend `enableSorting: false`. Les
-colonnes vont dans `components/table/`, sans texte en dur dans les en-têtes (`constants/`).
+**Tout tableau est `DataTable`** (`components/shared/DataTable/`, TanStack Table **v9** : `useTable`,
+`tableFeatures`, `FlexRender`, API différente de la v8), jamais un `<table>` écrit dans une page. Détail
+et raisons : `decisions/data-table.md`. Référence : `app/(private)/(entreprise)/employes/`.
+
+- **Mode serveur** : le tableau ne trie, ne cherche et ne pagine rien. Le hook de la page
+  (`use-<ressources>-table.ts`) appelle `useDataTable(OPTIONS)` (tri, recherche, page et taille de page
+  dans l'URL, sélection, colonnes affichées), passe son `query` à `useFetch<Ressource>Collection`, et
+  rend ses `controls` à `DataTable` avec `total`, `pageCount`, `isPending` (→ `isLoading` : 5 lignes de
+  squelette) et `isRefetching`. `OPTIONS` (`sortFields`, `defaultSort`, `pageSizes`, `defaultPageSize`,
+  `initialColumnVisibility`) est une constante de module.
+- **Colonnes** : `createDataTableColumnHelper<T>()`, dans `components/table/`, en constante de module,
+  chacune avec `meta.label` (texte de `constants/`). Un id de colonne triable est un champ que l'API sait
+  trier (`EMPLOYEE_SORT_FIELDS`) ; une colonne que l'API ne trie pas prend `enableSorting: false`.
+- **Actions de ligne** : une seule colonne, `createActionsColumn({ getActions, getLabel })`, qui rend
+  `DataTableRowActions` (menu « ⋮ ») avec le **tableau** de composants d'action de la page. Chaque action
+  est un composant de `components/table/` (`<Verbe><Ressource>Action`, p. ex. `DeleteEmployeeAction`)
+  qui rend `DataTableAction` et porte son hook ; une action refusée est omise (`can && <Action />`).
+- **Filtres** : des parsers nuqs passés en `filters` à `useDataTable` (nommés comme le champ du DTO ;
+  une liste : `parseAsArrayOf(parseAsString, ",")`, relue côté API par `listParam`), changés par
+  `setFilters` (retour en page 1). Le contrôle est `DataTableMultiSelectFilter`, posé par la prop
+  `filters` de `DataTable` (en fin de barre, à gauche de « Colonnes ») ; ses choix viennent d'une route.
+- `selectable` ajoute les cases (la page affichée seulement) ; `onRowClick` rend la ligne cliquable.

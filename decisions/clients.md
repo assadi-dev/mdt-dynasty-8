@@ -140,9 +140,12 @@ Schéma, service, routes API, hooks et page en cartes, branchés sur l'API réel
   `NEXT_PUBLIC_USE_CLIENTS_MOCK=true` (absent : API réelle) ; `vitest.setup.ts` le pose, sauf
   `clients-api.test.ts`, qui vise la voie réseau. Supprimer `mocks/` et les `if` d'`api.ts` demandera
   de réécrire les tests de la page sur un `fetch` simulé.
-- **Contrats et documents restent fictifs** : un client de la base n'a ni `contractCount` ni
-  `documentCount` (la carte n'en parle pas) et sa fiche n'a aucun contrat fictif (état vide) ; les
-  contrats viendront de `sale-locations`, les documents de `storage/`.
+- **Contrats et documents : 0 provisoire** (21/10/2026) : l'API renvoie `contractCount: 0` et
+  `documentCount: 0` pour tous les clients (`clientFactory`, `features/clients/services.ts`, commentaire
+  `PROVISOIRE`), pour que la carte affiche « 0 contrat • 0 document » comme la maquette. Ce 0 veut dire
+  « pas encore compté », pas « aucun ». La fiche d'un client de la base n'a aucun contrat fictif (état
+  vide). **À remplacer** par les vrais totaux : les contrats viendront de `sale-locations`, les documents
+  de `storage/` (via leurs services, en un comptage groupé par client pour la liste).
 - **Animations d'apparition (Motion)** : entrée en cascade de la page (`Reveal`), de chaque carte
   (fondu + glissement décalé), des champs du formulaire.
 

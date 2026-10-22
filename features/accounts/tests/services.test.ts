@@ -20,6 +20,7 @@ vi.mock("../repositories/read", () => ({
   AccountsReadRepositoriesImpl: {
     findCurrentSession: vi.fn(),
     findEmployeeByUserId: vi.fn(),
+    hasActiveSuspension: vi.fn(),
     countByRoleId: vi.fn(),
     existsWithSystemRole: vi.fn(),
     verifyCurrentPassword: vi.fn(),
@@ -62,7 +63,7 @@ const roles = vi.mocked(RolesServicesImpl)
 const admin: Role = {
   id: "admin",
   name: "Admin",
-  rank: 1,
+  level: 1,
   kind: "system",
   permissions: [],
 }
@@ -70,7 +71,7 @@ const admin: Role = {
 const manager: Role = {
   id: "manager",
   name: "Manager",
-  rank: 3,
+  level: 3,
   kind: "custom",
   permissions: ["account:read", "account:block"],
 }
@@ -88,9 +89,6 @@ function session(
       createdAt: new Date(),
       updatedAt: new Date(),
       roleId: "manager",
-      banned: false,
-      banReason: null,
-      banExpires: null,
       archivedAt: null,
       ...user,
     } as AuthSessionPayload["user"],
@@ -108,25 +106,32 @@ describe("getCurrentUser", () => {
     expect(await AccountsServicesImpl.getCurrentUser()).toBeNull()
   })
 
-  test("null pour un compte bloqué non échu ou archivé", async () => {
-    read.findCurrentSession.mockResolvedValue(
-      session({ banned: true, banExpires: new Date(Date.now() + 60_000) })
-    )
+  test("null pour un compte suspendu (suspension en cours dans l'historique) ou archivé", async () => {
+    read.findCurrentSession.mockResolvedValue(session())
+    read.hasActiveSuspension.mockResolvedValue(true)
     expect(await AccountsServicesImpl.getCurrentUser()).toBeNull()
+    expect(read.hasActiveSuspension).toHaveBeenCalledWith("user-id")
 
-    read.findCurrentSession.mockResolvedValue(session({ banned: true }))
-    expect(await AccountsServicesImpl.getCurrentUser()).toBeNull()
-
+    read.hasActiveSuspension.mockResolvedValue(false)
     read.findCurrentSession.mockResolvedValue(
       session({ archivedAt: new Date() })
     )
     expect(await AccountsServicesImpl.getCurrentUser()).toBeNull()
   })
 
-  test("renvoie l'utilisateur avec son rôle et ses permissions", async () => {
+  test("un compte archivé est refusé sans lire ni son rôle ni sa fiche ni ses suspensions", async () => {
     read.findCurrentSession.mockResolvedValue(
-      session({ banned: true, banExpires: new Date(Date.now() - 60_000) })
+      session({ archivedAt: new Date() })
     )
+    await AccountsServicesImpl.getCurrentUser()
+    expect(read.hasActiveSuspension).not.toHaveBeenCalled()
+    expect(read.findEmployeeByUserId).not.toHaveBeenCalled()
+    expect(roles.getById).not.toHaveBeenCalled()
+  })
+
+  test("renvoie l'utilisateur avec son rôle et ses permissions quand aucune suspension n'est en cours (échue ou levée comprises)", async () => {
+    read.findCurrentSession.mockResolvedValue(session())
+    read.hasActiveSuspension.mockResolvedValue(false)
     const user = await AccountsServicesImpl.getCurrentUser()
     expect(user).toMatchObject({ id: "user-id", role: manager })
   })
@@ -196,13 +201,17 @@ describe("bootstrapAdmin", () => {
   const admin: Role = {
     id: "admin",
     name: "Admin",
-    rank: 1,
+    level: 1,
     kind: "system",
     permissions: [],
   }
 
   beforeEach(() => {
-    roles.seedDefaults.mockResolvedValue({ admin, patron: admin })
+    roles.seedDefaults.mockResolvedValue({
+      admin,
+      patron: admin,
+      employee: admin,
+    })
   })
 
   const person = {
@@ -351,7 +360,8 @@ describe("getMyAccount", () => {
       UnauthenticatedError
     )
 
-    read.findCurrentSession.mockResolvedValue(session({ banned: true }))
+    read.findCurrentSession.mockResolvedValue(session())
+    read.hasActiveSuspension.mockResolvedValue(true)
     await expect(AccountsServicesImpl.getMyAccount()).rejects.toBeInstanceOf(
       UnauthenticatedError
     )
@@ -454,9 +464,9 @@ describe("changeEmail", () => {
 describe("signOutEverywhere", () => {
   test("UnauthenticatedError sans session : rien n'est révoqué", async () => {
     read.findCurrentSession.mockResolvedValue(null)
-    await expect(AccountsServicesImpl.signOutEverywhere()).rejects.toBeInstanceOf(
-      UnauthenticatedError
-    )
+    await expect(
+      AccountsServicesImpl.signOutEverywhere()
+    ).rejects.toBeInstanceOf(UnauthenticatedError)
     expect(write.revokeAllSessions).not.toHaveBeenCalled()
   })
 

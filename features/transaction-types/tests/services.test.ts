@@ -139,7 +139,7 @@ describe("getById", () => {
 
 describe("collections", () => {
   test("sans argument : première page, défauts transmis au repository", async () => {
-    read.findPage.mockResolvedValue({ rows: [row], total: 1 })
+    read.findPage.mockResolvedValue({ rows: [row], total: 1, totalPage: 1 })
     const page = await TransactionTypesServicesImpl.collections()
     expect(read.findPage).toHaveBeenCalledWith({
       page: 1,
@@ -158,7 +158,7 @@ describe("collections", () => {
   })
 
   test("transmet la recherche et le tri, et calcule le nombre de pages sur le total", async () => {
-    read.findPage.mockResolvedValue({ rows: [row], total: 41 })
+    read.findPage.mockResolvedValue({ rows: [row], total: 41, totalPage: 3 })
     const page = await TransactionTypesServicesImpl.collections({
       search: " ls ",
       orderBy: "createdAt",

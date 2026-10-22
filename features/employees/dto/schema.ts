@@ -1,8 +1,21 @@
 import { z } from "zod"
 
+import { listParam, paginatedSchema } from "@/core/params"
+import { createCollectionQuerySchema } from "@/features/paginations/dto/schema"
+import { RoleSummarySchema } from "@/features/roles/dto/schema"
+import { parseIsoDate, toIsoDate } from "@/lib/iso-date"
+import {
+  MIN_PASSWORD_LENGTH,
+  PASSWORD_TOO_SHORT_MESSAGE,
+} from "@/lib/password-policy"
 import { PHONE_MAX_LENGTH, PHONE_PATTERN } from "@/lib/phone"
 
 export const EMPLOYEE_GENDERS = ["male", "female"] as const
+
+// Combien de temps vaut l'adresse signée d'une photo rendue avec l'employé (secondes) : comme celle
+// des photos d'un bien, assez pour qu'une page ouverte un moment recharge ses images, bien en deçà de
+// la limite de la signature (7 jours).
+export const EMPLOYEE_PHOTO_URL_EXPIRES = 60 * 60
 
 // Libre : l'IBAN de l'agence est un identifiant de jeu (« ASSADI »), pas un vrai IBAN : aucun
 // format ni clé de contrôle n'est vérifié, seulement une longueur raisonnable.
@@ -71,3 +84,387 @@ export const newEmployeeSchema = updateMyProfileSchema.extend({
 // Ce que l'appelant fournit (l'IBAN peut manquer) ; `NewEmployee` est la valeur validée.
 export type NewEmployeeDto = z.input<typeof newEmployeeSchema>
 export type NewEmployee = z.infer<typeof newEmployeeSchema>
+
+// ---------------------------------------------------------------------------------------------
+// Gestion des employés (pages Employés) : un employé a toujours un compte de connexion, créé et
+// supprimé avec lui (cf. `decisions/employes.md`).
+
+// Le compte d'un employé se connecte avec `<identifiant>@<ACCOUNT_EMAIL_DOMAIN>` : le domaine est
+// verrouillé (`core/accounts.ts`), seul l'identifiant se saisit (convention `prenom.nom`).
+export const EMPLOYEE_NAME_MAX_LENGTH = 60
+export const EMPLOYEE_LOGIN_MAX_LENGTH = 40
+// Lettres minuscules et chiffres, séparés par un point, un tiret ou un tiret bas
+// (`marc.dupont`, `jean-marc.le-gall`) : jamais de `@`, d'espace ni de séparateur aux bords.
+const LOGIN_PATTERN = /^[a-z0-9]+(?:[._-][a-z0-9]+)*$/
+export const EMPLOYEE_SECTORS_MAX = 10
+export const EMPLOYEE_SECTOR_MAX_LENGTH = 50
+
+// Le statut du compte d'un employé, pour filtrer la liste.
+export const EMPLOYEE_STATUSES = ["active", "suspended"] as const
+
+export type EmployeeStatus = (typeof EMPLOYEE_STATUSES)[number]
+
+// Colonnes sur lesquelles la liste se trie.
+export const EMPLOYEE_SORT_FIELDS = [
+  "lastName",
+  "firstName",
+  "createdAt",
+  "updatedAt",
+] as const
+
+// Employé tel qu'il circule dans l'app. Les valeurs absentes en base reviennent vides (`""`,
+// `[]`) : l'UI n'a pas de `null` à gérer. Les dates arrivent en texte ISO quand le front lit
+// l'API : `coerce` les relit en `Date`.
+export const EmployeeAccountSchema = z.object({
+  id: z.string(),
+  // L'identifiant de connexion.
+  email: z.string(),
+  // Le compte est bloqué et le blocage court encore (sans fin, ou fin pas atteinte).
+  suspended: z.boolean(),
+  // Le grade de l'employé est le rôle de son compte. Null tant que le compte n'a pas de rôle.
+  role: RoleSummarySchema.nullable(),
+})
+
+// Les grades qu'un employé peut avoir (les rôles), du plus haut rang au plus bas : les choix du
+// filtre « Grade » de la liste. `assignable` : l'utilisateur connecté peut donner ce grade (rang
+// inférieur au sien, droits qu'il possède ; un Admin les donne tous) — les seuls que le formulaire
+// d'ajout propose.
+export const EmployeeGradeSchema = RoleSummarySchema.extend({
+  assignable: z.boolean(),
+})
+
+export const EmployeeGradesSchema = z.array(EmployeeGradeSchema)
+
+export type EmployeeGrade = z.infer<typeof EmployeeGradeSchema>
+
+export const EmployeeSchema = z.object({
+  id: z.string(),
+  firstName: z.string(),
+  lastName: z.string(),
+  gender: z.enum(EMPLOYEE_GENDERS),
+  // `AAAA-MM-JJ`, ou vide quand elle n'est pas renseignée.
+  birthDate: z.string(),
+  phone: z.string(),
+  iban: z.string(),
+  sectors: z.array(z.string()),
+  // Un fichier de la table `medias`.
+  photoId: z.string().nullable(),
+  // L'adresse signée de la photo (lecture sans bucket public, valable `EMPLOYEE_PHOTO_URL_EXPIRES`
+  // secondes) ; null sans photo, ou si l'adresse n'a pas pu être signée.
+  photoUrl: z.string().nullable(),
+  // Null pour une fiche sans compte (une donnée anormale : la création en crée toujours un).
+  account: EmployeeAccountSchema.nullable(),
+  createdAt: z.coerce.date(),
+  updatedAt: z.coerce.date(),
+})
+
+export type Employee = z.infer<typeof EmployeeSchema>
+
+export const EmployeeCollectionSchema = paginatedSchema(EmployeeSchema)
+
+export const employeeIdSchema = z.string().trim().min(1, "Employé introuvable.")
+
+const roleIdSchema = z.string().trim().min(1, "Choisissez un grade.")
+
+// Libellé libre tant que le catalogue des secteurs n'est pas défini.
+const sectorSchema = z
+  .string()
+  .trim()
+  .min(1, "Secteur invalide.")
+  .max(
+    EMPLOYEE_SECTOR_MAX_LENGTH,
+    `Secteur trop long (${EMPLOYEE_SECTOR_MAX_LENGTH} caractères au plus).`
+  )
+
+// Les champs de la fiche, sans valeur par défaut : la création les complète, la modification
+// n'en a pas (un défaut effacerait la valeur d'un champ non envoyé).
+const employeeFields = {
+  firstName: z
+    .string()
+    .trim()
+    .min(1, "Saisissez le prénom.")
+    .max(EMPLOYEE_NAME_MAX_LENGTH, "Prénom trop long."),
+  lastName: z
+    .string()
+    .trim()
+    .min(1, "Saisissez le nom.")
+    .max(EMPLOYEE_NAME_MAX_LENGTH, "Nom trop long."),
+  gender: z.enum(EMPLOYEE_GENDERS, "Choisissez un genre."),
+  birthDate: z.string().refine(isBirthDateValid, "Date de naissance invalide."),
+  phone: z
+    .string()
+    .trim()
+    .min(1, "Saisissez le numéro de téléphone.")
+    .max(PHONE_MAX_LENGTH, "Numéro de téléphone trop long.")
+    .regex(PHONE_PATTERN, "Numéro de téléphone invalide."),
+  iban: ibanSchema,
+  // Les doublons sont retirés (« San Andreas » saisi deux fois ne compte qu'une fois).
+  sectors: z
+    .array(sectorSchema)
+    .max(
+      EMPLOYEE_SECTORS_MAX,
+      `Pas plus de ${EMPLOYEE_SECTORS_MAX} secteurs par employé.`
+    )
+    .transform((sectors) => [...new Set(sectors)]),
+}
+
+// Création : la fiche et son compte de connexion, ensemble.
+//  - `roleId` : le grade, donc le rôle du compte ;
+//  - `login` : la partie avant `@<ACCOUNT_EMAIL_DOMAIN>`, en minuscules (le domaine est imposé) ;
+//    absent, il se déduit du nom (`prenom.nom`) ;
+//  - `password` : absent, un mot de passe temporaire est généré et rendu une seule fois.
+export const createEmployeeSchema = z.object({
+  ...employeeFields,
+  birthDate: employeeFields.birthDate.default(""),
+  iban: employeeFields.iban.default(""),
+  sectors: employeeFields.sectors.default([]),
+  roleId: roleIdSchema,
+  login: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(1, "Saisissez l'identifiant.")
+    .max(EMPLOYEE_LOGIN_MAX_LENGTH, "Identifiant trop long.")
+    .regex(
+      LOGIN_PATTERN,
+      "Identifiant invalide : lettres, chiffres, points et tirets seulement."
+    )
+    .optional(),
+  password: z
+    .string()
+    .min(MIN_PASSWORD_LENGTH, PASSWORD_TOO_SHORT_MESSAGE)
+    .optional(),
+})
+
+export type CreateEmployeeDto = z.input<typeof createEmployeeSchema>
+export type CreateEmployee = z.infer<typeof createEmployeeSchema>
+
+// Modification partielle de la fiche : seuls les champs envoyés changent. Le grade, le mot de
+// passe et la photo ont leurs propres actions. Au moins un champ est exigé.
+export const updateEmployeeSchema = z
+  .object(employeeFields)
+  .partial()
+  .refine(
+    (value) => Object.values(value).some((field) => field !== undefined),
+    "Aucune modification à enregistrer."
+  )
+
+export type UpdateEmployeeDto = z.input<typeof updateEmployeeSchema>
+export type UpdateEmployee = z.infer<typeof updateEmployeeSchema>
+
+// Le formulaire « Modifier la fiche » de la page Employés : la fiche et le grade en **une seule
+// saisie**, tous les champs préremplis (donc, contrairement à `updateEmployeeSchema`, obligatoires
+// pour le nom, le prénom, le genre et le téléphone). À l'envoi il se découpe : les champs de la
+// fiche vont à `update` (`employee:update`), le grade à `changeRole` (`account:assign-role`) — le
+// serveur garde ses deux actions et leurs droits. Pas de secteurs ni de date de naissance, comme
+// le formulaire d'ajout. `roleId` reste vide pour une fiche sans compte (pas de grade).
+export const editEmployeeSchema = z.object({
+  firstName: employeeFields.firstName,
+  lastName: employeeFields.lastName,
+  gender: employeeFields.gender,
+  phone: employeeFields.phone,
+  iban: employeeFields.iban,
+  roleId: z.string().trim(),
+})
+
+export type EditEmployeeDto = z.input<typeof editEmployeeSchema>
+export type EditEmployee = z.infer<typeof editEmployeeSchema>
+
+// Action sur plusieurs employés (suppression), employé par employé : les ids traités, et pour chaque
+// échec son id et sa raison (un message écrit pour l'utilisateur).
+export const ManyEmployeesResultSchema = z.object({
+  success: z.array(z.string()),
+  fail: z.array(z.object({ id: z.string(), reason: z.string() })),
+})
+
+export type ManyEmployeesResult = z.infer<typeof ManyEmployeesResultSchema>
+
+// Une suppression multiple vise de 1 à `DELETE_MANY_EMPLOYEES_MAX` employés, chacun une fois : un
+// identifiant coché deux fois ne compte qu'une fois.
+export const DELETE_MANY_EMPLOYEES_MAX = 100
+
+export const deleteManyEmployeesSchema = z.object({
+  ids: z
+    .array(employeeIdSchema)
+    .min(1, "Sélectionnez au moins un employé.")
+    .max(
+      DELETE_MANY_EMPLOYEES_MAX,
+      `Pas plus de ${DELETE_MANY_EMPLOYEES_MAX} employés à la fois.`
+    )
+    .transform((ids) => [...new Set(ids)]),
+})
+
+export type DeleteManyEmployeesDto = z.input<typeof deleteManyEmployeesSchema>
+
+// ---------------------------------------------------------------------------------------------
+// Suspension : un motif, un début, une fin facultative (vide : durée indéterminée), et l'historique
+// dans la table `employee_suspensions`. Le début est le jour où la suspension commence : aujourd'hui
+// (l'instant de l'appel, posé par le service) ou un jour passé, pour une décision déjà prise. Jamais
+// dans le futur : le blocage du compte est immédiat et rien ne le déclencherait plus tard. Elle se
+// lève avant l'heure par `lift`.
+
+export const SUSPENSION_REASON_MAX_LENGTH = 500
+
+// Une suspension en cours d'un employé, ou passée (l'historique).
+export const EmployeeSuspensionSchema = z.object({
+  id: z.string(),
+  employeeId: z.string(),
+  reason: z.string(),
+  startedAt: z.coerce.date(),
+  // Fin prévue, ou fin réelle quand la suspension a été levée plus tôt ; null : durée
+  // indéterminée, jusqu'à ce qu'elle soit levée.
+  endedAt: z.coerce.date().nullable(),
+  // Elle court encore : sans fin, ou sa fin n'est pas atteinte.
+  active: z.boolean(),
+  createdAt: z.coerce.date(),
+  updatedAt: z.coerce.date(),
+})
+
+export type EmployeeSuspension = z.infer<typeof EmployeeSuspensionSchema>
+
+export const EmployeeSuspensionsSchema = z.array(EmployeeSuspensionSchema)
+
+const suspensionReasonSchema = z
+  .string()
+  .trim()
+  .min(1, "Saisissez le motif de la suspension.")
+  .max(
+    SUSPENSION_REASON_MAX_LENGTH,
+    `Motif trop long (${SUSPENSION_REASON_MAX_LENGTH} caractères au plus).`
+  )
+
+// Un instant : une date (appelant TypeScript) ou son écriture ISO (corps JSON).
+const instantSchema = (message: string) =>
+  z
+    .union([z.date(), z.string().trim().min(1)], message)
+    .pipe(z.coerce.date(message))
+
+export const suspendEmployeeSchema = z.object({
+  reason: suspensionReasonSchema,
+  // Absent : la suspension commence à l'instant de l'appel.
+  startedAt: instantSchema("Date de début invalide.")
+    .refine(
+      (startedAt) => startedAt <= new Date(),
+      "Le début de la suspension ne peut pas être dans le futur."
+    )
+    .optional(),
+  // Dans le futur, ou `null` : durée indéterminée. Jamais omis : une suspension sans fin se demande.
+  endedAt: instantSchema("Date de fin invalide.")
+    .refine(
+      (endedAt) => endedAt > new Date(),
+      "La fin de la suspension doit être dans le futur."
+    )
+    .nullable(),
+})
+
+export type SuspendEmployeeDto = z.input<typeof suspendEmployeeSchema>
+export type SuspendEmployee = z.infer<typeof suspendEmployeeSchema>
+
+// Le formulaire de la fenêtre « Suspendre » : des jours (`AAAA-MM-JJ`, ceux des sélecteurs de date,
+// dans le fuseau de l'utilisateur) là où le DTO attend des instants. Le début est aujourd'hui ou un
+// jour passé ; la fin, un jour compris (aujourd'hui ou plus tard), ou `indefinite` : durée
+// indéterminée, la fin reste alors vide. À l'envoi, `toSuspendDto` (page Employés) le convertit.
+export const suspendEmployeeFormSchema = z
+  .object({
+    reason: suspensionReasonSchema,
+    startDate: z.string().min(1, "Choisissez la date de début."),
+    indefinite: z.boolean(),
+    endDate: z.string(),
+  })
+  .superRefine(({ startDate, indefinite, endDate }, ctx) => {
+    const today = toIsoDate(new Date())
+    if (!parseIsoDate(startDate)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["startDate"],
+        message: "Date de début invalide.",
+      })
+    } else if (startDate > today) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["startDate"],
+        message: "Le début de la suspension ne peut pas être dans le futur.",
+      })
+    }
+    if (indefinite) return
+    if (endDate === "") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["endDate"],
+        message: "Choisissez la date de fin, ou une durée indéterminée.",
+      })
+    } else if (!parseIsoDate(endDate)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["endDate"],
+        message: "Date de fin invalide.",
+      })
+    } else if (endDate < today) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["endDate"],
+        message: "La fin de la suspension ne peut pas être passée.",
+      })
+    }
+  })
+
+export type SuspendEmployeeFormDto = z.input<typeof suspendEmployeeFormSchema>
+export type SuspendEmployeeForm = z.infer<typeof suspendEmployeeFormSchema>
+
+// Plusieurs employés, un même motif, un même début et une même fin : la sélection suit les règles
+// de la suppression multiple (1 à `DELETE_MANY_EMPLOYEES_MAX`, doublons retirés).
+export const suspendManyEmployeesSchema = deleteManyEmployeesSchema.extend(
+  suspendEmployeeSchema.shape
+)
+
+export type SuspendManyEmployeesDto = z.input<typeof suspendManyEmployeesSchema>
+
+// Lever la suspension de plusieurs employés : la sélection suit les règles de la suppression
+// multiple (1 à `DELETE_MANY_EMPLOYEES_MAX`, doublons retirés), sans autre champ.
+export const liftManyEmployeesSchema = deleteManyEmployeesSchema
+
+export type LiftManyEmployeesDto = z.input<typeof liftManyEmployeesSchema>
+
+export const changeRoleSchema = z.object({ roleId: roleIdSchema })
+
+export type ChangeRoleDto = z.input<typeof changeRoleSchema>
+
+// `photoId` : un média déjà envoyé (`medias.id`) ; `null` retire la photo.
+export const updatePhotoSchema = z.object({
+  photoId: z.string().trim().min(1, "Fichier introuvable.").nullable(),
+})
+
+export type UpdatePhotoDto = z.input<typeof updatePhotoSchema>
+
+// Recherche : chaque mot doit se retrouver dans le prénom, le nom, le téléphone ou l'IBAN.
+// Filtres : `status` (`active` : comptes actifs, `suspended` : comptes suspendus ; absent : tous),
+// `roleIds` (un ou plusieurs grades : l'employé a l'un d'eux ; `roleIds=a,b` en query string),
+// `sector`.
+export const listEmployeesSchema = createCollectionQuerySchema({
+  sortFields: EMPLOYEE_SORT_FIELDS,
+  defaultOrderBy: "createdAt",
+  filters: {
+    status: z.enum(EMPLOYEE_STATUSES, "Statut invalide.").optional(),
+    roleIds: listParam("Grade invalide.").optional(),
+    sector: z.string().trim().min(1, "Secteur invalide.").optional(),
+  },
+})
+
+// Ce que l'appelant fournit (tout est facultatif) ; `ListEmployeesQuery` est la valeur validée,
+// défauts appliqués, que les repositories reçoivent.
+export type ListEmployeesDto = z.input<typeof listEmployeesSchema>
+export type ListEmployeesQuery = z.infer<typeof listEmployeesSchema>
+
+// Réponse de `POST /api/v1/employee` : le front la valide avec ce schéma.
+export const CreateEmployeeResultSchema = z.object({
+  employee: EmployeeSchema,
+  // Le mot de passe généré, à montrer une seule fois ; null quand l'appelant a fourni le sien.
+  temporaryPassword: z.string().nullable(),
+})
+
+export type CreateEmployeeResult = z.infer<typeof CreateEmployeeResultSchema>
+
+export type ChangePasswordResult = {
+  // Jamais choisi par l'administrateur : généré, à montrer une seule fois.
+  temporaryPassword: string
+}
