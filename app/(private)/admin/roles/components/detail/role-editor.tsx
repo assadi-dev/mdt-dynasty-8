@@ -38,6 +38,10 @@ function readOnlyReason(role: RoleListItem, canUpdate: boolean) {
 // le récapitulatif toujours affiché. Un rôle que l'utilisateur ne peut pas modifier est en lecture
 // seule : bannière, liste verrouillée. Les modifications attendent « Enregistrer le rôle » (barre en
 // bas). À rendre avec `key={role.id}` : l'onglet et la liste repartent à zéro d'un rôle à l'autre.
+//
+// Sur tablette et desktop (`fit-screen`), l'éditeur tient dans la fenêtre : en-tête, onglets et liste
+// restent en place, seul le récapitulatif (ou la liste des membres) défile. Sur un écran trop bas
+// (smartphone à l'horizontale), la page entière défile.
 export function RoleEditor({
   role,
   abilities,
@@ -67,7 +71,8 @@ export function RoleEditor({
   return (
     <section
       aria-label={role.name}
-      className="flex min-w-0 flex-col gap-5 rounded-2xl border border-lux-cream/12 bg-lux-surface-1 p-5"
+      // 8rem : la topbar au-dessus de la page et la marge du bas du shell.
+      className="flex min-w-0 flex-col gap-5 rounded-2xl border border-lux-cream/12 bg-lux-surface-1 p-5 fit-screen:h-[calc(100dvh-8rem)]"
     >
       <RoleEditorHeader
         role={role}
@@ -78,7 +83,11 @@ export function RoleEditor({
         onDelete={abilities.canDelete && role.editable ? onDelete : undefined}
       />
 
-      <Tabs value={tab} onValueChange={(value) => setTab(String(value))}>
+      <Tabs
+        value={tab}
+        onValueChange={(value) => setTab(String(value))}
+        className="fit-screen:min-h-0 fit-screen:flex-1"
+      >
         <TabsList
           variant="line"
           className="h-auto w-full justify-start gap-6 border-b border-lux-cream/12 p-0"
@@ -99,7 +108,10 @@ export function RoleEditor({
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="permissions" className="flex flex-col gap-5 pt-5">
+        <TabsContent
+          value="permissions"
+          className="flex flex-col gap-5 pt-5 fit-screen:min-h-0"
+        >
           {editable ? (
             <div className="flex flex-col gap-2">
               <div className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -163,7 +175,10 @@ export function RoleEditor({
           />
         </TabsContent>
 
-        <TabsContent value="members" className="pt-5">
+        <TabsContent
+          value="members"
+          className="pt-5 fit-screen:min-h-0 fit-screen:overflow-y-auto"
+        >
           <RoleMembers roleId={role.id} />
         </TabsContent>
       </Tabs>
