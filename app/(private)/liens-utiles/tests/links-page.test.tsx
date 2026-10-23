@@ -48,13 +48,17 @@ const EMPLOYEE: LinkAbilities = {
   canUpdate: true,
   canDelete: true,
   canPublish: false,
+  isSystem: false,
 }
 const DIRECTION: LinkAbilities = { ...EMPLOYEE, canPublish: true }
+// L'Admin : le rôle système a tout le catalogue, et supprime tous les liens de l'agence avec la sélection.
+const SYSTEM: LinkAbilities = { ...DIRECTION, isSystem: true }
 const READ_ONLY: LinkAbilities = {
   canCreate: false,
   canUpdate: false,
   canDelete: false,
   canPublish: false,
+  isSystem: false,
 }
 
 const date = new Date("2026-10-23T10:00:00Z")
@@ -64,6 +68,7 @@ const agency: Link = {
   description: "Vente, location, remise des clés : les étapes",
   url: "https://docs.dynasty8.fr/procedures",
   isPublic: true,
+  isMine: false,
   createdAt: date,
   updatedAt: date,
 }
@@ -73,6 +78,7 @@ const personal: Link = {
   description: "",
   url: "https://gtamap.xyz/",
   isPublic: false,
+  isMine: true,
   createdAt: date,
   updatedAt: date,
 }
@@ -82,6 +88,15 @@ const personal2: Link = {
   id: "personal-2-id",
   title: "Discord de l'agence",
   url: "https://discord.gg/dynasty8",
+}
+
+// Un lien de l'agence dont l'utilisateur est l'auteur.
+const myAgency: Link = {
+  ...agency,
+  id: "my-agency-id",
+  title: "Mon règlement interne",
+  url: "https://docs.dynasty8.fr/reglement",
+  isMine: true,
 }
 
 const page = (items: Link[], pageCount = 1) => ({
@@ -725,8 +740,8 @@ describe("sélection multiple", () => {
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument()
   })
 
-  test("seuls les liens personnels ont une case ; les liens de l'agence sont atténués, sans case ni lien", async () => {
-    await startSelecting()
+  test("la direction : une case sur ses liens personnels, pas sur les liens de l'agence des autres, qui sont atténués, sans case ni lien", async () => {
+    await startSelecting(DIRECTION)
 
     const boxes = screen.getAllByRole("checkbox")
     expect(boxes.map((box) => box.getAttribute("aria-label"))).toEqual([
@@ -738,12 +753,131 @@ describe("sélection multiple", () => {
     ).not.toBeInTheDocument()
     expect(card(agency.title)).toHaveAttribute(
       "title",
-      "Les liens de l'agence ne se sélectionnent pas"
+      "Seul l'auteur d'un lien de l'agence, ou un Admin, peut le sélectionner"
     )
     // La carte ne mène plus au navigateur intégré, et le menu « ⋮ » disparaît.
     expect(screen.queryByRole("link")).not.toBeInTheDocument()
     expect(actionsButton(agency.title)).not.toBeInTheDocument()
     expect(actionsButton(personal.title)).not.toBeInTheDocument()
+  })
+
+  describe("liens de l'agence", () => {
+    beforeEach(() => {
+      api.list.mockResolvedValue(page([agency, myAgency, personal, personal2]))
+    })
+
+    const labels = () =>
+      screen
+        .getAllByRole("checkbox")
+        .map((box) => box.getAttribute("aria-label"))
+
+    test("leur auteur, avec link:publish, peut cocher les siens, pas ceux des autres", async () => {
+      await startSelecting(DIRECTION)
+
+      expect(labels()).toEqual([
+        `Sélectionner ${myAgency.title}`,
+        `Sélectionner ${personal.title}`,
+        `Sélectionner ${personal2.title}`,
+      ])
+      expect(
+        within(card(agency.title)).queryByRole("checkbox")
+      ).not.toBeInTheDocument()
+    })
+
+    test("l'auteur d'un lien de l'agence qui ne peut plus publier ne le coche pas", async () => {
+      await startSelecting(EMPLOYEE)
+
+      expect(labels()).toEqual([
+        `Sélectionner ${personal.title}`,
+        `Sélectionner ${personal2.title}`,
+      ])
+    })
+
+    test("un Admin (rôle système) coche tous les liens de l'agence, les siens ou non", async () => {
+      await startSelecting(SYSTEM)
+
+      expect(labels()).toEqual([
+        `Sélectionner ${agency.title}`,
+        `Sélectionner ${myAgency.title}`,
+        `Sélectionner ${personal.title}`,
+        `Sélectionner ${personal2.title}`,
+      ])
+    })
+
+    test("« Tout sélectionner » coche ce que l'on peut supprimer : pour la direction, ses liens", async () => {
+      await startSelecting(DIRECTION)
+
+      click(screen.getByRole("button", { name: "Tout sélectionner" }))
+
+      expect(
+        within(await screen.findByRole("toolbar")).getByText(/3\s+sélectionnés/)
+      ).toBeInTheDocument()
+    })
+
+    test("« Tout sélectionner » : pour un Admin, tous les liens de la page", async () => {
+      await startSelecting(SYSTEM)
+
+      click(screen.getByRole("button", { name: "Tout sélectionner" }))
+
+      expect(
+        within(await screen.findByRole("toolbar")).getByText(/4\s+sélectionnés/)
+      ).toBeInTheDocument()
+    })
+
+    test("la confirmation signale les liens de l'agence : ils disparaissent pour toute l'équipe", async () => {
+      api.removeMany.mockResolvedValue({
+        success: [agency.id, personal.id],
+        fail: [],
+      })
+      await startSelecting(SYSTEM)
+      click(
+        screen.getByRole("checkbox", { name: `Sélectionner ${agency.title}` })
+      )
+      click(
+        screen.getByRole("checkbox", { name: `Sélectionner ${personal.title}` })
+      )
+      click(
+        within(await screen.findByRole("toolbar")).getByRole("button", {
+          name: "Supprimer la sélection",
+        })
+      )
+      const dialog = await screen.findByRole("alertdialog")
+
+      expect(
+        within(dialog).getByText(
+          /disparaissent aussi de la liste de toute l'équipe/
+        )
+      ).toBeInTheDocument()
+      expect(within(dialog).getByText("Agence")).toBeInTheDocument()
+
+      click(within(dialog).getByRole("button", { name: "Supprimer" }))
+
+      await waitFor(() => expect(api.removeMany).toHaveBeenCalled())
+      expect(api.removeMany.mock.calls[0][0]).toEqual([agency.id, personal.id])
+    })
+
+    test("des liens personnels seulement : la confirmation ne parle pas de l'équipe", async () => {
+      await startSelecting(SYSTEM)
+      click(
+        screen.getByRole("checkbox", { name: `Sélectionner ${personal.title}` })
+      )
+      click(
+        screen.getByRole("checkbox", {
+          name: `Sélectionner ${personal2.title}`,
+        })
+      )
+      click(
+        within(await screen.findByRole("toolbar")).getByRole("button", {
+          name: "Supprimer la sélection",
+        })
+      )
+      const dialog = await screen.findByRole("alertdialog")
+
+      expect(
+        within(dialog).queryByText(/toute l'équipe/)
+      ).not.toBeInTheDocument()
+      expect(within(dialog).queryByText("Agence")).not.toBeInTheDocument()
+    })
   })
 
   test("cocher une carte ouvre la barre d'actions avec le nombre de liens", async () => {
@@ -761,7 +895,7 @@ describe("sélection multiple", () => {
     ).toBeInTheDocument()
   })
 
-  test("« Tout sélectionner » ne coche que les liens personnels, jamais ceux de l'agence", async () => {
+  test("« Tout sélectionner » ne coche que ce que l'on peut supprimer : ici, les liens personnels", async () => {
     await startSelecting()
 
     click(screen.getByRole("button", { name: "Tout sélectionner" }))
@@ -809,7 +943,7 @@ describe("sélection multiple", () => {
     ).toBeInTheDocument()
   })
 
-  test("la suppression de la sélection demande confirmation, puis ne supprime que les liens personnels", async () => {
+  test("la suppression de la sélection demande confirmation, puis supprime les liens cochés", async () => {
     api.removeMany.mockResolvedValue({
       success: [personal.id, personal2.id],
       fail: [],
@@ -830,7 +964,7 @@ describe("sélection multiple", () => {
     expect(within(dialog).getByText(personal2.title)).toBeInTheDocument()
     expect(within(dialog).queryByText(agency.title)).not.toBeInTheDocument()
     expect(
-      within(dialog).getByText(/les liens de l'agence ne sont jamais supprimés/)
+      within(dialog).getByText("Les liens disparaissent de votre liste.")
     ).toBeInTheDocument()
     expect(api.removeMany).not.toHaveBeenCalled()
 

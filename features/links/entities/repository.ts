@@ -38,6 +38,17 @@ export interface ILinksReadRepository {
   findFramePolicy(url: string): Promise<FramePolicy | null>
 }
 
+// Ce que la suppression multiple a le droit de toucher, décidé par le service :
+//  - les liens personnels de `employeeId` (toujours) ;
+//  - ses propres liens publics, si `ownPublic` ;
+//  - tous les liens publics, si `anyPublic` (le rôle système).
+// `employeeId` nul (compte sans fiche) : aucun lien à soi.
+export type LinksDeleteScope = {
+  employeeId: string | null
+  ownPublic: boolean
+  anyPublic: boolean
+}
+
 export interface ILinksWriteRepository {
   create(data: BookmarksSqlInsert): Promise<BookmarksSqlInfer>
   // null si le lien n'existe pas (ou plus).
@@ -47,8 +58,7 @@ export interface ILinksWriteRepository {
   ): Promise<BookmarksSqlInfer | null>
   // Suppression douce. false si le lien n'existe pas (ou plus).
   delete(id: string): Promise<boolean>
-  // Suppression douce, une seule requête, des **liens personnels de cet employé** seulement : un lien
-  // public ou celui d'un autre n'est jamais touché, même s'il figure dans `ids`. Renvoie les ids
-  // réellement supprimés.
-  deleteMany(ids: string[], employeeId: string): Promise<string[]>
+  // Suppression douce, une seule requête, de ce que `scope` permet seulement : un lien hors de la
+  // portée n'est jamais touché, même s'il figure dans `ids`. Renvoie les ids réellement supprimés.
+  deleteMany(ids: string[], scope: LinksDeleteScope): Promise<string[]>
 }

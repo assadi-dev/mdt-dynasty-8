@@ -21,6 +21,7 @@ const rawLink = {
   description: "",
   url: "https://docs.dynasty8.fr/procedures",
   isPublic: true,
+  isMine: false,
   createdAt: "2026-10-23T10:00:00.000Z",
   updatedAt: "2026-10-23T10:00:00.000Z",
 }

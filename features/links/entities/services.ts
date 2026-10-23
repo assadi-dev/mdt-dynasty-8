@@ -26,8 +26,9 @@ export type LinksServices = {
   update(id: string, dto: UpdateLinkDto): Promise<Link>
   // `link:delete` (+ `link:publish` pour un lien public). Suppression douce. Lève NotFound.
   delete(id: string): Promise<void>
-  // `link:delete`. Suppression douce de plusieurs liens **personnels de l'utilisateur**, résultat lien
-  // par lien : un lien de l'agence (public) est ignoré et rendu en `fail` avec sa raison, comme un
+  // `link:delete`. Suppression douce de plusieurs liens, résultat lien par lien : ses liens
+  // personnels ; ses propres liens de l'agence (avec `link:publish`) ; tous les liens de l'agence pour un
+  // rôle système. Tout autre lien de l'agence est ignoré et rendu en `fail` avec sa raison, comme un
   // identifiant inconnu ou invisible, sans faire échouer les autres. Ne lève que pour une entrée
   // invalide ou un accès refusé.
   deleteMany(dto: DeleteManyLinksDto): Promise<DeleteManyLinksResult>

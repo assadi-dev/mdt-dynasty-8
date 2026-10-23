@@ -87,6 +87,9 @@ export const LinkSchema = z.object({
   description: z.string(),
   url: z.string(),
   isPublic: z.boolean(),
+  // Le lien est de l'utilisateur connecté (sa fiche en est l'auteur). L'auteur lui-même n'est jamais exposé :
+  // la liste dit seulement « à moi » ou non, ce qui suffit à décider de ce qu'on peut cocher.
+  isMine: z.boolean(),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),
 })

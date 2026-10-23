@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull } from "drizzle-orm"
+import { and, eq, inArray, isNull, or } from "drizzle-orm"
 
 import { db } from "@/db"
 import { bookmarks } from "@/db/schemas"
@@ -30,19 +30,29 @@ export const LinksWriteRepositoriesImpl: ILinksWriteRepository = {
       .returning({ id: bookmarks.id })
     return rows.length > 0
   },
-  async deleteMany(ids, employeeId) {
+  async deleteMany(ids, { employeeId, ownPublic, anyPublic }) {
+    // Chaque ligne de la liste est une façon d'avoir le droit ; sans aucune, rien n'est écrit.
+    const allowed = [
+      employeeId !== null
+        ? and(
+            eq(bookmarks.isPublic, false),
+            eq(bookmarks.employeeId, employeeId)
+          )
+        : undefined,
+      employeeId !== null && ownPublic
+        ? and(
+            eq(bookmarks.isPublic, true),
+            eq(bookmarks.employeeId, employeeId)
+          )
+        : undefined,
+      anyPublic ? eq(bookmarks.isPublic, true) : undefined,
+    ].filter((condition) => condition !== undefined)
+    if (allowed.length === 0) return []
+
     const rows = await db
       .update(bookmarks)
       .set({ deletedAt: new Date() })
-      .where(
-        and(
-          inArray(bookmarks.id, ids),
-          // Jamais un lien public ni celui d'un autre : la garde est dans la requête.
-          eq(bookmarks.isPublic, false),
-          eq(bookmarks.employeeId, employeeId),
-          notDeleted
-        )
-      )
+      .where(and(inArray(bookmarks.id, ids), or(...allowed), notDeleted))
       .returning({ id: bookmarks.id })
     return rows.map((row) => row.id)
   },

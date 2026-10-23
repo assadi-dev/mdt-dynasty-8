@@ -18,5 +18,6 @@ export async function getLinkAbilities(): Promise<LinkAbilities> {
     canUpdate: can("link:update"),
     canDelete: can("link:delete"),
     canPublish: can("link:publish"),
+    isSystem: role?.kind === "system",
   }
 }

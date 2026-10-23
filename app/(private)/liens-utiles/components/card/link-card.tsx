@@ -43,8 +43,8 @@ const TONE = {
   },
 } as const
 
-// Le mode sélection de la page : `selectable` faux pour un lien de l'agence, qui ne se coche pas
-// (la sélection ne sert qu'à supprimer ses propres liens).
+// Le mode sélection de la page : `selectable` faux pour un lien de l'agence que l'utilisateur ne peut pas
+// supprimer avec la sélection (ni son auteur, ni Admin) : il reste affiché, atténué, sans case.
 export type LinkCardSelection = {
   selectable: boolean
   selected: boolean
@@ -59,7 +59,7 @@ export type LinkCardSelection = {
 // dans un lien. `onEdit` / `onDelete` absents : l'action n'est pas permise, et sans aucune action,
 // pas de menu.
 // En mode sélection (`selection`), le menu disparaît et un bouton `checkbox` couvre la carte : un lien
-// personnel se coche au lieu de s'ouvrir ; un lien de l'agence reste affiché, atténué, sans case ni lien.
+// qu'on peut supprimer se coche au lieu de s'ouvrir ; les autres restent affichés, atténués, sans case ni lien.
 export function LinkCard({
   link,
   index,

@@ -10,7 +10,7 @@ import { useModalController } from "@/hooks/use-modal-controller"
 import { useSelection } from "@/hooks/use-selection"
 
 import { LINK_PAGE_SIZES, useLinksList } from "../hooks/use-links-list"
-import { canManageLink } from "../services/links.utils"
+import { canManageLink, canSelectLink } from "../services/links.utils"
 import type { LinkAbilities } from "../types/link"
 import { LinkCard } from "./card/link-card"
 import { LinkCardGrid } from "./card/link-card-grid"
@@ -26,16 +26,17 @@ import { RemoveLinksAction } from "./selection-actions/remove-links-action"
 // confirmation de suppression), qu'elle ouvre par le `ModalProvider` de l'application. Le composant
 // `page.tsx` reste un Server Component : il ne fait que calculer `abilities`.
 // Un lien se modifie ou se supprime depuis le menu de sa carte. La sélection ne sert qu'à supprimer
-// plusieurs liens à la fois, et **seuls les liens personnels se cochent** : les liens de l'agence
-// sont ignorés, même par la direction.
+// plusieurs liens à la fois : les liens personnels se cochent, ceux de l'agence seulement par leur
+// auteur (`link:publish`) ou par un Admin (`canSelectLink`) ; les autres restent affichés, atténués.
 export function LinksPageClient({ abilities }: { abilities: LinkAbilities }) {
   const list = useLinksList()
   const modal = useModalController()
 
-  // La sélection ne porte que sur les liens personnels de la page affichée.
+  // La sélection ne porte que sur les liens de la page affichée que l'on peut supprimer ainsi : les
+  // liens personnels, et parmi ceux de l'agence les siens (ou tous, pour un Admin).
   const selectableLinks = useMemo(
-    () => list.links.filter((link) => !link.isPublic),
-    [list.links]
+    () => list.links.filter((link) => canSelectLink(link, abilities)),
+    [list.links, abilities]
   )
   const selection = useSelection(selectableLinks)
   const [selecting, setSelecting] = useState(false)
@@ -144,7 +145,7 @@ export function LinksPageClient({ abilities }: { abilities: LinkAbilities }) {
                 selection={
                   selecting
                     ? {
-                        selectable: !link.isPublic,
+                        selectable: canSelectLink(link, abilities),
                         selected: selection.isSelected(link.id),
                         onToggle: (target) => selection.toggle(target.id),
                       }

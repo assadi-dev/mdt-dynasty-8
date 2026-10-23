@@ -12,7 +12,7 @@ Dessinée le 23/10/2026 dans `maquette/pencil-new.pen`, sous les frames Employé
 | Navigateur intégré | `s13Zrq` | x 12520, y 45060 |
 | Navigateur intégré, site qui refuse l'affichage | `b9TDQr` | x 14080, y 45060 |
 | Navigateur intégré, adresse `http://` bloquée | `CjTnL` | x 15640, y 45060 |
-| Sélection active (liens personnels seulement) | `Op97C` | x 17200, y 44049 |
+| Sélection active (vue de la direction : liens personnels cochables) | `Op97C` | x 17200, y 44049 |
 | Note « Spec Liens utiles V4 » | `r8DB9s` | x 11880, y 44049 |
 
 ## Page
@@ -37,8 +37,10 @@ Dessinée le 23/10/2026 dans `maquette/pencil-new.pen`, sous les frames Employé
   (outline, `check-check`, « Tout désélectionner » une fois tout coché).
 - Les cartes **personnelles** portent une case de 18 px à gauche du médaillon ; cochée : case or, bordure
   `#C9A24B80`, fond `#C9A24B14`. Le menu « ⋮ » et « Ouvrir » disparaissent de toutes les cartes.
-- Les cartes **de l'agence** restent affichées, atténuées (opacité 0,5), sans case : elles sont ignorées par
-  la sélection et la suppression groupée.
+- Les cartes **de l'agence qu'on ne peut pas supprimer ainsi** restent affichées, atténuées (opacité 0,5),
+  sans case : celles d'un autre auteur pour la direction. Un lien de l'agence **dont on est l'auteur** a sa
+  case ; un **Admin** (rôle système) en a une sur tous (changement du 23/10/2026, la frame dessine la vue d'un
+  membre de la direction qui n'est l'auteur d'aucun lien de l'agence).
 - Barre flottante en bas : « 2 sélectionnés » avec une croix, et « Supprimer la sélection » en rouge (comme
   la sélection des clients, `VzbTt`).
 

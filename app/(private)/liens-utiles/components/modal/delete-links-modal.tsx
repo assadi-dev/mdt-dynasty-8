@@ -39,7 +39,9 @@ export function DeleteLinksModal({
       title={toDeleteTitle(links.length)}
       description={
         links.length > 1
-          ? LINK.dialog.deleteManyDescription
+          ? links.some((link) => link.isPublic)
+            ? LINK.dialog.deleteManyPublicDescription
+            : LINK.dialog.deleteManyDescription
           : first.isPublic
             ? LINK.dialog.deletePublicDescription
             : LINK.dialog.deleteDescription
@@ -51,8 +53,15 @@ export function DeleteLinksModal({
       <ul className="flex min-w-0 flex-col gap-1.5 rounded-md border border-lux-cream/12 bg-lux-surface-1 px-3.5 py-3 text-sm">
         {listed.map((link) => (
           <li key={link.id} className="flex min-w-0 flex-col gap-0.5">
-            <span className="truncate font-medium text-lux-text-soft">
-              {link.title}
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="truncate font-medium text-lux-text-soft">
+                {link.title}
+              </span>
+              {link.isPublic ? (
+                <span className="shrink-0 rounded-full bg-lux-gold/12 px-2 py-0.5 text-[10.5px] leading-[13px] font-semibold text-lux-gold">
+                  {LINK.scope.agency}
+                </span>
+              ) : null}
             </span>
             <span className="truncate font-mono text-xs text-lux-text-dim">
               {toDisplayUrl(link.url)}

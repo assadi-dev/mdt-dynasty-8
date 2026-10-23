@@ -18,7 +18,11 @@ import {
   type UpdateLinkDto,
 } from "./dto/schema"
 import { linksValidator } from "./dto/validator"
-import type { BookmarksSqlUpdate, FramePolicy } from "./entities/repository"
+import type {
+  BookmarksSqlUpdate,
+  FramePolicy,
+  LinksDeleteScope,
+} from "./entities/repository"
 import type { LinksServices } from "./entities/services"
 import { LinksReadRepositoriesImpl } from "./repositories/read"
 import { LinksWriteRepositoriesImpl } from "./repositories/write"
@@ -27,7 +31,7 @@ const LINK_NOT_FOUND = "Lien introuvable."
 const NO_EMPLOYEE =
   "Votre compte n'est lié à aucune fiche employé : vous ne pouvez pas ajouter de lien."
 const AGENCY_LINK_IGNORED =
-  "Un lien de l'agence ne se supprime pas avec la sélection."
+  "Un lien de l'agence ne se supprime avec la sélection que par son auteur ou un Admin."
 const PUBLISH: Permission = "link:publish"
 
 function unwrap<T>(result: z.ZodSafeParseResult<T>) {
@@ -53,13 +57,14 @@ async function findVisible(id: string, user: CurrentUser) {
   return row
 }
 
-function linkFactory(row: BookmarksSqlInfer): Link {
+function linkFactory(row: BookmarksSqlInfer, employeeId: string | null): Link {
   return {
     id: row.id,
     title: row.title,
     description: row.description ?? "",
     url: row.url,
     isPublic: row.isPublic,
+    isMine: employeeId !== null && row.employeeId === employeeId,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   }
@@ -76,9 +81,31 @@ function updateFactory({
   }
 }
 
-// Lien par lien : un id absent des liens supprimés est soit un lien de l'agence (ignoré, jamais
-// supprimé en masse), soit un lien qui n'existe pas ou n'est pas visible. Les deux listes gardent
-// l'ordre de la demande.
+// Ce que la suppression multiple peut toucher. Un lien personnel visible est toujours celui de
+// l'utilisateur. Un lien public (de l'agence) demande `link:publish` et : d'être l'auteur du lien, ou
+// d'avoir un rôle système (Admin), qui supprime ceux de tous. Les autres membres de la direction
+// gèrent les liens des autres un par un, depuis la carte.
+function deleteScopeFactory(user: CurrentUser): LinksDeleteScope {
+  const canPublish = RolesServicesImpl.hasPermission(
+    user.role?.permissions ?? [],
+    PUBLISH
+  )
+  return {
+    employeeId: user.employeeId,
+    ownPublic: canPublish,
+    anyPublic: canPublish && user.role?.kind === "system",
+  }
+}
+
+function isDeletable(row: BookmarksSqlInfer, scope: LinksDeleteScope) {
+  if (row.isPublic && scope.anyPublic) return true
+  const isOwn = scope.employeeId !== null && row.employeeId === scope.employeeId
+  return isOwn && (!row.isPublic || scope.ownPublic)
+}
+
+// Lien par lien : un id absent des liens supprimés est soit un lien de l'agence que l'utilisateur ne
+// peut pas supprimer ainsi (ignoré), soit un lien qui n'existe pas ou n'est pas visible. Les deux
+// listes gardent l'ordre de la demande.
 function manyResultFactory(
   ids: string[],
   deleted: Set<string>,
@@ -133,7 +160,7 @@ function frameStatusFactory(policy: FramePolicy, app: URL): LinkFrameStatus {
 export const LinksServicesImpl: LinksServices = {
   async getById(id) {
     const user = await AccountsServicesImpl.requirePermission("link:read")
-    return linkFactory(await findVisible(id, user))
+    return linkFactory(await findVisible(id, user), user.employeeId)
   },
 
   async collections(query = {}) {
@@ -143,7 +170,11 @@ export const LinksServicesImpl: LinksServices = {
       params,
       user.employeeId
     )
-    return toPaginated(rows.map(linkFactory), total, params)
+    return toPaginated(
+      rows.map((row) => linkFactory(row, user.employeeId)),
+      total,
+      params
+    )
   },
 
   async create(dto) {
@@ -157,7 +188,7 @@ export const LinksServicesImpl: LinksServices = {
       description: data.description || null,
       employeeId: user.employeeId,
     })
-    return linkFactory(row)
+    return linkFactory(row, user.employeeId)
   },
 
   async update(id, dto) {
@@ -170,7 +201,7 @@ export const LinksServicesImpl: LinksServices = {
       updateFactory(data)
     )
     if (!row) throw new NotFound(LINK_NOT_FOUND)
-    return linkFactory(row)
+    return linkFactory(row, user.employeeId)
   },
 
   async delete(id) {
@@ -189,11 +220,13 @@ export const LinksServicesImpl: LinksServices = {
       ids,
       user.employeeId
     )
-    // Un lien personnel visible est toujours le sien ; les liens de l'agence sont ignorés.
-    const own = visible.filter((row) => !row.isPublic).map((row) => row.id)
+    const scope = deleteScopeFactory(user)
+    const allowed = visible
+      .filter((row) => isDeletable(row, scope))
+      .map((row) => row.id)
     const deleted =
-      user.employeeId && own.length > 0
-        ? await LinksWriteRepositoriesImpl.deleteMany(own, user.employeeId)
+      allowed.length > 0
+        ? await LinksWriteRepositoriesImpl.deleteMany(allowed, scope)
         : []
     return manyResultFactory(
       ids,

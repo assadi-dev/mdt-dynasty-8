@@ -47,3 +47,15 @@ export function canManageLink(
     action === "update" ? abilities.canUpdate : abilities.canDelete
   return allowed && (!link.isPublic || abilities.canPublish)
 }
+
+// Un lien se coche pour la suppression multiple s'il est personnel (toujours le sien), ou si c'est un lien
+// de l'agence que l'utilisateur peut supprimer ainsi : avec `link:publish`, ceux dont il est l'auteur, et
+// tous pour un rôle système (Admin). Les autres membres de la direction suppriment les liens des
+// autres un par un, depuis le menu de la carte. L'API refuse vraiment (`deleteMany`).
+export function canSelectLink(
+  link: Pick<Link, "isPublic" | "isMine">,
+  abilities: LinkAbilities
+) {
+  if (!link.isPublic) return true
+  return abilities.canPublish && (abilities.isSystem || link.isMine)
+}

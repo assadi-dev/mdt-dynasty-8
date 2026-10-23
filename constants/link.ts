@@ -43,8 +43,9 @@ export const LINK = {
   card: {
     list: "Liens utiles",
     actionsFor: "Actions pour",
-    // Un lien de l'agence ne se coche pas : la sélection ne sert qu'à supprimer ses propres liens.
-    notSelectable: "Les liens de l'agence ne se sélectionnent pas",
+    // Un lien de l'agence ne se coche que par son auteur ou un Admin.
+    notSelectable:
+      "Seul l'auteur d'un lien de l'agence, ou un Admin, peut le sélectionner",
   },
   // Le menu de la barre d'outils : « Tous », puis les deux types (`scope`).
   filter: {
@@ -89,8 +90,9 @@ export const LINK = {
     deletePublicDescription:
       "Le lien est public : il disparaît de la liste de toute l'équipe.",
     deleteManyTitle: "Supprimer",
-    deleteManyDescription:
-      "Les liens disparaissent de votre liste. Seuls vos liens personnels sont concernés : les liens de l'agence ne sont jamais supprimés avec la sélection.",
+    deleteManyDescription: "Les liens disparaissent de votre liste.",
+    deleteManyPublicDescription:
+      "Les liens de l'agence de la sélection disparaissent aussi de la liste de toute l'équipe.",
     others: "autres",
   },
   // La page du navigateur intégré (`/liens-utiles/[id]`).

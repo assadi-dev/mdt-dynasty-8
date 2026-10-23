@@ -15,15 +15,26 @@ trame : `maquette/decisions/bo-liens-utiles.md`
   liens personnels d'un autre.
 - **Filtre par type** : un menu « Tous / Agence / Personnel » dans la barre d'outils, dans l'URL
   (`?isPublic=true|false`, absent = tous) ; côté API, le filtre `isPublic` de la liste.
-- **Sélection multiple** (demande du 23/10/2026) : « Sélectionner » (visible avec `link:delete`) passe les
-  cartes en cases à cocher, « Tout sélectionner » coche **les liens personnels de la page affichée**, et la
-  barre flottante propose « Supprimer la sélection » (confirmation, une seule fenêtre). **Les liens de
-  l'agence sont ignorés**, même par la direction : ils restent affichés, atténués, sans case. Côté API,
-  `DELETE /api/v1/links { ids }` rend `{ success, fail }` : un lien de l'agence glissé dans la liste n'est
-  jamais supprimé (il est en `fail`, « Un lien de l'agence ne se supprime pas avec la sélection. ») ; la
-  requête SQL elle-même ne touche que les liens personnels de l'employé (`isPublic = false` et
-  `employeeId`). Supprimer un lien de l'agence se fait un par un, depuis le menu de sa carte, avec
-  `link:publish`.
+- **Sélection multiple** (demande du 23/10/2026, élargie le même jour) : « Sélectionner » (visible avec
+  `link:delete`) passe les cartes en cases à cocher, « Tout sélectionner » coche **ce que l'on peut supprimer
+  ainsi dans la page affichée**, et la barre flottante propose « Supprimer la sélection » (confirmation, une
+  seule fenêtre). Ce qui se coche (`canSelectLink`, côté page ; `deleteScopeFactory`, côté service) :
+  - **ses liens personnels**, toujours ;
+  - **un lien de l'agence dont on est l'auteur**, avec `link:publish` (un auteur qui a perdu ce droit ne
+    peut plus le supprimer, comme pour la suppression unitaire) ;
+  - **tous les liens de l'agence pour un rôle de type `system` (Admin)**, avec `link:publish` (il l'a
+    d'office), qu'il en soit l'auteur ou non.
+  Les autres liens de l'agence (ceux d'un autre auteur, pour un Patron par exemple) restent affichés,
+  atténués, sans case : il les supprime un par un, depuis le menu de leur carte. Côté API,
+  `DELETE /api/v1/links { ids }` rend `{ success, fail }` : un lien hors de cette portée glissé dans la
+  liste n'est jamais supprimé (il est en `fail`, « Un lien de l'agence ne se supprime avec la sélection
+  que par son auteur ou un Admin. »). La requête SQL elle-même ne touche que ce que la portée permet
+  (`LinksDeleteScope` : `employeeId`, `ownPublic`, `anyPublic`), même si le service se trompait. La
+  confirmation signale les liens de l'agence de la sélection (étiquette « Agence », « disparaissent aussi de
+  la liste de toute l'équipe »).
+- **`isMine`** : chaque lien porte un booléen « c'est le mien » (la fiche de l'utilisateur en est l'auteur).
+  L'auteur lui-même n'est jamais envoyé au navigateur : la page n'a besoin que de savoir quoi cocher.
+  `LinkAbilities.isSystem` (rôle `system`) vient du serveur, comme `canPublish`.
 - **Ordre** : liens publics d'abord, puis par titre de A à Z dans chaque groupe (choix de la page, l'API
   accepte aussi `createdAt` et `updatedAt`) ; 15 liens par page (15, 30 ou 60), le pied de liste n'apparaît
   qu'au-delà d'une page.

@@ -30,6 +30,7 @@ const link: Link = {
   description: "Vente, location, remise des clés : les étapes",
   url: "https://docs.dynasty8.fr/procedures",
   isPublic: true,
+  isMine: false,
   createdAt: date,
   updatedAt: date,
 }
