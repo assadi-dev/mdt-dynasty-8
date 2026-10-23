@@ -34,8 +34,7 @@ const query = () =>
 
 const scope = (fields: Partial<LinksDeleteScope> = {}): LinksDeleteScope => ({
   employeeId: "employee-id",
-  ownPublic: false,
-  anyPublic: false,
+  publicLinks: false,
   ...fields,
 })
 
@@ -59,43 +58,33 @@ describe("deleteMany — la requête ne touche que ce que la portée permet", ()
     expect(params).not.toContain(true)
   })
 
-  test("avec ownPublic : ses propres liens publics en plus", async () => {
+  test("avec la permission de publier : les liens publics en plus, de n'importe quel auteur", async () => {
     await LinksWriteRepositoriesImpl.deleteMany(
       ["a"],
-      scope({ ownPublic: true })
+      scope({ publicLinks: true })
     )
 
     const { sql, params } = query()
     expect(params).toEqual(expect.arrayContaining([true, false]))
-    expect(sql.match(/"bookmarks"."employee_id" = \$/g)).toHaveLength(2)
+    // Les liens personnels restent ceux de l'employé ; la branche « public » n'a pas de condition d'auteur.
+    expect(sql.match(/"bookmarks"."employee_id" = \$/g)).toHaveLength(1)
+    expect(sql.match(/"bookmarks"."is_public" = \$/g)).toHaveLength(2)
   })
 
-  test("avec anyPublic : tous les liens publics, sans condition d'auteur", async () => {
-    await LinksWriteRepositoriesImpl.deleteMany(
-      ["a"],
-      scope({ ownPublic: true, anyPublic: true })
-    )
-
-    const { sql } = query()
-    // Les deux branches « à moi » plus une branche « public » sans auteur.
-    expect(sql.match(/"bookmarks"."employee_id" = \$/g)).toHaveLength(2)
-    expect(sql.match(/"bookmarks"."is_public" = \$/g)).toHaveLength(3)
-  })
-
-  test("sans fiche employé : aucune branche « à moi » ; sans anyPublic, aucune requête", async () => {
+  test("sans fiche employé et sans droit de publier : aucune requête", async () => {
     const deleted = await LinksWriteRepositoriesImpl.deleteMany(
       ["a"],
-      scope({ employeeId: null, ownPublic: true })
+      scope({ employeeId: null })
     )
 
     expect(deleted).toEqual([])
     expect(captured.where).toBeUndefined()
   })
 
-  test("sans fiche employé, un Admin ne touche que les liens publics", async () => {
+  test("sans fiche employé, avec le droit de publier : seulement les liens publics", async () => {
     await LinksWriteRepositoriesImpl.deleteMany(
       ["a"],
-      scope({ employeeId: null, anyPublic: true })
+      scope({ employeeId: null, publicLinks: true })
     )
 
     const { sql, params } = query()

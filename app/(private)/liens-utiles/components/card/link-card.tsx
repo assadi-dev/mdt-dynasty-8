@@ -44,7 +44,7 @@ const TONE = {
 } as const
 
 // Le mode sélection de la page : `selectable` faux pour un lien de l'agence que l'utilisateur ne peut pas
-// supprimer avec la sélection (ni son auteur, ni Admin) : il reste affiché, atténué, sans case.
+// supprimer (sans `link:publish`) : il reste affiché, atténué, sans case.
 export type LinkCardSelection = {
   selectable: boolean
   selected: boolean

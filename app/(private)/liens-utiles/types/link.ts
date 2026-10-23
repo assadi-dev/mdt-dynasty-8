@@ -11,7 +11,4 @@ export type LinkAbilities = {
   canUpdate: boolean
   canDelete: boolean
   canPublish: boolean
-  // Le rôle de l'utilisateur est le rôle système (Admin) : il peut cocher et supprimer tous les liens de
-  // l'agence avec la sélection, pas seulement les siens.
-  isSystem: boolean
 }

@@ -48,17 +48,13 @@ const EMPLOYEE: LinkAbilities = {
   canUpdate: true,
   canDelete: true,
   canPublish: false,
-  isSystem: false,
 }
 const DIRECTION: LinkAbilities = { ...EMPLOYEE, canPublish: true }
-// L'Admin : le rôle système a tout le catalogue, et supprime tous les liens de l'agence avec la sélection.
-const SYSTEM: LinkAbilities = { ...DIRECTION, isSystem: true }
 const READ_ONLY: LinkAbilities = {
   canCreate: false,
   canUpdate: false,
   canDelete: false,
   canPublish: false,
-  isSystem: false,
 }
 
 const date = new Date("2026-10-23T10:00:00Z")
@@ -68,7 +64,6 @@ const agency: Link = {
   description: "Vente, location, remise des clés : les étapes",
   url: "https://docs.dynasty8.fr/procedures",
   isPublic: true,
-  isMine: false,
   createdAt: date,
   updatedAt: date,
 }
@@ -78,7 +73,6 @@ const personal: Link = {
   description: "",
   url: "https://gtamap.xyz/",
   isPublic: false,
-  isMine: true,
   createdAt: date,
   updatedAt: date,
 }
@@ -90,13 +84,12 @@ const personal2: Link = {
   url: "https://discord.gg/dynasty8",
 }
 
-// Un lien de l'agence dont l'utilisateur est l'auteur.
-const myAgency: Link = {
+// Un deuxième lien de l'agence : l'auteur n'a pas d'importance.
+const otherAgency: Link = {
   ...agency,
   id: "my-agency-id",
   title: "Mon règlement interne",
   url: "https://docs.dynasty8.fr/reglement",
-  isMine: true,
 }
 
 const page = (items: Link[], pageCount = 1) => ({
@@ -702,7 +695,8 @@ describe("sélection multiple", () => {
     api.list.mockResolvedValue(page([agency, personal, personal2]))
   })
 
-  async function startSelecting(abilities: LinkAbilities = DIRECTION) {
+  // Par défaut un employé : sans `link:publish`, seuls ses liens personnels se cochent.
+  async function startSelecting(abilities: LinkAbilities = EMPLOYEE) {
     renderPage(abilities)
     await screen.findByText(agency.title)
     click(screen.getByRole("button", { name: "Sélectionner" }))
@@ -740,8 +734,8 @@ describe("sélection multiple", () => {
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument()
   })
 
-  test("la direction : une case sur ses liens personnels, pas sur les liens de l'agence des autres, qui sont atténués, sans case ni lien", async () => {
-    await startSelecting(DIRECTION)
+  test("sans link:publish : une case sur les liens personnels seulement ; les liens de l'agence sont atténués, sans case ni lien", async () => {
+    await startSelecting(EMPLOYEE)
 
     const boxes = screen.getAllByRole("checkbox")
     expect(boxes.map((box) => box.getAttribute("aria-label"))).toEqual([
@@ -753,7 +747,7 @@ describe("sélection multiple", () => {
     ).not.toBeInTheDocument()
     expect(card(agency.title)).toHaveAttribute(
       "title",
-      "Seul l'auteur d'un lien de l'agence, ou un Admin, peut le sélectionner"
+      "Sélectionner un lien de l'agence demande la permission de publier"
     )
     // La carte ne mène plus au navigateur intégré, et le menu « ⋮ » disparaît.
     expect(screen.queryByRole("link")).not.toBeInTheDocument()
@@ -761,9 +755,11 @@ describe("sélection multiple", () => {
     expect(actionsButton(personal.title)).not.toBeInTheDocument()
   })
 
-  describe("liens de l'agence", () => {
+  describe("liens de l'agence, avec link:publish", () => {
     beforeEach(() => {
-      api.list.mockResolvedValue(page([agency, myAgency, personal, personal2]))
+      api.list.mockResolvedValue(
+        page([agency, otherAgency, personal, personal2])
+      )
     })
 
     const labels = () =>
@@ -771,20 +767,19 @@ describe("sélection multiple", () => {
         .getAllByRole("checkbox")
         .map((box) => box.getAttribute("aria-label"))
 
-    test("leur auteur, avec link:publish, peut cocher les siens, pas ceux des autres", async () => {
+    test("tous les liens de l'agence se cochent, quel qu'en soit l'auteur", async () => {
       await startSelecting(DIRECTION)
 
       expect(labels()).toEqual([
-        `Sélectionner ${myAgency.title}`,
+        `Sélectionner ${agency.title}`,
+        `Sélectionner ${otherAgency.title}`,
         `Sélectionner ${personal.title}`,
         `Sélectionner ${personal2.title}`,
       ])
-      expect(
-        within(card(agency.title)).queryByRole("checkbox")
-      ).not.toBeInTheDocument()
+      expect(screen.queryByRole("link")).not.toBeInTheDocument()
     })
 
-    test("l'auteur d'un lien de l'agence qui ne peut plus publier ne le coche pas", async () => {
+    test("sans link:publish, même l'auteur d'un lien de l'agence ne le coche pas", async () => {
       await startSelecting(EMPLOYEE)
 
       expect(labels()).toEqual([
@@ -793,29 +788,8 @@ describe("sélection multiple", () => {
       ])
     })
 
-    test("un Admin (rôle système) coche tous les liens de l'agence, les siens ou non", async () => {
-      await startSelecting(SYSTEM)
-
-      expect(labels()).toEqual([
-        `Sélectionner ${agency.title}`,
-        `Sélectionner ${myAgency.title}`,
-        `Sélectionner ${personal.title}`,
-        `Sélectionner ${personal2.title}`,
-      ])
-    })
-
-    test("« Tout sélectionner » coche ce que l'on peut supprimer : pour la direction, ses liens", async () => {
+    test("« Tout sélectionner » coche aussi les liens de l'agence", async () => {
       await startSelecting(DIRECTION)
-
-      click(screen.getByRole("button", { name: "Tout sélectionner" }))
-
-      expect(
-        within(await screen.findByRole("toolbar")).getByText(/3\s+sélectionnés/)
-      ).toBeInTheDocument()
-    })
-
-    test("« Tout sélectionner » : pour un Admin, tous les liens de la page", async () => {
-      await startSelecting(SYSTEM)
 
       click(screen.getByRole("button", { name: "Tout sélectionner" }))
 
@@ -829,7 +803,7 @@ describe("sélection multiple", () => {
         success: [agency.id, personal.id],
         fail: [],
       })
-      await startSelecting(SYSTEM)
+      await startSelecting(DIRECTION)
       click(
         screen.getByRole("checkbox", { name: `Sélectionner ${agency.title}` })
       )
@@ -857,7 +831,7 @@ describe("sélection multiple", () => {
     })
 
     test("des liens personnels seulement : la confirmation ne parle pas de l'équipe", async () => {
-      await startSelecting(SYSTEM)
+      await startSelecting(DIRECTION)
       click(
         screen.getByRole("checkbox", { name: `Sélectionner ${personal.title}` })
       )
@@ -895,7 +869,7 @@ describe("sélection multiple", () => {
     ).toBeInTheDocument()
   })
 
-  test("« Tout sélectionner » ne coche que ce que l'on peut supprimer : ici, les liens personnels", async () => {
+  test("« Tout sélectionner » ne coche que ce que l'on peut supprimer : sans link:publish, les liens personnels", async () => {
     await startSelecting()
 
     click(screen.getByRole("button", { name: "Tout sélectionner" }))

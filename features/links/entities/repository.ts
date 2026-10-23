@@ -39,14 +39,11 @@ export interface ILinksReadRepository {
 }
 
 // Ce que la suppression multiple a le droit de toucher, décidé par le service :
-//  - les liens personnels de `employeeId` (toujours) ;
-//  - ses propres liens publics, si `ownPublic` ;
-//  - tous les liens publics, si `anyPublic` (le rôle système).
-// `employeeId` nul (compte sans fiche) : aucun lien à soi.
+//  - les liens personnels de `employeeId` (toujours ; nul pour un compte sans fiche : aucun lien à soi) ;
+//  - tous les liens publics, si `publicLinks` (la permission de publier).
 export type LinksDeleteScope = {
   employeeId: string | null
-  ownPublic: boolean
-  anyPublic: boolean
+  publicLinks: boolean
 }
 
 export interface ILinksWriteRepository {

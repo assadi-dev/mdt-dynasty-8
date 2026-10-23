@@ -43,9 +43,9 @@ export const LINK = {
   card: {
     list: "Liens utiles",
     actionsFor: "Actions pour",
-    // Un lien de l'agence ne se coche que par son auteur ou un Admin.
+    // Un lien de l'agence ne se coche qu'avec la permission de publier.
     notSelectable:
-      "Seul l'auteur d'un lien de l'agence, ou un Admin, peut le sélectionner",
+      "Sélectionner un lien de l'agence demande la permission de publier",
   },
   // Le menu de la barre d'outils : « Tous », puis les deux types (`scope`).
   filter: {

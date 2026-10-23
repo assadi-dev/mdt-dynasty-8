@@ -16,17 +16,14 @@ const NONE: LinkAbilities = {
   canUpdate: false,
   canDelete: false,
   canPublish: false,
-  isSystem: false,
 }
 const EMPLOYEE: LinkAbilities = {
   canCreate: true,
   canUpdate: true,
   canDelete: true,
   canPublish: false,
-  isSystem: false,
 }
 const DIRECTION: LinkAbilities = { ...EMPLOYEE, canPublish: true }
-const SYSTEM: LinkAbilities = { ...DIRECTION, isSystem: true }
 
 describe("toDisplayUrl", () => {
   test("retire le protocole et la barre finale", () => {
@@ -113,31 +110,26 @@ describe("canManageLink", () => {
 })
 
 describe("canSelectLink", () => {
-  const personal = { isPublic: false, isMine: true }
-  const mine = { isPublic: true, isMine: true }
-  const others = { isPublic: true, isMine: false }
+  const personal = { isPublic: false }
+  const agency = { isPublic: true }
 
   test("un lien personnel se coche toujours", () => {
     expect(canSelectLink(personal, EMPLOYEE)).toBe(true)
     expect(canSelectLink(personal, DIRECTION)).toBe(true)
   })
 
-  test("un lien de l'agence : son auteur le coche, avec link:publish", () => {
-    expect(canSelectLink(mine, DIRECTION)).toBe(true)
-    expect(canSelectLink(mine, EMPLOYEE)).toBe(false)
+  test("un lien de l'agence se coche avec la permission de publier, quel qu'en soit l'auteur", () => {
+    expect(canSelectLink(agency, DIRECTION)).toBe(true)
+    expect(canSelectLink(agency, EMPLOYEE)).toBe(false)
   })
 
-  test("un lien de l'agence d'un autre : la direction ne le coche pas", () => {
-    expect(canSelectLink(others, DIRECTION)).toBe(false)
-    expect(canSelectLink(others, EMPLOYEE)).toBe(false)
-  })
-
-  test("un Admin (rôle système) coche tous les liens de l'agence", () => {
-    expect(canSelectLink(others, SYSTEM)).toBe(true)
-    expect(canSelectLink(mine, SYSTEM)).toBe(true)
-  })
-
-  test("« système » sans link:publish ne suffit pas", () => {
-    expect(canSelectLink(others, { ...SYSTEM, canPublish: false })).toBe(false)
+  test("même règle que « Supprimer » dans le menu de la carte", () => {
+    for (const abilities of [EMPLOYEE, DIRECTION]) {
+      for (const link of [personal, agency]) {
+        expect(canSelectLink(link, abilities)).toBe(
+          canManageLink(link, abilities, "delete")
+        )
+      }
+    }
   })
 })

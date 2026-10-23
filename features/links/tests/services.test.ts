@@ -50,8 +50,7 @@ const DIRECTION: Permission[] = [...EMPLOYEE, "link:publish"]
 
 const userWith = (
   permissions: Permission[],
-  employeeId: string | null = "employee-id",
-  kind: "default" | "system" = "default"
+  employeeId: string | null = "employee-id"
 ): CurrentUser => ({
   id: "user-id",
   name: "Marc Dupont",
@@ -61,7 +60,7 @@ const userWith = (
     id: "role-id",
     name: "Employé",
     level: 2,
-    kind,
+    kind: "default",
     permissions,
   },
 })
@@ -255,27 +254,14 @@ describe("delete", () => {
 
 describe("deleteMany", () => {
   const personalRow = (id: string) => row({ id, isPublic: false })
-  // Un lien de l'agence, de l'utilisateur (`mine`) ou d'une autre fiche.
-  const agencyRow = (id: string, mine = false) =>
-    row({
-      id,
-      isPublic: true,
-      employeeId: mine ? "employee-id" : "other-employee-id",
-    })
+  // Un lien de l'agence : l'auteur n'y change rien.
+  const agencyRow = (id: string, employeeId = "other-employee-id") =>
+    row({ id, isPublic: true, employeeId })
   const AGENCY_REASON =
-    "Un lien de l'agence ne se supprime avec la sélection que par son auteur ou un Admin."
-
-  const signInAs = (
-    permissions: Permission[],
-    kind: "default" | "system" = "default",
-    employeeId: string | null = "employee-id"
-  ) =>
-    accounts.requirePermission.mockResolvedValue(
-      userWith(permissions, employeeId, kind)
-    )
+    "Supprimer un lien de l'agence demande la permission de publier."
 
   test("un employé supprime ses liens personnels, avec sa fiche pour seule portée", async () => {
-    signInAs(EMPLOYEE)
+    signIn(EMPLOYEE)
     read.findVisibleByIds.mockResolvedValue([
       personalRow("a"),
       personalRow("b"),
@@ -291,52 +277,16 @@ describe("deleteMany", () => {
     )
     expect(write.deleteMany).toHaveBeenCalledWith(["a", "b"], {
       employeeId: "employee-id",
-      ownPublic: false,
-      anyPublic: false,
+      publicLinks: false,
     })
     expect(result).toEqual({ success: ["a", "b"], fail: [] })
   })
 
-  test("la direction supprime ses propres liens de l'agence, pas ceux des autres", async () => {
-    signInAs(DIRECTION)
-    read.findVisibleByIds.mockResolvedValue([
-      agencyRow("mine", true),
-      agencyRow("others"),
-      personalRow("own"),
-    ])
-    write.deleteMany.mockResolvedValue(["mine", "own"])
-
-    const result = await LinksServicesImpl.deleteMany({
-      ids: ["mine", "others", "own"],
-    })
-
-    expect(write.deleteMany).toHaveBeenCalledWith(["mine", "own"], {
-      employeeId: "employee-id",
-      ownPublic: true,
-      anyPublic: false,
-    })
-    expect(result.success).toEqual(["mine", "own"])
-    expect(result.fail).toEqual([{ id: "others", reason: AGENCY_REASON }])
-  })
-
-  test("l'auteur d'un lien de l'agence sans link:publish ne le supprime pas ainsi", async () => {
-    signInAs(EMPLOYEE)
-    read.findVisibleByIds.mockResolvedValue([agencyRow("mine", true)])
-
-    const result = await LinksServicesImpl.deleteMany({ ids: ["mine"] })
-
-    expect(write.deleteMany).not.toHaveBeenCalled()
-    expect(result).toEqual({
-      success: [],
-      fail: [{ id: "mine", reason: AGENCY_REASON }],
-    })
-  })
-
-  test("un Admin (rôle système) supprime tous les liens de l'agence, les siens ou non", async () => {
-    signInAs(DIRECTION, "system")
+  test("avec link:publish, les liens de l'agence se suppriment aussi, quel qu'en soit l'auteur", async () => {
+    signIn(DIRECTION)
     read.findVisibleByIds.mockResolvedValue([
       agencyRow("others"),
-      agencyRow("mine", true),
+      agencyRow("mine", "employee-id"),
       personalRow("own"),
     ])
     write.deleteMany.mockResolvedValue(["others", "mine", "own"])
@@ -347,24 +297,44 @@ describe("deleteMany", () => {
 
     expect(write.deleteMany).toHaveBeenCalledWith(["others", "mine", "own"], {
       employeeId: "employee-id",
-      ownPublic: true,
-      anyPublic: true,
+      publicLinks: true,
     })
     expect(result).toEqual({ success: ["others", "mine", "own"], fail: [] })
   })
 
-  test("le rôle système sans link:publish n'étend pas sa portée aux liens des autres", async () => {
-    signInAs(EMPLOYEE, "system")
-    read.findVisibleByIds.mockResolvedValue([agencyRow("others")])
+  test("sans link:publish, un lien de l'agence est ignoré, même s'il en est l'auteur", async () => {
+    signIn(EMPLOYEE)
+    read.findVisibleByIds.mockResolvedValue([
+      agencyRow("mine", "employee-id"),
+      personalRow("own"),
+    ])
+    write.deleteMany.mockResolvedValue(["own"])
 
-    const result = await LinksServicesImpl.deleteMany({ ids: ["others"] })
+    const result = await LinksServicesImpl.deleteMany({ ids: ["mine", "own"] })
 
-    expect(write.deleteMany).not.toHaveBeenCalled()
-    expect(result.fail).toEqual([{ id: "others", reason: AGENCY_REASON }])
+    expect(write.deleteMany).toHaveBeenCalledWith(["own"], {
+      employeeId: "employee-id",
+      publicLinks: false,
+    })
+    expect(result.success).toEqual(["own"])
+    expect(result.fail).toEqual([{ id: "mine", reason: AGENCY_REASON }])
   })
 
-  test("un Admin sans fiche employé supprime les liens de l'agence, mais n'a aucun lien à lui", async () => {
-    signInAs(DIRECTION, "system", null)
+  test("des liens de l'agence seulement, sans link:publish : rien n'est écrit", async () => {
+    signIn(EMPLOYEE)
+    read.findVisibleByIds.mockResolvedValue([agencyRow("a")])
+
+    const result = await LinksServicesImpl.deleteMany({ ids: ["a"] })
+
+    expect(write.deleteMany).not.toHaveBeenCalled()
+    expect(result).toEqual({
+      success: [],
+      fail: [{ id: "a", reason: AGENCY_REASON }],
+    })
+  })
+
+  test("un compte sans fiche employé, avec link:publish, supprime les liens de l'agence seulement", async () => {
+    accounts.requirePermission.mockResolvedValue(userWith(DIRECTION, null))
     read.findVisibleByIds.mockResolvedValue([agencyRow("others")])
     write.deleteMany.mockResolvedValue(["others"])
 
@@ -373,14 +343,24 @@ describe("deleteMany", () => {
     expect(read.findVisibleByIds).toHaveBeenCalledWith(["others"], null)
     expect(write.deleteMany).toHaveBeenCalledWith(["others"], {
       employeeId: null,
-      ownPublic: true,
-      anyPublic: true,
+      publicLinks: true,
     })
     expect(result.success).toEqual(["others"])
   })
 
+  test("un compte sans fiche employé et sans link:publish ne supprime rien", async () => {
+    accounts.requirePermission.mockResolvedValue(userWith(EMPLOYEE, null))
+    read.findVisibleByIds.mockResolvedValue([agencyRow("others")])
+
+    const result = await LinksServicesImpl.deleteMany({ ids: ["a", "others"] })
+
+    expect(write.deleteMany).not.toHaveBeenCalled()
+    expect(result.success).toEqual([])
+    expect(result.fail).toHaveLength(2)
+  })
+
   test("un id inconnu ou invisible (lien d'un autre) est introuvable, sans gêner les autres", async () => {
-    signInAs(EMPLOYEE)
+    signIn(EMPLOYEE)
     read.findVisibleByIds.mockResolvedValue([personalRow("own")])
     write.deleteMany.mockResolvedValue(["own"])
 
@@ -396,7 +376,7 @@ describe("deleteMany", () => {
   })
 
   test("un lien supprimé entre-temps par un autre appel est un échec, pas une erreur", async () => {
-    signInAs(EMPLOYEE)
+    signIn(EMPLOYEE)
     read.findVisibleByIds.mockResolvedValue([personalRow("a")])
     write.deleteMany.mockResolvedValue([])
 
@@ -406,17 +386,6 @@ describe("deleteMany", () => {
       success: [],
       fail: [{ id: "a", reason: "Lien introuvable." }],
     })
-  })
-
-  test("un compte sans fiche employé, sans rôle système, ne supprime rien", async () => {
-    signInAs(EMPLOYEE, "default", null)
-    read.findVisibleByIds.mockResolvedValue([agencyRow("others")])
-
-    const result = await LinksServicesImpl.deleteMany({ ids: ["a", "others"] })
-
-    expect(write.deleteMany).not.toHaveBeenCalled()
-    expect(result.success).toEqual([])
-    expect(result.fail).toHaveLength(2)
   })
 
   test("sans link:delete : refusé avant toute lecture", async () => {
@@ -430,45 +399,10 @@ describe("deleteMany", () => {
   })
 
   test("une sélection vide est invalide", async () => {
-    signInAs(EMPLOYEE)
+    signIn(EMPLOYEE)
     await expect(
       LinksServicesImpl.deleteMany({ ids: [] })
     ).rejects.toBeInstanceOf(ValidationError)
-  })
-})
-
-describe("isMine", () => {
-  test("un lien dont la fiche de l'utilisateur est l'auteur est « à moi » ; l'auteur n'est jamais exposé", async () => {
-    signIn(DIRECTION)
-    read.findPage.mockResolvedValue({
-      rows: [
-        row({ id: "mine", isPublic: true, employeeId: "employee-id" }),
-        row({ id: "others", isPublic: true, employeeId: "other-employee-id" }),
-        row({ id: "orphan", isPublic: true, employeeId: null }),
-      ],
-      total: 3,
-    })
-
-    const { items } = await LinksServicesImpl.collections()
-
-    expect(items.map(({ id, isMine }) => [id, isMine])).toEqual([
-      ["mine", true],
-      ["others", false],
-      ["orphan", false],
-    ])
-    for (const item of items) expect(item).not.toHaveProperty("employeeId")
-  })
-
-  test("un compte sans fiche n'a aucun lien à lui", async () => {
-    accounts.requirePermission.mockResolvedValue(userWith(DIRECTION, null))
-    read.findPage.mockResolvedValue({
-      rows: [row({ id: "orphan", isPublic: true, employeeId: null })],
-      total: 1,
-    })
-
-    const { items } = await LinksServicesImpl.collections()
-
-    expect(items[0].isMine).toBe(false)
   })
 })
 

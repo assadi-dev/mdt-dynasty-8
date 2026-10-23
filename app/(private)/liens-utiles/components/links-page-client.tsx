@@ -26,14 +26,14 @@ import { RemoveLinksAction } from "./selection-actions/remove-links-action"
 // confirmation de suppression), qu'elle ouvre par le `ModalProvider` de l'application. Le composant
 // `page.tsx` reste un Server Component : il ne fait que calculer `abilities`.
 // Un lien se modifie ou se supprime depuis le menu de sa carte. La sélection ne sert qu'à supprimer
-// plusieurs liens à la fois : les liens personnels se cochent, ceux de l'agence seulement par leur
-// auteur (`link:publish`) ou par un Admin (`canSelectLink`) ; les autres restent affichés, atténués.
+// plusieurs liens à la fois : les liens personnels se cochent, ceux de l'agence avec `link:publish`
+// (`canSelectLink`) ; sans ce droit, ils restent affichés, atténués.
 export function LinksPageClient({ abilities }: { abilities: LinkAbilities }) {
   const list = useLinksList()
   const modal = useModalController()
 
-  // La sélection ne porte que sur les liens de la page affichée que l'on peut supprimer ainsi : les
-  // liens personnels, et parmi ceux de l'agence les siens (ou tous, pour un Admin).
+  // La sélection ne porte que sur les liens de la page affichée que l'on peut supprimer : les liens
+  // personnels, et ceux de l'agence avec `link:publish`.
   const selectableLinks = useMemo(
     () => list.links.filter((link) => canSelectLink(link, abilities)),
     [list.links, abilities]

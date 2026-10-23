@@ -30,7 +30,7 @@ export const LinksWriteRepositoriesImpl: ILinksWriteRepository = {
       .returning({ id: bookmarks.id })
     return rows.length > 0
   },
-  async deleteMany(ids, { employeeId, ownPublic, anyPublic }) {
+  async deleteMany(ids, { employeeId, publicLinks }) {
     // Chaque ligne de la liste est une façon d'avoir le droit ; sans aucune, rien n'est écrit.
     const allowed = [
       employeeId !== null
@@ -39,13 +39,7 @@ export const LinksWriteRepositoriesImpl: ILinksWriteRepository = {
             eq(bookmarks.employeeId, employeeId)
           )
         : undefined,
-      employeeId !== null && ownPublic
-        ? and(
-            eq(bookmarks.isPublic, true),
-            eq(bookmarks.employeeId, employeeId)
-          )
-        : undefined,
-      anyPublic ? eq(bookmarks.isPublic, true) : undefined,
+      publicLinks ? eq(bookmarks.isPublic, true) : undefined,
     ].filter((condition) => condition !== undefined)
     if (allowed.length === 0) return []
 
