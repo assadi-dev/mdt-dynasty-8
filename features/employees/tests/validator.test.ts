@@ -292,6 +292,57 @@ describe("validateList", () => {
   })
 })
 
+describe("validateTeamList (trombinoscope)", () => {
+  test("sans paramètre : par rang croissant (le plus haut d'abord), première page, 25 membres", () => {
+    expect(employeesValidator.validateTeamList({}).data).toEqual({
+      page: 1,
+      pageSize: 25,
+      search: "",
+      orderBy: "rank",
+      orderDirection: "asc",
+    })
+  })
+
+  test("accepte les nombres en texte (query string) et retire les espaces de la recherche", () => {
+    expect(
+      employeesValidator.validateTeamList({
+        page: "2",
+        pageSize: "15",
+        search: "  Weston ",
+        orderDirection: "desc",
+      }).data
+    ).toEqual({
+      page: 2,
+      pageSize: 15,
+      search: "Weston",
+      orderBy: "rank",
+      orderDirection: "desc",
+    })
+  })
+
+  test("refuse un tri hors de la liste fermée, une page nulle et une taille démesurée", () => {
+    for (const query of [
+      { orderBy: "iban" },
+      { orderBy: "lastName" },
+      { page: 0 },
+      { page: "abc" },
+      { pageSize: 1000 },
+    ]) {
+      expect(employeesValidator.validateTeamList(query).success).toBe(false)
+    }
+  })
+
+  test("ignore un filtre de la liste des employés : le trombinoscope n'en a pas", () => {
+    const result = employeesValidator.validateTeamList({
+      status: "suspended",
+      roleIds: "a,b",
+    })
+    expect(result.success).toBe(true)
+    expect(result.data).not.toHaveProperty("status")
+    expect(result.data).not.toHaveProperty("roleIds")
+  })
+})
+
 describe("validateChangeRole et validateUpdatePhoto", () => {
   test("le grade est obligatoire", () => {
     expect(

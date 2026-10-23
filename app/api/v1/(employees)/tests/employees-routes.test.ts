@@ -22,6 +22,7 @@ import { POST as POST_LIFT } from "../employee/[id]/lift/route"
 import { POST as POST_ROLE } from "../employee/[id]/role/route"
 import { POST as POST_SUSPEND } from "../employee/[id]/suspend/route"
 import { GET as GET_GRADES } from "../employees/grades/route"
+import { GET as GET_TEAM } from "../employees/team/route"
 import { DELETE, GET } from "../employees/route"
 import { POST as POST_LIFT_MANY } from "../employees/lift/route"
 import { POST as POST_SUSPEND_MANY } from "../employees/suspend/route"
@@ -30,6 +31,7 @@ vi.mock("@/features/employees/services", () => ({
   EmployeesServicesImpl: {
     getById: vi.fn(),
     collections: vi.fn(),
+    team: vi.fn(),
     grades: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
@@ -142,6 +144,58 @@ describe("GET /employees", () => {
       new ValidationError(z.number().safeParse("x").error!)
     )
     expect((await GET(request("employees?orderBy=iban"))).status).toBe(400)
+  })
+})
+
+describe("GET /employees/team", () => {
+  test("passe la query string au service, en texte, et renvoie la page", async () => {
+    employees.team.mockResolvedValue({
+      items: [{ id: "employee-id", firstName: "Dominic" }],
+      total: 1,
+      page: 2,
+      pageSize: 15,
+      pageCount: 1,
+    } as never)
+
+    const response = await GET_TEAM(
+      request(
+        "employees/team?page=2&pageSize=15&search=weston&orderBy=rank&orderDirection=asc"
+      )
+    )
+
+    expect(employees.team).toHaveBeenCalledWith({
+      page: "2",
+      pageSize: "15",
+      search: "weston",
+      orderBy: "rank",
+      orderDirection: "asc",
+    })
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({
+      total: 1,
+      page: 2,
+      items: [{ id: "employee-id" }],
+    })
+  })
+
+  test("sans query string : appel sans paramètre", async () => {
+    employees.team.mockResolvedValue({} as never)
+    await GET_TEAM(request("employees/team"))
+    expect(employees.team).toHaveBeenCalledWith({})
+  })
+
+  test("sans session : 401", async () => {
+    employees.team.mockRejectedValue(new UnauthenticatedError())
+    expect((await GET_TEAM(request("employees/team"))).status).toBe(401)
+  })
+
+  test("un paramètre invalide refusé par le service répond 400", async () => {
+    employees.team.mockRejectedValue(
+      new ValidationError(z.number().safeParse("x").error!)
+    )
+    expect(
+      (await GET_TEAM(request("employees/team?orderBy=iban"))).status
+    ).toBe(400)
   })
 })
 

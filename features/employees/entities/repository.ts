@@ -5,7 +5,7 @@ import type {
   EmployeesSqlInsert,
 } from "@/db/schemas"
 
-import type { ListEmployeesQuery } from "../dto/schema"
+import type { ListEmployeesQuery, ListTeamQuery } from "../dto/schema"
 
 // Champs de la fiche qu'une modification touche, tous facultatifs.
 export type EmployeesSqlUpdate = Partial<
@@ -51,6 +51,12 @@ export interface IEmployeesReadRepository {
   // nombre de pages qu'elles font (`totalPage`, 0 sans résultat).
   findPage(
     query: ListEmployeesQuery
+  ): Promise<{ rows: EmployeeRow[]; total: number; totalPage: number }>
+  // Le trombinoscope : une page de fiches, triée par rang du grade (une fiche sans grade en
+  // dernier), puis par nom, prénom et id ; la recherche porte sur le prénom, le nom et le
+  // téléphone. Même forme de retour que `findPage`.
+  findTeamPage(
+    query: ListTeamQuery
   ): Promise<{ rows: EmployeeRow[]; total: number; totalPage: number }>
   // Les secteurs de plusieurs fiches en une requête, par id de fiche. Une fiche sans secteur
   // n'y figure pas.

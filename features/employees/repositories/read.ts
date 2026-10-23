@@ -27,7 +27,7 @@ import { activeSuspension } from "@/db/utils/suspensions"
 import type { CollectionConfig } from "@/features/paginations/entities/services"
 import { PaginationsServicesImpl } from "@/features/paginations/services"
 
-import type { ListEmployeesQuery } from "../dto/schema"
+import type { ListEmployeesQuery, ListTeamQuery } from "../dto/schema"
 import type {
   EmployeeRow,
   IEmployeesReadRepository,
@@ -84,6 +84,17 @@ const EMPLOYEES_COLLECTION = {
       ),
   },
 } satisfies CollectionConfig<ListEmployeesQuery>
+
+// Le trombinoscope : la recherche ne porte ni sur l'IBAN ni sur rien d'autre que ce que la carte
+// affiche. Le tri est composé à la main dans `findTeamPage` (rang, nom, prénom, id) : `sortable` et
+// `tieBreaker` ne servent ici qu'à satisfaire le contrat de la brique, qui n'en lit que `where`,
+// `limit` et `offset`.
+const TEAM_COLLECTION = {
+  sortable: { rank: roles.level },
+  tieBreaker: employees.id,
+  searchable: [employees.firstName, employees.lastName, employees.phone],
+  filters: {},
+} satisfies CollectionConfig<ListTeamQuery>
 
 // La fiche, son compte, le rôle de celui-ci et le fichier de la photo : un employé sans compte (ou un
 // compte sans rôle, ou une fiche sans photo) revient avec `null` à la place. Un média supprimé en
@@ -175,6 +186,40 @@ export const EmployeesReadRepositoriesImpl: IEmployeesReadRepository = {
         .from(employees)
         .leftJoin(user, eq(employees.userId, user.id))
         .where(scope),
+    ])
+    return {
+      rows: rows.map(rowFactory),
+      total,
+      totalPage: toPageCount(total, query.pageSize),
+    }
+  },
+
+  async findTeamPage(query) {
+    const { where, limit, offset } = PaginationsServicesImpl.toClauses(
+      query,
+      TEAM_COLLECTION
+    )
+    const scope = and(notDeleted, where)
+    // Le plus petit rang est le plus haut (0 : l'Admin). Une fiche sans grade (pas de compte, ou un
+    // compte sans rôle) passe toujours après les autres, dans l'un ou l'autre sens. Puis le nom,
+    // le prénom et l'id : l'ordre ne change pas d'une page à l'autre.
+    const byRank =
+      query.orderDirection === "asc"
+        ? sql`${roles.level} asc nulls last`
+        : sql`${roles.level} desc nulls last`
+    const [rows, [{ total }]] = await Promise.all([
+      selectEmployees()
+        .where(scope)
+        .orderBy(
+          byRank,
+          asc(employees.lastName),
+          asc(employees.firstName),
+          asc(employees.id)
+        )
+        .limit(limit)
+        .offset(offset),
+      // La recherche ne lit que la fiche : le total n'a pas besoin des jointures.
+      db.select({ total: count() }).from(employees).where(scope),
     ])
     return {
       rows: rows.map(rowFactory),

@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { listParam, paginatedSchema } from "@/core/params"
+import { ORDER_DIRECTIONS, listParam, paginatedSchema } from "@/core/params"
 import { createCollectionQuerySchema } from "@/features/paginations/dto/schema"
 import { RoleSummarySchema } from "@/features/roles/dto/schema"
 import { parseIsoDate, toIsoDate } from "@/lib/iso-date"
@@ -454,6 +454,40 @@ export const listEmployeesSchema = createCollectionQuerySchema({
 // défauts appliqués, que les repositories reçoivent.
 export type ListEmployeesDto = z.input<typeof listEmployeesSchema>
 export type ListEmployeesQuery = z.infer<typeof listEmployeesSchema>
+
+// ---------------------------------------------------------------------------------------------
+// Trombinoscope : l'équipe de l'agence, telle que la voit tout employé connecté (cf.
+// `decisions/trombinoscope.md`). Un membre ne porte que ce que la carte affiche : ni IBAN, ni date
+// de naissance, ni secteurs, ni identifiant de connexion.
+
+// Le seul tri : par rang du grade (le rang 0, l'Admin, d'abord en ordre croissant), puis par nom.
+export const TEAM_SORT_FIELDS = ["rank"] as const
+
+export const TeamMemberSchema = z.object({
+  id: z.string(),
+  firstName: z.string(),
+  lastName: z.string(),
+  // Vide quand il n'est pas renseigné.
+  phone: z.string(),
+  // L'adresse signée de la photo ; null sans photo, ou si elle n'a pas pu être signée.
+  photoUrl: z.string().nullable(),
+  // Le grade : le rôle du compte, null pour une fiche sans compte ou un compte sans rôle.
+  role: RoleSummarySchema.nullable(),
+})
+
+export type TeamMember = z.infer<typeof TeamMemberSchema>
+
+export const TeamCollectionSchema = paginatedSchema(TeamMemberSchema)
+
+// Recherche : chaque mot doit se retrouver dans le prénom, le nom ou le téléphone (jamais l'IBAN).
+// Pas de filtre. Le sens par défaut est croissant : le plus haut rang d'abord.
+export const listTeamSchema = createCollectionQuerySchema({
+  sortFields: TEAM_SORT_FIELDS,
+  defaultOrderBy: "rank",
+}).extend({ orderDirection: z.enum(ORDER_DIRECTIONS).default("asc") })
+
+export type ListTeamDto = z.input<typeof listTeamSchema>
+export type ListTeamQuery = z.infer<typeof listTeamSchema>
 
 // Réponse de `POST /api/v1/employee` : le front la valide avec ce schéma.
 export const CreateEmployeeResultSchema = z.object({
