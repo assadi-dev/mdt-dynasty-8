@@ -12,9 +12,12 @@ import {
 // Ce qu'une colonne déclare en plus de sa définition TanStack.
 //  - `label` : son nom en clair, pour le menu « Colonnes » et l'annonce du tri (l'en-tête peut
 //    être vide ou une icône) ;
-//  - `headerClassName` / `cellClassName` : largeur, alignement, police (IBAN en monospace…).
+//  - `headerClassName` / `cellClassName` : largeur, alignement, police (IBAN en monospace…) ;
+//  - `locked` : la colonne n'est jamais masquée (avec `enableHiding: false`) mais figure au menu
+//    « Colonnes », cochée, grisée et marquée d'un cadenas (la colonne « Bien » de la liste des biens).
 export type DataTableColumnMeta = {
   label: string
+  locked?: boolean
   headerClassName?: string
   cellClassName?: string
 }

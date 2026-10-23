@@ -222,10 +222,51 @@ describe("PropertiesPageClient — barre d'outils", () => {
         name: new RegExp(PROPERTY.column.address),
       })
     ).toBeInTheDocument()
-    // « Bien » est verrouillée : elle n'est pas dans le menu.
+  })
+
+  test("le menu « Colonnes » suit la maquette : titre et compteur, « Bien » verrouillée, « Réinitialiser » et « Tout afficher »", async () => {
+    renderPage()
+    await expectNames(NEWEST_FIRST)
+
+    press(screen.getByRole("button", { name: LIST.table.columnsLabel }))
+    const menu = await screen.findByRole("menu")
+    // 7 colonnes sur 8 au premier affichage (« Adresse » est masquée).
+    expect(within(menu).getByText(LIST.table.columnsTitle)).toBeInTheDocument()
+    expect(within(menu).getByText("7 / 8")).toBeInTheDocument()
+
+    // « Bien » : cochée, grisée, annoncée verrouillée ; elle ne se masque pas.
+    const locked = within(menu).getByRole("menuitemcheckbox", {
+      name: new RegExp(`^${PROPERTY.column.property}`),
+    })
+    expect(locked).toHaveAttribute("aria-checked", "true")
+    expect(locked).toHaveAttribute("aria-disabled", "true")
+    expect(locked).toHaveTextContent(LIST.table.columnLocked)
+    press(locked)
     expect(
-      screen.queryByRole("menuitemcheckbox", { name: PROPERTY.column.property })
-    ).not.toBeInTheDocument()
+      within(screen.getByRole("table")).getByRole("columnheader", {
+        name: new RegExp(PROPERTY.column.property),
+      })
+    ).toBeInTheDocument()
+
+    // « Tout afficher » montre l'adresse ; le menu reste ouvert, le compteur suit.
+    press(within(menu).getByText(LIST.table.columnsShowAll))
+    expect(
+      await within(screen.getByRole("table")).findByRole("columnheader", {
+        name: new RegExp(PROPERTY.column.address),
+      })
+    ).toBeInTheDocument()
+    expect(within(menu).getByText("8 / 8")).toBeInTheDocument()
+
+    // « Réinitialiser » revient aux colonnes du premier affichage : l'adresse se masque de nouveau.
+    press(within(menu).getByText(LIST.table.columnsReset))
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole("table")).queryByRole("columnheader", {
+          name: new RegExp(PROPERTY.column.address),
+        })
+      ).not.toBeInTheDocument()
+    )
+    expect(within(menu).getByText("7 / 8")).toBeInTheDocument()
   })
 })
 

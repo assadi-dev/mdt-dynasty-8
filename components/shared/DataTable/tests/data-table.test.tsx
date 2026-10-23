@@ -31,7 +31,11 @@ const NO_ITEMS: Item[] = []
 
 const helper = createDataTableColumnHelper<Item>()
 const COLUMNS = helper.columns([
-  helper.accessor("name", { header: "Nom", meta: { label: "Nom" } }),
+  helper.accessor("name", {
+    header: "Nom",
+    enableHiding: false,
+    meta: { label: "Nom", locked: true },
+  }),
   helper.accessor("city", {
     header: "Ville",
     enableSorting: false,
@@ -227,6 +231,74 @@ describe("DataTable", () => {
     expect(city).toHaveAttribute("aria-checked", "true")
     fireEvent.click(city)
     expect(within(table()).queryByText("Paleto")).not.toBeInTheDocument()
+  })
+
+  describe("menu « Colonnes » (maquette `RVr89`)", () => {
+    const open = () =>
+      fireEvent.click(
+        screen.getByRole("button", { name: LIST.table.columnsLabel })
+      )
+
+    test("titre, compteur (affichées sur total) et une ligne par colonne ; ni la case de sélection ni les actions", () => {
+      renderTable({ withActions: true })
+      open()
+      const menu = screen.getByRole("menu")
+
+      expect(
+        within(menu).getByText(LIST.table.columnsTitle)
+      ).toBeInTheDocument()
+      // « Créé le » est masquée au premier affichage : 2 colonnes sur 3.
+      expect(within(menu).getByText("2 / 3")).toBeInTheDocument()
+      expect(
+        within(menu)
+          .getAllByRole("menuitemcheckbox")
+          .map((item) => item.getAttribute("aria-checked"))
+      ).toEqual(["true", "true", "false"])
+      expect(
+        within(menu).queryByRole("menuitemcheckbox", {
+          name: new RegExp(`${LIST.table.selectRow}|${LIST.table.actions}`),
+        })
+      ).not.toBeInTheDocument()
+    })
+
+    test("une colonne verrouillée est cochée, grisée et annoncée ; elle ne se masque pas", () => {
+      renderTable()
+      open()
+
+      const locked = screen.getByRole("menuitemcheckbox", { name: /^Nom/ })
+      expect(locked).toHaveAttribute("aria-checked", "true")
+      expect(locked).toHaveAttribute("aria-disabled", "true")
+      expect(locked).toHaveTextContent(LIST.table.columnLocked)
+      fireEvent.click(locked)
+      expect(within(table()).getByText("Weston")).toBeInTheDocument()
+    })
+
+    test("« Tout afficher » montre toutes les colonnes ; le menu reste ouvert et le compteur suit", () => {
+      renderTable()
+      open()
+
+      fireEvent.click(screen.getByText(LIST.table.columnsShowAll))
+
+      expect(within(table()).getByText("2026-10-01")).toBeInTheDocument()
+      expect(screen.getByText("3 / 3")).toBeInTheDocument()
+      expect(screen.getByRole("menu")).toBeInTheDocument()
+    })
+
+    test("« Réinitialiser » revient aux colonnes du premier affichage", () => {
+      renderTable()
+      open()
+      fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Créé le" }))
+      fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Ville" }))
+      expect(screen.getByText("2 / 3")).toBeInTheDocument()
+      expect(within(table()).queryByText("Paleto")).not.toBeInTheDocument()
+
+      fireEvent.click(screen.getByText(LIST.table.columnsReset))
+
+      // « Ville » revient, « Créé le » se masque de nouveau.
+      expect(within(table()).getByText("Paleto")).toBeInTheDocument()
+      expect(within(table()).queryByText("2026-10-01")).not.toBeInTheDocument()
+      expect(screen.getByText("2 / 3")).toBeInTheDocument()
+    })
   })
 
   test("la recherche part dans l'URL et ramène en page 1", async () => {

@@ -25,8 +25,15 @@ Ce que le composant fait :
   (`EMPLOYEE_SORT_FIELDS`) ; les autres déclarent `enableSorting: false`. Un seul tri à la fois ; le
   troisième clic revient au tri par défaut. Le tri affiché est celui que l'API applique, défaut compris
   (`aria-sort`, flèche).
-- **Colonnes masquables** : menu « Colonnes » (une case par colonne, sous `meta.label`) ;
-  `initialColumnVisibility` masque des colonnes au premier affichage.
+- **Colonnes masquables** : menu « Colonnes » (maquette `RVr89`, 23/10/2026), `initialColumnVisibility` masque des
+  colonnes au premier affichage. Un panneau de 248 px : « COLONNES AFFICHÉES » et le compteur « 7 / 8 » (affichées sur
+  total, colonnes verrouillées comprises), une ligne par colonne sous son `meta.label` (case or à gauche), puis
+  « Réinitialiser » (revient à `initialColumnVisibility`, `controls.onColumnVisibilityReset`) et « Tout afficher ». Le
+  menu reste ouvert pendant qu'on coche. Une colonne **verrouillée** (`meta.locked: true`, avec `enableHiding: false`)
+  figure au menu cochée, grisée et marquée d'un cadenas (annoncée « verrouillée ») : la colonne « Bien » des biens ; la case
+  de sélection et la colonne d'actions n'y figurent jamais. Les lignes gardent le rôle `menuitemcheckbox` (le menu
+  est un `DropdownMenu`) ; leurs couleurs sont imposées (`!`) parce que le composant de base recolore les descendants
+  d'une ligne surlignée. Le même menu sert la page Employés.
 - **Recherche** (`search={{ label, placeholder }}`), temporisée de 300 ms avant la requête, ramène en page 1.
 - **Filtres** : `useDataTable({ filters })` reçoit des parsers nuqs nommés comme les champs du DTO
   (`{ roleIds: parseAsArrayOf(parseAsString, ",") }`) ; leurs valeurs entrent dans l'URL et dans

@@ -1,6 +1,6 @@
 # Liste des biens (`/properties`)
 
-Barre d'outils, filtres et cellules du tableau en place (23/10/2026) ; menu « Colonnes » de la maquette, vue cartes et liste allégée à faire · `app/(private)/(gestions)/(agence)/properties/`
+Barre d'outils, filtres, cellules, actions groupées et menu « Colonnes » en place (23/10/2026) ; vue cartes et liste allégée à faire · `app/(private)/(gestions)/(agence)/properties/`
 
 Maquette : `maquette/decisions/bo-biens.md` (frames `ohrcM` tableau, `R5PJu` filtres, `RVr89` colonnes, `dx49z` cartes).
 
@@ -129,8 +129,6 @@ prompt (et du `historyId` `GR8TMIBhTBn5yp49ts0U` côté OpenArt).
 
 ## Reste à faire
 
-- **Le menu « Colonnes » de la maquette** (`RVr89`) : « COLONNES AFFICHÉES 8 / 8 », cadenas sur « Bien », pied
-  « Réinitialiser / Tout afficher ». Le menu partagé actuel est une simple liste de cases.
 - **La vue cartes** (`dx49z`, défilement infini, `?vue=cartes`) et l'activation du sélecteur.
 - **API** : une liste allégée (la couverture seule, pas toutes les photos signées) et les libellés du type et de la
   catégorie dans la réponse (voir `maquette/decisions/bo-biens.md`, « Points ouverts »).

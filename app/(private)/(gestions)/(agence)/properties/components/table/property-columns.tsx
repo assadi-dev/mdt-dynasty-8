@@ -56,7 +56,7 @@ export function createPropertyColumns({
     helper.accessor("name", {
       header: T.property,
       enableHiding: false,
-      meta: { label: T.property, cellClassName: "min-w-[300px]" },
+      meta: { label: T.property, locked: true, cellClassName: "min-w-[300px]" },
       cell: ({ row }) => (
         <div className="flex items-center gap-3">
           <PropertyCover

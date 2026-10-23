@@ -222,7 +222,10 @@ export function DataTable<TData extends { id: string }>({
             rangée qui passe à la ligne. */}
         <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center">
           {filters}
-          <DataTableColumnsMenu table={table} />
+          <DataTableColumnsMenu
+            table={table}
+            onReset={controls.onColumnVisibilityReset}
+          />
           {toolbar}
         </div>
       </div>
