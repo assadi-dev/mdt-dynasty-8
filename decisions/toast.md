@@ -38,6 +38,22 @@ directement (`toast.add`), qui n'en est que l'implémentation.
 - Emplacement : en bas à droite à partir de `sm`, pleine largeur (marges de 16 px) sur mobile. Les
   toasts s'empilent et se déplient au survol.
 
+## Superposition avec les fenêtres (23/10/2026)
+
+Les toasts passent **au-dessus des fenêtres** : le conteneur (`ToastViewport`) est en `z-100`, les fenêtres,
+alertes et listes (`Dialog`, `AlertDialog`, `Select`…) en `z-50`. Au même niveau (`z-50`), un toast d'erreur
+affiché alors qu'une fenêtre était ouverte passait **dessous** : le portail de la fenêtre est ajouté après,
+à l'ouverture, donc à niveau égal c'est elle qui gagne, et son fond (`bg-black/10`, `backdrop-blur-xs`)
+floutait et grisait le toast. Un toast d'erreur apparaît justement quand un formulaire en fenêtre échoue (ajout
+d'un employé refusé, email déjà utilisé) : il doit rester net. Vérifié dans un navigateur : avant, l'élément
+au-dessus du toast était le fond de la fenêtre ; après, c'est le toast. Test : `components/ui/tests/
+toast-stacking.test.tsx` (le conteneur reste au-dessus du fond et du contenu d'un `Dialog` et d'un
+`AlertDialog`). Toute nouvelle couche modale doit rester **sous** `z-100`.
+
+En développement seulement, le bouton flottant des devtools TanStack Query (en bas à droite, même coin que les
+toasts) recouvre la croix de fermeture d'un toast ; sans lui la croix ferme le toast, fenêtre ouverte, sans
+fermer la fenêtre. Rien à corriger : les devtools ne sont pas dans le build de production.
+
 ## Règles proposées (à valider)
 
 Non encore tranchées avec l'utilisateur ; à confirmer avant de les imposer :
