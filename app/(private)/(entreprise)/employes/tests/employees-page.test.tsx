@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import {
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -564,15 +565,51 @@ describe("EmployeesPageClient", () => {
     const itemNames = () =>
       screen.getAllByRole("menuitem").map((item) => item.textContent)
 
-    test("modifier, supprimer, suspendre, dans cet ordre", async () => {
+    test("suspendre, modifier, supprimer, dans cet ordre : la suppression est tout en bas", async () => {
       fetchCollection.mockResolvedValue(PAGE)
       renderPage()
       await openMenu("Dominic Weston")
       expect(itemNames()).toEqual([
+        EMPLOYEE.rowAction.suspend,
         EMPLOYEE.rowAction.edit,
         EMPLOYEE.rowAction.delete,
-        EMPLOYEE.rowAction.suspend,
       ])
+    })
+
+    test("la suppression est toujours la dernière action, quels que soient les droits et l'état du compte", async () => {
+      const [weston] = PAGE.items
+      const suspended = {
+        ...weston,
+        account: { ...weston.account!, suspended: true },
+      }
+      const combinations = [
+        { abilities: ALL, employee: weston },
+        { abilities: ALL, employee: suspended },
+        {
+          abilities: { ...NONE, canDelete: true, canUpdate: true },
+          employee: weston,
+        },
+        {
+          abilities: { ...NONE, canDelete: true, canSuspend: true },
+          employee: weston,
+        },
+        {
+          abilities: { ...NONE, canDelete: true, canSuspend: true },
+          employee: suspended,
+        },
+        { abilities: { ...NONE, canDelete: true }, employee: weston },
+      ]
+      for (const { abilities, employee } of combinations) {
+        fetchCollection.mockResolvedValue({ ...PAGE, items: [employee] })
+        renderPage("", abilities)
+        await openMenu("Dominic Weston")
+        const names = itemNames()
+        expect(names.at(-1)).toBe(EMPLOYEE.rowAction.delete)
+        expect(
+          names.filter((name) => name === EMPLOYEE.rowAction.delete)
+        ).toHaveLength(1)
+        cleanup()
+      }
     })
 
     test("chaque action reçoit l'employé de la ligne (simulées ici ; la fenêtre est testée à part)", async () => {
@@ -613,9 +650,9 @@ describe("EmployeesPageClient", () => {
       renderPage()
       await openMenu("Dominic Weston")
       expect(itemNames()).toEqual([
+        EMPLOYEE.rowAction.lift,
         EMPLOYEE.rowAction.edit,
         EMPLOYEE.rowAction.delete,
-        EMPLOYEE.rowAction.lift,
       ])
       fireEvent.click(
         screen.getByRole("menuitem", { name: EMPLOYEE.rowAction.lift })
@@ -641,8 +678,8 @@ describe("EmployeesPageClient", () => {
       renderPage("", { ...NONE, canUpdate: true, canSuspend: true })
       await openMenu("Dominic Weston")
       expect(itemNames()).toEqual([
-        EMPLOYEE.rowAction.edit,
         EMPLOYEE.rowAction.suspend,
+        EMPLOYEE.rowAction.edit,
       ])
     })
 

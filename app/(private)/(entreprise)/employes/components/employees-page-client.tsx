@@ -35,7 +35,7 @@ import { StatusFilter } from "./table/status-filter"
 // suspension, « Lever la suspension » et « Supprimer », qui ouvrent une confirmation) ; les cases
 // n'apparaissent que si « Suspendre » ou « Supprimer » est permis. « Suspendre » et « Lever la
 // suspension » dépendent de ce qui est coché : comptes actifs, comptes suspendus, ou les deux. Chaque ligne a son menu « ⋮ »
-// (modifier, supprimer, suspendre — ou lever la suspension d'un compte suspendu). Supprimer,
+// (suspendre — ou lever la suspension d'un compte suspendu —, modifier, puis supprimer en dernier). Supprimer,
 // suspendre et lever la suspension, par la ligne ou par la sélection, passent par la même fenêtre.
 // L'avatar et le nom d'une ligne
 // ouvrent le panneau de détail à droite du tableau (maquette `RbeMX`, `?employee=<id>` dans l'URL) :

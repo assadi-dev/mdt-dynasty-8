@@ -240,7 +240,8 @@ d'ouvrir **une seule** modale de confirmation, partagée avec l'action de ligne.
 (`DeleteClientsModal`, contenu de `ConfirmModalContent`) reçoit une **liste** (`clients: Client[]`)
 plutôt que d'exister en deux versions, appelle `remove.mutateAsync` (un élément) ou
 `removeMany.mutateAsync` (plusieurs), et vide la sélection à la réussite (`onDeleted`). La page
-l'ouvre avec `role: "alertdialog"`.
+l'ouvre avec `role: "alertdialog"`. **Dans la barre, l'action de suppression vient en dernier**, comme dans le menu
+de ligne (§ Tableaux, « Ordre des actions »).
 
 ### Fiche d'un élément (`[id]/`)
 
@@ -281,6 +282,13 @@ et raisons : `decisions/data-table.md`. Référence : `app/(private)/(entreprise
   `DataTableRowActions` (menu « ⋮ ») avec le **tableau** de composants d'action de la page. Chaque action
   est un composant de `components/table/` (`<Verbe><Ressource>Action`, p. ex. `DeleteEmployeeAction`)
   qui rend `DataTableAction` et porte son hook ; une action refusée est omise (`can && <Action />`).
+- **Ordre des actions : la suppression est toujours la dernière.** Dans le menu « ⋮ » d'une ligne, les
+  actions propres à la ressource passent d'abord (celles de l'état du compte, p. ex. « Suspendre » ou « Lever
+  la suspension », qui s'excluent l'une l'autre), puis « Modifier », puis « Supprimer » tout en bas :
+  `getActions: () => [...actionsMétier, edit, delete]`. Une action refusée est omise, la suppression reste
+  la dernière de celles qui restent. La même règle vaut pour la barre d'actions groupées de la sélection
+  (`SelectionActionBar`) et pour le pied du panneau de détail. Référence : `employee-columns.tsx`, testée par
+  `employees-page.test.tsx` (« la suppression est toujours la dernière »).
 - **Filtres** : des parsers nuqs passés en `filters` à `useDataTable` (nommés comme le champ du DTO ;
   une liste : `parseAsArrayOf(parseAsString, ",")`, relue côté API par `listParam`), changés par
   `setFilters` (retour en page 1). Le contrôle est `DataTableMultiSelectFilter`, posé par la prop
