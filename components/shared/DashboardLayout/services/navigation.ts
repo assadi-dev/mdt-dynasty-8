@@ -1,4 +1,5 @@
 import {
+  Bookmark,
   Briefcase,
   Building2,
   CalendarDays,
@@ -37,6 +38,12 @@ export const NAV_SECTIONS: NavSection[] = [
       label: DASHBOARD_SECTIONS.dashboard,
       icon: APP_PAGES.dashboard.icon ?? LayoutGrid,
       href: APP_PAGES.dashboard.path,
+    },
+    {
+      label: APP_PAGES.links.label,
+      icon: APP_PAGES.links.icon ?? Bookmark,
+      href: APP_PAGES.links.path,
+      permission: "link:read",
     },
     {
       label: DASHBOARD_SECTIONS.agenceImmobiliere,

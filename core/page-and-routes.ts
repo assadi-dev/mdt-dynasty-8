@@ -1,4 +1,11 @@
-import { CalendarDays, Home, LayoutDashboard, User, Users } from "lucide-react"
+import {
+  Bookmark,
+  CalendarDays,
+  Home,
+  LayoutDashboard,
+  User,
+  Users,
+} from "lucide-react"
 import type { AppPageRouteRecord } from "./interfaces/routes-path"
 
 // Longueur maximale de `description`.
@@ -44,6 +51,19 @@ export const APP_PAGES = {
     label: `Fiche client`,
     description: `Fiche client de `,
     icon: User,
+  }),
+  links: {
+    label: "Liens utiles",
+    path: "/liens-utiles",
+    description: "Vos liens et ceux partagés par la direction",
+    icon: Bookmark,
+  },
+  // Le navigateur intégré : la page du lien s'y affiche. La topbar prend le titre du lien.
+  link: (id: string) => ({
+    path: `/liens-utiles/${id}`,
+    label: "Lien utile",
+    description: "Un lien ouvert dans le navigateur intégré",
+    icon: Bookmark,
   }),
   availability: {
     label: "Disponibilités",
