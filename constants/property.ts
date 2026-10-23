@@ -79,6 +79,10 @@ export const PROPERTY = {
   // les cinq listes, « Appliquer » les envoie.
   filter: {
     button: "Filtres",
+    // Lu après « Filtres » par les technologies d'assistance, quand des filtres s'appliquent : la pastille
+    // du bouton n'est que visuelle.
+    active: (count: number) =>
+      count === 1 ? ", 1 filtre actif" : `, ${count} filtres actifs`,
     title: "Filtres",
     close: "Fermer les filtres",
     reset: "Réinitialiser",

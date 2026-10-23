@@ -31,8 +31,13 @@ Cinq listes, une par filtre de `listPropertiesSchema`, dans l'URL sous les noms 
 - Une valeur choisie s'affiche en or (`R5PJu`, « Hors ligne »).
 - Le bouton ouvert (Filtres, Colonnes) prend fond et contour or : `data-popup-open:` dans le gabarit partagé de
   « Colonnes » (`data-table-columns-menu.tsx`), donc aussi sur la page Employés.
-- Pas de pastille de compte sur le bouton « Filtres » (la maquette n'en dessine pas) ni de puces « Filtres actifs ».
-  Une liste vide sous filtre dit « Aucun bien ne correspond » avec « Effacer la recherche et les filtres ».
+- **Pastille de filtres actifs** (ajoutée le 23/10/2026 à la demande, **non dessinée dans Biens** : reprise du bouton
+  « Filtres » de Locations - Ventes, `hpXHz` / `r6Cie3`). Quand au moins une liste n'est pas sur « Tous… » (la
+  recherche ne compte pas), le bouton prend le fond or léger, le texte or et une pastille de 18 px portant le nombre ;
+  ouvert, il garde le texte crème de `R5PJu`. Les technologies d'assistance lisent « Filtres, 2 filtres actifs » (la
+  pastille est `aria-hidden`). Un brouillon n'est pas un filtre : la pastille attend « Appliquer ». Pas de rangée de
+  puces « Filtres actifs » (Locations - Ventes en a une) : une liste vide sous filtre dit « Aucun bien ne correspond »
+  avec « Effacer la recherche et les filtres ».
 
 ### Le tableau
 

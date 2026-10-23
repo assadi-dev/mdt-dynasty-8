@@ -32,6 +32,11 @@ import type { PropertyFilters } from "../../types/property"
 const TRIGGER =
   "h-[38px] gap-2 max-sm:w-full rounded-[10px] border-lux-cream/12 bg-lux-surface-1 px-3.5 text-[13px] font-medium text-lux-cream hover:bg-lux-cream/8 data-popup-open:border-lux-gold data-popup-open:bg-lux-gold/16 dark:border-lux-cream/12 dark:bg-lux-surface-1 dark:hover:bg-lux-cream/8 dark:data-popup-open:border-lux-gold dark:data-popup-open:bg-lux-gold/16"
 
+// Des filtres s'appliquent (panneau fermé) : le bouton prend le fond or léger et le texte or, comme le bouton
+// « Filtres » de la maquette Locations - Ventes (`hpXHz`) ; ouvert, il garde le texte crème de `R5PJu`.
+const TRIGGER_ACTIVE =
+  "border-lux-gold/16 bg-lux-gold/16 text-lux-gold hover:bg-lux-gold/20 data-popup-open:text-lux-cream dark:border-lux-gold/16 dark:bg-lux-gold/16 dark:hover:bg-lux-gold/20"
+
 // Une liste du panneau : 38 px, fond `lux-ink`, rayon 8. Une valeur choisie s'affiche en or.
 const SELECT_TRIGGER =
   "w-full rounded-lg border-lux-cream/12 bg-lux-ink px-3 text-[13px] text-lux-cream data-[size=default]:h-[38px] dark:bg-lux-ink dark:hover:bg-lux-ink"
@@ -39,6 +44,11 @@ const SELECT_TRIGGER =
 // « Tous… » : le choix qui retire le filtre. Un filtre n'a pas de valeur `null` dans une liste : son choix
 // « tous » porte cette valeur-ci.
 const ALL = "all"
+
+// Combien de filtres s'appliquent : un par liste qui n'est pas sur « tous… ». La recherche ne compte pas (son
+// champ est déjà sous les yeux).
+const countActive = (filters: PropertyFilters) =>
+  Object.values(filters).filter((value) => value !== null).length
 
 const NO_FILTERS: PropertyFilters = {
   typeId: null,
@@ -243,14 +253,35 @@ export function PropertiesFilters({
   onApply: (filters: PropertyFilters) => void
 }) {
   const [open, setOpen] = useState(false)
+  const activeCount = countActive(value)
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
-        render={<Button type="button" variant="outline" className={TRIGGER} />}
+        render={
+          <Button
+            type="button"
+            variant="outline"
+            className={cn(TRIGGER, activeCount > 0 && TRIGGER_ACTIVE)}
+          />
+        }
       >
         <SlidersHorizontalIcon aria-hidden="true" className="size-[15px]" />
         {PROPERTY.filter.button}
+        {activeCount > 0 ? (
+          <>
+            {/* La pastille (18 px, maquette `r6Cie3`) est visuelle ; le nombre est annoncé à part. */}
+            <span
+              aria-hidden="true"
+              className="grid size-[18px] place-items-center rounded-full bg-lux-gold text-[11px] font-bold text-lux-ink"
+            >
+              {activeCount}
+            </span>
+            <span className="sr-only">
+              {PROPERTY.filter.active(activeCount)}
+            </span>
+          </>
+        ) : null}
       </PopoverTrigger>
       <PopoverContent
         align="end"

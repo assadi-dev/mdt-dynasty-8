@@ -77,8 +77,12 @@ async function shownNames() {
 const expectNames = (names: string[]) =>
   waitFor(async () => expect(await shownNames()).toEqual(names))
 
+// Le bouton « Filtres », avec ou sans le nombre de filtres actifs qui suit son nom (« Filtres, 2 filtres actifs »).
+const filtersButton = () =>
+  screen.getByRole("button", { name: new RegExp(`^${PROPERTY.filter.button}`) })
+
 const openFilters = async () => {
-  press(screen.getByRole("button", { name: PROPERTY.filter.button }))
+  press(filtersButton())
   return screen.findByRole("dialog", { name: PROPERTY.filter.title })
 }
 
@@ -227,6 +231,65 @@ describe("PropertiesPageClient — panneau « Filtres »", () => {
     expect(
       within(panel).getByRole("button", { name: F.apply })
     ).toBeInTheDocument()
+  })
+
+  test("sans filtre, le bouton n'a pas de pastille ; avec des filtres, elle en donne le nombre", async () => {
+    renderPage()
+    await expectNames(NEWEST_FIRST)
+
+    // Aucun filtre : le bouton ne porte que son nom, sans pastille.
+    expect(
+      screen.getByRole("button", { name: PROPERTY.filter.button })
+    ).toHaveTextContent(/^Filtres$/)
+    expect(filtersButton()).not.toHaveClass("text-lux-gold")
+
+    await openFilters()
+    await choose(PROPERTY.filter.online.label, PROPERTY.filter.online.offline)
+    await choose(
+      PROPERTY.filter.availability.label,
+      PROPERTY.filter.availability.unavailable
+    )
+    // Un brouillon n'est pas un filtre : la pastille attend « Appliquer ».
+    expect(filtersButton()).toHaveAccessibleName(PROPERTY.filter.button)
+    press(screen.getByRole("button", { name: PROPERTY.filter.apply }))
+
+    await waitFor(() =>
+      expect(filtersButton()).toHaveAccessibleName(
+        `${PROPERTY.filter.button}${PROPERTY.filter.active(2)}`
+      )
+    )
+    // La pastille visuelle affiche « 2 » ; le texte annoncé la complète.
+    expect(
+      filtersButton().querySelector("[aria-hidden='true']:not(svg)")
+    ).toHaveTextContent("2")
+    expect(filtersButton()).toHaveClass("text-lux-gold")
+  })
+
+  test("un seul filtre s'annonce au singulier ; la recherche ne compte pas", async () => {
+    renderPage({ searchParams: "?search=garage&typeId=mock-property-type-002" })
+    await expectNames(["Garage Strawberry"])
+
+    expect(filtersButton()).toHaveAccessibleName(
+      `${PROPERTY.filter.button}${PROPERTY.filter.active(1)}`
+    )
+    expect(PROPERTY.filter.active(1)).toBe(", 1 filtre actif")
+  })
+
+  test("« Réinitialiser » puis « Appliquer » fait disparaître la pastille", async () => {
+    renderPage({ searchParams: "?isOnline=false" })
+    await expectNames(["Maison Grapeseed"])
+    expect(filtersButton()).toHaveAccessibleName(
+      `${PROPERTY.filter.button}${PROPERTY.filter.active(1)}`
+    )
+
+    await openFilters()
+    press(screen.getByRole("button", { name: PROPERTY.filter.reset }))
+    press(screen.getByRole("button", { name: PROPERTY.filter.apply }))
+
+    await expectNames(NEWEST_FIRST)
+    await waitFor(() =>
+      expect(filtersButton()).toHaveAccessibleName(PROPERTY.filter.button)
+    )
   })
 
   test("les types et les catégories viennent de l'API, avec « tous » en premier", async () => {

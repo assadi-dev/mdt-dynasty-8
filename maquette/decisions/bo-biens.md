@@ -30,6 +30,11 @@ Recherche à gauche (« Rechercher un bien, une adresse… », 400 px). À droit
 
 Bouton ouvert (Filtres, Colonnes) : fond `bo-accent-soft`, contour `bo-accent`.
 
+**Filtres actifs** (code seulement, 23/10/2026 : la frame `R5PJu` ne dessine pas de pastille) : repris du bouton de
+Locations - Ventes (`hpXHz`) — fond `bo-accent-soft`, contour `bo-accent` à 16 %, libellé et icône `bo-accent`, pastille
+`Count Badge` de 18 px (rond `bo-accent`, nombre 11 / 700 `lux-ink`). À dessiner dans `ohrcM` si la maquette doit rester
+la référence.
+
 ## Vue tableau (`ohrcM`)
 
 Tableau de `QJktN` (`bo-card`, rayon 14, en-tête 44 px sur `#F2ECE105`, lignes de 68 px séparées par un
