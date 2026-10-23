@@ -3,6 +3,7 @@ import {
   CalendarDays,
   Home,
   LayoutDashboard,
+  Shield,
   User,
   Users,
 } from "lucide-react"
@@ -127,9 +128,10 @@ export const APP_PAGES = {
     description: "Comptes",
   },
   roles: {
-    label: "Rôles",
+    label: "Rôles & permissions",
     path: "/admin/roles",
-    description: "Rôles",
+    description: "Les actions autorisées pour chaque rôle",
+    icon: Shield,
   },
   audit: {
     label: "Journal d'audit",
