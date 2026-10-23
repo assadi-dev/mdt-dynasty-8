@@ -1,7 +1,16 @@
+import type { z } from "zod"
+
+import {
+  BadRequest,
+  Conflict,
+  Forbidden,
+  NotFound,
+} from "@/core/http/http-errors"
 import { DEFAULT_ROLES, type DefaultRoleKey } from "@/core/roles"
 import type { RolesSqlInfer } from "@/db/schemas"
+import { ValidationError } from "@/lib/errors"
 
-import type { Role } from "./dto/schema"
+import type { Role, RoleListItem } from "./dto/schema"
 import { rolesValidator } from "./dto/validator"
 import {
   actionsIn,
@@ -40,7 +49,15 @@ const DEFAULT_ROLE_PERMISSIONS: Record<DefaultRoleKey, readonly Permission[]> =
     ],
   }
 
-// Ignore les clés stockées qui ne sont plus au catalogue (action retirée du code).
+const ROLE_NOT_FOUND = "Rôle introuvable."
+
+function unwrap<T>(result: z.ZodSafeParseResult<T>) {
+  if (!result.success) throw new ValidationError(result.error)
+  return result.data
+}
+
+// Ignore les clés stockées qui ne sont plus au catalogue (action retirée du code) et déplie les
+// contrôles totaux (`link:*` donne toutes les actions de `link`, y compris celles ajoutées depuis).
 function storedPermissionsFactory(stored: string[]): Permission[] {
   return expandPermissions(
     stored.flatMap((value) => {
@@ -65,6 +82,74 @@ async function roleFactory(row: RolesSqlInfer): Promise<Role> {
     kind: row.kind,
     permissions,
   }
+}
+
+function listItemFactory(
+  actor: Role,
+  role: Role,
+  memberCount: number
+): RoleListItem {
+  return {
+    ...role,
+    memberCount,
+    editable: RolesServicesImpl.canManage(actor, role),
+  }
+}
+
+// Le rôle de l'utilisateur connecté. `requirePermission` a déjà refusé un compte sans rôle : le
+// test ne sert qu'à typer.
+//
+// `accounts` importe déjà ce fichier (rôle de la session, droits) : l'importer à son tour en tête
+// de fichier ferait un cycle de modules, qui détraque aussi les doublures des tests. Il se charge
+// donc à l'appel.
+async function requireActorRole(permission: Permission): Promise<Role> {
+  const { AccountsServicesImpl } = await import("@/features/accounts/services")
+  const { role } = await AccountsServicesImpl.requirePermission(permission)
+  if (!role) throw new Forbidden(`Permission manquante : ${permission}.`)
+  return role
+}
+
+async function requireRole(id: string): Promise<Role> {
+  const role = await RolesServicesImpl.getById(
+    unwrap(rolesValidator.validateId(id))
+  )
+  if (!role) throw new NotFound(ROLE_NOT_FOUND)
+  return role
+}
+
+async function assertNameAvailable(name: string, exceptId?: string) {
+  const clash = await RolesReadRepositoriesImpl.findByName(name)
+  if (clash && clash.id !== exceptId) {
+    throw new Conflict("Un rôle porte déjà ce nom.")
+  }
+}
+
+// Les actions réservées au système (`role:delete`, donc aussi `role:*`) ne se rangent dans aucun autre
+// rôle, l'Admin compris : c'est ce qui garantit que seul le rôle système supprime un rôle.
+function assertNoSystemOnly(permissions: readonly Permission[]) {
+  if (permissions.some(isSystemOnlyPermission)) {
+    throw new Forbidden("Cette action est réservée au rôle Admin.")
+  }
+}
+
+function assertCanGrant(actor: Role, permissions: readonly Permission[]) {
+  if (!RolesServicesImpl.canGrant(actor, permissions)) {
+    throw new Forbidden(
+      "Vous ne pouvez accorder ou retirer que des actions que vous possédez."
+    )
+  }
+}
+
+// Les actions ajoutées ou retirées entre deux listes (contrôles totaux dépliés : seuls les droits
+// réels comptent, pas la façon de les écrire).
+function changedPermissions(
+  before: readonly Permission[],
+  after: readonly Permission[]
+) {
+  const [kept, next] = [actionsIn(before), actionsIn(after)]
+  return ALL_PERMISSIONS.filter(
+    (permission) => kept.includes(permission) !== next.includes(permission)
+  )
 }
 
 export const RolesServicesImpl: RolesServices = {
@@ -110,7 +195,129 @@ export const RolesServicesImpl: RolesServices = {
     )
   },
 
-  // Idempotent : crée Admin, Patron et Employé s'ils manquent, sans toucher à un rôle existant.
+  async collections() {
+    const actor = await requireActorRole("role:read")
+    const [roles, counts] = await Promise.all([
+      RolesServicesImpl.list(),
+      RolesReadRepositoriesImpl.countMembersByRole(),
+    ])
+    return roles.map((role) =>
+      listItemFactory(actor, role, counts[role.id] ?? 0)
+    )
+  },
+
+  async members(id) {
+    await requireActorRole("role:read")
+    const role = await requireRole(id)
+    return RolesReadRepositoriesImpl.findMembers(role.id)
+  },
+
+  async create(dto) {
+    const actor = await requireActorRole("role:create")
+    const data = unwrap(rolesValidator.validateCreate(dto))
+    const after = await requireRole(data.afterRoleId)
+    // Un rôle se place sous le sien (ou juste sous lui), jamais au-dessus. L'Admin, au rang 0,
+    // peut se placer n'importe où.
+    if (after.level < actor.level) {
+      throw new Forbidden("Un rôle ne peut être placé que sous le vôtre.")
+    }
+    await assertNameAvailable(data.name)
+
+    let permissions: Permission[] = []
+    if (data.copyFromRoleId) {
+      const source = await requireRole(data.copyFromRoleId)
+      // Copier l'Admin ne rapporte pas ses actions réservées, ni des contrôles totaux qu'il n'a que
+      // par construction : sa copie reçoit ses actions une à une.
+      permissions = (
+        source.kind === "system"
+          ? actionsIn(source.permissions)
+          : source.permissions
+      ).filter((permission) => !isSystemOnlyPermission(permission))
+      assertCanGrant(actor, permissions)
+    }
+
+    const row = await RolesWriteRepositoriesImpl.createAtLevel(
+      { name: data.name, level: after.level + 1 },
+      collapsePermissions(RolesServicesImpl.withImpliedRead(permissions))
+    )
+    return listItemFactory(actor, await roleFactory(row), 0)
+  },
+
+  async update(id, dto) {
+    const actor = await requireActorRole("role:update")
+    const roleId = unwrap(rolesValidator.validateId(id))
+    const data = unwrap(rolesValidator.validateUpdate(dto))
+    const current = await requireRole(roleId)
+    if (!RolesServicesImpl.canManage(actor, current)) {
+      throw new Forbidden("Vous ne pouvez pas modifier ce rôle.")
+    }
+
+    const renamed = data.name !== undefined && data.name !== current.name
+    if (renamed) {
+      // Le seed retrouve les rôles par défaut par leur nom : les renommer les ferait recréer.
+      if (current.kind !== "custom") {
+        throw new Conflict(
+          "Le nom d'un rôle par défaut ne peut pas être modifié."
+        )
+      }
+      await assertNameAvailable(data.name!, current.id)
+    }
+
+    const permissions = data.permissions
+      ? RolesServicesImpl.withImpliedRead(data.permissions)
+      : undefined
+    if (permissions) {
+      assertNoSystemOnly(permissions)
+      assertCanGrant(
+        actor,
+        changedPermissions(current.permissions, permissions)
+      )
+    }
+
+    const row = await RolesWriteRepositoriesImpl.update(
+      current.id,
+      renamed ? { name: data.name } : {},
+      permissions && collapsePermissions(permissions)
+    )
+    if (!row) throw new NotFound(ROLE_NOT_FOUND)
+    const counts = await RolesReadRepositoriesImpl.countMembersByRole()
+    return listItemFactory(actor, await roleFactory(row), counts[row.id] ?? 0)
+  },
+
+  async delete(id, dto = {}) {
+    const actor = await requireActorRole("role:delete")
+    const roleId = unwrap(rolesValidator.validateId(id))
+    const { reassignToId } = unwrap(rolesValidator.validateDelete(dto))
+    const target = await requireRole(roleId)
+    if (!RolesServicesImpl.canManage(actor, target)) {
+      throw new Forbidden("Vous ne pouvez pas supprimer ce rôle.")
+    }
+
+    const counts = await RolesReadRepositoriesImpl.countMembersByRole()
+    const memberCount = counts[target.id] ?? 0
+    if (memberCount > 0 && !reassignToId) {
+      throw new BadRequest(
+        "Choisissez le rôle que recevront les membres avant de supprimer celui-ci."
+      )
+    }
+    if (reassignToId) {
+      if (reassignToId === target.id) {
+        throw new BadRequest(
+          "Les membres ne peuvent pas rester dans le rôle supprimé."
+        )
+      }
+      const heir = await requireRole(reassignToId)
+      if (heir.kind === "system") {
+        throw new BadRequest("Un compte ne se réaffecte pas au rôle Admin.")
+      }
+    }
+
+    if (!(await RolesWriteRepositoriesImpl.remove(target.id, reassignToId))) {
+      throw new NotFound(ROLE_NOT_FOUND)
+    }
+  },
+
+  // Idempotent : crée Admin, Patron, Manageur et Employé s'ils manquent, sans toucher à un rôle existant.
   // Le rôle système est unique : on le retrouve par son `kind`. Les rôles par défaut sont plusieurs
   // à partager `default` : on les retrouve par leur nom. Un à un, dans l'ordre des rangs.
   async seedDefaults() {
