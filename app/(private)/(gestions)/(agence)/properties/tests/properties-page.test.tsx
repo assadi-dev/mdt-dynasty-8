@@ -150,28 +150,43 @@ describe("PropertiesPageClient — barre d'outils", () => {
     })
   })
 
-  test("le tableau est la vue active ; la vue cartes n'existe pas encore", async () => {
-    renderPage()
+  test("le tableau est la vue par défaut ; le sélecteur passe aux cartes (`?vue=cartes`) et revient", async () => {
+    const { lastUrl } = renderPage()
     await expectNames(NEWEST_FIRST)
 
-    expect(
+    const tableButton = () =>
       screen.getByRole("button", { name: PROPERTY.view.table })
-    ).toHaveAttribute("aria-pressed", "true")
-    const cards = screen.getByRole("button", { name: PROPERTY.view.cards })
-    expect(cards).toHaveAttribute("aria-pressed", "false")
-    // Indisponible mais atteignable au clavier (pas `disabled`), et il dit pourquoi.
-    expect(cards).toHaveAttribute("aria-disabled", "true")
-    expect(cards).not.toBeDisabled()
-    expect(cards).toHaveAccessibleDescription(PROPERTY.view.soon)
-    expect(cards).toHaveAttribute("title", PROPERTY.view.cardsSoon)
-    // Atténué par l'icône seule : l'anneau de focus du bouton garde toute sa force.
-    expect(cards.querySelector("svg")).toHaveClass("opacity-50")
-    expect(cards).not.toHaveClass("opacity-50")
-    // Un clic ne change rien : le tableau reste la vue active.
-    press(cards)
+    const cardsButton = () =>
+      screen.getByRole("button", { name: PROPERTY.view.cards })
+    expect(tableButton()).toHaveAttribute("aria-pressed", "true")
+    expect(cardsButton()).toHaveAttribute("aria-pressed", "false")
+
+    press(cardsButton())
     expect(
-      screen.getByRole("button", { name: PROPERTY.view.table })
-    ).toHaveAttribute("aria-pressed", "true")
+      await screen.findByRole("list", { name: PROPERTY.card.list })
+    ).toBeInTheDocument()
+    expect(lastUrl()).toBe("?vue=cartes")
+    expect(cardsButton()).toHaveAttribute("aria-pressed", "true")
+    expect(tableButton()).toHaveAttribute("aria-pressed", "false")
+    expect(screen.queryByRole("table")).not.toBeInTheDocument()
+    // Pas de colonnes en vue cartes.
+    expect(
+      screen.queryByRole("button", { name: LIST.table.columnsLabel })
+    ).not.toBeInTheDocument()
+
+    press(tableButton())
+    await expectNames(NEWEST_FIRST)
+    // Le tableau est la vue par défaut : l'URL n'écrit rien.
+    expect(lastUrl()).toBe("")
+  })
+
+  test("un lien `?vue=cartes` rouvre directement les cartes", async () => {
+    renderPage({ searchParams: "?vue=cartes" })
+
+    expect(
+      await screen.findByRole("list", { name: PROPERTY.card.list })
+    ).toBeInTheDocument()
+    expect(screen.queryByRole("table")).not.toBeInTheDocument()
   })
 
   test("« Ajouter » est un vrai lien vers l'éditeur, pas un bouton", async () => {

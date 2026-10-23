@@ -25,7 +25,7 @@ import {
 } from "@/features/properties/dto/schema"
 import { cn } from "@/lib/utils"
 
-import type { PropertyFilters } from "../../types/property"
+import type { PropertyFilters } from "../types/property"
 
 // Le bouton « Filtres » de la barre d'outils : même gabarit que « Colonnes » ; ouvert, fond et contour or
 // (maquette `R5PJu`).

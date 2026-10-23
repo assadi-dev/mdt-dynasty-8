@@ -82,14 +82,29 @@ export const PROPERTY = {
     label: "Rechercher un bien",
     placeholder: "Rechercher un bien, une adresse…",
   },
-  // Le sélecteur de vue de la barre d'outils. La vue cartes n'existe pas encore : son bouton est
-  // indisponible (atténué, atteignable au clavier, annoncé « Bientôt disponible »).
+  // Le sélecteur de vue de la barre d'outils : tableau (par défaut) ou cartes (`?vue=cartes`).
   view: {
     label: "Affichage",
     table: "Vue tableau",
     cards: "Vue cartes",
-    cardsSoon: "Vue cartes (bientôt disponible)",
-    soon: "Bientôt disponible",
+  },
+  // La vue cartes (maquette `dx49z`) : une carte par bien, quatre par ligne, la page suivante se charge en arrivant
+  // en bas. `status` : la pastille de la photo (un seul état, par priorité : hors ligne, puis indisponible, puis en
+  // ligne).
+  card: {
+    list: "Liste des biens",
+    status: {
+      online: "En ligne",
+      unavailable: "Indisponible",
+      offline: "Hors ligne",
+    },
+    rentalPrice: "Loyer",
+    salePrice: "Prix de vente",
+    noCategory: "Sans catégorie",
+    // « 12 sur 41 biens chargés » tant qu'il en reste ; « 41 biens » quand tout est là.
+    loaded: (loaded: number, total: number) =>
+      `${loaded} sur ${total} biens chargés`,
+    all: (total: number) => (total === 1 ? "1 bien" : `${total} biens`),
   },
   // Le panneau « Filtres » (maquette `R5PJu`) : une liste par filtre de l'API, « Réinitialiser » vide
   // les cinq listes, « Appliquer » les envoie.

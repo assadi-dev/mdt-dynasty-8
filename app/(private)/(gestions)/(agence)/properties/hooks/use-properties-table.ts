@@ -30,8 +30,9 @@ const FILTERS = {
 }
 
 // Les derniers ajoutés d'abord, tant que l'utilisateur ne trie pas une colonne. « Adresse » est masquée au
-// premier affichage et se montre par « Colonnes ».
-const OPTIONS = {
+// premier affichage et se montre par « Colonnes ». Exporté : la vue cartes lit la même recherche et les mêmes
+// filtres dans l'URL (`use-properties-cards.ts`).
+export const PROPERTIES_LIST_OPTIONS = {
   sortFields: PROPERTY_SORT_FIELDS,
   defaultSort: { orderBy: "createdAt", orderDirection: "desc" },
   pageSizes: PROPERTY_PAGE_SIZES,
@@ -50,7 +51,7 @@ const NO_PROPERTIES: Property[] = []
 // Le tableau des biens : son état d'URL (page, taille, recherche, tri, filtres) donne la requête de la page
 // affichée (cf. `convention-requetes.md` §6).
 export function usePropertiesTable() {
-  const table = useDataTable(OPTIONS)
+  const table = useDataTable(PROPERTIES_LIST_OPTIONS)
   const { data, isPending, isError, isFetching, isPlaceholderData, refetch } =
     useFetchPropertyCollection(table.query)
 

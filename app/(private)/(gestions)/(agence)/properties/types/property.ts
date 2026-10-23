@@ -19,6 +19,11 @@ export type PropertyAbilities = {
   canDelete: boolean
 }
 
+// Les deux vues de la liste, telles que l'URL les nomme (`?vue=cartes` ; le tableau est la vue par défaut, il
+// n'écrit rien).
+export const PROPERTY_VIEWS = ["tableau", "cartes"] as const
+export type PropertyView = (typeof PROPERTY_VIEWS)[number]
+
 // Les cinq filtres de la liste, tels que le panneau « Filtres » les édite et que l'URL les porte
 // (`null` : pas de filtre). Les noms sont ceux du DTO de liste (`listPropertiesSchema`).
 export type PropertyFilters = {

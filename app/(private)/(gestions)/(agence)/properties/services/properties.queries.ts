@@ -9,5 +9,9 @@ export const PROPERTIES = {
   // Une page de la liste : la clé porte le DTO de liste (objet), TanStack Query le compare en profondeur.
   collectionPage: (query: ListPropertiesDto) =>
     [...COLLECTION, "page", query] as const,
+  // La vue cartes lit la même route par pages successives (défilement infini) : une seule clé pour toutes les
+  // pages déjà chargées, sous le préfixe `collection` (une mutation la recharge comme le tableau).
+  collectionInfinite: (query: ListPropertiesDto) =>
+    [...COLLECTION, "infinite", query] as const,
   detail: (id: string) => ["properties", "detail", id] as const,
 } as const

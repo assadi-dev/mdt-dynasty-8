@@ -1,6 +1,6 @@
 # Liste des biens (`/properties`)
 
-Barre d'outils, filtres, cellules, actions groupées et menu « Colonnes » en place (23/10/2026) ; vue cartes et liste allégée à faire · `app/(private)/(gestions)/(agence)/properties/`
+Vue tableau (barre d'outils, filtres, cellules, actions groupées, menu « Colonnes ») et vue cartes en place (23/10/2026) ; liste allégée à faire · `app/(private)/(gestions)/(agence)/properties/`
 
 Maquette : `maquette/decisions/bo-biens.md` (frames `ohrcM` tableau, `R5PJu` filtres, `RVr89` colonnes, `dx49z` cartes).
 
@@ -82,6 +82,37 @@ aucune colonne ne le porte).
 Un premier clic sur « Loyer » ou « Prix de vente » trie **du plus haut au plus bas** (comportement de TanStack Table pour
 une colonne de nombres) ; un second inverse.
 
+### La vue cartes (`?vue=cartes`)
+
+Maquette `dx49z`. Le sélecteur de vue écrit `?vue=cartes` (nuqs, `useQueryState`) ; **le tableau est la vue par défaut et
+n'écrit rien**. `PropertiesPageClient` n'est plus que ce choix : `PropertiesTableView` ou `PropertiesCardView`, chacune
+lit ses données et dessine sa barre d'outils. **Recherche et filtres vivent dans l'URL sous les mêmes noms** : changer de
+vue les garde (la page, la taille de page et le tri du tableau restent dans l'URL sans effet sur les cartes).
+
+- **Barre d'outils** : recherche (400 px), sélecteur de vue, « Filtres », « Ajouter ». **Pas de « Colonnes »**, pas de
+  cases ni de barre de sélection, pas de menu de tri : aucun n'est dessiné (les cartes se trient par les derniers ajoutés).
+- **La carte** (`components/card/property-card.tsx`, ≈ 270 × 309 px, quatre par ligne dès `xl`, 3, 2 puis 1) : la photo de
+  couverture de 160 px (l'image de secours sans photo), la pastille d'état en haut à gauche, le « ⋮ » rond en haut à droite
+  (le même menu que le tableau : Modifier, puis Supprimer en dernier, `DataTableRowActions` avec `triggerClassName`) ; le
+  nom, « Type · Catégorie · Quartier » (`toSector(address)` ; « Sans catégorie » à défaut) ; LOYER et PRIX DE VENTE (« — »
+  quand le mode ne les comprend pas) ; sous un filet, « Disponible » et « En ligne » avec **les mêmes interrupteurs que
+  le tableau** (`PropertyToggle` : bulle, bascule optimiste, refus 409 avec sa raison).
+- **La pastille d'état** (`property-status-badge.tsx`) : **un seul état, par priorité** : « Hors ligne » (point `lux-muted`,
+  et la photo est assombrie d'un voile `lux-ink/65`), puis « Indisponible » (point `lux-alert`), puis « En ligne » (point or).
+- **Défilement infini, sans pagination** : `useInfiniteQuery` sur la même route `GET /api/v1/properties` (`PROPERTIES.
+collectionInfinite`, sous le préfixe `collection` : une mutation la recharge comme le tableau), **12 cartes par page**
+  (trois rangées). Un repère sous la grille (`useInfiniteSentinel`, `IntersectionObserver`, marge de 400 px : la page suivante
+  part avant d'être vue) charge la suivante pendant qu'une rangée de quatre cartes squelettes s'affiche. Dessous
+  « 12 sur 41 biens chargés » avec l'indicateur tant qu'il reste des pages, puis « 41 biens » quand tout est là.
+  `fetchNextPage({ cancelRefetch: false })` : une page déjà demandée n'est pas redemandée si le repère se redéclenche. Un
+  échec de la page suivante **garde les cartes** et propose « Réessayer » sous la grille ; un échec du premier chargement
+  montre l'erreur de liste avec « Réessayer ». Pendant un rechargement (recherche, filtre, modification) les cartes restent,
+  atténuées. Au premier chargement : deux rangées de squelettes.
+- Basculer un interrupteur remplace le bien dans les pages en cache (`replaceCachedProperty` gère `{ items }` et
+  `{ pages: [{ items }] }`) avant le rechargement.
+- Jsdom n'a pas `IntersectionObserver` : `vitest.setup.ts` en pose un qui ne voit rien, et `properties-cards.test.tsx`
+  le remplace par un observateur qu'il déclenche (`reachBottom`).
+
 ### Image de secours
 
 Un bien sans photo, ou dont la photo ne se charge pas (adresse signée expirée, fichier retiré), montre
@@ -111,11 +142,12 @@ prompt (et du `historyId` `GR8TMIBhTBn5yp49ts0U` côté OpenArt).
 
 ## Où dans le code
 
-- Page : `components/properties-page-client.tsx` ; hook d'état `hooks/use-properties-table.ts` ; lecture
-  `hooks/use-fetch-property-collection.ts`, `services/properties.api.ts` (`fetchPropertyCollectionApi`),
+- Page : `components/properties-page-client.tsx` (le choix de vue) ; vues `components/table/properties-table-view.tsx` et `components/card/properties-card-view.tsx` ; hooks d'état `hooks/use-properties-table.ts` et `hooks/use-properties-cards.ts` ; lecture
+  `hooks/use-fetch-property-collection.ts` et `use-fetch-property-infinite-collection.ts`, `hooks/use-infinite-sentinel.ts` (à la racine), `services/properties.api.ts` (`fetchPropertyCollectionApi`),
   `services/properties.queries.ts` (`PROPERTIES.collectionPage`).
-- `components/table/` : `properties-view-toggle.tsx`, `properties-filters.tsx`, `property-columns.tsx`,
-  `properties-empty.tsx`, `edit-property-action.tsx`, `delete-property-action.tsx` ; `components/` : `property-cover.tsx`,
+- `components/` (partagés entre les deux vues) : `properties-view-toggle.tsx`, `properties-filters.tsx`, `properties-empty.tsx`,
+  `property-add-link.tsx` ; `components/table/` : `property-columns.tsx`, `edit-property-action.tsx`, `delete-property-action.tsx` ;
+  `components/card/` : `property-card.tsx`, `property-card-grid.tsx`, `property-status-badge.tsx` ; `components/` : `property-cover.tsx`,
   `property-toggle.tsx` (partagés avec la future vue cartes) ; `components/selection-actions/remove-properties-action.tsx` ;
   `components/modal/delete-properties-modal.tsx`. Hooks : `use-property-row-actions.ts`,
   `use-properties-selection-actions.ts`, `use-delete-properties-modal.tsx`, mutations `toggle`, `removeMany`,
@@ -125,11 +157,10 @@ prompt (et du `historyId` `GR8TMIBhTBn5yp49ts0U` côté OpenArt).
 - Mock (tests seulement) : `PropertiesMock.list` (mêmes filtres, recherche, tri et page que l'API), `removeMany`,
   `setAvailableMany`, `setOnlineMany`, `clearPhotos` ; `update` applique la règle « pas de photo, pas de mise en ligne » comme le service.
 - Partagé : `DataTable` accepte `search.className` et `rowClassName` ; le bouton « Colonnes » a son état ouvert.
-- Tests : `tests/properties-page.test.tsx` (barre d'outils, filtres), `properties-table-cells.test.tsx` (cellules, interrupteurs, menu, sélection), `property-cover.test.tsx`, `properties-cache.test.ts`.
+- Tests : `tests/properties-page.test.tsx` (barre d'outils, filtres), `properties-table-cells.test.tsx` (cellules, interrupteurs, menu, sélection), `properties-cards.test.tsx` (vue cartes, défilement infini), `property-cover.test.tsx`, `properties-cache.test.ts`.
 
 ## Reste à faire
 
-- **La vue cartes** (`dx49z`, défilement infini, `?vue=cartes`) et l'activation du sélecteur.
 - **API** : une liste allégée (la couverture seule, pas toutes les photos signées) et les libellés du type et de la
   catégorie dans la réponse (voir `maquette/decisions/bo-biens.md`, « Points ouverts »).
 - La maquette dessine la flèche de ses listes en « haut-bas » (`chevrons-up-down`) ; le `Select` du projet a un chevron
