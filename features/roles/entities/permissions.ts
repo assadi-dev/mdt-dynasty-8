@@ -41,6 +41,7 @@ export const PERMISSION_CATALOG = {
     "delete",
     "suspend",
     "unsuspend",
+    "assign-role",
   ],
   role: ["read", "create", "update", "delete"],
   dashboard: ["read", "read-team-stats"],
