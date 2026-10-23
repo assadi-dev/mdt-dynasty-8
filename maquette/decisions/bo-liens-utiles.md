@@ -12,6 +12,7 @@ Dessinée le 23/10/2026 dans `maquette/pencil-new.pen`, sous les frames Employé
 | Navigateur intégré | `s13Zrq` | x 12520, y 45060 |
 | Navigateur intégré, site qui refuse l'affichage | `b9TDQr` | x 14080, y 45060 |
 | Navigateur intégré, adresse `http://` bloquée | `CjTnL` | x 15640, y 45060 |
+| Sélection active (liens personnels seulement) | `Op97C` | x 17200, y 44049 |
 | Note « Spec Liens utiles V4 » | `r8DB9s` | x 11880, y 44049 |
 
 ## Page
@@ -24,7 +25,22 @@ Dessinée le 23/10/2026 dans `maquette/pencil-new.pen`, sous les frames Employé
 - **Une liste unique, sans onglets** : grille de cartes, 3 par ligne, gap 16. Les liens publics de la direction
   passent **toujours en premier**, puis les liens personnels. Les « liens par défaut » sont ces liens publics :
   il n'y a pas d'autre sorte de lien.
-- Pas de pagination dessinée.
+- Pas de pagination dessinée (le pied de liste du projet, « Éléments par page », n'apparaît qu'au-delà d'une
+  page).
+- **Filtre de type** (ajouté le 23/10/2026, dans `Nw1WO` et `Op97C`) : menu « Tous » (icône `list-filter`,
+  chevron) à droite de la recherche ; choix « Tous », « Agence », « Personnel ». La barre de droite devient
+  pastille, **« Sélectionner »** (outline, icône `square-check`), « Ajouter un lien » (or).
+
+## Sélection active (`Op97C`)
+
+- « Sélectionner » devient « Annuler » ; « Ajouter un lien » est remplacé par « Tout sélectionner »
+  (outline, `check-check`, « Tout désélectionner » une fois tout coché).
+- Les cartes **personnelles** portent une case de 18 px à gauche du médaillon ; cochée : case or, bordure
+  `#C9A24B80`, fond `#C9A24B14`. Le menu « ⋮ » et « Ouvrir » disparaissent de toutes les cartes.
+- Les cartes **de l'agence** restent affichées, atténuées (opacité 0,5), sans case : elles sont ignorées par
+  la sélection et la suppression groupée.
+- Barre flottante en bas : « 2 sélectionnés » avec une croix, et « Supprimer la sélection » en rouge (comme
+  la sélection des clients, `VzbTt`).
 
 ## Carte (`Link Card …`)
 

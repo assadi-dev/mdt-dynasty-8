@@ -1,7 +1,8 @@
 # Liens utiles
 
-Serveur et routes API en place, page à faire · 23/10/2026 · `features/links/`, table `bookmarks`
-(`database/drizzle/schemas/bookmarks.ts`, migration `0015_bookmarks`), `app/api/v1/(links)/` ·
+Serveur, routes API et pages en place · 23/10/2026 · `features/links/`, table `bookmarks`
+(`database/drizzle/schemas/bookmarks.ts`, migration `0015_bookmarks`, **pas encore appliquée à la base de
+dev : `pnpm db:migrate`**), `app/api/v1/(links)/`, `app/(private)/liens-utiles/`, `constants/link.ts` ·
 trame : `maquette/decisions/bo-liens-utiles.md`
 
 ## Décision
@@ -12,6 +13,20 @@ trame : `maquette/decisions/bo-liens-utiles.md`
 - **Une liste unique, à plat** (pas d'onglets) : d'abord les liens publics, que tout le monde voit sans
   rien faire (les « liens par défaut »), puis les liens personnels de l'utilisateur. Personne ne voit les
   liens personnels d'un autre.
+- **Filtre par type** : un menu « Tous / Agence / Personnel » dans la barre d'outils, dans l'URL
+  (`?isPublic=true|false`, absent = tous) ; côté API, le filtre `isPublic` de la liste.
+- **Sélection multiple** (demande du 23/10/2026) : « Sélectionner » (visible avec `link:delete`) passe les
+  cartes en cases à cocher, « Tout sélectionner » coche **les liens personnels de la page affichée**, et la
+  barre flottante propose « Supprimer la sélection » (confirmation, une seule fenêtre). **Les liens de
+  l'agence sont ignorés**, même par la direction : ils restent affichés, atténués, sans case. Côté API,
+  `DELETE /api/v1/links { ids }` rend `{ success, fail }` : un lien de l'agence glissé dans la liste n'est
+  jamais supprimé (il est en `fail`, « Un lien de l'agence ne se supprime pas avec la sélection. ») ; la
+  requête SQL elle-même ne touche que les liens personnels de l'employé (`isPublic = false` et
+  `employeeId`). Supprimer un lien de l'agence se fait un par un, depuis le menu de sa carte, avec
+  `link:publish`.
+- **Ordre** : liens publics d'abord, puis par titre de A à Z dans chaque groupe (choix de la page, l'API
+  accepte aussi `createdAt` et `updatedAt`) ; 15 liens par page (15, 30 ou 60), le pied de liste n'apparaît
+  qu'au-delà d'une page.
 - **Ajouter un lien** : une modale à trois champs, Titre (obligatoire), Description (facultative, 50
   caractères au plus), Lien (obligatoire). La direction a en plus un **switch « Public »**, affiché selon la
   permission.
@@ -22,7 +37,9 @@ trame : `maquette/decisions/bo-liens-utiles.md`
   (décidé le 23/10/2026, d'abord prévue modifiable) et « Nouvel onglet », dont l'infobulle dit « S'ouvre
   dans un nouvel onglet de votre navigateur ».
 - **Précédent / Suivant suivent l'historique du site affiché** (les clics faits dans la page), pas une
-  liste tenue par l'app.
+  liste tenue par l'app. Précédent est toujours actif (à la première page du site, il revient à la liste, comme
+  dans un navigateur) ; Suivant ne l'est qu'après un Précédent (cf. limites). Recharger rouvre l'adresse du
+  lien.
 - **Le navigateur intégré n'ouvre que `https://`** : une adresse `http://` affiche un message d'erreur à la
   place de la page (frame `CjTnL`), avec « Ouvrir dans un nouvel onglet ».
 - **Permissions** : `link:read|create|update|delete|publish`. L'Employé (seed) reçoit `read`, `create`,
@@ -57,6 +74,13 @@ proxy :
 - **Précédent / Suivant** : l'app ne sait pas lire l'historique d'une page d'un autre domaine ; elle compte
   les chargements de l'`iframe` pour griser les boutons, ce qui ne voit pas les navigations internes d'une
   application monopage.
+- **Précédent / Suivant, en pratique** : l'historique d'une `iframe` d'un autre domaine n'est pas lisible ;
+  les boutons appellent `window.history.back()` / `forward()`, où chaque navigation de l'`iframe` s'ajoute.
+  `useLinkBrowser` compte les chargements de l'`iframe` pour savoir si Suivant a une page « devant »
+  (un chargement qui suit un clic de bouton de moins de 1,5 s est le déplacement lui-même). Une navigation
+  du site sans chargement (application monopage, bfcache) peut fausser ce compte : au pire Suivant reste
+  grisé alors que la page existe, le bouton Suivant du navigateur reste disponible. **À vérifier sur de
+  vrais sites** (cf. points ouverts).
 - Sécurité : la vérification suit les redirections à la main et refuse toute étape hors d'une adresse
   publique (le serveur ne doit pas servir à interroger un service interne) ; délai de 5 s, 5 redirections
   au plus, corps de page jamais lu. L'`iframe` aura un `sandbox` sans `allow-top-navigation` et
@@ -72,11 +96,21 @@ proxy :
   `frameStatusFactory`).
 - `features/roles/entities/permissions.ts` (`link`), `features/roles/services.ts` (droits de l'Employé).
 - `app/api/v1/(links)/` : `links`, `link`, `link/[id]`, `link/[id]/frame`.
-- Tests : `features/links/tests/`, `app/api/v1/(links)/tests/`.
+- `app/(private)/liens-utiles/` : `page.tsx` et `[id]/page.tsx` (Server Components, `generateMetadata` depuis
+  `APP_PAGES`), `components/` (`links-page-client`, `links-toolbar`, `card/`, `form/`, `modal/`,
+  `selection-actions/`), `[id]/components/` (`link-browser-page-client`, `browser/`), `hooks/`, `services/`
+  (`links.api`, `links.queries`, `links.abilities`, `links.utils`), `types/`.
+- Tests : `features/links/tests/`, `app/api/v1/(links)/tests/`, `app/(private)/liens-utiles/tests/`.
 
 ## Points ouverts
 
+- **Navigateur intégré sur de vrais sites** : testé ici avec des réponses simulées. À essayer avec
+  quelques liens réels de l'agence (Précédent / Suivant, site qui refuse l'affichage, adresse `http://`).
+- **Icône des cartes** : la maquette dessine une icône par lien (livre, balance…) ; la table n'a pas de
+  colonne d'icône, toutes les cartes portent un globe (or pour l'agence). Ajouter un champ « icône » si
+  la direction le souhaite.
 - **Base existante** : `seedDefaults` ne touche pas un rôle qui existe déjà. Patron et Employé déjà créés
   n'ont donc pas les droits `link:*` (l'Admin les a d'office) ; à leur donner à la main en attendant la
   page Rôles.
-- Pages à faire : `/liens-utiles` (cartes, modale) et `/liens-utiles/[id]` (navigateur intégré).
+- Les pages sont faites : `/liens-utiles` (cartes, filtre, sélection, modale) et `/liens-utiles/[id]`
+  (navigateur intégré). Aucun mock : elles appellent l'API réelle.
