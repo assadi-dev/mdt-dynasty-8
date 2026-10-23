@@ -113458,28 +113458,8 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 13,
                                   "fontWeight": "700"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "xbGN7",
-                                  "name": "Key",
-                                  "fill": "#B4A891B3",
-                                  "content": "sale-location",
-                                  "fontFamily": "JetBrains Mono",
-                                  "fontSize": 10.5,
-                                  "fontWeight": "normal"
                                 }
                               ]
-                            },
-                            {
-                              "type": "text",
-                              "id": "vbAPv",
-                              "name": "Select All",
-                              "fill": "$bo-accent",
-                              "content": "Tout cocher",
-                              "fontFamily": "$font-bo",
-                              "fontSize": 11.5,
-                              "fontWeight": "600"
                             }
                           ]
                         },
@@ -113498,6 +113478,89 @@
                           "children": [
                             {
                               "type": "frame",
+                              "id": "BIrYD",
+                              "name": "Action full control",
+                              "width": "fill_container",
+                              "fill": "#00000000",
+                              "cornerRadius": 9,
+                              "gap": 12,
+                              "padding": [
+                                9,
+                                10
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "sSVTU",
+                                  "name": "Checkbox",
+                                  "width": 20,
+                                  "height": 20,
+                                  "fill": "#00000000",
+                                  "cornerRadius": 5,
+                                  "stroke": "#B4A89180",
+                                  "strokeWidth": 1.5,
+                                  "justifyContent": "center",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "GH3Hg",
+                                      "x": 3.5,
+                                      "y": 3.5,
+                                      "name": "Icon",
+                                      "enabled": false,
+                                      "width": 13,
+                                      "height": 13,
+                                      "icon": "check",
+                                      "library": "lucide",
+                                      "fill": "#17130F"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "MCsti",
+                                  "name": "Text",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
+                                  "gap": 2,
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "wsBeb",
+                                      "name": "Title Row",
+                                      "gap": 8,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "wTptN",
+                                          "name": "Label",
+                                          "fill": "$bo-text",
+                                          "content": "Contrôle total",
+                                          "fontFamily": "$font-bo",
+                                          "fontSize": 14,
+                                          "fontWeight": "700"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "ofzZH",
+                                      "name": "Key",
+                                      "fill": "#B4A89199",
+                                      "content": "sale-location:*",
+                                      "fontFamily": "JetBrains Mono",
+                                      "fontSize": 10.5,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
                               "id": "Z9UsV",
                               "name": "Action read",
                               "width": "fill_container",
@@ -113511,14 +113574,29 @@
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "type": "icon",
-                                  "id": "zeb6U",
-                                  "name": "Glyph",
-                                  "width": 17,
-                                  "height": 17,
-                                  "icon": "eye",
-                                  "library": "lucide",
-                                  "fill": "$bo-text"
+                                  "type": "frame",
+                                  "id": "lBygm",
+                                  "name": "Checkbox",
+                                  "width": 20,
+                                  "height": 20,
+                                  "fill": "#E9E2D6",
+                                  "cornerRadius": 5,
+                                  "stroke": "#E9E2D6",
+                                  "strokeWidth": 1.5,
+                                  "justifyContent": "center",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "h7Mwe",
+                                      "name": "Icon",
+                                      "width": 13,
+                                      "height": 13,
+                                      "icon": "check",
+                                      "library": "lucide",
+                                      "fill": "#17130F"
+                                    }
+                                  ]
                                 },
                                 {
                                   "type": "frame",
@@ -113581,31 +113659,6 @@
                                       "fontWeight": "normal"
                                     }
                                   ]
-                                },
-                                {
-                                  "type": "frame",
-                                  "id": "lBygm",
-                                  "name": "Checkbox",
-                                  "width": 20,
-                                  "height": 20,
-                                  "fill": "#E9E2D6",
-                                  "cornerRadius": 5,
-                                  "stroke": "#E9E2D6",
-                                  "strokeWidth": 1.5,
-                                  "justifyContent": "center",
-                                  "alignItems": "center",
-                                  "children": [
-                                    {
-                                      "type": "icon",
-                                      "id": "h7Mwe",
-                                      "name": "Icon",
-                                      "width": 13,
-                                      "height": 13,
-                                      "icon": "check",
-                                      "library": "lucide",
-                                      "fill": "#17130F"
-                                    }
-                                  ]
                                 }
                               ]
                             },
@@ -113624,14 +113677,29 @@
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "type": "icon",
-                                  "id": "ZoLAA",
-                                  "name": "Glyph",
-                                  "width": 17,
-                                  "height": 17,
-                                  "icon": "plus",
-                                  "library": "lucide",
-                                  "fill": "$bo-text"
+                                  "type": "frame",
+                                  "id": "Jmd9c",
+                                  "name": "Checkbox",
+                                  "width": 20,
+                                  "height": 20,
+                                  "fill": "#E9E2D6",
+                                  "cornerRadius": 5,
+                                  "stroke": "#E9E2D6",
+                                  "strokeWidth": 1.5,
+                                  "justifyContent": "center",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "C34QWZ",
+                                      "name": "Icon",
+                                      "width": 13,
+                                      "height": 13,
+                                      "icon": "check",
+                                      "library": "lucide",
+                                      "fill": "#17130F"
+                                    }
+                                  ]
                                 },
                                 {
                                   "type": "frame",
@@ -113671,31 +113739,6 @@
                                       "fontWeight": "normal"
                                     }
                                   ]
-                                },
-                                {
-                                  "type": "frame",
-                                  "id": "Jmd9c",
-                                  "name": "Checkbox",
-                                  "width": 20,
-                                  "height": 20,
-                                  "fill": "#E9E2D6",
-                                  "cornerRadius": 5,
-                                  "stroke": "#E9E2D6",
-                                  "strokeWidth": 1.5,
-                                  "justifyContent": "center",
-                                  "alignItems": "center",
-                                  "children": [
-                                    {
-                                      "type": "icon",
-                                      "id": "C34QWZ",
-                                      "name": "Icon",
-                                      "width": 13,
-                                      "height": 13,
-                                      "icon": "check",
-                                      "library": "lucide",
-                                      "fill": "#17130F"
-                                    }
-                                  ]
                                 }
                               ]
                             },
@@ -113714,14 +113757,29 @@
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "type": "icon",
-                                  "id": "MSQST",
-                                  "name": "Glyph",
-                                  "width": 17,
-                                  "height": 17,
-                                  "icon": "pencil",
-                                  "library": "lucide",
-                                  "fill": "$bo-text"
+                                  "type": "frame",
+                                  "id": "JQsEl",
+                                  "name": "Checkbox",
+                                  "width": 20,
+                                  "height": 20,
+                                  "fill": "#E9E2D6",
+                                  "cornerRadius": 5,
+                                  "stroke": "#E9E2D6",
+                                  "strokeWidth": 1.5,
+                                  "justifyContent": "center",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "QEtxX",
+                                      "name": "Icon",
+                                      "width": 13,
+                                      "height": 13,
+                                      "icon": "check",
+                                      "library": "lucide",
+                                      "fill": "#17130F"
+                                    }
+                                  ]
                                 },
                                 {
                                   "type": "frame",
@@ -113761,31 +113819,6 @@
                                       "fontWeight": "normal"
                                     }
                                   ]
-                                },
-                                {
-                                  "type": "frame",
-                                  "id": "JQsEl",
-                                  "name": "Checkbox",
-                                  "width": 20,
-                                  "height": 20,
-                                  "fill": "#E9E2D6",
-                                  "cornerRadius": 5,
-                                  "stroke": "#E9E2D6",
-                                  "strokeWidth": 1.5,
-                                  "justifyContent": "center",
-                                  "alignItems": "center",
-                                  "children": [
-                                    {
-                                      "type": "icon",
-                                      "id": "QEtxX",
-                                      "name": "Icon",
-                                      "width": 13,
-                                      "height": 13,
-                                      "icon": "check",
-                                      "library": "lucide",
-                                      "fill": "#17130F"
-                                    }
-                                  ]
                                 }
                               ]
                             },
@@ -113804,14 +113837,17 @@
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "type": "icon",
-                                  "id": "IJewT",
-                                  "name": "Glyph",
-                                  "width": 17,
-                                  "height": 17,
-                                  "icon": "trash-2",
-                                  "library": "lucide",
-                                  "fill": "$bo-muted"
+                                  "type": "frame",
+                                  "id": "Z07cs",
+                                  "name": "Checkbox",
+                                  "width": 20,
+                                  "height": 20,
+                                  "fill": "#00000000",
+                                  "cornerRadius": 5,
+                                  "stroke": "#B4A89180",
+                                  "strokeWidth": 1.5,
+                                  "justifyContent": "center",
+                                  "alignItems": "center"
                                 },
                                 {
                                   "type": "frame",
@@ -113874,19 +113910,6 @@
                                       "fontWeight": "normal"
                                     }
                                   ]
-                                },
-                                {
-                                  "type": "frame",
-                                  "id": "Z07cs",
-                                  "name": "Checkbox",
-                                  "width": 20,
-                                  "height": 20,
-                                  "fill": "#00000000",
-                                  "cornerRadius": 5,
-                                  "stroke": "#B4A89180",
-                                  "strokeWidth": 1.5,
-                                  "justifyContent": "center",
-                                  "alignItems": "center"
                                 }
                               ]
                             },
@@ -113905,14 +113928,29 @@
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "type": "icon",
-                                  "id": "zk9Vh",
-                                  "name": "Glyph",
-                                  "width": 17,
-                                  "height": 17,
-                                  "icon": "download",
-                                  "library": "lucide",
-                                  "fill": "$bo-text"
+                                  "type": "frame",
+                                  "id": "IbEKR",
+                                  "name": "Checkbox",
+                                  "width": 20,
+                                  "height": 20,
+                                  "fill": "#E9E2D6",
+                                  "cornerRadius": 5,
+                                  "stroke": "#E9E2D6",
+                                  "strokeWidth": 1.5,
+                                  "justifyContent": "center",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "vi5Fg",
+                                      "name": "Icon",
+                                      "width": 13,
+                                      "height": 13,
+                                      "icon": "check",
+                                      "library": "lucide",
+                                      "fill": "#17130F"
+                                    }
+                                  ]
                                 },
                                 {
                                   "type": "frame",
@@ -113950,31 +113988,6 @@
                                       "fontFamily": "JetBrains Mono",
                                       "fontSize": 10.5,
                                       "fontWeight": "normal"
-                                    }
-                                  ]
-                                },
-                                {
-                                  "type": "frame",
-                                  "id": "IbEKR",
-                                  "name": "Checkbox",
-                                  "width": 20,
-                                  "height": 20,
-                                  "fill": "#E9E2D6",
-                                  "cornerRadius": 5,
-                                  "stroke": "#E9E2D6",
-                                  "strokeWidth": 1.5,
-                                  "justifyContent": "center",
-                                  "alignItems": "center",
-                                  "children": [
-                                    {
-                                      "type": "icon",
-                                      "id": "vi5Fg",
-                                      "name": "Icon",
-                                      "width": 13,
-                                      "height": 13,
-                                      "icon": "check",
-                                      "library": "lucide",
-                                      "fill": "#17130F"
                                     }
                                   ]
                                 }
@@ -124036,14 +124049,17 @@
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "type": "icon",
-                                  "id": "JAYe8",
-                                  "name": "Glyph",
-                                  "width": 17,
-                                  "height": 17,
-                                  "icon": "trash-2",
-                                  "library": "lucide",
-                                  "fill": "$bo-muted"
+                                  "type": "frame",
+                                  "id": "pWwl9",
+                                  "name": "Checkbox",
+                                  "width": 20,
+                                  "height": 20,
+                                  "fill": "#00000000",
+                                  "cornerRadius": 5,
+                                  "stroke": "#B4A89180",
+                                  "strokeWidth": 1.5,
+                                  "justifyContent": "center",
+                                  "alignItems": "center"
                                 },
                                 {
                                   "type": "frame",
@@ -124103,19 +124119,6 @@
                                       "fontWeight": "normal"
                                     }
                                   ]
-                                },
-                                {
-                                  "type": "frame",
-                                  "id": "pWwl9",
-                                  "name": "Checkbox",
-                                  "width": 20,
-                                  "height": 20,
-                                  "fill": "#00000000",
-                                  "cornerRadius": 5,
-                                  "stroke": "#B4A89180",
-                                  "strokeWidth": 1.5,
-                                  "justifyContent": "center",
-                                  "alignItems": "center"
                                 }
                               ]
                             },
@@ -124134,14 +124137,17 @@
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "type": "icon",
-                                  "id": "j9zE7",
-                                  "name": "Glyph",
-                                  "width": 17,
-                                  "height": 17,
-                                  "icon": "trash-2",
-                                  "library": "lucide",
-                                  "fill": "$bo-muted"
+                                  "type": "frame",
+                                  "id": "RiBM0",
+                                  "name": "Checkbox",
+                                  "width": 20,
+                                  "height": 20,
+                                  "fill": "#00000000",
+                                  "cornerRadius": 5,
+                                  "stroke": "#B4A89180",
+                                  "strokeWidth": 1.5,
+                                  "justifyContent": "center",
+                                  "alignItems": "center"
                                 },
                                 {
                                   "type": "frame",
@@ -124224,19 +124230,6 @@
                                       "fontWeight": "normal"
                                     }
                                   ]
-                                },
-                                {
-                                  "type": "frame",
-                                  "id": "RiBM0",
-                                  "name": "Checkbox",
-                                  "width": 20,
-                                  "height": 20,
-                                  "fill": "#00000000",
-                                  "cornerRadius": 5,
-                                  "stroke": "#B4A89180",
-                                  "strokeWidth": 1.5,
-                                  "justifyContent": "center",
-                                  "alignItems": "center"
                                 }
                               ]
                             },
@@ -124255,14 +124248,29 @@
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "type": "icon",
-                                  "id": "mFaIo",
-                                  "name": "Glyph",
-                                  "width": 17,
-                                  "height": 17,
-                                  "icon": "trash-2",
-                                  "library": "lucide",
-                                  "fill": "$bo-text"
+                                  "type": "frame",
+                                  "id": "DNlQk",
+                                  "name": "Checkbox",
+                                  "width": 20,
+                                  "height": 20,
+                                  "fill": "#E9E2D6",
+                                  "cornerRadius": 5,
+                                  "stroke": "#E9E2D6",
+                                  "strokeWidth": 1.5,
+                                  "justifyContent": "center",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "XU6YN",
+                                      "name": "Icon",
+                                      "width": 13,
+                                      "height": 13,
+                                      "icon": "check",
+                                      "library": "lucide",
+                                      "fill": "#17130F"
+                                    }
+                                  ]
                                 },
                                 {
                                   "type": "frame",
@@ -124322,31 +124330,6 @@
                                       "fontWeight": "normal"
                                     }
                                   ]
-                                },
-                                {
-                                  "type": "frame",
-                                  "id": "DNlQk",
-                                  "name": "Checkbox",
-                                  "width": 20,
-                                  "height": 20,
-                                  "fill": "#E9E2D6",
-                                  "cornerRadius": 5,
-                                  "stroke": "#E9E2D6",
-                                  "strokeWidth": 1.5,
-                                  "justifyContent": "center",
-                                  "alignItems": "center",
-                                  "children": [
-                                    {
-                                      "type": "icon",
-                                      "id": "XU6YN",
-                                      "name": "Icon",
-                                      "width": 13,
-                                      "height": 13,
-                                      "icon": "check",
-                                      "library": "lucide",
-                                      "fill": "#17130F"
-                                    }
-                                  ]
                                 }
                               ]
                             },
@@ -124365,14 +124348,29 @@
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "type": "icon",
-                                  "id": "a1I44E",
-                                  "name": "Glyph",
-                                  "width": 17,
-                                  "height": 17,
-                                  "icon": "trash-2",
-                                  "library": "lucide",
-                                  "fill": "$bo-text"
+                                  "type": "frame",
+                                  "id": "J3dG5S",
+                                  "name": "Checkbox",
+                                  "width": 20,
+                                  "height": 20,
+                                  "fill": "#E9E2D6",
+                                  "cornerRadius": 5,
+                                  "stroke": "#E9E2D6",
+                                  "strokeWidth": 1.5,
+                                  "justifyContent": "center",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "CKjx3",
+                                      "name": "Icon",
+                                      "width": 13,
+                                      "height": 13,
+                                      "icon": "check",
+                                      "library": "lucide",
+                                      "fill": "#17130F"
+                                    }
+                                  ]
                                 },
                                 {
                                   "type": "frame",
@@ -124432,31 +124430,6 @@
                                       "fontWeight": "normal"
                                     }
                                   ]
-                                },
-                                {
-                                  "type": "frame",
-                                  "id": "J3dG5S",
-                                  "name": "Checkbox",
-                                  "width": 20,
-                                  "height": 20,
-                                  "fill": "#E9E2D6",
-                                  "cornerRadius": 5,
-                                  "stroke": "#E9E2D6",
-                                  "strokeWidth": 1.5,
-                                  "justifyContent": "center",
-                                  "alignItems": "center",
-                                  "children": [
-                                    {
-                                      "type": "icon",
-                                      "id": "CKjx3",
-                                      "name": "Icon",
-                                      "width": 13,
-                                      "height": 13,
-                                      "icon": "check",
-                                      "library": "lucide",
-                                      "fill": "#17130F"
-                                    }
-                                  ]
                                 }
                               ]
                             },
@@ -124475,14 +124448,17 @@
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "type": "icon",
-                                  "id": "dv4LX",
-                                  "name": "Glyph",
-                                  "width": 17,
-                                  "height": 17,
-                                  "icon": "trash-2",
-                                  "library": "lucide",
-                                  "fill": "$bo-muted"
+                                  "type": "frame",
+                                  "id": "TVJJP",
+                                  "name": "Checkbox",
+                                  "width": 20,
+                                  "height": 20,
+                                  "fill": "#00000000",
+                                  "cornerRadius": 5,
+                                  "stroke": "#B4A89180",
+                                  "strokeWidth": 1.5,
+                                  "justifyContent": "center",
+                                  "alignItems": "center"
                                 },
                                 {
                                   "type": "frame",
@@ -124542,19 +124518,6 @@
                                       "fontWeight": "normal"
                                     }
                                   ]
-                                },
-                                {
-                                  "type": "frame",
-                                  "id": "TVJJP",
-                                  "name": "Checkbox",
-                                  "width": 20,
-                                  "height": 20,
-                                  "fill": "#00000000",
-                                  "cornerRadius": 5,
-                                  "stroke": "#B4A89180",
-                                  "strokeWidth": 1.5,
-                                  "justifyContent": "center",
-                                  "alignItems": "center"
                                 }
                               ]
                             },
@@ -124573,14 +124536,29 @@
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "type": "icon",
-                                  "id": "vxZOs",
-                                  "name": "Glyph",
-                                  "width": 17,
-                                  "height": 17,
-                                  "icon": "trash-2",
-                                  "library": "lucide",
-                                  "fill": "$bo-text"
+                                  "type": "frame",
+                                  "id": "A2wZL",
+                                  "name": "Checkbox",
+                                  "width": 20,
+                                  "height": 20,
+                                  "fill": "#E9E2D6",
+                                  "cornerRadius": 5,
+                                  "stroke": "#E9E2D6",
+                                  "strokeWidth": 1.5,
+                                  "justifyContent": "center",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "o6893",
+                                      "name": "Icon",
+                                      "width": 13,
+                                      "height": 13,
+                                      "icon": "check",
+                                      "library": "lucide",
+                                      "fill": "#17130F"
+                                    }
+                                  ]
                                 },
                                 {
                                   "type": "frame",
@@ -124640,31 +124618,6 @@
                                       "fontWeight": "normal"
                                     }
                                   ]
-                                },
-                                {
-                                  "type": "frame",
-                                  "id": "A2wZL",
-                                  "name": "Checkbox",
-                                  "width": 20,
-                                  "height": 20,
-                                  "fill": "#E9E2D6",
-                                  "cornerRadius": 5,
-                                  "stroke": "#E9E2D6",
-                                  "strokeWidth": 1.5,
-                                  "justifyContent": "center",
-                                  "alignItems": "center",
-                                  "children": [
-                                    {
-                                      "type": "icon",
-                                      "id": "o6893",
-                                      "name": "Icon",
-                                      "width": 13,
-                                      "height": 13,
-                                      "icon": "check",
-                                      "library": "lucide",
-                                      "fill": "#17130F"
-                                    }
-                                  ]
                                 }
                               ]
                             },
@@ -124683,14 +124636,17 @@
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "type": "icon",
-                                  "id": "ntQu2",
-                                  "name": "Glyph",
-                                  "width": 17,
-                                  "height": 17,
-                                  "icon": "trash-2",
-                                  "library": "lucide",
-                                  "fill": "$bo-muted"
+                                  "type": "frame",
+                                  "id": "dyCmF",
+                                  "name": "Checkbox",
+                                  "width": 20,
+                                  "height": 20,
+                                  "fill": "#00000000",
+                                  "cornerRadius": 5,
+                                  "stroke": "#B4A89180",
+                                  "strokeWidth": 1.5,
+                                  "justifyContent": "center",
+                                  "alignItems": "center"
                                 },
                                 {
                                   "type": "frame",
@@ -124750,19 +124706,6 @@
                                       "fontWeight": "normal"
                                     }
                                   ]
-                                },
-                                {
-                                  "type": "frame",
-                                  "id": "dyCmF",
-                                  "name": "Checkbox",
-                                  "width": 20,
-                                  "height": 20,
-                                  "fill": "#00000000",
-                                  "cornerRadius": 5,
-                                  "stroke": "#B4A89180",
-                                  "strokeWidth": 1.5,
-                                  "justifyContent": "center",
-                                  "alignItems": "center"
                                 }
                               ]
                             },
@@ -124781,14 +124724,17 @@
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "type": "icon",
-                                  "id": "u2qpI",
-                                  "name": "Glyph",
-                                  "width": 17,
-                                  "height": 17,
-                                  "icon": "trash-2",
-                                  "library": "lucide",
-                                  "fill": "$bo-muted"
+                                  "type": "frame",
+                                  "id": "HmFcd",
+                                  "name": "Checkbox",
+                                  "width": 20,
+                                  "height": 20,
+                                  "fill": "#00000000",
+                                  "cornerRadius": 5,
+                                  "stroke": "#B4A89180",
+                                  "strokeWidth": 1.5,
+                                  "justifyContent": "center",
+                                  "alignItems": "center"
                                 },
                                 {
                                   "type": "frame",
@@ -124848,19 +124794,6 @@
                                       "fontWeight": "normal"
                                     }
                                   ]
-                                },
-                                {
-                                  "type": "frame",
-                                  "id": "HmFcd",
-                                  "name": "Checkbox",
-                                  "width": 20,
-                                  "height": 20,
-                                  "fill": "#00000000",
-                                  "cornerRadius": 5,
-                                  "stroke": "#B4A89180",
-                                  "strokeWidth": 1.5,
-                                  "justifyContent": "center",
-                                  "alignItems": "center"
                                 }
                               ]
                             }
