@@ -1,5 +1,6 @@
 import {
   Bookmark,
+  Building2,
   CalendarDays,
   Home,
   LayoutDashboard,
@@ -66,11 +67,11 @@ export const APP_PAGES = {
     description: "Un lien ouvert dans le navigateur intégré",
     icon: Bookmark,
   }),
-  availability: {
-    label: "Disponibilités",
-    path: "/availability",
-    description: "Disponibilités",
-    icon: CalendarDays,
+  propertiesAvailability: {
+    label: "Biens disponnible",
+    path: "/properties-availability",
+    description: "Gestion des biens en vente et à la location",
+    icon: Building2,
   },
 
   trombinoscope: {

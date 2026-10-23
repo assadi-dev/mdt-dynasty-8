@@ -41,6 +41,8 @@ export const PERMISSION_SECTIONS: PermissionSection[] = [
       { resource: "property-category", label: "Catégories de biens" },
       { resource: "transaction-type", label: "Types de transaction" },
       { resource: "client", label: "Clients" },
+      { resource: "transaction", label: "Locations-ventes" },
+      { resource: "available-properties", label: "Biens disponibles" },
     ],
   },
   {
@@ -62,6 +64,8 @@ export const PERMISSION_PAGES = PERMISSION_SECTIONS.flatMap(
 
 // Le libellé d'une action : le même pour toutes les pages, sauf exception (`ACTION_LABEL_OVERRIDES`).
 const ACTION_LABELS: Record<string, string> = {
+  // `<page>:*` : toutes les actions de la page, celles à venir comprises.
+  "*": "Contrôle total",
   read: "Voir",
   create: "Ajouter",
   update: "Modifier",
@@ -72,8 +76,10 @@ const ACTION_LABELS: Record<string, string> = {
   block: "Bloquer",
   "reset-password": "Réinitialiser le mot de passe",
   "assign-role": "Attribuer un rôle",
-  // `<page>:*` : toutes les actions de la page, celles à venir comprises.
-  "*": "Contrôle total",
+  "update-availability": "Modifier la disponibilité",
+  "update-photos": "Modifier les photos",
+  "upload-photo": "upload photo",
+  "upload-documents": "upload documents",
 }
 
 const ACTION_LABEL_OVERRIDES: Partial<Record<Permission, string>> = {

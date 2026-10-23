@@ -52,15 +52,21 @@ export const NAV_SECTIONS: NavSection[] = [
         {
           label: APP_PAGES.saleLocations.label,
           href: APP_PAGES.saleLocations.path,
+          permission: "transaction:read",
         },
-        { label: APP_PAGES.clients.label, href: APP_PAGES.clients.path },
+        {
+          label: APP_PAGES.propertiesAvailability.label,
+          href: APP_PAGES.propertiesAvailability.path,
+          permission: "available-properties:read",
+        },
+        {
+          label: APP_PAGES.clients.label,
+          href: APP_PAGES.clients.path,
+          permission: "client:read",
+        },
       ],
     },
-    {
-      label: APP_PAGES.availability.label,
-      icon: APP_PAGES.availability.icon ?? CalendarDays,
-      href: APP_PAGES.availability.path,
-    },
+
     {
       label: APP_PAGES.trombinoscope.label,
       icon: APP_PAGES.trombinoscope.icon ?? Users,
