@@ -78,6 +78,13 @@ export function useEmployeeForm({ onSuccess }: { onSuccess: () => void }) {
     },
   })
 
+  // Le refus du serveur à l'envoi (identifiant déjà pris, grade refusé…) : son message quand c'est un refus
+  // (4xx, écrit pour l'utilisateur), sinon un texte générique, jamais de détail technique. `null` au
+  // début de chaque envoi : deux refus identiques de suite secouent deux fois le formulaire.
+  const serverError = create.error
+    ? (userFacingMessage(create.error) ?? EMPLOYEE.error.create)
+    : null
+
   const [step, setStep] = useState(0)
   const [direction, setDirection] = useState<StepDirection>(1)
   const isLastStep = step === LAST_STEP
@@ -92,6 +99,8 @@ export function useEmployeeForm({ onSuccess }: { onSuccess: () => void }) {
   // Revenir en arrière ne valide rien : la saisie reste.
   const goBackTo = (index: number) => {
     if (index < 0 || index >= step) return
+    // Le refus du serveur appartient à l'étape du compte : il ne reste pas affiché au retour.
+    create.reset()
     setDirection(-1)
     setStep(index)
   }
@@ -194,6 +203,7 @@ export function useEmployeeForm({ onSuccess }: { onSuccess: () => void }) {
     back,
     goBackTo,
     isPending: create.isPending,
+    serverError,
     loginCheck: { status: check.status, verify: verifyLogin },
     regeneratePassword,
     copyPassword,

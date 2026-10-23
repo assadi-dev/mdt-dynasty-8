@@ -223,6 +223,13 @@ d'accès même avec une session déjà ouverte, une requête de plus par appel) 
 
 ## Formulaires et tableau : identifiant, email, téléphone, ordre des actions (23/10/2026)
 
+> **Bouton retiré (23/10/2026)** : le bouton « Vérifier » n'est plus dans le formulaire d'ajout (retiré par
+> le propriétaire du projet). Tout le reste de ce qui suit existe encore, **sans être branché à l'écran** : la
+> route `check-login`, `EmployeesServicesImpl.checkLogin`, `checkEmployeeLoginApi`, `useCheckEmployeeLogin`
+> (délai de 1,5 s), `LoginCheckButton`, `lib/delay.ts` et `loginCheck` dans `useEmployeeForm`. Le formulaire
+> n'interroge plus le serveur avant l'envoi : c'est `create` seul qui refuse un identifiant déjà pris (409).
+> À supprimer ou à reprendre : voir « Points ouverts ».
+
 **Vérifier l'identifiant** (formulaire d'ajout, étape du compte). L'identifiant reste **modifiable à la main**
 et pré-rempli `prenom.nom` (prénom et nom **entiers**, jamais d'initiale : `toEmployeeLogin` ne l'a jamais
 fait). Un `a.berdah` ne vient donc que d'un prénom « A » laissé seul dans le champ, ou d'un identifiant écrit
@@ -275,6 +282,16 @@ est **affiché dans le champ, verrouillé**, en texte atténué sans fond (`Phon
 - **L'API ne change pas** : elle garde son format large (`PHONE_PATTERN`) ; « Mon profil », le premier Admin et
   les clients saisissent toujours un numéro entier. Le préfixe pourrait s'étendre à ces formulaires.
 
+**Refus du serveur à l'ajout** (23/10/2026). Quand « Ajouter l'employé » est refusé (identifiant déjà pris,
+grade refusé…), le message s'affiche en **alerte sous le champ mot de passe**, comme celle du formulaire de
+connexion (`ServerErrorAlert`, `placement="below"` : marge dessus, dans l'enveloppe qui se déplie), et **le
+formulaire se secoue** (`useShakeOnError`, ±10 px en 0,5 s, extrait d'`AnimatedForm` pour servir aux deux).
+L'alerte porte le message de l'API pour un refus (4xx, écrit pour l'utilisateur) et un texte générique pour une
+panne (jamais de détail technique). Elle disparaît au début de l'envoi suivant, ce qui secoue de nouveau deux
+refus identiques de suite (une requête réelle laisse le temps d'afficher l'état « en cours »), et au retour à la
+fiche. **Le toast reste affiché en plus** (convention : toute action faillible a son toast) ; il se retire du
+hook si l'alerte suffit. Sous `prefers-reduced-motion` la secousse est coupée, l'alerte reste.
+
 **Ordre des actions** : dans le menu « ⋮ » d'une ligne, « Suspendre » (ou « Lever la suspension ») d'abord,
 puis « Modifier », puis « Supprimer » **toujours en dernier** ; la barre d'actions groupées et le pied du
 panneau de détail suivent la même règle. Règle écrite dans `convention-requetes.md` (« Ordre des actions »).
@@ -304,6 +321,11 @@ sa fiche naissent ensemble. Il n'y a pas de reprise de comptes sans fiche : le s
 compte antérieur aux fiches se recrée ou se complète à la main en base.
 
 ## Points ouverts
+
+- **Code de la vérification d'identifiant sans écran** (23/10/2026) : le bouton est retiré du formulaire mais
+  la route `GET /employees/check-login`, le service, l'appel API, le hook, le composant et `lib/delay.ts` sont
+  encore là (testés, non utilisés). `employee-form.tsx` garde aussi un import (`LoginCheckButton`) et une
+  variable (`loginCheck`) inutilisés. À supprimer d'un bloc, ou à garder pour un autre écran.
 
 - **Routes API et page Employés** (21/10/2026) : `GET /api/v1/employees` (liste paginée),
   `GET /api/v1/employee/[id]`, `POST /api/v1/employee` (201, `{ employee, temporaryPassword }`) en place ;

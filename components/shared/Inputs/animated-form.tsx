@@ -1,15 +1,10 @@
 "use client"
 
-import {
-  motion,
-  useAnimate,
-  useReducedMotion,
-  type Variants,
-} from "motion/react"
-import { useEffect } from "react"
+import { motion, useReducedMotion, type Variants } from "motion/react"
 
 import LoaderSpinner from "@/components/shared/Icons/LoaderSpinner"
 import { Button } from "@/components/ui/button"
+import { useShakeOnError } from "@/hooks/use-shake-on-error"
 import { EASE_OUT, FORM_REVEAL_DELAY, FORM_STAGGER } from "@/lib/animation"
 
 import { ServerErrorAlert } from "./server-error-alert"
@@ -40,7 +35,9 @@ export function AnimatedForm({
   children: React.ReactNode
 }) {
   const reducedMotion = useReducedMotion()
-  const [scope, animate] = useAnimate<HTMLFormElement>()
+  // Secousse du formulaire à chaque refus du serveur (`serverError` repasse par `null` au début de
+  // chaque envoi : deux refus identiques de suite déclenchent bien deux secousses).
+  const scope = useShakeOnError<HTMLFormElement>(serverError)
 
   // Sans animation de mouvement : pas d'attente avant les champs, pas de cascade.
   const containerVariants: Variants = {
@@ -52,17 +49,6 @@ export function AnimatedForm({
       },
     },
   }
-
-  // Secousse du formulaire à chaque refus du serveur. `serverError` repasse par `null` au
-  // début de chaque envoi : deux refus identiques de suite déclenchent bien deux secousses.
-  useEffect(() => {
-    if (!serverError || reducedMotion || !scope.current) return
-    animate(
-      scope.current,
-      { x: [0, -10, 10, -7, 7, -3, 0] },
-      { duration: 0.5, ease: "easeOut" }
-    )
-  }, [serverError, reducedMotion, animate, scope])
 
   return (
     <motion.form
