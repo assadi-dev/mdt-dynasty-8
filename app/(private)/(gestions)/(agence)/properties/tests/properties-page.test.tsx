@@ -132,8 +132,19 @@ describe("PropertiesPageClient — barre d'outils", () => {
     ).toHaveAttribute("aria-pressed", "true")
     const cards = screen.getByRole("button", { name: PROPERTY.view.cards })
     expect(cards).toHaveAttribute("aria-pressed", "false")
-    expect(cards).toBeDisabled()
+    // Indisponible mais atteignable au clavier (pas `disabled`), et il dit pourquoi.
+    expect(cards).toHaveAttribute("aria-disabled", "true")
+    expect(cards).not.toBeDisabled()
+    expect(cards).toHaveAccessibleDescription(PROPERTY.view.soon)
     expect(cards).toHaveAttribute("title", PROPERTY.view.cardsSoon)
+    // Atténué par l'icône seule : l'anneau de focus du bouton garde toute sa force.
+    expect(cards.querySelector("svg")).toHaveClass("opacity-50")
+    expect(cards).not.toHaveClass("opacity-50")
+    // Un clic ne change rien : le tableau reste la vue active.
+    press(cards)
+    expect(
+      screen.getByRole("button", { name: PROPERTY.view.table })
+    ).toHaveAttribute("aria-pressed", "true")
   })
 
   test("« Ajouter » est un vrai lien vers l'éditeur, pas un bouton", async () => {

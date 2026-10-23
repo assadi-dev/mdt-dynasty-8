@@ -67,12 +67,13 @@ export const PROPERTY = {
     placeholder: "Rechercher un bien, une adresse…",
   },
   // Le sélecteur de vue de la barre d'outils. La vue cartes n'existe pas encore : son bouton est
-  // désactivé.
+  // indisponible (atténué, atteignable au clavier, annoncé « Bientôt disponible »).
   view: {
     label: "Affichage",
     table: "Vue tableau",
     cards: "Vue cartes",
     cardsSoon: "Vue cartes (bientôt disponible)",
+    soon: "Bientôt disponible",
   },
   // Le panneau « Filtres » (maquette `R5PJu`) : une liste par filtre de l'API, « Réinitialiser » vide
   // les cinq listes, « Appliquer » les envoie.

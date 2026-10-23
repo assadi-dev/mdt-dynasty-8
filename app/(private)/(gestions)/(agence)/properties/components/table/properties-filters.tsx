@@ -145,6 +145,8 @@ function PropertiesFiltersForm({
 
   return (
     <>
+      {/* La croix et « Réinitialiser » dessinent la maquette, mais leur zone cliquable dépasse le dessin
+          (marges négatives) : au moins 24 × 24 px, la cible minimale de WCAG 2.2 AA. */}
       <div className="flex items-center justify-between px-4 py-3.5">
         <PopoverTitle className="text-sm font-semibold text-lux-cream">
           {PROPERTY.filter.title}
@@ -153,7 +155,7 @@ function PropertiesFiltersForm({
           type="button"
           aria-label={PROPERTY.filter.close}
           onClick={onClose}
-          className="grid size-5 place-items-center rounded-sm text-lux-muted outline-none hover:text-lux-cream focus-visible:shadow-lux-focus"
+          className="-my-1.5 -mr-2 grid size-8 place-items-center rounded-md text-lux-muted outline-none hover:text-lux-cream focus-visible:shadow-lux-focus"
         >
           <XIcon aria-hidden="true" className="size-[15px]" />
         </button>
@@ -205,7 +207,7 @@ function PropertiesFiltersForm({
         <button
           type="button"
           onClick={() => setDraft(NO_FILTERS)}
-          className="rounded-sm text-[12.5px] font-medium text-lux-muted outline-none hover:text-lux-cream focus-visible:shadow-lux-focus"
+          className="-mx-2 -my-1.5 rounded-md px-2 py-1.5 text-[12.5px] font-medium text-lux-muted outline-none hover:text-lux-cream focus-visible:shadow-lux-focus"
         >
           {PROPERTY.filter.reset}
         </button>

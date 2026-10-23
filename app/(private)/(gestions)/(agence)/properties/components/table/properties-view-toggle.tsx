@@ -1,4 +1,5 @@
 import { LayoutGridIcon, Table2Icon } from "lucide-react"
+import { useId } from "react"
 
 import { PROPERTY } from "@/constants/property"
 import { cn } from "@/lib/utils"
@@ -10,8 +11,13 @@ const BUTTON =
 // 34 px, tableau et cartes. Actif : fond et icône or ; inactif : icône `lux-muted`.
 //
 // Seule la vue tableau existe pour l'instant (la vue cartes, `dx49z`, vient ensuite) : son bouton est
-// désactivé et le tableau reste la vue active.
+// indisponible et le tableau reste la vue active. Seule l'icône est atténuée : atténuer le bouton entier
+// atténuerait aussi son anneau de focus. Indisponible, pas `disabled` : un bouton `disabled` sort de
+// l'ordre de tabulation, et son `title` ne se lit ni au clavier ni au toucher. Celui-ci reste atteignable,
+// atténué, ne fait rien, et annonce « Bientôt disponible » (`aria-describedby`).
 export function PropertiesViewToggle({ className }: { className?: string }) {
+  const soonId = useId()
+
   return (
     <div
       role="group"
@@ -34,11 +40,15 @@ export function PropertiesViewToggle({ className }: { className?: string }) {
         type="button"
         aria-label={PROPERTY.view.cards}
         aria-pressed="false"
+        aria-disabled="true"
+        aria-describedby={soonId}
         title={PROPERTY.view.cardsSoon}
-        disabled
-        className={cn(BUTTON, "text-lux-muted disabled:cursor-not-allowed")}
+        className={cn(BUTTON, "cursor-not-allowed text-lux-muted")}
       >
-        <LayoutGridIcon aria-hidden="true" className="size-4" />
+        <LayoutGridIcon aria-hidden="true" className="size-4 opacity-50" />
+        <span id={soonId} className="sr-only">
+          {PROPERTY.view.soon}
+        </span>
       </button>
     </div>
   )
