@@ -204687,42 +204687,99 @@
               "children": [
                 {
                   "type": "frame",
-                  "id": "j3ZCh",
-                  "name": "Search",
-                  "width": 380,
-                  "height": 38,
-                  "fill": "$bo-card",
-                  "cornerRadius": 10,
-                  "stroke": "$bo-border",
-                  "strokeWidth": 1,
-                  "gap": 10,
-                  "padding": [
-                    0,
-                    12
-                  ],
+                  "id": "jVuRj",
+                  "name": "Left",
+                  "gap": 12,
                   "alignItems": "center",
                   "children": [
                     {
-                      "type": "icon",
-                      "id": "cWOJt",
-                      "name": "Icon",
-                      "width": 15,
-                      "height": 15,
-                      "icon": "search",
-                      "library": "lucide",
-                      "fill": "$bo-muted"
+                      "type": "frame",
+                      "id": "j3ZCh",
+                      "name": "Search",
+                      "width": 380,
+                      "height": 38,
+                      "fill": "$bo-card",
+                      "cornerRadius": 10,
+                      "stroke": "$bo-border",
+                      "strokeWidth": 1,
+                      "gap": 10,
+                      "padding": [
+                        0,
+                        12
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "cWOJt",
+                          "name": "Icon",
+                          "width": 15,
+                          "height": 15,
+                          "icon": "search",
+                          "library": "lucide",
+                          "fill": "$bo-muted"
+                        },
+                        {
+                          "type": "text",
+                          "id": "lstPV",
+                          "name": "Placeholder",
+                          "fill": "$bo-muted",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "Rechercher un lien (titre, description)...",
+                          "fontFamily": "$font-bo",
+                          "fontSize": 12.5,
+                          "fontWeight": "normal"
+                        }
+                      ]
                     },
                     {
-                      "type": "text",
-                      "id": "lstPV",
-                      "name": "Placeholder",
-                      "fill": "$bo-muted",
-                      "textGrowth": "fixed-width",
-                      "width": "fill_container",
-                      "content": "Rechercher un lien (titre, description)...",
-                      "fontFamily": "$font-bo",
-                      "fontSize": 12.5,
-                      "fontWeight": "normal"
+                      "type": "frame",
+                      "id": "sz0I1",
+                      "name": "Type Select",
+                      "height": 38,
+                      "fill": "$bo-card",
+                      "cornerRadius": 10,
+                      "stroke": "$bo-border",
+                      "strokeWidth": 1,
+                      "gap": 8,
+                      "padding": [
+                        0,
+                        12
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "Qjb5I",
+                          "name": "Icon",
+                          "width": 14,
+                          "height": 14,
+                          "icon": "list-filter",
+                          "library": "lucide",
+                          "fill": "$bo-muted"
+                        },
+                        {
+                          "type": "text",
+                          "id": "GQVO3",
+                          "name": "Value",
+                          "fill": "$bo-text",
+                          "content": "Tous",
+                          "fontFamily": "$font-bo",
+                          "fontSize": 12.5,
+                          "fontWeight": "600"
+                        },
+                        {
+                          "type": "icon",
+                          "id": "iQPOK",
+                          "name": "Chevron",
+                          "width": 13,
+                          "height": 13,
+                          "icon": "chevron-down",
+                          "library": "lucide",
+                          "fill": "$bo-muted"
+                        }
+                      ]
                     }
                   ]
                 },
@@ -204767,6 +204824,44 @@
                           "fontFamily": "$font-bo",
                           "fontSize": 12.5,
                           "fontWeight": "600"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "PbZUM",
+                      "name": "Sélectionner",
+                      "height": 38,
+                      "fill": "$bo-card",
+                      "cornerRadius": 10,
+                      "stroke": "$bo-border",
+                      "strokeWidth": 1,
+                      "gap": 8,
+                      "padding": [
+                        0,
+                        14
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "SDs3f",
+                          "name": "Icon",
+                          "width": 14,
+                          "height": 14,
+                          "icon": "square-check",
+                          "library": "lucide",
+                          "fill": "$bo-text"
+                        },
+                        {
+                          "type": "text",
+                          "id": "VZYu4",
+                          "name": "Label",
+                          "fill": "$bo-text",
+                          "content": "Sélectionner",
+                          "fontFamily": "$font-bo",
+                          "fontSize": 13,
+                          "fontWeight": "500"
                         }
                       ]
                     },
@@ -213051,7 +213146,7 @@
       "name": "Spec Liens utiles V4",
       "width": 560,
       "height": 891,
-      "content": "Spec Liens utiles V4 (23/10/2026)\n\nSidebar : « Liens utiles », juste après Tableau de bord (icône bookmark). Fil d'Ariane : Tableau de bord › Liens utiles.\n\nUne liste unique en cartes (3 par ligne), sans onglets :\n1. d'abord les liens publics de la direction (badge or « Agence », bordure or) ;\n2. puis les liens personnels de l'utilisateur (badge « Personnel », cadenas).\nPas d'autre sorte de lien : les « liens par défaut » sont les liens publics de la direction.\n\nCarte : icône, titre, adresse (domaine + chemin, mono), description, « Ouvrir ». Toute la carte ouvre le lien dans le navigateur intégré.\nMenu ⋮ (Modifier, Supprimer en dernier) : sur ses propres liens ; sur les liens Agence seulement pour qui a la permission de publier.\n\nBouton or « Ajouter un lien » → modale à 3 champs, dans cet ordre :\n- Titre (obligatoire)\n- Description (50 caractères max, compteur)\n- Lien (obligatoire, URL complète en https://)\n+ Switch « Public » (direction seulement, visible selon la permission) : public = visible par toute l'équipe, en tête de liste.\n\nNavigateur intégré (s13Zrq) : page de l'app, titre = titre du lien. Barre : Précédent, Suivant (grisé s'il n'y a rien), Recharger, adresse du lien en lecture seule (non modifiable, décidé le 23/10/2026), « Nouvel onglet » (infobulle « S'ouvre dans un nouvel onglet de votre navigateur »). La page du site occupe tout le reste.\nSite qui refuse l'affichage (b9TDQr) : message + bouton or « Ouvrir dans un nouvel onglet ».\nPrécédent / Suivant : historique du site affiché (clics dans le site). L'adresse affichée reste celle du lien : une page d'un autre domaine ne laisse pas lire la sienne.\nAdresse http:// (CjTnL) : bloquée, message d'erreur dans le navigateur.\n\nFrames : Nw1WO (vue direction), h0nPC (modale direction), c1nI03 (modale employé, sans switch ; cartes Agence sans ⋮).\n\nPoints ouverts : description obligatoire ? ; clés RBAC (link:create pour tous ? link:publish pour la direction) ; un lien public appartient-il à son auteur ou à toute la direction ? ; tri des liens (ordre de création, ordre choisi ?) ; pagination (non dessinée)."
+      "content": "Spec Liens utiles V4 (23/10/2026)\n\nSidebar : « Liens utiles », juste après Tableau de bord (icône bookmark). Fil d'Ariane : Tableau de bord › Liens utiles.\n\nUne liste unique en cartes (3 par ligne), sans onglets :\n1. d'abord les liens publics de la direction (badge or « Agence », bordure or) ;\n2. puis les liens personnels de l'utilisateur (badge « Personnel », cadenas).\nPas d'autre sorte de lien : les « liens par défaut » sont les liens publics de la direction.\n\nCarte : icône, titre, adresse (domaine + chemin, mono), description, « Ouvrir ». Toute la carte ouvre le lien dans le navigateur intégré.\nMenu ⋮ (Modifier, Supprimer en dernier) : sur ses propres liens ; sur les liens Agence seulement pour qui a la permission de publier.\n\nFiltre « Tous / Agence / Personnel » à droite de la recherche. Bouton or « Ajouter un lien » → modale à 3 champs, dans cet ordre :\n- Titre (obligatoire)\n- Description (50 caractères max, compteur)\n- Lien (obligatoire, URL complète en https://)\n+ Switch « Public » (direction seulement, visible selon la permission) : public = visible par toute l'équipe, en tête de liste.\n\nNavigateur intégré (s13Zrq) : page de l'app, titre = titre du lien. Barre : Précédent, Suivant (grisé s'il n'y a rien), Recharger, adresse du lien en lecture seule (non modifiable, décidé le 23/10/2026), « Nouvel onglet » (infobulle « S'ouvre dans un nouvel onglet de votre navigateur »). La page du site occupe tout le reste.\nSite qui refuse l'affichage (b9TDQr) : message + bouton or « Ouvrir dans un nouvel onglet ».\nPrécédent / Suivant : historique du site affiché (clics dans le site). L'adresse affichée reste celle du lien : une page d'un autre domaine ne laisse pas lire la sienne.\nAdresse http:// (CjTnL) : bloquée, message d'erreur dans le navigateur.\n\nSélection (Op97C) : « Sélectionner » → cases sur les liens personnels seulement, liens de l'agence atténués et ignorés, « Tout sélectionner », barre flottante « Supprimer la sélection » (jamais les liens de l'agence).\n\nFrames : Nw1WO (vue direction), h0nPC (modale direction), c1nI03 (modale employé, sans switch ; cartes Agence sans ⋮).\n\nPoints ouverts : description obligatoire ? ; clés RBAC (link:create pour tous ? link:publish pour la direction) ; un lien public appartient-il à son auteur ou à toute la direction ? ; tri des liens (ordre de création, ordre choisi ?) ; pagination (non dessinée)."
     },
     {
       "type": "frame",
@@ -216459,6 +216554,2485 @@
                           ]
                         }
                       ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "frame",
+      "id": "Op97C",
+      "x": 17200,
+      "y": 44049,
+      "name": "BO Liens utiles V4 — Sélection active (liens personnels seulement)",
+      "clip": true,
+      "width": 1440,
+      "height": 891,
+      "fill": "$bo-bg",
+      "children": [
+        {
+          "type": "frame",
+          "id": "inYTJ",
+          "name": "Sidebar",
+          "width": 256,
+          "height": "fill_container",
+          "fill": "$bo-card",
+          "stroke": "$bo-border",
+          "strokeWidth": {
+            "right": 1
+          },
+          "layout": "vertical",
+          "gap": 6,
+          "padding": [
+            20,
+            14,
+            16,
+            14
+          ],
+          "children": [
+            {
+              "type": "frame",
+              "id": "bJd05",
+              "name": "Brand",
+              "gap": 10,
+              "padding": [
+                0,
+                6,
+                14,
+                6
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "nTeBI",
+                  "name": "Logo Mark",
+                  "width": 32,
+                  "height": 32,
+                  "fill": {
+                    "type": "image",
+                    "enabled": true,
+                    "url": "../public/logo.png",
+                    "mode": "contain"
+                  },
+                  "cornerRadius": 8
+                },
+                {
+                  "type": "text",
+                  "id": "E68RLc",
+                  "name": "Name",
+                  "fill": "$bo-text",
+                  "content": "DYNASTY 8",
+                  "fontFamily": "$font-bo",
+                  "fontSize": 15,
+                  "fontWeight": "800",
+                  "letterSpacing": 0.5
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "jowY6",
+              "name": "User Card",
+              "width": "fill_container",
+              "fill": "$bo-bg",
+              "cornerRadius": 10,
+              "gap": 10,
+              "padding": 10,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "sVUiT",
+                  "name": "Avatar",
+                  "width": 36,
+                  "height": 36,
+                  "fill": "$bo-accent",
+                  "cornerRadius": 18,
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "HYCaz",
+                      "name": "Initials",
+                      "fill": "$lux-ink",
+                      "content": "AA",
+                      "fontFamily": "$font-bo",
+                      "fontSize": 12,
+                      "fontWeight": "600"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "dcQi2",
+                  "name": "Text",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 2,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "M08ijG",
+                      "name": "Name",
+                      "fill": "$bo-text",
+                      "content": "Admin Admin",
+                      "fontFamily": "$font-bo",
+                      "fontSize": 13,
+                      "fontWeight": "600"
+                    },
+                    {
+                      "type": "text",
+                      "id": "ZN3Ge",
+                      "name": "Role",
+                      "fill": "$bo-muted",
+                      "content": "Patron · Admin",
+                      "fontFamily": "$font-bo",
+                      "fontSize": 11.5,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                },
+                {
+                  "type": "icon",
+                  "id": "NMq98",
+                  "name": "Chevron",
+                  "width": 14,
+                  "height": 14,
+                  "icon": "chevron-down",
+                  "library": "lucide",
+                  "fill": "$bo-muted"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "FlsEe",
+              "name": "Gap",
+              "width": "fill_container",
+              "height": 10
+            },
+            {
+              "type": "frame",
+              "id": "h61Vt",
+              "name": "Tableau de bord",
+              "width": "fill_container",
+              "fill": "#00000000",
+              "cornerRadius": 8,
+              "gap": 10,
+              "padding": [
+                10,
+                12
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "HCJ5x",
+                  "name": "Icon",
+                  "width": 16,
+                  "height": 16,
+                  "icon": "layout-grid",
+                  "library": "lucide",
+                  "fill": "$bo-muted"
+                },
+                {
+                  "type": "text",
+                  "id": "X5itxr",
+                  "name": "Label",
+                  "fill": "$bo-text",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "Tableau de bord",
+                  "fontFamily": "$font-bo",
+                  "fontSize": 13.5,
+                  "fontWeight": "500"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "x2av47",
+              "name": "Liens utiles",
+              "width": "fill_container",
+              "fill": "$bo-accent-soft",
+              "cornerRadius": 8,
+              "gap": 10,
+              "padding": [
+                10,
+                12
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "sxBXY",
+                  "name": "Icon",
+                  "width": 16,
+                  "height": 16,
+                  "icon": "bookmark",
+                  "library": "lucide",
+                  "fill": "$bo-accent"
+                },
+                {
+                  "type": "text",
+                  "id": "JWuhH",
+                  "name": "Label",
+                  "fill": "$bo-accent",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "Liens utiles",
+                  "fontFamily": "$font-bo",
+                  "fontSize": 13.5,
+                  "fontWeight": "600"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "KkVr1",
+              "name": "Agence Immobilière",
+              "width": "fill_container",
+              "fill": "#00000000",
+              "cornerRadius": 8,
+              "gap": 10,
+              "padding": [
+                10,
+                12
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "sIOyz",
+                  "name": "Icon",
+                  "width": 16,
+                  "height": 16,
+                  "icon": "building-2",
+                  "library": "lucide",
+                  "fill": "$bo-muted"
+                },
+                {
+                  "type": "text",
+                  "id": "CdGJ3",
+                  "name": "Label",
+                  "fill": "$bo-text",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "Agence Immobilière",
+                  "fontFamily": "$font-bo",
+                  "fontSize": 13.5,
+                  "fontWeight": "500"
+                },
+                {
+                  "type": "icon",
+                  "id": "PSHq7",
+                  "name": "Chevron",
+                  "width": 14,
+                  "height": 14,
+                  "icon": "chevron-right",
+                  "library": "lucide",
+                  "fill": "$bo-muted"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "YfpsG",
+              "name": "Disponibilités",
+              "width": "fill_container",
+              "fill": "#00000000",
+              "cornerRadius": 8,
+              "gap": 10,
+              "padding": [
+                10,
+                12
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "M2REJm",
+                  "name": "Icon",
+                  "width": 16,
+                  "height": 16,
+                  "icon": "calendar-days",
+                  "library": "lucide",
+                  "fill": "$bo-muted"
+                },
+                {
+                  "type": "text",
+                  "id": "q0KvVT",
+                  "name": "Label",
+                  "fill": "$bo-text",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "Disponibilités",
+                  "fontFamily": "$font-bo",
+                  "fontSize": 13.5,
+                  "fontWeight": "500"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "Tb4Eq",
+              "name": "Trombinoscope",
+              "width": "fill_container",
+              "fill": "#00000000",
+              "cornerRadius": 8,
+              "gap": 10,
+              "padding": [
+                10,
+                12
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "eN3xD",
+                  "name": "Icon",
+                  "width": 16,
+                  "height": 16,
+                  "icon": "users",
+                  "library": "lucide",
+                  "fill": "$bo-muted"
+                },
+                {
+                  "type": "text",
+                  "id": "d52Ntb",
+                  "name": "Label",
+                  "fill": "$bo-text",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "Trombinoscope",
+                  "fontFamily": "$font-bo",
+                  "fontSize": 13.5,
+                  "fontWeight": "500"
+                }
+              ]
+            },
+            {
+              "type": "rectangle",
+              "id": "R3zkPj",
+              "name": "Separator",
+              "fill": "$bo-border",
+              "width": "fill_container",
+              "height": 1
+            },
+            {
+              "type": "frame",
+              "id": "J6grLS",
+              "name": "Gestion de l'entreprise",
+              "width": "fill_container",
+              "fill": "#00000000",
+              "cornerRadius": 8,
+              "gap": 10,
+              "padding": [
+                10,
+                12
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "Vydj9",
+                  "name": "Icon",
+                  "width": 16,
+                  "height": 16,
+                  "icon": "briefcase",
+                  "library": "lucide",
+                  "fill": "$bo-muted"
+                },
+                {
+                  "type": "text",
+                  "id": "TZSdO",
+                  "name": "Label",
+                  "fill": "$bo-text",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "Gestion de l'entreprise",
+                  "fontFamily": "$font-bo",
+                  "fontSize": 13.5,
+                  "fontWeight": "500"
+                },
+                {
+                  "type": "icon",
+                  "id": "JFgFy",
+                  "name": "Chevron",
+                  "width": 14,
+                  "height": 14,
+                  "icon": "chevron-right",
+                  "library": "lucide",
+                  "fill": "$bo-muted"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "h3ceoD",
+              "name": "Administration",
+              "width": "fill_container",
+              "fill": "#00000000",
+              "cornerRadius": 8,
+              "gap": 10,
+              "padding": [
+                10,
+                12
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "f5QkO2",
+                  "name": "Icon",
+                  "width": 16,
+                  "height": 16,
+                  "icon": "shield",
+                  "library": "lucide",
+                  "fill": "$bo-muted"
+                },
+                {
+                  "type": "text",
+                  "id": "G71Os",
+                  "name": "Label",
+                  "fill": "$bo-text",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "Administration",
+                  "fontFamily": "$font-bo",
+                  "fontSize": 13.5,
+                  "fontWeight": "500"
+                },
+                {
+                  "type": "icon",
+                  "id": "JrNXF",
+                  "name": "Chevron",
+                  "width": 14,
+                  "height": 14,
+                  "icon": "chevron-right",
+                  "library": "lucide",
+                  "fill": "$bo-muted"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "T80Gi7",
+              "name": "Spacer",
+              "width": "fill_container",
+              "height": 388
+            },
+            {
+              "type": "frame",
+              "id": "JbB0p",
+              "name": "Site du catalogue",
+              "width": "fill_container",
+              "fill": "#00000000",
+              "cornerRadius": 8,
+              "gap": 10,
+              "padding": [
+                10,
+                12
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "ukfJ9",
+                  "name": "Icon",
+                  "width": 16,
+                  "height": 16,
+                  "icon": "globe",
+                  "library": "lucide",
+                  "fill": "$bo-muted"
+                },
+                {
+                  "type": "text",
+                  "id": "LuS7G",
+                  "name": "Label",
+                  "fill": "$bo-text",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "Site du catalogue",
+                  "fontFamily": "$font-bo",
+                  "fontSize": 13.5,
+                  "fontWeight": "500"
+                },
+                {
+                  "type": "icon",
+                  "id": "SGqKC",
+                  "name": "Chevron",
+                  "width": 14,
+                  "height": 14,
+                  "icon": "arrow-right",
+                  "library": "lucide",
+                  "fill": "$bo-muted"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "U43tYY",
+          "name": "Main",
+          "width": "fill_container",
+          "height": "fill_container",
+          "layout": "vertical",
+          "gap": 20,
+          "padding": [
+            20,
+            28,
+            28,
+            28
+          ],
+          "children": [
+            {
+              "type": "frame",
+              "id": "nsWKz",
+              "name": "Topbar",
+              "width": "fill_container",
+              "justifyContent": "space_between",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "GTJ67",
+                  "name": "Left",
+                  "gap": 12,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "yZs5Q",
+                      "name": "Sidebar Trigger",
+                      "width": 36,
+                      "height": 36,
+                      "fill": "$bo-card",
+                      "cornerRadius": 8,
+                      "stroke": "$bo-border",
+                      "strokeWidth": 1,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "s4sTE2",
+                          "name": "Icon",
+                          "width": 16,
+                          "height": 16,
+                          "icon": "panel-left",
+                          "library": "lucide",
+                          "fill": "$bo-text"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "iFzml",
+                      "name": "Divider",
+                      "fill": "$bo-border",
+                      "width": 1,
+                      "height": 22
+                    },
+                    {
+                      "type": "frame",
+                      "id": "j0egY",
+                      "name": "Title Stack",
+                      "layout": "vertical",
+                      "gap": 4,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "StUMo",
+                          "name": "Breadcrumb",
+                          "gap": 6,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "D2ijnn",
+                              "name": "Crumb Root",
+                              "fill": "$bo-muted",
+                              "content": "Tableau de bord",
+                              "fontFamily": "$font-bo",
+                              "fontSize": 11,
+                              "fontWeight": "500"
+                            },
+                            {
+                              "type": "icon",
+                              "id": "FIXnF",
+                              "name": "Crumb Sep",
+                              "width": 10,
+                              "height": 10,
+                              "icon": "chevron-right",
+                              "library": "lucide",
+                              "fill": "$bo-muted"
+                            },
+                            {
+                              "type": "text",
+                              "id": "FecBo",
+                              "name": "Crumb Current",
+                              "fill": "$bo-text",
+                              "content": "Liens utiles",
+                              "fontFamily": "$font-bo",
+                              "fontSize": 11,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "WIdw2",
+                          "name": "Title",
+                          "fill": "$bo-text",
+                          "content": "Liens utiles",
+                          "fontFamily": "$font-bo",
+                          "fontSize": 22,
+                          "fontWeight": "700"
+                        },
+                        {
+                          "type": "text",
+                          "id": "XvAKZ",
+                          "name": "Subtitle",
+                          "fill": "$bo-muted",
+                          "content": "Vos liens et ceux partagés par la direction",
+                          "fontFamily": "$font-bo",
+                          "fontSize": 12.5,
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "yFHqz",
+                  "name": "Right",
+                  "gap": 10,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "qhuVf",
+                      "name": "Global Search",
+                      "width": 340,
+                      "height": 38,
+                      "fill": "$bo-card",
+                      "cornerRadius": 10,
+                      "stroke": "$bo-border",
+                      "strokeWidth": 1,
+                      "gap": 10,
+                      "padding": [
+                        0,
+                        12
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "thUm5",
+                          "name": "Icon",
+                          "width": 15,
+                          "height": 15,
+                          "icon": "search",
+                          "library": "lucide",
+                          "fill": "$bo-muted"
+                        },
+                        {
+                          "type": "text",
+                          "id": "iohHs",
+                          "name": "Placeholder",
+                          "fill": "$bo-muted",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "Rechercher...",
+                          "fontFamily": "$font-bo",
+                          "fontSize": 12.5,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "iw8IS",
+                          "name": "Kbd",
+                          "fill": "$bo-bg",
+                          "cornerRadius": 5,
+                          "stroke": "$bo-border",
+                          "strokeWidth": 1,
+                          "padding": [
+                            2,
+                            6
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "v6bgD",
+                              "name": "Label",
+                              "fill": "$bo-muted",
+                              "content": "⌘K",
+                              "fontFamily": "$font-bo",
+                              "fontSize": 10.5,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Gc3nC",
+                      "name": "Theme Toggle",
+                      "width": 38,
+                      "height": 38,
+                      "fill": "$bo-card",
+                      "cornerRadius": 10,
+                      "stroke": "$bo-border",
+                      "strokeWidth": 1,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "xeIzc",
+                          "name": "Icon",
+                          "width": 16,
+                          "height": 16,
+                          "icon": "sun",
+                          "library": "lucide",
+                          "fill": "$bo-text"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "bv6IP",
+              "name": "Toolbar",
+              "width": "fill_container",
+              "justifyContent": "space_between",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "RjTLE",
+                  "name": "Left",
+                  "gap": 12,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "EvoeH",
+                      "name": "Search",
+                      "width": 380,
+                      "height": 38,
+                      "fill": "$bo-card",
+                      "cornerRadius": 10,
+                      "stroke": "$bo-border",
+                      "strokeWidth": 1,
+                      "gap": 10,
+                      "padding": [
+                        0,
+                        12
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "oCHQe",
+                          "name": "Icon",
+                          "width": 15,
+                          "height": 15,
+                          "icon": "search",
+                          "library": "lucide",
+                          "fill": "$bo-muted"
+                        },
+                        {
+                          "type": "text",
+                          "id": "DscPc",
+                          "name": "Placeholder",
+                          "fill": "$bo-muted",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "Rechercher un lien (titre, description)...",
+                          "fontFamily": "$font-bo",
+                          "fontSize": 12.5,
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "UfXi5",
+                      "name": "Type Select",
+                      "height": 38,
+                      "fill": "$bo-card",
+                      "cornerRadius": 10,
+                      "stroke": "$bo-border",
+                      "strokeWidth": 1,
+                      "gap": 8,
+                      "padding": [
+                        0,
+                        12
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "ldF7R",
+                          "name": "Icon",
+                          "width": 14,
+                          "height": 14,
+                          "icon": "list-filter",
+                          "library": "lucide",
+                          "fill": "$bo-muted"
+                        },
+                        {
+                          "type": "text",
+                          "id": "JoztU",
+                          "name": "Value",
+                          "fill": "$bo-text",
+                          "content": "Tous",
+                          "fontFamily": "$font-bo",
+                          "fontSize": 12.5,
+                          "fontWeight": "600"
+                        },
+                        {
+                          "type": "icon",
+                          "id": "I7c7Kd",
+                          "name": "Chevron",
+                          "width": 13,
+                          "height": 13,
+                          "icon": "chevron-down",
+                          "library": "lucide",
+                          "fill": "$bo-muted"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "GJc75",
+                  "name": "Right Info",
+                  "gap": 10,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "Ap8XB",
+                      "name": "Count Pill",
+                      "fill": "$bo-card",
+                      "cornerRadius": 999,
+                      "stroke": "$bo-border",
+                      "strokeWidth": 1,
+                      "gap": 8,
+                      "padding": [
+                        8,
+                        14
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "deaYf",
+                          "name": "Icon",
+                          "width": 14,
+                          "height": 14,
+                          "icon": "link",
+                          "library": "lucide",
+                          "fill": "$bo-accent"
+                        },
+                        {
+                          "type": "text",
+                          "id": "CaJHa",
+                          "name": "Count",
+                          "fill": "$bo-text",
+                          "content": "9 liens",
+                          "fontFamily": "$font-bo",
+                          "fontSize": 12.5,
+                          "fontWeight": "600"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "khk9j",
+                      "name": "Annuler",
+                      "height": 38,
+                      "fill": "$bo-card",
+                      "cornerRadius": 10,
+                      "stroke": "$bo-border",
+                      "strokeWidth": 1,
+                      "gap": 8,
+                      "padding": [
+                        0,
+                        14
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "wmhWC",
+                          "name": "Icon",
+                          "width": 14,
+                          "height": 14,
+                          "icon": "x",
+                          "library": "lucide",
+                          "fill": "$bo-text"
+                        },
+                        {
+                          "type": "text",
+                          "id": "sBCyk",
+                          "name": "Label",
+                          "fill": "$bo-text",
+                          "content": "Annuler",
+                          "fontFamily": "$font-bo",
+                          "fontSize": 13,
+                          "fontWeight": "500"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "KBSVi",
+                      "name": "Tout sélectionner",
+                      "height": 38,
+                      "fill": "$bo-card",
+                      "cornerRadius": 10,
+                      "stroke": "$bo-border",
+                      "strokeWidth": 1,
+                      "gap": 8,
+                      "padding": [
+                        0,
+                        14
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "j0K57",
+                          "name": "Icon",
+                          "width": 14,
+                          "height": 14,
+                          "icon": "check-check",
+                          "library": "lucide",
+                          "fill": "$bo-text"
+                        },
+                        {
+                          "type": "text",
+                          "id": "A23aD",
+                          "name": "Label",
+                          "fill": "$bo-text",
+                          "content": "Tout sélectionner",
+                          "fontFamily": "$font-bo",
+                          "fontSize": 13,
+                          "fontWeight": "500"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "WqV6H",
+              "name": "Links Grid",
+              "width": "fill_container",
+              "height": "fill_container",
+              "layout": "vertical",
+              "gap": 16,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "dPDg7",
+                  "name": "Links Row",
+                  "width": "fill_container",
+                  "gap": 16,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "SkZe4",
+                      "name": "Link Card Procédures de l'agence",
+                      "opacity": 0.5,
+                      "width": "fill_container",
+                      "fill": "$bo-card",
+                      "cornerRadius": 12,
+                      "stroke": "#C9A24B40",
+                      "strokeWidth": 1,
+                      "layout": "vertical",
+                      "gap": 12,
+                      "padding": 16,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "N2JfvT",
+                          "name": "Top",
+                          "width": "fill_container",
+                          "gap": 12,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "yaf3R",
+                              "name": "Icon Box",
+                              "width": 36,
+                              "height": 36,
+                              "fill": "$bo-accent-soft",
+                              "cornerRadius": 9,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "wFG8J",
+                                  "name": "Icon",
+                                  "width": 17,
+                                  "height": 17,
+                                  "icon": "book-open",
+                                  "library": "lucide",
+                                  "fill": "$bo-accent"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "H5J0ei",
+                              "name": "Text",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 3,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "KP6zJ",
+                                  "name": "Title",
+                                  "fill": "$bo-text",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "Procédures de l'agence",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 14,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "G8cK5",
+                                  "name": "Url",
+                                  "fill": "$bo-muted",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "docs.dynasty8.fr/procedures",
+                                  "fontFamily": "JetBrains Mono",
+                                  "fontSize": 11,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "t0ASTc",
+                          "name": "Description",
+                          "fill": "$bo-muted",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "Vente, location, remise des clés : les étapes",
+                          "fontFamily": "$font-bo",
+                          "fontSize": 12.5,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "TONxW",
+                          "name": "Footer",
+                          "width": "fill_container",
+                          "justifyContent": "space_between",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "n5bYG",
+                              "name": "Badge",
+                              "fill": "$bo-accent-soft",
+                              "cornerRadius": 999,
+                              "gap": 6,
+                              "padding": [
+                                4,
+                                10
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "UkjSj",
+                                  "name": "Icon",
+                                  "width": 12,
+                                  "height": 12,
+                                  "icon": "megaphone",
+                                  "library": "lucide",
+                                  "fill": "$bo-accent"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "ID8Jl",
+                                  "name": "Label",
+                                  "fill": "$bo-accent",
+                                  "content": "Agence",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 11,
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "CcQ00",
+                      "name": "Link Card Règlement du serveur",
+                      "opacity": 0.5,
+                      "width": "fill_container",
+                      "fill": "$bo-card",
+                      "cornerRadius": 12,
+                      "stroke": "#C9A24B40",
+                      "strokeWidth": 1,
+                      "layout": "vertical",
+                      "gap": 12,
+                      "padding": 16,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "LU8OX",
+                          "name": "Top",
+                          "width": "fill_container",
+                          "gap": 12,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "xmnwL",
+                              "name": "Icon Box",
+                              "width": 36,
+                              "height": 36,
+                              "fill": "$bo-accent-soft",
+                              "cornerRadius": 9,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "rYZqa",
+                                  "name": "Icon",
+                                  "width": 17,
+                                  "height": 17,
+                                  "icon": "scale",
+                                  "library": "lucide",
+                                  "fill": "$bo-accent"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "ZEdJk",
+                              "name": "Text",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 3,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "T6DO2m",
+                                  "name": "Title",
+                                  "fill": "$bo-text",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "Règlement du serveur",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 14,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "qOpgm",
+                                  "name": "Url",
+                                  "fill": "$bo-muted",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "flashbackwl.fr/reglement",
+                                  "fontFamily": "JetBrains Mono",
+                                  "fontSize": 11,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "IB8s5",
+                          "name": "Description",
+                          "fill": "$bo-muted",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "Les règles RP à respecter en service",
+                          "fontFamily": "$font-bo",
+                          "fontSize": 12.5,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "AyteC",
+                          "name": "Footer",
+                          "width": "fill_container",
+                          "justifyContent": "space_between",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "pZhRP",
+                              "name": "Badge",
+                              "fill": "$bo-accent-soft",
+                              "cornerRadius": 999,
+                              "gap": 6,
+                              "padding": [
+                                4,
+                                10
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "aM0xJ",
+                                  "name": "Icon",
+                                  "width": 12,
+                                  "height": 12,
+                                  "icon": "megaphone",
+                                  "library": "lucide",
+                                  "fill": "$bo-accent"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "h5X0gd",
+                                  "name": "Label",
+                                  "fill": "$bo-accent",
+                                  "content": "Agence",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 11,
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "t2ML9",
+                      "name": "Link Card Grille tarifaire 2026",
+                      "opacity": 0.5,
+                      "width": "fill_container",
+                      "fill": "$bo-card",
+                      "cornerRadius": 12,
+                      "stroke": "#C9A24B40",
+                      "strokeWidth": 1,
+                      "layout": "vertical",
+                      "gap": 12,
+                      "padding": 16,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "YpsZy",
+                          "name": "Top",
+                          "width": "fill_container",
+                          "gap": 12,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "b6ek7",
+                              "name": "Icon Box",
+                              "width": 36,
+                              "height": 36,
+                              "fill": "$bo-accent-soft",
+                              "cornerRadius": 9,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "xNlAj",
+                                  "name": "Icon",
+                                  "width": 17,
+                                  "height": 17,
+                                  "icon": "receipt",
+                                  "library": "lucide",
+                                  "fill": "$bo-accent"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "WHOg0",
+                              "name": "Text",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 3,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "QxTJd",
+                                  "name": "Title",
+                                  "fill": "$bo-text",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "Grille tarifaire 2026",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 14,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "IuZV9",
+                                  "name": "Url",
+                                  "fill": "$bo-muted",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "sheets.dynasty8.fr/tarifs",
+                                  "fontFamily": "JetBrains Mono",
+                                  "fontSize": 11,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "pOAp8",
+                          "name": "Description",
+                          "fill": "$bo-muted",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "Prix plancher par type de bien et quartier",
+                          "fontFamily": "$font-bo",
+                          "fontSize": 12.5,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "UcDqm",
+                          "name": "Footer",
+                          "width": "fill_container",
+                          "justifyContent": "space_between",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "ukjkW",
+                              "name": "Badge",
+                              "fill": "$bo-accent-soft",
+                              "cornerRadius": 999,
+                              "gap": 6,
+                              "padding": [
+                                4,
+                                10
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "gyhMW",
+                                  "name": "Icon",
+                                  "width": 12,
+                                  "height": 12,
+                                  "icon": "megaphone",
+                                  "library": "lucide",
+                                  "fill": "$bo-accent"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "ioAWd",
+                                  "name": "Label",
+                                  "fill": "$bo-accent",
+                                  "content": "Agence",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 11,
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "U5R49",
+                  "name": "Links Row",
+                  "width": "fill_container",
+                  "gap": 16,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "mA89O",
+                      "name": "Link Card MDT Flashback",
+                      "opacity": 0.5,
+                      "width": "fill_container",
+                      "fill": "$bo-card",
+                      "cornerRadius": 12,
+                      "stroke": "#C9A24B40",
+                      "strokeWidth": 1,
+                      "layout": "vertical",
+                      "gap": 12,
+                      "padding": 16,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "o6Ctlt",
+                          "name": "Top",
+                          "width": "fill_container",
+                          "gap": 12,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "kt66L",
+                              "name": "Icon Box",
+                              "width": 36,
+                              "height": 36,
+                              "fill": "$bo-accent-soft",
+                              "cornerRadius": 9,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "jvVE6",
+                                  "name": "Icon",
+                                  "width": 17,
+                                  "height": 17,
+                                  "icon": "shield",
+                                  "library": "lucide",
+                                  "fill": "$bo-accent"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "phBzC",
+                              "name": "Text",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 3,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "TIwli",
+                                  "name": "Title",
+                                  "fill": "$bo-text",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "MDT Flashback",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 14,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "Nu3Yg",
+                                  "name": "Url",
+                                  "fill": "$bo-muted",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "mdt-flashbackwl.fr",
+                                  "fontFamily": "JetBrains Mono",
+                                  "fontSize": 11,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "Z4A6mU",
+                          "name": "Description",
+                          "fill": "$bo-muted",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "Casiers et mandats : le registre de la police",
+                          "fontFamily": "$font-bo",
+                          "fontSize": 12.5,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "AvbCz",
+                          "name": "Footer",
+                          "width": "fill_container",
+                          "justifyContent": "space_between",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "i06ffD",
+                              "name": "Badge",
+                              "fill": "$bo-accent-soft",
+                              "cornerRadius": 999,
+                              "gap": 6,
+                              "padding": [
+                                4,
+                                10
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "Gf0pA",
+                                  "name": "Icon",
+                                  "width": 12,
+                                  "height": 12,
+                                  "icon": "megaphone",
+                                  "library": "lucide",
+                                  "fill": "$bo-accent"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "P1YtO",
+                                  "name": "Label",
+                                  "fill": "$bo-accent",
+                                  "content": "Agence",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 11,
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "C2cnG",
+                      "name": "Link Card Ancien site V1",
+                      "width": "fill_container",
+                      "fill": "#C9A24B14",
+                      "cornerRadius": 12,
+                      "stroke": "#C9A24B80",
+                      "strokeWidth": 1,
+                      "layout": "vertical",
+                      "gap": 12,
+                      "padding": 16,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "vDgNy",
+                          "name": "Top",
+                          "width": "fill_container",
+                          "gap": 12,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "sEsce",
+                              "name": "Checkbox",
+                              "width": 18,
+                              "height": 18,
+                              "fill": "$bo-accent",
+                              "cornerRadius": 5,
+                              "stroke": "$bo-accent",
+                              "strokeWidth": 1,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "jGmsw",
+                                  "name": "Check",
+                                  "width": 13,
+                                  "height": 13,
+                                  "icon": "check",
+                                  "library": "lucide",
+                                  "fill": "$lux-ink"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "wtR4d",
+                              "name": "Icon Box",
+                              "width": 36,
+                              "height": 36,
+                              "fill": "#F2ECE10F",
+                              "cornerRadius": 9,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "DrQzN",
+                                  "name": "Icon",
+                                  "width": 17,
+                                  "height": 17,
+                                  "icon": "history",
+                                  "library": "lucide",
+                                  "fill": "$bo-muted"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "d48Wp",
+                              "name": "Text",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 3,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "Cshnm",
+                                  "name": "Title",
+                                  "fill": "$bo-text",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "Ancien site V1",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 14,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "i2GN3v",
+                                  "name": "Url",
+                                  "fill": "$bo-muted",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "dynasty8.mdt-flashbackwl.fr",
+                                  "fontFamily": "JetBrains Mono",
+                                  "fontSize": 11,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "LhhWb",
+                          "name": "Description",
+                          "fill": "$bo-muted",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "Archives des ventes avant la V2",
+                          "fontFamily": "$font-bo",
+                          "fontSize": 12.5,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "gBoxL",
+                          "name": "Footer",
+                          "width": "fill_container",
+                          "justifyContent": "space_between",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "WDPWs",
+                              "name": "Badge",
+                              "fill": "#F2ECE10A",
+                              "cornerRadius": 999,
+                              "gap": 6,
+                              "padding": [
+                                4,
+                                10
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "klWRE",
+                                  "name": "Icon",
+                                  "width": 12,
+                                  "height": 12,
+                                  "icon": "lock",
+                                  "library": "lucide",
+                                  "fill": "$bo-muted"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "WkmSV",
+                                  "name": "Label",
+                                  "fill": "$bo-muted",
+                                  "content": "Personnel",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 11,
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "c4inZ",
+                      "name": "Link Card Carte de Los Santos",
+                      "width": "fill_container",
+                      "fill": "#C9A24B14",
+                      "cornerRadius": 12,
+                      "stroke": "#C9A24B80",
+                      "strokeWidth": 1,
+                      "layout": "vertical",
+                      "gap": 12,
+                      "padding": 16,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "Q9ZYOn",
+                          "name": "Top",
+                          "width": "fill_container",
+                          "gap": 12,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "K0uCpc",
+                              "name": "Checkbox",
+                              "width": 18,
+                              "height": 18,
+                              "fill": "$bo-accent",
+                              "cornerRadius": 5,
+                              "stroke": "$bo-accent",
+                              "strokeWidth": 1,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "WF6fo",
+                                  "name": "Check",
+                                  "width": 13,
+                                  "height": 13,
+                                  "icon": "check",
+                                  "library": "lucide",
+                                  "fill": "$lux-ink"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "c5i7c",
+                              "name": "Icon Box",
+                              "width": 36,
+                              "height": 36,
+                              "fill": "#F2ECE10F",
+                              "cornerRadius": 9,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "ZXeI4",
+                                  "name": "Icon",
+                                  "width": 17,
+                                  "height": 17,
+                                  "icon": "map",
+                                  "library": "lucide",
+                                  "fill": "$bo-muted"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "Tkoi2",
+                              "name": "Text",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 3,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "OrJ6r",
+                                  "name": "Title",
+                                  "fill": "$bo-text",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "Carte de Los Santos",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 14,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "hKK1u",
+                                  "name": "Url",
+                                  "fill": "$bo-muted",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "gtamap.xyz",
+                                  "fontFamily": "JetBrains Mono",
+                                  "fontSize": 11,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "icRLH",
+                          "name": "Description",
+                          "fill": "$bo-muted",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "Repérer un bien avant une visite",
+                          "fontFamily": "$font-bo",
+                          "fontSize": 12.5,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "Yh7d6",
+                          "name": "Footer",
+                          "width": "fill_container",
+                          "justifyContent": "space_between",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "uUjgU",
+                              "name": "Badge",
+                              "fill": "#F2ECE10A",
+                              "cornerRadius": 999,
+                              "gap": 6,
+                              "padding": [
+                                4,
+                                10
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "dzmvm",
+                                  "name": "Icon",
+                                  "width": 12,
+                                  "height": 12,
+                                  "icon": "lock",
+                                  "library": "lucide",
+                                  "fill": "$bo-muted"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "Rl9tp",
+                                  "name": "Label",
+                                  "fill": "$bo-muted",
+                                  "content": "Personnel",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 11,
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "BTAAa",
+                  "name": "Links Row",
+                  "width": "fill_container",
+                  "gap": 16,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "K246Qb",
+                      "name": "Link Card Discord de l'agence",
+                      "width": "fill_container",
+                      "fill": "$bo-card",
+                      "cornerRadius": 12,
+                      "stroke": "$bo-border",
+                      "strokeWidth": 1,
+                      "layout": "vertical",
+                      "gap": 12,
+                      "padding": 16,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "wzY5Y",
+                          "name": "Top",
+                          "width": "fill_container",
+                          "gap": 12,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "q9JeH",
+                              "name": "Checkbox",
+                              "width": 18,
+                              "height": 18,
+                              "fill": "#00000000",
+                              "cornerRadius": 5,
+                              "stroke": "#F2ECE14D",
+                              "strokeWidth": 1,
+                              "justifyContent": "center",
+                              "alignItems": "center"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "HNHea",
+                              "name": "Icon Box",
+                              "width": 36,
+                              "height": 36,
+                              "fill": "#F2ECE10F",
+                              "cornerRadius": 9,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "ZKziW",
+                                  "name": "Icon",
+                                  "width": 17,
+                                  "height": 17,
+                                  "icon": "message-circle",
+                                  "library": "lucide",
+                                  "fill": "$bo-muted"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "iCrme",
+                              "name": "Text",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 3,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "TWWwp",
+                                  "name": "Title",
+                                  "fill": "$bo-text",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "Discord de l'agence",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 14,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "I08EB",
+                                  "name": "Url",
+                                  "fill": "$bo-muted",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "discord.gg/dynasty8",
+                                  "fontFamily": "JetBrains Mono",
+                                  "fontSize": 11,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "m98Mvo",
+                          "name": "Description",
+                          "fill": "$bo-muted",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "Annonces et planning de l'équipe",
+                          "fontFamily": "$font-bo",
+                          "fontSize": 12.5,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "o1p74B",
+                          "name": "Footer",
+                          "width": "fill_container",
+                          "justifyContent": "space_between",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "lSLsb",
+                              "name": "Badge",
+                              "fill": "#F2ECE10A",
+                              "cornerRadius": 999,
+                              "gap": 6,
+                              "padding": [
+                                4,
+                                10
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "eKTSW",
+                                  "name": "Icon",
+                                  "width": 12,
+                                  "height": 12,
+                                  "icon": "lock",
+                                  "library": "lucide",
+                                  "fill": "$bo-muted"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "qK2Hs",
+                                  "name": "Label",
+                                  "fill": "$bo-muted",
+                                  "content": "Personnel",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 11,
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "rnFBC",
+                      "name": "Link Card Calculatrice de crédit",
+                      "width": "fill_container",
+                      "fill": "$bo-card",
+                      "cornerRadius": 12,
+                      "stroke": "$bo-border",
+                      "strokeWidth": 1,
+                      "layout": "vertical",
+                      "gap": 12,
+                      "padding": 16,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "f0l4xg",
+                          "name": "Top",
+                          "width": "fill_container",
+                          "gap": 12,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "Hrvmr",
+                              "name": "Checkbox",
+                              "width": 18,
+                              "height": 18,
+                              "fill": "#00000000",
+                              "cornerRadius": 5,
+                              "stroke": "#F2ECE14D",
+                              "strokeWidth": 1,
+                              "justifyContent": "center",
+                              "alignItems": "center"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "HFMXH",
+                              "name": "Icon Box",
+                              "width": 36,
+                              "height": 36,
+                              "fill": "#F2ECE10F",
+                              "cornerRadius": 9,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "T60Rr",
+                                  "name": "Icon",
+                                  "width": 17,
+                                  "height": 17,
+                                  "icon": "calculator",
+                                  "library": "lucide",
+                                  "fill": "$bo-muted"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "Q5AlB",
+                              "name": "Text",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 3,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "IX9nV",
+                                  "name": "Title",
+                                  "fill": "$bo-text",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "Calculatrice de crédit",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 14,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "UmrWN",
+                                  "name": "Url",
+                                  "fill": "$bo-muted",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "calc.lsbank.us",
+                                  "fontFamily": "JetBrains Mono",
+                                  "fontSize": 11,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "PRjvQ",
+                          "name": "Description",
+                          "fill": "$bo-muted",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "Simuler les mensualités d'un client",
+                          "fontFamily": "$font-bo",
+                          "fontSize": 12.5,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "fgmph",
+                          "name": "Footer",
+                          "width": "fill_container",
+                          "justifyContent": "space_between",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "ZGb2O",
+                              "name": "Badge",
+                              "fill": "#F2ECE10A",
+                              "cornerRadius": 999,
+                              "gap": 6,
+                              "padding": [
+                                4,
+                                10
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "WMvGe",
+                                  "name": "Icon",
+                                  "width": 12,
+                                  "height": 12,
+                                  "icon": "lock",
+                                  "library": "lucide",
+                                  "fill": "$bo-muted"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "NIlbD",
+                                  "name": "Label",
+                                  "fill": "$bo-muted",
+                                  "content": "Personnel",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 11,
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "dP1bK",
+                      "name": "Link Card Catalogue des meubles",
+                      "width": "fill_container",
+                      "fill": "$bo-card",
+                      "cornerRadius": 12,
+                      "stroke": "$bo-border",
+                      "strokeWidth": 1,
+                      "layout": "vertical",
+                      "gap": 12,
+                      "padding": 16,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "eDDdM",
+                          "name": "Top",
+                          "width": "fill_container",
+                          "gap": 12,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "OEynB",
+                              "name": "Checkbox",
+                              "width": 18,
+                              "height": 18,
+                              "fill": "#00000000",
+                              "cornerRadius": 5,
+                              "stroke": "#F2ECE14D",
+                              "strokeWidth": 1,
+                              "justifyContent": "center",
+                              "alignItems": "center"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "VHsR6",
+                              "name": "Icon Box",
+                              "width": 36,
+                              "height": 36,
+                              "fill": "#F2ECE10F",
+                              "cornerRadius": 9,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "hHjsc",
+                                  "name": "Icon",
+                                  "width": 17,
+                                  "height": 17,
+                                  "icon": "sofa",
+                                  "library": "lucide",
+                                  "fill": "$bo-muted"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "x6mUm",
+                              "name": "Text",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 3,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "EIDBL",
+                                  "name": "Title",
+                                  "fill": "$bo-text",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "Catalogue des meubles",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 14,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "GKsms",
+                                  "name": "Url",
+                                  "fill": "$bo-muted",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "decor.flashbackwl.fr",
+                                  "fontFamily": "JetBrains Mono",
+                                  "fontSize": 11,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "eXOM2",
+                          "name": "Description",
+                          "fill": "$bo-muted",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "Idées de déco pour les biens meublés",
+                          "fontFamily": "$font-bo",
+                          "fontSize": 12.5,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "nXPgQ",
+                          "name": "Footer",
+                          "width": "fill_container",
+                          "justifyContent": "space_between",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "Rs4Vn",
+                              "name": "Badge",
+                              "fill": "#F2ECE10A",
+                              "cornerRadius": 999,
+                              "gap": 6,
+                              "padding": [
+                                4,
+                                10
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "Zrjyg",
+                                  "name": "Icon",
+                                  "width": 12,
+                                  "height": 12,
+                                  "icon": "lock",
+                                  "library": "lucide",
+                                  "fill": "$bo-muted"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "zLutH",
+                                  "name": "Label",
+                                  "fill": "$bo-muted",
+                                  "content": "Personnel",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 11,
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "id": "J8ryKm",
+              "name": "Footer",
+              "fill": "$bo-muted",
+              "content": "© 2026 Dynasty 8 — Tous droits réservés",
+              "fontFamily": "$font-bo",
+              "fontSize": 11.5,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "frame",
+              "id": "le37u",
+              "layoutPosition": "absolute",
+              "x": 380,
+              "y": 810,
+              "name": "Action Bar",
+              "fill": "$bo-card",
+              "cornerRadius": 12,
+              "stroke": "$bo-border",
+              "strokeWidth": 1,
+              "effect": {
+                "type": "shadow",
+                "shadowType": "outer",
+                "color": "#000000A6",
+                "offset": {
+                  "x": 0,
+                  "y": 12
+                },
+                "blur": 30
+              },
+              "gap": 10,
+              "padding": [
+                8,
+                10
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "X2MUF",
+                  "name": "Selection",
+                  "height": 34,
+                  "cornerRadius": 8,
+                  "stroke": "$bo-border",
+                  "strokeWidth": 1,
+                  "gap": 10,
+                  "padding": [
+                    0,
+                    12
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "JO2yr",
+                      "name": "Count",
+                      "fill": "$bo-text",
+                      "content": "2 sélectionnés",
+                      "fontFamily": "$font-bo",
+                      "fontSize": 12.5,
+                      "fontWeight": "600"
+                    },
+                    {
+                      "type": "icon",
+                      "id": "HeqnE",
+                      "name": "Close",
+                      "width": 13,
+                      "height": 13,
+                      "icon": "x",
+                      "library": "lucide",
+                      "fill": "$bo-muted"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "RdsxZ",
+                  "name": "Supprimer la sélection",
+                  "height": 34,
+                  "fill": "#FF6A4D1F",
+                  "cornerRadius": 8,
+                  "gap": 8,
+                  "padding": [
+                    0,
+                    12
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "Z7cHta",
+                      "name": "Icon",
+                      "width": 13,
+                      "height": 13,
+                      "icon": "trash-2",
+                      "library": "lucide",
+                      "fill": "$bo-danger"
+                    },
+                    {
+                      "type": "text",
+                      "id": "XM8Bb",
+                      "name": "Label",
+                      "fill": "$bo-danger",
+                      "content": "Supprimer la sélection",
+                      "fontFamily": "$font-bo",
+                      "fontSize": 12.5,
+                      "fontWeight": "600"
                     }
                   ]
                 }

@@ -31,7 +31,6 @@ export function LinkBrowserPageClient({ id }: { id: string }) {
   const { data: link, isPending, isError, error, refetch } = useFetchLink(id)
   const isInsecure = link ? isInsecureUrl(link.url) : false
   const frame = useFetchLinkFrame(id, link !== undefined && !isInsecure)
-  const browser = useLinkBrowser()
 
   usePageHeader(
     link
@@ -43,6 +42,17 @@ export function LinkBrowserPageClient({ id }: { id: string }) {
       : null
   )
 
+  const status = isInsecure
+    ? "insecure"
+    : frame.isPending
+      ? "checking"
+      : frame.isError
+        ? "unreachable"
+        : frame.data.status
+  const isPageShown =
+    link !== undefined && (status === "embeddable" || status === "unreachable")
+  const browser = useLinkBrowser({ active: isPageShown })
+
   if (isPending) return <LinkBrowserSkeleton />
   if (isError) {
     return error instanceof NotFound ? (
@@ -52,21 +62,13 @@ export function LinkBrowserPageClient({ id }: { id: string }) {
     )
   }
 
-  const status = isInsecure
-    ? "insecure"
-    : frame.isPending
-      ? "checking"
-      : frame.isError
-        ? "unreachable"
-        : frame.data.status
-  const isPageShown = status === "embeddable" || status === "unreachable"
-
   return (
     <div className="flex min-h-[480px] flex-1 flex-col overflow-hidden rounded-xl border border-lux-cream/12 bg-lux-surface-1">
       <BrowserBar
         url={link.url}
         isInsecure={isInsecure}
         isPageShown={isPageShown}
+        canGoBack={browser.canGoBack}
         canGoForward={browser.canGoForward}
         onBack={browser.goBack}
         onForward={browser.goForward}

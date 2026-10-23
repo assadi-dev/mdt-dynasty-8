@@ -127,7 +127,14 @@ describe("la page s'affiche", () => {
 })
 
 describe("Précédent, Suivant et Recharger", () => {
+  // La longueur de l'historique de la fenêtre : elle grandit à chaque page que le site y ajoute.
+  let historyLength: number
+
   beforeEach(() => {
+    historyLength = 1
+    vi.spyOn(window.history, "length", "get").mockImplementation(
+      () => historyLength
+    )
     showLink()
     frameIs("embeddable")
   })
@@ -138,16 +145,42 @@ describe("Précédent, Suivant et Recharger", () => {
     fireEvent.load(iframe()!)
   }
 
-  test("Précédent est actif d'emblée (il revient à la liste), Suivant ne l'est pas", async () => {
+  // Le site a ajouté une page à l'historique : un chargement de plus de l'`iframe`.
+  async function shownWithHistory() {
+    await shown()
+    fireEvent.load(iframe()!)
+    await waitFor(() => expect(button("Précédent")).toBeEnabled())
+  }
+
+  test("un site qui n'ajoute rien à l'historique : Précédent et Suivant sont grisés, Recharger actif", async () => {
     await shown()
 
-    expect(button("Précédent")).toBeEnabled()
+    expect(button("Précédent")).toBeDisabled()
     expect(button("Suivant")).toBeDisabled()
     expect(button("Recharger")).toBeEnabled()
   })
 
-  test("Précédent remonte l'historique de la fenêtre, où la navigation du site s'est ajoutée", async () => {
+  test("une page ajoutée sans rechargement (pushState d'une application React) active Précédent", async () => {
     await shown()
+
+    historyLength = 2
+
+    await waitFor(() => expect(button("Précédent")).toBeEnabled(), {
+      timeout: 2000,
+    })
+    expect(button("Suivant")).toBeDisabled()
+  })
+
+  test("une navigation qui recharge l'iframe active Précédent", async () => {
+    await shown()
+
+    fireEvent.load(iframe()!)
+
+    await waitFor(() => expect(button("Précédent")).toBeEnabled())
+  })
+
+  test("Précédent remonte l'historique de la fenêtre, où la navigation du site s'est ajoutée", async () => {
+    await shownWithHistory()
 
     fireEvent.click(button("Précédent"))
 
@@ -156,7 +189,7 @@ describe("Précédent, Suivant et Recharger", () => {
   })
 
   test("Suivant avance dans l'historique, puis se désactive", async () => {
-    await shown()
+    await shownWithHistory()
     fireEvent.click(button("Précédent"))
 
     fireEvent.click(button("Suivant"))
@@ -166,7 +199,7 @@ describe("Précédent, Suivant et Recharger", () => {
   })
 
   test("le chargement que provoque Précédent n'efface pas Suivant", async () => {
-    await shown()
+    await shownWithHistory()
     fireEvent.click(button("Précédent"))
 
     fireEvent.load(iframe()!)
@@ -175,7 +208,7 @@ describe("Précédent, Suivant et Recharger", () => {
   })
 
   test("un clic dans le site après Précédent efface les pages « devant » : Suivant se désactive", async () => {
-    await shown()
+    await shownWithHistory()
     fireEvent.click(button("Précédent"))
     const now = Date.now()
     vi.spyOn(Date, "now").mockReturnValue(now + 5000)
@@ -185,8 +218,8 @@ describe("Précédent, Suivant et Recharger", () => {
     expect(button("Suivant")).toBeDisabled()
   })
 
-  test("Recharger rouvre l'iframe sur l'adresse du lien", async () => {
-    await shown()
+  test("Recharger rouvre l'iframe sur l'adresse du lien, sans historique", async () => {
+    await shownWithHistory()
     fireEvent.click(button("Précédent"))
     const before = iframe()
 
@@ -194,6 +227,7 @@ describe("Précédent, Suivant et Recharger", () => {
 
     expect(iframe()).not.toBe(before)
     expect(iframe()).toHaveAttribute("src", link.url)
+    expect(button("Précédent")).toBeDisabled()
     expect(button("Suivant")).toBeDisabled()
   })
 })

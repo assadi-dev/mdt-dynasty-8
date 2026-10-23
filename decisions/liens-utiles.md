@@ -37,9 +37,9 @@ trame : `maquette/decisions/bo-liens-utiles.md`
   (décidé le 23/10/2026, d'abord prévue modifiable) et « Nouvel onglet », dont l'infobulle dit « S'ouvre
   dans un nouvel onglet de votre navigateur ».
 - **Précédent / Suivant suivent l'historique du site affiché** (les clics faits dans la page), pas une
-  liste tenue par l'app. Précédent est toujours actif (à la première page du site, il revient à la liste, comme
-  dans un navigateur) ; Suivant ne l'est qu'après un Précédent (cf. limites). Recharger rouvre l'adresse du
-  lien.
+  liste tenue par l'app. Précédent n'est actif que **quand le site a ajouté une page à l'historique** (à sa première page,
+  il revient alors à la liste, comme dans un navigateur) ; Suivant ne l'est qu'après un Précédent (cf.
+  limites). Recharger rouvre l'adresse du lien.
 - **Le navigateur intégré n'ouvre que `https://`** : une adresse `http://` affiche un message d'erreur à la
   place de la page (frame `CjTnL`), avec « Ouvrir dans un nouvel onglet ».
 - **Permissions** : `link:read|create|update|delete|publish`. L'Employé (seed) reçoit `read`, `create`,
@@ -75,12 +75,18 @@ proxy :
   les chargements de l'`iframe` pour griser les boutons, ce qui ne voit pas les navigations internes d'une
   application monopage.
 - **Précédent / Suivant, en pratique** : l'historique d'une `iframe` d'un autre domaine n'est pas lisible ;
-  les boutons appellent `window.history.back()` / `forward()`, où chaque navigation de l'`iframe` s'ajoute.
-  `useLinkBrowser` compte les chargements de l'`iframe` pour savoir si Suivant a une page « devant »
-  (un chargement qui suit un clic de bouton de moins de 1,5 s est le déplacement lui-même). Une navigation
-  du site sans chargement (application monopage, bfcache) peut fausser ce compte : au pire Suivant reste
-  grisé alors que la page existe, le bouton Suivant du navigateur reste disponible. **À vérifier sur de
-  vrais sites** (cf. points ouverts).
+  les boutons appellent `window.history.back()` / `forward()`, où chaque navigation de l'`iframe` s'ajoute
+  (vérifié dans Chromium). `useLinkBrowser` détecte l'arrivée de pages du site de deux façons : un
+  `load` de l'`iframe` (page rechargée), ou la **longueur de l'historique de la fenêtre**, sondée toutes
+  les 300 ms, qui grandit à chaque `history.pushState` d'une application React Router / Vue Router. Un
+  chargement qui suit un clic de bouton de moins de 1,5 s est le déplacement lui-même.
+- **Un site qui n'écrit rien dans l'historique** (essayé le 23/10/2026 avec `formad8polo.lovable.app` : ses
+  pages vivent en mémoire, l'adresse reste `/` quoi qu'on clique) n'a **rien à remonter**, ni ici ni dans un
+  vrai navigateur, où Précédent quitterait le site. Précédent y reste donc grisé, plutôt que de renvoyer
+  à la liste. Remède côté site : une route par page (React Router, une URL par rubrique) ; elle permet
+  aussi d'ouvrir directement une page précise du site.
+- Dérive connue : une page ajoutée **après** un Précédent, sans rechargement, remplace les pages « devant »
+  sans changer la longueur de l'historique : Suivant reste actif sans effet.
 - Sécurité : la vérification suit les redirections à la main et refuse toute étape hors d'une adresse
   publique (le serveur ne doit pas servir à interroger un service interne) ; délai de 5 s, 5 redirections
   au plus, corps de page jamais lu. L'`iframe` aura un `sandbox` sans `allow-top-navigation` et
@@ -104,8 +110,9 @@ proxy :
 
 ## Points ouverts
 
-- **Navigateur intégré sur de vrais sites** : testé ici avec des réponses simulées. À essayer avec
-  quelques liens réels de l'agence (Précédent / Suivant, site qui refuse l'affichage, adresse `http://`).
+- **Navigateur intégré sur de vrais sites** : essayé avec `formad8polo.lovable.app` (pages en mémoire, pas
+  d'historique) et un site simulé à `pushState`. À essayer avec les autres liens de l'agence (site qui
+  refuse l'affichage, adresse `http://`).
 - **Icône des cartes** : la maquette dessine une icône par lien (livre, balance…) ; la table n'a pas de
   colonne d'icône, toutes les cartes portent un globe (or pour l'agence). Ajouter un champ « icône » si
   la direction le souhaite.

@@ -50,11 +50,13 @@ function BarButton({
 // l'adresse du lien **en lecture seule** (une adresse en `http://` s'affiche en rouge, cadenas
 // ouvert), puis « Nouvel onglet » avec son infobulle. Précédent, Suivant et Recharger sont
 // désactivés quand aucune page n'est affichée (vérification en cours, site refusé, adresse non
-// sécurisée).
+// sécurisée) ; Précédent l'est aussi tant que le site n'a rien ajouté à l'historique, Suivant tant
+// qu'il n'y a pas de page « devant ».
 export function BrowserBar({
   url,
   isInsecure,
   isPageShown,
+  canGoBack,
   canGoForward,
   onBack,
   onForward,
@@ -63,6 +65,8 @@ export function BrowserBar({
   url: string
   isInsecure: boolean
   isPageShown: boolean
+  // Le site a ajouté une page à l'historique (cf. `useLinkBrowser`) : sans cela, il n'y a rien à remonter.
+  canGoBack: boolean
   canGoForward: boolean
   onBack: () => void
   onForward: () => void
@@ -77,7 +81,7 @@ export function BrowserBar({
         icon={ArrowLeftIcon}
         label={browser.back}
         onClick={onBack}
-        disabled={!isPageShown}
+        disabled={!isPageShown || !canGoBack}
       />
       <BarButton
         icon={ArrowRightIcon}

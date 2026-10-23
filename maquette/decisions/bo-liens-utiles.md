@@ -79,7 +79,9 @@ Dessinée le 23/10/2026 dans `maquette/pencil-new.pen`, sous les frames Employé
   en lecture seule** (hauteur 34, fond `#F2ECE105`, bordure `#F2ECE10F`, cadenas, adresse complète en
   JetBrains Mono 12,5), puis « Nouvel onglet » (bouton à bordure, `external-link`), avec l'infobulle
   « S'ouvre dans un nouvel onglet de votre navigateur » (fond crème `#F2ECE1`, texte `#17130F` 11,5 / 600).
-- Précédent / Suivant suivent l'historique du site affiché.
+- Précédent / Suivant suivent l'historique du site affiché. Dans l'app, **Précédent est grisé tant que le
+  site n'a rien ajouté à l'historique** (un site à pages « en mémoire » ne s'y remonte pas) : la trame le
+  dessine actif, c'est l'état d'un site qui a navigué.
 - `Viewport` : la page du site, sur toute la place restante (l'exemple montre une fausse page de procédures).
 - **Site qui refuse l'affichage** (`b9TDQr`, exemple Discord) : le cadre reste, avec Précédent et Suivant
   grisés, et un message au centre : médaillon `shield-off`, « Ce site ne s'affiche pas ici », « discord.gg refuse
