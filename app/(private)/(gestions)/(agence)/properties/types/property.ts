@@ -1,4 +1,7 @@
-import type { UpdatePropertyDto } from "@/features/properties/dto/schema"
+import type {
+  PropertyCommercialMode,
+  UpdatePropertyDto,
+} from "@/features/properties/dto/schema"
 
 // Ce que `updatePropertyApi` reçoit : l'id part dans l'URL, le reste dans le corps.
 export type UpdatePropertyInput = UpdatePropertyDto & { id: string }
@@ -9,6 +12,16 @@ export type PropertyAbilities = {
   canCreate: boolean
   canUpdate: boolean
   canDelete: boolean
+}
+
+// Les cinq filtres de la liste, tels que le panneau « Filtres » les édite et que l'URL les porte
+// (`null` : pas de filtre). Les noms sont ceux du DTO de liste (`listPropertiesSchema`).
+export type PropertyFilters = {
+  typeId: string | null
+  categoryId: string | null
+  commercialMode: PropertyCommercialMode | null
+  isAvailable: boolean | null
+  isOnline: boolean | null
 }
 
 // Le sort d'une photo à l'envoi, dans l'ordre de celles qu'on a envoyées : l'id de son média (celui que la

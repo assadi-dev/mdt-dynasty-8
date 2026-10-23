@@ -13,9 +13,8 @@ export function generateMetadata(): Metadata {
   })
 }
 
-// La liste des biens. Pas encore de maquette : la page ne porte que le lien vers l'éditeur. Elle
-// calcule ce que l'utilisateur peut faire, pour masquer le lien s'il est refusé (l'API refuse
-// vraiment).
+// La liste des biens (maquette `ohrcM`). Elle calcule ce que l'utilisateur peut faire, pour masquer
+// « Ajouter » s'il est refusé (l'API refuse vraiment).
 export default async function PropertiesPage() {
   return <PropertiesPageClient abilities={await getPropertyAbilities()} />
 }

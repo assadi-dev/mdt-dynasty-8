@@ -2,13 +2,16 @@ import { PROPERTY } from "@/constants/property"
 import { readHttpError } from "@/core/http/http-errors"
 import { S3_STORAGE_PREFIXES } from "@/core/storage"
 import {
+  PropertyCollectionSchema,
   PropertySchema,
   type CreatePropertyDto,
+  type ListPropertiesDto,
 } from "@/features/properties/dto/schema"
 import type { PropertyPhotoInput } from "@/features/property-photos/dto/schema"
 import { UploadPicturesResultSchema } from "@/features/uploads/dto/schema"
 import { userFacingMessage } from "@/lib/http-error-message"
 import { mapWithLimit } from "@/lib/map-with-limit"
+import { toQueryString } from "@/lib/query-string"
 
 import { PropertiesMock, USE_PROPERTIES_MOCK } from "../mocks/properties.mock"
 import type { PhotoUploadOutcome, UpdatePropertyInput } from "../types/property"
@@ -16,8 +19,9 @@ import type { PhotoUploadOutcome, UpdatePropertyInput } from "../types/property"
 // Chaque fonction appelle l'API réelle. Dans les tests seulement (`USE_PROPERTIES_MOCK`), elle est
 // remplacée par des données fictives (`mocks/properties.mock.ts`). Les deux voies renvoient la même forme.
 //
-// Un bien se crée, se lit, se modifie et se supprime au singulier (`app/api/v1/(properties)`,
-// `convention-api.md` §4). La lecture de la collection viendra avec la liste.
+// La collection se lit au pluriel, un bien se crée, se lit, se modifie et se supprime au singulier
+// (`app/api/v1/(properties)`, `convention-api.md` §4).
+const COLLECTION_URL = "/api/v1/properties"
 const ITEM_URL = "/api/v1/property"
 const JSON_HEADERS = { "Content-Type": "application/json" }
 // Les photos partent vers le stockage, une requête par photo : un refus ne touche que la sienne, et la
@@ -28,7 +32,22 @@ const UPLOAD_CONCURRENCY = 3
 
 const itemUrl = (id: string) => `${ITEM_URL}/${encodeURIComponent(id)}`
 
-// `signal` annule la requête quand TanStack Query n'en a plus besoin.
+// Sans `query`, l'API applique ses valeurs par défaut : première page, 25 lignes, les plus récents
+// d'abord. `signal` annule la requête quand TanStack Query n'en a plus besoin.
+export const fetchPropertyCollectionApi = async (
+  query: ListPropertiesDto = {},
+  signal?: AbortSignal
+) => {
+  if (USE_PROPERTIES_MOCK) return PropertiesMock.list(query)
+  const queryString = toQueryString(query)
+  const response = await fetch(
+    queryString ? `${COLLECTION_URL}?${queryString}` : COLLECTION_URL,
+    { signal }
+  )
+  if (!response.ok) throw await readHttpError(response)
+  return PropertyCollectionSchema.parse(await response.json())
+}
+
 export const fetchPropertyApi = async (id: string, signal?: AbortSignal) => {
   if (USE_PROPERTIES_MOCK) return PropertiesMock.get(id)
   const response = await fetch(itemUrl(id), { signal })

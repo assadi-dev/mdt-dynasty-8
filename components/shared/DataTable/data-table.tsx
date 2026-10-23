@@ -64,8 +64,9 @@ type DataTableProps<TData extends { id: string }> = {
   onRetry?: () => void
   // Ce qui remplace le tableau quand la page n'a aucune ligne (`ListEmpty`).
   empty?: React.ReactNode
-  // Placeholder et nom accessible de la recherche ; sans eux, pas de champ de recherche.
-  search?: { label: string; placeholder: string }
+  // Placeholder et nom accessible de la recherche ; sans eux, pas de champ de recherche. `className`
+  // règle sa largeur dès `sm` (290 px par défaut ; 400 px sur la page Biens).
+  search?: { label: string; placeholder: string; className?: string }
   // Ajoute une colonne de cases à cocher (et « tout cocher » pour la page).
   selectable?: boolean
   // Nom de la ligne pour sa case (« Sélectionner la ligne Weston Dominic »). Fonction de module.
@@ -207,7 +208,7 @@ export function DataTable<TData extends { id: string }>({
             onChange={controls.onSearchChange}
             label={search.label}
             placeholder={search.placeholder}
-            className="sm:w-[290px]"
+            className={search.className ?? "sm:w-[290px]"}
           />
         ) : (
           <span />

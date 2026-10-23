@@ -36,7 +36,10 @@ export const PROPERTY = {
     unreadable: "La photo n'a pas pu être lue.",
   },
   button: {
-    create: "Ajouter un bien",
+    // Le texte du bouton de la barre d'outils (maquette « Ajouter »), et son nom pour les technologies
+    // d'assistance, qui contient le texte affiché.
+    create: "Ajouter",
+    createLabel: "Ajouter un bien",
     delete: "Supprimer",
     deleting: "Suppression…",
     back: "Retour aux biens",
@@ -47,13 +50,72 @@ export const PROPERTY = {
     save: "Enregistrer",
     saving: "Enregistrement…",
   },
-  // La page « Biens » : la liste n'est pas encore dessinée dans la maquette, elle ne porte pour
-  // l'instant que le lien vers l'éditeur.
+  // La page « Biens » (maquette `ohrcM`) : la liste vide, puis une recherche ou des filtres sans résultat.
   list: {
-    emptyTitle: "La liste des biens arrive bientôt",
+    emptyTitle: "Aucun bien pour l'instant",
     emptyDescription:
-      "En attendant, vous pouvez déjà ajouter un bien à l'agence.",
+      "Ajoutez le premier bien de l'agence : il apparaîtra ici.",
+    searchTitle: "Aucun bien ne correspond",
+    searchDescription:
+      "Modifiez la recherche ou les filtres pour élargir les résultats.",
+    resetFilters: "Effacer la recherche et les filtres",
   },
+  // Le tableau de la page : son nom (technologies d'assistance) et sa recherche.
+  table: { label: "Liste des biens" },
+  search: {
+    label: "Rechercher un bien",
+    placeholder: "Rechercher un bien, une adresse…",
+  },
+  // Le sélecteur de vue de la barre d'outils. La vue cartes n'existe pas encore : son bouton est
+  // désactivé.
+  view: {
+    label: "Affichage",
+    table: "Vue tableau",
+    cards: "Vue cartes",
+    cardsSoon: "Vue cartes (bientôt disponible)",
+  },
+  // Le panneau « Filtres » (maquette `R5PJu`) : une liste par filtre de l'API, « Réinitialiser » vide
+  // les cinq listes, « Appliquer » les envoie.
+  filter: {
+    button: "Filtres",
+    title: "Filtres",
+    close: "Fermer les filtres",
+    reset: "Réinitialiser",
+    apply: "Appliquer",
+    type: { label: "Type", all: "Tous les types" },
+    category: { label: "Catégorie", all: "Toutes les catégories" },
+    commercialMode: {
+      label: "Mode de commercialisation",
+      all: "Tous les modes",
+    },
+    availability: {
+      label: "Disponibilité",
+      all: "Tous les biens",
+      available: "Disponibles",
+      unavailable: "Indisponibles",
+    },
+    online: {
+      label: "Mise en ligne",
+      all: "Tous les biens",
+      online: "En ligne",
+      offline: "Hors ligne",
+    },
+  },
+  // Les colonnes du tableau (menu « Colonnes » et en-têtes).
+  column: {
+    property: "Bien",
+    address: "Adresse",
+    type: "Type",
+    category: "Catégorie",
+    rentalPrice: "Loyer",
+    salePrice: "Prix de vente",
+    available: "Disponible",
+    online: "En ligne",
+  },
+  // Une cellule sans valeur : pas de catégorie, un prix que le mode de commercialisation ne comprend pas.
+  noValue: "—",
+  yes: "Oui",
+  no: "Non",
   // L'éditeur de bien : la page de création (`/properties/editor`) et de modification
   // (`/properties/editor/[id]`) partagent les quatre mêmes étapes.
   editor: {

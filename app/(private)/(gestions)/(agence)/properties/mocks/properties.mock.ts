@@ -1,11 +1,15 @@
 import type { z } from "zod"
 
 import { BadRequest, NotFound } from "@/core/http/http-errors"
+import { toPaginated } from "@/core/params"
 import {
   createPropertySchema,
+  listPropertiesSchema,
   propertyIdSchema,
   updatePropertySchema,
   type CreatePropertyDto,
+  type ListPropertiesDto,
+  type ListPropertiesQuery,
   type Property,
   type UpdatePropertyDto,
 } from "@/features/properties/dto/schema"
@@ -252,7 +256,55 @@ function toDto({
   return { ...fields, chestCapacity: fields.chestCapacity || null }
 }
 
+// Les colonnes de tri de la liste (`PROPERTY_SORT_FIELDS`) : de quoi comparer deux biens.
+const COMPARATORS: Record<
+  ListPropertiesQuery["orderBy"],
+  (a: Property, b: Property) => number
+> = {
+  name: (a, b) => a.name.localeCompare(b.name),
+  rentalPrice: (a, b) => a.rentalPrice - b.rentalPrice,
+  salePrice: (a, b) => a.salePrice - b.salePrice,
+  createdAt: (a, b) => a.createdAt.getTime() - b.createdAt.getTime(),
+  updatedAt: (a, b) => a.updatedAt.getTime() - b.updatedAt.getTime(),
+}
+
+// Chaque mot de la recherche se retrouve dans le nom, l'accroche ou l'adresse, sans tenir compte de la casse.
+function matchesSearch(property: Property, terms: string[]) {
+  const haystack =
+    `${property.name} ${property.tagline} ${property.address}`.toLowerCase()
+  return terms.every((term) => haystack.includes(term))
+}
+
 export const PropertiesMock = {
+  // La liste, comme `GET /api/v1/properties` : filtres, recherche, tri (l'id départage les ex æquo) et page.
+  async list(query: ListPropertiesDto = {}) {
+    await wait()
+    const params = unwrap(listPropertiesSchema.safeParse(query))
+    const terms = params.search.toLowerCase().split(/\s+/).filter(Boolean)
+    const direction = params.orderDirection === "asc" ? 1 : -1
+    const comparator = COMPARATORS[params.orderBy]
+
+    const matching = store
+      .filter(
+        (property) =>
+          (params.typeId === undefined || property.typeId === params.typeId) &&
+          (params.categoryId === undefined ||
+            property.categoryId === params.categoryId) &&
+          (params.commercialMode === undefined ||
+            property.commercialMode === params.commercialMode) &&
+          (params.isOnline === undefined ||
+            property.isOnline === params.isOnline) &&
+          (params.isAvailable === undefined ||
+            property.isAvailable === params.isAvailable) &&
+          matchesSearch(property, terms)
+      )
+      .sort((a, b) => direction * comparator(a, b) || a.id.localeCompare(b.id))
+
+    const start = (params.page - 1) * params.pageSize
+    const items = matching.slice(start, start + params.pageSize).map(copy)
+    return toPaginated(items, matching.length, params)
+  },
+
   async get(id: string) {
     await wait()
     return copy(store[findIndexOrThrow(unwrap(propertyIdSchema.safeParse(id)))])

@@ -1,51 +1,107 @@
 "use client"
 
-import { HomeIcon, PlusIcon } from "lucide-react"
+import { PlusIcon } from "lucide-react"
 import Link from "next/link"
+import { useMemo } from "react"
 
-import { ListEmpty } from "@/components/shared/ListStates/list-states"
+import { DataTable } from "@/components/shared/DataTable/data-table"
 import { Reveal, RevealItem } from "@/components/shared/Motion/reveal"
 import { buttonVariants } from "@/components/ui/button"
 import { PROPERTY } from "@/constants/property"
 import { APP_PAGES } from "@/core/page-and-routes"
 
+import { usePropertiesTable } from "../hooks/use-properties-table"
+import { usePropertyOptions } from "../hooks/use-property-options"
 import type { PropertyAbilities } from "../types/property"
+import { PropertiesEmpty } from "./table/properties-empty"
+import { PropertiesFilters } from "./table/properties-filters"
+import { PropertiesViewToggle } from "./table/properties-view-toggle"
+import { createPropertyColumns } from "./table/property-columns"
 
-// La page Biens. La liste n'est pas encore dessinée dans la maquette : la page ne porte que le
-// lien vers l'éditeur de bien, sous un état vide. Le titre et le fil d'Ariane sont affichés par la
-// topbar du shell (cf. layout).
+// Un id de la liste de choix vers son nom.
+const toNames = (options: { value: string; label: string }[]) =>
+  new Map(options.map(({ value, label }) => [value, label]))
+
+// La page Biens (maquette `ohrcM`, vue tableau par défaut) : le tableau partagé, branché sur
+// `GET /api/v1/properties`. Recherche, filtres, tri, page et colonnes affichées passent par
+// `usePropertiesTable`. La barre d'outils, de gauche à droite : la recherche, puis le sélecteur de vue,
+// « Filtres » (panneau à cinq listes), « Colonnes » et « Ajouter » (le seul bouton or plein, qui mène à
+// l'éditeur).
 //
-// « Ajouter un bien » est un lien (il change de page), pas un bouton : `buttonVariants` donne à
-// un `Link` l'aspect d'un `Button`. On n'écrit pas `<Button render={<Link />}>` : Base UI pose
-// `role="button"` sur le bouton, ce qui masquerait le rôle « lien » de l'ancre
+// « Ajouter » est un lien (il change de page), pas un bouton : `buttonVariants` donne à un `Link` l'aspect
+// d'un `Button`. On n'écrit pas `<Button render={<Link />}>` : Base UI pose `role="button"` sur le bouton,
+// ce qui masquerait le rôle « lien » de l'ancre
 // (cf. https://ui.shadcn.com/docs/components/base/button#as-link).
 export function PropertiesPageClient({
   abilities,
 }: {
   abilities: PropertyAbilities
 }) {
+  const list = usePropertiesTable()
+  const options = usePropertyOptions()
+
+  // Les listes de choix donnent aux colonnes le nom du type et de la catégorie de chaque bien.
+  const { typeOptions, categoryOptions } = options
+  const columns = useMemo(
+    () =>
+      createPropertyColumns({
+        typeNames: toNames(typeOptions),
+        categoryNames: toNames(categoryOptions),
+      }),
+    [typeOptions, categoryOptions]
+  )
+
   return (
     <Reveal className="flex flex-col gap-5">
-      {abilities.canCreate ? (
-        <RevealItem className="flex sm:justify-end">
-          <Link
-            href={APP_PAGES.propertiesEditor.path}
-            className={buttonVariants({
-              className:
-                "h-[38px] flex-1 gap-2 rounded-[10px] px-3.5 text-[13.5px] font-semibold sm:flex-none sm:px-4",
-            })}
-          >
-            <PlusIcon className="size-4" />
-            {PROPERTY.button.create}
-          </Link>
-        </RevealItem>
-      ) : null}
-
       <RevealItem>
-        <ListEmpty
-          icon={HomeIcon}
-          title={PROPERTY.list.emptyTitle}
-          description={PROPERTY.list.emptyDescription}
+        <DataTable
+          label={PROPERTY.table.label}
+          columns={columns}
+          data={list.properties}
+          controls={list.controls}
+          total={list.total}
+          pageCount={list.pageCount}
+          isLoading={list.isPending}
+          isRefetching={list.isRefetching}
+          isError={list.isError}
+          onRetry={() => list.refetch()}
+          empty={
+            <PropertiesEmpty
+              isFiltered={list.isFiltered}
+              onReset={list.resetFilters}
+            />
+          }
+          search={{
+            ...PROPERTY.search,
+            className: "sm:w-[400px]",
+          }}
+          filters={
+            <>
+              <PropertiesViewToggle />
+              <PropertiesFilters
+                value={list.filters}
+                typeOptions={typeOptions}
+                categoryOptions={categoryOptions}
+                optionsPending={options.isPending}
+                onApply={list.setFilters}
+              />
+            </>
+          }
+          toolbar={
+            abilities.canCreate ? (
+              <Link
+                href={APP_PAGES.propertiesEditor.path}
+                aria-label={PROPERTY.button.createLabel}
+                className={buttonVariants({
+                  className:
+                    "h-[38px] gap-2 rounded-[10px] px-4 text-[13.5px] font-semibold max-sm:w-full",
+                })}
+              >
+                <PlusIcon aria-hidden="true" className="size-4" />
+                {PROPERTY.button.create}
+              </Link>
+            ) : null
+          }
         />
       </RevealItem>
     </Reveal>
