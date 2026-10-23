@@ -55,6 +55,7 @@ export const PERMISSION_CATALOG = {
     "update-availability",
     "publish",
   ],
+  "audit-log": ["read", "export", "delete", "purge", "restore"],
 } as const
 
 export type Resource = keyof typeof PERMISSION_CATALOG

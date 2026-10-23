@@ -54,6 +54,7 @@ export const PERMISSION_SECTIONS: PermissionSection[] = [
     pages: [
       { resource: "account", label: "Comptes" },
       { resource: "role", label: "Rôles & permissions" },
+      { resource: "audit-log", label: "Journal d'audit" },
     ],
   },
 ]
@@ -80,6 +81,10 @@ const ACTION_LABELS: Record<string, string> = {
   "update-photos": "Modifier les photos",
   "upload-photo": "upload photo",
   "upload-documents": "upload documents",
+  "audit-log": "Journal d'audit",
+  export: "Exporter",
+  purge: "Purger",
+  restore: "Restaurer",
 }
 
 const ACTION_LABEL_OVERRIDES: Partial<Record<Permission, string>> = {

@@ -113,7 +113,11 @@ export const NAV_SECTIONS: NavSection[] = [
           href: APP_PAGES.roles.path,
           permission: "role:read",
         },
-        { label: APP_PAGES.audit.label, href: APP_PAGES.audit.path },
+        {
+          label: APP_PAGES.audit.label,
+          href: APP_PAGES.audit.path,
+          permission: "audit-log:read",
+        },
       ],
     },
   ],
