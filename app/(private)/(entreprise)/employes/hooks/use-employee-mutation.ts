@@ -1,6 +1,10 @@
 "use client"
 
-import { useMutation, useQueryClient } from "@tanstack/react-query"
+import {
+  useMutation,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query"
 
 import { EMPLOYEE } from "@/constants/employee"
 import type {
@@ -23,11 +27,17 @@ import {
   updateEmployeeApi,
 } from "../services/employees.api"
 import { EMPLOYEES } from "../services/employees.queries"
+import { TEAM_MEMBERS } from "../../trombinoscope/services/team-members.queries"
 
 // Les raisons d'échec d'une action multiple, sans doublon : « Employé introuvable. » ne s'écrit
 // qu'une fois pour dix employés.
 const failureReasons = ({ fail }: ManyEmployeesResult) =>
   [...new Set(fail.map(({ reason }) => reason))].join(" ")
+
+// Le trombinoscope montre les fiches et les grades : ce que change une création, une modification
+// ou une suppression d'employé (pas une suspension) doit s'y retrouver sans attendre `staleTime`.
+const invalidateTeam = (queryClient: QueryClient) =>
+  queryClient.invalidateQueries({ queryKey: TEAM_MEMBERS.collection })
 
 // Les actions d'écriture d'un employé. Chacune invalide les lectures qu'elle touche, et seulement
 // celles-là, puis notifie par un toast : `create`, `update`, `remove`, `removeMany`, `suspend`,
@@ -40,6 +50,7 @@ export function useEmployeeMutation() {
     mutationFn: createEmployeeApi,
     onSuccess: ({ employee }) => {
       queryClient.invalidateQueries({ queryKey: EMPLOYEES.collection })
+      invalidateTeam(queryClient)
       toast.success({
         title: EMPLOYEE.success.create,
         description: employee.account
@@ -81,6 +92,7 @@ export function useEmployeeMutation() {
     onSettled: (_data, _error, { id }) => {
       queryClient.invalidateQueries({ queryKey: EMPLOYEES.collection })
       queryClient.invalidateQueries({ queryKey: EMPLOYEES.detail(id) })
+      invalidateTeam(queryClient)
     },
   })
 
@@ -91,6 +103,7 @@ export function useEmployeeMutation() {
     onSuccess: (_data, id) => {
       queryClient.removeQueries({ queryKey: EMPLOYEES.detail(id) })
       queryClient.invalidateQueries({ queryKey: EMPLOYEES.collection })
+      invalidateTeam(queryClient)
       toast.success({ title: EMPLOYEE.success.delete })
     },
     onError: (error: Error) =>
@@ -110,6 +123,7 @@ export function useEmployeeMutation() {
         queryClient.removeQueries({ queryKey: EMPLOYEES.detail(id) })
       )
       queryClient.invalidateQueries({ queryKey: EMPLOYEES.collection })
+      invalidateTeam(queryClient)
       if (result.fail.length === 0) {
         toast.success({ title: EMPLOYEE.success.deleteMany })
       } else if (result.success.length === 0) {

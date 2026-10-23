@@ -1,6 +1,9 @@
+import type { Metadata } from "next"
+
 import { APP_PAGES } from "@/core/page-and-routes"
 import { generateTitleMetadata } from "@/lib/page-metadata"
-import { Metadata } from "next"
+
+import { TrombinoscopePageClient } from "./components/trombinoscope-page-client"
 
 export function generateMetadata(): Metadata {
   return generateTitleMetadata({
@@ -9,6 +12,9 @@ export function generateMetadata(): Metadata {
   })
 }
 
+// Le titre et le fil d'Ariane sont affichés par la topbar du shell (cf. layout). Les membres se
+// chargent côté navigateur (route API + TanStack Query) ; l'API exige une session, pas de permission,
+// donc la page n'a aucun droit à calculer.
 export default function TrombinoscopePage() {
-  return <div>{APP_PAGES.trombinoscope.label}</div>
+  return <TrombinoscopePageClient />
 }

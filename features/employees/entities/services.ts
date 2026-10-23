@@ -12,9 +12,11 @@ import type {
   EmployeeSuspension,
   LiftManyEmployeesDto,
   ListEmployeesDto,
+  ListTeamDto,
   ManyEmployeesResult,
   SuspendEmployeeDto,
   SuspendManyEmployeesDto,
+  TeamMember,
   UpdateEmployeeDto,
   UpdateMyProfileDto,
   UpdatePhotoDto,
@@ -41,6 +43,12 @@ export type EmployeesServices = {
   getById(id: string): Promise<Employee>
   // `employee:read`. Page filtrée et triée ; sans argument : première page, défauts.
   collections(query?: ListEmployeesDto): Promise<Paginated<Employee>>
+  // Le trombinoscope : l'équipe de l'agence, une page de membres (nom, grade, téléphone, photo
+  // signée), du plus haut rang au plus bas, puis par nom. Exige une session et **aucune
+  // permission** : c'est l'annuaire de l'agence, vu de tout employé (cf. `decisions/trombinoscope.md`).
+  // Aucune donnée RH n'en sort (IBAN, naissance, secteurs, identifiant de connexion). Lève
+  // UnauthenticatedError, ValidationError.
+  team(query?: ListTeamDto): Promise<Paginated<TeamMember>>
   // `employee:read`. Les grades (rôles) existants, du plus haut rang au plus bas : les choix du
   // filtre « Grade » de la liste (pas besoin de `role:read` pour filtrer les employés).
   grades(): Promise<EmployeeGrade[]>

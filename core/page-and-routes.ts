@@ -55,7 +55,7 @@ export const APP_PAGES = {
   trombinoscope: {
     label: "Trombinoscope",
     path: "/trombinoscope",
-    description: "Trombinoscope",
+    description: "L'équipe de l'agence en un coup d'œil",
     icon: Users,
   },
   propertiesEditor: {

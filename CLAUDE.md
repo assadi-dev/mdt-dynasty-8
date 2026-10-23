@@ -284,7 +284,8 @@ via URL signée ou publique selon que le bien est publié.
   Page « Mon profil » faite (changement de mot de passe et d'email réels, fiche employé en
   base — cf. `decisions/employes.md` ; journal d'activité **simulé** dans `mocks/`, cf.
   `decisions/profil.md`). Le premier Admin se crée avec sa fiche employé, en deux étapes
-  (cf. `decisions/premier-admin.md`). Pas encore de pages Comptes / Rôles. Feature `clients` en place :
+  (cf. `decisions/premier-admin.md`). Page « Trombinoscope » faite : cartes portrait, route
+  `GET /api/v1/employees/team` (session seule, aucune donnée RH), tri par rang puis nom — cf. `decisions/trombinoscope.md`. Pas encore de pages Comptes / Rôles. Feature `clients` en place :
   schéma, repositories, service CRUD + suppression multiple, routes API, hooks TanStack Query et
   page `/clients` en cartes (BO V4, trame `ntHuv`) et fiche `/clients/[id]` (vue bento, trame `G5XW7D`)
   branchées sur l'**API réelle** (ajout, modification, suppression en base ; contrats et documents

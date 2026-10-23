@@ -32,6 +32,7 @@ import {
   type EmployeeSuspension,
   type ManyEmployeesResult,
   type SuspendEmployee,
+  type TeamMember,
   type UpdateEmployee,
 } from "./dto/schema"
 import { employeesValidator } from "./dto/validator"
@@ -137,6 +138,19 @@ async function employeeFactory(
     },
     createdAt: employee.createdAt,
     updatedAt: employee.updatedAt,
+  }
+}
+
+// Ce que le trombinoscope montre d'un employé, et rien de plus.
+async function teamMemberFactory(row: EmployeeRow): Promise<TeamMember> {
+  const { employee, account } = row
+  return {
+    id: employee.id,
+    firstName: employee.firstName,
+    lastName: employee.lastName,
+    phone: employee.phone ?? "",
+    photoUrl: await photoUrlFactory(row.photoKey),
+    role: account?.role ?? null,
   }
 }
 
@@ -490,6 +504,18 @@ export const EmployeesServicesImpl: EmployeesServices = {
       await Promise.all(
         rows.map((row) => employeeFactory(row, sectors[row.employee.id] ?? []))
       ),
+      total,
+      params
+    )
+  },
+
+  async team(query = {}) {
+    await AccountsServicesImpl.requireUser()
+    const params = unwrap(employeesValidator.validateTeamList(query))
+    const { rows, total } =
+      await EmployeesReadRepositoriesImpl.findTeamPage(params)
+    return toPaginated(
+      await Promise.all(rows.map(teamMemberFactory)),
       total,
       params
     )

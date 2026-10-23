@@ -38,6 +38,7 @@ Trois dossiers voisins, trois rôles différents :
 | [reception-des-fichiers.md](reception-des-fichiers.md) | Feature `uploads` : `POST /api/v1/upload` reçoit un fichier d'Uppy et l'écrit dans `chunk/{timestamp}/{timestamp}.{ext}`, rend la clé ; extension tirée du type MIME, deux envois simultanés sans collision | première étape en place ; pas encore sur S3 ni dans `medias`, Uppy pas branché |
 | [medias.md](medias.md) | Table unique des fichiers (clé S3, taille, type) référencée par les entités | table en place, upload à faire |
 | [profil.md](profil.md) | Page « Mon profil » : onglets, données réelles vs simulées, changement d'email et de mot de passe | en place, fiche RH et journal simulés |
+| [trombinoscope.md](trombinoscope.md) | Page Trombinoscope : cartes portrait, route `GET /api/v1/employees/team` (session seule, aucune donnée RH), tri par rang puis nom, recherche sans IBAN, numéro à copier, grille responsive | en place, branchée sur l'API réelle ; permission à confirmer, menu « … » non fait |
 | [layout-back-office.md](layout-back-office.md) | Shell du back-office : sidebar animée, topbar collante, menu hamburger mobile, routes en constantes | en place |
 
 ## Format d'une fiche

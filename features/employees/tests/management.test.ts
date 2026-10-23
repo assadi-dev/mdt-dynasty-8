@@ -20,7 +20,11 @@ import {
 } from "@/features/roles/entities/permissions"
 import { RolesServicesImpl } from "@/features/roles/services"
 import { StorageServicesImpl } from "@/features/storage/services"
-import { ForbiddenError, ValidationError } from "@/lib/errors"
+import {
+  ForbiddenError,
+  UnauthenticatedError,
+  ValidationError,
+} from "@/lib/errors"
 
 import type { EmployeeRow } from "../entities/repository"
 import { EmployeesReadRepositoriesImpl } from "../repositories/read"
@@ -63,6 +67,7 @@ vi.mock("../repositories/read", () => ({
     findSectors: vi.fn(),
     findById: vi.fn(),
     findPage: vi.fn(),
+    findTeamPage: vi.fn(),
     findSectorsByEmployeeIds: vi.fn(),
     countAccountsByRoleId: vi.fn(),
     existsAccountByEmail: vi.fn(),
@@ -531,6 +536,148 @@ describe("getById et collections", () => {
       [],
     ])
     expect(page.items[1].account).toBeNull()
+  })
+})
+
+describe("team (trombinoscope)", () => {
+  const SIGNED = "https://stockage.test/photos/1.jpg?signature=abc"
+
+  beforeEach(() => {
+    accounts.requireUser.mockResolvedValue({
+      id: "actor-id",
+      name: "Acteur Test",
+      email: "acteur@dynasty8.us",
+      role: employe,
+    })
+    storage.presign.mockResolvedValue({
+      key: "photos/1.jpg",
+      method: "GET",
+      url: SIGNED,
+      headers: {},
+      expiresAt: new Date(Date.now() + 3600_000),
+    })
+    read.findTeamPage.mockResolvedValue({ rows: [], total: 0, totalPage: 0 })
+  })
+
+  test("une session suffit : aucune permission n'est exigée, même pour le grade d'entrée", async () => {
+    await EmployeesServicesImpl.team()
+    expect(accounts.requireUser).toHaveBeenCalled()
+    expect(accounts.requirePermission).not.toHaveBeenCalled()
+  })
+
+  test("sans session : UnauthenticatedError, rien n'est lu", async () => {
+    accounts.requireUser.mockRejectedValue(new UnauthenticatedError())
+    await expect(EmployeesServicesImpl.team()).rejects.toBeInstanceOf(
+      UnauthenticatedError
+    )
+    expect(read.findTeamPage).not.toHaveBeenCalled()
+  })
+
+  test("ValidationError pour une requête invalide (tri inconnu, page nulle), rien n'est lu", async () => {
+    await expect(
+      EmployeesServicesImpl.team({ orderBy: "iban" as never })
+    ).rejects.toBeInstanceOf(ValidationError)
+    await expect(
+      EmployeesServicesImpl.team({ page: 0 })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(read.findTeamPage).not.toHaveBeenCalled()
+  })
+
+  test("sans argument : par rang croissant, première page, 25 membres, sans recherche", async () => {
+    await EmployeesServicesImpl.team()
+    expect(read.findTeamPage).toHaveBeenCalledWith({
+      page: 1,
+      pageSize: 25,
+      search: "",
+      orderBy: "rank",
+      orderDirection: "asc",
+    })
+  })
+
+  test("passe la recherche et la page demandées, en texte comme en nombre", async () => {
+    read.findTeamPage.mockResolvedValue({ rows: [], total: 41, totalPage: 3 })
+    const page = await EmployeesServicesImpl.team({
+      page: "2",
+      pageSize: "15",
+      search: "  weston  ",
+      orderDirection: "desc",
+    })
+    expect(read.findTeamPage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        page: 2,
+        pageSize: 15,
+        search: "weston",
+        orderDirection: "desc",
+      })
+    )
+    expect(page).toMatchObject({
+      items: [],
+      total: 41,
+      page: 2,
+      pageSize: 15,
+      pageCount: 3,
+    })
+  })
+
+  test("un membre ne porte que ce que la carte affiche : ni IBAN, ni naissance, ni compte, ni dates", async () => {
+    read.findTeamPage.mockResolvedValue({
+      rows: [{ ...rowOf(agent), photoKey: "photos/1.jpg" }],
+      total: 1,
+      totalPage: 1,
+    })
+
+    const { items } = await EmployeesServicesImpl.team()
+
+    expect(items).toEqual([
+      {
+        id: "employee-id",
+        firstName: "Dominic",
+        lastName: "Weston",
+        phone: "555-1728",
+        photoUrl: SIGNED,
+        role: {
+          id: "agent",
+          name: "Agent immobilier",
+          level: 5,
+          kind: "custom",
+        },
+      },
+    ])
+  })
+
+  test("une fiche sans compte, sans téléphone ni photo : grade null, numéro vide, pas d'adresse", async () => {
+    read.findTeamPage.mockResolvedValue({
+      rows: [
+        {
+          employee: { ...employee, userId: null, phone: null },
+          photoKey: null,
+          account: null,
+        },
+      ],
+      total: 1,
+      totalPage: 1,
+    })
+
+    const { items } = await EmployeesServicesImpl.team()
+
+    expect(items[0]).toMatchObject({ role: null, phone: "", photoUrl: null })
+    expect(storage.presign).not.toHaveBeenCalled()
+  })
+
+  test("une signature qui échoue : le membre s'affiche sans photo, la page ne tombe pas", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {})
+    storage.presign.mockRejectedValue(new Error("S3 mal configuré"))
+    read.findTeamPage.mockResolvedValue({
+      rows: [{ ...rowOf(), photoKey: "photos/1.jpg" }],
+      total: 1,
+      totalPage: 1,
+    })
+
+    const { items } = await EmployeesServicesImpl.team()
+
+    expect(items[0]).toMatchObject({ id: "employee-id", photoUrl: null })
+    expect(log).toHaveBeenCalled()
+    log.mockRestore()
   })
 })
 

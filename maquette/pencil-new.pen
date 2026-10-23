@@ -43714,7 +43714,7 @@
       "name": "BO Clients V4 - Cards",
       "clip": true,
       "width": 1440,
-      "height": 586,
+      "height": 559,
       "fill": "$bo-bg",
       "children": [
         {
@@ -44669,7 +44669,7 @@
                             {
                               "type": "frame",
                               "id": "fxdc3",
-                              "name": "Phone Row",
+                              "name": "Meta Row",
                               "gap": 6,
                               "alignItems": "center",
                               "children": [
@@ -44692,16 +44692,17 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "sJKV8",
-                              "name": "Counts Row",
-                              "gap": 6,
-                              "alignItems": "center",
-                              "children": [
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "w8DAUR",
+                                  "name": "Dot Sep",
+                                  "fill": "$bo-muted",
+                                  "content": "•",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
                                 {
                                   "type": "icon",
                                   "id": "c5szP5",
@@ -44718,36 +44719,6 @@
                                   "name": "Biens",
                                   "fill": "$bo-muted",
                                   "content": "3 contrats",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "n9kxB",
-                                  "name": "Dot Sep 2",
-                                  "fill": "$bo-muted",
-                                  "content": "•",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "icon",
-                                  "id": "i6Cg4",
-                                  "name": "Documents Icon",
-                                  "width": 12,
-                                  "height": 12,
-                                  "icon": "folder",
-                                  "library": "lucide",
-                                  "fill": "$bo-muted"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "g3mWWL",
-                                  "name": "Documents",
-                                  "fill": "$bo-muted",
-                                  "content": "4 documents",
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
@@ -44863,7 +44834,7 @@
                             {
                               "type": "frame",
                               "id": "muhsd",
-                              "name": "Phone Row",
+                              "name": "Meta Row",
                               "gap": 6,
                               "alignItems": "center",
                               "children": [
@@ -44886,16 +44857,17 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "kpXXU",
-                              "name": "Counts Row",
-                              "gap": 6,
-                              "alignItems": "center",
-                              "children": [
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "G3lWg2",
+                                  "name": "Dot Sep",
+                                  "fill": "$bo-muted",
+                                  "content": "•",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
                                 {
                                   "type": "icon",
                                   "id": "o5nh26",
@@ -44912,36 +44884,6 @@
                                   "name": "Biens",
                                   "fill": "$bo-muted",
                                   "content": "1 contrat",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "n5Mxl",
-                                  "name": "Dot Sep 2",
-                                  "fill": "$bo-muted",
-                                  "content": "•",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "icon",
-                                  "id": "e91Sp9",
-                                  "name": "Documents Icon",
-                                  "width": 12,
-                                  "height": 12,
-                                  "icon": "folder",
-                                  "library": "lucide",
-                                  "fill": "$bo-muted"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "epvp9",
-                                  "name": "Documents",
-                                  "fill": "$bo-muted",
-                                  "content": "1 document",
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
@@ -45057,7 +44999,7 @@
                             {
                               "type": "frame",
                               "id": "sMPqV",
-                              "name": "Phone Row",
+                              "name": "Meta Row",
                               "gap": 6,
                               "alignItems": "center",
                               "children": [
@@ -45080,16 +45022,17 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "mgjha",
-                              "name": "Counts Row",
-                              "gap": 6,
-                              "alignItems": "center",
-                              "children": [
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "l8eEi7",
+                                  "name": "Dot Sep",
+                                  "fill": "$bo-muted",
+                                  "content": "•",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
                                 {
                                   "type": "icon",
                                   "id": "ydD5V",
@@ -45106,36 +45049,6 @@
                                   "name": "Biens",
                                   "fill": "$bo-muted",
                                   "content": "2 contrats",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "NPJQL",
-                                  "name": "Dot Sep 2",
-                                  "fill": "$bo-muted",
-                                  "content": "•",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "icon",
-                                  "id": "nKrQW",
-                                  "name": "Documents Icon",
-                                  "width": 12,
-                                  "height": 12,
-                                  "icon": "folder",
-                                  "library": "lucide",
-                                  "fill": "$bo-muted"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "G1TUs",
-                                  "name": "Documents",
-                                  "fill": "$bo-muted",
-                                  "content": "2 documents",
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
@@ -45260,7 +45173,7 @@
                             {
                               "type": "frame",
                               "id": "l1AZ9",
-                              "name": "Phone Row",
+                              "name": "Meta Row",
                               "gap": 6,
                               "alignItems": "center",
                               "children": [
@@ -45283,16 +45196,17 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "a0ThIT",
-                              "name": "Counts Row",
-                              "gap": 6,
-                              "alignItems": "center",
-                              "children": [
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "OBNIg",
+                                  "name": "Dot Sep",
+                                  "fill": "$bo-muted",
+                                  "content": "•",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
                                 {
                                   "type": "icon",
                                   "id": "fz0bA",
@@ -45309,36 +45223,6 @@
                                   "name": "Biens",
                                   "fill": "$bo-muted",
                                   "content": "0 contrats",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "LcSzX",
-                                  "name": "Dot Sep 2",
-                                  "fill": "$bo-muted",
-                                  "content": "•",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "icon",
-                                  "id": "j1Ru9",
-                                  "name": "Documents Icon",
-                                  "width": 12,
-                                  "height": 12,
-                                  "icon": "folder",
-                                  "library": "lucide",
-                                  "fill": "$bo-muted"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "o8hra",
-                                  "name": "Documents",
-                                  "fill": "$bo-muted",
-                                  "content": "0 documents",
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
@@ -45454,7 +45338,7 @@
                             {
                               "type": "frame",
                               "id": "Wuxhm",
-                              "name": "Phone Row",
+                              "name": "Meta Row",
                               "gap": 6,
                               "alignItems": "center",
                               "children": [
@@ -45477,16 +45361,17 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "cDiqf",
-                              "name": "Counts Row",
-                              "gap": 6,
-                              "alignItems": "center",
-                              "children": [
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "bfrgs",
+                                  "name": "Dot Sep",
+                                  "fill": "$bo-muted",
+                                  "content": "•",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
                                 {
                                   "type": "icon",
                                   "id": "PoO9Z",
@@ -45503,36 +45388,6 @@
                                   "name": "Biens",
                                   "fill": "$bo-muted",
                                   "content": "4 contrats",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "A0IxqM",
-                                  "name": "Dot Sep 2",
-                                  "fill": "$bo-muted",
-                                  "content": "•",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "icon",
-                                  "id": "Wqmjq",
-                                  "name": "Documents Icon",
-                                  "width": 12,
-                                  "height": 12,
-                                  "icon": "folder",
-                                  "library": "lucide",
-                                  "fill": "$bo-muted"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "MOWeV",
-                                  "name": "Documents",
-                                  "fill": "$bo-muted",
-                                  "content": "3 documents",
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
@@ -45648,7 +45503,7 @@
                             {
                               "type": "frame",
                               "id": "aFlvg",
-                              "name": "Phone Row",
+                              "name": "Meta Row",
                               "gap": 6,
                               "alignItems": "center",
                               "children": [
@@ -45671,16 +45526,17 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "OPu4D",
-                              "name": "Counts Row",
-                              "gap": 6,
-                              "alignItems": "center",
-                              "children": [
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "JzB07",
+                                  "name": "Dot Sep",
+                                  "fill": "$bo-muted",
+                                  "content": "•",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
                                 {
                                   "type": "icon",
                                   "id": "m0QLAX",
@@ -45697,36 +45553,6 @@
                                   "name": "Biens",
                                   "fill": "$bo-muted",
                                   "content": "1 contrat",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "oy2En",
-                                  "name": "Dot Sep 2",
-                                  "fill": "$bo-muted",
-                                  "content": "•",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "icon",
-                                  "id": "hTLqf",
-                                  "name": "Documents Icon",
-                                  "width": 12,
-                                  "height": 12,
-                                  "icon": "folder",
-                                  "library": "lucide",
-                                  "fill": "$bo-muted"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "LtQ6X",
-                                  "name": "Documents",
-                                  "fill": "$bo-muted",
-                                  "content": "1 document",
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
@@ -45851,7 +45677,7 @@
                             {
                               "type": "frame",
                               "id": "Jpnkg",
-                              "name": "Phone Row",
+                              "name": "Meta Row",
                               "gap": 6,
                               "alignItems": "center",
                               "children": [
@@ -45874,16 +45700,17 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "SNMPS",
-                              "name": "Counts Row",
-                              "gap": 6,
-                              "alignItems": "center",
-                              "children": [
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "P6JL3r",
+                                  "name": "Dot Sep",
+                                  "fill": "$bo-muted",
+                                  "content": "•",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
                                 {
                                   "type": "icon",
                                   "id": "b0hxCR",
@@ -45900,36 +45727,6 @@
                                   "name": "Biens",
                                   "fill": "$bo-muted",
                                   "content": "2 contrats",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "yJNRq",
-                                  "name": "Dot Sep 2",
-                                  "fill": "$bo-muted",
-                                  "content": "•",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "icon",
-                                  "id": "uuJaW",
-                                  "name": "Documents Icon",
-                                  "width": 12,
-                                  "height": 12,
-                                  "icon": "folder",
-                                  "library": "lucide",
-                                  "fill": "$bo-muted"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "DwCSJ",
-                                  "name": "Documents",
-                                  "fill": "$bo-muted",
-                                  "content": "0 documents",
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
@@ -46045,7 +45842,7 @@
                             {
                               "type": "frame",
                               "id": "s5FYFf",
-                              "name": "Phone Row",
+                              "name": "Meta Row",
                               "gap": 6,
                               "alignItems": "center",
                               "children": [
@@ -46068,16 +45865,17 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "csNSN",
-                              "name": "Counts Row",
-                              "gap": 6,
-                              "alignItems": "center",
-                              "children": [
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "l3lqI",
+                                  "name": "Dot Sep",
+                                  "fill": "$bo-muted",
+                                  "content": "•",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
                                 {
                                   "type": "icon",
                                   "id": "BArvc",
@@ -46094,36 +45892,6 @@
                                   "name": "Biens",
                                   "fill": "$bo-muted",
                                   "content": "1 contrat",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "C1pf1",
-                                  "name": "Dot Sep 2",
-                                  "fill": "$bo-muted",
-                                  "content": "•",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "icon",
-                                  "id": "R6b6F",
-                                  "name": "Documents Icon",
-                                  "width": 12,
-                                  "height": 12,
-                                  "icon": "folder",
-                                  "library": "lucide",
-                                  "fill": "$bo-muted"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "ivpYg",
-                                  "name": "Documents",
-                                  "fill": "$bo-muted",
-                                  "content": "2 documents",
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
@@ -46239,7 +46007,7 @@
                             {
                               "type": "frame",
                               "id": "yudkU",
-                              "name": "Phone Row",
+                              "name": "Meta Row",
                               "gap": 6,
                               "alignItems": "center",
                               "children": [
@@ -46262,16 +46030,17 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "T08Iw",
-                              "name": "Counts Row",
-                              "gap": 6,
-                              "alignItems": "center",
-                              "children": [
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "WPqrn",
+                                  "name": "Dot Sep",
+                                  "fill": "$bo-muted",
+                                  "content": "•",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
                                 {
                                   "type": "icon",
                                   "id": "fLnSC",
@@ -46288,36 +46057,6 @@
                                   "name": "Biens",
                                   "fill": "$bo-muted",
                                   "content": "3 contrats",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "ESp9q",
-                                  "name": "Dot Sep 2",
-                                  "fill": "$bo-muted",
-                                  "content": "•",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "icon",
-                                  "id": "RaaAB",
-                                  "name": "Documents Icon",
-                                  "width": 12,
-                                  "height": 12,
-                                  "icon": "folder",
-                                  "library": "lucide",
-                                  "fill": "$bo-muted"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "xUjYQ",
-                                  "name": "Documents",
-                                  "fill": "$bo-muted",
-                                  "content": "3 documents",
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
@@ -46548,7 +46287,7 @@
       "name": "BO Clients V4 - Cards (Sélection active)",
       "clip": true,
       "width": 1440,
-      "height": 661,
+      "height": 634,
       "fill": "$bo-bg",
       "children": [
         {
@@ -47672,7 +47411,7 @@
                             {
                               "type": "frame",
                               "id": "xaS13",
-                              "name": "Phone Row",
+                              "name": "Meta Row",
                               "gap": 6,
                               "alignItems": "center",
                               "children": [
@@ -47695,16 +47434,17 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "fudQ4",
-                              "name": "Counts Row",
-                              "gap": 6,
-                              "alignItems": "center",
-                              "children": [
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "w0BN09",
+                                  "name": "Dot Sep",
+                                  "fill": "$bo-muted",
+                                  "content": "•",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
                                 {
                                   "type": "icon",
                                   "id": "XIOLY",
@@ -47721,36 +47461,6 @@
                                   "name": "Biens",
                                   "fill": "$bo-muted",
                                   "content": "3 contrats",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "v3WgQO",
-                                  "name": "Dot Sep 2",
-                                  "fill": "$bo-muted",
-                                  "content": "•",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "icon",
-                                  "id": "eM4fD",
-                                  "name": "Documents Icon",
-                                  "width": 12,
-                                  "height": 12,
-                                  "icon": "folder",
-                                  "library": "lucide",
-                                  "fill": "$bo-muted"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "W8vIa",
-                                  "name": "Documents",
-                                  "fill": "$bo-muted",
-                                  "content": "4 documents",
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
@@ -47879,7 +47589,7 @@
                             {
                               "type": "frame",
                               "id": "d2Whz",
-                              "name": "Phone Row",
+                              "name": "Meta Row",
                               "gap": 6,
                               "alignItems": "center",
                               "children": [
@@ -47902,16 +47612,17 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "g6B7K",
-                              "name": "Counts Row",
-                              "gap": 6,
-                              "alignItems": "center",
-                              "children": [
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "a4WUPv",
+                                  "name": "Dot Sep",
+                                  "fill": "$bo-muted",
+                                  "content": "•",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
                                 {
                                   "type": "icon",
                                   "id": "EqQ2S",
@@ -47928,36 +47639,6 @@
                                   "name": "Biens",
                                   "fill": "$bo-muted",
                                   "content": "1 contrat",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "uywbF",
-                                  "name": "Dot Sep 2",
-                                  "fill": "$bo-muted",
-                                  "content": "•",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "icon",
-                                  "id": "ID4pU",
-                                  "name": "Documents Icon",
-                                  "width": 12,
-                                  "height": 12,
-                                  "icon": "folder",
-                                  "library": "lucide",
-                                  "fill": "$bo-muted"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "yZm9M",
-                                  "name": "Documents",
-                                  "fill": "$bo-muted",
-                                  "content": "1 document",
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
@@ -48098,7 +47779,7 @@
                             {
                               "type": "frame",
                               "id": "Pgcxr",
-                              "name": "Phone Row",
+                              "name": "Meta Row",
                               "gap": 6,
                               "alignItems": "center",
                               "children": [
@@ -48121,16 +47802,17 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "y7ECmS",
-                              "name": "Counts Row",
-                              "gap": 6,
-                              "alignItems": "center",
-                              "children": [
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "Y2V8b",
+                                  "name": "Dot Sep",
+                                  "fill": "$bo-muted",
+                                  "content": "•",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
                                 {
                                   "type": "icon",
                                   "id": "bMlOE",
@@ -48147,36 +47829,6 @@
                                   "name": "Biens",
                                   "fill": "$bo-muted",
                                   "content": "2 contrats",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "lsOV7",
-                                  "name": "Dot Sep 2",
-                                  "fill": "$bo-muted",
-                                  "content": "•",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "icon",
-                                  "id": "t8Q921",
-                                  "name": "Documents Icon",
-                                  "width": 12,
-                                  "height": 12,
-                                  "icon": "folder",
-                                  "library": "lucide",
-                                  "fill": "$bo-muted"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "r6Vt2E",
-                                  "name": "Documents",
-                                  "fill": "$bo-muted",
-                                  "content": "2 documents",
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
@@ -48314,7 +47966,7 @@
                             {
                               "type": "frame",
                               "id": "Mr2yX",
-                              "name": "Phone Row",
+                              "name": "Meta Row",
                               "gap": 6,
                               "alignItems": "center",
                               "children": [
@@ -48337,16 +47989,17 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "enXW0",
-                              "name": "Counts Row",
-                              "gap": 6,
-                              "alignItems": "center",
-                              "children": [
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "w3ywb",
+                                  "name": "Dot Sep",
+                                  "fill": "$bo-muted",
+                                  "content": "•",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
                                 {
                                   "type": "icon",
                                   "id": "zGX5j",
@@ -48363,36 +48016,6 @@
                                   "name": "Biens",
                                   "fill": "$bo-muted",
                                   "content": "0 contrats",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "QR7g2",
-                                  "name": "Dot Sep 2",
-                                  "fill": "$bo-muted",
-                                  "content": "•",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "icon",
-                                  "id": "X91jg8",
-                                  "name": "Documents Icon",
-                                  "width": 12,
-                                  "height": 12,
-                                  "icon": "folder",
-                                  "library": "lucide",
-                                  "fill": "$bo-muted"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "EzN3b",
-                                  "name": "Documents",
-                                  "fill": "$bo-muted",
-                                  "content": "0 documents",
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
@@ -48521,7 +48144,7 @@
                             {
                               "type": "frame",
                               "id": "o8sSKq",
-                              "name": "Phone Row",
+                              "name": "Meta Row",
                               "gap": 6,
                               "alignItems": "center",
                               "children": [
@@ -48544,16 +48167,17 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "h3FLQ",
-                              "name": "Counts Row",
-                              "gap": 6,
-                              "alignItems": "center",
-                              "children": [
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "O3AMx4",
+                                  "name": "Dot Sep",
+                                  "fill": "$bo-muted",
+                                  "content": "•",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
                                 {
                                   "type": "icon",
                                   "id": "G3nSMY",
@@ -48570,36 +48194,6 @@
                                   "name": "Biens",
                                   "fill": "$bo-muted",
                                   "content": "4 contrats",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "HnG00",
-                                  "name": "Dot Sep 2",
-                                  "fill": "$bo-muted",
-                                  "content": "•",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "icon",
-                                  "id": "HsCfB",
-                                  "name": "Documents Icon",
-                                  "width": 12,
-                                  "height": 12,
-                                  "icon": "folder",
-                                  "library": "lucide",
-                                  "fill": "$bo-muted"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "efUSd",
-                                  "name": "Documents",
-                                  "fill": "$bo-muted",
-                                  "content": "3 documents",
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
@@ -48728,7 +48322,7 @@
                             {
                               "type": "frame",
                               "id": "l3aU9",
-                              "name": "Phone Row",
+                              "name": "Meta Row",
                               "gap": 6,
                               "alignItems": "center",
                               "children": [
@@ -48751,16 +48345,17 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "HMyLD",
-                              "name": "Counts Row",
-                              "gap": 6,
-                              "alignItems": "center",
-                              "children": [
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "a5urc0",
+                                  "name": "Dot Sep",
+                                  "fill": "$bo-muted",
+                                  "content": "•",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
                                 {
                                   "type": "icon",
                                   "id": "qBWOw",
@@ -48777,36 +48372,6 @@
                                   "name": "Biens",
                                   "fill": "$bo-muted",
                                   "content": "1 contrat",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "gz2JA",
-                                  "name": "Dot Sep 2",
-                                  "fill": "$bo-muted",
-                                  "content": "•",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "icon",
-                                  "id": "e0VXBP",
-                                  "name": "Documents Icon",
-                                  "width": 12,
-                                  "height": 12,
-                                  "icon": "folder",
-                                  "library": "lucide",
-                                  "fill": "$bo-muted"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "saW1M",
-                                  "name": "Documents",
-                                  "fill": "$bo-muted",
-                                  "content": "1 document",
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
@@ -48944,7 +48509,7 @@
                             {
                               "type": "frame",
                               "id": "Mksvx",
-                              "name": "Phone Row",
+                              "name": "Meta Row",
                               "gap": 6,
                               "alignItems": "center",
                               "children": [
@@ -48967,16 +48532,17 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "eaUwx",
-                              "name": "Counts Row",
-                              "gap": 6,
-                              "alignItems": "center",
-                              "children": [
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "oBbRK",
+                                  "name": "Dot Sep",
+                                  "fill": "$bo-muted",
+                                  "content": "•",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
                                 {
                                   "type": "icon",
                                   "id": "MkS83",
@@ -48993,36 +48559,6 @@
                                   "name": "Biens",
                                   "fill": "$bo-muted",
                                   "content": "2 contrats",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "xuM8d",
-                                  "name": "Dot Sep 2",
-                                  "fill": "$bo-muted",
-                                  "content": "•",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "icon",
-                                  "id": "Vpx8M",
-                                  "name": "Documents Icon",
-                                  "width": 12,
-                                  "height": 12,
-                                  "icon": "folder",
-                                  "library": "lucide",
-                                  "fill": "$bo-muted"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "f8S7Cu",
-                                  "name": "Documents",
-                                  "fill": "$bo-muted",
-                                  "content": "0 documents",
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
@@ -49151,7 +48687,7 @@
                             {
                               "type": "frame",
                               "id": "Ppzre",
-                              "name": "Phone Row",
+                              "name": "Meta Row",
                               "gap": 6,
                               "alignItems": "center",
                               "children": [
@@ -49174,16 +48710,17 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "XidbM",
-                              "name": "Counts Row",
-                              "gap": 6,
-                              "alignItems": "center",
-                              "children": [
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "s3vk4t",
+                                  "name": "Dot Sep",
+                                  "fill": "$bo-muted",
+                                  "content": "•",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
                                 {
                                   "type": "icon",
                                   "id": "iQKZi",
@@ -49200,36 +48737,6 @@
                                   "name": "Biens",
                                   "fill": "$bo-muted",
                                   "content": "1 contrat",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "fxqTG",
-                                  "name": "Dot Sep 2",
-                                  "fill": "$bo-muted",
-                                  "content": "•",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "icon",
-                                  "id": "gOCoL",
-                                  "name": "Documents Icon",
-                                  "width": 12,
-                                  "height": 12,
-                                  "icon": "folder",
-                                  "library": "lucide",
-                                  "fill": "$bo-muted"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "tzZRq",
-                                  "name": "Documents",
-                                  "fill": "$bo-muted",
-                                  "content": "2 documents",
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
@@ -49358,7 +48865,7 @@
                             {
                               "type": "frame",
                               "id": "lfNCP",
-                              "name": "Phone Row",
+                              "name": "Meta Row",
                               "gap": 6,
                               "alignItems": "center",
                               "children": [
@@ -49381,16 +48888,17 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "oscsI",
-                              "name": "Counts Row",
-                              "gap": 6,
-                              "alignItems": "center",
-                              "children": [
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "Y77AX",
+                                  "name": "Dot Sep",
+                                  "fill": "$bo-muted",
+                                  "content": "•",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "normal"
+                                },
                                 {
                                   "type": "icon",
                                   "id": "CqTHG",
@@ -49407,36 +48915,6 @@
                                   "name": "Biens",
                                   "fill": "$bo-muted",
                                   "content": "3 contrats",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "yHR21",
-                                  "name": "Dot Sep 2",
-                                  "fill": "$bo-muted",
-                                  "content": "•",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12.5,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "icon",
-                                  "id": "sqBNd",
-                                  "name": "Documents Icon",
-                                  "width": 12,
-                                  "height": 12,
-                                  "icon": "folder",
-                                  "library": "lucide",
-                                  "fill": "$bo-muted"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "h2FiK",
-                                  "name": "Documents",
-                                  "fill": "$bo-muted",
-                                  "content": "3 documents",
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12.5,
                                   "fontWeight": "normal"
@@ -52542,7 +52020,7 @@
                         {
                           "type": "frame",
                           "id": "yPXlY",
-                          "name": "Tab Contrats",
+                          "name": "Tab Locations",
                           "fill": "$bo-accent-soft",
                           "cornerRadius": 10,
                           "padding": [
@@ -52557,7 +52035,7 @@
                               "id": "dhpwZ",
                               "name": "Label",
                               "fill": "$bo-accent",
-                              "content": "Contrats",
+                              "content": "Locations",
                               "fontFamily": "$font-bo",
                               "fontSize": 13,
                               "fontWeight": "600"
@@ -52567,7 +52045,7 @@
                         {
                           "type": "frame",
                           "id": "I4VlC",
-                          "name": "Tab Documents",
+                          "name": "Tab Ventes",
                           "fill": "#00000000",
                           "cornerRadius": 10,
                           "padding": [
@@ -52582,7 +52060,57 @@
                               "id": "fLSuy",
                               "name": "Label",
                               "fill": "$bo-muted",
-                              "content": "Documents",
+                              "content": "Ventes",
+                              "fontFamily": "$font-bo",
+                              "fontSize": 13,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "AUJn2",
+                          "name": "Tab Mandat perquisition",
+                          "fill": "#00000000",
+                          "cornerRadius": 10,
+                          "padding": [
+                            9,
+                            16
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "PDbZW",
+                              "name": "Label",
+                              "fill": "$bo-muted",
+                              "content": "Mandat perquisition",
+                              "fontFamily": "$font-bo",
+                              "fontSize": 13,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "Xamf9",
+                          "name": "Tab Prestige",
+                          "fill": "#00000000",
+                          "cornerRadius": 10,
+                          "padding": [
+                            9,
+                            16
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "g4MfZ",
+                              "name": "Label",
+                              "fill": "$bo-muted",
+                              "content": "Prestige",
                               "fontFamily": "$font-bo",
                               "fontSize": 13,
                               "fontWeight": "500"
@@ -52596,203 +52124,49 @@
                       "id": "Ht59W",
                       "name": "Section Title",
                       "fill": "$bo-text",
-                      "content": "Contrats",
+                      "content": "Locations",
                       "fontFamily": "$font-bo",
                       "fontSize": 20,
                       "fontWeight": "700"
                     },
                     {
                       "type": "frame",
-                      "id": "o5LM8H",
-                      "name": "Toolbar",
+                      "id": "x41P3",
+                      "name": "Search",
                       "width": "fill_container",
-                      "gap": 12,
+                      "height": 38,
+                      "fill": "$bo-card",
+                      "cornerRadius": 10,
+                      "stroke": "$bo-border",
+                      "strokeWidth": 1,
+                      "gap": 10,
+                      "padding": [
+                        0,
+                        12
+                      ],
                       "alignItems": "center",
                       "children": [
                         {
-                          "type": "frame",
-                          "id": "x41P3",
-                          "name": "Search",
+                          "type": "icon",
+                          "id": "TTsqF",
+                          "name": "Icon",
+                          "width": 15,
+                          "height": 15,
+                          "icon": "search",
+                          "library": "lucide",
+                          "fill": "$bo-muted"
+                        },
+                        {
+                          "type": "text",
+                          "id": "H3OnUK",
+                          "name": "Placeholder",
+                          "fill": "$bo-muted",
+                          "textGrowth": "fixed-width",
                           "width": "fill_container",
-                          "height": 38,
-                          "fill": "$bo-card",
-                          "cornerRadius": 10,
-                          "stroke": "$bo-border",
-                          "strokeWidth": 1,
-                          "gap": 10,
-                          "padding": [
-                            0,
-                            12
-                          ],
-                          "alignItems": "center",
-                          "children": [
-                            {
-                              "type": "icon",
-                              "id": "TTsqF",
-                              "name": "Icon",
-                              "width": 15,
-                              "height": 15,
-                              "icon": "search",
-                              "library": "lucide",
-                              "fill": "$bo-muted"
-                            },
-                            {
-                              "type": "text",
-                              "id": "H3OnUK",
-                              "name": "Placeholder",
-                              "fill": "$bo-muted",
-                              "textGrowth": "fixed-width",
-                              "width": "fill_container",
-                              "content": "Rechercher...",
-                              "fontFamily": "$font-bo",
-                              "fontSize": 12.5,
-                              "fontWeight": "normal"
-                            }
-                          ]
-                        },
-                        {
-                          "type": "frame",
-                          "id": "Kif1f",
-                          "name": "Type Select",
-                          "height": 38,
-                          "fill": "$bo-card",
-                          "cornerRadius": 10,
-                          "stroke": "$bo-border",
-                          "strokeWidth": 1,
-                          "gap": 8,
-                          "padding": [
-                            0,
-                            12
-                          ],
-                          "alignItems": "center",
-                          "children": [
-                            {
-                              "type": "icon",
-                              "id": "bfajx",
-                              "name": "Icon",
-                              "width": 14,
-                              "height": 14,
-                              "icon": "list-filter",
-                              "library": "lucide",
-                              "fill": "$bo-muted"
-                            },
-                            {
-                              "type": "text",
-                              "id": "aEhcZ",
-                              "name": "Value",
-                              "fill": "$bo-text",
-                              "content": "Tous les types",
-                              "fontFamily": "$font-bo",
-                              "fontSize": 12.5,
-                              "fontWeight": "600"
-                            },
-                            {
-                              "type": "icon",
-                              "id": "G081G3",
-                              "name": "Chevron",
-                              "width": 12,
-                              "height": 12,
-                              "icon": "chevron-down",
-                              "library": "lucide",
-                              "fill": "$bo-muted"
-                            }
-                          ]
-                        },
-                        {
-                          "type": "frame",
-                          "id": "KUHe6",
-                          "name": "Sort Select",
-                          "height": 38,
-                          "fill": "$bo-card",
-                          "cornerRadius": 10,
-                          "stroke": "$bo-border",
-                          "strokeWidth": 1,
-                          "gap": 8,
-                          "padding": [
-                            0,
-                            12
-                          ],
-                          "alignItems": "center",
-                          "children": [
-                            {
-                              "type": "icon",
-                              "id": "fFprt",
-                              "name": "Icon",
-                              "width": 14,
-                              "height": 14,
-                              "icon": "arrow-down-wide-narrow",
-                              "library": "lucide",
-                              "fill": "$bo-muted"
-                            },
-                            {
-                              "type": "text",
-                              "id": "d7dfuZ",
-                              "name": "Value",
-                              "fill": "$bo-text",
-                              "content": "Date de création",
-                              "fontFamily": "$font-bo",
-                              "fontSize": 12.5,
-                              "fontWeight": "600"
-                            },
-                            {
-                              "type": "icon",
-                              "id": "zdU7Y",
-                              "name": "Chevron",
-                              "width": 12,
-                              "height": 12,
-                              "icon": "chevron-down",
-                              "library": "lucide",
-                              "fill": "$bo-muted"
-                            }
-                          ]
-                        },
-                        {
-                          "type": "frame",
-                          "id": "n1lbnn",
-                          "name": "Status Select",
-                          "height": 38,
-                          "fill": "$bo-card",
-                          "cornerRadius": 10,
-                          "stroke": "$bo-border",
-                          "strokeWidth": 1,
-                          "gap": 8,
-                          "padding": [
-                            0,
-                            12
-                          ],
-                          "alignItems": "center",
-                          "children": [
-                            {
-                              "type": "icon",
-                              "id": "vRwVV",
-                              "name": "Icon",
-                              "width": 14,
-                              "height": 14,
-                              "icon": "circle-dot",
-                              "library": "lucide",
-                              "fill": "$bo-muted"
-                            },
-                            {
-                              "type": "text",
-                              "id": "Z9QFrF",
-                              "name": "Value",
-                              "fill": "$bo-text",
-                              "content": "Tous les statuts",
-                              "fontFamily": "$font-bo",
-                              "fontSize": 12.5,
-                              "fontWeight": "600"
-                            },
-                            {
-                              "type": "icon",
-                              "id": "UrsOn",
-                              "name": "Chevron",
-                              "width": 12,
-                              "height": 12,
-                              "icon": "chevron-down",
-                              "library": "lucide",
-                              "fill": "$bo-muted"
-                            }
-                          ]
+                          "content": "Rechercher...",
+                          "fontFamily": "$font-bo",
+                          "fontSize": 12.5,
+                          "fontWeight": "normal"
                         }
                       ]
                     },
@@ -53701,7 +53075,7 @@
       "id": "o4kbD",
       "x": 12520,
       "y": 10430,
-      "name": "BO Client Détail V4 - Documents",
+      "name": "BO Client Détail V4 - Mandat perquisition",
       "clip": true,
       "width": 1440,
       "height": 712,
@@ -54717,7 +54091,7 @@
                         {
                           "type": "frame",
                           "id": "rBTlK",
-                          "name": "Tab Contrats",
+                          "name": "Tab Locations",
                           "fill": "#00000000",
                           "cornerRadius": 10,
                           "padding": [
@@ -54732,7 +54106,32 @@
                               "id": "aOxL7",
                               "name": "Label",
                               "fill": "$bo-muted",
-                              "content": "Contrats",
+                              "content": "Locations",
+                              "fontFamily": "$font-bo",
+                              "fontSize": 13,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "NT5N3",
+                          "name": "Tab Ventes",
+                          "fill": "#00000000",
+                          "cornerRadius": 10,
+                          "padding": [
+                            9,
+                            16
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "LJxam",
+                              "name": "Label",
+                              "fill": "$bo-muted",
+                              "content": "Ventes",
                               "fontFamily": "$font-bo",
                               "fontSize": 13,
                               "fontWeight": "500"
@@ -54742,7 +54141,7 @@
                         {
                           "type": "frame",
                           "id": "Kla9y",
-                          "name": "Tab Documents",
+                          "name": "Tab Mandat perquisition",
                           "fill": "$bo-accent-soft",
                           "cornerRadius": 10,
                           "padding": [
@@ -54757,10 +54156,35 @@
                               "id": "x3Ih6U",
                               "name": "Label",
                               "fill": "$bo-accent",
-                              "content": "Documents",
+                              "content": "Mandat perquisition",
                               "fontFamily": "$font-bo",
                               "fontSize": 13,
                               "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "ssDyR",
+                          "name": "Tab Prestige",
+                          "fill": "#00000000",
+                          "cornerRadius": 10,
+                          "padding": [
+                            9,
+                            16
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "RfV41",
+                              "name": "Label",
+                              "fill": "$bo-muted",
+                              "content": "Prestige",
+                              "fontFamily": "$font-bo",
+                              "fontSize": 13,
+                              "fontWeight": "500"
                             }
                           ]
                         }
@@ -54779,7 +54203,7 @@
                           "id": "e9Rol",
                           "name": "Section Title",
                           "fill": "$bo-text",
-                          "content": "Documents",
+                          "content": "Mandat perquisition",
                           "fontFamily": "$font-bo",
                           "fontSize": 20,
                           "fontWeight": "700"
@@ -55622,7 +55046,7 @@
       "type": "frame",
       "id": "hGZ7c",
       "x": 12520,
-      "y": 11251,
+      "y": 11250,
       "name": "BO Ajouter un bien V4 — Étape 1 Le bien",
       "clip": true,
       "width": 1440,
@@ -57840,7 +57264,7 @@
       "name": "BO Ajouter un bien V4 — Étape 3 Commercialisation",
       "clip": true,
       "width": 1440,
-      "height": 786,
+      "height": 785,
       "fill": "$bo-bg",
       "children": [
         {
@@ -58783,7 +58207,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "id": "iMdpU",
+                      "id": "mq3vD",
                       "name": "Section Mode de commercialisation",
                       "fill": "$bo-muted",
                       "content": "MODE DE COMMERCIALISATION",
@@ -58794,14 +58218,14 @@
                     },
                     {
                       "type": "frame",
-                      "id": "lX9Fb",
+                      "id": "QPc6O",
                       "name": "Modes",
                       "width": "fill_container",
                       "gap": 12,
                       "children": [
                         {
                           "type": "frame",
-                          "id": "q3td3q",
+                          "id": "omjsc",
                           "name": "Mode Location",
                           "width": "fill_container",
                           "fill": "$bo-bg",
@@ -58814,7 +58238,7 @@
                           "children": [
                             {
                               "type": "frame",
-                              "id": "gvSb2",
+                              "id": "FBoAU",
                               "name": "Head",
                               "width": "fill_container",
                               "gap": 8,
@@ -58823,14 +58247,14 @@
                               "children": [
                                 {
                                   "type": "frame",
-                                  "id": "pf1xj",
+                                  "id": "mIXkf",
                                   "name": "Left",
                                   "gap": 8,
                                   "alignItems": "center",
                                   "children": [
                                     {
                                       "type": "icon",
-                                      "id": "mvBN0",
+                                      "id": "bDsbh",
                                       "name": "Icon",
                                       "width": 16,
                                       "height": 16,
@@ -58840,7 +58264,7 @@
                                     },
                                     {
                                       "type": "text",
-                                      "id": "CHzyA",
+                                      "id": "y2jjFX",
                                       "name": "Title",
                                       "fill": "$bo-text",
                                       "content": "Location",
@@ -58854,7 +58278,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "eYHox",
+                              "id": "JZJjI",
                               "name": "Desc",
                               "fill": "$bo-muted",
                               "textGrowth": "fixed-width",
@@ -58868,7 +58292,7 @@
                         },
                         {
                           "type": "frame",
-                          "id": "RlMwa",
+                          "id": "a7Wra",
                           "name": "Mode Vente",
                           "width": "fill_container",
                           "fill": "$bo-bg",
@@ -58881,7 +58305,7 @@
                           "children": [
                             {
                               "type": "frame",
-                              "id": "kCWVP",
+                              "id": "BM9V4",
                               "name": "Head",
                               "width": "fill_container",
                               "gap": 8,
@@ -58890,24 +58314,24 @@
                               "children": [
                                 {
                                   "type": "frame",
-                                  "id": "l5nRi",
+                                  "id": "a25Wfx",
                                   "name": "Left",
                                   "gap": 8,
                                   "alignItems": "center",
                                   "children": [
                                     {
                                       "type": "icon",
-                                      "id": "pLkoo",
+                                      "id": "wv3Mz",
                                       "name": "Icon",
                                       "width": 16,
                                       "height": 16,
-                                      "icon": "tag",
+                                      "icon": "banknote",
                                       "library": "lucide",
                                       "fill": "$bo-muted"
                                     },
                                     {
                                       "type": "text",
-                                      "id": "C3a4Y7",
+                                      "id": "PsAHs",
                                       "name": "Title",
                                       "fill": "$bo-text",
                                       "content": "Vente",
@@ -58921,7 +58345,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "NDcjE",
+                              "id": "q8RpER",
                               "name": "Desc",
                               "fill": "$bo-muted",
                               "textGrowth": "fixed-width",
@@ -58935,7 +58359,7 @@
                         },
                         {
                           "type": "frame",
-                          "id": "q7M5V",
+                          "id": "fLlxA",
                           "name": "Mode Location et vente",
                           "width": "fill_container",
                           "fill": "$bo-accent-soft",
@@ -58948,7 +58372,7 @@
                           "children": [
                             {
                               "type": "frame",
-                              "id": "Jz97u",
+                              "id": "NtCq9",
                               "name": "Head",
                               "width": "fill_container",
                               "gap": 8,
@@ -58957,14 +58381,14 @@
                               "children": [
                                 {
                                   "type": "frame",
-                                  "id": "zZlFm",
+                                  "id": "Dnibn",
                                   "name": "Left",
                                   "gap": 8,
                                   "alignItems": "center",
                                   "children": [
                                     {
                                       "type": "icon",
-                                      "id": "HME1A",
+                                      "id": "fdSGi",
                                       "name": "Icon",
                                       "width": 16,
                                       "height": 16,
@@ -58974,7 +58398,7 @@
                                     },
                                     {
                                       "type": "text",
-                                      "id": "yxwVW",
+                                      "id": "i4kHGI",
                                       "name": "Title",
                                       "fill": "$bo-accent",
                                       "content": "Location et vente",
@@ -58986,7 +58410,7 @@
                                 },
                                 {
                                   "type": "icon",
-                                  "id": "jDQmn",
+                                  "id": "vYCcL",
                                   "name": "Check",
                                   "width": 15,
                                   "height": 15,
@@ -58998,7 +58422,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "lwZqF",
+                              "id": "P75SId",
                               "name": "Desc",
                               "fill": "$bo-muted",
                               "textGrowth": "fixed-width",
@@ -59014,7 +58438,7 @@
                     },
                     {
                       "type": "rectangle",
-                      "id": "fRjI7",
+                      "id": "cVOnt",
                       "name": "Divider",
                       "fill": "$bo-border",
                       "width": "fill_container",
@@ -59311,155 +58735,69 @@
                     },
                     {
                       "type": "frame",
-                      "id": "Vxf6h",
-                      "name": "Interrupteurs Mise en ligne",
+                      "id": "agS6h",
+                      "name": "Switch Row Disponible",
                       "width": "fill_container",
-                      "layout": "vertical",
-                      "gap": 12,
+                      "fill": "$bo-bg",
+                      "cornerRadius": 12,
+                      "stroke": "$bo-border",
+                      "strokeWidth": 1,
+                      "gap": 14,
+                      "padding": [
+                        12,
+                        14
+                      ],
+                      "justifyContent": "space_between",
+                      "alignItems": "center",
                       "children": [
                         {
                           "type": "frame",
-                          "id": "UiHBk",
-                          "name": "Switch Row Mise en ligne",
-                          "width": "fill_container",
-                          "fill": "$bo-bg",
-                          "cornerRadius": 12,
-                          "stroke": "$bo-border",
-                          "strokeWidth": 1,
-                          "gap": 14,
-                          "padding": [
-                            12,
-                            14
-                          ],
-                          "justifyContent": "space_between",
-                          "alignItems": "center",
+                          "id": "bOT2y",
+                          "name": "Text",
+                          "layout": "vertical",
+                          "gap": 3,
                           "children": [
                             {
-                              "type": "frame",
-                              "id": "Kv2Oq",
-                              "name": "Text",
-                              "width": "fill_container",
-                              "layout": "vertical",
-                              "gap": 3,
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "wyHz0",
-                                  "name": "Title",
-                                  "fill": "$bo-text",
-                                  "content": "Mise en ligne",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 13.5,
-                                  "fontWeight": "600"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "t2Fwy",
-                                  "name": "Desc",
-                                  "fill": "$bo-muted",
-                                  "textGrowth": "fixed-width",
-                                  "width": "fill_container",
-                                  "content": "Le bien est visible dans le catalogue public dès sa publication",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12,
-                                  "fontWeight": "normal"
-                                }
-                              ]
+                              "type": "text",
+                              "id": "p2nOu",
+                              "name": "Title",
+                              "fill": "$bo-text",
+                              "content": "Bien disponible",
+                              "fontFamily": "$font-bo",
+                              "fontSize": 13.5,
+                              "fontWeight": "600"
                             },
                             {
-                              "type": "frame",
-                              "id": "n1VMnQ",
-                              "name": "Switch On",
-                              "width": 44,
-                              "height": 26,
-                              "fill": "$bo-accent",
-                              "cornerRadius": 999,
-                              "padding": 3,
-                              "justifyContent": "end",
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "ellipse",
-                                  "id": "Urc59",
-                                  "name": "Knob",
-                                  "fill": "$lux-ink",
-                                  "width": 20,
-                                  "height": 20
-                                }
-                              ]
+                              "type": "text",
+                              "id": "ZWeEx",
+                              "name": "Desc",
+                              "fill": "$bo-muted",
+                              "content": "Le bien apparaît dans le catalogue public dès sa publication",
+                              "fontFamily": "$font-bo",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
                             }
                           ]
                         },
                         {
                           "type": "frame",
-                          "id": "ydT5u",
-                          "name": "Switch Row Bien disponible",
-                          "width": "fill_container",
-                          "fill": "$bo-bg",
-                          "cornerRadius": 12,
-                          "stroke": "$bo-border",
-                          "strokeWidth": 1,
-                          "gap": 14,
-                          "padding": [
-                            12,
-                            14
-                          ],
-                          "justifyContent": "space_between",
+                          "id": "US0eF",
+                          "name": "Switch On",
+                          "width": 44,
+                          "height": 26,
+                          "fill": "$bo-accent",
+                          "cornerRadius": 999,
+                          "padding": 3,
+                          "justifyContent": "end",
                           "alignItems": "center",
                           "children": [
                             {
-                              "type": "frame",
-                              "id": "i4eluo",
-                              "name": "Text",
-                              "width": "fill_container",
-                              "layout": "vertical",
-                              "gap": 3,
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "vodk9",
-                                  "name": "Title",
-                                  "fill": "$bo-text",
-                                  "content": "Bien disponible",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 13.5,
-                                  "fontWeight": "600"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "UlDz0",
-                                  "name": "Desc",
-                                  "fill": "$bo-muted",
-                                  "textGrowth": "fixed-width",
-                                  "width": "fill_container",
-                                  "content": "Désactivé : le bien reste visible dans le catalogue, mais on ne peut ni l'acheter ni le louer",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12,
-                                  "fontWeight": "normal"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "d4tU83",
-                              "name": "Switch On",
-                              "width": 44,
-                              "height": 26,
-                              "fill": "$bo-accent",
-                              "cornerRadius": 999,
-                              "padding": 3,
-                              "justifyContent": "end",
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "ellipse",
-                                  "id": "LCx7b",
-                                  "name": "Knob",
-                                  "fill": "$lux-ink",
-                                  "width": 20,
-                                  "height": 20
-                                }
-                              ]
+                              "type": "ellipse",
+                              "id": "QuRWF",
+                              "name": "Knob",
+                              "fill": "$lux-ink",
+                              "width": 20,
+                              "height": 20
                             }
                           ]
                         }
@@ -62833,7 +62171,6 @@
                       "id": "awJft",
                       "name": "Row Localisation",
                       "width": "fill_container",
-                      "layout": "vertical",
                       "gap": 16,
                       "children": [
                         {
@@ -62860,16 +62197,6 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12,
                                   "fontWeight": "500"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "ikMFJ",
-                                  "name": "Req",
-                                  "fill": "$bo-accent",
-                                  "content": "*",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12,
-                                  "fontWeight": "600"
                                 }
                               ]
                             },
@@ -62918,200 +62245,60 @@
                         },
                         {
                           "type": "frame",
-                          "id": "QJF7E",
-                          "name": "Row Coordonnées",
-                          "width": "fill_container",
-                          "gap": 16,
+                          "id": "MJabr",
+                          "name": "Field Coordonnées GPS",
+                          "width": 356,
+                          "layout": "vertical",
+                          "gap": 7,
                           "children": [
                             {
-                              "type": "frame",
-                              "id": "QofXf",
-                              "name": "Field X",
-                              "width": "fill_container",
-                              "layout": "vertical",
-                              "gap": 7,
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "x0uq7O",
-                                  "name": "Label",
-                                  "fill": "$bo-muted",
-                                  "content": "Coordonnée X",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12,
-                                  "fontWeight": "500"
-                                },
-                                {
-                                  "type": "frame",
-                                  "id": "icita",
-                                  "name": "Input",
-                                  "width": "fill_container",
-                                  "height": 40,
-                                  "fill": "$bo-bg",
-                                  "cornerRadius": 10,
-                                  "stroke": "$bo-border",
-                                  "strokeWidth": 1,
-                                  "gap": 10,
-                                  "padding": [
-                                    0,
-                                    4,
-                                    0,
-                                    14
-                                  ],
-                                  "alignItems": "center",
-                                  "children": [
-                                    {
-                                      "type": "text",
-                                      "id": "GdImw",
-                                      "name": "Axis",
-                                      "fill": "$bo-muted",
-                                      "content": "X",
-                                      "fontFamily": "$font-bo",
-                                      "fontSize": 13,
-                                      "fontWeight": "600"
-                                    },
-                                    {
-                                      "type": "text",
-                                      "id": "l3KDd",
-                                      "name": "Value",
-                                      "fill": "$bo-text",
-                                      "textGrowth": "fixed-width",
-                                      "width": "fill_container",
-                                      "content": "-1265.42",
-                                      "fontFamily": "$font-bo",
-                                      "fontSize": 13,
-                                      "fontWeight": "500"
-                                    },
-                                    {
-                                      "type": "frame",
-                                      "id": "GI8Nr",
-                                      "name": "Stepper",
-                                      "layout": "vertical",
-                                      "gap": 2,
-                                      "padding": [
-                                        0,
-                                        6
-                                      ],
-                                      "children": [
-                                        {
-                                          "type": "icon",
-                                          "id": "r8FES",
-                                          "name": "Up",
-                                          "width": 14,
-                                          "height": 14,
-                                          "icon": "chevron-up",
-                                          "library": "lucide",
-                                          "fill": "$bo-muted"
-                                        },
-                                        {
-                                          "type": "icon",
-                                          "id": "y7mZ8",
-                                          "name": "Down",
-                                          "width": 14,
-                                          "height": 14,
-                                          "icon": "chevron-down",
-                                          "library": "lucide",
-                                          "fill": "$bo-muted"
-                                        }
-                                      ]
-                                    }
-                                  ]
-                                }
-                              ]
+                              "type": "text",
+                              "id": "O8IFd",
+                              "name": "Label",
+                              "fill": "$bo-muted",
+                              "content": "Coordonnées GPS",
+                              "fontFamily": "$font-bo",
+                              "fontSize": 12,
+                              "fontWeight": "500"
                             },
                             {
                               "type": "frame",
-                              "id": "V1pCKK",
-                              "name": "Field Y",
+                              "id": "e7CdxO",
+                              "name": "Trigger",
                               "width": "fill_container",
-                              "layout": "vertical",
-                              "gap": 7,
+                              "height": 40,
+                              "fill": "$bo-bg",
+                              "cornerRadius": 10,
+                              "stroke": "$bo-border",
+                              "strokeWidth": 1,
+                              "gap": 10,
+                              "padding": [
+                                0,
+                                12
+                              ],
+                              "alignItems": "center",
                               "children": [
                                 {
-                                  "type": "text",
-                                  "id": "rj67d",
-                                  "name": "Label",
-                                  "fill": "$bo-muted",
-                                  "content": "Coordonnée Y",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12,
-                                  "fontWeight": "500"
+                                  "type": "icon",
+                                  "id": "N2pqE",
+                                  "name": "Icon",
+                                  "width": 15,
+                                  "height": 15,
+                                  "icon": "map-pin",
+                                  "library": "lucide",
+                                  "fill": "$bo-accent"
                                 },
                                 {
-                                  "type": "frame",
-                                  "id": "rmwix",
-                                  "name": "Input",
+                                  "type": "text",
+                                  "id": "nhTvb",
+                                  "name": "Value",
+                                  "fill": "$bo-text",
+                                  "textGrowth": "fixed-width",
                                   "width": "fill_container",
-                                  "height": 40,
-                                  "fill": "$bo-bg",
-                                  "cornerRadius": 10,
-                                  "stroke": "$bo-border",
-                                  "strokeWidth": 1,
-                                  "gap": 10,
-                                  "padding": [
-                                    0,
-                                    4,
-                                    0,
-                                    14
-                                  ],
-                                  "alignItems": "center",
-                                  "children": [
-                                    {
-                                      "type": "text",
-                                      "id": "N18Tq",
-                                      "name": "Axis",
-                                      "fill": "$bo-muted",
-                                      "content": "Y",
-                                      "fontFamily": "$font-bo",
-                                      "fontSize": 13,
-                                      "fontWeight": "600"
-                                    },
-                                    {
-                                      "type": "text",
-                                      "id": "fmCY8",
-                                      "name": "Value",
-                                      "fill": "$bo-text",
-                                      "textGrowth": "fixed-width",
-                                      "width": "fill_container",
-                                      "content": "-812.77",
-                                      "fontFamily": "$font-bo",
-                                      "fontSize": 13,
-                                      "fontWeight": "500"
-                                    },
-                                    {
-                                      "type": "frame",
-                                      "id": "F83cqN",
-                                      "name": "Stepper",
-                                      "layout": "vertical",
-                                      "gap": 2,
-                                      "padding": [
-                                        0,
-                                        6
-                                      ],
-                                      "children": [
-                                        {
-                                          "type": "icon",
-                                          "id": "n31mW",
-                                          "name": "Up",
-                                          "width": 14,
-                                          "height": 14,
-                                          "icon": "chevron-up",
-                                          "library": "lucide",
-                                          "fill": "$bo-muted"
-                                        },
-                                        {
-                                          "type": "icon",
-                                          "id": "jZJxu",
-                                          "name": "Down",
-                                          "width": 14,
-                                          "height": 14,
-                                          "icon": "chevron-down",
-                                          "library": "lucide",
-                                          "fill": "$bo-muted"
-                                        }
-                                      ]
-                                    }
-                                  ]
+                                  "content": "X -1265.42  ·  Y -812.77",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 13,
+                                  "fontWeight": "500"
                                 }
                               ]
                             }
@@ -63142,153 +62329,39 @@
                         {
                           "type": "frame",
                           "id": "p3f4Y3",
-                          "x": 642,
+                          "x": 512,
                           "y": 12,
                           "name": "Open Map Button",
-                          "width": 34,
-                          "height": 34,
                           "fill": "#0B0908D9",
                           "cornerRadius": 9,
                           "stroke": "#F2ECE12E",
                           "strokeWidth": 1,
                           "gap": 8,
-                          "justifyContent": "center",
+                          "padding": [
+                            9,
+                            14
+                          ],
                           "alignItems": "center",
                           "children": [
                             {
                               "type": "icon",
                               "id": "mVSJ2",
                               "name": "Icon",
-                              "width": 15,
-                              "height": 15,
+                              "width": 14,
+                              "height": 14,
                               "icon": "maximize-2",
                               "library": "lucide",
                               "fill": "$bo-accent"
-                            }
-                          ]
-                        },
-                        {
-                          "type": "frame",
-                          "id": "B7s3Of",
-                          "x": 642,
-                          "y": 134,
-                          "name": "Zoom",
-                          "layout": "vertical",
-                          "gap": 6,
-                          "children": [
-                            {
-                              "type": "frame",
-                              "id": "FewhG",
-                              "name": "Zoom plus",
-                              "width": 34,
-                              "height": 34,
-                              "fill": "#0B0908D9",
-                              "cornerRadius": 9,
-                              "stroke": "#F2ECE12E",
-                              "strokeWidth": 1,
-                              "justifyContent": "center",
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "icon",
-                                  "id": "g309o",
-                                  "name": "Icon",
-                                  "width": 15,
-                                  "height": 15,
-                                  "icon": "plus",
-                                  "library": "lucide",
-                                  "fill": "$bo-text"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "VQuC6",
-                              "name": "Zoom minus",
-                              "width": 34,
-                              "height": 34,
-                              "fill": "#0B0908D9",
-                              "cornerRadius": 9,
-                              "stroke": "#F2ECE12E",
-                              "strokeWidth": 1,
-                              "justifyContent": "center",
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "icon",
-                                  "id": "ZrRvI",
-                                  "name": "Icon",
-                                  "width": 15,
-                                  "height": 15,
-                                  "icon": "minus",
-                                  "library": "lucide",
-                                  "fill": "$bo-text"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "ZiJ00",
-                              "name": "Center",
-                              "width": 34,
-                              "height": 34,
-                              "fill": "#0B0908D9",
-                              "cornerRadius": 9,
-                              "stroke": "#F2ECE12E",
-                              "strokeWidth": 1,
-                              "justifyContent": "center",
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "icon",
-                                  "id": "AF7Nt",
-                                  "name": "Icon",
-                                  "width": 15,
-                                  "height": 15,
-                                  "icon": "locate-fixed",
-                                  "library": "lucide",
-                                  "fill": "$bo-text"
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "type": "frame",
-                          "id": "nf2Ok",
-                          "x": 12,
-                          "y": 222,
-                          "name": "Zoom Hint",
-                          "fill": "#0B0908D9",
-                          "cornerRadius": 9,
-                          "stroke": "#F2ECE12E",
-                          "strokeWidth": 1,
-                          "gap": 6,
-                          "padding": [
-                            6,
-                            10
-                          ],
-                          "alignItems": "center",
-                          "children": [
-                            {
-                              "type": "icon",
-                              "id": "e3kety",
-                              "name": "Icon",
-                              "width": 13,
-                              "height": 13,
-                              "icon": "mouse",
-                              "library": "lucide",
-                              "fill": "$bo-muted"
                             },
                             {
                               "type": "text",
-                              "id": "tSvWG",
+                              "id": "bh78U",
                               "name": "Label",
                               "fill": "$bo-text",
-                              "content": "Ctrl + molette pour zoomer",
+                              "content": "Ouvrir la carte",
                               "fontFamily": "$font-bo",
-                              "fontSize": 11.5,
-                              "fontWeight": "500"
+                              "fontSize": 12.5,
+                              "fontWeight": "600"
                             }
                           ]
                         }
@@ -63694,7 +62767,7 @@
                       "id": "F0lzGb",
                       "name": "Hint",
                       "fill": "$bo-muted",
-                      "content": "Saisissez les coordonnées, ou placez le repère depuis la carte.",
+                      "content": "Les coordonnées se saisissent depuis la carte.",
                       "fontFamily": "$font-bo",
                       "fontSize": 12,
                       "fontWeight": "normal"
@@ -64752,7 +63825,6 @@
                       "id": "n8QVPL",
                       "name": "Row Localisation",
                       "width": "fill_container",
-                      "layout": "vertical",
                       "gap": 16,
                       "children": [
                         {
@@ -64779,16 +63851,6 @@
                                   "fontFamily": "$font-bo",
                                   "fontSize": 12,
                                   "fontWeight": "500"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "n19BC",
-                                  "name": "Req",
-                                  "fill": "$bo-accent",
-                                  "content": "*",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12,
-                                  "fontWeight": "600"
                                 }
                               ]
                             },
@@ -64837,200 +63899,60 @@
                         },
                         {
                           "type": "frame",
-                          "id": "lZAun",
-                          "name": "Row Coordonnées",
-                          "width": "fill_container",
-                          "gap": 16,
+                          "id": "vVUjj",
+                          "name": "Field Coordonnées GPS",
+                          "width": 356,
+                          "layout": "vertical",
+                          "gap": 7,
                           "children": [
                             {
-                              "type": "frame",
-                              "id": "bBATu",
-                              "name": "Field X",
-                              "width": "fill_container",
-                              "layout": "vertical",
-                              "gap": 7,
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "x9DC5",
-                                  "name": "Label",
-                                  "fill": "$bo-muted",
-                                  "content": "Coordonnée X",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12,
-                                  "fontWeight": "500"
-                                },
-                                {
-                                  "type": "frame",
-                                  "id": "wqEi7",
-                                  "name": "Input",
-                                  "width": "fill_container",
-                                  "height": 40,
-                                  "fill": "$bo-bg",
-                                  "cornerRadius": 10,
-                                  "stroke": "$bo-border",
-                                  "strokeWidth": 1,
-                                  "gap": 10,
-                                  "padding": [
-                                    0,
-                                    4,
-                                    0,
-                                    14
-                                  ],
-                                  "alignItems": "center",
-                                  "children": [
-                                    {
-                                      "type": "text",
-                                      "id": "BZ2d5",
-                                      "name": "Axis",
-                                      "fill": "$bo-muted",
-                                      "content": "X",
-                                      "fontFamily": "$font-bo",
-                                      "fontSize": 13,
-                                      "fontWeight": "600"
-                                    },
-                                    {
-                                      "type": "text",
-                                      "id": "fQX5k",
-                                      "name": "Value",
-                                      "fill": "$bo-text",
-                                      "textGrowth": "fixed-width",
-                                      "width": "fill_container",
-                                      "content": "-1265.42",
-                                      "fontFamily": "$font-bo",
-                                      "fontSize": 13,
-                                      "fontWeight": "500"
-                                    },
-                                    {
-                                      "type": "frame",
-                                      "id": "DXX48",
-                                      "name": "Stepper",
-                                      "layout": "vertical",
-                                      "gap": 2,
-                                      "padding": [
-                                        0,
-                                        6
-                                      ],
-                                      "children": [
-                                        {
-                                          "type": "icon",
-                                          "id": "MWwzQ",
-                                          "name": "Up",
-                                          "width": 14,
-                                          "height": 14,
-                                          "icon": "chevron-up",
-                                          "library": "lucide",
-                                          "fill": "$bo-muted"
-                                        },
-                                        {
-                                          "type": "icon",
-                                          "id": "H0UerB",
-                                          "name": "Down",
-                                          "width": 14,
-                                          "height": 14,
-                                          "icon": "chevron-down",
-                                          "library": "lucide",
-                                          "fill": "$bo-muted"
-                                        }
-                                      ]
-                                    }
-                                  ]
-                                }
-                              ]
+                              "type": "text",
+                              "id": "EthUN",
+                              "name": "Label",
+                              "fill": "$bo-muted",
+                              "content": "Coordonnées GPS",
+                              "fontFamily": "$font-bo",
+                              "fontSize": 12,
+                              "fontWeight": "500"
                             },
                             {
                               "type": "frame",
-                              "id": "UYVRs",
-                              "name": "Field Y",
+                              "id": "R6h4ZX",
+                              "name": "Trigger",
                               "width": "fill_container",
-                              "layout": "vertical",
-                              "gap": 7,
+                              "height": 40,
+                              "fill": "$bo-bg",
+                              "cornerRadius": 10,
+                              "stroke": "$bo-border",
+                              "strokeWidth": 1,
+                              "gap": 10,
+                              "padding": [
+                                0,
+                                12
+                              ],
+                              "alignItems": "center",
                               "children": [
                                 {
-                                  "type": "text",
-                                  "id": "B7KKvA",
-                                  "name": "Label",
-                                  "fill": "$bo-muted",
-                                  "content": "Coordonnée Y",
-                                  "fontFamily": "$font-bo",
-                                  "fontSize": 12,
-                                  "fontWeight": "500"
+                                  "type": "icon",
+                                  "id": "u86Zh",
+                                  "name": "Icon",
+                                  "width": 15,
+                                  "height": 15,
+                                  "icon": "map-pin",
+                                  "library": "lucide",
+                                  "fill": "$bo-accent"
                                 },
                                 {
-                                  "type": "frame",
-                                  "id": "aOasu",
-                                  "name": "Input",
+                                  "type": "text",
+                                  "id": "FzHja",
+                                  "name": "Value",
+                                  "fill": "$bo-text",
+                                  "textGrowth": "fixed-width",
                                   "width": "fill_container",
-                                  "height": 40,
-                                  "fill": "$bo-bg",
-                                  "cornerRadius": 10,
-                                  "stroke": "$bo-border",
-                                  "strokeWidth": 1,
-                                  "gap": 10,
-                                  "padding": [
-                                    0,
-                                    4,
-                                    0,
-                                    14
-                                  ],
-                                  "alignItems": "center",
-                                  "children": [
-                                    {
-                                      "type": "text",
-                                      "id": "CakFe",
-                                      "name": "Axis",
-                                      "fill": "$bo-muted",
-                                      "content": "Y",
-                                      "fontFamily": "$font-bo",
-                                      "fontSize": 13,
-                                      "fontWeight": "600"
-                                    },
-                                    {
-                                      "type": "text",
-                                      "id": "kKJcg",
-                                      "name": "Value",
-                                      "fill": "$bo-text",
-                                      "textGrowth": "fixed-width",
-                                      "width": "fill_container",
-                                      "content": "-812.77",
-                                      "fontFamily": "$font-bo",
-                                      "fontSize": 13,
-                                      "fontWeight": "500"
-                                    },
-                                    {
-                                      "type": "frame",
-                                      "id": "e3FUQ",
-                                      "name": "Stepper",
-                                      "layout": "vertical",
-                                      "gap": 2,
-                                      "padding": [
-                                        0,
-                                        6
-                                      ],
-                                      "children": [
-                                        {
-                                          "type": "icon",
-                                          "id": "FJRAl",
-                                          "name": "Up",
-                                          "width": 14,
-                                          "height": 14,
-                                          "icon": "chevron-up",
-                                          "library": "lucide",
-                                          "fill": "$bo-muted"
-                                        },
-                                        {
-                                          "type": "icon",
-                                          "id": "cnKLv",
-                                          "name": "Down",
-                                          "width": 14,
-                                          "height": 14,
-                                          "icon": "chevron-down",
-                                          "library": "lucide",
-                                          "fill": "$bo-muted"
-                                        }
-                                      ]
-                                    }
-                                  ]
+                                  "content": "X -1265.42  ·  Y -812.77",
+                                  "fontFamily": "$font-bo",
+                                  "fontSize": 13,
+                                  "fontWeight": "500"
                                 }
                               ]
                             }
@@ -65061,153 +63983,39 @@
                         {
                           "type": "frame",
                           "id": "YWUTi",
-                          "x": 642,
+                          "x": 512,
                           "y": 12,
                           "name": "Open Map Button",
-                          "width": 34,
-                          "height": 34,
                           "fill": "#0B0908D9",
                           "cornerRadius": 9,
                           "stroke": "#F2ECE12E",
                           "strokeWidth": 1,
                           "gap": 8,
-                          "justifyContent": "center",
+                          "padding": [
+                            9,
+                            14
+                          ],
                           "alignItems": "center",
                           "children": [
                             {
                               "type": "icon",
                               "id": "ARRwn",
                               "name": "Icon",
-                              "width": 15,
-                              "height": 15,
+                              "width": 14,
+                              "height": 14,
                               "icon": "maximize-2",
                               "library": "lucide",
                               "fill": "$bo-accent"
-                            }
-                          ]
-                        },
-                        {
-                          "type": "frame",
-                          "id": "v1Dqe",
-                          "x": 642,
-                          "y": 134,
-                          "name": "Zoom",
-                          "layout": "vertical",
-                          "gap": 6,
-                          "children": [
-                            {
-                              "type": "frame",
-                              "id": "OSYbJ",
-                              "name": "Zoom plus",
-                              "width": 34,
-                              "height": 34,
-                              "fill": "#0B0908D9",
-                              "cornerRadius": 9,
-                              "stroke": "#F2ECE12E",
-                              "strokeWidth": 1,
-                              "justifyContent": "center",
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "icon",
-                                  "id": "NzwWC",
-                                  "name": "Icon",
-                                  "width": 15,
-                                  "height": 15,
-                                  "icon": "plus",
-                                  "library": "lucide",
-                                  "fill": "$bo-text"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "Q7tkH5",
-                              "name": "Zoom minus",
-                              "width": 34,
-                              "height": 34,
-                              "fill": "#0B0908D9",
-                              "cornerRadius": 9,
-                              "stroke": "#F2ECE12E",
-                              "strokeWidth": 1,
-                              "justifyContent": "center",
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "icon",
-                                  "id": "GHJUx",
-                                  "name": "Icon",
-                                  "width": 15,
-                                  "height": 15,
-                                  "icon": "minus",
-                                  "library": "lucide",
-                                  "fill": "$bo-text"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "e8Mry",
-                              "name": "Center",
-                              "width": 34,
-                              "height": 34,
-                              "fill": "#0B0908D9",
-                              "cornerRadius": 9,
-                              "stroke": "#F2ECE12E",
-                              "strokeWidth": 1,
-                              "justifyContent": "center",
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "icon",
-                                  "id": "O0Ynb",
-                                  "name": "Icon",
-                                  "width": 15,
-                                  "height": 15,
-                                  "icon": "locate-fixed",
-                                  "library": "lucide",
-                                  "fill": "$bo-text"
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "type": "frame",
-                          "id": "i3ltY",
-                          "x": 12,
-                          "y": 222,
-                          "name": "Zoom Hint",
-                          "fill": "#0B0908D9",
-                          "cornerRadius": 9,
-                          "stroke": "#F2ECE12E",
-                          "strokeWidth": 1,
-                          "gap": 6,
-                          "padding": [
-                            6,
-                            10
-                          ],
-                          "alignItems": "center",
-                          "children": [
-                            {
-                              "type": "icon",
-                              "id": "fZqKS",
-                              "name": "Icon",
-                              "width": 13,
-                              "height": 13,
-                              "icon": "mouse",
-                              "library": "lucide",
-                              "fill": "$bo-muted"
                             },
                             {
                               "type": "text",
-                              "id": "Y8AhX",
+                              "id": "dyUpE",
                               "name": "Label",
                               "fill": "$bo-text",
-                              "content": "Ctrl + molette pour zoomer",
+                              "content": "Ouvrir la carte",
                               "fontFamily": "$font-bo",
-                              "fontSize": 11.5,
-                              "fontWeight": "500"
+                              "fontSize": 12.5,
+                              "fontWeight": "600"
                             }
                           ]
                         }
@@ -65613,7 +64421,7 @@
                       "id": "EKaQ6",
                       "name": "Hint",
                       "fill": "$bo-muted",
-                      "content": "Saisissez les coordonnées, ou placez le repère depuis la carte.",
+                      "content": "Les coordonnées se saisissent depuis la carte.",
                       "fontFamily": "$font-bo",
                       "fontSize": 12,
                       "fontWeight": "normal"
@@ -65908,31 +64716,6 @@
                                   "width": 15,
                                   "height": 15,
                                   "icon": "minus",
-                                  "library": "lucide",
-                                  "fill": "$bo-text"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "Cx9xd",
-                              "name": "Center",
-                              "width": 34,
-                              "height": 34,
-                              "fill": "#0B0908D9",
-                              "cornerRadius": 9,
-                              "stroke": "#F2ECE12E",
-                              "strokeWidth": 1,
-                              "justifyContent": "center",
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "icon",
-                                  "id": "Yw0rU",
-                                  "name": "Icon",
-                                  "width": 15,
-                                  "height": 15,
-                                  "icon": "locate-fixed",
                                   "library": "lucide",
                                   "fill": "$bo-text"
                                 }
@@ -91225,7 +90008,7 @@
                                           "id": "cjkxf",
                                           "name": "Phone",
                                           "fill": "$lux-ink",
-                                          "content": "Appeler 555-1979",
+                                          "content": "555-1979",
                                           "fontFamily": "$font-bo",
                                           "fontSize": 12.5,
                                           "fontWeight": "600",
