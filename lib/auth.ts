@@ -8,20 +8,15 @@ import { nextCookies } from "better-auth/next-js"
 import { db } from "@/db"
 import * as schema from "@/db/schemas"
 import type { UserSqlInfer } from "@/db/schemas"
+import { hasActiveSuspension } from "@/db/utils/suspensions"
 import { AUTH_COOKIE_PREFIX } from "@/lib/auth-cookie"
 import { MIN_PASSWORD_LENGTH } from "@/lib/password-policy"
 
-type AccountStatus = Pick<UserSqlInfer, "banned" | "banExpires" | "archivedAt">
-
 // `findUserById` renvoie le type User de base : les champs additionnels y sont bien,
 // mais non typés.
-function accountStatusFactory(user: object): AccountStatus {
-  const { banned, banExpires, archivedAt } = user as Partial<AccountStatus>
-  return {
-    banned: banned ?? false,
-    banExpires: banExpires ?? null,
-    archivedAt: archivedAt ?? null,
-  }
+function isArchived(user: object) {
+  const { archivedAt } = user as Partial<Pick<UserSqlInfer, "archivedAt">>
+  return Boolean(archivedAt)
 }
 
 export const AUTH_ERROR = {
@@ -45,9 +40,6 @@ export const auth = betterAuth({
   user: {
     additionalFields: {
       roleId: { type: "string", required: false, input: false },
-      banned: { type: "boolean", defaultValue: false, input: false },
-      banReason: { type: "string", required: false, input: false },
-      banExpires: { type: "date", required: false, input: false },
       archivedAt: { type: "date", required: false, input: false },
     },
   },
@@ -68,32 +60,23 @@ export const auth = betterAuth({
   databaseHooks: {
     session: {
       create: {
-        // Refuse la connexion d'un compte archivé ou bloqué ; lève le blocage échu.
+        // Refuse la connexion d'un compte archivé ou suspendu. La suspension se lit dans la table
+        // `employee_suspensions` (sans fin, ou fin pas atteinte) : rien à lever à l'échéance, la
+        // connexion rouvre d'elle-même.
         before: async (session, ctx) => {
           if (!ctx) return
           const user = await ctx.context.internalAdapter.findUserById(
             session.userId
           )
           if (!user) return false
-          const status = accountStatusFactory(user)
-          if (status.archivedAt) {
+          if (isArchived(user)) {
             throw new APIError("FORBIDDEN", {
               message: AUTH_ERROR.accountArchived,
             })
           }
-          if (status.banned) {
-            const expired =
-              status.banExpires instanceof Date &&
-              status.banExpires <= new Date()
-            if (!expired) {
-              throw new APIError("FORBIDDEN", {
-                message: AUTH_ERROR.accountBlocked,
-              })
-            }
-            await ctx.context.internalAdapter.updateUser(user.id, {
-              banned: false,
-              banReason: null,
-              banExpires: null,
+          if (await hasActiveSuspension(user.id)) {
+            throw new APIError("FORBIDDEN", {
+              message: AUTH_ERROR.accountBlocked,
             })
           }
         },

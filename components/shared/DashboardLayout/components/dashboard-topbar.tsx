@@ -3,6 +3,7 @@
 import { Menu, PanelLeft } from "lucide-react"
 import { AnimatePresence, motion } from "motion/react"
 import { usePathname } from "next/navigation"
+import { useContext } from "react"
 
 import { Breadcrumb } from "@/components/shared/Breadcrumb/breadcrumb"
 import {
@@ -13,6 +14,7 @@ import {
 import { useScrolled } from "../hooks/use-scrolled"
 import { getBreadcrumb, getPageTitle } from "../services/navigation"
 import type { ShellUser } from "../types/navigation"
+import { pageHeaderContext } from "./page-header-provider"
 import { UserMenu } from "./user-menu"
 
 // Topbar collante : transparente en haut de page, en verre dépoli dès qu'on défile.
@@ -22,8 +24,10 @@ export function DashboardTopbar({ user }: { user: ShellUser }) {
   const pathname = usePathname()
   const scrolled = useScrolled()
   const { isMobile, open } = useAnimatedSidebar()
-  const breadcrumb = getBreadcrumb(pathname)
-  const title = getPageTitle(pathname)
+  // Une page dont le titre dépend d'une donnée (`usePageHeader`) remplace celui de la route.
+  const header = useContext(pageHeaderContext)?.header ?? null
+  const breadcrumb = getBreadcrumb(pathname, header)
+  const title = getPageTitle(pathname, header)
 
   const triggerLabel = isMobile
     ? "Ouvrir le menu"
@@ -64,6 +68,11 @@ export function DashboardTopbar({ user }: { user: ShellUser }) {
           <h1 className="truncate text-xl font-bold tracking-tight text-lux-cream md:text-[22px]">
             {title}
           </h1>
+          {header?.subtitle ? (
+            <p className="truncate text-xs text-lux-muted md:text-[12.5px]">
+              {header.subtitle}
+            </p>
+          ) : null}
         </motion.div>
       </AnimatePresence>
     </header>

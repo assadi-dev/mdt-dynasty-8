@@ -1,0 +1,2240 @@
+// @vitest-environment node
+import { beforeEach, describe, expect, test, vi } from "vitest"
+
+import {
+  BadRequest,
+  Conflict,
+  Forbidden,
+  NotFound,
+} from "@/core/http/http-errors"
+import type {
+  EmployeeSuspensionsSqlInfer,
+  EmployeesSqlInfer,
+} from "@/db/schemas"
+import { AccountsServicesImpl } from "@/features/accounts/services"
+import { MediasServicesImpl } from "@/features/medias/services"
+import type { Role } from "@/features/roles/dto/schema"
+import {
+  ALL_PERMISSIONS,
+  SYSTEM_ONLY_PERMISSIONS,
+} from "@/features/roles/entities/permissions"
+import { RolesServicesImpl } from "@/features/roles/services"
+import { StorageServicesImpl } from "@/features/storage/services"
+import {
+  ForbiddenError,
+  UnauthenticatedError,
+  ValidationError,
+} from "@/lib/errors"
+
+import type { EmployeeRow } from "../entities/repository"
+import { EmployeesReadRepositoriesImpl } from "../repositories/read"
+import { EmployeesWriteRepositoriesImpl } from "../repositories/write"
+import { EmployeesServicesImpl } from "../services"
+
+// Better Auth : le service appelle `auth.$context` lui-même (pas de repository), on en simule
+// l'adapter interne.
+const ctx = vi.hoisted(() => ({
+  password: { hash: vi.fn() },
+  internalAdapter: {
+    createUser: vi.fn(),
+    linkAccount: vi.fn(),
+    deleteUser: vi.fn(),
+    updateUser: vi.fn(),
+    updatePassword: vi.fn(),
+    findCredentialAccount: vi.fn(),
+    deleteUserSessions: vi.fn(),
+  },
+}))
+vi.mock("@/lib/auth", () => ({ auth: { $context: Promise.resolve(ctx) } }))
+
+vi.mock("@/features/accounts/services", () => ({
+  AccountsServicesImpl: {
+    requirePermission: vi.fn(),
+    requireUser: vi.fn(),
+    syncMyAccountName: vi.fn(),
+  },
+}))
+vi.mock("@/features/medias/services", () => ({
+  MediasServicesImpl: { getById: vi.fn(), deleteWithFileByKey: vi.fn() },
+}))
+// Le stockage : le service lui demande l'adresse signée de la photo (aucun appel réel à S3).
+vi.mock("@/features/storage/services", () => ({
+  StorageServicesImpl: { presign: vi.fn() },
+}))
+vi.mock("../repositories/read", () => ({
+  EmployeesReadRepositoriesImpl: {
+    findByUserId: vi.fn(),
+    findSectors: vi.fn(),
+    findById: vi.fn(),
+    findPage: vi.fn(),
+    findTeamPage: vi.fn(),
+    findSectorsByEmployeeIds: vi.fn(),
+    countAccountsByRoleId: vi.fn(),
+    existsAccountByEmail: vi.fn(),
+    findSuspensionsByEmployeeId: vi.fn(),
+  },
+}))
+vi.mock("../repositories/write", () => ({
+  EmployeesWriteRepositoriesImpl: {
+    updateProfile: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    setPhoto: vi.fn(),
+    archive: vi.fn(),
+    createSuspension: vi.fn(),
+    endSuspensions: vi.fn(),
+  },
+}))
+// Les repositories des rôles touchent `@/db` : on les isole ; les règles de rang
+// (`canManage`, `canGrant`, `hasPermission`) restent les vraies.
+vi.mock("@/features/roles/repositories/read", () => ({
+  RolesReadRepositoriesImpl: {},
+}))
+vi.mock("@/features/roles/repositories/write", () => ({
+  RolesWriteRepositoriesImpl: {},
+}))
+vi.mock("@/features/roles/services", async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import("@/features/roles/services")>()
+  return {
+    RolesServicesImpl: {
+      ...original.RolesServicesImpl,
+      getById: vi.fn(),
+      list: vi.fn(),
+      seedDefaults: vi.fn(),
+    },
+  }
+})
+
+const accounts = vi.mocked(AccountsServicesImpl)
+const medias = vi.mocked(MediasServicesImpl)
+const storage = vi.mocked(StorageServicesImpl)
+const roles = vi.mocked(RolesServicesImpl)
+const read = vi.mocked(EmployeesReadRepositoriesImpl)
+const write = vi.mocked(EmployeesWriteRepositoriesImpl)
+const adapter = ctx.internalAdapter
+
+const EMPLOYEE_PERMISSIONS = [
+  "employee:read",
+  "employee:create",
+  "employee:update",
+  "employee:update-photo",
+  "employee:delete",
+  "account:read",
+  "account:create",
+  "account:delete",
+  "account:assign-role",
+  "account:reset-password",
+] as const
+
+const admin: Role = {
+  id: "admin",
+  name: "Admin",
+  level: 1,
+  kind: "system",
+  permissions: [...ALL_PERMISSIONS],
+}
+const patron: Role = {
+  id: "patron",
+  name: "Patron",
+  level: 2,
+  kind: "default",
+  permissions: ALL_PERMISSIONS.filter(
+    (permission) => !SYSTEM_ONLY_PERMISSIONS.includes(permission)
+  ),
+}
+const manager: Role = {
+  id: "manager",
+  name: "Manager",
+  level: 3,
+  kind: "custom",
+  permissions: [...EMPLOYEE_PERMISSIONS],
+}
+const agent: Role = {
+  id: "agent",
+  name: "Agent immobilier",
+  level: 5,
+  kind: "custom",
+  permissions: [],
+}
+// Un grade de rang inférieur à Manager mais avec un droit que Manager n'a pas.
+const powerful: Role = {
+  id: "powerful",
+  name: "Comptable",
+  level: 4,
+  kind: "custom",
+  permissions: ["property:delete"],
+}
+// Rôle par défaut (seedé comme le Patron), en bas de la hiérarchie.
+const employe: Role = {
+  id: "employe",
+  name: "Employé",
+  level: 6,
+  kind: "default",
+  permissions: ["dashboard:read", "client:read", "property:read"],
+}
+const roleById: Record<string, Role> = {
+  admin,
+  patron,
+  manager,
+  agent,
+  powerful,
+  employe,
+}
+
+function actAs(role: Role | null, id = "actor-id") {
+  accounts.requirePermission.mockResolvedValue({
+    id,
+    name: "Acteur Test",
+    email: "acteur@dynasty8.us",
+    role,
+  })
+}
+
+const employee: EmployeesSqlInfer = {
+  id: "employee-id",
+  userId: "user-1",
+  firstName: "Dominic",
+  lastName: "Weston",
+  gender: "male",
+  birthDate: "1994-04-12",
+  phone: "555-1728",
+  iban: "068NOF",
+  photoId: null,
+  createdAt: new Date("2026-10-01T10:00:00Z"),
+  updatedAt: new Date("2026-10-02T10:00:00Z"),
+  deletedAt: null,
+}
+
+// `suspended` : le repository l'a lu dans l'historique (suspension en cours : sans fin, ou fin pas
+// atteinte) ; le service ne refait pas ce calcul.
+function accountOf(role: Role | null, id = "user-1", suspended = false) {
+  return {
+    id,
+    email: "dominic.weston@dynasty8.us",
+    suspended,
+    role: role && {
+      id: role.id,
+      name: role.name,
+      level: role.level,
+      kind: role.kind,
+    },
+  }
+}
+
+function rowOf(
+  role: Role | null = agent,
+  overrides: Partial<EmployeesSqlInfer> = {}
+): EmployeeRow {
+  return {
+    employee: { ...employee, ...overrides },
+    photoKey: null,
+    account: accountOf(role),
+  }
+}
+
+const validCreate = {
+  firstName: "Marc",
+  lastName: "Dupont",
+  gender: "male" as const,
+  phone: "555-0100",
+  roleId: "agent",
+}
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  actAs(manager)
+  roles.getById.mockImplementation(async (id) => roleById[id] ?? null)
+  read.findById.mockResolvedValue(rowOf())
+  read.findSectors.mockResolvedValue(["San Andreas"])
+  read.existsAccountByEmail.mockResolvedValue(false)
+  read.countAccountsByRoleId.mockResolvedValue(2)
+  write.create.mockResolvedValue({ ...employee, id: "new-employee-id" })
+  ctx.password.hash.mockImplementation(async (password: string) => {
+    return `hash:${password}`
+  })
+  adapter.createUser.mockResolvedValue({ id: "new-user-id" })
+  adapter.findCredentialAccount.mockResolvedValue({ id: "credential" })
+})
+
+describe("statut du compte (suspended)", () => {
+  test.each([
+    ["aucune suspension en cours", false],
+    ["une suspension en cours", true],
+  ])("%s → suspended = %s", async (_, suspended) => {
+    read.findById.mockResolvedValue({
+      employee,
+      photoKey: null,
+      account: accountOf(agent, "user-1", suspended),
+    })
+    const result = await EmployeesServicesImpl.getById("employee-id")
+    expect(result.account?.suspended).toBe(suspended)
+    // Le compte ne porte aucun blocage : rien de tel ne sort du service.
+    expect(result.account).not.toHaveProperty("banned")
+  })
+})
+
+describe("photo (adresse signée)", () => {
+  const SIGNED = "https://stockage.test/photos/1.jpg?signature=abc"
+
+  beforeEach(() => {
+    storage.presign.mockResolvedValue({
+      key: "photos/1.jpg",
+      method: "GET",
+      url: SIGNED,
+      headers: {},
+      expiresAt: new Date(Date.now() + 3600_000),
+    })
+  })
+
+  test("avec une photo : l'adresse est signée en lecture, une heure", async () => {
+    read.findById.mockResolvedValue({
+      ...rowOf(),
+      photoKey: "photos/1.jpg",
+    })
+    const result = await EmployeesServicesImpl.getById("employee-id")
+    expect(result.photoUrl).toBe(SIGNED)
+    expect(storage.presign).toHaveBeenCalledWith({
+      key: "photos/1.jpg",
+      operation: "download",
+      expiresIn: 3600,
+    })
+  })
+
+  test("sans photo : pas d'adresse, le stockage n'est pas sollicité", async () => {
+    const result = await EmployeesServicesImpl.getById("employee-id")
+    expect(result.photoUrl).toBeNull()
+    expect(storage.presign).not.toHaveBeenCalled()
+  })
+
+  test("une signature qui échoue : l'employé s'affiche sans photo, l'erreur est journalisée", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {})
+    storage.presign.mockRejectedValue(new Error("S3 mal configuré"))
+    read.findById.mockResolvedValue({
+      ...rowOf(),
+      photoKey: "photos/1.jpg",
+    })
+
+    const result = await EmployeesServicesImpl.getById("employee-id")
+
+    expect(result.photoUrl).toBeNull()
+    expect(result.id).toBe("employee-id")
+    expect(log).toHaveBeenCalled()
+    log.mockRestore()
+  })
+
+  test("la liste signe la photo de chaque employé qui en a une", async () => {
+    read.findPage.mockResolvedValue({
+      rows: [
+        { ...rowOf(), photoKey: "photos/1.jpg" },
+        {
+          ...rowOf(agent, { id: "no-photo" }),
+          photoKey: null,
+        },
+      ],
+      total: 2,
+      totalPage: 1,
+    })
+    read.findSectorsByEmployeeIds.mockResolvedValue({})
+
+    const { items } = await EmployeesServicesImpl.collections()
+
+    expect(items.map(({ photoUrl }) => photoUrl)).toEqual([SIGNED, null])
+    expect(storage.presign).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("grades", () => {
+  const assignableIds = async () =>
+    (await EmployeesServicesImpl.grades())
+      .filter((grade) => grade.assignable)
+      .map((grade) => grade.id)
+
+  beforeEach(() => {
+    vi.mocked(RolesServicesImpl.list).mockResolvedValue([
+      admin,
+      patron,
+      manager,
+      powerful,
+      agent,
+    ])
+  })
+
+  test("exige employee:read, puis rend tous les grades, sans leurs permissions", async () => {
+    actAs(manager)
+    const grades = await EmployeesServicesImpl.grades()
+    expect(accounts.requirePermission).toHaveBeenCalledWith("employee:read")
+    expect(grades.map((grade) => grade.id)).toEqual([
+      "admin",
+      "patron",
+      "manager",
+      "powerful",
+      "agent",
+    ])
+    expect(grades[0]).toEqual({
+      id: "admin",
+      name: "Admin",
+      level: 1,
+      kind: "system",
+      assignable: false,
+    })
+  })
+
+  test("`assignable` : rang inférieur et droits possédés (Manager)", async () => {
+    actAs(manager)
+    // Pas Admin, Patron, ni son propre rang ; pas Comptable, qui a un droit que Manager n'a pas.
+    expect(await assignableIds()).toEqual(["agent"])
+  })
+
+  test("`assignable` : l'Admin donne tous les grades", async () => {
+    actAs(admin)
+    expect(await assignableIds()).toEqual([
+      "admin",
+      "patron",
+      "manager",
+      "powerful",
+      "agent",
+    ])
+  })
+
+  test("`assignable` : le Patron donne les grades de rang inférieur, Employé (rôle par défaut) compris", async () => {
+    vi.mocked(RolesServicesImpl.list).mockResolvedValue([
+      admin,
+      patron,
+      manager,
+      agent,
+      employe,
+    ])
+    actAs(patron)
+    expect(await assignableIds()).toEqual(["manager", "agent", "employe"])
+  })
+
+  test("`assignable` : sans rôle, aucun grade", async () => {
+    actAs(null)
+    expect(await assignableIds()).toEqual([])
+  })
+
+  test("sans employee:read : Forbidden, sans lire les rôles", async () => {
+    accounts.requirePermission.mockRejectedValue(
+      new ForbiddenError("employee:read")
+    )
+    await expect(EmployeesServicesImpl.grades()).rejects.toThrow(ForbiddenError)
+    expect(RolesServicesImpl.list).not.toHaveBeenCalled()
+  })
+})
+
+describe("getById et collections", () => {
+  test("exigent employee:read avant toute lecture", async () => {
+    accounts.requirePermission.mockRejectedValue(
+      new ForbiddenError("employee:read")
+    )
+    await expect(EmployeesServicesImpl.getById("employee-id")).rejects.toThrow(
+      ForbiddenError
+    )
+    await expect(EmployeesServicesImpl.collections()).rejects.toThrow(
+      ForbiddenError
+    )
+    expect(accounts.requirePermission).toHaveBeenCalledWith("employee:read")
+    expect(read.findById).not.toHaveBeenCalled()
+    expect(read.findPage).not.toHaveBeenCalled()
+  })
+
+  test("getById : NotFound si la fiche n'existe pas", async () => {
+    read.findById.mockResolvedValue(null)
+    await expect(
+      EmployeesServicesImpl.getById("employee-id")
+    ).rejects.toBeInstanceOf(NotFound)
+  })
+
+  test("getById : renvoie la fiche avec son compte, son grade et ses secteurs, sans null", async () => {
+    expect(await EmployeesServicesImpl.getById("employee-id")).toEqual({
+      id: "employee-id",
+      firstName: "Dominic",
+      lastName: "Weston",
+      gender: "male",
+      birthDate: "1994-04-12",
+      phone: "555-1728",
+      iban: "068NOF",
+      sectors: ["San Andreas"],
+      photoId: null,
+      photoUrl: null,
+      account: {
+        id: "user-1",
+        email: "dominic.weston@dynasty8.us",
+        suspended: false,
+        role: {
+          id: "agent",
+          name: "Agent immobilier",
+          level: 5,
+          kind: "custom",
+        },
+      },
+      createdAt: employee.createdAt,
+      updatedAt: employee.updatedAt,
+    })
+
+    read.findById.mockResolvedValue(
+      rowOf(agent, { birthDate: null, phone: null, iban: null })
+    )
+    expect(await EmployeesServicesImpl.getById("employee-id")).toMatchObject({
+      birthDate: "",
+      phone: "",
+      iban: "",
+    })
+  })
+
+  test("collections : ValidationError pour une requête invalide, rien n'est lu", async () => {
+    await expect(
+      EmployeesServicesImpl.collections({ orderBy: "password" as never })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(read.findPage).not.toHaveBeenCalled()
+  })
+
+  test("collections : passe la requête validée au repository et pagine le résultat", async () => {
+    read.findPage.mockResolvedValue({
+      rows: [
+        rowOf(agent),
+        {
+          employee: { ...employee, id: "other-id", userId: null },
+          photoKey: null,
+          account: null,
+        },
+      ],
+      total: 41,
+      totalPage: 3,
+    })
+    read.findSectorsByEmployeeIds.mockResolvedValue({
+      "employee-id": ["San Andreas", "Blaine County"],
+    })
+
+    const page = await EmployeesServicesImpl.collections({
+      page: "2",
+      pageSize: "20",
+      status: "suspended",
+    })
+
+    expect(read.findPage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        page: 2,
+        pageSize: 20,
+        status: "suspended",
+        orderBy: "createdAt",
+      })
+    )
+    expect(read.findSectorsByEmployeeIds).toHaveBeenCalledWith([
+      "employee-id",
+      "other-id",
+    ])
+    expect(page).toMatchObject({
+      total: 41,
+      page: 2,
+      pageSize: 20,
+      pageCount: 3,
+    })
+    expect(page.items.map((item) => item.sectors)).toEqual([
+      ["San Andreas", "Blaine County"],
+      [],
+    ])
+    expect(page.items[1].account).toBeNull()
+  })
+})
+
+describe("team (trombinoscope)", () => {
+  const SIGNED = "https://stockage.test/photos/1.jpg?signature=abc"
+
+  beforeEach(() => {
+    accounts.requireUser.mockResolvedValue({
+      id: "actor-id",
+      name: "Acteur Test",
+      email: "acteur@dynasty8.us",
+      role: employe,
+    })
+    storage.presign.mockResolvedValue({
+      key: "photos/1.jpg",
+      method: "GET",
+      url: SIGNED,
+      headers: {},
+      expiresAt: new Date(Date.now() + 3600_000),
+    })
+    read.findTeamPage.mockResolvedValue({ rows: [], total: 0, totalPage: 0 })
+  })
+
+  test("une session suffit : aucune permission n'est exigée, même pour le grade d'entrée", async () => {
+    await EmployeesServicesImpl.team()
+    expect(accounts.requireUser).toHaveBeenCalled()
+    expect(accounts.requirePermission).not.toHaveBeenCalled()
+  })
+
+  test("sans session : UnauthenticatedError, rien n'est lu", async () => {
+    accounts.requireUser.mockRejectedValue(new UnauthenticatedError())
+    await expect(EmployeesServicesImpl.team()).rejects.toBeInstanceOf(
+      UnauthenticatedError
+    )
+    expect(read.findTeamPage).not.toHaveBeenCalled()
+  })
+
+  test("ValidationError pour une requête invalide (tri inconnu, page nulle), rien n'est lu", async () => {
+    await expect(
+      EmployeesServicesImpl.team({ orderBy: "iban" as never })
+    ).rejects.toBeInstanceOf(ValidationError)
+    await expect(
+      EmployeesServicesImpl.team({ page: 0 })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(read.findTeamPage).not.toHaveBeenCalled()
+  })
+
+  test("sans argument : par rang croissant, première page, 25 membres, sans recherche", async () => {
+    await EmployeesServicesImpl.team()
+    expect(read.findTeamPage).toHaveBeenCalledWith({
+      page: 1,
+      pageSize: 25,
+      search: "",
+      orderBy: "rank",
+      orderDirection: "asc",
+    })
+  })
+
+  test("passe la recherche et la page demandées, en texte comme en nombre", async () => {
+    read.findTeamPage.mockResolvedValue({ rows: [], total: 41, totalPage: 3 })
+    const page = await EmployeesServicesImpl.team({
+      page: "2",
+      pageSize: "15",
+      search: "  weston  ",
+      orderDirection: "desc",
+    })
+    expect(read.findTeamPage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        page: 2,
+        pageSize: 15,
+        search: "weston",
+        orderDirection: "desc",
+      })
+    )
+    expect(page).toMatchObject({
+      items: [],
+      total: 41,
+      page: 2,
+      pageSize: 15,
+      pageCount: 3,
+    })
+  })
+
+  test("un membre ne porte que ce que la carte affiche : ni IBAN, ni naissance, ni compte, ni dates", async () => {
+    read.findTeamPage.mockResolvedValue({
+      rows: [{ ...rowOf(agent), photoKey: "photos/1.jpg" }],
+      total: 1,
+      totalPage: 1,
+    })
+
+    const { items } = await EmployeesServicesImpl.team()
+
+    expect(items).toEqual([
+      {
+        id: "employee-id",
+        firstName: "Dominic",
+        lastName: "Weston",
+        phone: "555-1728",
+        photoUrl: SIGNED,
+        role: {
+          id: "agent",
+          name: "Agent immobilier",
+          level: 5,
+          kind: "custom",
+        },
+      },
+    ])
+  })
+
+  test("une fiche sans compte, sans téléphone ni photo : grade null, numéro vide, pas d'adresse", async () => {
+    read.findTeamPage.mockResolvedValue({
+      rows: [
+        {
+          employee: { ...employee, userId: null, phone: null },
+          photoKey: null,
+          account: null,
+        },
+      ],
+      total: 1,
+      totalPage: 1,
+    })
+
+    const { items } = await EmployeesServicesImpl.team()
+
+    expect(items[0]).toMatchObject({ role: null, phone: "", photoUrl: null })
+    expect(storage.presign).not.toHaveBeenCalled()
+  })
+
+  test("une signature qui échoue : le membre s'affiche sans photo, la page ne tombe pas", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {})
+    storage.presign.mockRejectedValue(new Error("S3 mal configuré"))
+    read.findTeamPage.mockResolvedValue({
+      rows: [{ ...rowOf(), photoKey: "photos/1.jpg" }],
+      total: 1,
+      totalPage: 1,
+    })
+
+    const { items } = await EmployeesServicesImpl.team()
+
+    expect(items[0]).toMatchObject({ id: "employee-id", photoUrl: null })
+    expect(log).toHaveBeenCalled()
+    log.mockRestore()
+  })
+})
+
+describe("checkLogin (vérifier un identifiant)", () => {
+  test("exige employee:create ET account:create : sans la seconde, la base n'est pas lue", async () => {
+    actAs({ ...manager, permissions: ["employee:create"] })
+    await expect(
+      EmployeesServicesImpl.checkLogin({ login: "marc.dupont" })
+    ).rejects.toMatchObject({ permission: "account:create" })
+    expect(read.existsAccountByEmail).not.toHaveBeenCalled()
+  })
+
+  test("sans la première permission, l'acteur est refusé avant toute lecture", async () => {
+    accounts.requirePermission.mockRejectedValue(
+      new ForbiddenError("employee:create")
+    )
+    await expect(
+      EmployeesServicesImpl.checkLogin({ login: "marc.dupont" })
+    ).rejects.toThrow(ForbiddenError)
+    expect(accounts.requirePermission).toHaveBeenCalledWith("employee:create")
+    expect(read.existsAccountByEmail).not.toHaveBeenCalled()
+  })
+
+  test("identifiant libre : rend l'email qu'il donnerait, sans rien créer", async () => {
+    read.existsAccountByEmail.mockResolvedValue(false)
+    await expect(
+      EmployeesServicesImpl.checkLogin({ login: "marc.dupont" })
+    ).resolves.toEqual({ email: "marc.dupont@dynasty8.us" })
+    expect(read.existsAccountByEmail).toHaveBeenCalledWith(
+      "marc.dupont@dynasty8.us"
+    )
+    expect(adapter.createUser).not.toHaveBeenCalled()
+    expect(write.create).not.toHaveBeenCalled()
+  })
+
+  test("identifiant déjà pris : Conflict avec le même message que la création", async () => {
+    read.existsAccountByEmail.mockResolvedValue(true)
+    const error = await EmployeesServicesImpl.checkLogin({
+      login: "marc.dupont",
+    }).catch((caught) => caught)
+    expect(error).toBeInstanceOf(Conflict)
+    expect(error.message).toBe("Cet email est déjà utilisé.")
+  })
+
+  test("même règle que `create` : celui qui refuse ici refuse là", async () => {
+    read.existsAccountByEmail.mockResolvedValue(true)
+    const checked = await EmployeesServicesImpl.checkLogin({
+      login: "marc.dupont",
+    }).catch((caught) => caught)
+    const created = await EmployeesServicesImpl.create({
+      ...validCreate,
+      login: "marc.dupont",
+    }).catch((caught) => caught)
+    expect(created).toBeInstanceOf(Conflict)
+    expect(created.message).toBe(checked.message)
+  })
+
+  test("l'identifiant est mis en minuscules et sans espaces autour, comme à la création", async () => {
+    read.existsAccountByEmail.mockResolvedValue(false)
+    const { email } = await EmployeesServicesImpl.checkLogin({
+      login: "  Marc.Dupont ",
+    })
+    expect(email).toBe("marc.dupont@dynasty8.us")
+    expect(read.existsAccountByEmail).toHaveBeenCalledWith(
+      "marc.dupont@dynasty8.us"
+    )
+  })
+
+  test.each([
+    ["vide", ""],
+    ["des espaces seulement", "   "],
+    ["absent", undefined],
+    ["un email entier", "marc@exemple.fr"],
+    ["des caractères refusés", "marc dupont"],
+    ["un séparateur au bord", ".marc"],
+    ["trop long", "a".repeat(41)],
+  ])(
+    "ValidationError pour un identifiant %s : la base n'est pas lue",
+    async (_, login) => {
+      await expect(
+        EmployeesServicesImpl.checkLogin({ login } as never)
+      ).rejects.toBeInstanceOf(ValidationError)
+      expect(read.existsAccountByEmail).not.toHaveBeenCalled()
+    }
+  )
+
+  test("le message d'un identifiant vide est écrit pour l'utilisateur", async () => {
+    const error = await EmployeesServicesImpl.checkLogin({
+      login: "",
+    }).catch((caught) => caught)
+    expect(error.message).toContain("Saisissez l'identifiant.")
+  })
+})
+
+describe("create", () => {
+  test("exige employee:create ET account:create : sans la seconde, rien n'est créé", async () => {
+    actAs({ ...manager, permissions: ["employee:create"] })
+    await expect(
+      EmployeesServicesImpl.create(validCreate)
+    ).rejects.toMatchObject({ permission: "account:create" })
+    expect(adapter.createUser).not.toHaveBeenCalled()
+    expect(write.create).not.toHaveBeenCalled()
+  })
+
+  test("sans la première permission, l'acteur est refusé avant toute lecture", async () => {
+    accounts.requirePermission.mockRejectedValue(
+      new ForbiddenError("employee:create")
+    )
+    await expect(EmployeesServicesImpl.create(validCreate)).rejects.toThrow(
+      ForbiddenError
+    )
+    expect(accounts.requirePermission).toHaveBeenCalledWith("employee:create")
+    expect(roles.getById).not.toHaveBeenCalled()
+  })
+
+  test("ValidationError pour une entrée invalide : rien n'est créé", async () => {
+    await expect(
+      EmployeesServicesImpl.create({ ...validCreate, phone: "" })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(adapter.createUser).not.toHaveBeenCalled()
+  })
+
+  test("NotFound si le grade n'existe pas", async () => {
+    await expect(
+      EmployeesServicesImpl.create({ ...validCreate, roleId: "inconnu" })
+    ).rejects.toBeInstanceOf(NotFound)
+    expect(adapter.createUser).not.toHaveBeenCalled()
+  })
+
+  test.each([
+    ["un grade de même rang", manager, "manager"],
+    ["un grade plus haut (Patron)", manager, "patron"],
+    [
+      "un grade de rang inférieur mais avec un droit qu'on n'a pas",
+      manager,
+      "powerful",
+    ],
+    ["le grade Admin", manager, "admin"],
+    ["le grade Patron, pour un Patron", patron, "patron"],
+  ])("Forbidden pour %s", async (_, actor, roleId) => {
+    actAs(actor)
+    await expect(
+      EmployeesServicesImpl.create({ ...validCreate, roleId })
+    ).rejects.toBeInstanceOf(Forbidden)
+    expect(adapter.createUser).not.toHaveBeenCalled()
+    expect(write.create).not.toHaveBeenCalled()
+  })
+
+  test("un Patron recrute un Employé (rôle par défaut de rang inférieur)", async () => {
+    actAs(patron)
+    await EmployeesServicesImpl.create({ ...validCreate, roleId: "employe" })
+    expect(adapter.createUser).toHaveBeenCalledTimes(1)
+  })
+
+  test("un Admin peut attribuer n'importe quel grade, Admin compris", async () => {
+    actAs(admin)
+    for (const roleId of ["admin", "patron", "agent"]) {
+      await EmployeesServicesImpl.create({ ...validCreate, roleId })
+    }
+    expect(adapter.createUser).toHaveBeenCalledTimes(3)
+  })
+
+  test("Conflict si l'email est déjà pris : rien n'est créé", async () => {
+    read.existsAccountByEmail.mockResolvedValue(true)
+    await expect(
+      EmployeesServicesImpl.create(validCreate)
+    ).rejects.toBeInstanceOf(Conflict)
+    expect(read.existsAccountByEmail).toHaveBeenCalledWith(
+      "marc.dupont@dynasty8.us"
+    )
+    expect(adapter.createUser).not.toHaveBeenCalled()
+  })
+
+  test("crée le compte par Better Auth (service, pas repository) : utilisateur nommé « prénom nom », mot de passe haché, compte credential lié", async () => {
+    await EmployeesServicesImpl.create({
+      ...validCreate,
+      password: "motdepasse1",
+    })
+
+    expect(ctx.password.hash).toHaveBeenCalledWith("motdepasse1")
+    expect(adapter.createUser).toHaveBeenCalledWith(
+      {
+        name: "Marc Dupont",
+        email: "marc.dupont@dynasty8.us",
+        roleId: "agent",
+        emailVerified: true,
+      },
+      { method: "admin" }
+    )
+    expect(adapter.linkAccount).toHaveBeenCalledWith({
+      userId: "new-user-id",
+      providerId: "credential",
+      accountId: "new-user-id",
+      password: "hash:motdepasse1",
+    })
+  })
+
+  test("l'email est `identifiant@domaine` : l'identifiant se déduit du nom (sans accent, en minuscules) ; un identifiant donné prime", async () => {
+    await EmployeesServicesImpl.create({
+      ...validCreate,
+      firstName: "Élodie-Anne",
+      lastName: "De La Cruz",
+    })
+    expect(adapter.createUser).toHaveBeenLastCalledWith(
+      expect.objectContaining({ email: "elodie-anne.de-la-cruz@dynasty8.us" }),
+      expect.anything()
+    )
+
+    await EmployeesServicesImpl.create({
+      ...validCreate,
+      login: "  M.Dupont ",
+    })
+    expect(adapter.createUser).toHaveBeenLastCalledWith(
+      expect.objectContaining({ email: "m.dupont@dynasty8.us" }),
+      expect.anything()
+    )
+  })
+
+  test("BadRequest quand le nom ne donne aucun identifiant", async () => {
+    await expect(
+      EmployeesServicesImpl.create({
+        ...validCreate,
+        firstName: "李",
+        lastName: "王",
+      })
+    ).rejects.toBeInstanceOf(BadRequest)
+    expect(adapter.createUser).not.toHaveBeenCalled()
+  })
+
+  test("écrit la fiche après le compte, avec l'identifiant de celui-ci", async () => {
+    await EmployeesServicesImpl.create({
+      ...validCreate,
+      iban: "DUPONT",
+      sectors: ["San Andreas", "San Andreas", "Blaine County"],
+    })
+
+    expect(write.create).toHaveBeenCalledWith(
+      {
+        userId: "new-user-id",
+        firstName: "Marc",
+        lastName: "Dupont",
+        gender: "male",
+        birthDate: null,
+        phone: "555-0100",
+        iban: "DUPONT",
+      },
+      ["San Andreas", "Blaine County"]
+    )
+    expect(adapter.linkAccount.mock.invocationCallOrder[0]).toBeLessThan(
+      write.create.mock.invocationCallOrder[0]
+    )
+  })
+
+  test("un IBAN ou une date vides s'écrivent null", async () => {
+    await EmployeesServicesImpl.create({
+      ...validCreate,
+      iban: "",
+      birthDate: "",
+    })
+    expect(write.create).toHaveBeenCalledWith(
+      expect.objectContaining({ iban: null, birthDate: null }),
+      []
+    )
+  })
+
+  test("sans mot de passe fourni, en génère un (20 caractères alphanumériques) et le rend une fois", async () => {
+    const result = await EmployeesServicesImpl.create(validCreate)
+
+    expect(result.temporaryPassword).toMatch(/^[A-Za-z0-9]{20}$/)
+    expect(ctx.password.hash).toHaveBeenCalledWith(result.temporaryPassword)
+  })
+
+  test("avec un mot de passe fourni, ne rend rien (null)", async () => {
+    const result = await EmployeesServicesImpl.create({
+      ...validCreate,
+      password: "motdepasse1",
+    })
+    expect(result.temporaryPassword).toBeNull()
+  })
+
+  test("rend la fiche créée, relue", async () => {
+    const result = await EmployeesServicesImpl.create(validCreate)
+    expect(read.findById).toHaveBeenCalledWith("new-employee-id")
+    expect(result.employee.id).toBe("employee-id")
+  })
+
+  test("si la fiche échoue, le compte est supprimé et l'erreur remonte", async () => {
+    write.create.mockRejectedValue(new Error("base injoignable"))
+    await expect(EmployeesServicesImpl.create(validCreate)).rejects.toThrow(
+      "base injoignable"
+    )
+    expect(adapter.deleteUser).toHaveBeenCalledWith("new-user-id")
+  })
+
+  test("si le compte credential échoue, l'utilisateur est supprimé et aucune fiche n'est écrite", async () => {
+    adapter.linkAccount.mockRejectedValue(new Error("base injoignable"))
+    await expect(EmployeesServicesImpl.create(validCreate)).rejects.toThrow(
+      "base injoignable"
+    )
+    expect(adapter.deleteUser).toHaveBeenCalledWith("new-user-id")
+    expect(write.create).not.toHaveBeenCalled()
+  })
+})
+
+describe("update", () => {
+  test("sans permission : rien n'est lu ni écrit", async () => {
+    accounts.requirePermission.mockRejectedValue(
+      new ForbiddenError("employee:update")
+    )
+    await expect(
+      EmployeesServicesImpl.update("employee-id", { phone: "555-0000" })
+    ).rejects.toThrow(ForbiddenError)
+    expect(write.update).not.toHaveBeenCalled()
+  })
+
+  test("ValidationError : modification vide ou champ invalide", async () => {
+    await expect(
+      EmployeesServicesImpl.update("employee-id", {})
+    ).rejects.toBeInstanceOf(ValidationError)
+    await expect(
+      EmployeesServicesImpl.update("employee-id", { phone: "abc" })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(write.update).not.toHaveBeenCalled()
+  })
+
+  test("NotFound si la fiche n'existe pas", async () => {
+    read.findById.mockResolvedValue(null)
+    await expect(
+      EmployeesServicesImpl.update("employee-id", { phone: "555-0000" })
+    ).rejects.toBeInstanceOf(NotFound)
+  })
+
+  test("Forbidden pour un employé de rang supérieur ou égal ; autorisé pour un rang inférieur", async () => {
+    read.findById.mockResolvedValue(rowOf(manager))
+    await expect(
+      EmployeesServicesImpl.update("employee-id", { phone: "555-0000" })
+    ).rejects.toBeInstanceOf(Forbidden)
+    read.findById.mockResolvedValue(rowOf(patron))
+    await expect(
+      EmployeesServicesImpl.update("employee-id", { phone: "555-0000" })
+    ).rejects.toBeInstanceOf(Forbidden)
+    expect(write.update).not.toHaveBeenCalled()
+
+    read.findById.mockResolvedValue(rowOf(agent))
+    await EmployeesServicesImpl.update("employee-id", { phone: "555-0000" })
+    expect(write.update).toHaveBeenCalledTimes(1)
+  })
+
+  test("on peut modifier sa propre fiche, même à rang égal", async () => {
+    actAs(manager, "user-1")
+    read.findById.mockResolvedValue(rowOf(manager))
+    await EmployeesServicesImpl.update("employee-id", { phone: "555-0000" })
+    expect(write.update).toHaveBeenCalledTimes(1)
+  })
+
+  test("un employé sans compte n'a pas de rang : la permission suffit", async () => {
+    read.findById.mockResolvedValue({ employee, photoKey: null, account: null })
+    await EmployeesServicesImpl.update("employee-id", { phone: "555-0000" })
+    expect(write.update).toHaveBeenCalledTimes(1)
+    expect(adapter.updateUser).not.toHaveBeenCalled()
+  })
+
+  test("n'écrit que les champs envoyés ; vider l'IBAN ou la date l'efface (null)", async () => {
+    await EmployeesServicesImpl.update("employee-id", { phone: "555-0000" })
+    expect(write.update).toHaveBeenLastCalledWith(
+      "employee-id",
+      { phone: "555-0000" },
+      undefined
+    )
+
+    await EmployeesServicesImpl.update("employee-id", {
+      iban: "",
+      birthDate: "",
+    })
+    expect(write.update).toHaveBeenLastCalledWith(
+      "employee-id",
+      { iban: null, birthDate: null },
+      undefined
+    )
+  })
+
+  test("les secteurs envoyés remplacent les anciens, doublons retirés", async () => {
+    await EmployeesServicesImpl.update("employee-id", {
+      sectors: ["Blaine County", "Blaine County"],
+    })
+    expect(write.update).toHaveBeenCalledWith("employee-id", {}, [
+      "Blaine County",
+    ])
+  })
+
+  test("le nom du compte suit la fiche : « prénom nom », l'autre moitié reprise de la fiche", async () => {
+    await EmployeesServicesImpl.update("employee-id", { lastName: "Smith" })
+    expect(adapter.updateUser).toHaveBeenCalledWith("user-1", {
+      name: "Dominic Smith",
+    })
+    expect(write.update.mock.invocationCallOrder[0]).toBeLessThan(
+      adapter.updateUser.mock.invocationCallOrder[0]
+    )
+  })
+
+  test("le compte n'est pas touché quand le nom ne change pas", async () => {
+    await EmployeesServicesImpl.update("employee-id", { phone: "555-0000" })
+    expect(adapter.updateUser).not.toHaveBeenCalled()
+  })
+})
+
+describe("delete", () => {
+  test("exige employee:delete ET account:delete : sans la seconde, rien n'est supprimé", async () => {
+    actAs({ ...manager, permissions: ["employee:delete"] })
+    await expect(
+      EmployeesServicesImpl.delete("employee-id")
+    ).rejects.toMatchObject({ permission: "account:delete" })
+    expect(adapter.deleteUser).not.toHaveBeenCalled()
+    expect(write.archive).not.toHaveBeenCalled()
+  })
+
+  test("NotFound si la fiche n'existe pas", async () => {
+    read.findById.mockResolvedValue(null)
+    await expect(
+      EmployeesServicesImpl.delete("employee-id")
+    ).rejects.toBeInstanceOf(NotFound)
+  })
+
+  test("Conflict pour sa propre fiche : elle se supprime depuis « Mon profil »", async () => {
+    actAs(manager, "user-1")
+    read.findById.mockResolvedValue(rowOf(manager))
+    await expect(
+      EmployeesServicesImpl.delete("employee-id")
+    ).rejects.toBeInstanceOf(Conflict)
+    expect(adapter.deleteUser).not.toHaveBeenCalled()
+  })
+
+  test("Forbidden pour un employé de rang supérieur ou égal", async () => {
+    read.findById.mockResolvedValue(rowOf(manager))
+    await expect(
+      EmployeesServicesImpl.delete("employee-id")
+    ).rejects.toBeInstanceOf(Forbidden)
+    expect(adapter.deleteUser).not.toHaveBeenCalled()
+    expect(write.archive).not.toHaveBeenCalled()
+  })
+
+  test("supprime le compte par Better Auth, puis archive la fiche", async () => {
+    await EmployeesServicesImpl.delete("employee-id")
+
+    expect(adapter.deleteUser).toHaveBeenCalledWith("user-1")
+    expect(write.archive).toHaveBeenCalledWith("employee-id")
+    expect(adapter.deleteUser.mock.invocationCallOrder[0]).toBeLessThan(
+      write.archive.mock.invocationCallOrder[0]
+    )
+  })
+
+  test("le dernier Admin ne se supprime pas : rien n'est supprimé", async () => {
+    actAs(admin)
+    read.findById.mockResolvedValue(rowOf(admin))
+    read.countAccountsByRoleId.mockResolvedValue(1)
+    await expect(
+      EmployeesServicesImpl.delete("employee-id")
+    ).rejects.toBeInstanceOf(Conflict)
+    expect(read.countAccountsByRoleId).toHaveBeenCalledWith("admin")
+    expect(adapter.deleteUser).not.toHaveBeenCalled()
+    expect(write.archive).not.toHaveBeenCalled()
+  })
+
+  test("un Admin peut supprimer un autre Admin quand il y en a plusieurs", async () => {
+    actAs(admin)
+    read.findById.mockResolvedValue(rowOf(admin))
+    read.countAccountsByRoleId.mockResolvedValue(2)
+    await EmployeesServicesImpl.delete("employee-id")
+    expect(adapter.deleteUser).toHaveBeenCalledWith("user-1")
+  })
+
+  test("si la fiche échoue après le compte, l'erreur remonte ; rejouer termine (la fiche n'a plus de compte)", async () => {
+    write.archive.mockRejectedValueOnce(new Error("base injoignable"))
+    await expect(EmployeesServicesImpl.delete("employee-id")).rejects.toThrow(
+      "base injoignable"
+    )
+    expect(adapter.deleteUser).toHaveBeenCalledTimes(1)
+
+    read.findById.mockResolvedValue({ employee, photoKey: null, account: null })
+    await EmployeesServicesImpl.delete("employee-id")
+    expect(adapter.deleteUser).toHaveBeenCalledTimes(1)
+    expect(write.archive).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe("deleteMany", () => {
+  // Une fiche par id, avec son propre compte : `user-<id>`.
+  const rowFor = (id: string, role: Role | null = agent): EmployeeRow => ({
+    employee: { ...employee, id },
+    photoKey: null,
+    account: accountOf(role, `user-${id}`),
+  })
+  const serve = (rows: Record<string, EmployeeRow>) =>
+    read.findById.mockImplementation(async (id) => rows[id] ?? null)
+
+  test("exige employee:delete ET account:delete : sans la seconde, rien n'est lu ni supprimé", async () => {
+    actAs({ ...manager, permissions: ["employee:delete"] })
+    await expect(
+      EmployeesServicesImpl.deleteMany({ ids: ["a"] })
+    ).rejects.toMatchObject({ permission: "account:delete" })
+    expect(read.findById).not.toHaveBeenCalled()
+    expect(adapter.deleteUser).not.toHaveBeenCalled()
+  })
+
+  test("ValidationError pour une sélection vide, trop grande ou mal formée : rien n'est supprimé", async () => {
+    for (const dto of [
+      { ids: [] },
+      { ids: ["a", " "] },
+      { ids: Array.from({ length: 101 }, (_, i) => `e${i}`) },
+      {},
+    ]) {
+      await expect(
+        EmployeesServicesImpl.deleteMany(dto as never)
+      ).rejects.toBeInstanceOf(ValidationError)
+    }
+    expect(adapter.deleteUser).not.toHaveBeenCalled()
+    expect(write.archive).not.toHaveBeenCalled()
+  })
+
+  test("supprime chaque employé (compte puis fiche) et rend les ids traités dans l'ordre demandé", async () => {
+    serve({ a: rowFor("a"), b: rowFor("b"), c: rowFor("c") })
+    const result = await EmployeesServicesImpl.deleteMany({
+      ids: ["c", "a", "b"],
+    })
+
+    expect(result).toEqual({ success: ["c", "a", "b"], fail: [] })
+    expect(adapter.deleteUser.mock.calls.map(([id]) => id)).toEqual([
+      "user-c",
+      "user-a",
+      "user-b",
+    ])
+    expect(write.archive.mock.calls.map(([id]) => id)).toEqual(["c", "a", "b"])
+  })
+
+  test("un identifiant répété ne compte qu'une fois", async () => {
+    serve({ a: rowFor("a") })
+    const result = await EmployeesServicesImpl.deleteMany({
+      ids: ["a", "a", " a "],
+    })
+    expect(result).toEqual({ success: ["a"], fail: [] })
+    expect(adapter.deleteUser).toHaveBeenCalledTimes(1)
+  })
+
+  test("un employé refusé ne bloque pas les autres : sa raison est dans `fail`", async () => {
+    serve({
+      a: rowFor("a"),
+      // Rang supérieur ou égal au sien (Manager) : refusé.
+      b: rowFor("b", manager),
+      // Sa propre fiche.
+      me: {
+        employee: { ...employee, id: "me" },
+        photoKey: null,
+        account: accountOf(agent, "actor-id"),
+      },
+      d: rowFor("d"),
+    })
+    actAs(manager, "actor-id")
+
+    const result = await EmployeesServicesImpl.deleteMany({
+      ids: ["a", "b", "inconnu", "me", "d"],
+    })
+
+    expect(result.success).toEqual(["a", "d"])
+    expect(result.fail).toEqual([
+      {
+        id: "b",
+        reason: "Vous ne gérez que les membres de rang inférieur au vôtre.",
+      },
+      { id: "inconnu", reason: "Employé introuvable." },
+      {
+        id: "me",
+        reason:
+          "Cette action ne vise pas votre propre compte : utilisez « Mon profil ».",
+      },
+    ])
+    // Seuls a et d ont perdu leur compte et leur fiche.
+    expect(adapter.deleteUser.mock.calls.map(([id]) => id)).toEqual([
+      "user-a",
+      "user-d",
+    ])
+    expect(write.archive.mock.calls.map(([id]) => id)).toEqual(["a", "d"])
+  })
+
+  test("rien de supprimé : réponse normale, tout est dans `fail` (pas d'erreur levée)", async () => {
+    serve({})
+    const result = await EmployeesServicesImpl.deleteMany({ ids: ["x", "y"] })
+    expect(result).toEqual({
+      success: [],
+      fail: [
+        { id: "x", reason: "Employé introuvable." },
+        { id: "y", reason: "Employé introuvable." },
+      ],
+    })
+  })
+
+  test("le dernier Admin est protégé, même au milieu d'une sélection : le décompte voit les suppressions faites", async () => {
+    actAs(admin)
+    serve({ a1: rowFor("a1", admin), a2: rowFor("a2", admin) })
+    // Deux Admin au départ : le premier part, il n'en reste qu'un, le second est refusé.
+    read.countAccountsByRoleId.mockResolvedValueOnce(2).mockResolvedValueOnce(1)
+
+    const result = await EmployeesServicesImpl.deleteMany({
+      ids: ["a1", "a2"],
+    })
+
+    expect(result.success).toEqual(["a1"])
+    expect(result.fail).toEqual([
+      {
+        id: "a2",
+        reason:
+          "C'est le dernier Admin : il ne peut être ni supprimé ni rétrogradé.",
+      },
+    ])
+    expect(adapter.deleteUser).toHaveBeenCalledTimes(1)
+  })
+
+  test("une panne sur un employé : raison générique (aucun détail technique), les autres continuent", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {})
+    serve({ a: rowFor("a"), b: rowFor("b"), c: rowFor("c") })
+    adapter.deleteUser.mockRejectedValueOnce(
+      new Error("Better Auth injoignable")
+    )
+
+    const result = await EmployeesServicesImpl.deleteMany({
+      ids: ["a", "b", "c"],
+    })
+
+    expect(result.success).toEqual(["b", "c"])
+    expect(result.fail).toEqual([
+      { id: "a", reason: "La suppression a échoué." },
+    ])
+    // La fiche de l'employé en panne n'a pas été archivée : on peut rejouer.
+    expect(write.archive.mock.calls.map(([id]) => id)).toEqual(["b", "c"])
+    expect(log).toHaveBeenCalled()
+    log.mockRestore()
+  })
+})
+
+describe("changePassword", () => {
+  test("exige account:reset-password", async () => {
+    accounts.requirePermission.mockRejectedValue(
+      new ForbiddenError("account:reset-password")
+    )
+    await expect(
+      EmployeesServicesImpl.changePassword("employee-id")
+    ).rejects.toThrow(ForbiddenError)
+    expect(accounts.requirePermission).toHaveBeenCalledWith(
+      "account:reset-password"
+    )
+    expect(adapter.updatePassword).not.toHaveBeenCalled()
+  })
+
+  test("NotFound si la fiche n'existe pas ; Conflict si elle n'a pas de compte", async () => {
+    read.findById.mockResolvedValue(null)
+    await expect(
+      EmployeesServicesImpl.changePassword("employee-id")
+    ).rejects.toBeInstanceOf(NotFound)
+
+    read.findById.mockResolvedValue({ employee, photoKey: null, account: null })
+    await expect(
+      EmployeesServicesImpl.changePassword("employee-id")
+    ).rejects.toBeInstanceOf(Conflict)
+  })
+
+  test("Conflict pour son propre compte (« Mon profil ») ; Forbidden pour un rang supérieur", async () => {
+    actAs(manager, "user-1")
+    read.findById.mockResolvedValue(rowOf(manager))
+    await expect(
+      EmployeesServicesImpl.changePassword("employee-id")
+    ).rejects.toBeInstanceOf(Conflict)
+
+    actAs(manager)
+    await expect(
+      EmployeesServicesImpl.changePassword("employee-id")
+    ).rejects.toBeInstanceOf(Forbidden)
+    expect(adapter.updatePassword).not.toHaveBeenCalled()
+  })
+
+  test("génère un mot de passe temporaire, le hache pour Better Auth, ferme les sessions et le rend", async () => {
+    const result = await EmployeesServicesImpl.changePassword("employee-id")
+
+    expect(result.temporaryPassword).toMatch(/^[A-Za-z0-9]{20}$/)
+    expect(adapter.updatePassword).toHaveBeenCalledWith(
+      "user-1",
+      `hash:${result.temporaryPassword}`
+    )
+    expect(adapter.deleteUserSessions).toHaveBeenCalledWith("user-1")
+    expect(adapter.updatePassword.mock.invocationCallOrder[0]).toBeLessThan(
+      adapter.deleteUserSessions.mock.invocationCallOrder[0]
+    )
+  })
+
+  test("deux appels ne donnent pas le même mot de passe", async () => {
+    const first = await EmployeesServicesImpl.changePassword("employee-id")
+    const second = await EmployeesServicesImpl.changePassword("employee-id")
+    expect(first.temporaryPassword).not.toBe(second.temporaryPassword)
+  })
+
+  test("crée le compte credential quand le compte n'en a pas", async () => {
+    adapter.findCredentialAccount.mockResolvedValue(null)
+    const { temporaryPassword } =
+      await EmployeesServicesImpl.changePassword("employee-id")
+    expect(adapter.updatePassword).not.toHaveBeenCalled()
+    expect(adapter.linkAccount).toHaveBeenCalledWith({
+      userId: "user-1",
+      providerId: "credential",
+      accountId: "user-1",
+      password: `hash:${temporaryPassword}`,
+    })
+  })
+})
+
+describe("updatePhoto", () => {
+  const image = {
+    id: "media-new",
+    key: "photos/new.png",
+    mimetype: "image/png",
+  }
+  const previous = { id: "media-old", key: "photos/old.png" }
+
+  beforeEach(() => {
+    medias.getById.mockImplementation(async (id) => {
+      if (id === image.id) return image as never
+      if (id === previous.id) return previous as never
+      throw new NotFound("Fichier introuvable.")
+    })
+  })
+
+  test("exige employee:update-photo", async () => {
+    accounts.requirePermission.mockRejectedValue(
+      new ForbiddenError("employee:update-photo")
+    )
+    await expect(
+      EmployeesServicesImpl.updatePhoto("employee-id", { photoId: image.id })
+    ).rejects.toThrow(ForbiddenError)
+    expect(write.setPhoto).not.toHaveBeenCalled()
+  })
+
+  test("NotFound pour une fiche ou un média inconnus : rien n'est écrit", async () => {
+    await expect(
+      EmployeesServicesImpl.updatePhoto("employee-id", { photoId: "inconnu" })
+    ).rejects.toBeInstanceOf(NotFound)
+    read.findById.mockResolvedValue(null)
+    await expect(
+      EmployeesServicesImpl.updatePhoto("employee-id", { photoId: image.id })
+    ).rejects.toBeInstanceOf(NotFound)
+    expect(write.setPhoto).not.toHaveBeenCalled()
+  })
+
+  test("BadRequest si le fichier n'est pas une image", async () => {
+    medias.getById.mockResolvedValue({
+      ...image,
+      mimetype: "application/pdf",
+    } as never)
+    await expect(
+      EmployeesServicesImpl.updatePhoto("employee-id", { photoId: image.id })
+    ).rejects.toBeInstanceOf(BadRequest)
+    expect(write.setPhoto).not.toHaveBeenCalled()
+  })
+
+  test("Forbidden pour un rang supérieur ; autorisé pour sa propre photo", async () => {
+    read.findById.mockResolvedValue(rowOf(manager))
+    await expect(
+      EmployeesServicesImpl.updatePhoto("employee-id", { photoId: image.id })
+    ).rejects.toBeInstanceOf(Forbidden)
+
+    actAs(manager, "user-1")
+    await EmployeesServicesImpl.updatePhoto("employee-id", {
+      photoId: image.id,
+    })
+    expect(write.setPhoto).toHaveBeenCalledWith("employee-id", image.id)
+  })
+
+  test("pose la photo ; sans ancienne photo, rien à nettoyer", async () => {
+    await EmployeesServicesImpl.updatePhoto("employee-id", {
+      photoId: image.id,
+    })
+    expect(write.setPhoto).toHaveBeenCalledWith("employee-id", image.id)
+    expect(medias.deleteWithFileByKey).not.toHaveBeenCalled()
+  })
+
+  test("remplacer la photo supprime l'ancienne (fichier et ligne), après avoir posé la nouvelle", async () => {
+    read.findById.mockResolvedValue(rowOf(agent, { photoId: previous.id }))
+    await EmployeesServicesImpl.updatePhoto("employee-id", {
+      photoId: image.id,
+    })
+
+    expect(medias.deleteWithFileByKey).toHaveBeenCalledWith(previous.key)
+    expect(write.setPhoto.mock.invocationCallOrder[0]).toBeLessThan(
+      medias.deleteWithFileByKey.mock.invocationCallOrder[0]
+    )
+  })
+
+  test("`null` retire la photo et supprime l'ancienne", async () => {
+    read.findById.mockResolvedValue(rowOf(agent, { photoId: previous.id }))
+    await EmployeesServicesImpl.updatePhoto("employee-id", { photoId: null })
+    expect(write.setPhoto).toHaveBeenCalledWith("employee-id", null)
+    expect(medias.deleteWithFileByKey).toHaveBeenCalledWith(previous.key)
+  })
+
+  test("la même photo : rien n'est écrit ni supprimé", async () => {
+    read.findById.mockResolvedValue(rowOf(agent, { photoId: image.id }))
+    await EmployeesServicesImpl.updatePhoto("employee-id", {
+      photoId: image.id,
+    })
+    expect(write.setPhoto).not.toHaveBeenCalled()
+    expect(medias.deleteWithFileByKey).not.toHaveBeenCalled()
+  })
+
+  test("un échec du nettoyage de l'ancienne photo ne fait pas échouer la mise à jour", async () => {
+    read.findById.mockResolvedValue(rowOf(agent, { photoId: previous.id }))
+    medias.deleteWithFileByKey.mockRejectedValue(new Error("S3 injoignable"))
+    await expect(
+      EmployeesServicesImpl.updatePhoto("employee-id", { photoId: image.id })
+    ).resolves.toBeDefined()
+    expect(write.setPhoto).toHaveBeenCalledWith("employee-id", image.id)
+  })
+})
+
+describe("changeRole", () => {
+  test("exige account:assign-role", async () => {
+    accounts.requirePermission.mockRejectedValue(
+      new ForbiddenError("account:assign-role")
+    )
+    await expect(
+      EmployeesServicesImpl.changeRole("employee-id", { roleId: "agent" })
+    ).rejects.toThrow(ForbiddenError)
+    expect(adapter.updateUser).not.toHaveBeenCalled()
+  })
+
+  test("ValidationError sans grade ; NotFound pour une fiche ou un grade inconnus", async () => {
+    await expect(
+      EmployeesServicesImpl.changeRole("employee-id", { roleId: " " })
+    ).rejects.toBeInstanceOf(ValidationError)
+
+    await expect(
+      EmployeesServicesImpl.changeRole("employee-id", { roleId: "inconnu" })
+    ).rejects.toBeInstanceOf(NotFound)
+
+    read.findById.mockResolvedValue(null)
+    await expect(
+      EmployeesServicesImpl.changeRole("employee-id", { roleId: "agent" })
+    ).rejects.toBeInstanceOf(NotFound)
+  })
+
+  test("Conflict pour une fiche sans compte, ou pour son propre grade", async () => {
+    read.findById.mockResolvedValue({ employee, photoKey: null, account: null })
+    await expect(
+      EmployeesServicesImpl.changeRole("employee-id", { roleId: "agent" })
+    ).rejects.toBeInstanceOf(Conflict)
+
+    actAs(manager, "user-1")
+    read.findById.mockResolvedValue(rowOf(manager))
+    await expect(
+      EmployeesServicesImpl.changeRole("employee-id", { roleId: "agent" })
+    ).rejects.toBeInstanceOf(Conflict)
+    expect(adapter.updateUser).not.toHaveBeenCalled()
+  })
+
+  test("Forbidden pour un employé de rang supérieur ou égal", async () => {
+    read.findById.mockResolvedValue(rowOf(manager))
+    await expect(
+      EmployeesServicesImpl.changeRole("employee-id", { roleId: "agent" })
+    ).rejects.toBeInstanceOf(Forbidden)
+  })
+
+  test.each([
+    ["un grade de même rang", "manager"],
+    ["le grade Patron", "patron"],
+    ["un grade avec un droit qu'on n'a pas", "powerful"],
+  ])("Forbidden pour attribuer %s", async (_, roleId) => {
+    await expect(
+      EmployeesServicesImpl.changeRole("employee-id", { roleId })
+    ).rejects.toBeInstanceOf(Forbidden)
+    expect(adapter.updateUser).not.toHaveBeenCalled()
+  })
+
+  test("change le rôle du compte par Better Auth et rend la fiche relue", async () => {
+    read.findById.mockResolvedValue(rowOf(powerful))
+    const result = await EmployeesServicesImpl.changeRole("employee-id", {
+      roleId: "agent",
+    })
+    expect(adapter.updateUser).toHaveBeenCalledWith("user-1", {
+      roleId: "agent",
+    })
+    expect(result.id).toBe("employee-id")
+  })
+
+  test("le même grade : rien n'est écrit", async () => {
+    await EmployeesServicesImpl.changeRole("employee-id", { roleId: "agent" })
+    expect(adapter.updateUser).not.toHaveBeenCalled()
+  })
+
+  test("le dernier Admin n'est pas rétrogradé", async () => {
+    actAs(admin)
+    read.findById.mockResolvedValue(rowOf(admin))
+    read.countAccountsByRoleId.mockResolvedValue(1)
+    await expect(
+      EmployeesServicesImpl.changeRole("employee-id", { roleId: "agent" })
+    ).rejects.toBeInstanceOf(Conflict)
+    expect(adapter.updateUser).not.toHaveBeenCalled()
+  })
+
+  test("un Admin peut rétrograder un autre Admin quand il y en a plusieurs", async () => {
+    actAs(admin)
+    read.findById.mockResolvedValue(rowOf(admin))
+    read.countAccountsByRoleId.mockResolvedValue(2)
+    await EmployeesServicesImpl.changeRole("employee-id", { roleId: "agent" })
+    expect(adapter.updateUser).toHaveBeenCalledWith("user-1", {
+      roleId: "agent",
+    })
+  })
+})
+
+const HOUR = 60 * 60 * 1000
+const DAY = 24 * HOUR
+
+describe("suspension", () => {
+  const reason = "Absences répétées"
+  const endedAt = () => new Date(Date.now() + 3 * DAY)
+
+  // Une fiche par id, avec son propre compte : `user-<id>`, éventuellement déjà suspendu.
+  const rowFor = (
+    id: string,
+    role: Role | null = agent,
+    suspended = false
+  ): EmployeeRow => ({
+    employee: { ...employee, id },
+    photoKey: null,
+    account: accountOf(role, `user-${id}`, suspended),
+  })
+  const serve = (rows: Record<string, EmployeeRow>) =>
+    read.findById.mockImplementation(async (id) => rows[id] ?? null)
+
+  beforeEach(() => {
+    write.createSuspension.mockImplementation(async (data) => ({
+      id: "suspension-id",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      ...data,
+      endedAt: data.endedAt ?? null,
+    }))
+  })
+
+  describe("suspend", () => {
+    test("exige account:block : sans lui, rien n'est lu ni bloqué", async () => {
+      accounts.requirePermission.mockRejectedValue(
+        new ForbiddenError("account:block")
+      )
+      await expect(
+        EmployeesServicesImpl.suspend("employee-id", {
+          reason,
+          endedAt: endedAt(),
+        })
+      ).rejects.toThrow(ForbiddenError)
+      expect(accounts.requirePermission).toHaveBeenCalledWith("account:block")
+      expect(read.findById).not.toHaveBeenCalled()
+      expect(adapter.updateUser).not.toHaveBeenCalled()
+      expect(write.createSuspension).not.toHaveBeenCalled()
+    })
+
+    test("ValidationError : motif vide ou trop long, fin absente, invalide ou passée, début invalide ou futur ; rien n'est inscrit", async () => {
+      for (const dto of [
+        { reason: "  ", endedAt: endedAt() },
+        { reason: "x".repeat(501), endedAt: endedAt() },
+        { reason },
+        { reason, endedAt: "demain" },
+        { reason, endedAt: new Date(Date.now() - HOUR) },
+        { reason, endedAt: endedAt(), startedAt: "hier" },
+        { reason, endedAt: endedAt(), startedAt: new Date(Date.now() + HOUR) },
+        {},
+      ]) {
+        await expect(
+          EmployeesServicesImpl.suspend("employee-id", dto as never)
+        ).rejects.toBeInstanceOf(ValidationError)
+      }
+      expect(adapter.updateUser).not.toHaveBeenCalled()
+      expect(write.createSuspension).not.toHaveBeenCalled()
+    })
+
+    test("inscrit la suspension, ferme les sessions du compte, ne touche pas au compte et rend l'employé", async () => {
+      const end = endedAt()
+      const before = Date.now()
+      const result = await EmployeesServicesImpl.suspend("employee-id", {
+        reason: `  ${reason} `,
+        endedAt: end,
+      })
+
+      expect(result.id).toBe("employee-id")
+      expect(write.createSuspension).toHaveBeenCalledTimes(1)
+      const [created] = write.createSuspension.mock.calls[0]
+      expect(created).toMatchObject({
+        employeeId: "employee-id",
+        reason,
+        endedAt: end,
+      })
+      // Sans début, elle débute à l'instant de l'appel : c'est le service qui la date.
+      expect(created.startedAt?.getTime()).toBeGreaterThanOrEqual(before)
+      expect(created.startedAt?.getTime()).toBeLessThanOrEqual(Date.now())
+      expect(adapter.deleteUserSessions).toHaveBeenCalledWith("user-1")
+      // L'historique est le blocage : le compte (Better Auth) n'est pas modifié.
+      expect(adapter.updateUser).not.toHaveBeenCalled()
+      // La suspension d'abord (c'est elle qui coupe l'accès), puis le nettoyage des sessions.
+      expect(write.createSuspension.mock.invocationCallOrder[0]).toBeLessThan(
+        adapter.deleteUserSessions.mock.invocationCallOrder[0]
+      )
+    })
+
+    test("durée indéterminée (fin null) : la suspension n'a pas de fin", async () => {
+      await EmployeesServicesImpl.suspend("employee-id", {
+        reason,
+        endedAt: null,
+      })
+      expect(write.createSuspension).toHaveBeenCalledWith(
+        expect.objectContaining({ employeeId: "employee-id", endedAt: null })
+      )
+      expect(adapter.deleteUserSessions).toHaveBeenCalledWith("user-1")
+      expect(adapter.updateUser).not.toHaveBeenCalled()
+    })
+
+    test("un début passé date la suspension de ce jour-là", async () => {
+      const start = new Date(Date.now() - 2 * DAY)
+      await EmployeesServicesImpl.suspend("employee-id", {
+        reason,
+        startedAt: start,
+        endedAt: endedAt(),
+      })
+      expect(write.createSuspension).toHaveBeenCalledWith(
+        expect.objectContaining({ startedAt: start })
+      )
+
+      // Écrit en texte ISO (corps JSON), le début se relit en date.
+      await EmployeesServicesImpl.suspend("employee-id", {
+        reason,
+        startedAt: start.toISOString(),
+        endedAt: null,
+      })
+      expect(write.createSuspension).toHaveBeenLastCalledWith(
+        expect.objectContaining({ startedAt: start, endedAt: null })
+      )
+    })
+
+    test("accepte la fin écrite en texte ISO (corps JSON)", async () => {
+      const end = endedAt()
+      await EmployeesServicesImpl.suspend("employee-id", {
+        reason,
+        endedAt: end.toISOString(),
+      })
+      expect(write.createSuspension).toHaveBeenCalledWith(
+        expect.objectContaining({ endedAt: end })
+      )
+    })
+
+    test("l'Admin suspend un membre de rang inférieur ; le Patron suspend un Employé (rôle par défaut)", async () => {
+      actAs(admin)
+      read.findById.mockResolvedValue(rowOf(manager))
+      await EmployeesServicesImpl.suspend("employee-id", {
+        reason,
+        endedAt: endedAt(),
+      })
+      expect(write.createSuspension).toHaveBeenCalledTimes(1)
+
+      actAs(patron)
+      read.findById.mockResolvedValue(rowOf(employe))
+      await EmployeesServicesImpl.suspend("employee-id", {
+        reason,
+        endedAt: endedAt(),
+      })
+      expect(write.createSuspension).toHaveBeenCalledTimes(2)
+    })
+
+    test("une suspension échue ou levée n'est plus en cours (`suspended` faux) : on peut suspendre de nouveau", async () => {
+      read.findById.mockResolvedValue(rowFor("employee-id", agent, false))
+      await EmployeesServicesImpl.suspend("employee-id", {
+        reason,
+        endedAt: endedAt(),
+      })
+      expect(write.createSuspension).toHaveBeenCalledTimes(1)
+    })
+
+    test.each([
+      [
+        "fiche introuvable",
+        () => read.findById.mockResolvedValue(null),
+        NotFound,
+        "Employé introuvable.",
+      ],
+      [
+        "fiche sans compte",
+        () =>
+          read.findById.mockResolvedValue({
+            employee,
+            photoKey: null,
+            account: null,
+          }),
+        Conflict,
+        "Cet employé n'a pas de compte de connexion.",
+      ],
+      [
+        "sa propre fiche",
+        () => {
+          actAs(manager, "user-1")
+          read.findById.mockResolvedValue(rowOf(manager))
+        },
+        Conflict,
+        "Vous ne pouvez pas vous suspendre vous-même.",
+      ],
+      [
+        "rang supérieur ou égal au sien",
+        () => read.findById.mockResolvedValue(rowOf(manager)),
+        Forbidden,
+        "Vous ne gérez que les membres de rang inférieur au vôtre.",
+      ],
+      [
+        "déjà suspendu (une suspension en cours, avec ou sans fin)",
+        () =>
+          read.findById.mockResolvedValue({
+            employee,
+            photoKey: null,
+            account: accountOf(agent, "user-1", true),
+          }),
+        Conflict,
+        "Cet employé est déjà suspendu.",
+      ],
+    ])("refuse : %s", async (_, arrange, error, message) => {
+      arrange()
+      await expect(
+        EmployeesServicesImpl.suspend("employee-id", {
+          reason,
+          endedAt: endedAt(),
+        })
+      ).rejects.toMatchObject({ message })
+      await expect(
+        EmployeesServicesImpl.suspend("employee-id", {
+          reason,
+          endedAt: endedAt(),
+        })
+      ).rejects.toBeInstanceOf(error)
+      expect(adapter.updateUser).not.toHaveBeenCalled()
+      expect(adapter.deleteUserSessions).not.toHaveBeenCalled()
+      expect(write.createSuspension).not.toHaveBeenCalled()
+    })
+
+    test("si l'inscription échoue, l'erreur remonte et aucune session n'est fermée", async () => {
+      write.createSuspension.mockRejectedValue(new Error("base"))
+      await expect(
+        EmployeesServicesImpl.suspend("employee-id", {
+          reason,
+          endedAt: endedAt(),
+        })
+      ).rejects.toThrow("base")
+      expect(adapter.deleteUserSessions).not.toHaveBeenCalled()
+    })
+
+    test("si la fermeture des sessions échoue, la suspension reste posée et l'appel réussit (erreur journalisée)", async () => {
+      const log = vi.spyOn(console, "error").mockImplementation(() => {})
+      adapter.deleteUserSessions.mockRejectedValue(new Error("Better Auth"))
+      const result = await EmployeesServicesImpl.suspend("employee-id", {
+        reason,
+        endedAt: endedAt(),
+      })
+      expect(result.id).toBe("employee-id")
+      expect(write.createSuspension).toHaveBeenCalledTimes(1)
+      expect(log).toHaveBeenCalled()
+      log.mockRestore()
+    })
+  })
+
+  describe("suspendMany", () => {
+    test("exige account:block : sans lui, rien n'est lu ni bloqué", async () => {
+      accounts.requirePermission.mockRejectedValue(
+        new ForbiddenError("account:block")
+      )
+      await expect(
+        EmployeesServicesImpl.suspendMany({
+          ids: ["a"],
+          reason,
+          endedAt: endedAt(),
+        })
+      ).rejects.toThrow(ForbiddenError)
+      expect(read.findById).not.toHaveBeenCalled()
+      expect(adapter.updateUser).not.toHaveBeenCalled()
+    })
+
+    test("ValidationError : sélection vide ou trop grande, motif ou fin invalides", async () => {
+      for (const dto of [
+        { ids: [], reason, endedAt: endedAt() },
+        {
+          ids: Array.from({ length: 101 }, (_, i) => `e${i}`),
+          reason,
+          endedAt: endedAt(),
+        },
+        { ids: ["a"], reason: " ", endedAt: endedAt() },
+        { ids: ["a"], reason, endedAt: new Date(Date.now() - HOUR) },
+        { ids: ["a"], reason },
+      ]) {
+        await expect(
+          EmployeesServicesImpl.suspendMany(dto as never)
+        ).rejects.toBeInstanceOf(ValidationError)
+      }
+      expect(adapter.updateUser).not.toHaveBeenCalled()
+    })
+
+    test("suspend chaque employé avec le même motif et la même fin, et rend les ids dans l'ordre demandé", async () => {
+      serve({ a: rowFor("a"), b: rowFor("b"), c: rowFor("c") })
+      const end = endedAt()
+      const result = await EmployeesServicesImpl.suspendMany({
+        ids: ["c", "a", "b", "a"],
+        reason,
+        endedAt: end,
+      })
+
+      expect(result).toEqual({ success: ["c", "a", "b"], fail: [] })
+      expect(
+        write.createSuspension.mock.calls.map(([data]) => data.employeeId)
+      ).toEqual(["c", "a", "b"])
+      expect(
+        write.createSuspension.mock.calls.every(
+          ([data]) =>
+            data.reason === reason && data.endedAt?.getTime() === end.getTime()
+        )
+      ).toBe(true)
+      expect(adapter.deleteUserSessions.mock.calls).toEqual([
+        ["user-c"],
+        ["user-a"],
+        ["user-b"],
+      ])
+      expect(adapter.updateUser).not.toHaveBeenCalled()
+    })
+
+    test("un même début et une durée indéterminée valent pour toute la sélection", async () => {
+      serve({ a: rowFor("a"), b: rowFor("b") })
+      const start = new Date(Date.now() - DAY)
+      const result = await EmployeesServicesImpl.suspendMany({
+        ids: ["a", "b"],
+        reason,
+        startedAt: start,
+        endedAt: null,
+      })
+
+      expect(result).toEqual({ success: ["a", "b"], fail: [] })
+      expect(write.createSuspension.mock.calls.map(([data]) => data)).toEqual([
+        { employeeId: "a", reason, startedAt: start, endedAt: null },
+        { employeeId: "b", reason, startedAt: start, endedAt: null },
+      ])
+    })
+
+    test("un employé refusé ne bloque pas les autres : sa raison est dans `fail`", async () => {
+      actAs(manager, "actor-id")
+      serve({
+        a: rowFor("a"),
+        b: rowFor("b", manager),
+        me: {
+          employee: { ...employee, id: "me" },
+          photoKey: null,
+          account: accountOf(agent, "actor-id"),
+        },
+        d: rowFor("d", agent, true),
+        e: rowFor("e"),
+      })
+
+      const result = await EmployeesServicesImpl.suspendMany({
+        ids: ["a", "b", "inconnu", "me", "d", "e"],
+        reason,
+        endedAt: endedAt(),
+      })
+
+      expect(result.success).toEqual(["a", "e"])
+      expect(result.fail).toEqual([
+        {
+          id: "b",
+          reason: "Vous ne gérez que les membres de rang inférieur au vôtre.",
+        },
+        { id: "inconnu", reason: "Employé introuvable." },
+        { id: "me", reason: "Vous ne pouvez pas vous suspendre vous-même." },
+        { id: "d", reason: "Cet employé est déjà suspendu." },
+      ])
+      expect(
+        write.createSuspension.mock.calls.map(([data]) => data.employeeId)
+      ).toEqual(["a", "e"])
+      expect(adapter.deleteUserSessions.mock.calls.map(([id]) => id)).toEqual([
+        "user-a",
+        "user-e",
+      ])
+    })
+
+    test("une panne sur un employé : raison générique (aucun détail technique), les autres continuent", async () => {
+      const log = vi.spyOn(console, "error").mockImplementation(() => {})
+      serve({ a: rowFor("a"), b: rowFor("b") })
+      write.createSuspension.mockRejectedValueOnce(new Error("base"))
+
+      const result = await EmployeesServicesImpl.suspendMany({
+        ids: ["a", "b"],
+        reason,
+        endedAt: endedAt(),
+      })
+
+      expect(result.success).toEqual(["b"])
+      expect(result.fail).toEqual([
+        { id: "a", reason: "La suspension a échoué." },
+      ])
+      expect(log).toHaveBeenCalled()
+      log.mockRestore()
+    })
+  })
+
+  describe("lift", () => {
+    const suspendedRow = (role: Role | null = agent): EmployeeRow => ({
+      employee,
+      photoKey: null,
+      account: accountOf(role, "user-1", true),
+    })
+
+    test("exige account:block : sans lui, rien n'est lu ni levé", async () => {
+      accounts.requirePermission.mockRejectedValue(
+        new ForbiddenError("account:block")
+      )
+      await expect(EmployeesServicesImpl.lift("employee-id")).rejects.toThrow(
+        ForbiddenError
+      )
+      expect(accounts.requirePermission).toHaveBeenCalledWith("account:block")
+      expect(read.findById).not.toHaveBeenCalled()
+      expect(write.endSuspensions).not.toHaveBeenCalled()
+    })
+
+    test("ramène la fin de la suspension en cours à maintenant : le compte rouvre, sans être modifié", async () => {
+      read.findById.mockResolvedValue(suspendedRow())
+      const before = Date.now()
+      const result = await EmployeesServicesImpl.lift("employee-id")
+
+      expect(result.id).toBe("employee-id")
+      expect(write.endSuspensions).toHaveBeenCalledTimes(1)
+      const [employeeId, at] = write.endSuspensions.mock.calls[0]
+      expect(employeeId).toBe("employee-id")
+      expect(at.getTime()).toBeGreaterThanOrEqual(before)
+      expect(at.getTime()).toBeLessThanOrEqual(Date.now())
+      // L'historique est le blocage : rien à défaire sur le compte (Better Auth).
+      expect(adapter.updateUser).not.toHaveBeenCalled()
+    })
+
+    test.each([
+      [
+        "fiche introuvable",
+        () => read.findById.mockResolvedValue(null),
+        NotFound,
+        "Employé introuvable.",
+      ],
+      [
+        "fiche sans compte",
+        () =>
+          read.findById.mockResolvedValue({
+            employee,
+            photoKey: null,
+            account: null,
+          }),
+        Conflict,
+        "Cet employé n'a pas de compte de connexion.",
+      ],
+      [
+        "rang supérieur ou égal au sien",
+        () => read.findById.mockResolvedValue(suspendedRow(manager)),
+        Forbidden,
+        "Vous ne gérez que les membres de rang inférieur au vôtre.",
+      ],
+      [
+        "pas suspendu (aucune suspension en cours : jamais suspendu, échue ou déjà levée)",
+        () => read.findById.mockResolvedValue(rowOf(agent)),
+        Conflict,
+        "Cet employé n'est pas suspendu.",
+      ],
+    ])("refuse : %s", async (_, arrange, error, message) => {
+      arrange()
+      await expect(
+        EmployeesServicesImpl.lift("employee-id")
+      ).rejects.toMatchObject({ message })
+      await expect(
+        EmployeesServicesImpl.lift("employee-id")
+      ).rejects.toBeInstanceOf(error)
+      expect(write.endSuspensions).not.toHaveBeenCalled()
+    })
+
+    test("si l'historique n'est pas mis à jour, l'erreur remonte ; rejouée, la levée va au bout", async () => {
+      read.findById.mockResolvedValue(suspendedRow())
+      write.endSuspensions.mockRejectedValueOnce(new Error("base"))
+      await expect(EmployeesServicesImpl.lift("employee-id")).rejects.toThrow(
+        "base"
+      )
+
+      await EmployeesServicesImpl.lift("employee-id")
+      expect(write.endSuspensions).toHaveBeenCalledTimes(2)
+    })
+  })
+
+  describe("liftMany", () => {
+    test("exige account:block : sans lui, rien n'est lu ni levé", async () => {
+      accounts.requirePermission.mockRejectedValue(
+        new ForbiddenError("account:block")
+      )
+      await expect(
+        EmployeesServicesImpl.liftMany({ ids: ["a"] })
+      ).rejects.toThrow(ForbiddenError)
+      expect(read.findById).not.toHaveBeenCalled()
+      expect(write.endSuspensions).not.toHaveBeenCalled()
+    })
+
+    test("ValidationError : sélection vide ou trop grande", async () => {
+      for (const dto of [
+        { ids: [] },
+        { ids: Array.from({ length: 101 }, (_, i) => `e${i}`) },
+        {},
+      ]) {
+        await expect(
+          EmployeesServicesImpl.liftMany(dto as never)
+        ).rejects.toBeInstanceOf(ValidationError)
+      }
+      expect(write.endSuspensions).not.toHaveBeenCalled()
+    })
+
+    test("lève chaque suspension, un par un dans l'ordre demandé (doublons retirés), sans toucher aux comptes", async () => {
+      serve({
+        a: rowFor("a", agent, true),
+        b: rowFor("b", agent, true),
+        c: rowFor("c", agent, true),
+      })
+      const before = Date.now()
+      const result = await EmployeesServicesImpl.liftMany({
+        ids: ["c", "a", "b", "a"],
+      })
+
+      expect(result).toEqual({ success: ["c", "a", "b"], fail: [] })
+      expect(write.endSuspensions.mock.calls.map(([id]) => id)).toEqual([
+        "c",
+        "a",
+        "b",
+      ])
+      for (const [, at] of write.endSuspensions.mock.calls) {
+        expect(at.getTime()).toBeGreaterThanOrEqual(before)
+        expect(at.getTime()).toBeLessThanOrEqual(Date.now())
+      }
+      expect(adapter.updateUser).not.toHaveBeenCalled()
+    })
+
+    test("un employé refusé ne bloque pas les autres : sa raison est dans `fail`", async () => {
+      serve({
+        a: rowFor("a", agent, true),
+        b: rowFor("b", manager, true),
+        c: rowFor("c", agent, false),
+        d: {
+          employee: { ...employee, id: "d" },
+          photoKey: null,
+          account: null,
+        },
+        e: rowFor("e", agent, true),
+      })
+
+      const result = await EmployeesServicesImpl.liftMany({
+        ids: ["a", "b", "c", "inconnu", "d", "e"],
+      })
+
+      expect(result.success).toEqual(["a", "e"])
+      expect(result.fail).toEqual([
+        {
+          id: "b",
+          reason: "Vous ne gérez que les membres de rang inférieur au vôtre.",
+        },
+        { id: "c", reason: "Cet employé n'est pas suspendu." },
+        { id: "inconnu", reason: "Employé introuvable." },
+        { id: "d", reason: "Cet employé n'a pas de compte de connexion." },
+      ])
+      expect(write.endSuspensions.mock.calls.map(([id]) => id)).toEqual([
+        "a",
+        "e",
+      ])
+    })
+
+    test("une panne sur un employé : raison générique (aucun détail technique), les autres continuent", async () => {
+      const log = vi.spyOn(console, "error").mockImplementation(() => {})
+      serve({ a: rowFor("a", agent, true), b: rowFor("b", agent, true) })
+      write.endSuspensions.mockRejectedValueOnce(new Error("base"))
+
+      const result = await EmployeesServicesImpl.liftMany({ ids: ["a", "b"] })
+
+      expect(result.success).toEqual(["b"])
+      expect(result.fail).toEqual([
+        { id: "a", reason: "La levée de la suspension a échoué." },
+      ])
+      expect(log).toHaveBeenCalled()
+      log.mockRestore()
+    })
+  })
+
+  describe("suspensions (historique)", () => {
+    const suspensionRow = (
+      id: string,
+      startedAt: string,
+      endedAt: string | null
+    ): EmployeeSuspensionsSqlInfer => ({
+      id,
+      employeeId: "employee-id",
+      reason: `Motif ${id}`,
+      startedAt: new Date(startedAt),
+      endedAt: endedAt === null ? null : new Date(endedAt),
+      createdAt: new Date(startedAt),
+      updatedAt: new Date(startedAt),
+    })
+
+    test("exige employee:read", async () => {
+      accounts.requirePermission.mockRejectedValue(
+        new ForbiddenError("employee:read")
+      )
+      await expect(
+        EmployeesServicesImpl.suspensions("employee-id")
+      ).rejects.toThrow(ForbiddenError)
+      expect(accounts.requirePermission).toHaveBeenCalledWith("employee:read")
+      expect(read.findSuspensionsByEmployeeId).not.toHaveBeenCalled()
+    })
+
+    test("NotFound si la fiche n'existe pas", async () => {
+      read.findById.mockResolvedValue(null)
+      await expect(
+        EmployeesServicesImpl.suspensions("employee-id")
+      ).rejects.toBeInstanceOf(NotFound)
+      expect(read.findSuspensionsByEmployeeId).not.toHaveBeenCalled()
+    })
+
+    test("rend l'historique dans l'ordre du repository, `active` pour celles sans fin ou dont la fin n'est pas atteinte", async () => {
+      const future = new Date(Date.now() + DAY).toISOString()
+      read.findSuspensionsByEmployeeId.mockResolvedValue([
+        suspensionRow("s4", new Date(Date.now() - HOUR).toISOString(), null),
+        suspensionRow("s3", new Date(Date.now() - HOUR).toISOString(), future),
+        suspensionRow("s2", "2026-09-01T10:00:00Z", "2026-09-03T10:00:00Z"),
+        suspensionRow("s1", "2026-08-01T10:00:00Z", "2026-08-02T10:00:00Z"),
+      ])
+
+      const result = await EmployeesServicesImpl.suspensions("employee-id")
+
+      expect(read.findSuspensionsByEmployeeId).toHaveBeenCalledWith(
+        "employee-id"
+      )
+      expect(result.map(({ id, active }) => [id, active])).toEqual([
+        ["s4", true],
+        ["s3", true],
+        ["s2", false],
+        ["s1", false],
+      ])
+      expect(result[0].endedAt).toBeNull()
+      expect(result[2]).toMatchObject({
+        employeeId: "employee-id",
+        reason: "Motif s2",
+        startedAt: new Date("2026-09-01T10:00:00Z"),
+        endedAt: new Date("2026-09-03T10:00:00Z"),
+      })
+    })
+
+    test("un employé jamais suspendu : historique vide", async () => {
+      read.findSuspensionsByEmployeeId.mockResolvedValue([])
+      expect(await EmployeesServicesImpl.suspensions("employee-id")).toEqual([])
+    })
+  })
+})

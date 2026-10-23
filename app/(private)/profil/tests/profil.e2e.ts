@@ -16,6 +16,6 @@ test("sans session, /profil renvoie vers la connexion", async ({ page }) => {
 test("un onglet demandé dans l'URL ne contourne pas la connexion", async ({
   page,
 }) => {
-  await page.goto("/profil?onglet=activites")
+  await page.goto("/profil?view=activites")
   await expect(page).toHaveURL(/\/connexion$/)
 })

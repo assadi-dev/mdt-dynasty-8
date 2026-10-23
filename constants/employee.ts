@@ -1,0 +1,234 @@
+// Textes de l'interface liés aux employés, hors titre et description de page (ils viennent de
+// `APP_PAGES`). Les toasts (`success` / `error`) viendront avec les actions.
+export const EMPLOYEE = {
+  table: {
+    label: "Liste des employés",
+  },
+  // En-têtes des colonnes, aussi affichés dans le menu « Colonnes ».
+  column: {
+    employee: "Employé",
+    grade: "Grade",
+    iban: "IBAN",
+    phone: "Téléphone",
+    createdAt: "Ajouté le",
+    updatedAt: "Modifié le",
+  },
+  search: {
+    label: "Rechercher un employé",
+    placeholder: "Nom, téléphone, IBAN…",
+  },
+  filter: {
+    status: {
+      label: "Filtrer par statut",
+      all: "Tous",
+      active: "Actifs",
+      suspended: "Suspendus",
+    },
+    grade: {
+      label: "Filtrer par grade",
+      all: "Tous les grades",
+      search: "Rechercher un grade…",
+      empty: "Aucun grade trouvé.",
+    },
+    reset: "Effacer les filtres",
+  },
+  form: {
+    editTitle: "Modifier la fiche",
+    // Rappel sous le formulaire de modification : le grade n'est pas un simple libellé.
+    gradeNote:
+      "Le grade est le rôle du compte de connexion : le modifier change ses droits d'accès.",
+    createTitle: "Ajouter un employé",
+    createDescription:
+      "La fiche apparaît sur le trombinoscope dès sa création.",
+    lastName: "Nom",
+    firstName: "Prénom",
+    grade: "Grade",
+    gradePlaceholder: "Choisir un grade",
+    // « Stagiaire · Rang 06 »
+    level: "Rang",
+    gender: "Genre",
+    phone: "N° Téléphone",
+    // Un exemple de ce qui suit le préfixe verrouillé « 555- » (`PhoneField`).
+    phonePlaceholder: "0000",
+    iban: "IBAN",
+    ibanPlaceholder: "Ex. DUPONT",
+    // Les étapes : pastilles sans libellé à l'écran, noms lus par un lecteur d'écran.
+    steps: {
+      label: "Étapes du formulaire",
+      names: ["Fiche de l'employé", "Compte de connexion"],
+    },
+    email: "Email",
+    // L'identifiant seul : le domaine est affiché à côté, verrouillé.
+    loginPlaceholder: "prenom.nom",
+    // Le bouton « Vérifier » du champ : demande au serveur si un compte porte déjà cet identifiant.
+    checkLogin: {
+      // L'info-bulle du bouton, au survol et au focus.
+      tooltip: "Vérifier la validité de l'email",
+      idle: "Vérifier",
+      pending: "Vérification…",
+      success: "Disponible",
+      error: "Indisponible",
+      // Lu par un lecteur d'écran quand le résultat arrive (le bouton, lui, se contente de changer).
+      successMessage: "Cet identifiant est libre.",
+      // Une panne ou un réseau coupé : pas de message de l'API à montrer.
+      failed: "Impossible de vérifier l'identifiant.",
+    },
+    password: "Mot de passe",
+    passwordHint: "Notez-le : il n'est montré qu'ici.",
+    regeneratePassword: "Générer un autre mot de passe",
+    copyPassword: "Copier le mot de passe",
+  },
+  gender: {
+    male: "Homme",
+    female: "Femme",
+  },
+  success: {
+    create: "Employé ajouté.",
+    update: "Fiche modifiée.",
+    delete: "Employé supprimé.",
+    deleteMany: "Employés supprimés.",
+    suspend: "Employé suspendu.",
+    suspendMany: "Employés suspendus.",
+    lift: "Suspension levée.",
+    liftMany: "Suspensions levées.",
+    copyPassword: "Mot de passe copié.",
+    copyPhone: "Numéro copié.",
+    copyIban: "IBAN copié.",
+    copyEmail: "Email copié.",
+  },
+  error: {
+    create: "Impossible d'ajouter l'employé.",
+    update: "Impossible de modifier la fiche.",
+    delete: "Impossible de supprimer l'employé.",
+    deleteMany: "Impossible de supprimer les employés.",
+    suspend: "Impossible de suspendre l'employé.",
+    suspendMany: "Impossible de suspendre les employés.",
+    lift: "Impossible de lever la suspension.",
+    liftMany: "Impossible de lever les suspensions.",
+    copyPassword: "Impossible de copier le mot de passe.",
+    copy: "Impossible de copier.",
+  },
+  // Le toast d'une action multiple dont une partie seulement a réussi.
+  partial: {
+    deleteMany: "Certains employés n'ont pas pu être supprimés.",
+    suspendMany: "Certains employés n'ont pas pu être suspendus.",
+    liftMany: "Certaines suspensions n'ont pas pu être levées.",
+  },
+  // La confirmation « Lever la suspension », pour un employé (action de ligne) comme pour plusieurs
+  // (sélection).
+  lift: {
+    title: "Lever la suspension ?",
+    // « Lever la suspension de 3 employés ? »
+    titleMany: "Lever la suspension de",
+    description:
+      "Le compte retrouve son accès immédiatement. La suspension reste dans l'historique, avec sa fin ramenée à maintenant.",
+    descriptionMany:
+      "Les comptes retrouvent leur accès immédiatement. Les suspensions restent dans l'historique, avec leur fin ramenée à maintenant.",
+  },
+  // La fenêtre « Suspendre » (un employé par l'action de ligne, plusieurs par la sélection).
+  suspend: {
+    title: "Suspendre l'employé",
+    // « Suspendre 3 employés »
+    titleMany: "Suspendre",
+    // « Dominic Weston, Marc Dupont et 2 autres »
+    and: "et",
+    other: "autre",
+    others: "autres",
+    start: "Début",
+    end: "Fin",
+    datePlaceholder: "Choisir une date",
+    // La fin d'une suspension sans durée : le champ est grisé.
+    endIndefinite: "Jusqu'à la levée",
+    indefinite: "Durée indéterminée",
+    indefiniteHint:
+      "Sans date de fin : le compte reste bloqué jusqu'à ce que la suspension soit levée.",
+    endHint: "Le jour de fin est compris : le compte rouvre le lendemain.",
+    reason: "Motif",
+    reasonPlaceholder: "Ex. Absences répétées",
+    note: "Le compte est bloqué dès la validation et ses sessions sont fermées.",
+    noteMany:
+      "Les comptes sont bloqués dès la validation et leurs sessions sont fermées.",
+  },
+  // La confirmation de suppression, pour un employé (action de ligne) comme pour plusieurs
+  // (sélection).
+  dialog: {
+    deleteTitle: "Supprimer cet employé ?",
+    deleteManyTitle: "Supprimer",
+    deleteDescription:
+      "Son compte de connexion est supprimé avec sa fiche. Ses ventes, locations et clients restent dans l'historique de l'agence.",
+    deleteManyDescription:
+      "Leurs comptes de connexion sont supprimés avec leurs fiches. Leurs ventes, locations et clients restent dans l'historique de l'agence.",
+    others: "autres",
+  },
+  button: {
+    create: "Ajouter un employé",
+    submitCreate: "Ajouter l'employé",
+    submitUpdate: "Enregistrer",
+    next: "Suivant",
+    back: "Retour",
+    saving: "Enregistrement…",
+    // La confirmation de suppression.
+    delete: "Supprimer",
+    deleting: "Suppression…",
+    // La fenêtre « Suspendre ».
+    submitSuspend: "Suspendre",
+    suspending: "Suspension…",
+    // La confirmation « Lever la suspension ».
+    confirmLift: "Lever la suspension",
+    lifting: "Levée…",
+    // Les actions groupées de la barre de sélection.
+    suspendMany: "Suspendre",
+    liftMany: "Lever la suspension",
+    deleteMany: "Supprimer",
+  },
+  // Le menu « ⋮ » d'une ligne, dans l'ordre d'affichage.
+  rowAction: {
+    edit: "Modifier",
+    delete: "Supprimer",
+    suspend: "Suspendre",
+    lift: "Lever la suspension",
+  },
+  // Le panneau de détail (maquette `RbeMX`), ouvert par l'avatar et le nom d'une ligne.
+  detail: {
+    // « Afficher la fiche de Dominic Weston »
+    open: "Afficher la fiche de",
+    // « Fiche de Dominic Weston »
+    panelLabel: "Fiche de",
+    loading: "Chargement de la fiche…",
+    close: "Fermer la fiche",
+    contact: "Coordonnées",
+    phone: "Téléphone",
+    iban: "IBAN",
+    copyPhone: "Copier le numéro de téléphone",
+    copyIban: "Copier l'IBAN",
+    // L'email du compte : le nom du bouton, et le mot de son info-bulle au survol.
+    copyEmail: "Copier l'email",
+    copyTooltip: "Copier",
+    account: "Compte de connexion",
+    accountActive: "Actif",
+    accountSuspended: "Suspendu",
+    accountHint:
+      "Le grade est le rôle du compte : il définit aussi ses permissions.",
+    noAccount: "Cet employé n'a pas de compte de connexion.",
+    edit: "Modifier la fiche",
+    delete: "Supprimer l'employé",
+    notFound: "Employé introuvable.",
+    error: "Impossible de charger la fiche.",
+    retry: "Réessayer",
+  },
+  account: {
+    active: "Compte actif",
+    suspended: "Compte suspendu",
+    none: "Sans compte",
+  },
+  noGrade: "Sans grade",
+  // Une valeur absente dans une cellule (pas d'IBAN, pas de téléphone).
+  noValue: "—",
+  empty: {
+    title: "Aucun employé",
+    description: "Les employés ajoutés apparaîtront ici.",
+    searchTitle: "Aucun résultat",
+    searchDescription:
+      "Aucun employé ne correspond à votre recherche ou à vos filtres.",
+  },
+} as const

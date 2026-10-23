@@ -1,0 +1,148 @@
+import type { z } from "zod"
+
+import { Conflict, NotFound } from "@/core/http/http-errors"
+import { toPaginated } from "@/core/params"
+import type {
+  TransactionTypesSqlInfer,
+  TransactionTypesSqlInsert,
+} from "@/db/schemas"
+import { AccountsServicesImpl } from "@/features/accounts/services"
+import { ValidationError } from "@/lib/errors"
+
+import type {
+  DeleteManyTransactionTypesResult,
+  TransactionType,
+} from "./dto/schema"
+import { transactionTypesValidator } from "./dto/validator"
+import type { TransactionTypesServices } from "./entities/services"
+import { TransactionTypesReadRepositoriesImpl } from "./repositories/read"
+import { TransactionTypesWriteRepositoriesImpl } from "./repositories/write"
+
+const TRANSACTION_TYPE_NOT_FOUND = "Type de transaction introuvable."
+const TRANSACTION_TYPE_NAME_TAKEN = "Un type de transaction porte déjà ce nom."
+
+// Types créés au premier remplissage de la table (`pnpm db:seed`), dans l'ordre de la V1.
+// Blaine County vaut 0.8 ; les autres valeurs sont à renseigner, `0` en attendant (modifier le
+// type par l'API, ou ici avant le premier seed).
+const DEFAULT_TRANSACTION_TYPES = [
+  { name: "Location LS", value: 0 },
+  { name: "Ventes LS", value: 0 },
+  { name: "Location Las Venturas", value: 0 },
+  { name: "Ventes Las Venturas", value: 0 },
+  { name: "Location Blaine County", value: 0.8 },
+  { name: "Ventes Blaine County", value: 0.8 },
+] as const
+
+function unwrap<T>(result: z.ZodSafeParseResult<T>) {
+  if (!result.success) throw new ValidationError(result.error)
+  return result.data
+}
+
+function transactionTypeFactory(
+  row: TransactionTypesSqlInfer
+): TransactionType {
+  return {
+    id: row.id,
+    name: row.name,
+    value: row.value,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  }
+}
+
+// La table n'a pas de `position` : l'ordre de création est l'ordre d'affichage de la V1. Une
+// seule requête donnerait la même date à toutes les lignes ; on les décale donc d'une
+// milliseconde, dans l'ordre de la liste.
+function defaultsFactory(): TransactionTypesSqlInsert[] {
+  const start = Date.now()
+  return DEFAULT_TRANSACTION_TYPES.map((type, index) => ({
+    ...type,
+    createdAt: new Date(start + index),
+  }))
+}
+
+// Un id absent des types traités n'existe pas ou est supprimé : c'est le seul échec possible
+// pour l'instant (une règle comme « type utilisé par une transaction » ajoutera ses raisons
+// ici). Les deux listes gardent l'ordre de la demande.
+function deleteManyResultFactory(
+  ids: string[],
+  deleted: Set<string>
+): DeleteManyTransactionTypesResult {
+  return {
+    success: ids.filter((id) => deleted.has(id)),
+    fail: ids
+      .filter((id) => !deleted.has(id))
+      .map((id) => ({ id, reason: TRANSACTION_TYPE_NOT_FOUND })),
+  }
+}
+
+// Le nom doit être libre, ou être celui du type modifié (`exceptId`).
+async function assertNameAvailable(name: string, exceptId?: string) {
+  const existing = await TransactionTypesReadRepositoriesImpl.findByName(name)
+  if (existing && existing.id !== exceptId) {
+    throw new Conflict(TRANSACTION_TYPE_NAME_TAKEN)
+  }
+}
+
+export const TransactionTypesServicesImpl: TransactionTypesServices = {
+  async getById(id) {
+    await AccountsServicesImpl.requirePermission("transaction-type:read")
+    const row = await TransactionTypesReadRepositoriesImpl.findById(
+      unwrap(transactionTypesValidator.validateId(id))
+    )
+    if (!row) throw new NotFound(TRANSACTION_TYPE_NOT_FOUND)
+    return transactionTypeFactory(row)
+  },
+
+  async collections(query = {}) {
+    await AccountsServicesImpl.requirePermission("transaction-type:read")
+    const params = unwrap(transactionTypesValidator.validateList(query))
+    const { rows, total } =
+      await TransactionTypesReadRepositoriesImpl.findPage(params)
+    return toPaginated(rows.map(transactionTypeFactory), total, params)
+  },
+
+  async create(dto) {
+    await AccountsServicesImpl.requirePermission("transaction-type:create")
+    const data = unwrap(transactionTypesValidator.validateCreate(dto))
+    await assertNameAvailable(data.name)
+    const row = await TransactionTypesWriteRepositoriesImpl.create(data)
+    return transactionTypeFactory(row)
+  },
+
+  async update(id, dto) {
+    await AccountsServicesImpl.requirePermission("transaction-type:update")
+    const typeId = unwrap(transactionTypesValidator.validateId(id))
+    const data = unwrap(transactionTypesValidator.validateUpdate(dto))
+    if (data.name !== undefined) await assertNameAvailable(data.name, typeId)
+    const row = await TransactionTypesWriteRepositoriesImpl.update(typeId, data)
+    if (!row) throw new NotFound(TRANSACTION_TYPE_NOT_FOUND)
+    return transactionTypeFactory(row)
+  },
+
+  async delete(id) {
+    await AccountsServicesImpl.requirePermission("transaction-type:delete")
+    const typeId = unwrap(transactionTypesValidator.validateId(id))
+    if (!(await TransactionTypesWriteRepositoriesImpl.delete(typeId))) {
+      throw new NotFound(TRANSACTION_TYPE_NOT_FOUND)
+    }
+  },
+
+  async deleteMany(dto) {
+    await AccountsServicesImpl.requirePermission("transaction-type:delete")
+    const { ids } = unwrap(transactionTypesValidator.validateDeleteMany(dto))
+    const deleted = new Set(
+      await TransactionTypesWriteRepositoriesImpl.deleteMany(ids)
+    )
+    return deleteManyResultFactory(ids, deleted)
+  },
+
+  // Premier remplissage seulement : une fois la table remplie, les administrateurs en sont
+  // maîtres (renommer, corriger une valeur, supprimer un type) et le seed ne le défait jamais.
+  async seedDefaults() {
+    if (await TransactionTypesReadRepositoriesImpl.hasAny()) return []
+    const rows =
+      await TransactionTypesWriteRepositoriesImpl.createMany(defaultsFactory())
+    return rows.map(transactionTypeFactory)
+  },
+}

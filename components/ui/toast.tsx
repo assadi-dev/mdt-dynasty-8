@@ -4,8 +4,9 @@ import * as React from "react"
 import { Toast as ToastPrimitive } from "@base-ui/react/toast"
 import { cn } from "cn"
 
+import LoaderSpinner from "@/components/shared/Icons/LoaderSpinner"
 import { Button } from "@/components/ui/button"
-import { XIcon, CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
+import { XIcon, CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon } from "lucide-react"
 
 const toast = ToastPrimitive.createToastManager()
 
@@ -17,12 +18,16 @@ function ToastPortal({ ...props }: ToastPrimitive.Portal.Props) {
   return <ToastPrimitive.Portal data-slot="toast-portal" {...props} />
 }
 
+// `z-100`, au-dessus des fenêtres, des alertes et des listes (`z-50`) : un toast posé au même niveau
+// passait sous le fond d'une fenêtre ouverte (le portail de la fenêtre est ajouté après, à l'ouverture), qui
+// le floutait (`backdrop-blur-xs`) et l'assombrissait. Un toast d'erreur apparaît justement quand un
+// formulaire en fenêtre échoue : il doit rester net.
 function ToastViewport({ className, ...props }: ToastPrimitive.Viewport.Props) {
   return (
     <ToastPrimitive.Viewport
       data-slot="toast-viewport"
       className={cn(
-        "pointer-events-none fixed inset-x-4 bottom-4 z-50 mx-auto w-auto max-w-sm outline-none sm:right-4 sm:left-auto sm:mx-0 sm:w-full",
+        "pointer-events-none fixed inset-x-4 bottom-4 z-100 mx-auto w-auto max-w-sm outline-none sm:right-4 sm:left-auto sm:mx-0 sm:w-full",
         className
       )}
       {...props}
@@ -161,7 +166,7 @@ function ToastIcon({ type }: { type: string | undefined }) {
 
   if (type === "loading") {
     icon = (
-      <Loader2Icon className="animate-spin" aria-hidden="true" />
+      <LoaderSpinner aria-hidden="true" />
     )
   }
 

@@ -1,0 +1,19 @@
+import {
+  createPropertySchema,
+  deleteManyPropertiesSchema,
+  listPropertiesSchema,
+  propertyDataSchema,
+  propertyIdSchema,
+  updatePropertySchema,
+} from "./schema"
+
+export const propertiesValidator = {
+  validateId: (data: unknown) => propertyIdSchema.safeParse(data),
+  validateCreate: (data: unknown) => createPropertySchema.safeParse(data),
+  validateUpdate: (data: unknown) => updatePropertySchema.safeParse(data),
+  // Le bien entier, hors photos : la modification partielle appliquée, revérifiée.
+  validateData: (data: unknown) => propertyDataSchema.safeParse(data),
+  validateList: (data: unknown) => listPropertiesSchema.safeParse(data),
+  validateDeleteMany: (data: unknown) =>
+    deleteManyPropertiesSchema.safeParse(data),
+}

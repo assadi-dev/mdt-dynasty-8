@@ -1,0 +1,465 @@
+// @vitest-environment node
+import { beforeEach, describe, expect, test, vi } from "vitest"
+
+import { NotFound } from "@/core/http/http-errors"
+import type { ClientsSqlInfer } from "@/db/schemas"
+import { AccountsServicesImpl } from "@/features/accounts/services"
+import {
+  ForbiddenError,
+  UnauthenticatedError,
+  ValidationError,
+} from "@/lib/errors"
+
+import { ClientsReadRepositoriesImpl } from "../repositories/read"
+import { ClientsWriteRepositoriesImpl } from "../repositories/write"
+import { ClientsServicesImpl } from "../services"
+
+vi.mock("@/features/accounts/services", () => ({
+  AccountsServicesImpl: { requirePermission: vi.fn() },
+}))
+vi.mock("../repositories/read", () => ({
+  ClientsReadRepositoriesImpl: { findById: vi.fn(), findPage: vi.fn() },
+}))
+vi.mock("../repositories/write", () => ({
+  ClientsWriteRepositoriesImpl: {
+    create: vi.fn(),
+    update: vi.fn(),
+    delete: vi.fn(),
+    deleteMany: vi.fn(),
+    setIsDeadMany: vi.fn(),
+  },
+}))
+
+const accounts = vi.mocked(AccountsServicesImpl)
+const read = vi.mocked(ClientsReadRepositoriesImpl)
+const write = vi.mocked(ClientsWriteRepositoriesImpl)
+
+const row: ClientsSqlInfer = {
+  id: "client-id",
+  firstName: "Weston",
+  lastName: "Dominic",
+  phone: "555-0142",
+  gender: "male",
+  isDead: false,
+  createdAt: new Date("2026-10-01T10:00:00Z"),
+  updatedAt: new Date("2026-10-02T09:00:00Z"),
+  deletedAt: null,
+}
+
+const client = {
+  id: "client-id",
+  firstName: "Weston",
+  lastName: "Dominic",
+  phone: "555-0142",
+  gender: "male",
+  isDead: false,
+  // Provisoires : à 0 tant que `sale-locations` et `storage/` ne comptent rien (`clientFactory`).
+  contractCount: 0,
+  documentCount: 0,
+  createdAt: row.createdAt,
+  updatedAt: row.updatedAt,
+}
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  accounts.requirePermission.mockResolvedValue({} as never)
+})
+
+// Chaque méthode refuse avant de lire, d'écrire ou même de valider l'entrée.
+describe.each([
+  ["getById", "client:read", () => ClientsServicesImpl.getById("client-id")],
+  ["collections", "client:read", () => ClientsServicesImpl.collections()],
+  [
+    "create",
+    "client:create",
+    () =>
+      ClientsServicesImpl.create({
+        firstName: "Weston",
+        lastName: "Dominic",
+        gender: "male",
+      }),
+  ],
+  [
+    "update",
+    "client:update",
+    () => ClientsServicesImpl.update("client-id", { isDead: true }),
+  ],
+  ["delete", "client:delete", () => ClientsServicesImpl.delete("client-id")],
+  [
+    "deleteMany",
+    "client:delete",
+    () => ClientsServicesImpl.deleteMany({ ids: ["client-id"] }),
+  ],
+  [
+    "declareDeathMany",
+    "client:update",
+    () =>
+      ClientsServicesImpl.declareDeathMany({
+        ids: ["client-id"],
+        isDead: true,
+      }),
+  ],
+] as const)("%s : contrôle d'accès", (_name, permission, call) => {
+  test(`exige ${permission}`, async () => {
+    await call().catch(() => undefined)
+    expect(accounts.requirePermission).toHaveBeenCalledWith(permission)
+  })
+
+  test("ForbiddenError sans la permission : ni lecture ni écriture", async () => {
+    accounts.requirePermission.mockRejectedValue(new ForbiddenError(permission))
+    await expect(call()).rejects.toBeInstanceOf(ForbiddenError)
+    for (const method of [...Object.values(read), ...Object.values(write)]) {
+      expect(method).not.toHaveBeenCalled()
+    }
+  })
+
+  test("UnauthenticatedError sans session", async () => {
+    accounts.requirePermission.mockRejectedValue(new UnauthenticatedError())
+    await expect(call()).rejects.toBeInstanceOf(UnauthenticatedError)
+  })
+})
+
+describe("getById", () => {
+  test("renvoie le client", async () => {
+    read.findById.mockResolvedValue(row)
+    expect(await ClientsServicesImpl.getById("client-id")).toEqual(client)
+    expect(read.findById).toHaveBeenCalledWith("client-id")
+  })
+
+  test("les compteurs de contrats et de documents sont à 0 en attendant `sale-locations` et `storage/` (provisoire)", async () => {
+    read.findById.mockResolvedValue(row)
+    expect(await ClientsServicesImpl.getById("client-id")).toMatchObject({
+      contractCount: 0,
+      documentCount: 0,
+    })
+
+    read.findPage.mockResolvedValue({ rows: [row], total: 1, totalPage: 1 })
+    const page = await ClientsServicesImpl.collections()
+    expect(page.items[0]).toMatchObject({ contractCount: 0, documentCount: 0 })
+  })
+
+  test("un téléphone absent en base revient vide, jamais null", async () => {
+    read.findById.mockResolvedValue({ ...row, phone: null })
+    expect((await ClientsServicesImpl.getById("client-id")).phone).toBe("")
+  })
+
+  test("NotFound si le client n'existe pas ou est supprimé", async () => {
+    read.findById.mockResolvedValue(null)
+    await expect(ClientsServicesImpl.getById("nope")).rejects.toBeInstanceOf(
+      NotFound
+    )
+  })
+
+  test("ValidationError sur un identifiant vide : aucune lecture", async () => {
+    await expect(ClientsServicesImpl.getById(" ")).rejects.toBeInstanceOf(
+      ValidationError
+    )
+    expect(read.findById).not.toHaveBeenCalled()
+  })
+})
+
+describe("collections", () => {
+  test("sans argument : première page, défauts transmis au repository", async () => {
+    read.findPage.mockResolvedValue({ rows: [row], total: 1, totalPage: 1 })
+    const page = await ClientsServicesImpl.collections()
+    expect(read.findPage).toHaveBeenCalledWith({
+      page: 1,
+      pageSize: 25,
+      orderDirection: "desc",
+      orderBy: "createdAt",
+      search: "",
+    })
+    expect(page).toEqual({
+      items: [client],
+      total: 1,
+      page: 1,
+      pageSize: 25,
+      pageCount: 1,
+    })
+  })
+
+  test("transmet les filtres et calcule le nombre de pages sur le total", async () => {
+    read.findPage.mockResolvedValue({ rows: [row], total: 41, totalPage: 3 })
+    const page = await ClientsServicesImpl.collections({
+      search: " dupont ",
+      isDead: true,
+      page: 2,
+      pageSize: 20,
+    })
+    expect(read.findPage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        search: "dupont",
+        isDead: true,
+        page: 2,
+        pageSize: 20,
+      })
+    )
+    expect(page).toMatchObject({
+      total: 41,
+      page: 2,
+      pageSize: 20,
+      pageCount: 3,
+    })
+  })
+
+  test("une liste vide : zéro page", async () => {
+    read.findPage.mockResolvedValue({ rows: [], total: 0, totalPage: 0 })
+    expect(await ClientsServicesImpl.collections()).toMatchObject({
+      items: [],
+      total: 0,
+      pageCount: 0,
+    })
+  })
+
+  test("ValidationError sur une taille de page excessive : aucune lecture", async () => {
+    await expect(
+      ClientsServicesImpl.collections({ pageSize: 1000 })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(read.findPage).not.toHaveBeenCalled()
+  })
+})
+
+describe("create", () => {
+  test("crée le client et le renvoie", async () => {
+    write.create.mockResolvedValue(row)
+    const created = await ClientsServicesImpl.create({
+      firstName: " Weston ",
+      lastName: "Dominic",
+      phone: "555-0142",
+      gender: "male",
+    })
+    expect(write.create).toHaveBeenCalledWith({
+      firstName: "Weston",
+      lastName: "Dominic",
+      phone: "555-0142",
+      gender: "male",
+      isDead: false,
+    })
+    expect(created).toEqual(client)
+  })
+
+  test("un téléphone vide ou absent s'écrit null en base", async () => {
+    write.create.mockResolvedValue({ ...row, phone: null })
+    await ClientsServicesImpl.create({
+      firstName: "Weston",
+      lastName: "Dominic",
+      gender: "male",
+    })
+    await ClientsServicesImpl.create({
+      firstName: "Weston",
+      lastName: "Dominic",
+      gender: "male",
+      phone: "  ",
+    })
+    expect(write.create).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ phone: null })
+    )
+    expect(write.create).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ phone: null })
+    )
+  })
+
+  test("ValidationError : aucune écriture", async () => {
+    await expect(
+      ClientsServicesImpl.create({
+        firstName: "",
+        lastName: "Dominic",
+        gender: "male",
+      })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(write.create).not.toHaveBeenCalled()
+  })
+})
+
+describe("update", () => {
+  test("ne transmet que les champs envoyés", async () => {
+    write.update.mockResolvedValue({ ...row, isDead: true })
+    const updated = await ClientsServicesImpl.update("client-id", {
+      isDead: true,
+    })
+    expect(write.update).toHaveBeenCalledWith("client-id", { isDead: true })
+    expect(updated.isDead).toBe(true)
+  })
+
+  test("un téléphone vide efface le numéro (null)", async () => {
+    write.update.mockResolvedValue({ ...row, phone: null })
+    await ClientsServicesImpl.update("client-id", { phone: "" })
+    expect(write.update).toHaveBeenCalledWith("client-id", { phone: null })
+  })
+
+  test("NotFound si le client n'existe pas ou est supprimé", async () => {
+    write.update.mockResolvedValue(null)
+    await expect(
+      ClientsServicesImpl.update("nope", { isDead: true })
+    ).rejects.toBeInstanceOf(NotFound)
+  })
+
+  test("ValidationError sur une modification vide ou un identifiant vide : aucune écriture", async () => {
+    await expect(
+      ClientsServicesImpl.update("client-id", {})
+    ).rejects.toBeInstanceOf(ValidationError)
+    await expect(
+      ClientsServicesImpl.update(" ", { isDead: true })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(write.update).not.toHaveBeenCalled()
+  })
+})
+
+describe("delete", () => {
+  test("supprime le client", async () => {
+    write.delete.mockResolvedValue(true)
+    await expect(
+      ClientsServicesImpl.delete("client-id")
+    ).resolves.toBeUndefined()
+    expect(write.delete).toHaveBeenCalledWith("client-id")
+  })
+
+  test("NotFound si le client n'existe pas ou est déjà supprimé", async () => {
+    write.delete.mockResolvedValue(false)
+    await expect(ClientsServicesImpl.delete("nope")).rejects.toBeInstanceOf(
+      NotFound
+    )
+  })
+
+  test("ValidationError sur un identifiant vide : aucune écriture", async () => {
+    await expect(ClientsServicesImpl.delete("")).rejects.toBeInstanceOf(
+      ValidationError
+    )
+    expect(write.delete).not.toHaveBeenCalled()
+  })
+})
+
+describe("deleteMany", () => {
+  test("résultat client par client : les supprimés en success, les autres en fail avec leur raison", async () => {
+    write.deleteMany.mockResolvedValue(["a", "b"])
+    expect(
+      await ClientsServicesImpl.deleteMany({ ids: ["a", "inconnu", "b"] })
+    ).toEqual({
+      success: ["a", "b"],
+      fail: [{ id: "inconnu", reason: "Client introuvable." }],
+    })
+    expect(write.deleteMany).toHaveBeenCalledWith(["a", "inconnu", "b"])
+  })
+
+  test("tout supprimé : fail est vide", async () => {
+    write.deleteMany.mockResolvedValue(["a", "b"])
+    expect(await ClientsServicesImpl.deleteMany({ ids: ["a", "b"] })).toEqual({
+      success: ["a", "b"],
+      fail: [],
+    })
+  })
+
+  test("aucun client trouvé : tout en fail, sans erreur", async () => {
+    write.deleteMany.mockResolvedValue([])
+    expect(await ClientsServicesImpl.deleteMany({ ids: ["a", "b"] })).toEqual({
+      success: [],
+      fail: [
+        { id: "a", reason: "Client introuvable." },
+        { id: "b", reason: "Client introuvable." },
+      ],
+    })
+  })
+
+  test("les deux listes gardent l'ordre de la demande, quel que soit l'ordre de la base", async () => {
+    write.deleteMany.mockResolvedValue(["c", "a"])
+    const result = await ClientsServicesImpl.deleteMany({
+      ids: ["a", "b", "c", "d"],
+    })
+    expect(result.success).toEqual(["a", "c"])
+    expect(result.fail.map(({ id }) => id)).toEqual(["b", "d"])
+  })
+
+  test("un identifiant en double n'est transmis qu'une fois", async () => {
+    write.deleteMany.mockResolvedValue(["a"])
+    expect(await ClientsServicesImpl.deleteMany({ ids: ["a", "a"] })).toEqual({
+      success: ["a"],
+      fail: [],
+    })
+    expect(write.deleteMany).toHaveBeenCalledWith(["a"])
+  })
+
+  test("ValidationError sur une sélection vide : aucune écriture", async () => {
+    await expect(
+      ClientsServicesImpl.deleteMany({ ids: [] })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(write.deleteMany).not.toHaveBeenCalled()
+  })
+})
+
+describe("declareDeathMany", () => {
+  test("pose l'état demandé sur les clients ; résultat client par client avec la raison des échecs", async () => {
+    write.setIsDeadMany.mockResolvedValue(["a", "b"])
+    expect(
+      await ClientsServicesImpl.declareDeathMany({
+        ids: ["a", "inconnu", "b"],
+        isDead: true,
+      })
+    ).toEqual({
+      success: ["a", "b"],
+      fail: [{ id: "inconnu", reason: "Client introuvable." }],
+    })
+    expect(write.setIsDeadMany).toHaveBeenCalledWith(
+      ["a", "inconnu", "b"],
+      true
+    )
+  })
+
+  test("`isDead: false` retire le décès", async () => {
+    write.setIsDeadMany.mockResolvedValue(["a"])
+    expect(
+      await ClientsServicesImpl.declareDeathMany({ ids: ["a"], isDead: false })
+    ).toEqual({ success: ["a"], fail: [] })
+    expect(write.setIsDeadMany).toHaveBeenCalledWith(["a"], false)
+  })
+
+  test("aucun client trouvé : tout en fail, sans erreur", async () => {
+    write.setIsDeadMany.mockResolvedValue([])
+    expect(
+      await ClientsServicesImpl.declareDeathMany({
+        ids: ["a", "b"],
+        isDead: true,
+      })
+    ).toEqual({
+      success: [],
+      fail: [
+        { id: "a", reason: "Client introuvable." },
+        { id: "b", reason: "Client introuvable." },
+      ],
+    })
+  })
+
+  test("les deux listes gardent l'ordre de la demande, quel que soit l'ordre de la base", async () => {
+    write.setIsDeadMany.mockResolvedValue(["c", "a"])
+    const result = await ClientsServicesImpl.declareDeathMany({
+      ids: ["a", "b", "c", "d"],
+      isDead: true,
+    })
+    expect(result.success).toEqual(["a", "c"])
+    expect(result.fail.map(({ id }) => id)).toEqual(["b", "d"])
+  })
+
+  test("un identifiant en double n'est transmis qu'une fois", async () => {
+    write.setIsDeadMany.mockResolvedValue(["a"])
+    await ClientsServicesImpl.declareDeathMany({
+      ids: ["a", "a"],
+      isDead: true,
+    })
+    expect(write.setIsDeadMany).toHaveBeenCalledWith(["a"], true)
+  })
+
+  test("ValidationError sur une sélection vide ou un état manquant : aucune écriture", async () => {
+    await expect(
+      ClientsServicesImpl.declareDeathMany({ ids: [], isDead: true })
+    ).rejects.toBeInstanceOf(ValidationError)
+    await expect(
+      ClientsServicesImpl.declareDeathMany({
+        ids: ["a"],
+      } as unknown as Parameters<
+        typeof ClientsServicesImpl.declareDeathMany
+      >[0])
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(write.setIsDeadMany).not.toHaveBeenCalled()
+  })
+})

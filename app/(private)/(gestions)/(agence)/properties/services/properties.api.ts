@@ -1,0 +1,127 @@
+import { PROPERTY } from "@/constants/property"
+import { readHttpError } from "@/core/http/http-errors"
+import { S3_STORAGE_PREFIXES } from "@/core/storage"
+import {
+  PropertySchema,
+  type CreatePropertyDto,
+} from "@/features/properties/dto/schema"
+import type { PropertyPhotoInput } from "@/features/property-photos/dto/schema"
+import { UploadPicturesResultSchema } from "@/features/uploads/dto/schema"
+import { userFacingMessage } from "@/lib/http-error-message"
+import { mapWithLimit } from "@/lib/map-with-limit"
+
+import { PropertiesMock, USE_PROPERTIES_MOCK } from "../mocks/properties.mock"
+import type { PhotoUploadOutcome, UpdatePropertyInput } from "../types/property"
+
+// Chaque fonction appelle l'API réelle. Dans les tests seulement (`USE_PROPERTIES_MOCK`), elle est
+// remplacée par des données fictives (`mocks/properties.mock.ts`). Les deux voies renvoient la même forme.
+//
+// Un bien se crée, se lit, se modifie et se supprime au singulier (`app/api/v1/(properties)`,
+// `convention-api.md` §4). La lecture de la collection viendra avec la liste.
+const ITEM_URL = "/api/v1/property"
+const JSON_HEADERS = { "Content-Type": "application/json" }
+// Les photos partent vers le stockage, une requête par photo : un refus ne touche que la sienne, et la
+// réponse dit à quelle photo elle répond sans avoir à les apparier.
+const UPLOAD_URL = `/api/v1/upload/pictures?prefix=${S3_STORAGE_PREFIXES.pictures}`
+// Combien de photos partent en même temps.
+const UPLOAD_CONCURRENCY = 3
+
+const itemUrl = (id: string) => `${ITEM_URL}/${encodeURIComponent(id)}`
+
+// `signal` annule la requête quand TanStack Query n'en a plus besoin.
+export const fetchPropertyApi = async (id: string, signal?: AbortSignal) => {
+  if (USE_PROPERTIES_MOCK) return PropertiesMock.get(id)
+  const response = await fetch(itemUrl(id), { signal })
+  if (!response.ok) throw await readHttpError(response)
+  return PropertySchema.parse(await response.json())
+}
+
+// L'API répond 201 avec le bien créé.
+export const createPropertyApi = async (input: CreatePropertyDto) => {
+  if (USE_PROPERTIES_MOCK) return PropertiesMock.create(input)
+  const response = await fetch(ITEM_URL, {
+    method: "POST",
+    headers: JSON_HEADERS,
+    body: JSON.stringify(input),
+  })
+  if (!response.ok) throw await readHttpError(response)
+  return PropertySchema.parse(await response.json())
+}
+
+// L'id est dans l'URL, le reste dans le corps : seuls les champs envoyés changent.
+export const updatePropertyApi = async ({
+  id,
+  ...input
+}: UpdatePropertyInput) => {
+  if (USE_PROPERTIES_MOCK) return PropertiesMock.update(id, input)
+  const response = await fetch(itemUrl(id), {
+    method: "PATCH",
+    headers: JSON_HEADERS,
+    body: JSON.stringify(input),
+  })
+  if (!response.ok) throw await readHttpError(response)
+  return PropertySchema.parse(await response.json())
+}
+
+// Suppression d'un bien : l'API répond 204, sans corps, ou 404 s'il n'existe pas (ou plus).
+export const removePropertyApi = async (id: string): Promise<void> => {
+  if (USE_PROPERTIES_MOCK) return PropertiesMock.remove(id)
+  const response = await fetch(itemUrl(id), { method: "DELETE" })
+  if (!response.ok) throw await readHttpError(response)
+}
+
+// Le fichier d'une photo du formulaire. Uppy ne garde pas les fichiers (`usePhotoIntake` ne retient qu'un
+// aperçu `blob:`) : le contenu se relit depuis l'aperçu, qui vit tant que la photo est dans la liste.
+async function toFile(photo: PropertyPhotoInput) {
+  if (!photo.url) throw new Error("Photo sans aperçu.")
+  const blob = await (await fetch(photo.url)).blob()
+  return new File([blob], photo.name ?? photo.id, { type: blob.type })
+}
+
+// Envoie une photo. Ne lève jamais : son échec est rendu comme une valeur, pour que les autres photos
+// partent quand même et que l'appelant sache lesquelles ont échoué. Un refus de l'API (4xx) dit sa
+// raison ; une panne serveur ou réseau reste générique (`userFacingMessage`). Le serveur a déjà créé la
+// ligne `medias` quand il répond « écrit » : `id` est celui du média.
+async function uploadPhoto(
+  photo: PropertyPhotoInput,
+  signal?: AbortSignal
+): Promise<PhotoUploadOutcome> {
+  const T = PROPERTY.photosUpload
+  let file: File
+  try {
+    file = await toFile(photo)
+  } catch {
+    return { ok: false, reason: T.unreadable }
+  }
+
+  try {
+    const form = new FormData()
+    form.append("file", file)
+    const response = await fetch(UPLOAD_URL, {
+      method: "POST",
+      body: form,
+      signal,
+    })
+    if (!response.ok) throw await readHttpError(response)
+    const { success, fail } = UploadPicturesResultSchema.parse(
+      await response.json()
+    )
+    const stored = success[0]
+    if (stored) return { ok: true, mediaId: stored.id }
+    return { ok: false, reason: fail[0]?.reason ?? T.unknown }
+  } catch (error) {
+    return { ok: false, reason: userFacingMessage(error) ?? T.unknown }
+  }
+}
+
+// Envoie les photos locales d'un nouveau bien, `UPLOAD_CONCURRENCY` à la fois, et rend le sort de chacune
+// dans l'ordre reçu. Ne lève pas : c'est à l'appelant de décider quoi faire des échecs.
+export const uploadPhotosApi = async (
+  photos: PropertyPhotoInput[],
+  signal?: AbortSignal
+): Promise<PhotoUploadOutcome[]> => {
+  if (USE_PROPERTIES_MOCK) return PropertiesMock.uploadPhotos(photos)
+  return mapWithLimit(photos, UPLOAD_CONCURRENCY, (photo) =>
+    uploadPhoto(photo, signal)
+  )
+}

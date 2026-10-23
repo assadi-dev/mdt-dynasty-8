@@ -1,14 +1,13 @@
-import { generateRandomString } from "better-auth/crypto"
-
 import { Conflict } from "@/core/http/http-errors"
 import { RolesServicesImpl } from "@/features/roles/services"
-import { joinFullName } from "@/lib/full-name"
+import { toFullName } from "@/lib/full-name"
 import {
   ForbiddenError,
   InvalidPasswordError,
   UnauthenticatedError,
   ValidationError,
 } from "@/lib/errors"
+import { generateTemporaryPassword } from "@/lib/temporary-password"
 
 import type { CurrentUser } from "./dto/schema"
 import { accountsValidator } from "./dto/validator"
@@ -17,21 +16,17 @@ import type { AuthSessionPayload } from "./entities/type"
 import { AccountsReadRepositoriesImpl } from "./repositories/read"
 import { AccountsWriteRepositoriesImpl } from "./repositories/write"
 
-function isBlockedFactory(user: AuthSessionPayload["user"], now = new Date()) {
+// Un compte archivé ou suspendu (table `employee_suspensions`) n'a plus d'accès, même avec une
+// session déjà ouverte : le hook de session ne refuse que la connexion.
+async function isBlocked(user: AuthSessionPayload["user"]) {
   if (user.archivedAt) return true
-  if (!user.banned) return false
-  return !(user.banExpires instanceof Date) || user.banExpires > now
-}
-
-// Mot de passe temporaire : 20 caractères alphanumériques, source cryptographique.
-function temporaryPasswordFactory() {
-  return generateRandomString(20, "a-z", "A-Z", "0-9")
+  return AccountsReadRepositoriesImpl.hasActiveSuspension(user.id)
 }
 
 // Session ouverte d'un compte actif, sinon UnauthenticatedError.
 async function requireActiveSession() {
   const session = await AccountsReadRepositoriesImpl.findCurrentSession()
-  if (!session || isBlockedFactory(session.user)) {
+  if (!session || (await isBlocked(session.user))) {
     throw new UnauthenticatedError()
   }
   return session
@@ -41,19 +36,22 @@ export const AccountsServicesImpl: AccountsServices = {
   async getCurrentUser() {
     const session = await AccountsReadRepositoriesImpl.findCurrentSession()
     if (!session) return null
-    // Défense en profondeur : la connexion est déjà refusée par le hook de session.
-    if (isBlockedFactory(session.user)) return null
-    const [role, employee] = await Promise.all([
+    // La connexion est déjà refusée par le hook de session ; ce contrôle coupe aussi les sessions
+    // ouvertes avant la suspension (leurs cookies restent valides, mais plus rien ne passe).
+    if (session.user.archivedAt) return null
+    const [role, employee, suspended] = await Promise.all([
       session.user.roleId
         ? RolesServicesImpl.getById(session.user.roleId)
         : null,
       AccountsReadRepositoriesImpl.findEmployeeByUserId(session.user.id),
+      AccountsReadRepositoriesImpl.hasActiveSuspension(session.user.id),
     ])
+    if (suspended) return null
     const currentUser: CurrentUser = {
       id: session.user.id,
       // Le nom de la fiche employé fait foi ; `user.name` en est le miroir (synchronisé à
       // chaque modification) et ne sert qu'à défaut de fiche.
-      name: employee ? joinFullName(employee) : session.user.name,
+      name: employee ? toFullName(employee) : session.user.name,
       email: session.user.email,
       role,
     }
@@ -88,13 +86,13 @@ export const AccountsServicesImpl: AccountsServices = {
     }
     const temporaryPassword = result.data.password
       ? null
-      : temporaryPasswordFactory()
+      : generateTemporaryPassword()
     // Le compte et sa fiche employé se créent ensemble. `user.name` reprend le format
     // « prénom nom » de la fiche ; les champs facultatifs vides ne s'écrivent pas (null).
     const { employee } = result.data
     await AccountsWriteRepositoriesImpl.createWithPassword(
       {
-        name: joinFullName(employee),
+        name: toFullName(employee),
         email: result.data.email,
         roleId: admin.id,
       },
@@ -175,7 +173,7 @@ export const AccountsServicesImpl: AccountsServices = {
     const currentUser = await AccountsServicesImpl.requireUser()
     await AccountsWriteRepositoriesImpl.updateName(
       currentUser.id,
-      joinFullName(person)
+      toFullName(person)
     )
   },
 }

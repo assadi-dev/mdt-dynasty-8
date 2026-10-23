@@ -23,12 +23,14 @@ const MAX = new Date(1999, 11, 31)
 function Harness({
   defaultValue = "",
   clearable = false,
+  disabled = false,
   minDate = MIN,
   maxDate = MAX,
   onValid = vi.fn(),
 }: {
   defaultValue?: string
   clearable?: boolean
+  disabled?: boolean
   minDate?: Date
   maxDate?: Date
   onValid?: (values: Values) => void
@@ -47,6 +49,7 @@ function Harness({
         maxDate={maxDate}
         defaultMonth={new Date(1994, 3, 1)}
         clearable={clearable}
+        disabled={disabled}
         labelClassName="classe-label"
         triggerClassName="classe-bouton"
       />
@@ -218,4 +221,12 @@ test("une date obligatoire manquante : l'erreur est liée au bouton, puis dispar
   fireEvent.click(day("vendredi 15 avril 1994"))
   fireEvent.click(screen.getByRole("button", { name: "Envoyer" }))
   await waitFor(() => expect(onValid).toHaveBeenCalledTimes(1))
+})
+
+test("désactivé : le bouton ne s'ouvre pas et garde sa valeur affichée", () => {
+  render(<Harness defaultValue="1994-04-12" disabled />)
+  expect(trigger()).toBeDisabled()
+  expect(trigger()).toHaveTextContent("12 avril 1994")
+  fireEvent.click(screen.getByText("Date de naissance"))
+  expect(screen.queryByRole("grid")).not.toBeInTheDocument()
 })

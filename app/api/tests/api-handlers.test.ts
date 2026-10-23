@@ -10,7 +10,7 @@ import {
   ValidationError,
 } from "@/lib/errors"
 
-import { handleApiError } from "../api-handlers"
+import { handleApiError, readJsonBody, readSearchParams } from "../api-handlers"
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {})
@@ -40,5 +40,39 @@ describe("handleApiError", () => {
   test("erreur inconnue → 500", async () => {
     const response = await handleApiError(new Error("boom"))
     expect(response.status).toBe(500)
+  })
+})
+
+describe("readJsonBody", () => {
+  const post = (body: string) =>
+    new Request("http://localhost/api", { method: "POST", body })
+
+  test("renvoie l'objet JSON du corps", async () => {
+    expect(await readJsonBody(post('{"a":1}'))).toEqual({ a: 1 })
+  })
+
+  test.each([["pas du json"], ["[1,2]"], ["null"], ["12"], [""]])(
+    "corps %j → BadRequest (400)",
+    async (body) => {
+      await expect(readJsonBody(post(body))).rejects.toMatchObject({
+        code: 400,
+      })
+    }
+  )
+})
+
+describe("readSearchParams", () => {
+  test("renvoie la query string en objet de texte", () => {
+    const request = new Request(
+      "http://localhost/api?page=2&search=jean%20dupont"
+    )
+    expect(readSearchParams(request)).toEqual({
+      page: "2",
+      search: "jean dupont",
+    })
+  })
+
+  test("sans query string : objet vide", () => {
+    expect(readSearchParams(new Request("http://localhost/api"))).toEqual({})
   })
 })

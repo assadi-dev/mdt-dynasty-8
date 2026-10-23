@@ -39,6 +39,9 @@ pnpm-debug.log*
 # docker volumes (compose.yml)
 /docker/data/
 
+# fichiers reçus en attente d'être envoyés sur S3 (features/uploads)
+/chunk/
+
 # vercel
 .vercel
 
@@ -49,4 +52,4 @@ next-env.d.ts
 # Claude Code — permissions locales (chemins du poste utilisateur), jamais poussées
 .claude/settings.local.json
 node_modules
-.DS_Store
+storage/chunks/*

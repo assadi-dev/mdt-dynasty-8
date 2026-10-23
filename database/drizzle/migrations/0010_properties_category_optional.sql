@@ -1,0 +1,1 @@
+ALTER TABLE "properties" ALTER COLUMN "category_id" DROP NOT NULL;

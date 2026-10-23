@@ -3,6 +3,7 @@ import { headers } from "next/headers"
 
 import { db } from "@/db"
 import { account, employees, roles, user } from "@/db/schemas"
+import { hasActiveSuspension } from "@/db/utils/suspensions"
 import { auth } from "@/lib/auth"
 import { isAPIError } from "better-auth/api"
 
@@ -30,6 +31,12 @@ export const AccountsReadRepositoriesImpl: IAccountsReadRepository = {
       .where(and(eq(employees.userId, userId), isNull(employees.deletedAt)))
       .limit(1)
     return row ?? null
+  },
+
+  // Même lecture que le hook de session de `lib/auth.ts` : une seule définition de « suspendu »
+  // (`database/drizzle/utils/suspensions.ts`).
+  async hasActiveSuspension(userId) {
+    return hasActiveSuspension(userId)
   },
 
   async countByRoleId(roleId) {

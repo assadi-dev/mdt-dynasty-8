@@ -30,6 +30,12 @@ Le préfixe des objets reprend le nom du dossier : `features/roles/` →
 l'adapter Better Auth a besoin du client `db`. Les features n'appellent jamais `auth.api`
 ni `auth.$context` ailleurs que dans leurs repositories.
 
+**Seconde exception (décidée le 21/10/2026)** : `features/employees/services.ts` appelle
+`auth.$context` lui-même (créer, supprimer, renommer, changer le rôle et le mot de passe du compte
+d'un employé), car c'est le service qui orchestre la fiche et son compte. Les repositories
+d'`employees` n'écrivent que la fiche. N'étendre cette exception à une autre feature qu'avec la même
+décision explicite (cf. `decisions/employes.md`).
+
 - Import depuis l'app : **uniquement** `@/features/<feature>/services` (et les types/DTO
   exportés par `dto/schema.ts` si l'UI en a besoin pour typer un formulaire).
 - Un fichier de `features/` n'importe jamais `react`, `next/navigation` ni un composant.
@@ -198,10 +204,17 @@ directement si elles ne sont pas exportées).
 
 ---
 
-## 6. Carte des features de Dynasty 8 (16/10/2026)
+## 6. Carte des features de Dynasty 8 (19/10/2026)
 
 Implémentées : `roles/` et `accounts/` (socle auth + RBAC), `employees/` (fiche : « Mon
-profil » seulement, pas encore les pages Employés). `audit/` n'a pour l'instant que ses
+profil », et la gestion côté service : créer avec son compte, modifier, supprimer, mot de passe,
+photo, grade, suspension (table `employee_suspensions`), liste ; routes et page Employés partielles), `paginations/`
+(brique transverse des listes, cf. `decisions/pagination.md`), `clients/` (CRUD complet et suppression
+multiple côté service, pas encore de page), `property-types/` et `property-categories/` (CRUD
+complet, routes API, seed des types ; pas encore de page), `transaction-types/` (idem, avec
+seed), `properties/` (CRUD, liste paginée filtrée, suppression multiple, routes API ; le formulaire
+reste sur le mock) et `property-photos/` (photos d'un bien : ordre (la première est la couverture), retrait, restauration
+sous 30 jours ; routes API) et `storage/` (service S3 transverse : écrire, retirer, signer, vider, supprimer le bucket ; pas de route, pas de ressource RBAC) et `uploads/` (réception des fichiers d'Uppy : `POST /api/v1/upload` les écrit sur le disque, dans `chunk/`, et rend leur clé ; pas encore sur S3). `medias/` (métadonnées des fichiers de la table `medias` : `create`, `getById`, `getByKey`, `delete`, `deleteMany`, `deleteByKey`, `deleteManyByKeys` ; transverse, pas de route). `audit/` n'a pour l'instant que ses
 `mocks/` : ni table ni repositories, `services.ts` appelle le mock. Liste cible, alignée sur les
 pages du back-office et sur les ressources RBAC — à créer au fil des besoins, pas en avance
 (pas de dossier vide). Chaque nouvelle feature ajoute ses actions au catalogue
@@ -211,8 +224,13 @@ pages du back-office et sur les ressources RBAC — à créer au fil des besoins
 |---|---|---|
 | `accounts/` | `account` | comptes de connexion, blocage, mot de passe temporaire, utilisateur courant |
 | `roles/` | `role` | rôles hiérarchisés (rang), catalogue `resource:action` défini dans le code, vérification de permission |
-| `employees/` | `employee` | fiche RH (identité, secteurs, IBAN, photo), lien 0..1 vers un compte |
+| `employees/` | `employee` | fiche RH (identité, secteurs, IBAN, photo) et son compte de connexion, créé et supprimé avec elle (Better Auth appelé par le service) ; `team` rend le trombinoscope (session seule, projection sans IBAN ni donnée RH, tri par rang) |
+| `paginations/` | — | recherche, tri, filtres et page d'une liste : `createCollectionQuerySchema` (DTO de liste), `toClauses` (clauses SQL) ; pur, sans permission ni accès à la base ; appelé par les repositories de lecture |
 | `properties/` | `property` | biens immobiliers (catalogue public + gestion BO) |
+| `property-photos/` | `property` (pas de ressource propre) | photos d'un bien : liaison ordonnée vers `medias` (la première est la couverture), retrait doux restaurable 30 jours ; appelée par `properties/` |
+| `property-types/` | `property-type` | types de biens (nom, position, visibilité), seedés depuis la V1 |
+| `property-categories/` | `property-category` | catégories de biens (nom) |
+| `transaction-types/` | `transaction-type` | types de transaction (nom, valeur décimale), seedés depuis la V1 |
 | `featured-properties/` | `featured-property` | les 5 biens d'exception et leur ordre |
 | `gallery/` | `gallery` | catégories (max 5) × biens (max 10) |
 | `sale-locations/` | `sale-location` | locations et ventes |
@@ -220,11 +238,69 @@ pages du back-office et sur les ressources RBAC — à créer au fil des besoins
 | `availability/` | `availability` | disponibilités |
 | `dashboard/` | `dashboard` | KPIs et stats (perso, ou équipe avec `dashboard:read-team-stats`) |
 | `audit/` | — | journal d'audit des actions sensibles |
-| `storage/` | — | uploads S3 : URLs pré-signées, clés d'objet, lignes de la table `medias` ; utilisé par les autres features via `StorageServices` |
+| `storage/` | — | stockage S3 : `put`, `putMany` (un tableau de fichiers, résultat `{ success, fail }`), `remove`, `removeMany` (un tableau de clés, résultat `{ success, fail }`), `exists` / `existsMany` (l'objet existe-t-il ? résultat `{ found, missing }`), `presign`, `clear` (vider le bucket), `delete` (le bucket) ; lignes de la table `medias` à venir ; utilisé par les autres features via `StorageServices`, qui ne vérifie aucune permission (c'est l'appelant qui contrôle les droits) |
+| `medias/` | — | métadonnées des fichiers (table `medias`) : `create` (le fichier est déjà sur S3 ; `key` unique à vie, `Conflict` sinon), `getById`, `getByKey`, `delete`, `deleteMany` et leurs variantes par clé `deleteByKey` / `deleteManyByKeys` (suppression douce de la ligne seulement : le fichier S3 est retiré par l'appelant, via `storage/`) ; `deleteWithFileByKey` / `deleteManyWithFilesByKeys` vérifient que le fichier existe dans le stockage, le retirent, puis suppriment la ligne ; transverse comme `storage/` : exige une session (`requireUser`), aucune permission (c'est la feature appelante qui contrôle les droits) ; ne porte pas l'adresse du fichier, qui se demande à `storage/` |
+| `uploads/` | — | réception des fichiers envoyés par le navigateur : écrit `{timestamp}/{timestamp}.{ext}` dans le dossier d'attente (`UPLOAD_CHUNK_DIR`, `chunk/`) et rend la clé de stockage `{prefix}/{timestamp}.{ext}` (`prefix` : une valeur de `S3_STORAGE_PREFIXES`, `core/storage.ts`, donnée en paramètre) ; exige une session, pas de permission (c'est le rattachement du fichier à une entité qui contrôle les droits) ; l'envoi sur S3 par `StorageServices.put` et la ligne `medias` viendront ensuite |
 | `accounting/`, `supplies/`, `impound/` | à confirmer | périmètre et actions encore à définir |
 
-- `audit/` et `storage/` sont transverses : les autres features les appellent via leurs
+- `audit/`, `storage/` et `medias/` sont transverses : les autres features les appellent via leurs
   services, jamais via leurs repositories.
 - Une feature volumineuse (ex. `dashboard/`) peut se découper en sous-domaines qui
   répètent la structure à leur niveau, **uniquement** si chaque sous-domaine a son propre
   contrat read/write.
+
+---
+
+## 7. Listes paginées
+
+Une feature dont l'UI affiche une liste expose `collections(query?)`, qui renvoie
+`Paginated<T>` (`core/params.ts`). Le contrat côté HTTP est dans `convention-api.md` §5.
+
+- **DTO de liste** (`dto/schema.ts`) : `paginationSchema.extend({ search, <filtres>, orderBy })`.
+  `orderBy` est un `z.enum` d'une liste de colonnes déclarée dans la feature
+  (`CLIENT_SORT_FIELDS`) : jamais un nom de colonne libre. Les paramètres numériques et
+  booléens utilisent `integerParam` / `booleanParam` (valeur typée **ou** texte de query string).
+  Le type d'entrée `<Feature>ListDto` (`z.input`) est ce que l'appelant fournit ; le type validé
+  (`ListClientsQuery`) est ce que les repositories reçoivent.
+- **Repository de lecture** : `findPage(query)` renvoie `{ rows, total }`. Le `total` se calcule
+  avec le **même `where`** que la page ; la requête de page et celle du total partent en
+  parallèle. Les colonnes de tri viennent d'un `Record` indexé par la liste de colonnes
+  (`satisfies Record<…, AnyColumn>`), et le tri ajoute **toujours `id` en départage** : sans lui,
+  une ligne peut passer d'une page à l'autre.
+- **Recherche** : chaque mot de `search` doit se retrouver dans l'un des champs cherchés (AND
+  entre les mots, OR entre les champs), sans tenir compte de la casse ni de l'ordre. Les jokers
+  `%` `_` `\` saisis sont échappés.
+- **Service** : valide, vérifie la permission `resource:read`, appelle `findPage`, puis
+  `toPaginated(items, total, query)`.
+- **Réponse validée côté front** : la feature exporte `<Feature>CollectionSchema =
+  paginatedSchema(<Entité>Schema)`, que `services/<ressources>.api.ts` de la page réutilise.
+
+---
+
+## 8. Actions sur plusieurs éléments
+
+Une action multiple (`deleteMany`, `blockMany`…) valide une liste d'ids (1 à N, doublons
+retirés par le schéma), vérifie la permission **une fois**, puis rend compte élément par
+élément (`convention-api.md` §4.1) :
+
+```ts
+type ManyResult = { success: string[]; fail: { id: string; reason: string }[] }
+```
+
+- Le repository fait **une seule requête** et renvoie les ids réellement traités
+  (`returning`) ; le service en déduit `fail` : tout id demandé qui n'y figure pas. Les deux
+  listes gardent l'ordre de la demande (fonction « factory » privée du service).
+- `reason` est un message pour l'utilisateur. Un id absent des ids traités n'existe pas ou l'est
+  déjà (« Client introuvable. ») ; une règle métier qui refuse un élément (« client lié à une
+  vente ») ajoute sa propre raison au même endroit, sans changer la forme de la réponse.
+- Ne lève que pour une demande invalide (`ValidationError`) ou refusée (`ForbiddenError`) : un
+  échec sur un élément n'annule pas les autres.
+- **Exception : une action qui n'est pas une seule requête SQL** (`employees/` : supprimer appelle
+  Better Auth, applique la règle de rang et celle du « dernier Admin »). Le service garde la même
+  forme de réponse mais traite les ids **un par un, dans l'ordre**, avec la logique de l'action
+  unique (`deleteEmployee`, partagée avec `delete`) : une erreur de règle (`NotFound`, `Conflict`,
+  `Forbidden`) devient la `reason` de l'id, une panne une raison générique (l'erreur est
+  journalisée, rien de technique n'est montré).
+- L'action sur **un seul** élément reste séparée (`delete(id)` : `Promise<void>`, lève
+  `NotFound`).
+

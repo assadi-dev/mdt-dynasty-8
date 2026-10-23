@@ -4,10 +4,12 @@ En place (journal d'activité simulé) · 17/10/2026 · `app/(private)/profil/`,
 
 ## Décision
 
-- Page `/profil` en quatre onglets (`?onglet=informations|securite|activites|preferences`, état
+- Page `/profil` en quatre onglets (`?view=informations|securite|activites|preferences`, état
   d'URL via nuqs) : Informations personnelles, Sécurité, Mes activités, Préférences. Colonne
   de gauche commune (identité, coordonnées, déconnexion). Maquette :
   `maquette/decisions/bo-mon-profil.md` (l'onglet Préférences n'y figure pas).
+  Le paramètre s'appelait `onglet` : renommé `view` le 18/10/2026, comme sur la fiche client (les
+  anciens liens `?onglet=…` ouvrent l'onglet par défaut).
 - **Onglet Préférences** (trois cartes) :
   - **Apparence** : sélecteur de thème Système / Clair / Sombre, géré par `next-themes`
     (`useTheme`) et gardé **dans le navigateur** : un choix par appareil, rien en base.

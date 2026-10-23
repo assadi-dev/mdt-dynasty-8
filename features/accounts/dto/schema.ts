@@ -3,14 +3,12 @@ import { z } from "zod"
 // Import d'un DTO d'une autre feature (zod seul, aucun code serveur) : le premier Admin
 // saisit en même temps sa fiche employé.
 import { newEmployeeSchema } from "@/features/employees/dto/schema"
+import { EMAIL_INVALID_MESSAGE } from "@/lib/email-policy"
 import { RoleSchema } from "@/features/roles/dto/schema"
 import {
   MIN_PASSWORD_LENGTH,
   PASSWORD_TOO_SHORT_MESSAGE,
 } from "@/lib/password-policy"
-
-// Un email libre : seul le format est validé, aucune contrainte de domaine.
-export const EMAIL_INVALID_MESSAGE = "Adresse email invalide."
 
 export const CurrentUserSchema = z.object({
   id: z.string(),

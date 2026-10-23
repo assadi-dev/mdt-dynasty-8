@@ -1,7 +1,8 @@
 "use client"
 
-import { Loader2Icon, LockIcon, UserRoundIcon } from "lucide-react"
+import { LockIcon, UserRoundIcon } from "lucide-react"
 
+import LoaderSpinner from "@/components/shared/Icons/LoaderSpinner"
 import { DatePickerField } from "@/components/shared/Inputs/date-picker-field"
 import { InputField } from "@/components/shared/Inputs/input-field"
 import {
@@ -128,7 +129,7 @@ export function PersonalInfoForm({
               disabled={!isDirty || isSubmitting}
               className="h-10 flex-1 rounded-md px-5 font-semibold sm:flex-none"
             >
-              {isSubmitting && <Loader2Icon className="animate-spin" />}
+              {isSubmitting && <LoaderSpinner />}
               {isSubmitting ? "Enregistrement…" : "Enregistrer"}
             </Button>
           </div>

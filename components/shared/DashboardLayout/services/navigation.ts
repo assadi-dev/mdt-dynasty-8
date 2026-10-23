@@ -14,6 +14,7 @@ import type {
   NavItem,
   NavLink,
   NavSection,
+  PageHeader,
   Permission,
 } from "../types/navigation"
 import { APP_PAGES } from "@/core/page-and-routes"
@@ -151,10 +152,10 @@ export function findActiveGroup(sections: NavSection[], pathname: string) {
   return group?.label ?? null
 }
 
-// Fil d'Ariane de la page courante, du haut niveau à la page. Un groupe de menu précède
-// ses pages (il n'a pas de lien : il n'a pas de page), une page de premier niveau
-// (Trombinoscope…) est rattachée au Tableau de bord, comme dans la maquette.
-export function getBreadcrumb(pathname: string): BreadcrumbItem[] {
+// Fil d'Ariane de la route seule, du haut niveau à la page. Un groupe de menu précède ses pages
+// (il n'a pas de lien : il n'a pas de page), une page de premier niveau (Trombinoscope…) est
+// rattachée au Tableau de bord, comme dans la maquette.
+function routeBreadcrumb(pathname: string): BreadcrumbItem[] {
   if (isActiveHref(pathname, PROFILE_LINK.href)) {
     return [{ label: PROFILE_GROUP_LABEL }, { label: PROFILE_LINK.label }]
   }
@@ -179,9 +180,29 @@ export function getBreadcrumb(pathname: string): BreadcrumbItem[] {
   return [{ label: DEFAULT_TITLE }]
 }
 
-// Le titre de la page est le dernier niveau du fil d'Ariane.
-export function getPageTitle(pathname: string) {
-  return getBreadcrumb(pathname).at(-1)?.label ?? DEFAULT_TITLE
+// Fil d'Ariane de la page courante. Avec un `header` (le titre vient d'une donnée chargée), la
+// page de la route devient le niveau parent, cliquable si `parentHref` est fourni, et le titre
+// du `header` est le niveau courant : « Agence Immobilière › Clients › Malick Drake ».
+export function getBreadcrumb(
+  pathname: string,
+  header?: PageHeader | null
+): BreadcrumbItem[] {
+  const trail = routeBreadcrumb(pathname)
+  if (!header) return trail
+  const parent = trail.at(-1)
+  if (!parent) return [{ label: header.title }]
+  return [
+    ...trail.slice(0, -1),
+    { label: parent.label, href: header.parentHref ?? parent.href },
+    { label: header.title },
+  ]
+}
+
+// Le titre de la page : celui du `header` s'il y en a un, sinon le dernier niveau du fil d'Ariane.
+export function getPageTitle(pathname: string, header?: PageHeader | null) {
+  return (
+    header?.title ?? routeBreadcrumb(pathname).at(-1)?.label ?? DEFAULT_TITLE
+  )
 }
 
 export function persistSidebarState(open: boolean) {

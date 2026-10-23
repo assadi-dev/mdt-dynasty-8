@@ -47,20 +47,32 @@ export const APP_PAGES = {
   }),
   availability: {
     label: "Disponibilités",
-    path: "/dashboard/availability",
+    path: "/availability",
     description: "Disponibilités",
     icon: CalendarDays,
   },
 
   trombinoscope: {
     label: "Trombinoscope",
-    path: "/dashboard/trombinoscope",
-    description: "Trombinoscope",
+    path: "/trombinoscope",
+    description: "L'équipe de l'agence en un coup d'œil",
     icon: Users,
   },
+  propertiesEditor: {
+    label: "Éditeur de bien",
+    path: "/properties/editor",
+    description: "Éditeur de bien",
+    icon: Home,
+  },
+  propertyEditor: (id: string) => ({
+    path: `/properties/editor/${id}`,
+    label: "Modifier le bien",
+    description: "Modifier un bien de l'agence",
+    icon: Home,
+  }),
   properties: {
     label: "Biens",
-    path: "/dashboard/properties",
+    path: "/properties",
     description: "Biens",
     icon: Home,
   },
@@ -76,32 +88,32 @@ export const APP_PAGES = {
   },
   saleLocations: {
     label: "Locations - Ventes",
-    path: "/dashboard/locations-ventes",
+    path: "/sales-locations",
     description: "Locations - Ventes",
   },
   employees: {
     label: "Employés",
-    path: "/dashboard/employes",
+    path: "/employes",
     description: "Employés",
   },
   accounting: {
     label: "Comptabilité",
-    path: "/dashboard/comptabilite",
+    path: "/comptabilite",
     description: "Comptabilité",
   },
   accounts: {
     label: "Comptes",
-    path: "/dashboard/comptes",
+    path: "/admin/comptes",
     description: "Comptes",
   },
   roles: {
     label: "Rôles",
-    path: "/dashboard/roles",
+    path: "/admin/roles",
     description: "Rôles",
   },
   audit: {
     label: "Journal d'audit",
-    path: "/dashboard/journal-audit",
+    path: "/admin/journal-audit",
     description: "Journal d'audit",
   },
   profile: {

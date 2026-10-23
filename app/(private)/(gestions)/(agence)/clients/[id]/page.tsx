@@ -1,25 +1,34 @@
-import { generateTitleMetadata, PageProps } from "@/lib/page-metadata"
-import { Metadata } from "next"
+import type { Metadata } from "next"
 
-type ClientProfilePageProps = PageProps<{ id: string }>
+import { APP_PAGES } from "@/core/page-and-routes"
+import { generateTitleMetadata, type PageProps } from "@/lib/page-metadata"
 
+import { getClientAbilities } from "../services/clients.abilities"
+import { ClientDetailPageClient } from "./components/client-detail-page-client"
+
+// Le nom du client est un titre de page, pas de l'onglet du navigateur : l'onglet dit « Fiche
+// client ». Le titre et le fil d'Ariane de la topbar, eux, portent le nom (`usePageHeader`).
 export async function generateMetadata({
   params,
-}: ClientProfilePageProps): Promise<Metadata> {
+}: PageProps<{ id: string }>): Promise<Metadata> {
   const { id } = await params
-  return generateTitleMetadata({ title: `Profil de ${id}` })
+  return generateTitleMetadata({ title: APP_PAGES.client(id).label })
 }
 
-export default async function ClientProfilePage({
+// La fiche d'un client (maquette « BO Client Détail V4 - Bento »). Les données se chargent côté
+// navigateur (routes API + TanStack Query) : la page ne calcule que ce que l'utilisateur peut
+// faire, pour masquer « Modifier » et « Supprimer » s'ils sont refusés.
+export default async function ClientDetailPage({
   params,
-}: ClientProfilePageProps) {
+}: PageProps<{ id: string }>) {
   const { id } = await params
-
-  const clientName = id
+  const { canUpdate, canDelete } = await getClientAbilities()
 
   return (
-    <div>
-      <h1>{clientName}</h1>
-    </div>
+    <ClientDetailPageClient
+      id={id}
+      canUpdate={canUpdate}
+      canDelete={canDelete}
+    />
   )
 }

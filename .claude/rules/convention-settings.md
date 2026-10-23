@@ -23,3 +23,11 @@ Règles :
 3. `.claude/settings.local.json` doit rester listé dans le `.gitignore` du projet. Ne jamais
    le retirer ni forcer son ajout (`git add -f`).
 4. En cas de doute sur une permission, la mettre dans `settings.local.json`.
+
+## Contrôle automatique
+
+`core/tests/settings.test.ts` échoue si `.claude/settings.json` contient une règle ou un dossier qui
+porte un chemin du poste (règles 1 et 2), ou si `.claude/settings.local.json` n'est plus dans
+`.gitignore` (règle 3). Pendant une session, Claude Code peut y ajouter les autorisations accordées
+(« ne plus demander ») : lancer `pnpm test` avant de commiter, et déplacer dans `settings.local.json`
+les règles que le test signale (c'est ainsi que `92e8a7a` a dû nettoyer le fichier après coup).

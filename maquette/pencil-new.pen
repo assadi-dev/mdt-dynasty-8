@@ -90008,7 +90008,7 @@
                                           "id": "cjkxf",
                                           "name": "Phone",
                                           "fill": "$lux-ink",
-                                          "content": "Appeler 555-1979",
+                                          "content": "555-1979",
                                           "fontFamily": "$font-bo",
                                           "fontSize": 12.5,
                                           "fontWeight": "600",

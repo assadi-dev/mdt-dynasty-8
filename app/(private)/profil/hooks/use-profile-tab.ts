@@ -8,7 +8,7 @@ import {
   PROFILE_TABS,
 } from "../types/profile"
 
-// Onglet actif dans l'URL (`?onglet=securite`) : le lien se partage et « précédent »
+// Onglet actif dans l'URL (`?view=securite`) : le lien se partage et « précédent »
 // revient à l'onglet d'avant. L'onglet par défaut n'écrit rien dans l'URL.
 export function useProfileTab() {
   return useQueryState(
