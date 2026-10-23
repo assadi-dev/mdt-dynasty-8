@@ -21,7 +21,10 @@ import {
 vi.mock("@/lib/toaster", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
 }))
-vi.mock("../services/properties.api", () => ({
+// Mock partiel : les appels du formulaire sont simulés, les autres restent ceux du module (un nouvel appel API
+// n'oblige pas à retoucher cette liste).
+vi.mock("../services/properties.api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../services/properties.api")>()),
   createPropertyApi: vi.fn(),
   updatePropertyApi: vi.fn(),
   removePropertyApi: vi.fn(),

@@ -13,7 +13,7 @@ import { APP_PAGES } from "@/core/page-and-routes"
 import { useModalController } from "@/hooks/use-modal-controller"
 
 import { PropertyForm } from "../../components/form/property-form"
-import { DeletePropertyModal } from "../../components/modal/delete-property-modal"
+import { DeletePropertiesModal } from "../../components/modal/delete-properties-modal"
 import { useFetchProperty } from "../../hooks/use-fetch-property"
 import { toStepSubtitle } from "../../services/properties.utils"
 import {
@@ -95,8 +95,8 @@ function EditProperty({ id, canDelete }: { id: string; canDelete: boolean }) {
   const openDelete = () =>
     modal.open({
       components: (
-        <DeletePropertyModal
-          property={property}
+        <DeletePropertiesModal
+          properties={[property]}
           onDeleted={() => {
             setRemoved(true)
             goToList()

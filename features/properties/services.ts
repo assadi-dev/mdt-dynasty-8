@@ -11,7 +11,7 @@ import { PropertyTypesServicesImpl } from "@/features/property-types/services"
 import { ValidationError } from "@/lib/errors"
 
 import type {
-  DeleteManyPropertiesResult,
+  ManyPropertiesResult,
   Property,
   PropertyData,
   PropertyDataDto,
@@ -105,18 +105,18 @@ function rowFactory(data: PropertyData): PropertiesSqlData {
   }
 }
 
-// Un id absent des biens traités n'existe pas ou est supprimé : c'est le seul échec possible pour
-// l'instant (une règle comme « bien lié à une vente » ajoutera ses raisons ici). Les deux listes
-// gardent l'ordre de la demande.
-function deleteManyResultFactory(
+// Un id absent des biens traités n'existe pas ou est supprimé ; une règle (un bien sans photo ne se met pas
+// en ligne) ajoute sa propre raison dans `reasons`. Les deux listes gardent l'ordre de la demande.
+function manyResultFactory(
   ids: string[],
-  deleted: Set<string>
-): DeleteManyPropertiesResult {
+  processed: Set<string>,
+  reasons: Map<string, string> = new Map()
+): ManyPropertiesResult {
   return {
-    success: ids.filter((id) => deleted.has(id)),
+    success: ids.filter((id) => processed.has(id)),
     fail: ids
-      .filter((id) => !deleted.has(id))
-      .map((id) => ({ id, reason: PROPERTY_NOT_FOUND })),
+      .filter((id) => !processed.has(id))
+      .map((id) => ({ id, reason: reasons.get(id) ?? PROPERTY_NOT_FOUND })),
   }
 }
 
@@ -251,6 +251,59 @@ export const PropertiesServicesImpl: PropertiesServices = {
     const deleted = new Set(
       await PropertiesWriteRepositoriesImpl.deleteMany(ids)
     )
-    return deleteManyResultFactory(ids, deleted)
+    return manyResultFactory(ids, deleted)
+  },
+
+  async setAvailableMany(dto) {
+    await AccountsServicesImpl.requirePermission("property:update")
+    const { ids, isAvailable } = unwrap(
+      propertiesValidator.validateSetAvailableMany(dto)
+    )
+    const updated = new Set(
+      await PropertiesWriteRepositoriesImpl.updateManyFlags(ids, {
+        isAvailable,
+      })
+    )
+    return manyResultFactory(ids, updated)
+  },
+
+  async setOnlineMany(dto) {
+    await AccountsServicesImpl.requirePermission("property:update")
+    const { ids, isOnline } = unwrap(
+      propertiesValidator.validateSetOnlineMany(dto)
+    )
+    if (!isOnline) {
+      const updated = new Set(
+        await PropertiesWriteRepositoriesImpl.updateManyFlags(ids, {
+          isOnline: false,
+        })
+      )
+      return manyResultFactory(ids, updated)
+    }
+
+    // Un bien en ligne a toujours une photo (sa première est sa couverture) : un bien hors ligne sans photo
+    // est refusé, les autres passent. Un bien déjà en ligne reste un succès, photo ou non (rien ne change).
+    const photos = await PropertyPhotosServicesImpl.listMany(ids)
+    const withoutPhoto = ids.filter((id) => (photos[id]?.length ?? 0) === 0)
+    const existing = new Map(
+      (withoutPhoto.length > 0
+        ? await PropertiesReadRepositoriesImpl.findByIds(withoutPhoto)
+        : []
+      ).map((row) => [row.id, row])
+    )
+    const refused = new Set(
+      withoutPhoto.filter((id) => existing.get(id)?.isOnline === false)
+    )
+    const updated = new Set(
+      await PropertiesWriteRepositoriesImpl.updateManyFlags(
+        ids.filter((id) => !refused.has(id)),
+        { isOnline: true }
+      )
+    )
+    return manyResultFactory(
+      ids,
+      updated,
+      new Map([...refused].map((id) => [id, NO_PHOTO_TO_GO_ONLINE]))
+    )
   },
 }

@@ -187,6 +187,10 @@ describe("seedDefaults", () => {
       "dashboard:read",
       "client:read",
       "property:read",
+      "link:read",
+      "link:create",
+      "link:update",
+      "link:delete",
     ])
   })
 

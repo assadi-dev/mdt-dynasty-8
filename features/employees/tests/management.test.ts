@@ -187,6 +187,7 @@ function actAs(role: Role | null, id = "actor-id") {
     id,
     name: "Acteur Test",
     email: "acteur@dynasty8.us",
+    employeeId: "actor-employee-id",
     role,
   })
 }
@@ -547,6 +548,7 @@ describe("team (trombinoscope)", () => {
       id: "actor-id",
       name: "Acteur Test",
       email: "acteur@dynasty8.us",
+      employeeId: "actor-employee-id",
       role: employe,
     })
     storage.presign.mockResolvedValue({

@@ -93,6 +93,44 @@ describe("validateDeleteMany", () => {
   })
 })
 
+describe.each([
+  ["validateSetAvailableMany", "isAvailable"],
+  ["validateSetOnlineMany", "isOnline"],
+] as const)("%s", (method, field) => {
+  const validate = (data: unknown) => propertiesValidator[method](data)
+
+  test("accepte des ids et un booléen ; un identifiant coché deux fois ne compte qu'une fois", () => {
+    expect(validate({ ids: ["a", "b", "a"], [field]: true })).toMatchObject({
+      success: true,
+      data: { ids: ["a", "b"], [field]: true },
+    })
+    expect(validate({ ids: ["a"], [field]: false })).toMatchObject({
+      success: true,
+      data: { [field]: false },
+    })
+  })
+
+  test("refuse une sélection vide, trop grande ou un identifiant vide", () => {
+    expect(validate({ ids: [], [field]: true }).success).toBe(false)
+    expect(
+      validate({
+        ids: Array.from(
+          { length: DELETE_MANY_PROPERTIES_MAX + 1 },
+          (_, index) => `id-${index}`
+        ),
+        [field]: true,
+      }).success
+    ).toBe(false)
+    expect(validate({ ids: ["a", " "], [field]: true }).success).toBe(false)
+  })
+
+  test("refuse une valeur absente ou qui n'est pas un booléen (le texte « true » n'en est pas un)", () => {
+    expect(validate({ ids: ["a"] }).success).toBe(false)
+    expect(validate({ ids: ["a"], [field]: "true" }).success).toBe(false)
+    expect(validate({ ids: ["a"], [field]: 1 }).success).toBe(false)
+  })
+})
+
 describe("validateData", () => {
   const DATA = {
     name: "Villa",

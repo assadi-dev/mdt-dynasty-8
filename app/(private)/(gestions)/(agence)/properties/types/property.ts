@@ -1,7 +1,15 @@
-import type { UpdatePropertyDto } from "@/features/properties/dto/schema"
+import type {
+  PropertyCommercialMode,
+  UpdatePropertyDto,
+} from "@/features/properties/dto/schema"
 
 // Ce que `updatePropertyApi` reçoit : l'id part dans l'URL, le reste dans le corps.
 export type UpdatePropertyInput = UpdatePropertyDto & { id: string }
+
+// Ce que les interrupteurs de la liste envoient : un seul champ, avec l'id du bien.
+export type TogglePropertyInput = { id: string } & (
+  { isOnline: boolean } | { isAvailable: boolean }
+)
 
 // Ce que l'utilisateur connecté peut faire sur les biens. Calculé côté serveur (`page.tsx`) :
 // les pages masquent les actions refusées, mais c'est l'API qui les refuse vraiment.
@@ -9,6 +17,21 @@ export type PropertyAbilities = {
   canCreate: boolean
   canUpdate: boolean
   canDelete: boolean
+}
+
+// Les deux vues de la liste, telles que l'URL les nomme (`?vue=cartes` ; le tableau est la vue par défaut, il
+// n'écrit rien).
+export const PROPERTY_VIEWS = ["tableau", "cartes"] as const
+export type PropertyView = (typeof PROPERTY_VIEWS)[number]
+
+// Les cinq filtres de la liste, tels que le panneau « Filtres » les édite et que l'URL les porte
+// (`null` : pas de filtre). Les noms sont ceux du DTO de liste (`listPropertiesSchema`).
+export type PropertyFilters = {
+  typeId: string | null
+  categoryId: string | null
+  commercialMode: PropertyCommercialMode | null
+  isAvailable: boolean | null
+  isOnline: boolean | null
 }
 
 // Le sort d'une photo à l'envoi, dans l'ordre de celles qu'on a envoyées : l'id de son média (celui que la

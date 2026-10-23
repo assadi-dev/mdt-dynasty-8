@@ -5,6 +5,7 @@ import {
   desc,
   eq,
   ilike,
+  inArray,
   isNull,
   or,
   type AnyColumn,
@@ -59,6 +60,14 @@ export const PropertiesReadRepositoriesImpl: IPropertiesReadRepository = {
       .where(and(eq(properties.id, id), notDeleted))
       .limit(1)
     return row ?? null
+  },
+
+  async findByIds(ids) {
+    if (ids.length === 0) return []
+    return db
+      .select()
+      .from(properties)
+      .where(and(inArray(properties.id, ids), notDeleted))
   },
 
   async findPage(query) {

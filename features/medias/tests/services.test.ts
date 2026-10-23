@@ -5,6 +5,7 @@ import {
   BadGateway,
   Conflict,
   NotFound,
+  RangeNotSatisfiable,
   ServiceUnavailable,
 } from "@/core/http/http-errors"
 import type { MediasSqlInfer } from "@/db/schemas"
@@ -25,6 +26,7 @@ vi.mock("@/features/storage/services", () => ({
     removeMany: vi.fn(),
     exists: vi.fn(),
     existsMany: vi.fn(),
+    read: vi.fn(),
   },
 }))
 vi.mock("../repositories/read", () => ({
@@ -91,6 +93,10 @@ describe.each([
   ["create", () => MediasServicesImpl.create(createDto)],
   ["getById", () => MediasServicesImpl.getById("media-id")],
   ["getByKey", () => MediasServicesImpl.getByKey("photos/a.jpg")],
+  [
+    "getFileByKey",
+    () => MediasServicesImpl.getFileByKey({ key: "photos/a.jpg" }),
+  ],
   ["delete", () => MediasServicesImpl.delete("media-id")],
   ["deleteMany", () => MediasServicesImpl.deleteMany({ ids: ["media-id"] })],
   ["deleteByKey", () => MediasServicesImpl.deleteByKey("photos/a.jpg")],
@@ -206,6 +212,104 @@ describe("getByKey", () => {
       )
     }
     expect(read.findByKey).not.toHaveBeenCalled()
+  })
+})
+
+describe("getFileByKey", () => {
+  const file = {
+    body: new ReadableStream<Uint8Array>(),
+    size: 19,
+    contentRange: null,
+    etag: "9e1f",
+  }
+
+  test("retrouve le média, lit son fichier en flux et rend les deux", async () => {
+    read.findByKey.mockResolvedValue(row)
+    storage.read.mockResolvedValue(file)
+
+    expect(await MediasServicesImpl.getFileByKey({ key: row.key })).toEqual({
+      media,
+      file,
+    })
+    expect(read.findByKey).toHaveBeenCalledWith(row.key)
+    expect(storage.read).toHaveBeenCalledWith(
+      { key: row.key, range: undefined },
+      undefined
+    )
+  })
+
+  test("transmet la plage demandée et le signal d'annulation au stockage", async () => {
+    read.findByKey.mockResolvedValue(row)
+    storage.read.mockResolvedValue({
+      ...file,
+      size: 1024,
+      contentRange: "bytes 0-1023/5242880",
+    })
+    const signal = new AbortController().signal
+
+    await MediasServicesImpl.getFileByKey(
+      { key: row.key, range: "bytes=0-1023" },
+      signal
+    )
+
+    expect(storage.read).toHaveBeenCalledWith(
+      { key: row.key, range: "bytes=0-1023" },
+      signal
+    )
+  })
+
+  test("un `Range` illisible est ignoré : le fichier part entier, rien n'est refusé", async () => {
+    read.findByKey.mockResolvedValue(row)
+    storage.read.mockResolvedValue(file)
+
+    for (const range of [
+      "items=0-10",
+      "bytes=0-1,5-9",
+      "bytes=10-5",
+      "bytes=",
+      "n'importe quoi",
+      "",
+      null,
+    ]) {
+      storage.read.mockClear()
+      await MediasServicesImpl.getFileByKey({ key: row.key, range })
+      expect(storage.read).toHaveBeenCalledWith(
+        { key: row.key, range: undefined },
+        undefined
+      )
+    }
+  })
+
+  test("NotFound si aucun média n'a cette clé : le stockage n'est pas lu", async () => {
+    read.findByKey.mockResolvedValue(null)
+    await expect(
+      MediasServicesImpl.getFileByKey({ key: "photos/nope.jpg" })
+    ).rejects.toBeInstanceOf(NotFound)
+    expect(storage.read).not.toHaveBeenCalled()
+  })
+
+  test("les erreurs du stockage remontent telles quelles (fichier absent, plage hors du fichier, panne)", async () => {
+    read.findByKey.mockResolvedValue(row)
+    for (const error of [
+      new NotFound("Fichier introuvable."),
+      new RangeNotSatisfiable("La plage demandée est hors du fichier."),
+      new ServiceUnavailable("Le stockage est injoignable."),
+    ]) {
+      storage.read.mockRejectedValueOnce(error)
+      await expect(
+        MediasServicesImpl.getFileByKey({ key: row.key, range: "bytes=9-" })
+      ).rejects.toBe(error)
+    }
+  })
+
+  test("ValidationError sur une clé vide, absente ou hors règle du stockage : aucune lecture", async () => {
+    for (const key of ["", "photos/../a.jpg", "/photos/a.jpg", undefined]) {
+      await expect(
+        MediasServicesImpl.getFileByKey({ key: key as string })
+      ).rejects.toBeInstanceOf(ValidationError)
+    }
+    expect(read.findByKey).not.toHaveBeenCalled()
+    expect(storage.read).not.toHaveBeenCalled()
   })
 })
 

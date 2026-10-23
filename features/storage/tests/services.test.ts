@@ -6,6 +6,7 @@ import {
   BadRequest,
   Conflict,
   NotFound,
+  RangeNotSatisfiable,
   ServiceUnavailable,
 } from "@/core/http/http-errors"
 import { ValidationError } from "@/lib/errors"
@@ -25,6 +26,7 @@ vi.mock("../repositories/read", () => ({
     presignGet: vi.fn(),
     listKeys: vi.fn(),
     exists: vi.fn(),
+    getObject: vi.fn(),
   },
 }))
 vi.mock("../repositories/write", () => ({
@@ -675,6 +677,88 @@ describe("existsMany", () => {
     await expect(StorageServicesImpl.existsMany(["a"])).rejects.toBeInstanceOf(
       ServiceUnavailable
     )
+  })
+})
+
+describe("read", () => {
+  const file = {
+    body: new ReadableStream<Uint8Array>(),
+    size: 5_242_880,
+    contentRange: null,
+    etag: "9e1f",
+  }
+
+  test("lit l'objet dans le bucket de l'application, en flux, et le rend tel quel", async () => {
+    read.getObject.mockResolvedValue(file)
+
+    expect(await StorageServicesImpl.read({ key: "photos/a.mp4" })).toBe(file)
+    expect(read.getObject).toHaveBeenCalledWith({
+      bucket: BUCKET,
+      key: "photos/a.mp4",
+      range: undefined,
+      signal: undefined,
+    })
+  })
+
+  test("transmet la plage demandée (un morceau) et le signal d'annulation", async () => {
+    const part = { ...file, size: 1024, contentRange: "bytes 0-1023/5242880" }
+    read.getObject.mockResolvedValue(part)
+    const signal = new AbortController().signal
+
+    expect(
+      await StorageServicesImpl.read(
+        { key: "photos/a.mp4", range: "bytes=0-1023" },
+        signal
+      )
+    ).toBe(part)
+    expect(read.getObject).toHaveBeenCalledWith({
+      bucket: BUCKET,
+      key: "photos/a.mp4",
+      range: "bytes=0-1023",
+      signal,
+    })
+  })
+
+  test("NotFound si la clé n'existe pas dans le stockage", async () => {
+    read.getObject.mockResolvedValue(null)
+    await expect(
+      StorageServicesImpl.read({ key: "photos/nope.mp4" })
+    ).rejects.toBeInstanceOf(NotFound)
+  })
+
+  test("RangeNotSatisfiable (416) quand S3 répond « InvalidRange »", async () => {
+    read.getObject.mockRejectedValue(s3Error("InvalidRange"))
+    await expect(
+      StorageServicesImpl.read({ key: "photos/a.mp4", range: "bytes=9999999-" })
+    ).rejects.toBeInstanceOf(RangeNotSatisfiable)
+  })
+
+  test("un autre refus de S3 est une mauvaise réponse (502) ; un stockage éteint, un service indisponible (503) ; jamais le détail du SDK", async () => {
+    read.getObject.mockRejectedValueOnce(s3Error("AccessDenied"))
+    const denied = await StorageServicesImpl.read({ key: "a" }).catch(
+      (error: unknown) => error
+    )
+    expect(denied).toBeInstanceOf(BadGateway)
+    expect((denied as Error).message).not.toMatch(/interne|SDK/)
+
+    read.getObject.mockRejectedValueOnce(networkError("ECONNREFUSED"))
+    await expect(StorageServicesImpl.read({ key: "a" })).rejects.toBeInstanceOf(
+      ServiceUnavailable
+    )
+  })
+
+  test("ValidationError sur une clé hors règle ou une plage invalide : S3 n'est pas appelé", async () => {
+    for (const dto of [
+      { key: "" },
+      { key: "../secret" },
+      { key: "a", range: "items=0-1" },
+      { key: "a", range: "bytes=9-1" },
+    ]) {
+      await expect(StorageServicesImpl.read(dto)).rejects.toBeInstanceOf(
+        ValidationError
+      )
+    }
+    expect(read.getObject).not.toHaveBeenCalled()
   })
 })
 

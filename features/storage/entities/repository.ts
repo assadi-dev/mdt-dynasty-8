@@ -2,6 +2,8 @@
 // Drizzle ici : la source est externe. Chaque méthode reçoit le bucket : un repository ne connaît pas
 // la configuration, le service la lui donne.
 
+import type { StoredFile } from "../dto/schema"
+
 export type PresignInput = {
   bucket: string
   key: string
@@ -21,6 +23,16 @@ export interface IStorageReadRepository {
   // clé absente (`false`) ; toute autre erreur (droits, réseau) est relancée : on ne sait pas, ce n'est pas
   // « absent ». Un bucket absent répond aussi « introuvable » à un HEAD (pas de corps pour le distinguer).
   exists(input: { bucket: string; key: string }): Promise<boolean>
+  // Lit l'objet (`GetObject`), tout le fichier ou la plage `range` (« bytes=0-1023 », déjà validée), en flux : le
+  // contenu n'est pas chargé en mémoire. `null` si la clé n'existe pas. `signal` coupe la lecture quand le client
+  // s'en va. Un refus de S3, dont `InvalidRange` (plage hors du fichier), est relancé tel quel : c'est le service
+  // qui le traduit.
+  getObject(input: {
+    bucket: string
+    key: string
+    range?: string
+    signal?: AbortSignal
+  }): Promise<StoredFile | null>
   // L'adresse signée pour lire un objet. Aucune requête réseau : l'URL se calcule avec la clé secrète.
   presignGet(input: PresignInput): Promise<string>
   // Au plus `limit` clés du bucket (la première page de la liste : après une suppression, la page

@@ -74,7 +74,7 @@ Aucun `check` pour le repère : `mapView` est complet ou nul.
 
 - Schémas : `database/drizzle/schemas/properties.ts`, `property-photos.ts` (types `PropertiesSqlInfer` / `PropertiesSqlInsert`, `PropertyPhotosSqlInfer` / `PropertyPhotosSqlInsert`) ; migrations générées `0008_properties_photos.sql` (crée les deux tables) puis `0009_drop_property_cover.sql` (retire `cover_media_id` de `properties`) ; **pas appliquées à la base de dev** : `pnpm db:migrate`.
 - Features : `features/properties/` (`dto/`, `entities/`, `repositories/`, `services.ts`, `tests/`) et `features/property-photos/` (idem).
-- Routes : `app/api/v1/(properties)/` (`properties`, `property`, `property/[id]`) et `app/api/v1/(property-photos)/` (voir [photos-des-biens.md](photos-des-biens.md)), tests dans leurs `tests/`.
+- Routes : `app/api/v1/(properties)/` (`properties`, `properties/available`, `properties/online`, `property`, `property/[id]`) et `app/api/v1/(property-photos)/` (voir [photos-des-biens.md](photos-des-biens.md)), tests dans leurs `tests/`.
 - Le schéma Zod `features/properties/dto/schema.ts` est partagé avec le formulaire (une seule source de vérité). **Renommages faits le 19/10/2026** dans le DTO, le formulaire, le mock et les tests : `summary` en `tagline`, `storageType` / `storageCapacity` en `chestType` / `chestCapacity` (0 au lieu de `null`), `sellingPrice` en `salePrice`. Le mode reste `rental`.
 - Le DTO de création reçoit `photos: [{ id: <id du média> }, …]` dans l'ordre voulu (la première est la couverture) ; le bien rendu porte `photos` (feature `property-photos`, triées par `position`) : sa couverture est `photos[0]`. La modification ne porte pas sur les photos.
 

@@ -3,6 +3,7 @@ import type { z } from "zod"
 import { Conflict, NotFound } from "@/core/http/http-errors"
 import type { MediasSqlInfer } from "@/db/schemas"
 import { AccountsServicesImpl } from "@/features/accounts/services"
+import { storageValidator } from "@/features/storage/dto/validator"
 import { StorageServicesImpl } from "@/features/storage/services"
 import { ValidationError } from "@/lib/errors"
 
@@ -75,6 +76,24 @@ export const MediasServicesImpl: MediasServices = {
     const row = await read.findByKey(unwrap(mediasValidator.validateKey(key)))
     if (!row) throw new NotFound(MEDIA_NOT_FOUND)
     return mediaFactory(row)
+  },
+
+  async getFileByKey({ key, range }, signal) {
+    await AccountsServicesImpl.requireUser()
+    const mediaKey = unwrap(mediasValidator.validateKey(key))
+    const row = await read.findByKey(mediaKey)
+    if (!row) throw new NotFound(MEDIA_NOT_FOUND)
+
+    // Un `Range` illisible (autre unité, plusieurs plages, fin avant début) est ignoré : le fichier part entier.
+    const validRange = range ? storageValidator.validateRange(range) : undefined
+    const file = await StorageServicesImpl.read(
+      {
+        key: mediaKey,
+        range: validRange?.success ? validRange.data : undefined,
+      },
+      signal
+    )
+    return { media: mediaFactory(row), file }
   },
 
   async delete(id) {

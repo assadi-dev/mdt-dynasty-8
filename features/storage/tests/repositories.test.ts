@@ -192,6 +192,109 @@ describe("StorageReadRepositoriesImpl", () => {
     expect(url).toBe("http://localhost:9000/b/a.png?sig")
   })
 
+  describe("getObject", () => {
+    // Le corps que le SDK rend : un flux Node, dont `transformToWebStream` tire un flux Web.
+    const sdkBody = () => {
+      const web = new ReadableStream<Uint8Array>()
+      return { web, body: { transformToWebStream: () => web } }
+    }
+
+    test("lit tout l'objet en flux : taille, empreinte sans guillemets, pas de plage", async () => {
+      const { web, body } = sdkBody()
+      send.mockResolvedValue({
+        Body: body,
+        ContentLength: 5_242_880,
+        ETag: '"9e1f2b"',
+      })
+
+      const file = await StorageReadRepositoriesImpl.getObject({
+        bucket: "b",
+        key: "photos/a.mp4",
+      })
+
+      const command = sentCommand(GetObjectCommand)
+      expect(command.input).toEqual({ Bucket: "b", Key: "photos/a.mp4" })
+      expect(file).toEqual({
+        body: web,
+        size: 5_242_880,
+        contentRange: null,
+        etag: "9e1f2b",
+      })
+    })
+
+    test("une plage : elle part telle quelle à S3, et `ContentRange` dit ce qui est servi", async () => {
+      const { web, body } = sdkBody()
+      send.mockResolvedValue({
+        Body: body,
+        ContentLength: 1024,
+        ContentRange: "bytes 0-1023/5242880",
+      })
+
+      const file = await StorageReadRepositoriesImpl.getObject({
+        bucket: "b",
+        key: "photos/a.mp4",
+        range: "bytes=0-1023",
+      })
+
+      expect(sentCommand(GetObjectCommand).input).toMatchObject({
+        Range: "bytes=0-1023",
+      })
+      expect(file).toEqual({
+        body: web,
+        size: 1024,
+        contentRange: "bytes 0-1023/5242880",
+        etag: null,
+      })
+    })
+
+    test("le signal d'annulation est donné au client S3 : la lecture s'arrête quand le client s'en va", async () => {
+      send.mockResolvedValue({ Body: sdkBody().body, ContentLength: 1 })
+      const signal = new AbortController().signal
+
+      await StorageReadRepositoriesImpl.getObject({
+        bucket: "b",
+        key: "a",
+        signal,
+      })
+
+      expect(send.mock.lastCall![1]).toEqual({ abortSignal: signal })
+    })
+
+    test("`null` quand S3 répond « introuvable » (NoSuchKey, NotFound ou 404)", async () => {
+      for (const error of [
+        Object.assign(new Error("x"), { name: "NoSuchKey" }),
+        Object.assign(new Error("x"), { name: "NotFound" }),
+        Object.assign(new Error("x"), { $metadata: { httpStatusCode: 404 } }),
+      ]) {
+        send.mockRejectedValueOnce(error)
+        await expect(
+          StorageReadRepositoriesImpl.getObject({ bucket: "b", key: "nope" })
+        ).resolves.toBeNull()
+      }
+    })
+
+    test("toute autre erreur est relancée telle quelle (`InvalidRange` : c'est le service qui la traduit)", async () => {
+      const invalidRange = Object.assign(new Error("x"), {
+        name: "InvalidRange",
+      })
+      send.mockRejectedValue(invalidRange)
+      await expect(
+        StorageReadRepositoriesImpl.getObject({
+          bucket: "b",
+          key: "a",
+          range: "bytes=9999999-",
+        })
+      ).rejects.toBe(invalidRange)
+    })
+
+    test("une réponse sans corps est une erreur, pas un fichier vide", async () => {
+      send.mockResolvedValue({ ContentLength: 0 })
+      await expect(
+        StorageReadRepositoriesImpl.getObject({ bucket: "b", key: "a" })
+      ).rejects.toThrow()
+    })
+  })
+
   test("listKeys : la première page, au plus `limit` clés", async () => {
     send.mockResolvedValue({
       Contents: [{ Key: "a" }, { Key: "b/c" }, { Size: 3 }],

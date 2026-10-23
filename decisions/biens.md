@@ -7,7 +7,9 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes, étapes 1 
 - **Deux pages** : `/properties` (liste) et l'éditeur, `/properties/editor` pour **créer** et
   `/properties/editor/[id]` pour **modifier** (même structure, le titre dit « Modifier un bien
   immobilier »). Registre `APP_PAGES` : `properties`, `propertiesEditor`, `propertyEditor(id)`.
-- **La liste n'est pas dessinée dans la maquette** : `/properties` ne porte que le bouton
+- **La liste est dessinée depuis le 23/10/2026** (tableau par défaut, vue cartes en défilement infini,
+  colonne Adresse masquée par défaut, interrupteurs « Disponible » / « En ligne » avec infobulle) : relevé
+  dans `maquette/decisions/bo-biens.md`, **pas encore codée**. En attendant, `/properties` ne porte que le bouton
   « Ajouter un bien », sous un état vide. C'est un **lien** (`Link` + `buttonVariants`), pas un
   `<Button render={<Link />}>` : la doc shadcn le déconseille pour Base UI, dont le `Button` pose
   `role="button"` et masque le rôle « lien » de l'ancre.

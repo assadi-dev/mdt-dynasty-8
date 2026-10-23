@@ -64,8 +64,9 @@ type DataTableProps<TData extends { id: string }> = {
   onRetry?: () => void
   // Ce qui remplace le tableau quand la page n'a aucune ligne (`ListEmpty`).
   empty?: React.ReactNode
-  // Placeholder et nom accessible de la recherche ; sans eux, pas de champ de recherche.
-  search?: { label: string; placeholder: string }
+  // Placeholder et nom accessible de la recherche ; sans eux, pas de champ de recherche. `className`
+  // règle sa largeur dès `sm` (290 px par défaut ; 400 px sur la page Biens).
+  search?: { label: string; placeholder: string; className?: string }
   // Ajoute une colonne de cases à cocher (et « tout cocher » pour la page).
   selectable?: boolean
   // Nom de la ligne pour sa case (« Sélectionner la ligne Weston Dominic »). Fonction de module.
@@ -79,6 +80,9 @@ type DataTableProps<TData extends { id: string }> = {
   filters?: React.ReactNode
   // Contrôles propres à la page, tout à droite de la barre, après « Colonnes » (« Ajouter »).
   toolbar?: React.ReactNode
+  // Classes de chaque ligne du corps : la hauteur (54 px par défaut ; 68 px pour les biens, qui portent
+  // une vignette).
+  rowClassName?: string
   // Classe de la zone qui défile : sa hauteur maximale borne le tableau et garde l'en-tête
   // collé en haut.
   scrollAreaClassName?: string
@@ -153,6 +157,7 @@ export function DataTable<TData extends { id: string }>({
   activeRowId,
   filters,
   toolbar,
+  rowClassName,
   scrollAreaClassName,
   className,
 }: DataTableProps<TData>) {
@@ -207,7 +212,7 @@ export function DataTable<TData extends { id: string }>({
             onChange={controls.onSearchChange}
             label={search.label}
             placeholder={search.placeholder}
-            className="sm:w-[290px]"
+            className={search.className ?? "sm:w-[290px]"}
           />
         ) : (
           <span />
@@ -217,7 +222,10 @@ export function DataTable<TData extends { id: string }>({
             rangée qui passe à la ligne. */}
         <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center">
           {filters}
-          <DataTableColumnsMenu table={table} />
+          <DataTableColumnsMenu
+            table={table}
+            onReset={controls.onColumnVisibilityReset}
+          />
           {toolbar}
         </div>
       </div>
@@ -290,7 +298,8 @@ export function DataTable<TData extends { id: string }>({
                         className={cn(
                           "group/row h-[54px] border-lux-cream/8 hover:bg-lux-cream/8 data-[active=true]:bg-lux-gold/16 data-[active=true]:outline data-[active=true]:-outline-offset-1 data-[active=true]:outline-lux-gold/50 data-[state=selected]:bg-lux-gold/8",
                           openRow &&
-                            "cursor-pointer outline-none focus-visible:bg-lux-cream/8 focus-visible:shadow-lux-focus"
+                            "cursor-pointer outline-none focus-visible:bg-lux-cream/8 focus-visible:shadow-lux-focus",
+                          rowClassName
                         )}
                       >
                         {row.getVisibleCells().map((cell) => (

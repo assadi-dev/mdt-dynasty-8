@@ -1,10 +1,10 @@
 # Stockage S3 (feature `storage`)
 
-Service en place, testé sur MinIO ; aucune route, la création des lignes `medias` reste à faire · 19/10/2026 · `lib/s3-storage.ts`, `features/storage/`
+Service en place, testé sur MinIO ; aucune route propre (la lecture d'un fichier passe par `GET /api/v1/media`, feature `medias`) · 19/10/2026, `read` ajouté le 23/10/2026 · `lib/s3-storage.ts`, `features/storage/`
 
 ## Décision
 
-- **Un service transverse**, `StorageServicesImpl` (`features/storage/services.ts`), que les autres features appellent (photos d'un bien, fiche d'un employé), jamais l'interface. Comme `audit`, **pas de ressource RBAC** et **aucune permission vérifiée** : c'est la feature appelante qui contrôle les droits de son utilisateur (`property:update`…) avant de lui demander une adresse ou d'écrire un fichier. **Aucune route ne l'expose.**
+- **Un service transverse**, `StorageServicesImpl` (`features/storage/services.ts`), que les autres features appellent (photos d'un bien, fiche d'un employé), jamais l'interface. Comme `audit`, **pas de ressource RBAC** et **aucune permission vérifiée** : c'est la feature appelante qui contrôle les droits de son utilisateur (`property:update`…) avant de lui demander une adresse ou d'écrire un fichier. **Aucune route ne l'expose** (la route `GET /api/v1/media?key=` est celle de `medias`, qui l'appelle).
 - **Un client** (`S3_CLIENT`, `lib/s3-storage.ts`, variables `S3_*` validées par `core/env.ts`) et **un bucket** (`S3_BUCKET`) ; seuls les repositories de la feature touchent au SDK (`@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`).
 - **Sept méthodes**, chacune une opération différente :
 
@@ -43,10 +43,12 @@ Les tests `tests/presign.test.ts` signent pour de vrai (sans réseau) et vérifi
 
 ## Où dans le code
 
-- `lib/s3-storage.ts` (le client), `features/storage/` : `dto/` (schémas, validateur), `entities/` (contrats `StorageServices`, `IStorageReadRepository`, `IStorageWriteRepository`), `repositories/` (`read` : `presignGet`, `listKeys` ; `write` : `put`, `delete`, `deleteMany`, `deleteBucket`, `presignPut`), `services.ts`, `tests/`.
+- `lib/s3-storage.ts` (le client), `features/storage/` : `dto/` (schémas, validateur), `entities/` (contrats `StorageServices`, `IStorageReadRepository`, `IStorageWriteRepository`), `repositories/` (`read` : `getObject`, `presignGet`, `listKeys` ; `write` : `put`, `delete`, `deleteMany`, `deleteBucket`, `presignPut`), `services.ts`, `tests/`.
 - `exists` et `existsMany` vérifiés sur le MinIO du projet (objet écrit -> `true`, clé absente -> `false` sans erreur, doublon ignoré, après `remove` -> `false`), sous un préfixe jetable.
 - `putMany` et `removeMany` vérifiés sur le MinIO du projet (23 fichiers écrits en 69 ms, ordre respecté, relecture par URL signée, doublon refusé sans rien écrire, 23 fichiers + une clé absente retirés, relecture en 404), sous un préfixe jetable.
 - Vérifié sur le MinIO du projet (`docker compose up -d minio`, bucket jetable créé puis supprimé) : écriture, relecture par URL signée, envoi par URL signée (PUT 200, autre `Content-Type` en 403), URL expirée (403), `remove` idempotent, `clear` de 1 103 objets en deux lots, `delete` (Conflict, puis réussi, puis NotFound), `put` dans un bucket absent (BadGateway sans détail).
+
+- `read` (23/10/2026) : lit un objet **en flux** (`GetObject`), en entier ou par plage (`bytes=a-b`, `a-`, `-n`) pour lire une vidéo par morceaux sans la charger. Clé absente -> `NotFound`, plage hors du fichier (`InvalidRange`) -> `RangeNotSatisfiable` (416), autre refus -> `BadGateway` / `ServiceUnavailable` sans détail du SDK. Vérifié sur le MinIO du projet : 3 Mio lus en entier et par morceaux (milieu, fin, suffixe, plage tronquée, hors du fichier), clé absente, annulation du flux. Voir [medias.md](medias.md).
 
 ## Points ouverts
 

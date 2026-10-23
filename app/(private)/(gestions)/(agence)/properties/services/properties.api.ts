@@ -2,13 +2,20 @@ import { PROPERTY } from "@/constants/property"
 import { readHttpError } from "@/core/http/http-errors"
 import { S3_STORAGE_PREFIXES } from "@/core/storage"
 import {
+  DeleteManyPropertiesResultSchema,
+  ManyPropertiesResultSchema,
+  PropertyCollectionSchema,
   PropertySchema,
   type CreatePropertyDto,
+  type ListPropertiesDto,
+  type SetAvailableManyPropertiesDto,
+  type SetOnlineManyPropertiesDto,
 } from "@/features/properties/dto/schema"
 import type { PropertyPhotoInput } from "@/features/property-photos/dto/schema"
 import { UploadPicturesResultSchema } from "@/features/uploads/dto/schema"
 import { userFacingMessage } from "@/lib/http-error-message"
 import { mapWithLimit } from "@/lib/map-with-limit"
+import { toQueryString } from "@/lib/query-string"
 
 import { PropertiesMock, USE_PROPERTIES_MOCK } from "../mocks/properties.mock"
 import type { PhotoUploadOutcome, UpdatePropertyInput } from "../types/property"
@@ -16,8 +23,9 @@ import type { PhotoUploadOutcome, UpdatePropertyInput } from "../types/property"
 // Chaque fonction appelle l'API réelle. Dans les tests seulement (`USE_PROPERTIES_MOCK`), elle est
 // remplacée par des données fictives (`mocks/properties.mock.ts`). Les deux voies renvoient la même forme.
 //
-// Un bien se crée, se lit, se modifie et se supprime au singulier (`app/api/v1/(properties)`,
-// `convention-api.md` §4). La lecture de la collection viendra avec la liste.
+// La collection se lit au pluriel, un bien se crée, se lit, se modifie et se supprime au singulier
+// (`app/api/v1/(properties)`, `convention-api.md` §4).
+const COLLECTION_URL = "/api/v1/properties"
 const ITEM_URL = "/api/v1/property"
 const JSON_HEADERS = { "Content-Type": "application/json" }
 // Les photos partent vers le stockage, une requête par photo : un refus ne touche que la sienne, et la
@@ -28,7 +36,22 @@ const UPLOAD_CONCURRENCY = 3
 
 const itemUrl = (id: string) => `${ITEM_URL}/${encodeURIComponent(id)}`
 
-// `signal` annule la requête quand TanStack Query n'en a plus besoin.
+// Sans `query`, l'API applique ses valeurs par défaut : première page, 25 lignes, les plus récents
+// d'abord. `signal` annule la requête quand TanStack Query n'en a plus besoin.
+export const fetchPropertyCollectionApi = async (
+  query: ListPropertiesDto = {},
+  signal?: AbortSignal
+) => {
+  if (USE_PROPERTIES_MOCK) return PropertiesMock.list(query)
+  const queryString = toQueryString(query)
+  const response = await fetch(
+    queryString ? `${COLLECTION_URL}?${queryString}` : COLLECTION_URL,
+    { signal }
+  )
+  if (!response.ok) throw await readHttpError(response)
+  return PropertyCollectionSchema.parse(await response.json())
+}
+
 export const fetchPropertyApi = async (id: string, signal?: AbortSignal) => {
   if (USE_PROPERTIES_MOCK) return PropertiesMock.get(id)
   const response = await fetch(itemUrl(id), { signal })
@@ -68,6 +91,48 @@ export const removePropertyApi = async (id: string): Promise<void> => {
   if (USE_PROPERTIES_MOCK) return PropertiesMock.remove(id)
   const response = await fetch(itemUrl(id), { method: "DELETE" })
   if (!response.ok) throw await readHttpError(response)
+}
+
+// Suppression de plusieurs biens : l'API répond bien par bien (200), `success` les ids supprimés, `fail` les
+// autres avec leur raison. Un échec partiel ne lève pas ; seule une demande refusée (permission, sélection
+// vide) lève.
+export const removePropertiesApi = async (ids: string[]) => {
+  if (USE_PROPERTIES_MOCK) return PropertiesMock.removeMany({ ids })
+  const response = await fetch(COLLECTION_URL, {
+    method: "DELETE",
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ ids }),
+  })
+  if (!response.ok) throw await readHttpError(response)
+  return DeleteManyPropertiesResultSchema.parse(await response.json())
+}
+
+// Rendre plusieurs biens disponibles ou indisponibles (`POST /api/v1/properties/available`), ou les mettre en
+// ligne ou les retirer du catalogue (`POST /api/v1/properties/online`). Même contrat que la suppression
+// multiple : bien par bien, un échec partiel (bien introuvable, bien sans photo qu'on met en ligne) ne lève pas ;
+// seule une demande refusée lève.
+const postMany = async (path: string, body: unknown) => {
+  const response = await fetch(`${COLLECTION_URL}/${path}`, {
+    method: "POST",
+    headers: JSON_HEADERS,
+    body: JSON.stringify(body),
+  })
+  if (!response.ok) throw await readHttpError(response)
+  return ManyPropertiesResultSchema.parse(await response.json())
+}
+
+export const setPropertiesAvailableApi = async (
+  input: SetAvailableManyPropertiesDto
+) => {
+  if (USE_PROPERTIES_MOCK) return PropertiesMock.setAvailableMany(input)
+  return postMany("available", input)
+}
+
+export const setPropertiesOnlineApi = async (
+  input: SetOnlineManyPropertiesDto
+) => {
+  if (USE_PROPERTIES_MOCK) return PropertiesMock.setOnlineMany(input)
+  return postMany("online", input)
 }
 
 // Le fichier d'une photo du formulaire. Uppy ne garde pas les fichiers (`usePhotoIntake` ne retient qu'un

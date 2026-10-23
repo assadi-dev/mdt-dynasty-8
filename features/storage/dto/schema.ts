@@ -161,6 +161,41 @@ export const presignSchema = z
 
 export type PresignDto = z.input<typeof presignSchema>
 
+// Une plage d'octets, comme l'en-tête `Range` d'une lecture par morceaux : « bytes=0-1023 » (du premier au
+// dernier octet demandé, inclus), « bytes=1024- » (jusqu'à la fin du fichier) ou « bytes=-500 » (les 500
+// derniers octets). Une seule plage : S3 n'en sert pas plusieurs d'un coup. Une fin avant son début n'a pas de
+// sens (« bytes=10-5 »).
+export const storageRangeSchema = z
+  .string()
+  .regex(
+    /^bytes=(\d+-\d*|-\d+)$/,
+    "Plage d'octets invalide (attendu : « bytes=0-1023 », « bytes=1024- » ou « bytes=-500 »)."
+  )
+  .refine((range) => {
+    const [, start, end] = /^bytes=(\d*)-(\d*)$/.exec(range) ?? []
+    return start === "" || end === "" || Number(end) >= Number(start)
+  }, "La fin de la plage d'octets précède son début.")
+
+// Lire un objet, en entier ou par morceaux (`range`). C'est ce qui permet de lire une vidéo sans la
+// charger : le navigateur demande la partie dont il a besoin.
+export const readObjectSchema = z.object({
+  key: storageKeySchema,
+  range: storageRangeSchema.optional(),
+})
+
+export type ReadObjectDto = z.input<typeof readObjectSchema>
+
+// Un objet lu : son contenu **en flux** (jamais chargé en mémoire en entier : une vidéo de plusieurs Go passe
+// par là), et de quoi répondre à un client HTTP. `size` compte les octets de **ce flux** (la plage demandée,
+// ou tout le fichier) ; `contentRange` dit quelle plage est servie (« bytes 0-1023/5242880 ») et reste `null`
+// pour le fichier entier ; `etag` est l'empreinte de S3 sans ses guillemets, `null` s'il n'en donne pas.
+export type StoredFile = {
+  body: ReadableStream<Uint8Array>
+  size: number
+  contentRange: string | null
+  etag: string | null
+}
+
 // Vider un bucket, ou le supprimer : le nom est exigé, jamais deviné, pour qu'on ne touche pas au bucket
 // sans l'avoir nommé. Le service ne touche qu'à celui de l'application.
 export const clearBucketSchema = z.object({ bucket: bucketNameSchema })

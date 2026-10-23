@@ -63,6 +63,9 @@ export type DataTableControls = {
   onRowSelectionChange: (updater: Updater<RowSelectionState>) => void
   columnVisibility: ColumnVisibilityState
   onColumnVisibilityChange: (updater: Updater<ColumnVisibilityState>) => void
+  // Revient aux colonnes affichées au premier affichage (`initialColumnVisibility`) : « Réinitialiser » du
+  // menu « Colonnes ».
+  onColumnVisibilityReset: () => void
 }
 
 type NoFilters = Record<never, never>
@@ -203,6 +206,7 @@ export function useDataTable<
     columnVisibility,
     onColumnVisibilityChange: (updater) =>
       setColumnVisibility((previous) => functionalUpdate(updater, previous)),
+    onColumnVisibilityReset: () => setColumnVisibility(initialColumnVisibility),
   }
 
   const query = {

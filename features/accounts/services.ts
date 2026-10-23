@@ -53,6 +53,7 @@ export const AccountsServicesImpl: AccountsServices = {
       // chaque modification) et ne sert qu'à défaut de fiche.
       name: employee ? toFullName(employee) : session.user.name,
       email: session.user.email,
+      employeeId: employee?.id ?? null,
       role,
     }
     return currentUser

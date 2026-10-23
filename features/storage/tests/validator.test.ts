@@ -426,3 +426,54 @@ describe("validateClear et validateDeleteBucket", () => {
     }
   )
 })
+
+describe("validateRange", () => {
+  test("accepte une plage fermée, ouverte ou en suffixe", () => {
+    for (const range of [
+      "bytes=0-1023",
+      "bytes=5-5",
+      "bytes=1024-",
+      "bytes=-500",
+      "bytes=0-",
+    ]) {
+      expect(storageValidator.validateRange(range).success).toBe(true)
+    }
+  })
+
+  test("refuse une autre unité, plusieurs plages, une fin avant son début ou un texte quelconque", () => {
+    for (const range of [
+      "items=0-10",
+      "bytes=0-1,5-9",
+      "bytes=10-5",
+      "bytes=",
+      "bytes=-",
+      "bytes=a-b",
+      "bytes=0-1023 ",
+      "0-1023",
+      "",
+    ]) {
+      expect(storageValidator.validateRange(range).success).toBe(false)
+    }
+  })
+})
+
+describe("validateRead", () => {
+  test("une clé seule lit le fichier entier ; avec une plage, un morceau", () => {
+    expect(
+      storageValidator.validateRead({ key: "photos/a.mp4" })
+    ).toMatchObject({ success: true, data: { key: "photos/a.mp4" } })
+    expect(
+      storageValidator.validateRead({
+        key: "photos/a.mp4",
+        range: "bytes=0-1023",
+      })
+    ).toMatchObject({ success: true, data: { range: "bytes=0-1023" } })
+  })
+
+  test("refuse une clé hors règle et une plage invalide", () => {
+    expect(storageValidator.validateRead({ key: "../a" }).success).toBe(false)
+    expect(
+      storageValidator.validateRead({ key: "a", range: "bytes=9-1" }).success
+    ).toBe(false)
+  })
+})

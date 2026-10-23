@@ -1,6 +1,6 @@
 # Médias (fichiers)
 
-Table en place, service S3 (`storage`) en place, feature `medias` en place (appelée par la route d'envoi) · 17/10/2026, mis à jour le 20/10/2026 · `database/drizzle/schemas/medias.ts`
+Table en place, service S3 (`storage`) en place, feature `medias` en place (appelée par la route d'envoi, et par la route de lecture `GET /api/v1/media`) · 17/10/2026, mis à jour le 23/10/2026 · `database/drizzle/schemas/medias.ts`
 
 ## Décision
 
@@ -96,6 +96,41 @@ exemple), la contrainte d'unicité de `key` ne refusant la ligne qu'après coup.
 (généré à la création). Le seul usage d'un identifiant tiré par le front serait une **clé d'idempotence**
 (dédoublonner un renvoi), jamais une clé primaire ; pas nécessaire aujourd'hui, le bouton est désactivé
 pendant l'envoi.
+
+## Lire le fichier : `GET /api/v1/media?key=…` (23/10/2026)
+
+Une route dédiée rend le **contenu** d'un fichier à partir de sa clé (`app/api/v1/(medias)/media/route.ts`) : elle
+retrouve la ligne `medias` (le **type** à annoncer, le nom), lit l'objet dans le stockage et le **renvoie en flux**.
+Pas de JSON, c'est l'exception à la forme des routes (les erreurs, elles, restent du JSON : 400 clé refusée, 401
+sans session, 404 clé inconnue ou fichier absent du stockage, 416 plage hors du fichier).
+
+- **Pensée pour les gros fichiers (vidéos), par morceaux.** Le contenu n'est jamais chargé en mémoire : le corps de S3
+  (`GetObject`) est tiré en flux Web et passe tel quel à la réponse. Un en-tête `Range: bytes=0-1048575` donne un
+  **`206 Partial Content`** de cette plage seule (`Content-Range`, `Content-Length` du morceau), c'est ce qui permet
+  à un `<video>` de démarrer, d'avancer et de reprendre sans tout télécharger. Plages gérées : `a-b`, `a-` (jusqu'à
+  la fin), `-n` (les n derniers octets) ; une fin au-delà du fichier est tronquée par S3 (comportement HTTP). Un
+  `Range` illisible (autre unité, plusieurs plages, fin avant début) est **ignoré** : le fichier part entier (200), comme
+  le veut HTTP. Une plage hors du fichier répond 416. `Accept-Ranges: bytes` est toujours annoncé.
+- **Annulation** : le signal de la requête est passé à S3 ; un client qui quitte la vidéo coupe la lecture.
+- **Pas d'URL signée.** Le serveur lit avec ses propres identifiants (`GetObject`) : l'adresse d'une photo devient stable
+  (`/api/v1/media?key=photos/….webp`), sans expiration (plus de photo cassée après 15 minutes) et sans exposer le
+  stockage. Choix à confirmer : la demande parlait de « presign » ; lire par `GetObject` rend le même flux sans
+  signer une adresse pour la rappeler aussitôt depuis le serveur. `presign` reste pour les envois directs du navigateur.
+- **Accès** : une session, aucune permission (`MediasServices.getFileByKey`, comme les autres méthodes de `medias`).
+  Les photos des biens sont lisibles par tout employé connecté. **Le catalogue public**, sans compte, aura sa propre lecture
+  (un bien en ligne seulement) : cette route ne le sert pas.
+- **En-têtes** : `Content-Type` = `medias.mimetype` ; `Content-Disposition: inline` avec le nom encodé (RFC 5987) ;
+  `ETag` de S3 ; `Cache-Control: private, max-age=86400` (une clé n'est jamais réutilisée, son contenu ne change pas) ;
+  `X-Content-Type-Options: nosniff` et `Content-Security-Policy: sandbox` : un fichier envoyé par un utilisateur ne
+  s'exécute jamais, même si son type stocké était trompeur.
+- **Code** : `StorageServices.read({ key, range? }, signal?)` (`features/storage` : `GetObject`, `InvalidRange` → 416,
+  clé absente → 404), `MediasServices.getFileByKey({ key, range? }, signal?)` (`features/medias`), nouvelle erreur
+  `RangeNotSatisfiable` (`core/http/http-errors.ts`, 416). Vérifié sur le MinIO du projet : fichier de 3 Mio lu en
+  entier, en morceau du milieu, jusqu'à la fin, en suffixe, plage tronquée, plage hors du fichier (416), clé absente
+  (404), annulation du flux.
+- **Pas encore branchée** : `property-photos` rend toujours des adresses **signées** (`url` d'une photo). Passer à cette
+  route est un changement d'une ligne dans le service des photos ; décision à prendre. Pas de `HEAD` dédié ni de
+  `If-None-Match` (304) pour l'instant ; le 416 n'ajoute pas `Content-Range: bytes */taille`.
 
 ## Points ouverts
 

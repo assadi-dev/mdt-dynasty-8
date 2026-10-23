@@ -18,3 +18,19 @@ MotionGlobalConfig.skipAnimations = true
 afterEach(() => {
   cleanup()
 })
+
+// jsdom n'a pas `IntersectionObserver` (le défilement infini de la vue cartes l'emploie) : un observateur qui ne
+// voit rien. Un test qui veut simuler l'arrivée en bas de page le remplace (`properties-cards.test.tsx`).
+if (typeof globalThis.IntersectionObserver === "undefined") {
+  globalThis.IntersectionObserver = class {
+    readonly root = null
+    readonly rootMargin = ""
+    readonly thresholds = []
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+    takeRecords() {
+      return []
+    }
+  } as unknown as typeof IntersectionObserver
+}
