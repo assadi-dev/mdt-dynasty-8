@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest"
 
 import {
   DELETE_MANY_LINKS_MAX,
+  isInternalPath,
   isPublicWebUrl,
   LINK_DESCRIPTION_MAX_LENGTH,
 } from "../dto/schema"
@@ -130,6 +131,58 @@ describe("linksValidator.validateDeleteMany", () => {
   test("refuse un id vide", () => {
     expect(linksValidator.validateDeleteMany({ ids: [" "] }).success).toBe(
       false
+    )
+  })
+})
+
+describe("liens vers une page de l'application", () => {
+  test.each([
+    "/",
+    "/properties",
+    "/properties?category=Appartement&order=desc&limit=25",
+    "/clients/abc-123",
+    "/liens-utiles#haut",
+    "/une-page-qui-n-existe-pas",
+    "/properties?name=Villa shell",
+  ])("accepte %s, sans vérifier que la route existe", (url) => {
+    expect(isInternalPath(url)).toBe(true)
+    const result = linksValidator.validateCreate({ ...valid, url })
+    expect(result.success).toBe(true)
+    expect(result.data?.url).toBe(url)
+  })
+
+  test.each([
+    ["//evil.fr", "un chemin sans protocole : un autre site"],
+    ["//evil.fr/path", "idem avec un chemin"],
+    ["/\\evil.fr", "l'antislash est lu comme une barre"],
+    ["/ok\\x", "antislash"],
+    ["/ok\nx", "caractère de contrôle"],
+    ["/api", "l'API n'est pas une page"],
+    ["/api/v1/clients", "l'API n'est pas une page"],
+    ["/API/auth/sign-out", "l'API, casse comprise"],
+    ["/api?x=1", "l'API avec une query"],
+    ["properties", "sans barre initiale"],
+    ["./properties", "chemin relatif"],
+  ])("refuse %s (%s)", (url) => {
+    expect(isInternalPath(url)).toBe(false)
+    expect(linksValidator.validateCreate({ ...valid, url }).success).toBe(false)
+  })
+
+  test("« /apropos » n'est pas /api", () => {
+    expect(isInternalPath("/apropos")).toBe(true)
+  })
+
+  test("une page de l'application n'est pas une adresse web à interroger", () => {
+    expect(isPublicWebUrl("/properties")).toBe(false)
+  })
+
+  test("l'erreur nomme les trois formes acceptées", () => {
+    const result = linksValidator.validateCreate({
+      ...valid,
+      url: "ftp://x.fr",
+    })
+    expect(result.error?.issues[0].message).toBe(
+      "Adresse invalide : elle commence par https://, http:// ou / (page de l'application)."
     )
   })
 })

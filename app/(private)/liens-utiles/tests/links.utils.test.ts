@@ -6,6 +6,7 @@ import {
   toCountLabel,
   toDisplayUrl,
   toHost,
+  toLinkHref,
 } from "../services/links.utils"
 import type { LinkAbilities } from "../types/link"
 
@@ -52,6 +53,27 @@ describe("isInsecureUrl", () => {
     expect(isInsecureUrl("https://a.fr")).toBe(false)
     expect(isInsecureUrl("HTTPS://a.fr")).toBe(false)
     expect(isInsecureUrl("http://a.fr")).toBe(true)
+  })
+
+  test("une page de l'application n'est pas une adresse non sécurisée", () => {
+    expect(isInsecureUrl("/properties")).toBe(false)
+  })
+})
+
+describe("toLinkHref", () => {
+  test("une adresse web mène au navigateur intégré", () => {
+    expect(
+      toLinkHref({ id: "abc", url: "https://docs.dynasty8.fr/procedures" })
+    ).toBe("/liens-utiles/abc")
+  })
+
+  test("une page de l'application s'ouvre directement, query et ancre comprises", () => {
+    expect(
+      toLinkHref({
+        id: "abc",
+        url: "/properties?category=Appartement&order=desc&limit=25#haut",
+      })
+    ).toBe("/properties?category=Appartement&order=desc&limit=25#haut")
   })
 })
 

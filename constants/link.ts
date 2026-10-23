@@ -67,16 +67,19 @@ export const LINK = {
   },
   form: {
     createTitle: "Ajouter un lien",
-    createDescription: "Le lien s'ouvrira dans le navigateur intégré.",
+    createDescription:
+      "Une adresse web s'ouvre dans le navigateur intégré, une page de l'application directement.",
     editTitle: "Modifier le lien",
-    editDescription: "Le lien s'ouvrira dans le navigateur intégré.",
+    editDescription:
+      "Une adresse web s'ouvre dans le navigateur intégré, une page de l'application directement.",
     title: "Titre",
     titlePlaceholder: "Procédures de l'agence",
     description: "Description",
     descriptionPlaceholder: "Vente, location, remise des clés : les étapes",
     url: "Lien",
-    urlPlaceholder: "https://docs.dynasty8.fr/procedures",
-    urlHint: "Adresse complète, en https:// ou http://",
+    urlPlaceholder: "https://docs.dynasty8.fr/procedures ou /properties",
+    urlHint:
+      "Adresse complète (https:// ou http://) ou page de l'application (/properties?category=…).",
     isPublic: "Public",
     isPublicHint: "Visible par toute l'équipe, en tête de la liste.",
   },

@@ -30,9 +30,17 @@ trame : `maquette/decisions/bo-liens-utiles.md`
 - **Ajouter un lien** : une modale à trois champs, Titre (obligatoire), Description (facultative, 50
   caractères au plus), Lien (obligatoire). La direction a en plus un **switch « Public »**, affiché selon la
   permission.
-- **Adresses** : un lien commence par `https://` ou `http://`, avec un nom de domaine (pas d'adresse IP,
-  pas de `localhost`, pas de réseau privé `.local`, `.internal`…).
-- **« Ouvrir » mène au navigateur intégré** (`/liens-utiles/[id]`) : la page du lien dans une `iframe` qui
+- **Adresses** : un lien est soit une **adresse web** (`https://` ou `http://`, avec un nom de domaine : pas
+  d'adresse IP, pas de `localhost`, pas de réseau privé `.local`, `.internal`…), soit une **page de
+  l'application** (demande du 23/10/2026) : un chemin comme `/properties?category=Appartement&order=desc&limit=25`.
+  Un chemin s'ouvre **directement dans l'application** (même onglet, query et ancre comprises), **sans
+  navigateur intégré** et **sans vérifier que la route existe** (une page peut naître après le lien ; Next
+  répond 404 à un chemin inconnu). Ce qui reste refusé, parce que cela sortirait de l'application ou n'est
+  pas une page : `//hote` et `/\hote` (lus comme un autre site), l'antislash et les caractères de contrôle,
+  et `/api…` (`isInternalPath`, `features/links/dto/schema.ts`). Les droits de la page visée restent ceux de
+  cette page : le lien n'en donne aucun.
+- **« Ouvrir » mène au navigateur intégré** (`/liens-utiles/[id]`, pour une adresse web ; une page de
+  l'application s'ouvre directement, cf. « Adresses ») : la page du lien dans une `iframe` qui
   occupe toute la place disponible, avec Précédent, Suivant, Recharger, l'adresse **en lecture seule**
   (décidé le 23/10/2026, d'abord prévue modifiable) et « Nouvel onglet », dont l'infobulle dit « S'ouvre
   dans un nouvel onglet de votre navigateur ».
@@ -74,6 +82,9 @@ proxy :
 - **Précédent / Suivant** : l'app ne sait pas lire l'historique d'une page d'un autre domaine ; elle compte
   les chargements de l'`iframe` pour griser les boutons, ce qui ne voit pas les navigations internes d'une
   application monopage.
+- **Un lien vers une page de l'application** : la carte pointe directement vers le chemin (`toLinkHref`) et
+  porte une icône « fenêtre » au lieu du globe. Si l'on ouvre quand même `/liens-utiles/[id]` (favori,
+  adresse tapée), la page redirige (`router.replace`) ; `GET /link/[id]/frame` répond `internal`.
 - **Précédent / Suivant, en pratique** : l'historique d'une `iframe` d'un autre domaine n'est pas lisible ;
   les boutons appellent `window.history.back()` / `forward()`, où chaque navigation de l'`iframe` s'ajoute
   (vérifié dans Chromium). `useLinkBrowser` détecte l'arrivée de pages du site de deux façons : un

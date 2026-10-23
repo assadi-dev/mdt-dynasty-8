@@ -18,12 +18,15 @@ export const LINK_SORT_FIELDS = ["title", "createdAt", "updatedAt"] as const
 //  - `embeddable` : le site accepte d'être affiché dans une autre application ;
 //  - `refused` : il le refuse (`X-Frame-Options`, `Content-Security-Policy: frame-ancestors`) ;
 //  - `insecure` : l'adresse commence par `http://`, que le navigateur intégré n'ouvre pas ;
-//  - `unreachable` : le serveur de l'app n'a pas pu joindre le site ; le navigateur essaie quand même.
+//  - `unreachable` : le serveur de l'app n'a pas pu joindre le site ; le navigateur essaie quand même ;
+//  - `internal` : le lien est une page de l'application (`/properties`), qui ne s'ouvre pas dans le
+//    navigateur intégré mais directement (il n'y a rien à vérifier).
 export const LINK_FRAME_STATUSES = [
   "embeddable",
   "refused",
   "insecure",
   "unreachable",
+  "internal",
 ] as const
 
 // Noms d'hôte d'un réseau privé : un lien n'y mène jamais (le serveur de l'app les interroge pour
@@ -31,35 +34,50 @@ export const LINK_FRAME_STATUSES = [
 // par le format de domaine.
 const PRIVATE_HOST_SUFFIXES = [".local", ".localhost", ".internal", ".lan"]
 
-const URL_INVALID = "Adresse invalide : elle commence par https:// ou http://."
+const URL_INVALID =
+  "Adresse invalide : elle commence par https://, http:// ou / (page de l'application)."
+
+// Une adresse web : `https://` ou `http://`, un nom de domaine (pas d'adresse IP), hors réseau privé.
+const webUrlSchema = z
+  .url({
+    protocol: /^https?$/,
+    hostname: z.regexes.domain,
+    error: URL_INVALID,
+  })
+  // Zod passe ici même quand le format a échoué : une adresse illisible n'est pas relue.
+  .refine((value) => {
+    if (!URL.canParse(value)) return true
+    const { hostname } = new URL(value)
+    return !PRIVATE_HOST_SUFFIXES.some((suffix) => hostname.endsWith(suffix))
+  }, URL_INVALID)
+
+// Une adresse que le serveur de l'app peut interroger pour vérifier l'affichage (`findFramePolicy`) :
+// `https://` ou `http://`, un nom de domaine (pas d'adresse IP), hors réseau privé. Une page de
+// l'application n'en est pas une.
+export function isPublicWebUrl(value: string) {
+  return webUrlSchema.safeParse(value).success
+}
+
+// Un chemin de l'application (`/properties?category=Appartement#haut`), pour un lien qui mène à l'une de
+// ses pages. **L'existence de la route n'est pas vérifiée** (une page peut naître après le lien) : Next
+// répond 404 à qui suit un chemin inconnu. Ce qu'on refuse, c'est ce qui sortirait de l'application :
+//  - `//hote` et `/\hote` : un chemin sans protocole que le navigateur lit comme un autre site ;
+//  - les caractères de contrôle et l'antislash ;
+//  - `/api` : les routes de l'API ne sont pas des pages.
+const INTERNAL_PATH = /^\/(?![/\\])[^\\\u0000-\u001f\u007f]*$/
+export function isInternalPath(value: string) {
+  return INTERNAL_PATH.test(value) && !/^\/api(?:[/?#]|$)/i.test(value)
+}
 
 const linkUrlSchema = z
   .string()
   .trim()
   .min(1, "Saisissez l'adresse du lien.")
   .max(LINK_URL_MAX_LENGTH, "Adresse trop longue.")
-  .pipe(
-    z
-      .url({
-        protocol: /^https?$/,
-        hostname: z.regexes.domain,
-        error: URL_INVALID,
-      })
-      // Zod passe ici même quand le format a échoué : une adresse illisible n'est pas relue.
-      .refine((value) => {
-        if (!URL.canParse(value)) return true
-        const { hostname } = new URL(value)
-        return !PRIVATE_HOST_SUFFIXES.some((suffix) =>
-          hostname.endsWith(suffix)
-        )
-      }, URL_INVALID)
+  .refine(
+    (value) => isInternalPath(value) || isPublicWebUrl(value),
+    URL_INVALID
   )
-
-// Une adresse qu'un lien peut porter, et que le serveur de l'app peut interroger : `https://` ou
-// `http://`, un nom de domaine (pas d'adresse IP), hors réseau privé.
-export function isPublicWebUrl(value: string) {
-  return linkUrlSchema.safeParse(value).success
-}
 
 // Un lien tel qu'il circule dans l'app. La description absente en base revient vide (`""`). Les
 // dates arrivent en texte ISO quand le front lit l'API : `coerce` les relit en `Date`.

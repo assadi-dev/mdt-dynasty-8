@@ -8,6 +8,11 @@ import type { Link, LinkFrameStatus } from "@/features/links/dto/schema"
 import { LinkBrowserPageClient } from "../[id]/components/link-browser-page-client"
 import { fetchLinkApi, fetchLinkFrameApi } from "../services/links.api"
 
+// `useRouter` vient du routeur de Next, absent des tests : `replace` est ce que le navigateur intégré
+// appelle pour un lien qui est une page de l'application.
+const router = vi.hoisted(() => ({ replace: vi.fn() }))
+vi.mock("next/navigation", () => ({ useRouter: () => router }))
+
 vi.mock("../services/links.api", () => ({
   fetchLinkApi: vi.fn(),
   fetchLinkFrameApi: vi.fn(),
@@ -307,6 +312,39 @@ describe("la page ne s'affiche pas", () => {
     renderPage()
 
     await waitFor(() => expect(iframe()).not.toBeNull())
+  })
+})
+
+describe("un lien vers une page de l'application", () => {
+  const internal = "/properties?category=Appartement&order=desc&limit=25"
+
+  test("le navigateur intégré n'a rien à montrer : il va directement à la page, query comprise", async () => {
+    showLink(internal)
+    renderPage()
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith(internal))
+    expect(router.replace).toHaveBeenCalledTimes(1)
+  })
+
+  test("sans iframe, sans vérification du serveur, sans message d'erreur", async () => {
+    showLink(internal)
+    renderPage()
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalled())
+    expect(iframe()).toBeNull()
+    expect(api.frame).not.toHaveBeenCalled()
+    expect(
+      screen.queryByRole("heading", { name: "Adresse non sécurisée" })
+    ).not.toBeInTheDocument()
+  })
+
+  test("une adresse web ne redirige pas", async () => {
+    showLink()
+    frameIs("embeddable")
+    renderPage()
+
+    await waitFor(() => expect(iframe()).not.toBeNull())
+    expect(router.replace).not.toHaveBeenCalled()
   })
 })
 

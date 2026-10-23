@@ -1,6 +1,7 @@
 "use client"
 
 import {
+  AppWindowIcon,
   ArrowRightIcon,
   CheckIcon,
   GlobeIcon,
@@ -18,12 +19,11 @@ import {
 } from "@/components/shared/DataTable/data-table-row-actions"
 import { LINK } from "@/constants/link"
 import { LIST } from "@/constants/list"
-import { APP_PAGES } from "@/core/page-and-routes"
-import type { Link } from "@/features/links/dto/schema"
+import { isInternalPath, type Link } from "@/features/links/dto/schema"
 import { EASE_OUT } from "@/lib/animation"
 import { cn } from "@/lib/utils"
 
-import { toDisplayUrl } from "../../services/links.utils"
+import { toDisplayUrl, toLinkHref } from "../../services/links.utils"
 
 // Les premières cartes entrent l'une après l'autre ; au-delà, toutes ensemble.
 const STAGGERED_CARDS = 12
@@ -53,7 +53,8 @@ export type LinkCardSelection = {
 
 // La carte de la maquette (« BO Liens utiles V4 ») : médaillon, titre, adresse sans son protocole,
 // menu « ⋮ », description, puis le badge « Agence » ou « Personnel » et « Ouvrir ». Hors du mode
-// sélection, la carte entière mène au navigateur intégré : le titre est le lien, étiré sur toute la
+// sélection, la carte entière mène à son lien (le navigateur intégré, ou directement la page de
+// l'application pour un chemin comme `/properties`) : le titre est le lien, étiré sur toute la
 // carte (`after:absolute`) ; le menu, lui, passe au-dessus (`z-10`), un bouton ne pouvant pas vivre
 // dans un lien. `onEdit` / `onDelete` absents : l'action n'est pas permise, et sans aucune action,
 // pas de menu.
@@ -143,7 +144,11 @@ export function LinkCard({
             tone.iconBox
           )}
         >
-          <GlobeIcon className="size-[17px]" />
+          {isInternalPath(link.url) ? (
+            <AppWindowIcon className="size-[17px]" />
+          ) : (
+            <GlobeIcon className="size-[17px]" />
+          )}
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
           {selection ? (
@@ -152,7 +157,7 @@ export function LinkCard({
             </span>
           ) : (
             <NextLink
-              href={APP_PAGES.link(link.id).path}
+              href={toLinkHref(link)}
               title={link.title}
               className="truncate rounded-sm text-sm font-semibold text-lux-cream outline-none after:absolute after:inset-0 after:rounded-[12px]"
             >

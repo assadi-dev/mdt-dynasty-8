@@ -139,6 +139,26 @@ describe("create", () => {
     })
   })
 
+  test("un lien vers une page de l'application est enregistré tel quel", async () => {
+    signIn(EMPLOYEE)
+    write.create.mockResolvedValue(row({ url: "/properties?limit=25" }))
+    await LinksServicesImpl.create({
+      title: "Biens",
+      url: "/properties?limit=25",
+    })
+    expect(write.create).toHaveBeenCalledWith(
+      expect.objectContaining({ url: "/properties?limit=25" })
+    )
+  })
+
+  test("un chemin qui sortirait de l'application est refusé", async () => {
+    signIn(EMPLOYEE)
+    await expect(
+      LinksServicesImpl.create({ title: "Piège", url: "//evil.fr" })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(write.create).not.toHaveBeenCalled()
+  })
+
   test("un compte sans fiche employé n'ajoute pas de lien", async () => {
     accounts.requirePermission.mockResolvedValue(userWith(EMPLOYEE, null))
     await expect(LinksServicesImpl.create(dto)).rejects.toBeInstanceOf(
@@ -371,6 +391,15 @@ describe("frame", () => {
       row({ url: "http://calc.lsbank.us" })
     )
     expect((await LinksServicesImpl.frame("link-id")).status).toBe("insecure")
+    expect(read.findFramePolicy).not.toHaveBeenCalled()
+  })
+
+  test("une page de l'application s'ouvre directement : rien à vérifier", async () => {
+    signIn(EMPLOYEE)
+    read.findVisibleById.mockResolvedValue(
+      row({ url: "/properties?category=Appartement" })
+    )
+    expect((await LinksServicesImpl.frame("link-id")).status).toBe("internal")
     expect(read.findFramePolicy).not.toHaveBeenCalled()
   })
 

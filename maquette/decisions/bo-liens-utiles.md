@@ -53,6 +53,10 @@ Dessinée le 23/10/2026 dans `maquette/pencil-new.pen`, sous les frames Employé
   « Agence » (`megaphone`).
 - **Lien personnel** : bordure `$bo-border`, médaillon `#F2ECE10F` avec une icône muted, badge neutre
   « Personnel » (`lock`).
+- **Lien vers une page de l'application** (`/properties?…`, ajouté le 23/10/2026, non dessiné) : même carte,
+  icône `app-window` au lieu du globe, adresse affichée telle quelle ; la carte mène directement à la page.
+  L'aide du champ « Lien » de la modale : « Adresse complète (https:// ou http://) ou page de l'application
+  (/properties?category=…). »
 - Menu ⋮ : sur ses propres liens ; sur les liens Agence **seulement pour qui peut publier** (absent dans `c1nI03`).
 
 ## Modale « Ajouter un lien »

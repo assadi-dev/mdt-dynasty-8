@@ -175,6 +175,33 @@ describe("liste", () => {
     expect(link).toHaveAttribute("href", APP_PAGES.link(agency.id).path)
   })
 
+  test("un lien vers une page de l'application mène directement à elle, avec sa query", async () => {
+    const internal: Link = {
+      ...personal,
+      id: "internal-id",
+      title: "Appartements",
+      url: "/properties?category=Appartement&order=desc&limit=25",
+    }
+    api.list.mockResolvedValue(page([agency, internal]))
+    renderPage()
+
+    const link = await screen.findByRole("link", { name: "Appartements" })
+    expect(link).toHaveAttribute(
+      "href",
+      "/properties?category=Appartement&order=desc&limit=25"
+    )
+    // L'adresse web, elle, passe par le navigateur intégré.
+    expect(screen.getByRole("link", { name: agency.title })).toHaveAttribute(
+      "href",
+      APP_PAGES.link(agency.id).path
+    )
+    expect(
+      within(card("Appartements")).getByText(
+        "/properties?category=Appartement&order=desc&limit=25"
+      )
+    ).toBeInTheDocument()
+  })
+
   test("demande la liste par titre, de A à Z, sans filtre", async () => {
     renderPage()
 
@@ -366,6 +393,8 @@ describe("ajout", () => {
     "docs.dynasty8.fr",
     "ftp://docs.dynasty8.fr",
     "https://127.0.0.1",
+    "//evil.fr",
+    "/api/v1/clients",
   ])("l'adresse « %s » est refusée", async (url) => {
     const dialog = await openCreate()
     fireEvent.change(within(dialog).getByLabelText(/^Titre/), {
@@ -379,7 +408,7 @@ describe("ajout", () => {
 
     expect(
       await within(dialog).findByText(
-        "Adresse invalide : elle commence par https:// ou http://."
+        "Adresse invalide : elle commence par https://, http:// ou / (page de l'application)."
       )
     ).toBeInTheDocument()
     expect(api.create).not.toHaveBeenCalled()
@@ -429,6 +458,31 @@ describe("ajout", () => {
       url: "http://flashbackwl.fr/reglement",
       isPublic: true,
     })
+  })
+
+  test("une page de l'application est acceptée telle quelle, sans vérifier la route", async () => {
+    api.create.mockResolvedValue(personal)
+    const dialog = await openCreate(EMPLOYEE)
+    fireEvent.change(within(dialog).getByLabelText(/^Titre/), {
+      target: { value: "Appartements" },
+    })
+    fireEvent.change(within(dialog).getByLabelText(/^Lien/), {
+      target: { value: "/une-page-qui-n-existe-pas?x=1" },
+    })
+
+    click(within(dialog).getByRole("button", { name: "Ajouter le lien" }))
+
+    await waitFor(() => expect(api.create).toHaveBeenCalled())
+    expect(api.create.mock.calls[0][0]).toMatchObject({
+      url: "/une-page-qui-n-existe-pas?x=1",
+    })
+  })
+
+  test("l'aide du champ « Lien » nomme les deux formes d'adresse", async () => {
+    const dialog = await openCreate(EMPLOYEE)
+    expect(
+      within(dialog).getByText(/page de l'application \(\/properties/)
+    ).toBeInTheDocument()
   })
 
   test("un échec garde la fenêtre ouverte et la saisie", async () => {

@@ -1,5 +1,6 @@
 import { LINK } from "@/constants/link"
-import type { Link } from "@/features/links/dto/schema"
+import { APP_PAGES } from "@/core/page-and-routes"
+import { isInternalPath, type Link } from "@/features/links/dto/schema"
 
 import type { LinkAbilities } from "../types/link"
 
@@ -14,8 +15,15 @@ export function toHost(url: string) {
   return URL.canParse(url) ? new URL(url).host : url
 }
 
-// Une adresse que le navigateur intégré refuse : seul `https://` s'y ouvre.
-export const isInsecureUrl = (url: string) => !/^https:\/\//i.test(url)
+// Une adresse web en `http://`, que le navigateur intégré refuse : seul `https://` s'y ouvre. Une page de
+// l'application (`/properties`) n'en est pas une.
+export const isInsecureUrl = (url: string) => /^http:\/\//i.test(url)
+
+// Où mène un lien : une page de l'application (`/properties?category=Appartement`) s'ouvre directement,
+// avec sa query et son ancre, sans vérifier que la route existe ; une adresse web s'ouvre dans le
+// navigateur intégré.
+export const toLinkHref = (link: Pick<Link, "id" | "url">) =>
+  isInternalPath(link.url) ? link.url : APP_PAGES.link(link.id).path
 
 // « Supprimer ce lien ? », « Supprimer 3 liens ? »
 export const toDeleteTitle = (count: number) =>

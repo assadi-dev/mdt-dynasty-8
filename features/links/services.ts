@@ -10,11 +10,12 @@ import type { Permission } from "@/features/roles/entities/permissions"
 import { RolesServicesImpl } from "@/features/roles/services"
 import { ForbiddenError, ValidationError } from "@/lib/errors"
 
-import type {
-  DeleteManyLinksResult,
-  Link,
-  LinkFrameStatus,
-  UpdateLinkDto,
+import {
+  isInternalPath,
+  type DeleteManyLinksResult,
+  type Link,
+  type LinkFrameStatus,
+  type UpdateLinkDto,
 } from "./dto/schema"
 import { linksValidator } from "./dto/validator"
 import type { BookmarksSqlUpdate, FramePolicy } from "./entities/repository"
@@ -204,6 +205,8 @@ export const LinksServicesImpl: LinksServices = {
   async frame(id) {
     const user = await AccountsServicesImpl.requirePermission("link:read")
     const link = await findVisible(id, user)
+    // Une page de l'application s'ouvre directement : rien à vérifier.
+    if (isInternalPath(link.url)) return { status: "internal" }
     // Le navigateur intégré n'ouvre que `https://` : une page `http://` serait de toute façon
     // bloquée dans une app servie en https (contenu mixte).
     if (new URL(link.url).protocol !== "https:") return { status: "insecure" }

@@ -1,9 +1,13 @@
 "use client"
 
+import { useRouter } from "next/navigation"
+import { useEffect } from "react"
+
 import { usePageHeader } from "@/components/shared/DashboardLayout/hooks/use-page-header"
 import { ListError } from "@/components/shared/ListStates/list-states"
 import { NotFound } from "@/core/http/http-errors"
 import { APP_PAGES } from "@/core/page-and-routes"
+import { isInternalPath } from "@/features/links/dto/schema"
 
 import { useFetchLink } from "../../hooks/use-fetch-link"
 import { useFetchLinkFrame } from "../../hooks/use-fetch-link-frame"
@@ -29,8 +33,19 @@ import { LinkBrowserSkeleton, LinkNotFound } from "./link-browser-states"
 //    vérification en échec s'essaient quand même : le navigateur, lui, peut y arriver.
 export function LinkBrowserPageClient({ id }: { id: string }) {
   const { data: link, isPending, isError, error, refetch } = useFetchLink(id)
+  const router = useRouter()
+  // Un lien qui est une page de l'application ne s'ouvre pas ici : on y va directement (la carte le
+  // fait déjà ; ceci couvre une adresse `/liens-utiles/[id]` ouverte à la main ou gardée en favori).
+  const isInternal = link ? isInternalPath(link.url) : false
   const isInsecure = link ? isInsecureUrl(link.url) : false
-  const frame = useFetchLinkFrame(id, link !== undefined && !isInsecure)
+  const frame = useFetchLinkFrame(
+    id,
+    link !== undefined && !isInsecure && !isInternal
+  )
+  const internalHref = isInternal ? link?.url : undefined
+  useEffect(() => {
+    if (internalHref) router.replace(internalHref)
+  }, [internalHref, router])
 
   usePageHeader(
     link
@@ -53,7 +68,7 @@ export function LinkBrowserPageClient({ id }: { id: string }) {
     link !== undefined && (status === "embeddable" || status === "unreachable")
   const browser = useLinkBrowser({ active: isPageShown })
 
-  if (isPending) return <LinkBrowserSkeleton />
+  if (isPending || isInternal) return <LinkBrowserSkeleton />
   if (isError) {
     return error instanceof NotFound ? (
       <LinkNotFound />
