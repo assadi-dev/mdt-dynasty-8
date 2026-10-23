@@ -172,7 +172,9 @@ besoin, jamais de dossier vide.
   supprimé ni rétrogradé.
 - **Patron** : rôle seedé par défaut, éditable/supprimable uniquement par l'Admin.
   Le Patron crée et modifie des rôles custom mais n'en supprime jamais.
-- **Employé** : rôle seedé par défaut (grade d'entrée, sous le Patron, consultation seule),
+- **Manageur** : rôle seedé par défaut (rang 2, entre le Patron et l'Employé), mêmes permissions de
+  départ que l'Employé, éditable/supprimable uniquement par l'Admin.
+- **Employé** : rôle seedé par défaut (grade d'entrée, sous le Manageur, consultation seule),
   éditable/supprimable uniquement par l'Admin, attribuable par les rangs supérieurs
   (`DEFAULT_ROLES`, `core/roles.ts`).
 - **Rôles hiérarchisés (rang)** : on ne gère que les rôles/membres de rang inférieur et on

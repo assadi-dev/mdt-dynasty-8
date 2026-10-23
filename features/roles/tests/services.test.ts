@@ -222,7 +222,7 @@ describe("contrôle total", () => {
 })
 
 describe("seedDefaults", () => {
-  test("crée Admin, Patron et Employé, sans role:delete pour le Patron", async () => {
+  test("crée Admin, Patron, Manageur et Employé, sans role:delete pour le Patron", async () => {
     read.findByKind.mockResolvedValue(null)
     read.findByKindAndName.mockResolvedValue(null)
     write.create.mockImplementation(async (data) =>
@@ -232,14 +232,16 @@ describe("seedDefaults", () => {
 
     await RolesServicesImpl.seedDefaults()
 
-    expect(write.create).toHaveBeenCalledTimes(3)
-    const [adminCall, patronCall, employeeCall] = write.create.mock.calls
+    expect(write.create).toHaveBeenCalledTimes(4)
+    const [adminCall, patronCall, managerCall, employeeCall] =
+      write.create.mock.calls
     // Dans l'ordre des rangs, chacun avec la définition de `core/roles.ts`.
     expect(adminCall[0]).toMatchObject(DEFAULT_ROLES.admin)
     expect(adminCall[1]).toEqual([])
     expect(patronCall[0]).toMatchObject(DEFAULT_ROLES.patron)
     expect(patronCall[1]).not.toContain("role:delete")
     expect(patronCall[1]).toContain("account:create")
+    expect(managerCall[0]).toMatchObject(DEFAULT_ROLES.manager)
     expect(employeeCall[0]).toMatchObject(DEFAULT_ROLES.employee)
     expect(employeeCall[1]).toEqual([
       "dashboard:read",
@@ -250,6 +252,11 @@ describe("seedDefaults", () => {
       "link:update",
       "link:delete",
     ])
+    // Le Manageur démarre avec les mêmes droits que l'Employé, un rang au-dessus.
+    expect(managerCall[1]).toEqual(employeeCall[1])
+    expect(DEFAULT_ROLES.manager.level).toBeLessThan(
+      DEFAULT_ROLES.employee.level
+    )
   })
 
   test("ne recrée pas un rôle existant", async () => {
@@ -262,7 +269,7 @@ describe("seedDefaults", () => {
     expect(write.create).not.toHaveBeenCalled()
   })
 
-  test("crée l'Employé quand seul le Patron existe (les deux sont `default`)", async () => {
+  test("crée le Manageur et l'Employé quand seul le Patron existe (ils sont tous `default`)", async () => {
     read.findByKind.mockResolvedValue(roleRow({ kind: "system", level: 1 }))
     read.findByKindAndName.mockImplementation(async (kind, name) =>
       name === "Patron" ? roleRow({ kind, name, level: 2 }) : null
@@ -272,9 +279,10 @@ describe("seedDefaults", () => {
     )
     read.findPermissions.mockResolvedValue([])
 
-    const { employee } = await RolesServicesImpl.seedDefaults()
+    const { manager, employee } = await RolesServicesImpl.seedDefaults()
 
-    expect(write.create).toHaveBeenCalledTimes(1)
+    expect(write.create).toHaveBeenCalledTimes(2)
+    expect(manager).toMatchObject({ name: "Manageur", kind: "default" })
     expect(employee).toMatchObject({ name: "Employé", kind: "default" })
   })
 })

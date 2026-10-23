@@ -30,6 +30,8 @@ export interface IRolesReadRepository {
 export type RolesSqlUpdate = Partial<Pick<RolesSqlInsert, "name">>
 
 export interface IRolesWriteRepository {
+  // Crée le rôle tel quel (le seed lui donne son `kind`) au rang `level` : les rôles de ce rang et
+  // des suivants descendent d'un rang s'il est pris. Une seule transaction.
   create(
     data: RolesSqlInsert,
     permissions: RolePermissionsSqlInfer["permission"][]

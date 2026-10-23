@@ -215,6 +215,7 @@ describe("bootstrapAdmin", () => {
     roles.seedDefaults.mockResolvedValue({
       admin,
       patron: admin,
+      manager: admin,
       employee: admin,
     })
   })

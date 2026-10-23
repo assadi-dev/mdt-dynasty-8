@@ -41,6 +41,9 @@ async function replacePermissions(
 export const RolesWriteRepositoriesImpl: IRolesWriteRepository = {
   async create(data, permissions) {
     return db.transaction(async (tx) => {
+      // Le rang est unique : on fait de la place (sans effet quand il est libre, comme sur une base
+      // vierge) pour que le seed puisse insérer un rôle par défaut au milieu d'une base existante.
+      await shiftLevels(tx, data.level, 1)
       const [role] = await tx.insert(roles).values(data).returning()
       if (permissions.length > 0) {
         await tx

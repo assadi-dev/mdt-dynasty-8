@@ -17,6 +17,11 @@
   Patron, seul l'Admin modifie ou supprime ce rôle ; mais le Patron (et tout rang supérieur)
   **attribue** ce grade et gère ses membres : la gestion d'un membre suit le rang seul, quel que
   soit le `kind` de son rôle (`canManageMember`, `features/employees/services.ts`).
+- **Manageur** est seedé par défaut aussi (`kind = default`, `level` 2, entre le Patron et l'Employé,
+  qui passe au rang 3) : mêmes permissions de départ que l'Employé (décidé le 23/10/2026), l'Admin les
+  fera diverger depuis la page Rôles. Même régime que l'Employé : éditable/supprimable par l'Admin
+  seul, attribuable par les rangs supérieurs. Sur une base existante, le seed insère le Manageur au
+  rang 2 et décale l'Employé (et les rôles custom) d'un rang (`create` du repository d'écriture).
 - Noms, rangs et `kind` des rôles du seed : `DEFAULT_ROLES` (`core/roles.ts`, lu aussi par le badge
   de grade) ; permissions de départ : `features/roles/services.ts`. Le seed retrouve l'Admin par son
   `kind`, les rôles par défaut par leur nom (ils partagent `default`) : renommer un rôle par défaut

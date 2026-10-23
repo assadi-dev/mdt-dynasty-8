@@ -31,22 +31,26 @@ import { RolesWriteRepositoriesImpl } from "./repositories/write"
 
 // Les permissions de départ des rôles du seed. L'Admin n'en a aucune en base : il reçoit tout le
 // catalogue par construction (`roleFactory`). L'Employé ne fait que consulter, sauf ses liens
-// personnels, qu'il gère lui-même (décidé le 23/10/2026 ; publier reste à la direction).
+// personnels, qu'il gère lui-même (décidé le 23/10/2026 ; publier reste à la direction). Le Manageur
+// démarre avec les mêmes droits (décidé le 23/10/2026) ; l'Admin les fera diverger depuis la page Rôles.
+const ENTRY_GRADE_PERMISSIONS: readonly ActionPermission[] = [
+  "dashboard:read",
+  "client:read",
+  "property:read",
+  "link:read",
+  "link:create",
+  "link:update",
+  "link:delete",
+]
+
 const DEFAULT_ROLE_PERMISSIONS: Record<DefaultRoleKey, readonly Permission[]> =
   {
     admin: [],
     patron: ALL_PERMISSIONS.filter(
       (permission) => !SYSTEM_ONLY_PERMISSIONS.includes(permission)
     ),
-    employee: [
-      "dashboard:read",
-      "client:read",
-      "property:read",
-      "link:read",
-      "link:create",
-      "link:update",
-      "link:delete",
-    ],
+    manager: ENTRY_GRADE_PERMISSIONS,
+    employee: ENTRY_GRADE_PERMISSIONS,
   }
 
 const ROLE_NOT_FOUND = "Rôle introuvable."
@@ -340,6 +344,7 @@ export const RolesServicesImpl: RolesServices = {
     return {
       admin: await ensure("admin"),
       patron: await ensure("patron"),
+      manager: await ensure("manager"),
       employee: await ensure("employee"),
     }
   },

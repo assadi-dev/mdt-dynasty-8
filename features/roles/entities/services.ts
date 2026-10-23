@@ -26,7 +26,12 @@ export type RolesServices = {
     actor: RoleRef & { permissions: readonly Permission[] },
     requested: readonly Permission[]
   ): boolean
-  seedDefaults(): Promise<{ admin: Role; patron: Role; employee: Role }>
+  seedDefaults(): Promise<{
+    admin: Role
+    patron: Role
+    manager: Role
+    employee: Role
+  }>
 
   // `role:read`. Tous les rôles, du plus haut rang au plus bas, avec leur nombre de membres et
   // ce que l'utilisateur peut en modifier (`editable`).
