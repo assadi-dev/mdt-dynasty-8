@@ -3,6 +3,11 @@
 import { CheckIcon, SearchCheckIcon, XIcon } from "lucide-react"
 
 import LoaderSpinner from "@/components/shared/Icons/LoaderSpinner"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import { EMPLOYEE } from "@/constants/employee"
 import { cn } from "@/lib/utils"
 
@@ -43,12 +48,15 @@ const STATES = {
   { label: string; icon: React.ReactNode; className: string }
 >
 
-// Le bouton « Vérifier » de l'identifiant, posé dans le champ (à droite du domaine) : un clic demande
-// au serveur si l'identifiant est libre. Repos → spinner → « Disponible » (vert) ou « Indisponible »
-// (corail ; la raison, identifiant déjà pris ou invalide, est écrite sous le champ). Cliquer après un
-// résultat revérifie. Le formulaire le remet au repos dès que l'identifiant change.
-// Sous `sm`, le mot disparaît à l'œil (il reste lu : `sr-only`) : une icône dans un champ étroit. Largeur
-// fixe dès `sm` : le bouton ne se redimensionne pas d'un état à l'autre.
+// Le bouton « Vérifier » de l'identifiant, posé sur la ligne du libellé « Email », collé à droite et
+// centré (`labelAddon` d'`InputField`) : un clic demande au serveur si l'identifiant est libre. Repos →
+// spinner → « Disponible » (vert) ou « Indisponible » (corail ; la raison, identifiant déjà pris ou
+// invalide, est écrite sous le champ). Cliquer après un résultat revérifie. Le formulaire le remet au
+// repos dès que l'identifiant change. « Vérifier la validité de l'email » s'affiche en info-bulle au
+// survol et au focus clavier. Largeur fixe : le bouton ne se redimensionne pas d'un état à l'autre.
+// Pendant l'attente (ou si le formulaire part) le bouton est inactif : `aria-disabled` et un clic qui ne
+// fait rien, pas `disabled`. Le `disabled` de `TooltipTrigger` ne désactive que l'info-bulle, pas le
+// bouton : un second clic relancerait la requête (même motif que `GtaMapButton`).
 export function LoginCheckButton({
   status,
   onCheck,
@@ -59,30 +67,39 @@ export function LoginCheckButton({
   disabled?: boolean
 }) {
   const { label, icon, className } = STATES[status]
+  const inactive = disabled || status === "pending"
 
   return (
     <>
-      <button
-        type="button"
-        onClick={onCheck}
-        disabled={disabled || status === "pending"}
-        aria-busy={status === "pending"}
-        data-status={status}
-        title={checkLogin.label}
-        className={cn(
-          "inline-flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-md border px-2 text-[12px] font-medium transition-colors duration-200 outline-none focus-visible:shadow-lux-focus disabled:cursor-default motion-reduce:transition-none max-sm:size-7 max-sm:px-0 sm:w-[104px]",
-          className
-        )}
-      >
-        {/* Re-monté à chaque état : l'icône entre en fondu et en léger zoom. */}
-        <span
-          key={status}
-          className="flex animate-in duration-200 zoom-in-90 fade-in motion-reduce:animate-none"
+      <Tooltip>
+        <TooltipTrigger
+          type="button"
+          onClick={() => {
+            if (!inactive) onCheck()
+          }}
+          aria-disabled={inactive || undefined}
+          aria-busy={status === "pending"}
+          data-status={status}
+          className={cn(
+            "inline-flex h-6 w-[104px] shrink-0 items-center justify-center gap-1.5 rounded-md border px-2 text-[12px] font-medium transition-colors duration-200 outline-none focus-visible:shadow-lux-focus aria-disabled:cursor-default motion-reduce:transition-none",
+            // Bloqué par le formulaire (envoi en cours) : atténué. En attente, le spinner doit rester net.
+            disabled && status !== "pending" && "opacity-60",
+            className
+          )}
         >
-          {icon}
-        </span>
-        <span className="max-sm:sr-only">{label}</span>
-      </button>
+          {/* Re-monté à chaque état : l'icône entre en fondu et en léger zoom. */}
+          <span
+            key={status}
+            className="flex animate-in duration-200 zoom-in-90 fade-in motion-reduce:animate-none"
+          >
+            {icon}
+          </span>
+          <span>{label}</span>
+        </TooltipTrigger>
+        <TooltipContent side="top" align="end">
+          {checkLogin.tooltip}
+        </TooltipContent>
+      </Tooltip>
       {/* Le résultat, annoncé : le bouton change de texte, ce qu'un lecteur d'écran ne lit pas toujours. */}
       <span role="status" className="sr-only">
         {status === "success" ? checkLogin.successMessage : ""}

@@ -62,7 +62,8 @@ export const EMPLOYEE = {
     loginPlaceholder: "prenom.nom",
     // Le bouton « Vérifier » du champ : demande au serveur si un compte porte déjà cet identifiant.
     checkLogin: {
-      label: "Vérifier que l'identifiant est libre",
+      // L'info-bulle du bouton, au survol et au focus.
+      tooltip: "Vérifier la validité de l'email",
       idle: "Vérifier",
       pending: "Vérification…",
       success: "Disponible",

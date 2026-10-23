@@ -1,10 +1,17 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react"
 import { beforeEach, describe, expect, test, vi } from "vitest"
 
 import { EMPLOYEE } from "@/constants/employee"
 import { ACCOUNT_EMAIL_DOMAIN } from "@/core/accounts"
 import { BadRequest, Conflict } from "@/core/http/http-errors"
+import { wait } from "@/lib/delay"
 import type { Employee } from "@/features/employees/dto/schema"
 import { toast } from "@/lib/toaster"
 
@@ -22,12 +29,16 @@ vi.mock("../services/employees.api", () => ({
   checkEmployeeLoginApi: vi.fn(),
   fetchEmployeeGradesApi: vi.fn(),
 }))
+// Le délai de 1,5 s avant la requête de « Vérifier » : simulé ici, pour que chaque test n'attende pas 1,5 s.
+// Sa durée et son annulation sont testées avec le vrai délai (`use-check-employee-login.test.tsx`).
+vi.mock("@/lib/delay", () => ({ wait: vi.fn() }))
 vi.mock("@/lib/toaster", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }))
 
 const createApi = vi.mocked(createEmployeeApi)
 const checkApi = vi.mocked(checkEmployeeLoginApi)
+const waitMock = vi.mocked(wait)
 const fetchGrades = vi.mocked(fetchEmployeeGradesApi)
 
 const GRADES = [
@@ -135,6 +146,7 @@ const [PROFILE_STEP, ACCOUNT_STEP] = EMPLOYEE.form.steps.names
 
 beforeEach(() => {
   vi.resetAllMocks()
+  waitMock.mockResolvedValue(true)
   fetchGrades.mockResolvedValue(GRADES)
 })
 
@@ -403,7 +415,7 @@ describe("EmployeeForm — « Vérifier » l'identifiant", () => {
     await goToAccount()
   }
 
-  test("le bouton est sur l'étape du compte, à côté du domaine ; pas sur la fiche", async () => {
+  test("le bouton est sur l'étape du compte, pas sur la fiche", async () => {
     renderForm()
     await fillProfile()
     expect(screen.queryByText(checkLogin.idle)).not.toBeInTheDocument()
@@ -411,9 +423,46 @@ describe("EmployeeForm — « Vérifier » l'identifiant", () => {
     await goToAccount()
     expect(verifyButton()).toHaveTextContent(checkLogin.idle)
     expect(verifyButton()).toHaveAttribute("data-status", "idle")
-    expect(screen.getByText(`@${ACCOUNT_EMAIL_DOMAIN}`)).toBeInTheDocument()
     // Rien n'est vérifié tant qu'on n'a pas cliqué.
     expect(checkApi).not.toHaveBeenCalled()
+  })
+
+  test("le bouton est sur la ligne du libellé « Email », collé à droite et centré ; le domaine reste dans le champ", async () => {
+    await openAccountStep()
+
+    const label = screen.getByText(EMPLOYEE.form.email, { selector: "label" })
+    const row = label.parentElement as HTMLElement
+    // La ligne du libellé : le libellé à gauche, le bouton à droite, centrés l'un par rapport à l'autre.
+    expect(row).toHaveClass("flex", "items-center", "justify-between")
+    expect(row.firstElementChild).toBe(label)
+    expect(label.nextElementSibling).toBe(verifyButton())
+
+    // Le domaine, lui, est dans le champ (à droite du texte saisi) : le bouton n'y est plus.
+    const domain = screen.getByText(`@${ACCOUNT_EMAIL_DOMAIN}`)
+    const fieldBox = field(EMPLOYEE.form.email).parentElement as HTMLElement
+    expect(fieldBox).toContainElement(domain)
+    expect(fieldBox).not.toContainElement(verifyButton())
+    // La marge de droite du champ ne réserve plus que la place du domaine.
+    expect(field(EMPLOYEE.form.email)).toHaveClass("pr-32")
+    expect(field(EMPLOYEE.form.email)).not.toHaveClass("pr-56")
+  })
+
+  test("« Vérifier la validité de l'email » s'affiche en info-bulle au survol du bouton", async () => {
+    await openAccountStep()
+    const button = verifyButton()
+    const mouse = { pointerType: "mouse" }
+    fireEvent.pointerEnter(button, mouse)
+    fireEvent.mouseEnter(button)
+    fireEvent.pointerMove(button, mouse)
+    fireEvent.mouseMove(button)
+
+    expect(
+      await screen.findByText(
+        checkLogin.tooltip,
+        { selector: '[data-slot="tooltip-content"]' },
+        { timeout: 3000 }
+      )
+    ).toHaveTextContent("Vérifier la validité de l'email")
   })
 
   test("un clic envoie l'identifiant du champ : spinner pendant l'attente, puis « Disponible »", async () => {
@@ -427,7 +476,7 @@ describe("EmployeeForm — « Vérifier » l'identifiant", () => {
       expect(verifyButton()).toHaveAttribute("data-status", "pending")
     )
     expect(checkApi).toHaveBeenCalledWith("marc.dupont")
-    expect(verifyButton()).toBeDisabled()
+    expect(verifyButton()).toHaveAttribute("aria-disabled", "true")
     expect(verifyButton()).toHaveTextContent(checkLogin.pending)
     expect(verifyButton().querySelector("svg.animate-spin")).not.toBeNull()
 
@@ -437,12 +486,132 @@ describe("EmployeeForm — « Vérifier » l'identifiant", () => {
       expect(verifyButton()).toHaveAttribute("data-status", "success")
     )
     expect(verifyButton()).toHaveTextContent(checkLogin.success)
-    expect(verifyButton()).toBeEnabled()
+    expect(verifyButton()).not.toHaveAttribute("aria-disabled")
     expect(screen.getByRole("status")).toHaveTextContent(
       checkLogin.successMessage
     )
     // Libre : aucun message sous le champ.
     expect(screen.queryByText(TAKEN)).not.toBeInTheDocument()
+  })
+
+  test("pendant la vérification, un second clic n'envoie pas une seconde requête", async () => {
+    const pending = deferred<typeof FREE>()
+    checkApi.mockReturnValue(pending.promise)
+    await openAccountStep()
+
+    fireEvent.click(verifyButton())
+    await waitFor(() =>
+      expect(verifyButton()).toHaveAttribute("data-status", "pending")
+    )
+    fireEvent.click(verifyButton())
+    fireEvent.click(verifyButton())
+    pending.resolve(FREE)
+
+    await waitFor(() =>
+      expect(verifyButton()).toHaveAttribute("data-status", "success")
+    )
+    expect(checkApi).toHaveBeenCalledTimes(1)
+  })
+
+  test("la requête ne part qu'après 1,5 s : le spinner tourne pendant l'attente, le serveur n'est pas encore appelé", async () => {
+    const delay = deferred<boolean>()
+    waitMock.mockReturnValueOnce(delay.promise)
+    checkApi.mockResolvedValue(FREE)
+    await openAccountStep()
+
+    fireEvent.click(verifyButton())
+
+    await waitFor(() =>
+      expect(verifyButton()).toHaveAttribute("data-status", "pending")
+    )
+    expect(waitMock).toHaveBeenCalledWith(1500, expect.any(AbortSignal))
+    expect(verifyButton().querySelector("svg.animate-spin")).not.toBeNull()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(checkApi).not.toHaveBeenCalled()
+
+    delay.resolve(true)
+
+    await waitFor(() => expect(checkApi).toHaveBeenCalledWith("marc.dupont"))
+    await waitFor(() =>
+      expect(verifyButton()).toHaveAttribute("data-status", "success")
+    )
+  })
+
+  test("modifier l'identifiant pendant l'attente annule la vérification : la requête ne part jamais", async () => {
+    const delay = deferred<boolean>()
+    waitMock.mockReturnValueOnce(delay.promise)
+    await openAccountStep()
+    fireEvent.click(verifyButton())
+    await waitFor(() =>
+      expect(verifyButton()).toHaveAttribute("data-status", "pending")
+    )
+    const signal = waitMock.mock.calls[0][1] as AbortSignal
+    expect(signal.aborted).toBe(false)
+
+    type(EMPLOYEE.form.email, "autre.identifiant")
+
+    expect(signal.aborted).toBe(true)
+    await waitFor(() =>
+      expect(verifyButton()).toHaveAttribute("data-status", "idle")
+    )
+    // Le délai (annulé) rend `false`, comme le vrai `wait` : rien n'est vérifié.
+    delay.resolve(false)
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(checkApi).not.toHaveBeenCalled()
+    expect(verifyButton()).toHaveAttribute("data-status", "idle")
+  })
+
+  test("changer le nom (l'identifiant pré-rempli suit) pendant l'attente annule aussi la vérification", async () => {
+    const delay = deferred<boolean>()
+    waitMock.mockReturnValueOnce(delay.promise)
+    await openAccountStep()
+    fireEvent.click(verifyButton())
+    await waitFor(() =>
+      expect(verifyButton()).toHaveAttribute("data-status", "pending")
+    )
+    const signal = waitMock.mock.calls[0][1] as AbortSignal
+
+    await goBack()
+    type(EMPLOYEE.form.firstName, "Marcel")
+
+    expect(signal.aborted).toBe(true)
+    delay.resolve(false)
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(checkApi).not.toHaveBeenCalled()
+  })
+
+  test("fermer la fenêtre pendant l'attente annule la vérification", async () => {
+    const delay = deferred<boolean>()
+    waitMock.mockReturnValueOnce(delay.promise)
+    await openAccountStep()
+    fireEvent.click(verifyButton())
+    await waitFor(() =>
+      expect(verifyButton()).toHaveAttribute("data-status", "pending")
+    )
+    const signal = waitMock.mock.calls[0][1] as AbortSignal
+
+    cleanup()
+
+    expect(signal.aborted).toBe(true)
+    delay.resolve(false)
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(checkApi).not.toHaveBeenCalled()
+  })
+
+  test("après la requête, modifier l'identifiant n'a plus rien à annuler : le résultat retombe seulement au repos", async () => {
+    checkApi.mockResolvedValue(FREE)
+    await openAccountStep()
+    fireEvent.click(verifyButton())
+    await waitFor(() =>
+      expect(verifyButton()).toHaveAttribute("data-status", "success")
+    )
+
+    type(EMPLOYEE.form.email, "marc.dupont2")
+
+    await waitFor(() =>
+      expect(verifyButton()).toHaveAttribute("data-status", "idle")
+    )
+    expect(checkApi).toHaveBeenCalledTimes(1)
   })
 
   test("c'est l'identifiant tel qu'il est écrit qui part, modifié à la main compris", async () => {

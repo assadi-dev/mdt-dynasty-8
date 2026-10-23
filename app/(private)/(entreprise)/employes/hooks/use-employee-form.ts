@@ -50,15 +50,17 @@ function clearLoginCheckError(
 // l'envoi.
 //  - l'identifiant (avant `@<domaine>`, domaine verrouillé) est pré-rempli avec le nom
 //    (`prenom.nom`) tant qu'il n'a pas été modifié à la main ;
-//  - « Vérifier » demande au serveur si l'identifiant est libre (`loginCheck`) : une indication, rien
-//    n'est bloqué (`create` tranche) ; le résultat est remis à zéro dès que l'identifiant change ;
+//  - « Vérifier » demande au serveur si l'identifiant est libre (`loginCheck`), 1,5 s après le clic
+//    (`LOGIN_CHECK_DELAY_MS`, le spinner tourne pendant ce temps) : une indication, rien n'est bloqué
+//    (`create` tranche) ; le résultat est remis à zéro, et la requête annulée si elle n'est pas
+//    partie, dès que l'identifiant change ;
 //  - le mot de passe est généré dans le navigateur, jamais choisi : on peut en tirer un autre et
 //    le copier, il part avec la fiche et n'est montré qu'ici.
 // Le toast part de la mutation ; la fenêtre ne se ferme qu'à la réussite (`onSuccess`).
 export function useEmployeeForm({ onSuccess }: { onSuccess: () => void }) {
   const { create } = useEmployeeMutation()
   const check = useCheckEmployeeLogin()
-  const { reset: resetLoginCheck } = check
+  const { reset: resetLoginCheck, cancel: cancelLoginCheck } = check
   // Tiré une seule fois, à l'ouverture de la fenêtre (son contenu est recréé à chaque ouverture).
   const [initialPassword] = useState(generatePassword)
 
@@ -117,18 +119,21 @@ export function useEmployeeForm({ onSuccess }: { onSuccess: () => void }) {
   )
 
   // Un résultat ne vaut que pour l'identifiant vérifié : dès qu'il change (frappe, ou pré-remplissage
-  // quand le nom change), le bouton revient au repos et le refus affiché sous le champ disparaît.
+  // quand le nom change), la vérification en cours est annulée (si elle attendait encore sa requête, elle
+  // ne part pas), le bouton revient au repos et le refus affiché sous le champ disparaît.
   useEffect(
     () =>
       form.subscribe({
         name: "login",
         formState: { values: true },
         callback: () => {
+          // Annuler d'abord : une vérification encore dans son délai d'attente ne doit pas partir.
+          cancelLoginCheck()
           resetLoginCheck()
           clearLoginCheckError(form)
         },
       }),
-    [form, resetLoginCheck]
+    [form, resetLoginCheck, cancelLoginCheck]
   )
 
   // Le serveur dit si l'identifiant est libre ; s'il ne l'est pas (déjà pris, ou invalide), son message

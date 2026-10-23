@@ -87,20 +87,20 @@ export function EmployeeForm({ onSuccess }: { onSuccess: () => void }) {
         placeholder={EMPLOYEE.form.loginPlaceholder}
         icon={<AtSignIcon className={FIELD_ICON} />}
         transform={toLogin}
+        labelAddon={
+          <LoginCheckButton
+            status={loginCheck.status}
+            onCheck={loginCheck.verify}
+            disabled={isPending}
+          />
+        }
         suffix={
-          <>
-            <span className="pointer-events-none rounded-sm bg-lux-cream/8 px-2.5 py-1 text-[13px] text-lux-muted select-none">
-              @{ACCOUNT_EMAIL_DOMAIN}
-            </span>
-            <LoginCheckButton
-              status={loginCheck.status}
-              onCheck={loginCheck.verify}
-              disabled={isPending}
-            />
-          </>
+          <span className="pointer-events-none rounded-sm bg-lux-cream/8 px-2.5 py-1 text-[13px] text-lux-muted select-none">
+            @{ACCOUNT_EMAIL_DOMAIN}
+          </span>
         }
         {...LUX_FIELD}
-        className={`${LUX_FIELD.className} pr-40 sm:pr-56`}
+        className={`${LUX_FIELD.className} pr-32`}
       />
       <InputField
         control={form.control}

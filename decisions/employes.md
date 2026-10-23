@@ -226,21 +226,31 @@ d'accès même avec une session déjà ouverte, une requête de plus par appel) 
 **Vérifier l'identifiant** (formulaire d'ajout, étape du compte). L'identifiant reste **modifiable à la main**
 et pré-rempli `prenom.nom` (prénom et nom **entiers**, jamais d'initiale : `toEmployeeLogin` ne l'a jamais
 fait). Un `a.berdah` ne vient donc que d'un prénom « A » laissé seul dans le champ, ou d'un identifiant écrit
-à la main, qui se fige ensuite même si le nom change. Un bouton **« Vérifier »** est posé dans le champ, à droite
-du domaine ; un clic demande au serveur si l'identifiant est libre.
+à la main, qui se fige ensuite même si le nom change. Un bouton **« Vérifier »** est posé **sur la ligne du
+libellé « Email »**, collé à droite et centré (`labelAddon` d'`InputField`, 104 × 24 px, largeur fixe) ; le champ
+ne garde que le domaine. Un clic demande au serveur si l'identifiant est libre ; **« Vérifier la validité de
+l'email »** s'affiche en info-bulle au survol et au focus clavier.
 
 - **Route** `GET /api/v1/employees/check-login?login=` → `200 { email }` s'il est libre, `409` s'il est pris
   (même message que la création : `assertEmailAvailable` sert les deux), `400` s'il est invalide (même schéma
   `loginSchema` que la création). Mêmes droits que la création (`employee:create` **et** `account:create`) :
   sans eux on pourrait sonder quels comptes existent. Ne crée rien.
+- **Délai de 1,5 s avant la requête** (`LOGIN_CHECK_DELAY_MS`, `use-check-employee-login.ts`) : au clic la
+  vérification passe tout de suite « en attente » (le spinner tourne), mais le serveur n'est interrogé que
+  1,5 s plus tard (mesuré : la requête arrive à ~1 530 ms). **Pendant ce délai la vérification s'annule** :
+  si l'identifiant change (frappe, ou nom qui change et réécrit l'identifiant pré-rempli) ou si la fenêtre se
+  ferme, aucune requête ne part (`wait` de `lib/delay.ts`, annulable par `AbortController`). Revenir à la
+  fiche sans toucher à l'identifiant n'annule pas : le résultat reste valable et s'affiche au retour.
 - **Quatre états** : repos (« Vérifier »), attente (spinner `LoaderSpinner`, bouton inactif), succès vert
   (« Disponible »), danger corail (« Indisponible », la raison est écrite sous le champ). Cliquer après un
   résultat revérifie. **Un résultat ne vaut que pour l'identifiant vérifié** : il retombe au repos dès que
   l'identifiant change (frappe, ou pré-remplissage quand le nom change), et une réponse qui arrive après un
   changement ne s'applique pas. Revérifier le même identifiant efface d'abord l'ancien refus.
+  Le bouton est inactif par `aria-disabled` et un clic qui ne fait rien, **pas par `disabled`** : celui de
+  `TooltipTrigger` ne désactive que l'info-bulle, et un second clic relancerait la requête.
 - **Une indication, pas une porte** : « Ajouter l'employé » reste possible quel que soit le résultat, c'est
   `create` qui tranche (un compte peut être créé entre-temps). Pas de toast : le résultat est dans le bouton
-  et sous le champ. Sous `sm` le bouton n'est plus qu'une icône (le mot reste lu, `sr-only`).
+  et sous le champ.
 
 **Copier l'email du compte** (panneau de détail, « Compte de connexion »). Le côté gauche de la zone (icône et
 email) est un bouton : un clic copie l'email et affiche le toast « Email copié. » ; **« Copier » s'affiche en
