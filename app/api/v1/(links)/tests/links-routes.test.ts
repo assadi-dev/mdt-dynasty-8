@@ -9,7 +9,7 @@ import { ERROR_REASON, ForbiddenError } from "@/lib/errors"
 import { POST } from "../link/route"
 import { DELETE, GET as GET_ONE, PATCH } from "../link/[id]/route"
 import { GET as GET_FRAME } from "../link/[id]/frame/route"
-import { GET } from "../links/route"
+import { DELETE as DELETE_MANY, GET } from "../links/route"
 
 vi.mock("@/features/links/services", () => ({
   LinksServicesImpl: {
@@ -18,6 +18,7 @@ vi.mock("@/features/links/services", () => ({
     create: vi.fn(),
     update: vi.fn(),
     delete: vi.fn(),
+    deleteMany: vi.fn(),
     frame: vi.fn(),
   },
 }))
@@ -62,12 +63,46 @@ describe("GET /links", () => {
       pageCount: 1,
     }
     links.collections.mockResolvedValue(page)
-    const response = await GET(request("links?page=2&search=proc"))
+    const response = await GET(
+      request("links?page=2&search=proc&isPublic=false")
+    )
     expect(links.collections).toHaveBeenCalledWith({
       page: "2",
       search: "proc",
+      isPublic: "false",
     })
     expect(response.status).toBe(200)
+  })
+})
+
+describe("DELETE /links", () => {
+  test("supprime les ids du corps et renvoie le résultat lien par lien", async () => {
+    const result = {
+      success: ["a"],
+      fail: [
+        {
+          id: "b",
+          reason: "Un lien de l'agence ne se supprime pas avec la sélection.",
+        },
+      ],
+    }
+    links.deleteMany.mockResolvedValue(result)
+
+    const response = await DELETE_MANY(
+      request("links", json("DELETE", { ids: ["a", "b"] }))
+    )
+
+    expect(links.deleteMany).toHaveBeenCalledWith({ ids: ["a", "b"] })
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual(result)
+  })
+
+  test("sans permission : 403", async () => {
+    links.deleteMany.mockRejectedValue(new ForbiddenError("link:delete"))
+    const response = await DELETE_MANY(
+      request("links", json("DELETE", { ids: ["a"] }))
+    )
+    expect(response.status).toBe(403)
   })
 })
 

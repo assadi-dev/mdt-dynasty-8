@@ -1,5 +1,6 @@
 import {
   createLinkSchema,
+  deleteManyLinksSchema,
   linkIdSchema,
   listLinksSchema,
   updateLinkSchema,
@@ -10,4 +11,5 @@ export const linksValidator = {
   validateCreate: (data: unknown) => createLinkSchema.safeParse(data),
   validateUpdate: (data: unknown) => updateLinkSchema.safeParse(data),
   validateList: (data: unknown) => listLinksSchema.safeParse(data),
+  validateDeleteMany: (data: unknown) => deleteManyLinksSchema.safeParse(data),
 }

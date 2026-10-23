@@ -1,6 +1,10 @@
 import { describe, expect, test } from "vitest"
 
-import { isPublicWebUrl, LINK_DESCRIPTION_MAX_LENGTH } from "../dto/schema"
+import {
+  DELETE_MANY_LINKS_MAX,
+  isPublicWebUrl,
+  LINK_DESCRIPTION_MAX_LENGTH,
+} from "../dto/schema"
 import { linksValidator } from "../dto/validator"
 
 const valid = {
@@ -76,5 +80,56 @@ describe("isPublicWebUrl", () => {
     expect(isPublicWebUrl("https://discord.gg/dynasty8")).toBe(true)
     expect(isPublicWebUrl("http://127.0.0.1:5432")).toBe(false)
     expect(isPublicWebUrl("https://intranet.local")).toBe(false)
+  })
+})
+
+describe("linksValidator.validateList — filtre isPublic", () => {
+  test("absent : pas de filtre", () => {
+    expect(linksValidator.validateList({}).data?.isPublic).toBeUndefined()
+  })
+
+  test.each([
+    ["true", true],
+    ["false", false],
+    [true, true],
+    [false, false],
+  ])(
+    "lit %s comme %s (texte de query string ou valeur typée)",
+    (value, expected) => {
+      expect(
+        linksValidator.validateList({ isPublic: value }).data?.isPublic
+      ).toBe(expected)
+    }
+  )
+
+  test("refuse une autre valeur", () => {
+    expect(linksValidator.validateList({ isPublic: "peut-être" }).success).toBe(
+      false
+    )
+  })
+})
+
+describe("linksValidator.validateDeleteMany", () => {
+  test("accepte des ids, sans doublon", () => {
+    const result = linksValidator.validateDeleteMany({ ids: ["a", "b", "a"] })
+    expect(result.data).toEqual({ ids: ["a", "b"] })
+  })
+
+  test("refuse une sélection vide", () => {
+    expect(linksValidator.validateDeleteMany({ ids: [] }).success).toBe(false)
+  })
+
+  test(`refuse plus de ${DELETE_MANY_LINKS_MAX} liens`, () => {
+    const ids = Array.from(
+      { length: DELETE_MANY_LINKS_MAX + 1 },
+      (_, i) => `l${i}`
+    )
+    expect(linksValidator.validateDeleteMany({ ids }).success).toBe(false)
+  })
+
+  test("refuse un id vide", () => {
+    expect(linksValidator.validateDeleteMany({ ids: [" "] }).success).toBe(
+      false
+    )
   })
 })

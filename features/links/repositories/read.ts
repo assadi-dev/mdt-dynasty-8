@@ -1,4 +1,4 @@
-import { and, count, desc, eq, isNull, or } from "drizzle-orm"
+import { and, count, desc, eq, inArray, isNull, or } from "drizzle-orm"
 
 import { db } from "@/db"
 import { bookmarks } from "@/db/schemas"
@@ -29,7 +29,9 @@ const LINKS_COLLECTION = {
   },
   tieBreaker: bookmarks.id,
   searchable: [bookmarks.title, bookmarks.description, bookmarks.url],
-  filters: {},
+  filters: {
+    isPublic: (value) => eq(bookmarks.isPublic, value),
+  },
 } satisfies CollectionConfig<ListLinksQuery>
 
 // Vérification de l'affichage : une page qui ne répond pas en 5 s est déclarée injoignable, et on
@@ -45,6 +47,13 @@ export const LinksReadRepositoriesImpl: ILinksReadRepository = {
       .where(and(eq(bookmarks.id, id), visibleTo(employeeId)))
       .limit(1)
     return row ?? null
+  },
+
+  async findVisibleByIds(ids, employeeId) {
+    return db
+      .select()
+      .from(bookmarks)
+      .where(and(inArray(bookmarks.id, ids), visibleTo(employeeId)))
   },
 
   async findPage(query, employeeId) {

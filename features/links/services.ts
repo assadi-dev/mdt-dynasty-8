@@ -10,7 +10,12 @@ import type { Permission } from "@/features/roles/entities/permissions"
 import { RolesServicesImpl } from "@/features/roles/services"
 import { ForbiddenError, ValidationError } from "@/lib/errors"
 
-import type { Link, LinkFrameStatus, UpdateLinkDto } from "./dto/schema"
+import type {
+  DeleteManyLinksResult,
+  Link,
+  LinkFrameStatus,
+  UpdateLinkDto,
+} from "./dto/schema"
 import { linksValidator } from "./dto/validator"
 import type { BookmarksSqlUpdate, FramePolicy } from "./entities/repository"
 import type { LinksServices } from "./entities/services"
@@ -20,6 +25,8 @@ import { LinksWriteRepositoriesImpl } from "./repositories/write"
 const LINK_NOT_FOUND = "Lien introuvable."
 const NO_EMPLOYEE =
   "Votre compte n'est lié à aucune fiche employé : vous ne pouvez pas ajouter de lien."
+const AGENCY_LINK_IGNORED =
+  "Un lien de l'agence ne se supprime pas avec la sélection."
 const PUBLISH: Permission = "link:publish"
 
 function unwrap<T>(result: z.ZodSafeParseResult<T>) {
@@ -65,6 +72,25 @@ function updateFactory({
   return {
     ...fields,
     ...(description !== undefined && { description: description || null }),
+  }
+}
+
+// Lien par lien : un id absent des liens supprimés est soit un lien de l'agence (ignoré, jamais
+// supprimé en masse), soit un lien qui n'existe pas ou n'est pas visible. Les deux listes gardent
+// l'ordre de la demande.
+function manyResultFactory(
+  ids: string[],
+  deleted: Set<string>,
+  agencyIds: Set<string>
+): DeleteManyLinksResult {
+  return {
+    success: ids.filter((id) => deleted.has(id)),
+    fail: ids
+      .filter((id) => !deleted.has(id))
+      .map((id) => ({
+        id,
+        reason: agencyIds.has(id) ? AGENCY_LINK_IGNORED : LINK_NOT_FOUND,
+      })),
   }
 }
 
@@ -153,6 +179,26 @@ export const LinksServicesImpl: LinksServices = {
     if (!(await LinksWriteRepositoriesImpl.delete(link.id))) {
       throw new NotFound(LINK_NOT_FOUND)
     }
+  },
+
+  async deleteMany(dto) {
+    const user = await AccountsServicesImpl.requirePermission("link:delete")
+    const { ids } = unwrap(linksValidator.validateDeleteMany(dto))
+    const visible = await LinksReadRepositoriesImpl.findVisibleByIds(
+      ids,
+      user.employeeId
+    )
+    // Un lien personnel visible est toujours le sien ; les liens de l'agence sont ignorés.
+    const own = visible.filter((row) => !row.isPublic).map((row) => row.id)
+    const deleted =
+      user.employeeId && own.length > 0
+        ? await LinksWriteRepositoriesImpl.deleteMany(own, user.employeeId)
+        : []
+    return manyResultFactory(
+      ids,
+      new Set(deleted),
+      new Set(visible.filter((row) => row.isPublic).map((row) => row.id))
+    )
   },
 
   async frame(id) {

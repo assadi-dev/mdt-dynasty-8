@@ -22,6 +22,11 @@ export interface ILinksReadRepository {
     id: string,
     employeeId: string | null
   ): Promise<BookmarksSqlInfer | null>
+  // Les liens visibles parmi `ids` ; un id inconnu, supprimé ou invisible n'y figure pas.
+  findVisibleByIds(
+    ids: string[],
+    employeeId: string | null
+  ): Promise<BookmarksSqlInfer[]>
   // Une page triée et cherchée des liens visibles, les liens publics d'abord, et le nombre total
   // de liens qui correspondent à la recherche.
   findPage(
@@ -42,4 +47,8 @@ export interface ILinksWriteRepository {
   ): Promise<BookmarksSqlInfer | null>
   // Suppression douce. false si le lien n'existe pas (ou plus).
   delete(id: string): Promise<boolean>
+  // Suppression douce, une seule requête, des **liens personnels de cet employé** seulement : un lien
+  // public ou celui d'un autre n'est jamais touché, même s'il figure dans `ids`. Renvoie les ids
+  // réellement supprimés.
+  deleteMany(ids: string[], employeeId: string): Promise<string[]>
 }

@@ -1,12 +1,14 @@
 import { z } from "zod"
 
-import { paginatedSchema } from "@/core/params"
+import { booleanParam, paginatedSchema } from "@/core/params"
 import { createCollectionQuerySchema } from "@/features/paginations/dto/schema"
 
 export const LINK_TITLE_MAX_LENGTH = 60
 // La description tient sur une ligne de carte (maquette `Nw1WO`).
 export const LINK_DESCRIPTION_MAX_LENGTH = 50
 export const LINK_URL_MAX_LENGTH = 2048
+// Plafond d'une suppression multiple : borne la taille de la requête SQL.
+export const DELETE_MANY_LINKS_MAX = 100
 
 // Colonnes sur lesquelles la liste se trie. Les liens publics passent toujours avant les liens
 // personnels, quel que soit le tri (`findPage`).
@@ -129,11 +131,40 @@ export const updateLinkSchema = z
 
 export type UpdateLinkDto = z.infer<typeof updateLinkSchema>
 
-// Recherche : chaque mot dans le titre, la description ou l'adresse.
+// Recherche : chaque mot dans le titre, la description ou l'adresse. Filtre `isPublic` : `true` les
+// liens de l'agence, `false` les liens personnels, absent tous ceux que l'utilisateur voit.
 export const listLinksSchema = createCollectionQuerySchema({
   sortFields: LINK_SORT_FIELDS,
   defaultOrderBy: "createdAt",
+  filters: {
+    isPublic: booleanParam("Filtre « public » invalide.").optional(),
+  },
 })
 
 export type ListLinksDto = z.input<typeof listLinksSchema>
 export type ListLinksQuery = z.infer<typeof listLinksSchema>
+
+// Suppression de plusieurs liens, lien par lien : les ids supprimés, et pour chaque échec son id et
+// sa raison (un message écrit pour l'utilisateur).
+export const DeleteManyLinksResultSchema = z.object({
+  success: z.array(z.string()),
+  fail: z.array(z.object({ id: z.string(), reason: z.string() })),
+})
+
+export type DeleteManyLinksResult = z.infer<typeof DeleteManyLinksResultSchema>
+
+// La sélection d'une suppression multiple : 1 à `DELETE_MANY_LINKS_MAX` identifiants. Les liens de
+// l'agence qui s'y glissent ne sont pas supprimés (ils sont rendus en `fail`).
+export const deleteManyLinksSchema = z.object({
+  ids: z
+    .array(linkIdSchema)
+    .min(1, "Sélectionnez au moins un lien.")
+    .max(
+      DELETE_MANY_LINKS_MAX,
+      `Pas plus de ${DELETE_MANY_LINKS_MAX} liens à la fois.`
+    )
+    // Un identifiant coché deux fois ne compte qu'une fois.
+    .transform((ids) => [...new Set(ids)]),
+})
+
+export type DeleteManyLinksDto = z.input<typeof deleteManyLinksSchema>
