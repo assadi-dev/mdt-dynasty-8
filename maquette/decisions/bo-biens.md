@@ -132,4 +132,5 @@ cartes. Voir `decisions/liste-des-biens.md`. À dessiner dans `ohrcM` / `dx49z` 
 - Côté API : une liste **allégée** (la couverture seule, pas toutes les photos signées) et les **libellés**
   du type et de la catégorie (la liste ne rend que leurs ids).
 - Tri en vue cartes (pas de menu « Trier par » dessiné) et sélection multiple en vue cartes : non dessinés.
-- Action groupée « Mettre en ligne / hors ligne » : proposée, pas dessinée.
+- Actions groupées d'état (« Rendre disponible / indisponible », « Rendre visible », « Masquer ») : **demandées le 23/10/2026, faites
+  dans le code, pas dessinées** (la frame de sélection des biens n'existe pas) — cf. `decisions/liste-des-biens.md`.

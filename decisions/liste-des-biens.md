@@ -61,10 +61,23 @@ aucune colonne ne le porte).
   quitter la liste au rechargement.
 - **Menu « ⋮ »** : « Modifier » (ouvre l'éditeur `/properties/editor/[id]`), puis « Supprimer » **toujours en dernier**, qui
   ouvre la confirmation ; une action refusée est omise, sans aucun droit la colonne n'existe pas.
-- **Sélection** (`property:delete`) : cases, barre flottante « N sélectionnés » et « Supprimer ». **Une seule fenêtre**
-  (`DeletePropertiesModal`, une liste de biens) sert la ligne, la sélection et l'éditeur ; un bien passe par
-  `DELETE /property/[id]`, plusieurs par `DELETE /properties` (`removeMany`, résultat bien par bien : tout réussi, rien
-  de réussi, ou avertissement avec les raisons).
+- **Sélection** (`property:update` ou `property:delete`) : cases et barre flottante « N sélectionnés ». Les actions, dans
+  l'ordre, chacune **seulement si elle change quelque chose** parmi les biens cochés : « Rendre disponible » (s'il y en a un
+  d'indisponible), « Rendre indisponible », « Rendre visible » (mise en ligne, s'il y en a un hors ligne), « Masquer »
+  (retrait du catalogue), puis « Supprimer » **toujours en dernier**. Demandées le 23/10/2026 ; « Masquer » complète
+  « Rendre visible » (sans lui, une mise en ligne de masse ne se défait pas en masse).
+  - Les quatre actions d'état **s'exécutent tout de suite** (rien de destructif, pas de confirmation) et n'envoient que les
+    biens qu'elles changent ; la barre reste et ses boutons sont désactivés pendant la requête. La sélection se vide quand
+    **tout** est passé ; sur un échec, même partiel, elle reste pour un nouvel essai.
+  - Routes : `POST /api/v1/properties/available { ids, isAvailable }` et `POST /api/v1/properties/online { ids, isOnline }`
+    (permission `property:update`, `features/properties` : `setAvailableMany`, `setOnlineMany`). Même contrat que la
+    suppression multiple : **200** et `{ success, fail }`, jamais d'erreur pour un échec sur un élément. « Rendre
+    disponible » est une seule requête SQL. « Rendre visible » lit les photos de toute la sélection en une fois : un bien
+    **hors ligne et sans photo** est refusé avec la même raison que `PATCH` (« Ajoutez au moins une photo avant de mettre
+    le bien en ligne. »), les autres passent ; un bien déjà en ligne reste un succès, photo ou non. Tout réussi : toast de
+    réussite ; rien de réussi : erreur avec les raisons ; entre les deux : avertissement avec les raisons.
+  - **Une seule fenêtre de suppression** (`DeletePropertiesModal`, une liste de biens) sert la ligne, la sélection et
+    l'éditeur ; un bien passe par `DELETE /property/[id]`, plusieurs par `DELETE /properties` (`removeMany`).
 
 Un premier clic sur « Loyer » ou « Prix de vente » trie **du plus haut au plus bas** (comportement de TanStack Table pour
 une colonne de nombres) ; un second inverse.
@@ -105,11 +118,12 @@ prompt (et du `historyId` `GR8TMIBhTBn5yp49ts0U` côté OpenArt).
   `properties-empty.tsx`, `edit-property-action.tsx`, `delete-property-action.tsx` ; `components/` : `property-cover.tsx`,
   `property-toggle.tsx` (partagés avec la future vue cartes) ; `components/selection-actions/remove-properties-action.tsx` ;
   `components/modal/delete-properties-modal.tsx`. Hooks : `use-property-row-actions.ts`,
-  `use-properties-selection-actions.ts`, `use-delete-properties-modal.tsx`, mutations `toggle` et `removeMany` dans
-  `use-property-mutation.ts`. Type `PropertyFilters` / `TogglePropertyInput` dans `types/property.ts`. Textes :
+  `use-properties-selection-actions.ts`, `use-delete-properties-modal.tsx`, mutations `toggle`, `removeMany`,
+  `setAvailableMany` et `setOnlineMany` dans `use-property-mutation.ts` ; actions `set-available-properties-action.tsx`
+  et `set-online-properties-action.tsx` (une par paire, `isAvailable` / `isOnline` dit laquelle). Type `PropertyFilters` / `TogglePropertyInput` dans `types/property.ts`. Textes :
   `constants/property.ts`.
 - Mock (tests seulement) : `PropertiesMock.list` (mêmes filtres, recherche, tri et page que l'API), `removeMany`,
-  `clearPhotos` ; `update` applique la règle « pas de photo, pas de mise en ligne » comme le service.
+  `setAvailableMany`, `setOnlineMany`, `clearPhotos` ; `update` applique la règle « pas de photo, pas de mise en ligne » comme le service.
 - Partagé : `DataTable` accepte `search.className` et `rowClassName` ; le bouton « Colonnes » a son état ouvert.
 - Tests : `tests/properties-page.test.tsx` (barre d'outils, filtres), `properties-table-cells.test.tsx` (cellules, interrupteurs, menu, sélection), `property-cover.test.tsx`, `properties-cache.test.ts`.
 

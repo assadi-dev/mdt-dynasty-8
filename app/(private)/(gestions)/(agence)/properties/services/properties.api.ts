@@ -3,10 +3,13 @@ import { readHttpError } from "@/core/http/http-errors"
 import { S3_STORAGE_PREFIXES } from "@/core/storage"
 import {
   DeleteManyPropertiesResultSchema,
+  ManyPropertiesResultSchema,
   PropertyCollectionSchema,
   PropertySchema,
   type CreatePropertyDto,
   type ListPropertiesDto,
+  type SetAvailableManyPropertiesDto,
+  type SetOnlineManyPropertiesDto,
 } from "@/features/properties/dto/schema"
 import type { PropertyPhotoInput } from "@/features/property-photos/dto/schema"
 import { UploadPicturesResultSchema } from "@/features/uploads/dto/schema"
@@ -102,6 +105,34 @@ export const removePropertiesApi = async (ids: string[]) => {
   })
   if (!response.ok) throw await readHttpError(response)
   return DeleteManyPropertiesResultSchema.parse(await response.json())
+}
+
+// Rendre plusieurs biens disponibles ou indisponibles (`POST /api/v1/properties/available`), ou les mettre en
+// ligne ou les retirer du catalogue (`POST /api/v1/properties/online`). Même contrat que la suppression
+// multiple : bien par bien, un échec partiel (bien introuvable, bien sans photo qu'on met en ligne) ne lève pas ;
+// seule une demande refusée lève.
+const postMany = async (path: string, body: unknown) => {
+  const response = await fetch(`${COLLECTION_URL}/${path}`, {
+    method: "POST",
+    headers: JSON_HEADERS,
+    body: JSON.stringify(body),
+  })
+  if (!response.ok) throw await readHttpError(response)
+  return ManyPropertiesResultSchema.parse(await response.json())
+}
+
+export const setPropertiesAvailableApi = async (
+  input: SetAvailableManyPropertiesDto
+) => {
+  if (USE_PROPERTIES_MOCK) return PropertiesMock.setAvailableMany(input)
+  return postMany("available", input)
+}
+
+export const setPropertiesOnlineApi = async (
+  input: SetOnlineManyPropertiesDto
+) => {
+  if (USE_PROPERTIES_MOCK) return PropertiesMock.setOnlineMany(input)
+  return postMany("online", input)
 }
 
 // Le fichier d'une photo du formulaire. Uppy ne garde pas les fichiers (`usePhotoIntake` ne retient qu'un

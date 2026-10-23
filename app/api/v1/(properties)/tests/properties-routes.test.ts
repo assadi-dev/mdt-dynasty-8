@@ -13,6 +13,8 @@ import {
   GET as GET_ONE,
   PATCH,
 } from "../property/[id]/route"
+import { POST as POST_AVAILABLE } from "../properties/available/route"
+import { POST as POST_ONLINE } from "../properties/online/route"
 import { DELETE, GET } from "../properties/route"
 
 vi.mock("@/features/properties/services", () => ({
@@ -23,6 +25,8 @@ vi.mock("@/features/properties/services", () => ({
     update: vi.fn(),
     delete: vi.fn(),
     deleteMany: vi.fn(),
+    setAvailableMany: vi.fn(),
+    setOnlineMany: vi.fn(),
   },
 }))
 
@@ -148,6 +152,113 @@ describe("DELETE /properties", () => {
       expect(response.status).toBe(400)
     }
     expect(properties.deleteMany).not.toHaveBeenCalled()
+  })
+})
+
+describe("POST /properties/available", () => {
+  test("transmet les ids et la valeur, et renvoie le résultat bien par bien", async () => {
+    const result = {
+      success: ["a"],
+      fail: [{ id: "b", reason: "Bien introuvable." }],
+    }
+    properties.setAvailableMany.mockResolvedValue(result)
+    const response = await POST_AVAILABLE(
+      request(
+        "properties/available",
+        json("POST", '{"ids":["a","b"],"isAvailable":false}')
+      )
+    )
+    expect(properties.setAvailableMany).toHaveBeenCalledWith({
+      ids: ["a", "b"],
+      isAvailable: false,
+    })
+    // Un échec partiel reste un 200 : le détail est dans `fail`.
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual(result)
+  })
+
+  test("sans permission, répond 403", async () => {
+    properties.setAvailableMany.mockRejectedValue(
+      new ForbiddenError("property:update")
+    )
+    const response = await POST_AVAILABLE(
+      request(
+        "properties/available",
+        json("POST", '{"ids":["a"],"isAvailable":true}')
+      )
+    )
+    expect(response.status).toBe(403)
+  })
+
+  test("une entrée refusée par le service répond 400 ; un corps qui n'est pas un objet JSON aussi, sans appeler le service", async () => {
+    properties.setAvailableMany.mockRejectedValue(validationError())
+    expect(
+      (
+        await POST_AVAILABLE(
+          request("properties/available", json("POST", '{"ids":[]}'))
+        )
+      ).status
+    ).toBe(400)
+
+    properties.setAvailableMany.mockClear()
+    for (const body of ["pas du json", "[1]", ""]) {
+      const response = await POST_AVAILABLE(
+        request("properties/available", json("POST", body))
+      )
+      expect(response.status).toBe(400)
+    }
+    expect(properties.setAvailableMany).not.toHaveBeenCalled()
+  })
+})
+
+describe("POST /properties/online", () => {
+  test("un bien sans photo refusé reste dans `fail` d'un 200, les autres sont mis en ligne", async () => {
+    const result = {
+      success: ["a"],
+      fail: [
+        {
+          id: "b",
+          reason:
+            "Ajoutez au moins une photo avant de mettre le bien en ligne.",
+        },
+      ],
+    }
+    properties.setOnlineMany.mockResolvedValue(result)
+    const response = await POST_ONLINE(
+      request(
+        "properties/online",
+        json("POST", '{"ids":["a","b"],"isOnline":true}')
+      )
+    )
+    expect(properties.setOnlineMany).toHaveBeenCalledWith({
+      ids: ["a", "b"],
+      isOnline: true,
+    })
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual(result)
+  })
+
+  test("sans permission, répond 403", async () => {
+    properties.setOnlineMany.mockRejectedValue(
+      new ForbiddenError("property:update")
+    )
+    const response = await POST_ONLINE(
+      request(
+        "properties/online",
+        json("POST", '{"ids":["a"],"isOnline":false}')
+      )
+    )
+    expect(response.status).toBe(403)
+  })
+
+  test("un corps qui n'est pas un objet JSON répond 400, sans appeler le service", async () => {
+    for (const body of ["pas du json", "[1]", ""]) {
+      const response = await POST_ONLINE(
+        request("properties/online", json("POST", body))
+      )
+      expect(response.status).toBe(400)
+    }
+    expect(properties.setOnlineMany).not.toHaveBeenCalled()
   })
 })
 

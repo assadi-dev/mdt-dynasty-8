@@ -37,7 +37,11 @@ vi.mock("@/features/property-photos/services", () => ({
   },
 }))
 vi.mock("../repositories/read", () => ({
-  PropertiesReadRepositoriesImpl: { findById: vi.fn(), findPage: vi.fn() },
+  PropertiesReadRepositoriesImpl: {
+    findById: vi.fn(),
+    findByIds: vi.fn(),
+    findPage: vi.fn(),
+  },
 }))
 vi.mock("../repositories/write", () => ({
   PropertiesWriteRepositoriesImpl: {
@@ -45,6 +49,7 @@ vi.mock("../repositories/write", () => ({
     update: vi.fn(),
     delete: vi.fn(),
     deleteMany: vi.fn(),
+    updateManyFlags: vi.fn(),
   },
 }))
 
@@ -177,6 +182,24 @@ describe.each([
     "deleteMany",
     "property:delete",
     () => PropertiesServicesImpl.deleteMany({ ids: ["property-id"] }),
+  ],
+  [
+    "setAvailableMany",
+    "property:update",
+    () =>
+      PropertiesServicesImpl.setAvailableMany({
+        ids: ["property-id"],
+        isAvailable: false,
+      }),
+  ],
+  [
+    "setOnlineMany",
+    "property:update",
+    () =>
+      PropertiesServicesImpl.setOnlineMany({
+        ids: ["property-id"],
+        isOnline: false,
+      }),
   ],
 ] as const)("%s : contrôle d'accès", (_name, permission, call) => {
   test(`exige ${permission}`, async () => {
@@ -782,6 +805,138 @@ describe("deleteMany", () => {
       })
     ).rejects.toBeInstanceOf(ValidationError)
     expect(write.deleteMany).not.toHaveBeenCalled()
+  })
+})
+
+describe("setAvailableMany", () => {
+  test("pose `isAvailable` sur les ids, en une seule requête, et rend le résultat bien par bien", async () => {
+    write.updateManyFlags.mockResolvedValue(["a", "b"])
+    expect(
+      await PropertiesServicesImpl.setAvailableMany({
+        ids: ["a", "inconnu", "b"],
+        isAvailable: false,
+      })
+    ).toEqual({
+      success: ["a", "b"],
+      fail: [{ id: "inconnu", reason: "Bien introuvable." }],
+    })
+    expect(write.updateManyFlags).toHaveBeenCalledTimes(1)
+    expect(write.updateManyFlags).toHaveBeenCalledWith(["a", "inconnu", "b"], {
+      isAvailable: false,
+    })
+  })
+
+  test("un identifiant coché deux fois ne compte qu'une fois ; rien de modifié : un résultat, pas une erreur", async () => {
+    write.updateManyFlags.mockResolvedValue([])
+    expect(
+      await PropertiesServicesImpl.setAvailableMany({
+        ids: ["x", "x"],
+        isAvailable: true,
+      })
+    ).toEqual({
+      success: [],
+      fail: [{ id: "x", reason: "Bien introuvable." }],
+    })
+    expect(write.updateManyFlags).toHaveBeenCalledWith(["x"], {
+      isAvailable: true,
+    })
+  })
+
+  test("ValidationError sans identifiant ou sans valeur booléenne : aucune écriture", async () => {
+    await expect(
+      PropertiesServicesImpl.setAvailableMany({ ids: [], isAvailable: true })
+    ).rejects.toBeInstanceOf(ValidationError)
+    await expect(
+      PropertiesServicesImpl.setAvailableMany({
+        ids: ["a"],
+        isAvailable: "oui" as never,
+      })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(write.updateManyFlags).not.toHaveBeenCalled()
+  })
+})
+
+describe("setOnlineMany", () => {
+  const NO_PHOTO =
+    "Ajoutez au moins une photo avant de mettre le bien en ligne."
+
+  test("retirer du catalogue : une seule requête, sans regarder les photos", async () => {
+    write.updateManyFlags.mockResolvedValue(["a", "b"])
+    expect(
+      await PropertiesServicesImpl.setOnlineMany({
+        ids: ["a", "b"],
+        isOnline: false,
+      })
+    ).toEqual({ success: ["a", "b"], fail: [] })
+    expect(write.updateManyFlags).toHaveBeenCalledWith(["a", "b"], {
+      isOnline: false,
+    })
+    expect(photosService.listMany).not.toHaveBeenCalled()
+  })
+
+  test("mettre en ligne : un bien hors ligne sans photo est refusé avec sa raison, les autres passent", async () => {
+    photosService.listMany.mockResolvedValue({ a: photos, b: [] })
+    read.findByIds.mockResolvedValue([{ ...row, id: "b", isOnline: false }])
+    write.updateManyFlags.mockResolvedValue(["a"])
+
+    expect(
+      await PropertiesServicesImpl.setOnlineMany({
+        ids: ["a", "b"],
+        isOnline: true,
+      })
+    ).toEqual({ success: ["a"], fail: [{ id: "b", reason: NO_PHOTO }] })
+    // Le refusé n'est pas envoyé à l'écriture.
+    expect(write.updateManyFlags).toHaveBeenCalledWith(["a"], {
+      isOnline: true,
+    })
+  })
+
+  test("un bien déjà en ligne reste un succès, même sans photo", async () => {
+    photosService.listMany.mockResolvedValue({})
+    read.findByIds.mockResolvedValue([{ ...row, id: "a", isOnline: true }])
+    write.updateManyFlags.mockResolvedValue(["a"])
+
+    expect(
+      await PropertiesServicesImpl.setOnlineMany({ ids: ["a"], isOnline: true })
+    ).toEqual({ success: ["a"], fail: [] })
+    expect(write.updateManyFlags).toHaveBeenCalledWith(["a"], {
+      isOnline: true,
+    })
+  })
+
+  test("un identifiant inconnu est « introuvable », pas « sans photo »", async () => {
+    photosService.listMany.mockResolvedValue({ a: photos })
+    read.findByIds.mockResolvedValue([])
+    write.updateManyFlags.mockResolvedValue(["a"])
+
+    expect(
+      await PropertiesServicesImpl.setOnlineMany({
+        ids: ["a", "inconnu"],
+        isOnline: true,
+      })
+    ).toEqual({
+      success: ["a"],
+      fail: [{ id: "inconnu", reason: "Bien introuvable." }],
+    })
+  })
+
+  test("les photos se lisent en une seule fois pour toute la sélection", async () => {
+    photosService.listMany.mockResolvedValue({ a: photos, b: photos })
+    write.updateManyFlags.mockResolvedValue(["a", "b"])
+    await PropertiesServicesImpl.setOnlineMany({
+      ids: ["a", "b"],
+      isOnline: true,
+    })
+    expect(photosService.listMany).toHaveBeenCalledTimes(1)
+    expect(photosService.listMany).toHaveBeenCalledWith(["a", "b"])
+  })
+
+  test("ValidationError sans identifiant : ni photos ni écriture", async () => {
+    await expect(
+      PropertiesServicesImpl.setOnlineMany({ ids: [], isOnline: true })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(photosService.listMany).not.toHaveBeenCalled()
+    expect(write.updateManyFlags).not.toHaveBeenCalled()
   })
 })
 

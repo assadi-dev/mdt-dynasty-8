@@ -11,16 +11,20 @@ export const PROPERTY = {
     update: "Bien mis à jour.",
     delete: "Bien supprimé.",
     deleteMany: "Biens supprimés.",
+    // Le toast d'une action groupée (« Rendre visible »…) vient de `bulk.success` : ce texte n'est qu'un repli.
+    updateMany: "Biens modifiés.",
   },
   error: {
     create: "Impossible d'ajouter le bien.",
     update: "Impossible de mettre à jour le bien.",
     delete: "Impossible de supprimer le bien.",
     deleteMany: "Impossible de supprimer les biens.",
+    updateMany: "Impossible de modifier les biens.",
   },
   // Le toast d'une action multiple dont une partie seulement a réussi.
   partial: {
     deleteMany: "Certains biens n'ont pas pu être supprimés.",
+    updateMany: "Certains biens n'ont pas pu être modifiés.",
   },
   // La fenêtre qui reste ouverte, sans pouvoir être fermée, pendant l'enregistrement d'un bien qui a des
   // photos à envoyer : elles partent d'abord, puis le bien est créé (`description`) ou modifié
@@ -133,6 +137,22 @@ export const PROPERTY = {
   noValue: "—",
   yes: "Oui",
   no: "Non",
+  // Les actions groupées de la barre de sélection, avant « Supprimer » : chacune ne s'affiche que si elle change
+  // quelque chose parmi les biens cochés (« Rendre disponible » s'il y en a un d'indisponible…). `success` est le
+  // toast quand tout est passé ; un bien refusé (sans photo, pour « Rendre visible ») donne l'avertissement
+  // `partial.updateMany` avec sa raison.
+  bulk: {
+    makeAvailable: "Rendre disponible",
+    makeUnavailable: "Rendre indisponible",
+    makeOnline: "Rendre visible",
+    makeOffline: "Masquer",
+    success: {
+      available: "Biens marqués disponibles.",
+      unavailable: "Biens marqués indisponibles.",
+      online: "Biens mis en ligne.",
+      offline: "Biens retirés du catalogue.",
+    },
+  },
   // Le menu « ⋮ » d'une ligne (« Modifier », puis « Supprimer » en dernier).
   rowAction: { edit: "Modifier", delete: "Supprimer" },
   // Les interrupteurs « Disponible » et « En ligne » (tableau et cartes, maquette `ohrcM`) : une bulle au

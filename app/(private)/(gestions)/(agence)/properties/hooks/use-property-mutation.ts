@@ -10,6 +10,8 @@ import { PROPERTY } from "@/constants/property"
 import type {
   CreatePropertyDto,
   ManyPropertiesResult,
+  SetAvailableManyPropertiesDto,
+  SetOnlineManyPropertiesDto,
 } from "@/features/properties/dto/schema"
 import { userFacingMessage } from "@/lib/http-error-message"
 import { toast } from "@/lib/toaster"
@@ -18,6 +20,8 @@ import {
   createPropertyApi,
   removePropertiesApi,
   removePropertyApi,
+  setPropertiesAvailableApi,
+  setPropertiesOnlineApi,
   updatePropertyApi,
 } from "../services/properties.api"
 import { PROPERTIES } from "../services/properties.queries"
@@ -145,5 +149,71 @@ export function usePropertyMutation() {
       }),
   })
 
-  return { create, update, remove, removeMany, toggle }
+  // Le toast d'une action groupée : tout réussi, rien de réussi (erreur avec les raisons), ou entre les deux
+  // (avertissement avec les raisons).
+  const notifyMany = (result: ManyPropertiesResult, success: string) => {
+    if (result.fail.length === 0) {
+      toast.success({ title: success })
+    } else if (result.success.length === 0) {
+      toast.error({
+        title: PROPERTY.error.updateMany,
+        description: failureReasons(result),
+      })
+    } else {
+      toast.warning({
+        title: PROPERTY.partial.updateMany,
+        description: failureReasons(result),
+      })
+    }
+  }
+
+  // « Rendre disponible » / « Rendre indisponible » sur plusieurs biens : l'API répond bien par bien. La liste se
+  // recharge toujours, ainsi que les fiches des biens modifiés.
+  const setAvailableMany = useMutation({
+    mutationFn: setPropertiesAvailableApi,
+    ...afterMutation<SetAvailableManyPropertiesDto, ManyPropertiesResult>(
+      "updateMany",
+      {
+        invalidate: (_input, { success }) => [
+          PROPERTIES.collection,
+          ...success.map(PROPERTIES.detail),
+        ],
+        notify: (result, { isAvailable }) =>
+          notifyMany(
+            result,
+            PROPERTY.bulk.success[isAvailable ? "available" : "unavailable"]
+          ),
+      }
+    ),
+  })
+
+  // « Rendre visible » (mise en ligne) / « Masquer » sur plusieurs biens : un bien sans photo ne se met pas en
+  // ligne, l'API le refuse seul et sa raison s'affiche.
+  const setOnlineMany = useMutation({
+    mutationFn: setPropertiesOnlineApi,
+    ...afterMutation<SetOnlineManyPropertiesDto, ManyPropertiesResult>(
+      "updateMany",
+      {
+        invalidate: (_input, { success }) => [
+          PROPERTIES.collection,
+          ...success.map(PROPERTIES.detail),
+        ],
+        notify: (result, { isOnline }) =>
+          notifyMany(
+            result,
+            PROPERTY.bulk.success[isOnline ? "online" : "offline"]
+          ),
+      }
+    ),
+  })
+
+  return {
+    create,
+    update,
+    remove,
+    removeMany,
+    toggle,
+    setAvailableMany,
+    setOnlineMany,
+  }
 }

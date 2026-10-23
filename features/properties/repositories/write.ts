@@ -40,4 +40,14 @@ export const PropertiesWriteRepositoriesImpl: IPropertiesWriteRepository = {
   async deleteMany(ids) {
     return softDelete(inArray(properties.id, ids))
   },
+
+  async updateManyFlags(ids, flags) {
+    if (ids.length === 0) return []
+    const rows = await db
+      .update(properties)
+      .set(flags)
+      .where(and(inArray(properties.id, ids), notDeleted))
+      .returning({ id: properties.id })
+    return rows.map((row) => row.id)
+  },
 }

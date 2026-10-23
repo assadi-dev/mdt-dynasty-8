@@ -411,3 +411,181 @@ describe("sélection et suppression multiple", () => {
     expect(await screen.findByText(/5 sélectionnés/)).toBeInTheDocument()
   })
 })
+
+describe("actions groupées : disponibilité et visibilité", () => {
+  const NO_PHOTO =
+    "Ajoutez au moins une photo avant de mettre le bien en ligne."
+
+  const check = async (name: string) =>
+    press(
+      within(await rowOf(name)).getByRole("checkbox", {
+        name: `${LIST.table.selectRow} ${name}`,
+      })
+    )
+
+  // Les actions de la barre flottante, dans l'ordre (la croix « Désélectionner » n'a pas de texte).
+  const barActions = async () =>
+    within(await screen.findByRole("toolbar"))
+      .getAllByRole("button")
+      .map((button) => button.textContent)
+      .filter(Boolean)
+
+  const stateOf = async (name: string) => {
+    const { items } = await PropertiesMock.list({ search: name })
+    return items[0]
+  }
+
+  test("seules les actions qui changent quelque chose s'affichent, la suppression en dernier", async () => {
+    renderPage()
+    // Garage : indisponible, en ligne. Bureau : disponible, en ligne.
+    await check("Garage Strawberry")
+    await check("Bureau Downtown")
+
+    expect(await barActions()).toEqual([
+      PROPERTY.bulk.makeAvailable,
+      PROPERTY.bulk.makeUnavailable,
+      PROPERTY.bulk.makeOffline,
+      PROPERTY.button.deleteMany,
+    ])
+  })
+
+  test("« Rendre visible » n'apparaît que s'il y a un bien hors ligne parmi les cochés", async () => {
+    renderPage()
+    // Maison : hors ligne, indisponible.
+    await check("Maison Grapeseed")
+
+    expect(await barActions()).toEqual([
+      PROPERTY.bulk.makeAvailable,
+      PROPERTY.bulk.makeOnline,
+      PROPERTY.button.deleteMany,
+    ])
+  })
+
+  test("« Rendre disponible » n'envoie que les biens indisponibles, puis vide la sélection", async () => {
+    const setAvailable = vi.spyOn(PropertiesMock, "setAvailableMany")
+    renderPage()
+    await check("Garage Strawberry")
+    await check("Bureau Downtown")
+
+    press(
+      await screen.findByRole("button", { name: PROPERTY.bulk.makeAvailable })
+    )
+
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith({
+        title: PROPERTY.bulk.success.available,
+      })
+    )
+    // Bureau l'était déjà : seul Garage part.
+    expect(setAvailable).toHaveBeenCalledWith({
+      ids: [await idOf("Garage Strawberry")],
+      isAvailable: true,
+    })
+    expect(await stateOf("Garage")).toMatchObject({ isAvailable: true })
+    await waitFor(() =>
+      expect(screen.queryByText(/sélectionné/)).not.toBeInTheDocument()
+    )
+    // Le tableau suit : l'interrupteur de Garage est activé.
+    await waitFor(async () =>
+      expect(await toggleOf("available", "Garage Strawberry")).toHaveAttribute(
+        "aria-checked",
+        "true"
+      )
+    )
+    setAvailable.mockRestore()
+  })
+
+  test("« Rendre indisponible » ne touche pas à la mise en ligne", async () => {
+    renderPage()
+    await check("Bureau Downtown")
+    await check("Loft Vinewood Hills")
+
+    press(
+      await screen.findByRole("button", { name: PROPERTY.bulk.makeUnavailable })
+    )
+
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith({
+        title: PROPERTY.bulk.success.unavailable,
+      })
+    )
+    expect(await stateOf("Bureau")).toMatchObject({
+      isAvailable: false,
+      isOnline: true,
+    })
+    expect(await stateOf("Loft")).toMatchObject({
+      isAvailable: false,
+      isOnline: true,
+    })
+  })
+
+  test("« Masquer » retire les biens du catalogue", async () => {
+    renderPage()
+    await check("Garage Strawberry")
+    await check("Bureau Downtown")
+
+    press(
+      await screen.findByRole("button", { name: PROPERTY.bulk.makeOffline })
+    )
+
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith({
+        title: PROPERTY.bulk.success.offline,
+      })
+    )
+    expect(await stateOf("Garage")).toMatchObject({ isOnline: false })
+    expect(await stateOf("Bureau")).toMatchObject({ isOnline: false })
+  })
+
+  test("« Rendre visible » : un bien sans photo est refusé avec sa raison, l'autre passe, la sélection reste", async () => {
+    await withoutPhoto()
+    renderPage()
+    await check("Maison Grapeseed")
+    await check("Cabane Sandy")
+
+    press(await screen.findByRole("button", { name: PROPERTY.bulk.makeOnline }))
+
+    await waitFor(() =>
+      expect(toast.warning).toHaveBeenCalledWith({
+        title: PROPERTY.partial.updateMany,
+        description: NO_PHOTO,
+      })
+    )
+    expect(await stateOf("Maison")).toMatchObject({ isOnline: true })
+    expect(await stateOf("Cabane")).toMatchObject({ isOnline: false })
+    // Un échec, même partiel, garde la sélection pour un nouvel essai.
+    expect(screen.getByText(/2 sélectionnés/)).toBeInTheDocument()
+  })
+
+  test("« Rendre visible » sur des biens tous refusés : toast d'erreur avec la raison", async () => {
+    await withoutPhoto()
+    renderPage()
+    await check("Cabane Sandy")
+
+    press(await screen.findByRole("button", { name: PROPERTY.bulk.makeOnline }))
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith({
+        title: PROPERTY.error.updateMany,
+        description: NO_PHOTO,
+      })
+    )
+    expect(toast.success).not.toHaveBeenCalled()
+  })
+
+  test("sans le droit de modifier, seule « Supprimer » reste ; sans celui de supprimer, pas de « Supprimer »", async () => {
+    renderPage({ abilities: { ...ALL, canUpdate: false } })
+    await check("Garage Strawberry")
+    expect(await barActions()).toEqual([PROPERTY.button.deleteMany])
+  })
+
+  test("avec le seul droit de modifier, les cases et les actions d'état restent, sans « Supprimer »", async () => {
+    renderPage({ abilities: { ...ALL, canDelete: false } })
+    await check("Garage Strawberry")
+
+    expect(await barActions()).toEqual([
+      PROPERTY.bulk.makeAvailable,
+      PROPERTY.bulk.makeOffline,
+    ])
+  })
+})

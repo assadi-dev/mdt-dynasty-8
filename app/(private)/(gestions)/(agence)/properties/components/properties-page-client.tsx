@@ -17,6 +17,8 @@ import { usePropertyOptions } from "../hooks/use-property-options"
 import { usePropertyRowActions } from "../hooks/use-property-row-actions"
 import type { PropertyAbilities } from "../types/property"
 import { RemovePropertiesAction } from "./selection-actions/remove-properties-action"
+import { SetAvailablePropertiesAction } from "./selection-actions/set-available-properties-action"
+import { SetOnlinePropertiesAction } from "./selection-actions/set-online-properties-action"
 import { PropertiesEmpty } from "./table/properties-empty"
 import { PropertiesFilters } from "./table/properties-filters"
 import { PropertiesViewToggle } from "./table/properties-view-toggle"
@@ -50,6 +52,7 @@ export function PropertiesPageClient({
   const rowActions = usePropertyRowActions()
   const actions = usePropertiesSelectionActions({
     onDeleted: list.clearSelection,
+    onUpdated: list.clearSelection,
   })
 
   // Les listes de choix donnent aux colonnes le nom du type et de la catégorie de chaque bien.
@@ -64,6 +67,15 @@ export function PropertiesPageClient({
       }),
     [typeOptions, categoryOptions, abilities, rowActions]
   )
+
+  // Les cases et la barre d'actions s'ouvrent dès que l'une des actions groupées est permise.
+  const canSelect = abilities.canUpdate || abilities.canDelete
+  // Une action groupée ne s'affiche que si elle change quelque chose parmi les biens cochés.
+  const { selected } = list
+  const someUnavailable = selected.some((property) => !property.isAvailable)
+  const someAvailable = selected.some((property) => property.isAvailable)
+  const someOffline = selected.some((property) => !property.isOnline)
+  const someOnline = selected.some((property) => property.isOnline)
 
   return (
     <>
@@ -90,7 +102,7 @@ export function PropertiesPageClient({
               ...PROPERTY.search,
               className: "sm:w-[400px]",
             }}
-            selectable={abilities.canDelete}
+            selectable={canSelect}
             getRowLabel={getRowLabel}
             rowClassName="h-[68px]"
             filters={
@@ -124,15 +136,51 @@ export function PropertiesPageClient({
         </RevealItem>
       </Reveal>
 
-      {abilities.canDelete ? (
+      {canSelect ? (
         <SelectionActionBar
-          selectedCount={list.selected.length}
+          selectedCount={selected.length}
           onClear={list.clearSelection}
         >
-          <RemovePropertiesAction
-            properties={list.selected}
-            onRequest={actions.remove}
-          />
+          {/* L'ordre : l'état d'abord (disponibilité, puis mise en ligne), et **la suppression toujours en
+              dernier** (`convention-requetes.md`, « Sélection multiple »). */}
+          {abilities.canUpdate && someUnavailable ? (
+            <SetAvailablePropertiesAction
+              properties={selected}
+              isAvailable
+              disabled={actions.isPending}
+              onRequest={actions.setAvailable}
+            />
+          ) : null}
+          {abilities.canUpdate && someAvailable ? (
+            <SetAvailablePropertiesAction
+              properties={selected}
+              isAvailable={false}
+              disabled={actions.isPending}
+              onRequest={actions.setAvailable}
+            />
+          ) : null}
+          {abilities.canUpdate && someOffline ? (
+            <SetOnlinePropertiesAction
+              properties={selected}
+              isOnline
+              disabled={actions.isPending}
+              onRequest={actions.setOnline}
+            />
+          ) : null}
+          {abilities.canUpdate && someOnline ? (
+            <SetOnlinePropertiesAction
+              properties={selected}
+              isOnline={false}
+              disabled={actions.isPending}
+              onRequest={actions.setOnline}
+            />
+          ) : null}
+          {abilities.canDelete ? (
+            <RemovePropertiesAction
+              properties={selected}
+              onRequest={actions.remove}
+            />
+          ) : null}
         </SelectionActionBar>
       ) : null}
     </>

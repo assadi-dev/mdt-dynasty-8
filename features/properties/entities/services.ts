@@ -5,7 +5,10 @@ import type {
   DeleteManyPropertiesDto,
   DeleteManyPropertiesResult,
   ListPropertiesDto,
+  ManyPropertiesResult,
   Property,
+  SetAvailableManyPropertiesDto,
+  SetOnlineManyPropertiesDto,
   UpdatePropertyDto,
 } from "../dto/schema"
 
@@ -35,4 +38,14 @@ export type PropertiesServices = {
   // inconnu ou déjà supprimé est en `fail` avec sa raison, sans faire échouer les autres. Ne lève que
   // pour une entrée invalide ou un accès refusé.
   deleteMany(dto: DeleteManyPropertiesDto): Promise<DeleteManyPropertiesResult>
+  // `property:update`. Rend plusieurs biens disponibles ou indisponibles, résultat bien par bien : un
+  // identifiant inconnu ou supprimé est en `fail` avec sa raison, sans faire échouer les autres. Ne lève que
+  // pour une entrée invalide ou un accès refusé.
+  setAvailableMany(
+    dto: SetAvailableManyPropertiesDto
+  ): Promise<ManyPropertiesResult>
+  // `property:update`. Met plusieurs biens en ligne ou les retire du catalogue, bien par bien. Un bien sans
+  // photo ne peut pas être mis en ligne (même règle que `update`) : il est en `fail`, les autres passent.
+  // Un bien déjà en ligne reste un succès.
+  setOnlineMany(dto: SetOnlineManyPropertiesDto): Promise<ManyPropertiesResult>
 }

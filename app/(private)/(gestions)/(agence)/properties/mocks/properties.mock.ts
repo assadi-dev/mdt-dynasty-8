@@ -7,12 +7,16 @@ import {
   deleteManyPropertiesSchema,
   listPropertiesSchema,
   propertyIdSchema,
+  setAvailableManyPropertiesSchema,
+  setOnlineManyPropertiesSchema,
   updatePropertySchema,
   type CreatePropertyDto,
   type DeleteManyPropertiesDto,
   type ListPropertiesDto,
   type ListPropertiesQuery,
   type Property,
+  type SetAvailableManyPropertiesDto,
+  type SetOnlineManyPropertiesDto,
   type UpdatePropertyDto,
 } from "@/features/properties/dto/schema"
 import type {
@@ -280,6 +284,31 @@ function matchesSearch(property: Property, terms: string[]) {
   return terms.every((term) => haystack.includes(term))
 }
 
+// Pose `flags` sur les biens de `ids`, en une fois. `refusal` rend la raison d'un refus (le bien reste tel
+// quel, il est en `fail`) ou null. Un id inconnu est en `fail` (« Bien introuvable. »). Les deux listes gardent
+// l'ordre de la demande.
+function applyFlags(
+  ids: string[],
+  flags: Partial<Pick<Property, "isAvailable" | "isOnline">>,
+  refusal: (property: Property) => string | null
+) {
+  const success: string[] = []
+  const fail: { id: string; reason: string }[] = []
+  for (const id of ids) {
+    const property = store.find((candidate) => candidate.id === id)
+    const reason = property ? refusal(property) : NOT_FOUND
+    if (reason) fail.push({ id, reason })
+    else success.push(id)
+  }
+  const done = new Set(success)
+  store = store.map((property) =>
+    done.has(property.id)
+      ? { ...property, ...flags, updatedAt: new Date() }
+      : property
+  )
+  return { success, fail }
+}
+
 export const PropertiesMock = {
   // La liste, comme `GET /api/v1/properties` : filtres, recherche, tri (l'id départage les ex æquo) et page.
   async list(query: ListPropertiesDto = {}) {
@@ -389,6 +418,30 @@ export const PropertiesMock = {
         .filter((id) => !existing.has(id))
         .map((id) => ({ id, reason: NOT_FOUND })),
     }
+  },
+
+  // Rendre plusieurs biens disponibles ou indisponibles, bien par bien comme l'API : les ids inconnus sont en
+  // `fail`, sans faire échouer les autres.
+  async setAvailableMany(dto: SetAvailableManyPropertiesDto) {
+    await wait()
+    const { ids, isAvailable } = unwrap(
+      setAvailableManyPropertiesSchema.safeParse(dto)
+    )
+    return applyFlags(ids, { isAvailable }, () => null)
+  },
+
+  // Mettre plusieurs biens en ligne ou les retirer. Un bien hors ligne sans photo ne se met pas en ligne
+  // (comme le service) : il est en `fail` avec sa raison ; un bien déjà en ligne reste un succès.
+  async setOnlineMany(dto: SetOnlineManyPropertiesDto) {
+    await wait()
+    const { ids, isOnline } = unwrap(
+      setOnlineManyPropertiesSchema.safeParse(dto)
+    )
+    return applyFlags(ids, { isOnline }, (property) =>
+      isOnline && !property.isOnline && property.photos.length === 0
+        ? NO_PHOTO_TO_GO_ONLINE
+        : null
+    )
   },
 
   // Retire toutes les photos d'un bien, comme la feature `property-photos` le permet (un bien créé en a au
