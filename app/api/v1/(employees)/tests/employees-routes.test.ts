@@ -21,6 +21,7 @@ import {
 import { POST as POST_LIFT } from "../employee/[id]/lift/route"
 import { POST as POST_ROLE } from "../employee/[id]/role/route"
 import { POST as POST_SUSPEND } from "../employee/[id]/suspend/route"
+import { GET as GET_CHECK_LOGIN } from "../employees/check-login/route"
 import { GET as GET_GRADES } from "../employees/grades/route"
 import { GET as GET_TEAM } from "../employees/team/route"
 import { DELETE, GET } from "../employees/route"
@@ -33,6 +34,7 @@ vi.mock("@/features/employees/services", () => ({
     collections: vi.fn(),
     team: vi.fn(),
     grades: vi.fn(),
+    checkLogin: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
     changeRole: vi.fn(),
@@ -196,6 +198,68 @@ describe("GET /employees/team", () => {
     expect(
       (await GET_TEAM(request("employees/team?orderBy=iban"))).status
     ).toBe(400)
+  })
+})
+
+describe("GET /employees/check-login", () => {
+  test("passe l'identifiant au service, en texte, et renvoie l'email qu'il donnerait", async () => {
+    employees.checkLogin.mockResolvedValue({
+      email: "marc.dupont@dynasty8.us",
+    })
+
+    const response = await GET_CHECK_LOGIN(
+      request("employees/check-login?login=marc.dupont")
+    )
+
+    expect(employees.checkLogin).toHaveBeenCalledWith({ login: "marc.dupont" })
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ email: "marc.dupont@dynasty8.us" })
+  })
+
+  test("sans paramètre : appel sans identifiant, le service le refuse", async () => {
+    employees.checkLogin.mockResolvedValue({ email: "" })
+    await GET_CHECK_LOGIN(request("employees/check-login"))
+    expect(employees.checkLogin).toHaveBeenCalledWith({})
+  })
+
+  test("identifiant déjà pris : 409 et son message", async () => {
+    employees.checkLogin.mockRejectedValue(
+      new Conflict("Cet email est déjà utilisé.")
+    )
+    const response = await GET_CHECK_LOGIN(
+      request("employees/check-login?login=marc.dupont")
+    )
+    expect(response.status).toBe(409)
+    expect(await response.json()).toMatchObject({
+      message: "Cet email est déjà utilisé.",
+    })
+  })
+
+  test("identifiant invalide : 400", async () => {
+    employees.checkLogin.mockRejectedValue(
+      new ValidationError(z.number().safeParse("x").error!)
+    )
+    expect(
+      (await GET_CHECK_LOGIN(request("employees/check-login?login=a b"))).status
+    ).toBe(400)
+  })
+
+  test("sans session : 401 ; sans les droits de la création : 403", async () => {
+    employees.checkLogin.mockRejectedValueOnce(new UnauthenticatedError())
+    expect(
+      (await GET_CHECK_LOGIN(request("employees/check-login?login=x"))).status
+    ).toBe(401)
+
+    employees.checkLogin.mockRejectedValueOnce(
+      new ForbiddenError("account:create")
+    )
+    const response = await GET_CHECK_LOGIN(
+      request("employees/check-login?login=x")
+    )
+    expect(response.status).toBe(403)
+    expect(await response.json()).toMatchObject({
+      reason: ERROR_REASON.forbidden,
+    })
   })
 })
 

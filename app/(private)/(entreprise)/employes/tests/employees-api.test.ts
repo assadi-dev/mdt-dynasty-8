@@ -1,9 +1,15 @@
 import { afterEach, describe, expect, test, vi } from "vitest"
 
-import { Conflict, Forbidden, NotFound } from "@/core/http/http-errors"
+import {
+  BadRequest,
+  Conflict,
+  Forbidden,
+  NotFound,
+} from "@/core/http/http-errors"
 
 import {
   changeEmployeeRoleApi,
+  checkEmployeeLoginApi,
   fetchEmployeeCollectionApi,
   liftEmployeeApi,
   liftEmployeesApi,
@@ -308,5 +314,54 @@ describe("liftEmployeesApi", () => {
     await expect(liftEmployeesApi(["a"])).rejects.toBeInstanceOf(Forbidden)
     respond({ success: "a" })
     await expect(liftEmployeesApi(["a"])).rejects.toThrow()
+  })
+})
+
+describe("checkEmployeeLoginApi", () => {
+  test("lit l'identifiant en query string (encodé) et rend l'email qu'il donnerait", async () => {
+    const fetchSpy = respond({ email: "marc.dupont@dynasty8.us" })
+    const controller = new AbortController()
+
+    const result = await checkEmployeeLoginApi("marc.dupont", controller.signal)
+
+    const [url, init] = fetchSpy.mock.calls[0]
+    expect(url).toBe("/api/v1/employees/check-login?login=marc.dupont")
+    // Une lecture : ni méthode d'écriture, ni corps ; le signal annule la requête.
+    expect(init).toEqual({ signal: controller.signal })
+    expect(result).toEqual({ email: "marc.dupont@dynasty8.us" })
+  })
+
+  test("un identifiant à caractères spéciaux est encodé, il ne casse pas l'URL", async () => {
+    const fetchSpy = respond({ email: "x" })
+    await checkEmployeeLoginApi("a&b=c d")
+    expect(fetchSpy.mock.calls[0][0]).toBe(
+      "/api/v1/employees/check-login?login=a%26b%3Dc+d"
+    )
+  })
+
+  test("sans identifiant : la route seule, c'est le serveur qui le réclame", async () => {
+    const fetchSpy = respond({ email: "x" })
+    await checkEmployeeLoginApi("")
+    expect(fetchSpy.mock.calls[0][0]).toBe("/api/v1/employees/check-login")
+  })
+
+  test("identifiant déjà pris (409) : une erreur typée avec le message de l'API", async () => {
+    respond({ message: "Cet email est déjà utilisé.", reason: "conflict" }, 409)
+    const error = await checkEmployeeLoginApi("marc.dupont").catch((e) => e)
+    expect(error).toBeInstanceOf(Conflict)
+    expect(error.message).toBe("Cet email est déjà utilisé.")
+  })
+
+  test("identifiant invalide (400) et droits manquants (403) : des erreurs typées", async () => {
+    respond({ message: "Identifiant trop long.", reason: "bad_request" }, 400)
+    await expect(checkEmployeeLoginApi("x")).rejects.toBeInstanceOf(BadRequest)
+
+    respond({ message: "Accès refusé.", reason: "forbidden" }, 403)
+    await expect(checkEmployeeLoginApi("x")).rejects.toBeInstanceOf(Forbidden)
+  })
+
+  test("une réponse qui n'a pas la forme attendue est refusée", async () => {
+    respond({ available: true })
+    await expect(checkEmployeeLoginApi("marc.dupont")).rejects.toThrow()
   })
 })

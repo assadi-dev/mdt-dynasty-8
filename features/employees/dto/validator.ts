@@ -1,5 +1,6 @@
 import {
   changeRoleSchema,
+  checkLoginSchema,
   createEmployeeSchema,
   deleteManyEmployeesSchema,
   employeeIdSchema,
@@ -18,6 +19,7 @@ export const employeesValidator = {
     updateMyProfileSchema.safeParse(data),
   validateId: (data: unknown) => employeeIdSchema.safeParse(data),
   validateCreate: (data: unknown) => createEmployeeSchema.safeParse(data),
+  validateCheckLogin: (data: unknown) => checkLoginSchema.safeParse(data),
   validateUpdate: (data: unknown) => updateEmployeeSchema.safeParse(data),
   validateList: (data: unknown) => listEmployeesSchema.safeParse(data),
   validateTeamList: (data: unknown) => listTeamSchema.safeParse(data),

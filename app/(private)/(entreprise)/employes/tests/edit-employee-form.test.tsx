@@ -147,7 +147,8 @@ describe("EditEmployeeForm — la fiche", () => {
     await ready()
     expect(field(EMPLOYEE.form.lastName)).toHaveValue("Weston")
     expect(field(EMPLOYEE.form.firstName)).toHaveValue("Dominic")
-    expect(field(EMPLOYEE.form.phone)).toHaveValue("555-0101")
+    // Les quatre chiffres seulement : « 555- » est le préfixe verrouillé du champ.
+    expect(field(EMPLOYEE.form.phone)).toHaveValue("0101")
     expect(field(EMPLOYEE.form.iban)).toHaveValue("ASSADI")
     expect(screen.queryByText(/Secteur/i)).not.toBeInTheDocument()
     expect(screen.queryByLabelText(EMPLOYEE.form.email)).not.toBeInTheDocument()
@@ -208,7 +209,7 @@ describe("EditEmployeeForm — l'envoi", () => {
     updateApi.mockResolvedValue(EMPLOYEE_ROW)
     const { onSuccess, invalidate } = renderForm()
     await ready()
-    type(EMPLOYEE.form.phone, "555-0000")
+    type(EMPLOYEE.form.phone, "0000")
     type(EMPLOYEE.form.iban, "dupont")
     submit()
 
@@ -286,7 +287,7 @@ describe("EditEmployeeForm — l'envoi", () => {
     )
     const { onSuccess } = renderForm()
     await ready()
-    type(EMPLOYEE.form.phone, "555-0000")
+    type(EMPLOYEE.form.phone, "0000")
     submit()
 
     await waitFor(() =>
@@ -296,7 +297,7 @@ describe("EditEmployeeForm — l'envoi", () => {
       })
     )
     expect(onSuccess).not.toHaveBeenCalled()
-    expect(field(EMPLOYEE.form.phone)).toHaveValue("555-0000")
+    expect(field(EMPLOYEE.form.phone)).toHaveValue("0000")
   })
 
   test("le grade refusé après la fiche : erreur, mais les listes se rechargent (la fiche est enregistrée)", async () => {
@@ -306,7 +307,7 @@ describe("EditEmployeeForm — l'envoi", () => {
     )
     const { onSuccess, invalidate } = renderForm()
     await chooseGrade("Agent · Rang 04")
-    type(EMPLOYEE.form.phone, "555-0000")
+    type(EMPLOYEE.form.phone, "0000")
     submit()
 
     await waitFor(() =>
@@ -338,10 +339,69 @@ describe("EditEmployeeForm — le grade verrouillé", () => {
     // Facultatif sans compte : le champ n'est plus annoncé obligatoire.
     expect(grade()).not.toHaveAttribute("aria-required", "true")
 
-    type(EMPLOYEE.form.phone, "555-0000")
+    type(EMPLOYEE.form.phone, "0000")
     submit()
     await waitFor(() => expect(onSuccess).toHaveBeenCalled())
     expect(updateApi).toHaveBeenCalledWith("e1", { phone: "555-0000" })
     expect(roleApi).not.toHaveBeenCalled()
+  })
+})
+
+describe("EditEmployeeForm — téléphone « 555-XXXX »", () => {
+  const withPhone = (phone: string): Employee => ({
+    ...EMPLOYEE_ROW,
+    phone,
+  })
+
+  test("le préfixe « 555- » est affiché, le champ ne montre que ce qui le suit", async () => {
+    renderForm()
+    await ready()
+    expect(screen.getByText("555-")).toBeInTheDocument()
+    expect(field(EMPLOYEE.form.phone)).toHaveValue("0101")
+  })
+
+  test("un numéro plus long que quatre chiffres est prérempli en entier", async () => {
+    renderForm({ employee: withPhone("555-12345") })
+    await ready()
+    expect(field(EMPLOYEE.form.phone)).toHaveValue("12345")
+  })
+
+  test("une écriture ancienne du même numéro (« 555 0101 ») est reconnue, et n'est pas renvoyée si on n'y touche pas", async () => {
+    const { onSuccess } = renderForm({ employee: withPhone("555 0101") })
+    await ready()
+    expect(field(EMPLOYEE.form.phone)).toHaveValue("0101")
+    type(EMPLOYEE.form.iban, "dupont")
+    submit()
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled())
+    expect(updateApi).toHaveBeenCalledWith("e1", { iban: "DUPONT" })
+  })
+
+  test("un numéro qui n'est pas au format 555-XXXX laisse le champ vide : la fiche demande un numéro valide", async () => {
+    const { onSuccess } = renderForm({ employee: withPhone("06 12 34 56 78") })
+    await ready()
+    expect(field(EMPLOYEE.form.phone)).toHaveValue("")
+    submit()
+    expect(
+      await screen.findByText("Saisissez le numéro de téléphone.")
+    ).toBeInTheDocument()
+    expect(onSuccess).not.toHaveBeenCalled()
+    expect(updateApi).not.toHaveBeenCalled()
+  })
+
+  test("un numéro saisi à la place part préfixé, et lui seul", async () => {
+    updateApi.mockResolvedValue(EMPLOYEE_ROW)
+    const { onSuccess } = renderForm({ employee: withPhone("") })
+    await ready()
+    type(EMPLOYEE.form.phone, "7788")
+    submit()
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled())
+    expect(updateApi).toHaveBeenCalledWith("e1", { phone: "555-7788" })
+  })
+
+  test("sans limite à la saisie, seuls les chiffres sont gardés", async () => {
+    renderForm()
+    await ready()
+    type(EMPLOYEE.form.phone, "55-5a1x2y3z4w5v6")
+    expect(field(EMPLOYEE.form.phone)).toHaveValue("555123456")
   })
 })

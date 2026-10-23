@@ -22,6 +22,7 @@ import { useEmployeeForm } from "../../hooks/use-employee-form"
 import { useEmployeeGradeOptions } from "../../hooks/use-employee-grade-options"
 import { EmployeeFormStepper } from "./employee-form-stepper"
 import { EmployeeProfileFields } from "./employee-profile-fields"
+import { LoginCheckButton } from "./login-check-button"
 
 const FIELD_ICON = "size-[15px] text-lux-muted"
 
@@ -56,6 +57,7 @@ export function EmployeeForm({ onSuccess }: { onSuccess: () => void }) {
     back,
     goBackTo,
     isPending,
+    loginCheck,
     regeneratePassword,
     copyPassword,
   } = useEmployeeForm({ onSuccess })
@@ -86,12 +88,19 @@ export function EmployeeForm({ onSuccess }: { onSuccess: () => void }) {
         icon={<AtSignIcon className={FIELD_ICON} />}
         transform={toLogin}
         suffix={
-          <span className="pointer-events-none rounded-sm bg-lux-cream/8 px-2.5 py-1 text-[13px] text-lux-muted select-none">
-            @{ACCOUNT_EMAIL_DOMAIN}
-          </span>
+          <>
+            <span className="pointer-events-none rounded-sm bg-lux-cream/8 px-2.5 py-1 text-[13px] text-lux-muted select-none">
+              @{ACCOUNT_EMAIL_DOMAIN}
+            </span>
+            <LoginCheckButton
+              status={loginCheck.status}
+              onCheck={loginCheck.verify}
+              disabled={isPending}
+            />
+          </>
         }
         {...LUX_FIELD}
-        className={`${LUX_FIELD.className} pr-32`}
+        className={`${LUX_FIELD.className} pr-40 sm:pr-56`}
       />
       <InputField
         control={form.control}

@@ -1,6 +1,8 @@
 import { EMPLOYEE } from "@/constants/employee"
 import {
   EMPLOYEE_GENDERS,
+  type CreateEmployeeDto,
+  type CreateEmployeeForm,
   type Employee,
   type EmployeeGrade,
   type EditEmployeeDto,
@@ -11,6 +13,7 @@ import {
 } from "@/features/employees/dto/schema"
 import { toFullName } from "@/lib/full-name"
 import { parseIsoDate, toIsoDate } from "@/lib/iso-date"
+import { toPhone, toPhoneSuffix } from "@/lib/phone"
 
 // Un choix de grade du formulaire : « Stagiaire · Rang 06 ».
 export const toGradeLabel = ({ name, level }: EmployeeGrade) =>
@@ -66,15 +69,22 @@ export const GENDER_OPTIONS = EMPLOYEE_GENDERS.map((gender) => ({
   label: EMPLOYEE.gender[gender],
 }))
 
+// Ce que le formulaire « Ajouter un employé » envoie : ce qu'il a validé, avec le numéro de téléphone
+// complété de son préfixe (« 1728 » → « 555-1728 »). Le formulaire ne saisit que ce qui suit le préfixe.
+export const toCreateEmployeeDto = (
+  values: CreateEmployeeForm
+): CreateEmployeeDto => ({ ...values, phone: toPhone(values.phone) })
+
 // Les valeurs de départ du formulaire « Modifier la fiche » : la fiche de l'employé et l'identifiant
-// de son grade (vide pour une fiche sans compte).
+// de son grade (vide pour une fiche sans compte). Le téléphone n'y est que ce qui suit le préfixe (le
+// préfixe est affiché à part) ; un numéro qui n'est pas au format 555-XXXX donne un champ vide.
 export const toEditEmployeeDefaults = (
   employee: Employee
 ): EditEmployeeDto => ({
   lastName: employee.lastName,
   firstName: employee.firstName,
   gender: employee.gender,
-  phone: employee.phone,
+  phone: toPhoneSuffix(employee.phone),
   iban: employee.iban,
   roleId: employee.account?.role?.id ?? "",
 })
@@ -89,7 +99,7 @@ const PROFILE_FIELDS = [
 
 // Les champs de la fiche saisis qui diffèrent de ceux de départ : ce que `PATCH /employee/[id]`
 // reçoit (seuls les champs modifiés partent). `undefined` quand rien n'a changé : le serveur refuse
-// une modification vide.
+// une modification vide. Le téléphone saisi (sans préfixe) part en numéro entier, « 555-XXXX ».
 export function toProfileChanges(
   values: Omit<EditEmployeeDto, "roleId">,
   initial: Omit<EditEmployeeDto, "roleId">
@@ -97,7 +107,8 @@ export function toProfileChanges(
   const changes: UpdateEmployeeDto = {}
   for (const field of PROFILE_FIELDS) {
     if (values[field] !== initial[field]) {
-      Object.assign(changes, { [field]: values[field] })
+      const value = field === "phone" ? toPhone(values.phone) : values[field]
+      Object.assign(changes, { [field]: value })
     }
   }
   return Object.keys(changes).length > 0 ? changes : undefined

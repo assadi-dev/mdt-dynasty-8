@@ -9,6 +9,7 @@ import {
   LUX_RADIO,
   LUX_SELECT,
 } from "@/components/shared/Inputs/lux-field"
+import { PhoneField } from "@/components/shared/Inputs/phone-field"
 import { RadioGroupField } from "@/components/shared/Inputs/radio-group-field"
 import {
   SelectField,
@@ -32,7 +33,8 @@ export type EmployeeProfileValues = Pick<
 
 // La fiche de l'employé, telle que l'affichent « Ajouter un employé » (étape 1) et « Modifier la
 // fiche » (maquettes `s518m2` et `tZBT8`) : Nom / Prénom, Grade seul, Genre seul sur sa rangée
-// (Homme ou Femme), N° Téléphone / IBAN (majuscules). Pas de secteurs. Le formulaire garde son
+// (Homme ou Femme), N° Téléphone (préfixe « 555- » verrouillé, chiffres seulement) / IBAN
+// (majuscules). Pas de secteurs. Le formulaire garde son
 // schéma, son hook et ses boutons ; ce bloc ne porte que la mise en forme des champs.
 //  - `gradeOptions` : les grades proposés (`useEmployeeGradeOptions`) ;
 //  - `gradeDisabled` : grades pas chargés, ou grade que l'utilisateur ne peut pas changer ;
@@ -105,15 +107,14 @@ export function EmployeeProfileFields<TValues extends EmployeeProfileValues>({
       </RevealItem>
 
       <RevealItem className="grid gap-5 sm:grid-cols-2">
-        <InputField
+        <PhoneField
           control={profile}
           name="phone"
           label={EMPLOYEE.form.phone}
-          type="tel"
           required
-          autoComplete="off"
           placeholder={EMPLOYEE.form.phonePlaceholder}
           icon={<PhoneIcon className={FIELD_ICON} />}
+          prefixClassName="text-lux-muted"
           {...LUX_FIELD}
         />
         <InputField

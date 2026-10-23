@@ -245,3 +245,44 @@ test("sans `icon`, le texte garde sa marge", () => {
     "pl-8.75"
   )
 })
+
+test("`prefix` se place dans le champ, après l'icône, là où commencerait le texte saisi", () => {
+  render(
+    <PageFieldHarness
+      icon={<svg data-testid="icone" />}
+      prefix={<span data-testid="prefixe">555-</span>}
+    />
+  )
+
+  const prefix = screen.getByTestId("prefixe")
+  // Dans le champ, pas à côté : même conteneur que l'input.
+  expect(prefix.parentElement?.parentElement).toBe(
+    screen.getByRole("textbox", { name: "Accroche" }).parentElement
+  )
+  expect(prefix.parentElement).toHaveClass("absolute", "left-8.75")
+})
+
+test("sans icône, le préfixe est à 12 px du bord", () => {
+  render(<PageFieldHarness prefix={<span data-testid="prefixe">555-</span>} />)
+  expect(screen.getByTestId("prefixe").parentElement).toHaveClass("left-3")
+})
+
+test("avec un préfixe, la marge de l'icône n'est plus posée : c'est l'appelant qui réserve la place du préfixe", () => {
+  render(
+    <PageFieldHarness
+      icon={<svg />}
+      prefix={<span>555-</span>}
+      className="pl-[69px]"
+    />
+  )
+  const input = screen.getByRole("textbox", { name: "Accroche" })
+  expect(input).toHaveClass("pl-[69px]")
+  expect(input).not.toHaveClass("pl-8.75")
+})
+
+test("`prefix` n'est pas l'attribut HTML du même nom : rien n'en tombe sur l'input", () => {
+  render(<PageFieldHarness prefix={<span>555-</span>} />)
+  expect(screen.getByRole("textbox", { name: "Accroche" })).not.toHaveAttribute(
+    "prefix"
+  )
+})

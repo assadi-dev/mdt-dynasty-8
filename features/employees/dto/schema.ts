@@ -8,7 +8,11 @@ import {
   MIN_PASSWORD_LENGTH,
   PASSWORD_TOO_SHORT_MESSAGE,
 } from "@/lib/password-policy"
-import { PHONE_MAX_LENGTH, PHONE_PATTERN } from "@/lib/phone"
+import {
+  PHONE_MAX_LENGTH,
+  PHONE_PATTERN,
+  PHONE_SUFFIX_MAX_LENGTH,
+} from "@/lib/phone"
 
 export const EMPLOYEE_GENDERS = ["male", "female"] as const
 
@@ -208,6 +212,31 @@ const employeeFields = {
     .transform((sectors) => [...new Set(sectors)]),
 }
 
+// L'identifiant d'un compte (la partie avant `@<domaine>`) : le même schéma pour la création et pour la
+// vérification, afin que « valide ici » veuille dire « accepté là ».
+const loginSchema = z
+  .string("Saisissez l'identifiant.")
+  .trim()
+  .toLowerCase()
+  .min(1, "Saisissez l'identifiant.")
+  .max(EMPLOYEE_LOGIN_MAX_LENGTH, "Identifiant trop long.")
+  .regex(
+    LOGIN_PATTERN,
+    "Identifiant invalide : lettres, chiffres, points et tirets seulement."
+  )
+
+// Le téléphone tel que les **formulaires** de la page Employés le saisissent : ce qui suit le préfixe
+// (« 1728 »), pas le numéro entier. `toPhone` (`lib/phone.ts`) le complète en « 555-1728 » à l'envoi :
+// l'API, elle, reçoit toujours le numéro entier (`employeeFields.phone`, format large). Aucune longueur
+// n'est imposée, seulement des chiffres ; la seule borne est celle de l'API (le numéro entier tient dans
+// `PHONE_MAX_LENGTH` caractères), dite ici pour qu'elle s'affiche sous le champ plutôt qu'en erreur serveur.
+export const phoneSuffixSchema = z
+  .string()
+  .trim()
+  .min(1, "Saisissez le numéro de téléphone.")
+  .regex(/^\d+$/, "Le numéro ne contient que des chiffres.")
+  .max(PHONE_SUFFIX_MAX_LENGTH, "Numéro de téléphone trop long.")
+
 // Création : la fiche et son compte de connexion, ensemble.
 //  - `roleId` : le grade, donc le rôle du compte ;
 //  - `login` : la partie avant `@<ACCOUNT_EMAIL_DOMAIN>`, en minuscules (le domaine est imposé) ;
@@ -219,17 +248,7 @@ export const createEmployeeSchema = z.object({
   iban: employeeFields.iban.default(""),
   sectors: employeeFields.sectors.default([]),
   roleId: roleIdSchema,
-  login: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .min(1, "Saisissez l'identifiant.")
-    .max(EMPLOYEE_LOGIN_MAX_LENGTH, "Identifiant trop long.")
-    .regex(
-      LOGIN_PATTERN,
-      "Identifiant invalide : lettres, chiffres, points et tirets seulement."
-    )
-    .optional(),
+  login: loginSchema.optional(),
   password: z
     .string()
     .min(MIN_PASSWORD_LENGTH, PASSWORD_TOO_SHORT_MESSAGE)
@@ -238,6 +257,26 @@ export const createEmployeeSchema = z.object({
 
 export type CreateEmployeeDto = z.input<typeof createEmployeeSchema>
 export type CreateEmployee = z.infer<typeof createEmployeeSchema>
+
+// Le formulaire « Ajouter un employé » : le schéma de la création, sauf le téléphone, saisi sans son préfixe
+// (`phoneSuffixSchema`). À l'envoi, `toCreateEmployeeDto` (page Employés) remet le numéro entier.
+export const createEmployeeFormSchema = createEmployeeSchema.extend({
+  phone: phoneSuffixSchema,
+})
+
+export type CreateEmployeeFormDto = z.input<typeof createEmployeeFormSchema>
+export type CreateEmployeeForm = z.infer<typeof createEmployeeFormSchema>
+
+// Vérifier qu'un identifiant est libre (le bouton « Vérifier » du formulaire d'ajout). Le résultat ne
+// dit que l'email que l'identifiant donnerait : un identifiant pris est un refus (`Conflict`), pas une
+// réponse.
+export const checkLoginSchema = z.object({ login: loginSchema })
+
+export type CheckLoginDto = z.input<typeof checkLoginSchema>
+
+export const CheckLoginResultSchema = z.object({ email: z.string() })
+
+export type CheckLoginResult = z.infer<typeof CheckLoginResultSchema>
 
 // Modification partielle de la fiche : seuls les champs envoyés changent. Le grade, le mot de
 // passe et la photo ont leurs propres actions. Au moins un champ est exigé.
@@ -262,7 +301,8 @@ export const editEmployeeSchema = z.object({
   firstName: employeeFields.firstName,
   lastName: employeeFields.lastName,
   gender: employeeFields.gender,
-  phone: employeeFields.phone,
+  // Ce qui suit le préfixe, comme à l'ajout : `toProfileChanges` envoie le numéro entier.
+  phone: phoneSuffixSchema,
   iban: employeeFields.iban,
   roleId: z.string().trim(),
 })

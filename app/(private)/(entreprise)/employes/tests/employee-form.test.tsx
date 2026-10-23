@@ -4,12 +4,13 @@ import { beforeEach, describe, expect, test, vi } from "vitest"
 
 import { EMPLOYEE } from "@/constants/employee"
 import { ACCOUNT_EMAIL_DOMAIN } from "@/core/accounts"
-import { Conflict } from "@/core/http/http-errors"
+import { BadRequest, Conflict } from "@/core/http/http-errors"
 import type { Employee } from "@/features/employees/dto/schema"
 import { toast } from "@/lib/toaster"
 
 import { EmployeeForm } from "../components/form/employee-form"
 import {
+  checkEmployeeLoginApi,
   createEmployeeApi,
   fetchEmployeeGradesApi,
 } from "../services/employees.api"
@@ -18,6 +19,7 @@ vi.mock("../services/employees.api", () => ({
   removeEmployeeApi: vi.fn(),
   removeEmployeesApi: vi.fn(),
   createEmployeeApi: vi.fn(),
+  checkEmployeeLoginApi: vi.fn(),
   fetchEmployeeGradesApi: vi.fn(),
 }))
 vi.mock("@/lib/toaster", () => ({
@@ -25,6 +27,7 @@ vi.mock("@/lib/toaster", () => ({
 }))
 
 const createApi = vi.mocked(createEmployeeApi)
+const checkApi = vi.mocked(checkEmployeeLoginApi)
 const fetchGrades = vi.mocked(fetchEmployeeGradesApi)
 
 const GRADES = [
@@ -114,7 +117,7 @@ async function fillProfile({
   type(EMPLOYEE.form.firstName, firstName)
   await chooseGrade("Stagiaire · Rang 06")
   fireEvent.click(screen.getByRole("radio", { name: EMPLOYEE.gender.male }))
-  type(EMPLOYEE.form.phone, "555-0101")
+  type(EMPLOYEE.form.phone, "0101")
 }
 
 // « Suivant », puis attendre la 2e étape (le compte de connexion).
@@ -372,5 +375,323 @@ describe("EmployeeForm — étape 2, le compte de connexion", () => {
     )
     expect(onSuccess).not.toHaveBeenCalled()
     expect(field(EMPLOYEE.form.email)).toBeInTheDocument()
+  })
+})
+
+describe("EmployeeForm — « Vérifier » l'identifiant", () => {
+  const { checkLogin } = EMPLOYEE.form
+  const FREE = { email: "marc.dupont@dynasty8.us" }
+  const verifyButton = () =>
+    screen.getByRole("button", { name: /Vérifi|Disponible|Indisponible/ })
+  // Un refus de l'API, tel que la route le renvoie.
+  const TAKEN = "Cet email est déjà utilisé."
+
+  // Une réponse qu'on fait attendre, pour regarder le bouton pendant la vérification.
+  function deferred<T>() {
+    let resolve!: (value: T) => void
+    let reject!: (reason: unknown) => void
+    const promise = new Promise<T>((res, rej) => {
+      resolve = res
+      reject = rej
+    })
+    return { promise, resolve, reject }
+  }
+
+  async function openAccountStep() {
+    renderForm()
+    await fillProfile()
+    await goToAccount()
+  }
+
+  test("le bouton est sur l'étape du compte, à côté du domaine ; pas sur la fiche", async () => {
+    renderForm()
+    await fillProfile()
+    expect(screen.queryByText(checkLogin.idle)).not.toBeInTheDocument()
+
+    await goToAccount()
+    expect(verifyButton()).toHaveTextContent(checkLogin.idle)
+    expect(verifyButton()).toHaveAttribute("data-status", "idle")
+    expect(screen.getByText(`@${ACCOUNT_EMAIL_DOMAIN}`)).toBeInTheDocument()
+    // Rien n'est vérifié tant qu'on n'a pas cliqué.
+    expect(checkApi).not.toHaveBeenCalled()
+  })
+
+  test("un clic envoie l'identifiant du champ : spinner pendant l'attente, puis « Disponible »", async () => {
+    const pending = deferred<typeof FREE>()
+    checkApi.mockReturnValue(pending.promise)
+    await openAccountStep()
+
+    fireEvent.click(verifyButton())
+
+    await waitFor(() =>
+      expect(verifyButton()).toHaveAttribute("data-status", "pending")
+    )
+    expect(checkApi).toHaveBeenCalledWith("marc.dupont")
+    expect(verifyButton()).toBeDisabled()
+    expect(verifyButton()).toHaveTextContent(checkLogin.pending)
+    expect(verifyButton().querySelector("svg.animate-spin")).not.toBeNull()
+
+    pending.resolve(FREE)
+
+    await waitFor(() =>
+      expect(verifyButton()).toHaveAttribute("data-status", "success")
+    )
+    expect(verifyButton()).toHaveTextContent(checkLogin.success)
+    expect(verifyButton()).toBeEnabled()
+    expect(screen.getByRole("status")).toHaveTextContent(
+      checkLogin.successMessage
+    )
+    // Libre : aucun message sous le champ.
+    expect(screen.queryByText(TAKEN)).not.toBeInTheDocument()
+  })
+
+  test("c'est l'identifiant tel qu'il est écrit qui part, modifié à la main compris", async () => {
+    checkApi.mockResolvedValue({ email: "m.dupont@dynasty8.us" })
+    await openAccountStep()
+    type(EMPLOYEE.form.email, "M.Dupont")
+
+    fireEvent.click(verifyButton())
+
+    await waitFor(() => expect(checkApi).toHaveBeenCalledWith("m.dupont"))
+  })
+
+  test("identifiant déjà pris : bouton « Indisponible » et le message de l'API sous le champ", async () => {
+    checkApi.mockRejectedValue(new Conflict(TAKEN))
+    await openAccountStep()
+
+    fireEvent.click(verifyButton())
+
+    await waitFor(() =>
+      expect(verifyButton()).toHaveAttribute("data-status", "error")
+    )
+    expect(verifyButton()).toHaveTextContent(checkLogin.error)
+    expect(await screen.findByText(TAKEN)).toBeInTheDocument()
+    expect(field(EMPLOYEE.form.email)).toHaveAttribute("aria-invalid", "true")
+    // Une indication : pas de toast, le résultat est dans le bouton et sous le champ.
+    expect(toast.error).not.toHaveBeenCalled()
+    expect(toast.success).not.toHaveBeenCalled()
+  })
+
+  test("identifiant invalide (400) : son message, écrit pour l'utilisateur", async () => {
+    checkApi.mockRejectedValue(new BadRequest("Identifiant trop long."))
+    await openAccountStep()
+
+    fireEvent.click(verifyButton())
+
+    expect(
+      await screen.findByText("Identifiant trop long.")
+    ).toBeInTheDocument()
+    expect(verifyButton()).toHaveAttribute("data-status", "error")
+  })
+
+  test("une panne (aucun message de l'API) : « Indisponible » et un texte générique, sans détail technique", async () => {
+    checkApi.mockRejectedValue(new Error("connect ECONNREFUSED 10.0.0.3:5432"))
+    await openAccountStep()
+
+    fireEvent.click(verifyButton())
+
+    expect(await screen.findByText(checkLogin.failed)).toBeInTheDocument()
+    expect(screen.queryByText(/ECONNREFUSED/)).not.toBeInTheDocument()
+    expect(verifyButton()).toHaveAttribute("data-status", "error")
+  })
+
+  test("modifier l'identifiant remet le bouton au repos et efface le refus", async () => {
+    checkApi.mockRejectedValue(new Conflict(TAKEN))
+    await openAccountStep()
+    fireEvent.click(verifyButton())
+    expect(await screen.findByText(TAKEN)).toBeInTheDocument()
+
+    type(EMPLOYEE.form.email, "marc.dupont2")
+
+    await waitFor(() =>
+      expect(verifyButton()).toHaveAttribute("data-status", "idle")
+    )
+    expect(verifyButton()).toHaveTextContent(checkLogin.idle)
+    await waitFor(() =>
+      expect(screen.queryByText(TAKEN)).not.toBeInTheDocument()
+    )
+    expect(field(EMPLOYEE.form.email)).not.toHaveAttribute(
+      "aria-invalid",
+      "true"
+    )
+  })
+
+  test("un résultat « Disponible » ne vaut que pour l'identifiant vérifié : il retombe au repos si l'identifiant change", async () => {
+    checkApi.mockResolvedValue(FREE)
+    await openAccountStep()
+    fireEvent.click(verifyButton())
+    await waitFor(() =>
+      expect(verifyButton()).toHaveAttribute("data-status", "success")
+    )
+
+    type(EMPLOYEE.form.email, "marc.dupont3")
+
+    await waitFor(() =>
+      expect(verifyButton()).toHaveAttribute("data-status", "idle")
+    )
+    expect(screen.getByRole("status")).toBeEmptyDOMElement()
+  })
+
+  test("changer le nom (l'identifiant pré-rempli suit) remet aussi le bouton au repos", async () => {
+    checkApi.mockResolvedValue(FREE)
+    await openAccountStep()
+    fireEvent.click(verifyButton())
+    await waitFor(() =>
+      expect(verifyButton()).toHaveAttribute("data-status", "success")
+    )
+
+    await goBack()
+    type(EMPLOYEE.form.firstName, "Marcel")
+    await goToAccount()
+
+    expect(field(EMPLOYEE.form.email)).toHaveValue("marcel.dupont")
+    expect(verifyButton()).toHaveAttribute("data-status", "idle")
+  })
+
+  test("après un refus, on peut revérifier : le même bouton relance la vérification", async () => {
+    checkApi.mockRejectedValueOnce(new Conflict(TAKEN))
+    checkApi.mockResolvedValueOnce(FREE)
+    await openAccountStep()
+
+    fireEvent.click(verifyButton())
+    await waitFor(() =>
+      expect(verifyButton()).toHaveAttribute("data-status", "error")
+    )
+    fireEvent.click(verifyButton())
+
+    await waitFor(() =>
+      expect(verifyButton()).toHaveAttribute("data-status", "success")
+    )
+    expect(checkApi).toHaveBeenCalledTimes(2)
+    // Le refus d'avant est effacé : le message ne reste pas sous un identifiant désormais libre.
+    await waitFor(() =>
+      expect(screen.queryByText(TAKEN)).not.toBeInTheDocument()
+    )
+  })
+
+  test("une réponse qui arrive après un changement d'identifiant ne s'applique pas à lui", async () => {
+    const pending = deferred<typeof FREE>()
+    checkApi.mockReturnValue(pending.promise)
+    await openAccountStep()
+    fireEvent.click(verifyButton())
+    await waitFor(() =>
+      expect(verifyButton()).toHaveAttribute("data-status", "pending")
+    )
+
+    type(EMPLOYEE.form.email, "autre.identifiant")
+    pending.resolve(FREE)
+    await new Promise((resolve) => setTimeout(resolve, 20))
+
+    // « Disponible » concernait marc.dupont, pas autre.identifiant.
+    expect(verifyButton()).toHaveAttribute("data-status", "idle")
+  })
+
+  test("la vérification n'est qu'une indication : « Ajouter l'employé » reste possible, le serveur tranche", async () => {
+    checkApi.mockRejectedValue(new Conflict(TAKEN))
+    createApi.mockResolvedValue({ employee: created, temporaryPassword: null })
+    const { onSuccess } = renderForm()
+    await fillProfile()
+    await goToAccount()
+    fireEvent.click(verifyButton())
+    await waitFor(() =>
+      expect(verifyButton()).toHaveAttribute("data-status", "error")
+    )
+
+    fireEvent.click(button(EMPLOYEE.button.submitCreate))
+
+    await waitFor(() => expect(createApi).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled())
+  })
+
+  test("ne rien vérifier ne gêne pas la création", async () => {
+    createApi.mockResolvedValue({ employee: created, temporaryPassword: null })
+    const { onSuccess } = renderForm()
+    await fillProfile()
+    await goToAccount()
+
+    fireEvent.click(button(EMPLOYEE.button.submitCreate))
+
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled())
+    expect(checkApi).not.toHaveBeenCalled()
+  })
+})
+
+describe("EmployeeForm — téléphone « 555-XXXX »", () => {
+  async function submitWithPhone(phone: string) {
+    createApi.mockResolvedValue({ employee: created, temporaryPassword: null })
+    const { onSuccess } = renderForm()
+    await fillProfile()
+    type(EMPLOYEE.form.phone, phone)
+    await goToAccount()
+    fireEvent.click(button(EMPLOYEE.button.submitCreate))
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled())
+    return createApi.mock.calls[0][0]
+  }
+
+  test("le préfixe « 555- » est affiché dans le champ, vide au départ, qui attend un numéro", () => {
+    renderForm()
+    expect(screen.getByText("555-")).toBeInTheDocument()
+    expect(field(EMPLOYEE.form.phone)).toHaveValue("")
+    expect(field(EMPLOYEE.form.phone)).toHaveAttribute("type", "tel")
+    expect(field(EMPLOYEE.form.phone)).toHaveAttribute(
+      "placeholder",
+      EMPLOYEE.form.phonePlaceholder
+    )
+  })
+
+  test("seuls les chiffres sont gardés, sans limite de longueur", () => {
+    renderForm()
+    type(EMPLOYEE.form.phone, "01a0-1")
+    expect(field(EMPLOYEE.form.phone)).toHaveValue("0101")
+    type(EMPLOYEE.form.phone, "12345678901234")
+    expect(field(EMPLOYEE.form.phone)).toHaveValue("12345678901234")
+  })
+
+  test("un numéro entier collé perd son préfixe", () => {
+    renderForm()
+    type(EMPLOYEE.form.phone, "555-1728")
+    expect(field(EMPLOYEE.form.phone)).toHaveValue("1728")
+  })
+
+  test("à l'envoi, le préfixe est posé : « 0101 » part en « 555-0101 »", async () => {
+    expect((await submitWithPhone("0101")).phone).toBe("555-0101")
+  })
+
+  test("sans longueur imposée : trois chiffres ou cinq partent aussi, préfixés", async () => {
+    expect((await submitWithPhone("172")).phone).toBe("555-172")
+  })
+
+  test("les zéros du début ne se perdent pas", async () => {
+    expect((await submitWithPhone("0042")).phone).toBe("555-0042")
+  })
+
+  test("un numéro entier collé n'est pas préfixé deux fois", async () => {
+    expect((await submitWithPhone("555-1728")).phone).toBe("555-1728")
+  })
+
+  test("sans numéro : l'erreur s'affiche et on reste sur la fiche", async () => {
+    renderForm()
+    await fillProfile()
+    type(EMPLOYEE.form.phone, "")
+    fireEvent.click(button(EMPLOYEE.button.next))
+    expect(
+      await screen.findByText("Saisissez le numéro de téléphone.")
+    ).toBeInTheDocument()
+    expect(queryField(EMPLOYEE.form.email)).not.toBeInTheDocument()
+  })
+
+  test("trop de chiffres pour l'API (le numéro entier dépasse 20 caractères) : un message sous le champ, pas une erreur serveur", async () => {
+    renderForm()
+    await fillProfile()
+    type(EMPLOYEE.form.phone, "1".repeat(17))
+    fireEvent.click(button(EMPLOYEE.button.next))
+    expect(
+      await screen.findByText("Numéro de téléphone trop long.")
+    ).toBeInTheDocument()
+    expect(createApi).not.toHaveBeenCalled()
+
+    // 16 chiffres : « 555- » + 16 = 20 caractères, ce que l'API accepte.
+    type(EMPLOYEE.form.phone, "1".repeat(16))
+    await goToAccount()
   })
 })

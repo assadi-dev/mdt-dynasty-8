@@ -1,7 +1,12 @@
 // @vitest-environment node
 import { describe, expect, test } from "vitest"
 
-import { suspendEmployeeFormSchema } from "../dto/schema"
+import {
+  createEmployeeFormSchema,
+  editEmployeeSchema,
+  phoneSuffixSchema,
+  suspendEmployeeFormSchema,
+} from "../dto/schema"
 import { employeesValidator } from "../dto/validator"
 
 const valid = {
@@ -193,6 +198,58 @@ describe("validateCreate", () => {
   })
 })
 
+describe("validateCheckLogin", () => {
+  test("accepte un identifiant et le normalise (minuscules, sans espaces autour)", () => {
+    expect(
+      employeesValidator.validateCheckLogin({ login: "  Marc.Dupont " }).data
+    ).toEqual({ login: "marc.dupont" })
+    expect(
+      employeesValidator.validateCheckLogin({ login: "jean-marc.le-gall" })
+        .success
+    ).toBe(true)
+  })
+
+  test("le même identifiant que la création : accepté ici, accepté là", () => {
+    const base = {
+      firstName: "Marc",
+      lastName: "Dupont",
+      gender: "male",
+      phone: "555-0100",
+      roleId: "agent",
+    }
+    for (const login of [
+      "marc.dupont",
+      "m_dupont",
+      "a.berdah",
+      "x".repeat(40),
+    ]) {
+      expect(employeesValidator.validateCheckLogin({ login }).success).toBe(
+        employeesValidator.validateCreate({ ...base, login }).success
+      )
+    }
+    for (const login of [
+      "",
+      "marc dupont",
+      "marc@x.fr",
+      ".marc",
+      "x".repeat(41),
+    ]) {
+      expect(employeesValidator.validateCheckLogin({ login }).success).toBe(
+        false
+      )
+      expect(
+        employeesValidator.validateCreate({ ...base, login }).success
+      ).toBe(false)
+    }
+  })
+
+  test("un identifiant absent est refusé avec un message en français", () => {
+    const result = employeesValidator.validateCheckLogin({})
+    expect(result.success).toBe(false)
+    expect(result.error?.issues[0].message).toBe("Saisissez l'identifiant.")
+  })
+})
+
 describe("validateUpdate", () => {
   test("modification partielle : un champ non envoyé reste absent (jamais remplacé par un défaut)", () => {
     const result = employeesValidator.validateUpdate({ phone: "555-0000" })
@@ -340,6 +397,104 @@ describe("validateTeamList (trombinoscope)", () => {
     expect(result.success).toBe(true)
     expect(result.data).not.toHaveProperty("status")
     expect(result.data).not.toHaveProperty("roleIds")
+  })
+})
+
+describe("téléphone des formulaires : des chiffres après le préfixe 555, sans longueur imposée", () => {
+  test("phoneSuffixSchema accepte des chiffres, quelle qu'en soit la longueur, zéros du début compris", () => {
+    for (const phone of [
+      "1728",
+      "0000",
+      "0101",
+      "9",
+      "123",
+      "17289",
+      "123456789",
+      " 1728 ",
+    ]) {
+      expect(phoneSuffixSchema.safeParse(phone).success).toBe(true)
+    }
+    expect(phoneSuffixSchema.parse(" 0101 ")).toBe("0101")
+  })
+
+  test("la seule borne est celle de l'API : le numéro entier tient dans 20 caractères, soit 16 chiffres", () => {
+    expect(phoneSuffixSchema.safeParse("1".repeat(16)).success).toBe(true)
+    const tooLong = phoneSuffixSchema.safeParse("1".repeat(17))
+    expect(tooLong.success).toBe(false)
+    expect(tooLong.error?.issues[0].message).toBe(
+      "Numéro de téléphone trop long."
+    )
+    // « 555- » + 16 chiffres = 20 caractères : exactement ce que l'API accepte.
+    expect(
+      employeesValidator.validateUpdate({ phone: `555-${"1".repeat(16)}` })
+        .success
+    ).toBe(true)
+    expect(
+      employeesValidator.validateUpdate({ phone: `555-${"1".repeat(17)}` })
+        .success
+    ).toBe(false)
+  })
+
+  test("phoneSuffixSchema ne refuse que le vide et ce qui n'est pas numérique, avec un message pour l'utilisateur", () => {
+    const message = (value: string) =>
+      phoneSuffixSchema.safeParse(value).error?.issues[0].message
+    expect(message("")).toBe("Saisissez le numéro de téléphone.")
+    expect(message("   ")).toBe("Saisissez le numéro de téléphone.")
+    for (const phone of [
+      "17a8",
+      "555-1728",
+      "17 28",
+      "abcd",
+      "+1728",
+      "17.28",
+    ]) {
+      expect(message(phone)).toBe("Le numéro ne contient que des chiffres.")
+    }
+  })
+
+  const fiche = {
+    firstName: "Marc",
+    lastName: "Dupont",
+    gender: "male",
+    roleId: "agent",
+  }
+
+  test("le formulaire d'ajout prend ce qui suit le préfixe : le numéro entier est refusé", () => {
+    expect(
+      createEmployeeFormSchema.safeParse({ ...fiche, phone: "0101" }).success
+    ).toBe(true)
+    expect(
+      createEmployeeFormSchema.safeParse({ ...fiche, phone: "555-0101" })
+        .success
+    ).toBe(false)
+  })
+
+  test("l'API, elle, garde le format large : le numéro entier y reste accepté", () => {
+    expect(
+      employeesValidator.validateCreate({ ...fiche, phone: "555-0101" }).success
+    ).toBe(true)
+    expect(
+      employeesValidator.validateUpdate({ phone: "555-0101" }).success
+    ).toBe(true)
+    // Et un numéro à l'ancien format (donnée existante) n'est pas refusé côté API.
+    expect(
+      employeesValidator.validateCreate({ ...fiche, phone: "06 12 34 56 78" })
+        .success
+    ).toBe(true)
+  })
+
+  test("le formulaire de modification suit la même règle", () => {
+    const edit = { ...fiche, phone: "0101", iban: "", roleId: "agent" }
+    expect(editEmployeeSchema.safeParse(edit).success).toBe(true)
+    expect(editEmployeeSchema.safeParse({ ...edit, phone: "12" }).success).toBe(
+      true
+    )
+    expect(
+      editEmployeeSchema.safeParse({ ...edit, phone: "555-0101" }).success
+    ).toBe(false)
+    expect(editEmployeeSchema.safeParse({ ...edit, phone: "" }).success).toBe(
+      false
+    )
   })
 })
 

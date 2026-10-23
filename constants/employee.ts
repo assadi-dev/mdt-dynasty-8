@@ -48,7 +48,8 @@ export const EMPLOYEE = {
     level: "Rang",
     gender: "Genre",
     phone: "N° Téléphone",
-    phonePlaceholder: "555-",
+    // Un exemple de ce qui suit le préfixe verrouillé « 555- » (`PhoneField`).
+    phonePlaceholder: "0000",
     iban: "IBAN",
     ibanPlaceholder: "Ex. DUPONT",
     // Les étapes : pastilles sans libellé à l'écran, noms lus par un lecteur d'écran.
@@ -59,6 +60,18 @@ export const EMPLOYEE = {
     email: "Email",
     // L'identifiant seul : le domaine est affiché à côté, verrouillé.
     loginPlaceholder: "prenom.nom",
+    // Le bouton « Vérifier » du champ : demande au serveur si un compte porte déjà cet identifiant.
+    checkLogin: {
+      label: "Vérifier que l'identifiant est libre",
+      idle: "Vérifier",
+      pending: "Vérification…",
+      success: "Disponible",
+      error: "Indisponible",
+      // Lu par un lecteur d'écran quand le résultat arrive (le bouton, lui, se contente de changer).
+      successMessage: "Cet identifiant est libre.",
+      // Une panne ou un réseau coupé : pas de message de l'API à montrer.
+      failed: "Impossible de vérifier l'identifiant.",
+    },
     password: "Mot de passe",
     passwordHint: "Notez-le : il n'est montré qu'ici.",
     regeneratePassword: "Générer un autre mot de passe",
@@ -80,6 +93,7 @@ export const EMPLOYEE = {
     copyPassword: "Mot de passe copié.",
     copyPhone: "Numéro copié.",
     copyIban: "IBAN copié.",
+    copyEmail: "Email copié.",
   },
   error: {
     create: "Impossible d'ajouter l'employé.",
@@ -186,6 +200,9 @@ export const EMPLOYEE = {
     iban: "IBAN",
     copyPhone: "Copier le numéro de téléphone",
     copyIban: "Copier l'IBAN",
+    // L'email du compte : le nom du bouton, et le mot de son info-bulle au survol.
+    copyEmail: "Copier l'email",
+    copyTooltip: "Copier",
     account: "Compte de connexion",
     accountActive: "Actif",
     accountSuspended: "Suspendu",

@@ -221,6 +221,54 @@ d'accès même avec une session déjà ouverte, une requête de plus par appel) 
   l'interface (panneau de détail : motif et fin de la suspension en cours), et l'écriture dans le
   journal d'audit (qui suspend, qui lève, quand) quand `audit/` aura sa table.
 
+## Formulaires et tableau : identifiant, email, téléphone, ordre des actions (23/10/2026)
+
+**Vérifier l'identifiant** (formulaire d'ajout, étape du compte). L'identifiant reste **modifiable à la main**
+et pré-rempli `prenom.nom` (prénom et nom **entiers**, jamais d'initiale : `toEmployeeLogin` ne l'a jamais
+fait). Un `a.berdah` ne vient donc que d'un prénom « A » laissé seul dans le champ, ou d'un identifiant écrit
+à la main, qui se fige ensuite même si le nom change. Un bouton **« Vérifier »** est posé dans le champ, à droite
+du domaine ; un clic demande au serveur si l'identifiant est libre.
+
+- **Route** `GET /api/v1/employees/check-login?login=` → `200 { email }` s'il est libre, `409` s'il est pris
+  (même message que la création : `assertEmailAvailable` sert les deux), `400` s'il est invalide (même schéma
+  `loginSchema` que la création). Mêmes droits que la création (`employee:create` **et** `account:create`) :
+  sans eux on pourrait sonder quels comptes existent. Ne crée rien.
+- **Quatre états** : repos (« Vérifier »), attente (spinner `LoaderSpinner`, bouton inactif), succès vert
+  (« Disponible »), danger corail (« Indisponible », la raison est écrite sous le champ). Cliquer après un
+  résultat revérifie. **Un résultat ne vaut que pour l'identifiant vérifié** : il retombe au repos dès que
+  l'identifiant change (frappe, ou pré-remplissage quand le nom change), et une réponse qui arrive après un
+  changement ne s'applique pas. Revérifier le même identifiant efface d'abord l'ancien refus.
+- **Une indication, pas une porte** : « Ajouter l'employé » reste possible quel que soit le résultat, c'est
+  `create` qui tranche (un compte peut être créé entre-temps). Pas de toast : le résultat est dans le bouton
+  et sous le champ. Sous `sm` le bouton n'est plus qu'une icône (le mot reste lu, `sr-only`).
+
+**Copier l'email du compte** (panneau de détail, « Compte de connexion »). Le côté gauche de la zone (icône et
+email) est un bouton : un clic copie l'email et affiche le toast « Email copié. » ; **« Copier » s'affiche en
+info-bulle** au survol et au focus clavier, et une icône de copie apparaît au bout de l'email. L'état du compte
+(Actif / Suspendu) reste à part, non copiable. Entrée et Espace copient aussi.
+
+**Téléphone « 555-XXXX »** (formulaires d'ajout et de modification, page Employés seulement). Le préfixe `555-`
+est **affiché dans le champ, verrouillé**, en texte atténué sans fond (`PhoneField`,
+`components/shared/Inputs/`) ; on ne saisit que ce qui suit.
+
+- **Saisie** : des chiffres, **sans limite de nombre** ; lettres, espaces et séparateurs sont ignorés ; les zéros
+  du début sont gardés. Un numéro entier collé perd son préfixe quand il est écrit avec un séparateur (`555-1728`,
+  `555 1728`, `(555) 1728`) ; sans séparateur (`5551728`) on ne peut pas dire où finit le préfixe, il reste tel quel.
+- **Envoi** : le formulaire garde ce qui suit le préfixe, `toPhone` le complète en `555-XXXX` à l'envoi
+  (`toCreateEmployeeDto`, `toProfileChanges`). Le schéma du formulaire (`phoneSuffixSchema`) exige des chiffres,
+  sans longueur imposée ; **la seule borne est celle de l'API** : le numéro entier tient dans 20 caractères, soit
+  16 chiffres, dite à la validation (message sous le champ) et non à la frappe.
+- **Modification** : `toEditEmployeeDefaults` montre ce qui suit `555` (`555-0101`, `555 0101` → `0101`). Un
+  numéro qui ne commence pas par 555 ou n'a rien après (« 06 12 34 56 78 », vide) donne un **champ vide** : la
+  fiche demande un numéro valide au lieu de réécrire en silence une valeur illisible. Un numéro inchangé n'est
+  pas renvoyé.
+- **L'API ne change pas** : elle garde son format large (`PHONE_PATTERN`) ; « Mon profil », le premier Admin et
+  les clients saisissent toujours un numéro entier. Le préfixe pourrait s'étendre à ces formulaires.
+
+**Ordre des actions** : dans le menu « ⋮ » d'une ligne, « Suspendre » (ou « Lever la suspension ») d'abord,
+puis « Modifier », puis « Supprimer » **toujours en dernier** ; la barre d'actions groupées et le pied du
+panneau de détail suivent la même règle. Règle écrite dans `convention-requetes.md` (« Ordre des actions »).
+
 ## Où dans le code
 
 - `database/drizzle/schemas/employees.ts` ; `database/drizzle/schemas/employee-suspensions.ts` ; `database/drizzle/schemas/medias.ts` ; migrations `0002_employees_medias.sql` (tables), `0003_drop_matricule.sql`, `0004_gender_required.sql`, `0012_employee_suspensions.sql`, `0013_employee_suspensions_open_ended.sql`, `0014_user_drop_ban_columns.sql`.
@@ -290,8 +338,9 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
   **branché** (voir « Suppression » ci-dessous), ainsi que « Suspendre » (22/10/2026 : fenêtre début /
   fin / durée indéterminée / motif, cf. « Suspension ») et « Lever la suspension » (22/10/2026).
   **Actions de ligne** (22/10/2026) : dernière colonne, un seul composant (`createActionsColumn`)
-  qui reçoit le tableau d'actions, dans l'ordre **modifier, supprimer, suspendre** — ou **lever la
-  suspension** à la place de « Suspendre » pour un compte déjà suspendu
+  qui reçoit le tableau d'actions, dans l'ordre **suspendre, modifier, supprimer** — ou **lever la
+  suspension** à la place de « Suspendre » pour un compte déjà suspendu ; **la suppression est toujours en
+  dernier** (ordre changé le 23/10/2026, règle écrite dans `convention-requetes.md`, « Ordre des actions »)
   (`components/table/<verbe>-employee-action.tsx`, `createEmployeeColumns`). Chacune suit son droit
   (`employee:update`, `employee:delete` + `account:delete`, `account:block`) ; « Suspendre » est omise
   pour une fiche sans compte et pour un compte déjà suspendu ; sans aucun droit, pas de colonne. Toutes

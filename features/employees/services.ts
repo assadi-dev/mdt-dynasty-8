@@ -186,6 +186,14 @@ function emailFactory(data: {
   return toEmployeeEmail(login)
 }
 
+// Un identifiant libre : aucun compte ne porte déjà cet email. Une seule règle pour `create` (qui la
+// tient vraiment, la base garde son unicité) et `checkLogin` (qui la montre avant d'envoyer).
+async function assertEmailAvailable(email: string) {
+  if (await EmployeesReadRepositoriesImpl.existsAccountByEmail(email)) {
+    throw new Conflict(EMAIL_TAKEN)
+  }
+}
+
 // --- Droits ----------------------------------------------------------------------------------
 
 // Les actions sur la fiche qui touchent aussi au compte demandent les deux permissions
@@ -546,9 +554,7 @@ export const EmployeesServicesImpl: EmployeesServices = {
     assertCanAssign(actorRole, role)
 
     const email = emailFactory(data)
-    if (await EmployeesReadRepositoriesImpl.existsAccountByEmail(email)) {
-      throw new Conflict(EMAIL_TAKEN)
-    }
+    await assertEmailAvailable(email)
 
     // Le compte d'abord : la fiche en porte l'identifiant. Si la fiche échoue, on défait le
     // compte pour ne pas laisser un login sans fiche.
@@ -580,6 +586,14 @@ export const EmployeesServicesImpl: EmployeesServices = {
       employee: await loadEmployee(employeeId),
       temporaryPassword: data.password ? null : password,
     }
+  },
+
+  async checkLogin(dto) {
+    await requireActor("employee:create", "account:create")
+    const { login } = unwrap(employeesValidator.validateCheckLogin(dto))
+    const email = toEmployeeEmail(login)
+    await assertEmailAvailable(email)
+    return { email }
   },
 
   async update(id, dto) {

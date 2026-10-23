@@ -138,7 +138,12 @@ export function EmployeeDetailPanel({
                   }
                 />
               </DetailSection>
-              <EmployeeDetailAccount employee={employee} />
+              <EmployeeDetailAccount
+                employee={employee}
+                onCopyEmail={(value) =>
+                  copyValue(value, EMPLOYEE.success.copyEmail)
+                }
+              />
               {abilities.canUpdate || abilities.canDelete ? (
                 <footer className="flex flex-col gap-2 px-[18px] pt-3 pb-4">
                   {abilities.canUpdate ? (
