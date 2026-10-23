@@ -13,14 +13,23 @@ import { RolesReadRepositoriesImpl } from "./repositories/read"
 import { RolesWriteRepositoriesImpl } from "./repositories/write"
 
 // Les permissions de départ des rôles du seed. L'Admin n'en a aucune en base : il reçoit tout le
-// catalogue par construction (`roleFactory`). L'Employé ne fait que consulter.
+// catalogue par construction (`roleFactory`). L'Employé ne fait que consulter, sauf ses liens
+// personnels, qu'il gère lui-même (décidé le 23/10/2026 ; publier reste à la direction).
 const DEFAULT_ROLE_PERMISSIONS: Record<DefaultRoleKey, readonly Permission[]> =
   {
     admin: [],
     patron: ALL_PERMISSIONS.filter(
       (permission) => !SYSTEM_ONLY_PERMISSIONS.includes(permission)
     ),
-    employee: ["dashboard:read", "client:read", "property:read"],
+    employee: [
+      "dashboard:read",
+      "client:read",
+      "property:read",
+      "link:read",
+      "link:create",
+      "link:update",
+      "link:delete",
+    ],
   }
 
 // Ignore les clés stockées qui ne sont plus au catalogue (action retirée du code).

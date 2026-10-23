@@ -1,0 +1,80 @@
+import { describe, expect, test } from "vitest"
+
+import { isPublicWebUrl, LINK_DESCRIPTION_MAX_LENGTH } from "../dto/schema"
+import { linksValidator } from "../dto/validator"
+
+const valid = {
+  title: "Procédures de l'agence",
+  description: "Vente, location, remise des clés : les étapes",
+  url: "https://docs.dynasty8.fr/procedures",
+}
+
+describe("linksValidator.validateCreate", () => {
+  test("accepte un lien complet, et le rend personnel par défaut", () => {
+    const result = linksValidator.validateCreate(valid)
+    expect(result.success).toBe(true)
+    expect(result.data).toEqual({ ...valid, isPublic: false })
+  })
+
+  test("la description est facultative", () => {
+    const result = linksValidator.validateCreate({
+      title: valid.title,
+      url: valid.url,
+    })
+    expect(result.data?.description).toBe("")
+  })
+
+  test("le titre et l'adresse sont obligatoires", () => {
+    const result = linksValidator.validateCreate({ title: " ", url: "" })
+    expect(result.success).toBe(false)
+    const fields = result.error?.issues.map((issue) => issue.path[0])
+    expect(fields).toEqual(expect.arrayContaining(["title", "url"]))
+  })
+
+  test(`refuse une description de plus de ${LINK_DESCRIPTION_MAX_LENGTH} caractères`, () => {
+    const result = linksValidator.validateCreate({
+      ...valid,
+      description: "x".repeat(LINK_DESCRIPTION_MAX_LENGTH + 1),
+    })
+    expect(result.success).toBe(false)
+  })
+
+  test("accepte une adresse en http://, que le navigateur intégré refusera", () => {
+    const result = linksValidator.validateCreate({
+      ...valid,
+      url: "http://calc.lsbank.us",
+    })
+    expect(result.success).toBe(true)
+  })
+
+  test.each([
+    "docs.dynasty8.fr",
+    "ftp://docs.dynasty8.fr",
+    "javascript:alert(1)",
+    "https://localhost:3000",
+    "https://192.168.1.10/admin",
+    "https://minio.internal/bucket",
+  ])("refuse l'adresse %s", (url) => {
+    expect(linksValidator.validateCreate({ ...valid, url }).success).toBe(false)
+  })
+})
+
+describe("linksValidator.validateUpdate", () => {
+  test("accepte un seul champ", () => {
+    expect(linksValidator.validateUpdate({ title: "Règlement" }).success).toBe(
+      true
+    )
+  })
+
+  test("refuse une modification vide", () => {
+    expect(linksValidator.validateUpdate({}).success).toBe(false)
+  })
+})
+
+describe("isPublicWebUrl", () => {
+  test("ne laisse passer que des adresses publiques", () => {
+    expect(isPublicWebUrl("https://discord.gg/dynasty8")).toBe(true)
+    expect(isPublicWebUrl("http://127.0.0.1:5432")).toBe(false)
+    expect(isPublicWebUrl("https://intranet.local")).toBe(false)
+  })
+})

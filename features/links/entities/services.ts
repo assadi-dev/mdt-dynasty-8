@@ -1,0 +1,29 @@
+import type { Paginated } from "@/core/params"
+
+import type {
+  CreateLinkDto,
+  Link,
+  LinkFrame,
+  ListLinksDto,
+  UpdateLinkDto,
+} from "../dto/schema"
+
+// Chaque méthode vérifie d'abord la session et la permission (UnauthenticatedError,
+// ForbiddenError), puis valide l'entrée (ValidationError). Un lien visible est un lien public ou
+// un lien personnel de l'utilisateur connecté ; un autre répond comme un lien inconnu (NotFound).
+// Un lien public (le rendre public, le modifier, le supprimer) exige en plus `link:publish`.
+export type LinksServices = {
+  // `link:read`. Lève NotFound.
+  getById(id: string): Promise<Link>
+  // `link:read`. Les liens visibles, les liens publics d'abord ; sans argument : première page.
+  collections(query?: ListLinksDto): Promise<Paginated<Link>>
+  // `link:create` (+ `link:publish` pour un lien public). L'auteur est l'utilisateur connecté.
+  create(dto: CreateLinkDto): Promise<Link>
+  // `link:update` (+ `link:publish` pour un lien public, ou pour changer `isPublic`). Modification
+  // partielle. Lève NotFound.
+  update(id: string, dto: UpdateLinkDto): Promise<Link>
+  // `link:delete` (+ `link:publish` pour un lien public). Suppression douce. Lève NotFound.
+  delete(id: string): Promise<void>
+  // `link:read`. Le lien peut-il s'afficher dans le navigateur intégré ? Lève NotFound.
+  frame(id: string): Promise<LinkFrame>
+}

@@ -18,6 +18,8 @@ export const PERMISSION_CATALOG = {
   employee: ["read", "create", "update", "update-photo", "delete"],
   role: ["read", "create", "update", "delete"],
   dashboard: ["read", "read-team-stats"],
+  // `publish` : rendre un lien public (visible par toute l'équipe) et gérer les liens publics.
+  link: ["read", "create", "update", "delete", "publish"],
 } as const
 
 export type Resource = keyof typeof PERMISSION_CATALOG

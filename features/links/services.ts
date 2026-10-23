@@ -1,0 +1,164 @@
+import type { z } from "zod"
+
+import { ENV } from "@/core/env"
+import { NotFound } from "@/core/http/http-errors"
+import { toPaginated } from "@/core/params"
+import type { BookmarksSqlInfer } from "@/db/schemas"
+import type { CurrentUser } from "@/features/accounts/dto/schema"
+import { AccountsServicesImpl } from "@/features/accounts/services"
+import type { Permission } from "@/features/roles/entities/permissions"
+import { RolesServicesImpl } from "@/features/roles/services"
+import { ForbiddenError, ValidationError } from "@/lib/errors"
+
+import type { Link, LinkFrameStatus, UpdateLinkDto } from "./dto/schema"
+import { linksValidator } from "./dto/validator"
+import type { BookmarksSqlUpdate, FramePolicy } from "./entities/repository"
+import type { LinksServices } from "./entities/services"
+import { LinksReadRepositoriesImpl } from "./repositories/read"
+import { LinksWriteRepositoriesImpl } from "./repositories/write"
+
+const LINK_NOT_FOUND = "Lien introuvable."
+const PUBLISH: Permission = "link:publish"
+
+function unwrap<T>(result: z.ZodSafeParseResult<T>) {
+  if (!result.success) throw new ValidationError(result.error)
+  return result.data
+}
+
+// Un lien public appartient à toute la direction : le créer, le modifier, le supprimer ou changer
+// sa visibilité demande `link:publish`, en plus de l'action elle-même.
+function requirePublish(user: CurrentUser) {
+  const granted = user.role?.permissions ?? []
+  if (!RolesServicesImpl.hasPermission(granted, PUBLISH)) {
+    throw new ForbiddenError(PUBLISH)
+  }
+}
+
+async function findVisible(id: string, user: CurrentUser) {
+  const row = await LinksReadRepositoriesImpl.findVisibleById(
+    unwrap(linksValidator.validateId(id)),
+    user.id
+  )
+  if (!row) throw new NotFound(LINK_NOT_FOUND)
+  return row
+}
+
+function linkFactory(row: BookmarksSqlInfer): Link {
+  return {
+    id: row.id,
+    title: row.title,
+    description: row.description ?? "",
+    url: row.url,
+    isPublic: row.isPublic,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  }
+}
+
+// Une description vide = pas de description (null en base). Les champs absents ne sont pas touchés.
+function updateFactory({
+  description,
+  ...fields
+}: UpdateLinkDto): BookmarksSqlUpdate {
+  return {
+    ...fields,
+    ...(description !== undefined && { description: description || null }),
+  }
+}
+
+// Une source de `frame-ancestors` laisse-t-elle l'app afficher la page ? `'self'` désigne le site
+// lui-même, jamais l'app ; `'none'` ne laisse personne.
+function sourceAllows(source: string, app: URL) {
+  if (source === "*") return true
+  if (source === `${app.protocol}`) return true
+  const normalized = source.replace(/\/$/, "")
+  if (normalized === app.origin || normalized === app.host) return true
+  const wildcard = normalized.match(/^(?:https?:\/\/)?\*\.(.+)$/)
+  return wildcard ? app.hostname.endsWith(`.${wildcard[1]}`) : false
+}
+
+// D'après ses en-têtes, la page accepte-t-elle d'être affichée dans l'app ? `frame-ancestors`
+// prime sur `X-Frame-Options`, comme dans les navigateurs. Plusieurs politiques (en-têtes répétés,
+// joints par une virgule) doivent toutes l'accepter.
+function frameStatusFactory(policy: FramePolicy, app: URL): LinkFrameStatus {
+  const ancestors = (policy.contentSecurityPolicy ?? "")
+    .split(",")
+    .flatMap((csp) =>
+      csp
+        .split(";")
+        .map((directive) => directive.trim().split(/\s+/))
+        .filter(([name]) => name?.toLowerCase() === "frame-ancestors")
+        .map(([, ...sources]) => sources)
+    )
+  if (ancestors.length > 0) {
+    return ancestors.every((sources) =>
+      sources.some((source) => sourceAllows(source, app))
+    )
+      ? "embeddable"
+      : "refused"
+  }
+  // DENY, SAMEORIGIN (l'app n'est pas le site), ALLOW-FROM (abandonné par les navigateurs).
+  return policy.xFrameOptions ? "refused" : "embeddable"
+}
+
+export const LinksServicesImpl: LinksServices = {
+  async getById(id) {
+    const user = await AccountsServicesImpl.requirePermission("link:read")
+    return linkFactory(await findVisible(id, user))
+  },
+
+  async collections(query = {}) {
+    const user = await AccountsServicesImpl.requirePermission("link:read")
+    const params = unwrap(linksValidator.validateList(query))
+    const { rows, total } = await LinksReadRepositoriesImpl.findPage(
+      params,
+      user.id
+    )
+    return toPaginated(rows.map(linkFactory), total, params)
+  },
+
+  async create(dto) {
+    const user = await AccountsServicesImpl.requirePermission("link:create")
+    const data = unwrap(linksValidator.validateCreate(dto))
+    if (data.isPublic) requirePublish(user)
+    const row = await LinksWriteRepositoriesImpl.create({
+      ...data,
+      description: data.description || null,
+      ownerId: user.id,
+    })
+    return linkFactory(row)
+  },
+
+  async update(id, dto) {
+    const user = await AccountsServicesImpl.requirePermission("link:update")
+    const link = await findVisible(id, user)
+    const data = unwrap(linksValidator.validateUpdate(dto))
+    if (link.isPublic || data.isPublic !== undefined) requirePublish(user)
+    const row = await LinksWriteRepositoriesImpl.update(
+      link.id,
+      updateFactory(data)
+    )
+    if (!row) throw new NotFound(LINK_NOT_FOUND)
+    return linkFactory(row)
+  },
+
+  async delete(id) {
+    const user = await AccountsServicesImpl.requirePermission("link:delete")
+    const link = await findVisible(id, user)
+    if (link.isPublic) requirePublish(user)
+    if (!(await LinksWriteRepositoriesImpl.delete(link.id))) {
+      throw new NotFound(LINK_NOT_FOUND)
+    }
+  },
+
+  async frame(id) {
+    const user = await AccountsServicesImpl.requirePermission("link:read")
+    const link = await findVisible(id, user)
+    // Le navigateur intégré n'ouvre que `https://` : une page `http://` serait de toute façon
+    // bloquée dans une app servie en https (contenu mixte).
+    if (new URL(link.url).protocol !== "https:") return { status: "insecure" }
+    const policy = await LinksReadRepositoriesImpl.findFramePolicy(link.url)
+    if (!policy) return { status: "unreachable" }
+    return { status: frameStatusFactory(policy, new URL(ENV.BETTER_AUTH_URL)) }
+  },
+}
