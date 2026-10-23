@@ -6,6 +6,7 @@ import type { BookmarksSqlInfer } from "@/db/schemas"
 import type { CurrentUser } from "@/features/accounts/dto/schema"
 import { AccountsServicesImpl } from "@/features/accounts/services"
 import type { Permission } from "@/features/roles/entities/permissions"
+import { Forbidden } from "@/core/http/http-errors"
 import { ForbiddenError, ValidationError } from "@/lib/errors"
 
 import { LinksReadRepositoriesImpl } from "../repositories/read"
@@ -45,10 +46,14 @@ const EMPLOYEE: Permission[] = [
 ]
 const DIRECTION: Permission[] = [...EMPLOYEE, "link:publish"]
 
-const userWith = (permissions: Permission[]): CurrentUser => ({
+const userWith = (
+  permissions: Permission[],
+  employeeId: string | null = "employee-id"
+): CurrentUser => ({
   id: "user-id",
   name: "Marc Dupont",
   email: "marc.dupont@dynasty8.us",
+  employeeId,
   role: {
     id: "role-id",
     name: "Employé",
@@ -64,7 +69,7 @@ const row = (fields: Partial<BookmarksSqlInfer> = {}): BookmarksSqlInfer => ({
   description: null,
   url: "https://docs.dynasty8.fr/procedures",
   isPublic: false,
-  ownerId: "user-id",
+  employeeId: "employee-id",
   createdAt: new Date("2026-10-23T10:00:00Z"),
   updatedAt: new Date("2026-10-23T10:00:00Z"),
   deletedAt: null,
@@ -84,7 +89,7 @@ describe("getById", () => {
     read.findVisibleById.mockResolvedValue(row())
     const link = await LinksServicesImpl.getById("link-id")
     expect(accounts.requirePermission).toHaveBeenCalledWith("link:read")
-    expect(read.findVisibleById).toHaveBeenCalledWith("link-id", "user-id")
+    expect(read.findVisibleById).toHaveBeenCalledWith("link-id", "employee-id")
     expect(link.description).toBe("")
   })
 
@@ -104,7 +109,7 @@ describe("collections", () => {
     const page = await LinksServicesImpl.collections({ search: "procédures" })
     expect(read.findPage).toHaveBeenCalledWith(
       expect.objectContaining({ search: "procédures", page: 1 }),
-      "user-id"
+      "employee-id"
     )
     expect(page).toMatchObject({ total: 1, page: 1, pageCount: 1 })
   })
@@ -128,8 +133,16 @@ describe("create", () => {
       ...dto,
       description: null,
       isPublic: false,
-      ownerId: "user-id",
+      employeeId: "employee-id",
     })
+  })
+
+  test("un compte sans fiche employé n'ajoute pas de lien", async () => {
+    accounts.requirePermission.mockResolvedValue(userWith(EMPLOYEE, null))
+    await expect(LinksServicesImpl.create(dto)).rejects.toBeInstanceOf(
+      Forbidden
+    )
+    expect(write.create).not.toHaveBeenCalled()
   })
 
   test("un employé ne publie pas", async () => {

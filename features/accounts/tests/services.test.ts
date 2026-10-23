@@ -147,6 +147,7 @@ describe("getCurrentUser — fiche employé", () => {
     })
     const user = await AccountsServicesImpl.getCurrentUser()
     expect(user?.name).toBe("Dominic Weston")
+    expect(user?.employeeId).toBe("employee-id")
     expect(read.findEmployeeByUserId).toHaveBeenCalledWith("user-id")
   })
 
@@ -154,7 +155,11 @@ describe("getCurrentUser — fiche employé", () => {
     read.findCurrentSession.mockResolvedValue(session())
     read.findEmployeeByUserId.mockResolvedValue(null)
     const user = await AccountsServicesImpl.getCurrentUser()
-    expect(user).toMatchObject({ name: "Weston Dominic", role: manager })
+    expect(user).toMatchObject({
+      name: "Weston Dominic",
+      employeeId: null,
+      role: manager,
+    })
   })
 
   test("une fiche sans nom de famille s'affiche sans espace en trop", async () => {

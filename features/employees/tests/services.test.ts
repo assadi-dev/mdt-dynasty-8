@@ -43,6 +43,7 @@ const user: CurrentUser = {
   id: "user-id",
   name: "Weston Dominic",
   email: "dominic.weston@dynasty8.us",
+  employeeId: "employee-id",
   role: {
     id: "patron",
     name: "Patron",

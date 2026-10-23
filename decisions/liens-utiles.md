@@ -31,6 +31,11 @@ trame : `maquette/decisions/bo-liens-utiles.md`
   les liens publics.
 - **Table `bookmarks`** (demande du 23/10/2026), la feature et la ressource RBAC gardent le nom `links` /
   `link`.
+- **Un lien appartient à la fiche employé de son auteur** (`bookmarks.employeeId`), pas à son compte
+  (demande du 23/10/2026) : un compte peut disparaître, la fiche est archivée et ses liens publics restent.
+  `CurrentUser.employeeId` (fiche non supprimée du compte, `null` sans fiche) vient de
+  `AccountsServicesImpl.getCurrentUser`. Un compte sans fiche ne voit que les liens publics et ne peut pas
+  ajouter de lien.
 
 ## Pourquoi
 
@@ -59,8 +64,8 @@ proxy :
 
 ## Où dans le code
 
-- `database/drizzle/schemas/bookmarks.ts` : `bookmarks` (`ownerId` → `user`, `set null`), index sur
-  `owner_id` et `is_public`.
+- `database/drizzle/schemas/bookmarks.ts` : `bookmarks` (`employeeId` → `employees`, `set null`), index sur
+  `employee_id` et `is_public`.
 - `features/links/` : `dto/schema.ts` (`LinkSchema`, `createLinkSchema`, `updateLinkSchema`,
   `listLinksSchema`, `isPublicWebUrl`, `LINK_FRAME_STATUSES`), `repositories/read.ts` (`visibleTo`,
   `findPage` avec les liens publics d'abord, `findFramePolicy`), `services.ts` (`requirePublish`,

@@ -1,7 +1,7 @@
 import type { z } from "zod"
 
 import { ENV } from "@/core/env"
-import { NotFound } from "@/core/http/http-errors"
+import { Forbidden, NotFound } from "@/core/http/http-errors"
 import { toPaginated } from "@/core/params"
 import type { BookmarksSqlInfer } from "@/db/schemas"
 import type { CurrentUser } from "@/features/accounts/dto/schema"
@@ -18,6 +18,8 @@ import { LinksReadRepositoriesImpl } from "./repositories/read"
 import { LinksWriteRepositoriesImpl } from "./repositories/write"
 
 const LINK_NOT_FOUND = "Lien introuvable."
+const NO_EMPLOYEE =
+  "Votre compte n'est lié à aucune fiche employé : vous ne pouvez pas ajouter de lien."
 const PUBLISH: Permission = "link:publish"
 
 function unwrap<T>(result: z.ZodSafeParseResult<T>) {
@@ -37,7 +39,7 @@ function requirePublish(user: CurrentUser) {
 async function findVisible(id: string, user: CurrentUser) {
   const row = await LinksReadRepositoriesImpl.findVisibleById(
     unwrap(linksValidator.validateId(id)),
-    user.id
+    user.employeeId
   )
   if (!row) throw new NotFound(LINK_NOT_FOUND)
   return row
@@ -112,7 +114,7 @@ export const LinksServicesImpl: LinksServices = {
     const params = unwrap(linksValidator.validateList(query))
     const { rows, total } = await LinksReadRepositoriesImpl.findPage(
       params,
-      user.id
+      user.employeeId
     )
     return toPaginated(rows.map(linkFactory), total, params)
   },
@@ -120,11 +122,13 @@ export const LinksServicesImpl: LinksServices = {
   async create(dto) {
     const user = await AccountsServicesImpl.requirePermission("link:create")
     const data = unwrap(linksValidator.validateCreate(dto))
+    // Un lien appartient à la fiche employé de son auteur : un compte sans fiche n'en a pas.
+    if (!user.employeeId) throw new Forbidden(NO_EMPLOYEE)
     if (data.isPublic) requirePublish(user)
     const row = await LinksWriteRepositoriesImpl.create({
       ...data,
       description: data.description || null,
-      ownerId: user.id,
+      employeeId: user.employeeId,
     })
     return linkFactory(row)
   },

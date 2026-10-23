@@ -13,15 +13,20 @@ export type FramePolicy = {
   contentSecurityPolicy: string | null
 }
 
-// Les liens vivent dans la table `bookmarks`. Un utilisateur ne voit que les liens publics et ses
-// propres liens personnels ; les liens supprimés (suppression douce) ne sont jamais renvoyés.
+// Les liens vivent dans la table `bookmarks`, rattachés à la fiche employé de leur auteur. Un
+// employé ne voit que les liens publics et ses propres liens personnels (`employeeId` : sa fiche,
+// `null` pour un compte sans fiche, qui ne voit que les liens publics) ; les liens supprimés
+// (suppression douce) ne sont jamais renvoyés.
 export interface ILinksReadRepository {
-  findVisibleById(id: string, userId: string): Promise<BookmarksSqlInfer | null>
+  findVisibleById(
+    id: string,
+    employeeId: string | null
+  ): Promise<BookmarksSqlInfer | null>
   // Une page triée et cherchée des liens visibles, les liens publics d'abord, et le nombre total
   // de liens qui correspondent à la recherche.
   findPage(
     query: ListLinksQuery,
-    userId: string
+    employeeId: string | null
   ): Promise<{ rows: BookmarksSqlInfer[]; total: number }>
   // Interroge la page (source externe) et rend ses en-têtes d'affichage, après les redirections.
   // null si elle ne répond pas, ou si une redirection mène hors d'une adresse publique.

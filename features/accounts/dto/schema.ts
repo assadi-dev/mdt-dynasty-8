@@ -14,6 +14,9 @@ export const CurrentUserSchema = z.object({
   id: z.string(),
   name: z.string(),
   email: z.string(),
+  // La fiche employé du compte (non supprimée), null si le compte n'en a pas. Les données qui
+  // appartiennent à une personne (ses liens utiles) se rattachent à la fiche, pas au compte.
+  employeeId: z.string().nullable(),
   role: RoleSchema.nullable(),
 })
 

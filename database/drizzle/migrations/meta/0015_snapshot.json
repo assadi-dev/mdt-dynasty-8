@@ -1,5 +1,5 @@
 {
-  "id": "85ff6c55-1582-4455-a7b1-fa2a23fa98d5",
+  "id": "cd409f54-f44b-472e-981d-671e55ab0abd",
   "prevId": "8af83ba3-8456-41af-8e86-be79d336f72a",
   "version": "7",
   "dialect": "postgresql",
@@ -481,8 +481,8 @@
           "notNull": true,
           "default": false
         },
-        "owner_id": {
-          "name": "owner_id",
+        "employee_id": {
+          "name": "employee_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -509,11 +509,11 @@
         }
       },
       "indexes": {
-        "bookmarks_owner_id_idx": {
-          "name": "bookmarks_owner_id_idx",
+        "bookmarks_employee_id_idx": {
+          "name": "bookmarks_employee_id_idx",
           "columns": [
             {
-              "expression": "owner_id",
+              "expression": "employee_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -541,12 +541,12 @@
         }
       },
       "foreignKeys": {
-        "bookmarks_owner_id_user_id_fk": {
-          "name": "bookmarks_owner_id_user_id_fk",
+        "bookmarks_employee_id_employees_id_fk": {
+          "name": "bookmarks_employee_id_employees_id_fk",
           "tableFrom": "bookmarks",
-          "tableTo": "user",
+          "tableTo": "employees",
           "columnsFrom": [
-            "owner_id"
+            "employee_id"
           ],
           "columnsTo": [
             "id"

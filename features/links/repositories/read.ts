@@ -11,11 +11,14 @@ import type { ILinksReadRepository } from "../entities/repository"
 // Les liens supprimés (suppression douce) ne sont jamais renvoyés.
 const notDeleted = isNull(bookmarks.deletedAt)
 
-// Un utilisateur voit les liens publics et ses propres liens personnels, jamais ceux des autres.
-const visibleTo = (userId: string) =>
+// Un employé voit les liens publics et ses propres liens personnels, jamais ceux des autres. Un
+// compte sans fiche employé (`null`) n'a pas de lien à lui : il ne voit que les liens publics.
+const visibleTo = (employeeId: string | null) =>
   and(
     notDeleted,
-    or(eq(bookmarks.isPublic, true), eq(bookmarks.ownerId, userId))
+    employeeId === null
+      ? eq(bookmarks.isPublic, true)
+      : or(eq(bookmarks.isPublic, true), eq(bookmarks.employeeId, employeeId))
   )
 
 const LINKS_COLLECTION = {
@@ -35,21 +38,21 @@ const FRAME_CHECK_TIMEOUT_MS = 5000
 const MAX_REDIRECTS = 5
 
 export const LinksReadRepositoriesImpl: ILinksReadRepository = {
-  async findVisibleById(id, userId) {
+  async findVisibleById(id, employeeId) {
     const [row] = await db
       .select()
       .from(bookmarks)
-      .where(and(eq(bookmarks.id, id), visibleTo(userId)))
+      .where(and(eq(bookmarks.id, id), visibleTo(employeeId)))
       .limit(1)
     return row ?? null
   },
 
-  async findPage(query, userId) {
+  async findPage(query, employeeId) {
     const { where, orderBy, limit, offset } = PaginationsServicesImpl.toClauses(
       query,
       LINKS_COLLECTION
     )
-    const scope = and(visibleTo(userId), where)
+    const scope = and(visibleTo(employeeId), where)
     const [rows, [{ total }]] = await Promise.all([
       db
         .select()
