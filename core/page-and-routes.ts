@@ -67,9 +67,9 @@ export const APP_PAGES = {
     description: "Un lien ouvert dans le navigateur intégré",
     icon: Bookmark,
   }),
-  propertiesAvailability: {
+  availableProperties: {
     label: "Biens disponnible",
-    path: "/properties-availability",
+    path: "/available-properties",
     description: "Gestion des biens en vente et à la location",
     icon: Building2,
   },

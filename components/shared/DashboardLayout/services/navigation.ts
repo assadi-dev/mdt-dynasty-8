@@ -55,8 +55,8 @@ export const NAV_SECTIONS: NavSection[] = [
           permission: "transaction:read",
         },
         {
-          label: APP_PAGES.propertiesAvailability.label,
-          href: APP_PAGES.propertiesAvailability.path,
+          label: APP_PAGES.availableProperties.label,
+          href: APP_PAGES.availableProperties.path,
           permission: "available-properties:read",
         },
         {
