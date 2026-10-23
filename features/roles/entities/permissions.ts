@@ -24,13 +24,114 @@ export const PERMISSION_CATALOG = {
 
 export type Resource = keyof typeof PERMISSION_CATALOG
 
-export type Permission = {
+// Une action précise : `link:read`.
+export type ActionPermission = {
   [R in Resource]: `${R}:${(typeof PERMISSION_CATALOG)[R][number]}`
 }[Resource]
 
+// Le contrôle total d'une ressource : `link:*`. Il accorde toutes ses actions, celles qu'une feature
+// ajoutera plus tard comprises. Stocké tel quel en base, il se déplie à la lecture (`expandPermissions`)
+// pour que chaque vérification (`hasPermission`) continue de chercher une action précise.
+export type WildcardPermission = `${Resource}:*`
+
+// Une clé de la table `role_permissions`, et de la liste d'un rôle.
+export type Permission = ActionPermission | WildcardPermission
+
 export const ALL_PERMISSIONS = Object.entries(PERMISSION_CATALOG).flatMap(
   ([resource, actions]) => actions.map((action) => `${resource}:${action}`)
-) as [Permission, ...Permission[]]
+) as [ActionPermission, ...ActionPermission[]]
+
+export const WILDCARD_PERMISSIONS = Object.keys(PERMISSION_CATALOG).map(
+  (resource) => `${resource}:*`
+) as [WildcardPermission, ...WildcardPermission[]]
+
+// Toutes les clés qu'un rôle peut porter : les actions d'abord, puis les contrôles totaux. C'est
+// l'ordre des listes rendues par l'API.
+export const PERMISSION_KEYS: readonly [Permission, ...Permission[]] = [
+  ...ALL_PERMISSIONS,
+  ...WILDCARD_PERMISSIONS,
+]
 
 // Réservées au rôle système : le Patron crée et modifie des rôles, mais n'en supprime jamais.
-export const SYSTEM_ONLY_PERMISSIONS: readonly Permission[] = ["role:delete"]
+export const SYSTEM_ONLY_PERMISSIONS: readonly ActionPermission[] = [
+  "role:delete",
+]
+
+export function isWildcard(
+  permission: Permission
+): permission is WildcardPermission {
+  return permission.endsWith(":*")
+}
+
+export function resourceOf(permission: Permission) {
+  return permission.split(":")[0] as Resource
+}
+
+export function wildcardOf(resource: Resource) {
+  return `${resource}:*` as WildcardPermission
+}
+
+// Les actions d'une ressource, dans l'ordre du catalogue (`read` d'abord).
+export function actionsOf(resource: Resource) {
+  return PERMISSION_CATALOG[resource].map(
+    (action) => `${resource}:${action}` as ActionPermission
+  )
+}
+
+// Une liste de clés remise dans l'ordre de `PERMISSION_KEYS`, sans doublon.
+export function sortPermissions(permissions: Iterable<Permission>) {
+  const wanted = new Set(permissions)
+  return PERMISSION_KEYS.filter((permission) => wanted.has(permission))
+}
+
+// Les actions précises d'une liste, contrôles totaux dépliés.
+export function actionsIn(permissions: readonly Permission[]) {
+  return ALL_PERMISSIONS.filter((action) =>
+    permissions.some(
+      (permission) =>
+        permission === action ||
+        (isWildcard(permission) &&
+          resourceOf(permission) === resourceOf(action))
+    )
+  )
+}
+
+// La liste telle que les vérifications la lisent : chaque contrôle total reste dans la liste (l'éditeur
+// en a besoin pour cocher sa case) et ses actions s'y ajoutent.
+export function expandPermissions(permissions: readonly Permission[]) {
+  return sortPermissions([...permissions, ...actionsIn(permissions)])
+}
+
+// La liste telle qu'on la stocke : les actions que couvre un contrôle total n'ont pas de ligne, pour
+// que ses futures actions soient couvertes sans migration.
+export function collapsePermissions(permissions: readonly Permission[]) {
+  const covered = new Set(
+    permissions.filter(isWildcard).map((permission) => resourceOf(permission))
+  )
+  return sortPermissions(
+    permissions.filter(
+      (permission) =>
+        isWildcard(permission) || !covered.has(resourceOf(permission))
+    )
+  )
+}
+
+// Une action réservée au système, ou un contrôle total qui en emporterait une (`role:*` comprend
+// `role:delete`) : elle ne se range dans aucun autre rôle.
+export function isSystemOnlyPermission(permission: Permission) {
+  return actionsIn([permission]).some((action) =>
+    SYSTEM_ONLY_PERMISSIONS.includes(action)
+  )
+}
+
+// Ce qu'un utilisateur qui possède `granted` peut accorder ou retirer : ses actions, hors celles du
+// système, et le contrôle total d'une ressource dont il possède toutes les actions.
+export function grantablePermissions(granted: readonly Permission[]) {
+  const actions = actionsIn(granted).filter(
+    (action) => !SYSTEM_ONLY_PERMISSIONS.includes(action)
+  )
+  const wildcards = WILDCARD_PERMISSIONS.filter((wildcard) =>
+    actionsOf(resourceOf(wildcard)).every((action) => actions.includes(action))
+  )
+  return sortPermissions([...actions, ...wildcards])
+}

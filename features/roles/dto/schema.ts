@@ -1,8 +1,9 @@
 import { z } from "zod"
 
-import { ALL_PERMISSIONS } from "../entities/permissions"
+import { PERMISSION_KEYS } from "../entities/permissions"
 
-export const permissionSchema = z.enum(ALL_PERMISSIONS)
+// Une action (`link:read`) ou le contrôle total d'une ressource (`link:*`).
+export const permissionSchema = z.enum(PERMISSION_KEYS)
 
 export const RoleSchema = z.object({
   id: z.string(),

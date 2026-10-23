@@ -179,7 +179,10 @@ besoin, jamais de dossier vide.
   ne donne que les droits qu'on possède. Le rang trie aussi le trombinoscope.
 - **Permissions = `resource:action`** stockées en base (ex. `sale-location:create`).
   Le **catalogue d'actions est défini dans le code** ; rien n'est créé depuis l'UI.
-  Cocher une action coche automatiquement `:read`.
+  Cocher une action coche automatiquement `:read`. **Contrôle total** : `resource:*` (ex. `link:*`)
+  accorde toutes les actions de la ressource, celles ajoutées plus tard comprises ; il remplace « Tout
+  cocher » dans l'éditeur de rôle, se range seul en base et se déplie à la lecture (`role:*` est refusé :
+  il emporterait `role:delete`).
 - **Pas de scope de propriété** : une action autorisée s'applique à toutes les données.
   Exception : les stats — chacun voit les siennes sauf `dashboard:read-team-stats`.
 - Clés validées : `account:read|create|delete|block|reset-password|assign-role`,

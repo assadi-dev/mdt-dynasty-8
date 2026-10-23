@@ -4,8 +4,16 @@ import type { RolesSqlInfer } from "@/db/schemas"
 import type { Role } from "./dto/schema"
 import { rolesValidator } from "./dto/validator"
 import {
+  actionsIn,
   ALL_PERMISSIONS,
+  collapsePermissions,
+  expandPermissions,
+  isSystemOnlyPermission,
+  PERMISSION_KEYS,
+  resourceOf,
+  sortPermissions,
   SYSTEM_ONLY_PERMISSIONS,
+  type ActionPermission,
   type Permission,
 } from "./entities/permissions"
 import type { RolesServices } from "./entities/services"
@@ -34,17 +42,19 @@ const DEFAULT_ROLE_PERMISSIONS: Record<DefaultRoleKey, readonly Permission[]> =
 
 // Ignore les clés stockées qui ne sont plus au catalogue (action retirée du code).
 function storedPermissionsFactory(stored: string[]): Permission[] {
-  return stored.flatMap((value) => {
-    const result = rolesValidator.validatePermission(value)
-    return result.success ? [result.data] : []
-  })
+  return expandPermissions(
+    stored.flatMap((value) => {
+      const result = rolesValidator.validatePermission(value)
+      return result.success ? [result.data] : []
+    })
+  )
 }
 
 async function roleFactory(row: RolesSqlInfer): Promise<Role> {
   // Le rôle système reçoit tout le catalogue, y compris les actions ajoutées plus tard.
   const permissions =
     row.kind === "system"
-      ? [...ALL_PERMISSIONS]
+      ? [...PERMISSION_KEYS]
       : storedPermissionsFactory(
           await RolesReadRepositoriesImpl.findPermissions(row.id)
         )
@@ -76,11 +86,11 @@ export const RolesServicesImpl: RolesServices = {
   withImpliedRead(permissions) {
     const withRead = new Set<Permission>(permissions)
     for (const permission of permissions) {
-      const read = `${permission.split(":")[0]}:read`
+      const read = `${resourceOf(permission)}:read`
       const result = rolesValidator.validatePermission(read)
       if (result.success) withRead.add(result.data)
     }
-    return ALL_PERMISSIONS.filter((permission) => withRead.has(permission))
+    return sortPermissions(withRead)
   },
 
   canManage(actor, target) {
@@ -92,10 +102,11 @@ export const RolesServicesImpl: RolesServices = {
 
   canGrant(actor, requested) {
     if (actor.kind === "system") return true
-    return requested.every(
-      (permission) =>
-        actor.permissions.includes(permission) &&
-        !SYSTEM_ONLY_PERMISSIONS.includes(permission)
+    // Un contrôle total demandé se juge sur chacune de ses actions.
+    return actionsIn(requested).every(
+      (action) =>
+        actor.permissions.includes(action) &&
+        !SYSTEM_ONLY_PERMISSIONS.includes(action)
     )
   },
 

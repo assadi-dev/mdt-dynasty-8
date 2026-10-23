@@ -27,6 +27,23 @@
 - **Permissions = `resource:action`** (ex. `sale-location:create`), stockées en base. Le
   **catalogue d'actions est défini dans le code** : rien ne se crée depuis l'UI.
 - Cocher une action coche automatiquement `<resource>:read`.
+- **Contrôle total** (24/10/2026) : `<resource>:*` (ex. `link:*`) accorde toutes les actions de la ressource,
+  **celles que le code ajoutera plus tard comprises**, sans migration. Dans l'éditeur il prend la place de
+  « Tout cocher » : une case « Contrôle total » en tête des actions de la page, avec sa clé `link:*` dessous.
+  - **Stockage** : la clé `link:*` seule est écrite dans `role_permissions` (`collapsePermissions`) ; les
+    actions qu'elle couvre n'ont pas de ligne. À la lecture (`roleFactory`), elle se **déplie** : `Role.permissions`
+    contient `link:*` **et** chacune des actions de `link`, de sorte que `hasPermission`, les `abilities` et le
+    menu continuent de chercher une action précise (rien à changer dans les vérifications).
+  - **Envoi** : la page envoie `["link:*"]` seul ; le serveur ajoute `:read` et range comme ci-dessus.
+  - **Accorder** : un contrôle total se juge sur chacune de ses actions (`canGrant` : il faut les posséder
+    toutes) ; `grantablePermissions` ne propose `link:*` qu'à qui a toutes les actions de `link`. `role:*` est
+    refusé à tout rôle, l'Admin compris (il emporterait `role:delete`) ; l'Admin a toutes les clés par construction.
+  - **Éditeur** : tant qu'il est coché, les actions de la page s'affichent cochées et « Inclus », sans se changer
+    une à une. Le décocher les laisse cochées (on retire ensuite celles qu'on ne veut pas) ; décocher une action
+    ou effacer la page le retire. Il ne compte pas comme une action de plus (« 4 / 42 »). La barre
+    d'enregistrement n'affiche qu'une ligne (« Contrôle total ajouté »). « Tout accorder » ne coche pas les contrôles
+    totaux (le rôle n'hérite pas d'actions futures sans qu'on l'ait décidé). Copier l'Admin donne ses actions une à
+    une ; copier un autre rôle garde son contrôle total.
 - **Pas de scope de propriété** : une action autorisée s'applique à toutes les données. Un scope
   « les siennes / toutes » a été proposé puis retiré. Exception : les stats, chacun voit les
   siennes sauf avec `dashboard:read-team-stats`.

@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest"
 import { DEFAULT_ROLES } from "@/core/roles"
 import type { RolesSqlInfer } from "@/db/schemas"
 
-import { ALL_PERMISSIONS } from "../entities/permissions"
+import { PERMISSION_KEYS } from "../entities/permissions"
 import { RolesReadRepositoriesImpl } from "../repositories/read"
 import { RolesWriteRepositoriesImpl } from "../repositories/write"
 import { RolesServicesImpl } from "../services"
@@ -118,7 +118,7 @@ describe("getById", () => {
   test("le rôle système reçoit tout le catalogue", async () => {
     read.findById.mockResolvedValue(roleRow({ kind: "system", level: 1 }))
     const role = await RolesServicesImpl.getById("role-id")
-    expect(role?.permissions).toEqual(ALL_PERMISSIONS)
+    expect(role?.permissions).toEqual([...PERMISSION_KEYS])
     expect(read.findPermissions).not.toHaveBeenCalled()
   })
 
@@ -148,7 +148,7 @@ describe("list", () => {
         name: "Admin",
         level: 1,
         kind: "system",
-        permissions: [...ALL_PERMISSIONS],
+        permissions: [...PERMISSION_KEYS],
       },
       {
         id: "agent",
@@ -160,6 +160,64 @@ describe("list", () => {
     ])
     // Le rôle système reçoit tout le catalogue sans lecture en base.
     expect(read.findPermissions).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("contrôle total", () => {
+  test("`link:*` se déplie en toutes les actions de la page, et reste dans la liste", async () => {
+    read.findById.mockResolvedValue(roleRow({ kind: "custom", level: 4 }))
+    read.findPermissions.mockResolvedValue(["client:read", "link:*"])
+    const role = await RolesServicesImpl.getById("role-id")
+    expect(role?.permissions).toEqual([
+      "client:read",
+      "link:read",
+      "link:create",
+      "link:update",
+      "link:delete",
+      "link:publish",
+      "link:*",
+    ])
+    // `hasPermission` n'a donc besoin de chercher qu'une action précise.
+    expect(
+      RolesServicesImpl.hasPermission(role!.permissions, "link:publish")
+    ).toBe(true)
+    expect(
+      RolesServicesImpl.hasPermission(role!.permissions, "client:update")
+    ).toBe(false)
+  })
+
+  test("une clé qui n'est pas au catalogue est ignorée, `link:*` compris s'il n'existe plus", async () => {
+    read.findById.mockResolvedValue(roleRow({ kind: "custom", level: 4 }))
+    read.findPermissions.mockResolvedValue([
+      "ghost:*",
+      "ghost:read",
+      "client:read",
+    ])
+    const role = await RolesServicesImpl.getById("role-id")
+    expect(role?.permissions).toEqual(["client:read"])
+  })
+
+  test("`withImpliedRead` garde le contrôle total et ajoute « Voir »", () => {
+    expect(
+      RolesServicesImpl.withImpliedRead(["link:*", "client:update"])
+    ).toEqual(["client:read", "client:update", "link:read", "link:*"])
+  })
+
+  test("canGrant juge un contrôle total sur chacune de ses actions", () => {
+    const actor: Parameters<typeof RolesServicesImpl.canGrant>[0] = {
+      level: 3,
+      kind: "custom",
+      permissions: ["link:read", "link:create", "link:update", "link:delete"],
+    }
+    expect(RolesServicesImpl.canGrant(actor, ["link:create"])).toBe(true)
+    // Il manque `link:publish` : le contrôle total de `link` n'est pas accordable.
+    expect(RolesServicesImpl.canGrant(actor, ["link:*"])).toBe(false)
+    expect(
+      RolesServicesImpl.canGrant(
+        { ...actor, permissions: [...actor.permissions, "link:publish"] },
+        ["link:*"]
+      )
+    ).toBe(true)
   })
 })
 
