@@ -85,8 +85,9 @@ const baseColumns = ({ onOpen }: IdentityProps) =>
   ])
 
 // Les colonnes de la page : celles du tableau, puis la colonne d'actions (un seul composant, le
-// menu « ⋮ » de la ligne). Les actions, dans l'ordre : modifier, supprimer, puis suspendre — ou, pour
-// un compte déjà suspendu, lever la suspension (même droit, `account:block`). Une action refusée par
+// menu « ⋮ » de la ligne). Les actions, dans l'ordre : suspendre — ou, pour un compte déjà
+// suspendu, lever la suspension (même droit, `account:block`) —, puis modifier, puis supprimer, toujours
+// en dernier. Une action refusée par
 // les droits est omise ; « Suspendre » l'est aussi pour une fiche sans compte. Sans aucun droit
 // d'action, la colonne n'existe pas. Les droits ne changent pas en cours
 // de page : à construire une fois (`useMemo`) pour garder une référence stable à TanStack Table.
@@ -107,21 +108,10 @@ export function createEmployeeColumns({
     ...columns,
     createActionsColumn<Employee>({
       getLabel: toFullName,
+      // L'ordre du menu : l'état du compte d'abord (« Suspendre », ou « Lever la suspension » : un
+      // compte est l'un ou l'autre), puis « Modifier », et **la suppression toujours en dernier**
+      // (`convention-requetes.md`, « Actions de ligne »).
       getActions: (employee) => [
-        abilities.canUpdate && (
-          <EditEmployeeAction
-            key="edit"
-            employee={employee}
-            onRequest={actions.edit}
-          />
-        ),
-        abilities.canDelete && (
-          <DeleteEmployeeAction
-            key="delete"
-            employee={employee}
-            onRequest={actions.remove}
-          />
-        ),
         abilities.canSuspend && isSuspendable(employee) && (
           <SuspendEmployeeAction
             key="suspend"
@@ -134,6 +124,20 @@ export function createEmployeeColumns({
             key="lift"
             employee={employee}
             onRequest={actions.lift}
+          />
+        ),
+        abilities.canUpdate && (
+          <EditEmployeeAction
+            key="edit"
+            employee={employee}
+            onRequest={actions.edit}
+          />
+        ),
+        abilities.canDelete && (
+          <DeleteEmployeeAction
+            key="delete"
+            employee={employee}
+            onRequest={actions.remove}
           />
         ),
       ],

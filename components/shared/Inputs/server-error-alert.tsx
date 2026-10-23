@@ -4,6 +4,7 @@ import { CircleAlertIcon } from "lucide-react"
 import { AnimatePresence, motion } from "motion/react"
 
 import { EASE_OUT } from "@/lib/animation"
+import { cn } from "@/lib/utils"
 
 // Alerte de refus du serveur. À l'apparition, en quatre temps :
 //   1. l'enveloppe se déplie (hauteur + fondu) et pousse les champs vers le bas ;
@@ -12,7 +13,16 @@ import { EASE_OUT } from "@/lib/animation"
 //   4. un voile d'alerte s'éteint, comme un flash qui attire l'œil.
 // À la disparition, elle se replie. Sous `prefers-reduced-motion`, `MotionConfig` retire
 // la descente, l'échelle et la rotation : il reste le fondu et le repli.
-export function ServerErrorAlert({ message }: { message: string | null }) {
+// `placement` : « above » (par défaut) la pose au-dessus des champs, avec une marge dessous ; « below » la
+// pose sous le dernier champ, avec une marge dessus (le mot de passe du formulaire d'ajout d'un employé).
+// La marge est dans l'enveloppe qui se déplie : elle apparaît avec l'alerte, sans saut.
+export function ServerErrorAlert({
+  message,
+  placement = "above",
+}: {
+  message: string | null
+  placement?: "above" | "below"
+}) {
   return (
     <AnimatePresence initial={false}>
       {message && (
@@ -29,7 +39,10 @@ export function ServerErrorAlert({ message }: { message: string | null }) {
             initial={{ y: -12, scale: 0.97 }}
             animate={{ y: 0, scale: 1 }}
             transition={{ type: "spring", stiffness: 380, damping: 26 }}
-            className="relative mb-5 flex items-start gap-2.5 overflow-hidden rounded-md border border-lux-alert-soft/25 bg-lux-alert-strong/16 px-3.5 py-2.5 text-sm text-lux-alert-text"
+            className={cn(
+              "relative flex items-start gap-2.5 overflow-hidden rounded-md border border-lux-alert-soft/25 bg-lux-alert-strong/16 px-3.5 py-2.5 text-sm text-lux-alert-text",
+              placement === "above" ? "mb-5" : "mt-5"
+            )}
           >
             <motion.span
               aria-hidden

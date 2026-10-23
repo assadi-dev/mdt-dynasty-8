@@ -1,5 +1,6 @@
 import { readHttpError } from "@/core/http/http-errors"
 import {
+  CheckLoginResultSchema,
   CreateEmployeeResultSchema,
   EmployeeCollectionSchema,
   EmployeeGradesSchema,
@@ -48,6 +49,24 @@ export const fetchEmployeeGradesApi = async (signal?: AbortSignal) => {
   const response = await fetch(`${COLLECTION_URL}/grades`, { signal })
   if (!response.ok) throw await readHttpError(response)
   return EmployeeGradesSchema.parse(await response.json())
+}
+
+// Vérifie qu'un identifiant (la partie avant `@`) est libre : 200 avec l'email qu'il donnerait, 409 s'il
+// est déjà pris, 400 s'il est invalide, avec le message du formulaire. Ne crée rien : c'est le bouton
+// « Vérifier » de l'étape 2 ; un compte peut être créé entre-temps, `createEmployeeApi` tranche.
+export const checkEmployeeLoginApi = async (
+  login: string,
+  signal?: AbortSignal
+) => {
+  const queryString = toQueryString({ login })
+  const response = await fetch(
+    queryString
+      ? `${COLLECTION_URL}/check-login?${queryString}`
+      : `${COLLECTION_URL}/check-login`,
+    { signal }
+  )
+  if (!response.ok) throw await readHttpError(response)
+  return CheckLoginResultSchema.parse(await response.json())
 }
 
 // Crée la fiche et son compte de connexion. L'API répond 201 avec l'employé créé et, si

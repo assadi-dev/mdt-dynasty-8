@@ -221,6 +221,81 @@ d'accès même avec une session déjà ouverte, une requête de plus par appel) 
   l'interface (panneau de détail : motif et fin de la suspension en cours), et l'écriture dans le
   journal d'audit (qui suspend, qui lève, quand) quand `audit/` aura sa table.
 
+## Formulaires et tableau : identifiant, email, téléphone, ordre des actions (23/10/2026)
+
+> **Bouton retiré (23/10/2026)** : le bouton « Vérifier » n'est plus dans le formulaire d'ajout (retiré par
+> le propriétaire du projet). Tout le reste de ce qui suit existe encore, **sans être branché à l'écran** : la
+> route `check-login`, `EmployeesServicesImpl.checkLogin`, `checkEmployeeLoginApi`, `useCheckEmployeeLogin`
+> (délai de 1,5 s), `LoginCheckButton`, `lib/delay.ts` et `loginCheck` dans `useEmployeeForm`. Le formulaire
+> n'interroge plus le serveur avant l'envoi : c'est `create` seul qui refuse un identifiant déjà pris (409).
+> À supprimer ou à reprendre : voir « Points ouverts ».
+
+**Vérifier l'identifiant** (formulaire d'ajout, étape du compte). L'identifiant reste **modifiable à la main**
+et pré-rempli `prenom.nom` (prénom et nom **entiers**, jamais d'initiale : `toEmployeeLogin` ne l'a jamais
+fait). Un `a.berdah` ne vient donc que d'un prénom « A » laissé seul dans le champ, ou d'un identifiant écrit
+à la main, qui se fige ensuite même si le nom change. Un bouton **« Vérifier »** est posé **sur la ligne du
+libellé « Email »**, collé à droite et centré (`labelAddon` d'`InputField`, 104 × 24 px, largeur fixe) ; le champ
+ne garde que le domaine. Un clic demande au serveur si l'identifiant est libre ; **« Vérifier la validité de
+l'email »** s'affiche en info-bulle au survol et au focus clavier.
+
+- **Route** `GET /api/v1/employees/check-login?login=` → `200 { email }` s'il est libre, `409` s'il est pris
+  (même message que la création : `assertEmailAvailable` sert les deux), `400` s'il est invalide (même schéma
+  `loginSchema` que la création). Mêmes droits que la création (`employee:create` **et** `account:create`) :
+  sans eux on pourrait sonder quels comptes existent. Ne crée rien.
+- **Délai de 1,5 s avant la requête** (`LOGIN_CHECK_DELAY_MS`, `use-check-employee-login.ts`) : au clic la
+  vérification passe tout de suite « en attente » (le spinner tourne), mais le serveur n'est interrogé que
+  1,5 s plus tard (mesuré : la requête arrive à ~1 530 ms). **Pendant ce délai la vérification s'annule** :
+  si l'identifiant change (frappe, ou nom qui change et réécrit l'identifiant pré-rempli) ou si la fenêtre se
+  ferme, aucune requête ne part (`wait` de `lib/delay.ts`, annulable par `AbortController`). Revenir à la
+  fiche sans toucher à l'identifiant n'annule pas : le résultat reste valable et s'affiche au retour.
+- **Quatre états** : repos (« Vérifier »), attente (spinner `LoaderSpinner`, bouton inactif), succès vert
+  (« Disponible »), danger corail (« Indisponible », la raison est écrite sous le champ). Cliquer après un
+  résultat revérifie. **Un résultat ne vaut que pour l'identifiant vérifié** : il retombe au repos dès que
+  l'identifiant change (frappe, ou pré-remplissage quand le nom change), et une réponse qui arrive après un
+  changement ne s'applique pas. Revérifier le même identifiant efface d'abord l'ancien refus.
+  Le bouton est inactif par `aria-disabled` et un clic qui ne fait rien, **pas par `disabled`** : celui de
+  `TooltipTrigger` ne désactive que l'info-bulle, et un second clic relancerait la requête.
+- **Une indication, pas une porte** : « Ajouter l'employé » reste possible quel que soit le résultat, c'est
+  `create` qui tranche (un compte peut être créé entre-temps). Pas de toast : le résultat est dans le bouton
+  et sous le champ.
+
+**Copier l'email du compte** (panneau de détail, « Compte de connexion »). Le côté gauche de la zone (icône et
+email) est un bouton : un clic copie l'email et affiche le toast « Email copié. » ; **« Copier » s'affiche en
+info-bulle** au survol et au focus clavier, et une icône de copie apparaît au bout de l'email. L'état du compte
+(Actif / Suspendu) reste à part, non copiable. Entrée et Espace copient aussi.
+
+**Téléphone « 555-XXXX »** (formulaires d'ajout et de modification, page Employés seulement). Le préfixe `555-`
+est **affiché dans le champ, verrouillé**, en texte atténué sans fond (`PhoneField`,
+`components/shared/Inputs/`) ; on ne saisit que ce qui suit.
+
+- **Saisie** : des chiffres, **sans limite de nombre** ; lettres, espaces et séparateurs sont ignorés ; les zéros
+  du début sont gardés. Un numéro entier collé perd son préfixe quand il est écrit avec un séparateur (`555-1728`,
+  `555 1728`, `(555) 1728`) ; sans séparateur (`5551728`) on ne peut pas dire où finit le préfixe, il reste tel quel.
+- **Envoi** : le formulaire garde ce qui suit le préfixe, `toPhone` le complète en `555-XXXX` à l'envoi
+  (`toCreateEmployeeDto`, `toProfileChanges`). Le schéma du formulaire (`phoneSuffixSchema`) exige des chiffres,
+  sans longueur imposée ; **la seule borne est celle de l'API** : le numéro entier tient dans 20 caractères, soit
+  16 chiffres, dite à la validation (message sous le champ) et non à la frappe.
+- **Modification** : `toEditEmployeeDefaults` montre ce qui suit `555` (`555-0101`, `555 0101` → `0101`). Un
+  numéro qui ne commence pas par 555 ou n'a rien après (« 06 12 34 56 78 », vide) donne un **champ vide** : la
+  fiche demande un numéro valide au lieu de réécrire en silence une valeur illisible. Un numéro inchangé n'est
+  pas renvoyé.
+- **L'API ne change pas** : elle garde son format large (`PHONE_PATTERN`) ; « Mon profil », le premier Admin et
+  les clients saisissent toujours un numéro entier. Le préfixe pourrait s'étendre à ces formulaires.
+
+**Refus du serveur à l'ajout** (23/10/2026). Quand « Ajouter l'employé » est refusé (identifiant déjà pris,
+grade refusé…), le message s'affiche en **alerte sous le champ mot de passe**, comme celle du formulaire de
+connexion (`ServerErrorAlert`, `placement="below"` : marge dessus, dans l'enveloppe qui se déplie), et **le
+formulaire se secoue** (`useShakeOnError`, ±10 px en 0,5 s, extrait d'`AnimatedForm` pour servir aux deux).
+L'alerte porte le message de l'API pour un refus (4xx, écrit pour l'utilisateur) et un texte générique pour une
+panne (jamais de détail technique). Elle disparaît au début de l'envoi suivant, ce qui secoue de nouveau deux
+refus identiques de suite (une requête réelle laisse le temps d'afficher l'état « en cours »), et au retour à la
+fiche. **Le toast reste affiché en plus** (convention : toute action faillible a son toast) ; il se retire du
+hook si l'alerte suffit. Sous `prefers-reduced-motion` la secousse est coupée, l'alerte reste.
+
+**Ordre des actions** : dans le menu « ⋮ » d'une ligne, « Suspendre » (ou « Lever la suspension ») d'abord,
+puis « Modifier », puis « Supprimer » **toujours en dernier** ; la barre d'actions groupées et le pied du
+panneau de détail suivent la même règle. Règle écrite dans `convention-requetes.md` (« Ordre des actions »).
+
 ## Où dans le code
 
 - `database/drizzle/schemas/employees.ts` ; `database/drizzle/schemas/employee-suspensions.ts` ; `database/drizzle/schemas/medias.ts` ; migrations `0002_employees_medias.sql` (tables), `0003_drop_matricule.sql`, `0004_gender_required.sql`, `0012_employee_suspensions.sql`, `0013_employee_suspensions_open_ended.sql`, `0014_user_drop_ban_columns.sql`.
@@ -246,6 +321,11 @@ sa fiche naissent ensemble. Il n'y a pas de reprise de comptes sans fiche : le s
 compte antérieur aux fiches se recrée ou se complète à la main en base.
 
 ## Points ouverts
+
+- **Code de la vérification d'identifiant sans écran** (23/10/2026) : le bouton est retiré du formulaire mais
+  la route `GET /employees/check-login`, le service, l'appel API, le hook, le composant et `lib/delay.ts` sont
+  encore là (testés, non utilisés). `employee-form.tsx` garde aussi un import (`LoginCheckButton`) et une
+  variable (`loginCheck`) inutilisés. À supprimer d'un bloc, ou à garder pour un autre écran.
 
 - **Routes API et page Employés** (21/10/2026) : `GET /api/v1/employees` (liste paginée),
   `GET /api/v1/employee/[id]`, `POST /api/v1/employee` (201, `{ employee, temporaryPassword }`) en place ;
@@ -290,8 +370,9 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
   **branché** (voir « Suppression » ci-dessous), ainsi que « Suspendre » (22/10/2026 : fenêtre début /
   fin / durée indéterminée / motif, cf. « Suspension ») et « Lever la suspension » (22/10/2026).
   **Actions de ligne** (22/10/2026) : dernière colonne, un seul composant (`createActionsColumn`)
-  qui reçoit le tableau d'actions, dans l'ordre **modifier, supprimer, suspendre** — ou **lever la
-  suspension** à la place de « Suspendre » pour un compte déjà suspendu
+  qui reçoit le tableau d'actions, dans l'ordre **suspendre, modifier, supprimer** — ou **lever la
+  suspension** à la place de « Suspendre » pour un compte déjà suspendu ; **la suppression est toujours en
+  dernier** (ordre changé le 23/10/2026, règle écrite dans `convention-requetes.md`, « Ordre des actions »)
   (`components/table/<verbe>-employee-action.tsx`, `createEmployeeColumns`). Chacune suit son droit
   (`employee:update`, `employee:delete` + `account:delete`, `account:block`) ; « Suspendre » est omise
   pour une fiche sans compte et pour un compte déjà suspendu ; sans aucun droit, pas de colonne. Toutes

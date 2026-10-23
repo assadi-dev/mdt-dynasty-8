@@ -681,6 +681,97 @@ describe("team (trombinoscope)", () => {
   })
 })
 
+describe("checkLogin (vérifier un identifiant)", () => {
+  test("exige employee:create ET account:create : sans la seconde, la base n'est pas lue", async () => {
+    actAs({ ...manager, permissions: ["employee:create"] })
+    await expect(
+      EmployeesServicesImpl.checkLogin({ login: "marc.dupont" })
+    ).rejects.toMatchObject({ permission: "account:create" })
+    expect(read.existsAccountByEmail).not.toHaveBeenCalled()
+  })
+
+  test("sans la première permission, l'acteur est refusé avant toute lecture", async () => {
+    accounts.requirePermission.mockRejectedValue(
+      new ForbiddenError("employee:create")
+    )
+    await expect(
+      EmployeesServicesImpl.checkLogin({ login: "marc.dupont" })
+    ).rejects.toThrow(ForbiddenError)
+    expect(accounts.requirePermission).toHaveBeenCalledWith("employee:create")
+    expect(read.existsAccountByEmail).not.toHaveBeenCalled()
+  })
+
+  test("identifiant libre : rend l'email qu'il donnerait, sans rien créer", async () => {
+    read.existsAccountByEmail.mockResolvedValue(false)
+    await expect(
+      EmployeesServicesImpl.checkLogin({ login: "marc.dupont" })
+    ).resolves.toEqual({ email: "marc.dupont@dynasty8.us" })
+    expect(read.existsAccountByEmail).toHaveBeenCalledWith(
+      "marc.dupont@dynasty8.us"
+    )
+    expect(adapter.createUser).not.toHaveBeenCalled()
+    expect(write.create).not.toHaveBeenCalled()
+  })
+
+  test("identifiant déjà pris : Conflict avec le même message que la création", async () => {
+    read.existsAccountByEmail.mockResolvedValue(true)
+    const error = await EmployeesServicesImpl.checkLogin({
+      login: "marc.dupont",
+    }).catch((caught) => caught)
+    expect(error).toBeInstanceOf(Conflict)
+    expect(error.message).toBe("Cet email est déjà utilisé.")
+  })
+
+  test("même règle que `create` : celui qui refuse ici refuse là", async () => {
+    read.existsAccountByEmail.mockResolvedValue(true)
+    const checked = await EmployeesServicesImpl.checkLogin({
+      login: "marc.dupont",
+    }).catch((caught) => caught)
+    const created = await EmployeesServicesImpl.create({
+      ...validCreate,
+      login: "marc.dupont",
+    }).catch((caught) => caught)
+    expect(created).toBeInstanceOf(Conflict)
+    expect(created.message).toBe(checked.message)
+  })
+
+  test("l'identifiant est mis en minuscules et sans espaces autour, comme à la création", async () => {
+    read.existsAccountByEmail.mockResolvedValue(false)
+    const { email } = await EmployeesServicesImpl.checkLogin({
+      login: "  Marc.Dupont ",
+    })
+    expect(email).toBe("marc.dupont@dynasty8.us")
+    expect(read.existsAccountByEmail).toHaveBeenCalledWith(
+      "marc.dupont@dynasty8.us"
+    )
+  })
+
+  test.each([
+    ["vide", ""],
+    ["des espaces seulement", "   "],
+    ["absent", undefined],
+    ["un email entier", "marc@exemple.fr"],
+    ["des caractères refusés", "marc dupont"],
+    ["un séparateur au bord", ".marc"],
+    ["trop long", "a".repeat(41)],
+  ])(
+    "ValidationError pour un identifiant %s : la base n'est pas lue",
+    async (_, login) => {
+      await expect(
+        EmployeesServicesImpl.checkLogin({ login } as never)
+      ).rejects.toBeInstanceOf(ValidationError)
+      expect(read.existsAccountByEmail).not.toHaveBeenCalled()
+    }
+  )
+
+  test("le message d'un identifiant vide est écrit pour l'utilisateur", async () => {
+    const error = await EmployeesServicesImpl.checkLogin({
+      login: "",
+    }).catch((caught) => caught)
+    expect(error.message).toContain("Saisissez l'identifiant.")
+  })
+})
+
 describe("create", () => {
   test("exige employee:create ET account:create : sans la seconde, rien n'est créé", async () => {
     actAs({ ...manager, permissions: ["employee:create"] })

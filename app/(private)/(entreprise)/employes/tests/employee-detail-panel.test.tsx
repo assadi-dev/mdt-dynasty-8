@@ -449,6 +449,82 @@ describe("panneau de détail d'un employé", () => {
       })
     })
 
+    test("l'email du compte se copie d'un clic, avec un toast « Email copié. »", async () => {
+      renderPage("?employee=e1")
+      const aside = await panel("Dominic Weston")
+
+      // Tout le côté gauche de la zone est le bouton : l'icône et l'email, nommé d'après l'email.
+      const copyEmail = within(aside).getByRole("button", {
+        name: `${EMPLOYEE.detail.copyEmail} dominic.weston@dynasty8.us`,
+      })
+      expect(copyEmail).toHaveTextContent("dominic.weston@dynasty8.us")
+      expect(copyEmail).toHaveAttribute("type", "button")
+
+      await act(async () => {
+        fireEvent.click(copyEmail)
+      })
+      expect(writeText).toHaveBeenLastCalledWith("dominic.weston@dynasty8.us")
+      expect(toast.success).toHaveBeenLastCalledWith({
+        title: EMPLOYEE.success.copyEmail,
+      })
+      expect(EMPLOYEE.success.copyEmail).toBe("Email copié.")
+    })
+
+    test("l'état du compte n'est pas dans le bouton : seul l'email se copie", async () => {
+      renderPage("?employee=e1")
+      const aside = await panel("Dominic Weston")
+      const copyEmail = within(aside).getByRole("button", {
+        name: new RegExp(EMPLOYEE.detail.copyEmail),
+      })
+      expect(copyEmail).not.toHaveTextContent(EMPLOYEE.detail.accountActive)
+      expect(copyEmail).not.toHaveTextContent(EMPLOYEE.detail.accountSuspended)
+      expect(
+        within(aside).getByText(EMPLOYEE.detail.accountActive)
+      ).toBeVisible()
+    })
+
+    test("l'email : une copie refusée par le navigateur donne un toast d'erreur, pas de succès", async () => {
+      writeText.mockRejectedValue(new Error("refusé"))
+      renderPage("?employee=e1")
+      const aside = await panel("Dominic Weston")
+      await act(async () => {
+        fireEvent.click(
+          within(aside).getByRole("button", {
+            name: new RegExp(EMPLOYEE.detail.copyEmail),
+          })
+        )
+      })
+      expect(toast.error).toHaveBeenCalledWith({ title: EMPLOYEE.error.copy })
+      expect(toast.success).not.toHaveBeenCalled()
+    })
+
+    test("l'info-bulle « Copier » s'ouvre au survol de la zone email", async () => {
+      renderPage("?employee=e1")
+      const aside = await panel("Dominic Weston")
+      const copyEmail = within(aside).getByRole("button", {
+        name: new RegExp(EMPLOYEE.detail.copyEmail),
+      })
+      expect(
+        screen.queryByText(EMPLOYEE.detail.copyTooltip, {
+          selector: '[data-slot="tooltip-content"]',
+        })
+      ).not.toBeInTheDocument()
+
+      // Base UI n'ouvre l'info-bulle qu'au survol d'une souris (`pointerType`), pas d'un doigt.
+      const mouse = { pointerType: "mouse" }
+      fireEvent.pointerEnter(copyEmail, mouse)
+      fireEvent.mouseEnter(copyEmail)
+      fireEvent.pointerMove(copyEmail, mouse)
+      fireEvent.mouseMove(copyEmail)
+
+      const tooltip = await screen.findByText(
+        EMPLOYEE.detail.copyTooltip,
+        { selector: '[data-slot="tooltip-content"]' },
+        { timeout: 3000 }
+      )
+      expect(tooltip).toHaveTextContent(/^Copier$/)
+    })
+
     test("une copie refusée par le navigateur : toast d'erreur", async () => {
       writeText.mockRejectedValue(new Error("refusé"))
       renderPage("?employee=e1")

@@ -18,7 +18,7 @@ import {
 import { useEmployeeMutation } from "./use-employee-mutation"
 
 // Le formulaire « Modifier la fiche » : la fiche et le grade en une seule saisie, validés par le
-// schéma de la feature (`editEmployeeSchema`). À l'envoi, seul ce qui a changé part : les champs de
+// schéma de la feature (`editEmployeeSchema`, téléphone sans son préfixe). À l'envoi, seul ce qui a changé part : les champs de
 // la fiche à `PATCH /employee/[id]`, le grade à `POST /employee/[id]/role` (`update` de
 // `useEmployeeMutation` enchaîne les deux). Rien n'a changé : la fenêtre se ferme sans requête. Le
 // toast part de la mutation ; la fenêtre ne se ferme qu'à la réussite (`onSuccess`).

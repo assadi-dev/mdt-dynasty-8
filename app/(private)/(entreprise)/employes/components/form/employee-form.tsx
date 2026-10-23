@@ -12,16 +12,19 @@ import {
 import LoaderSpinner from "@/components/shared/Icons/LoaderSpinner"
 import { InputField } from "@/components/shared/Inputs/input-field"
 import { LUX_FIELD } from "@/components/shared/Inputs/lux-field"
+import { ServerErrorAlert } from "@/components/shared/Inputs/server-error-alert"
 import { StepTransition } from "@/components/shared/Motion/step-transition"
 import { Button } from "@/components/ui/button"
 import { EMPLOYEE } from "@/constants/employee"
 import { ACCOUNT_EMAIL_DOMAIN } from "@/core/accounts"
 import { useModalLock } from "@/hooks/use-modal-lock"
+import { useShakeOnError } from "@/hooks/use-shake-on-error"
 
 import { useEmployeeForm } from "../../hooks/use-employee-form"
 import { useEmployeeGradeOptions } from "../../hooks/use-employee-grade-options"
 import { EmployeeFormStepper } from "./employee-form-stepper"
 import { EmployeeProfileFields } from "./employee-profile-fields"
+import { LoginCheckButton } from "./login-check-button"
 
 const FIELD_ICON = "size-[15px] text-lux-muted"
 
@@ -56,10 +59,14 @@ export function EmployeeForm({ onSuccess }: { onSuccess: () => void }) {
     back,
     goBackTo,
     isPending,
+    serverError,
+    loginCheck,
     regeneratePassword,
     copyPassword,
   } = useEmployeeForm({ onSuccess })
   useModalLock(isPending)
+  // Le formulaire se secoue à chaque refus du serveur, comme celui de connexion.
+  const shake = useShakeOnError<HTMLFormElement>(serverError)
 
   const { options: gradeOptions, isReady: isGradesReady } =
     useEmployeeGradeOptions()
@@ -72,68 +79,78 @@ export function EmployeeForm({ onSuccess }: { onSuccess: () => void }) {
     />
   )
 
+  // L'alerte du refus du serveur est sous le mot de passe, hors du conteneur des champs : leur `gap-5`
+  // ne s'ajoute pas à la marge de l'alerte (qui se déplie avec elle).
   const accountStep = (
-    <div className="flex flex-col gap-5">
-      <InputField
-        control={form.control}
-        name="login"
-        label={EMPLOYEE.form.email}
-        required
-        autoComplete="off"
-        autoCapitalize="none"
-        spellCheck={false}
-        placeholder={EMPLOYEE.form.loginPlaceholder}
-        icon={<AtSignIcon className={FIELD_ICON} />}
-        transform={toLogin}
-        suffix={
-          <span className="pointer-events-none rounded-sm bg-lux-cream/8 px-2.5 py-1 text-[13px] text-lux-muted select-none">
-            @{ACCOUNT_EMAIL_DOMAIN}
-          </span>
-        }
-        {...LUX_FIELD}
-        className={`${LUX_FIELD.className} pr-32`}
-      />
-      <InputField
-        control={form.control}
-        name="password"
-        label={EMPLOYEE.form.password}
-        hint={EMPLOYEE.form.passwordHint}
-        readOnly
-        autoComplete="off"
-        spellCheck={false}
-        suffix={
-          <>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={EMPLOYEE.form.regeneratePassword}
-              onClick={regeneratePassword}
-              className={ICON_BUTTON}
-            >
-              <RefreshCwIcon />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={EMPLOYEE.form.copyPassword}
-              onClick={copyPassword}
-              className={ICON_BUTTON}
-            >
-              <CopyIcon />
-            </Button>
-          </>
-        }
-        {...LUX_FIELD}
-        className={`${LUX_FIELD.className} pr-20 font-mono text-lux-gold-soft`}
-        hintClassName="text-lux-text-dim"
-      />
+    <div>
+      <div className="flex flex-col gap-5">
+        <InputField
+          control={form.control}
+          name="login"
+          label={EMPLOYEE.form.email}
+          required
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          placeholder={EMPLOYEE.form.loginPlaceholder}
+          icon={<AtSignIcon className={FIELD_ICON} />}
+          transform={toLogin}
+          suffix={
+            <span className="pointer-events-none rounded-sm bg-lux-cream/8 px-2.5 py-1 text-[13px] text-lux-muted select-none">
+              @{ACCOUNT_EMAIL_DOMAIN}
+            </span>
+          }
+          {...LUX_FIELD}
+          className={`${LUX_FIELD.className} pr-32`}
+        />
+        <InputField
+          control={form.control}
+          name="password"
+          label={EMPLOYEE.form.password}
+          hint={EMPLOYEE.form.passwordHint}
+          readOnly
+          autoComplete="off"
+          spellCheck={false}
+          suffix={
+            <>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={EMPLOYEE.form.regeneratePassword}
+                onClick={regeneratePassword}
+                className={ICON_BUTTON}
+              >
+                <RefreshCwIcon />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={EMPLOYEE.form.copyPassword}
+                onClick={copyPassword}
+                className={ICON_BUTTON}
+              >
+                <CopyIcon />
+              </Button>
+            </>
+          }
+          {...LUX_FIELD}
+          className={`${LUX_FIELD.className} pr-20 font-mono text-lux-gold-soft`}
+          hintClassName="text-lux-text-dim"
+        />
+      </div>
+      <ServerErrorAlert message={serverError} placement="below" />
     </div>
   )
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
+    <form
+      ref={shake}
+      onSubmit={onSubmit}
+      noValidate
+      className="flex flex-col gap-5"
+    >
       <EmployeeFormStepper current={step} onBack={goBackTo} />
 
       <StepTransition stepKey={step} direction={direction} inset={STEP_INSET}>

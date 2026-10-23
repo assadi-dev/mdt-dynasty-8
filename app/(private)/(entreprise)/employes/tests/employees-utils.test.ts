@@ -4,8 +4,11 @@ import type { Employee } from "@/features/employees/dto/schema"
 
 import {
   suspendDatePickerBounds,
+  toCreateEmployeeDto,
+  toEditEmployeeDefaults,
   toLiftTitle,
   toNamesSummary,
+  toProfileChanges,
   toSuspendDefaults,
   toSuspendDto,
   toSuspendTitle,
@@ -128,5 +131,90 @@ describe("toNamesSummary", () => {
     expect(toNamesSummary([A, B, C, D, E])).toBe(
       "Dominic Weston, Selina Hunter, Marc Dupont et 2 autres"
     )
+  })
+})
+
+describe("téléphone « 555-XXXX » : quatre chiffres dans le formulaire, numéro entier à l'envoi", () => {
+  const withPhone = (phone: string): Employee => ({
+    ...person("e1", "Dominic", "Weston"),
+    phone,
+    iban: "ASSADI",
+  })
+
+  test("toEditEmployeeDefaults n'affiche que les quatre chiffres du numéro", () => {
+    expect(toEditEmployeeDefaults(withPhone("555-0101")).phone).toBe("0101")
+    expect(toEditEmployeeDefaults(withPhone("555 1728")).phone).toBe("1728")
+  })
+
+  test("un numéro plus court ou plus long garde tous ses chiffres : aucune longueur n'est imposée", () => {
+    expect(toEditEmployeeDefaults(withPhone("555-172")).phone).toBe("172")
+    expect(toEditEmployeeDefaults(withPhone("555-12345")).phone).toBe("12345")
+  })
+
+  test("un numéro qui ne commence pas par 555, ou qui n'a rien après, donne un champ vide, jamais une valeur devinée", () => {
+    for (const phone of [
+      "",
+      "06 12 34 56 78",
+      "556-1728",
+      "1728",
+      "555",
+      "555-",
+    ]) {
+      expect(toEditEmployeeDefaults(withPhone(phone)).phone).toBe("")
+    }
+  })
+
+  test("toProfileChanges envoie le numéro entier quand les quatre chiffres changent", () => {
+    const initial = toEditEmployeeDefaults(withPhone("555-0101"))
+    const { roleId: _roleId, ...profileInitial } = initial
+    expect(
+      toProfileChanges({ ...profileInitial, phone: "0000" }, profileInitial)
+    ).toEqual({
+      phone: "555-0000",
+    })
+  })
+
+  test("un numéro inchangé n'est pas renvoyé (écriture ancienne comprise : « 555 0101 » reste tel quel)", () => {
+    for (const stored of ["555-0101", "555 0101", "(555) 0101"]) {
+      const { roleId: _roleId, ...profileInitial } = toEditEmployeeDefaults(
+        withPhone(stored)
+      )
+      expect(
+        toProfileChanges({ ...profileInitial }, profileInitial)
+      ).toBeUndefined()
+    }
+  })
+
+  test("le numéro et un autre champ modifiés partent ensemble, le numéro entier", () => {
+    const { roleId: _roleId, ...profileInitial } = toEditEmployeeDefaults(
+      withPhone("555-0101")
+    )
+    expect(
+      toProfileChanges(
+        { ...profileInitial, phone: "9999", lastName: "Dupont" },
+        profileInitial
+      )
+    ).toEqual({ lastName: "Dupont", phone: "555-9999" })
+  })
+
+  test("toCreateEmployeeDto complète le numéro et ne touche à rien d'autre", () => {
+    const values = {
+      lastName: "Dupont",
+      firstName: "Marc",
+      gender: "male" as const,
+      roleId: "r6",
+      phone: "0101",
+      iban: "DUPONT",
+      login: "marc.dupont",
+      password: "Motdepasse1",
+      birthDate: "",
+      sectors: [],
+    }
+    expect(toCreateEmployeeDto(values)).toEqual({
+      ...values,
+      phone: "555-0101",
+    })
+    // L'entrée n'est pas modifiée.
+    expect(values.phone).toBe("0101")
   })
 })

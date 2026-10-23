@@ -5,11 +5,13 @@ import { beforeEach, describe, expect, test, vi } from "vitest"
 import { EMPLOYEE } from "@/constants/employee"
 import { ACCOUNT_EMAIL_DOMAIN } from "@/core/accounts"
 import { Conflict } from "@/core/http/http-errors"
+import { useShakeOnError } from "@/hooks/use-shake-on-error"
 import type { Employee } from "@/features/employees/dto/schema"
 import { toast } from "@/lib/toaster"
 
 import { EmployeeForm } from "../components/form/employee-form"
 import {
+  checkEmployeeLoginApi,
   createEmployeeApi,
   fetchEmployeeGradesApi,
 } from "../services/employees.api"
@@ -18,13 +20,22 @@ vi.mock("../services/employees.api", () => ({
   removeEmployeeApi: vi.fn(),
   removeEmployeesApi: vi.fn(),
   createEmployeeApi: vi.fn(),
+  checkEmployeeLoginApi: vi.fn(),
   fetchEmployeeGradesApi: vi.fn(),
 }))
+// La vraie secousse, espionnée : on vérifie quel message le formulaire lui donne, et quand il repasse par `null`.
+vi.mock("@/hooks/use-shake-on-error", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/hooks/use-shake-on-error")>()
+  return { ...actual, useShakeOnError: vi.fn(actual.useShakeOnError) }
+})
 vi.mock("@/lib/toaster", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }))
 
 const createApi = vi.mocked(createEmployeeApi)
+const checkApi = vi.mocked(checkEmployeeLoginApi)
+const shakeSpy = vi.mocked(useShakeOnError)
 const fetchGrades = vi.mocked(fetchEmployeeGradesApi)
 
 const GRADES = [
@@ -114,7 +125,7 @@ async function fillProfile({
   type(EMPLOYEE.form.firstName, firstName)
   await chooseGrade("Stagiaire · Rang 06")
   fireEvent.click(screen.getByRole("radio", { name: EMPLOYEE.gender.male }))
-  type(EMPLOYEE.form.phone, "555-0101")
+  type(EMPLOYEE.form.phone, "0101")
 }
 
 // « Suivant », puis attendre la 2e étape (le compte de connexion).
@@ -372,5 +383,308 @@ describe("EmployeeForm — étape 2, le compte de connexion", () => {
     )
     expect(onSuccess).not.toHaveBeenCalled()
     expect(field(EMPLOYEE.form.email)).toBeInTheDocument()
+  })
+})
+
+describe("EmployeeForm — le champ email, sans bouton de vérification", () => {
+  // Le bouton « Vérifier » (et ses états « Disponible » / « Indisponible ») n'existe plus dans le formulaire.
+  const verifyButton = () =>
+    screen.queryByRole("button", { name: /Vérifi|Disponible|Indisponible/ })
+
+  async function openAccountStep() {
+    renderForm()
+    await fillProfile()
+    await goToAccount()
+  }
+
+  test("l'étape du compte n'a pas de bouton de vérification : le libellé « Email » est seul sur sa ligne", async () => {
+    await openAccountStep()
+
+    expect(verifyButton()).not.toBeInTheDocument()
+    expect(document.querySelector("[data-status]")).toBeNull()
+    // Le libellé n'est plus dans une ligne qui porterait un complément à droite : son parent est le champ.
+    const label = screen.getByText(EMPLOYEE.form.email, { selector: "label" })
+    expect(label.parentElement).toHaveClass("flex-col")
+    expect(label.parentElement).not.toHaveClass("justify-between")
+  })
+
+  test("le champ ne porte que le domaine verrouillé à sa droite : sa marge ne réserve que sa place", async () => {
+    await openAccountStep()
+
+    const domain = screen.getByText(`@${ACCOUNT_EMAIL_DOMAIN}`)
+    const fieldBox = field(EMPLOYEE.form.email).parentElement as HTMLElement
+    expect(fieldBox).toContainElement(domain)
+    expect(field(EMPLOYEE.form.email)).toHaveClass("pr-32")
+    expect(field(EMPLOYEE.form.email)).not.toHaveClass("pr-56")
+    // Le domaine est le seul élément posé dans le champ, à droite du texte.
+    expect(domain.parentElement?.querySelectorAll("button")).toHaveLength(0)
+  })
+
+  test("l'identifiant reste modifiable à la main : rien n'est demandé au serveur pendant la frappe", async () => {
+    await openAccountStep()
+    expect(field(EMPLOYEE.form.email)).toHaveValue("marc.dupont")
+
+    type(EMPLOYEE.form.email, "m.dupont")
+    type(EMPLOYEE.form.email, "m.dupont2")
+
+    expect(field(EMPLOYEE.form.email)).toHaveValue("m.dupont2")
+    expect(checkApi).not.toHaveBeenCalled()
+  })
+
+  test("c'est la création seule qui juge un identifiant : déjà pris, elle est refusée avec le message de l'API", async () => {
+    createApi.mockRejectedValue(new Conflict("Cet email est déjà utilisé."))
+    const { onSuccess } = renderForm()
+    await fillProfile()
+    await goToAccount()
+
+    fireEvent.click(button(EMPLOYEE.button.submitCreate))
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith({
+        title: EMPLOYEE.error.create,
+        description: "Cet email est déjà utilisé.",
+      })
+    )
+    expect(createApi).toHaveBeenCalledTimes(1)
+    expect(onSuccess).not.toHaveBeenCalled()
+    // On reste sur l'étape du compte, l'identifiant saisi est conservé, et aucune vérification n'a eu lieu.
+    expect(field(EMPLOYEE.form.email)).toHaveValue("marc.dupont")
+    expect(checkApi).not.toHaveBeenCalled()
+  })
+
+  test("un identifiant libre se crée sans rien vérifier avant", async () => {
+    createApi.mockResolvedValue({ employee: created, temporaryPassword: null })
+    const { onSuccess } = renderForm()
+    await fillProfile()
+    await goToAccount()
+
+    fireEvent.click(button(EMPLOYEE.button.submitCreate))
+
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled())
+    expect(createApi.mock.calls[0][0]).toMatchObject({ login: "marc.dupont" })
+    expect(checkApi).not.toHaveBeenCalled()
+  })
+})
+
+describe("EmployeeForm — téléphone « 555-XXXX »", () => {
+  async function submitWithPhone(phone: string) {
+    createApi.mockResolvedValue({ employee: created, temporaryPassword: null })
+    const { onSuccess } = renderForm()
+    await fillProfile()
+    type(EMPLOYEE.form.phone, phone)
+    await goToAccount()
+    fireEvent.click(button(EMPLOYEE.button.submitCreate))
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled())
+    return createApi.mock.calls[0][0]
+  }
+
+  test("le préfixe « 555- » est affiché dans le champ, vide au départ, qui attend un numéro", () => {
+    renderForm()
+    expect(screen.getByText("555-")).toBeInTheDocument()
+    expect(field(EMPLOYEE.form.phone)).toHaveValue("")
+    expect(field(EMPLOYEE.form.phone)).toHaveAttribute("type", "tel")
+    expect(field(EMPLOYEE.form.phone)).toHaveAttribute(
+      "placeholder",
+      EMPLOYEE.form.phonePlaceholder
+    )
+  })
+
+  test("seuls les chiffres sont gardés, sans limite de longueur", () => {
+    renderForm()
+    type(EMPLOYEE.form.phone, "01a0-1")
+    expect(field(EMPLOYEE.form.phone)).toHaveValue("0101")
+    type(EMPLOYEE.form.phone, "12345678901234")
+    expect(field(EMPLOYEE.form.phone)).toHaveValue("12345678901234")
+  })
+
+  test("un numéro entier collé perd son préfixe", () => {
+    renderForm()
+    type(EMPLOYEE.form.phone, "555-1728")
+    expect(field(EMPLOYEE.form.phone)).toHaveValue("1728")
+  })
+
+  test("à l'envoi, le préfixe est posé : « 0101 » part en « 555-0101 »", async () => {
+    expect((await submitWithPhone("0101")).phone).toBe("555-0101")
+  })
+
+  test("sans longueur imposée : trois chiffres ou cinq partent aussi, préfixés", async () => {
+    expect((await submitWithPhone("172")).phone).toBe("555-172")
+  })
+
+  test("les zéros du début ne se perdent pas", async () => {
+    expect((await submitWithPhone("0042")).phone).toBe("555-0042")
+  })
+
+  test("un numéro entier collé n'est pas préfixé deux fois", async () => {
+    expect((await submitWithPhone("555-1728")).phone).toBe("555-1728")
+  })
+
+  test("sans numéro : l'erreur s'affiche et on reste sur la fiche", async () => {
+    renderForm()
+    await fillProfile()
+    type(EMPLOYEE.form.phone, "")
+    fireEvent.click(button(EMPLOYEE.button.next))
+    expect(
+      await screen.findByText("Saisissez le numéro de téléphone.")
+    ).toBeInTheDocument()
+    expect(queryField(EMPLOYEE.form.email)).not.toBeInTheDocument()
+  })
+
+  test("trop de chiffres pour l'API (le numéro entier dépasse 20 caractères) : un message sous le champ, pas une erreur serveur", async () => {
+    renderForm()
+    await fillProfile()
+    type(EMPLOYEE.form.phone, "1".repeat(17))
+    fireEvent.click(button(EMPLOYEE.button.next))
+    expect(
+      await screen.findByText("Numéro de téléphone trop long.")
+    ).toBeInTheDocument()
+    expect(createApi).not.toHaveBeenCalled()
+
+    // 16 chiffres : « 555- » + 16 = 20 caractères, ce que l'API accepte.
+    type(EMPLOYEE.form.phone, "1".repeat(16))
+    await goToAccount()
+  })
+})
+
+describe("EmployeeForm — le refus du serveur, en alerte sous le mot de passe", () => {
+  const TAKEN = "Cet email est déjà utilisé."
+  const FOLLOWING = 4 // Node.DOCUMENT_POSITION_FOLLOWING
+
+  async function submitRefused(error: Error = new Conflict(TAKEN)) {
+    createApi.mockRejectedValue(error)
+    const { onSuccess } = renderForm()
+    await fillProfile()
+    await goToAccount()
+    fireEvent.click(button(EMPLOYEE.button.submitCreate))
+    return { onSuccess }
+  }
+
+  // Les valeurs successives de l'erreur données à la secousse, sans répétition : « refus, rien, refus ».
+  const shakeErrors = () =>
+    shakeSpy.mock.calls
+      .map(([error]) => error)
+      .filter((error, index, all) => index === 0 || error !== all[index - 1])
+
+  test("aucune alerte tant que rien n'a été refusé", async () => {
+    renderForm()
+    await fillProfile()
+    await goToAccount()
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+  })
+
+  test("un refus de l'API (identifiant déjà pris) s'affiche en alerte, avec son message", async () => {
+    await submitRefused()
+    const alert = await screen.findByRole("alert")
+    expect(alert).toHaveTextContent(TAKEN)
+    // L'habillage de l'alerte du formulaire de connexion.
+    expect(alert).toHaveClass("rounded-md", "bg-lux-alert-strong/16")
+  })
+
+  test("l'alerte est sous le champ mot de passe (et son aide), avant les boutons", async () => {
+    await submitRefused()
+    const alert = await screen.findByRole("alert")
+
+    const password = field(EMPLOYEE.form.password)
+    const hint = screen.getByText(EMPLOYEE.form.passwordHint)
+    expect(password.compareDocumentPosition(alert) & FOLLOWING).toBeTruthy()
+    expect(hint.compareDocumentPosition(alert) & FOLLOWING).toBeTruthy()
+    expect(
+      alert.compareDocumentPosition(button(EMPLOYEE.button.submitCreate)) &
+        FOLLOWING
+    ).toBeTruthy()
+    // Posée sous le dernier champ : marge dessus, pas dessous.
+    expect(alert).toHaveClass("mt-5")
+    expect(alert).not.toHaveClass("mb-5")
+  })
+
+  test("le toast reste affiché en plus de l'alerte", async () => {
+    await submitRefused()
+    await screen.findByRole("alert")
+    expect(toast.error).toHaveBeenCalledWith({
+      title: EMPLOYEE.error.create,
+      description: TAKEN,
+    })
+  })
+
+  test("on reste sur l'étape du compte, avec la saisie : la fenêtre ne se ferme pas", async () => {
+    const { onSuccess } = await submitRefused()
+    await screen.findByRole("alert")
+    expect(onSuccess).not.toHaveBeenCalled()
+    expect(field(EMPLOYEE.form.email)).toHaveValue("marc.dupont")
+    expect(button(EMPLOYEE.button.submitCreate)).toBeEnabled()
+  })
+
+  test("une panne (aucun message de l'API) : un texte générique, jamais de détail technique", async () => {
+    await submitRefused(new Error("connect ECONNREFUSED 10.0.0.3:5432"))
+    const alert = await screen.findByRole("alert")
+    expect(alert).toHaveTextContent(EMPLOYEE.error.create)
+    expect(alert).not.toHaveTextContent(/ECONNREFUSED/)
+  })
+
+  test("le formulaire est secoué à chaque refus : le message, puis `null` au début de l'envoi suivant", async () => {
+    // Une vraie requête met quelques millisecondes : l'état « en cours d'envoi » (erreur à `null`) a le temps
+    // d'être affiché entre deux refus. Un refus simulé instantané serait regroupé avec lui par React.
+    createApi.mockImplementation(
+      () =>
+        new Promise((_, reject) =>
+          setTimeout(() => reject(new Conflict(TAKEN)), 30)
+        )
+    )
+    renderForm()
+    await fillProfile()
+    await goToAccount()
+    expect(shakeErrors()).toEqual([null])
+
+    fireEvent.click(button(EMPLOYEE.button.submitCreate))
+    await screen.findByRole("alert")
+    expect(shakeErrors()).toEqual([null, TAKEN])
+
+    // Deuxième envoi, même refus : l'erreur repasse par `null` (donc une seconde secousse).
+    fireEvent.click(button(EMPLOYEE.button.submitCreate))
+    await waitFor(() =>
+      expect(shakeErrors()).toEqual([null, TAKEN, null, TAKEN])
+    )
+    expect(await screen.findByRole("alert")).toHaveTextContent(TAKEN)
+  })
+
+  test("pendant l'envoi suivant l'alerte disparaît : on ne montre pas un refus périmé", async () => {
+    createApi.mockRejectedValueOnce(new Conflict(TAKEN))
+    renderForm()
+    await fillProfile()
+    await goToAccount()
+    fireEvent.click(button(EMPLOYEE.button.submitCreate))
+    await screen.findByRole("alert")
+
+    let finish!: (value: {
+      employee: Employee
+      temporaryPassword: null
+    }) => void
+    createApi.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
+    fireEvent.click(button(EMPLOYEE.button.submitCreate))
+
+    await waitFor(() =>
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+    )
+    finish({ employee: created, temporaryPassword: null })
+  })
+
+  test("un envoi réussi n'affiche aucune alerte", async () => {
+    createApi.mockResolvedValue({ employee: created, temporaryPassword: null })
+    const { onSuccess } = renderForm()
+    await fillProfile()
+    await goToAccount()
+    fireEvent.click(button(EMPLOYEE.button.submitCreate))
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled())
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+  })
+
+  test("revenir à la fiche efface l'alerte : elle ne réapparaît pas en revenant au compte", async () => {
+    await submitRefused()
+    await screen.findByRole("alert")
+
+    await goBack()
+    await goToAccount()
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
   })
 })

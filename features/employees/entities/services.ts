@@ -3,6 +3,8 @@ import type { Paginated } from "@/core/params"
 import type {
   ChangePasswordResult,
   ChangeRoleDto,
+  CheckLoginDto,
+  CheckLoginResult,
   CreateEmployeeDto,
   CreateEmployeeResult,
   DeleteManyEmployeesDto,
@@ -52,6 +54,11 @@ export type EmployeesServices = {
   // `employee:read`. Les grades (rôles) existants, du plus haut rang au plus bas : les choix du
   // filtre « Grade » de la liste (pas besoin de `role:read` pour filtrer les employés).
   grades(): Promise<EmployeeGrade[]>
+  // Mêmes droits que `create` (sinon on pourrait sonder quels comptes existent). Dit si l'identifiant
+  // donné est libre : rend l'email qu'il donnerait (`<login>@<domaine>`), ne crée rien. Une vérification
+  // **à titre indicatif** : un compte peut être créé entre-temps, c'est `create` qui tranche. Lève
+  // ValidationError (identifiant vide, trop long, caractères refusés), Conflict (identifiant déjà pris).
+  checkLogin(dto: CheckLoginDto): Promise<CheckLoginResult>
   // `employee:create` et `account:create`. Crée le compte de connexion puis la fiche ; si la fiche
   // échoue, le compte est supprimé. Le grade (`roleId`) doit être de rang inférieur au sien. Lève
   // NotFound (grade inconnu), Forbidden (grade trop haut), Conflict (identifiant déjà pris).

@@ -18,7 +18,15 @@ import { FieldLabel } from "./field-label"
 
 export type InputFieldProps<TValues extends FieldValues> = Omit<
   React.ComponentProps<"input">,
-  "name" | "value" | "defaultValue" | "onChange" | "onBlur" | "ref" | "id"
+  // `prefix` : l'attribut RDFa d'un `<input>` (une chaîne), remplacé plus bas par un élément.
+  | "name"
+  | "value"
+  | "defaultValue"
+  | "onChange"
+  | "onBlur"
+  | "ref"
+  | "id"
+  | "prefix"
 > & {
   control: Control<TValues>
   name: FieldPath<TValues>
@@ -35,6 +43,10 @@ export type InputFieldProps<TValues extends FieldValues> = Omit<
   // Une icône décorative dans le champ, à gauche (`<MapPinIcon className="size-[15px]" />`) ; sa
   // couleur se règle sur l'élément.
   icon?: React.ReactNode
+  // Dans le champ, à gauche (après l'icône, s'il y en a une) : un préfixe verrouillé (« 555- » devant un
+  // numéro). Il peut être interactif ; l'appelant réserve sa place avec un `pl-*` dans `className` (avec un
+  // préfixe, le `pl-8.75` de l'icône n'est plus posé : il serait trop court).
+  prefix?: React.ReactNode
   // Dans le champ, à droite : un suffixe (le domaine d'un identifiant) ou des boutons (copier). Il
   // peut être interactif ; l'appelant réserve sa place avec un `pr-*` dans `className`.
   suffix?: React.ReactNode
@@ -70,6 +82,7 @@ export function InputField<TValues extends FieldValues>({
   hint,
   labelAddon,
   icon,
+  prefix,
   suffix,
   className,
   labelClassName,
@@ -157,7 +170,7 @@ export function InputField<TValues extends FieldValues>({
                 className={cn(
                   className,
                   isPassword && "pr-11",
-                  icon && "pl-8.75"
+                  icon && !prefix && "pl-8.75"
                 )}
               />
               {isPassword && (
@@ -194,6 +207,18 @@ export function InputField<TValues extends FieldValues>({
                   </span>
                 </Button>
               )}
+              {prefix ? (
+                <span
+                  className={cn(
+                    "absolute inset-y-0 flex items-center gap-1",
+                    // Là où commencerait le texte saisi : après l'icône (15 px, à 12 px du bord, puis
+                    // 8 px d'espace : `pl-8.75`), ou à 12 px du bord sans icône.
+                    icon ? "left-8.75" : "left-3"
+                  )}
+                >
+                  {prefix}
+                </span>
+              ) : null}
               {suffix ? (
                 <span className="absolute inset-y-0 right-1.5 flex items-center gap-1">
                   {suffix}
