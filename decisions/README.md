@@ -39,6 +39,7 @@ Trois dossiers voisins, trois rôles différents :
 | [medias.md](medias.md) | Table unique des fichiers (clé S3, taille, type) référencée par les entités | table en place, upload à faire |
 | [profil.md](profil.md) | Page « Mon profil » : onglets, données réelles vs simulées, changement d'email et de mot de passe | en place, fiche RH et journal simulés |
 | [trombinoscope.md](trombinoscope.md) | Page Trombinoscope : cartes portrait, route `GET /api/v1/employees/team` (session seule, aucune donnée RH), tri par rang puis nom, recherche sans IBAN, numéro à copier, grille responsive | en place, branchée sur l'API réelle ; permission à confirmer, menu « … » non fait |
+| [liens-utiles.md](liens-utiles.md) | Page « Liens utiles » : liens personnels et liens publics de la direction (en tête), modale Titre / Description (50 max) / Lien, switch Public selon la permission, navigateur intégré (iframe, adresse en lecture seule, historique du site, `http://` bloqué) et ses limites, permissions `link:*`, table `bookmarks` | serveur et routes API en place (23/10/2026) ; pages à faire |
 | [layout-back-office.md](layout-back-office.md) | Shell du back-office : sidebar animée, topbar collante, menu hamburger mobile, routes en constantes | en place |
 
 ## Format d'une fiche
