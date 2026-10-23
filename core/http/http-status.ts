@@ -40,6 +40,12 @@ export const HTTP_ERROR = {
         code: 429,
         name: "LimitExceeded"
     },
+    // La plage d'octets demandée (en-tête `Range`) est hors du fichier.
+    RANGE_NOT_SATISFIABLE: {
+        message: "Range Not Satisfiable",
+        code: 416,
+        name: "RangeNotSatisfiable"
+    },
     UNPROCESSABLE_ENTITY: {
         message: "Unprocessable Entity",
         code: 422,

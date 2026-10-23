@@ -5,6 +5,7 @@ import type {
   DeleteManyMediasDto,
   DeleteManyMediasResult,
   Media,
+  MediaFile,
 } from "../dto/schema"
 
 // Un service **transverse**, comme `storage` : les autres features l'appellent pour enregistrer et retrouver
@@ -20,6 +21,17 @@ export type MediasServices = {
   getById(id: string): Promise<Media>
   // Lève NotFound.
   getByKey(key: string): Promise<Media>
+  // Lit le fichier d'un média à partir de sa clé, **en flux** : retrouve la ligne `medias` (le type à annoncer,
+  // le nom), puis lit l'objet dans le stockage (`StorageServices.read`). `range` est l'en-tête `Range` du client,
+  // tel quel (« bytes=0-1023 ») : un fichier lu par morceaux, vidéo comprise, ne passe jamais entier par la
+  // mémoire. Un en-tête que l'on ne sait pas lire est ignoré, comme le veut HTTP : le fichier est alors servi en
+  // entier. `signal` coupe la lecture quand le client se déconnecte. Exige une session, aucune permission
+  // (les photos d'un bien sont lues par tout employé connecté ; le catalogue public aura sa propre lecture).
+  // Lève NotFound (aucun média de cette clé, ou son fichier est absent du stockage), RangeNotSatisfiable (416).
+  getFileByKey(
+    dto: { key: string; range?: string | null },
+    signal?: AbortSignal
+  ): Promise<MediaFile>
   // Les suppressions n'agissent que sur la table `medias` (suppression douce) : elles ne savent rien du
   // fichier du stockage, ne le lisent ni ne le retirent. C'est l'appelant qui le retire
   // (`StorageServices.remove` / `removeMany`) ; sans cela l'objet reste sur S3 sans ligne pour le retrouver.

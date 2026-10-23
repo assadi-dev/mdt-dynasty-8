@@ -1,6 +1,9 @@
 import { z } from "zod"
 
-import { storageKeySchema } from "@/features/storage/dto/schema"
+import {
+  storageKeySchema,
+  type StoredFile,
+} from "@/features/storage/dto/schema"
 
 export const MEDIA_NAME_MAX_LENGTH = 255
 export const MEDIA_EXTENSION_MAX_LENGTH = 10
@@ -109,3 +112,7 @@ export type DeleteManyMediasResult = z.infer<
   typeof DeleteManyMediasResultSchema
 >
 export type DeleteManyMediasByKeysResult = DeleteManyMediasResult
+
+// Un fichier lu : ses métadonnées (le type à annoncer, le nom) et son contenu en flux (`StoredFile`, entier ou
+// par morceaux).
+export type MediaFile = { media: Media; file: StoredFile }

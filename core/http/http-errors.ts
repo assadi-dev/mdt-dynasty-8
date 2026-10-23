@@ -73,6 +73,16 @@ export class LimitExceeded extends Error {
     }
 }
 
+// 416 : la plage d'octets demandée (`Range`) ne tombe pas dans le fichier (un début après sa fin).
+export class RangeNotSatisfiable extends Error {
+    code: number;
+    constructor(message: string, code: number = HTTP_ERROR.RANGE_NOT_SATISFIABLE.code) {
+        super(message)
+        this.name = HTTP_ERROR.RANGE_NOT_SATISFIABLE.name
+        this.code = code
+    }
+}
+
 export class UnprocessableEntity extends Error {
     code: number;
     constructor(message: string, code: number = 422) {
@@ -117,6 +127,7 @@ const HTTP_ERROR_CLASSES = [
     [HTTP_ERROR.FORBIDDEN, Forbidden],
     [HTTP_ERROR.NOT_FOUND, NotFound],
     [HTTP_ERROR.CONFLICT, Conflict],
+    [HTTP_ERROR.RANGE_NOT_SATISFIABLE, RangeNotSatisfiable],
     [HTTP_ERROR.UNPROCESSABLE_ENTITY, UnprocessableEntity],
     [HTTP_ERROR.LIMIT_EXCEEDED, LimitExceeded],
     [HTTP_ERROR.NOT_IMPLEMENTED, NotImplemented],

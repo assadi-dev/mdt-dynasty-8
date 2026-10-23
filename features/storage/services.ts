@@ -6,6 +6,7 @@ import {
   BadRequest,
   Conflict,
   NotFound,
+  RangeNotSatisfiable,
   ServiceUnavailable,
 } from "@/core/http/http-errors"
 import { ValidationError } from "@/lib/errors"
@@ -27,6 +28,9 @@ import { StorageWriteRepositoriesImpl as write } from "./repositories/write"
 const PUT_FAILED = "Impossible d'enregistrer le fichier."
 const REMOVE_FAILED = "Impossible de retirer le fichier."
 const CHECK_FAILED = "Impossible de vérifier le fichier."
+const READ_FAILED = "Impossible de lire le fichier."
+const FILE_NOT_FOUND = "Fichier introuvable."
+const RANGE_NOT_SATISFIABLE = "La plage demandée est hors du fichier."
 const PRESIGN_FAILED = "Impossible de préparer l'adresse du fichier."
 const CLEAR_FAILED = "Impossible de vider le stockage."
 const DELETE_BUCKET_FAILED = "Impossible de supprimer le bucket."
@@ -269,6 +273,17 @@ export const StorageServicesImpl: StorageServices = {
         "exists" in o && !o.exists ? [o.key] : []
       ),
     }
+  },
+
+  async read(dto, signal) {
+    const { key, range } = unwrap(storageValidator.validateRead(dto))
+    const file = await call(
+      () => read.getObject({ bucket: ENV.S3_BUCKET, key, range, signal }),
+      READ_FAILED,
+      { InvalidRange: () => new RangeNotSatisfiable(RANGE_NOT_SATISFIABLE) }
+    )
+    if (!file) throw new NotFound(FILE_NOT_FOUND)
+    return file
   },
 
   async presign(dto) {

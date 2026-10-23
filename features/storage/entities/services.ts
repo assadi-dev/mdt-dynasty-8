@@ -9,8 +9,10 @@ import type {
   PutManyDto,
   PutManyResult,
   PutObjectDto,
+  ReadObjectDto,
   RemoveManyKeysDto,
   RemoveManyResult,
+  StoredFile,
   StoredObject,
 } from "../dto/schema"
 
@@ -51,6 +53,12 @@ export type StorageServices = {
   // qu'une fois. Lève pour une entrée invalide (aucune clé, ou une clé refusée : ValidationError) et, comme
   // `exists`, si une clé n'a pas pu être vérifiée.
   existsMany(keys: ExistsManyKeysDto): Promise<ExistsManyResult>
+  // Lit un objet, **en flux** : tout le fichier, ou la plage d'octets `range` (« bytes=0-1023 ») quand le client lit
+  // par morceaux (une vidéo qu'on avance, qu'on reprend). Le contenu n'est jamais chargé en mémoire. `signal`
+  // coupe la lecture quand le client se déconnecte. Lève NotFound (clé absente), RangeNotSatisfiable (416 :
+  // plage hors du fichier), ValidationError (clé ou plage invalide), BadGateway / ServiceUnavailable. Comme les
+  // autres méthodes, ne vérifie aucun droit : la feature appelante contrôle l'accès.
+  read(dto: ReadObjectDto, signal?: AbortSignal): Promise<StoredFile>
   // L'adresse signée d'un objet : `upload` (PUT, le navigateur l'envoie sans passer par le serveur) ou
   // `download` (GET, lecture sans bucket public).
   presign(dto: PresignDto): Promise<PresignedUrl>
