@@ -16,7 +16,8 @@ Trois dossiers voisins, trois rôles différents :
 
 | Fiche | Sujet | Statut |
 |---|---|---|
-| [rbac.md](rbac.md) | Rôles hiérarchisés, permissions `resource:action`, vérification côté services | socle en place, pages Comptes / Rôles à faire |
+| [rbac.md](rbac.md) | Rôles hiérarchisés, permissions `resource:action`, vérification côté services | socle en place, page Comptes à faire |
+| [page-roles.md](page-roles.md) | Page « Rôles & permissions » : panneau des rôles, liste en cascade + récapitulatif, brouillon par rôle, création / duplication (position « juste sous »), suppression avec réaffectation, règles de rang côté serveur, écarts avec la maquette | en place (24/10/2026) ; déplacement d'un rôle et audit à faire |
 | [premier-admin.md](premier-admin.md) | Création du premier Admin (page `/creer-admin` ou seed) et connexion immédiate | en place |
 | [action-bar.md](action-bar.md) | Barre d'actions flottante pour les sélections multiples | installée, pas encore utilisée |
 | [toast.md](toast.md) | Notifications éphémères (Base UI Toast) | installé, pas encore utilisé |

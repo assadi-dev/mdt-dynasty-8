@@ -1,6 +1,6 @@
 # RBAC : rôles hiérarchisés et permissions
 
-**Statut** : socle en place (règles, catalogue, vérification), pages Comptes / Rôles à faire
+**Statut** : socle en place (règles, catalogue, vérification), page Rôles en place ([page-roles.md](page-roles.md)), page Comptes à faire
 **Décidé** : 2026-10-06 (règles), implémenté jusqu'au 2026-10-17
 **Design** : [maquette/decisions/bo-rbac.md](../maquette/decisions/bo-rbac.md)
 
@@ -108,7 +108,8 @@ Clés validées avec l'utilisateur : `account:*` et `employee:*`. Les autres res
 
 - **Règle du dernier Admin** : décidée, pas encore posée (à faire avec les actions supprimer /
   changer de rôle).
-- Pages **Comptes** et **Rôles & permissions** : pas encore implémentées.
+- Page **Comptes** : pas encore implémentée. Page **Rôles & permissions** : en place, cf.
+  [page-roles.md](page-roles.md) (le catalogue compte désormais 42 actions : le tableau plus haut est en retard).
 - **Journal d'audit** : toute action sensible doit y écrire, la feature `audit/` n'existe pas encore.
 - Comptes en attente de validation : faut-il une action `account:validate` ? Non tranché.
 - Actions de Comptabilité, Fournitures et Fourrière : à définir.
