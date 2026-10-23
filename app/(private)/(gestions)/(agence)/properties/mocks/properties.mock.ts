@@ -1,13 +1,15 @@
 import type { z } from "zod"
 
-import { BadRequest, NotFound } from "@/core/http/http-errors"
+import { BadRequest, Conflict, NotFound } from "@/core/http/http-errors"
 import { toPaginated } from "@/core/params"
 import {
   createPropertySchema,
+  deleteManyPropertiesSchema,
   listPropertiesSchema,
   propertyIdSchema,
   updatePropertySchema,
   type CreatePropertyDto,
+  type DeleteManyPropertiesDto,
   type ListPropertiesDto,
   type ListPropertiesQuery,
   type Property,
@@ -39,6 +41,9 @@ export const USE_PROPERTIES_MOCK = process.env.NODE_ENV === "test"
 const LATENCY_MS = process.env.NODE_ENV === "test" ? 0 : 350
 
 const NOT_FOUND = "Bien introuvable."
+// Comme le service : un bien en ligne a toujours une photo (sa première est sa couverture).
+const NO_PHOTO_TO_GO_ONLINE =
+  "Ajoutez au moins une photo avant de mettre le bien en ligne."
 
 // Une photo fictive, telle que le formulaire l'envoie (l'id du média, son nom, un aperçu) : un dégradé
 // en SVG, sans fichier à servir.
@@ -332,17 +337,31 @@ export const PropertiesMock = {
     const propertyId = unwrap(propertyIdSchema.safeParse(id))
     const changes = unwrap(updatePropertySchema.safeParse(dto))
     const index = findIndexOrThrow(propertyId)
+    const current = store[index]
+    // Un bien en ligne a toujours une photo : celles qu'on envoie, sinon celles qu'il a. Cette règle passe
+    // avant la validation, comme dans le service.
+    const photoCount = changes.photos
+      ? changes.photos.length
+      : current.photos.length
+    if (changes.isOnline && !current.isOnline && photoCount === 0) {
+      throw new Conflict(NO_PHOTO_TO_GO_ONLINE)
+    }
     // Les règles qui lient plusieurs champs se vérifient sur le bien entier, modification faite.
-    // `photos`, envoyé, est la liste entière voulue (comme avec l'API) ; absent, les photos ne bougent pas.
+    // `photos`, envoyé, est la liste entière voulue (comme avec l'API) ; absent, les photos ne bougent pas
+    // et ne se valident pas : un bien resté sans photo reste modifiable (d'où l'espace réservé).
+    const keepsPhotos = changes.photos === undefined
     const { photos, ...data } = validateCreate({
-      ...toDto(store[index]),
+      ...toDto(current),
       ...changes,
+      ...(keepsPhotos && current.photos.length === 0
+        ? { photos: [{ id: "kept" }] }
+        : {}),
     })
     checkReferences(data)
     const updated: Property = {
-      ...store[index],
+      ...current,
       ...data,
-      photos: toPhotos(photos),
+      photos: keepsPhotos ? current.photos : toPhotos(photos),
       updatedAt: new Date(),
     }
     store = store.map((property, position) =>
@@ -355,6 +374,31 @@ export const PropertiesMock = {
     await wait()
     const index = findIndexOrThrow(unwrap(propertyIdSchema.safeParse(id)))
     store = store.filter((_, position) => position !== index)
+  },
+
+  // Plusieurs biens, bien par bien : `success` les ids supprimés, `fail` les autres (jamais d'exception pour
+  // un id inconnu ou déjà supprimé). Les deux listes gardent l'ordre de la demande.
+  async removeMany(dto: DeleteManyPropertiesDto) {
+    await wait()
+    const { ids } = unwrap(deleteManyPropertiesSchema.safeParse(dto))
+    const existing = new Set(store.map((property) => property.id))
+    store = store.filter((property) => !ids.includes(property.id))
+    return {
+      success: ids.filter((id) => existing.has(id)),
+      fail: ids
+        .filter((id) => !existing.has(id))
+        .map((id) => ({ id, reason: NOT_FOUND })),
+    }
+  },
+
+  // Retire toutes les photos d'un bien, comme la feature `property-photos` le permet (un bien créé en a au
+  // moins une) : pour essayer les règles d'un bien sans photo (il ne peut pas être mis en ligne).
+  async clearPhotos(id: string) {
+    await wait()
+    const index = findIndexOrThrow(id)
+    store = store.map((property, position) =>
+      position === index ? { ...property, photos: [] } : property
+    )
   },
 
   // Remet les données de départ (tests).

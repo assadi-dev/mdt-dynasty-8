@@ -1,5 +1,7 @@
 "use client"
 
+import { useMemo } from "react"
+
 import { MAX_PAGE_SIZE } from "@/core/params"
 import type { ListPropertyCategoriesDto } from "@/features/property-categories/dto/schema"
 import type { ListPropertyTypesDto } from "@/features/property-types/dto/schema"
@@ -28,9 +30,20 @@ export function usePropertyOptions() {
   const types = useFetchPropertyTypeCollection(TYPES_QUERY)
   const categories = useFetchPropertyCategoryCollection(CATEGORIES_QUERY)
 
+  // Des références stables tant que les listes ne changent pas : la page en tire les colonnes du tableau, que
+  // TanStack Table ne doit pas voir changer à chaque rendu (les cellules, interrupteurs compris, seraient
+  // remontées et perdraient leur focus).
+  const typeItems = types.data?.items
+  const categoryItems = categories.data?.items
+  const typeOptions = useMemo(() => toOptions(typeItems ?? []), [typeItems])
+  const categoryOptions = useMemo(
+    () => toOptions(categoryItems ?? []),
+    [categoryItems]
+  )
+
   return {
-    typeOptions: toOptions(types.data?.items ?? []),
-    categoryOptions: toOptions(categories.data?.items ?? []),
+    typeOptions,
+    categoryOptions,
     isPending: types.isPending || categories.isPending,
     isError: types.isError || categories.isError,
     refetch: () => {

@@ -9,6 +9,7 @@ import {
 import { NuqsTestingAdapter } from "nuqs/adapters/testing"
 import { beforeEach, describe, expect, test, vi } from "vitest"
 
+import { ModalProvider } from "@/components/shared/Modals/modal-provider"
 import { LIST } from "@/constants/list"
 import { PROPERTY } from "@/constants/property"
 import { APP_PAGES } from "@/core/page-and-routes"
@@ -16,6 +17,17 @@ import { APP_PAGES } from "@/core/page-and-routes"
 import { PropertiesPageClient } from "../components/properties-page-client"
 import { PropertiesMock } from "../mocks/properties.mock"
 import type { PropertyAbilities } from "../types/property"
+
+// Le routeur : « Modifier » ouvre l'éditeur du bien.
+const router = vi.hoisted(() => ({ push: vi.fn() }))
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => router,
+}))
+
+vi.mock("@/lib/toaster", () => ({
+  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
+}))
 
 const ALL: PropertyAbilities = {
   canCreate: true,
@@ -57,20 +69,30 @@ function renderPage({
         searchParams={searchParams}
         onUrlUpdate={({ queryString }) => onUrlUpdate(queryString)}
       >
-        <PropertiesPageClient abilities={abilities} />
+        {/* Comme `Providers` : les fenêtres de la page s'ouvrent par le ModalProvider. */}
+        <ModalProvider>
+          <PropertiesPageClient abilities={abilities} />
+        </ModalProvider>
       </NuqsTestingAdapter>
     </QueryClientProvider>
   )
   return { lastUrl: () => onUrlUpdate.mock.lastCall?.[0] ?? "" }
 }
 
-// Le nom de chaque bien du tableau, dans l'ordre : la première cellule de chaque ligne.
+// Le nom de chaque bien du tableau, dans l'ordre : le texte de la cellule « Bien » (la case à cocher et la
+// vignette n'en ont pas).
 async function shownNames() {
   const table = await screen.findByRole("table", { name: PROPERTY.table.label })
   return within(table)
     .getAllByRole("row")
     .slice(1)
-    .map((row) => within(row).getAllByRole("cell")[0]?.textContent)
+    .map(
+      (row) =>
+        within(row)
+          .getAllByRole("cell")
+          .map((cell) => cell.textContent)
+          .find((text) => text) ?? ""
+    )
 }
 
 // Attend que le tableau affiche exactement ces biens (le chargement précède l'affichage).
@@ -98,6 +120,7 @@ async function choose(label: string, option: string) {
 
 beforeEach(() => {
   PropertiesMock.reset()
+  vi.clearAllMocks()
 })
 
 describe("PropertiesPageClient — barre d'outils", () => {

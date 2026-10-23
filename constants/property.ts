@@ -1,3 +1,7 @@
+// L'image de secours d'un bien : montrée à la place de sa photo quand il n'en a pas, ou quand elle ne se charge
+// pas (adresse signée expirée, fichier retiré). Une illustration aux couleurs de l'app, dans `public/images/`.
+export const PROPERTY_FALLBACK_IMAGE = "/images/property-fallback.webp"
+
 // Textes de l'interface liés aux biens, hors titre et description de page (ils viennent de
 // `APP_PAGES`). `success` / `error` : toasts d'une action, une clé par action. L'erreur reste
 // générique ; le détail d'un refus (4xx) s'ajoute en description (`userFacingMessage`).
@@ -6,11 +10,17 @@ export const PROPERTY = {
     create: "Bien ajouté.",
     update: "Bien mis à jour.",
     delete: "Bien supprimé.",
+    deleteMany: "Biens supprimés.",
   },
   error: {
     create: "Impossible d'ajouter le bien.",
     update: "Impossible de mettre à jour le bien.",
     delete: "Impossible de supprimer le bien.",
+    deleteMany: "Impossible de supprimer les biens.",
+  },
+  // Le toast d'une action multiple dont une partie seulement a réussi.
+  partial: {
+    deleteMany: "Certains biens n'ont pas pu être supprimés.",
   },
   // La fenêtre qui reste ouverte, sans pouvoir être fermée, pendant l'enregistrement d'un bien qui a des
   // photos à envoyer : elles partent d'abord, puis le bien est créé (`description`) ou modifié
@@ -41,6 +51,8 @@ export const PROPERTY = {
     create: "Ajouter",
     createLabel: "Ajouter un bien",
     delete: "Supprimer",
+    // L'action « Supprimer » de la barre de sélection.
+    deleteMany: "Supprimer",
     deleting: "Suppression…",
     back: "Retour aux biens",
     previous: "Précédent",
@@ -121,6 +133,44 @@ export const PROPERTY = {
   noValue: "—",
   yes: "Oui",
   no: "Non",
+  // Le menu « ⋮ » d'une ligne (« Modifier », puis « Supprimer » en dernier).
+  rowAction: { edit: "Modifier", delete: "Supprimer" },
+  // Les interrupteurs « Disponible » et « En ligne » (tableau et cartes, maquette `ohrcM`) : une bulle au
+  // survol dit l'état (`state`) puis l'action (`action`, absente sans le droit de modifier). `success` est
+  // le toast une fois la valeur posée ; un refus (409 : pas de photo pour mettre en ligne) s'écrit avec sa
+  // raison, et l'interrupteur revient à sa valeur.
+  toggle: {
+    available: {
+      label: "Disponible",
+      on: {
+        title: "Disponible",
+        state: "Il peut être loué ou vendu.",
+        action: "Cliquer pour le marquer indisponible.",
+        success: "Bien marqué disponible.",
+      },
+      off: {
+        title: "Indisponible",
+        state: "Réservé ou loué.",
+        action: "Cliquer pour le rendre disponible.",
+        success: "Bien marqué indisponible.",
+      },
+    },
+    online: {
+      label: "En ligne",
+      on: {
+        title: "En ligne",
+        state: "Visible dans le catalogue public.",
+        action: "Cliquer pour le retirer.",
+        success: "Bien mis en ligne.",
+      },
+      off: {
+        title: "Hors ligne",
+        state: "Invisible dans le catalogue public.",
+        action: "Cliquer pour le mettre en ligne.",
+        success: "Bien retiré du catalogue.",
+      },
+    },
+  },
   // L'éditeur de bien : la page de création (`/properties/editor`) et de modification
   // (`/properties/editor/[id]`) partagent les quatre mêmes étapes.
   editor: {
@@ -291,7 +341,12 @@ export const PROPERTY = {
   },
   dialog: {
     deleteTitle: "Supprimer ce bien ?",
+    deleteManyTitle: "Supprimer",
     deleteDescription:
       "Le bien disparaît de la liste et du catalogue. Ses ventes et locations restent dans l'historique de l'agence.",
+    deleteManyDescription:
+      "Les biens disparaissent de la liste et du catalogue. Leurs ventes et locations restent dans l'historique de l'agence.",
+    // « + 3 autres » : au-delà de cinq noms, la liste se résume.
+    others: "autres",
   },
 } as const

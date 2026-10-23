@@ -1,6 +1,6 @@
 # Liste des biens (`/properties`)
 
-Première étape en place : barre d'outils et filtres, sur un tableau aux cellules encore simples · 23/10/2026 · `app/(private)/(gestions)/(agence)/properties/`
+Barre d'outils, filtres et cellules du tableau en place (23/10/2026) ; menu « Colonnes » de la maquette, vue cartes et liste allégée à faire · `app/(private)/(gestions)/(agence)/properties/`
 
 Maquette : `maquette/decisions/bo-biens.md` (frames `ohrcM` tableau, `R5PJu` filtres, `RVr89` colonnes, `dx49z` cartes).
 
@@ -42,14 +42,48 @@ Cinq listes, une par filtre de `listPropertiesSchema`, dans l'URL sous les noms 
 ### Le tableau
 
 Colonnes de la maquette, dans son ordre : Bien (`name`, triable, verrouillée), Adresse (masquée), Type, Catégorie, Loyer
-(`rentalPrice`, triable), Prix de vente (`salePrice`, triable), Disponible, En ligne. Une liste de 10 par page (une ligne
-fera 68 px), puis 25 et 50 ; tri par défaut : les derniers ajoutés d'abord (`createdAt`, aucune colonne ne le porte).
+(`rentalPrice`, triable), Prix de vente (`salePrice`, triable), Disponible, En ligne, puis le menu « ⋮ ». Lignes de 68 px
+(`rowClassName` de `DataTable`), 10 par page puis 25 et 50 ; tri par défaut : les derniers ajoutés d'abord (`createdAt`,
+aucune colonne ne le porte).
 
-La liste ne rend que les **ids** du type et de la catégorie : la page les traduit avec les listes de choix déjà chargées
-pour les filtres. Un prix à 0 s'écrit « — » (le mode ne le comprend pas).
+- **Bien** : la vignette de couverture (60 × 42, la première photo, atténuée à 45 % hors ligne) et le nom.
+- **Catégorie** : une pastille ; sans catégorie, « — ». Type et catégorie sont des **ids** dans la réponse de la liste : la
+  page les traduit avec les listes de choix déjà chargées pour les filtres (`usePropertyOptions`, dont les listes sont
+  maintenant des références stables : sinon les colonnes seraient reconstruites à chaque rendu et les cellules
+  interactives perdraient leur focus).
+- **Prix** : « $4 500 » ; un prix à 0 (le mode ne le comprend pas) s'écrit « — ».
+- **Disponible / En ligne** : des interrupteurs de 34 × 20 (`PropertyToggle`, `components/property-toggle.tsx`). Un clic
+  envoie `PATCH /property/[id]` avec ce seul champ (mutation `toggle`). Pendant la requête l'interrupteur montre la valeur
+  demandée ; le bien rendu remplace celui des pages en cache avant leur rechargement (pas de rebascule) ; si l'API refuse
+  (409 : mettre en ligne un bien sans photo), l'interrupteur revient à la valeur du bien et le toast donne la raison. Une
+  bulle, au survol et au focus clavier, dit l'état puis l'action (`PROPERTY.toggle`) ; sans `property:update`
+  l'interrupteur est grisé et la bulle ne garde que l'état. Un interrupteur qui sort le bien du filtre en cours le fait
+  quitter la liste au rechargement.
+- **Menu « ⋮ »** : « Modifier » (ouvre l'éditeur `/properties/editor/[id]`), puis « Supprimer » **toujours en dernier**, qui
+  ouvre la confirmation ; une action refusée est omise, sans aucun droit la colonne n'existe pas.
+- **Sélection** (`property:delete`) : cases, barre flottante « N sélectionnés » et « Supprimer ». **Une seule fenêtre**
+  (`DeletePropertiesModal`, une liste de biens) sert la ligne, la sélection et l'éditeur ; un bien passe par
+  `DELETE /property/[id]`, plusieurs par `DELETE /properties` (`removeMany`, résultat bien par bien : tout réussi, rien
+  de réussi, ou avertissement avec les raisons).
 
 Un premier clic sur « Loyer » ou « Prix de vente » trie **du plus haut au plus bas** (comportement de TanStack Table pour
 une colonne de nombres) ; un second inverse.
+
+### Image de secours
+
+Un bien sans photo, ou dont la photo ne se charge pas (adresse signée expirée, fichier retiré), montre
+`public/images/property-fallback.webp` (`PROPERTY_FALLBACK_IMAGE`, `constants/property.ts`) à la place : une villa en
+traits d'or sur fond quasi noir, aux couleurs de l'app (`lux-gold` sur `lux-ink`), centrée avec de la marge pour supporter
+le recadrage en vignette (60 × 42) comme en couverture de carte (160 px). `PropertyCover` retient l'**adresse** qui a
+échoué (pas un simple « échec ») : une nouvelle adresse, après rechargement de la liste, est de nouveau essayée ; si le
+secours manque lui aussi, rien ne boucle. **Non dessinée dans la maquette** (ajout à la demande, 23/10/2026).
+
+Générée avec OpenArt (GPT Image 2, `text2image`, 3:2, 1k, 40 crédits), puis réduite à 720 × 480 et convertie en WebP
+(6,5 Ko). Prompt : « Minimalist luxury placeholder illustration for a real-estate management app: one modern villa drawn
+as fine, elegant gold line art (warm gold #C9A24B) with a soft subtle glow, centered on a deep warm near-black background
+(#0B0908) with a very subtle dark-brown vignette. Flat, clean, symmetrical composition with generous empty space around
+the house […] No text, no letters, no people, no photorealism, no clutter, no watermark. » Pour la refaire, repartir de ce
+prompt (et du `historyId` `GR8TMIBhTBn5yp49ts0U` côté OpenArt).
 
 ## Pourquoi
 
@@ -68,16 +102,19 @@ une colonne de nombres) ; un second inverse.
   `hooks/use-fetch-property-collection.ts`, `services/properties.api.ts` (`fetchPropertyCollectionApi`),
   `services/properties.queries.ts` (`PROPERTIES.collectionPage`).
 - `components/table/` : `properties-view-toggle.tsx`, `properties-filters.tsx`, `property-columns.tsx`,
-  `properties-empty.tsx`. Type `PropertyFilters` dans `types/property.ts`. Textes : `constants/property.ts`.
-- Mock (tests seulement) : `PropertiesMock.list` (mêmes filtres, recherche, tri et page que l'API).
-- Partagé : `DataTable` accepte `search.className` ; le bouton « Colonnes » a son état ouvert.
-- Tests : `tests/properties-page.test.tsx`.
+  `properties-empty.tsx`, `edit-property-action.tsx`, `delete-property-action.tsx` ; `components/` : `property-cover.tsx`,
+  `property-toggle.tsx` (partagés avec la future vue cartes) ; `components/selection-actions/remove-properties-action.tsx` ;
+  `components/modal/delete-properties-modal.tsx`. Hooks : `use-property-row-actions.ts`,
+  `use-properties-selection-actions.ts`, `use-delete-properties-modal.tsx`, mutations `toggle` et `removeMany` dans
+  `use-property-mutation.ts`. Type `PropertyFilters` / `TogglePropertyInput` dans `types/property.ts`. Textes :
+  `constants/property.ts`.
+- Mock (tests seulement) : `PropertiesMock.list` (mêmes filtres, recherche, tri et page que l'API), `removeMany`,
+  `clearPhotos` ; `update` applique la règle « pas de photo, pas de mise en ligne » comme le service.
+- Partagé : `DataTable` accepte `search.className` et `rowClassName` ; le bouton « Colonnes » a son état ouvert.
+- Tests : `tests/properties-page.test.tsx` (barre d'outils, filtres), `properties-table-cells.test.tsx` (cellules, interrupteurs, menu, sélection), `property-cover.test.tsx`, `properties-cache.test.ts`.
 
 ## Reste à faire
 
-- **Les cellules** : vignette de couverture (60 × 42, assombrie hors ligne), pastille de catégorie, interrupteurs
-  Disponible / En ligne avec leurs infobulles (`PATCH /property/[id]`), menu « ⋮ » (Modifier, puis Supprimer), cases de
-  sélection et suppression multiple. Aujourd'hui : du texte (« Oui » / « Non »).
 - **Le menu « Colonnes » de la maquette** (`RVr89`) : « COLONNES AFFICHÉES 8 / 8 », cadenas sur « Bien », pied
   « Réinitialiser / Tout afficher ». Le menu partagé actuel est une simple liste de cases.
 - **La vue cartes** (`dx49z`, défilement infini, `?vue=cartes`) et l'activation du sélecteur.

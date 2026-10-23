@@ -6,6 +6,11 @@ import type {
 // Ce que `updatePropertyApi` reçoit : l'id part dans l'URL, le reste dans le corps.
 export type UpdatePropertyInput = UpdatePropertyDto & { id: string }
 
+// Ce que les interrupteurs de la liste envoient : un seul champ, avec l'id du bien.
+export type TogglePropertyInput = { id: string } & (
+  { isOnline: boolean } | { isAvailable: boolean }
+)
+
 // Ce que l'utilisateur connecté peut faire sur les biens. Calculé côté serveur (`page.tsx`) :
 // les pages masquent les actions refusées, mais c'est l'API qui les refuse vraiment.
 export type PropertyAbilities = {

@@ -114,6 +114,10 @@ La carte (≈ 270 px, `bo-card`, rayon 14, contour `bo-border`) :
 - **Pied** sous un filet : « Disponible » et « En ligne » avec leur interrupteur (mêmes interrupteurs et
   infobulles que le tableau).
 
+**Image de secours** (code seulement, 23/10/2026 : aucune frame ne la dessine) : un bien sans photo, ou dont la photo ne
+se charge pas, montre une illustration (villa en traits d'or sur fond quasi noir) à la place de sa couverture, tableau et
+cartes. Voir `decisions/liste-des-biens.md`. À dessiner dans `ohrcM` / `dx49z` si la maquette doit rester la référence.
+
 ## Règles pour l'app
 
 - La vue choisie est dans l'URL (`?vue=cartes`, nuqs) ; le tableau est la vue par défaut.

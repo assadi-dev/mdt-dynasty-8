@@ -1,6 +1,7 @@
 "use client"
 
 import { parseAsBoolean, parseAsString, parseAsStringLiteral } from "nuqs"
+import { useMemo } from "react"
 
 import {
   useDataTable,
@@ -53,6 +54,15 @@ export function usePropertiesTable() {
   const { data, isPending, isError, isFetching, isPlaceholderData, refetch } =
     useFetchPropertyCollection(table.query)
 
+  const properties = data?.items ?? NO_PROPERTIES
+
+  // Les biens cochés, parmi les lignes affichées (un id resté d'une ligne disparue est ignoré).
+  const { selectedIds } = table
+  const selected = useMemo(() => {
+    const ids = new Set(selectedIds)
+    return properties.filter((property) => ids.has(property.id))
+  }, [properties, selectedIds])
+
   const filters: PropertyFilters = {
     typeId: table.filters.typeId,
     categoryId: table.filters.categoryId,
@@ -62,7 +72,7 @@ export function usePropertiesTable() {
   }
 
   return {
-    properties: data?.items ?? NO_PROPERTIES,
+    properties,
     total: data?.total ?? 0,
     pageCount: data?.pageCount ?? 0,
     isPending,
@@ -72,6 +82,8 @@ export function usePropertiesTable() {
     isRefetching: isPlaceholderData || (isFetching && !isPending),
     refetch,
     controls: table.controls,
+    selected,
+    clearSelection: table.clearSelection,
 
     // Les valeurs des cinq filtres (`null` : pas de filtre) ; les changer ramène en page 1.
     filters,

@@ -2,6 +2,7 @@ import { PROPERTY } from "@/constants/property"
 import { readHttpError } from "@/core/http/http-errors"
 import { S3_STORAGE_PREFIXES } from "@/core/storage"
 import {
+  DeleteManyPropertiesResultSchema,
   PropertyCollectionSchema,
   PropertySchema,
   type CreatePropertyDto,
@@ -87,6 +88,20 @@ export const removePropertyApi = async (id: string): Promise<void> => {
   if (USE_PROPERTIES_MOCK) return PropertiesMock.remove(id)
   const response = await fetch(itemUrl(id), { method: "DELETE" })
   if (!response.ok) throw await readHttpError(response)
+}
+
+// Suppression de plusieurs biens : l'API répond bien par bien (200), `success` les ids supprimés, `fail` les
+// autres avec leur raison. Un échec partiel ne lève pas ; seule une demande refusée (permission, sélection
+// vide) lève.
+export const removePropertiesApi = async (ids: string[]) => {
+  if (USE_PROPERTIES_MOCK) return PropertiesMock.removeMany({ ids })
+  const response = await fetch(COLLECTION_URL, {
+    method: "DELETE",
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ ids }),
+  })
+  if (!response.ok) throw await readHttpError(response)
+  return DeleteManyPropertiesResultSchema.parse(await response.json())
 }
 
 // Le fichier d'une photo du formulaire. Uppy ne garde pas les fichiers (`usePhotoIntake` ne retient qu'un

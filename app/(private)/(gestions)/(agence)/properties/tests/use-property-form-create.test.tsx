@@ -25,6 +25,7 @@ vi.mock("../services/properties.api", () => ({
   createPropertyApi: vi.fn(),
   updatePropertyApi: vi.fn(),
   removePropertyApi: vi.fn(),
+  removePropertiesApi: vi.fn(),
   uploadPhotosApi: vi.fn(),
 }))
 

@@ -1,7 +1,10 @@
 import type { SelectFieldOption } from "@/components/shared/Inputs/select-field"
 import type { GtaPosition } from "@/components/shared/Map/gta-coordinates"
 import { PROPERTY } from "@/constants/property"
-import { PROPERTY_COORDINATE_MAX } from "@/features/properties/dto/schema"
+import {
+  PROPERTY_COORDINATE_MAX,
+  type Property,
+} from "@/features/properties/dto/schema"
 
 import { PROPERTY_STEPS, PROPERTY_STEP_COUNT } from "../types/property-step"
 
@@ -73,4 +76,33 @@ export class PhotosUploadError extends Error {
   get description() {
     return [this.message, ...this.reasons].join(" ")
   }
+}
+
+// « Supprimer ce bien ? », « Supprimer 3 biens ? »
+export const toDeleteTitle = (count: number) =>
+  count > 1
+    ? `${PROPERTY.dialog.deleteManyTitle} ${count} biens ?`
+    : PROPERTY.dialog.deleteTitle
+
+// Une page de la liste telle que TanStack Query la garde : `{ items }` (le tableau) ou, pour la vue cartes,
+// `{ pages: [{ items }] }` (défilement infini). Rend la même forme, le bien `property` remplaçant celui de
+// même id : l'interrupteur affiche la nouvelle valeur sans attendre le rechargement de la liste.
+export function replaceCachedProperty(
+  data: unknown,
+  property: Property
+): unknown {
+  if (typeof data !== "object" || data === null) return data
+  const replaceIn = (items: Property[]) =>
+    items.map((item) => (item.id === property.id ? property : item))
+
+  if ("items" in data && Array.isArray(data.items)) {
+    return { ...data, items: replaceIn(data.items as Property[]) }
+  }
+  if ("pages" in data && Array.isArray(data.pages)) {
+    return {
+      ...data,
+      pages: data.pages.map((page) => replaceCachedProperty(page, property)),
+    }
+  }
+  return data
 }
