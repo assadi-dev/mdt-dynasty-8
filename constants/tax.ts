@@ -11,6 +11,8 @@ export const TAX = {
     createdAt: "Ajoutée le",
     updatedAt: "Modifiée le",
   },
+  // « 3 taxes », « 1 taxe » : le compteur de la vue mobile.
+  count: { one: "taxe", many: "taxes" },
   search: {
     label: "Rechercher une taxe",
     placeholder: "Nom ou description…",

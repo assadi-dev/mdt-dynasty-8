@@ -29,8 +29,18 @@ Page en place, branchée sur l'API réelle · 24/10/2026 · `app/(private)/(entr
 - **Formulaires en fenêtre** (560 px, saisie protégée d'un faux clic, un seul bouton, pas d'« Annuler ») : Nom · Sens (deux cartes, aucune
   cochée à l'ajout) · Pourcentage (champ numérique avec signe, et curseur qui règle la même valeur) · Aperçu en direct ; la taxe a en plus
   une description facultative. Une description vidée est effacée (le service range le texte vide en `null`).
-- **Mobile** : le tableau reste un tableau, mais « Sens », les dates et la colonne d'actions secondaires se masquent sous `sm` (le sens
-  s'écrit alors sous le nom) ; les onglets passent pleine largeur au-dessus de la recherche (slot `leading` de `DataTable`).
+- **Mobile (sous `sm`, 40 rem)** : des **cartes remplacent le tableau** (`useIsMobile`, défaut « grand écran » avant l'hydratation) — maquette
+  `ONIoK`. De haut en bas : les onglets pleine largeur, la recherche (44 px) avec le filtre « Sens » à côté (marges), le compteur à gauche
+  et le tri à droite (« Récentes », « Anciennes », « Nom A–Z », « Pourcentage » : un menu, puisqu'il n'y a plus d'en-têtes à toucher), une
+  carte par ligne (médaillon du sens, nom, pastille — ou description pour une taxe —, pourcentage en grand, menu « ⋮ » de 44 px : Modifier,
+  Supprimer en dernier), puis la pagination. Même données et même état d'URL que le tableau. Pas de sélection multiple : on supprime carte
+  par carte. **Toucher une carte la choisit pour le simulateur**, qui passe sous la liste. « Ajouter » devient un **bouton flottant**
+  (`fixed`, hors du `Reveal` animé : un parent `transform` en ferait sa référence). **Pas de ligne d'exemple** sur les cartes, comme les
+  colonnes du tableau.
+- **Feuille du bas** (maquette `z2ewXv`) : sous `sm`, la fenêtre de formulaire se pose en bas de l'écran (`MOBILE_SHEET_CLASS`,
+  `SheetGrabber`, `components/shared/Modals/mobile-sheet.tsx`, passés à `contentClassName` : le `ModalProvider` ne change pas). Le sens se
+  choisit par un **contrôle segmenté** de 52 px (`OperatorSegmentedField`) au lieu des deux cartes, avec sa phrase dessous ; le pourcentage a
+  des boutons **− / +** de 48 px autour du champ et le curseur en dessous. Dès `sm`, rien ne change.
 
 ## Où dans le code
 
@@ -40,8 +50,9 @@ Page en place, branchée sur l'API réelle · 24/10/2026 · `app/(private)/(entr
 
 ## Points ouverts
 
-- **Maquette mobile** : les cartes gardent « Sur un bien à 400 $ → 320 $ » ; le code n'affiche aucun exemple dans la liste.
-- **Vue cartes mobile** : le code garde un tableau resserré ; les cartes de la maquette (`ONIoK`) et la feuille du bas (`z2ewXv`) ne sont
-  pas implémentées (la fenêtre de formulaire sert aussi sur mobile).
+- **Simulateur sur mobile** : la maquette n'en dessine pas ; le code le place sous la liste, et toucher une carte le met à jour sans
+  que l'écran bouge : il faut descendre pour le voir. À reprendre si ce n'est pas assez découvrable (un lien « Simuler » sur la carte ?).
+- **Barre d'onglets du bas de la maquette mobile** : le shell du code n'en a pas (hamburger dans la topbar) ; le bouton flottant se pose
+  donc dans le coin de l'écran, sans décalage pour une barre.
 - **Modifier par un clic de ligne** : un clic choisit la ligne pour le simulateur, il ne l'ouvre pas ; la modification passe par le menu « ⋮ ».
 - **Rôles seedés** : le Manageur et l'Employé n'ont ni `transaction-type:read` ni `tax:read` ; ils voient « Accès restreint ».

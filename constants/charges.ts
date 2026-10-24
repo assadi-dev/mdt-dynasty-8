@@ -13,6 +13,22 @@ export const CHARGES = {
     title: "Accès restreint",
     description: "Vous n'avez pas accès aux marges ni aux taxes.",
   },
+  // La vue mobile (maquette `ONIoK`) : les cartes remplacent le tableau sous `sm`.
+  mobile: {
+    list: "Liste",
+    sort: {
+      label: "Trier",
+      recent: "Récentes",
+      oldest: "Anciennes",
+      name: "Nom A–Z",
+      value: "Pourcentage",
+    },
+    // Le bouton flottant « Ajouter une marge » / « Ajouter une taxe » reprend le texte du bouton de la
+    // page ; ceci nomme le groupe d'actions pour un lecteur d'écran.
+    actions: "Actions pour",
+    stepperMinus: "Diminuer le pourcentage",
+    stepperPlus: "Augmenter le pourcentage",
+  },
   // Le simulateur (maquette `s1MplV`) : l'effet de la ligne choisie sur un prix saisi.
   simulator: {
     title: "Simulateur",

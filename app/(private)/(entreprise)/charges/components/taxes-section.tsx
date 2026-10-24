@@ -5,17 +5,22 @@ import { useMemo, useState } from "react"
 
 import { DataTable } from "@/components/shared/DataTable/data-table"
 import { Reveal, RevealItem } from "@/components/shared/Motion/reveal"
+import { MOBILE_SHEET_CLASS } from "@/components/shared/Modals/mobile-sheet"
 import { SelectionActionBar } from "@/components/shared/selection-action-bar/selection-action-bar"
 import { Button } from "@/components/ui/button"
 import { TAX } from "@/constants/tax"
 import type { Tax } from "@/features/taxes/dto/schema"
 import { useModalController } from "@/hooks/use-modal-controller"
+import { cn } from "@/lib/utils"
 
+import { useIsMobile } from "../hooks/use-is-mobile"
 import { useTaxesSelectionActions } from "../hooks/use-taxes-selection-actions"
 import { useTaxRowActions } from "../hooks/use-tax-row-actions"
 import { useTaxesTable } from "../hooks/use-taxes-table"
 import type { ResourceAbilities } from "../types/charges"
 import { ChargeSimulator } from "./charge-simulator"
+import { ChargeFab } from "./mobile/charge-fab"
+import { TaxesMobileList } from "./mobile/taxes-mobile-list"
 import { TaxFormModal } from "./modal/tax-form-modal"
 import { RemoveTaxesAction } from "./selection-actions/remove-taxes-action"
 import { createTaxColumns } from "./table/tax-columns"
@@ -31,7 +36,8 @@ const getTaxLabel = (tax: Tax) => tax.name
 // Un clic sur une ligne la choisit pour le simulateur (la première, tant qu'aucune ne l'est) ; son
 // menu « ⋮ » modifie ou supprime. Cocher des lignes ouvre la barre d'actions groupées ; les cases
 // n'apparaissent que si « Supprimer » est permis. Dès `lg` le simulateur se pose à droite et suit le
-// défilement ; en dessous, il passe sous le tableau.
+// défilement ; en dessous, il passe sous le tableau. Sous `sm`, des cartes remplacent le tableau
+// (`TaxesMobileList`) et « Ajouter une taxe » devient un bouton flottant.
 export function TaxesSection({
   abilities,
   tabs,
@@ -44,6 +50,7 @@ export function TaxesSection({
   const actions = useTaxesSelectionActions({ onDeleted: list.clearSelection })
   const rowActions = useTaxRowActions()
   const modal = useModalController()
+  const isMobile = useIsMobile()
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
   const columns = useMemo(
@@ -61,51 +68,62 @@ export function TaxesSection({
     modal.open({
       components: <TaxFormModal />,
       size: "lg",
-      contentClassName: "sm:max-w-[560px]",
+      contentClassName: cn("sm:max-w-[560px]", MOBILE_SHEET_CLASS),
       disablePointerDismissal: true,
     })
 
   return (
     <>
-      <Reveal className="flex flex-col gap-5">
+      <Reveal className="flex flex-col gap-5 max-sm:pb-20">
         <RevealItem className="flex flex-col gap-6 lg:flex-row lg:items-start">
           <div className="min-w-0 flex-1">
-            <DataTable
-              label={TAX.table.label}
-              columns={columns}
-              data={list.taxes}
-              controls={list.controls}
-              total={list.total}
-              pageCount={list.pageCount}
-              isLoading={list.isPending}
-              isRefetching={list.isRefetching}
-              isError={list.isError}
-              onRetry={() => list.refetch()}
-              empty={
-                <TaxesEmpty
-                  isFiltered={list.isFiltered}
-                  onReset={list.resetFilters}
-                />
-              }
-              leading={tabs}
-              search={TAX.search}
-              toolbar={
-                abilities.canCreate ? (
-                  <Button
-                    type="button"
-                    onClick={openCreate}
-                    className="h-[38px] gap-2 rounded-[10px] px-4 text-[13.5px] font-semibold max-sm:col-span-2 max-sm:w-full"
-                  >
-                    <PlusIcon className="size-4" />
-                    {TAX.button.create}
-                  </Button>
-                ) : null
-              }
-              selectable={abilities.canDelete}
-              getRowLabel={getTaxLabel}
-              onRowClick={(tax) => setSelectedId(tax.id)}
-              activeRowId={active?.id}
-            />
+            {isMobile ? (
+              <TaxesMobileList
+                list={list}
+                abilities={abilities}
+                rowActions={rowActions}
+                tabs={tabs}
+                activeId={active?.id}
+                onSelect={(tax) => setSelectedId(tax.id)}
+              />
+            ) : (
+              <DataTable
+                label={TAX.table.label}
+                columns={columns}
+                data={list.taxes}
+                controls={list.controls}
+                total={list.total}
+                pageCount={list.pageCount}
+                isLoading={list.isPending}
+                isRefetching={list.isRefetching}
+                isError={list.isError}
+                onRetry={() => list.refetch()}
+                empty={
+                  <TaxesEmpty
+                    isFiltered={list.isFiltered}
+                    onReset={list.resetFilters}
+                  />
+                }
+                leading={tabs}
+                search={TAX.search}
+                toolbar={
+                  abilities.canCreate ? (
+                    <Button
+                      type="button"
+                      onClick={openCreate}
+                      className="h-[38px] gap-2 rounded-[10px] px-4 text-[13.5px] font-semibold max-sm:col-span-2 max-sm:w-full"
+                    >
+                      <PlusIcon className="size-4" />
+                      {TAX.button.create}
+                    </Button>
+                  ) : null
+                }
+                selectable={abilities.canDelete}
+                getRowLabel={getTaxLabel}
+                onRowClick={(tax) => setSelectedId(tax.id)}
+                activeRowId={active?.id}
+              />
+            )}
           </div>
           <ChargeSimulator
             kind="tax"
@@ -124,7 +142,11 @@ export function TaxesSection({
         </RevealItem>
       </Reveal>
 
-      {abilities.canDelete ? (
+      {isMobile && abilities.canCreate ? (
+        <ChargeFab label={TAX.button.create} onClick={openCreate} />
+      ) : null}
+
+      {abilities.canDelete && !isMobile ? (
         <SelectionActionBar
           selectedCount={list.selected.length}
           onClear={list.clearSelection}

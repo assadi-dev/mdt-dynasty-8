@@ -19,10 +19,13 @@ const ITEMS = [
 export function OperatorFilter({
   value,
   onValueChange,
+  compact = false,
 }: {
   // `null` : toutes les marges.
   value: TransactionOperator | null
   onValueChange: (value: TransactionOperator | null) => void
+  // Vue mobile : à côté de la recherche, 44 px de haut, sans prendre toute la largeur.
+  compact?: boolean
 }) {
   return (
     <MenuSelect
@@ -33,7 +36,11 @@ export function OperatorFilter({
       onValueChange={(next) =>
         onValueChange(next === ALL ? null : (next as TransactionOperator))
       }
-      className="w-full max-sm:col-span-2 sm:w-auto"
+      className={
+        compact
+          ? "w-auto data-[size=default]:h-11 data-[size=default]:rounded-xl"
+          : "w-full max-sm:col-span-2 sm:w-auto"
+      }
     />
   )
 }

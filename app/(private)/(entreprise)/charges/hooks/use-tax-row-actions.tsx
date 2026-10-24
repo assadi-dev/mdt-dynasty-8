@@ -3,7 +3,9 @@
 import { useMemo } from "react"
 
 import type { Tax } from "@/features/taxes/dto/schema"
+import { MOBILE_SHEET_CLASS } from "@/components/shared/Modals/mobile-sheet"
 import { useModalController } from "@/hooks/use-modal-controller"
+import { cn } from "@/lib/utils"
 
 import { TaxFormModal } from "../components/modal/tax-form-modal"
 import { useDeleteTaxesModal } from "./use-delete-taxes-modal"
@@ -22,7 +24,7 @@ export function useTaxRowActions() {
         open({
           components: <TaxFormModal tax={tax} />,
           size: "lg",
-          contentClassName: "sm:max-w-[560px]",
+          contentClassName: cn("sm:max-w-[560px]", MOBILE_SHEET_CLASS),
           disablePointerDismissal: true,
         }),
       remove: (tax: Tax) => requestDelete([tax]),

@@ -18,6 +18,8 @@ export const MARGIN = {
     increase: "Augmentation",
     decrease: "Réduction",
   },
+  // « 6 marges », « 1 marge » : le compteur de la vue mobile.
+  count: { one: "marge", many: "marges" },
   search: {
     label: "Rechercher une marge",
     placeholder: "Nom d'une marge…",

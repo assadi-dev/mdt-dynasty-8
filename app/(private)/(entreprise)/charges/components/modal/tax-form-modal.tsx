@@ -4,6 +4,7 @@ import { ReceiptIcon } from "lucide-react"
 
 import { CustomFormModalContent } from "@/components/shared/Modals/custom-form-modal-content"
 import { IconModalHeader } from "@/components/shared/Modals/icon-modal-header"
+import { SheetGrabber } from "@/components/shared/Modals/mobile-sheet"
 import { TAX } from "@/constants/tax"
 import type { Tax } from "@/features/taxes/dto/schema"
 import { useModalController } from "@/hooks/use-modal-controller"
@@ -18,18 +19,21 @@ export function TaxFormModal({ tax }: { tax?: Tax }) {
   const { close } = useModalController()
 
   return (
-    <CustomFormModalContent
-      header={
-        <IconModalHeader
-          icon={ReceiptIcon}
-          title={tax ? TAX.form.editTitle : TAX.form.createTitle}
-          description={
-            tax ? TAX.form.editDescription : TAX.form.createDescription
-          }
-        />
-      }
-    >
-      <TaxForm tax={tax} onSuccess={close} />
-    </CustomFormModalContent>
+    <>
+      <SheetGrabber />
+      <CustomFormModalContent
+        header={
+          <IconModalHeader
+            icon={ReceiptIcon}
+            title={tax ? TAX.form.editTitle : TAX.form.createTitle}
+            description={
+              tax ? TAX.form.editDescription : TAX.form.createDescription
+            }
+          />
+        }
+      >
+        <TaxForm tax={tax} onSuccess={close} />
+      </CustomFormModalContent>
+    </>
   )
 }

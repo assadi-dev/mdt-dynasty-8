@@ -18,10 +18,12 @@ import {
 import { useModalLock } from "@/hooks/use-modal-lock"
 import { cn } from "@/lib/utils"
 
+import { useIsMobile } from "../../hooks/use-is-mobile"
 import { useMarginForm } from "../../hooks/use-margin-form"
 import { OPERATOR_SIGN } from "../../services/charges.utils"
 import { AdjustmentPreview } from "../adjustment-preview"
 import { OPERATOR_TONES } from "../charge-tone"
+import { OperatorSegmentedField } from "./operator-segmented-field"
 import { PercentField } from "./percent-field"
 
 const CHOICE_CARD =
@@ -56,6 +58,9 @@ export function MarginForm({
 }) {
   const { form, onSubmit, isPending } = useMarginForm({ margin, onSuccess })
   useModalLock(isPending)
+  // Sous `sm` (feuille du bas), le sens se choisit par un contrôle segmenté plutôt que par deux grandes
+  // cartes.
+  const isMobile = useIsMobile()
   const { isDirty } = form.formState
   // Une modification sans changement n'a rien à enregistrer.
   const isSubmitDisabled = isPending || (margin !== undefined && !isDirty)
@@ -81,21 +86,30 @@ export function MarginForm({
         </RevealItem>
 
         <RevealItem>
-          <ChoiceCardsField
-            control={form.control}
-            name="operator"
-            label={MARGIN.form.operator}
-            columns={2}
-            options={OPERATOR_OPTIONS}
-            required
-            labelClassName={LUX_FIELD.labelClassName}
-            errorClassName={LUX_FIELD.errorClassName}
-            cardClassName={CHOICE_CARD}
-            titleClassName="text-lux-cream"
-            descriptionClassName="text-lux-text-dim"
-            indicatorClassName="border-lux-cream/30 group-has-[[data-checked]]/card:border-lux-gold"
-            indicatorDotClassName="bg-lux-gold group-has-[[data-checked]]/card:scale-100"
-          />
+          {isMobile ? (
+            <OperatorSegmentedField
+              control={form.control}
+              name="operator"
+              label={MARGIN.form.operator}
+              required
+            />
+          ) : (
+            <ChoiceCardsField
+              control={form.control}
+              name="operator"
+              label={MARGIN.form.operator}
+              columns={2}
+              options={OPERATOR_OPTIONS}
+              required
+              labelClassName={LUX_FIELD.labelClassName}
+              errorClassName={LUX_FIELD.errorClassName}
+              cardClassName={CHOICE_CARD}
+              titleClassName="text-lux-cream"
+              descriptionClassName="text-lux-text-dim"
+              indicatorClassName="border-lux-cream/30 group-has-[[data-checked]]/card:border-lux-gold"
+              indicatorDotClassName="bg-lux-gold group-has-[[data-checked]]/card:scale-100"
+            />
+          )}
         </RevealItem>
 
         <RevealItem>

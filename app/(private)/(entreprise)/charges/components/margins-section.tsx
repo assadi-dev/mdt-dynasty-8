@@ -5,17 +5,22 @@ import { useMemo, useState } from "react"
 
 import { DataTable } from "@/components/shared/DataTable/data-table"
 import { Reveal, RevealItem } from "@/components/shared/Motion/reveal"
+import { MOBILE_SHEET_CLASS } from "@/components/shared/Modals/mobile-sheet"
 import { SelectionActionBar } from "@/components/shared/selection-action-bar/selection-action-bar"
 import { Button } from "@/components/ui/button"
 import { MARGIN } from "@/constants/margin"
 import type { TransactionType } from "@/features/transaction-types/dto/schema"
 import { useModalController } from "@/hooks/use-modal-controller"
+import { cn } from "@/lib/utils"
 
+import { useIsMobile } from "../hooks/use-is-mobile"
 import { useMarginRowActions } from "../hooks/use-margin-row-actions"
 import { useMarginsSelectionActions } from "../hooks/use-margins-selection-actions"
 import { useMarginsTable } from "../hooks/use-margins-table"
 import type { ResourceAbilities } from "../types/charges"
 import { ChargeSimulator } from "./charge-simulator"
+import { ChargeFab } from "./mobile/charge-fab"
+import { MarginsMobileList } from "./mobile/margins-mobile-list"
 import { MarginFormModal } from "./modal/margin-form-modal"
 import { RemoveMarginsAction } from "./selection-actions/remove-margins-action"
 import { createMarginColumns } from "./table/margin-columns"
@@ -32,7 +37,8 @@ const getMarginLabel = (margin: TransactionType) => margin.name
 // d'ajout. Un clic sur une ligne la choisit pour le simulateur (la première, tant qu'aucune ne l'est) ;
 // son menu « ⋮ » modifie ou supprime. Cocher des lignes ouvre la barre d'actions groupées ; les cases
 // n'apparaissent que si « Supprimer » est permis. Dès `lg` le simulateur se pose à droite et suit le
-// défilement ; en dessous, il passe sous le tableau.
+// défilement ; en dessous, il passe sous le tableau. Sous `sm`, des cartes remplacent le tableau
+// (`MarginsMobileList`, maquette `ONIoK`) et « Ajouter une marge » devient un bouton flottant.
 export function MarginsSection({
   abilities,
   tabs,
@@ -45,6 +51,7 @@ export function MarginsSection({
   const actions = useMarginsSelectionActions({ onDeleted: list.clearSelection })
   const rowActions = useMarginRowActions()
   const modal = useModalController()
+  const isMobile = useIsMobile()
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
   const columns = useMemo(
@@ -62,57 +69,68 @@ export function MarginsSection({
     modal.open({
       components: <MarginFormModal />,
       size: "lg",
-      contentClassName: "sm:max-w-[560px]",
+      contentClassName: cn("sm:max-w-[560px]", MOBILE_SHEET_CLASS),
       disablePointerDismissal: true,
     })
 
   return (
     <>
-      <Reveal className="flex flex-col gap-5">
+      <Reveal className="flex flex-col gap-5 max-sm:pb-20">
         <RevealItem className="flex flex-col gap-6 lg:flex-row lg:items-start">
           <div className="min-w-0 flex-1">
-            <DataTable
-              label={MARGIN.table.label}
-              columns={columns}
-              data={list.margins}
-              controls={list.controls}
-              total={list.total}
-              pageCount={list.pageCount}
-              isLoading={list.isPending}
-              isRefetching={list.isRefetching}
-              isError={list.isError}
-              onRetry={() => list.refetch()}
-              empty={
-                <MarginsEmpty
-                  isFiltered={list.isFiltered}
-                  onReset={list.resetFilters}
-                />
-              }
-              leading={tabs}
-              search={MARGIN.search}
-              filters={
-                <OperatorFilter
-                  value={list.operator}
-                  onValueChange={list.setOperator}
-                />
-              }
-              toolbar={
-                abilities.canCreate ? (
-                  <Button
-                    type="button"
-                    onClick={openCreate}
-                    className="h-[38px] gap-2 rounded-[10px] px-4 text-[13.5px] font-semibold max-sm:col-span-2 max-sm:w-full"
-                  >
-                    <PlusIcon className="size-4" />
-                    {MARGIN.button.create}
-                  </Button>
-                ) : null
-              }
-              selectable={abilities.canDelete}
-              getRowLabel={getMarginLabel}
-              onRowClick={(margin) => setSelectedId(margin.id)}
-              activeRowId={active?.id}
-            />
+            {isMobile ? (
+              <MarginsMobileList
+                list={list}
+                abilities={abilities}
+                rowActions={rowActions}
+                tabs={tabs}
+                activeId={active?.id}
+                onSelect={(margin) => setSelectedId(margin.id)}
+              />
+            ) : (
+              <DataTable
+                label={MARGIN.table.label}
+                columns={columns}
+                data={list.margins}
+                controls={list.controls}
+                total={list.total}
+                pageCount={list.pageCount}
+                isLoading={list.isPending}
+                isRefetching={list.isRefetching}
+                isError={list.isError}
+                onRetry={() => list.refetch()}
+                empty={
+                  <MarginsEmpty
+                    isFiltered={list.isFiltered}
+                    onReset={list.resetFilters}
+                  />
+                }
+                leading={tabs}
+                search={MARGIN.search}
+                filters={
+                  <OperatorFilter
+                    value={list.operator}
+                    onValueChange={list.setOperator}
+                  />
+                }
+                toolbar={
+                  abilities.canCreate ? (
+                    <Button
+                      type="button"
+                      onClick={openCreate}
+                      className="h-[38px] gap-2 rounded-[10px] px-4 text-[13.5px] font-semibold max-sm:col-span-2 max-sm:w-full"
+                    >
+                      <PlusIcon className="size-4" />
+                      {MARGIN.button.create}
+                    </Button>
+                  ) : null
+                }
+                selectable={abilities.canDelete}
+                getRowLabel={getMarginLabel}
+                onRowClick={(margin) => setSelectedId(margin.id)}
+                activeRowId={active?.id}
+              />
+            )}
           </div>
           <ChargeSimulator
             kind="margin"
@@ -122,7 +140,11 @@ export function MarginsSection({
         </RevealItem>
       </Reveal>
 
-      {abilities.canDelete ? (
+      {isMobile && abilities.canCreate ? (
+        <ChargeFab label={MARGIN.button.create} onClick={openCreate} />
+      ) : null}
+
+      {abilities.canDelete && !isMobile ? (
         <SelectionActionBar
           selectedCount={list.selected.length}
           onClear={list.clearSelection}

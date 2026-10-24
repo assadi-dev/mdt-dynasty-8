@@ -4,6 +4,7 @@ import { PercentIcon } from "lucide-react"
 
 import { CustomFormModalContent } from "@/components/shared/Modals/custom-form-modal-content"
 import { IconModalHeader } from "@/components/shared/Modals/icon-modal-header"
+import { SheetGrabber } from "@/components/shared/Modals/mobile-sheet"
 import { MARGIN } from "@/constants/margin"
 import type { TransactionType } from "@/features/transaction-types/dto/schema"
 import { useModalController } from "@/hooks/use-modal-controller"
@@ -18,18 +19,23 @@ export function MarginFormModal({ margin }: { margin?: TransactionType }) {
   const { close } = useModalController()
 
   return (
-    <CustomFormModalContent
-      header={
-        <IconModalHeader
-          icon={PercentIcon}
-          title={margin ? MARGIN.form.editTitle : MARGIN.form.createTitle}
-          description={
-            margin ? MARGIN.form.editDescription : MARGIN.form.createDescription
-          }
-        />
-      }
-    >
-      <MarginForm margin={margin} onSuccess={close} />
-    </CustomFormModalContent>
+    <>
+      <SheetGrabber />
+      <CustomFormModalContent
+        header={
+          <IconModalHeader
+            icon={PercentIcon}
+            title={margin ? MARGIN.form.editTitle : MARGIN.form.createTitle}
+            description={
+              margin
+                ? MARGIN.form.editDescription
+                : MARGIN.form.createDescription
+            }
+          />
+        }
+      >
+        <MarginForm margin={margin} onSuccess={close} />
+      </CustomFormModalContent>
+    </>
   )
 }

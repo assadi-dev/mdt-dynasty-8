@@ -3,7 +3,9 @@
 import { useMemo } from "react"
 
 import type { TransactionType } from "@/features/transaction-types/dto/schema"
+import { MOBILE_SHEET_CLASS } from "@/components/shared/Modals/mobile-sheet"
 import { useModalController } from "@/hooks/use-modal-controller"
+import { cn } from "@/lib/utils"
 
 import { MarginFormModal } from "../components/modal/margin-form-modal"
 import { useDeleteMarginsModal } from "./use-delete-margins-modal"
@@ -22,7 +24,7 @@ export function useMarginRowActions() {
         open({
           components: <MarginFormModal margin={margin} />,
           size: "lg",
-          contentClassName: "sm:max-w-[560px]",
+          contentClassName: cn("sm:max-w-[560px]", MOBILE_SHEET_CLASS),
           disablePointerDismissal: true,
         }),
       remove: (margin: TransactionType) => requestDelete([margin]),

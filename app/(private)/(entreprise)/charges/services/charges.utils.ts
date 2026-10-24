@@ -47,3 +47,9 @@ export const toDeleteTitle = (
 // fois pour dix marges.
 export const toFailureReasons = (fail: { reason: string }[]) =>
   [...new Set(fail.map(({ reason }) => reason))].join(" ")
+
+// « 6 marges », « 1 marge », « 0 marge » : le nombre et le mot, au singulier jusqu'à un élément.
+export const toCountLabel = (
+  total: number,
+  words: { one: string; many: string }
+) => `${total} ${total > 1 ? words.many : words.one}`
