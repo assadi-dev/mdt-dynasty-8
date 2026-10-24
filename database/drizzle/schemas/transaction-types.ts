@@ -10,8 +10,10 @@ import {
 import { timestamps } from "../utils/timestamps"
 
 // Le sens dans lequel un type de transaction applique son pourcentage au prix :
-//  - `increase` (augmentation) : prix × (1 + value / 100) ;
-//  - `decrease` (réduction)     : prix × (1 − value / 100).
+//  - `increase` (augmentation) : on ajoute `value` % du prix de base ;
+//  - `decrease` (réduction)     : on retire `value` % du prix de base.
+// Formule : `base + sign * ((base * value) / 100)`, `sign` valant 1 pour `increase` et -1 pour `decrease`
+// (cf. `decisions/types-de-transaction.md`).
 export const transactionOperator = pgEnum("transaction_operator", [
   "increase",
   "decrease",

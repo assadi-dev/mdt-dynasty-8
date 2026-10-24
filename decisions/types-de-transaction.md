@@ -13,9 +13,20 @@ Table, service, routes API et seed en place (pas encore de page ni de hooks) · 
   Avant le 24/10/2026, `value` était un décimal (`double precision`, négatif permis) qui valait coefficient : `0.8` voulait dire
   « 80 % du prix », soit une réduction de 20 %, d'où `20` + `decrease` aujourd'hui.
 - **`operator`** (enum Postgres `transaction_operator`) : **`increase`** (augmentation) ou **`decrease`** (réduction), **obligatoire**
-  à la création, modifiable seul. Il dit quelle formule le pourcentage applique au prix :
-  `increase` → prix × (1 + `value` / 100) ; `decrease` → prix × (1 − `value` / 100). Le défaut `increase` posé en base ne sert qu'à
-  remplir les lignes qui existaient avant la colonne : l'API exige un choix explicite.
+  à la création, modifiable seul. Il dit dans quel sens le pourcentage s'applique au prix (formule ci-dessous). Le défaut `increase`
+  posé en base ne sert qu'à remplir les lignes qui existaient avant la colonne : l'API exige un choix explicite.
+- **Formule retenue (24/10/2026)** : l'ajustement est le pourcentage du prix de base (règle de trois), ajouté pour une augmentation,
+  retiré pour une réduction. Un seul calcul pour les deux cas, par un signe :
+
+  ```ts
+  const sign = operator === "increase" ? 1 : -1
+  const total = base + sign * ((base * value) / 100)
+  ```
+
+  Exemples, pour une location de base à 400 $ avec `value` = 20 : `increase` → 400 + 80 = **480** ; `decrease` → 400 − 80 = **320**. On
+  **multiplie avant de diviser** (`(base * value) / 100`, pas `(value / 100) * base`) pour limiter les écarts des nombres à virgule
+  flottante. Pas de prix négatif possible : `value` est borné à 0–100, donc une réduction de 100 % donne 0 au pire.
+
 - **Une feature** `transaction-types/`, une ressource RBAC `transaction-type`
   (`read | create | update | delete`, ajoutées au catalogue). Structure de
   `convention-code-metier.md`, en miroir de `property-types/`
@@ -62,6 +73,9 @@ Table, service, routes API et seed en place (pas encore de page ni de hooks) · 
 
 ## Points ouverts
 
+- **Arrondi du total** : les prix des biens sont des entiers en dollars (`rentalPrice` et `salePrice` sont des `integer`), donc le total
+  devra l'être aussi. `Math.round` est proposé ; à confirmer quand la fonction de calcul sera écrite (elle n'existe pas encore : à
+  ajouter dans `features/transaction-types/`, pure et testée, avant la page Locations - Ventes).
 - **Valeurs de LS et de Las Venturas** (quatre types, à `0` en attendant) : à fournir, puis à consigner ici.
 - **Base déjà remplie** : la migration `0016` convertit `value` en entier **en arrondissant** (`0.8` devient `1`) ; les lignes existantes
   reçoivent `increase`, ce qui est juste sauf pour les deux types de Blaine County, à passer à `20` + `decrease` (fait sur la base de dev le 24/10/2026).

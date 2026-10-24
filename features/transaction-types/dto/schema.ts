@@ -9,8 +9,8 @@ import {
 export const TRANSACTION_TYPE_NAME_MAX_LENGTH = 60
 // Le pourcentage d'un type : un entier de 0 à 100.
 export const TRANSACTION_TYPE_VALUE_MAX = 100
-// Augmentation ou réduction : la formule que le type applique au prix (prix × (1 + value / 100) pour
-// `increase`, prix × (1 − value / 100) pour `decrease`).
+// Augmentation ou réduction : le sens dans lequel le pourcentage s'applique au prix. Formule retenue :
+// `base + sign * ((base * value) / 100)`, `sign` valant 1 pour `increase` et -1 pour `decrease`.
 export const TRANSACTION_OPERATORS = ["increase", "decrease"] as const
 export type TransactionOperator = (typeof TRANSACTION_OPERATORS)[number]
 export const TRANSACTION_TYPE_SEARCH_MAX_LENGTH = 100
