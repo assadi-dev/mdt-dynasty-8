@@ -76,6 +76,9 @@ type DataTableProps<TData extends { id: string }> = {
   // La ligne dont la page affiche le détail à côté (un panneau) : fond et contour or. Distincte de
   // la sélection (cases à cocher).
   activeRowId?: string | null
+  // Ce qui précède la recherche, tout à gauche de la barre (les onglets de la page Charges) ; en vue
+  // mobile, cela passe au-dessus d'elle.
+  leading?: React.ReactNode
   // Filtres de la page (`DataTableMultiSelectFilter`, `MenuSelect`), juste à gauche de « Colonnes ».
   filters?: React.ReactNode
   // Contrôles propres à la page, tout à droite de la barre, après « Colonnes » (« Ajouter »).
@@ -155,6 +158,7 @@ export function DataTable<TData extends { id: string }>({
   getRowLabel,
   onRowClick,
   activeRowId,
+  leading,
   filters,
   toolbar,
   rowClassName,
@@ -203,19 +207,26 @@ export function DataTable<TData extends { id: string }>({
       }
     : undefined
 
+  const searchField = search ? (
+    <SearchField
+      value={controls.search}
+      onChange={controls.onSearchChange}
+      label={search.label}
+      placeholder={search.placeholder}
+      className={search.className ?? "sm:w-[290px]"}
+    />
+  ) : null
+
   return (
     <div className={cn("flex flex-col gap-4", className)}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        {search ? (
-          <SearchField
-            value={controls.search}
-            onChange={controls.onSearchChange}
-            label={search.label}
-            placeholder={search.placeholder}
-            className={search.className ?? "sm:w-[290px]"}
-          />
+        {leading ? (
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            {leading}
+            {searchField}
+          </div>
         ) : (
-          <span />
+          (searchField ?? <span />)
         )}
         {/* Vue mobile : une grille à 2 colonnes, chaque contrôle remplit sa cellule (un filtre ou un
             bouton de la page qui veut toute la largeur prend `max-sm:col-span-2`). Dès `sm` : une
