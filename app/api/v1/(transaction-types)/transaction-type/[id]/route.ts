@@ -17,7 +17,7 @@ export async function GET(
   }
 }
 
-// PATCH /api/v1/transaction-type/[id]  { name?, value? }
+// PATCH /api/v1/transaction-type/[id]  { name?, value?, operator? }
 // Modification partielle : l'id est dans l'URL, le corps ne porte que les champs modifiés.
 // 409 si un autre type porte déjà le nouveau nom.
 export async function PATCH(
