@@ -185,6 +185,21 @@ describe("collections", () => {
     expect(page).toMatchObject({ total: 41, page: 2, pageCount: 3 })
   })
 
+  test("transmet le filtre par sens au repository", async () => {
+    read.findPage.mockResolvedValue({ rows: [], total: 0, totalPage: 0 })
+    await TransactionTypesServicesImpl.collections({ operator: "decrease" })
+    expect(read.findPage).toHaveBeenCalledWith(
+      expect.objectContaining({ operator: "decrease" })
+    )
+  })
+
+  test("ValidationError sur un sens inconnu : aucune lecture", async () => {
+    await expect(
+      TransactionTypesServicesImpl.collections({ operator: "plus" } as never)
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(read.findPage).not.toHaveBeenCalled()
+  })
+
   test("ValidationError sur une colonne de tri inconnue : aucune lecture", async () => {
     await expect(
       TransactionTypesServicesImpl.collections({

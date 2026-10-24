@@ -69,7 +69,13 @@ export const TransactionTypesReadRepositoriesImpl: ITransactionTypesReadReposito
     },
 
     async findPage(query) {
-      const where = and(notDeleted, searchFilter(query.search))
+      const where = and(
+        notDeleted,
+        searchFilter(query.search),
+        query.operator
+          ? eq(transactionTypes.operator, query.operator)
+          : undefined
+      )
       const direction = query.orderDirection === "asc" ? asc : desc
       const [rows, [{ total }]] = await Promise.all([
         db

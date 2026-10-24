@@ -207,6 +207,20 @@ describe("validateList", () => {
     ).toMatchObject({ page: 2, pageSize: 10, orderBy: "value" })
   })
 
+  test("filtre par sens : « increase » ou « decrease », rien d'autre ; absent, tous les types", () => {
+    expect(
+      transactionTypesValidator.validateList({ operator: "decrease" }).data
+    ).toMatchObject({ operator: "decrease" })
+    expect(transactionTypesValidator.validateList({}).data).not.toHaveProperty(
+      "operator"
+    )
+    for (const operator of ["", "reduction", "INCREASE"]) {
+      expect(transactionTypesValidator.validateList({ operator }).success).toBe(
+        false
+      )
+    }
+  })
+
   test("refuse une colonne de tri inconnue ou une taille de page excessive", () => {
     for (const query of [{ orderBy: "position" }, { pageSize: "1000" }]) {
       expect(transactionTypesValidator.validateList(query).success).toBe(false)

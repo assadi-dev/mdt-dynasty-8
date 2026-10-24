@@ -106,9 +106,11 @@ export type UpdateTransactionTypeDto = z.infer<
   typeof updateTransactionTypeSchema
 >
 
-// Recherche : chaque mot doit se retrouver dans le nom.
+// Recherche : chaque mot doit se retrouver dans le nom. Filtre `operator` : les augmentations ou les
+// réductions seulement ; absent, tous les types.
 export const listTransactionTypesSchema = paginationSchema.extend({
   search: z.string().trim().max(TRANSACTION_TYPE_SEARCH_MAX_LENGTH).default(""),
+  operator: z.enum(TRANSACTION_OPERATORS).optional(),
   orderBy: z.enum(TRANSACTION_TYPE_SORT_FIELDS).default(DEFAULT_ORDER_BY),
 })
 
