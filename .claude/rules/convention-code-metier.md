@@ -212,7 +212,7 @@ photo, grade, suspension (table `employee_suspensions`), liste ; routes et page 
 (brique transverse des listes, cf. `decisions/pagination.md`), `clients/` (CRUD complet et suppression
 multiple côté service, pas encore de page), `property-types/` et `property-categories/` (CRUD
 complet, routes API, seed des types ; pas encore de page), `transaction-types/` (idem, avec
-seed), `properties/` (CRUD, liste paginée filtrée, suppression multiple, routes API ; le formulaire
+seed), `taxes/` (idem, sans seed ; pas encore de page), `properties/` (CRUD, liste paginée filtrée, suppression multiple, routes API ; le formulaire
 reste sur le mock) et `property-photos/` (photos d'un bien : ordre (la première est la couverture), retrait, restauration
 sous 30 jours ; routes API) et `storage/` (service S3 transverse : écrire, retirer, signer, vider, supprimer le bucket ; pas de route, pas de ressource RBAC) et `uploads/` (réception des fichiers d'Uppy : `POST /api/v1/upload` les écrit sur le disque, dans `chunk/`, et rend leur clé ; pas encore sur S3). `medias/` (métadonnées des fichiers de la table `medias` : `create`, `getById`, `getByKey`, `delete`, `deleteMany`, `deleteByKey`, `deleteManyByKeys` ; transverse, pas de route). `audit/` n'a pour l'instant que ses
 `mocks/` : ni table ni repositories, `services.ts` appelle le mock. Liste cible, alignée sur les
@@ -231,6 +231,7 @@ pages du back-office et sur les ressources RBAC — à créer au fil des besoins
 | `property-types/` | `property-type` | types de biens (nom, position, visibilité), seedés depuis la V1 |
 | `property-categories/` | `property-category` | catégories de biens (nom) |
 | `transaction-types/` | `transaction-type` | types de transaction (nom, valeur décimale), seedés depuis la V1 |
+| `taxes/` | `tax` | taxes de l'agence (nom, taux entier, description facultative), page « Charges » |
 | `featured-properties/` | `featured-property` | les 5 biens d'exception et leur ordre |
 | `gallery/` | `gallery` | catégories (max 5) × biens (max 10) |
 | `sale-locations/` | `sale-location` | locations et ventes |

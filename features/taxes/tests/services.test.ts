@@ -1,0 +1,379 @@
+// @vitest-environment node
+import { beforeEach, describe, expect, test, vi } from "vitest"
+
+import { Conflict, NotFound } from "@/core/http/http-errors"
+import type { TaxesSqlInfer } from "@/db/schemas"
+import { AccountsServicesImpl } from "@/features/accounts/services"
+import {
+  ForbiddenError,
+  UnauthenticatedError,
+  ValidationError,
+} from "@/lib/errors"
+
+import { TaxesReadRepositoriesImpl } from "../repositories/read"
+import { TaxesWriteRepositoriesImpl } from "../repositories/write"
+import { TaxesServicesImpl } from "../services"
+
+vi.mock("@/features/accounts/services", () => ({
+  AccountsServicesImpl: { requirePermission: vi.fn() },
+}))
+vi.mock("../repositories/read", () => ({
+  TaxesReadRepositoriesImpl: {
+    findById: vi.fn(),
+    findByName: vi.fn(),
+    findPage: vi.fn(),
+  },
+}))
+vi.mock("../repositories/write", () => ({
+  TaxesWriteRepositoriesImpl: {
+    create: vi.fn(),
+    update: vi.fn(),
+    delete: vi.fn(),
+    deleteMany: vi.fn(),
+  },
+}))
+
+const accounts = vi.mocked(AccountsServicesImpl)
+const read = vi.mocked(TaxesReadRepositoriesImpl)
+const write = vi.mocked(TaxesWriteRepositoriesImpl)
+
+const row: TaxesSqlInfer = {
+  id: "tax-id",
+  name: "Taxe de vente",
+  value: 7,
+  description: "Sur chaque vente",
+  createdAt: new Date("2026-10-01T10:00:00Z"),
+  updatedAt: new Date("2026-10-02T09:00:00Z"),
+  deletedAt: null,
+}
+
+const tax = {
+  id: "tax-id",
+  name: "Taxe de vente",
+  value: 7,
+  description: "Sur chaque vente",
+  createdAt: row.createdAt,
+  updatedAt: row.updatedAt,
+}
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  accounts.requirePermission.mockResolvedValue({} as never)
+})
+
+// Chaque méthode refuse avant de lire, d'écrire ou même de valider l'entrée.
+describe.each([
+  ["getById", "tax:read", () => TaxesServicesImpl.getById("tax-id")],
+  ["collections", "tax:read", () => TaxesServicesImpl.collections()],
+  [
+    "create",
+    "tax:create",
+    () => TaxesServicesImpl.create({ name: "Taxe de luxe", value: 10 }),
+  ],
+  [
+    "update",
+    "tax:update",
+    () => TaxesServicesImpl.update("tax-id", { value: 2 }),
+  ],
+  ["delete", "tax:delete", () => TaxesServicesImpl.delete("tax-id")],
+  [
+    "deleteMany",
+    "tax:delete",
+    () => TaxesServicesImpl.deleteMany({ ids: ["tax-id"] }),
+  ],
+] as const)("%s : contrôle d'accès", (_name, permission, call) => {
+  test(`exige ${permission}`, async () => {
+    await call().catch(() => undefined)
+    expect(accounts.requirePermission).toHaveBeenCalledWith(permission)
+  })
+
+  test("ForbiddenError sans la permission : ni lecture ni écriture", async () => {
+    accounts.requirePermission.mockRejectedValue(new ForbiddenError(permission))
+    await expect(call()).rejects.toBeInstanceOf(ForbiddenError)
+    for (const method of [...Object.values(read), ...Object.values(write)]) {
+      expect(method).not.toHaveBeenCalled()
+    }
+  })
+
+  test("UnauthenticatedError sans session", async () => {
+    accounts.requirePermission.mockRejectedValue(new UnauthenticatedError())
+    await expect(call()).rejects.toBeInstanceOf(UnauthenticatedError)
+  })
+})
+
+describe("getById", () => {
+  test("renvoie la taxe, description comprise", async () => {
+    read.findById.mockResolvedValue(row)
+    expect(await TaxesServicesImpl.getById("tax-id")).toEqual(tax)
+    expect(read.findById).toHaveBeenCalledWith("tax-id")
+  })
+
+  test("une taxe sans description la renvoie à null", async () => {
+    read.findById.mockResolvedValue({ ...row, description: null })
+    expect((await TaxesServicesImpl.getById("tax-id")).description).toBeNull()
+  })
+
+  test("NotFound si la taxe n'existe pas ou est supprimée", async () => {
+    read.findById.mockResolvedValue(null)
+    await expect(TaxesServicesImpl.getById("nope")).rejects.toBeInstanceOf(
+      NotFound
+    )
+  })
+
+  test("ValidationError sur un identifiant vide : aucune lecture", async () => {
+    await expect(TaxesServicesImpl.getById(" ")).rejects.toBeInstanceOf(
+      ValidationError
+    )
+    expect(read.findById).not.toHaveBeenCalled()
+  })
+})
+
+describe("collections", () => {
+  test("sans argument : première page, défauts transmis au repository", async () => {
+    read.findPage.mockResolvedValue({ rows: [row], total: 1, totalPage: 1 })
+    const page = await TaxesServicesImpl.collections()
+    expect(read.findPage).toHaveBeenCalledWith({
+      page: 1,
+      pageSize: 25,
+      orderDirection: "desc",
+      orderBy: "createdAt",
+      search: "",
+    })
+    expect(page).toEqual({
+      items: [tax],
+      total: 1,
+      page: 1,
+      pageSize: 25,
+      pageCount: 1,
+    })
+  })
+
+  test("transmet la recherche et le tri, et calcule le nombre de pages sur le total", async () => {
+    read.findPage.mockResolvedValue({ rows: [row], total: 41, totalPage: 3 })
+    const page = await TaxesServicesImpl.collections({
+      search: " vente ",
+      orderBy: "value",
+      orderDirection: "asc",
+      page: 2,
+      pageSize: 20,
+    })
+    expect(read.findPage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        search: "vente",
+        orderBy: "value",
+        orderDirection: "asc",
+        page: 2,
+        pageSize: 20,
+      })
+    )
+    expect(page).toMatchObject({ total: 41, page: 2, pageCount: 3 })
+  })
+
+  test("ValidationError sur une colonne de tri inconnue : aucune lecture", async () => {
+    await expect(
+      TaxesServicesImpl.collections({ orderBy: "deletedAt" } as never)
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(read.findPage).not.toHaveBeenCalled()
+  })
+})
+
+describe("create", () => {
+  test("crée la taxe avec son taux entier et sa description, et la renvoie", async () => {
+    read.findByName.mockResolvedValue(null)
+    write.create.mockResolvedValue(row)
+    const created = await TaxesServicesImpl.create({
+      name: " Taxe de vente ",
+      value: 7,
+      description: " Sur chaque vente ",
+    })
+    expect(read.findByName).toHaveBeenCalledWith("Taxe de vente")
+    expect(write.create).toHaveBeenCalledWith({
+      name: "Taxe de vente",
+      value: 7,
+      description: "Sur chaque vente",
+    })
+    expect(created).toEqual(tax)
+  })
+
+  test("sans description : transmise telle quelle, absente", async () => {
+    read.findByName.mockResolvedValue(null)
+    write.create.mockResolvedValue({ ...row, description: null })
+    await TaxesServicesImpl.create({ name: "Taxe de luxe", value: 10 })
+    expect(write.create).toHaveBeenCalledWith({
+      name: "Taxe de luxe",
+      value: 10,
+    })
+  })
+
+  test("une description vide ou faite d'espaces est rangée en null", async () => {
+    read.findByName.mockResolvedValue(null)
+    write.create.mockResolvedValue({ ...row, description: null })
+    for (const description of ["", "   "]) {
+      await TaxesServicesImpl.create({
+        name: "Taxe de luxe",
+        value: 10,
+        description,
+      })
+      expect(write.create).toHaveBeenLastCalledWith({
+        name: "Taxe de luxe",
+        value: 10,
+        description: null,
+      })
+    }
+  })
+
+  test("Conflict si une autre taxe porte déjà ce nom : aucune écriture", async () => {
+    read.findByName.mockResolvedValue(row)
+    await expect(
+      TaxesServicesImpl.create({ name: "taxe de vente", value: 1 })
+    ).rejects.toBeInstanceOf(Conflict)
+    expect(write.create).not.toHaveBeenCalled()
+  })
+
+  test("ValidationError (nom vide, taux absent ou décimal) : ni lecture ni écriture", async () => {
+    await expect(
+      TaxesServicesImpl.create({ name: "", value: 1 })
+    ).rejects.toBeInstanceOf(ValidationError)
+    await expect(
+      TaxesServicesImpl.create({ name: "Taxe" } as never)
+    ).rejects.toBeInstanceOf(ValidationError)
+    await expect(
+      TaxesServicesImpl.create({ name: "Taxe", value: 7.5 })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(read.findByName).not.toHaveBeenCalled()
+    expect(write.create).not.toHaveBeenCalled()
+  })
+})
+
+describe("update", () => {
+  test("ne transmet que les champs envoyés ; le taux seul ne cherche pas de doublon", async () => {
+    write.update.mockResolvedValue({ ...row, value: 5 })
+    const updated = await TaxesServicesImpl.update("tax-id", { value: 5 })
+    expect(write.update).toHaveBeenCalledWith("tax-id", { value: 5 })
+    expect(updated.value).toBe(5)
+    expect(read.findByName).not.toHaveBeenCalled()
+  })
+
+  test("un taux à zéro est bien transmis", async () => {
+    write.update.mockResolvedValue({ ...row, value: 0 })
+    await TaxesServicesImpl.update("tax-id", { value: 0 })
+    expect(write.update).toHaveBeenCalledWith("tax-id", { value: 0 })
+  })
+
+  test("la description seule se modifie, sans chercher de doublon", async () => {
+    write.update.mockResolvedValue({ ...row, description: "Nouvelle" })
+    await TaxesServicesImpl.update("tax-id", { description: " Nouvelle " })
+    expect(write.update).toHaveBeenCalledWith("tax-id", {
+      description: "Nouvelle",
+    })
+    expect(read.findByName).not.toHaveBeenCalled()
+  })
+
+  test("null ou un texte vide efface la description", async () => {
+    write.update.mockResolvedValue({ ...row, description: null })
+    for (const description of [null, "", "  "]) {
+      await TaxesServicesImpl.update("tax-id", { description })
+      expect(write.update).toHaveBeenLastCalledWith("tax-id", {
+        description: null,
+      })
+    }
+  })
+
+  test("garder son propre nom (casse changée) n'est pas un conflit", async () => {
+    read.findByName.mockResolvedValue(row)
+    write.update.mockResolvedValue({ ...row, name: "TAXE DE VENTE" })
+    await TaxesServicesImpl.update("tax-id", { name: "TAXE DE VENTE" })
+    expect(write.update).toHaveBeenCalledWith("tax-id", {
+      name: "TAXE DE VENTE",
+    })
+  })
+
+  test("Conflict si le nouveau nom est celui d'une autre taxe : aucune écriture", async () => {
+    read.findByName.mockResolvedValue({ ...row, id: "other-id" })
+    await expect(
+      TaxesServicesImpl.update("tax-id", { name: "Taxe de luxe" })
+    ).rejects.toBeInstanceOf(Conflict)
+    expect(write.update).not.toHaveBeenCalled()
+  })
+
+  test("NotFound si la taxe n'existe pas ou est supprimée", async () => {
+    write.update.mockResolvedValue(null)
+    await expect(
+      TaxesServicesImpl.update("nope", { value: 2 })
+    ).rejects.toBeInstanceOf(NotFound)
+  })
+
+  test("ValidationError sur une modification vide ou un identifiant vide : aucune écriture", async () => {
+    await expect(TaxesServicesImpl.update("tax-id", {})).rejects.toBeInstanceOf(
+      ValidationError
+    )
+    await expect(
+      TaxesServicesImpl.update(" ", { value: 2 })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(write.update).not.toHaveBeenCalled()
+  })
+})
+
+describe("delete", () => {
+  test("supprime la taxe", async () => {
+    write.delete.mockResolvedValue(true)
+    await expect(TaxesServicesImpl.delete("tax-id")).resolves.toBeUndefined()
+    expect(write.delete).toHaveBeenCalledWith("tax-id")
+  })
+
+  test("NotFound si la taxe n'existe pas ou est déjà supprimée", async () => {
+    write.delete.mockResolvedValue(false)
+    await expect(TaxesServicesImpl.delete("nope")).rejects.toBeInstanceOf(
+      NotFound
+    )
+  })
+
+  test("ValidationError sur un identifiant vide : aucune écriture", async () => {
+    await expect(TaxesServicesImpl.delete("")).rejects.toBeInstanceOf(
+      ValidationError
+    )
+    expect(write.delete).not.toHaveBeenCalled()
+  })
+})
+
+describe("deleteMany", () => {
+  test("résultat taxe par taxe : les supprimées en success, les autres en fail avec leur raison", async () => {
+    write.deleteMany.mockResolvedValue(["a", "b"])
+    expect(
+      await TaxesServicesImpl.deleteMany({ ids: ["a", "inconnu", "b"] })
+    ).toEqual({
+      success: ["a", "b"],
+      fail: [{ id: "inconnu", reason: "Taxe introuvable." }],
+    })
+    expect(write.deleteMany).toHaveBeenCalledWith(["a", "inconnu", "b"])
+  })
+
+  test("les deux listes gardent l'ordre de la demande, quel que soit l'ordre de la base", async () => {
+    write.deleteMany.mockResolvedValue(["c", "a"])
+    const result = await TaxesServicesImpl.deleteMany({
+      ids: ["a", "b", "c", "d"],
+    })
+    expect(result.success).toEqual(["a", "c"])
+    expect(result.fail.map(({ id }) => id)).toEqual(["b", "d"])
+  })
+
+  test("aucune taxe trouvée : tout en fail, sans erreur", async () => {
+    write.deleteMany.mockResolvedValue([])
+    const result = await TaxesServicesImpl.deleteMany({ ids: ["a", "b"] })
+    expect(result.success).toEqual([])
+    expect(result.fail).toHaveLength(2)
+  })
+
+  test("un identifiant en double n'est transmis qu'une fois", async () => {
+    write.deleteMany.mockResolvedValue(["a"])
+    await TaxesServicesImpl.deleteMany({ ids: ["a", "a"] })
+    expect(write.deleteMany).toHaveBeenCalledWith(["a"])
+  })
+
+  test("ValidationError sur une sélection vide : aucune écriture", async () => {
+    await expect(
+      TaxesServicesImpl.deleteMany({ ids: [] })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(write.deleteMany).not.toHaveBeenCalled()
+  })
+})
