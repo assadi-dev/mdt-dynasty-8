@@ -1,12 +1,23 @@
 import { isNull, sql } from "drizzle-orm"
 import {
-  doublePrecision,
+  integer,
+  pgEnum,
   pgTable,
   text,
   uniqueIndex,
 } from "drizzle-orm/pg-core"
 
 import { timestamps } from "../utils/timestamps"
+
+// Le sens dans lequel un type de transaction applique son pourcentage au prix :
+//  - `increase` (augmentation) : on ajoute `value` % du prix de base ;
+//  - `decrease` (réduction)     : on retire `value` % du prix de base.
+// Formule : `base + sign * ((base * value) / 100)`, `sign` valant 1 pour `increase` et -1 pour `decrease`
+// (cf. `decisions/types-de-transaction.md`).
+export const transactionOperator = pgEnum("transaction_operator", [
+  "increase",
+  "decrease",
+])
 
 // Type de transaction (« Location LS », « Ventes Blaine County »…) : le choix proposé quand on
 // enregistre une location ou une vente. Les transactions qui le référenceront restent
@@ -18,10 +29,12 @@ export const transactionTypes = pgTable(
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),
     name: text("name").notNull(),
-    // Valeur numérique du type : décimale et négative permises (« -0.80 »). Double précision :
-    // un nombre JavaScript s'y écrit et s'y relit sans perte (`real`, en simple précision,
-    // rendrait 0.8 en 0.800000011920929).
-    value: doublePrecision("value").notNull(),
+    // Le pourcentage du type, **entier** : 20 pour 20 % (l'ancienne valeur décimale 0.8 était le
+    // coefficient 1 − 0.20). Son sens, augmentation ou réduction, est `operator`.
+    value: integer("value").notNull(),
+    // Augmentation ou réduction. Le défaut ne sert qu'à remplir les lignes qui existaient avant
+    // cette colonne : l'API exige que l'appelant choisisse (`createTransactionTypeSchema`).
+    operator: transactionOperator("operator").notNull().default("increase"),
     ...timestamps,
   },
   // Nom unique parmi les types non supprimés, casse ignorée : un type supprimé libère son nom.

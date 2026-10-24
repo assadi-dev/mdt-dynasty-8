@@ -159,7 +159,7 @@ besoin, jamais de dossier vide.
 - **Agence immobilière** : Biens, Biens d'exception (5 biens mis en avant, ordre fixe),
   Galerie (max 5 catégories × 10 biens ; un bien peut être dans plusieurs catégories),
   Locations - Ventes (tableau avec tri, colonnes masquables, filtres), Clients, Disponibilités.
-- **Gestion de l'entreprise** : Employés, Comptabilité, Fournitures, Fourrière.
+- **Gestion de l'entreprise** : Employés, Charges, Fournitures, Fourrière.
 - **Administration** : Comptes, Rôles & permissions, Journal d'audit.
 - **Mon profil** : infos, sécurité, activités, préférences (thème, déconnexion de tous les
   appareils, suppression de son compte).
@@ -172,14 +172,19 @@ besoin, jamais de dossier vide.
   supprimé ni rétrogradé.
 - **Patron** : rôle seedé par défaut, éditable/supprimable uniquement par l'Admin.
   Le Patron crée et modifie des rôles custom mais n'en supprime jamais.
-- **Employé** : rôle seedé par défaut (grade d'entrée, sous le Patron, consultation seule),
+- **Manageur** : rôle seedé par défaut (rang 2, entre le Patron et l'Employé), mêmes permissions de
+  départ que l'Employé, éditable/supprimable uniquement par l'Admin.
+- **Employé** : rôle seedé par défaut (grade d'entrée, sous le Manageur, consultation seule),
   éditable/supprimable uniquement par l'Admin, attribuable par les rangs supérieurs
   (`DEFAULT_ROLES`, `core/roles.ts`).
 - **Rôles hiérarchisés (rang)** : on ne gère que les rôles/membres de rang inférieur et on
   ne donne que les droits qu'on possède. Le rang trie aussi le trombinoscope.
 - **Permissions = `resource:action`** stockées en base (ex. `sale-location:create`).
   Le **catalogue d'actions est défini dans le code** ; rien n'est créé depuis l'UI.
-  Cocher une action coche automatiquement `:read`.
+  Cocher une action coche automatiquement `:read`. **Contrôle total** : `resource:*` (ex. `link:*`)
+  accorde toutes les actions de la ressource, celles ajoutées plus tard comprises ; il remplace « Tout
+  cocher » dans l'éditeur de rôle, se range seul en base et se déplie à la lecture (`role:*` est refusé :
+  il emporterait `role:delete`).
 - **Pas de scope de propriété** : une action autorisée s'applique à toutes les données.
   Exception : les stats — chacun voit les siennes sauf `dashboard:read-team-stats`.
 - Clés validées : `account:read|create|delete|block|reset-password|assign-role`,
@@ -313,5 +318,5 @@ via URL signée ou publique selon que le bien est publié.
 - Pas encore implémentés : journal d'audit, règle « dernier Admin » (à poser avec les
   actions supprimer / changer de rôle), création / blocage / reset de compte côté service.
 - Points ouverts : comptes en attente de validation (`account:validate` ?), actions de
-  Comptabilité / Fournitures / Fourrière. (Ordre Nom/Prénom : tranché le 22/10/2026, voir
+  Charges / Fournitures / Fourrière. (Ordre Nom/Prénom : tranché le 22/10/2026, voir
   `convention-code.md` règle 20.)

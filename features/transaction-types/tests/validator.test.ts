@@ -4,20 +4,38 @@ import { describe, expect, test } from "vitest"
 import { transactionTypesValidator } from "../dto/validator"
 
 describe("validateCreate", () => {
-  test("accepte un nom et une valeur, et retire les espaces autour du nom", () => {
+  test("accepte un nom, un pourcentage entier et un opérateur, et retire les espaces autour du nom", () => {
     const result = transactionTypesValidator.validateCreate({
       name: "  Location LS ",
-      value: 0.25,
+      value: 20,
+      operator: "decrease",
     })
     expect(result.success).toBe(true)
-    expect(result.data).toEqual({ name: "Location LS", value: 0.25 })
+    expect(result.data).toEqual({
+      name: "Location LS",
+      value: 20,
+      operator: "decrease",
+    })
   })
 
-  test("accepte une valeur décimale négative (-0.80), entière ou nulle", () => {
-    for (const value of [-0.8, -1, 0, 12, 1.5, 0.125]) {
+  test("accepte les deux opérateurs", () => {
+    for (const operator of ["increase", "decrease"]) {
+      const result = transactionTypesValidator.validateCreate({
+        name: "Ventes LS",
+        value: 10,
+        operator,
+      })
+      expect(result.success).toBe(true)
+      expect(result.data?.operator).toBe(operator)
+    }
+  })
+
+  test("accepte les bornes : 0 et 100", () => {
+    for (const value of [0, 1, 20, 99, 100]) {
       const result = transactionTypesValidator.validateCreate({
         name: "Ventes LS",
         value,
+        operator: "increase",
       })
       expect(result.success).toBe(true)
       expect(result.data?.value).toBe(value)
@@ -27,12 +45,19 @@ describe("validateCreate", () => {
   test("le nom est obligatoire", () => {
     for (const name of ["", "   ", undefined]) {
       expect(
-        transactionTypesValidator.validateCreate({ name, value: 1 }).success
+        transactionTypesValidator.validateCreate({
+          name,
+          value: 1,
+          operator: "increase",
+        }).success
       ).toBe(false)
     }
     expect(
-      transactionTypesValidator.validateCreate({ name: " ", value: 1 }).error
-        ?.issues[0].message
+      transactionTypesValidator.validateCreate({
+        name: " ",
+        value: 1,
+        operator: "increase",
+      }).error?.issues[0].message
     ).toBe("Saisissez le nom du type.")
   })
 
@@ -41,44 +66,89 @@ describe("validateCreate", () => {
       transactionTypesValidator.validateCreate({
         name: "a".repeat(61),
         value: 1,
+        operator: "increase",
       }).success
     ).toBe(false)
     expect(
       transactionTypesValidator.validateCreate({
         name: "a".repeat(60),
         value: 1,
+        operator: "increase",
       }).success
     ).toBe(true)
   })
 
-  test("la valeur est obligatoire et doit être un nombre fini", () => {
+  test("la valeur est obligatoire : un nombre entier, positif ou nul, de 100 au plus", () => {
     for (const value of [
       undefined,
       null,
-      "0.5",
+      "20",
       "",
       NaN,
       Infinity,
       -Infinity,
+      0.8,
+      12.5,
+      -1,
+      -20,
+      101,
     ]) {
       const result = transactionTypesValidator.validateCreate({
         name: "Ventes LS",
         value,
+        operator: "decrease",
+      })
+      expect(result.success).toBe(false)
+    }
+  })
+
+  test("les messages de la valeur disent ce qui ne va pas", () => {
+    const message = (value: unknown) =>
+      transactionTypesValidator.validateCreate({
+        name: "Ventes LS",
+        value,
+        operator: "decrease",
+      }).error?.issues[0].message
+    expect(message(undefined)).toBe("Saisissez un pourcentage.")
+    expect(message(0.8)).toBe("Saisissez un pourcentage entier (20 pour 20 %).")
+    expect(message(-5)).toBe("Le pourcentage ne peut pas être négatif.")
+    expect(message(150)).toBe("Le pourcentage ne dépasse pas 100.")
+  })
+
+  test("l'opérateur est obligatoire : « increase » ou « decrease », rien d'autre", () => {
+    for (const operator of [
+      undefined,
+      null,
+      "",
+      "reduction",
+      "augmentation",
+      "plus",
+      "INCREASE",
+    ]) {
+      const result = transactionTypesValidator.validateCreate({
+        name: "Ventes LS",
+        value: 20,
+        operator,
       })
       expect(result.success).toBe(false)
     }
     expect(
-      transactionTypesValidator.validateCreate({ name: "Ventes LS" }).error
-        ?.issues[0].message
-    ).toBe("Saisissez une valeur numérique.")
+      transactionTypesValidator.validateCreate({ name: "Ventes LS", value: 20 })
+        .error?.issues[0].message
+    ).toBe("Choisissez augmentation ou réduction.")
   })
 })
 
 describe("validateUpdate", () => {
-  test("accepte un seul champ : l'autre reste absent (pas de valeur par défaut)", () => {
+  test("accepte un seul champ : les autres restent absents (pas de valeur par défaut)", () => {
     expect(
-      transactionTypesValidator.validateUpdate({ value: -0.8 }).data
-    ).toEqual({ value: -0.8 })
+      transactionTypesValidator.validateUpdate({ value: 15 }).data
+    ).toEqual({
+      value: 15,
+    })
+    expect(
+      transactionTypesValidator.validateUpdate({ operator: "increase" }).data
+    ).toEqual({ operator: "increase" })
     expect(
       transactionTypesValidator.validateUpdate({ name: " Ventes LS " }).data
     ).toEqual({ name: "Ventes LS" })
@@ -98,13 +168,20 @@ describe("validateUpdate", () => {
     )
   })
 
-  test("refuse un nom vide ou une valeur qui n'est pas un nombre", () => {
-    expect(
-      transactionTypesValidator.validateUpdate({ name: " " }).success
-    ).toBe(false)
-    expect(
-      transactionTypesValidator.validateUpdate({ value: "1" }).success
-    ).toBe(false)
+  test("refuse un nom vide, un pourcentage invalide ou un opérateur inconnu", () => {
+    for (const change of [
+      { name: " " },
+      { value: "1" },
+      { value: 0.8 },
+      { value: -1 },
+      { value: 101 },
+      { operator: "reduction" },
+      { operator: null },
+    ]) {
+      expect(transactionTypesValidator.validateUpdate(change).success).toBe(
+        false
+      )
+    }
   })
 })
 
@@ -128,6 +205,20 @@ describe("validateList", () => {
         orderDirection: "asc",
       }).data
     ).toMatchObject({ page: 2, pageSize: 10, orderBy: "value" })
+  })
+
+  test("filtre par sens : « increase » ou « decrease », rien d'autre ; absent, tous les types", () => {
+    expect(
+      transactionTypesValidator.validateList({ operator: "decrease" }).data
+    ).toMatchObject({ operator: "decrease" })
+    expect(transactionTypesValidator.validateList({}).data).not.toHaveProperty(
+      "operator"
+    )
+    for (const operator of ["", "reduction", "INCREASE"]) {
+      expect(transactionTypesValidator.validateList({ operator }).success).toBe(
+        false
+      )
+    }
   })
 
   test("refuse une colonne de tri inconnue ou une taille de page excessive", () => {

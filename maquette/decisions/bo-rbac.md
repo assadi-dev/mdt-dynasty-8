@@ -25,9 +25,10 @@ metadata:
 **How to apply:** the cascade is the editing tool, and the summary is mandatory. Don't go back to inline pills.
 
 Frames at x 12520. The shell is copied from `Y69r3`. Administration is expanded in the sidebar (Membres / **Rôles & permissions** / Journal d'audit, the last one added by me). Left: a ranked roles panel; Admin has a SYSTÈME badge, Patron a PAR DÉFAUT badge, both locked. Page height 1070.
-- `tKGJU` (y 31164): the Manager role, cascade **level 2** (Locations - Ventes actions, back ‹, `sale-location:x` keys, right checkboxes, pending "Supprimer retiré").
+- `tKGJU` (y 31164): the Manager role, cascade **level 2** (Locations - Ventes actions, back ‹, `sale-location:x` keys, pending "Supprimer retiré").
 - `HJ6gZ` (y 32334): **level 1**, pages grouped by section, x/t state pills, scroll fade.
 - `W77BxV` (y 33504): **cross-page search** "supprimer" → 7 results, "Tout cocher (7)".
+- **Updated 24/10/2026 (user request), `tKGJU` + `W77BxV`**: checkbox **far left** of every action row, **no icon** on the actions, and on level 2 a **« Contrôle total »** row (key `sale-location:*`, first row, unchecked here) that **replaces « Tout cocher »** (and the page key under the title is gone: the key now sits under « Contrôle total »). Checking it sends the wildcard `sale-location:*` and the page's other rows become checked + « Inclus ». The cross-page search keeps « Tout cocher (n) » (wildcards are not search results). `HJ6gZ` (level 1) is unchanged. Rules: `decisions/rbac.md`, « Contrôle total ».
 - `Y4iBl` (y 27359): the Patron (Lyons Romy) viewing the Patron role **read-only**: lock banner, "Dupliquer ce rôle", trigger locked, summary 47/47.
 - `zPHTN` (y 28682): the **Créer un rôle** modal (name, from zero or copy a role, rank).
 - `YylCe` (y 29923): the Admin-only **delete** modal, with mandatory reassignment of the members.

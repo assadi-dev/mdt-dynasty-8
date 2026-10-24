@@ -31,7 +31,8 @@ const transactionTypes = vi.mocked(TransactionTypesServicesImpl)
 const transactionType = {
   id: "type-id",
   name: "Location LS",
-  value: -0.8,
+  value: 20,
+  operator: "decrease",
   createdAt: new Date("2026-10-01T10:00:00Z"),
   updatedAt: new Date("2026-10-02T09:00:00Z"),
 }
@@ -82,7 +83,7 @@ describe("GET /transaction-types", () => {
     const body = await response.json()
     expect(body).toMatchObject({ total: 1 })
     // La valeur négative décimale traverse le JSON telle quelle.
-    expect(body.items[0].value).toBe(-0.8)
+    expect(body.items[0]).toMatchObject({ value: 20, operator: "decrease" })
   })
 
   test("sans query string : appel sans paramètre", async () => {
@@ -146,20 +147,25 @@ describe("DELETE /transaction-types", () => {
 })
 
 describe("POST /transaction-type", () => {
-  test("crée le type avec une valeur décimale négative et répond 201", async () => {
+  test("crée le type avec son pourcentage entier et son opérateur, et répond 201", async () => {
     transactionTypes.create.mockResolvedValue(transactionType as never)
     const response = await POST(
       request(
         "transaction-type",
-        json("POST", '{"name":"Location LS","value":-0.80}')
+        json("POST", '{"name":"Location LS","value":20,"operator":"decrease"}')
       )
     )
     expect(transactionTypes.create).toHaveBeenCalledWith({
       name: "Location LS",
-      value: -0.8,
+      value: 20,
+      operator: "decrease",
     })
     expect(response.status).toBe(201)
-    expect(await response.json()).toMatchObject({ id: "type-id", value: -0.8 })
+    expect(await response.json()).toMatchObject({
+      id: "type-id",
+      value: 20,
+      operator: "decrease",
+    })
   })
 
   test("un nom déjà pris répond 409 avec le message du service", async () => {
@@ -169,7 +175,7 @@ describe("POST /transaction-type", () => {
     const response = await POST(
       request(
         "transaction-type",
-        json("POST", '{"name":"Ventes LS","value":1}')
+        json("POST", '{"name":"Ventes LS","value":1,"operator":"increase"}')
       )
     )
     expect(response.status).toBe(409)
@@ -218,17 +224,25 @@ describe("PATCH /transaction-type/[id]", () => {
   test("l'id vient de l'URL, le corps ne porte que les champs modifiés", async () => {
     transactionTypes.update.mockResolvedValue({
       ...transactionType,
-      value: 0.5,
+      value: 5,
+      operator: "increase",
     } as never)
     const response = await PATCH(
-      request("transaction-type/type-id", json("PATCH", '{"value":0.5}')),
+      request(
+        "transaction-type/type-id",
+        json("PATCH", '{"value":5,"operator":"increase"}')
+      ),
       ctx("type-id")
     )
     expect(transactionTypes.update).toHaveBeenCalledWith("type-id", {
-      value: 0.5,
+      value: 5,
+      operator: "increase",
     })
     expect(response.status).toBe(200)
-    expect(await response.json()).toMatchObject({ value: 0.5 })
+    expect(await response.json()).toMatchObject({
+      value: 5,
+      operator: "increase",
+    })
   })
 
   test("un nom déjà pris répond 409", async () => {

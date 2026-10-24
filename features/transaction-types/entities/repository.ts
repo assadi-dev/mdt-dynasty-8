@@ -7,7 +7,7 @@ import type { ListTransactionTypesQuery } from "../dto/schema"
 
 // Champs modifiables d'un type, tous facultatifs (modification partielle).
 export type TransactionTypesSqlUpdate = Partial<
-  Pick<TransactionTypesSqlInsert, "name" | "value">
+  Pick<TransactionTypesSqlInsert, "name" | "value" | "operator">
 >
 
 // Les types supprimés (suppression douce) ne sont jamais renvoyés, sauf par `hasAny`.

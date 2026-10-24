@@ -98,6 +98,13 @@ Le composant réutilisable développé à part (`ModalProvider`, `ModalContext`,
   `delete-clients-modal.tsx` ; la page les ouvre dans `clients-page-client.tsx`.
 - Règles : `.claude/rules/convention-code.md` (section « Fenêtres (modals) »).
 
+## Feuille du bas (mobile)
+
+Depuis le 24/10/2026, une fenêtre peut se poser en bas de l'écran sous `sm` (maquette `z2ewXv`, page Charges) :
+`contentClassName: cn("sm:max-w-[560px]", MOBILE_SHEET_CLASS)` et `<SheetGrabber />` en tête du contenu
+(`components/shared/Modals/mobile-sheet.tsx`). C'est de la mise en forme : le `ModalProvider` ne change pas, et dès `sm` la fenêtre
+reste centrée. Elle monte du bas (`slide-in-from-bottom`), ne dépasse pas 92 % de la hauteur et défile au-delà.
+
 ## Points ouverts
 
 - **Une seule fenêtre à la fois** : ouvrir une confirmation par-dessus un formulaire remplace le

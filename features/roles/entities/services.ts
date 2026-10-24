@@ -1,8 +1,19 @@
-import type { Role } from "../dto/schema"
+import type {
+  CreateRoleDto,
+  DeleteRoleDto,
+  Role,
+  RoleListItem,
+  RoleMember,
+  UpdateRoleDto,
+} from "../dto/schema"
 import type { Permission } from "./permissions"
 
 export type RoleRef = Pick<Role, "level" | "kind">
 
+// Les cinq premières méthodes sont des règles pures ou des lectures sans droit : l'appelant
+// contrôle les accès (`accounts`, `employees`). Les cinq dernières servent la page « Rôles &
+// permissions » : chacune vérifie d'abord la session et la permission (UnauthenticatedError,
+// ForbiddenError), puis valide l'entrée (ValidationError).
 export type RolesServices = {
   getById(id: string): Promise<Role | null>
   // Tous les rôles avec leurs permissions, du plus haut rang au plus bas. Aucune permission
@@ -15,5 +26,27 @@ export type RolesServices = {
     actor: RoleRef & { permissions: readonly Permission[] },
     requested: readonly Permission[]
   ): boolean
-  seedDefaults(): Promise<{ admin: Role; patron: Role; employee: Role }>
+  seedDefaults(): Promise<{
+    admin: Role
+    patron: Role
+    manager: Role
+    employee: Role
+  }>
+
+  // `role:read`. Tous les rôles, du plus haut rang au plus bas, avec leur nombre de membres et
+  // ce que l'utilisateur peut en modifier (`editable`).
+  collections(): Promise<RoleListItem[]>
+  // `role:read`. Les membres du rôle. Lève NotFound.
+  members(id: string): Promise<RoleMember[]>
+  // `role:create`. Crée un rôle `custom` juste sous `afterRoleId` (les rôles plus bas descendent
+  // d'un rang), avec les actions de `copyFromRoleId` si fourni. Lève NotFound, Forbidden (sous un
+  // rang plus haut que le sien, action qu'on ne possède pas), Conflict (nom déjà pris).
+  create(dto: CreateRoleDto): Promise<RoleListItem>
+  // `role:update`. Modification partielle : le nom (rôles `custom` seulement) et/ou la liste
+  // complète des actions. Lève NotFound, Forbidden (rôle de rang égal ou supérieur, action qu'on
+  // ne possède pas, action réservée au système), Conflict (nom déjà pris, nom d'un rôle par défaut).
+  update(id: string, dto: UpdateRoleDto): Promise<RoleListItem>
+  // `role:delete` (réservée au rôle système). Suppression douce ; les membres passent à
+  // `reassignToId`, obligatoire s'il y en a. Lève NotFound, Forbidden, BadRequest.
+  delete(id: string, dto?: DeleteRoleDto): Promise<void>
 }

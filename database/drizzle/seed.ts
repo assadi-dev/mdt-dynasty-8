@@ -1,4 +1,4 @@
-// Seed idempotent : rôles par défaut (Admin, Patron, Employé), types de biens et types de transaction
+// Seed idempotent : rôles par défaut (Admin, Patron, Manageur, Employé), types de biens et types de transaction
 // par défaut (table jamais remplie seulement) puis, si SEED_ADMIN_EMAIL est défini, le premier
 // compte Admin. Lancer avec `pnpm db:seed` (charge `.env`).
 import { db } from "@/db"

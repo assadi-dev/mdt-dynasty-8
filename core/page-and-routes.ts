@@ -1,8 +1,10 @@
 import {
   Bookmark,
+  Building2,
   CalendarDays,
   Home,
   LayoutDashboard,
+  Shield,
   User,
   Users,
 } from "lucide-react"
@@ -65,11 +67,11 @@ export const APP_PAGES = {
     description: "Un lien ouvert dans le navigateur intégré",
     icon: Bookmark,
   }),
-  availability: {
-    label: "Disponibilités",
-    path: "/availability",
-    description: "Disponibilités",
-    icon: CalendarDays,
+  availableProperties: {
+    label: "Biens disponibles",
+    path: "/available-properties",
+    description: "Gestion des biens en vente et à la location",
+    icon: Building2,
   },
 
   trombinoscope: {
@@ -116,10 +118,10 @@ export const APP_PAGES = {
     path: "/employes",
     description: "Employés",
   },
-  accounting: {
-    label: "Comptabilité",
-    path: "/comptabilite",
-    description: "Comptabilité",
+  charges: {
+    label: "Charges",
+    path: "/charges",
+    description: "Marges et taxes appliquées aux transactions",
   },
   accounts: {
     label: "Comptes",
@@ -127,9 +129,10 @@ export const APP_PAGES = {
     description: "Comptes",
   },
   roles: {
-    label: "Rôles",
+    label: "Rôles & permissions",
     path: "/admin/roles",
-    description: "Rôles",
+    description: "Les actions autorisées pour chaque rôle",
+    icon: Shield,
   },
   audit: {
     label: "Journal d'audit",

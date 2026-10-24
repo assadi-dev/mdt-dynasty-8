@@ -7,6 +7,12 @@ import {
 } from "@/core/params"
 
 export const TRANSACTION_TYPE_NAME_MAX_LENGTH = 60
+// Le pourcentage d'un type : un entier de 0 à 100.
+export const TRANSACTION_TYPE_VALUE_MAX = 100
+// Augmentation ou réduction : le sens dans lequel le pourcentage s'applique au prix. Formule retenue :
+// `base + sign * ((base * value) / 100)`, `sign` valant 1 pour `increase` et -1 pour `decrease`.
+export const TRANSACTION_OPERATORS = ["increase", "decrease"] as const
+export type TransactionOperator = (typeof TRANSACTION_OPERATORS)[number]
 export const TRANSACTION_TYPE_SEARCH_MAX_LENGTH = 100
 // Plafond d'une suppression multiple : borne la taille de la requête SQL.
 export const DELETE_MANY_TRANSACTION_TYPES_MAX = 100
@@ -24,7 +30,8 @@ export const TRANSACTION_TYPE_SORT_FIELDS = [
 export const TransactionTypeSchema = z.object({
   id: z.string(),
   name: z.string(),
-  value: z.number(),
+  value: z.number().int(),
+  operator: z.enum(TRANSACTION_OPERATORS),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),
 })
@@ -63,12 +70,23 @@ const transactionTypeFields = {
       TRANSACTION_TYPE_NAME_MAX_LENGTH,
       `Trop long (${TRANSACTION_TYPE_NAME_MAX_LENGTH} caractères au plus).`
     ),
-  // Décimale et négative permises (-0.80). Zod refuse déjà NaN et l'infini : un nombre fini,
-  // rien d'autre à borner.
-  value: z.number("Saisissez une valeur numérique."),
+  // Un pourcentage entier, de 0 à 100 (20 pour 20 %). Zod refuse déjà NaN, l'infini et le texte.
+  value: z
+    .number("Saisissez un pourcentage.")
+    .int("Saisissez un pourcentage entier (20 pour 20 %).")
+    .min(0, "Le pourcentage ne peut pas être négatif.")
+    .max(
+      TRANSACTION_TYPE_VALUE_MAX,
+      `Le pourcentage ne dépasse pas ${TRANSACTION_TYPE_VALUE_MAX}.`
+    ),
+  operator: z.enum(
+    TRANSACTION_OPERATORS,
+    "Choisissez augmentation ou réduction."
+  ),
 }
 
-// Le formulaire de création reprend ce schéma. La valeur est obligatoire : elle ne se devine pas.
+// Le formulaire de création reprend ce schéma. La valeur et l'opérateur sont obligatoires : ils ne
+// se devinent pas.
 export const createTransactionTypeSchema = z.object(transactionTypeFields)
 
 export type CreateTransactionTypeDto = z.input<
@@ -88,9 +106,11 @@ export type UpdateTransactionTypeDto = z.infer<
   typeof updateTransactionTypeSchema
 >
 
-// Recherche : chaque mot doit se retrouver dans le nom.
+// Recherche : chaque mot doit se retrouver dans le nom. Filtre `operator` : les augmentations ou les
+// réductions seulement ; absent, tous les types.
 export const listTransactionTypesSchema = paginationSchema.extend({
   search: z.string().trim().max(TRANSACTION_TYPE_SEARCH_MAX_LENGTH).default(""),
+  operator: z.enum(TRANSACTION_OPERATORS).optional(),
   orderBy: z.enum(TRANSACTION_TYPE_SORT_FIELDS).default(DEFAULT_ORDER_BY),
 })
 

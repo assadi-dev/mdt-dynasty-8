@@ -6,6 +6,11 @@
    appliquent aussi, quel que soit le thème choisi pour le back-office. */
 @custom-variant dark (&:is(.dark *, .theme-lux *));
 
+/* Un écran assez large ET assez haut pour qu'une page tienne dans la fenêtre (tablette, desktop) :
+   ses zones longues défilent alors à l'intérieur. Un smartphone à l'horizontale, trop bas, n'en est
+   pas : la page entière y défile. Ex. `fit-screen:h-[calc(100dvh-8rem)]`. */
+@custom-variant fit-screen (@media (min-width: 48rem) and (min-height: 37.5rem));
+
 /* ─────────────────────────────────────────────────────────────────────────────
    Design system V4 « lux » — source : maquette/design-tokens-v4.md
    Primitives disponibles partout (`bg-lux-gold/20`, `text-lux-cream`…) ; la
