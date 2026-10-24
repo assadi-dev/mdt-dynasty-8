@@ -8,9 +8,10 @@ import { PropertyCategoriesServicesImpl } from "@/features/property-categories/s
 import type { PropertyPhoto } from "@/features/property-photos/dto/schema"
 import { PropertyPhotosServicesImpl } from "@/features/property-photos/services"
 import { PropertyTypesServicesImpl } from "@/features/property-types/services"
-import { ValidationError } from "@/lib/errors"
+import { ForbiddenError, ValidationError } from "@/lib/errors"
 
 import type {
+  ListPropertiesQuery,
   ManyPropertiesResult,
   Property,
   PropertyData,
@@ -151,6 +152,49 @@ async function assertReferences(
   }
 }
 
+// Une page de biens, avec leurs photos (lues pour toute la page en une seule fois).
+async function collectionPage(params: ListPropertiesQuery) {
+  const { rows, total } = await PropertiesReadRepositoriesImpl.findPage(params)
+  const photos = await PropertyPhotosServicesImpl.listMany(
+    rows.map((row) => row.id)
+  )
+  return toPaginated(
+    rows.map((row) => propertyFactory(row, photos[row.id] ?? [])),
+    total,
+    params
+  )
+}
+
+// Poser seulement la disponibilité d'un bien demande l'action `update-availability` de la ressource `property` **ou**
+// de la ressource `available-properties` (la page « Biens disponibles ») ; `property:update`, qui change tout du bien,
+// y suffit aussi. Le refus rendu nomme `property:update-availability`.
+const AVAILABILITY_PERMISSIONS = [
+  "property:update-availability",
+  "available-properties:update-availability",
+  "property:update",
+] as const
+
+async function requireAvailabilityPermission() {
+  let refusal: ForbiddenError | undefined
+  for (const permission of AVAILABILITY_PERMISSIONS) {
+    try {
+      await AccountsServicesImpl.requirePermission(permission)
+      return
+    } catch (error) {
+      if (!(error instanceof ForbiddenError)) throw error
+      refusal ??= error
+    }
+  }
+  throw refusal
+}
+
+// Une modification qui ne touche que `isAvailable` (l'interrupteur « Disponible » de la liste).
+const isAvailabilityOnly = (dto: unknown) =>
+  typeof dto === "object" &&
+  dto !== null &&
+  Object.keys(dto).length === 1 &&
+  "isAvailable" in dto
+
 export const PropertiesServicesImpl: PropertiesServices = {
   async getById(id) {
     await AccountsServicesImpl.requirePermission("property:read")
@@ -162,18 +206,19 @@ export const PropertiesServicesImpl: PropertiesServices = {
 
   async collections(query = {}) {
     await AccountsServicesImpl.requirePermission("property:read")
-    const params = unwrap(propertiesValidator.validateList(query))
-    const { rows, total } =
-      await PropertiesReadRepositoriesImpl.findPage(params)
-    // Les photos de toute la page, en une seule lecture.
-    const photos = await PropertyPhotosServicesImpl.listMany(
-      rows.map((row) => row.id)
-    )
-    return toPaginated(
-      rows.map((row) => propertyFactory(row, photos[row.id] ?? [])),
-      total,
-      params
-    )
+    return collectionPage(unwrap(propertiesValidator.validateList(query)))
+  },
+
+  // La liste de la page « Biens disponibles », qui gère la disponibilité des biens : **tous** les biens, quel
+  // que soit leur état de disponibilité ou leur mise en ligne. Une autre permission que la liste complète
+  // (`available-properties:read`). `isAvailable` reste un filtre facultatif (la page propose « Disponible » /
+  // « Indisponible ») ; `isOnline` est ignoré : cette page ne s'en occupe pas.
+  async availableCollections(query = {}) {
+    await AccountsServicesImpl.requirePermission("available-properties:read")
+    return collectionPage({
+      ...unwrap(propertiesValidator.validateList(query)),
+      isOnline: undefined,
+    })
   },
 
   async create(dto) {
@@ -198,7 +243,8 @@ export const PropertiesServicesImpl: PropertiesServices = {
   },
 
   async update(id, dto) {
-    await AccountsServicesImpl.requirePermission("property:update")
+    if (isAvailabilityOnly(dto)) await requireAvailabilityPermission()
+    else await AccountsServicesImpl.requirePermission("property:update")
     const propertyId = unwrap(propertiesValidator.validateId(id))
     const { photos: photoInputs, ...changes } = unwrap(
       propertiesValidator.validateUpdate(dto)
@@ -255,7 +301,7 @@ export const PropertiesServicesImpl: PropertiesServices = {
   },
 
   async setAvailableMany(dto) {
-    await AccountsServicesImpl.requirePermission("property:update")
+    await requireAvailabilityPermission()
     const { ids, isAvailable } = unwrap(
       propertiesValidator.validateSetAvailableMany(dto)
     )

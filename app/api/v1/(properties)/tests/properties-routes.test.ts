@@ -13,6 +13,7 @@ import {
   GET as GET_ONE,
   PATCH,
 } from "../property/[id]/route"
+import { GET as GET_AVAILABLE } from "../available-properties/route"
 import { POST as POST_AVAILABLE } from "../properties/available/route"
 import { POST as POST_ONLINE } from "../properties/online/route"
 import { DELETE, GET } from "../properties/route"
@@ -21,6 +22,7 @@ vi.mock("@/features/properties/services", () => ({
   PropertiesServicesImpl: {
     getById: vi.fn(),
     collections: vi.fn(),
+    availableCollections: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
     delete: vi.fn(),
@@ -68,6 +70,38 @@ const validationError = () =>
 beforeEach(() => {
   vi.resetAllMocks()
   vi.spyOn(console, "error").mockImplementation(() => {})
+})
+
+describe("GET /available-properties", () => {
+  test("passe la query string au service des biens disponibles et renvoie la page", async () => {
+    const page = {
+      items: [property],
+      total: 1,
+      page: 1,
+      pageSize: 12,
+      pageCount: 1,
+    }
+    properties.availableCollections.mockResolvedValue(page as never)
+
+    const response = await GET_AVAILABLE(
+      request("available-properties?search=vespucci&page=2")
+    )
+
+    expect(properties.availableCollections).toHaveBeenCalledWith({
+      search: "vespucci",
+      page: "2",
+    })
+    expect(properties.collections).not.toHaveBeenCalled()
+    expect(response.status).toBe(200)
+  })
+
+  test("403 sans `available-properties:read`", async () => {
+    properties.availableCollections.mockRejectedValue(
+      new ForbiddenError("available-properties:read")
+    )
+    const response = await GET_AVAILABLE(request("available-properties"))
+    expect(response.status).toBe(403)
+  })
 })
 
 describe("GET /properties", () => {

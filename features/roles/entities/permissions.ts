@@ -26,7 +26,7 @@ export const PERMISSION_CATALOG = {
     "create",
     "update",
     "delete",
-    "toggle-availability",
+    "update-availability",
     "publish",
     "update-photos",
   ],
