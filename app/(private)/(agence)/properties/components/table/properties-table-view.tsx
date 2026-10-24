@@ -4,6 +4,7 @@ import { useMemo } from "react"
 
 import { DataTable } from "@/components/shared/DataTable/data-table"
 import { Reveal, RevealItem } from "@/components/shared/Motion/reveal"
+import { PropertiesEmpty } from "@/components/shared/Properties/properties-empty"
 import { SelectionActionBar } from "@/components/shared/selection-action-bar/selection-action-bar"
 import { PROPERTY } from "@/constants/property"
 
@@ -11,8 +12,11 @@ import { usePropertiesSelectionActions } from "../../hooks/use-properties-select
 import { usePropertiesTable } from "../../hooks/use-properties-table"
 import { usePropertyOptions } from "../../hooks/use-property-options"
 import { usePropertyRowActions } from "../../hooks/use-property-row-actions"
-import type { PropertyAbilities, PropertyView } from "../../types/property"
-import { PropertiesEmpty } from "../properties-empty"
+import type {
+  PropertyAbilities,
+  PropertyScope,
+  PropertyView,
+} from "../../types/property"
 import { PropertiesFilters } from "../properties-filters"
 import { PropertiesViewToggle } from "../properties-view-toggle"
 import { PropertyAddLink } from "../property-add-link"
@@ -25,6 +29,9 @@ import { createPropertyColumns } from "./property-columns"
 // référence stable.
 const getRowLabel = (property: { name: string }) => property.name
 
+// La liste que la page « Biens disponibles » n'a pas dans son panneau de filtres : « En ligne ».
+const AVAILABLE_HIDDEN_FILTERS = ["isOnline"] as const
+
 // Un id de la liste de choix vers son nom.
 const toNames = (options: { value: string; label: string }[]) =>
   new Map(options.map(({ value, label }) => [value, label]))
@@ -34,16 +41,23 @@ const toNames = (options: { value: string; label: string }[]) =>
 // `usePropertiesTable`. La barre d'outils, de gauche à droite : la recherche, puis le sélecteur de vue,
 // « Filtres » (panneau à cinq listes), « Colonnes » et « Ajouter » (le seul bouton or plein, qui mène à
 // l'éditeur). Cocher des biens ouvre la barre d'actions groupées.
+//
+// `scope` `"available"` : la même vue pour la page « Biens disponibles » : tous les biens, disponibles ou non, sans la
+// colonne « En ligne » ni la colonne d'actions, un panneau de filtres sans « En ligne », ni « Ajouter », ni cases à
+// cocher ni barre d'actions groupées. Seul l'interrupteur « Disponible » agit, pour qui y a droit.
 export function PropertiesTableView({
   abilities,
   view,
   onViewChange,
+  scope = "all",
 }: {
   abilities: PropertyAbilities
   view: PropertyView
   onViewChange: (view: PropertyView) => void
+  scope?: PropertyScope
 }) {
-  const list = usePropertiesTable()
+  const available = scope === "available"
+  const list = usePropertiesTable(scope)
   const options = usePropertyOptions()
   const rowActions = usePropertyRowActions()
   const actions = usePropertiesSelectionActions({
@@ -60,12 +74,17 @@ export function PropertiesTableView({
         categoryNames: toNames(categoryOptions),
         abilities,
         actions: rowActions,
+        scope,
       }),
-    [typeOptions, categoryOptions, abilities, rowActions]
+    [typeOptions, categoryOptions, abilities, rowActions, scope]
   )
 
   // Les cases et la barre d'actions s'ouvrent dès que l'une des actions groupées est permise.
-  const canSelect = abilities.canUpdate || abilities.canDelete
+  const canSelect =
+    !available &&
+    (abilities.canUpdate ||
+      abilities.canDelete ||
+      abilities.canUpdateAvailability)
   // Une action groupée ne s'affiche que si elle change quelque chose parmi les biens cochés.
   const { selected } = list
   const someUnavailable = selected.some((property) => !property.isAvailable)
@@ -78,7 +97,9 @@ export function PropertiesTableView({
       <Reveal className="flex flex-col gap-5">
         <RevealItem>
           <DataTable
-            label={PROPERTY.table.label}
+            label={
+              available ? PROPERTY.available.tableLabel : PROPERTY.table.label
+            }
             columns={columns}
             data={list.properties}
             controls={list.controls}
@@ -92,6 +113,10 @@ export function PropertiesTableView({
               <PropertiesEmpty
                 isFiltered={list.isFiltered}
                 onReset={list.resetFilters}
+                {...(available && {
+                  title: PROPERTY.available.emptyTitle,
+                  description: PROPERTY.available.emptyDescription,
+                })}
               />
             }
             search={{
@@ -112,11 +137,14 @@ export function PropertiesTableView({
                   typeOptions={typeOptions}
                   categoryOptions={categoryOptions}
                   optionsPending={options.isPending}
+                  hide={available ? AVAILABLE_HIDDEN_FILTERS : undefined}
                   onApply={list.setFilters}
                 />
               </>
             }
-            toolbar={abilities.canCreate ? <PropertyAddLink /> : null}
+            toolbar={
+              abilities.canCreate && !available ? <PropertyAddLink /> : null
+            }
           />
         </RevealItem>
       </Reveal>
@@ -128,7 +156,7 @@ export function PropertiesTableView({
         >
           {/* L'ordre : l'état d'abord (disponibilité, puis mise en ligne), et **la suppression toujours en
               dernier** (`convention-requetes.md`, « Sélection multiple »). */}
-          {abilities.canUpdate && someUnavailable ? (
+          {abilities.canUpdateAvailability && someUnavailable ? (
             <SetAvailablePropertiesAction
               properties={selected}
               isAvailable
@@ -136,7 +164,7 @@ export function PropertiesTableView({
               onRequest={actions.setAvailable}
             />
           ) : null}
-          {abilities.canUpdate && someAvailable ? (
+          {abilities.canUpdateAvailability && someAvailable ? (
             <SetAvailablePropertiesAction
               properties={selected}
               isAvailable={false}

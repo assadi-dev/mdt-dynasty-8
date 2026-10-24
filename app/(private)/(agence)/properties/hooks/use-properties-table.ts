@@ -13,7 +13,7 @@ import {
   type Property,
 } from "@/features/properties/dto/schema"
 
-import type { PropertyFilters } from "../types/property"
+import type { PropertyFilters, PropertyScope } from "../types/property"
 import { useFetchPropertyCollection } from "./use-fetch-property-collection"
 
 // 10 par page : une ligne du tableau fait 68 px (maquette `ohrcM`, vignette de couverture). Puis 25 (le
@@ -50,10 +50,17 @@ const NO_PROPERTIES: Property[] = []
 
 // Le tableau des biens : son état d'URL (page, taille, recherche, tri, filtres) donne la requête de la page
 // affichée (cf. `convention-requetes.md` §6).
-export function usePropertiesTable() {
+//
+// `scope` : `"available"` lit la liste de la page « Biens disponibles » (tous les biens, disponibles ou non) ; le
+// filtre « En ligne » n'y existe pas et ne part pas dans la requête, même présent dans l'URL.
+export function usePropertiesTable(scope: PropertyScope = "all") {
   const table = useDataTable(PROPERTIES_LIST_OPTIONS)
+  const query =
+    scope === "available"
+      ? { ...table.query, isOnline: undefined }
+      : table.query
   const { data, isPending, isError, isFetching, isPlaceholderData, refetch } =
-    useFetchPropertyCollection(table.query)
+    useFetchPropertyCollection(query, scope)
 
   const properties = data?.items ?? NO_PROPERTIES
 

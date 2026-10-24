@@ -17,7 +17,16 @@ export type PropertyAbilities = {
   canCreate: boolean
   canUpdate: boolean
   canDelete: boolean
+  // L'interrupteur « Disponible » (et « Rendre disponible / indisponible » de la sélection) :
+  // `property:update-availability` **ou** `available-properties:update-availability`, sur les deux pages (cf.
+  // `canUpdateAvailability`, `properties.abilities.ts`).
+  canUpdateAvailability: boolean
 }
+
+// La liste qu'on affiche : la page Biens, ou la page « Biens disponibles » (gestion de la disponibilité), qui est la même
+// liste de **tous** les biens sans la colonne « En ligne », sans « ⋮ » ni sélection ni « Ajouter ».
+export const PROPERTY_SCOPES = ["all", "available"] as const
+export type PropertyScope = (typeof PROPERTY_SCOPES)[number]
 
 // Les deux vues de la liste, telles que l'URL les nomme (`?vue=cartes` ; le tableau est la vue par défaut, il
 // n'écrit rien).

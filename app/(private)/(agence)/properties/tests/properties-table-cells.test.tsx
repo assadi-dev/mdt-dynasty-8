@@ -32,11 +32,13 @@ const ALL: PropertyAbilities = {
   canCreate: true,
   canUpdate: true,
   canDelete: true,
+  canUpdateAvailability: true,
 }
 const READ_ONLY: PropertyAbilities = {
   canCreate: false,
   canUpdate: false,
   canDelete: false,
+  canUpdateAvailability: false,
 }
 
 // Le Select, le menu et la case de Base UI réagissent aux événements de pointeur complets.
@@ -574,9 +576,19 @@ describe("actions groupées : disponibilité et visibilité", () => {
   })
 
   test("sans le droit de modifier, seule « Supprimer » reste ; sans celui de supprimer, pas de « Supprimer »", async () => {
-    renderPage({ abilities: { ...ALL, canUpdate: false } })
+    renderPage({
+      abilities: { ...ALL, canUpdate: false, canUpdateAvailability: false },
+    })
     await check("Garage Strawberry")
     expect(await barActions()).toEqual([PROPERTY.button.deleteMany])
+  })
+
+  test("avec le seul droit de changer la disponibilité : « Rendre disponible », ni mise en ligne ni suppression", async () => {
+    renderPage({
+      abilities: { ...ALL, canUpdate: false, canDelete: false },
+    })
+    await check("Garage Strawberry")
+    expect(await barActions()).toEqual([PROPERTY.bulk.makeAvailable])
   })
 
   test("avec le seul droit de modifier, les cases et les actions d'état restent, sans « Supprimer »", async () => {

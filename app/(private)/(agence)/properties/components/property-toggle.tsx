@@ -32,10 +32,13 @@ export function PropertyToggle({
   property,
   field,
   canUpdate,
+  className,
 }: {
   property: Property
   field: "isAvailable" | "isOnline"
   canUpdate: boolean
+  // Pour réduire l'interrupteur dans un petit gabarit (le pied d'une carte sur smartphone).
+  className?: string
 }) {
   const { toggle } = usePropertyMutation()
   const texts = PROPERTY.toggle[field === "isOnline" ? "online" : "available"]
@@ -62,7 +65,7 @@ export function PropertyToggle({
             disabled={!canUpdate}
             aria-label={`${texts.label} : ${property.name}`}
             aria-busy={toggle.isPending}
-            className={cn(SWITCH)}
+            className={cn(SWITCH, className)}
           />
         }
       />

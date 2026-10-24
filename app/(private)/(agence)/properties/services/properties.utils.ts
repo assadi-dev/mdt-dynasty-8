@@ -21,19 +21,9 @@ export const toStepLabel = (index: number) =>
 export const toStepSubtitle = (index: number) =>
   `${PROPERTY.editor.stepOf} ${index + 1} ${PROPERTY.editor.stepOfTotal} ${PROPERTY_STEP_COUNT} — ${toStepLabel(index)}`
 
-// « $4 500 » : un prix en dollars, les milliers séparés par une espace. Un prix à 0 est « non concerné » (le
-// mode de commercialisation ne le comprend pas) : l'appelant l'écrit autrement, jamais « $0 ».
-const PRICE_FORMAT = new Intl.NumberFormat("fr-FR")
-export const formatPrice = (amount: number) =>
-  `${PROPERTY.form.currency}${PRICE_FORMAT.format(amount)}`
-
-// Le secteur d'un bien, lu dans son adresse : ce qui suit la dernière virgule
-// (« 4 Vespucci Boulevard, Del Perro » → « Del Perro »). Sans virgule, l'adresse entière : une
-// adresse tapée à la main s'affiche dans l'aperçu telle quelle.
-export function toSector(address: string) {
-  const comma = address.lastIndexOf(",")
-  return (comma === -1 ? address : address.slice(comma + 1)).trim()
-}
+// Le prix et le secteur d'un bien se lisent aussi dans les composants partagés des biens
+// (`components/shared/Properties/`) : ils vivent dans `lib/property-format.ts`.
+export { formatPrice, toSector } from "@/lib/property-format"
 
 // Une coordonnée s'affiche et se saisit comme le jeu la donne : point décimal, sans séparateur de
 // milliers (« -1265.42 »), quelle que soit la langue du navigateur. Un « -1265.42 » copié du jeu se

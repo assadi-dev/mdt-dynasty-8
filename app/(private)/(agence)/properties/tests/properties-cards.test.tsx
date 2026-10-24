@@ -32,6 +32,7 @@ const ALL: PropertyAbilities = {
   canCreate: true,
   canUpdate: true,
   canDelete: true,
+  canUpdateAvailability: true,
 }
 
 // Le défilement infini s'appuie sur `IntersectionObserver` : on le remplace par un observateur que le test
@@ -519,7 +520,12 @@ describe("dans une carte", () => {
 
   test("sans aucun droit, pas de menu « ⋮ »", async () => {
     renderCards({
-      abilities: { canCreate: false, canUpdate: false, canDelete: false },
+      abilities: {
+        canCreate: false,
+        canUpdate: false,
+        canDelete: false,
+        canUpdateAvailability: false,
+      },
     })
     await expectCards(SEED_NEWEST_FIRST)
 

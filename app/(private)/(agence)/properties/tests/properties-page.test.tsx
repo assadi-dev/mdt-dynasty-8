@@ -33,6 +33,7 @@ const ALL: PropertyAbilities = {
   canCreate: true,
   canUpdate: true,
   canDelete: true,
+  canUpdateAvailability: true,
 }
 
 // Les cinq biens du mock, du plus récent au plus ancien (le tri par défaut).

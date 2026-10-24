@@ -26,6 +26,7 @@ import type { PhotoUploadOutcome, UpdatePropertyInput } from "../types/property"
 // La collection se lit au pluriel, un bien se crée, se lit, se modifie et se supprime au singulier
 // (`app/api/v1/(properties)`, `convention-api.md` §4).
 const COLLECTION_URL = "/api/v1/properties"
+const AVAILABLE_COLLECTION_URL = "/api/v1/available-properties"
 const ITEM_URL = "/api/v1/property"
 const JSON_HEADERS = { "Content-Type": "application/json" }
 // Les photos partent vers le stockage, une requête par photo : un refus ne touche que la sienne, et la
@@ -46,6 +47,27 @@ export const fetchPropertyCollectionApi = async (
   const queryString = toQueryString(query)
   const response = await fetch(
     queryString ? `${COLLECTION_URL}?${queryString}` : COLLECTION_URL,
+    { signal }
+  )
+  if (!response.ok) throw await readHttpError(response)
+  return PropertyCollectionSchema.parse(await response.json())
+}
+
+// La liste de la page « Biens disponibles » (`GET /api/v1/available-properties`, `available-properties:read`) :
+// mêmes paramètres et même réponse que la liste complète, tous les biens quel que soit leur état ; `isOnline` est
+// ignoré par l'API.
+export const fetchAvailablePropertyCollectionApi = async (
+  query: ListPropertiesDto = {},
+  signal?: AbortSignal
+) => {
+  if (USE_PROPERTIES_MOCK) {
+    return PropertiesMock.list({ ...query, isOnline: undefined })
+  }
+  const queryString = toQueryString(query)
+  const response = await fetch(
+    queryString
+      ? `${AVAILABLE_COLLECTION_URL}?${queryString}`
+      : AVAILABLE_COLLECTION_URL,
     { signal }
   )
   if (!response.ok) throw await readHttpError(response)

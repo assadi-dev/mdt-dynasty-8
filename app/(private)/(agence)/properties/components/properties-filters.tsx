@@ -47,8 +47,19 @@ const ALL = "all"
 
 // Combien de filtres s'appliquent : un par liste qui n'est pas sur « tous… ». La recherche ne compte pas (son
 // champ est déjà sous les yeux).
-const countActive = (filters: PropertyFilters) =>
-  Object.values(filters).filter((value) => value !== null).length
+const countActive = (
+  filters: PropertyFilters,
+  hide: readonly HideableFilter[]
+) =>
+  Object.entries(filters).filter(
+    ([key, value]) => value !== null && !hide.includes(key as HideableFilter)
+  ).length
+
+// Les listes qu'une page peut retirer du panneau : la page « Biens disponibles » n'a ni « Disponibilité » (tous les
+// biens le sont) ni « En ligne » (l'état n'y est pas montré).
+export type HideableFilter = "isAvailable" | "isOnline"
+
+const NO_HIDDEN_FILTERS: readonly HideableFilter[] = []
 
 const NO_FILTERS: PropertyFilters = {
   typeId: null,
@@ -137,9 +148,11 @@ function PropertiesFiltersForm({
   typeOptions,
   categoryOptions,
   optionsDisabled,
+  hide,
   onApply,
   onClose,
 }: {
+  hide: readonly HideableFilter[]
   initial: PropertyFilters
   typeOptions: SelectFieldOption[]
   categoryOptions: SelectFieldOption[]
@@ -197,20 +210,24 @@ function PropertiesFiltersForm({
             set("commercialMode", next as PropertyCommercialMode | null)
           }
         />
-        <FilterSelect
-          label={PROPERTY.filter.availability.label}
-          allLabel={PROPERTY.filter.availability.all}
-          items={AVAILABILITY_ITEMS}
-          value={toChoice(draft.isAvailable)}
-          onValueChange={(next) => set("isAvailable", fromChoice(next))}
-        />
-        <FilterSelect
-          label={PROPERTY.filter.online.label}
-          allLabel={PROPERTY.filter.online.all}
-          items={ONLINE_ITEMS}
-          value={toChoice(draft.isOnline)}
-          onValueChange={(next) => set("isOnline", fromChoice(next))}
-        />
+        {hide.includes("isAvailable") ? null : (
+          <FilterSelect
+            label={PROPERTY.filter.availability.label}
+            allLabel={PROPERTY.filter.availability.all}
+            items={AVAILABILITY_ITEMS}
+            value={toChoice(draft.isAvailable)}
+            onValueChange={(next) => set("isAvailable", fromChoice(next))}
+          />
+        )}
+        {hide.includes("isOnline") ? null : (
+          <FilterSelect
+            label={PROPERTY.filter.online.label}
+            allLabel={PROPERTY.filter.online.all}
+            items={ONLINE_ITEMS}
+            value={toChoice(draft.isOnline)}
+            onValueChange={(next) => set("isOnline", fromChoice(next))}
+          />
+        )}
       </div>
 
       <div className="flex items-center justify-between px-4 py-3">
@@ -242,8 +259,11 @@ export function PropertiesFilters({
   typeOptions,
   categoryOptions,
   optionsPending,
+  hide = NO_HIDDEN_FILTERS,
   onApply,
 }: {
+  // Les listes à ne pas montrer (aucune par défaut).
+  hide?: readonly HideableFilter[]
   // Les filtres en cours, ceux de l'URL.
   value: PropertyFilters
   typeOptions: SelectFieldOption[]
@@ -253,7 +273,7 @@ export function PropertiesFilters({
   onApply: (filters: PropertyFilters) => void
 }) {
   const [open, setOpen] = useState(false)
-  const activeCount = countActive(value)
+  const activeCount = countActive(value, hide)
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -292,6 +312,7 @@ export function PropertiesFilters({
           typeOptions={typeOptions}
           categoryOptions={categoryOptions}
           optionsDisabled={optionsPending}
+          hide={hide}
           onApply={(filters) => {
             onApply(filters)
             setOpen(false)

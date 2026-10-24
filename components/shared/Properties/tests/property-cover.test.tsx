@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest"
 
 import { PROPERTY_FALLBACK_IMAGE } from "@/constants/property"
 
-import { PropertyCover } from "../components/property-cover"
+import { PropertyCover } from "../property-cover"
 
 const image = (container: HTMLElement) =>
   container.querySelector("img") as HTMLImageElement

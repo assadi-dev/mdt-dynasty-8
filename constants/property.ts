@@ -78,6 +78,14 @@ export const PROPERTY = {
   },
   // Le tableau de la page : son nom (technologies d'assistance) et sa recherche.
   table: { label: "Liste des biens" },
+  // La page « Biens disponibles » : la gestion de la disponibilité, la même liste que les Biens.
+  available: {
+    tableLabel: "Disponibilité des biens",
+    cardListLabel: "Disponibilité des biens",
+    emptyTitle: "Aucun bien pour l'instant",
+    emptyDescription:
+      "Les biens de l'agence apparaissent ici, avec leur disponibilité.",
+  },
   search: {
     label: "Rechercher un bien",
     placeholder: "Rechercher un bien, une adresse…",

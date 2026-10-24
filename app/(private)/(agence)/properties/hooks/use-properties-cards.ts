@@ -5,7 +5,7 @@ import { useMemo } from "react"
 import { useDataTable } from "@/components/shared/DataTable/hooks/use-data-table"
 import type { Property } from "@/features/properties/dto/schema"
 
-import type { PropertyFilters } from "../types/property"
+import type { PropertyFilters, PropertyScope } from "../types/property"
 import { useFetchPropertyInfiniteCollection } from "./use-fetch-property-infinite-collection"
 import { PROPERTIES_LIST_OPTIONS } from "./use-properties-table"
 
@@ -19,12 +19,16 @@ const NO_PROPERTIES: Property[] = []
 // noms : changer de vue les garde), lus par pages successives pour le défilement infini. Pas de tri choisi
 // (aucun menu « Trier par » n'est dessiné) : les derniers ajoutés d'abord. La page, la taille de page et le tri du
 // tableau restent dans l'URL sans effet ici.
-export function usePropertiesCards() {
+//
+// `scope` : comme `usePropertiesTable`, la liste des Biens ou celle de la page « Biens disponibles ».
+export function usePropertiesCards(scope: PropertyScope = "all") {
   const table = useDataTable(PROPERTIES_LIST_OPTIONS)
   // La recherche (temporisée) et les cinq filtres de la requête du tableau ; sa page, sa taille de page et son tri
   // ne servent pas ici.
-  const { search, typeId, categoryId, commercialMode, isAvailable, isOnline } =
-    table.query
+  const { search, typeId, categoryId, commercialMode } = table.query
+  const available = scope === "available"
+  const { isAvailable } = table.query
+  const isOnline = available ? undefined : table.query.isOnline
   const query = useMemo(
     () => ({
       search,
@@ -49,7 +53,7 @@ export function usePropertiesCards() {
     hasNextPage,
     fetchNextPage,
     refetch,
-  } = useFetchPropertyInfiniteCollection(query)
+  } = useFetchPropertyInfiniteCollection(query, scope)
 
   const properties = useMemo(
     () => data?.pages.flatMap((result) => result.items) ?? NO_PROPERTIES,

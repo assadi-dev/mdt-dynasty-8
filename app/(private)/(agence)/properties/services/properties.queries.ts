@@ -13,5 +13,11 @@ export const PROPERTIES = {
   // pages déjà chargées, sous le préfixe `collection` (une mutation la recharge comme le tableau).
   collectionInfinite: (query: ListPropertiesDto) =>
     [...COLLECTION, "infinite", query] as const,
+  // La liste de la page « Biens disponibles » : sous le même préfixe `collection`, donc rechargée par les mêmes
+  // mutations (un interrupteur « Disponible » met le bien à jour dans les deux listes).
+  availablePage: (query: ListPropertiesDto) =>
+    [...COLLECTION, "available", "page", query] as const,
+  availableInfinite: (query: ListPropertiesDto) =>
+    [...COLLECTION, "available", "infinite", query] as const,
   detail: (id: string) => ["properties", "detail", id] as const,
 } as const

@@ -5,8 +5,8 @@ import type { Property } from "@/features/properties/dto/schema"
 
 import type { PropertyRowActions } from "../../hooks/use-property-row-actions"
 import { formatPrice } from "../../services/properties.utils"
-import type { PropertyAbilities } from "../../types/property"
-import { PropertyCover } from "../property-cover"
+import type { PropertyAbilities, PropertyScope } from "../../types/property"
+import { PropertyCover } from "@/components/shared/Properties/property-cover"
 import { PropertyToggle } from "../property-toggle"
 import { DeletePropertyAction } from "./delete-property-action"
 import { EditPropertyAction } from "./edit-property-action"
@@ -41,17 +41,24 @@ const Price = ({ amount }: { amount: number }) =>
 // Puis la colonne d'actions : « Modifier », et « Supprimer » toujours en dernier ; une action refusée est
 // omise, et sans aucun droit la colonne n'existe pas. Les colonnes se construisent une fois par jeu de
 // listes et de droits (`useMemo`) : une référence stable à TanStack Table.
+//
+// `scope` `"available"` (page « Biens disponibles ») : les mêmes colonnes **sans « En ligne » ni actions**, et
+// « Disponible » seulement pour qui peut changer la disponibilité (`canUpdateAvailability`). Le tableau y est
+// en lecture : la vignette n'est pas atténuée hors ligne (l'état n'y est pas montré).
 export function createPropertyColumns({
   typeNames,
   categoryNames,
   abilities,
   actions,
+  scope = "all",
 }: {
   typeNames: ReadonlyMap<string, string>
   categoryNames: ReadonlyMap<string, string>
   abilities: PropertyAbilities
   actions: PropertyRowActions
+  scope?: PropertyScope
 }) {
+  const full = scope === "all"
   const columns = helper.columns([
     helper.accessor("name", {
       header: T.property,
@@ -61,7 +68,7 @@ export function createPropertyColumns({
         <div className="flex items-center gap-3">
           <PropertyCover
             url={row.original.photos[0]?.url}
-            offline={!row.original.isOnline}
+            offline={full && !row.original.isOnline}
           />
           <span className="text-[13.5px] font-semibold">
             {row.original.name}
@@ -123,34 +130,42 @@ export function createPropertyColumns({
       },
       cell: ({ getValue }) => <Price amount={getValue()} />,
     }),
-    helper.display({
-      id: "isAvailable",
-      header: T.available,
-      enableSorting: false,
-      meta: { label: T.available, ...width("w-[92px]") },
-      cell: ({ row }) => (
-        <PropertyToggle
-          property={row.original}
-          field="isAvailable"
-          canUpdate={abilities.canUpdate}
-        />
-      ),
-    }),
-    helper.display({
-      id: "isOnline",
-      header: T.online,
-      enableSorting: false,
-      meta: { label: T.online, ...width("w-[86px]") },
-      cell: ({ row }) => (
-        <PropertyToggle
-          property={row.original}
-          field="isOnline"
-          canUpdate={abilities.canUpdate}
-        />
-      ),
-    }),
+    ...(full || abilities.canUpdateAvailability
+      ? [
+          helper.display({
+            id: "isAvailable",
+            header: T.available,
+            enableSorting: false,
+            meta: { label: T.available, ...width("w-[92px]") },
+            cell: ({ row }) => (
+              <PropertyToggle
+                property={row.original}
+                field="isAvailable"
+                canUpdate={abilities.canUpdateAvailability}
+              />
+            ),
+          }),
+        ]
+      : []),
+    ...(full
+      ? [
+          helper.display({
+            id: "isOnline",
+            header: T.online,
+            enableSorting: false,
+            meta: { label: T.online, ...width("w-[86px]") },
+            cell: ({ row }) => (
+              <PropertyToggle
+                property={row.original}
+                field="isOnline"
+                canUpdate={abilities.canUpdate}
+              />
+            ),
+          }),
+        ]
+      : []),
   ])
-  if (!abilities.canUpdate && !abilities.canDelete) return columns
+  if (!full || (!abilities.canUpdate && !abilities.canDelete)) return columns
 
   return [
     ...columns,

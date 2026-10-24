@@ -10,9 +10,9 @@ import type { Property } from "@/features/properties/dto/schema"
 import { useInfiniteSentinel } from "@/hooks/use-infinite-sentinel"
 import { cn } from "@/lib/utils"
 
-// Quatre cartes par ligne sur grand écran (maquette `dx49z`), moins quand l'écran se resserre.
-const GRID =
-  "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+// Quatre cartes par ligne sur grand écran (maquette `dx49z`), moins quand l'écran se resserre, mais **jamais moins
+// de deux** : sur smartphone la grille reste à deux colonnes (cartes plus étroites, `PropertyCard` se compacte).
+const GRID = "grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4"
 
 // Au premier chargement, deux rangées de squelettes ; pendant la page suivante, une rangée (maquette : une rangée
 // de quatre cartes squelettes sous la grille).
@@ -26,8 +26,8 @@ function CardSkeleton() {
       aria-hidden="true"
       className="flex flex-col overflow-hidden rounded-[14px] border border-lux-cream/12 bg-lux-surface-1"
     >
-      <Skeleton className="h-40 rounded-none bg-lux-cream/8" />
-      <div className="flex flex-col gap-2.5 px-3.5 py-4">
+      <Skeleton className="h-32 rounded-none bg-lux-cream/8 sm:h-40" />
+      <div className="flex flex-col gap-2.5 px-2.5 py-3 sm:px-3.5 sm:py-4">
         <Skeleton className="h-3.5 w-3/5 bg-lux-cream/8" />
         <Skeleton className="h-3 w-4/5 bg-lux-cream/8" />
         <Skeleton className="h-3 w-2/5 bg-lux-cream/8" />
@@ -47,6 +47,7 @@ export function PropertyCardGrid({
   properties,
   total,
   renderCard,
+  label = PROPERTY.card.list,
   isPending,
   isRefetching,
   isError,
@@ -59,6 +60,8 @@ export function PropertyCardGrid({
   properties: Property[]
   total: number
   renderCard: (property: Property) => React.ReactNode
+  // Le nom de la liste pour les technologies d'assistance.
+  label?: string
   isPending: boolean
   isRefetching: boolean
   isError: boolean
@@ -81,7 +84,7 @@ export function PropertyCardGrid({
   return (
     <div className="flex flex-col gap-5">
       <ul
-        aria-label={PROPERTY.card.list}
+        aria-label={label}
         aria-busy={isPending || isRefetching || isFetchingNextPage}
         className={cn(GRID, "transition-opacity", isRefetching && "opacity-60")}
       >

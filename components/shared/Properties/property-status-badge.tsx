@@ -33,7 +33,7 @@ export function PropertyStatusBadge({
     <span
       data-slot="property-status"
       className={cn(
-        "inline-flex h-[22px] items-center gap-1.5 rounded-full bg-lux-ink/85 px-[9px] text-[11px] font-semibold text-lux-cream",
+        "inline-flex h-5 items-center gap-1.5 rounded-full bg-lux-ink/85 px-2 text-[10px] font-semibold text-lux-cream sm:h-[22px] sm:px-[9px] sm:text-[11px]",
         className
       )}
     >
