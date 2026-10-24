@@ -228079,42 +228079,6 @@
                           ]
                         }
                       ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "KX4DL",
-                      "name": "Aperçu",
-                      "width": "fill_container",
-                      "fill": "#F2ECE108",
-                      "cornerRadius": 10,
-                      "padding": [
-                        9,
-                        12
-                      ],
-                      "justifyContent": "space_between",
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "D42yW",
-                          "name": "Label",
-                          "fill": "$bo-muted",
-                          "content": "Sur un bien à 400 $",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 12,
-                          "fontWeight": "normal"
-                        },
-                        {
-                          "type": "text",
-                          "id": "NPMSw",
-                          "name": "Valeur",
-                          "fill": "$bo-text",
-                          "content": "400 $  →  320 $",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 13,
-                          "fontWeight": "600"
-                        }
-                      ]
                     }
                   ]
                 },
@@ -228241,42 +228205,6 @@
                               "fill": "$bo-muted"
                             }
                           ]
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "noBu1",
-                      "name": "Aperçu",
-                      "width": "fill_container",
-                      "fill": "#F2ECE108",
-                      "cornerRadius": 10,
-                      "padding": [
-                        9,
-                        12
-                      ],
-                      "justifyContent": "space_between",
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "O3ZWMp",
-                          "name": "Label",
-                          "fill": "$bo-muted",
-                          "content": "Sur un bien à 400 $",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 12,
-                          "fontWeight": "normal"
-                        },
-                        {
-                          "type": "text",
-                          "id": "O5l1v",
-                          "name": "Valeur",
-                          "fill": "$bo-text",
-                          "content": "400 $  →  320 $",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 13,
-                          "fontWeight": "600"
                         }
                       ]
                     }
@@ -228407,42 +228335,6 @@
                           ]
                         }
                       ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "Zx4dz",
-                      "name": "Aperçu",
-                      "width": "fill_container",
-                      "fill": "#F2ECE108",
-                      "cornerRadius": 10,
-                      "padding": [
-                        9,
-                        12
-                      ],
-                      "justifyContent": "space_between",
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "zBwdu",
-                          "name": "Label",
-                          "fill": "$bo-muted",
-                          "content": "Sur un bien à 400 $",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 12,
-                          "fontWeight": "normal"
-                        },
-                        {
-                          "type": "text",
-                          "id": "hj3dO",
-                          "name": "Valeur",
-                          "fill": "$bo-text",
-                          "content": "400 $  →  432 $",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 13,
-                          "fontWeight": "600"
-                        }
-                      ]
                     }
                   ]
                 },
@@ -228569,42 +228461,6 @@
                               "fill": "$bo-muted"
                             }
                           ]
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "bz81q",
-                      "name": "Aperçu",
-                      "width": "fill_container",
-                      "fill": "#F2ECE108",
-                      "cornerRadius": 10,
-                      "padding": [
-                        9,
-                        12
-                      ],
-                      "justifyContent": "space_between",
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "T6rwWX",
-                          "name": "Label",
-                          "fill": "$bo-muted",
-                          "content": "Sur un bien à 400 $",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 12,
-                          "fontWeight": "normal"
-                        },
-                        {
-                          "type": "text",
-                          "id": "qqVyO",
-                          "name": "Valeur",
-                          "fill": "$bo-text",
-                          "content": "400 $  →  420 $",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 13,
-                          "fontWeight": "600"
                         }
                       ]
                     }
@@ -228735,42 +228591,6 @@
                           ]
                         }
                       ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "fgAwd",
-                      "name": "Aperçu",
-                      "width": "fill_container",
-                      "fill": "#F2ECE108",
-                      "cornerRadius": 10,
-                      "padding": [
-                        9,
-                        12
-                      ],
-                      "justifyContent": "space_between",
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "FTfxs",
-                          "name": "Label",
-                          "fill": "$bo-muted",
-                          "content": "Sur un bien à 400 $",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 12,
-                          "fontWeight": "normal"
-                        },
-                        {
-                          "type": "text",
-                          "id": "Xp6Oh",
-                          "name": "Valeur",
-                          "fill": "$bo-text",
-                          "content": "400 $  →  460 $",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 13,
-                          "fontWeight": "600"
-                        }
-                      ]
                     }
                   ]
                 },
@@ -228897,42 +228717,6 @@
                               "fill": "$bo-muted"
                             }
                           ]
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "W7Y01",
-                      "name": "Aperçu",
-                      "width": "fill_container",
-                      "fill": "#F2ECE108",
-                      "cornerRadius": 10,
-                      "padding": [
-                        9,
-                        12
-                      ],
-                      "justifyContent": "space_between",
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "c8wkso",
-                          "name": "Label",
-                          "fill": "$bo-muted",
-                          "content": "Sur un bien à 400 $",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 12,
-                          "fontWeight": "normal"
-                        },
-                        {
-                          "type": "text",
-                          "id": "Ma2rb",
-                          "name": "Valeur",
-                          "fill": "$bo-text",
-                          "content": "400 $  →  440 $",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 13,
-                          "fontWeight": "600"
                         }
                       ]
                     }
@@ -229164,7 +228948,7 @@
           "id": "woCIw",
           "layoutPosition": "absolute",
           "x": 184,
-          "y": 1079,
+          "y": 803,
           "name": "FAB Ajouter",
           "width": 190,
           "height": 52,
@@ -229786,42 +229570,6 @@
                           ]
                         }
                       ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "G2Qdtu",
-                      "name": "Aperçu",
-                      "width": "fill_container",
-                      "fill": "#F2ECE108",
-                      "cornerRadius": 10,
-                      "padding": [
-                        9,
-                        12
-                      ],
-                      "justifyContent": "space_between",
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "XRLpR",
-                          "name": "Label",
-                          "fill": "$bo-muted",
-                          "content": "Sur un bien à 400 $",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 12,
-                          "fontWeight": "normal"
-                        },
-                        {
-                          "type": "text",
-                          "id": "tpWbT",
-                          "name": "Valeur",
-                          "fill": "$bo-text",
-                          "content": "400 $  →  320 $",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 13,
-                          "fontWeight": "600"
-                        }
-                      ]
                     }
                   ]
                 },
@@ -229948,42 +229696,6 @@
                               "fill": "$bo-muted"
                             }
                           ]
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "ziRut",
-                      "name": "Aperçu",
-                      "width": "fill_container",
-                      "fill": "#F2ECE108",
-                      "cornerRadius": 10,
-                      "padding": [
-                        9,
-                        12
-                      ],
-                      "justifyContent": "space_between",
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "auxML",
-                          "name": "Label",
-                          "fill": "$bo-muted",
-                          "content": "Sur un bien à 400 $",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 12,
-                          "fontWeight": "normal"
-                        },
-                        {
-                          "type": "text",
-                          "id": "Q7ZYC",
-                          "name": "Valeur",
-                          "fill": "$bo-text",
-                          "content": "400 $  →  320 $",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 13,
-                          "fontWeight": "600"
                         }
                       ]
                     }
@@ -230114,42 +229826,6 @@
                           ]
                         }
                       ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "yGc07",
-                      "name": "Aperçu",
-                      "width": "fill_container",
-                      "fill": "#F2ECE108",
-                      "cornerRadius": 10,
-                      "padding": [
-                        9,
-                        12
-                      ],
-                      "justifyContent": "space_between",
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "oQG8n",
-                          "name": "Label",
-                          "fill": "$bo-muted",
-                          "content": "Sur un bien à 400 $",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 12,
-                          "fontWeight": "normal"
-                        },
-                        {
-                          "type": "text",
-                          "id": "AInQH",
-                          "name": "Valeur",
-                          "fill": "$bo-text",
-                          "content": "400 $  →  432 $",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 13,
-                          "fontWeight": "600"
-                        }
-                      ]
                     }
                   ]
                 },
@@ -230276,42 +229952,6 @@
                               "fill": "$bo-muted"
                             }
                           ]
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "qCZpx",
-                      "name": "Aperçu",
-                      "width": "fill_container",
-                      "fill": "#F2ECE108",
-                      "cornerRadius": 10,
-                      "padding": [
-                        9,
-                        12
-                      ],
-                      "justifyContent": "space_between",
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "EQM85",
-                          "name": "Label",
-                          "fill": "$bo-muted",
-                          "content": "Sur un bien à 400 $",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 12,
-                          "fontWeight": "normal"
-                        },
-                        {
-                          "type": "text",
-                          "id": "A0mRpg",
-                          "name": "Valeur",
-                          "fill": "$bo-text",
-                          "content": "400 $  →  420 $",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 13,
-                          "fontWeight": "600"
                         }
                       ]
                     }
@@ -230442,42 +230082,6 @@
                           ]
                         }
                       ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "nWNcm",
-                      "name": "Aperçu",
-                      "width": "fill_container",
-                      "fill": "#F2ECE108",
-                      "cornerRadius": 10,
-                      "padding": [
-                        9,
-                        12
-                      ],
-                      "justifyContent": "space_between",
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "xS4cS",
-                          "name": "Label",
-                          "fill": "$bo-muted",
-                          "content": "Sur un bien à 400 $",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 12,
-                          "fontWeight": "normal"
-                        },
-                        {
-                          "type": "text",
-                          "id": "hFFqY",
-                          "name": "Valeur",
-                          "fill": "$bo-text",
-                          "content": "400 $  →  460 $",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 13,
-                          "fontWeight": "600"
-                        }
-                      ]
                     }
                   ]
                 },
@@ -230604,42 +230208,6 @@
                               "fill": "$bo-muted"
                             }
                           ]
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "h56zP",
-                      "name": "Aperçu",
-                      "width": "fill_container",
-                      "fill": "#F2ECE108",
-                      "cornerRadius": 10,
-                      "padding": [
-                        9,
-                        12
-                      ],
-                      "justifyContent": "space_between",
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "CAma2",
-                          "name": "Label",
-                          "fill": "$bo-muted",
-                          "content": "Sur un bien à 400 $",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 12,
-                          "fontWeight": "normal"
-                        },
-                        {
-                          "type": "text",
-                          "id": "DjzfG",
-                          "name": "Valeur",
-                          "fill": "$bo-text",
-                          "content": "400 $  →  440 $",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 13,
-                          "fontWeight": "600"
                         }
                       ]
                     }
