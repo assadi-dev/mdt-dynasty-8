@@ -159,7 +159,7 @@ besoin, jamais de dossier vide.
 - **Agence immobilière** : Biens, Biens d'exception (5 biens mis en avant, ordre fixe),
   Galerie (max 5 catégories × 10 biens ; un bien peut être dans plusieurs catégories),
   Locations - Ventes (tableau avec tri, colonnes masquables, filtres), Clients, Disponibilités.
-- **Gestion de l'entreprise** : Employés, Comptabilité, Fournitures, Fourrière.
+- **Gestion de l'entreprise** : Employés, Charges, Fournitures, Fourrière.
 - **Administration** : Comptes, Rôles & permissions, Journal d'audit.
 - **Mon profil** : infos, sécurité, activités, préférences (thème, déconnexion de tous les
   appareils, suppression de son compte).
@@ -318,5 +318,5 @@ via URL signée ou publique selon que le bien est publié.
 - Pas encore implémentés : journal d'audit, règle « dernier Admin » (à poser avec les
   actions supprimer / changer de rôle), création / blocage / reset de compte côté service.
 - Points ouverts : comptes en attente de validation (`account:validate` ?), actions de
-  Comptabilité / Fournitures / Fourrière. (Ordre Nom/Prénom : tranché le 22/10/2026, voir
+  Charges / Fournitures / Fourrière. (Ordre Nom/Prénom : tranché le 22/10/2026, voir
   `convention-code.md` règle 20.)

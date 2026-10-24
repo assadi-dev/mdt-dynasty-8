@@ -4,7 +4,7 @@ import { integer, pgTable, text, uniqueIndex } from "drizzle-orm/pg-core"
 import { timestamps } from "../utils/timestamps"
 
 // Taxe de l'agence (« Taxe de vente », « Taxe foncière »…), gérée dans l'onglet « Taxes » de la
-// page Comptabilité. Les transactions qui la référenceront restent lisibles après sa
+// page Charges. Les transactions qui la référenceront restent lisibles après sa
 // suppression (suppression douce, `deletedAt`).
 export const taxes = pgTable(
   "taxes",

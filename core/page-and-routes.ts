@@ -118,10 +118,10 @@ export const APP_PAGES = {
     path: "/employes",
     description: "Employés",
   },
-  accounting: {
-    label: "Comptabilité",
-    path: "/comptabilite",
-    description: "Comptabilité",
+  charges: {
+    label: "Charges",
+    path: "/charges",
+    description: "Marges et taxes appliquées aux transactions",
   },
   accounts: {
     label: "Comptes",

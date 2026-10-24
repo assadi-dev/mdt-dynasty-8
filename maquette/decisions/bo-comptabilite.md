@@ -2,6 +2,8 @@
 
 Dessiné le 24/10/2026 dans `maquette/pencil-new.pen` (MCP `pencil`), sous « Gestion de l'entreprise › Comptabilité ». Le shell (sidebar, topbar) est copié de « BO Employés V4 » (`I06FEl`) ; l'entrée « Comptabilité » de la sidebar est active. Colonne de frames à x = 12520, sous les modales Employés (y de départ 46071) ; les deux frames mobiles à x = 14060.
 
+**Renommée « Charges » le 24/10/2026** : dans l'app, la page s'appelle « Charges » et sa route est `/charges` (`APP_PAGES.charges`, `core/page-and-routes.ts`). Les frames ci-dessous portent encore « Comptabilité » (fil d'Ariane, titre, entrée de la sidebar, noms de frames) : à renommer dans Pencil.
+
 ## Frames
 
 | Frame | ID | Taille | Contenu |

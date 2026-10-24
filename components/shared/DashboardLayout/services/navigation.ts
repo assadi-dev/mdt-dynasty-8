@@ -94,8 +94,8 @@ export const NAV_SECTIONS: NavSection[] = [
           permission: "employee:read",
         },
         {
-          label: APP_PAGES.accounting.label,
-          href: APP_PAGES.accounting.path,
+          label: APP_PAGES.charges.label,
+          href: APP_PAGES.charges.path,
         },
       ],
     },
