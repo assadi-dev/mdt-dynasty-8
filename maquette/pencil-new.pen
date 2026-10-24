@@ -220231,27 +220231,6 @@
                         },
                         {
                           "type": "frame",
-                          "id": "zYr8s",
-                          "name": "Col EXEMPLE SUR 400 $",
-                          "width": 140,
-                          "gap": 4,
-                          "alignItems": "center",
-                          "children": [
-                            {
-                              "type": "text",
-                              "id": "fyNDV",
-                              "name": "Label",
-                              "fill": "$bo-muted",
-                              "content": "EXEMPLE SUR 400 $",
-                              "fontFamily": "$font-bo",
-                              "fontSize": 9.5,
-                              "fontWeight": "700",
-                              "letterSpacing": 0.8
-                            }
-                          ]
-                        },
-                        {
-                          "type": "frame",
                           "id": "kGKxQ",
                           "name": "Menu Spacer",
                           "width": 28,
@@ -220386,18 +220365,6 @@
                           "fontFamily": "$font-bo",
                           "fontSize": 13,
                           "fontWeight": "700"
-                        },
-                        {
-                          "type": "text",
-                          "id": "GNITH",
-                          "name": "Exemple",
-                          "fill": "$bo-text",
-                          "textGrowth": "fixed-width",
-                          "width": 140,
-                          "content": "400 $  →  320 $",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 12,
-                          "fontWeight": "normal"
                         },
                         {
                           "type": "frame",
@@ -220549,18 +220516,6 @@
                           "fontFamily": "$font-bo",
                           "fontSize": 13,
                           "fontWeight": "700"
-                        },
-                        {
-                          "type": "text",
-                          "id": "PNAPJ",
-                          "name": "Exemple",
-                          "fill": "$bo-text",
-                          "textGrowth": "fixed-width",
-                          "width": 140,
-                          "content": "400 $  →  320 $",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 12,
-                          "fontWeight": "normal"
                         },
                         {
                           "type": "frame",
@@ -220716,18 +220671,6 @@
                           "fontWeight": "700"
                         },
                         {
-                          "type": "text",
-                          "id": "B6Tro",
-                          "name": "Exemple",
-                          "fill": "$bo-text",
-                          "textGrowth": "fixed-width",
-                          "width": 140,
-                          "content": "400 $  →  432 $",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 12,
-                          "fontWeight": "normal"
-                        },
-                        {
                           "type": "frame",
                           "id": "Q0CRT6",
                           "name": "Menu",
@@ -220879,18 +220822,6 @@
                           "fontFamily": "$font-bo",
                           "fontSize": 13,
                           "fontWeight": "700"
-                        },
-                        {
-                          "type": "text",
-                          "id": "Dm1V1",
-                          "name": "Exemple",
-                          "fill": "$bo-text",
-                          "textGrowth": "fixed-width",
-                          "width": 140,
-                          "content": "400 $  →  420 $",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 12,
-                          "fontWeight": "normal"
                         },
                         {
                           "type": "frame",
@@ -221046,18 +220977,6 @@
                           "fontWeight": "700"
                         },
                         {
-                          "type": "text",
-                          "id": "HGrTm",
-                          "name": "Exemple",
-                          "fill": "$bo-text",
-                          "textGrowth": "fixed-width",
-                          "width": 140,
-                          "content": "400 $  →  460 $",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 12,
-                          "fontWeight": "normal"
-                        },
-                        {
                           "type": "frame",
                           "id": "C9Wld",
                           "name": "Menu",
@@ -221209,18 +221128,6 @@
                           "fontFamily": "$font-bo",
                           "fontSize": 13,
                           "fontWeight": "700"
-                        },
-                        {
-                          "type": "text",
-                          "id": "UIBmZ",
-                          "name": "Exemple",
-                          "fill": "$bo-text",
-                          "textGrowth": "fixed-width",
-                          "width": 140,
-                          "content": "400 $  →  440 $",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 12,
-                          "fontWeight": "normal"
                         },
                         {
                           "type": "frame",
@@ -223028,27 +222935,6 @@
                         },
                         {
                           "type": "frame",
-                          "id": "wQBQX",
-                          "name": "Col MONTANT SUR 400 $",
-                          "width": 150,
-                          "gap": 4,
-                          "alignItems": "center",
-                          "children": [
-                            {
-                              "type": "text",
-                              "id": "AJjeL",
-                              "name": "Label",
-                              "fill": "$bo-muted",
-                              "content": "MONTANT SUR 400 $",
-                              "fontFamily": "$font-bo",
-                              "fontSize": 9.5,
-                              "fontWeight": "700",
-                              "letterSpacing": 0.8
-                            }
-                          ]
-                        },
-                        {
-                          "type": "frame",
                           "id": "nfEL4",
                           "name": "Col MODIFIÉE LE",
                           "width": 110,
@@ -223171,18 +223057,6 @@
                         },
                         {
                           "type": "text",
-                          "id": "gmGBu",
-                          "name": "Montant",
-                          "fill": "$bo-text",
-                          "textGrowth": "fixed-width",
-                          "width": 150,
-                          "content": "+ 40 $",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 12,
-                          "fontWeight": "normal"
-                        },
-                        {
-                          "type": "text",
                           "id": "a2GYt",
                           "name": "Date",
                           "fill": "$bo-muted",
@@ -223297,18 +223171,6 @@
                           "fontFamily": "$font-bo",
                           "fontSize": 13,
                           "fontWeight": "700"
-                        },
-                        {
-                          "type": "text",
-                          "id": "j1pHIf",
-                          "name": "Montant",
-                          "fill": "$bo-text",
-                          "textGrowth": "fixed-width",
-                          "width": 150,
-                          "content": "+ 28 $",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 12,
-                          "fontWeight": "normal"
                         },
                         {
                           "type": "text",
@@ -223428,18 +223290,6 @@
                           "fontFamily": "$font-bo",
                           "fontSize": 13,
                           "fontWeight": "700"
-                        },
-                        {
-                          "type": "text",
-                          "id": "v2qko",
-                          "name": "Montant",
-                          "fill": "$bo-text",
-                          "textGrowth": "fixed-width",
-                          "width": 150,
-                          "content": "+ 12 $",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 12,
-                          "fontWeight": "normal"
                         },
                         {
                           "type": "text",
@@ -225317,27 +225167,6 @@
                         },
                         {
                           "type": "frame",
-                          "id": "pyrVs",
-                          "name": "Col EXEMPLE SUR 400 $",
-                          "width": 140,
-                          "gap": 4,
-                          "alignItems": "center",
-                          "children": [
-                            {
-                              "type": "text",
-                              "id": "UJRIS",
-                              "name": "Label",
-                              "fill": "$bo-muted",
-                              "content": "EXEMPLE SUR 400 $",
-                              "fontFamily": "$font-bo",
-                              "fontSize": 9.5,
-                              "fontWeight": "700",
-                              "letterSpacing": 0.8
-                            }
-                          ]
-                        },
-                        {
-                          "type": "frame",
                           "id": "Nv2xs",
                           "name": "Menu Spacer",
                           "width": 28,
@@ -225472,18 +225301,6 @@
                           "fontFamily": "$font-bo",
                           "fontSize": 13,
                           "fontWeight": "700"
-                        },
-                        {
-                          "type": "text",
-                          "id": "Oa3MA",
-                          "name": "Exemple",
-                          "fill": "$bo-text",
-                          "textGrowth": "fixed-width",
-                          "width": 140,
-                          "content": "400 $  →  320 $",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 12,
-                          "fontWeight": "normal"
                         },
                         {
                           "type": "frame",
@@ -225635,18 +225452,6 @@
                           "fontFamily": "$font-bo",
                           "fontSize": 13,
                           "fontWeight": "700"
-                        },
-                        {
-                          "type": "text",
-                          "id": "bzdhN",
-                          "name": "Exemple",
-                          "fill": "$bo-text",
-                          "textGrowth": "fixed-width",
-                          "width": 140,
-                          "content": "400 $  →  320 $",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 12,
-                          "fontWeight": "normal"
                         },
                         {
                           "type": "frame",
@@ -225802,18 +225607,6 @@
                           "fontWeight": "700"
                         },
                         {
-                          "type": "text",
-                          "id": "wrmJb",
-                          "name": "Exemple",
-                          "fill": "$bo-text",
-                          "textGrowth": "fixed-width",
-                          "width": 140,
-                          "content": "400 $  →  432 $",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 12,
-                          "fontWeight": "normal"
-                        },
-                        {
                           "type": "frame",
                           "id": "c6VwQ",
                           "name": "Menu",
@@ -225965,18 +225758,6 @@
                           "fontFamily": "$font-bo",
                           "fontSize": 13,
                           "fontWeight": "700"
-                        },
-                        {
-                          "type": "text",
-                          "id": "GOafj",
-                          "name": "Exemple",
-                          "fill": "$bo-text",
-                          "textGrowth": "fixed-width",
-                          "width": 140,
-                          "content": "400 $  →  420 $",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 12,
-                          "fontWeight": "normal"
                         },
                         {
                           "type": "frame",
@@ -226132,18 +225913,6 @@
                           "fontWeight": "700"
                         },
                         {
-                          "type": "text",
-                          "id": "gFSBm",
-                          "name": "Exemple",
-                          "fill": "$bo-text",
-                          "textGrowth": "fixed-width",
-                          "width": 140,
-                          "content": "400 $  →  460 $",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 12,
-                          "fontWeight": "normal"
-                        },
-                        {
                           "type": "frame",
                           "id": "M9BkF",
                           "name": "Menu",
@@ -226295,18 +226064,6 @@
                           "fontFamily": "$font-bo",
                           "fontSize": 13,
                           "fontWeight": "700"
-                        },
-                        {
-                          "type": "text",
-                          "id": "qOFke",
-                          "name": "Exemple",
-                          "fill": "$bo-text",
-                          "textGrowth": "fixed-width",
-                          "width": 140,
-                          "content": "400 $  →  440 $",
-                          "fontFamily": "$font-bo",
-                          "fontSize": 12,
-                          "fontWeight": "normal"
                         },
                         {
                           "type": "frame",
