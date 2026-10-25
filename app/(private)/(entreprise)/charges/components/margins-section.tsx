@@ -44,7 +44,7 @@ export function MarginsSection({
   tabs,
 }: {
   abilities: ResourceAbilities
-  // Les onglets de la page, posés au début de la barre d'outils.
+  // Les onglets de la page, sur leur propre rangée au-dessus de la barre d'outils.
   tabs: React.ReactNode
 }) {
   const list = useMarginsTable()
