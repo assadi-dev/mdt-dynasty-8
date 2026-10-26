@@ -251,6 +251,23 @@ describe("tableau", () => {
     )
   })
 
+  test("par défaut, tri par date de création décroissante, annoncé sur la colonne « Date »", async () => {
+    renderPage()
+    const rows = await table()
+    await within(rows).findByText("Eli House")
+    expect(
+      within(rows).getByRole("columnheader", {
+        name: new RegExp(SALE_LOCATION.column.date),
+      })
+    ).toHaveAttribute("aria-sort", "descending")
+    // Aucune autre colonne n'est triée.
+    expect(
+      within(rows)
+        .getAllByRole("columnheader")
+        .filter((header) => header.hasAttribute("aria-sort"))
+    ).toHaveLength(1)
+  })
+
   test("« Bien » est verrouillée dans « Colonnes » ; la facture n'a pas de tri", async () => {
     renderPage()
     const rows = await table()
