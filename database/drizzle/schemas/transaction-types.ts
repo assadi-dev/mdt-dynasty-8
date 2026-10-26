@@ -19,6 +19,14 @@ export const transactionOperator = pgEnum("transaction_operator", [
   "decrease",
 ])
 
+// Ce que le type commercialise : une location (`rental`) ou une vente (`sale`). Mêmes valeurs que le mode
+// de commercialisation d'un bien (`property_commercial_mode`, sans `both`) : le type choisi dit quel prix
+// du bien sert de base, le loyer ou le prix de vente (cf. `decisions/types-de-transaction.md`).
+export const transactionCommercialMode = pgEnum("transaction_commercial_mode", [
+  "rental",
+  "sale",
+])
+
 // Type de transaction (« Location LS », « Ventes Blaine County »…) : le choix proposé quand on
 // enregistre une location ou une vente. Les transactions qui le référenceront restent
 // lisibles après sa suppression (suppression douce, `deletedAt`).
@@ -35,6 +43,11 @@ export const transactionTypes = pgTable(
     // Augmentation ou réduction. Le défaut ne sert qu'à remplir les lignes qui existaient avant
     // cette colonne : l'API exige que l'appelant choisisse (`createTransactionTypeSchema`).
     operator: transactionOperator("operator").notNull().default("increase"),
+    // Location ou vente. Le défaut ne sert qu'à remplir les lignes qui existaient avant cette colonne
+    // (les « Ventes … » sont à corriger ensuite) : l'API exige que l'appelant choisisse.
+    commercialMode: transactionCommercialMode("commercial_mode")
+      .notNull()
+      .default("rental"),
     ...timestamps,
   },
   // Nom unique parmi les types non supprimés, casse ignorée : un type supprimé libère son nom.

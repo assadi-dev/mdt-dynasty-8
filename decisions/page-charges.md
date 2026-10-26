@@ -13,7 +13,7 @@ Page en place, branchée sur l'API réelle · 24/10/2026 · `app/(private)/(entr
   l'API refuse vraiment. Un onglet sans droit de lecture n'est pas proposé (le lien `?view=` interdit retombe sur l'autre) ; sans aucun
   droit de lecture, la page l'explique et ne fait aucune requête. Le lien du menu n'est pas protégé (une permission par entrée, et la
   page en demande deux).
-- **Tableau partagé `DataTable`**, mode serveur, état dans l'URL. Marges : MARGE · SENS · POURCENTAGE (+ « Ajoutée le », « Modifiée le »
+- **Tableau partagé `DataTable`**, mode serveur, état dans l'URL. Marges : MARGE · COMMERCIALISATION · SENS · POURCENTAGE (+ « Ajoutée le », « Modifiée le »
   masquées par défaut). Taxes : TAXE (nom, description dessous) · TAUX · MODIFIÉE LE (+ « Ajoutée le » masquée). **Pas de colonne
   d'exemple ni de montant** (rectification du 24/10/2026). Tri par défaut `createdAt` décroissant, 15 par page. Filtre « Sens » sur les
   marges : `operator` ajouté au DTO de liste de `transaction-types/` (`increase` | `decrease`, absent : tous). Menu « ⋮ » : Modifier,
@@ -26,7 +26,11 @@ Page en place, branchée sur l'API réelle · 24/10/2026 · `app/(private)/(entr
 - **Calcul** : `lib/price-adjustment.ts` (`adjustmentAmount`, `adjustPrice`, `toAdjustmentFormula`), pure et testée.
   `base + sign * round((base * value) / 100)` : le montant est **arrondi au dollar** (`Math.round`), on multiplie avant de diviser.
   Cela tranche le point ouvert d'arrondi de `types-de-transaction.md`.
-- **Formulaires en fenêtre** (560 px, saisie protégée d'un faux clic, un seul bouton, pas d'« Annuler ») : Nom · Sens (deux cartes, aucune
+- **Commercialisation** (26/10/2026, ajoutée après la maquette) : chaque marge est une location ou une vente
+  (`commercialMode`, cf. `types-de-transaction.md`). Colonne avec une pastille neutre (clé « Location », étiquette « Vente » : les
+  icônes du mode de commercialisation d'un bien ; la couleur reste au sens), aussi sur les cartes mobiles ; dans le formulaire, deux
+  cartes « Location » / « Vente » entre le nom et le sens, aucune cochée à l'ajout. Pas de filtre dans l'interface (l'API en a un).
+- **Formulaires en fenêtre** (560 px, saisie protégée d'un faux clic, un seul bouton, pas d'« Annuler ») : Nom · Commercialisation · Sens (deux cartes, aucune
   cochée à l'ajout) · Pourcentage (champ numérique avec signe, et curseur qui règle la même valeur) · Aperçu en direct ; la taxe a en plus
   une description facultative. Une description vidée est effacée (le service range le texte vide en `null`).
 - **Mobile (sous `sm`, 40 rem)** : des **cartes remplacent le tableau** (`useIsMobile`, défaut « grand écran » avant l'hydratation) — maquette

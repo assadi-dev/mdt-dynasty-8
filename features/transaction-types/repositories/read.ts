@@ -74,6 +74,9 @@ export const TransactionTypesReadRepositoriesImpl: ITransactionTypesReadReposito
         searchFilter(query.search),
         query.operator
           ? eq(transactionTypes.operator, query.operator)
+          : undefined,
+        query.commercialMode
+          ? eq(transactionTypes.commercialMode, query.commercialMode)
           : undefined
       )
       const direction = query.orderDirection === "asc" ? asc : desc

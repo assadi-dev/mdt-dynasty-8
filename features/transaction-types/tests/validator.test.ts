@@ -4,17 +4,19 @@ import { describe, expect, test } from "vitest"
 import { transactionTypesValidator } from "../dto/validator"
 
 describe("validateCreate", () => {
-  test("accepte un nom, un pourcentage entier et un opérateur, et retire les espaces autour du nom", () => {
+  test("accepte un nom, un pourcentage entier, un opérateur et un mode de commercialisation, et retire les espaces autour du nom", () => {
     const result = transactionTypesValidator.validateCreate({
       name: "  Location LS ",
       value: 20,
       operator: "decrease",
+      commercialMode: "rental",
     })
     expect(result.success).toBe(true)
     expect(result.data).toEqual({
       name: "Location LS",
       value: 20,
       operator: "decrease",
+      commercialMode: "rental",
     })
   })
 
@@ -24,6 +26,7 @@ describe("validateCreate", () => {
         name: "Ventes LS",
         value: 10,
         operator,
+        commercialMode: "rental",
       })
       expect(result.success).toBe(true)
       expect(result.data?.operator).toBe(operator)
@@ -36,6 +39,7 @@ describe("validateCreate", () => {
         name: "Ventes LS",
         value,
         operator: "increase",
+        commercialMode: "rental",
       })
       expect(result.success).toBe(true)
       expect(result.data?.value).toBe(value)
@@ -49,6 +53,7 @@ describe("validateCreate", () => {
           name,
           value: 1,
           operator: "increase",
+          commercialMode: "rental",
         }).success
       ).toBe(false)
     }
@@ -57,6 +62,7 @@ describe("validateCreate", () => {
         name: " ",
         value: 1,
         operator: "increase",
+        commercialMode: "rental",
       }).error?.issues[0].message
     ).toBe("Saisissez le nom du type.")
   })
@@ -67,6 +73,7 @@ describe("validateCreate", () => {
         name: "a".repeat(61),
         value: 1,
         operator: "increase",
+        commercialMode: "rental",
       }).success
     ).toBe(false)
     expect(
@@ -74,6 +81,7 @@ describe("validateCreate", () => {
         name: "a".repeat(60),
         value: 1,
         operator: "increase",
+        commercialMode: "rental",
       }).success
     ).toBe(true)
   })
@@ -97,6 +105,7 @@ describe("validateCreate", () => {
         name: "Ventes LS",
         value,
         operator: "decrease",
+        commercialMode: "rental",
       })
       expect(result.success).toBe(false)
     }
@@ -108,6 +117,7 @@ describe("validateCreate", () => {
         name: "Ventes LS",
         value,
         operator: "decrease",
+        commercialMode: "rental",
       }).error?.issues[0].message
     expect(message(undefined)).toBe("Saisissez un pourcentage.")
     expect(message(0.8)).toBe("Saisissez un pourcentage entier (20 pour 20 %).")
@@ -129,13 +139,47 @@ describe("validateCreate", () => {
         name: "Ventes LS",
         value: 20,
         operator,
+        commercialMode: "rental",
       })
       expect(result.success).toBe(false)
     }
     expect(
-      transactionTypesValidator.validateCreate({ name: "Ventes LS", value: 20 })
-        .error?.issues[0].message
+      transactionTypesValidator.validateCreate({
+        name: "Ventes LS",
+        value: 20,
+        commercialMode: "sale",
+      }).error?.issues[0].message
     ).toBe("Choisissez augmentation ou réduction.")
+  })
+
+  test("le mode de commercialisation est obligatoire : « rental » ou « sale », rien d'autre", () => {
+    for (const commercialMode of ["rental", "sale"]) {
+      expect(
+        transactionTypesValidator.validateCreate({
+          name: "Ventes LS",
+          value: 20,
+          operator: "increase",
+          commercialMode,
+        }).data?.commercialMode
+      ).toBe(commercialMode)
+    }
+    for (const commercialMode of [undefined, null, "", "both", "vente"]) {
+      expect(
+        transactionTypesValidator.validateCreate({
+          name: "Ventes LS",
+          value: 20,
+          operator: "increase",
+          commercialMode,
+        }).success
+      ).toBe(false)
+    }
+    expect(
+      transactionTypesValidator.validateCreate({
+        name: "Ventes LS",
+        value: 20,
+        operator: "increase",
+      }).error?.issues[0].message
+    ).toBe("Choisissez location ou vente.")
   })
 })
 
@@ -149,6 +193,9 @@ describe("validateUpdate", () => {
     expect(
       transactionTypesValidator.validateUpdate({ operator: "increase" }).data
     ).toEqual({ operator: "increase" })
+    expect(
+      transactionTypesValidator.validateUpdate({ commercialMode: "sale" }).data
+    ).toEqual({ commercialMode: "sale" })
     expect(
       transactionTypesValidator.validateUpdate({ name: " Ventes LS " }).data
     ).toEqual({ name: "Ventes LS" })
@@ -177,6 +224,8 @@ describe("validateUpdate", () => {
       { value: 101 },
       { operator: "reduction" },
       { operator: null },
+      { commercialMode: "both" },
+      { commercialMode: null },
     ]) {
       expect(transactionTypesValidator.validateUpdate(change).success).toBe(
         false
@@ -218,6 +267,20 @@ describe("validateList", () => {
       expect(transactionTypesValidator.validateList({ operator }).success).toBe(
         false
       )
+    }
+  })
+
+  test("filtre par mode de commercialisation : « rental » ou « sale » ; absent, tous les types", () => {
+    expect(
+      transactionTypesValidator.validateList({ commercialMode: "sale" }).data
+    ).toMatchObject({ commercialMode: "sale" })
+    expect(transactionTypesValidator.validateList({}).data).not.toHaveProperty(
+      "commercialMode"
+    )
+    for (const commercialMode of ["", "both", "SALE"]) {
+      expect(
+        transactionTypesValidator.validateList({ commercialMode }).success
+      ).toBe(false)
     }
   })
 

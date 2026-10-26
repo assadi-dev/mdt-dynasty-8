@@ -47,6 +47,7 @@ const margin = (id: string, name: string): TransactionType => ({
   name,
   value: 10,
   operator: "increase",
+  commercialMode: "rental",
   createdAt: new Date("2026-10-01T10:00:00Z"),
   updatedAt: new Date("2026-10-02T10:00:00Z"),
 })

@@ -32,3 +32,25 @@ export function toAdjustmentFormula(
   const sign = operator === "increase" ? "+" : "−"
   return `${base} ${sign} (${base} × ${value}) ÷ 100 = ${adjustPrice(base, value, operator)}`
 }
+
+// Ce qu'une transaction commercialise : une location ou une vente (le `commercialMode` d'un type de
+// transaction). Un bien, lui, peut proposer les deux (`both`).
+export type TransactionCommercialMode = "rental" | "sale"
+
+// Le prix de base d'une transaction : le loyer du bien pour une location, son prix de vente pour une
+// vente. Le formulaire d'une location / vente l'affiche dès que le bien et le type sont choisis.
+export function basePriceFor(
+  property: { rentalPrice: number; salePrice: number },
+  mode: TransactionCommercialMode
+) {
+  return mode === "rental" ? property.rentalPrice : property.salePrice
+}
+
+// Le bien se commercialise-t-il ainsi ? Un bien en `both` accepte les deux ; les autres, seulement le
+// leur (un bien en location seule n'a pas de prix de vente).
+export function offersCommercialMode(
+  propertyMode: TransactionCommercialMode | "both",
+  mode: TransactionCommercialMode
+) {
+  return propertyMode === "both" || propertyMode === mode
+}

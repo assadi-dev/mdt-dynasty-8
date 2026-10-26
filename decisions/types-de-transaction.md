@@ -1,6 +1,6 @@
 # Types de transaction
 
-Table, service, routes API et seed en place (pas encore de page ni de hooks) · 18/10/2026, `value` entier et `operator` le 24/10/2026 · `features/transaction-types/`, `database/drizzle/schemas/transaction-types.ts`
+Table, service, routes API et seed en place (page Charges, onglet « Marges ») · 18/10/2026, `value` entier et `operator` le 24/10/2026, `commercialMode` le 26/10/2026 · `features/transaction-types/`, `database/drizzle/schemas/transaction-types.ts`
 
 ## Décision
 
@@ -15,6 +15,16 @@ Table, service, routes API et seed en place (pas encore de page ni de hooks) · 
 - **`operator`** (enum Postgres `transaction_operator`) : **`increase`** (augmentation) ou **`decrease`** (réduction), **obligatoire**
   à la création, modifiable seul. Il dit dans quel sens le pourcentage s'applique au prix (formule ci-dessous). Le défaut `increase`
   posé en base ne sert qu'à remplir les lignes qui existaient avant la colonne : l'API exige un choix explicite.
+- **`commercialMode`** (enum Postgres `transaction_commercial_mode`, 26/10/2026) : **`rental`** (location) ou **`sale`** (vente),
+  **obligatoire** à la création, modifiable seul, filtrable dans la liste (`?commercialMode=`). Il dit **quel prix du bien sert de
+  base** : le loyer (`rentalPrice`) pour une location, le prix de vente (`salePrice`) pour une vente. Mêmes valeurs que le mode de
+  commercialisation d'un bien (`property_commercial_mode`), sans `both` : un type est l'un ou l'autre. Avant, seul le nom le disait
+  (« Location LS », « Ventes LS »). Le défaut `rental` posé en base ne sert qu'à remplir les lignes existantes (migration `0018`) : l'API
+  exige un choix explicite, et les « Ventes … » sont à passer en `sale` (fait sur la base de dev le 26/10/2026).
+- **Dans le formulaire d'une location / vente** (à venir) : le type choisi affiche le prix correspondant du bien choisi —
+  `basePriceFor(property, type.commercialMode)` de `lib/price-adjustment.ts` — et seuls les types que le bien accepte sont proposés
+  (`offersCommercialMode(property.commercialMode, type.commercialMode)` : un bien en `both` accepte les deux, un bien en location seule
+  n'a pas de prix de vente). Les deux fonctions sont pures et testées.
 - **Formule retenue (24/10/2026)** : l'ajustement est le pourcentage du prix de base (règle de trois), ajouté pour une augmentation,
   retiré pour une réduction. Un seul calcul pour les deux cas, par un signe :
 
@@ -46,7 +56,8 @@ Table, service, routes API et seed en place (pas encore de page ni de hooks) · 
   Blaine County, Ventes Blaine County. Comme pour les types de biens, **premier remplissage
   seulement** : si la table contient déjà une ligne, suppression douce comprise, le seed ne fait
   rien.
-  **Valeurs** (`DEFAULT_TRANSACTION_TYPES` dans `features/transaction-types/services.ts`) :
+  **Valeurs** (`DEFAULT_TRANSACTION_TYPES` dans `features/transaction-types/services.ts`) : « Location … » en `rental`,
+  « Ventes … » en `sale` ;
   **Location Blaine County et Ventes Blaine County : `20`, `decrease`** (une réduction de 20 %) ; les quatre autres
   (LS, Las Venturas) sont des **augmentations** (`increase`) dont le pourcentage n'est pas connu : `0` en attendant. Le seed ne corrigeant jamais une
   table remplie, une valeur se corrige ensuite par `PATCH /api/v1/transaction-type/[id]` (ou en
@@ -65,7 +76,8 @@ Table, service, routes API et seed en place (pas encore de page ni de hooks) · 
 ## Où dans le code
 
 - Schéma : `database/drizzle/schemas/transaction-types.ts` ; migrations
-  `0007_transaction_types.sql` (création) et `0016_loving_raider.sql` (`value` entier, colonne `operator`).
+  `0007_transaction_types.sql` (création), `0016_loving_raider.sql` (`value` entier, colonne `operator`) et
+  `0018_transaction_commercial_mode.sql` (colonne `commercialMode`).
 - Feature : `features/transaction-types/` (`dto/`, `entities/`, `repositories/`, `services.ts`,
   `tests/`).
 - Routes : `app/api/v1/(transaction-types)/` (tests dans son `tests/`).
@@ -85,5 +97,7 @@ Table, service, routes API et seed en place (pas encore de page ni de hooks) · 
   demande un.
 - **Règle « type utilisé par une transaction »** : à poser dans `delete` / `deleteMany` quand
   `sale-locations/` existera (`reason` dédiée dans `fail`).
-- **Front** : pas encore de `services/*.api.ts`, de hooks ni de clés de requête ; ils vivront dans
-  la page qui les consomme (formulaire de Locations - Ventes, écran de réglages).
+- **Front** : la page Charges les gère (cf. `page-charges.md`) ; le formulaire de Locations - Ventes les lira filtrés par
+  `commercialMode`.
+- **Base déjà remplie, ailleurs que sur le poste de dev** : après la migration `0018`, toutes les lignes sont en `rental` ; passer les
+  « Ventes … » en `sale` (page Charges, « Modifier », ou `PATCH /api/v1/transaction-type/[id]` avec `{ "commercialMode": "sale" }`).

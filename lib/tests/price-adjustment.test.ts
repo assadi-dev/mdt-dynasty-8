@@ -4,6 +4,8 @@ import { describe, expect, test } from "vitest"
 import {
   adjustmentAmount,
   adjustPrice,
+  basePriceFor,
+  offersCommercialMode,
   toAdjustmentFormula,
 } from "../price-adjustment"
 
@@ -58,5 +60,28 @@ describe("toAdjustmentFormula", () => {
     expect(toAdjustmentFormula(400, 7, "increase")).toBe(
       "400 + (400 × 7) ÷ 100 = 428"
     )
+  })
+})
+
+describe("basePriceFor", () => {
+  const property = { rentalPrice: 400, salePrice: 25000 }
+
+  test("le loyer pour une location, le prix de vente pour une vente", () => {
+    expect(basePriceFor(property, "rental")).toBe(400)
+    expect(basePriceFor(property, "sale")).toBe(25000)
+  })
+})
+
+describe("offersCommercialMode", () => {
+  test("un bien en location et vente accepte les deux", () => {
+    expect(offersCommercialMode("both", "rental")).toBe(true)
+    expect(offersCommercialMode("both", "sale")).toBe(true)
+  })
+
+  test("un bien en location seule ou en vente seule n'accepte que le sien", () => {
+    expect(offersCommercialMode("rental", "rental")).toBe(true)
+    expect(offersCommercialMode("rental", "sale")).toBe(false)
+    expect(offersCommercialMode("sale", "sale")).toBe(true)
+    expect(offersCommercialMode("sale", "rental")).toBe(false)
   })
 })

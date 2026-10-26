@@ -44,6 +44,7 @@ const row: TransactionTypesSqlInfer = {
   name: "Location LS",
   value: 20,
   operator: "decrease",
+  commercialMode: "rental",
   createdAt: new Date("2026-10-01T10:00:00Z"),
   updatedAt: new Date("2026-10-02T09:00:00Z"),
   deletedAt: null,
@@ -54,6 +55,7 @@ const transactionType = {
   name: "Location LS",
   value: 20,
   operator: "decrease",
+  commercialMode: "rental",
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,
 }
@@ -83,6 +85,7 @@ describe.each([
         name: "Ventes LS",
         value: 1,
         operator: "increase",
+        commercialMode: "rental",
       }),
   ],
   [
@@ -218,12 +221,14 @@ describe("create", () => {
       name: " Location LS ",
       value: 20,
       operator: "decrease",
+      commercialMode: "rental",
     })
     expect(read.findByName).toHaveBeenCalledWith("Location LS")
     expect(write.create).toHaveBeenCalledWith({
       name: "Location LS",
       value: 20,
       operator: "decrease",
+      commercialMode: "rental",
     })
     expect(created).toEqual(transactionType)
   })
@@ -235,6 +240,7 @@ describe("create", () => {
         name: "location ls",
         value: 1,
         operator: "increase",
+        commercialMode: "rental",
       })
     ).rejects.toBeInstanceOf(Conflict)
     expect(write.create).not.toHaveBeenCalled()
@@ -246,12 +252,14 @@ describe("create", () => {
         name: "",
         value: 1,
         operator: "increase",
+        commercialMode: "rental",
       })
     ).rejects.toBeInstanceOf(ValidationError)
     await expect(
       TransactionTypesServicesImpl.create({
         name: "Ventes LS",
         operator: "increase",
+        commercialMode: "rental",
       } as never)
     ).rejects.toBeInstanceOf(ValidationError)
     await expect(
@@ -265,6 +273,7 @@ describe("create", () => {
         name: "Ventes LS",
         value: 0.8,
         operator: "decrease",
+        commercialMode: "rental",
       })
     ).rejects.toBeInstanceOf(ValidationError)
     expect(read.findByName).not.toHaveBeenCalled()
@@ -280,6 +289,18 @@ describe("update", () => {
     })
     expect(write.update).toHaveBeenCalledWith("type-id", { value: 5 })
     expect(updated.value).toBe(5)
+    expect(read.findByName).not.toHaveBeenCalled()
+  })
+
+  test("le mode de commercialisation seul se modifie, sans chercher de doublon", async () => {
+    write.update.mockResolvedValue({ ...row, commercialMode: "sale" })
+    const updated = await TransactionTypesServicesImpl.update("type-id", {
+      commercialMode: "sale",
+    })
+    expect(write.update).toHaveBeenCalledWith("type-id", {
+      commercialMode: "sale",
+    })
+    expect(updated.commercialMode).toBe("sale")
     expect(read.findByName).not.toHaveBeenCalled()
   })
 
@@ -418,6 +439,7 @@ describe("seedDefaults", () => {
         name: item.name,
         value: item.value,
         operator: item.operator ?? "decrease",
+        commercialMode: item.commercialMode ?? "rental",
         createdAt: item.createdAt as Date,
       }))
     )
@@ -437,20 +459,25 @@ describe("seedDefaults", () => {
     expect(created).toHaveLength(6)
   })
 
-  test("Blaine County : une réduction de 20 % ; les autres types sont des augmentations dont le pourcentage n'est pas encore connu : zéro, en attendant", async () => {
+  test("Blaine County : une réduction de 20 % ; les autres types sont des augmentations dont le pourcentage n'est pas encore connu : zéro, en attendant ; « Location » loue, « Ventes » vend", async () => {
     read.hasAny.mockResolvedValue(false)
     write.createMany.mockResolvedValue([])
     await TransactionTypesServicesImpl.seedDefaults()
     const [data] = write.createMany.mock.calls[0]
     expect(
-      data.map(({ name, value, operator }) => [name, value, operator])
+      data.map(({ name, value, operator, commercialMode }) => [
+        name,
+        value,
+        operator,
+        commercialMode,
+      ])
     ).toEqual([
-      ["Location LS", 0, "increase"],
-      ["Ventes LS", 0, "increase"],
-      ["Location Las Venturas", 0, "increase"],
-      ["Ventes Las Venturas", 0, "increase"],
-      ["Location Blaine County", 20, "decrease"],
-      ["Ventes Blaine County", 20, "decrease"],
+      ["Location LS", 0, "increase", "rental"],
+      ["Ventes LS", 0, "increase", "sale"],
+      ["Location Las Venturas", 0, "increase", "rental"],
+      ["Ventes Las Venturas", 0, "increase", "sale"],
+      ["Location Blaine County", 20, "decrease", "rental"],
+      ["Ventes Blaine County", 20, "decrease", "sale"],
     ])
   })
 

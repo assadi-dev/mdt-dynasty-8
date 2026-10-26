@@ -15,6 +15,7 @@ const margin = {
   name: "Location LS",
   value: 20,
   operator: "decrease",
+  commercialMode: "rental",
   createdAt: "2026-10-01T10:00:00.000Z",
   updatedAt: "2026-10-02T10:00:00.000Z",
 }
@@ -77,6 +78,7 @@ describe("createMarginApi", () => {
       name: "Location LS",
       value: 20,
       operator: "decrease",
+      commercialMode: "rental",
     })
     const [url, init] = fetchSpy.mock.calls[0]
     expect(url).toBe("/api/v1/transaction-type")
@@ -85,6 +87,7 @@ describe("createMarginApi", () => {
       name: "Location LS",
       value: 20,
       operator: "decrease",
+      commercialMode: "rental",
     })
     expect(created.id).toBe("m1")
   })
@@ -92,7 +95,12 @@ describe("createMarginApi", () => {
   test("un nom déjà pris : Conflict, avec le message de l'API", async () => {
     respond({ message: "Un type de transaction porte déjà ce nom." }, 409)
     await expect(
-      createMarginApi({ name: "Location LS", value: 1, operator: "increase" })
+      createMarginApi({
+        name: "Location LS",
+        value: 1,
+        operator: "increase",
+        commercialMode: "rental",
+      })
     ).rejects.toBeInstanceOf(Conflict)
   })
 })
