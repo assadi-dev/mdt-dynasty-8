@@ -206,6 +206,8 @@ export const listSaleLocationsSchema = createCollectionQuerySchema({
       .enum(TRANSACTION_COMMERCIAL_MODES, "Mode invalide.")
       .optional(),
     transactionTypeId: referenceId("Type de transaction invalide.").optional(),
+    // La catégorie du bien (« Appartement »…), pas du type de transaction.
+    categoryId: referenceId("Catégorie invalide.").optional(),
     clientId: referenceId("Client invalide.").optional(),
     propertyId: referenceId("Bien invalide.").optional(),
     sellerId: referenceId("Vendeur invalide.").optional(),

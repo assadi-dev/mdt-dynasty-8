@@ -111,7 +111,7 @@ export const APP_PAGES = {
   saleLocations: {
     label: "Locations - Ventes",
     path: "/sales-locations",
-    description: "Locations - Ventes",
+    description: "Locations et ventes de biens aux clients",
   },
   employees: {
     label: "Employés",

@@ -1,6 +1,6 @@
 # Locations et ventes (base de données)
 
-Table, feature serveur et routes API en place, pas encore de page ni de hooks · 26/10/2026 · `database/drizzle/schemas/sale-locations.ts` (migration `0019`), `features/sale-locations/`, `app/api/v1/(sale-locations)/`
+Table, feature serveur, routes API et liste (tableau, recherche, filtres, suppression) en place ; ni ajout ni modification · 26/10/2026 · `database/drizzle/schemas/sale-locations.ts` (migration `0019`), `features/sale-locations/`, `app/api/v1/(sale-locations)/`
 
 ## Décision
 
@@ -67,7 +67,7 @@ Table, feature serveur et routes API en place, pas encore de page ni de hooks ·
   catégorie ; vendeur : prénom, nom), lus par jointure **même si la fiche liée est supprimée en douce** (l'historique reste lisible). Liste
   paginée par la brique `paginations` : recherche (bien, client, téléphone, vendeur, n° de clé, facture), tri `createdAt` (défaut,
   décroissant), `total`, `status`, `keyNumber`, `invoiceNumber`, `property`, `client`, `seller`, filtres `status`, `commercialMode`,
-  `transactionTypeId`, `clientId`, `propertyId`, `sellerId`.
+  `transactionTypeId`, `categoryId` (la catégorie du **bien**), `clientId`, `propertyId`, `sellerId`.
 - **Suppression** : douce, `delete` (404 si inconnue) et `deleteMany` (`{ success, fail }`).
 - **Routes API** : `GET` / `DELETE /api/v1/sale-locations`, `POST /api/v1/sale-location`, `GET` / `PATCH` / `DELETE /api/v1/sale-location/[id]`.
 
@@ -82,8 +82,8 @@ Table, feature serveur et routes API en place, pas encore de page ni de hooks ·
 
 ## Points ouverts
 
-- **Pas de page ni de hooks** (`services/*.api.ts`, clés de requête, formulaire en 3 étapes) : à faire ensuite, d'après la maquette
-  (`maquette/decisions/bo-locations-ventes.md`). Clés RBAC `sale-location:*` : proposition, non validée.
+- **Page** : le tableau, la recherche, les filtres et la suppression sont en place (`liste-des-locations-ventes.md`) ; il reste le formulaire
+  d'ajout en 3 étapes et la modification (`maquette/decisions/bo-locations-ventes.md`). Clés RBAC `sale-location:*` : proposition, non validée.
 - **Droits des rôles seedés** : voir plus haut — l'Employé et le Manageur ne peuvent pas créer de transaction avec les droits de départ.
   À décider : leur accorder `sale-location:create` + `transaction-type:read` + `tax:read` au seed (le plus simple), ou ajouter aux features
   voisines une lecture qui ne demande que la session (comme `medias/`) pour ne pas multiplier les droits à cocher.

@@ -51,6 +51,7 @@ const SALE_LOCATIONS_COLLECTION = {
     status: (value) => eq(saleLocations.status, value),
     commercialMode: (value) => eq(saleLocations.commercialMode, value),
     transactionTypeId: (value) => eq(saleLocations.transactionTypeId, value),
+    categoryId: (value) => eq(properties.categoryId, value),
     clientId: (value) => eq(saleLocations.clientId, value),
     propertyId: (value) => eq(saleLocations.propertyId, value),
     sellerId: (value) => eq(saleLocations.sellerId, value),

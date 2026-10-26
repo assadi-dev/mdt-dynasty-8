@@ -14,10 +14,10 @@ import { SaleLocationsServicesImpl } from "@/features/sale-locations/services"
 // La collection se lit et se supprime au pluriel (`/sale-locations`) ; une location ou vente se crée, se
 // lit, se modifie et se supprime au singulier (`/sale-location`).
 
-// GET /api/v1/sale-locations?page&pageSize&search&orderBy&orderDirection&status&commercialMode&transactionTypeId&clientId&propertyId&sellerId
+// GET /api/v1/sale-locations?page&pageSize&search&orderBy&orderDirection&status&commercialMode&transactionTypeId&categoryId&clientId&propertyId&sellerId
 // `search` : chaque mot doit se retrouver dans le bien, le client (nom, téléphone), le vendeur, le numéro
 // de clé ou la facture. `orderBy` : createdAt, total, status, keyNumber, invoiceNumber, property, client
-// ou seller. `status` : ongoing, terminated, search, missing ou deceased ; `commercialMode` : rental ou sale.
+// ou seller. `categoryId` : la catégorie du bien. `status` : ongoing, terminated, search, missing ou deceased ; `commercialMode` : rental ou sale.
 export async function GET(request: NextRequest) {
   try {
     const page = await SaleLocationsServicesImpl.collections(

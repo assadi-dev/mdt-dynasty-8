@@ -52,7 +52,7 @@ export const NAV_SECTIONS: NavSection[] = [
         {
           label: APP_PAGES.saleLocations.label,
           href: APP_PAGES.saleLocations.path,
-          permission: "transaction:read",
+          permission: "sale-location:read",
         },
         {
           label: APP_PAGES.availableProperties.label,

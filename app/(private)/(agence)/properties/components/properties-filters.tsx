@@ -3,6 +3,7 @@
 import { SlidersHorizontalIcon, XIcon } from "lucide-react"
 import { useState } from "react"
 
+import { FilterSelect } from "@/components/shared/Inputs/filter-select"
 import type { SelectFieldOption } from "@/components/shared/Inputs/select-field"
 import { Button } from "@/components/ui/button"
 import {
@@ -11,13 +12,6 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { PROPERTY } from "@/constants/property"
 import {
   PROPERTY_COMMERCIAL_MODES,
@@ -36,14 +30,6 @@ const TRIGGER =
 // « Filtres » de la maquette Locations - Ventes (`hpXHz`) ; ouvert, il garde le texte crème de `R5PJu`.
 const TRIGGER_ACTIVE =
   "border-lux-gold/16 bg-lux-gold/16 text-lux-gold hover:bg-lux-gold/20 data-popup-open:text-lux-cream dark:border-lux-gold/16 dark:bg-lux-gold/16 dark:hover:bg-lux-gold/20"
-
-// Une liste du panneau : 38 px, fond `lux-ink`, rayon 8. Une valeur choisie s'affiche en or.
-const SELECT_TRIGGER =
-  "w-full rounded-lg border-lux-cream/12 bg-lux-ink px-3 text-[13px] text-lux-cream data-[size=default]:h-[38px] dark:bg-lux-ink dark:hover:bg-lux-ink"
-
-// « Tous… » : le choix qui retire le filtre. Un filtre n'a pas de valeur `null` dans une liste : son choix
-// « tous » porte cette valeur-ci.
-const ALL = "all"
 
 // Combien de filtres s'appliquent : un par liste qui n'est pas sur « tous… ». La recherche ne compte pas (son
 // champ est déjà sous les yeux).
@@ -90,56 +76,6 @@ const toChoice = (value: boolean | null) =>
   value === null ? null : String(value)
 const fromChoice = (value: string | null) =>
   value === null ? null : value === "true"
-
-// Une liste du panneau : son libellé au-dessus, « tous… » en premier choix. `value` `null` : pas de filtre.
-function FilterSelect({
-  label,
-  allLabel,
-  items,
-  value,
-  onValueChange,
-  disabled,
-}: {
-  label: string
-  allLabel: string
-  items: SelectFieldOption[]
-  value: string | null
-  onValueChange: (value: string | null) => void
-  disabled?: boolean
-}) {
-  const choices = [{ value: ALL, label: allLabel }, ...items]
-
-  return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-xs font-medium text-lux-muted">{label}</span>
-      <Select
-        items={choices}
-        value={value ?? ALL}
-        onValueChange={(next) =>
-          onValueChange(next === null || next === ALL ? null : next)
-        }
-        disabled={disabled}
-      >
-        <SelectTrigger
-          aria-label={label}
-          className={cn(SELECT_TRIGGER, value !== null && "text-lux-gold")}
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent
-          alignItemWithTrigger={false}
-          className="theme-lux ring-lux-cream/12"
-        >
-          {choices.map((choice) => (
-            <SelectItem key={choice.value} value={choice.value}>
-              {choice.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
-  )
-}
 
 // Le contenu du panneau : les cinq listes éditent un brouillon, que « Appliquer » envoie et que « Réinitialiser » vide
 // (sans l'envoyer). Il naît à l'ouverture du panneau : le brouillon repart toujours des filtres de l'URL.
