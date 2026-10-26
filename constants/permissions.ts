@@ -42,6 +42,7 @@ export const PERMISSION_SECTIONS: PermissionSection[] = [
       { resource: "transaction-type", label: "Types de transaction" },
       { resource: "client", label: "Clients" },
       { resource: "transaction", label: "Locations-ventes" },
+      { resource: "sale-location", label: "Locations - Ventes" },
       { resource: "available-properties", label: "Biens disponibles" },
     ],
   },

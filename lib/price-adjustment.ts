@@ -54,3 +54,33 @@ export function offersCommercialMode(
 ) {
   return propertyMode === "both" || propertyMode === mode
 }
+
+// Le détail du prix d'une location ou d'une vente : la marge s'applique au prix de base, puis chaque taxe
+// se calcule sur le prix **après marge** (cf. `maquette/decisions/bo-locations-ventes.md`). Montants
+// arrondis au dollar, un par un : le total est la somme de ce que le récapitulatif affiche.
+export type PriceBreakdown = {
+  base: number
+  // Le montant de la marge, signé (négatif pour une réduction).
+  marginAmount: number
+  // Le prix après marge, sur lequel les taxes se calculent.
+  subtotal: number
+  // Le montant de chaque taxe, dans l'ordre de la liste reçue.
+  taxAmounts: number[]
+  total: number
+}
+
+export function priceBreakdown(
+  base: number,
+  margin: { value: number; operator: PriceAdjustmentOperator },
+  taxes: readonly { value: number }[]
+): PriceBreakdown {
+  const subtotal = adjustPrice(base, margin.value, margin.operator)
+  const taxAmounts = taxes.map((tax) => adjustmentAmount(subtotal, tax.value))
+  return {
+    base,
+    marginAmount: subtotal - base,
+    subtotal,
+    taxAmounts,
+    total: taxAmounts.reduce((sum, amount) => sum + amount, subtotal),
+  }
+}

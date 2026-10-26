@@ -1,6 +1,6 @@
 # Locations et ventes (base de données)
 
-Table et migration en place, pas encore de feature ni de page · 26/10/2026 · `database/drizzle/schemas/sale-locations.ts`, migration `0019_sale_locations.sql`
+Table, feature serveur et routes API en place, pas encore de page ni de hooks · 26/10/2026 · `database/drizzle/schemas/sale-locations.ts` (migration `0019`), `features/sale-locations/`, `app/api/v1/(sale-locations)/`
 
 ## Décision
 
@@ -36,16 +36,60 @@ Table et migration en place, pas encore de feature ni de page · 26/10/2026 · `
   JSON. Index : client, bien, vendeur, type, statut, date de création (tri par défaut, décroissant).
 - **Date de la transaction** = `createdAt` : pas de colonne à part (la liste affiche la date et l'heure de création).
 
+## La feature `sale-locations/` (service, routes)
+
+- **Ressource RBAC `sale-location`** (`read | create | update | delete`), ajoutée au catalogue (`features/roles/entities/permissions.ts`) et
+  à la section « Agence immobilière » de `constants/permissions.ts` (libellé « Locations - Ventes »). **La ressource `transaction`
+  (« Locations-ventes ») existait déjà au catalogue et reste en place, inutilisée** : deux lignes au libellé voisin apparaissent donc
+  dans la page Rôles. Elle est gardée parce que des rôles ont pu l'enregistrer ; à retirer quand on aura vérifié qu'aucun ne la porte.
+  Les contrôles totaux `sale-location:*` et `transaction:*` se déduisent du catalogue (`WILDCARD_PERMISSIONS`).
+- **Création** (`create`, `sale-location:create`) : le corps ne porte que les **choix** de l'employé — `clientId`, `propertyId`,
+  `transactionTypeId`, `keyCount`, `keyNumber`, et facultativement `taxIds` (aucune par défaut), `basePrice` (prix négocié, entier ≥ 1),
+  `status` (« En cours » par défaut), `invoiceNumber`. **Le vendeur est `currentUser.employeeId`** (NotFound sans fiche employé). Le service
+  relit le client, le bien, le type et chaque taxe par **leurs services**, puis **recopie** le nom et le pourcentage de la marge (celle du type)
+  et le nom et le taux de chaque taxe, et **recalcule le total** avec `priceBreakdown` (`lib/price-adjustment.ts` : marge sur le prix de base,
+  puis chaque taxe sur le prix après marge, arrondi au dollar montant par montant). Un total, une marge, un taux ou un vendeur envoyés dans le
+  corps sont ignorés.
+- **Refus (400, `BadRequest`)** : client, bien, type ou taxe introuvable (c'est une erreur de saisie, pas un 404) ; **bien indisponible**
+  (`isAvailable` faux : il ne peut être ni acheté ni loué) ; **bien qui ne se commercialise pas ainsi** (`offersCommercialMode` : un bien en
+  location seule avec un type de vente, ou l'inverse), avec « Ce bien n'est pas proposé à la location. » ou « Ce bien n'est pas à vendre. ».
+  Un bien en `both` accepte les deux. Le prix de base est le loyer ou le prix de vente du bien selon le mode du type (`basePriceFor`).
+- **Permissions de lecture exigées en plus** : passer par les services des autres features demande aussi `client:read`, `property:read`,
+  `transaction-type:read` et, si des taxes sont cochées, `tax:read` (comme `properties/` pour ses types, cf. son commentaire). Sans l'une
+  d'elles, la création répond 403 en nommant la permission. **Les rôles seedés Employé et Manageur n'ont que `client:read` et
+  `property:read`** (`ENTRY_GRADE_PERMISSIONS`) : tant que l'Admin ne leur accorde pas `sale-location:create`, `transaction-type:read` et `tax:read`,
+  ils ne peuvent pas enregistrer de transaction. **Le seed ne touche jamais un rôle existant** : un Patron déjà créé n'a pas `sale-location:*`
+  (une base neuve le lui donne, l'Admin l'a par construction).
+- **Modification** (`update`, `sale-location:update`) : seulement le **statut**, `keyCount`, `keyNumber` et `invoiceNumber` (`null` ou vide
+  l'efface). Le client, le bien, le type, le prix, la marge et les taxes sont **figés** : un prix faux se corrige en supprimant la transaction
+  et en la refaisant. Les champs de prix, de marge ou de taxes sont ignorés ; s'il ne reste rien d'autre, la réponse est « Aucune modification à enregistrer. ».
+- **Lecture** : `getById` et la liste rendent la transaction avec des **résumés lisibles** (client : prénom, nom, téléphone ; bien : nom et
+  catégorie ; vendeur : prénom, nom), lus par jointure **même si la fiche liée est supprimée en douce** (l'historique reste lisible). Liste
+  paginée par la brique `paginations` : recherche (bien, client, téléphone, vendeur, n° de clé, facture), tri `createdAt` (défaut,
+  décroissant), `total`, `status`, `keyNumber`, `invoiceNumber`, `property`, `client`, `seller`, filtres `status`, `commercialMode`,
+  `transactionTypeId`, `clientId`, `propertyId`, `sellerId`.
+- **Suppression** : douce, `delete` (404 si inconnue) et `deleteMany` (`{ success, fail }`).
+- **Routes API** : `GET` / `DELETE /api/v1/sale-locations`, `POST /api/v1/sale-location`, `GET` / `PATCH` / `DELETE /api/v1/sale-location/[id]`.
+
 ## Où dans le code
 
 - Schéma : `database/drizzle/schemas/sale-locations.ts` (types `SaleLocationsSqlInfer` / `SaleLocationsSqlInsert`), exporté par
   `@/db/schemas`. Migration : `database/drizzle/migrations/0019_sale_locations.sql`.
+- Feature : `features/sale-locations/` (`dto/`, `entities/`, `repositories/`, `services.ts`, `tests/`). Calcul du prix : `lib/price-adjustment.ts`
+  (`priceBreakdown`, `basePriceFor`, `offersCommercialMode`), le même que le récapitulatif du formulaire utilisera.
+- Routes : `app/api/v1/(sale-locations)/` (tests dans son `tests/`).
 - Le mode du type vient de `transaction_types.commercial_mode` (migration `0018`, cf. `types-de-transaction.md`).
 
 ## Points ouverts
 
-- **Pas de feature** `sale-locations/` ni de routes, hooks, page, ni ressource RBAC `sale-location` (clés proposées dans `CLAUDE.md`,
-  non validées). À faire ensuite, dans l'ordre de `convention-code-metier.md`.
+- **Pas de page ni de hooks** (`services/*.api.ts`, clés de requête, formulaire en 3 étapes) : à faire ensuite, d'après la maquette
+  (`maquette/decisions/bo-locations-ventes.md`). Clés RBAC `sale-location:*` : proposition, non validée.
+- **Droits des rôles seedés** : voir plus haut — l'Employé et le Manageur ne peuvent pas créer de transaction avec les droits de départ.
+  À décider : leur accorder `sale-location:create` + `transaction-type:read` + `tax:read` au seed (le plus simple), ou ajouter aux features
+  voisines une lecture qui ne demande que la session (comme `medias/`) pour ne pas multiplier les droits à cocher.
+- **Ressource `transaction`** du catalogue : inutilisée, doublon de `sale-location` ; à retirer.
+- **Taxe ou type supprimé d'une transaction existante** : sans effet, la marge et les taxes sont des copies. Une taxe supprimée en douce ne
+  se coche plus pour une nouvelle transaction (`TaxesServicesImpl.getById` répond 404, donc 400 « Taxe introuvable. »).
 - **Règles « utilisé par une transaction »** à poser dans `delete` / `deleteMany` de `clients/`, `properties/`, `transaction-types/` et
   `taxes/` (cette dernière : par le nom, la transaction n'a pas de lien vers la taxe).
 - **Changement de statut** : pas d'historique (qui l'a changé, quand) ; à brancher sur le journal d'audit quand il existera.

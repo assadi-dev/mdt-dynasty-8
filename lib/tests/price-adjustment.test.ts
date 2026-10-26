@@ -6,6 +6,7 @@ import {
   adjustPrice,
   basePriceFor,
   offersCommercialMode,
+  priceBreakdown,
   toAdjustmentFormula,
 } from "../price-adjustment"
 
@@ -83,5 +84,58 @@ describe("offersCommercialMode", () => {
     expect(offersCommercialMode("rental", "sale")).toBe(false)
     expect(offersCommercialMode("sale", "sale")).toBe(true)
     expect(offersCommercialMode("sale", "rental")).toBe(false)
+  })
+})
+
+describe("priceBreakdown", () => {
+  test("la marge sur le prix du bien, puis les taxes sur le prix après marge (60 $, + 10 %, taxe 7 %)", () => {
+    expect(
+      priceBreakdown(60, { value: 10, operator: "increase" }, [{ value: 7 }])
+    ).toEqual({
+      base: 60,
+      marginAmount: 6,
+      subtotal: 66,
+      taxAmounts: [5],
+      total: 71,
+    })
+  })
+
+  test("une réduction donne un montant de marge négatif", () => {
+    expect(
+      priceBreakdown(400, { value: 20, operator: "decrease" }, [])
+    ).toEqual({
+      base: 400,
+      marginAmount: -80,
+      subtotal: 320,
+      taxAmounts: [],
+      total: 320,
+    })
+  })
+
+  test("chaque taxe se calcule sur le même sous-total, pas l'une sur l'autre", () => {
+    const breakdown = priceBreakdown(
+      100,
+      { value: 10, operator: "increase" },
+      [{ value: 10 }, { value: 3 }]
+    )
+    expect(breakdown.subtotal).toBe(110)
+    expect(breakdown.taxAmounts).toEqual([11, 3])
+    expect(breakdown.total).toBe(124)
+  })
+
+  test("une marge à 0 et aucune taxe : le prix ne change pas", () => {
+    expect(
+      priceBreakdown(60, { value: 0, operator: "increase" }, []).total
+    ).toBe(60)
+  })
+
+  test("le total est la somme des montants arrondis un par un", () => {
+    const breakdown = priceBreakdown(
+      335,
+      { value: 0, operator: "increase" },
+      [{ value: 10 }, { value: 10 }]
+    )
+    expect(breakdown.taxAmounts).toEqual([34, 34])
+    expect(breakdown.total).toBe(403)
   })
 })
