@@ -65,11 +65,13 @@ flou 6) ; fenêtre de **640 px** (styles de la modale des marges `o9VV7` : `$bo-
     aux transactions, **pas encore définie** : modifier une marge ou une taxe dans Charges ne change pas une transaction passée.
 - **Statuts d'une transaction** (repris de la V1, 26/10/2026) : **En cours** (défaut à la création), **Résilié**, **Perquisition**,
   **Disparition**, **Décès** — dans cet ordre, aucun autre. Valeurs proposées pour l'enum : `ongoing`, `terminated`, `search`,
-  `missing`, `deceased` (libellés dans `constants/`). Ce sont aussi les choix du filtre « Statut » de la liste (`L5HWkI`). La maquette
-  ne dessine que la pastille « En cours » (or) : la couleur des autres est à choisir (le statut ne doit pas reposer sur la couleur
-  seule : point + mot).
+  `missing`, `deceased` (libellés dans `constants/`). Ce sont aussi les choix du filtre « Statut » de la liste (`L5HWkI`).
+  **Pastilles** (point + mot, fond à 12 %) : En cours **or** (`$bo-accent`), Résilié **rouge** `#F2665C`, Perquisition **bleu**
+  `#7FB2F0`, Disparition **orange** `#F0A35A`, Décès **gris** `#B4A891` (gris plutôt que corail, trop proche du rouge). Les cinq
+  sont montrées dans `QJktN` (une par ligne) et dans la liste ouverte de l'étape 2, frame **`MZ9EF`** (« Étape 2 · Statut ouvert »,
+  x = 15640) : chaque option est sa pastille, l'option choisie a un fond et une coche or, le champ ouvert a un contour or.
 - **Données de la maquette (fictives)** : client, bien, clé et prix repris des lignes de `QJktN` ; « Location LS » à + 10 % et les
   trois taxes (luxe 10 %, vente 7 %, foncière 3 %) sont les valeurs d'illustration de `bo-comptabilite.md`.
-- Points ouverts : couleur des pastilles de statut autres que « En cours » ; schéma de la table des transactions et de ses lignes de
+- Points ouverts : schéma de la table des transactions et de ses lignes de
   marge / taxes ; **hauteur de la fenêtre** différente d'une étape à l'autre (579 à 611 px) — fixer une hauteur commune dans le code
   pour qu'elle ne saute pas ; **version mobile** (feuille du bas) non dessinée ; liste du bien sans résultat (aucun type compatible).
