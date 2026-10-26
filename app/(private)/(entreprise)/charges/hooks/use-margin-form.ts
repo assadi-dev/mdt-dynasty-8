@@ -13,8 +13,8 @@ import { useMarginMutation } from "./use-margin-mutation"
 
 // Le formulaire d'ajout et de modification d'une marge. `margin` présent : il modifie cette marge ;
 // absent : il en ajoute une. Le schéma est celui de la feature (une seule source de vérité avec
-// l'API) : nom, pourcentage entier et sens sont obligatoires, le sens ne se devine pas (aucune carte
-// n'est cochée à l'ajout). Le toast part de la mutation ; la fenêtre ne se ferme qu'à la réussite
+// l'API) : nom, commercialisation, pourcentage entier et sens sont obligatoires ; ni la commercialisation
+// ni le sens ne se devinent (aucune carte n'est cochée à l'ajout). Le toast part de la mutation ; la fenêtre ne se ferme qu'à la réussite
 // (`onSuccess`) : en cas d'échec, la saisie reste.
 export function useMarginForm({
   margin,
@@ -31,6 +31,7 @@ export function useMarginForm({
       name: margin?.name ?? "",
       value: margin?.value,
       operator: margin?.operator,
+      commercialMode: margin?.commercialMode,
     },
   })
 

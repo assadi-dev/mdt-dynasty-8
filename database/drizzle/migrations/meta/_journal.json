@@ -127,6 +127,13 @@
       "when": 1792848175601,
       "tag": "0017_taxes",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1793046711667,
+      "tag": "0018_transaction_commercial_mode",
+      "breakpoints": true
     }
   ]
 }

@@ -60,6 +60,7 @@ const margin = (overrides: Partial<TransactionType>): TransactionType => ({
   name: "Location Blaine County",
   value: 20,
   operator: "decrease",
+  commercialMode: "rental",
   createdAt: new Date("2026-10-01T10:00:00Z"),
   updatedAt: new Date("2026-10-02T10:00:00Z"),
   ...overrides,
@@ -77,7 +78,13 @@ const tax = (overrides: Partial<Tax>): Tax => ({
 
 const MARGINS = [
   margin({}),
-  margin({ id: "m2", name: "Ventes LS", value: 10, operator: "increase" }),
+  margin({
+    id: "m2",
+    name: "Ventes LS",
+    value: 10,
+    operator: "increase",
+    commercialMode: "sale",
+  }),
 ]
 const TAXES = [
   tax({}),
@@ -257,6 +264,36 @@ describe("onglet Marges", () => {
       })
     ).toBeInTheDocument()
     expect(within(increase).getByText("+ 10 %")).toBeInTheDocument()
+  })
+
+  test("chaque ligne dit si la marge s'applique à une location ou à une vente", async () => {
+    renderPage()
+    const table = await marginsTable()
+    const rental = (
+      await within(table).findByText("Location Blaine County")
+    ).closest("tr")!
+    expect(
+      within(rental).getByText(MARGIN.commercialMode.rental)
+    ).toBeInTheDocument()
+    const sale = within(table).getByText("Ventes LS").closest("tr")!
+    expect(
+      within(sale).getByText(MARGIN.commercialMode.sale)
+    ).toBeInTheDocument()
+  })
+
+  test("le formulaire d'ajout demande location ou vente, sans choix coché d'avance", async () => {
+    renderPage()
+    fireEvent.click(
+      await screen.findByRole("button", { name: MARGIN.button.create })
+    )
+    const dialog = await screen.findByRole("dialog")
+    for (const mode of ["rental", "sale"] as const) {
+      expect(
+        within(dialog).getByRole("radio", {
+          name: new RegExp(MARGIN.commercialMode[mode]),
+        })
+      ).not.toBeChecked()
+    }
   })
 
   test("le tableau n'a plus de colonne d'exemple : le prix de base se simule à droite", async () => {

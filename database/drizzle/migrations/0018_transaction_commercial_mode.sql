@@ -1,0 +1,2 @@
+CREATE TYPE "public"."transaction_commercial_mode" AS ENUM('rental', 'sale');--> statement-breakpoint
+ALTER TABLE "transaction_types" ADD COLUMN "commercial_mode" "transaction_commercial_mode" DEFAULT 'rental' NOT NULL;

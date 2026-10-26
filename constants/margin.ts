@@ -8,6 +8,7 @@ export const MARGIN = {
   // En-têtes des colonnes, aussi affichés dans le menu « Colonnes ».
   column: {
     name: "Marge",
+    commercialMode: "Commercialisation",
     operator: "Sens",
     value: "Pourcentage",
     createdAt: "Ajoutée le",
@@ -17,6 +18,11 @@ export const MARGIN = {
   operator: {
     increase: "Augmentation",
     decrease: "Réduction",
+  },
+  // Ce que la marge commercialise : son prix de base est le loyer ou le prix de vente du bien.
+  commercialMode: {
+    rental: "Location",
+    sale: "Vente",
   },
   // « 6 marges », « 1 marge » : le compteur de la vue mobile.
   count: { one: "marge", many: "marges" },
@@ -42,6 +48,9 @@ export const MARGIN = {
       "Les locations et ventes à venir utilisent le nouveau pourcentage.",
     name: "Nom",
     namePlaceholder: "Ex. Location LS",
+    commercialMode: "Commercialisation",
+    rentalHint: "S'applique au loyer du bien.",
+    saleHint: "S'applique au prix de vente du bien.",
     operator: "Sens de la marge",
     increaseHint: "Le prix augmente de ce pourcentage.",
     decreaseHint: "Le prix baisse de ce pourcentage.",

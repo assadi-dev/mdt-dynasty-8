@@ -8,7 +8,12 @@ import { formatChargeDate } from "../../services/charges.utils"
 import type { ResourceAbilities } from "../../types/charges"
 import { DeleteMarginAction } from "./delete-margin-action"
 import { EditMarginAction } from "./edit-margin-action"
-import { MarginIdentityCell, OperatorBadge, PercentCell } from "./margin-cells"
+import {
+  CommercialModeBadge,
+  MarginIdentityCell,
+  OperatorBadge,
+  PercentCell,
+} from "./margin-cells"
 
 const helper = createDataTableColumnHelper<TransactionType>()
 
@@ -16,7 +21,8 @@ const helper = createDataTableColumnHelper<TransactionType>()
 // sans défilement latéral. Les autres colonnes se masquent sous `sm`.
 const FROM_SM = "max-sm:hidden"
 
-// Les colonnes de la maquette `s1MplV` (Marge, Sens, Pourcentage), puis les dates, masquées au
+// Les colonnes de la maquette `s1MplV` (Marge, Sens, Pourcentage) et la commercialisation (location ou
+// vente, ajoutée après la maquette), puis les dates, masquées au
 // premier affichage. L'id d'une colonne triable est un champ de `TRANSACTION_TYPE_SORT_FIELDS` (« Marge »
 // se trie par nom) ; les autres déclarent `enableSorting: false`. Les colonnes se construisent une fois
 // par page (`useMemo`) : une référence stable à TanStack Table.
@@ -26,6 +32,19 @@ const baseColumns = () =>
       header: MARGIN.column.name,
       meta: { label: MARGIN.column.name, cellClassName: "min-w-[170px]" },
       cell: ({ row }) => <MarginIdentityCell margin={row.original} />,
+    }),
+    helper.display({
+      id: "commercialMode",
+      header: MARGIN.column.commercialMode,
+      enableSorting: false,
+      meta: {
+        label: MARGIN.column.commercialMode,
+        headerClassName: FROM_SM,
+        cellClassName: FROM_SM,
+      },
+      cell: ({ row }) => (
+        <CommercialModeBadge commercialMode={row.original.commercialMode} />
+      ),
     }),
     helper.display({
       id: "operator",

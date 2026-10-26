@@ -1,6 +1,6 @@
 "use client"
 
-import { CheckIcon } from "lucide-react"
+import { CheckIcon, KeyIcon, TagIcon } from "lucide-react"
 import { useWatch } from "react-hook-form"
 
 import LoaderSpinner from "@/components/shared/Icons/LoaderSpinner"
@@ -11,6 +11,7 @@ import { Reveal, RevealItem } from "@/components/shared/Motion/reveal"
 import { Button } from "@/components/ui/button"
 import { MARGIN } from "@/constants/margin"
 import {
+  TRANSACTION_COMMERCIAL_MODES,
   TRANSACTION_OPERATORS,
   TRANSACTION_TYPE_NAME_MAX_LENGTH,
   type TransactionType,
@@ -29,6 +30,19 @@ import { PercentField } from "./percent-field"
 const CHOICE_CARD =
   "border-lux-cream/12 bg-lux-surface-1 text-lux-cream hover:bg-lux-surface-3 has-[[data-checked]]:border-lux-gold/50 has-[[data-checked]]:bg-lux-gold/12 has-[:focus-visible]:shadow-lux-focus"
 
+// Location ou vente, en cartes (mêmes icônes que le mode de commercialisation d'un bien) : le choix dit
+// quel prix du bien la marge ajuste.
+const COMMERCIAL_MODE_OPTIONS = TRANSACTION_COMMERCIAL_MODES.map((mode) => {
+  const Icon = mode === "rental" ? KeyIcon : TagIcon
+  return {
+    value: mode,
+    label: MARGIN.commercialMode[mode],
+    description:
+      mode === "rental" ? MARGIN.form.rentalHint : MARGIN.form.saleHint,
+    icon: <Icon className="size-4 text-lux-gold-soft" />,
+  }
+})
+
 // Les deux sens, en cartes : l'icône et sa couleur disent le sens avant le mot (le mot et la phrase
 // l'écrivent aussi).
 const OPERATOR_OPTIONS = TRANSACTION_OPERATORS.map((operator) => {
@@ -44,8 +58,8 @@ const OPERATOR_OPTIONS = TRANSACTION_OPERATORS.map((operator) => {
   }
 })
 
-// Formulaire d'ajout (sans `margin`) ou de modification d'une marge (maquette `o9VV7`) : le nom, le
-// sens (deux cartes, aucune cochée à l'ajout : il ne se devine pas), le pourcentage (champ et curseur
+// Formulaire d'ajout (sans `margin`) ou de modification d'une marge (maquette `o9VV7`) : le nom, la
+// commercialisation (location ou vente, aucune cochée à l'ajout), le sens (deux cartes, aucune cochée à l'ajout : il ne se devine pas), le pourcentage (champ et curseur
 // qui règlent la même valeur) et l'aperçu en direct. Les champs entrent en cascade à l'ouverture de la
 // fenêtre. Un seul bouton : la croix de la fenêtre la ferme. Pendant l'envoi, la fenêtre qui le porte
 // ne se ferme pas (`useModalLock`).
@@ -82,6 +96,24 @@ export function MarginForm({
             autoComplete="off"
             required
             {...LUX_FIELD}
+          />
+        </RevealItem>
+
+        <RevealItem>
+          <ChoiceCardsField
+            control={form.control}
+            name="commercialMode"
+            label={MARGIN.form.commercialMode}
+            columns={2}
+            options={COMMERCIAL_MODE_OPTIONS}
+            required
+            labelClassName={LUX_FIELD.labelClassName}
+            errorClassName={LUX_FIELD.errorClassName}
+            cardClassName={CHOICE_CARD}
+            titleClassName="text-lux-cream"
+            descriptionClassName="text-lux-text-dim"
+            indicatorClassName="border-lux-cream/30 group-has-[[data-checked]]/card:border-lux-gold"
+            indicatorDotClassName="bg-lux-gold group-has-[[data-checked]]/card:scale-100"
           />
         </RevealItem>
 

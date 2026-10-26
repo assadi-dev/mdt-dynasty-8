@@ -33,6 +33,7 @@ const transactionType = {
   name: "Location LS",
   value: 20,
   operator: "decrease",
+  commercialMode: "rental",
   createdAt: new Date("2026-10-01T10:00:00Z"),
   updatedAt: new Date("2026-10-02T09:00:00Z"),
 }
@@ -147,24 +148,29 @@ describe("DELETE /transaction-types", () => {
 })
 
 describe("POST /transaction-type", () => {
-  test("crée le type avec son pourcentage entier et son opérateur, et répond 201", async () => {
+  test("crée le type avec son pourcentage entier, son opérateur et son mode de commercialisation, et répond 201", async () => {
     transactionTypes.create.mockResolvedValue(transactionType as never)
     const response = await POST(
       request(
         "transaction-type",
-        json("POST", '{"name":"Location LS","value":20,"operator":"decrease"}')
+        json(
+          "POST",
+          '{"name":"Location LS","value":20,"operator":"decrease","commercialMode":"rental"}'
+        )
       )
     )
     expect(transactionTypes.create).toHaveBeenCalledWith({
       name: "Location LS",
       value: 20,
       operator: "decrease",
+      commercialMode: "rental",
     })
     expect(response.status).toBe(201)
     expect(await response.json()).toMatchObject({
       id: "type-id",
       value: 20,
       operator: "decrease",
+      commercialMode: "rental",
     })
   })
 

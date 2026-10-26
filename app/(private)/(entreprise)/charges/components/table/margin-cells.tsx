@@ -1,3 +1,5 @@
+import { KeyIcon, TagIcon } from "lucide-react"
+
 import { MARGIN } from "@/constants/margin"
 import type { TransactionType } from "@/features/transaction-types/dto/schema"
 import { cn } from "@/lib/utils"
@@ -53,6 +55,23 @@ export function OperatorBadge({
     >
       <tone.icon aria-hidden="true" className="size-3" />
       {MARGIN.operator[operator]}
+    </span>
+  )
+}
+
+// La pastille de la commercialisation : location (clé) ou vente (étiquette), en neutre — la couleur est
+// réservée au sens.
+export function CommercialModeBadge({
+  commercialMode,
+}: {
+  commercialMode: TransactionType["commercialMode"]
+}) {
+  const Icon = commercialMode === "rental" ? KeyIcon : TagIcon
+
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-lux-cream/16 bg-lux-cream/8 px-2.5 py-[3px] text-[11px] leading-none font-semibold text-lux-text-soft">
+      <Icon aria-hidden="true" className="size-3" />
+      {MARGIN.commercialMode[commercialMode]}
     </span>
   )
 }
