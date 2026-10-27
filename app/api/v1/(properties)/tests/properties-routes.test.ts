@@ -14,6 +14,7 @@ import {
   PATCH,
 } from "../property/[id]/route"
 import { GET as GET_AVAILABLE } from "../available-properties/route"
+import { GET as GET_OPTIONS } from "../property-options/route"
 import { POST as POST_AVAILABLE } from "../properties/available/route"
 import { POST as POST_ONLINE } from "../properties/online/route"
 import { DELETE, GET } from "../properties/route"
@@ -23,6 +24,7 @@ vi.mock("@/features/properties/services", () => ({
     getById: vi.fn(),
     collections: vi.fn(),
     availableCollections: vi.fn(),
+    options: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
     delete: vi.fn(),
@@ -70,6 +72,43 @@ const validationError = () =>
 beforeEach(() => {
   vi.resetAllMocks()
   vi.spyOn(console, "error").mockImplementation(() => {})
+})
+
+describe("GET /property-options", () => {
+  test("renvoie les groupes de biens du service, sans paramètre", async () => {
+    const groups = [
+      {
+        category: { id: "cat-houses", name: "Maisons" },
+        properties: [
+          {
+            id: "property-id",
+            name: "Villa Vespucci Beach",
+            commercialMode: "both",
+            rentalPrice: 250,
+            salePrice: 30000,
+            isAvailable: true,
+            coverUrl: null,
+          },
+        ],
+      },
+    ]
+    properties.options.mockResolvedValue(groups as never)
+
+    const response = await GET_OPTIONS()
+
+    expect(properties.options).toHaveBeenCalledWith()
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual(groups)
+  })
+
+  test("403 sans la permission, avec sa raison", async () => {
+    properties.options.mockRejectedValue(new ForbiddenError("property:read"))
+
+    const response = await GET_OPTIONS()
+
+    expect(response.status).toBe(403)
+    expect((await response.json()).reason).toBe(ERROR_REASON.forbidden)
+  })
 })
 
 describe("GET /available-properties", () => {

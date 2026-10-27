@@ -16,9 +16,13 @@ import type {
   Property,
   PropertyData,
   PropertyDataDto,
+  PropertyOptionGroup,
 } from "./dto/schema"
 import { propertiesValidator } from "./dto/validator"
-import type { PropertiesSqlData } from "./entities/repository"
+import type {
+  PropertiesSqlData,
+  PropertyOptionRow,
+} from "./entities/repository"
 import type { PropertiesServices } from "./entities/services"
 import { PropertiesReadRepositoriesImpl } from "./repositories/read"
 import { PropertiesWriteRepositoriesImpl } from "./repositories/write"
@@ -152,6 +156,34 @@ async function assertReferences(
   }
 }
 
+// Les biens de la liste de choix, groupés par type de propriété. Le repository les rend rangés (types dans leur
+// ordre d'affichage, biens par date de création) : un groupe s'ouvre au premier bien de son type et la liste garde
+// cet ordre.
+function optionGroupsFactory(
+  rows: PropertyOptionRow[],
+  coverUrls: Record<string, string>
+): PropertyOptionGroup[] {
+  const groups = new Map<string, PropertyOptionGroup>()
+  for (const row of rows) {
+    if (!groups.has(row.typeId)) {
+      groups.set(row.typeId, {
+        type: { id: row.typeId, name: row.typeName },
+        properties: [],
+      })
+    }
+    groups.get(row.typeId)!.properties.push({
+      id: row.id,
+      name: row.name,
+      commercialMode: row.commercialMode,
+      rentalPrice: row.rentalPrice,
+      salePrice: row.salePrice,
+      isAvailable: row.isAvailable,
+      coverUrl: coverUrls[row.id] ?? null,
+    })
+  }
+  return [...groups.values()]
+}
+
 // Une page de biens, avec leurs photos (lues pour toute la page en une seule fois).
 async function collectionPage(params: ListPropertiesQuery) {
   const { rows, total } = await PropertiesReadRepositoriesImpl.findPage(params)
@@ -207,6 +239,15 @@ export const PropertiesServicesImpl: PropertiesServices = {
   async collections(query = {}) {
     await AccountsServicesImpl.requirePermission("property:read")
     return collectionPage(unwrap(propertiesValidator.validateList(query)))
+  },
+
+  async options() {
+    await AccountsServicesImpl.requirePermission("property:read")
+    const rows = await PropertiesReadRepositoriesImpl.findOnlineOptions()
+    const coverUrls = await PropertyPhotosServicesImpl.coverUrls(
+      rows.map((row) => row.id)
+    )
+    return optionGroupsFactory(rows, coverUrls)
   },
 
   // La liste de la page « Biens disponibles », qui gère la disponibilité des biens : **tous** les biens, quel

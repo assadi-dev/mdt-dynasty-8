@@ -5,6 +5,7 @@ import {
   DeleteManyPropertiesResultSchema,
   ManyPropertiesResultSchema,
   PropertyCollectionSchema,
+  PropertyOptionGroupsSchema,
   PropertySchema,
   type CreatePropertyDto,
   type ListPropertiesDto,
@@ -27,6 +28,7 @@ import type { PhotoUploadOutcome, UpdatePropertyInput } from "../types/property"
 // (`app/api/v1/(properties)`, `convention-api.md` §4).
 const COLLECTION_URL = "/api/v1/properties"
 const AVAILABLE_COLLECTION_URL = "/api/v1/available-properties"
+const OPTIONS_URL = "/api/v1/property-options"
 const ITEM_URL = "/api/v1/property"
 const JSON_HEADERS = { "Content-Type": "application/json" }
 // Les photos partent vers le stockage, une requête par photo : un refus ne touche que la sienne, et la
@@ -72,6 +74,15 @@ export const fetchAvailablePropertyCollectionApi = async (
   )
   if (!response.ok) throw await readHttpError(response)
   return PropertyCollectionSchema.parse(await response.json())
+}
+
+// La liste de choix des biens du formulaire d'une location / vente (`GET /api/v1/property-options`,
+// `property:read`) : les biens en ligne, groupés par catégorie. Pas de paramètre ni de pagination.
+export const fetchPropertyOptionsApi = async (signal?: AbortSignal) => {
+  if (USE_PROPERTIES_MOCK) return PropertiesMock.options()
+  const response = await fetch(OPTIONS_URL, { signal })
+  if (!response.ok) throw await readHttpError(response)
+  return PropertyOptionGroupsSchema.parse(await response.json())
 }
 
 export const fetchPropertyApi = async (id: string, signal?: AbortSignal) => {

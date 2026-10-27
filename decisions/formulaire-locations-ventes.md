@@ -12,10 +12,13 @@ API : `decisions/sale-locations.md`. Liste : `decisions/liste-des-locations-vent
 formulaire : `createSaleLocationSchema`, celui de l'API ; « Suivant » ne valide que les champs de l'étape (`SALE_LOCATION_STEPS`), la touche Entrée
 fait comme le bouton. La fenêtre se ferme à la réussite seulement ; un refus du serveur garde la saisie et affiche le toast d'erreur.
 
-1. **Client, bien et taxes** — le client et le bien sont deux listes avec **recherche côté serveur** (`RemoteComboboxField`, `filter={null}` de Base
-   UI, saisie temporisée 300 ms, 20 résultats) : une agence a trop de clients et de biens pour les charger d'un coup. Le client choisi montre son
-   téléphone dessous (« 555-5959 · téléphone de la fiche client »). Seuls les biens **disponibles** sont proposés (`isAvailable: true`), car le
-   serveur refuse les autres. Les taxes sont un **combobox à choix multiples avec recherche** (`MultiComboboxField`, jetons dans l'ordre des choix, nom + description + taux
+1. **Client, bien et taxes** — le **client** est une liste avec **recherche côté serveur** (`RemoteComboboxField`, `filter={null}` de Base UI,
+   saisie temporisée 300 ms, 20 résultats) : une agence a trop de clients pour les charger d'un coup ; il montre son téléphone dessous
+   (« 555-5959 · téléphone de la fiche client »). Le **bien** vient d'une **route dédiée**, `GET /api/v1/property-options` : les biens **en ligne**
+   (`isOnline`), groupés par catégorie dans l'ordre de création des catégories, chaque groupe dans l'ordre de création des biens, les biens sans
+   catégorie en dernier — une seule requête, la saisie filtre la liste chargée. Chaque ligne : couverture, nom, pastille du mode. Un bien en ligne
+   mais **indisponible** est listé, grisé, avec « Indisponible » et non choisissable (le serveur refuse de le louer ou de le vendre). Les taxes
+   sont un **combobox à choix multiples avec recherche** (`MultiComboboxField`, jetons dans l'ordre des choix, nom + description + taux
    « + 7 % » dans la liste), **aucune choisie** ; une taxe s'ajoute au prix après la marge. Changé le 27/10/2026 à la demande : la maquette
    (`DKaWZ`) dessinait une liste de cases à cocher.
 2. **Transaction** — le **type** n'offre que ceux que le bien accepte (`offersCommercialMode` : un bien en « Location et vente » accepte les deux) et
@@ -55,15 +58,31 @@ l'enregistrement (un prix faux se corrige en supprimant la transaction et en la 
 - Fenêtres : `components/modal/{sale-location-form-modal,edit-sale-location-modal}.tsx`, ouvertes par `hooks/use-create-sale-location-modal.tsx` et
   `hooks/use-sale-location-row-actions.tsx`.
 - Formulaires : `components/form/` (`sale-location-form`, `sale-location-edit-form`, `steps/`, champs `client-field`, `property-field`,
-  `remote-combobox-field`, `tax-field`, `base-price-field`, `key-count-field`, `rich-select-field`, `sale-location-price-breakdown`).
-- Hooks : `use-sale-location-form` (état des trois étapes), `use-sale-location-edit-form`, `use-sale-location-form-options` (types, taxes,
-  catégories), `use-sale-location-mutation` (`create`, `update`, `remove`, `removeMany`).
+  `remote-combobox-field` (le client), `tax-field`, `base-price-field`, `key-count-field`, `rich-select-field`, `sale-location-price-breakdown`).
+- Hooks : `use-sale-location-form` (état des trois étapes), `use-sale-location-edit-form`, `use-sale-location-form-options` (types, taxes), `use-sale-location-mutation` (`create`, `update`, `remove`, `removeMany`).
 - **`hooks/use-form-steps.ts`** (racine) : le hook d'étapes de l'éditeur de bien, rendu générique (`count`) ; `usePropertySteps` l'appelle.
 - Textes : `constants/sale-location.ts` (`SALE_LOCATION.form`). Tests : `tests/sale-location-form.test.tsx` (23).
 - **`components/shared/Inputs/multi-combobox-field.tsx`** : champ à choix multiples réutilisable (branché sur React Hook Form, comme `ComboboxField`), bâti sur
   les jetons déjà présents dans `components/ui/combobox.tsx` (`ComboboxChips`, `ComboboxChip`) — rien n'a été ajouté depuis un registre : le registre `@diceui`
   propose un combobox à choix multiples, mais d'une autre pile (Radix). `ComboboxChip` reçoit `removeLabel` (nom accessible de la croix). Habillage :
   `BO_MULTI_COMBOBOX`. Tests : `components/shared/Inputs/tests/multi-combobox-field.test.tsx`.
+
+## La route des biens (`GET /api/v1/property-options`)
+
+Créée le 27/10/2026 pour ce champ (`properties/services.ts` → `options`, `property:read`) : la liste de choix n'est pas la liste de la page Biens.
+- **Condition** : `isOnline = true` (demande du 27/10/2026), non supprimé. La disponibilité n'est **pas** un filtre : `isAvailable` est dans la
+  réponse et le champ grise les biens indisponibles. (Auparavant le champ ne proposait que les biens disponibles.)
+- **Réponse** (pas de pagination ni de paramètre, `PropertyOptionGroupsSchema`) : `[{ category: { id, name } | null, properties: [{ id, name,
+  commercialMode, rentalPrice, salePrice, isAvailable, coverUrl }] }]`. De quoi choisir et chiffrer (le mode et les deux prix donnent les types
+  proposés et le prix de départ) et afficher une vignette.
+- **Ordre** : `ORDER BY` catégorie (`createdAt`, `id`), puis bien (`createdAt`, `id`), en ascendant ; les biens sans catégorie, ou dont la
+  catégorie est supprimée en douce, forment le dernier groupe (`category: null`, « Sans catégorie »).
+- **Couverture** : `coverUrl` est l'adresse signée de la photo de rang 1 (`PropertyPhotosServicesImpl.coverUrls`, une requête `DISTINCT ON`,
+  adresses calculées sans appel au stockage). Les listes paginées de la page Biens, elles, ne signent aucune photo : leurs vignettes n'ont pas d'`url`.
+- **Pas de plafond** : la route rend tous les biens en ligne. À borner (ou à repasser en recherche côté serveur) si l'agence en compte un jour des
+  milliers.
+- Côté page : `fetchPropertyOptionsApi` (`properties.api.ts`), clé `PROPERTIES.options` (sous `collection` : mettre un bien en ligne ou hors
+  ligne la recharge), `useFetchPropertyOptions`.
 
 ## Points ouverts
 
@@ -73,6 +92,7 @@ l'enregistrement (un prix faux se corrige en supprimant la transaction et en la 
   depuis le service de la feature.
 - **Rien n'a été vérifié dans un navigateur** (l'extension n'était pas connectée) : seulement les tests (jsdom) et le typecheck. À regarder en vrai :
   listes déroulantes avec recherche, glissement entre étapes, feuille mobile.
+- La liste des biens n'est pas filtrée par recherche côté serveur : si l'agence grandit, le plafond de la route sera à trancher (voir plus haut).
 - Un client **décédé** (`isDead`) reste proposé : aucune règle n'a été décidée.
 - `CommercialModeBadge` et les tons de sens viennent de la page Charges (import entre pages) : à promouvoir dans `components/shared/` si une troisième
   page s'en sert.

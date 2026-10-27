@@ -227,8 +227,8 @@ pages du back-office et sur les ressources RBAC — à créer au fil des besoins
 | `roles/` | `role` | rôles hiérarchisés (rang), catalogue `resource:action` défini dans le code, vérification de permission |
 | `employees/` | `employee` | fiche RH (identité, secteurs, IBAN, photo) et son compte de connexion, créé et supprimé avec elle (Better Auth appelé par le service) ; `team` rend le trombinoscope (session seule, projection sans IBAN ni donnée RH, tri par rang) |
 | `paginations/` | — | recherche, tri, filtres et page d'une liste : `createCollectionQuerySchema` (DTO de liste), `toClauses` (clauses SQL) ; pur, sans permission ni accès à la base ; appelé par les repositories de lecture |
-| `properties/` | `property` | biens immobiliers (catalogue public + gestion BO) |
-| `property-photos/` | `property` (pas de ressource propre) | photos d'un bien : liaison ordonnée vers `medias` (la première est la couverture), retrait doux restaurable 30 jours ; appelée par `properties/` |
+| `properties/` | `property` | biens immobiliers (catalogue public + gestion BO) ; `options` : la liste de choix des biens en ligne, groupés par catégorie (`GET /property-options`), pour les formulaires qui choisissent un bien |
+| `property-photos/` | `property` (pas de ressource propre) | photos d'un bien : liaison ordonnée vers `medias` (la première est la couverture), retrait doux restaurable 30 jours ; `coverUrls` : l'adresse signée de la couverture de plusieurs biens ; appelée par `properties/` |
 | `property-types/` | `property-type` | types de biens (nom, position, visibilité), seedés depuis la V1 |
 | `property-categories/` | `property-category` | catégories de biens (nom) |
 | `transaction-types/` | `transaction-type` | types de transaction (nom, valeur décimale), seedés depuis la V1 |

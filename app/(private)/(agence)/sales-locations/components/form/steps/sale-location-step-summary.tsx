@@ -1,6 +1,6 @@
 import { SALE_LOCATION } from "@/constants/sale-location"
 import type { Client } from "@/features/clients/dto/schema"
-import type { Property } from "@/features/properties/dto/schema"
+import type { PropertyOption } from "@/features/properties/dto/schema"
 import type { CreateSaleLocationDto } from "@/features/sale-locations/dto/schema"
 import type { Tax } from "@/features/taxes/dto/schema"
 import type { TransactionType } from "@/features/transaction-types/dto/schema"
@@ -66,7 +66,7 @@ export function SaleLocationStepSummary({
 }: {
   values: CreateSaleLocationDto
   client: Client
-  property: Property
+  property: PropertyOption
   type: TransactionType
   // Les taxes cochées, dans l'ordre du détail.
   taxes: readonly Tax[]

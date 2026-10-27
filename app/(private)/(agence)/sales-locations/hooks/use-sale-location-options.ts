@@ -12,7 +12,7 @@ import { toOptions } from "../services/sale-locations.utils"
 
 // Les deux listes de choix du panneau « Filtres » (et du formulaire, qui partage leurs requêtes), de A à Z. Une seule page : une liste de choix n'est
 // pas paginée, et l'agence n'a que quelques dizaines de catégories et six types de transaction.
-export const CATEGORIES_QUERY = {
+const CATEGORIES_QUERY = {
   orderBy: "name",
   orderDirection: "asc",
   pageSize: MAX_PAGE_SIZE,

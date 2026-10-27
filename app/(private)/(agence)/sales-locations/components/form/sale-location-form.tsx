@@ -44,7 +44,6 @@ export function SaleLocationForm({ state }: { state: SaleLocationFormState }) {
             client={state.client}
             property={state.property}
             taxes={options.taxes}
-            categoryNames={options.categoryNames}
             isTaxesPending={options.isTaxesPending}
             isTaxesError={options.isTaxesError}
             onSelectClient={state.selectClient}

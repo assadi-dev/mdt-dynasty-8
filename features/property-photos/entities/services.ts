@@ -16,6 +16,10 @@ export type PropertyPhotosServices = {
   // liste vide). Les biens inconnus n'y figurent pas. Sans `url` : une page de biens n'a pas à signer toutes
   // leurs photos.
   listMany(propertyIds: string[]): Promise<Record<string, PropertyPhoto[]>>
+  // `property:read`. L'adresse signée de la couverture (la photo de rang 1) de plusieurs biens, par id de bien (une
+  // seule requête, adresses calculées sans appel au stockage). Un bien sans photo n'y figure pas. Pour une liste
+  // de choix qui montre une vignette par bien, sans signer toutes leurs photos.
+  coverUrls(propertyIds: string[]): Promise<Record<string, string>>
   // `property:update`. Ajoute des photos à la suite et renvoie la liste. Lève NotFound (bien),
   // BadRequest (média inconnu, trop de photos) ou Conflict (média déjà parmi les photos).
   attach(

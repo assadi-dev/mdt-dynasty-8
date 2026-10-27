@@ -129,6 +129,12 @@ as fine, elegant gold line art (warm gold #C9A24B) with a soft subtle glow, cent
 the house […] No text, no letters, no people, no photorealism, no clutter, no watermark. » Pour la refaire, repartir de ce
 prompt (et du `historyId` `GR8TMIBhTBn5yp49ts0U` côté OpenArt).
 
+## Liste de choix des biens (`GET /api/v1/property-options`)
+
+Route dédiée aux formulaires qui choisissent un bien (la fenêtre « Ajouter » de Locations - Ventes) : les biens **en ligne**, groupés par
+catégorie, sans pagination, avec le mode, les deux prix, la disponibilité et l'adresse signée de la couverture. Elle n'est pas la liste de
+cette page : `property:read`, pas de filtre ni de tri choisi, ordre de création. Détail : `decisions/formulaire-locations-ventes.md`.
+
 ## Pourquoi
 
 - Le `DataTable` porte déjà recherche, tri, colonnes, pagination et état d'URL : seul ce que la maquette a de propre

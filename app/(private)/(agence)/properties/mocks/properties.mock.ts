@@ -1,7 +1,7 @@
 import type { z } from "zod"
 
 import { BadRequest, Conflict, NotFound } from "@/core/http/http-errors"
-import { toPaginated } from "@/core/params"
+import { MAX_PAGE_SIZE, toPaginated } from "@/core/params"
 import {
   createPropertySchema,
   deleteManyPropertiesSchema,
@@ -15,6 +15,8 @@ import {
   type ListPropertiesDto,
   type ListPropertiesQuery,
   type Property,
+  type PropertyOption,
+  type PropertyOptionGroup,
   type SetAvailableManyPropertiesDto,
   type SetOnlineManyPropertiesDto,
   type UpdatePropertyDto,
@@ -337,6 +339,39 @@ export const PropertiesMock = {
     const start = (params.page - 1) * params.pageSize
     const items = matching.slice(start, start + params.pageSize).map(copy)
     return toPaginated(items, matching.length, params)
+  },
+
+  // La liste de choix du formulaire d'une location / vente, comme `GET /api/v1/property-options` : les biens en
+  // ligne, groupés par type de propriété (dans l'ordre d'affichage des types), chaque groupe dans l'ordre de création
+  // des biens. Sans adresse de couverture.
+  async options(): Promise<PropertyOptionGroup[]> {
+    await wait()
+    const { items: types } = await PropertyOptionsMock.listTypes({
+      orderBy: "position",
+      orderDirection: "asc",
+      pageSize: MAX_PAGE_SIZE,
+    })
+    const online = store
+      .filter((property) => property.isOnline)
+      .sort(COMPARATORS.createdAt)
+    const toOption = (property: Property): PropertyOption => ({
+      id: property.id,
+      name: property.name,
+      commercialMode: property.commercialMode,
+      rentalPrice: property.rentalPrice,
+      salePrice: property.salePrice,
+      isAvailable: property.isAvailable,
+      coverUrl: null,
+    })
+
+    return types
+      .map((type) => ({
+        type: { id: type.id, name: type.name },
+        properties: online
+          .filter((property) => property.typeId === type.id)
+          .map(toOption),
+      }))
+      .filter((group) => group.properties.length > 0)
   },
 
   async get(id: string) {

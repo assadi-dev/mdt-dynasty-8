@@ -5,7 +5,7 @@ import { useMemo, useState } from "react"
 import { useForm, useWatch } from "react-hook-form"
 
 import type { Client } from "@/features/clients/dto/schema"
-import type { Property } from "@/features/properties/dto/schema"
+import type { PropertyOption } from "@/features/properties/dto/schema"
 import {
   createSaleLocationSchema,
   type CreateSaleLocation,
@@ -62,7 +62,7 @@ export function useSaleLocationForm({ onSuccess }: { onSuccess: () => void }) {
   const { create } = useSaleLocationMutation()
   const options = useSaleLocationFormOptions()
   const [client, setClient] = useState<Client | null>(null)
-  const [property, setProperty] = useState<Property | null>(null)
+  const [property, setProperty] = useState<PropertyOption | null>(null)
   const [isEditingPrice, setIsEditingPrice] = useState(false)
 
   const form = useForm<CreateSaleLocationDto, unknown, CreateSaleLocation>({
@@ -115,7 +115,7 @@ export function useSaleLocationForm({ onSuccess }: { onSuccess: () => void }) {
   // Pose le type et, avec lui, le prix du bien (`from`) ; sans type ou sans bien, les deux sont vidés.
   const applyType = (
     next: TransactionType | undefined,
-    from: Property | null
+    from: PropertyOption | null
   ) => {
     form.setValue("transactionTypeId", next?.id ?? "", { shouldDirty: true })
     form.setValue(
@@ -126,7 +126,7 @@ export function useSaleLocationForm({ onSuccess }: { onSuccess: () => void }) {
     setIsEditingPrice(false)
   }
 
-  const selectProperty = (next: Property | null) => {
+  const selectProperty = (next: PropertyOption | null) => {
     setProperty(next)
     form.setValue("propertyId", next?.id ?? "", {
       shouldValidate: true,

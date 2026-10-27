@@ -11,7 +11,7 @@ import { NuqsTestingAdapter } from "nuqs/adapters/testing"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 
 import { fetchClientCollectionApi } from "@/app/(private)/(agence)/clients/services/clients.api"
-import { fetchPropertyCollectionApi } from "@/app/(private)/(agence)/properties/services/properties.api"
+import { fetchPropertyOptionsApi } from "@/app/(private)/(agence)/properties/services/properties.api"
 import { fetchPropertyCategoryCollectionApi } from "@/app/(private)/(agence)/properties/services/property-options.api"
 import { fetchMarginCollectionApi } from "@/app/(private)/(entreprise)/charges/services/margins.api"
 import { fetchTaxCollectionApi } from "@/app/(private)/(entreprise)/charges/services/taxes.api"
@@ -42,8 +42,7 @@ vi.mock("@/app/(private)/(agence)/clients/services/clients.api", () => ({
   fetchClientCollectionApi: vi.fn(),
 }))
 vi.mock("@/app/(private)/(agence)/properties/services/properties.api", () => ({
-  fetchPropertyCollectionApi: vi.fn(),
-  fetchAvailablePropertyCollectionApi: vi.fn(),
+  fetchPropertyOptionsApi: vi.fn(),
 }))
 vi.mock(
   "@/app/(private)/(agence)/properties/services/property-options.api",
@@ -66,7 +65,7 @@ const fetchSaleLocations = vi.mocked(fetchSaleLocationCollectionApi)
 const create = vi.mocked(createSaleLocationApi)
 const update = vi.mocked(updateSaleLocationApi)
 const fetchClients = vi.mocked(fetchClientCollectionApi)
-const fetchProperties = vi.mocked(fetchPropertyCollectionApi)
+const fetchProperties = vi.mocked(fetchPropertyOptionsApi)
 const fetchCategories = vi.mocked(fetchPropertyCategoryCollectionApi)
 const fetchTypes = vi.mocked(fetchMarginCollectionApi)
 const fetchTaxes = vi.mocked(fetchTaxCollectionApi)
@@ -88,24 +87,40 @@ const MITCH = {
 }
 const CLARCK = { id: "c2", firstName: "Clarck", lastName: "Allen", phone: "" }
 
-// Le bien qui accepte la location et la vente.
-const ELI_HOUSE = {
+// Un bien de la liste de choix (`GET /property-options`) : en ligne, disponible, sans photo.
+const option = (overrides: Record<string, unknown>) => ({
   id: "p1",
   name: "Eli House",
-  categoryId: "cat-1",
   commercialMode: "both",
   rentalPrice: 60,
   salePrice: 4500,
-  photos: [],
-}
+  isAvailable: true,
+  coverUrl: null,
+  ...overrides,
+})
+// Le bien qui accepte la location et la vente.
+const ELI_HOUSE = option({})
 // Un bien en location seule.
-const STUDIO = {
-  ...ELI_HOUSE,
+const STUDIO = option({
   id: "p2",
   name: "Studio Vespucci",
   commercialMode: "rental",
   salePrice: 0,
-}
+})
+// Un bien en ligne mais pas disponible : listé, non choisissable.
+const TAKEN = option({ id: "p3", name: "Villa Occupée", isAvailable: false })
+// Les biens, groupés par catégorie ; les biens sans catégorie en dernier.
+const OPTION_GROUPS = [
+  {
+    category: { id: "cat-1", name: "Appartements" },
+    properties: [ELI_HOUSE, STUDIO],
+  },
+  { category: { id: "cat-2", name: "Maisons" }, properties: [TAKEN] },
+  {
+    category: null,
+    properties: [option({ id: "p4", name: "Cabane isolée" })],
+  },
+]
 
 const RENTAL_TYPE = {
   id: "t-rental",
@@ -244,7 +259,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   fetchSaleLocations.mockResolvedValue(page([SAVED]) as never)
   fetchClients.mockResolvedValue(page([MITCH, CLARCK]) as never)
-  fetchProperties.mockResolvedValue(page([ELI_HOUSE, STUDIO]) as never)
+  fetchProperties.mockResolvedValue(OPTION_GROUPS as never)
   fetchCategories.mockResolvedValue(
     page([{ id: "cat-1", name: "Appartement" }]) as never
   )
@@ -317,7 +332,7 @@ describe("étape 1 — client, bien et taxes", () => {
     )
   })
 
-  test("une recherche part vers l'API pour les clients, et les biens proposés sont les disponibles", async () => {
+  test("une recherche part vers l'API pour les clients", async () => {
     await openCreateModal()
 
     const client = screen.getByRole("combobox", { name: T.client.label })
@@ -332,10 +347,68 @@ describe("étape 1 — client, bien et taxes", () => {
         expect.anything()
       )
     )
-    expect(fetchProperties).toHaveBeenCalledWith(
-      expect.objectContaining({ isAvailable: true }),
-      expect.anything()
-    )
+  })
+})
+
+describe("étape 1 — biens en ligne, groupés par catégorie", () => {
+  test("les biens viennent d'une seule requête, groupés par catégorie, les biens sans catégorie en dernier", async () => {
+    await openCreateModal()
+
+    press(screen.getByRole("combobox", { name: T.property.label }))
+    await screen.findByRole("option", { name: /Eli House/ })
+
+    expect(fetchProperties).toHaveBeenCalledTimes(1)
+    expect(
+      screen
+        .getAllByRole("group")
+        .map((group) => group.textContent)
+        .filter((text) => /Appartements|Maisons|Sans catégorie/.test(text))
+        .map((text) => text.match(/Appartements|Maisons|Sans catégorie/)![0])
+    ).toEqual(["Appartements", "Maisons", T.property.noCategory])
+    expect(
+      screen.getAllByRole("option").map((item) => item.textContent)
+    ).toEqual([
+      expect.stringContaining("Eli House"),
+      expect.stringContaining("Studio Vespucci"),
+      expect.stringContaining("Villa Occupée"),
+      expect.stringContaining("Cabane isolée"),
+    ])
+  })
+
+  test("un bien en ligne mais indisponible est listé, grisé et non choisissable", async () => {
+    await openCreateModal()
+
+    press(screen.getByRole("combobox", { name: T.property.label }))
+    const taken = await screen.findByRole("option", { name: /Villa Occupée/ })
+
+    expect(taken).toHaveAttribute("aria-disabled", "true")
+    expect(taken).toHaveTextContent(T.property.unavailable)
+    press(taken)
+    expect(
+      screen.getByRole("combobox", { name: T.property.label })
+    ).toHaveValue("")
+  })
+
+  test("taper filtre la liste chargée, sans nouvelle requête", async () => {
+    await openCreateModal()
+    const field = screen.getByRole("combobox", { name: T.property.label })
+
+    press(field)
+    await screen.findByRole("option", { name: /Eli House/ })
+    fireEvent.change(field, { target: { value: "studio" } })
+
+    await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(1))
+    expect(screen.getByRole("option")).toHaveTextContent("Studio Vespucci")
+    expect(fetchProperties).toHaveBeenCalledTimes(1)
+  })
+
+  test("sans bien en ligne, la liste le dit", async () => {
+    fetchProperties.mockResolvedValue([] as never)
+    await openCreateModal()
+
+    press(screen.getByRole("combobox", { name: T.property.label }))
+
+    expect(await screen.findByText(T.property.empty)).toBeInTheDocument()
   })
 })
 

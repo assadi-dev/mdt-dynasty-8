@@ -1,100 +1,190 @@
 "use client"
 
-import { useState } from "react"
-import type { Control } from "react-hook-form"
+import { useId, useMemo } from "react"
+import { Controller, type Control } from "react-hook-form"
 
-import { useFetchPropertyCollection } from "@/app/(private)/(agence)/properties/hooks/use-fetch-property-collection"
+import { useFetchPropertyOptions } from "@/app/(private)/(agence)/properties/hooks/use-fetch-property-options"
+import LoaderSpinner from "@/components/shared/Icons/LoaderSpinner"
 import { BO_COMBOBOX } from "@/components/shared/Inputs/bo-field"
+import { FieldError } from "@/components/shared/Inputs/field-error"
+import { FieldLabel } from "@/components/shared/Inputs/field-label"
 import { PropertyCover } from "@/components/shared/Properties/property-cover"
+import {
+  Combobox,
+  ComboboxCollection,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxGroup,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxLabel,
+  ComboboxList,
+} from "@/components/ui/combobox"
+import { InputGroupAddon } from "@/components/ui/input-group"
 import { PROPERTY } from "@/constants/property"
 import { SALE_LOCATION } from "@/constants/sale-location"
-import type { Property } from "@/features/properties/dto/schema"
+import type { PropertyOption } from "@/features/properties/dto/schema"
 import type { CreateSaleLocationDto } from "@/features/sale-locations/dto/schema"
-import { useDebouncedValue } from "@/hooks/use-debounced-value"
 
-import { RemoteComboboxField } from "./remote-combobox-field"
+// Un groupe de la liste, au format de Base UI : `value` est le titre du groupe (le nom du type de propriété).
+type PropertyGroup = { value: string; items: PropertyOption[] }
 
-const PROPERTIES_PAGE_SIZE = 20
-const SEARCH_DELAY_MS = 300
 // Une seule référence tant que rien n'est chargé : une liste neuve à chaque rendu ferait croire à la liste
 // qu'elle change.
-const NO_PROPERTIES: Property[] = []
+const NO_GROUPS: PropertyGroup[] = []
 
 // La vignette du bien dans le champ et dans la liste : sa couverture, à l'échelle de la ligne.
-function Cover({ property }: { property: Property }) {
+function Cover({ property }: { property: PropertyOption }) {
   return (
     <PropertyCover
-      url={property.photos[0]?.url}
+      url={property.coverUrl}
       className="h-8 w-[44px] rounded-md"
     />
   )
 }
 
-// « Bien immobilier » (étape 1, maquette `DKaWZ`) : une liste avec recherche côté serveur (nom, accroche,
-// adresse), limitée aux biens **disponibles** (le serveur refuse les autres). Chaque ligne, de 52 px : la
-// vignette, le nom, la catégorie et la pastille du mode de commercialisation (« Location et vente » : le bien
-// accepte les deux types de transaction).
+// « Bien immobilier » (étape 1, maquette `DKaWZ`) : une liste avec recherche sur le nom du bien, **groupée par
+// type de propriété** (Appartement, Bureau, Garage…), qui montre les biens en ligne (`GET /api/v1/property-options`, une seule requête, la saisie
+// filtre la liste chargée). Chaque ligne, de 52 px : la vignette, le nom, la pastille du mode de
+// commercialisation (« Location et vente » : le bien accepte les deux types de transaction). Un bien en ligne
+// qui n'est pas disponible est listé mais grisé et non choisissable : le serveur refuse de le louer ou de le
+// vendre.
 export function PropertyField({
   control,
   selected,
-  categoryNames,
   onSelect,
 }: {
   control: Control<CreateSaleLocationDto>
-  selected: Property | null
-  // Le nom d'une catégorie par son id : le bien n'en porte que l'id.
-  categoryNames: ReadonlyMap<string, string>
-  onSelect: (property: Property | null) => void
+  selected: PropertyOption | null
+  onSelect: (property: PropertyOption | null) => void
 }) {
   const T = SALE_LOCATION.form.property
-  const [search, setSearch] = useState("")
-  const properties = useFetchPropertyCollection({
-    search: useDebouncedValue(search, SEARCH_DELAY_MS),
-    isAvailable: true,
-    pageSize: PROPERTIES_PAGE_SIZE,
-    orderBy: "name",
-    orderDirection: "asc",
-  })
-  const categoryOf = (property: Property) =>
-    (property.categoryId && categoryNames.get(property.categoryId)) ||
-    T.noCategory
+  const inputId = useId()
+  const errorId = `${inputId}-error`
+  const options = useFetchPropertyOptions()
+
+  const groupsData = options.data
+  const groups = useMemo(
+    () =>
+      groupsData
+        ? groupsData.map((group) => ({
+            value: group.type.name,
+            items: group.properties,
+          }))
+        : NO_GROUPS,
+    [groupsData]
+  )
 
   return (
-    <RemoteComboboxField
+    <Controller
       control={control}
       name="propertyId"
-      label={T.label}
-      required
-      items={properties.data?.items ?? NO_PROPERTIES}
-      selected={selected}
-      onSelect={onSelect}
-      onSearch={setSearch}
-      getValue={(property) => property.id}
-      getLabel={(property) => property.name}
-      renderLeading={(property) => <Cover property={property} />}
-      renderItem={(property) => (
-        <>
-          <Cover property={property} />
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate text-[13px] font-semibold text-lux-cream">
-              {property.name}
-            </span>
-            <span className="truncate text-[11.5px] text-lux-muted">
-              {categoryOf(property)}
-            </span>
-          </span>
-          <span className="shrink-0 rounded-full bg-lux-gold/12 px-2 py-1 text-[11px] leading-none font-semibold text-lux-gold">
-            {PROPERTY.form.commercialModes[property.commercialMode].label}
-          </span>
-        </>
-      )}
-      placeholder={T.placeholder}
-      emptyText={T.empty}
-      errorText={T.loadError}
-      isPending={properties.isPending || properties.isPlaceholderData}
-      isError={properties.isError}
-      {...BO_COMBOBOX}
-      itemClassName="min-h-[52px]"
+      render={({ field, fieldState }) => {
+        const message = fieldState.error?.message
+
+        return (
+          <div className="flex flex-col gap-2">
+            <FieldLabel
+              htmlFor={inputId}
+              required
+              className={BO_COMBOBOX.labelClassName}
+              requiredClassName={BO_COMBOBOX.requiredClassName}
+            >
+              {T.label}
+            </FieldLabel>
+
+            <Combobox
+              items={groups}
+              value={selected}
+              itemToStringLabel={(property) => property.name}
+              isItemEqualToValue={(item, value) => item.id === value.id}
+              onValueChange={(next) => {
+                field.onChange(next?.id ?? "")
+                onSelect(next ?? null)
+              }}
+              onOpenChange={(open) => {
+                if (!open) field.onBlur()
+              }}
+            >
+              <ComboboxInput
+                id={inputId}
+                ref={field.ref}
+                name={field.name}
+                placeholder={T.placeholder}
+                // Ouverte, la liste masque le reste de la page aux lecteurs d'écran, `<label>` compris :
+                // le champ garde son nom par `aria-label`.
+                aria-label={T.label}
+                aria-invalid={!!message}
+                aria-required
+                aria-describedby={message ? errorId : undefined}
+                className={BO_COMBOBOX.inputClassName}
+              >
+                {selected ? (
+                  <InputGroupAddon align="inline-start">
+                    <Cover property={selected} />
+                  </InputGroupAddon>
+                ) : null}
+              </ComboboxInput>
+              <ComboboxContent className={BO_COMBOBOX.contentClassName}>
+                {options.isError ? (
+                  <p
+                    role="alert"
+                    className="px-3 py-4 text-center text-[13px] text-lux-alert-soft"
+                  >
+                    {T.loadError}
+                  </p>
+                ) : (
+                  <ComboboxEmpty>
+                    {options.isPending ? <LoaderSpinner /> : T.empty}
+                  </ComboboxEmpty>
+                )}
+                <ComboboxList>
+                  {(group: PropertyGroup) => (
+                    <ComboboxGroup key={group.value} items={group.items}>
+                      <ComboboxLabel className="text-[11px] font-semibold tracking-wider text-lux-muted uppercase">
+                        {group.value}
+                      </ComboboxLabel>
+                      <ComboboxCollection>
+                        {(property: PropertyOption) => (
+                          <ComboboxItem
+                            key={property.id}
+                            value={property}
+                            disabled={!property.isAvailable}
+                            className="min-h-[52px] gap-2.5"
+                          >
+                            <Cover property={property} />
+                            <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-lux-cream">
+                              {property.name}
+                            </span>
+                            {property.isAvailable ? null : (
+                              <span className="shrink-0 text-[11px] text-lux-muted">
+                                {T.unavailable}
+                              </span>
+                            )}
+                            <span className="shrink-0 rounded-full bg-lux-gold/12 px-2 py-1 text-[11px] leading-none font-semibold text-lux-gold">
+                              {
+                                PROPERTY.form.commercialModes[
+                                  property.commercialMode
+                                ].label
+                              }
+                            </span>
+                          </ComboboxItem>
+                        )}
+                      </ComboboxCollection>
+                    </ComboboxGroup>
+                  )}
+                </ComboboxList>
+              </ComboboxContent>
+            </Combobox>
+
+            <FieldError
+              id={errorId}
+              message={message}
+              className={BO_COMBOBOX.errorClassName}
+            />
+          </div>
+        )
+      }}
     />
   )
 }

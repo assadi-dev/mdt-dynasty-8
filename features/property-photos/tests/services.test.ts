@@ -27,6 +27,7 @@ vi.mock("../repositories/read", () => ({
     findProperty: vi.fn(),
     findActive: vi.fn(),
     findActiveMany: vi.fn(),
+    findCovers: vi.fn(),
     findRemoved: vi.fn(),
     findExistingMediaIds: vi.fn(),
   },
@@ -95,6 +96,11 @@ describe.each([
     "listMany",
     "property:read",
     () => PropertyPhotosServicesImpl.listMany(["property-id"]),
+  ],
+  [
+    "coverUrls",
+    "property:read",
+    () => PropertyPhotosServicesImpl.coverUrls(["property-id"]),
   ],
   [
     "attach",
@@ -240,6 +246,43 @@ describe("listMany : sans adresse signée", () => {
     const grouped = await PropertyPhotosServicesImpl.listMany(["property-id"])
 
     expect(grouped["property-id"][0]).not.toHaveProperty("url")
+    expect(storage.presign).not.toHaveBeenCalled()
+  })
+})
+
+describe("coverUrls", () => {
+  test("l'adresse signée de la couverture de chaque bien, par id de bien ; un bien sans photo n'y figure pas", async () => {
+    read.findCovers.mockResolvedValue([
+      photo("media-1", 1),
+      { ...photo("media-9", 1), propertyId: "other-id" },
+    ])
+
+    const covers = await PropertyPhotosServicesImpl.coverUrls([
+      "property-id",
+      "other-id",
+      "empty-id",
+    ])
+
+    expect(read.findCovers).toHaveBeenCalledWith([
+      "property-id",
+      "other-id",
+      "empty-id",
+    ])
+    expect(covers).toEqual({
+      "property-id": signed("media-1"),
+      "other-id": signed("media-9"),
+    })
+    expect(storage.presign).toHaveBeenCalledWith({
+      key: "photos/media-1.jpg",
+      operation: "download",
+      expiresIn: PROPERTY_PHOTO_URL_EXPIRES,
+    })
+  })
+
+  test("aucun bien : une réponse vide, aucune adresse signée", async () => {
+    read.findCovers.mockResolvedValue([])
+
+    expect(await PropertyPhotosServicesImpl.coverUrls([])).toEqual({})
     expect(storage.presign).not.toHaveBeenCalled()
   })
 })

@@ -56,6 +56,23 @@ export const PropertyPhotosReadRepositoriesImpl: IPropertyPhotosReadRepository =
         )
     },
 
+    async findCovers(propertyIds) {
+      if (propertyIds.length === 0) return []
+      return (
+        db
+          // Une ligne par bien : la première de chaque groupe, dans l'ordre d'affichage.
+          .selectDistinctOn([propertyPhotos.propertyId], columns)
+          .from(propertyPhotos)
+          .innerJoin(medias, eq(medias.id, propertyPhotos.mediaId))
+          .where(and(inArray(propertyPhotos.propertyId, propertyIds), active))
+          .orderBy(
+            asc(propertyPhotos.propertyId),
+            asc(propertyPhotos.position),
+            asc(propertyPhotos.id)
+          )
+      )
+    },
+
     async findRemoved(propertyId, mediaId) {
       const [row] = await db
         .select({

@@ -94,6 +94,19 @@ export const PropertyPhotosServicesImpl: PropertyPhotosServices = {
     return groupFactory(await read.findActiveMany(propertyIds))
   },
 
+  async coverUrls(propertyIds) {
+    await AccountsServicesImpl.requirePermission("property:read")
+    const covers = await read.findCovers(propertyIds)
+    return Object.fromEntries(
+      await Promise.all(
+        covers.map(
+          async (cover) =>
+            [cover.propertyId, await signedUrl(cover.key)] as const
+        )
+      )
+    )
+  },
+
   async attach(propertyId, dto) {
     await AccountsServicesImpl.requirePermission("property:update")
     const id = unwrap(propertyPhotosValidator.validateId(propertyId))

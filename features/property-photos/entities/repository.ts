@@ -32,6 +32,9 @@ export interface IPropertyPhotosReadRepository {
   findActive(propertyId: string): Promise<PropertyPhotoRow[]>
   // Les photos actives de plusieurs biens (une seule requête), chacun dans l'ordre d'affichage.
   findActiveMany(propertyIds: string[]): Promise<PropertyPhotoRow[]>
+  // La couverture (la photo active de rang 1) de chacun des biens, une ligne par bien qui en a une (une seule
+  // requête). Un bien sans photo n'y figure pas.
+  findCovers(propertyIds: string[]): Promise<PropertyPhotoRow[]>
   // La dernière suppression douce de ce média pour ce bien, ou null.
   findRemoved(
     propertyId: string,

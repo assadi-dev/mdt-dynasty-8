@@ -114,10 +114,11 @@ export const SALE_LOCATION = {
     },
     property: {
       label: "Bien immobilier",
-      placeholder: "Rechercher un bien disponible",
-      empty: "Aucun bien disponible trouvé.",
+      placeholder: "Rechercher un bien",
+      empty: "Aucun bien en ligne trouvé.",
       loadError: "Impossible de charger les biens.",
-      noCategory: "Sans catégorie",
+      // Un bien en ligne mais pas disponible est listé, grisé : il ne peut être ni loué ni vendu.
+      unavailable: "Indisponible",
     },
     taxes: {
       label: "Taxes",

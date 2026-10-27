@@ -348,6 +348,33 @@ export type Property = z.infer<typeof PropertySchema>
 // de la suppression multiple.
 export const PropertyCollectionSchema = paginatedSchema(PropertySchema)
 
+// Un bien de la liste de choix du formulaire d'une location / vente (`GET /property-options`) : juste de quoi le
+// choisir et calculer le prix de départ. `coverUrl` : l'adresse signée de la couverture, `null` sans photo.
+// `isAvailable` : un bien indisponible est listé (il est en ligne) mais ne peut pas être loué ni vendu.
+export const PropertyOptionSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  commercialMode: z.enum(PROPERTY_COMMERCIAL_MODES),
+  rentalPrice: storedPriceField,
+  salePrice: storedPriceField,
+  isAvailable: z.boolean(),
+  coverUrl: z.string().nullable(),
+})
+
+export type PropertyOption = z.infer<typeof PropertyOptionSchema>
+
+// Les biens d'un type de propriété (« Appartement », « Garage »…). Un bien a toujours un type : il n'y a pas de
+// groupe « sans type ».
+export const PropertyOptionGroupSchema = z.object({
+  type: z.object({ id: z.string(), name: z.string() }),
+  properties: z.array(PropertyOptionSchema),
+})
+
+export type PropertyOptionGroup = z.infer<typeof PropertyOptionGroupSchema>
+
+// Réponse de `GET /property-options` que le front valide : une liste de groupes, pas une page.
+export const PropertyOptionGroupsSchema = z.array(PropertyOptionGroupSchema)
+
 // Action sur plusieurs biens (suppression), bien par bien : les ids traités, et pour chaque échec son
 // id et sa raison (un message écrit pour l'utilisateur).
 export const ManyPropertiesResultSchema = z.object({

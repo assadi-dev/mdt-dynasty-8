@@ -3,7 +3,7 @@
 import type { Control } from "react-hook-form"
 
 import type { Client } from "@/features/clients/dto/schema"
-import type { Property } from "@/features/properties/dto/schema"
+import type { PropertyOption } from "@/features/properties/dto/schema"
 import type { CreateSaleLocationDto } from "@/features/sale-locations/dto/schema"
 import type { Tax } from "@/features/taxes/dto/schema"
 
@@ -18,7 +18,6 @@ export function SaleLocationStepParties({
   client,
   property,
   taxes,
-  categoryNames,
   isTaxesPending,
   isTaxesError,
   onSelectClient,
@@ -26,13 +25,12 @@ export function SaleLocationStepParties({
 }: {
   control: Control<CreateSaleLocationDto>
   client: Client | null
-  property: Property | null
+  property: PropertyOption | null
   taxes: readonly Tax[]
-  categoryNames: ReadonlyMap<string, string>
   isTaxesPending: boolean
   isTaxesError: boolean
   onSelectClient: (client: Client | null) => void
-  onSelectProperty: (property: Property | null) => void
+  onSelectProperty: (property: PropertyOption | null) => void
 }) {
   return (
     <div className="flex flex-col gap-5">
@@ -44,7 +42,6 @@ export function SaleLocationStepParties({
       <PropertyField
         control={control}
         selected={property}
-        categoryNames={categoryNames}
         onSelect={onSelectProperty}
       />
       <TaxField

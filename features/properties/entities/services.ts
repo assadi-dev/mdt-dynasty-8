@@ -7,6 +7,7 @@ import type {
   ListPropertiesDto,
   ManyPropertiesResult,
   Property,
+  PropertyOptionGroup,
   SetAvailableManyPropertiesDto,
   SetOnlineManyPropertiesDto,
   UpdatePropertyDto,
@@ -25,6 +26,11 @@ export type PropertiesServices = {
   // (ignoré) : la liste de la page « Biens disponibles », qui rend tous les biens, disponibles ou non,
   // en ligne ou non.
   availableCollections(query?: ListPropertiesDto): Promise<Paginated<Property>>
+  // `property:read`. La liste de choix du formulaire d'une location / vente : les biens **en ligne** (disponibles ou
+  // non : `isAvailable` le dit), groupés par type de propriété dans l'ordre d'affichage des types
+  // (`position`), chaque groupe dans l'ordre de création des biens. Sans pagination, avec de quoi
+  // choisir et chiffrer (mode, loyer, prix de vente) et l'adresse signée de la couverture.
+  options(): Promise<PropertyOptionGroup[]>
   // `property:create`. Crée le bien et ses photos (les médias existent déjà : l'envoi les a créés).
   // Lève BadRequest (type, catégorie ou média inconnu).
   // Créer avec des photos demande aussi `property:update` (la feature des photos). Si l'ajout des
