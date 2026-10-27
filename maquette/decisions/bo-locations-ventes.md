@@ -42,6 +42,7 @@ flou 6) ; fenêtre de **640 px** (styles de la modale des marges `o9VV7` : `$bo-
      52 px : vignette, nom, catégorie, pastille du mode « Location et vente ») · **Taxes** (facultatif) : une liste encadrée, une ligne
      par taxe (case, nom, description, « + 7 % » à droite), **aucune cochée** à l'ouverture (la maquette en coche une pour montrer
      l'état : fond or pâle, taux en or) ; aide « Cochez les taxes qui s'appliquent : elles s'ajoutent au prix après la marge. »
+     — **remplacée le 27/10/2026 dans le code** par un combobox à choix multiples avec recherche (jetons or, liste avec nom, description et taux) ; la frame `DKaWZ` est à redessiner
   2. **Transaction** (`bZR8z`) : **Type de transaction*** (seulement ceux que le bien accepte ; pastilles « Location » et « + 10 % »
      dans le champ ; aide « Seuls les types que ce bien accepte sont proposés… ») · **Prix de base*** (« 60 $ » en 16/700, pastille
      « Loyer du bien », bouton « Modifier » au crayon ; repris du bien selon le type, modifiable pour un prix négocié) · **Statut*** et

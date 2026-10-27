@@ -15,7 +15,9 @@ fait comme le bouton. La fenêtre se ferme à la réussite seulement ; un refus 
 1. **Client, bien et taxes** — le client et le bien sont deux listes avec **recherche côté serveur** (`RemoteComboboxField`, `filter={null}` de Base
    UI, saisie temporisée 300 ms, 20 résultats) : une agence a trop de clients et de biens pour les charger d'un coup. Le client choisi montre son
    téléphone dessous (« 555-5959 · téléphone de la fiche client »). Seuls les biens **disponibles** sont proposés (`isAvailable: true`), car le
-   serveur refuse les autres. Les taxes sont une liste de cases, **aucune cochée** ; une taxe s'ajoute au prix après la marge.
+   serveur refuse les autres. Les taxes sont un **combobox à choix multiples avec recherche** (`MultiComboboxField`, jetons dans l'ordre des choix, nom + description + taux
+   « + 7 % » dans la liste), **aucune choisie** ; une taxe s'ajoute au prix après la marge. Changé le 27/10/2026 à la demande : la maquette
+   (`DKaWZ`) dessinait une liste de cases à cocher.
 2. **Transaction** — le **type** n'offre que ceux que le bien accepte (`offersCommercialMode` : un bien en « Location et vente » accepte les deux) et
    donne le prix de départ (`basePriceFor` : loyer ou prix de vente). Le **prix de base** s'affiche (« 60 $ », pastille « Loyer du bien »)
    avec « Modifier » pour un prix négocié (pastille « Prix négocié ») et « Reprendre le prix du bien ». Puis statut (cinq pastilles) et n° de facture
@@ -45,6 +47,7 @@ l'enregistrement (un prix faux se corrige en supprimant la transaction et en la 
 - **Hauteur** : la maquette note 579 à 611 px selon l'étape ; `StepTransition` **anime** la hauteur au lieu de la fixer, la fenêtre ne saute pas.
 - **Version mobile non dessinée** : sous `sm`, la fenêtre se pose en bas de l'écran (feuille, `MOBILE_SHEET_CLASS`, comme Charges) et les étapes
   sont des pastilles seules.
+- **Les taxes ne sont plus une liste de cases** (voir l'étape 1) : à reporter dans la frame `DKaWZ`.
 - Le rappel centré du pied est « * Champ obligatoire » aux étapes 1 et 2, « La marge et les taxes sont figées à l'enregistrement. » à la dernière.
 
 ## Où dans le code
@@ -52,11 +55,15 @@ l'enregistrement (un prix faux se corrige en supprimant la transaction et en la 
 - Fenêtres : `components/modal/{sale-location-form-modal,edit-sale-location-modal}.tsx`, ouvertes par `hooks/use-create-sale-location-modal.tsx` et
   `hooks/use-sale-location-row-actions.tsx`.
 - Formulaires : `components/form/` (`sale-location-form`, `sale-location-edit-form`, `steps/`, champs `client-field`, `property-field`,
-  `remote-combobox-field`, `tax-checklist`, `base-price-field`, `key-count-field`, `rich-select-field`, `sale-location-price-breakdown`).
+  `remote-combobox-field`, `tax-field`, `base-price-field`, `key-count-field`, `rich-select-field`, `sale-location-price-breakdown`).
 - Hooks : `use-sale-location-form` (état des trois étapes), `use-sale-location-edit-form`, `use-sale-location-form-options` (types, taxes,
   catégories), `use-sale-location-mutation` (`create`, `update`, `remove`, `removeMany`).
 - **`hooks/use-form-steps.ts`** (racine) : le hook d'étapes de l'éditeur de bien, rendu générique (`count`) ; `usePropertySteps` l'appelle.
-- Textes : `constants/sale-location.ts` (`SALE_LOCATION.form`). Tests : `tests/sale-location-form.test.tsx` (19).
+- Textes : `constants/sale-location.ts` (`SALE_LOCATION.form`). Tests : `tests/sale-location-form.test.tsx` (23).
+- **`components/shared/Inputs/multi-combobox-field.tsx`** : champ à choix multiples réutilisable (branché sur React Hook Form, comme `ComboboxField`), bâti sur
+  les jetons déjà présents dans `components/ui/combobox.tsx` (`ComboboxChips`, `ComboboxChip`) — rien n'a été ajouté depuis un registre : le registre `@diceui`
+  propose un combobox à choix multiples, mais d'une autre pile (Radix). `ComboboxChip` reçoit `removeLabel` (nom accessible de la croix). Habillage :
+  `BO_MULTI_COMBOBOX`. Tests : `components/shared/Inputs/tests/multi-combobox-field.test.tsx`.
 
 ## Points ouverts
 

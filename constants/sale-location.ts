@@ -121,9 +121,12 @@ export const SALE_LOCATION = {
     },
     taxes: {
       label: "Taxes",
-      optional: "(facultatif)",
-      hint: "Cochez les taxes qui s'appliquent : elles s'ajoutent au prix après la marge.",
+      optional: "Facultatif",
+      placeholder: "Choisir des taxes",
+      hint: "Choisissez les taxes qui s'appliquent : elles s'ajoutent au prix après la marge.",
       empty: "Aucune taxe n'est définie dans Charges.",
+      noResult: "Aucune taxe trouvée.",
+      remove: (name: string) => `Retirer ${name}`,
       loadError: "Impossible de charger les taxes.",
     },
     transactionType: {

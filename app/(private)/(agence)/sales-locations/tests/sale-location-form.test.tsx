@@ -209,6 +209,18 @@ async function pick(label: string, option: RegExp | string) {
   press(await screen.findByRole("option", { name: option }))
 }
 
+// Ajoute une taxe au champ à choix multiples. La liste reste ouverte après un choix (d'autres peuvent suivre) et
+// masque le reste de la fenêtre aux technologies d'assistance : on la referme, comme le fait Échap.
+async function pickTax(option: RegExp | string) {
+  const field = await screen.findByRole("combobox", { name: T.taxes.label })
+  press(field)
+  press(await screen.findByRole("option", { name: option }))
+  fireEvent.keyDown(field, { key: "Escape" })
+  await waitFor(() =>
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument()
+  )
+}
+
 // Choisit une option dans une liste simple (type, statut) et attend qu'elle soit refermée : rouvrir la liste
 // pendant sa fermeture la ferme.
 async function select(label: string, option: RegExp | string) {
@@ -245,7 +257,7 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe("bouton « Ajouter »", () => {
-  test("ouvre la fenêtre à l'étape 1, avec son sous-titre et aucune taxe cochée", async () => {
+  test("ouvre la fenêtre à l'étape 1, avec son sous-titre et aucune taxe choisie", async () => {
     await openCreateModal()
 
     expect(
@@ -260,9 +272,13 @@ describe("bouton « Ajouter »", () => {
     expect(
       screen.getByRole("combobox", { name: T.property.label })
     ).toBeInTheDocument()
-    const taxes = await screen.findAllByRole("checkbox")
-    expect(taxes).toHaveLength(2)
-    for (const tax of taxes) expect(tax).not.toBeChecked()
+    // Les taxes : un champ à choix multiples, sans aucun jeton à l'ouverture.
+    expect(
+      await screen.findByRole("combobox", { name: T.taxes.label })
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: /^Retirer / })
+    ).not.toBeInTheDocument()
   })
 
   test("sans le droit de création, le bouton n'existe pas", async () => {
@@ -319,6 +335,81 @@ describe("étape 1 — client, bien et taxes", () => {
     expect(fetchProperties).toHaveBeenCalledWith(
       expect.objectContaining({ isAvailable: true }),
       expect.anything()
+    )
+  })
+})
+
+describe("étape 1 — taxes à choix multiples", () => {
+  test("chaque taxe choisie devient un jeton ; la croix du jeton la retire", async () => {
+    await openCreateModal()
+
+    await pickTax(/Taxe de vente/)
+    await pickTax(/Taxe foncière/)
+
+    expect(
+      await screen.findByRole("button", {
+        name: T.taxes.remove("Taxe de vente"),
+      })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: T.taxes.remove("Taxe foncière") })
+    ).toBeInTheDocument()
+
+    press(screen.getByRole("button", { name: T.taxes.remove("Taxe de vente") }))
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: T.taxes.remove("Taxe de vente") })
+      ).not.toBeInTheDocument()
+    )
+    expect(
+      screen.getByRole("button", { name: T.taxes.remove("Taxe foncière") })
+    ).toBeInTheDocument()
+  })
+
+  test("la liste montre le taux de chaque taxe et sa description", async () => {
+    await openCreateModal()
+
+    press(await screen.findByRole("combobox", { name: T.taxes.label }))
+
+    const option = await screen.findByRole("option", { name: /Taxe de vente/ })
+    expect(option).toHaveTextContent("Sur chaque transaction")
+    expect(option).toHaveTextContent("+ 7 %")
+  })
+
+  test("sans taxe dans Charges, un message remplace le champ", async () => {
+    fetchTaxes.mockResolvedValue(page([]) as never)
+    await openCreateModal()
+
+    expect(await screen.findByText(T.taxes.empty)).toBeInTheDocument()
+    expect(
+      screen.queryByRole("combobox", { name: T.taxes.label })
+    ).not.toBeInTheDocument()
+  })
+
+  test("les taxes choisies partent dans l'ordre des choix", async () => {
+    await openCreateModal()
+    await fillParties()
+    await pickTax(/Taxe foncière/)
+    await pickTax(/Taxe de vente/)
+    next()
+    await screen.findByText(T.stepOf(2, 3, T.steps.transaction))
+    await select(T.transactionType.label, /Location LS/)
+    await screen.findByText("60 $")
+    fireEvent.change(
+      screen.getByRole("textbox", { name: /Numéro de la clé/ }),
+      { target: { value: "21" } }
+    )
+    next()
+    await screen.findByText(T.stepOf(3, 3, T.steps.summary))
+
+    fireEvent.click(
+      screen.getByRole("button", { name: SALE_LOCATION.button.submitCreate })
+    )
+
+    await waitFor(() =>
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({ taxIds: ["tax-2", "tax-1"] })
+      )
     )
   })
 })
@@ -418,9 +509,7 @@ describe("étape 3 et enregistrement", () => {
   async function reachSummary() {
     await openCreateModal()
     await fillParties()
-    fireEvent.click(
-      await screen.findByRole("checkbox", { name: /Taxe de vente/ })
-    )
+    await pickTax(/Taxe de vente/)
     next()
     await screen.findByText(T.stepOf(2, 3, T.steps.transaction))
     await select(T.transactionType.label, /Location LS/)

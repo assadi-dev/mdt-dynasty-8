@@ -9,10 +9,10 @@ import type { Tax } from "@/features/taxes/dto/schema"
 
 import { ClientField } from "../client-field"
 import { PropertyField } from "../property-field"
-import { TaxChecklist } from "../tax-checklist"
+import { TaxField } from "../tax-field"
 
 // Étape 1 — Client, bien et taxes (maquette `DKaWZ`) : le client (avec son téléphone, lu sur sa fiche), le
-// bien immobilier disponible, puis les taxes au choix (aucune cochée).
+// bien immobilier disponible, puis les taxes au choix (aucune choisie).
 export function SaleLocationStepParties({
   control,
   client,
@@ -47,7 +47,7 @@ export function SaleLocationStepParties({
         categoryNames={categoryNames}
         onSelect={onSelectProperty}
       />
-      <TaxChecklist
+      <TaxField
         control={control}
         taxes={taxes}
         isPending={isTaxesPending}
