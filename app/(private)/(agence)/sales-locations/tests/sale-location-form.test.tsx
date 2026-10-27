@@ -236,6 +236,17 @@ async function pickTax(option: RegExp | string) {
   )
 }
 
+// L'étape qui s'en va reste un instant dans la page, le temps de son animation de sortie : on attend qu'elle ait
+// disparu avant de lire ce que la nouvelle étape affiche (ou n'affiche pas).
+async function waitForSummaryOnly() {
+  await screen.findByText(T.stepOf(3, 3, T.steps.summary))
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("combobox", { name: T.transactionType.label })
+    ).not.toBeInTheDocument()
+  )
+}
+
 // Choisit une option dans une liste simple (type, statut) et attend qu'elle soit refermée : rouvrir la liste
 // pendant sa fermeture la ferme.
 async function select(label: string, option: RegExp | string) {
@@ -409,6 +420,99 @@ describe("étape 1 — biens en ligne, groupés par type de propriété", () => 
     press(screen.getByRole("combobox", { name: T.property.label }))
 
     expect(await screen.findByText(T.property.empty)).toBeInTheDocument()
+  })
+})
+
+describe("fenêtre à hauteur plafonnée", () => {
+  test("une colonne plafonnée à l'écran : le corps défile, la barre d'étapes et le pied restent en place", async () => {
+    await openCreateModal()
+
+    const modal = screen.getByRole("dialog")
+    const classes = modal.className.split(/\s+/)
+    expect(classes).toContain("sm:max-h-[calc(100dvh-2rem)]")
+    expect(classes).toContain("flex")
+    expect(classes).toContain("flex-col")
+    expect(classes).not.toContain("grid")
+
+    const body = modal.querySelector("[data-slot=sale-location-form-body]")!
+    expect(body.className).toContain("overflow-y-auto")
+    // L'étape est dans le corps qui défile ; la barre d'étapes et les boutons n'y sont pas.
+    expect(
+      within(body as HTMLElement).getByRole("combobox", {
+        name: T.client.label,
+      })
+    ).toBeInTheDocument()
+    expect(
+      within(body as HTMLElement).queryByRole("navigation")
+    ).not.toBeInTheDocument()
+    expect(
+      within(body as HTMLElement).queryByRole("button", {
+        name: SALE_LOCATION.button.next,
+      })
+    ).not.toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: SALE_LOCATION.button.next })
+    ).toBeInTheDocument()
+  })
+})
+
+describe("beaucoup de taxes", () => {
+  const MANY_TAXES = ["A", "B", "C", "D", "E"].map((letter, index) => ({
+    id: `tax-many-${letter}`,
+    name: `Taxe ${letter}`,
+    value: index + 1,
+    description: null,
+  }))
+
+  test("le champ montre trois jetons puis « +N autres », les taxes cachées restent choisies", async () => {
+    fetchTaxes.mockResolvedValue(page(MANY_TAXES) as never)
+    await openCreateModal()
+
+    await pickTax(/Taxe A/)
+    await pickTax(/Taxe B/)
+    await pickTax(/Taxe C/)
+    await pickTax(/Taxe D/)
+    await pickTax(/Taxe E/)
+
+    expect(
+      await screen.findAllByRole("button", { name: /^Retirer / })
+    ).toHaveLength(3)
+    expect(screen.getByText(T.taxes.more(2))).toBeInTheDocument()
+  })
+
+  test("le récapitulatif regroupe quatre taxes sur une ligne, et toutes partent à l'enregistrement", async () => {
+    fetchTaxes.mockResolvedValue(page(MANY_TAXES) as never)
+    await openCreateModal()
+    await fillParties()
+    for (const letter of ["A", "B", "C", "D"]) {
+      await pickTax(new RegExp(`Taxe ${letter}`))
+    }
+    next()
+    await screen.findByText(T.stepOf(2, 3, T.steps.transaction))
+    await select(T.transactionType.label, /Location LS/)
+    await screen.findByText("60 $")
+    fireEvent.change(
+      screen.getByRole("textbox", { name: /Numéro de la clé/ }),
+      { target: { value: "21" } }
+    )
+    next()
+    await waitForSummaryOnly()
+
+    const toggle = screen.getByRole("button", { name: T.summary.taxesGroup(4) })
+    expect(toggle).toHaveAttribute("aria-expanded", "false")
+    expect(screen.queryByText("Taxe A")).not.toBeInTheDocument()
+    // Le pied reste en vue : « Enregistrer » ne dépend pas de la hauteur du détail.
+    fireEvent.click(
+      screen.getByRole("button", { name: SALE_LOCATION.button.submitCreate })
+    )
+
+    await waitFor(() =>
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          taxIds: ["tax-many-A", "tax-many-B", "tax-many-C", "tax-many-D"],
+        })
+      )
+    )
   })
 })
 
@@ -594,7 +698,7 @@ describe("étape 3 et enregistrement", () => {
       }
     )
     next()
-    await screen.findByText(T.stepOf(3, 3, T.steps.summary))
+    await waitForSummaryOnly()
   }
 
   test("le récapitulatif détaille le prix : marge, sous-total, taxe cochée sur le sous-total, total", async () => {

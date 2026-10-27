@@ -50,6 +50,7 @@ export const BO_MULTI_COMBOBOX = {
     "min-h-10 w-full gap-1.5 rounded-[10px] border-lux-cream/12 bg-lux-ink px-2 py-1 focus-within:border-lux-gold/50 focus-within:shadow-lux-focus focus-within:ring-0 has-aria-invalid:border-lux-alert-soft has-aria-invalid:ring-0 dark:bg-lux-ink *:data-[slot=combobox-chip-input]:text-[13px] *:data-[slot=combobox-chip-input]:font-medium *:data-[slot=combobox-chip-input]:text-lux-cream *:data-[slot=combobox-chip-input]:placeholder:font-normal *:data-[slot=combobox-chip-input]:placeholder:text-lux-text-dim",
   chipClassName:
     "h-6 rounded-md bg-lux-gold/16 px-2 text-[12px] font-semibold text-lux-gold [&_[data-slot=combobox-chip-remove]]:text-lux-gold [&_[data-slot=combobox-chip-remove]]:hover:bg-lux-gold/20",
+  overflowClassName: "text-[12px] font-semibold text-lux-gold",
   contentClassName: "theme-lux ring-lux-cream/12",
 }
 

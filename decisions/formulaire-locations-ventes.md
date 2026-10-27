@@ -40,6 +40,19 @@ mêmes composants que l'étape 2 (`SaleLocationDetailsFields`). Le client, le bi
 l'enregistrement (un prix faux se corrige en supprimant la transaction et en la refaisant). « Enregistrer » est grisé tant que rien ne change et
 **seuls les champs touchés partent** (un collègue qui a changé un autre champ n'est pas écrasé).
 
+## Beaucoup de taxes : la fenêtre ne grandit pas (27/10/2026)
+
+Sans plafond, la fenêtre dépassait l'écran à partir de quelques taxes (une ligne de ~40 px chacune au récapitulatif, des jetons qui passent à la
+ligne à l'étape 1) et « Enregistrer » devenait inaccessible. Trois mesures, validées ensemble :
+1. **Hauteur plafonnée** (`useCreateSaleLocationModal`) : `max-h-[calc(100dvh-2rem)]` sur ordinateur (la feuille mobile a déjà ses 92 %), la fenêtre est
+   une colonne. L'en-tête, la barre d'étapes et le pied (« Précédent » / « Suivant » / « Enregistrer ») restent en place ; **seul le corps du
+   formulaire défile** (`data-slot="sale-location-form-body"`, marges négatives et remplissage pour ne pas rogner le halo de focus).
+2. **Récapitulatif : au-delà de 3 taxes, une ligne « Taxes (4) ▾ »** qui porte leur somme (« + 14 $ ») et se déplie (fermée à l'ouverture,
+   `aria-expanded`) ; dépliées, les taxes se retrouvent dessous, en retrait. Jusqu'à 3, une ligne chacune comme avant. Le sous-total et le total
+   restent toujours visibles (`SaleLocationPriceBreakdown`, `TAXES_COLLAPSE_ABOVE`).
+3. **Étape 1 : trois jetons au plus** dans le champ « Taxes », puis « +2 autres » (`MultiComboboxField`, `maxVisibleChips`) : le champ garde une hauteur
+   stable. Les taxes cachées restent choisies ; la liste les coche, on les retire depuis elle.
+
 ## Écarts avec la maquette
 
 - **La ligne « Prix du bien » n'a pas de texte en dessous** (la maquette écrit « Loyer · Eli House », la page affichait aussi « Prix négocié » quand le

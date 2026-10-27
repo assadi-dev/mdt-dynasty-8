@@ -128,6 +128,8 @@ export const SALE_LOCATION = {
       empty: "Aucune taxe n'est définie dans Charges.",
       noResult: "Aucune taxe trouvée.",
       remove: (name: string) => `Retirer ${name}`,
+      // Les taxes choisies au-delà des trois jetons affichés : « +2 autres ».
+      more: (count: number) => `+${count} ${count > 1 ? "autres" : "autre"}`,
       loadError: "Impossible de charger les taxes.",
     },
     transactionType: {
@@ -185,6 +187,8 @@ export const SALE_LOCATION = {
       // Sur quoi une taxe se calcule : le sous-total quand il est affiché, sinon le prix du bien.
       taxOfSubtotal: "du sous-total",
       taxOfBase: "du prix du bien",
+      // Au-delà de trois taxes, le récapitulatif les regroupe sur une ligne que l'on déplie : « Taxes (4) ».
+      taxesGroup: (count: number) => `Taxes (${count})`,
       total: "Total",
     },
   },

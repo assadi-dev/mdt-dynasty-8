@@ -72,6 +72,9 @@ export function TaxField({
       placeholder={T.placeholder}
       emptyText={T.noResult}
       removeLabel={(option) => T.remove(option.label)}
+      // Trois jetons au plus : au-delà, « +2 autres » (la fenêtre garde sa hauteur).
+      maxVisibleChips={3}
+      overflowLabel={T.more}
       hint={T.hint}
       options={taxes.map(toOption)}
       {...BO_MULTI_COMBOBOX}

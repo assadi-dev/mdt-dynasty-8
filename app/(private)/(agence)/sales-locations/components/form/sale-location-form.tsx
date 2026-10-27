@@ -29,53 +29,70 @@ export function SaleLocationForm({ state }: { state: SaleLocationFormState }) {
   const stepId = SALE_LOCATION_STEPS[steps.current].id
 
   return (
-    <form onSubmit={state.onSubmit} noValidate className="flex flex-col gap-5">
-      <SaleLocationStepper
-        current={steps.current}
-        reached={steps.reached}
-        onSelect={steps.goTo}
-      />
+    <form
+      onSubmit={state.onSubmit}
+      noValidate
+      className="flex min-h-0 flex-1 flex-col gap-5"
+    >
+      <div className="shrink-0">
+        <SaleLocationStepper
+          current={steps.current}
+          reached={steps.reached}
+          onSelect={steps.goTo}
+        />
+      </div>
 
-      {/* Le conteneur masque ce qui dépasse : `inset` laisse sa place au halo de focus des champs. */}
-      <StepTransition stepKey={stepId} direction={steps.direction} inset={4}>
-        {stepId === "parties" ? (
-          <SaleLocationStepParties
-            control={form.control}
-            client={state.client}
-            property={state.property}
-            taxes={options.taxes}
-            isTaxesPending={options.isTaxesPending}
-            isTaxesError={options.isTaxesError}
-            onSelectClient={state.selectClient}
-            onSelectProperty={state.selectProperty}
-          />
-        ) : stepId === "transaction" ? (
-          <SaleLocationStepTransaction
-            control={form.control}
-            hasProperty={state.property !== null}
-            compatibleTypes={state.compatibleTypes}
-            type={state.type}
-            suggestedPrice={state.suggestedPrice}
-            isEditingPrice={state.isEditingPrice}
-            isTypesPending={options.isTypesPending}
-            isTypesError={options.isTypesError}
-            onSelectType={state.selectType}
-            onEditPrice={state.startEditingPrice}
-            onResetPrice={state.resetPrice}
-          />
-        ) : state.client && state.property && state.type && state.breakdown ? (
-          <SaleLocationStepSummary
-            values={form.getValues()}
-            client={state.client}
-            property={state.property}
-            type={state.type}
-            taxes={state.checkedTaxes}
-            breakdown={state.breakdown}
-          />
-        ) : null}
-      </StepTransition>
+      {/* Le corps est la seule zone qui défile : la barre d'étapes et le pied restent en vue. Ses marges
+          négatives et son remplissage laissent leur place au halo de focus des champs, que le défilement
+          rognerait sinon. */}
+      <div
+        data-slot="sale-location-form-body"
+        className="-mx-2 -my-2 min-h-0 flex-1 overflow-y-auto px-2 py-2"
+      >
+        {/* Le conteneur masque ce qui dépasse : `inset` laisse sa place au halo de focus des champs. */}
+        <StepTransition stepKey={stepId} direction={steps.direction} inset={4}>
+          {stepId === "parties" ? (
+            <SaleLocationStepParties
+              control={form.control}
+              client={state.client}
+              property={state.property}
+              taxes={options.taxes}
+              isTaxesPending={options.isTaxesPending}
+              isTaxesError={options.isTaxesError}
+              onSelectClient={state.selectClient}
+              onSelectProperty={state.selectProperty}
+            />
+          ) : stepId === "transaction" ? (
+            <SaleLocationStepTransaction
+              control={form.control}
+              hasProperty={state.property !== null}
+              compatibleTypes={state.compatibleTypes}
+              type={state.type}
+              suggestedPrice={state.suggestedPrice}
+              isEditingPrice={state.isEditingPrice}
+              isTypesPending={options.isTypesPending}
+              isTypesError={options.isTypesError}
+              onSelectType={state.selectType}
+              onEditPrice={state.startEditingPrice}
+              onResetPrice={state.resetPrice}
+            />
+          ) : state.client &&
+            state.property &&
+            state.type &&
+            state.breakdown ? (
+            <SaleLocationStepSummary
+              values={form.getValues()}
+              client={state.client}
+              property={state.property}
+              type={state.type}
+              taxes={state.checkedTaxes}
+              breakdown={state.breakdown}
+            />
+          ) : null}
+        </StepTransition>
+      </div>
 
-      <div className="flex items-center justify-between gap-3 border-t border-lux-cream/12 pt-4">
+      <div className="flex shrink-0 items-center justify-between gap-3 border-t border-lux-cream/12 pt-4">
         <Button
           type="button"
           variant="outline"

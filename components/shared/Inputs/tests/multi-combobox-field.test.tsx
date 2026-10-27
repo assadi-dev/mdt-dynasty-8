@@ -183,3 +183,48 @@ test("une aide est reliée au champ", () => {
   const hint = screen.getByText("Elles s'ajoutent au prix.")
   expect(input().getAttribute("aria-describedby")).toContain(hint.id)
 })
+
+test("sans limite, tous les jetons s'affichent", () => {
+  render(<Harness defaultValue={["sale", "land", "luxury"]} />)
+
+  expect(screen.getAllByRole("button", { name: /^Retirer / })).toHaveLength(3)
+  expect(
+    document.querySelector("[data-slot=multi-combobox-overflow]")
+  ).toBeNull()
+})
+
+test("`maxVisibleChips` : les choix au-delà se résument en « +N », ils restent faits", async () => {
+  const onValid = vi.fn()
+  render(
+    <Harness
+      defaultValue={["sale", "land", "luxury"]}
+      maxVisibleChips={1}
+      overflowLabel={(count) => `+${count} autres`}
+      onValid={onValid}
+    />
+  )
+
+  expect(screen.getAllByRole("button", { name: /^Retirer / })).toHaveLength(1)
+  expect(
+    screen.getByRole("button", { name: "Retirer Taxe de vente" })
+  ).toBeInTheDocument()
+  expect(screen.getByText("+2 autres")).toBeInTheDocument()
+
+  // Les choix cachés sont toujours dans la valeur du champ.
+  fireEvent.submit(screen.getByRole("button", { name: "Envoyer" }))
+  await waitFor(() =>
+    expect(onValid).toHaveBeenCalledWith(
+      { taxIds: ["sale", "land", "luxury"] },
+      expect.anything()
+    )
+  )
+})
+
+test("`maxVisibleChips` : sous la limite, aucun résumé", () => {
+  render(<Harness defaultValue={["sale"]} maxVisibleChips={3} />)
+
+  expect(screen.getAllByRole("button", { name: /^Retirer / })).toHaveLength(1)
+  expect(
+    document.querySelector("[data-slot=multi-combobox-overflow]")
+  ).toBeNull()
+})

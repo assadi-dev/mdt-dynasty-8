@@ -1,3 +1,8 @@
+"use client"
+
+import { ChevronDownIcon } from "lucide-react"
+import { useState } from "react"
+
 import {
   formatDollars,
   formatSignedDollars,
@@ -6,9 +11,9 @@ import {
 import { OPERATOR_TONES } from "@/app/(private)/(entreprise)/charges/components/charge-tone"
 import { SALE_LOCATION } from "@/constants/sale-location"
 import type { Tax } from "@/features/taxes/dto/schema"
-import {
-  type PriceAdjustmentOperator,
-  type PriceBreakdown,
+import type {
+  PriceAdjustmentOperator,
+  PriceBreakdown,
 } from "@/lib/price-adjustment"
 import { cn } from "@/lib/utils"
 
@@ -46,11 +51,17 @@ function Line({
   )
 }
 
+// Au-delà de ce nombre de taxes, le détail ne les liste plus une à une : elles se regroupent sur une ligne
+// « Taxes (4) » que l'on déplie. La fenêtre garde ainsi la même hauteur quel que soit leur nombre.
+const TAXES_COLLAPSE_ABOVE = 3
+
 // Le prix détaillé du récapitulatif (maquette `IJQ5o`, « PRIX DÉTAILLÉ ») dans un cadre or pâle : le prix du
 // bien, la marge (montant en vert pour une augmentation), le sous-total, une ligne par taxe cochée (en or),
 // puis le total en 22/700 (le calcul n'est pas écrit). Une ligne sans valeur ne s'affiche pas : une marge à 0 %
 // ni le sous-total qui ne diffère pas du prix (sans marge ou sans taxe) n'ont de ligne. Un aperçu : le
 // serveur recalcule le total à l'enregistrement.
+// Jusqu'à trois taxes, une ligne chacune ; au-delà, une ligne « Taxes (N) » qui porte leur somme et se déplie
+// (fermée à l'ouverture) : le sous-total et le total restent toujours visibles.
 export function SaleLocationPriceBreakdown({
   breakdown,
   margin,
@@ -68,6 +79,26 @@ export function SaleLocationPriceBreakdown({
   // Le sous-total n'apporte rien sans marge (c'est le prix) ni sans taxe (c'est le total).
   const showSubtotal = hasMargin && hasTaxes
   const tone = OPERATOR_TONES[margin.operator]
+  const isGrouped = taxes.length > TAXES_COLLAPSE_ABOVE
+  const [isTaxesOpen, setIsTaxesOpen] = useState(false)
+  const taxesAmount = breakdown.taxAmounts.reduce(
+    (sum, amount) => sum + amount,
+    0
+  )
+
+  const taxLines = taxes.map((tax, index) => (
+    <Line
+      key={tax.id}
+      label={tax.name}
+      detail={`${formatSignedPercent(tax.value, "increase")} ${showSubtotal ? T.taxOfSubtotal : T.taxOfBase}`}
+      amount={formatSignedDollars(breakdown.taxAmounts[index], "increase")}
+      amountClassName="text-lux-gold"
+      // Dépliées, les taxes d'un groupe se retrouvent sous leur ligne, en retrait.
+      className={
+        isGrouped ? "ml-2 border-l border-lux-gold/25 pl-3" : undefined
+      }
+    />
+  ))
 
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-lux-gold/25 bg-lux-gold/8 p-4">
@@ -91,18 +122,31 @@ export function SaleLocationPriceBreakdown({
             className="border-t border-lux-cream/12 pt-3"
           />
         ) : null}
-        {taxes.map((tax, index) => (
-          <Line
-            key={tax.id}
-            label={tax.name}
-            detail={`${formatSignedPercent(tax.value, "increase")} ${showSubtotal ? T.taxOfSubtotal : T.taxOfBase}`}
-            amount={formatSignedDollars(
-              breakdown.taxAmounts[index],
-              "increase"
-            )}
-            amountClassName="text-lux-gold"
-          />
-        ))}
+        {isGrouped ? (
+          <div className="flex items-start justify-between gap-4">
+            <dt>
+              <button
+                type="button"
+                aria-expanded={isTaxesOpen}
+                onClick={() => setIsTaxesOpen((open) => !open)}
+                className="-ml-1 flex items-center gap-1.5 rounded-md px-1 py-0.5 text-[13px] font-medium text-lux-cream outline-none hover:text-lux-gold focus-visible:shadow-lux-focus"
+              >
+                <ChevronDownIcon
+                  aria-hidden="true"
+                  className={cn(
+                    "size-4 text-lux-muted transition-transform duration-200",
+                    isTaxesOpen && "rotate-180"
+                  )}
+                />
+                {T.taxesGroup(taxes.length)}
+              </button>
+            </dt>
+            <dd className="shrink-0 text-[13px] font-semibold text-lux-gold tabular-nums">
+              {formatSignedDollars(taxesAmount, "increase")}
+            </dd>
+          </div>
+        ) : null}
+        {isGrouped && !isTaxesOpen ? null : taxLines}
         <div className="flex items-baseline justify-between gap-4 border-t border-lux-cream/12 pt-3">
           <dt className="text-sm font-semibold text-lux-cream">{T.total}</dt>
           <dd className="text-[22px] leading-7 font-bold text-lux-gold tabular-nums">

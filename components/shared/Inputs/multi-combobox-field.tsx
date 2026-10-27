@@ -63,6 +63,12 @@ export type MultiComboboxFieldProps<TValues extends FieldValues> = {
   chipsClassName?: string
   // Un jeton (un choix déjà fait).
   chipClassName?: string
+  // Nombre de jetons montrés au plus : les choix suivants se résument en « +2 autres » (`overflowLabel`) et le champ
+  // garde une hauteur stable. Les choix cachés restent faits : la liste les coche, on les retire depuis elle.
+  // Sans limite (défaut), tous les jetons s'affichent et le champ grandit avec eux.
+  maxVisibleChips?: number
+  overflowLabel?: (hiddenCount: number) => string
+  overflowClassName?: string
   // Une ligne de la liste.
   itemClassName?: string
   // La liste est rendue dans un portail, hors du thème de la page : y poser la classe de thème
@@ -98,6 +104,9 @@ export function MultiComboboxField<TValues extends FieldValues>({
   errorClassName,
   chipsClassName,
   chipClassName,
+  maxVisibleChips,
+  overflowLabel = (count) => `+${count}`,
+  overflowClassName,
   itemClassName,
   contentClassName,
 }: MultiComboboxFieldProps<TValues>) {
@@ -149,36 +158,54 @@ export function MultiComboboxField<TValues extends FieldValues>({
             >
               <ComboboxChips ref={anchor} className={chipsClassName}>
                 <ComboboxValue>
-                  {(chosen: MultiComboboxFieldOption[]) => (
-                    <>
-                      {chosen.map((option) => (
-                        <ComboboxChip
-                          key={option.value}
-                          removeLabel={removeLabel(option)}
-                          className={chipClassName}
-                        >
-                          {option.label}
-                          {option.detail ? ` ${option.detail}` : null}
-                        </ComboboxChip>
-                      ))}
-                      <ComboboxChipsInput
-                        id={inputId}
-                        ref={field.ref}
-                        name={field.name}
-                        placeholder={chosen.length === 0 ? placeholder : ""}
-                        // Ouverte, la liste masque le reste de la page aux lecteurs d'écran, `<label>`
-                        // compris : le champ garde son nom par `aria-label`.
-                        aria-label={label}
-                        aria-invalid={!!message}
-                        aria-required={required || undefined}
-                        aria-describedby={
-                          [hint ? hintId : null, message ? errorId : null]
-                            .filter(Boolean)
-                            .join(" ") || undefined
-                        }
-                      />
-                    </>
-                  )}
+                  {(chosen: MultiComboboxFieldOption[]) => {
+                    const visible =
+                      maxVisibleChips === undefined
+                        ? chosen
+                        : chosen.slice(0, maxVisibleChips)
+                    const hiddenCount = chosen.length - visible.length
+                    return (
+                      <>
+                        {visible.map((option) => (
+                          <ComboboxChip
+                            key={option.value}
+                            removeLabel={removeLabel(option)}
+                            className={chipClassName}
+                          >
+                            {option.label}
+                            {option.detail ? ` ${option.detail}` : null}
+                          </ComboboxChip>
+                        ))}
+                        {hiddenCount > 0 ? (
+                          <span
+                            data-slot="multi-combobox-overflow"
+                            className={cn(
+                              "px-1 text-xs font-medium whitespace-nowrap text-muted-foreground",
+                              overflowClassName
+                            )}
+                          >
+                            {overflowLabel(hiddenCount)}
+                          </span>
+                        ) : null}
+                        <ComboboxChipsInput
+                          id={inputId}
+                          ref={field.ref}
+                          name={field.name}
+                          placeholder={chosen.length === 0 ? placeholder : ""}
+                          // Ouverte, la liste masque le reste de la page aux lecteurs d'écran, `<label>`
+                          // compris : le champ garde son nom par `aria-label`.
+                          aria-label={label}
+                          aria-invalid={!!message}
+                          aria-required={required || undefined}
+                          aria-describedby={
+                            [hint ? hintId : null, message ? errorId : null]
+                              .filter(Boolean)
+                              .join(" ") || undefined
+                          }
+                        />
+                      </>
+                    )
+                  }}
                 </ComboboxValue>
               </ComboboxChips>
               <ComboboxContent anchor={anchor} className={contentClassName}>
