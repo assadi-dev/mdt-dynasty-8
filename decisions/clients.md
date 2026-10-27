@@ -210,8 +210,11 @@ Schéma, service, routes API, hooks et page en cartes, branchés sur l'API réel
   cours, Terminé, Annulé). Documents reprend la vue fichiers (`o4kbD`). Reste à définir avec
   `sale-locations` : le type de contrat « prestige » et le statut « annulé », que la feature ne
   connaît pas encore (le mock les porte).
-- **Fiche client** : le client vient de la base ; contrats et documents sont fictifs. Reste à brancher les contrats sur `sale-locations`
-  (route, filtre par client) et les onglets de fichiers sur la feature de stockage (`storage/`) ; la
+- **Fiche client** : le client vient de la base ; contrats et documents sont fictifs. La route des contrats existe
+  (`GET /api/v1/client/[id]/sale-locations`, `SaleLocationsServicesImpl.collectionsByClient`, cf. `sale-locations.md`) : reste à y brancher la
+  fiche, ce qui demande d'accorder le modèle de la fiche à celui de la base (`rental` / `sale` ; statuts `ongoing`, `terminated`, `search`,
+  `missing`, `deceased` — la fiche a en plus « prestige », « signé », « en attente » et « annulé », que la base ne connaît pas), et les onglets
+  de fichiers sur la feature de stockage (`storage/`) ; la
   maquette mêle une « Vente » à l'onglet Locations et compte 4 cartes pour un client de « 3 contrats »
   (choix de l'app : l'onglet filtre sur le type, le nombre suit la liste, cf. `bo-clients.md`). Le
   montant s'affiche sans devise (la maquette n'en montre pas).

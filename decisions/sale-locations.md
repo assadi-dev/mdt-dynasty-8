@@ -68,8 +68,17 @@ Table, feature serveur, routes API et liste (tableau, recherche, filtres, suppre
   paginée par la brique `paginations` : recherche (bien, client, téléphone, vendeur, n° de clé, facture), tri `createdAt` (défaut,
   décroissant), `total`, `status`, `keyNumber`, `invoiceNumber`, `property`, `client`, `seller`, filtres `status`, `commercialMode`,
   `transactionTypeId`, `categoryId` (la catégorie du **bien**), `clientId`, `propertyId`, `sellerId`.
+- **Transactions d'un client** (`collectionsByClient(clientId, query?)`, `sale-location:read`, 27/10/2026) : pour l'onglet Contrats de la
+  fiche client. **Pas de table de liaison ni de vue** : `sale_locations.client_id` (clé étrangère indexée, une transaction a un seul client)
+  porte déjà le lien, les contrats d'un client sont les lignes où il vaut son id. Même recherche, mêmes filtres, même tri et même
+  pagination que `collections` ; `clientId` est le **premier argument**, pas un paramètre de la query (il l'emporte sur un `?clientId=`
+  glissé dans la requête). `total` = le nombre de contrats du client **qui correspondent** à la recherche et aux filtres ; pour son nombre de
+  contrats sans filtre, une page de taille 1 suffit (`convention-requetes.md` §6, clé `count`). Un client inconnu, supprimé en douce ou sans
+  contrat rend une page vide (pas de 404 : on ne lit pas la fiche, donc `client:read` n'est **pas** exigé en plus ; la fiche se lit par
+  `clients/`, et l'historique d'un client supprimé reste lisible).
 - **Suppression** : douce, `delete` (404 si inconnue) et `deleteMany` (`{ success, fail }`).
-- **Routes API** : `GET` / `DELETE /api/v1/sale-locations`, `POST /api/v1/sale-location`, `GET` / `PATCH` / `DELETE /api/v1/sale-location/[id]`.
+- **Routes API** : `GET` / `DELETE /api/v1/sale-locations`, `POST /api/v1/sale-location`, `GET` / `PATCH` / `DELETE /api/v1/sale-location/[id]`,
+  et `GET /api/v1/client/[id]/sale-locations` (les contrats d'un client, sous-route de l'élément client : `app/api/v1/(clients)/client/[id]/sale-locations/`).
 
 ## Où dans le code
 

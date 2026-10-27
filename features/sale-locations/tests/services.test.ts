@@ -171,6 +171,11 @@ describe.each([
     () => SaleLocationsServicesImpl.collections(),
   ],
   [
+    "collectionsByClient",
+    "sale-location:read",
+    () => SaleLocationsServicesImpl.collectionsByClient("client-id"),
+  ],
+  [
     "create",
     "sale-location:create",
     () => SaleLocationsServicesImpl.create(input),
@@ -272,6 +277,117 @@ describe("collections", () => {
     await expect(
       SaleLocationsServicesImpl.collections({ status: "En cours" } as never)
     ).rejects.toBeInstanceOf(ValidationError)
+    expect(read.findPage).not.toHaveBeenCalled()
+  })
+})
+
+describe("collectionsByClient", () => {
+  test("cherche les transactions du client : sa recherche, ses filtres, son tri et sa page passent au repository", async () => {
+    read.findPage.mockResolvedValue({ rows: [row], total: 7, totalPage: 2 })
+    const page = await SaleLocationsServicesImpl.collectionsByClient(
+      "client-id",
+      {
+        page: "2",
+        pageSize: "5",
+        search: "eli",
+        status: "ongoing",
+        commercialMode: "rental",
+        orderBy: "total",
+        orderDirection: "asc",
+      }
+    )
+    expect(read.findPage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        clientId: "client-id",
+        page: 2,
+        pageSize: 5,
+        search: "eli",
+        status: "ongoing",
+        commercialMode: "rental",
+        orderBy: "total",
+        orderDirection: "asc",
+      })
+    )
+    // Le total est celui des transactions du client qui correspondent, pas de la page.
+    expect(page).toEqual({
+      items: [saleLocation],
+      total: 7,
+      page: 2,
+      pageSize: 5,
+      pageCount: 2,
+    })
+  })
+
+  test("sans query : première page, tri par date décroissante, aucun autre filtre que le client", async () => {
+    read.findPage.mockResolvedValue({ rows: [], total: 0, totalPage: 0 })
+    await SaleLocationsServicesImpl.collectionsByClient("client-id")
+    const [params] = read.findPage.mock.calls[0]
+    expect(params).toMatchObject({
+      clientId: "client-id",
+      page: 1,
+      search: "",
+      orderBy: "createdAt",
+      orderDirection: "desc",
+    })
+    expect(params.status).toBeUndefined()
+    expect(params.propertyId).toBeUndefined()
+  })
+
+  test("le compte d'un client : une page de taille 1 rend son nombre de contrats dans total", async () => {
+    read.findPage.mockResolvedValue({ rows: [row], total: 12, totalPage: 12 })
+    const page = await SaleLocationsServicesImpl.collectionsByClient(
+      "client-id",
+      { pageSize: 1 }
+    )
+    expect(page.total).toBe(12)
+    expect(page.pageCount).toBe(12)
+  })
+
+  test("un client sans transaction : page vide, sans erreur", async () => {
+    read.findPage.mockResolvedValue({ rows: [], total: 0, totalPage: 0 })
+    expect(
+      await SaleLocationsServicesImpl.collectionsByClient("client-id")
+    ).toMatchObject({ items: [], total: 0, pageCount: 0 })
+  })
+
+  test("l'identifiant de l'URL l'emporte sur un clientId glissé dans la query", async () => {
+    read.findPage.mockResolvedValue({ rows: [], total: 0, totalPage: 0 })
+    await SaleLocationsServicesImpl.collectionsByClient("client-id", {
+      clientId: "autre-client",
+    } as never)
+    expect(read.findPage).toHaveBeenCalledWith(
+      expect.objectContaining({ clientId: "client-id" })
+    )
+  })
+
+  test("ne lit pas la fiche du client : `client:read` n'est pas exigé", async () => {
+    read.findPage.mockResolvedValue({ rows: [], total: 0, totalPage: 0 })
+    await SaleLocationsServicesImpl.collectionsByClient("client-id")
+    expect(clients.getById).not.toHaveBeenCalled()
+    expect(accounts.requirePermission).toHaveBeenCalledTimes(1)
+  })
+
+  test("ValidationError sur un identifiant vide : aucune lecture", async () => {
+    await expect(
+      SaleLocationsServicesImpl.collectionsByClient("  ")
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(read.findPage).not.toHaveBeenCalled()
+  })
+
+  test("ValidationError sur un statut inconnu, une page ou une taille invalide : aucune lecture", async () => {
+    for (const query of [
+      { status: "En cours" },
+      { page: "0" },
+      { pageSize: "1000" },
+      { orderBy: "password" },
+    ]) {
+      await expect(
+        SaleLocationsServicesImpl.collectionsByClient(
+          "client-id",
+          query as never
+        )
+      ).rejects.toBeInstanceOf(ValidationError)
+    }
     expect(read.findPage).not.toHaveBeenCalled()
   })
 })

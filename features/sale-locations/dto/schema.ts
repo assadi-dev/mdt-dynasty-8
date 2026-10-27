@@ -118,6 +118,9 @@ export const saleLocationIdSchema = z
 const referenceId = (message: string) =>
   z.string(message).trim().min(1, message)
 
+// Le client dont on lit les transactions (`collectionsByClient`).
+export const saleLocationClientIdSchema = referenceId("Client introuvable.")
+
 // Sans valeurs par défaut : `updateSaleLocationSchema` en dérive, et un défaut y écraserait en base un
 // champ que l'appelant n'a pas envoyé.
 const editableFields = {
@@ -220,6 +223,10 @@ export const listSaleLocationsSchema = createCollectionQuerySchema({
 // défauts appliqués, que les repositories reçoivent.
 export type ListSaleLocationsDto = z.input<typeof listSaleLocationsSchema>
 export type ListSaleLocationsQuery = z.infer<typeof listSaleLocationsSchema>
+
+// Les paramètres de la liste des transactions d'un client : ceux de la liste, sans `clientId` (le client est
+// celui qu'on demande).
+export type ListClientSaleLocationsDto = Omit<ListSaleLocationsDto, "clientId">
 
 // La sélection d'une action multiple : 1 à `DELETE_MANY_SALE_LOCATIONS_MAX` identifiants.
 export const deleteManySaleLocationsSchema = z.object({

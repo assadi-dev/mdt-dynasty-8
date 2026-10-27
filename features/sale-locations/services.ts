@@ -115,6 +115,18 @@ export const SaleLocationsServicesImpl: SaleLocationsServices = {
     return toPaginated(rows.map(saleLocationFactory), total, params)
   },
 
+  async collectionsByClient(clientId, query = {}) {
+    await AccountsServicesImpl.requirePermission("sale-location:read")
+    const id = unwrap(saleLocationsValidator.validateClientId(clientId))
+    // `clientId` vient après la query : un `?clientId=` glissé dans la requête ne change pas de client.
+    const params = unwrap(
+      saleLocationsValidator.validateList({ ...query, clientId: id })
+    )
+    const { rows, total } =
+      await SaleLocationsReadRepositoriesImpl.findPage(params)
+    return toPaginated(rows.map(saleLocationFactory), total, params)
+  },
+
   async create(dto) {
     const currentUser = await AccountsServicesImpl.requirePermission(
       "sale-location:create"

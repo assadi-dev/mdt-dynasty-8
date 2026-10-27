@@ -290,6 +290,22 @@ describe("validateList", () => {
   })
 })
 
+describe("validateClientId", () => {
+  test("retire les espaces autour de l'identifiant", () => {
+    expect(saleLocationsValidator.validateClientId("  client-id ").data).toBe(
+      "client-id"
+    )
+  })
+
+  test("refuse un identifiant vide ou qui n'est pas du texte", () => {
+    for (const value of ["", "   ", undefined, null, 12]) {
+      const result = saleLocationsValidator.validateClientId(value)
+      expect(result.success).toBe(false)
+      expect(result.error?.issues[0].message).toBe("Client introuvable.")
+    }
+  })
+})
+
 describe("validateDeleteMany", () => {
   test("retire les doublons", () => {
     expect(
