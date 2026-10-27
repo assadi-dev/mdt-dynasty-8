@@ -48,9 +48,9 @@ flou 6) ; fenêtre de **640 px** (styles de la modale des marges `o9VV7` : `$bo-
      « Loyer du bien », bouton « Modifier » au crayon ; repris du bien selon le type, modifiable pour un prix négocié) · **Statut*** et
      **N° de facture** (facultatif) côte à côte · **Nombre de clés*** (avec − / +) et **Numéro de la clé*** côte à côte.
   3. **Récapitulatif** (`IJQ5o`) : « PARTIES ET TRANSACTION » en six cases (Client + téléphone, Bien + type, Vendeur « Vous », Clés +
-     numéro, Statut, Facture) ; « PRIX DÉTAILLÉ » dans un cadre or pâle : Prix du bien (« Loyer · Eli House ») · Marge (nom, « + 10 % »,
+     numéro, Statut, Facture ; **dans le code, quatre cases** : Vendeur et Statut retirés le 27/10/2026) ; « PRIX DÉTAILLÉ » dans un cadre or pâle : Prix du bien (« Loyer · Eli House » — **retiré dans le code le 27/10/2026**) · Marge (nom, « + 10 % »,
      montant en vert) · **Sous-total** (trait au-dessus) · une ligne par taxe cochée (« + 7 % du sous-total », montant en or) · **Total**
-     (22/700, or, trait au-dessus) ; la formule en monospace dessous. Une ligne sans valeur (marge à 0, aucune taxe) ne s'affiche pas.
+     (22/700, or, trait au-dessus) ; la formule en monospace dessous (**retirée dans le code le 27/10/2026**). Une ligne sans valeur (marge à 0, aucune taxe) ne s'affiche pas.
 - **Le type de transaction choisit le prix** : chaque type est une location ou une vente (`transaction_types.commercialMode`). Une fois
   le bien et le type choisis, le loyer (location) ou le prix de vente (vente) du bien s'affiche (`basePriceFor`,
   `lib/price-adjustment.ts`). Seuls les types que le bien accepte sont proposés (`offersCommercialMode` : un bien en

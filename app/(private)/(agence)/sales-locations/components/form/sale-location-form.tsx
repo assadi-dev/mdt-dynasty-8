@@ -71,7 +71,6 @@ export function SaleLocationForm({ state }: { state: SaleLocationFormState }) {
             type={state.type}
             taxes={state.checkedTaxes}
             breakdown={state.breakdown}
-            suggestedPrice={state.suggestedPrice}
           />
         ) : null}
       </StepTransition>

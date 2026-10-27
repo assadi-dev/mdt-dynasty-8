@@ -515,16 +515,16 @@ describe("collections", () => {
   })
 })
 
-// Un bien de la liste de choix tel que le repository le lit (avec le nom de sa catégorie).
+// Un bien de la liste de choix tel que le repository le lit (avec le nom de son type de propriété).
 const optionRow = (
   id: string,
-  category: { id: string; name: string } | null,
+  type: { id: string; name: string },
   overrides: Partial<PropertyOptionRow> = {}
 ): PropertyOptionRow => ({
   id,
   name: `Bien ${id}`,
-  categoryId: category?.id ?? null,
-  categoryName: category?.name ?? null,
+  typeId: type.id,
+  typeName: type.name,
   commercialMode: "both",
   rentalPrice: 250,
   salePrice: 30000,
@@ -532,58 +532,49 @@ const optionRow = (
   ...overrides,
 })
 
-const HOUSES = { id: "cat-houses", name: "Maisons" }
-const FLATS = { id: "cat-flats", name: "Appartements" }
+const FLAT = { id: "type-flat", name: "Appartement" }
+const GARAGE = { id: "type-garage", name: "Garage" }
 
 describe("options", () => {
-  test("groupe les biens par catégorie, dans l'ordre où le repository les range, chaque groupe avec ses biens", async () => {
+  test("groupe les biens par type de propriété, dans l'ordre où le repository les range, chaque groupe avec ses biens", async () => {
     read.findOnlineOptions.mockResolvedValue([
-      optionRow("a", HOUSES),
-      optionRow("b", HOUSES),
-      optionRow("c", FLATS),
+      optionRow("a", FLAT),
+      optionRow("b", FLAT),
+      optionRow("c", GARAGE),
     ])
 
     const groups = await PropertiesServicesImpl.options()
 
-    expect(groups.map((group) => group.category)).toEqual([HOUSES, FLATS])
+    expect(groups.map((group) => group.type)).toEqual([FLAT, GARAGE])
     expect(groups[0].properties.map((item) => item.id)).toEqual(["a", "b"])
     expect(groups[1].properties.map((item) => item.id)).toEqual(["c"])
   })
 
-  test("les biens sans catégorie forment un dernier groupe sans catégorie", async () => {
+  test("un type qui revient plus loin dans la liste rejoint son groupe (un seul groupe par type)", async () => {
     read.findOnlineOptions.mockResolvedValue([
-      optionRow("a", HOUSES),
-      optionRow("b", null),
-      optionRow("c", null),
+      optionRow("a", FLAT),
+      optionRow("b", GARAGE),
+      optionRow("c", FLAT),
     ])
 
     const groups = await PropertiesServicesImpl.options()
 
-    expect(groups).toHaveLength(2)
-    expect(groups[1].category).toBeNull()
-    expect(groups[1].properties.map((item) => item.id)).toEqual(["b", "c"])
-  })
-
-  test("une catégorie supprimée (sans nom) range ses biens parmi ceux sans catégorie", async () => {
-    read.findOnlineOptions.mockResolvedValue([
-      optionRow("a", HOUSES),
-      optionRow("b", null, { categoryId: "cat-deleted" }),
+    expect(groups.map((group) => group.type.id)).toEqual([
+      "type-flat",
+      "type-garage",
     ])
-
-    const groups = await PropertiesServicesImpl.options()
-
-    expect(groups.map((group) => group.category)).toEqual([HOUSES, null])
+    expect(groups[0].properties.map((item) => item.id)).toEqual(["a", "c"])
   })
 
   test("chaque bien porte de quoi le choisir et le chiffrer : mode, loyer, prix de vente, disponibilité, couverture", async () => {
     read.findOnlineOptions.mockResolvedValue([
-      optionRow("a", HOUSES, {
+      optionRow("a", FLAT, {
         commercialMode: "rental",
         rentalPrice: 60,
         salePrice: 0,
         isAvailable: false,
       }),
-      optionRow("b", HOUSES),
+      optionRow("b", FLAT),
     ])
     photosService.coverUrls.mockResolvedValue({
       a: "https://signed.test/a.jpg",
@@ -616,8 +607,8 @@ describe("options", () => {
 
   test("les couvertures de tous les biens se lisent en une seule fois", async () => {
     read.findOnlineOptions.mockResolvedValue([
-      optionRow("a", HOUSES),
-      optionRow("b", FLATS),
+      optionRow("a", FLAT),
+      optionRow("b", GARAGE),
     ])
 
     await PropertiesServicesImpl.options()

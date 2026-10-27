@@ -7,7 +7,6 @@ import type { TransactionType } from "@/features/transaction-types/dto/schema"
 import { toFullName } from "@/lib/full-name"
 import type { PriceBreakdown } from "@/lib/price-adjustment"
 
-import { StatusBadge } from "../../table/sale-location-cells"
 import { SaleLocationPriceBreakdown } from "../sale-location-price-breakdown"
 
 // Une case des « Parties et transaction » : son titre en petites capitales, la valeur, et dessous ce qui la
@@ -53,8 +52,8 @@ function SectionTitle({
   )
 }
 
-// Étape 3 — Récapitulatif (maquette `IJQ5o`) : « Parties et transaction » en six cases (client, bien, vendeur,
-// clés, statut, facture), puis le « Prix détaillé ». Le vendeur est toujours l'employé connecté (« Vous »).
+// Étape 3 — Récapitulatif (maquette `IJQ5o`) : « Parties et transaction » en quatre cases (client, bien, clés,
+// facture), puis le « Prix détaillé ». Ni le vendeur (toujours l'employé connecté) ni le statut n'y figurent.
 export function SaleLocationStepSummary({
   values,
   client,
@@ -62,7 +61,6 @@ export function SaleLocationStepSummary({
   type,
   taxes,
   breakdown,
-  suggestedPrice,
 }: {
   values: CreateSaleLocationDto
   client: Client
@@ -71,13 +69,8 @@ export function SaleLocationStepSummary({
   // Les taxes cochées, dans l'ordre du détail.
   taxes: readonly Tax[]
   breakdown: PriceBreakdown
-  suggestedPrice: number | null
 }) {
   const T = SALE_LOCATION.form.summary
-  const source =
-    breakdown.base === suggestedPrice
-      ? T.baseSource[type.commercialMode]
-      : T.baseSource.negotiated
 
   return (
     <div className="flex flex-col gap-5">
@@ -95,14 +88,9 @@ export function SaleLocationStepSummary({
             detail={client.phone || SALE_LOCATION.noValue}
           />
           <Cell label={T.property} value={property.name} detail={type.name} />
-          <Cell label={T.seller} value={T.sellerYou} />
           <Cell
             label={T.keys}
             value={T.keysValue(values.keyCount ?? 1, values.keyNumber ?? "")}
-          />
-          <Cell
-            label={T.status}
-            value={<StatusBadge status={values.status ?? "ongoing"} />}
           />
           <Cell
             label={T.invoice}
@@ -120,7 +108,6 @@ export function SaleLocationStepSummary({
         </SectionTitle>
         <SaleLocationPriceBreakdown
           breakdown={breakdown}
-          baseDetail={`${source} · ${property.name}`}
           margin={type}
           taxes={taxes}
         />

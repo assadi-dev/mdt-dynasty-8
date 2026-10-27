@@ -20,7 +20,7 @@ const TAXES_QUERY = {
 // Les listes de choix de la fenêtre d'ajout : les types de transaction (étape 2) et les taxes (étape 1). Les
 // types partagent leur requête avec les filtres de la page, donc leur cache. Elles demandent
 // `transaction-type:read` et `tax:read`. Des références stables tant que les listes ne changent pas. (Les biens
-// viennent de leur propre route, groupés par catégorie : `useFetchPropertyOptions`.)
+// viennent de leur propre route, groupés par type de propriété : `useFetchPropertyOptions`.)
 export function useSaleLocationFormOptions() {
   const types = useFetchMarginCollection(TYPES_QUERY)
   const taxes = useFetchTaxCollection(TAXES_QUERY)

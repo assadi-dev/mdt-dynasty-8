@@ -174,28 +174,18 @@ export const SALE_LOCATION = {
       priceTitle: "Prix détaillé",
       client: "Client",
       property: "Bien",
-      seller: "Vendeur",
-      sellerYou: "Vous",
       keys: "Clés",
       keysValue: (count: number, number: string) =>
         `${count} ${count > 1 ? "clés" : "clé"} · n° ${number}`,
-      status: "Statut",
       invoice: "Facture",
       noInvoice: "Aucune",
       basePrice: "Prix du bien",
-      // Ce que le prix du bien est, avant le nom du bien : « Loyer · Eli House ».
-      baseSource: {
-        rental: "Loyer",
-        sale: "Prix de vente",
-        negotiated: "Prix négocié",
-      },
       margin: "Marge",
       subtotal: "Sous-total",
       // Sur quoi une taxe se calcule : le sous-total quand il est affiché, sinon le prix du bien.
       taxOfSubtotal: "du sous-total",
       taxOfBase: "du prix du bien",
       total: "Total",
-      formula: "Calcul",
     },
   },
   empty: {

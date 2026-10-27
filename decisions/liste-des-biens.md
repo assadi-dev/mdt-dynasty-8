@@ -132,8 +132,8 @@ prompt (et du `historyId` `GR8TMIBhTBn5yp49ts0U` côté OpenArt).
 ## Liste de choix des biens (`GET /api/v1/property-options`)
 
 Route dédiée aux formulaires qui choisissent un bien (la fenêtre « Ajouter » de Locations - Ventes) : les biens **en ligne**, groupés par
-catégorie, sans pagination, avec le mode, les deux prix, la disponibilité et l'adresse signée de la couverture. Elle n'est pas la liste de
-cette page : `property:read`, pas de filtre ni de tri choisi, ordre de création. Détail : `decisions/formulaire-locations-ventes.md`.
+type de propriété (dans l'ordre d'affichage des types), sans pagination, avec le mode, les deux prix, la disponibilité et l'adresse signée de la
+couverture. Elle n'est pas la liste de cette page : `property:read`, pas de filtre ni de tri choisi, biens par ordre de création. Détail : `decisions/formulaire-locations-ventes.md`.
 
 ## Pourquoi
 

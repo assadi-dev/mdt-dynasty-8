@@ -7,7 +7,6 @@ import { OPERATOR_TONES } from "@/app/(private)/(entreprise)/charges/components/
 import { SALE_LOCATION } from "@/constants/sale-location"
 import type { Tax } from "@/features/taxes/dto/schema"
 import {
-  toAdjustmentFormula,
   type PriceAdjustmentOperator,
   type PriceBreakdown,
 } from "@/lib/price-adjustment"
@@ -49,18 +48,15 @@ function Line({
 
 // Le prix détaillé du récapitulatif (maquette `IJQ5o`, « PRIX DÉTAILLÉ ») dans un cadre or pâle : le prix du
 // bien, la marge (montant en vert pour une augmentation), le sous-total, une ligne par taxe cochée (en or),
-// puis le total en 22/700 et la formule en monospace. Une ligne sans valeur ne s'affiche pas : une marge à 0 %
+// puis le total en 22/700 (le calcul n'est pas écrit). Une ligne sans valeur ne s'affiche pas : une marge à 0 %
 // ni le sous-total qui ne diffère pas du prix (sans marge ou sans taxe) n'ont de ligne. Un aperçu : le
 // serveur recalcule le total à l'enregistrement.
 export function SaleLocationPriceBreakdown({
   breakdown,
-  baseDetail,
   margin,
   taxes,
 }: {
   breakdown: PriceBreakdown
-  // « Loyer · Eli House » : d'où vient le prix.
-  baseDetail: string
   // La marge du type choisi (copiée telle quelle à l'enregistrement).
   margin: { name: string; value: number; operator: PriceAdjustmentOperator }
   // Les taxes cochées, dans l'ordre de `breakdown.taxAmounts`.
@@ -76,11 +72,7 @@ export function SaleLocationPriceBreakdown({
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-lux-gold/25 bg-lux-gold/8 p-4">
       <dl className="flex flex-col gap-3">
-        <Line
-          label={T.basePrice}
-          detail={baseDetail}
-          amount={formatDollars(breakdown.base)}
-        />
+        <Line label={T.basePrice} amount={formatDollars(breakdown.base)} />
         {hasMargin ? (
           <Line
             label={T.margin}
@@ -118,26 +110,6 @@ export function SaleLocationPriceBreakdown({
           </dd>
         </div>
       </dl>
-
-      {hasMargin || hasTaxes ? (
-        <div className="flex flex-col gap-0.5 font-mono text-[11.5px] text-lux-muted">
-          <span className="sr-only">{T.formula}</span>
-          {hasMargin ? (
-            <span>
-              {toAdjustmentFormula(
-                breakdown.base,
-                margin.value,
-                margin.operator
-              )}
-            </span>
-          ) : null}
-          {hasTaxes ? (
-            <span>
-              {`${breakdown.subtotal} + ${breakdown.taxAmounts.join(" + ")} = ${breakdown.total}`}
-            </span>
-          ) : null}
-        </div>
-      ) : null}
     </div>
   )
 }

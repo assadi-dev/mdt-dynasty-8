@@ -15,8 +15,8 @@ fait comme le bouton. La fenêtre se ferme à la réussite seulement ; un refus 
 1. **Client, bien et taxes** — le **client** est une liste avec **recherche côté serveur** (`RemoteComboboxField`, `filter={null}` de Base UI,
    saisie temporisée 300 ms, 20 résultats) : une agence a trop de clients pour les charger d'un coup ; il montre son téléphone dessous
    (« 555-5959 · téléphone de la fiche client »). Le **bien** vient d'une **route dédiée**, `GET /api/v1/property-options` : les biens **en ligne**
-   (`isOnline`), groupés par catégorie dans l'ordre de création des catégories, chaque groupe dans l'ordre de création des biens, les biens sans
-   catégorie en dernier — une seule requête, la saisie filtre la liste chargée. Chaque ligne : couverture, nom, pastille du mode. Un bien en ligne
+   (`isOnline`), **groupés par type de propriété** (Appartement, Bureau, Garage…) dans l'ordre d'affichage des types, chaque groupe dans l'ordre de
+   création des biens — une seule requête, la saisie filtre la liste chargée. Chaque ligne : couverture, nom, pastille du mode. Un bien en ligne
    mais **indisponible** est listé, grisé, avec « Indisponible » et non choisissable (le serveur refuse de le louer ou de le vendre). Les taxes
    sont un **combobox à choix multiples avec recherche** (`MultiComboboxField`, jetons dans l'ordre des choix, nom + description + taux
    « + 7 % » dans la liste), **aucune choisie** ; une taxe s'ajoute au prix après la marge. Changé le 27/10/2026 à la demande : la maquette
@@ -25,9 +25,9 @@ fait comme le bouton. La fenêtre se ferme à la réussite seulement ; un refus 
    donne le prix de départ (`basePriceFor` : loyer ou prix de vente). Le **prix de base** s'affiche (« 60 $ », pastille « Loyer du bien »)
    avec « Modifier » pour un prix négocié (pastille « Prix négocié ») et « Reprendre le prix du bien ». Puis statut (cinq pastilles) et n° de facture
    côte à côte, nombre de clés (− / +, de 1 à 99) et numéro de la clé.
-3. **Récapitulatif** — « Parties et transaction » en six cases (le vendeur est « Vous » : le serveur prend l'employé connecté) et « Prix détaillé »
-   (`SaleLocationPriceBreakdown`) : prix du bien, marge (montant en vert), sous-total, une ligne par taxe cochée (en or), total en 22/700 et la
-   formule en monospace. **Une ligne sans valeur ne s'affiche pas** : pas de ligne de marge à 0 %, et le sous-total n'apparaît que s'il y a une marge
+3. **Récapitulatif** — « Parties et transaction » en **quatre cases** (client avec son téléphone, bien avec son type, clés et numéro, facture) et « Prix détaillé »
+   (`SaleLocationPriceBreakdown`) : prix du bien, marge (montant en vert), sous-total, une ligne par taxe cochée (en or), total en 22/700. **La formule appliquée
+   n'est pas écrite** (retirée à la demande du 27/10/2026 ; la maquette `IJQ5o` la montre en monospace sous le total). **Une ligne sans valeur ne s'affiche pas** : pas de ligne de marge à 0 %, et le sous-total n'apparaît que s'il y a une marge
    **et** une taxe (sinon il répète le prix ou le total). C'est un **aperçu** (`priceBreakdown`) : le serveur recalcule tout.
 
 **Enchaînement des choix** (`useSaleLocationForm`) : changer de bien garde le type s'il convient encore (le prix est repris du nouveau bien), sinon le
@@ -42,6 +42,10 @@ l'enregistrement (un prix faux se corrige en supprimant la transaction et en la 
 
 ## Écarts avec la maquette
 
+- **La ligne « Prix du bien » n'a pas de texte en dessous** (la maquette écrit « Loyer · Eli House », la page affichait aussi « Prix négocié » quand le
+  prix avait été changé) : retiré à la demande du 27/10/2026. Le prix négocié reste signalé à l'étape 2, par la pastille du prix de base.
+- **Le récapitulatif n'a que quatre cases** : « Vendeur » et « Statut » ont été retirés à la demande du 27/10/2026 (la maquette `IJQ5o` en dessinait
+  six). Le vendeur reste l'employé connecté, pris par le serveur ; le statut choisi à l'étape 2 est toujours envoyé.
 - **La fenêtre de modification n'est pas dessinée** : elle est déduite de l'étape 2 (mêmes champs) et du pied des autres fenêtres. À dessiner puis
   comparer.
 - **Pencil n'était pas connecté** pendant ce travail : les trois frames de l'ajout n'ont pas été relues, tout vient de la fiche
@@ -72,11 +76,14 @@ l'enregistrement (un prix faux se corrige en supprimant la transaction et en la 
 Créée le 27/10/2026 pour ce champ (`properties/services.ts` → `options`, `property:read`) : la liste de choix n'est pas la liste de la page Biens.
 - **Condition** : `isOnline = true` (demande du 27/10/2026), non supprimé. La disponibilité n'est **pas** un filtre : `isAvailable` est dans la
   réponse et le champ grise les biens indisponibles. (Auparavant le champ ne proposait que les biens disponibles.)
-- **Réponse** (pas de pagination ni de paramètre, `PropertyOptionGroupsSchema`) : `[{ category: { id, name } | null, properties: [{ id, name,
+- **Réponse** (pas de pagination ni de paramètre, `PropertyOptionGroupsSchema`) : `[{ type: { id, name }, properties: [{ id, name,
   commercialMode, rentalPrice, salePrice, isAvailable, coverUrl }] }]`. De quoi choisir et chiffrer (le mode et les deux prix donnent les types
   proposés et le prix de départ) et afficher une vignette.
-- **Ordre** : `ORDER BY` catégorie (`createdAt`, `id`), puis bien (`createdAt`, `id`), en ascendant ; les biens sans catégorie, ou dont la
-  catégorie est supprimée en douce, forment le dernier groupe (`category: null`, « Sans catégorie »).
+- **Groupement** (rectifié le 27/10/2026 : d'abord par catégorie, puis par **type de propriété** — `property_types`) : un bien a toujours un type,
+  donc pas de groupe « sans type ». Un type supprimé en douce garde ses biens (ils restent lisibles : pas de filtre sur son `deletedAt`).
+- **Ordre** : `ORDER BY` type (`position`, l'ordre d'affichage des types, repris de la V1 ; `id` en départage), puis bien (`createdAt`, `id`), en
+  ascendant. Les groupes suivent la `position` des types plutôt que leur date de création : un seed crée tous les types d'un coup, leur date ne
+  les départagerait pas, alors que `position` est l'ordre voulu (Appartement avant Bureau…).
 - **Couverture** : `coverUrl` est l'adresse signée de la photo de rang 1 (`PropertyPhotosServicesImpl.coverUrls`, une requête `DISTINCT ON`,
   adresses calculées sans appel au stockage). Les listes paginées de la page Biens, elles, ne signent aucune photo : leurs vignettes n'ont pas d'`url`.
 - **Pas de plafond** : la route rend tous les biens en ligne. À borner (ou à repasser en recherche côté serveur) si l'agence en compte un jour des
@@ -87,8 +94,8 @@ Créée le 27/10/2026 pour ce champ (`properties/services.ts` → `options`, `pr
 ## Points ouverts
 
 - **Droits des rôles seedés** : créer une transaction demande `sale-location:create` **et** de pouvoir lire `client:read`, `property:read`,
-  `transaction-type:read`, `tax:read` et `property-category:read` (les listes de la fenêtre). L'Employé et le Manageur seedés n'ont que `client:read` et
-  `property:read` : ils ne pourraient ni créer ni charger les types, taxes et catégories. À trancher : leur accorder ces droits, ou lire ces listes
+  `transaction-type:read` et `tax:read` (les listes de la fenêtre). L'Employé et le Manageur seedés n'ont que `client:read` et
+  `property:read` : ils ne pourraient ni créer ni charger les types de transaction et les taxes. À trancher : leur accorder ces droits, ou lire ces listes
   depuis le service de la feature.
 - **Rien n'a été vérifié dans un navigateur** (l'extension n'était pas connectée) : seulement les tests (jsdom) et le typecheck. À regarder en vrai :
   listes déroulantes avec recherche, glissement entre étapes, feuille mobile.

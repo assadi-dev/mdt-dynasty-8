@@ -238,20 +238,24 @@ describe("PropertiesMock.options", () => {
   const idsOf = (groups: Awaited<ReturnType<typeof PropertiesMock.options>>) =>
     groups.flatMap((group) => group.properties.map((property) => property.id))
 
-  test("seuls les biens en ligne, groupés par catégorie dans l'ordre de création des catégories", async () => {
+  test("seuls les biens en ligne, groupés par type de propriété dans l'ordre d'affichage des types", async () => {
     const online = await PropertiesMock.list({ isOnline: true, pageSize: 100 })
     const groups = await PropertiesMock.options()
 
     expect(idsOf(groups).sort()).toEqual(
       online.items.map((property) => property.id).sort()
     )
-    // Les catégories du mock ont été créées dans l'ordre de leur numéro.
-    const categoryIds = groups.flatMap((group) =>
-      group.category ? [group.category.id] : []
-    )
-    expect(categoryIds).toEqual([...categoryIds].sort())
-    for (const group of groups)
+    // Les types du mock sont rangés par leur numéro (leur position).
+    const typeIds = groups.map((group) => group.type.id)
+    expect(typeIds).toEqual([...typeIds].sort())
+    // Chaque bien est dans le groupe de son type.
+    for (const group of groups) {
       expect(group.properties.length).toBeGreaterThan(0)
+      for (const option of group.properties) {
+        const property = await PropertiesMock.get(option.id)
+        expect(property.typeId).toBe(group.type.id)
+      }
+    }
   })
 
   test("un bien retiré du catalogue n'est plus proposé", async () => {

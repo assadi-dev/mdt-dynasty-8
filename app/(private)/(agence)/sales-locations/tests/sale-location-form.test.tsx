@@ -109,16 +109,16 @@ const STUDIO = option({
 })
 // Un bien en ligne mais pas disponible : listé, non choisissable.
 const TAKEN = option({ id: "p3", name: "Villa Occupée", isAvailable: false })
-// Les biens, groupés par catégorie ; les biens sans catégorie en dernier.
+// Les biens, groupés par type de propriété.
 const OPTION_GROUPS = [
   {
-    category: { id: "cat-1", name: "Appartements" },
+    type: { id: "type-flat", name: "Appartement" },
     properties: [ELI_HOUSE, STUDIO],
   },
-  { category: { id: "cat-2", name: "Maisons" }, properties: [TAKEN] },
+  { type: { id: "type-office", name: "Bureau" }, properties: [TAKEN] },
   {
-    category: null,
-    properties: [option({ id: "p4", name: "Cabane isolée" })],
+    type: { id: "type-garage", name: "Garage" },
+    properties: [option({ id: "p4", name: "Garage Del Perro" })],
   },
 ]
 
@@ -350,8 +350,8 @@ describe("étape 1 — client, bien et taxes", () => {
   })
 })
 
-describe("étape 1 — biens en ligne, groupés par catégorie", () => {
-  test("les biens viennent d'une seule requête, groupés par catégorie, les biens sans catégorie en dernier", async () => {
+describe("étape 1 — biens en ligne, groupés par type de propriété", () => {
+  test("les biens viennent d'une seule requête, groupés par type de propriété dans l'ordre reçu", async () => {
     await openCreateModal()
 
     press(screen.getByRole("combobox", { name: T.property.label }))
@@ -362,16 +362,16 @@ describe("étape 1 — biens en ligne, groupés par catégorie", () => {
       screen
         .getAllByRole("group")
         .map((group) => group.textContent)
-        .filter((text) => /Appartements|Maisons|Sans catégorie/.test(text))
-        .map((text) => text.match(/Appartements|Maisons|Sans catégorie/)![0])
-    ).toEqual(["Appartements", "Maisons", T.property.noCategory])
+        .filter((text) => /Appartement|Bureau|Garage/.test(text))
+        .map((text) => text.match(/Appartement|Bureau|Garage/)![0])
+    ).toEqual(["Appartement", "Bureau", "Garage"])
     expect(
       screen.getAllByRole("option").map((item) => item.textContent)
     ).toEqual([
       expect.stringContaining("Eli House"),
       expect.stringContaining("Studio Vespucci"),
       expect.stringContaining("Villa Occupée"),
-      expect.stringContaining("Cabane isolée"),
+      expect.stringContaining("Garage Del Perro"),
     ])
   })
 
@@ -603,7 +603,15 @@ describe("étape 3 et enregistrement", () => {
     // 60 $ + 10 % = 66 $ ; la taxe de 7 % se calcule sur 66 $ (4,62 → 5 $) ; total 71 $.
     const modal = within(screen.getByRole("dialog"))
     expect(modal.getByText("Mitch Crown")).toBeInTheDocument()
-    expect(modal.getByText(SALE_LOCATION.status.ongoing)).toBeInTheDocument()
+    // Le récapitulatif ne répète ni le vendeur (toujours l'employé connecté) ni le statut (« En cours » à la création).
+    expect(modal.queryByText(/^Vendeur$/i)).not.toBeInTheDocument()
+    expect(modal.queryByText(/^Statut$/i)).not.toBeInTheDocument()
+    expect(
+      modal.queryByText(SALE_LOCATION.status.ongoing)
+    ).not.toBeInTheDocument()
+    // Restent le client, le bien, les clés et la facture.
+    expect(modal.getByText("1 clé · n° 21")).toBeInTheDocument()
+    expect(modal.getByText(T.summary.noInvoice)).toBeInTheDocument()
     const price = screen
       .getByRole("heading", { name: T.summary.priceTitle })
       .closest("section")!
@@ -613,9 +621,9 @@ describe("étape 3 et enregistrement", () => {
     expect(within(price).getByText("Taxe de vente")).toBeInTheDocument()
     expect(within(price).getByText("+ 5 $")).toBeInTheDocument()
     expect(within(price).getByText("71 $")).toBeInTheDocument()
-    expect(
-      within(price).getByText("66 + 5 = 71", { exact: false })
-    ).toBeInTheDocument()
+    // Le calcul appliqué n'est pas écrit : seulement les montants.
+    expect(within(price).queryByText(/÷/)).not.toBeInTheDocument()
+    expect(within(price).queryByText(/66 \+ 5 = 71/)).not.toBeInTheDocument()
   })
 
   test("« Enregistrer » envoie les choix de l'employé, sans total ni marge, puis ferme la fenêtre", async () => {
@@ -703,9 +711,14 @@ describe("étape 3 et enregistrement", () => {
     next()
     await screen.findByText(T.stepOf(3, 3, T.steps.summary))
 
-    expect(
-      screen.getByText(`${T.summary.baseSource.negotiated} · Eli House`)
-    ).toBeInTheDocument()
+    // La ligne « Prix du bien » n'a pas de texte en dessous (ni « Prix négocié » ni « Loyer · Eli House »).
+    const breakdown = within(
+      screen
+        .getByRole("heading", { name: T.summary.priceTitle })
+        .closest("section")!
+    )
+    expect(breakdown.queryByText(/Prix négocié/)).not.toBeInTheDocument()
+    expect(breakdown.queryByText(/Eli House/)).not.toBeInTheDocument()
     // 50 + 10 % = 55 $.
     expect(screen.getAllByText("55 $").length).toBeGreaterThan(0)
 
