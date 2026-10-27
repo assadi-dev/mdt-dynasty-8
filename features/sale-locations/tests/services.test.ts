@@ -85,7 +85,12 @@ const row: SaleLocationRow = {
     lastName: "Crown",
     phone: "555-5959",
   },
-  property: { id: "property-id", name: "Eli House", category: "Décorations" },
+  property: {
+    id: "property-id",
+    name: "Eli House",
+    category: "Décorations",
+    type: "Appartement",
+  },
   seller: { id: "employee-id", firstName: "Leon", lastName: "Bad" },
 }
 
@@ -316,6 +321,19 @@ describe("collectionsByClient", () => {
       pageSize: 5,
       pageCount: 2,
     })
+  })
+
+  test("le type du bien filtre aussi la liste du client", async () => {
+    read.findPage.mockResolvedValue({ rows: [], total: 0, totalPage: 0 })
+    await SaleLocationsServicesImpl.collectionsByClient("client-id", {
+      propertyTypeId: "type-garage",
+    })
+    expect(read.findPage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        clientId: "client-id",
+        propertyTypeId: "type-garage",
+      })
+    )
   })
 
   test("sans query : première page, tri par date décroissante, aucun autre filtre que le client", async () => {

@@ -73,7 +73,12 @@ const saleLocation = (overrides: Partial<SaleLocation>): SaleLocation => ({
     lastName: "Crown",
     phone: "555-5959",
   },
-  property: { id: "p1", name: "Eli House", category: "Décorations Proposées" },
+  property: {
+    id: "p1",
+    name: "Eli House",
+    category: "Décorations Proposées",
+    type: "Décorations Proposées",
+  },
   seller: { id: "e1", firstName: "Leon", lastName: "Bad" },
   transactionTypeId: "t1",
   commercialMode: "rental",
@@ -94,7 +99,12 @@ const SALE_LOCATIONS_DATA = [
   saleLocation({}),
   saleLocation({
     id: "s2",
-    property: { id: "p2", name: "Appart Lesters", category: "Appartement" },
+    property: {
+      id: "p2",
+      name: "Appart Lesters",
+      category: "Appartement",
+      type: "Appartement",
+    },
     client: {
       id: "c2",
       firstName: "Clarck",

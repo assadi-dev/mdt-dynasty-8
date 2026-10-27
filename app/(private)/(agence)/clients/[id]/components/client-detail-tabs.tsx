@@ -3,6 +3,7 @@
 import {
   FileTextIcon,
   FolderOpenIcon,
+  LockIcon,
   SearchXIcon,
   UploadIcon,
 } from "lucide-react"
@@ -15,6 +16,7 @@ import { CLIENT_CONTRACT } from "@/constants/client-contract"
 
 import type { useClientContractsList } from "../hooks/use-client-contracts-list"
 import { CLIENT_VIEWS, type ClientView } from "../types/contract"
+import { isContractMode } from "../services/client-contracts.utils"
 import { ContractBento } from "./card/contract-bento"
 import { ContractsToolbar } from "./contracts-toolbar"
 
@@ -28,10 +30,45 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
   return <h2 className="text-xl font-bold text-lux-cream">{children}</h2>
 }
 
-// La vue Contrats : le titre, la barre de filtres (recherche, type, tri) et la grille bento.
-function ContractsPanel({ list }: { list: ContractsList }) {
+// Ce que dit la liste du type choisi : tous les contrats, les locations, les ventes ou un type de bien (le
+// nom du type, relu dans la liste des types).
+function toKindCopy(list: ContractsList) {
   const { kind } = list
-  const emptyKey = kind ?? "all"
+  if (!kind) {
+    return { label: CLIENT_CONTRACT.list.all, empty: CLIENT_CONTRACT.empty.all }
+  }
+  if (isContractMode(kind)) {
+    return {
+      label: CLIENT_CONTRACT.list[kind],
+      empty: CLIENT_CONTRACT.empty[kind],
+    }
+  }
+  const name =
+    list.propertyTypes.find((type) => type.id === kind)?.name ??
+    CLIENT_CONTRACT.list.unknownType
+  return {
+    label: CLIENT_CONTRACT.list.propertyType(name),
+    empty: CLIENT_CONTRACT.empty.propertyType,
+  }
+}
+
+// La vue Contrats : le titre, la barre de filtres (recherche, type, tri, statut) et la grille bento. Sans le droit
+// de lire les locations et ventes, un état « non accessible » : l'API refuserait.
+function ContractsPanel({ list }: { list: ContractsList }) {
+  const copy = toKindCopy(list)
+
+  if (!list.canReadContracts) {
+    return (
+      <div className="flex flex-col gap-4">
+        <SectionTitle>{CLIENT.detail.tabs.contracts}</SectionTitle>
+        <ListEmpty
+          icon={LockIcon}
+          title={CLIENT_CONTRACT.forbidden.title}
+          description={CLIENT_CONTRACT.forbidden.description}
+        />
+      </div>
+    )
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -39,7 +76,7 @@ function ContractsPanel({ list }: { list: ContractsList }) {
       <ContractsToolbar list={list} />
       <ContractBento
         contracts={list.contracts}
-        label={CLIENT_CONTRACT.list[emptyKey]}
+        label={copy.label}
         isPending={list.isPending}
         isRefetching={list.isRefetching}
         isError={list.isError}
@@ -56,8 +93,8 @@ function ContractsPanel({ list }: { list: ContractsList }) {
           ) : (
             <ListEmpty
               icon={FileTextIcon}
-              title={CLIENT_CONTRACT.empty[emptyKey].title}
-              description={CLIENT_CONTRACT.empty[emptyKey].description}
+              title={copy.empty.title}
+              description={copy.empty.description}
             />
           )
         }

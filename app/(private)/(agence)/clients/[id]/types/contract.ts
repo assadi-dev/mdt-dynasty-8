@@ -1,53 +1,26 @@
-import type { ORDER_DIRECTIONS } from "@/core/params"
+import {
+  SALE_LOCATION_STATUSES,
+  type ListClientSaleLocationsDto,
+  type SaleLocationStatus,
+} from "@/features/sale-locations/dto/schema"
+import {
+  TRANSACTION_COMMERCIAL_MODES,
+  type TransactionCommercialMode,
+} from "@/features/transaction-types/dto/schema"
 
-// Les contrats (locations, ventes et prestiges) d'un client, tels que sa fiche les affiche. Ils
-// viendront de la feature `sale-locations`, qui n'existe pas encore : en attendant, ce modèle est
-// celui de la page (cf. `mocks/client-contracts.mock.ts`).
+// Les contrats d'un client sont les locations et ventes (`sale-locations`) qui le nomment : la fiche les
+// lit telles que l'API les rend (`SaleLocation`), sans modèle à elle.
 
-export const CONTRACT_KINDS = ["location", "sale", "prestige"] as const
-export type ContractKind = (typeof CONTRACT_KINDS)[number]
+// Le menu « Type de contrat » : une location (`rental`), une vente (`sale`), ou l'identifiant d'un type de
+// bien (`property_types` : « Appartement », « Prestige Sud »…). C'est la valeur de `?kind=` dans l'URL ;
+// `splitContractKind` (`services/client-contracts.utils.ts`) en tire le filtre de l'API.
+export const CONTRACT_MODES = TRANSACTION_COMMERCIAL_MODES
+export type ContractMode = TransactionCommercialMode
+export type ContractKind = string
 
-// « En cours » et « Signé » sont dans l'élan (pastille or) ; « Terminé », « En attente » et
-// « Annulé » restent en retrait (pastille contourée), comme la maquette.
-export const CONTRACT_STATUSES = [
-  "inProgress",
-  "signed",
-  "done",
-  "pending",
-  "cancelled",
-] as const
-export type ContractStatus = (typeof CONTRACT_STATUSES)[number]
-// Les statuts du menu de filtre : « Signé » et « En attente » restent visibles sur les cartes, mais
-// ne se filtrent pas (maquette : En cours, Terminé, Annulé).
-export const CONTRACT_STATUS_FILTERS = [
-  "inProgress",
-  "done",
-  "cancelled",
-] as const satisfies readonly ContractStatus[]
-export type ContractStatusFilter = (typeof CONTRACT_STATUS_FILTERS)[number]
-
-export const PROPERTY_CATEGORIES = [
-  "apartment",
-  "villa",
-  "loft",
-  "duplex",
-] as const
-export type PropertyCategory = (typeof PROPERTY_CATEGORIES)[number]
-
-export type ClientContract = {
-  id: string
-  kind: ContractKind
-  status: ContractStatus
-  propertyName: string
-  propertyCategory: PropertyCategory
-  // L'employé qui a conclu le contrat.
-  agentName: string
-  amount: number
-  date: Date
-  keyNumber: string
-  // Absente tant que la facture n'est pas émise.
-  invoiceRef: string | null
-}
+// Les cinq statuts des locations et ventes, tous proposés dans le menu « Statut du contrat ».
+export const CONTRACT_STATUS_FILTERS = SALE_LOCATION_STATUSES
+export type ContractStatusFilter = SaleLocationStatus
 
 // Les deux vues de la fiche, dans l'URL (`?view=documents`) : les contrats du client, puis ses
 // fichiers (sans feature de stockage pour l'instant : un état vide).
@@ -55,13 +28,6 @@ export const CLIENT_VIEWS = ["contracts", "documents"] as const
 export type ClientView = (typeof CLIENT_VIEWS)[number]
 export const DEFAULT_CLIENT_VIEW: ClientView = "contracts"
 
-// `kind` et `status` absents : tous les types, tous les statuts. Le tri est celui de la date de
-// création du contrat.
-export type ListClientContractsDto = {
-  kind?: ContractKind
-  status?: ContractStatusFilter
-  search?: string
-  page?: number
-  pageSize?: number
-  orderDirection?: (typeof ORDER_DIRECTIONS)[number]
-}
+// Ce que la fiche demande à `GET /api/v1/client/[id]/sale-locations` : la recherche, le mode ou le type de
+// bien, le statut, le tri par date de création et la page.
+export type ListClientContractsDto = ListClientSaleLocationsDto

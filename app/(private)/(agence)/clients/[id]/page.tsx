@@ -3,7 +3,7 @@ import type { Metadata } from "next"
 import { APP_PAGES } from "@/core/page-and-routes"
 import { generateTitleMetadata, type PageProps } from "@/lib/page-metadata"
 
-import { getClientAbilities } from "../services/clients.abilities"
+import { getClientDetailAbilities } from "../services/clients.abilities"
 import { ClientDetailPageClient } from "./components/client-detail-page-client"
 
 // Le nom du client est un titre de page, pas de l'onglet du navigateur : l'onglet dit « Fiche
@@ -17,18 +17,13 @@ export async function generateMetadata({
 
 // La fiche d'un client (maquette « BO Client Détail V4 - Bento »). Les données se chargent côté
 // navigateur (routes API + TanStack Query) : la page ne calcule que ce que l'utilisateur peut
-// faire, pour masquer « Modifier » et « Supprimer » s'ils sont refusés.
+// faire, pour masquer « Modifier » et « Supprimer » s'ils sont refusés, et ne pas lire les contrats ni les
+// types de bien que l'API lui refuserait.
 export default async function ClientDetailPage({
   params,
 }: PageProps<{ id: string }>) {
   const { id } = await params
-  const { canUpdate, canDelete } = await getClientAbilities()
+  const abilities = await getClientDetailAbilities()
 
-  return (
-    <ClientDetailPageClient
-      id={id}
-      canUpdate={canUpdate}
-      canDelete={canDelete}
-    />
-  )
+  return <ClientDetailPageClient id={id} {...abilities} />
 }

@@ -10,14 +10,16 @@ import {
 import { useEffect } from "react"
 
 import { DEFAULT_ORDER_DIRECTION, ORDER_DIRECTIONS } from "@/core/params"
+import type { PropertyType } from "@/features/property-types/dto/schema"
+import type { SaleLocation } from "@/features/sale-locations/dto/schema"
 import { useDebouncedValue } from "@/hooks/use-debounced-value"
 
+import { useFetchPropertyTypeCollection } from "../../../properties/hooks/use-fetch-property-type-collection"
+import { splitContractKind } from "../services/client-contracts.utils"
 import {
   CLIENT_VIEWS,
-  CONTRACT_KINDS,
   CONTRACT_STATUS_FILTERS,
   DEFAULT_CLIENT_VIEW,
-  type ClientContract,
   type ClientView,
   type ContractKind,
   type ContractStatusFilter,
@@ -31,13 +33,22 @@ const DEFAULT_PAGE_SIZE = 5
 const SEARCH_DEBOUNCE_MS = 300
 const FIRST_PAGE = 1
 
+// Les types de bien du menu « Type de contrat », dans l'ordre d'affichage de l'agence (leur `position`) :
+// une seule page suffit, il y en a une dizaine.
+const PROPERTY_TYPES_QUERY = {
+  orderBy: "position",
+  orderDirection: "asc",
+  pageSize: 100,
+} as const
+
 // La vue, le type de contrat, le statut, le tri, la page, sa taille et la recherche vivent dans
-// l'URL (`?view=contracts&kind=sale&status=done&orderDirection=asc&page=2`) : un lien partagé ou
+// l'URL (`?view=contracts&kind=sale&status=ongoing&orderDirection=asc&page=2`) : un lien partagé ou
 // « précédent » rouvrent la fiche telle quelle. Les valeurs par défaut n'y sont pas écrites ;
-// `kind` ou `status` absent veut dire « tous ».
+// `kind` ou `status` absent veut dire « tous ». `kind` est `rental`, `sale` ou l'identifiant d'un type de
+// bien (`splitContractKind`).
 const PARSERS = {
   view: parseAsStringLiteral(CLIENT_VIEWS).withDefault(DEFAULT_CLIENT_VIEW),
-  kind: parseAsStringLiteral(CONTRACT_KINDS),
+  kind: parseAsString,
   status: parseAsStringLiteral(CONTRACT_STATUS_FILTERS),
   orderDirection: parseAsStringLiteral(ORDER_DIRECTIONS).withDefault(
     DEFAULT_ORDER_DIRECTION
@@ -48,19 +59,29 @@ const PARSERS = {
   search: parseAsString.withDefault(""),
 }
 
-const NO_CONTRACTS: ClientContract[] = []
+const NO_CONTRACTS: SaleLocation[] = []
+const NO_PROPERTY_TYPES: PropertyType[] = []
 
 // Le panneau de la fiche d'un client : la vue ouverte et, pour les contrats, la page affichée
-// (cf. `convention-requetes.md` §6). La vue Documents n'a pas de requête.
-export function useClientContractsList(clientId: string) {
+// (cf. `convention-requetes.md` §6). La vue Documents n'a pas de requête. `canReadContracts`
+// (`sale-location:read`) et `canReadPropertyTypes` (`property-type:read`) coupent les requêtes que l'API
+// refuserait : sans le second, le menu ne propose que les locations et les ventes.
+export function useClientContractsList(
+  clientId: string,
+  {
+    canReadContracts = true,
+    canReadPropertyTypes = true,
+  }: { canReadContracts?: boolean; canReadPropertyTypes?: boolean } = {}
+) {
   const [params, setParams] = useQueryStates(PARSERS)
   const { view, kind, status, orderDirection, page, pageSize, search } = params
 
   const isContractsView = view === "contracts"
+  const isEnabled = isContractsView && canReadContracts
   const debouncedSearch = useDebouncedValue(search.trim(), SEARCH_DEBOUNCE_MS)
 
   const query: ListClientContractsDto = {
-    kind: kind ?? undefined,
+    ...splitContractKind(kind),
     status: status ?? undefined,
     orderDirection,
     page,
@@ -68,7 +89,10 @@ export function useClientContractsList(clientId: string) {
     search: debouncedSearch,
   }
   const { data, isPending, isError, isFetching, isPlaceholderData, refetch } =
-    useFetchClientContracts(clientId, query, { enabled: isContractsView })
+    useFetchClientContracts(clientId, query, { enabled: isEnabled })
+  const propertyTypes = useFetchPropertyTypeCollection(PROPERTY_TYPES_QUERY, {
+    enabled: isEnabled && canReadPropertyTypes,
+  })
 
   // Une page au-delà de la dernière (un lien périmé) : retour à la dernière page qui existe.
   const lastPage = data ? Math.max(data.pageCount, FIRST_PAGE) : null
@@ -79,6 +103,7 @@ export function useClientContractsList(clientId: string) {
   return {
     view,
     isContractsView,
+    canReadContracts,
     // Changer de vue repart d'une liste neuve : première page, ni filtre, ni recherche, tri par défaut.
     setView: (next: ClientView) =>
       setParams({
@@ -95,7 +120,7 @@ export function useClientContractsList(clientId: string) {
     pageCount: data?.pageCount ?? 0,
     page,
     pageSize,
-    isPending: isContractsView && isPending,
+    isPending: isEnabled && isPending,
     isError,
     isRefetching: isPlaceholderData || (isFetching && !isPending),
     refetch,
@@ -111,6 +136,7 @@ export function useClientContractsList(clientId: string) {
     kind,
     setKind: (next: ContractKind | null) =>
       setParams({ kind: next, page: null }),
+    propertyTypes: propertyTypes.data?.items ?? NO_PROPERTY_TYPES,
     status,
     setStatus: (next: ContractStatusFilter | null) =>
       setParams({ status: next, page: null }),

@@ -7,6 +7,7 @@ import {
   employees,
   properties,
   propertyCategories,
+  propertyTypes,
   saleLocations,
 } from "@/db/schemas"
 import type { CollectionConfig } from "@/features/paginations/entities/services"
@@ -52,15 +53,16 @@ const SALE_LOCATIONS_COLLECTION = {
     commercialMode: (value) => eq(saleLocations.commercialMode, value),
     transactionTypeId: (value) => eq(saleLocations.transactionTypeId, value),
     categoryId: (value) => eq(properties.categoryId, value),
+    propertyTypeId: (value) => eq(properties.typeId, value),
     clientId: (value) => eq(saleLocations.clientId, value),
     propertyId: (value) => eq(saleLocations.propertyId, value),
     sellerId: (value) => eq(saleLocations.sellerId, value),
   },
 } satisfies CollectionConfig<ListSaleLocationsQuery>
 
-// La transaction, le client, le bien (et le nom de sa catégorie) et le vendeur. Les fiches liées ne sont
-// pas filtrées par `deletedAt` : une vente d'un client supprimé reste lisible. Un bien sans catégorie
-// revient avec `category: null`.
+// La transaction, le client, le bien (et les noms de sa catégorie et de son type) et le vendeur. Les fiches
+// liées ne sont pas filtrées par `deletedAt` : une vente d'un client supprimé reste lisible. Un bien sans
+// catégorie revient avec `category: null`.
 function selectSaleLocations() {
   return db
     .select({
@@ -75,6 +77,7 @@ function selectSaleLocations() {
         id: properties.id,
         name: properties.name,
         category: propertyCategories.name,
+        type: propertyTypes.name,
       },
       seller: {
         id: employees.id,
@@ -89,6 +92,7 @@ function selectSaleLocations() {
       propertyCategories,
       eq(properties.categoryId, propertyCategories.id)
     )
+    .innerJoin(propertyTypes, eq(properties.typeId, propertyTypes.id))
     .innerJoin(employees, eq(saleLocations.sellerId, employees.id))
 }
 

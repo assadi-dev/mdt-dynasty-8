@@ -90,7 +90,9 @@ Verticale, centrée, gap 20, padding 28, fond `lux-surface-1`, bordure `lux-crea
 
 - La carte « Loft Central » (meta « Vente ») est sous l'onglet Contrats avec le filtre « Tous les types » :
   la maquette montre un mélange, ce qui est cohérent. Le filtre **Prestiges** suppose un type de contrat
-  « prestige » que le modèle de l'app (`ClientContract` : location / vente) n'a pas encore.
+  « prestige » que le modèle de l'app (`ClientContract` : location / vente) n'a pas encore. **Depuis le
+  28/10/2026** : plus de `ClientContract` ; le menu propose Locations, Ventes puis les types de bien de la
+  base (`property_types`), et les statuts sont ceux de `sale-locations` (cf. `decisions/clients.md`).
 - Malick Drake a **4 cartes** ici et « 3 contrats » sur la liste (`ntHuv`) ; la pagination dit 5 par page
   pour 4 cartes. Les données fictives de l'app suivent le nombre de la liste.
 - L'onglet **Documents** liste des fichiers (`o4kbD`) : sans feature de stockage, l'app y affiche un

@@ -24,7 +24,12 @@ export type SaleLocationRow = {
     lastName: string
     phone: string | null
   }
-  property: { id: string; name: string; category: string | null }
+  property: {
+    id: string
+    name: string
+    category: string | null
+    type: string
+  }
   seller: { id: string; firstName: string; lastName: string }
 }
 

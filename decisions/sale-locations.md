@@ -63,11 +63,12 @@ Table, feature serveur, routes API et liste (tableau, recherche, filtres, suppre
 - **Modification** (`update`, `sale-location:update`) : seulement le **statut**, `keyCount`, `keyNumber` et `invoiceNumber` (`null` ou vide
   l'efface). Le client, le bien, le type, le prix, la marge et les taxes sont **figés** : un prix faux se corrige en supprimant la transaction
   et en la refaisant. Les champs de prix, de marge ou de taxes sont ignorés ; s'il ne reste rien d'autre, la réponse est « Aucune modification à enregistrer. ».
-- **Lecture** : `getById` et la liste rendent la transaction avec des **résumés lisibles** (client : prénom, nom, téléphone ; bien : nom et
-  catégorie ; vendeur : prénom, nom), lus par jointure **même si la fiche liée est supprimée en douce** (l'historique reste lisible). Liste
+- **Lecture** : `getById` et la liste rendent la transaction avec des **résumés lisibles** (client : prénom, nom, téléphone ; bien : nom,
+  catégorie et **type** (`property_types`, 28/10/2026) ; vendeur : prénom, nom), lus par jointure **même si la fiche liée est supprimée en douce** (l'historique reste lisible). Liste
   paginée par la brique `paginations` : recherche (bien, client, téléphone, vendeur, n° de clé, facture), tri `createdAt` (défaut,
   décroissant), `total`, `status`, `keyNumber`, `invoiceNumber`, `property`, `client`, `seller`, filtres `status`, `commercialMode`,
-  `transactionTypeId`, `categoryId` (la catégorie du **bien**), `clientId`, `propertyId`, `sellerId`.
+  `transactionTypeId`, `categoryId` (la catégorie du **bien**), `propertyTypeId` (le **type** du bien : Appartement, Prestige Sud…, ajouté le
+  28/10/2026 pour la fiche client), `clientId`, `propertyId`, `sellerId`.
 - **Transactions d'un client** (`collectionsByClient(clientId, query?)`, `sale-location:read`, 27/10/2026) : pour l'onglet Contrats de la
   fiche client. **Pas de table de liaison ni de vue** : `sale_locations.client_id` (clé étrangère indexée, une transaction a un seul client)
   porte déjà le lien, les contrats d'un client sont les lignes où il vaut son id. Même recherche, mêmes filtres, même tri et même

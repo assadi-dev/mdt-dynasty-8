@@ -153,7 +153,12 @@ const LAND_TAX = {
 const SAVED: SaleLocation = {
   id: "s1",
   client: MITCH,
-  property: { id: "p1", name: "Eli House", category: "Appartement" },
+  property: {
+    id: "p1",
+    name: "Eli House",
+    category: "Appartement",
+    type: "Appartement",
+  },
   seller: { id: "e1", firstName: "Leon", lastName: "Bad" },
   transactionTypeId: "t-rental",
   commercialMode: "rental",

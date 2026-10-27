@@ -74,6 +74,8 @@ export const SaleLocationSchema = z.object({
     name: z.string(),
     // Le nom de la catégorie du bien ; `null` sans catégorie.
     category: z.string().nullable(),
+    // Le nom du type du bien (« Appartement », « Prestige Sud »…), lu même si le type est supprimé en douce.
+    type: z.string(),
   }),
   seller: z.object({
     id: z.string(),
@@ -213,6 +215,8 @@ export const listSaleLocationsSchema = createCollectionQuerySchema({
     transactionTypeId: referenceId("Type de transaction invalide.").optional(),
     // La catégorie du bien (« Appartement »…), pas du type de transaction.
     categoryId: referenceId("Catégorie invalide.").optional(),
+    // Le type du bien (`property_types` : « Appartement », « Garage »…), pas celui de la transaction.
+    propertyTypeId: referenceId("Type de bien invalide.").optional(),
     clientId: referenceId("Client invalide.").optional(),
     propertyId: referenceId("Bien invalide.").optional(),
     sellerId: referenceId("Vendeur invalide.").optional(),

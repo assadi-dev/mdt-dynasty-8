@@ -113,21 +113,40 @@ Schéma, service, routes API, hooks et page en cartes, branchés sur l'API réel
   message et le retour à la liste. Le **titre de la topbar est le nom du client**, avec « Fiche client »
   en sous-titre et le fil d'Ariane « Agence Immobilière › Clients › nom » (`usePageHeader`, cf.
   `layout-back-office.md`).
-- **Contrats d'un client (fictifs)** : le modèle (`ClientContract` : type, statut, bien, employé,
-  montant, date, clé, facture) est celui de la fiche ; les contrats viendront de `sale-locations`.
-  `mocks/client-contracts.mock.ts` en génère autant que le `contractCount` de la carte du client (la
-  fiche et la liste disent la même chose), sans hasard ; un contrat sur quatre est une vente, un sur
-  cinq un contrat prestige. L'onglet Documents affiche un état vide (pas de stockage de fichiers).
+- **Contrats d'un client (branchés sur l'API réelle, 28/10/2026)** : un contrat est une **location ou
+  vente** (`sale-locations`), lue par `GET /api/v1/client/[id]/sale-locations`
+  (`SaleLocationsServicesImpl.collectionsByClient`, cf. `sale-locations.md`). **La fiche n'a plus de modèle
+  à elle** (`ClientContract` est supprimé) : les cartes lisent la `SaleLocation` telle que l'API la rend.
+  Carte : le **type du bien** (`property_types` : Appartement, Prestige Sud… ; une seule icône), le nom du bien,
+  « Prénom Nom du vendeur • type de transaction » (le nom copié dans la marge : « Location LS »), le **total
+  en dollars** (`$1 250`, `formatPrice` comme le tableau des locations et ventes), la date de création, puis
+  « 2 clés · n° 5049 · Facture … » (le **nombre de clés** et le numéro, comme le récapitulatif de la vente).
+  **Statuts** : les cinq de la base, mêmes mots que le tableau (En cours, Résilié, Perquisition, Disparition,
+  Décès) ; seul « En cours » a la pastille or. Plus de « Prestige », « Signé », « En attente » ni « Annulé » :
+  la base ne les connaît pas. Sans `sale-location:read`, l'onglet dit « Contrats non accessibles » (rien n'est
+  demandé à l'API) ; sans `property-type:read`, le menu des types ne propose que Locations et Ventes
+  (`getClientDetailAbilities`, `clients.abilities.ts`).
+  `mocks/client-contracts.mock.ts` (même résultat que la route, même validation) reste derrière
+  `USE_CLIENTS_MOCK` : autant de contrats que le `contractCount` de la carte du client, sans hasard ; un
+  contrat sur quatre est une vente. L'onglet Documents affiche un état vide (pas de stockage de fichiers).
 - **État d'URL de la fiche** (`use-client-contracts-list.ts`) : `view` (`contracts` par défaut,
-  `documents`), `kind` (`location|sale|prestige`, absent = tous), `status` (`inProgress|done|cancelled`,
-  absent = tous ; `signed` et `pending` existent sur les cartes mais ne se filtrent pas),
+  `documents`), `kind` (`rental`, `sale` ou **l'identifiant d'un type de bien**, absent = tous ;
+  `splitContractKind` le traduit en `commercialMode` ou `propertyTypeId` pour l'API), `status` (les cinq
+  statuts : `ongoing|terminated|search|missing|deceased`, absent = tous ; une valeur inconnue est ignorée),
   `orderDirection` (`desc` par défaut = récents d'abord, `asc`), `page`, `pageSize`, `search`. Le
   paramètre s'appelait `onglet` (changé en `view`, 18/10/2026) ; les anciens liens `?onglet=…` sont
   ignorés. Changer d'onglet repart d'une liste neuve (ni filtre, ni recherche, tri par défaut) ;
   changer un filtre ou le tri ramène en page 1. Une recherche ou un statut sans résultat : « Aucun
   résultat » et « Effacer les filtres » (recherche, type et statut) ; un type seul sans contrat :
-  l'état vide du type (« Aucune vente »). Un statut « Annulé » a été ajouté au modèle (pastille
-  contourée) pour le filtre.
+  l'état vide du type (« Aucune vente », ou « Aucun contrat de ce type » pour un type de bien). Un type
+  de bien qui n'est plus dans la liste (lien périmé) s'écrit « ce type de bien », jamais son identifiant.
+- **Menu « Type de contrat » = locations, ventes, puis les types de bien (28/10/2026)** : « Tous les types »,
+  « Locations », « Ventes », puis chaque type de la table `property_types` dans l'ordre d'affichage
+  (`position`, les dix du seed de la V1 : Appartement, Garage… Bureau, `useFetchPropertyTypeCollection`). Une
+  seule valeur à la fois : on ne combine pas « Locations » et un type de bien dans l'interface (l'API, elle,
+  accepte `commercialMode` et `propertyTypeId` ensemble). Le « Prestiges » de la maquette, qui n'existait pas dans
+  le modèle, est remplacé par les vrais types (« Prestige Sud », « Prestige Nord »). Le filtre `propertyTypeId`
+  et le nom du type dans `SaleLocation.property.type` ont été ajoutés à `sale-locations/`.
 - **Page branchée sur l'API réelle (18/10/2026)** : `services/clients.api.ts` appelle les routes
   `/api/v1/client…` (`features/clients`, base PostgreSQL). Liste, fiche, **ajout**, modification et
   **suppression** (simple et multiple) passent tous par la base : la liste et la fiche devaient suivre
@@ -144,8 +163,9 @@ Schéma, service, routes API, hooks et page en cartes, branchés sur l'API réel
   `documentCount: 0` pour tous les clients (`clientFactory`, `features/clients/services.ts`, commentaire
   `PROVISOIRE`), pour que la carte affiche « 0 contrat • 0 document » comme la maquette. Ce 0 veut dire
   « pas encore compté », pas « aucun ». La fiche d'un client de la base n'a aucun contrat fictif (état
-  vide). **À remplacer** par les vrais totaux : les contrats viendront de `sale-locations`, les documents
-  de `storage/` (via leurs services, en un comptage groupé par client pour la liste).
+  vide). **À remplacer** par les vrais totaux : les contrats viennent de `sale-locations` (**pas encore
+  branché** : la fiche lit la vraie liste, mais la carte de la liste des clients affiche toujours 0), les
+  documents de `storage/` (via leurs services, en un comptage groupé par client pour la liste).
 - **Animations d'apparition (Motion)** : entrée en cascade de la page (`Reveal`), de chaque carte
   (fondu + glissement décalé), des champs du formulaire.
 
@@ -207,17 +227,15 @@ Schéma, service, routes API, hooks et page en cartes, branchés sur l'API réel
 - **Fiche client : onglets Contrats / Documents (maquette et app, 18/10/2026).** Avant : Locations,
   Ventes, Mandat perquisition, Prestige. Sous Contrats, à côté de la recherche : trois menus, **type de
   contrat** (Tous, Locations, Ventes, Prestiges), **tri par date de création** et **statut** (Tous, En
-  cours, Terminé, Annulé). Documents reprend la vue fichiers (`o4kbD`). Reste à définir avec
-  `sale-locations` : le type de contrat « prestige » et le statut « annulé », que la feature ne
-  connaît pas encore (le mock les porte).
-- **Fiche client** : le client vient de la base ; contrats et documents sont fictifs. La route des contrats existe
-  (`GET /api/v1/client/[id]/sale-locations`, `SaleLocationsServicesImpl.collectionsByClient`, cf. `sale-locations.md`) : reste à y brancher la
-  fiche, ce qui demande d'accorder le modèle de la fiche à celui de la base (`rental` / `sale` ; statuts `ongoing`, `terminated`, `search`,
-  `missing`, `deceased` — la fiche a en plus « prestige », « signé », « en attente » et « annulé », que la base ne connaît pas), et les onglets
-  de fichiers sur la feature de stockage (`storage/`) ; la
+  cours, Terminé, Annulé). Documents reprend la vue fichiers (`o4kbD`). **Écart de la maquette depuis le
+  28/10/2026** : le type « Prestiges » devient les types de bien de la base et les statuts sont les cinq de
+  `sale-locations` (cf. plus haut) ; la maquette (`Pencil`) est à mettre à jour.
+- **Fiche client** : le client et ses **contrats** viennent de la base (`GET /api/v1/client/[id]/sale-locations`) ;
+  les **documents** restent fictifs (état vide), à brancher sur la feature de stockage (`storage/`). La
   maquette mêle une « Vente » à l'onglet Locations et compte 4 cartes pour un client de « 3 contrats »
   (choix de l'app : l'onglet filtre sur le type, le nombre suit la liste, cf. `bo-clients.md`). Le
-  montant s'affiche sans devise (la maquette n'en montre pas).
+  montant s'affiche en dollars (`$1 250`) et le nombre de clés avec le numéro de la clé (demandé le 28/10/2026 ;
+  la maquette n'en montrait pas).
 - **Mode sélection : l'app s'écarte de la maquette.** La frame « Sélection active » (`VzbTt`) existe :
   une barre de sélection dans le flux (« 2 clients sélectionnés », Exporter / Supprimer / Annuler), des
   cases à gauche des cartes, « Sélectionner » en or léger. L'app a une `ActionBar` flottante et un
