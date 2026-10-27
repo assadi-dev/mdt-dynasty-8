@@ -42,7 +42,8 @@ function ClientAvatar({
   )
 }
 
-// « Client » (étape 1, maquette `DKaWZ`) : une liste avec recherche côté serveur (nom, prénom, téléphone). Le
+// « Client » (étape 1, maquette `DKaWZ`) : une liste avec recherche côté serveur (nom, prénom, téléphone), qui
+// ne propose que les clients vivants (`isDead: false`) : on ne conclut pas une vente avec un client décédé. Le
 // client choisi montre son avatar aux initiales dans le champ, et son téléphone dessous, en lecture seule : il
 // vient de la fiche client.
 export function ClientField({
@@ -59,6 +60,7 @@ export function ClientField({
   const clients = useFetchClientCollection({
     search: useDebouncedValue(search, SEARCH_DELAY_MS),
     pageSize: CLIENTS_PAGE_SIZE,
+    isDead: false,
     orderBy: "lastName",
     orderDirection: "asc",
   })
