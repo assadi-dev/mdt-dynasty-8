@@ -170,7 +170,7 @@ besoin, jamais de dossier vide.
   son rôle.
 - **Admin** est le seul rôle système, au-dessus de tout ; le dernier Admin ne peut être ni
   supprimé ni rétrogradé.
-- **Patron** : rôle seedé par défaut, éditable/supprimable uniquement par l'Admin.
+- **Patron** : rôle seedé par défaut avec le **contrôle total** (`resource:*`) de chaque ressource (sauf `role:delete`, réservé au système), éditable/supprimable uniquement par l'Admin ; le seed ne modifie jamais un Patron déjà créé.
   Le Patron crée et modifie des rôles custom mais n'en supprime jamais.
 - **Manageur** : rôle seedé par défaut (rang 2, entre le Patron et l'Employé), mêmes permissions de
   départ que l'Employé, éditable/supprimable uniquement par l'Admin.

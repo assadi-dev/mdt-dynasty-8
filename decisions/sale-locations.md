@@ -59,7 +59,7 @@ Table, feature serveur, routes API et liste (tableau, recherche, filtres, suppre
   d'elles, la création répond 403 en nommant la permission. **Les rôles seedés Employé et Manageur n'ont que `client:read` et
   `property:read`** (`ENTRY_GRADE_PERMISSIONS`) : tant que l'Admin ne leur accorde pas `sale-location:create`, `transaction-type:read` et `tax:read`,
   ils ne peuvent pas enregistrer de transaction. **Le seed ne touche jamais un rôle existant** : un Patron déjà créé n'a pas `sale-location:*`
-  (une base neuve le lui donne, l'Admin l'a par construction).
+  (une base neuve le lui donne, avec le contrôle total de toutes les ressources depuis le 27/10/2026 ; l'Admin l'a par construction).
 - **Modification** (`update`, `sale-location:update`) : seulement le **statut**, `keyCount`, `keyNumber` et `invoiceNumber` (`null` ou vide
   l'efface). Le client, le bien, le type, le prix, la marge et les taxes sont **figés** : un prix faux se corrige en supprimant la transaction
   et en la refaisant. Les champs de prix, de marge ou de taxes sont ignorés ; s'il ne reste rien d'autre, la réponse est « Aucune modification à enregistrer. ».
