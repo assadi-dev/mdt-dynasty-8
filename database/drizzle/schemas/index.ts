@@ -4,6 +4,7 @@
 export * from "./auth"
 export * from "./bookmarks"
 export * from "./clients"
+export * from "./clients-with-counts"
 export * from "./employee-suspensions"
 export * from "./employees"
 export * from "./medias"

@@ -159,13 +159,27 @@ Schéma, service, routes API, hooks et page en cartes, branchés sur l'API réel
   `NEXT_PUBLIC_USE_CLIENTS_MOCK=true` (absent : API réelle) ; `vitest.setup.ts` le pose, sauf
   `clients-api.test.ts`, qui vise la voie réseau. Supprimer `mocks/` et les `if` d'`api.ts` demandera
   de réécrire les tests de la page sur un `fetch` simulé.
-- **Contrats et documents : 0 provisoire** (21/10/2026) : l'API renvoie `contractCount: 0` et
-  `documentCount: 0` pour tous les clients (`clientFactory`, `features/clients/services.ts`, commentaire
-  `PROVISOIRE`), pour que la carte affiche « 0 contrat • 0 document » comme la maquette. Ce 0 veut dire
-  « pas encore compté », pas « aucun ». La fiche d'un client de la base n'a aucun contrat fictif (état
-  vide). **À remplacer** par les vrais totaux : les contrats viennent de `sale-locations` (**pas encore
-  branché** : la fiche lit la vraie liste, mais la carte de la liste des clients affiche toujours 0), les
-  documents de `storage/` (via leurs services, en un comptage groupé par client pour la liste).
+- **Vue `clients_with_counts` : les compteurs de la carte (28/10/2026)** : les lectures de `clients/`
+  (`findById`, `findPage`) passent par la **vue** `clients_with_counts`
+  (`database/drizzle/schemas/clients-with-counts.ts`, migration `0020`), qui renvoie `id`, `firstName`,
+  `lastName`, `phone`, `gender`, `isDead`, `contractCount`, `documentCount`, `createdAt`, `updatedAt`
+  (`gender` s'ajoute à la liste demandée : `Client.gender` est obligatoire et la liste se filtre dessus).
+  Vue simple, **pas matérialisée** (un contrat qui vient d'être enregistré compte tout de suite). Elle exclut
+  les clients supprimés en douce (les lectures ne filtrent plus `deletedAt`). `contractCount` = les
+  `sale_locations` du client sans les supprimées, **tous statuts confondus** : c'est le total de la fiche sans
+  filtre, donc la carte et la fiche disent la même chose. La jointure sur un `GROUP BY` agrège toute la table
+  `sale_locations` à chaque page de la liste : négligeable à l'échelle d'une agence (index
+  `sale_locations_client_idx`) ; si elle grossit beaucoup, une sous-requête corrélée limitée à la page sera
+  moins chère. **Pas de passage par `SaleLocationsServicesImpl`** (il importe déjà `ClientsServicesImpl` :
+  l'inverse ferait un import circulaire) : la vue est lue comme les tables que `sale-locations` joint déjà.
+  `create` et `update` relisent le client par la vue (`loadClient`) pour renvoyer ses compteurs. Vérifiée sur
+  une base jetable (compteurs, client supprimé, contrat supprimé, recherche, filtres, pagination), pas par un
+  test automatique : les tests des dépôts sont simulés.
+- **Documents : toujours 0, PROVISOIRE** : `documentCount` est une constante 0 dans la vue, car aucune table ne
+  rattache un fichier à un client (`medias` est générique, sans `client_id`). Ce 0 veut dire « pas encore
+  compté », pas « aucun ». À faire : une table `client_documents` (`client_id`, `media_id`, horodatages) et
+  le comptage dans la vue (`pnpm db:generate` la recrée). Pas de tri par nombre de contrats pour l'instant
+  (`CLIENT_SORT_FIELDS` inchangé) : la colonne existe, il suffit de l'ajouter à la liste de tri.
 - **Animations d'apparition (Motion)** : entrée en cascade de la page (`Reveal`), de chaque carte
   (fondu + glissement décalé), des champs du formulaire.
 

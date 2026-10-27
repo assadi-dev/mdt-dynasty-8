@@ -141,6 +141,13 @@
       "when": 1793053450834,
       "tag": "0019_sale_locations",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1793144069742,
+      "tag": "0020_clients_with_counts",
+      "breakpoints": true
     }
   ]
 }

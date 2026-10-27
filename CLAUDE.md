@@ -76,7 +76,9 @@ pnpm auth:generate       # régénère schemas/auth.ts après un changement de c
 ```
 
 - Schémas Drizzle : `database/drizzle/schemas/` · migrations : `database/drizzle/migrations/`
-  (cf. `drizzle.config.ts`). **Jamais de SQL de migration écrit à la main.**
+  (cf. `drizzle.config.ts`). **Jamais de SQL de migration écrit à la main.** drizzle-kit ne lit que le
+  barrel `schemas/index.ts` (sinon il verrait chaque vue deux fois) : **tout nouveau fichier de schéma doit y
+  être exporté**. Vue `clients_with_counts` (clients + nombres de contrats et de documents) : lectures de `clients/`.
 - Colonnes d'horodatage réutilisables : `...timestamps` (`database/drizzle/utils/timestamps.ts`,
   `createdAt` / `updatedAt` / `deletedAt`). `deletedAt` = suppression douce, filtrée par les
   repositories de lecture. Pas sur les tables Better Auth.
