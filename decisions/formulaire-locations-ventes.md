@@ -25,7 +25,7 @@ fait comme le bouton. La fenêtre se ferme à la réussite seulement ; un refus 
    donne le prix de départ (`basePriceFor` : loyer ou prix de vente). Le **prix de base** s'affiche (« 60 $ », pastille « Loyer du bien »)
    avec « Modifier » pour un prix négocié (pastille « Prix négocié ») et « Reprendre le prix du bien ». Puis statut (cinq pastilles) et n° de facture
    côte à côte, nombre de clés (− / +, de 1 à 99) et numéro de la clé.
-3. **Récapitulatif** — « Parties et transaction » en **quatre cases** (client avec son téléphone, bien avec son type, clés et numéro, facture) et « Prix détaillé »
+3. **Récapitulatif** — « Parties et transaction » en **quatre cases**, une valeur chacune (client, bien, clés et numéro, facture) et « Prix détaillé »
    (`SaleLocationPriceBreakdown`) : prix du bien, marge (montant en vert), sous-total, une ligne par taxe cochée (en or), total en 22/700. **La formule appliquée
    n'est pas écrite** (retirée à la demande du 27/10/2026 ; la maquette `IJQ5o` la montre en monospace sous le total). **Une ligne sans valeur ne s'affiche pas** : pas de ligne de marge à 0 %, et le sous-total n'apparaît que s'il y a une marge
    **et** une taxe (sinon il répète le prix ou le total). C'est un **aperçu** (`priceBreakdown`) : le serveur recalcule tout.
@@ -44,6 +44,8 @@ l'enregistrement (un prix faux se corrige en supprimant la transaction et en la 
 
 - **La ligne « Prix du bien » n'a pas de texte en dessous** (la maquette écrit « Loyer · Eli House », la page affichait aussi « Prix négocié » quand le
   prix avait été changé) : retiré à la demande du 27/10/2026. Le prix négocié reste signalé à l'étape 2, par la pastille du prix de base.
+- **Le client et le bien n'ont plus de texte en dessous** dans le récapitulatif (la maquette `IJQ5o` y met le téléphone et le type) : retiré à la demande
+  du 27/10/2026. Le téléphone se lit déjà sous le champ « Client » de l'étape 1.
 - **Le récapitulatif n'a que quatre cases** : « Vendeur » et « Statut » ont été retirés à la demande du 27/10/2026 (la maquette `IJQ5o` en dessinait
   six). Le vendeur reste l'employé connecté, pris par le serveur ; le statut choisi à l'étape 2 est toujours envoyé.
 - **La fenêtre de modification n'est pas dessinée** : elle est déduite de l'étape 2 (mêmes champs) et du pied des autres fenêtres. À dessiner puis

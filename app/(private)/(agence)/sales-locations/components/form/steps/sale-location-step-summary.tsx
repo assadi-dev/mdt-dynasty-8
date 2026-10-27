@@ -11,15 +11,7 @@ import { SaleLocationPriceBreakdown } from "../sale-location-price-breakdown"
 
 // Une case des « Parties et transaction » : son titre en petites capitales, la valeur, et dessous ce qui la
 // précise.
-function Cell({
-  label,
-  value,
-  detail,
-}: {
-  label: string
-  value: React.ReactNode
-  detail?: React.ReactNode
-}) {
+function Cell({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-1 rounded-[10px] border border-lux-cream/12 bg-lux-ink px-3.5 py-2.5">
       <dt className="text-[10.5px] font-semibold tracking-wider text-lux-muted uppercase">
@@ -28,9 +20,6 @@ function Cell({
       <dd className="truncate text-[13px] font-semibold text-lux-cream">
         {value}
       </dd>
-      {detail ? (
-        <dd className="truncate text-[11.5px] text-lux-muted">{detail}</dd>
-      ) : null}
     </div>
   )
 }
@@ -82,12 +71,8 @@ export function SaleLocationStepSummary({
           {T.partiesTitle}
         </SectionTitle>
         <dl className="grid gap-2.5 sm:grid-cols-2">
-          <Cell
-            label={T.client}
-            value={toFullName(client)}
-            detail={client.phone || SALE_LOCATION.noValue}
-          />
-          <Cell label={T.property} value={property.name} detail={type.name} />
+          <Cell label={T.client} value={toFullName(client)} />
+          <Cell label={T.property} value={property.name} />
           <Cell
             label={T.keys}
             value={T.keysValue(values.keyCount ?? 1, values.keyNumber ?? "")}

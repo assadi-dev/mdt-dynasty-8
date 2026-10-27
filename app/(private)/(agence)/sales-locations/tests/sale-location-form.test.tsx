@@ -609,6 +609,10 @@ describe("étape 3 et enregistrement", () => {
     expect(
       modal.queryByText(SALE_LOCATION.status.ongoing)
     ).not.toBeInTheDocument()
+    // Le client et le bien n'ont rien en dessous : ni le téléphone du client, ni le type de la transaction.
+    expect(modal.queryByText("555-5959")).not.toBeInTheDocument()
+    expect(modal.queryByText("Location LS")).not.toBeInTheDocument()
+    expect(modal.getByText("Eli House")).toBeInTheDocument()
     // Restent le client, le bien, les clés et la facture.
     expect(modal.getByText("1 clé · n° 21")).toBeInTheDocument()
     expect(modal.getByText(T.summary.noInvoice)).toBeInTheDocument()
