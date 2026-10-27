@@ -181,6 +181,8 @@ export const createSaleLocationSchema = z.object({
 })
 
 export type CreateSaleLocationDto = z.input<typeof createSaleLocationSchema>
+// La valeur validée (défauts appliqués : `taxIds` et `status` toujours présents), que le formulaire reçoit.
+export type CreateSaleLocation = z.infer<typeof createSaleLocationSchema>
 
 // Modification partielle : seuls le statut, les clés et la facture changent. Le client, le bien, le type, le
 // prix, la marge et les taxes sont figés à la création (un prix faux se corrige en supprimant la

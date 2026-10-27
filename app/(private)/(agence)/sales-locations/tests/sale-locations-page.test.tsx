@@ -466,8 +466,8 @@ describe("états", () => {
 })
 
 describe("droits", () => {
-  test("sans le droit de suppression : ni cases, ni menu d'actions", async () => {
-    renderPage("", { ...ALL, canDelete: false })
+  test("sans le droit de suppression ni de modification : ni cases, ni menu d'actions", async () => {
+    renderPage("", { ...ALL, canUpdate: false, canDelete: false })
     const rows = await table()
     await within(rows).findByText("Eli House")
     expect(within(rows).queryAllByRole("checkbox")).toHaveLength(0)

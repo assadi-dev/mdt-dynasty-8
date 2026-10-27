@@ -1,0 +1,665 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react"
+import { NuqsTestingAdapter } from "nuqs/adapters/testing"
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
+
+import { fetchClientCollectionApi } from "@/app/(private)/(agence)/clients/services/clients.api"
+import { fetchPropertyCollectionApi } from "@/app/(private)/(agence)/properties/services/properties.api"
+import { fetchPropertyCategoryCollectionApi } from "@/app/(private)/(agence)/properties/services/property-options.api"
+import { fetchMarginCollectionApi } from "@/app/(private)/(entreprise)/charges/services/margins.api"
+import { fetchTaxCollectionApi } from "@/app/(private)/(entreprise)/charges/services/taxes.api"
+import { ModalProvider } from "@/components/shared/Modals/modal-provider"
+import { LIST } from "@/constants/list"
+import { SALE_LOCATION } from "@/constants/sale-location"
+import { Conflict } from "@/core/http/http-errors"
+import type { SaleLocation } from "@/features/sale-locations/dto/schema"
+import { toast } from "@/lib/toaster"
+
+import { SaleLocationsPageClient } from "../components/sale-locations-page-client"
+import {
+  createSaleLocationApi,
+  fetchSaleLocationCollectionApi,
+  updateSaleLocationApi,
+} from "../services/sale-locations.api"
+import type { SaleLocationAbilities } from "../types/sale-location"
+
+vi.mock("../services/sale-locations.api", () => ({
+  fetchSaleLocationCollectionApi: vi.fn(),
+  createSaleLocationApi: vi.fn(),
+  updateSaleLocationApi: vi.fn(),
+  removeSaleLocationApi: vi.fn(),
+  removeSaleLocationsApi: vi.fn(),
+}))
+// Les listes de choix de la fenêtre : clients, biens, catégories, types de transaction et taxes.
+vi.mock("@/app/(private)/(agence)/clients/services/clients.api", () => ({
+  fetchClientCollectionApi: vi.fn(),
+}))
+vi.mock("@/app/(private)/(agence)/properties/services/properties.api", () => ({
+  fetchPropertyCollectionApi: vi.fn(),
+  fetchAvailablePropertyCollectionApi: vi.fn(),
+}))
+vi.mock(
+  "@/app/(private)/(agence)/properties/services/property-options.api",
+  () => ({
+    fetchPropertyTypeCollectionApi: vi.fn(),
+    fetchPropertyCategoryCollectionApi: vi.fn(),
+  })
+)
+vi.mock("@/app/(private)/(entreprise)/charges/services/margins.api", () => ({
+  fetchMarginCollectionApi: vi.fn(),
+}))
+vi.mock("@/app/(private)/(entreprise)/charges/services/taxes.api", () => ({
+  fetchTaxCollectionApi: vi.fn(),
+}))
+vi.mock("@/lib/toaster", () => ({
+  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
+}))
+
+const fetchSaleLocations = vi.mocked(fetchSaleLocationCollectionApi)
+const create = vi.mocked(createSaleLocationApi)
+const update = vi.mocked(updateSaleLocationApi)
+const fetchClients = vi.mocked(fetchClientCollectionApi)
+const fetchProperties = vi.mocked(fetchPropertyCollectionApi)
+const fetchCategories = vi.mocked(fetchPropertyCategoryCollectionApi)
+const fetchTypes = vi.mocked(fetchMarginCollectionApi)
+const fetchTaxes = vi.mocked(fetchTaxCollectionApi)
+
+const ALL: SaleLocationAbilities = {
+  canRead: true,
+  canCreate: true,
+  canUpdate: true,
+  canDelete: true,
+}
+
+const T = SALE_LOCATION.form
+
+const MITCH = {
+  id: "c1",
+  firstName: "Mitch",
+  lastName: "Crown",
+  phone: "555-5959",
+}
+const CLARCK = { id: "c2", firstName: "Clarck", lastName: "Allen", phone: "" }
+
+// Le bien qui accepte la location et la vente.
+const ELI_HOUSE = {
+  id: "p1",
+  name: "Eli House",
+  categoryId: "cat-1",
+  commercialMode: "both",
+  rentalPrice: 60,
+  salePrice: 4500,
+  photos: [],
+}
+// Un bien en location seule.
+const STUDIO = {
+  ...ELI_HOUSE,
+  id: "p2",
+  name: "Studio Vespucci",
+  commercialMode: "rental",
+  salePrice: 0,
+}
+
+const RENTAL_TYPE = {
+  id: "t-rental",
+  name: "Location LS",
+  value: 10,
+  operator: "increase",
+  commercialMode: "rental",
+}
+const SALE_TYPE = {
+  id: "t-sale",
+  name: "Ventes LS",
+  value: 20,
+  operator: "decrease",
+  commercialMode: "sale",
+}
+
+const SALE_TAX = {
+  id: "tax-1",
+  name: "Taxe de vente",
+  value: 7,
+  description: "Sur chaque transaction",
+}
+const LAND_TAX = {
+  id: "tax-2",
+  name: "Taxe foncière",
+  value: 3,
+  description: null,
+}
+
+const SAVED: SaleLocation = {
+  id: "s1",
+  client: MITCH,
+  property: { id: "p1", name: "Eli House", category: "Appartement" },
+  seller: { id: "e1", firstName: "Leon", lastName: "Bad" },
+  transactionTypeId: "t-rental",
+  commercialMode: "rental",
+  status: "ongoing",
+  keyCount: 2,
+  keyNumber: "5049",
+  invoiceNumber: null,
+  basePrice: 60,
+  margin: { name: "Location LS", value: 10, operator: "increase" },
+  taxes: [],
+  total: 66,
+  createdAt: new Date("2026-10-06T10:48:00Z"),
+  updatedAt: new Date("2026-10-06T10:48:00Z"),
+}
+
+const page = <T,>(items: T[]) => ({
+  items,
+  total: items.length,
+  page: 1,
+  pageSize: 10,
+  pageCount: 1,
+})
+
+// Les listes de Base UI (Select, Combobox) réagissent aux événements de pointeur complets.
+function press(element: HTMLElement) {
+  fireEvent.pointerDown(element)
+  fireEvent.mouseDown(element)
+  fireEvent.pointerUp(element)
+  fireEvent.mouseUp(element)
+  fireEvent.click(element)
+}
+
+function renderPage(abilities = ALL) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: 0 } },
+  })
+  const invalidate = vi.spyOn(queryClient, "invalidateQueries")
+  render(
+    <QueryClientProvider client={queryClient}>
+      <NuqsTestingAdapter hasMemory>
+        <ModalProvider>
+          <SaleLocationsPageClient abilities={abilities} />
+        </ModalProvider>
+      </NuqsTestingAdapter>
+    </QueryClientProvider>
+  )
+  return { invalidate }
+}
+
+const dialog = () => screen.findByRole("dialog")
+const next = () =>
+  fireEvent.click(
+    screen.getByRole("button", { name: SALE_LOCATION.button.next })
+  )
+
+async function openCreateModal() {
+  const view = renderPage()
+  fireEvent.click(
+    await screen.findByRole("button", { name: SALE_LOCATION.button.create })
+  )
+  await dialog()
+  return view
+}
+
+// Choisit une option dans une liste avec recherche (client, bien).
+async function pick(label: string, option: RegExp | string) {
+  press(screen.getByRole("combobox", { name: label }))
+  press(await screen.findByRole("option", { name: option }))
+}
+
+// Choisit une option dans une liste simple (type, statut) et attend qu'elle soit refermée : rouvrir la liste
+// pendant sa fermeture la ferme.
+async function select(label: string, option: RegExp | string) {
+  // Au clavier : Base UI ignore un clic juste après la fermeture de la liste.
+  fireEvent.keyDown(screen.getByRole("combobox", { name: label }), {
+    key: "ArrowDown",
+  })
+  press(await screen.findByRole("option", { name: option }))
+  await waitFor(() =>
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument()
+  )
+}
+
+// Étape 1 remplie : Mitch Crown, Eli House (location et vente), aucune taxe.
+async function fillParties(property: RegExp | string = /Eli House/) {
+  await pick(T.client.label, /Mitch Crown/)
+  await pick(T.property.label, property)
+}
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  fetchSaleLocations.mockResolvedValue(page([SAVED]) as never)
+  fetchClients.mockResolvedValue(page([MITCH, CLARCK]) as never)
+  fetchProperties.mockResolvedValue(page([ELI_HOUSE, STUDIO]) as never)
+  fetchCategories.mockResolvedValue(
+    page([{ id: "cat-1", name: "Appartement" }]) as never
+  )
+  fetchTypes.mockResolvedValue(page([RENTAL_TYPE, SALE_TYPE]) as never)
+  fetchTaxes.mockResolvedValue(page([SALE_TAX, LAND_TAX]) as never)
+  create.mockResolvedValue(SAVED)
+  update.mockResolvedValue(SAVED)
+})
+
+afterEach(cleanup)
+
+describe("bouton « Ajouter »", () => {
+  test("ouvre la fenêtre à l'étape 1, avec son sous-titre et aucune taxe cochée", async () => {
+    await openCreateModal()
+
+    expect(
+      await screen.findByRole("heading", { name: T.createTitle })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(T.stepOf(1, 3, T.steps.parties))
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("combobox", { name: T.client.label })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("combobox", { name: T.property.label })
+    ).toBeInTheDocument()
+    const taxes = await screen.findAllByRole("checkbox")
+    expect(taxes).toHaveLength(2)
+    for (const tax of taxes) expect(tax).not.toBeChecked()
+  })
+
+  test("sans le droit de création, le bouton n'existe pas", async () => {
+    renderPage({ ...ALL, canCreate: false })
+    await screen.findByRole("table", { name: SALE_LOCATION.table.label })
+
+    expect(
+      screen.queryByRole("button", { name: SALE_LOCATION.button.create })
+    ).not.toBeInTheDocument()
+  })
+})
+
+describe("étape 1 — client, bien et taxes", () => {
+  test("« Suivant » sans client ni bien reste sur l'étape et dit ce qui manque", async () => {
+    await openCreateModal()
+
+    next()
+
+    expect(await screen.findByText("Choisissez un client.")).toBeInTheDocument()
+    expect(screen.getByText("Choisissez un bien.")).toBeInTheDocument()
+    expect(
+      screen.getByText(T.stepOf(1, 3, T.steps.parties))
+    ).toBeInTheDocument()
+  })
+
+  test("le client choisi montre son téléphone dessous, en lecture seule", async () => {
+    await openCreateModal()
+
+    await pick(T.client.label, /Mitch Crown/)
+
+    expect(
+      await screen.findByText(`555-5959 · ${T.client.phone}`)
+    ).toBeInTheDocument()
+    expect(screen.getByRole("combobox", { name: T.client.label })).toHaveValue(
+      "Mitch Crown"
+    )
+  })
+
+  test("une recherche part vers l'API pour les clients, et les biens proposés sont les disponibles", async () => {
+    await openCreateModal()
+
+    const client = screen.getByRole("combobox", { name: T.client.label })
+    press(client)
+    // La première page de clients est arrivée : la frappe affine ensuite cette liste.
+    await screen.findByRole("option", { name: /Mitch Crown/ })
+    fireEvent.change(client, { target: { value: "mit" } })
+
+    await waitFor(() =>
+      expect(fetchClients).toHaveBeenCalledWith(
+        expect.objectContaining({ search: "mit" }),
+        expect.anything()
+      )
+    )
+    expect(fetchProperties).toHaveBeenCalledWith(
+      expect.objectContaining({ isAvailable: true }),
+      expect.anything()
+    )
+  })
+})
+
+describe("étape 2 — transaction", () => {
+  test("seuls les types que le bien accepte sont proposés : un bien en location seule exclut les ventes", async () => {
+    await openCreateModal()
+    await fillParties(/Studio Vespucci/)
+    next()
+    await screen.findByText(T.stepOf(2, 3, T.steps.transaction))
+
+    press(screen.getByRole("combobox", { name: T.transactionType.label }))
+
+    const options = await screen.findAllByRole("option")
+    expect(options).toHaveLength(1)
+    expect(options[0]).toHaveTextContent("Location LS")
+  })
+
+  test("choisir un type affiche le prix du bien selon ce type : le loyer d'une location, le prix d'une vente", async () => {
+    await openCreateModal()
+    await fillParties()
+    next()
+    await screen.findByText(T.stepOf(2, 3, T.steps.transaction))
+
+    expect(screen.getByText(T.basePrice.noType)).toBeInTheDocument()
+
+    await select(T.transactionType.label, /Location LS/)
+    expect(await screen.findByText("60 $")).toBeInTheDocument()
+    expect(screen.getByText(T.basePrice.source.rental)).toBeInTheDocument()
+
+    await select(T.transactionType.label, /Ventes LS/)
+    expect(await screen.findByText("4 500 $")).toBeInTheDocument()
+    expect(screen.getByText(T.basePrice.source.sale)).toBeInTheDocument()
+  })
+
+  test("« Suivant » sans type ni numéro de clé reste sur l'étape", async () => {
+    await openCreateModal()
+    await fillParties()
+    next()
+    await screen.findByText(T.stepOf(2, 3, T.steps.transaction))
+
+    next()
+
+    expect(
+      await screen.findByText("Choisissez un type de transaction.")
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText("Saisissez le numéro de la clé.")
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(T.stepOf(2, 3, T.steps.transaction))
+    ).toBeInTheDocument()
+  })
+
+  test("« Précédent » revient à l'étape 1 sans rien perdre", async () => {
+    await openCreateModal()
+    await fillParties()
+    next()
+    await screen.findByText(T.stepOf(2, 3, T.steps.transaction))
+
+    fireEvent.click(
+      screen.getByRole("button", { name: SALE_LOCATION.button.previous })
+    )
+
+    expect(
+      await screen.findByText(T.stepOf(1, 3, T.steps.parties))
+    ).toBeInTheDocument()
+    expect(screen.getByRole("combobox", { name: T.client.label })).toHaveValue(
+      "Mitch Crown"
+    )
+    expect(
+      screen.getByRole("combobox", { name: T.property.label })
+    ).toHaveValue("Eli House")
+  })
+
+  test("changer de bien pour un bien qui n'accepte plus le type le vide", async () => {
+    await openCreateModal()
+    await fillParties()
+    next()
+    await screen.findByText(T.stepOf(2, 3, T.steps.transaction))
+    await select(T.transactionType.label, /Ventes LS/)
+    await screen.findByText("4 500 $")
+
+    fireEvent.click(
+      screen.getByRole("button", { name: SALE_LOCATION.button.previous })
+    )
+    await screen.findByText(T.stepOf(1, 3, T.steps.parties))
+    await pick(T.property.label, /Studio Vespucci/)
+    next()
+    await screen.findByText(T.stepOf(2, 3, T.steps.transaction))
+
+    expect(screen.getByText(T.basePrice.noType)).toBeInTheDocument()
+  })
+})
+
+describe("étape 3 et enregistrement", () => {
+  async function reachSummary() {
+    await openCreateModal()
+    await fillParties()
+    fireEvent.click(
+      await screen.findByRole("checkbox", { name: /Taxe de vente/ })
+    )
+    next()
+    await screen.findByText(T.stepOf(2, 3, T.steps.transaction))
+    await select(T.transactionType.label, /Location LS/)
+    await screen.findByText("60 $")
+    fireEvent.change(
+      screen.getByRole("textbox", { name: /Numéro de la clé/ }),
+      {
+        target: { value: "21" },
+      }
+    )
+    next()
+    await screen.findByText(T.stepOf(3, 3, T.steps.summary))
+  }
+
+  test("le récapitulatif détaille le prix : marge, sous-total, taxe cochée sur le sous-total, total", async () => {
+    await reachSummary()
+
+    // 60 $ + 10 % = 66 $ ; la taxe de 7 % se calcule sur 66 $ (4,62 → 5 $) ; total 71 $.
+    const modal = within(screen.getByRole("dialog"))
+    expect(modal.getByText("Mitch Crown")).toBeInTheDocument()
+    expect(modal.getByText(SALE_LOCATION.status.ongoing)).toBeInTheDocument()
+    const price = screen
+      .getByRole("heading", { name: T.summary.priceTitle })
+      .closest("section")!
+    expect(within(price).getByText("60 $")).toBeInTheDocument()
+    expect(within(price).getByText("+ 6 $")).toBeInTheDocument()
+    expect(within(price).getByText("66 $")).toBeInTheDocument()
+    expect(within(price).getByText("Taxe de vente")).toBeInTheDocument()
+    expect(within(price).getByText("+ 5 $")).toBeInTheDocument()
+    expect(within(price).getByText("71 $")).toBeInTheDocument()
+    expect(
+      within(price).getByText("66 + 5 = 71", { exact: false })
+    ).toBeInTheDocument()
+  })
+
+  test("« Enregistrer » envoie les choix de l'employé, sans total ni marge, puis ferme la fenêtre", async () => {
+    await reachSummary()
+
+    fireEvent.click(
+      screen.getByRole("button", { name: SALE_LOCATION.button.submitCreate })
+    )
+
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(1))
+    expect(create.mock.calls[0][0]).toEqual({
+      clientId: "c1",
+      propertyId: "p1",
+      transactionTypeId: "t-rental",
+      basePrice: 60,
+      taxIds: ["tax-1"],
+      status: "ongoing",
+      keyCount: 1,
+      keyNumber: "21",
+      invoiceNumber: "",
+    })
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith({
+        title: SALE_LOCATION.success.create,
+      })
+    )
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    )
+  })
+
+  test("la liste se recharge après l'enregistrement", async () => {
+    await reachSummary()
+    const callsBefore = fetchSaleLocations.mock.calls.length
+
+    fireEvent.click(
+      screen.getByRole("button", { name: SALE_LOCATION.button.submitCreate })
+    )
+
+    await waitFor(() =>
+      expect(fetchSaleLocations.mock.calls.length).toBeGreaterThan(callsBefore)
+    )
+  })
+
+  test("un refus du serveur garde la fenêtre ouverte, sur le récapitulatif, avec le toast d'erreur", async () => {
+    create.mockRejectedValueOnce(new Conflict("Ce bien n'est pas disponible."))
+    await reachSummary()
+
+    fireEvent.click(
+      screen.getByRole("button", { name: SALE_LOCATION.button.submitCreate })
+    )
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith({
+        title: SALE_LOCATION.error.create,
+        description: "Ce bien n'est pas disponible.",
+      })
+    )
+    expect(screen.getByRole("dialog")).toBeInTheDocument()
+    expect(
+      screen.getByText(T.stepOf(3, 3, T.steps.summary))
+    ).toBeInTheDocument()
+  })
+
+  test("un prix négocié remplace celui du bien : le détail et la requête le reprennent", async () => {
+    await openCreateModal()
+    await fillParties()
+    next()
+    await screen.findByText(T.stepOf(2, 3, T.steps.transaction))
+    await select(T.transactionType.label, /Location LS/)
+    await screen.findByText("60 $")
+
+    fireEvent.click(screen.getByRole("button", { name: T.basePrice.edit }))
+    const price = await screen.findByRole("textbox", {
+      name: T.basePrice.inputLabel,
+    })
+    fireEvent.change(price, { target: { value: "50" } })
+    fireEvent.blur(price)
+    fireEvent.change(
+      screen.getByRole("textbox", { name: /Numéro de la clé/ }),
+      {
+        target: { value: "21" },
+      }
+    )
+    next()
+    await screen.findByText(T.stepOf(3, 3, T.steps.summary))
+
+    expect(
+      screen.getByText(`${T.summary.baseSource.negotiated} · Eli House`)
+    ).toBeInTheDocument()
+    // 50 + 10 % = 55 $.
+    expect(screen.getAllByText("55 $").length).toBeGreaterThan(0)
+
+    fireEvent.click(
+      screen.getByRole("button", { name: SALE_LOCATION.button.submitCreate })
+    )
+    await waitFor(() =>
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({ basePrice: 50 })
+      )
+    )
+  })
+})
+
+describe("modification", () => {
+  async function openEditModal() {
+    renderPage()
+    const rows = await screen.findByRole("table", {
+      name: SALE_LOCATION.table.label,
+    })
+    await within(rows).findByText("Eli House")
+    fireEvent.click(
+      within(rows).getByRole("button", {
+        name: new RegExp(LIST.table.actions),
+      })
+    )
+    press(
+      await screen.findByRole("menuitem", {
+        name: SALE_LOCATION.rowAction.edit,
+      })
+    )
+    await dialog()
+  }
+
+  test("« Modifier » ouvre la fenêtre avec le statut, les clés et la facture de la ligne", async () => {
+    await openEditModal()
+
+    expect(
+      await screen.findByRole("heading", { name: T.editTitle })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("textbox", { name: /Numéro de la clé/ })
+    ).toHaveValue("5049")
+    expect(
+      screen.getByRole("textbox", { name: T.invoiceNumber.label })
+    ).toHaveValue("")
+    // Ce qui est figé s'affiche en lecture seule.
+    expect(screen.getByText("Mitch Crown · Location LS")).toBeInTheDocument()
+  })
+
+  test("« Enregistrer » est grisé tant que rien ne change, puis n'envoie que les champs modifiés", async () => {
+    await openEditModal()
+    const submit = await screen.findByRole("button", {
+      name: SALE_LOCATION.button.submitUpdate,
+    })
+    expect(submit).toBeDisabled()
+
+    fireEvent.change(
+      screen.getByRole("textbox", { name: T.invoiceNumber.label }),
+      {
+        target: { value: "F-2026-0142" },
+      }
+    )
+    await waitFor(() => expect(submit).toBeEnabled())
+    fireEvent.click(submit)
+
+    await waitFor(() =>
+      expect(update).toHaveBeenCalledWith("s1", {
+        invoiceNumber: "F-2026-0142",
+      })
+    )
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith({
+        title: SALE_LOCATION.success.update,
+      })
+    )
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    )
+  })
+
+  test("changer le statut l'envoie seul", async () => {
+    await openEditModal()
+    await screen.findByRole("heading", { name: T.editTitle })
+
+    await select(T.status.label, SALE_LOCATION.status.terminated)
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: SALE_LOCATION.button.submitUpdate,
+      })
+    )
+
+    await waitFor(() =>
+      expect(update).toHaveBeenCalledWith("s1", { status: "terminated" })
+    )
+  })
+
+  test("sans le droit de modification, la ligne n'a pas d'action « Modifier »", async () => {
+    renderPage({ ...ALL, canUpdate: false })
+    const rows = await screen.findByRole("table", {
+      name: SALE_LOCATION.table.label,
+    })
+    await within(rows).findByText("Eli House")
+    fireEvent.click(
+      within(rows).getByRole("button", {
+        name: new RegExp(LIST.table.actions),
+      })
+    )
+
+    expect(
+      await screen.findByRole("menuitem", {
+        name: SALE_LOCATION.rowAction.delete,
+      })
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole("menuitem", { name: SALE_LOCATION.rowAction.edit })
+    ).not.toBeInTheDocument()
+  })
+})

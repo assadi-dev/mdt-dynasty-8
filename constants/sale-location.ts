@@ -44,10 +44,14 @@ export const SALE_LOCATION = {
     apply: "Appliquer",
   },
   success: {
+    create: "Location ou vente enregistrée.",
+    update: "Location ou vente modifiée.",
     delete: "Location ou vente supprimée.",
     deleteMany: "Locations et ventes supprimées.",
   },
   error: {
+    create: "Impossible d'enregistrer la location ou la vente.",
+    update: "Impossible de modifier la location ou la vente.",
     delete: "Impossible de supprimer la location ou la vente.",
     deleteMany: "Impossible de supprimer les locations et ventes.",
   },
@@ -68,13 +72,127 @@ export const SALE_LOCATION = {
     others: "autres",
   },
   button: {
+    create: "Ajouter",
+    previous: "Précédent",
+    next: "Suivant",
+    submitCreate: "Enregistrer",
+    submitUpdate: "Enregistrer",
+    saving: "Enregistrement…",
     delete: "Supprimer",
     deleting: "Suppression…",
     deleteMany: "Supprimer",
   },
   // Le menu « ⋮ » d'une ligne, dans l'ordre d'affichage (la suppression en dernier).
   rowAction: {
+    edit: "Modifier",
     delete: "Supprimer",
+  },
+  // La fenêtre d'ajout en trois étapes (maquette `DKaWZ`, `bZR8z`, `IJQ5o`) et celle de modification.
+  form: {
+    createTitle: "Nouvelle location / vente",
+    editTitle: "Modifier la location / vente",
+    editDescription:
+      "Statut, clés et facture. Le client, le bien et le prix ne changent plus.",
+    // « Étape 1 sur 3 — Client, bien et taxes » : le sous-titre de la fenêtre.
+    stepOf: (step: number, count: number, name: string) =>
+      `Étape ${step} sur ${count} — ${name}`,
+    stepsLabel: "Étapes de la location ou vente",
+    steps: {
+      parties: "Client, bien et taxes",
+      transaction: "Transaction",
+      summary: "Récapitulatif",
+    },
+    required: "* Champ obligatoire",
+    summaryReminder: "La marge et les taxes sont figées à l'enregistrement.",
+    client: {
+      label: "Client",
+      placeholder: "Rechercher un client",
+      empty: "Aucun client trouvé.",
+      loadError: "Impossible de charger les clients.",
+      phone: "téléphone de la fiche client",
+      noPhone: "Pas de téléphone sur la fiche client",
+    },
+    property: {
+      label: "Bien immobilier",
+      placeholder: "Rechercher un bien disponible",
+      empty: "Aucun bien disponible trouvé.",
+      loadError: "Impossible de charger les biens.",
+      noCategory: "Sans catégorie",
+    },
+    taxes: {
+      label: "Taxes",
+      optional: "(facultatif)",
+      hint: "Cochez les taxes qui s'appliquent : elles s'ajoutent au prix après la marge.",
+      empty: "Aucune taxe n'est définie dans Charges.",
+      loadError: "Impossible de charger les taxes.",
+    },
+    transactionType: {
+      label: "Type de transaction",
+      placeholder: "Choisir un type de transaction",
+      hint: "Seuls les types que ce bien accepte sont proposés. Le type choisit le prix de départ (loyer ou prix de vente).",
+      noProperty: "Choisissez d'abord un bien (étape 1).",
+      none: "Ce bien n'accepte aucun des types de transaction définis dans Charges.",
+      loadError: "Impossible de charger les types de transaction.",
+    },
+    commercialMode: {
+      rental: "Location",
+      sale: "Vente",
+    },
+    basePrice: {
+      label: "Prix de base",
+      edit: "Modifier",
+      reset: "Reprendre le prix du bien",
+      inputLabel: "Prix de base négocié",
+      source: {
+        rental: "Loyer du bien",
+        sale: "Prix de vente du bien",
+        negotiated: "Prix négocié",
+      },
+      noType: "Choisissez un type de transaction pour afficher le prix.",
+      hint: "Repris du bien selon le type ; modifiable pour un prix négocié.",
+    },
+    status: { label: "Statut" },
+    invoiceNumber: {
+      label: "N° de facture",
+      placeholder: "Facultatif",
+    },
+    keyCount: {
+      label: "Nombre de clés",
+      decrease: "Retirer une clé",
+      increase: "Ajouter une clé",
+    },
+    keyNumber: {
+      label: "Numéro de la clé",
+      placeholder: "Ex. 21",
+    },
+    summary: {
+      partiesTitle: "Parties et transaction",
+      priceTitle: "Prix détaillé",
+      client: "Client",
+      property: "Bien",
+      seller: "Vendeur",
+      sellerYou: "Vous",
+      keys: "Clés",
+      keysValue: (count: number, number: string) =>
+        `${count} ${count > 1 ? "clés" : "clé"} · n° ${number}`,
+      status: "Statut",
+      invoice: "Facture",
+      noInvoice: "Aucune",
+      basePrice: "Prix du bien",
+      // Ce que le prix du bien est, avant le nom du bien : « Loyer · Eli House ».
+      baseSource: {
+        rental: "Loyer",
+        sale: "Prix de vente",
+        negotiated: "Prix négocié",
+      },
+      margin: "Marge",
+      subtotal: "Sous-total",
+      // Sur quoi une taxe se calcule : le sous-total quand il est affiché, sinon le prix du bien.
+      taxOfSubtotal: "du sous-total",
+      taxOfBase: "du prix du bien",
+      total: "Total",
+      formula: "Calcul",
+    },
   },
   empty: {
     title: "Aucune location ni vente",

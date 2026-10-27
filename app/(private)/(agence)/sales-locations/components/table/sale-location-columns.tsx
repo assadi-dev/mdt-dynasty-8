@@ -7,6 +7,7 @@ import { toFullName } from "@/lib/full-name"
 import type { SaleLocationRowActions } from "../../hooks/use-sale-location-row-actions"
 import type { SaleLocationAbilities } from "../../types/sale-location"
 import { DeleteSaleLocationAction } from "./delete-sale-location-action"
+import { EditSaleLocationAction } from "./edit-sale-location-action"
 import {
   ClientCell,
   DateCell,
@@ -28,8 +29,8 @@ const T = SALE_LOCATION.column
 // par total, « Date » par date de création. « N° facture » n'a pas de flèche de tri dans la maquette. « Bien »
 // est verrouillée (jamais masquée).
 //
-// Puis la colonne d'actions : « Supprimer » (« Modifier » viendra avec sa fenêtre) ; sans le droit de
-// suppression, la colonne n'existe pas. Les colonnes se construisent une fois par jeu de droits (`useMemo`) :
+// Puis la colonne d'actions : « Modifier » (statut, clés, facture) puis « Supprimer », toujours la dernière ;
+// une action refusée est omise, et sans aucune des deux, la colonne n'existe pas. Les colonnes se construisent une fois par jeu de droits (`useMemo`) :
 // une référence stable à TanStack Table.
 export function createSaleLocationColumns({
   abilities,
@@ -85,7 +86,7 @@ export function createSaleLocationColumns({
       cell: ({ row }) => <StatusBadge status={row.original.status} />,
     }),
   ])
-  if (!abilities.canDelete) return columns
+  if (!abilities.canUpdate && !abilities.canDelete) return columns
 
   return [
     ...columns,
@@ -93,11 +94,20 @@ export function createSaleLocationColumns({
       getLabel: (saleLocation) =>
         `${saleLocation.property.name} — ${toFullName(saleLocation.client)}`,
       getActions: (saleLocation) => [
-        <DeleteSaleLocationAction
-          key="delete"
-          saleLocation={saleLocation}
-          onRequest={actions.remove}
-        />,
+        abilities.canUpdate && (
+          <EditSaleLocationAction
+            key="edit"
+            saleLocation={saleLocation}
+            onRequest={actions.edit}
+          />
+        ),
+        abilities.canDelete && (
+          <DeleteSaleLocationAction
+            key="delete"
+            saleLocation={saleLocation}
+            onRequest={actions.remove}
+          />
+        ),
       ],
     }),
   ]

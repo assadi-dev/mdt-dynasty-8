@@ -1,0 +1,71 @@
+# Fenêtres « Ajouter » et « Modifier » une location / vente
+
+Ajout en trois étapes et modification en place, branchés sur l'API réelle (27/10/2026) · `app/(private)/(agence)/sales-locations/`
+
+Maquette de l'ajout : `maquette/decisions/bo-locations-ventes.md` (frames `DKaWZ` étape 1, `bZR8z` étape 2, `IJQ5o` récapitulatif, `MZ9EF` statut ouvert).
+API : `decisions/sale-locations.md`. Liste : `decisions/liste-des-locations-ventes.md`.
+
+## Décision
+
+**« Ajouter »** (le seul bouton or plein de la page, avec `sale-location:create`) ouvre une fenêtre de 640 px (`useCreateSaleLocationModal`,
+`SaleLocationFormModal`) : médaillon or (clé), « Nouvelle location / vente » et, dessous, « Étape N sur 3 — <nom> ». Un seul schéma pour tout le
+formulaire : `createSaleLocationSchema`, celui de l'API ; « Suivant » ne valide que les champs de l'étape (`SALE_LOCATION_STEPS`), la touche Entrée
+fait comme le bouton. La fenêtre se ferme à la réussite seulement ; un refus du serveur garde la saisie et affiche le toast d'erreur.
+
+1. **Client, bien et taxes** — le client et le bien sont deux listes avec **recherche côté serveur** (`RemoteComboboxField`, `filter={null}` de Base
+   UI, saisie temporisée 300 ms, 20 résultats) : une agence a trop de clients et de biens pour les charger d'un coup. Le client choisi montre son
+   téléphone dessous (« 555-5959 · téléphone de la fiche client »). Seuls les biens **disponibles** sont proposés (`isAvailable: true`), car le
+   serveur refuse les autres. Les taxes sont une liste de cases, **aucune cochée** ; une taxe s'ajoute au prix après la marge.
+2. **Transaction** — le **type** n'offre que ceux que le bien accepte (`offersCommercialMode` : un bien en « Location et vente » accepte les deux) et
+   donne le prix de départ (`basePriceFor` : loyer ou prix de vente). Le **prix de base** s'affiche (« 60 $ », pastille « Loyer du bien »)
+   avec « Modifier » pour un prix négocié (pastille « Prix négocié ») et « Reprendre le prix du bien ». Puis statut (cinq pastilles) et n° de facture
+   côte à côte, nombre de clés (− / +, de 1 à 99) et numéro de la clé.
+3. **Récapitulatif** — « Parties et transaction » en six cases (le vendeur est « Vous » : le serveur prend l'employé connecté) et « Prix détaillé »
+   (`SaleLocationPriceBreakdown`) : prix du bien, marge (montant en vert), sous-total, une ligne par taxe cochée (en or), total en 22/700 et la
+   formule en monospace. **Une ligne sans valeur ne s'affiche pas** : pas de ligne de marge à 0 %, et le sous-total n'apparaît que s'il y a une marge
+   **et** une taxe (sinon il répète le prix ou le total). C'est un **aperçu** (`priceBreakdown`) : le serveur recalcule tout.
+
+**Enchaînement des choix** (`useSaleLocationForm`) : changer de bien garde le type s'il convient encore (le prix est repris du nouveau bien), sinon le
+vide ; changer de type reprend le prix du bien. Le client et le bien choisis sont gardés **en entier** à côté du formulaire (qui ne tient que des ids) :
+l'étape 2 en tire types et prix, le récapitulatif les affiche.
+
+**« Modifier »** (menu « ⋮ », avec `sale-location:update`, avant « Supprimer ») ouvre une fenêtre de 560 px sans étapes : le bien, le client, le type et
+le total en lecture seule, puis les quatre champs que l'API laisse changer — **statut, n° de facture, nombre de clés, numéro de la clé** — qui sont les
+mêmes composants que l'étape 2 (`SaleLocationDetailsFields`). Le client, le bien, le type, le prix, la marge et les taxes sont **figés** à
+l'enregistrement (un prix faux se corrige en supprimant la transaction et en la refaisant). « Enregistrer » est grisé tant que rien ne change et
+**seuls les champs touchés partent** (un collègue qui a changé un autre champ n'est pas écrasé).
+
+## Écarts avec la maquette
+
+- **La fenêtre de modification n'est pas dessinée** : elle est déduite de l'étape 2 (mêmes champs) et du pied des autres fenêtres. À dessiner puis
+  comparer.
+- **Pencil n'était pas connecté** pendant ce travail : les trois frames de l'ajout n'ont pas été relues, tout vient de la fiche
+  `maquette/decisions/bo-locations-ventes.md`. Les largeurs, rayons et pastilles sont à comparer aux frames.
+- **Montants en « 60 $ »** dans la fenêtre (comme la maquette), alors que le tableau écrit « $60 » (sa propre maquette).
+- **Hauteur** : la maquette note 579 à 611 px selon l'étape ; `StepTransition` **anime** la hauteur au lieu de la fixer, la fenêtre ne saute pas.
+- **Version mobile non dessinée** : sous `sm`, la fenêtre se pose en bas de l'écran (feuille, `MOBILE_SHEET_CLASS`, comme Charges) et les étapes
+  sont des pastilles seules.
+- Le rappel centré du pied est « * Champ obligatoire » aux étapes 1 et 2, « La marge et les taxes sont figées à l'enregistrement. » à la dernière.
+
+## Où dans le code
+
+- Fenêtres : `components/modal/{sale-location-form-modal,edit-sale-location-modal}.tsx`, ouvertes par `hooks/use-create-sale-location-modal.tsx` et
+  `hooks/use-sale-location-row-actions.tsx`.
+- Formulaires : `components/form/` (`sale-location-form`, `sale-location-edit-form`, `steps/`, champs `client-field`, `property-field`,
+  `remote-combobox-field`, `tax-checklist`, `base-price-field`, `key-count-field`, `rich-select-field`, `sale-location-price-breakdown`).
+- Hooks : `use-sale-location-form` (état des trois étapes), `use-sale-location-edit-form`, `use-sale-location-form-options` (types, taxes,
+  catégories), `use-sale-location-mutation` (`create`, `update`, `remove`, `removeMany`).
+- **`hooks/use-form-steps.ts`** (racine) : le hook d'étapes de l'éditeur de bien, rendu générique (`count`) ; `usePropertySteps` l'appelle.
+- Textes : `constants/sale-location.ts` (`SALE_LOCATION.form`). Tests : `tests/sale-location-form.test.tsx` (19).
+
+## Points ouverts
+
+- **Droits des rôles seedés** : créer une transaction demande `sale-location:create` **et** de pouvoir lire `client:read`, `property:read`,
+  `transaction-type:read`, `tax:read` et `property-category:read` (les listes de la fenêtre). L'Employé et le Manageur seedés n'ont que `client:read` et
+  `property:read` : ils ne pourraient ni créer ni charger les types, taxes et catégories. À trancher : leur accorder ces droits, ou lire ces listes
+  depuis le service de la feature.
+- **Rien n'a été vérifié dans un navigateur** (l'extension n'était pas connectée) : seulement les tests (jsdom) et le typecheck. À regarder en vrai :
+  listes déroulantes avec recherche, glissement entre étapes, feuille mobile.
+- Un client **décédé** (`isDead`) reste proposé : aucune règle n'a été décidée.
+- `CommercialModeBadge` et les tons de sens viennent de la page Charges (import entre pages) : à promouvoir dans `components/shared/` si une troisième
+  page s'en sert.

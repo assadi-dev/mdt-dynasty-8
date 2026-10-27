@@ -1,9 +1,9 @@
 # Liste des locations et ventes (`/sales-locations`)
 
-Tableau, recherche, filtres et suppression en place, branchés sur l'API réelle (26/10/2026) ; « Ajouter » et « Modifier » à faire · `app/(private)/(agence)/sales-locations/`
+Tableau, recherche, filtres, suppression, « Ajouter » et « Modifier » en place, branchés sur l'API réelle (26–27/10/2026) · `app/(private)/(agence)/sales-locations/`
 
 Maquette : `maquette/decisions/bo-locations-ventes.md` (frames `QJktN` tableau, `vYimd` sélection + colonnes, `L5HWkI` filtres).
-API : `decisions/sale-locations.md`.
+API : `decisions/sale-locations.md`. Fenêtres d'ajout et de modification : `decisions/formulaire-locations-ventes.md`.
 
 ## Décision
 
@@ -26,6 +26,8 @@ description (« Locations et ventes de biens aux clients »).
   listes : **Catégorie** (celle du **bien**, `categoryId`), **Type** (le type de transaction, `transactionTypeId`) et **Statut** (`status`). Leurs choix
   viennent de l'API (`useSaleLocationOptions` : `property-categories` et `transaction-types`, donc `property-category:read` et
   `transaction-type:read`) ; le filtre `categoryId` a été ajouté à la liste de `sale-locations/` pour cela.
+- **Menu « ⋮ »** : « Modifier » (`sale-location:update`) puis « Supprimer » (`sale-location:delete`), la suppression toujours en dernier ; sans l'un
+  ni l'autre, la colonne n'existe pas.
 - **Suppression** : le menu « ⋮ » d'une ligne et la barre d'actions groupées de la sélection ouvrent **la même fenêtre de confirmation**
   (`DeleteSaleLocationsModal`, « Eli House — Mitch Crown ») ; une transaction passe par `DELETE /sale-location/[id]`, plusieurs par
   `DELETE /sale-locations`. Cases, menu et barre n'existent qu'avec `sale-location:delete`.
@@ -40,8 +42,8 @@ description (« Locations et ventes de biens aux clients »).
   porte le nombre, comme sur la page Biens.
 - **Le menu « Colonnes » liste les huit colonnes affichées**, pas les onze champs d'origine : Bien + catégorie, Prix + type, Client + téléphone et
   Date + heure sont fusionnées en une cellule, donc masquées ensemble.
-- **Pas de « Modifier »** dans le menu « ⋮ » ni de ligne cliquable : la fenêtre de modification n'est pas dessinée. **Pas de bouton « Ajouter »** : il
-  vient avec le formulaire en trois étapes (le seul bouton or de la page).
+- **« Modifier » et « Ajouter » sont faits** (`decisions/formulaire-locations-ventes.md`) ; la fenêtre de modification n'est pas dessinée. **Pas de ligne
+  cliquable** : la modification passe par le menu « ⋮ ».
 
 ## Où dans le code
 

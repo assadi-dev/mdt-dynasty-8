@@ -72,6 +72,6 @@ flou 6) ; fenêtre de **640 px** (styles de la modale des marges `o9VV7` : `$bo-
   x = 15640) : chaque option est sa pastille, l'option choisie a un fond et une coche or, le champ ouvert a un contour or.
 - **Données de la maquette (fictives)** : client, bien, clé et prix repris des lignes de `QJktN` ; « Location LS » à + 10 % et les
   trois taxes (luxe 10 %, vente 7 %, foncière 3 %) sont les valeurs d'illustration de `bo-comptabilite.md`.
-- Points ouverts : schéma de la table des transactions et de ses lignes de
-  marge / taxes ; **hauteur de la fenêtre** différente d'une étape à l'autre (579 à 611 px) — fixer une hauteur commune dans le code
+- **Implémentée le 27/10/2026** (`decisions/formulaire-locations-ventes.md`) ; la fenêtre de **modification** n'est pas dessinée (déduite de l'étape 2).
+- Points ouverts : ~~schéma de la table des transactions~~ (fait : `sale_locations`) ; **hauteur de la fenêtre** différente d'une étape à l'autre (579 à 611 px) — fixer une hauteur commune dans le code
   pour qu'elle ne saute pas ; **version mobile** (feuille du bas) non dessinée ; liste du bien sans résultat (aucun type compatible).

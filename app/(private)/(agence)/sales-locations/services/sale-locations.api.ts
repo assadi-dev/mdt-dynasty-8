@@ -2,7 +2,10 @@ import { readHttpError } from "@/core/http/http-errors"
 import {
   DeleteManySaleLocationsResultSchema,
   SaleLocationCollectionSchema,
+  SaleLocationSchema,
+  type CreateSaleLocationDto,
   type ListSaleLocationsDto,
+  type UpdateSaleLocationDto,
 } from "@/features/sale-locations/dto/schema"
 import { toQueryString } from "@/lib/query-string"
 
@@ -25,6 +28,32 @@ export const fetchSaleLocationCollectionApi = async (
   )
   if (!response.ok) throw await readHttpError(response)
   return SaleLocationCollectionSchema.parse(await response.json())
+}
+
+// Enregistre une location ou vente. L'API recalcule le prix (marge, taxes, total) : le corps ne porte que les
+// choix de l'employé. Elle répond 201 avec la transaction enregistrée.
+export const createSaleLocationApi = async (dto: CreateSaleLocationDto) => {
+  const response = await fetch(ITEM_URL, {
+    method: "POST",
+    headers: JSON_HEADERS,
+    body: JSON.stringify(dto),
+  })
+  if (!response.ok) throw await readHttpError(response)
+  return SaleLocationSchema.parse(await response.json())
+}
+
+// Modifie le statut, les clés ou la facture d'une location ou vente : seuls les champs envoyés changent.
+export const updateSaleLocationApi = async (
+  id: string,
+  dto: UpdateSaleLocationDto
+) => {
+  const response = await fetch(`${ITEM_URL}/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: JSON_HEADERS,
+    body: JSON.stringify(dto),
+  })
+  if (!response.ok) throw await readHttpError(response)
+  return SaleLocationSchema.parse(await response.json())
 }
 
 // Supprime une location ou vente. L'API répond sans corps (204) ou lève : 404 si elle n'existe plus.

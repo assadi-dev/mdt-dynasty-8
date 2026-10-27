@@ -10,15 +10,15 @@ import type { ListTransactionTypesDto } from "@/features/transaction-types/dto/s
 
 import { toOptions } from "../services/sale-locations.utils"
 
-// Les deux listes de choix du panneau « Filtres », de A à Z. Une seule page : une liste de choix n'est
+// Les deux listes de choix du panneau « Filtres » (et du formulaire, qui partage leurs requêtes), de A à Z. Une seule page : une liste de choix n'est
 // pas paginée, et l'agence n'a que quelques dizaines de catégories et six types de transaction.
-const CATEGORIES_QUERY = {
+export const CATEGORIES_QUERY = {
   orderBy: "name",
   orderDirection: "asc",
   pageSize: MAX_PAGE_SIZE,
 } satisfies ListPropertyCategoriesDto
 // Les types dans l'ordre de la V1 (celui de création) : « Location LS » avant « Ventes LS ».
-const TYPES_QUERY = {
+export const TYPES_QUERY = {
   orderBy: "createdAt",
   orderDirection: "asc",
   pageSize: MAX_PAGE_SIZE,

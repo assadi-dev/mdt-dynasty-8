@@ -1,14 +1,17 @@
 "use client"
 
+import { PlusIcon } from "lucide-react"
 import { useMemo } from "react"
 
 import { DataTable } from "@/components/shared/DataTable/data-table"
 import { Reveal, RevealItem } from "@/components/shared/Motion/reveal"
 import { SelectionActionBar } from "@/components/shared/selection-action-bar/selection-action-bar"
+import { Button } from "@/components/ui/button"
 import { SALE_LOCATION } from "@/constants/sale-location"
 import type { SaleLocation } from "@/features/sale-locations/dto/schema"
 import { toFullName } from "@/lib/full-name"
 
+import { useCreateSaleLocationModal } from "../hooks/use-create-sale-location-modal"
 import { useSaleLocationOptions } from "../hooks/use-sale-location-options"
 import { useSaleLocationRowActions } from "../hooks/use-sale-location-row-actions"
 import { useSaleLocationsSelectionActions } from "../hooks/use-sale-locations-selection-actions"
@@ -28,8 +31,8 @@ const getRowLabel = (saleLocation: SaleLocation) =>
 // `GET /api/v1/sale-locations`. Recherche, filtres, tri, page et colonnes affichées passent par
 // `useSaleLocationsTable`. La barre d'outils, de gauche à droite : la recherche (bien, client, n° de clé…),
 // « Filtres » (catégorie, type, statut) et « Colonnes ». Cocher des lignes ouvre la barre d'actions groupées
-// (« Supprimer », avec le droit de suppression). « Ajouter » (le seul bouton or plein) viendra avec le
-// formulaire en trois étapes.
+// (« Supprimer », avec le droit de suppression). « Ajouter » (le seul bouton or plein, avec le droit de
+// création) ouvre la fenêtre en trois étapes.
 export function SaleLocationsPageClient({
   abilities,
 }: {
@@ -38,6 +41,7 @@ export function SaleLocationsPageClient({
   const list = useSaleLocationsTable()
   const options = useSaleLocationOptions()
   const rowActions = useSaleLocationRowActions()
+  const openCreate = useCreateSaleLocationModal()
   const actions = useSaleLocationsSelectionActions({
     onDeleted: list.clearSelection,
   })
@@ -73,6 +77,18 @@ export function SaleLocationsPageClient({
               className: "sm:w-[400px]",
             }}
             selectable={abilities.canDelete}
+            toolbar={
+              abilities.canCreate ? (
+                <Button
+                  type="button"
+                  onClick={openCreate}
+                  className="h-[38px] gap-2 rounded-[10px] px-4 text-[13.5px] font-semibold max-sm:col-span-2 max-sm:w-full"
+                >
+                  <PlusIcon className="size-4" />
+                  {SALE_LOCATION.button.create}
+                </Button>
+              ) : null
+            }
             getRowLabel={getRowLabel}
             rowClassName="h-[68px]"
             filters={
