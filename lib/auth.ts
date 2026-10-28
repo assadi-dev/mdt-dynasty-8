@@ -55,6 +55,15 @@ export const auth = betterAuth({
 
   advanced: {
     cookiePrefix: AUTH_COOKIE_PREFIX,
+    cookies: {
+      session_token: {
+        attributes: {
+          sameSite: "None",
+          httpOnly: true,
+          secure: true,
+        },
+      },
+    },
   },
 
   databaseHooks: {
