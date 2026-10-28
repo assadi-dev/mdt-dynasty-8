@@ -9,13 +9,21 @@ import type {
 // ForbiddenError), puis valide l'entrée (ValidationError). Les photos d'un bien se gèrent avec les
 // droits du bien : `property:read` pour les lire, `property:update` pour les changer.
 export type PropertyPhotosServices = {
-  // `property:read`. Les photos actives, dans l'ordre, chacune avec son adresse signée (`url`, valable
-  // `PROPERTY_PHOTO_URL_EXPIRES`). Lève NotFound si le bien n'existe pas.
+  // `property:read`. Les photos actives, dans l'ordre, chacune avec son adresse (`url` : `/api/v1/media?key=`).
+  // Lève NotFound si le bien n'existe pas.
   list(propertyId: string): Promise<PropertyPhoto[]>
   // `property:read`. Les photos actives de plusieurs biens, par id de bien (un bien sans photo a une
-  // liste vide). Les biens inconnus n'y figurent pas. Sans `url` : une page de biens n'a pas à signer toutes
-  // leurs photos.
+  // liste vide). Les biens inconnus n'y figurent pas. Chaque photo porte son `url` : l'adresse est une simple
+  // chaîne, une page de biens n'a aucun appel au stockage à faire.
   listMany(propertyIds: string[]): Promise<Record<string, PropertyPhoto[]>>
+  // `property:read`. L'adresse de la couverture (la photo de rang 1) de plusieurs biens, par id de bien (une
+  // seule requête, adresses calculées sans appel au stockage). Un bien sans photo n'y figure pas. Pour une liste
+  // de choix qui montre une vignette par bien.
+  coverUrls(propertyIds: string[]): Promise<Record<string, string>>
+  // **Public** : ni session ni permission, comme `AccountsServices.hasAdminAccount`. Ce média est-il une photo
+  // active d'un bien en ligne, donc affichée par le catalogue public ? `MediasServices.getFileByKey` s'en sert
+  // pour servir ce fichier sans compte. Ne rend qu'un booléen (rien du bien) ; un identifiant vide est faux.
+  isPublic(mediaId: string): Promise<boolean>
   // `property:update`. Ajoute des photos à la suite et renvoie la liste. Lève NotFound (bien),
   // BadRequest (média inconnu, trop de photos) ou Conflict (média déjà parmi les photos).
   attach(

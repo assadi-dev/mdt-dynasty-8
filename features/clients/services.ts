@@ -2,7 +2,7 @@ import type { z } from "zod"
 
 import { NotFound } from "@/core/http/http-errors"
 import { toPaginated } from "@/core/params"
-import type { ClientsSqlInfer } from "@/db/schemas"
+import type { ClientsWithCountsSqlInfer } from "@/db/schemas"
 import { AccountsServicesImpl } from "@/features/accounts/services"
 import { ValidationError } from "@/lib/errors"
 
@@ -20,7 +20,7 @@ function unwrap<T>(result: z.ZodSafeParseResult<T>) {
   return result.data
 }
 
-function clientFactory(row: ClientsSqlInfer): Client {
+function clientFactory(row: ClientsWithCountsSqlInfer): Client {
   return {
     id: row.id,
     firstName: row.firstName,
@@ -28,15 +28,11 @@ function clientFactory(row: ClientsSqlInfer): Client {
     phone: row.phone ?? "",
     gender: row.gender,
     isDead: row.isDead,
-    // PROVISOIRE : ces deux compteurs ne viennent encore d'aucune table, donc 0, pour que la carte
-    // affiche « 0 contrat • 0 document » comme la maquette (`ntHuv`). Ce 0 veut dire « pas encore
-    // compté », pas « aucun ». À remplacer par les vrais totaux quand les features existent :
-    //  - `contractCount` : les contrats du client, depuis `sale-locations` ;
-    //  - `documentCount` : les fichiers du client, depuis `storage/`.
-    // Passer par leurs services (`SaleLocationsServicesImpl`…), jamais par leurs repositories ; pour une
-    // page de clients, en un seul comptage groupé par client plutôt qu'une requête par carte.
-    contractCount: 0,
-    documentCount: 0,
+    // Les compteurs viennent de la vue `clients_with_counts` : les locations et ventes du client (`sale_locations`,
+    // sans les supprimées), et PROVISOIRE pour les documents : 0 pour tous, aucune table ne les rattache encore
+    // à un client (cf. `database/drizzle/schemas/clients-with-counts.ts`).
+    contractCount: row.contractCount,
+    documentCount: row.documentCount,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   }
@@ -68,14 +64,17 @@ function manyResultFactory(
   }
 }
 
+// Relit le client avec ses compteurs : la ligne qu'un repository d'écriture rend n'a que les colonnes de la table.
+async function loadClient(id: string) {
+  const row = await ClientsReadRepositoriesImpl.findById(id)
+  if (!row) throw new NotFound(CLIENT_NOT_FOUND)
+  return clientFactory(row)
+}
+
 export const ClientsServicesImpl: ClientsServices = {
   async getById(id) {
     await AccountsServicesImpl.requirePermission("client:read")
-    const row = await ClientsReadRepositoriesImpl.findById(
-      unwrap(clientsValidator.validateId(id))
-    )
-    if (!row) throw new NotFound(CLIENT_NOT_FOUND)
-    return clientFactory(row)
+    return loadClient(unwrap(clientsValidator.validateId(id)))
   },
 
   async collections(query = {}) {
@@ -92,7 +91,7 @@ export const ClientsServicesImpl: ClientsServices = {
       ...data,
       phone: data.phone || null,
     })
-    return clientFactory(row)
+    return loadClient(row.id)
   },
 
   async update(id, dto) {
@@ -104,7 +103,7 @@ export const ClientsServicesImpl: ClientsServices = {
       updateFactory(data)
     )
     if (!row) throw new NotFound(CLIENT_NOT_FOUND)
-    return clientFactory(row)
+    return loadClient(row.id)
   },
 
   async delete(id) {

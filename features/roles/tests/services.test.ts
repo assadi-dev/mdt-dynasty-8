@@ -4,7 +4,12 @@ import { beforeEach, describe, expect, test, vi } from "vitest"
 import { DEFAULT_ROLES } from "@/core/roles"
 import type { RolesSqlInfer } from "@/db/schemas"
 
-import { PERMISSION_KEYS } from "../entities/permissions"
+import {
+  actionsIn,
+  ALL_PERMISSIONS,
+  PERMISSION_KEYS,
+  type Permission,
+} from "../entities/permissions"
 import { RolesReadRepositoriesImpl } from "../repositories/read"
 import { RolesWriteRepositoriesImpl } from "../repositories/write"
 import { RolesServicesImpl } from "../services"
@@ -239,8 +244,30 @@ describe("seedDefaults", () => {
     expect(adminCall[0]).toMatchObject(DEFAULT_ROLES.admin)
     expect(adminCall[1]).toEqual([])
     expect(patronCall[0]).toMatchObject(DEFAULT_ROLES.patron)
+    // Le Patron a le contrôle total de chaque ressource (`resource:*`), celles de « Locations - Ventes » comprises.
+    expect(patronCall[1]).toEqual(
+      expect.arrayContaining([
+        "account:*",
+        "property:*",
+        "tax:*",
+        "transaction-type:*",
+        "sale-location:*",
+        "available-properties:*",
+      ])
+    )
+    // Sans ligne par action quand un contrôle total la couvre.
+    expect(patronCall[1]).not.toContain("account:create")
+    expect(patronCall[1]).not.toContain("sale-location:create")
+    // `role:*` emporterait `role:delete`, réservé au système : le Patron n'a que les autres actions de `role`.
+    expect(patronCall[1]).not.toContain("role:*")
     expect(patronCall[1]).not.toContain("role:delete")
-    expect(patronCall[1]).toContain("account:create")
+    expect(patronCall[1]).toEqual(
+      expect.arrayContaining(["role:read", "role:create", "role:update"])
+    )
+    // Au bout du compte, toutes les actions du catalogue sauf `role:delete`.
+    expect(actionsIn(patronCall[1] as Permission[])).toEqual(
+      ALL_PERMISSIONS.filter((action) => action !== "role:delete")
+    )
     expect(managerCall[0]).toMatchObject(DEFAULT_ROLES.manager)
     expect(employeeCall[0]).toMatchObject(DEFAULT_ROLES.employee)
     expect(employeeCall[1]).toEqual([

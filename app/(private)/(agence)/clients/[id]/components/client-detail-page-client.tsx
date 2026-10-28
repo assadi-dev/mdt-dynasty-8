@@ -31,10 +31,14 @@ export function ClientDetailPageClient({
   id,
   canUpdate,
   canDelete,
+  canReadContracts,
+  canReadPropertyTypes,
 }: {
   id: string
   canUpdate: boolean
   canDelete: boolean
+  canReadContracts: boolean
+  canReadPropertyTypes: boolean
 }) {
   const router = useRouter()
   const modal = useModalController()
@@ -45,7 +49,10 @@ export function ClientDetailPageClient({
     error,
     refetch,
   } = useFetchClient(id)
-  const list = useClientContractsList(id)
+  const list = useClientContractsList(id, {
+    canReadContracts,
+    canReadPropertyTypes,
+  })
   // Le client vient d'être supprimé : la page attend le changement de route sans recharger une
   // fiche qui n'existe plus (ce serait un « introuvable » qui clignote).
   const [isRemoved, setRemoved] = useState(false)

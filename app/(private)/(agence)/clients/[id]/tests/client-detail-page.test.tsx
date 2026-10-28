@@ -34,10 +34,18 @@ import { ModalProvider } from "@/components/shared/Modals/modal-provider"
 import { APP_PAGES } from "@/core/page-and-routes"
 import { toast } from "@/lib/toaster"
 
+import {
+  mockTypeId,
+  PropertyOptionsMock,
+} from "../../../properties/mocks/property-options.mock"
 import { ClientsMock } from "../../mocks/clients.mock"
 import { ClientDetailPageClient } from "../components/client-detail-page-client"
+import { ClientContractsMock } from "../mocks/client-contracts.mock"
 
 const DRAKE = "mock-client-001"
+// Les types de bien du mock des options (`PropertyOptionsMock`), par leur rang.
+const PRESTIGE_SUD = mockTypeId(5)
+const BUREAU = mockTypeId(9)
 
 // Les fenêtres, les onglets, les menus et les cases de Base UI réagissent aux événements de pointeur complets.
 function click(element: HTMLElement) {
@@ -67,12 +75,16 @@ function ui({
   id = DRAKE,
   canUpdate = true,
   canDelete = true,
+  canReadContracts = true,
+  canReadPropertyTypes = true,
   searchParams = "",
   onUrlUpdate = () => {},
 }: {
   id?: string
   canUpdate?: boolean
   canDelete?: boolean
+  canReadContracts?: boolean
+  canReadPropertyTypes?: boolean
   searchParams?: string
   onUrlUpdate?: (queryString: string) => void
 } = {}) {
@@ -95,6 +107,8 @@ function ui({
             id={id}
             canUpdate={canUpdate}
             canDelete={canDelete}
+            canReadContracts={canReadContracts}
+            canReadPropertyTypes={canReadPropertyTypes}
           />
         </ModalProvider>
       </NuqsTestingAdapter>
@@ -217,10 +231,24 @@ describe("onglets et grille bento", () => {
     expect(
       within(first).getByText("Yetzin Solis • Location LS")
     ).toBeInTheDocument()
-    expect(within(first).getByText("40")).toBeInTheDocument()
+    // Le prix s'écrit avec la devise, le nombre de clés avec le numéro de la clé.
+    expect(within(first).getByText("$40")).toBeInTheDocument()
     expect(within(first).getByText("19-09-2026 à 02:18")).toBeInTheDocument()
     expect(
-      within(first).getByText(/^Clé \d{4} · Facture —$/)
+      within(first).getByText(/^1 clé · n° \d{4} · Facture —$/)
+    ).toBeInTheDocument()
+  })
+
+  test("le prix a sa devise et le nombre de clés s'accorde : « $85 », « 2 clés »", async () => {
+    renderDetail()
+    await screen.findByRole("heading", { level: 3, name: /Villa Solaire/ })
+
+    const second = screen
+      .getByRole("heading", { level: 3, name: /Villa Solaire/ })
+      .closest("li") as HTMLElement
+    expect(within(second).getByText("$85")).toBeInTheDocument()
+    expect(
+      within(second).getByText(/^2 clés · n° \d{4} · Facture INV-\d{4}$/)
     ).toBeInTheDocument()
   })
 
@@ -330,7 +358,7 @@ describe("onglets et grille bento", () => {
 
     const sales = await screen.findByRole("list", { name: "Ventes du client" })
     expect(within(sales).getAllByRole("listitem")).toHaveLength(1)
-    expect(within(sales).getByText(/• Vente$/)).toBeInTheDocument()
+    expect(within(sales).getByText(/• Ventes LS$/)).toBeInTheDocument()
     expect(lastQuery(onUrlUpdate)).toBe("?kind=sale")
     expect(kind).toHaveTextContent("Ventes")
   })
@@ -363,20 +391,136 @@ describe("onglets et grille bento", () => {
     expect(await screen.findByText("Aucune vente")).toBeInTheDocument()
   })
 
-  test("les prestiges : le contrat prestige est listé", async () => {
-    renderDetail({
-      id: await idOf("bernard"),
-      searchParams: "?kind=prestige",
-    })
+  test("le menu « Type de contrat » propose les locations, les ventes, puis les types de bien de la base", async () => {
+    renderDetail()
+    await screen.findByRole("list", { name: "Contrats du client" })
 
-    const list = await screen.findByRole("list", {
-      name: "Prestiges du client",
-    })
-    expect(within(list).getAllByRole("listitem")).toHaveLength(1)
-    expect(within(list).getByText(/• Prestige$/)).toBeInTheDocument()
+    click(screen.getByRole("combobox", { name: "Type de contrat" }))
+    const options = (await screen.findAllByRole("option")).map(
+      (option) => option.textContent
+    )
+
+    // Les types suivent leur ordre d'affichage (`position`), ceux du seed de la V1.
+    expect(options).toEqual([
+      "Tous les types",
+      "Locations",
+      "Ventes",
+      "Appartement",
+      "Garage",
+      "Décorations Proposées",
+      "Entrepot",
+      "Sous sol",
+      "Prestige Sud",
+      "Prestige Nord",
+      "Maisons Grapeseed",
+      "Maisons Ouvertes Sud",
+      "Bureau",
+    ])
   })
 
-  test("le statut filtre la liste (En cours, Terminé, Annulé) ; il est dans l'URL", async () => {
+  test("un type de bien filtre la liste ; son identifiant est dans l'URL", async () => {
+    const { onUrlUpdate } = renderDetail()
+    await screen.findByRole("list", { name: "Contrats du client" })
+
+    await choose(
+      screen.getByRole("combobox", { name: "Type de contrat" }),
+      "Prestige Sud"
+    )
+
+    const list = await screen.findByRole("list", {
+      name: "Contrats du client : Prestige Sud",
+    })
+    expect(within(list).getAllByRole("listitem")).toHaveLength(1)
+    expect(within(list).getByText("Prestige Sud")).toBeInTheDocument()
+    expect(contractTitles()).toEqual(["Villa Solaire - Suite Ouest"])
+    expect(lastQuery(onUrlUpdate)).toBe(`?kind=${PRESTIGE_SUD}`)
+    expect(
+      screen.getByRole("combobox", { name: "Type de contrat" })
+    ).toHaveTextContent("Prestige Sud")
+  })
+
+  test("le type de l'URL filtre dès l'ouverture, et « Tous les types » le retire", async () => {
+    const { onUrlUpdate } = renderDetail({
+      searchParams: `?kind=${PRESTIGE_SUD}`,
+    })
+    await screen.findByRole("list", {
+      name: "Contrats du client : Prestige Sud",
+    })
+    expect(contractTitles()).toEqual(["Villa Solaire - Suite Ouest"])
+
+    await choose(
+      screen.getByRole("combobox", { name: "Type de contrat" }),
+      "Tous les types"
+    )
+
+    await waitFor(() => expect(contractTitles()).toHaveLength(3))
+    expect(lastQuery(onUrlUpdate)).toBe("")
+  })
+
+  test("un type de bien sans contrat : l'état vide du type", async () => {
+    renderDetail({ searchParams: `?kind=${BUREAU}` })
+
+    expect(
+      await screen.findByText("Aucun contrat de ce type")
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText("Ce client n'a aucun contrat pour ce type de bien.")
+    ).toBeInTheDocument()
+  })
+
+  test("un type de bien inconnu dans l'URL ne montre jamais son identifiant", async () => {
+    renderDetail({ searchParams: "?kind=type-supprime-1234" })
+
+    expect(
+      await screen.findByText("Aucun contrat de ce type")
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("combobox", { name: "Type de contrat" })
+    ).toHaveTextContent("ce type de bien")
+    expect(screen.queryByText(/type-supprime-1234/)).not.toBeInTheDocument()
+  })
+
+  test("sans `property-type:read` : le menu ne propose que les locations et les ventes, et les types ne sont pas demandés", async () => {
+    const listTypes = vi.spyOn(PropertyOptionsMock, "listTypes")
+    renderDetail({ canReadPropertyTypes: false })
+    await screen.findByRole("list", { name: "Contrats du client" })
+
+    click(screen.getByRole("combobox", { name: "Type de contrat" }))
+    expect(
+      (await screen.findAllByRole("option")).map((option) => option.textContent)
+    ).toEqual(["Tous les types", "Locations", "Ventes"])
+    // Le mock des contrats lit lui-même les types pour nommer les biens : on ne regarde que la requête du menu
+    // (les types triés par position).
+    expect(listTypes).not.toHaveBeenCalledWith(
+      expect.objectContaining({ orderBy: "position" })
+    )
+  })
+
+  test("sans `sale-location:read` : « Contrats non accessibles », ni barre ni requête", async () => {
+    const listContracts = vi.spyOn(ClientContractsMock, "list")
+    const listTypes = vi.spyOn(PropertyOptionsMock, "listTypes")
+    renderDetail({ canReadContracts: false })
+
+    expect(
+      await screen.findByText("Contrats non accessibles")
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Contrats" })
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole("combobox", { name: "Type de contrat" })
+    ).not.toBeInTheDocument()
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument()
+    expect(screen.queryByText("Page 1 sur 1")).not.toBeInTheDocument()
+    // La fiche du client, elle, se charge : seul l'onglet est fermé.
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "Malick Drake" })
+    ).toBeInTheDocument()
+    expect(listContracts).not.toHaveBeenCalled()
+    expect(listTypes).not.toHaveBeenCalled()
+  })
+
+  test("le statut filtre la liste (les cinq statuts des locations et ventes) ; il est dans l'URL", async () => {
     const { onUrlUpdate } = renderDetail()
     await screen.findByRole("list", { name: "Contrats du client" })
     const status = screen.getByRole("combobox", { name: "Statut du contrat" })
@@ -385,18 +529,25 @@ describe("onglets et grille bento", () => {
     click(status)
     expect(
       (await screen.findAllByRole("option")).map((option) => option.textContent)
-    ).toEqual(["Tous les statuts", "En cours", "Terminé", "Annulé"])
-    click(screen.getByRole("option", { name: "Terminé" }))
+    ).toEqual([
+      "Tous les statuts",
+      "En cours",
+      "Résilié",
+      "Perquisition",
+      "Disparition",
+      "Décès",
+    ])
+    click(screen.getByRole("option", { name: "Résilié" }))
 
     await waitFor(() =>
       expect(contractTitles()).toEqual(["Villa Solaire - Suite Ouest"])
     )
-    expect(lastQuery(onUrlUpdate)).toBe("?status=done")
-    expect(status).toHaveTextContent("Terminé")
+    expect(lastQuery(onUrlUpdate)).toBe("?status=terminated")
+    expect(status).toHaveTextContent("Résilié")
   })
 
   test("un statut sans contrat : « Aucun résultat » ; « Effacer les filtres » rend tous les contrats", async () => {
-    const { onUrlUpdate } = renderDetail({ searchParams: "?status=cancelled" })
+    const { onUrlUpdate } = renderDetail({ searchParams: "?status=deceased" })
 
     expect(await screen.findByText("Aucun résultat")).toBeInTheDocument()
     click(screen.getByRole("button", { name: "Effacer les filtres" }))
@@ -405,12 +556,12 @@ describe("onglets et grille bento", () => {
     expect(lastQuery(onUrlUpdate)).toBe("")
   })
 
-  test("un contrat annulé : pastille « Annulé »", async () => {
-    renderDetail({ id: await idOf("makua"), searchParams: "?status=cancelled" })
+  test("un contrat « Décès » : pastille « Décès »", async () => {
+    renderDetail({ id: await idOf("makua"), searchParams: "?status=deceased" })
 
     const list = await screen.findByRole("list", { name: "Contrats du client" })
     expect(within(list).getAllByRole("listitem")).toHaveLength(1)
-    expect(within(list).getByText("Annulé")).toBeInTheDocument()
+    expect(within(list).getByText("Décès")).toBeInTheDocument()
   })
 
   test("un statut qui n'est pas dans le menu (`signed`) est ignoré dans l'URL", async () => {
@@ -464,7 +615,7 @@ describe("onglets et grille bento", () => {
   test("changer de vue repart d'une liste neuve : plus de filtre, de tri ni de recherche", async () => {
     const { onUrlUpdate } = renderDetail({
       searchParams:
-        "?kind=location&status=done&orderDirection=asc&search=villa",
+        "?kind=rental&status=terminated&orderDirection=asc&search=villa",
     })
     await screen.findByRole("heading", { level: 3, name: /Villa Solaire/ })
 
@@ -620,7 +771,13 @@ describe("titre de la topbar", () => {
               }}
               defaultOpen
             >
-              <ClientDetailPageClient id={DRAKE} canUpdate canDelete />
+              <ClientDetailPageClient
+                id={DRAKE}
+                canUpdate
+                canDelete
+                canReadContracts
+                canReadPropertyTypes
+              />
             </DashboardShell>
           </ModalProvider>
         </NuqsTestingAdapter>

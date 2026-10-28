@@ -2,9 +2,9 @@
 
 import { ListError } from "@/components/shared/ListStates/list-states"
 import { Skeleton } from "@/components/ui/skeleton"
+import type { SaleLocation } from "@/features/sale-locations/dto/schema"
 import { cn } from "@/lib/utils"
 
-import type { ClientContract } from "../../types/contract"
 import { ContractCard } from "./contract-card"
 
 const SKELETON_CARDS = 4
@@ -56,7 +56,7 @@ export function ContractBento({
   onRetry,
   empty,
 }: {
-  contracts: ClientContract[]
+  contracts: SaleLocation[]
   label: string
   isPending: boolean
   isRefetching: boolean

@@ -11,7 +11,10 @@
 - **Admin** est le seul rôle système (`kind = system`, `level` 0), au-dessus de tout. Le dernier
   Admin ne peut être ni supprimé ni rétrogradé.
 - **Patron** est seedé par défaut (`kind = default`, `level` 1). Seul l'Admin peut l'éditer ou le
-  supprimer. Le Patron crée et modifie des rôles `custom`, il n'en supprime jamais.
+  supprimer. Le Patron crée et modifie des rôles `custom`, il n'en supprime jamais. **Le seed lui donne le contrôle total
+  (`resource:*`) de chaque ressource du catalogue** (décidé le 27/10/2026) : une action ajoutée plus tard lui est accordée sans nouvelle
+  ligne en base. Seule exception, `role` : `role:*` emporterait `role:delete`, réservé au système ; il n'a que `role:read`, `role:create`
+  et `role:update` (`patronPermissionsFactory`, `features/roles/services.ts`). Ne vaut que pour un Patron **créé** par le seed.
 - **Employé** est seedé par défaut lui aussi (`kind = default`, juste sous le Patron) : le grade
   d'entrée, en consultation seule (`dashboard:read`, `client:read`, `property:read`). Comme le
   Patron, seul l'Admin modifie ou supprime ce rôle ; mais le Patron (et tout rang supérieur)

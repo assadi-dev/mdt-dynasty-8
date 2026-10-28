@@ -19,5 +19,8 @@ export const PROPERTIES = {
     [...COLLECTION, "available", "page", query] as const,
   availableInfinite: (query: ListPropertiesDto) =>
     [...COLLECTION, "available", "infinite", query] as const,
+  // La liste de choix du formulaire d'une location / vente : sous le préfixe `collection`, donc rechargée par les
+  // mêmes mutations (mettre un bien en ligne ou hors ligne la change).
+  options: [...COLLECTION, "options"] as const,
   detail: (id: string) => ["properties", "detail", id] as const,
 } as const

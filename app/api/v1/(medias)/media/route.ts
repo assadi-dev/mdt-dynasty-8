@@ -22,7 +22,9 @@ function fileHeaders({ media, file }: MediaFile) {
     "Content-Length": String(file.size),
     "Accept-Ranges": "bytes",
     "Content-Disposition": `inline; filename*=UTF-8''${encodeFileName(media.originalName)}`,
-    // Une clé n'est jamais réutilisée et son contenu ne change pas ; privé : il faut une session.
+    // Une clé n'est jamais réutilisée et son contenu ne change pas. `private` : le même chemin sert tout
+    // fichier à qui a une session, et seulement une photo publique aux autres : aucun cache partagé ne doit garder
+    // cette réponse.
     "Cache-Control": "private, max-age=86400",
     "X-Content-Type-Options": "nosniff",
     "Content-Security-Policy": "sandbox",
@@ -35,7 +37,11 @@ function fileHeaders({ media, file }: MediaFile) {
 // GET /api/v1/media?key=photos/1761218400000.webp
 // Rend le **contenu** du fichier de cette clé, en flux (pas de JSON, c'est l'exception à la forme des routes) :
 // la route retrouve le média (son type, son nom), puis lit l'objet dans le stockage. Elle sert d'adresse stable
-// aux photos : pas d'URL signée qui expire, et le serveur garde la main sur l'accès (session exigée).
+// aux photos : pas d'URL signée qui expire, et le serveur garde la main sur l'accès.
+//
+// **Publique pour ce que le catalogue affiche** : sans session, la route ne sert que les photos actives d'un bien
+// en ligne (`MediasServices.getFileByKey`) ; tout autre fichier (photos des employés, documents, biens hors ligne)
+// répond 401, comme une clé inconnue, et exige un compte. Le proxy ne la protège pas : il ne garde que `/dashboard`.
 //
 // Les gros fichiers (vidéos) se lisent **par morceaux** : avec un en-tête `Range: bytes=0-1048575`, la réponse
 // est un `206 Partial Content` de cette plage seule (`Content-Range` dit laquelle), sans que le fichier passe

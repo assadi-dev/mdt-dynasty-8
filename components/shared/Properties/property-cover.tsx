@@ -7,9 +7,9 @@ import { cn } from "@/lib/utils"
 
 // La vignette de couverture d'un bien (maquette `ohrcM`) : 60 × 42, rayon 8, contour `lux-cream/12`,
 // atténuée à 45 % quand le bien est hors ligne. La photo est décorative (le nom du bien est à côté) : `alt`
-// vide. C'est une adresse signée de S3 : `next/image` n'a rien à optimiser ici.
+// vide. C'est l'adresse d'une route de l'app (`/api/v1/media?key=`) : `next/image` n'a rien à optimiser ici.
 //
-// Sans photo, ou si la photo ne se charge pas (adresse signée expirée, fichier retiré), l'image de secours
+// Sans photo, ou si la photo ne se charge pas (session expirée, fichier retiré), l'image de secours
 // prend sa place (`PROPERTY_FALLBACK_IMAGE`). On retient l'adresse qui a échoué, pas un simple « échec » : une
 // nouvelle adresse (la liste s'est rechargée) est de nouveau essayée.
 export function PropertyCover({

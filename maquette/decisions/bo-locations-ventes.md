@@ -42,14 +42,15 @@ flou 6) ; fenêtre de **640 px** (styles de la modale des marges `o9VV7` : `$bo-
      52 px : vignette, nom, catégorie, pastille du mode « Location et vente ») · **Taxes** (facultatif) : une liste encadrée, une ligne
      par taxe (case, nom, description, « + 7 % » à droite), **aucune cochée** à l'ouverture (la maquette en coche une pour montrer
      l'état : fond or pâle, taux en or) ; aide « Cochez les taxes qui s'appliquent : elles s'ajoutent au prix après la marge. »
+     — **remplacée le 27/10/2026 dans le code** par un combobox à choix multiples avec recherche (jetons or, liste avec nom, description et taux) ; la frame `DKaWZ` est à redessiner
   2. **Transaction** (`bZR8z`) : **Type de transaction*** (seulement ceux que le bien accepte ; pastilles « Location » et « + 10 % »
      dans le champ ; aide « Seuls les types que ce bien accepte sont proposés… ») · **Prix de base*** (« 60 $ » en 16/700, pastille
      « Loyer du bien », bouton « Modifier » au crayon ; repris du bien selon le type, modifiable pour un prix négocié) · **Statut*** et
      **N° de facture** (facultatif) côte à côte · **Nombre de clés*** (avec − / +) et **Numéro de la clé*** côte à côte.
   3. **Récapitulatif** (`IJQ5o`) : « PARTIES ET TRANSACTION » en six cases (Client + téléphone, Bien + type, Vendeur « Vous », Clés +
-     numéro, Statut, Facture) ; « PRIX DÉTAILLÉ » dans un cadre or pâle : Prix du bien (« Loyer · Eli House ») · Marge (nom, « + 10 % »,
+     numéro, Statut, Facture ; **dans le code, quatre cases** : Vendeur et Statut retirés le 27/10/2026, et le téléphone du client et le type sous le bien aussi) ; « PRIX DÉTAILLÉ » dans un cadre or pâle : Prix du bien (« Loyer · Eli House » — **retiré dans le code le 27/10/2026**) · Marge (nom, « + 10 % »,
      montant en vert) · **Sous-total** (trait au-dessus) · une ligne par taxe cochée (« + 7 % du sous-total », montant en or) · **Total**
-     (22/700, or, trait au-dessus) ; la formule en monospace dessous. Une ligne sans valeur (marge à 0, aucune taxe) ne s'affiche pas.
+     (22/700, or, trait au-dessus) ; la formule en monospace dessous (**retirée dans le code le 27/10/2026**). Une ligne sans valeur (marge à 0, aucune taxe) ne s'affiche pas.
 - **Le type de transaction choisit le prix** : chaque type est une location ou une vente (`transaction_types.commercialMode`). Une fois
   le bien et le type choisis, le loyer (location) ou le prix de vente (vente) du bien s'affiche (`basePriceFor`,
   `lib/price-adjustment.ts`). Seuls les types que le bien accepte sont proposés (`offersCommercialMode` : un bien en
@@ -65,11 +66,14 @@ flou 6) ; fenêtre de **640 px** (styles de la modale des marges `o9VV7` : `$bo-
     aux transactions, **pas encore définie** : modifier une marge ou une taxe dans Charges ne change pas une transaction passée.
 - **Statuts d'une transaction** (repris de la V1, 26/10/2026) : **En cours** (défaut à la création), **Résilié**, **Perquisition**,
   **Disparition**, **Décès** — dans cet ordre, aucun autre. Valeurs proposées pour l'enum : `ongoing`, `terminated`, `search`,
-  `missing`, `deceased` (libellés dans `constants/`). Ce sont aussi les choix du filtre « Statut » de la liste (`L5HWkI`). La maquette
-  ne dessine que la pastille « En cours » (or) : la couleur des autres est à choisir (le statut ne doit pas reposer sur la couleur
-  seule : point + mot).
+  `missing`, `deceased` (libellés dans `constants/`). Ce sont aussi les choix du filtre « Statut » de la liste (`L5HWkI`).
+  **Pastilles** (point + mot, fond à 12 %) : En cours **or** (`$bo-accent`), Résilié **rouge** `#F2665C`, Perquisition **bleu**
+  `#7FB2F0`, Disparition **orange** `#F0A35A`, Décès **gris** `#B4A891` (gris plutôt que corail, trop proche du rouge). Les cinq
+  sont montrées dans `QJktN` (une par ligne) et dans la liste ouverte de l'étape 2, frame **`MZ9EF`** (« Étape 2 · Statut ouvert »,
+  x = 15640) : chaque option est sa pastille, l'option choisie a un fond et une coche or, le champ ouvert a un contour or.
 - **Données de la maquette (fictives)** : client, bien, clé et prix repris des lignes de `QJktN` ; « Location LS » à + 10 % et les
   trois taxes (luxe 10 %, vente 7 %, foncière 3 %) sont les valeurs d'illustration de `bo-comptabilite.md`.
-- Points ouverts : couleur des pastilles de statut autres que « En cours » ; schéma de la table des transactions et de ses lignes de
-  marge / taxes ; **hauteur de la fenêtre** différente d'une étape à l'autre (579 à 611 px) — fixer une hauteur commune dans le code
+- **Changements visuels du code à reporter dans les frames** (demande du 27/10/2026, voir `decisions/formulaire-locations-ventes.md`) : étape 1 : champ « Taxes » en combobox à choix multiples (jetons or, « +N autres » au-delà de 3), le bien groupé par type de propriété ; récapitulatif : quatre cases sans texte sous le client ni le bien, ni vendeur, ni statut, pas de formule, pas de texte sous « Prix du bien », taxes regroupées sur « Taxes (N) ▾ » au-delà de 3 ; fenêtre : en-tête, barre d'étapes et pied fixes, corps qui défile.
+- **Implémentée le 27/10/2026** (`decisions/formulaire-locations-ventes.md`) ; la fenêtre de **modification** n'est pas dessinée (déduite de l'étape 2).
+- Points ouverts : ~~schéma de la table des transactions~~ (fait : `sale_locations`) ; **hauteur de la fenêtre** différente d'une étape à l'autre (579 à 611 px) — fixer une hauteur commune dans le code
   pour qu'elle ne saute pas ; **version mobile** (feuille du bas) non dessinée ; liste du bien sans résultat (aucun type compatible).

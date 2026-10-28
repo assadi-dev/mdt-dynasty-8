@@ -1,15 +1,24 @@
 import { beforeEach, describe, expect, test } from "vitest"
 
+import { ValidationError } from "@/lib/errors"
+import { formatPrice } from "@/lib/property-format"
+
+import { mockTypeId } from "../../../properties/mocks/property-options.mock"
 import { ClientsMock } from "../../mocks/clients.mock"
 import { ClientContractsMock } from "../mocks/client-contracts.mock"
 import {
-  toContractAmount,
+  isContractMode,
+  splitContractKind,
   toContractDate,
   toContractMeta,
   toContractRefs,
 } from "../services/client-contracts.utils"
 
 const DRAKE = "mock-client-001"
+// Les rangs des types de bien du mock des options (`PropertyOptionsMock`).
+const APPARTEMENT = mockTypeId(0)
+const PRESTIGE_SUD = mockTypeId(5)
+const BUREAU = mockTypeId(9)
 
 beforeEach(() => {
   ClientsMock.reset()
@@ -20,87 +29,134 @@ async function idOf(search: string) {
   return items[0]
 }
 
+const names = (items: { property: { name: string } }[]) =>
+  items.map((contract) => contract.property.name)
+
 describe("ClientContractsMock", () => {
   test("la fiche d'un client compte autant de contrats que sa carte dans la liste", async () => {
     const { items } = await ClientsMock.list({ pageSize: 60 })
     for (const client of items) {
-      const [all, locations, sales, prestiges] = await Promise.all([
+      const [all, rentals, sales] = await Promise.all([
         ClientContractsMock.list(client.id, { pageSize: 100 }),
         ClientContractsMock.list(client.id, {
-          kind: "location",
+          commercialMode: "rental",
           pageSize: 100,
         }),
-        ClientContractsMock.list(client.id, { kind: "sale", pageSize: 100 }),
         ClientContractsMock.list(client.id, {
-          kind: "prestige",
+          commercialMode: "sale",
           pageSize: 100,
         }),
       ])
       expect(all.total).toBe(client.contractCount)
-      expect(locations.total + sales.total + prestiges.total).toBe(
-        client.contractCount
-      )
+      expect(rentals.total + sales.total).toBe(client.contractCount)
     }
   })
 
   test("le premier client reprend la maquette : trois locations, la plus récente d'abord", async () => {
-    const page = await ClientContractsMock.list(DRAKE, { kind: "location" })
+    const page = await ClientContractsMock.list(DRAKE, {
+      commercialMode: "rental",
+    })
 
     expect(page.total).toBe(3)
-    expect(page.items.map((c) => c.propertyName)).toEqual([
+    expect(names(page.items)).toEqual([
       "Appart Moyen - Appart Moyen Vide",
       "Villa Solaire - Suite Ouest",
       "Duplex Riverside",
     ])
     const [first] = page.items
     expect(first).toMatchObject({
-      kind: "location",
-      status: "inProgress",
-      propertyCategory: "apartment",
-      agentName: "Yetzin Solis",
-      amount: 40,
-      invoiceRef: null,
+      commercialMode: "rental",
+      status: "ongoing",
+      property: { type: "Appartement", category: null },
+      seller: { firstName: "Yetzin", lastName: "Solis" },
+      margin: { name: "Location LS" },
+      total: 40,
+      invoiceNumber: null,
     })
-    expect(toContractDate(first.date)).toBe("19-09-2026 à 02:18")
+    expect(toContractDate(first.createdAt)).toBe("19-09-2026 à 02:18")
     // Du plus récent au plus ancien.
-    const times = page.items.map((c) => c.date.getTime())
+    const times = page.items.map((c) => c.createdAt.getTime())
     expect(times).toEqual([...times].sort((a, b) => b - a))
+  })
+
+  test("chaque contrat porte le résumé du client de la fiche", async () => {
+    const page = await ClientContractsMock.list(DRAKE, {})
+    for (const contract of page.items) {
+      expect(contract.client).toEqual({
+        id: DRAKE,
+        firstName: "Malick",
+        lastName: "Drake",
+        phone: "555-0064",
+      })
+    }
   })
 
   test("un client de moins de quatre contrats n'a pas de vente ; au-delà, une sur quatre", async () => {
     expect(
-      (await ClientContractsMock.list(DRAKE, { kind: "sale" })).total
+      (await ClientContractsMock.list(DRAKE, { commercialMode: "sale" })).total
     ).toBe(0)
 
     const makua = await idOf("makua")
     expect(makua.contractCount).toBe(4)
-    const sales = await ClientContractsMock.list(makua.id, { kind: "sale" })
+    const sales = await ClientContractsMock.list(makua.id, {
+      commercialMode: "sale",
+    })
     expect(sales.total).toBe(1)
-    expect(sales.items[0].kind).toBe("sale")
+    expect(sales.items[0]).toMatchObject({
+      commercialMode: "sale",
+      margin: { name: "Ventes LS" },
+    })
   })
 
-  test("sans type : tous les contrats ; le cinquième est un contrat prestige", async () => {
-    const bernard = await idOf("bernard")
-    expect(bernard.contractCount).toBe(5)
-
-    const all = await ClientContractsMock.list(bernard.id, {})
-    expect(all.total).toBe(5)
-    expect(new Set(all.items.map((c) => c.kind))).toEqual(
-      new Set(["location", "sale", "prestige"])
-    )
-
-    const prestiges = await ClientContractsMock.list(bernard.id, {
-      kind: "prestige",
+  test("le type de bien filtre : Drake a deux appartements et un prestige", async () => {
+    const appartements = await ClientContractsMock.list(DRAKE, {
+      propertyTypeId: APPARTEMENT,
     })
-    expect(prestiges.total).toBe(1)
-    expect(prestiges.items[0].kind).toBe("prestige")
+    expect(names(appartements.items)).toEqual([
+      "Appart Moyen - Appart Moyen Vide",
+      "Duplex Riverside",
+    ])
+    expect(appartements.items.map((c) => c.property.type)).toEqual([
+      "Appartement",
+      "Appartement",
+    ])
+
+    const prestige = await ClientContractsMock.list(DRAKE, {
+      propertyTypeId: PRESTIGE_SUD,
+    })
+    expect(names(prestige.items)).toEqual(["Villa Solaire - Suite Ouest"])
+    expect(prestige.items[0].property.type).toBe("Prestige Sud")
+
+    // Un type de bien que le client n'a jamais loué ni acheté : une page vide.
+    expect(
+      (await ClientContractsMock.list(DRAKE, { propertyTypeId: BUREAU })).total
+    ).toBe(0)
+  })
+
+  test("le mode et le type de bien se combinent", async () => {
+    const makua = await idOf("makua")
+    const page = await ClientContractsMock.list(makua.id, {
+      commercialMode: "sale",
+      propertyTypeId: mockTypeId(6), // Prestige Nord
+    })
+    expect(page.total).toBe(1)
+    expect(page.items[0].property.type).toBe("Prestige Nord")
+
+    expect(
+      (
+        await ClientContractsMock.list(makua.id, {
+          commercialMode: "sale",
+          propertyTypeId: APPARTEMENT,
+        })
+      ).total
+    ).toBe(0)
   })
 
   test("le tri porte sur la date : décroissant par défaut, croissant sur demande", async () => {
     const desc = await ClientContractsMock.list(DRAKE, {})
     const asc = await ClientContractsMock.list(DRAKE, { orderDirection: "asc" })
 
-    expect(desc.items.map((c) => c.propertyName)).toEqual([
+    expect(names(desc.items)).toEqual([
       "Appart Moyen - Appart Moyen Vide",
       "Villa Solaire - Suite Ouest",
       "Duplex Riverside",
@@ -110,65 +166,52 @@ describe("ClientContractsMock", () => {
     )
   })
 
-  test("le statut filtre : Makua a un contrat annulé, Drake n'en a aucun", async () => {
+  test("le statut filtre : Makua a un contrat « Décès », Drake n'en a aucun", async () => {
     const makua = await idOf("makua")
-    const cancelled = await ClientContractsMock.list(makua.id, {
-      status: "cancelled",
+    const deceased = await ClientContractsMock.list(makua.id, {
+      status: "deceased",
     })
-    expect(cancelled.total).toBe(1)
-    expect(cancelled.items[0].status).toBe("cancelled")
+    expect(deceased.total).toBe(1)
+    expect(deceased.items[0].status).toBe("deceased")
 
-    const done = await ClientContractsMock.list(DRAKE, { status: "done" })
-    expect(done.items.map((c) => c.propertyName)).toEqual([
-      "Villa Solaire - Suite Ouest",
-    ])
+    const terminated = await ClientContractsMock.list(DRAKE, {
+      status: "terminated",
+    })
+    expect(names(terminated.items)).toEqual(["Villa Solaire - Suite Ouest"])
     expect(
-      (await ClientContractsMock.list(DRAKE, { status: "cancelled" })).total
+      (await ClientContractsMock.list(DRAKE, { status: "deceased" })).total
     ).toBe(0)
   })
 
   test("les données sont les mêmes à chaque appel (aucun hasard)", async () => {
     const [a, b] = await Promise.all([
-      ClientContractsMock.list(DRAKE, { kind: "location" }),
-      ClientContractsMock.list(DRAKE, { kind: "location" }),
+      ClientContractsMock.list(DRAKE, { commercialMode: "rental" }),
+      ClientContractsMock.list(DRAKE, { commercialMode: "rental" }),
     ])
     expect(a).toEqual(b)
   })
 
-  test("la recherche porte sur le bien et l'employé, sans casse ni accent", async () => {
+  test("la recherche porte sur le bien et le vendeur, sans casse ni accent", async () => {
     const byProperty = await ClientContractsMock.list(DRAKE, {
-      kind: "location",
       search: "VILLA",
     })
-    expect(byProperty.items.map((c) => c.propertyName)).toEqual([
-      "Villa Solaire - Suite Ouest",
-    ])
+    expect(names(byProperty.items)).toEqual(["Villa Solaire - Suite Ouest"])
 
-    const byAgent = await ClientContractsMock.list(DRAKE, {
-      kind: "location",
-      search: "owen",
-    })
-    expect(byAgent.items.map((c) => c.agentName)).toEqual(["Owen Blake"])
+    const bySeller = await ClientContractsMock.list(DRAKE, { search: "owen" })
+    expect(bySeller.items.map((c) => c.seller.lastName)).toEqual(["Blake"])
 
     // Chaque mot doit se retrouver, dans n'importe quel ordre.
     const both = await ClientContractsMock.list(DRAKE, {
-      kind: "location",
       search: "solis appart",
     })
     expect(both.total).toBe(1)
 
-    const none = await ClientContractsMock.list(DRAKE, {
-      kind: "location",
-      search: "zzz",
-    })
+    const none = await ClientContractsMock.list(DRAKE, { search: "zzz" })
     expect(none).toMatchObject({ items: [], total: 0 })
   })
 
   test("pagine : total global, taille de page, page au-delà de la dernière vide", async () => {
-    const page1 = await ClientContractsMock.list(DRAKE, {
-      kind: "location",
-      pageSize: 2,
-    })
+    const page1 = await ClientContractsMock.list(DRAKE, { pageSize: 2 })
     expect(page1).toMatchObject({
       total: 3,
       page: 1,
@@ -178,18 +221,23 @@ describe("ClientContractsMock", () => {
     expect(page1.items).toHaveLength(2)
 
     const page2 = await ClientContractsMock.list(DRAKE, {
-      kind: "location",
       pageSize: 2,
       page: 2,
     })
     expect(page2.items).toHaveLength(1)
 
     const beyond = await ClientContractsMock.list(DRAKE, {
-      kind: "location",
       pageSize: 2,
       page: 9,
     })
     expect(beyond.items).toEqual([])
+  })
+
+  test("une page de taille 1 rend le nombre de contrats dans total", async () => {
+    const makua = await idOf("makua")
+    const page = await ClientContractsMock.list(makua.id, { pageSize: 1 })
+    expect(page).toMatchObject({ total: 4, pageCount: 4 })
+    expect(page.items).toHaveLength(1)
   })
 
   test("un client que le mock ne connaît pas (créé sur l'API réelle) n'a aucun contrat", async () => {
@@ -198,6 +246,15 @@ describe("ClientContractsMock", () => {
       {}
     )
     expect(page).toMatchObject({ items: [], total: 0, pageCount: 0 })
+  })
+
+  test("ValidationError sur un statut ou un mode inconnu, comme l'API", async () => {
+    await expect(
+      ClientContractsMock.list(DRAKE, { status: "En cours" } as never)
+    ).rejects.toBeInstanceOf(ValidationError)
+    await expect(
+      ClientContractsMock.list(DRAKE, { commercialMode: "both" } as never)
+    ).rejects.toBeInstanceOf(ValidationError)
   })
 })
 
@@ -211,30 +268,65 @@ describe("formateurs de contrat", () => {
     )
   })
 
-  test("toContractMeta : l'employé et le type de contrat", () => {
+  test("toContractMeta : « Prénom Nom » du vendeur et le type de transaction", () => {
+    const seller = { id: "s", firstName: "Yetzin", lastName: "Solis" }
     expect(
-      toContractMeta({ agentName: "Yetzin Solis", kind: "location" })
+      toContractMeta({
+        seller,
+        margin: { name: "Location LS", value: 10, operator: "increase" },
+      })
     ).toBe("Yetzin Solis • Location LS")
-    expect(toContractMeta({ agentName: "Priya Shah", kind: "sale" })).toBe(
-      "Priya Shah • Vente"
-    )
-    expect(toContractMeta({ agentName: "Owen Blake", kind: "prestige" })).toBe(
-      "Owen Blake • Prestige"
-    )
+    expect(
+      toContractMeta({
+        seller: { id: "s", firstName: "Priya", lastName: "Shah" },
+        margin: { name: "Ventes LS", value: 0, operator: "increase" },
+      })
+    ).toBe("Priya Shah • Ventes LS")
   })
 
-  test("toContractRefs : la clé et la facture, un tiret sans facture", () => {
-    expect(toContractRefs({ keyNumber: "4598", invoiceRef: null })).toBe(
-      "Clé 4598 · Facture —"
-    )
-    expect(toContractRefs({ keyNumber: "7712", invoiceRef: "INV-0231" })).toBe(
-      "Clé 7712 · Facture INV-0231"
-    )
+  test("toContractRefs : le nombre de clés, le numéro et la facture, un tiret sans facture", () => {
+    expect(
+      toContractRefs({ keyCount: 1, keyNumber: "4598", invoiceNumber: null })
+    ).toBe("1 clé · n° 4598 · Facture —")
+    expect(
+      toContractRefs({
+        keyCount: 2,
+        keyNumber: "7712",
+        invoiceNumber: "INV-0231",
+      })
+    ).toBe("2 clés · n° 7712 · Facture INV-0231")
   })
 
-  test("toContractAmount : milliers à la française, sans devise", () => {
-    expect(toContractAmount(40)).toBe("40")
-    // Espace insécable fine ou insécable selon la version d'ICU : on ne compare que les chiffres.
-    expect(toContractAmount(1250).replace(/\s/g, "")).toBe("1250")
+  test("le montant s'écrit en dollars, milliers séparés : « $1 250 »", () => {
+    expect(formatPrice(40)).toBe("$40")
+    // Espace insécable fine ou insécable selon la version d'ICU : on ne compare que le signe et les chiffres.
+    expect(formatPrice(1250).replace(/\s/g, "")).toBe("$1250")
+  })
+})
+
+describe("splitContractKind : le menu « Type de contrat » devient le filtre de l'API", () => {
+  test("rien : aucun filtre", () => {
+    expect(splitContractKind(null)).toEqual({})
+    expect(splitContractKind(undefined)).toEqual({})
+    expect(splitContractKind("")).toEqual({})
+  })
+
+  test("`rental` et `sale` filtrent par mode de commercialisation", () => {
+    expect(splitContractKind("rental")).toEqual({ commercialMode: "rental" })
+    expect(splitContractKind("sale")).toEqual({ commercialMode: "sale" })
+  })
+
+  test("toute autre valeur est l'identifiant d'un type de bien", () => {
+    expect(splitContractKind(PRESTIGE_SUD)).toEqual({
+      propertyTypeId: PRESTIGE_SUD,
+    })
+    // Un type nommé comme un mode ne s'y confond pas : seul l'identifiant est lu.
+    expect(splitContractKind("Rental")).toEqual({ propertyTypeId: "Rental" })
+  })
+
+  test("isContractMode", () => {
+    expect(isContractMode("rental")).toBe(true)
+    expect(isContractMode("sale")).toBe(true)
+    expect(isContractMode(PRESTIGE_SUD)).toBe(false)
   })
 })

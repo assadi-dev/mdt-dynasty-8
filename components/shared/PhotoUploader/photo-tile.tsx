@@ -103,7 +103,7 @@ export function PhotoTile({
         )}
       >
         {photo.url ? (
-          // Image du navigateur (aperçu local ou adresse signée) : `next/image` n'a rien à optimiser ici.
+          // Image du navigateur (aperçu local ou `/api/v1/media?key=`) : `next/image` n'a rien à optimiser ici.
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={photo.url}

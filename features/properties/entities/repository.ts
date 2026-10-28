@@ -8,12 +8,28 @@ export type PropertiesSqlData = Omit<
   "id" | "createdAt" | "updatedAt" | "deletedAt"
 >
 
+// Un bien en ligne de la liste de choix, avec le nom de son type de propriété.
+export type PropertyOptionRow = Pick<
+  PropertiesSqlInfer,
+  | "id"
+  | "name"
+  | "typeId"
+  | "commercialMode"
+  | "rentalPrice"
+  | "salePrice"
+  | "isAvailable"
+> & { typeName: string }
+
 // Les biens supprimés (suppression douce) ne sont jamais renvoyés.
 export interface IPropertiesReadRepository {
   findById(id: string): Promise<PropertiesSqlInfer | null>
   // Les biens qui existent parmi `ids`, dans un ordre quelconque : un identifiant inconnu ou supprimé n'y
   // figure pas.
   findByIds(ids: string[]): Promise<PropertiesSqlInfer[]>
+  // Les biens **en ligne** (`isOnline`), disponibles ou non, pour la liste de choix du formulaire d'une location /
+  // vente : une seule requête, sans pagination. Rangés par ordre d'affichage de leur type de propriété
+  // (`position`), puis par date de création du bien : un groupe tient donc en lignes consécutives.
+  findOnlineOptions(): Promise<PropertyOptionRow[]>
   // Une page filtrée et triée, le nombre total de lignes qui correspondent aux filtres, et le
   // nombre de pages qu'elles font (`totalPage`, 0 sans résultat).
   findPage(

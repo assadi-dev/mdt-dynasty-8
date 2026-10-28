@@ -14,7 +14,7 @@ import { ORDER_DIRECTIONS } from "@/core/params"
 
 import type { useClientContractsList } from "../hooks/use-client-contracts-list"
 import {
-  CONTRACT_KINDS,
+  CONTRACT_MODES,
   CONTRACT_STATUS_FILTERS,
   type ContractKind,
   type ContractStatusFilter,
@@ -29,9 +29,10 @@ const ALL = "all"
 
 const { filters, search } = CLIENT_CONTRACT
 
-const KIND_ITEMS = [ALL, ...CONTRACT_KINDS].map((value) => ({
+// Les locations et les ventes, puis (ajoutés à l'affichage) les types de bien de la base.
+const MODE_ITEMS = [ALL, ...CONTRACT_MODES].map((value) => ({
   value,
-  label: filters.kind[value as ContractKind | typeof ALL],
+  label: filters.kind[value as (typeof CONTRACT_MODES)[number] | typeof ALL],
 }))
 const STATUS_ITEMS = [ALL, ...CONTRACT_STATUS_FILTERS].map((value) => ({
   value,
@@ -43,9 +44,22 @@ const SORT_ITEMS = ORDER_DIRECTIONS.map((value) => ({
 }))
 
 // La barre de la vue Contrats (maquette « BO Client Détail V4 - Bento ») : la recherche, puis le
-// type de contrat (Tous, Locations, Ventes, Prestiges), le tri par date de création (récents
-// d'abord par défaut, ou anciens d'abord) et le statut (Tous, En cours, Terminé, Annulé).
+// type de contrat (Tous, Locations, Ventes, puis chaque type de bien disponible : Appartement, Garage,
+// Prestige Sud…, lus dans `property_types`), le tri par date de création (récents d'abord par défaut, ou
+// anciens d'abord) et le statut (Tous, puis les cinq statuts des locations et ventes).
 export function ContractsToolbar({ list }: { list: ContractsList }) {
+  const kindItems = [
+    ...MODE_ITEMS,
+    ...list.propertyTypes.map((type) => ({
+      value: type.id,
+      label: type.name,
+    })),
+  ]
+  // Un type qui n'est (pas encore, ou plus) dans la liste ne montre jamais son identifiant.
+  const kindLabel =
+    kindItems.find((item) => item.value === list.kind)?.label ??
+    CLIENT_CONTRACT.list.unknownType
+
   return (
     <div className="flex flex-wrap items-center gap-3">
       <SearchField
@@ -59,11 +73,12 @@ export function ContractsToolbar({ list }: { list: ContractsList }) {
       <MenuSelect
         label={filters.kind.label}
         icon={ListFilterIcon}
-        items={KIND_ITEMS}
+        items={kindItems}
         value={list.kind ?? ALL}
         onValueChange={(value) =>
           list.setKind(value === ALL ? null : (value as ContractKind))
         }
+        renderValue={list.kind ? () => kindLabel : undefined}
       />
 
       {/* Le critère reste « Date de création » ; l'icône dit le sens, le menu le détaille. */}

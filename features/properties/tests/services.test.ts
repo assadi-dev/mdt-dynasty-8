@@ -15,6 +15,7 @@ import {
 } from "@/lib/errors"
 
 import type { CreatePropertyDto } from "../dto/schema"
+import type { PropertyOptionRow } from "../entities/repository"
 import { PropertiesReadRepositoriesImpl } from "../repositories/read"
 import { PropertiesWriteRepositoriesImpl } from "../repositories/write"
 import { PropertiesServicesImpl } from "../services"
@@ -32,6 +33,7 @@ vi.mock("@/features/property-photos/services", () => ({
   PropertyPhotosServicesImpl: {
     list: vi.fn(),
     listMany: vi.fn(),
+    coverUrls: vi.fn(),
     attach: vi.fn(),
     replace: vi.fn(),
   },
@@ -40,6 +42,7 @@ vi.mock("../repositories/read", () => ({
   PropertiesReadRepositoriesImpl: {
     findById: vi.fn(),
     findByIds: vi.fn(),
+    findOnlineOptions: vi.fn(),
     findPage: vi.fn(),
   },
 }))
@@ -155,6 +158,7 @@ beforeEach(() => {
   categories.getById.mockResolvedValue({} as never)
   photosService.list.mockResolvedValue(photos)
   photosService.listMany.mockResolvedValue({ "property-id": photos })
+  photosService.coverUrls.mockResolvedValue({})
   photosService.attach.mockResolvedValue(photos)
   photosService.replace.mockResolvedValue(photos)
 })
@@ -167,6 +171,7 @@ describe.each([
     () => PropertiesServicesImpl.getById("property-id"),
   ],
   ["collections", "property:read", () => PropertiesServicesImpl.collections()],
+  ["options", "property:read", () => PropertiesServicesImpl.options()],
   [
     "availableCollections",
     "available-properties:read",
@@ -507,6 +512,115 @@ describe("collections", () => {
       ).rejects.toBeInstanceOf(ValidationError)
     }
     expect(read.findPage).not.toHaveBeenCalled()
+  })
+})
+
+// Un bien de la liste de choix tel que le repository le lit (avec le nom de son type de propriété).
+const optionRow = (
+  id: string,
+  type: { id: string; name: string },
+  overrides: Partial<PropertyOptionRow> = {}
+): PropertyOptionRow => ({
+  id,
+  name: `Bien ${id}`,
+  typeId: type.id,
+  typeName: type.name,
+  commercialMode: "both",
+  rentalPrice: 250,
+  salePrice: 30000,
+  isAvailable: true,
+  ...overrides,
+})
+
+const FLAT = { id: "type-flat", name: "Appartement" }
+const GARAGE = { id: "type-garage", name: "Garage" }
+
+describe("options", () => {
+  test("groupe les biens par type de propriété, dans l'ordre où le repository les range, chaque groupe avec ses biens", async () => {
+    read.findOnlineOptions.mockResolvedValue([
+      optionRow("a", FLAT),
+      optionRow("b", FLAT),
+      optionRow("c", GARAGE),
+    ])
+
+    const groups = await PropertiesServicesImpl.options()
+
+    expect(groups.map((group) => group.type)).toEqual([FLAT, GARAGE])
+    expect(groups[0].properties.map((item) => item.id)).toEqual(["a", "b"])
+    expect(groups[1].properties.map((item) => item.id)).toEqual(["c"])
+  })
+
+  test("un type qui revient plus loin dans la liste rejoint son groupe (un seul groupe par type)", async () => {
+    read.findOnlineOptions.mockResolvedValue([
+      optionRow("a", FLAT),
+      optionRow("b", GARAGE),
+      optionRow("c", FLAT),
+    ])
+
+    const groups = await PropertiesServicesImpl.options()
+
+    expect(groups.map((group) => group.type.id)).toEqual([
+      "type-flat",
+      "type-garage",
+    ])
+    expect(groups[0].properties.map((item) => item.id)).toEqual(["a", "c"])
+  })
+
+  test("chaque bien porte de quoi le choisir et le chiffrer : mode, loyer, prix de vente, disponibilité, couverture", async () => {
+    read.findOnlineOptions.mockResolvedValue([
+      optionRow("a", FLAT, {
+        commercialMode: "rental",
+        rentalPrice: 60,
+        salePrice: 0,
+        isAvailable: false,
+      }),
+      optionRow("b", FLAT),
+    ])
+    photosService.coverUrls.mockResolvedValue({
+      a: "https://signed.test/a.jpg",
+    })
+
+    const [group] = await PropertiesServicesImpl.options()
+
+    expect(group.properties).toEqual([
+      {
+        id: "a",
+        name: "Bien a",
+        commercialMode: "rental",
+        rentalPrice: 60,
+        salePrice: 0,
+        isAvailable: false,
+        coverUrl: "https://signed.test/a.jpg",
+      },
+      {
+        id: "b",
+        name: "Bien b",
+        commercialMode: "both",
+        rentalPrice: 250,
+        salePrice: 30000,
+        isAvailable: true,
+        // Sans photo : pas d'adresse.
+        coverUrl: null,
+      },
+    ])
+  })
+
+  test("les couvertures de tous les biens se lisent en une seule fois", async () => {
+    read.findOnlineOptions.mockResolvedValue([
+      optionRow("a", FLAT),
+      optionRow("b", GARAGE),
+    ])
+
+    await PropertiesServicesImpl.options()
+
+    expect(photosService.coverUrls).toHaveBeenCalledTimes(1)
+    expect(photosService.coverUrls).toHaveBeenCalledWith(["a", "b"])
+  })
+
+  test("aucun bien en ligne : une liste vide", async () => {
+    read.findOnlineOptions.mockResolvedValue([])
+
+    expect(await PropertiesServicesImpl.options()).toEqual([])
   })
 })
 

@@ -49,6 +49,8 @@ export const PERMISSION_CATALOG = {
   // `publish` : rendre un lien public (visible par toute l'équipe) et gérer les liens publics.
   link: ["read", "create", "update", "delete", "publish"],
   transaction: ["read", "create", "update", "delete"],
+  // Les locations et ventes (page « Locations - Ventes », feature `sale-locations/`).
+  "sale-location": ["read", "create", "update", "delete"],
   "available-properties": [
     "read",
     "create",

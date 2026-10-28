@@ -234,6 +234,53 @@ describe("PropertiesMock", () => {
   })
 })
 
+describe("PropertiesMock.options", () => {
+  const idsOf = (groups: Awaited<ReturnType<typeof PropertiesMock.options>>) =>
+    groups.flatMap((group) => group.properties.map((property) => property.id))
+
+  test("seuls les biens en ligne, groupés par type de propriété dans l'ordre d'affichage des types", async () => {
+    const online = await PropertiesMock.list({ isOnline: true, pageSize: 100 })
+    const groups = await PropertiesMock.options()
+
+    expect(idsOf(groups).sort()).toEqual(
+      online.items.map((property) => property.id).sort()
+    )
+    // Les types du mock sont rangés par leur numéro (leur position).
+    const typeIds = groups.map((group) => group.type.id)
+    expect(typeIds).toEqual([...typeIds].sort())
+    // Chaque bien est dans le groupe de son type.
+    for (const group of groups) {
+      expect(group.properties.length).toBeGreaterThan(0)
+      for (const option of group.properties) {
+        const property = await PropertiesMock.get(option.id)
+        expect(property.typeId).toBe(group.type.id)
+      }
+    }
+  })
+
+  test("un bien retiré du catalogue n'est plus proposé", async () => {
+    expect(idsOf(await PropertiesMock.options())).toContain(VILLA)
+
+    await PropertiesMock.setOnlineMany({ ids: [VILLA], isOnline: false })
+
+    expect(idsOf(await PropertiesMock.options())).not.toContain(VILLA)
+  })
+
+  test("chaque bien porte de quoi le choisir et le chiffrer, sans adresse de couverture", async () => {
+    const [group] = await PropertiesMock.options()
+
+    expect(group.properties[0]).toEqual({
+      id: expect.any(String),
+      name: expect.any(String),
+      commercialMode: expect.stringMatching(/^(rental|sale|both)$/),
+      rentalPrice: expect.any(Number),
+      salePrice: expect.any(Number),
+      isAvailable: expect.any(Boolean),
+      coverUrl: null,
+    })
+  })
+})
+
 describe("PropertyOptionsMock", () => {
   test("les types viennent dans l'ordre d'affichage demandé, avec le contrat paginé", async () => {
     const page = await PropertyOptionsMock.listTypes({

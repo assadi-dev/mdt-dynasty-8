@@ -49,7 +49,7 @@ export function usePropertyPhotosUpload(storedIds: readonly string[] = []) {
           throw new PhotosUploadError(failures, pending.length)
         }
 
-        // L'aperçu (local, ou l'adresse signée du bien) ne part pas avec lui : le média porte l'image.
+        // L'aperçu (local, ou l'adresse `/api/v1/media` du bien) ne part pas avec lui : le média porte l'image.
         return photos.map((photo) => ({
           id: uploaded.current.get(photo.id) ?? photo.id,
           name: photo.name,

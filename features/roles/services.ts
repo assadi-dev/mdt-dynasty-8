@@ -22,6 +22,8 @@ import {
   resourceOf,
   sortPermissions,
   SYSTEM_ONLY_PERMISSIONS,
+  WILDCARD_PERMISSIONS,
+  wildcardOf,
   type ActionPermission,
   type Permission,
 } from "./entities/permissions"
@@ -43,12 +45,27 @@ const ENTRY_GRADE_PERMISSIONS: readonly ActionPermission[] = [
   "link:delete",
 ]
 
+// Le Patron a le **contrôle total** (`resource:*`) de chaque ressource du catalogue : une action qu'une feature
+// ajoutera plus tard lui est accordée sans nouvelle ligne en base (« Locations - Ventes » : `sale-location:*`). Seule
+// exception, ce que le système se réserve : `role:*` emporterait `role:delete`, le Patron n'a donc que les autres
+// actions de `role` (lire, créer, modifier), une à une.
+function patronPermissionsFactory(): Permission[] {
+  return collapsePermissions([
+    ...WILDCARD_PERMISSIONS.filter(
+      (wildcard) => !isSystemOnlyPermission(wildcard)
+    ),
+    ...ALL_PERMISSIONS.filter(
+      (action) =>
+        !SYSTEM_ONLY_PERMISSIONS.includes(action) &&
+        isSystemOnlyPermission(wildcardOf(resourceOf(action)))
+    ),
+  ])
+}
+
 const DEFAULT_ROLE_PERMISSIONS: Record<DefaultRoleKey, readonly Permission[]> =
   {
     admin: [],
-    patron: ALL_PERMISSIONS.filter(
-      (permission) => !SYSTEM_ONLY_PERMISSIONS.includes(permission)
-    ),
+    patron: patronPermissionsFactory(),
     manager: ENTRY_GRADE_PERMISSIONS,
     employee: ENTRY_GRADE_PERMISSIONS,
   }

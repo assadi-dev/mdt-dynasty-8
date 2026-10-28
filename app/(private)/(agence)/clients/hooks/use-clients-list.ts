@@ -22,8 +22,8 @@ const FIRST_PAGE = 1
 
 // Un annuaire : par nom, de A à Z. Pas de tri choisi par l'utilisateur (une liste en cartes n'a
 // pas d'en-têtes de colonnes) ; l'API, elle, sait trier par prénom et par date.
-const ORDER_BY = "lastName"
-const ORDER_DIRECTION = "asc"
+const ORDER_BY = "createdAt"
+const ORDER_DIRECTION = "desc"
 
 // L'état de la liste vit dans l'URL, sous les noms du DTO de liste : un lien partagé ou le bouton
 // retour rouvrent la liste telle quelle. Les valeurs par défaut n'y sont pas écrites ; `isDead`
