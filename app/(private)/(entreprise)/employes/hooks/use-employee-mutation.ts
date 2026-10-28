@@ -40,8 +40,8 @@ const invalidateTeam = (queryClient: QueryClient) =>
   queryClient.invalidateQueries({ queryKey: TEAM_MEMBERS.collection })
 
 // Les actions d'écriture d'un employé. Chacune invalide les lectures qu'elle touche, et seulement
-// celles-là, puis notifie par un toast : `create`, `update`, `remove`, `removeMany`, `suspend`,
-// `suspendMany`, `lift` et `liftMany`.
+// celles-là, puis notifie par un toast : `create`, `update`, `changeRole`, `remove`, `removeMany`,
+// `suspend`, `suspendMany`, `lift` et `liftMany`.
 export function useEmployeeMutation() {
   const queryClient = useQueryClient()
 
@@ -94,6 +94,25 @@ export function useEmployeeMutation() {
       queryClient.invalidateQueries({ queryKey: EMPLOYEES.detail(id) })
       invalidateTeam(queryClient)
     },
+  })
+
+  // Le grade seul (fenêtre « Attribuer un grade ») : la liste, la fiche et le trombinoscope, qui
+  // montrent le grade, se rechargent. Un refus (rang, dernier Admin, son propre compte) n'a rien
+  // changé : rien à recharger.
+  const changeRole = useMutation({
+    mutationFn: ({ id, roleId }: { id: string; roleId: string }) =>
+      changeEmployeeRoleApi(id, { roleId }),
+    onSuccess: (_employee, { id }) => {
+      queryClient.invalidateQueries({ queryKey: EMPLOYEES.collection })
+      queryClient.invalidateQueries({ queryKey: EMPLOYEES.detail(id) })
+      invalidateTeam(queryClient)
+      toast.success({ title: EMPLOYEE.success.changeRole })
+    },
+    onError: (error: Error) =>
+      toast.error({
+        title: EMPLOYEE.error.changeRole,
+        description: userFacingMessage(error),
+      }),
   })
 
   // Un employé : l'API répond sans corps (204) ou lève. La fiche supprimée est oubliée (la
@@ -241,6 +260,7 @@ export function useEmployeeMutation() {
   return {
     create,
     update,
+    changeRole,
     remove,
     removeMany,
     suspend,

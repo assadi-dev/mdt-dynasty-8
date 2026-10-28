@@ -1,0 +1,252 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react"
+import { beforeEach, describe, expect, test, vi } from "vitest"
+
+import { ModalProvider } from "@/components/shared/Modals/modal-provider"
+import { EMPLOYEE } from "@/constants/employee"
+import { Conflict } from "@/core/http/http-errors"
+import type { Employee } from "@/features/employees/dto/schema"
+import { toast } from "@/lib/toaster"
+
+import { useEmployeeRowActions } from "../hooks/use-employee-row-actions"
+import {
+  changeEmployeeRoleApi,
+  fetchEmployeeGradesApi,
+} from "../services/employees.api"
+import { EMPLOYEES } from "../services/employees.queries"
+import type { EmployeeAbilities } from "../types/employee"
+
+vi.mock("../services/employees.api", () => ({
+  createEmployeeApi: vi.fn(),
+  updateEmployeeApi: vi.fn(),
+  changeEmployeeRoleApi: vi.fn(),
+  fetchEmployeeGradesApi: vi.fn(),
+  removeEmployeeApi: vi.fn(),
+  removeEmployeesApi: vi.fn(),
+  suspendEmployeeApi: vi.fn(),
+  suspendEmployeesApi: vi.fn(),
+  liftEmployeeApi: vi.fn(),
+  liftEmployeesApi: vi.fn(),
+}))
+vi.mock("@/lib/toaster", () => ({
+  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
+}))
+
+const roleApi = vi.mocked(changeEmployeeRoleApi)
+const fetchGrades = vi.mocked(fetchEmployeeGradesApi)
+
+const ABILITIES: EmployeeAbilities = {
+  canCreate: true,
+  canUpdate: true,
+  canChangeRole: true,
+  canSuspend: true,
+  canDelete: true,
+}
+
+// Le grade actuel (Manager) n'est pas `assignable`, ni Patron : seuls Agent et Stagiaire le sont.
+const GRADES = [
+  {
+    id: "r1",
+    name: "Patron",
+    level: 2,
+    kind: "default" as const,
+    assignable: false,
+  },
+  {
+    id: "r3",
+    name: "Manager",
+    level: 3,
+    kind: "custom" as const,
+    assignable: false,
+  },
+  {
+    id: "r4",
+    name: "Agent",
+    level: 4,
+    kind: "custom" as const,
+    assignable: true,
+  },
+  {
+    id: "r5",
+    name: "Employé",
+    level: 5,
+    kind: "default" as const,
+    assignable: true,
+  },
+  {
+    id: "r6",
+    name: "Stagiaire",
+    level: 6,
+    kind: "custom" as const,
+    assignable: true,
+  },
+]
+
+const WESTON: Employee = {
+  id: "e1",
+  firstName: "Dominic",
+  lastName: "Weston",
+  gender: "male",
+  birthDate: "",
+  phone: "555-0101",
+  iban: "",
+  sectors: [],
+  photoId: null,
+  photoUrl: null,
+  account: {
+    id: "u1",
+    email: "dominic.weston@dynasty8.us",
+    suspended: false,
+    role: { id: "r3", name: "Manager", level: 3, kind: "custom" },
+  },
+  createdAt: new Date("2026-10-01T10:00:00Z"),
+  updatedAt: new Date("2026-10-02T10:00:00Z"),
+}
+
+function Harness() {
+  const actions = useEmployeeRowActions({ abilities: ABILITIES })
+  return <button onClick={() => actions.changeRole(WESTON)}>open</button>
+}
+
+function renderHarness() {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  })
+  const invalidate = vi.spyOn(queryClient, "invalidateQueries")
+  render(
+    <QueryClientProvider client={queryClient}>
+      <ModalProvider>
+        <Harness />
+      </ModalProvider>
+    </QueryClientProvider>
+  )
+  return { invalidate }
+}
+
+// Le Select de Base UI réagit au pointeur, pas au seul `click`.
+function press(element: HTMLElement) {
+  fireEvent.pointerDown(element)
+  fireEvent.mouseDown(element)
+  fireEvent.pointerUp(element)
+  fireEvent.mouseUp(element)
+  fireEvent.click(element)
+}
+
+const openDialog = async () => {
+  fireEvent.click(screen.getByText("open"))
+  return screen.findByRole("dialog", { name: EMPLOYEE.changeRole.title })
+}
+const select = () =>
+  screen.getByRole("combobox", { name: new RegExp(EMPLOYEE.changeRole.next) })
+const ready = () =>
+  waitFor(() => expect(select()).not.toHaveAttribute("data-disabled"))
+const confirm = () =>
+  fireEvent.click(
+    screen.getByRole("button", { name: EMPLOYEE.button.submitChangeRole })
+  )
+
+async function chooseGrade(label: string) {
+  await ready()
+  press(select())
+  press(await screen.findByRole("option", { name: label }))
+}
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  fetchGrades.mockResolvedValue(GRADES)
+})
+
+describe("Attribuer un grade (action de ligne)", () => {
+  test("la fenêtre nomme l'employé « Prénom Nom » et affiche son grade actuel", async () => {
+    renderHarness()
+    const dialog = await openDialog()
+
+    expect(dialog).toHaveTextContent("Dominic Weston")
+    expect(within(dialog).getByText(EMPLOYEE.changeRole.current)).toBeVisible()
+    expect(within(dialog).getByText("Manager")).toBeVisible()
+    expect(roleApi).not.toHaveBeenCalled()
+  })
+
+  test("le select propose les grades attribuables, sans le grade actuel ni ceux qu'on ne peut pas donner", async () => {
+    renderHarness()
+    await openDialog()
+    await ready()
+    press(select())
+
+    expect(
+      (await screen.findAllByRole("option")).map((option) => option.textContent)
+    ).toEqual(["Agent · Rang 04", "Employé · Rang 05", "Stagiaire · Rang 06"])
+  })
+
+  test("confirmer sans choisir de grade affiche l'erreur du champ, sans requête", async () => {
+    renderHarness()
+    await openDialog()
+    await ready()
+    confirm()
+
+    expect(await screen.findByText("Choisissez un grade.")).toBeInTheDocument()
+    expect(roleApi).not.toHaveBeenCalled()
+    expect(screen.getByRole("dialog")).toBeInTheDocument()
+  })
+
+  test("confirmer envoie le grade choisi, notifie, recharge la liste, la fiche et le trombinoscope, puis ferme", async () => {
+    roleApi.mockResolvedValue(WESTON)
+    const { invalidate } = renderHarness()
+    await openDialog()
+    await chooseGrade("Agent · Rang 04")
+    confirm()
+
+    await waitFor(() =>
+      expect(roleApi).toHaveBeenCalledWith("e1", { roleId: "r4" })
+    )
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith({
+        title: EMPLOYEE.success.changeRole,
+      })
+    )
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: EMPLOYEES.collection })
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: EMPLOYEES.detail("e1"),
+    })
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    )
+  })
+
+  test("un refus (rang, dernier Admin…) : toast d'erreur avec le message, la fenêtre et le choix restent", async () => {
+    roleApi.mockRejectedValue(
+      new Conflict("Le dernier Admin ne peut pas être rétrogradé.")
+    )
+    renderHarness()
+    await openDialog()
+    await chooseGrade("Stagiaire · Rang 06")
+    confirm()
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith({
+        title: EMPLOYEE.error.changeRole,
+        description: "Le dernier Admin ne peut pas être rétrogradé.",
+      })
+    )
+    expect(toast.success).not.toHaveBeenCalled()
+    expect(screen.getByRole("dialog")).toBeInTheDocument()
+    expect(select()).toHaveTextContent("Stagiaire · Rang 06")
+  })
+
+  test("la croix ferme la fenêtre sans rien attribuer", async () => {
+    renderHarness()
+    await openDialog()
+    fireEvent.click(screen.getByRole("button", { name: /Fermer/ }))
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    )
+    expect(roleApi).not.toHaveBeenCalled()
+  })
+})

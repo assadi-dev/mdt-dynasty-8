@@ -293,8 +293,18 @@ fiche. **Le toast reste affiché en plus** (convention : toute action faillible 
 hook si l'alerte suffit. Sous `prefers-reduced-motion` la secousse est coupée, l'alerte reste.
 
 **Ordre des actions** : dans le menu « ⋮ » d'une ligne, « Suspendre » (ou « Lever la suspension ») d'abord,
-puis « Modifier », puis « Supprimer » **toujours en dernier** ; la barre d'actions groupées et le pied du
-panneau de détail suivent la même règle. Règle écrite dans `convention-requetes.md` (« Ordre des actions »).
+puis « Attribuer un grade », « Modifier », puis « Supprimer » **toujours en dernier** ; la barre d'actions
+groupées et le pied du panneau de détail suivent la même règle. Règle écrite dans `convention-requetes.md`
+(« Ordre des actions »).
+
+**Attribuer un grade** (28/10/2026) : action de ligne seulement (ni sélection multiple, ni panneau de détail),
+réservée à `account:assign-role` et aux fiches avec un compte (le grade est le rôle du compte). Elle ouvre
+`ChangeEmployeeRoleModal` : le **grade actuel** de l'employé (`GradeBadge`, instantané pris à l'ouverture),
+un select « Nouveau grade » et « Confirmer ». Le select ne propose que les grades `assignable`, **sans le
+grade actuel** (l'attribuer ne changerait rien) ; il part vide, confirmer sans choix affiche « Choisissez un
+grade. ». Une mutation à part, `changeRole` (`POST /employee/[id]/role`, toast « Grade attribué. »), recharge
+la liste, la fiche et le trombinoscope ; un refus du serveur (rang, dernier Admin, son propre compte) laisse la
+fenêtre ouverte avec son toast d'erreur. Le champ « Grade » de « Modifier la fiche » reste en place.
 
 ## Où dans le code
 

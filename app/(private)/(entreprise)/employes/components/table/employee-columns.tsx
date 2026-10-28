@@ -7,10 +7,12 @@ import { toFullName } from "@/lib/full-name"
 import type { EmployeeRowActions } from "../../hooks/use-employee-row-actions"
 import {
   formatEmployeeDate,
+  hasAccount,
   isLiftable,
   isSuspendable,
 } from "../../services/employees.utils"
 import type { EmployeeAbilities } from "../../types/employee"
+import { ChangeEmployeeRoleAction } from "./change-employee-role-action"
 import { DeleteEmployeeAction } from "./delete-employee-action"
 import { EditEmployeeAction } from "./edit-employee-action"
 import { EmployeeIdentityCell, GradeBadge } from "./employee-cells"
@@ -86,9 +88,10 @@ const baseColumns = ({ onOpen }: IdentityProps) =>
 
 // Les colonnes de la page : celles du tableau, puis la colonne d'actions (un seul composant, le
 // menu « ⋮ » de la ligne). Les actions, dans l'ordre : suspendre — ou, pour un compte déjà
-// suspendu, lever la suspension (même droit, `account:block`) —, puis modifier, puis supprimer, toujours
-// en dernier. Une action refusée par
-// les droits est omise ; « Suspendre » l'est aussi pour une fiche sans compte. Sans aucun droit
+// suspendu, lever la suspension (même droit, `account:block`) —, attribuer un grade, puis modifier,
+// puis supprimer, toujours en dernier. Une action refusée par
+// les droits est omise ; « Suspendre » et « Attribuer un grade » le sont aussi pour une fiche sans
+// compte (le grade est le rôle du compte). Sans aucun droit
 // d'action, la colonne n'existe pas. Les droits ne changent pas en cours
 // de page : à construire une fois (`useMemo`) pour garder une référence stable à TanStack Table.
 export function createEmployeeColumns({
@@ -101,7 +104,10 @@ export function createEmployeeColumns({
 } & IdentityProps) {
   const columns = baseColumns({ onOpen })
   const canAct =
-    abilities.canUpdate || abilities.canDelete || abilities.canSuspend
+    abilities.canUpdate ||
+    abilities.canDelete ||
+    abilities.canSuspend ||
+    abilities.canChangeRole
   if (!canAct) return columns
 
   return [
@@ -109,7 +115,8 @@ export function createEmployeeColumns({
     createActionsColumn<Employee>({
       getLabel: toFullName,
       // L'ordre du menu : l'état du compte d'abord (« Suspendre », ou « Lever la suspension » : un
-      // compte est l'un ou l'autre), puis « Modifier », et **la suppression toujours en dernier**
+      // compte est l'un ou l'autre), puis « Attribuer un grade », « Modifier », et **la suppression
+      // toujours en dernier**
       // (`convention-requetes.md`, « Actions de ligne »).
       getActions: (employee) => [
         abilities.canSuspend && isSuspendable(employee) && (
@@ -124,6 +131,13 @@ export function createEmployeeColumns({
             key="lift"
             employee={employee}
             onRequest={actions.lift}
+          />
+        ),
+        abilities.canChangeRole && hasAccount(employee) && (
+          <ChangeEmployeeRoleAction
+            key="change-role"
+            employee={employee}
+            onRequest={actions.changeRole}
           />
         ),
         abilities.canUpdate && (

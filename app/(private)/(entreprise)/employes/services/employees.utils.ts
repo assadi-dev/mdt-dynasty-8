@@ -25,6 +25,9 @@ export const toDeleteTitle = (count: number) =>
     ? `${EMPLOYEE.dialog.deleteManyTitle} ${count} employés ?`
     : EMPLOYEE.dialog.deleteTitle
 
+// Le grade est le rôle du compte : « Attribuer un grade » n'a de sens que pour une fiche qui en a un.
+export const hasAccount = (employee: Employee) => employee.account !== null
+
 // Un compte actif peut être suspendu ; un compte suspendu (suspension en cours) peut être rouvert. Une
 // fiche sans compte n'a ni l'un ni l'autre. C'est ce qui décide des actions « Suspendre » et « Lever
 // la suspension » d'une ligne et de la barre de sélection (qui ne reçoit que les employés concernés).
