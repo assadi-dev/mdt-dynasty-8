@@ -73,6 +73,24 @@ export const PropertyPhotosReadRepositoriesImpl: IPropertyPhotosReadRepository =
       )
     },
 
+    async isPublished(mediaId) {
+      const [row] = await db
+        .select({ id: propertyPhotos.id })
+        .from(propertyPhotos)
+        .innerJoin(medias, eq(medias.id, propertyPhotos.mediaId))
+        .innerJoin(properties, eq(properties.id, propertyPhotos.propertyId))
+        .where(
+          and(
+            eq(propertyPhotos.mediaId, mediaId),
+            active,
+            eq(properties.isOnline, true),
+            isNull(properties.deletedAt)
+          )
+        )
+        .limit(1)
+      return row !== undefined
+    },
+
     async findRemoved(propertyId, mediaId) {
       const [row] = await db
         .select({

@@ -3,9 +3,10 @@ import type { z } from "zod"
 import { Conflict, NotFound } from "@/core/http/http-errors"
 import type { MediasSqlInfer } from "@/db/schemas"
 import { AccountsServicesImpl } from "@/features/accounts/services"
+import { PropertyPhotosServicesImpl } from "@/features/property-photos/services"
 import { storageValidator } from "@/features/storage/dto/validator"
 import { StorageServicesImpl } from "@/features/storage/services"
-import { ValidationError } from "@/lib/errors"
+import { UnauthenticatedError, ValidationError } from "@/lib/errors"
 
 import type { DeleteManyMediasResult, Media } from "./dto/schema"
 import { mediasValidator } from "./dto/validator"
@@ -55,6 +56,12 @@ function deleteManyResultFactory(
   }
 }
 
+// Un média se lit **sans compte** s'il est affiché par le catalogue public : pour l'instant, une photo active d'un
+// bien en ligne (`PropertyPhotosServicesImpl.isPublic`). Tout autre fichier (photos des employés, documents, photos
+// d'un bien hors ligne) exige une session. Une nouvelle source publique (la galerie, les décorateurs) s'ajoute ici.
+const isPublicMedia = (mediaId: string) =>
+  PropertyPhotosServicesImpl.isPublic(mediaId)
+
 export const MediasServicesImpl: MediasServices = {
   async create(dto) {
     await AccountsServicesImpl.requireUser()
@@ -79,11 +86,9 @@ export const MediasServicesImpl: MediasServices = {
   },
 
   async getFileByKey({ key, range }, signal) {
-    await AccountsServicesImpl.requireUser()
     const mediaKey = unwrap(mediasValidator.validateKey(key))
     const row = await read.findByKey(mediaKey)
     if (!row) throw new NotFound(MEDIA_NOT_FOUND)
-
     // Un `Range` illisible (autre unité, plusieurs plages, fin avant début) est ignoré : le fichier part entier.
     const validRange = range ? storageValidator.validateRange(range) : undefined
     const file = await StorageServicesImpl.read(

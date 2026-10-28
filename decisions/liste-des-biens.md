@@ -115,7 +115,7 @@ collectionInfinite`, sous le préfixe `collection` : une mutation la recharge co
 
 ### Image de secours
 
-Un bien sans photo, ou dont la photo ne se charge pas (adresse signée expirée, fichier retiré), montre
+Un bien sans photo, ou dont la photo ne se charge pas (session expirée, fichier retiré), montre
 `public/images/property-fallback.webp` (`PROPERTY_FALLBACK_IMAGE`, `constants/property.ts`) à la place : une villa en
 traits d'or sur fond quasi noir, aux couleurs de l'app (`lux-gold` sur `lux-ink`), centrée avec de la marge pour supporter
 le recadrage en vignette (60 × 42) comme en couverture de carte (160 px). `PropertyCover` retient l'**adresse** qui a
@@ -132,8 +132,8 @@ prompt (et du `historyId` `GR8TMIBhTBn5yp49ts0U` côté OpenArt).
 ## Liste de choix des biens (`GET /api/v1/property-options`)
 
 Route dédiée aux formulaires qui choisissent un bien (la fenêtre « Ajouter » de Locations - Ventes) : les biens **en ligne**, groupés par
-type de propriété (dans l'ordre d'affichage des types), sans pagination, avec le mode, les deux prix, la disponibilité et l'adresse signée de la
-couverture. Elle n'est pas la liste de cette page : `property:read`, pas de filtre ni de tri choisi, biens par ordre de création. Détail : `decisions/formulaire-locations-ventes.md`.
+type de propriété (dans l'ordre d'affichage des types), sans pagination, avec le mode, les deux prix, la disponibilité et l'adresse de la
+couverture (`/api/v1/media?key=`). Elle n'est pas la liste de cette page : `property:read`, pas de filtre ni de tri choisi, biens par ordre de création. Détail : `decisions/formulaire-locations-ventes.md`.
 
 ## Pourquoi
 

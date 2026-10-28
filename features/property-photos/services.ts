@@ -2,12 +2,11 @@ import type { z } from "zod"
 
 import { BadRequest, Conflict, NotFound } from "@/core/http/http-errors"
 import { AccountsServicesImpl } from "@/features/accounts/services"
-import { StorageServicesImpl } from "@/features/storage/services"
 import { ValidationError } from "@/lib/errors"
+import { toMediaUrl } from "@/lib/media-url"
 
 import {
   PROPERTY_PHOTO_RETENTION_DAYS,
-  PROPERTY_PHOTO_URL_EXPIRES,
   PROPERTY_PHOTOS_MAX,
   type PropertyPhoto,
 } from "./dto/schema"
@@ -35,12 +34,14 @@ function unwrap<T>(result: z.ZodSafeParseResult<T>) {
   return result.data
 }
 
-// L'id d'une photo est celui de son média (`dto/schema.ts`).
+// L'id d'une photo est celui de son média (`dto/schema.ts`). Son `url` est `GET /api/v1/media?key=` : stable,
+// sans appel au stockage, donc aussi pour chaque photo d'une page de biens.
 function photoFactory(row: PropertyPhotoRow): PropertyPhoto {
   return {
     id: row.mediaId,
     name: row.name,
     position: row.position,
+    url: toMediaUrl(row.key),
   }
 }
 
@@ -59,26 +60,9 @@ async function requireProperty(propertyId: string): Promise<PropertyState> {
   return property
 }
 
-// L'adresse signée d'une photo : le navigateur la lit sans que le bucket soit public. Un calcul local (aucune
-// requête au stockage) ; une erreur, c'est un stockage mal configuré : elle remonte.
-async function signedUrl(key: string) {
-  const { url } = await StorageServicesImpl.presign({
-    key,
-    operation: "download",
-    expiresIn: PROPERTY_PHOTO_URL_EXPIRES,
-  })
-  return url
-}
-
-// Les photos actives d'un bien, chacune avec son adresse signée.
+// Les photos actives d'un bien, chacune avec son adresse.
 async function listFactory(propertyId: string) {
-  const rows = await read.findActive(propertyId)
-  return Promise.all(
-    rows.map(async (row) => ({
-      ...photoFactory(row),
-      url: await signedUrl(row.key),
-    }))
-  )
+  return (await read.findActive(propertyId)).map(photoFactory)
 }
 
 export const PropertyPhotosServicesImpl: PropertyPhotosServices = {
@@ -98,13 +82,13 @@ export const PropertyPhotosServicesImpl: PropertyPhotosServices = {
     await AccountsServicesImpl.requirePermission("property:read")
     const covers = await read.findCovers(propertyIds)
     return Object.fromEntries(
-      await Promise.all(
-        covers.map(
-          async (cover) =>
-            [cover.propertyId, await signedUrl(cover.key)] as const
-        )
-      )
+      covers.map((cover) => [cover.propertyId, toMediaUrl(cover.key)])
     )
+  },
+
+  async isPublic(mediaId) {
+    if (!mediaId.trim()) return false
+    return read.isPublished(mediaId)
   },
 
   async attach(propertyId, dto) {

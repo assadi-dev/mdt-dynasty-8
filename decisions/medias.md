@@ -116,9 +116,18 @@ sans session, 404 clé inconnue ou fichier absent du stockage, 416 plage hors du
   (`/api/v1/media?key=photos/….webp`), sans expiration (plus de photo cassée après 15 minutes) et sans exposer le
   stockage. Choix à confirmer : la demande parlait de « presign » ; lire par `GetObject` rend le même flux sans
   signer une adresse pour la rappeler aussitôt depuis le serveur. `presign` reste pour les envois directs du navigateur.
-- **Accès** : une session, aucune permission (`MediasServices.getFileByKey`, comme les autres méthodes de `medias`).
-  Les photos des biens sont lisibles par tout employé connecté. **Le catalogue public**, sans compte, aura sa propre lecture
-  (un bien en ligne seulement) : cette route ne le sert pas.
+- **Accès : publique pour ce que le catalogue affiche (28/10/2026)** (`MediasServices.getFileByKey`). **Avec une session**,
+  tout média se lit (aucune permission). **Sans compte**, seuls les médias **publics** : une **photo active d'un bien en
+  ligne** (`PropertyPhotosServicesImpl.isPublic`, `property_photos` ⨝ `properties.is_online`, bien et photo non supprimés).
+  Tout autre fichier (photos des employés, documents des clients à venir, photos d'un bien hors ligne) répond **401**, **comme
+  une clé inconnue** : rien n'indique à un visiteur quelles clés existent. Le catalogue public et le back-office utilisent
+  donc la **même adresse** (`/api/v1/media?key=`). **Pourquoi pas « tout public »** : les clés sont `photos/{timestamp}.{ext}`,
+  des horodatages qu'un visiteur peut énumérer ; une route sans filtre aurait exposé tout `medias`. Une photo qui passe hors
+  ligne (ou qu'on retire) redevient privée tout de suite. Une **nouvelle source publique** (galerie, décorateurs) s'ajoute à
+  `isPublicMedia` (`features/medias/services.ts`). Le proxy ne protège pas la route (il ne garde que `/dashboard`).
+  **À faire côté performance** : `Cache-Control` reste `private` (même chemin pour un fichier réservé et pour une photo
+  publique) ; un cache public (CDN) pour les photos publiques demanderait de faire dire `isPublic` au service. Pas de limite de
+  débit sur cette route (elle lit S3 pour n'importe quel visiteur).
 - **En-têtes** : `Content-Type` = `medias.mimetype` ; `Content-Disposition: inline` avec le nom encodé (RFC 5987) ;
   `ETag` de S3 ; `Cache-Control: private, max-age=86400` (une clé n'est jamais réutilisée, son contenu ne change pas) ;
   `X-Content-Type-Options: nosniff` et `Content-Security-Policy: sandbox` : un fichier envoyé par un utilisateur ne
@@ -128,8 +137,8 @@ sans session, 404 clé inconnue ou fichier absent du stockage, 416 plage hors du
   `RangeNotSatisfiable` (`core/http/http-errors.ts`, 416). Vérifié sur le MinIO du projet : fichier de 3 Mio lu en
   entier, en morceau du milieu, jusqu'à la fin, en suffixe, plage tronquée, plage hors du fichier (416), clé absente
   (404), annulation du flux.
-- **Pas encore branchée** : `property-photos` rend toujours des adresses **signées** (`url` d'une photo). Passer à cette
-  route est un changement d'une ligne dans le service des photos ; décision à prendre. Pas de `HEAD` dédié ni de
+- **Branchée sur les photos des biens (28/10/2026)** : `property-photos` rend `/api/v1/media?key=…` comme `url`
+  d'une photo (`toMediaUrl`), à la place des adresses signées. Pas de `HEAD` dédié ni de
   `If-None-Match` (304) pour l'instant ; le 416 n'ajoute pas `Content-Range: bytes */taille`.
 
 ## Points ouverts

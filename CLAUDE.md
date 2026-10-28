@@ -312,7 +312,7 @@ via URL signée ou publique selon que le bien est publié.
   S3 (`features/storage` : `put`, `putMany`, `remove`, `removeMany`, `exists`, `existsMany`, `presign`, `clear`, `delete` du bucket, testé sur MinIO) est en
   place, sans route propre — cf. `decisions/stockage-s3.md`. La feature `medias` (`create`, `getById`,
   `getByKey`, `getFileByKey`, `delete`, `deleteMany`, `deleteByKey`, `deleteManyByKeys`, `deleteWithFileByKey`,
-  `deleteManyWithFilesByKeys`) est en place ; `GET /api/v1/media?key=…` rend le contenu d'un fichier **en flux et par morceaux** (`Range` → 206, vidéos comprises, `StorageServices.read`) ; la route d'envoi l'appelle (`create` après `putMany`,
+  `deleteManyWithFilesByKeys`) est en place ; `GET /api/v1/media?key=…` rend le contenu d'un fichier **en flux et par morceaux** (`Range` → 206, vidéos comprises, `StorageServices.read`) ; **publique pour les photos des biens en ligne** (le catalogue), session exigée pour tout autre fichier ; la route d'envoi l'appelle (`create` après `putMany`,
   pour les seuls fichiers écrits) — cf. `decisions/medias.md`. La route
   `POST /api/v1/upload/pictures?prefix=photos` (multipart, un ou plusieurs fichiers ; `prefix` = une valeur de
   `S3_STORAGE_PREFIXES`, `core/storage.ts`) envoie les photos directement sur S3 par `putMany` et rend

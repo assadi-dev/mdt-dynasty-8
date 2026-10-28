@@ -349,7 +349,7 @@ export type Property = z.infer<typeof PropertySchema>
 export const PropertyCollectionSchema = paginatedSchema(PropertySchema)
 
 // Un bien de la liste de choix du formulaire d'une location / vente (`GET /property-options`) : juste de quoi le
-// choisir et calculer le prix de départ. `coverUrl` : l'adresse signée de la couverture, `null` sans photo.
+// choisir et calculer le prix de départ. `coverUrl` : l'adresse (`/api/v1/media?key=`) de la couverture, `null` sans photo.
 // `isAvailable` : un bien indisponible est listé (il est en ligne) mais ne peut pas être loué ni vendu.
 export const PropertyOptionSchema = z.object({
   id: z.string(),

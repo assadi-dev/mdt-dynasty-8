@@ -12,7 +12,7 @@ import type {
 // les fichiers qu'elles rattachent à leurs entités (`employees.photoId`, les photos d'un bien). Il n'a pas de
 // ressource RBAC : le droit de rattacher ou de retirer un fichier se contrôle dans la feature qui l'appelle
 // (`property:update`…). Chaque méthode exige une session (UnauthenticatedError), puis valide l'entrée
-// (ValidationError). Un média ne porte que ses métadonnées : l'adresse du fichier se demande à `storage`.
+// (ValidationError) — sauf `getFileByKey`, qui sert sans compte les médias publics. Un média ne porte que ses métadonnées : l'adresse du fichier se demande à `storage`.
 export type MediasServices = {
   // Enregistre un fichier déjà écrit dans le stockage (`StorageServices.put`) sous la clé donnée. La clé est
   // unique à vie, même après une suppression : Conflict si elle est déjà prise.
@@ -25,9 +25,11 @@ export type MediasServices = {
   // le nom), puis lit l'objet dans le stockage (`StorageServices.read`). `range` est l'en-tête `Range` du client,
   // tel quel (« bytes=0-1023 ») : un fichier lu par morceaux, vidéo comprise, ne passe jamais entier par la
   // mémoire. Un en-tête que l'on ne sait pas lire est ignoré, comme le veut HTTP : le fichier est alors servi en
-  // entier. `signal` coupe la lecture quand le client se déconnecte. Exige une session, aucune permission
-  // (les photos d'un bien sont lues par tout employé connecté ; le catalogue public aura sa propre lecture).
-  // Lève NotFound (aucun média de cette clé, ou son fichier est absent du stockage), RangeNotSatisfiable (416).
+  // entier. `signal` coupe la lecture quand le client se déconnecte. **Aucune permission** : avec une session, tout
+  // média se lit ; **sans compte, seuls les médias publics** (une photo active d'un bien en ligne, ce que le
+  // catalogue affiche) : tout autre fichier, comme une clé inconnue, lève UnauthenticatedError (rien n'indique si
+  // la clé existe). Lève NotFound (aucun média de cette clé pour un employé connecté, ou son fichier est absent du
+  // stockage), RangeNotSatisfiable (416).
   getFileByKey(
     dto: { key: string; range?: string | null },
     signal?: AbortSignal
