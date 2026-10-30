@@ -125,7 +125,7 @@ export const APP_PAGES = {
   },
   accounts: {
     label: "Comptes",
-    path: "/admin/comptes",
+    path: "/admin/accounts",
     description: "Comptes",
   },
   roles: {
@@ -136,7 +136,7 @@ export const APP_PAGES = {
   },
   audit: {
     label: "Journal d'audit",
-    path: "/admin/journal-audit",
+    path: "/admin/audit-logs",
     description: "Journal d'audit",
   },
   profile: {

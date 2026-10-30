@@ -85,6 +85,7 @@ const ALL: EmployeeAbilities = {
   canUpdate: true,
   canChangeRole: true,
   canSuspend: true,
+  canLift: true,
   canDelete: true,
 }
 

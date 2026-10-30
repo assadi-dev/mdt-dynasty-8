@@ -19,7 +19,7 @@ beforeEach(() => {
 describe("handleApiError", () => {
   test.each([
     [new UnauthenticatedError(), 401, ERROR_REASON.unauthenticated],
-    [new ForbiddenError("account:block"), 403, ERROR_REASON.forbidden],
+    [new ForbiddenError("account:suspend"), 403, ERROR_REASON.forbidden],
     [
       new ValidationError(z.email().safeParse("pas-un-email").error!),
       400,

@@ -3,11 +3,11 @@
 import { CirclePauseIcon } from "lucide-react"
 
 import { FormModalContent } from "@/components/shared/Modals/form-modal-content"
-import type { Employee } from "@/features/employees/dto/schema"
 import { useModalController } from "@/hooks/use-modal-controller"
 
 import { toNamesSummary, toSuspendTitle } from "../../services/employees.utils"
 import { SuspendEmployeesForm } from "../form/suspend-employees-form"
+import type { EmployeeAccountTarget } from "../../types/employee"
 
 // Contenu de la fenêtre « Suspendre », à passer à `useModalController().open()`. Pour un employé
 // (action de ligne) comme pour plusieurs (sélection) : elle reçoit une liste, dont elle garde
@@ -17,7 +17,7 @@ export function SuspendEmployeesModal({
   employees,
   onSuspended,
 }: {
-  employees: Employee[]
+  employees: EmployeeAccountTarget[]
   onSuspended?: () => void
 }) {
   const { close } = useModalController()

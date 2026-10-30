@@ -530,8 +530,16 @@ export const EmployeesServicesImpl: EmployeesServices = {
   },
 
   async grades() {
-    const { role: actorRole } =
-      await AccountsServicesImpl.requirePermission("employee:read")
+    // La page Comptes en a aussi besoin (filtre « Rôle », « Attribuer un grade ») : `account:read`
+    // suffit, sans `employee:read`.
+    const { role: actorRole } = await AccountsServicesImpl.requireUser()
+    const granted = actorRole?.permissions ?? []
+    if (
+      !RolesServicesImpl.hasPermission(granted, "employee:read") &&
+      !RolesServicesImpl.hasPermission(granted, "account:read")
+    ) {
+      throw new ForbiddenError("employee:read")
+    }
     const roles = await RolesServicesImpl.list()
     return roles.map((role) => ({
       id: role.id,
@@ -662,6 +670,19 @@ export const EmployeesServicesImpl: EmployeesServices = {
     return { temporaryPassword }
   },
 
+  async revokeSessions(id) {
+    const { currentUser, actorRole } = await requireActor(
+      "account:revoke-sessions"
+    )
+    const row = await requireEmployee(unwrap(employeesValidator.validateId(id)))
+    const account = requireAccount(row)
+    if (isSelf(currentUser, row)) throw new Conflict(OWN_ACCOUNT)
+    assertCanManage(actorRole, row)
+
+    const ctx = await auth.$context
+    await ctx.internalAdapter.deleteUserSessions(account.id)
+  },
+
   async updatePhoto(id, dto) {
     const { currentUser, actorRole } = await requireActor(
       "employee:update-photo"
@@ -704,7 +725,7 @@ export const EmployeesServicesImpl: EmployeesServices = {
   },
 
   async suspend(id, dto) {
-    const actor = await requireActor("account:block")
+    const actor = await requireActor("account:suspend")
     const employeeId = unwrap(employeesValidator.validateId(id))
     const data = unwrap(employeesValidator.validateSuspend(dto))
     await suspendEmployee(actor, employeeId, data)
@@ -712,7 +733,7 @@ export const EmployeesServicesImpl: EmployeesServices = {
   },
 
   async suspendMany(dto) {
-    const actor = await requireActor("account:block")
+    const actor = await requireActor("account:suspend")
     const { ids, ...suspension } = unwrap(
       employeesValidator.validateSuspendMany(dto)
     )
@@ -730,14 +751,14 @@ export const EmployeesServicesImpl: EmployeesServices = {
   },
 
   async lift(id) {
-    const actor = await requireActor("account:block")
+    const actor = await requireActor("account:unsuspend")
     const employeeId = unwrap(employeesValidator.validateId(id))
     await liftSuspension(actor, employeeId)
     return loadEmployee(employeeId)
   },
 
   async liftMany(dto) {
-    const actor = await requireActor("account:block")
+    const actor = await requireActor("account:unsuspend")
     const { ids } = unwrap(employeesValidator.validateLiftMany(dto))
     const result: ManyEmployeesResult = { success: [], fail: [] }
     // Un par un, dans l'ordre : même parcours que `deleteMany` et `suspendMany`.

@@ -189,7 +189,7 @@ besoin, jamais de dossier vide.
   il emporterait `role:delete`).
 - **Pas de scope de propriété** : une action autorisée s'applique à toutes les données.
   Exception : les stats — chacun voit les siennes sauf `dashboard:read-team-stats`.
-- Clés validées : `account:read|create|delete|block|reset-password|assign-role`,
+- Clés validées : `account:read|create|delete|suspend|unsuspend|reset-password|revoke-sessions|assign-role` (`account:ban` / `unban` au catalogue, sens à définir),
   `employee:read|create|update|update-photo|delete`. Les autres ressources (`property`,
   `featured-property`, `gallery`, `sale-location`, `client`, `availability`, `accounting`,
   `supply`, `impound`, `role`…) sont des **propositions non validées**.
@@ -292,7 +292,7 @@ via URL signée ou publique selon que le bien est publié.
   base — cf. `decisions/employes.md` ; journal d'activité **simulé** dans `mocks/`, cf.
   `decisions/profil.md`). Le premier Admin se crée avec sa fiche employé, en deux étapes
   (cf. `decisions/premier-admin.md`). Page « Trombinoscope » faite : cartes portrait, route
-  `GET /api/v1/employees/team` (session seule, aucune donnée RH), tri par rang puis nom — cf. `decisions/trombinoscope.md`. Pas encore de pages Comptes / Rôles. Feature `clients` en place :
+  `GET /api/v1/employees/team` (session seule, aucune donnée RH), tri par rang puis nom — cf. `decisions/trombinoscope.md`. Page « Comptes » (`/admin/accounts`) faite : liste `GET /api/v1/accounts` (`account:read`), suspendre / lever (fenêtres d'Employés), attribuer un rôle, mot de passe généré (`POST /api/v1/employee/[id]/password`), déconnecter tous les appareils (`POST /api/v1/employee/[id]/revoke-sessions`), modifier (fenêtre d'Employés), supprimer (compte supprimé, fiche archivée) ; pas encore de panneau de détail — cf. `decisions/comptes.md`. Feature `clients` en place :
   schéma, repositories, service CRUD + suppression multiple, routes API, hooks TanStack Query et
   page `/clients` en cartes (BO V4, trame `ntHuv`) et fiche `/clients/[id]` (vue bento, trame `G5XW7D`)
   branchées sur l'**API réelle** (ajout, modification, suppression en base ; contrats et documents

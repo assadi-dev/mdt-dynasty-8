@@ -15,14 +15,12 @@ import { TextareaField } from "@/components/shared/Inputs/textarea-field"
 import { Reveal, RevealItem } from "@/components/shared/Motion/reveal"
 import { Button } from "@/components/ui/button"
 import { EMPLOYEE } from "@/constants/employee"
-import {
-  SUSPENSION_REASON_MAX_LENGTH,
-  type Employee,
-} from "@/features/employees/dto/schema"
+import { SUSPENSION_REASON_MAX_LENGTH } from "@/features/employees/dto/schema"
 import { useModalLock } from "@/hooks/use-modal-lock"
 
 import { useSuspendEmployeesForm } from "../../hooks/use-suspend-employees-form"
 import { suspendDatePickerBounds } from "../../services/employees.utils"
+import type { EmployeeAccountTarget } from "../../types/employee"
 
 // Formulaire de la fenêtre « Suspendre », pour un employé (action de ligne) comme pour plusieurs
 // (sélection) : l'interrupteur « Durée indéterminée », puis le début (aujourd'hui ou un jour passé) et
@@ -33,7 +31,7 @@ export function SuspendEmployeesForm({
   employees,
   onSuccess,
 }: {
-  employees: Employee[]
+  employees: EmployeeAccountTarget[]
   onSuccess: () => void
 }) {
   const { form, submit, indefinite, isPending } = useSuspendEmployeesForm({

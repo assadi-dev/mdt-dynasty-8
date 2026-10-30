@@ -1,10 +1,13 @@
+import type { Paginated } from "@/core/params"
 import type { Permission } from "@/features/roles/entities/permissions"
 
 import type {
+  Account,
   BootstrapAdminDto,
   ChangeEmailDto,
   CurrentUser,
   DeleteMyAccountDto,
+  ListAccountsDto,
   MyAccount,
 } from "../dto/schema"
 
@@ -15,6 +18,9 @@ export type AccountsServices = {
   requireUser(): Promise<CurrentUser>
   // Lève en plus ForbiddenError si la permission manque.
   requirePermission(permission: Permission): Promise<CurrentUser>
+  // `account:read`. Page filtrée et triée des comptes de connexion (page Comptes) ; sans argument :
+  // première page, défauts. Lève UnauthenticatedError, ForbiddenError, ValidationError.
+  collections(query?: ListAccountsDto): Promise<Paginated<Account>>
   // Un compte Admin (rôle `system`) existe-t-il ? Public : appelé avant toute connexion,
   // il ne renvoie qu'un booléen. Faux = l'application n'est pas encore initialisée.
   hasAdminAccount(): Promise<boolean>

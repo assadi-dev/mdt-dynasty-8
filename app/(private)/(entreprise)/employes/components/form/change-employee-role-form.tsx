@@ -6,13 +6,13 @@ import LoaderSpinner from "@/components/shared/Icons/LoaderSpinner"
 import { LUX_SELECT } from "@/components/shared/Inputs/lux-field"
 import { SelectField } from "@/components/shared/Inputs/select-field"
 import { Reveal, RevealItem } from "@/components/shared/Motion/reveal"
+import { GradeBadge } from "@/components/shared/Roles/grade-badge"
 import { Button } from "@/components/ui/button"
 import { EMPLOYEE } from "@/constants/employee"
-import type { Employee } from "@/features/employees/dto/schema"
 import { useModalLock } from "@/hooks/use-modal-lock"
 
 import { useChangeEmployeeRoleForm } from "../../hooks/use-change-employee-role-form"
-import { GradeBadge } from "../table/employee-cells"
+import type { EmployeeAccountTarget } from "../../types/employee"
 
 // Formulaire de la fenêtre « Attribuer un grade » : le grade actuel de l'employé (en lecture seule),
 // la liste des grades que l'utilisateur peut donner, rappel sur les droits d'accès, puis un seul
@@ -22,7 +22,7 @@ export function ChangeEmployeeRoleForm({
   employee,
   onSuccess,
 }: {
-  employee: Employee
+  employee: EmployeeAccountTarget
   onSuccess: () => void
 }) {
   const { form, submit, gradeOptions, isGradesReady, isPending } =
@@ -36,7 +36,10 @@ export function ChangeEmployeeRoleForm({
           <span className="text-sm text-lux-text-soft">
             {EMPLOYEE.changeRole.current}
           </span>
-          <GradeBadge role={employee.account?.role ?? null} />
+          <GradeBadge
+            role={employee.account?.role ?? null}
+            emptyLabel={EMPLOYEE.noGrade}
+          />
         </RevealItem>
 
         <RevealItem>

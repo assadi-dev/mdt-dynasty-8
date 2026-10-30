@@ -16,12 +16,13 @@ Trois dossiers voisins, trois rôles différents :
 
 | Fiche | Sujet | Statut |
 |---|---|---|
-| [rbac.md](rbac.md) | Rôles hiérarchisés, permissions `resource:action`, vérification côté services | socle en place, page Comptes à faire |
+| [rbac.md](rbac.md) | Rôles hiérarchisés, permissions `resource:action`, vérification côté services | socle en place ; clés de suspension tranchées le 31/10/2026 (cf. comptes.md) |
 | [page-roles.md](page-roles.md) | Page « Rôles & permissions » : panneau des rôles, liste en cascade + récapitulatif, brouillon par rôle, création / duplication (position « juste sous »), suppression avec réaffectation, règles de rang côté serveur, écarts avec la maquette | en place (24/10/2026) ; déplacement d'un rôle et audit à faire |
 | [premier-admin.md](premier-admin.md) | Création du premier Admin (page `/creer-admin` ou seed) et connexion immédiate | en place |
 | [action-bar.md](action-bar.md) | Barre d'actions flottante pour les sélections multiples | installée, pas encore utilisée |
 | [toast.md](toast.md) | Notifications éphémères (Base UI Toast) | installé, pas encore utilisé |
 | [employes.md](employes.md) | Fiche employé : table, lien avec le compte (créé et supprimé avec la fiche, Better Auth appelé par le service), grade via le compte, secteurs, photo, IBAN, règles de rang et du dernier Admin | services en place ; routes de lecture et de création, tableau de la page en place ; actions à faire ; vérification de l'identifiant, copie de l'email, préfixe de téléphone 555-, ordre des actions de ligne (23/10/2026) |
+| [comptes.md](comptes.md) | Page Comptes : vue « accès » des membres (liste, suspendre / lever, rôle, mot de passe généré, déconnecter partout, modifier, supprimer), fenêtres partagées avec Employés, clés `account:suspend` / `unsuspend` | liste et actions en place (31/10/2026) ; panneau de détail à faire |
 | [data-table.md](data-table.md) | Tableau partagé `DataTable` (TanStack Table v9) : mode serveur, état dans l'URL (`useDataTable`), en-tête collé, tri, colonnes masquables, recherche, sélection, ligne cliquable, squelette, colonne d'actions en composants | en place, utilisé par Employés |
 | [pagination.md](pagination.md) | Brique `features/paginations` : DTO de liste générique, clauses SQL (recherche mot par mot, tri, filtres, départage), config par repository ; contrat HTTP du projet conservé | en place, utilisée par `employees` ; `clients` et `properties` à migrer |
 | [api-et-requetes.md](api-et-requetes.md) | Données par routes API + TanStack Query : structure des routes, pagination, hooks, services, textes | règles écrites, appliquées à `clients` |
