@@ -175,7 +175,9 @@
       "Bash(grep -n \"storage/\\\\` |\" .claude/rules/convention-code-metier.md)",
       "Bash(grep -n \"^| \\\\`medias/\\\\`\" .claude/rules/convention-code-metier.md)",
       "Bash(git rev-list *)",
-      "Bash(gh pr *)"
+      "Bash(gh pr *)",
+      "Bash(pnpm -s typecheck)",
+      "Bash(pnpm -s lint)"
     ]
   }
 }
