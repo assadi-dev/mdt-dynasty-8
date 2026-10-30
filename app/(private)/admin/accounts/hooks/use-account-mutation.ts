@@ -9,6 +9,7 @@ import { toast } from "@/lib/toaster"
 import {
   resetAccountPasswordApi,
   revokeAccountSessionsApi,
+  revokeAllAccountsSessionsApi,
 } from "../services/accounts.api"
 import { ACCOUNTS } from "../services/accounts.queries"
 
@@ -45,5 +46,26 @@ export function useAccountMutation() {
       }),
   })
 
-  return { resetPassword, revokeSessions }
+  // « Tout déconnecter » : la liste se recharge (« Dernière connexion » passe à « — »). Le toast dit
+  // combien de comptes ont été déconnectés, ou qu'il n'y en avait aucun.
+  const revokeAllSessions = useMutation({
+    mutationFn: revokeAllAccountsSessionsApi,
+    onSuccess: ({ count }) => {
+      queryClient.invalidateQueries({ queryKey: ACCOUNTS.collection })
+      if (count === 0) {
+        toast.info({ title: ACCOUNT.revokeAll.none })
+      } else {
+        toast.success({
+          title: `${count} ${count > 1 ? ACCOUNT.revokeAll.doneMany : ACCOUNT.revokeAll.doneOne}`,
+        })
+      }
+    },
+    onError: (error: Error) =>
+      toast.error({
+        title: ACCOUNT.error.revokeAll,
+        description: userFacingMessage(error),
+      }),
+  })
+
+  return { resetPassword, revokeSessions, revokeAllSessions }
 }

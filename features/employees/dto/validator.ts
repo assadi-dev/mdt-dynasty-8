@@ -1,4 +1,5 @@
 import {
+  changeRoleManyEmployeesSchema,
   changeRoleSchema,
   checkLoginSchema,
   createEmployeeSchema,
@@ -31,4 +32,6 @@ export const employeesValidator = {
   validateSuspendMany: (data: unknown) =>
     suspendManyEmployeesSchema.safeParse(data),
   validateLiftMany: (data: unknown) => liftManyEmployeesSchema.safeParse(data),
+  validateChangeRoleMany: (data: unknown) =>
+    changeRoleManyEmployeesSchema.safeParse(data),
 }

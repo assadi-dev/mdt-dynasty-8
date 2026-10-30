@@ -19,6 +19,7 @@ import {
   employees,
   medias,
   roles,
+  session,
   user,
 } from "@/db/schemas"
 import type { MediasSqlInfer, RolesSqlInfer, UserSqlInfer } from "@/db/schemas"
@@ -243,6 +244,19 @@ export const EmployeesReadRepositoriesImpl: IEmployeesReadRepository = {
       ;(byEmployee[employeeId] ??= []).push(sector)
     }
     return byEmployee
+  },
+
+  // Un compte par ligne, même avec plusieurs sessions (plusieurs appareils) : `selectDistinct`.
+  async findSignedInAccounts() {
+    const rows = await db
+      .selectDistinct({
+        userId: user.id,
+        role: { level: roles.level, kind: roles.kind },
+      })
+      .from(session)
+      .innerJoin(user, eq(session.userId, user.id))
+      .leftJoin(roles, eq(user.roleId, roles.id))
+    return rows
   },
 
   async countAccountsByRoleId(roleId) {

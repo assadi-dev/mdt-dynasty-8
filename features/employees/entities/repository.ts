@@ -3,6 +3,7 @@ import type {
   EmployeeSuspensionsSqlInsert,
   EmployeesSqlInfer,
   EmployeesSqlInsert,
+  RolesSqlInfer,
 } from "@/db/schemas"
 
 import type { ListEmployeesQuery, ListTeamQuery } from "../dto/schema"
@@ -61,6 +62,11 @@ export interface IEmployeesReadRepository {
   // Les secteurs de plusieurs fiches en une requête, par id de fiche. Une fiche sans secteur
   // n'y figure pas.
   findSectorsByEmployeeIds(ids: string[]): Promise<Record<string, string[]>>
+  // Les comptes qui ont au moins une session ouverte, avec le rang de leur rôle (null sans rôle) : ceux
+  // que « Tout déconnecter » peut viser.
+  findSignedInAccounts(): Promise<
+    { userId: string; role: Pick<RolesSqlInfer, "level" | "kind"> | null }[]
+  >
   // Combien de comptes portent ce rôle (règle « dernier Admin »).
   countAccountsByRoleId(roleId: string): Promise<number>
   existsAccountByEmail(email: string): Promise<boolean>

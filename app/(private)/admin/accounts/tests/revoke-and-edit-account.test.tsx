@@ -20,7 +20,9 @@ import { ACCOUNTS } from "../services/accounts.queries"
 import type { AccountAbilities } from "../types/account"
 
 vi.mock("../services/accounts.api", () => ({
+  resetAccountPasswordApi: vi.fn(),
   revokeAccountSessionsApi: vi.fn(),
+  revokeAllAccountsSessionsApi: vi.fn(),
 }))
 vi.mock(
   "../../../(entreprise)/employes/services/employees.api",

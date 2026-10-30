@@ -176,6 +176,18 @@ export const liftEmployeesApi = async (ids: string[]) => {
 // Suspend plusieurs employés avec le même motif, début et fin, résultat employé par employé :
 // `success` liste les ids suspendus, `fail` les autres avec leur raison. Un échec partiel ne lève
 // pas ; seule une demande refusée (permission, sélection vide) lève.
+// Attribue le même grade à plusieurs employés, résultat employé par employé (`{ success, fail }`). Un
+// grade inconnu ou trop haut refuse toute la demande (404, 403).
+export const changeEmployeesRoleApi = async (ids: string[], roleId: string) => {
+  const response = await fetch(`${COLLECTION_URL}/role`, {
+    method: "POST",
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ ids, roleId }),
+  })
+  if (!response.ok) throw await readHttpError(response)
+  return ManyEmployeesResultSchema.parse(await response.json())
+}
+
 export const suspendEmployeesApi = async (
   ids: string[],
   input: SuspendEmployeeDto

@@ -14,9 +14,11 @@ import { Conflict } from "@/core/http/http-errors"
 import type { Employee } from "@/features/employees/dto/schema"
 import { toast } from "@/lib/toaster"
 
+import { useChangeEmployeeRoleModal } from "../hooks/use-change-employee-role-modal"
 import { useEmployeeRowActions } from "../hooks/use-employee-row-actions"
 import {
   changeEmployeeRoleApi,
+  changeEmployeesRoleApi,
   fetchEmployeeGradesApi,
 } from "../services/employees.api"
 import { EMPLOYEES } from "../services/employees.queries"
@@ -26,6 +28,7 @@ vi.mock("../services/employees.api", () => ({
   createEmployeeApi: vi.fn(),
   updateEmployeeApi: vi.fn(),
   changeEmployeeRoleApi: vi.fn(),
+  changeEmployeesRoleApi: vi.fn(),
   fetchEmployeeGradesApi: vi.fn(),
   removeEmployeeApi: vi.fn(),
   removeEmployeesApi: vi.fn(),
@@ -249,5 +252,75 @@ describe("Attribuer un grade (action de ligne)", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
     )
     expect(roleApi).not.toHaveBeenCalled()
+  })
+})
+
+describe("Attribuer un grade à plusieurs employés (sélection)", () => {
+  const HUNTER = {
+    ...WESTON,
+    id: "e2",
+    firstName: "Selina",
+    lastName: "Hunter",
+  }
+  const onChanged = vi.fn()
+
+  function ManyHarness() {
+    const request = useChangeEmployeeRoleModal()
+    return (
+      <button onClick={() => request([WESTON, HUNTER], onChanged)}>
+        open many
+      </button>
+    )
+  }
+
+  function renderMany() {
+    const queryClient = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+        mutations: { retry: false },
+      },
+    })
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ModalProvider>
+          <ManyHarness />
+        </ModalProvider>
+      </QueryClientProvider>
+    )
+    fireEvent.click(screen.getByText("open many"))
+  }
+
+  test("la fenêtre compte et nomme les employés, sans « grade actuel »", async () => {
+    renderMany()
+    const dialog = await screen.findByRole("dialog", {
+      name: `${EMPLOYEE.changeRole.titleMany} 2 employés`,
+    })
+    expect(dialog).toHaveTextContent("Dominic Weston")
+    expect(dialog).toHaveTextContent("Selina Hunter")
+    expect(within(dialog).queryByText(EMPLOYEE.changeRole.current)).toBeNull()
+  })
+
+  test("confirmer envoie un seul appel avec tous les ids et le grade, vide la sélection et ferme ; échec partiel : avertissement", async () => {
+    vi.mocked(changeEmployeesRoleApi).mockResolvedValue({
+      success: ["e1"],
+      fail: [{ id: "e2", reason: "C'est le dernier Admin." }],
+    })
+    renderMany()
+    await screen.findByRole("dialog")
+    await chooseGrade("Agent · Rang 04")
+    confirm()
+
+    await waitFor(() =>
+      expect(changeEmployeesRoleApi).toHaveBeenCalledWith(["e1", "e2"], "r4")
+    )
+    expect(roleApi).not.toHaveBeenCalled()
+    await waitFor(() =>
+      expect(toast.warning).toHaveBeenCalledWith({
+        title: EMPLOYEE.partial.changeRoleMany,
+        description: "C'est le dernier Admin.",
+      })
+    )
+    expect(onChanged).toHaveBeenCalled()
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
   })
 })

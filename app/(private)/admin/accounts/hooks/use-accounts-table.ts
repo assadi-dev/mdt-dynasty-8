@@ -1,6 +1,7 @@
 "use client"
 
 import { parseAsArrayOf, parseAsString, parseAsStringLiteral } from "nuqs"
+import { useMemo } from "react"
 
 import {
   useDataTable,
@@ -43,15 +44,23 @@ const NO_ACCOUNTS: Account[] = []
 const NO_ROLES: string[] = []
 
 // Le tableau des comptes : son état d'URL (page, taille, recherche, tri, filtres) donne la requête
-// de la page affichée (cf. `convention-requetes.md` §6). Pas de sélection : les actions groupées
-// (suspendre plusieurs comptes) restent sur la page Employés.
+// de la page affichée (cf. `convention-requetes.md` §6), et la sélection donne les comptes cochés de
+// cette page (les actions groupées).
 export function useAccountsTable() {
   const table = useDataTable(OPTIONS)
   const { data, isPending, isError, isFetching, isPlaceholderData, refetch } =
     useFetchAccountCollection(table.query)
+  const accounts = data?.items ?? NO_ACCOUNTS
+
+  // Les comptes cochés, parmi les lignes affichées (un id resté d'une ligne disparue est ignoré).
+  const { selectedIds } = table
+  const selected = useMemo(() => {
+    const ids = new Set(selectedIds)
+    return accounts.filter((account) => ids.has(account.id))
+  }, [accounts, selectedIds])
 
   return {
-    accounts: data?.items ?? NO_ACCOUNTS,
+    accounts,
     total: data?.total ?? 0,
     pageCount: data?.pageCount ?? 0,
     isPending,
@@ -61,6 +70,8 @@ export function useAccountsTable() {
     isRefetching: isPlaceholderData || (isFetching && !isPending),
     refetch,
     controls: table.controls,
+    selected,
+    clearSelection: table.clearSelection,
 
     // Le statut du compte ; `null` : tous les comptes.
     status: table.filters.status,

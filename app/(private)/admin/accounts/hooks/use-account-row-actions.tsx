@@ -5,7 +5,7 @@ import { useMemo } from "react"
 import type { Account } from "@/features/accounts/dto/schema"
 import { useModalController } from "@/hooks/use-modal-controller"
 
-import { ChangeEmployeeRoleModal } from "../../../(entreprise)/employes/components/modal/change-employee-role-modal"
+import { useChangeEmployeeRoleModal } from "../../../(entreprise)/employes/hooks/use-change-employee-role-modal"
 import { useDeleteEmployeesModal } from "../../../(entreprise)/employes/hooks/use-delete-employees-modal"
 import { useLiftSuspensionsModal } from "../../../(entreprise)/employes/hooks/use-lift-suspensions-modal"
 import { useSuspendEmployeesModal } from "../../../(entreprise)/employes/hooks/use-suspend-employees-modal"
@@ -31,21 +31,15 @@ export function useAccountRowActions({
   const requestSuspend = useSuspendEmployeesModal()
   const requestLift = useLiftSuspensionsModal()
   const requestDelete = useDeleteEmployeesModal()
+  const requestChangeRole = useChangeEmployeeRoleModal()
 
   return useMemo(
     () => ({
       suspend: (account: Account) =>
         requestSuspend([toEmployeeTarget(account)]),
       lift: (account: Account) => requestLift([toEmployeeTarget(account)]),
-      // Un formulaire d'un seul champ : 480 px (`md`), et un faux clic à côté ne le ferme pas.
       changeRole: (account: Account) =>
-        open({
-          components: (
-            <ChangeEmployeeRoleModal employee={toEmployeeTarget(account)} />
-          ),
-          size: "md",
-          disablePointerDismissal: true,
-        }),
+        requestChangeRole([toEmployeeTarget(account)]),
       // Le mot de passe affiché ne doit pas disparaître sur un faux clic à côté : il n'est montré
       // qu'une fois.
       resetPassword: (account: Account) =>
@@ -73,7 +67,14 @@ export function useAccountRowActions({
         }),
       remove: (account: Account) => requestDelete([toEmployeeTarget(account)]),
     }),
-    [open, requestSuspend, requestLift, requestDelete, canChangeRole]
+    [
+      open,
+      requestSuspend,
+      requestLift,
+      requestDelete,
+      requestChangeRole,
+      canChangeRole,
+    ]
   )
 }
 

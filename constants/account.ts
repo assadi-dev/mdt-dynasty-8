@@ -62,6 +62,16 @@ export const ACCOUNT = {
     description:
       "Toutes les sessions ouvertes du compte sont fermées : il devra se reconnecter sur chaque appareil. Son mot de passe ne change pas.",
   },
+  // « Tout déconnecter » (barre d'outils) : les sessions de tous les comptes connectés que l'on gère.
+  revokeAll: {
+    title: "Déconnecter tous les comptes ?",
+    description:
+      "Les sessions de tous les comptes connectés que vous gérez sont fermées, sur tous leurs appareils : chacun devra se reconnecter. Votre propre session reste ouverte.",
+    // « 3 comptes déconnectés. »
+    doneOne: "compte déconnecté.",
+    doneMany: "comptes déconnectés.",
+    none: "Aucun compte connecté à déconnecter.",
+  },
   // « Modifier » ouvre la fenêtre « Modifier la fiche » de la page Employés, une fois la fiche chargée.
   edit: {
     loading: "Chargement de la fiche…",
@@ -83,6 +93,13 @@ export const ACCOUNT = {
     resettingPassword: "Réinitialisation…",
     done: "J'ai noté le mot de passe",
     confirmRevokeSessions: "Déconnecter",
+    revokeAll: "Tout déconnecter",
+    revokingAll: "Déconnexion…",
+    // Les actions groupées de la barre de sélection.
+    suspendMany: "Suspendre",
+    liftMany: "Lever la suspension",
+    changeRoleMany: "Attribuer un rôle",
+    deleteMany: "Supprimer",
     revokingSessions: "Déconnexion…",
   },
   success: {
@@ -92,5 +109,6 @@ export const ACCOUNT = {
   error: {
     resetPassword: "Le mot de passe n'a pas pu être réinitialisé.",
     revokeSessions: "Impossible de déconnecter le compte.",
+    revokeAll: "Impossible de déconnecter les comptes.",
   },
 } as const

@@ -24,8 +24,7 @@ Liste des comptes de connexion et actions d'accès (suspendre, lever, rôle, mot
   mot de passe » (`account:reset-password`), « Déconnecter tous les appareils »
   (`account:revoke-sessions`), « Modifier » (`employee:update`), puis **« Supprimer », toujours en
   dernier** (`employee:delete` **et** `account:delete`, `canDelete`). **Le compte connecté n'a aucune action**
-  (« Mon profil », et l'API refuserait). Pas de sélection multiple : les actions groupées restent sur
-  Employés.
+  (« Mon profil », et l'API refuserait).
 - **Supprimer** = `EmployeesServicesImpl.delete` (`DELETE /api/v1/employee/[id]`, la fiche du compte) :
   le compte disparaît de la base (sessions comprises), la fiche est archivée ; ventes, locations et
   clients restent. Même confirmation que la page Employés (`DeleteEmployeesModal`, `alertdialog`), même
@@ -52,6 +51,27 @@ Liste des comptes de connexion et actions d'accès (suspendre, lever, rôle, mot
   fermées (la maquette proposait un interrupteur : écarté, le service ne le permet pas).
 - **Choix du rôle** : `GET /employees/grades` accepte désormais `employee:read` **ou** `account:read`
   (filtre « Rôle » et fenêtre « Attribuer un grade » de la page Comptes).
+
+## Actions groupées et « Tout déconnecter » (31/10/2026, à la demande)
+
+- **Sélection** : cases à cocher (page affichée) dès qu'un droit d'action groupée existe ; **son propre
+  compte ne se coche pas** (`canSelectRow` de `DataTable`, case désactivée, « tout cocher » la saute).
+- **Barre d'actions**, dans l'ordre : « Suspendre » (les seuls comptes actifs cochés), « Lever la
+  suspension » (les seuls suspendus), « Attribuer un rôle » (un même grade pour tous), puis
+  « Supprimer », toujours en dernier. Mêmes fenêtres que les actions de ligne (celles d'Employés, qui
+  acceptent une liste) ; la sélection se vide à la réussite.
+- **Attribuer un rôle à plusieurs** : nouvelle route `POST /api/v1/employees/role { ids, roleId }` →
+  `EmployeesServicesImpl.changeRoleMany`, un par un et dans l'ordre (le « dernier Admin » voit les
+  rétrogradations précédentes), `{ success, fail }`. Le grade est vérifié une fois (inconnu : 404, trop
+  haut : 403, toute la demande refusée) ; un employé qui a déjà ce grade compte comme réussi. La fenêtre
+  « Attribuer un grade » d'Employés prend une liste (`useChangeEmployeeRoleModal`) : pour un seul, le
+  grade actuel ; pour plusieurs, leur nombre et leurs noms. Toasts réussite / avertissement / erreur
+  comme les autres actions multiples.
+- **Tout déconnecter** (barre d'outils, `account:revoke-sessions`) : `POST /api/v1/employees/revoke-sessions`
+  → `EmployeesServicesImpl.revokeAllSessions` ferme les sessions de **tous les comptes connectés que l'on
+  gère** (même règle de rang que pour un compte ; un Admin les gère tous ; un compte sans rôle est
+  visé), **sauf la sienne**, et rend `{ count }`. Confirmation en `alertdialog` (elle coupe l'accès de
+  toute l'équipe) ; toast « N comptes déconnectés. » ou « Aucun compte connecté à déconnecter. ».
 
 ## Permissions (tranché le 31/10/2026)
 

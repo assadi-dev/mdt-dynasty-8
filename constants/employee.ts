@@ -86,6 +86,7 @@ export const EMPLOYEE = {
     create: "Employé ajouté.",
     update: "Fiche modifiée.",
     changeRole: "Grade attribué.",
+    changeRoleMany: "Grades attribués.",
     delete: "Employé supprimé.",
     deleteMany: "Employés supprimés.",
     suspend: "Employé suspendu.",
@@ -101,6 +102,7 @@ export const EMPLOYEE = {
     create: "Impossible d'ajouter l'employé.",
     update: "Impossible de modifier la fiche.",
     changeRole: "Impossible d'attribuer le grade.",
+    changeRoleMany: "Impossible d'attribuer les grades.",
     delete: "Impossible de supprimer l'employé.",
     deleteMany: "Impossible de supprimer les employés.",
     suspend: "Impossible de suspendre l'employé.",
@@ -114,11 +116,14 @@ export const EMPLOYEE = {
   partial: {
     deleteMany: "Certains employés n'ont pas pu être supprimés.",
     suspendMany: "Certains employés n'ont pas pu être suspendus.",
+    changeRoleMany: "Certains grades n'ont pas pu être attribués.",
     liftMany: "Certaines suspensions n'ont pas pu être levées.",
   },
   // La fenêtre « Attribuer un grade » : le grade actuel de l'employé, puis le choix du nouveau.
   changeRole: {
     title: "Attribuer un grade",
+    // « Attribuer un grade à 3 employés »
+    titleMany: "Attribuer un grade à",
     current: "Grade actuel",
     next: "Nouveau grade",
   },
