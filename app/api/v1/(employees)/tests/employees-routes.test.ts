@@ -19,6 +19,8 @@ import {
   PATCH,
 } from "../employee/[id]/route"
 import { POST as POST_LIFT } from "../employee/[id]/lift/route"
+import { POST as POST_PASSWORD } from "../employee/[id]/password/route"
+import { POST as POST_REVOKE_SESSIONS } from "../employee/[id]/revoke-sessions/route"
 import { POST as POST_ROLE } from "../employee/[id]/role/route"
 import { POST as POST_SUSPEND } from "../employee/[id]/suspend/route"
 import { GET as GET_CHECK_LOGIN } from "../employees/check-login/route"
@@ -38,6 +40,8 @@ vi.mock("@/features/employees/services", () => ({
     create: vi.fn(),
     update: vi.fn(),
     changeRole: vi.fn(),
+    changePassword: vi.fn(),
+    revokeSessions: vi.fn(),
     delete: vi.fn(),
     deleteMany: vi.fn(),
     suspend: vi.fn(),
@@ -662,8 +666,8 @@ describe("POST /employee/[id]/suspend", () => {
     expect(response.status).toBe(404)
   })
 
-  test("sans `account:block` : 403 ; sans session : 401", async () => {
-    employees.suspend.mockRejectedValue(new ForbiddenError("account:block"))
+  test("sans `account:suspend` : 403 ; sans session : 401", async () => {
+    employees.suspend.mockRejectedValue(new ForbiddenError("account:suspend"))
     expect(
       (
         await POST_SUSPEND(
@@ -769,7 +773,9 @@ describe("POST /employees/suspend", () => {
   })
 
   test("sans permission : 403 ; sans session : 401", async () => {
-    employees.suspendMany.mockRejectedValue(new ForbiddenError("account:block"))
+    employees.suspendMany.mockRejectedValue(
+      new ForbiddenError("account:suspend")
+    )
     expect(
       (
         await POST_SUSPEND_MANY(
@@ -826,8 +832,8 @@ describe("POST /employee/[id]/lift", () => {
     expect(response.status).toBe(404)
   })
 
-  test("sans `account:block` : 403 ; sans session : 401", async () => {
-    employees.lift.mockRejectedValue(new ForbiddenError("account:block"))
+  test("sans `account:unsuspend` : 403 ; sans session : 401", async () => {
+    employees.lift.mockRejectedValue(new ForbiddenError("account:unsuspend"))
     expect(
       (
         await POST_LIFT(
@@ -903,7 +909,9 @@ describe("POST /employees/lift", () => {
   })
 
   test("sans permission : 403 ; sans session : 401", async () => {
-    employees.liftMany.mockRejectedValue(new ForbiddenError("account:block"))
+    employees.liftMany.mockRejectedValue(
+      new ForbiddenError("account:unsuspend")
+    )
     expect(
       (
         await POST_LIFT_MANY(
@@ -926,5 +934,75 @@ describe("POST /employees/lift", () => {
         )
       ).status
     ).toBe(401)
+  })
+})
+
+describe("POST /employee/[id]/password", () => {
+  test("rend le mot de passe généré : 200 avec { temporaryPassword }", async () => {
+    employees.changePassword.mockResolvedValue({
+      temporaryPassword: "Kx7-pLm2-Qa9",
+    })
+    const response = await POST_PASSWORD(
+      request("employee/employee-id/password", { method: "POST" }),
+      ctx("employee-id")
+    )
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ temporaryPassword: "Kx7-pLm2-Qa9" })
+    expect(employees.changePassword).toHaveBeenCalledWith("employee-id")
+  })
+
+  test("son propre compte : 409 avec le message du service", async () => {
+    employees.changePassword.mockRejectedValue(
+      new Conflict("Votre propre compte se gère depuis « Mon profil ».")
+    )
+    const response = await POST_PASSWORD(
+      request("employee/e/password", { method: "POST" }),
+      ctx("e")
+    )
+    expect(response.status).toBe(409)
+  })
+
+  test("introuvable : 404 ; sans `account:reset-password` : 403 ; sans session : 401", async () => {
+    for (const [error, status] of [
+      [new NotFound("Employé introuvable."), 404],
+      [new ForbiddenError("account:reset-password"), 403],
+      [new UnauthenticatedError(), 401],
+    ] as const) {
+      employees.changePassword.mockRejectedValue(error)
+      const response = await POST_PASSWORD(
+        request("employee/e/password", { method: "POST" }),
+        ctx("e")
+      )
+      expect(response.status).toBe(status)
+    }
+  })
+})
+
+describe("POST /employee/[id]/revoke-sessions", () => {
+  test("ferme les sessions du compte : 204 sans corps", async () => {
+    employees.revokeSessions.mockResolvedValue(undefined)
+    const response = await POST_REVOKE_SESSIONS(
+      request("employee/employee-id/revoke-sessions", { method: "POST" }),
+      ctx("employee-id")
+    )
+    expect(response.status).toBe(204)
+    expect(await response.text()).toBe("")
+    expect(employees.revokeSessions).toHaveBeenCalledWith("employee-id")
+  })
+
+  test("son propre compte : 409 ; introuvable : 404 ; sans `account:revoke-sessions` : 403 ; sans session : 401", async () => {
+    for (const [error, status] of [
+      [new Conflict("Utilisez « Mon profil »."), 409],
+      [new NotFound("Employé introuvable."), 404],
+      [new ForbiddenError("account:revoke-sessions"), 403],
+      [new UnauthenticatedError(), 401],
+    ] as const) {
+      employees.revokeSessions.mockRejectedValue(error)
+      const response = await POST_REVOKE_SESSIONS(
+        request("employee/e/revoke-sessions", { method: "POST" }),
+        ctx("e")
+      )
+      expect(response.status).toBe(status)
+    }
   })
 })

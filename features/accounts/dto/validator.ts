@@ -2,6 +2,7 @@ import {
   bootstrapAdminSchema,
   changeEmailSchema,
   deleteMyAccountSchema,
+  listAccountsSchema,
 } from "./schema"
 
 export const accountsValidator = {
@@ -10,4 +11,5 @@ export const accountsValidator = {
   validateChangeEmail: (data: unknown) => changeEmailSchema.safeParse(data),
   validateDeleteMyAccount: (data: unknown) =>
     deleteMyAccountSchema.safeParse(data),
+  validateList: (data: unknown) => listAccountsSchema.safeParse(data),
 }

@@ -82,10 +82,10 @@ transaction commune).
 | `changePassword` | `account:reset-password` | mot de passe temporaire **généré** (jamais choisi), sessions du compte fermées, rendu une seule fois |
 | `updatePhoto` | `employee:update-photo` | pose un média (`photoId`, doit être une image) ou le retire (`null`) ; l'ancienne photo est supprimée de S3 et de `medias` |
 | `changeRole` | `account:assign-role` | change `user.roleId` |
-| `suspend(id, { reason, startedAt?, endedAt })` | `account:block` | suspend l'employé dès maintenant, jusqu'à `endedAt` (`null` : durée indéterminée) (cf. « Suspension ») |
-| `suspendMany({ ids, reason, startedAt?, endedAt })` | `account:block`, vérifié une fois | `suspend` pour chaque id, **un par un et dans l'ordre**, résultat `{ success, fail }` |
-| `lift(id)` | `account:block` | lève la suspension avant son terme |
-| `liftMany({ ids })` | `account:block`, vérifié une fois | `lift` pour chaque id, **un par un et dans l'ordre**, résultat `{ success, fail }` |
+| `suspend(id, { reason, startedAt?, endedAt })` | `account:suspend` | suspend l'employé dès maintenant, jusqu'à `endedAt` (`null` : durée indéterminée) (cf. « Suspension ») |
+| `suspendMany({ ids, reason, startedAt?, endedAt })` | `account:suspend`, vérifié une fois | `suspend` pour chaque id, **un par un et dans l'ordre**, résultat `{ success, fail }` |
+| `lift(id)` | `account:unsuspend` | lève la suspension avant son terme |
+| `liftMany({ ids })` | `account:unsuspend`, vérifié une fois | `lift` pour chaque id, **un par un et dans l'ordre**, résultat `{ success, fail }` |
 | `suspensions(id)` | `employee:read` | l'historique des suspensions de l'employé, la plus récente d'abord |
 
 Règles communes :
@@ -204,7 +204,7 @@ d'accès même avec une session déjà ouverte, une requête de plus par appel) 
   suspension ? » ou « Lever la suspension de N employés ? », les noms « Prénom Nom » résumés
   (`toNamesSummary`), et le rappel que le compte rouvre aussitôt et que la suspension reste dans
   l'historique, sa fin ramenée à maintenant. **Action de ligne** : elle prend la place de « Suspendre »
-  dans le menu d'un compte suspendu (même droit `account:block`, `canSuspend`) ; l'ordre est modifier,
+  dans le menu d'un compte suspendu (droit `account:unsuspend`, `canLift`) ; l'ordre est modifier,
   supprimer, puis suspendre ou lever. **Barre de sélection** : « Suspendre », « Lever la suspension »,
   « Supprimer », chacune selon son droit **et selon ce qui est coché** (`isSuspendable`, `isLiftable`) :
   que des comptes actifs, « Suspendre » seule ; que des comptes suspendus, « Lever la suspension »
@@ -374,7 +374,7 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
   même règle que la création (`canAssign`) ; `RolesServicesImpl.list` rend donc les rôles avec
   leurs permissions.
   **Sélection** : cocher des lignes ouvre la barre d'actions
-  groupées avec « Suspendre » et « Lever la suspension » (`account:block`) et « Supprimer »
+  groupées avec « Suspendre » et « Lever la suspension » (`account:suspend`, `account:unsuspend`) et « Supprimer »
   (`employee:delete` et `account:delete`) ; chacune n'apparaît qu'avec ses droits (`getEmployeeAbilities`, calculé par
   `page.tsx`), et sans aucun des deux, pas de cases. « Supprimer » est
   **branché** (voir « Suppression » ci-dessous), ainsi que « Suspendre » (22/10/2026 : fenêtre début /
@@ -384,13 +384,13 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
   suspension** à la place de « Suspendre » pour un compte déjà suspendu ; **la suppression est toujours en
   dernier** (ordre changé le 23/10/2026, règle écrite dans `convention-requetes.md`, « Ordre des actions »)
   (`components/table/<verbe>-employee-action.tsx`, `createEmployeeColumns`). Chacune suit son droit
-  (`employee:update`, `employee:delete` + `account:delete`, `account:block`) ; « Suspendre » est omise
+  (`employee:update`, `employee:delete` + `account:delete`, `account:suspend`, `account:unsuspend`) ; « Suspendre » est omise
   pour une fiche sans compte et pour un compte déjà suspendu ; sans aucun droit, pas de colonne. Toutes
   sont branchées (« Modifier » ci-dessous, « Supprimer », « Suspendre » et « Lever la suspension » le
   22/10/2026).
   **« Changer le mot de passe » retiré des actions** (22/10/2026, à la demande) : plus de composant,
   de droit `canChangePassword` ni de libellé côté page. Le service `changePassword` et la permission
-  `account:reset-password` restent côté serveur (sans route) pour la page Comptes. Colonnes : Employé, Grade, IBAN, Téléphone, Ajouté le, Modifié le (masquée).
+  `account:reset-password` servent la page Comptes (`POST /employee/[id]/password`, 31/10/2026, cf. `comptes.md`). Colonnes : Employé, Grade, IBAN, Téléphone, Ajouté le, Modifié le (masquée).
   **Pas de colonne Secteurs** : non exploités dans cette version (décision du 21/10/2026).
   **Modifier la fiche** (22/10/2026, overlay `tZBT8`, 560 px de large) : **un seul formulaire**
   (`EditEmployeeForm`, `useEditEmployeeForm`), sans étapes, ouvert par l'action « Modifier » avec

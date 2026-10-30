@@ -6,13 +6,13 @@ import { useForm, useWatch } from "react-hook-form"
 
 import {
   suspendEmployeeFormSchema,
-  type Employee,
   type SuspendEmployeeForm,
   type SuspendEmployeeFormDto,
 } from "@/features/employees/dto/schema"
 
 import { toSuspendDefaults, toSuspendDto } from "../services/employees.utils"
 import { useEmployeeMutation } from "./use-employee-mutation"
+import type { EmployeeAccountTarget } from "../types/employee"
 
 // Le formulaire de la fenêtre « Suspendre » : début, fin (ou durée indéterminée) et motif, validés
 // par le schéma de la feature (`suspendEmployeeFormSchema`). À l'envoi, les jours saisis deviennent
@@ -25,7 +25,7 @@ export function useSuspendEmployeesForm({
   employees,
   onSuccess,
 }: {
-  employees: Employee[]
+  employees: EmployeeAccountTarget[]
   onSuccess: () => void
 }) {
   const { suspend, suspendMany } = useEmployeeMutation()

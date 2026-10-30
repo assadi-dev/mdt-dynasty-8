@@ -1,5 +1,6 @@
 import { createDataTableColumnHelper } from "@/components/shared/DataTable/data-table-features"
 import { createActionsColumn } from "@/components/shared/DataTable/data-table-row-actions"
+import { GradeBadge } from "@/components/shared/Roles/grade-badge"
 import { EMPLOYEE } from "@/constants/employee"
 import type { Employee } from "@/features/employees/dto/schema"
 import { toFullName } from "@/lib/full-name"
@@ -15,7 +16,7 @@ import type { EmployeeAbilities } from "../../types/employee"
 import { ChangeEmployeeRoleAction } from "./change-employee-role-action"
 import { DeleteEmployeeAction } from "./delete-employee-action"
 import { EditEmployeeAction } from "./edit-employee-action"
-import { EmployeeIdentityCell, GradeBadge } from "./employee-cells"
+import { EmployeeIdentityCell } from "./employee-cells"
 import { LiftEmployeeSuspensionAction } from "./lift-employee-suspension-action"
 import { SuspendEmployeeAction } from "./suspend-employee-action"
 
@@ -50,7 +51,10 @@ const baseColumns = ({ onOpen }: IdentityProps) =>
       enableSorting: false,
       meta: { label: EMPLOYEE.column.grade },
       cell: ({ row }) => (
-        <GradeBadge role={row.original.account?.role ?? null} />
+        <GradeBadge
+          role={row.original.account?.role ?? null}
+          emptyLabel={EMPLOYEE.noGrade}
+        />
       ),
     }),
     helper.accessor("iban", {
@@ -88,7 +92,7 @@ const baseColumns = ({ onOpen }: IdentityProps) =>
 
 // Les colonnes de la page : celles du tableau, puis la colonne d'actions (un seul composant, le
 // menu « ⋮ » de la ligne). Les actions, dans l'ordre : suspendre — ou, pour un compte déjà
-// suspendu, lever la suspension (même droit, `account:block`) —, attribuer un grade, puis modifier,
+// suspendu, lever la suspension (`account:unsuspend`) —, attribuer un grade, puis modifier,
 // puis supprimer, toujours en dernier. Une action refusée par
 // les droits est omise ; « Suspendre » et « Attribuer un grade » le sont aussi pour une fiche sans
 // compte (le grade est le rôle du compte). Sans aucun droit
@@ -107,6 +111,7 @@ export function createEmployeeColumns({
     abilities.canUpdate ||
     abilities.canDelete ||
     abilities.canSuspend ||
+    abilities.canLift ||
     abilities.canChangeRole
   if (!canAct) return columns
 
@@ -126,7 +131,7 @@ export function createEmployeeColumns({
             onRequest={actions.suspend}
           />
         ),
-        abilities.canSuspend && isLiftable(employee) && (
+        abilities.canLift && isLiftable(employee) && (
           <LiftEmployeeSuspensionAction
             key="lift"
             employee={employee}

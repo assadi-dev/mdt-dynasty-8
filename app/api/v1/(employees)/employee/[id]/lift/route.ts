@@ -4,7 +4,7 @@ import { handleApiError } from "@/app/api/api-handlers"
 import { EmployeesServicesImpl } from "@/features/employees/services"
 
 // POST /api/v1/employee/[id]/lift  (sans corps)
-// Lève la suspension en cours de l'employé (`account:block`) : sa fin est ramenée à maintenant, son
+// Lève la suspension en cours de l'employé (`account:unsuspend`) : sa fin est ramenée à maintenant, son
 // compte se rouvre aussitôt. Réponse 200 : l'employé. 409 pour une fiche sans compte ou un employé pas
 // suspendu ; 404 si la fiche n'existe pas ; 403 pour un rang supérieur ou égal au sien.
 export async function POST(

@@ -58,6 +58,7 @@ const ALL: EmployeeAbilities = {
   canUpdate: true,
   canChangeRole: true,
   canSuspend: true,
+  canLift: true,
   canDelete: true,
 }
 const NONE: EmployeeAbilities = {
@@ -65,6 +66,7 @@ const NONE: EmployeeAbilities = {
   canUpdate: false,
   canChangeRole: false,
   canSuspend: false,
+  canLift: false,
   canDelete: false,
 }
 
@@ -426,7 +428,7 @@ describe("EmployeesPageClient", () => {
 
   test("une seule action permise : la barre n'a qu'elle", async () => {
     fetchCollection.mockResolvedValue(PAGE)
-    renderPage("", { ...NONE, canSuspend: true })
+    renderPage("", { ...NONE, canSuspend: true, canLift: true })
     fireEvent.click(
       await screen.findByRole("checkbox", {
         name: `${LIST.table.selectRow} Dominic Weston`,
@@ -592,11 +594,21 @@ describe("EmployeesPageClient", () => {
           employee: weston,
         },
         {
-          abilities: { ...NONE, canDelete: true, canSuspend: true },
+          abilities: {
+            ...NONE,
+            canDelete: true,
+            canSuspend: true,
+            canLift: true,
+          },
           employee: weston,
         },
         {
-          abilities: { ...NONE, canDelete: true, canSuspend: true },
+          abilities: {
+            ...NONE,
+            canDelete: true,
+            canSuspend: true,
+            canLift: true,
+          },
           employee: suspended,
         },
         { abilities: { ...NONE, canDelete: true }, employee: weston },
@@ -702,7 +714,12 @@ describe("EmployeesPageClient", () => {
 
     test("une action refusée par les droits est omise", async () => {
       fetchCollection.mockResolvedValue(PAGE)
-      renderPage("", { ...NONE, canUpdate: true, canSuspend: true })
+      renderPage("", {
+        ...NONE,
+        canUpdate: true,
+        canSuspend: true,
+        canLift: true,
+      })
       await openMenu("Dominic Weston")
       expect(itemNames()).toEqual([
         EMPLOYEE.rowAction.suspend,

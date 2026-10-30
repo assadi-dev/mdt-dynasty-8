@@ -11,6 +11,7 @@ export const PERMISSION_CATALOG = {
     "ban",
     "unban",
     "reset-password",
+    "revoke-sessions",
     "assign-role",
   ],
   client: [
@@ -42,7 +43,6 @@ export const PERMISSION_CATALOG = {
     "delete",
     "suspend",
     "unsuspend",
-    "assign-role",
   ],
   role: ["read", "create", "update", "delete"],
   dashboard: ["read", "read-team-stats"],

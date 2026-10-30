@@ -49,14 +49,14 @@ describe("withImpliedRead", () => {
   test("ajoute :read de chaque ressource, sans doublon", () => {
     expect(
       RolesServicesImpl.withImpliedRead([
-        "account:block",
+        "account:suspend",
         "account:create",
         "role:update",
       ])
     ).toEqual([
       "account:read",
       "account:create",
-      "account:block",
+      "account:suspend",
       "role:read",
       "role:update",
     ])
@@ -97,9 +97,9 @@ describe("canGrant", () => {
     const actor = {
       kind: "custom",
       level: 3,
-      permissions: ["account:read", "account:block"],
+      permissions: ["account:read", "account:suspend"],
     } as const
-    expect(RolesServicesImpl.canGrant(actor, ["account:block"])).toBe(true)
+    expect(RolesServicesImpl.canGrant(actor, ["account:suspend"])).toBe(true)
     expect(RolesServicesImpl.canGrant(actor, ["account:delete"])).toBe(false)
   })
 

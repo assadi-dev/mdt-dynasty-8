@@ -5,7 +5,7 @@ import type { LiftManyEmployeesDto } from "@/features/employees/dto/schema"
 import { EmployeesServicesImpl } from "@/features/employees/services"
 
 // POST /api/v1/employees/lift  { ids: [...] }
-// Lève la suspension de plusieurs employés (`account:block`), un par un. Réponse 200 :
+// Lève la suspension de plusieurs employés (`account:unsuspend`), un par un. Réponse 200 :
 // { success: [ids rouverts], fail: [{ id, reason }] }. Un employé refusé (pas suspendu, sans compte,
 // un rang supérieur, introuvable) est en `fail` sans empêcher la levée des autres.
 export async function POST(request: NextRequest) {

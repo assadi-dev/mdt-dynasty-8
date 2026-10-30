@@ -1,10 +1,12 @@
 import type {
   EmployeesSqlInfer,
   EmployeesSqlInsert,
+  RolesSqlInfer,
   UserSqlInfer,
   UserSqlInsert,
 } from "@/db/schemas"
 
+import type { ListAccountsQuery } from "../dto/schema"
 import type { AuthSessionPayload } from "./type"
 
 // Ce que `accounts` lit de la fiche employé rattachée à un compte : son nom, qui fait foi
@@ -16,8 +18,23 @@ export type AccountEmployee = Pick<
   "id" | "firstName" | "lastName"
 >
 
+// Une ligne de la liste des comptes : le compte, la fiche qui le porte, son rôle (null sans rôle),
+// l'état de suspension et le début de sa session ouverte la plus récente (null sans session).
+export type AccountRow = {
+  account: Pick<UserSqlInfer, "id" | "email" | "createdAt">
+  employee: AccountEmployee
+  role: Pick<RolesSqlInfer, "id" | "name" | "level" | "kind"> | null
+  suspended: boolean
+  lastSignInAt: Date | null
+}
+
 export interface IAccountsReadRepository {
   findCurrentSession(): Promise<AuthSessionPayload | null>
+  // Une page des comptes non archivés qui ont une fiche (non supprimée), filtrée et triée ; `total`
+  // compte toutes les lignes qui correspondent aux filtres.
+  findPage(
+    query: ListAccountsQuery
+  ): Promise<{ rows: AccountRow[]; total: number }>
   // Fiche (non supprimée) liée au compte, null si aucune.
   findEmployeeByUserId(userId: string): Promise<AccountEmployee | null>
   // Le compte a-t-il une suspension en cours (table `employee_suspensions`, sans fin ou fin pas

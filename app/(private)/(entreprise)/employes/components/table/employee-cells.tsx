@@ -1,9 +1,7 @@
-import { CheckIcon, CirclePauseIcon, CrownIcon } from "lucide-react"
+import { CheckIcon, CirclePauseIcon } from "lucide-react"
 
 import { EMPLOYEE } from "@/constants/employee"
-import { DEFAULT_ROLES } from "@/core/roles"
 import type { Employee } from "@/features/employees/dto/schema"
-import { cn } from "@/lib/utils"
 import { toFullName, toInitials } from "@/lib/full-name"
 
 import { employeeTriggerId } from "../../hooks/use-employee-panel"
@@ -67,35 +65,5 @@ export function EmployeeIdentityCell({
     >
       {content}
     </button>
-  )
-}
-
-const PILL =
-  "inline-flex max-w-full items-center gap-1 truncate rounded-full border px-2 py-[3px] text-[11px] leading-none font-semibold"
-
-// Le grade est le rôle du compte. Les rôles d'en haut (Admin, Patron : rang 1 ou 2) sont dorés, avec
-// une couronne ; Employé, rôle par défaut lui aussi, n'en a pas.
-export function GradeBadge({
-  role,
-}: {
-  role: NonNullable<Employee["account"]>["role"]
-}) {
-  if (!role)
-    return (
-      <span className="text-[12px] text-lux-muted">{EMPLOYEE.noGrade}</span>
-    )
-  const isTop = role.level <= DEFAULT_ROLES.patron.level
-  return (
-    <span
-      className={cn(
-        PILL,
-        isTop
-          ? "border-transparent bg-lux-gold/16 text-lux-gold"
-          : "border-lux-cream/12 text-lux-text-soft"
-      )}
-    >
-      {isTop ? <CrownIcon aria-hidden="true" className="size-3" /> : null}
-      {role.name}
-    </span>
   )
 }

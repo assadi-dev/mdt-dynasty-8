@@ -2,11 +2,11 @@
 
 import { ConfirmModalContent } from "@/components/shared/Modals/confirm-modal-content"
 import { EMPLOYEE } from "@/constants/employee"
-import type { Employee } from "@/features/employees/dto/schema"
 import { toFullName } from "@/lib/full-name"
 
 import { useEmployeeMutation } from "../../hooks/use-employee-mutation"
 import { toDeleteTitle } from "../../services/employees.utils"
+import type { EmployeeAccountTarget } from "../../types/employee"
 
 // Au-delà, la liste des noms se résume en « + N autres ».
 const LISTED_NAMES = 5
@@ -19,7 +19,7 @@ export function DeleteEmployeesModal({
   employees,
   onDeleted,
 }: {
-  employees: Employee[]
+  employees: EmployeeAccountTarget[]
   onDeleted?: () => void
 }) {
   const { remove, removeMany } = useEmployeeMutation()

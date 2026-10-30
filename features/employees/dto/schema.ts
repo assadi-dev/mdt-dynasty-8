@@ -538,7 +538,9 @@ export const CreateEmployeeResultSchema = z.object({
 
 export type CreateEmployeeResult = z.infer<typeof CreateEmployeeResultSchema>
 
-export type ChangePasswordResult = {
+export const ChangePasswordResultSchema = z.object({
   // Jamais choisi par l'administrateur : généré, à montrer une seule fois.
-  temporaryPassword: string
-}
+  temporaryPassword: z.string(),
+})
+
+export type ChangePasswordResult = z.infer<typeof ChangePasswordResultSchema>

@@ -70,9 +70,9 @@ describe("libellés", () => {
 
 describe("withImpliedRead", () => {
   test("ajoute :read de chaque page touchée, dans l'ordre du catalogue", () => {
-    expect(withImpliedRead(["client:delete", "account:block"])).toEqual([
+    expect(withImpliedRead(["client:delete", "account:suspend"])).toEqual([
       "account:read",
-      "account:block",
+      "account:suspend",
       "client:read",
       "client:delete",
     ])

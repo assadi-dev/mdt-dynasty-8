@@ -1,4 +1,5 @@
 import { Conflict } from "@/core/http/http-errors"
+import { toPaginated } from "@/core/params"
 import { RolesServicesImpl } from "@/features/roles/services"
 import { toFullName } from "@/lib/full-name"
 import {
@@ -9,8 +10,9 @@ import {
 } from "@/lib/errors"
 import { generateTemporaryPassword } from "@/lib/temporary-password"
 
-import type { CurrentUser } from "./dto/schema"
+import type { Account, CurrentUser } from "./dto/schema"
 import { accountsValidator } from "./dto/validator"
+import type { AccountRow } from "./entities/repository"
 import type { AccountsServices } from "./entities/services"
 import type { AuthSessionPayload } from "./entities/type"
 import { AccountsReadRepositoriesImpl } from "./repositories/read"
@@ -32,7 +34,32 @@ async function requireActiveSession() {
   return session
 }
 
+// Une ligne de la liste : l'identité de la fiche, le reste du compte.
+function accountFactory(row: AccountRow): Account {
+  return {
+    id: row.account.id,
+    employeeId: row.employee.id,
+    firstName: row.employee.firstName,
+    lastName: row.employee.lastName,
+    email: row.account.email,
+    role: row.role,
+    suspended: row.suspended,
+    lastSignInAt: row.lastSignInAt,
+    createdAt: row.account.createdAt,
+  }
+}
+
 export const AccountsServicesImpl: AccountsServices = {
+  async collections(query = {}) {
+    await AccountsServicesImpl.requirePermission("account:read")
+    const result = accountsValidator.validateList(query)
+    if (!result.success) throw new ValidationError(result.error)
+    const { rows, total } = await AccountsReadRepositoriesImpl.findPage(
+      result.data
+    )
+    return toPaginated(rows.map(accountFactory), total, result.data)
+  },
+
   async getCurrentUser() {
     const session = await AccountsReadRepositoriesImpl.findCurrentSession()
     if (!session) return null

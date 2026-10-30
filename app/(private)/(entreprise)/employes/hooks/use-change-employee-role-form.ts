@@ -7,11 +7,11 @@ import { useForm } from "react-hook-form"
 import {
   changeRoleSchema,
   type ChangeRoleDto,
-  type Employee,
 } from "@/features/employees/dto/schema"
 
 import { useEmployeeGradeOptions } from "./use-employee-grade-options"
 import { useEmployeeMutation } from "./use-employee-mutation"
+import type { EmployeeAccountTarget } from "../types/employee"
 
 // Le formulaire de la fenêtre « Attribuer un grade » : un seul champ, le nouveau grade, validé par le
 // schéma de la feature (`changeRoleSchema`). Il part vide : confirmer exige un choix. À l'envoi,
@@ -24,7 +24,7 @@ export function useChangeEmployeeRoleForm({
   employee,
   onSuccess,
 }: {
-  employee: Employee
+  employee: EmployeeAccountTarget
   onSuccess: () => void
 }) {
   const { changeRole } = useEmployeeMutation()
