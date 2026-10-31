@@ -59,8 +59,23 @@ export const ACCOUNT = {
   },
   revokeSessions: {
     title: "Déconnecter tous les appareils",
+    // « Déconnecter 3 comptes de tous leurs appareils »
+    titleMany: "Déconnecter",
+    titleManySuffix: "comptes de tous leurs appareils",
     description:
       "Toutes les sessions ouvertes du compte sont fermées : il devra se reconnecter sur chaque appareil. Son mot de passe ne change pas.",
+    descriptionMany:
+      "Toutes les sessions ouvertes de ces comptes sont fermées : chacun devra se reconnecter sur chaque appareil. Leurs mots de passe ne changent pas.",
+  },
+  // « Tout déconnecter » (barre d'outils) : les sessions de tous les comptes connectés que l'on gère.
+  revokeAll: {
+    title: "Déconnecter tous les comptes ?",
+    description:
+      "Les sessions de tous les comptes connectés que vous gérez sont fermées, sur tous leurs appareils : chacun devra se reconnecter. Votre propre session reste ouverte.",
+    // « 3 comptes déconnectés. »
+    doneOne: "compte déconnecté.",
+    doneMany: "comptes déconnectés.",
+    none: "Aucun compte connecté à déconnecter.",
   },
   // « Modifier » ouvre la fenêtre « Modifier la fiche » de la page Employés, une fois la fiche chargée.
   edit: {
@@ -83,14 +98,31 @@ export const ACCOUNT = {
     resettingPassword: "Réinitialisation…",
     done: "J'ai noté le mot de passe",
     confirmRevokeSessions: "Déconnecter",
+    // Ouvre la fenêtre d'ajout de la page Employés : le compte naît avec sa fiche.
+    create: "Créer un compte",
+    revokeAll: "Tout déconnecter",
+    revokingAll: "Déconnexion…",
+    // Les actions groupées de la barre de sélection.
+    suspendMany: "Suspendre",
+    liftMany: "Lever la suspension",
+    changeRoleMany: "Attribuer un rôle",
+    revokeSessionsMany: "Déconnecter",
+    deleteMany: "Supprimer",
     revokingSessions: "Déconnexion…",
   },
   success: {
     resetPassword: "Mot de passe réinitialisé.",
     revokeSessions: "Compte déconnecté de tous ses appareils.",
+    revokeSessionsMany: "Comptes déconnectés de tous leurs appareils.",
   },
   error: {
     resetPassword: "Le mot de passe n'a pas pu être réinitialisé.",
     revokeSessions: "Impossible de déconnecter le compte.",
+    revokeAll: "Impossible de déconnecter les comptes.",
+    revokeSessionsMany: "Impossible de déconnecter les comptes.",
+  },
+  // Le toast d'une action multiple dont une partie seulement a réussi.
+  partial: {
+    revokeSessionsMany: "Certains comptes n'ont pas pu être déconnectés.",
   },
 } as const

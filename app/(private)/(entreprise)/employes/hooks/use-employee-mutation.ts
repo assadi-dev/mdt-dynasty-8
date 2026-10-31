@@ -17,6 +17,7 @@ import { toast } from "@/lib/toaster"
 
 import {
   changeEmployeeRoleApi,
+  changeEmployeesRoleApi,
   createEmployeeApi,
   liftEmployeeApi,
   liftEmployeesApi,
@@ -46,7 +47,7 @@ const invalidateAccounts = (queryClient: QueryClient) =>
   queryClient.invalidateQueries({ queryKey: ACCOUNTS.collection })
 
 // Les actions d'écriture d'un employé. Chacune invalide les lectures qu'elle touche, et seulement
-// celles-là, puis notifie par un toast : `create`, `update`, `changeRole`, `remove`, `removeMany`,
+// celles-là, puis notifie par un toast : `create`, `update`, `changeRole`, `changeRoleMany`, `remove`, `removeMany`,
 // `suspend`, `suspendMany`, `lift` et `liftMany`.
 export function useEmployeeMutation() {
   const queryClient = useQueryClient()
@@ -120,6 +121,39 @@ export function useEmployeeMutation() {
     onError: (error: Error) =>
       toast.error({
         title: EMPLOYEE.error.changeRole,
+        description: userFacingMessage(error),
+      }),
+  })
+
+  // Un même grade pour plusieurs employés : l'API répond employé par employé. La liste, les fiches
+  // changées et le trombinoscope se rechargent, même en échec partiel. Mêmes toasts que `removeMany`.
+  const changeRoleMany = useMutation({
+    mutationFn: ({ ids, roleId }: { ids: string[]; roleId: string }) =>
+      changeEmployeesRoleApi(ids, roleId),
+    onSuccess: (result) => {
+      result.success.forEach((id) =>
+        queryClient.invalidateQueries({ queryKey: EMPLOYEES.detail(id) })
+      )
+      queryClient.invalidateQueries({ queryKey: EMPLOYEES.collection })
+      invalidateAccounts(queryClient)
+      invalidateTeam(queryClient)
+      if (result.fail.length === 0) {
+        toast.success({ title: EMPLOYEE.success.changeRoleMany })
+      } else if (result.success.length === 0) {
+        toast.error({
+          title: EMPLOYEE.error.changeRoleMany,
+          description: failureReasons(result),
+        })
+      } else {
+        toast.warning({
+          title: EMPLOYEE.partial.changeRoleMany,
+          description: failureReasons(result),
+        })
+      }
+    },
+    onError: (error: Error) =>
+      toast.error({
+        title: EMPLOYEE.error.changeRoleMany,
         description: userFacingMessage(error),
       }),
   })
@@ -276,6 +310,7 @@ export function useEmployeeMutation() {
     create,
     update,
     changeRole,
+    changeRoleMany,
     remove,
     removeMany,
     suspend,

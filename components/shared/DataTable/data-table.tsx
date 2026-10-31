@@ -69,6 +69,9 @@ type DataTableProps<TData extends { id: string }> = {
   search?: { label: string; placeholder: string; className?: string }
   // Ajoute une colonne de cases à cocher (et « tout cocher » pour la page).
   selectable?: boolean
+  // Avec `selectable` : une ligne refusée a sa case désactivée et « tout cocher » la saute (son propre
+  // compte, page Comptes). Référence stable (fonction de module ou `useCallback`).
+  canSelectRow?: (row: TData) => boolean
   // Nom de la ligne pour sa case (« Sélectionner la ligne Weston Dominic »). Fonction de module.
   getRowLabel?: (row: TData) => string
   // Rend la ligne cliquable (souris et Entrée) ; sans lui, la ligne est inerte.
@@ -126,6 +129,7 @@ function selectColumn<TData extends { id: string }>(
             : LIST.table.selectRow
         }
         checked={row.getIsSelected()}
+        disabled={!row.getCanSelect()}
         onCheckedChange={(checked) => row.toggleSelected(checked)}
         className={CHECKBOX}
       />
@@ -155,6 +159,7 @@ export function DataTable<TData extends { id: string }>({
   empty,
   search,
   selectable = false,
+  canSelectRow,
   getRowLabel,
   onRowClick,
   activeRowId,
@@ -185,7 +190,10 @@ export function DataTable<TData extends { id: string }>({
     onColumnVisibilityChange: controls.onColumnVisibilityChange,
     manualSorting: true,
     enableMultiSort: false,
-    enableRowSelection: selectable,
+    enableRowSelection:
+      selectable && canSelectRow
+        ? (row) => canSelectRow(row.original)
+        : selectable,
   })
 
   // Une page au-delà de la dernière (sa dernière ligne vient d'être supprimée, un lien périmé) :

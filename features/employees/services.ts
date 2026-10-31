@@ -55,6 +55,8 @@ const EMAIL_TAKEN = "Cet email est déjà utilisé."
 const DELETE_FAILED = "La suppression a échoué."
 const SUSPEND_FAILED = "La suspension a échoué."
 const LIFT_FAILED = "La levée de la suspension a échoué."
+const CHANGE_ROLE_FAILED = "L'attribution du grade a échoué."
+const REVOKE_SESSIONS_FAILED = "La déconnexion a échoué."
 const SELF_SUSPEND = "Vous ne pouvez pas vous suspendre vous-même."
 const ALREADY_SUSPENDED = "Cet employé est déjà suspendu."
 const NOT_SUSPENDED = "Cet employé n'est pas suspendu."
@@ -448,6 +450,49 @@ async function liftSuspension({ actorRole }: Actor, id: string) {
   )
 }
 
+// Le grade (rôle du compte) donné à un employé. Les droits de l'acteur et le grade lui-même (il existe,
+// l'acteur peut le donner) sont déjà vérifiés ; les règles propres à cet employé le sont ici — c'est ce
+// que `changeRole` applique une fois et `changeRoleMany` à chacun. Un employé qui a déjà ce grade n'est
+// pas une erreur : rien ne change.
+async function changeEmployeeRole(
+  { currentUser, actorRole }: Actor,
+  id: string,
+  role: Role
+) {
+  const row = await requireEmployee(id)
+  const account = requireAccount(row)
+  if (isSelf(currentUser, row)) throw new Conflict(OWN_ACCOUNT)
+  assertCanManage(actorRole, row)
+  if (role.id === account.role?.id) return
+  if (account.role) await assertNotLastAdmin(account.role)
+
+  await setLoginRole(account.id, role.id)
+}
+
+// Ferme toutes les sessions du compte d'un employé, sur tous ses appareils ; son mot de passe ne change
+// pas. Les droits de l'acteur sont déjà vérifiés ; les règles propres à cet employé le sont ici — c'est
+// ce que `revokeSessions` applique une fois et `revokeSessionsMany` à chacun.
+async function revokeEmployeeSessions(
+  { currentUser, actorRole }: Actor,
+  id: string
+) {
+  const row = await requireEmployee(id)
+  const account = requireAccount(row)
+  if (isSelf(currentUser, row)) throw new Conflict(OWN_ACCOUNT)
+  assertCanManage(actorRole, row)
+
+  const ctx = await auth.$context
+  await ctx.internalAdapter.deleteUserSessions(account.id)
+}
+
+// Le grade demandé : il existe, et l'acteur peut le donner. Vérifié une fois par demande.
+async function requireAssignableRole(actorRole: Role, roleId: string) {
+  const role = await RolesServicesImpl.getById(roleId)
+  if (!role) throw new NotFound(ROLE_NOT_FOUND)
+  assertCanAssign(actorRole, role)
+  return role
+}
+
 // La raison, écrite pour l'utilisateur, d'un employé qu'une action multiple n'a pas traité : le
 // message d'un refus de règle (introuvable, rang, dernier Admin, sa propre fiche, déjà suspendu, pas
 // suspendu) ;
@@ -503,7 +548,12 @@ export const EmployeesServicesImpl: EmployeesServices = {
   async collections(query = {}) {
     await AccountsServicesImpl.requirePermission("employee:read")
     const params = unwrap(employeesValidator.validateList(query))
-    const { rows, total } = await EmployeesReadRepositoriesImpl.findPage(params)
+    // Les comptes du rôle système (Admin) ne sont pas des membres de l'équipe : la liste ne les montre
+    // pas, quel que soit l'utilisateur (décision du 31/10/2026).
+    const { rows, total } = await EmployeesReadRepositoriesImpl.findPage(
+      params,
+      { excludeRoleKinds: ["system"] }
+    )
     const sectors =
       await EmployeesReadRepositoriesImpl.findSectorsByEmployeeIds(
         rows.map((row) => row.employee.id)
@@ -670,17 +720,48 @@ export const EmployeesServicesImpl: EmployeesServices = {
     return { temporaryPassword }
   },
 
-  async revokeSessions(id) {
+  async revokeAllSessions() {
     const { currentUser, actorRole } = await requireActor(
       "account:revoke-sessions"
     )
-    const row = await requireEmployee(unwrap(employeesValidator.validateId(id)))
-    const account = requireAccount(row)
-    if (isSelf(currentUser, row)) throw new Conflict(OWN_ACCOUNT)
-    assertCanManage(actorRole, row)
-
+    const accounts = await EmployeesReadRepositoriesImpl.findSignedInAccounts()
+    // Même règle de rang que pour un seul compte ; un compte sans rôle n'a pas de rang.
+    const targets = accounts.filter(
+      ({ userId, role }) =>
+        userId !== currentUser.id && (!role || canManageMember(actorRole, role))
+    )
     const ctx = await auth.$context
-    await ctx.internalAdapter.deleteUserSessions(account.id)
+    for (const { userId } of targets) {
+      await ctx.internalAdapter.deleteUserSessions(userId)
+    }
+    return { count: targets.length }
+  },
+
+  async revokeSessions(id) {
+    const actor = await requireActor("account:revoke-sessions")
+    await revokeEmployeeSessions(
+      actor,
+      unwrap(employeesValidator.validateId(id))
+    )
+  },
+
+  async revokeSessionsMany(dto) {
+    const actor = await requireActor("account:revoke-sessions")
+    const { ids } = unwrap(employeesValidator.validateRevokeSessionsMany(dto))
+    const result: ManyEmployeesResult = { success: [], fail: [] }
+    // Un par un, dans l'ordre : même parcours que `suspendMany`.
+    for (const id of ids) {
+      try {
+        await revokeEmployeeSessions(actor, id)
+        result.success.push(id)
+      } catch (error) {
+        result.fail.push({
+          id,
+          reason: failureReason(error, REVOKE_SESSIONS_FAILED),
+        })
+      }
+    }
+    return result
   },
 
   async updatePhoto(id, dto) {
@@ -706,22 +787,40 @@ export const EmployeesServicesImpl: EmployeesServices = {
   },
 
   async changeRole(id, dto) {
-    const { currentUser, actorRole } = await requireActor("account:assign-role")
+    const actor = await requireActor("account:assign-role")
     const employeeId = unwrap(employeesValidator.validateId(id))
     const { roleId } = unwrap(employeesValidator.validateChangeRole(dto))
     const row = await requireEmployee(employeeId)
-    const account = requireAccount(row)
-    if (isSelf(currentUser, row)) throw new Conflict(OWN_ACCOUNT)
-    assertCanManage(actorRole, row)
+    requireAccount(row)
+    if (isSelf(actor.currentUser, row)) throw new Conflict(OWN_ACCOUNT)
+    assertCanManage(actor.actorRole, row)
 
-    const role = await RolesServicesImpl.getById(roleId)
-    if (!role) throw new NotFound(ROLE_NOT_FOUND)
-    if (role.id === account.role?.id) return loadEmployee(employeeId)
-    assertCanAssign(actorRole, role)
-    if (account.role) await assertNotLastAdmin(account.role)
-
-    await setLoginRole(account.id, role.id)
+    const role = await requireAssignableRole(actor.actorRole, roleId)
+    await changeEmployeeRole(actor, employeeId, role)
     return loadEmployee(employeeId)
+  },
+
+  async changeRoleMany(dto) {
+    const actor = await requireActor("account:assign-role")
+    const { ids, roleId } = unwrap(
+      employeesValidator.validateChangeRoleMany(dto)
+    )
+    // Le grade est le même pour tous : vérifié une fois, il refuse toute la demande.
+    const role = await requireAssignableRole(actor.actorRole, roleId)
+    const result: ManyEmployeesResult = { success: [], fail: [] }
+    // Un par un, dans l'ordre : « dernier Admin » doit voir les rétrogradations précédentes.
+    for (const id of ids) {
+      try {
+        await changeEmployeeRole(actor, id, role)
+        result.success.push(id)
+      } catch (error) {
+        result.fail.push({
+          id,
+          reason: failureReason(error, CHANGE_ROLE_FAILED),
+        })
+      }
+    }
+    return result
   },
 
   async suspend(id, dto) {

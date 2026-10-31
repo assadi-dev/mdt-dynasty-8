@@ -2,6 +2,7 @@ import type { Paginated } from "@/core/params"
 
 import type {
   ChangePasswordResult,
+  ChangeRoleManyEmployeesDto,
   ChangeRoleDto,
   CheckLoginDto,
   CheckLoginResult,
@@ -16,6 +17,8 @@ import type {
   ListEmployeesDto,
   ListTeamDto,
   ManyEmployeesResult,
+  RevokeAllSessionsResult,
+  RevokeSessionsManyEmployeesDto,
   SuspendEmployeeDto,
   SuspendManyEmployeesDto,
   TeamMember,
@@ -43,7 +46,8 @@ export type EmployeesServices = {
   updateMyProfile(dto: UpdateMyProfileDto): Promise<EmployeeProfile>
   // `employee:read`. Lève NotFound.
   getById(id: string): Promise<Employee>
-  // `employee:read`. Page filtrée et triée ; sans argument : première page, défauts.
+  // `employee:read`. Page filtrée et triée ; sans argument : première page, défauts. Les employés
+  // dont le compte a le rôle système (Admin) n'y figurent jamais (page et total).
   collections(query?: ListEmployeesDto): Promise<Paginated<Employee>>
   // Le trombinoscope : l'équipe de l'agence, une page de membres (nom, grade, téléphone, photo
   // signée), du plus haut rang au plus bas, puis par nom. Exige une session et **aucune
@@ -85,6 +89,17 @@ export type EmployeesServices = {
   // se reconnecter (son mot de passe ne change pas). Lève Conflict (fiche sans compte, ou la sienne :
   // « Mon profil › Déconnecter tous les appareils »), Forbidden (rang supérieur), NotFound.
   revokeSessions(id: string): Promise<void>
+  // Mêmes droits et mêmes règles que `revokeSessions`, pour plusieurs employés, un par un et dans
+  // l'ordre. Rend `{ success, fail }` : un employé refusé (sa propre fiche, sans compte, rang supérieur,
+  // introuvable) est en `fail` avec sa raison, sans empêcher les autres. Ne lève que pour une demande
+  // invalide (ValidationError) ou refusée (ForbiddenError).
+  revokeSessionsMany(
+    dto: RevokeSessionsManyEmployeesDto
+  ): Promise<ManyEmployeesResult>
+  // `account:revoke-sessions`. « Tout déconnecter » : ferme les sessions de **tous les comptes connectés
+  // que l'on gère** (rang inférieur au sien ; un Admin les gère tous), sur tous leurs appareils. La
+  // session de l'appelant est épargnée. Rend le nombre de comptes déconnectés.
+  revokeAllSessions(): Promise<RevokeAllSessionsResult>
   // `employee:update-photo`. Pose un média déjà envoyé (`photoId`) ou retire la photo (`null`) ;
   // l'ancienne photo est supprimée du stockage. On peut changer sa propre photo. Lève NotFound
   // (média), BadRequest (le fichier n'est pas une image).
@@ -92,6 +107,12 @@ export type EmployeesServices = {
   // `account:assign-role`. Change le grade, donc le rôle du compte. Lève Conflict (fiche sans
   // compte, la sienne, ou rétrograder le dernier Admin), NotFound (grade), Forbidden.
   changeRole(id: string, dto: ChangeRoleDto): Promise<Employee>
+  // Mêmes droits et mêmes règles que `changeRole`, pour plusieurs employés et **un même grade**, un par
+  // un et dans l'ordre (le décompte des Admin voit les rétrogradations précédentes). Le grade est vérifié
+  // une fois : inconnu (NotFound) ou trop haut (Forbidden), toute la demande est refusée. Rend
+  // `{ success, fail }` : un employé refusé (sa propre fiche, sans compte, rang supérieur, dernier Admin,
+  // introuvable) est en `fail` avec sa raison ; un employé qui a déjà ce grade compte comme réussi.
+  changeRoleMany(dto: ChangeRoleManyEmployeesDto): Promise<ManyEmployeesResult>
   // `account:suspend`. Suspend l'employé pour le `reason` donné : la suspension entre dans l'historique
   // (`employee_suspensions`), qui est **l'unique source** du blocage : le compte est refusé dès
   // l'appel, à la connexion comme à chaque requête, et ses sessions ouvertes sont fermées.

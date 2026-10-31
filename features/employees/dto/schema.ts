@@ -465,9 +465,27 @@ export const liftManyEmployeesSchema = deleteManyEmployeesSchema
 
 export type LiftManyEmployeesDto = z.input<typeof liftManyEmployeesSchema>
 
+// Déconnecter plusieurs employés de tous leurs appareils : la sélection suit les règles de la
+// suppression multiple, sans autre champ.
+export const revokeSessionsManyEmployeesSchema = deleteManyEmployeesSchema
+
+export type RevokeSessionsManyEmployeesDto = z.input<
+  typeof revokeSessionsManyEmployeesSchema
+>
+
 export const changeRoleSchema = z.object({ roleId: roleIdSchema })
 
 export type ChangeRoleDto = z.input<typeof changeRoleSchema>
+
+// Attribuer un même grade à plusieurs employés : la sélection suit les règles de la suppression
+// multiple (1 à `DELETE_MANY_EMPLOYEES_MAX`, doublons retirés), plus le grade.
+export const changeRoleManyEmployeesSchema = deleteManyEmployeesSchema.extend(
+  changeRoleSchema.shape
+)
+
+export type ChangeRoleManyEmployeesDto = z.input<
+  typeof changeRoleManyEmployeesSchema
+>
 
 // `photoId` : un média déjà envoyé (`medias.id`) ; `null` retire la photo.
 export const updatePhotoSchema = z.object({
@@ -544,3 +562,12 @@ export const ChangePasswordResultSchema = z.object({
 })
 
 export type ChangePasswordResult = z.infer<typeof ChangePasswordResultSchema>
+
+// « Tout déconnecter » : le nombre de comptes dont les sessions ont été fermées.
+export const RevokeAllSessionsResultSchema = z.object({
+  count: z.number().int().nonnegative(),
+})
+
+export type RevokeAllSessionsResult = z.infer<
+  typeof RevokeAllSessionsResultSchema
+>

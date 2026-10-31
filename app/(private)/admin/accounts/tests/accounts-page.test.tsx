@@ -4,6 +4,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react"
 import { NuqsTestingAdapter } from "nuqs/adapters/testing"
@@ -11,22 +12,33 @@ import { beforeEach, describe, expect, test, vi } from "vitest"
 
 import { ModalProvider } from "@/components/shared/Modals/modal-provider"
 import { ACCOUNT } from "@/constants/account"
+import { EMPLOYEE } from "@/constants/employee"
 import { LIST } from "@/constants/list"
 import type { Account } from "@/features/accounts/dto/schema"
 
 import { fetchEmployeeGradesApi } from "../../../(entreprise)/employes/services/employees.api"
 import { AccountsPageClient } from "../components/accounts-page-client"
-import { fetchAccountCollectionApi } from "../services/accounts.api"
+import {
+  fetchAccountCollectionApi,
+  revokeAllAccountsSessionsApi,
+} from "../services/accounts.api"
 import type { AccountAbilities } from "../types/account"
 
 vi.mock("../services/accounts.api", () => ({
   fetchAccountCollectionApi: vi.fn(),
   resetAccountPasswordApi: vi.fn(),
+  revokeAccountSessionsApi: vi.fn(),
+  revokeAccountsSessionsApi: vi.fn(),
+  revokeAllAccountsSessionsApi: vi.fn(),
 }))
 // Le filtre « Rôle » lit les grades de la page Employés.
-vi.mock("../../../(entreprise)/employes/services/employees.api", () => ({
-  fetchEmployeeGradesApi: vi.fn(),
-}))
+vi.mock(
+  "../../../(entreprise)/employes/services/employees.api",
+  async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    fetchEmployeeGradesApi: vi.fn(),
+  })
+)
 
 // Les actions d'une ligne ouvrent des fenêtres (testées à part) : ici, on vérifie qu'elles
 // reçoivent le compte de la ligne.
@@ -43,10 +55,24 @@ vi.mock("../hooks/use-account-row-actions", () => ({
   useAccountRowActions: () => rowActions,
 }))
 
+// Les actions groupées ouvrent les fenêtres de la page Employés (testées là-bas) : ici, on vérifie
+// qu'elles reçoivent les comptes cochés qui les concernent.
+const selectionActions = vi.hoisted(() => ({
+  suspend: vi.fn(),
+  lift: vi.fn(),
+  changeRole: vi.fn(),
+  revokeSessions: vi.fn(),
+  remove: vi.fn(),
+}))
+vi.mock("../hooks/use-accounts-selection-actions", () => ({
+  useAccountsSelectionActions: () => selectionActions,
+}))
+
 const fetchCollection = vi.mocked(fetchAccountCollectionApi)
 
 const ALL: AccountAbilities = {
   currentUserId: "u-admin",
+  canCreate: true,
   canSuspend: true,
   canLift: true,
   canChangeRole: true,
@@ -58,6 +84,7 @@ const ALL: AccountAbilities = {
 
 const NONE: AccountAbilities = {
   currentUserId: "u-admin",
+  canCreate: false,
   canSuspend: false,
   canLift: false,
   canChangeRole: false,
@@ -275,5 +302,116 @@ describe("Déconnecter tous les appareils et Modifier", () => {
       screen.getByRole("menuitem", { name: ACCOUNT.rowAction.edit })
     )
     expect(rowActions.edit).toHaveBeenCalledWith(weston)
+  })
+})
+
+describe("Sélection et actions groupées", () => {
+  const checkbox = (name: string) =>
+    screen.getByRole("checkbox", { name: `${LIST.table.selectRow} ${name}` })
+
+  test("son propre compte ne se coche pas", async () => {
+    renderPage()
+    await screen.findByText("Romy Lyons")
+    expect(checkbox("Romy Lyons")).toHaveAttribute("aria-disabled", "true")
+    expect(checkbox("Dominic Weston")).not.toHaveAttribute(
+      "aria-disabled",
+      "true"
+    )
+  })
+
+  test("un compte actif et un suspendu cochés : suspendre, lever, attribuer un rôle, déconnecter, puis supprimer en dernier ; chacune reçoit les comptes qu'elle concerne", async () => {
+    renderPage()
+    await screen.findByText("Dominic Weston")
+    fireEvent.click(checkbox("Dominic Weston"))
+    fireEvent.click(checkbox("Spencer Dante"))
+
+    const labels = [
+      ACCOUNT.button.suspendMany,
+      ACCOUNT.button.liftMany,
+      ACCOUNT.button.changeRoleMany,
+      ACCOUNT.button.revokeSessionsMany,
+      ACCOUNT.button.deleteMany,
+    ]
+    await screen.findByRole("button", { name: ACCOUNT.button.deleteMany })
+    const items = labels.map((name) => screen.getByRole("button", { name }))
+    // Dans cet ordre : chaque bouton précède le suivant dans la barre.
+    items
+      .slice(1)
+      .forEach((item, index) =>
+        expect(
+          items[index].compareDocumentPosition(item) &
+            Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBeTruthy()
+      )
+
+    fireEvent.click(items[0])
+    expect(selectionActions.suspend).toHaveBeenCalledWith([weston])
+    fireEvent.click(items[1])
+    expect(selectionActions.lift).toHaveBeenCalledWith([dante])
+    fireEvent.click(items[2])
+    expect(selectionActions.changeRole).toHaveBeenCalledWith([weston, dante])
+    fireEvent.click(items[3])
+    expect(selectionActions.revokeSessions).toHaveBeenCalledWith([
+      weston,
+      dante,
+    ])
+    fireEvent.click(items[4])
+    expect(selectionActions.remove).toHaveBeenCalledWith([weston, dante])
+  })
+
+  test("sans aucun droit d'action groupée, pas de cases", async () => {
+    renderPage({ ...NONE, canResetPassword: true })
+    await screen.findByText("Dominic Weston")
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0)
+  })
+})
+
+describe("Tout déconnecter", () => {
+  test("confirmé, ferme les sessions de tous les comptes que l'on gère", async () => {
+    vi.mocked(revokeAllAccountsSessionsApi).mockResolvedValue({ count: 2 })
+    renderPage()
+    await screen.findByText("Dominic Weston")
+
+    fireEvent.click(
+      screen.getByRole("button", { name: ACCOUNT.button.revokeAll })
+    )
+    const dialog = await screen.findByRole("alertdialog")
+    expect(
+      within(dialog).getByText(ACCOUNT.revokeAll.description)
+    ).toBeInTheDocument()
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: ACCOUNT.button.revokeAll })
+    )
+
+    await waitFor(() =>
+      expect(revokeAllAccountsSessionsApi).toHaveBeenCalledTimes(1)
+    )
+  })
+
+  test("sans `account:revoke-sessions`, pas de bouton", async () => {
+    renderPage({ ...ALL, canRevokeSessions: false })
+    await screen.findByText("Dominic Weston")
+    expect(
+      screen.queryByRole("button", { name: ACCOUNT.button.revokeAll })
+    ).toBeNull()
+  })
+})
+
+describe("Créer un compte", () => {
+  test("ouvre la fenêtre d'ajout de la page Employés (le compte naît avec sa fiche)", async () => {
+    renderPage()
+    await screen.findByText("Dominic Weston")
+    fireEvent.click(screen.getByRole("button", { name: ACCOUNT.button.create }))
+    expect(
+      await screen.findByRole("dialog", { name: EMPLOYEE.form.createTitle })
+    ).toBeInTheDocument()
+  })
+
+  test("sans `employee:create` et `account:create` (`canCreate`), pas de bouton", async () => {
+    renderPage({ ...ALL, canCreate: false })
+    await screen.findByText("Dominic Weston")
+    expect(
+      screen.queryByRole("button", { name: ACCOUNT.button.create })
+    ).toBeNull()
   })
 })

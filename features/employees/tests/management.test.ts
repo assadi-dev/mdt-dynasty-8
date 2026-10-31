@@ -70,6 +70,7 @@ vi.mock("../repositories/read", () => ({
     findTeamPage: vi.fn(),
     findSectorsByEmployeeIds: vi.fn(),
     countAccountsByRoleId: vi.fn(),
+    findSignedInAccounts: vi.fn(),
     existsAccountByEmail: vi.fn(),
     findSuspensionsByEmployeeId: vi.fn(),
   },
@@ -532,7 +533,9 @@ describe("getById et collections", () => {
         pageSize: 20,
         status: "suspended",
         orderBy: "createdAt",
-      })
+      }),
+      // Les comptes du rôle système (Admin) ne sont jamais listés.
+      { excludeRoleKinds: ["system"] }
     )
     expect(read.findSectorsByEmployeeIds).toHaveBeenCalledWith([
       "employee-id",
@@ -1330,6 +1333,102 @@ describe("deleteMany", () => {
   })
 })
 
+describe("revokeSessionsMany", () => {
+  test("exige account:revoke-sessions : sans lui, rien n'est lu ni fermé", async () => {
+    accounts.requirePermission.mockRejectedValue(
+      new ForbiddenError("account:revoke-sessions")
+    )
+    await expect(
+      EmployeesServicesImpl.revokeSessionsMany({ ids: ["a"] })
+    ).rejects.toThrow(ForbiddenError)
+    expect(read.findById).not.toHaveBeenCalled()
+    expect(adapter.deleteUserSessions).not.toHaveBeenCalled()
+  })
+
+  test("ValidationError : sélection vide", async () => {
+    await expect(
+      EmployeesServicesImpl.revokeSessionsMany({ ids: [] })
+    ).rejects.toBeInstanceOf(ValidationError)
+  })
+
+  test("un par un : chaque refus devient une raison, sans empêcher les autres", async () => {
+    const rows: Record<string, EmployeeRow | null> = {
+      a: rowOf(agent, { id: "a" }),
+      self: {
+        ...rowOf(agent, { id: "self" }),
+        account: accountOf(agent, "actor-id"),
+      },
+      higher: rowOf(manager, { id: "higher" }),
+      none: null,
+    }
+    read.findById.mockImplementation(async (id) => rows[id] ?? null)
+
+    const result = await EmployeesServicesImpl.revokeSessionsMany({
+      ids: ["a", "self", "higher", "none"],
+    })
+
+    expect(result.success).toEqual(["a"])
+    expect(result.fail.map(({ id }) => id)).toEqual(["self", "higher", "none"])
+    expect(adapter.deleteUserSessions).toHaveBeenCalledTimes(1)
+    expect(adapter.deleteUserSessions).toHaveBeenCalledWith("user-1")
+  })
+})
+
+describe("revokeAllSessions", () => {
+  test("exige account:revoke-sessions : sans lui, rien n'est lu ni fermé", async () => {
+    accounts.requirePermission.mockRejectedValue(
+      new ForbiddenError("account:revoke-sessions")
+    )
+    await expect(EmployeesServicesImpl.revokeAllSessions()).rejects.toThrow(
+      ForbiddenError
+    )
+    expect(read.findSignedInAccounts).not.toHaveBeenCalled()
+    expect(adapter.deleteUserSessions).not.toHaveBeenCalled()
+  })
+
+  test("ferme les sessions des comptes connectés de rang inférieur (et sans rôle), jamais la sienne", async () => {
+    actAs(manager, "actor-id")
+    read.findSignedInAccounts.mockResolvedValue([
+      { userId: "actor-id", role: { level: 3, kind: "custom" } },
+      { userId: "agent-1", role: { level: 5, kind: "custom" } },
+      { userId: "same-rank", role: { level: 3, kind: "custom" } },
+      { userId: "patron-1", role: { level: 2, kind: "default" } },
+      { userId: "admin-1", role: { level: 1, kind: "system" } },
+      { userId: "no-role", role: null },
+    ])
+
+    const result = await EmployeesServicesImpl.revokeAllSessions()
+
+    expect(result).toEqual({ count: 2 })
+    expect(adapter.deleteUserSessions.mock.calls).toEqual([
+      ["agent-1"],
+      ["no-role"],
+    ])
+  })
+
+  test("un Admin déconnecte tout le monde, sauf lui-même", async () => {
+    actAs(admin, "actor-id")
+    read.findSignedInAccounts.mockResolvedValue([
+      { userId: "actor-id", role: { level: 1, kind: "system" } },
+      { userId: "admin-2", role: { level: 1, kind: "system" } },
+      { userId: "patron-1", role: { level: 2, kind: "default" } },
+    ])
+
+    expect(await EmployeesServicesImpl.revokeAllSessions()).toEqual({
+      count: 2,
+    })
+    expect(adapter.deleteUserSessions).not.toHaveBeenCalledWith("actor-id")
+  })
+
+  test("personne de connecté : 0, rien n'est fermé", async () => {
+    read.findSignedInAccounts.mockResolvedValue([])
+    expect(await EmployeesServicesImpl.revokeAllSessions()).toEqual({
+      count: 0,
+    })
+    expect(adapter.deleteUserSessions).not.toHaveBeenCalled()
+  })
+})
+
 describe("revokeSessions", () => {
   test("exige account:revoke-sessions : sans lui, aucune session n'est fermée", async () => {
     accounts.requirePermission.mockRejectedValue(
@@ -1650,6 +1749,88 @@ describe("changeRole", () => {
     await EmployeesServicesImpl.changeRole("employee-id", { roleId: "agent" })
     expect(adapter.updateUser).toHaveBeenCalledWith("user-1", {
       roleId: "agent",
+    })
+  })
+})
+
+describe("changeRoleMany", () => {
+  test("exige account:assign-role : sans lui, rien n'est lu ni écrit", async () => {
+    accounts.requirePermission.mockRejectedValue(
+      new ForbiddenError("account:assign-role")
+    )
+    await expect(
+      EmployeesServicesImpl.changeRoleMany({ ids: ["a"], roleId: "agent" })
+    ).rejects.toThrow(ForbiddenError)
+    expect(read.findById).not.toHaveBeenCalled()
+    expect(adapter.updateUser).not.toHaveBeenCalled()
+  })
+
+  test("ValidationError : sélection vide, sans grade", async () => {
+    for (const dto of [
+      { ids: [], roleId: "agent" },
+      { ids: ["a"], roleId: " " },
+    ]) {
+      await expect(
+        EmployeesServicesImpl.changeRoleMany(dto)
+      ).rejects.toBeInstanceOf(ValidationError)
+    }
+    expect(adapter.updateUser).not.toHaveBeenCalled()
+  })
+
+  test("le grade est vérifié une fois : inconnu (NotFound) ou trop haut (Forbidden), rien n'est lu", async () => {
+    await expect(
+      EmployeesServicesImpl.changeRoleMany({ ids: ["a"], roleId: "inconnu" })
+    ).rejects.toBeInstanceOf(NotFound)
+    await expect(
+      EmployeesServicesImpl.changeRoleMany({ ids: ["a"], roleId: "patron" })
+    ).rejects.toBeInstanceOf(Forbidden)
+    expect(read.findById).not.toHaveBeenCalled()
+  })
+
+  test("un par un : chaque refus devient une raison, sans empêcher les autres ; le même grade compte comme réussi", async () => {
+    const rows: Record<string, EmployeeRow | null> = {
+      a: rowOf(powerful, { id: "a" }),
+      self: {
+        ...rowOf(agent, { id: "self" }),
+        account: accountOf(agent, "actor-id"),
+      },
+      higher: rowOf(manager, { id: "higher" }),
+      none: null,
+      same: rowOf(agent, { id: "same" }),
+    }
+    read.findById.mockImplementation(async (id) => rows[id] ?? null)
+
+    const result = await EmployeesServicesImpl.changeRoleMany({
+      ids: ["a", "self", "higher", "none", "same"],
+      roleId: "agent",
+    })
+
+    expect(result.success).toEqual(["a", "same"])
+    expect(result.fail.map(({ id }) => id)).toEqual(["self", "higher", "none"])
+    expect(result.fail.every(({ reason }) => reason.length > 0)).toBe(true)
+    expect(adapter.updateUser).toHaveBeenCalledTimes(1)
+    expect(adapter.updateUser).toHaveBeenCalledWith("user-1", {
+      roleId: "agent",
+    })
+  })
+
+  test("une panne devient une raison générique, les autres continuent", async () => {
+    read.findById.mockImplementation(async (id) =>
+      rowOf(powerful, { id: String(id) })
+    )
+    adapter.updateUser
+      .mockRejectedValueOnce(new Error("base injoignable"))
+      .mockResolvedValueOnce({})
+    vi.spyOn(console, "error").mockImplementation(() => {})
+
+    const result = await EmployeesServicesImpl.changeRoleMany({
+      ids: ["a", "b"],
+      roleId: "agent",
+    })
+
+    expect(result).toEqual({
+      success: ["b"],
+      fail: [{ id: "a", reason: "L'attribution du grade a échoué." }],
     })
   })
 })

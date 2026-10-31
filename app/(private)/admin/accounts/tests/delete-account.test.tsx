@@ -37,6 +37,7 @@ function Opener() {
   const { remove } = useAccountRowActions({
     abilities: {
       currentUserId: "u-admin",
+      canCreate: false,
       canSuspend: false,
       canLift: false,
       canChangeRole: false,

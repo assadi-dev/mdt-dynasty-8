@@ -15,12 +15,19 @@ import {
   fetchEmployeeGradesApi,
 } from "../../../(entreprise)/employes/services/employees.api"
 import { useAccountRowActions } from "../hooks/use-account-row-actions"
-import { revokeAccountSessionsApi } from "../services/accounts.api"
+import { useAccountsSelectionActions } from "../hooks/use-accounts-selection-actions"
+import {
+  revokeAccountSessionsApi,
+  revokeAccountsSessionsApi,
+} from "../services/accounts.api"
 import { ACCOUNTS } from "../services/accounts.queries"
 import type { AccountAbilities } from "../types/account"
 
 vi.mock("../services/accounts.api", () => ({
+  resetAccountPasswordApi: vi.fn(),
   revokeAccountSessionsApi: vi.fn(),
+  revokeAccountsSessionsApi: vi.fn(),
+  revokeAllAccountsSessionsApi: vi.fn(),
 }))
 vi.mock(
   "../../../(entreprise)/employes/services/employees.api",
@@ -31,7 +38,7 @@ vi.mock(
   })
 )
 vi.mock("@/lib/toaster", () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
 }))
 
 const revokeSessions = vi.mocked(revokeAccountSessionsApi)
@@ -39,6 +46,7 @@ const fetchEmployee = vi.mocked(fetchEmployeeApi)
 
 const ABILITIES: AccountAbilities = {
   currentUserId: "u-admin",
+  canCreate: false,
   canSuspend: false,
   canLift: false,
   canChangeRole: false,
@@ -171,5 +179,63 @@ describe("Modifier", () => {
     fetchEmployee.mockRejectedValue(new Error("réseau"))
     renderAction("edit")
     expect(await screen.findByRole("alert")).toBeInTheDocument()
+  })
+})
+
+describe("Déconnecter plusieurs comptes (sélection)", () => {
+  test("un seul appel avec les fiches des comptes cochés ; échec partiel : avertissement", async () => {
+    const hunter: Account = {
+      ...account,
+      id: "u2",
+      employeeId: "e2",
+      firstName: "Selina",
+      lastName: "Hunter",
+      email: "selina.hunter@dynasty8.us",
+    }
+    vi.mocked(revokeAccountsSessionsApi).mockResolvedValue({
+      success: ["e1"],
+      fail: [{ id: "e2", reason: "Employé introuvable." }],
+    })
+    const onDone = vi.fn()
+
+    function ManyOpener() {
+      const { revokeSessions } = useAccountsSelectionActions({ onDone })
+      return (
+        <button type="button" onClick={() => revokeSessions([account, hunter])}>
+          plusieurs
+        </button>
+      )
+    }
+    render(
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { mutations: { retry: false } } })
+        }
+      >
+        <ModalProvider>
+          <ManyOpener />
+        </ModalProvider>
+      </QueryClientProvider>
+    )
+    fireEvent.click(screen.getByRole("button", { name: "plusieurs" }))
+
+    expect(
+      await screen.findByText(ACCOUNT.revokeSessions.descriptionMany)
+    ).toBeInTheDocument()
+    fireEvent.click(
+      screen.getByRole("button", { name: ACCOUNT.button.confirmRevokeSessions })
+    )
+
+    await waitFor(() =>
+      expect(revokeAccountsSessionsApi).toHaveBeenCalledWith(["e1", "e2"])
+    )
+    expect(revokeSessions).not.toHaveBeenCalled()
+    await waitFor(() =>
+      expect(toast.warning).toHaveBeenCalledWith({
+        title: ACCOUNT.partial.revokeSessionsMany,
+        description: "Employé introuvable.",
+      })
+    )
+    expect(onDone).toHaveBeenCalled()
   })
 })

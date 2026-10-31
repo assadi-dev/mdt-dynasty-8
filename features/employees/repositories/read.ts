@@ -8,6 +8,8 @@ import {
   inArray,
   isNull,
   not,
+  notInArray,
+  or,
   sql,
 } from "drizzle-orm"
 
@@ -19,6 +21,7 @@ import {
   employees,
   medias,
   roles,
+  session,
   user,
 } from "@/db/schemas"
 import type { MediasSqlInfer, RolesSqlInfer, UserSqlInfer } from "@/db/schemas"
@@ -96,6 +99,20 @@ const TEAM_COLLECTION = {
   filters: {},
 } satisfies CollectionConfig<ListTeamQuery>
 
+// Les fiches dont le compte a un rôle de l'un de ces types sont écartées (sous-requête sur `roles`, la
+// même condition pour la page et pour le total, qui ne joint que `user`). Une fiche sans compte ou
+// sans rôle reste. Aucun type : aucune condition.
+function excludedRoles(kinds: RolesSqlInfer["kind"][]) {
+  if (kinds.length === 0) return undefined
+  return or(
+    isNull(user.roleId),
+    notInArray(
+      user.roleId,
+      db.select({ id: roles.id }).from(roles).where(inArray(roles.kind, kinds))
+    )
+  )
+}
+
 // La fiche, son compte, le rôle de celui-ci et le fichier de la photo : un employé sans compte (ou un
 // compte sans rôle, ou une fiche sans photo) revient avec `null` à la place. Un média supprimé en
 // douce n'est pas la photo de personne. `suspended` : une suspension est en cours.
@@ -168,12 +185,12 @@ export const EmployeesReadRepositoriesImpl: IEmployeesReadRepository = {
     return row ? rowFactory(row) : null
   },
 
-  async findPage(query) {
+  async findPage(query, { excludeRoleKinds = [] } = {}) {
     const { where, orderBy, limit, offset } = PaginationsServicesImpl.toClauses(
       query,
       EMPLOYEES_COLLECTION
     )
-    const scope = and(notDeleted, where)
+    const scope = and(notDeleted, excludedRoles(excludeRoleKinds), where)
     const [rows, [{ total }]] = await Promise.all([
       selectEmployees()
         .where(scope)
@@ -243,6 +260,19 @@ export const EmployeesReadRepositoriesImpl: IEmployeesReadRepository = {
       ;(byEmployee[employeeId] ??= []).push(sector)
     }
     return byEmployee
+  },
+
+  // Un compte par ligne, même avec plusieurs sessions (plusieurs appareils) : `selectDistinct`.
+  async findSignedInAccounts() {
+    const rows = await db
+      .selectDistinct({
+        userId: user.id,
+        role: { level: roles.level, kind: roles.kind },
+      })
+      .from(session)
+      .innerJoin(user, eq(session.userId, user.id))
+      .leftJoin(roles, eq(user.roleId, roles.id))
+    return rows
   },
 
   async countAccountsByRoleId(roleId) {
