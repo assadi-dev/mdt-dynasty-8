@@ -35,7 +35,8 @@ export function toCroppedName(name: string) {
   return `${base || "photo"}.jpg`
 }
 
-const toMegabytes = (bytes: number) => `${Math.round(bytes / (1024 * 1024))} Mo`
+export const toMegabytes = (bytes: number) =>
+  `${Math.round(bytes / (1024 * 1024))} Mo`
 
 // Le choix et le recadrage d'**une** photo, pour tout écran qui en a une (décorateur ici, employé et
 // « Mon profil » ensuite). Le hook porte la logique ; `PhotoCropperField` (`components/shared/PhotoCropper/`)
@@ -45,7 +46,7 @@ const toMegabytes = (bytes: number) => `${Math.round(bytes / (1024 * 1024))} Mo`
 //  - `rotate`, `zoomIn`, `zoomOut` et `reset` agissent sur le recadrage ;
 //  - `crop()` rend la photo recadrée, prête à envoyer (`File`), ou `null` s'il n'y a rien à recadrer ou que le
 //    recadrage a échoué (`error` le dit) ;
-//  - `clear()` retire la photo choisie.
+//  - `clear()` retire la photo choisie, `clearError()` n'efface que le dernier refus.
 // L'adresse `blob:` du fichier est libérée quand la photo change ou que l'écran se ferme.
 export function usePhotoCropper({
   aspectRatio = PHOTO_ASPECT_RATIO,
@@ -90,6 +91,9 @@ export function usePhotoCropper({
     setSource(null)
     setError(null)
   }, [])
+
+  // Un nouveau choix de fichier commence : le refus du précédent s'efface.
+  const clearError = useCallback(() => setError(null), [])
 
   const crop = useCallback(async () => {
     if (!source) return null
@@ -138,6 +142,7 @@ export function usePhotoCropper({
     previewRef,
     select,
     clear,
+    clearError,
     crop,
     rotate,
     zoomIn,

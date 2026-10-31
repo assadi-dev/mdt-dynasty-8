@@ -1,9 +1,11 @@
 "use client"
 
+import { useId } from "react"
+
 import type { PhotoCropperController } from "@/hooks/use-photo-cropper"
 
+import { PhotoCropperDropzone } from "./photo-cropper-dropzone"
 import { PhotoCropperEditor } from "./photo-cropper-editor"
-import { PhotoDropzone } from "./photo-dropzone"
 
 // Le choix et le recadrage d'une photo, pour tout écran qui en a une : le bandeau de dépôt tant qu'aucune
 // photo n'est choisie, puis le recadrage avec son aperçu. L'état et le recadrage vivent dans le contrôleur
@@ -22,6 +24,7 @@ export function PhotoCropperField({
   disabled?: boolean
 }) {
   const { source, error } = controller
+  const errorId = useId()
 
   return (
     <div className="flex flex-col gap-3">
@@ -33,12 +36,17 @@ export function PhotoCropperField({
         />
       ) : (
         <>
-          <PhotoDropzone controller={controller} disabled={disabled} />
+          <PhotoCropperDropzone
+            controller={controller}
+            disabled={disabled}
+            invalid={error !== null}
+            describedBy={error !== null ? errorId : undefined}
+          />
           {placeholder}
         </>
       )}
       {error ? (
-        <p role="alert" className="text-sm text-lux-alert-soft">
+        <p id={errorId} role="alert" className="text-sm text-lux-alert-soft">
           {error}
         </p>
       ) : null}

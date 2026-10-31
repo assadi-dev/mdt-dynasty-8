@@ -117,12 +117,29 @@ beforeEach(() => {
   )
 })
 
+// Le fichier passe par Uppy (porte d'entrée de la zone), qui répond après coup : on attend le recadrage, ou, si
+// le fichier est refusé, l'alerte qui dit pourquoi.
+// Large : le premier passage par Uppy est lent quand toute la suite de tests tourne en parallèle.
+const INTAKE_TIMEOUT = 5000
+
+async function waitForIntake() {
+  await waitFor(
+    () =>
+      expect(
+        screen.queryByTestId("cropper") ?? screen.queryByRole("alert")
+      ).not.toBeNull(),
+    { timeout: INTAKE_TIMEOUT }
+  )
+}
+
 const fileInput = () =>
   document.querySelector<HTMLInputElement>('input[type="file"]')!
-const choosePhoto = (name = "portrait.png", type = "image/png") =>
+const choosePhoto = async (name = "portrait.png", type = "image/png") => {
   fireEvent.change(fileInput(), {
     target: { files: [new File(["x"], name, { type })] },
   })
+  await waitForIntake()
+}
 const croppedBlob = () =>
   cropperApi.getCanvas.mockReturnValue({
     toBlob: (callback: (blob: Blob) => void) =>
@@ -282,7 +299,7 @@ describe("ajout : la photo est facultative", () => {
     upload.mockResolvedValue({ id: "media-9" })
     create.mockResolvedValue({ ...NO_PHOTO, photoId: "media-9" })
     await toPhotoStep()
-    choosePhoto("portrait.png")
+    await choosePhoto("portrait.png")
 
     expect(screen.getByTestId("cropper")).toHaveAttribute(
       "data-src",
@@ -302,7 +319,7 @@ describe("ajout : la photo est facultative", () => {
 
   test("un format refusé s'écrit sous le champ et laisse le choix", async () => {
     await toPhotoStep()
-    choosePhoto("animation.gif", "image/gif")
+    await choosePhoto("animation.gif", "image/gif")
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       PHOTO_CROPPER.error.type
@@ -314,7 +331,7 @@ describe("ajout : la photo est facultative", () => {
   test("« Retirer la photo » choisie : on finit sans photo", async () => {
     create.mockResolvedValue(NO_PHOTO)
     await toPhotoStep()
-    choosePhoto()
+    await choosePhoto()
     fireEvent.click(button(PHOTO_CROPPER.remove))
     fireEvent.click(button(DECORATOR.button.submitCreate))
 
@@ -327,7 +344,7 @@ describe("ajout : la photo est facultative", () => {
 
   test("un recadrage qui échoue : message sous le champ, rien n'est envoyé", async () => {
     await toPhotoStep()
-    choosePhoto()
+    await choosePhoto()
     cropperApi.getCanvas.mockReturnValue(null)
     fireEvent.click(button(DECORATOR.button.submitCreate))
 
@@ -449,7 +466,7 @@ describe("modification", () => {
     type("Prénom", "Rosalie")
     fireEvent.click(pastille(2))
     await screen.findByText(DECORATOR.form.photo.current)
-    choosePhoto("nouvelle.png")
+    await choosePhoto("nouvelle.png")
     croppedBlob()
     fireEvent.click(button(DECORATOR.button.submitUpdate))
 
@@ -481,7 +498,9 @@ describe("modification", () => {
     expect(
       await screen.findByText(DECORATOR.form.photo.readOnly)
     ).toBeInTheDocument()
-    expect(button(PHOTO_CROPPER.dropzone.browse)).toBeDisabled()
+    expect(
+      screen.getByRole("button", { name: PHOTO_CROPPER.dropzone.title })
+    ).toHaveAttribute("aria-disabled", "true")
     expect(
       screen.queryByRole("button", { name: PHOTO_CROPPER.remove })
     ).not.toBeInTheDocument()

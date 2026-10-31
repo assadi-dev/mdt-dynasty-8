@@ -15,8 +15,13 @@ Brique partagée · 31/10/2026 · `hooks/use-photo-cropper.ts`, `components/shar
     ceux de la route d'envoi, `UPLOAD_MIME_TYPES` / `UPLOAD_MAX_SIZE`), `clear`, `rotate`, `zoomIn`, `zoomOut`,
     `reset`, `crop()` → un `File` JPEG de 1200 × 1600 au plus (fond blanc sous une image transparente), `source`,
     `error`. Les adresses `blob:` sont libérées au changement de photo et à la fermeture.
-  - `PhotoCropperField` : bandeau de dépôt (glisser, coller Ctrl / ⌘ + V n'importe où dans la fenêtre, « Parcourir »),
-    puis le recadrage — canevas noir, cadre **3:4** à poignées d'angle, outils (pivoter, zoom +/−, réinitialiser),
+  - `PhotoCropperField` : la **zone de dépôt des photos d'un bien** (`PhotoDropzone` de `PhotoUploader`, éditeur de
+    bien), réutilisée telle quelle avec l'habillage `BO_PHOTOS` au contour **pointillé** (`BO_PHOTO_DROPZONE`,
+    `components/shared/Inputs/bo-field.ts`) : un clic ou Entrée ouvre le sélecteur de fichiers (filtré sur les formats
+    de l'envoi), on y glisse une image, on y **colle** (Ctrl / ⌘ + V **quand la zone a le focus**, comme dans
+    l'éditeur de bien). Uppy n'est que la porte d'entrée (`usePhotoDrop`) : le premier fichier d'un lot part à
+    `select`, qui juge le format et la taille et écrit le refus sous la zone (une seule source des messages) ; une
+    zone `disabled` ne prend rien, même déposé dessus. Puis le recadrage — canevas noir, cadre **3:4** à poignées d'angle, outils (pivoter, zoom +/−, réinitialiser),
     pastille « Portrait 3:4 », **aperçu en direct** du portrait, nom du fichier, « Retirer la photo ». `placeholder`
     : ce qu'il affiche tant qu'aucune photo n'est choisie (initiales, photo actuelle) ; `disabled` : lecture seule.
   - `uploadPictureApi(file, prefix)` (`lib/upload-picture.ts`) : envoie le fichier à `POST /api/v1/upload/pictures`
@@ -39,6 +44,11 @@ Brique partagée · 31/10/2026 · `hooks/use-photo-cropper.ts`, `components/shar
    d'élément) : voir `components/shared/PhotoCropper/tests/photo-cropper-field.test.tsx`.
 
 ## Pièges rencontrés
+
+- Le sélecteur de fichiers du système ne filtre les formats que si Uppy a des restrictions de types : `usePhotoDrop`
+  les pose (`allowedFileTypes`), puis passe quand même à `select` un fichier qu'Uppy refuse, pour garder nos messages.
+- Dans les tests, le passage par Uppy est **asynchrone** et lent au premier appel quand toute la suite tourne : attendre
+  le recadrage (ou l'alerte) avec un délai large.
 
 - Le recadrage veut une **hauteur explicite** sur son élément (`h-[260px] sm:h-[300px]` sur `Cropper`) : avec
   `h-full` dans un parent de hauteur fixe, sa zone interne s'étire à la hauteur de la photo et le canevas reste

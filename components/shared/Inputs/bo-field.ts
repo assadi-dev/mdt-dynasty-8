@@ -149,3 +149,12 @@ export const BO_PHOTOS = {
   remove:
     "border-lux-cream/18 bg-lux-ink/85 text-lux-cream hover:bg-lux-ink focus-visible:shadow-lux-focus focus-visible:ring-0",
 }
+
+// `PhotoCropperField` (une seule photo recadrée : décorateur, puis employé et profil) : la zone de dépôt de
+// `BO_PHOTOS`, mêmes dimensions, mêmes textes et mêmes états, mais au contour **pointillé** (celui de l'éditeur
+// de bien est plein).
+export const BO_PHOTO_DROPZONE = {
+  ...BO_PHOTOS,
+  dropzone:
+    "h-[168px] gap-[7px] rounded-[12px] border-dashed border-lux-gold bg-lux-ink p-4 hover:bg-lux-gold/8 focus-visible:shadow-lux-focus focus-visible:ring-0 data-[dragging]:bg-lux-gold/16 data-[invalid]:border-lux-alert-soft",
+}

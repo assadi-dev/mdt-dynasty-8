@@ -1,12 +1,14 @@
 // Textes du recadrage d'une photo (`components/shared/PhotoCropper/`, `hooks/use-photo-cropper.ts`), communs
 // aux pages qui en ont un : décorateurs, puis employés et « Mon profil ».
 export const PHOTO_CROPPER = {
+  // La zone de dépôt, comme celle des photos d'un bien : un clic l'ouvre, on y glisse une image, on y colle
+  // (la zone a le focus).
   dropzone: {
-    title: "Glissez une image ici ou collez-la (Ctrl / ⌘ + V)",
-    browse: "Parcourir",
-    // « JPG, PNG, WebP ou AVIF · 5 Mo au plus » : la taille vient de la limite de l'envoi.
-    formats: "JPG, PNG, WebP ou AVIF",
-    maxSize: "au plus",
+    title: "Cliquez ou glissez votre photo ici",
+    paste: "Vous pouvez aussi coller votre photo dans la zone",
+    // « JPG · PNG · WebP · AVIF · 5 Mo maximum » : la taille vient de la limite de l'envoi.
+    formats: "JPG · PNG · WebP · AVIF",
+    maxSize: "maximum",
   },
   canvas: {
     label: "Recadrage de la photo",

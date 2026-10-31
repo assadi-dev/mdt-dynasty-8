@@ -88,12 +88,29 @@ function renderForm(decorator: Decorator) {
 }
 
 const button = (name: string) => screen.getByRole("button", { name })
+// Le fichier passe par Uppy (porte d'entrée de la zone), qui répond après coup : on attend le recadrage, ou, si
+// le fichier est refusé, l'alerte qui dit pourquoi.
+// Large : le premier passage par Uppy est lent quand toute la suite de tests tourne en parallèle.
+const INTAKE_TIMEOUT = 5000
+
+async function waitForIntake() {
+  await waitFor(
+    () =>
+      expect(
+        screen.queryByTestId("cropper") ?? screen.queryByRole("alert")
+      ).not.toBeNull(),
+    { timeout: INTAKE_TIMEOUT }
+  )
+}
+
 const fileInput = () =>
   document.querySelector<HTMLInputElement>('input[type="file"]')!
-const choosePhoto = (name = "nouvelle.png", type = "image/png") =>
+const choosePhoto = async (name = "nouvelle.png", type = "image/png") => {
   fireEvent.change(fileInput(), {
     target: { files: [new File(["x"], name, { type })] },
   })
+  await waitForIntake()
+}
 const croppedBlob = () =>
   cropperApi.getCanvas.mockReturnValue({
     toBlob: (callback: (blob: Blob) => void) =>
@@ -137,9 +154,9 @@ describe("ChangeDecoratorPhotoForm", () => {
     ).not.toBeInTheDocument()
   })
 
-  test("choisir une photo ouvre le recadrage avec son aperçu et active l'enregistrement", () => {
+  test("choisir une photo ouvre le recadrage avec son aperçu et active l'enregistrement", async () => {
     renderForm(WITH_PHOTO)
-    choosePhoto()
+    await choosePhoto()
 
     expect(screen.getByTestId("cropper")).toHaveAttribute(
       "data-src",
@@ -157,7 +174,7 @@ describe("ChangeDecoratorPhotoForm", () => {
     upload.mockResolvedValue({ id: "media-2" })
     updatePhoto.mockResolvedValue({ ...WITH_PHOTO, photoId: "media-2" })
     const { onSuccess, invalidate } = renderForm(WITH_PHOTO)
-    choosePhoto("nouvelle.png")
+    await choosePhoto("nouvelle.png")
     croppedBlob()
     fireEvent.click(button(DECORATOR.photoModal.submit))
 
@@ -189,7 +206,7 @@ describe("ChangeDecoratorPhotoForm", () => {
   test("un envoi refusé : l'alerte dit pourquoi, la fenêtre reste ouverte et la photo choisie aussi", async () => {
     upload.mockRejectedValue(new BadRequest("Le fichier dépasse 5 Mo."))
     const { onSuccess } = renderForm(WITH_PHOTO)
-    choosePhoto()
+    await choosePhoto()
     croppedBlob()
     fireEvent.click(button(DECORATOR.photoModal.submit))
 
@@ -204,7 +221,7 @@ describe("ChangeDecoratorPhotoForm", () => {
 
   test("un recadrage qui échoue : message sous le champ, rien n'est envoyé", async () => {
     const { onSuccess } = renderForm(WITH_PHOTO)
-    choosePhoto()
+    await choosePhoto()
     cropperApi.getCanvas.mockReturnValue(null)
     fireEvent.click(button(DECORATOR.photoModal.submit))
 
