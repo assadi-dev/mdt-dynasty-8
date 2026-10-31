@@ -39,8 +39,11 @@ Tout le contenu (UI, code métier, commits, docs) est en **français**.
   `ModalProvider` (la fenêtre unique de l'app) sont regroupés dans `components/providers.tsx`,
   monté par `app/layout.tsx`.
 - **Uppy 6** pour les uploads (`@uppy/core`, `@uppy/react`, `@uppy/dashboard`,
-  `@uppy/aws-s3`, `@uppy/xhr-upload` pour l'envoi par le serveur (`POST /api/v1/upload`), `@uppy/image-editor` pour le recadrage 3:4 des photos), envoi direct
+  `@uppy/aws-s3`, `@uppy/xhr-upload` pour l'envoi par le serveur (`POST /api/v1/upload`)), envoi direct
   vers S3 par URL pré-signée. Doc : https://uppy.io/docs/.
+- **react-advanced-cropper 0.20** pour le recadrage 3:4 d'**une** photo (décorateur, puis employé et profil) :
+  `usePhotoCropper` (`hooks/`), `PhotoCropperField` (`components/shared/PhotoCropper/`), `uploadPictureApi`
+  (`lib/upload-picture.ts`) — cf. `decisions/recadrage-photo.md`.
 - **Leaflet 1.9 + react-leaflet 5** pour la carte de Los Santos : composant unique
   `GtaMap` (`components/shared/Map/`), repères en coordonnées du jeu — cf. `decisions/carte.md`.
 - **AWS SDK v3** (`@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`) côté serveur pour
@@ -322,8 +325,9 @@ via URL signée ou publique selon que le bien est publié.
   (`PATCH /decorator/[id]/photo`), suppression multiple, routes `/api/v1/decorator(s)` ; **la liste
   (`GET /api/v1/decorators`) est publique** (future page du catalogue) ; la page du back-office
   `/dashboard/decorators` (tableau `DataTable` + panneau de détail, **API réelle**, mock via
-  `NEXT_PUBLIC_USE_DECORATORS_MOCK=true`) lit la liste et supprime (ligne, panneau, sélection) ; l'ajout, la
-  modification et la photo (fenêtre en trois étapes, recadrage) restent à faire — trame validée :
+  `NEXT_PUBLIC_USE_DECORATORS_MOCK=true`) lit la liste et supprime (ligne, panneau, sélection) ; l'ajout et la
+  modification (une seule fenêtre en trois étapes, recadrage de la photo avec aperçu) et « Changer la photo »
+  (fenêtre dédiée) sont faits — trame validée :
   `maquette/decisions/bo-decorateurs.md`, cf. `decisions/decorateurs.md`.
 - `.env` a été versionné par le passé : ses secrets sont dans l'historique git et
   doivent être changés si le dépôt a été poussé.

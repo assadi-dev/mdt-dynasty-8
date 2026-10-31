@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -37,7 +38,12 @@ const selectionActions = vi.hoisted(() => ({ remove: vi.fn() }))
 vi.mock("../hooks/use-decorators-selection-actions", () => ({
   useDecoratorsSelectionActions: () => selectionActions,
 }))
-const rowActions = vi.hoisted(() => ({ remove: vi.fn() }))
+const rowActions = vi.hoisted(() => ({
+  create: vi.fn(),
+  edit: vi.fn(),
+  changePhoto: vi.fn(),
+  remove: vi.fn(),
+}))
 vi.mock("../hooks/use-decorator-row-actions", () => ({
   useDecoratorRowActions: () => rowActions,
 }))
@@ -123,7 +129,7 @@ function renderPage(searchParams = "", abilities: DecoratorAbilities = ALL) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
   })
-  render(
+  const { unmount } = render(
     <QueryClientProvider client={queryClient}>
       <NuqsTestingAdapter
         hasMemory
@@ -137,7 +143,7 @@ function renderPage(searchParams = "", abilities: DecoratorAbilities = ALL) {
       </NuqsTestingAdapter>
     </QueryClientProvider>
   )
-  return { lastUrl: () => onUrlUpdate.mock.lastCall?.[0] ?? "" }
+  return { lastUrl: () => onUrlUpdate.mock.lastCall?.[0] ?? "", unmount }
 }
 
 beforeEach(() => {
@@ -326,9 +332,9 @@ describe("suppression", () => {
     ).not.toBeInTheDocument()
   })
 
-  test("le menu « ⋮ » d'une ligne ne propose que « Supprimer », qui reçoit le décorateur de la ligne", async () => {
+  test("avec `decorator:delete` seul, le menu « ⋮ » d'une ligne ne propose que « Supprimer », qui reçoit le décorateur de la ligne", async () => {
     fetchCollection.mockResolvedValue(page([ROSE, ROMY]))
-    renderPage()
+    renderPage("", { ...NONE, canDelete: true })
 
     fireEvent.click(
       await screen.findByRole("button", {
@@ -370,5 +376,152 @@ describe("suppression", () => {
       within(panel).getByRole("button", { name: DECORATOR.detail.delete })
     )
     expect(rowActions.remove).toHaveBeenCalledWith(ROSE, expect.any(Function))
+  })
+})
+
+describe("ajout, modification et photo", () => {
+  const openMenu = async (name = "Rose De Bellombre") => {
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: `${LIST.table.actionsFor} ${name}`,
+      })
+    )
+    return screen.findAllByRole("menuitem")
+  }
+
+  test("« Ajouter un décorateur » (le bouton or) ouvre la fenêtre d'ajout ; absent sans `decorator:create`", async () => {
+    fetchCollection.mockResolvedValue(page([ROSE]))
+    const { unmount } = renderPage()
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: DECORATOR.button.create })
+    )
+    expect(rowActions.create).toHaveBeenCalledTimes(1)
+    unmount()
+
+    renderPage("", { ...ALL, canCreate: false })
+    await screen.findByText("Rose De Bellombre")
+    expect(
+      screen.queryByRole("button", { name: DECORATOR.button.create })
+    ).not.toBeInTheDocument()
+  })
+
+  test("le menu « ⋮ » : « Changer la photo », « Modifier », puis « Supprimer » en dernier", async () => {
+    fetchCollection.mockResolvedValue(page([ROSE]))
+    renderPage()
+
+    const items = await openMenu()
+    expect(items.map((item) => item.textContent)).toEqual([
+      DECORATOR.rowAction.changePhoto,
+      DECORATOR.rowAction.edit,
+      DECORATOR.rowAction.delete,
+    ])
+  })
+
+  test("la suppression est toujours la dernière action, quels que soient les droits", async () => {
+    const combinations: DecoratorAbilities[] = [
+      ALL,
+      { ...NONE, canDelete: true, canUpdate: true },
+      { ...NONE, canDelete: true, canUpdatePhoto: true },
+      { ...NONE, canDelete: true },
+    ]
+    for (const abilities of combinations) {
+      fetchCollection.mockResolvedValue(page([ROSE]))
+      renderPage("", abilities)
+      const names = (await openMenu()).map((item) => item.textContent)
+      expect(names.at(-1)).toBe(DECORATOR.rowAction.delete)
+      expect(
+        names.filter((name) => name === DECORATOR.rowAction.delete)
+      ).toHaveLength(1)
+      cleanup()
+    }
+  })
+
+  test("une action refusée est omise : sans `decorator:update-photo`, pas de « Changer la photo »", async () => {
+    fetchCollection.mockResolvedValue(page([ROSE]))
+    renderPage("", { ...ALL, canUpdatePhoto: false })
+
+    const names = (await openMenu()).map((item) => item.textContent)
+    expect(names).toEqual([
+      DECORATOR.rowAction.edit,
+      DECORATOR.rowAction.delete,
+    ])
+  })
+
+  test("sans aucun droit d'action, la colonne « ⋮ » n'existe pas", async () => {
+    fetchCollection.mockResolvedValue(page([ROSE]))
+    renderPage("", { ...NONE, canCreate: true })
+
+    await screen.findByText("Rose De Bellombre")
+    expect(
+      screen.queryByRole("button", {
+        name: `${LIST.table.actionsFor} Rose De Bellombre`,
+      })
+    ).not.toBeInTheDocument()
+  })
+
+  test("chaque action de ligne reçoit le décorateur de la ligne", async () => {
+    fetchCollection.mockResolvedValue(page([ROSE]))
+    renderPage()
+
+    for (const [label, action] of [
+      [DECORATOR.rowAction.changePhoto, rowActions.changePhoto],
+      [DECORATOR.rowAction.edit, rowActions.edit],
+    ] as const) {
+      await openMenu()
+      fireEvent.click(screen.getByRole("menuitem", { name: label }))
+      expect(action).toHaveBeenCalledWith(ROSE)
+      await waitFor(() =>
+        expect(screen.queryByRole("menuitem")).not.toBeInTheDocument()
+      )
+    }
+  })
+
+  test("le panneau : la pastille « Changer la photo » et « Modifier la fiche » ouvrent leurs fenêtres", async () => {
+    fetchCollection.mockResolvedValue(page([ROSE]))
+    fetchDecorator.mockResolvedValue(ROSE)
+    renderPage("?decorator=d1")
+
+    const panel = await screen.findByRole("complementary", {
+      name: `${DECORATOR.detail.panelLabel} Rose De Bellombre`,
+    })
+    fireEvent.click(
+      within(panel).getByRole("button", { name: DECORATOR.detail.changePhoto })
+    )
+    expect(rowActions.changePhoto).toHaveBeenCalledWith(ROSE)
+
+    fireEvent.click(
+      within(panel).getByRole("button", { name: DECORATOR.detail.edit })
+    )
+    expect(rowActions.edit).toHaveBeenCalledWith(ROSE)
+
+    // « Modifier la fiche » au-dessus de « Supprimer le décorateur » : la suppression est en dernier.
+    const labels = within(panel)
+      .getAllByRole("button")
+      .map((button) => button.textContent)
+    expect(labels.indexOf(DECORATOR.detail.edit)).toBeLessThan(
+      labels.indexOf(DECORATOR.detail.delete)
+    )
+  })
+
+  test("le panneau sans `update` ni `update-photo` : ni pastille, ni « Modifier la fiche »", async () => {
+    fetchCollection.mockResolvedValue(page([ROSE]))
+    fetchDecorator.mockResolvedValue(ROSE)
+    renderPage("?decorator=d1", { ...NONE, canDelete: true })
+
+    const panel = await screen.findByRole("complementary", {
+      name: `${DECORATOR.detail.panelLabel} Rose De Bellombre`,
+    })
+    expect(
+      within(panel).queryByRole("button", {
+        name: DECORATOR.detail.changePhoto,
+      })
+    ).not.toBeInTheDocument()
+    expect(
+      within(panel).queryByRole("button", { name: DECORATOR.detail.edit })
+    ).not.toBeInTheDocument()
+    expect(
+      within(panel).getByRole("button", { name: DECORATOR.detail.delete })
+    ).toBeInTheDocument()
   })
 })

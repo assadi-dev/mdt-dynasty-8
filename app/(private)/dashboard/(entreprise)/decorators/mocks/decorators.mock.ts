@@ -189,6 +189,13 @@ function seedDecorators(): Decorator[] {
 let store = seedDecorators()
 let nextIndex = store.length
 
+// Les photos « envoyées » : le mock n'a pas de stockage, l'adresse `blob:` du fichier tient lieu d'adresse de
+// la photo tant que la page reste ouverte.
+const uploads = new Map<string, string>()
+let nextUpload = 1
+const photoUrlOf = (photoId: string | null, fallback: string | null = null) =>
+  photoId ? (uploads.get(photoId) ?? fallback) : null
+
 const wait = () =>
   LATENCY_MS > 0
     ? new Promise<void>((resolve) => setTimeout(resolve, LATENCY_MS))
@@ -270,7 +277,7 @@ export const DecoratorsMock = {
       id: idOf(nextIndex++),
       ...fields,
       photoId,
-      photoUrl: null,
+      photoUrl: photoUrlOf(photoId),
       createdAt: now,
       updatedAt: now,
     }
@@ -293,7 +300,14 @@ export const DecoratorsMock = {
     return copy(updated)
   },
 
-  // Sans fichier à servir, la photo posée n'a pas d'adresse : le portrait reste celui d'avant, ou rien.
+  // « Envoie » une photo : rend l'id d'un média fictif, dont l'adresse est celle du fichier local.
+  async uploadPhoto(file: File) {
+    await wait()
+    const id = `mock-upload-${nextUpload++}`
+    uploads.set(id, URL.createObjectURL(file))
+    return { id }
+  },
+
   async updatePhoto(id: string, dto: UpdateDecoratorPhotoDto) {
     await wait()
     const index = findIndexOrThrow(unwrap(decoratorIdSchema.safeParse(id)))
@@ -301,7 +315,7 @@ export const DecoratorsMock = {
     const updated: Decorator = {
       ...store[index],
       photoId,
-      photoUrl: photoId ? store[index].photoUrl : null,
+      photoUrl: photoUrlOf(photoId, store[index].photoUrl),
       updatedAt: new Date(),
     }
     store = store.map((decorator, position) =>

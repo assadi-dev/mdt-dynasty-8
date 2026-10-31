@@ -2,7 +2,11 @@ import { z } from "zod"
 
 import { paginatedSchema } from "@/core/params"
 import { createCollectionQuerySchema } from "@/features/paginations/dto/schema"
-import { PHONE_MAX_LENGTH, PHONE_PATTERN } from "@/lib/phone"
+import {
+  PHONE_MAX_LENGTH,
+  PHONE_PATTERN,
+  PHONE_SUFFIX_MAX_LENGTH,
+} from "@/lib/phone"
 
 export const DECORATOR_NAME_MAX_LENGTH = 60
 export const DECORATOR_EMAIL_MAX_LENGTH = 120
@@ -127,6 +131,28 @@ export const createDecoratorSchema = z.object({
 
 export type CreateDecoratorDto = z.input<typeof createDecoratorSchema>
 export type CreateDecorator = z.infer<typeof createDecoratorSchema>
+
+// Le téléphone tel que le **formulaire** le saisit : ce qui suit le préfixe « 555- » (« 1728 »), pas le numéro
+// entier ; `toPhone` (`lib/phone.ts`) le complète à l'envoi. Facultatif, comme pour l'API : vide = pas de
+// numéro. La seule borne est celle de l'API (le numéro entier tient dans `PHONE_MAX_LENGTH` caractères), dite
+// ici pour qu'elle s'affiche sous le champ plutôt qu'en erreur serveur.
+export const decoratorPhoneSuffixSchema = z
+  .string()
+  .trim()
+  .max(PHONE_SUFFIX_MAX_LENGTH, "Numéro de téléphone trop long.")
+  .refine(
+    (value) => value === "" || /^\d+$/.test(value),
+    "Le numéro ne contient que des chiffres."
+  )
+
+// Le formulaire d'ajout et de modification (fenêtre en trois étapes) : le schéma de la création sans la photo,
+// qui a sa propre étape et sa propre route, et le téléphone sans son préfixe.
+export const decoratorFormSchema = createDecoratorSchema
+  .omit({ photoId: true })
+  .extend({ phone: decoratorPhoneSuffixSchema.default("") })
+
+export type DecoratorFormDto = z.input<typeof decoratorFormSchema>
+export type DecoratorForm = z.infer<typeof decoratorFormSchema>
 
 // Modification partielle : seuls les champs envoyés changent. Au moins un champ est exigé.
 export const updateDecoratorSchema = z

@@ -216,7 +216,7 @@ seed), `taxes/` (idem, sans seed ; pas encore de page), `properties/` (CRUD, lis
 reste sur le mock) et `property-photos/` (photos d'un bien : ordre (la première est la couverture), retrait, restauration
 sous 30 jours ; routes API) et `storage/` (service S3 transverse : écrire, retirer, signer, vider, supprimer le bucket ; pas de route, pas de ressource RBAC) et `uploads/` (réception des fichiers d'Uppy : `POST /api/v1/upload` les écrit sur le disque, dans `chunk/`, et rend leur clé ; pas encore sur S3). `medias/` (métadonnées des fichiers de la table `medias` : `create`, `getById`, `getByKey`, `delete`, `deleteMany`, `deleteByKey`, `deleteManyByKeys` ; transverse, pas de route). `sale-locations/` (locations et ventes : marge et taxes figées en JSON, total recalculé par le serveur, CRUD,
 liste paginée, suppression multiple, routes API ; pas encore de page — cf. `decisions/sale-locations.md`). `decorators/` (CRUD, photo,
-suppression multiple, routes API, liste publique ; la page du back-office `/dashboard/decorators` lit la liste et supprime, sans formulaire encore — cf. `decisions/decorateurs.md`). `audit/` n'a pour l'instant que ses
+suppression multiple, routes API, liste publique ; la page du back-office `/dashboard/decorators` lit, ajoute, modifie (fenêtre en trois étapes avec recadrage de la photo) et supprime — cf. `decisions/decorateurs.md`). `audit/` n'a pour l'instant que ses
 `mocks/` : ni table ni repositories, `services.ts` appelle le mock. Liste cible, alignée sur les
 pages du back-office et sur les ressources RBAC — à créer au fil des besoins, pas en avance
 (pas de dossier vide). Chaque nouvelle feature ajoute ses actions au catalogue

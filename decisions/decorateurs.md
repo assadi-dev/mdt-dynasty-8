@@ -71,16 +71,29 @@ Demandé dans cet ordre, avec un point de validation après chacune :
    menu « ⋮ » de la ligne, le pied du panneau (« Supprimer le décorateur », qui ferme ensuite le panneau) et la
    barre de la sélection ; sans `decorator:delete`, ni cases, ni menu, ni pied. La table `decorators` doit exister
    en base : `pnpm db:migrate` (migration `0021`).
-3. **Formulaire** : la fenêtre en trois étapes (ajout et modification). **Recadrage avec
-   [`react-advanced-cropper`](https://advanced-cropper.github.io/react-advanced-cropper/)**, en brique
-   **réutilisable** (composant partagé avec aperçu, et sa logique dans un hook) : la page Employés et « Mon profil »
-   s'en serviront aussi pour leurs photos.
+3. **Formulaire** — fait : une seule fenêtre en trois étapes pour l'ajout et la modification (`DecoratorFormModal`
+   → `DecoratorForm`, `useDecoratorForm`) ; **« Changer la photo »** a sa propre fenêtre (`ChangeDecoratorPhotoModal`).
+   - Étapes (pastilles `FormStepper`, passé dans `components/shared/Stepper/` : Employés s'en sert aussi, et
+     `useFormSteps`) : 1. nom, prénom, téléphone (préfixe `555-` verrouillé, facultatif), email (facultatif) ;
+     2. expérience, temps de création moyen, type de décoration (textes libres) ; 3. photo, facultative. Le schéma est
+     celui de la feature : `decoratorFormSchema` (la création sans `photoId`, téléphone sans préfixe).
+   - **Ajout** : la photo choisie est recadrée puis **envoyée d'abord**, la fiche est créée avec son `photoId` en une
+     requête (un envoi refusé ne crée rien, la fenêtre reste ouverte).
+   - **Modification** : le formulaire part de la fiche, toutes les pastilles sont cliquables, le dernier bouton est
+     « Enregistrer ». Seuls les champs modifiés partent (`PATCH /decorator/[id]`), puis la photo si elle a changé
+     (envoi puis `PATCH /decorator/[id]/photo`, ou `photoId: null` pour la retirer) ; un seul toast (`update` de
+     `useDecoratorMutation`). Rien n'a changé : la fenêtre se ferme sans requête. Sans `decorator:update` les champs
+     sont en lecture seule, sans `decorator:update-photo` l'étape photo l'est.
+   - **Boutons** : « Ajouter un décorateur » (seul bouton or plein), menu « ⋮ » (« Changer la photo », « Modifier »,
+     puis « Supprimer » en dernier), pastille « Changer la photo » sur le portrait du panneau, « Modifier la fiche »
+     au-dessus de « Supprimer le décorateur » en pied de panneau.
+   - **Recadrage** : `react-advanced-cropper`, en brique partagée (`usePhotoCropper`, `PhotoCropperField`, aperçu
+     en direct), prête pour Employés et « Mon profil » — cf. `recadrage-photo.md`.
+   - La fenêtre fait 600 px et défile sur un écran court (`DECORATOR_FORM_MODAL`) : l'étape photo, avec son
+     recadrage, est la plus haute. `TextareaField` accepte maintenant une aide (`hint`), comme `InputField`.
 
 ## À faire
 
-- La page du back-office `/dashboard/decorators` (`APP_PAGES.manageDecorators`) : hooks, services, tableau,
-  panneau, formulaire en trois étapes (trame validée : `maquette/decisions/bo-decorateurs.md`). **Ajout et
-  modification dans une fenêtre** (`useModalController`), la même en trois étapes pour les deux, jamais une page à
-  part. En modification, la photo part par sa propre route (`PATCH /decorator/[id]/photo`) après les champs.
+- Brancher le recadrage sur la page Employés et « Mon profil » (`recadrage-photo.md`).
 - La page publique des décorateurs (catalogue).
 - `pnpm db:migrate` pour créer la table en local.

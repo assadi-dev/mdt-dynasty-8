@@ -11,9 +11,11 @@ import {
   removeDecoratorsApi,
   updateDecoratorApi,
   updateDecoratorPhotoApi,
+  uploadDecoratorPhotoApi,
 } from "../services/decorators.api"
 
 // Ces tests visent la voie réseau : le mock est coupé (`avec le mock activé` ci-dessous le réactive).
+const upload = vi.hoisted(() => vi.fn())
 const mock = vi.hoisted(() => ({
   enabled: false,
   list: vi.fn(),
@@ -21,9 +23,12 @@ const mock = vi.hoisted(() => ({
   create: vi.fn(),
   update: vi.fn(),
   updatePhoto: vi.fn(),
+  uploadPhoto: vi.fn(),
   remove: vi.fn(),
   removeMany: vi.fn(),
 }))
+
+vi.mock("@/lib/upload-picture", () => ({ uploadPictureApi: upload }))
 
 vi.mock("../mocks/decorators.mock", () => ({
   get USE_DECORATORS_MOCK() {
@@ -35,6 +40,7 @@ vi.mock("../mocks/decorators.mock", () => ({
     create: mock.create,
     update: mock.update,
     updatePhoto: mock.updatePhoto,
+    uploadPhoto: mock.uploadPhoto,
     remove: mock.remove,
     removeMany: mock.removeMany,
   },
@@ -213,6 +219,25 @@ describe("updateDecoratorPhotoApi", () => {
   })
 })
 
+describe("uploadDecoratorPhotoApi", () => {
+  const portrait = new File(["jpeg"], "portrait.jpg", { type: "image/jpeg" })
+
+  test("délègue à l'envoi des photos et rend l'id du média", async () => {
+    upload.mockResolvedValue({ id: "media-1" })
+    const { signal } = new AbortController()
+
+    await expect(uploadDecoratorPhotoApi(portrait, signal)).resolves.toEqual({
+      id: "media-1",
+    })
+    expect(upload).toHaveBeenCalledWith(portrait, signal)
+  })
+
+  test("l'échec de l'envoi remonte tel quel", async () => {
+    upload.mockRejectedValue(new Error("refusé"))
+    await expect(uploadDecoratorPhotoApi(portrait)).rejects.toThrow("refusé")
+  })
+})
+
 describe("removeDecoratorApi", () => {
   test("DELETE sur /decorator/[id], id encodé, sans corps, et ne renvoie rien", async () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 204 }))
@@ -274,6 +299,7 @@ describe("avec le mock activé", () => {
     mock.create.mockResolvedValue("create")
     mock.update.mockResolvedValue("update")
     mock.updatePhoto.mockResolvedValue("photo")
+    mock.uploadPhoto.mockResolvedValue({ id: "mock-upload-1" })
     mock.remove.mockResolvedValue(undefined)
     mock.removeMany.mockResolvedValue("removeMany")
 
@@ -288,6 +314,10 @@ describe("avec le mock activé", () => {
     await expect(
       updateDecoratorPhotoApi("d1", { photoId: null })
     ).resolves.toBe("photo")
+    const portrait = new File(["x"], "p.jpg", { type: "image/jpeg" })
+    await expect(uploadDecoratorPhotoApi(portrait)).resolves.toEqual({
+      id: "mock-upload-1",
+    })
     await removeDecoratorApi("d1")
     await expect(removeDecoratorsApi(["d1"])).resolves.toBe("removeMany")
 
@@ -295,6 +325,8 @@ describe("avec le mock activé", () => {
     expect(mock.update).toHaveBeenCalledWith("d1", { phone: "1" })
     expect(mock.updatePhoto).toHaveBeenCalledWith("d1", { photoId: null })
     expect(mock.removeMany).toHaveBeenCalledWith({ ids: ["d1"] })
+    expect(mock.uploadPhoto).toHaveBeenCalledWith(portrait)
+    expect(upload).not.toHaveBeenCalled()
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })

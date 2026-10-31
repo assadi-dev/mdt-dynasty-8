@@ -8,6 +8,7 @@ import { NotFound } from "@/core/http/http-errors"
 import type { Decorator } from "@/features/decorators/dto/schema"
 import { toast } from "@/lib/toaster"
 
+import type { DecoratorAbilities } from "../types/decorator"
 import { useDecoratorRowActions } from "../hooks/use-decorator-row-actions"
 import { useDecoratorsSelectionActions } from "../hooks/use-decorators-selection-actions"
 import {
@@ -26,6 +27,13 @@ vi.mock("../services/decorators.api", () => ({
 vi.mock("@/lib/toaster", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
 }))
+
+const ABILITIES: DecoratorAbilities = {
+  canCreate: true,
+  canUpdate: true,
+  canUpdatePhoto: true,
+  canDelete: true,
+}
 
 const removeOne = vi.mocked(removeDecoratorApi)
 const removeMany = vi.mocked(removeDecoratorsApi)
@@ -66,7 +74,7 @@ function Harness({
   onDeleted: () => void
   onPanelDeleted: () => void
 }) {
-  const row = useDecoratorRowActions()
+  const row = useDecoratorRowActions({ abilities: ABILITIES })
   const bar = useDecoratorsSelectionActions({ onDeleted })
   return (
     <>

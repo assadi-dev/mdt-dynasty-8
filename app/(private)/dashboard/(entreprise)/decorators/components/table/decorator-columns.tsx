@@ -8,7 +8,9 @@ import type { DecoratorRowActions } from "../../hooks/use-decorator-row-actions"
 import { formatDecoratorDate } from "../../services/decorators.utils"
 import type { DecoratorAbilities } from "../../types/decorator"
 import { DecoratorIdentityCell } from "./decorator-cells"
+import { ChangeDecoratorPhotoAction } from "./change-decorator-photo-action"
 import { DeleteDecoratorAction } from "./delete-decorator-action"
+import { EditDecoratorAction } from "./edit-decorator-action"
 
 const helper = createDataTableColumnHelper<Decorator>()
 
@@ -91,8 +93,8 @@ const baseColumns = ({
   ])
 
 // Les colonnes de la page : celles du tableau, puis la colonne d'actions (un seul composant, le menu « ⋮ » de
-// la ligne). Une action refusée par les droits est omise, et **la suppression reste la dernière**
-// (`convention-requetes.md`, « Actions de ligne ») ; « Modifier » la précédera avec le formulaire. Sans aucun
+// la ligne) : « Changer la photo », « Modifier », puis **« Supprimer », toujours en dernier**
+// (`convention-requetes.md`, « Actions de ligne »). Une action refusée par les droits est omise. Sans aucun
 // droit d'action, la colonne n'existe pas. Les droits ne changent pas en cours de page : à construire une
 // fois (`useMemo`) pour garder une référence stable à TanStack Table.
 export function createDecoratorColumns({
@@ -105,13 +107,29 @@ export function createDecoratorColumns({
   onOpen?: (decoratorId: string) => void
 }) {
   const columns = baseColumns({ onOpen })
-  if (!abilities.canDelete) return columns
+  const canAct =
+    abilities.canUpdate || abilities.canUpdatePhoto || abilities.canDelete
+  if (!canAct) return columns
 
   return [
     ...columns,
     createActionsColumn<Decorator>({
       getLabel: toFullName,
       getActions: (decorator) => [
+        abilities.canUpdatePhoto && (
+          <ChangeDecoratorPhotoAction
+            key="change-photo"
+            decorator={decorator}
+            onRequest={actions.changePhoto}
+          />
+        ),
+        abilities.canUpdate && (
+          <EditDecoratorAction
+            key="edit"
+            decorator={decorator}
+            onRequest={actions.edit}
+          />
+        ),
         abilities.canDelete && (
           <DeleteDecoratorAction
             key="delete"

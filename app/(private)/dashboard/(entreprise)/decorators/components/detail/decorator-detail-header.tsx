@@ -1,6 +1,6 @@
 "use client"
 
-import { AwardIcon, CalendarIcon, XIcon } from "lucide-react"
+import { AwardIcon, CalendarIcon, CameraIcon, XIcon } from "lucide-react"
 import { useState } from "react"
 
 import { DECORATOR } from "@/constants/decorator"
@@ -32,9 +32,12 @@ export function DecoratorDetailClose({ onClose }: { onClose: () => void }) {
 export function DecoratorDetailHeader({
   decorator,
   onClose,
+  onChangePhoto,
 }: {
   decorator: Decorator
   onClose: () => void
+  // « Changer la photo » (`decorator:update-photo`) : la pastille n'existe qu'avec cette action.
+  onChangePhoto?: () => void
 }) {
   const [failedUrl, setFailedUrl] = useState<string>()
   const photoUrl =
@@ -67,7 +70,19 @@ export function DecoratorDetailHeader({
         aria-hidden="true"
         className="absolute inset-0 bg-linear-to-b from-lux-ink/20 via-transparent via-30% to-lux-surface-1/95"
       />
-      <div className="relative flex justify-end p-3">
+      <div className="relative flex items-start justify-between p-3">
+        {onChangePhoto ? (
+          <button
+            type="button"
+            onClick={onChangePhoto}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-lux-cream/20 bg-lux-ink/65 px-2.5 py-1.5 text-[11.5px] leading-none font-semibold text-lux-cream backdrop-blur-lux-sm outline-none hover:bg-lux-ink/85 focus-visible:shadow-lux-focus"
+          >
+            <CameraIcon aria-hidden="true" className="size-3.5" />
+            {DECORATOR.detail.changePhoto}
+          </button>
+        ) : (
+          <span />
+        )}
         <DecoratorDetailClose onClose={onClose} />
       </div>
       <div className="relative flex flex-col gap-1.5 px-[18px] pb-3.5">

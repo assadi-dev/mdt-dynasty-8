@@ -1,11 +1,13 @@
 "use client"
 
+import { PlusIcon } from "lucide-react"
 import { AnimatePresence } from "motion/react"
 import { useMemo } from "react"
 
 import { DataTable } from "@/components/shared/DataTable/data-table"
 import { Reveal, RevealItem } from "@/components/shared/Motion/reveal"
 import { SelectionActionBar } from "@/components/shared/selection-action-bar/selection-action-bar"
+import { Button } from "@/components/ui/button"
 import { DECORATOR } from "@/constants/decorator"
 import { toFullName } from "@/lib/full-name"
 
@@ -22,10 +24,11 @@ import { DecoratorsEmpty } from "./table/decorators-empty"
 // La page Décorateurs (maquette `decorateurs.html`, `maquette/decisions/bo-decorateurs.md`) : le tableau
 // partagé, branché sur `GET /api/v1/decorators`, et, à sa droite, le panneau de détail (`?decorator=<id>` dans
 // l'URL), ouvert par l'avatar et le nom d'une ligne. Recherche, tri, page, colonnes affichées et sélection
-// passent par `useDecoratorsTable`. Avec `decorator:delete`, chaque ligne a son menu « ⋮ » (« Supprimer »), les
-// cases apparaissent et cocher des lignes ouvre la barre d'actions groupées ; le pied du panneau, le menu et la
-// barre ouvrent la même confirmation. Le bouton « Ajouter un décorateur », « Modifier » et « Changer la photo »
-// viendront avec le formulaire.
+// passent par `useDecoratorsTable`. « Ajouter un décorateur » (le seul bouton or plein, `decorator:create`)
+// ouvre la fenêtre en trois étapes, la même que « Modifier la fiche ». Chaque ligne a son menu « ⋮ » (« Changer la
+// photo », « Modifier », puis « Supprimer » en dernier) ; avec `decorator:delete`, les cases apparaissent et
+// cocher des lignes ouvre la barre d'actions groupées. Le menu, le pied du panneau et la barre ouvrent les mêmes
+// fenêtres.
 export function DecoratorsPageClient({
   abilities,
 }: {
@@ -35,7 +38,7 @@ export function DecoratorsPageClient({
   const actions = useDecoratorsSelectionActions({
     onDeleted: list.clearSelection,
   })
-  const rowActions = useDecoratorRowActions()
+  const rowActions = useDecoratorRowActions({ abilities })
   const panel = useDecoratorPanel()
 
   const columns = useMemo(
@@ -72,6 +75,18 @@ export function DecoratorsPageClient({
                 />
               }
               search={DECORATOR.search}
+              toolbar={
+                abilities.canCreate ? (
+                  <Button
+                    type="button"
+                    onClick={rowActions.create}
+                    className="h-[38px] gap-2 rounded-[10px] px-4 text-[13.5px] font-semibold max-sm:col-span-2 max-sm:w-full"
+                  >
+                    <PlusIcon className="size-4" />
+                    {DECORATOR.button.create}
+                  </Button>
+                ) : null
+              }
               selectable={abilities.canDelete}
               getRowLabel={toFullName}
               activeRowId={panel.id}

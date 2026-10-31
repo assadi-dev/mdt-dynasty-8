@@ -9,6 +9,7 @@ import {
   type UpdateDecoratorPhotoDto,
 } from "@/features/decorators/dto/schema"
 import { toQueryString } from "@/lib/query-string"
+import { uploadPictureApi } from "@/lib/upload-picture"
 
 import { DecoratorsMock, USE_DECORATORS_MOCK } from "../mocks/decorators.mock"
 
@@ -88,6 +89,16 @@ export const updateDecoratorPhotoApi = async (
   })
   if (!response.ok) throw await readHttpError(response)
   return DecoratorSchema.parse(await response.json())
+}
+
+// Envoie la photo (déjà recadrée) vers le stockage et rend l'id du média créé, celui que `photoId` attend à la
+// création (`createDecoratorApi`) ou à `updateDecoratorPhotoApi`. Lève si l'envoi est refusé (format, taille).
+export const uploadDecoratorPhotoApi = async (
+  file: File,
+  signal?: AbortSignal
+) => {
+  if (USE_DECORATORS_MOCK) return DecoratorsMock.uploadPhoto(file)
+  return uploadPictureApi(file, signal)
 }
 
 // Suppression d'un décorateur : l'API répond 204, sans corps, ou 404 s'il n'existe pas (ou plus).

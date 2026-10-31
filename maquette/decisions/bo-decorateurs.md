@@ -66,7 +66,7 @@ comme pour Employés.
 ## Formulaire en étapes (`decorateurs-formulaire.html`)
 
 Fenêtre de 600 px, `disablePointerDismissal`, mêmes pastilles numérotées sans libellé que l'ajout d'un employé
-(`EmployeeFormStepper`) ; pas d'« Annuler » (la croix ferme) ; « Suivant » valide l'étape, « Retour » revient
+(`FormStepper`, partagé avec Employés) ; pas d'« Annuler » (la croix ferme) ; « Suivant » valide l'étape, « Retour » revient
 sans rien perdre. En-tête : médaillon `user-plus`, « Ajouter un décorateur », « Sa fiche apparaît dans la liste
 des décorateurs dès sa création. »
 
@@ -82,7 +82,7 @@ des décorateurs dès sa création. »
      actif** : on peut finir sans photo.
    - **Photo choisie** : canevas de recadrage noir (cadre **3:4**, tiers, poignées d'angle, reste assombri),
      outils à gauche (annuler, pivoter, zoom +/−, recentrer), pastille « Portrait 3:4 », nom du fichier,
-     « Retirer la photo ». Même recadrage que la photo d'un employé (`@uppy/image-editor`).
+     « Retirer la photo ». Réalisé avec `react-advanced-cropper` (brique partagée, cf. `decisions/recadrage-photo.md`) : « annuler » et « recentrer » ne font qu'une action, « Réinitialiser le recadrage », et un **aperçu** du portrait (3:4) est ajouté à droite du canevas (demandé le 31/10/2026).
 
 **Ajout et modification se font toujours dans une fenêtre** (`useModalController`, contenu de `components/modal/`),
 jamais sur une page à part comme l'éditeur de bien (demandé le 31/10/2026). **Modifier la fiche** : la même fenêtre
@@ -100,7 +100,8 @@ l'étape Photo est en lecture seule).
 
 ## Non dessiné
 
-Fenêtre « Modifier la fiche », « Changer la photo » seule (depuis le panneau ou le menu), confirmation de
-suppression (un ou plusieurs), barre d'actions groupées, états vide / chargement / erreur, mobile.
+Fenêtre « Modifier la fiche » et « Changer la photo » seule (depuis le panneau ou le menu) : réalisées sans trame
+(la première est la fenêtre d'ajout préremplie, la seconde le recadrage seul, avec « Retirer la photo » et
+« Enregistrer la photo »), confirmation de suppression (un ou plusieurs), barre d'actions groupées, états vide / chargement / erreur, mobile.
 
 Frames liées : [[bo-employes]] (tableau, panneau, étapes), [[bo-trombinoscope]].
