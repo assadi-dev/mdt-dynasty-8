@@ -12,7 +12,7 @@ import type { Account } from "@/features/accounts/dto/schema"
 import { useModalController } from "@/hooks/use-modal-controller"
 import { toFullName } from "@/lib/full-name"
 
-import { EmployeeFormModal } from "../../../(entreprise)/employes/components/modal/employee-form-modal"
+import { EmployeeFormModal } from "@/app/(private)/dashboard/(entreprise)/employes/components/modal/employee-form-modal"
 import { useAccountRowActions } from "../hooks/use-account-row-actions"
 import { useAccountsSelectionActions } from "../hooks/use-accounts-selection-actions"
 import { useAccountsTable } from "../hooks/use-accounts-table"

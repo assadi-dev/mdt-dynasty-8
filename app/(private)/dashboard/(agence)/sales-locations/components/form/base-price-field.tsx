@@ -4,7 +4,7 @@ import { PencilIcon, RotateCcwIcon } from "lucide-react"
 import { useEffect, useId, useRef } from "react"
 import { Controller, type Control } from "react-hook-form"
 
-import { formatDollars } from "@/app/(private)/(entreprise)/charges/services/charges.utils"
+import { formatDollars } from "@/app/(private)/dashboard/(entreprise)/charges/services/charges.utils"
 import { BO_FIELD, BO_PRICE } from "@/components/shared/Inputs/bo-field"
 import { FieldError } from "@/components/shared/Inputs/field-error"
 import { FieldLabel } from "@/components/shared/Inputs/field-label"

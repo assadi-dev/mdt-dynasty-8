@@ -107,7 +107,7 @@ describe("création (/properties/editor)", () => {
     renderEditor()
 
     expect(header()).toBe(
-      `Ajouter un bien immobilier | Étape 1 sur 4 — Le bien | ${APP_PAGES.properties.path}`
+      `Ajouter un bien immobilier | Étape 1 sur 4 — Le bien | ${APP_PAGES.manageProperties.path}`
     )
   })
 })
@@ -125,7 +125,7 @@ describe("modification (/properties/editor/[id])", () => {
     renderEditor({ id: VILLA })
 
     expect(header()).toBe(
-      `Modifier un bien immobilier | Étape 1 sur 4 — Le bien | ${APP_PAGES.properties.path}`
+      `Modifier un bien immobilier | Étape 1 sur 4 — Le bien | ${APP_PAGES.manageProperties.path}`
     )
   })
 
@@ -149,7 +149,7 @@ describe("modification (/properties/editor/[id])", () => {
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }))
 
     await waitFor(() =>
-      expect(navigation.push).toHaveBeenCalledWith(APP_PAGES.properties.path)
+      expect(navigation.push).toHaveBeenCalledWith(APP_PAGES.manageProperties.path)
     )
     expect(toast.success).toHaveBeenCalledWith({ title: "Bien mis à jour." })
   })
@@ -160,7 +160,7 @@ describe("modification (/properties/editor/[id])", () => {
     expect(await screen.findByText("Bien introuvable")).toBeInTheDocument()
     expect(
       screen.getByRole("link", { name: "Retour aux biens" })
-    ).toHaveAttribute("href", APP_PAGES.properties.path)
+    ).toHaveAttribute("href", APP_PAGES.manageProperties.path)
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument()
   })
 
@@ -204,7 +204,7 @@ describe("modification (/properties/editor/[id])", () => {
     click(within(dialog).getByRole("button", { name: "Supprimer" }))
 
     await waitFor(() =>
-      expect(navigation.push).toHaveBeenCalledWith(APP_PAGES.properties.path)
+      expect(navigation.push).toHaveBeenCalledWith(APP_PAGES.manageProperties.path)
     )
     expect(toast.success).toHaveBeenCalledWith({ title: "Bien supprimé." })
     await expect(PropertiesMock.get(VILLA)).rejects.toBeInstanceOf(NotFound)

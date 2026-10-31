@@ -27,16 +27,16 @@ describe("isActiveHref", () => {
   test("le tableau de bord n'est actif que sur lui-même", () => {
     const { path } = APP_PAGES.dashboard
     expect(isActiveHref(path, path)).toBe(true)
-    expect(isActiveHref(APP_PAGES.properties.path, path)).toBe(false)
+    expect(isActiveHref(APP_PAGES.manageProperties.path, path)).toBe(false)
   })
 
   test("une page reste active sur ses sous-pages", () => {
-    const { path } = APP_PAGES.properties
+    const { path } = APP_PAGES.manageProperties
     expect(isActiveHref(`${path}/42`, path)).toBe(true)
   })
 
   test("un préfixe commun ne suffit pas", () => {
-    const { path } = APP_PAGES.properties
+    const { path } = APP_PAGES.manageProperties
     expect(isActiveHref(`${path}-exception`, path)).toBe(false)
   })
 })

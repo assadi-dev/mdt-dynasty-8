@@ -13,7 +13,7 @@ import { toast } from "@/lib/toaster"
 import {
   fetchEmployeeApi,
   fetchEmployeeGradesApi,
-} from "../../../(entreprise)/employes/services/employees.api"
+} from "@/app/(private)/dashboard/(entreprise)/employes/services/employees.api"
 import { useAccountRowActions } from "../hooks/use-account-row-actions"
 import { useAccountsSelectionActions } from "../hooks/use-accounts-selection-actions"
 import {
@@ -30,7 +30,7 @@ vi.mock("../services/accounts.api", () => ({
   revokeAllAccountsSessionsApi: vi.fn(),
 }))
 vi.mock(
-  "../../../(entreprise)/employes/services/employees.api",
+  "@/app/(private)/dashboard/(entreprise)/employes/services/employees.api",
   async (importOriginal) => ({
     ...(await importOriginal<object>()),
     fetchEmployeeApi: vi.fn(),

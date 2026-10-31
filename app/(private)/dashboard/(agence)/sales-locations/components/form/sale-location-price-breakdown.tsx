@@ -7,8 +7,8 @@ import {
   formatDollars,
   formatSignedDollars,
   formatSignedPercent,
-} from "@/app/(private)/(entreprise)/charges/services/charges.utils"
-import { OPERATOR_TONES } from "@/app/(private)/(entreprise)/charges/components/charge-tone"
+} from "@/app/(private)/dashboard/(entreprise)/charges/services/charges.utils"
+import { OPERATOR_TONES } from "@/app/(private)/dashboard/(entreprise)/charges/components/charge-tone"
 import { SALE_LOCATION } from "@/constants/sale-location"
 import type { Tax } from "@/features/taxes/dto/schema"
 import type {

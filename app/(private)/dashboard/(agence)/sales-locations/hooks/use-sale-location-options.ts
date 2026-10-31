@@ -2,8 +2,8 @@
 
 import { useMemo } from "react"
 
-import { useFetchPropertyCategoryCollection } from "@/app/(private)/(entreprise)/manage-properties/hooks/use-fetch-property-category-collection"
-import { useFetchMarginCollection } from "@/app/(private)/(entreprise)/charges/hooks/use-fetch-margin-collection"
+import { useFetchPropertyCategoryCollection } from "@/app/(private)/dashboard/(entreprise)/manage-properties/hooks/use-fetch-property-category-collection"
+import { useFetchMarginCollection } from "@/app/(private)/dashboard/(entreprise)/charges/hooks/use-fetch-margin-collection"
 import { MAX_PAGE_SIZE } from "@/core/params"
 import type { ListPropertyCategoriesDto } from "@/features/property-categories/dto/schema"
 import type { ListTransactionTypesDto } from "@/features/transaction-types/dto/schema"

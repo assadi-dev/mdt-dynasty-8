@@ -28,7 +28,7 @@ import {
   updateEmployeeApi,
 } from "../services/employees.api"
 import { EMPLOYEES } from "../services/employees.queries"
-import { ACCOUNTS } from "../../../admin/accounts/services/accounts.queries"
+import { ACCOUNTS } from "@/app/(private)/admin/accounts/services/accounts.queries"
 import { TEAM_MEMBERS } from "../../trombinoscope/services/team-members.queries"
 
 // Les raisons d'échec d'une action multiple, sans doublon : « Employé introuvable. » ne s'écrit

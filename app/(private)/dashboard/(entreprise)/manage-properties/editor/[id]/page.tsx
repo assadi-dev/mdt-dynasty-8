@@ -27,7 +27,7 @@ export default async function PropertyEditorPage({
 }: PageProps<{ id: string }>) {
   const { id } = await params
   const { canUpdate, canDelete } = await getPropertyAbilities()
-  if (!canUpdate) redirect(APP_PAGES.properties.path)
+  if (!canUpdate) redirect(APP_PAGES.manageProperties.path)
 
   return <PropertyEditorPageClient id={id} canDelete={canDelete} />
 }

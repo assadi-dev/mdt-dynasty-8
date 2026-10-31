@@ -36,7 +36,7 @@ export function PropertyNotFound() {
       description={PROPERTY.editor.notFound.description}
     >
       <Link
-        href={APP_PAGES.properties.path}
+        href={APP_PAGES.manageProperties.path}
         className={buttonVariants({
           variant: "outline",
           className:

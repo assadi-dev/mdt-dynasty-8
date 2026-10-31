@@ -1,6 +1,6 @@
 import type { Account } from "@/features/accounts/dto/schema"
 
-import type { EmployeeAccountTarget } from "../../../(entreprise)/employes/types/employee"
+import type { EmployeeAccountTarget } from "@/app/(private)/dashboard/(entreprise)/employes/types/employee"
 
 // « 12/10/2026 »
 const DATE_FORMAT = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short" })

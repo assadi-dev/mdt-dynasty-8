@@ -2,7 +2,7 @@
 
 import type { Control } from "react-hook-form"
 
-import { formatSignedPercent } from "@/app/(private)/(entreprise)/charges/services/charges.utils"
+import { formatSignedPercent } from "@/app/(private)/dashboard/(entreprise)/charges/services/charges.utils"
 import LoaderSpinner from "@/components/shared/Icons/LoaderSpinner"
 import { BO_MULTI_COMBOBOX } from "@/components/shared/Inputs/bo-field"
 import {

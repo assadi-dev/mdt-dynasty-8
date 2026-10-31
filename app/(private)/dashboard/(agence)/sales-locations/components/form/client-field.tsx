@@ -3,7 +3,7 @@
 import { useState } from "react"
 import type { Control } from "react-hook-form"
 
-import { useFetchClientCollection } from "@/app/(private)/(agence)/clients/hooks/use-fetch-client-collection"
+import { useFetchClientCollection } from "@/app/(private)/dashboard/(agence)/clients/hooks/use-fetch-client-collection"
 import { BO_COMBOBOX } from "@/components/shared/Inputs/bo-field"
 import { SALE_LOCATION } from "@/constants/sale-location"
 import type { Client } from "@/features/clients/dto/schema"

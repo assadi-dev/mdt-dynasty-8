@@ -18,7 +18,7 @@ export function generateMetadata(): Metadata {
 // à la liste (l'API refuserait de toute façon l'enregistrement).
 export default async function PropertiesEditorPage() {
   const { canCreate } = await getPropertyAbilities()
-  if (!canCreate) redirect(APP_PAGES.properties.path)
+  if (!canCreate) redirect(APP_PAGES.manageProperties.path)
 
   return <PropertyEditorPageClient />
 }

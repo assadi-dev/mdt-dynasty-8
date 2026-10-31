@@ -10,8 +10,8 @@ import {
 import { NuqsTestingAdapter } from "nuqs/adapters/testing"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 
-import { fetchPropertyCategoryCollectionApi } from "@/app/(private)/(entreprise)/manage-properties/services/property-options.api"
-import { fetchMarginCollectionApi } from "@/app/(private)/(entreprise)/charges/services/margins.api"
+import { fetchPropertyCategoryCollectionApi } from "@/app/(private)/dashboard/(entreprise)/manage-properties/services/property-options.api"
+import { fetchMarginCollectionApi } from "@/app/(private)/dashboard/(entreprise)/charges/services/margins.api"
 import { ModalProvider } from "@/components/shared/Modals/modal-provider"
 import { LIST } from "@/constants/list"
 import { SALE_LOCATION } from "@/constants/sale-location"
@@ -39,13 +39,13 @@ vi.mock("../services/sale-locations.api", () => ({
 // Les choix du panneau « Filtres » : les catégories de biens (page Biens) et les types de transaction (page
 // Charges).
 vi.mock(
-  "@/app/(private)/(agence)/properties/services/property-options.api",
+  "@/app/(private)/dashboard/(entreprise)/manage-properties/services/property-options.api",
   () => ({
     fetchPropertyTypeCollectionApi: vi.fn(),
     fetchPropertyCategoryCollectionApi: vi.fn(),
   })
 )
-vi.mock("@/app/(private)/(entreprise)/charges/services/margins.api", () => ({
+vi.mock("@/app/(private)/dashboard/(entreprise)/charges/services/margins.api", () => ({
   fetchMarginCollectionApi: vi.fn(),
 }))
 vi.mock("@/lib/toaster", () => ({

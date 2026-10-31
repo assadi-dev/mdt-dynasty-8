@@ -47,7 +47,7 @@ function useEditorHeader(title: string) {
   usePageHeader({
     title,
     subtitle: toStepSubtitle(step),
-    parentHref: APP_PAGES.properties.path,
+    parentHref: APP_PAGES.manageProperties.path,
   })
   return setStep
 }
@@ -58,7 +58,7 @@ function CreateProperty() {
 
   return (
     <PropertyForm
-      onSuccess={() => router.push(APP_PAGES.properties.path)}
+      onSuccess={() => router.push(APP_PAGES.manageProperties.path)}
       onStepChange={setStep}
     />
   )
@@ -80,7 +80,7 @@ function EditProperty({ id, canDelete }: { id: string; canDelete: boolean }) {
   // Le bien vient d'être supprimé : la page attend le changement de route sans recharger un
   // bien qui n'existe plus (ce serait un « introuvable » qui clignote).
   const [isRemoved, setRemoved] = useState(false)
-  const goToList = () => router.push(APP_PAGES.properties.path)
+  const goToList = () => router.push(APP_PAGES.manageProperties.path)
 
   if (isPending || isRemoved) return <PropertyEditorSkeleton />
   if (isError) {
