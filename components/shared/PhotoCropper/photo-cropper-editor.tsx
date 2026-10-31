@@ -82,13 +82,13 @@ export function PhotoCropperEditor({
   } = controller
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-3 sm:flex-row">
+    <div className="flex flex-col gap-3 rounded-lg border border-lux-cream/12 bg-black p-3">
+      <div className="grid w-full gap-3 sm:grid-cols-[auto_1fr]">
         <div
           role="toolbar"
           aria-label={T.tools.label}
           aria-orientation="vertical"
-          className="flex shrink-0 flex-row gap-1 sm:flex-col"
+          className="flex flex-row items-center justify-center gap-1 sm:flex-col"
         >
           <ToolButton
             icon={RotateCwIcon}
@@ -111,7 +111,7 @@ export function PhotoCropperEditor({
         <div
           role="group"
           aria-label={T.canvas.label}
-          className="relative min-w-0 flex-1 overflow-hidden rounded-xl border border-lux-cream/12 bg-black"
+          className="relative min-w-0 flex-1 overflow-hidden"
         >
           <Cropper
             // Une autre photo repart d'un recadrage neuf.
@@ -133,16 +133,6 @@ export function PhotoCropperEditor({
             {T.ratio}
           </span>
         </div>
-
-        <figure className="flex shrink-0 flex-row items-end gap-3 sm:w-[132px] sm:flex-col sm:items-stretch">
-          <CropperPreview
-            ref={previewRef}
-            className="aspect-[3/4] w-[132px] overflow-hidden rounded-lg border border-lux-gold/30 bg-lux-surface-1 sm:w-full"
-          />
-          <figcaption className="text-[11px] font-semibold tracking-[0.08em] text-lux-muted uppercase">
-            {T.preview.title}
-          </figcaption>
-        </figure>
       </div>
 
       <div className="flex items-center justify-between gap-3 text-xs">
