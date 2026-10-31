@@ -56,6 +56,7 @@ const DELETE_FAILED = "La suppression a échoué."
 const SUSPEND_FAILED = "La suspension a échoué."
 const LIFT_FAILED = "La levée de la suspension a échoué."
 const CHANGE_ROLE_FAILED = "L'attribution du grade a échoué."
+const REVOKE_SESSIONS_FAILED = "La déconnexion a échoué."
 const SELF_SUSPEND = "Vous ne pouvez pas vous suspendre vous-même."
 const ALREADY_SUSPENDED = "Cet employé est déjà suspendu."
 const NOT_SUSPENDED = "Cet employé n'est pas suspendu."
@@ -468,6 +469,22 @@ async function changeEmployeeRole(
   await setLoginRole(account.id, role.id)
 }
 
+// Ferme toutes les sessions du compte d'un employé, sur tous ses appareils ; son mot de passe ne change
+// pas. Les droits de l'acteur sont déjà vérifiés ; les règles propres à cet employé le sont ici — c'est
+// ce que `revokeSessions` applique une fois et `revokeSessionsMany` à chacun.
+async function revokeEmployeeSessions(
+  { currentUser, actorRole }: Actor,
+  id: string
+) {
+  const row = await requireEmployee(id)
+  const account = requireAccount(row)
+  if (isSelf(currentUser, row)) throw new Conflict(OWN_ACCOUNT)
+  assertCanManage(actorRole, row)
+
+  const ctx = await auth.$context
+  await ctx.internalAdapter.deleteUserSessions(account.id)
+}
+
 // Le grade demandé : il existe, et l'acteur peut le donner. Vérifié une fois par demande.
 async function requireAssignableRole(actorRole: Role, roleId: string) {
   const role = await RolesServicesImpl.getById(roleId)
@@ -716,16 +733,30 @@ export const EmployeesServicesImpl: EmployeesServices = {
   },
 
   async revokeSessions(id) {
-    const { currentUser, actorRole } = await requireActor(
-      "account:revoke-sessions"
+    const actor = await requireActor("account:revoke-sessions")
+    await revokeEmployeeSessions(
+      actor,
+      unwrap(employeesValidator.validateId(id))
     )
-    const row = await requireEmployee(unwrap(employeesValidator.validateId(id)))
-    const account = requireAccount(row)
-    if (isSelf(currentUser, row)) throw new Conflict(OWN_ACCOUNT)
-    assertCanManage(actorRole, row)
+  },
 
-    const ctx = await auth.$context
-    await ctx.internalAdapter.deleteUserSessions(account.id)
+  async revokeSessionsMany(dto) {
+    const actor = await requireActor("account:revoke-sessions")
+    const { ids } = unwrap(employeesValidator.validateRevokeSessionsMany(dto))
+    const result: ManyEmployeesResult = { success: [], fail: [] }
+    // Un par un, dans l'ordre : même parcours que `suspendMany`.
+    for (const id of ids) {
+      try {
+        await revokeEmployeeSessions(actor, id)
+        result.success.push(id)
+      } catch (error) {
+        result.fail.push({
+          id,
+          reason: failureReason(error, REVOKE_SESSIONS_FAILED),
+        })
+      }
+    }
+    return result
   },
 
   async updatePhoto(id, dto) {

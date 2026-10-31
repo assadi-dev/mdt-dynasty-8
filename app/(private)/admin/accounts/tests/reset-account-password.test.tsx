@@ -16,6 +16,7 @@ import { toEmployeeTarget } from "../services/accounts.utils"
 vi.mock("../services/accounts.api", () => ({
   resetAccountPasswordApi: vi.fn(),
   revokeAccountSessionsApi: vi.fn(),
+  revokeAccountsSessionsApi: vi.fn(),
   revokeAllAccountsSessionsApi: vi.fn(),
 }))
 vi.mock("@/lib/toaster", () => ({

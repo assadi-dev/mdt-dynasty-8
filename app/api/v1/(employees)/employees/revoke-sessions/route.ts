@@ -1,15 +1,19 @@
 import { NextResponse, type NextRequest } from "next/server"
 
-import { handleApiError } from "@/app/api/api-handlers"
+import { handleApiError, readJsonBody } from "@/app/api/api-handlers"
+import type { RevokeSessionsManyEmployeesDto } from "@/features/employees/dto/schema"
 import { EmployeesServicesImpl } from "@/features/employees/services"
 
-// POST /api/v1/employees/revoke-sessions  (sans corps)
-// « Tout déconnecter » (`account:revoke-sessions`) : ferme les sessions de tous les comptes connectés
-// que l'appelant gère (rang inférieur ; un Admin les gère tous), sauf la sienne. Réponse 200 :
-// { count } (le nombre de comptes déconnectés).
-export async function POST(_request: NextRequest) {
+// POST /api/v1/employees/revoke-sessions  { ids: [...] }
+// Ferme toutes les sessions des comptes de plusieurs employés (`account:revoke-sessions`), un par un.
+// Réponse 200 : { success: [ids], fail: [{ id, reason }] }. Un employé refusé (sa propre fiche, un rang
+// supérieur, sans compte, introuvable) est en `fail` sans empêcher les autres.
+export async function POST(request: NextRequest) {
   try {
-    return NextResponse.json(await EmployeesServicesImpl.revokeAllSessions())
+    const result = await EmployeesServicesImpl.revokeSessionsMany(
+      await readJsonBody<RevokeSessionsManyEmployeesDto>(request)
+    )
+    return NextResponse.json(result)
   } catch (error) {
     return handleApiError(error)
   }

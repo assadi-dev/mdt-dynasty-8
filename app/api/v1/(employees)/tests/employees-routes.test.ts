@@ -30,7 +30,8 @@ import { DELETE, GET } from "../employees/route"
 import { POST as POST_LIFT_MANY } from "../employees/lift/route"
 import { POST as POST_SUSPEND_MANY } from "../employees/suspend/route"
 import { POST as POST_ROLE_MANY } from "../employees/role/route"
-import { POST as POST_REVOKE_ALL } from "../employees/revoke-sessions/route"
+import { POST as POST_REVOKE_ALL } from "../employees/revoke-all-sessions/route"
+import { POST as POST_REVOKE_MANY } from "../employees/revoke-sessions/route"
 
 vi.mock("@/features/employees/services", () => ({
   EmployeesServicesImpl: {
@@ -45,6 +46,7 @@ vi.mock("@/features/employees/services", () => ({
     changeRoleMany: vi.fn(),
     changePassword: vi.fn(),
     revokeSessions: vi.fn(),
+    revokeSessionsMany: vi.fn(),
     revokeAllSessions: vi.fn(),
     delete: vi.fn(),
     deleteMany: vi.fn(),
@@ -1050,11 +1052,11 @@ describe("POST /employees/role", () => {
   })
 })
 
-describe("POST /employees/revoke-sessions", () => {
+describe("POST /employees/revoke-all-sessions", () => {
   test("« Tout déconnecter » : 200 avec le nombre de comptes déconnectés", async () => {
     employees.revokeAllSessions.mockResolvedValue({ count: 4 })
     const response = await POST_REVOKE_ALL(
-      request("employees/revoke-sessions", { method: "POST" })
+      request("employees/revoke-all-sessions", { method: "POST" })
     )
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ count: 4 })
@@ -1067,7 +1069,44 @@ describe("POST /employees/revoke-sessions", () => {
     ] as const) {
       employees.revokeAllSessions.mockRejectedValue(error)
       const response = await POST_REVOKE_ALL(
-        request("employees/revoke-sessions", { method: "POST" })
+        request("employees/revoke-all-sessions", { method: "POST" })
+      )
+      expect(response.status).toBe(status)
+    }
+  })
+})
+
+describe("POST /employees/revoke-sessions", () => {
+  test("déconnecte plusieurs employés : 200 avec { success, fail }", async () => {
+    const result = {
+      success: ["a"],
+      fail: [{ id: "b", reason: "Employé introuvable." }],
+    }
+    employees.revokeSessionsMany.mockResolvedValue(result)
+    const response = await POST_REVOKE_MANY(
+      request(
+        "employees/revoke-sessions",
+        json("POST", JSON.stringify({ ids: ["a", "b"] }))
+      )
+    )
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual(result)
+    expect(employees.revokeSessionsMany).toHaveBeenCalledWith({
+      ids: ["a", "b"],
+    })
+  })
+
+  test("sans `account:revoke-sessions` : 403 ; sans session : 401", async () => {
+    for (const [error, status] of [
+      [new ForbiddenError("account:revoke-sessions"), 403],
+      [new UnauthenticatedError(), 401],
+    ] as const) {
+      employees.revokeSessionsMany.mockRejectedValue(error)
+      const response = await POST_REVOKE_MANY(
+        request(
+          "employees/revoke-sessions",
+          json("POST", JSON.stringify({ ids: ["a"] }))
+        )
       )
       expect(response.status).toBe(status)
     }

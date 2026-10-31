@@ -1331,6 +1331,47 @@ describe("deleteMany", () => {
   })
 })
 
+describe("revokeSessionsMany", () => {
+  test("exige account:revoke-sessions : sans lui, rien n'est lu ni fermé", async () => {
+    accounts.requirePermission.mockRejectedValue(
+      new ForbiddenError("account:revoke-sessions")
+    )
+    await expect(
+      EmployeesServicesImpl.revokeSessionsMany({ ids: ["a"] })
+    ).rejects.toThrow(ForbiddenError)
+    expect(read.findById).not.toHaveBeenCalled()
+    expect(adapter.deleteUserSessions).not.toHaveBeenCalled()
+  })
+
+  test("ValidationError : sélection vide", async () => {
+    await expect(
+      EmployeesServicesImpl.revokeSessionsMany({ ids: [] })
+    ).rejects.toBeInstanceOf(ValidationError)
+  })
+
+  test("un par un : chaque refus devient une raison, sans empêcher les autres", async () => {
+    const rows: Record<string, EmployeeRow | null> = {
+      a: rowOf(agent, { id: "a" }),
+      self: {
+        ...rowOf(agent, { id: "self" }),
+        account: accountOf(agent, "actor-id"),
+      },
+      higher: rowOf(manager, { id: "higher" }),
+      none: null,
+    }
+    read.findById.mockImplementation(async (id) => rows[id] ?? null)
+
+    const result = await EmployeesServicesImpl.revokeSessionsMany({
+      ids: ["a", "self", "higher", "none"],
+    })
+
+    expect(result.success).toEqual(["a"])
+    expect(result.fail.map(({ id }) => id)).toEqual(["self", "higher", "none"])
+    expect(adapter.deleteUserSessions).toHaveBeenCalledTimes(1)
+    expect(adapter.deleteUserSessions).toHaveBeenCalledWith("user-1")
+  })
+})
+
 describe("revokeAllSessions", () => {
   test("exige account:revoke-sessions : sans lui, rien n'est lu ni fermé", async () => {
     accounts.requirePermission.mockRejectedValue(

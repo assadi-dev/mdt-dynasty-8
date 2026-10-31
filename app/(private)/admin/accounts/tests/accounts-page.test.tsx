@@ -27,6 +27,7 @@ vi.mock("../services/accounts.api", () => ({
   fetchAccountCollectionApi: vi.fn(),
   resetAccountPasswordApi: vi.fn(),
   revokeAccountSessionsApi: vi.fn(),
+  revokeAccountsSessionsApi: vi.fn(),
   revokeAllAccountsSessionsApi: vi.fn(),
 }))
 // Le filtre « Rôle » lit les grades de la page Employés.
@@ -55,6 +56,7 @@ const selectionActions = vi.hoisted(() => ({
   suspend: vi.fn(),
   lift: vi.fn(),
   changeRole: vi.fn(),
+  revokeSessions: vi.fn(),
   remove: vi.fn(),
 }))
 vi.mock("../hooks/use-accounts-selection-actions", () => ({
@@ -310,7 +312,7 @@ describe("Sélection et actions groupées", () => {
     )
   })
 
-  test("un compte actif et un suspendu cochés : suspendre, lever, attribuer un rôle, puis supprimer en dernier ; chacune reçoit les comptes qu'elle concerne", async () => {
+  test("un compte actif et un suspendu cochés : suspendre, lever, attribuer un rôle, déconnecter, puis supprimer en dernier ; chacune reçoit les comptes qu'elle concerne", async () => {
     renderPage()
     await screen.findByText("Dominic Weston")
     fireEvent.click(checkbox("Dominic Weston"))
@@ -320,6 +322,7 @@ describe("Sélection et actions groupées", () => {
       ACCOUNT.button.suspendMany,
       ACCOUNT.button.liftMany,
       ACCOUNT.button.changeRoleMany,
+      ACCOUNT.button.revokeSessionsMany,
       ACCOUNT.button.deleteMany,
     ]
     await screen.findByRole("button", { name: ACCOUNT.button.deleteMany })
@@ -341,6 +344,11 @@ describe("Sélection et actions groupées", () => {
     fireEvent.click(items[2])
     expect(selectionActions.changeRole).toHaveBeenCalledWith([weston, dante])
     fireEvent.click(items[3])
+    expect(selectionActions.revokeSessions).toHaveBeenCalledWith([
+      weston,
+      dante,
+    ])
+    fireEvent.click(items[4])
     expect(selectionActions.remove).toHaveBeenCalledWith([weston, dante])
   })
 

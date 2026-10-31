@@ -18,6 +18,7 @@ import type {
   ListTeamDto,
   ManyEmployeesResult,
   RevokeAllSessionsResult,
+  RevokeSessionsManyEmployeesDto,
   SuspendEmployeeDto,
   SuspendManyEmployeesDto,
   TeamMember,
@@ -87,6 +88,13 @@ export type EmployeesServices = {
   // se reconnecter (son mot de passe ne change pas). Lève Conflict (fiche sans compte, ou la sienne :
   // « Mon profil › Déconnecter tous les appareils »), Forbidden (rang supérieur), NotFound.
   revokeSessions(id: string): Promise<void>
+  // Mêmes droits et mêmes règles que `revokeSessions`, pour plusieurs employés, un par un et dans
+  // l'ordre. Rend `{ success, fail }` : un employé refusé (sa propre fiche, sans compte, rang supérieur,
+  // introuvable) est en `fail` avec sa raison, sans empêcher les autres. Ne lève que pour une demande
+  // invalide (ValidationError) ou refusée (ForbiddenError).
+  revokeSessionsMany(
+    dto: RevokeSessionsManyEmployeesDto
+  ): Promise<ManyEmployeesResult>
   // `account:revoke-sessions`. « Tout déconnecter » : ferme les sessions de **tous les comptes connectés
   // que l'on gère** (rang inférieur au sien ; un Admin les gère tous), sur tous leurs appareils. La
   // session de l'appelant est épargnée. Rend le nombre de comptes déconnectés.

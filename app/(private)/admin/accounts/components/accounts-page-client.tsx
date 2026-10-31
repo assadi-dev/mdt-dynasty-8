@@ -21,6 +21,7 @@ import { RevokeAllSessionsModal } from "./modal/revoke-all-sessions-modal"
 import { ChangeAccountsRoleAction } from "./selection-actions/change-accounts-role-action"
 import { LiftAccountsAction } from "./selection-actions/lift-accounts-action"
 import { RemoveAccountsAction } from "./selection-actions/remove-accounts-action"
+import { RevokeAccountsSessionsAction } from "./selection-actions/revoke-accounts-sessions-action"
 import { SuspendAccountsAction } from "./selection-actions/suspend-accounts-action"
 import { createAccountColumns } from "./table/account-columns"
 import { AccountsEmpty } from "./table/accounts-empty"
@@ -33,7 +34,7 @@ import { StatusFilter } from "./table/status-filter"
 // lever la suspension, attribuer un rôle, réinitialiser le mot de passe, déconnecter tous les
 // appareils, modifier (la fiche), puis supprimer (le compte part avec sa fiche, archivée). Cocher des
 // lignes ouvre la barre d'actions groupées : suspendre (comptes actifs), lever la suspension (comptes
-// suspendus), attribuer un rôle, puis supprimer, toujours en dernier ; son propre compte ne se coche
+// suspendus), attribuer un rôle, déconnecter, puis supprimer, toujours en dernier ; son propre compte ne se coche
 // pas. « Tout déconnecter » (barre d'outils) ferme les sessions de tous les comptes connectés que l'on
 // gère. Un compte se crée avec sa fiche, sur la page Employés : pas de bouton d'ajout ici.
 export function AccountsPageClient({
@@ -52,6 +53,7 @@ export function AccountsPageClient({
     abilities.canSuspend ||
     abilities.canLift ||
     abilities.canChangeRole ||
+    abilities.canRevokeSessions ||
     abilities.canDelete
   // Son propre compte ne se coche pas : chaque action le refuserait (« Mon profil »).
   const { currentUserId } = abilities
@@ -151,6 +153,12 @@ export function AccountsPageClient({
             <ChangeAccountsRoleAction
               accounts={list.selected}
               onRequest={selectionActions.changeRole}
+            />
+          ) : null}
+          {abilities.canRevokeSessions ? (
+            <RevokeAccountsSessionsAction
+              accounts={list.selected}
+              onRequest={selectionActions.revokeSessions}
             />
           ) : null}
           {abilities.canDelete ? (

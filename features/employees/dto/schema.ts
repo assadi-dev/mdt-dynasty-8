@@ -465,6 +465,14 @@ export const liftManyEmployeesSchema = deleteManyEmployeesSchema
 
 export type LiftManyEmployeesDto = z.input<typeof liftManyEmployeesSchema>
 
+// Déconnecter plusieurs employés de tous leurs appareils : la sélection suit les règles de la
+// suppression multiple, sans autre champ.
+export const revokeSessionsManyEmployeesSchema = deleteManyEmployeesSchema
+
+export type RevokeSessionsManyEmployeesDto = z.input<
+  typeof revokeSessionsManyEmployeesSchema
+>
+
 export const changeRoleSchema = z.object({ roleId: roleIdSchema })
 
 export type ChangeRoleDto = z.input<typeof changeRoleSchema>

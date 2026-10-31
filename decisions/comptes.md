@@ -57,8 +57,8 @@ Liste des comptes de connexion et actions d'accès (suspendre, lever, rôle, mot
 - **Sélection** : cases à cocher (page affichée) dès qu'un droit d'action groupée existe ; **son propre
   compte ne se coche pas** (`canSelectRow` de `DataTable`, case désactivée, « tout cocher » la saute).
 - **Barre d'actions**, dans l'ordre : « Suspendre » (les seuls comptes actifs cochés), « Lever la
-  suspension » (les seuls suspendus), « Attribuer un rôle » (un même grade pour tous), puis
-  « Supprimer », toujours en dernier. Mêmes fenêtres que les actions de ligne (celles d'Employés, qui
+  suspension » (les seuls suspendus), « Attribuer un rôle » (un même grade pour tous),
+  « Déconnecter », puis « Supprimer », toujours en dernier. Mêmes fenêtres que les actions de ligne (celles d'Employés, qui
   acceptent une liste) ; la sélection se vide à la réussite.
 - **Attribuer un rôle à plusieurs** : nouvelle route `POST /api/v1/employees/role { ids, roleId }` →
   `EmployeesServicesImpl.changeRoleMany`, un par un et dans l'ordre (le « dernier Admin » voit les
@@ -67,7 +67,12 @@ Liste des comptes de connexion et actions d'accès (suspendre, lever, rôle, mot
   « Attribuer un grade » d'Employés prend une liste (`useChangeEmployeeRoleModal`) : pour un seul, le
   grade actuel ; pour plusieurs, leur nombre et leurs noms. Toasts réussite / avertissement / erreur
   comme les autres actions multiples.
-- **Tout déconnecter** (barre d'outils, `account:revoke-sessions`) : `POST /api/v1/employees/revoke-sessions`
+- **Déconnecter plusieurs comptes** : `POST /api/v1/employees/revoke-sessions { ids }` →
+  `EmployeesServicesImpl.revokeSessionsMany`, un par un, mêmes règles que pour un compte (sa propre
+  fiche, rang supérieur, sans compte : en `fail`), `{ success, fail }`. Même confirmation que l'action
+  de ligne (`RevokeAccountSessionsModal`, qui reçoit une liste) ; toasts réussite / avertissement /
+  erreur.
+- **Tout déconnecter** (barre d'outils, `account:revoke-sessions`) : `POST /api/v1/employees/revoke-all-sessions`
   → `EmployeesServicesImpl.revokeAllSessions` ferme les sessions de **tous les comptes connectés que l'on
   gère** (même règle de rang que pour un compte ; un Admin les gère tous ; un compte sans rôle est
   visé), **sauf la sienne**, et rend `{ count }`. Confirmation en `alertdialog` (elle coupe l'accès de

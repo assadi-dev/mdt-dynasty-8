@@ -5,6 +5,7 @@ import {
 } from "@/features/accounts/dto/schema"
 import {
   ChangePasswordResultSchema,
+  ManyEmployeesResultSchema,
   RevokeAllSessionsResultSchema,
 } from "@/features/employees/dto/schema"
 import { toQueryString } from "@/lib/query-string"
@@ -56,9 +57,21 @@ export const revokeAccountSessionsApi = async (
 // « Tout déconnecter » : ferme les sessions de tous les comptes connectés que l'on gère, sauf la
 // sienne ; rend le nombre de comptes déconnectés.
 export const revokeAllAccountsSessionsApi = async () => {
-  const response = await fetch(`${EMPLOYEES_URL}/revoke-sessions`, {
+  const response = await fetch(`${EMPLOYEES_URL}/revoke-all-sessions`, {
     method: "POST",
   })
   if (!response.ok) throw await readHttpError(response)
   return RevokeAllSessionsResultSchema.parse(await response.json())
+}
+
+// Ferme les sessions des comptes de plusieurs fiches, résultat fiche par fiche (`{ success, fail }`,
+// ids de fiches). Un échec partiel ne lève pas ; seule une demande refusée lève.
+export const revokeAccountsSessionsApi = async (employeeIds: string[]) => {
+  const response = await fetch(`${EMPLOYEES_URL}/revoke-sessions`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ids: employeeIds }),
+  })
+  if (!response.ok) throw await readHttpError(response)
+  return ManyEmployeesResultSchema.parse(await response.json())
 }

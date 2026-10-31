@@ -51,7 +51,7 @@ export function useAccountRowActions({
       // Une confirmation, pas une alerte : rien n'est détruit, le compte se reconnecte.
       revokeSessions: (account: Account) =>
         open({
-          components: <RevokeAccountSessionsModal account={account} />,
+          components: <RevokeAccountSessionsModal accounts={[account]} />,
           size: "md",
         }),
       // Comme « Modifier la fiche » de la page Employés : 560 px de large, et un faux clic à côté ne
