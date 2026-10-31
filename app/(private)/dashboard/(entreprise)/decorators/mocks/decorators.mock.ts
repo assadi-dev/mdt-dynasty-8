@@ -3,17 +3,29 @@ import type { z } from "zod"
 import { NotFound } from "@/core/http/http-errors"
 import { toPaginated } from "@/core/params"
 import {
+  createDecoratorSchema,
   decoratorIdSchema,
+  deleteManyDecoratorsSchema,
   listDecoratorsSchema,
+  updateDecoratorPhotoSchema,
+  updateDecoratorSchema,
+  type CreateDecoratorDto,
+  type DeleteManyDecoratorsDto,
+  type DeleteManyDecoratorsResult,
+  type UpdateDecoratorDto,
+  type UpdateDecoratorPhotoDto,
   type Decorator,
   type ListDecoratorsDto,
 } from "@/features/decorators/dto/schema"
 import { ValidationError } from "@/lib/errors"
 
-// Données fictives, le temps de construire l'affichage. Ce dossier n'est importé que par
-// `services/decorators.api.ts` (jamais par un composant ou un hook). Les fonctions respectent la forme
-// async et les erreurs des vraies (mêmes schémas de validation, mêmes `NotFound`). Les portraits sont dans
-// `public/mocks/decorators/`.
+// Données fictives. La page appelle l'API réelle (`/api/v1/decorator…`, `features/decorators`) ;
+// `NEXT_PUBLIC_USE_DECORATORS_MOCK=true` la remplace par ces données, sans base ni session. Ce dossier n'est
+// importé que par `services/decorators.api.ts` (jamais par un composant ou un hook). Les fonctions respectent
+// la forme async et les erreurs des vraies (mêmes schémas de validation, mêmes `NotFound`). Les portraits sont
+// dans `public/mocks/decorators/`.
+export const USE_DECORATORS_MOCK =
+  process.env.NEXT_PUBLIC_USE_DECORATORS_MOCK === "true"
 
 // Un délai réseau simulé, pour voir les squelettes et les états de chargement.
 const LATENCY_MS = process.env.NODE_ENV === "test" ? 0 : 350
@@ -173,7 +185,9 @@ function seedDecorators(): Decorator[] {
   )
 }
 
-const store = seedDecorators()
+// Le « serveur » : remplacé à chaque écriture, jamais modifié sur place.
+let store = seedDecorators()
+let nextIndex = store.length
 
 const wait = () =>
   LATENCY_MS > 0
@@ -216,6 +230,12 @@ function matchesSearch(decorator: Decorator, terms: string[]) {
   return terms.every((term) => haystack.some((value) => value.includes(term)))
 }
 
+function findIndexOrThrow(id: string) {
+  const index = store.findIndex((decorator) => decorator.id === id)
+  if (index === -1) throw new NotFound(NOT_FOUND)
+  return index
+}
+
 export const DecoratorsMock = {
   async list(query: ListDecoratorsDto = {}) {
     await wait()
@@ -240,5 +260,75 @@ export const DecoratorsMock = {
     const decorator = store.find(({ id }) => id === decoratorId)
     if (!decorator) throw new NotFound(NOT_FOUND)
     return copy(decorator)
+  },
+
+  async create(dto: CreateDecoratorDto) {
+    await wait()
+    const { photoId, ...fields } = unwrap(createDecoratorSchema.safeParse(dto))
+    const now = new Date()
+    const decorator: Decorator = {
+      id: idOf(nextIndex++),
+      ...fields,
+      photoId,
+      photoUrl: null,
+      createdAt: now,
+      updatedAt: now,
+    }
+    store = [...store, decorator]
+    return copy(decorator)
+  },
+
+  async update(id: string, dto: UpdateDecoratorDto) {
+    await wait()
+    const index = findIndexOrThrow(unwrap(decoratorIdSchema.safeParse(id)))
+    const data = unwrap(updateDecoratorSchema.safeParse(dto))
+    const updated: Decorator = {
+      ...store[index],
+      ...data,
+      updatedAt: new Date(),
+    }
+    store = store.map((decorator, position) =>
+      position === index ? updated : decorator
+    )
+    return copy(updated)
+  },
+
+  // Sans fichier à servir, la photo posée n'a pas d'adresse : le portrait reste celui d'avant, ou rien.
+  async updatePhoto(id: string, dto: UpdateDecoratorPhotoDto) {
+    await wait()
+    const index = findIndexOrThrow(unwrap(decoratorIdSchema.safeParse(id)))
+    const { photoId } = unwrap(updateDecoratorPhotoSchema.safeParse(dto))
+    const updated: Decorator = {
+      ...store[index],
+      photoId,
+      photoUrl: photoId ? store[index].photoUrl : null,
+      updatedAt: new Date(),
+    }
+    store = store.map((decorator, position) =>
+      position === index ? updated : decorator
+    )
+    return copy(updated)
+  },
+
+  async remove(id: string) {
+    await wait()
+    const index = findIndexOrThrow(unwrap(decoratorIdSchema.safeParse(id)))
+    store = store.filter((_, position) => position !== index)
+  },
+
+  async removeMany(
+    dto: DeleteManyDecoratorsDto
+  ): Promise<DeleteManyDecoratorsResult> {
+    await wait()
+    const { ids } = unwrap(deleteManyDecoratorsSchema.safeParse(dto))
+    const existing = new Set(store.map((decorator) => decorator.id))
+    const deleted = new Set(ids.filter((id) => existing.has(id)))
+    store = store.filter((decorator) => !deleted.has(decorator.id))
+    return {
+      success: ids.filter((id) => deleted.has(id)),
+      fail: ids
+        .filter((id) => !deleted.has(id))
+        .map((id) => ({ id, reason: NOT_FOUND })),
+    }
   },
 }

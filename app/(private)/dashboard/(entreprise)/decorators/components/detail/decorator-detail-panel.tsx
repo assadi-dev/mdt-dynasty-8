@@ -6,6 +6,7 @@ import {
   MailIcon,
   PaintbrushIcon,
   PhoneIcon,
+  Trash2Icon,
 } from "lucide-react"
 import { motion, useIsPresent, useReducedMotion } from "motion/react"
 import { useEffect, useRef, useState } from "react"
@@ -24,7 +25,9 @@ import { EASE_OUT } from "@/lib/animation"
 import { toFullName } from "@/lib/full-name"
 
 import { DECORATOR_PANEL_ID } from "../../hooks/use-decorator-panel"
+import type { DecoratorRowActions } from "../../hooks/use-decorator-row-actions"
 import { useFetchDecorator } from "../../hooks/use-fetch-decorator"
+import type { DecoratorAbilities } from "../../types/decorator"
 import {
   DecoratorDetailClose,
   DecoratorDetailHeader,
@@ -40,8 +43,9 @@ const PANEL =
 // Le panneau de détail d'un décorateur (360 px), à droite du tableau, comme celui des Employés. Il n'existe
 // qu'à partir de `sm`. Il lit la fiche (`useFetchDecorator`), avec la ligne de la liste en attendant
 // (`placeholder`). Coordonnées (téléphone et email, copiables), puis la décoration (expérience, temps de
-// création moyen, type de décoration en texte entier). Échap et la croix le ferment. Les actions (« Changer la
-// photo », « Modifier la fiche », « Supprimer ») viendront avec les fenêtres.
+// création moyen, type de décoration en texte entier). Échap et la croix le ferment. Le pied propose
+// « Supprimer le décorateur » (`decorator:delete`), qui ouvre la confirmation puis ferme le panneau ;
+// « Changer la photo » et « Modifier la fiche » le rejoindront avec le formulaire.
 //
 // Il entre et sort en changeant de largeur, avec un fondu : le tableau, qui prend la place restante,
 // s'élargit et se rétrécit en même temps. À rendre sous `AnimatePresence` (la sortie). Une fois sorti, il
@@ -49,11 +53,15 @@ const PANEL =
 export function DecoratorDetailPanel({
   id,
   placeholder,
+  abilities,
+  actions,
   autoFocus,
   onClose,
 }: {
   id: string
   placeholder?: Decorator
+  abilities: DecoratorAbilities
+  actions: Pick<DecoratorRowActions, "remove">
   // Ouvert par l'utilisateur : le panneau prend le focus (le navigateur le fait défiler en vue).
   autoFocus: boolean
   onClose: () => void
@@ -156,6 +164,19 @@ export function DecoratorDetailPanel({
                   multiline
                 />
               </DetailSection>
+              {abilities.canDelete ? (
+                <footer className="flex flex-col gap-2 px-[18px] pt-3 pb-4">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => actions.remove(decorator, onClose)}
+                    className="h-8 w-full gap-2 rounded-[9px] text-[12px] font-semibold text-lux-alert-soft/65 hover:bg-lux-alert/12 hover:text-lux-alert-soft"
+                  >
+                    <Trash2Icon aria-hidden="true" className="size-[13px]" />
+                    {DECORATOR.detail.delete}
+                  </Button>
+                </footer>
+              ) : null}
             </>
           ) : isError ? (
             <div

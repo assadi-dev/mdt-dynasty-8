@@ -10,7 +10,9 @@ import {
 import { NuqsTestingAdapter } from "nuqs/adapters/testing"
 import { beforeEach, describe, expect, test, vi } from "vitest"
 
+import { ModalProvider } from "@/components/shared/Modals/modal-provider"
 import { DECORATOR } from "@/constants/decorator"
+import { LIST } from "@/constants/list"
 import { NotFound } from "@/core/http/http-errors"
 import type { Decorator } from "@/features/decorators/dto/schema"
 
@@ -20,11 +22,38 @@ import {
   fetchDecoratorApi,
   fetchDecoratorCollectionApi,
 } from "../services/decorators.api"
+import type { DecoratorAbilities } from "../types/decorator"
 
 vi.mock("../services/decorators.api", () => ({
   fetchDecoratorApi: vi.fn(),
   fetchDecoratorCollectionApi: vi.fn(),
+  removeDecoratorApi: vi.fn(),
+  removeDecoratorsApi: vi.fn(),
 }))
+
+// Les actions ouvrent des fenêtres (testées à part, `delete-decorators.test.tsx`) : ici on vérifie seulement
+// qu'elles reçoivent le décorateur de la ligne ou la sélection.
+const selectionActions = vi.hoisted(() => ({ remove: vi.fn() }))
+vi.mock("../hooks/use-decorators-selection-actions", () => ({
+  useDecoratorsSelectionActions: () => selectionActions,
+}))
+const rowActions = vi.hoisted(() => ({ remove: vi.fn() }))
+vi.mock("../hooks/use-decorator-row-actions", () => ({
+  useDecoratorRowActions: () => rowActions,
+}))
+
+const ALL: DecoratorAbilities = {
+  canCreate: true,
+  canUpdate: true,
+  canUpdatePhoto: true,
+  canDelete: true,
+}
+const NONE: DecoratorAbilities = {
+  canCreate: false,
+  canUpdate: false,
+  canUpdatePhoto: false,
+  canDelete: false,
+}
 
 // jsdom n'a pas de `matchMedia` : on simule l'écran (`screenState.wide` : vue large, panneau possible).
 const screenState = { wide: true, listeners: new Set<() => void>() }
@@ -89,7 +118,7 @@ const page = (items: Decorator[]) => ({
   pageCount: items.length > 0 ? 1 : 0,
 })
 
-function renderPage(searchParams = "") {
+function renderPage(searchParams = "", abilities: DecoratorAbilities = ALL) {
   const onUrlUpdate = vi.fn<(queryString: string) => void>()
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
@@ -101,7 +130,10 @@ function renderPage(searchParams = "") {
         searchParams={searchParams}
         onUrlUpdate={({ queryString }) => onUrlUpdate(queryString)}
       >
-        <DecoratorsPageClient />
+        {/* Comme `Providers` : les fenêtres de la page s'ouvrent par le ModalProvider. */}
+        <ModalProvider>
+          <DecoratorsPageClient abilities={abilities} />
+        </ModalProvider>
       </NuqsTestingAdapter>
     </QueryClientProvider>
   )
@@ -271,5 +303,72 @@ describe("panneau de détail", () => {
         name: `${DECORATOR.detail.open} Rose De Bellombre`,
       })
     ).not.toBeInTheDocument()
+  })
+})
+
+describe("suppression", () => {
+  test("sans `decorator:delete` : ni cases, ni menu « ⋮ », ni pied de panneau", async () => {
+    fetchCollection.mockResolvedValue(page([ROSE]))
+    fetchDecorator.mockResolvedValue(ROSE)
+    renderPage("?decorator=d1", NONE)
+
+    const panel = await screen.findByRole("complementary", {
+      name: `${DECORATOR.detail.panelLabel} Rose De Bellombre`,
+    })
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", {
+        name: `${LIST.table.actionsFor} Rose De Bellombre`,
+      })
+    ).not.toBeInTheDocument()
+    expect(
+      within(panel).queryByRole("button", { name: DECORATOR.detail.delete })
+    ).not.toBeInTheDocument()
+  })
+
+  test("le menu « ⋮ » d'une ligne ne propose que « Supprimer », qui reçoit le décorateur de la ligne", async () => {
+    fetchCollection.mockResolvedValue(page([ROSE, ROMY]))
+    renderPage()
+
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: `${LIST.table.actionsFor} Rose De Bellombre`,
+      })
+    )
+    const items = await screen.findAllByRole("menuitem")
+    expect(items.map((item) => item.textContent)).toEqual([
+      DECORATOR.rowAction.delete,
+    ])
+    fireEvent.click(items[0])
+    expect(rowActions.remove).toHaveBeenCalledWith(ROSE)
+  })
+
+  test("cocher des lignes ouvre la barre : « Supprimer » reçoit les décorateurs cochés", async () => {
+    fetchCollection.mockResolvedValue(page([ROSE, ROMY]))
+    renderPage()
+
+    fireEvent.click(
+      await screen.findByRole("checkbox", {
+        name: `${LIST.table.selectRow} Rose De Bellombre`,
+      })
+    )
+    fireEvent.click(
+      await screen.findByRole("button", { name: DECORATOR.button.deleteMany })
+    )
+    expect(selectionActions.remove).toHaveBeenCalledWith([ROSE])
+  })
+
+  test("le pied du panneau supprime le décorateur affiché, puis ferme le panneau", async () => {
+    fetchCollection.mockResolvedValue(page([ROSE]))
+    fetchDecorator.mockResolvedValue(ROSE)
+    renderPage("?decorator=d1")
+
+    const panel = await screen.findByRole("complementary", {
+      name: `${DECORATOR.detail.panelLabel} Rose De Bellombre`,
+    })
+    fireEvent.click(
+      within(panel).getByRole("button", { name: DECORATOR.detail.delete })
+    )
+    expect(rowActions.remove).toHaveBeenCalledWith(ROSE, expect.any(Function))
   })
 })

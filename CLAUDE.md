@@ -320,7 +320,10 @@ via URL signée ou publique selon que le bien est publié.
   `uploads` (`chunk/`) n'est plus appelé par la route — cf. `decisions/reception-des-fichiers.md`. Feature
   `decorators` en place côté serveur (31/10/2026) : table `decorators` (migration `0021`), CRUD, photo facultative
   (`PATCH /decorator/[id]/photo`), suppression multiple, routes `/api/v1/decorator(s)` ; **la liste
-  (`GET /api/v1/decorators`) est publique** (future page du catalogue) ; pas encore de page — trame validée :
+  (`GET /api/v1/decorators`) est publique** (future page du catalogue) ; la page du back-office
+  `/dashboard/decorators` (tableau `DataTable` + panneau de détail, **API réelle**, mock via
+  `NEXT_PUBLIC_USE_DECORATORS_MOCK=true`) lit la liste et supprime (ligne, panneau, sélection) ; l'ajout, la
+  modification et la photo (fenêtre en trois étapes, recadrage) restent à faire — trame validée :
   `maquette/decisions/bo-decorateurs.md`, cf. `decisions/decorateurs.md`.
 - `.env` a été versionné par le passé : ses secrets sont dans l'historique git et
   doivent être changés si le dépôt a été poussé.

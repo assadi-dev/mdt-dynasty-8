@@ -1,9 +1,14 @@
 import { createDataTableColumnHelper } from "@/components/shared/DataTable/data-table-features"
+import { createActionsColumn } from "@/components/shared/DataTable/data-table-row-actions"
 import { DECORATOR } from "@/constants/decorator"
 import type { Decorator } from "@/features/decorators/dto/schema"
+import { toFullName } from "@/lib/full-name"
 
+import type { DecoratorRowActions } from "../../hooks/use-decorator-row-actions"
 import { formatDecoratorDate } from "../../services/decorators.utils"
+import type { DecoratorAbilities } from "../../types/decorator"
 import { DecoratorIdentityCell } from "./decorator-cells"
+import { DeleteDecoratorAction } from "./delete-decorator-action"
 
 const helper = createDataTableColumnHelper<Decorator>()
 
@@ -19,13 +24,13 @@ const orNoValue = (value: string) => value || DECORATOR.noValue
 // L'id d'une colonne triable est un champ de `DECORATOR_SORT_FIELDS` (« Décorateur » se trie par nom) ; les
 // autres déclarent `enableSorting: false`. La cellule « Décorateur » ouvre le panneau de détail. À construire
 // une fois par page (`useMemo`) : une référence stable à TanStack Table.
-export function createDecoratorColumns({
+const baseColumns = ({
   onOpen,
 }: {
   // Ouvre le panneau de détail (référence stable : `useDecoratorPanel`) ; absent en vue mobile.
   onOpen?: (decoratorId: string) => void
-}) {
-  return helper.columns([
+}) =>
+  helper.columns([
     helper.accessor("lastName", {
       header: DECORATOR.column.decorator,
       meta: {
@@ -84,4 +89,37 @@ export function createDecoratorColumns({
       cell: ({ getValue }) => formatDecoratorDate(getValue()),
     }),
   ])
+
+// Les colonnes de la page : celles du tableau, puis la colonne d'actions (un seul composant, le menu « ⋮ » de
+// la ligne). Une action refusée par les droits est omise, et **la suppression reste la dernière**
+// (`convention-requetes.md`, « Actions de ligne ») ; « Modifier » la précédera avec le formulaire. Sans aucun
+// droit d'action, la colonne n'existe pas. Les droits ne changent pas en cours de page : à construire une
+// fois (`useMemo`) pour garder une référence stable à TanStack Table.
+export function createDecoratorColumns({
+  abilities,
+  actions,
+  onOpen,
+}: {
+  abilities: DecoratorAbilities
+  actions: DecoratorRowActions
+  onOpen?: (decoratorId: string) => void
+}) {
+  const columns = baseColumns({ onOpen })
+  if (!abilities.canDelete) return columns
+
+  return [
+    ...columns,
+    createActionsColumn<Decorator>({
+      getLabel: toFullName,
+      getActions: (decorator) => [
+        abilities.canDelete && (
+          <DeleteDecoratorAction
+            key="delete"
+            decorator={decorator}
+            onRequest={actions.remove}
+          />
+        ),
+      ],
+    }),
+  ]
 }

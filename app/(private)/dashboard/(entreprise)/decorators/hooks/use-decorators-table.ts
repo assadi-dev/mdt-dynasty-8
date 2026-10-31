@@ -1,5 +1,7 @@
 "use client"
 
+import { useMemo } from "react"
+
 import {
   useDataTable,
   type UseDataTableOptions,
@@ -34,9 +36,17 @@ export function useDecoratorsTable() {
   const table = useDataTable(OPTIONS)
   const { data, isPending, isError, isFetching, isPlaceholderData, refetch } =
     useFetchDecoratorCollection(table.query)
+  const decorators = data?.items ?? NO_DECORATORS
+
+  // Les lignes cochées de la page affichée.
+  const { selectedIds } = table
+  const selected = useMemo(() => {
+    const ids = new Set(selectedIds)
+    return decorators.filter((decorator) => ids.has(decorator.id))
+  }, [decorators, selectedIds])
 
   return {
-    decorators: data?.items ?? NO_DECORATORS,
+    decorators,
     total: data?.total ?? 0,
     pageCount: data?.pageCount ?? 0,
     isPending,
@@ -45,6 +55,8 @@ export function useDecoratorsTable() {
     isRefetching: isPlaceholderData || (isFetching && !isPending),
     refetch,
     controls: table.controls,
+    selected,
+    clearSelection: table.clearSelection,
     isFiltered: table.isFiltered,
     resetFilters: table.resetFilters,
   }

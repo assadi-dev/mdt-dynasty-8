@@ -61,8 +61,16 @@ Demandé dans cet ordre, avec un point de validation après chacune :
    par défaut). `services/decorators.api.ts` ne lit que `mocks/decorators.mock.ts` (portraits dans
    `public/mocks/decorators/`). `DetailSection` / `DetailField` passent dans `components/shared/DetailPanel/`
    (partagés avec Employés ; copie et texte sur plusieurs lignes facultatifs).
-2. **Appels aux routes API et hooks métier** : `decorators.api.ts` appelle `/api/v1/decorator(s)`, mutations
-   (`useDecoratorMutation`), droits (`getDecoratorAbilities`), suppression.
+2. **Appels aux routes API et hooks métier** — fait : `services/decorators.api.ts` appelle
+   `/api/v1/decorator(s)` (lecture, création, modification, photo, suppression d'un ou de plusieurs ; réponses
+   validées par les schémas de la feature ; mock par `NEXT_PUBLIC_USE_DECORATORS_MOCK=true`, qui reprend la même
+   forme, écritures comprises). `useDecoratorMutation` regroupe `create`, `update` (champs, sans la photo),
+   `updatePhoto`, `remove` et `removeMany` (invalidation et toasts comme Employés ; `create`/`update`/`updatePhoto`
+   attendent le formulaire). `getDecoratorAbilities` (`decorator:create|update|update-photo|delete`, serveur
+   seulement) est lu par `page.tsx`. **Suppression** : une seule confirmation (`DeleteDecoratorsModal`) pour le
+   menu « ⋮ » de la ligne, le pied du panneau (« Supprimer le décorateur », qui ferme ensuite le panneau) et la
+   barre de la sélection ; sans `decorator:delete`, ni cases, ni menu, ni pied. La table `decorators` doit exister
+   en base : `pnpm db:migrate` (migration `0021`).
 3. **Formulaire** : la fenêtre en trois étapes (ajout et modification). **Recadrage avec
    [`react-advanced-cropper`](https://advanced-cropper.github.io/react-advanced-cropper/)**, en brique
    **réutilisable** (composant partagé avec aperçu, et sa logique dans un hook) : la page Employés et « Mon profil »

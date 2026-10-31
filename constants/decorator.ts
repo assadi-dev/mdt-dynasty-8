@@ -1,5 +1,5 @@
 // Textes de l'interface liés aux décorateurs, hors titre et description de page (ils viennent de
-// `APP_PAGES`). Les toasts (`success` / `error`) et les textes des fenêtres viendront avec les actions.
+// `APP_PAGES`). Les textes du formulaire (ajout et modification) viendront avec sa fenêtre.
 export const DECORATOR = {
   table: {
     label: "Liste des décorateurs",
@@ -45,13 +45,51 @@ export const DECORATOR = {
     notFound: "Décorateur introuvable.",
     error: "Impossible de charger la fiche.",
     retry: "Réessayer",
+    // Le pied du panneau.
+    delete: "Supprimer le décorateur",
   },
   success: {
+    create: "Décorateur ajouté.",
+    update: "Fiche modifiée.",
+    updatePhoto: "Photo enregistrée.",
+    delete: "Décorateur supprimé.",
+    deleteMany: "Décorateurs supprimés.",
     copyPhone: "Numéro copié.",
     copyEmail: "Email copié.",
   },
   error: {
+    create: "Impossible d'ajouter le décorateur.",
+    update: "Impossible de modifier la fiche.",
+    updatePhoto: "Impossible d'enregistrer la photo.",
+    delete: "Impossible de supprimer le décorateur.",
+    deleteMany: "Impossible de supprimer les décorateurs.",
     copy: "Impossible de copier.",
+  },
+  // Le toast d'une action multiple dont une partie seulement a réussi.
+  partial: {
+    deleteMany: "Certains décorateurs n'ont pas pu être supprimés.",
+  },
+  // La confirmation de suppression, pour un décorateur (menu de ligne, panneau) comme pour plusieurs
+  // (sélection).
+  dialog: {
+    deleteTitle: "Supprimer ce décorateur ?",
+    deleteManyTitle: "Supprimer",
+    deleteDescription:
+      "Sa fiche et sa photo sont retirées de la liste et du catalogue.",
+    deleteManyDescription:
+      "Leurs fiches et leurs photos sont retirées de la liste et du catalogue.",
+    others: "autres",
+  },
+  button: {
+    // La confirmation de suppression.
+    delete: "Supprimer",
+    deleting: "Suppression…",
+    // L'action groupée de la barre de sélection.
+    deleteMany: "Supprimer",
+  },
+  // Le menu « ⋮ » d'une ligne, dans l'ordre d'affichage (la suppression en dernier).
+  rowAction: {
+    delete: "Supprimer",
   },
   // Une valeur absente (pas de téléphone, pas d'expérience…).
   noValue: "—",
