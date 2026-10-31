@@ -206,7 +206,8 @@
       "Bash(curl -s \"http://localhost:3000/_next/static/chunks/%5Broot-of-the-server%5D__035ejkgrabc1r._.css\" -o /private/tmp/claude-501/-Users-assadi-Projects-Next-dynasty-8/8b0940d3-2034-48ef-af4a-71dd08b41a7a/scratchpad/crop-overflow-bench/real-globals.css)",
       "Bash(echo \"exit:$?\")",
       "Bash(pkill -f \"http.server 8766\")",
-      "Bash(NODE_PATH=__TRACKED_VAR__/node_modules node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/bin/esbuild /private/tmp/claude-501/-Users-assadi-Projects-Next-dynasty-8/8b0940d3-2034-48ef-af4a-71dd08b41a7a/scratchpad/crop-overflow-bench/entry2.tsx --bundle --outfile=/private/tmp/claude-501/-Users-assadi-Projects-Next-dynasty-8/8b0940d3-2034-48ef-af4a-71dd08b41a7a/scratchpad/crop-overflow-bench/out2.js --loader:.css=empty --jsx=automatic --platform=browser)"
+      "Bash(NODE_PATH=__TRACKED_VAR__/node_modules node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/bin/esbuild /private/tmp/claude-501/-Users-assadi-Projects-Next-dynasty-8/8b0940d3-2034-48ef-af4a-71dd08b41a7a/scratchpad/crop-overflow-bench/entry2.tsx --bundle --outfile=/private/tmp/claude-501/-Users-assadi-Projects-Next-dynasty-8/8b0940d3-2034-48ef-af4a-71dd08b41a7a/scratchpad/crop-overflow-bench/out2.js --loader:.css=empty --jsx=automatic --platform=browser)",
+      "mcp__open-pencil__*"
     ]
   }
 }
