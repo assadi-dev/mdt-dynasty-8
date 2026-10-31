@@ -306,6 +306,17 @@ grade. ». Une mutation à part, `changeRole` (`POST /employee/[id]/role`, toast
 la liste, la fiche et le trombinoscope ; un refus du serveur (rang, dernier Admin, son propre compte) laisse la
 fenêtre ouverte avec son toast d'erreur. Le champ « Grade » de « Modifier la fiche » reste en place.
 
+## Comptes système masqués de la liste (31/10/2026)
+
+La liste des employés (`collections`, `GET /api/v1/employees`) **ne montre jamais les employés dont le
+compte a un rôle de type `system`** (Admin), quel que soit l'utilisateur, Admin compris. La règle est
+décidée par le service (`findPage(params, { excludeRoleKinds: ["system"] })`) et appliquée par le
+repository **dans la clause `where`** (sous-requête sur `roles`), donc à la page comme au total : la
+pagination et « N employés » restent justes. Une fiche sans compte ou sans rôle reste listée.
+Non concernés : la fiche seule (`GET /employee/[id]`, que la page Comptes lit pour « Modifier »), le
+trombinoscope, la page Comptes, et le filtre « Grade », qui propose encore le grade Admin (il ne
+trouvera personne).
+
 ## Où dans le code
 
 - `database/drizzle/schemas/employees.ts` ; `database/drizzle/schemas/employee-suspensions.ts` ; `database/drizzle/schemas/medias.ts` ; migrations `0002_employees_medias.sql` (tables), `0003_drop_matricule.sql`, `0004_gender_required.sql`, `0012_employee_suspensions.sql`, `0013_employee_suspensions_open_ended.sql`, `0014_user_drop_ban_columns.sql`.

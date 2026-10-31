@@ -548,7 +548,12 @@ export const EmployeesServicesImpl: EmployeesServices = {
   async collections(query = {}) {
     await AccountsServicesImpl.requirePermission("employee:read")
     const params = unwrap(employeesValidator.validateList(query))
-    const { rows, total } = await EmployeesReadRepositoriesImpl.findPage(params)
+    // Les comptes du rôle système (Admin) ne sont pas des membres de l'équipe : la liste ne les montre
+    // pas, quel que soit l'utilisateur (décision du 31/10/2026).
+    const { rows, total } = await EmployeesReadRepositoriesImpl.findPage(
+      params,
+      { excludeRoleKinds: ["system"] }
+    )
     const sectors =
       await EmployeesReadRepositoriesImpl.findSectorsByEmployeeIds(
         rows.map((row) => row.employee.id)

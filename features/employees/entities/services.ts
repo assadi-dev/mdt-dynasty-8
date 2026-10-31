@@ -46,7 +46,8 @@ export type EmployeesServices = {
   updateMyProfile(dto: UpdateMyProfileDto): Promise<EmployeeProfile>
   // `employee:read`. Lève NotFound.
   getById(id: string): Promise<Employee>
-  // `employee:read`. Page filtrée et triée ; sans argument : première page, défauts.
+  // `employee:read`. Page filtrée et triée ; sans argument : première page, défauts. Les employés
+  // dont le compte a le rôle système (Admin) n'y figurent jamais (page et total).
   collections(query?: ListEmployeesDto): Promise<Paginated<Employee>>
   // Le trombinoscope : l'équipe de l'agence, une page de membres (nom, grade, téléphone, photo
   // signée), du plus haut rang au plus bas, puis par nom. Exige une session et **aucune

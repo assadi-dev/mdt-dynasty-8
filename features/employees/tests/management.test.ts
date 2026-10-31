@@ -533,7 +533,9 @@ describe("getById et collections", () => {
         pageSize: 20,
         status: "suspended",
         orderBy: "createdAt",
-      })
+      }),
+      // Les comptes du rôle système (Admin) ne sont jamais listés.
+      { excludeRoleKinds: ["system"] }
     )
     expect(read.findSectorsByEmployeeIds).toHaveBeenCalledWith([
       "employee-id",

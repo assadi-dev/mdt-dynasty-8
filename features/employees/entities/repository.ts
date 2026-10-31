@@ -49,9 +49,12 @@ export interface IEmployeesReadRepository {
   // La fiche avec son compte et le grade de celui-ci, null si elle n'existe pas (ou plus).
   findById(id: string): Promise<EmployeeRow | null>
   // Une page filtrée et triée, le nombre total de lignes qui correspondent aux filtres, et le
-  // nombre de pages qu'elles font (`totalPage`, 0 sans résultat).
+  // nombre de pages qu'elles font (`totalPage`, 0 sans résultat). `excludeRoleKinds` : les fiches dont
+  // le compte a un rôle de ces types n'en font pas partie (page et total) ; une fiche sans compte ou
+  // sans rôle reste.
   findPage(
-    query: ListEmployeesQuery
+    query: ListEmployeesQuery,
+    options?: { excludeRoleKinds?: RolesSqlInfer["kind"][] }
   ): Promise<{ rows: EmployeeRow[]; total: number; totalPage: number }>
   // Le trombinoscope : une page de fiches, triée par rang du grade (une fiche sans grade en
   // dernier), puis par nom, prénom et id ; la recherche porte sur le prénom, le nom et le
