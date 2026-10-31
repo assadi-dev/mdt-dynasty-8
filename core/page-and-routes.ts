@@ -1,4 +1,13 @@
-import { CalendarDays, Home, LayoutDashboard, User, Users } from "lucide-react"
+import {
+  Bookmark,
+  Building2,
+  CalendarDays,
+  Home,
+  LayoutDashboard,
+  Shield,
+  User,
+  Users,
+} from "lucide-react"
 import type { AppPageRouteRecord } from "./interfaces/routes-path"
 
 // Longueur maximale de `description`.
@@ -45,11 +54,24 @@ export const APP_PAGES = {
     description: `Fiche client de `,
     icon: User,
   }),
-  availability: {
-    label: "Disponibilités",
-    path: "/availability",
-    description: "Disponibilités",
-    icon: CalendarDays,
+  links: {
+    label: "Liens utiles",
+    path: "/liens-utiles",
+    description: "Vos liens et ceux partagés par la direction",
+    icon: Bookmark,
+  },
+  // Le navigateur intégré : la page du lien s'y affiche. La topbar prend le titre du lien.
+  link: (id: string) => ({
+    path: `/liens-utiles/${id}`,
+    label: "Lien utile",
+    description: "Un lien ouvert dans le navigateur intégré",
+    icon: Bookmark,
+  }),
+  availableProperties: {
+    label: "Biens disponibles",
+    path: "/available-properties",
+    description: "Gestion des biens en vente et à la location",
+    icon: Building2,
   },
 
   trombinoscope: {
@@ -89,31 +111,32 @@ export const APP_PAGES = {
   saleLocations: {
     label: "Locations - Ventes",
     path: "/sales-locations",
-    description: "Locations - Ventes",
+    description: "Locations et ventes de biens aux clients",
   },
   employees: {
     label: "Employés",
     path: "/employes",
     description: "Employés",
   },
-  accounting: {
-    label: "Comptabilité",
-    path: "/comptabilite",
-    description: "Comptabilité",
+  charges: {
+    label: "Charges",
+    path: "/charges",
+    description: "Marges et taxes appliquées aux transactions",
   },
   accounts: {
     label: "Comptes",
-    path: "/admin/comptes",
+    path: "/admin/accounts",
     description: "Comptes",
   },
   roles: {
-    label: "Rôles",
+    label: "Rôles & permissions",
     path: "/admin/roles",
-    description: "Rôles",
+    description: "Les actions autorisées pour chaque rôle",
+    icon: Shield,
   },
   audit: {
     label: "Journal d'audit",
-    path: "/admin/journal-audit",
+    path: "/admin/audit-logs",
     description: "Journal d'audit",
   },
   profile: {

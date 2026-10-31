@@ -1,20 +1,132 @@
-import { and, count, eq, isNull } from "drizzle-orm"
+import {
+  and,
+  count,
+  eq,
+  exists,
+  inArray,
+  isNull,
+  max,
+  not,
+  sql,
+} from "drizzle-orm"
 import { headers } from "next/headers"
 
 import { db } from "@/db"
-import { account, employees, roles, user } from "@/db/schemas"
-import { hasActiveSuspension } from "@/db/utils/suspensions"
+import {
+  account,
+  employeeSuspensions,
+  employees,
+  roles,
+  session,
+  user,
+} from "@/db/schemas"
+import { activeSuspension, hasActiveSuspension } from "@/db/utils/suspensions"
+import type { CollectionConfig } from "@/features/paginations/entities/services"
+import { PaginationsServicesImpl } from "@/features/paginations/services"
 import { auth } from "@/lib/auth"
 import { isAPIError } from "better-auth/api"
 
+import type { ListAccountsQuery } from "../dto/schema"
 import type { IAccountsReadRepository } from "../entities/repository"
 
 // Code du refus de `verifyPassword` (Better Auth) quand le mot de passe est faux.
 const INVALID_PASSWORD_CODE = "INVALID_PASSWORD"
 
+// La liste ne montre que les comptes actifs portés par une fiche : un compte archivé ou sans fiche
+// (donnée saisie à la main) n'a rien à y faire.
+const listed = and(isNull(user.archivedAt), isNull(employees.deletedAt))
+
+// Une suspension court pour la fiche du compte (`activeSuspension`, la même condition que le hook de
+// session). Construite à chaque appel : « maintenant » ne se fige pas au chargement du module.
+const suspended = () =>
+  exists(
+    db
+      .select({ id: employeeSuspensions.id })
+      .from(employeeSuspensions)
+      .where(
+        and(
+          eq(employeeSuspensions.employeeId, employees.id),
+          activeSuspension()
+        )
+      )
+  )
+
+// Début de la session ouverte la plus récente du compte, null sans session.
+const lastSignInAt = db
+  .select({ value: max(session.createdAt) })
+  .from(session)
+  .where(eq(session.userId, user.id))
+
+// Pour le tri seulement : sans session, le 1er janvier 1970, pour qu'un compte jamais connecté passe
+// en dernier dans l'ordre « le plus récent d'abord ».
+const lastSignInSort = sql`coalesce((${lastSignInAt}), to_timestamp(0))`
+
+const ACCOUNTS_COLLECTION = {
+  sortable: {
+    lastName: employees.lastName,
+    email: user.email,
+    lastSignInAt: lastSignInSort,
+    createdAt: user.createdAt,
+  },
+  tieBreaker: user.id,
+  searchable: [employees.firstName, employees.lastName, user.email],
+  filters: {
+    status: (value) => (value === "suspended" ? suspended() : not(suspended())),
+    roleIds: (values) => inArray(user.roleId, values),
+  },
+} satisfies CollectionConfig<ListAccountsQuery>
+
 export const AccountsReadRepositoriesImpl: IAccountsReadRepository = {
   async findCurrentSession() {
     return auth.api.getSession({ headers: await headers() })
+  },
+
+  // Le compte, sa fiche (jointure directe sur la table partagée, comme `findEmployeeByUserId`) et
+  // son rôle. Le total passe par la même jointure de fiche : la recherche lit le nom.
+  async findPage(query) {
+    const { where, orderBy, limit, offset } = PaginationsServicesImpl.toClauses(
+      query,
+      ACCOUNTS_COLLECTION
+    )
+    const scope = and(listed, where)
+    const [rows, [{ total }]] = await Promise.all([
+      db
+        .select({
+          account: {
+            id: user.id,
+            email: user.email,
+            createdAt: user.createdAt,
+          },
+          employee: {
+            id: employees.id,
+            firstName: employees.firstName,
+            lastName: employees.lastName,
+          },
+          role: {
+            id: roles.id,
+            name: roles.name,
+            level: roles.level,
+            kind: roles.kind,
+          },
+          suspended: sql<boolean>`${suspended()}`,
+          lastSignInAt: sql<Date | null>`(${lastSignInAt})`.mapWith(
+            (value: string | Date | null) => (value ? new Date(value) : null)
+          ),
+        })
+        .from(user)
+        .innerJoin(employees, eq(employees.userId, user.id))
+        .leftJoin(roles, eq(user.roleId, roles.id))
+        .where(scope)
+        .orderBy(...orderBy)
+        .limit(limit)
+        .offset(offset),
+      db
+        .select({ total: count() })
+        .from(user)
+        .innerJoin(employees, eq(employees.userId, user.id))
+        .where(scope),
+    ])
+    return { rows, total }
   },
 
   // La fiche vit dans la table `employees` (feature `employees`) : lue ici par jointure

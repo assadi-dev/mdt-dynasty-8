@@ -2,10 +2,10 @@
 
 import { useCallback } from "react"
 
-import type { Employee } from "@/features/employees/dto/schema"
 import { useModalController } from "@/hooks/use-modal-controller"
 
 import { DeleteEmployeesModal } from "../components/modal/delete-employees-modal"
+import type { EmployeeAccountTarget } from "../types/employee"
 
 // Ouvre la confirmation de suppression : **une seule fenêtre**, partagée par l'action de ligne
 // (« Supprimer », un employé) et l'action groupée de la barre de sélection (plusieurs). `onDeleted`
@@ -15,7 +15,7 @@ export function useDeleteEmployeesModal() {
   const { open } = useModalController()
 
   return useCallback(
-    (employees: Employee[], onDeleted?: () => void) =>
+    (employees: EmployeeAccountTarget[], onDeleted?: () => void) =>
       open({
         components: (
           <DeleteEmployeesModal employees={employees} onDeleted={onDeleted} />

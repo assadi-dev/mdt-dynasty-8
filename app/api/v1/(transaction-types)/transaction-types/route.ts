@@ -14,7 +14,7 @@ import { TransactionTypesServicesImpl } from "@/features/transaction-types/servi
 // La collection se lit et se supprime au pluriel (`/transaction-types`) ; un type se crée, se
 // lit, se modifie et se supprime au singulier (`/transaction-type`).
 
-// GET /api/v1/transaction-types?page&pageSize&search&orderBy&orderDirection
+// GET /api/v1/transaction-types?page&pageSize&search&operator&commercialMode&orderBy&orderDirection
 // Pas de `position` : l'ordre de la V1 est celui de création, `orderBy=createdAt&orderDirection=asc`.
 export async function GET(request: NextRequest) {
   try {

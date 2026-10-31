@@ -44,6 +44,7 @@ vi.mock("../hooks/use-employees-selection-actions", () => ({
 // Les actions d'une ligne non plus : on vérifie qu'elles reçoivent l'employé de la ligne.
 const rowActions = vi.hoisted(() => ({
   edit: vi.fn(),
+  changeRole: vi.fn(),
   remove: vi.fn(),
   suspend: vi.fn(),
   lift: vi.fn(),
@@ -57,6 +58,7 @@ const ALL: EmployeeAbilities = {
   canUpdate: true,
   canChangeRole: true,
   canSuspend: true,
+  canLift: true,
   canDelete: true,
 }
 const NONE: EmployeeAbilities = {
@@ -64,6 +66,7 @@ const NONE: EmployeeAbilities = {
   canUpdate: false,
   canChangeRole: false,
   canSuspend: false,
+  canLift: false,
   canDelete: false,
 }
 
@@ -425,7 +428,7 @@ describe("EmployeesPageClient", () => {
 
   test("une seule action permise : la barre n'a qu'elle", async () => {
     fetchCollection.mockResolvedValue(PAGE)
-    renderPage("", { ...NONE, canSuspend: true })
+    renderPage("", { ...NONE, canSuspend: true, canLift: true })
     fireEvent.click(
       await screen.findByRole("checkbox", {
         name: `${LIST.table.selectRow} Dominic Weston`,
@@ -565,12 +568,13 @@ describe("EmployeesPageClient", () => {
     const itemNames = () =>
       screen.getAllByRole("menuitem").map((item) => item.textContent)
 
-    test("suspendre, modifier, supprimer, dans cet ordre : la suppression est tout en bas", async () => {
+    test("suspendre, attribuer un grade, modifier, supprimer, dans cet ordre : la suppression est tout en bas", async () => {
       fetchCollection.mockResolvedValue(PAGE)
       renderPage()
       await openMenu("Dominic Weston")
       expect(itemNames()).toEqual([
         EMPLOYEE.rowAction.suspend,
+        EMPLOYEE.rowAction.changeRole,
         EMPLOYEE.rowAction.edit,
         EMPLOYEE.rowAction.delete,
       ])
@@ -590,11 +594,21 @@ describe("EmployeesPageClient", () => {
           employee: weston,
         },
         {
-          abilities: { ...NONE, canDelete: true, canSuspend: true },
+          abilities: {
+            ...NONE,
+            canDelete: true,
+            canSuspend: true,
+            canLift: true,
+          },
           employee: weston,
         },
         {
-          abilities: { ...NONE, canDelete: true, canSuspend: true },
+          abilities: {
+            ...NONE,
+            canDelete: true,
+            canSuspend: true,
+            canLift: true,
+          },
           employee: suspended,
         },
         { abilities: { ...NONE, canDelete: true }, employee: weston },
@@ -618,6 +632,7 @@ describe("EmployeesPageClient", () => {
       const [weston] = PAGE.items
       for (const [label, action] of [
         [EMPLOYEE.rowAction.edit, rowActions.edit],
+        [EMPLOYEE.rowAction.changeRole, rowActions.changeRole],
         [EMPLOYEE.rowAction.delete, rowActions.remove],
         [EMPLOYEE.rowAction.suspend, rowActions.suspend],
       ] as const) {
@@ -651,6 +666,7 @@ describe("EmployeesPageClient", () => {
       await openMenu("Dominic Weston")
       expect(itemNames()).toEqual([
         EMPLOYEE.rowAction.lift,
+        EMPLOYEE.rowAction.changeRole,
         EMPLOYEE.rowAction.edit,
         EMPLOYEE.rowAction.delete,
       ])
@@ -673,9 +689,37 @@ describe("EmployeesPageClient", () => {
       expect(itemNames()).toEqual([EMPLOYEE.rowAction.edit])
     })
 
+    test("« Attribuer un grade » suit `account:assign-role` seul et n'existe pas pour une fiche sans compte", async () => {
+      fetchCollection.mockResolvedValue(PAGE)
+      renderPage("", { ...NONE, canChangeRole: true })
+      await openMenu("Dominic Weston")
+      expect(itemNames()).toEqual([EMPLOYEE.rowAction.changeRole])
+      cleanup()
+
+      renderPage("", { ...NONE, canChangeRole: true })
+      // Selina Hunter n'a pas de compte, donc pas de grade : son menu n'a rien à proposer, le
+      // bouton « ⋮ » n'est pas rendu.
+      await screen.findByText("Selina Hunter")
+      expect(
+        screen.queryByRole("button", {
+          name: `${LIST.table.actionsFor} Selina Hunter`,
+        })
+      ).not.toBeInTheDocument()
+      expect(
+        screen.getByRole("button", {
+          name: `${LIST.table.actionsFor} Dominic Weston`,
+        })
+      ).toBeInTheDocument()
+    })
+
     test("une action refusée par les droits est omise", async () => {
       fetchCollection.mockResolvedValue(PAGE)
-      renderPage("", { ...NONE, canUpdate: true, canSuspend: true })
+      renderPage("", {
+        ...NONE,
+        canUpdate: true,
+        canSuspend: true,
+        canLift: true,
+      })
       await openMenu("Dominic Weston")
       expect(itemNames()).toEqual([
         EMPLOYEE.rowAction.suspend,

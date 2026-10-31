@@ -3,7 +3,7 @@ export type PropertyPhotoRow = {
   propertyId: string
   mediaId: string
   name: string
-  // La clé du fichier dans le stockage : de quoi signer l'adresse de la photo.
+  // La clé du fichier dans le stockage : de quoi écrire l'adresse de la photo (`toMediaUrl`).
   key: string
   position: number
 }
@@ -32,6 +32,9 @@ export interface IPropertyPhotosReadRepository {
   findActive(propertyId: string): Promise<PropertyPhotoRow[]>
   // Les photos actives de plusieurs biens (une seule requête), chacun dans l'ordre d'affichage.
   findActiveMany(propertyIds: string[]): Promise<PropertyPhotoRow[]>
+  // La couverture (la photo active de rang 1) de chacun des biens, une ligne par bien qui en a une (une seule
+  // requête). Un bien sans photo n'y figure pas.
+  findCovers(propertyIds: string[]): Promise<PropertyPhotoRow[]>
   // La dernière suppression douce de ce média pour ce bien, ou null.
   findRemoved(
     propertyId: string,
@@ -39,6 +42,9 @@ export interface IPropertyPhotosReadRepository {
   ): Promise<RemovedPhotoRow | null>
   // Parmi `ids`, ceux dont le média existe (non supprimé).
   findExistingMediaIds(ids: string[]): Promise<string[]>
+  // Ce média est-il une photo **active** d'un bien **en ligne** (non supprimé) ? C'est ce que montre le
+  // catalogue public.
+  isPublished(mediaId: string): Promise<boolean>
 }
 
 // Chaque méthode est atomique. La couverture n'a pas d'écriture à part : c'est la photo de rang 1.

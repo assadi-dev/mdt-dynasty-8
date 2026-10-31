@@ -76,7 +76,9 @@ pnpm auth:generate       # régénère schemas/auth.ts après un changement de c
 ```
 
 - Schémas Drizzle : `database/drizzle/schemas/` · migrations : `database/drizzle/migrations/`
-  (cf. `drizzle.config.ts`). **Jamais de SQL de migration écrit à la main.**
+  (cf. `drizzle.config.ts`). **Jamais de SQL de migration écrit à la main.** drizzle-kit ne lit que le
+  barrel `schemas/index.ts` (sinon il verrait chaque vue deux fois) : **tout nouveau fichier de schéma doit y
+  être exporté**. Vue `clients_with_counts` (clients + nombres de contrats et de documents) : lectures de `clients/`.
 - Colonnes d'horodatage réutilisables : `...timestamps` (`database/drizzle/utils/timestamps.ts`,
   `createdAt` / `updatedAt` / `deletedAt`). `deletedAt` = suppression douce, filtrée par les
   repositories de lecture. Pas sur les tables Better Auth.
@@ -159,7 +161,7 @@ besoin, jamais de dossier vide.
 - **Agence immobilière** : Biens, Biens d'exception (5 biens mis en avant, ordre fixe),
   Galerie (max 5 catégories × 10 biens ; un bien peut être dans plusieurs catégories),
   Locations - Ventes (tableau avec tri, colonnes masquables, filtres), Clients, Disponibilités.
-- **Gestion de l'entreprise** : Employés, Comptabilité, Fournitures, Fourrière.
+- **Gestion de l'entreprise** : Employés, Charges, Fournitures, Fourrière.
 - **Administration** : Comptes, Rôles & permissions, Journal d'audit.
 - **Mon profil** : infos, sécurité, activités, préférences (thème, déconnexion de tous les
   appareils, suppression de son compte).
@@ -170,19 +172,24 @@ besoin, jamais de dossier vide.
   son rôle.
 - **Admin** est le seul rôle système, au-dessus de tout ; le dernier Admin ne peut être ni
   supprimé ni rétrogradé.
-- **Patron** : rôle seedé par défaut, éditable/supprimable uniquement par l'Admin.
+- **Patron** : rôle seedé par défaut avec le **contrôle total** (`resource:*`) de chaque ressource (sauf `role:delete`, réservé au système), éditable/supprimable uniquement par l'Admin ; le seed ne modifie jamais un Patron déjà créé.
   Le Patron crée et modifie des rôles custom mais n'en supprime jamais.
-- **Employé** : rôle seedé par défaut (grade d'entrée, sous le Patron, consultation seule),
+- **Manageur** : rôle seedé par défaut (rang 2, entre le Patron et l'Employé), mêmes permissions de
+  départ que l'Employé, éditable/supprimable uniquement par l'Admin.
+- **Employé** : rôle seedé par défaut (grade d'entrée, sous le Manageur, consultation seule),
   éditable/supprimable uniquement par l'Admin, attribuable par les rangs supérieurs
   (`DEFAULT_ROLES`, `core/roles.ts`).
 - **Rôles hiérarchisés (rang)** : on ne gère que les rôles/membres de rang inférieur et on
   ne donne que les droits qu'on possède. Le rang trie aussi le trombinoscope.
 - **Permissions = `resource:action`** stockées en base (ex. `sale-location:create`).
   Le **catalogue d'actions est défini dans le code** ; rien n'est créé depuis l'UI.
-  Cocher une action coche automatiquement `:read`.
+  Cocher une action coche automatiquement `:read`. **Contrôle total** : `resource:*` (ex. `link:*`)
+  accorde toutes les actions de la ressource, celles ajoutées plus tard comprises ; il remplace « Tout
+  cocher » dans l'éditeur de rôle, se range seul en base et se déplie à la lecture (`role:*` est refusé :
+  il emporterait `role:delete`).
 - **Pas de scope de propriété** : une action autorisée s'applique à toutes les données.
   Exception : les stats — chacun voit les siennes sauf `dashboard:read-team-stats`.
-- Clés validées : `account:read|create|delete|block|reset-password|assign-role`,
+- Clés validées : `account:read|create|delete|suspend|unsuspend|reset-password|revoke-sessions|assign-role` (`account:ban` / `unban` au catalogue, sens à définir),
   `employee:read|create|update|update-photo|delete`. Les autres ressources (`property`,
   `featured-property`, `gallery`, `sale-location`, `client`, `availability`, `accounting`,
   `supply`, `impound`, `role`…) sont des **propositions non validées**.
@@ -285,7 +292,7 @@ via URL signée ou publique selon que le bien est publié.
   base — cf. `decisions/employes.md` ; journal d'activité **simulé** dans `mocks/`, cf.
   `decisions/profil.md`). Le premier Admin se crée avec sa fiche employé, en deux étapes
   (cf. `decisions/premier-admin.md`). Page « Trombinoscope » faite : cartes portrait, route
-  `GET /api/v1/employees/team` (session seule, aucune donnée RH), tri par rang puis nom — cf. `decisions/trombinoscope.md`. Pas encore de pages Comptes / Rôles. Feature `clients` en place :
+  `GET /api/v1/employees/team` (session seule, aucune donnée RH), tri par rang puis nom — cf. `decisions/trombinoscope.md`. Page « Comptes » (`/admin/accounts`) faite : liste `GET /api/v1/accounts` (`account:read`), « Créer un compte » (fenêtre d'ajout d'Employés), suspendre / lever (fenêtres d'Employés), attribuer un rôle, mot de passe généré (`POST /api/v1/employee/[id]/password`), déconnecter tous les appareils (`POST /api/v1/employee/[id]/revoke-sessions`), modifier (fenêtre d'Employés), supprimer (compte supprimé, fiche archivée), actions groupées (suspendre, lever, attribuer un rôle — `POST /api/v1/employees/role` —, déconnecter — `POST /api/v1/employees/revoke-sessions` —, supprimer) et « Tout déconnecter » (`POST /api/v1/employees/revoke-all-sessions`) ; pas encore de panneau de détail — cf. `decisions/comptes.md`. Feature `clients` en place :
   schéma, repositories, service CRUD + suppression multiple, routes API, hooks TanStack Query et
   page `/clients` en cartes (BO V4, trame `ntHuv`) et fiche `/clients/[id]` (vue bento, trame `G5XW7D`)
   branchées sur l'**API réelle** (ajout, modification, suppression en base ; contrats et documents
@@ -298,11 +305,14 @@ via URL signée ou publique selon que le bien est publié.
   features `properties` et `property-photos` (CRUD, liste filtrée, ordre — la première photo est la couverture —, restauration sous
   30 jours) et leurs routes API en place ; le formulaire d'ajout de bien (ses quatre étapes sont faites, la dernière, les photos, avec Uppy et Swapy : `decisions/photos-formulaire.md`) appelle l'**API réelle** (les mocks de `properties/mocks/` ne servent qu'aux tests, aucune variable d'environnement ne les active) ; il envoie ses photos au clic sur « Publier le bien » (fenêtre d'attente sans
   fermeture, une requête par photo, id du média rendu par la route), puis crée le bien en une requête ; la modification d'un bien pose de même sa liste entière de photos (`PATCH /property/[id]` avec `photos`, une transaction côté `property-photos`, adresses signées à la lecture) — cf.
-  `decisions/photos-formulaire.md`, `decisions/table-properties.md` et `decisions/photos-des-biens.md`. Le service
+  `decisions/photos-formulaire.md`, `decisions/table-properties.md` et `decisions/photos-des-biens.md`. La page `/properties` (liste des biens, vue tableau par défaut : `DataTable` branché sur `GET /api/v1/properties`) a sa barre d'outils, son panneau « Filtres » (cinq listes, brouillon puis « Appliquer »), ses cellules (vignette avec image de secours, interrupteurs Disponible / En ligne, menu « ⋮ ») et les actions groupées (disponible / indisponible, visible / masqué, suppression ; `POST /api/v1/properties/available` et `/online`), et sa **vue cartes** à défilement infini (`?vue=cartes`) — cf. `decisions/liste-des-biens.md` et `maquette/decisions/bo-biens.md`. La feature
+  `sale-locations` (locations et ventes : table `sale_locations`, marge et taxes figées en JSON, total recalculé par le serveur, routes
+  `/api/v1/sale-location(s)`) est en place côté serveur, et la page `/sales-locations` affiche le tableau (recherche, filtres, suppression), avec la fenêtre d'**ajout en 3 étapes** (client / bien / taxes, transaction, récapitulatif au prix détaillé) et celle de **modification** (statut, clés, facture) — cf.
+  `decisions/sale-locations.md`, `decisions/liste-des-locations-ventes.md`, `decisions/formulaire-locations-ventes.md` et la maquette de la fenêtre d'ajout (`maquette/decisions/bo-locations-ventes.md`). Le service
   S3 (`features/storage` : `put`, `putMany`, `remove`, `removeMany`, `exists`, `existsMany`, `presign`, `clear`, `delete` du bucket, testé sur MinIO) est en
-  place, sans route — cf. `decisions/stockage-s3.md`. La feature `medias` (`create`, `getById`,
-  `getByKey`, `delete`, `deleteMany`, `deleteByKey`, `deleteManyByKeys`, `deleteWithFileByKey`,
-  `deleteManyWithFilesByKeys`) est en place, sans route ; la route d'envoi l'appelle (`create` après `putMany`,
+  place, sans route propre — cf. `decisions/stockage-s3.md`. La feature `medias` (`create`, `getById`,
+  `getByKey`, `getFileByKey`, `delete`, `deleteMany`, `deleteByKey`, `deleteManyByKeys`, `deleteWithFileByKey`,
+  `deleteManyWithFilesByKeys`) est en place ; `GET /api/v1/media?key=…` rend le contenu d'un fichier **en flux et par morceaux** (`Range` → 206, vidéos comprises, `StorageServices.read`) ; **publique pour les photos des biens en ligne** (le catalogue), session exigée pour tout autre fichier ; la route d'envoi l'appelle (`create` après `putMany`,
   pour les seuls fichiers écrits) — cf. `decisions/medias.md`. La route
   `POST /api/v1/upload/pictures?prefix=photos` (multipart, un ou plusieurs fichiers ; `prefix` = une valeur de
   `S3_STORAGE_PREFIXES`, `core/storage.ts`) envoie les photos directement sur S3 par `putMany` et rend
@@ -313,5 +323,5 @@ via URL signée ou publique selon que le bien est publié.
 - Pas encore implémentés : journal d'audit, règle « dernier Admin » (à poser avec les
   actions supprimer / changer de rôle), création / blocage / reset de compte côté service.
 - Points ouverts : comptes en attente de validation (`account:validate` ?), actions de
-  Comptabilité / Fournitures / Fourrière. (Ordre Nom/Prénom : tranché le 22/10/2026, voir
+  Charges / Fournitures / Fourrière. (Ordre Nom/Prénom : tranché le 22/10/2026, voir
   `convention-code.md` règle 20.)

@@ -42,7 +42,9 @@ const write = vi.mocked(TransactionTypesWriteRepositoriesImpl)
 const row: TransactionTypesSqlInfer = {
   id: "type-id",
   name: "Location LS",
-  value: -0.8,
+  value: 20,
+  operator: "decrease",
+  commercialMode: "rental",
   createdAt: new Date("2026-10-01T10:00:00Z"),
   updatedAt: new Date("2026-10-02T09:00:00Z"),
   deletedAt: null,
@@ -51,7 +53,9 @@ const row: TransactionTypesSqlInfer = {
 const transactionType = {
   id: "type-id",
   name: "Location LS",
-  value: -0.8,
+  value: 20,
+  operator: "decrease",
+  commercialMode: "rental",
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,
 }
@@ -76,7 +80,13 @@ describe.each([
   [
     "create",
     "transaction-type:create",
-    () => TransactionTypesServicesImpl.create({ name: "Ventes LS", value: 1 }),
+    () =>
+      TransactionTypesServicesImpl.create({
+        name: "Ventes LS",
+        value: 1,
+        operator: "increase",
+        commercialMode: "rental",
+      }),
   ],
   [
     "update",
@@ -178,6 +188,21 @@ describe("collections", () => {
     expect(page).toMatchObject({ total: 41, page: 2, pageCount: 3 })
   })
 
+  test("transmet le filtre par sens au repository", async () => {
+    read.findPage.mockResolvedValue({ rows: [], total: 0, totalPage: 0 })
+    await TransactionTypesServicesImpl.collections({ operator: "decrease" })
+    expect(read.findPage).toHaveBeenCalledWith(
+      expect.objectContaining({ operator: "decrease" })
+    )
+  })
+
+  test("ValidationError sur un sens inconnu : aucune lecture", async () => {
+    await expect(
+      TransactionTypesServicesImpl.collections({ operator: "plus" } as never)
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(read.findPage).not.toHaveBeenCalled()
+  })
+
   test("ValidationError sur une colonne de tri inconnue : aucune lecture", async () => {
     await expect(
       TransactionTypesServicesImpl.collections({
@@ -189,17 +214,21 @@ describe("collections", () => {
 })
 
 describe("create", () => {
-  test("crée le type avec sa valeur décimale négative et le renvoie", async () => {
+  test("crée le type avec son pourcentage entier et son opérateur, et le renvoie", async () => {
     read.findByName.mockResolvedValue(null)
     write.create.mockResolvedValue(row)
     const created = await TransactionTypesServicesImpl.create({
       name: " Location LS ",
-      value: -0.8,
+      value: 20,
+      operator: "decrease",
+      commercialMode: "rental",
     })
     expect(read.findByName).toHaveBeenCalledWith("Location LS")
     expect(write.create).toHaveBeenCalledWith({
       name: "Location LS",
-      value: -0.8,
+      value: 20,
+      operator: "decrease",
+      commercialMode: "rental",
     })
     expect(created).toEqual(transactionType)
   })
@@ -207,17 +236,45 @@ describe("create", () => {
   test("Conflict si un autre type porte déjà ce nom : aucune écriture", async () => {
     read.findByName.mockResolvedValue(row)
     await expect(
-      TransactionTypesServicesImpl.create({ name: "location ls", value: 1 })
+      TransactionTypesServicesImpl.create({
+        name: "location ls",
+        value: 1,
+        operator: "increase",
+        commercialMode: "rental",
+      })
     ).rejects.toBeInstanceOf(Conflict)
     expect(write.create).not.toHaveBeenCalled()
   })
 
-  test("ValidationError (nom vide, valeur absente) : ni lecture ni écriture", async () => {
+  test("ValidationError (nom vide, valeur ou opérateur absents, pourcentage décimal) : ni lecture ni écriture", async () => {
     await expect(
-      TransactionTypesServicesImpl.create({ name: "", value: 1 })
+      TransactionTypesServicesImpl.create({
+        name: "",
+        value: 1,
+        operator: "increase",
+        commercialMode: "rental",
+      })
     ).rejects.toBeInstanceOf(ValidationError)
     await expect(
-      TransactionTypesServicesImpl.create({ name: "Ventes LS" } as never)
+      TransactionTypesServicesImpl.create({
+        name: "Ventes LS",
+        operator: "increase",
+        commercialMode: "rental",
+      } as never)
+    ).rejects.toBeInstanceOf(ValidationError)
+    await expect(
+      TransactionTypesServicesImpl.create({
+        name: "Ventes LS",
+        value: 20,
+      } as never)
+    ).rejects.toBeInstanceOf(ValidationError)
+    await expect(
+      TransactionTypesServicesImpl.create({
+        name: "Ventes LS",
+        value: 0.8,
+        operator: "decrease",
+        commercialMode: "rental",
+      })
     ).rejects.toBeInstanceOf(ValidationError)
     expect(read.findByName).not.toHaveBeenCalled()
     expect(write.create).not.toHaveBeenCalled()
@@ -226,12 +283,36 @@ describe("create", () => {
 
 describe("update", () => {
   test("ne transmet que les champs envoyés ; la valeur seule ne cherche pas de doublon", async () => {
-    write.update.mockResolvedValue({ ...row, value: 0.5 })
+    write.update.mockResolvedValue({ ...row, value: 5 })
     const updated = await TransactionTypesServicesImpl.update("type-id", {
-      value: 0.5,
+      value: 5,
     })
-    expect(write.update).toHaveBeenCalledWith("type-id", { value: 0.5 })
-    expect(updated.value).toBe(0.5)
+    expect(write.update).toHaveBeenCalledWith("type-id", { value: 5 })
+    expect(updated.value).toBe(5)
+    expect(read.findByName).not.toHaveBeenCalled()
+  })
+
+  test("le mode de commercialisation seul se modifie, sans chercher de doublon", async () => {
+    write.update.mockResolvedValue({ ...row, commercialMode: "sale" })
+    const updated = await TransactionTypesServicesImpl.update("type-id", {
+      commercialMode: "sale",
+    })
+    expect(write.update).toHaveBeenCalledWith("type-id", {
+      commercialMode: "sale",
+    })
+    expect(updated.commercialMode).toBe("sale")
+    expect(read.findByName).not.toHaveBeenCalled()
+  })
+
+  test("l'opérateur seul se modifie, sans chercher de doublon", async () => {
+    write.update.mockResolvedValue({ ...row, operator: "increase" })
+    const updated = await TransactionTypesServicesImpl.update("type-id", {
+      operator: "increase",
+    })
+    expect(write.update).toHaveBeenCalledWith("type-id", {
+      operator: "increase",
+    })
+    expect(updated.operator).toBe("increase")
     expect(read.findByName).not.toHaveBeenCalled()
   })
 
@@ -357,6 +438,8 @@ describe("seedDefaults", () => {
         id: `type-${index}`,
         name: item.name,
         value: item.value,
+        operator: item.operator ?? "decrease",
+        commercialMode: item.commercialMode ?? "rental",
         createdAt: item.createdAt as Date,
       }))
     )
@@ -376,18 +459,25 @@ describe("seedDefaults", () => {
     expect(created).toHaveLength(6)
   })
 
-  test("Blaine County vaut 0.8 ; les autres valeurs ne sont pas encore connues : zéro, en attendant", async () => {
+  test("Blaine County : une réduction de 20 % ; les autres types sont des augmentations dont le pourcentage n'est pas encore connu : zéro, en attendant ; « Location » loue, « Ventes » vend", async () => {
     read.hasAny.mockResolvedValue(false)
     write.createMany.mockResolvedValue([])
     await TransactionTypesServicesImpl.seedDefaults()
     const [data] = write.createMany.mock.calls[0]
-    expect(data.map(({ name, value }) => [name, value])).toEqual([
-      ["Location LS", 0],
-      ["Ventes LS", 0],
-      ["Location Las Venturas", 0],
-      ["Ventes Las Venturas", 0],
-      ["Location Blaine County", 0.8],
-      ["Ventes Blaine County", 0.8],
+    expect(
+      data.map(({ name, value, operator, commercialMode }) => [
+        name,
+        value,
+        operator,
+        commercialMode,
+      ])
+    ).toEqual([
+      ["Location LS", 0, "increase", "rental"],
+      ["Ventes LS", 0, "increase", "sale"],
+      ["Location Las Venturas", 0, "increase", "rental"],
+      ["Ventes Las Venturas", 0, "increase", "sale"],
+      ["Location Blaine County", 20, "decrease", "rental"],
+      ["Ventes Blaine County", 20, "decrease", "sale"],
     ])
   })
 

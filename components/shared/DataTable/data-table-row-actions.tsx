@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { LIST } from "@/constants/list"
+import { cn } from "@/lib/utils"
 
 import type { DataTableFeatures } from "./data-table-features"
 
@@ -54,9 +55,12 @@ export function DataTableAction({
 export function DataTableRowActions({
   label,
   actions,
+  triggerClassName,
 }: {
   label: string
   actions: React.ReactNode[]
+  // Pour poser le menu hors d'un tableau (le « ⋮ » rond d'une carte) : classes ajoutées au bouton.
+  triggerClassName?: string
 }) {
   const items = Children.toArray(actions)
   if (items.length === 0) return null
@@ -70,7 +74,10 @@ export function DataTableRowActions({
             variant="ghost"
             size="icon"
             aria-label={label}
-            className="size-7 rounded-md text-lux-muted hover:bg-lux-cream/8 hover:text-lux-cream data-popup-open:bg-lux-cream/8 data-popup-open:text-lux-cream dark:hover:bg-lux-cream/8"
+            className={cn(
+              "size-7 rounded-md text-lux-muted hover:bg-lux-cream/8 hover:text-lux-cream data-popup-open:bg-lux-cream/8 data-popup-open:text-lux-cream dark:hover:bg-lux-cream/8",
+              triggerClassName
+            )}
           />
         }
       >

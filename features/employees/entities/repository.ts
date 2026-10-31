@@ -3,6 +3,7 @@ import type {
   EmployeeSuspensionsSqlInsert,
   EmployeesSqlInfer,
   EmployeesSqlInsert,
+  RolesSqlInfer,
 } from "@/db/schemas"
 
 import type { ListEmployeesQuery, ListTeamQuery } from "../dto/schema"
@@ -48,9 +49,12 @@ export interface IEmployeesReadRepository {
   // La fiche avec son compte et le grade de celui-ci, null si elle n'existe pas (ou plus).
   findById(id: string): Promise<EmployeeRow | null>
   // Une page filtrée et triée, le nombre total de lignes qui correspondent aux filtres, et le
-  // nombre de pages qu'elles font (`totalPage`, 0 sans résultat).
+  // nombre de pages qu'elles font (`totalPage`, 0 sans résultat). `excludeRoleKinds` : les fiches dont
+  // le compte a un rôle de ces types n'en font pas partie (page et total) ; une fiche sans compte ou
+  // sans rôle reste.
   findPage(
-    query: ListEmployeesQuery
+    query: ListEmployeesQuery,
+    options?: { excludeRoleKinds?: RolesSqlInfer["kind"][] }
   ): Promise<{ rows: EmployeeRow[]; total: number; totalPage: number }>
   // Le trombinoscope : une page de fiches, triée par rang du grade (une fiche sans grade en
   // dernier), puis par nom, prénom et id ; la recherche porte sur le prénom, le nom et le
@@ -61,6 +65,11 @@ export interface IEmployeesReadRepository {
   // Les secteurs de plusieurs fiches en une requête, par id de fiche. Une fiche sans secteur
   // n'y figure pas.
   findSectorsByEmployeeIds(ids: string[]): Promise<Record<string, string[]>>
+  // Les comptes qui ont au moins une session ouverte, avec le rang de leur rôle (null sans rôle) : ceux
+  // que « Tout déconnecter » peut viser.
+  findSignedInAccounts(): Promise<
+    { userId: string; role: Pick<RolesSqlInfer, "level" | "kind"> | null }[]
+  >
   // Combien de comptes portent ce rôle (règle « dernier Admin »).
   countAccountsByRoleId(roleId: string): Promise<number>
   existsAccountByEmail(email: string): Promise<boolean>

@@ -4,6 +4,8 @@ import {
   listPropertiesSchema,
   propertyDataSchema,
   propertyIdSchema,
+  setAvailableManyPropertiesSchema,
+  setOnlineManyPropertiesSchema,
   updatePropertySchema,
 } from "./schema"
 
@@ -16,4 +18,8 @@ export const propertiesValidator = {
   validateList: (data: unknown) => listPropertiesSchema.safeParse(data),
   validateDeleteMany: (data: unknown) =>
     deleteManyPropertiesSchema.safeParse(data),
+  validateSetAvailableMany: (data: unknown) =>
+    setAvailableManyPropertiesSchema.safeParse(data),
+  validateSetOnlineMany: (data: unknown) =>
+    setOnlineManyPropertiesSchema.safeParse(data),
 }

@@ -5,7 +5,7 @@ import type { SuspendEmployeeDto } from "@/features/employees/dto/schema"
 import { EmployeesServicesImpl } from "@/features/employees/services"
 
 // POST /api/v1/employee/[id]/suspend  { reason, startedAt?, endedAt }
-// Suspend l'employé (`account:block`) : son compte est bloqué dès l'appel et ses sessions sont
+// Suspend l'employé (`account:suspend`) : son compte est bloqué dès l'appel et ses sessions sont
 // fermées. `startedAt` : aujourd'hui (absent) ou un jour passé, jamais le futur ; `endedAt` : une date
 // future, ou `null` pour une durée indéterminée, jamais omis. Réponse 200 : l'employé. 409 pour sa
 // propre fiche, une fiche sans compte ou un employé déjà suspendu ; 403 pour un rang supérieur.

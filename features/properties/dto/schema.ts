@@ -348,6 +348,33 @@ export type Property = z.infer<typeof PropertySchema>
 // de la suppression multiple.
 export const PropertyCollectionSchema = paginatedSchema(PropertySchema)
 
+// Un bien de la liste de choix du formulaire d'une location / vente (`GET /property-options`) : juste de quoi le
+// choisir et calculer le prix de départ. `coverUrl` : l'adresse (`/api/v1/media?key=`) de la couverture, `null` sans photo.
+// `isAvailable` : un bien indisponible est listé (il est en ligne) mais ne peut pas être loué ni vendu.
+export const PropertyOptionSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  commercialMode: z.enum(PROPERTY_COMMERCIAL_MODES),
+  rentalPrice: storedPriceField,
+  salePrice: storedPriceField,
+  isAvailable: z.boolean(),
+  coverUrl: z.string().nullable(),
+})
+
+export type PropertyOption = z.infer<typeof PropertyOptionSchema>
+
+// Les biens d'un type de propriété (« Appartement », « Garage »…). Un bien a toujours un type : il n'y a pas de
+// groupe « sans type ».
+export const PropertyOptionGroupSchema = z.object({
+  type: z.object({ id: z.string(), name: z.string() }),
+  properties: z.array(PropertyOptionSchema),
+})
+
+export type PropertyOptionGroup = z.infer<typeof PropertyOptionGroupSchema>
+
+// Réponse de `GET /property-options` que le front valide : une liste de groupes, pas une page.
+export const PropertyOptionGroupsSchema = z.array(PropertyOptionGroupSchema)
+
 // Action sur plusieurs biens (suppression), bien par bien : les ids traités, et pour chaque échec son
 // id et sa raison (un message écrit pour l'utilisateur).
 export const ManyPropertiesResultSchema = z.object({
@@ -396,17 +423,37 @@ export const listPropertiesSchema = paginationSchema.extend({
 export type ListPropertiesDto = z.input<typeof listPropertiesSchema>
 export type ListPropertiesQuery = z.infer<typeof listPropertiesSchema>
 
-// La sélection d'une suppression multiple : 1 à `DELETE_MANY_PROPERTIES_MAX` identifiants.
-export const deleteManyPropertiesSchema = z.object({
-  ids: z
-    .array(propertyIdSchema)
-    .min(1, "Sélectionnez au moins un bien.")
-    .max(
-      DELETE_MANY_PROPERTIES_MAX,
-      `Pas plus de ${DELETE_MANY_PROPERTIES_MAX} biens à la fois.`
-    )
-    // Un identifiant coché deux fois ne compte qu'une fois.
-    .transform((ids) => [...new Set(ids)]),
-})
+// La sélection d'une action multiple : 1 à `DELETE_MANY_PROPERTIES_MAX` identifiants.
+const manyIdsSchema = z
+  .array(propertyIdSchema)
+  .min(1, "Sélectionnez au moins un bien.")
+  .max(
+    DELETE_MANY_PROPERTIES_MAX,
+    `Pas plus de ${DELETE_MANY_PROPERTIES_MAX} biens à la fois.`
+  )
+  // Un identifiant coché deux fois ne compte qu'une fois.
+  .transform((ids) => [...new Set(ids)])
+
+export const deleteManyPropertiesSchema = z.object({ ids: manyIdsSchema })
 
 export type DeleteManyPropertiesDto = z.input<typeof deleteManyPropertiesSchema>
+
+// Rendre plusieurs biens disponibles (`isAvailable: true`) ou indisponibles (`false`).
+export const setAvailableManyPropertiesSchema = z.object({
+  ids: manyIdsSchema,
+  isAvailable: z.boolean("Indiquez si les biens sont disponibles."),
+})
+
+export type SetAvailableManyPropertiesDto = z.input<
+  typeof setAvailableManyPropertiesSchema
+>
+
+// Mettre plusieurs biens en ligne, visibles dans le catalogue (`isOnline: true`), ou les retirer (`false`).
+export const setOnlineManyPropertiesSchema = z.object({
+  ids: manyIdsSchema,
+  isOnline: z.boolean("Indiquez si les biens sont en ligne."),
+})
+
+export type SetOnlineManyPropertiesDto = z.input<
+  typeof setOnlineManyPropertiesSchema
+>

@@ -1,3 +1,5 @@
+import type { Employee } from "@/features/employees/dto/schema"
+
 // Ce que l'utilisateur connecté peut faire sur les employés, calculé côté serveur
 // (`services/employees.abilities.ts`) : la page masque les boutons refusés, l'API refuse vraiment.
 export type EmployeeAbilities = {
@@ -7,8 +9,20 @@ export type EmployeeAbilities = {
   canUpdate: boolean
   // Changer le grade d'un employé, donc le rôle de son compte : `account:assign-role`.
   canChangeRole: boolean
-  // Suspendre un compte : `account:block`.
+  // Suspendre un compte : `account:suspend`.
   canSuspend: boolean
+  // Lever la suspension d'un compte : `account:unsuspend`.
+  canLift: boolean
   // Supprimer un employé et son compte : `employee:delete` et `account:delete`.
   canDelete: boolean
+}
+
+// Ce que les fenêtres du compte d'un employé (« Suspendre », « Lever la suspension », « Attribuer un
+// grade », « Supprimer ») lisent de lui : son id, son nom et le rôle de son compte. Un `Employee` convient tel quel ;
+// la page Comptes ouvre les mêmes fenêtres avec ses propres lignes (`toEmployeeTarget`).
+export type EmployeeAccountTarget = Pick<
+  Employee,
+  "id" | "firstName" | "lastName"
+> & {
+  account: Pick<NonNullable<Employee["account"]>, "role"> | null
 }

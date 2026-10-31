@@ -2,10 +2,10 @@
 
 import { useCallback } from "react"
 
-import type { Employee } from "@/features/employees/dto/schema"
 import { useModalController } from "@/hooks/use-modal-controller"
 
 import { SuspendEmployeesModal } from "../components/modal/suspend-employees-modal"
+import type { EmployeeAccountTarget } from "../types/employee"
 
 // Ouvre la fenêtre « Suspendre » : **une seule fenêtre**, partagée par l'action de ligne (un
 // employé) et l'action groupée de la barre de sélection (plusieurs). `onSuspended` s'exécute une
@@ -15,7 +15,7 @@ export function useSuspendEmployeesModal() {
   const { open } = useModalController()
 
   return useCallback(
-    (employees: Employee[], onSuspended?: () => void) =>
+    (employees: EmployeeAccountTarget[], onSuspended?: () => void) =>
       open({
         components: (
           <SuspendEmployeesModal

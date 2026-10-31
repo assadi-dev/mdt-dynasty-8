@@ -5,7 +5,6 @@ import {
   desc,
   eq,
   ilike,
-  isNull,
   or,
   type AnyColumn,
   type SQL,
@@ -13,19 +12,18 @@ import {
 
 import { toPageCount } from "@/core/params"
 import { db } from "@/db"
-import { clients } from "@/db/schemas"
+import { clientsWithCounts } from "@/db/schemas"
 
 import type { ListClientsQuery } from "../dto/schema"
 import type { IClientsReadRepository } from "../entities/repository"
 
-// Les clients supprimés (suppression douce) ne sont jamais renvoyés.
-const notDeleted = isNull(clients.deletedAt)
-
+// Les lectures passent par la vue `clients_with_counts` (le client et ses compteurs de contrats et de
+// documents), qui n'a pas les clients supprimés en douce : plus de filtre `deletedAt` ici.
 const SORT_COLUMNS = {
-  lastName: clients.lastName,
-  firstName: clients.firstName,
-  createdAt: clients.createdAt,
-  updatedAt: clients.updatedAt,
+  lastName: clientsWithCounts.lastName,
+  firstName: clientsWithCounts.firstName,
+  createdAt: clientsWithCounts.createdAt,
+  updatedAt: clientsWithCounts.updatedAt,
 } satisfies Record<ListClientsQuery["orderBy"], AnyColumn>
 
 // Les jokers LIKE saisis par l'utilisateur (« 100% », « a_b ») se cherchent littéralement.
@@ -42,9 +40,9 @@ function searchFilter(search: string): SQL | undefined {
     ...terms.map((term) => {
       const pattern = `%${escapeLike(term)}%`
       return or(
-        ilike(clients.firstName, pattern),
-        ilike(clients.lastName, pattern),
-        ilike(clients.phone, pattern)
+        ilike(clientsWithCounts.firstName, pattern),
+        ilike(clientsWithCounts.lastName, pattern),
+        ilike(clientsWithCounts.phone, pattern)
       )
     })
   )
@@ -54,30 +52,34 @@ export const ClientsReadRepositoriesImpl: IClientsReadRepository = {
   async findById(id) {
     const [row] = await db
       .select()
-      .from(clients)
-      .where(and(eq(clients.id, id), notDeleted))
+      .from(clientsWithCounts)
+      .where(eq(clientsWithCounts.id, id))
       .limit(1)
     return row ?? null
   },
 
   async findPage(query) {
     const where = and(
-      notDeleted,
       searchFilter(query.search),
-      query.gender ? eq(clients.gender, query.gender) : undefined,
-      query.isDead === undefined ? undefined : eq(clients.isDead, query.isDead)
+      query.gender ? eq(clientsWithCounts.gender, query.gender) : undefined,
+      query.isDead === undefined
+        ? undefined
+        : eq(clientsWithCounts.isDead, query.isDead)
     )
     const direction = query.orderDirection === "asc" ? asc : desc
     const [rows, [{ total }]] = await Promise.all([
       db
         .select()
-        .from(clients)
+        .from(clientsWithCounts)
         .where(where)
         // `id` départage les ex æquo : sans lui, une ligne peut passer d'une page à l'autre.
-        .orderBy(direction(SORT_COLUMNS[query.orderBy]), asc(clients.id))
+        .orderBy(
+          direction(SORT_COLUMNS[query.orderBy]),
+          asc(clientsWithCounts.id)
+        )
         .limit(query.pageSize)
         .offset((query.page - 1) * query.pageSize),
-      db.select({ total: count() }).from(clients).where(where),
+      db.select({ total: count() }).from(clientsWithCounts).where(where),
     ])
     return { rows, total, totalPage: toPageCount(total, query.pageSize) }
   },

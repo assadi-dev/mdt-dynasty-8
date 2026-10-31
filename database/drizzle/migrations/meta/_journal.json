@@ -106,6 +106,48 @@
       "when": 1792696166960,
       "tag": "0014_user_drop_ban_columns",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1792725888709,
+      "tag": "0015_bookmarks",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1792801769233,
+      "tag": "0016_loving_raider",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1792848175601,
+      "tag": "0017_taxes",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1793046711667,
+      "tag": "0018_transaction_commercial_mode",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1793053450834,
+      "tag": "0019_sale_locations",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1793144069742,
+      "tag": "0020_clients_with_counts",
+      "breakpoints": true
     }
   ]
 }

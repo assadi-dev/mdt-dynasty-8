@@ -1,4 +1,5 @@
 import {
+  Bookmark,
   Briefcase,
   Building2,
   CalendarDays,
@@ -39,21 +40,33 @@ export const NAV_SECTIONS: NavSection[] = [
       href: APP_PAGES.dashboard.path,
     },
     {
+      label: APP_PAGES.links.label,
+      icon: APP_PAGES.links.icon ?? Bookmark,
+      href: APP_PAGES.links.path,
+      permission: "link:read",
+    },
+    {
       label: DASHBOARD_SECTIONS.agenceImmobiliere,
       icon: Building2,
       children: [
         {
           label: APP_PAGES.saleLocations.label,
           href: APP_PAGES.saleLocations.path,
+          permission: "sale-location:read",
         },
-        { label: APP_PAGES.clients.label, href: APP_PAGES.clients.path },
+        {
+          label: APP_PAGES.availableProperties.label,
+          href: APP_PAGES.availableProperties.path,
+          permission: "available-properties:read",
+        },
+        {
+          label: APP_PAGES.clients.label,
+          href: APP_PAGES.clients.path,
+          permission: "client:read",
+        },
       ],
     },
-    {
-      label: APP_PAGES.availability.label,
-      icon: APP_PAGES.availability.icon ?? CalendarDays,
-      href: APP_PAGES.availability.path,
-    },
+
     {
       label: APP_PAGES.trombinoscope.label,
       icon: APP_PAGES.trombinoscope.icon ?? Users,
@@ -81,8 +94,8 @@ export const NAV_SECTIONS: NavSection[] = [
           permission: "employee:read",
         },
         {
-          label: APP_PAGES.accounting.label,
-          href: APP_PAGES.accounting.path,
+          label: APP_PAGES.charges.label,
+          href: APP_PAGES.charges.path,
         },
       ],
     },
@@ -100,7 +113,11 @@ export const NAV_SECTIONS: NavSection[] = [
           href: APP_PAGES.roles.path,
           permission: "role:read",
         },
-        { label: APP_PAGES.audit.label, href: APP_PAGES.audit.path },
+        {
+          label: APP_PAGES.audit.label,
+          href: APP_PAGES.audit.path,
+          permission: "audit-log:read",
+        },
       ],
     },
   ],

@@ -66,7 +66,8 @@ export function EmployeesPageClient({
     [abilities, rowActions, panel.enabled, panel.open]
   )
 
-  const canSelect = abilities.canSuspend || abilities.canDelete
+  const canSelect =
+    abilities.canSuspend || abilities.canLift || abilities.canDelete
   // La barre ne propose « Suspendre » que s'il y a un compte actif parmi les cochés, et « Lever la
   // suspension » que s'il y a un compte suspendu : une sélection mêlée les propose toutes deux, chacune
   // ne recevant que les employés qu'elle concerne.
@@ -164,7 +165,7 @@ export function EmployeesPageClient({
               onRequest={actions.suspend}
             />
           ) : null}
-          {abilities.canSuspend && liftable.length > 0 ? (
+          {abilities.canLift && liftable.length > 0 ? (
             <LiftEmployeesAction
               employees={liftable}
               onRequest={actions.lift}

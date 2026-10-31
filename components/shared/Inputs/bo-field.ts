@@ -39,6 +39,21 @@ export const BO_COMBOBOX = {
   contentClassName: "theme-lux ring-lux-cream/12",
 }
 
+// `MultiComboboxField` : le champ à choix multiples (taxes). Le cadre est celui qui porte les jetons et le champ
+// de saisie ; un jeton est une pastille or. Le texte saisi se règle par `*:data-[slot=combobox-chip-input]:`.
+export const BO_MULTI_COMBOBOX = {
+  labelClassName: BO_FIELD.labelClassName,
+  requiredClassName: BO_FIELD.requiredClassName,
+  hintClassName: BO_FIELD.hintClassName,
+  errorClassName: BO_FIELD.errorClassName,
+  chipsClassName:
+    "min-h-10 w-full gap-1.5 rounded-[10px] border-lux-cream/12 bg-lux-ink px-2 py-1 focus-within:border-lux-gold/50 focus-within:shadow-lux-focus focus-within:ring-0 has-aria-invalid:border-lux-alert-soft has-aria-invalid:ring-0 dark:bg-lux-ink *:data-[slot=combobox-chip-input]:text-[13px] *:data-[slot=combobox-chip-input]:font-medium *:data-[slot=combobox-chip-input]:text-lux-cream *:data-[slot=combobox-chip-input]:placeholder:font-normal *:data-[slot=combobox-chip-input]:placeholder:text-lux-text-dim",
+  chipClassName:
+    "h-6 rounded-md bg-lux-gold/16 px-2 text-[12px] font-semibold text-lux-gold [&_[data-slot=combobox-chip-remove]]:text-lux-gold [&_[data-slot=combobox-chip-remove]]:hover:bg-lux-gold/20",
+  overflowClassName: "text-[12px] font-semibold text-lux-gold",
+  contentClassName: "theme-lux ring-lux-cream/12",
+}
+
 // Le cadre d'un champ numérique, sans sa hauteur (40 px pour une coordonnée, 44 px pour un prix).
 const NUMBER_FRAME =
   "gap-2.5 rounded-[10px] border-lux-cream/12 bg-lux-ink pr-1 pl-3.5 focus-within:border-lux-gold/50 focus-within:shadow-lux-focus focus-within:ring-0 data-[invalid]:border-lux-alert-soft data-[invalid]:ring-0"

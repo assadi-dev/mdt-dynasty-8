@@ -10,15 +10,12 @@ export const PROPERTY_PHOTO_MAX_SIZE = 500 * 1024
 // Une photo retirée se restaure pendant ce nombre de jours. Au-delà elle reste retirée (aucune purge
 // pour l'instant : elle viendra avec la feature `storage`).
 export const PROPERTY_PHOTO_RETENTION_DAYS = 30
-// Combien de temps vaut l'adresse signée d'une photo rendue avec le bien (secondes) : assez pour qu'un
-// éditeur ouvert un moment recharge ses images, bien en deçà de la limite de la signature (7 jours).
-export const PROPERTY_PHOTO_URL_EXPIRES = 60 * 60
 
 // Une photo d'un bien, telle qu'elle circule dans l'app. Son `id` est celui du **média** (table
 // `medias`) : un média ne figure qu'une fois parmi les photos actives d'un bien. `position` : le rang
 // d'affichage, 1 = en premier — et la **première photo est la couverture du bien** (pas de champ à
-// part). `url` : l'adresse signée, que fournira la feature `storage` (elle n'existe pas encore) ;
-// absente, l'UI n'a que le nom.
+// part). `url` : l'adresse de l'image, `/api/v1/media?key=…` (`toMediaUrl`, `lib/media-url.ts`) ; absente,
+// l'UI n'a que le nom.
 export const PropertyPhotoSchema = z.object({
   id: z.string(),
   name: z.string(),

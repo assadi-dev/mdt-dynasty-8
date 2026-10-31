@@ -5,6 +5,7 @@ import {
   desc,
   eq,
   ilike,
+  inArray,
   isNull,
   or,
   type AnyColumn,
@@ -13,7 +14,7 @@ import {
 
 import { toPageCount } from "@/core/params"
 import { db } from "@/db"
-import { properties } from "@/db/schemas"
+import { properties, propertyTypes } from "@/db/schemas"
 
 import type { ListPropertiesQuery } from "../dto/schema"
 import type { IPropertiesReadRepository } from "../entities/repository"
@@ -59,6 +60,43 @@ export const PropertiesReadRepositoriesImpl: IPropertiesReadRepository = {
       .where(and(eq(properties.id, id), notDeleted))
       .limit(1)
     return row ?? null
+  },
+
+  async findByIds(ids) {
+    if (ids.length === 0) return []
+    return db
+      .select()
+      .from(properties)
+      .where(and(inArray(properties.id, ids), notDeleted))
+  },
+
+  async findOnlineOptions() {
+    return (
+      db
+        .select({
+          id: properties.id,
+          name: properties.name,
+          typeId: properties.typeId,
+          commercialMode: properties.commercialMode,
+          rentalPrice: properties.rentalPrice,
+          salePrice: properties.salePrice,
+          isAvailable: properties.isAvailable,
+          typeName: propertyTypes.name,
+        })
+        .from(properties)
+        // Un bien a toujours un type, et les biens d'un type supprimé en douce restent lisibles : pas de filtre sur
+        // `deletedAt` du type.
+        .innerJoin(propertyTypes, eq(propertyTypes.id, properties.typeId))
+        .where(and(notDeleted, eq(properties.isOnline, true)))
+        // Les types dans leur ordre d'affichage (`position`, que deux types peuvent partager le temps d'un
+        // réordonnancement : `id` en départage) ; puis les biens de chacun dans l'ordre de leur création.
+        .orderBy(
+          asc(propertyTypes.position),
+          asc(propertyTypes.id),
+          asc(properties.createdAt),
+          asc(properties.id)
+        )
+    )
   },
 
   async findPage(query) {

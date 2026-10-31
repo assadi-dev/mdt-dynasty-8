@@ -5,7 +5,11 @@ import type {
   DeleteManyPropertiesDto,
   DeleteManyPropertiesResult,
   ListPropertiesDto,
+  ManyPropertiesResult,
   Property,
+  PropertyOptionGroup,
+  SetAvailableManyPropertiesDto,
+  SetOnlineManyPropertiesDto,
   UpdatePropertyDto,
 } from "../dto/schema"
 
@@ -18,12 +22,23 @@ export type PropertiesServices = {
   getById(id: string): Promise<Property>
   // `property:read`. Page filtrée et triée ; sans argument : première page, défauts.
   collections(query?: ListPropertiesDto): Promise<Paginated<Property>>
+  // `available-properties:read`. Comme `collections`, sous une autre permission, et sans filtre `isOnline`
+  // (ignoré) : la liste de la page « Biens disponibles », qui rend tous les biens, disponibles ou non,
+  // en ligne ou non.
+  availableCollections(query?: ListPropertiesDto): Promise<Paginated<Property>>
+  // `property:read`. La liste de choix du formulaire d'une location / vente : les biens **en ligne** (disponibles ou
+  // non : `isAvailable` le dit), groupés par type de propriété dans l'ordre d'affichage des types
+  // (`position`), chaque groupe dans l'ordre de création des biens. Sans pagination, avec de quoi
+  // choisir et chiffrer (mode, loyer, prix de vente) et l'adresse signée de la couverture.
+  options(): Promise<PropertyOptionGroup[]>
   // `property:create`. Crée le bien et ses photos (les médias existent déjà : l'envoi les a créés).
   // Lève BadRequest (type, catégorie ou média inconnu).
   // Créer avec des photos demande aussi `property:update` (la feature des photos). Si l'ajout des
   // photos échoue, le bien n'est pas gardé.
   create(dto: CreatePropertyDto): Promise<Property>
-  // `property:update`. Modification partielle. Revérifie le bien entier (mode, prix, coffre). `photos`,
+  // `property:update` ; quand seul `isAvailable` change : `property:update-availability`,
+  // `available-properties:update-availability` ou `property:update`.
+  // Modification partielle. Revérifie le bien entier (mode, prix, coffre). `photos`,
   // s'il est envoyé, est la liste entière des photos voulues, dans l'ordre : elles sont posées avant le
   // reste (voir `PropertyPhotosServices.replace`) ; absent, les photos ne bougent pas. Lève NotFound ;
   // BadRequest (type ou catégorie inconnus, média inconnu) ; Conflict si l'on met en ligne un bien sans
@@ -35,4 +50,15 @@ export type PropertiesServices = {
   // inconnu ou déjà supprimé est en `fail` avec sa raison, sans faire échouer les autres. Ne lève que
   // pour une entrée invalide ou un accès refusé.
   deleteMany(dto: DeleteManyPropertiesDto): Promise<DeleteManyPropertiesResult>
+  // `property:update-availability`, `available-properties:update-availability` ou `property:update`. Rend plusieurs biens
+  // disponibles ou indisponibles, résultat bien par bien : un
+  // identifiant inconnu ou supprimé est en `fail` avec sa raison, sans faire échouer les autres. Ne lève que
+  // pour une entrée invalide ou un accès refusé.
+  setAvailableMany(
+    dto: SetAvailableManyPropertiesDto
+  ): Promise<ManyPropertiesResult>
+  // `property:update`. Met plusieurs biens en ligne ou les retire du catalogue, bien par bien. Un bien sans
+  // photo ne peut pas être mis en ligne (même règle que `update`) : il est en `fail`, les autres passent.
+  // Un bien déjà en ligne reste un succès.
+  setOnlineMany(dto: SetOnlineManyPropertiesDto): Promise<ManyPropertiesResult>
 }

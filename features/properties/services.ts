@@ -8,16 +8,21 @@ import { PropertyCategoriesServicesImpl } from "@/features/property-categories/s
 import type { PropertyPhoto } from "@/features/property-photos/dto/schema"
 import { PropertyPhotosServicesImpl } from "@/features/property-photos/services"
 import { PropertyTypesServicesImpl } from "@/features/property-types/services"
-import { ValidationError } from "@/lib/errors"
+import { ForbiddenError, ValidationError } from "@/lib/errors"
 
 import type {
-  DeleteManyPropertiesResult,
+  ListPropertiesQuery,
+  ManyPropertiesResult,
   Property,
   PropertyData,
   PropertyDataDto,
+  PropertyOptionGroup,
 } from "./dto/schema"
 import { propertiesValidator } from "./dto/validator"
-import type { PropertiesSqlData } from "./entities/repository"
+import type {
+  PropertiesSqlData,
+  PropertyOptionRow,
+} from "./entities/repository"
 import type { PropertiesServices } from "./entities/services"
 import { PropertiesReadRepositoriesImpl } from "./repositories/read"
 import { PropertiesWriteRepositoriesImpl } from "./repositories/write"
@@ -105,18 +110,18 @@ function rowFactory(data: PropertyData): PropertiesSqlData {
   }
 }
 
-// Un id absent des biens traités n'existe pas ou est supprimé : c'est le seul échec possible pour
-// l'instant (une règle comme « bien lié à une vente » ajoutera ses raisons ici). Les deux listes
-// gardent l'ordre de la demande.
-function deleteManyResultFactory(
+// Un id absent des biens traités n'existe pas ou est supprimé ; une règle (un bien sans photo ne se met pas
+// en ligne) ajoute sa propre raison dans `reasons`. Les deux listes gardent l'ordre de la demande.
+function manyResultFactory(
   ids: string[],
-  deleted: Set<string>
-): DeleteManyPropertiesResult {
+  processed: Set<string>,
+  reasons: Map<string, string> = new Map()
+): ManyPropertiesResult {
   return {
-    success: ids.filter((id) => deleted.has(id)),
+    success: ids.filter((id) => processed.has(id)),
     fail: ids
-      .filter((id) => !deleted.has(id))
-      .map((id) => ({ id, reason: PROPERTY_NOT_FOUND })),
+      .filter((id) => !processed.has(id))
+      .map((id) => ({ id, reason: reasons.get(id) ?? PROPERTY_NOT_FOUND })),
   }
 }
 
@@ -151,6 +156,77 @@ async function assertReferences(
   }
 }
 
+// Les biens de la liste de choix, groupés par type de propriété. Le repository les rend rangés (types dans leur
+// ordre d'affichage, biens par date de création) : un groupe s'ouvre au premier bien de son type et la liste garde
+// cet ordre.
+function optionGroupsFactory(
+  rows: PropertyOptionRow[],
+  coverUrls: Record<string, string>
+): PropertyOptionGroup[] {
+  const groups = new Map<string, PropertyOptionGroup>()
+  for (const row of rows) {
+    if (!groups.has(row.typeId)) {
+      groups.set(row.typeId, {
+        type: { id: row.typeId, name: row.typeName },
+        properties: [],
+      })
+    }
+    groups.get(row.typeId)!.properties.push({
+      id: row.id,
+      name: row.name,
+      commercialMode: row.commercialMode,
+      rentalPrice: row.rentalPrice,
+      salePrice: row.salePrice,
+      isAvailable: row.isAvailable,
+      coverUrl: coverUrls[row.id] ?? null,
+    })
+  }
+  return [...groups.values()]
+}
+
+// Une page de biens, avec leurs photos (lues pour toute la page en une seule fois).
+async function collectionPage(params: ListPropertiesQuery) {
+  const { rows, total } = await PropertiesReadRepositoriesImpl.findPage(params)
+  const photos = await PropertyPhotosServicesImpl.listMany(
+    rows.map((row) => row.id)
+  )
+  return toPaginated(
+    rows.map((row) => propertyFactory(row, photos[row.id] ?? [])),
+    total,
+    params
+  )
+}
+
+// Poser seulement la disponibilité d'un bien demande l'action `update-availability` de la ressource `property` **ou**
+// de la ressource `available-properties` (la page « Biens disponibles ») ; `property:update`, qui change tout du bien,
+// y suffit aussi. Le refus rendu nomme `property:update-availability`.
+const AVAILABILITY_PERMISSIONS = [
+  "property:update-availability",
+  "available-properties:update-availability",
+  "property:update",
+] as const
+
+async function requireAvailabilityPermission() {
+  let refusal: ForbiddenError | undefined
+  for (const permission of AVAILABILITY_PERMISSIONS) {
+    try {
+      await AccountsServicesImpl.requirePermission(permission)
+      return
+    } catch (error) {
+      if (!(error instanceof ForbiddenError)) throw error
+      refusal ??= error
+    }
+  }
+  throw refusal
+}
+
+// Une modification qui ne touche que `isAvailable` (l'interrupteur « Disponible » de la liste).
+const isAvailabilityOnly = (dto: unknown) =>
+  typeof dto === "object" &&
+  dto !== null &&
+  Object.keys(dto).length === 1 &&
+  "isAvailable" in dto
+
 export const PropertiesServicesImpl: PropertiesServices = {
   async getById(id) {
     await AccountsServicesImpl.requirePermission("property:read")
@@ -162,18 +238,28 @@ export const PropertiesServicesImpl: PropertiesServices = {
 
   async collections(query = {}) {
     await AccountsServicesImpl.requirePermission("property:read")
-    const params = unwrap(propertiesValidator.validateList(query))
-    const { rows, total } =
-      await PropertiesReadRepositoriesImpl.findPage(params)
-    // Les photos de toute la page, en une seule lecture.
-    const photos = await PropertyPhotosServicesImpl.listMany(
+    return collectionPage(unwrap(propertiesValidator.validateList(query)))
+  },
+
+  async options() {
+    await AccountsServicesImpl.requirePermission("property:read")
+    const rows = await PropertiesReadRepositoriesImpl.findOnlineOptions()
+    const coverUrls = await PropertyPhotosServicesImpl.coverUrls(
       rows.map((row) => row.id)
     )
-    return toPaginated(
-      rows.map((row) => propertyFactory(row, photos[row.id] ?? [])),
-      total,
-      params
-    )
+    return optionGroupsFactory(rows, coverUrls)
+  },
+
+  // La liste de la page « Biens disponibles », qui gère la disponibilité des biens : **tous** les biens, quel
+  // que soit leur état de disponibilité ou leur mise en ligne. Une autre permission que la liste complète
+  // (`available-properties:read`). `isAvailable` reste un filtre facultatif (la page propose « Disponible » /
+  // « Indisponible ») ; `isOnline` est ignoré : cette page ne s'en occupe pas.
+  async availableCollections(query = {}) {
+    await AccountsServicesImpl.requirePermission("available-properties:read")
+    return collectionPage({
+      ...unwrap(propertiesValidator.validateList(query)),
+      isOnline: undefined,
+    })
   },
 
   async create(dto) {
@@ -198,7 +284,8 @@ export const PropertiesServicesImpl: PropertiesServices = {
   },
 
   async update(id, dto) {
-    await AccountsServicesImpl.requirePermission("property:update")
+    if (isAvailabilityOnly(dto)) await requireAvailabilityPermission()
+    else await AccountsServicesImpl.requirePermission("property:update")
     const propertyId = unwrap(propertiesValidator.validateId(id))
     const { photos: photoInputs, ...changes } = unwrap(
       propertiesValidator.validateUpdate(dto)
@@ -251,6 +338,59 @@ export const PropertiesServicesImpl: PropertiesServices = {
     const deleted = new Set(
       await PropertiesWriteRepositoriesImpl.deleteMany(ids)
     )
-    return deleteManyResultFactory(ids, deleted)
+    return manyResultFactory(ids, deleted)
+  },
+
+  async setAvailableMany(dto) {
+    await requireAvailabilityPermission()
+    const { ids, isAvailable } = unwrap(
+      propertiesValidator.validateSetAvailableMany(dto)
+    )
+    const updated = new Set(
+      await PropertiesWriteRepositoriesImpl.updateManyFlags(ids, {
+        isAvailable,
+      })
+    )
+    return manyResultFactory(ids, updated)
+  },
+
+  async setOnlineMany(dto) {
+    await AccountsServicesImpl.requirePermission("property:update")
+    const { ids, isOnline } = unwrap(
+      propertiesValidator.validateSetOnlineMany(dto)
+    )
+    if (!isOnline) {
+      const updated = new Set(
+        await PropertiesWriteRepositoriesImpl.updateManyFlags(ids, {
+          isOnline: false,
+        })
+      )
+      return manyResultFactory(ids, updated)
+    }
+
+    // Un bien en ligne a toujours une photo (sa première est sa couverture) : un bien hors ligne sans photo
+    // est refusé, les autres passent. Un bien déjà en ligne reste un succès, photo ou non (rien ne change).
+    const photos = await PropertyPhotosServicesImpl.listMany(ids)
+    const withoutPhoto = ids.filter((id) => (photos[id]?.length ?? 0) === 0)
+    const existing = new Map(
+      (withoutPhoto.length > 0
+        ? await PropertiesReadRepositoriesImpl.findByIds(withoutPhoto)
+        : []
+      ).map((row) => [row.id, row])
+    )
+    const refused = new Set(
+      withoutPhoto.filter((id) => existing.get(id)?.isOnline === false)
+    )
+    const updated = new Set(
+      await PropertiesWriteRepositoriesImpl.updateManyFlags(
+        ids.filter((id) => !refused.has(id)),
+        { isOnline: true }
+      )
+    )
+    return manyResultFactory(
+      ids,
+      updated,
+      new Map([...refused].map((id) => [id, NO_PHOTO_TO_GO_ONLINE]))
+    )
   },
 }

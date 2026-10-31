@@ -4,7 +4,12 @@ import { beforeEach, describe, expect, test, vi } from "vitest"
 import { DEFAULT_ROLES } from "@/core/roles"
 import type { RolesSqlInfer } from "@/db/schemas"
 
-import { ALL_PERMISSIONS } from "../entities/permissions"
+import {
+  actionsIn,
+  ALL_PERMISSIONS,
+  PERMISSION_KEYS,
+  type Permission,
+} from "../entities/permissions"
 import { RolesReadRepositoriesImpl } from "../repositories/read"
 import { RolesWriteRepositoriesImpl } from "../repositories/write"
 import { RolesServicesImpl } from "../services"
@@ -44,14 +49,14 @@ describe("withImpliedRead", () => {
   test("ajoute :read de chaque ressource, sans doublon", () => {
     expect(
       RolesServicesImpl.withImpliedRead([
-        "account:block",
+        "account:suspend",
         "account:create",
         "role:update",
       ])
     ).toEqual([
       "account:read",
       "account:create",
-      "account:block",
+      "account:suspend",
       "role:read",
       "role:update",
     ])
@@ -92,9 +97,9 @@ describe("canGrant", () => {
     const actor = {
       kind: "custom",
       level: 3,
-      permissions: ["account:read", "account:block"],
+      permissions: ["account:read", "account:suspend"],
     } as const
-    expect(RolesServicesImpl.canGrant(actor, ["account:block"])).toBe(true)
+    expect(RolesServicesImpl.canGrant(actor, ["account:suspend"])).toBe(true)
     expect(RolesServicesImpl.canGrant(actor, ["account:delete"])).toBe(false)
   })
 
@@ -118,7 +123,7 @@ describe("getById", () => {
   test("le rôle système reçoit tout le catalogue", async () => {
     read.findById.mockResolvedValue(roleRow({ kind: "system", level: 1 }))
     const role = await RolesServicesImpl.getById("role-id")
-    expect(role?.permissions).toEqual(ALL_PERMISSIONS)
+    expect(role?.permissions).toEqual([...PERMISSION_KEYS])
     expect(read.findPermissions).not.toHaveBeenCalled()
   })
 
@@ -148,7 +153,7 @@ describe("list", () => {
         name: "Admin",
         level: 1,
         kind: "system",
-        permissions: [...ALL_PERMISSIONS],
+        permissions: [...PERMISSION_KEYS],
       },
       {
         id: "agent",
@@ -163,8 +168,66 @@ describe("list", () => {
   })
 })
 
+describe("contrôle total", () => {
+  test("`link:*` se déplie en toutes les actions de la page, et reste dans la liste", async () => {
+    read.findById.mockResolvedValue(roleRow({ kind: "custom", level: 4 }))
+    read.findPermissions.mockResolvedValue(["client:read", "link:*"])
+    const role = await RolesServicesImpl.getById("role-id")
+    expect(role?.permissions).toEqual([
+      "client:read",
+      "link:read",
+      "link:create",
+      "link:update",
+      "link:delete",
+      "link:publish",
+      "link:*",
+    ])
+    // `hasPermission` n'a donc besoin de chercher qu'une action précise.
+    expect(
+      RolesServicesImpl.hasPermission(role!.permissions, "link:publish")
+    ).toBe(true)
+    expect(
+      RolesServicesImpl.hasPermission(role!.permissions, "client:update")
+    ).toBe(false)
+  })
+
+  test("une clé qui n'est pas au catalogue est ignorée, `link:*` compris s'il n'existe plus", async () => {
+    read.findById.mockResolvedValue(roleRow({ kind: "custom", level: 4 }))
+    read.findPermissions.mockResolvedValue([
+      "ghost:*",
+      "ghost:read",
+      "client:read",
+    ])
+    const role = await RolesServicesImpl.getById("role-id")
+    expect(role?.permissions).toEqual(["client:read"])
+  })
+
+  test("`withImpliedRead` garde le contrôle total et ajoute « Voir »", () => {
+    expect(
+      RolesServicesImpl.withImpliedRead(["link:*", "client:update"])
+    ).toEqual(["client:read", "client:update", "link:read", "link:*"])
+  })
+
+  test("canGrant juge un contrôle total sur chacune de ses actions", () => {
+    const actor: Parameters<typeof RolesServicesImpl.canGrant>[0] = {
+      level: 3,
+      kind: "custom",
+      permissions: ["link:read", "link:create", "link:update", "link:delete"],
+    }
+    expect(RolesServicesImpl.canGrant(actor, ["link:create"])).toBe(true)
+    // Il manque `link:publish` : le contrôle total de `link` n'est pas accordable.
+    expect(RolesServicesImpl.canGrant(actor, ["link:*"])).toBe(false)
+    expect(
+      RolesServicesImpl.canGrant(
+        { ...actor, permissions: [...actor.permissions, "link:publish"] },
+        ["link:*"]
+      )
+    ).toBe(true)
+  })
+})
+
 describe("seedDefaults", () => {
-  test("crée Admin, Patron et Employé, sans role:delete pour le Patron", async () => {
+  test("crée Admin, Patron, Manageur et Employé, sans role:delete pour le Patron", async () => {
     read.findByKind.mockResolvedValue(null)
     read.findByKindAndName.mockResolvedValue(null)
     write.create.mockImplementation(async (data) =>
@@ -174,20 +237,53 @@ describe("seedDefaults", () => {
 
     await RolesServicesImpl.seedDefaults()
 
-    expect(write.create).toHaveBeenCalledTimes(3)
-    const [adminCall, patronCall, employeeCall] = write.create.mock.calls
+    expect(write.create).toHaveBeenCalledTimes(4)
+    const [adminCall, patronCall, managerCall, employeeCall] =
+      write.create.mock.calls
     // Dans l'ordre des rangs, chacun avec la définition de `core/roles.ts`.
     expect(adminCall[0]).toMatchObject(DEFAULT_ROLES.admin)
     expect(adminCall[1]).toEqual([])
     expect(patronCall[0]).toMatchObject(DEFAULT_ROLES.patron)
+    // Le Patron a le contrôle total de chaque ressource (`resource:*`), celles de « Locations - Ventes » comprises.
+    expect(patronCall[1]).toEqual(
+      expect.arrayContaining([
+        "account:*",
+        "property:*",
+        "tax:*",
+        "transaction-type:*",
+        "sale-location:*",
+        "available-properties:*",
+      ])
+    )
+    // Sans ligne par action quand un contrôle total la couvre.
+    expect(patronCall[1]).not.toContain("account:create")
+    expect(patronCall[1]).not.toContain("sale-location:create")
+    // `role:*` emporterait `role:delete`, réservé au système : le Patron n'a que les autres actions de `role`.
+    expect(patronCall[1]).not.toContain("role:*")
     expect(patronCall[1]).not.toContain("role:delete")
-    expect(patronCall[1]).toContain("account:create")
+    expect(patronCall[1]).toEqual(
+      expect.arrayContaining(["role:read", "role:create", "role:update"])
+    )
+    // Au bout du compte, toutes les actions du catalogue sauf `role:delete`.
+    expect(actionsIn(patronCall[1] as Permission[])).toEqual(
+      ALL_PERMISSIONS.filter((action) => action !== "role:delete")
+    )
+    expect(managerCall[0]).toMatchObject(DEFAULT_ROLES.manager)
     expect(employeeCall[0]).toMatchObject(DEFAULT_ROLES.employee)
     expect(employeeCall[1]).toEqual([
       "dashboard:read",
       "client:read",
       "property:read",
+      "link:read",
+      "link:create",
+      "link:update",
+      "link:delete",
     ])
+    // Le Manageur démarre avec les mêmes droits que l'Employé, un rang au-dessus.
+    expect(managerCall[1]).toEqual(employeeCall[1])
+    expect(DEFAULT_ROLES.manager.level).toBeLessThan(
+      DEFAULT_ROLES.employee.level
+    )
   })
 
   test("ne recrée pas un rôle existant", async () => {
@@ -200,7 +296,7 @@ describe("seedDefaults", () => {
     expect(write.create).not.toHaveBeenCalled()
   })
 
-  test("crée l'Employé quand seul le Patron existe (les deux sont `default`)", async () => {
+  test("crée le Manageur et l'Employé quand seul le Patron existe (ils sont tous `default`)", async () => {
     read.findByKind.mockResolvedValue(roleRow({ kind: "system", level: 1 }))
     read.findByKindAndName.mockImplementation(async (kind, name) =>
       name === "Patron" ? roleRow({ kind, name, level: 2 }) : null
@@ -210,9 +306,10 @@ describe("seedDefaults", () => {
     )
     read.findPermissions.mockResolvedValue([])
 
-    const { employee } = await RolesServicesImpl.seedDefaults()
+    const { manager, employee } = await RolesServicesImpl.seedDefaults()
 
-    expect(write.create).toHaveBeenCalledTimes(1)
+    expect(write.create).toHaveBeenCalledTimes(2)
+    expect(manager).toMatchObject({ name: "Manageur", kind: "default" })
     expect(employee).toMatchObject({ name: "Employé", kind: "default" })
   })
 })

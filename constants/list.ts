@@ -26,6 +26,12 @@ export const LIST = {
   table: {
     columns: "Colonnes",
     columnsLabel: "Choisir les colonnes affichées",
+    // Le menu « Colonnes » : son titre (le compteur « 8 / 8 » le suit), ses deux actions, et ce que lit une
+    // technologie d'assistance pour une colonne que le tableau ne laisse pas masquer (cadenas).
+    columnsTitle: "Colonnes affichées",
+    columnsReset: "Réinitialiser",
+    columnsShowAll: "Tout afficher",
+    columnLocked: "verrouillée",
     selectPage: "Sélectionner toute la page",
     selectRow: "Sélectionner la ligne",
     sortAsc: "trié par ordre croissant",

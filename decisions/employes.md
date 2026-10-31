@@ -82,10 +82,10 @@ transaction commune).
 | `changePassword` | `account:reset-password` | mot de passe temporaire **généré** (jamais choisi), sessions du compte fermées, rendu une seule fois |
 | `updatePhoto` | `employee:update-photo` | pose un média (`photoId`, doit être une image) ou le retire (`null`) ; l'ancienne photo est supprimée de S3 et de `medias` |
 | `changeRole` | `account:assign-role` | change `user.roleId` |
-| `suspend(id, { reason, startedAt?, endedAt })` | `account:block` | suspend l'employé dès maintenant, jusqu'à `endedAt` (`null` : durée indéterminée) (cf. « Suspension ») |
-| `suspendMany({ ids, reason, startedAt?, endedAt })` | `account:block`, vérifié une fois | `suspend` pour chaque id, **un par un et dans l'ordre**, résultat `{ success, fail }` |
-| `lift(id)` | `account:block` | lève la suspension avant son terme |
-| `liftMany({ ids })` | `account:block`, vérifié une fois | `lift` pour chaque id, **un par un et dans l'ordre**, résultat `{ success, fail }` |
+| `suspend(id, { reason, startedAt?, endedAt })` | `account:suspend` | suspend l'employé dès maintenant, jusqu'à `endedAt` (`null` : durée indéterminée) (cf. « Suspension ») |
+| `suspendMany({ ids, reason, startedAt?, endedAt })` | `account:suspend`, vérifié une fois | `suspend` pour chaque id, **un par un et dans l'ordre**, résultat `{ success, fail }` |
+| `lift(id)` | `account:unsuspend` | lève la suspension avant son terme |
+| `liftMany({ ids })` | `account:unsuspend`, vérifié une fois | `lift` pour chaque id, **un par un et dans l'ordre**, résultat `{ success, fail }` |
 | `suspensions(id)` | `employee:read` | l'historique des suspensions de l'employé, la plus récente d'abord |
 
 Règles communes :
@@ -204,7 +204,7 @@ d'accès même avec une session déjà ouverte, une requête de plus par appel) 
   suspension ? » ou « Lever la suspension de N employés ? », les noms « Prénom Nom » résumés
   (`toNamesSummary`), et le rappel que le compte rouvre aussitôt et que la suspension reste dans
   l'historique, sa fin ramenée à maintenant. **Action de ligne** : elle prend la place de « Suspendre »
-  dans le menu d'un compte suspendu (même droit `account:block`, `canSuspend`) ; l'ordre est modifier,
+  dans le menu d'un compte suspendu (droit `account:unsuspend`, `canLift`) ; l'ordre est modifier,
   supprimer, puis suspendre ou lever. **Barre de sélection** : « Suspendre », « Lever la suspension »,
   « Supprimer », chacune selon son droit **et selon ce qui est coché** (`isSuspendable`, `isLiftable`) :
   que des comptes actifs, « Suspendre » seule ; que des comptes suspendus, « Lever la suspension »
@@ -293,8 +293,29 @@ fiche. **Le toast reste affiché en plus** (convention : toute action faillible 
 hook si l'alerte suffit. Sous `prefers-reduced-motion` la secousse est coupée, l'alerte reste.
 
 **Ordre des actions** : dans le menu « ⋮ » d'une ligne, « Suspendre » (ou « Lever la suspension ») d'abord,
-puis « Modifier », puis « Supprimer » **toujours en dernier** ; la barre d'actions groupées et le pied du
-panneau de détail suivent la même règle. Règle écrite dans `convention-requetes.md` (« Ordre des actions »).
+puis « Attribuer un grade », « Modifier », puis « Supprimer » **toujours en dernier** ; la barre d'actions
+groupées et le pied du panneau de détail suivent la même règle. Règle écrite dans `convention-requetes.md`
+(« Ordre des actions »).
+
+**Attribuer un grade** (28/10/2026) : action de ligne seulement (ni sélection multiple, ni panneau de détail),
+réservée à `account:assign-role` et aux fiches avec un compte (le grade est le rôle du compte). Elle ouvre
+`ChangeEmployeeRoleModal` : le **grade actuel** de l'employé (`GradeBadge`, instantané pris à l'ouverture),
+un select « Nouveau grade » et « Confirmer ». Le select ne propose que les grades `assignable`, **sans le
+grade actuel** (l'attribuer ne changerait rien) ; il part vide, confirmer sans choix affiche « Choisissez un
+grade. ». Une mutation à part, `changeRole` (`POST /employee/[id]/role`, toast « Grade attribué. »), recharge
+la liste, la fiche et le trombinoscope ; un refus du serveur (rang, dernier Admin, son propre compte) laisse la
+fenêtre ouverte avec son toast d'erreur. Le champ « Grade » de « Modifier la fiche » reste en place.
+
+## Comptes système masqués de la liste (31/10/2026)
+
+La liste des employés (`collections`, `GET /api/v1/employees`) **ne montre jamais les employés dont le
+compte a un rôle de type `system`** (Admin), quel que soit l'utilisateur, Admin compris. La règle est
+décidée par le service (`findPage(params, { excludeRoleKinds: ["system"] })`) et appliquée par le
+repository **dans la clause `where`** (sous-requête sur `roles`), donc à la page comme au total : la
+pagination et « N employés » restent justes. Une fiche sans compte ou sans rôle reste listée.
+Non concernés : la fiche seule (`GET /employee/[id]`, que la page Comptes lit pour « Modifier »), le
+trombinoscope, la page Comptes, et le filtre « Grade », qui propose encore le grade Admin (il ne
+trouvera personne).
 
 ## Où dans le code
 
@@ -364,7 +385,7 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
   même règle que la création (`canAssign`) ; `RolesServicesImpl.list` rend donc les rôles avec
   leurs permissions.
   **Sélection** : cocher des lignes ouvre la barre d'actions
-  groupées avec « Suspendre » et « Lever la suspension » (`account:block`) et « Supprimer »
+  groupées avec « Suspendre » et « Lever la suspension » (`account:suspend`, `account:unsuspend`) et « Supprimer »
   (`employee:delete` et `account:delete`) ; chacune n'apparaît qu'avec ses droits (`getEmployeeAbilities`, calculé par
   `page.tsx`), et sans aucun des deux, pas de cases. « Supprimer » est
   **branché** (voir « Suppression » ci-dessous), ainsi que « Suspendre » (22/10/2026 : fenêtre début /
@@ -374,13 +395,13 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
   suspension** à la place de « Suspendre » pour un compte déjà suspendu ; **la suppression est toujours en
   dernier** (ordre changé le 23/10/2026, règle écrite dans `convention-requetes.md`, « Ordre des actions »)
   (`components/table/<verbe>-employee-action.tsx`, `createEmployeeColumns`). Chacune suit son droit
-  (`employee:update`, `employee:delete` + `account:delete`, `account:block`) ; « Suspendre » est omise
+  (`employee:update`, `employee:delete` + `account:delete`, `account:suspend`, `account:unsuspend`) ; « Suspendre » est omise
   pour une fiche sans compte et pour un compte déjà suspendu ; sans aucun droit, pas de colonne. Toutes
   sont branchées (« Modifier » ci-dessous, « Supprimer », « Suspendre » et « Lever la suspension » le
   22/10/2026).
   **« Changer le mot de passe » retiré des actions** (22/10/2026, à la demande) : plus de composant,
   de droit `canChangePassword` ni de libellé côté page. Le service `changePassword` et la permission
-  `account:reset-password` restent côté serveur (sans route) pour la page Comptes. Colonnes : Employé, Grade, IBAN, Téléphone, Ajouté le, Modifié le (masquée).
+  `account:reset-password` servent la page Comptes (`POST /employee/[id]/password`, 31/10/2026, cf. `comptes.md`). Colonnes : Employé, Grade, IBAN, Téléphone, Ajouté le, Modifié le (masquée).
   **Pas de colonne Secteurs** : non exploités dans cette version (décision du 21/10/2026).
   **Modifier la fiche** (22/10/2026, overlay `tZBT8`, 560 px de large) : **un seul formulaire**
   (`EditEmployeeForm`, `useEditEmployeeForm`), sans étapes, ouvert par l'action « Modifier » avec

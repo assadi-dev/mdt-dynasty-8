@@ -1,0 +1,60 @@
+# Liste des locations et ventes (`/sales-locations`)
+
+Tableau, recherche, filtres, suppression, « Ajouter » et « Modifier » en place, branchés sur l'API réelle (26–27/10/2026) · `app/(private)/(agence)/sales-locations/`
+
+Maquette : `maquette/decisions/bo-locations-ventes.md` (frames `QJktN` tableau, `vYimd` sélection + colonnes, `L5HWkI` filtres).
+API : `decisions/sale-locations.md`. Fenêtres d'ajout et de modification : `decisions/formulaire-locations-ventes.md`.
+
+## Décision
+
+La page est le **`DataTable` partagé** (mode serveur, état dans l'URL, `convention-requetes.md` §6), branché sur
+`GET /api/v1/sale-locations`. La route était un espace réservé : `APP_PAGES.saleLocations` (`/sales-locations`) reçoit une vraie
+description (« Locations et ventes de biens aux clients »).
+
+- **Colonnes** (maquette `QJktN`, avec ses cellules à deux lignes) : **Bien** (nom, catégorie dessous ; verrouillée) · **Prix · Type** (le total
+  « $60 », le nom de la marge figée dessous, « Location LS ») · **Client** (« Prénom Nom », téléphone dessous) · **Vendeur** (initiales dans un
+  rond, « Prénom Nom ») · **N° clé** (pastille avec l'icône clé) · **N° facture** (« — » sans facture ; pas de tri, comme la maquette) · **Date**
+  (« 06-10-2026 », l'heure dessous) · **Statut** (pastille), puis le menu « ⋮ ». Tri : Bien → `property` (nom), Prix → `total`, Client → `client` (nom de
+  famille), Vendeur → `seller` (nom de famille), N° clé → `keyNumber`, Date → `createdAt`, Statut → `status`. Défaut : les plus récentes d'abord,
+  10 par page puis 25 et 50.
+- **Statuts** : un point et le mot, jamais la couleur seule. En cours **or**, Résilié **rouge** `#F2665C`, Perquisition **bleu** `#7FB2F0`, Disparition
+  **orange** `#F0A35A`, Décès **gris** `#B4A891` (`components/table/sale-location-tone.ts`, fond à 12 %).
+- **Recherche** (400 px, temporisée 300 ms) : « Rechercher un bien, un client, un n° de clé… » — le bien, le client et son téléphone, le vendeur, le
+  numéro de clé et la facture.
+- **Filtres** : le panneau « Filtres » (320 px, brouillon puis « Appliquer », « Réinitialiser » vide sans appliquer, pastille du nombre de filtres
+  actifs) est celui de la page Biens : **`FilterSelect` a été déplacé dans `components/shared/Inputs/filter-select.tsx`** et sert aux deux pages. Trois
+  listes : **Catégorie** (celle du **bien**, `categoryId`), **Type** (le type de transaction, `transactionTypeId`) et **Statut** (`status`). Leurs choix
+  viennent de l'API (`useSaleLocationOptions` : `property-categories` et `transaction-types`, donc `property-category:read` et
+  `transaction-type:read`) ; le filtre `categoryId` a été ajouté à la liste de `sale-locations/` pour cela.
+- **Menu « ⋮ »** : « Modifier » (`sale-location:update`) puis « Supprimer » (`sale-location:delete`), la suppression toujours en dernier ; sans l'un
+  ni l'autre, la colonne n'existe pas.
+- **Suppression** : le menu « ⋮ » d'une ligne et la barre d'actions groupées de la sélection ouvrent **la même fenêtre de confirmation**
+  (`DeleteSaleLocationsModal`, « Eli House — Mitch Crown ») ; une transaction passe par `DELETE /sale-location/[id]`, plusieurs par
+  `DELETE /sale-locations`. Cases, menu et barre n'existent qu'avec `sale-location:delete`.
+- **Menu de la sidebar** : « Locations - Ventes » demandait l'ancienne ressource `transaction:read` ; il demande maintenant `sale-location:read`,
+  comme l'API (`components/shared/DashboardLayout/services/navigation.ts`).
+
+## Écarts avec la maquette
+
+- **`vYimd` (sélection et menu « Colonnes ») et `L5HWkI` (filtres) n'ont pas pu être relus** : Pencil n'était pas connecté à ce moment. La barre
+  d'actions et le menu « Colonnes » sont ceux, partagés, des autres tableaux ; le panneau de filtres suit celui des biens, dessiné d'après `L5HWkI`.
+  À comparer avec les frames. **Pas de rangée de pastilles « filtres actifs »** sous la barre (la maquette en a une, d'après ses notes) : le bouton
+  porte le nombre, comme sur la page Biens.
+- **Le menu « Colonnes » liste les huit colonnes affichées**, pas les onze champs d'origine : Bien + catégorie, Prix + type, Client + téléphone et
+  Date + heure sont fusionnées en une cellule, donc masquées ensemble.
+- **« Modifier » et « Ajouter » sont faits** (`decisions/formulaire-locations-ventes.md`) ; la fenêtre de modification n'est pas dessinée. **Pas de ligne
+  cliquable** : la modification passe par le menu « ⋮ ».
+
+## Où dans le code
+
+- Page : `app/(private)/(agence)/sales-locations/` (`components/`, `hooks/`, `services/`, `types/`, `tests/`).
+- Textes : `constants/sale-location.ts` (`SALE_LOCATION`). Clés de requête : `SALE_LOCATIONS`.
+- Composant partagé ajouté : `components/shared/Inputs/filter-select.tsx`.
+
+## Points ouverts
+
+- **Rien n'a été vérifié dans un navigateur** : seulement les tests (jsdom) et le typecheck. À regarder avec des données réelles (largeurs des colonnes,
+  hauteur de ligne de 68 px, pastilles) et à comparer à `QJktN`.
+- **Droits des rôles seedés** : l'Employé et le Manageur n'ont ni `sale-location:read` ni `property-category:read` / `transaction-type:read` ; ils ne voient
+  pas le lien du menu. Cf. `decisions/sale-locations.md`.
+- **Vue mobile** : non dessinée ; le tableau défile comme les autres listes.

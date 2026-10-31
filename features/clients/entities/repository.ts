@@ -1,4 +1,8 @@
-import type { ClientsSqlInfer, ClientsSqlInsert } from "@/db/schemas"
+import type {
+  ClientsSqlInfer,
+  ClientsSqlInsert,
+  ClientsWithCountsSqlInfer,
+} from "@/db/schemas"
 
 import type { ListClientsQuery } from "../dto/schema"
 
@@ -10,14 +14,17 @@ export type ClientsSqlUpdate = Partial<
   >
 >
 
-// Les clients supprimés (suppression douce) ne sont jamais renvoyés.
+// Les lectures rendent la ligne de la vue `clients_with_counts` : le client et ses compteurs (contrats,
+// documents). Les clients supprimés (suppression douce) n'y figurent pas : ils ne sont jamais renvoyés.
 export interface IClientsReadRepository {
-  findById(id: string): Promise<ClientsSqlInfer | null>
+  findById(id: string): Promise<ClientsWithCountsSqlInfer | null>
   // Une page filtrée et triée, le nombre total de lignes qui correspondent aux filtres, et le
   // nombre de pages qu'elles font (`totalPage`, 0 sans résultat).
-  findPage(
-    query: ListClientsQuery
-  ): Promise<{ rows: ClientsSqlInfer[]; total: number; totalPage: number }>
+  findPage(query: ListClientsQuery): Promise<{
+    rows: ClientsWithCountsSqlInfer[]
+    total: number
+    totalPage: number
+  }>
 }
 
 export interface IClientsWriteRepository {

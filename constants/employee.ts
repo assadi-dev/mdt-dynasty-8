@@ -85,6 +85,8 @@ export const EMPLOYEE = {
   success: {
     create: "Employé ajouté.",
     update: "Fiche modifiée.",
+    changeRole: "Grade attribué.",
+    changeRoleMany: "Grades attribués.",
     delete: "Employé supprimé.",
     deleteMany: "Employés supprimés.",
     suspend: "Employé suspendu.",
@@ -99,6 +101,8 @@ export const EMPLOYEE = {
   error: {
     create: "Impossible d'ajouter l'employé.",
     update: "Impossible de modifier la fiche.",
+    changeRole: "Impossible d'attribuer le grade.",
+    changeRoleMany: "Impossible d'attribuer les grades.",
     delete: "Impossible de supprimer l'employé.",
     deleteMany: "Impossible de supprimer les employés.",
     suspend: "Impossible de suspendre l'employé.",
@@ -112,7 +116,16 @@ export const EMPLOYEE = {
   partial: {
     deleteMany: "Certains employés n'ont pas pu être supprimés.",
     suspendMany: "Certains employés n'ont pas pu être suspendus.",
+    changeRoleMany: "Certains grades n'ont pas pu être attribués.",
     liftMany: "Certaines suspensions n'ont pas pu être levées.",
+  },
+  // La fenêtre « Attribuer un grade » : le grade actuel de l'employé, puis le choix du nouveau.
+  changeRole: {
+    title: "Attribuer un grade",
+    // « Attribuer un grade à 3 employés »
+    titleMany: "Attribuer un grade à",
+    current: "Grade actuel",
+    next: "Nouveau grade",
   },
   // La confirmation « Lever la suspension », pour un employé (action de ligne) comme pour plusieurs
   // (sélection).
@@ -164,9 +177,12 @@ export const EMPLOYEE = {
     create: "Ajouter un employé",
     submitCreate: "Ajouter l'employé",
     submitUpdate: "Enregistrer",
+    // La fenêtre « Attribuer un grade ».
+    submitChangeRole: "Confirmer",
     next: "Suivant",
     back: "Retour",
     saving: "Enregistrement…",
+    assigning: "Attribution…",
     // La confirmation de suppression.
     delete: "Supprimer",
     deleting: "Suppression…",
@@ -183,6 +199,7 @@ export const EMPLOYEE = {
   },
   // Le menu « ⋮ » d'une ligne, dans l'ordre d'affichage.
   rowAction: {
+    changeRole: "Attribuer un grade",
     edit: "Modifier",
     delete: "Supprimer",
     suspend: "Suspendre",

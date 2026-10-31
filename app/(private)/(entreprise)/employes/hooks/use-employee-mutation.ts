@@ -17,6 +17,7 @@ import { toast } from "@/lib/toaster"
 
 import {
   changeEmployeeRoleApi,
+  changeEmployeesRoleApi,
   createEmployeeApi,
   liftEmployeeApi,
   liftEmployeesApi,
@@ -27,6 +28,7 @@ import {
   updateEmployeeApi,
 } from "../services/employees.api"
 import { EMPLOYEES } from "../services/employees.queries"
+import { ACCOUNTS } from "../../../admin/accounts/services/accounts.queries"
 import { TEAM_MEMBERS } from "../../trombinoscope/services/team-members.queries"
 
 // Les raisons d'échec d'une action multiple, sans doublon : « Employé introuvable. » ne s'écrit
@@ -39,9 +41,14 @@ const failureReasons = ({ fail }: ManyEmployeesResult) =>
 const invalidateTeam = (queryClient: QueryClient) =>
   queryClient.invalidateQueries({ queryKey: TEAM_MEMBERS.collection })
 
+// La page Comptes montre le nom, le rôle et l'état de suspension du compte de chaque fiche : toute
+// écriture d'un employé peut la changer.
+const invalidateAccounts = (queryClient: QueryClient) =>
+  queryClient.invalidateQueries({ queryKey: ACCOUNTS.collection })
+
 // Les actions d'écriture d'un employé. Chacune invalide les lectures qu'elle touche, et seulement
-// celles-là, puis notifie par un toast : `create`, `update`, `remove`, `removeMany`, `suspend`,
-// `suspendMany`, `lift` et `liftMany`.
+// celles-là, puis notifie par un toast : `create`, `update`, `changeRole`, `changeRoleMany`, `remove`, `removeMany`,
+// `suspend`, `suspendMany`, `lift` et `liftMany`.
 export function useEmployeeMutation() {
   const queryClient = useQueryClient()
 
@@ -50,6 +57,7 @@ export function useEmployeeMutation() {
     mutationFn: createEmployeeApi,
     onSuccess: ({ employee }) => {
       queryClient.invalidateQueries({ queryKey: EMPLOYEES.collection })
+      invalidateAccounts(queryClient)
       invalidateTeam(queryClient)
       toast.success({
         title: EMPLOYEE.success.create,
@@ -91,9 +99,63 @@ export function useEmployeeMutation() {
       }),
     onSettled: (_data, _error, { id }) => {
       queryClient.invalidateQueries({ queryKey: EMPLOYEES.collection })
+      invalidateAccounts(queryClient)
       queryClient.invalidateQueries({ queryKey: EMPLOYEES.detail(id) })
       invalidateTeam(queryClient)
     },
+  })
+
+  // Le grade seul (fenêtre « Attribuer un grade ») : la liste, la fiche et le trombinoscope, qui
+  // montrent le grade, se rechargent. Un refus (rang, dernier Admin, son propre compte) n'a rien
+  // changé : rien à recharger.
+  const changeRole = useMutation({
+    mutationFn: ({ id, roleId }: { id: string; roleId: string }) =>
+      changeEmployeeRoleApi(id, { roleId }),
+    onSuccess: (_employee, { id }) => {
+      queryClient.invalidateQueries({ queryKey: EMPLOYEES.collection })
+      invalidateAccounts(queryClient)
+      queryClient.invalidateQueries({ queryKey: EMPLOYEES.detail(id) })
+      invalidateTeam(queryClient)
+      toast.success({ title: EMPLOYEE.success.changeRole })
+    },
+    onError: (error: Error) =>
+      toast.error({
+        title: EMPLOYEE.error.changeRole,
+        description: userFacingMessage(error),
+      }),
+  })
+
+  // Un même grade pour plusieurs employés : l'API répond employé par employé. La liste, les fiches
+  // changées et le trombinoscope se rechargent, même en échec partiel. Mêmes toasts que `removeMany`.
+  const changeRoleMany = useMutation({
+    mutationFn: ({ ids, roleId }: { ids: string[]; roleId: string }) =>
+      changeEmployeesRoleApi(ids, roleId),
+    onSuccess: (result) => {
+      result.success.forEach((id) =>
+        queryClient.invalidateQueries({ queryKey: EMPLOYEES.detail(id) })
+      )
+      queryClient.invalidateQueries({ queryKey: EMPLOYEES.collection })
+      invalidateAccounts(queryClient)
+      invalidateTeam(queryClient)
+      if (result.fail.length === 0) {
+        toast.success({ title: EMPLOYEE.success.changeRoleMany })
+      } else if (result.success.length === 0) {
+        toast.error({
+          title: EMPLOYEE.error.changeRoleMany,
+          description: failureReasons(result),
+        })
+      } else {
+        toast.warning({
+          title: EMPLOYEE.partial.changeRoleMany,
+          description: failureReasons(result),
+        })
+      }
+    },
+    onError: (error: Error) =>
+      toast.error({
+        title: EMPLOYEE.error.changeRoleMany,
+        description: userFacingMessage(error),
+      }),
   })
 
   // Un employé : l'API répond sans corps (204) ou lève. La fiche supprimée est oubliée (la
@@ -103,6 +165,7 @@ export function useEmployeeMutation() {
     onSuccess: (_data, id) => {
       queryClient.removeQueries({ queryKey: EMPLOYEES.detail(id) })
       queryClient.invalidateQueries({ queryKey: EMPLOYEES.collection })
+      invalidateAccounts(queryClient)
       invalidateTeam(queryClient)
       toast.success({ title: EMPLOYEE.success.delete })
     },
@@ -123,6 +186,7 @@ export function useEmployeeMutation() {
         queryClient.removeQueries({ queryKey: EMPLOYEES.detail(id) })
       )
       queryClient.invalidateQueries({ queryKey: EMPLOYEES.collection })
+      invalidateAccounts(queryClient)
       invalidateTeam(queryClient)
       if (result.fail.length === 0) {
         toast.success({ title: EMPLOYEE.success.deleteMany })
@@ -151,6 +215,7 @@ export function useEmployeeMutation() {
       suspendEmployeeApi(id, dto),
     onSuccess: (_employee, { id }) => {
       queryClient.invalidateQueries({ queryKey: EMPLOYEES.collection })
+      invalidateAccounts(queryClient)
       queryClient.invalidateQueries({ queryKey: EMPLOYEES.detail(id) })
       toast.success({ title: EMPLOYEE.success.suspend })
     },
@@ -172,6 +237,7 @@ export function useEmployeeMutation() {
         queryClient.invalidateQueries({ queryKey: EMPLOYEES.detail(id) })
       )
       queryClient.invalidateQueries({ queryKey: EMPLOYEES.collection })
+      invalidateAccounts(queryClient)
       if (result.fail.length === 0) {
         toast.success({ title: EMPLOYEE.success.suspendMany })
       } else if (result.success.length === 0) {
@@ -198,6 +264,7 @@ export function useEmployeeMutation() {
     mutationFn: (id: string) => liftEmployeeApi(id),
     onSuccess: (_employee, id) => {
       queryClient.invalidateQueries({ queryKey: EMPLOYEES.collection })
+      invalidateAccounts(queryClient)
       queryClient.invalidateQueries({ queryKey: EMPLOYEES.detail(id) })
       toast.success({ title: EMPLOYEE.success.lift })
     },
@@ -217,6 +284,7 @@ export function useEmployeeMutation() {
         queryClient.invalidateQueries({ queryKey: EMPLOYEES.detail(id) })
       )
       queryClient.invalidateQueries({ queryKey: EMPLOYEES.collection })
+      invalidateAccounts(queryClient)
       if (result.fail.length === 0) {
         toast.success({ title: EMPLOYEE.success.liftMany })
       } else if (result.success.length === 0) {
@@ -241,6 +309,8 @@ export function useEmployeeMutation() {
   return {
     create,
     update,
+    changeRole,
+    changeRoleMany,
     remove,
     removeMany,
     suspend,

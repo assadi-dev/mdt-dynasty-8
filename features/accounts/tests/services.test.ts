@@ -19,6 +19,7 @@ import { AccountsServicesImpl } from "../services"
 vi.mock("../repositories/read", () => ({
   AccountsReadRepositoriesImpl: {
     findCurrentSession: vi.fn(),
+    findPage: vi.fn(),
     findEmployeeByUserId: vi.fn(),
     hasActiveSuspension: vi.fn(),
     countByRoleId: vi.fn(),
@@ -73,7 +74,7 @@ const manager: Role = {
   name: "Manager",
   level: 3,
   kind: "custom",
-  permissions: ["account:read", "account:block"],
+  permissions: ["account:read", "account:suspend"],
 }
 
 function session(
@@ -147,6 +148,7 @@ describe("getCurrentUser — fiche employé", () => {
     })
     const user = await AccountsServicesImpl.getCurrentUser()
     expect(user?.name).toBe("Dominic Weston")
+    expect(user?.employeeId).toBe("employee-id")
     expect(read.findEmployeeByUserId).toHaveBeenCalledWith("user-id")
   })
 
@@ -154,7 +156,11 @@ describe("getCurrentUser — fiche employé", () => {
     read.findCurrentSession.mockResolvedValue(session())
     read.findEmployeeByUserId.mockResolvedValue(null)
     const user = await AccountsServicesImpl.getCurrentUser()
-    expect(user).toMatchObject({ name: "Weston Dominic", role: manager })
+    expect(user).toMatchObject({
+      name: "Weston Dominic",
+      employeeId: null,
+      role: manager,
+    })
   })
 
   test("une fiche sans nom de famille s'affiche sans espace en trop", async () => {
@@ -192,7 +198,7 @@ describe("requireUser / requirePermission", () => {
 
   test("laisse passer avec la permission", async () => {
     read.findCurrentSession.mockResolvedValue(session())
-    const user = await AccountsServicesImpl.requirePermission("account:block")
+    const user = await AccountsServicesImpl.requirePermission("account:suspend")
     expect(user.id).toBe("user-id")
   })
 })
@@ -210,6 +216,7 @@ describe("bootstrapAdmin", () => {
     roles.seedDefaults.mockResolvedValue({
       admin,
       patron: admin,
+      manager: admin,
       employee: admin,
     })
   })
@@ -573,5 +580,92 @@ describe("syncMyAccountName", () => {
       lastName: "",
     })
     expect(write.updateName).toHaveBeenCalledWith("user-id", "Admin")
+  })
+})
+
+describe("collections", () => {
+  const row = {
+    account: {
+      id: "user-2",
+      email: "owen.carter@dynasty8.us",
+      createdAt: new Date("2026-10-01T08:00:00Z"),
+    },
+    employee: { id: "employee-2", firstName: "Owen", lastName: "Carter" },
+    role: { id: "agent", name: "Agent", level: 4, kind: "custom" as const },
+    suspended: true,
+    lastSignInAt: new Date("2026-10-20T18:30:00Z"),
+  }
+
+  test("exige account:read : sans lui, rien n'est lu", async () => {
+    roles.getById.mockResolvedValue({ ...manager, permissions: [] })
+    read.findCurrentSession.mockResolvedValue(session())
+    await expect(AccountsServicesImpl.collections()).rejects.toBeInstanceOf(
+      ForbiddenError
+    )
+    expect(read.findPage).not.toHaveBeenCalled()
+  })
+
+  test("UnauthenticatedError sans session", async () => {
+    read.findCurrentSession.mockResolvedValue(null)
+    await expect(AccountsServicesImpl.collections()).rejects.toBeInstanceOf(
+      UnauthenticatedError
+    )
+  })
+
+  test("ValidationError : statut, tri ou taille de page invalides ; rien n'est lu", async () => {
+    read.findCurrentSession.mockResolvedValue(session())
+    for (const query of [
+      { status: "archived" },
+      { orderBy: "password" },
+      { pageSize: "1000" },
+    ]) {
+      await expect(
+        AccountsServicesImpl.collections(query as never)
+      ).rejects.toBeInstanceOf(ValidationError)
+    }
+    expect(read.findPage).not.toHaveBeenCalled()
+  })
+
+  test("valide la query (défauts, texte de query string), puis rend la page : l'identité de la fiche, le reste du compte", async () => {
+    read.findCurrentSession.mockResolvedValue(session())
+    read.findPage.mockResolvedValue({ rows: [row], total: 31 })
+
+    const page = await AccountsServicesImpl.collections({
+      page: "2",
+      pageSize: "15",
+      status: "suspended",
+      roleIds: "agent,manager",
+    } as never)
+
+    expect(read.findPage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        page: 2,
+        pageSize: 15,
+        search: "",
+        orderBy: "createdAt",
+        orderDirection: "desc",
+        status: "suspended",
+        roleIds: ["agent", "manager"],
+      })
+    )
+    expect(page).toEqual({
+      items: [
+        {
+          id: "user-2",
+          employeeId: "employee-2",
+          firstName: "Owen",
+          lastName: "Carter",
+          email: "owen.carter@dynasty8.us",
+          role: row.role,
+          suspended: true,
+          lastSignInAt: row.lastSignInAt,
+          createdAt: row.account.createdAt,
+        },
+      ],
+      total: 31,
+      page: 2,
+      pageSize: 15,
+      pageCount: 3,
+    })
   })
 })

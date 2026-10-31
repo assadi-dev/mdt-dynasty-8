@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, test, vi } from "vitest"
 
 import { NotFound } from "@/core/http/http-errors"
-import type { ClientsSqlInfer } from "@/db/schemas"
+import type { ClientsSqlInfer, ClientsWithCountsSqlInfer } from "@/db/schemas"
 import { AccountsServicesImpl } from "@/features/accounts/services"
 import {
   ForbiddenError,
@@ -34,7 +34,8 @@ const accounts = vi.mocked(AccountsServicesImpl)
 const read = vi.mocked(ClientsReadRepositoriesImpl)
 const write = vi.mocked(ClientsWriteRepositoriesImpl)
 
-const row: ClientsSqlInfer = {
+// La ligne qu'un repository d'écriture rend : les colonnes de la table `clients`.
+const savedRow: ClientsSqlInfer = {
   id: "client-id",
   firstName: "Weston",
   lastName: "Dominic",
@@ -46,6 +47,20 @@ const row: ClientsSqlInfer = {
   deletedAt: null,
 }
 
+// La ligne qu'un repository de lecture rend : celle de la vue `clients_with_counts`, avec les compteurs.
+const row: ClientsWithCountsSqlInfer = {
+  id: "client-id",
+  firstName: "Weston",
+  lastName: "Dominic",
+  phone: "555-0142",
+  gender: "male",
+  isDead: false,
+  contractCount: 3,
+  documentCount: 4,
+  createdAt: savedRow.createdAt,
+  updatedAt: savedRow.updatedAt,
+}
+
 const client = {
   id: "client-id",
   firstName: "Weston",
@@ -53,9 +68,8 @@ const client = {
   phone: "555-0142",
   gender: "male",
   isDead: false,
-  // Provisoires : à 0 tant que `sale-locations` et `storage/` ne comptent rien (`clientFactory`).
-  contractCount: 0,
-  documentCount: 0,
+  contractCount: 3,
+  documentCount: 4,
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,
 }
@@ -126,16 +140,25 @@ describe("getById", () => {
     expect(read.findById).toHaveBeenCalledWith("client-id")
   })
 
-  test("les compteurs de contrats et de documents sont à 0 en attendant `sale-locations` et `storage/` (provisoire)", async () => {
-    read.findById.mockResolvedValue(row)
+  test("les compteurs de contrats et de documents sont ceux de la vue, pour la fiche comme pour la liste", async () => {
+    read.findById.mockResolvedValue({
+      ...row,
+      contractCount: 12,
+      documentCount: 0,
+    })
     expect(await ClientsServicesImpl.getById("client-id")).toMatchObject({
-      contractCount: 0,
+      contractCount: 12,
       documentCount: 0,
     })
 
-    read.findPage.mockResolvedValue({ rows: [row], total: 1, totalPage: 1 })
+    read.findPage.mockResolvedValue({
+      rows: [row, { ...row, id: "other", contractCount: 0 }],
+      total: 2,
+      totalPage: 1,
+    })
     const page = await ClientsServicesImpl.collections()
-    expect(page.items[0]).toMatchObject({ contractCount: 0, documentCount: 0 })
+    expect(page.items.map((c) => c.contractCount)).toEqual([3, 0])
+    expect(page.items.map((c) => c.documentCount)).toEqual([4, 4])
   })
 
   test("un téléphone absent en base revient vide, jamais null", async () => {
@@ -220,8 +243,13 @@ describe("collections", () => {
 })
 
 describe("create", () => {
-  test("crée le client et le renvoie", async () => {
-    write.create.mockResolvedValue(row)
+  test("crée le client et le renvoie, relu avec ses compteurs", async () => {
+    write.create.mockResolvedValue(savedRow)
+    read.findById.mockResolvedValue({
+      ...row,
+      contractCount: 0,
+      documentCount: 0,
+    })
     const created = await ClientsServicesImpl.create({
       firstName: " Weston ",
       lastName: "Dominic",
@@ -235,11 +263,14 @@ describe("create", () => {
       gender: "male",
       isDead: false,
     })
-    expect(created).toEqual(client)
+    expect(read.findById).toHaveBeenCalledWith("client-id")
+    // Un client qu'on vient de créer n'a ni contrat ni document.
+    expect(created).toEqual({ ...client, contractCount: 0, documentCount: 0 })
   })
 
   test("un téléphone vide ou absent s'écrit null en base", async () => {
-    write.create.mockResolvedValue({ ...row, phone: null })
+    write.create.mockResolvedValue({ ...savedRow, phone: null })
+    read.findById.mockResolvedValue({ ...row, phone: null })
     await ClientsServicesImpl.create({
       firstName: "Weston",
       lastName: "Dominic",
@@ -275,7 +306,8 @@ describe("create", () => {
 
 describe("update", () => {
   test("ne transmet que les champs envoyés", async () => {
-    write.update.mockResolvedValue({ ...row, isDead: true })
+    write.update.mockResolvedValue({ ...savedRow, isDead: true })
+    read.findById.mockResolvedValue({ ...row, isDead: true })
     const updated = await ClientsServicesImpl.update("client-id", {
       isDead: true,
     })
@@ -283,8 +315,19 @@ describe("update", () => {
     expect(updated.isDead).toBe(true)
   })
 
+  test("le client modifié est relu avec ses compteurs de contrats", async () => {
+    write.update.mockResolvedValue(savedRow)
+    read.findById.mockResolvedValue(row)
+    const updated = await ClientsServicesImpl.update("client-id", {
+      firstName: "Weston",
+    })
+    expect(read.findById).toHaveBeenCalledWith("client-id")
+    expect(updated).toMatchObject({ contractCount: 3, documentCount: 4 })
+  })
+
   test("un téléphone vide efface le numéro (null)", async () => {
-    write.update.mockResolvedValue({ ...row, phone: null })
+    write.update.mockResolvedValue({ ...savedRow, phone: null })
+    read.findById.mockResolvedValue({ ...row, phone: null })
     await ClientsServicesImpl.update("client-id", { phone: "" })
     expect(write.update).toHaveBeenCalledWith("client-id", { phone: null })
   })
@@ -293,6 +336,15 @@ describe("update", () => {
     write.update.mockResolvedValue(null)
     await expect(
       ClientsServicesImpl.update("nope", { isDead: true })
+    ).rejects.toBeInstanceOf(NotFound)
+    expect(read.findById).not.toHaveBeenCalled()
+  })
+
+  test("NotFound si le client est supprimé entre l'écriture et la relecture", async () => {
+    write.update.mockResolvedValue(savedRow)
+    read.findById.mockResolvedValue(null)
+    await expect(
+      ClientsServicesImpl.update("client-id", { isDead: true })
     ).rejects.toBeInstanceOf(NotFound)
   })
 

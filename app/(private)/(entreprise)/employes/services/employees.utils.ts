@@ -15,6 +15,8 @@ import { toFullName } from "@/lib/full-name"
 import { parseIsoDate, toIsoDate } from "@/lib/iso-date"
 import { toPhone, toPhoneSuffix } from "@/lib/phone"
 
+import type { EmployeeAccountTarget } from "../types/employee"
+
 // Un choix de grade du formulaire : « Stagiaire · Rang 06 ».
 export const toGradeLabel = ({ name, level }: EmployeeGrade) =>
   `${name} · ${EMPLOYEE.form.level} ${String(level).padStart(2, "0")}`
@@ -24,6 +26,9 @@ export const toDeleteTitle = (count: number) =>
   count > 1
     ? `${EMPLOYEE.dialog.deleteManyTitle} ${count} employés ?`
     : EMPLOYEE.dialog.deleteTitle
+
+// Le grade est le rôle du compte : « Attribuer un grade » n'a de sens que pour une fiche qui en a un.
+export const hasAccount = (employee: Employee) => employee.account !== null
 
 // Un compte actif peut être suspendu ; un compte suspendu (suspension en cours) peut être rouvert. Une
 // fiche sans compte n'a ni l'un ni l'autre. C'est ce qui décide des actions « Suspendre » et « Lever
@@ -50,7 +55,7 @@ const SUSPEND_LISTED_NAMES = 3
 
 // « Dominic Weston », « Dominic Weston et Marc Dupont », « Dominic Weston, Marc Dupont, Léa Martin
 // et 2 autres » : les noms des employés visés, résumés au-delà de `SUSPEND_LISTED_NAMES`.
-export function toNamesSummary(employees: Employee[]) {
+export function toNamesSummary(employees: EmployeeAccountTarget[]) {
   const names = employees.slice(0, SUSPEND_LISTED_NAMES).map(toFullName)
   const hidden = employees.length - names.length
   if (hidden > 0) {

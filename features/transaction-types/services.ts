@@ -22,16 +22,42 @@ const TRANSACTION_TYPE_NOT_FOUND = "Type de transaction introuvable."
 const TRANSACTION_TYPE_NAME_TAKEN = "Un type de transaction porte déjà ce nom."
 
 // Types créés au premier remplissage de la table (`pnpm db:seed`), dans l'ordre de la V1.
-// Blaine County vaut 0.8 ; les autres valeurs sont à renseigner, `0` en attendant (modifier le
-// type par l'API, ou ici avant le premier seed).
+// Blaine County : une réduction de 20 % (le coefficient 0.8 de la V1). Les autres types sont des augmentations,
+// dont le pourcentage est à renseigner, `0` en attendant (modifier le type par l'API, ou ici avant le premier seed).
+// Le mode de commercialisation suit le nom : « Location … » → `rental`, « Ventes … » → `sale`.
 const DEFAULT_TRANSACTION_TYPES = [
-  { name: "Location LS", value: 0 },
-  { name: "Ventes LS", value: 0 },
-  { name: "Location Las Venturas", value: 0 },
-  { name: "Ventes Las Venturas", value: 0 },
-  { name: "Location Blaine County", value: 0.8 },
-  { name: "Ventes Blaine County", value: 0.8 },
-] as const
+  {
+    name: "Location LS",
+    value: 0,
+    operator: "increase",
+    commercialMode: "rental",
+  },
+  { name: "Ventes LS", value: 0, operator: "increase", commercialMode: "sale" },
+  {
+    name: "Location Las Venturas",
+    value: 0,
+    operator: "increase",
+    commercialMode: "rental",
+  },
+  {
+    name: "Ventes Las Venturas",
+    value: 0,
+    operator: "increase",
+    commercialMode: "sale",
+  },
+  {
+    name: "Location Blaine County",
+    value: 20,
+    operator: "decrease",
+    commercialMode: "rental",
+  },
+  {
+    name: "Ventes Blaine County",
+    value: 20,
+    operator: "decrease",
+    commercialMode: "sale",
+  },
+] as const satisfies readonly TransactionTypesSqlInsert[]
 
 function unwrap<T>(result: z.ZodSafeParseResult<T>) {
   if (!result.success) throw new ValidationError(result.error)
@@ -45,6 +71,8 @@ function transactionTypeFactory(
     id: row.id,
     name: row.name,
     value: row.value,
+    operator: row.operator,
+    commercialMode: row.commercialMode,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   }

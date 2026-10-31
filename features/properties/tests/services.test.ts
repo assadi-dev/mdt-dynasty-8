@@ -15,6 +15,7 @@ import {
 } from "@/lib/errors"
 
 import type { CreatePropertyDto } from "../dto/schema"
+import type { PropertyOptionRow } from "../entities/repository"
 import { PropertiesReadRepositoriesImpl } from "../repositories/read"
 import { PropertiesWriteRepositoriesImpl } from "../repositories/write"
 import { PropertiesServicesImpl } from "../services"
@@ -32,12 +33,18 @@ vi.mock("@/features/property-photos/services", () => ({
   PropertyPhotosServicesImpl: {
     list: vi.fn(),
     listMany: vi.fn(),
+    coverUrls: vi.fn(),
     attach: vi.fn(),
     replace: vi.fn(),
   },
 }))
 vi.mock("../repositories/read", () => ({
-  PropertiesReadRepositoriesImpl: { findById: vi.fn(), findPage: vi.fn() },
+  PropertiesReadRepositoriesImpl: {
+    findById: vi.fn(),
+    findByIds: vi.fn(),
+    findOnlineOptions: vi.fn(),
+    findPage: vi.fn(),
+  },
 }))
 vi.mock("../repositories/write", () => ({
   PropertiesWriteRepositoriesImpl: {
@@ -45,6 +52,7 @@ vi.mock("../repositories/write", () => ({
     update: vi.fn(),
     delete: vi.fn(),
     deleteMany: vi.fn(),
+    updateManyFlags: vi.fn(),
   },
 }))
 
@@ -150,6 +158,7 @@ beforeEach(() => {
   categories.getById.mockResolvedValue({} as never)
   photosService.list.mockResolvedValue(photos)
   photosService.listMany.mockResolvedValue({ "property-id": photos })
+  photosService.coverUrls.mockResolvedValue({})
   photosService.attach.mockResolvedValue(photos)
   photosService.replace.mockResolvedValue(photos)
 })
@@ -162,6 +171,12 @@ describe.each([
     () => PropertiesServicesImpl.getById("property-id"),
   ],
   ["collections", "property:read", () => PropertiesServicesImpl.collections()],
+  ["options", "property:read", () => PropertiesServicesImpl.options()],
+  [
+    "availableCollections",
+    "available-properties:read",
+    () => PropertiesServicesImpl.availableCollections(),
+  ],
   ["create", "property:create", () => PropertiesServicesImpl.create(CREATE)],
   [
     "update",
@@ -177,6 +192,24 @@ describe.each([
     "deleteMany",
     "property:delete",
     () => PropertiesServicesImpl.deleteMany({ ids: ["property-id"] }),
+  ],
+  [
+    "setAvailableMany",
+    "property:update-availability",
+    () =>
+      PropertiesServicesImpl.setAvailableMany({
+        ids: ["property-id"],
+        isAvailable: false,
+      }),
+  ],
+  [
+    "setOnlineMany",
+    "property:update",
+    () =>
+      PropertiesServicesImpl.setOnlineMany({
+        ids: ["property-id"],
+        isOnline: false,
+      }),
   ],
 ] as const)("%s : contrôle d'accès", (_name, permission, call) => {
   test(`exige ${permission}`, async () => {
@@ -234,6 +267,167 @@ describe("getById", () => {
       ValidationError
     )
     expect(read.findById).not.toHaveBeenCalled()
+  })
+})
+
+describe("availableCollections", () => {
+  test("tous les biens, disponibles ou non : `isAvailable` n'est pas forcé", async () => {
+    read.findPage.mockResolvedValue({ rows: [row], total: 1, totalPage: 1 })
+    const page = await PropertiesServicesImpl.availableCollections({
+      search: "vespucci",
+    })
+    const params = read.findPage.mock.calls[0][0]
+    expect(params).toMatchObject({ search: "vespucci" })
+    expect(params.isAvailable).toBeUndefined()
+    expect(page.items).toEqual([property])
+  })
+
+  test("`isAvailable` reste un filtre facultatif, `isOnline` est ignoré", async () => {
+    read.findPage.mockResolvedValue({ rows: [], total: 0, totalPage: 0 })
+    await PropertiesServicesImpl.availableCollections({
+      isAvailable: "false",
+      isOnline: "true",
+    })
+    const params = read.findPage.mock.calls[0][0]
+    expect(params.isAvailable).toBe(false)
+    expect(params.isOnline).toBeUndefined()
+  })
+
+  test("sans argument : première page, sans aucun filtre d'état", async () => {
+    read.findPage.mockResolvedValue({ rows: [], total: 0, totalPage: 0 })
+    await PropertiesServicesImpl.availableCollections()
+    expect(read.findPage).toHaveBeenCalledWith({
+      page: 1,
+      pageSize: 25,
+      orderDirection: "desc",
+      orderBy: "createdAt",
+      search: "",
+      isOnline: undefined,
+    })
+  })
+
+  test("`property:read` ne suffit pas : c'est `available-properties:read` qui ouvre la liste", async () => {
+    accounts.requirePermission.mockImplementation(async (permission) => {
+      if (permission !== "property:read") throw new ForbiddenError(permission)
+      return {} as never
+    })
+    await expect(
+      PropertiesServicesImpl.availableCollections()
+    ).rejects.toBeInstanceOf(ForbiddenError)
+    expect(read.findPage).not.toHaveBeenCalled()
+  })
+})
+
+describe("la disponibilité d'un bien", () => {
+  const onlyAvailability = () =>
+    PropertiesServicesImpl.update("property-id", { isAvailable: false })
+
+  beforeEach(() => {
+    read.findById.mockResolvedValue(row)
+    write.update.mockResolvedValue({ ...row, isAvailable: false })
+  })
+
+  test("l'interrupteur « Disponible » demande `property:update-availability`", async () => {
+    await onlyAvailability()
+    expect(accounts.requirePermission).toHaveBeenCalledWith(
+      "property:update-availability"
+    )
+    expect(accounts.requirePermission).not.toHaveBeenCalledWith(
+      "property:update"
+    )
+  })
+
+  test("`available-properties:update-availability` y suffit aussi (la page « Biens disponibles »)", async () => {
+    accounts.requirePermission.mockImplementation(async (permission) => {
+      if (permission !== "available-properties:update-availability") {
+        throw new ForbiddenError(permission)
+      }
+      return {} as never
+    })
+    await expect(onlyAvailability()).resolves.toBeDefined()
+    expect(write.update).toHaveBeenCalledTimes(1)
+  })
+
+  test("`available-properties:update-availability` seule ne permet pas de changer autre chose", async () => {
+    accounts.requirePermission.mockImplementation(async (permission) => {
+      if (permission !== "available-properties:update-availability") {
+        throw new ForbiddenError(permission)
+      }
+      return {} as never
+    })
+    await expect(
+      PropertiesServicesImpl.update("property-id", { isOnline: false })
+    ).rejects.toBeInstanceOf(ForbiddenError)
+    expect(write.update).not.toHaveBeenCalled()
+  })
+
+  test("`property:update` y suffit aussi (il change tout du bien)", async () => {
+    accounts.requirePermission.mockImplementation(async (permission) => {
+      if (permission === "property:update-availability") {
+        throw new ForbiddenError(permission)
+      }
+      return {} as never
+    })
+    await expect(onlyAvailability()).resolves.toBeDefined()
+    expect(write.update).toHaveBeenCalledTimes(1)
+  })
+
+  test("sans l'une ni l'autre : refus, qui nomme la permission de la disponibilité", async () => {
+    accounts.requirePermission.mockImplementation(async (permission) => {
+      throw new ForbiddenError(permission)
+    })
+    await expect(onlyAvailability()).rejects.toMatchObject({
+      permission: "property:update-availability",
+    })
+    expect(write.update).not.toHaveBeenCalled()
+  })
+
+  test("`property:update-availability` seule ne permet pas de changer autre chose", async () => {
+    accounts.requirePermission.mockImplementation(async (permission) => {
+      if (permission !== "property:update-availability") {
+        throw new ForbiddenError(permission)
+      }
+      return {} as never
+    })
+    await expect(
+      PropertiesServicesImpl.update("property-id", {
+        isAvailable: false,
+        name: "Autre nom",
+      })
+    ).rejects.toBeInstanceOf(ForbiddenError)
+    await expect(
+      PropertiesServicesImpl.update("property-id", { isOnline: false })
+    ).rejects.toBeInstanceOf(ForbiddenError)
+    expect(write.update).not.toHaveBeenCalled()
+  })
+
+  test("la disponibilité de plusieurs biens : `available-properties:update-availability` suffit", async () => {
+    accounts.requirePermission.mockImplementation(async (permission) => {
+      if (permission !== "available-properties:update-availability") {
+        throw new ForbiddenError(permission)
+      }
+      return {} as never
+    })
+    write.updateManyFlags.mockResolvedValue(["a"])
+    await expect(
+      PropertiesServicesImpl.setAvailableMany({ ids: ["a"], isAvailable: true })
+    ).resolves.toEqual({ success: ["a"], fail: [] })
+  })
+
+  test("la disponibilité de plusieurs biens : `property:update` suffit aussi", async () => {
+    accounts.requirePermission.mockImplementation(async (permission) => {
+      if (permission === "property:update-availability") {
+        throw new ForbiddenError(permission)
+      }
+      return {} as never
+    })
+    write.updateManyFlags.mockResolvedValue(["a"])
+    await expect(
+      PropertiesServicesImpl.setAvailableMany({
+        ids: ["a"],
+        isAvailable: true,
+      })
+    ).resolves.toEqual({ success: ["a"], fail: [] })
   })
 })
 
@@ -318,6 +512,115 @@ describe("collections", () => {
       ).rejects.toBeInstanceOf(ValidationError)
     }
     expect(read.findPage).not.toHaveBeenCalled()
+  })
+})
+
+// Un bien de la liste de choix tel que le repository le lit (avec le nom de son type de propriété).
+const optionRow = (
+  id: string,
+  type: { id: string; name: string },
+  overrides: Partial<PropertyOptionRow> = {}
+): PropertyOptionRow => ({
+  id,
+  name: `Bien ${id}`,
+  typeId: type.id,
+  typeName: type.name,
+  commercialMode: "both",
+  rentalPrice: 250,
+  salePrice: 30000,
+  isAvailable: true,
+  ...overrides,
+})
+
+const FLAT = { id: "type-flat", name: "Appartement" }
+const GARAGE = { id: "type-garage", name: "Garage" }
+
+describe("options", () => {
+  test("groupe les biens par type de propriété, dans l'ordre où le repository les range, chaque groupe avec ses biens", async () => {
+    read.findOnlineOptions.mockResolvedValue([
+      optionRow("a", FLAT),
+      optionRow("b", FLAT),
+      optionRow("c", GARAGE),
+    ])
+
+    const groups = await PropertiesServicesImpl.options()
+
+    expect(groups.map((group) => group.type)).toEqual([FLAT, GARAGE])
+    expect(groups[0].properties.map((item) => item.id)).toEqual(["a", "b"])
+    expect(groups[1].properties.map((item) => item.id)).toEqual(["c"])
+  })
+
+  test("un type qui revient plus loin dans la liste rejoint son groupe (un seul groupe par type)", async () => {
+    read.findOnlineOptions.mockResolvedValue([
+      optionRow("a", FLAT),
+      optionRow("b", GARAGE),
+      optionRow("c", FLAT),
+    ])
+
+    const groups = await PropertiesServicesImpl.options()
+
+    expect(groups.map((group) => group.type.id)).toEqual([
+      "type-flat",
+      "type-garage",
+    ])
+    expect(groups[0].properties.map((item) => item.id)).toEqual(["a", "c"])
+  })
+
+  test("chaque bien porte de quoi le choisir et le chiffrer : mode, loyer, prix de vente, disponibilité, couverture", async () => {
+    read.findOnlineOptions.mockResolvedValue([
+      optionRow("a", FLAT, {
+        commercialMode: "rental",
+        rentalPrice: 60,
+        salePrice: 0,
+        isAvailable: false,
+      }),
+      optionRow("b", FLAT),
+    ])
+    photosService.coverUrls.mockResolvedValue({
+      a: "https://signed.test/a.jpg",
+    })
+
+    const [group] = await PropertiesServicesImpl.options()
+
+    expect(group.properties).toEqual([
+      {
+        id: "a",
+        name: "Bien a",
+        commercialMode: "rental",
+        rentalPrice: 60,
+        salePrice: 0,
+        isAvailable: false,
+        coverUrl: "https://signed.test/a.jpg",
+      },
+      {
+        id: "b",
+        name: "Bien b",
+        commercialMode: "both",
+        rentalPrice: 250,
+        salePrice: 30000,
+        isAvailable: true,
+        // Sans photo : pas d'adresse.
+        coverUrl: null,
+      },
+    ])
+  })
+
+  test("les couvertures de tous les biens se lisent en une seule fois", async () => {
+    read.findOnlineOptions.mockResolvedValue([
+      optionRow("a", FLAT),
+      optionRow("b", GARAGE),
+    ])
+
+    await PropertiesServicesImpl.options()
+
+    expect(photosService.coverUrls).toHaveBeenCalledTimes(1)
+    expect(photosService.coverUrls).toHaveBeenCalledWith(["a", "b"])
+  })
+
+  test("aucun bien en ligne : une liste vide", async () => {
+    read.findOnlineOptions.mockResolvedValue([])
+
+    expect(await PropertiesServicesImpl.options()).toEqual([])
   })
 })
 
@@ -782,6 +1085,138 @@ describe("deleteMany", () => {
       })
     ).rejects.toBeInstanceOf(ValidationError)
     expect(write.deleteMany).not.toHaveBeenCalled()
+  })
+})
+
+describe("setAvailableMany", () => {
+  test("pose `isAvailable` sur les ids, en une seule requête, et rend le résultat bien par bien", async () => {
+    write.updateManyFlags.mockResolvedValue(["a", "b"])
+    expect(
+      await PropertiesServicesImpl.setAvailableMany({
+        ids: ["a", "inconnu", "b"],
+        isAvailable: false,
+      })
+    ).toEqual({
+      success: ["a", "b"],
+      fail: [{ id: "inconnu", reason: "Bien introuvable." }],
+    })
+    expect(write.updateManyFlags).toHaveBeenCalledTimes(1)
+    expect(write.updateManyFlags).toHaveBeenCalledWith(["a", "inconnu", "b"], {
+      isAvailable: false,
+    })
+  })
+
+  test("un identifiant coché deux fois ne compte qu'une fois ; rien de modifié : un résultat, pas une erreur", async () => {
+    write.updateManyFlags.mockResolvedValue([])
+    expect(
+      await PropertiesServicesImpl.setAvailableMany({
+        ids: ["x", "x"],
+        isAvailable: true,
+      })
+    ).toEqual({
+      success: [],
+      fail: [{ id: "x", reason: "Bien introuvable." }],
+    })
+    expect(write.updateManyFlags).toHaveBeenCalledWith(["x"], {
+      isAvailable: true,
+    })
+  })
+
+  test("ValidationError sans identifiant ou sans valeur booléenne : aucune écriture", async () => {
+    await expect(
+      PropertiesServicesImpl.setAvailableMany({ ids: [], isAvailable: true })
+    ).rejects.toBeInstanceOf(ValidationError)
+    await expect(
+      PropertiesServicesImpl.setAvailableMany({
+        ids: ["a"],
+        isAvailable: "oui" as never,
+      })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(write.updateManyFlags).not.toHaveBeenCalled()
+  })
+})
+
+describe("setOnlineMany", () => {
+  const NO_PHOTO =
+    "Ajoutez au moins une photo avant de mettre le bien en ligne."
+
+  test("retirer du catalogue : une seule requête, sans regarder les photos", async () => {
+    write.updateManyFlags.mockResolvedValue(["a", "b"])
+    expect(
+      await PropertiesServicesImpl.setOnlineMany({
+        ids: ["a", "b"],
+        isOnline: false,
+      })
+    ).toEqual({ success: ["a", "b"], fail: [] })
+    expect(write.updateManyFlags).toHaveBeenCalledWith(["a", "b"], {
+      isOnline: false,
+    })
+    expect(photosService.listMany).not.toHaveBeenCalled()
+  })
+
+  test("mettre en ligne : un bien hors ligne sans photo est refusé avec sa raison, les autres passent", async () => {
+    photosService.listMany.mockResolvedValue({ a: photos, b: [] })
+    read.findByIds.mockResolvedValue([{ ...row, id: "b", isOnline: false }])
+    write.updateManyFlags.mockResolvedValue(["a"])
+
+    expect(
+      await PropertiesServicesImpl.setOnlineMany({
+        ids: ["a", "b"],
+        isOnline: true,
+      })
+    ).toEqual({ success: ["a"], fail: [{ id: "b", reason: NO_PHOTO }] })
+    // Le refusé n'est pas envoyé à l'écriture.
+    expect(write.updateManyFlags).toHaveBeenCalledWith(["a"], {
+      isOnline: true,
+    })
+  })
+
+  test("un bien déjà en ligne reste un succès, même sans photo", async () => {
+    photosService.listMany.mockResolvedValue({})
+    read.findByIds.mockResolvedValue([{ ...row, id: "a", isOnline: true }])
+    write.updateManyFlags.mockResolvedValue(["a"])
+
+    expect(
+      await PropertiesServicesImpl.setOnlineMany({ ids: ["a"], isOnline: true })
+    ).toEqual({ success: ["a"], fail: [] })
+    expect(write.updateManyFlags).toHaveBeenCalledWith(["a"], {
+      isOnline: true,
+    })
+  })
+
+  test("un identifiant inconnu est « introuvable », pas « sans photo »", async () => {
+    photosService.listMany.mockResolvedValue({ a: photos })
+    read.findByIds.mockResolvedValue([])
+    write.updateManyFlags.mockResolvedValue(["a"])
+
+    expect(
+      await PropertiesServicesImpl.setOnlineMany({
+        ids: ["a", "inconnu"],
+        isOnline: true,
+      })
+    ).toEqual({
+      success: ["a"],
+      fail: [{ id: "inconnu", reason: "Bien introuvable." }],
+    })
+  })
+
+  test("les photos se lisent en une seule fois pour toute la sélection", async () => {
+    photosService.listMany.mockResolvedValue({ a: photos, b: photos })
+    write.updateManyFlags.mockResolvedValue(["a", "b"])
+    await PropertiesServicesImpl.setOnlineMany({
+      ids: ["a", "b"],
+      isOnline: true,
+    })
+    expect(photosService.listMany).toHaveBeenCalledTimes(1)
+    expect(photosService.listMany).toHaveBeenCalledWith(["a", "b"])
+  })
+
+  test("ValidationError sans identifiant : ni photos ni écriture", async () => {
+    await expect(
+      PropertiesServicesImpl.setOnlineMany({ ids: [], isOnline: true })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(photosService.listMany).not.toHaveBeenCalled()
+    expect(write.updateManyFlags).not.toHaveBeenCalled()
   })
 })
 

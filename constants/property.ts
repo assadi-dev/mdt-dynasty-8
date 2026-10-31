@@ -1,3 +1,7 @@
+// L'image de secours d'un bien : montrée à la place de sa photo quand il n'en a pas, ou quand elle ne se charge
+// pas (adresse signée expirée, fichier retiré). Une illustration aux couleurs de l'app, dans `public/images/`.
+export const PROPERTY_FALLBACK_IMAGE = "/images/property-fallback.webp"
+
 // Textes de l'interface liés aux biens, hors titre et description de page (ils viennent de
 // `APP_PAGES`). `success` / `error` : toasts d'une action, une clé par action. L'erreur reste
 // générique ; le détail d'un refus (4xx) s'ajoute en description (`userFacingMessage`).
@@ -6,11 +10,21 @@ export const PROPERTY = {
     create: "Bien ajouté.",
     update: "Bien mis à jour.",
     delete: "Bien supprimé.",
+    deleteMany: "Biens supprimés.",
+    // Le toast d'une action groupée (« Rendre visible »…) vient de `bulk.success` : ce texte n'est qu'un repli.
+    updateMany: "Biens modifiés.",
   },
   error: {
     create: "Impossible d'ajouter le bien.",
     update: "Impossible de mettre à jour le bien.",
     delete: "Impossible de supprimer le bien.",
+    deleteMany: "Impossible de supprimer les biens.",
+    updateMany: "Impossible de modifier les biens.",
+  },
+  // Le toast d'une action multiple dont une partie seulement a réussi.
+  partial: {
+    deleteMany: "Certains biens n'ont pas pu être supprimés.",
+    updateMany: "Certains biens n'ont pas pu être modifiés.",
   },
   // La fenêtre qui reste ouverte, sans pouvoir être fermée, pendant l'enregistrement d'un bien qui a des
   // photos à envoyer : elles partent d'abord, puis le bien est créé (`description`) ou modifié
@@ -36,8 +50,13 @@ export const PROPERTY = {
     unreadable: "La photo n'a pas pu être lue.",
   },
   button: {
-    create: "Ajouter un bien",
+    // Le texte du bouton de la barre d'outils (maquette « Ajouter »), et son nom pour les technologies
+    // d'assistance, qui contient le texte affiché.
+    create: "Ajouter",
+    createLabel: "Ajouter un bien",
     delete: "Supprimer",
+    // L'action « Supprimer » de la barre de sélection.
+    deleteMany: "Supprimer",
     deleting: "Suppression…",
     back: "Retour aux biens",
     previous: "Précédent",
@@ -47,12 +66,153 @@ export const PROPERTY = {
     save: "Enregistrer",
     saving: "Enregistrement…",
   },
-  // La page « Biens » : la liste n'est pas encore dessinée dans la maquette, elle ne porte pour
-  // l'instant que le lien vers l'éditeur.
+  // La page « Biens » (maquette `ohrcM`) : la liste vide, puis une recherche ou des filtres sans résultat.
   list: {
-    emptyTitle: "La liste des biens arrive bientôt",
+    emptyTitle: "Aucun bien pour l'instant",
     emptyDescription:
-      "En attendant, vous pouvez déjà ajouter un bien à l'agence.",
+      "Ajoutez le premier bien de l'agence : il apparaîtra ici.",
+    searchTitle: "Aucun bien ne correspond",
+    searchDescription:
+      "Modifiez la recherche ou les filtres pour élargir les résultats.",
+    resetFilters: "Effacer la recherche et les filtres",
+  },
+  // Le tableau de la page : son nom (technologies d'assistance) et sa recherche.
+  table: { label: "Liste des biens" },
+  // La page « Biens disponibles » : la gestion de la disponibilité, la même liste que les Biens.
+  available: {
+    tableLabel: "Disponibilité des biens",
+    cardListLabel: "Disponibilité des biens",
+    emptyTitle: "Aucun bien pour l'instant",
+    emptyDescription:
+      "Les biens de l'agence apparaissent ici, avec leur disponibilité.",
+  },
+  search: {
+    label: "Rechercher un bien",
+    placeholder: "Rechercher un bien, une adresse…",
+  },
+  // Le sélecteur de vue de la barre d'outils : tableau (par défaut) ou cartes (`?vue=cartes`).
+  view: {
+    label: "Affichage",
+    table: "Vue tableau",
+    cards: "Vue cartes",
+  },
+  // La vue cartes (maquette `dx49z`) : une carte par bien, quatre par ligne, la page suivante se charge en arrivant
+  // en bas. `status` : la pastille de la photo (un seul état, par priorité : hors ligne, puis indisponible, puis en
+  // ligne).
+  card: {
+    list: "Liste des biens",
+    status: {
+      online: "En ligne",
+      unavailable: "Indisponible",
+      offline: "Hors ligne",
+    },
+    rentalPrice: "Loyer",
+    salePrice: "Prix de vente",
+    noCategory: "Sans catégorie",
+    // « 12 sur 41 biens chargés » tant qu'il en reste ; « 41 biens » quand tout est là.
+    loaded: (loaded: number, total: number) =>
+      `${loaded} sur ${total} biens chargés`,
+    all: (total: number) => (total === 1 ? "1 bien" : `${total} biens`),
+  },
+  // Le panneau « Filtres » (maquette `R5PJu`) : une liste par filtre de l'API, « Réinitialiser » vide
+  // les cinq listes, « Appliquer » les envoie.
+  filter: {
+    button: "Filtres",
+    // Lu après « Filtres » par les technologies d'assistance, quand des filtres s'appliquent : la pastille
+    // du bouton n'est que visuelle.
+    active: (count: number) =>
+      count === 1 ? ", 1 filtre actif" : `, ${count} filtres actifs`,
+    title: "Filtres",
+    close: "Fermer les filtres",
+    reset: "Réinitialiser",
+    apply: "Appliquer",
+    type: { label: "Type", all: "Tous les types" },
+    category: { label: "Catégorie", all: "Toutes les catégories" },
+    commercialMode: {
+      label: "Mode de commercialisation",
+      all: "Tous les modes",
+    },
+    availability: {
+      label: "Disponibilité",
+      all: "Tous les biens",
+      available: "Disponibles",
+      unavailable: "Indisponibles",
+    },
+    online: {
+      label: "Mise en ligne",
+      all: "Tous les biens",
+      online: "En ligne",
+      offline: "Hors ligne",
+    },
+  },
+  // Les colonnes du tableau (menu « Colonnes » et en-têtes).
+  column: {
+    property: "Bien",
+    address: "Adresse",
+    type: "Type",
+    category: "Catégorie",
+    rentalPrice: "Loyer",
+    salePrice: "Prix de vente",
+    available: "Disponible",
+    online: "En ligne",
+  },
+  // Une cellule sans valeur : pas de catégorie, un prix que le mode de commercialisation ne comprend pas.
+  noValue: "—",
+  yes: "Oui",
+  no: "Non",
+  // Les actions groupées de la barre de sélection, avant « Supprimer » : chacune ne s'affiche que si elle change
+  // quelque chose parmi les biens cochés (« Rendre disponible » s'il y en a un d'indisponible…). `success` est le
+  // toast quand tout est passé ; un bien refusé (sans photo, pour « Rendre visible ») donne l'avertissement
+  // `partial.updateMany` avec sa raison.
+  bulk: {
+    makeAvailable: "Rendre disponible",
+    makeUnavailable: "Rendre indisponible",
+    makeOnline: "Rendre visible",
+    makeOffline: "Masquer",
+    success: {
+      available: "Biens marqués disponibles.",
+      unavailable: "Biens marqués indisponibles.",
+      online: "Biens mis en ligne.",
+      offline: "Biens retirés du catalogue.",
+    },
+  },
+  // Le menu « ⋮ » d'une ligne (« Modifier », puis « Supprimer » en dernier).
+  rowAction: { edit: "Modifier", delete: "Supprimer" },
+  // Les interrupteurs « Disponible » et « En ligne » (tableau et cartes, maquette `ohrcM`) : une bulle au
+  // survol dit l'état (`state`) puis l'action (`action`, absente sans le droit de modifier). `success` est
+  // le toast une fois la valeur posée ; un refus (409 : pas de photo pour mettre en ligne) s'écrit avec sa
+  // raison, et l'interrupteur revient à sa valeur.
+  toggle: {
+    available: {
+      label: "Disponible",
+      on: {
+        title: "Disponible",
+        state: "Il peut être loué ou vendu.",
+        action: "Cliquer pour le marquer indisponible.",
+        success: "Bien marqué disponible.",
+      },
+      off: {
+        title: "Indisponible",
+        state: "Réservé ou loué.",
+        action: "Cliquer pour le rendre disponible.",
+        success: "Bien marqué indisponible.",
+      },
+    },
+    online: {
+      label: "En ligne",
+      on: {
+        title: "En ligne",
+        state: "Visible dans le catalogue public.",
+        action: "Cliquer pour le retirer.",
+        success: "Bien mis en ligne.",
+      },
+      off: {
+        title: "Hors ligne",
+        state: "Invisible dans le catalogue public.",
+        action: "Cliquer pour le mettre en ligne.",
+        success: "Bien retiré du catalogue.",
+      },
+    },
   },
   // L'éditeur de bien : la page de création (`/properties/editor`) et de modification
   // (`/properties/editor/[id]`) partagent les quatre mêmes étapes.
@@ -224,7 +384,12 @@ export const PROPERTY = {
   },
   dialog: {
     deleteTitle: "Supprimer ce bien ?",
+    deleteManyTitle: "Supprimer",
     deleteDescription:
       "Le bien disparaît de la liste et du catalogue. Ses ventes et locations restent dans l'historique de l'agence.",
+    deleteManyDescription:
+      "Les biens disparaissent de la liste et du catalogue. Leurs ventes et locations restent dans l'historique de l'agence.",
+    // « + 3 autres » : au-delà de cinq noms, la liste se résume.
+    others: "autres",
   },
 } as const

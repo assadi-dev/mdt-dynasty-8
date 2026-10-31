@@ -173,7 +173,11 @@
       "Bash(sed -n '/removeMediaFromDb\\\\|const removeMedia/,$p' 'app/api/v1/\\(uploads\\)/upload/utils.ts')",
       "Bash(grep -n \"removeMany\\\\|## \\\\|presign\\\\`\" decisions/stockage-s3.md)",
       "Bash(grep -n \"storage/\\\\` |\" .claude/rules/convention-code-metier.md)",
-      "Bash(grep -n \"^| \\\\`medias/\\\\`\" .claude/rules/convention-code-metier.md)"
+      "Bash(grep -n \"^| \\\\`medias/\\\\`\" .claude/rules/convention-code-metier.md)",
+      "Bash(git rev-list *)",
+      "Bash(gh pr *)",
+      "Bash(pnpm -s typecheck)",
+      "Bash(pnpm -s lint)"
     ]
   }
 }
