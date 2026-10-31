@@ -1,52 +1,98 @@
-# BO Décorateurs V4 — liste en cartes
+# BO Décorateurs V4 — tableau, panneau de détail, formulaire en étapes
 
-Trame faite le 31/10/2026 dans **Open Design** (et non dans `pencil-new.pen` : quota pen.dev atteint).
-Projet Open Design « Dynasty 8 — Back-office », fichier `decorateurs.html` ; capture :
-`maquette/images/bo-decorateurs-v4.png`.
+Trames dans **Open Design** (quota pen.dev atteint le 31/10/2026), projet « Dynasty 8 — Back-office » :
+`decorateurs.html` (liste) et `decorateurs-formulaire.html` (fenêtre d'ajout) ; cadre commun `bo.css`,
+icônes `icons.svg`, tokens `tokens.css` (design system « Dynasty 8 Lux V4 »,
+`maquette/open-design/dynasty-8-lux/`). Captures : `maquette/images/bo-decorateurs-v4.png` et
+`maquette/images/bo-decorateurs-formulaire-v4.png`.
 
 Page du back-office réservée aux comptes qui ont `decorator:read` (catalogue :
-`decorator:read|create|update|delete|update-photo`). Menu : **Gestion de l'entreprise › Décorateurs**,
-entre Employés et Charges (`NAV_SECTIONS`). Route : `manage-decorators` selon la demande ; `APP_PAGES.manageDecorators`
-dit encore `/dashboard/decorators` — à aligner.
+`decorator:read|create|update|delete|update-photo`). Menu : **Gestion de l'entreprise › Décorateurs**, entre
+Employés et Charges (`NAV_SECTIONS`). Route : **`/dashboard/decorators`** (`APP_PAGES.manageDecorators`, tranché
+le 31/10/2026). Une **page publique des décorateurs** viendra dans le catalogue : la collection
+(`GET /api/v1/decorators`) est donc publique.
 
-## Trame (1440 px, shell BO)
+**Statut : validée le 31/10/2026** (liste, panneau de détail et formulaire en trois étapes, tels que dessinés,
+y compris les choix de la section « Hypothèses »).
 
-- **Sidebar** 256 px (fond `lux-surface-1`), item « Décorateurs » actif (fond `lux-gold/16`, texte `lux-gold`).
-- **En-tête** : fil d'Ariane « Gestion de l'entreprise › Décorateurs », titre « Décorateurs » (27 px / 700),
-  sous-titre « Gestion des décorateurs » (= `APP_PAGES.manageDecorators.description`).
-- **Barre d'outils** (38 px, gap 12) : recherche 380 px « Rechercher un décorateur (nom, téléphone)... » ;
-  menu **statut** (`circle-dot`, « Tous les statuts » : Tous / En ligne / Masqué) ; pastille « 8 décorateurs »
-  (`lux-gold/16`) ; à droite **« Sélectionner »** (contouré) et **« Ajouter un décorateur »** (le seul bouton or).
-- **Grille** : cinq cartes par ligne, 16 px d'écart, colonne de 1128 px.
-- **Pagination** : « Éléments par page » 15, « Page 1 sur 1 », quatre boutons 32 × 32.
+## Historique
 
-## La carte (portrait 3:4, ≈ 213 × 284)
+- 31/10/2026, première trame : **cartes portrait** (comme le Trombinoscope), visibilité « En ligne / Masqué ».
+- 31/10/2026, **remplacée** à la demande : la page suit **Employés** (tableau + panneau de détail), à partir de
+  l'ancienne page V1 (tableau vert Nom / Email / Téléphone / Spécialité, fenêtre « Modifier un décorateur » à
+  deux onglets Formulaire / Photo). Le formulaire passe **en étapes**, la **photo est facultative**. La
+  visibilité « En ligne / Masqué » de la première trame est abandonnée (absente de la V1).
 
-Reprend la carte du Trombinoscope (`RD7HS`) : photo bord à bord, rayon 18, bordure `lux-cream/12`, dégradé bas
-(transparent jusqu'à 45 %, `lux-ink` 95 %). Le format 3:4 est celui du recadrage des photos (comme les employés).
+## Données d'un décorateur (reprises de la V1)
 
-- **Haut gauche** : pastille verre (fond `lux-ink/65`, flou 12 px) de **visibilité dans le catalogue** :
-  « En ligne » (point or lumineux, bordure `lux-gold/30`) ou « Masqué » (icône `eye-off`, bordure `lux-stone/40`,
-  texte `lux-muted`).
-- **Bas** : « Prénom Nom » (15 px / 600) puis le téléphone en pastille verre (icône `phone` or).
-- **Masqué** : photo désaturée et assombrie, nom en `lux-muted`.
-- **Sans photo** : fond dégradé brun, médaillon 72 px (initiales `lux-gold-soft`, fond `lux-gold/16`) et
-  « Photo non renseignée » (icône `image-off`).
-- **Survol** (dessiné sur Spencer Dante) : contour or + `shadow-lux-gold`, pastille « Modifier » en haut à droite,
-  téléphone en or plein et bouton rond de copie.
-- Cliquer la carte ouvre la modification (ou une fiche, si on en fait une) ; pas de menu « ⋮ » sur la carte.
+Nom*, Prénom*, N° Téléphone, Email (facultatif ; adresse du jeu, ex. `@mail.fb`), Expérience, Temps de création
+moyen (texte libre, ex. « Quelques heures / Jours »), Type de décoration (texte libre : styles, types de biens ou
+d'événements), Photo 3:4 (facultative). Seuls le nom et le prénom sont obligatoires : la V1 a des fiches sans
+téléphone ni email (Romy Lyons), et des emails remplis de « x » faute de champ facultatif.
 
-## Hypothèses à confirmer
+**Expérience** : texte libre dans la V1 (« Amateur ») ; la trame propose une **liste fermée** Débutant / Amateur /
+Confirmé / Expert, qui permet le filtre de la barre d'outils. À confirmer.
 
-- **Données d'un décorateur** : seulement photo, prénom, nom, téléphone et visibilité dans le catalogue. Pas de
-  spécialité, de description ni de lien vers un employé : le modèle n'existe pas encore.
-- **Visibilité « En ligne / Masqué »** : supposée, sur le modèle des biens (interrupteur En ligne), puisque les
-  décorateurs sont montrés dans le catalogue public.
-- Portraits : stand-ins IA du Trombinoscope (`maquette/images/trombinoscope/`), noms et numéros inventés.
+## Liste (`decorateurs.html`, 1440 px)
+
+Même construction qu'Employés (`I06FEl`, `decisions/employes.md`) : colonne de 1128 px = liste 744 + écart 24 +
+panneau 360 quand une fiche est ouverte.
+
+- **Barre d'outils** (au-dessus du tableau) : recherche « Nom, téléphone, email… » à gauche ; à droite le filtre
+  **Expérience** (choix multiple), **Colonnes**, puis **« Ajouter un décorateur »** (le seul bouton or plein).
+- **Tableau** (`DataTable`) : case · **DÉCORATEUR** (avatar 36 px — photo ou initiales or/16 —, « Prénom Nom »
+  13 px / 600, dessous l'email avec une icône `mail`, ou « Sans email » en italique) · **TÉLÉPHONE** ·
+  **EXPÉRIENCE** (pastille : Débutant et Amateur en or doux contouré, Confirmé et Expert en or/16) ·
+  **TYPE DE DÉCORATION** (texte tronqué, `--muted`) · **AJOUTÉ LE** (tri par défaut, décroissant) · menu « ⋮ ».
+  Triables : DÉCORATEUR (par nom) et AJOUTÉ LE. Valeur absente : « — ». Ligne ouverte : fond or/16, contour
+  or/50, nom en or doux.
+- **Menu « ⋮ »** : Changer la photo, Modifier, puis Supprimer en dernier.
+- **Pagination** partagée (« Éléments par page » 15, « Page 1 sur 1 »).
+
+## Panneau de détail (360 px)
+
+Ouvert par l'avatar ou le nom d'une ligne (`?decorator=<id>`), fermé par la croix ou Échap ; désactivé sous `sm`,
+comme pour Employés.
+
+- **Portrait** de 240 px : photo recadrée (ou grandes initiales), dégradé vers le bas, **« Changer la photo »**
+  (pastille verre, en haut à gauche, `decorator:update-photo`), croix en haut à droite ; nom 19 px / 700 et
+  pastilles verre : expérience (icône `award`) et « Depuis le 28-10-2026 ».
+- **COORDONNÉES** : téléphone et email, chacun avec un bouton de copie.
+- **DÉCORATION** : temps de création moyen, puis le type de décoration en texte complet.
+- **Pied** : « Modifier la fiche » (contour or) et « Supprimer le décorateur » (rouge discret).
+
+## Formulaire en étapes (`decorateurs-formulaire.html`)
+
+Fenêtre de 600 px, `disablePointerDismissal`, mêmes pastilles numérotées sans libellé que l'ajout d'un employé
+(`EmployeeFormStepper`) ; pas d'« Annuler » (la croix ferme) ; « Suivant » valide l'étape, « Retour » revient
+sans rien perdre. En-tête : médaillon `user-plus`, « Ajouter un décorateur », « Sa fiche apparaît dans la liste
+des décorateurs dès sa création. »
+
+1. **Identité et contact** : Nom* / Prénom* ; N° Téléphone (préfixe `555-` verrouillé, comme Employés) / Email
+   (« facultatif »).
+2. **Profil de décoration** : Expérience (quatre choix côte à côte) ; Temps de création moyen (icône `clock`) ;
+   Type de décoration (zone de texte, aide « Styles, types de biens ou d'événements : ce qui aide à choisir le bon
+   décorateur. »).
+3. **Photo** (« facultative ») : bandeau de dépôt « Glissez une image ou collez-la (⌘V) » + « Parcourir ».
+   - **Sans photo** : un cadre 3:4 avec les initiales et « Pas de photo pour l'instant : les initiales s'affichent
+     à la place, la photo pourra être ajoutée plus tard depuis la fiche ». **« Ajouter le décorateur » reste
+     actif** : on peut finir sans photo.
+   - **Photo choisie** : canevas de recadrage noir (cadre **3:4**, tiers, poignées d'angle, reste assombri),
+     outils à gauche (annuler, pivoter, zoom +/−, recentrer), pastille « Portrait 3:4 », nom du fichier,
+     « Retirer la photo ». Même recadrage que la photo d'un employé (`@uppy/image-editor`).
+
+**Modifier la fiche** : la même fenêtre préremplie, titre « Modifier la fiche » ; toutes les pastilles sont
+cliquables (on va directement à une étape) et le dernier bouton devient « Enregistrer ». Non dessiné.
+
+## Hypothèses (validées avec la page le 31/10/2026)
+
+- Liste fermée des niveaux d'expérience (et le filtre qui en découle).
+- Téléphone facultatif ; « Sans email » au lieu de « x ».
+- Expériences de Siena, Hope et Dolly, dates d'ajout : inventées. Portraits : stand-ins IA du Trombinoscope.
 
 ## Non dessiné
 
-Mode sélection et barre d'actions groupées, fenêtre d'ajout / de modification (avec recadrage 3:4), confirmation
-de suppression, états vide, chargement et erreur, version mobile.
+Fenêtre « Modifier la fiche », « Changer la photo » seule (depuis le panneau ou le menu), confirmation de
+suppression (un ou plusieurs), barre d'actions groupées, états vide / chargement / erreur, mobile.
 
-Frames liées : [[bo-trombinoscope]] (carte), [[bo-clients]] (shell, barre d'outils, pagination).
+Frames liées : [[bo-employes]] (tableau, panneau, étapes), [[bo-trombinoscope]].
