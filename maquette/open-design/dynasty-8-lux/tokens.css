@@ -1,0 +1,141 @@
+/* ─────────────────────────────────────────────────────────────────────────
+ * design-systems/dynasty-8-lux/tokens.css
+ *
+ * Tokens du design system V4 « lux » de Dynasty 8. Sources : maquette/design-tokens-v4.md
+ * (relevé de la maquette) et app/globals.css (implémentation Tailwind v4).
+ * Coller le bloc `:root { … }` tel quel dans le premier <style> de chaque artefact,
+ * puis n'utiliser que var(--…). Jamais de hex en dur hors de ce fichier.
+ *
+ * L'identité en trois phrases :
+ *   1. Tout est sombre et chaud : fond encre #0B0908, surfaces brunes, texte crème.
+ *      Ni blanc pur ni noir pur.
+ *   2. L'or #C9A24B est l'unique accent : un seul bouton or plein par écran, le reste
+ *      de l'or passe en alpha (fonds /16, bordures /20 à /40).
+ *   3. Le relief vient des bordures en alpha et du verre (flou + voile d'encre), pas des
+ *      ombres : trois ombres seulement dans tout le système.
+ *
+ * Les valeurs du schéma sont réglées sur le back-office (densité de 13 px, rayons 10 / 14).
+ * Le catalogue public a ses rayons plus fins (6 / 8) : voir les extensions --lux-*.
+ * ─────────────────────────────────────────────────────────────────────── */
+
+:root {
+  /* ─── Surfaces ─── */
+  --bg: #0B0908;                 /* lux-ink : fond global */
+  --surface: #17130F;            /* lux-surface-1 : cartes, champs, sidebar */
+  --surface-warm: #1C140A;       /* lux-surface-3 : verre des cartes disponibles (à 85 %) */
+
+  /* ─── Texte (du plus clair au plus sombre) ─── */
+  --fg: #F2ECE1;                 /* lux-cream : texte principal, titres, noms */
+  --fg-2: #D8CFC0;               /* lux-text-soft : descriptions, sous-titre hero */
+  --muted: #B4A891;              /* lux-muted : texte secondaire, icônes d'action */
+  --meta: #8E8471;               /* lux-text-dim : labels, compteurs, placeholders */
+
+  /* ─── Bordures (crème en alpha) ─── */
+  --border: rgba(242, 236, 225, 0.12);       /* lux-cream/12 : cartes BO, champs */
+  --border-soft: rgba(242, 236, 225, 0.08);  /* lux-cream/8 : filets, séparateurs */
+
+  /* ─── Accent : l'or ─── */
+  --accent: #C9A24B;             /* lux-gold */
+  --accent-on: #0B0908;          /* texte et icône sur or : l'encre, jamais le blanc */
+  --accent-hover: color-mix(in oklab, var(--accent), #E3C88E 18%);
+  --accent-active: color-mix(in oklab, var(--accent), black 12%);
+
+  /* ─── Sémantique ─── */
+  --success: #8DBF8A;            /* hors V4 : vert sauge réchauffé, à n'utiliser qu'au besoin */
+  --warn: #E3C88E;               /* lux-gold-soft */
+  --danger: #FF6A4D;             /* lux-alert : supprimer, statut d'alerte */
+
+  /* ─── Typographie ─── */
+  --font-display: "Geist", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: "Geist", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --text-xs: 11px;               /* méta, pastilles (10,5–11) */
+  --text-sm: 12.5px;             /* champs, fil d'Ariane, pagination */
+  --text-base: 13px;             /* texte courant du BO, boutons */
+  --text-lg: 15px;               /* nom sur carte, titre de carte */
+  --text-xl: 20px;               /* titre de section, nom de fiche */
+  --text-2xl: 27px;              /* titre de page BO */
+  --text-3xl: 40px;              /* titre de section catalogue */
+  --text-4xl: 64px;              /* titre hero catalogue */
+  --leading-body: 1.5;
+  --leading-tight: 1.15;
+  --tracking-display: -0.01em;
+
+  /* ─── Espacements ─── */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;               /* écart des grilles de cartes */
+  --space-5: 20px;               /* écart vertical des blocs d'une page BO */
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --section-y-desktop: 96px;
+  --section-y-tablet: 72px;
+  --section-y-phone: 48px;
+
+  /* ─── Rayons (BO) ─── */
+  --radius-sm: 8px;              /* boutons de pagination, petites tuiles */
+  --radius-md: 10px;             /* champs, boutons, menus, onglets */
+  --radius-lg: 14px;             /* cartes (18 pour les cartes portrait) */
+  --radius-pill: 9999px;         /* pastilles, badges, chips */
+
+  /* ─── Relief ─── */
+  --elev-flat: none;
+  --elev-ring: 0 0 0 1px var(--border);
+  --elev-raised: 0 14px 40px -10px rgba(0, 0, 0, 0.40);   /* shadow-lux-nav */
+  --focus-ring: 0 0 0 3px rgba(201, 162, 75, 0.16);       /* shadow-lux-focus, avec bordure or/50 */
+
+  /* ─── Mouvement ─── */
+  --motion-fast: 150ms;
+  --motion-base: 250ms;
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);       /* EASE_OUT, lib/animation.ts */
+
+  /* ─── Conteneur ─── */
+  --container-max: 1128px;       /* colonne principale du BO à 1440 px */
+  --container-gutter-desktop: 28px;
+  --container-gutter-tablet: 24px;
+  --container-gutter-phone: 16px;
+
+  /* ─── Extensions de marque (--lux-*) ─── */
+  --lux-ink-deep: #0E0C0B;       /* fond du footer catalogue */
+  --lux-surface-2: #141210;      /* verre des cartes indisponibles (à 85 %) */
+  --lux-gold-soft: #E3C88E;      /* eyebrows, icônes or sur fond sombre, initiales */
+  --lux-text-nav: #C3B9A6;       /* liens de nav du catalogue */
+  --lux-text-disabled: #6E6555;  /* icône désactivée uniquement */
+  --lux-stone: #8C8676;          /* neutre « indisponible / masqué » (en alpha) */
+  --lux-alert-strong: #C2200E;   /* fond du badge RÉSERVÉ / LOUÉ (à 85 %) */
+  --lux-alert-soft: #FF8A70;     /* bordure du badge d'alerte */
+  --lux-alert-text: #FFF1ED;     /* texte du badge d'alerte */
+
+  /* Or en alpha (échelle /8 /12 /16 /20 /25 /30 /40 /50) */
+  --lux-gold-8: rgba(201, 162, 75, 0.08);
+  --lux-gold-12: rgba(201, 162, 75, 0.12);
+  --lux-gold-16: rgba(201, 162, 75, 0.16);   /* fond actif : item de menu, pastille, onglet */
+  --lux-gold-20: rgba(201, 162, 75, 0.20);
+  --lux-gold-30: rgba(201, 162, 75, 0.30);
+  --lux-gold-40: rgba(201, 162, 75, 0.40);
+  --lux-gold-50: rgba(201, 162, 75, 0.50);
+  --lux-cream-20: rgba(242, 236, 225, 0.20); /* bordure sur photo */
+
+  /* Verre */
+  --lux-glass: rgba(11, 9, 8, 0.65);          /* lux-ink/65 */
+  --lux-blur-sm: 12px;
+  --lux-blur-lg: 20px;
+
+  /* Ombres de marque */
+  --lux-shadow-gold: 0 8px 26px -4px rgba(201, 162, 75, 0.40);
+  --lux-shadow-alert-glow: 0 0 9px 1px rgba(255, 106, 77, 0.85);
+
+  /* Scrims sur photo (encre, de haut en bas) */
+  --lux-scrim-card: linear-gradient(to bottom, rgba(11, 9, 8, 0) 20%, rgba(11, 9, 8, 0.45) 60%, rgba(11, 9, 8, 0.90) 100%);
+  --lux-scrim-portrait: linear-gradient(to bottom, rgba(11, 9, 8, 0) 45%, rgba(11, 9, 8, 0.95) 100%);
+  --lux-scrim-unavailable: linear-gradient(to bottom, rgba(11, 9, 8, 0.35) 20%, rgba(11, 9, 8, 0.65) 60%, rgba(11, 9, 8, 0.90) 100%);
+
+  /* Rayons du catalogue public */
+  --lux-radius-xs: 2px;          /* tag « Exclusivité » */
+  --lux-radius-field: 6px;       /* champs, portraits décorateurs */
+  --lux-radius-card: 8px;        /* cartes de biens 313 × 400 */
+  --lux-radius-portrait: 18px;   /* cartes portrait du BO (Trombinoscope, Décorateurs) */
+}

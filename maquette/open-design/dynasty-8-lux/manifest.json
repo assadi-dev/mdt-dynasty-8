@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "od-design-system-project/v1",
+  "id": "dynasty-8-lux",
+  "name": "Dynasty 8 Lux V4",
+  "category": "Real Estate",
+  "description": "Design system V4 « lux » de Dynasty 8 (agence immobilière GTA RP) : encre chaude, or, crème ; catalogue public et back-office sombres.",
+  "source": {
+    "type": "user",
+    "origin": "dynasty-8 : maquette/design-tokens-v4.md, app/globals.css, maquette/decisions/*.md"
+  },
+  "files": {
+    "design": "DESIGN.md",
+    "tokens": "tokens.css"
+  }
+}
