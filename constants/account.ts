@@ -98,6 +98,8 @@ export const ACCOUNT = {
     resettingPassword: "Réinitialisation…",
     done: "J'ai noté le mot de passe",
     confirmRevokeSessions: "Déconnecter",
+    // Ouvre la fenêtre d'ajout de la page Employés : le compte naît avec sa fiche.
+    create: "Créer un compte",
     revokeAll: "Tout déconnecter",
     revokingAll: "Déconnexion…",
     // Les actions groupées de la barre de sélection.

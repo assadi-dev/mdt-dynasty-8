@@ -1,6 +1,9 @@
 // Ce que l'utilisateur connecté peut faire sur les comptes, calculé côté serveur
 // (`services/accounts.abilities.ts`) : la page masque les boutons refusés, l'API refuse vraiment.
 export type AccountAbilities = {
+  // Créer un compte, avec la fiche qui le porte (la fenêtre d'ajout de la page Employés) :
+  // `employee:create` et `account:create`.
+  canCreate: boolean
   // Son propre compte (`user.id`) : sa ligne porte « Vous » et n'a pas d'actions (« Mon profil »).
   currentUserId: string
   // Suspendre un compte : `account:suspend`.

@@ -12,6 +12,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest"
 
 import { ModalProvider } from "@/components/shared/Modals/modal-provider"
 import { ACCOUNT } from "@/constants/account"
+import { EMPLOYEE } from "@/constants/employee"
 import { LIST } from "@/constants/list"
 import type { Account } from "@/features/accounts/dto/schema"
 
@@ -31,9 +32,13 @@ vi.mock("../services/accounts.api", () => ({
   revokeAllAccountsSessionsApi: vi.fn(),
 }))
 // Le filtre « Rôle » lit les grades de la page Employés.
-vi.mock("../../../(entreprise)/employes/services/employees.api", () => ({
-  fetchEmployeeGradesApi: vi.fn(),
-}))
+vi.mock(
+  "../../../(entreprise)/employes/services/employees.api",
+  async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    fetchEmployeeGradesApi: vi.fn(),
+  })
+)
 
 // Les actions d'une ligne ouvrent des fenêtres (testées à part) : ici, on vérifie qu'elles
 // reçoivent le compte de la ligne.
@@ -67,6 +72,7 @@ const fetchCollection = vi.mocked(fetchAccountCollectionApi)
 
 const ALL: AccountAbilities = {
   currentUserId: "u-admin",
+  canCreate: true,
   canSuspend: true,
   canLift: true,
   canChangeRole: true,
@@ -78,6 +84,7 @@ const ALL: AccountAbilities = {
 
 const NONE: AccountAbilities = {
   currentUserId: "u-admin",
+  canCreate: false,
   canSuspend: false,
   canLift: false,
   canChangeRole: false,
@@ -386,6 +393,25 @@ describe("Tout déconnecter", () => {
     await screen.findByText("Dominic Weston")
     expect(
       screen.queryByRole("button", { name: ACCOUNT.button.revokeAll })
+    ).toBeNull()
+  })
+})
+
+describe("Créer un compte", () => {
+  test("ouvre la fenêtre d'ajout de la page Employés (le compte naît avec sa fiche)", async () => {
+    renderPage()
+    await screen.findByText("Dominic Weston")
+    fireEvent.click(screen.getByRole("button", { name: ACCOUNT.button.create }))
+    expect(
+      await screen.findByRole("dialog", { name: EMPLOYEE.form.createTitle })
+    ).toBeInTheDocument()
+  })
+
+  test("sans `employee:create` et `account:create` (`canCreate`), pas de bouton", async () => {
+    renderPage({ ...ALL, canCreate: false })
+    await screen.findByText("Dominic Weston")
+    expect(
+      screen.queryByRole("button", { name: ACCOUNT.button.create })
     ).toBeNull()
   })
 })

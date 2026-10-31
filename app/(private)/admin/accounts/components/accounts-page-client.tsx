@@ -1,6 +1,6 @@
 "use client"
 
-import { LogOutIcon } from "lucide-react"
+import { LogOutIcon, PlusIcon } from "lucide-react"
 import { useCallback, useMemo } from "react"
 
 import { DataTable } from "@/components/shared/DataTable/data-table"
@@ -12,6 +12,7 @@ import type { Account } from "@/features/accounts/dto/schema"
 import { useModalController } from "@/hooks/use-modal-controller"
 import { toFullName } from "@/lib/full-name"
 
+import { EmployeeFormModal } from "../../../(entreprise)/employes/components/modal/employee-form-modal"
 import { useAccountRowActions } from "../hooks/use-account-row-actions"
 import { useAccountsSelectionActions } from "../hooks/use-accounts-selection-actions"
 import { useAccountsTable } from "../hooks/use-accounts-table"
@@ -36,7 +37,8 @@ import { StatusFilter } from "./table/status-filter"
 // lignes ouvre la barre d'actions groupées : suspendre (comptes actifs), lever la suspension (comptes
 // suspendus), attribuer un rôle, déconnecter, puis supprimer, toujours en dernier ; son propre compte ne se coche
 // pas. « Tout déconnecter » (barre d'outils) ferme les sessions de tous les comptes connectés que l'on
-// gère. Un compte se crée avec sa fiche, sur la page Employés : pas de bouton d'ajout ici.
+// gère. « Créer un compte » (le seul bouton or plein) ouvre la fenêtre d'ajout de la page Employés : le
+// compte naît avec sa fiche.
 export function AccountsPageClient({
   abilities,
 }: {
@@ -64,6 +66,15 @@ export function AccountsPageClient({
   // « Suspendre » ne reçoit que les comptes actifs cochés, « Lever la suspension » que les suspendus.
   const suspendable = list.selected.filter((account) => !account.suspended)
   const liftable = list.selected.filter((account) => account.suspended)
+
+  // Comme sur la page Employés : 600 px de large, et un faux clic à côté ne vide pas la saisie.
+  const openCreate = () =>
+    modal.open({
+      components: <EmployeeFormModal />,
+      size: "lg",
+      contentClassName: "sm:max-w-[600px]",
+      disablePointerDismissal: true,
+    })
 
   // Une alerte : elle coupe l'accès de toute l'équipe, un clic à côté ne la ferme pas.
   const openRevokeAll = () =>
@@ -113,17 +124,29 @@ export function AccountsPageClient({
               </>
             }
             toolbar={
-              abilities.canRevokeSessions ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={openRevokeAll}
-                  className="h-[38px] gap-2 rounded-[10px] px-4 text-[13.5px] font-semibold max-sm:col-span-2 max-sm:w-full"
-                >
-                  <LogOutIcon className="size-4" />
-                  {ACCOUNT.button.revokeAll}
-                </Button>
-              ) : null
+              <>
+                {abilities.canRevokeSessions ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={openRevokeAll}
+                    className="h-[38px] gap-2 rounded-[10px] px-4 text-[13.5px] font-semibold max-sm:col-span-2 max-sm:w-full"
+                  >
+                    <LogOutIcon className="size-4" />
+                    {ACCOUNT.button.revokeAll}
+                  </Button>
+                ) : null}
+                {abilities.canCreate ? (
+                  <Button
+                    type="button"
+                    onClick={openCreate}
+                    className="h-[38px] gap-2 rounded-[10px] px-4 text-[13.5px] font-semibold max-sm:col-span-2 max-sm:w-full"
+                  >
+                    <PlusIcon className="size-4" />
+                    {ACCOUNT.button.create}
+                  </Button>
+                ) : null}
+              </>
             }
             selectable={canSelect}
             canSelectRow={canSelectRow}

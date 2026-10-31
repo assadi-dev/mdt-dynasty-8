@@ -6,8 +6,10 @@ Liste des comptes de connexion et actions d'accès (suspendre, lever, rôle, mot
 
 - **La page Comptes est la vue « accès » des membres de l'agence**, pas une seconde gestion des
   employés. Un compte est toujours porté par une fiche (`decisions/employes.md`) : il **naît et part
-  avec elle**. Il se crée sur la page Employés (pas de bouton « Créer un compte » ici) ; il se
-  supprime d'ici comme de là-bas (cf. « Supprimer », ajouté le 31/10/2026 à la demande).
+  avec elle**. « Créer un compte » (barre d'outils, le seul bouton or plein, ajouté le 31/10/2026 à la
+  demande) ouvre **la fenêtre d'ajout de la page Employés** à l'identique (fiche puis compte, en deux
+  étapes ; `employee:create` **et** `account:create`) ; il se supprime d'ici comme de là-bas (cf.
+  « Supprimer »).
 - **Liste** : `GET /api/v1/accounts` (`AccountsServicesImpl.collections`, droit `account:read`, pas
   `employee:read`). Une ligne = un compte non archivé porté par une fiche non supprimée ; l'identité
   (prénom, nom) vient de la fiche, qui fait foi. Aucune donnée RH (IBAN, téléphone, naissance).
@@ -99,8 +101,8 @@ Maquette non relue cette fois (quota pen.dev atteint) : implémenté depuis `maq
 
 - Pas de panneau de détail (Rôle, Sécurité, Activité, zone de danger) : à faire.
 - Pas de filtre « Archivés » : un compte supprimé disparaît de la base (`decisions/employes.md`).
-- Pas de création (cf. Décision) : la fenêtre `cDgvC` est sans objet tant que le compte naît avec sa
-  fiche. La suppression reprend la confirmation d'Employés, pas la fenêtre `r4lyKt` (colonnes Effacé /
+- Création : la fenêtre d'ajout d'Employés (fiche + compte) plutôt que `cDgvC` (prénom, nom,
+  identifiant, rôle seulement), qui ne demande ni genre ni téléphone, obligatoires sur la fiche. La suppression reprend la confirmation d'Employés, pas la fenêtre `r4lyKt` (colonnes Effacé /
   Conservé, identifiant à retaper, « Bloquer plutôt ») : à aligner si la maquette doit faire foi.
 - Suspension : début, fin ou durée indéterminée (fenêtre d'Employés), pas les choix 24 h / 7 j / 30 j.
 - La fenêtre de rôle garde les textes d'Employés (« grade ») : le grade est le rôle du compte.

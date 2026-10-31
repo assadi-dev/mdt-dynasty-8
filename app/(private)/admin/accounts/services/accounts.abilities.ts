@@ -12,6 +12,10 @@ export async function getAccountAbilities(): Promise<AccountAbilities> {
 
   return {
     currentUserId: id,
+    // Le compte naît avec sa fiche : le service exige les deux droits.
+    canCreate:
+      RolesServicesImpl.hasPermission(granted, "employee:create") &&
+      RolesServicesImpl.hasPermission(granted, "account:create"),
     canSuspend: RolesServicesImpl.hasPermission(granted, "account:suspend"),
     canLift: RolesServicesImpl.hasPermission(granted, "account:unsuspend"),
     canChangeRole: RolesServicesImpl.hasPermission(

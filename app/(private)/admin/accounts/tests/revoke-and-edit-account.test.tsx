@@ -46,6 +46,7 @@ const fetchEmployee = vi.mocked(fetchEmployeeApi)
 
 const ABILITIES: AccountAbilities = {
   currentUserId: "u-admin",
+  canCreate: false,
   canSuspend: false,
   canLift: false,
   canChangeRole: false,
