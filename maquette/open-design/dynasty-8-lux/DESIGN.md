@@ -1,0 +1,216 @@
+# Dynasty 8 Lux V4
+
+> Category: Real Estate
+
+Design system de **Dynasty 8**, agence immobilière d'un serveur GTA RP. L'application a deux faces :
+le **catalogue public** (vitrine des biens, sans compte) et le **back-office** (BO, employés connectés :
+biens, locations et ventes, clients, équipe, comptes, droits). Les deux partagent la palette « lux » :
+une encre chaude presque noire, de l'or, du crème. Tout le contenu est en **français**.
+
+Les valeurs exactes sont dans `tokens.css` : coller son bloc `:root` dans chaque artefact et ne
+référencer que `var(--…)`.
+
+## 1. Ambiance et principes
+
+- **Luxe sobre, de nuit.** On pense à une agence haut de gamme de Los Santos : vitrine éclairée la nuit,
+  laiton, cuir, verre fumé. Pas de néon, pas de dégradé arc-en-ciel, pas de blanc clinique.
+- **Sombre uniquement.** Le catalogue n'a pas de thème clair ; le BO suit la même palette sombre.
+  Jamais de blanc pur ni de noir pur : le plus clair est le crème `--fg`, le plus sombre l'encre `--bg`.
+- **L'or est rare.** Un seul bouton or plein par écran (l'action principale : « Ajouter », « Publier le
+  bien »). Partout ailleurs l'or passe en alpha : fond `/16` pour un état actif, bordure `/20` à `/40`,
+  texte or pour l'élément sélectionné.
+- **Relief par la lumière, pas par l'ombre.** Bordures crème ou or en alpha, verre flou sur les photos.
+  Trois ombres seulement dans tout le système (§6).
+- **Photos en vedette.** Les biens et les personnes s'affichent en photo bord à bord, avec un voile
+  d'encre en bas pour lire le texte posé dessus.
+
+## 2. Palette et rôles
+
+| Rôle | Token | Hex | Usage |
+|---|---|---|---|
+| Fond | `--bg` (lux-ink) | `#0B0908` | fond de page, texte sur or |
+| Surface | `--surface` (lux-surface-1) | `#17130F` | cartes, champs, menus, sidebar |
+| Surface chaude | `--surface-warm` (lux-surface-3) | `#1C140A` | verre des cartes de biens disponibles (à 85 %) |
+| Fond footer | `--lux-ink-deep` | `#0E0C0B` | pied du catalogue |
+| Accent | `--accent` (lux-gold) | `#C9A24B` | CTA plein, item actif, point d'état, anneau de focus |
+| Or doux | `--lux-gold-soft` | `#E3C88E` | eyebrows, icônes or, initiales sur fond or/16 |
+| Texte | `--fg` (lux-cream) | `#F2ECE1` | titres, noms, valeurs |
+| Texte doux | `--fg-2` | `#D8CFC0` | descriptions, sous-titres |
+| Texte nav | `--lux-text-nav` | `#C3B9A6` | liens de navigation du catalogue |
+| Secondaire | `--muted` | `#B4A891` | texte secondaire, icônes d'action, items de menu inactifs |
+| Méta | `--meta` (lux-text-dim) | `#8E8471` | labels, compteurs, placeholders, fil d'Ariane |
+| Désactivé | `--lux-text-disabled` | `#6E6555` | icône désactivée uniquement (contraste 3,5) |
+| Neutre « indisponible » | `--lux-stone` | `#8C8676` | remplace l'or (en alpha) sur un élément indisponible ou masqué |
+| Alerte | `--danger` (lux-alert) | `#FF6A4D` | suppression, point RÉSERVÉ / LOUÉ et son halo |
+| Alerte forte | `--lux-alert-strong` | `#C2200E` | fond du badge RÉSERVÉ / LOUÉ (à 85 %) |
+
+Contrastes sur `--bg` : crème 16,9 · texte doux 12,9 · secondaire 8,5 · méta 5,4. Le méta est la teinte
+la plus sombre autorisée pour un texte lisible.
+
+## 3. Échelle d'alpha
+
+Toute transparence prend une valeur de l'échelle **/8 /12 /16 /20 /25 /30 /40 /50 /65 /85**, rien d'autre.
+
+| Couleur | Alpha | Usage |
+|---|---|---|
+| or | /8 | fond du bouton « retour en haut » |
+| or | /12 | fond des chips d'attributs, bordure de squelette |
+| or | **/16** | **fond d'état actif** : item de menu, onglet, pastille « Actif », médaillon d'initiales |
+| or | /20 | bordure de la nav, du panneau de filtres, des filets |
+| or | /30 | bordure du verre des cartes, des portraits |
+| or | /40 | bordure des boutons ronds, prev/next, CTA secondaire ; couleur de `--lux-shadow-gold` |
+| or | /50 | bordure des badges de statut, bordure de champ au focus |
+| crème | /8 | filets, séparateurs (`--border-soft`) |
+| crème | /12 | bordure standard du BO : cartes, champs, boutons contour (`--border`) |
+| crème | /20 | bordure des cartes de biens, bordure sur photo (`--lux-cream-20`) |
+| encre | /50 | voile sur la vidéo du hero |
+| encre | **/65** | **verre** : nav, badges, pastilles posées sur une photo (`--lux-glass`) |
+| encre | /85 | voile des panneaux de carte |
+
+Sur une photo, toujours ces primitives en alpha, jamais les bordures aplaties du thème.
+
+## 4. Typographie
+
+- **Une seule famille : Geist** (Inter en repli), `--font-display` et `--font-body` ; Geist Mono pour un
+  code, une clé ou un numéro de facture.
+- Hiérarchie par la **graisse et la taille**, pas par la couleur : titres 700, noms et libellés de bouton
+  600, texte 400–500.
+
+| Rôle | Taille | Graisse | Couleur |
+|---|---|---|---|
+| Titre hero catalogue | 56–64 px, tracking −0,01em | 700 | `--fg` |
+| Titre de section catalogue | 36–40 px | 700 | `--fg` |
+| Eyebrow (au-dessus d'un titre) | 11–12 px, MAJUSCULES, tracking +0,16em | 600 | `--lux-gold-soft` |
+| Titre de page BO | 27 px | 700 | `--fg` |
+| Sous-titre de page BO | 13 px | 400 | `--muted` |
+| Titre de section / nom sur fiche | 20 px | 700 | `--fg` |
+| Nom sur carte | 14,5–15 px | 600 | `--fg` |
+| Texte courant BO, boutons | 13 px | 500 (600 sur or) | `--fg` |
+| Champs, fil d'Ariane, pagination | 12,5 px | 400–600 | `--meta` / `--fg` |
+| Pastilles, méta | 10,5–11 px | 600 | selon l'état |
+| Prix | 20 px | 800 | `--fg` |
+
+## 5. Mise en page, espacements et rayons
+
+- **BO à 1440 px** : sidebar de **256 px** (fond `--surface`, bordure droite `--border`), colonne principale
+  de **1128 px** avec 28 px de marge (20 px en haut). Blocs empilés à **20 px** d'écart : en-tête, barre
+  d'outils, liste, pagination.
+- **En-tête BO** : fil d'Ariane (« Gestion de l'entreprise › Décorateurs », 12 px `--meta`, dernier niveau
+  `--muted`), titre 27 px, sous-titre. Le fil d'Ariane commence par le groupe du menu.
+- **Grilles** : 16 px d'écart. Cartes horizontales : 3 par ligne. Cartes portrait : 5 par ligne.
+  Bento (fiche) : rangées qui alternent une carte `fill` et une carte de 280 px.
+- **Catalogue** : nav verre flottante, hero plein écran, grilles de cartes de biens 313 × 400, sections
+  espacées de `--section-y-desktop`.
+- **Espacements** : multiples de 4 (`--space-*`) ; padding de carte 16–18 px, de fiche 28 px.
+- **Rayons** — BO : champs, boutons, menus, onglets **10 px** ; cartes **14 px** ; cartes portrait
+  **18 px** ; carte profil 16 px ; boutons de pagination 8 px. Catalogue : tag 2 px, champs et portraits
+  6 px, cartes de biens 8 px. Tout ce qui est pastille, badge ou chip est en **pilule**.
+
+## 6. Relief : bordures, ombres, verre, scrims
+
+- **Bordure d'abord.** Une carte BO = fond `--surface` + bordure 1 px `--border`. Pas d'ombre au repos.
+- **Trois ombres seulement** :
+  - `--elev-raised` (nav verre flottante, menus ouverts) ;
+  - `--lux-shadow-gold` (survol d'une carte portrait, bouton rond « Découvrir ») ;
+  - `--lux-shadow-alert-glow` (point d'état RÉSERVÉ / LOUÉ).
+- **Focus** : bordure or/50 + `--focus-ring` (halo or/16 de 3 px). Jamais d'anneau bleu.
+- **Verre** sur photo : fond `--lux-glass` + `backdrop-filter: blur(var(--lux-blur-sm))` + bordure or/30
+  (ou crème/20). Nav et panneaux de carte : flou `--lux-blur-lg`.
+- **Scrims** : tout texte posé sur une photo a un dégradé d'encre en dessous (`--lux-scrim-card` pour les
+  biens, `--lux-scrim-portrait` pour les personnes, `--lux-scrim-unavailable` pour un bien indisponible).
+
+## 7. Composants du back-office
+
+- **Sidebar** : marque « D8 » (carré or 34 px, rayon 10) + « Dynasty 8 / Back-office » ; sections séparées
+  par un filet `--border`. Groupes : Tableau de bord, Liens utiles, **Agence Immobilière** (Locations -
+  Ventes, Biens disponibles, Clients), Trombinoscope | **Gestion de l'entreprise** (Biens, Biens
+  d'exception, Galerie, Employés, Décorateurs, Charges), **Administration** (Comptes, Rôles & permissions,
+  Journal d'audit). Item : 13 px 500 `--muted`, padding 9/10, rayon 10, icône lucide 16 px. **Actif** :
+  fond or/16, texte or 600. Sous-items en retrait, reliés par un filet vertical. Pied : avatar + nom +
+  rôle du compte.
+- **Barre d'outils** (38 px de haut, gap 12) : recherche de 380 px (fond `--surface`, bordure `--border`,
+  rayon 10, loupe 15 px `--muted`, placeholder 12,5 px `--meta`) ; menus de filtre de même hauteur (icône
+  14 px, valeur 12,5 px 600, chevron) ; éventuel compteur en pastille or/16 ; à droite « Sélectionner »
+  (contour) puis le **bouton or** d'ajout.
+- **Boutons** : 38 px, rayon 10, 13 px. Or plein : fond `--accent`, texte `--accent-on` 600, icône `plus`.
+  Contour : fond `--surface`, bordure `--border`, texte `--fg`. Danger : fond `--danger`, texte encre
+  (fiche) ou contour `--danger` (barre de sélection).
+- **Carte horizontale** (Clients, 365 × 93) : médaillon rond 52 px (fond or, initiales encre 16 px 600 ;
+  inactif : fond bordure, initiales `--muted`), nom 14,5 px 600, pastille de statut à droite, lignes
+  d'info 12,5 px `--muted` avec icône 12 px (téléphone, compteurs).
+- **Carte portrait** (Trombinoscope, Décorateurs ; 3:4, rayon 18) : photo bord à bord, `--lux-scrim-portrait`,
+  pastille verre en haut à gauche (rôle ou statut), nom 15 px 600 et téléphone en pastille verre (icône or)
+  en bas. **Sans photo** : fond brun dégradé, médaillon 72 px (or/16, bordure or/40, initiales or doux) et
+  « Photo non renseignée ». **Masqué / indisponible** : photo désaturée et assombrie, nom `--muted`,
+  pastille en `--lux-stone`. **Survol** : bordure or + `--lux-shadow-gold`, téléphone en or plein, bouton
+  rond de copie.
+- **Pastille de statut** : pilule, padding 3–4 / 8–10, point de 5–6 px + texte 10,5 px 600. Positif / actif :
+  fond or/16, texte et point or. Neutre / terminé : sans fond, bordure `--border`, `--muted`. Alerte : fond
+  `--lux-alert-strong` /85, bordure `--lux-alert-soft` /40, texte `--lux-alert-text`, point `--danger`
+  avec halo.
+- **Onglets** : padding 9/16, rayon 10, 13 px, sans conteneur. Actif : fond or/16, texte or 600.
+- **Tableau** (quand il faut trier ou masquer des colonnes) : en-tête `--meta` 12 px, lignes séparées par
+  `--border-soft`, menu de ligne **« ⋮ » vertical** ; dans ce menu et dans toute barre d'actions, la
+  **suppression vient toujours en dernier**.
+- **Barre de sélection** : apparaît quand un élément est coché ; « N éléments sélectionnés » en or, actions
+  à droite, suppression en dernier.
+- **Pagination** : à gauche « Éléments par page » + liste ; à droite « Page 1 sur N » et quatre boutons
+  32 × 32 (première, précédente, suivante, dernière).
+- **Fenêtre** : une seule à la fois, fond `--surface`, bordure `--border`, rayon 14 ; en-tête avec icône dans
+  un médaillon ou avatar, titre 20 px, description `--muted` ; boutons en bas à droite (Annuler en contour,
+  action en or ou en danger).
+- **Spinner** : un seul modèle, petit anneau 16 px qui tourne, dans le bouton avant le libellé.
+
+## 8. Composants du catalogue public
+
+- **Nav verre flottante** : pilule de 88 px, fond `--lux-glass`, bordure or/20, flou `--lux-blur-lg`,
+  `--elev-raised` ; liens `--lux-text-nav`, lien actif en chip or/16 + bordure or/25.
+- **Hero** : vidéo ou photo plein écran sous `--lux-scrim-card` ; eyebrow or doux, titre 64 px, CTA or en
+  pilule et bouton rond « Découvrir » (`--lux-shadow-gold`).
+- **Carte de bien** (313 × 400, rayon 8, bordure crème/20) : photo + `--lux-scrim-card`, panneau verre en bas
+  (fond `--surface-warm` /85, bordure or/30, flou lg) avec nom, type, prix et bouton rond. **Indisponible** :
+  scrim indisponible, panneau `--lux-surface-2` /85 et `--lux-stone` à la place de l'or, badge RÉSERVÉ /
+  LOUÉ en haut.
+- **Champs** : hauteur 44, rayon 6, fond `--surface`, bordure crème/12 ; focus or/50 + `--focus-ring`.
+
+## 9. Mouvement et interactions
+
+- Courbe unique **expo out** `--ease-standard` ; fondus et changements d'état en `--motion-base` (250 ms).
+- Entrée de page en cascade : barre d'outils, puis la liste ; chaque carte entre par un fondu et un
+  glissement de quelques pixels, décalé selon son rang. Un formulaire de fenêtre entre champ par champ.
+- Survol : changement de bordure (crème → or) et apparition en fondu des actions ; jamais de grossissement
+  brusque ni de rebond.
+- `prefers-reduced-motion` : ne garder que les fondus.
+- Le point d'alerte pulse (halo `--danger` /20) ; rien d'autre ne boucle.
+
+## 10. Responsive
+
+- **BO** : sous 1024 px, la sidebar se replie en icônes ; sous 768 px, elle est remplacée par une barre
+  d'onglets en bas (mobile 390 px). Les grilles passent de 5 → 3 → 2 colonnes (portraits) et de 3 → 2 → 1
+  (cartes horizontales). Le panneau de détail latéral n'existe qu'à partir de `sm`.
+- **Catalogue** : marges `--container-gutter-*`, sections `--section-y-*`.
+- Jamais de défilement horizontal de la page ; cibles tactiles de 44 px minimum sur mobile.
+
+## 11. Contenu et ton
+
+- **Français partout** : interface, libellés, toasts, textes d'état.
+- Le nom d'une personne s'écrit toujours **« Prénom Nom »** (« Dominic Weston »), initiales « DW ».
+- Téléphones au format du jeu : « 555-2148 ». Dates : « 19-09-2026 à 02:18 ».
+- Rôles : Admin, Patron, Manageur, Employé. Le Patron et l'Admin ont une pastille or pleine avec une
+  couronne.
+- Phrases courtes et concrètes ; états vides avec une phrase d'explication et, si possible, l'action
+  (« Aucun décorateur. Ajoutez le premier. »).
+
+## 12. Guide pour l'agent
+
+1. Coller `:root` de `tokens.css` en tête du premier `<style>` ; aucune couleur en dur ailleurs.
+2. Fond `--bg`, texte `--fg`, cartes `--surface` + `--border`. Pas de blanc, pas de noir pur.
+3. **Un seul bouton or plein par écran.** L'or ailleurs = alpha (/16 fond, /20–/40 bordure).
+4. Toute alpha prend une valeur de l'échelle du §3.
+5. Texte sur photo = scrim + verre ; bordures sur photo en crème/20 ou or/30.
+6. Icônes : lucide, trait 2 px, 12–16 px, couleur `--muted` (or sur un élément actif ou sur verre).
+7. Pastilles et badges en pilule ; champs et boutons BO à rayon 10 ; cartes à 14 (portrait 18).
+8. Back-office : shell sidebar 256 + colonne 1128, en-tête fil d'Ariane / titre / sous-titre, barre
+   d'outils, liste (cartes par défaut, tableau seulement s'il faut trier), pagination.
+9. Menu de ligne « ⋮ » vertical ; la suppression est toujours la dernière action.
+10. Textes en français, noms en « Prénom Nom ».

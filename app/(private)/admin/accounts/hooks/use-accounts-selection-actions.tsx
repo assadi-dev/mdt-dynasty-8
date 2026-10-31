@@ -3,10 +3,10 @@
 import type { Account } from "@/features/accounts/dto/schema"
 import { useModalController } from "@/hooks/use-modal-controller"
 
-import { useChangeEmployeeRoleModal } from "../../../(entreprise)/employes/hooks/use-change-employee-role-modal"
-import { useDeleteEmployeesModal } from "../../../(entreprise)/employes/hooks/use-delete-employees-modal"
-import { useLiftSuspensionsModal } from "../../../(entreprise)/employes/hooks/use-lift-suspensions-modal"
-import { useSuspendEmployeesModal } from "../../../(entreprise)/employes/hooks/use-suspend-employees-modal"
+import { useChangeEmployeeRoleModal } from "@/app/(private)/dashboard/(entreprise)/employees/hooks/use-change-employee-role-modal"
+import { useDeleteEmployeesModal } from "@/app/(private)/dashboard/(entreprise)/employees/hooks/use-delete-employees-modal"
+import { useLiftSuspensionsModal } from "@/app/(private)/dashboard/(entreprise)/employees/hooks/use-lift-suspensions-modal"
+import { useSuspendEmployeesModal } from "@/app/(private)/dashboard/(entreprise)/employees/hooks/use-suspend-employees-modal"
 import { RevokeAccountSessionsModal } from "../components/modal/revoke-account-sessions-modal"
 import { toEmployeeTarget } from "../services/accounts.utils"
 

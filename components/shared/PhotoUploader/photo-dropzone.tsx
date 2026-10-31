@@ -6,7 +6,7 @@ import { useState, type ClipboardEvent } from "react"
 
 import { cn } from "@/lib/utils"
 
-import type { PhotoUploaderClassNames, PhotoUploaderLabels } from "./types"
+import type { PhotoDropzoneLabels, PhotoUploaderClassNames } from "./types"
 
 // La zone de dépôt, par le hook `useDropzone` d'Uppy : un clic ouvre le sélecteur de fichiers, un dépôt
 // ou un collage (Ctrl / ⌘ + V quand la zone a le focus) envoie les fichiers à Uppy, qui les contrôle.
@@ -14,17 +14,18 @@ import type { PhotoUploaderClassNames, PhotoUploaderLabels } from "./types"
 export function PhotoDropzone({
   labels,
   classNames,
-  isFull,
+  isFull = false,
   invalid,
   disabled,
   describedBy,
   onBatchStart,
   onPaste,
 }: {
-  labels: PhotoUploaderLabels
+  labels: PhotoDropzoneLabels
   classNames?: PhotoUploaderClassNames
-  // La liste est pleine : un clic n'ouvre plus le sélecteur, la zone le dit à la place du collage.
-  isFull: boolean
+  // La liste est pleine : un clic n'ouvre plus le sélecteur, la zone le dit à la place du collage. Absent : la
+  // zone n'est jamais pleine (une photo unique).
+  isFull?: boolean
   invalid: boolean
   disabled: boolean
   describedBy?: string
@@ -86,7 +87,7 @@ export function PhotoDropzone({
         <span
           className={cn("text-xs text-muted-foreground", classNames?.dropPaste)}
         >
-          {isFull ? labels.dropFull : labels.dropPaste}
+          {isFull ? (labels.dropFull ?? labels.dropPaste) : labels.dropPaste}
         </span>
         <span
           className={cn(

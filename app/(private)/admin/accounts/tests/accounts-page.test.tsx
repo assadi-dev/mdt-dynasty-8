@@ -16,7 +16,7 @@ import { EMPLOYEE } from "@/constants/employee"
 import { LIST } from "@/constants/list"
 import type { Account } from "@/features/accounts/dto/schema"
 
-import { fetchEmployeeGradesApi } from "../../../(entreprise)/employes/services/employees.api"
+import { fetchEmployeeGradesApi } from "@/app/(private)/dashboard/(entreprise)/employees/services/employees.api"
 import { AccountsPageClient } from "../components/accounts-page-client"
 import {
   fetchAccountCollectionApi,
@@ -33,7 +33,7 @@ vi.mock("../services/accounts.api", () => ({
 }))
 // Le filtre « Rôle » lit les grades de la page Employés.
 vi.mock(
-  "../../../(entreprise)/employes/services/employees.api",
+  "@/app/(private)/dashboard/(entreprise)/employes/services/employees.api",
   async (importOriginal) => ({
     ...(await importOriginal<object>()),
     fetchEmployeeGradesApi: vi.fn(),

@@ -29,6 +29,14 @@ export type PhotoRules = {
   maxFiles: number
 }
 
+// Les textes de la seule zone de dépôt : `PhotoUploaderLabels` les contient, et l'écran d'une photo unique
+// (`PhotoCropperField`) n'a pas besoin des autres. `dropFull` ne sert que quand la liste peut être pleine.
+export type PhotoDropzoneLabels = Pick<
+  PhotoUploaderLabels,
+  "dropTitle" | "dropPaste" | "dropFormats"
+> &
+  Partial<Pick<PhotoUploaderLabels, "dropFull">>
+
 // Tous les textes du composant : il n'en écrit aucun lui-même (`constants/<entité>.ts` les fournit).
 export type PhotoUploaderLabels = {
   dropTitle: string

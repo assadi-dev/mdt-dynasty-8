@@ -39,8 +39,11 @@ Tout le contenu (UI, code métier, commits, docs) est en **français**.
   `ModalProvider` (la fenêtre unique de l'app) sont regroupés dans `components/providers.tsx`,
   monté par `app/layout.tsx`.
 - **Uppy 6** pour les uploads (`@uppy/core`, `@uppy/react`, `@uppy/dashboard`,
-  `@uppy/aws-s3`, `@uppy/xhr-upload` pour l'envoi par le serveur (`POST /api/v1/upload`), `@uppy/image-editor` pour le recadrage 3:4 des photos), envoi direct
+  `@uppy/aws-s3`, `@uppy/xhr-upload` pour l'envoi par le serveur (`POST /api/v1/upload`)), envoi direct
   vers S3 par URL pré-signée. Doc : https://uppy.io/docs/.
+- **react-advanced-cropper 0.20** pour le recadrage 3:4 d'**une** photo (décorateur, puis employé et profil) :
+  `usePhotoCropper` (`hooks/`), `PhotoCropperField` (`components/shared/PhotoCropper/`), `uploadPictureApi`
+  (`lib/upload-picture.ts`) — cf. `decisions/recadrage-photo.md`.
 - **Leaflet 1.9 + react-leaflet 5** pour la carte de Los Santos : composant unique
   `GtaMap` (`components/shared/Map/`), repères en coordonnées du jeu — cf. `decisions/carte.md`.
 - **AWS SDK v3** (`@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`) côté serveur pour
@@ -312,12 +315,21 @@ via URL signée ou publique selon que le bien est publié.
   S3 (`features/storage` : `put`, `putMany`, `remove`, `removeMany`, `exists`, `existsMany`, `presign`, `clear`, `delete` du bucket, testé sur MinIO) est en
   place, sans route propre — cf. `decisions/stockage-s3.md`. La feature `medias` (`create`, `getById`,
   `getByKey`, `getFileByKey`, `delete`, `deleteMany`, `deleteByKey`, `deleteManyByKeys`, `deleteWithFileByKey`,
-  `deleteManyWithFilesByKeys`) est en place ; `GET /api/v1/media?key=…` rend le contenu d'un fichier **en flux et par morceaux** (`Range` → 206, vidéos comprises, `StorageServices.read`) ; **publique pour les photos des biens en ligne** (le catalogue), session exigée pour tout autre fichier ; la route d'envoi l'appelle (`create` après `putMany`,
+  `deleteManyWithFilesByKeys`) est en place ; `GET /api/v1/media?key=…` rend le contenu d'un fichier **en flux et par morceaux** (`Range` → 206, vidéos comprises, `StorageServices.read`) ; **publique pour les photos des biens en ligne et celles des décorateurs** (le catalogue), session exigée pour tout autre fichier ; la route d'envoi l'appelle (`create` après `putMany`,
   pour les seuls fichiers écrits) — cf. `decisions/medias.md`. La route
-  `POST /api/v1/upload/pictures?prefix=photos` (multipart, un ou plusieurs fichiers ; `prefix` = une valeur de
-  `S3_STORAGE_PREFIXES`, `core/storage.ts`) envoie les photos directement sur S3 par `putMany` et rend
-  `{ success, fail }` avec les clés `photos/{timestamp}.{ext}` ; le circuit par le disque de la feature
-  `uploads` (`chunk/`) n'est plus appelé par la route — cf. `decisions/reception-des-fichiers.md`.
+  `POST /api/v1/upload/pictures?prefix=<dossier>` (multipart, un ou plusieurs fichiers ; `prefix` = une valeur de
+  `S3_STORAGE_PREFIXES`, `core/storage.ts` : `photos/decorators`, `photos/properties`, `photos/employees`, `photos`…) envoie les photos
+  directement sur S3 par `putMany` et rend `{ success, fail }` avec les clés `{dossier}/{timestamp}.{ext}`
+  (`photos/decorators/1760875200000.jpg`) ; le circuit par le disque de la feature
+  `uploads` (`chunk/`) n'est plus appelé par la route — cf. `decisions/reception-des-fichiers.md`. Feature
+  `decorators` en place côté serveur (31/10/2026) : table `decorators` (migration `0021`), CRUD, photo facultative
+  (`PATCH /decorator/[id]/photo`), suppression multiple, routes `/api/v1/decorator(s)` ; **la liste
+  (`GET /api/v1/decorators`) est publique** (future page du catalogue) ; la page du back-office
+  `/dashboard/decorators` (tableau `DataTable` + panneau de détail, **API réelle**, mock via
+  `NEXT_PUBLIC_USE_DECORATORS_MOCK=true`) lit la liste et supprime (ligne, panneau, sélection) ; l'ajout et la
+  modification (une seule fenêtre en trois étapes, recadrage de la photo avec aperçu) et « Changer la photo »
+  (fenêtre dédiée) sont faits — trame validée :
+  `maquette/decisions/bo-decorateurs.md`, cf. `decisions/decorateurs.md`.
 - `.env` a été versionné par le passé : ses secrets sont dans l'historique git et
   doivent être changés si le dépôt a été poussé.
 - Pas encore implémentés : journal d'audit, règle « dernier Admin » (à poser avec les

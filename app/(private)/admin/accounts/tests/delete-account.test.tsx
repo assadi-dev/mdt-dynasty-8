@@ -6,12 +6,12 @@ import { ModalProvider } from "@/components/shared/Modals/modal-provider"
 import { EMPLOYEE } from "@/constants/employee"
 import type { Account } from "@/features/accounts/dto/schema"
 
-import { removeEmployeeApi } from "../../../(entreprise)/employes/services/employees.api"
+import { removeEmployeeApi } from "@/app/(private)/dashboard/(entreprise)/employees/services/employees.api"
 import { useAccountRowActions } from "../hooks/use-account-row-actions"
 import { ACCOUNTS } from "../services/accounts.queries"
 
 vi.mock(
-  "../../../(entreprise)/employes/services/employees.api",
+  "@/app/(private)/dashboard/(entreprise)/employes/services/employees.api",
   async (importOriginal) => ({
     ...(await importOriginal<object>()),
     removeEmployeeApi: vi.fn(),

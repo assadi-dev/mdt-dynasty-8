@@ -10,6 +10,7 @@ import {
 } from "@/core/http/http-errors"
 import type { MediasSqlInfer } from "@/db/schemas"
 import { AccountsServicesImpl } from "@/features/accounts/services"
+import { DecoratorsServicesImpl } from "@/features/decorators/services"
 import { PropertyPhotosServicesImpl } from "@/features/property-photos/services"
 import { StorageServicesImpl } from "@/features/storage/services"
 import { UnauthenticatedError, ValidationError } from "@/lib/errors"
@@ -27,6 +28,9 @@ vi.mock("@/features/accounts/services", () => ({
 }))
 vi.mock("@/features/property-photos/services", () => ({
   PropertyPhotosServicesImpl: { isPublic: vi.fn() },
+}))
+vi.mock("@/features/decorators/services", () => ({
+  DecoratorsServicesImpl: { isPublicPhoto: vi.fn() },
 }))
 vi.mock("@/features/storage/services", () => ({
   StorageServicesImpl: {
@@ -56,6 +60,7 @@ vi.mock("../repositories/write", () => ({
 
 const accounts = vi.mocked(AccountsServicesImpl)
 const propertyPhotos = vi.mocked(PropertyPhotosServicesImpl)
+const decorators = vi.mocked(DecoratorsServicesImpl)
 const storage = vi.mocked(StorageServicesImpl)
 const read = vi.mocked(MediasReadRepositoriesImpl)
 const write = vi.mocked(MediasWriteRepositoriesImpl)
@@ -313,9 +318,23 @@ describe("getFileByKey", () => {
       expect(storage.read).toHaveBeenCalledOnce()
     })
 
+    test("la photo d'un décorateur se lit : la liste des décorateurs est publique", async () => {
+      read.findByKey.mockResolvedValue(row)
+      propertyPhotos.isPublic.mockResolvedValue(false)
+      decorators.isPublicPhoto.mockResolvedValue(true)
+      storage.read.mockResolvedValue(file)
+
+      expect(await MediasServicesImpl.getFileByKey({ key: row.key })).toEqual({
+        media,
+        file,
+      })
+      expect(decorators.isPublicPhoto).toHaveBeenCalledWith("media-id")
+    })
+
     test("un fichier qui n'est pas public (photo d'employé, bien hors ligne, document) : UnauthenticatedError, le stockage n'est pas lu", async () => {
       read.findByKey.mockResolvedValue(row)
       propertyPhotos.isPublic.mockResolvedValue(false)
+      decorators.isPublicPhoto.mockResolvedValue(false)
 
       await expect(
         MediasServicesImpl.getFileByKey({ key: row.key })
