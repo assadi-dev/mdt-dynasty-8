@@ -182,13 +182,13 @@
       "WebFetch(domain:open-design.ai)",
       "Bash(grep -o -E \"mcp \\(install|serve|add\\)[^\\\\\"'\\\\`]{0,120}\" mcp-bootstrap-5FY2R6LW.mjs cli-FQ3TL3VL.mjs mcp-Z3CT3JRG.mjs)",
       "Bash(claude mcp *)",
-      "Bash(~/.local/bin/claude --version)",
-      "Bash(~/.local/bin/claude mcp *)",
       "Bash(claude --version)",
       "mcp__open-design__list_projects",
       "mcp__open-design__create_project",
       "mcp__open-design__get_project",
-      "mcp__open-design__create_artifact"
+      "mcp__open-design__create_artifact",
+      "mcp__open-design__write_file",
+      "Bash(./node_modules/.bin/vitest run *)"
     ]
   }
 }
