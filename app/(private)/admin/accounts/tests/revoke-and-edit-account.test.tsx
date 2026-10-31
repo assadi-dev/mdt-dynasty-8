@@ -13,7 +13,7 @@ import { toast } from "@/lib/toaster"
 import {
   fetchEmployeeApi,
   fetchEmployeeGradesApi,
-} from "@/app/(private)/dashboard/(entreprise)/employes/services/employees.api"
+} from "@/app/(private)/dashboard/(entreprise)/employees/services/employees.api"
 import { useAccountRowActions } from "../hooks/use-account-row-actions"
 import { useAccountsSelectionActions } from "../hooks/use-accounts-selection-actions"
 import {

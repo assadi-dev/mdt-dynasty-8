@@ -37,7 +37,7 @@ import { toast } from "@/lib/toaster"
 import {
   mockTypeId,
   PropertyOptionsMock,
-} from "../../../../(entreprise)/manage-properties/mocks/property-options.mock"
+} from "../../../../(entreprise)/properties/mocks/property-options.mock"
 import { ClientsMock } from "../../mocks/clients.mock"
 import { ClientDetailPageClient } from "../components/client-detail-page-client"
 import { ClientContractsMock } from "../mocks/client-contracts.mock"

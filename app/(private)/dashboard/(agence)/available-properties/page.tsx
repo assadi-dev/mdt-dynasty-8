@@ -3,8 +3,8 @@ import type { Metadata } from "next"
 import { APP_PAGES } from "@/core/page-and-routes"
 import { generateTitleMetadata } from "@/lib/page-metadata"
 
-import { PropertiesPageClient } from "../../(entreprise)/manage-properties/components/properties-page-client"
-import { getAvailablePropertyAbilities } from "../../(entreprise)/manage-properties/services/properties.abilities"
+import { PropertiesPageClient } from "../../(entreprise)/properties/components/properties-page-client"
+import { getAvailablePropertyAbilities } from "../../(entreprise)/properties/services/properties.abilities"
 
 export function generateMetadata(): Metadata {
   return generateTitleMetadata({

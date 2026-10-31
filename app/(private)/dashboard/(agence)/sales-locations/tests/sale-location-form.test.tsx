@@ -11,8 +11,8 @@ import { NuqsTestingAdapter } from "nuqs/adapters/testing"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 
 import { fetchClientCollectionApi } from "@/app/(private)/dashboard/(agence)/clients/services/clients.api"
-import { fetchPropertyOptionsApi } from "@/app/(private)/dashboard/(entreprise)/manage-properties/services/properties.api"
-import { fetchPropertyCategoryCollectionApi } from "@/app/(private)/dashboard/(entreprise)/manage-properties/services/property-options.api"
+import { fetchPropertyOptionsApi } from "@/app/(private)/dashboard/(entreprise)/properties/services/properties.api"
+import { fetchPropertyCategoryCollectionApi } from "@/app/(private)/dashboard/(entreprise)/properties/services/property-options.api"
 import { fetchMarginCollectionApi } from "@/app/(private)/dashboard/(entreprise)/charges/services/margins.api"
 import { fetchTaxCollectionApi } from "@/app/(private)/dashboard/(entreprise)/charges/services/taxes.api"
 import { ModalProvider } from "@/components/shared/Modals/modal-provider"
@@ -38,12 +38,18 @@ vi.mock("../services/sale-locations.api", () => ({
   removeSaleLocationsApi: vi.fn(),
 }))
 // Les listes de choix de la fenêtre : clients, biens, catégories, types de transaction et taxes.
-vi.mock("@/app/(private)/dashboard/(agence)/clients/services/clients.api", () => ({
-  fetchClientCollectionApi: vi.fn(),
-}))
-vi.mock("@/app/(private)/dashboard/(entreprise)/manage-properties/services/properties.api", () => ({
-  fetchPropertyOptionsApi: vi.fn(),
-}))
+vi.mock(
+  "@/app/(private)/dashboard/(agence)/clients/services/clients.api",
+  () => ({
+    fetchClientCollectionApi: vi.fn(),
+  })
+)
+vi.mock(
+  "@/app/(private)/dashboard/(entreprise)/manage-properties/services/properties.api",
+  () => ({
+    fetchPropertyOptionsApi: vi.fn(),
+  })
+)
 vi.mock(
   "@/app/(private)/dashboard/(entreprise)/manage-properties/services/property-options.api",
   () => ({
@@ -51,12 +57,18 @@ vi.mock(
     fetchPropertyCategoryCollectionApi: vi.fn(),
   })
 )
-vi.mock("@/app/(private)/dashboard/(entreprise)/charges/services/margins.api", () => ({
-  fetchMarginCollectionApi: vi.fn(),
-}))
-vi.mock("@/app/(private)/dashboard/(entreprise)/charges/services/taxes.api", () => ({
-  fetchTaxCollectionApi: vi.fn(),
-}))
+vi.mock(
+  "@/app/(private)/dashboard/(entreprise)/charges/services/margins.api",
+  () => ({
+    fetchMarginCollectionApi: vi.fn(),
+  })
+)
+vi.mock(
+  "@/app/(private)/dashboard/(entreprise)/charges/services/taxes.api",
+  () => ({
+    fetchTaxCollectionApi: vi.fn(),
+  })
+)
 vi.mock("@/lib/toaster", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
 }))

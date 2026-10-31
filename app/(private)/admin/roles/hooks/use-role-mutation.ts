@@ -6,7 +6,7 @@ import {
   type QueryClient,
 } from "@tanstack/react-query"
 
-import { EMPLOYEES } from "@/app/(private)/dashboard/(entreprise)/employes/services/employees.queries"
+import { EMPLOYEES } from "@/app/(private)/dashboard/(entreprise)/employees/services/employees.queries"
 import { TEAM_MEMBERS } from "@/app/(private)/dashboard/(entreprise)/trombinoscope/services/team-members.queries"
 import { ROLE } from "@/constants/role"
 import type { CreateRoleDto, UpdateRoleDto } from "@/features/roles/dto/schema"

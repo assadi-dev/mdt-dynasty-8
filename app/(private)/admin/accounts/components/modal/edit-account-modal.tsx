@@ -5,8 +5,8 @@ import { Spinner } from "@/components/ui/spinner"
 import { ACCOUNT } from "@/constants/account"
 import type { Account } from "@/features/accounts/dto/schema"
 
-import { EditEmployeeModal } from "@/app/(private)/dashboard/(entreprise)/employes/components/modal/edit-employee-modal"
-import { useFetchEmployee } from "@/app/(private)/dashboard/(entreprise)/employes/hooks/use-fetch-employee"
+import { EditEmployeeModal } from "@/app/(private)/dashboard/(entreprise)/employees/components/modal/edit-employee-modal"
+import { useFetchEmployee } from "@/app/(private)/dashboard/(entreprise)/employees/hooks/use-fetch-employee"
 
 // Contenu de la fenêtre « Modifier » d'un compte, à passer à `useModalController().open()` : **la
 // fenêtre « Modifier la fiche » de la page Employés**, sur la fiche qui porte le compte (mêmes champs,

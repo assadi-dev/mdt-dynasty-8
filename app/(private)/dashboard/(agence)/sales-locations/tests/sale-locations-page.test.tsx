@@ -10,7 +10,7 @@ import {
 import { NuqsTestingAdapter } from "nuqs/adapters/testing"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 
-import { fetchPropertyCategoryCollectionApi } from "@/app/(private)/dashboard/(entreprise)/manage-properties/services/property-options.api"
+import { fetchPropertyCategoryCollectionApi } from "@/app/(private)/dashboard/(entreprise)/properties/services/property-options.api"
 import { fetchMarginCollectionApi } from "@/app/(private)/dashboard/(entreprise)/charges/services/margins.api"
 import { ModalProvider } from "@/components/shared/Modals/modal-provider"
 import { LIST } from "@/constants/list"
@@ -45,9 +45,12 @@ vi.mock(
     fetchPropertyCategoryCollectionApi: vi.fn(),
   })
 )
-vi.mock("@/app/(private)/dashboard/(entreprise)/charges/services/margins.api", () => ({
-  fetchMarginCollectionApi: vi.fn(),
-}))
+vi.mock(
+  "@/app/(private)/dashboard/(entreprise)/charges/services/margins.api",
+  () => ({
+    fetchMarginCollectionApi: vi.fn(),
+  })
+)
 vi.mock("@/lib/toaster", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
 }))

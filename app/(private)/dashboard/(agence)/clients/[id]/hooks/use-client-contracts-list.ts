@@ -14,7 +14,7 @@ import type { PropertyType } from "@/features/property-types/dto/schema"
 import type { SaleLocation } from "@/features/sale-locations/dto/schema"
 import { useDebouncedValue } from "@/hooks/use-debounced-value"
 
-import { useFetchPropertyTypeCollection } from "../../../../(entreprise)/manage-properties/hooks/use-fetch-property-type-collection"
+import { useFetchPropertyTypeCollection } from "../../../../(entreprise)/properties/hooks/use-fetch-property-type-collection"
 import { splitContractKind } from "../services/client-contracts.utils"
 import {
   CLIENT_VIEWS,

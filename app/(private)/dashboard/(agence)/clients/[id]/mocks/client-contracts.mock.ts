@@ -11,7 +11,7 @@ import { ValidationError } from "@/lib/errors"
 import {
   mockTypeId,
   PropertyOptionsMock,
-} from "../../../../(entreprise)/manage-properties/mocks/property-options.mock"
+} from "../../../../(entreprise)/properties/mocks/property-options.mock"
 import { ClientsMock } from "../../mocks/clients.mock"
 import type { ContractMode, ListClientContractsDto } from "../types/contract"
 

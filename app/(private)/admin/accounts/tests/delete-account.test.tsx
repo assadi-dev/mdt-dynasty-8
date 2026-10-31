@@ -6,7 +6,7 @@ import { ModalProvider } from "@/components/shared/Modals/modal-provider"
 import { EMPLOYEE } from "@/constants/employee"
 import type { Account } from "@/features/accounts/dto/schema"
 
-import { removeEmployeeApi } from "@/app/(private)/dashboard/(entreprise)/employes/services/employees.api"
+import { removeEmployeeApi } from "@/app/(private)/dashboard/(entreprise)/employees/services/employees.api"
 import { useAccountRowActions } from "../hooks/use-account-row-actions"
 import { ACCOUNTS } from "../services/accounts.queries"
 

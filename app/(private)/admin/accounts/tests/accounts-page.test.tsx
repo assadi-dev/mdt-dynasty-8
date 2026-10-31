@@ -16,7 +16,7 @@ import { EMPLOYEE } from "@/constants/employee"
 import { LIST } from "@/constants/list"
 import type { Account } from "@/features/accounts/dto/schema"
 
-import { fetchEmployeeGradesApi } from "@/app/(private)/dashboard/(entreprise)/employes/services/employees.api"
+import { fetchEmployeeGradesApi } from "@/app/(private)/dashboard/(entreprise)/employees/services/employees.api"
 import { AccountsPageClient } from "../components/accounts-page-client"
 import {
   fetchAccountCollectionApi,

@@ -6,7 +6,7 @@ import { useMemo } from "react"
 import { DataTableMultiSelectFilter } from "@/components/shared/DataTable/data-table-multi-select-filter"
 import { ACCOUNT } from "@/constants/account"
 
-import { useFetchEmployeeGrades } from "@/app/(private)/dashboard/(entreprise)/employes/hooks/use-fetch-employee-grades"
+import { useFetchEmployeeGrades } from "@/app/(private)/dashboard/(entreprise)/employees/hooks/use-fetch-employee-grades"
 
 // Le filtre « Rôle » de la barre d'outils : plusieurs rôles à la fois, du plus haut rang au plus bas.
 // Les choix viennent des grades de la page Employés (`GET /employees/grades`, ouverte à
