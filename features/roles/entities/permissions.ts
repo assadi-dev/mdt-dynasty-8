@@ -60,6 +60,8 @@ export const PERMISSION_CATALOG = {
     "publish",
   ],
   "audit-log": ["read", "export", "delete", "purge", "restore"],
+  decorator: ["read", "create", "update", "delete", "update-photo"],
+  charges: ["read", "create", "update", "delete"],
 } as const
 
 export type Resource = keyof typeof PERMISSION_CATALOG

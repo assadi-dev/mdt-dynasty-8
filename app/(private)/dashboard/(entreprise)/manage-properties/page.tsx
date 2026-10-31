@@ -2,14 +2,13 @@ import type { Metadata } from "next"
 
 import { APP_PAGES } from "@/core/page-and-routes"
 import { generateTitleMetadata } from "@/lib/page-metadata"
-
 import { PropertiesPageClient } from "./components/properties-page-client"
 import { getPropertyAbilities } from "./services/properties.abilities"
 
 export function generateMetadata(): Metadata {
   return generateTitleMetadata({
-    title: APP_PAGES.properties.label,
-    description: APP_PAGES.properties.description,
+    title: APP_PAGES.manageProperties.label,
+    description: APP_PAGES.manageProperties.description,
   })
 }
 

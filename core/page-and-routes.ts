@@ -1,3 +1,4 @@
+import { AppPageRouteRecord } from "@/core/interfaces/routes-path"
 import {
   Bookmark,
   Building2,
@@ -8,7 +9,6 @@ import {
   User,
   Users,
 } from "lucide-react"
-import type { AppPageRouteRecord } from "./interfaces/routes-path"
 
 // Longueur maximale de `description`.
 export const PAGE_DESCRIPTION_MAX_LENGTH = 50
@@ -44,64 +44,69 @@ export const APP_PAGES = {
   },
   clients: {
     label: "Clients",
-    path: "/clients",
+    path: "/dashboard/clients",
     description: "Gestion des clients",
     icon: Users,
   },
   client: (id: string) => ({
-    path: `/clients/${id}`,
+    path: `/dashboard/clients/${id}`,
     label: `Fiche client`,
     description: `Fiche client de `,
     icon: User,
   }),
   links: {
     label: "Liens utiles",
-    path: "/liens-utiles",
+    path: "/dashboard/liens-utiles",
     description: "Vos liens et ceux partagés par la direction",
     icon: Bookmark,
   },
   // Le navigateur intégré : la page du lien s'y affiche. La topbar prend le titre du lien.
   link: (id: string) => ({
-    path: `/liens-utiles/${id}`,
+    path: `/dashboard/liens-utiles/${id}`,
     label: "Lien utile",
     description: "Un lien ouvert dans le navigateur intégré",
     icon: Bookmark,
   }),
   availableProperties: {
     label: "Biens disponibles",
-    path: "/available-properties",
+    path: "/dashboard/available-properties",
     description: "Gestion des biens en vente et à la location",
     icon: Building2,
   },
 
   trombinoscope: {
     label: "Trombinoscope",
-    path: "/trombinoscope",
+    path: "/dashboard/trombinoscope",
     description: "L'équipe de l'agence en un coup d'œil",
     icon: Users,
   },
   propertiesEditor: {
     label: "Éditeur de bien",
-    path: "/properties/editor",
+    path: "/dashboard/properties/editor",
     description: "Éditeur de bien",
     icon: Home,
   },
   propertyEditor: (id: string) => ({
-    path: `/properties/editor/${id}`,
+    path: `/dashboard/properties/editor/${id}`,
     label: "Modifier le bien",
     description: "Modifier un bien de l'agence",
     icon: Home,
   }),
-  properties: {
+  manageProperties: {
     label: "Biens",
-    path: "/properties",
-    description: "Biens",
+    path: "/dashboard/properties",
+    description: "Gestion des biens",
     icon: Home,
   },
   featuredProperties: {
     label: "Biens d'exception",
     path: "/dashboard/biens-exception",
     description: "Biens d'exception",
+  },
+  manageDecorators: {
+    label: "Décorateurs",
+    path: "/dashboard/decorators",
+    description: "Gestion des décorateurs",
   },
   gallery: {
     label: "Galerie",
@@ -110,17 +115,17 @@ export const APP_PAGES = {
   },
   saleLocations: {
     label: "Locations - Ventes",
-    path: "/sales-locations",
+    path: "/dashboard/sales-locations",
     description: "Locations et ventes de biens aux clients",
   },
   employees: {
     label: "Employés",
-    path: "/employes",
+    path: "/dashboard/employees",
     description: "Employés",
   },
   charges: {
     label: "Charges",
-    path: "/charges",
+    path: "/dashboard/charges",
     description: "Marges et taxes appliquées aux transactions",
   },
   accounts: {

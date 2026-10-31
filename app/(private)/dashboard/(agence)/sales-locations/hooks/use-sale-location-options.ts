@@ -2,7 +2,7 @@
 
 import { useMemo } from "react"
 
-import { useFetchPropertyCategoryCollection } from "@/app/(private)/(agence)/properties/hooks/use-fetch-property-category-collection"
+import { useFetchPropertyCategoryCollection } from "@/app/(private)/(entreprise)/manage-properties/hooks/use-fetch-property-category-collection"
 import { useFetchMarginCollection } from "@/app/(private)/(entreprise)/charges/hooks/use-fetch-margin-collection"
 import { MAX_PAGE_SIZE } from "@/core/params"
 import type { ListPropertyCategoriesDto } from "@/features/property-categories/dto/schema"

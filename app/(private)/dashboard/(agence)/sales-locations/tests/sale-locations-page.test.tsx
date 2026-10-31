@@ -10,7 +10,7 @@ import {
 import { NuqsTestingAdapter } from "nuqs/adapters/testing"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 
-import { fetchPropertyCategoryCollectionApi } from "@/app/(private)/(agence)/properties/services/property-options.api"
+import { fetchPropertyCategoryCollectionApi } from "@/app/(private)/(entreprise)/manage-properties/services/property-options.api"
 import { fetchMarginCollectionApi } from "@/app/(private)/(entreprise)/charges/services/margins.api"
 import { ModalProvider } from "@/components/shared/Modals/modal-provider"
 import { LIST } from "@/constants/list"

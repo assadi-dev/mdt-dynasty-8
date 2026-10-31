@@ -3,7 +3,7 @@
 import { useId, useMemo } from "react"
 import { Controller, type Control } from "react-hook-form"
 
-import { useFetchPropertyOptions } from "@/app/(private)/(agence)/properties/hooks/use-fetch-property-options"
+import { useFetchPropertyOptions } from "@/app/(private)/(entreprise)/manage-properties/hooks/use-fetch-property-options"
 import LoaderSpinner from "@/components/shared/Icons/LoaderSpinner"
 import { BO_COMBOBOX } from "@/components/shared/Inputs/bo-field"
 import { FieldError } from "@/components/shared/Inputs/field-error"

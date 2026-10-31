@@ -177,7 +177,15 @@
       "Bash(git rev-list *)",
       "Bash(gh pr *)",
       "Bash(pnpm -s typecheck)",
-      "Bash(pnpm -s lint)"
+      "Bash(pnpm -s lint)",
+      "WebSearch",
+      "WebFetch(domain:open-design.ai)",
+      "Bash(grep -o -E \"mcp \\(install|serve|add\\)[^\\\\\"'\\\\`]{0,120}\" mcp-bootstrap-5FY2R6LW.mjs cli-FQ3TL3VL.mjs mcp-Z3CT3JRG.mjs)",
+      "Bash(claude mcp *)",
+      "Bash(~/.local/bin/claude --version)",
+      "Bash(~/.local/bin/claude mcp *)",
+      "Bash(claude --version)",
+      "mcp__open-design__list_projects"
     ]
   }
 }

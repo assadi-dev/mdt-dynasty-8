@@ -18,8 +18,8 @@ import type {
   PageHeader,
   Permission,
 } from "../types/navigation"
-import { APP_PAGES } from "@/core/page-and-routes"
 import { DASHBOARD_ROUTES, DASHBOARD_SECTIONS } from "@/lib/routes"
+import { APP_PAGES } from "@/core/page-and-routes"
 
 // État replié/déplié de la sidebar desktop, relu par le layout pour éviter un saut au
 // chargement.
@@ -79,8 +79,8 @@ export const NAV_SECTIONS: NavSection[] = [
       icon: Briefcase,
       children: [
         {
-          label: APP_PAGES.properties.label,
-          href: APP_PAGES.properties.path,
+          label: APP_PAGES.manageProperties.label,
+          href: APP_PAGES.manageProperties.path,
         },
 
         {
@@ -94,8 +94,15 @@ export const NAV_SECTIONS: NavSection[] = [
           permission: "employee:read",
         },
         {
+          label: APP_PAGES.manageDecorators.label,
+          href: APP_PAGES.manageDecorators.path,
+          permission: "decorator:read",
+        },
+
+        {
           label: APP_PAGES.charges.label,
           href: APP_PAGES.charges.path,
+          permission: "charges:read",
         },
       ],
     },

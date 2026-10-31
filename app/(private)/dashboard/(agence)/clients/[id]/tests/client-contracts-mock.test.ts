@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, test } from "vitest"
 import { ValidationError } from "@/lib/errors"
 import { formatPrice } from "@/lib/property-format"
 
-import { mockTypeId } from "../../../properties/mocks/property-options.mock"
+import { mockTypeId } from "../../../../(entreprise)/manage-properties/mocks/property-options.mock"
 import { ClientsMock } from "../../mocks/clients.mock"
 import { ClientContractsMock } from "../mocks/client-contracts.mock"
 import {
