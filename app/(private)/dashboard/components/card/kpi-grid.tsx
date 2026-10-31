@@ -40,18 +40,21 @@ export function KpiGrid({
       className="grid h-full grid-cols-2 gap-3 sm:gap-4"
     >
       <KpiTile
+        index={1}
         icon={KeyIcon}
         label={DASHBOARD.kpis.rentals}
         value={summary && NUMBER_FORMAT.format(summary.rentals)}
         aside={<span className={SUB}>{DASHBOARD.kpis.thisMonth}</span>}
       />
       <KpiTile
+        index={2}
         icon={BuildingIcon}
         label={DASHBOARD.kpis.sales}
         value={summary && NUMBER_FORMAT.format(summary.sales)}
         aside={<span className={SUB}>{DASHBOARD.kpis.thisMonth}</span>}
       />
       <KpiTile
+        index={3}
         icon={UsersIcon}
         label={DASHBOARD.kpis.clients}
         value={summary && NUMBER_FORMAT.format(summary.clients.total)}
@@ -72,6 +75,7 @@ export function KpiGrid({
         }
       />
       <KpiTile
+        index={4}
         icon={CalendarDaysIcon}
         label={
           now ? `${DASHBOARD.kpis.week} ${toIsoWeek(now)}` : DASHBOARD.kpis.week

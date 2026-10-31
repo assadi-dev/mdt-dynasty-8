@@ -1,4 +1,7 @@
+"use client"
+
 import { DollarSignIcon } from "lucide-react"
+import { motion } from "motion/react"
 
 import { Skeleton } from "@/components/ui/skeleton"
 import { DASHBOARD } from "@/constants/dashboard"
@@ -10,6 +13,7 @@ import {
   formatSignedDollars,
 } from "../../services/dashboard.utils"
 import type { DashboardSummary } from "../../types/dashboard"
+import { popIn } from "./card-motion"
 import { TrendIcon } from "./trend-icon"
 
 // La carte vedette de la maquette (fond or plein) : le revenu total, son évolution en pourcentage et en
@@ -20,7 +24,8 @@ export function RevenueCard({
   revenue: DashboardSummary["revenue"] | undefined
 }) {
   return (
-    <section
+    <motion.section
+      {...popIn(0)}
       aria-label={DASHBOARD.kpis.revenue}
       aria-busy={!revenue}
       className="flex h-full flex-col gap-4 rounded-xl bg-lux-gold p-5 text-lux-ink"
@@ -61,6 +66,6 @@ export function RevenueCard({
           <Skeleton className="h-[22px] w-56 bg-lux-ink/16" />
         )}
       </div>
-    </section>
+    </motion.section>
   )
 }

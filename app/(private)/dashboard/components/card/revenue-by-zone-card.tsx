@@ -1,5 +1,7 @@
 "use client"
 
+import { motion } from "motion/react"
+
 import { Button } from "@/components/ui/button"
 import {
   Select,
@@ -15,6 +17,7 @@ import { cn } from "@/lib/utils"
 
 import { useRevenueByZone } from "../../hooks/use-revenue-by-zone"
 import { formatDollars, formatShare } from "../../services/dashboard.utils"
+import { slideInFromRight } from "./card-motion"
 
 const SKELETON_ROWS = 2
 
@@ -34,7 +37,8 @@ export function RevenueByZoneCard() {
   } = useRevenueByZone()
 
   return (
-    <section
+    <motion.section
+      {...slideInFromRight}
       aria-labelledby="revenue-by-zone-title"
       className="flex h-full flex-col gap-[18px] rounded-xl border border-lux-cream/12 bg-lux-surface-1 p-5"
     >
@@ -146,6 +150,6 @@ export function RevenueByZoneCard() {
       <p className="mt-auto text-[11.5px] text-lux-muted">
         {DASHBOARD.revenueByZone.note}
       </p>
-    </section>
+    </motion.section>
   )
 }

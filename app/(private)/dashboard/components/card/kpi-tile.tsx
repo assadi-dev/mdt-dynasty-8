@@ -1,22 +1,28 @@
 import type { LucideIcon } from "lucide-react"
+import { motion } from "motion/react"
 
 import { Skeleton } from "@/components/ui/skeleton"
 
+import { popIn } from "./card-motion"
+
 // Un mini indicateur de la maquette : médaillon et libellé, puis la valeur, et à droite une précision
-// (« ce mois », une évolution, une date). `value` absente : squelette.
+// (« ce mois », une évolution, une date). `value` absente : squelette. `index` : rang d'entrée.
 export function KpiTile({
+  index,
   icon: Icon,
   label,
   value,
   aside,
 }: {
+  index: number
   icon: LucideIcon
   label: string
   value: React.ReactNode | undefined
   aside?: React.ReactNode
 }) {
   return (
-    <li
+    <motion.li
+      {...popIn(index)}
       aria-busy={value === undefined}
       className="flex min-w-0 flex-col gap-2.5 rounded-xl border border-lux-cream/12 bg-lux-surface-1 p-4"
     >
@@ -41,6 +47,6 @@ export function KpiTile({
         )}
         {value === undefined ? null : aside}
       </div>
-    </li>
+    </motion.li>
   )
 }
