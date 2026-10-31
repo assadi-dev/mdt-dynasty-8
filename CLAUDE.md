@@ -312,12 +312,16 @@ via URL signée ou publique selon que le bien est publié.
   S3 (`features/storage` : `put`, `putMany`, `remove`, `removeMany`, `exists`, `existsMany`, `presign`, `clear`, `delete` du bucket, testé sur MinIO) est en
   place, sans route propre — cf. `decisions/stockage-s3.md`. La feature `medias` (`create`, `getById`,
   `getByKey`, `getFileByKey`, `delete`, `deleteMany`, `deleteByKey`, `deleteManyByKeys`, `deleteWithFileByKey`,
-  `deleteManyWithFilesByKeys`) est en place ; `GET /api/v1/media?key=…` rend le contenu d'un fichier **en flux et par morceaux** (`Range` → 206, vidéos comprises, `StorageServices.read`) ; **publique pour les photos des biens en ligne** (le catalogue), session exigée pour tout autre fichier ; la route d'envoi l'appelle (`create` après `putMany`,
+  `deleteManyWithFilesByKeys`) est en place ; `GET /api/v1/media?key=…` rend le contenu d'un fichier **en flux et par morceaux** (`Range` → 206, vidéos comprises, `StorageServices.read`) ; **publique pour les photos des biens en ligne et celles des décorateurs** (le catalogue), session exigée pour tout autre fichier ; la route d'envoi l'appelle (`create` après `putMany`,
   pour les seuls fichiers écrits) — cf. `decisions/medias.md`. La route
   `POST /api/v1/upload/pictures?prefix=photos` (multipart, un ou plusieurs fichiers ; `prefix` = une valeur de
   `S3_STORAGE_PREFIXES`, `core/storage.ts`) envoie les photos directement sur S3 par `putMany` et rend
   `{ success, fail }` avec les clés `photos/{timestamp}.{ext}` ; le circuit par le disque de la feature
-  `uploads` (`chunk/`) n'est plus appelé par la route — cf. `decisions/reception-des-fichiers.md`.
+  `uploads` (`chunk/`) n'est plus appelé par la route — cf. `decisions/reception-des-fichiers.md`. Feature
+  `decorators` en place côté serveur (31/10/2026) : table `decorators` (migration `0021`), CRUD, photo facultative
+  (`PATCH /decorator/[id]/photo`), suppression multiple, routes `/api/v1/decorator(s)` ; **la liste
+  (`GET /api/v1/decorators`) est publique** (future page du catalogue) ; pas encore de page — trame validée :
+  `maquette/decisions/bo-decorateurs.md`, cf. `decisions/decorateurs.md`.
 - `.env` a été versionné par le passé : ses secrets sont dans l'historique git et
   doivent être changés si le dépôt a été poussé.
 - Pas encore implémentés : journal d'audit, règle « dernier Admin » (à poser avec les

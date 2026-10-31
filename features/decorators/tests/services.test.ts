@@ -1,0 +1,411 @@
+// @vitest-environment node
+import { beforeEach, describe, expect, test, vi } from "vitest"
+
+import { BadRequest, NotFound } from "@/core/http/http-errors"
+import type { DecoratorsSqlInfer } from "@/db/schemas"
+import { AccountsServicesImpl } from "@/features/accounts/services"
+import { MediasServicesImpl } from "@/features/medias/services"
+import { ForbiddenError, ValidationError } from "@/lib/errors"
+
+import type { DecoratorRow } from "../entities/repository"
+import { DecoratorsReadRepositoriesImpl } from "../repositories/read"
+import { DecoratorsWriteRepositoriesImpl } from "../repositories/write"
+import { DecoratorsServicesImpl } from "../services"
+
+vi.mock("@/features/accounts/services", () => ({
+  AccountsServicesImpl: { requirePermission: vi.fn() },
+}))
+vi.mock("@/features/medias/services", () => ({
+  MediasServicesImpl: { getById: vi.fn(), deleteWithFileByKey: vi.fn() },
+}))
+vi.mock("../repositories/read", () => ({
+  DecoratorsReadRepositoriesImpl: {
+    findById: vi.fn(),
+    findPage: vi.fn(),
+    isPhoto: vi.fn(),
+  },
+}))
+vi.mock("../repositories/write", () => ({
+  DecoratorsWriteRepositoriesImpl: {
+    create: vi.fn(),
+    update: vi.fn(),
+    setPhoto: vi.fn(),
+    delete: vi.fn(),
+    deleteMany: vi.fn(),
+  },
+}))
+
+const accounts = vi.mocked(AccountsServicesImpl)
+const medias = vi.mocked(MediasServicesImpl)
+const read = vi.mocked(DecoratorsReadRepositoriesImpl)
+const write = vi.mocked(DecoratorsWriteRepositoriesImpl)
+
+const saved: DecoratorsSqlInfer = {
+  id: "decorator-id",
+  firstName: "Rose",
+  lastName: "De Bellombre",
+  phone: "555-2901",
+  email: "rosedebellombr@mail.fb",
+  experience: "Amateur",
+  averageCreationTime: "Quelques heures / Jours",
+  decorationType: null,
+  photoId: "media-id",
+  createdAt: new Date("2026-10-28T10:00:00Z"),
+  updatedAt: new Date("2026-10-29T09:00:00Z"),
+  deletedAt: null,
+}
+
+const row: DecoratorRow = {
+  decorator: saved,
+  photoKey: "photos/1761643200000.webp",
+}
+
+const decorator = {
+  id: "decorator-id",
+  firstName: "Rose",
+  lastName: "De Bellombre",
+  phone: "555-2901",
+  email: "rosedebellombr@mail.fb",
+  experience: "Amateur",
+  averageCreationTime: "Quelques heures / Jours",
+  decorationType: "",
+  photoId: "media-id",
+  photoUrl: "/api/v1/media?key=photos%2F1761643200000.webp",
+  createdAt: saved.createdAt,
+  updatedAt: saved.updatedAt,
+}
+
+const image = (id: string, mimetype = "image/webp") =>
+  ({
+    id,
+    key: `photos/${id}.webp`,
+    mimetype,
+  }) as never
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  accounts.requirePermission.mockResolvedValue({} as never)
+})
+
+// Chaque méthode réservée refuse avant de lire, d'écrire ou même de valider l'entrée.
+describe.each([
+  [
+    "getById",
+    "decorator:read",
+    () => DecoratorsServicesImpl.getById("decorator-id"),
+  ],
+  [
+    "create",
+    "decorator:create",
+    () =>
+      DecoratorsServicesImpl.create({ firstName: "Rose", lastName: "Lyons" }),
+  ],
+  [
+    "update",
+    "decorator:update",
+    () =>
+      DecoratorsServicesImpl.update("decorator-id", { experience: "expert" }),
+  ],
+  [
+    "updatePhoto",
+    "decorator:update-photo",
+    () => DecoratorsServicesImpl.updatePhoto("decorator-id", { photoId: null }),
+  ],
+  [
+    "delete",
+    "decorator:delete",
+    () => DecoratorsServicesImpl.delete("decorator-id"),
+  ],
+  [
+    "deleteMany",
+    "decorator:delete",
+    () => DecoratorsServicesImpl.deleteMany({ ids: ["decorator-id"] }),
+  ],
+] as const)("%s : contrôle d'accès", (_name, permission, call) => {
+  test(`exige ${permission}`, async () => {
+    await call().catch(() => undefined)
+    expect(accounts.requirePermission).toHaveBeenCalledWith(permission)
+  })
+
+  test("un refus empêche toute lecture ou écriture", async () => {
+    accounts.requirePermission.mockRejectedValue(new ForbiddenError(permission))
+    await expect(call()).rejects.toBeInstanceOf(ForbiddenError)
+    expect(read.findById).not.toHaveBeenCalled()
+    for (const method of Object.values(write)) {
+      expect(method).not.toHaveBeenCalled()
+    }
+  })
+})
+
+describe("collections", () => {
+  test("est publique : aucune session ni permission demandée", async () => {
+    read.findPage.mockResolvedValue({ rows: [row], total: 1 })
+
+    await DecoratorsServicesImpl.collections()
+
+    expect(accounts.requirePermission).not.toHaveBeenCalled()
+  })
+
+  test("valide la query, passe les défauts au repository et rend une page", async () => {
+    read.findPage.mockResolvedValue({ rows: [row], total: 31 })
+
+    const page = await DecoratorsServicesImpl.collections({
+      page: "2",
+      pageSize: "10",
+      search: "amateur",
+    })
+
+    expect(read.findPage).toHaveBeenCalledWith({
+      page: 2,
+      pageSize: 10,
+      search: "amateur",
+      orderBy: "createdAt",
+      orderDirection: "desc",
+    })
+    expect(page).toEqual({
+      items: [decorator],
+      total: 31,
+      page: 2,
+      pageSize: 10,
+      pageCount: 4,
+    })
+  })
+
+  test("un décorateur sans photo (ou dont le média est supprimé) n'a ni photoId ni adresse", async () => {
+    read.findPage.mockResolvedValue({
+      rows: [{ decorator: saved, photoKey: null }],
+      total: 1,
+    })
+
+    const { items } = await DecoratorsServicesImpl.collections()
+
+    expect(items[0]).toMatchObject({ photoId: null, photoUrl: null })
+  })
+
+  test("une query invalide lève ValidationError sans lire la base", async () => {
+    await expect(
+      DecoratorsServicesImpl.collections({ orderBy: "email" as never })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(read.findPage).not.toHaveBeenCalled()
+  })
+})
+
+describe("getById", () => {
+  test("rend le décorateur, textes absents vides", async () => {
+    read.findById.mockResolvedValue(row)
+    expect(await DecoratorsServicesImpl.getById("decorator-id")).toEqual(
+      decorator
+    )
+  })
+
+  test("NotFound s'il n'existe pas", async () => {
+    read.findById.mockResolvedValue(null)
+    await expect(DecoratorsServicesImpl.getById("nope")).rejects.toBeInstanceOf(
+      NotFound
+    )
+  })
+})
+
+describe("create", () => {
+  test("sans photo : les textes vides partent à null, puis le décorateur est relu", async () => {
+    write.create.mockResolvedValue(saved)
+    read.findById.mockResolvedValue(row)
+
+    expect(
+      await DecoratorsServicesImpl.create({
+        firstName: "Rose",
+        lastName: "Lyons",
+      })
+    ).toEqual(decorator)
+    expect(write.create).toHaveBeenCalledWith({
+      firstName: "Rose",
+      lastName: "Lyons",
+      phone: null,
+      email: null,
+      experience: null,
+      averageCreationTime: null,
+      decorationType: null,
+      photoId: null,
+    })
+    expect(medias.getById).not.toHaveBeenCalled()
+  })
+
+  test("avec une photo : le média doit exister et être une image", async () => {
+    medias.getById.mockResolvedValue(image("media-id"))
+    write.create.mockResolvedValue(saved)
+    read.findById.mockResolvedValue(row)
+
+    await DecoratorsServicesImpl.create({
+      firstName: "Rose",
+      lastName: "De Bellombre",
+      photoId: "media-id",
+    })
+
+    expect(medias.getById).toHaveBeenCalledWith("media-id")
+    expect(write.create).toHaveBeenCalledWith(
+      expect.objectContaining({ photoId: "media-id" })
+    )
+  })
+
+  test("refuse un fichier qui n'est pas une image (BadRequest), sans rien créer", async () => {
+    medias.getById.mockResolvedValue(image("media-id", "application/pdf"))
+
+    await expect(
+      DecoratorsServicesImpl.create({
+        firstName: "Rose",
+        lastName: "De Bellombre",
+        photoId: "media-id",
+      })
+    ).rejects.toBeInstanceOf(BadRequest)
+    expect(write.create).not.toHaveBeenCalled()
+  })
+
+  test("une fiche invalide lève ValidationError sans rien créer", async () => {
+    await expect(
+      DecoratorsServicesImpl.create({ firstName: "", lastName: "Lyons" })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(write.create).not.toHaveBeenCalled()
+  })
+})
+
+describe("update", () => {
+  test("n'envoie que les champs reçus ; un texte vidé part à null", async () => {
+    write.update.mockResolvedValue(saved)
+    read.findById.mockResolvedValue(row)
+
+    await DecoratorsServicesImpl.update("decorator-id", {
+      email: "",
+      experience: "Expert",
+      decorationType: "",
+    })
+
+    expect(write.update).toHaveBeenCalledWith("decorator-id", {
+      email: null,
+      experience: "Expert",
+      decorationType: null,
+    })
+  })
+
+  test("NotFound si le décorateur n'existe pas (ou plus)", async () => {
+    write.update.mockResolvedValue(null)
+    await expect(
+      DecoratorsServicesImpl.update("nope", { experience: "expert" })
+    ).rejects.toBeInstanceOf(NotFound)
+  })
+})
+
+describe("updatePhoto", () => {
+  test("pose la nouvelle photo, puis retire l'ancienne du stockage", async () => {
+    read.findById.mockResolvedValue(row)
+    medias.getById.mockImplementation(async (id) => image(id))
+    write.setPhoto.mockResolvedValue(true)
+
+    await DecoratorsServicesImpl.updatePhoto("decorator-id", {
+      photoId: "new-media",
+    })
+
+    expect(write.setPhoto).toHaveBeenCalledWith("decorator-id", "new-media")
+    expect(medias.deleteWithFileByKey).toHaveBeenCalledWith(
+      "photos/media-id.webp"
+    )
+  })
+
+  test("retirer la photo (null) supprime l'ancienne sans demander de nouveau média", async () => {
+    read.findById.mockResolvedValue(row)
+    medias.getById.mockResolvedValue(image("media-id"))
+    write.setPhoto.mockResolvedValue(true)
+
+    await DecoratorsServicesImpl.updatePhoto("decorator-id", { photoId: null })
+
+    expect(write.setPhoto).toHaveBeenCalledWith("decorator-id", null)
+    expect(medias.getById).toHaveBeenCalledOnce()
+    expect(medias.deleteWithFileByKey).toHaveBeenCalledOnce()
+  })
+
+  test("la même photo : rien n'est écrit ni supprimé", async () => {
+    read.findById.mockResolvedValue(row)
+
+    expect(
+      await DecoratorsServicesImpl.updatePhoto("decorator-id", {
+        photoId: "media-id",
+      })
+    ).toEqual(decorator)
+    expect(write.setPhoto).not.toHaveBeenCalled()
+    expect(medias.deleteWithFileByKey).not.toHaveBeenCalled()
+  })
+
+  test("un échec du nettoyage de l'ancienne photo ne fait pas échouer la mise à jour", async () => {
+    read.findById.mockResolvedValue(row)
+    medias.getById.mockImplementation(async (id) => image(id))
+    write.setPhoto.mockResolvedValue(true)
+    medias.deleteWithFileByKey.mockRejectedValue(new Error("S3 injoignable"))
+
+    await expect(
+      DecoratorsServicesImpl.updatePhoto("decorator-id", {
+        photoId: "new-media",
+      })
+    ).resolves.toBeDefined()
+  })
+
+  test("refuse un fichier qui n'est pas une image, sans toucher à la photo", async () => {
+    read.findById.mockResolvedValue(row)
+    medias.getById.mockResolvedValue(image("new-media", "video/mp4"))
+
+    await expect(
+      DecoratorsServicesImpl.updatePhoto("decorator-id", {
+        photoId: "new-media",
+      })
+    ).rejects.toBeInstanceOf(BadRequest)
+    expect(write.setPhoto).not.toHaveBeenCalled()
+  })
+
+  test("NotFound si le décorateur n'existe pas", async () => {
+    read.findById.mockResolvedValue(null)
+    await expect(
+      DecoratorsServicesImpl.updatePhoto("nope", { photoId: null })
+    ).rejects.toBeInstanceOf(NotFound)
+  })
+})
+
+describe("delete", () => {
+  test("suppression douce", async () => {
+    write.delete.mockResolvedValue(true)
+    await DecoratorsServicesImpl.delete("decorator-id")
+    expect(write.delete).toHaveBeenCalledWith("decorator-id")
+  })
+
+  test("NotFound s'il n'existe pas (ou plus)", async () => {
+    write.delete.mockResolvedValue(false)
+    await expect(DecoratorsServicesImpl.delete("nope")).rejects.toBeInstanceOf(
+      NotFound
+    )
+  })
+})
+
+describe("deleteMany", () => {
+  test("rend compte décorateur par décorateur, dans l'ordre de la demande", async () => {
+    write.deleteMany.mockResolvedValue(["c", "a"])
+
+    expect(
+      await DecoratorsServicesImpl.deleteMany({ ids: ["a", "b", "c", "a"] })
+    ).toEqual({
+      success: ["a", "c"],
+      fail: [{ id: "b", reason: "Décorateur introuvable." }],
+    })
+    expect(write.deleteMany).toHaveBeenCalledWith(["a", "b", "c"])
+  })
+})
+
+describe("isPublicPhoto", () => {
+  test("est publique et demande au repository si le média est la photo d'un décorateur", async () => {
+    read.isPhoto.mockResolvedValue(true)
+    expect(await DecoratorsServicesImpl.isPublicPhoto("media-id")).toBe(true)
+    expect(read.isPhoto).toHaveBeenCalledWith("media-id")
+    expect(accounts.requirePermission).not.toHaveBeenCalled()
+  })
+
+  test("un id vide n'est la photo de personne", async () => {
+    expect(await DecoratorsServicesImpl.isPublicPhoto(" ")).toBe(false)
+    expect(read.isPhoto).not.toHaveBeenCalled()
+  })
+})

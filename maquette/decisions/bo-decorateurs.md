@@ -30,19 +30,21 @@ moyen (texte libre, ex. « Quelques heures / Jours »), Type de décoration (tex
 d'événements), Photo 3:4 (facultative). Seuls le nom et le prénom sont obligatoires : la V1 a des fiches sans
 téléphone ni email (Romy Lyons), et des emails remplis de « x » faute de champ facultatif.
 
-**Expérience** : texte libre dans la V1 (« Amateur ») ; la trame propose une **liste fermée** Débutant / Amateur /
-Confirmé / Expert, qui permet le filtre de la barre d'outils. À confirmer.
+**Expérience** : **texte libre**, comme dans la V1 (« Amateur ») — décidé le 31/10/2026, après la validation de la
+page. La liste fermée Débutant / Amateur / Confirmé / Expert de la trame est abandonnée, et avec elle le filtre
+« Expérience » de la barre d'outils, les pastilles de la colonne et les quatre choix de l'étape 2 (trames Open Design
+mises à jour).
 
 ## Liste (`decorateurs.html`, 1440 px)
 
 Même construction qu'Employés (`I06FEl`, `decisions/employes.md`) : colonne de 1128 px = liste 744 + écart 24 +
 panneau 360 quand une fiche est ouverte.
 
-- **Barre d'outils** (au-dessus du tableau) : recherche « Nom, téléphone, email… » à gauche ; à droite le filtre
-  **Expérience** (choix multiple), **Colonnes**, puis **« Ajouter un décorateur »** (le seul bouton or plein).
+- **Barre d'outils** (au-dessus du tableau) : recherche « Nom, téléphone, email… » à gauche ; à droite
+  **Colonnes**, puis **« Ajouter un décorateur »** (le seul bouton or plein). Pas de filtre.
 - **Tableau** (`DataTable`) : case · **DÉCORATEUR** (avatar 36 px — photo ou initiales or/16 —, « Prénom Nom »
   13 px / 600, dessous l'email avec une icône `mail`, ou « Sans email » en italique) · **TÉLÉPHONE** ·
-  **EXPÉRIENCE** (pastille : Débutant et Amateur en or doux contouré, Confirmé et Expert en or/16) ·
+  **EXPÉRIENCE** (texte, tronqué) ·
   **TYPE DE DÉCORATION** (texte tronqué, `--muted`) · **AJOUTÉ LE** (tri par défaut, décroissant) · menu « ⋮ ».
   Triables : DÉCORATEUR (par nom) et AJOUTÉ LE. Valeur absente : « — ». Ligne ouverte : fond or/16, contour
   or/50, nom en or doux.
@@ -70,7 +72,8 @@ des décorateurs dès sa création. »
 
 1. **Identité et contact** : Nom* / Prénom* ; N° Téléphone (préfixe `555-` verrouillé, comme Employés) / Email
    (« facultatif »).
-2. **Profil de décoration** : Expérience (quatre choix côte à côte) ; Temps de création moyen (icône `clock`) ;
+2. **Profil de décoration** : Expérience (champ texte, icône `award`, ex. « Amateur ») ; Temps de création moyen
+   (icône `clock`) ;
    Type de décoration (zone de texte, aide « Styles, types de biens ou d'événements : ce qui aide à choisir le bon
    décorateur. »).
 3. **Photo** (« facultative ») : bandeau de dépôt « Glissez une image ou collez-la (⌘V) » + « Parcourir ».
@@ -81,12 +84,17 @@ des décorateurs dès sa création. »
      outils à gauche (annuler, pivoter, zoom +/−, recentrer), pastille « Portrait 3:4 », nom du fichier,
      « Retirer la photo ». Même recadrage que la photo d'un employé (`@uppy/image-editor`).
 
-**Modifier la fiche** : la même fenêtre préremplie, titre « Modifier la fiche » ; toutes les pastilles sont
-cliquables (on va directement à une étape) et le dernier bouton devient « Enregistrer ». Non dessiné.
+**Ajout et modification se font toujours dans une fenêtre** (`useModalController`, contenu de `components/modal/`),
+jamais sur une page à part comme l'éditeur de bien (demandé le 31/10/2026). **Modifier la fiche** : la même fenêtre
+en trois étapes, préremplie, titre « Modifier la fiche » ; toutes les pastilles sont cliquables (on va directement à
+une étape) et le dernier bouton devient « Enregistrer ». Elle s'ouvre depuis le menu « ⋮ » de la ligne et depuis le
+panneau de détail. Non dessiné. À l'enregistrement : `PATCH /decorator/[id]` pour les champs modifiés, puis, si la
+photo a changé, l'envoi du fichier et `PATCH /decorator/[id]/photo` (`decorator:update-photo` ; sans ce droit,
+l'étape Photo est en lecture seule).
 
 ## Hypothèses (validées avec la page le 31/10/2026)
 
-- Liste fermée des niveaux d'expérience (et le filtre qui en découle).
+- ~~Liste fermée des niveaux d'expérience (et le filtre qui en découle).~~ Remplacée par un texte libre.
 - Téléphone facultatif ; « Sans email » au lieu de « x ».
 - Expériences de Siena, Hope et Dolly, dates d'ajout : inventées. Portraits : stand-ins IA du Trombinoscope.
 

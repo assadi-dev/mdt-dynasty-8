@@ -1,0 +1,62 @@
+# Décorateurs
+
+Schéma, service, routes API (logique métier seule, pas encore de page) · 31/10/2026 · `features/decorators/`,
+`database/drizzle/schemas/decorators.ts`, `app/api/v1/(decorators)/`
+
+## Décision
+
+- **Décorateur** = décorateur d'intérieur avec qui l'agence travaille (table `decorators`, migration
+  `0021_decorators`). Pas de compte de connexion. Données reprises de la V1 : `firstName` et `lastName`
+  (**seuls obligatoires**), `phone`, `email` (adresse du jeu, en minuscules), `experience`, `averageCreationTime`
+  (texte libre, « Quelques heures / Jours »), `decorationType` (texte libre), `photoId` (FK `medias`, facultative,
+  `set null`), `...timestamps`. Les textes vides sont `null` en base et reviennent `""` (jamais `null`), comme les
+  clients.
+- **Expérience** : **texte libre** (60 caractères au plus), comme dans la V1 (« Amateur »), vide = non renseignée
+  (31/10/2026 ; une liste fermée Débutant / Amateur / Confirmé / Expert avait d'abord été proposée, puis écartée).
+  Pas de filtre par expérience : elle se trouve par la recherche.
+- **Email** facultatif, vide = pas d'email : la V1 forçait la saisie de « x ». Un email mal formé est refusé.
+- **Liste publique** : `collections` (`GET /api/v1/decorators`) ne demande **ni session ni permission** — une page
+  publique des décorateurs viendra dans le catalogue, et le back-office lit la même route. Le reste est réservé :
+  `getById` (`decorator:read`), `create`, `update`, `updatePhoto` (`decorator:update-photo`), `delete` /
+  `deleteMany` (`decorator:delete`). La liste rend **tous les champs** (téléphone et email compris : ce sont les
+  coordonnées RP qu'un visiteur doit voir pour contacter le décorateur).
+- **Liste** : pagination commune (`createCollectionQuerySchema`), tri `lastName` / `firstName` / `createdAt` /
+  `updatedAt` (défaut `createdAt` décroissant), recherche dans prénom, nom, téléphone, email, expérience et type de
+  décoration ; pas de filtre.
+- **Photo** : `photoId` est un média déjà envoyé (route d'envoi des photos) ; il doit exister et être une
+  **image** (`BadRequest` sinon). Facultative à la création (la dernière étape du formulaire l'est). Elle se change
+  ou se retire par sa propre action, `PATCH /api/v1/decorator/[id]/photo { photoId | null }`
+  (`decorator:update-photo`) ; l'ancienne photo est supprimée du stockage au mieux (un échec n'annule pas la mise à
+  jour), comme pour les employés. `photoUrl` vaut `/api/v1/media?key=…` (`toMediaUrl`), `null` sans photo.
+- **Photo lisible sans compte** : la photo d'un décorateur non supprimé est un média **public**
+  (`DecoratorsServicesImpl.isPublicPhoto`, appelé par `isPublicMedia` de `features/medias/services.ts`), sinon la
+  page publique n'afficherait pas les portraits.
+- **Suppression douce** (`deletedAt`) ; la photo d'un décorateur supprimé redevient privée. Suppression multiple :
+  `{ success, fail }`, un id inconnu ou déjà supprimé en `fail` (« Décorateur introuvable. »).
+
+## Routes
+
+| Méthode | Route | Accès |
+|---|---|---|
+| GET | `/api/v1/decorators?page&pageSize&search&orderBy&orderDirection` | **public** |
+| DELETE | `/api/v1/decorators` `{ ids }` | `decorator:delete` |
+| POST | `/api/v1/decorator` | `decorator:create` |
+| GET / PATCH / DELETE | `/api/v1/decorator/[id]` | `decorator:read` / `update` / `delete` |
+| PATCH | `/api/v1/decorator/[id]/photo` `{ photoId }` | `decorator:update-photo` |
+
+## Correction liée : médias publics (31/10/2026)
+
+`MediasServices.getFileByKey` **ne contrôlait plus l'accès** : `isPublicMedia` était défini mais jamais appelé,
+si bien que **tout fichier** (photos des employés comprises) se lisait sans compte par `/api/v1/media?key=`, à
+l'inverse de ce que disent `decisions/medias.md` et les tests (3 tests en échec sur `a9fddcc`). Le contrôle est
+rétabli : sans session, une clé inconnue ou un fichier non public lève `UnauthenticatedError` (401), avant toute
+lecture du stockage.
+
+## À faire
+
+- La page du back-office `/dashboard/decorators` (`APP_PAGES.manageDecorators`) : hooks, services, tableau,
+  panneau, formulaire en trois étapes (trame validée : `maquette/decisions/bo-decorateurs.md`). **Ajout et
+  modification dans une fenêtre** (`useModalController`), la même en trois étapes pour les deux, jamais une page à
+  part. En modification, la photo part par sa propre route (`PATCH /decorator/[id]/photo`) après les champs.
+- La page publique des décorateurs (catalogue).
+- `pnpm db:migrate` pour créer la table en local.
