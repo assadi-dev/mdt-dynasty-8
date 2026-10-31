@@ -14,6 +14,7 @@ import { InputField } from "@/components/shared/Inputs/input-field"
 import { LUX_FIELD } from "@/components/shared/Inputs/lux-field"
 import { ServerErrorAlert } from "@/components/shared/Inputs/server-error-alert"
 import { StepTransition } from "@/components/shared/Motion/step-transition"
+import { FormStepper } from "@/components/shared/Stepper/form-stepper"
 import { Button } from "@/components/ui/button"
 import { EMPLOYEE } from "@/constants/employee"
 import { ACCOUNT_EMAIL_DOMAIN } from "@/core/accounts"
@@ -22,7 +23,6 @@ import { useShakeOnError } from "@/hooks/use-shake-on-error"
 
 import { useEmployeeForm } from "../../hooks/use-employee-form"
 import { useEmployeeGradeOptions } from "../../hooks/use-employee-grade-options"
-import { EmployeeFormStepper } from "./employee-form-stepper"
 import { EmployeeProfileFields } from "./employee-profile-fields"
 import { LoginCheckButton } from "./login-check-button"
 
@@ -151,7 +151,12 @@ export function EmployeeForm({ onSuccess }: { onSuccess: () => void }) {
       noValidate
       className="flex flex-col gap-5"
     >
-      <EmployeeFormStepper current={step} onBack={goBackTo} />
+      <FormStepper
+        label={EMPLOYEE.form.steps.label}
+        names={EMPLOYEE.form.steps.names}
+        current={step}
+        onSelect={goBackTo}
+      />
 
       <StepTransition stepKey={step} direction={direction} inset={STEP_INSET}>
         {isLastStep ? accountStep : profileStep}

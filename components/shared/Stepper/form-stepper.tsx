@@ -4,7 +4,6 @@ import { CheckIcon } from "lucide-react"
 import { AnimatePresence, motion } from "motion/react"
 import { Fragment } from "react"
 
-import { EMPLOYEE } from "@/constants/employee"
 import { EASE_OUT } from "@/lib/animation"
 import { cn } from "@/lib/utils"
 
@@ -18,23 +17,33 @@ const BULLET_CLASS = {
   upcoming: "border-lux-cream/12 text-lux-muted",
 } satisfies Record<StepState, string>
 
-// Les étapes du formulaire d'ajout : des pastilles numérotées reliées par un trait, **sans
-// libellé** à l'écran (le nom de chaque étape reste lu par un lecteur d'écran). Une étape déjà
-// faite est un bouton qui y revient ; on n'avance que par « Suivant », qui valide.
-export function EmployeeFormStepper({
+// Les étapes d'un formulaire de fenêtre (ajout d'un employé, d'un décorateur) : des pastilles numérotées
+// reliées par un trait, **sans libellé** à l'écran (le nom de chaque étape reste lu par un lecteur d'écran).
+// Les pastilles des étapes déjà atteintes (`reached`) sont des boutons : en création, on revient en arrière
+// librement et on n'avance que par « Suivant », qui valide (`reached` = l'étape en cours) ; en modification,
+// toutes les étapes sont atteintes et l'on va directement à l'une d'elles. L'étape courante porte
+// `aria-current="step"`.
+export function FormStepper({
+  label,
+  names,
   current,
-  onBack,
+  reached = current,
+  onSelect,
 }: {
+  // Le nom de la navigation, pour un lecteur d'écran.
+  label: string
+  // Le nom de chaque étape, dans l'ordre.
+  names: readonly string[]
   current: number
-  // Revenir à une étape précédente.
-  onBack: (index: number) => void
+  // Jusqu'où l'utilisateur est allé ; avant ou égal à `current` par défaut.
+  reached?: number
+  onSelect: (index: number) => void
 }) {
-  const names = EMPLOYEE.form.steps.names
-
   return (
-    <nav aria-label={EMPLOYEE.form.steps.label}>
+    <nav aria-label={label}>
       <ol className="flex items-center gap-3">
         {names.map((name, index) => {
+          const isLink = index !== current && index <= reached
           const state: StepState =
             index < current
               ? "done"
@@ -47,12 +56,12 @@ export function EmployeeFormStepper({
               <li>
                 <button
                   type="button"
-                  disabled={state !== "done"}
+                  disabled={!isLink}
                   aria-current={state === "current" ? "step" : undefined}
-                  onClick={() => onBack(index)}
+                  onClick={() => onSelect(index)}
                   className={cn(
                     "grid size-[26px] place-items-center rounded-full border text-[12.5px] font-semibold transition-colors duration-300 outline-none focus-visible:shadow-lux-focus disabled:cursor-default",
-                    state === "done" && "cursor-pointer hover:bg-lux-gold/25",
+                    isLink && "cursor-pointer hover:bg-lux-gold/25",
                     BULLET_CLASS[state]
                   )}
                 >

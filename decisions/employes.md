@@ -365,7 +365,7 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
   `EmployeeForm`, `POST /api/v1/employee`) : Nom*, Prénom*, Grade* (seulement les grades
   `assignable`, « Stagiaire · Rang 06 »), Genre (seul sur sa rangée, Homme ou Femme), N° Téléphone*,
   IBAN (majuscules). Le formulaire est **en deux étapes**, repérées par des pastilles numérotées
-  **sans libellé** (`EmployeeFormStepper`) : 1. la fiche (« Suivant » la valide), 2. le compte de
+  **sans libellé** (`FormStepper`, `components/shared/Stepper/`) : 1. la fiche (« Suivant » la valide), 2. le compte de
   connexion, **sans en-tête ni interrupteur** (un employé a toujours un compte), un champ par rangée :
   **Email**, dont seul l'identifiant se saisit : le **domaine est verrouillé**, affiché en suffixe
   `@<ACCOUNT_EMAIL_DOMAIN>` (`core/accounts.ts`). L'identifiant est pré-rempli `prenom.nom` pendant la
