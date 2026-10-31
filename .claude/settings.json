@@ -198,16 +198,12 @@
       "Bash(npx ctx7@latest library \"react-advanced-cropper\" \"FixedCropper stencilSize imageRestriction fixed canvas size contain image\")",
       "Bash(npx ctx7@latest docs /advanced-cropper/react-advanced-cropper \"FixedCropper stencilSize prop, how to keep the whole image contained within a fixed-size canvas/container regardless of the source image's dimensions\")",
       "Bash(npx ctx7@latest docs /advanced-cropper/react-advanced-cropper \"Cropper component boundary grows taller than its CSS height for certain images, sizeRestrictions maxHeight, imageRestriction fitArea vs fillArea, how to keep the cropper area constrained to its container size\")",
-      "Bash(NODE_PATH=__TRACKED_VAR__/node_modules node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/bin/esbuild /private/tmp/claude-501/-Users-assadi-Projects-Next-dynasty-8/8b0940d3-2034-48ef-af4a-71dd08b41a7a/scratchpad/crop-overflow-bench/entry.tsx --bundle --outfile=/private/tmp/claude-501/-Users-assadi-Projects-Next-dynasty-8/8b0940d3-2034-48ef-af4a-71dd08b41a7a/scratchpad/crop-overflow-bench/out.js --loader:.css=empty --jsx=automatic --platform=browser)",
-      "Bash(node /private/tmp/claude-501/-Users-assadi-Projects-Next-dynasty-8/8b0940d3-2034-48ef-af4a-71dd08b41a7a/scratchpad/crop-overflow-bench/run.mjs /private/tmp/claude-501/-Users-assadi-Projects-Next-dynasty-8/8b0940d3-2034-48ef-af4a-71dd08b41a7a/scratchpad/crop-overflow-bench 0)",
-      "Bash(node /private/tmp/claude-501/-Users-assadi-Projects-Next-dynasty-8/8b0940d3-2034-48ef-af4a-71dd08b41a7a/scratchpad/crop-overflow-bench/run.mjs /private/tmp/claude-501/-Users-assadi-Projects-Next-dynasty-8/8b0940d3-2034-48ef-af4a-71dd08b41a7a/scratchpad/crop-overflow-bench 1)",
       "Bash(curl -s http://localhost:3000/connexion)",
-      "Bash(curl -s http://localhost:3000/connexion -o /tmp/connexion.html)",
-      "Bash(curl -s \"http://localhost:3000/_next/static/chunks/%5Broot-of-the-server%5D__035ejkgrabc1r._.css\" -o /private/tmp/claude-501/-Users-assadi-Projects-Next-dynasty-8/8b0940d3-2034-48ef-af4a-71dd08b41a7a/scratchpad/crop-overflow-bench/real-globals.css)",
       "Bash(echo \"exit:$?\")",
       "Bash(pkill -f \"http.server 8766\")",
-      "Bash(NODE_PATH=__TRACKED_VAR__/node_modules node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/bin/esbuild /private/tmp/claude-501/-Users-assadi-Projects-Next-dynasty-8/8b0940d3-2034-48ef-af4a-71dd08b41a7a/scratchpad/crop-overflow-bench/entry2.tsx --bundle --outfile=/private/tmp/claude-501/-Users-assadi-Projects-Next-dynasty-8/8b0940d3-2034-48ef-af4a-71dd08b41a7a/scratchpad/crop-overflow-bench/out2.js --loader:.css=empty --jsx=automatic --platform=browser)",
-      "mcp__open-pencil__*"
+      "mcp__open-pencil__*",
+      "Bash(python3 -c ' *)",
+      "Bash(python3 -I -c ' *)"
     ]
   }
 }
