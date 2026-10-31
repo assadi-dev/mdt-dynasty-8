@@ -26,8 +26,8 @@ export type MediasServices = {
   // tel quel (« bytes=0-1023 ») : un fichier lu par morceaux, vidéo comprise, ne passe jamais entier par la
   // mémoire. Un en-tête que l'on ne sait pas lire est ignoré, comme le veut HTTP : le fichier est alors servi en
   // entier. `signal` coupe la lecture quand le client se déconnecte. **Aucune permission** : avec une session, tout
-  // média se lit ; **sans compte, seuls les médias publics** (une photo active d'un bien en ligne, ce que le
-  // catalogue affiche) : tout autre fichier, comme une clé inconnue, lève UnauthenticatedError (rien n'indique si
+  // média se lit ; **sans compte, seuls les médias publics** (une photo active d'un bien en ligne ou la photo d'un
+  // décorateur, ce que le catalogue affiche) : tout autre fichier, comme une clé inconnue, lève UnauthenticatedError (rien n'indique si
   // la clé existe). Lève NotFound (aucun média de cette clé pour un employé connecté, ou son fichier est absent du
   // stockage), RangeNotSatisfiable (416).
   getFileByKey(

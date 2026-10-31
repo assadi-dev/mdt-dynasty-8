@@ -123,7 +123,9 @@ sans session, 404 clé inconnue ou fichier absent du stockage, 416 plage hors du
   une clé inconnue** : rien n'indique à un visiteur quelles clés existent. Le catalogue public et le back-office utilisent
   donc la **même adresse** (`/api/v1/media?key=`). **Pourquoi pas « tout public »** : les clés sont `photos/{timestamp}.{ext}`,
   des horodatages qu'un visiteur peut énumérer ; une route sans filtre aurait exposé tout `medias`. Une photo qui passe hors
-  ligne (ou qu'on retire) redevient privée tout de suite. Une **nouvelle source publique** (galerie, décorateurs) s'ajoute à
+  ligne (ou qu'on retire) redevient privée tout de suite. **31/10/2026** : la photo d'un décorateur non supprimé est aussi
+  publique (`DecoratorsServicesImpl.isPublicPhoto`, la liste des décorateurs est publique), et le contrôle, absent du code
+  jusque-là (tout fichier se lisait sans compte), est rétabli — cf. `decisions/decorateurs.md`. Une **nouvelle source publique** (galerie) s'ajoute à
   `isPublicMedia` (`features/medias/services.ts`). Le proxy ne protège pas la route (il ne garde que `/dashboard`).
   **À faire côté performance** : `Cache-Control` reste `private` (même chemin pour un fichier réservé et pour une photo
   publique) ; un cache public (CDN) pour les photos publiques demanderait de faire dire `isPublic` au service. Pas de limite de
