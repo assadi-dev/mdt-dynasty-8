@@ -27,7 +27,9 @@ Schéma, service, routes API (logique métier seule, pas encore de page) · 31/1
   **image** (`BadRequest` sinon). Facultative à la création (la dernière étape du formulaire l'est). Elle se change
   ou se retire par sa propre action, `PATCH /api/v1/decorator/[id]/photo { photoId | null }`
   (`decorator:update-photo`) ; l'ancienne photo est supprimée du stockage au mieux (un échec n'annule pas la mise à
-  jour), comme pour les employés. `photoUrl` vaut `/api/v1/media?key=…` (`toMediaUrl`), `null` sans photo.
+  jour), comme pour les employés. `photoUrl` vaut `/api/v1/media?key=…` (`toMediaUrl`), `null` sans photo. Le fichier est rangé dans
+  **`photos/decorators/{timestamp}.{ext}`** (`S3_STORAGE_PREFIXES.decoratorPictures`, envoyé par
+  `uploadDecoratorPhotoApi`) ; les biens ont `photos/properties/`.
 - **Photo lisible sans compte** : la photo d'un décorateur non supprimé est un média **public**
   (`DecoratorsServicesImpl.isPublicPhoto`, appelé par `isPublicMedia` de `features/medias/services.ts`), sinon la
   page publique n'afficherait pas les portraits.

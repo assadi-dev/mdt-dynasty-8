@@ -6,7 +6,7 @@
 
 ## Route actuelle : plusieurs photos d'un coup sur S3 (2026-10-20)
 
-`POST /api/v1/upload/pictures?prefix=photos`, `multipart/form-data` avec **un ou plusieurs fichiers**, quel que soit le nom de leur champ (`file`, `files[]`…) : les champs texte d'Uppy (`name`, `type`) sont ignorés (`readFormFiles`, `app/api/api-handlers.ts`).
+`POST /api/v1/upload/pictures?prefix=photos/decorators`, `multipart/form-data` avec **un ou plusieurs fichiers**, quel que soit le nom de leur champ (`file`, `files[]`…) : les champs texte d'Uppy (`name`, `type`) sont ignorés (`readFormFiles`, `app/api/api-handlers.ts`).
 
 - **Réponse** `201 { success: [{ id, key, originalName, size, contentType, extension }], fail: [{ id, reason, originalName }] }` (`UploadPicturesResultSchema`, `features/uploads/dto/schema.ts`). `id` est l'**id du média** créé pour le fichier (celui qu'une photo de bien attend) ; sans ligne `medias`, un fichier n'est jamais en `success` : il est **retiré du stockage** et rendu en `fail` (« Impossible d'enregistrer le fichier. »), pour que le navigateur n'ait jamais une clé sans id et qu'aucun objet ne reste sans ligne. `key` est la clé du fichier sur S3 (`photos/1792453108407.jpg`) ; `fail` liste les fichiers que le stockage a refusés (les autres sont écrits), avec leur nom d'origine puisque le navigateur ne connaît pas la clé qu'on leur avait donnée. Un client Uppy en une requête par fichier lit `body.success[0]`.
 - **Un seul appel à `StorageServicesImpl.putMany`** pour tous les fichiers (5 envois à la fois, cf. [stockage-s3.md](stockage-s3.md)). Les clés partent de la milliseconde de réception et prennent chacune la suivante : deux fichiers d'une même requête ne portent jamais la même clé (`putMany` refuserait la demande).
@@ -29,12 +29,13 @@ Uppy a besoin d'une adresse où envoyer les fichiers. `POST /api/v1/upload` reç
 (`chunk/` à la racine du projet), puis rend sa **clé de stockage**. Rien ne part encore sur S3 ni dans la
 table `medias`.
 
-- **Le dossier de destination se donne dans l'adresse** : `POST /api/v1/upload?prefix=photos`. `prefix` est
+- **Le dossier de destination se donne dans l'adresse** : `POST /api/v1/upload/pictures?prefix=photos/decorators`. `prefix` est
   **obligatoire** et vient d'une liste fermée, `S3_STORAGE_PREFIXES` (`core/storage.ts` : `pictures` →
-  `photos`, `videos` → `videos`, `documents` → `documents`). Le client envoie la valeur
-  (`S3_STORAGE_PREFIXES.pictures`), jamais un texte libre : manquant ou inconnu (`photo`, `../etc`,
+  `photos`, `decoratorPictures` → `photos/decorators`, `propertyPictures` → `photos/properties`, `videos` →
+  `videos`, `documents` → `documents`). Le client envoie la valeur
+  (`S3_STORAGE_PREFIXES.decoratorPictures`), jamais un texte libre : manquant ou inconnu (`photo`, `../etc`,
   `photos/..`), c'est un 400. Seule l'adresse le porte : un champ `prefix` du formulaire est ignoré.
-- **Clé de stockage** : `{prefix}/{timestamp}.{extension}`, par exemple `photos/1760875200000.jpg`. C'est la
+- **Clé de stockage** : `{prefix}/{timestamp}.{extension}`, par exemple `photos/decorators/1760875200000.jpg` ou `photos/properties/1760875200000.jpg` (31/10/2026 : un dossier par propriétaire de la photo, sans barre oblique initiale, que `medias.key` refuse). Les médias déjà enregistrés gardent leur clé `photos/{timestamp}.{ext}` : la clé est lue en base, rien n'est déplacé. C'est la
   clé que le fichier aura sur S3 (`StorageServices.put`) et dans `medias.key` : le serveur n'a plus qu'à
   l'envoyer. Le timestamp est la milliseconde de réception (`Date.now()`).
 - **Chemin sur le disque** : `chunk/{timestamp}/{timestamp}.{extension}` (`savedPath`, relatif au dossier

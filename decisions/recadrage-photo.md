@@ -19,8 +19,9 @@ Brique partagée · 31/10/2026 · `hooks/use-photo-cropper.ts`, `components/shar
     puis le recadrage — canevas noir, cadre **3:4** à poignées d'angle, outils (pivoter, zoom +/−, réinitialiser),
     pastille « Portrait 3:4 », **aperçu en direct** du portrait, nom du fichier, « Retirer la photo ». `placeholder`
     : ce qu'il affiche tant qu'aucune photo n'est choisie (initiales, photo actuelle) ; `disabled` : lecture seule.
-  - `uploadPictureApi(file)` (`lib/upload-picture.ts`) : envoie le fichier à `POST /api/v1/upload/pictures`
-    (dossier `photos`) et rend l'id du média, celui que l'entité attend dans `photoId`. Lève avec la raison du
+  - `uploadPictureApi(file, prefix)` (`lib/upload-picture.ts`) : envoie le fichier à `POST /api/v1/upload/pictures`
+    dans le dossier `prefix` (une valeur de `S3_STORAGE_PREFIXES`, `decoratorPictures` pour un décorateur : la clé
+    est `photos/decorators/{ms}.jpg`) et rend l'id du média, celui que l'entité attend dans `photoId`. Lève avec la raison du
     refus (4xx) ou du stockage.
 - **« Annuler » et « Recentrer » de la trame** sont une seule action, **« Réinitialiser le recadrage »** : la
   bibliothèque n'a pas d'historique, `reset()` remet rotation, zoom et position au départ.
@@ -31,7 +32,8 @@ Brique partagée · 31/10/2026 · `hooks/use-photo-cropper.ts`, `components/shar
 
 1. `const photo = usePhotoCropper()` dans le hook du formulaire ; `<PhotoCropperField controller={photo} … />`.
 2. À l'envoi : `const file = await photo.crop()` (`null` si le recadrage a échoué : le message est déjà sous le
-   champ), puis `uploadPictureApi(file)` et la route de la photo de l'entité (`photoId`).
+   champ), puis `uploadPictureApi(file, S3_STORAGE_PREFIXES.<dossier>)` — un dossier par propriétaire, à ajouter à
+   `core/storage.ts` (`photos/employees` pour Employés) — et la route de la photo de l'entité (`photoId`).
 3. Dans les tests, simuler `react-advanced-cropper` et sa feuille de style (jsdom n'a ni canevas ni mesure
    d'élément) : voir `components/shared/PhotoCropper/tests/photo-cropper-field.test.tsx`.
 

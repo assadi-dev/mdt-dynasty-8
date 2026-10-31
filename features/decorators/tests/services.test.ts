@@ -57,7 +57,7 @@ const saved: DecoratorsSqlInfer = {
 
 const row: DecoratorRow = {
   decorator: saved,
-  photoKey: "photos/1761643200000.webp",
+  photoKey: "photos/decorators/1761643200000.webp",
 }
 
 const decorator = {
@@ -70,7 +70,7 @@ const decorator = {
   averageCreationTime: "Quelques heures / Jours",
   decorationType: "",
   photoId: "media-id",
-  photoUrl: "/api/v1/media?key=photos%2F1761643200000.webp",
+  photoUrl: "/api/v1/media?key=photos%2Fdecorators%2F1761643200000.webp",
   createdAt: saved.createdAt,
   updatedAt: saved.updatedAt,
 }
@@ -78,7 +78,7 @@ const decorator = {
 const image = (id: string, mimetype = "image/webp") =>
   ({
     id,
-    key: `photos/${id}.webp`,
+    key: `photos/decorators/${id}.webp`,
     mimetype,
   }) as never
 
@@ -306,7 +306,7 @@ describe("updatePhoto", () => {
 
     expect(write.setPhoto).toHaveBeenCalledWith("decorator-id", "new-media")
     expect(medias.deleteWithFileByKey).toHaveBeenCalledWith(
-      "photos/media-id.webp"
+      "photos/decorators/media-id.webp"
     )
   })
 

@@ -222,14 +222,14 @@ describe("updateDecoratorPhotoApi", () => {
 describe("uploadDecoratorPhotoApi", () => {
   const portrait = new File(["jpeg"], "portrait.jpg", { type: "image/jpeg" })
 
-  test("délègue à l'envoi des photos et rend l'id du média", async () => {
+  test("délègue à l'envoi des photos, dans le dossier « photos/decorators », et rend l'id du média", async () => {
     upload.mockResolvedValue({ id: "media-1" })
     const { signal } = new AbortController()
 
     await expect(uploadDecoratorPhotoApi(portrait, signal)).resolves.toEqual({
       id: "media-1",
     })
-    expect(upload).toHaveBeenCalledWith(portrait, signal)
+    expect(upload).toHaveBeenCalledWith(portrait, "photos/decorators", signal)
   })
 
   test("l'échec de l'envoi remonte tel quel", async () => {

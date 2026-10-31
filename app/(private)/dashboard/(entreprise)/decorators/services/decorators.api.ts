@@ -1,4 +1,5 @@
 import { readHttpError } from "@/core/http/http-errors"
+import { S3_STORAGE_PREFIXES } from "@/core/storage"
 import {
   DecoratorCollectionSchema,
   DecoratorSchema,
@@ -91,14 +92,14 @@ export const updateDecoratorPhotoApi = async (
   return DecoratorSchema.parse(await response.json())
 }
 
-// Envoie la photo (déjà recadrée) vers le stockage et rend l'id du média créé, celui que `photoId` attend à la
+// Envoie la photo (déjà recadrée) vers le stockage, dans `photos/decorators/`, et rend l'id du média créé, celui que `photoId` attend à la
 // création (`createDecoratorApi`) ou à `updateDecoratorPhotoApi`. Lève si l'envoi est refusé (format, taille).
 export const uploadDecoratorPhotoApi = async (
   file: File,
   signal?: AbortSignal
 ) => {
   if (USE_DECORATORS_MOCK) return DecoratorsMock.uploadPhoto(file)
-  return uploadPictureApi(file, signal)
+  return uploadPictureApi(file, S3_STORAGE_PREFIXES.decoratorPictures, signal)
 }
 
 // Suppression d'un décorateur : l'API répond 204, sans corps, ou 404 s'il n'existe pas (ou plus).

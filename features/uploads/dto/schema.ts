@@ -44,8 +44,8 @@ const uploadFileSchema = z
   })
 
 // Le dossier de destination du fichier dans le stockage : l'une des valeurs de `S3_STORAGE_PREFIXES`
-// (`core/storage.ts` : « photos », « videos », « documents »). Le navigateur le donne en paramètre de
-// l'adresse (`/api/v1/upload?prefix=photos`). Il est obligatoire et vient d'une liste fermée : jamais un
+// (`core/storage.ts` : « photos », « photos/decorators », « photos/properties », « videos », « documents »). Le
+// navigateur le donne en paramètre de l'adresse (`/api/v1/upload/pictures?prefix=photos/decorators`). Il est obligatoire et vient d'une liste fermée : jamais un
 // texte libre, qui finirait dans une clé de stockage.
 const uploadPrefixSchema = z.enum(Object.values(S3_STORAGE_PREFIXES), {
   error: (issue) =>

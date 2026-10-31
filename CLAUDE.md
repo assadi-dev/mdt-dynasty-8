@@ -317,9 +317,10 @@ via URL signée ou publique selon que le bien est publié.
   `getByKey`, `getFileByKey`, `delete`, `deleteMany`, `deleteByKey`, `deleteManyByKeys`, `deleteWithFileByKey`,
   `deleteManyWithFilesByKeys`) est en place ; `GET /api/v1/media?key=…` rend le contenu d'un fichier **en flux et par morceaux** (`Range` → 206, vidéos comprises, `StorageServices.read`) ; **publique pour les photos des biens en ligne et celles des décorateurs** (le catalogue), session exigée pour tout autre fichier ; la route d'envoi l'appelle (`create` après `putMany`,
   pour les seuls fichiers écrits) — cf. `decisions/medias.md`. La route
-  `POST /api/v1/upload/pictures?prefix=photos` (multipart, un ou plusieurs fichiers ; `prefix` = une valeur de
-  `S3_STORAGE_PREFIXES`, `core/storage.ts`) envoie les photos directement sur S3 par `putMany` et rend
-  `{ success, fail }` avec les clés `photos/{timestamp}.{ext}` ; le circuit par le disque de la feature
+  `POST /api/v1/upload/pictures?prefix=<dossier>` (multipart, un ou plusieurs fichiers ; `prefix` = une valeur de
+  `S3_STORAGE_PREFIXES`, `core/storage.ts` : `photos/decorators`, `photos/properties`, `photos`…) envoie les photos
+  directement sur S3 par `putMany` et rend `{ success, fail }` avec les clés `{dossier}/{timestamp}.{ext}`
+  (`photos/decorators/1760875200000.jpg`) ; le circuit par le disque de la feature
   `uploads` (`chunk/`) n'est plus appelé par la route — cf. `decisions/reception-des-fichiers.md`. Feature
   `decorators` en place côté serveur (31/10/2026) : table `decorators` (migration `0021`), CRUD, photo facultative
   (`PATCH /decorator/[id]/photo`), suppression multiple, routes `/api/v1/decorator(s)` ; **la liste

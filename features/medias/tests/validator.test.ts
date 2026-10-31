@@ -106,6 +106,19 @@ describe("validateId et validateKey", () => {
       "photos/1760875200000.jpg"
     )
   })
+
+  test("les clés des photos de décorateur et de bien (un sous-dossier) sont valides, sans barre oblique initiale", () => {
+    for (const key of [
+      "photos/decorators/1760875200000.jpg",
+      "photos/properties/1760875200000.png",
+    ]) {
+      expect(mediasValidator.validateKey(key).data).toBe(key)
+      expect(mediasValidator.validateCreate({ ...valid, key }).success).toBe(
+        true
+      )
+      expect(mediasValidator.validateKey(`/${key}`).success).toBe(false)
+    }
+  })
 })
 
 describe("validateDeleteMany", () => {

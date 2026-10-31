@@ -127,6 +127,56 @@ describe("POST /upload/pictures", () => {
     })
   })
 
+  test("une photo de décorateur : la clé est « photos/decorators/{ms}.jpg », sur S3 comme dans la ligne `medias`", async () => {
+    const response = await POST(
+      upload(formWith([["file", picture("rose.jpg", "image/jpeg", "abc")]]), {
+        query: `?prefix=${S3_STORAGE_PREFIXES.decoratorPictures}`,
+      })
+    )
+
+    expect(response.status).toBe(201)
+    expect(sentObjects()[0].key).toBe(`photos/decorators/${STAMP}.jpg`)
+    expect(medias.create).toHaveBeenCalledWith(
+      expect.objectContaining({ key: `photos/decorators/${STAMP}.jpg` })
+    )
+    expect((await response.json()).success[0]).toMatchObject({
+      id: `media-photos/decorators/${STAMP}.jpg`,
+      key: `photos/decorators/${STAMP}.jpg`,
+    })
+  })
+
+  test("une photo de bien : la clé est « photos/properties/{ms}.png », dans son dossier à elle", async () => {
+    const response = await POST(
+      upload(formWith([["file", picture("salon.png", "image/png")]]), {
+        query: `?prefix=${S3_STORAGE_PREFIXES.propertyPictures}`,
+      })
+    )
+
+    expect(response.status).toBe(201)
+    expect(sentObjects()[0].key).toBe(`photos/properties/${STAMP}.png`)
+    expect(medias.create).toHaveBeenCalledWith(
+      expect.objectContaining({ key: `photos/properties/${STAMP}.png` })
+    )
+  })
+
+  test("plusieurs fichiers d'un même dossier gardent chacun leur clé, sans sortir du dossier", async () => {
+    const response = await POST(
+      upload(
+        formWith([
+          ["file", picture("a.jpg", "image/jpeg")],
+          ["file", picture("b.png", "image/png")],
+        ]),
+        { query: `?prefix=${S3_STORAGE_PREFIXES.propertyPictures}` }
+      )
+    )
+
+    expect(response.status).toBe(201)
+    expect(sentObjects().map((object) => object.key)).toEqual([
+      `photos/properties/${STAMP}.jpg`,
+      `photos/properties/${STAMP + 1}.png`,
+    ])
+  })
+
   test("plusieurs fichiers, quel que soit le nom de leur champ : une seule demande à putMany, dans l'ordre, chacun avec sa clé", async () => {
     const response = await POST(
       upload(
@@ -432,6 +482,18 @@ describe("POST /upload/pictures", () => {
       ["?prefix=../etc", "Dossier de stockage inconnu."],
       ["?prefix=photos/../documents", "Dossier de stockage inconnu."],
       ["?prefix=admin", "Dossier de stockage inconnu."],
+      // Seuls les sous-dossiers de la liste existent : pas de dossier libre sous « photos ».
+      ["?prefix=photos/employees", "Dossier de stockage inconnu."],
+      ["?prefix=photos/decorators/", "Dossier de stockage inconnu."],
+      ["?prefix=photos/decorators/2026", "Dossier de stockage inconnu."],
+      [
+        "?prefix=photos/decorators/../properties",
+        "Dossier de stockage inconnu.",
+      ],
+      ["?prefix=/photos/decorators", "Dossier de stockage inconnu."],
+      ["?prefix=photos//decorators", "Dossier de stockage inconnu."],
+      ["?prefix=Photos/Decorators", "Dossier de stockage inconnu."],
+      ["?prefix=decorators", "Dossier de stockage inconnu."],
     ]) {
       const response = await POST(
         upload(formWith([["file", picture("a.jpg")]]), { query })
@@ -454,7 +516,15 @@ describe("POST /upload/pictures", () => {
 
       expect(response.status).toBe(201)
       expect(sentObjects()[0].key).toBe(`${prefix}/${STAMP}.jpg`)
+      expect(medias.create).toHaveBeenLastCalledWith(
+        expect.objectContaining({ key: `${prefix}/${STAMP}.jpg` })
+      )
     }
+  })
+
+  test("les dossiers des photos de décorateur et de bien sont ceux de la liste fermée", () => {
+    expect(S3_STORAGE_PREFIXES.decoratorPictures).toBe("photos/decorators")
+    expect(S3_STORAGE_PREFIXES.propertyPictures).toBe("photos/properties")
   })
 
   test("aucun fichier : la liste vide est passée à putMany, qui la refuse (400)", async () => {

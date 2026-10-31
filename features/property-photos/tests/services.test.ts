@@ -56,13 +56,13 @@ const photo = (mediaId: string, position: number): PropertyPhotoRow => ({
   propertyId: "property-id",
   mediaId,
   name: `${mediaId}.jpg`,
-  key: `photos/${mediaId}.jpg`,
+  key: `photos/properties/${mediaId}.jpg`,
   position,
 })
 
 // L'adresse qu'on attend d'une photo : la route des médias, avec la clé du fichier.
 const mediaUrl = (mediaId: string) =>
-  `/api/v1/media?key=photos%2F${mediaId}.jpg`
+  `/api/v1/media?key=photos%2Fproperties%2F${mediaId}.jpg`
 const rows = [photo("media-1", 1), photo("media-2", 2), photo("media-3", 3)]
 
 beforeEach(() => {
@@ -176,9 +176,9 @@ describe("list", () => {
     const photos = await PropertyPhotosServicesImpl.list("property-id")
 
     expect(photos.map((item) => item.url)).toEqual([
-      "/api/v1/media?key=photos%2Fmedia-1.jpg",
-      "/api/v1/media?key=photos%2Fmedia-2.jpg",
-      "/api/v1/media?key=photos%2Fmedia-3.jpg",
+      "/api/v1/media?key=photos%2Fproperties%2Fmedia-1.jpg",
+      "/api/v1/media?key=photos%2Fproperties%2Fmedia-2.jpg",
+      "/api/v1/media?key=photos%2Fproperties%2Fmedia-3.jpg",
     ])
   })
 

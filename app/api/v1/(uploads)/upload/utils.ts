@@ -19,7 +19,8 @@ const ACCEPTED_FORMATS = Object.values(UPLOAD_MIME_TYPES)
   .map((extension) => extension.toUpperCase())
   .join(", ")
 
-// La clé qu'aura un fichier dans le stockage : `{prefix}/{timestamp}.{extension}` (« photos/1760875200000.jpg »).
+// La clé qu'aura un fichier dans le stockage : `{prefix}/{timestamp}.{extension}` (« photos/decorators/1760875200000.jpg »,
+// « photos/properties/1760875200000.jpg »).
 // Le dossier vient de la liste fermée `S3_STORAGE_PREFIXES` et l'extension du type MIME vérifié, jamais du
 // nom envoyé par le navigateur. `timestamp` : la milliseconde du nom (maintenant par défaut).
 export const generateS3Key = async (
