@@ -185,7 +185,10 @@
       "Bash(~/.local/bin/claude --version)",
       "Bash(~/.local/bin/claude mcp *)",
       "Bash(claude --version)",
-      "mcp__open-design__list_projects"
+      "mcp__open-design__list_projects",
+      "mcp__open-design__create_project",
+      "mcp__open-design__get_project",
+      "mcp__open-design__create_artifact"
     ]
   }
 }

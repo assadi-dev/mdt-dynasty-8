@@ -2,7 +2,6 @@ import {
   Bookmark,
   Briefcase,
   Building2,
-  CalendarDays,
   LayoutGrid,
   Shield,
   Users,
