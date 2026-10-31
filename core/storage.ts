@@ -7,6 +7,7 @@ export const S3_STORAGE_PREFIXES = {
   decoratorPictures: "photos/decorators",
   // Une photo de bien : « photos/properties/1760875200000.jpg ».
   propertyPictures: "photos/properties",
+  // Une photo de profil d'employé : « photos/employees/1760875200000.jpg ».
   employeesPictures: "photos/employees",
   videos: "videos",
   documents: "documents",

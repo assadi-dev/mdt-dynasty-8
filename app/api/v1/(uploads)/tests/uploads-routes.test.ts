@@ -145,6 +145,20 @@ describe("POST /upload/pictures", () => {
     })
   })
 
+  test("une photo de profil d'employé : la clé est « photos/employees/{ms}.webp », sur S3 comme dans la ligne `medias`", async () => {
+    const response = await POST(
+      upload(formWith([["file", picture("profil.webp", "image/webp")]]), {
+        query: `?prefix=${S3_STORAGE_PREFIXES.employeesPictures}`,
+      })
+    )
+
+    expect(response.status).toBe(201)
+    expect(sentObjects()[0].key).toBe(`photos/employees/${STAMP}.webp`)
+    expect(medias.create).toHaveBeenCalledWith(
+      expect.objectContaining({ key: `photos/employees/${STAMP}.webp` })
+    )
+  })
+
   test("une photo de bien : la clé est « photos/properties/{ms}.png », dans son dossier à elle", async () => {
     const response = await POST(
       upload(formWith([["file", picture("salon.png", "image/png")]]), {
@@ -483,7 +497,7 @@ describe("POST /upload/pictures", () => {
       ["?prefix=photos/../documents", "Dossier de stockage inconnu."],
       ["?prefix=admin", "Dossier de stockage inconnu."],
       // Seuls les sous-dossiers de la liste existent : pas de dossier libre sous « photos ».
-      ["?prefix=photos/employees", "Dossier de stockage inconnu."],
+      ["?prefix=photos/clients", "Dossier de stockage inconnu."],
       ["?prefix=photos/decorators/", "Dossier de stockage inconnu."],
       ["?prefix=photos/decorators/2026", "Dossier de stockage inconnu."],
       [
@@ -522,9 +536,10 @@ describe("POST /upload/pictures", () => {
     }
   })
 
-  test("les dossiers des photos de décorateur et de bien sont ceux de la liste fermée", () => {
+  test("les dossiers des photos de décorateur, de bien et d'employé sont ceux de la liste fermée", () => {
     expect(S3_STORAGE_PREFIXES.decoratorPictures).toBe("photos/decorators")
     expect(S3_STORAGE_PREFIXES.propertyPictures).toBe("photos/properties")
+    expect(S3_STORAGE_PREFIXES.employeesPictures).toBe("photos/employees")
   })
 
   test("aucun fichier : la liste vide est passée à putMany, qui la refuse (400)", async () => {

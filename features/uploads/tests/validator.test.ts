@@ -106,8 +106,12 @@ describe("validateReceive — dossier de destination (prefix)", () => {
     }
   })
 
-  test("accepte les dossiers des photos de décorateur et de bien", () => {
-    for (const prefix of ["photos/decorators", "photos/properties"]) {
+  test("accepte les dossiers des photos de décorateur, de bien et d'employé", () => {
+    for (const prefix of [
+      "photos/decorators",
+      "photos/properties",
+      "photos/employees",
+    ]) {
       const result = uploadsValidator.validateReceive(received(file(), prefix))
       expect(result.success).toBe(true)
       expect(result.data?.prefix).toBe(prefix)
@@ -131,7 +135,7 @@ describe("validateReceive — dossier de destination (prefix)", () => {
       " photos",
       "photos/",
       "photos/../documents",
-      "photos/employees",
+      "photos/clients",
       "photos/decorators/",
       "photos/decorators/2026",
       "photos//decorators",

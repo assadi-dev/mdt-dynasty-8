@@ -31,11 +31,12 @@ table `medias`.
 
 - **Le dossier de destination se donne dans l'adresse** : `POST /api/v1/upload/pictures?prefix=photos/decorators`. `prefix` est
   **obligatoire** et vient d'une liste fermée, `S3_STORAGE_PREFIXES` (`core/storage.ts` : `pictures` →
-  `photos`, `decoratorPictures` → `photos/decorators`, `propertyPictures` → `photos/properties`, `videos` →
+  `photos`, `decoratorPictures` → `photos/decorators`, `propertyPictures` → `photos/properties`, `employeesPictures` →
+  `photos/employees`, `videos` →
   `videos`, `documents` → `documents`). Le client envoie la valeur
   (`S3_STORAGE_PREFIXES.decoratorPictures`), jamais un texte libre : manquant ou inconnu (`photo`, `../etc`,
   `photos/..`), c'est un 400. Seule l'adresse le porte : un champ `prefix` du formulaire est ignoré.
-- **Clé de stockage** : `{prefix}/{timestamp}.{extension}`, par exemple `photos/decorators/1760875200000.jpg` ou `photos/properties/1760875200000.jpg` (31/10/2026 : un dossier par propriétaire de la photo, sans barre oblique initiale, que `medias.key` refuse). Les médias déjà enregistrés gardent leur clé `photos/{timestamp}.{ext}` : la clé est lue en base, rien n'est déplacé. C'est la
+- **Clé de stockage** : `{prefix}/{timestamp}.{extension}`, par exemple `photos/decorators/1760875200000.jpg`, `photos/properties/1760875200000.jpg` ou `photos/employees/1760875200000.jpg` (31/10/2026 : un dossier par propriétaire de la photo, sans barre oblique initiale, que `medias.key` refuse). Les médias déjà enregistrés gardent leur clé `photos/{timestamp}.{ext}` : la clé est lue en base, rien n'est déplacé. C'est la
   clé que le fichier aura sur S3 (`StorageServices.put`) et dans `medias.key` : le serveur n'a plus qu'à
   l'envoyer. Le timestamp est la milliseconde de réception (`Date.now()`).
 - **Chemin sur le disque** : `chunk/{timestamp}/{timestamp}.{extension}` (`savedPath`, relatif au dossier

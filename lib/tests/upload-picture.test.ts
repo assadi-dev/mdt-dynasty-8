@@ -45,16 +45,18 @@ describe("uploadPictureApi", () => {
     expect((init.body as FormData).get("file")).toBeInstanceOf(File)
   })
 
-  test("chaque dossier de la liste fermée a son adresse : un bien part dans « photos/properties »", async () => {
+  test("chaque dossier de la liste fermée a son adresse : un bien part dans « photos/properties », un employé dans « photos/employees »", async () => {
     fetchMock.mockImplementation(async () =>
       respond({ success: [stored], fail: [] }, 201)
     )
 
     await uploadPictureApi(photo, S3_STORAGE_PREFIXES.propertyPictures)
+    await uploadPictureApi(photo, S3_STORAGE_PREFIXES.employeesPictures)
     await uploadPictureApi(photo, S3_STORAGE_PREFIXES.pictures)
 
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
       "/api/v1/upload/pictures?prefix=photos/properties",
+      "/api/v1/upload/pictures?prefix=photos/employees",
       "/api/v1/upload/pictures?prefix=photos",
     ])
   })

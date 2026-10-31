@@ -32,8 +32,9 @@ Brique partagée · 31/10/2026 · `hooks/use-photo-cropper.ts`, `components/shar
 
 1. `const photo = usePhotoCropper()` dans le hook du formulaire ; `<PhotoCropperField controller={photo} … />`.
 2. À l'envoi : `const file = await photo.crop()` (`null` si le recadrage a échoué : le message est déjà sous le
-   champ), puis `uploadPictureApi(file, S3_STORAGE_PREFIXES.<dossier>)` — un dossier par propriétaire, à ajouter à
-   `core/storage.ts` (`photos/employees` pour Employés) — et la route de la photo de l'entité (`photoId`).
+   champ), puis `uploadPictureApi(file, S3_STORAGE_PREFIXES.<dossier>)` — un dossier par propriétaire, déjà dans
+   `core/storage.ts` : `decoratorPictures`, `propertyPictures`, `employeesPictures` (`photos/employees/{ms}.jpg`, pour
+   Employés et « Mon profil ») — et la route de la photo de l'entité (`photoId`).
 3. Dans les tests, simuler `react-advanced-cropper` et sa feuille de style (jsdom n'a ni canevas ni mesure
    d'élément) : voir `components/shared/PhotoCropper/tests/photo-cropper-field.test.tsx`.
 
