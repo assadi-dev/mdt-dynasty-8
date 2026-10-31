@@ -4,6 +4,10 @@ import { LandmarkIcon, PencilIcon, PhoneIcon, Trash2Icon } from "lucide-react"
 import { motion, useIsPresent, useReducedMotion } from "motion/react"
 import { useEffect, useRef, useState } from "react"
 
+import {
+  DetailField,
+  DetailSection,
+} from "@/components/shared/DetailPanel/detail-section"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { EMPLOYEE } from "@/constants/employee"
@@ -22,7 +26,6 @@ import {
   EmployeeDetailClose,
   EmployeeDetailHeader,
 } from "./employee-detail-header"
-import { DetailField, DetailSection } from "./employee-detail-section"
 
 const PANEL_WIDTH = 360
 const PANEL_GAP = 24

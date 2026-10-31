@@ -20,14 +20,16 @@ export function DetailSection({
   )
 }
 
-// Une valeur de la fiche : icône, intitulé, valeur, et un bouton pour la copier. Une valeur
-// absente s'écrit `noValue` et n'a rien à copier.
+// Une valeur de la fiche : icône, intitulé, valeur, et, avec `onCopy`, un bouton pour la copier. Une
+// valeur absente s'écrit `noValue` et n'a rien à copier. `multiline` : un texte long (une description)
+// passe à la ligne au lieu d'être tronqué.
 export function DetailField({
   icon: Icon,
   label,
   value,
   noValue,
   mono = false,
+  multiline = false,
   copyLabel,
   onCopy,
 }: {
@@ -36,11 +38,14 @@ export function DetailField({
   value: string
   noValue: string
   mono?: boolean
-  copyLabel: string
-  onCopy: (value: string) => void
+  multiline?: boolean
+  copyLabel?: string
+  onCopy?: (value: string) => void
 }) {
   return (
-    <div className="flex items-center gap-2.5">
+    <div
+      className={cn("flex gap-2.5", multiline ? "items-start" : "items-center")}
+    >
       <span
         aria-hidden="true"
         className="grid size-7 shrink-0 place-items-center rounded-[7px] bg-lux-cream/8 text-lux-muted"
@@ -51,14 +56,17 @@ export function DetailField({
         <span className="text-[10.5px] text-lux-muted">{label}</span>
         <span
           className={cn(
-            "truncate text-[13px] font-semibold text-lux-cream",
+            "text-[13px] font-semibold text-lux-cream",
+            multiline
+              ? "leading-snug font-normal text-lux-text-soft"
+              : "truncate",
             mono && "font-mono tracking-wide uppercase"
           )}
         >
           {value || noValue}
         </span>
       </div>
-      {value ? (
+      {value && onCopy ? (
         <button
           type="button"
           onClick={() => onCopy(value)}

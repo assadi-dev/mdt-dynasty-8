@@ -52,6 +52,22 @@ l'inverse de ce que disent `decisions/medias.md` et les tests (3 tests en échec
 rétabli : sans session, une clé inconnue ou un fichier non public lève `UnauthenticatedError` (401), avant toute
 lecture du stockage.
 
+## Page du back-office, en trois étapes (31/10/2026)
+
+Demandé dans cet ordre, avec un point de validation après chacune :
+
+1. **Affichage, données fictives** — fait : `app/(private)/dashboard/(entreprise)/decorators/` (tableau `DataTable`,
+   panneau de détail `?decorator=<id>`, recherche, tri, colonnes ; « Temps de création » et « Modifié le » masquées
+   par défaut). `services/decorators.api.ts` ne lit que `mocks/decorators.mock.ts` (portraits dans
+   `public/mocks/decorators/`). `DetailSection` / `DetailField` passent dans `components/shared/DetailPanel/`
+   (partagés avec Employés ; copie et texte sur plusieurs lignes facultatifs).
+2. **Appels aux routes API et hooks métier** : `decorators.api.ts` appelle `/api/v1/decorator(s)`, mutations
+   (`useDecoratorMutation`), droits (`getDecoratorAbilities`), suppression.
+3. **Formulaire** : la fenêtre en trois étapes (ajout et modification). **Recadrage avec
+   [`react-advanced-cropper`](https://advanced-cropper.github.io/react-advanced-cropper/)**, en brique
+   **réutilisable** (composant partagé avec aperçu, et sa logique dans un hook) : la page Employés et « Mon profil »
+   s'en serviront aussi pour leurs photos.
+
 ## À faire
 
 - La page du back-office `/dashboard/decorators` (`APP_PAGES.manageDecorators`) : hooks, services, tableau,

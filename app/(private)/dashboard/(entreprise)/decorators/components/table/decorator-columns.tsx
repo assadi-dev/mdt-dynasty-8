@@ -1,0 +1,87 @@
+import { createDataTableColumnHelper } from "@/components/shared/DataTable/data-table-features"
+import { DECORATOR } from "@/constants/decorator"
+import type { Decorator } from "@/features/decorators/dto/schema"
+
+import { formatDecoratorDate } from "../../services/decorators.utils"
+import { DecoratorIdentityCell } from "./decorator-cells"
+
+const helper = createDataTableColumnHelper<Decorator>()
+
+const SOFT = "text-lux-text-soft"
+// Un texte libre (expérience, type de décoration) : coupé à la largeur de la colonne, entier au survol.
+const FREE_TEXT = `${SOFT} max-w-[220px] truncate`
+
+const orNoValue = (value: string) => value || DECORATOR.noValue
+
+// Les colonnes de la maquette (`maquette/decisions/bo-decorateurs.md`) : Décorateur, Téléphone, Expérience,
+// Type de décoration, puis les dates : « Ajouté le » (tri par défaut, la plus récente d'abord) et « Modifié
+// le ». « Temps de création » et « Modifié le » sont masquées par défaut (`use-decorators-table.ts`).
+// L'id d'une colonne triable est un champ de `DECORATOR_SORT_FIELDS` (« Décorateur » se trie par nom) ; les
+// autres déclarent `enableSorting: false`. La cellule « Décorateur » ouvre le panneau de détail. À construire
+// une fois par page (`useMemo`) : une référence stable à TanStack Table.
+export function createDecoratorColumns({
+  onOpen,
+}: {
+  // Ouvre le panneau de détail (référence stable : `useDecoratorPanel`) ; absent en vue mobile.
+  onOpen?: (decoratorId: string) => void
+}) {
+  return helper.columns([
+    helper.accessor("lastName", {
+      header: DECORATOR.column.decorator,
+      meta: {
+        label: DECORATOR.column.decorator,
+        cellClassName: "min-w-[210px]",
+      },
+      cell: ({ row }) => (
+        <DecoratorIdentityCell decorator={row.original} onOpen={onOpen} />
+      ),
+    }),
+    helper.accessor("phone", {
+      header: DECORATOR.column.phone,
+      enableSorting: false,
+      meta: {
+        label: DECORATOR.column.phone,
+        cellClassName: `tabular-nums ${SOFT}`,
+      },
+      cell: ({ getValue }) => orNoValue(getValue()),
+    }),
+    helper.accessor("experience", {
+      header: DECORATOR.column.experience,
+      enableSorting: false,
+      meta: { label: DECORATOR.column.experience, cellClassName: FREE_TEXT },
+      cell: ({ getValue }) => (
+        <span title={getValue() || undefined}>{orNoValue(getValue())}</span>
+      ),
+    }),
+    helper.accessor("decorationType", {
+      header: DECORATOR.column.decorationType,
+      enableSorting: false,
+      meta: {
+        label: DECORATOR.column.decorationType,
+        cellClassName: FREE_TEXT,
+      },
+      cell: ({ getValue }) => (
+        <span title={getValue() || undefined}>{orNoValue(getValue())}</span>
+      ),
+    }),
+    helper.accessor("averageCreationTime", {
+      header: DECORATOR.column.averageCreationTime,
+      enableSorting: false,
+      meta: {
+        label: DECORATOR.column.averageCreationTime,
+        cellClassName: FREE_TEXT,
+      },
+      cell: ({ getValue }) => orNoValue(getValue()),
+    }),
+    helper.accessor("createdAt", {
+      header: DECORATOR.column.createdAt,
+      meta: { label: DECORATOR.column.createdAt, cellClassName: SOFT },
+      cell: ({ getValue }) => formatDecoratorDate(getValue()),
+    }),
+    helper.accessor("updatedAt", {
+      header: DECORATOR.column.updatedAt,
+      meta: { label: DECORATOR.column.updatedAt, cellClassName: SOFT },
+      cell: ({ getValue }) => formatDecoratorDate(getValue()),
+    }),
+  ])
+}

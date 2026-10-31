@@ -1,5 +1,6 @@
 import { AtSignIcon, CopyIcon } from "lucide-react"
 
+import { DetailSection } from "@/components/shared/DetailPanel/detail-section"
 import {
   Tooltip,
   TooltipContent,
@@ -8,8 +9,6 @@ import {
 import { EMPLOYEE } from "@/constants/employee"
 import type { Employee } from "@/features/employees/dto/schema"
 import { cn } from "@/lib/utils"
-
-import { DetailSection } from "./employee-detail-section"
 
 // Le compte de connexion de l'employé : son identifiant et l'état du compte (actif, ou suspendu tant
 // que son blocage court). Pas de lien « Gérer dans Comptes » (maquette) : la page n'existe pas
