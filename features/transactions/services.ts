@@ -6,6 +6,7 @@ import { AccountsServicesImpl } from "@/features/accounts/services"
 import { ClientsServicesImpl } from "@/features/clients/services"
 import { PropertiesServicesImpl } from "@/features/properties/services"
 import { TaxesServicesImpl } from "@/features/taxes/services"
+import { TransactionStatsServicesImpl } from "@/features/transaction-stats/services"
 import { TransactionTypesServicesImpl } from "@/features/transaction-types/services"
 import { ValidationError } from "@/lib/errors"
 import {
@@ -17,7 +18,7 @@ import {
 
 import type { DeleteManyTransactionsResult, Transaction } from "./dto/schema"
 import { transactionsValidator } from "./dto/validator"
-import type { TransactionRow } from "./entities/repository"
+import type { TrackingRow, TransactionRow } from "./entities/repository"
 import type { TransactionsServices } from "./entities/services"
 import { TransactionsReadRepositoriesImpl } from "./repositories/read"
 import { TransactionsWriteRepositoriesImpl } from "./repositories/write"
@@ -92,6 +93,14 @@ function deleteManyResultFactory(
       .filter((id) => !deleted.has(id))
       .map((id) => ({ id, reason: TRANSACTION_NOT_FOUND })),
   }
+}
+
+// La ligne de suivi des statistiques est écrite avec la transaction, à l'instant de l'écriture : c'est lui qui
+// date le début ou la fin d'un contrat (cf. `decisions/statistiques-revenus.md`).
+function trackingFactory(): TrackingRow {
+  const now = new Date()
+  return (transaction, previous) =>
+    TransactionStatsServicesImpl.trackingRow(transaction, previous, now)
 }
 
 // Relit la transaction avec ses liens (la ligne écrite n'a que des identifiants).
@@ -171,21 +180,24 @@ export const TransactionsServicesImpl: TransactionsServices = {
     }
     const taxesSnapshot = taxes.map(({ name, value }) => ({ name, value }))
 
-    const row = await TransactionsWriteRepositoriesImpl.create({
-      clientId: client.id,
-      propertyId: property.id,
-      sellerId: currentUser.employeeId,
-      transactionTypeId: type.id,
-      commercialMode: type.commercialMode,
-      status: data.status,
-      keyCount: data.keyCount,
-      keyNumber: data.keyNumber,
-      invoiceNumber: data.invoiceNumber || null,
-      basePrice,
-      margin,
-      taxes: taxesSnapshot,
-      total: priceBreakdown(basePrice, margin, taxesSnapshot).total,
-    })
+    const row = await TransactionsWriteRepositoriesImpl.create(
+      {
+        clientId: client.id,
+        propertyId: property.id,
+        sellerId: currentUser.employeeId,
+        transactionTypeId: type.id,
+        commercialMode: type.commercialMode,
+        status: data.status,
+        keyCount: data.keyCount,
+        keyNumber: data.keyNumber,
+        invoiceNumber: data.invoiceNumber || null,
+        basePrice,
+        margin,
+        taxes: taxesSnapshot,
+        total: priceBreakdown(basePrice, margin, taxesSnapshot).total,
+      },
+      trackingFactory()
+    )
     return loadTransaction(row.id)
   },
 
@@ -195,12 +207,14 @@ export const TransactionsServicesImpl: TransactionsServices = {
     const { invoiceNumber, ...data } = unwrap(
       transactionsValidator.validateUpdate(dto)
     )
-    // Une facture vide l'efface (`null`) ; l'omettre la laisse telle quelle.
+    // Une facture vide l'efface (`null`) ; l'omettre la laisse telle quelle. Seul un changement de statut
+    // touche au suivi (il commence ou termine le contrat) : les clés et la facture n'y changent rien.
     const row = await TransactionsWriteRepositoriesImpl.update(
       transactionId,
       invoiceNumber === undefined
         ? data
-        : { ...data, invoiceNumber: invoiceNumber || null }
+        : { ...data, invoiceNumber: invoiceNumber || null },
+      data.status === undefined ? undefined : trackingFactory()
     )
     if (!row) throw new NotFound(TRANSACTION_NOT_FOUND)
     return loadTransaction(row.id)
@@ -209,7 +223,12 @@ export const TransactionsServicesImpl: TransactionsServices = {
   async delete(id) {
     await AccountsServicesImpl.requirePermission("transaction:delete")
     const transactionId = unwrap(transactionsValidator.validateId(id))
-    if (!(await TransactionsWriteRepositoriesImpl.delete(transactionId))) {
+    if (
+      !(await TransactionsWriteRepositoriesImpl.delete(
+        transactionId,
+        trackingFactory()
+      ))
+    ) {
       throw new NotFound(TRANSACTION_NOT_FOUND)
     }
   },
@@ -218,7 +237,7 @@ export const TransactionsServicesImpl: TransactionsServices = {
     await AccountsServicesImpl.requirePermission("transaction:delete")
     const { ids } = unwrap(transactionsValidator.validateDeleteMany(dto))
     const deleted = new Set(
-      await TransactionsWriteRepositoriesImpl.deleteMany(ids)
+      await TransactionsWriteRepositoriesImpl.deleteMany(ids, trackingFactory())
     )
     return deleteManyResultFactory(ids, deleted)
   },

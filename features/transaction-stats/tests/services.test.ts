@@ -1,7 +1,10 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, test, vi } from "vitest"
 
-import type { TransactionsSqlInfer } from "@/db/schemas"
+import type {
+  TransactionsSqlInfer,
+  TransactionStatsSqlInfer,
+} from "@/db/schemas"
 import { AccountsServicesImpl } from "@/features/accounts/services"
 import { ForbiddenError, UnauthenticatedError } from "@/lib/errors"
 
@@ -327,5 +330,150 @@ describe("populateInBackground", () => {
       expect.stringContaining("Peuplement échoué"),
       failure
     )
+  })
+})
+
+// La ligne de suivi qu'une transaction avait déjà (celle de `transactionRow()`, créée avec elle).
+function statsRow(
+  overrides: Partial<TransactionStatsSqlInfer> = {}
+): TransactionStatsSqlInfer {
+  return {
+    transactionId: "transaction-1",
+    basePrice: 800,
+    total: 1000,
+    commercialMode: "rental",
+    transactionTypeId: "type-1",
+    sellerId: "seller-1",
+    clientId: "client-1",
+    propertyId: "property-1",
+    startedAt: CREATED,
+    endedAt: null,
+    elapsedDays: 0,
+    accumulatedTotal: 1000,
+    createdAt: CREATED,
+    updatedAt: CREATED,
+    ...overrides,
+  }
+}
+
+describe("trackingRow", () => {
+  const { trackingRow } = TransactionStatsServicesImpl
+
+  test("une transaction qui vient d'être créée « En cours » : les copies, aucune fin, un jour dû", () => {
+    expect(trackingRow(transactionRow(), null, CREATED)).toEqual({
+      transactionId: "transaction-1",
+      basePrice: 800,
+      total: 1000,
+      commercialMode: "rental",
+      transactionTypeId: "type-1",
+      sellerId: "seller-1",
+      clientId: "client-1",
+      propertyId: "property-1",
+      startedAt: CREATED,
+      endedAt: null,
+      elapsedDays: 0,
+      accumulatedTotal: 1000,
+    })
+  })
+
+  test("créée avec un autre statut : le contrat prend fin tout de suite", () => {
+    const now = new Date(CREATED.getTime() + 1000)
+    expect(
+      trackingRow(transactionRow({ status: "terminated" }), null, now)
+    ).toMatchObject({ endedAt: now, elapsedDays: 0, accumulatedTotal: 1000 })
+  })
+
+  test("le passage à un autre statut que « En cours » y met fin à l'instant du changement", () => {
+    const now = new Date(CREATED.getTime() + 3 * DAY + 60_000)
+    expect(
+      trackingRow(transactionRow({ status: "search" }), statsRow(), now)
+    ).toMatchObject({
+      endedAt: now,
+      elapsedDays: 3,
+      accumulatedTotal: 4000,
+    })
+  })
+
+  test("un contrat déjà terminé garde sa date de fin quand le statut change encore", () => {
+    const endedAt = new Date(CREATED.getTime() + 2 * DAY)
+    expect(
+      trackingRow(
+        transactionRow({ status: "missing" }),
+        statsRow({ endedAt, elapsedDays: 2, accumulatedTotal: 3000 }),
+        new Date(CREATED.getTime() + 9 * DAY)
+      )
+    ).toMatchObject({ endedAt, elapsedDays: 2, accumulatedTotal: 3000 })
+  })
+
+  test("un retour à « En cours » efface la fin : le contrat court de nouveau depuis son début", () => {
+    expect(
+      trackingRow(
+        transactionRow({ status: "ongoing" }),
+        statsRow({
+          endedAt: new Date(CREATED.getTime() + 2 * DAY),
+          elapsedDays: 2,
+          accumulatedTotal: 3000,
+        }),
+        new Date(CREATED.getTime() + 6 * DAY)
+      )
+    ).toMatchObject({ endedAt: null, elapsedDays: 6, accumulatedTotal: 7000 })
+  })
+
+  test("la suppression d'un contrat qui court y met fin à la date de suppression", () => {
+    const deletedAt = new Date(CREATED.getTime() + 4 * DAY + 1000)
+    expect(
+      trackingRow(
+        transactionRow({ deletedAt }),
+        statsRow(),
+        new Date(CREATED.getTime() + 30 * DAY)
+      )
+    ).toMatchObject({
+      endedAt: deletedAt,
+      elapsedDays: 4,
+      accumulatedTotal: 5000,
+    })
+  })
+
+  test("supprimer un contrat déjà terminé ne déplace pas sa fin", () => {
+    const endedAt = new Date(CREATED.getTime() + 2 * DAY)
+    expect(
+      trackingRow(
+        transactionRow({
+          status: "terminated",
+          deletedAt: new Date(CREATED.getTime() + 8 * DAY),
+        }),
+        statsRow({ endedAt, elapsedDays: 2, accumulatedTotal: 3000 }),
+        new Date(CREATED.getTime() + 8 * DAY)
+      )
+    ).toMatchObject({ endedAt, elapsedDays: 2 })
+  })
+
+  test("une transaction sans ligne de suivi en reçoit une à sa suppression", () => {
+    const deletedAt = new Date(CREATED.getTime() + DAY)
+    expect(
+      trackingRow(transactionRow({ deletedAt }), null, deletedAt)
+    ).toMatchObject({ endedAt: deletedAt, elapsedDays: 1 })
+  })
+
+  test("une vente n'a pas de cumul", () => {
+    expect(
+      trackingRow(
+        transactionRow({ commercialMode: "sale", total: 250_000 }),
+        null,
+        new Date(CREATED.getTime() + 5 * DAY)
+      )
+    ).toMatchObject({
+      commercialMode: "sale",
+      total: 250_000,
+      elapsedDays: 5,
+      accumulatedTotal: null,
+    })
+  })
+
+  test("la fin n'est jamais avant le début (horloge du serveur en retard sur celle de la base)", () => {
+    const now = new Date(CREATED.getTime() - 5000)
+    expect(
+      trackingRow(transactionRow({ status: "terminated" }), null, now)
+    ).toMatchObject({ endedAt: CREATED, elapsedDays: 0 })
   })
 })

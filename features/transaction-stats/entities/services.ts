@@ -1,3 +1,9 @@
+import type {
+  TransactionsSqlInfer,
+  TransactionStatsSqlInfer,
+  TransactionStatsSqlInsert,
+} from "@/db/schemas"
+
 // Ce qui planifie le travail pour après la réponse : l'appelant (une route) lui passe `after` de
 // `next/server`. Le service ne connaît pas Next.
 export type PopulationSchedule = (task: () => Promise<void>) => void
@@ -20,4 +26,13 @@ export type TransactionStatsServices = {
   populateInBackground(
     schedule: PopulationSchedule
   ): Promise<PopulationAccepted>
+  // Pure, sans permission ni accès à la base : la ligne de suivi que `transaction` (qui vient d'être créée,
+  // modifiée ou supprimée) doit avoir, `previous` étant la ligne d'avant (`null` si elle n'en avait pas).
+  // Appelée par `transactions/`, qui l'écrit dans la même transaction SQL que la transaction. La fin du
+  // contrat vient du changement (cf. `decisions/statistiques-revenus.md`) ; `now` est l'instant du changement.
+  trackingRow(
+    transaction: TransactionsSqlInfer,
+    previous: TransactionStatsSqlInfer | null,
+    now?: Date
+  ): TransactionStatsSqlInsert
 }

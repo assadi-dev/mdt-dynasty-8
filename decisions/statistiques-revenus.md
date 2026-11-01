@@ -1,8 +1,8 @@
 # Statistiques de revenus (suivi des transactions)
 
 Décidé le 01/11/2026 · **schéma codé** (`database/drizzle/schemas/transaction-stats.ts`, migrations `0022` et `0023`) et
-**transactions existantes remplies** (`features/transaction-stats/`, lancé par `pnpm db:seed`) ; ni l'écriture par le
-service `transactions`, ni le cron · **endpoint de peuplement asynchrone en place** · le dashboard est sur données simulées
+**transactions existantes remplies** (`features/transaction-stats/`, lancé par `pnpm db:seed`) · **écriture par le
+service `transactions` en place** (01/11/2026) ; le cron n'est pas fait · **endpoint de peuplement asynchrone en place** · le dashboard est sur données simulées
 (`app/(private)/dashboard/mocks/`)
 
 ## Problème
@@ -47,7 +47,8 @@ Seule la suppression est datée (`deletedAt`).
 - **Qui écrit** :
   - le **service `transactions`** crée la ligne à l'enregistrement de la transaction ; à chaque changement de statut
     ou suppression, il pose ou vide `endedAt` et recalcule `elapsedDays` et `accumulatedTotal`, dans la même
-    transaction SQL. Lui seul connaît la date de fin : la transaction ne la garde pas ;
+    transaction SQL (**fait**, voir « Écriture par le service `transactions` »). Lui seul connaît la date de fin : la
+    transaction ne la garde pas ;
   - un **cron** fait avancer `elapsedDays` et `accumulatedTotal` des lignes dont `endedAt` est vide.
 - **Le tableau de bord** additionne `accumulatedTotal` (locations) et `total` (ventes) ; les filtres par vendeur, bien
   ou type se font sur les colonnes copiées.
@@ -72,6 +73,32 @@ Seule la suppression est datée (`deletedAt`).
 - **Limite** : `after()` vit tant que la plateforme le permet (`maxDuration` du segment de route). Pour quelques milliers de
   transactions, c'est largement suffisant ; un volume bien plus grand demanderait un vrai travail de fond.
 
+## Écriture par le service `transactions` (01/11/2026)
+
+- **Règle** : `TransactionStatsServicesImpl.trackingRow(transaction, previous, now?)`, **pure** (pas de permission, pas
+  de base), donne la ligne de suivi d'une transaction qui vient d'être écrite, `previous` étant sa ligne d'avant
+  (`null` si elle n'en avait pas). La fin du contrat :
+
+  | Transaction écrite | `endedAt` |
+  |---|---|
+  | supprimée | la ligne d'avant si le contrat était déjà terminé, sinon `deletedAt` |
+  | « En cours » | vide (le contrat court ; un retour à « En cours » efface la fin) |
+  | autre statut | la ligne d'avant si le contrat était déjà terminé, sinon `now` |
+
+  Jamais avant `startedAt`. `elapsedDays` et `accumulatedTotal` suivent (`total × (jours + 1)` pour une location,
+  vide pour une vente). Une transaction **sans ligne** en reçoit une au premier changement qui la concerne.
+- **Application** : le service `transactions` construit un `TrackingRow` (`trackingRow` + un `now` pris une fois par
+  écriture) et le passe aux repositories d'écriture, qui l'appliquent **dans la même transaction SQL** que la
+  transaction : insertion de la ligne à la création, `INSERT … ON CONFLICT DO UPDATE` de `endedAt`, `elapsedDays`,
+  `accumulatedTotal` et `updatedAt` sinon. Les copies (prix, type, vendeur, client, bien) ne bougent jamais : la
+  transaction ne les modifie pas. Si le suivi échoue, la transaction n'est pas écrite.
+- **Quand** : `create`, `delete`, `deleteMany` toujours ; `update` **seulement quand le corps change le statut** (les
+  clés et la facture ne concernent pas le contrat, la ligne de suivi n'est pas touchée).
+- **Dérogation de couche** : le repository de `transactions` écrit la table d'une autre feature, seule façon de garder
+  une seule transaction SQL sans passer le client `db` entre services — 3ᵉ exception de `convention-code-metier.md` §0.
+- **Les créations ne sont plus à rattraper par le seed** : seules les transactions d'avant ce changement dépendent
+  de `populate`.
+
 ## Points ouverts
 
 - **Exécution du cron** : l'app n'a pas de planificateur. Route protégée par un secret appelée par un cron externe
@@ -83,8 +110,8 @@ Seule la suppression est datée (`deletedAt`).
   `updatedAt` pour un statut autre qu'« En cours » (jamais avant `startedAt`). **Une approximation, pour le passé
   seulement** : `updatedAt` bouge aussi pour les clés ou la facture, donc une transaction « Résilié » modifiée après coup
   a une fin trop tardive. Les jours se comptent par tranches de 24 h entières depuis `startedAt`, jusqu'à la fin ou
-  jusqu'à l'exécution du seed. **Les transactions créées depuis ne sont suivies qu'au prochain `pnpm db:seed`** : tant que
-  le service `transactions` n'écrit pas la ligne lui-même, relancer le seed les rattrape.
+  jusqu'à l'exécution du seed. **Les transactions créées depuis sont suivies par le service `transactions`** (voir plus haut) ; le seed ne
+  rattrape plus que celles d'avant.
 - ~~**Revenu sur une période**~~ : **fait le 01/11/2026** (`kpis-du-dashboard.md`). Le revenu se calcule depuis `startedAt`,
   `endedAt` et `total` (jours du contrat compris dans la fenêtre), pas depuis `accumulatedTotal` ni en soustrayant deux
   cumuls ; le tableau de bord ne lit pas `accumulatedTotal`.

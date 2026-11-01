@@ -7,6 +7,7 @@ import { AccountsServicesImpl } from "@/features/accounts/services"
 import { ClientsServicesImpl } from "@/features/clients/services"
 import { PropertiesServicesImpl } from "@/features/properties/services"
 import { TaxesServicesImpl } from "@/features/taxes/services"
+import { TransactionStatsServicesImpl } from "@/features/transaction-stats/services"
 import { TransactionTypesServicesImpl } from "@/features/transaction-types/services"
 import {
   ForbiddenError,
@@ -27,6 +28,9 @@ vi.mock("@/features/clients/services", () => ({
 }))
 vi.mock("@/features/properties/services", () => ({
   PropertiesServicesImpl: { getById: vi.fn() },
+}))
+vi.mock("@/features/transaction-stats/services", () => ({
+  TransactionStatsServicesImpl: { trackingRow: vi.fn() },
 }))
 vi.mock("@/features/transaction-types/services", () => ({
   TransactionTypesServicesImpl: { getById: vi.fn() },
@@ -49,6 +53,7 @@ vi.mock("../repositories/write", () => ({
 const accounts = vi.mocked(AccountsServicesImpl)
 const clients = vi.mocked(ClientsServicesImpl)
 const properties = vi.mocked(PropertiesServicesImpl)
+const stats = vi.mocked(TransactionStatsServicesImpl)
 const types = vi.mocked(TransactionTypesServicesImpl)
 const taxes = vi.mocked(TaxesServicesImpl)
 const read = vi.mocked(TransactionsReadRepositoriesImpl)
@@ -413,22 +418,25 @@ describe("collectionsByClient", () => {
 describe("create", () => {
   test("enregistre le prix du bien, la marge et les taxes figées, le total recalculé et le vendeur connecté", async () => {
     const created = await TransactionsServicesImpl.create(input)
-    expect(write.create).toHaveBeenCalledWith({
-      clientId: "client-id",
-      propertyId: "property-id",
-      sellerId: "employee-id",
-      transactionTypeId: "type-id",
-      commercialMode: "rental",
-      status: "ongoing",
-      keyCount: 2,
-      keyNumber: "5049",
-      invoiceNumber: null,
-      basePrice: 60,
-      margin: { name: "Location LS", value: 10, operator: "increase" },
-      taxes: [{ name: "Taxe de vente", value: 7 }],
-      // 60 + 10 % = 66, puis 7 % de 66 = 5 : 71.
-      total: 71,
-    })
+    expect(write.create).toHaveBeenCalledWith(
+      {
+        clientId: "client-id",
+        propertyId: "property-id",
+        sellerId: "employee-id",
+        transactionTypeId: "type-id",
+        commercialMode: "rental",
+        status: "ongoing",
+        keyCount: 2,
+        keyNumber: "5049",
+        invoiceNumber: null,
+        basePrice: 60,
+        margin: { name: "Location LS", value: 10, operator: "increase" },
+        taxes: [{ name: "Taxe de vente", value: 7 }],
+        // 60 + 10 % = 66, puis 7 % de 66 = 5 : 71.
+        total: 71,
+      },
+      expect.any(Function)
+    )
     expect(read.findById).toHaveBeenCalledWith("sale-id")
     expect(created).toEqual(transaction)
   })
@@ -446,7 +454,8 @@ describe("create", () => {
         basePrice: 25000,
         // 25 000 + 10 % = 27 500, sans taxe.
         total: 27500,
-      })
+      }),
+      expect.any(Function)
     )
   })
 
@@ -457,7 +466,8 @@ describe("create", () => {
         basePrice: 100,
         // 100 + 10 % = 110, puis 7 % de 110 = 8 (arrondi) : 118.
         total: 118,
-      })
+      }),
+      expect.any(Function)
     )
   })
 
@@ -475,7 +485,8 @@ describe("create", () => {
         ],
         // 66 + 7 (10 % de 66, arrondi) + 5 (7 % de 66, arrondi) = 78.
         total: 78,
-      })
+      }),
+      expect.any(Function)
     )
   })
 
@@ -483,7 +494,8 @@ describe("create", () => {
     await TransactionsServicesImpl.create({ ...input, taxIds: undefined })
     expect(taxes.getById).not.toHaveBeenCalled()
     expect(write.create).toHaveBeenCalledWith(
-      expect.objectContaining({ taxes: [], total: 66 })
+      expect.objectContaining({ taxes: [], total: 66 }),
+      expect.any(Function)
     )
   })
 
@@ -491,7 +503,8 @@ describe("create", () => {
     types.getById.mockResolvedValue({ ...rentalType, value: 0 } as never)
     await TransactionsServicesImpl.create({ ...input, taxIds: [] })
     expect(write.create).toHaveBeenCalledWith(
-      expect.objectContaining({ total: 60 })
+      expect.objectContaining({ total: 60 }),
+      expect.any(Function)
     )
   })
 
@@ -510,21 +523,24 @@ describe("create", () => {
       expect.objectContaining({
         margin: { name: "Location LS", value: 20, operator: "decrease" },
         total: 320,
-      })
+      }),
+      expect.any(Function)
     )
   })
 
   test("la facture vide s'enregistre à null, une facture saisie est gardée", async () => {
     await TransactionsServicesImpl.create({ ...input, invoiceNumber: "  " })
     expect(write.create).toHaveBeenLastCalledWith(
-      expect.objectContaining({ invoiceNumber: null })
+      expect.objectContaining({ invoiceNumber: null }),
+      expect.any(Function)
     )
     await TransactionsServicesImpl.create({
       ...input,
       invoiceNumber: " F-1 ",
     })
     expect(write.create).toHaveBeenLastCalledWith(
-      expect.objectContaining({ invoiceNumber: "F-1" })
+      expect.objectContaining({ invoiceNumber: "F-1" }),
+      expect.any(Function)
     )
   })
 
@@ -542,7 +558,8 @@ describe("create", () => {
         total: 71,
         margin: { name: "Location LS", value: 10, operator: "increase" },
         taxes: [{ name: "Taxe de vente", value: 7 }],
-      })
+      }),
+      expect.any(Function)
     )
   })
 
@@ -661,23 +678,48 @@ describe("update", () => {
   test("ne transmet que les champs envoyés", async () => {
     write.update.mockResolvedValue(savedRow)
     await TransactionsServicesImpl.update("sale-id", { status: "terminated" })
-    expect(write.update).toHaveBeenCalledWith("sale-id", {
-      status: "terminated",
+    expect(write.update).toHaveBeenCalledWith(
+      "sale-id",
+      { status: "terminated" },
+      expect.any(Function)
+    )
+  })
+
+  test("un changement de statut met le suivi à jour, les clés et la facture non", async () => {
+    write.update.mockResolvedValue(savedRow)
+    await TransactionsServicesImpl.update("sale-id", { status: "ongoing" })
+    expect(write.update).toHaveBeenLastCalledWith(
+      "sale-id",
+      { status: "ongoing" },
+      expect.any(Function)
+    )
+    await TransactionsServicesImpl.update("sale-id", {
+      keyCount: 3,
+      invoiceNumber: "F-9",
     })
+    expect(write.update).toHaveBeenLastCalledWith(
+      "sale-id",
+      { keyCount: 3, invoiceNumber: "F-9" },
+      undefined
+    )
   })
 
   test("une facture vide l'efface (null), une facture saisie est gardée", async () => {
     write.update.mockResolvedValue(savedRow)
     await TransactionsServicesImpl.update("sale-id", { invoiceNumber: "" })
-    expect(write.update).toHaveBeenLastCalledWith("sale-id", {
-      invoiceNumber: null,
-    })
+    expect(write.update).toHaveBeenLastCalledWith(
+      "sale-id",
+      { invoiceNumber: null },
+      undefined
+    )
     await TransactionsServicesImpl.update("sale-id", {
       invoiceNumber: " F-9 ",
     })
-    expect(write.update).toHaveBeenLastCalledWith("sale-id", {
-      invoiceNumber: "F-9",
-    })
+    expect(write.update).toHaveBeenLastCalledWith(
+      "sale-id",
+      { invoiceNumber: "F-9" },
+      undefined
+    )
   })
 
   test("relit la transaction avec ses liens", async () => {
@@ -717,7 +759,7 @@ describe("delete", () => {
   test("suppression douce", async () => {
     write.delete.mockResolvedValue(true)
     await TransactionsServicesImpl.delete("sale-id")
-    expect(write.delete).toHaveBeenCalledWith("sale-id")
+    expect(write.delete).toHaveBeenCalledWith("sale-id", expect.any(Function))
   })
 
   test("NotFound si la transaction n'existe pas (ou plus)", async () => {
@@ -737,7 +779,10 @@ describe("deleteMany", () => {
       success: ["a", "c"],
       fail: [{ id: "b", reason: "Location ou vente introuvable." }],
     })
-    expect(write.deleteMany).toHaveBeenCalledWith(["a", "b", "c"])
+    expect(write.deleteMany).toHaveBeenCalledWith(
+      ["a", "b", "c"],
+      expect.any(Function)
+    )
   })
 
   test("ne lève pas quand tout échoue : le détail est dans fail", async () => {
@@ -752,5 +797,63 @@ describe("deleteMany", () => {
       TransactionsServicesImpl.deleteMany({ ids: [] })
     ).rejects.toBeInstanceOf(ValidationError)
     expect(write.deleteMany).not.toHaveBeenCalled()
+  })
+})
+
+describe("suivi des statistiques", () => {
+  const written = { ...savedRow, id: "written-id" }
+  const previous = { transactionId: "written-id" } as never
+
+  // La règle (fin du contrat, jours, cumul) est testée dans `transaction-stats/` : ici, seulement que chaque
+  // écriture la reçoit, avec la ligne écrite, la ligne d'avant et un seul instant.
+  test.each([
+    [
+      "create",
+      async () => {
+        write.create.mockResolvedValue(savedRow)
+        await TransactionsServicesImpl.create(input)
+        return write.create.mock.calls[0][1]
+      },
+    ],
+    [
+      "update",
+      async () => {
+        write.update.mockResolvedValue(savedRow)
+        await TransactionsServicesImpl.update("sale-id", { status: "search" })
+        return write.update.mock.calls[0][2]!
+      },
+    ],
+    [
+      "delete",
+      async () => {
+        write.delete.mockResolvedValue(true)
+        await TransactionsServicesImpl.delete("sale-id")
+        return write.delete.mock.calls[0][1]
+      },
+    ],
+    [
+      "deleteMany",
+      async () => {
+        write.deleteMany.mockResolvedValue(["a"])
+        await TransactionsServicesImpl.deleteMany({ ids: ["a"] })
+        return write.deleteMany.mock.calls[0][1]
+      },
+    ],
+  ])("%s : le repository reçoit la règle du suivi", async (_name, call) => {
+    const row = { transactionId: "written-id" } as never
+    stats.trackingRow.mockReturnValue(row)
+
+    const track = await call()
+    expect(track(written, previous)).toBe(row)
+    expect(stats.trackingRow).toHaveBeenCalledWith(
+      written,
+      previous,
+      expect.any(Date)
+    )
+
+    // Un seul instant par écriture, même pour plusieurs transactions.
+    track(written, null)
+    const [first, second] = stats.trackingRow.mock.calls
+    expect(second[2]).toBe(first[2])
   })
 })
