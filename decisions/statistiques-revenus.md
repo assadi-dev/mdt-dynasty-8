@@ -1,6 +1,8 @@
 # Statistiques de revenus (suivi des transactions)
 
-Décidé le 01/11/2026, pas encore codé · le dashboard est sur données simulées (`app/(private)/dashboard/mocks/`)
+Décidé le 01/11/2026 · **schéma codé** (`database/drizzle/schemas/sale-location-stats.ts`, migration `0022`) ; ni
+l'écriture par le service, ni le cron, ni le remplissage de l'existant · le dashboard est sur données simulées
+(`app/(private)/dashboard/mocks/`)
 
 ## Problème
 
@@ -26,6 +28,12 @@ Seule la suppression est datée (`deletedAt`).
 
   Les copies figent la ligne pour les stats (pas de jointure) ; le total d'une transaction est déjà figé, elles ne
   divergent donc pas.
+
+  Dans le schéma : `saleLocationId` est la clé primaire (clé étrangère `restrict`, comme les autres liens) ;
+  `createdAt` / `updatedAt` seulement (`updatedAt` = dernière avancée du cron), pas de `deletedAt` : la fin passe par
+  `endedAt`. `accumulatedTotal` est un `integer` comme `total`. Garde-fous de la base : prix, jours ≥ 0 ; `endedAt` ≥
+  `startedAt` ; `accumulatedTotal` rempli **si et seulement si** le mode est `rental`. Index : lignes en cours
+  (`endedAt` vide, pour le cron), `startedAt`, type, vendeur.
 - **Le premier jour est dû** : une location rapporte son `total` dès sa création, puis un `total` de plus à chaque
   jour entier écoulé (d'où le `+ 1`).
 - **Fin du contrat** (`endedAt`) :
