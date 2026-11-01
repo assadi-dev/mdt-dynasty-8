@@ -1,5 +1,3 @@
-import { formatRelativeTime } from "@/lib/date-format"
-
 const AMOUNT_FORMAT = new Intl.NumberFormat("fr-FR", {
   maximumFractionDigits: 0,
 })
@@ -64,12 +62,6 @@ export const formatTime = (date: Date) => TIME_FORMAT.format(date)
 // « 19-09-2026 à 01:42 », à l'heure du lecteur (la date d'une opération, comme dans la maquette).
 export const formatTransactionDate = (date: Date) =>
   `${NUMERIC_DATE_FORMAT.format(date).replaceAll("/", "-")} à ${formatTime(date)}`
-
-// « il y a 4 mois », « il y a 3 j », « à l'instant » (`formatRelativeTime`, relatif à maintenant).
-export function formatAgo(date: Date) {
-  const relative = formatRelativeTime(date)
-  return relative === "à l'instant" ? relative : `il y a ${relative}`
-}
 
 // Le singulier pour 0 et 1, le pluriel au-delà (règle du français) : « 0 vente », « 1 location », « 15 locations ».
 export const pluralize = (

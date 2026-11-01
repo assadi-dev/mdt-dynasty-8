@@ -43,7 +43,7 @@ export function DashboardPageClient() {
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-[minmax(0,692fr)_minmax(0,420fr)]">
+      <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-[minmax(0,600fr)_minmax(0,512fr)]">
         <AnnouncementsCard />
         <ActivityByWeekdayCard />
       </div>

@@ -87,20 +87,19 @@ test("le chiffre d'affaires du mois : les locations d'abord, les ventes sur l'au
   )
 })
 
-test("les annonces : la pastille des nouvelles, puis chaque annonce avec son ancienneté", async () => {
+test("les annonces : en attendant leur page, une vidéo d'attente muette en boucle", () => {
   renderPage()
 
   const card = screen.getByRole("region", { name: "Annonces" })
-  expect(await within(card).findByText("2 nouvelles")).toBeInTheDocument()
-  expect(within(card).getByText("Distribution des menus")).toBeInTheDocument()
-  expect(
-    within(card).getByText(
-      "Tout les contrats ne payent pas, pensez à la compta."
-    )
-  ).toBeInTheDocument()
-  expect(within(card).getByText("il y a 4 mois")).toBeInTheDocument()
-  expect(within(card).getByText("Rappel pointeuse")).toBeInTheDocument()
-  expect(within(card).getByText("il y a 14 j")).toBeInTheDocument()
+  expect(within(card).getByText("Bientôt disponible")).toBeInTheDocument()
+  const video = card.querySelector("video") as HTMLVideoElement
+  expect(video).toHaveAttribute("src", "/waiting.mp4")
+  expect(video.muted).toBe(true)
+  expect(video.autoplay).toBe(true)
+  expect(video.loop).toBe(true)
+  // Décorative : ni commandes, ni rôle exposé, ni arrêt au clavier.
+  expect(video).not.toHaveAttribute("controls")
+  expect(video).toHaveAttribute("aria-hidden", "true")
 })
 
 test("le total des ventes et locations : les deux totaux et sept jours, du lundi au dimanche", async () => {

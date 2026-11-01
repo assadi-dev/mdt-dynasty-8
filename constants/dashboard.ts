@@ -27,8 +27,8 @@ export const DASHBOARD = {
   },
   announcements: {
     title: "Annonces",
-    new: { one: "nouvelle", other: "nouvelles" },
-    empty: "Aucune annonce pour le moment.",
+    // La pastille de la carte, tant que la page des annonces n'existe pas.
+    soon: "Bientôt disponible",
   },
   activityByWeekday: {
     title: "Total des Ventes et Locations",

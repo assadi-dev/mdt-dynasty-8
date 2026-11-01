@@ -33,14 +33,14 @@ Choix faits en codant :
 
 ## Rangées 2 et 3 (`tza2i`, `UPmot`) — faites (01/11/2026)
 
-Deux colonnes dès `lg` (692 / 420 sur `xl` pour la rangée 2, 680 / 432 pour la rangée 3, en `fr`), une colonne sur mobile.
+Deux colonnes dès `lg` (600 / 512 sur `xl` pour la rangée 2, 680 / 432 pour la rangée 3, en `fr` ; la maquette dessinait 692 / 420 pour la rangée 2, rééquilibrée le 01/11/2026 : la vidéo d'attente, qui garde son ratio, faisait une carte « Annonces » trop haute), une colonne sur mobile.
 Mêmes primitives que la rangée 1 : fond `lux-surface-1`, bordure crème /12, coins 12, marge 20 (`$bo-card` = `surface-1`,
 `$bo-bg-warm` = `lux-ink`, `$bo-accent-soft` = or /16). Coque, titre et erreur des cartes : `components/card/dashboard-card.tsx`.
 Entrée : fondu et montée de 24 px, décalés (`riseIn`), après la rangée 1.
 
 | Carte | Frame | Ce qui est codé |
 |---|---|---|
-| Annonces | `Z2EHbD` | pastille « N NOUVELLES » (or plein), une ligne par annonce (icône `megaphone` / `bell`, titre, texte, ancienneté « il y a 4 mois »). **Données simulées** (`mocks/announcements.mock.ts`) : aucune table, aucun droit, aucune page. Le lien « Voir toutes les annonces » n'est **pas posé** : aucune page n'existe pour l'accueillir. Ancienneté par `formatRelativeTime` (« il y a 14 j », la maquette écrit « 2 sem. ») |
+| Annonces | `Z2EHbD` | **La page des annonces n'existe pas** (ni table, ni droits) : la carte garde son en-tête (médaillon `megaphone`, titre, pastille or « BIENTÔT DISPONIBLE ») et montre à la place de la liste la **vidéo d'attente** `public/waiting.mp4` (1920×1080, 5 s). Muette, en boucle, sans commandes, décorative (`aria-hidden`) ; sous `prefers-reduced-motion`, elle reste sur sa première image. Son cadre garde le **ratio 16:9 de la vidéo** (`aspect-video`) : elle s'affiche en entier, sans rognage, et la carte est aussi haute que sa largeur le demande (406 px à 600 px de large, contre 325 dans la maquette ; deux colonnes de 372 px sur `lg` : 327 px). Le graphique voisin remplit la hauteur gagnée (ses barres suivent). La liste de la maquette (une ligne par annonce, pastille « N nouvelles », « Voir toutes les annonces ») revient avec la vraie page ; une première version simulée (`mocks/announcements.mock.ts`) a été retirée au profit de la vidéo |
 | Total des Ventes et Locations | `WEgDe` | titre, deux compteurs (`Locations`, `Ventes`) puis sept barres du lundi au dimanche, le jour le plus actif en or plein, les autres en or /30. **Sans choix du mois** (retiré le 01/11/2026) : sous-titre « Par jour de la semaine ». Barres tracées à la main (div, hauteur en %), sans bibliothèque de graphique ; un jour à 0 reste un trait de 2 px |
 | Top contributions | `Z0TUx` | avatar (initiales, le premier en or plein), « Prénom Nom », « 15 locations · 0 vente », barre de la part du premier, total en dollars. Sous-titre « Classement par total $ » (sans mois). Le menu « … » n'est **pas posé** : aucune action n'est définie |
 | Dernières Locations et Ventes | `mtQYe` | une ligne par opération : icône (`key` pour une location, `building` pour une vente), bien, « Location LS · Appartement », total, date « 19-09-2026 à 01:42 » (heure du lecteur) |
@@ -62,8 +62,8 @@ Choix faits en codant :
   font 52 px, 18 px entre elles (la maquette : 32 et 14, six lignes sans défilement) pour que sa zone ait la hauteur de l'autre
   carte, qui partage sa rangée : sans cela, la carte du classement aurait 117 px de vide. La zone prend le focus clavier dès
   qu'elle défile.
-- **Hauteurs de la maquette** : cartes de la rangée 2 à 327 px (325), titres et lignes aux interlignes de la maquette. La rangée 3
-  fait 429 px (356 dans la maquette, qui avait six et trois lignes).
+- **Hauteurs de la maquette** : titres et lignes aux interlignes de la maquette. La rangée 2 fait 406 px sur `xl` (325 dans la
+  maquette) parce que la vidéo d'attente garde son ratio ; la rangée 3 fait 429 px (356, la maquette avait six et trois lignes).
 - **Droits** : sans `dashboard:read-team-stats`, le classement et les dernières opérations ne portent que sur les ventes de
   l'employé (`kpis-du-dashboard.md`).
 
@@ -76,7 +76,7 @@ Choix faits en codant :
    ne lit pas ces colonnes, donc rien n'en dépend ; le mécanisme (route + secret, tâche Node, `pg_cron`) est à choisir.
 4. **Version mobile** (`GqPje`, 390 px) : barre d'onglets à la place de la sidebar, pastille de période globale, bandeau
    d'annonces, top 3.
-5. **Annonces réelles** : table, droits, page de gestion et lien « Voir toutes les annonces » (aujourd'hui, la carte lit des
-   données simulées).
+5. **Annonces réelles** : table, droits, page de gestion, puis la liste de la maquette et le lien « Voir toutes les annonces » à
+   la place de la vidéo d'attente (`announcements-card.tsx`).
 6. **Graphique** : le projet a `recharts` (3.8) et `components/ui/chart.tsx` (shadcn), inutilisés ; la carte « Total des Ventes et
    Locations » est faite à la main. À migrer si l'on veut des axes, des échelles ou d'autres graphiques.

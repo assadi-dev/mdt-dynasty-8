@@ -169,7 +169,7 @@ export function ActivityByWeekdayCard() {
 
           <ul
             aria-label={TEXTS.chart}
-            className="mt-auto flex h-[150px] gap-2.5"
+            className="flex min-h-[150px] flex-1 gap-2.5"
           >
             {TEXTS.weekdays.map((weekday, index) => {
               const day = activity.data?.[index]

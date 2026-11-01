@@ -203,7 +203,11 @@
       "Bash(pkill -f \"http.server 8766\")",
       "mcp__open-pencil__*",
       "Bash(python3 -c ' *)",
-      "Bash(python3 -I -c ' *)"
+      "Bash(python3 -I -c ' *)",
+      "Bash(gh auth *)",
+      "Read(//opt/homebrew/bin/**)",
+      "Bash(env)",
+      "Bash(git remote *)"
     ]
   }
 }
