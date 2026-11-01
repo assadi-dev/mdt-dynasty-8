@@ -45,13 +45,13 @@ vi.mock(
   })
 )
 vi.mock(
-  "@/app/(private)/dashboard/(entreprise)/manage-properties/services/properties.api",
+  "@/app/(private)/dashboard/(entreprise)/properties/services/properties.api",
   () => ({
     fetchPropertyOptionsApi: vi.fn(),
   })
 )
 vi.mock(
-  "@/app/(private)/dashboard/(entreprise)/manage-properties/services/property-options.api",
+  "@/app/(private)/dashboard/(entreprise)/properties/services/property-options.api",
   () => ({
     fetchPropertyTypeCollectionApi: vi.fn(),
     fetchPropertyCategoryCollectionApi: vi.fn(),

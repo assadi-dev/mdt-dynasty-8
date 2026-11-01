@@ -39,7 +39,7 @@ vi.mock("../services/transactions.api", () => ({
 // Les choix du panneau « Filtres » : les catégories de biens (page Biens) et les types de transaction (page
 // Charges).
 vi.mock(
-  "@/app/(private)/dashboard/(entreprise)/manage-properties/services/property-options.api",
+  "@/app/(private)/dashboard/(entreprise)/properties/services/property-options.api",
   () => ({
     fetchPropertyTypeCollectionApi: vi.fn(),
     fetchPropertyCategoryCollectionApi: vi.fn(),
