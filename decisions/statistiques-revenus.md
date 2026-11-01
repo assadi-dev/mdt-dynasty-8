@@ -85,6 +85,6 @@ Seule la suppression est datée (`deletedAt`).
   a une fin trop tardive. Les jours se comptent par tranches de 24 h entières depuis `startedAt`, jusqu'à la fin ou
   jusqu'à l'exécution du seed. **Les transactions créées depuis ne sont suivies qu'au prochain `pnpm db:seed`** : tant que
   le service `transactions` n'écrit pas la ligne lui-même, relancer le seed les rattrape.
-- **Revenu sur une période** (« ce mois », évolution depuis une date) : `accumulatedTotal` est un cumul depuis le
-  début. Le revenu d'une période se calcule depuis `startedAt`, `endedAt` et `total` (jours du contrat compris dans
-  la période), pas en soustrayant deux cumuls.
+- ~~**Revenu sur une période**~~ : **fait le 01/11/2026** (`kpis-du-dashboard.md`). Le revenu se calcule depuis `startedAt`,
+  `endedAt` et `total` (jours du contrat compris dans la fenêtre), pas depuis `accumulatedTotal` ni en soustrayant deux
+  cumuls ; le tableau de bord ne lit pas `accumulatedTotal`.

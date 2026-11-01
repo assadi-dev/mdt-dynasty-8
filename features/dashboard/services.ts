@@ -1,0 +1,216 @@
+import { AccountsServicesImpl } from "@/features/accounts/services"
+import { RolesServicesImpl } from "@/features/roles/services"
+import { ValidationError } from "@/lib/errors"
+
+import type {
+  DashboardKpis,
+  DashboardKpisQuery,
+  DashboardSummary,
+  RevenueByTransactionType,
+} from "./dto/schema"
+import { dashboardValidator } from "./dto/validator"
+import type {
+  ContractRow,
+  DashboardPeriod,
+  DashboardScope,
+  TransactionTypeRow,
+} from "./entities/repository"
+import type { DashboardServices } from "./entities/services"
+import { DashboardReadRepositoriesImpl } from "./repositories/read"
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000
+
+// Bornes d'une fenêtre sans début ou sans fin : « depuis toujours », « jusqu'à maintenant ».
+const EPOCH = new Date(0)
+const FAR_FUTURE = new Date(8.64e15)
+
+// Le lundi, à minuit, de la semaine de `now` (heure du serveur).
+function weekStartFactory(now: Date) {
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  start.setDate(start.getDate() - ((start.getDay() + 6) % 7))
+  return start
+}
+
+// « 2026-09-14 », en heure du serveur (`toISOString` donnerait la date UTC, parfois la veille).
+function isoDateFactory(date: Date) {
+  const month = String(date.getMonth() + 1).padStart(2, "0")
+  const day = String(date.getDate()).padStart(2, "0")
+  return `${date.getFullYear()}-${month}-${day}`
+}
+
+// Minuit, heure du serveur, du jour « AAAA-MM-JJ » (déjà validé), décalé de `offsetDays` jours.
+function dayStartFactory(day: string, offsetDays = 0) {
+  const [year, month, date] = day.split("-").map(Number)
+  return new Date(year, month - 1, date + offsetDays)
+}
+
+// La période demandée : `from` à minuit, et `to` jusqu'à la fin de son jour (donc le lendemain à minuit, exclu).
+function periodFactory(query: DashboardKpisQuery): DashboardPeriod {
+  return {
+    from: query.from ? dayStartFactory(query.from) : null,
+    to: query.to ? dayStartFactory(query.to, 1) : null,
+  }
+}
+
+// Combien de fois le contrat a été payé dans la fenêtre [from, to) (cf. `decisions/statistiques-revenus.md`).
+//  - Une vente est payée une fois, à sa conclusion.
+//  - Une location est payée dès sa création, puis à chaque jour entier écoulé : aux instants `début + k jours`,
+//    de k = 0 jusqu'au dernier jour entier avant sa fin (ou avant `now` si elle court).
+// On compte depuis les dates du contrat, pas depuis `accumulatedTotal` : ce cumul n'avance que par le cron, et
+// il ne dit rien d'une période.
+function chargesBetween(
+  contract: ContractRow,
+  from: Date,
+  to: Date,
+  now: Date
+) {
+  const start = contract.startedAt.getTime()
+  if (start > now.getTime()) return 0
+  if (contract.commercialMode === "sale") {
+    return start >= from.getTime() && start < to.getTime() ? 1 : 0
+  }
+  const end = Math.min((contract.endedAt ?? now).getTime(), now.getTime())
+  const lastDay = Math.floor((end - start) / MS_PER_DAY)
+  const firstInWindow = Math.max(
+    0,
+    Math.ceil((from.getTime() - start) / MS_PER_DAY)
+  )
+  const lastInWindow = Math.min(
+    lastDay,
+    Math.ceil((to.getTime() - start) / MS_PER_DAY) - 1
+  )
+  return Math.max(0, lastInWindow - firstInWindow + 1)
+}
+
+function revenueBetween(
+  contracts: readonly ContractRow[],
+  from: Date,
+  to: Date,
+  now: Date
+) {
+  return contracts.reduce(
+    (sum, contract) =>
+      sum + contract.total * chargesBetween(contract, from, to, now),
+    0
+  )
+}
+
+// Les clients des contrats donnés, chacun compté une fois ; `atSince` : ceux dont un contrat avait déjà commencé
+// avant `since`.
+function contractClientsFactory(
+  contracts: readonly ContractRow[],
+  since: Date
+) {
+  const all = new Set(contracts.map((contract) => contract.clientId))
+  const atSince = new Set(
+    contracts
+      .filter((contract) => contract.startedAt < since)
+      .map((contract) => contract.clientId)
+  )
+  return { total: all.size, atSince: atSince.size }
+}
+
+const rateFactory = (gained: number, before: number) =>
+  before > 0 ? gained / before : 0
+
+function summaryFactory(input: {
+  contracts: readonly ContractRow[]
+  clients: { total: number; atSince: number }
+  since: Date
+  now: Date
+}): DashboardSummary {
+  const { contracts, clients, since, now } = input
+  const total = revenueBetween(contracts, EPOCH, FAR_FUTURE, now)
+  const deltaAmount = revenueBetween(contracts, since, FAR_FUTURE, now)
+  const countOf = (mode: ContractRow["commercialMode"]) =>
+    contracts.filter((contract) => contract.commercialMode === mode).length
+
+  return {
+    revenue: {
+      total,
+      deltaAmount,
+      deltaRate: rateFactory(deltaAmount, total - deltaAmount),
+      since: isoDateFactory(since),
+    },
+    rentals: countOf("rental"),
+    sales: countOf("sale"),
+    clients: {
+      total: clients.total,
+      deltaRate: rateFactory(clients.total - clients.atSince, clients.atSince),
+    },
+  }
+}
+
+// Le chiffre d'affaires de chaque type sur les contrats donnés, dans l'ordre du repository. Un type supprimé
+// n'apparaît que s'il a rapporté quelque chose.
+function revenueByTransactionTypeFactory(input: {
+  contracts: readonly ContractRow[]
+  types: readonly TransactionTypeRow[]
+  now: Date
+}): RevenueByTransactionType {
+  const { contracts, types, now } = input
+  return {
+    types: types
+      .map((type) => ({
+        transactionTypeId: type.id,
+        name: type.name,
+        commercialMode: type.commercialMode,
+        amount: revenueBetween(
+          contracts.filter(
+            (contract) => contract.transactionTypeId === type.id
+          ),
+          EPOCH,
+          FAR_FUTURE,
+          now
+        ),
+        deleted: type.deletedAt !== null,
+      }))
+      .filter((type) => !type.deleted || type.amount > 0)
+      .map(({ deleted: _deleted, ...type }) => type),
+  }
+}
+
+export const DashboardServicesImpl: DashboardServices = {
+  async kpis(query = {}, now = new Date()) {
+    // Session seulement : pas de `dashboard:read`, tous les rôles lisent les indicateurs.
+    const user = await AccountsServicesImpl.requireUser()
+    const parsed = dashboardValidator.validateKpis(query)
+    if (!parsed.success) throw new ValidationError(parsed.error)
+    const period = periodFactory(parsed.data)
+
+    // Sans le droit « stats équipe », chacun ne voit que ses propres ventes.
+    const scope: DashboardScope = RolesServicesImpl.hasPermission(
+      user.role?.permissions ?? [],
+      "dashboard:read-team-stats"
+    )
+      ? { kind: "team" }
+      : { kind: "own", sellerId: user.employeeId }
+
+    // Les clients de toute l'agence se lisent dans leur table, mais seulement sans période : « les clients
+    // d'une période » n'a de sens que par leurs contrats.
+    const agencyClients =
+      scope.kind === "team" && period.from === null && period.to === null
+
+    const since = weekStartFactory(now)
+    const [contracts, types, clients] = await Promise.all([
+      DashboardReadRepositoriesImpl.findContracts(scope, period),
+      DashboardReadRepositoriesImpl.findTransactionTypes(),
+      agencyClients ? DashboardReadRepositoriesImpl.countClients(since) : null,
+    ])
+
+    const kpis: DashboardKpis = {
+      summary: summaryFactory({
+        contracts,
+        clients: clients ?? contractClientsFactory(contracts, since),
+        since,
+        now,
+      }),
+      revenueByTransactionType: revenueByTransactionTypeFactory({
+        contracts,
+        types,
+        now,
+      }),
+    }
+    return kpis
+  },
+}
