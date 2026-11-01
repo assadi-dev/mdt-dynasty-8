@@ -6,7 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { popIn } from "./card-motion"
 
 // Un mini indicateur de la maquette : médaillon et libellé, puis la valeur, et à droite une précision
-// (« ce mois », une évolution, une date). `value` absente : squelette. `index` : rang d'entrée.
+// (« au total », une évolution, une date). `value` absente : squelette. `index` : rang d'entrée.
 export function KpiTile({
   index,
   icon: Icon,

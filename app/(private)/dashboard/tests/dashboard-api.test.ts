@@ -1,0 +1,119 @@
+// @vitest-environment node
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
+
+import { getHttpErrorReason } from "@/core/http/http-errors"
+
+import { fetchDashboardKpisApi } from "../services/dashboard.api"
+
+// Ces tests visent la voie réseau : le mock est coupé (le dernier test le réactive).
+const mock = vi.hoisted(() => ({ enabled: false, kpis: vi.fn() }))
+
+vi.mock("../mocks/dashboard.mock", () => ({
+  get USE_DASHBOARD_MOCK() {
+    return mock.enabled
+  },
+  DashboardMock: { kpis: mock.kpis },
+}))
+
+const fetchMock = vi.fn()
+
+const rawKpis = {
+  summary: {
+    revenue: {
+      total: 1000,
+      deltaRate: 0.1,
+      deltaAmount: 100,
+      since: "2026-11-02",
+    },
+    rentals: 2,
+    sales: 1,
+    clients: { total: 10, deltaRate: 0.05 },
+  },
+  revenueByTransactionType: {
+    types: [
+      {
+        transactionTypeId: "type-1",
+        name: "Location LS",
+        commercialMode: "rental",
+        amount: 400,
+      },
+    ],
+  },
+}
+
+const respond = (body: unknown, status = 200) => Response.json(body, { status })
+
+beforeEach(() => {
+  vi.stubGlobal("fetch", fetchMock)
+})
+
+afterEach(() => {
+  mock.enabled = false
+  fetchMock.mockReset()
+  mock.kpis.mockReset()
+  vi.unstubAllGlobals()
+})
+
+describe("fetchDashboardKpisApi", () => {
+  test("sans période : appelle la route sans paramètre", async () => {
+    fetchMock.mockResolvedValue(respond(rawKpis))
+
+    await fetchDashboardKpisApi()
+
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/v1/dashboard/kpis")
+  })
+
+  test("écrit la période en omettant les bornes vides", async () => {
+    fetchMock.mockResolvedValue(respond(rawKpis))
+
+    await fetchDashboardKpisApi({ from: "2026-11-01", to: "" })
+
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      "/api/v1/dashboard/kpis?from=2026-11-01"
+    )
+  })
+
+  test("transmet le signal d'annulation", async () => {
+    fetchMock.mockResolvedValue(respond(rawKpis))
+    const { signal } = new AbortController()
+
+    await fetchDashboardKpisApi({}, signal)
+
+    expect(fetchMock.mock.calls[0][1]).toMatchObject({ signal })
+  })
+
+  test("renvoie la réponse validée", async () => {
+    fetchMock.mockResolvedValue(respond(rawKpis))
+
+    await expect(fetchDashboardKpisApi()).resolves.toEqual(rawKpis)
+  })
+
+  test("une réponse qui n'a pas la forme attendue lève", async () => {
+    fetchMock.mockResolvedValue(respond({ summary: {} }))
+
+    await expect(fetchDashboardKpisApi()).rejects.toThrow()
+  })
+
+  test("un refus de l'API lève avec sa reason", async () => {
+    fetchMock.mockResolvedValue(
+      respond(
+        { message: "Authentification requise.", reason: "UNAUTHENTICATED" },
+        401
+      )
+    )
+
+    const error = await fetchDashboardKpisApi().catch((e: unknown) => e)
+
+    expect(getHttpErrorReason(error)).toBe("UNAUTHENTICATED")
+  })
+
+  test("avec le mock activé, rien ne part sur le réseau", async () => {
+    mock.enabled = true
+    mock.kpis.mockResolvedValue(rawKpis)
+
+    await fetchDashboardKpisApi({ from: "2026-11-01" })
+
+    expect(mock.kpis).toHaveBeenCalledWith({ from: "2026-11-01" })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})

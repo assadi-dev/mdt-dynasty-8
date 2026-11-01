@@ -73,7 +73,7 @@ function ModeRevenueBars({ revenue }: { revenue: ModeRevenue | undefined }) {
   )
 }
 
-// « Chiffre d'affaires en $ » du mois en cours, par type de transaction. Deux onglets séparent les
+// « Chiffre d'affaires en $ » par type de transaction. Deux onglets séparent les
 // locations des ventes : chacun montre les types de son mode et leur part dans le CA de ce mode.
 export function RevenueByTransactionTypeCard() {
   const { mode, setMode, byMode, isError, refetch } =

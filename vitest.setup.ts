@@ -8,6 +8,9 @@ import { afterEach } from "vitest"
 // `clients-api.test.ts` vise, lui, la voie réseau).
 process.env.NEXT_PUBLIC_USE_CLIENTS_MOCK = "true"
 
+// Même chose pour le tableau de bord (`dashboard-api.test.ts` vise la voie réseau).
+process.env.NEXT_PUBLIC_USE_DASHBOARD_MOCK = "true"
+
 // Les animations d'apparition (Motion) partent d'un état masqué (opacité 0) : sans ceci, un
 // élément fraîchement rendu n'est pas encore « visible » pour `toBeVisible()`. Motion saute
 // alors directement à l'état final.

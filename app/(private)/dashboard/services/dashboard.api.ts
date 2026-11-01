@@ -1,10 +1,28 @@
-import { DashboardMock } from "../mocks/dashboard.mock"
+import { readHttpError } from "@/core/http/http-errors"
+import {
+  DashboardKpisSchema,
+  type DashboardKpisDto,
+} from "@/features/dashboard/dto/schema"
+import { toQueryString } from "@/lib/query-string"
 
-// Pas encore de route `/api/v1/dashboard…` : les fonctions lisent le mock. Le jour où la feature
-// `dashboard/` existera, seul ce fichier passera au `fetch` (même forme de retour).
+import { DashboardMock, USE_DASHBOARD_MOCK } from "../mocks/dashboard.mock"
 
-export const fetchDashboardSummaryApi = async (_signal?: AbortSignal) =>
-  DashboardMock.summary()
+// Appelle l'API réelle. Avec `NEXT_PUBLIC_USE_DASHBOARD_MOCK=true` (et dans les tests), `USE_DASHBOARD_MOCK` la
+// remplace par des données fictives (`mocks/dashboard.mock.ts`) ; les deux voies renvoient la même forme.
+const KPIS_URL = "/api/v1/dashboard/kpis"
 
-export const fetchRevenueByTransactionTypeApi = async (_signal?: AbortSignal) =>
-  DashboardMock.revenueByTransactionType()
+// Sans `query`, tous les contrats comptent. `from` et `to` (AAAA-MM-JJ) bornent les contrats par leur date de
+// début. `signal` annule la requête quand TanStack Query n'en a plus besoin.
+export const fetchDashboardKpisApi = async (
+  query: DashboardKpisDto = {},
+  signal?: AbortSignal
+) => {
+  if (USE_DASHBOARD_MOCK) return DashboardMock.kpis(query)
+  const queryString = toQueryString(query)
+  const response = await fetch(
+    queryString ? `${KPIS_URL}?${queryString}` : KPIS_URL,
+    { signal }
+  )
+  if (!response.ok) throw await readHttpError(response)
+  return DashboardKpisSchema.parse(await response.json())
+}

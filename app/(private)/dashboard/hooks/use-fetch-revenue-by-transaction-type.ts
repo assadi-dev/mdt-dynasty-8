@@ -1,13 +1,13 @@
 "use client"
 
-import { useQuery } from "@tanstack/react-query"
+import type { DashboardKpis } from "@/features/dashboard/dto/schema"
 
-import { fetchRevenueByTransactionTypeApi } from "../services/dashboard.api"
-import { DASHBOARD_STATS } from "../services/dashboard.queries"
+import { useFetchDashboardKpis } from "./use-fetch-dashboard-kpis"
 
+const selectRevenueByTransactionType = (kpis: DashboardKpis) =>
+  kpis.revenueByTransactionType
+
+// Le chiffre d'affaires de chaque type de transaction.
 export function useFetchRevenueByTransactionType() {
-  return useQuery({
-    queryKey: DASHBOARD_STATS.revenueByTransactionType,
-    queryFn: ({ signal }) => fetchRevenueByTransactionTypeApi(signal),
-  })
+  return useFetchDashboardKpis(selectRevenueByTransactionType)
 }

@@ -25,7 +25,7 @@ const NUMBER_FORMAT = new Intl.NumberFormat("fr-FR")
 
 const SUB = "shrink-0 text-[11.5px] text-lux-muted"
 
-// Les quatre mini indicateurs, deux par deux : locations et ventes du mois, total des clients et son
+// Les quatre mini indicateurs, deux par deux : locations et ventes, total des clients et son
 // évolution, puis la semaine en cours et l'heure (horloge du lecteur, sans donnée serveur).
 export function KpiGrid({
   summary,
@@ -44,14 +44,14 @@ export function KpiGrid({
         icon={KeyIcon}
         label={DASHBOARD.kpis.rentals}
         value={summary && NUMBER_FORMAT.format(summary.rentals)}
-        aside={<span className={SUB}>{DASHBOARD.kpis.thisMonth}</span>}
+        aside={<span className={SUB}>{DASHBOARD.kpis.total}</span>}
       />
       <KpiTile
         index={2}
         icon={BuildingIcon}
         label={DASHBOARD.kpis.sales}
         value={summary && NUMBER_FORMAT.format(summary.sales)}
-        aside={<span className={SUB}>{DASHBOARD.kpis.thisMonth}</span>}
+        aside={<span className={SUB}>{DASHBOARD.kpis.total}</span>}
       />
       <KpiTile
         index={3}

@@ -9,7 +9,7 @@ import type { TransactionTypeRevenue } from "../types/dashboard"
 import { useFetchRevenueByTransactionType } from "./use-fetch-revenue-by-transaction-type"
 
 // Les types d'un mode, chacun avec sa part dans le CA de ce mode, et celui qui rapporte le plus (aucun
-// quand le mode n'a rien rapporté ce mois-ci).
+// quand le mode n'a encore rien rapporté).
 function modeRevenueFactory(
   types: TransactionTypeRevenue[],
   mode: TransactionCommercialMode
@@ -24,7 +24,7 @@ function modeRevenueFactory(
 
 export type ModeRevenue = ReturnType<typeof modeRevenueFactory>
 
-// Le chiffre d'affaires du mois en cours, par type de transaction, séparé en locations et en ventes. Changer
+// Le chiffre d'affaires par type de transaction, séparé en locations et en ventes. Changer
 // d'onglet ne relance pas de requête : les deux modes arrivent ensemble.
 export function useRevenueByTransactionType() {
   const [mode, setMode] = useState<TransactionCommercialMode>("rental")

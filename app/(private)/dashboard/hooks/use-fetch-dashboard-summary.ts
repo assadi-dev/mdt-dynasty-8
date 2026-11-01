@@ -1,13 +1,12 @@
 "use client"
 
-import { useQuery } from "@tanstack/react-query"
+import type { DashboardKpis } from "@/features/dashboard/dto/schema"
 
-import { fetchDashboardSummaryApi } from "../services/dashboard.api"
-import { DASHBOARD_STATS } from "../services/dashboard.queries"
+import { useFetchDashboardKpis } from "./use-fetch-dashboard-kpis"
 
+const selectSummary = (kpis: DashboardKpis) => kpis.summary
+
+// Le revenu total, les locations, les ventes et les clients.
 export function useFetchDashboardSummary() {
-  return useQuery({
-    queryKey: DASHBOARD_STATS.summary,
-    queryFn: ({ signal }) => fetchDashboardSummaryApi(signal),
-  })
+  return useFetchDashboardKpis(selectSummary)
 }

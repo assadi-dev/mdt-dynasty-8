@@ -6,19 +6,9 @@ import {
   waitFor,
   within,
 } from "@testing-library/react"
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
+import { expect, test } from "vitest"
 
 import { DashboardPageClient } from "../components/dashboard-page-client"
-
-// Le mock rend les chiffres du mois en cours : on fige la date (octobre 2026) pour ne pas dépendre du jour
-// où le test tourne. Seule `Date` est simulée, les minuteries restent réelles (`waitFor`, latence du mock).
-beforeEach(() => {
-  vi.useFakeTimers({ toFake: ["Date"] })
-  vi.setSystemTime(new Date(2026, 9, 15, 10, 0))
-})
-afterEach(() => {
-  vi.useRealTimers()
-})
 
 function renderPage() {
   const queryClient = new QueryClient({
@@ -50,7 +40,7 @@ test("la rangée du haut affiche le revenu total et son évolution", async () =>
 test("les mini indicateurs : locations, ventes, clients et semaine en cours", async () => {
   renderPage()
 
-  const kpis = screen.getByRole("list", { name: "Indicateurs du mois" })
+  const kpis = screen.getByRole("list", { name: "Indicateurs" })
   await within(kpis).findByText("12")
   const text = plain(kpis.textContent)
   expect(text).toContain("Locations")
