@@ -10,10 +10,14 @@ export const DASHBOARD = {
     thisMonth: "ce mois",
     since: "depuis le",
   },
-  revenueByZone: {
+  revenueByTransactionType: {
     title: "Chiffre d'affaires en $",
-    month: "Mois affiché",
-    note: "Part de chaque zone dans le CA du mois",
+    modes: {
+      label: "Mode de commercialisation",
+      rental: "Locations",
+      sale: "Ventes",
+    },
+    note: "Part de chaque type de transaction dans le CA du mois",
     empty: "Aucun chiffre d'affaires ce mois-ci.",
   },
 } as const

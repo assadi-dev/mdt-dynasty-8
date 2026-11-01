@@ -15,7 +15,7 @@ passe dessous ; une colonne sur mobile.
 |---|---|---|
 | Revenu Total (vedette) | `VZBN6` | fond or plein `lux-gold`, médaillon ink + `dollar-sign`, montant 32 px, pastille d'évolution (`trending-up`) et « +16 191$ depuis le 14/09/2026 » |
 | Mini KPIs | `gKtAZ` | 2 × 2 tuiles `surface-1` : Locations (`key`, « ce mois »), Ventes (`building`, « ce mois »), Total Clients (`users`, évolution en or), Semaine N (`calendar-days`, heure, « Sam 19 sept 2026 ») |
-| Chiffre d'affaires en $ | `O9gKu` | titre + choix du mois, une barre par zone (Location LS, Location Blaine County), note « Part de chaque zone dans le CA du mois » |
+| Chiffre d'affaires en $ | `O9gKu` | titre + onglets Locations / Ventes (à la place du choix du mois de la maquette), une barre par type de transaction (la maquette en montre deux : Location LS, Location Blaine County), note en bas |
 
 Choix faits en codant :
 
@@ -23,10 +23,14 @@ Choix faits en codant :
   (« +1,44 % » au lieu de « +1.44% »).
 - La tuile « Semaine » est l'horloge du lecteur (numéro de semaine ISO, heure à la minute), pas une donnée
   serveur ; vide pendant l'hydratation.
-- Barres du CA : largeur = part réelle de la zone (la maquette étire la plus grande à 100 %). La zone en
-  tête est en or, les autres en crème /30.
-- Mois du CA : état local de la carte (janvier → mois en cours), pas dans l'URL. La maquette mobile prévoit
-  un sélecteur de mois global : à revoir quand les autres cartes à mois arriveront.
+- Carte du CA : **le mois en cours seulement**, sans choix du mois (retiré le 01/11/2026). Deux **onglets
+  Locations / Ventes** (`commercialMode` `rental` / `sale`, Locations par défaut, état local de la carte) filtrent
+  les types ; les deux modes arrivent dans la même requête, changer d'onglet n'en relance pas.
+- Barres du CA : **une par type de transaction du mode choisi**, en bouclant sur tous ses types (ceux qui n'ont rien
+  rapporté compris, à 0 %), dans leur ordre d'affichage. Largeur = part du type **dans le CA de ce mode** (la
+  maquette étire la plus grande à 100 %). Le type en tête est en or, les autres en crème /30. Un mode sans CA ce
+  mois-ci affiche « Aucun chiffre d'affaires ce mois-ci. ». Note « Part de chaque type de transaction dans le CA du
+  mois ».
 
 ## Rangées suivantes — à faire
 

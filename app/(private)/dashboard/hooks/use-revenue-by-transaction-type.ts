@@ -2,47 +2,50 @@
 
 import { useMemo, useState } from "react"
 
-import { formatMonth, toShares } from "../services/dashboard.utils"
-import { useFetchRevenueByZone } from "./use-fetch-revenue-by-zone"
+import type { TransactionCommercialMode } from "@/features/transaction-types/dto/schema"
 
-const currentMonth = () => new Date().getMonth() + 1
+import { toShares } from "../services/dashboard.utils"
+import type { TransactionTypeRevenue } from "../types/dashboard"
+import { useFetchRevenueByTransactionType } from "./use-fetch-revenue-by-transaction-type"
 
-// Le chiffre d'affaires par zone du mois choisi (le mois en cours au départ). Les mois proposés vont de
-// janvier au mois en cours : les suivants n'ont encore rien rapporté.
-export function useRevenueByZone() {
-  const [month, setMonth] = useState(currentMonth)
-  const query = useFetchRevenueByZone(month)
+// Les types d'un mode, chacun avec sa part dans le CA de ce mode, et celui qui rapporte le plus (aucun
+// quand le mode n'a rien rapporté ce mois-ci).
+function modeRevenueFactory(
+  types: TransactionTypeRevenue[],
+  mode: TransactionCommercialMode
+) {
+  const items = toShares(types.filter((type) => type.commercialMode === mode))
+  const leaderId = items.reduce<(typeof items)[number] | undefined>(
+    (best, item) => (item.amount > (best?.amount ?? 0) ? item : best),
+    undefined
+  )?.transactionTypeId
+  return { items, leaderId, isEmpty: leaderId === undefined }
+}
 
-  const monthOptions = useMemo(
+export type ModeRevenue = ReturnType<typeof modeRevenueFactory>
+
+// Le chiffre d'affaires du mois en cours, par type de transaction, séparé en locations et en ventes. Changer
+// d'onglet ne relance pas de requête : les deux modes arrivent ensemble.
+export function useRevenueByTransactionType() {
+  const [mode, setMode] = useState<TransactionCommercialMode>("rental")
+  const query = useFetchRevenueByTransactionType()
+
+  const byMode = useMemo(
     () =>
-      Array.from({ length: currentMonth() }, (_, index) => ({
-        value: index + 1,
-        label: formatMonth(index + 1),
-      })),
-    []
-  )
-
-  const zones = useMemo(
-    () => (query.data ? toShares(query.data.zones) : undefined),
+      query.data
+        ? {
+            rental: modeRevenueFactory(query.data.types, "rental"),
+            sale: modeRevenueFactory(query.data.types, "sale"),
+          }
+        : undefined,
     [query.data]
   )
-  // La zone qui rapporte le plus (aucune quand le mois n'a rien rapporté).
-  const leaderKey = zones?.reduce<(typeof zones)[number] | undefined>(
-    (best, zone) => (zone.amount > (best?.amount ?? 0) ? zone : best),
-    undefined
-  )?.key
 
   return {
-    month,
-    setMonth,
-    monthOptions,
-    zones,
-    leaderKey,
-    isEmpty: zones !== undefined && leaderKey === undefined,
-    isPending: query.isPending,
+    mode,
+    setMode,
+    byMode,
     isError: query.isError,
-    // Un autre mois se charge : les barres affichées sont celles du précédent.
-    isPlaceholder: query.isPlaceholderData,
     refetch: query.refetch,
   }
 }

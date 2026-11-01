@@ -27,10 +27,6 @@ const DAY_PARTS_FORMAT = new Intl.DateTimeFormat("fr-FR", {
   month: "short",
   year: "numeric",
 })
-const MONTH_FORMAT = new Intl.DateTimeFormat("fr-FR", {
-  month: "long",
-  timeZone: "UTC",
-})
 
 const capitalize = (text: string) =>
   text.charAt(0).toUpperCase() + text.slice(1)
@@ -65,10 +61,6 @@ export const formatDayLabel = (date: Date) =>
       .join(" ")
   )
 
-// « Septembre ».
-export const formatMonth = (month: number) =>
-  capitalize(MONTH_FORMAT.format(new Date(Date.UTC(2000, month - 1, 1))))
-
 // Numéro de semaine ISO 8601 (la semaine commence le lundi ; la semaine 1 contient le premier jeudi).
 export function toIsoWeek(date: Date) {
   const day = new Date(
@@ -80,11 +72,11 @@ export function toIsoWeek(date: Date) {
   return Math.ceil(((day.getTime() - yearStart) / 86_400_000 + 1) / 7)
 }
 
-// La part de chaque zone dans le total (0 à 1) ; toutes à 0 quand le mois n'a rien rapporté.
-export function toShares<T extends { amount: number }>(zones: T[]) {
-  const total = zones.reduce((sum, zone) => sum + zone.amount, 0)
-  return zones.map((zone) => ({
-    ...zone,
-    share: total === 0 ? 0 : zone.amount / total,
+// La part de chaque élément dans le total (0 à 1) ; toutes à 0 quand le mois n'a rien rapporté.
+export function toShares<T extends { amount: number }>(items: T[]) {
+  const total = items.reduce((sum, item) => sum + item.amount, 0)
+  return items.map((item) => ({
+    ...item,
+    share: total === 0 ? 0 : item.amount / total,
   }))
 }

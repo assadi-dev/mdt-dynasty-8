@@ -1,3 +1,5 @@
+import type { TransactionCommercialMode } from "@/features/transaction-types/dto/schema"
+
 // Montants en dollars, entiers. Les pourcentages sont des fractions (0.0144 = 1,44 %).
 export type DashboardSummary = {
   revenue: {
@@ -16,14 +18,17 @@ export type DashboardSummary = {
   }
 }
 
-export type RevenueZone = {
-  key: string
-  label: string
+// Le chiffre d'affaires d'un type de transaction (« Location LS », « Ventes Blaine County »…) sur le mois.
+export type TransactionTypeRevenue = {
+  transactionTypeId: string
+  name: string
+  commercialMode: TransactionCommercialMode
   amount: number
 }
 
-export type RevenueByZone = {
-  // 1 à 12.
+export type RevenueByTransactionType = {
+  // Le mois en cours, 1 à 12.
   month: number
-  zones: RevenueZone[]
+  // Tous les types, dans leur ordre d'affichage, y compris ceux qui n'ont rien rapporté.
+  types: TransactionTypeRevenue[]
 }

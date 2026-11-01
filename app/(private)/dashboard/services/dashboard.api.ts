@@ -6,7 +6,5 @@ import { DashboardMock } from "../mocks/dashboard.mock"
 export const fetchDashboardSummaryApi = async (_signal?: AbortSignal) =>
   DashboardMock.summary()
 
-export const fetchRevenueByZoneApi = async (
-  month: number,
-  _signal?: AbortSignal
-) => DashboardMock.revenueByZone(month)
+export const fetchRevenueByTransactionTypeApi = async (_signal?: AbortSignal) =>
+  DashboardMock.revenueByTransactionType()
