@@ -42,9 +42,15 @@ Décidé et codé le 01/11/2026 · `features/dashboard/`, `GET /api/v1/dashboard
   croissance depuis le lundi. Dans tous les autres cas (un employé, ou une période), ce sont **les clients distincts des
   contrats retenus** ; un client sans contrat n'y figure pas, et la croissance compare à ceux dont un contrat avait déjà
   commencé avant le lundi.
-- **Page** : elle n'envoie **aucune période** (décidé le 01/11/2026) : tout s'affiche, depuis le début. Les libellés
-  « ce mois » disparaissent (« Indicateurs », « au total »), le champ `month` de la réponse aussi. Un sélecteur de
-  période (la pastille de la maquette mobile) n'aura qu'à passer `from` et `to` à `useFetchDashboardKpis`.
+- **Page** : par défaut elle envoie les **7 derniers jours** (`from` et `to`) ; « Toute la période » (`?period=all`) n'envoie **ni
+  `from` ni `to`** : tout s'affiche, depuis le début, et c'est aussi ce que fait l'API sans paramètre. Les libellés « ce mois »
+  ont disparu (« Indicateurs », « au total »), le champ `month` de la réponse aussi. **Le sélecteur de période** (01/11/2026)
+  écrit `from` et `to` dans l'URL de la page (rien pour les 7 derniers jours, `period=all` pour tout) (`/dashboard?from=2026-10-01&to=2026-10-31`) et les passe à cette route : **toutes
+  les cartes lisent cette seule route** (une requête partagée, `DashboardPeriodProvider` donne la période à
+  `useFetchDashboardKpis`), donc le résumé, le CA par type, l'activité par jour, le top 10 et les 10 dernières opérations suivent
+  la même période ; aucune autre route n'est concernée. Avec une période, les deux compteurs de la rangée 1 disent « sur la
+  période » à la place de « au total ». Vérifié sur la base de dev : une plage, une borne seule ou une plage sans contrat
+  changent bien les cinq groupes d'indicateurs.
 - **Mock** : `NEXT_PUBLIC_USE_DASHBOARD_MOCK=true` (et les tests) remplace l'appel réseau par `mocks/dashboard.mock.ts`.
 
 ## Limites connues

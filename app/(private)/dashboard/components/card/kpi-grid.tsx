@@ -10,6 +10,7 @@ import {
 import { DASHBOARD } from "@/constants/dashboard"
 import { cn } from "@/lib/utils"
 
+import { useDashboardPeriod } from "../../hooks/dashboard-period-context"
 import { useCurrentMinute } from "../../hooks/use-current-minute"
 import {
   formatDayLabel,
@@ -19,6 +20,7 @@ import {
 } from "../../services/dashboard.utils"
 import type { DashboardSummary } from "../../types/dashboard"
 import { KpiTile } from "./kpi-tile"
+import { hasPeriod } from "../../services/dashboard.period"
 import { TrendIcon } from "./trend-icon"
 
 const NUMBER_FORMAT = new Intl.NumberFormat("fr-FR")
@@ -33,6 +35,10 @@ export function KpiGrid({
   summary: DashboardSummary | undefined
 }) {
   const now = useCurrentMinute()
+  // Avec une période, les compteurs ne sont plus « au total ».
+  const scope = hasPeriod(useDashboardPeriod())
+    ? DASHBOARD.kpis.inPeriod
+    : DASHBOARD.kpis.total
 
   return (
     <ul
@@ -44,14 +50,14 @@ export function KpiGrid({
         icon={KeyIcon}
         label={DASHBOARD.kpis.rentals}
         value={summary && NUMBER_FORMAT.format(summary.rentals)}
-        aside={<span className={SUB}>{DASHBOARD.kpis.total}</span>}
+        aside={<span className={SUB}>{scope}</span>}
       />
       <KpiTile
         index={2}
         icon={BuildingIcon}
         label={DASHBOARD.kpis.sales}
         value={summary && NUMBER_FORMAT.format(summary.sales)}
-        aside={<span className={SUB}>{DASHBOARD.kpis.total}</span>}
+        aside={<span className={SUB}>{scope}</span>}
       />
       <KpiTile
         index={3}

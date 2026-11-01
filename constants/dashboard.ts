@@ -8,7 +8,31 @@ export const DASHBOARD = {
     clients: "Total Clients",
     week: "Semaine",
     total: "au total",
+    // Quand une période est choisie, les compteurs ne sont plus « au total ».
+    inPeriod: "sur la période",
     since: "depuis le",
+  },
+  // Le sélecteur de période de la page.
+  period: {
+    label: "Période",
+    all: "Toute la période",
+    since: "Depuis le",
+    until: "Jusqu'au",
+    presets: {
+      label: "Périodes prédéfinies",
+      today: "Aujourd'hui",
+      last7: "7 derniers jours",
+      last30: "30 derniers jours",
+      thisWeek: "Cette semaine",
+      thisMonth: "Ce mois-ci",
+      lastMonth: "Le mois dernier",
+      thisYear: "Cette année",
+    },
+    calendar: "Choisir les jours",
+    // Ce que filtre la période : la date de début du contrat, pas les loyers payés dans la période.
+    hint: "Contrats commencés pendant la période",
+    pick: "Choisissez le premier et le dernier jour",
+    apply: "Appliquer",
   },
   revenueByTransactionType: {
     title: "Chiffre d'affaires en $",

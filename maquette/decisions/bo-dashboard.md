@@ -67,11 +67,40 @@ Choix faits en codant :
 - **Droits** : sans `dashboard:read-team-stats`, le classement et les dernières opérations ne portent que sur les ventes de
   l'employé (`kpis-du-dashboard.md`).
 
+## Sélecteur de période — fait (01/11/2026)
+
+Pas de trame dans la maquette de bureau (la maquette mobile `GqPje` n'a que la pastille « Septembre », un choix de mois) : le
+contrôle reprend le gabarit du bouton « Filtres » des listes. Code : `components/period/dashboard-period-picker.tsx`.
+
+- **Par défaut : « 7 derniers jours »** (décidé le 01/11/2026) : sans rien dans l'URL, la page affiche les sept derniers jours,
+  aujourd'hui compris. « Toute la période » est un choix explicite (`?period=all`) ; l'**API** garde sa règle : sans `from` ni
+  `to`, elle renvoie tout. Choisir « 7 derniers jours » n'écrit rien dans l'URL (la valeur par défaut, qui suit le jour qui passe).
+- **Bouton**, en haut à droite de la page, qui dit la période : « Toute la période » (`period=all`), le nom d'une période
+  prédéfinie (« Ce mois-ci ») ou les deux dates (« 14/09/2026 – 30/09/2026 », « Depuis le … », « Jusqu'au … »). Quand une
+  période s'applique, fond et texte or léger, comme « Filtres » avec des filtres actifs.
+- **Panneau** (popover, thème lux) : à gauche les **périodes prédéfinies** (Toute la période, Aujourd'hui, 7 derniers jours, 30
+  derniers jours, Cette semaine, Ce mois-ci, Le mois dernier, Cette année), qui **s'appliquent d'un clic** et ferment le panneau ;
+  à droite un **calendrier de plage** (deux mois côte à côte dès 48 rem, un seul en dessous ; jours futurs désactivés, car un
+  contrat ne commence pas dans le futur), un récapitulatif de la plage choisie, la mention « Contrats commencés pendant la
+  période » et « Appliquer » (désactivé tant qu'aucun jour n'est choisi ; un seul jour cliqué vaut ce jour-là).
+- **Période prédéfinie** : la semaine commence le lundi ; la fin d'une période en cours est « aujourd'hui » ; « Le mois dernier »
+  va du 1er au dernier jour du mois précédent. L'URL garde les jours (`from`, `to`), jamais le nom de la période : le libellé la
+  reconnaît tant qu'elle correspond à aujourd'hui, sinon le bouton écrit les deux dates. Le 1er du mois, « Ce mois-ci » et
+  « Aujourd'hui » se confondent : le premier de la liste l'emporte.
+- **État dans l'URL** (nuqs) : `/dashboard?from=2026-10-01&to=2026-10-31`, au format de l'API, ou `?period=all` ; sans paramètre, les
+  7 derniers jours ; une URL modifiée à la main (jour inexistant, début après la fin) est ignorée et retombe sur ce défaut. Avec
+  `period=all`, la page n'envoie ni `from` ni `to` : tous les contrats comptent. Le bouton nomme la période par défaut dès le rendu
+  serveur (sans horloge) ; les autres périodes prédéfinies se reconnaissent une fois le navigateur chargé.
+- **Toutes les cartes** suivent la période (voir `decisions/kpis-du-dashboard.md`) ; la carte « Annonces » (vidéo) et la tuile
+  « Semaine » (horloge du lecteur) n'en dépendent pas.
+- La plage du calendrier prend l'or léger de la page (la couleur `muted` du thème lux est celle de la fenêtre : la plage y
+  serait invisible).
+
 ## À faire (01/11/2026)
 
 1. ~~**Rangées 2 et 3**~~ : faites (voir plus haut).
-2. **Sélecteur de période** sur la page : l'API accepte déjà `from` et `to` (`kpis-du-dashboard.md`), il reste le contrôle
-   (la pastille de période de la maquette mobile) et le passage de la période à `useFetchDashboardKpis`.
+2. ~~**Sélecteur de période**~~ : fait (voir plus haut). Reste, pour la version mobile, la pastille de période globale de la
+   maquette `GqPje` (le même contrôle, plus compact).
 3. **Cron** qui fait avancer `elapsedDays` et `accumulatedTotal` (`statistiques-revenus.md`, « Points ouverts ») : le dashboard
    ne lit pas ces colonnes, donc rien n'en dépend ; le mécanisme (route + secret, tâche Node, `pg_cron`) est à choisir.
 4. **Version mobile** (`GqPje`, 390 px) : barre d'onglets à la place de la sidebar, pastille de période globale, bandeau
