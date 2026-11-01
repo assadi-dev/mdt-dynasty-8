@@ -23,8 +23,8 @@ import {
 // total dès sa création, puis un total de plus à chaque jour entier écoulé, jusqu'à la fin du contrat :
 // ce cumul ne se déduit pas de `transactions`, qui ne date ni le changement de statut ni la fin
 // d'une location. Les colonnes copiées figent la ligne pour les stats (pas de jointure) ; le total d'une
-// transaction étant déjà figé, elles ne divergent pas. La ligne ne se supprime pas en douce : la
-// suppression de la transaction y met fin (`endedAt`).
+// transaction étant déjà figé, elles ne divergent pas. Une transaction supprimée est traitée comme si elle
+// n'avait jamais existé : sa ligne est **supprimée pour de bon** avec elle (pas de `deletedAt` ici).
 export const transactionStats = pgTable(
   "transaction_stats",
   {
@@ -53,7 +53,7 @@ export const transactionStats = pgTable(
     // Le `createdAt` de la transaction : le premier jour dû.
     startedAt: timestamp("started_at").notNull(),
     // Vide tant que le contrat court. Posée par le service `transactions` : tout statut autre qu'« En
-    // cours » ou la suppression y met fin ; un retour à « En cours » la remet à vide.
+    // cours » y met fin ; un retour à « En cours » la remet à vide.
     endedAt: timestamp("ended_at"),
     // Jours entiers écoulés de `startedAt` à `endedAt`, ou à maintenant si le contrat court (avancé par
     // le cron).

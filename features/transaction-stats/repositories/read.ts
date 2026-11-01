@@ -1,4 +1,4 @@
-import { eq, isNull } from "drizzle-orm"
+import { and, eq, isNull } from "drizzle-orm"
 
 import { db } from "@/db"
 import { transactions, transactionStats } from "@/db/schemas"
@@ -8,7 +8,7 @@ import type { ITransactionStatsReadRepository } from "../entities/repository"
 export const TransactionStatsReadRepositoriesImpl: ITransactionStatsReadRepository =
   {
     async findWithoutStats() {
-      // Pas de filtre sur `deletedAt` : une transaction supprimée en douce garde son suivi.
+      // Une transaction supprimée en douce n'a pas de suivi : elle est traitée comme si elle n'avait jamais existé.
       const rows = await db
         .select({ transaction: transactions })
         .from(transactions)
@@ -16,7 +16,12 @@ export const TransactionStatsReadRepositoriesImpl: ITransactionStatsReadReposito
           transactionStats,
           eq(transactionStats.transactionId, transactions.id)
         )
-        .where(isNull(transactionStats.transactionId))
+        .where(
+          and(
+            isNull(transactionStats.transactionId),
+            isNull(transactions.deletedAt)
+          )
+        )
         .orderBy(transactions.createdAt, transactions.id)
       return rows.map((row) => row.transaction)
     },

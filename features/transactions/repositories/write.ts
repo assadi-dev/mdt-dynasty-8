@@ -51,17 +51,23 @@ async function trackAll(
     })
 }
 
-// Suppression douce des transactions qui correspondent à `condition`, celles déjà supprimées exclues, et fin
-// de leur contrat dans le suivi. Renvoie les ids supprimés.
-async function softDelete(condition: SQL, track: TrackingRow) {
+// Suppression douce des transactions qui correspondent à `condition`, celles déjà supprimées exclues, et retrait
+// de leur ligne de suivi : une transaction supprimée est traitée comme si elle n'avait jamais existé dans les
+// statistiques. Renvoie les ids supprimés.
+async function softDelete(condition: SQL) {
   return db.transaction(async (tx) => {
     const rows = await tx
       .update(transactions)
       .set({ deletedAt: new Date() })
       .where(and(condition, notDeleted))
-      .returning()
-    await trackAll(tx, rows, track)
-    return rows.map((row) => row.id)
+      .returning({ id: transactions.id })
+    const ids = rows.map((row) => row.id)
+    if (ids.length > 0) {
+      await tx
+        .delete(transactionStats)
+        .where(inArray(transactionStats.transactionId, ids))
+    }
+    return ids
   })
 }
 
@@ -87,11 +93,11 @@ export const TransactionsWriteRepositoriesImpl: ITransactionsWriteRepository = {
     })
   },
 
-  async delete(id, track) {
-    return (await softDelete(eq(transactions.id, id), track)).length > 0
+  async delete(id) {
+    return (await softDelete(eq(transactions.id, id))).length > 0
   },
 
-  async deleteMany(ids, track) {
-    return softDelete(inArray(transactions.id, ids), track)
+  async deleteMany(ids) {
+    return softDelete(inArray(transactions.id, ids))
   },
 }

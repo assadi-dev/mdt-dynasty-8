@@ -756,10 +756,10 @@ describe("update", () => {
 })
 
 describe("delete", () => {
-  test("suppression douce", async () => {
+  test("suppression douce, sans règle de suivi : le repository retire la ligne", async () => {
     write.delete.mockResolvedValue(true)
     await TransactionsServicesImpl.delete("sale-id")
-    expect(write.delete).toHaveBeenCalledWith("sale-id", expect.any(Function))
+    expect(write.delete).toHaveBeenCalledWith("sale-id")
   })
 
   test("NotFound si la transaction n'existe pas (ou plus)", async () => {
@@ -779,10 +779,7 @@ describe("deleteMany", () => {
       success: ["a", "c"],
       fail: [{ id: "b", reason: "Location ou vente introuvable." }],
     })
-    expect(write.deleteMany).toHaveBeenCalledWith(
-      ["a", "b", "c"],
-      expect.any(Function)
-    )
+    expect(write.deleteMany).toHaveBeenCalledWith(["a", "b", "c"])
   })
 
   test("ne lève pas quand tout échoue : le détail est dans fail", async () => {
@@ -804,8 +801,9 @@ describe("suivi des statistiques", () => {
   const written = { ...savedRow, id: "written-id" }
   const previous = { transactionId: "written-id" } as never
 
-  // La règle (fin du contrat, jours, cumul) est testée dans `transaction-stats/` : ici, seulement que chaque
-  // écriture la reçoit, avec la ligne écrite, la ligne d'avant et un seul instant.
+  // La règle (fin du contrat, jours, cumul) est testée dans `transaction-stats/` : ici, seulement que la
+  // création et le changement de statut la reçoivent, avec la ligne écrite, la ligne d'avant et un seul instant.
+  // La suppression n'en reçoit pas : elle retire la ligne de suivi.
   test.each([
     [
       "create",
@@ -821,22 +819,6 @@ describe("suivi des statistiques", () => {
         write.update.mockResolvedValue(savedRow)
         await TransactionsServicesImpl.update("sale-id", { status: "search" })
         return write.update.mock.calls[0][2]!
-      },
-    ],
-    [
-      "delete",
-      async () => {
-        write.delete.mockResolvedValue(true)
-        await TransactionsServicesImpl.delete("sale-id")
-        return write.delete.mock.calls[0][1]
-      },
-    ],
-    [
-      "deleteMany",
-      async () => {
-        write.deleteMany.mockResolvedValue(["a"])
-        await TransactionsServicesImpl.deleteMany({ ids: ["a"] })
-        return write.deleteMany.mock.calls[0][1]
       },
     ],
   ])("%s : le repository reçoit la règle du suivi", async (_name, call) => {

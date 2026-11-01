@@ -22,33 +22,25 @@ function notBeforeStart(endedAt: Date, transaction: TransactionsSqlInfer) {
 }
 
 // La fin du contrat d'une transaction **déjà enregistrée** (cf. `decisions/statistiques-revenus.md`).
-// Seule la suppression est datée sur `transactions` ; le passage à un autre statut que « En cours » ne
-// l'est pas. On prend donc ce qu'on connaît de mieux : la suppression, sinon la dernière modification
-// d'une transaction qui n'est plus « En cours ». Une approximation, pour le passé seulement : les
-// changements à venir poseront la vraie date (`trackedEndedAtFactory`).
+// Le passage à un autre statut que « En cours » n'est pas daté sur `transactions`. On prend donc ce qu'on
+// connaît de mieux : la dernière modification d'une transaction qui n'est plus « En cours ». Une
+// approximation, pour le passé seulement : les changements à venir poseront la vraie date
+// (`trackedEndedAtFactory`).
 function endedAtFactory(transaction: TransactionsSqlInfer): Date | null {
-  const endedAt =
-    transaction.deletedAt ??
-    (transaction.status === "ongoing" ? null : transaction.updatedAt)
-  return endedAt && notBeforeStart(endedAt, transaction)
+  if (transaction.status === "ongoing") return null
+  return notBeforeStart(transaction.updatedAt, transaction)
 }
 
 // La fin du contrat au moment où `transaction` vient d'être écrite, `previous` étant sa ligne de suivi d'avant
 // (vide si elle n'en avait pas) :
-//  - supprimée : la suppression y met fin, sauf si le contrat était déjà terminé ;
 //  - « En cours » : le contrat court (un retour à « En cours » efface la fin) ;
 //  - tout autre statut : le contrat prend fin maintenant, sauf s'il était déjà terminé (il garde sa date).
+// Une transaction supprimée n'a pas de ligne : elle ne passe jamais ici.
 function trackedEndedAtFactory(
   transaction: TransactionsSqlInfer,
   previous: TransactionStatsSqlInfer | null,
   now: Date
 ): Date | null {
-  if (transaction.deletedAt) {
-    return notBeforeStart(
-      previous?.endedAt ?? transaction.deletedAt,
-      transaction
-    )
-  }
   if (transaction.status === "ongoing") return null
   return notBeforeStart(previous?.endedAt ?? now, transaction)
 }
@@ -85,6 +77,12 @@ function statsRowFactory(
   }
 }
 
+// Une transaction supprimée est traitée comme si elle n'avait jamais existé : le service `transactions` retire sa
+// ligne en même temps. Celles supprimées avant cette règle ont encore la leur : on la retire ici.
+async function purgeDeleted() {
+  return TransactionStatsWriteRepositoriesImpl.removeOfDeletedTransactions()
+}
+
 async function populate(now = new Date()) {
   const missing = await TransactionStatsReadRepositoriesImpl.findWithoutStats()
   let created = 0
@@ -102,6 +100,8 @@ async function populate(now = new Date()) {
 export const TransactionStatsServicesImpl: TransactionStatsServices = {
   populate,
 
+  purgeDeleted,
+
   trackingRow(transaction, previous, now = new Date()) {
     return statsRowFactory(
       transaction,
@@ -118,8 +118,9 @@ export const TransactionStatsServicesImpl: TransactionStatsServices = {
     schedule(async () => {
       try {
         const created = await populate()
+        const removed = await purgeDeleted()
         console.info(
-          `[transaction-stats] Peuplement terminé : ${created} ligne(s) créée(s).`
+          `[transaction-stats] Peuplement terminé : ${created} ligne(s) créée(s), ${removed} retirée(s) (transactions supprimées).`
         )
       } catch (error) {
         console.error("[transaction-stats] Peuplement échoué :", error)

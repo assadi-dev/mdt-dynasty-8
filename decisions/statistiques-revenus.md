@@ -9,7 +9,6 @@ service `transactions` en place** (01/11/2026) ; le cron n'est pas fait · **end
 
 Une location rapporte son loyer tant qu'elle court, alors que `transactions` ne garde que sa date de création :
 le passage d'« En cours » à un autre statut n'est pas daté, et `updatedAt` bouge aussi pour les clés ou la facture.
-Seule la suppression est datée (`deletedAt`).
 
 ## Décision
 
@@ -31,8 +30,8 @@ Seule la suppression est datée (`deletedAt`).
   divergent donc pas.
 
   Dans le schéma : `transactionId` est la clé primaire (clé étrangère `restrict`, comme les autres liens) ;
-  `createdAt` / `updatedAt` seulement (`updatedAt` = dernière avancée du cron), pas de `deletedAt` : la fin passe par
-  `endedAt`. `accumulatedTotal` est un `integer` comme `total`. Garde-fous de la base : prix, jours ≥ 0 ; `endedAt` ≥
+  `createdAt` / `updatedAt` seulement (`updatedAt` = dernière avancée du cron), pas de `deletedAt` : une transaction
+  supprimée perd sa ligne (voir « Suppression »), la fin d'un contrat passe par `endedAt`. `accumulatedTotal` est un `integer` comme `total`. Garde-fous de la base : prix, jours ≥ 0 ; `endedAt` ≥
   `startedAt` ; `accumulatedTotal` rempli **si et seulement si** le mode est `rental`. Index : lignes en cours
   (`endedAt` vide, pour le cron), `startedAt`, type, vendeur.
 - **Le premier jour est dû** : une location rapporte son `total` dès sa création, puis un `total` de plus à chaque
@@ -40,8 +39,7 @@ Seule la suppression est datée (`deletedAt`).
 - **Fin du contrat** (`endedAt`) :
   - **tout statut autre qu'« En cours »** (Résilié, Perquisition, Disparu, Décédé) y met fin, à la date du
     changement ;
-  - **la suppression** (`deletedAt`) y met fin aussi ; les jours écoulés avant restent comptés. Un contrat déjà
-    terminé garde sa date de fin ;
+  - **un contrat déjà terminé** garde sa date de fin quand le statut change encore ;
   - **un retour à « En cours »** remet `endedAt` à vide : le contrat court de nouveau depuis `startedAt`, la période
     où il était arrêté est donc comptée.
 - **Qui écrit** :
@@ -81,7 +79,6 @@ Seule la suppression est datée (`deletedAt`).
 
   | Transaction écrite | `endedAt` |
   |---|---|
-  | supprimée | la ligne d'avant si le contrat était déjà terminé, sinon `deletedAt` |
   | « En cours » | vide (le contrat court ; un retour à « En cours » efface la fin) |
   | autre statut | la ligne d'avant si le contrat était déjà terminé, sinon `now` |
 
@@ -92,12 +89,27 @@ Seule la suppression est datée (`deletedAt`).
   transaction : insertion de la ligne à la création, `INSERT … ON CONFLICT DO UPDATE` de `endedAt`, `elapsedDays`,
   `accumulatedTotal` et `updatedAt` sinon. Les copies (prix, type, vendeur, client, bien) ne bougent jamais : la
   transaction ne les modifie pas. Si le suivi échoue, la transaction n'est pas écrite.
-- **Quand** : `create`, `delete`, `deleteMany` toujours ; `update` **seulement quand le corps change le statut** (les
-  clés et la facture ne concernent pas le contrat, la ligne de suivi n'est pas touchée).
+- **Quand** : `create` toujours ; `update` **seulement quand le corps change le statut** (les clés et la facture ne
+  concernent pas le contrat, la ligne de suivi n'est pas touchée) ; `delete` et `deleteMany` retirent la ligne (voir
+  « Suppression »).
 - **Dérogation de couche** : le repository de `transactions` écrit la table d'une autre feature, seule façon de garder
   une seule transaction SQL sans passer le client `db` entre services — 3ᵉ exception de `convention-code-metier.md` §0.
 - **Les créations ne sont plus à rattraper par le seed** : seules les transactions d'avant ce changement dépendent
   de `populate`.
+
+## Suppression (règle changée le 01/11/2026)
+
+- **Une transaction supprimée est traitée comme si elle n'avait jamais existé** pour les statistiques : sa ligne de
+  `transaction_stats` est **supprimée pour de bon**, dans la même transaction SQL que la suppression douce de la
+  transaction (`delete`, `deleteMany`). Elle n'est donc plus comptée dans le tableau de bord, ni son loyer couru, ni
+  sa vente. (Première version, remplacée le jour même : la suppression mettait fin au contrat, `endedAt = deletedAt`,
+  et les jours écoulés restaient comptés.)
+- **`populate` ne crée pas de ligne** pour une transaction supprimée : sans cela, relancer le seed la ferait renaître.
+- **`purgeDeleted()`** retire les lignes des transactions supprimées **avant** cette règle (idempotente, sans
+  permission : seed et travail de fond). Le seed l'appelle après `populate` ; `POST /api/v1/transaction-stats/populate`
+  la lance aussi, et journalise `N ligne(s) créée(s), M retirée(s)`. Sur la base de dev : une ligne retirée.
+- **Pas de restauration** d'une transaction aujourd'hui. Si elle existait, `populate` recréerait sa ligne (transaction
+  non supprimée, sans ligne) avec une fin approximative.
 
 ## Points ouverts
 
@@ -105,9 +117,9 @@ Seule la suppression est datée (`deletedAt`).
   (hébergeur, crontab du serveur), tâche dans le processus Node, ou `pg_cron` ? Et sa fréquence (le chiffre du jour a
   au plus ce retard).
 - ~~**Transactions existantes**~~ : **fait le 01/11/2026**, `TransactionStatsServicesImpl.populate` (appelée par le seed,
-  idempotente : elle ne crée que les lignes qui manquent, supprimées en douce comprises). Aucune transaction d'avant la
-  table n'a de date de fin du changement de statut ; la fin prise est `deletedAt` si elle est supprimée, sinon
-  `updatedAt` pour un statut autre qu'« En cours » (jamais avant `startedAt`). **Une approximation, pour le passé
+  idempotente : elle ne crée que les lignes qui manquent, les transactions supprimées exclues). Aucune transaction
+  d'avant la table n'a de date de fin du changement de statut ; la fin prise est `updatedAt` pour un statut autre
+  qu'« En cours » (jamais avant `startedAt`). **Une approximation, pour le passé
   seulement** : `updatedAt` bouge aussi pour les clés ou la facture, donc une transaction « Résilié » modifiée après coup
   a une fin trop tardive. Les jours se comptent par tranches de 24 h entières depuis `startedAt`, jusqu'à la fin ou
   jusqu'à l'exécution du seed. **Les transactions créées depuis sont suivies par le service `transactions`** (voir plus haut) ; le seed ne

@@ -55,8 +55,9 @@ export interface ITransactionsReadRepository {
   }>
 }
 
-// Chaque écriture met à jour la ligne de suivi de la transaction (`track`) dans la même transaction SQL : les
-// deux réussissent ou échouent ensemble.
+// La création et le changement de statut mettent à jour la ligne de suivi de la transaction (`track`), la
+// suppression la retire (une transaction supprimée est traitée comme si elle n'avait jamais existé) : toujours
+// dans la même transaction SQL, les deux réussissent ou échouent ensemble.
 export interface ITransactionsWriteRepository {
   create(
     data: TransactionsSqlInsert,
@@ -69,9 +70,9 @@ export interface ITransactionsWriteRepository {
     data: TransactionsSqlUpdate,
     track?: TrackingRow
   ): Promise<TransactionsSqlInfer | null>
-  // Suppression douce. false si la transaction n'existe pas (ou plus).
-  delete(id: string, track: TrackingRow): Promise<boolean>
-  // Suppression douce. Renvoie les ids réellement supprimés : un identifiant inconnu ou déjà supprimé
-  // n'y figure pas.
-  deleteMany(ids: string[], track: TrackingRow): Promise<string[]>
+  // Suppression douce, et retrait de la ligne de suivi. false si la transaction n'existe pas (ou plus).
+  delete(id: string): Promise<boolean>
+  // Suppression douce, et retrait des lignes de suivi. Renvoie les ids réellement supprimés : un identifiant
+  // inconnu ou déjà supprimé n'y figure pas.
+  deleteMany(ids: string[]): Promise<string[]>
 }

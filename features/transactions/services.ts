@@ -96,7 +96,8 @@ function deleteManyResultFactory(
 }
 
 // La ligne de suivi des statistiques est écrite avec la transaction, à l'instant de l'écriture : c'est lui qui
-// date le début ou la fin d'un contrat (cf. `decisions/statistiques-revenus.md`).
+// date le début ou la fin d'un contrat (cf. `decisions/statistiques-revenus.md`). La suppression, elle, retire
+// la ligne : pas de règle à passer.
 function trackingFactory(): TrackingRow {
   const now = new Date()
   return (transaction, previous) =>
@@ -223,12 +224,7 @@ export const TransactionsServicesImpl: TransactionsServices = {
   async delete(id) {
     await AccountsServicesImpl.requirePermission("transaction:delete")
     const transactionId = unwrap(transactionsValidator.validateId(id))
-    if (
-      !(await TransactionsWriteRepositoriesImpl.delete(
-        transactionId,
-        trackingFactory()
-      ))
-    ) {
+    if (!(await TransactionsWriteRepositoriesImpl.delete(transactionId))) {
       throw new NotFound(TRANSACTION_NOT_FOUND)
     }
   },
@@ -237,7 +233,7 @@ export const TransactionsServicesImpl: TransactionsServices = {
     await AccountsServicesImpl.requirePermission("transaction:delete")
     const { ids } = unwrap(transactionsValidator.validateDeleteMany(dto))
     const deleted = new Set(
-      await TransactionsWriteRepositoriesImpl.deleteMany(ids, trackingFactory())
+      await TransactionsWriteRepositoriesImpl.deleteMany(ids)
     )
     return deleteManyResultFactory(ids, deleted)
   },

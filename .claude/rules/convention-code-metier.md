@@ -38,7 +38,7 @@ décision explicite (cf. `decisions/employes.md`).
 
 **Troisième exception (décidée le 01/11/2026)** : les repositories d'écriture de `features/transactions/`
 écrivent aussi la table `transaction_stats` (suivi des revenus), dans la **même transaction SQL** que la
-transaction elle-même : les deux réussissent ou échouent ensemble, ce qu'un appel à l'autre feature ne peut pas
+transaction elle-même (créée, changée de statut, ou supprimée : sa ligne est alors retirée) : les deux réussissent ou échouent ensemble, ce qu'un appel à l'autre feature ne peut pas
 garantir. La **règle** (quelle ligne de suivi, quelle fin de contrat) reste dans `transaction-stats/` :
 `TransactionStatsServicesImpl.trackingRow` est une fonction pure que le service `transactions` passe au
 repository (`TrackingRow`), qui ne fait que l'appliquer. N'étendre cette exception à une autre feature qu'avec la
@@ -242,10 +242,10 @@ pages du back-office et sur les ressources RBAC — à créer au fil des besoins
 | `property-categories/` | `property-category` | catégories de biens (nom) |
 | `transaction-types/` | `transaction-type` | types de transaction (nom, valeur décimale), seedés depuis la V1 |
 | `taxes/` | `tax` | taxes de l'agence (nom, taux entier, description facultative), page « Charges » |
-| `transaction-stats/` | `transaction-stats` | suivi des revenus d'une transaction (table `transaction_stats`, une ligne par transaction) : `populate` crée la ligne de celles qui n'en ont pas (supprimées comprises ; lancée par le seed, sans permission) ; `populateInBackground(schedule)` en fait une demande asynchrone (`POST /api/v1/transaction-stats/populate`, 202) qui exige `transaction-stats:populate`, **réservée au rôle système** ; `trackingRow` (pure) donne la ligne de suivi d'une transaction qui vient d'être écrite, pour `transactions/` — cf. `decisions/statistiques-revenus.md` |
+| `transaction-stats/` | `transaction-stats` | suivi des revenus d'une transaction (table `transaction_stats`, une ligne par transaction) : `populate` crée la ligne de celles qui n'en ont pas (les supprimées n'en ont jamais ; lancée par le seed, sans permission) ; `purgeDeleted` retire celles des transactions supprimées ; `populateInBackground(schedule)` en fait une demande asynchrone (`POST /api/v1/transaction-stats/populate`, 202) qui exige `transaction-stats:populate`, **réservée au rôle système** ; `trackingRow` (pure) donne la ligne de suivi d'une transaction qui vient d'être écrite, pour `transactions/` — cf. `decisions/statistiques-revenus.md` |
 | `featured-properties/` | `featured-property` | les 5 biens d'exception et leur ordre |
 | `gallery/` | `gallery` | catégories (max 5) × biens (max 10) |
-| `transactions/` | `transaction` | locations et ventes ; chaque création, changement de statut et suppression met à jour la ligne de `transaction_stats` dans la même transaction SQL (3ᵉ exception du §0) |
+| `transactions/` | `transaction` | locations et ventes ; chaque création et changement de statut met à jour la ligne de `transaction_stats`, chaque suppression la retire (une transaction supprimée est traitée comme si elle n'avait jamais existé), dans la même transaction SQL (3ᵉ exception du §0) |
 | `clients/` | `client` | clients de l'agence |
 | `decorators/` | `decorator` | décorateurs d'intérieur : CRUD, photo 3:4 facultative (`updatePhoto`), suppression multiple ; **`collections` publique** (page des décorateurs du catalogue), photo lisible sans compte (`isPublicPhoto`, appelée par `medias/`) — cf. `decisions/decorateurs.md` |
 | `availability/` | `availability` | disponibilités |

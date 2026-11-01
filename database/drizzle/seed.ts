@@ -45,6 +45,14 @@ async function main() {
       ? `Lignes de suivi des transactions créées : ${tracked}.`
       : "Lignes de suivi des transactions déjà présentes : rien à créer."
   )
+  // Les transactions supprimées n'ont plus de suivi (elles sont traitées comme si elles n'avaient jamais existé) :
+  // retire celles qui l'avaient encore.
+  const untracked = await TransactionStatsServicesImpl.purgeDeleted()
+  console.log(
+    untracked > 0
+      ? `Lignes de suivi de transactions supprimées retirées : ${untracked}.`
+      : "Aucune ligne de suivi de transaction supprimée à retirer."
+  )
 
   const email = process.env.SEED_ADMIN_EMAIL
   if (!email) {

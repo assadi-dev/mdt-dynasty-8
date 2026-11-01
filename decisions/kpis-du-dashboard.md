@@ -45,9 +45,8 @@ Décidé et codé le 01/11/2026 · `features/dashboard/`, `GET /api/v1/dashboard
 - **Toutes les lignes du périmètre sont lues** puis additionnées côté serveur : le calcul reste lisible et testé, mais il
   coûte de plus en plus à mesure que la table grossit. Passer l'agrégation en SQL, ou lire un total tenu à jour par le cron,
   est la suite naturelle si le volume monte.
-- **Une vente supprimée compte toujours** : une vente n'a pas de fin de contrat, et `endedAt` ne dit pas si c'est une
-  suppression ou un changement de statut. À trancher (exclure les ventes dont la transaction est supprimée ?).
+- ~~**Une vente supprimée compte toujours**~~ : **réglé le 01/11/2026**. Une transaction supprimée perd sa ligne de suivi
+  (`statistiques-revenus.md`, « Suppression ») : ni sa vente ni son loyer ne sont comptés.
 - **Les contrats d'avant `transaction_stats` ont une fin approximative** (voir `statistiques-revenus.md`) : leur revenu l'est
-  aussi. Une transaction créée après le peuplement n'est suivie qu'une fois le service `transactions` branché ou le seed
-  relancé : tant que ce n'est pas fait, elle n'apparaît pas dans les indicateurs.
+  aussi. Une transaction créée depuis est suivie dès son enregistrement par le service `transactions`.
 - Les bornes se lisent à l'heure du serveur ; pas de fuseau propre à l'utilisateur.

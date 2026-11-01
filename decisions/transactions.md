@@ -99,8 +99,9 @@ La table, la feature et la ressource RBAC s'appelaient « sale-locations » ; to
   contrat rend une page vide (pas de 404 : on ne lit pas la fiche, donc `client:read` n'est **pas** exigé en plus ; la fiche se lit par
   `clients/`, et l'historique d'un client supprimé reste lisible).
 - **Suppression** : douce, `delete` (404 si inconnue) et `deleteMany` (`{ success, fail }`).
-- **Suivi des statistiques** (01/11/2026) : `create`, `delete`, `deleteMany`, et `update` quand il change le statut, écrivent la ligne
-  de `transaction_stats` dans la même transaction SQL (début, fin du contrat, jours, cumul) — cf. `statistiques-revenus.md`.
+- **Suivi des statistiques** (01/11/2026) : `create`, et `update` quand il change le statut, écrivent la ligne de `transaction_stats`
+  (début, fin du contrat, jours, cumul) ; `delete` et `deleteMany` la **suppriment** (une transaction supprimée est traitée comme si elle
+  n'avait jamais existé) — toujours dans la même transaction SQL, cf. `statistiques-revenus.md`.
 - **Routes API** : `GET` / `DELETE /api/v1/transactions`, `POST /api/v1/transaction`, `GET` / `PATCH` / `DELETE /api/v1/transaction/[id]`,
   et `GET /api/v1/client/[id]/transactions` (les contrats d'un client, sous-route de l'élément client : `app/api/v1/(clients)/client/[id]/transactions/`).
 

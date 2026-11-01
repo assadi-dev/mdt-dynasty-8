@@ -19,7 +19,10 @@ vi.mock("../repositories/read", () => ({
   TransactionStatsReadRepositoriesImpl: { findWithoutStats: vi.fn() },
 }))
 vi.mock("../repositories/write", () => ({
-  TransactionStatsWriteRepositoriesImpl: { insertMany: vi.fn() },
+  TransactionStatsWriteRepositoriesImpl: {
+    insertMany: vi.fn(),
+    removeOfDeletedTransactions: vi.fn(),
+  },
 }))
 
 const accounts = vi.mocked(AccountsServicesImpl)
@@ -63,6 +66,7 @@ function insertedRows() {
 beforeEach(() => {
   vi.resetAllMocks()
   write.insertMany.mockImplementation(async (rows) => rows.length)
+  write.removeOfDeletedTransactions.mockResolvedValue(0)
 })
 
 describe("populate", () => {
@@ -113,21 +117,6 @@ describe("populate", () => {
     expect(insertedRows()[0]).toMatchObject({ elapsedDays: 0 })
   })
 
-  test("une transaction supprimée prend fin à sa suppression, les jours d'après ne comptent pas", async () => {
-    const deletedAt = new Date(CREATED.getTime() + 2 * DAY + 1000)
-    read.findWithoutStats.mockResolvedValue([transactionRow({ deletedAt })])
-
-    await TransactionStatsServicesImpl.populate(
-      new Date(CREATED.getTime() + 30 * DAY)
-    )
-
-    expect(insertedRows()[0]).toMatchObject({
-      endedAt: deletedAt,
-      elapsedDays: 2,
-      accumulatedTotal: 3000,
-    })
-  })
-
   test.each(["terminated", "search", "missing", "deceased"] as const)(
     "le statut « %s » met fin au contrat à la dernière modification",
     async (status) => {
@@ -160,26 +149,6 @@ describe("populate", () => {
     expect(insertedRows()[0]).toMatchObject({
       endedAt: null,
       elapsedDays: 10,
-    })
-  })
-
-  test("supprimée alors qu'elle n'était plus « En cours » : la suppression fait foi", async () => {
-    const deletedAt = new Date(CREATED.getTime() + 5 * DAY)
-    read.findWithoutStats.mockResolvedValue([
-      transactionRow({
-        status: "terminated",
-        updatedAt: new Date(CREATED.getTime() + 2 * DAY),
-        deletedAt,
-      }),
-    ])
-
-    await TransactionStatsServicesImpl.populate(
-      new Date(CREATED.getTime() + 30 * DAY)
-    )
-
-    expect(insertedRows()[0]).toMatchObject({
-      endedAt: deletedAt,
-      elapsedDays: 5,
     })
   })
 
@@ -253,6 +222,22 @@ describe("populate", () => {
   })
 })
 
+describe("purgeDeleted", () => {
+  test("retire la ligne des transactions supprimées et rend leur nombre", async () => {
+    write.removeOfDeletedTransactions.mockResolvedValue(2)
+
+    expect(await TransactionStatsServicesImpl.purgeDeleted()).toBe(2)
+
+    expect(write.removeOfDeletedTransactions).toHaveBeenCalledTimes(1)
+    // Aucune permission ici (comme `populate`) : c'est l'appelant, le seed ou le travail de fond, qui contrôle.
+    expect(accounts.requirePermission).not.toHaveBeenCalled()
+  })
+
+  test("sans transaction supprimée suivie : rien à retirer", async () => {
+    expect(await TransactionStatsServicesImpl.purgeDeleted()).toBe(0)
+  })
+})
+
 describe("populateInBackground", () => {
   test("exige la permission réservée au système, avant de planifier quoi que ce soit", async () => {
     accounts.requirePermission.mockRejectedValue(
@@ -315,6 +300,19 @@ describe("populateInBackground", () => {
     await schedule.mock.calls[0][0]()
 
     expect(info).toHaveBeenCalledWith(expect.stringContaining("2 ligne(s)"))
+  })
+
+  test("retire aussi les lignes des transactions supprimées, et le journalise", async () => {
+    read.findWithoutStats.mockResolvedValue([])
+    write.removeOfDeletedTransactions.mockResolvedValue(3)
+    const info = vi.spyOn(console, "info").mockImplementation(() => {})
+    const schedule = vi.fn()
+    await TransactionStatsServicesImpl.populateInBackground(schedule)
+
+    await schedule.mock.calls[0][0]()
+
+    expect(write.removeOfDeletedTransactions).toHaveBeenCalledTimes(1)
+    expect(info).toHaveBeenCalledWith(expect.stringContaining("3 retirée(s)"))
   })
 
   test("un échec du travail est journalisé, la tâche ne lève pas (plus personne ne l'attend)", async () => {
@@ -417,42 +415,6 @@ describe("trackingRow", () => {
         new Date(CREATED.getTime() + 6 * DAY)
       )
     ).toMatchObject({ endedAt: null, elapsedDays: 6, accumulatedTotal: 7000 })
-  })
-
-  test("la suppression d'un contrat qui court y met fin à la date de suppression", () => {
-    const deletedAt = new Date(CREATED.getTime() + 4 * DAY + 1000)
-    expect(
-      trackingRow(
-        transactionRow({ deletedAt }),
-        statsRow(),
-        new Date(CREATED.getTime() + 30 * DAY)
-      )
-    ).toMatchObject({
-      endedAt: deletedAt,
-      elapsedDays: 4,
-      accumulatedTotal: 5000,
-    })
-  })
-
-  test("supprimer un contrat déjà terminé ne déplace pas sa fin", () => {
-    const endedAt = new Date(CREATED.getTime() + 2 * DAY)
-    expect(
-      trackingRow(
-        transactionRow({
-          status: "terminated",
-          deletedAt: new Date(CREATED.getTime() + 8 * DAY),
-        }),
-        statsRow({ endedAt, elapsedDays: 2, accumulatedTotal: 3000 }),
-        new Date(CREATED.getTime() + 8 * DAY)
-      )
-    ).toMatchObject({ endedAt, elapsedDays: 2 })
-  })
-
-  test("une transaction sans ligne de suivi en reçoit une à sa suppression", () => {
-    const deletedAt = new Date(CREATED.getTime() + DAY)
-    expect(
-      trackingRow(transactionRow({ deletedAt }), null, deletedAt)
-    ).toMatchObject({ endedAt: deletedAt, elapsedDays: 1 })
   })
 
   test("une vente n'a pas de cumul", () => {
