@@ -39,7 +39,7 @@ Table, service, routes API et droits en place (pas encore de page ni de hooks) �
   être ouverte).
 - **Ce que fait une taxe** : la maquette la montre ajoutée au prix de base (`base + (base × taux) ÷ 100`), sans dire à quelle
   transaction elle s'applique ni si elle s'ajoute avant ou après la marge. Aucune fonction de calcul n'existe encore.
-- **Règle « taxe utilisée par une transaction »** : à poser dans `delete` / `deleteMany` quand `sale-locations/` existera
+- **Règle « taxe utilisée par une transaction »** : à poser dans `delete` / `deleteMany` quand `transactions/` existera
   (`reason` dédiée dans `fail`).
 - **Front** : pas encore de `services/*.api.ts`, de hooks ni de clés de requête ; ils vivront dans la page Charges (`/charges`).
   La maquette n'a pas de champ « description » : à dessiner.

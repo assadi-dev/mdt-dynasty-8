@@ -38,7 +38,7 @@ export function DashboardTopbar({ user }: { user: ShellUser }) {
   return (
     <header
       data-scrolled={scrolled}
-      className="sticky top-0 z-30 flex items-center gap-3 border-b border-transparent px-4 py-3 transition-[background-color,border-color,box-shadow,padding] duration-300 data-[scrolled=true]:border-lux-cream/12 data-[scrolled=true]:bg-lux-ink/85 data-[scrolled=true]:shadow-lux-nav data-[scrolled=true]:backdrop-blur-lux-lg md:px-7 md:py-5 md:data-[scrolled=true]:py-3"
+      className="sticky top-0 z-30 flex items-center gap-3 border-b border-transparent px-4 py-3 transition-[background-color,border-color,box-shadow,padding] duration-300 data-[scrolled=true]:border-lux-cream/12 data-[scrolled=true]:bg-lux-ink/85 data-[scrolled=true]:shadow-lux-nav data-[scrolled=true]:backdrop-blur-lux-lg md:min-h-24 md:px-7 md:py-5 md:data-[scrolled=true]:py-3"
     >
       <div className="md:hidden">
         <UserMenu user={user} variant="avatar" />

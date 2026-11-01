@@ -1,13 +1,13 @@
-import { SALE_LOCATION } from "./sale-location"
+import { TRANSACTION } from "./transaction"
 
 // Textes des contrats d'un client (fiche client, vue Contrats). Un contrat est une location ou une vente
-// (`sale-locations`) : ses statuts sont ceux du tableau des locations et ventes, indexés par la valeur du
-// modèle (`SaleLocationStatus`) — indexer avec une valeur qui n'a pas de texte ne compile pas. Le type de bien
+// (`transactions`) : ses statuts sont ceux du tableau des locations et ventes, indexés par la valeur du
+// modèle (`TransactionStatus`) — indexer avec une valeur qui n'a pas de texte ne compile pas. Le type de bien
 // et le type de transaction (« Location LS ») sont des noms lus dans la base, jamais écrits ici.
 export const CLIENT_CONTRACT = {
-  status: SALE_LOCATION.status,
+  status: TRANSACTION.status,
   // « 2 clés · n° 5049 » : le nombre de clés remises et le numéro de la clé, comme le récapitulatif de la vente.
-  keys: SALE_LOCATION.form.summary.keysValue,
+  keys: TRANSACTION.form.summary.keysValue,
   invoice: "Facture",
   noInvoice: "—",
   at: "à",
@@ -23,7 +23,7 @@ export const CLIENT_CONTRACT = {
     status: {
       label: "Statut du contrat",
       all: "Tous les statuts",
-      ...SALE_LOCATION.status,
+      ...TRANSACTION.status,
     },
     sort: {
       label: "Trier par date de création",
@@ -66,7 +66,7 @@ export const CLIENT_CONTRACT = {
     searchTitle: "Aucun résultat",
     searchDescription: "Aucun contrat ne correspond à votre recherche.",
   },
-  // Sans `sale-location:read`, l'onglet ne lit rien : l'API refuserait.
+  // Sans `transaction:read`, l'onglet ne lit rien : l'API refuserait.
   forbidden: {
     title: "Contrats non accessibles",
     description:

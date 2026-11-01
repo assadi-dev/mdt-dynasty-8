@@ -32,6 +32,10 @@ export type RolesServices = {
     manager: Role
     employee: Role
   }>
+  // Convertit les permissions enregistrées sous une ancienne clé de ressource (`RENAMED_RESOURCES`) en
+  // la nouvelle, pour qu'un renommage ne retire aucun droit. Idempotente, sans permission vérifiée
+  // (appelée par le seed). Renvoie le nombre de lignes converties.
+  renameLegacyPermissions(): Promise<number>
 
   // `role:read`. Tous les rôles, du plus haut rang au plus bas, avec leur nombre de membres et
   // ce que l'utilisateur peut en modifier (`editable`).

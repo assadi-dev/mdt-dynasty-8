@@ -1,0 +1,95 @@
+// @vitest-environment node
+import { NextRequest } from "next/server"
+import { beforeEach, describe, expect, test, vi } from "vitest"
+import { z } from "zod"
+
+import { TransactionsServicesImpl } from "@/features/transactions/services"
+import { ERROR_REASON, ForbiddenError, ValidationError } from "@/lib/errors"
+
+import { GET } from "../client/[id]/transactions/route"
+
+vi.mock("@/features/transactions/services", () => ({
+  TransactionsServicesImpl: { collectionsByClient: vi.fn() },
+}))
+
+const transactions = vi.mocked(TransactionsServicesImpl)
+
+const request = (path: string) =>
+  new NextRequest(`http://localhost/api/v1/${path}`)
+
+const ctx = (id: string) => ({ params: Promise.resolve({ id }) })
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  vi.spyOn(console, "error").mockImplementation(() => {})
+})
+
+describe("GET /client/[id]/transactions", () => {
+  test("passe l'id de l'URL et la query string (en texte) au service, et renvoie la page", async () => {
+    transactions.collectionsByClient.mockResolvedValue({
+      items: [{ id: "sale-id", total: 71 }],
+      total: 7,
+      page: 2,
+      pageSize: 5,
+      pageCount: 2,
+    } as never)
+
+    const response = await GET(
+      request(
+        "client/client-id/transactions?page=2&pageSize=5&search=eli&status=ongoing&orderBy=total&orderDirection=asc"
+      ),
+      ctx("client-id")
+    )
+
+    expect(transactions.collectionsByClient).toHaveBeenCalledWith("client-id", {
+      page: "2",
+      pageSize: "5",
+      search: "eli",
+      status: "ongoing",
+      orderBy: "total",
+      orderDirection: "asc",
+    })
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({
+      items: [{ id: "sale-id", total: 71 }],
+      total: 7,
+      page: 2,
+      pageSize: 5,
+      pageCount: 2,
+    })
+  })
+
+  test("sans query string : appel sans paramètre", async () => {
+    transactions.collectionsByClient.mockResolvedValue({} as never)
+    await GET(request("client/client-id/transactions"), ctx("client-id"))
+    expect(transactions.collectionsByClient).toHaveBeenCalledWith(
+      "client-id",
+      {}
+    )
+  })
+
+  test("un refus du service devient son statut et sa reason", async () => {
+    transactions.collectionsByClient.mockRejectedValue(
+      new ForbiddenError("transaction:read")
+    )
+    const response = await GET(
+      request("client/client-id/transactions"),
+      ctx("client-id")
+    )
+    expect(response.status).toBe(403)
+    expect(await response.json()).toMatchObject({
+      reason: ERROR_REASON.forbidden,
+    })
+  })
+
+  test("une validation refusée répond 400", async () => {
+    transactions.collectionsByClient.mockRejectedValue(
+      new ValidationError(z.number().safeParse("x").error!)
+    )
+    const response = await GET(
+      request("client/client-id/transactions?page=abc"),
+      ctx("client-id")
+    )
+    expect(response.status).toBe(400)
+  })
+})

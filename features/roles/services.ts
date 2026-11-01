@@ -19,6 +19,7 @@ import {
   expandPermissions,
   isSystemOnlyPermission,
   PERMISSION_KEYS,
+  RENAMED_RESOURCES,
   resourceOf,
   sortPermissions,
   SYSTEM_ONLY_PERMISSIONS,
@@ -46,7 +47,7 @@ const ENTRY_GRADE_PERMISSIONS: readonly ActionPermission[] = [
 ]
 
 // Le Patron a le **contrôle total** (`resource:*`) de chaque ressource du catalogue : une action qu'une feature
-// ajoutera plus tard lui est accordée sans nouvelle ligne en base (« Locations - Ventes » : `sale-location:*`). Seule
+// ajoutera plus tard lui est accordée sans nouvelle ligne en base (« Locations - Ventes » : `transaction:*`). Seule
 // exception, ce que le système se réserve : `role:*` emporterait `role:delete`, le Patron n'a donc que les autres
 // actions de `role` (lire, créer, modifier), une à une.
 function patronPermissionsFactory(): Permission[] {
@@ -364,5 +365,13 @@ export const RolesServicesImpl: RolesServices = {
       manager: await ensure("manager"),
       employee: await ensure("employee"),
     }
+  },
+
+  async renameLegacyPermissions() {
+    let renamed = 0
+    for (const [from, to] of Object.entries(RENAMED_RESOURCES)) {
+      renamed += await RolesWriteRepositoriesImpl.renameResource(from, to)
+    }
+    return renamed
   },
 }

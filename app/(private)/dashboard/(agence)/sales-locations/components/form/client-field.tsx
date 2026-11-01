@@ -5,9 +5,9 @@ import type { Control } from "react-hook-form"
 
 import { useFetchClientCollection } from "@/app/(private)/dashboard/(agence)/clients/hooks/use-fetch-client-collection"
 import { BO_COMBOBOX } from "@/components/shared/Inputs/bo-field"
-import { SALE_LOCATION } from "@/constants/sale-location"
+import { TRANSACTION } from "@/constants/transaction"
 import type { Client } from "@/features/clients/dto/schema"
-import type { CreateSaleLocationDto } from "@/features/sale-locations/dto/schema"
+import type { CreateTransactionDto } from "@/features/transactions/dto/schema"
 import { useDebouncedValue } from "@/hooks/use-debounced-value"
 import { toFullName, toInitials } from "@/lib/full-name"
 import { cn } from "@/lib/utils"
@@ -51,11 +51,11 @@ export function ClientField({
   selected,
   onSelect,
 }: {
-  control: Control<CreateSaleLocationDto>
+  control: Control<CreateTransactionDto>
   selected: Client | null
   onSelect: (client: Client | null) => void
 }) {
-  const T = SALE_LOCATION.form.client
+  const T = TRANSACTION.form.client
   const [search, setSearch] = useState("")
   const clients = useFetchClientCollection({
     search: useDebouncedValue(search, SEARCH_DELAY_MS),

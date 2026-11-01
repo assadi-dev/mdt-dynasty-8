@@ -36,11 +36,19 @@ d'un employé), car c'est le service qui orchestre la fiche et son compte. Les r
 d'`employees` n'écrivent que la fiche. N'étendre cette exception à une autre feature qu'avec la même
 décision explicite (cf. `decisions/employes.md`).
 
+**Troisième exception (décidée le 01/11/2026)** : les repositories d'écriture de `features/transactions/`
+écrivent aussi la table `transaction_stats` (suivi des revenus), dans la **même transaction SQL** que la
+transaction elle-même (créée, changée de statut, ou supprimée : sa ligne est alors retirée) : les deux réussissent ou échouent ensemble, ce qu'un appel à l'autre feature ne peut pas
+garantir. La **règle** (quelle ligne de suivi, quelle fin de contrat) reste dans `transaction-stats/` :
+`TransactionStatsServicesImpl.trackingRow` est une fonction pure que le service `transactions` passe au
+repository (`TrackingRow`), qui ne fait que l'appliquer. N'étendre cette exception à une autre feature qu'avec la
+même décision explicite (cf. `decisions/statistiques-revenus.md`).
+
 - Import depuis l'app : **uniquement** `@/features/<feature>/services` (et les types/DTO
   exportés par `dto/schema.ts` si l'UI en a besoin pour typer un formulaire).
 - Un fichier de `features/` n'importe jamais `react`, `next/navigation` ni un composant.
 - Nom de dossier : **kebab-case, anglais, pluriel**, aligné sur la clé de ressource RBAC
-  (`sale-location:*` → `features/sale-locations/`).
+  (`transaction:*` → `features/transactions/`).
 
 ---
 
@@ -181,7 +189,7 @@ instances.
 
 1. **Réutilisation d'abord** : avant d'ajouter une méthode de repository ou un DTO, vérifier
    qu'un équivalent générique n'existe pas déjà dans une autre feature ou dans `lib/`.
-2. **Une feature ne touche pas au repository d'une autre feature.** Si `sale-locations` a
+2. **Une feature ne touche pas au repository d'une autre feature.** Si `transactions` a
    besoin de données `clients`, il passe par `ClientsServicesImpl`, jamais par
    `ClientsReadRepositoriesImpl` en direct.
 3. **Aucun accès direct à `@/db` en dehors de `repositories/read.ts` et
@@ -214,8 +222,8 @@ multiple côté service, pas encore de page), `property-types/` et `property-cat
 complet, routes API, seed des types ; pas encore de page), `transaction-types/` (idem, avec
 seed), `taxes/` (idem, sans seed ; pas encore de page), `properties/` (CRUD, liste paginée filtrée, suppression multiple, routes API ; le formulaire
 reste sur le mock) et `property-photos/` (photos d'un bien : ordre (la première est la couverture), retrait, restauration
-sous 30 jours ; routes API) et `storage/` (service S3 transverse : écrire, retirer, signer, vider, supprimer le bucket ; pas de route, pas de ressource RBAC) et `uploads/` (réception des fichiers d'Uppy : `POST /api/v1/upload` les écrit sur le disque, dans `chunk/`, et rend leur clé ; pas encore sur S3). `medias/` (métadonnées des fichiers de la table `medias` : `create`, `getById`, `getByKey`, `delete`, `deleteMany`, `deleteByKey`, `deleteManyByKeys` ; transverse, pas de route). `sale-locations/` (locations et ventes : marge et taxes figées en JSON, total recalculé par le serveur, CRUD,
-liste paginée, suppression multiple, routes API ; pas encore de page — cf. `decisions/sale-locations.md`). `decorators/` (CRUD, photo,
+sous 30 jours ; routes API) et `storage/` (service S3 transverse : écrire, retirer, signer, vider, supprimer le bucket ; pas de route, pas de ressource RBAC) et `uploads/` (réception des fichiers d'Uppy : `POST /api/v1/upload` les écrit sur le disque, dans `chunk/`, et rend leur clé ; pas encore sur S3). `medias/` (métadonnées des fichiers de la table `medias` : `create`, `getById`, `getByKey`, `delete`, `deleteMany`, `deleteByKey`, `deleteManyByKeys` ; transverse, pas de route). `transactions/` (locations et ventes : marge et taxes figées en JSON, total recalculé par le serveur, CRUD,
+liste paginée, suppression multiple, routes API ; pas encore de page — cf. `decisions/transactions.md`). `decorators/` (CRUD, photo,
 suppression multiple, routes API, liste publique ; la page du back-office `/dashboard/decorators` lit, ajoute, modifie (fenêtre en trois étapes avec recadrage de la photo) et supprime — cf. `decisions/decorateurs.md`). `audit/` n'a pour l'instant que ses
 `mocks/` : ni table ni repositories, `services.ts` appelle le mock. Liste cible, alignée sur les
 pages du back-office et sur les ressources RBAC — à créer au fil des besoins, pas en avance
@@ -234,13 +242,14 @@ pages du back-office et sur les ressources RBAC — à créer au fil des besoins
 | `property-categories/` | `property-category` | catégories de biens (nom) |
 | `transaction-types/` | `transaction-type` | types de transaction (nom, valeur décimale), seedés depuis la V1 |
 | `taxes/` | `tax` | taxes de l'agence (nom, taux entier, description facultative), page « Charges » |
+| `transaction-stats/` | `transaction-stats` | suivi des revenus d'une transaction (table `transaction_stats`, une ligne par transaction) : `populate` crée la ligne de celles qui n'en ont pas (les supprimées n'en ont jamais ; lancée par le seed, sans permission) ; `purgeDeleted` retire celles des transactions supprimées ; `populateInBackground(schedule)` en fait une demande asynchrone (`POST /api/v1/transaction-stats/populate`, 202) qui exige `transaction-stats:populate`, **réservée au rôle système** ; `trackingRow` (pure) donne la ligne de suivi d'une transaction qui vient d'être écrite, pour `transactions/` — cf. `decisions/statistiques-revenus.md` |
 | `featured-properties/` | `featured-property` | les 5 biens d'exception et leur ordre |
 | `gallery/` | `gallery` | catégories (max 5) × biens (max 10) |
-| `sale-locations/` | `sale-location` | locations et ventes |
+| `transactions/` | `transaction` | locations et ventes ; chaque création et changement de statut met à jour la ligne de `transaction_stats`, chaque suppression la retire (une transaction supprimée est traitée comme si elle n'avait jamais existé), dans la même transaction SQL (3ᵉ exception du §0) |
 | `clients/` | `client` | clients de l'agence |
 | `decorators/` | `decorator` | décorateurs d'intérieur : CRUD, photo 3:4 facultative (`updatePhoto`), suppression multiple ; **`collections` publique** (page des décorateurs du catalogue), photo lisible sans compte (`isPublicPhoto`, appelée par `medias/`) — cf. `decisions/decorateurs.md` |
 | `availability/` | `availability` | disponibilités |
-| `dashboard/` | `dashboard` | KPIs et stats (perso, ou équipe avec `dashboard:read-team-stats`) |
+| `dashboard/` | `dashboard` | KPIs et stats : `kpis` (`GET /api/v1/dashboard/kpis`, **session seulement**, période facultative `from` / `to` sur `startedAt` ; résumé, CA par type, activité par jour de la semaine, top 10 des vendeurs, 10 dernières opérations) ; le droit `dashboard:read-team-stats` ne gouverne que le périmètre (l'agence, ou les ventes de l'employé), pas l'accès — cf. `decisions/kpis-du-dashboard.md` |
 | `audit/` | — | journal d'audit des actions sensibles |
 | `storage/` | — | stockage S3 : `put`, `putMany` (un tableau de fichiers, résultat `{ success, fail }`), `remove`, `removeMany` (un tableau de clés, résultat `{ success, fail }`), `exists` / `existsMany` (l'objet existe-t-il ? résultat `{ found, missing }`), `read` (lire un objet **en flux**, en entier ou par plage d'octets, pour les vidéos), `presign`, `clear` (vider le bucket), `delete` (le bucket) ; lignes de la table `medias` à venir ; utilisé par les autres features via `StorageServices`, qui ne vérifie aucune permission (c'est l'appelant qui contrôle les droits) |
 | `medias/` | — | métadonnées des fichiers (table `medias`) : `create` (le fichier est déjà sur S3 ; `key` unique à vie, `Conflict` sinon), `getById`, `getByKey`, `getFileByKey` (le fichier **en flux**, par plage d'octets : `GET /api/v1/media?key=`), `delete`, `deleteMany` et leurs variantes par clé `deleteByKey` / `deleteManyByKeys` (suppression douce de la ligne seulement : le fichier S3 est retiré par l'appelant, via `storage/`) ; `deleteWithFileByKey` / `deleteManyWithFilesByKeys` vérifient que le fichier existe dans le stockage, le retirent, puis suppriment la ligne ; transverse comme `storage/` : exige une session (`requireUser`), aucune permission (c'est la feature appelante qui contrôle les droits) — **sauf `getFileByKey`**, qui sert **sans compte** les médias publics (une photo active d'un bien en ligne, `PropertyPhotosServicesImpl.isPublic`) et rend 401 pour tout autre fichier comme pour une clé inconnue ; ne porte pas l'adresse du fichier, qui se demande à `storage/` |

@@ -141,7 +141,7 @@ Les règles détaillées vivent dans `.claude/rules/` et priment sur ce fichier 
 | `core/` | configuration transverse : `env.ts` (variables validées), `params.ts` (pagination, tri, `Paginated<T>`), `page-and-routes.ts` (registre `APP_PAGES` des pages), `http/` (classes d'erreurs et statuts HTTP, importables par les features) |
 | `database/drizzle/` | client `@/db`, schémas `@/db/schemas`, utilitaires (`utils/`), migrations, seed |
 
-Les features prévues (`accounts`, `roles`, `employees`, `properties`, `sale-locations`,
+Les features prévues (`accounts`, `roles`, `employees`, `properties`, `transactions`,
 `clients`, `gallery`, `storage`, `audit`…) et leur lien avec les ressources RBAC sont
 listés en section 6 de `convention-code-metier.md`. On crée une feature quand on en a
 besoin, jamais de dossier vide.
@@ -184,7 +184,7 @@ besoin, jamais de dossier vide.
   (`DEFAULT_ROLES`, `core/roles.ts`).
 - **Rôles hiérarchisés (rang)** : on ne gère que les rôles/membres de rang inférieur et on
   ne donne que les droits qu'on possède. Le rang trie aussi le trombinoscope.
-- **Permissions = `resource:action`** stockées en base (ex. `sale-location:create`).
+- **Permissions = `resource:action`** stockées en base (ex. `transaction:create`).
   Le **catalogue d'actions est défini dans le code** ; rien n'est créé depuis l'UI.
   Cocher une action coche automatiquement `:read`. **Contrôle total** : `resource:*` (ex. `link:*`)
   accorde toutes les actions de la ressource, celles ajoutées plus tard comprises ; il remplace « Tout
@@ -194,7 +194,7 @@ besoin, jamais de dossier vide.
   Exception : les stats — chacun voit les siennes sauf `dashboard:read-team-stats`.
 - Clés validées : `account:read|create|delete|suspend|unsuspend|reset-password|revoke-sessions|assign-role` (`account:ban` / `unban` au catalogue, sens à définir),
   `employee:read|create|update|update-photo|delete`. Les autres ressources (`property`,
-  `featured-property`, `gallery`, `sale-location`, `client`, `availability`, `accounting`,
+  `featured-property`, `gallery`, `transaction`, `client`, `availability`, `accounting`,
   `supply`, `impound`, `role`…) sont des **propositions non validées**.
 
 ### Authentification et RBAC — implémentation
@@ -309,9 +309,9 @@ via URL signée ou publique selon que le bien est publié.
   30 jours) et leurs routes API en place ; le formulaire d'ajout de bien (ses quatre étapes sont faites, la dernière, les photos, avec Uppy et Swapy : `decisions/photos-formulaire.md`) appelle l'**API réelle** (les mocks de `properties/mocks/` ne servent qu'aux tests, aucune variable d'environnement ne les active) ; il envoie ses photos au clic sur « Publier le bien » (fenêtre d'attente sans
   fermeture, une requête par photo, id du média rendu par la route), puis crée le bien en une requête ; la modification d'un bien pose de même sa liste entière de photos (`PATCH /property/[id]` avec `photos`, une transaction côté `property-photos`, adresses signées à la lecture) — cf.
   `decisions/photos-formulaire.md`, `decisions/table-properties.md` et `decisions/photos-des-biens.md`. La page `/properties` (liste des biens, vue tableau par défaut : `DataTable` branché sur `GET /api/v1/properties`) a sa barre d'outils, son panneau « Filtres » (cinq listes, brouillon puis « Appliquer »), ses cellules (vignette avec image de secours, interrupteurs Disponible / En ligne, menu « ⋮ ») et les actions groupées (disponible / indisponible, visible / masqué, suppression ; `POST /api/v1/properties/available` et `/online`), et sa **vue cartes** à défilement infini (`?vue=cartes`) — cf. `decisions/liste-des-biens.md` et `maquette/decisions/bo-biens.md`. La feature
-  `sale-locations` (locations et ventes : table `sale_locations`, marge et taxes figées en JSON, total recalculé par le serveur, routes
-  `/api/v1/sale-location(s)`) est en place côté serveur, et la page `/sales-locations` affiche le tableau (recherche, filtres, suppression), avec la fenêtre d'**ajout en 3 étapes** (client / bien / taxes, transaction, récapitulatif au prix détaillé) et celle de **modification** (statut, clés, facture) — cf.
-  `decisions/sale-locations.md`, `decisions/liste-des-locations-ventes.md`, `decisions/formulaire-locations-ventes.md` et la maquette de la fenêtre d'ajout (`maquette/decisions/bo-locations-ventes.md`). Le service
+  `transactions` (locations et ventes : table `transactions`, marge et taxes figées en JSON, total recalculé par le serveur, routes
+  `/api/v1/transaction(s)`) est en place côté serveur, et la page `/sales-locations` affiche le tableau (recherche, filtres, suppression), avec la fenêtre d'**ajout en 3 étapes** (client / bien / taxes, transaction, récapitulatif au prix détaillé) et celle de **modification** (statut, clés, facture) — cf.
+  `decisions/transactions.md`, `decisions/liste-des-locations-ventes.md`, `decisions/formulaire-locations-ventes.md` et la maquette de la fenêtre d'ajout (`maquette/decisions/bo-locations-ventes.md`). Le service
   S3 (`features/storage` : `put`, `putMany`, `remove`, `removeMany`, `exists`, `existsMany`, `presign`, `clear`, `delete` du bucket, testé sur MinIO) est en
   place, sans route propre — cf. `decisions/stockage-s3.md`. La feature `medias` (`create`, `getById`,
   `getByKey`, `getFileByKey`, `delete`, `deleteMany`, `deleteByKey`, `deleteManyByKeys`, `deleteWithFileByKey`,

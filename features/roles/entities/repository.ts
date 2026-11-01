@@ -51,4 +51,8 @@ export interface IRolesWriteRepository {
   // Supprime le rôle (suppression douce), donne ses comptes à `reassignToId` et referme le trou
   // laissé dans les rangs. Une seule transaction. false si le rôle n'existe plus.
   remove(id: string, reassignToId?: string): Promise<boolean>
+  // Renomme la ressource de toutes les permissions `from:<action>` en `to:<action>` (contrôle total
+  // `from:*` compris), tous rôles confondus. Un rôle qui a déjà la nouvelle clé la garde (pas de
+  // doublon). Une seule transaction ; renvoie le nombre de lignes converties.
+  renameResource(from: string, to: string): Promise<number>
 }

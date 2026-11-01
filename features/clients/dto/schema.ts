@@ -34,7 +34,7 @@ export const ClientSchema = z.object({
   gender: z.enum(CLIENT_GENDERS),
   isDead: z.boolean(),
   // Nombre de contrats (ventes et locations) du client, affiché sur sa carte. Facultatif : il
-  // viendra de la feature `sale-locations`, qui n'existe pas encore ; absent, la carte n'en parle pas.
+  // viendra de la feature `transactions`, qui n'existe pas encore ; absent, la carte n'en parle pas.
   // En attendant, le service le renvoie à 0 (`clientFactory`, provisoire).
   contractCount: z.number().int().nonnegative().optional(),
   // Nombre de documents du client, affiché sur sa carte. Facultatif comme `contractCount` : il

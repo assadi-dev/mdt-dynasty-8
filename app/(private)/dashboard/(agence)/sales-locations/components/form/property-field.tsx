@@ -22,9 +22,9 @@ import {
 } from "@/components/ui/combobox"
 import { InputGroupAddon } from "@/components/ui/input-group"
 import { PROPERTY } from "@/constants/property"
-import { SALE_LOCATION } from "@/constants/sale-location"
+import { TRANSACTION } from "@/constants/transaction"
 import type { PropertyOption } from "@/features/properties/dto/schema"
-import type { CreateSaleLocationDto } from "@/features/sale-locations/dto/schema"
+import type { CreateTransactionDto } from "@/features/transactions/dto/schema"
 
 // Un groupe de la liste, au format de Base UI : `value` est le titre du groupe (le nom du type de propriété).
 type PropertyGroup = { value: string; items: PropertyOption[] }
@@ -54,11 +54,11 @@ export function PropertyField({
   selected,
   onSelect,
 }: {
-  control: Control<CreateSaleLocationDto>
+  control: Control<CreateTransactionDto>
   selected: PropertyOption | null
   onSelect: (property: PropertyOption | null) => void
 }) {
-  const T = SALE_LOCATION.form.property
+  const T = TRANSACTION.form.property
   const inputId = useId()
   const errorId = `${inputId}-error`
   const options = useFetchPropertyOptions()

@@ -179,7 +179,7 @@ describe("getPageTitle", () => {
   test.each([
     [APP_PAGES.dashboard.path, APP_PAGES.dashboard.label],
     [APP_PAGES.featuredProperties.path, APP_PAGES.featuredProperties.label],
-    [APP_PAGES.saleLocations.path, APP_PAGES.saleLocations.label],
+    [APP_PAGES.transactions.path, APP_PAGES.transactions.label],
     [APP_PAGES.profile.path, APP_PAGES.profile.label],
     ["/inconnue", APP_PAGES.dashboard.label],
   ])("%s → %s", (pathname, title) => {

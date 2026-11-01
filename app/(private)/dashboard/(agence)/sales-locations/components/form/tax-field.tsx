@@ -9,8 +9,8 @@ import {
   MultiComboboxField,
   type MultiComboboxFieldOption,
 } from "@/components/shared/Inputs/multi-combobox-field"
-import { SALE_LOCATION } from "@/constants/sale-location"
-import type { CreateSaleLocationDto } from "@/features/sale-locations/dto/schema"
+import { TRANSACTION } from "@/constants/transaction"
+import type { CreateTransactionDto } from "@/features/transactions/dto/schema"
 import type { Tax } from "@/features/taxes/dto/schema"
 
 const FRAME =
@@ -34,12 +34,12 @@ export function TaxField({
   isPending,
   isError,
 }: {
-  control: Control<CreateSaleLocationDto>
+  control: Control<CreateTransactionDto>
   taxes: readonly Tax[]
   isPending: boolean
   isError: boolean
 }) {
-  const T = SALE_LOCATION.form.taxes
+  const T = TRANSACTION.form.taxes
 
   if (isPending) {
     return (

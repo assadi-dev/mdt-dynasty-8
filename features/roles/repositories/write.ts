@@ -1,4 +1,4 @@
-import { and, eq, gt, gte, isNull, lt, sql } from "drizzle-orm"
+import { and, eq, gt, gte, isNull, like, lt, sql } from "drizzle-orm"
 
 import { db } from "@/db"
 import { rolePermissions, roles, user } from "@/db/schemas"
@@ -100,6 +100,28 @@ export const RolesWriteRepositoriesImpl: IRolesWriteRepository = {
       // Le rôle supprimé a quitté l'index d'unicité : on referme le trou qu'il laisse.
       await shiftLevels(tx, role.level, -1)
       return true
+    })
+  },
+
+  async renameResource(from, to) {
+    return db.transaction(async (tx) => {
+      // Les noms de ressource du catalogue sont en kebab-case : aucun joker `%` ni `_` à échapper.
+      const prefix = `${from}:`
+      const legacy = like(rolePermissions.permission, `${prefix}%`)
+      const rows = await tx.select().from(rolePermissions).where(legacy)
+      if (rows.length === 0) return 0
+      // Un rôle qui a déjà la nouvelle clé la garde : le conflit sur (rôle, clé) est ignoré.
+      await tx
+        .insert(rolePermissions)
+        .values(
+          rows.map(({ roleId, permission }) => ({
+            roleId,
+            permission: `${to}:${permission.slice(prefix.length)}`,
+          }))
+        )
+        .onConflictDoNothing()
+      await tx.delete(rolePermissions).where(legacy)
+      return rows.length
     })
   },
 }

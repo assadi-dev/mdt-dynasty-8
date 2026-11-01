@@ -12,7 +12,7 @@ export type ClientAbilities = {
 }
 
 // Ce que la fiche d'un client demande en plus : lire ses contrats (les locations et ventes,
-// `sale-location:read`) et les types de bien du menu « Type de contrat » (`property-type:read`).
+// `transaction:read`) et les types de bien du menu « Type de contrat » (`property-type:read`).
 export type ClientDetailAbilities = Pick<
   ClientAbilities,
   "canUpdate" | "canDelete"

@@ -8,6 +8,8 @@ import {
   actionsIn,
   ALL_PERMISSIONS,
   PERMISSION_KEYS,
+  RENAMED_RESOURCES,
+  SYSTEM_ONLY_PERMISSIONS,
   type Permission,
 } from "../entities/permissions"
 import { RolesReadRepositoriesImpl } from "../repositories/read"
@@ -24,7 +26,7 @@ vi.mock("../repositories/read", () => ({
   },
 }))
 vi.mock("../repositories/write", () => ({
-  RolesWriteRepositoriesImpl: { create: vi.fn() },
+  RolesWriteRepositoriesImpl: { create: vi.fn(), renameResource: vi.fn() },
 }))
 
 const read = vi.mocked(RolesReadRepositoriesImpl)
@@ -226,6 +228,27 @@ describe("contrôle total", () => {
   })
 })
 
+describe("renameLegacyPermissions", () => {
+  test("renomme chaque ancienne ressource du catalogue et additionne les lignes converties", async () => {
+    write.renameResource.mockResolvedValue(3)
+
+    await expect(RolesServicesImpl.renameLegacyPermissions()).resolves.toBe(
+      Object.keys(RENAMED_RESOURCES).length * 3
+    )
+
+    expect(write.renameResource).toHaveBeenCalledWith(
+      "sale-location",
+      "transaction"
+    )
+  })
+
+  test("sans ligne à convertir, renvoie 0", async () => {
+    write.renameResource.mockResolvedValue(0)
+
+    await expect(RolesServicesImpl.renameLegacyPermissions()).resolves.toBe(0)
+  })
+})
+
 describe("seedDefaults", () => {
   test("crée Admin, Patron, Manageur et Employé, sans role:delete pour le Patron", async () => {
     read.findByKind.mockResolvedValue(null)
@@ -251,22 +274,29 @@ describe("seedDefaults", () => {
         "property:*",
         "tax:*",
         "transaction-type:*",
-        "sale-location:*",
+        "transaction:*",
         "available-properties:*",
       ])
     )
     // Sans ligne par action quand un contrôle total la couvre.
     expect(patronCall[1]).not.toContain("account:create")
-    expect(patronCall[1]).not.toContain("sale-location:create")
+    expect(patronCall[1]).not.toContain("transaction:create")
+    // Le peuplement du suivi des transactions est réservé au système : ni `transaction-stats:*`, ni l'action,
+    // mais le Patron lit les statistiques.
+    expect(patronCall[1]).not.toContain("transaction-stats:*")
+    expect(patronCall[1]).not.toContain("transaction-stats:populate")
+    expect(patronCall[1]).toContain("transaction-stats:read")
     // `role:*` emporterait `role:delete`, réservé au système : le Patron n'a que les autres actions de `role`.
     expect(patronCall[1]).not.toContain("role:*")
     expect(patronCall[1]).not.toContain("role:delete")
     expect(patronCall[1]).toEqual(
       expect.arrayContaining(["role:read", "role:create", "role:update"])
     )
-    // Au bout du compte, toutes les actions du catalogue sauf `role:delete`.
+    // Au bout du compte, toutes les actions du catalogue sauf celles du système (`role:delete`, le peuplement).
     expect(actionsIn(patronCall[1] as Permission[])).toEqual(
-      ALL_PERMISSIONS.filter((action) => action !== "role:delete")
+      ALL_PERMISSIONS.filter(
+        (action) => !SYSTEM_ONLY_PERMISSIONS.includes(action)
+      )
     )
     expect(managerCall[0]).toMatchObject(DEFAULT_ROLES.manager)
     expect(employeeCall[0]).toMatchObject(DEFAULT_ROLES.employee)
