@@ -1,7 +1,8 @@
 # Statistiques de revenus (suivi des transactions)
 
-Décidé le 01/11/2026 · **schéma codé** (`database/drizzle/schemas/transaction-stats.ts`, migration `0022`) ; ni
-l'écriture par le service, ni le cron, ni le remplissage de l'existant · le dashboard est sur données simulées
+Décidé le 01/11/2026 · **schéma codé** (`database/drizzle/schemas/transaction-stats.ts`, migrations `0022` et `0023`) et
+**transactions existantes remplies** (`features/transaction-stats/`, lancé par `pnpm db:seed`) ; ni l'écriture par le
+service `transactions`, ni le cron · **endpoint de peuplement asynchrone en place** · le dashboard est sur données simulées
 (`app/(private)/dashboard/mocks/`)
 
 ## Problème
@@ -54,13 +55,36 @@ Seule la suppression est datée (`deletedAt`).
   ceux à 0 compris) et regroupe le CA par `transactionTypeId`, libellé par le nom du type (« Location LS », « Ventes
   Blaine County »…). Pas de notion de zone : les biens n'en ont pas, et on n'en ajoute pas.
 
+## Peuplement à la demande (endpoint asynchrone, 01/11/2026)
+
+- **Service** `TransactionStatsServicesImpl` : `populate(now?)` fait le travail (sans permission : seed et tâche de fond) ;
+  `populateInBackground(schedule)` vérifie `transaction-stats:populate`, confie `populate` à `schedule` et rend
+  `{ status: "accepted", acceptedAt }` sans l'attendre. Le service ne connaît pas Next : la route lui passe `after`.
+- **Route** `POST /api/v1/transaction-stats/populate` (sans corps) → **`202 Accepted`**. Le travail tourne **après la réponse**
+  (`after()` de `next/server`) ; son résultat, lignes créées ou erreur, est écrit dans les **journaux du serveur**
+  (`[transaction-stats] Peuplement terminé : N ligne(s) créée(s).`). Une erreur du travail ne remonte à personne : elle
+  est journalisée, et un nouveau lancement reprend (le peuplement ne crée que les lignes qui manquent).
+- **Droit** : `transaction-stats:populate`, **réservé au rôle système** (Admin), non attribuable depuis l'éditeur de rôles
+  (cf. `rbac.md`). Sans session : 401 ; sans le droit : 403.
+- **Choix** : pas de route d'état ni de table des exécutions. Deux lancements en parallèle ne dupliquent rien (clé primaire
+  + `ON CONFLICT DO NOTHING`), au prix d'un peu de travail en double. Un suivi d'exécution (état en mémoire, ou table) reste
+  possible si l'on a besoin de savoir quand c'est fini.
+- **Limite** : `after()` vit tant que la plateforme le permet (`maxDuration` du segment de route). Pour quelques milliers de
+  transactions, c'est largement suffisant ; un volume bien plus grand demanderait un vrai travail de fond.
+
 ## Points ouverts
 
 - **Exécution du cron** : l'app n'a pas de planificateur. Route protégée par un secret appelée par un cron externe
   (hébergeur, crontab du serveur), tâche dans le processus Node, ou `pg_cron` ? Et sa fréquence (le chiffre du jour a
   au plus ce retard).
-- **Transactions existantes** : remplir la table pour celles déjà en base. Leur date de fin est inconnue (aucune n'est
-  datée) : on prend `deletedAt` si elle est supprimée, sinon `updatedAt` pour un statut autre qu'« En cours » ?
+- ~~**Transactions existantes**~~ : **fait le 01/11/2026**, `TransactionStatsServicesImpl.populate` (appelée par le seed,
+  idempotente : elle ne crée que les lignes qui manquent, supprimées en douce comprises). Aucune transaction d'avant la
+  table n'a de date de fin du changement de statut ; la fin prise est `deletedAt` si elle est supprimée, sinon
+  `updatedAt` pour un statut autre qu'« En cours » (jamais avant `startedAt`). **Une approximation, pour le passé
+  seulement** : `updatedAt` bouge aussi pour les clés ou la facture, donc une transaction « Résilié » modifiée après coup
+  a une fin trop tardive. Les jours se comptent par tranches de 24 h entières depuis `startedAt`, jusqu'à la fin ou
+  jusqu'à l'exécution du seed. **Les transactions créées depuis ne sont suivies qu'au prochain `pnpm db:seed`** : tant que
+  le service `transactions` n'écrit pas la ligne lui-même, relancer le seed les rattrape.
 - **Revenu sur une période** (« ce mois », évolution depuis une date) : `accumulatedTotal` est un cumul depuis le
   début. Le revenu d'une période se calcule depuis `startedAt`, `endedAt` et `total` (jours du contrat compris dans
   la période), pas en soustrayant deux cumuls.

@@ -234,6 +234,7 @@ pages du back-office et sur les ressources RBAC — à créer au fil des besoins
 | `property-categories/` | `property-category` | catégories de biens (nom) |
 | `transaction-types/` | `transaction-type` | types de transaction (nom, valeur décimale), seedés depuis la V1 |
 | `taxes/` | `tax` | taxes de l'agence (nom, taux entier, description facultative), page « Charges » |
+| `transaction-stats/` | `transaction-stats` | suivi des revenus d'une transaction (table `transaction_stats`, une ligne par transaction) : `populate` crée la ligne de celles qui n'en ont pas (supprimées comprises ; lancée par le seed, sans permission) ; `populateInBackground(schedule)` en fait une demande asynchrone (`POST /api/v1/transaction-stats/populate`, 202) qui exige `transaction-stats:populate`, **réservée au rôle système** — cf. `decisions/statistiques-revenus.md` |
 | `featured-properties/` | `featured-property` | les 5 biens d'exception et leur ordre |
 | `gallery/` | `gallery` | catégories (max 5) × biens (max 10) |
 | `transactions/` | `transaction` | locations et ventes |

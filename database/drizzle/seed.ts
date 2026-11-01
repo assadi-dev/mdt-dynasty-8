@@ -6,6 +6,7 @@ import { db } from "@/db"
 import { AccountsServicesImpl } from "@/features/accounts/services"
 import { PropertyTypesServicesImpl } from "@/features/property-types/services"
 import { RolesServicesImpl } from "@/features/roles/services"
+import { TransactionStatsServicesImpl } from "@/features/transaction-stats/services"
 import { TransactionTypesServicesImpl } from "@/features/transaction-types/services"
 import { splitFullName } from "@/lib/full-name"
 
@@ -34,6 +35,15 @@ async function main() {
   logSeeded(
     "Types de transaction",
     await TransactionTypesServicesImpl.seedDefaults()
+  )
+
+  // Le suivi des transactions déjà en base (celles d'avant la table `transaction_stats`) ; sans effet
+  // une fois qu'elles ont toutes leur ligne.
+  const tracked = await TransactionStatsServicesImpl.populate()
+  console.log(
+    tracked > 0
+      ? `Lignes de suivi des transactions créées : ${tracked}.`
+      : "Lignes de suivi des transactions déjà présentes : rien à créer."
   )
 
   const email = process.env.SEED_ADMIN_EMAIL

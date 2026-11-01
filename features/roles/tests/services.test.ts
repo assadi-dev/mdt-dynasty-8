@@ -9,6 +9,7 @@ import {
   ALL_PERMISSIONS,
   PERMISSION_KEYS,
   RENAMED_RESOURCES,
+  SYSTEM_ONLY_PERMISSIONS,
   type Permission,
 } from "../entities/permissions"
 import { RolesReadRepositoriesImpl } from "../repositories/read"
@@ -280,15 +281,22 @@ describe("seedDefaults", () => {
     // Sans ligne par action quand un contrôle total la couvre.
     expect(patronCall[1]).not.toContain("account:create")
     expect(patronCall[1]).not.toContain("transaction:create")
+    // Le peuplement du suivi des transactions est réservé au système : ni `transaction-stats:*`, ni l'action,
+    // mais le Patron lit les statistiques.
+    expect(patronCall[1]).not.toContain("transaction-stats:*")
+    expect(patronCall[1]).not.toContain("transaction-stats:populate")
+    expect(patronCall[1]).toContain("transaction-stats:read")
     // `role:*` emporterait `role:delete`, réservé au système : le Patron n'a que les autres actions de `role`.
     expect(patronCall[1]).not.toContain("role:*")
     expect(patronCall[1]).not.toContain("role:delete")
     expect(patronCall[1]).toEqual(
       expect.arrayContaining(["role:read", "role:create", "role:update"])
     )
-    // Au bout du compte, toutes les actions du catalogue sauf `role:delete`.
+    // Au bout du compte, toutes les actions du catalogue sauf celles du système (`role:delete`, le peuplement).
     expect(actionsIn(patronCall[1] as Permission[])).toEqual(
-      ALL_PERMISSIONS.filter((action) => action !== "role:delete")
+      ALL_PERMISSIONS.filter(
+        (action) => !SYSTEM_ONLY_PERMISSIONS.includes(action)
+      )
     )
     expect(managerCall[0]).toMatchObject(DEFAULT_ROLES.manager)
     expect(employeeCall[0]).toMatchObject(DEFAULT_ROLES.employee)

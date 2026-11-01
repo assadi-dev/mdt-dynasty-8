@@ -61,6 +61,9 @@ export const PERMISSION_CATALOG = {
   "audit-log": ["read", "export", "delete", "purge", "restore"],
   decorator: ["read", "create", "update", "delete", "update-photo"],
   charges: ["read", "create", "update", "delete"],
+  // Le suivi des revenus des transactions (`transaction_stats`, feature `transaction-stats/`). `populate` crée
+  // les lignes qui manquent : réservée au système (`SYSTEM_ONLY_PERMISSIONS`).
+  "transaction-stats": ["read", "populate"],
 } as const
 
 export type Resource = keyof typeof PERMISSION_CATALOG
@@ -100,9 +103,11 @@ export const PERMISSION_KEYS: readonly [Permission, ...Permission[]] = [
   ...WILDCARD_PERMISSIONS,
 ]
 
-// Réservées au rôle système : le Patron crée et modifie des rôles, mais n'en supprime jamais.
+// Réservées au rôle système : le Patron crée et modifie des rôles, mais n'en supprime jamais, et ne
+// lance pas le peuplement du suivi des transactions.
 export const SYSTEM_ONLY_PERMISSIONS: readonly ActionPermission[] = [
   "role:delete",
+  "transaction-stats:populate",
 ]
 
 export function isWildcard(

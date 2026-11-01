@@ -68,6 +68,11 @@
   construction, donc aussi les actions ajoutées plus tard, sans migration.
 - `role:delete` est réservé au rôle système : c'est ce qui traduit « le Patron ne supprime jamais
   un rôle » sans cas particulier dans l'UI.
+- `transaction-stats:populate` l'est aussi (01/11/2026, `SYSTEM_ONLY_PERMISSIONS`) : lancer le peuplement du suivi des
+  transactions est une opération de maintenance, pas un droit d'équipe. La ressource `transaction-stats` (`read`, `populate`) est
+  rangée dans la section « Tableau de bord » de l'éditeur de rôles ; comme `role`, elle n'a pas de contrôle total, et le Patron
+  seedé n'a que `transaction-stats:read`. La clé est dans une ressource neuve plutôt que dans `dashboard` : un rôle qui a déjà
+  `dashboard:*` en base l'aurait reçue (un contrôle total se déplie à la lecture, actions futures comprises).
 
 ## Règles
 
