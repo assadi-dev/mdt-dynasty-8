@@ -32,7 +32,7 @@
 - **Rôles hiérarchisés par rang** (colonne `level`, 0 = le plus haut) : on ne gère que les rôles et membres de rang
   strictement inférieur, et on ne donne que les droits qu'on possède. Le rang trie aussi le
   trombinoscope.
-- **Permissions = `resource:action`** (ex. `sale-location:create`), stockées en base. Le
+- **Permissions = `resource:action`** (ex. `transaction:create`), stockées en base. Le
   **catalogue d'actions est défini dans le code** : rien ne se crée depuis l'UI.
 - Cocher une action coche automatiquement `<resource>:read`.
 - **Contrôle total** (24/10/2026) : `<resource>:*` (ex. `link:*`) accorde toutes les actions de la ressource,
@@ -96,7 +96,7 @@
 | `dashboard` | `read`, `read-team-stats` |
 
 Clés validées avec l'utilisateur : `account:*` et `employee:*`. Les autres ressources prévues
-(`property`, `featured-property`, `gallery`, `sale-location`, `client`, `availability`,
+(`property`, `featured-property`, `gallery`, `transaction`, `client`, `availability`,
 `accounting`, `supply`, `impound`) sont des **propositions non validées**.
 
 ## Où dans le code

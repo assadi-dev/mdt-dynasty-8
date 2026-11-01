@@ -5,9 +5,9 @@ import { motion } from "motion/react"
 
 import { CLIENT_CONTRACT } from "@/constants/client-contract"
 import type {
-  SaleLocation,
-  SaleLocationStatus,
-} from "@/features/sale-locations/dto/schema"
+  Transaction,
+  TransactionStatus,
+} from "@/features/transactions/dto/schema"
 import { EASE_OUT } from "@/lib/animation"
 import { formatPrice } from "@/lib/property-format"
 import { cn } from "@/lib/utils"
@@ -20,7 +20,7 @@ import {
 
 // « En cours » : pastille or. Les quatre autres statuts (résilié, perquisition, disparition, décès) : pastille
 // contourée.
-const ACTIVE_STATUSES: SaleLocationStatus[] = ["ongoing"]
+const ACTIVE_STATUSES: TransactionStatus[] = ["ongoing"]
 
 // Les premières cartes entrent l'une après l'autre ; au-delà, toutes ensemble.
 const STAGGERED_CARDS = 8
@@ -35,7 +35,7 @@ export function ContractCard({
   index,
   className,
 }: {
-  contract: SaleLocation
+  contract: Transaction
   index: number
   className?: string
 }) {

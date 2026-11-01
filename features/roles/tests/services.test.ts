@@ -8,6 +8,7 @@ import {
   actionsIn,
   ALL_PERMISSIONS,
   PERMISSION_KEYS,
+  RENAMED_RESOURCES,
   type Permission,
 } from "../entities/permissions"
 import { RolesReadRepositoriesImpl } from "../repositories/read"
@@ -24,7 +25,7 @@ vi.mock("../repositories/read", () => ({
   },
 }))
 vi.mock("../repositories/write", () => ({
-  RolesWriteRepositoriesImpl: { create: vi.fn() },
+  RolesWriteRepositoriesImpl: { create: vi.fn(), renameResource: vi.fn() },
 }))
 
 const read = vi.mocked(RolesReadRepositoriesImpl)
@@ -226,6 +227,27 @@ describe("contrôle total", () => {
   })
 })
 
+describe("renameLegacyPermissions", () => {
+  test("renomme chaque ancienne ressource du catalogue et additionne les lignes converties", async () => {
+    write.renameResource.mockResolvedValue(3)
+
+    await expect(RolesServicesImpl.renameLegacyPermissions()).resolves.toBe(
+      Object.keys(RENAMED_RESOURCES).length * 3
+    )
+
+    expect(write.renameResource).toHaveBeenCalledWith(
+      "sale-location",
+      "transaction"
+    )
+  })
+
+  test("sans ligne à convertir, renvoie 0", async () => {
+    write.renameResource.mockResolvedValue(0)
+
+    await expect(RolesServicesImpl.renameLegacyPermissions()).resolves.toBe(0)
+  })
+})
+
 describe("seedDefaults", () => {
   test("crée Admin, Patron, Manageur et Employé, sans role:delete pour le Patron", async () => {
     read.findByKind.mockResolvedValue(null)
@@ -251,13 +273,13 @@ describe("seedDefaults", () => {
         "property:*",
         "tax:*",
         "transaction-type:*",
-        "sale-location:*",
+        "transaction:*",
         "available-properties:*",
       ])
     )
     // Sans ligne par action quand un contrôle total la couvre.
     expect(patronCall[1]).not.toContain("account:create")
-    expect(patronCall[1]).not.toContain("sale-location:create")
+    expect(patronCall[1]).not.toContain("transaction:create")
     // `role:*` emporterait `role:delete`, réservé au système : le Patron n'a que les autres actions de `role`.
     expect(patronCall[1]).not.toContain("role:*")
     expect(patronCall[1]).not.toContain("role:delete")

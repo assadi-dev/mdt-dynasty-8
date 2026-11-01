@@ -1,23 +1,23 @@
 # Statistiques de revenus (suivi des transactions)
 
-Décidé le 01/11/2026 · **schéma codé** (`database/drizzle/schemas/sale-location-stats.ts`, migration `0022`) ; ni
+Décidé le 01/11/2026 · **schéma codé** (`database/drizzle/schemas/transaction-stats.ts`, migration `0022`) ; ni
 l'écriture par le service, ni le cron, ni le remplissage de l'existant · le dashboard est sur données simulées
 (`app/(private)/dashboard/mocks/`)
 
 ## Problème
 
-Une location rapporte son loyer tant qu'elle court, alors que `sale_locations` ne garde que sa date de création :
+Une location rapporte son loyer tant qu'elle court, alors que `transactions` ne garde que sa date de création :
 le passage d'« En cours » à un autre statut n'est pas daté, et `updatedAt` bouge aussi pour les clés ou la facture.
 Seule la suppression est datée (`deletedAt`).
 
 ## Décision
 
-- **Une table de suivi, une ligne par transaction** (nom proposé : `sale_location_stats`), lue par le tableau de bord.
+- **Une table de suivi, une ligne par transaction** (table `transaction_stats`, d'abord créée sous le nom `sale_location_stats` en `0022`, renommée en `0023` : cf. `transactions.md`), lue par le tableau de bord.
   Pas de suivi des paiements, pas de ligne par échéance.
 
   | Colonne | Contenu |
   |---|---|
-  | `saleLocationId` | la transaction (clé, lien vers `sale_locations`) |
+  | `transactionId` | la transaction (clé, lien vers `transactions`) |
   | `basePrice`, `total` | copiés de la transaction (`total` : marge et taxes comprises) |
   | `commercialMode`, `transactionTypeId` | copiés : location (`rental`) ou vente (`sale`), et le type |
   | `sellerId`, `clientId`, `propertyId` | copiés |
@@ -29,7 +29,7 @@ Seule la suppression est datée (`deletedAt`).
   Les copies figent la ligne pour les stats (pas de jointure) ; le total d'une transaction est déjà figé, elles ne
   divergent donc pas.
 
-  Dans le schéma : `saleLocationId` est la clé primaire (clé étrangère `restrict`, comme les autres liens) ;
+  Dans le schéma : `transactionId` est la clé primaire (clé étrangère `restrict`, comme les autres liens) ;
   `createdAt` / `updatedAt` seulement (`updatedAt` = dernière avancée du cron), pas de `deletedAt` : la fin passe par
   `endedAt`. `accumulatedTotal` est un `integer` comme `total`. Garde-fous de la base : prix, jours ≥ 0 ; `endedAt` ≥
   `startedAt` ; `accumulatedTotal` rempli **si et seulement si** le mode est `rental`. Index : lignes en cours
@@ -44,7 +44,7 @@ Seule la suppression est datée (`deletedAt`).
   - **un retour à « En cours »** remet `endedAt` à vide : le contrat court de nouveau depuis `startedAt`, la période
     où il était arrêté est donc comptée.
 - **Qui écrit** :
-  - le **service `sale-locations`** crée la ligne à l'enregistrement de la transaction ; à chaque changement de statut
+  - le **service `transactions`** crée la ligne à l'enregistrement de la transaction ; à chaque changement de statut
     ou suppression, il pose ou vide `endedAt` et recalcule `elapsedDays` et `accumulatedTotal`, dans la même
     transaction SQL. Lui seul connaît la date de fin : la transaction ne la garde pas ;
   - un **cron** fait avancer `elapsedDays` et `accumulatedTotal` des lignes dont `endedAt` est vide.

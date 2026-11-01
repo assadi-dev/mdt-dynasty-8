@@ -1,0 +1,131 @@
+import { and, count, eq, isNull } from "drizzle-orm"
+
+import { toPageCount } from "@/core/params"
+import { db } from "@/db"
+import {
+  clients,
+  employees,
+  properties,
+  propertyCategories,
+  propertyTypes,
+  transactions,
+} from "@/db/schemas"
+import type { CollectionConfig } from "@/features/paginations/entities/services"
+import { PaginationsServicesImpl } from "@/features/paginations/services"
+
+import type { ListTransactionsQuery } from "../dto/schema"
+import type {
+  ITransactionsReadRepository,
+  TransactionRow,
+} from "../entities/repository"
+
+// Les transactions supprimées (suppression douce) ne sont jamais renvoyées.
+const notDeleted = isNull(transactions.deletedAt)
+
+// Ce que la liste déclare une fois pour la brique `paginations` : le tri (le bien, le client et le
+// vendeur se trient par nom), la recherche (le bien, le client et son téléphone, le vendeur, le numéro
+// de clé, la facture) et la condition de chaque filtre. Toutes ces colonnes sont lues par les jointures
+// de `selectTransactions`.
+const TRANSACTIONS_COLLECTION = {
+  sortable: {
+    createdAt: transactions.createdAt,
+    total: transactions.total,
+    status: transactions.status,
+    keyNumber: transactions.keyNumber,
+    invoiceNumber: transactions.invoiceNumber,
+    property: properties.name,
+    client: clients.lastName,
+    seller: employees.lastName,
+  },
+  tieBreaker: transactions.id,
+  searchable: [
+    properties.name,
+    clients.firstName,
+    clients.lastName,
+    clients.phone,
+    employees.firstName,
+    employees.lastName,
+    transactions.keyNumber,
+    transactions.invoiceNumber,
+  ],
+  filters: {
+    status: (value) => eq(transactions.status, value),
+    commercialMode: (value) => eq(transactions.commercialMode, value),
+    transactionTypeId: (value) => eq(transactions.transactionTypeId, value),
+    categoryId: (value) => eq(properties.categoryId, value),
+    propertyTypeId: (value) => eq(properties.typeId, value),
+    clientId: (value) => eq(transactions.clientId, value),
+    propertyId: (value) => eq(transactions.propertyId, value),
+    sellerId: (value) => eq(transactions.sellerId, value),
+  },
+} satisfies CollectionConfig<ListTransactionsQuery>
+
+// La transaction, le client, le bien (et les noms de sa catégorie et de son type) et le vendeur. Les fiches
+// liées ne sont pas filtrées par `deletedAt` : une vente d'un client supprimé reste lisible. Un bien sans
+// catégorie revient avec `category: null`.
+function selectTransactions() {
+  return db
+    .select({
+      transaction: transactions,
+      client: {
+        id: clients.id,
+        firstName: clients.firstName,
+        lastName: clients.lastName,
+        phone: clients.phone,
+      },
+      property: {
+        id: properties.id,
+        name: properties.name,
+        category: propertyCategories.name,
+        type: propertyTypes.name,
+      },
+      seller: {
+        id: employees.id,
+        firstName: employees.firstName,
+        lastName: employees.lastName,
+      },
+    })
+    .from(transactions)
+    .innerJoin(clients, eq(transactions.clientId, clients.id))
+    .innerJoin(properties, eq(transactions.propertyId, properties.id))
+    .leftJoin(
+      propertyCategories,
+      eq(properties.categoryId, propertyCategories.id)
+    )
+    .innerJoin(propertyTypes, eq(properties.typeId, propertyTypes.id))
+    .innerJoin(employees, eq(transactions.sellerId, employees.id))
+}
+
+export const TransactionsReadRepositoriesImpl: ITransactionsReadRepository = {
+  async findById(id) {
+    const [row] = await selectTransactions()
+      .where(and(eq(transactions.id, id), notDeleted))
+      .limit(1)
+    return (row satisfies TransactionRow | undefined) ?? null
+  },
+
+  async findPage(query) {
+    const { where, orderBy, limit, offset } = PaginationsServicesImpl.toClauses(
+      query,
+      TRANSACTIONS_COLLECTION
+    )
+    const scope = and(notDeleted, where)
+    const [rows, [{ total }]] = await Promise.all([
+      selectTransactions()
+        .where(scope)
+        .orderBy(...orderBy)
+        .limit(limit)
+        .offset(offset),
+      // Le total passe par les mêmes jointures : la recherche et le tri lisent le client, le bien et le
+      // vendeur.
+      db
+        .select({ total: count() })
+        .from(transactions)
+        .innerJoin(clients, eq(transactions.clientId, clients.id))
+        .innerJoin(properties, eq(transactions.propertyId, properties.id))
+        .innerJoin(employees, eq(transactions.sellerId, employees.id))
+        .where(scope),
+    ])
+    return { rows, total, totalPage: toPageCount(total, query.pageSize) }
+  },
+}

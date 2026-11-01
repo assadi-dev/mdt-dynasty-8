@@ -92,7 +92,7 @@ Schéma, service, routes API, hooks et page en cartes, branchés sur l'API réel
   `DeleteClientsModal` (`ConfirmModalContent`, `tone="destructive"`), en `md` avec
   `role: "alertdialog"`. Les deux se verrouillent pendant l'envoi.
 - **Nombre de contrats** : `Client.contractCount`, **facultatif**. Il viendra de la feature
-  `sale-locations` ; absent, la carte ne parle pas de contrats. Les données fictives le fournissent.
+  `transactions` ; absent, la carte ne parle pas de contrats. Les données fictives le fournissent.
 - **Nombre de documents** (18/10/2026) : `Client.documentCount`, **facultatif** comme `contractCount`. Il
   viendra de la feature `storage/` (les fichiers d'un client) ; absent, la carte n'en parle pas. Le mock
   le fournit (Drake : 4, comme les quatre cartes de la maquette « Documents »). **La carte** a trois
@@ -114,16 +114,16 @@ Schéma, service, routes API, hooks et page en cartes, branchés sur l'API réel
   en sous-titre et le fil d'Ariane « Agence Immobilière › Clients › nom » (`usePageHeader`, cf.
   `layout-back-office.md`).
 - **Contrats d'un client (branchés sur l'API réelle, 28/10/2026)** : un contrat est une **location ou
-  vente** (`sale-locations`), lue par `GET /api/v1/client/[id]/sale-locations`
-  (`SaleLocationsServicesImpl.collectionsByClient`, cf. `sale-locations.md`). **La fiche n'a plus de modèle
-  à elle** (`ClientContract` est supprimé) : les cartes lisent la `SaleLocation` telle que l'API la rend.
+  vente** (`transactions`), lue par `GET /api/v1/client/[id]/transactions`
+  (`TransactionsServicesImpl.collectionsByClient`, cf. `transactions.md`). **La fiche n'a plus de modèle
+  à elle** (`ClientContract` est supprimé) : les cartes lisent la `Transaction` telle que l'API la rend.
   Carte : le **type du bien** (`property_types` : Appartement, Prestige Sud… ; une seule icône), le nom du bien,
   « Prénom Nom du vendeur • type de transaction » (le nom copié dans la marge : « Location LS »), le **total
   en dollars** (`$1 250`, `formatPrice` comme le tableau des locations et ventes), la date de création, puis
   « 2 clés · n° 5049 · Facture … » (le **nombre de clés** et le numéro, comme le récapitulatif de la vente).
   **Statuts** : les cinq de la base, mêmes mots que le tableau (En cours, Résilié, Perquisition, Disparition,
   Décès) ; seul « En cours » a la pastille or. Plus de « Prestige », « Signé », « En attente » ni « Annulé » :
-  la base ne les connaît pas. Sans `sale-location:read`, l'onglet dit « Contrats non accessibles » (rien n'est
+  la base ne les connaît pas. Sans `transaction:read`, l'onglet dit « Contrats non accessibles » (rien n'est
   demandé à l'API) ; sans `property-type:read`, le menu des types ne propose que Locations et Ventes
   (`getClientDetailAbilities`, `clients.abilities.ts`).
   `mocks/client-contracts.mock.ts` (même résultat que la route, même validation) reste derrière
@@ -146,7 +146,7 @@ Schéma, service, routes API, hooks et page en cartes, branchés sur l'API réel
   seule valeur à la fois : on ne combine pas « Locations » et un type de bien dans l'interface (l'API, elle,
   accepte `commercialMode` et `propertyTypeId` ensemble). Le « Prestiges » de la maquette, qui n'existait pas dans
   le modèle, est remplacé par les vrais types (« Prestige Sud », « Prestige Nord »). Le filtre `propertyTypeId`
-  et le nom du type dans `SaleLocation.property.type` ont été ajoutés à `sale-locations/`.
+  et le nom du type dans `Transaction.property.type` ont été ajoutés à `transactions/`.
 - **Page branchée sur l'API réelle (18/10/2026)** : `services/clients.api.ts` appelle les routes
   `/api/v1/client…` (`features/clients`, base PostgreSQL). Liste, fiche, **ajout**, modification et
   **suppression** (simple et multiple) passent tous par la base : la liste et la fiche devaient suivre
@@ -166,12 +166,12 @@ Schéma, service, routes API, hooks et page en cartes, branchés sur l'API réel
   (`gender` s'ajoute à la liste demandée : `Client.gender` est obligatoire et la liste se filtre dessus).
   Vue simple, **pas matérialisée** (un contrat qui vient d'être enregistré compte tout de suite). Elle exclut
   les clients supprimés en douce (les lectures ne filtrent plus `deletedAt`). `contractCount` = les
-  `sale_locations` du client sans les supprimées, **tous statuts confondus** : c'est le total de la fiche sans
+  `transactions` du client sans les supprimées, **tous statuts confondus** : c'est le total de la fiche sans
   filtre, donc la carte et la fiche disent la même chose. La jointure sur un `GROUP BY` agrège toute la table
-  `sale_locations` à chaque page de la liste : négligeable à l'échelle d'une agence (index
-  `sale_locations_client_idx`) ; si elle grossit beaucoup, une sous-requête corrélée limitée à la page sera
-  moins chère. **Pas de passage par `SaleLocationsServicesImpl`** (il importe déjà `ClientsServicesImpl` :
-  l'inverse ferait un import circulaire) : la vue est lue comme les tables que `sale-locations` joint déjà.
+  `transactions` à chaque page de la liste : négligeable à l'échelle d'une agence (index
+  `transactions_client_idx`) ; si elle grossit beaucoup, une sous-requête corrélée limitée à la page sera
+  moins chère. **Pas de passage par `TransactionsServicesImpl`** (il importe déjà `ClientsServicesImpl` :
+  l'inverse ferait un import circulaire) : la vue est lue comme les tables que `transactions` joint déjà.
   `create` et `update` relisent le client par la vue (`loadClient`) pour renvoyer ses compteurs. Vérifiée sur
   une base jetable (compteurs, client supprimé, contrat supprimé, recherche, filtres, pagination), pas par un
   test automatique : les tests des dépôts sont simulés.
@@ -234,7 +234,7 @@ Schéma, service, routes API, hooks et page en cartes, branchés sur l'API réel
   ressources hors comptes et employés.
 - **Journal d'audit** : création, modification et suppression ne sont pas encore tracées
   (la feature `audit/` n'a ni table ni repositories).
-- **Suppression d'un client lié à des ventes** : à trancher quand `sale-locations` existera
+- **Suppression d'un client lié à des ventes** : à trancher quand `transactions` existera
   (refuser avec une `reason` dans `fail` / un `Conflict`, ou conserver le lien vers un client
   supprimé comme pour un compte archivé).
 - **Doublons** : aucune unicité (téléphone, nom + prénom) pour l'instant.
@@ -243,8 +243,8 @@ Schéma, service, routes API, hooks et page en cartes, branchés sur l'API réel
   contrat** (Tous, Locations, Ventes, Prestiges), **tri par date de création** et **statut** (Tous, En
   cours, Terminé, Annulé). Documents reprend la vue fichiers (`o4kbD`). **Écart de la maquette depuis le
   28/10/2026** : le type « Prestiges » devient les types de bien de la base et les statuts sont les cinq de
-  `sale-locations` (cf. plus haut) ; la maquette (`Pencil`) est à mettre à jour.
-- **Fiche client** : le client et ses **contrats** viennent de la base (`GET /api/v1/client/[id]/sale-locations`) ;
+  `transactions` (cf. plus haut) ; la maquette (`Pencil`) est à mettre à jour.
+- **Fiche client** : le client et ses **contrats** viennent de la base (`GET /api/v1/client/[id]/transactions`) ;
   les **documents** restent fictifs (état vide), à brancher sur la feature de stockage (`storage/`). La
   maquette mêle une « Vente » à l'onglet Locations et compte 4 cartes pour un client de « 3 contrats »
   (choix de l'app : l'onglet filtre sur le type, le nombre suit la liste, cf. `bo-clients.md`). Le
@@ -256,7 +256,7 @@ Schéma, service, routes API, hooks et page en cartes, branchés sur l'API réel
   « Annuler » dans la barre d'outils (déduits quand la frame n'avait pas été vue). À aligner :
   relevé dans `maquette/decisions/bo-clients.md`.
 - **Ordre des cartes** : celui de la maquette n'est pas alphabétique ; la liste trie par nom.
-- **Origine du nombre de contrats** : à brancher sur `sale-locations` (ventes + locations du client).
+- **Origine du nombre de contrats** : à brancher sur `transactions` (ventes + locations du client).
 - **Sécurité des routes** : seules les permissions du service protègent les routes ; `proxy.ts`
   ne couvre que `/dashboard/*`, pas `/api/v1/*`. Sans session ni permission, le service répond
   401 / 403.

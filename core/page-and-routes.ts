@@ -113,7 +113,7 @@ export const APP_PAGES = {
     path: "/dashboard/galerie",
     description: "Galerie",
   },
-  saleLocations: {
+  transactions: {
     label: "Locations - Ventes",
     path: "/dashboard/sales-locations",
     description: "Locations et ventes de biens aux clients",

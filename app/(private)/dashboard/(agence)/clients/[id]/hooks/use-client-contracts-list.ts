@@ -11,7 +11,7 @@ import { useEffect } from "react"
 
 import { DEFAULT_ORDER_DIRECTION, ORDER_DIRECTIONS } from "@/core/params"
 import type { PropertyType } from "@/features/property-types/dto/schema"
-import type { SaleLocation } from "@/features/sale-locations/dto/schema"
+import type { Transaction } from "@/features/transactions/dto/schema"
 import { useDebouncedValue } from "@/hooks/use-debounced-value"
 
 import { useFetchPropertyTypeCollection } from "../../../../(entreprise)/properties/hooks/use-fetch-property-type-collection"
@@ -59,12 +59,12 @@ const PARSERS = {
   search: parseAsString.withDefault(""),
 }
 
-const NO_CONTRACTS: SaleLocation[] = []
+const NO_CONTRACTS: Transaction[] = []
 const NO_PROPERTY_TYPES: PropertyType[] = []
 
 // Le panneau de la fiche d'un client : la vue ouverte et, pour les contrats, la page affichée
 // (cf. `convention-requetes.md` §6). La vue Documents n'a pas de requête. `canReadContracts`
-// (`sale-location:read`) et `canReadPropertyTypes` (`property-type:read`) coupent les requêtes que l'API
+// (`transaction:read`) et `canReadPropertyTypes` (`property-type:read`) coupent les requêtes que l'API
 // refuserait : sans le second, le menu ne propose que les locations et les ventes.
 export function useClientContractsList(
   clientId: string,

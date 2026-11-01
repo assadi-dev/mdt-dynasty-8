@@ -1,4 +1,5 @@
-// Seed idempotent : rôles par défaut (Admin, Patron, Manageur, Employé), types de biens et types de transaction
+// Seed idempotent : rôles par défaut (Admin, Patron, Manageur, Employé), conversion des permissions enregistrées
+// sous une ancienne clé de ressource (`RENAMED_RESOURCES`), types de biens et types de transaction
 // par défaut (table jamais remplie seulement) puis, si SEED_ADMIN_EMAIL est défini, le premier
 // compte Admin. Lancer avec `pnpm db:seed` (charge `.env`).
 import { db } from "@/db"
@@ -20,6 +21,13 @@ async function main() {
   const roles = Object.values(await RolesServicesImpl.seedDefaults())
   console.log(
     `Rôles prêts : ${roles.map((role) => `${role.name} (rang ${role.level})`).join(", ")}.`
+  )
+
+  const renamed = await RolesServicesImpl.renameLegacyPermissions()
+  console.log(
+    renamed > 0
+      ? `Permissions renommées : ${renamed}.`
+      : "Aucune permission à renommer."
   )
 
   logSeeded("Types de biens", await PropertyTypesServicesImpl.seedDefaults())

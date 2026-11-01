@@ -49,9 +49,9 @@ export const NAV_SECTIONS: NavSection[] = [
       icon: Building2,
       children: [
         {
-          label: APP_PAGES.saleLocations.label,
-          href: APP_PAGES.saleLocations.path,
-          permission: "sale-location:read",
+          label: APP_PAGES.transactions.label,
+          href: APP_PAGES.transactions.path,
+          permission: "transaction:read",
         },
         {
           label: APP_PAGES.availableProperties.label,
