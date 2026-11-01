@@ -80,10 +80,53 @@ export const RevenueByTransactionTypeSchema = z.object({
   types: z.array(TransactionTypeRevenueSchema),
 })
 
+// Les contrats de la période qui ont commencé un jour de la semaine donné : `weekday` va de 0 (lundi) à 6
+// (dimanche), jour de `startedAt` à l'heure du serveur. `rentalsAmount` et `salesAmount` sont ce que ces contrats
+// ont rapporté jusqu'à maintenant (même calcul que le revenu total : les loyers cumulés des locations, le prix des
+// ventes), en dollars.
+export const WeekdayActivitySchema = z.object({
+  weekday: z.number().int().min(0).max(6),
+  rentals: z.number().int(),
+  sales: z.number().int(),
+  rentalsAmount: z.number().int(),
+  salesAmount: z.number().int(),
+})
+
+// Un vendeur du classement : ses contrats de la période (locations, ventes) et le revenu qu'ils ont rapporté.
+export const TopContributorSchema = z.object({
+  employeeId: z.string(),
+  firstName: z.string(),
+  lastName: z.string(),
+  rentals: z.number().int(),
+  sales: z.number().int(),
+  amount: z.number().int(),
+})
+
+// Une opération récente : le bien, le type de transaction (« Location LS »), le type de bien (« Appartement »),
+// son total et le moment où elle a commencé.
+export const LatestTransactionSchema = z.object({
+  transactionId: z.string(),
+  propertyName: z.string(),
+  propertyTypeName: z.string(),
+  transactionTypeName: z.string(),
+  commercialMode: z.enum(TRANSACTION_COMMERCIAL_MODES),
+  total: z.number().int(),
+  startedAt: z.coerce.date(),
+})
+
 export const DashboardKpisSchema = z.object({
   summary: DashboardSummarySchema,
   revenueByTransactionType: RevenueByTransactionTypeSchema,
+  // Toujours sept entrées, du lundi au dimanche.
+  activityByWeekday: z.array(WeekdayActivitySchema).length(7),
+  // Du plus gros revenu au plus petit, au plus `TOP_CONTRIBUTORS_LIMIT` vendeurs.
+  topContributors: z.array(TopContributorSchema),
+  // Les plus récentes d'abord, au plus `LATEST_TRANSACTIONS_LIMIT`.
+  latestTransactions: z.array(LatestTransactionSchema),
 })
+
+export const TOP_CONTRIBUTORS_LIMIT = 10
+export const LATEST_TRANSACTIONS_LIMIT = 10
 
 export type DashboardSummary = z.infer<typeof DashboardSummarySchema>
 export type TransactionTypeRevenue = z.infer<
@@ -92,4 +135,7 @@ export type TransactionTypeRevenue = z.infer<
 export type RevenueByTransactionType = z.infer<
   typeof RevenueByTransactionTypeSchema
 >
+export type WeekdayActivity = z.infer<typeof WeekdayActivitySchema>
+export type TopContributor = z.infer<typeof TopContributorSchema>
+export type LatestTransaction = z.infer<typeof LatestTransactionSchema>
 export type DashboardKpis = z.infer<typeof DashboardKpisSchema>

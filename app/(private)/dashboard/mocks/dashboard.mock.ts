@@ -4,6 +4,9 @@ import type {
   DashboardKpis,
   DashboardKpisDto,
   DashboardSummary,
+  LatestTransaction,
+  TopContributor,
+  WeekdayActivity,
 } from "@/features/dashboard/dto/schema"
 
 // Données fictives. La page appelle l'API réelle (`/api/v1/dashboard/kpis`, `features/dashboard`) ;
@@ -59,6 +62,69 @@ const TRANSACTION_TYPES = [
 // Chiffre d'affaires de chaque type (même ordre) sur l'ensemble des contrats.
 const AMOUNTS = [402_650, 180_000, 31_200, 0, 87_300, 45_000]
 
+// Contrats commencés chaque jour, du lundi au dimanche : la somme est celle des locations et ventes du résumé.
+const WEEKDAY_TOTALS = [220, 215, 330, 260, 310, 110, 144]
+const WEEKDAY_SALES = [1, 0, 3, 2, 4, 0, 2]
+
+// Ce qu'une location (loyers cumulés) et une vente rapportent en moyenne : le revenu des jours est de l'ordre du
+// revenu total du résumé.
+const RENTAL_AVERAGE = 580
+const SALE_AVERAGE = 17_500
+
+const ACTIVITY_BY_WEEKDAY: WeekdayActivity[] = WEEKDAY_TOTALS.map(
+  (total, weekday) => ({
+    weekday,
+    rentals: total - WEEKDAY_SALES[weekday],
+    sales: WEEKDAY_SALES[weekday],
+    rentalsAmount: (total - WEEKDAY_SALES[weekday]) * RENTAL_AVERAGE,
+    salesAmount: WEEKDAY_SALES[weekday] * SALE_AVERAGE,
+  })
+)
+
+// Le classement de la maquette (« Top contributions des employés »), complété jusqu'à dix vendeurs.
+const TOP_CONTRIBUTORS: TopContributor[] = [
+  ["Romy", "Lyons", 15, 12_425],
+  ["Gadalero", "Makua", 63, 6_360],
+  ["Eli", "Zachariassen", 19, 3_303],
+  ["Harley", "Parker", 43, 3_275],
+  ["Carmelo", "De Obaldia", 27, 2_054],
+  ["Cassidy", "Prince", 16, 1_652],
+  ["Nova", "Whitaker", 12, 1_320],
+  ["Dante", "Morales", 9, 980],
+  ["Iris", "Delacroix", 7, 640],
+  ["Rex", "Calloway", 4, 410],
+].map(([firstName, lastName, rentals, amount], index) => ({
+  employeeId: `employee-${index + 1}`,
+  firstName: firstName as string,
+  lastName: lastName as string,
+  rentals: rentals as number,
+  sales: 0,
+  amount: amount as number,
+}))
+
+// Les dix dernières opérations, les trois premières étant celles de la maquette ; dates à l'heure locale pour que
+// l'affichage soit stable.
+const LATEST_TRANSACTIONS: LatestTransaction[] = [
+  ["Motel", 20, "rental", new Date(2026, 8, 19, 1, 42)],
+  ["Motel", 20, "rental", new Date(2026, 8, 19, 1, 40)],
+  ["Shell 4 pièces", 150, "rental", new Date(2026, 8, 19, 1, 40)],
+  ["Appart Lesters", 45, "rental", new Date(2026, 8, 18, 22, 15)],
+  ["Villa Vinewood", 12_000, "sale", new Date(2026, 8, 18, 19, 3)],
+  ["Eli House", 80, "rental", new Date(2026, 8, 18, 16, 30)],
+  ["Entrepôt Elysian", 35, "rental", new Date(2026, 8, 18, 11, 12)],
+  ["Top1Appart", 32, "rental", new Date(2026, 8, 17, 21, 48)],
+  ["Loft Rockford", 8_500, "sale", new Date(2026, 8, 17, 14, 5)],
+  ["Motel", 20, "rental", new Date(2026, 8, 17, 9, 27)],
+].map(([propertyName, total, commercialMode, startedAt], index) => ({
+  transactionId: `transaction-${index + 1}`,
+  propertyName: propertyName as string,
+  propertyTypeName: propertyName === "Villa Vinewood" ? "Villa" : "Appartement",
+  transactionTypeName: commercialMode === "sale" ? "Ventes LS" : "Location LS",
+  commercialMode: commercialMode as "rental" | "sale",
+  total: total as number,
+  startedAt: startedAt as Date,
+}))
+
 export const DashboardMock = {
   // La période (`from`, `to`) est ignorée : les chiffres fictifs ne dépendent pas des dates.
   async kpis(_query?: DashboardKpisDto): Promise<DashboardKpis> {
@@ -71,6 +137,9 @@ export const DashboardMock = {
           amount: AMOUNTS[index] ?? 0,
         })),
       },
+      activityByWeekday: ACTIVITY_BY_WEEKDAY,
+      topContributors: TOP_CONTRIBUTORS,
+      latestTransactions: LATEST_TRANSACTIONS,
     })
   },
 }

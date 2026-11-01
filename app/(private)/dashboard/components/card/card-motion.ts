@@ -34,3 +34,17 @@ export const slideInFromRight: CardMotion = {
     delay: (POPPED_CARDS - 1) * STAGGER + POP_DURATION * 0.6,
   },
 }
+
+// Entrée des rangées 2 et 3, dont les cartes se lisent de haut en bas : un fondu et une montée de quelques pixels,
+// décalés selon le rang (0 = la première). Elle démarre pendant que le CA de la première rangée glisse encore.
+const ROWS_DELAY = 0.7
+
+export const riseIn = (index: number): CardMotion => ({
+  initial: { opacity: 0, y: 24 },
+  animate: { opacity: 1, y: 0 },
+  transition: {
+    duration: 0.5,
+    ease: EASE_OUT,
+    delay: ROWS_DELAY + index * STAGGER,
+  },
+})

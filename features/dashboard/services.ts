@@ -2,17 +2,24 @@ import { AccountsServicesImpl } from "@/features/accounts/services"
 import { RolesServicesImpl } from "@/features/roles/services"
 import { ValidationError } from "@/lib/errors"
 
-import type {
-  DashboardKpis,
-  DashboardKpisQuery,
-  DashboardSummary,
-  RevenueByTransactionType,
+import {
+  LATEST_TRANSACTIONS_LIMIT,
+  TOP_CONTRIBUTORS_LIMIT,
+  type DashboardKpis,
+  type DashboardKpisQuery,
+  type DashboardSummary,
+  type LatestTransaction,
+  type RevenueByTransactionType,
+  type TopContributor,
+  type WeekdayActivity,
 } from "./dto/schema"
 import { dashboardValidator } from "./dto/validator"
 import type {
   ContractRow,
   DashboardPeriod,
   DashboardScope,
+  PropertyRow,
+  SellerRow,
   TransactionTypeRow,
 } from "./entities/repository"
 import type { DashboardServices } from "./entities/services"
@@ -170,6 +177,117 @@ function revenueByTransactionTypeFactory(input: {
   }
 }
 
+// Les contrats retenus qui ont commencé chaque jour de la semaine, du lundi (0) au dimanche (6), à l'heure du serveur,
+// avec ce qu'ils ont rapporté jusqu'à maintenant (locations et ventes à part).
+function activityByWeekdayFactory(
+  contracts: readonly ContractRow[],
+  now: Date
+): WeekdayActivity[] {
+  const byWeekday = Map.groupBy(
+    contracts,
+    (contract) => (contract.startedAt.getDay() + 6) % 7
+  )
+  return Array.from({ length: 7 }, (_, weekday) => {
+    const day = byWeekday.get(weekday) ?? []
+    const rentals = day.filter((c) => c.commercialMode === "rental")
+    const sales = day.filter((c) => c.commercialMode === "sale")
+    return {
+      weekday,
+      rentals: rentals.length,
+      sales: sales.length,
+      rentalsAmount: revenueBetween(rentals, EPOCH, FAR_FUTURE, now),
+      salesAmount: revenueBetween(sales, EPOCH, FAR_FUTURE, now),
+    }
+  })
+}
+
+// Le classement des vendeurs : le revenu de leurs contrats retenus, du plus gros au plus petit (à égalité, le plus
+// de contrats, puis l'identifiant, pour un ordre stable). Seuls les `TOP_CONTRIBUTORS_LIMIT` premiers sont gardés.
+type Contribution = Pick<
+  TopContributor,
+  "employeeId" | "rentals" | "sales" | "amount"
+>
+
+function contributionsFactory(
+  contracts: readonly ContractRow[],
+  now: Date
+): Contribution[] {
+  const bySeller = Map.groupBy(contracts, (contract) => contract.sellerId)
+  return [...bySeller]
+    .map(([employeeId, sellerContracts]) => ({
+      employeeId,
+      rentals: sellerContracts.filter((c) => c.commercialMode === "rental")
+        .length,
+      sales: sellerContracts.filter((c) => c.commercialMode === "sale").length,
+      amount: revenueBetween(sellerContracts, EPOCH, FAR_FUTURE, now),
+    }))
+    .sort(
+      (a, b) =>
+        b.amount - a.amount ||
+        b.rentals + b.sales - (a.rentals + a.sales) ||
+        a.employeeId.localeCompare(b.employeeId)
+    )
+    .slice(0, TOP_CONTRIBUTORS_LIMIT)
+}
+
+function topContributorsFactory(
+  contributions: readonly Contribution[],
+  sellers: readonly SellerRow[]
+): TopContributor[] {
+  const byId = new Map(sellers.map((seller) => [seller.id, seller]))
+  return contributions.flatMap((contribution) => {
+    const seller = byId.get(contribution.employeeId)
+    return seller
+      ? [
+          {
+            ...contribution,
+            firstName: seller.firstName,
+            lastName: seller.lastName,
+          },
+        ]
+      : []
+  })
+}
+
+// Les contrats retenus les plus récents d'abord (à égalité d'instant, l'identifiant départage).
+function latestContractsFactory(contracts: readonly ContractRow[]) {
+  return [...contracts]
+    .sort(
+      (a, b) =>
+        b.startedAt.getTime() - a.startedAt.getTime() ||
+        b.transactionId.localeCompare(a.transactionId)
+    )
+    .slice(0, LATEST_TRANSACTIONS_LIMIT)
+}
+
+function latestTransactionsFactory(
+  latest: readonly ContractRow[],
+  properties: readonly PropertyRow[],
+  types: readonly TransactionTypeRow[]
+): LatestTransaction[] {
+  const propertyById = new Map(
+    properties.map((property) => [property.id, property])
+  )
+  const typeById = new Map(types.map((type) => [type.id, type]))
+  return latest.flatMap((contract) => {
+    const property = propertyById.get(contract.propertyId)
+    const type = typeById.get(contract.transactionTypeId)
+    return property && type
+      ? [
+          {
+            transactionId: contract.transactionId,
+            propertyName: property.name,
+            propertyTypeName: property.typeName,
+            transactionTypeName: type.name,
+            commercialMode: contract.commercialMode,
+            total: contract.total,
+            startedAt: contract.startedAt,
+          },
+        ]
+      : []
+  })
+}
+
 export const DashboardServicesImpl: DashboardServices = {
   async kpis(query = {}, now = new Date()) {
     // Session seulement : pas de `dashboard:read`, tous les rôles lisent les indicateurs.
@@ -198,6 +316,19 @@ export const DashboardServicesImpl: DashboardServices = {
       agencyClients ? DashboardReadRepositoriesImpl.countClients(since) : null,
     ])
 
+    // Les noms ne se lisent que pour les vendeurs du classement et les biens des dernières opérations : une
+    // poignée de lignes, quel que soit le nombre de contrats.
+    const contributions = contributionsFactory(contracts, now)
+    const latest = latestContractsFactory(contracts)
+    const [sellers, properties] = await Promise.all([
+      DashboardReadRepositoriesImpl.findSellers(
+        contributions.map((contribution) => contribution.employeeId)
+      ),
+      DashboardReadRepositoriesImpl.findProperties(
+        latest.map((contract) => contract.propertyId)
+      ),
+    ])
+
     const kpis: DashboardKpis = {
       summary: summaryFactory({
         contracts,
@@ -210,6 +341,9 @@ export const DashboardServicesImpl: DashboardServices = {
         types,
         now,
       }),
+      activityByWeekday: activityByWeekdayFactory(contracts, now),
+      topContributors: topContributorsFactory(contributions, sellers),
+      latestTransactions: latestTransactionsFactory(latest, properties, types),
     }
     return kpis
   },

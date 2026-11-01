@@ -23,6 +23,8 @@ vi.mock("../repositories/read", () => ({
   DashboardReadRepositoriesImpl: {
     findContracts: vi.fn(),
     findTransactionTypes: vi.fn(),
+    findSellers: vi.fn(),
+    findProperties: vi.fn(),
     countClients: vi.fn(),
   },
 }))
@@ -58,14 +60,20 @@ function userWith(
   } as CurrentUser
 }
 
+let sequence = 0
+
 function contract(overrides: Partial<ContractRow> = {}): ContractRow {
+  sequence += 1
   return {
+    transactionId: `transaction-${sequence}`,
     transactionTypeId: "type-ls",
     commercialMode: "rental",
     total: 100,
     startedAt: d(10, 26, 9),
     endedAt: null,
     clientId: "client-1",
+    sellerId: "employee-1",
+    propertyId: "property-1",
     ...overrides,
   }
 }
@@ -96,6 +104,8 @@ beforeEach(() => {
   accounts.requireUser.mockResolvedValue(userWith([]))
   read.findContracts.mockResolvedValue([])
   read.findTransactionTypes.mockResolvedValue(TYPES)
+  read.findSellers.mockResolvedValue([])
+  read.findProperties.mockResolvedValue([])
   read.countClients.mockResolvedValue({ total: 0, atSince: 0 })
 })
 
@@ -499,5 +509,389 @@ describe("période (filtre sur la date de début)", () => {
     await expect(
       DashboardServicesImpl.kpis({ from: "demain" }, NOW)
     ).rejects.toBeInstanceOf(UnauthenticatedError)
+  })
+})
+
+describe("activité par jour de la semaine", () => {
+  test("toujours sept jours, du lundi (0) au dimanche (6), même sans contrat", async () => {
+    const { activityByWeekday } = await DashboardServicesImpl.kpis({}, NOW)
+
+    expect(activityByWeekday).toEqual(
+      [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({
+        weekday,
+        rentals: 0,
+        sales: 0,
+        rentalsAmount: 0,
+        salesAmount: 0,
+      }))
+    )
+  })
+
+  test("chaque contrat compte le jour où il a commencé, locations et ventes à part", async () => {
+    read.findContracts.mockResolvedValue([
+      // Lundi 26 octobre ×2 (une location, une vente), mercredi 28, dimanche 1er novembre.
+      contract({ startedAt: d(10, 26, 9) }),
+      contract({ startedAt: d(10, 26, 18), commercialMode: "sale" }),
+      contract({ startedAt: d(10, 28, 12) }),
+      contract({ startedAt: d(11, 1, 23, 30) }),
+      // Un autre lundi.
+      contract({ startedAt: d(11, 2, 8) }),
+    ])
+
+    const { activityByWeekday } = await DashboardServicesImpl.kpis({}, NOW)
+
+    // Mercredi 4 novembre, 10 h : la location du lundi 26 a couru 9 jours entiers (10 loyers dus), celle du
+    // lundi 2 deux jours (3 loyers), celle du mercredi 28 six jours (7), celle du dimanche deux jours (3) ; la
+    // vente rapporte une fois son prix.
+    expect(activityByWeekday[0]).toEqual({
+      weekday: 0,
+      rentals: 2,
+      sales: 1,
+      rentalsAmount: 1300,
+      salesAmount: 100,
+    })
+    expect(activityByWeekday[2]).toEqual({
+      weekday: 2,
+      rentals: 1,
+      sales: 0,
+      rentalsAmount: 700,
+      salesAmount: 0,
+    })
+    expect(activityByWeekday[6]).toEqual({
+      weekday: 6,
+      rentals: 1,
+      sales: 0,
+      rentalsAmount: 300,
+      salesAmount: 0,
+    })
+    expect(activityByWeekday[1]).toEqual({
+      weekday: 1,
+      rentals: 0,
+      sales: 0,
+      rentalsAmount: 0,
+      salesAmount: 0,
+    })
+  })
+
+  test("la somme des jours est le nombre de contrats retenus", async () => {
+    read.findContracts.mockResolvedValue([
+      contract({ startedAt: d(10, 20) }),
+      contract({ startedAt: d(10, 22), commercialMode: "sale" }),
+      contract({ startedAt: d(10, 29) }),
+    ])
+
+    const { activityByWeekday, summary } = await DashboardServicesImpl.kpis(
+      {},
+      NOW
+    )
+
+    expect(
+      activityByWeekday.reduce((sum, day) => sum + day.rentals + day.sales, 0)
+    ).toBe(summary.rentals + summary.sales)
+    // Et la somme de ce qu'ils ont rapporté est le revenu total.
+    expect(
+      activityByWeekday.reduce(
+        (sum, day) => sum + day.rentalsAmount + day.salesAmount,
+        0
+      )
+    ).toBe(summary.revenue.total)
+  })
+})
+
+describe("top contributions", () => {
+  const SELLERS = [
+    { id: "ana", firstName: "Ana", lastName: "Lopez" },
+    { id: "ben", firstName: "Ben", lastName: "Carter" },
+    { id: "cal", firstName: "Cal", lastName: "Reed" },
+  ]
+
+  // Vendues le 3 novembre, à 10 h : un jour dû (le premier) à 100 $ = 100 $ chacune, locations en cours
+  // (le 4 à 10 h, un jour entier de plus : 200 $).
+  const sale = (sellerId: string, total: number) =>
+    contract({
+      sellerId,
+      total,
+      commercialMode: "sale",
+      startedAt: d(11, 3, 10),
+    })
+
+  test("classe les vendeurs par revenu, du plus gros au plus petit, avec leur nom et leurs contrats", async () => {
+    read.findContracts.mockResolvedValue([
+      sale("ana", 500),
+      contract({ sellerId: "ben", total: 100, startedAt: d(11, 3, 10) }),
+      contract({ sellerId: "ben", total: 100, startedAt: d(11, 3, 10) }),
+      sale("cal", 900),
+    ])
+    read.findSellers.mockResolvedValue(SELLERS)
+
+    const { topContributors } = await DashboardServicesImpl.kpis({}, NOW)
+
+    expect(topContributors).toEqual([
+      {
+        employeeId: "cal",
+        firstName: "Cal",
+        lastName: "Reed",
+        rentals: 0,
+        sales: 1,
+        amount: 900,
+      },
+      {
+        employeeId: "ana",
+        firstName: "Ana",
+        lastName: "Lopez",
+        rentals: 0,
+        sales: 1,
+        amount: 500,
+      },
+      // Deux locations commencées le 3 à 10 h : deux jours dus chacune à 100 $ (le 3 et le 4).
+      {
+        employeeId: "ben",
+        firstName: "Ben",
+        lastName: "Carter",
+        rentals: 2,
+        sales: 0,
+        amount: 400,
+      },
+    ])
+  })
+
+  test("le total d'un vendeur suit le revenu des contrats retenus : une location arrêtée ne rapporte que jusqu'à sa fin", async () => {
+    read.findContracts.mockResolvedValue([
+      contract({
+        sellerId: "ana",
+        total: 100,
+        startedAt: d(11, 1, 10),
+        endedAt: d(11, 2, 10),
+      }),
+    ])
+    read.findSellers.mockResolvedValue(SELLERS)
+
+    const { topContributors } = await DashboardServicesImpl.kpis({}, NOW)
+
+    // Le 1er et le 2 (un jour entier écoulé à la fin) : 2 × 100 $.
+    expect(topContributors[0].amount).toBe(200)
+  })
+
+  test("à revenu égal, le plus de contrats d'abord, puis l'identifiant", async () => {
+    read.findContracts.mockResolvedValue([
+      sale("cal", 100),
+      sale("ben", 100),
+      sale("ana", 50),
+      sale("ana", 50),
+    ])
+    read.findSellers.mockResolvedValue(SELLERS)
+
+    const { topContributors } = await DashboardServicesImpl.kpis({}, NOW)
+
+    expect(topContributors.map((seller) => seller.employeeId)).toEqual([
+      "ana",
+      "ben",
+      "cal",
+    ])
+  })
+
+  test("dix vendeurs au plus, et seuls leurs noms sont lus", async () => {
+    const ids = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l"]
+    read.findContracts.mockResolvedValue(
+      ids.map((id, index) => sale(id, 1000 - index))
+    )
+    read.findSellers.mockImplementation(async (wanted) =>
+      wanted.map((id) => ({ id, firstName: id, lastName: "X" }))
+    )
+
+    const { topContributors } = await DashboardServicesImpl.kpis({}, NOW)
+
+    expect(topContributors.map((seller) => seller.employeeId)).toEqual(
+      ids.slice(0, 10)
+    )
+    expect(read.findSellers).toHaveBeenCalledWith(ids.slice(0, 10))
+  })
+
+  test("un vendeur dont la fiche manque est écarté plutôt que de casser la page", async () => {
+    read.findContracts.mockResolvedValue([sale("ana", 500), sale("ghost", 900)])
+    read.findSellers.mockResolvedValue(SELLERS)
+
+    const { topContributors } = await DashboardServicesImpl.kpis({}, NOW)
+
+    expect(topContributors.map((seller) => seller.employeeId)).toEqual(["ana"])
+  })
+
+  test("sans contrat : classement vide, aucune fiche lue", async () => {
+    const { topContributors } = await DashboardServicesImpl.kpis({}, NOW)
+
+    expect(topContributors).toEqual([])
+    expect(read.findSellers).toHaveBeenCalledWith([])
+  })
+
+  test("sans « stats équipe », le classement ne porte que sur ses propres contrats", async () => {
+    read.findContracts.mockResolvedValue([sale("employee-1", 700)])
+    read.findSellers.mockResolvedValue([
+      { id: "employee-1", firstName: "Dominic", lastName: "Weston" },
+    ])
+
+    const { topContributors } = await DashboardServicesImpl.kpis({}, NOW)
+
+    expect(read.findContracts).toHaveBeenCalledWith(
+      { kind: "own", sellerId: "employee-1" },
+      NO_PERIOD
+    )
+    expect(topContributors).toHaveLength(1)
+    expect(topContributors[0]).toMatchObject({
+      employeeId: "employee-1",
+      amount: 700,
+    })
+  })
+})
+
+describe("dernières opérations", () => {
+  const PROPERTIES = [
+    { id: "motel", name: "Motel", typeName: "Appartement" },
+    { id: "shell", name: "Shell 4 pièces", typeName: "Appartement" },
+    { id: "villa", name: "Villa", typeName: "Prestige" },
+    { id: "loft", name: "Loft", typeName: "Appartement" },
+  ]
+
+  test("les plus récentes d'abord, avec le bien, le type de transaction et le total", async () => {
+    read.findContracts.mockResolvedValue([
+      contract({
+        transactionId: "old",
+        propertyId: "loft",
+        startedAt: d(10, 1, 9),
+      }),
+      contract({
+        transactionId: "t-2",
+        propertyId: "motel",
+        total: 20,
+        startedAt: d(11, 3, 1, 40),
+      }),
+      contract({
+        transactionId: "t-1",
+        propertyId: "shell",
+        total: 150,
+        startedAt: d(11, 3, 1, 42),
+      }),
+      contract({
+        transactionId: "t-3",
+        propertyId: "villa",
+        total: 9000,
+        commercialMode: "sale",
+        transactionTypeId: "type-sale",
+        startedAt: d(11, 2, 18),
+      }),
+    ])
+    read.findProperties.mockResolvedValue(PROPERTIES)
+
+    const { latestTransactions } = await DashboardServicesImpl.kpis({}, NOW)
+
+    expect(latestTransactions.slice(0, 3)).toEqual([
+      {
+        transactionId: "t-1",
+        propertyName: "Shell 4 pièces",
+        propertyTypeName: "Appartement",
+        transactionTypeName: "Location LS",
+        commercialMode: "rental",
+        total: 150,
+        startedAt: d(11, 3, 1, 42),
+      },
+      {
+        transactionId: "t-2",
+        propertyName: "Motel",
+        propertyTypeName: "Appartement",
+        transactionTypeName: "Location LS",
+        commercialMode: "rental",
+        total: 20,
+        startedAt: d(11, 3, 1, 40),
+      },
+      {
+        transactionId: "t-3",
+        propertyName: "Villa",
+        propertyTypeName: "Prestige",
+        transactionTypeName: "Ventes LS",
+        commercialMode: "sale",
+        total: 9000,
+        startedAt: d(11, 2, 18),
+      },
+    ])
+    expect(latestTransactions.map((item) => item.transactionId)).toEqual([
+      "t-1",
+      "t-2",
+      "t-3",
+      "old",
+    ])
+  })
+
+  test("dix opérations au plus, et seuls les biens de celles-là sont lus", async () => {
+    // La 1ʳᵉ commence le 1er octobre, la 12ᵉ le 12 : les deux plus anciennes sont écartées.
+    read.findContracts.mockResolvedValue(
+      Array.from({ length: 12 }, (_, index) =>
+        contract({
+          transactionId: `t-${index + 1}`,
+          propertyId: `property-${index + 1}`,
+          startedAt: d(10, index + 1, 9),
+        })
+      )
+    )
+    read.findProperties.mockImplementation(async (wanted) =>
+      wanted.map((id) => ({ id, name: id, typeName: "Appartement" }))
+    )
+
+    const { latestTransactions } = await DashboardServicesImpl.kpis({}, NOW)
+
+    expect(latestTransactions.map((item) => item.transactionId)).toEqual(
+      Array.from({ length: 10 }, (_, index) => `t-${12 - index}`)
+    )
+    expect(read.findProperties).toHaveBeenCalledWith(
+      Array.from({ length: 10 }, (_, index) => `property-${12 - index}`)
+    )
+  })
+
+  test("à instant égal, l'identifiant le plus grand d'abord (ordre stable)", async () => {
+    read.findContracts.mockResolvedValue([
+      contract({ transactionId: "a", propertyId: "motel" }),
+      contract({ transactionId: "b", propertyId: "shell" }),
+    ])
+    read.findProperties.mockResolvedValue(PROPERTIES)
+
+    const { latestTransactions } = await DashboardServicesImpl.kpis({}, NOW)
+
+    expect(latestTransactions.map((item) => item.transactionId)).toEqual([
+      "b",
+      "a",
+    ])
+  })
+
+  test("le nom d'un type supprimé reste lisible", async () => {
+    read.findTransactionTypes.mockResolvedValue([
+      ...TYPES,
+      {
+        id: "type-old",
+        name: "Ancienne location",
+        commercialMode: "rental",
+        deletedAt: d(10, 1),
+      },
+    ])
+    read.findContracts.mockResolvedValue([
+      contract({ propertyId: "motel", transactionTypeId: "type-old" }),
+    ])
+    read.findProperties.mockResolvedValue(PROPERTIES)
+
+    const { latestTransactions } = await DashboardServicesImpl.kpis({}, NOW)
+
+    expect(latestTransactions[0].transactionTypeName).toBe("Ancienne location")
+  })
+
+  test("une opération dont le bien est introuvable est écartée", async () => {
+    read.findContracts.mockResolvedValue([contract({ propertyId: "ghost" })])
+
+    const { latestTransactions } = await DashboardServicesImpl.kpis({}, NOW)
+
+    expect(latestTransactions).toEqual([])
+  })
+
+  test("sans contrat : aucune opération", async () => {
+    const { latestTransactions } = await DashboardServicesImpl.kpis({}, NOW)
+
+    expect(latestTransactions).toEqual([])
+    expect(read.findProperties).toHaveBeenCalledWith([])
   })
 })

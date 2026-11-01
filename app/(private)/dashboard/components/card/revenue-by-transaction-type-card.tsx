@@ -2,11 +2,9 @@
 
 import { motion } from "motion/react"
 
-import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { DASHBOARD } from "@/constants/dashboard"
-import { LIST } from "@/constants/list"
 import type { TransactionCommercialMode } from "@/features/transaction-types/dto/schema"
 import { cn } from "@/lib/utils"
 
@@ -16,6 +14,7 @@ import {
 } from "../../hooks/use-revenue-by-transaction-type"
 import { formatDollars, formatShare } from "../../services/dashboard.utils"
 import { slideInFromRight } from "./card-motion"
+import { CardError } from "./dashboard-card"
 
 const SKELETON_ROWS = 3
 
@@ -114,21 +113,7 @@ export function RevenueByTransactionTypeCard() {
         </div>
 
         {isError ? (
-          <div
-            role="alert"
-            className="flex flex-1 flex-col items-start justify-center gap-2"
-          >
-            <p className="text-sm text-lux-text-soft">{LIST.error.title}</p>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => refetch()}
-              className="border-lux-gold/50 bg-transparent text-lux-gold hover:bg-lux-gold/12 hover:text-lux-gold-soft dark:border-lux-gold/50 dark:bg-transparent dark:hover:bg-lux-gold/12"
-            >
-              {LIST.error.retry}
-            </Button>
-          </div>
+          <CardError onRetry={() => refetch()} />
         ) : (
           MODES.map((value) => (
             <TabsContent key={value} value={value}>

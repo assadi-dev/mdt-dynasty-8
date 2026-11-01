@@ -4,6 +4,9 @@
 export type {
   DashboardKpis,
   DashboardSummary,
+  LatestTransaction,
   RevenueByTransactionType,
+  TopContributor,
   TransactionTypeRevenue,
+  WeekdayActivity,
 } from "@/features/dashboard/dto/schema"

@@ -31,7 +31,52 @@ Choix faits en codant :
   rapporté compris, à 0 %), dans leur ordre d'affichage. Largeur = part du type **dans le CA de ce mode** (la
   maquette étire la plus grande à 100 %). Le type en tête est en or, les autres en crème /30. Un mode sans CA affiche « Aucun chiffre d'affaires pour le moment. ». Note « Part de chaque type de transaction dans le chiffre d'affaires ».
 
-## Rangées suivantes — à faire
+## Rangées 2 et 3 (`tza2i`, `UPmot`) — faites (01/11/2026)
 
-- Rangée 2 (`tza2i`) : Annonces (`Z2EHbD`), Total Ventes Locations + graphique par jour (`WEgDe`).
-- Rangée 3 (`UPmot`) : Top contributions (`Z0TUx`), Dernières Locations et Ventes (`mtQYe`).
+Deux colonnes dès `lg` (692 / 420 sur `xl` pour la rangée 2, 680 / 432 pour la rangée 3, en `fr`), une colonne sur mobile.
+Mêmes primitives que la rangée 1 : fond `lux-surface-1`, bordure crème /12, coins 12, marge 20 (`$bo-card` = `surface-1`,
+`$bo-bg-warm` = `lux-ink`, `$bo-accent-soft` = or /16). Coque, titre et erreur des cartes : `components/card/dashboard-card.tsx`.
+Entrée : fondu et montée de 24 px, décalés (`riseIn`), après la rangée 1.
+
+| Carte | Frame | Ce qui est codé |
+|---|---|---|
+| Annonces | `Z2EHbD` | pastille « N NOUVELLES » (or plein), une ligne par annonce (icône `megaphone` / `bell`, titre, texte, ancienneté « il y a 4 mois »). **Données simulées** (`mocks/announcements.mock.ts`) : aucune table, aucun droit, aucune page. Le lien « Voir toutes les annonces » n'est **pas posé** : aucune page n'existe pour l'accueillir. Ancienneté par `formatRelativeTime` (« il y a 14 j », la maquette écrit « 2 sem. ») |
+| Total des Ventes et Locations | `WEgDe` | titre, deux compteurs (`Locations`, `Ventes`) puis sept barres du lundi au dimanche, le jour le plus actif en or plein, les autres en or /30. **Sans choix du mois** (retiré le 01/11/2026) : sous-titre « Par jour de la semaine ». Barres tracées à la main (div, hauteur en %), sans bibliothèque de graphique ; un jour à 0 reste un trait de 2 px |
+| Top contributions | `Z0TUx` | avatar (initiales, le premier en or plein), « Prénom Nom », « 15 locations · 0 vente », barre de la part du premier, total en dollars. Sous-titre « Classement par total $ » (sans mois). Le menu « … » n'est **pas posé** : aucune action n'est définie |
+| Dernières Locations et Ventes | `mtQYe` | une ligne par opération : icône (`key` pour une location, `building` pour une vente), bien, « Location LS · Appartement », total, date « 19-09-2026 à 01:42 » (heure du lecteur) |
+
+Choix faits en codant :
+
+- **Les compteurs du graphique sont des boutons à bascule** : « Locations » (ou « Ventes ») ne garde dans le graphique que ce
+  mode (`aria-pressed`, fond or /16 et libellé or clair quand il est actif, survol en crème /8). **« Locations » est choisi à
+  l'ouverture** (comme l'onglet par défaut du CA par type) ; un second clic sur le mode actif revient aux deux, un clic sur
+  l'autre change de mode. Les nombres des compteurs restent les totaux. Le sous-titre ajoute le mode (« Par jour de la
+  semaine · Locations »). L'état est local à la carte (pas dans l'URL).
+- **Infobulle d'une barre** (composant `Tooltip` du projet, au survol et au focus) : le nom du jour, puis ce que le graphique compte et
+  ce que cela a rapporté : `Locations : 3` et `Revenu : 627$` à l'ouverture. Le revenu est la somme de ce que les contrats **commencés
+  ce jour-là** ont rapporté jusqu'à maintenant : les loyers cumulés des locations (`total × jours dus`) et le prix des ventes. Sans choix
+  (les deux modes) : `Locations`, `Ventes` puis `Revenu`, somme des deux ; avec « Ventes » : `Ventes : 1`, `Revenu : 5 000$`. Chaque jour est aussi lu en entier par les
+  lecteurs d'écran (`aria-label`).
+- **Dix lignes, cinq visibles** : le classement et les dernières opérations reçoivent 10 éléments (`TOP_CONTRIBUTORS_LIMIT`,
+  `LATEST_TRANSACTIONS_LIMIT`) dans une zone de **hauteur fixe qui défile** et montre cinq lignes (332 px). Les lignes du classement
+  font 52 px, 18 px entre elles (la maquette : 32 et 14, six lignes sans défilement) pour que sa zone ait la hauteur de l'autre
+  carte, qui partage sa rangée : sans cela, la carte du classement aurait 117 px de vide. La zone prend le focus clavier dès
+  qu'elle défile.
+- **Hauteurs de la maquette** : cartes de la rangée 2 à 327 px (325), titres et lignes aux interlignes de la maquette. La rangée 3
+  fait 429 px (356 dans la maquette, qui avait six et trois lignes).
+- **Droits** : sans `dashboard:read-team-stats`, le classement et les dernières opérations ne portent que sur les ventes de
+  l'employé (`kpis-du-dashboard.md`).
+
+## À faire (01/11/2026)
+
+1. ~~**Rangées 2 et 3**~~ : faites (voir plus haut).
+2. **Sélecteur de période** sur la page : l'API accepte déjà `from` et `to` (`kpis-du-dashboard.md`), il reste le contrôle
+   (la pastille de période de la maquette mobile) et le passage de la période à `useFetchDashboardKpis`.
+3. **Cron** qui fait avancer `elapsedDays` et `accumulatedTotal` (`statistiques-revenus.md`, « Points ouverts ») : le dashboard
+   ne lit pas ces colonnes, donc rien n'en dépend ; le mécanisme (route + secret, tâche Node, `pg_cron`) est à choisir.
+4. **Version mobile** (`GqPje`, 390 px) : barre d'onglets à la place de la sidebar, pastille de période globale, bandeau
+   d'annonces, top 3.
+5. **Annonces réelles** : table, droits, page de gestion et lien « Voir toutes les annonces » (aujourd'hui, la carte lit des
+   données simulées).
+6. **Graphique** : le projet a `recharts` (3.8) et `components/ui/chart.tsx` (shadcn), inutilisés ; la carte « Total des Ventes et
+   Locations » est faite à la main. À migrer si l'on veut des axes, des échelles ou d'autres graphiques.

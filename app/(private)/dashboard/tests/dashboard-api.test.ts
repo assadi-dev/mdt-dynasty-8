@@ -39,6 +39,35 @@ const rawKpis = {
       },
     ],
   },
+  activityByWeekday: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({
+    weekday,
+    rentals: weekday,
+    sales: 0,
+    rentalsAmount: weekday * 100,
+    salesAmount: 0,
+  })),
+  topContributors: [
+    {
+      employeeId: "employee-1",
+      firstName: "Romy",
+      lastName: "Lyons",
+      rentals: 15,
+      sales: 0,
+      amount: 12_425,
+    },
+  ],
+  // Sur le réseau, la date est un texte ISO.
+  latestTransactions: [
+    {
+      transactionId: "transaction-1",
+      propertyName: "Motel",
+      propertyTypeName: "Appartement",
+      transactionTypeName: "Location LS",
+      commercialMode: "rental",
+      total: 20,
+      startedAt: "2026-09-19T01:42:00.000Z",
+    },
+  ],
 }
 
 const respond = (body: unknown, status = 200) => Response.json(body, { status })
@@ -85,7 +114,26 @@ describe("fetchDashboardKpisApi", () => {
   test("renvoie la réponse validée", async () => {
     fetchMock.mockResolvedValue(respond(rawKpis))
 
-    await expect(fetchDashboardKpisApi()).resolves.toEqual(rawKpis)
+    await expect(fetchDashboardKpisApi()).resolves.toEqual({
+      ...rawKpis,
+      latestTransactions: [
+        {
+          ...rawKpis.latestTransactions[0],
+          startedAt: new Date("2026-09-19T01:42:00.000Z"),
+        },
+      ],
+    })
+  })
+
+  test("une réponse sans sept jours de la semaine est refusée", async () => {
+    fetchMock.mockResolvedValue(
+      respond({
+        ...rawKpis,
+        activityByWeekday: rawKpis.activityByWeekday.slice(0, 6),
+      })
+    )
+
+    await expect(fetchDashboardKpisApi()).rejects.toThrow()
   })
 
   test("une réponse qui n'a pas la forme attendue lève", async () => {

@@ -1,4 +1,6 @@
 import type {
+  EmployeesSqlInfer,
+  PropertiesSqlInfer,
   TransactionStatsSqlInfer,
   TransactionTypesSqlInfer,
 } from "@/db/schemas"
@@ -15,18 +17,29 @@ export type DashboardPeriod = { from: Date | null; to: Date | null }
 // Ce qu'il faut d'un contrat pour compter ses jours et son revenu.
 export type ContractRow = Pick<
   TransactionStatsSqlInfer,
+  | "transactionId"
   | "transactionTypeId"
   | "commercialMode"
   | "total"
   | "startedAt"
   | "endedAt"
   | "clientId"
+  | "sellerId"
+  | "propertyId"
 >
 
 export type TransactionTypeRow = Pick<
   TransactionTypesSqlInfer,
   "id" | "name" | "commercialMode" | "deletedAt"
 >
+
+// La fiche d'un vendeur : de quoi afficher son nom.
+export type SellerRow = Pick<EmployeesSqlInfer, "id" | "firstName" | "lastName">
+
+// Un bien et le nom de son type (« Appartement »).
+export type PropertyRow = Pick<PropertiesSqlInfer, "id" | "name"> & {
+  typeName: string
+}
 
 export interface IDashboardReadRepository {
   // Une ligne de suivi par contrat du périmètre dont le début (`startedAt`) tombe dans la période, supprimés
@@ -38,6 +51,11 @@ export interface IDashboardReadRepository {
   // Tous les types de transaction, supprimés compris (un type supprimé garde le revenu qu'il a rapporté),
   // dans l'ordre d'affichage : création, puis nom.
   findTransactionTypes(): Promise<TransactionTypeRow[]>
+  // Les fiches des vendeurs donnés, archivées comprises (le classement garde le nom de qui a vendu). Les
+  // identifiants inconnus n'y figurent pas.
+  findSellers(ids: string[]): Promise<SellerRow[]>
+  // Les biens donnés avec le nom de leur type, supprimés compris (l'historique reste lisible).
+  findProperties(ids: string[]): Promise<PropertyRow[]>
   // Les clients de l'agence, non supprimés : aujourd'hui, et tels qu'ils l'étaient à `since`.
   countClients(since: Date): Promise<{ total: number; atSince: number }>
 }

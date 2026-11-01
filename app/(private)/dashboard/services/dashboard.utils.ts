@@ -1,3 +1,5 @@
+import { formatRelativeTime } from "@/lib/date-format"
+
 const AMOUNT_FORMAT = new Intl.NumberFormat("fr-FR", {
   maximumFractionDigits: 0,
 })
@@ -28,6 +30,13 @@ const DAY_PARTS_FORMAT = new Intl.DateTimeFormat("fr-FR", {
   year: "numeric",
 })
 
+const NUMERIC_DATE_FORMAT = new Intl.DateTimeFormat("fr-FR", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+})
+const PLURAL_RULES = new Intl.PluralRules("fr-FR")
+
 const capitalize = (text: string) =>
   text.charAt(0).toUpperCase() + text.slice(1)
 
@@ -51,6 +60,22 @@ export const formatShortDate = (isoDate: string) =>
 
 // « 11:14 ».
 export const formatTime = (date: Date) => TIME_FORMAT.format(date)
+
+// « 19-09-2026 à 01:42 », à l'heure du lecteur (la date d'une opération, comme dans la maquette).
+export const formatTransactionDate = (date: Date) =>
+  `${NUMERIC_DATE_FORMAT.format(date).replaceAll("/", "-")} à ${formatTime(date)}`
+
+// « il y a 4 mois », « il y a 3 j », « à l'instant » (`formatRelativeTime`, relatif à maintenant).
+export function formatAgo(date: Date) {
+  const relative = formatRelativeTime(date)
+  return relative === "à l'instant" ? relative : `il y a ${relative}`
+}
+
+// Le singulier pour 0 et 1, le pluriel au-delà (règle du français) : « 0 vente », « 1 location », « 15 locations ».
+export const pluralize = (
+  count: number,
+  forms: { one: string; other: string }
+) => (PLURAL_RULES.select(count) === "one" ? forms.one : forms.other)
 
 // « Sam 19 sept 2026 » : jour et mois abrégés, sans point.
 export const formatDayLabel = (date: Date) =>

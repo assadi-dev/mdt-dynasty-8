@@ -4,9 +4,10 @@ Décidé et codé le 01/11/2026 · `features/dashboard/`, `GET /api/v1/dashboard
 
 ## Décision
 
-- **Une route, une requête** : `GET /api/v1/dashboard/kpis` rend `{ summary, revenueByTransactionType }`, ce que lisent les
-  trois cartes de la rangée du haut. Les cartes partagent la même clé TanStack Query (`DASHBOARD_STATS.kpis`) et lisent
-  leur part avec `select` : une seule requête part.
+- **Une route, une requête** : `GET /api/v1/dashboard/kpis` rend `{ summary, revenueByTransactionType, activityByWeekday,
+  topContributors, latestTransactions }`, ce que lisent les cartes du tableau de bord (les trois premières : rangée 1 ;
+  les trois autres : rangées 2 et 3, ajoutées le 01/11/2026). Les cartes partagent la même clé TanStack Query
+  (`DASHBOARD_STATS.kpis`) et lisent leur part avec `select` : une seule requête part.
 - **Accès : la session seulement.** Tout compte connecté lit les indicateurs, quel que soit son rôle ; la route n'exige
   ni `dashboard:read` ni aucune autre permission (`AccountsServicesImpl.requireUser`). Sans session : 401.
 - **Périmètre : le droit `dashboard:read-team-stats` décide de ce qui est compté, pas de l'accès.** Avec lui, toute
@@ -26,7 +27,13 @@ Décidé et codé le 01/11/2026 · `features/dashboard/`, `GET /api/v1/dashboard
   | `rentals` / `sales` | nombre de contrats retenus, par mode |
   | `clients.total` / `deltaRate` | voir ci-dessous |
   | `revenueByTransactionType.types` | revenu des contrats retenus, par type de transaction (tous les types, ceux à 0 compris, dans l'ordre de création puis du nom ; un type supprimé n'y figure que s'il a rapporté) |
+| `activityByWeekday` | toujours **sept entrées**, du lundi (`weekday` 0) au dimanche (6) : combien de contrats retenus ont **commencé** ce jour-là (`startedAt`, heure du serveur), `rentals` et `sales` à part, et ce que ces contrats ont rapporté jusqu'à maintenant, `rentalsAmount` (loyers cumulés) et `salesAmount` (prix des ventes), au même calcul que le revenu total ; sommés sur sept jours, ils redonnent `rentals + sales` et `revenue.total` du résumé |
+| `topContributors` | les vendeurs des contrats retenus classés par **revenu** (même calcul que le revenu total, par vendeur), à égalité le plus de contrats puis l'identifiant ; **10 au plus** (`TOP_CONTRIBUTORS_LIMIT`) ; chacun : fiche (prénom, nom, archivées comprises), `rentals`, `sales`, `amount`. Sans le droit « stats équipe », le périmètre est celui de l'employé : le classement n'a que lui |
+| `latestTransactions` | les contrats retenus les plus récents d'abord (`startedAt`, puis l'identifiant), **10 au plus** (`LATEST_TRANSACTIONS_LIMIT`) : bien, type de bien, type de transaction (noms, supprimés compris), mode, total, début. Une transaction supprimée n'y est plus (elle n'a plus de ligne de suivi) |
 
+- **Noms lus à part** : le service calcule tout sur les lignes de suivi, puis ne lit que les fiches des **vendeurs du classement**
+  et les **biens des dernières opérations** (`findSellers`, `findProperties`, une poignée de lignes). Un vendeur ou un bien
+  introuvable est écarté de sa liste plutôt que de casser la réponse.
 - **Revenu : calculé depuis les dates du contrat, pas depuis `accumulatedTotal`.** Une vente est payée une fois, à sa
   conclusion ; une location est payée dès sa création puis à chaque jour entier écoulé (aux instants `début + k jours`),
   jusqu'à sa fin (`endedAt`) ou jusqu'à maintenant. Le cumul stocké n'avance que par le cron, qui n'existe pas encore, et ne

@@ -1,7 +1,14 @@
-import { and, asc, eq, gte, isNull, lt, or } from "drizzle-orm"
+import { and, asc, eq, gte, inArray, isNull, lt, or } from "drizzle-orm"
 
 import { db } from "@/db"
-import { clients, transactionStats, transactionTypes } from "@/db/schemas"
+import {
+  clients,
+  employees,
+  properties,
+  propertyTypes,
+  transactionStats,
+  transactionTypes,
+} from "@/db/schemas"
 
 import type { IDashboardReadRepository } from "../entities/repository"
 
@@ -11,12 +18,15 @@ export const DashboardReadRepositoriesImpl: IDashboardReadRepository = {
     if (scope.kind === "own" && scope.sellerId === null) return []
     return db
       .select({
+        transactionId: transactionStats.transactionId,
         transactionTypeId: transactionStats.transactionTypeId,
         commercialMode: transactionStats.commercialMode,
         total: transactionStats.total,
         startedAt: transactionStats.startedAt,
         endedAt: transactionStats.endedAt,
         clientId: transactionStats.clientId,
+        sellerId: transactionStats.sellerId,
+        propertyId: transactionStats.propertyId,
       })
       .from(transactionStats)
       .where(
@@ -47,6 +57,33 @@ export const DashboardReadRepositoriesImpl: IDashboardReadRepository = {
         asc(transactionTypes.name),
         asc(transactionTypes.id)
       )
+  },
+
+  async findSellers(ids) {
+    if (ids.length === 0) return []
+    // Pas de filtre sur `deletedAt` : une fiche archivée garde son nom dans le classement.
+    return db
+      .select({
+        id: employees.id,
+        firstName: employees.firstName,
+        lastName: employees.lastName,
+      })
+      .from(employees)
+      .where(inArray(employees.id, ids))
+  },
+
+  async findProperties(ids) {
+    if (ids.length === 0) return []
+    // Pas de filtre sur `deletedAt` : un bien supprimé reste lisible dans l'historique.
+    return db
+      .select({
+        id: properties.id,
+        name: properties.name,
+        typeName: propertyTypes.name,
+      })
+      .from(properties)
+      .innerJoin(propertyTypes, eq(properties.typeId, propertyTypes.id))
+      .where(inArray(properties.id, ids))
   },
 
   async countClients(since) {
