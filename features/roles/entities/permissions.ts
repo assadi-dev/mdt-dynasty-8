@@ -34,6 +34,8 @@ export const PERMISSION_CATALOG = {
   "property-type": ["read", "create", "update", "delete"],
   "property-category": ["read", "create", "update", "delete"],
   "transaction-type": ["read", "create", "update", "delete"],
+  "manage-property-exceptions": ["read", "create", "update", "delete"],
+  "manage-catalog": ["read", "create", "update", "delete"],
   tax: ["read", "create", "update", "delete"],
   employee: [
     "read",

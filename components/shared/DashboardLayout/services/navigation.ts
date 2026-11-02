@@ -83,10 +83,15 @@ export const NAV_SECTIONS: NavSection[] = [
         },
 
         {
-          label: APP_PAGES.featuredProperties.label,
-          href: APP_PAGES.featuredProperties.path,
+          label: APP_PAGES.managePropertyExceptions.label,
+          href: APP_PAGES.managePropertyExceptions.path,
+          permission: "manage-property-exceptions:read",
         },
-        { label: APP_PAGES.gallery.label, href: APP_PAGES.gallery.path },
+        {
+          label: APP_PAGES.manageCatalog.label,
+          href: APP_PAGES.manageCatalog.path,
+          permission: "manage-catalog:read",
+        },
         {
           label: APP_PAGES.employees.label,
           href: APP_PAGES.employees.path,

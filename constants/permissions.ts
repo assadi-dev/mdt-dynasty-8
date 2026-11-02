@@ -51,6 +51,8 @@ export const PERMISSION_SECTIONS: PermissionSection[] = [
     pages: [
       { resource: "employee", label: "Employés" },
       { resource: "tax", label: "Taxes" },
+      { resource: "manage-catalog", label: "Gestion du catalogue" },
+      { resource: "manage-property-exceptions", label: "Gestion des biens" },
     ],
   },
   {
