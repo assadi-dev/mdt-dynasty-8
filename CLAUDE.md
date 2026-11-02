@@ -286,7 +286,8 @@ via URL signée ou publique selon que le bien est publié.
 - `brainstormer` — challenge une décision (pas de code).
 - `conseiller` — décision à enjeux via llm-council.
 - `qa` — recette sur le site local : se connecte avec `QA_EMAIL` / `QA_PASSWORD` (`.env`), teste les
-  parcours dans un navigateur (Playwright headless, bureau + mobile) et rend un rapport ; ne modifie pas le code.
+  parcours dans un navigateur (MCP Playwright de `.mcp.json`, sinon Chrome, sinon scripts Playwright ;
+  bureau + mobile) et rend un rapport ; ne modifie pas le code.
 
 ---
 
