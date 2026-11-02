@@ -37,7 +37,7 @@
 - `robots.txt` exclut `/dashboard`, `/admin/accounts`, `/admin/roles`, `/admin/audit-logs`, `/profil`,
   `/creer-admin` et `/api/`, **sauf `/api/v1/media`**, qui sert sans compte les photos du catalogue.
 - Les layouts `(private)` et `(setup)` posent aussi `noindex, nofollow` (`NO_INDEX_METADATA`), hérité par
-  toutes leurs pages.
+  toutes leurs pages. Vérifié connecté sur `/dashboard` (02/11/2026) : `<meta name="robots" content="noindex, nofollow">`.
 
 ### Image de partage (Open Graph et Twitter)
 - Une seule image, rendue par `lib/open-graph-image.tsx` (`ImageResponse` de `next/og`, 1200 × 630, PNG) et
@@ -93,5 +93,4 @@
 - **Poids de l'image de partage** : environ 950 Ko en PNG. C'est accepté par Facebook et X, mais WhatsApp affiche
   parfois mal les aperçus aussi lourds. Si ça pose problème, la remplacer par une image fixe
   `app/opengraph-image.jpg` composée à l'avance, d'environ 150 Ko.
-- **`noindex` pas vérifié sur une page connectée** (pas de session lors du test).
 - `/connexion` reste indexable (elle ne demande pas de compte) : à exclure si on ne veut pas la voir dans les résultats.

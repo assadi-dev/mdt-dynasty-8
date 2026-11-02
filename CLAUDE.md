@@ -88,7 +88,7 @@ pnpm auth:generate       # régénère schemas/auth.ts après un changement de c
 - `schemas/auth.ts` est généré puis complété à la main (FK `roleId`, index, types) : après
   `pnpm auth:generate`, reporter ces ajouts avant `pnpm db:generate`.
 - Variables d'env : validées par Zod dans `core/env.ts` (import `ENV`, serveur uniquement) ;
-  modèle dans `.env.example`. `DOCKER_*` ne servent qu'à `compose.yml`, `SEED_*` qu'au seed.
+  modèle dans `.env.example`. `DOCKER_*` ne servent qu'à `compose.yml`, `SEED_*` qu'au seed, `QA_*` qu'à l'agent `qa`.
 - La base nommée dans `DATABASE_URL` doit exister : le conteneur ne crée que `postgres`
   (`docker compose exec postgres createdb -U <user> <base>`).
 
@@ -285,6 +285,8 @@ via URL signée ou publique selon que le bien est publié.
   (skills `better-auth-best-practices` + `better-auth-security-best-practices` préchargés).
 - `brainstormer` — challenge une décision (pas de code).
 - `conseiller` — décision à enjeux via llm-council.
+- `qa` — recette sur le site local : se connecte avec `QA_EMAIL` / `QA_PASSWORD` (`.env`), teste les
+  parcours dans un navigateur (Playwright headless, bureau + mobile) et rend un rapport ; ne modifie pas le code.
 
 ---
 
