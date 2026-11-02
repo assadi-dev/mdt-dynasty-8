@@ -1,0 +1,52 @@
+import type { MetadataRoute } from "next"
+
+import { ENV } from "@/core/env"
+import { APP_PAGES } from "@/core/page-and-routes"
+import {
+  APP_DESCRIPTION,
+  PWA_BACKGROUND_COLOR,
+  PWA_ICONS,
+  PWA_SHORT_NAME,
+  PWA_THEME_COLOR,
+} from "@/core/pwa"
+
+// Manifest de la PWA, servi à `/manifest.webmanifest` (Next ajoute le <link> lui-même).
+// L'app installée s'ouvre sur le tableau de bord : c'est l'outil des employés ; sans
+// session, le proxy renvoie vers la connexion.
+export default function manifest(): MetadataRoute.Manifest {
+  return {
+    id: "/",
+    name: ENV.APP_NAME,
+    short_name: PWA_SHORT_NAME,
+    description: APP_DESCRIPTION,
+    lang: "fr",
+    dir: "ltr",
+    start_url: APP_PAGES.dashboard.path,
+    scope: "/",
+    display: "standalone",
+    orientation: "any",
+    background_color: PWA_BACKGROUND_COLOR,
+    theme_color: PWA_THEME_COLOR,
+    categories: ["business", "productivity"],
+    icons: [
+      {
+        src: PWA_ICONS.icon192,
+        sizes: "192x192",
+        type: "image/png",
+        purpose: "any",
+      },
+      {
+        src: PWA_ICONS.icon512,
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "any",
+      },
+      {
+        src: PWA_ICONS.maskable512,
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "maskable",
+      },
+    ],
+  }
+}

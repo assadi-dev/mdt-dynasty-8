@@ -1,4 +1,12 @@
+import type { Metadata } from "next"
+
+import { NO_INDEX_METADATA } from "@/lib/page-metadata"
 import { redirectIfAdminAccountExists } from "@/lib/redirection"
+
+// Création du premier Admin : jamais indexée (cf. `app/robots.ts`).
+export function generateMetadata(): Metadata {
+  return NO_INDEX_METADATA
+}
 
 // Premier lancement : même thème V4 « lux » que `(public)`, mais ce groupe n'est accessible
 // que tant qu'aucun compte Admin n'existe (sinon, retour à la connexion). Il vit hors de

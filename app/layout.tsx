@@ -1,8 +1,9 @@
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import { Geist, Geist_Mono } from "next/font/google"
 
 import "./globals.css"
 import { Providers } from "@/components/providers"
+import { APP_DESCRIPTION, PWA_THEME_COLOR } from "@/core/pwa"
 import { generateTitleMetadata } from "@/lib/page-metadata"
 import { cn } from "cn"
 
@@ -18,8 +19,13 @@ const fontMono = Geist_Mono({
 export function generateMetadata(): Metadata {
   return generateTitleMetadata({
     title: "",
-    description: "Agence immobilière Dynasty 8",
+    description: APP_DESCRIPTION,
   })
+}
+
+// Couleur de la barre du navigateur et de l'app installée (même fond que l'icône).
+export const viewport: Viewport = {
+  themeColor: PWA_THEME_COLOR,
 }
 
 export default function RootLayout({
