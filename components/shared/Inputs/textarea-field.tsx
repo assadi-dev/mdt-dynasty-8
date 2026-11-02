@@ -10,6 +10,7 @@ import {
 
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { cn } from "@/lib/utils"
 
 import { FieldError } from "./field-error"
 
@@ -22,7 +23,10 @@ export type TextareaFieldProps<TValues extends FieldValues> = Omit<
   label: string
   // Par défaut un identifiant généré : plusieurs formulaires peuvent cohabiter sur la page.
   id?: string
+  // Une ligne d'aide sous la zone, reliée à elle (comme `InputField`).
+  hint?: string
   labelClassName?: string
+  hintClassName?: string
   errorClassName?: string
 }
 
@@ -37,13 +41,16 @@ export function TextareaField<TValues extends FieldValues>({
   name,
   label,
   id,
+  hint,
   labelClassName,
+  hintClassName,
   errorClassName,
   ...textareaProps
 }: TextareaFieldProps<TValues>) {
   const generatedId = useId()
   const textareaId = id ?? generatedId
   const errorId = `${textareaId}-error`
+  const hintId = `${textareaId}-hint`
 
   return (
     <Controller
@@ -67,8 +74,21 @@ export function TextareaField<TValues extends FieldValues>({
               onChange={field.onChange}
               onBlur={field.onBlur}
               aria-invalid={!!message}
-              aria-describedby={message ? errorId : undefined}
+              aria-describedby={
+                [hint ? hintId : null, message ? errorId : null]
+                  .filter(Boolean)
+                  .join(" ") || undefined
+              }
             />
+
+            {hint ? (
+              <p
+                id={hintId}
+                className={cn("text-xs text-muted-foreground", hintClassName)}
+              >
+                {hint}
+              </p>
+            ) : null}
 
             <FieldError
               id={errorId}

@@ -32,7 +32,7 @@
 - **Rôles hiérarchisés par rang** (colonne `level`, 0 = le plus haut) : on ne gère que les rôles et membres de rang
   strictement inférieur, et on ne donne que les droits qu'on possède. Le rang trie aussi le
   trombinoscope.
-- **Permissions = `resource:action`** (ex. `sale-location:create`), stockées en base. Le
+- **Permissions = `resource:action`** (ex. `transaction:create`), stockées en base. Le
   **catalogue d'actions est défini dans le code** : rien ne se crée depuis l'UI.
 - Cocher une action coche automatiquement `<resource>:read`.
 - **Contrôle total** (24/10/2026) : `<resource>:*` (ex. `link:*`) accorde toutes les actions de la ressource,
@@ -68,6 +68,11 @@
   construction, donc aussi les actions ajoutées plus tard, sans migration.
 - `role:delete` est réservé au rôle système : c'est ce qui traduit « le Patron ne supprime jamais
   un rôle » sans cas particulier dans l'UI.
+- `transaction-stats:populate` l'est aussi (01/11/2026, `SYSTEM_ONLY_PERMISSIONS`) : lancer le peuplement du suivi des
+  transactions est une opération de maintenance, pas un droit d'équipe. La ressource `transaction-stats` (`read`, `populate`) est
+  rangée dans la section « Tableau de bord » de l'éditeur de rôles ; comme `role`, elle n'a pas de contrôle total, et le Patron
+  seedé n'a que `transaction-stats:read`. La clé est dans une ressource neuve plutôt que dans `dashboard` : un rôle qui a déjà
+  `dashboard:*` en base l'aurait reçue (un contrôle total se déplie à la lecture, actions futures comprises).
 
 ## Règles
 
@@ -96,7 +101,7 @@
 | `dashboard` | `read`, `read-team-stats` |
 
 Clés validées avec l'utilisateur : `account:*` et `employee:*`. Les autres ressources prévues
-(`property`, `featured-property`, `gallery`, `sale-location`, `client`, `availability`,
+(`property`, `featured-property`, `gallery`, `transaction`, `client`, `availability`,
 `accounting`, `supply`, `impound`) sont des **propositions non validées**.
 
 ## Où dans le code

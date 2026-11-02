@@ -182,13 +182,28 @@
       "WebFetch(domain:open-design.ai)",
       "Bash(grep -o -E \"mcp \\(install|serve|add\\)[^\\\\\"'\\\\`]{0,120}\" mcp-bootstrap-5FY2R6LW.mjs cli-FQ3TL3VL.mjs mcp-Z3CT3JRG.mjs)",
       "Bash(claude mcp *)",
-      "Bash(~/.local/bin/claude --version)",
-      "Bash(~/.local/bin/claude mcp *)",
       "Bash(claude --version)",
       "mcp__open-design__list_projects",
       "mcp__open-design__create_project",
       "mcp__open-design__get_project",
-      "mcp__open-design__create_artifact"
+      "mcp__open-design__create_artifact",
+      "mcp__open-design__write_file",
+      "Bash(./node_modules/.bin/vitest run *)",
+      "Bash(npx ctx7@latest library \"Uppy\" \"headless useImageEditor hook image editor crop React\")",
+      "Bash(npx ctx7@latest docs /websites/uppy_io \"useImageEditor headless hook React: getImageProps, getCropperProps, getSaveButtonProps, rotate, zoom, aspect ratio\")",
+      "Bash(xargs cat)",
+      "Bash(lsof -nP -iTCP -sTCP:LISTEN)",
+      "Bash(grep -E \"^esbuild$|^playwright$\")",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:3000)",
+      "Bash(npx ctx7@latest library \"react-advanced-cropper\" \"FixedCropper stencilSize imageRestriction fixed canvas size contain image\")",
+      "Bash(npx ctx7@latest docs /advanced-cropper/react-advanced-cropper \"FixedCropper stencilSize prop, how to keep the whole image contained within a fixed-size canvas/container regardless of the source image's dimensions\")",
+      "Bash(npx ctx7@latest docs /advanced-cropper/react-advanced-cropper \"Cropper component boundary grows taller than its CSS height for certain images, sizeRestrictions maxHeight, imageRestriction fitArea vs fillArea, how to keep the cropper area constrained to its container size\")",
+      "Bash(curl -s http://localhost:3000/connexion)",
+      "Bash(echo \"exit:$?\")",
+      "Bash(pkill -f \"http.server 8766\")",
+      "mcp__open-pencil__*",
+      "Bash(python3 -c ' *)",
+      "Bash(python3 -I -c ' *)"
     ]
   }
 }

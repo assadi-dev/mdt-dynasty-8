@@ -1,0 +1,12 @@
+// Ce que l'utilisateur connecté peut faire sur les décorateurs, calculé côté serveur
+// (`services/decorators.abilities.ts`) : la page masque les boutons refusés, l'API refuse vraiment.
+export type DecoratorAbilities = {
+  // Ajouter un décorateur : `decorator:create`.
+  canCreate: boolean
+  // Modifier la fiche : `decorator:update`.
+  canUpdate: boolean
+  // Changer ou retirer la photo : `decorator:update-photo`.
+  canUpdatePhoto: boolean
+  // Supprimer un décorateur : `decorator:delete`.
+  canDelete: boolean
+}

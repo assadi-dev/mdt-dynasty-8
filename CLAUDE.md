@@ -39,8 +39,11 @@ Tout le contenu (UI, code métier, commits, docs) est en **français**.
   `ModalProvider` (la fenêtre unique de l'app) sont regroupés dans `components/providers.tsx`,
   monté par `app/layout.tsx`.
 - **Uppy 6** pour les uploads (`@uppy/core`, `@uppy/react`, `@uppy/dashboard`,
-  `@uppy/aws-s3`, `@uppy/xhr-upload` pour l'envoi par le serveur (`POST /api/v1/upload`), `@uppy/image-editor` pour le recadrage 3:4 des photos), envoi direct
+  `@uppy/aws-s3`, `@uppy/xhr-upload` pour l'envoi par le serveur (`POST /api/v1/upload`)), envoi direct
   vers S3 par URL pré-signée. Doc : https://uppy.io/docs/.
+- **react-advanced-cropper 0.20** pour le recadrage d'**une** photo (décorateur en 3:4, employé et « Mon profil » en 1:1) :
+  `usePhotoCropper` (`hooks/`), `PhotoCropperField` (`components/shared/PhotoCropper/`), `uploadPictureApi`
+  (`lib/upload-picture.ts`) — cf. `decisions/recadrage-photo.md`.
 - **Leaflet 1.9 + react-leaflet 5** pour la carte de Los Santos : composant unique
   `GtaMap` (`components/shared/Map/`), repères en coordonnées du jeu — cf. `decisions/carte.md`.
 - **AWS SDK v3** (`@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`) côté serveur pour
@@ -138,7 +141,7 @@ Les règles détaillées vivent dans `.claude/rules/` et priment sur ce fichier 
 | `core/` | configuration transverse : `env.ts` (variables validées), `params.ts` (pagination, tri, `Paginated<T>`), `page-and-routes.ts` (registre `APP_PAGES` des pages), `http/` (classes d'erreurs et statuts HTTP, importables par les features) |
 | `database/drizzle/` | client `@/db`, schémas `@/db/schemas`, utilitaires (`utils/`), migrations, seed |
 
-Les features prévues (`accounts`, `roles`, `employees`, `properties`, `sale-locations`,
+Les features prévues (`accounts`, `roles`, `employees`, `properties`, `transactions`,
 `clients`, `gallery`, `storage`, `audit`…) et leur lien avec les ressources RBAC sont
 listés en section 6 de `convention-code-metier.md`. On crée une feature quand on en a
 besoin, jamais de dossier vide.
@@ -181,7 +184,7 @@ besoin, jamais de dossier vide.
   (`DEFAULT_ROLES`, `core/roles.ts`).
 - **Rôles hiérarchisés (rang)** : on ne gère que les rôles/membres de rang inférieur et on
   ne donne que les droits qu'on possède. Le rang trie aussi le trombinoscope.
-- **Permissions = `resource:action`** stockées en base (ex. `sale-location:create`).
+- **Permissions = `resource:action`** stockées en base (ex. `transaction:create`).
   Le **catalogue d'actions est défini dans le code** ; rien n'est créé depuis l'UI.
   Cocher une action coche automatiquement `:read`. **Contrôle total** : `resource:*` (ex. `link:*`)
   accorde toutes les actions de la ressource, celles ajoutées plus tard comprises ; il remplace « Tout
@@ -191,7 +194,7 @@ besoin, jamais de dossier vide.
   Exception : les stats — chacun voit les siennes sauf `dashboard:read-team-stats`.
 - Clés validées : `account:read|create|delete|suspend|unsuspend|reset-password|revoke-sessions|assign-role` (`account:ban` / `unban` au catalogue, sens à définir),
   `employee:read|create|update|update-photo|delete`. Les autres ressources (`property`,
-  `featured-property`, `gallery`, `sale-location`, `client`, `availability`, `accounting`,
+  `featured-property`, `gallery`, `transaction`, `client`, `availability`, `accounting`,
   `supply`, `impound`, `role`…) sont des **propositions non validées**.
 
 ### Authentification et RBAC — implémentation
@@ -306,18 +309,27 @@ via URL signée ou publique selon que le bien est publié.
   30 jours) et leurs routes API en place ; le formulaire d'ajout de bien (ses quatre étapes sont faites, la dernière, les photos, avec Uppy et Swapy : `decisions/photos-formulaire.md`) appelle l'**API réelle** (les mocks de `properties/mocks/` ne servent qu'aux tests, aucune variable d'environnement ne les active) ; il envoie ses photos au clic sur « Publier le bien » (fenêtre d'attente sans
   fermeture, une requête par photo, id du média rendu par la route), puis crée le bien en une requête ; la modification d'un bien pose de même sa liste entière de photos (`PATCH /property/[id]` avec `photos`, une transaction côté `property-photos`, adresses signées à la lecture) — cf.
   `decisions/photos-formulaire.md`, `decisions/table-properties.md` et `decisions/photos-des-biens.md`. La page `/properties` (liste des biens, vue tableau par défaut : `DataTable` branché sur `GET /api/v1/properties`) a sa barre d'outils, son panneau « Filtres » (cinq listes, brouillon puis « Appliquer »), ses cellules (vignette avec image de secours, interrupteurs Disponible / En ligne, menu « ⋮ ») et les actions groupées (disponible / indisponible, visible / masqué, suppression ; `POST /api/v1/properties/available` et `/online`), et sa **vue cartes** à défilement infini (`?vue=cartes`) — cf. `decisions/liste-des-biens.md` et `maquette/decisions/bo-biens.md`. La feature
-  `sale-locations` (locations et ventes : table `sale_locations`, marge et taxes figées en JSON, total recalculé par le serveur, routes
-  `/api/v1/sale-location(s)`) est en place côté serveur, et la page `/sales-locations` affiche le tableau (recherche, filtres, suppression), avec la fenêtre d'**ajout en 3 étapes** (client / bien / taxes, transaction, récapitulatif au prix détaillé) et celle de **modification** (statut, clés, facture) — cf.
-  `decisions/sale-locations.md`, `decisions/liste-des-locations-ventes.md`, `decisions/formulaire-locations-ventes.md` et la maquette de la fenêtre d'ajout (`maquette/decisions/bo-locations-ventes.md`). Le service
+  `transactions` (locations et ventes : table `transactions`, marge et taxes figées en JSON, total recalculé par le serveur, routes
+  `/api/v1/transaction(s)`) est en place côté serveur, et la page `/sales-locations` affiche le tableau (recherche, filtres, suppression), avec la fenêtre d'**ajout en 3 étapes** (client / bien / taxes, transaction, récapitulatif au prix détaillé) et celle de **modification** (statut, clés, facture) — cf.
+  `decisions/transactions.md`, `decisions/liste-des-locations-ventes.md`, `decisions/formulaire-locations-ventes.md` et la maquette de la fenêtre d'ajout (`maquette/decisions/bo-locations-ventes.md`). Le service
   S3 (`features/storage` : `put`, `putMany`, `remove`, `removeMany`, `exists`, `existsMany`, `presign`, `clear`, `delete` du bucket, testé sur MinIO) est en
   place, sans route propre — cf. `decisions/stockage-s3.md`. La feature `medias` (`create`, `getById`,
   `getByKey`, `getFileByKey`, `delete`, `deleteMany`, `deleteByKey`, `deleteManyByKeys`, `deleteWithFileByKey`,
-  `deleteManyWithFilesByKeys`) est en place ; `GET /api/v1/media?key=…` rend le contenu d'un fichier **en flux et par morceaux** (`Range` → 206, vidéos comprises, `StorageServices.read`) ; **publique pour les photos des biens en ligne** (le catalogue), session exigée pour tout autre fichier ; la route d'envoi l'appelle (`create` après `putMany`,
+  `deleteManyWithFilesByKeys`) est en place ; `GET /api/v1/media?key=…` rend le contenu d'un fichier **en flux et par morceaux** (`Range` → 206, vidéos comprises, `StorageServices.read`) ; **publique pour les photos des biens en ligne et celles des décorateurs** (le catalogue), session exigée pour tout autre fichier ; la route d'envoi l'appelle (`create` après `putMany`,
   pour les seuls fichiers écrits) — cf. `decisions/medias.md`. La route
-  `POST /api/v1/upload/pictures?prefix=photos` (multipart, un ou plusieurs fichiers ; `prefix` = une valeur de
-  `S3_STORAGE_PREFIXES`, `core/storage.ts`) envoie les photos directement sur S3 par `putMany` et rend
-  `{ success, fail }` avec les clés `photos/{timestamp}.{ext}` ; le circuit par le disque de la feature
-  `uploads` (`chunk/`) n'est plus appelé par la route — cf. `decisions/reception-des-fichiers.md`.
+  `POST /api/v1/upload/pictures?prefix=<dossier>` (multipart, un ou plusieurs fichiers ; `prefix` = une valeur de
+  `S3_STORAGE_PREFIXES`, `core/storage.ts` : `photos/decorators`, `photos/properties`, `photos/employees`, `photos`…) envoie les photos
+  directement sur S3 par `putMany` et rend `{ success, fail }` avec les clés `{dossier}/{timestamp}.{ext}`
+  (`photos/decorators/1760875200000.jpg`) ; le circuit par le disque de la feature
+  `uploads` (`chunk/`) n'est plus appelé par la route — cf. `decisions/reception-des-fichiers.md`. Feature
+  `decorators` en place côté serveur (31/10/2026) : table `decorators` (migration `0021`), CRUD, photo facultative
+  (`PATCH /decorator/[id]/photo`), suppression multiple, routes `/api/v1/decorator(s)` ; **la liste
+  (`GET /api/v1/decorators`) est publique** (future page du catalogue) ; la page du back-office
+  `/dashboard/decorators` (tableau `DataTable` + panneau de détail, **API réelle**, mock via
+  `NEXT_PUBLIC_USE_DECORATORS_MOCK=true`) lit la liste et supprime (ligne, panneau, sélection) ; l'ajout et la
+  modification (une seule fenêtre en trois étapes, recadrage de la photo avec aperçu) et « Changer la photo »
+  (fenêtre dédiée) sont faits — trame validée :
+  `maquette/decisions/bo-decorateurs.md`, cf. `decisions/decorateurs.md`.
 - `.env` a été versionné par le passé : ses secrets sont dans l'historique git et
   doivent être changés si le dépôt a été poussé.
 - Pas encore implémentés : journal d'audit, règle « dernier Admin » (à poser avec les

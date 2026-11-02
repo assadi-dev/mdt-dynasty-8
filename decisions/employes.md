@@ -80,7 +80,7 @@ transaction commune).
 | `delete` | `employee:delete` **et** `account:delete` | supprime le compte (sessions et comptes suivent), puis archive la fiche (`deletedAt`, `userId` à null) |
 | `deleteMany` | mêmes droits, vérifiés une fois | `delete` pour chaque id, **un par un et dans l'ordre**, résultat `{ success, fail }` (ci-dessous) |
 | `changePassword` | `account:reset-password` | mot de passe temporaire **généré** (jamais choisi), sessions du compte fermées, rendu une seule fois |
-| `updatePhoto` | `employee:update-photo` | pose un média (`photoId`, doit être une image) ou le retire (`null`) ; l'ancienne photo est supprimée de S3 et de `medias` |
+| `updatePhoto` | **l'employé lui-même, sans permission** ; sinon `employee:update-photo` (ou `employee:*`) et un rang inférieur ; le rôle système sur tous (02/11/2026) | pose un média (`photoId`, doit être une image) ou le retire (`null`) ; l'ancienne photo est supprimée de S3 et de `medias`, y compris quand un autre la remplace |
 | `changeRole` | `account:assign-role` | change `user.roleId` |
 | `suspend(id, { reason, startedAt?, endedAt })` | `account:suspend` | suspend l'employé dès maintenant, jusqu'à `endedAt` (`null` : durée indéterminée) (cf. « Suspension ») |
 | `suspendMany({ ids, reason, startedAt?, endedAt })` | `account:suspend`, vérifié une fois | `suspend` pour chaque id, **un par un et dans l'ordre**, résultat `{ success, fail }` |
@@ -95,8 +95,8 @@ Règles communes :
   tous les membres, Admin compris ; la règle « dernier Admin » (ni supprimé, ni rétrogradé :
   `Conflict`) le protège. Un employé sans compte ou sans rôle n'a pas de rang : la permission suffit.
 - **Soi-même** : supprimer, changer son mot de passe ou son grade par ce service est refusé
-  (`Conflict`) : « Mon profil » s'en charge (mot de passe redemandé). Modifier sa fiche ou sa photo
-  reste permis.
+  (`Conflict`) : « Mon profil » s'en charge (mot de passe redemandé). Modifier sa fiche reste permis ;
+  **la photo** se change sans permission pour soi-même ; pour un autre, `employee:update-photo` et un rang inférieur (voir `updatePhoto`).
 - **Ordre des écritures** (pas de transaction commune) : `create` écrit le compte puis la fiche, et
   défait le compte si la fiche échoue (pas de login sans fiche) ; `delete` supprime le compte
   **avant** la fiche : si la fiche échoue ensuite, plus personne ne peut se connecter et l'appel se
@@ -365,7 +365,7 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
   `EmployeeForm`, `POST /api/v1/employee`) : Nom*, Prénom*, Grade* (seulement les grades
   `assignable`, « Stagiaire · Rang 06 »), Genre (seul sur sa rangée, Homme ou Femme), N° Téléphone*,
   IBAN (majuscules). Le formulaire est **en deux étapes**, repérées par des pastilles numérotées
-  **sans libellé** (`EmployeeFormStepper`) : 1. la fiche (« Suivant » la valide), 2. le compte de
+  **sans libellé** (`FormStepper`, `components/shared/Stepper/`) : 1. la fiche (« Suivant » la valide), 2. le compte de
   connexion, **sans en-tête ni interrupteur** (un employé a toujours un compte), un champ par rangée :
   **Email**, dont seul l'identifiant se saisit : le **domaine est verrouillé**, affiché en suffixe
   `@<ACCOUNT_EMAIL_DOMAIN>` (`core/accounts.ts`). L'identifiant est pré-rempli `prenom.nom` pendant la
@@ -436,9 +436,8 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
   partiel) ; la sélection se vide à la réussite. Pas le choix « Archiver le compte / Bloquer
   seulement » de la maquette (overlay `Z8pae`, 520 px) : le compte est toujours supprimé, bloquer
   c'est « Suspendre ».
-  Restent : le changement de photo,
-  la photo dans l'avatar du tableau (`photoUrl` est déjà dans la liste ; le panneau l'affiche) et la
-  restauration d'une fiche archivée.
+  Restent : le changement de photo (fait depuis « Mon profil », cf. `profil.md`) et la
+  restauration d'une fiche archivée. La photo est dans l'avatar du tableau (`PersonAvatar`, 02/11/2026).
   **Panneau de détail** (22/10/2026, maquette `RbeMX`, 360 px) : il s'ouvre au clic sur **l'avatar et
   le nom** d'une ligne (un bouton dans la cellule « Employé », pas la ligne entière : la case, le menu
   « ⋮ » et le reste de la ligne restent inertes), à droite du tableau à partir de `sm` (40 rem). **Désactivé en vue
@@ -496,9 +495,20 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
 - **IBAN** : stocké en clair, non validé (format, clé de contrôle). « Mon profil » l'affiche à
   son titulaire seulement, en lecture seule : le rendre modifiable par l'employé reste à décider.
 - **Secteurs** : catalogue à définir (liste fixe dans le code, comme les permissions ?).
-- **Photo** : `updatePhoto` attend un média déjà envoyé (`POST /api/v1/upload/pictures`) ; sa propre
-  photo exige aussi `employee:update-photo`. Le recadrage 3:4 reste à faire ; l'adresse signée à la
-  lecture est faite (`photoUrl`), le panneau de détail l'affiche, l'avatar du tableau pas encore.
+- **Photo** : `updatePhoto` attend un média déjà envoyé (`POST /api/v1/upload/pictures?prefix=photos/employees`),
+  puis `PATCH /api/v1/employee/[id]/photo`. **Qui peut** (02/11/2026) : soi-même sans permission
+  (« Mon profil »), sinon `employee:update-photo` — que `employee:*` accorde aussi, déplié à la lecture — et un rang
+  inférieur ; le rôle système sur tous. Le recadrage est **1:1** (`decisions/profil.md`). **Menu « ⋮ » d'une ligne**
+  (**jamais en action groupée** ; aussi la pastille « Changer la photo » en haut à gauche du portrait du panneau de
+  détail, comme celui des décorateurs, avec le même droit) : « Changer la photo », visible
+  quand `abilities.canChangePhoto` (`employee:update-photo` / `employee:*` / rôle système), placée entre « Attribuer
+  un grade » et « Modifier » (la suppression reste dernière) ; elle ouvre la même fenêtre que « Mon profil » sur la
+  fiche de la ligne (`ChangeProfilePhotoModal`, titre « Changer la photo »). Elle n'est pas filtrée par rang côté
+  interface (comme « Modifier ») : le service refuse (403) un rang supérieur ou égal. Un employé sans cette permission
+  change la sienne depuis « Mon profil ». L'adresse signée à la lecture est
+  faite (`photoUrl`), le panneau de détail l'affiche, ainsi que l'avatar du tableau et l'en-tête des fenêtres
+  « Modifier la fiche » et « Attribuer un grade » (`PersonAvatar` / `AvatarModalHeader`, 02/11/2026) : la photo quand
+  la fiche en a une, ses initiales sinon (ou si l'image ne charge pas, par exemple une adresse signée périmée).
 - **Trombinoscope** : une fiche sans compte (donnée ancienne) n'a pas de grade ni de rang : à placer
   en fin de liste (jointure `employees` → `user` → `roles`, ouverte à gauche).
 - Un compte sans fiche fait répondre « fiche introuvable » à « Mon profil » : possible seulement

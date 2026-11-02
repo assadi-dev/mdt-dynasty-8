@@ -5,6 +5,7 @@ import { NotFound } from "@/core/http/http-errors"
 import type { EmployeesSqlInfer } from "@/db/schemas"
 import type { CurrentUser } from "@/features/accounts/dto/schema"
 import { AccountsServicesImpl } from "@/features/accounts/services"
+import { StorageServicesImpl } from "@/features/storage/services"
 import { UnauthenticatedError, ValidationError } from "@/lib/errors"
 
 import { EmployeesReadRepositoriesImpl } from "../repositories/read"
@@ -17,6 +18,7 @@ vi.mock("@/features/accounts/services", () => ({
 vi.mock("../repositories/read", () => ({
   EmployeesReadRepositoriesImpl: {
     findByUserId: vi.fn(),
+    findById: vi.fn(),
     findSectors: vi.fn(),
   },
 }))
@@ -27,7 +29,9 @@ vi.mock("../repositories/write", () => ({
 // pour qu'elles ne chargent ni la base, ni S3, ni Better Auth.
 vi.mock("@/lib/auth", () => ({ auth: { $context: Promise.resolve({}) } }))
 vi.mock("@/features/medias/services", () => ({ MediasServicesImpl: {} }))
-vi.mock("@/features/storage/services", () => ({ StorageServicesImpl: {} }))
+vi.mock("@/features/storage/services", () => ({
+  StorageServicesImpl: { presign: vi.fn() },
+}))
 vi.mock("@/features/roles/repositories/read", () => ({
   RolesReadRepositoriesImpl: {},
 }))
@@ -36,6 +40,7 @@ vi.mock("@/features/roles/repositories/write", () => ({
 }))
 
 const accounts = vi.mocked(AccountsServicesImpl)
+const storage = vi.mocked(StorageServicesImpl)
 const read = vi.mocked(EmployeesReadRepositoriesImpl)
 const write = vi.mocked(EmployeesWriteRepositoriesImpl)
 
@@ -142,6 +147,56 @@ describe("getMyProfile", () => {
   test("l'IBAN revient vide quand il n'est pas renseigné", async () => {
     read.findByUserId.mockResolvedValue({ ...row, iban: null })
     expect((await EmployeesServicesImpl.getMyProfile()).iban).toBe("")
+  })
+})
+
+describe("getMyPhotoUrl", () => {
+  const withPhoto = {
+    employee: { ...row, photoId: "media-1" },
+    photoKey: "photos/employees/1760875200000.jpg",
+    account: null,
+  }
+
+  test("UnauthenticatedError sans session", async () => {
+    accounts.requireUser.mockRejectedValue(new UnauthenticatedError())
+    await expect(EmployeesServicesImpl.getMyPhotoUrl()).rejects.toBeInstanceOf(
+      UnauthenticatedError
+    )
+  })
+
+  test("rend l'adresse stable de la photo de la fiche (servie sous session), sans rien signer", async () => {
+    read.findById.mockResolvedValue(withPhoto)
+    expect(await EmployeesServicesImpl.getMyPhotoUrl()).toBe(
+      "/api/v1/media?key=photos%2Femployees%2F1760875200000.jpg"
+    )
+    expect(read.findById).toHaveBeenCalledWith("employee-id")
+    // Une adresse signée expirerait en une heure : l'avatar du shell reste affiché tant que la page est ouverte.
+    expect(storage.presign).not.toHaveBeenCalled()
+  })
+
+  test("`photoId` vide : null, les initiales s'affichent", async () => {
+    read.findById.mockResolvedValue({
+      employee: { ...row, photoId: null },
+      photoKey: null,
+      account: null,
+    })
+    expect(await EmployeesServicesImpl.getMyPhotoUrl()).toBeNull()
+  })
+
+  test("`photoId` renseigné mais média supprimé (clé absente) : null", async () => {
+    read.findById.mockResolvedValue({ ...withPhoto, photoKey: null })
+    expect(await EmployeesServicesImpl.getMyPhotoUrl()).toBeNull()
+  })
+
+  test("null pour un compte sans fiche, sans interroger la base", async () => {
+    accounts.requireUser.mockResolvedValue({ ...user, employeeId: null })
+    expect(await EmployeesServicesImpl.getMyPhotoUrl()).toBeNull()
+    expect(read.findById).not.toHaveBeenCalled()
+  })
+
+  test("une fiche introuvable : null, pas d'erreur", async () => {
+    read.findById.mockResolvedValue(null)
+    expect(await EmployeesServicesImpl.getMyPhotoUrl()).toBeNull()
   })
 })
 

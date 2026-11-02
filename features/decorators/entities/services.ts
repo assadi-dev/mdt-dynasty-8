@@ -1,0 +1,37 @@
+import type { Paginated } from "@/core/params"
+
+import type {
+  CreateDecoratorDto,
+  Decorator,
+  DeleteManyDecoratorsDto,
+  DeleteManyDecoratorsResult,
+  ListDecoratorsDto,
+  UpdateDecoratorDto,
+  UpdateDecoratorPhotoDto,
+} from "../dto/schema"
+
+// Sauf `collections` et `isPublicPhoto`, publics, chaque méthode vérifie d'abord la session et la permission
+// (UnauthenticatedError, ForbiddenError), puis valide l'entrée (ValidationError).
+export type DecoratorsServices = {
+  // **Publique** (sans compte) : la page des décorateurs du catalogue et la liste du back-office. Page filtrée
+  // et triée ; sans argument : première page, défauts.
+  collections(query?: ListDecoratorsDto): Promise<Paginated<Decorator>>
+  // `decorator:read`. Lève NotFound.
+  getById(id: string): Promise<Decorator>
+  // `decorator:create`. La photo (`photoId`, un média déjà envoyé) est facultative ; ce doit être une image.
+  create(dto: CreateDecoratorDto): Promise<Decorator>
+  // `decorator:update`. Modification partielle, sans la photo. Lève NotFound.
+  update(id: string, dto: UpdateDecoratorDto): Promise<Decorator>
+  // `decorator:update-photo`. Pose un média déjà envoyé (`photoId`, une image) ou retire la photo (`null`) ;
+  // l'ancienne photo est supprimée du stockage. Lève NotFound.
+  updatePhoto(id: string, dto: UpdateDecoratorPhotoDto): Promise<Decorator>
+  // `decorator:delete`. Suppression douce. Lève NotFound.
+  delete(id: string): Promise<void>
+  // `decorator:delete`. Suppression douce de plusieurs décorateurs, résultat décorateur par décorateur : un
+  // identifiant inconnu ou déjà supprimé est en `fail` avec sa raison, sans faire échouer les autres. Ne lève
+  // que pour une entrée invalide ou un accès refusé.
+  deleteMany(dto: DeleteManyDecoratorsDto): Promise<DeleteManyDecoratorsResult>
+  // **Publique**, appelée par `medias/` : ce média est-il la photo d'un décorateur ? Il se lit alors sans
+  // compte (`GET /api/v1/media`). Un id vide n'est la photo de personne.
+  isPublicPhoto(mediaId: string): Promise<boolean>
+}

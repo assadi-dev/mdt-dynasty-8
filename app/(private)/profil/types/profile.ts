@@ -2,13 +2,10 @@ import { z } from "zod"
 
 import {
   changeEmailSchema,
+  changeMyPasswordSchema,
   deleteMyAccountSchema,
 } from "@/features/accounts/dto/schema"
 import { updateMyProfileSchema } from "@/features/employees/dto/schema"
-import {
-  MIN_PASSWORD_LENGTH,
-  PASSWORD_TOO_SHORT_MESSAGE,
-} from "@/lib/password-policy"
 
 // Onglets de la page, dans l'ordre d'affichage ; `view` dans l'URL.
 export const PROFILE_TABS = [
@@ -45,23 +42,17 @@ export const changeEmailFormSchema = z.object({
 })
 export type ChangeEmailValues = z.infer<typeof changeEmailFormSchema>
 
-// Changement de mot de passe : longueur minimale seulement (la jauge sous le champ est
-// indicative), saisie libre : ni règle de composition ni `trim`.
-export const changePasswordSchema = z
-  .object({
-    currentPassword: z.string().min(1, "Saisissez votre mot de passe actuel."),
-    newPassword: z
-      .string()
-      .min(MIN_PASSWORD_LENGTH, PASSWORD_TOO_SHORT_MESSAGE),
+// Changement de mot de passe : AUCUN mot de passe actuel (la session suffit, décidé le 02/11/2026).
+// Même DTO que le serveur (`newPassword`, longueur minimale seulement : la jauge sous le champ est
+// indicative, saisie libre, ni règle de composition ni `trim`) ; le champ de confirmation n'existe
+// que dans le formulaire.
+export const changePasswordSchema = changeMyPasswordSchema
+  .extend({
     confirmPassword: z.string().min(1, "Confirmez le nouveau mot de passe."),
   })
   .refine((values) => values.newPassword === values.confirmPassword, {
     path: ["confirmPassword"],
     message: "Les mots de passe ne correspondent pas.",
-  })
-  .refine((values) => values.newPassword !== values.currentPassword, {
-    path: ["newPassword"],
-    message: "Le nouveau mot de passe doit différer de l'actuel.",
   })
 export type ChangePasswordValues = z.infer<typeof changePasswordSchema>
 

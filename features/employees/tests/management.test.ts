@@ -1560,6 +1560,8 @@ describe("updatePhoto", () => {
   const previous = { id: "media-old", key: "photos/old.png" }
 
   beforeEach(() => {
+    // Par défaut, l'employé de la fiche (`user-1`) change sa propre photo.
+    actAs(employe, "user-1")
     medias.getById.mockImplementation(async (id) => {
       if (id === image.id) return image as never
       if (id === previous.id) return previous as never
@@ -1567,13 +1569,96 @@ describe("updatePhoto", () => {
     })
   })
 
-  test("exige employee:update-photo", async () => {
+  // La règle (02/11/2026) : l'employé change sa propre photo sans permission ; tout autre exige
+  // `employee:update-photo` (que `employee:*` accorde aussi, déplié à la lecture du rôle) et un rang inférieur ;
+  // le rôle système a tout le catalogue et gère tous les rangs.
+  const lacksPermission = () =>
     accounts.requirePermission.mockRejectedValue(
       new ForbiddenError("employee:update-photo")
     )
+
+  test("sans session : UnauthenticatedError, rien n'est écrit", async () => {
+    accounts.requireUser.mockRejectedValue(new UnauthenticatedError())
     await expect(
       EmployeesServicesImpl.updatePhoto("employee-id", { photoId: image.id })
-    ).rejects.toThrow(ForbiddenError)
+    ).rejects.toBeInstanceOf(UnauthenticatedError)
+    expect(write.setPhoto).not.toHaveBeenCalled()
+  })
+
+  test("l'employé change sa propre photo, sans aucune permission", async () => {
+    actAs(employe, "user-1")
+    lacksPermission()
+    await EmployeesServicesImpl.updatePhoto("employee-id", {
+      photoId: image.id,
+    })
+    expect(write.setPhoto).toHaveBeenCalledWith("employee-id", image.id)
+    expect(accounts.requirePermission).not.toHaveBeenCalled()
+  })
+
+  test("un autre employé : `employee:update-photo` suffit, pour un rang inférieur", async () => {
+    actAs(manager, "someone-else")
+    read.findById.mockResolvedValue(rowOf(agent))
+    await EmployeesServicesImpl.updatePhoto("employee-id", {
+      photoId: image.id,
+    })
+    expect(accounts.requirePermission).toHaveBeenCalledWith(
+      "employee:update-photo"
+    )
+    expect(write.setPhoto).toHaveBeenCalledWith("employee-id", image.id)
+  })
+
+  test("sans `employee:update-photo`, la photo d'un autre est refusée (ForbiddenError), pour poser comme pour retirer", async () => {
+    actAs(agent, "someone-else")
+    lacksPermission()
+    read.findById.mockResolvedValue(rowOf(employe))
+    for (const photoId of [image.id, null]) {
+      await expect(
+        EmployeesServicesImpl.updatePhoto("employee-id", { photoId })
+      ).rejects.toBeInstanceOf(ForbiddenError)
+    }
+    expect(write.setPhoto).not.toHaveBeenCalled()
+    expect(medias.deleteWithFileByKey).not.toHaveBeenCalled()
+  })
+
+  test("même avec la permission, on ne gère que les rangs inférieurs : Forbidden pour un rang supérieur ou égal", async () => {
+    actAs(manager, "someone-else")
+    for (const target of [patron, manager]) {
+      read.findById.mockResolvedValue(rowOf(target))
+      await expect(
+        EmployeesServicesImpl.updatePhoto("employee-id", {
+          photoId: image.id,
+        })
+      ).rejects.toBeInstanceOf(Forbidden)
+    }
+    expect(write.setPhoto).not.toHaveBeenCalled()
+  })
+
+  test("le rôle système change la photo de n'importe quel employé, quel que soit son rang", async () => {
+    actAs(admin, "admin-user")
+    for (const target of [manager, patron, admin, agent]) {
+      write.setPhoto.mockClear()
+      read.findById.mockResolvedValue(rowOf(target))
+      await EmployeesServicesImpl.updatePhoto("employee-id", {
+        photoId: image.id,
+      })
+      expect(write.setPhoto).toHaveBeenCalledWith("employee-id", image.id)
+    }
+  })
+
+  test("une fiche sans compte n'a pas de rang : la permission suffit, et sans elle c'est refusé", async () => {
+    read.findById.mockResolvedValue({ ...rowOf(agent), account: null })
+    actAs(manager, "someone-else")
+    await EmployeesServicesImpl.updatePhoto("employee-id", {
+      photoId: image.id,
+    })
+    expect(write.setPhoto).toHaveBeenCalledTimes(1)
+
+    write.setPhoto.mockClear()
+    actAs(agent, "someone-else")
+    lacksPermission()
+    await expect(
+      EmployeesServicesImpl.updatePhoto("employee-id", { photoId: image.id })
+    ).rejects.toBeInstanceOf(ForbiddenError)
     expect(write.setPhoto).not.toHaveBeenCalled()
   })
 
@@ -1599,19 +1684,6 @@ describe("updatePhoto", () => {
     expect(write.setPhoto).not.toHaveBeenCalled()
   })
 
-  test("Forbidden pour un rang supérieur ; autorisé pour sa propre photo", async () => {
-    read.findById.mockResolvedValue(rowOf(manager))
-    await expect(
-      EmployeesServicesImpl.updatePhoto("employee-id", { photoId: image.id })
-    ).rejects.toBeInstanceOf(Forbidden)
-
-    actAs(manager, "user-1")
-    await EmployeesServicesImpl.updatePhoto("employee-id", {
-      photoId: image.id,
-    })
-    expect(write.setPhoto).toHaveBeenCalledWith("employee-id", image.id)
-  })
-
   test("pose la photo ; sans ancienne photo, rien à nettoyer", async () => {
     await EmployeesServicesImpl.updatePhoto("employee-id", {
       photoId: image.id,
@@ -1632,6 +1704,21 @@ describe("updatePhoto", () => {
     )
   })
 
+  test("un Admin qui remplace la photo d'un employé existant supprime l'ancienne (fichier S3 et ligne `medias`), après avoir posé la nouvelle", async () => {
+    actAs(admin, "admin-user")
+    read.findById.mockResolvedValue(rowOf(agent, { photoId: previous.id }))
+    await EmployeesServicesImpl.updatePhoto("employee-id", {
+      photoId: image.id,
+    })
+
+    expect(write.setPhoto).toHaveBeenCalledWith("employee-id", image.id)
+    expect(medias.deleteWithFileByKey).toHaveBeenCalledTimes(1)
+    expect(medias.deleteWithFileByKey).toHaveBeenCalledWith(previous.key)
+    expect(write.setPhoto.mock.invocationCallOrder[0]).toBeLessThan(
+      medias.deleteWithFileByKey.mock.invocationCallOrder[0]
+    )
+  })
+
   test("`null` retire la photo et supprime l'ancienne", async () => {
     read.findById.mockResolvedValue(rowOf(agent, { photoId: previous.id }))
     await EmployeesServicesImpl.updatePhoto("employee-id", { photoId: null })
@@ -1646,6 +1733,25 @@ describe("updatePhoto", () => {
     })
     expect(write.setPhoto).not.toHaveBeenCalled()
     expect(medias.deleteWithFileByKey).not.toHaveBeenCalled()
+  })
+
+  // Décidé le 02/11/2026 : `user.image` (la table `user`) reste `null`. Le shell lit la photo sur la fiche.
+  test("ne touche jamais à la table `user` : ni `user.image`, ni la session, pour soi comme pour un autre", async () => {
+    await EmployeesServicesImpl.updatePhoto("employee-id", {
+      photoId: image.id,
+    })
+
+    read.findById.mockResolvedValue(rowOf(agent, { photoId: image.id }))
+    await EmployeesServicesImpl.updatePhoto("employee-id", { photoId: null })
+
+    actAs(admin, "admin-user")
+    read.findById.mockResolvedValue(rowOf(agent))
+    await EmployeesServicesImpl.updatePhoto("employee-id", {
+      photoId: image.id,
+    })
+
+    expect(write.setPhoto).toHaveBeenCalledTimes(3)
+    expect(adapter.updateUser).not.toHaveBeenCalled()
   })
 
   test("un échec du nettoyage de l'ancienne photo ne fait pas échouer la mise à jour", async () => {

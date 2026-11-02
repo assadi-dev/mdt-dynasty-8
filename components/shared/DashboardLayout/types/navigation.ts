@@ -37,6 +37,9 @@ export type NavSection = NavItem[]
 export type ShellUser = {
   name: string
   email: string
+  // La photo de l'employé (adresse stable servie sous session, lue sur sa fiche), null sans photo : l'avatar
+  // affiche alors les initiales du nom. Ce n'est pas `user.image`, que l'application n'utilise pas.
+  photoUrl: string | null
   roleName: string | null
   permissions: Permission[]
 }

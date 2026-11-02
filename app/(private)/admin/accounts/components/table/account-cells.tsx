@@ -1,10 +1,12 @@
 import { CheckIcon, CirclePauseIcon } from "lucide-react"
 
+import { PersonAvatar } from "@/components/shared/Avatars/person-avatar"
 import { ACCOUNT } from "@/constants/account"
 import type { Account } from "@/features/accounts/dto/schema"
 import { toFullName, toInitials } from "@/lib/full-name"
 
-// Avatar (monogramme), « Prénom Nom » et l'identifiant de connexion en dessous. Le compte connecté
+// Avatar (la photo de la fiche quand il y en a une, le monogramme sinon : `PersonAvatar`), « Prénom Nom » et
+// l'identifiant de connexion en dessous. Le compte connecté
 // porte la pastille « Vous ».
 export function AccountIdentityCell({
   account,
@@ -15,12 +17,7 @@ export function AccountIdentityCell({
 }) {
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <span
-        aria-hidden="true"
-        className="grid size-9 shrink-0 place-items-center rounded-full bg-lux-gold/16 text-[12.5px] font-semibold text-lux-gold"
-      >
-        {toInitials(account)}
-      </span>
+      <PersonAvatar src={account.photoUrl} initials={toInitials(account)} />
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="flex min-w-0 items-center gap-2">
           <span className="truncate text-[13px] font-semibold text-lux-cream">

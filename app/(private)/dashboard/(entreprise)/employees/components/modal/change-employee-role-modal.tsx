@@ -53,6 +53,7 @@ export function ChangeEmployeeRoleModal({
         <AvatarModalHeader
           fullName={toFullName(employee)}
           initials={toInitials(employee)}
+          src={employee.photoUrl}
           title={EMPLOYEE.changeRole.title}
           description={toFullName(employee)}
         />

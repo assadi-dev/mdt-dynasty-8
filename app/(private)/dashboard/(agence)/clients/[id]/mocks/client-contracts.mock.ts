@@ -2,10 +2,10 @@ import type { z } from "zod"
 
 import { toPaginated } from "@/core/params"
 import {
-  listSaleLocationsSchema,
-  type SaleLocation,
-  type SaleLocationStatus,
-} from "@/features/sale-locations/dto/schema"
+  listTransactionsSchema,
+  type Transaction,
+  type TransactionStatus,
+} from "@/features/transactions/dto/schema"
 import { ValidationError } from "@/lib/errors"
 
 import {
@@ -16,7 +16,7 @@ import { ClientsMock } from "../../mocks/clients.mock"
 import type { ContractMode, ListClientContractsDto } from "../types/contract"
 
 // Données fictives pour travailler sans base et pour les tests : le même résultat que
-// `GET /api/v1/client/[id]/sale-locations` (une page de `SaleLocation`), avec la même validation de la query.
+// `GET /api/v1/client/[id]/transactions` (une page de `Transaction`), avec la même validation de la query.
 // Ce dossier n'est importé que par `services/client-contracts.api.ts`. Le nombre de contrats d'un client est
 // son `contractCount` (celui de sa carte dans la liste), pour que la fiche et la liste disent la même chose ;
 // le reste se déduit de son numéro, sans hasard : la fiche est la même à chaque ouverture. Les premiers
@@ -40,7 +40,7 @@ const SELLERS: [firstName: string, lastName: string][] = [
   ["Owen", "Blake"],
   ["Priya", "Shah"],
 ]
-const STATUSES: SaleLocationStatus[] = [
+const STATUSES: TransactionStatus[] = [
   "ongoing",
   "terminated",
   "search",
@@ -77,12 +77,12 @@ async function typeNames() {
   return new Map(items.map((type) => [type.id, type.name]))
 }
 
-// Un contrat et l'identifiant du type de son bien : `SaleLocation` ne rend que le nom du type, mais le filtre
+// Un contrat et l'identifiant du type de son bien : `Transaction` ne rend que le nom du type, mais le filtre
 // de l'API porte sur l'identifiant.
-type MockContract = { saleLocation: SaleLocation; typeId: string }
+type MockContract = { transaction: Transaction; typeId: string }
 
 function contractsOf(
-  client: SaleLocation["client"],
+  client: Transaction["client"],
   count: number,
   names: Map<string, string>
 ): MockContract[] {
@@ -103,7 +103,7 @@ function contractsOf(
       18
     )
     const typeId = mockTypeId(typeIndex)
-    const saleLocation: SaleLocation = {
+    const transaction: Transaction = {
       id: `${client.id}-contract-${i + 1}`,
       client,
       property: {
@@ -137,7 +137,7 @@ function contractsOf(
       createdAt,
       updatedAt: createdAt,
     }
-    return { saleLocation, typeId }
+    return { transaction, typeId }
   })
 }
 
@@ -155,7 +155,7 @@ export const ClientContractsMock = {
   // contrat : une page vide, comme l'API.
   async list(clientId: string, query: ListClientContractsDto = {}) {
     const params = unwrap(
-      listSaleLocationsSchema.safeParse({ ...query, clientId })
+      listTransactionsSchema.safeParse({ ...query, clientId })
     )
     const record = await ClientsMock.get(clientId).catch(() => null)
     const direction = params.orderDirection === "asc" ? 1 : -1
@@ -173,18 +173,18 @@ export const ClientContractsMock = {
           await typeNames()
         )
           .filter(
-            ({ saleLocation }) =>
+            ({ transaction }) =>
               (params.commercialMode === undefined ||
-                saleLocation.commercialMode === params.commercialMode) &&
+                transaction.commercialMode === params.commercialMode) &&
               (params.status === undefined ||
-                saleLocation.status === params.status)
+                transaction.status === params.status)
           )
           .filter(
             ({ typeId }) =>
               params.propertyTypeId === undefined ||
               typeId === params.propertyTypeId
           )
-          .map(({ saleLocation }) => saleLocation)
+          .map(({ transaction }) => transaction)
           .filter((contract) => {
             const haystack = normalize(
               [

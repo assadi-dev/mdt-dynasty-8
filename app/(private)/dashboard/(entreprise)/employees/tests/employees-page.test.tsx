@@ -45,6 +45,7 @@ vi.mock("../hooks/use-employees-selection-actions", () => ({
 const rowActions = vi.hoisted(() => ({
   edit: vi.fn(),
   changeRole: vi.fn(),
+  changePhoto: vi.fn(),
   remove: vi.fn(),
   suspend: vi.fn(),
   lift: vi.fn(),
@@ -60,6 +61,7 @@ const ALL: EmployeeAbilities = {
   canSuspend: true,
   canLift: true,
   canDelete: true,
+  canChangePhoto: false,
 }
 const NONE: EmployeeAbilities = {
   canCreate: false,
@@ -68,6 +70,7 @@ const NONE: EmployeeAbilities = {
   canSuspend: false,
   canLift: false,
   canDelete: false,
+  canChangePhoto: false,
 }
 
 const fetchCollection = vi.mocked(fetchEmployeeCollectionApi)
@@ -460,6 +463,24 @@ describe("EmployeesPageClient", () => {
     ).not.toBeInTheDocument()
   })
 
+  test("« Changer la photo » n'est jamais une action groupée : la barre de sélection ne la propose pas", async () => {
+    fetchCollection.mockResolvedValue(PAGE)
+    renderPage("", { ...ALL, canChangePhoto: true })
+    fireEvent.click(
+      await screen.findByRole("checkbox", {
+        name: `${LIST.table.selectRow} Dominic Weston`,
+      })
+    )
+    await screen.findByRole("button", { name: EMPLOYEE.button.deleteMany })
+
+    expect(
+      within(screen.getByRole("toolbar")).queryByRole("button", {
+        name: EMPLOYEE.rowAction.changePhoto,
+      })
+    ).not.toBeInTheDocument()
+    expect(selectionActions).not.toHaveProperty("changePhoto")
+  })
+
   test("sans droit de suspendre ni de supprimer : pas de cases à cocher", async () => {
     fetchCollection.mockResolvedValue(PAGE)
     renderPage("", NONE)
@@ -612,6 +633,12 @@ describe("EmployeesPageClient", () => {
           employee: suspended,
         },
         { abilities: { ...NONE, canDelete: true }, employee: weston },
+        // Avec « Changer la photo », la suppression reste dernière.
+        { abilities: { ...ALL, canChangePhoto: true }, employee: weston },
+        {
+          abilities: { ...NONE, canDelete: true, canChangePhoto: true },
+          employee: weston,
+        },
       ]
       for (const { abilities, employee } of combinations) {
         fetchCollection.mockResolvedValue({ ...PAGE, items: [employee] })
@@ -643,6 +670,62 @@ describe("EmployeesPageClient", () => {
           expect(screen.queryByRole("menuitem")).not.toBeInTheDocument()
         )
       }
+    })
+
+    describe("« Changer la photo »", () => {
+      // Elle exige `employee:update-photo` (que `employee:*` accorde aussi) ou le rôle système : `canChangePhoto`.
+      // Chacun change sa propre photo depuis « Mon profil », sans permission.
+      test("avec `employee:update-photo` : sur toutes les lignes, juste avant « Modifier »", async () => {
+        fetchCollection.mockResolvedValue(PAGE)
+        renderPage("", { ...ALL, canChangePhoto: true })
+
+        await openMenu("Dominic Weston")
+        expect(itemNames()).toEqual([
+          EMPLOYEE.rowAction.suspend,
+          EMPLOYEE.rowAction.changeRole,
+          EMPLOYEE.rowAction.changePhoto,
+          EMPLOYEE.rowAction.edit,
+          EMPLOYEE.rowAction.delete,
+        ])
+        fireEvent.keyDown(document.activeElement ?? document.body, {
+          key: "Escape",
+        })
+        await waitFor(() =>
+          expect(screen.queryByRole("menuitem")).not.toBeInTheDocument()
+        )
+
+        // Une fiche sans compte : pas de suspension ni de grade, mais sa photo se change.
+        await openMenu("Selina Hunter")
+        expect(itemNames()).toEqual([
+          EMPLOYEE.rowAction.changePhoto,
+          EMPLOYEE.rowAction.edit,
+          EMPLOYEE.rowAction.delete,
+        ])
+      })
+
+      test("sans la permission : absente, même avec tous les autres droits", async () => {
+        fetchCollection.mockResolvedValue(PAGE)
+        renderPage("", { ...ALL, canChangePhoto: false })
+        await openMenu("Dominic Weston")
+        expect(itemNames()).not.toContain(EMPLOYEE.rowAction.changePhoto)
+      })
+
+      test("seule action permise : le menu n'a qu'elle (la colonne d'actions existe pour elle)", async () => {
+        fetchCollection.mockResolvedValue(PAGE)
+        renderPage("", { ...NONE, canChangePhoto: true })
+        await openMenu("Dominic Weston")
+        expect(itemNames()).toEqual([EMPLOYEE.rowAction.changePhoto])
+      })
+
+      test("elle reçoit l'employé de la ligne", async () => {
+        fetchCollection.mockResolvedValue(PAGE)
+        renderPage("", { ...NONE, canChangePhoto: true })
+        await openMenu("Dominic Weston")
+        fireEvent.click(
+          screen.getByRole("menuitem", { name: EMPLOYEE.rowAction.changePhoto })
+        )
+        expect(rowActions.changePhoto).toHaveBeenCalledWith(PAGE.items[0])
+      })
     })
 
     test("une fiche sans compte n'a pas de compte à suspendre", async () => {

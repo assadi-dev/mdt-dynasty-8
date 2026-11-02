@@ -10,12 +10,12 @@ import { FieldError } from "@/components/shared/Inputs/field-error"
 import { FieldLabel } from "@/components/shared/Inputs/field-label"
 import { NumberInput } from "@/components/shared/Inputs/number-input"
 import { Button } from "@/components/ui/button"
-import { SALE_LOCATION } from "@/constants/sale-location"
+import { TRANSACTION } from "@/constants/transaction"
 import {
   PROPERTY_PRICE_MAX,
   type PropertyCommercialMode,
 } from "@/features/properties/dto/schema"
-import type { CreateSaleLocationDto } from "@/features/sale-locations/dto/schema"
+import type { CreateTransactionDto } from "@/features/transactions/dto/schema"
 
 const FRAME =
   "flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2 rounded-[10px] border border-lux-cream/12 bg-lux-ink px-3.5 py-1.5"
@@ -32,7 +32,7 @@ export function BasePriceField({
   onEdit,
   onReset,
 }: {
-  control: Control<CreateSaleLocationDto>
+  control: Control<CreateTransactionDto>
   // La commercialisation du type choisi ; `null` : aucun type choisi.
   mode: Exclude<PropertyCommercialMode, "both"> | null
   // Le prix du bien pour ce type ; `null` sans type.
@@ -41,7 +41,7 @@ export function BasePriceField({
   onEdit: () => void
   onReset: () => void
 }) {
-  const T = SALE_LOCATION.form.basePrice
+  const T = TRANSACTION.form.basePrice
   const inputId = useId()
   const errorId = `${inputId}-error`
   const editRef = useRef<HTMLDivElement>(null)
@@ -116,9 +116,7 @@ export function BasePriceField({
                   id={inputId}
                   className="text-base font-bold text-lux-cream tabular-nums"
                 >
-                  {price === null
-                    ? SALE_LOCATION.noValue
-                    : formatDollars(price)}
+                  {price === null ? TRANSACTION.noValue : formatDollars(price)}
                 </output>
                 {source ? (
                   <span className="rounded-full bg-lux-cream/8 px-2 py-1 text-[11px] leading-none font-semibold text-lux-text-soft">

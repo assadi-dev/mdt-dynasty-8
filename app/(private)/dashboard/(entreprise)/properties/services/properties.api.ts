@@ -33,7 +33,7 @@ const ITEM_URL = "/api/v1/property"
 const JSON_HEADERS = { "Content-Type": "application/json" }
 // Les photos partent vers le stockage, une requête par photo : un refus ne touche que la sienne, et la
 // réponse dit à quelle photo elle répond sans avoir à les apparier.
-const UPLOAD_URL = `/api/v1/upload/pictures?prefix=${S3_STORAGE_PREFIXES.pictures}`
+const UPLOAD_URL = `/api/v1/upload/pictures?prefix=${S3_STORAGE_PREFIXES.propertyPictures}`
 // Combien de photos partent en même temps.
 const UPLOAD_CONCURRENCY = 3
 

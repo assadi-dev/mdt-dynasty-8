@@ -3,12 +3,12 @@
 Tableau, recherche, filtres, suppression, « Ajouter » et « Modifier » en place, branchés sur l'API réelle (26–27/10/2026) · `app/(private)/(agence)/sales-locations/`
 
 Maquette : `maquette/decisions/bo-locations-ventes.md` (frames `QJktN` tableau, `vYimd` sélection + colonnes, `L5HWkI` filtres).
-API : `decisions/sale-locations.md`. Fenêtres d'ajout et de modification : `decisions/formulaire-locations-ventes.md`.
+API : `decisions/transactions.md`. Fenêtres d'ajout et de modification : `decisions/formulaire-locations-ventes.md`.
 
 ## Décision
 
 La page est le **`DataTable` partagé** (mode serveur, état dans l'URL, `convention-requetes.md` §6), branché sur
-`GET /api/v1/sale-locations`. La route était un espace réservé : `APP_PAGES.saleLocations` (`/sales-locations`) reçoit une vraie
+`GET /api/v1/transactions`. La route était un espace réservé : `APP_PAGES.transactions` (`/sales-locations`) reçoit une vraie
 description (« Locations et ventes de biens aux clients »).
 
 - **Colonnes** (maquette `QJktN`, avec ses cellules à deux lignes) : **Bien** (nom, catégorie dessous ; verrouillée) · **Prix · Type** (le total
@@ -18,20 +18,20 @@ description (« Locations et ventes de biens aux clients »).
   famille), Vendeur → `seller` (nom de famille), N° clé → `keyNumber`, Date → `createdAt`, Statut → `status`. Défaut : les plus récentes d'abord,
   10 par page puis 25 et 50.
 - **Statuts** : un point et le mot, jamais la couleur seule. En cours **or**, Résilié **rouge** `#F2665C`, Perquisition **bleu** `#7FB2F0`, Disparition
-  **orange** `#F0A35A`, Décès **gris** `#B4A891` (`components/table/sale-location-tone.ts`, fond à 12 %).
+  **orange** `#F0A35A`, Décès **gris** `#B4A891` (`components/table/transaction-tone.ts`, fond à 12 %).
 - **Recherche** (400 px, temporisée 300 ms) : « Rechercher un bien, un client, un n° de clé… » — le bien, le client et son téléphone, le vendeur, le
   numéro de clé et la facture.
 - **Filtres** : le panneau « Filtres » (320 px, brouillon puis « Appliquer », « Réinitialiser » vide sans appliquer, pastille du nombre de filtres
   actifs) est celui de la page Biens : **`FilterSelect` a été déplacé dans `components/shared/Inputs/filter-select.tsx`** et sert aux deux pages. Trois
   listes : **Catégorie** (celle du **bien**, `categoryId`), **Type** (le type de transaction, `transactionTypeId`) et **Statut** (`status`). Leurs choix
-  viennent de l'API (`useSaleLocationOptions` : `property-categories` et `transaction-types`, donc `property-category:read` et
-  `transaction-type:read`) ; le filtre `categoryId` a été ajouté à la liste de `sale-locations/` pour cela.
-- **Menu « ⋮ »** : « Modifier » (`sale-location:update`) puis « Supprimer » (`sale-location:delete`), la suppression toujours en dernier ; sans l'un
+  viennent de l'API (`useTransactionOptions` : `property-categories` et `transaction-types`, donc `property-category:read` et
+  `transaction-type:read`) ; le filtre `categoryId` a été ajouté à la liste de `transactions/` pour cela.
+- **Menu « ⋮ »** : « Modifier » (`transaction:update`) puis « Supprimer » (`transaction:delete`), la suppression toujours en dernier ; sans l'un
   ni l'autre, la colonne n'existe pas.
 - **Suppression** : le menu « ⋮ » d'une ligne et la barre d'actions groupées de la sélection ouvrent **la même fenêtre de confirmation**
-  (`DeleteSaleLocationsModal`, « Eli House — Mitch Crown ») ; une transaction passe par `DELETE /sale-location/[id]`, plusieurs par
-  `DELETE /sale-locations`. Cases, menu et barre n'existent qu'avec `sale-location:delete`.
-- **Menu de la sidebar** : « Locations - Ventes » demandait l'ancienne ressource `transaction:read` ; il demande maintenant `sale-location:read`,
+  (`DeleteTransactionsModal`, « Eli House — Mitch Crown ») ; une transaction passe par `DELETE /transaction/[id]`, plusieurs par
+  `DELETE /transactions`. Cases, menu et barre n'existent qu'avec `transaction:delete`.
+- **Menu de la sidebar** : « Locations - Ventes » demandait l'ancienne ressource `transaction:read`, puis `sale-location:read` ; les deux ont été fusionnées sous `transaction:read` (cf. `transactions.md`, « Renommage »). Il demande donc `transaction:read`,
   comme l'API (`components/shared/DashboardLayout/services/navigation.ts`).
 
 ## Écarts avec la maquette
@@ -48,13 +48,13 @@ description (« Locations et ventes de biens aux clients »).
 ## Où dans le code
 
 - Page : `app/(private)/(agence)/sales-locations/` (`components/`, `hooks/`, `services/`, `types/`, `tests/`).
-- Textes : `constants/sale-location.ts` (`SALE_LOCATION`). Clés de requête : `SALE_LOCATIONS`.
+- Textes : `constants/transaction.ts` (`TRANSACTION`). Clés de requête : `TRANSACTIONS`.
 - Composant partagé ajouté : `components/shared/Inputs/filter-select.tsx`.
 
 ## Points ouverts
 
 - **Rien n'a été vérifié dans un navigateur** : seulement les tests (jsdom) et le typecheck. À regarder avec des données réelles (largeurs des colonnes,
   hauteur de ligne de 68 px, pastilles) et à comparer à `QJktN`.
-- **Droits des rôles seedés** : l'Employé et le Manageur n'ont ni `sale-location:read` ni `property-category:read` / `transaction-type:read` ; ils ne voient
-  pas le lien du menu. Cf. `decisions/sale-locations.md`.
+- **Droits des rôles seedés** : l'Employé et le Manageur n'ont ni `transaction:read` ni `property-category:read` / `transaction-type:read` ; ils ne voient
+  pas le lien du menu. Cf. `decisions/transactions.md`.
 - **Vue mobile** : non dessinée ; le tableau défile comme les autres listes.

@@ -90,3 +90,19 @@ test("les props natives (`rows`, `maxLength`, `placeholder`) et les classes sont
   expect(textarea).toHaveClass("classe-zone")
   expect(screen.getByText("Description")).toHaveClass("classe-label")
 })
+
+test("une ligne d'aide sous la zone, reliée à elle ; l'erreur s'y ajoute sans la remplacer", async () => {
+  render(<Harness hint="Styles, types de biens ou d'événements." />)
+
+  const textarea = screen.getByRole("textbox", { name: "Description" })
+  const hint = screen.getByText("Styles, types de biens ou d'événements.")
+  expect(textarea.getAttribute("aria-describedby")).toBe(hint.id)
+
+  fireEvent.click(screen.getByRole("button", { name: "Envoyer" }))
+  const error = await screen.findByText("Au moins 5 caractères.")
+  await waitFor(() =>
+    expect(textarea.getAttribute("aria-describedby")).toBe(
+      `${hint.id} ${error.id}`
+    )
+  )
+})

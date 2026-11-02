@@ -18,7 +18,7 @@ export async function getClientAbilities(): Promise<ClientAbilities> {
 }
 
 // Les droits de la fiche d'un client : ceux de la liste, plus la lecture des contrats et des types de bien. Un
-// utilisateur sans `sale-location:read` ne charge pas l'onglet Contrats ; sans `property-type:read`, le menu
+// utilisateur sans `transaction:read` ne charge pas l'onglet Contrats ; sans `property-type:read`, le menu
 // « Type de contrat » ne propose que les locations et les ventes.
 export async function getClientDetailAbilities(): Promise<ClientDetailAbilities> {
   const { role } = await AccountsServicesImpl.requireUser()
@@ -29,7 +29,7 @@ export async function getClientDetailAbilities(): Promise<ClientDetailAbilities>
     canDelete: RolesServicesImpl.hasPermission(granted, "client:delete"),
     canReadContracts: RolesServicesImpl.hasPermission(
       granted,
-      "sale-location:read"
+      "transaction:read"
     ),
     canReadPropertyTypes: RolesServicesImpl.hasPermission(
       granted,

@@ -33,6 +33,7 @@ vi.mock("../repositories/write", () => ({
   AccountsWriteRepositoriesImpl: {
     createWithPassword: vi.fn(),
     updateEmail: vi.fn(),
+    updatePassword: vi.fn(),
     updateName: vi.fn(),
     revokeAllSessions: vi.fn(),
     deleteAccount: vi.fn(),
@@ -468,6 +469,96 @@ describe("changeEmail", () => {
   })
 })
 
+describe("changeMyPassword", () => {
+  const dto = { newPassword: "nouveau-mot-de-passe" }
+
+  beforeEach(() => {
+    read.findCurrentSession.mockResolvedValue(session())
+    read.hasActiveSuspension.mockResolvedValue(false)
+  })
+
+  test("la session suffit : le mot de passe est écrit sans jamais demander l'actuel", async () => {
+    await AccountsServicesImpl.changeMyPassword(dto)
+    expect(write.updatePassword).toHaveBeenCalledWith(
+      "user-id",
+      "nouveau-mot-de-passe"
+    )
+    expect(read.verifyCurrentPassword).not.toHaveBeenCalled()
+  })
+
+  test("ne compare pas le nouveau mot de passe à l'actuel (ce serait un oracle pour une session volée)", async () => {
+    read.verifyCurrentPassword.mockResolvedValue(true)
+    await expect(
+      AccountsServicesImpl.changeMyPassword(dto)
+    ).resolves.toBeUndefined()
+    expect(read.verifyCurrentPassword).not.toHaveBeenCalled()
+    expect(write.updatePassword).toHaveBeenCalledTimes(1)
+  })
+
+  test("un mot de passe actuel glissé dans la demande est ignoré", async () => {
+    read.verifyCurrentPassword.mockResolvedValue(false)
+    await AccountsServicesImpl.changeMyPassword({
+      ...dto,
+      currentPassword: "faux",
+    } as typeof dto)
+    expect(read.verifyCurrentPassword).not.toHaveBeenCalled()
+    expect(write.updatePassword).toHaveBeenCalledWith(
+      "user-id",
+      "nouveau-mot-de-passe"
+    )
+  })
+
+  test("le compte modifié est celui de la session, jamais un autre", async () => {
+    read.findCurrentSession.mockResolvedValue(session({ id: "autre-id" }))
+    await AccountsServicesImpl.changeMyPassword(dto)
+    expect(write.updatePassword).toHaveBeenCalledWith(
+      "autre-id",
+      "nouveau-mot-de-passe"
+    )
+  })
+
+  test("ValidationError sous 8 caractères ou sans mot de passe : rien n'est écrit", async () => {
+    await expect(
+      AccountsServicesImpl.changeMyPassword({ newPassword: "1234567" })
+    ).rejects.toBeInstanceOf(ValidationError)
+    await expect(
+      AccountsServicesImpl.changeMyPassword({} as typeof dto)
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(write.updatePassword).not.toHaveBeenCalled()
+  })
+
+  test("UnauthenticatedError sans session : sans session, pas de nouveau mot de passe", async () => {
+    read.findCurrentSession.mockResolvedValue(null)
+    await expect(
+      AccountsServicesImpl.changeMyPassword(dto)
+    ).rejects.toBeInstanceOf(UnauthenticatedError)
+    expect(write.updatePassword).not.toHaveBeenCalled()
+  })
+
+  test("UnauthenticatedError pour un compte suspendu ou archivé qui a encore une session", async () => {
+    read.hasActiveSuspension.mockResolvedValue(true)
+    await expect(
+      AccountsServicesImpl.changeMyPassword(dto)
+    ).rejects.toBeInstanceOf(UnauthenticatedError)
+
+    read.hasActiveSuspension.mockResolvedValue(false)
+    read.findCurrentSession.mockResolvedValue(
+      session({ archivedAt: new Date() })
+    )
+    await expect(
+      AccountsServicesImpl.changeMyPassword(dto)
+    ).rejects.toBeInstanceOf(UnauthenticatedError)
+    expect(write.updatePassword).not.toHaveBeenCalled()
+  })
+
+  test("une panne du repository remonte", async () => {
+    write.updatePassword.mockRejectedValue(new Error("boom"))
+    await expect(AccountsServicesImpl.changeMyPassword(dto)).rejects.toThrow(
+      "boom"
+    )
+  })
+})
+
 describe("signOutEverywhere", () => {
   test("UnauthenticatedError sans session : rien n'est révoqué", async () => {
     read.findCurrentSession.mockResolvedValue(null)
@@ -592,6 +683,7 @@ describe("collections", () => {
     },
     employee: { id: "employee-2", firstName: "Owen", lastName: "Carter" },
     role: { id: "agent", name: "Agent", level: 4, kind: "custom" as const },
+    photoKey: null as string | null,
     suspended: true,
     lastSignInAt: new Date("2026-10-20T18:30:00Z"),
   }
@@ -655,6 +747,7 @@ describe("collections", () => {
           employeeId: "employee-2",
           firstName: "Owen",
           lastName: "Carter",
+          photoUrl: null,
           email: "owen.carter@dynasty8.us",
           role: row.role,
           suspended: true,
@@ -667,5 +760,29 @@ describe("collections", () => {
       pageSize: 15,
       pageCount: 3,
     })
+  })
+
+  // La photo de la fiche (`photoId` renseigné) : l'adresse stable du fichier, servie sous session. Sans photo,
+  // `null` et la liste affiche les initiales. `user.image` n'entre pas en jeu.
+  test("la photo de la fiche : l'adresse stable du fichier (pas une URL signée), null sans photo", async () => {
+    read.findCurrentSession.mockResolvedValue(session())
+    read.findPage.mockResolvedValue({
+      rows: [
+        { ...row, photoKey: "photos/employees/1760875200000.jpg" },
+        {
+          ...row,
+          account: { ...row.account, id: "user-3" },
+          photoKey: null,
+        },
+      ],
+      total: 2,
+    })
+
+    const { items } = await AccountsServicesImpl.collections()
+
+    expect(items[0].photoUrl).toBe(
+      "/api/v1/media?key=photos%2Femployees%2F1760875200000.jpg"
+    )
+    expect(items[1].photoUrl).toBeNull()
   })
 })

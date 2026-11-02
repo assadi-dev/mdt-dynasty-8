@@ -58,7 +58,7 @@ Table en place, service S3 (`storage`) en place, feature `medias` en place (appe
 - **`key` est unique à vie** : la contrainte compte aussi les lignes supprimées en douce. `create` insère avec
   `ON CONFLICT (key) DO NOTHING` (atomique : deux envois simultanés de la même clé ne passent pas tous les
   deux), donc la clé d'un média supprimé ne se réutilise pas. Les clés sont horodatées
-  (`photos/{timestamp}.{ext}`), le cas ne se présente pas en pratique. La clé suit la règle de `storage`
+  (`{dossier}/{timestamp}.{ext}`, `photos/decorators/…`, `photos/properties/…`), le cas ne se présente pas en pratique. La clé suit la règle de `storage`
   (`storageKeySchema`, une seule définition).
 - **Le média ne porte pas d'adresse** : `Media` = métadonnées seulement. L'URL se demande à
   `StorageServicesImpl.presign` (ou se publie) selon la visibilité de l'entité qui l'affiche, un point encore
@@ -88,7 +88,7 @@ Table en place, service S3 (`storage`) en place, feature `medias` en place (appe
 
 ## Qui choisit l'id et la clé : le serveur (20/10/2026)
 
-L'`id` d'un média (`crypto.randomUUID()` en base) et sa `key` (`photos/{timestamp}.{ext}`, dossier et extension
+L'`id` d'un média (`crypto.randomUUID()` en base) et sa `key` (`{dossier}/{timestamp}.{ext}`, par exemple `photos/decorators/1760875200000.jpg` ; dossier et extension
 décidés par le serveur) ne viennent **jamais du front**, qui ne fait que renvoyer ce qu'il a reçu. L'écriture
 sur S3 précède la création de la ligne et **remplace** un objet existant sans rien dire : une clé ou un id
 choisis par le navigateur permettraient d'écraser le fichier d'un autre média (une photo publiée, par
@@ -121,9 +121,11 @@ sans session, 404 clé inconnue ou fichier absent du stockage, 416 plage hors du
   ligne** (`PropertyPhotosServicesImpl.isPublic`, `property_photos` ⨝ `properties.is_online`, bien et photo non supprimés).
   Tout autre fichier (photos des employés, documents des clients à venir, photos d'un bien hors ligne) répond **401**, **comme
   une clé inconnue** : rien n'indique à un visiteur quelles clés existent. Le catalogue public et le back-office utilisent
-  donc la **même adresse** (`/api/v1/media?key=`). **Pourquoi pas « tout public »** : les clés sont `photos/{timestamp}.{ext}`,
+  donc la **même adresse** (`/api/v1/media?key=`). **Pourquoi pas « tout public »** : les clés sont `{dossier}/{timestamp}.{ext}`,
   des horodatages qu'un visiteur peut énumérer ; une route sans filtre aurait exposé tout `medias`. Une photo qui passe hors
-  ligne (ou qu'on retire) redevient privée tout de suite. Une **nouvelle source publique** (galerie, décorateurs) s'ajoute à
+  ligne (ou qu'on retire) redevient privée tout de suite. **31/10/2026** : la photo d'un décorateur non supprimé est aussi
+  publique (`DecoratorsServicesImpl.isPublicPhoto`, la liste des décorateurs est publique), et le contrôle, absent du code
+  jusque-là (tout fichier se lisait sans compte), est rétabli — cf. `decisions/decorateurs.md`. Une **nouvelle source publique** (galerie) s'ajoute à
   `isPublicMedia` (`features/medias/services.ts`). Le proxy ne protège pas la route (il ne garde que `/dashboard`).
   **À faire côté performance** : `Cache-Control` reste `private` (même chemin pour un fichier réservé et pour une photo
   publique) ; un cache public (CDN) pour les photos publiques demanderait de faire dire `isPublic` au service. Pas de limite de

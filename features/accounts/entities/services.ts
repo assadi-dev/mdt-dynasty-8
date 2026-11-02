@@ -5,6 +5,7 @@ import type {
   Account,
   BootstrapAdminDto,
   ChangeEmailDto,
+  ChangeMyPasswordDto,
   CurrentUser,
   DeleteMyAccountDto,
   ListAccountsDto,
@@ -33,6 +34,10 @@ export type AccountsServices = {
   // Change l'email du compte connecté, mot de passe actuel redemandé. Lève
   // ValidationError, InvalidPasswordError, Conflict (déjà utilisé / inchangé).
   changeEmail(dto: ChangeEmailDto): Promise<{ email: string }>
+  // Change le mot de passe du compte connecté SANS demander l'actuel : la session suffit. Les
+  // autres appareils sont déconnectés, celui-ci reste ouvert. Lève ValidationError,
+  // UnauthenticatedError.
+  changeMyPassword(dto: ChangeMyPasswordDto): Promise<void>
   // Déconnecte le compte connecté de tous ses appareils, celui-ci compris. Lève
   // UnauthenticatedError.
   signOutEverywhere(): Promise<void>

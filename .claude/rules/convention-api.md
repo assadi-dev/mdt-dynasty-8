@@ -89,8 +89,8 @@ app/api/
 
 - Toutes les routes de ressource sont sous `app/api/v1/`.
 - **Un `route.ts` par chemin, une méthode HTTP par export.**
-- Les noms de dossier suivent la ressource RBAC et la feature (`sale-locations` →
-  `(sale-locations)/sale-locations/` et `sale-location/`).
+- Les noms de dossier suivent la ressource RBAC et la feature (`transactions` →
+  `(transactions)/transactions/` et `transaction/`).
 - Pas de `schema.ts` ni d'`endpoints.ts` dans le groupe : le contrat des corps vit dans
   `features/<feature>/dto/schema.ts`, et le front connaît les URL par son `services/<page>.api.ts`.
 

@@ -12,13 +12,13 @@ vi.mock("@/lib/toaster", () => ({ toast }))
 import { ChangePasswordForm } from "../components/form/change-password-form"
 
 const AGE = "Modifié pour la dernière fois il y a 3 mois."
+const NEW = "nouveau-mot-de-passe"
 
-function fill(values: { current?: string; next?: string; confirm?: string }) {
+function fill(values: { next?: string; confirm?: string }) {
   const set = (label: string, value?: string) => {
     if (value !== undefined)
       fireEvent.change(screen.getByLabelText(label), { target: { value } })
   }
-  set("Mot de passe actuel", values.current)
   set("Nouveau mot de passe", values.next)
   set("Confirmer le nouveau mot de passe", values.confirm)
 }
@@ -32,10 +32,9 @@ beforeEach(() => {
   vi.resetAllMocks()
 })
 
-test("affiche les trois champs masqués, l'ancienneté et la jauge", () => {
+test("affiche les deux champs masqués, l'ancienneté et la jauge", () => {
   render(<ChangePasswordForm passwordAgeLabel={AGE} />)
   for (const label of [
-    "Mot de passe actuel",
     "Nouveau mot de passe",
     "Confirmer le nouveau mot de passe",
   ]) {
@@ -48,9 +47,28 @@ test("affiche les trois champs masqués, l'ancienneté et la jauge", () => {
   )
 })
 
-test("la jauge suit le nouveau mot de passe, pas les autres champs", () => {
+// La règle : la session suffit, le mot de passe actuel n'est jamais demandé.
+test("ne demande pas le mot de passe actuel", () => {
   render(<ChangePasswordForm passwordAgeLabel={AGE} />)
-  fill({ current: "ancien-mot-de-passe" })
+  expect(screen.queryByLabelText("Mot de passe actuel")).not.toBeInTheDocument()
+  expect(screen.queryByText(/mot de passe actuel/i)).not.toBeInTheDocument()
+  // Deux champs seulement : le nouveau mot de passe et sa confirmation.
+  expect(document.querySelectorAll("input[type='password']")).toHaveLength(2)
+})
+
+test("le nouveau mot de passe et sa confirmation suffisent à envoyer", async () => {
+  submitPasswordChange.mockResolvedValue({ ok: true })
+  render(<ChangePasswordForm passwordAgeLabel={AGE} />)
+  fill({ next: NEW, confirm: NEW })
+  submit()
+
+  await waitFor(() => expect(submitPasswordChange).toHaveBeenCalledTimes(1))
+  expect(screen.queryByText(/mot de passe actuel/i)).not.toBeInTheDocument()
+})
+
+test("la jauge suit le nouveau mot de passe", () => {
+  render(<ChangePasswordForm passwordAgeLabel={AGE} />)
+  fill({ confirm: "nouveauH1!" })
   expect(screen.getByRole("meter")).toHaveAttribute(
     "aria-valuetext",
     "Non renseigné"
@@ -59,26 +77,22 @@ test("la jauge suit le nouveau mot de passe, pas les autres champs", () => {
   expect(screen.getByRole("meter")).toHaveAttribute("aria-valuetext", "Robuste")
 })
 
-test("bloque l'envoi d'un formulaire vide", async () => {
+test("bloque l'envoi d'un formulaire vide, sans réclamer le mot de passe actuel", async () => {
   render(<ChangePasswordForm passwordAgeLabel={AGE} />)
   submit()
-  expect(
-    await screen.findByText("Saisissez votre mot de passe actuel.")
-  ).toBeInTheDocument()
-  expect(screen.getByText("8 caractères minimum.")).toBeInTheDocument()
+  expect(await screen.findByText("8 caractères minimum.")).toBeInTheDocument()
   expect(
     screen.getByText("Confirmez le nouveau mot de passe.")
   ).toBeInTheDocument()
+  expect(
+    screen.queryByText("Saisissez votre mot de passe actuel.")
+  ).not.toBeInTheDocument()
   expect(submitPasswordChange).not.toHaveBeenCalled()
 })
 
 test("refuse une confirmation différente", async () => {
   render(<ChangePasswordForm passwordAgeLabel={AGE} />)
-  fill({
-    current: "ancien",
-    next: "nouveau-mot-de-passe",
-    confirm: "autre-chose-ici",
-  })
+  fill({ next: NEW, confirm: "autre-chose-ici" })
   submit()
   expect(
     await screen.findByText("Les mots de passe ne correspondent pas.")
@@ -89,55 +103,48 @@ test("refuse une confirmation différente", async () => {
 test("un mot de passe « faible » mais de 8 caractères n'est pas bloqué", async () => {
   submitPasswordChange.mockResolvedValue({ ok: true })
   render(<ChangePasswordForm passwordAgeLabel={AGE} />)
-  fill({ current: "ancien", next: "aaaaaaaa", confirm: "aaaaaaaa" })
+  fill({ next: "aaaaaaaa", confirm: "aaaaaaaa" })
   expect(screen.getByRole("meter")).toHaveAttribute("aria-valuetext", "Faible")
   submit()
   await waitFor(() => expect(submitPasswordChange).toHaveBeenCalledTimes(1))
 })
 
-test("réussite : notification, champs vidés, page relue", async () => {
+test("réussite : aucun mot de passe actuel envoyé, notification, champs vidés, page relue", async () => {
   submitPasswordChange.mockResolvedValue({ ok: true })
   render(<ChangePasswordForm passwordAgeLabel={AGE} />)
-  fill({
-    current: "ancien",
-    next: "nouveau-mot-de-passe",
-    confirm: "nouveau-mot-de-passe",
-  })
+  fill({ next: NEW, confirm: NEW })
   submit()
 
   await waitFor(() => expect(router.refresh).toHaveBeenCalled())
   expect(submitPasswordChange).toHaveBeenCalledWith({
-    currentPassword: "ancien",
-    newPassword: "nouveau-mot-de-passe",
-    confirmPassword: "nouveau-mot-de-passe",
+    newPassword: NEW,
+    confirmPassword: NEW,
   })
+  expect(submitPasswordChange.mock.calls[0][0]).not.toHaveProperty(
+    "currentPassword"
+  )
   expect(toast.success).toHaveBeenCalledWith(
     expect.objectContaining({ title: "Mot de passe modifié" })
   )
-  expect(screen.getByLabelText("Mot de passe actuel")).toHaveValue("")
   expect(screen.getByLabelText("Nouveau mot de passe")).toHaveValue("")
+  expect(
+    screen.getByLabelText("Confirmer le nouveau mot de passe")
+  ).toHaveValue("")
 })
 
-test("refus du serveur : alerte, mot de passe actuel vidé, le reste conservé", async () => {
+test("refus du serveur : alerte, saisie conservée pour réessayer", async () => {
   submitPasswordChange.mockResolvedValue({
     ok: false,
-    message: "Mot de passe actuel incorrect.",
+    message: "Votre session a expiré. Reconnectez-vous.",
   })
   render(<ChangePasswordForm passwordAgeLabel={AGE} />)
-  fill({
-    current: "faux",
-    next: "nouveau-mot-de-passe",
-    confirm: "nouveau-mot-de-passe",
-  })
+  fill({ next: NEW, confirm: NEW })
   submit()
 
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Mot de passe actuel incorrect."
+    "Votre session a expiré. Reconnectez-vous."
   )
-  expect(screen.getByLabelText("Mot de passe actuel")).toHaveValue("")
-  expect(screen.getByLabelText("Nouveau mot de passe")).toHaveValue(
-    "nouveau-mot-de-passe"
-  )
+  expect(screen.getByLabelText("Nouveau mot de passe")).toHaveValue(NEW)
   expect(toast.success).not.toHaveBeenCalled()
   expect(router.refresh).not.toHaveBeenCalled()
 })

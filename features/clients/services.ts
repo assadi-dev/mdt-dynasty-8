@@ -28,7 +28,7 @@ function clientFactory(row: ClientsWithCountsSqlInfer): Client {
     phone: row.phone ?? "",
     gender: row.gender,
     isDead: row.isDead,
-    // Les compteurs viennent de la vue `clients_with_counts` : les locations et ventes du client (`sale_locations`,
+    // Les compteurs viennent de la vue `clients_with_counts` : les locations et ventes du client (`transactions`,
     // sans les supprimées), et PROVISOIRE pour les documents : 0 pour tous, aucune table ne les rattache encore
     // à un client (cf. `database/drizzle/schemas/clients-with-counts.ts`).
     contractCount: row.contractCount,

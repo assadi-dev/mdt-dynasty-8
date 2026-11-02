@@ -149,7 +149,9 @@ describe("modification (/properties/editor/[id])", () => {
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }))
 
     await waitFor(() =>
-      expect(navigation.push).toHaveBeenCalledWith(APP_PAGES.manageProperties.path)
+      expect(navigation.push).toHaveBeenCalledWith(
+        APP_PAGES.manageProperties.path
+      )
     )
     expect(toast.success).toHaveBeenCalledWith({ title: "Bien mis à jour." })
   })
@@ -204,7 +206,9 @@ describe("modification (/properties/editor/[id])", () => {
     click(within(dialog).getByRole("button", { name: "Supprimer" }))
 
     await waitFor(() =>
-      expect(navigation.push).toHaveBeenCalledWith(APP_PAGES.manageProperties.path)
+      expect(navigation.push).toHaveBeenCalledWith(
+        APP_PAGES.manageProperties.path
+      )
     )
     expect(toast.success).toHaveBeenCalledWith({ title: "Bien supprimé." })
     await expect(PropertiesMock.get(VILLA)).rejects.toBeInstanceOf(NotFound)

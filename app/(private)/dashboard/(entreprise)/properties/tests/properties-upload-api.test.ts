@@ -28,7 +28,7 @@ const stored = (name: string, id = `media-${name}`) => ({
   success: [
     {
       id,
-      key: `photos/${id}.jpg`,
+      key: `photos/properties/${id}.jpg`,
       originalName: name,
       size: 1,
       contentType: "image/jpeg",
@@ -72,7 +72,9 @@ describe("uploadPhotosApi (réseau)", () => {
 
     const [previewCall, uploadCall] = fetchMock.mock.calls
     expect(previewCall[0]).toBe("blob:http://localhost/a")
-    expect(uploadCall[0]).toBe("/api/v1/upload/pictures?prefix=photos")
+    expect(uploadCall[0]).toBe(
+      "/api/v1/upload/pictures?prefix=photos/properties"
+    )
     expect(uploadCall[1]?.method).toBe("POST")
     const file = (uploadCall[1]?.body as FormData).get("file") as File
     expect(file.name).toBe("Salon.jpg")
@@ -139,7 +141,7 @@ describe("uploadPhotosApi (réseau)", () => {
         success: [],
         fail: [
           {
-            id: "photos/1.jpg",
+            id: "photos/properties/1.jpg",
             reason: "Impossible d'enregistrer le fichier.",
             originalName: file.name,
           },

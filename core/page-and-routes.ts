@@ -98,22 +98,23 @@ export const APP_PAGES = {
     description: "Gestion des biens",
     icon: Home,
   },
-  featuredProperties: {
+  managePropertyExceptions: {
     label: "Biens d'exception",
-    path: "/dashboard/biens-exception",
-    description: "Biens d'exception",
+    path: "/dashboard/manage-property-exceptions",
+    description: "Gestion des biens d'exception",
   },
   manageDecorators: {
     label: "Décorateurs",
     path: "/dashboard/decorators",
     description: "Gestion des décorateurs",
   },
-  gallery: {
-    label: "Galerie",
-    path: "/dashboard/galerie",
-    description: "Galerie",
+  manageCatalog: {
+    label: "Catalogue",
+    path: "/dashboard/manage-catalog",
+    description: "Gestion du catalogue",
   },
-  saleLocations: {
+
+  transactions: {
     label: "Locations - Ventes",
     path: "/dashboard/sales-locations",
     description: "Locations et ventes de biens aux clients",

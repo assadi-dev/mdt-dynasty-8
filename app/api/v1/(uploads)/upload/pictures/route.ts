@@ -15,9 +15,9 @@ import { storageRequestValidator } from "../validations"
 // fichier) : ils partent ensemble sur S3 par `StorageServicesImpl.putMany`. Le dossier de destination est un
 // paramètre de l'adresse : `?prefix=` + une valeur de `S3_STORAGE_PREFIXES` (`core/storage.ts`).
 
-// POST /api/v1/upload/pictures?prefix=photos  multipart/form-data { file, … }
+// POST /api/v1/upload/pictures?prefix=photos/decorators  multipart/form-data { file, … }
 // → 201 { success: [{ key, originalName, size, contentType, extension }], fail: [{ id, reason, originalName }] }
-// `key` est la clé du fichier dans le stockage (`photos/1760875200000.jpg`) ; `fail` liste les fichiers que le
+// `key` est la clé du fichier dans le stockage (`photos/decorators/1760875200000.jpg`) ; `fail` liste les fichiers que le
 // stockage a refusés (les autres sont écrits). 400 : aucun fichier, format refusé, dossier manquant ou
 // inconnu, corps qui n'est pas un formulaire.
 export async function POST(request: NextRequest) {

@@ -1,5 +1,5 @@
 import { CLIENT_CONTRACT } from "@/constants/client-contract"
-import type { SaleLocation } from "@/features/sale-locations/dto/schema"
+import type { Transaction } from "@/features/transactions/dto/schema"
 import { toFullName } from "@/lib/full-name"
 
 import {
@@ -20,7 +20,7 @@ export const toContractDate = (date: Date) =>
 export const toContractMeta = ({
   seller,
   margin,
-}: Pick<SaleLocation, "seller" | "margin">) =>
+}: Pick<Transaction, "seller" | "margin">) =>
   `${toFullName(seller)} • ${margin.name}`
 
 // « 1 clé · n° 4598 · Facture — » ou « 2 clés · n° 7712 · Facture INV-0231 ».
@@ -28,7 +28,7 @@ export const toContractRefs = ({
   keyCount,
   keyNumber,
   invoiceNumber,
-}: Pick<SaleLocation, "keyCount" | "keyNumber" | "invoiceNumber">) =>
+}: Pick<Transaction, "keyCount" | "keyNumber" | "invoiceNumber">) =>
   `${CLIENT_CONTRACT.keys(keyCount, keyNumber)} · ${CLIENT_CONTRACT.invoice} ${invoiceNumber ?? CLIENT_CONTRACT.noInvoice}`
 
 export const isContractMode = (kind: ContractKind): kind is ContractMode =>

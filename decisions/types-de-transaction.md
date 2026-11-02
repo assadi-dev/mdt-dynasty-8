@@ -5,7 +5,7 @@ Table, service, routes API et seed en place (page Charges, onglet « Marges ») 
 ## Décision
 
 - **Table `transaction_types`** : le type d'une location ou d'une vente (« Location LS », « Ventes
-  Blaine County »…), proposé quand on enregistrera une transaction (`sale-locations/`). Colonnes :
+  Blaine County »…), proposé quand on enregistrera une transaction (`transactions/`). Colonnes :
   `id` (texte, UUID), `name`, `value` (pourcentage entier), `operator` (`increase` | `decrease`), `...timestamps` (`createdAt`, `updatedAt`,
   `deletedAt`). Pas de `position` ni de `isVisible` : la table n'en demande pas.
 - **`value`** : **pourcentage entier**, de 0 à 100 (`20` pour 20 %), **obligatoire** à la création (il ne se devine pas), modifiable
@@ -96,7 +96,7 @@ Table, service, routes API et seed en place (page Charges, onglet « Marges ») 
 - **Réordonner** : sans `position`, impossible ; une colonne serait à ajouter si la maquette en
   demande un.
 - **Règle « type utilisé par une transaction »** : à poser dans `delete` / `deleteMany` quand
-  `sale-locations/` existera (`reason` dédiée dans `fail`).
+  `transactions/` existera (`reason` dédiée dans `fail`).
 - **Front** : la page Charges les gère (cf. `page-charges.md`) ; le formulaire de Locations - Ventes les lira filtrés par
   `commercialMode`.
 - **Base déjà remplie, ailleurs que sur le poste de dev** : après la migration `0018`, toutes les lignes sont en `rental` ; passer les

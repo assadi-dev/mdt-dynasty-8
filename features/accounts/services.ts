@@ -2,6 +2,7 @@ import { Conflict } from "@/core/http/http-errors"
 import { toPaginated } from "@/core/params"
 import { RolesServicesImpl } from "@/features/roles/services"
 import { toFullName } from "@/lib/full-name"
+import { toMediaUrl } from "@/lib/media-url"
 import {
   ForbiddenError,
   InvalidPasswordError,
@@ -41,6 +42,7 @@ function accountFactory(row: AccountRow): Account {
     employeeId: row.employee.id,
     firstName: row.employee.firstName,
     lastName: row.employee.lastName,
+    photoUrl: row.photoKey ? toMediaUrl(row.photoKey) : null,
     email: row.account.email,
     role: row.role,
     suspended: row.suspended,
@@ -166,6 +168,20 @@ export const AccountsServicesImpl: AccountsServices = {
     }
     await AccountsWriteRepositoriesImpl.updateEmail(currentUser.id, newEmail)
     return { email: newEmail }
+  },
+
+  // Aucun mot de passe actuel : la session suffit. Le service ne lit donc jamais
+  // `verifyCurrentPassword`, et ne compare pas non plus le nouveau mot de passe à l'actuel
+  // (« doit différer ») : ce contrôle serait un oracle qui permettrait, avec une session
+  // volée, de tester des mots de passe à l'infini.
+  async changeMyPassword(dto) {
+    const result = accountsValidator.validateChangeMyPassword(dto)
+    if (!result.success) throw new ValidationError(result.error)
+    const currentUser = await AccountsServicesImpl.requireUser()
+    await AccountsWriteRepositoriesImpl.updatePassword(
+      currentUser.id,
+      result.data.newPassword
+    )
   },
 
   async signOutEverywhere() {

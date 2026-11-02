@@ -3,6 +3,7 @@ import type { z } from "zod"
 import { Conflict, NotFound } from "@/core/http/http-errors"
 import type { MediasSqlInfer } from "@/db/schemas"
 import { AccountsServicesImpl } from "@/features/accounts/services"
+import { DecoratorsServicesImpl } from "@/features/decorators/services"
 import { PropertyPhotosServicesImpl } from "@/features/property-photos/services"
 import { storageValidator } from "@/features/storage/dto/validator"
 import { StorageServicesImpl } from "@/features/storage/services"
@@ -56,11 +57,13 @@ function deleteManyResultFactory(
   }
 }
 
-// Un média se lit **sans compte** s'il est affiché par le catalogue public : pour l'instant, une photo active d'un
-// bien en ligne (`PropertyPhotosServicesImpl.isPublic`). Tout autre fichier (photos des employés, documents, photos
-// d'un bien hors ligne) exige une session. Une nouvelle source publique (la galerie, les décorateurs) s'ajoute ici.
-const isPublicMedia = (mediaId: string) =>
-  PropertyPhotosServicesImpl.isPublic(mediaId)
+// Un média se lit **sans compte** s'il est affiché par le catalogue public : une photo active d'un bien en ligne
+// (`PropertyPhotosServicesImpl.isPublic`) ou la photo d'un décorateur (`DecoratorsServicesImpl.isPublicPhoto`, la
+// liste des décorateurs est publique). Tout autre fichier (photos des employés, documents, photos d'un bien hors
+// ligne) exige une session. Une nouvelle source publique (la galerie) s'ajoute ici.
+const isPublicMedia = async (mediaId: string) =>
+  (await PropertyPhotosServicesImpl.isPublic(mediaId)) ||
+  (await DecoratorsServicesImpl.isPublicPhoto(mediaId))
 
 export const MediasServicesImpl: MediasServices = {
   async create(dto) {
@@ -87,7 +90,13 @@ export const MediasServicesImpl: MediasServices = {
 
   async getFileByKey({ key, range }, signal) {
     const mediaKey = unwrap(mediasValidator.validateKey(key))
+    const currentUser = await AccountsServicesImpl.getCurrentUser()
     const row = await read.findByKey(mediaKey)
+    // Sans compte, une clé inconnue et un fichier réservé reçoivent la même réponse : rien n'indique à un
+    // visiteur quelles clés existent.
+    if (!currentUser && (!row || !(await isPublicMedia(row.id)))) {
+      throw new UnauthenticatedError()
+    }
     if (!row) throw new NotFound(MEDIA_NOT_FOUND)
     // Un `Range` illisible (autre unité, plusieurs plages, fin avant début) est ignoré : le fichier part entier.
     const validRange = range ? storageValidator.validateRange(range) : undefined

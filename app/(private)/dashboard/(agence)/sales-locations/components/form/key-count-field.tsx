@@ -13,8 +13,8 @@ import {
 import { FieldError } from "@/components/shared/Inputs/field-error"
 import { FieldLabel } from "@/components/shared/Inputs/field-label"
 import { BO_FIELD } from "@/components/shared/Inputs/bo-field"
-import { SALE_LOCATION } from "@/constants/sale-location"
-import { SALE_LOCATION_KEY_COUNT_MAX } from "@/features/sale-locations/dto/schema"
+import { TRANSACTION } from "@/constants/transaction"
+import { TRANSACTION_KEY_COUNT_MAX } from "@/features/transactions/dto/schema"
 
 const STEP_BUTTON =
   "grid h-full w-10 shrink-0 place-items-center text-lux-muted outline-none hover:text-lux-cream focus-visible:text-lux-gold disabled:cursor-not-allowed disabled:opacity-40"
@@ -28,7 +28,7 @@ export function KeyCountField<TValues extends FieldValues>({
   control: Control<TValues>
   name: FieldPath<TValues>
 }) {
-  const T = SALE_LOCATION.form.keyCount
+  const T = TRANSACTION.form.keyCount
   const inputId = useId()
   const errorId = `${inputId}-error`
 
@@ -55,7 +55,7 @@ export function KeyCountField<TValues extends FieldValues>({
               name={field.name}
               value={field.value ?? null}
               min={1}
-              max={SALE_LOCATION_KEY_COUNT_MAX}
+              max={TRANSACTION_KEY_COUNT_MAX}
               onValueChange={(next) => field.onChange(next)}
             >
               <NumberFieldPrimitive.Group

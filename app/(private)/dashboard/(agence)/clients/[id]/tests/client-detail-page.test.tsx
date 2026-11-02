@@ -496,7 +496,7 @@ describe("onglets et grille bento", () => {
     )
   })
 
-  test("sans `sale-location:read` : « Contrats non accessibles », ni barre ni requête", async () => {
+  test("sans `transaction:read` : « Contrats non accessibles », ni barre ni requête", async () => {
     const listContracts = vi.spyOn(ClientContractsMock, "list")
     const listTypes = vi.spyOn(PropertyOptionsMock, "listTypes")
     renderDetail({ canReadContracts: false })
@@ -766,6 +766,7 @@ describe("titre de la topbar", () => {
               user={{
                 name: "Admin Admin",
                 email: "admin@dynasty8.us",
+                photoUrl: null,
                 roleName: "Admin",
                 permissions: [],
               }}

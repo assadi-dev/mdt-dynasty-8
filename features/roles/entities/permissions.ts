@@ -34,6 +34,8 @@ export const PERMISSION_CATALOG = {
   "property-type": ["read", "create", "update", "delete"],
   "property-category": ["read", "create", "update", "delete"],
   "transaction-type": ["read", "create", "update", "delete"],
+  "manage-property-exceptions": ["read", "create", "update", "delete"],
+  "manage-catalog": ["read", "create", "update", "delete"],
   tax: ["read", "create", "update", "delete"],
   employee: [
     "read",
@@ -48,9 +50,8 @@ export const PERMISSION_CATALOG = {
   dashboard: ["read", "read-team-stats"],
   // `publish` : rendre un lien public (visible par toute l'équipe) et gérer les liens publics.
   link: ["read", "create", "update", "delete", "publish"],
+  // Les locations et ventes (page « Locations - Ventes », feature `transactions/`).
   transaction: ["read", "create", "update", "delete"],
-  // Les locations et ventes (page « Locations - Ventes », feature `sale-locations/`).
-  "sale-location": ["read", "create", "update", "delete"],
   "available-properties": [
     "read",
     "create",
@@ -62,9 +63,19 @@ export const PERMISSION_CATALOG = {
   "audit-log": ["read", "export", "delete", "purge", "restore"],
   decorator: ["read", "create", "update", "delete", "update-photo"],
   charges: ["read", "create", "update", "delete"],
+  // Le suivi des revenus des transactions (`transaction_stats`, feature `transaction-stats/`). `populate` crée
+  // les lignes qui manquent : réservée au système (`SYSTEM_ONLY_PERMISSIONS`).
+  "transaction-stats": ["read", "populate"],
 } as const
 
 export type Resource = keyof typeof PERMISSION_CATALOG
+
+// Les ressources renommées : ancienne clé → nouvelle. Les lignes `role_permissions` qui portent encore
+// l'ancienne clé sont converties par `RolesServicesImpl.renameLegacyPermissions` (appelée par le seed),
+// pour qu'un renommage ne retire aucun droit. À retirer une fois tous les environnements passés.
+export const RENAMED_RESOURCES = {
+  "sale-location": "transaction",
+} as const satisfies Record<string, Resource>
 
 // Une action précise : `link:read`.
 export type ActionPermission = {
@@ -94,9 +105,11 @@ export const PERMISSION_KEYS: readonly [Permission, ...Permission[]] = [
   ...WILDCARD_PERMISSIONS,
 ]
 
-// Réservées au rôle système : le Patron crée et modifie des rôles, mais n'en supprime jamais.
+// Réservées au rôle système : le Patron crée et modifie des rôles, mais n'en supprime jamais, et ne
+// lance pas le peuplement du suivi des transactions.
 export const SYSTEM_ONLY_PERMISSIONS: readonly ActionPermission[] = [
   "role:delete",
+  "transaction-stats:populate",
 ]
 
 export function isWildcard(

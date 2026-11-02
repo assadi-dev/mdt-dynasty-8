@@ -30,6 +30,7 @@ export const PERMISSION_SECTIONS: PermissionSection[] = [
     label: "Tableau de bord",
     pages: [
       { resource: "dashboard", label: "Tableau de bord" },
+      { resource: "transaction-stats", label: "Statistiques des transactions" },
       { resource: "link", label: "Liens utiles" },
     ],
   },
@@ -41,8 +42,7 @@ export const PERMISSION_SECTIONS: PermissionSection[] = [
       { resource: "property-category", label: "Catégories de biens" },
       { resource: "transaction-type", label: "Types de transaction" },
       { resource: "client", label: "Clients" },
-      { resource: "transaction", label: "Locations-ventes" },
-      { resource: "sale-location", label: "Locations - Ventes" },
+      { resource: "transaction", label: "Locations - Ventes" },
       { resource: "available-properties", label: "Biens disponibles" },
     ],
   },
@@ -51,6 +51,8 @@ export const PERMISSION_SECTIONS: PermissionSection[] = [
     pages: [
       { resource: "employee", label: "Employés" },
       { resource: "tax", label: "Taxes" },
+      { resource: "manage-catalog", label: "Gestion du catalogue" },
+      { resource: "manage-property-exceptions", label: "Gestion des biens" },
     ],
   },
   {
@@ -93,6 +95,7 @@ const ACTION_LABELS: Record<string, string> = {
   export: "Exporter",
   purge: "Purger",
   restore: "Restaurer",
+  populate: "Peupler",
 }
 
 const ACTION_LABEL_OVERRIDES: Partial<Record<Permission, string>> = {

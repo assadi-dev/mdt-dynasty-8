@@ -2,10 +2,7 @@
   "mcpServers": {
     "shadcn": {
       "command": "npx",
-      "args": [
-        "shadcn@latest",
-        "mcp"
-      ]
+      "args": ["shadcn@latest", "mcp"]
     },
     "21st": {
       "type": "http",
@@ -13,6 +10,9 @@
       "headers": {
         "x-api-key": "${API_KEY_21ST}"
       }
+    },
+    "open-pencil": {
+      "command": "openpencil-mcp"
     }
   }
 }
