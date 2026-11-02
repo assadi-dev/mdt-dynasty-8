@@ -23,3 +23,11 @@ export const PWA_ICONS = {
   // Marge autour du logo : la zone sûre d'une icône « maskable » (cercle de 80 %) le garde entier.
   maskable512: "/icons/icon-maskable-512.png",
 } as const
+
+// Captures du tableau de bord pour la fenêtre d'installation enrichie de Chrome : une large
+// (bureau) et une étroite (mobile). Prises en local avec le compte QA, compte anonymisé
+// (« Employé Dynasty ») et outils de dev masqués ; `sizes` = taille réelle en pixels.
+export const PWA_SCREENSHOTS = {
+  wide: { src: "/screenshots/dashboard-wide.webp", sizes: "1280x720" },
+  narrow: { src: "/screenshots/dashboard-narrow.webp", sizes: "824x1830" },
+} as const
