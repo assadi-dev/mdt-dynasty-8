@@ -2,6 +2,7 @@ import { Conflict } from "@/core/http/http-errors"
 import { toPaginated } from "@/core/params"
 import { RolesServicesImpl } from "@/features/roles/services"
 import { toFullName } from "@/lib/full-name"
+import { toMediaUrl } from "@/lib/media-url"
 import {
   ForbiddenError,
   InvalidPasswordError,
@@ -41,6 +42,7 @@ function accountFactory(row: AccountRow): Account {
     employeeId: row.employee.id,
     firstName: row.employee.firstName,
     lastName: row.employee.lastName,
+    photoUrl: row.photoKey ? toMediaUrl(row.photoKey) : null,
     email: row.account.email,
     role: row.role,
     suspended: row.suspended,

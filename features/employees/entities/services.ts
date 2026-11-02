@@ -41,6 +41,9 @@ import type {
 export type EmployeesServices = {
   // Fiche de l'employé connecté. Lève UnauthenticatedError, NotFound (compte sans fiche).
   getMyProfile(): Promise<EmployeeProfile>
+  // L'adresse stable de la photo de l'employé connecté (« Mon profil », avatar du shell), `null` sans photo.
+  // Lève UnauthenticatedError.
+  getMyPhotoUrl(): Promise<string | null>
   // Met à jour sa propre fiche (pas de permission `employee:update` : elle vise la fiche
   // des autres). Lève ValidationError, UnauthenticatedError, NotFound.
   updateMyProfile(dto: UpdateMyProfileDto): Promise<EmployeeProfile>
@@ -100,9 +103,11 @@ export type EmployeesServices = {
   // que l'on gère** (rang inférieur au sien ; un Admin les gère tous), sur tous leurs appareils. La
   // session de l'appelant est épargnée. Rend le nombre de comptes déconnectés.
   revokeAllSessions(): Promise<RevokeAllSessionsResult>
-  // `employee:update-photo`. Pose un média déjà envoyé (`photoId`) ou retire la photo (`null`) ;
-  // l'ancienne photo est supprimée du stockage. On peut changer sa propre photo. Lève NotFound
-  // (média), BadRequest (le fichier n'est pas une image).
+  // Pose un média déjà envoyé (`photoId`) ou retire la photo (`null`) ; l'ancienne photo est
+  // supprimée du stockage. L'employé change sa propre photo sans permission ; tout autre employé
+  // demande `employee:update-photo` (ou `employee:*`) et un rang inférieur ; le rôle système peut
+  // tout. Lève UnauthenticatedError, ForbiddenError (permission manquante), Forbidden (rang), NotFound
+  // (fiche ou média), BadRequest (le fichier n'est pas une image).
   updatePhoto(id: string, dto: UpdatePhotoDto): Promise<Employee>
   // `account:assign-role`. Change le grade, donc le rôle du compte. Lève Conflict (fiche sans
   // compte, la sienne, ou rétrograder le dernier Admin), NotFound (grade), Forbidden.

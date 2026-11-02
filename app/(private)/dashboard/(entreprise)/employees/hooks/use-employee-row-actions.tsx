@@ -2,8 +2,14 @@
 
 import { useMemo } from "react"
 
+import {
+  CHANGE_PROFILE_PHOTO_MODAL,
+  ChangeProfilePhotoModal,
+} from "@/app/(private)/profil/components/modal/change-profile-photo-modal"
+import { EMPLOYEE } from "@/constants/employee"
 import type { Employee } from "@/features/employees/dto/schema"
 import { useModalController } from "@/hooks/use-modal-controller"
+import { toFullName } from "@/lib/full-name"
 
 import { EditEmployeeModal } from "../components/modal/edit-employee-modal"
 import type { EmployeeAbilities } from "../types/employee"
@@ -13,11 +19,12 @@ import { useLiftSuspensionsModal } from "./use-lift-suspensions-modal"
 import { useSuspendEmployeesModal } from "./use-suspend-employees-modal"
 
 // Les actions du menu « ⋮ » d'une ligne. `edit` ouvre la fenêtre « Modifier la fiche », `changeRole`
-// la fenêtre « Attribuer un grade » (le grade actuel et la liste des autres), `remove` la
+// la fenêtre « Attribuer un grade » (le grade actuel et la liste des autres), `changePhoto` la fenêtre
+// « Changer la photo » (carré 1:1, **jamais en action groupée**), `remove` la
 // confirmation de suppression, `suspend` la fenêtre « Suspendre » (début, fin ou durée
 // indéterminée, motif) et `lift` la confirmation « Lever la suspension » : `remove`, `suspend` et `lift` sont
 // les mêmes fenêtres que celles des actions groupées de la sélection ; le panneau de détail appelle
-// aussi `edit` et `remove`.
+// aussi `edit`, `remove` et `changePhoto` (la pastille du portrait).
 // Mêmes noms que les actions groupées de `use-employees-selection-actions.tsx`, qui reçoivent une
 // liste là où celles-ci reçoivent un employé.
 export function useEmployeeRowActions({
@@ -49,6 +56,21 @@ export function useEmployeeRowActions({
           disablePointerDismissal: true,
         }),
       changeRole: (employee: Employee) => requestChangeRole([employee]),
+      // La fenêtre de « Mon profil », sur la fiche de la ligne : même envoi dans `photos/employees/`, même route
+      // (`PATCH /employee/[id]/photo`, qui exige `employee:update-photo` et un rang inférieur, sauf le rôle
+      // système) ; l'ancienne photo est supprimée par le service.
+      changePhoto: (employee: Employee) =>
+        open({
+          components: (
+            <ChangeProfilePhotoModal
+              employeeId={employee.id}
+              name={toFullName(employee)}
+              photoUrl={employee.photoUrl}
+              title={EMPLOYEE.photoModal.titleRow}
+            />
+          ),
+          ...CHANGE_PROFILE_PHOTO_MODAL,
+        }),
       // `onDeleted` : ce qui suit la suppression (le panneau de détail se ferme).
       remove: (employee: Employee, onDeleted?: () => void) =>
         requestDelete([employee], onDeleted),

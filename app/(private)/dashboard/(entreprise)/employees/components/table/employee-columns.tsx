@@ -13,6 +13,7 @@ import {
   isSuspendable,
 } from "../../services/employees.utils"
 import type { EmployeeAbilities } from "../../types/employee"
+import { ChangeEmployeePhotoAction } from "./change-employee-photo-action"
 import { ChangeEmployeeRoleAction } from "./change-employee-role-action"
 import { DeleteEmployeeAction } from "./delete-employee-action"
 import { EditEmployeeAction } from "./edit-employee-action"
@@ -112,7 +113,8 @@ export function createEmployeeColumns({
     abilities.canDelete ||
     abilities.canSuspend ||
     abilities.canLift ||
-    abilities.canChangeRole
+    abilities.canChangeRole ||
+    abilities.canChangePhoto
   if (!canAct) return columns
 
   return [
@@ -120,7 +122,8 @@ export function createEmployeeColumns({
     createActionsColumn<Employee>({
       getLabel: toFullName,
       // L'ordre du menu : l'état du compte d'abord (« Suspendre », ou « Lever la suspension » : un
-      // compte est l'un ou l'autre), puis « Attribuer un grade », « Modifier », et **la suppression
+      // compte est l'un ou l'autre), puis « Attribuer un grade », « Changer la photo » (`employee:update-photo`
+      // ou rôle système), « Modifier », et **la suppression
       // toujours en dernier**
       // (`convention-requetes.md`, « Actions de ligne »).
       getActions: (employee) => [
@@ -143,6 +146,13 @@ export function createEmployeeColumns({
             key="change-role"
             employee={employee}
             onRequest={actions.changeRole}
+          />
+        ),
+        abilities.canChangePhoto && (
+          <ChangeEmployeePhotoAction
+            key="change-photo"
+            employee={employee}
+            onRequest={actions.changePhoto}
           />
         ),
         abilities.canUpdate && (

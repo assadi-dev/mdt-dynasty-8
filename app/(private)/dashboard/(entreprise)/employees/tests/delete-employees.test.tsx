@@ -40,6 +40,7 @@ const ABILITIES: EmployeeAbilities = {
   canSuspend: true,
   canLift: true,
   canDelete: true,
+  canChangePhoto: false,
 }
 
 const person = (id: string, firstName: string, lastName: string): Employee => ({

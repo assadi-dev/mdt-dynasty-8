@@ -1,6 +1,6 @@
 "use client"
 
-import { BriefcaseBusinessIcon, XIcon } from "lucide-react"
+import { BriefcaseBusinessIcon, CameraIcon, XIcon } from "lucide-react"
 import { useState } from "react"
 
 import { EMPLOYEE } from "@/constants/employee"
@@ -30,9 +30,13 @@ export function EmployeeDetailClose({ onClose }: { onClose: () => void }) {
 export function EmployeeDetailHeader({
   employee,
   onClose,
+  onChangePhoto,
 }: {
   employee: Employee
   onClose: () => void
+  // « Changer la photo » (`employee:update-photo` ou rôle système) : la pastille, en haut à gauche comme sur le
+  // panneau des décorateurs, n'existe qu'avec cette action.
+  onChangePhoto?: () => void
 }) {
   const role = employee.account?.role
   // L'adresse qui n'a pas pu se charger (signature périmée, fichier absent) : le monogramme revient.
@@ -68,7 +72,19 @@ export function EmployeeDetailHeader({
         aria-hidden="true"
         className="absolute inset-0 bg-linear-to-b from-lux-ink/20 via-transparent via-35% to-lux-surface-1/85"
       />
-      <div className="relative flex justify-end p-3">
+      <div className="relative flex items-start justify-between p-3">
+        {onChangePhoto ? (
+          <button
+            type="button"
+            onClick={onChangePhoto}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-lux-cream/20 bg-lux-ink/65 px-2.5 py-1.5 text-[11.5px] leading-none font-semibold text-lux-cream backdrop-blur-lux-sm outline-none hover:bg-lux-ink/85 focus-visible:shadow-lux-focus"
+          >
+            <CameraIcon aria-hidden="true" className="size-3.5" />
+            {EMPLOYEE.detail.changePhoto}
+          </button>
+        ) : (
+          <span />
+        )}
         <EmployeeDetailClose onClose={onClose} />
       </div>
       <div className="relative flex flex-col gap-1.5 px-[18px] pb-3.5">

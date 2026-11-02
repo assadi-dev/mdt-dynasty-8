@@ -766,6 +766,7 @@ describe("titre de la topbar", () => {
               user={{
                 name: "Admin Admin",
                 email: "admin@dynasty8.us",
+                photoUrl: null,
                 roleName: "Admin",
                 permissions: [],
               }}

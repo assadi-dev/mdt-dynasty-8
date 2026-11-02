@@ -24,6 +24,8 @@ export type AccountRow = {
   account: Pick<UserSqlInfer, "id" | "email" | "createdAt">
   employee: AccountEmployee
   role: Pick<RolesSqlInfer, "id" | "name" | "level" | "kind"> | null
+  // La clé du fichier de la photo de la fiche (`medias.key`), null sans photo ou si son média est supprimé.
+  photoKey: string | null
   suspended: boolean
   lastSignInAt: Date | null
 }

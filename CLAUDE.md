@@ -41,7 +41,7 @@ Tout le contenu (UI, code métier, commits, docs) est en **français**.
 - **Uppy 6** pour les uploads (`@uppy/core`, `@uppy/react`, `@uppy/dashboard`,
   `@uppy/aws-s3`, `@uppy/xhr-upload` pour l'envoi par le serveur (`POST /api/v1/upload`)), envoi direct
   vers S3 par URL pré-signée. Doc : https://uppy.io/docs/.
-- **react-advanced-cropper 0.20** pour le recadrage 3:4 d'**une** photo (décorateur, puis employé et profil) :
+- **react-advanced-cropper 0.20** pour le recadrage d'**une** photo (décorateur en 3:4, employé et « Mon profil » en 1:1) :
   `usePhotoCropper` (`hooks/`), `PhotoCropperField` (`components/shared/PhotoCropper/`), `uploadPictureApi`
   (`lib/upload-picture.ts`) — cf. `decisions/recadrage-photo.md`.
 - **Leaflet 1.9 + react-leaflet 5** pour la carte de Los Santos : composant unique

@@ -1,4 +1,4 @@
-# Recadrage d'une photo (décorateurs, puis employés et « Mon profil »)
+# Recadrage d'une photo (décorateurs en 3:4, « Mon profil » en 1:1)
 
 Brique partagée · 31/10/2026 · `hooks/use-photo-cropper.ts`, `components/shared/PhotoCropper/`,
 `lib/upload-picture.ts`, `constants/photo-cropper.ts`
@@ -57,3 +57,11 @@ Brique partagée · 31/10/2026 · `hooks/use-photo-cropper.ts`, `components/shar
   Le composant destructure le contrôleur en tête (`const { cropperRef, … } = controller`).
 - En capture headless (Chrome, temps virtuel), la transition de 0,5 s de la bibliothèque ne s'avance pas : le
   canevas reste invisible sur une capture, pas dans un navigateur.
+
+## Cadre carré 1:1 (02/11/2026)
+
+- **Le ratio est un réglage du hook** : `usePhotoCropper({ aspectRatio })`, 3:4 par défaut (`PHOTO_ASPECT_RATIO`,
+  décorateurs), **1:1** avec `SQUARE_ASPECT_RATIO` pour la photo de profil d'un employé (« Mon profil », dossier
+  `photos/employees`). Le cadre du recadrage et la pastille suivent (`PHOTO_CROPPER.ratio` « Portrait 3:4 » ou
+  `ratioSquare` « Carré 1:1 »). La photo recadrée reste un JPEG de 1200 × 1600 au plus : 1200 × 1200 en carré.
+- Branchement : `decisions/profil.md` (fenêtre « Changer ma photo »).

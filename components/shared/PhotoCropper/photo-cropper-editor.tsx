@@ -13,13 +13,14 @@ import "react-advanced-cropper/dist/style.css"
 
 import { Button } from "@/components/ui/button"
 import { PHOTO_CROPPER } from "@/constants/photo-cropper"
-import type {
-  PhotoCropperController,
-  PhotoSource,
+import {
+  SQUARE_ASPECT_RATIO,
+  type PhotoCropperController,
+  type PhotoSource,
 } from "@/hooks/use-photo-cropper"
 
-// Seules les poignées d'angle : le cadre garde son format (3:4), on le redimensionne en conservant ses
-// proportions.
+// Seules les poignées d'angle : le cadre garde son format (3:4 ou 1:1), on le redimensionne en conservant
+// ses proportions.
 const CORNER_HANDLERS = {
   eastNorth: true,
   westNorth: true,
@@ -130,7 +131,7 @@ export function PhotoCropperEditor({
             className="h-[260px] w-full sm:h-[300px]"
           />
           <span className="pointer-events-none absolute top-3 left-3 rounded-full border border-lux-cream/20 bg-lux-ink/70 px-2.5 py-1 text-[11px] font-semibold text-lux-cream backdrop-blur-lux-sm">
-            {T.ratio}
+            {aspectRatio === SQUARE_ASPECT_RATIO ? T.ratioSquare : T.ratio}
           </span>
         </div>
       </div>

@@ -3,7 +3,7 @@ import { forwardRef, useImperativeHandle } from "react"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 
 import { PHOTO_CROPPER } from "@/constants/photo-cropper"
-import { usePhotoCropper } from "@/hooks/use-photo-cropper"
+import { SQUARE_ASPECT_RATIO, usePhotoCropper } from "@/hooks/use-photo-cropper"
 
 import { PhotoCropperField } from "../photo-cropper-field"
 
@@ -55,12 +55,14 @@ const image = (name = "portrait.png", type = "image/png") =>
 
 function Harness({
   disabled,
+  aspectRatio,
   onController,
 }: {
   disabled?: boolean
+  aspectRatio?: number
   onController?: (controller: ReturnType<typeof usePhotoCropper>) => void
 }) {
-  const controller = usePhotoCropper()
+  const controller = usePhotoCropper({ aspectRatio })
   onController?.(controller)
   return (
     <PhotoCropperField
@@ -216,6 +218,15 @@ describe("avec une photo choisie", () => {
     expect(screen.getByTestId("preview")).toBeInTheDocument()
     expect(screen.getByText(PHOTO_CROPPER.preview.title)).toBeInTheDocument()
     expect(screen.getByText("portrait.png")).toBeInTheDocument()
+  })
+
+  test("un cadre carré (photo de profil d'un employé) : recadrage 1:1 et pastille « Carré 1:1 »", async () => {
+    render(<Harness aspectRatio={SQUARE_ASPECT_RATIO} />)
+    drop(image("profil.png"))
+
+    expect(await cropper()).toHaveAttribute("data-ratio", "1")
+    expect(screen.getByText(PHOTO_CROPPER.ratioSquare)).toBeInTheDocument()
+    expect(screen.queryByText(PHOTO_CROPPER.ratio)).not.toBeInTheDocument()
   })
 
   test("les outils agissent sur le recadrage : pivoter, zoom +/−, réinitialiser", async () => {

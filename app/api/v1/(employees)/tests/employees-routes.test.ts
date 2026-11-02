@@ -3,7 +3,12 @@ import { NextRequest } from "next/server"
 import { beforeEach, describe, expect, test, vi } from "vitest"
 import { z } from "zod"
 
-import { Conflict, NotFound } from "@/core/http/http-errors"
+import {
+  BadRequest,
+  Conflict,
+  Forbidden,
+  NotFound,
+} from "@/core/http/http-errors"
 import { EmployeesServicesImpl } from "@/features/employees/services"
 import {
   ERROR_REASON,
@@ -20,6 +25,7 @@ import {
 } from "../employee/[id]/route"
 import { POST as POST_LIFT } from "../employee/[id]/lift/route"
 import { POST as POST_PASSWORD } from "../employee/[id]/password/route"
+import { PATCH as PATCH_PHOTO } from "../employee/[id]/photo/route"
 import { POST as POST_REVOKE_SESSIONS } from "../employee/[id]/revoke-sessions/route"
 import { POST as POST_ROLE } from "../employee/[id]/role/route"
 import { POST as POST_SUSPEND } from "../employee/[id]/suspend/route"
@@ -54,6 +60,7 @@ vi.mock("@/features/employees/services", () => ({
     suspendMany: vi.fn(),
     lift: vi.fn(),
     liftMany: vi.fn(),
+    updatePhoto: vi.fn(),
   },
 }))
 
@@ -981,6 +988,73 @@ describe("POST /employee/[id]/password", () => {
       )
       expect(response.status).toBe(status)
     }
+  })
+})
+
+describe("PATCH /employee/[id]/photo", () => {
+  test("pose la photo : 200 avec l'employé, le corps part tel quel au service", async () => {
+    employees.updatePhoto.mockResolvedValue({
+      ...employee,
+      photoId: "media-1",
+    } as never)
+    const response = await PATCH_PHOTO(
+      request(
+        "employee/employee-id/photo",
+        json("PATCH", JSON.stringify({ photoId: "media-1" }))
+      ),
+      ctx("employee-id")
+    )
+    expect(response.status).toBe(200)
+    expect((await response.json()).photoId).toBe("media-1")
+    expect(employees.updatePhoto).toHaveBeenCalledWith("employee-id", {
+      photoId: "media-1",
+    })
+  })
+
+  test("`photoId: null` retire la photo", async () => {
+    employees.updatePhoto.mockResolvedValue(employee as never)
+    await PATCH_PHOTO(
+      request(
+        "employee/e/photo",
+        json("PATCH", JSON.stringify({ photoId: null }))
+      ),
+      ctx("e")
+    )
+    expect(employees.updatePhoto).toHaveBeenCalledWith("e", { photoId: null })
+  })
+
+  test("la route ne vérifie rien : le service refuse sans `employee:update-photo` (403), pour un rang supérieur (403), une fiche ou un média inconnus (404), une demande invalide (400), l'absence de session (401)", async () => {
+    for (const [error, status] of [
+      [new ForbiddenError("employee:update-photo"), 403],
+      [
+        new Forbidden(
+          "Vous ne gérez que les membres de rang inférieur au vôtre."
+        ),
+        403,
+      ],
+      [new NotFound("Employé introuvable."), 404],
+      [new BadRequest("Le fichier doit être une image."), 400],
+      [new UnauthenticatedError(), 401],
+    ] as const) {
+      employees.updatePhoto.mockRejectedValue(error)
+      const response = await PATCH_PHOTO(
+        request(
+          "employee/e/photo",
+          json("PATCH", JSON.stringify({ photoId: "media-1" }))
+        ),
+        ctx("e")
+      )
+      expect(response.status).toBe(status)
+    }
+  })
+
+  test("un corps qui n'est pas du JSON : 400, le service n'est pas appelé", async () => {
+    const response = await PATCH_PHOTO(
+      request("employee/e/photo", json("PATCH", "pas du json")),
+      ctx("e")
+    )
+    expect(response.status).toBe(400)
+    expect(employees.updatePhoto).not.toHaveBeenCalled()
   })
 })
 

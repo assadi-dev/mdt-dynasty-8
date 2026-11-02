@@ -4,6 +4,7 @@ import { cn } from "cn"
 import { ChevronDown, UserRound } from "lucide-react"
 import { useRouter } from "next/navigation"
 
+import { PersonAvatar } from "@/components/shared/Avatars/person-avatar"
 import { SignOutButton } from "@/components/shared/Auth/sign-out-button"
 import {
   DropdownMenu,
@@ -40,15 +41,16 @@ export function UserMenu({ user, variant }: UserMenuProps) {
             : "rounded-full"
         )}
       >
-        <span
-          aria-hidden="true"
-          className={cn(
-            "grid shrink-0 place-items-center rounded-full bg-lux-gold font-semibold text-lux-ink",
-            variant === "card" ? "size-9 text-xs" : "size-10 text-[13px]"
+        {/* La photo de la fiche de l'employé dans son cadre or, ses initiales à défaut (`PersonAvatar`). */}
+        <PersonAvatar
+          src={user.photoUrl}
+          initials={initials}
+          className={variant === "card" ? "size-9" : "size-10"}
+          fallbackClassName={cn(
+            "bg-lux-gold text-lux-ink",
+            variant === "card" ? "text-xs" : "text-[13px]"
           )}
-        >
-          {initials}
-        </span>
+        />
         {variant === "card" ? (
           <>
             <span className="flex min-w-0 flex-1 flex-col gap-0.5 group-data-[state=collapsed]/sidebar:hidden">

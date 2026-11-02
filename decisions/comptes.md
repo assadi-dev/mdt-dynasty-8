@@ -13,7 +13,12 @@ Liste des comptes de connexion et actions d'accès (suspendre, lever, rôle, mot
 - **Liste** : `GET /api/v1/accounts` (`AccountsServicesImpl.collections`, droit `account:read`, pas
   `employee:read`). Une ligne = un compte non archivé porté par une fiche non supprimée ; l'identité
   (prénom, nom) vient de la fiche, qui fait foi. Aucune donnée RH (IBAN, téléphone, naissance).
-  Colonnes : Compte (monogramme, « Prénom Nom », identifiant, pastille « Vous »), Rôle, Statut (Actif /
+  **Photo** (02/11/2026) : la ligne porte `photoUrl`, l'adresse stable du fichier de la fiche
+  (`toMediaUrl(medias.key)`, jointure sur `medias` dans `findPage`), `null` sans photo ; la colonne Compte
+  l'affiche dans son cadre or (`PersonAvatar`, les initiales à défaut ou si l'image ne charge pas), et les
+  fenêtres de la page Employés ouvertes depuis la liste en montrent la photo dans leur en-tête. `user.image` n'est
+  pas utilisé.
+  Colonnes : Compte (photo ou monogramme, « Prénom Nom », identifiant, pastille « Vous »), Rôle, Statut (Actif /
   Suspendu), Dernière connexion, Créé le. Recherche : prénom, nom, identifiant. Filtres : statut
   (`active` / `suspended`), rôles (`roleIds`). Tri : nom, identifiant, dernière connexion, création
   (par défaut, le plus récent d'abord).

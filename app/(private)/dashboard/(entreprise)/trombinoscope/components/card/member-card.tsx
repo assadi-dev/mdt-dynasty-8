@@ -29,7 +29,7 @@ const COPY_MESSAGES = {
 // La pastille du numéro : au repos, un verre clair ; au survol, elle devient le bouton or de la
 // maquette. Le texte ne change pas (le numéro seul), seuls le fond, la couleur et la graisse bougent.
 const PHONE_CHIP =
-  "flex h-[30px] min-w-0 flex-1 items-center gap-1.5 rounded-full border border-lux-cream/12 bg-lux-cream/8 px-2.5 text-[12.5px] font-medium tracking-[0.3px] text-lux-cream transition-[color,background-color,border-color,font-weight] duration-250 ease-out motion-reduce:transition-none group-focus-within:border-transparent group-focus-within:bg-lux-gold group-focus-within:font-semibold group-focus-within:text-lux-ink group-hover:border-transparent group-hover:bg-lux-gold group-hover:font-semibold group-hover:text-lux-ink"
+  "flex h-[30px] min-w-0 flex-1 items-center gap-1.5 rounded-full border border-lux-cream/12 bg-accent/70 px-2.5 text-[12.5px] font-medium tracking-[0.3px] text-lux-cream transition-[color,background-color,border-color,font-weight] duration-250 ease-out motion-reduce:transition-none group-focus-within:border-transparent group-focus-within:bg-lux-gold group-focus-within:font-semibold group-focus-within:text-lux-ink group-hover:border-transparent group-hover:bg-lux-gold group-hover:font-semibold group-hover:text-lux-ink"
 
 // Le bouton rond « copier » : il ne prend aucune place au repos (largeur nulle, mais il reste
 // atteignable au clavier : le focus l'ouvre). Au survol de la carte, il apparaît : la largeur s'ouvre
