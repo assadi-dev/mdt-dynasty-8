@@ -24,7 +24,7 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: APP_PAGES.dashboard.path,
     scope: "/",
     display: "standalone",
-    display_override: ["minimal-ui", "standalone", "fullscreen"],
+    display_override: ["fullscreen", "minimal-ui", "standalone"],
     orientation: "any",
     background_color: PWA_BACKGROUND_COLOR,
     theme_color: PWA_THEME_COLOR,
