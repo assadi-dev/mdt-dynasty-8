@@ -3,6 +3,10 @@
 // (le logo de `public/logo.png` sans son texte, sur fond `lux-ink`) aient la même couleur.
 export const APP_DESCRIPTION = "Agence immobilière Dynasty 8"
 
+// Accroche de la carte de partage (`lib/open-graph-image.tsx`), sous le logo qui porte déjà
+// le nom : elle ne le répète pas.
+export const APP_TAGLINE = "Agence immobilière · Los Santos"
+
 export const PWA_SHORT_NAME = "Dynasty 8"
 
 // Fond des icônes et couleur de la barre d'état : `--color-lux-ink` (`app/globals.css`).
