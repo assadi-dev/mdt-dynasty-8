@@ -48,6 +48,7 @@ vi.mock("../hooks/use-employees-selection-actions", () => ({
 }))
 const rowActions = vi.hoisted(() => ({
   edit: vi.fn(),
+  changePhoto: vi.fn(),
   remove: vi.fn(),
   suspend: vi.fn(),
 }))
@@ -566,6 +567,66 @@ describe("panneau de détail d'un employé", () => {
       await waitFor(() =>
         expect(screen.queryByRole("complementary")).not.toBeInTheDocument()
       )
+    })
+
+    describe("« Changer la photo »", () => {
+      const button = (aside: HTMLElement) =>
+        within(aside).queryByRole("button", {
+          name: EMPLOYEE.detail.changePhoto,
+        })
+
+      test("avec `employee:update-photo` : la pastille du portrait demande la fenêtre avec l'employé affiché", async () => {
+        renderPage("?employee=e1", { ...ALL, canChangePhoto: true })
+        const aside = await panel("Dominic Weston")
+
+        fireEvent.click(button(aside)!)
+        expect(rowActions.changePhoto).toHaveBeenCalledWith(DOMINIC)
+      })
+
+      test("en haut à gauche, avant la croix, comme sur le panneau des décorateurs", async () => {
+        renderPage("?employee=e1", { ...ALL, canChangePhoto: true })
+        const aside = await panel("Dominic Weston")
+
+        const header = aside.querySelector("header")!
+        const buttons = within(header).getAllByRole("button")
+        expect(buttons[0]).toBe(button(aside))
+        expect(buttons.at(-1)).toHaveAccessibleName(EMPLOYEE.detail.close)
+        // Dans le portrait, pas dans le pied d'actions.
+        expect(
+          within(aside).queryByRole("contentinfo")?.contains(button(aside))
+        ).not.toBe(true)
+      })
+
+      test("sans la permission : pas de pastille, la croix reste", async () => {
+        renderPage("?employee=e1", { ...ALL, canChangePhoto: false })
+        const aside = await panel("Dominic Weston")
+
+        expect(button(aside)).not.toBeInTheDocument()
+        expect(
+          within(aside).getByRole("button", { name: EMPLOYEE.detail.close })
+        ).toBeInTheDocument()
+      })
+
+      test("elle ne dépend que de `canChangePhoto`, pas des droits de modifier ou de supprimer", async () => {
+        renderPage("?employee=e1", {
+          ...ALL,
+          canUpdate: false,
+          canDelete: false,
+          canChangePhoto: true,
+        })
+        const aside = await panel("Dominic Weston")
+
+        expect(button(aside)).toBeInTheDocument()
+        expect(within(aside).queryByRole("contentinfo")).not.toBeInTheDocument()
+      })
+
+      test("sur une fiche sans compte aussi", async () => {
+        renderPage("?employee=e2", { ...ALL, canChangePhoto: true })
+        const aside = await panel("Selina Hunter")
+
+        fireEvent.click(button(aside)!)
+        expect(rowActions.changePhoto).toHaveBeenCalledWith(SELINA)
+      })
     })
 
     test("une action refusée par les droits est omise", async () => {

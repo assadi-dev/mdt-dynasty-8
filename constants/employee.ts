@@ -233,6 +233,8 @@ export const EMPLOYEE = {
     panelLabel: "Fiche de",
     loading: "Chargement de la fiche…",
     close: "Fermer la fiche",
+    // La pastille en haut à gauche du portrait (`employee:update-photo` ou rôle système).
+    changePhoto: "Changer la photo",
     contact: "Coordonnées",
     phone: "Téléphone",
     iban: "IBAN",

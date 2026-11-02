@@ -57,7 +57,7 @@ export function EmployeeDetailPanel({
   id: string
   placeholder?: Employee
   abilities: EmployeeAbilities
-  actions: Pick<EmployeeRowActions, "edit" | "remove">
+  actions: Pick<EmployeeRowActions, "edit" | "remove" | "changePhoto">
   // Ouvert par l'utilisateur : le panneau prend le focus (le navigateur le fait défiler en vue).
   autoFocus: boolean
   onClose: () => void
@@ -117,7 +117,15 @@ export function EmployeeDetailPanel({
         >
           {employee ? (
             <>
-              <EmployeeDetailHeader employee={employee} onClose={onClose} />
+              <EmployeeDetailHeader
+                employee={employee}
+                onClose={onClose}
+                onChangePhoto={
+                  abilities.canChangePhoto
+                    ? () => actions.changePhoto(employee)
+                    : undefined
+                }
+              />
               <DetailSection title={EMPLOYEE.detail.contact}>
                 <DetailField
                   icon={PhoneIcon}

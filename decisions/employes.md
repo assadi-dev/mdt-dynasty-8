@@ -499,7 +499,8 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
   puis `PATCH /api/v1/employee/[id]/photo`. **Qui peut** (02/11/2026) : soi-même sans permission
   (« Mon profil »), sinon `employee:update-photo` — que `employee:*` accorde aussi, déplié à la lecture — et un rang
   inférieur ; le rôle système sur tous. Le recadrage est **1:1** (`decisions/profil.md`). **Menu « ⋮ » d'une ligne**
-  (tableau seulement, **jamais en action groupée**, pas dans le panneau de détail) : « Changer la photo », visible
+  (**jamais en action groupée** ; aussi la pastille « Changer la photo » en haut à gauche du portrait du panneau de
+  détail, comme celui des décorateurs, avec le même droit) : « Changer la photo », visible
   quand `abilities.canChangePhoto` (`employee:update-photo` / `employee:*` / rôle système), placée entre « Attribuer
   un grade » et « Modifier » (la suppression reste dernière) ; elle ouvre la même fenêtre que « Mon profil » sur la
   fiche de la ligne (`ChangeProfilePhotoModal`, titre « Changer la photo »). Elle n'est pas filtrée par rang côté

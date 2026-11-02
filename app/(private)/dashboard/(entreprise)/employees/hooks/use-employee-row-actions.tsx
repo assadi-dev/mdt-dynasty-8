@@ -20,11 +20,11 @@ import { useSuspendEmployeesModal } from "./use-suspend-employees-modal"
 
 // Les actions du menu « ⋮ » d'une ligne. `edit` ouvre la fenêtre « Modifier la fiche », `changeRole`
 // la fenêtre « Attribuer un grade » (le grade actuel et la liste des autres), `changePhoto` la fenêtre
-// « Changer la photo » (carré 1:1, **ligne seulement** : pas d'action groupée), `remove` la
+// « Changer la photo » (carré 1:1, **jamais en action groupée**), `remove` la
 // confirmation de suppression, `suspend` la fenêtre « Suspendre » (début, fin ou durée
 // indéterminée, motif) et `lift` la confirmation « Lever la suspension » : `remove`, `suspend` et `lift` sont
 // les mêmes fenêtres que celles des actions groupées de la sélection ; le panneau de détail appelle
-// aussi `edit` et `remove`.
+// aussi `edit`, `remove` et `changePhoto` (la pastille du portrait).
 // Mêmes noms que les actions groupées de `use-employees-selection-actions.tsx`, qui reçoivent une
 // liste là où celles-ci reçoivent un employé.
 export function useEmployeeRowActions({
