@@ -17,6 +17,7 @@ export const PWA_ICONS = {
   favicon: "/icons/favicon.ico",
   icon16: "/icons/icon-16.png",
   icon32: "/icons/icon-32.png",
+  icon144: "/icons/icon-144.png",
   icon180: "/icons/icon-180.png",
   icon192: "/icons/icon-192.png",
   icon512: "/icons/icon-512.png",

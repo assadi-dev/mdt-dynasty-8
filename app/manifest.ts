@@ -24,7 +24,7 @@ export default function manifest(): MetadataRoute.Manifest {
     dir: "ltr",
     start_url: APP_PAGES.dashboard.path,
     scope: "/",
-    display: "standalone",
+    display: "minimal-ui",
     display_override: ["minimal-ui", "fullscreen", "standalone"],
     orientation: "any",
     background_color: PWA_BACKGROUND_COLOR,
@@ -45,6 +45,12 @@ export default function manifest(): MetadataRoute.Manifest {
       {
         src: PWA_ICONS.icon32,
         sizes: "32x32",
+        type: "image/png",
+        purpose: "any",
+      },
+      {
+        src: PWA_ICONS.icon144,
+        sizes: "144x144",
         type: "image/png",
         purpose: "any",
       },
@@ -75,21 +81,5 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
     // Fenêtre d'installation enrichie (Chrome) : au moins une capture `wide` (bureau) et une
     // `narrow` (mobile).
-    screenshots: [
-      {
-        src: PWA_SCREENSHOTS.wide.src,
-        sizes: PWA_SCREENSHOTS.wide.sizes,
-        type: "image/webp",
-        form_factor: "wide",
-        label: "Tableau de bord de l'agence sur ordinateur",
-      },
-      {
-        src: PWA_SCREENSHOTS.narrow.src,
-        sizes: PWA_SCREENSHOTS.narrow.sizes,
-        type: "image/webp",
-        form_factor: "narrow",
-        label: "Tableau de bord de l'agence sur mobile",
-      },
-    ],
   }
 }
