@@ -1,6 +1,9 @@
 import { Button } from "@/components/ui/button"
+import { APP_PAGES } from "@/core/page-and-routes"
+import { redirect } from "next/navigation"
 
 export default function Page() {
+  redirect(APP_PAGES.dashboard.path)
   return (
     <main className="flex min-h-svh items-center justify-center p-6">
       <div className="flex max-w-md min-w-0 flex-col gap-4 text-sm leading-loose">
