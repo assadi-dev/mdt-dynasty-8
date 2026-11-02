@@ -170,6 +170,20 @@ export const AccountsServicesImpl: AccountsServices = {
     return { email: newEmail }
   },
 
+  // Aucun mot de passe actuel : la session suffit. Le service ne lit donc jamais
+  // `verifyCurrentPassword`, et ne compare pas non plus le nouveau mot de passe à l'actuel
+  // (« doit différer ») : ce contrôle serait un oracle qui permettrait, avec une session
+  // volée, de tester des mots de passe à l'infini.
+  async changeMyPassword(dto) {
+    const result = accountsValidator.validateChangeMyPassword(dto)
+    if (!result.success) throw new ValidationError(result.error)
+    const currentUser = await AccountsServicesImpl.requireUser()
+    await AccountsWriteRepositoriesImpl.updatePassword(
+      currentUser.id,
+      result.data.newPassword
+    )
+  },
+
   async signOutEverywhere() {
     await AccountsServicesImpl.requireUser()
     await AccountsWriteRepositoriesImpl.revokeAllSessions()

@@ -92,6 +92,11 @@ En place (journal d'activité simulé) · 17/10/2026 · `app/(private)/profil/`,
   session (`requireUser`). Cohérent avec « chacun voit ses stats ».
 - Mot de passe actuel redemandé pour l'email : une session volée ne suffit pas à
   s'approprier le login du compte.
+- **Contrepartie assumée du changement de mot de passe sans l'actuel** : une session ouverte
+  (poste laissé déverrouillé, cookie volé) suffit à changer le mot de passe, et la coupure des
+  autres appareils enferme alors le vrai titulaire dehors. Le mot de passe actuel reste exigé
+  pour **changer l'email** et **supprimer son compte** ; l'admin dispose de « Mot de passe
+  généré » et de « Déconnecter » (page Comptes) pour reprendre la main.
 
 ## Règles
 
@@ -114,7 +119,8 @@ En place (journal d'activité simulé) · 17/10/2026 · `app/(private)/profil/`,
   `form/`, `activities/`), `hooks/`, `services/` (server actions, `submit.ts`, formats),
   `types/profile.ts` (schémas de formulaires), `tests/`.
 - `features/accounts/` : `getMyAccount`, `changeEmail` (+ `verifyCurrentPassword`,
-  `findPasswordChangedAt`, `existsByEmail`, `updateEmail`) ; `InvalidPasswordError` dans `lib/errors.ts`.
+  `findPasswordChangedAt`, `existsByEmail`, `updateEmail`), `changeMyPassword` (+ `updatePassword`,
+  `changeMyPasswordSchema`) ; `InvalidPasswordError` dans `lib/errors.ts`.
 - `features/employees/` (fiche, repositories) et `features/audit/` (mocks) : DTO, validators,
   services, tests.
 - `components/shared/Inputs/` : `input-password.tsx`, `password-strength.tsx`.
@@ -140,6 +146,9 @@ En place (journal d'activité simulé) · 17/10/2026 · `app/(private)/profil/`,
   de l'app : le grade d'un employé est son rôle.
 - **Matricule remplacé par l'IBAN** (tuile de la colonne de gauche et champ verrouillé), la
   fiche n'ayant pas de matricule. L'IBAN s'affiche collé et en majuscules (espaces ignorés), sans groupes.
+- **Pas de champ « Mot de passe actuel »** dans la carte Mot de passe (onglet Sécurité) : la maquette
+  le montre encore (`maquette/decisions/bo-mon-profil.md`), le code ne l'a plus depuis le 02/11/2026.
+  La maquette est à mettre à jour.
 - Onglet Activités : pas de pastille de compteur sur l'onglet.
 - Date de naissance facultative, signalée dans son libellé plutôt que par un astérisque.
 

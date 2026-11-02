@@ -32,14 +32,6 @@ export function ChangePasswordForm({
 
         <InputPassword
           control={form.control}
-          name="currentPassword"
-          label="Mot de passe actuel"
-          placeholder="••••••••••"
-          {...LUX_FIELD}
-        />
-
-        <InputPassword
-          control={form.control}
           name="newPassword"
           label="Nouveau mot de passe"
           placeholder="••••••••••••"

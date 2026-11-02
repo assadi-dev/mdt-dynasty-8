@@ -66,6 +66,10 @@ export interface IAccountsWriteRepository {
     >
   ): Promise<UserSqlInfer>
   updateEmail(userId: string, email: string): Promise<void>
+  // Remplace le mot de passe du compte (haché comme à la connexion), sans rien vérifier : c'est
+  // le service qui décide. Déconnecte ensuite les autres appareils du compte connecté ; la
+  // session de ce navigateur reste ouverte.
+  updatePassword(userId: string, password: string): Promise<void>
   updateName(userId: string, name: string): Promise<void>
   // Révoque toutes les sessions du compte connecté (appareil courant compris) et retire le
   // cookie de ce navigateur.
