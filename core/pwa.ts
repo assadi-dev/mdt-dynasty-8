@@ -7,13 +7,17 @@ export const APP_DESCRIPTION = "Agence immobilière Dynasty 8"
 // le nom : elle ne le répète pas.
 export const APP_TAGLINE = "Agence immobilière · Los Santos"
 
-export const PWA_SHORT_NAME = "Dynasty 8"
+export const PWA_SHORT_NAME = "D8"
 
 // Fond des icônes et couleur de la barre d'état : `--color-lux-ink` (`app/globals.css`).
 export const PWA_THEME_COLOR = "#0b0908"
 export const PWA_BACKGROUND_COLOR = PWA_THEME_COLOR
 
 export const PWA_ICONS = {
+  favicon: "/icons/favicon.ico",
+  icon16: "/icons/icon-16.png",
+  icon32: "/icons/icon-32.png",
+  icon180: "/icons/icon-180.png",
   icon192: "/icons/icon-192.png",
   icon512: "/icons/icon-512.png",
   // Marge autour du logo : la zone sûre d'une icône « maskable » (cercle de 80 %) le garde entier.
