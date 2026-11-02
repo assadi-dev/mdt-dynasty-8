@@ -9,28 +9,12 @@ vi.mock("@/hooks/use-sign-out", () => ({
   useSignOut: () => ({ signOut: vi.fn(), isSigningOut: false }),
 }))
 
+import { stubImageLoading } from "@/components/shared/Avatars/tests/fake-image"
+
 import { UserMenu } from "../components/user-menu"
 import type { ShellUser } from "../types/navigation"
 
 const IMAGE = "/api/v1/media?key=photos%2Femployees%2F1760875200000.jpg"
-
-// jsdom ne charge aucune image : le chargement (`onload` / `onerror`) est simulé, comme Base UI l'attend
-// (`new window.Image()`, puis `src`).
-const imageState = vi.hoisted(() => ({ outcome: "load" as "load" | "error" }))
-
-class FakeImage {
-  onload: (() => void) | null = null
-  onerror: (() => void) | null = null
-  complete = false
-  naturalWidth = 0
-  crossOrigin: string | null = null
-  referrerPolicy = ""
-  set src(_value: string) {
-    queueMicrotask(() =>
-      imageState.outcome === "load" ? this.onload?.() : this.onerror?.()
-    )
-  }
-}
 
 const user = (photoUrl: string | null): ShellUser => ({
   name: "Dominic Weston",
@@ -42,10 +26,7 @@ const user = (photoUrl: string | null): ShellUser => ({
 
 const photo = () => document.querySelector("img")
 
-beforeEach(() => {
-  imageState.outcome = "load"
-  vi.stubGlobal("Image", FakeImage)
-})
+beforeEach(() => stubImageLoading("load"))
 afterEach(() => vi.unstubAllGlobals())
 
 describe.each(["card", "avatar"] as const)("UserMenu (%s)", (variant) => {
@@ -80,7 +61,7 @@ describe.each(["card", "avatar"] as const)("UserMenu (%s)", (variant) => {
   })
 
   test("une photo qui ne charge pas : les initiales prennent le relais", async () => {
-    imageState.outcome = "error"
+    stubImageLoading("error")
     render(<UserMenu user={user(IMAGE)} variant={variant} />)
 
     await waitFor(() => expect(screen.getByText("DW")).toBeInTheDocument())

@@ -1,12 +1,13 @@
 import { CheckIcon, CirclePauseIcon } from "lucide-react"
 
+import { PersonAvatar } from "@/components/shared/Avatars/person-avatar"
 import { EMPLOYEE } from "@/constants/employee"
 import type { Employee } from "@/features/employees/dto/schema"
 import { toFullName, toInitials } from "@/lib/full-name"
 
 import { employeeTriggerId } from "../../hooks/use-employee-panel"
 
-// Avatar (monogramme : l'adresse de la photo n'est pas encore servie par la liste), « Prénom Nom »
+// Avatar (la photo de la fiche quand il y en a une, le monogramme sinon : `PersonAvatar`), « Prénom Nom »
 // et l'état du compte : coche verte « Compte actif », « Compte suspendu » en rouge doux, ou « Sans
 // compte » en italique (donnée ancienne). Avec `onOpen`, l'ensemble est un bouton : il ouvre le
 // panneau de détail de l'employé ; sans lui (vue mobile, où le panneau est désactivé), c'est du
@@ -23,12 +24,11 @@ export function EmployeeIdentityCell({
 }) {
   const content = (
     <>
-      <span
-        aria-hidden="true"
-        className="grid size-9 shrink-0 place-items-center rounded-full bg-lux-gold/16 text-[12.5px] font-semibold text-lux-gold group-data-[active=true]/row:ring-1 group-data-[active=true]/row:ring-lux-gold/40"
-      >
-        {toInitials(employee)}
-      </span>
+      <PersonAvatar
+        src={employee.photoUrl}
+        initials={toInitials(employee)}
+        className="group-data-[active=true]/row:ring-1 group-data-[active=true]/row:ring-lux-gold/40"
+      />
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="truncate text-[13px] font-semibold text-lux-cream group-data-[active=true]/row:text-lux-gold-soft">
           {toFullName(employee)}

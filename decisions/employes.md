@@ -436,9 +436,8 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
   partiel) ; la sélection se vide à la réussite. Pas le choix « Archiver le compte / Bloquer
   seulement » de la maquette (overlay `Z8pae`, 520 px) : le compte est toujours supprimé, bloquer
   c'est « Suspendre ».
-  Restent : le changement de photo,
-  la photo dans l'avatar du tableau (`photoUrl` est déjà dans la liste ; le panneau l'affiche) et la
-  restauration d'une fiche archivée.
+  Restent : le changement de photo (fait depuis « Mon profil », cf. `profil.md`) et la
+  restauration d'une fiche archivée. La photo est dans l'avatar du tableau (`PersonAvatar`, 02/11/2026).
   **Panneau de détail** (22/10/2026, maquette `RbeMX`, 360 px) : il s'ouvre au clic sur **l'avatar et
   le nom** d'une ligne (un bouton dans la cellule « Employé », pas la ligne entière : la case, le menu
   « ⋮ » et le reste de la ligne restent inertes), à droite du tableau à partir de `sm` (40 rem). **Désactivé en vue
@@ -502,7 +501,9 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
   **n'est donc plus lue nulle part** mais reste au catalogue : à retirer du catalogue, ou à rendre à une action de
   gestion, reste à décider. Le recadrage est **1:1** (`decisions/profil.md`) ; « Mon profil » est branché, le
   « Changer la photo » du panneau Employés non (il ne servirait qu'à un Admin). L'adresse signée à la lecture est
-  faite (`photoUrl`), le panneau de détail l'affiche, l'avatar du tableau pas encore.
+  faite (`photoUrl`), le panneau de détail l'affiche, ainsi que l'avatar du tableau et l'en-tête des fenêtres
+  « Modifier la fiche » et « Attribuer un grade » (`PersonAvatar` / `AvatarModalHeader`, 02/11/2026) : la photo quand
+  la fiche en a une, ses initiales sinon (ou si l'image ne charge pas, par exemple une adresse signée périmée).
 - **Trombinoscope** : une fiche sans compte (donnée ancienne) n'a pas de grade ni de rang : à placer
   en fin de liste (jointure `employees` → `user` → `roles`, ouverte à gauche).
 - Un compte sans fiche fait répondre « fiche introuvable » à « Mon profil » : possible seulement

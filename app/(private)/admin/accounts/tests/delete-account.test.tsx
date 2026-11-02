@@ -25,6 +25,7 @@ const account: Account = {
   employeeId: "e1",
   firstName: "Dominic",
   lastName: "Weston",
+  photoUrl: null,
   email: "dominic.weston@dynasty8.us",
   role: { id: "r4", name: "Agent", level: 4, kind: "custom" },
   suspended: false,

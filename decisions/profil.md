@@ -58,6 +58,8 @@ En place (journal d'activité simulé) · 17/10/2026 · `app/(private)/profil/`,
   que signée : une signature expire en une heure, et le shell reste affiché tant que la page est ouverte. La carte de
   « Mon profil » utilise la même méthode. Un compte suspendu ou archivé (`currentUser` nul) n'a pas de photo lue.
   Le changement de photo recharge la page (`router.refresh()`), donc le layout relit la fiche.
+  Même règle (photo si disponible, initiales sinon, cadre or) sur les listes Employés et Comptes : composant partagé
+  `PersonAvatar` (`components/shared/Avatars/`), qui sert aussi au `UserMenu`.
 - **`user.image` n'est pas utilisé** (décidé le 02/11/2026, après un essai de synchronisation) : la colonne de la table
   `user` reste `null`, `updatePhoto` n'écrit que la fiche (`employees.photoId`), jamais `user` ni la session — c'est
   verrouillé par un test. Là où `user.name` suit la fiche (`syncMyAccountName`), la photo, elle, se lit toujours sur la

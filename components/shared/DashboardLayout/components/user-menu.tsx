@@ -4,8 +4,8 @@ import { cn } from "cn"
 import { ChevronDown, UserRound } from "lucide-react"
 import { useRouter } from "next/navigation"
 
+import { PersonAvatar } from "@/components/shared/Avatars/person-avatar"
 import { SignOutButton } from "@/components/shared/Auth/sign-out-button"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -41,26 +41,16 @@ export function UserMenu({ user, variant }: UserMenuProps) {
             : "rounded-full"
         )}
       >
-        {/* La photo de la fiche de l'employé ; ses initiales tant qu'elle charge, si elle échoue, ou sans photo. Le
-            cadre or (alpha, pas `border-border` : cf. CLAUDE.md « Design ») entoure les deux : l'avatar ne change
-            pas de taille quand la photo arrive. */}
-        <Avatar
-          aria-hidden="true"
-          className={cn(
-            "shrink-0 border border-lux-gold/50 after:hidden",
-            variant === "card" ? "size-9" : "size-10"
+        {/* La photo de la fiche de l'employé dans son cadre or, ses initiales à défaut (`PersonAvatar`). */}
+        <PersonAvatar
+          src={user.photoUrl}
+          initials={initials}
+          className={variant === "card" ? "size-9" : "size-10"}
+          fallbackClassName={cn(
+            "bg-lux-gold text-lux-ink",
+            variant === "card" ? "text-xs" : "text-[13px]"
           )}
-        >
-          {user.photoUrl ? <AvatarImage src={user.photoUrl} alt="" /> : null}
-          <AvatarFallback
-            className={cn(
-              "bg-lux-gold font-semibold text-lux-ink",
-              variant === "card" ? "text-xs" : "text-[13px]"
-            )}
-          >
-            {initials}
-          </AvatarFallback>
-        </Avatar>
+        />
         {variant === "card" ? (
           <>
             <span className="flex min-w-0 flex-1 flex-col gap-0.5 group-data-[state=collapsed]/sidebar:hidden">

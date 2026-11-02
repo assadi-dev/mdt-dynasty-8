@@ -90,6 +90,9 @@ export const AccountSchema = z.object({
   employeeId: z.string(),
   firstName: z.string(),
   lastName: z.string(),
+  // La photo de la fiche : l'adresse stable du fichier (`toMediaUrl`, servie sous session), null sans photo. La
+  // liste affiche alors les initiales. Ce n'est pas `user.image`, que l'application n'utilise pas.
+  photoUrl: z.string().nullable(),
   // L'identifiant de connexion.
   email: z.string(),
   // Le grade de l'employé. Null tant que le compte n'a pas de rôle.

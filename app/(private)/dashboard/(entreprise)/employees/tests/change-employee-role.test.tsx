@@ -6,8 +6,9 @@ import {
   waitFor,
   within,
 } from "@testing-library/react"
-import { beforeEach, describe, expect, test, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 
+import { stubImageLoading } from "@/components/shared/Avatars/tests/fake-image"
 import { ModalProvider } from "@/components/shared/Modals/modal-provider"
 import { EMPLOYEE } from "@/constants/employee"
 import { Conflict } from "@/core/http/http-errors"
@@ -113,12 +114,12 @@ const WESTON: Employee = {
   updatedAt: new Date("2026-10-02T10:00:00Z"),
 }
 
-function Harness() {
+function Harness({ employee = WESTON }: { employee?: Employee }) {
   const actions = useEmployeeRowActions({ abilities: ABILITIES })
-  return <button onClick={() => actions.changeRole(WESTON)}>open</button>
+  return <button onClick={() => actions.changeRole(employee)}>open</button>
 }
 
-function renderHarness() {
+function renderHarness(employee?: Employee) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   })
@@ -126,7 +127,7 @@ function renderHarness() {
   render(
     <QueryClientProvider client={queryClient}>
       <ModalProvider>
-        <Harness />
+        <Harness employee={employee} />
       </ModalProvider>
     </QueryClientProvider>
   )
@@ -322,5 +323,44 @@ describe("Attribuer un grade à plusieurs employés (sélection)", () => {
     )
     expect(onChanged).toHaveBeenCalled()
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+  })
+})
+
+describe("Attribuer un grade : l'avatar de l'en-tête", () => {
+  const PHOTO = "https://stockage.test/photos/employees/1.jpg?signature=abc"
+  const header = async () =>
+    within(await openDialog()).getByRole("img", { name: "Dominic Weston" })
+
+  afterEach(() => vi.unstubAllGlobals())
+
+  test("la photo de l'employé, quand il en a une", async () => {
+    stubImageLoading("load")
+    renderHarness({ ...WESTON, photoUrl: PHOTO })
+
+    const avatar = await header()
+    await waitFor(() =>
+      expect(avatar.querySelector("img")).toHaveAttribute("src", PHOTO)
+    )
+    expect(within(avatar).queryByText("DW")).not.toBeInTheDocument()
+  })
+
+  test("ses initiales sans photo", async () => {
+    stubImageLoading("load")
+    renderHarness()
+
+    const avatar = await header()
+    expect(within(avatar).getByText("DW")).toBeInTheDocument()
+    expect(avatar.querySelector("img")).not.toBeInTheDocument()
+  })
+
+  test("ses initiales si la photo ne charge pas", async () => {
+    stubImageLoading("error")
+    renderHarness({ ...WESTON, photoUrl: PHOTO })
+
+    const avatar = await header()
+    await waitFor(() =>
+      expect(within(avatar).getByText("DW")).toBeInTheDocument()
+    )
+    expect(avatar.querySelector("img")).not.toBeInTheDocument()
   })
 })

@@ -18,11 +18,12 @@ export type EmployeeAbilities = {
 }
 
 // Ce que les fenêtres du compte d'un employé (« Suspendre », « Lever la suspension », « Attribuer un
-// grade », « Supprimer ») lisent de lui : son id, son nom et le rôle de son compte. Un `Employee` convient tel quel ;
+// grade », « Supprimer ») lisent de lui : son id, son nom, sa photo (l'en-tête de la fenêtre) et le rôle de son
+// compte. Un `Employee` convient tel quel ;
 // la page Comptes ouvre les mêmes fenêtres avec ses propres lignes (`toEmployeeTarget`).
 export type EmployeeAccountTarget = Pick<
   Employee,
-  "id" | "firstName" | "lastName"
+  "id" | "firstName" | "lastName" | "photoUrl"
 > & {
   account: Pick<NonNullable<Employee["account"]>, "role"> | null
 }

@@ -30,6 +30,7 @@ const account: Account = {
   employeeId: "e1",
   firstName: "Dominic",
   lastName: "Weston",
+  photoUrl: null,
   email: "dominic.weston@dynasty8.us",
   role: { id: "r4", name: "Agent", level: 4, kind: "custom" },
   suspended: false,
@@ -123,7 +124,13 @@ describe("toEmployeeTarget", () => {
       id: "e1",
       firstName: "Dominic",
       lastName: "Weston",
+      photoUrl: null,
       account: { role: account.role },
     })
+  })
+
+  test("la photo du compte suit : l'en-tête des fenêtres montre l'avatar de la fiche", () => {
+    const photoUrl = "/api/v1/media?key=photos%2Femployees%2F1.jpg"
+    expect(toEmployeeTarget({ ...account, photoUrl }).photoUrl).toBe(photoUrl)
   })
 })
