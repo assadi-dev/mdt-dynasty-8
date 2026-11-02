@@ -41,7 +41,7 @@ import type {
 export type EmployeesServices = {
   // Fiche de l'employé connecté. Lève UnauthenticatedError, NotFound (compte sans fiche).
   getMyProfile(): Promise<EmployeeProfile>
-  // L'adresse signée de la photo de l'employé connecté (« Mon profil »), `null` sans photo.
+  // L'adresse stable de la photo de l'employé connecté (« Mon profil », avatar du shell), `null` sans photo.
   // Lève UnauthenticatedError.
   getMyPhotoUrl(): Promise<string | null>
   // Met à jour sa propre fiche (pas de permission `employee:update` : elle vise la fiche

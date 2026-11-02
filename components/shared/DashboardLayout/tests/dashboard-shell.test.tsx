@@ -20,6 +20,7 @@ import type { ShellUser } from "../types/navigation"
 const admin: ShellUser = {
   name: "Admin Admin",
   email: "admin@dynasty8.us",
+  photoUrl: null,
   roleName: "Admin",
   permissions: ["account:read", "role:read", "employee:read"],
 }

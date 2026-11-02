@@ -5,6 +5,7 @@ import { ChevronDown, UserRound } from "lucide-react"
 import { useRouter } from "next/navigation"
 
 import { SignOutButton } from "@/components/shared/Auth/sign-out-button"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -40,15 +41,26 @@ export function UserMenu({ user, variant }: UserMenuProps) {
             : "rounded-full"
         )}
       >
-        <span
+        {/* La photo de la fiche de l'employé ; ses initiales tant qu'elle charge, si elle échoue, ou sans photo. Le
+            cadre or (alpha, pas `border-border` : cf. CLAUDE.md « Design ») entoure les deux : l'avatar ne change
+            pas de taille quand la photo arrive. */}
+        <Avatar
           aria-hidden="true"
           className={cn(
-            "grid shrink-0 place-items-center rounded-full bg-lux-gold font-semibold text-lux-ink",
-            variant === "card" ? "size-9 text-xs" : "size-10 text-[13px]"
+            "shrink-0 border border-lux-gold/50 after:hidden",
+            variant === "card" ? "size-9" : "size-10"
           )}
         >
-          {initials}
-        </span>
+          {user.photoUrl ? <AvatarImage src={user.photoUrl} alt="" /> : null}
+          <AvatarFallback
+            className={cn(
+              "bg-lux-gold font-semibold text-lux-ink",
+              variant === "card" ? "text-xs" : "text-[13px]"
+            )}
+          >
+            {initials}
+          </AvatarFallback>
+        </Avatar>
         {variant === "card" ? (
           <>
             <span className="flex min-w-0 flex-1 flex-col gap-0.5 group-data-[state=collapsed]/sidebar:hidden">

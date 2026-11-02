@@ -23,6 +23,7 @@ import { auth } from "@/lib/auth"
 import { ForbiddenError, ValidationError } from "@/lib/errors"
 import { toEmployeeEmail, toEmployeeLogin } from "@/lib/employee-login"
 import { toFullName } from "@/lib/full-name"
+import { toMediaUrl } from "@/lib/media-url"
 import { generateTemporaryPassword } from "@/lib/temporary-password"
 
 import {
@@ -518,15 +519,18 @@ export const EmployeesServicesImpl: EmployeesServices = {
     return loadProfile(currentUser)
   },
 
-  // L'adresse signée de la photo de l'employé connecté, pour la carte de « Mon profil » : `null` sans
-  // photo ou sans fiche. Une seule lecture, par l'id de la fiche que la session porte déjà.
+  // L'adresse de la photo de l'employé connecté, pour la carte de « Mon profil » et l'avatar du shell : `null` sans
+  // photo (`photoId` vide, ou son média supprimé) ou sans fiche, l'interface affiche alors les initiales. C'est
+  // l'adresse **stable** du fichier (`toMediaUrl`, servie sous session), pas une adresse signée qui expire en
+  // une heure : le shell garde la sienne tant que la page reste ouverte. `user.image` (la table `user`) n'est ni
+  // lu ni écrit : la fiche fait foi. Une seule lecture, par l'id de la fiche que la session porte déjà.
   async getMyPhotoUrl() {
     const currentUser = await AccountsServicesImpl.requireUser()
     if (!currentUser.employeeId) return null
     const row = await EmployeesReadRepositoriesImpl.findById(
       currentUser.employeeId
     )
-    return photoUrlFactory(row?.photoKey ?? null)
+    return row?.photoKey ? toMediaUrl(row.photoKey) : null
   },
 
   async updateMyProfile(dto) {

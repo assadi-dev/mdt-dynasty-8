@@ -46,10 +46,23 @@ En place (journal d'activité simulé) · 17/10/2026 · `app/(private)/profil/`,
   `PATCH /api/v1/employee/[id]/photo { photoId | null }` (`updateProfilePhotoApi`) le rattache à la fiche. **La route
   ne répond qu'à l'employé lui-même ou au rôle système** (`EmployeesServicesImpl.updatePhoto` : `Forbidden` 403
   pour tout autre, Patron compris ; ni `employee:update-photo` ni le rang n'y changent rien). La carte lit
-  l'adresse signée par `EmployeesServicesImpl.getMyPhotoUrl` (une lecture, `null` sans photo) et affiche la photo en
+  l'adresse stable par `EmployeesServicesImpl.getMyPhotoUrl` (une lecture, `null` sans photo) et affiche la photo en
   rond, les initiales à défaut. À la réussite : toast, `router.refresh()` et rechargement des listes d'Employés et du
   trombinoscope. Le bouton est sombre à icône or (un seul bouton or plein par page) et disparaît sans fiche.
   L'ancienne photo est supprimée de S3 et de `medias`.
+- **Photo dans le shell** (02/11/2026) : la carte de la sidebar et l'avatar mobile (`UserMenu`) affichent la photo
+  de l'employé, **ses initiales en repli** (sans photo, pendant le chargement, ou si l'image échoue : `Avatar` de
+  Base UI). Le layout `(private)` la lit sur la **fiche** : `EmployeesServicesImpl.getMyPhotoUrl` teste si le
+  `photoId` est renseigné (et son média présent) et rend l'adresse **stable** du fichier (`toMediaUrl(key)`,
+  `/api/v1/media?key=…`, servie sous session), sinon `null` ; `ShellUser.photoUrl` la porte. Une adresse stable plutôt
+  que signée : une signature expire en une heure, et le shell reste affiché tant que la page est ouverte. La carte de
+  « Mon profil » utilise la même méthode. Un compte suspendu ou archivé (`currentUser` nul) n'a pas de photo lue.
+  Le changement de photo recharge la page (`router.refresh()`), donc le layout relit la fiche.
+- **`user.image` n'est pas utilisé** (décidé le 02/11/2026, après un essai de synchronisation) : la colonne de la table
+  `user` reste `null`, `updatePhoto` n'écrit que la fiche (`employees.photoId`), jamais `user` ni la session — c'est
+  verrouillé par un test. Là où `user.name` suit la fiche (`syncMyAccountName`), la photo, elle, se lit toujours sur la
+  fiche : une seule source, aucune écriture double sans transaction. Conséquence : un Admin qui change la photo d'un
+  autre la voit apparaître dans le shell de cet autre à son prochain chargement.
 - Email : changement **immédiat avec le mot de passe actuel**, sans lien de confirmation
   (l'app n'envoie pas d'email). Service `AccountsServicesImpl.changeEmail`.
 - Jauge de mot de passe (`PasswordStrength`) **indicative** : teste longueur, majuscule,

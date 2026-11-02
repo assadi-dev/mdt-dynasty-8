@@ -164,27 +164,28 @@ describe("getMyPhotoUrl", () => {
     )
   })
 
-  test("rend l'adresse signée de la photo de la fiche du compte connecté", async () => {
+  test("rend l'adresse stable de la photo de la fiche (servie sous session), sans rien signer", async () => {
     read.findById.mockResolvedValue(withPhoto)
-    storage.presign.mockResolvedValue({
-      url: "https://s3.test/signed",
-    } as never)
     expect(await EmployeesServicesImpl.getMyPhotoUrl()).toBe(
-      "https://s3.test/signed"
+      "/api/v1/media?key=photos%2Femployees%2F1760875200000.jpg"
     )
     expect(read.findById).toHaveBeenCalledWith("employee-id")
-    expect(storage.presign).toHaveBeenCalledWith(
-      expect.objectContaining({
-        key: "photos/employees/1760875200000.jpg",
-        operation: "download",
-      })
-    )
+    // Une adresse signée expirerait en une heure : l'avatar du shell reste affiché tant que la page est ouverte.
+    expect(storage.presign).not.toHaveBeenCalled()
   })
 
-  test("null sans photo : rien à signer", async () => {
+  test("`photoId` vide : null, les initiales s'affichent", async () => {
+    read.findById.mockResolvedValue({
+      employee: { ...row, photoId: null },
+      photoKey: null,
+      account: null,
+    })
+    expect(await EmployeesServicesImpl.getMyPhotoUrl()).toBeNull()
+  })
+
+  test("`photoId` renseigné mais média supprimé (clé absente) : null", async () => {
     read.findById.mockResolvedValue({ ...withPhoto, photoKey: null })
     expect(await EmployeesServicesImpl.getMyPhotoUrl()).toBeNull()
-    expect(storage.presign).not.toHaveBeenCalled()
   })
 
   test("null pour un compte sans fiche, sans interroger la base", async () => {
@@ -193,10 +194,8 @@ describe("getMyPhotoUrl", () => {
     expect(read.findById).not.toHaveBeenCalled()
   })
 
-  test("une signature qui échoue : l'employé s'affiche sans photo, la page ne tombe pas", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {})
-    read.findById.mockResolvedValue(withPhoto)
-    storage.presign.mockRejectedValue(new Error("S3 mal configuré"))
+  test("une fiche introuvable : null, pas d'erreur", async () => {
+    read.findById.mockResolvedValue(null)
     expect(await EmployeesServicesImpl.getMyPhotoUrl()).toBeNull()
   })
 })

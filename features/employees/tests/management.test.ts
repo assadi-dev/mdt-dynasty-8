@@ -1693,6 +1693,25 @@ describe("updatePhoto", () => {
     expect(medias.deleteWithFileByKey).not.toHaveBeenCalled()
   })
 
+  // Décidé le 02/11/2026 : `user.image` (la table `user`) reste `null`. Le shell lit la photo sur la fiche.
+  test("ne touche jamais à la table `user` : ni `user.image`, ni la session, pour soi comme pour un autre", async () => {
+    await EmployeesServicesImpl.updatePhoto("employee-id", {
+      photoId: image.id,
+    })
+
+    read.findById.mockResolvedValue(rowOf(agent, { photoId: image.id }))
+    await EmployeesServicesImpl.updatePhoto("employee-id", { photoId: null })
+
+    actAs(admin, "admin-user")
+    read.findById.mockResolvedValue(rowOf(agent))
+    await EmployeesServicesImpl.updatePhoto("employee-id", {
+      photoId: image.id,
+    })
+
+    expect(write.setPhoto).toHaveBeenCalledTimes(3)
+    expect(adapter.updateUser).not.toHaveBeenCalled()
+  })
+
   test("un échec du nettoyage de l'ancienne photo ne fait pas échouer la mise à jour", async () => {
     read.findById.mockResolvedValue(rowOf(agent, { photoId: previous.id }))
     medias.deleteWithFileByKey.mockRejectedValue(new Error("S3 injoignable"))
