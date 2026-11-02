@@ -38,6 +38,18 @@ En place (journal d'activité simulé) · 17/10/2026 · `app/(private)/profil/`,
 - Mot de passe : changé depuis le navigateur par Better Auth (`authClient.changePassword`,
   limité à 5/min) avec `revokeOtherSessions: true` — les autres appareils sont déconnectés,
   la session courante reste ouverte.
+- **Photo de profil** (02/11/2026) : un bouton appareil photo sur le médaillon de la carte (`ProfileAvatar`) ouvre
+  la fenêtre « Changer ma photo », modelée sur « Changer la photo » des décorateurs (cf. `decorateurs.md`) mais en
+  **carré 1:1** (`usePhotoCropper({ aspectRatio: SQUARE_ASPECT_RATIO })`, pastille « Carré 1:1 », JPEG de 1200 × 1200
+  au plus) : dépôt ou collage, recadrage, « Enregistrer la photo », « Retirer la photo ». Le fichier part dans
+  **`S3_STORAGE_PREFIXES.employeesPictures`** (`photos/employees/{ms}.jpg`, `uploadProfilePhotoApi`), puis
+  `PATCH /api/v1/employee/[id]/photo { photoId | null }` (`updateProfilePhotoApi`) le rattache à la fiche. **La route
+  ne répond qu'à l'employé lui-même ou au rôle système** (`EmployeesServicesImpl.updatePhoto` : `Forbidden` 403
+  pour tout autre, Patron compris ; ni `employee:update-photo` ni le rang n'y changent rien). La carte lit
+  l'adresse signée par `EmployeesServicesImpl.getMyPhotoUrl` (une lecture, `null` sans photo) et affiche la photo en
+  rond, les initiales à défaut. À la réussite : toast, `router.refresh()` et rechargement des listes d'Employés et du
+  trombinoscope. Le bouton est sombre à icône or (un seul bouton or plein par page) et disparaît sans fiche.
+  L'ancienne photo est supprimée de S3 et de `medias`.
 - Email : changement **immédiat avec le mot de passe actuel**, sans lien de confirmation
   (l'app n'envoie pas d'email). Service `AccountsServicesImpl.changeEmail`.
 - Jauge de mot de passe (`PasswordStrength`) **indicative** : teste longueur, majuscule,
@@ -102,8 +114,10 @@ En place (journal d'activité simulé) · 17/10/2026 · `app/(private)/profil/`,
 - **Pas de carte « Sécurité du compte »** (jauge 2/3) : elle montrait « mot de passe à
   renouveler dans 12 j » et « e-mail vérifié », alors que le changement de mot de passe
   forcé est une règle supprimée et que les emails ne sont pas vérifiés (aucun envoi).
-- **Pas de bouton appareil photo** sur l'avatar : l'upload de photo relève de la feature
-  `employees` (S3, recadrage 3:4), pas encore faite. L'avatar affiche les initiales.
+- **Bouton appareil photo sur l'avatar** (la maquette le montrait ; ajouté le 02/11/2026) : sombre à icône or, pas
+  or plein. La photo est **carrée 1:1** et non en portrait 3:4 comme celle des décorateurs : la carte l'affiche en
+  rond. Le trombinoscope et le panneau Employés l'affichent en portrait avec `object-cover` : un carré y est
+  recadré au centre.
 - Carte email : pas de badge « Vérifiée » ni de lien de confirmation (voir plus haut).
 - **« Poste » renommé « Grade »** (champ verrouillé du formulaire), pour parler comme le reste
   de l'app : le grade d'un employé est son rôle.

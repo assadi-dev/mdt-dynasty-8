@@ -19,9 +19,10 @@ export function generateMetadata(): Metadata {
 // Le titre et le fil d'Ariane sont affichés par la topbar du shell (cf. layout).
 export default async function ProfilPage() {
   const currentUser = await AccountsServicesImpl.requireUser()
-  const [account, profile] = await Promise.all([
+  const [account, profile, photoUrl] = await Promise.all([
     AccountsServicesImpl.getMyAccount(),
     EmployeesServicesImpl.getMyProfile(),
+    EmployeesServicesImpl.getMyPhotoUrl(),
   ])
   const view = profileViewFactory({
     email: currentUser.email,
@@ -33,6 +34,8 @@ export default async function ProfilPage() {
     <div className="grid items-start gap-5 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)]">
       <ProfileCard
         name={currentUser.name}
+        employeeId={currentUser.employeeId}
+        photoUrl={photoUrl}
         roleName={currentUser.role?.name ?? null}
         memberSinceLabel={view.memberSinceLabel}
         tiles={view.tiles}

@@ -80,7 +80,7 @@ transaction commune).
 | `delete` | `employee:delete` **et** `account:delete` | supprime le compte (sessions et comptes suivent), puis archive la fiche (`deletedAt`, `userId` à null) |
 | `deleteMany` | mêmes droits, vérifiés une fois | `delete` pour chaque id, **un par un et dans l'ordre**, résultat `{ success, fail }` (ci-dessous) |
 | `changePassword` | `account:reset-password` | mot de passe temporaire **généré** (jamais choisi), sessions du compte fermées, rendu une seule fois |
-| `updatePhoto` | `employee:update-photo` | pose un média (`photoId`, doit être une image) ou le retire (`null`) ; l'ancienne photo est supprimée de S3 et de `medias` |
+| `updatePhoto` | **aucune permission** : l'employé lui-même, ou le rôle système (changé le 02/11/2026) | pose un média (`photoId`, doit être une image) ou le retire (`null`) ; l'ancienne photo est supprimée de S3 et de `medias` ; `Forbidden` pour tout autre |
 | `changeRole` | `account:assign-role` | change `user.roleId` |
 | `suspend(id, { reason, startedAt?, endedAt })` | `account:suspend` | suspend l'employé dès maintenant, jusqu'à `endedAt` (`null` : durée indéterminée) (cf. « Suspension ») |
 | `suspendMany({ ids, reason, startedAt?, endedAt })` | `account:suspend`, vérifié une fois | `suspend` pour chaque id, **un par un et dans l'ordre**, résultat `{ success, fail }` |
@@ -95,8 +95,8 @@ Règles communes :
   tous les membres, Admin compris ; la règle « dernier Admin » (ni supprimé, ni rétrogradé :
   `Conflict`) le protège. Un employé sans compte ou sans rôle n'a pas de rang : la permission suffit.
 - **Soi-même** : supprimer, changer son mot de passe ou son grade par ce service est refusé
-  (`Conflict`) : « Mon profil » s'en charge (mot de passe redemandé). Modifier sa fiche ou sa photo
-  reste permis.
+  (`Conflict`) : « Mon profil » s'en charge (mot de passe redemandé). Modifier sa fiche reste permis ;
+  **la photo** ne se change que par son titulaire ou le rôle système (voir `updatePhoto`).
 - **Ordre des écritures** (pas de transaction commune) : `create` écrit le compte puis la fiche, et
   défait le compte si la fiche échoue (pas de login sans fiche) ; `delete` supprime le compte
   **avant** la fiche : si la fiche échoue ensuite, plus personne ne peut se connecter et l'appel se
@@ -496,9 +496,13 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
 - **IBAN** : stocké en clair, non validé (format, clé de contrôle). « Mon profil » l'affiche à
   son titulaire seulement, en lecture seule : le rendre modifiable par l'employé reste à décider.
 - **Secteurs** : catalogue à définir (liste fixe dans le code, comme les permissions ?).
-- **Photo** : `updatePhoto` attend un média déjà envoyé (`POST /api/v1/upload/pictures`) ; sa propre
-  photo exige aussi `employee:update-photo`. Le recadrage 3:4 reste à faire ; l'adresse signée à la
-  lecture est faite (`photoUrl`), le panneau de détail l'affiche, l'avatar du tableau pas encore.
+- **Photo** : `updatePhoto` attend un média déjà envoyé (`POST /api/v1/upload/pictures?prefix=photos/employees`),
+  puis `PATCH /api/v1/employee/[id]/photo`. **Réservée à l'employé lui-même et au rôle système** (02/11/2026) : un
+  Patron ou un Manageur ne change pas la photo d'un autre, même avec `employee:update-photo`. Cette permission
+  **n'est donc plus lue nulle part** mais reste au catalogue : à retirer du catalogue, ou à rendre à une action de
+  gestion, reste à décider. Le recadrage est **1:1** (`decisions/profil.md`) ; « Mon profil » est branché, le
+  « Changer la photo » du panneau Employés non (il ne servirait qu'à un Admin). L'adresse signée à la lecture est
+  faite (`photoUrl`), le panneau de détail l'affiche, l'avatar du tableau pas encore.
 - **Trombinoscope** : une fiche sans compte (donnée ancienne) n'a pas de grade ni de rang : à placer
   en fin de liste (jointure `employees` → `user` → `roles`, ouverte à gauche).
 - Un compte sans fiche fait répondre « fiche introuvable » à « Mon profil » : possible seulement

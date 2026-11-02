@@ -3,9 +3,9 @@ import type { LucideIcon } from "lucide-react"
 
 import { SignOutButton } from "@/components/shared/Auth/sign-out-button"
 import { Reveal, RevealItem } from "@/components/shared/Motion/reveal"
-import { showUserInitials } from "@/lib/user-session"
 
 import type { ProfileTile, ProfileTileKey } from "../types/profile"
+import { ProfileAvatar } from "./profile-avatar"
 
 const TILE_ICONS: Record<ProfileTileKey, LucideIcon> = {
   email: MailIcon,
@@ -26,11 +26,17 @@ const TILE_ICONS: Record<ProfileTileKey, LucideIcon> = {
 // `section` collante elle-même : un parent intermédiaire ôterait son effet à `sticky`.
 export function ProfileCard({
   name,
+  employeeId,
+  photoUrl,
   roleName,
   memberSinceLabel,
   tiles,
 }: {
   name: string
+  // La fiche du compte et l'adresse signée de sa photo (`null` sans photo) : le médaillon les montre et permet de
+  // la changer.
+  employeeId: string | null
+  photoUrl: string | null
   roleName: string | null
   memberSinceLabel: string
   tiles: ProfileTile[]
@@ -52,13 +58,11 @@ export function ProfileCard({
         from={{ y: 10 }}
         className="-mt-10 flex flex-col items-center gap-1.5 px-5 pb-5 text-center"
       >
-        <RevealItem
-          as="span"
-          from={{ scale: 0.6, y: 0 }}
-          className="grid size-20 place-items-center rounded-full border-4 border-lux-surface-1 bg-lux-gold text-2xl font-semibold text-lux-ink"
-        >
-          {showUserInitials(name)}
-        </RevealItem>
+        <ProfileAvatar
+          name={name}
+          employeeId={employeeId}
+          photoUrl={photoUrl}
+        />
         <h2 className="text-lg font-bold text-lux-cream">{name}</h2>
         <span className="rounded-full border border-lux-gold/30 bg-lux-gold/12 px-3 py-0.5 text-xs font-medium text-lux-gold-soft">
           {roleName ?? "Sans rôle"}

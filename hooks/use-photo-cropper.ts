@@ -9,13 +9,16 @@ import {
   UPLOAD_MIME_TYPES,
 } from "@/features/uploads/dto/schema"
 
-// Le portrait des fiches (décorateurs, employés, « Mon profil ») : 3 de large pour 4 de haut.
+// Le portrait par défaut (décorateurs) : 3 de large pour 4 de haut.
 export const PHOTO_ASPECT_RATIO = 3 / 4
+
+// Le cadre carré : la photo de profil d'un employé (« Mon profil »), 1:1. `usePhotoCropper({ aspectRatio })`.
+export const SQUARE_ASPECT_RATIO = 1
 
 // Les formats que la route d'envoi accepte (`UPLOAD_MIME_TYPES`) : un fichier refusé ici l'aurait été là.
 export const PHOTO_ACCEPT: readonly string[] = Object.keys(UPLOAD_MIME_TYPES)
 
-// La photo recadrée : un JPEG de 1200 × 1600 au plus, loin sous le plafond d'envoi. Un PNG transparent est
+// La photo recadrée : un JPEG de 1200 × 1600 au plus (1200 × 1200 en carré), loin sous le plafond d'envoi. Un PNG transparent est
 // posé sur fond blanc (le JPEG n'a pas de transparence).
 const OUTPUT_TYPE = "image/jpeg"
 const OUTPUT_QUALITY = 0.92
@@ -38,8 +41,7 @@ export function toCroppedName(name: string) {
 export const toMegabytes = (bytes: number) =>
   `${Math.round(bytes / (1024 * 1024))} Mo`
 
-// Le choix et le recadrage d'**une** photo, pour tout écran qui en a une (décorateur ici, employé et
-// « Mon profil » ensuite). Le hook porte la logique ; `PhotoCropperField` (`components/shared/PhotoCropper/`)
+// Le choix et le recadrage d'**une** photo, pour tout écran qui en a une (décorateur en 3:4, « Mon profil » en 1:1). Le hook porte la logique ; `PhotoCropperField` (`components/shared/PhotoCropper/`)
 // l'affiche.
 //  - `select(file)` contrôle le fichier (format, taille) et l'affiche dans le recadrage ; un refus laisse la
 //    photo d'avant et pose `error` ;

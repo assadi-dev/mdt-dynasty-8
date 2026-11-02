@@ -85,6 +85,8 @@ export const EMPLOYEE = {
   success: {
     create: "Employé ajouté.",
     update: "Fiche modifiée.",
+    updatePhoto: "Photo mise à jour.",
+    removePhoto: "Photo retirée.",
     changeRole: "Grade attribué.",
     changeRoleMany: "Grades attribués.",
     delete: "Employé supprimé.",
@@ -101,6 +103,8 @@ export const EMPLOYEE = {
   error: {
     create: "Impossible d'ajouter l'employé.",
     update: "Impossible de modifier la fiche.",
+    updatePhoto: "Impossible de changer la photo.",
+    removePhoto: "Impossible de retirer la photo.",
     changeRole: "Impossible d'attribuer le grade.",
     changeRoleMany: "Impossible d'attribuer les grades.",
     delete: "Impossible de supprimer l'employé.",
@@ -118,6 +122,19 @@ export const EMPLOYEE = {
     suspendMany: "Certains employés n'ont pas pu être suspendus.",
     changeRoleMany: "Certains grades n'ont pas pu être attribués.",
     liftMany: "Certaines suspensions n'ont pas pu être levées.",
+  },
+  // La fenêtre « Changer ma photo » (« Mon profil ») : photo carrée 1:1, recadrée avant l'envoi. Réservée à
+  // l'employé lui-même (et au rôle système, par l'API).
+  photoModal: {
+    // Le nom accessible du bouton appareil photo posé sur l'avatar de la carte.
+    open: "Changer ma photo",
+    title: "Changer ma photo",
+    description: "Photo carrée 1:1 : elle est recadrée avant l'envoi.",
+    // Sous le bandeau de dépôt : la photo actuelle, ou le cadre d'initiales.
+    current: "Photo actuelle",
+    empty: "Pas de photo pour l'instant",
+    submit: "Enregistrer la photo",
+    saving: "Enregistrement…",
   },
   // La fenêtre « Attribuer un grade » : le grade actuel de l'employé, puis le choix du nouveau.
   changeRole: {

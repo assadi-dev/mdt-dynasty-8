@@ -47,6 +47,8 @@ const NO_ACCOUNT = "Cet employé n'a pas de compte de connexion."
 const OWN_ACCOUNT =
   "Cette action ne vise pas votre propre compte : utilisez « Mon profil »."
 const MEMBER_LEVEL = "Vous ne gérez que les membres de rang inférieur au vôtre."
+const PHOTO_OWNER_ONLY =
+  "Seul l'employé concerné ou un Admin peut changer cette photo."
 const ROLE_LEVEL =
   "Vous ne pouvez attribuer qu'un grade de rang inférieur au vôtre, dont vous possédez les droits."
 const LAST_ADMIN =
@@ -516,6 +518,17 @@ export const EmployeesServicesImpl: EmployeesServices = {
     return loadProfile(currentUser)
   },
 
+  // L'adresse signée de la photo de l'employé connecté, pour la carte de « Mon profil » : `null` sans
+  // photo ou sans fiche. Une seule lecture, par l'id de la fiche que la session porte déjà.
+  async getMyPhotoUrl() {
+    const currentUser = await AccountsServicesImpl.requireUser()
+    if (!currentUser.employeeId) return null
+    const row = await EmployeesReadRepositoriesImpl.findById(
+      currentUser.employeeId
+    )
+    return photoUrlFactory(row?.photoKey ?? null)
+  },
+
   async updateMyProfile(dto) {
     const result = employeesValidator.validateUpdateMyProfile(dto)
     if (!result.success) throw new ValidationError(result.error)
@@ -764,14 +777,16 @@ export const EmployeesServicesImpl: EmployeesServices = {
     return result
   },
 
+  // Réservée à l'employé lui-même et au rôle système (Admin) : ni la permission `employee:update-photo`
+  // ni le rang n'ouvrent cette action à un autre rôle, un Patron compris (décidé le 02/11/2026).
   async updatePhoto(id, dto) {
-    const { currentUser, actorRole } = await requireActor(
-      "employee:update-photo"
-    )
+    const currentUser = await AccountsServicesImpl.requireUser()
     const employeeId = unwrap(employeesValidator.validateId(id))
     const { photoId } = unwrap(employeesValidator.validateUpdatePhoto(dto))
     const row = await requireEmployee(employeeId)
-    if (!isSelf(currentUser, row)) assertCanManage(actorRole, row)
+    if (!isSelf(currentUser, row) && currentUser.role?.kind !== "system") {
+      throw new Forbidden(PHOTO_OWNER_ONLY)
+    }
 
     const previousPhotoId = row.employee.photoId
     if (photoId === previousPhotoId) return loadEmployee(employeeId)
