@@ -54,8 +54,14 @@ export default function manifest(): MetadataRoute.Manifest {
         purpose: "any",
       },
       {
-        src: PWA_ICONS.icon192,
+        src: PWA_ICONS.icon180,
         sizes: "180x180",
+        type: "image/png",
+        purpose: "any",
+      },
+      {
+        src: PWA_ICONS.icon192,
+        sizes: "192x192",
         type: "image/png",
         purpose: "any",
       },
