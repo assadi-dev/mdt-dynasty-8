@@ -35,19 +35,38 @@ En place (journal d'activité simulé) · 17/10/2026 · `app/(private)/profil/`,
 - **Données simulées** (`mocks/`, rien en base) : uniquement le journal et les indicateurs
   d'activité, dans `features/audit/mocks/activities.ts`. Le mock garde la forme async du futur
   repository : seul l'appel dans `services.ts` changera.
-- Mot de passe : **le mot de passe actuel n'est plus demandé** (décidé le 02/11/2026, moins
-  de friction : la session suffit). Le formulaire n'a que « Nouveau mot de passe » (avec la
-  jauge) et sa confirmation. Server action `changePasswordAction` →
-  `AccountsServicesImpl.changeMyPassword({ newPassword })` (`requireUser`, 8 caractères
-  minimum) → `AccountsWriteRepositoriesImpl.updatePassword` : même hachage que la connexion
-  (adapter interne de Better Auth), puis `auth.api.revokeOtherSessions` — les autres appareils
-  sont déconnectés, la session courante reste ouverte. L'endpoint `/change-password` de Better
-  Auth n'est plus appelé (il exige le mot de passe actuel). Le service ne lit jamais
-  `verifyCurrentPassword`.
-- **« Le nouveau mot de passe doit différer de l'actuel » est supprimée** : sans mot de passe
-  actuel, la seule façon de la tenir serait de comparer le nouveau au mot de passe en base, ce
-  qui ferait de la route un oracle (une session volée testerait des mots de passe sans limite).
-  Rien d'utile n'est perdu : redéfinir le même mot de passe est sans effet.
+- Mot de passe : changé depuis le navigateur par Better Auth (`authClient.changePassword`,
+  limité à 5/min) avec `revokeOtherSessions: true` — les autres appareils sont déconnectés,
+  la session courante reste ouverte.
+- **Photo de profil** (02/11/2026) : un bouton appareil photo sur le médaillon de la carte (`ProfileAvatar`) ouvre
+  la fenêtre « Changer ma photo », modelée sur « Changer la photo » des décorateurs (cf. `decorateurs.md`) mais en
+  **carré 1:1** (`usePhotoCropper({ aspectRatio: SQUARE_ASPECT_RATIO })`, pastille « Carré 1:1 », JPEG de 1200 × 1200
+  au plus) : dépôt ou collage, recadrage, « Enregistrer la photo », « Retirer la photo ». Le fichier part dans
+  **`S3_STORAGE_PREFIXES.employeesPictures`** (`photos/employees/{ms}.jpg`, `uploadProfilePhotoApi`), puis
+  `PATCH /api/v1/employee/[id]/photo { photoId | null }` (`updateProfilePhotoApi`) le rattache à la fiche. **Qui peut** (`EmployeesServicesImpl.updatePhoto`,
+  02/11/2026) : l'employé change **sa propre** photo **sans aucune permission** (c'est ce bouton) ; tout autre employé
+  exige **`employee:update-photo`** (que `employee:*` accorde aussi, déplié à la lecture du rôle) **et un rang
+  inférieur** (403 sinon) ; le **rôle système** a tout le catalogue et gère tous les rangs. Le même service sert le
+  menu « ⋮ » de la page Employés (cf. `employes.md`). La carte lit
+  l'adresse stable par `EmployeesServicesImpl.getMyPhotoUrl` (une lecture, `null` sans photo) et affiche la photo en
+  rond, les initiales à défaut. À la réussite : toast, `router.refresh()` et rechargement des listes d'Employés et du
+  trombinoscope. Le bouton est sombre à icône or (un seul bouton or plein par page) et disparaît sans fiche.
+  L'ancienne photo est supprimée de S3 et de `medias`.
+- **Photo dans le shell** (02/11/2026) : la carte de la sidebar et l'avatar mobile (`UserMenu`) affichent la photo
+  de l'employé, **ses initiales en repli** (sans photo, pendant le chargement, ou si l'image échoue : `Avatar` de
+  Base UI). Le layout `(private)` la lit sur la **fiche** : `EmployeesServicesImpl.getMyPhotoUrl` teste si le
+  `photoId` est renseigné (et son média présent) et rend l'adresse **stable** du fichier (`toMediaUrl(key)`,
+  `/api/v1/media?key=…`, servie sous session), sinon `null` ; `ShellUser.photoUrl` la porte. Une adresse stable plutôt
+  que signée : une signature expire en une heure, et le shell reste affiché tant que la page est ouverte. La carte de
+  « Mon profil » utilise la même méthode. Un compte suspendu ou archivé (`currentUser` nul) n'a pas de photo lue.
+  Le changement de photo recharge la page (`router.refresh()`), donc le layout relit la fiche.
+  Même règle (photo si disponible, initiales sinon, cadre or) sur les listes Employés et Comptes : composant partagé
+  `PersonAvatar` (`components/shared/Avatars/`), qui sert aussi au `UserMenu`.
+- **`user.image` n'est pas utilisé** (décidé le 02/11/2026, après un essai de synchronisation) : la colonne de la table
+  `user` reste `null`, `updatePhoto` n'écrit que la fiche (`employees.photoId`), jamais `user` ni la session — c'est
+  verrouillé par un test. Là où `user.name` suit la fiche (`syncMyAccountName`), la photo, elle, se lit toujours sur la
+  fiche : une seule source, aucune écriture double sans transaction. Conséquence : un Admin qui change la photo d'un
+  autre la voit apparaître dans le shell de cet autre à son prochain chargement.
 - Email : changement **immédiat avec le mot de passe actuel**, sans lien de confirmation
   (l'app n'envoie pas d'email). Service `AccountsServicesImpl.changeEmail`.
 - Jauge de mot de passe (`PasswordStrength`) **indicative** : teste longueur, majuscule,
@@ -118,8 +137,10 @@ En place (journal d'activité simulé) · 17/10/2026 · `app/(private)/profil/`,
 - **Pas de carte « Sécurité du compte »** (jauge 2/3) : elle montrait « mot de passe à
   renouveler dans 12 j » et « e-mail vérifié », alors que le changement de mot de passe
   forcé est une règle supprimée et que les emails ne sont pas vérifiés (aucun envoi).
-- **Pas de bouton appareil photo** sur l'avatar : l'upload de photo relève de la feature
-  `employees` (S3, recadrage 3:4), pas encore faite. L'avatar affiche les initiales.
+- **Bouton appareil photo sur l'avatar** (la maquette le montrait ; ajouté le 02/11/2026) : sombre à icône or, pas
+  or plein. La photo est **carrée 1:1** et non en portrait 3:4 comme celle des décorateurs : la carte l'affiche en
+  rond. Le trombinoscope et le panneau Employés l'affichent en portrait avec `object-cover` : un carré y est
+  recadré au centre.
 - Carte email : pas de badge « Vérifiée » ni de lien de confirmation (voir plus haut).
 - **« Poste » renommé « Grade »** (champ verrouillé du formulaire), pour parler comme le reste
   de l'app : le grade d'un employé est son rôle.

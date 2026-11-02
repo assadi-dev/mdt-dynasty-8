@@ -20,8 +20,9 @@ export const PHOTO_CROPPER = {
     zoomOut: "Zoom arrière",
     reset: "Réinitialiser le recadrage",
   },
-  // La pastille posée sur le cadre : le format du portrait.
+  // La pastille posée sur le cadre : le format de la photo.
   ratio: "Portrait 3:4",
+  ratioSquare: "Carré 1:1",
   preview: {
     title: "Aperçu",
   },

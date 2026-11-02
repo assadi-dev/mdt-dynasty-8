@@ -26,5 +26,10 @@ export async function getEmployeeAbilities(): Promise<EmployeeAbilities> {
     canDelete:
       RolesServicesImpl.hasPermission(granted, "employee:delete") &&
       RolesServicesImpl.hasPermission(granted, "account:delete"),
+    // `employee:*` est déplié à la lecture du rôle : il porte `employee:update-photo`. Le rôle système a tout le
+    // catalogue, mais on le dit.
+    canChangePhoto:
+      RolesServicesImpl.hasPermission(granted, "employee:update-photo") ||
+      role?.kind === "system",
   }
 }

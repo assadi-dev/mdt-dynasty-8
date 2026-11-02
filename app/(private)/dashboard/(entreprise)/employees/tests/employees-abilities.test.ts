@@ -1,0 +1,85 @@
+// @vitest-environment node
+import { beforeEach, describe, expect, test, vi } from "vitest"
+
+import type { CurrentUser } from "@/features/accounts/dto/schema"
+import { AccountsServicesImpl } from "@/features/accounts/services"
+import {
+  expandPermissions,
+  type Permission,
+} from "@/features/roles/entities/permissions"
+
+vi.mock("@/features/accounts/services", () => ({
+  AccountsServicesImpl: { requireUser: vi.fn() },
+}))
+// Les repositories des rôles touchent `@/db` : on les isole ; `hasPermission` (pur) reste le vrai.
+vi.mock("@/features/roles/repositories/read", () => ({
+  RolesReadRepositoriesImpl: {},
+}))
+vi.mock("@/features/roles/repositories/write", () => ({
+  RolesWriteRepositoriesImpl: {},
+}))
+
+import { getEmployeeAbilities } from "../services/employees.abilities"
+
+const accounts = vi.mocked(AccountsServicesImpl)
+
+const userWith = (
+  permissions: Permission[],
+  kind: "system" | "default" | "custom" = "custom"
+): CurrentUser => ({
+  id: "user-id",
+  name: "Marc Dupont",
+  email: "marc.dupont@dynasty8.us",
+  employeeId: "employee-id",
+  role: { id: "role-id", name: "Rôle", level: 3, kind, permissions },
+})
+
+const photoAbility = async (user: CurrentUser) => {
+  accounts.requireUser.mockResolvedValue(user)
+  return (await getEmployeeAbilities()).canChangePhoto
+}
+
+beforeEach(() => vi.resetAllMocks())
+
+describe("getEmployeeAbilities — « Changer la photo » (`canChangePhoto`)", () => {
+  test("`employee:update-photo` suffit", async () => {
+    expect(await photoAbility(userWith(["employee:update-photo"]))).toBe(true)
+  })
+
+  test("`employee:*` (contrôle total) la porte aussi : déplié à la lecture du rôle, il contient `employee:update-photo`", async () => {
+    // Le rôle stocke `employee:*` ; le service de rôles le déplie avant qu'il n'arrive dans la session.
+    const granted = expandPermissions(["employee:*"])
+    expect(granted).toContain("employee:update-photo")
+    expect(await photoAbility(userWith(granted))).toBe(true)
+  })
+
+  test("le rôle système l'a, même si sa liste de permissions ne la nomme pas", async () => {
+    expect(await photoAbility(userWith([], "system"))).toBe(true)
+  })
+
+  test("les autres droits sur les employés ne la donnent pas : lire, modifier la fiche, supprimer", async () => {
+    for (const permission of [
+      "employee:read",
+      "employee:update",
+      "employee:create",
+      "employee:delete",
+    ] as const) {
+      expect(await photoAbility(userWith([permission]))).toBe(false)
+    }
+  })
+
+  test("sans rôle ou sans permission : non", async () => {
+    expect(await photoAbility(userWith([]))).toBe(false)
+    expect(await photoAbility({ ...userWith([]), role: null })).toBe(false)
+  })
+
+  test("elle ne dépend pas des autres droits de la page, et ne les accorde pas", async () => {
+    accounts.requireUser.mockResolvedValue(userWith(["employee:update-photo"]))
+    expect(await getEmployeeAbilities()).toMatchObject({
+      canChangePhoto: true,
+      canUpdate: false,
+      canDelete: false,
+      canCreate: false,
+    })
+  })
+})

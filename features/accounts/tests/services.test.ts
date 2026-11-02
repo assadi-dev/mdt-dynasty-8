@@ -683,6 +683,7 @@ describe("collections", () => {
     },
     employee: { id: "employee-2", firstName: "Owen", lastName: "Carter" },
     role: { id: "agent", name: "Agent", level: 4, kind: "custom" as const },
+    photoKey: null as string | null,
     suspended: true,
     lastSignInAt: new Date("2026-10-20T18:30:00Z"),
   }
@@ -746,6 +747,7 @@ describe("collections", () => {
           employeeId: "employee-2",
           firstName: "Owen",
           lastName: "Carter",
+          photoUrl: null,
           email: "owen.carter@dynasty8.us",
           role: row.role,
           suspended: true,
@@ -758,5 +760,29 @@ describe("collections", () => {
       pageSize: 15,
       pageCount: 3,
     })
+  })
+
+  // La photo de la fiche (`photoId` renseigné) : l'adresse stable du fichier, servie sous session. Sans photo,
+  // `null` et la liste affiche les initiales. `user.image` n'entre pas en jeu.
+  test("la photo de la fiche : l'adresse stable du fichier (pas une URL signée), null sans photo", async () => {
+    read.findCurrentSession.mockResolvedValue(session())
+    read.findPage.mockResolvedValue({
+      rows: [
+        { ...row, photoKey: "photos/employees/1760875200000.jpg" },
+        {
+          ...row,
+          account: { ...row.account, id: "user-3" },
+          photoKey: null,
+        },
+      ],
+      total: 2,
+    })
+
+    const { items } = await AccountsServicesImpl.collections()
+
+    expect(items[0].photoUrl).toBe(
+      "/api/v1/media?key=photos%2Femployees%2F1760875200000.jpg"
+    )
+    expect(items[1].photoUrl).toBeNull()
   })
 })

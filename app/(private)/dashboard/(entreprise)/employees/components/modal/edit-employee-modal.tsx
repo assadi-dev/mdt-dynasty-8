@@ -27,6 +27,7 @@ export function EditEmployeeModal({
         <AvatarModalHeader
           fullName={toFullName(employee)}
           initials={toInitials(employee)}
+          src={employee.photoUrl}
           title={EMPLOYEE.form.editTitle}
           description={toFullName(employee)}
         />

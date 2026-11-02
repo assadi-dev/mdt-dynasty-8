@@ -23,6 +23,7 @@ import { auth } from "@/lib/auth"
 import { ForbiddenError, ValidationError } from "@/lib/errors"
 import { toEmployeeEmail, toEmployeeLogin } from "@/lib/employee-login"
 import { toFullName } from "@/lib/full-name"
+import { toMediaUrl } from "@/lib/media-url"
 import { generateTemporaryPassword } from "@/lib/temporary-password"
 
 import {
@@ -516,6 +517,20 @@ export const EmployeesServicesImpl: EmployeesServices = {
     return loadProfile(currentUser)
   },
 
+  // L'adresse de la photo de l'employé connecté, pour la carte de « Mon profil » et l'avatar du shell : `null` sans
+  // photo (`photoId` vide, ou son média supprimé) ou sans fiche, l'interface affiche alors les initiales. C'est
+  // l'adresse **stable** du fichier (`toMediaUrl`, servie sous session), pas une adresse signée qui expire en
+  // une heure : le shell garde la sienne tant que la page reste ouverte. `user.image` (la table `user`) n'est ni
+  // lu ni écrit : la fiche fait foi. Une seule lecture, par l'id de la fiche que la session porte déjà.
+  async getMyPhotoUrl() {
+    const currentUser = await AccountsServicesImpl.requireUser()
+    if (!currentUser.employeeId) return null
+    const row = await EmployeesReadRepositoriesImpl.findById(
+      currentUser.employeeId
+    )
+    return row?.photoKey ? toMediaUrl(row.photoKey) : null
+  },
+
   async updateMyProfile(dto) {
     const result = employeesValidator.validateUpdateMyProfile(dto)
     if (!result.success) throw new ValidationError(result.error)
@@ -764,14 +779,19 @@ export const EmployeesServicesImpl: EmployeesServices = {
     return result
   },
 
+  // Trois cas (02/11/2026) : l'employé change **sa propre** photo sans aucune permission (« Mon profil ») ;
+  // tout autre employé demande `employee:update-photo` (que `employee:*` accorde aussi : les contrôles totaux
+  // sont dépliés à la lecture) et ne se gère que de rang inférieur ; le rôle système a tout le catalogue et gère
+  // tous les rangs.
   async updatePhoto(id, dto) {
-    const { currentUser, actorRole } = await requireActor(
-      "employee:update-photo"
-    )
+    const currentUser = await AccountsServicesImpl.requireUser()
     const employeeId = unwrap(employeesValidator.validateId(id))
     const { photoId } = unwrap(employeesValidator.validateUpdatePhoto(dto))
     const row = await requireEmployee(employeeId)
-    if (!isSelf(currentUser, row)) assertCanManage(actorRole, row)
+    if (!isSelf(currentUser, row)) {
+      const { actorRole } = await requireActor("employee:update-photo")
+      assertCanManage(actorRole, row)
+    }
 
     const previousPhotoId = row.employee.photoId
     if (photoId === previousPhotoId) return loadEmployee(employeeId)

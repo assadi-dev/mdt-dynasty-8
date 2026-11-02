@@ -25,5 +25,6 @@ export const toEmployeeTarget = (account: Account): EmployeeAccountTarget => ({
   id: account.employeeId,
   firstName: account.firstName,
   lastName: account.lastName,
+  photoUrl: account.photoUrl,
   account: { role: account.role },
 })

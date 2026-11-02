@@ -29,6 +29,7 @@ const ABILITIES: EmployeeAbilities = {
   canSuspend: true,
   canLift: true,
   canDelete: true,
+  canChangePhoto: false,
 }
 
 const EMPLOYEE_ROW: Employee = {

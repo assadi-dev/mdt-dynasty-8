@@ -16,6 +16,7 @@ import {
   account,
   employeeSuspensions,
   employees,
+  medias,
   roles,
   session,
   user,
@@ -108,6 +109,7 @@ export const AccountsReadRepositoriesImpl: IAccountsReadRepository = {
             level: roles.level,
             kind: roles.kind,
           },
+          photoKey: medias.key,
           suspended: sql<boolean>`${suspended()}`,
           lastSignInAt: sql<Date | null>`(${lastSignInAt})`.mapWith(
             (value: string | Date | null) => (value ? new Date(value) : null)
@@ -116,6 +118,10 @@ export const AccountsReadRepositoriesImpl: IAccountsReadRepository = {
         .from(user)
         .innerJoin(employees, eq(employees.userId, user.id))
         .leftJoin(roles, eq(user.roleId, roles.id))
+        .leftJoin(
+          medias,
+          and(eq(employees.photoId, medias.id), isNull(medias.deletedAt))
+        )
         .where(scope)
         .orderBy(...orderBy)
         .limit(limit)
