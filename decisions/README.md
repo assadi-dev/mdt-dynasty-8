@@ -54,6 +54,7 @@ Trois dossiers voisins, trois rôles différents :
 | [trombinoscope.md](trombinoscope.md) | Page Trombinoscope : cartes portrait, route `GET /api/v1/employees/team` (session seule, aucune donnée RH), tri par rang puis nom, recherche sans IBAN, numéro à copier, grille responsive | en place, branchée sur l'API réelle ; permission à confirmer, menu « … » non fait |
 | [liens-utiles.md](liens-utiles.md) | Page « Liens utiles » : liens personnels et liens publics de la direction (en tête), modale Titre / Description (50 max) / Lien, filtre par type, sélection multiple et suppression groupée de ses liens personnels, switch Public selon la permission, navigateur intégré (iframe, adresse en lecture seule, historique du site, `http://` bloqué) et ses limites, permissions `link:*`, table `bookmarks` | pages, serveur et routes API en place (23/10/2026) ; migration 0015 à appliquer |
 | [layout-back-office.md](layout-back-office.md) | Shell du back-office : sidebar animée, topbar collante, menu hamburger mobile, routes en constantes | en place |
+| [identite-du-site.md](identite-du-site.md) | Favicon et icônes tirés de `public/logo.png` sans le texte, manifest PWA (ouvre le tableau de bord), `robots.txt` + `noindex` (seules les pages publiques indexables), image Open Graph / Twitter (fond OpenArt + logo complet) | en place (02/11/2026, PR #22) ; `BETTER_AUTH_URL` de prod et description de `/connexion` à régler |
 
 ## Format d'une fiche
 
