@@ -81,7 +81,7 @@ describe("findActiveGroup", () => {
     expect(findActiveGroup(NAV_SECTIONS, APP_PAGES.clients.path)).toBe(
       "Agence Immobilière"
     )
-    expect(findActiveGroup(NAV_SECTIONS, APP_PAGES.gallery.path)).toBe(
+    expect(findActiveGroup(NAV_SECTIONS, APP_PAGES.manageCatalog.path)).toBe(
       "Gestion de l'entreprise"
     )
     expect(findActiveGroup(NAV_SECTIONS, APP_PAGES.roles.path)).toBe(
@@ -98,9 +98,9 @@ describe("findActiveGroup", () => {
 
 describe("getBreadcrumb", () => {
   test("une page de groupe est précédée du groupe, sans lien", () => {
-    expect(getBreadcrumb(APP_PAGES.gallery.path)).toEqual([
+    expect(getBreadcrumb(APP_PAGES.manageCatalog.path)).toEqual([
       { label: "Gestion de l'entreprise" },
-      { label: APP_PAGES.gallery.label },
+      { label: APP_PAGES.manageCatalog.label },
     ])
   })
 
@@ -178,7 +178,10 @@ describe("getPageTitle avec un en-tête de page", () => {
 describe("getPageTitle", () => {
   test.each([
     [APP_PAGES.dashboard.path, APP_PAGES.dashboard.label],
-    [APP_PAGES.featuredProperties.path, APP_PAGES.featuredProperties.label],
+    [
+      APP_PAGES.managePropertyExceptions.path,
+      APP_PAGES.managePropertyExceptions.label,
+    ],
     [APP_PAGES.transactions.path, APP_PAGES.transactions.label],
     [APP_PAGES.profile.path, APP_PAGES.profile.label],
     ["/inconnue", APP_PAGES.dashboard.label],
