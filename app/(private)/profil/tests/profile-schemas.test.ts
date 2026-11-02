@@ -8,7 +8,6 @@ import {
 } from "../types/profile"
 
 const password = {
-  currentPassword: "ancien-mot-de-passe",
   newPassword: "nouveau-mot-de-passe",
   confirmPassword: "nouveau-mot-de-passe",
 }
@@ -39,12 +38,22 @@ describe("changePasswordSchema", () => {
     expect(firstIssue(result)).toBe("8 caractères minimum.")
   })
 
-  test("exige le mot de passe actuel et la confirmation", () => {
-    expect(
-      firstIssue(
-        changePasswordSchema.safeParse({ ...password, currentPassword: "" })
-      )
-    ).toBe("Saisissez votre mot de passe actuel.")
+  test("n'exige aucun mot de passe actuel : le nouveau et sa confirmation suffisent", () => {
+    const result = changePasswordSchema.safeParse(password)
+    expect(result.success).toBe(true)
+    expect(result.data).toEqual(password)
+  })
+
+  test("un mot de passe actuel envoyé quand même est ignoré, jamais transmis", () => {
+    const result = changePasswordSchema.safeParse({
+      ...password,
+      currentPassword: "ancien-mot-de-passe",
+    })
+    expect(result.success).toBe(true)
+    expect(result.data).not.toHaveProperty("currentPassword")
+  })
+
+  test("exige la confirmation", () => {
     expect(
       firstIssue(
         changePasswordSchema.safeParse({ ...password, confirmPassword: "" })
@@ -61,16 +70,12 @@ describe("changePasswordSchema", () => {
     expect(result.error?.issues[0].path).toEqual(["confirmPassword"])
   })
 
-  test("refuse un nouveau mot de passe identique à l'actuel", () => {
+  test("ne compare plus le nouveau mot de passe à l'actuel (qu'on ne connaît plus)", () => {
     const result = changePasswordSchema.safeParse({
       ...password,
-      newPassword: password.currentPassword,
-      confirmPassword: password.currentPassword,
+      currentPassword: password.newPassword,
     })
-    expect(firstIssue(result)).toBe(
-      "Le nouveau mot de passe doit différer de l'actuel."
-    )
-    expect(result.error?.issues[0].path).toEqual(["newPassword"])
+    expect(result.success).toBe(true)
   })
 
   test("la saisie n'est jamais nettoyée : les espaces comptent", () => {

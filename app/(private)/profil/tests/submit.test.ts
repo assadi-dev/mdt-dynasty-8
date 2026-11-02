@@ -3,20 +3,24 @@ import { beforeEach, describe, expect, test, vi } from "vitest"
 
 const updateProfileAction = vi.hoisted(() => vi.fn())
 const changeEmailAction = vi.hoisted(() => vi.fn())
+const changePasswordAction = vi.hoisted(() => vi.fn())
 const changePassword = vi.hoisted(() => vi.fn())
 const signOutEverywhereAction = vi.hoisted(() => vi.fn())
 const deleteAccountAction = vi.hoisted(() => vi.fn())
 
 vi.mock("../services/update-profile-action", () => ({ updateProfileAction }))
 vi.mock("../services/change-email-action", () => ({ changeEmailAction }))
+vi.mock("../services/change-password-action", () => ({
+  changePasswordAction,
+}))
 vi.mock("../services/sign-out-everywhere-action", () => ({
   signOutEverywhereAction,
 }))
 vi.mock("../services/delete-account-action", () => ({ deleteAccountAction }))
+// Garde-fou : l'endpoint `/change-password` de Better Auth exige le mot de passe actuel.
 vi.mock("@/lib/auth-client", () => ({ authClient: { changePassword } }))
 
 import {
-  changePasswordErrorMessage,
   submitEmailChange,
   submitAccountDeletion,
   submitPasswordChange,
@@ -96,68 +100,46 @@ describe("submitSignOutEverywhere / submitAccountDeletion", () => {
 
 describe("submitPasswordChange", () => {
   const values = {
-    currentPassword: "ancien",
     newPassword: "nouveau-mot-de-passe",
     confirmPassword: "nouveau-mot-de-passe",
   }
 
-  test("change le mot de passe, coupe les autres appareils, n'envoie pas la confirmation", async () => {
-    changePassword.mockResolvedValue({ data: {}, error: null })
+  test("change le mot de passe sans en demander l'actuel, n'envoie pas la confirmation", async () => {
+    changePasswordAction.mockResolvedValue({ ok: true })
     expect(await submitPasswordChange(values)).toEqual({ ok: true })
-    expect(changePassword).toHaveBeenCalledWith({
-      currentPassword: "ancien",
+    expect(changePasswordAction).toHaveBeenCalledWith({
       newPassword: "nouveau-mot-de-passe",
-      revokeOtherSessions: true,
     })
-  })
-
-  test("mot de passe actuel faux : message précis", async () => {
-    changePassword.mockResolvedValue({
-      data: null,
-      error: {
-        code: "INVALID_PASSWORD",
-        message: "Invalid password",
-        status: 400,
-      },
-    })
-    expect(await submitPasswordChange(values)).toEqual({
-      ok: false,
-      message: "Mot de passe actuel incorrect.",
-    })
-  })
-
-  test("trop de tentatives : message de patience", async () => {
-    changePassword.mockResolvedValue({ data: null, error: { status: 429 } })
-    const result = await submitPasswordChange(values)
-    expect(result).toEqual({
-      ok: false,
-      message: "Trop de tentatives. Patientez une minute avant de réessayer.",
-    })
-  })
-
-  test("erreur inconnue ou réseau coupé : message générique", async () => {
-    changePassword.mockResolvedValue({
-      data: null,
-      error: { code: "AUTRE", status: 500 },
-    })
-    expect(await submitPasswordChange(values)).toEqual({
-      ok: false,
-      message: GENERIC,
-    })
-
-    changePassword.mockRejectedValue(new TypeError("Failed to fetch"))
-    expect(await submitPasswordChange(values)).toEqual({
-      ok: false,
-      message: GENERIC,
-    })
-  })
-})
-
-describe("changePasswordErrorMessage", () => {
-  test("lit le code, à défaut le message", () => {
-    expect(changePasswordErrorMessage({ message: "INVALID_PASSWORD" })).toBe(
-      "Mot de passe actuel incorrect."
+    expect(changePasswordAction.mock.calls[0][0]).not.toHaveProperty(
+      "currentPassword"
     )
-    expect(changePasswordErrorMessage({})).toBe(GENERIC)
+    expect(changePasswordAction.mock.calls[0][0]).not.toHaveProperty(
+      "confirmPassword"
+    )
+  })
+
+  test("ne passe plus par l'endpoint Better Auth, qui exige le mot de passe actuel", async () => {
+    changePasswordAction.mockResolvedValue({ ok: true })
+    await submitPasswordChange(values)
+    expect(changePassword).not.toHaveBeenCalled()
+  })
+
+  test("un refus de l'action revient tel quel", async () => {
+    changePasswordAction.mockResolvedValue({
+      ok: false,
+      message: "Votre session a expiré. Reconnectez-vous.",
+    })
+    expect(await submitPasswordChange(values)).toEqual({
+      ok: false,
+      message: "Votre session a expiré. Reconnectez-vous.",
+    })
+  })
+
+  test("action qui lève (base injoignable, réseau coupé) : message générique", async () => {
+    changePasswordAction.mockRejectedValue(new Error("boom"))
+    expect(await submitPasswordChange(values)).toEqual({
+      ok: false,
+      message: GENERIC,
+    })
   })
 })

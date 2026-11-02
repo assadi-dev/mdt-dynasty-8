@@ -14,7 +14,6 @@ import {
 } from "../types/profile"
 
 const EMPTY_VALUES: ChangePasswordValues = {
-  currentPassword: "",
   newPassword: "",
   confirmPassword: "",
 }
@@ -33,7 +32,6 @@ export function useChangePasswordForm() {
     const result = await submitPasswordChange(values)
     if (!result.ok) {
       setServerError(result.message)
-      form.resetField("currentPassword")
       return
     }
     toast.success({

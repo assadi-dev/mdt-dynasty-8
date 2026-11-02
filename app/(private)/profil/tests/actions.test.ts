@@ -10,6 +10,7 @@ import {
 import { z } from "zod"
 
 const changeEmail = vi.hoisted(() => vi.fn())
+const changeMyPassword = vi.hoisted(() => vi.fn())
 const signOutEverywhere = vi.hoisted(() => vi.fn())
 const deleteMyAccount = vi.hoisted(() => vi.fn())
 const updateMyProfile = vi.hoisted(() => vi.fn())
@@ -17,7 +18,12 @@ const listMyActivities = vi.hoisted(() => vi.fn())
 const getMyActivitySummary = vi.hoisted(() => vi.fn())
 
 vi.mock("@/features/accounts/services", () => ({
-  AccountsServicesImpl: { changeEmail, signOutEverywhere, deleteMyAccount },
+  AccountsServicesImpl: {
+    changeEmail,
+    changeMyPassword,
+    signOutEverywhere,
+    deleteMyAccount,
+  },
 }))
 vi.mock("@/features/employees/services", () => ({
   EmployeesServicesImpl: { updateMyProfile },
@@ -31,6 +37,7 @@ import {
   listActivitiesAction,
 } from "../services/activities-action"
 import { changeEmailAction } from "../services/change-email-action"
+import { changePasswordAction } from "../services/change-password-action"
 import { deleteAccountAction } from "../services/delete-account-action"
 import { signOutEverywhereAction } from "../services/sign-out-everywhere-action"
 import { updateProfileAction } from "../services/update-profile-action"
@@ -106,6 +113,40 @@ describe("signOutEverywhereAction", () => {
   test("une autre erreur remonte", async () => {
     signOutEverywhere.mockRejectedValue(new Error("boom"))
     await expect(signOutEverywhereAction()).rejects.toThrow("boom")
+  })
+})
+
+describe("changePasswordAction", () => {
+  const dto = { newPassword: "nouveau-mot-de-passe" }
+
+  test("réussite : le service reçoit le nouveau mot de passe, sans mot de passe actuel", async () => {
+    changeMyPassword.mockResolvedValue(undefined)
+    expect(await changePasswordAction(dto)).toEqual({ ok: true })
+    expect(changeMyPassword).toHaveBeenCalledWith(dto)
+    expect(changeMyPassword.mock.calls[0][0]).not.toHaveProperty(
+      "currentPassword"
+    )
+  })
+
+  test("un mot de passe trop court revient en message", async () => {
+    changeMyPassword.mockRejectedValue(validationError("8 caractères minimum."))
+    expect(await changePasswordAction({ newPassword: "court" })).toEqual({
+      ok: false,
+      message: "8 caractères minimum.",
+    })
+  })
+
+  test("session expirée : message de reconnexion", async () => {
+    changeMyPassword.mockRejectedValue(new UnauthenticatedError())
+    expect(await changePasswordAction(dto)).toEqual({
+      ok: false,
+      message: SESSION_EXPIRED,
+    })
+  })
+
+  test("une autre erreur remonte", async () => {
+    changeMyPassword.mockRejectedValue(new Error("boom"))
+    await expect(changePasswordAction(dto)).rejects.toThrow("boom")
   })
 })
 

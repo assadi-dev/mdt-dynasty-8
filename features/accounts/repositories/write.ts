@@ -42,6 +42,26 @@ export const AccountsWriteRepositoriesImpl: IAccountsWriteRepository = {
     await db.update(user).set({ email }).where(eq(user.id, userId))
   },
 
+  // Même hachage que la connexion, via l'adapter interne de Better Auth : son endpoint
+  // `/change-password` exige le mot de passe actuel, ce que ce flux supprime. Le mot de passe
+  // change d'abord ; `revokeOtherSessions` (appel serveur, sur la session de la requête) coupe
+  // ensuite les autres appareils sans toucher à celui-ci.
+  async updatePassword(userId, password) {
+    const ctx = await auth.$context
+    const hash = await ctx.password.hash(password)
+    if (await ctx.internalAdapter.findCredentialAccount(userId)) {
+      await ctx.internalAdapter.updatePassword(userId, hash)
+    } else {
+      await ctx.internalAdapter.linkAccount({
+        userId,
+        providerId: "credential",
+        accountId: userId,
+        password: hash,
+      })
+    }
+    await auth.api.revokeOtherSessions({ headers: await headers() })
+  },
+
   async updateName(userId, name) {
     await db.update(user).set({ name }).where(eq(user.id, userId))
   },
