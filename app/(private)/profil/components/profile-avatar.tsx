@@ -8,15 +8,10 @@ import { EMPLOYEE } from "@/constants/employee"
 import { useModalController } from "@/hooks/use-modal-controller"
 import { showUserInitials } from "@/lib/user-session"
 
-import { ChangeProfilePhotoModal } from "./modal/change-profile-photo-modal"
-
-// La fenêtre « Changer ma photo » défile sur un écran court : le recadrage est le contenu le plus haut. Un
-// formulaire ne se ferme pas par un faux clic à côté, la saisie serait perdue.
-const PHOTO_MODAL = {
-  size: "lg",
-  contentClassName: "max-h-[calc(100dvh-2rem)] overflow-y-auto",
-  disablePointerDismissal: true,
-} as const
+import {
+  CHANGE_PROFILE_PHOTO_MODAL,
+  ChangeProfilePhotoModal,
+} from "./modal/change-profile-photo-modal"
 
 // Le médaillon de la carte de « Mon profil » : la photo (cadre carré 1:1 montré en rond), les initiales à
 // défaut, et un bouton appareil photo qui ouvre la fenêtre pour la changer. `employeeId` est la fiche du compte
@@ -59,7 +54,7 @@ export function ProfileAvatar({
                   photoUrl={photoUrl}
                 />
               ),
-              ...PHOTO_MODAL,
+              ...CHANGE_PROFILE_PHOTO_MODAL,
             })
           }
           className="absolute -right-1 -bottom-1 grid size-8 place-items-center rounded-full border-2 border-lux-surface-1 bg-lux-ink text-lux-gold transition-colors outline-none hover:bg-lux-ink-deep focus-visible:ring-2 focus-visible:ring-lux-gold/60"

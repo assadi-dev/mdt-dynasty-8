@@ -48,8 +48,6 @@ const NO_ACCOUNT = "Cet employé n'a pas de compte de connexion."
 const OWN_ACCOUNT =
   "Cette action ne vise pas votre propre compte : utilisez « Mon profil »."
 const MEMBER_LEVEL = "Vous ne gérez que les membres de rang inférieur au vôtre."
-const PHOTO_OWNER_ONLY =
-  "Seul l'employé concerné ou un Admin peut changer cette photo."
 const ROLE_LEVEL =
   "Vous ne pouvez attribuer qu'un grade de rang inférieur au vôtre, dont vous possédez les droits."
 const LAST_ADMIN =
@@ -781,15 +779,18 @@ export const EmployeesServicesImpl: EmployeesServices = {
     return result
   },
 
-  // Réservée à l'employé lui-même et au rôle système (Admin) : ni la permission `employee:update-photo`
-  // ni le rang n'ouvrent cette action à un autre rôle, un Patron compris (décidé le 02/11/2026).
+  // Trois cas (02/11/2026) : l'employé change **sa propre** photo sans aucune permission (« Mon profil ») ;
+  // tout autre employé demande `employee:update-photo` (que `employee:*` accorde aussi : les contrôles totaux
+  // sont dépliés à la lecture) et ne se gère que de rang inférieur ; le rôle système a tout le catalogue et gère
+  // tous les rangs.
   async updatePhoto(id, dto) {
     const currentUser = await AccountsServicesImpl.requireUser()
     const employeeId = unwrap(employeesValidator.validateId(id))
     const { photoId } = unwrap(employeesValidator.validateUpdatePhoto(dto))
     const row = await requireEmployee(employeeId)
-    if (!isSelf(currentUser, row) && currentUser.role?.kind !== "system") {
-      throw new Forbidden(PHOTO_OWNER_ONLY)
+    if (!isSelf(currentUser, row)) {
+      const { actorRole } = await requireActor("employee:update-photo")
+      assertCanManage(actorRole, row)
     }
 
     const previousPhotoId = row.employee.photoId

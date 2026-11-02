@@ -87,6 +87,7 @@ const ALL: EmployeeAbilities = {
   canSuspend: true,
   canLift: true,
   canDelete: true,
+  canChangePhoto: false,
 }
 
 const fetchEmployee = vi.mocked(fetchEmployeeApi)

@@ -104,10 +104,10 @@ export type EmployeesServices = {
   // session de l'appelant est épargnée. Rend le nombre de comptes déconnectés.
   revokeAllSessions(): Promise<RevokeAllSessionsResult>
   // Pose un média déjà envoyé (`photoId`) ou retire la photo (`null`) ; l'ancienne photo est
-  // supprimée du stockage. Réservée à l'employé lui-même et au rôle système : aucune permission
-  // (`employee:update-photo` n'est plus lue ici) ni rang n'y donne accès. Lève
-  // UnauthenticatedError, Forbidden (un autre employé, hors rôle système), NotFound (fiche ou
-  // média), BadRequest (le fichier n'est pas une image).
+  // supprimée du stockage. L'employé change sa propre photo sans permission ; tout autre employé
+  // demande `employee:update-photo` (ou `employee:*`) et un rang inférieur ; le rôle système peut
+  // tout. Lève UnauthenticatedError, ForbiddenError (permission manquante), Forbidden (rang), NotFound
+  // (fiche ou média), BadRequest (le fichier n'est pas une image).
   updatePhoto(id: string, dto: UpdatePhotoDto): Promise<Employee>
   // `account:assign-role`. Change le grade, donc le rôle du compte. Lève Conflict (fiche sans
   // compte, la sienne, ou rétrograder le dernier Admin), NotFound (grade), Forbidden.

@@ -223,9 +223,7 @@ describe("ChangeProfilePhotoForm", () => {
   test("l'API refuse la photo d'un autre employé (403) : le message du refus s'affiche, rien ne se ferme", async () => {
     upload.mockResolvedValue({ id: "media-2" })
     updatePhoto.mockRejectedValue(
-      new Forbidden(
-        "Seul l'employé concerné ou un Admin peut changer cette photo."
-      )
+      new Forbidden("Vous ne gérez que les membres de rang inférieur au vôtre.")
     )
     const { onSuccess } = renderForm(PHOTO_URL)
     await choosePhoto()
@@ -234,7 +232,7 @@ describe("ChangeProfilePhotoForm", () => {
 
     expect(
       await screen.findByText(
-        "Seul l'employé concerné ou un Admin peut changer cette photo."
+        "Vous ne gérez que les membres de rang inférieur au vôtre."
       )
     ).toBeInTheDocument()
     expect(onSuccess).not.toHaveBeenCalled()

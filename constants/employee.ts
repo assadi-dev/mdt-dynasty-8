@@ -124,11 +124,13 @@ export const EMPLOYEE = {
     liftMany: "Certaines suspensions n'ont pas pu être levées.",
   },
   // La fenêtre « Changer ma photo » (« Mon profil ») : photo carrée 1:1, recadrée avant l'envoi. Réservée à
-  // l'employé lui-même (et au rôle système, par l'API).
+  // l'employé lui-même, ou qui a `employee:update-photo` / le rôle système (par l'API).
   photoModal: {
     // Le nom accessible du bouton appareil photo posé sur l'avatar de la carte.
     open: "Changer ma photo",
     title: "Changer ma photo",
+    // Le titre depuis le menu d'une ligne de la page Employés (la sienne ou, pour un Admin, celle d'un autre).
+    titleRow: "Changer la photo",
     description: "Photo carrée 1:1 : elle est recadrée avant l'envoi.",
     // Sous le bandeau de dépôt : la photo actuelle, ou le cadre d'initiales.
     current: "Photo actuelle",
@@ -217,6 +219,7 @@ export const EMPLOYEE = {
   // Le menu « ⋮ » d'une ligne, dans l'ordre d'affichage.
   rowAction: {
     changeRole: "Attribuer un grade",
+    changePhoto: "Changer la photo",
     edit: "Modifier",
     delete: "Supprimer",
     suspend: "Suspendre",

@@ -15,6 +15,9 @@ export type EmployeeAbilities = {
   canLift: boolean
   // Supprimer un employé et son compte : `employee:delete` et `account:delete`.
   canDelete: boolean
+  // « Changer la photo » d'une ligne : `employee:update-photo` (que `employee:*` accorde aussi) ou le rôle système.
+  // Chacun change sa propre photo depuis « Mon profil », sans permission.
+  canChangePhoto: boolean
 }
 
 // Ce que les fenêtres du compte d'un employé (« Suspendre », « Lever la suspension », « Attribuer un

@@ -52,6 +52,7 @@ const ABILITIES: EmployeeAbilities = {
   canSuspend: true,
   canLift: true,
   canDelete: true,
+  canChangePhoto: false,
 }
 
 // Le grade actuel (Manager) n'est pas `assignable`, ni Patron : seuls Agent et Stagiaire le sont.

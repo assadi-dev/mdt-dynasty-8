@@ -1023,9 +1023,15 @@ describe("PATCH /employee/[id]/photo", () => {
     expect(employees.updatePhoto).toHaveBeenCalledWith("e", { photoId: null })
   })
 
-  test("la route ne vérifie rien : le service refuse un autre employé hors rôle système (403), une fiche ou un média inconnus (404), une demande invalide (400), l'absence de session (401)", async () => {
+  test("la route ne vérifie rien : le service refuse sans `employee:update-photo` (403), pour un rang supérieur (403), une fiche ou un média inconnus (404), une demande invalide (400), l'absence de session (401)", async () => {
     for (const [error, status] of [
-      [new Forbidden("Seul l'employé concerné ou un Admin peut."), 403],
+      [new ForbiddenError("employee:update-photo"), 403],
+      [
+        new Forbidden(
+          "Vous ne gérez que les membres de rang inférieur au vôtre."
+        ),
+        403,
+      ],
       [new NotFound("Employé introuvable."), 404],
       [new BadRequest("Le fichier doit être une image."), 400],
       [new UnauthenticatedError(), 401],

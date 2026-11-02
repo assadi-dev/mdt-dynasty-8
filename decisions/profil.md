@@ -43,9 +43,11 @@ En place (journal d'activité simulé) · 17/10/2026 · `app/(private)/profil/`,
   **carré 1:1** (`usePhotoCropper({ aspectRatio: SQUARE_ASPECT_RATIO })`, pastille « Carré 1:1 », JPEG de 1200 × 1200
   au plus) : dépôt ou collage, recadrage, « Enregistrer la photo », « Retirer la photo ». Le fichier part dans
   **`S3_STORAGE_PREFIXES.employeesPictures`** (`photos/employees/{ms}.jpg`, `uploadProfilePhotoApi`), puis
-  `PATCH /api/v1/employee/[id]/photo { photoId | null }` (`updateProfilePhotoApi`) le rattache à la fiche. **La route
-  ne répond qu'à l'employé lui-même ou au rôle système** (`EmployeesServicesImpl.updatePhoto` : `Forbidden` 403
-  pour tout autre, Patron compris ; ni `employee:update-photo` ni le rang n'y changent rien). La carte lit
+  `PATCH /api/v1/employee/[id]/photo { photoId | null }` (`updateProfilePhotoApi`) le rattache à la fiche. **Qui peut** (`EmployeesServicesImpl.updatePhoto`,
+  02/11/2026) : l'employé change **sa propre** photo **sans aucune permission** (c'est ce bouton) ; tout autre employé
+  exige **`employee:update-photo`** (que `employee:*` accorde aussi, déplié à la lecture du rôle) **et un rang
+  inférieur** (403 sinon) ; le **rôle système** a tout le catalogue et gère tous les rangs. Le même service sert le
+  menu « ⋮ » de la page Employés (cf. `employes.md`). La carte lit
   l'adresse stable par `EmployeesServicesImpl.getMyPhotoUrl` (une lecture, `null` sans photo) et affiche la photo en
   rond, les initiales à défaut. À la réussite : toast, `router.refresh()` et rechargement des listes d'Employés et du
   trombinoscope. Le bouton est sombre à icône or (un seul bouton or plein par page) et disparaît sans fiche.

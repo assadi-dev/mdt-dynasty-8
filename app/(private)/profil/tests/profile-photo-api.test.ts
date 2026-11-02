@@ -104,8 +104,7 @@ describe("updateProfilePhotoApi", () => {
     fetchMock.mockResolvedValue(
       jsonResponse(
         {
-          message:
-            "Seul l'employé concerné ou un Admin peut changer cette photo.",
+          message: "Vous ne gérez que les membres de rang inférieur au vôtre.",
           reason: "FORBIDDEN",
         },
         403
@@ -117,7 +116,7 @@ describe("updateProfilePhotoApi", () => {
 
     expect(error).toBeInstanceOf(Forbidden)
     expect((error as Error).message).toBe(
-      "Seul l'employé concerné ou un Admin peut changer cette photo."
+      "Vous ne gérez que les membres de rang inférieur au vôtre."
     )
   })
 })
