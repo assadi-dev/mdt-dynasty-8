@@ -44,6 +44,15 @@ export const changeEmailSchema = z.object({
 
 export type ChangeEmailDto = z.infer<typeof changeEmailSchema>
 
+// Changement de mot de passe du compte connecté : la session suffit, le mot de passe actuel
+// n'est PAS demandé (moins de friction, décidé le 02/11/2026 : cf. `decisions/profil.md`). Seule
+// la longueur minimale s'applique. Le champ de confirmation reste côté formulaire.
+export const changeMyPasswordSchema = z.object({
+  newPassword: z.string().min(MIN_PASSWORD_LENGTH, PASSWORD_TOO_SHORT_MESSAGE),
+})
+
+export type ChangeMyPasswordDto = z.infer<typeof changeMyPasswordSchema>
+
 // Suppression du compte connecté : le mot de passe actuel est redemandé (une session volée
 // ne suffit pas à détruire le compte).
 export const deleteMyAccountSchema = z.object({

@@ -35,9 +35,19 @@ En place (journal d'activité simulé) · 17/10/2026 · `app/(private)/profil/`,
 - **Données simulées** (`mocks/`, rien en base) : uniquement le journal et les indicateurs
   d'activité, dans `features/audit/mocks/activities.ts`. Le mock garde la forme async du futur
   repository : seul l'appel dans `services.ts` changera.
-- Mot de passe : changé depuis le navigateur par Better Auth (`authClient.changePassword`,
-  limité à 5/min) avec `revokeOtherSessions: true` — les autres appareils sont déconnectés,
-  la session courante reste ouverte.
+- Mot de passe : **le mot de passe actuel n'est plus demandé** (décidé le 02/11/2026, moins
+  de friction : la session suffit). Le formulaire n'a que « Nouveau mot de passe » (avec la
+  jauge) et sa confirmation. Server action `changePasswordAction` →
+  `AccountsServicesImpl.changeMyPassword({ newPassword })` (`requireUser`, 8 caractères
+  minimum) → `AccountsWriteRepositoriesImpl.updatePassword` : même hachage que la connexion
+  (adapter interne de Better Auth), puis `auth.api.revokeOtherSessions` — les autres appareils
+  sont déconnectés, la session courante reste ouverte. L'endpoint `/change-password` de Better
+  Auth n'est plus appelé (il exige le mot de passe actuel). Le service ne lit jamais
+  `verifyCurrentPassword`.
+- **« Le nouveau mot de passe doit différer de l'actuel » est supprimée** : sans mot de passe
+  actuel, la seule façon de la tenir serait de comparer le nouveau au mot de passe en base, ce
+  qui ferait de la route un oracle (une session volée testerait des mots de passe sans limite).
+  Rien d'utile n'est perdu : redéfinir le même mot de passe est sans effet.
 - Email : changement **immédiat avec le mot de passe actuel**, sans lien de confirmation
   (l'app n'envoie pas d'email). Service `AccountsServicesImpl.changeEmail`.
 - Jauge de mot de passe (`PasswordStrength`) **indicative** : teste longueur, majuscule,
@@ -63,6 +73,11 @@ En place (journal d'activité simulé) · 17/10/2026 · `app/(private)/profil/`,
   session (`requireUser`). Cohérent avec « chacun voit ses stats ».
 - Mot de passe actuel redemandé pour l'email : une session volée ne suffit pas à
   s'approprier le login du compte.
+- **Contrepartie assumée du changement de mot de passe sans l'actuel** : une session ouverte
+  (poste laissé déverrouillé, cookie volé) suffit à changer le mot de passe, et la coupure des
+  autres appareils enferme alors le vrai titulaire dehors. Le mot de passe actuel reste exigé
+  pour **changer l'email** et **supprimer son compte** ; l'admin dispose de « Mot de passe
+  généré » et de « Déconnecter » (page Comptes) pour reprendre la main.
 
 ## Règles
 
@@ -85,7 +100,8 @@ En place (journal d'activité simulé) · 17/10/2026 · `app/(private)/profil/`,
   `form/`, `activities/`), `hooks/`, `services/` (server actions, `submit.ts`, formats),
   `types/profile.ts` (schémas de formulaires), `tests/`.
 - `features/accounts/` : `getMyAccount`, `changeEmail` (+ `verifyCurrentPassword`,
-  `findPasswordChangedAt`, `existsByEmail`, `updateEmail`) ; `InvalidPasswordError` dans `lib/errors.ts`.
+  `findPasswordChangedAt`, `existsByEmail`, `updateEmail`), `changeMyPassword` (+ `updatePassword`,
+  `changeMyPasswordSchema`) ; `InvalidPasswordError` dans `lib/errors.ts`.
 - `features/employees/` (fiche, repositories) et `features/audit/` (mocks) : DTO, validators,
   services, tests.
 - `components/shared/Inputs/` : `input-password.tsx`, `password-strength.tsx`.
@@ -109,6 +125,9 @@ En place (journal d'activité simulé) · 17/10/2026 · `app/(private)/profil/`,
   de l'app : le grade d'un employé est son rôle.
 - **Matricule remplacé par l'IBAN** (tuile de la colonne de gauche et champ verrouillé), la
   fiche n'ayant pas de matricule. L'IBAN s'affiche collé et en majuscules (espaces ignorés), sans groupes.
+- **Pas de champ « Mot de passe actuel »** dans la carte Mot de passe (onglet Sécurité) : la maquette
+  le montre encore (`maquette/decisions/bo-mon-profil.md`), le code ne l'a plus depuis le 02/11/2026.
+  La maquette est à mettre à jour.
 - Onglet Activités : pas de pastille de compteur sur l'onglet.
 - Date de naissance facultative, signalée dans son libellé plutôt que par un astérisque.
 

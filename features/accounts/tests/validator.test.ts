@@ -182,3 +182,42 @@ describe("validateDeleteMyAccount", () => {
     )
   })
 })
+
+describe("validateChangeMyPassword", () => {
+  test("accepte un nouveau mot de passe seul : aucun mot de passe actuel requis", () => {
+    const result = accountsValidator.validateChangeMyPassword({
+      newPassword: "nouveau-mot-de-passe",
+    })
+    expect(result.success).toBe(true)
+    expect(result.data).toEqual({ newPassword: "nouveau-mot-de-passe" })
+  })
+
+  test("un mot de passe actuel envoyé quand même est écarté", () => {
+    const result = accountsValidator.validateChangeMyPassword({
+      newPassword: "nouveau-mot-de-passe",
+      currentPassword: "ancien",
+    })
+    expect(result.success).toBe(true)
+    expect(result.data).not.toHaveProperty("currentPassword")
+  })
+
+  test("refuse un mot de passe de moins de 8 caractères, en français", () => {
+    const result = accountsValidator.validateChangeMyPassword({
+      newPassword: "1234567",
+    })
+    expect(result.success).toBe(false)
+    expect(result.error?.issues[0].message).toBe("8 caractères minimum.")
+  })
+
+  test("refuse l'absence de nouveau mot de passe", () => {
+    expect(accountsValidator.validateChangeMyPassword({}).success).toBe(false)
+  })
+
+  test("accepte 8 caractères, sans autre règle de composition ni nettoyage", () => {
+    for (const newPassword of ["12345678", "aaaaaaaa", "  espaces  "]) {
+      const result = accountsValidator.validateChangeMyPassword({ newPassword })
+      expect(result.success).toBe(true)
+      expect(result.data?.newPassword).toBe(newPassword)
+    }
+  })
+})
