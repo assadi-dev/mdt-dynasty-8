@@ -266,10 +266,14 @@
   * {
     @apply border-border outline-ring/50;
     }
+  /* Fond de la page entière en `lux-ink`, quel que soit le thème du système : toutes les pages
+     sont sous `.theme-lux` (catalogue, setup, back-office), mais ce thème est posé sur leur layout,
+     pas sur `html` / `body`. Sans cela, le rebond du défilement de macOS (en haut ou en bas de
+     page) laisse voir le fond blanc de `:root`. Même couleur que `theme-color` (`core/pwa.ts`). */
   body {
-    @apply bg-background text-foreground;
+    @apply bg-lux-ink text-foreground;
     }
   html {
-    @apply font-sans;
+    @apply bg-lux-ink font-sans;
     }
 }
