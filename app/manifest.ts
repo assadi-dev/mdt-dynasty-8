@@ -81,5 +81,21 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
     // Fenêtre d'installation enrichie (Chrome) : au moins une capture `wide` (bureau) et une
     // `narrow` (mobile).
+    screenshots: [
+      {
+        src: PWA_SCREENSHOTS.wide.src,
+        sizes: PWA_SCREENSHOTS.wide.sizes,
+        type: "image/webp",
+        form_factor: "wide",
+        label: "Tableau de bord de l'agence sur ordinateur",
+      },
+      {
+        src: PWA_SCREENSHOTS.narrow.src,
+        sizes: PWA_SCREENSHOTS.narrow.sizes,
+        type: "image/webp",
+        form_factor: "narrow",
+        label: "Tableau de bord de l'agence sur mobile",
+      },
+    ],
   }
 }
