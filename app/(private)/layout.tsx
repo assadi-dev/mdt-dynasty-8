@@ -7,7 +7,7 @@ import { redirectNoAuth } from "@/lib/redirection"
 import { ShellUser } from "@/components/shared/DashboardLayout/types/navigation"
 import { DashboardShell } from "@/components/shared/DashboardLayout/components/dashboard-shell"
 import { SIDEBAR_STATE_COOKIE } from "@/components/shared/DashboardLayout/services/navigation"
-import { NO_INDEX_METADATA } from "@/lib/page-metadata"
+import { NO_INDEX_METADATA } from "@/lib/no-index-metadata"
 
 // Pages connectées : jamais indexées (cf. `app/robots.ts`).
 export function generateMetadata(): Metadata {
