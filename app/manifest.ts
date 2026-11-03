@@ -29,7 +29,7 @@ export default function manifest(): MetadataRoute.Manifest {
     orientation: "any",
     background_color: PWA_BACKGROUND_COLOR,
     theme_color: PWA_THEME_COLOR,
-    categories: ["business", "productivity"],
+    categories: ["business", "productivity", "games"],
     icons: [
       {
         src: PWA_ICONS.favicon,
