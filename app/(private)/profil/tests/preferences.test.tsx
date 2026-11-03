@@ -17,6 +17,14 @@ vi.mock("../services/submit", () => ({
 vi.mock("next/navigation", () => ({ useRouter: () => router }))
 vi.mock("@/lib/toaster", () => ({ toast }))
 vi.mock("next-themes", () => ({ useTheme: () => themeState }))
+// La carte « Installer le MDT » (`install-app-card.test.tsx`) lit un provider que ce fichier ne monte pas.
+vi.mock("@/hooks/use-install-app", () => ({
+  useInstallApp: () => ({
+    status: "unavailable",
+    isInstalling: false,
+    install: vi.fn(),
+  }),
+}))
 
 import { PreferencesPanel } from "../components/preferences/preferences-panel"
 

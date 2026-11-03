@@ -4,7 +4,7 @@
 **Date** : 2026-11-02, mis à jour le 2026-11-03
 **Code** : `app/favicon.ico`, `app/icon.png`, `app/apple-icon.png`, `public/icons/`, `public/screenshots/`,
 `app/manifest.ts`, `app/robots.ts`, `app/opengraph-image.tsx`, `app/twitter-image.tsx`,
-`lib/open-graph-image.tsx`, `core/pwa.ts`, `lib/page-metadata.ts` (`NO_INDEX_METADATA`), `app/layout.tsx`,
+`lib/open-graph-image.tsx`, `core/pwa.ts`, `lib/no-index-metadata.ts` (`NO_INDEX_METADATA`), `app/layout.tsx`,
 `app/globals.css` (fond de `html` / `body`)
 
 ## Décision
@@ -33,6 +33,7 @@
 - **`start_url: "/"`** : depuis le 03/11/2026, l'app installée s'ouvre à la racine, qui renvoie vers le tableau de
   bord (`app/page.tsx`) ; sans session, le proxy renvoie vers la connexion. (La première version pointait
   directement `APP_PAGES.dashboard.path`.)
+- **Bouton d'installation** : « Installer le MDT » dans l'onglet Préférences de « Mon profil » (cf. `profil.md`).
 - Couleurs, description et chemins des icônes dans `core/pwa.ts`. La même couleur sert au `viewport`
   (`themeColor`) du root layout, pour la barre du navigateur.
 - **Captures d'écran** (`screenshots`, `PWA_SCREENSHOTS`) : une **large** (`form_factor: wide`, 1280 × 720) et une
@@ -101,7 +102,7 @@
 | `app/globals.css` | fond `lux-ink` de `html` et `body` (`@layer base`) |
 | `app/manifest.ts` | manifest de la PWA |
 | `app/robots.ts` | règles de `robots.txt` |
-| `lib/page-metadata.ts` | `NO_INDEX_METADATA` |
+| `lib/no-index-metadata.ts` | `NO_INDEX_METADATA` (fichier à part : `lib/page-metadata.ts` valide `ENV` à l'import, ce qu'un layout et son test n'ont pas à subir pour une constante) |
 | `app/(private)/layout.tsx`, `app/(setup)/layout.tsx` | `generateMetadata` qui rend `NO_INDEX_METADATA` |
 | `lib/open-graph-image.tsx` | rendu de la carte de partage (`OPEN_GRAPH_IMAGE`, `renderOpenGraphImage`) |
 | `app/opengraph-image.tsx`, `app/twitter-image.tsx` | routes des images de partage |
