@@ -22,7 +22,7 @@ export default function manifest(): MetadataRoute.Manifest {
     description: APP_DESCRIPTION,
     lang: "fr",
     dir: "ltr",
-    start_url: APP_PAGES.dashboard.path,
+    start_url: "/",
     scope: "/",
     display: "minimal-ui",
     display_override: ["minimal-ui", "fullscreen", "standalone"],
