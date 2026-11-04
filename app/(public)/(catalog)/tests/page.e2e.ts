@@ -203,3 +203,90 @@ test("le bouton d'une carte mène à la fiche du bien", async ({ page }) => {
     page.getByRole("heading", { level: 1, name: "Fiche du Bien" })
   ).toBeVisible()
 })
+
+// « Les signatures » : les derniers décorateurs inscrits (cf. maquette/decisions/accueil-catalogue.md §15). Le carrousel
+// est préchargé côté serveur : ses dix cartes sont dans le HTML reçu, avant tout JavaScript.
+const SIGNATURES = [
+  "Léa Fontaine",
+  "Marcus Reyes",
+  "Amira Souad",
+  "Julien Vasseur",
+  "Camille Roche",
+  "Étienne Marchand",
+  "Théo Brandt",
+  "Inès Moreau",
+  "Nina Rossi",
+  "Hugo Delmas",
+]
+
+test("les décorateurs sont dans le HTML du serveur", async ({ request }) => {
+  const html = await (await request.get("/")).text()
+  expect(html).toContain("Les signatures")
+  for (const name of SIGNATURES) expect(html).toContain(name)
+})
+
+test("la section « Les signatures » affiche dix cartes dans l'ordre des derniers inscrits", async ({
+  page,
+}) => {
+  await page.goto("/")
+  const section = page.locator("#decorateurs")
+  await expect(
+    section.getByRole("heading", {
+      level: 2,
+      name: "Ceux qui habillent nos murs",
+    })
+  ).toBeVisible()
+  await expect(section.getByRole("heading", { level: 3 })).toHaveText(
+    SIGNATURES
+  )
+  // Huit portraits, et les initiales des deux décorateurs sans photo.
+  await expect(section.locator("article img")).toHaveCount(8)
+  await expect(section.getByText("NR")).toBeAttached()
+  await expect(section.getByText("HD")).toBeAttached()
+})
+
+test("les flèches font défiler le carrousel : « précédent » est éteinte au départ, « suivant » à la fin", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "Au doigt : le carrousel se fait glisser.")
+
+  await page.goto("/")
+  const section = page.locator("#decorateurs")
+  await section.scrollIntoViewIfNeeded()
+  const previous = section.getByRole("button", {
+    name: "Décorateurs précédents",
+  })
+  const next = section.getByRole("button", { name: "Décorateurs suivants" })
+  const firstCard = section.locator("article").first()
+
+  await expect(previous).toBeDisabled()
+  await expect(next).toBeEnabled()
+  const startX = (await firstCard.boundingBox())!.x
+
+  await next.click()
+  await expect(previous).toBeEnabled()
+  await expect
+    .poll(async () => (await firstCard.boundingBox())!.x)
+    .toBeLessThan(startX - 200)
+
+  // Jusqu'au bout : « suivant » s'éteint sur la dernière carte.
+  for (let i = 0; i < 12 && (await next.isEnabled()); i++) {
+    await next.click()
+    await page.waitForTimeout(500)
+  }
+  await expect(next).toBeDisabled()
+  await expect(previous).toBeEnabled()
+})
+
+test("« Voir les décorateurs » mène à la page des décorateurs", async ({
+  page,
+}) => {
+  await page.goto("/")
+  await page
+    .locator("#decorateurs")
+    .getByRole("link", { name: "Voir les décorateurs" })
+    .click()
+  await expect(page).toHaveURL(/\/decorators$/)
+  await expect(page).toHaveTitle("Dynasty 8 - Nos décorateurs")
+})

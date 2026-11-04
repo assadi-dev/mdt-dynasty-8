@@ -11,18 +11,17 @@ import { APP_PAGES } from "@/core/page-and-routes"
 import { useScrolled } from "../../hooks/use-scrolled"
 import { UtilityLine } from "./utility-line"
 
-// « Biens » mène au catalogue (`/properties`). « Décorateurs » pointe encore vers un repère de
-// l'accueil, tant que la page publique des décorateurs n'existe pas — à remplacer par sa vraie
-// route une fois construite, sans toucher au reste de ce composant.
+// Chaque lien mène à sa page : « Biens » au catalogue (`/properties`), « Décorateurs » à la page des
+// décorateurs (`/decorators`). Les deux sont des pages vides pour l'instant.
 const NAV_LINKS = [
   { label: "Accueil", href: APP_PAGES.catalog.path },
   { label: "Biens", href: APP_PAGES.catalogProperties.path },
-  { label: "Décorateurs", href: "#decorateurs" },
+  { label: "Décorateurs", href: APP_PAGES.catalogDecorators.path },
 ] as const
 
 // Un lien est actif sur sa page et sous elle : « Biens » reste allumé sur la fiche d'un bien
 // (`/properties/[id]`). L'accueil (`/`) ne l'est que sur lui-même, sinon il serait allumé partout ;
-// une ancre de l'accueil (`#decorateurs`) ne l'est jamais.
+// une ancre (`#…`) ne l'est jamais (la navbar n'en a plus aujourd'hui).
 function isActive(href: string, pathname: string) {
   if (!href.startsWith("/")) return false
   if (href === APP_PAGES.catalog.path) return pathname === href
