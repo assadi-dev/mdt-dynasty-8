@@ -62,7 +62,7 @@ export const CATALOG = {
     titleStart: "Ceux qui",
     titleAccent: "habillent",
     titleEnd: "nos murs",
-    // La maquette disait « Quatre univers, quatre écritures » : la section en montre jusqu'à dix, le texte ne compte plus.
+    // La maquette disait « Quatre univers, quatre écritures » : la section en montre jusqu'à huit (et en base, peut-être deux), le texte ne compte plus.
     description:
       "Chacun son écriture. Choisissez le décorateur dont le style prolonge le vôtre — il prépare le bien avant votre entrée dans les lieux.",
     cta: "Voir les décorateurs",

@@ -3,37 +3,31 @@ import type {
   PublicDecorators,
 } from "@/features/decorators/dto/schema"
 
-// Données fictives de la section « Les signatures » (maquette `hSAsy`) : les dix derniers décorateurs inscrits, en
-// attendant la lecture publique `latest` de la feature `decorators` (cf. maquette/decisions/accueil-catalogue.md §15).
-// Elles ont la forme exacte de la future route : le jour où elle existe, seuls ce dossier et
-// `services/decorators.api.ts` changent.
-//
-// **Le mock est la voie par défaut** : la route n'existe pas encore. `NEXT_PUBLIC_USE_SIGNATURES_MOCK=false` appelle la
-// vraie. Il n'est importé que par `services/decorators.api.ts`.
-export const USE_SIGNATURES_MOCK =
-  process.env.NEXT_PUBLIC_USE_SIGNATURES_MOCK !== "false"
+// Données fictives de la section « Les signatures » (maquette `hSAsy`) : les huit derniers décorateurs inscrits, **pour
+// prévisualiser la section** (cf. maquette/decisions/accueil-catalogue.md §15). La section lit la base par défaut
+// (`DecoratorsServicesImpl.latest()`) ; `NEXT_PUBLIC_USE_SIGNATURES_MOCK=true` la remplace par ces données, sans base : la
+// base de dev n'a que deux décorateurs, huit cartes se jugent mieux. Elles ont la forme exacte de `GET /api/v1/decorators/latest`.
+// Il n'est importé que par `services/decorators.api.ts`.
 
-// Un décorateur de la liste : `slug` nomme son identifiant et, s'il a une photo, son portrait
-// (`public/mocks/decorators/<slug>.jpg` : ceux de la maquette et des essais qui l'ont précédée, recompressés).
+// Un décorateur de la liste : `slug` nomme son identifiant et son portrait (`public/mocks/decorators/<slug>.jpg` : ceux de
+// la maquette et des essais qui l'ont précédée, recompressés).
 function decorator(
   slug: string,
   firstName: string,
   lastName: string,
-  decorationType: string,
-  withPhoto = true
+  decorationType: string
 ): PublicDecorator {
   return {
     id: `signature-${slug}`,
     firstName,
     lastName,
     decorationType,
-    photoUrl: withPhoto ? `/mocks/decorators/${slug}.jpg` : null,
+    photoUrl: `/mocks/decorators/${slug}.jpg`,
   }
 }
 
 // Du plus récemment inscrit au plus ancien, comme la route (`createdAt` décroissant). Les quatre premiers sont ceux de la
-// maquette, dans son ordre. **Les deux derniers n'ont pas de photo** : elle est facultative sur la fiche d'un décorateur,
-// la carte montre alors ses initiales.
+// maquette, dans son ordre. Tous ont leur portrait : le cas « sans photo » (les initiales) se voit sur les vrais décorateurs.
 const SIGNATURES: PublicDecorators = [
   decorator("lea-fontaine", "Léa", "Fontaine", "Méditerranéen chaleureux"),
   decorator("marcus-reyes", "Marcus", "Reyes", "Minimalisme contemporain"),
@@ -43,8 +37,6 @@ const SIGNATURES: PublicDecorators = [
   decorator("etienne-marchand", "Étienne", "Marchand", "Art déco revisité"),
   decorator("theo-brandt", "Théo", "Brandt", "Scandinave épuré"),
   decorator("ines-moreau", "Inès", "Moreau", "Maximalisme coloré"),
-  decorator("nina-rossi", "Nina", "Rossi", "Industriel chic", false),
-  decorator("hugo-delmas", "Hugo", "Delmas", "Japandi lumineux", false),
 ]
 
 // Async, comme la route : l'appelant ne voit pas la différence. Une copie, pour qu'un test qui modifie la liste

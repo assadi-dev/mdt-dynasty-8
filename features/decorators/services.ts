@@ -7,10 +7,12 @@ import { MediasServicesImpl } from "@/features/medias/services"
 import { ValidationError } from "@/lib/errors"
 import { toMediaUrl } from "@/lib/media-url"
 
-import type {
-  Decorator,
-  DeleteManyDecoratorsResult,
-  UpdateDecoratorDto,
+import {
+  PUBLIC_DECORATORS_MAX,
+  type Decorator,
+  type DeleteManyDecoratorsResult,
+  type PublicDecorator,
+  type UpdateDecoratorDto,
 } from "./dto/schema"
 import { decoratorsValidator } from "./dto/validator"
 import type { DecoratorRow, DecoratorsSqlUpdate } from "./entities/repository"
@@ -42,6 +44,22 @@ function decoratorFactory({ decorator, photoKey }: DecoratorRow): Decorator {
     photoUrl: photoKey ? toMediaUrl(photoKey) : null,
     createdAt: decorator.createdAt,
     updatedAt: decorator.updatedAt,
+  }
+}
+
+// La projection publique d'un décorateur, pour le catalogue : de quoi dessiner sa carte (nom, style, photo), **rien de ce
+// qui permet de le joindre**. Un style absent en base revient vide (`""`), comme dans `Decorator` : l'UI n'a pas de `null`
+// à gérer ; la photo, elle, est `null` sans photo (ou si son média est supprimé).
+function publicDecoratorFactory({
+  decorator,
+  photoKey,
+}: DecoratorRow): PublicDecorator {
+  return {
+    id: decorator.id,
+    firstName: decorator.firstName,
+    lastName: decorator.lastName,
+    decorationType: decorator.decorationType ?? "",
+    photoUrl: photoKey ? toMediaUrl(photoKey) : null,
   }
 }
 
@@ -103,6 +121,13 @@ async function discardPhoto(mediaId: string) {
 }
 
 export const DecoratorsServicesImpl: DecoratorsServices = {
+  // Publique, comme `collections` : aucune session ni permission (le catalogue est ouvert à tout visiteur). Une seule
+  // lecture, bornée à `PUBLIC_DECORATORS_MAX` : rien à valider, le service ne reçoit aucun paramètre.
+  async latest() {
+    const rows = await read.findLatest(PUBLIC_DECORATORS_MAX)
+    return rows.map(publicDecoratorFactory)
+  },
+
   async collections(query = {}) {
     const params = unwrap(decoratorsValidator.validateList(query))
     const { rows, total } = await read.findPage(params)

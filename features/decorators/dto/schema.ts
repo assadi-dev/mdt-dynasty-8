@@ -48,8 +48,9 @@ export type Decorator = z.infer<typeof DecoratorSchema>
 export const DecoratorCollectionSchema = paginatedSchema(DecoratorSchema)
 
 // La section « Les signatures » de l'accueil du catalogue public (maquette `a6sFds`, bloc `hSAsy`) montre les derniers
-// décorateurs inscrits, dans un carrousel : au plus `PUBLIC_DECORATORS_MAX`.
-export const PUBLIC_DECORATORS_MAX = 10
+// décorateurs inscrits, dans un carrousel : `PUBLIC_DECORATORS_MAX` au plus. C'est aussi le nombre que
+// `DecoratorsServicesImpl.latest()` lit en base.
+export const PUBLIC_DECORATORS_MAX = 8
 
 // Un décorateur **tel que la vitrine du catalogue le lit** : son nom, ce qu'il décore (« Méditerranéen chaleureux », le
 // `decorationType` de la fiche) et sa photo. **Ni téléphone, ni email, ni expérience** : `DecoratorSchema`, que la liste
@@ -66,8 +67,8 @@ export const PublicDecoratorSchema = z.object({
 
 export type PublicDecorator = z.infer<typeof PublicDecoratorSchema>
 
-// La réponse de la future route des derniers décorateurs : **une liste ordonnée, pas une page**, du plus récemment inscrit
-// au plus ancien (`createdAt` décroissant).
+// La réponse de `GET /api/v1/decorators/latest` : **une liste ordonnée, pas une page**, du plus récemment inscrit au plus
+// ancien (`createdAt` décroissant).
 export const PublicDecoratorsSchema = z
   .array(PublicDecoratorSchema)
   .max(PUBLIC_DECORATORS_MAX)

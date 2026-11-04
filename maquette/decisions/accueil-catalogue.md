@@ -370,7 +370,7 @@ Sélection et elle, est en `lux-ink-deep`), padding 104 haut / 110 bas, **pas de
 comme la Sélection et la Galerie** : `DecoratorsSection` (`components/decorators/decorators-section.tsx`) précharge les décorateurs côté serveur puis rend
 `DecoratorsContent` (client) ; interrupteur `CATALOG_SECTIONS.decorators`, id `decorateurs` (l'ancre du lien « Décorateurs » de la navbar).
 
-**Correction de la maquette** : elle dessine quatre portraits (« Quatre univers, quatre écritures »). La section montre un **carrousel des dix derniers décorateurs
+**Correction de la maquette** : elle dessine quatre portraits (« Quatre univers, quatre écritures »). La section montre un **carrousel des huit derniers décorateurs
 inscrits**, du plus récent au plus ancien ; le texte ne compte donc plus (« Chacun son écriture. Choisissez le décorateur dont le style prolonge le vôtre… »).
 
 **Disposition.** À gauche, l'intro de 360 px : eyebrow « Les signatures », titre sur trois lignes (« Ceux qui », « habillent » en or italique, « nos murs »), texte, bouton
@@ -391,16 +391,22 @@ Mesuré : 50 % d'opacité à 197, 296, 397… ms pour l'intro comme pour les car
 au doigt) ; mesuré : -0,3 %, 2,2 %, 5,2 %, 6,2 % pendant le défilement.
 
 **Photo facultative.** Un décorateur peut ne pas avoir de photo, ou sa photo ne pas charger : ses **initiales** (Cormorant léger or) sont posées derrière le cadre, et
-`PropertyPhoto` a une prop `fallback` (`null` pour les portraits) pour que l'image de repli d'**un bien** ne les recouvre jamais. Les deux derniers décorateurs du mock n'ont
-pas de photo, pour que ce cas se voie.
+`PropertyPhoto` a une prop `fallback` (`null` pour les portraits) pour que l'image de repli d'**un bien** ne les recouvre jamais. 
 
-**Données : mock.** `features/decorators/dto/schema.ts` donne la forme de la future route (`PublicDecoratorSchema` : id, prénom, nom, `decorationType`, `photoUrl`) ;
-`mocks/signatures.mock.ts` (dix décorateurs, les quatre premiers sont ceux de la maquette), `USE_SIGNATURES_MOCK` vrai par défaut
-(`NEXT_PUBLIC_USE_SIGNATURES_MOCK=false` appelle la vraie route `GET /api/v1/decorators/latest`, qui n'existe pas encore). Huit portraits dans `public/mocks/decorators/` : les
-quatre de la maquette et quatre d'essais antérieurs de la maquette (les « variantes » `generated-…471396` à `…471862` sont les **mêmes** personnes que celles de la maquette,
-pas des portraits de plus). **Pas de téléphone ni d'email dans la projection** : `GET /api/v1/decorators`, la liste publique existante, renvoie la fiche entière
-(`DecoratorSchema`) ; le passer tel quel à la vitrine mettrait les coordonnées des décorateurs dans le HTML préchargé de l'accueil. **Passage au réel** : lecture publique
-`latest` dans `features/decorators` (les dix derniers par `createdAt` décroissant, projection ci-dessus), route, `DecoratorsSection` qui l'appelle directement, retrait du drapeau.
+**Données : la base, par un service public dédié au catalogue** (04/11/2026). `DecoratorsServicesImpl.latest()` (`features/decorators/`) : **publique** (aucune session ni
+permission), elle lit en une requête (`findLatest(8)`) les **8 derniers décorateurs inscrits** non supprimés (`createdAt` décroissant, `id` pour départager), avec le fichier de leur
+photo, et les réduit à la projection **`PublicDecorator`** : id, prénom, nom, `decorationType` (le style, vide s'il n'y en a pas) et `photoUrl` (`null` sans photo). **Ni téléphone, ni
+email, ni expérience** : `GET /api/v1/decorators`, la liste publique existante, renvoie la fiche entière (`DecoratorSchema`) et mettrait les coordonnées des décorateurs dans le HTML
+préchargé de l'accueil. Route **`GET /api/v1/decorators/latest`**, publique, qui rend cette liste (pas une page). `PUBLIC_DECORATORS_MAX` (8) vit dans `dto/schema.ts` : il borne
+la lecture et le schéma de la réponse que le navigateur valide (un neuvième décorateur la fait refuser, et des coordonnées envoyées par erreur sont retirées par le schéma).
+
+**Deux chemins, un seul préchargement.** Côté serveur, `DecoratorsSection` précharge par `loadLatestDecorators()` (`services/decorators.server.ts`), qui appelle le service directement : une
+URL relative ne se résout pas côté serveur, et ce fichier ne doit jamais être importé par un composant client (le service tirerait la base dans le navigateur). Côté navigateur,
+`fetchLatestDecoratorsApi` appelle la route ; comme les décorateurs sont déjà dans le cache hydraté, il ne la redemande pas (testé). **Mock facultatif** :
+`NEXT_PUBLIC_USE_SIGNATURES_MOCK=true` (`USE_SIGNATURES_MOCK`, `decorators.api.ts`) remplace les deux chemins par `mocks/signatures.mock.ts`, **huit décorateurs avec portrait** (les
+quatre premiers sont ceux de la maquette) : la base de dev n'en a que deux, huit cartes se jugent mieux (les flèches ne défilent qu'avec assez de cartes). Huit portraits dans
+`public/mocks/decorators/` : les quatre de la maquette et quatre d'essais antérieurs de la maquette (les « variantes » `generated-…471396` à `…471862` sont les **mêmes** personnes que
+celles de la maquette, pas des portraits de plus). Le cas « sans photo » (les initiales) se voit sur les vrais décorateurs : un décorateur sans style n'a simplement pas de ligne de style.
 
 **« Voir les décorateurs » → `/decorators`** (`APP_PAGES.catalogDecorators`), **page vide temporaire**, comme `/properties` : le même `PagePlaceholder`. La liste complète viendra de
 `GET /api/v1/decorators`. **Le lien « Décorateurs » de la navbar mène à `/decorators`** (04/11/2026), comme « Biens » à `/properties` : il n'y a plus aucune ancre dans la navbar, chaque lien mène à sa page et s'allume

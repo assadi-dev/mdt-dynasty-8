@@ -1,3 +1,6 @@
+// La section lit la base par défaut ; ces tests jugent la mise en page sur les huit décorateurs fictifs (le chemin réel, par
+// le service et par la route, est dans `decorators-section-database.test.tsx`). Le drapeau est lu à l'import des services :
+// on le pose avant.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import {
   fireEvent,
@@ -15,12 +18,22 @@ import {
   type PublicDecorator,
   type PublicDecorators,
 } from "@/features/decorators/dto/schema"
+import { DecoratorsServicesImpl } from "@/features/decorators/services"
 import { getQueryClient } from "@/lib/query-client"
 
 import { DecoratorsContent } from "../components/decorators/decorators-content"
 import { DecoratorsSection } from "../components/decorators/decorators-section"
 import { SignaturesMock } from "../mocks/signatures.mock"
 import { fetchLatestDecoratorsApi } from "../services/decorators.api"
+
+vi.hoisted(() => {
+  process.env.NEXT_PUBLIC_USE_SIGNATURES_MOCK = "true"
+})
+
+// Le service tire l'accès à la base (et la validation de l'environnement) : il n'est ici jamais appelé, la section lit le mock.
+vi.mock("@/features/decorators/services", () => ({
+  DecoratorsServicesImpl: { latest: vi.fn() },
+}))
 
 // jsdom n'a pas `matchMedia` : une version qui répond « oui » aux seules requêtes données.
 function stubMediaQueries(matching: string[]) {
@@ -90,16 +103,14 @@ const NAMES = [
   "Étienne Marchand",
   "Théo Brandt",
   "Inès Moreau",
-  "Nina Rossi",
-  "Hugo Delmas",
 ]
 
-test("le mock respecte le contrat : dix décorateurs, la forme du schéma, sans coordonnées, deux sans photo", async () => {
+test("le mock respecte le contrat : huit décorateurs, la forme du schéma, sans coordonnées, tous avec portrait", async () => {
   const decorators = PublicDecoratorsSchema.parse(
     await fetchLatestDecoratorsApi()
   )
 
-  expect(decorators).toHaveLength(10)
+  expect(decorators).toHaveLength(8)
   expect(
     decorators.map((item) => `${item.firstName} ${item.lastName}`)
   ).toEqual(NAMES)
@@ -113,8 +124,8 @@ test("le mock respecte le contrat : dix décorateurs, la forme du schéma, sans 
       "photoUrl",
     ])
   }
-  expect(decorators.filter((item) => item.photoUrl === null)).toHaveLength(2)
-  expect(new Set(decorators.map((item) => item.id)).size).toBe(10)
+  expect(decorators.every((item) => item.photoUrl !== null)).toBe(true)
+  expect(new Set(decorators.map((item) => item.id)).size).toBe(8)
 })
 
 test("la section affiche l'eyebrow, le titre sur trois lignes lu d'un trait, le texte et le bouton vers la page des décorateurs", async () => {
@@ -133,7 +144,7 @@ test("la section affiche l'eyebrow, le titre sur trois lignes lu d'un trait, le 
   ).toHaveAttribute("href", "/decorators")
 })
 
-test("le carrousel est une région nommée de dix diapositives : un portrait, « Prénom Nom » et le style, dans l'ordre des derniers inscrits", async () => {
+test("le carrousel est une région nommée de huit diapositives : un portrait, « Prénom Nom » et le style, dans l'ordre des derniers inscrits", async () => {
   renderSection()
   // La région existe dès le squelette : on attend les cartes avant de les compter.
   await screen.findByText("Léa Fontaine")
@@ -142,7 +153,7 @@ test("le carrousel est une région nommée de dix diapositives : un portrait, «
     name: "Les derniers décorateurs inscrits",
   })
   expect(region).toHaveAttribute("aria-roledescription", "carousel")
-  expect(region.querySelectorAll("[data-slot=carousel-item]")).toHaveLength(10)
+  expect(region.querySelectorAll("[data-slot=carousel-item]")).toHaveLength(8)
 
   expect(
     within(region)
@@ -152,10 +163,19 @@ test("le carrousel est une région nommée de dix diapositives : un portrait, «
   expect(
     within(region).getByText("Méditerranéen chaleureux")
   ).toBeInTheDocument()
-  expect(within(region).getByText("Japandi lumineux")).toBeInTheDocument()
+  expect(within(region).getByText("Maximalisme coloré")).toBeInTheDocument()
 })
 
 test("un décorateur sans photo montre ses initiales, un décorateur avec photo son portrait", async () => {
+  mockCollections([
+    decorator({ id: "a", firstName: "Nina", lastName: "Rossi" }),
+    decorator({
+      id: "b",
+      firstName: "Léa",
+      lastName: "Fontaine",
+      photoUrl: "/mocks/decorators/lea-fontaine.jpg",
+    }),
+  ])
   renderSection()
   await screen.findByText("Nina Rossi")
 
@@ -163,15 +183,14 @@ test("un décorateur sans photo montre ses initiales, un décorateur avec photo 
 
   expect(within(card("Nina Rossi")).getByText("NR")).toBeInTheDocument()
   expect(card("Nina Rossi").querySelector("img")).toBeNull()
-  expect(card("Hugo Delmas").querySelector("img")).toBeNull()
 
   const portrait = card("Léa Fontaine").querySelector("img")!
   expect(portrait).toHaveAttribute(
     "src",
     expect.stringContaining("lea-fontaine.jpg")
   )
-  // Huit portraits pour dix décorateurs.
-  expect(document.querySelectorAll("#decorateurs img")).toHaveLength(8)
+  // Un seul portrait pour deux décorateurs.
+  expect(document.querySelectorAll("#decorateurs img")).toHaveLength(1)
 })
 
 test("un portrait qui ne charge pas laisse ses initiales, jamais l'image de repli d'un bien", async () => {
@@ -235,7 +254,7 @@ test("sur écran tactile, le parallax des portraits est deux fois plus discret",
   }
 })
 
-test("avant leur arrivée à l'écran, les dix cartes attendent masquées, 56 px plus bas : elles montent depuis le bas", async () => {
+test("avant leur arrivée à l'écran, les huit cartes attendent masquées, 56 px plus bas : elles montent depuis le bas", async () => {
   renderSection()
   await screen.findByText("Léa Fontaine")
 
@@ -243,7 +262,7 @@ test("avant leur arrivée à l'écran, les dix cartes attendent masquées, 56 px
   const cards = [
     ...document.querySelectorAll<HTMLElement>("#decorateurs article"),
   ].map((article) => article.parentElement!)
-  expect(cards).toHaveLength(10)
+  expect(cards).toHaveLength(8)
   for (const card of cards) {
     expect(card.style.opacity).toBe("0")
     expect(card.style.transform).toBe("translateY(56px)")
@@ -328,6 +347,8 @@ test("activée, la section précharge les derniers décorateurs côté serveur e
 
   expect(isValidElement(element)).toBe(true)
   expect(collections).toHaveBeenCalledTimes(1)
+  // En mode mock, rien n'est lu en base.
+  expect(DecoratorsServicesImpl.latest).not.toHaveBeenCalled()
 })
 
 test("désactivée, la section ne rend rien et ne lit aucun décorateur", async () => {
