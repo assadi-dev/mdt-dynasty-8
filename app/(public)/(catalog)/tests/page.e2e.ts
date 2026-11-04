@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, test, type APIRequestContext } from "@playwright/test"
 
 import { requireAdminAccount } from "@/tests/helpers/admin-state"
 
@@ -202,4 +202,126 @@ test("le bouton d'une carte mène à la fiche du bien", async ({ page }) => {
   await expect(
     page.getByRole("heading", { level: 1, name: "Fiche du Bien" })
   ).toBeVisible()
+})
+
+// « Les signatures » : les 8 derniers décorateurs inscrits, **lus en base** par le service public (cf.
+// maquette/decisions/accueil-catalogue.md §15). La base de dev n'est pas la nôtre à fixer : on compare la section à ce que
+// renvoie la route publique, jamais à des noms écrits ici.
+type LatestDecorator = {
+  id: string
+  firstName: string
+  lastName: string
+  decorationType: string
+  photoUrl: string | null
+}
+
+async function latestDecorators(request: APIRequestContext) {
+  const response = await request.get("/api/v1/decorators/latest")
+  expect(response.status()).toBe(200)
+  return (await response.json()) as LatestDecorator[]
+}
+
+const fullName = (decorator: LatestDecorator) =>
+  `${decorator.firstName} ${decorator.lastName}`
+
+test("la route publique des derniers décorateurs rend huit décorateurs au plus, sans coordonnées", async ({
+  request,
+}) => {
+  const latest = await latestDecorators(request)
+
+  expect(latest.length).toBeLessThanOrEqual(8)
+  for (const decorator of latest) {
+    expect(Object.keys(decorator).sort()).toEqual([
+      "decorationType",
+      "firstName",
+      "id",
+      "lastName",
+      "photoUrl",
+    ])
+  }
+})
+
+test("les décorateurs sont dans le HTML du serveur", async ({ request }) => {
+  const latest = await latestDecorators(request)
+  const html = await (await request.get("/")).text()
+
+  expect(html).toContain("Les signatures")
+  if (latest.length === 0) {
+    expect(html).toContain("Nos décorateurs arrivent")
+  }
+  for (const decorator of latest) expect(html).toContain(fullName(decorator))
+})
+
+test("la section « Les signatures » affiche les derniers décorateurs de la base, un portrait ou des initiales", async ({
+  page,
+  request,
+}) => {
+  const latest = await latestDecorators(request)
+  test.skip(latest.length === 0, "Aucun décorateur en base.")
+
+  await page.goto("/")
+  const section = page.locator("#decorateurs")
+  await expect(
+    section.getByRole("heading", {
+      level: 2,
+      name: "Ceux qui habillent nos murs",
+    })
+  ).toBeVisible()
+  await expect(section.getByRole("heading", { level: 3 })).toHaveText(
+    latest.map(fullName)
+  )
+  // Un portrait par décorateur qui a une photo.
+  await expect(section.locator("article img")).toHaveCount(
+    latest.filter((decorator) => decorator.photoUrl).length
+  )
+})
+
+test("les flèches font défiler le carrousel : « précédent » est éteinte au départ, « suivant » à la fin", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "Au doigt : le carrousel se fait glisser.")
+
+  await page.goto("/")
+  const section = page.locator("#decorateurs")
+  await section.scrollIntoViewIfNeeded()
+  const previous = section.getByRole("button", {
+    name: "Décorateurs précédents",
+  })
+  const next = section.getByRole("button", { name: "Décorateurs suivants" })
+  const firstCard = section.locator("article").first()
+
+  await expect(previous).toBeDisabled()
+  // Il faut de quoi défiler : avec la base de dev (deux décorateurs), la piste tient tout entière dans l'écran.
+  test.skip(
+    await next.isDisabled(),
+    "Pas assez de décorateurs en base pour que la piste défile."
+  )
+  const startX = (await firstCard.boundingBox())!.x
+
+  await next.click()
+  await expect(previous).toBeEnabled()
+  await expect
+    .poll(async () => (await firstCard.boundingBox())!.x)
+    .toBeLessThan(startX - 200)
+
+  // Jusqu'au bout : « suivant » s'éteint sur la dernière carte.
+  for (let i = 0; i < 12 && (await next.isEnabled()); i++) {
+    await next.click()
+    await page.waitForTimeout(500)
+  }
+  await expect(next).toBeDisabled()
+  await expect(previous).toBeEnabled()
+})
+
+test("« Voir les décorateurs » mène à la page des décorateurs", async ({
+  page,
+}) => {
+  await page.goto("/")
+  await page
+    .locator("#decorateurs")
+    .getByRole("link", { name: "Voir les décorateurs" })
+    .click()
+  await expect(page).toHaveURL(/\/decorators$/)
+  await expect(page).toHaveTitle("Dynasty 8 - Nos décorateurs")
 })

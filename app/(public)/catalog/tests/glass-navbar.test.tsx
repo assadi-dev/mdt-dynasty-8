@@ -13,13 +13,12 @@ beforeEach(() => {
 
 const link = (name: string) => screen.getByRole("link", { name })
 
-test("« Biens » mène au catalogue des biens, « Accueil » à l'accueil", () => {
+test("chaque lien mène à sa page : « Biens » au catalogue, « Décorateurs » à leur page, « Accueil » à l'accueil", () => {
   render(<GlassNavbar />)
 
   expect(link("Biens")).toHaveAttribute("href", "/properties")
   expect(link("Accueil")).toHaveAttribute("href", "/")
-  // Pas encore de page des décorateurs : le lien garde son repère de l'accueil.
-  expect(link("Décorateurs")).toHaveAttribute("href", "#decorateurs")
+  expect(link("Décorateurs")).toHaveAttribute("href", "/decorators")
 })
 
 test("sur l'accueil, seul « Accueil » est allumé", () => {
@@ -44,6 +43,15 @@ test("sur la fiche d'un bien, « Biens » reste allumé", () => {
 
   expect(link("Biens")).toHaveAttribute("aria-current", "page")
   expect(link("Accueil")).not.toHaveAttribute("aria-current")
+})
+
+test("sur /decorators, « Décorateurs » est allumé, et lui seul", () => {
+  pathname = "/decorators"
+  render(<GlassNavbar />)
+
+  expect(link("Décorateurs")).toHaveAttribute("aria-current", "page")
+  expect(link("Accueil")).not.toHaveAttribute("aria-current")
+  expect(link("Biens")).not.toHaveAttribute("aria-current")
 })
 
 test("une page dont le chemin commence seulement par celui de « Biens » ne l'allume pas", () => {

@@ -1,9 +1,13 @@
 // Les sections de l'accueil qu'on peut activer ou désactiver. Une section désactivée ne rend rien et ne lit aucune
 // donnée (cf. `SelectionSection`). Aujourd'hui un réglage du code ; il se lit par `isCatalogSectionEnabled`, qui
 // passera à une lecture du back-office sans toucher aux sections. Le Hero, la navbar et le pied de page ne s'éteignent pas.
-export const CATALOG_SECTIONS: Record<"selection" | "gallery", boolean> = {
+export const CATALOG_SECTIONS: Record<
+  "selection" | "gallery" | "decorators",
+  boolean
+> = {
   selection: true,
   gallery: true,
+  decorators: true,
 }
 
 export type CatalogSection = keyof typeof CATALOG_SECTIONS
@@ -41,6 +45,37 @@ export const CATALOG = {
     accent: "Biens",
     description:
       "Cette page est en préparation. Retrouvez bientôt ici l'ensemble des adresses de l'agence.",
+  },
+  // La page `/decorators`, vide pour l'instant : là où mène « Voir les décorateurs » de la section « Les signatures ».
+  decoratorsPage: {
+    eyebrow: "Les signatures",
+    title: "Nos",
+    accent: "Décorateurs",
+    description:
+      "Cette page est en préparation. Retrouvez bientôt ici tous les décorateurs de l'agence.",
+  },
+  // « Les signatures » : les derniers décorateurs inscrits (maquette `hSAsy`).
+  decorators: {
+    id: "decorateurs",
+    eyebrow: "Les signatures",
+    // Le titre tient sur trois lignes : « Ceux qui », « habillent » (or, italique), « nos murs ».
+    titleStart: "Ceux qui",
+    titleAccent: "habillent",
+    titleEnd: "nos murs",
+    // La maquette disait « Quatre univers, quatre écritures » : la section en montre jusqu'à huit (et en base, peut-être deux), le texte ne compte plus.
+    description:
+      "Chacun son écriture. Choisissez le décorateur dont le style prolonge le vôtre — il prépare le bien avant votre entrée dans les lieux.",
+    cta: "Voir les décorateurs",
+    // Le carrousel et ses deux flèches, nommés pour les technologies d'assistance.
+    carousel: "Les derniers décorateurs inscrits",
+    previous: "Décorateurs précédents",
+    next: "Décorateurs suivants",
+    // L'état vide : aucun décorateur inscrit.
+    empty: {
+      title: "Nos décorateurs arrivent",
+      description:
+        "Les signatures de l'agence se dévoileront très bientôt. Revenez nous voir.",
+    },
   },
   // La fiche d'un bien (`/properties/[id]`), vide pour l'instant (cf. maquette/decisions/fiche-bien-catalogue.md).
   property: {

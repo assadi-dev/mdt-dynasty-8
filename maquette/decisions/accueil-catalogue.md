@@ -288,7 +288,7 @@ remonter `"use client"` plus haut que nécessaire).
   le HTML n'a plus ni la section ni les biens, le Hero et le pied de page restent). Le jour où le back-office pilote l'activation, seul le corps de
   `isCatalogSectionEnabled` change. Le Hero, la navbar et le pied de page ne s'éteignent pas.
 - **Navbar et sections désactivées** : le lien « Biens » ne vise plus `#selection` depuis le 04/11/2026 (il mène à `/properties`, §14) : désactiver la Sélection ou la
-  Galerie ne laisse plus de lien sans cible. Seul « Décorateurs » vise encore un repère de l'accueil (`#decorateurs`), tant que sa page publique n'existe pas.
+  Galerie ne laisse plus de lien sans cible. « Décorateurs » ne vise plus non plus le repère `#decorateurs` : il mène à `/decorators` (§15).
 - **Départ de la cascade** : quand le texte « Notre sélection » atteint **60 %** de la hauteur de l'écran (`TRIGGER_AT`, `triggerAt` de `RevealOnView`,
   85 % par défaut). À 85 %, la cascade se jouait avant que les cartes, ~300 px plus bas, entrent à l'écran. Mesuré en défilant : bureau 1440×900 et mobile
   390×844, elle part quand le texte est à ~53 % et la première carte est déjà visible (175 px / 136 px).
@@ -362,3 +362,52 @@ route), faire appeler `GalleryServicesImpl.collections()` à `GallerySection`, r
 **Navbar** : le lien « Biens » mène à `/properties` (04/11/2026) ; il est allumé sur cette page et **sous elle** (`/properties/[id]`), l'accueil ne l'étant que sur
 `/` (`isActive`, `glass-navbar.tsx`). **À traiter, non fait ici** : les liens « Tout voir » ne portent pas la catégorie. Le lien de la cloche (bien pris) mène à la
 fiche faute de parcours dessiné.
+
+## 15. Section Décorateurs — « Les signatures » (04/11/2026)
+
+Frames `hSAsy` (section), `C9Nvb`, `e29ZWu`, note `IJTeJ`, relevées dans l'export de la maquette. Branche `feat/accueil-decorateurs`. Fond `lux-ink` (la Galerie, entre la
+Sélection et elle, est en `lux-ink-deep`), padding 104 haut / 110 bas, **pas de marge à droite** : la piste déborde de l'écran. **Un composant unique,
+comme la Sélection et la Galerie** : `DecoratorsSection` (`components/decorators/decorators-section.tsx`) précharge les décorateurs côté serveur puis rend
+`DecoratorsContent` (client) ; interrupteur `CATALOG_SECTIONS.decorators`, id `decorateurs` (l'ancre du lien « Décorateurs » de la navbar).
+
+**Correction de la maquette** : elle dessine quatre portraits (« Quatre univers, quatre écritures »). La section montre un **carrousel des huit derniers décorateurs
+inscrits**, du plus récent au plus ancien ; le texte ne compte donc plus (« Chacun son écriture. Choisissez le décorateur dont le style prolonge le vôtre… »).
+
+**Disposition.** À gauche, l'intro de 360 px : eyebrow « Les signatures », titre sur trois lignes (« Ceux qui », « habillent » en or italique, « nos murs »), texte, bouton
+« Voir les décorateurs » et deux flèches de 46 px. À droite, la piste : cartes de 250 px, écart 24, portrait 250 × 340 (rayon 6, liseré or), puis « Prénom Nom »
+(Cormorant 22) et le style en italique or (Cormorant 14) **sous** la photo. La marge de gauche est celle du contenu de la page (64 px, centrée au-delà de 1440), la piste
+va jusqu'au bord de l'écran, avec la marge de droite du contenu au bout du défilement. Sous `lg`, l'intro passe au-dessus et la piste dessous, toujours à fleur d'écran à droite.
+
+**Carrousel shadcn (Embla)**, pas de Swiper : le `Carousel` enveloppe **toute la rangée**, intro comprise, pour que les flèches de l'intro (hors de la piste) le pilotent par
+`useCarousel` ; seule `CarouselContent` est la fenêtre qui défile. `dragFree` (glisser libre à la souris et au doigt), les flèches avancent d'une carte (≈ 274 px),
+« précédent » s'éteint au départ et « suivant » à la fin (vérifié, y compris après un glisser). Région nommée « Les derniers décorateurs inscrits ».
+`ArrowButton` gagne la taille `md` (46 px) et l'état désactivé (rond éteint, sans bordure or).
+
+**Animations (Motion)** : chaque élément **monte depuis le bas en fondu** et entre l'un après l'autre. L'intro (7 éléments : eyebrow, trois lignes du titre, texte, bouton,
+flèches) part de +48 px, les cartes de +56 px, à 0,1 s d'écart, deux cascades (`RevealOnView`) qui partent quand leur colonne atteint les trois quarts de l'écran.
+Mesuré : 50 % d'opacité à 197, 296, 397… ms pour l'intro comme pour les cartes. Sous `prefers-reduced-motion`, `MotionConfig` ne garde que le fondu ; sans JavaScript,
+`VISIBLE_WITHOUT_JS` les laisse lisibles. Chaque carte est un `RevealItem` **dans** sa diapositive : Embla mesure la diapositive, pas l'élément animé.
+**Parallax des portraits** : la `ParallaxPhoto` de la Sélection et de la Galerie, inchangée (de -7,5 % à +7,5 %, jamais agrandie, coupée en mouvement réduit, réduite de moitié
+au doigt) ; mesuré : -0,3 %, 2,2 %, 5,2 %, 6,2 % pendant le défilement.
+
+**Photo facultative.** Un décorateur peut ne pas avoir de photo, ou sa photo ne pas charger : ses **initiales** (Cormorant léger or) sont posées derrière le cadre, et
+`PropertyPhoto` a une prop `fallback` (`null` pour les portraits) pour que l'image de repli d'**un bien** ne les recouvre jamais. 
+
+**Données : la base, par un service public dédié au catalogue** (04/11/2026). `DecoratorsServicesImpl.latest()` (`features/decorators/`) : **publique** (aucune session ni
+permission), elle lit en une requête (`findLatest(8)`) les **8 derniers décorateurs inscrits** non supprimés (`createdAt` décroissant, `id` pour départager), avec le fichier de leur
+photo, et les réduit à la projection **`PublicDecorator`** : id, prénom, nom, `decorationType` (le style, vide s'il n'y en a pas) et `photoUrl` (`null` sans photo). **Ni téléphone, ni
+email, ni expérience** : `GET /api/v1/decorators`, la liste publique existante, renvoie la fiche entière (`DecoratorSchema`) et mettrait les coordonnées des décorateurs dans le HTML
+préchargé de l'accueil. Route **`GET /api/v1/decorators/latest`**, publique, qui rend cette liste (pas une page). `PUBLIC_DECORATORS_MAX` (8) vit dans `dto/schema.ts` : il borne
+la lecture et le schéma de la réponse que le navigateur valide (un neuvième décorateur la fait refuser, et des coordonnées envoyées par erreur sont retirées par le schéma).
+
+**Deux chemins, un seul préchargement.** Côté serveur, `DecoratorsSection` précharge par `loadLatestDecorators()` (`services/decorators.server.ts`), qui appelle le service directement : une
+URL relative ne se résout pas côté serveur, et ce fichier ne doit jamais être importé par un composant client (le service tirerait la base dans le navigateur). Côté navigateur,
+`fetchLatestDecoratorsApi` appelle la route ; comme les décorateurs sont déjà dans le cache hydraté, il ne la redemande pas (testé). **Mock facultatif** :
+`NEXT_PUBLIC_USE_SIGNATURES_MOCK=true` (`USE_SIGNATURES_MOCK`, `decorators.api.ts`) remplace les deux chemins par `mocks/signatures.mock.ts`, **huit décorateurs avec portrait** (les
+quatre premiers sont ceux de la maquette) : la base de dev n'en a que deux, huit cartes se jugent mieux (les flèches ne défilent qu'avec assez de cartes). Huit portraits dans
+`public/mocks/decorators/` : les quatre de la maquette et quatre d'essais antérieurs de la maquette (les « variantes » `generated-…471396` à `…471862` sont les **mêmes** personnes que
+celles de la maquette, pas des portraits de plus). Le cas « sans photo » (les initiales) se voit sur les vrais décorateurs : un décorateur sans style n'a simplement pas de ligne de style.
+
+**« Voir les décorateurs » → `/decorators`** (`APP_PAGES.catalogDecorators`), **page vide temporaire**, comme `/properties` : le même `PagePlaceholder`. La liste complète viendra de
+`GET /api/v1/decorators`. **Le lien « Décorateurs » de la navbar mène à `/decorators`** (04/11/2026), comme « Biens » à `/properties` : il n'y a plus aucune ancre dans la navbar, chaque lien mène à sa page et s'allume
+sur elle (`isActive`). Le `#decorateurs` de la section reste l'ancre de la section sur l'accueil (`scroll-mt`).

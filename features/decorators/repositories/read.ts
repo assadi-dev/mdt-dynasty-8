@@ -1,4 +1,4 @@
-import { and, count, eq, isNull } from "drizzle-orm"
+import { and, count, desc, eq, isNull } from "drizzle-orm"
 
 import { db } from "@/db"
 import {
@@ -81,6 +81,15 @@ export const DecoratorsReadRepositoriesImpl: IDecoratorsReadRepository = {
       db.select({ total: count() }).from(decorators).where(scope),
     ])
     return { rows: rows.map(rowFactory), total }
+  },
+
+  async findLatest(limit) {
+    const rows = await selectDecorators()
+      .where(notDeleted)
+      // `id` départage les inscrits à la même seconde : sans lui, l'ordre pourrait changer d'une lecture à l'autre.
+      .orderBy(desc(decorators.createdAt), desc(decorators.id))
+      .limit(limit)
+    return rows.map(rowFactory)
   },
 
   async isPhoto(mediaId) {

@@ -39,6 +39,14 @@ export const APP_PAGES = {
     description: "Tous les biens de l'agence Dynasty 8",
     icon: Home,
   },
+  // Les décorateurs de l'agence, côté public (`/decorators`) : à ne pas confondre avec `manageDecorators`, leur gestion
+  // dans le back-office (`/dashboard/decorators`).
+  catalogDecorators: {
+    label: "Nos décorateurs",
+    path: "/decorators",
+    description: "Les décorateurs d'intérieur de l'agence",
+    icon: Users,
+  },
   // La fiche publique d'un bien (`/properties/[id]`) : à ne pas confondre avec `propertiesEditor`, la modification
   // d'un bien dans le back-office.
   catalogProperty: (id: string) => ({

@@ -6,6 +6,7 @@ import type { DecoratorsSqlInfer } from "@/db/schemas"
 import { AccountsServicesImpl } from "@/features/accounts/services"
 import { MediasServicesImpl } from "@/features/medias/services"
 import { ForbiddenError, ValidationError } from "@/lib/errors"
+import { toMediaUrl } from "@/lib/media-url"
 
 import type { DecoratorRow } from "../entities/repository"
 import { DecoratorsReadRepositoriesImpl } from "../repositories/read"
@@ -22,6 +23,7 @@ vi.mock("../repositories/read", () => ({
   DecoratorsReadRepositoriesImpl: {
     findById: vi.fn(),
     findPage: vi.fn(),
+    findLatest: vi.fn(),
     isPhoto: vi.fn(),
   },
 }))
@@ -134,6 +136,74 @@ describe.each([
     for (const method of Object.values(write)) {
       expect(method).not.toHaveBeenCalled()
     }
+  })
+})
+
+// Lecture publique dédiée au catalogue : la section « Les signatures » de l'accueil.
+describe("latest", () => {
+  test("est publique : aucune session ni permission n'est lue", async () => {
+    read.findLatest.mockResolvedValue([row])
+    await DecoratorsServicesImpl.latest()
+    expect(accounts.requirePermission).not.toHaveBeenCalled()
+  })
+
+  test("lit les 8 derniers décorateurs en une seule requête", async () => {
+    read.findLatest.mockResolvedValue([])
+    await DecoratorsServicesImpl.latest()
+    expect(read.findLatest).toHaveBeenCalledTimes(1)
+    expect(read.findLatest).toHaveBeenCalledWith(8)
+  })
+
+  test("ne rend que l'id, le nom, le style et l'adresse de la photo : ni téléphone, ni email, ni expérience", async () => {
+    read.findLatest.mockResolvedValue([
+      { ...row, decorator: { ...saved, decorationType: "Classique revisité" } },
+    ])
+
+    const [latest] = await DecoratorsServicesImpl.latest()
+
+    expect(latest).toEqual({
+      id: "decorator-id",
+      firstName: "Rose",
+      lastName: "De Bellombre",
+      decorationType: "Classique revisité",
+      photoUrl: toMediaUrl("photos/decorators/1761643200000.webp"),
+    })
+    expect(Object.keys(latest).sort()).toEqual([
+      "decorationType",
+      "firstName",
+      "id",
+      "lastName",
+      "photoUrl",
+    ])
+  })
+
+  test("sans photo (ou si son média est supprimé) l'adresse est null ; sans style, le style est vide", async () => {
+    read.findLatest.mockResolvedValue([
+      { decorator: { ...saved, decorationType: null }, photoKey: null },
+    ])
+
+    expect(await DecoratorsServicesImpl.latest()).toEqual([
+      {
+        id: "decorator-id",
+        firstName: "Rose",
+        lastName: "De Bellombre",
+        decorationType: "",
+        photoUrl: null,
+      },
+    ])
+  })
+
+  test("garde l'ordre du repository (du plus récent au plus ancien) ; aucun décorateur : une liste vide", async () => {
+    read.findLatest.mockResolvedValue([
+      { ...row, decorator: { ...saved, id: "recent", firstName: "Léa" } },
+      { ...row, decorator: { ...saved, id: "ancien", firstName: "Marcus" } },
+    ])
+    expect(
+      (await DecoratorsServicesImpl.latest()).map((item) => item.id)
+    ).toEqual(["recent", "ancien"])
+
+    read.findLatest.mockResolvedValue([])
+    expect(await DecoratorsServicesImpl.latest()).toEqual([])
   })
 })
 
