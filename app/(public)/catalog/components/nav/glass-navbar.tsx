@@ -38,8 +38,6 @@ export function GlassNavbar() {
 
   return (
     <div className="fixed inset-x-0 top-0 z-50 mx-auto flex flex-col items-center gap-2 pt-3 sm:max-w-[90%]">
-      {!scrolled && <UtilityLine className="w-full px-6" />}
-
       <nav
         aria-label="Navigation principale"
         className={cn(
