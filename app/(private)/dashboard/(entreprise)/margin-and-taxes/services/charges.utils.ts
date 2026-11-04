@@ -1,4 +1,7 @@
-import type { PriceAdjustmentOperator } from "@/lib/price-adjustment"
+import type {
+  PriceAdjustmentOperator,
+  TaxValueType,
+} from "@/lib/price-adjustment"
 
 // Le signe d'un ajustement : « + » pour une augmentation (et pour toute taxe), « − » (le vrai signe
 // moins, pas le trait d'union) pour une réduction.
@@ -22,6 +25,10 @@ export const formatSignedDollars = (
 
 // « 7 % »
 export const formatPercent = (value: number) => `${value} %`
+
+// La valeur d'une taxe selon son type : « 7 % » (pourcentage) ou « 500 $ » (montant fixe).
+export const formatTaxValue = (tax: { value: number; type: TaxValueType }) =>
+  tax.type === "fixed" ? formatDollars(tax.value) : formatPercent(tax.value)
 
 // « + 10 % », « − 20 % »
 export const formatSignedPercent = (

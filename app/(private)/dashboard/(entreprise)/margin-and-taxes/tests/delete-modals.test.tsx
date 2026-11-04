@@ -54,6 +54,7 @@ const margin = (id: string, name: string): TransactionType => ({
 const tax = (id: string, name: string): Tax => ({
   id,
   name,
+  type: "percent",
   value: 7,
   description: null,
   createdAt: new Date("2026-10-01T10:00:00Z"),

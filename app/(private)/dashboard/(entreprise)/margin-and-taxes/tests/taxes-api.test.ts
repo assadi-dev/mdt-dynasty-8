@@ -13,6 +13,7 @@ import {
 const tax = {
   id: "t1",
   name: "Taxe de vente",
+  type: "percent",
   value: 7,
   description: "Sur chaque vente",
   createdAt: "2026-10-01T10:00:00.000Z",
@@ -72,6 +73,7 @@ describe("createTaxApi", () => {
     const fetchSpy = respond(tax, 201)
     const created = await createTaxApi({
       name: "Taxe de vente",
+      type: "percent",
       value: 7,
       description: "Sur chaque vente",
     })
@@ -80,6 +82,7 @@ describe("createTaxApi", () => {
     expect(init).toMatchObject({ method: "POST" })
     expect(JSON.parse(init?.body as string)).toEqual({
       name: "Taxe de vente",
+      type: "percent",
       value: 7,
       description: "Sur chaque vente",
     })
@@ -89,7 +92,7 @@ describe("createTaxApi", () => {
   test("un nom déjà pris : Conflict", async () => {
     respond({ message: "Une taxe porte déjà ce nom." }, 409)
     await expect(
-      createTaxApi({ name: "Taxe de vente", value: 7 })
+      createTaxApi({ name: "Taxe de vente", type: "percent", value: 7 })
     ).rejects.toBeInstanceOf(Conflict)
   })
 })

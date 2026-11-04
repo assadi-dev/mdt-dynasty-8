@@ -7,12 +7,13 @@ import type { Tax } from "@/features/taxes/dto/schema"
 
 import type { useTaxesTable } from "../../hooks/use-taxes-table"
 import type { TaxRowActions } from "../../hooks/use-tax-row-actions"
-import { formatPercent, toCountLabel } from "../../services/charges.utils"
+import { formatTaxValue, toCountLabel } from "../../services/charges.utils"
 import type { ResourceAbilities } from "../../types/charges"
 import { TAX_TONE } from "../charge-tone"
 import { DeleteTaxAction } from "../table/delete-tax-action"
 import { EditTaxAction } from "../table/edit-tax-action"
 import { TaxesEmpty } from "../table/taxes-empty"
+import { TypeFilter } from "../table/type-filter"
 import { ChargeCard } from "./charge-card"
 import { ChargeCardList } from "./charge-card-list"
 import { ChargeMobileToolbar } from "./charge-mobile-toolbar"
@@ -47,6 +48,9 @@ export function TaxesMobileList({
         onSearchChange={controls.onSearchChange}
         searchLabel={TAX.search.label}
         searchPlaceholder={TAX.search.placeholder}
+        filter={
+          <TypeFilter value={list.type} onValueChange={list.setType} compact />
+        }
         count={toCountLabel(list.total, TAX.count)}
         sort={
           <ChargeSortMenu
@@ -81,7 +85,7 @@ export function TaxesMobileList({
                 {tax.description ?? TAX.noValue}
               </span>
             }
-            value={formatPercent(tax.value)}
+            value={formatTaxValue(tax)}
             active={tax.id === activeId}
             onSelect={() => onSelect(tax)}
             actionsLabel={`${CHARGES.mobile.actions} ${tax.name}`}

@@ -15,6 +15,7 @@ const PARAMS = {
   orderBy: parseAsString,
   orderDirection: parseAsString,
   operator: parseAsString,
+  type: parseAsString,
 }
 
 const DEFAULT_VIEW: ChargesView = "margins"
@@ -39,6 +40,7 @@ export function useChargesView(available: readonly ChargesView[]) {
       orderBy: null,
       orderDirection: null,
       operator: null,
+      type: null,
     })
   }
 

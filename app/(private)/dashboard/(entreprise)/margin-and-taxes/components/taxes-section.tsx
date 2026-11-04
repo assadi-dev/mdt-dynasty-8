@@ -25,6 +25,7 @@ import { TaxFormModal } from "./modal/tax-form-modal"
 import { RemoveTaxesAction } from "./selection-actions/remove-taxes-action"
 import { createTaxColumns } from "./table/tax-columns"
 import { TaxesEmpty } from "./table/taxes-empty"
+import { TypeFilter } from "./table/type-filter"
 
 // Le nom d'une ligne pour sa case à cocher : une fonction de module, de référence stable (une fonction
 // écrite dans le rendu reconstruirait les colonnes, donc les cellules et leur focus, à chaque rendu).
@@ -106,6 +107,9 @@ export function TaxesSection({
                 }
                 leading={tabs}
                 search={TAX.search}
+                filters={
+                  <TypeFilter value={list.type} onValueChange={list.setType} />
+                }
                 toolbar={
                   abilities.canCreate ? (
                     <Button
@@ -132,6 +136,7 @@ export function TaxesSection({
                 ? {
                     name: active.name,
                     value: active.value,
+                    type: active.type,
                     // Une taxe s'ajoute toujours au prix.
                     operator: "increase",
                   }

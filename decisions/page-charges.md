@@ -14,9 +14,13 @@ Page en place, branchée sur l'API réelle · 24/10/2026, renommée « Marges et
   droit de lecture, la page l'explique et ne fait aucune requête. Le lien du menu n'est pas protégé (une permission par entrée, et la
   page en demande deux).
 - **Tableau partagé `DataTable`**, mode serveur, état dans l'URL. Marges : MARGE · COMMERCIALISATION · SENS · POURCENTAGE (+ « Ajoutée le », « Modifiée le »
-  masquées par défaut). Taxes : TAXE (nom, description dessous) · TAUX · MODIFIÉE LE (+ « Ajoutée le » masquée). **Pas de colonne
+  masquées par défaut). Taxes : TAXE (nom, description dessous) · TYPE (« Fixe » ou « Pourcentage », en pastille, masqué sous `sm`) · VALEUR (« 7 % » ou « 500 $ ») · MODIFIÉE LE (+ « Ajoutée le » masquée). **Pas de colonne
   d'exemple ni de montant** (rectification du 24/10/2026). Tri par défaut `createdAt` décroissant, 15 par page. Filtre « Sens » sur les
-  marges : `operator` ajouté au DTO de liste de `transaction-types/` (`increase` | `decrease`, absent : tous). Menu « ⋮ » : Modifier,
+  marges : `operator` ajouté au DTO de liste de `transaction-types/` (`increase` | `decrease`, absent : tous). **Filtre « Type » sur les
+  taxes** (04/11/2026) : `type` ajouté au DTO de liste de `taxes/` (`fixed` | `percent`, absent : toutes), un menu « Tous les types » / « Fixe » /
+  « Pourcentage » (`TypeFilter`, même `MenuSelect` que le « Sens ») à gauche de « Colonnes », aussi à côté de la recherche en vue mobile ;
+  dans l'URL `?view=taxes&type=fixed`, il ramène en page 1, et **changer d'onglet l'efface** comme `operator`. Une liste vide filtrée propose
+  « Effacer les filtres ». Menu « ⋮ » : Modifier,
   Supprimer en dernier ; cases et barre d'actions groupées seulement avec le droit de suppression.
 - **Le sens ne repose jamais sur la couleur** : pastille icône + mot (« Augmentation », « Réduction »), signe écrit devant le
   pourcentage (« + 10 % », « − 20 % », vrai signe moins), médaillon teinté.
@@ -33,8 +37,15 @@ Page en place, branchée sur l'API réelle · 24/10/2026, renommée « Marges et
 - **Formulaires en fenêtre** (560 px, saisie protégée d'un faux clic, un seul bouton, pas d'« Annuler ») : Nom · Commercialisation · Sens (deux cartes, aucune
   cochée à l'ajout) · Pourcentage (champ numérique avec signe, et curseur qui règle la même valeur) · Aperçu en direct ; la taxe a en plus
   une description facultative. Une description vidée est effacée (le service range le texte vide en `null`).
+- **Type d'une taxe** (04/11/2026, ajouté après la maquette, cf. `taxes.md`) : le formulaire a une liste « Type » (`SelectField`, **Fixe** puis
+  **Pourcentage**) entre le nom et la valeur, et **un ajout démarre sur « Fixe »** ; une modification repart du type de la taxe. Le champ de la valeur suit
+  le type : **Fixe** donne un champ « Montant » en dollars (`AmountField`, de 0 à 1 000 000, sans curseur) dont la valeur est **ajoutée telle
+  quelle** au prix ; **Pourcentage** donne le champ « Taux » et son curseur de 0 à 100 (`PercentField`). L'aperçu (« 400 $ → 900 $ », « + 500 $ »,
+  `400 + 500 = 900`), le simulateur et les cartes mobiles écrivent la valeur selon le type (`formatTaxValue`) ; l'en-tête de colonne « Taux » devient
+  « Valeur ». Passer de Fixe à Pourcentage **vide** la valeur si elle dépasse 100 (500 $ ne devient pas « 500 % »), sinon la garde. Le calcul d'une
+  transaction n'en tient pas encore compte : voir les points ouverts de `taxes.md`.
 - **Mobile (sous `sm`, 40 rem)** : des **cartes remplacent le tableau** (`useIsMobile`, défaut « grand écran » avant l'hydratation) — maquette
-  `ONIoK`. De haut en bas : les onglets pleine largeur, la recherche (44 px) avec le filtre « Sens » à côté (marges), le compteur à gauche
+  `ONIoK`. De haut en bas : les onglets pleine largeur, la recherche (44 px) avec le filtre « Sens » (marges) ou « Type » (taxes) à côté, le compteur à gauche
   et le tri à droite (« Récentes », « Anciennes », « Nom A–Z », « Pourcentage » : un menu, puisqu'il n'y a plus d'en-têtes à toucher), une
   carte par ligne (médaillon du sens, nom, pastille — ou description pour une taxe —, pourcentage en grand, menu « ⋮ » de 44 px : Modifier,
   Supprimer en dernier), puis la pagination. Même données et même état d'URL que le tableau. Pas de sélection multiple : on supprime carte
@@ -50,6 +61,10 @@ Page en place, branchée sur l'API réelle · 24/10/2026, renommée « Marges et
 
 - Page : `app/(private)/dashboard/(entreprise)/margin-and-taxes/` (`components/`, `hooks/`, `services/`, `types/`, `tests/`).
 - Briques partagées ajoutées : prop `leading` de `DataTable`, `core/pricing.ts`, `lib/price-adjustment.ts`, `constants/{charges,margin,tax}.ts`.
+- Tests du type de taxe : `tests/tax-form.test.tsx` (liste « Type » Fixe puis Pourcentage, départ sur Fixe, champ « Montant » ou « Taux » et curseur,
+  aperçu, envoi, vidage du montant trop haut), `tests/charges-page.test.tsx` (colonne « Type », valeur en $ ou en %, simulateur d'une taxe fixe,
+  filtre « Type » : choix, `type` dans l'URL et la requête, retour en page 1, « Tous les types », « Effacer les filtres », effacement au changement
+  d'onglet), `tests/charges-mobile.test.tsx` (carte en dollars, feuille du bas en Pourcentage, filtre « Type »), `tests/taxes-api.test.ts`.
 - API : `app/api/v1/(transaction-types)/`, `app/api/v1/(taxes)/`.
 
 ## Points ouverts

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, test, vi } from "vitest"
 
-import { Conflict, NotFound } from "@/core/http/http-errors"
+import { BadRequest, Conflict, NotFound } from "@/core/http/http-errors"
 import type { TaxesSqlInfer } from "@/db/schemas"
 import { AccountsServicesImpl } from "@/features/accounts/services"
 import {
@@ -40,6 +40,7 @@ const write = vi.mocked(TaxesWriteRepositoriesImpl)
 const row: TaxesSqlInfer = {
   id: "tax-id",
   name: "Taxe de vente",
+  type: "percent",
   value: 7,
   description: "Sur chaque vente",
   createdAt: new Date("2026-10-01T10:00:00Z"),
@@ -50,6 +51,7 @@ const row: TaxesSqlInfer = {
 const tax = {
   id: "tax-id",
   name: "Taxe de vente",
+  type: "percent",
   value: 7,
   description: "Sur chaque vente",
   createdAt: row.createdAt,
@@ -68,7 +70,12 @@ describe.each([
   [
     "create",
     "tax:create",
-    () => TaxesServicesImpl.create({ name: "Taxe de luxe", value: 10 }),
+    () =>
+      TaxesServicesImpl.create({
+        name: "Taxe de luxe",
+        type: "percent",
+        value: 10,
+      }),
   ],
   [
     "update",
@@ -148,6 +155,27 @@ describe("collections", () => {
     })
   })
 
+  test("transmet le filtre « type » (fixe ou pourcentage) ; absent, il ne filtre rien", async () => {
+    read.findPage.mockResolvedValue({ rows: [], total: 0, totalPage: 0 })
+    await TaxesServicesImpl.collections({ type: "fixed" })
+    expect(read.findPage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ type: "fixed" })
+    )
+    await TaxesServicesImpl.collections({ type: "percent", orderBy: "type" })
+    expect(read.findPage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ type: "percent", orderBy: "type" })
+    )
+    await TaxesServicesImpl.collections()
+    expect(read.findPage.mock.lastCall?.[0]).not.toHaveProperty("type")
+  })
+
+  test("ValidationError sur un type inconnu : aucune lecture", async () => {
+    await expect(
+      TaxesServicesImpl.collections({ type: "rate" as never })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(read.findPage).not.toHaveBeenCalled()
+  })
+
   test("transmet la recherche et le tri, et calcule le nombre de pages sur le total", async () => {
     read.findPage.mockResolvedValue({ rows: [row], total: 41, totalPage: 3 })
     const page = await TaxesServicesImpl.collections({
@@ -178,29 +206,52 @@ describe("collections", () => {
 })
 
 describe("create", () => {
-  test("crée la taxe avec son taux entier et sa description, et la renvoie", async () => {
+  test("crée la taxe avec son type, sa valeur entière et sa description, et la renvoie", async () => {
     read.findByName.mockResolvedValue(null)
     write.create.mockResolvedValue(row)
     const created = await TaxesServicesImpl.create({
       name: " Taxe de vente ",
+      type: "percent",
       value: 7,
       description: " Sur chaque vente ",
     })
     expect(read.findByName).toHaveBeenCalledWith("Taxe de vente")
     expect(write.create).toHaveBeenCalledWith({
       name: "Taxe de vente",
+      type: "percent",
       value: 7,
       description: "Sur chaque vente",
     })
     expect(created).toEqual(tax)
   })
 
+  test("une taxe fixe : un montant en dollars, au-delà de 100 sans problème", async () => {
+    read.findByName.mockResolvedValue(null)
+    write.create.mockResolvedValue({ ...row, type: "fixed", value: 500 })
+    const created = await TaxesServicesImpl.create({
+      name: "Frais de dossier",
+      type: "fixed",
+      value: 500,
+    })
+    expect(write.create).toHaveBeenCalledWith({
+      name: "Frais de dossier",
+      type: "fixed",
+      value: 500,
+    })
+    expect(created).toMatchObject({ type: "fixed", value: 500 })
+  })
+
   test("sans description : transmise telle quelle, absente", async () => {
     read.findByName.mockResolvedValue(null)
     write.create.mockResolvedValue({ ...row, description: null })
-    await TaxesServicesImpl.create({ name: "Taxe de luxe", value: 10 })
+    await TaxesServicesImpl.create({
+      name: "Taxe de luxe",
+      type: "percent",
+      value: 10,
+    })
     expect(write.create).toHaveBeenCalledWith({
       name: "Taxe de luxe",
+      type: "percent",
       value: 10,
     })
   })
@@ -211,11 +262,13 @@ describe("create", () => {
     for (const description of ["", "   "]) {
       await TaxesServicesImpl.create({
         name: "Taxe de luxe",
+        type: "percent",
         value: 10,
         description,
       })
       expect(write.create).toHaveBeenLastCalledWith({
         name: "Taxe de luxe",
+        type: "percent",
         value: 10,
         description: null,
       })
@@ -225,28 +278,57 @@ describe("create", () => {
   test("Conflict si une autre taxe porte déjà ce nom : aucune écriture", async () => {
     read.findByName.mockResolvedValue(row)
     await expect(
-      TaxesServicesImpl.create({ name: "taxe de vente", value: 1 })
+      TaxesServicesImpl.create({
+        name: "taxe de vente",
+        type: "percent",
+        value: 1,
+      })
     ).rejects.toBeInstanceOf(Conflict)
     expect(write.create).not.toHaveBeenCalled()
   })
 
-  test("ValidationError (nom vide, taux absent ou décimal) : ni lecture ni écriture", async () => {
+  test("ValidationError (nom vide, type ou valeur absents, valeur décimale) : ni lecture ni écriture", async () => {
     await expect(
-      TaxesServicesImpl.create({ name: "", value: 1 })
+      TaxesServicesImpl.create({ name: "", type: "percent", value: 1 })
     ).rejects.toBeInstanceOf(ValidationError)
     await expect(
-      TaxesServicesImpl.create({ name: "Taxe" } as never)
+      TaxesServicesImpl.create({ name: "Taxe", type: "percent" } as never)
     ).rejects.toBeInstanceOf(ValidationError)
     await expect(
-      TaxesServicesImpl.create({ name: "Taxe", value: 7.5 })
+      TaxesServicesImpl.create({ name: "Taxe", value: 7 } as never)
+    ).rejects.toBeInstanceOf(ValidationError)
+    await expect(
+      TaxesServicesImpl.create({ name: "Taxe", type: "percent", value: 7.5 })
     ).rejects.toBeInstanceOf(ValidationError)
     expect(read.findByName).not.toHaveBeenCalled()
+    expect(write.create).not.toHaveBeenCalled()
+  })
+
+  test("un pourcentage ne dépasse pas 100, un montant fixe peut : ValidationError sinon", async () => {
+    await expect(
+      TaxesServicesImpl.create({ name: "Taxe", type: "percent", value: 101 })
+    ).rejects.toBeInstanceOf(ValidationError)
+    await expect(
+      TaxesServicesImpl.create({
+        name: "Taxe",
+        type: "fixed",
+        value: 1_000_001,
+      })
+    ).rejects.toBeInstanceOf(ValidationError)
+    await expect(
+      TaxesServicesImpl.create({
+        name: "Taxe",
+        type: "other" as never,
+        value: 1,
+      })
+    ).rejects.toBeInstanceOf(ValidationError)
     expect(write.create).not.toHaveBeenCalled()
   })
 })
 
 describe("update", () => {
-  test("ne transmet que les champs envoyés ; le taux seul ne cherche pas de doublon", async () => {
+  test("ne transmet que les champs envoyés ; la valeur seule ne cherche pas de doublon", async () => {
+    read.findById.mockResolvedValue(row)
     write.update.mockResolvedValue({ ...row, value: 5 })
     const updated = await TaxesServicesImpl.update("tax-id", { value: 5 })
     expect(write.update).toHaveBeenCalledWith("tax-id", { value: 5 })
@@ -255,6 +337,7 @@ describe("update", () => {
   })
 
   test("un taux à zéro est bien transmis", async () => {
+    read.findById.mockResolvedValue(row)
     write.update.mockResolvedValue({ ...row, value: 0 })
     await TaxesServicesImpl.update("tax-id", { value: 0 })
     expect(write.update).toHaveBeenCalledWith("tax-id", { value: 0 })
@@ -297,10 +380,60 @@ describe("update", () => {
   })
 
   test("NotFound si la taxe n'existe pas ou est supprimée", async () => {
+    read.findById.mockResolvedValue(null)
     write.update.mockResolvedValue(null)
     await expect(
       TaxesServicesImpl.update("nope", { value: 2 })
     ).rejects.toBeInstanceOf(NotFound)
+    await expect(
+      TaxesServicesImpl.update("nope", { description: "x" })
+    ).rejects.toBeInstanceOf(NotFound)
+    expect(write.update).toHaveBeenCalledTimes(1)
+  })
+
+  test("le type se change avec sa valeur, ou seul : la valeur enregistrée doit y tenir", async () => {
+    // Une taxe en pourcentage devient fixe : 7 % devient 7 $.
+    read.findById.mockResolvedValue(row)
+    write.update.mockResolvedValue({ ...row, type: "fixed" })
+    await TaxesServicesImpl.update("tax-id", { type: "fixed" })
+    expect(write.update).toHaveBeenCalledWith("tax-id", { type: "fixed" })
+
+    // Une taxe fixe de 500 $ ne devient pas « 500 % » : refus, aucune écriture.
+    write.update.mockClear()
+    read.findById.mockResolvedValue({ ...row, type: "fixed", value: 500 })
+    await expect(
+      TaxesServicesImpl.update("tax-id", { type: "percent" })
+    ).rejects.toBeInstanceOf(BadRequest)
+    expect(write.update).not.toHaveBeenCalled()
+
+    // Avec une valeur de pourcentage en même temps, c'est bon.
+    write.update.mockResolvedValue({ ...row, type: "percent", value: 10 })
+    await TaxesServicesImpl.update("tax-id", { type: "percent", value: 10 })
+    expect(write.update).toHaveBeenCalledWith("tax-id", {
+      type: "percent",
+      value: 10,
+    })
+  })
+
+  test("la valeur seule est contrôlée avec le type enregistré : 500 % refusé, 500 $ accepté", async () => {
+    read.findById.mockResolvedValue(row)
+    await expect(
+      TaxesServicesImpl.update("tax-id", { value: 500 })
+    ).rejects.toBeInstanceOf(BadRequest)
+    expect(write.update).not.toHaveBeenCalled()
+
+    read.findById.mockResolvedValue({ ...row, type: "fixed", value: 100 })
+    write.update.mockResolvedValue({ ...row, type: "fixed", value: 500 })
+    await TaxesServicesImpl.update("tax-id", { value: 500 })
+    expect(write.update).toHaveBeenCalledWith("tax-id", { value: 500 })
+  })
+
+  test("le type et une valeur de pourcentage trop haute envoyés ensemble : ValidationError", async () => {
+    await expect(
+      TaxesServicesImpl.update("tax-id", { type: "percent", value: 500 })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(read.findById).not.toHaveBeenCalled()
+    expect(write.update).not.toHaveBeenCalled()
   })
 
   test("ValidationError sur une modification vide ou un identifiant vide : aucune écriture", async () => {

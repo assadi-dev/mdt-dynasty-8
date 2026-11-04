@@ -57,5 +57,7 @@ export const CHARGES = {
     for: "Pour un bien à",
     // Le taux est vide : rien à calculer.
     empty: "Saisissez un pourcentage pour voir le résultat.",
+    // Idem pour une taxe fixe.
+    emptyAmount: "Saisissez un montant pour voir le résultat.",
   },
 } as const

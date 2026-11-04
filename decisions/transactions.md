@@ -41,7 +41,9 @@ La table, la feature et la ressource RBAC s'appelaient « sale-locations » ; to
   - `margin` (JSON, objet, **toujours présent**) : `{ name, value, operator }` — le nom du type de transaction, son pourcentage
     entier (20 pour 20 %) et son sens `increase` | `decrease`. Un pourcentage à 0 ne change pas le prix.
   - `taxes` (JSON, tableau, `[]` par défaut) : `[{ name, value }]` — les taxes cochées, dans l'ordre de la liste, taux entier
-    (7 pour 7 %). Une taxe s'ajoute toujours au prix.
+    (7 pour 7 %). Une taxe s'ajoute toujours au prix. **Le type d'une taxe (fixe ou pourcentage, `taxes.md`, 04/11/2026) n'est pas encore copié** :
+    la copie reste `{ name, value }` et `priceBreakdown` traite tout en pourcentage, donc une taxe fixe donnerait un total faux. À faire :
+    copier le `type` (les lignes déjà enregistrées, sans `type`, sont des pourcentages), appliquer `taxAmount`, afficher « 500 $ » et non « 500 % ».
   - `commercialMode` : copie du mode du type (`rental` | `sale`) — le loyer ou le prix de vente du bien est la base.
   - Les types TypeScript du JSON (`TransactionMarginJson`, `TransactionTaxJson`) sont définis dans le schéma, comme
     `PropertyMapViewJson` ; le schéma Zod de la feature les validera.

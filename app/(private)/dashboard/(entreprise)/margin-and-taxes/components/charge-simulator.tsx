@@ -10,7 +10,9 @@ import {
   adjustmentAmount,
   adjustPrice,
   toAdjustmentFormula,
+  toFixedFormula,
   type PriceAdjustmentOperator,
+  type TaxValueType,
 } from "@/lib/price-adjustment"
 import { cn } from "@/lib/utils"
 
@@ -19,6 +21,7 @@ import {
   formatPercent,
   formatSignedDollars,
   formatSignedPercent,
+  formatTaxValue,
 } from "../services/charges.utils"
 import { OPERATOR_TONES, TAX_TONE, type ChargeTone } from "./charge-tone"
 
@@ -27,8 +30,10 @@ const MAX_BASE_PRICE = 100_000_000
 
 export type SimulatorItem = {
   name: string
-  // Le pourcentage entier de la marge ou de la taxe.
+  // Le pourcentage entier de la marge ou de la taxe, ou le montant en dollars d'une taxe fixe.
   value: number
+  // Seule une taxe a un type : absent, la valeur est un pourcentage.
+  type?: TaxValueType
   // Une taxe est toujours une augmentation.
   operator: PriceAdjustmentOperator
 }
@@ -90,8 +95,18 @@ export function ChargeSimulator({
 
   const tone: ChargeTone =
     kind === "tax" || !item ? TAX_TONE : OPERATOR_TONES[item.operator]
-  const total = item ? adjustPrice(price, item.value, item.operator) : price
-  const amount = item ? adjustmentAmount(price, item.value) : 0
+  // Une taxe fixe ajoute son montant tel quel ; sinon la valeur est un pourcentage du prix (marge ou taxe).
+  const fixed = kind === "tax" && item?.type === "fixed"
+  const amount = !item
+    ? 0
+    : fixed
+      ? item.value
+      : adjustmentAmount(price, item.value)
+  const total = !item
+    ? price
+    : fixed
+      ? price + amount
+      : adjustPrice(price, item.value, item.operator)
   const scale = Math.max(price, total, 1)
 
   return (
@@ -140,7 +155,10 @@ export function ChargeSimulator({
                 ) : null}
                 {kind === "margin"
                   ? formatSignedPercent(item.value, item.operator)
-                  : formatPercent(item.value)}
+                  : formatTaxValue({
+                      value: item.value,
+                      type: item.type ?? "percent",
+                    })}
               </span>
             </div>
           </div>
@@ -192,7 +210,7 @@ export function ChargeSimulator({
               <dt className="text-lux-muted">
                 {kind === "margin"
                   ? `${CHARGES.simulator.margin[item.operator]} ${formatPercent(item.value)}`
-                  : `${item.name} · ${formatPercent(item.value)}`}
+                  : `${item.name} · ${formatTaxValue({ value: item.value, type: item.type ?? "percent" })}`}
               </dt>
               <dd className={cn("font-bold tabular-nums", tone.text)}>
                 {formatSignedDollars(amount, item.operator)}
@@ -216,7 +234,9 @@ export function ChargeSimulator({
               {CHARGES.simulator.formula}
             </span>
             <code className="font-mono text-[11.5px] break-words text-lux-gold-soft">
-              {toAdjustmentFormula(price, item.value, item.operator)}
+              {fixed
+                ? toFixedFormula(price, item.value)
+                : toAdjustmentFormula(price, item.value, item.operator)}
             </code>
           </div>
         </>

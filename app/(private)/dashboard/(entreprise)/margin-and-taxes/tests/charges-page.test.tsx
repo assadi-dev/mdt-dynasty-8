@@ -69,6 +69,7 @@ const margin = (overrides: Partial<TransactionType>): TransactionType => ({
 const tax = (overrides: Partial<Tax>): Tax => ({
   id: "t1",
   name: "Taxe de vente",
+  type: "percent",
   value: 7,
   description: "Sur chaque vente",
   createdAt: new Date("2026-10-01T10:00:00Z"),
@@ -433,6 +434,12 @@ describe("onglet Marges", () => {
   })
 })
 
+// Les taxes sont lues deux fois : la liste, et le nombre de l'onglet (une requête d'une ligne, `pageSize=1`).
+const lastTaxListQuery = () =>
+  fetchTaxes.mock.calls
+    .map(([query]) => query)
+    .findLast((query) => query?.pageSize !== 1)
+
 describe("onglet Taxes", () => {
   test("chaque ligne dit son taux, sans colonne de montant ; le simulateur calcule la taxe choisie", async () => {
     renderPage("?view=taxes")
@@ -460,12 +467,116 @@ describe("onglet Taxes", () => {
     )
   })
 
+  const FIXED_TAX = tax({
+    id: "t3",
+    name: "Frais de dossier",
+    type: "fixed",
+    value: 500,
+    description: null,
+  })
+
+  test("une colonne « Type » dit si la taxe est en pourcentage ou fixe, et la valeur s'écrit en % ou en $", async () => {
+    fetchTaxes.mockResolvedValue(page([tax({}), FIXED_TAX]))
+    renderPage("?view=taxes")
+    const table = await screen.findByRole("table", { name: TAX.table.label })
+    expect(
+      within(table).getByRole("columnheader", {
+        name: new RegExp(TAX.column.type),
+      })
+    ).toBeInTheDocument()
+
+    const percentRow = (
+      await within(table).findByText("Taxe de vente")
+    ).closest("tr")!
+    expect(within(percentRow).getByText(TAX.type.percent)).toBeInTheDocument()
+    expect(within(percentRow).getByText("7 %")).toBeInTheDocument()
+
+    const fixedRow = within(table).getByText("Frais de dossier").closest("tr")!
+    expect(within(fixedRow).getByText(TAX.type.fixed)).toBeInTheDocument()
+    expect(within(fixedRow).getByText("500 $")).toBeInTheDocument()
+  })
+
+  test("le simulateur ajoute le montant d'une taxe fixe tel quel au prix", async () => {
+    fetchTaxes.mockResolvedValue(page([FIXED_TAX, tax({})]))
+    renderPage("?view=taxes")
+    await screen.findByRole("table", { name: TAX.table.label })
+
+    const simulator = screen.getByRole("complementary", {
+      name: CHARGES.simulator.title,
+    })
+    expect(
+      await within(simulator).findByText("400 + 500 = 900")
+    ).toBeInTheDocument()
+    expect(within(simulator).getAllByText("900 $")).toHaveLength(2)
+    expect(within(simulator).getByText("+ 500 $")).toBeInTheDocument()
+    expect(
+      within(simulator).getByText("Frais de dossier · 500 $")
+    ).toBeInTheDocument()
+  })
+
   test("une taxe sans description affiche un tiret", async () => {
     fetchTaxes.mockResolvedValue(page([tax({ description: null })]))
     renderPage("?view=taxes")
     const table = await screen.findByRole("table", { name: TAX.table.label })
     const row = (await within(table).findByText("Taxe de vente")).closest("tr")!
     expect(within(row).getByText(TAX.noValue)).toBeInTheDocument()
+  })
+
+  test("le filtre « Type » propose Tous les types, Fixe, Pourcentage ; il part en `type`, ramène en page 1 et s'écrit dans l'URL", async () => {
+    const { lastUrl } = renderPage("?view=taxes&page=2")
+    await screen.findByRole("table", { name: TAX.table.label })
+    const filter = screen.getByRole("combobox", {
+      name: TAX.filter.type.label,
+    })
+    expect(filter).toHaveTextContent(TAX.filter.type.all)
+
+    press(filter)
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
+      TAX.filter.type.all,
+      TAX.type.fixed,
+      TAX.type.percent,
+    ])
+    press(screen.getByRole("option", { name: TAX.type.fixed }))
+
+    await waitFor(() => expect(lastUrl()).toBe("?view=taxes&type=fixed"))
+    await waitFor(() =>
+      expect(lastTaxListQuery()).toMatchObject({ page: 1, type: "fixed" })
+    )
+  })
+
+  test("« Tous les types » retire le filtre de l'URL et de la requête", async () => {
+    const { lastUrl } = renderPage("?view=taxes&type=percent")
+    await screen.findByRole("table", { name: TAX.table.label })
+    const filter = screen.getByRole("combobox", {
+      name: TAX.filter.type.label,
+    })
+    expect(filter).toHaveTextContent(TAX.type.percent)
+    await waitFor(() =>
+      expect(lastTaxListQuery()).toMatchObject({ type: "percent" })
+    )
+
+    press(filter)
+    press(screen.getByRole("option", { name: TAX.filter.type.all }))
+    await waitFor(() => expect(lastUrl()).toBe("?view=taxes"))
+    await waitFor(() => expect(lastTaxListQuery()).not.toHaveProperty("type"))
+  })
+
+  test("un filtre sans résultat : « Effacer les filtres » remet toutes les taxes", async () => {
+    fetchTaxes.mockResolvedValue(page([]))
+    const { lastUrl } = renderPage("?view=taxes&type=fixed")
+    fireEvent.click(
+      await screen.findByRole("button", { name: TAX.filter.reset })
+    )
+    await waitFor(() => expect(lastUrl()).toBe("?view=taxes"))
+  })
+
+  test("changer d'onglet efface aussi le filtre « Type »", async () => {
+    const { lastUrl } = renderPage("?view=taxes&type=fixed&page=2")
+    await screen.findByRole("table", { name: TAX.table.label })
+    fireEvent.click(
+      screen.getByRole("tab", { name: new RegExp(CHARGES.tabs.margins) })
+    )
+    await waitFor(() => expect(lastUrl()).toBe(""))
   })
 
   test("il n'y a pas de filtre « Sens » : une taxe s'ajoute toujours", async () => {

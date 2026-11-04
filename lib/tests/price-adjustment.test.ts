@@ -7,7 +7,9 @@ import {
   basePriceFor,
   offersCommercialMode,
   priceBreakdown,
+  taxAmount,
   toAdjustmentFormula,
+  toFixedFormula,
 } from "../price-adjustment"
 
 describe("adjustmentAmount", () => {
@@ -64,6 +66,28 @@ describe("toAdjustmentFormula", () => {
   })
 })
 
+describe("taxAmount", () => {
+  test("un pourcentage : une part du prix, arrondie au dollar", () => {
+    expect(taxAmount(400, { type: "percent", value: 7 })).toBe(28)
+    expect(taxAmount(333, { type: "percent", value: 7 })).toBe(23)
+    expect(taxAmount(400, { type: "percent", value: 0 })).toBe(0)
+  })
+
+  test("un montant fixe : la valeur telle quelle, quel que soit le prix", () => {
+    expect(taxAmount(400, { type: "fixed", value: 500 })).toBe(500)
+    expect(taxAmount(0, { type: "fixed", value: 500 })).toBe(500)
+    expect(taxAmount(2_000_000, { type: "fixed", value: 500 })).toBe(500)
+    expect(taxAmount(400, { type: "fixed", value: 0 })).toBe(0)
+  })
+})
+
+describe("toFixedFormula", () => {
+  test("écrit l'addition : « 400 + 500 = 900 »", () => {
+    expect(toFixedFormula(400, 500)).toBe("400 + 500 = 900")
+    expect(toFixedFormula(1200, 0)).toBe("1200 + 0 = 1200")
+  })
+})
+
 describe("basePriceFor", () => {
   const property = { rentalPrice: 400, salePrice: 25000 }
 
@@ -113,11 +137,10 @@ describe("priceBreakdown", () => {
   })
 
   test("chaque taxe se calcule sur le même sous-total, pas l'une sur l'autre", () => {
-    const breakdown = priceBreakdown(
-      100,
-      { value: 10, operator: "increase" },
-      [{ value: 10 }, { value: 3 }]
-    )
+    const breakdown = priceBreakdown(100, { value: 10, operator: "increase" }, [
+      { value: 10 },
+      { value: 3 },
+    ])
     expect(breakdown.subtotal).toBe(110)
     expect(breakdown.taxAmounts).toEqual([11, 3])
     expect(breakdown.total).toBe(124)
@@ -130,11 +153,10 @@ describe("priceBreakdown", () => {
   })
 
   test("le total est la somme des montants arrondis un par un", () => {
-    const breakdown = priceBreakdown(
-      335,
-      { value: 0, operator: "increase" },
-      [{ value: 10 }, { value: 10 }]
-    )
+    const breakdown = priceBreakdown(335, { value: 0, operator: "increase" }, [
+      { value: 10 },
+      { value: 10 },
+    ])
     expect(breakdown.taxAmounts).toEqual([34, 34])
     expect(breakdown.total).toBe(403)
   })

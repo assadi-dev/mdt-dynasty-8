@@ -1,12 +1,17 @@
 import type { z } from "zod"
 
-import { Conflict, NotFound } from "@/core/http/http-errors"
+import { BadRequest, Conflict, NotFound } from "@/core/http/http-errors"
 import { toPaginated } from "@/core/params"
 import type { TaxesSqlInfer } from "@/db/schemas"
 import { AccountsServicesImpl } from "@/features/accounts/services"
 import { ValidationError } from "@/lib/errors"
 
-import type { DeleteManyTaxesResult, Tax } from "./dto/schema"
+import {
+  isTaxValueValid,
+  TAX_PERCENT_TOO_HIGH,
+  type DeleteManyTaxesResult,
+  type Tax,
+} from "./dto/schema"
 import { taxesValidator } from "./dto/validator"
 import type { TaxesSqlUpdate } from "./entities/repository"
 import type { TaxesServices } from "./entities/services"
@@ -25,6 +30,7 @@ function taxFactory(row: TaxesSqlInfer): Tax {
   return {
     id: row.id,
     name: row.name,
+    type: row.type,
     value: row.value,
     description: row.description,
     createdAt: row.createdAt,
@@ -92,6 +98,17 @@ export const TaxesServicesImpl: TaxesServices = {
     const taxId = unwrap(taxesValidator.validateId(id))
     const data = writeDataFactory(unwrap(taxesValidator.validateUpdate(dto)))
     if (data.name !== undefined) await assertNameAvailable(data.name, taxId)
+    // Changer le type seul, ou la valeur seule, doit rester cohérent avec ce qui est enregistré : un
+    // pourcentage ne dépasse pas 100, un montant fixe de 500 $ ne peut pas devenir « 500 % ».
+    if (data.type !== undefined || data.value !== undefined) {
+      const current = await TaxesReadRepositoriesImpl.findById(taxId)
+      if (!current) throw new NotFound(TAX_NOT_FOUND)
+      if (
+        !isTaxValueValid(data.type ?? current.type, data.value ?? current.value)
+      ) {
+        throw new BadRequest(TAX_PERCENT_TOO_HIGH)
+      }
+    }
     const row = await TaxesWriteRepositoriesImpl.update(taxId, data)
     if (!row) throw new NotFound(TAX_NOT_FOUND)
     return taxFactory(row)

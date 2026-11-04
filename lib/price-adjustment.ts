@@ -33,6 +33,23 @@ export function toAdjustmentFormula(
   return `${base} ${sign} (${base} × ${value}) ÷ 100 = ${adjustPrice(base, value, operator)}`
 }
 
+// Ce que la valeur d'une taxe exprime : un montant en dollars ajouté tel quel au prix (`fixed`), ou un
+// pourcentage entier du prix (`percent`). Une marge, elle, est toujours un pourcentage.
+export type TaxValueType = "fixed" | "percent"
+
+// Le montant d'une taxe sur un prix : le montant fixe tel quel, ou `value` % du prix (arrondi au dollar).
+export function taxAmount(
+  base: number,
+  tax: { value: number; type: TaxValueType }
+) {
+  return tax.type === "fixed" ? tax.value : adjustmentAmount(base, tax.value)
+}
+
+// « 400 + 500 = 900 » : le calcul d'une taxe fixe, écrit comme celui d'un pourcentage.
+export function toFixedFormula(base: number, amount: number) {
+  return `${base} + ${amount} = ${base + amount}`
+}
+
 // Ce qu'une transaction commercialise : une location ou une vente (le `commercialMode` d'un type de
 // transaction). Un bien, lui, peut proposer les deux (`both`).
 export type TransactionCommercialMode = "rental" | "sale"
