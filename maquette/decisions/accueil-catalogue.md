@@ -188,6 +188,31 @@ Aucun palier n'est dessiné sauf Décorateurs ; à valider à l'usage, propositi
 
 Frames liées : [[pencil-reconnect]] (reconnexion du MCP), `maquette/design-tokens-v4.md` (tokens).
 
+## 12. Vidéo de fond du Hero (04/11/2026)
+
+`public/videos/hero.mp4` (4,4 Mo, 16,4 s, 1976 × 1080, 30 i/s, **sans son**) : la vidéo fournie par l'équipe (vue
+de la terrasse, la caméra tourne autour de l'arcade), recompressée. L'original pesait 18,1 Mo, avec une piste audio
+inutile (le fond est muet).
+
+Recompression (`ffmpeg`, hors du dépôt) : H.264, `-preset slower -crf 28`, `yuv420p`, `-an`, `+faststart`,
+**résolution et cadence inchangées**. Mesures contre l'original : PSNR 40,7 dB, SSIM 0,972 ; les crops à 100 %
+de CRF 26, 28 et 30 ne se distinguent pas de l'original. À CRF 26 : 5,7 Mo (42,0 dB) ; à CRF 23 : 8,5 Mo. Sous le
+voile d'encre à 50 % et la vignette, la perte n'est pas visible. Les premières et dernières images de la
+vidéo sont très proches (écart de 33,6 dB, contre 13 dB entre deux images éloignées de 2 s) : la boucle ne saute
+presque pas, avec un léger changement de teinte (le ciel un peu plus pâle au début, la mer un peu plus turquoise à
+la fin).
+
+L'affiche (`public/images/hero-poster.jpg`, 191 Ko) est la **première image de la vidéo** : l'arrivée de la vidéo ne
+saute pas. **À refaire à chaque changement de vidéo** (`ffmpeg -i hero.mp4 -frames:v 1 -q:v 3 hero-poster.jpg`, depuis
+l'original). Composant : `components/hero/hero-background.tsx`.
+
+- **Sous `md` et en mouvement réduit** : l'image seule, la vidéo n'est pas demandée (note `wCrk0` §10). La coupure
+  « connexion lente » de la même note n'est pas faite. Pas de WebM non plus : sur la vidéo précédente, le VP9
+  pesait autant que le H.264 (3,6 Mo contre 3,4 Mo) ; non remesuré sur celle-ci.
+- **Voiles repris de l'export de la maquette** : encre à 50 %, vignette **radiale**, dégradé bas.
+  `bg-scrim-hero-vignette` était linéaire (`design-tokens-v4.md` §2) : corrigé dans `globals.css`.
+- **Vidéo à valider avant la mise en ligne** (droits et rendu final, note `wCrk0` §10).
+
 ## 11. Animation d'entrée du Hero (04/11/2026)
 
 Une seule séquence au montage, 1,9 s, sans boucle (`app/(public)/(catalog)/components/hero/`,

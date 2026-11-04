@@ -93,8 +93,8 @@
 }
 
 @utility bg-scrim-hero-vignette {
-    background-image: linear-gradient(
-        to bottom,
+    background-image: radial-gradient(
+        ellipse 55% 55% at 50% 44%,
         transparent 25%,
         color-mix(in oklab, var(--color-lux-ink) 80%, transparent) 100%
     );

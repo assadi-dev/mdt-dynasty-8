@@ -5,6 +5,7 @@ import { ArrowDown } from "lucide-react"
 
 import { Reveal } from "@/components/shared/Motion/reveal"
 
+import { HeroBackground } from "./hero-background"
 import { HERO_ENTRANCE, VISIBLE_WITHOUT_JS } from "./hero-entrance"
 import { HeroEyebrow } from "./hero-eyebrow"
 import { MaskedWords } from "./masked-words"
@@ -12,20 +13,6 @@ import { MaskedWords } from "./masked-words"
 // Le sous-titre, le badge et le libellé du CTA entrent sobrement, après le titre.
 const SUBTITLE_OFFSET = { y: 12 }
 const FOOTER_OFFSET = { y: 8 }
-
-// Fond attendu : vidéo en boucle (villa ensoleillée, cf.
-// note `wCrk0` de la maquette, §10 « Assets ») — pas encore d'asset réel, un
-// dégradé lux fait l'affaire en attendant. Les voiles (`bg-scrim-hero-*`, déjà en
-// utilitaires) restent les mêmes une fois la vidéo branchée.
-function HeroBackground() {
-  return (
-    <div aria-hidden className="absolute inset-0">
-      <div className="absolute inset-0 bg-gradient-to-br from-lux-surface-3 via-lux-ink to-lux-ink" />
-      <div className="absolute inset-0 bg-scrim-hero-vignette" />
-      <div className="absolute inset-0 bg-scrim-hero-bottom" />
-    </div>
-  )
-}
 
 // Hero plein écran (frame `AzNTe`, note `jSpjw`) : pas de recherche ni de filtre ici (la
 // recherche est dans l'en-tête de la Galerie).
