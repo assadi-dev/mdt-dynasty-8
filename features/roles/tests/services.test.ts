@@ -26,7 +26,11 @@ vi.mock("../repositories/read", () => ({
   },
 }))
 vi.mock("../repositories/write", () => ({
-  RolesWriteRepositoriesImpl: { create: vi.fn(), renameResource: vi.fn() },
+  RolesWriteRepositoriesImpl: {
+    create: vi.fn(),
+    renameResource: vi.fn(),
+    addPermissions: vi.fn(),
+  },
 }))
 
 const read = vi.mocked(RolesReadRepositoriesImpl)
@@ -341,5 +345,147 @@ describe("seedDefaults", () => {
     expect(write.create).toHaveBeenCalledTimes(2)
     expect(manager).toMatchObject({ name: "Manageur", kind: "default" })
     expect(employee).toMatchObject({ name: "Employé", kind: "default" })
+  })
+})
+
+describe("completeDefaultPermissions", () => {
+  // Les rôles par défaut d'une base existante, avec les permissions que chacun porte déjà (par nom).
+  function storeRoles(stored: Record<string, string[]>) {
+    read.findByKindAndName.mockImplementation(async (kind, name) =>
+      name in stored ? roleRow({ id: name, kind, name }) : null
+    )
+    read.findPermissions.mockImplementation(async (id) => stored[id] ?? [])
+  }
+
+  function addedTo(roleId: string) {
+    return write.addPermissions.mock.calls
+      .filter(([id]) => id === roleId)
+      .flatMap(([, permissions]) => permissions)
+  }
+
+  test("un Patron créé avant l'ajout de pages reçoit le contrôle total des ressources qui lui manquent", async () => {
+    // La liste d'un Patron seedé avant « Comptes », « Décorateurs », « Charges » et le suivi des revenus.
+    storeRoles({
+      Patron: [
+        "role:read",
+        "role:create",
+        "role:update",
+        "dashboard:read",
+        "dashboard:read-team-stats",
+        "audit-log:read",
+        "client:*",
+        "property:*",
+        "property-type:*",
+        "property-category:*",
+        "transaction-type:*",
+        "employee:*",
+        "link:*",
+        "transaction:*",
+        "available-properties:*",
+      ],
+      Manageur: ["client:read"],
+      Employé: ["client:read"],
+    })
+
+    const [patron] = await RolesServicesImpl.completeDefaultPermissions()
+
+    expect(patron.name).toBe("Patron")
+    expect(patron.added).toEqual(
+      expect.arrayContaining([
+        "account:*",
+        "tax:*",
+        "decorator:*",
+        "charges:*",
+        "manage-catalog:*",
+        "manage-property-exceptions:*",
+        "transaction-stats:read",
+      ])
+    )
+    expect(addedTo("Patron")).toEqual(patron.added)
+    // Une ressource déjà présente n'est pas redéfinie, même incomplète (`audit-log` n'a que `read`).
+    expect(patron.added.some((p) => p.startsWith("client:"))).toBe(false)
+    expect(patron.added.some((p) => p.startsWith("audit-log:"))).toBe(false)
+    // Ce que le système se réserve ne s'ajoute jamais.
+    expect(patron.added).not.toContain("role:delete")
+    expect(patron.added).not.toContain("role:*")
+    expect(patron.added).not.toContain("transaction-stats:populate")
+    expect(patron.added).not.toContain("transaction-stats:*")
+  })
+
+  test("un rôle par défaut sans aucune ligne reçoit toutes ses permissions de départ", async () => {
+    storeRoles({ Patron: [], Manageur: [], Employé: [] })
+
+    const [patron, manager, employee] =
+      await RolesServicesImpl.completeDefaultPermissions()
+
+    expect(actionsIn(patron.added)).toEqual(
+      ALL_PERMISSIONS.filter(
+        (action) => !SYSTEM_ONLY_PERMISSIONS.includes(action)
+      )
+    )
+    const entryGrade = [
+      "dashboard:read",
+      "client:read",
+      "property:read",
+      "link:read",
+      "link:create",
+      "link:update",
+      "link:delete",
+    ]
+    expect(manager.added).toEqual(entryGrade)
+    expect(employee.added).toEqual(entryGrade)
+  })
+
+  test("un rôle qui a déjà des droits sur une ressource la garde telle quelle : une action retirée n'est pas rétablie", async () => {
+    storeRoles({
+      Patron: [],
+      Manageur: [],
+      // L'Admin a retiré `link:delete` et `link:update` de l'Employé, et lui a donné `property:update`.
+      Employé: [
+        "dashboard:read",
+        "client:read",
+        "property:read",
+        "property:update",
+        "link:read",
+        "link:create",
+      ],
+    })
+
+    const completions = await RolesServicesImpl.completeDefaultPermissions()
+
+    expect(completions.find((c) => c.name === "Employé")?.added).toEqual([])
+    expect(addedTo("Employé")).toEqual([])
+  })
+
+  test("est idempotente : un rôle complet ne reçoit rien et aucune écriture n'est lancée", async () => {
+    storeRoles({
+      Patron: [
+        ...ALL_PERMISSIONS.filter(
+          (action) => !SYSTEM_ONLY_PERMISSIONS.includes(action)
+        ),
+      ],
+      Manageur: ["dashboard:read", "client:read", "property:read", "link:*"],
+      Employé: ["dashboard:read", "client:read", "property:read", "link:*"],
+    })
+
+    const completions = await RolesServicesImpl.completeDefaultPermissions()
+
+    expect(completions.map((c) => c.added)).toEqual([[], [], []])
+    expect(write.addPermissions).not.toHaveBeenCalled()
+  })
+
+  test("ne touche ni l'Admin ni un rôle par défaut absent", async () => {
+    // Seul le Patron existe : le Manageur et l'Employé sont ignorés (c'est `seedDefaults` qui les crée).
+    storeRoles({ Patron: [] })
+
+    const completions = await RolesServicesImpl.completeDefaultPermissions()
+
+    expect(completions.map((c) => c.name)).toEqual(["Patron"])
+    // L'Admin (kind `system`) n'est jamais cherché : pas de ligne en base pour lui.
+    expect(read.findByKind).not.toHaveBeenCalled()
+    for (const [kind] of read.findByKindAndName.mock.calls) {
+      expect(kind).toBe("default")
+    }
+    expect(write.create).not.toHaveBeenCalled()
   })
 })

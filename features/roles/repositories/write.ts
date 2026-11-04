@@ -103,6 +103,14 @@ export const RolesWriteRepositoriesImpl: IRolesWriteRepository = {
     })
   },
 
+  async addPermissions(roleId, permissions) {
+    if (permissions.length === 0) return
+    await db
+      .insert(rolePermissions)
+      .values(permissions.map((permission) => ({ roleId, permission })))
+      .onConflictDoNothing()
+  },
+
   async renameResource(from, to) {
     return db.transaction(async (tx) => {
       // Les noms de ressource du catalogue sont en kebab-case : aucun joker `%` ni `_` à échapper.

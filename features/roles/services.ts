@@ -28,7 +28,7 @@ import {
   type ActionPermission,
   type Permission,
 } from "./entities/permissions"
-import type { RolesServices } from "./entities/services"
+import type { DefaultRoleCompletion, RolesServices } from "./entities/services"
 import { RolesReadRepositoriesImpl } from "./repositories/read"
 import { RolesWriteRepositoriesImpl } from "./repositories/write"
 
@@ -70,6 +70,17 @@ const DEFAULT_ROLE_PERMISSIONS: Record<DefaultRoleKey, readonly Permission[]> =
     manager: ENTRY_GRADE_PERMISSIONS,
     employee: ENTRY_GRADE_PERMISSIONS,
   }
+
+// Les permissions de départ d'un rôle sur les ressources où il n'a encore aucune ligne. Une ressource déjà
+// présente, même partiellement (une action retirée par l'Admin), est laissée telle quelle : le seed complète, il
+// ne redéfinit pas ce que l'Admin a réglé depuis la page Rôles.
+function missingDefaultPermissionsFactory(
+  defaults: readonly Permission[],
+  stored: readonly string[]
+): Permission[] {
+  const held = new Set(stored.map((permission) => permission.split(":")[0]))
+  return defaults.filter((permission) => !held.has(resourceOf(permission)))
+}
 
 const ROLE_NOT_FOUND = "Rôle introuvable."
 
@@ -365,6 +376,31 @@ export const RolesServicesImpl: RolesServices = {
       manager: await ensure("manager"),
       employee: await ensure("employee"),
     }
+  },
+
+  async completeDefaultPermissions() {
+    const completions: DefaultRoleCompletion[] = []
+    const keys = (Object.keys(DEFAULT_ROLES) as DefaultRoleKey[]).filter(
+      // L'Admin n'a aucune ligne en base : il reçoit tout le catalogue par construction.
+      (key) => DEFAULT_ROLES[key].kind !== "system"
+    )
+    for (const key of keys) {
+      const definition = DEFAULT_ROLES[key]
+      const role = await RolesReadRepositoriesImpl.findByKindAndName(
+        definition.kind,
+        definition.name
+      )
+      if (!role) continue
+      const added = missingDefaultPermissionsFactory(
+        DEFAULT_ROLE_PERMISSIONS[key],
+        await RolesReadRepositoriesImpl.findPermissions(role.id)
+      )
+      if (added.length > 0) {
+        await RolesWriteRepositoriesImpl.addPermissions(role.id, added)
+      }
+      completions.push({ name: role.name, added })
+    }
+    return completions
   },
 
   async renameLegacyPermissions() {
