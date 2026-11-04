@@ -47,11 +47,15 @@ function variantsFactory({
   delay,
   stagger,
   bare = false,
+  inheritDelay = false,
 }: {
   from: Origin
   delay: number
   stagger: number
   bare?: boolean
+  // Ne pas écrire `delay` dans la transition : Motion fusionne `{ delay: <celui du parent>, ...transition }`,
+  // un `delay: 0` écrit ici écraserait donc le `delayChildren` / `staggerChildren` du parent.
+  inheritDelay?: boolean
 }): Variants {
   // Racine « nue » : elle ne bouge pas elle-même, elle ne fait que lancer ses enfants.
   if (bare) {
@@ -80,7 +84,7 @@ function variantsFactory({
       transition: {
         duration: DURATION,
         ease: EASE_OUT,
-        delay,
+        ...(inheritDelay ? {} : { delay }),
         delayChildren: delay + CHILDREN_DELAY,
         staggerChildren: stagger,
       },
@@ -142,19 +146,31 @@ export function Reveal({
 
 // Élément d'une cascade : reprend l'état de son `Reveal` ancêtre. Peut contenir d'autres
 // `RevealItem`, qui le suivent à leur tour.
+//
+// `staggered` : l'élément attend vraiment son tour (`delayChildren` + rang × `stagger` du parent).
+// Sans lui, sa transition porte `delay: 0`, qui écrase le délai du parent : tous les éléments
+// d'un même `Reveal` entrent en même temps. C'est le comportement actuel des pages qui ne le
+// passent pas ; le changer pour toutes changerait leur rythme, à décider page par page.
 export function RevealItem({
   as = "div",
   className,
   "aria-label": ariaLabel,
   from = { y: DEFAULT_OFFSET },
   stagger = DEFAULT_STAGGER,
+  staggered = false,
   children,
-}: Omit<RevealBaseProps, "delay">) {
+}: Omit<RevealBaseProps, "delay"> & { staggered?: boolean }) {
   const Component = TAGS[as] as typeof motion.div
   const { x, y, scale } = from
   const variants = useMemo(
-    () => variantsFactory({ from: { x, y, scale }, delay: 0, stagger }),
-    [x, y, scale, stagger]
+    () =>
+      variantsFactory({
+        from: { x, y, scale },
+        delay: 0,
+        stagger,
+        inheritDelay: staggered,
+      }),
+    [x, y, scale, stagger, staggered]
   )
 
   return (

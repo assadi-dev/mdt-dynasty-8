@@ -175,7 +175,7 @@ besoin, jamais de dossier vide.
   son rôle.
 - **Admin** est le seul rôle système, au-dessus de tout ; le dernier Admin ne peut être ni
   supprimé ni rétrogradé.
-- **Patron** : rôle seedé par défaut avec le **contrôle total** (`resource:*`) de chaque ressource (sauf `role:delete`, réservé au système), éditable/supprimable uniquement par l'Admin ; le seed ne modifie jamais un Patron déjà créé.
+- **Patron** : rôle seedé par défaut avec le **contrôle total** (`resource:*`) de chaque ressource (sauf `role:delete`, réservé au système), éditable/supprimable uniquement par l'Admin ; `seedDefaults` ne modifie jamais un Patron déjà créé, et `completeDefaultPermissions` (appelée par `pnpm db:seed`) se borne à lui **ajouter** le contrôle total des ressources sur lesquelles il n'a encore aucune ligne (une page ajoutée au catalogue depuis sa création), sans rien retirer ni redéfinir ; même règle pour le Manageur et l'Employé, jamais pour l'Admin ni les rôles `custom`.
   Le Patron crée et modifie des rôles custom mais n'en supprime jamais.
 - **Manageur** : rôle seedé par défaut (rang 2, entre le Patron et l'Employé), mêmes permissions de
   départ que l'Employé, éditable/supprimable uniquement par l'Admin.
@@ -281,6 +281,9 @@ via URL signée ou publique selon que le bien est publié.
 ## Agents du projet
 
 - `next-expert` — implémentation front + features, applique les conventions.
+- `animation-expert` — mouvement web : Motion (`motion/react`) et GSAP, transitions de page, parallax,
+  révélations au scroll, accessibilité (`prefers-reduced-motion`) ; skills `motion`, `accessible-animation`,
+  `page-transition-animation` et `gsap-web` préchargés.
 - `auth-expert` — Better Auth, sessions, proxy, blocage/mot de passe, RBAC côté serveur
   (skills `better-auth-best-practices` + `better-auth-security-best-practices` préchargés).
 - `brainstormer` — challenge une décision (pas de code).

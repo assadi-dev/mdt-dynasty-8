@@ -10,6 +10,9 @@ import type { Permission } from "./permissions"
 
 export type RoleRef = Pick<Role, "level" | "kind">
 
+// Ce que `completeDefaultPermissions` a ajouté à un rôle par défaut (vide quand il était à jour).
+export type DefaultRoleCompletion = { name: string; added: Permission[] }
+
 // Les cinq premières méthodes sont des règles pures ou des lectures sans droit : l'appelant
 // contrôle les accès (`accounts`, `employees`). Les cinq dernières servent la page « Rôles &
 // permissions » : chacune vérifie d'abord la session et la permission (UnauthenticatedError,
@@ -36,6 +39,12 @@ export type RolesServices = {
   // la nouvelle, pour qu'un renommage ne retire aucun droit. Idempotente, sans permission vérifiée
   // (appelée par le seed). Renvoie le nombre de lignes converties.
   renameLegacyPermissions(): Promise<number>
+  // Peuple `role_permissions` des rôles par défaut déjà en base (Patron, Manageur, Employé) : pour chaque
+  // ressource de leurs permissions de départ sur laquelle le rôle n'a encore aucune ligne (ressource ajoutée au
+  // catalogue après sa création, rôle vide), ajoute ces permissions. N'en retire ni n'en remplace aucune, ne
+  // touche ni l'Admin (tout le catalogue par construction) ni les rôles `custom`, et ignore un rôle par défaut
+  // absent (c'est `seedDefaults` qui le crée). Idempotente, sans permission vérifiée (appelée par le seed).
+  completeDefaultPermissions(): Promise<DefaultRoleCompletion[]>
 
   // `role:read`. Tous les rôles, du plus haut rang au plus bas, avec leur nombre de membres et
   // ce que l'utilisateur peut en modifier (`editable`).

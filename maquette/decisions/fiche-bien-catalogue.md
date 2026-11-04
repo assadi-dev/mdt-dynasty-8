@@ -1,0 +1,89 @@
+# Fiche bien publique (`/properties/[id]`) — plan de construction
+
+Frame `HJoQI` (« Dynasty 8 - Property Detail V4 »), note de spec `UxMBC` (« Spec Fiche Bien V4 »).
+
+**Statut : plan partiel le 04/11/2026 — le MCP pencil s'est déconnecté** (`transport not connected to
+app: antigravity_ide`, dossier `~/.pencil/socket/` vide) avant d'avoir pu lire `HJoQI` et `UxMBC`.
+Essayé : réouverture du fichier (`open -a "Antigravity IDE" pencil-new.pen`) et relance via le binaire
+Antigravity (`bin/antigravity-ide -r`) — sans effet, le socket reste vide. Ce qui suit vient des
+**règles métier données directement par l'utilisateur** et de ce qui existe déjà dans le code ; la mise
+en page exacte (dimensions, en-tête, copie) reste à relever une fois pencil reconnecté (§5).
+
+## 1. Règles métier confirmées (à appliquer, pas à redessiner)
+
+- **Section Localisation : affichée seulement si le bien a des coordonnées renseignées**
+  (`property.mapView !== null` — le champ existe déjà, `jsonb` avec `marker`/`center`/`zoom`,
+  cf. `features/properties/dto/schema.ts`). Pas de section vide, pas de carte sans repère.
+- **Section « Biens similaires » : affichée seulement s'il existe au moins un résultat.** Critère de
+  similarité **non tranché** — proposition à valider avec l'utilisateur : même catégorie
+  (`categoryId`), bien exclu lui-même, limité à N (3 ou 4, à aligner sur la largeur de la grille de la
+  maquette une fois relue), biens `isOnline = true` uniquement. Pas de critère de prix pour l'instant
+  (aucune info ville/quartier structurée à part l'adresse libre).
+- Les deux sections dépendent donc d'une **vérification serveur avant rendu** (le service résout les
+  données, le composant n'affiche la section que si elles existent) — pas un `if` côté client qui
+  masque un bloc vide après coup.
+
+## 2. Visionneuse photo — `react-photo-view`, déjà installé
+
+**`react-photo-view@1.2.7` est déjà dans `package.json` — rien à installer.**
+
+- Un wrapper minimal existe déjà, **mais n'est pas réutilisable tel quel** :
+  `components/shared/light-gallery/single/light-viewer-single.tsx`
+  (`PhotoProvider`/`PhotoView` autour d'une seule image, pas de galerie, pas de vignettes, nommage et
+  structure hors convention — pas de `"use client"`, PascalCase sur un fichier qui devrait être
+  kebab-case, export par défaut). À traiter comme une preuve que la lib fonctionne dans le projet, pas
+  comme une base à étendre : nouveau composant propre, `PropertyPhotoViewer` (ou nom équivalent). Vu la
+  décision d'architecture du 04/11/2026 (cf. `accueil-catalogue.md` §5), il part dans
+  `app/(public)/catalog/components/` **si** une fiche décorateur publique le réutilise aussi un jour ;
+  sinon il reste local à `app/(public)/properties/[id]/components/`.
+- **Comportement demandé** : clic sur l'image principale → ouverture du visualiseur
+  (`PhotoProvider`/`PhotoView` de `react-photo-view`) **+ un rail de vignettes vertical, swipable**,
+  **5 vignettes visibles**, et si le bien a plus de 5 photos, un **indicateur « +N »** sur la 5ᵉ
+  vignette (N = total − 4, c'est-à-dire les photos qui restent au-delà de celles déjà affichées).
+  `react-photo-view` ne fournit pas ce rail par défaut : à construire par-dessus (`overlayRender`/
+  composition personnalisée de la lib, à vérifier dans sa doc via `ctx7`/`find-docs` au moment de
+  coder plutôt que de deviner l'API).
+- Donnée : la liste ordonnée des photos du bien (`property-photos`, déjà en place côté serveur — la
+  couverture est la première position) ; l'affichage détail réutilisera cette lecture, pas une
+  nouvelle.
+
+## 3. Localisation — réutilisation directe de `GtaMap`
+
+Déjà anticipé dans `decisions/carte.md` : *« [GtaMap] servira... à la section Localisation de la fiche
+du catalogue »*. Rien à concevoir, juste à brancher :
+
+```tsx
+<GtaMap positions={[mapView.marker]} viewport={{ center: mapView.center, zoom: mapView.zoom }}
+        interactive={false} className="h-65" label="Emplacement du bien" />
+```
+
+- `interactive={false}` : aperçu figé dans une page qui défile (pas de glisser/zoomer).
+- Nom de rue/quartier lisible via `findGtaAddress([x, y])` (`gta-places.ts`, sans dépendance à
+  Leaflet) pour une légende sous la carte, si la maquette en montre une — à confirmer à la lecture de
+  `UxMBC`.
+- Rappel de `carte.md` : tuiles et noms de rues chargés depuis GitHub (pas d'hébergement propre), sans
+  licence claire pour les noms de rues — déjà un point ouvert transverse, pas propre à cette page.
+
+## 4. Biens similaires — prérequis API
+
+Même trou que l'accueil et le catalogue (`accueil-catalogue.md` §6, `catalogue-biens.md` §6) :
+**aucune lecture publique des biens n'existe aujourd'hui**. Cette section a en plus besoin d'une
+méthode dédiée (ou d'un paramètre sur la future lecture publique) qui exclut le bien courant et filtre
+par catégorie — à construire avec le reste de l'API publique des biens, pas isolément.
+
+## 5. À faire une fois pencil reconnecté
+
+Rien sur la mise en page n'a pu être vérifié sur `HJoQI`/`UxMBC` : galerie principale (taille, ratio),
+emplacement de la visionneuse déclenchée par clic, structure de l'en-tête (nom, prix, attributs),
+ordre des sections (où tombent Localisation et Biens similaires dans le flux), composants déjà
+identifiés sur l'accueil/catalogue qui s'appliquent ici (`AttributePill`, `StatusBadge`,
+`SectionHeader`), et le reste des notes déjà lues qui mentionnent cette page en creux (`r7JYm` point
+15 : champs attendus par bien — surface, niveaux, équipements, décorateur assigné, prix mensuel,
+galerie, slug — à confirmer présents sur `HJoQI`).
+
+**Pour débloquer pencil** : ramener l'onglet `pencil-new.pen` au premier plan dans Antigravity IDE
+(l'ouverture par chemin et le relancement du binaire n'ont pas suffi cette fois), puis relire `HJoQI`
+et `UxMBC` avant de compléter ce fichier.
+
+Frames liées : [[accueil-catalogue]], [[catalogue-biens]], `decisions/carte.md`,
+`decisions/photos-des-biens.md`.

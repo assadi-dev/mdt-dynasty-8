@@ -10644,7 +10644,7 @@
       "type": "frame",
       "id": "B36vA",
       "x": 3160,
-      "y": -470,
+      "y": -652,
       "name": "NAV Option B - Barre flottante verre depoli",
       "clip": true,
       "width": 1440,
@@ -10949,7 +10949,7 @@
       "type": "frame",
       "id": "yHNuS",
       "x": 3160,
-      "y": -240,
+      "y": -350,
       "name": "NAV Option C - Minimale avec menu plein ecran",
       "clip": true,
       "width": 1440,
@@ -233151,7 +233151,7 @@
                       "children": [
                         {
                           "type": "frame",
-                          "id": "tQTEu",
+                          "id": "DUCA7",
                           "name": "Badge",
                           "fill": "$bo-accent-soft",
                           "cornerRadius": 999,

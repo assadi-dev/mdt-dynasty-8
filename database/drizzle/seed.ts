@@ -1,5 +1,6 @@
 // Seed idempotent : rôles par défaut (Admin, Patron, Manageur, Employé), conversion des permissions enregistrées
-// sous une ancienne clé de ressource (`RENAMED_RESOURCES`), types de biens et types de transaction
+// sous une ancienne clé de ressource (`RENAMED_RESOURCES`), permissions de départ ajoutées aux rôles par défaut
+// qui ne les ont pas encore (rien n'est retiré), types de biens et types de transaction
 // par défaut (table jamais remplie seulement) puis, si SEED_ADMIN_EMAIL est défini, le premier
 // compte Admin. Lancer avec `pnpm db:seed` (charge `.env`).
 import { db } from "@/db"
@@ -30,6 +31,17 @@ async function main() {
       ? `Permissions renommées : ${renamed}.`
       : "Aucune permission à renommer."
   )
+
+  // Les rôles par défaut déjà en base reçoivent les permissions de départ des ressources qu'ils n'ont pas encore
+  // (rôle créé avant l'ajout d'une page au catalogue, rôle vide). Rien n'est retiré ni remplacé.
+  const completions = await RolesServicesImpl.completeDefaultPermissions()
+  for (const { name, added } of completions) {
+    console.log(
+      added.length > 0
+        ? `Permissions ajoutées au rôle ${name} : ${added.join(", ")}.`
+        : `Rôle ${name} : permissions de départ déjà présentes, rien à ajouter.`
+    )
+  }
 
   logSeeded("Types de biens", await PropertyTypesServicesImpl.seedDefaults())
   logSeeded(
