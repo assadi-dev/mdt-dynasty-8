@@ -59,6 +59,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
 })
 
 function renderSection() {
@@ -239,6 +240,60 @@ test("un bien disponible a sa pastille or ; un bien réservé ou loué, sa pasti
   expect(photo("Villa Aurore")).not.toHaveClass("grayscale")
   expect(photo("Domaine des Cyprès")).toHaveClass("grayscale")
   expect(photo("Hôtel Vasseur")).toHaveClass("grayscale")
+})
+
+// jsdom n'a pas `matchMedia` : une version qui répond « oui » aux seules requêtes données.
+function stubMediaQueries(matching: string[]) {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: matching.includes(query),
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  }))
+}
+
+// Le calque de `ParallaxPhoto` qui porte chaque photo : c'est lui que le défilement déplace.
+async function parallaxLayers() {
+  await screen.findByText("Villa Aurore")
+  const photos = [...document.querySelectorAll<HTMLElement>("#galerie img")]
+  expect(photos).toHaveLength(12)
+  return photos.map((photo) => photo.parentElement!)
+}
+
+test("les douze photos ont le parallax des biens d'exception : un décalage posé sur leur calque, jamais d'échelle", async () => {
+  renderSection()
+
+  for (const layer of await parallaxLayers()) {
+    expect(layer.style.transform).toBe("translateY(-7.5%)")
+    // Ni le cadre au-dessus ni la photo dessous ne portent de transformation : même au survol, la photo ne zoome pas.
+    expect(layer.parentElement!.style.transform).toBe("")
+    const photo = layer.querySelector("img")!
+    expect(photo.style.transform).toBe("")
+    // Ni classe d'échelle (`scale-…`, `hover:scale-…`) ni transition : « grayscale » n'en est pas une.
+    expect(photo.className).not.toMatch(/\bscale-|transition-transform/)
+  }
+})
+
+test("en mouvement réduit, les photos de la galerie restent posées : pas de parallax", async () => {
+  stubMediaQueries(["(prefers-reduced-motion: reduce)"])
+  renderSection()
+
+  for (const layer of await parallaxLayers()) {
+    expect(layer.style.transform).toBe("none")
+  }
+})
+
+test("sur écran tactile, le parallax de la galerie est deux fois plus discret", async () => {
+  stubMediaQueries(["(pointer: coarse)"])
+  renderSection()
+
+  for (const layer of await parallaxLayers()) {
+    expect(layer.style.transform).toBe("translateY(-3.75%)")
+  }
 })
 
 test("le bouton de chaque carte mène à la fiche du bien, qu'il soit disponible ou pris", async () => {

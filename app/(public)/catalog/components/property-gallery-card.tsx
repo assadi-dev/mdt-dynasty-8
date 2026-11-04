@@ -6,12 +6,16 @@ import { CATALOG } from "@/constants/catalog"
 import { APP_PAGES } from "@/core/page-and-routes"
 import type { GalleryProperty } from "@/features/gallery/dto/schema"
 
-import { PropertyPhoto } from "./property-photo"
+import { ParallaxPhoto } from "./parallax-photo"
 import { StatusBadge } from "./status-badge"
 
 // La carte d'un bien de la Galerie (maquette `WMevK`, 313 × 400, rayon 8) : la photo plein cadre sous un voile, l'état en
 // haut à gauche, puis un panneau pilule de verre en bas avec le nom et un bouton rond. Partagée avec la page
 // `/properties`, qui montre les mêmes cartes en grille (cf. maquette/decisions/catalogue-biens.md §5).
+//
+// **Parallax** : la photo est une `ParallaxPhoto`, comme celles des biens d'exception de la Sélection. Elle avance moins
+// vite que sa carte au défilement, sans jamais être agrandie (ni au survol : la carte n'a pas de zoom), n'a aucun
+// mouvement sous `prefers-reduced-motion` et en a deux fois moins sur écran tactile.
 //
 // Le nom (Cormorant) et le bouton sont plus petits que dans la maquette (23 px et 54 px) : le nom fait 12 px sur mobile et
 // 16 px dès `sm`, le bouton 24 puis 28 px, à peu près la taille du texte. Le panneau n'a plus de hauteur fixe (74 px
@@ -39,18 +43,15 @@ export function PropertyGalleryCard({
   return (
     <article
       className={cn(
-        "group relative flex h-100 flex-col justify-end overflow-hidden rounded-lg border bg-lux-surface-2 p-2.5",
+        "relative flex h-100 flex-col justify-end overflow-hidden rounded-lg border bg-lux-surface-2 p-2.5",
         available ? "border-lux-cream/18" : "border-lux-cream/8",
         className
       )}
     >
-      <PropertyPhoto
+      <ParallaxPhoto
         src={property.coverUrl}
         sizes="(min-width: 1280px) 313px, (min-width: 640px) 50vw, 100vw"
-        className={cn(
-          "transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100",
-          !available && "grayscale"
-        )}
+        className={cn(!available && "grayscale")}
       />
       <div
         aria-hidden

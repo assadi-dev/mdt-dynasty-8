@@ -331,6 +331,11 @@ mobile et `text-base` (16 px) dès `sm`, bouton de 24 px puis 28 px, à peu prè
 servait qu'à loger le bouton de 54 px) : il épouse son contenu (38 px sur mobile, 42 px dès `sm`), avec la même marge autour du bouton qu'à gauche du nom. Le nom est un `h4` sous le
 `h3` de la catégorie (`heading` de la carte, `h3` par défaut sur `/properties`).
 
+**Parallax des photos, comme les biens d'exception** (04/11/2026). La photo d'une carte est une `ParallaxPhoto` (celle de la Sélection, `catalog/components/`) : son calque,
+20 % plus haut que le cadre, avance moins vite que la carte au défilement (de -7,5 % à +7,5 % ; mesuré en défilant : 2,9 %, 5,3 %, puis 7,5 %), sans jamais être
+agrandi. Coupé sous `prefers-reduced-motion`, réduit de moitié sur écran tactile. Le zoom au survol, ajouté d'abord à la photo, est retiré : la carte se comporte comme
+celles de la Sélection, un seul mouvement par photo.
+
 **Filtres → `/properties`** (décision du 04/11/2026). La barre ne filtre pas la galerie : **« Valider » (ou Entrée dans la recherche) mène à `/properties` avec les
 filtres posés en paramètres de l'URL**, au vocabulaire de la liste des biens (`listPropertiesSchema`) : `search` (la recherche, rognée), `typeId` (le type choisi) et
 `isAvailable` (`true` ou `false`). Un filtre vide est omis, sans filtre c'est `/properties` tout court (`toPropertiesUrl`, `services/gallery.utils.ts`). La page
