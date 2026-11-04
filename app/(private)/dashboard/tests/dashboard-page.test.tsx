@@ -118,7 +118,7 @@ test("les annonces : en attendant leur page, une vidéo d'attente muette en bouc
   const card = screen.getByRole("region", { name: "Annonces" })
   expect(within(card).getByText("Bientôt disponible")).toBeInTheDocument()
   const video = card.querySelector("video") as HTMLVideoElement
-  expect(video).toHaveAttribute("src", "/waiting.mp4")
+  expect(video).toHaveAttribute("src", "/videos/waiting.mp4")
   expect(video.muted).toBe(true)
   expect(video.autoplay).toBe(true)
   expect(video.loop).toBe(true)

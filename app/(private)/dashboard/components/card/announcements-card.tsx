@@ -10,8 +10,8 @@ import { DashboardCard } from "./dashboard-card"
 
 const TEXTS = DASHBOARD.announcements
 
-// La vidéo d'attente (`public/waiting.mp4`).
-const WAITING_VIDEO = "/waiting.mp4"
+// La vidéo d'attente (`public/videos/waiting.mp4`).
+const WAITING_VIDEO = "/videos/waiting.mp4"
 
 // « Annonces » (maquette `Z2EHbD`). La page des annonces n'existe pas encore (ni table, ni droits) : la carte
 // montre une vidéo d'attente à la place de la liste. Muette, en boucle et sans commandes, elle est décorative ;
