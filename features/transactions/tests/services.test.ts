@@ -75,6 +75,7 @@ const savedRow: TransactionsSqlInfer = {
   invoiceNumber: null,
   basePrice: 60,
   margin: { name: "Location LS", value: 10, operator: "increase" },
+  // Une ligne d'avant les types de taxe : pas de `type`, c'était un pourcentage.
   taxes: [{ name: "Taxe de vente", value: 7 }],
   total: 71,
   createdAt,
@@ -112,7 +113,8 @@ const transaction = {
   invoiceNumber: null,
   basePrice: 60,
   margin: { name: "Location LS", value: 10, operator: "increase" },
-  taxes: [{ name: "Taxe de vente", value: 7 }],
+  // Lue comme un pourcentage : `type` est complété.
+  taxes: [{ name: "Taxe de vente", type: "percent", value: 7 }],
   total: 71,
   createdAt,
   updatedAt,
@@ -138,8 +140,25 @@ const saleType = {
   name: "Ventes LS",
   commercialMode: "sale",
 }
-const salesTax = { id: "tax-1", name: "Taxe de vente", value: 7 }
-const luxuryTax = { id: "tax-2", name: "Taxe de luxe", value: 10 }
+const salesTax = {
+  id: "tax-1",
+  name: "Taxe de vente",
+  type: "percent",
+  value: 7,
+}
+const luxuryTax = {
+  id: "tax-2",
+  name: "Taxe de luxe",
+  type: "percent",
+  value: 10,
+}
+// Une taxe fixe : 500 $ ajoutés tels quels au prix.
+const feeTax = {
+  id: "tax-3",
+  name: "Frais de dossier",
+  type: "fixed",
+  value: 500,
+}
 
 const input = {
   clientId: "client-id",
@@ -162,6 +181,7 @@ beforeEach(() => {
   taxes.getById.mockImplementation((async (id: string) => {
     if (id === "tax-1") return salesTax
     if (id === "tax-2") return luxuryTax
+    if (id === "tax-3") return feeTax
     throw new NotFound("Taxe introuvable.")
   }) as never)
   write.create.mockResolvedValue(savedRow)
@@ -238,6 +258,31 @@ describe("getById", () => {
       transaction
     )
     expect(read.findById).toHaveBeenCalledWith("sale-id")
+  })
+
+  test("une ligne d'avant les types de taxe est lue comme un pourcentage", async () => {
+    const { taxes: lines } = await TransactionsServicesImpl.getById("sale-id")
+    expect(lines).toEqual([
+      { name: "Taxe de vente", type: "percent", value: 7 },
+    ])
+  })
+
+  test("une taxe fixe figée est relue telle quelle, avec son montant en dollars", async () => {
+    read.findById.mockResolvedValue({
+      ...row,
+      transaction: {
+        ...savedRow,
+        taxes: [
+          { name: "Frais de dossier", type: "fixed", value: 500 },
+          { name: "Taxe de vente", type: "percent", value: 7 },
+        ],
+      },
+    })
+    const { taxes: lines } = await TransactionsServicesImpl.getById("sale-id")
+    expect(lines).toEqual([
+      { name: "Frais de dossier", type: "fixed", value: 500 },
+      { name: "Taxe de vente", type: "percent", value: 7 },
+    ])
   })
 
   test("NotFound si elle n'existe pas ou est supprimée", async () => {
@@ -431,7 +476,7 @@ describe("create", () => {
         invoiceNumber: null,
         basePrice: 60,
         margin: { name: "Location LS", value: 10, operator: "increase" },
-        taxes: [{ name: "Taxe de vente", value: 7 }],
+        taxes: [{ name: "Taxe de vente", type: "percent", value: 7 }],
         // 60 + 10 % = 66, puis 7 % de 66 = 5 : 71.
         total: 71,
       },
@@ -480,11 +525,64 @@ describe("create", () => {
     expect(write.create).toHaveBeenCalledWith(
       expect.objectContaining({
         taxes: [
-          { name: "Taxe de luxe", value: 10 },
-          { name: "Taxe de vente", value: 7 },
+          { name: "Taxe de luxe", type: "percent", value: 10 },
+          { name: "Taxe de vente", type: "percent", value: 7 },
         ],
         // 66 + 7 (10 % de 66, arrondi) + 5 (7 % de 66, arrondi) = 78.
         total: 78,
+      }),
+      expect.any(Function)
+    )
+  })
+
+  test("une taxe fixe s'ajoute telle quelle au prix après marge, et sa copie garde son type", async () => {
+    await TransactionsServicesImpl.create({ ...input, taxIds: ["tax-3"] })
+    expect(write.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        taxes: [{ name: "Frais de dossier", type: "fixed", value: 500 }],
+        // 60 + 10 % = 66, puis 500 $ ajoutés tels quels : 566 (et non 500 % de 66).
+        total: 566,
+      }),
+      expect.any(Function)
+    )
+  })
+
+  test("un pourcentage se calcule sur le sous-total, jamais sur une taxe fixe ; l'ordre des cases ne change pas le total", async () => {
+    for (const taxIds of [
+      ["tax-1", "tax-3"],
+      ["tax-3", "tax-1"],
+    ]) {
+      await TransactionsServicesImpl.create({ ...input, taxIds })
+      expect(write.create).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          // 66 + 5 (7 % de 66) + 500 = 571 : les 7 % ne portent pas sur les 500 $.
+          total: 571,
+        }),
+        expect.any(Function)
+      )
+    }
+    // La copie garde l'ordre des cases : les types suivent chacun leur taxe.
+    expect(write.create).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        taxes: [
+          { name: "Frais de dossier", type: "fixed", value: 500 },
+          { name: "Taxe de vente", type: "percent", value: 7 },
+        ],
+      }),
+      expect.any(Function)
+    )
+  })
+
+  test("une taxe fixe se calcule sur le prix négocié sans changer : son montant ne dépend pas du prix", async () => {
+    await TransactionsServicesImpl.create({
+      ...input,
+      basePrice: 1000,
+      taxIds: ["tax-3"],
+    })
+    expect(write.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        // 1 000 + 10 % = 1 100, puis 500 $ : 1 600.
+        total: 1600,
       }),
       expect.any(Function)
     )
@@ -557,7 +655,7 @@ describe("create", () => {
         sellerId: "employee-id",
         total: 71,
         margin: { name: "Location LS", value: 10, operator: "increase" },
-        taxes: [{ name: "Taxe de vente", value: 7 }],
+        taxes: [{ name: "Taxe de vente", type: "percent", value: 7 }],
       }),
       expect.any(Function)
     )

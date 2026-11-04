@@ -43,7 +43,7 @@ Page en place, branchée sur l'API réelle · 24/10/2026, renommée « Marges et
   quelle** au prix ; **Pourcentage** donne le champ « Taux » et son curseur de 0 à 100 (`PercentField`). L'aperçu (« 400 $ → 900 $ », « + 500 $ »,
   `400 + 500 = 900`), le simulateur et les cartes mobiles écrivent la valeur selon le type (`formatTaxValue`) ; l'en-tête de colonne « Taux » devient
   « Valeur ». Passer de Fixe à Pourcentage **vide** la valeur si elle dépasse 100 (500 $ ne devient pas « 500 % »), sinon la garde. Le calcul d'une
-  transaction n'en tient pas encore compte : voir les points ouverts de `taxes.md`.
+  transaction en tient compte (une taxe fixe s'ajoute telle quelle) : cf. `transactions.md`.
 - **Mobile (sous `sm`, 40 rem)** : des **cartes remplacent le tableau** (`useIsMobile`, défaut « grand écran » avant l'hydratation) — maquette
   `ONIoK`. De haut en bas : les onglets pleine largeur, la recherche (44 px) avec le filtre « Sens » (marges) ou « Type » (taxes) à côté, le compteur à gauche
   et le tri à droite (« Récentes », « Anciennes », « Nom A–Z », « Pourcentage » : un menu, puisqu'il n'y a plus d'en-têtes à toucher), une

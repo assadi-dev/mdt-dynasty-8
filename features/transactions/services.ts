@@ -62,7 +62,12 @@ function transactionFactory({
     invoiceNumber: row.invoiceNumber,
     basePrice: row.basePrice,
     margin: row.margin,
-    taxes: row.taxes,
+    // Les lignes d'avant les types de taxe n'ont pas de `type` : c'étaient des pourcentages.
+    taxes: row.taxes.map(({ name, type, value }) => ({
+      name,
+      type: type ?? "percent",
+      value,
+    })),
     total: row.total,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -179,7 +184,11 @@ export const TransactionsServicesImpl: TransactionsServices = {
       value: type.value,
       operator: type.operator,
     }
-    const taxesSnapshot = taxes.map(({ name, value }) => ({ name, value }))
+    const taxesSnapshot = taxes.map(({ name, type, value }) => ({
+      name,
+      type,
+      value,
+    }))
 
     const row = await TransactionsWriteRepositoriesImpl.create(
       {

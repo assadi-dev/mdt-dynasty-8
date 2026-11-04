@@ -3,6 +3,7 @@ import { z } from "zod"
 import { paginatedSchema } from "@/core/params"
 import { createCollectionQuerySchema } from "@/features/paginations/dto/schema"
 import { PROPERTY_PRICE_MAX } from "@/features/properties/dto/schema"
+import { TAX_TYPES } from "@/features/taxes/dto/schema"
 import {
   TRANSACTION_COMMERCIAL_MODES,
   TRANSACTION_OPERATORS,
@@ -50,9 +51,12 @@ export const TransactionMarginSchema = z.object({
 
 export type TransactionMargin = z.infer<typeof TransactionMarginSchema>
 
-// Une taxe cochée, figée : son nom et son taux entier. Même forme que `TransactionTaxJson`.
+// Une taxe cochée, figée : son nom, son type et sa valeur entière (un pourcentage, ou un montant en dollars pour
+// une taxe fixe). Même forme que `TransactionTaxJson`, dont le `type` manque aux lignes d'avant les types de taxe :
+// la lecture en fait un pourcentage.
 export const TransactionTaxSchema = z.object({
   name: z.string(),
+  type: z.enum(TAX_TYPES).default("percent"),
   value: z.number().int(),
 })
 

@@ -187,6 +187,8 @@ export const TRANSACTION = {
       // Sur quoi une taxe se calcule : le sous-total quand il est affiché, sinon le prix du bien.
       taxOfSubtotal: "du sous-total",
       taxOfBase: "du prix du bien",
+      // Une taxe fixe ne se calcule sur rien : son montant s'ajoute tel quel.
+      taxFixed: "montant fixe",
       // Au-delà de trois taxes, le récapitulatif les regroupe sur une ligne que l'on déplie : « Taxes (4) ».
       taxesGroup: (count: number) => `Taxes (${count})`,
       total: "Total",

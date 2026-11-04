@@ -7,6 +7,7 @@ import {
   formatDollars,
   formatSignedDollars,
   formatSignedPercent,
+  formatSignedTaxValue,
 } from "@/app/(private)/dashboard/(entreprise)/margin-and-taxes/services/charges.utils"
 import { OPERATOR_TONES } from "@/app/(private)/dashboard/(entreprise)/margin-and-taxes/components/charge-tone"
 import { TRANSACTION } from "@/constants/transaction"
@@ -56,7 +57,8 @@ function Line({
 const TAXES_COLLAPSE_ABOVE = 3
 
 // Le prix détaillé du récapitulatif (maquette `IJQ5o`, « PRIX DÉTAILLÉ ») dans un cadre or pâle : le prix du
-// bien, la marge (montant en vert pour une augmentation), le sous-total, une ligne par taxe cochée (en or),
+// bien, la marge (montant en vert pour une augmentation), le sous-total, une ligne par taxe cochée (en or ;
+// un pourcentage dit sur quoi il se calcule, une taxe fixe s'ajoute telle quelle),
 // puis le total en 22/700 (le calcul n'est pas écrit). Une ligne sans valeur ne s'affiche pas : une marge à 0 %
 // ni le sous-total qui ne diffère pas du prix (sans marge ou sans taxe) n'ont de ligne. Un aperçu : le
 // serveur recalcule le total à l'enregistrement.
@@ -71,7 +73,7 @@ export function TransactionPriceBreakdown({
   // La marge du type choisi (copiée telle quelle à l'enregistrement).
   margin: { name: string; value: number; operator: PriceAdjustmentOperator }
   // Les taxes cochées, dans l'ordre de `breakdown.taxAmounts`.
-  taxes: readonly Pick<Tax, "id" | "name" | "value">[]
+  taxes: readonly Pick<Tax, "id" | "name" | "type" | "value">[]
 }) {
   const T = TRANSACTION.form.summary
   const hasMargin = breakdown.marginAmount !== 0
@@ -90,7 +92,11 @@ export function TransactionPriceBreakdown({
     <Line
       key={tax.id}
       label={tax.name}
-      detail={`${formatSignedPercent(tax.value, "increase")} ${showSubtotal ? T.taxOfSubtotal : T.taxOfBase}`}
+      detail={
+        tax.type === "fixed"
+          ? `${formatSignedTaxValue(tax)} · ${T.taxFixed}`
+          : `${formatSignedTaxValue(tax)} ${showSubtotal ? T.taxOfSubtotal : T.taxOfBase}`
+      }
       amount={formatSignedDollars(breakdown.taxAmounts[index], "increase")}
       amountClassName="text-lux-gold"
       // Dépliées, les taxes d'un groupe se retrouvent sous leur ligne, en retrait.

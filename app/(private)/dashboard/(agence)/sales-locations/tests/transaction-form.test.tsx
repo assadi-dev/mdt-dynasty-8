@@ -152,14 +152,24 @@ const SALE_TYPE = {
 const SALE_TAX = {
   id: "tax-1",
   name: "Taxe de vente",
+  type: "percent",
   value: 7,
   description: "Sur chaque transaction",
 }
 const LAND_TAX = {
   id: "tax-2",
   name: "Taxe foncière",
+  type: "percent",
   value: 3,
   description: null,
+}
+// Une taxe fixe : 500 $ ajoutés tels quels au prix, quel que soit le prix du bien.
+const FEE_TAX = {
+  id: "tax-3",
+  name: "Frais de dossier",
+  type: "fixed",
+  value: 500,
+  description: "Montant forfaitaire",
 }
 
 const SAVED: Transaction = {
@@ -475,6 +485,7 @@ describe("beaucoup de taxes", () => {
   const MANY_TAXES = ["A", "B", "C", "D", "E"].map((letter, index) => ({
     id: `tax-many-${letter}`,
     name: `Taxe ${letter}`,
+    type: "percent",
     value: index + 1,
     description: null,
   }))
@@ -566,6 +577,22 @@ describe("étape 1 — taxes à choix multiples", () => {
     const option = await screen.findByRole("option", { name: /Taxe de vente/ })
     expect(option).toHaveTextContent("Sur chaque transaction")
     expect(option).toHaveTextContent("+ 7 %")
+  })
+
+  test("une taxe fixe montre son montant en dollars, jamais un pourcentage", async () => {
+    fetchTaxes.mockResolvedValue(page([SALE_TAX, FEE_TAX]) as never)
+    await openCreateModal()
+
+    press(await screen.findByRole("combobox", { name: T.taxes.label }))
+
+    const fee = await screen.findByRole("option", { name: /Frais de dossier/ })
+    expect(fee).toHaveTextContent("Montant forfaitaire")
+    expect(fee).toHaveTextContent("+ 500 $")
+    expect(fee).not.toHaveTextContent("%")
+    // La taxe en pourcentage, à côté, garde le sien.
+    expect(
+      screen.getByRole("option", { name: /Taxe de vente/ })
+    ).toHaveTextContent("+ 7 %")
   })
 
   test("sans taxe dans Marges et taxes, un message remplace le champ", async () => {
@@ -747,6 +774,98 @@ describe("étape 3 et enregistrement", () => {
     // Le calcul appliqué n'est pas écrit : seulement les montants.
     expect(within(price).queryByText(/÷/)).not.toBeInTheDocument()
     expect(within(price).queryByText(/66 \+ 5 = 71/)).not.toBeInTheDocument()
+  })
+
+  // Comme `reachSummary`, avec les taxes données (par leur nom dans la liste) au lieu de la seule « Taxe de vente ».
+  async function reachSummaryWith(...taxes: (RegExp | string)[]) {
+    fetchTaxes.mockResolvedValue(page([SALE_TAX, LAND_TAX, FEE_TAX]) as never)
+    await openCreateModal()
+    await fillParties()
+    for (const tax of taxes) await pickTax(tax)
+    next()
+    await screen.findByText(T.stepOf(2, 3, T.steps.transaction))
+    await select(T.transactionType.label, /Location LS/)
+    await screen.findByText("60 $")
+    fireEvent.change(
+      screen.getByRole("textbox", { name: /Numéro de la clé/ }),
+      { target: { value: "21" } }
+    )
+    next()
+    await waitForSummaryOnly()
+    return screen
+      .getByRole("heading", { name: T.summary.priceTitle })
+      .closest("section")!
+  }
+
+  test("une taxe fixe : le récapitulatif l'ajoute telle quelle au sous-total (60 $, + 10 %, 500 $ fixes)", async () => {
+    const price = await reachSummaryWith(/Frais de dossier/)
+
+    // 60 + 10 % = 66 $ ; 500 $ ajoutés tels quels, pas 500 % de 66 ; total 566 $.
+    expect(within(price).getByText("66 $")).toBeInTheDocument()
+    expect(within(price).getByText("Frais de dossier")).toBeInTheDocument()
+    expect(
+      within(price).getByText(`+ 500 $ · ${T.summary.taxFixed}`)
+    ).toBeInTheDocument()
+    expect(within(price).getByText("+ 500 $")).toBeInTheDocument()
+    expect(within(price).getByText("566 $")).toBeInTheDocument()
+    expect(within(price).queryByText(/500 %/)).not.toBeInTheDocument()
+  })
+
+  test("un pourcentage et une taxe fixe : le pourcentage se calcule sur le sous-total, pas sur le montant fixe", async () => {
+    const price = await reachSummaryWith(/Taxe de vente/, /Frais de dossier/)
+
+    expect(within(price).getByText(/\+ 7 % du sous-total/)).toBeInTheDocument()
+    expect(within(price).getByText("+ 5 $")).toBeInTheDocument()
+    expect(within(price).getByText("+ 500 $")).toBeInTheDocument()
+    // 66 + 5 (7 % de 66) + 500 = 571.
+    expect(within(price).getByText("571 $")).toBeInTheDocument()
+  })
+
+  test("le montant d'une taxe fixe ne dépend pas du prix : un prix négocié le laisse à 500 $", async () => {
+    fetchTaxes.mockResolvedValue(page([SALE_TAX, LAND_TAX, FEE_TAX]) as never)
+    await openCreateModal()
+    await fillParties()
+    await pickTax(/Frais de dossier/)
+    next()
+    await screen.findByText(T.stepOf(2, 3, T.steps.transaction))
+    await select(T.transactionType.label, /Location LS/)
+    await screen.findByText("60 $")
+
+    // Le prix négocié (1 000 $) remplace celui du bien.
+    fireEvent.click(screen.getByRole("button", { name: T.basePrice.edit }))
+    const negotiated = await screen.findByRole("textbox", {
+      name: T.basePrice.inputLabel,
+    })
+    fireEvent.change(negotiated, { target: { value: "1000" } })
+    fireEvent.blur(negotiated)
+    fireEvent.change(
+      screen.getByRole("textbox", { name: /Numéro de la clé/ }),
+      { target: { value: "21" } }
+    )
+    next()
+    await waitForSummaryOnly()
+
+    const price = screen
+      .getByRole("heading", { name: T.summary.priceTitle })
+      .closest("section")!
+    // 1 000 + 10 % = 1 100 ; + 500 $ = 1 600.
+    expect(within(price).getByText("+ 500 $")).toBeInTheDocument()
+    expect(within(price).getByText("1 600 $")).toBeInTheDocument()
+  })
+
+  test("« Enregistrer » avec une taxe fixe n'envoie que son identifiant : ni type, ni montant, ni total", async () => {
+    await reachSummaryWith(/Taxe de vente/, /Frais de dossier/)
+
+    fireEvent.click(
+      screen.getByRole("button", { name: TRANSACTION.button.submitCreate })
+    )
+
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(1))
+    expect(create.mock.calls[0][0]).toEqual(
+      expect.objectContaining({ taxIds: ["tax-1", "tax-3"] })
+    )
+    expect(create.mock.calls[0][0]).not.toHaveProperty("total")
+    expect(create.mock.calls[0][0]).not.toHaveProperty("taxes")
   })
 
   test("« Enregistrer » envoie les choix de l'employé, sans total ni marge, puis ferme la fenêtre", async () => {

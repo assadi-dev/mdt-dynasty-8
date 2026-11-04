@@ -37,10 +37,12 @@ export function toAdjustmentFormula(
 // pourcentage entier du prix (`percent`). Une marge, elle, est toujours un pourcentage.
 export type TaxValueType = "fixed" | "percent"
 
-// Le montant d'une taxe sur un prix : le montant fixe tel quel, ou `value` % du prix (arrondi au dollar).
+// Le montant d'une taxe sur un prix : le montant fixe tel quel, ou `value` % du prix (arrondi au dollar). Sans
+// `type`, la taxe est un pourcentage : c'est le cas des taxes figées dans les transactions enregistrées avant que
+// les taxes aient un type.
 export function taxAmount(
   base: number,
-  tax: { value: number; type: TaxValueType }
+  tax: { value: number; type?: TaxValueType }
 ) {
   return tax.type === "fixed" ? tax.value : adjustmentAmount(base, tax.value)
 }
@@ -73,7 +75,8 @@ export function offersCommercialMode(
 }
 
 // Le détail du prix d'une location ou d'une vente : la marge s'applique au prix de base, puis chaque taxe
-// se calcule sur le prix **après marge** (cf. `maquette/decisions/bo-locations-ventes.md`). Montants
+// s'ajoute au prix **après marge** (cf. `maquette/decisions/bo-locations-ventes.md`) : un pourcentage se calcule
+// sur ce sous-total (jamais sur le total ni sur une autre taxe), un montant fixe s'ajoute tel quel. Montants
 // arrondis au dollar, un par un : le total est la somme de ce que le récapitulatif affiche.
 export type PriceBreakdown = {
   base: number
@@ -89,10 +92,10 @@ export type PriceBreakdown = {
 export function priceBreakdown(
   base: number,
   margin: { value: number; operator: PriceAdjustmentOperator },
-  taxes: readonly { value: number }[]
+  taxes: readonly { value: number; type?: TaxValueType }[]
 ): PriceBreakdown {
   const subtotal = adjustPrice(base, margin.value, margin.operator)
-  const taxAmounts = taxes.map((tax) => adjustmentAmount(subtotal, tax.value))
+  const taxAmounts = taxes.map((tax) => taxAmount(subtotal, tax))
   return {
     base,
     marginAmount: subtotal - base,

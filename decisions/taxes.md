@@ -54,12 +54,14 @@ Table, service, routes API, droits et page (onglet « Taxes » de Marges et taxe
   touche jamais un rôle existant : l'Admin a `tax:*` par construction, mais **un Patron déjà créé ne l'a pas** (à lui accorder depuis
   la page Rôles ; une base neuve le lui donne). Le Manageur et l'Employé n'ont pas `tax:read` (à ajouter si la page Marges et taxes doit leur
   être ouverte).
-- **Ce que fait une taxe** : en pourcentage, `base + round((base × taux) ÷ 100)` ; fixe, `base + montant` (`taxAmount`). Le simulateur et les
-  aperçus de la page Marges et taxes le calculent déjà. **Le calcul d'une transaction (`priceBreakdown`, `features/transactions/`) ne connaît pas
-  encore le type** : il traite toute taxe comme un pourcentage, et la copie figée d'une transaction ne garde que `{ name, value }`. **Une taxe
-  fixe cochée dans « Locations - Ventes » donnerait donc un total faux** (500 compté comme 500 %) tant que ce n'est pas fait : à reprendre
-  (copier le `type`, appliquer `taxAmount`, afficher « 500 $ » et non « 500 % »), cf. `transactions.md`. Reste à dire si une taxe fixe
-  s'ajoute au prix après marge, comme les pourcentages, ou au total final.
+- **Ce que fait une taxe** (04/11/2026) : en pourcentage, `base + round((base × taux) ÷ 100)` ; fixe, `base + montant` (`taxAmount`,
+  `lib/price-adjustment.ts`). Le simulateur et les aperçus de la page Marges et taxes **et le calcul d'une transaction** (`priceBreakdown`,
+  `features/transactions/`) l'appliquent : la copie figée d'une transaction garde `{ name, type, value }`, un pourcentage se calcule sur le prix
+  **après marge** (jamais sur une autre taxe, ni sur un montant fixe), un montant fixe s'ajoute tel quel, cf. `transactions.md`. Les lignes
+  enregistrées avant les types de taxe n'ont pas de `type` : lues comme des pourcentages. Le résultat est le même qu'une taxe fixe vienne avant
+  ou après la marge dans la liste : c'est une addition.
+- **Données de dev à vérifier** : des transactions de la base de dev ont un `total` stocké qui ne suit pas cette règle (calculé avant les types de taxe) ;
+  le total d'une transaction est figé à l'enregistrement et n'est jamais recalculé, elles sont laissées telles quelles.
 - **Règle « taxe utilisée par une transaction »** : à poser dans `delete` / `deleteMany` quand `transactions/` existera
   (`reason` dédiée dans `fail`).
 - **Front** : la page Marges et taxes (`/dashboard/margin-and-taxes`) a ses services, hooks et clés de requête (cf. `page-charges.md`).

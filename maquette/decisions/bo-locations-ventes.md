@@ -60,6 +60,9 @@ flou 6) ; fenêtre de **640 px** (styles de la modale des marges `o9VV7` : `$bo-
     cochée = `adjustmentAmount(sous-total, taux)`, additionnées. Ex. de la maquette : 60 $ + 10 % = 66 $, taxe 7 % de 66 = 4,62 → 5 $,
     total 71 $ (arrondi au dollar).
   - **Taxes au choix, à l'étape 1**, aucune cochée à l'ouverture.
+  - **Non dessiné (04/11/2026) : la taxe fixe.** Une taxe peut être un montant fixe en dollars (`decisions/taxes.md`) : sa valeur s'écrit « + 500 $ » dans
+    la liste de l'étape 1, et sa ligne du récapitulatif « + 500 $ · montant fixe » (au lieu de « + 7 % du sous-total »), montant en or ; le montant
+    s'ajoute tel quel, un pourcentage continue de se calculer sur le sous-total. À dessiner dans `DKaWZ` et `IJQ5o`.
   - **Vendeur : toujours l'employé connecté**, pas de champ dans le formulaire (le serveur le prend de la session).
   - **Le bien ne change pas de disponibilité** à l'enregistrement : elle se gère à la main depuis la page Biens.
   - **La marge et les taxes choisies sont enregistrées avec la transaction** (nom, pourcentage, sens, montant), dans une table propre

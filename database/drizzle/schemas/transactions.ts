@@ -38,10 +38,12 @@ export type TransactionMarginJson = {
   operator: "increase" | "decrease"
 }
 
-// Une taxe cochée, figée de la même façon : son nom et son taux entier (7 pour 7 %). Une taxe
-// s'ajoute toujours au prix.
+// Une taxe cochée, figée de la même façon : son nom, son type et sa valeur entière (7 pour 7 % si `percent`,
+// 500 pour 500 $ si `fixed`). Une taxe s'ajoute toujours au prix. `type` manque aux lignes enregistrées avant
+// que les taxes aient un type (04/11/2026) : c'étaient toutes des pourcentages, la lecture le complète.
 export type TransactionTaxJson = {
   name: string
+  type?: "fixed" | "percent"
   value: number
 }
 

@@ -36,6 +36,15 @@ export const formatSignedPercent = (
   operator: PriceAdjustmentOperator
 ) => `${OPERATOR_SIGN[operator]} ${formatPercent(value)}`
 
+// « + 7 % » ou « + 500 $ » : la valeur d'une taxe avec son signe (une taxe s'ajoute toujours au prix).
+export const formatSignedTaxValue = (tax: {
+  value: number
+  type: TaxValueType
+}) =>
+  tax.type === "fixed"
+    ? formatSignedDollars(tax.value, "increase")
+    : formatSignedPercent(tax.value, "increase")
+
 // « 21 oct. 2026 », dans le fuseau du lecteur : un horodatage, pas une date calendaire.
 export const formatChargeDate = (date: Date) => DATE_FORMAT.format(date)
 
