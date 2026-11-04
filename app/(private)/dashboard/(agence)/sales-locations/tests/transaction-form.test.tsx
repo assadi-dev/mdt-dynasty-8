@@ -13,8 +13,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 import { fetchClientCollectionApi } from "@/app/(private)/dashboard/(agence)/clients/services/clients.api"
 import { fetchPropertyOptionsApi } from "@/app/(private)/dashboard/(entreprise)/properties/services/properties.api"
 import { fetchPropertyCategoryCollectionApi } from "@/app/(private)/dashboard/(entreprise)/properties/services/property-options.api"
-import { fetchMarginCollectionApi } from "@/app/(private)/dashboard/(entreprise)/charges/services/margins.api"
-import { fetchTaxCollectionApi } from "@/app/(private)/dashboard/(entreprise)/charges/services/taxes.api"
+import { fetchMarginCollectionApi } from "@/app/(private)/dashboard/(entreprise)/margin-and-taxes/services/margins.api"
+import { fetchTaxCollectionApi } from "@/app/(private)/dashboard/(entreprise)/margin-and-taxes/services/taxes.api"
 import { ModalProvider } from "@/components/shared/Modals/modal-provider"
 import { LIST } from "@/constants/list"
 import { TRANSACTION } from "@/constants/transaction"
@@ -58,13 +58,13 @@ vi.mock(
   })
 )
 vi.mock(
-  "@/app/(private)/dashboard/(entreprise)/charges/services/margins.api",
+  "@/app/(private)/dashboard/(entreprise)/margin-and-taxes/services/margins.api",
   () => ({
     fetchMarginCollectionApi: vi.fn(),
   })
 )
 vi.mock(
-  "@/app/(private)/dashboard/(entreprise)/charges/services/taxes.api",
+  "@/app/(private)/dashboard/(entreprise)/margin-and-taxes/services/taxes.api",
   () => ({
     fetchTaxCollectionApi: vi.fn(),
   })
@@ -568,7 +568,7 @@ describe("étape 1 — taxes à choix multiples", () => {
     expect(option).toHaveTextContent("+ 7 %")
   })
 
-  test("sans taxe dans Charges, un message remplace le champ", async () => {
+  test("sans taxe dans Marges et taxes, un message remplace le champ", async () => {
     fetchTaxes.mockResolvedValue(page([]) as never)
     await openCreateModal()
 

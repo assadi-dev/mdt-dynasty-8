@@ -8,7 +8,7 @@ icônes `icons.svg`, tokens `tokens.css` (design system « Dynasty 8 Lux V4 »,
 
 Page du back-office réservée aux comptes qui ont `decorator:read` (catalogue :
 `decorator:read|create|update|delete|update-photo`). Menu : **Gestion de l'entreprise › Décorateurs**, entre
-Employés et Charges (`NAV_SECTIONS`). Route : **`/dashboard/decorators`** (`APP_PAGES.manageDecorators`, tranché
+Employés et Marges et taxes (`NAV_SECTIONS`). Route : **`/dashboard/decorators`** (`APP_PAGES.manageDecorators`, tranché
 le 31/10/2026). Une **page publique des décorateurs** viendra dans le catalogue : la collection
 (`GET /api/v1/decorators`) est donc publique.
 

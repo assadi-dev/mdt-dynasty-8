@@ -18,7 +18,7 @@ import { ChargesTabs } from "./charges-tabs"
 import { MarginsSection } from "./margins-section"
 import { TaxesSection } from "./taxes-section"
 
-// La page Charges (maquette `s1MplV`) : deux onglets, « Marges » (les types de transaction) et
+// La page Marges et taxes (maquette `s1MplV`) : deux onglets, « Marges » (les types de transaction) et
 // « Taxes », chacun son tableau et son simulateur. L'onglet vit dans l'URL (`?view=taxes`, les marges
 // par défaut) ; changer d'onglet repart d'une liste neuve. Un onglet dont l'utilisateur n'a pas le
 // droit de lecture n'est pas proposé ; sans aucun droit de lecture, la page l'explique. Les nombres

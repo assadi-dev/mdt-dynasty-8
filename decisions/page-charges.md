@@ -1,11 +1,11 @@
-# Page Charges
+# Page Marges et taxes
 
-Page en place, branchée sur l'API réelle · 24/10/2026 · `app/(private)/(entreprise)/charges/`, maquette `maquette/decisions/bo-comptabilite.md`
+Page en place, branchée sur l'API réelle · 24/10/2026, renommée « Marges et taxes » le 04/11/2026 (le fichier garde son nom) · `app/(private)/dashboard/(entreprise)/margin-and-taxes/`, maquette `maquette/decisions/bo-comptabilite.md`
 
 ## Décision
 
 - **Une page, deux onglets** : « Marges » (les `transaction_types`, cf. `types-de-transaction.md`) et « Taxes » (cf. `taxes.md`). Route
-  `/charges`, `APP_PAGES.charges` (la page s'appelait « Comptabilité » dans la maquette et la première version du registre). L'onglet
+  `/dashboard/margin-and-taxes`, `APP_PAGES.marginAndTaxes` (la page s'appelait « Comptabilité » dans la maquette, puis « Charges » : route `/dashboard/charges`, `APP_PAGES.charges`). L'onglet
   est dans l'URL (`?view=taxes`, les marges par défaut, rien d'écrit) ; **changer d'onglet efface** page, taille, recherche, tri et
   filtre de l'onglet quitté. Chaque onglet a son nombre, lu par une requête d'une ligne (`pageSize=1`, clé `count` sous le préfixe
   `collection`, donc rechargée avec la liste après une mutation).
@@ -48,7 +48,7 @@ Page en place, branchée sur l'API réelle · 24/10/2026 · `app/(private)/(entr
 
 ## Où dans le code
 
-- Page : `app/(private)/(entreprise)/charges/` (`components/`, `hooks/`, `services/`, `types/`, `tests/`).
+- Page : `app/(private)/dashboard/(entreprise)/margin-and-taxes/` (`components/`, `hooks/`, `services/`, `types/`, `tests/`).
 - Briques partagées ajoutées : prop `leading` de `DataTable`, `core/pricing.ts`, `lib/price-adjustment.ts`, `constants/{charges,margin,tax}.ts`.
 - API : `app/api/v1/(transaction-types)/`, `app/api/v1/(taxes)/`.
 

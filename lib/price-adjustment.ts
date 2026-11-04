@@ -1,6 +1,6 @@
 // Le calcul d'une marge (type de transaction) ou d'une taxe sur un prix : un pourcentage entier
 // ajouté au prix de base (`increase`, une taxe en est toujours une) ou retiré de celui-ci
-// (`decrease`). Pur, sans dépendance : l'aperçu des formulaires et le simulateur de la page Charges
+// (`decrease`). Pur, sans dépendance : l'aperçu des formulaires et le simulateur de la page Marges et taxes
 // l'appellent, et la page Locations - Ventes le fera pour le prix d'une transaction
 // (cf. `decisions/types-de-transaction.md`).
 export type PriceAdjustmentOperator = "increase" | "decrease"

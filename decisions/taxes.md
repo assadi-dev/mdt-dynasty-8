@@ -4,7 +4,7 @@ Table, service, routes API et droits en place (pas encore de page ni de hooks) �
 
 ## Décision
 
-- **Table `taxes`** : une taxe de l'agence (« Taxe de vente », « Taxe foncière »…), gérée dans l'onglet « Taxes » de la page Charges
+- **Table `taxes`** : une taxe de l'agence (« Taxe de vente », « Taxe foncière »…), gérée dans l'onglet « Taxes » de la page Marges et taxes
   (cf. `maquette/decisions/bo-comptabilite.md`). Colonnes : `id` (texte, UUID), `name`, `value` (taux entier), `description`
   (**nullable**), `...timestamps` (`createdAt`, `updatedAt`, `deletedAt`). Migration `0017_taxes.sql`.
 - **`value`** : **pourcentage entier**, de 0 à 100 (`7` pour 7 %), **obligatoire** à la création, modifiable seul. Même règle que
@@ -35,11 +35,11 @@ Table, service, routes API et droits en place (pas encore de page ni de hooks) �
 - **Taux décimaux** (7,5 %) : impossibles avec une colonne `integer`. À changer (et la migration avec) si le jeu en demande.
 - **Clés RBAC à valider** (`tax:*`) : proposition, comme les autres ressources non validées de `CLAUDE.md`. Le seed ne
   touche jamais un rôle existant : l'Admin a `tax:*` par construction, mais **un Patron déjà créé ne l'a pas** (à lui accorder depuis
-  la page Rôles ; une base neuve le lui donne). Le Manageur et l'Employé n'ont pas `tax:read` (à ajouter si la page Charges doit leur
+  la page Rôles ; une base neuve le lui donne). Le Manageur et l'Employé n'ont pas `tax:read` (à ajouter si la page Marges et taxes doit leur
   être ouverte).
 - **Ce que fait une taxe** : la maquette la montre ajoutée au prix de base (`base + (base × taux) ÷ 100`), sans dire à quelle
   transaction elle s'applique ni si elle s'ajoute avant ou après la marge. Aucune fonction de calcul n'existe encore.
 - **Règle « taxe utilisée par une transaction »** : à poser dans `delete` / `deleteMany` quand `transactions/` existera
   (`reason` dédiée dans `fail`).
-- **Front** : pas encore de `services/*.api.ts`, de hooks ni de clés de requête ; ils vivront dans la page Charges (`/charges`).
+- **Front** : pas encore de `services/*.api.ts`, de hooks ni de clés de requête ; ils vivront dans la page Marges et taxes (`/dashboard/margin-and-taxes`).
   La maquette n'a pas de champ « description » : à dessiner.

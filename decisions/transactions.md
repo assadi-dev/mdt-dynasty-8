@@ -37,7 +37,7 @@ La table, la feature et la ressource RBAC s'appelaient « sale-locations » ; to
   poser dans les services de ces features.
 - **Vendeur = la fiche employé**, pas le compte : la fiche survit à un compte supprimé (archivée), l'historique garde son vendeur.
   Le vendeur est toujours l'employé connecté (aucun champ dans le formulaire) ; le service le lit de la session.
-- **Copies figées, pas des liens** : modifier ou supprimer une marge ou une taxe dans Charges ne change jamais une transaction passée.
+- **Copies figées, pas des liens** : modifier ou supprimer une marge ou une taxe dans Marges et taxes ne change jamais une transaction passée.
   - `margin` (JSON, objet, **toujours présent**) : `{ name, value, operator }` — le nom du type de transaction, son pourcentage
     entier (20 pour 20 %) et son sens `increase` | `decrease`. Un pourcentage à 0 ne change pas le prix.
   - `taxes` (JSON, tableau, `[]` par défaut) : `[{ name, value }]` — les taxes cochées, dans l'ordre de la liste, taux entier

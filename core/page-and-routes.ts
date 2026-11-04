@@ -148,9 +148,9 @@ export const APP_PAGES = {
     path: "/dashboard/employees",
     description: "Employés",
   },
-  charges: {
-    label: "Charges",
-    path: "/dashboard/charges",
+  marginAndTaxes: {
+    label: "Marges et taxes",
+    path: "/dashboard/margin-and-taxes",
     description: "Marges et taxes appliquées aux transactions",
   },
   accounts: {

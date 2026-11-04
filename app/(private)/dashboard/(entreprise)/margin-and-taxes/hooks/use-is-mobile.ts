@@ -2,7 +2,7 @@
 
 import { useMediaQuery } from "@/hooks/use-media-query"
 
-// `sm` de Tailwind (40 rem) : dessous, la page Charges montre des cartes et un bouton flottant au lieu
+// `sm` de Tailwind (40 rem) : dessous, la page Marges et taxes montre des cartes et un bouton flottant au lieu
 // du tableau.
 const SM_QUERY = "(min-width: 40rem)"
 

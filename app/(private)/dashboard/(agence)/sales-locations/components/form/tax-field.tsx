@@ -2,7 +2,7 @@
 
 import type { Control } from "react-hook-form"
 
-import { formatSignedPercent } from "@/app/(private)/dashboard/(entreprise)/charges/services/charges.utils"
+import { formatSignedPercent } from "@/app/(private)/dashboard/(entreprise)/margin-and-taxes/services/charges.utils"
 import LoaderSpinner from "@/components/shared/Icons/LoaderSpinner"
 import { BO_MULTI_COMBOBOX } from "@/components/shared/Inputs/bo-field"
 import {
@@ -27,7 +27,7 @@ const toOption = (tax: Tax): MultiComboboxFieldOption => ({
 
 // « Taxes » (étape 1) : un champ à choix multiples avec recherche. Les taxes choisies sont des jetons, dans
 // l'ordre où on les a choisies ; **aucune n'est choisie à l'ouverture**. Facultatif. Une taxe s'ajoute au prix
-// après la marge. Sans taxe dans Charges, ou si la liste ne charge pas, le champ est remplacé par un message.
+// après la marge. Sans taxe dans Marges et taxes, ou si la liste ne charge pas, le champ est remplacé par un message.
 export function TaxField({
   control,
   taxes,

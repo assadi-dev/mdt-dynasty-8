@@ -1,6 +1,6 @@
 # Types de transaction
 
-Table, service, routes API et seed en place (page Charges, onglet « Marges ») · 18/10/2026, `value` entier et `operator` le 24/10/2026, `commercialMode` le 26/10/2026 · `features/transaction-types/`, `database/drizzle/schemas/transaction-types.ts`
+Table, service, routes API et seed en place (page Marges et taxes, onglet « Marges ») · 18/10/2026, `value` entier et `operator` le 24/10/2026, `commercialMode` le 26/10/2026 · `features/transaction-types/`, `database/drizzle/schemas/transaction-types.ts`
 
 ## Décision
 
@@ -97,7 +97,7 @@ Table, service, routes API et seed en place (page Charges, onglet « Marges ») 
   demande un.
 - **Règle « type utilisé par une transaction »** : à poser dans `delete` / `deleteMany` quand
   `transactions/` existera (`reason` dédiée dans `fail`).
-- **Front** : la page Charges les gère (cf. `page-charges.md`) ; le formulaire de Locations - Ventes les lira filtrés par
+- **Front** : la page Marges et taxes les gère (cf. `page-charges.md`) ; le formulaire de Locations - Ventes les lira filtrés par
   `commercialMode`.
 - **Base déjà remplie, ailleurs que sur le poste de dev** : après la migration `0018`, toutes les lignes sont en `rental` ; passer les
-  « Ventes … » en `sale` (page Charges, « Modifier », ou `PATCH /api/v1/transaction-type/[id]` avec `{ "commercialMode": "sale" }`).
+  « Ventes … » en `sale` (page Marges et taxes, « Modifier », ou `PATCH /api/v1/transaction-type/[id]` avec `{ "commercialMode": "sale" }`).

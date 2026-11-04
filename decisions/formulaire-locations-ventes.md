@@ -67,7 +67,7 @@ ligne à l'étape 1) et « Enregistrer » devenait inaccessible. Trois mesures, 
   `maquette/decisions/bo-locations-ventes.md`. Les largeurs, rayons et pastilles sont à comparer aux frames.
 - **Montants en « 60 $ »** dans la fenêtre (comme la maquette), alors que le tableau écrit « $60 » (sa propre maquette).
 - **Hauteur** : la maquette note 579 à 611 px selon l'étape ; `StepTransition` **anime** la hauteur au lieu de la fixer, la fenêtre ne saute pas.
-- **Version mobile non dessinée** : sous `sm`, la fenêtre se pose en bas de l'écran (feuille, `MOBILE_SHEET_CLASS`, comme Charges) et les étapes
+- **Version mobile non dessinée** : sous `sm`, la fenêtre se pose en bas de l'écran (feuille, `MOBILE_SHEET_CLASS`, comme Marges et taxes) et les étapes
   sont des pastilles seules.
 - **Les taxes ne sont plus une liste de cases** (voir l'étape 1) : à reporter dans la frame `DKaWZ`.
 - Le rappel centré du pied est « * Champ obligatoire » aux étapes 1 et 2, « La marge et les taxes sont figées à l'enregistrement. » à la dernière.
@@ -116,5 +116,5 @@ Créée le 27/10/2026 pour ce champ (`properties/services.ts` → `options`, `pr
   listes déroulantes avec recherche, glissement entre étapes, feuille mobile.
 - La liste des biens n'est pas filtrée par recherche côté serveur : si l'agence grandit, le plafond de la route sera à trancher (voir plus haut).
 - Un client **décédé** (`isDead`) reste proposé : aucune règle n'a été décidée.
-- `CommercialModeBadge` et les tons de sens viennent de la page Charges (import entre pages) : à promouvoir dans `components/shared/` si une troisième
+- `CommercialModeBadge` et les tons de sens viennent de la page Marges et taxes (import entre pages) : à promouvoir dans `components/shared/` si une troisième
   page s'en sert.

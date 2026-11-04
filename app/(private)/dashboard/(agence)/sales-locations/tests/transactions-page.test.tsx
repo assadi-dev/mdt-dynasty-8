@@ -11,7 +11,7 @@ import { NuqsTestingAdapter } from "nuqs/adapters/testing"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 
 import { fetchPropertyCategoryCollectionApi } from "@/app/(private)/dashboard/(entreprise)/properties/services/property-options.api"
-import { fetchMarginCollectionApi } from "@/app/(private)/dashboard/(entreprise)/charges/services/margins.api"
+import { fetchMarginCollectionApi } from "@/app/(private)/dashboard/(entreprise)/margin-and-taxes/services/margins.api"
 import { ModalProvider } from "@/components/shared/Modals/modal-provider"
 import { LIST } from "@/constants/list"
 import { TRANSACTION } from "@/constants/transaction"
@@ -37,7 +37,7 @@ vi.mock("../services/transactions.api", () => ({
   removeTransactionsApi: vi.fn(),
 }))
 // Les choix du panneau « Filtres » : les catégories de biens (page Biens) et les types de transaction (page
-// Charges).
+// Marges et taxes).
 vi.mock(
   "@/app/(private)/dashboard/(entreprise)/properties/services/property-options.api",
   () => ({
@@ -46,7 +46,7 @@ vi.mock(
   })
 )
 vi.mock(
-  "@/app/(private)/dashboard/(entreprise)/charges/services/margins.api",
+  "@/app/(private)/dashboard/(entreprise)/margin-and-taxes/services/margins.api",
   () => ({
     fetchMarginCollectionApi: vi.fn(),
   })

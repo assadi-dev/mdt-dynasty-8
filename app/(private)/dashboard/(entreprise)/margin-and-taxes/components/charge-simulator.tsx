@@ -70,7 +70,7 @@ function PriceBar({
   )
 }
 
-// Le simulateur de la page Charges (maquette `s1MplV`) : l'effet de la ligne choisie (une marge ou une
+// Le simulateur de la page Marges et taxes (maquette `s1MplV`) : l'effet de la ligne choisie (une marge ou une
 // taxe) sur un prix que l'on saisit (400 $ au départ). Prix de base et prix final en deux barres, le
 // détail (« Réduction de 20 % − 80 $ »), le total en grand, puis la formule appliquée en monospace. Il
 // ne garde que le prix saisi : la ligne vient de la page, qui la choisit par un clic sur le tableau.
