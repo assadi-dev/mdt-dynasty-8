@@ -174,7 +174,7 @@ Aucun palier n'est dessiné sauf Décorateurs ; à valider à l'usage, propositi
 
 | Fichier / dossier | Contenu prévu |
 |---|---|
-| `app/(public)/page.tsx` | Server Component, rend `<CatalogPageClient>` |
+| `app/(public)/(catalog)/page.tsx` | Server Component : une suite de sections autonomes (`<HeroSection />`, `<SelectionSection />`…), pas de `<CatalogPageClient>` (cf. §13) |
 | `app/(public)/components/catalog-page-client.tsx` | composant client racine de la page |
 | `app/(public)/catalog/components/` | `GlassNavbar`, `UtilityLine`, `MobileNavMenu`, `SectionHeader`, `Eyebrow`, `PropertyGalleryCard`, `StatusBadge`, `AttributePill`, `CatalogFooter` — partagés avec `/properties` et la fiche bien (§5) |
 | `app/(public)/catalog/hooks/` | hooks communs aux pages du catalogue (ex. le défilement infini, cf. `catalogue-biens.md` §4) |
@@ -253,7 +253,7 @@ Décision (question du 04/11/2026 : « un hook qui fera appel aux biens, ou des 
   ressource ») et ce qui convient à une lecture publique : une server action est un `POST`, sans cache HTTP, exécutée une à la fois,
   et reste un point d'entrée public qu'il faut protéger comme une route sans en offrir les avantages (cache `Cache-Control`/CDN, `curl`, relecture après
   erreur). Une route `GET` se met en cache et se teste.
-- **Préchargement côté serveur** (`page.tsx` : `prefetchQuery` + `HydrationBoundary`) : pour une page publique, les biens sont dans le HTML reçu
+- **Préchargement côté serveur** (`SelectionSection`, composant serveur : `prefetchQuery` + `HydrationBoundary`) : pour une page publique, les biens sont dans le HTML reçu
   (référencement, aucun squelette, aucun saut de mise en page), et le hook les relit dans le cache sans requête (`staleTime` 60 s du client de
   requêtes). Vérifié : le HTML de `/` contient les cinq noms avant tout JavaScript (test e2e). `prefetchQuery` n'échoue jamais : si la lecture
   rate côté serveur, la section réessaie dans le navigateur.
@@ -266,7 +266,7 @@ Décision (question du 04/11/2026 : « un hook qui fera appel aux biens, ou des 
 **Passage au réel** (rien à changer dans les composants ni dans le hook) :
 
 1. Créer `features/featured-properties/` (table des 5 biens et de leur ordre, `collections` public filtré `isOnline`, route `GET /api/v1/featured-properties`).
-2. `page.tsx` : `queryFn` appelle `FeaturedPropertiesServicesImpl.collections()` directement (une URL relative ne se résout pas côté serveur).
+2. `selection-section.tsx` : `queryFn` appelle `FeaturedPropertiesServicesImpl.collections()` directement (une URL relative ne se résout pas côté serveur).
 3. `mocks/` : retirer le drapeau, `featured-properties.api.ts` garde la voie réseau.
 4. **Photos réelles** : leur adresse est `/api/v1/media?key=` ; `PropertyPhoto` la passe brute à `next/image` (`unoptimized`), car `next/image` refuse une adresse
    locale à paramètre sans `images.localPatterns`. À trancher alors : garder `unoptimized` ou déclarer le motif.
@@ -274,3 +274,21 @@ Décision (question du 04/11/2026 : « un hook qui fera appel aux biens, ou des 
 
 Composants partagés créés pour cette section : `SectionHeader`, `AttributePill`, `PropertyPhoto`, `RevealOnView` (cascade `Reveal` jouée à l'entrée dans l'écran) dans
 `app/(public)/catalog/components/`, `VISIBLE_WITHOUT_JS` dans `catalog/lib/`. La Galerie et les Décorateurs les réutilisent.
+
+### Un composant unique, activable (04/11/2026)
+
+La Sélection est **un seul composant**, `SelectionSection` (`components/selection/selection-section.tsx`), et `page.tsx` ne connaît
+que lui : c'est lui qui précharge ses biens (serveur) puis rend `SelectionContent` (client : en-tête, mosaïque, états). Retirer ou ajouter la
+section, c'est une ligne dans `page.tsx` ; rien ne traîne (ni préchargement, ni requête). Pour la même raison, `CatalogPageClient` a disparu : la page
+ne partage aucun hook client, chaque section est son propre îlot (écart assumé avec `convention-code.md` règle 6, dont le but est de ne pas
+remonter `"use client"` plus haut que nécessaire).
+
+- **Interrupteur** : `CATALOG_SECTIONS.selection` (`constants/catalog.ts`), lu par `isCatalogSectionEnabled("selection")`
+  (`services/catalog-sections.utils.ts`, **async** dès maintenant). Désactivée, la section ne rend rien et ne lit aucun bien (vérifié sur la page :
+  le HTML n'a plus ni la section ni les biens, le Hero et le pied de page restent). Le jour où le back-office pilote l'activation, seul le corps de
+  `isCatalogSectionEnabled` change. Le Hero, la navbar et le pied de page ne s'éteignent pas.
+- **À traiter si on désactive la Sélection** : le lien « Biens » de la navbar vise `#selection` (provisoire, avant `/properties`) et resterait sans cible ;
+  la navbar est un composant client à liens fixes, elle devrait recevoir la liste des sections actives du layout.
+- **Départ de la cascade** : quand le texte « Notre sélection » atteint **60 %** de la hauteur de l'écran (`TRIGGER_AT`, `triggerAt` de `RevealOnView`,
+  85 % par défaut). À 85 %, la cascade se jouait avant que les cartes, ~300 px plus bas, entrent à l'écran. Mesuré en défilant : bureau 1440×900 et mobile
+  390×844, elle part quand le texte est à ~53 % et la première carte est déjà visible (175 px / 136 px).

@@ -33,7 +33,11 @@ test("la sélection de biens d'exception est dans le HTML du serveur", async ({
 }) => {
   const html = await (await request.get("/")).text()
   expect(html).toContain("Nos Biens")
-  for (const name of ["Villa Aurore", "Penthouse Belvédère", "Duplex Horizon"]) {
+  for (const name of [
+    "Villa Aurore",
+    "Penthouse Belvédère",
+    "Duplex Horizon",
+  ]) {
     expect(html).toContain(name)
   }
 })

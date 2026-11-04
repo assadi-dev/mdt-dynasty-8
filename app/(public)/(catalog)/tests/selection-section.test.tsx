@@ -6,6 +6,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react"
+import { isValidElement } from "react"
 import { afterEach, expect, test, vi } from "vitest"
 
 import type {
@@ -13,9 +14,13 @@ import type {
   FeaturedProperty,
 } from "@/features/featured-properties/dto/schema"
 import { FeaturedPropertiesSchema } from "@/features/featured-properties/dto/schema"
+import { getQueryClient } from "@/lib/query-client"
 
+import { SelectionContent } from "../components/selection/selection-content"
 import { SelectionSection } from "../components/selection/selection-section"
 import { FeaturedPropertiesMock } from "../mocks/featured-properties.mock"
+import { CATALOG_SECTIONS } from "@/constants/catalog"
+
 import { fetchFeaturedPropertiesApi } from "../services/featured-properties.api"
 
 afterEach(() => {
@@ -29,7 +34,7 @@ function renderSection() {
   })
   render(
     <QueryClientProvider client={queryClient}>
-      <SelectionSection />
+      <SelectionContent />
     </QueryClientProvider>
   )
 }
@@ -215,5 +220,68 @@ test("sur écran tactile, le parallax est deux fois plus discret", async () => {
 
   for (const layer of await parallaxLayers()) {
     expect(layer.style.transform).toBe("translateY(-3.75%)")
+  }
+})
+
+// Les deux tests suivants regardent la ligne de départ de la cascade : l'observateur d'intersection reçoit la marge que
+// `RevealOnView` calcule à partir de `triggerAt`.
+function captureObserverMargins() {
+  const margins: string[] = []
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      constructor(_callback: unknown, options?: { rootMargin?: string }) {
+        margins.push(options?.rootMargin ?? "")
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+      takeRecords() {
+        return []
+      }
+    }
+  )
+  return margins
+}
+
+test("la cascade part quand le texte « Notre sélection » atteint 60 % de la hauteur de l'écran", async () => {
+  const margins = captureObserverMargins()
+  renderSection()
+  await screen.findByText("Villa Aurore")
+
+  // L'écran est rogné de 40 % par le bas : la ligne de départ est à 60 % depuis le haut.
+  expect(margins).toContain("0px 0px -40% 0px")
+})
+
+test("le texte « Notre sélection » est le premier élément de ce que l'observateur surveille", async () => {
+  renderSection()
+
+  const eyebrow = await screen.findByText("Notre sélection")
+  const observed = eyebrow.closest("section")!.querySelector("section > div")!
+  // Le bloc surveillé commence par l'en-tête : son haut est celui du texte.
+  expect(observed.firstElementChild!.contains(eyebrow)).toBe(true)
+})
+
+// La section est un composant unique : c'est lui qui précharge ses biens et qui s'éteint. Un composant serveur
+// asynchrone est une simple fonction : on l'appelle et on regarde ce qu'il rend.
+test("activée, la section précharge les biens côté serveur et rend son contenu", async () => {
+  getQueryClient().clear()
+  const collections = vi.spyOn(FeaturedPropertiesMock, "collections")
+
+  const element = await SelectionSection()
+
+  expect(isValidElement(element)).toBe(true)
+  expect(collections).toHaveBeenCalledTimes(1)
+})
+
+test("désactivée, la section ne rend rien et ne lit aucun bien", async () => {
+  getQueryClient().clear()
+  const collections = vi.spyOn(FeaturedPropertiesMock, "collections")
+  CATALOG_SECTIONS.selection = false
+  try {
+    expect(await SelectionSection()).toBeNull()
+    expect(collections).not.toHaveBeenCalled()
+  } finally {
+    CATALOG_SECTIONS.selection = true
   }
 })

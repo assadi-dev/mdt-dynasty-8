@@ -1,13 +1,10 @@
-import { dehydrate, HydrationBoundary } from "@tanstack/react-query"
 import type { Metadata } from "next"
 
 import { APP_PAGES } from "@/core/page-and-routes"
-import { getQueryClient } from "@/lib/query-client"
 import { generateTitleMetadata } from "@/lib/page-metadata"
 
-import { CatalogPageClient } from "./components/catalog-page-client"
-import { fetchFeaturedPropertiesApi } from "./services/featured-properties.api"
-import { FEATURED_PROPERTIES } from "./services/featured-properties.queries"
+import { HeroSection } from "./components/hero/hero-section"
+import { SelectionSection } from "./components/selection/selection-section"
 
 export function generateMetadata(): Metadata {
   return generateTitleMetadata({
@@ -16,24 +13,19 @@ export function generateMetadata(): Metadata {
   })
 }
 
-// Page publique : les données des sections sont **préchargées côté serveur** (`prefetchQuery` + `HydrationBoundary`).
-// Le HTML contient déjà les biens d'exception (lisibles par un moteur de recherche, aucun squelette ni saut de
-// mise en page), et le hook client les relit dans le cache sans nouvelle requête (`staleTime` du client de requêtes).
-// `prefetchQuery` n'échoue jamais : si la lecture rate ici, la section réessaie dans le navigateur.
+// L'accueil du catalogue : une suite de sections, chacune **un composant autonome** qui porte ses propres données,
+// ses états et son interrupteur (cf. maquette/decisions/accueil-catalogue.md §13). Activer ou retirer une section,
+// c'est une ligne ici. Galerie et Décorateurs viendront après la Sélection. Navbar et pied de page sont dans le layout
+// du groupe (`(catalog)/layout.tsx`), partagés avec les futures pages `/properties` et la fiche bien.
 //
-// À la création de la feature `featured-properties`, `queryFn` appelle directement
-// `FeaturedPropertiesServicesImpl.collections()` (aucun aller-retour HTTP vers sa propre route) ; le hook et la clé
-// ne changent pas. Navbar et pied de page sont dans le layout du groupe (`(catalog)/layout.tsx`).
-export default async function Page() {
-  const queryClient = getQueryClient()
-  await queryClient.prefetchQuery({
-    queryKey: FEATURED_PROPERTIES.collection,
-    queryFn: () => fetchFeaturedPropertiesApi(),
-  })
-
+// `page.tsx` ne rend pas un unique `<NomPage>Client` (`convention-code.md`, règle 6) : aucun hook client n'est
+// partagé par la page, chaque section est son propre îlot (le Hero, client ; la Sélection, serveur qui précharge ses
+// biens puis rend son contenu client).
+export default function Page() {
   return (
-    <HydrationBoundary state={dehydrate(queryClient)}>
-      <CatalogPageClient />
-    </HydrationBoundary>
+    <>
+      <HeroSection />
+      <SelectionSection />
+    </>
   )
 }
