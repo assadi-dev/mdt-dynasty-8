@@ -7,7 +7,7 @@ import {
   within,
 } from "@testing-library/react"
 import { isValidElement } from "react"
-import { afterEach, expect, test, vi } from "vitest"
+import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 import { CATALOG_SECTIONS } from "@/constants/catalog"
 import {
@@ -16,6 +16,7 @@ import {
   type GalleryCategory,
   type GalleryProperty,
 } from "@/features/gallery/dto/schema"
+import { PropertyTypesServicesImpl } from "@/features/property-types/services"
 import { getQueryClient } from "@/lib/query-client"
 
 import { GalleryContent } from "../components/gallery/gallery-content"
@@ -24,9 +25,37 @@ import { GalleryMock } from "../mocks/gallery.mock"
 import { fetchGalleryApi } from "../services/gallery.api"
 import {
   EMPTY_GALLERY_FILTERS,
-  isGalleryFiltered,
-  toGalleryQuery,
+  toPropertiesUrl,
 } from "../services/gallery.utils"
+import { fetchVisiblePropertyTypesApi } from "../services/property-types.api"
+
+// La barre de filtres mène à `/properties` : on regarde l'adresse qu'elle demande, sans naviguer.
+const push = vi.fn()
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }))
+
+// Les types de biens viennent de la base : côté navigateur par la route, côté serveur par le service. Ni l'un ni
+// l'autre n'est joignable ici, on les remplace par des lectures que chaque test règle.
+vi.mock("../services/property-types.api", () => ({
+  fetchVisiblePropertyTypesApi: vi.fn(),
+}))
+vi.mock("@/features/property-types/services", () => ({
+  PropertyTypesServicesImpl: { visible: vi.fn() },
+}))
+
+const TYPES = [
+  { id: "type-appartement", name: "Appartement" },
+  { id: "type-garage", name: "Garage" },
+  { id: "type-prestige-sud", name: "Prestige Sud" },
+]
+
+const types = vi.mocked(fetchVisiblePropertyTypesApi)
+const serverTypes = vi.mocked(PropertyTypesServicesImpl.visible)
+
+beforeEach(() => {
+  push.mockClear()
+  types.mockResolvedValue(TYPES)
+  serverTypes.mockResolvedValue(TYPES)
+})
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -47,7 +76,6 @@ function property(overrides: Partial<GalleryProperty> = {}): GalleryProperty {
   return {
     id: "bien",
     name: "Bien",
-    address: "1 rue du Test, Secteur",
     status: "available",
     coverUrl: null,
     ...overrides,
@@ -75,11 +103,28 @@ const cardNames = () =>
     .map((heading) => heading.textContent)
 
 const search = () =>
-  screen.getByRole("textbox", { name: "Rechercher une adresse" })
-const availability = () =>
-  screen.getByRole("combobox", { name: "Disponibilité" })
-const category_ = () => screen.getByRole("combobox", { name: "Catégorie" })
+  screen.getByRole("searchbox", { name: "Rechercher une adresse" })
+const list = (name: string) => screen.getByRole("combobox", { name })
 const submit = () => screen.getByRole("button", { name: "Valider" })
+
+// Les listes de Base UI réagissent aux événements de pointeur complets.
+function click(element: HTMLElement) {
+  fireEvent.pointerDown(element)
+  fireEvent.mouseDown(element)
+  fireEvent.pointerUp(element)
+  fireEvent.mouseUp(element)
+  fireEvent.click(element)
+}
+
+// Ouvre une liste, choisit une option, puis attend que la liste soit refermée : une liste rouverte avant sa
+// fermeture complète ignore le clic.
+async function choose(name: string, option: string) {
+  click(list(name))
+  click(await screen.findByRole("option", { name: option }))
+  await waitFor(() =>
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument()
+  )
+}
 
 test("le mock respecte le contrat de la route : trois catégories de quatre biens, la forme du schéma", async () => {
   const gallery = GallerySchema.parse(await fetchGalleryApi())
@@ -93,51 +138,26 @@ test("le mock respecte le contrat de la route : trois catégories de quatre bien
   for (const item of gallery) expect(item.properties).toHaveLength(4)
 })
 
-test("le mock filtre comme la route : disponibilité, recherche sans accent ni casse, catégorie, catégories vides retirées", async () => {
-  const names = (gallery: Gallery) =>
-    gallery.flatMap((item) => item.properties.map((bien) => bien.name))
-
-  expect(
-    names(await GalleryMock.collections({ availability: "unavailable" }))
-  ).toEqual(["Domaine des Cyprès", "Penthouse Odéon", "Hôtel Vasseur"])
-  expect(names(await GalleryMock.collections({ search: "CYPRES" }))).toEqual([
-    "Villa Aurore",
-    "Domaine des Cyprès",
-  ])
-  // Chaque mot doit se retrouver, dans l'ordre que l'on veut, dans le nom ou l'adresse.
-  expect(
-    names(await GalleryMock.collections({ search: "paleto perrine" }))
-  ).toEqual(["Maison Perrine"])
-
-  const onlyHouses = await GalleryMock.collections({
-    categoryId: "maisons-de-ville",
-  })
-  expect(onlyHouses.map((item) => item.id)).toEqual(["maisons-de-ville"])
-  // Le nombre de biens disponibles décrit la catégorie, il ne suit pas les filtres.
-  expect(onlyHouses[0].availableCount).toBe(18)
-
-  expect(await GalleryMock.collections({ search: "zzzz" })).toEqual([])
-})
-
-test("un brouillon vide ne filtre rien, un filtre posé se retrouve dans la requête", () => {
-  expect(toGalleryQuery(EMPTY_GALLERY_FILTERS)).toEqual({})
-  expect(isGalleryFiltered({})).toBe(false)
-
-  const query = toGalleryQuery({
-    search: "  villa ",
-    categoryId: "villas-domaines",
-    availability: "available",
-  })
-  expect(query).toEqual({
-    search: "villa",
-    categoryId: "villas-domaines",
-    availability: "available",
-  })
-  expect(isGalleryFiltered(query)).toBe(true)
+test("les filtres posés deviennent les paramètres de la liste des biens, un filtre vide est omis", () => {
+  expect(toPropertiesUrl(EMPTY_GALLERY_FILTERS)).toBe("/properties")
   // Que des espaces : pas de recherche.
-  expect(toGalleryQuery({ ...EMPTY_GALLERY_FILTERS, search: "   " })).toEqual(
-    {}
+  expect(toPropertiesUrl({ ...EMPTY_GALLERY_FILTERS, search: "   " })).toBe(
+    "/properties"
   )
+  expect(
+    toPropertiesUrl({ ...EMPTY_GALLERY_FILTERS, isAvailable: "false" })
+  ).toBe("/properties?isAvailable=false")
+  expect(
+    toPropertiesUrl({
+      search: "  villa ",
+      typeId: "type-garage",
+      isAvailable: "true",
+    })
+  ).toBe("/properties?search=villa&typeId=type-garage&isAvailable=true")
+  // Les caractères réservés sont encodés.
+  expect(
+    toPropertiesUrl({ ...EMPTY_GALLERY_FILTERS, search: "rue & fils" })
+  ).toBe("/properties?search=rue+%26+fils")
 })
 
 test("la section affiche son titre, puis chaque catégorie avec ses quatre biens dans l'ordre du back-office", async () => {
@@ -172,7 +192,6 @@ test("la section affiche son titre, puis chaque catégorie avec ses quatre biens
 
 test("chaque catégorie montre son rang, son nombre de biens disponibles et un lien « Tout voir » vers le catalogue", async () => {
   renderSection()
-  // « Villas & Domaines » est aussi un choix de la liste « Catégorie » : on cible le titre de la catégorie.
   await screen.findByRole("heading", { level: 3, name: "Villas & Domaines" })
 
   expect(screen.getByText("24 biens disponibles")).toBeInTheDocument()
@@ -260,78 +279,123 @@ test("le bouton est de la taille du texte : 24 px sur mobile, 28 px dès sm, et 
   expect(button.parentElement).not.toHaveClass("h-18.5")
 })
 
-test("rien n'est filtré avant « Valider » : le brouillon ne relit pas la galerie", async () => {
-  const collections = vi.spyOn(GalleryMock, "collections")
+test("la liste « Type de bien » est un composant shadcn : « Tous les types » d'abord, puis les types visibles dans l'ordre de la base", async () => {
   renderSection()
   await screen.findByText("Villa Aurore")
 
-  fireEvent.change(availability(), { target: { value: "unavailable" } })
-  fireEvent.change(search(), { target: { value: "cypres" } })
-
-  expect(cardNames()).toHaveLength(12)
-  expect(collections).toHaveBeenCalledTimes(1)
-  expect(collections).toHaveBeenCalledWith({})
+  // Fermée, elle affiche son choix courant.
+  expect(list("Type de bien")).toHaveTextContent("Tous les types")
+  click(list("Type de bien"))
+  await waitFor(() =>
+    expect(
+      screen.getAllByRole("option").map((option) => option.textContent)
+    ).toEqual(["Tous les types", "Appartement", "Garage", "Prestige Sud"])
+  )
+  // Les catégories de la galerie ne sont plus un filtre, et le texte « catégories » a disparu de la barre.
+  expect(screen.queryByText("Toutes catégories")).not.toBeInTheDocument()
+  expect(
+    screen.queryByRole("combobox", { name: "Catégorie" })
+  ).not.toBeInTheDocument()
+  // Ce ne sont plus des `<select>` natifs.
+  expect(document.querySelector("#galerie select")).toBeNull()
 })
 
-test("« Valider » filtre par disponibilité, puis par recherche et par catégorie", async () => {
+test("sans type visible, ou si leur lecture échoue, la liste n'a que « Tous les types » et la barre reste", async () => {
+  types.mockRejectedValue(new Error("réseau"))
   renderSection()
   await screen.findByText("Villa Aurore")
 
-  fireEvent.change(availability(), { target: { value: "unavailable" } })
+  await waitFor(() => expect(types).toHaveBeenCalled())
+  click(list("Type de bien"))
+  expect(await screen.findAllByRole("option")).toHaveLength(1)
+  expect(submit()).toBeInTheDocument()
+})
+
+test("avant leur arrivée à l'écran, les quatre éléments de la barre attendent masqués, sans glissement : un simple fondu", async () => {
+  renderSection()
+  await screen.findByText("Villa Aurore")
+
+  // Chaque élément est un `RevealItem`, enfant direct du formulaire.
+  const items = [
+    search(),
+    list("Type de bien"),
+    list("Disponibilité"),
+    submit(),
+  ].map((element) => element.closest("form > div") as HTMLElement)
+
+  expect(new Set(items).size).toBe(4)
+  for (const item of items) {
+    expect(item.style.opacity).toBe("0")
+    // Ni translation ni échelle : seul l'opacité bouge.
+    expect(item.style.transform).toBe("none")
+  }
+})
+
+test("« Valider » sans filtre mène à /properties tout court", async () => {
+  renderSection()
+  await screen.findByText("Villa Aurore")
+
   fireEvent.click(submit())
-  await waitFor(() => expect(cardNames()).toHaveLength(3))
-  expect(cardNames()).toEqual([
-    "Domaine des Cyprès",
-    "Penthouse Odéon",
-    "Hôtel Vasseur",
-  ])
-  // Les catégories gardent leur rang d'affichage, et la liste des catégories reste entière.
-  expect(within(category_()).getAllByRole("option")).toHaveLength(4)
 
-  fireEvent.change(availability(), { target: { value: "" } })
-  fireEvent.change(category_(), { target: { value: "penthouses-duplex" } })
-  fireEvent.change(search(), { target: { value: "odeon" } })
-  fireEvent.submit(search().closest("form")!)
-  await waitFor(() => expect(cardNames()).toEqual(["Penthouse Odéon"]))
-  expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(1)
+  expect(push).toHaveBeenCalledTimes(1)
+  expect(push).toHaveBeenCalledWith("/properties")
 })
 
-test("sans résultat, l'état vide l'annonce, garde la barre et « Réinitialiser » remet la galerie entière", async () => {
+test("« Valider » mène à /properties avec la recherche, le type et la disponibilité en paramètres de l'URL", async () => {
+  renderSection()
+  await screen.findByText("Villa Aurore")
+
+  fireEvent.change(search(), { target: { value: "villa" } })
+  await choose("Type de bien", "Garage")
+  await choose("Disponibilité", "Disponible")
+  // Rien ne part avant « Valider ».
+  expect(push).not.toHaveBeenCalled()
+  fireEvent.click(submit())
+
+  expect(push).toHaveBeenCalledWith(
+    "/properties?search=villa&typeId=type-garage&isAvailable=true"
+  )
+})
+
+test("la touche Entrée dans la recherche valide aussi, et « Indisponible » devient isAvailable=false", async () => {
+  renderSection()
+  await screen.findByText("Villa Aurore")
+
+  fireEvent.change(search(), { target: { value: "cap ferrat" } })
+  await choose("Disponibilité", "Indisponible")
+  fireEvent.submit(search().closest("form")!)
+
+  expect(push).toHaveBeenCalledWith(
+    "/properties?search=cap+ferrat&isAvailable=false"
+  )
+})
+
+test("« Valider » ne filtre pas la galerie : les douze cartes restent, elle n'est pas relue", async () => {
+  const collections = vi.spyOn(GalleryMock, "collections")
   renderSection()
   await screen.findByText("Villa Aurore")
 
   fireEvent.change(search(), { target: { value: "zzzz" } })
   fireEvent.click(submit())
 
-  const status = await screen.findByRole("status")
-  expect(
-    within(status).getByText("Aucun bien ne correspond")
-  ).toBeInTheDocument()
-  expect(screen.queryAllByRole("heading", { level: 4 })).toHaveLength(0)
-  // La barre reste : le visiteur peut changer sa recherche sans repasser par l'état vide.
-  expect(search()).toHaveValue("zzzz")
-
-  fireEvent.click(
-    within(status).getByRole("button", { name: "Réinitialiser les filtres" })
-  )
-  await waitFor(() => expect(cardNames()).toHaveLength(12))
+  expect(cardNames()).toHaveLength(12)
   expect(screen.queryByRole("status")).not.toBeInTheDocument()
-  expect(search()).toHaveValue("")
-  expect(availability()).toHaveValue("")
+  expect(collections).toHaveBeenCalledTimes(1)
 })
 
-test("sans aucune catégorie, la section garde son titre et dit que la galerie se prépare, sans barre de filtres", async () => {
+test("sans aucune catégorie, la section garde son titre et sa barre de filtres, et dit que la galerie se prépare", async () => {
   mockCollections([])
   renderSection()
 
   const status = await screen.findByRole("status")
   expect(within(status).getByText("La galerie se prépare")).toBeInTheDocument()
-  // Pas de bouton à proposer : rien n'a été filtré.
-  expect(within(status).queryByRole("button")).not.toBeInTheDocument()
   expect(
     screen.getByRole("heading", { level: 2, name: "Explorer par Catégorie" })
   ).toBeInTheDocument()
-  expect(screen.queryByRole("search")).not.toBeInTheDocument()
+  // La barre mène au catalogue complet : elle sert même sans catégorie à montrer.
+  expect(screen.getByRole("search")).toBeInTheDocument()
+  fireEvent.click(submit())
+  expect(push).toHaveBeenCalledWith("/properties")
 })
 
 test("une erreur de chargement propose de réessayer, et la galerie se remplit au second essai", async () => {
@@ -352,9 +416,9 @@ test("une erreur de chargement propose de réessayer, et la galerie se remplit a
   expect(screen.queryByRole("alert")).not.toBeInTheDocument()
 })
 
-// La section est un composant unique : c'est lui qui précharge la galerie et qui s'éteint. Un composant serveur
+// La section est un composant unique : c'est lui qui précharge ses lectures et qui s'éteint. Un composant serveur
 // asynchrone est une simple fonction : on l'appelle et on regarde ce qu'il rend.
-test("activée, la section précharge la galerie côté serveur et rend son contenu", async () => {
+test("activée, la section précharge la galerie et les types visibles côté serveur, et rend son contenu", async () => {
   getQueryClient().clear()
   const collections = vi.spyOn(GalleryMock, "collections")
 
@@ -362,16 +426,19 @@ test("activée, la section précharge la galerie côté serveur et rend son cont
 
   expect(isValidElement(element)).toBe(true)
   expect(collections).toHaveBeenCalledTimes(1)
-  expect(collections).toHaveBeenCalledWith({})
+  // Côté serveur, les types se lisent par le service, pas par la route.
+  expect(serverTypes).toHaveBeenCalledTimes(1)
+  expect(types).not.toHaveBeenCalled()
 })
 
-test("désactivée, la section ne rend rien et ne lit aucune catégorie", async () => {
+test("désactivée, la section ne rend rien et ne lit ni la galerie ni les types", async () => {
   getQueryClient().clear()
   const collections = vi.spyOn(GalleryMock, "collections")
   CATALOG_SECTIONS.gallery = false
   try {
     expect(await GallerySection()).toBeNull()
     expect(collections).not.toHaveBeenCalled()
+    expect(serverTypes).not.toHaveBeenCalled()
   } finally {
     CATALOG_SECTIONS.gallery = true
   }

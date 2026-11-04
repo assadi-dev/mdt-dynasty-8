@@ -53,3 +53,21 @@ test("la largeur se règle par className, pleine largeur sinon", () => {
   )
   expect(container.firstElementChild).toHaveClass("sm:w-[380px]")
 })
+
+test("`inputClassName` règle le champ lui-même (hauteur, rayon), sans toucher à son conteneur", () => {
+  render(
+    <SearchField
+      value=""
+      onChange={() => {}}
+      label="Rechercher"
+      placeholder="…"
+      inputClassName="h-11 rounded-md"
+    />
+  )
+
+  const field = screen.getByRole("searchbox", { name: "Rechercher" })
+  expect(field).toHaveClass("h-11", "rounded-md")
+  // Les classes de base qui ne sont pas en conflit restent.
+  expect(field).toHaveClass("bg-lux-surface-1")
+  expect(field).not.toHaveClass("h-[38px]")
+})

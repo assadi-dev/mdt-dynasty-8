@@ -20,8 +20,10 @@ export type MenuSelectItem = { value: string; label: string }
 
 // Un choix parmi `items` ; la valeur choisie s'affiche dans le menu fermé, sauf si `renderValue`
 // en donne un autre texte (le tri affiche son critère, pas son sens). `label` nomme le menu pour
-// les technologies d'assistance ; `className` règle la largeur (`w-full sm:w-auto` sur mobile). Les
-// textes viennent de l'appelant (`constants/<entité>.ts`).
+// les technologies d'assistance ; `className` règle la largeur (`w-full sm:w-auto` sur mobile), et
+// au besoin la hauteur ou le rayon (le filtre de la Galerie du catalogue : 44 px, rayon 6). L'icône est
+// facultative : sans elle, le menu n'a que sa valeur et son chevron. Les textes viennent de
+// l'appelant (`constants/<entité>.ts`).
 export function MenuSelect({
   label,
   icon: Icon,
@@ -32,7 +34,7 @@ export function MenuSelect({
   className,
 }: {
   label: string
-  icon: LucideIcon
+  icon?: LucideIcon
   items: MenuSelectItem[]
   value: string
   onValueChange: (value: string) => void
@@ -46,7 +48,9 @@ export function MenuSelect({
       onValueChange={(next) => next && onValueChange(next)}
     >
       <SelectTrigger aria-label={label} className={cn(TRIGGER, className)}>
-        <Icon aria-hidden="true" className="size-3.5 text-lux-muted" />
+        {Icon && (
+          <Icon aria-hidden="true" className="size-3.5 text-lux-muted" />
+        )}
         <SelectValue>{renderValue}</SelectValue>
       </SelectTrigger>
       <SelectContent

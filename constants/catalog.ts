@@ -70,25 +70,19 @@ export const CATALOG = {
       label: "Filtrer la galerie",
       search: "Rechercher une adresse",
       searchPlaceholder: "Rechercher une adresse...",
-      category: "Catégorie",
-      allCategories: "Toutes catégories",
+      type: "Type de bien",
+      allTypes: "Tous les types",
       availability: "Disponibilité",
       allAvailabilities: "Toutes disponibilités",
       available: "Disponible",
       unavailable: "Indisponible",
       submit: "Valider",
     },
-    // L'état vide : rien à montrer dans la galerie, ou aucun bien ne répond aux filtres.
+    // L'état vide : aucune catégorie à montrer dans la galerie.
     empty: {
       title: "La galerie se prépare",
       description:
         "Nos catégories de biens arrivent bientôt. Revenez nous voir très vite.",
-    },
-    emptyFiltered: {
-      title: "Aucun bien ne correspond",
-      description:
-        "Modifiez votre recherche ou vos filtres pour retrouver nos adresses.",
-      reset: "Réinitialiser les filtres",
     },
   },
 } as const

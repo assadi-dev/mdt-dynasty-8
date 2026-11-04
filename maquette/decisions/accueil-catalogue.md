@@ -316,8 +316,9 @@ navbar et le pied de page du layout — le §10 de `catalogue-biens.md` la plaç
 catégorie : la page n'a pas encore de filtre à pré-remplir.
 
 **État vide (`GalleryEmpty`)** : la maquette n'en dessine pas. Réutilise `ListEmpty` (déjà aux couleurs lux) et se présente sous forme de `status`.
-Deux cas : *aucune catégorie* (« La galerie se prépare », sans barre de filtres) ; *aucun bien ne correspond* (barre conservée, bouton « Réinitialiser les
-filtres »). Contrairement à la Sélection, qui disparaît sans bien d'exception, la Galerie garde son titre : c'est un repère de la navigation.
+Un seul cas : *aucune catégorie* (« La galerie se prépare »), sous l'en-tête et la barre de filtres (qui mène au catalogue complet : elle sert même sans catégorie).
+Contrairement à la Sélection, qui disparaît sans bien d'exception, la Galerie garde son titre : c'est un repère de la navigation. Le cas « aucun bien ne
+correspond aux filtres » n'est plus celui de l'accueil, qui ne filtre plus : il revient à `/properties`.
 
 **Cartes.** `PropertyGalleryCard` et `StatusBadge` sont dans `app/(public)/catalog/components/` (partagés avec `/properties`, cf. §5). Disponible : contour
 crème, badge verre or, panneau pilule or, flèche. Réservé / loué : photo en noir et blanc (`grayscale`), voile `bg-scrim-card-unavailable`, badge rouge dont le
@@ -330,16 +331,25 @@ mobile et `text-base` (16 px) dès `sm`, bouton de 24 px puis 28 px, à peu prè
 servait qu'à loger le bouton de 54 px) : il épouse son contenu (38 px sur mobile, 42 px dès `sm`), avec la même marge autour du bouton qu'à gauche du nom. Le nom est un `h4` sous le
 `h3` de la catégorie (`heading` de la carte, `h3` par défaut sur `/properties`).
 
-**Filtres.** Écarts de lecture de la maquette : la liste « Disponibilité » y affiche « Disponible » alors que la rangée montre aussi des biens réservés et
-loués ; le défaut est donc **« Toutes disponibilités »** (puis « Disponible », « Indisponible » = réservés + loués). Rien ne se filtre avant « Valider »
-(ou Entrée). Les listes sont des `<select>` natifs : un menu Base UI est rendu hors de `.theme-lux` et perdrait la palette lux. La recherche ignore la
-casse et les accents, chaque mot doit se retrouver dans le nom ou l'adresse. Les filtres sont **un paramètre de la requête** (`GET /api/v1/gallery?search=&
-categoryId=&availability=`), pas un tri fait dans le navigateur : le mock les applique comme le fera la route. La liste « Catégorie » vient de la lecture
-sans filtre (même clé que le préchargement, déjà en cache). Pendant une nouvelle lecture, les cartes restent, atténuées.
+**Filtres → `/properties`** (décision du 04/11/2026). La barre ne filtre pas la galerie : **« Valider » (ou Entrée dans la recherche) mène à `/properties` avec les
+filtres posés en paramètres de l'URL**, au vocabulaire de la liste des biens (`listPropertiesSchema`) : `search` (la recherche, rognée), `typeId` (le type choisi) et
+`isAvailable` (`true` ou `false`). Un filtre vide est omis, sans filtre c'est `/properties` tout court (`toPropertiesUrl`, `services/gallery.utils.ts`). La page
+`/properties` les relira (nuqs) quand elle sera construite ; pour l'instant elle est vide. La liste « Catégorie » de la première version est devenue **« Type de
+bien »**, premier choix **« Tous les types »** : les catégories de la galerie sont un regroupement d'affichage, pas un filtre des biens. Ses choix sont les **types de
+biens visibles, lus en base** (`PropertyTypesServicesImpl.visible()`, publique : id et nom des types `isVisible`, dans l'ordre de la position ;
+`GET /api/v1/property-types/visible`), préchargés côté serveur par `GallerySection` (le navigateur ne les redemande pas, testé). Sans type visible, ou si leur
+lecture échoue, la liste n'a que « Tous les types » et la barre reste. La liste « Disponibilité » : « Toutes disponibilités » par défaut (la maquette y affiche « Disponible »
+alors que la rangée montre aussi des biens réservés et loués), puis « Disponible » et « Indisponible ».
+
+**Composants shadcn, entrée en fondu.** La barre est faite des briques partagées, qui sont des composants shadcn : `SearchField` (`Input`), `MenuSelect` (`Select` de
+Base UI, dont le menu ouvert reçoit `theme-lux` : il vit dans un portail, hors de la page) et `Button`, aux dimensions de la maquette (44 px, rayon 6) via
+`className` / `inputClassName` ; `MenuSelect` a vu son icône devenir facultative. Les quatre éléments (recherche, type, disponibilité, « Valider ») sont chacun un
+`RevealItem staggered` **en fondu seul** (`from` vide : ni glissement ni échelle), dans la cascade de l'en-tête : ils entrent l'un après l'autre à 0,15 s, à la suite du
+titre (mesuré : 50 % d'opacité à 656, 806, 956 et 1105 ms). Les premières versions filtraient la galerie sur place avec des `<select>` natifs : abandonné.
 
 **Données : mock.** `features/gallery/dto/schema.ts` (la forme de la route : catégories, `availableCount`, biens avec `status` `available | reserved | rented`),
 `mocks/gallery.mock.ts` (trois catégories de quatre biens, 24 / 12 / 18 disponibles, un bien réservé dans les deux premières, un loué dans la troisième),
-`USE_GALLERY_MOCK` vrai par défaut (`NEXT_PUBLIC_USE_GALLERY_MOCK=false` appelle la vraie route). Douze photos dans `public/mocks/properties/` (sept
+`USE_GALLERY_MOCK` vrai par défaut (les **types du filtre, eux, sont réels**) (`NEXT_PUBLIC_USE_GALLERY_MOCK=false` appelle la vraie route). Douze photos dans `public/mocks/properties/` (sept
 nouvelles, extraites de l'export et recompressées en 1200 px, comme les cinq de la Sélection). Le bien « est-il loué ou réservé » viendra des transactions
 (`catalogue-biens.md` §7) : le back-office ne connaît que `isAvailable`. **Passage au réel** : créer `features/gallery/` (service public filtré `isOnline`,
 route), faire appeler `GalleryServicesImpl.collections()` à `GallerySection`, retirer le drapeau du mock.

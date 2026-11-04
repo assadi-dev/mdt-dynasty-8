@@ -22,6 +22,7 @@ vi.mock("../repositories/read", () => ({
     findById: vi.fn(),
     findByName: vi.fn(),
     findPage: vi.fn(),
+    findVisible: vi.fn(),
     lastPosition: vi.fn(),
     hasAny: vi.fn(),
   },
@@ -137,6 +138,32 @@ describe("getById", () => {
       ValidationError
     )
     expect(read.findById).not.toHaveBeenCalled()
+  })
+})
+
+// Seule lecture publique de la feature : le filtre « Type » de la Galerie du catalogue.
+describe("visible", () => {
+  test("est publique : aucune session ni permission n'est lue", async () => {
+    read.findVisible.mockResolvedValue([row])
+    await PropertyTypesServicesImpl.visible()
+    expect(accounts.requirePermission).not.toHaveBeenCalled()
+    expect(read.findVisible).toHaveBeenCalledTimes(1)
+  })
+
+  test("ne rend que l'identifiant et le nom, dans l'ordre du repository", async () => {
+    read.findVisible.mockResolvedValue([
+      row,
+      { ...row, id: "autre-id", name: "Garage", position: 7 },
+    ])
+    expect(await PropertyTypesServicesImpl.visible()).toEqual([
+      { id: "type-id", name: "Prestige Sud" },
+      { id: "autre-id", name: "Garage" },
+    ])
+  })
+
+  test("aucun type visible : une liste vide", async () => {
+    read.findVisible.mockResolvedValue([])
+    expect(await PropertyTypesServicesImpl.visible()).toEqual([])
   })
 })
 

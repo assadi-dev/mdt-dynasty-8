@@ -35,6 +35,22 @@ export const PropertyTypeSchema = z.object({
 
 export type PropertyType = z.infer<typeof PropertyTypeSchema>
 
+// Un type de bien **tel que le catalogue public le lit** : son identifiant (la valeur du filtre `typeId` de la liste des
+// biens) et son nom, rien de plus (ni position, ni visibilité, ni dates). La route est ouverte à tout visiteur, comme
+// `GET /api/v1/decorators`.
+export const PublicPropertyTypeSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+})
+
+export type PublicPropertyType = z.infer<typeof PublicPropertyTypeSchema>
+
+// Réponse de `GET /property-types/visible` : **une liste ordonnée, pas une page**. Les types visibles sont peu nombreux
+// (une dizaine) et se lisent d'un coup, dans l'ordre d'affichage du back-office.
+export const PublicPropertyTypesSchema = z.array(PublicPropertyTypeSchema)
+
+export type PublicPropertyTypes = z.infer<typeof PublicPropertyTypesSchema>
+
 // Réponse de `GET /property-types` que le front valide.
 export const PropertyTypeCollectionSchema = paginatedSchema(PropertyTypeSchema)
 

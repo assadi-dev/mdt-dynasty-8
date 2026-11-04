@@ -1,31 +1,30 @@
-import type { GalleryQueryDto } from "@/features/gallery/dto/schema"
+import { APP_PAGES } from "@/core/page-and-routes"
+import { toQueryString } from "@/lib/query-string"
 
-// Ce que la barre de filtres édite avant « Valider » : du texte, `""` pour « tous ». Le brouillon n'est jamais envoyé
-// tel quel, `toGalleryQuery` en fait la requête.
+// Ce que la barre de filtres de la Galerie édite avant « Valider » : du texte, `""` pour « tous ». Les noms (`search`,
+// `typeId`, `isAvailable`) sont ceux de la liste des biens (`listPropertiesSchema`, `GET /api/v1/properties`) : la
+// page `/properties` les relira tels quels dans l'URL. `isAvailable` reste le texte de la query string (`"true"`,
+// `"false"`), jamais un booléen.
 export type GalleryFiltersDraft = {
   search: string
-  categoryId: string
-  availability: "" | NonNullable<GalleryQueryDto["availability"]>
+  typeId: string
+  isAvailable: "" | "true" | "false"
 }
 
 export const EMPTY_GALLERY_FILTERS: GalleryFiltersDraft = {
   search: "",
-  categoryId: "",
-  availability: "",
+  typeId: "",
+  isAvailable: "",
 }
 
-// La requête d'un brouillon : un filtre vide est omis (l'API applique alors son défaut, et `{}` reste la clé de la
-// lecture sans filtre, celle que la section précharge).
-export function toGalleryQuery(draft: GalleryFiltersDraft): GalleryQueryDto {
-  const search = draft.search.trim()
-  return {
-    ...(search && { search }),
-    ...(draft.categoryId && { categoryId: draft.categoryId }),
-    ...(draft.availability && { availability: draft.availability }),
-  }
+// L'adresse de `/properties` avec les filtres posés en paramètres : `/properties?search=villa&typeId=…&isAvailable=true`.
+// Un filtre vide est omis (la page applique alors son défaut) ; aucun filtre, c'est `/properties` tout court.
+export function toPropertiesUrl(draft: GalleryFiltersDraft) {
+  const query = toQueryString({
+    search: draft.search.trim(),
+    typeId: draft.typeId,
+    isAvailable: draft.isAvailable,
+  })
+  const { path } = APP_PAGES.catalogProperties
+  return query ? `${path}?${query}` : path
 }
-
-// La galerie est-elle filtrée ? Elle l'est dès qu'un filtre est posé : un résultat vide n'a alors pas le même sens
-// (« aucun bien ne correspond » plutôt que « la galerie est vide »).
-export const isGalleryFiltered = (query: GalleryQueryDto) =>
-  Object.keys(query).length > 0

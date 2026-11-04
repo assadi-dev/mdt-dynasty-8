@@ -9,7 +9,11 @@ import type {
 import { AccountsServicesImpl } from "@/features/accounts/services"
 import { ValidationError } from "@/lib/errors"
 
-import type { DeleteManyPropertyTypesResult, PropertyType } from "./dto/schema"
+import type {
+  DeleteManyPropertyTypesResult,
+  PropertyType,
+  PublicPropertyType,
+} from "./dto/schema"
 import { propertyTypesValidator } from "./dto/validator"
 import type { PropertyTypesServices } from "./entities/services"
 import { PropertyTypesReadRepositoriesImpl } from "./repositories/read"
@@ -49,6 +53,13 @@ function propertyTypeFactory(row: PropertyTypesSqlInfer): PropertyType {
   }
 }
 
+// La projection publique d'un type : de quoi remplir un filtre, rien d'autre.
+function publicPropertyTypeFactory(
+  row: PropertyTypesSqlInfer
+): PublicPropertyType {
+  return { id: row.id, name: row.name }
+}
+
 function defaultsFactory(): PropertyTypesSqlInsert[] {
   return DEFAULT_PROPERTY_TYPES.map((name, index) => ({
     name,
@@ -81,6 +92,13 @@ async function assertNameAvailable(name: string, exceptId?: string) {
 }
 
 export const PropertyTypesServicesImpl: PropertyTypesServices = {
+  // Publique : aucune session ni permission (le catalogue est ouvert à tout visiteur). Seuls les types visibles
+  // sortent d'ici, et sous leur projection publique : un type masqué dans le back-office ne se devine pas.
+  async visible() {
+    const rows = await PropertyTypesReadRepositoriesImpl.findVisible()
+    return rows.map(publicPropertyTypeFactory)
+  },
+
   async getById(id) {
     await AccountsServicesImpl.requirePermission("property-type:read")
     const row = await PropertyTypesReadRepositoriesImpl.findById(
