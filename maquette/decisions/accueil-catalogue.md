@@ -229,3 +229,48 @@ phrase, le badge et le libellé du CTA ferment la marche par un fondu sobre (`Re
   l'eyebrow ne serait pas couvert : une classe `motion-reduce:` l'annule. Il reste le fondu.
 - **Sans JavaScript** : Motion écrit l'état de départ dans le HTML ; `@media (scripting: none)` le lève
   (`VISIBLE_WITHOUT_JS`), le texte reste lisible.
+
+## 13. Section Sélection — « Nos Biens d'Exception » (04/11/2026)
+
+Frames `M7QSV4` (mosaïque), `r8AqR`, `oj8l4`, relevées dans l'export de la maquette (`pencil-new-export.html`, le MCP
+Pencil étant déconnecté). Fond `lux-ink`, padding 104 haut / 110 bas (inversion de la maquette normalisée), contenu 1312 (`max-w-360`
++ gouttière 64). En-tête centré (`SectionHeader` : eyebrow à deux filets « Notre sélection », « Nos Biens » + « d'Exception » or italique,
+sous-titre 580). **Mosaïque 620 de haut, écart 24** : grande carte 656 (rayon 8, contour `lux-gold/30`, voile `bg-scrim-hero-card`, étiquette
+« Exclusivité Dynasty 8 », secteur, nom Cormorant 46, pastilles Meublé / Coffre, filet, accroche), puis deux colonnes de vignettes décalées
+(330 + 266, puis 266 + 330 : 304 de large chacune), pied de vignette = le nom seul. Ordre du back-office : 1ᵉʳ = grande carte, 2ᵉ et 3ᵉ = colonne de
+gauche, 4ᵉ et 5ᵉ = colonne de droite.
+
+**Responsive** (proposition du §8) : `lg` (≥1024) mosaïque ; `md` (≥768) grande carte pleine largeur (520) puis vignettes en 2 × 2 (280) ;
+dessous, une seule colonne (grande carte 480). Un nom trop long pour sa vignette est tronqué (« … »), comme le « Name Wrap » de la maquette. Moins de
+cinq biens ne cassent rien : sans vignette, la grande carte prend toute la largeur ; **sans aucun bien, la section disparaît**.
+
+### Comment la page lit les biens — hook + route publique, pas de server action
+
+Décision (question du 04/11/2026 : « un hook qui fera appel aux biens, ou des server actions ? », sur une page publique) :
+
+- **Hook TanStack Query (`useFetchFeaturedProperties`) sur une route `GET /api/v1/featured-properties` publique.** C'est la convention du projet
+  (`convention-requetes.md` : les lectures passent par une route API, « on n'en crée pas de nouvelles server actions pour lire ou écrire une
+  ressource ») et ce qui convient à une lecture publique : une server action est un `POST`, sans cache HTTP, exécutée une à la fois,
+  et reste un point d'entrée public qu'il faut protéger comme une route sans en offrir les avantages (cache `Cache-Control`/CDN, `curl`, relecture après
+  erreur). Une route `GET` se met en cache et se teste.
+- **Préchargement côté serveur** (`page.tsx` : `prefetchQuery` + `HydrationBoundary`) : pour une page publique, les biens sont dans le HTML reçu
+  (référencement, aucun squelette, aucun saut de mise en page), et le hook les relit dans le cache sans requête (`staleTime` 60 s du client de
+  requêtes). Vérifié : le HTML de `/` contient les cinq noms avant tout JavaScript (test e2e). `prefetchQuery` n'échoue jamais : si la lecture
+  rate côté serveur, la section réessaie dans le navigateur.
+- **La route est une projection publique** (`features/featured-properties/dto/schema.ts`) : nom, accroche, adresse, meublé, coffre, couverture.
+  Ni prix, ni coordonnées, ni état interne ; uniquement des biens en ligne ; sans session, comme `decorators.collections`. Les photos sont lisibles sans
+  compte (`isPublicPhoto` des biens en ligne).
+- **Mock par défaut** : `USE_FEATURED_PROPERTIES_MOCK` est vrai tant que la route n'existe pas (`NEXT_PUBLIC_USE_FEATURED_PROPERTIES_MOCK=false` appelle la
+  vraie). Photos de la maquette recompressées dans `public/mocks/properties/`.
+
+**Passage au réel** (rien à changer dans les composants ni dans le hook) :
+
+1. Créer `features/featured-properties/` (table des 5 biens et de leur ordre, `collections` public filtré `isOnline`, route `GET /api/v1/featured-properties`).
+2. `page.tsx` : `queryFn` appelle `FeaturedPropertiesServicesImpl.collections()` directement (une URL relative ne se résout pas côté serveur).
+3. `mocks/` : retirer le drapeau, `featured-properties.api.ts` garde la voie réseau.
+4. **Photos réelles** : leur adresse est `/api/v1/media?key=` ; `PropertyPhoto` la passe brute à `next/image` (`unoptimized`), car `next/image` refuse une adresse
+   locale à paramètre sans `images.localPatterns`. À trancher alors : garder `unoptimized` ou déclarer le motif.
+5. Lien vers `/properties/[id]` sur les deux cartes quand la fiche existe (aujourd'hui sans destination, cf. §9).
+
+Composants partagés créés pour cette section : `SectionHeader`, `AttributePill`, `PropertyPhoto`, `RevealOnView` (cascade `Reveal` jouée à l'entrée dans l'écran) dans
+`app/(public)/catalog/components/`, `VISIBLE_WITHOUT_JS` dans `catalog/lib/`. La Galerie et les Décorateurs les réutilisent.

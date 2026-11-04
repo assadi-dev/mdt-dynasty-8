@@ -1,0 +1,87 @@
+import { cn } from "cn"
+
+import { VISIBLE_WITHOUT_JS } from "@/app/(public)/catalog/lib/visible-without-js"
+import { RevealItem } from "@/components/shared/Motion/reveal"
+import type { FeaturedProperty } from "@/features/featured-properties/dto/schema"
+
+import { FeaturedPropertyCard } from "./featured-property-card"
+import { PropertyThumbnailCard } from "./property-thumbnail-card"
+
+// Hauteur d'une vignette sur grand écran : une colonne a une grande (330) et une petite (266), l'autre l'inverse.
+// Écrites en entier : Tailwind ne lit que des classes complètes.
+const TALL = "lg:flex-[330_1_0%]"
+const SHORT = "lg:flex-[266_1_0%]"
+const COLUMN_HEIGHTS = [
+  [TALL, SHORT],
+  [SHORT, TALL],
+] as const
+
+const FROM_BELOW = { y: 24 }
+const ENTER = VISIBLE_WITHOUT_JS
+
+// La mosaïque (maquette `M7QSV4`) : la grande carte, puis deux colonnes de vignettes décalées. L'ordre est celui
+// du back-office : 1ᵉʳ = grande carte, 2ᵉ et 3ᵉ = colonne de gauche, 4ᵉ et 5ᵉ = colonne de droite. Sous `lg`, tout
+// s'empile (la grande carte, puis les vignettes en deux colonnes dès `md`, une seule dessous).
+//
+// Moins de cinq biens ne cassent pas la mise en page : sans vignettes, la grande carte prend toute la largeur ;
+// une colonne vide n'est pas dessinée.
+export function FeaturedMosaic({
+  properties,
+}: {
+  properties: FeaturedProperty[]
+}) {
+  const [hero, ...thumbnails] = properties
+  if (!hero) return null
+
+  const columns = [thumbnails.slice(0, 2), thumbnails.slice(2, 4)].filter(
+    (column) => column.length > 0
+  )
+
+  return (
+    <div className="flex flex-col gap-6 lg:h-155 lg:flex-row">
+      <RevealItem
+        from={FROM_BELOW}
+        className={cn(
+          ENTER,
+          "h-120 sm:h-130 lg:h-full",
+          columns.length > 0 ? "lg:w-1/2 lg:shrink-0" : "w-full"
+        )}
+      >
+        <FeaturedPropertyCard property={hero} className="h-full" />
+      </RevealItem>
+
+      {columns.length > 0 && (
+        <div
+          className={cn(
+            "grid gap-6 lg:h-full lg:flex-1",
+            columns.length > 1 && "md:grid-cols-2"
+          )}
+        >
+          {columns.map((column, columnIndex) => (
+            <div
+              key={column[0].id}
+              className="flex flex-col gap-6 lg:h-full"
+            >
+              {column.map((property, rowIndex) => (
+                <RevealItem
+                  key={property.id}
+                  from={FROM_BELOW}
+                  className={cn(
+                    ENTER,
+                    "h-70 lg:h-auto lg:min-h-0",
+                    COLUMN_HEIGHTS[columnIndex][rowIndex]
+                  )}
+                >
+                  <PropertyThumbnailCard
+                    property={property}
+                    className="h-full"
+                  />
+                </RevealItem>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}

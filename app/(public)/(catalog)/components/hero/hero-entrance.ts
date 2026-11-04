@@ -11,7 +11,5 @@ export const HERO_ENTRANCE = {
   scrollLabel: 1.4,
 } as const
 
-// Motion écrit l'état de départ dans le HTML du serveur : sans JavaScript, personne ne le
-// lèverait et le texte resterait invisible.
-export const VISIBLE_WITHOUT_JS =
-  "[@media(scripting:none)]:transform-none! [@media(scripting:none)]:opacity-100!"
+// Partagée avec les sections qui apparaissent au défilement : elle vit dans `catalog/lib/`.
+export { VISIBLE_WITHOUT_JS } from "@/app/(public)/catalog/lib/visible-without-js"
