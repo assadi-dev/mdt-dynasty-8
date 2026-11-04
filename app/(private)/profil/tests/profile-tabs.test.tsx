@@ -13,6 +13,14 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 vi.mock("@/lib/toaster", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }))
+// L'onglet Préférences porte la carte « Installer le MDT », qui lit un provider que ce fichier ne monte pas.
+vi.mock("@/hooks/use-install-app", () => ({
+  useInstallApp: () => ({
+    status: "unavailable",
+    isInstalling: false,
+    install: vi.fn(),
+  }),
+}))
 // Le panneau charge des données : il a ses propres tests.
 vi.mock("../components/activities/activities-panel", () => ({
   ActivitiesPanel: ({ userId }: { userId: string }) => (

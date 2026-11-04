@@ -23,7 +23,7 @@ vi.mock(
   })
 )
 
-import DashboardLayout from "../layout"
+import DashboardLayout, { generateMetadata } from "../layout"
 
 const accounts = vi.mocked(AccountsServicesImpl)
 const employees = vi.mocked(EmployeesServicesImpl)
@@ -95,5 +95,11 @@ describe("layout du back-office : l'avatar de la sidebar", () => {
       photoUrl: null,
     })
     expect(employees.getMyPhotoUrl).not.toHaveBeenCalled()
+  })
+})
+
+describe("layout du back-office : indexation", () => {
+  test("aucune page connectée n'est indexée ni suivie par les moteurs", () => {
+    expect(generateMetadata().robots).toEqual({ index: false, follow: false })
   })
 })

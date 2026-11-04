@@ -1,0 +1,231 @@
+# Accueil du catalogue (Home V4 Premium) — plan de construction
+
+Frame `a6sFds` (« Dynasty 8 - V4 Premium ») dans `pencil-new.pen`, notes de spec `jSpjw` (Hero),
+`xzD3f` (Sélection), `WqN7D` (Galerie), `IJTeJ` (Décorateurs), `wCrk0` (Système — tokens & règles).
+Palette/rayons/ombres déjà détaillés dans `maquette/design-tokens-v4.md`, non répétés ici.
+
+**Statut : plan établi le 04/11/2026.** L'écart de code du §2 est corrigé (`/` sert désormais
+`app/(public)/page.tsx`, un placeholder en attendant les sections). Prochaine étape : construire
+section par section, dans l'ordre du §4, en commençant par Nav + Hero.
+
+## 1. Ce qui existe déjà (à ne pas recréer)
+
+- **Thème lux** (`.theme-lux`, couleurs, rayons, ombres, scrims) déjà implémenté dans `app/globals.css`
+  et posé par `app/(public)/layout.tsx` — cf. `maquette/design-tokens-v4.md` §3-5.
+- **Carrousel** : `components/ui/carousel.tsx` (shadcn, Embla) + `embla-carousel-react@8.6.0` déjà
+  installés. **Pas de Swiper à ajouter.**
+- **Animations d'entrée** : `motion` (pkg) + `Reveal` / `RevealItem` (`components/shared/Motion/`)
+  déjà disponibles pour les cascades au scroll.
+- **Page déclarée** : `APP_PAGES.catalog` existe déjà (`label: "Catalogue"`, `path: "/"`).
+- **Décorateurs** : `DecoratorsServicesImpl.collections` est déjà **public** (aucune session requise) —
+  prêt à brancher tel quel.
+
+## 2. Écart avec le code actuel, à corriger avant toute section
+
+**Fait le 04/11/2026.** `app/page.tsx` (racine, **hors** du groupe `(public)`) ne fait que `redirect(APP_PAGES.dashboard.path)` :
+la page n'a donc ni le thème `theme-lux`, ni le garde-fou `redirectIfNoAdminAccount` du layout public.
+
+→ Supprimer ce redirect, **déplacer la page sous `app/(public)/page.tsx`** (Server Component qui rend
+`<CatalogPageClient>`). Ce qui est **propre à cette page** (`HeroSection`, `SelectionSection`…) se
+range directement sous `app/(public)/`, au même niveau que `connexion/` — la racine du groupe EST le
+dossier de la page `/` (convention-code.md). Ce qui est **partagé avec `/properties` et la fiche bien**
+part dans `app/(public)/catalog/` (§5) : décision d'architecture du 04/11/2026, qui remplace le
+`components/shared/Catalog/` envisagé plus haut dans ce document.
+
+## 3. Système : typographie, couleurs, grille, navbar
+
+### Typographie — 2 familles seulement (nouveau pour le projet, qui n'a que Geist aujourd'hui)
+
+| Famille | Variable | Poids | Usage |
+|---|---|---|---|
+| Cormorant Garamond | `--font-lux` | 300, 400, 500 + italique 400/500 | titres, noms de biens, prix |
+| Jost | `--font-lux-body` | 400, 500, 600 | nav, labels, corps, boutons, méta |
+
+À charger via `next/font/google` dans `app/layout.tsx`, aux côtés de Geist (conservé pour le BO),
+variables scopées comme le reste des tokens lux. **Aucun import Google Fonts parasite trouvé dans
+`globals.css`** — la note système `wCrk0` redoutait 12 familles inutiles à nettoyer, ce n'est pas le cas
+dans ce repo. Échelle de tailles détaillée (Hero 62/86, titres de section 54+56, etc.) : reprendre
+`wCrk0` §3 telle quelle, pas à retranscrire.
+
+### Couleurs — déjà en place, rien à créer
+
+Vérifier simplement, au moment de coder, que `lux-surface-3`, `lux-text-disabled` et `lux-stone`
+(ajoutés après la première rédaction du design system) sont bien dans `app/globals.css`.
+
+### Navbar — Option B (barre flottante verre), déjà la version retenue dans le frame
+
+- Ligne utilitaire au-dessus (`iRCq4`), **non sticky**, disparaît au scroll : horaires
+  (« AGENCE OUVERTE 21H30 — 00H00 · 7J/7 »), téléphone, switch FR/EN.
+- Barre verre (`XiRtS`) : logo, liens **Accueil / Biens / Décorateurs / Services / Journal**, puis
+  « Espace membre » et un CTA plein « PRENDRE RENDEZ-VOUS ». 48px de marge latérale, 88px de haut,
+  radius 44, fond `lux-ink/65` + `backdrop-blur-lux-lg` + liseré `lux-gold/20`.
+- Au scroll : sticky, se réduit à 68px, marge 24px, fond à 85%, transition 300ms.
+- Lien actif : chip or (`gold/14` fond, `gold/24` bordure) ; les autres passent en crème + chip en
+  fondu au survol.
+- Menu mobile plein écran déjà esquissé à part : frame `yHNuS` (« NAV Option C »), base à reprendre
+  sous 768px.
+
+### Grille
+
+- Artboard 1440, contenu **1312px**, gouttière 64 → `max-w-[1312px] mx-auto px-16` sur chaque section.
+- Rythme vertical : **104px haut / 110px bas** par section (la section Sélection a l'inversion 110/104
+  dans la maquette — à normaliser en 104/110 à l'intégration, cf. `wCrk0` §1).
+- Décorateurs : **pas** de padding droit, `overflow: hidden`, la piste déborde volontairement de 112px.
+
+## 4. Découpage en sections — ordre d'attaque proposé
+
+| # | Section | Frames | Contenu | Données |
+|---|---|---|---|---|
+| 1 | Nav + Hero | `AzNTe`, `XiRtS`, `iRCq4`, `JlQfK`, `u1PeK` | vidéo plein écran + scrims, navbar, accroche « Bienvenue dans l'Art de l'Adresse », badge « 312 biens disponibles », CTA scroll à anneaux | statique (texte + vidéo), compteur à brancher plus tard |
+| 2 | Sélection | `M7QSV4`, `r8AqR`, `oj8l4` | mosaïque : 1 bien vedette (656×620) + 4 vignettes en 2 colonnes décalées (330/266) | **mock** (pas de feature `featured-properties`) |
+| 3 | Galerie | `WMevK`, `bj9Qx`, `qs0W7` | 3 catégories dessinées (Villas & Domaines, Penthouses & Duplex, Maisons de ville), 4 biens/catégorie + « Tout voir », barre de filtres (recherche + 2 select + Valider) | **mock** (pas de lecture publique des biens) |
+| 4 | Décorateurs | `hSAsy`, `C9Nvb`, `e29ZWu` | intro fixe 360px + piste de 4 portraits qui déborde (carrousel) | **réel dès le départ** (`decorators.collections` public) |
+| 5 | Footer | `n8K8MQ`, `F6b6UN`, `IcQyn` | bloc horaires, marque + accroche, liens légaux, retour en haut | statique |
+
+## 5. Composants réutilisables identifiés
+
+| Composant | Utilisé par | Remarque |
+|---|---|---|
+| `SectionHeader` | Sélection, Galerie, Décorateurs (variante sans sous-titre : Footer « Horaires ») | eyebrow + titre 2 tons Cormorant (normal puis 500/italique) + sous-titre facultatif ; c'est le motif le plus répété de la page |
+| `Eyebrow` | Hero + toutes les `SectionHeader` ci-dessus | filet(s) or + libellé Jost majuscule 11px — texte normal en code, `uppercase` CSS (accessibilité, cf. `wCrk0` §3) |
+| `AttributePill` | carte vedette Sélection (Meublé / Non meublé, Coffre) | reste affichée même à l'état « non meublé » (grisée) ; masquée seulement si pas de coffre |
+| `StatusBadge` | cartes Galerie (DISPONIBLE / RÉSERVÉ / LOUÉ) | 2 états visuels : verre or (disponible) vs verre rouge clignotant (indisponible, + image N&B) |
+| `ArrowButton` (rond or) | scroll CTA hero, prev/next Galerie (si pagination), flèches Décorateurs, retour en haut footer | même motif rond répété 4 fois → bon candidat |
+| Cartes de bien — **3 variantes distinctes**, pas un seul composant : `FeaturedPropertyCard`, `PropertyThumbnailCard`, `PropertyGalleryCard` | Sélection (vedette + vignette), Galerie (pilule) | partagent le voile (`bg-scrim-card` déjà en utilitaire), `AttributePill` et `StatusBadge` ; pas davantage |
+| `DecoratorCard` | piste Décorateurs | portrait + nom + accroche italique sous l'image (pas en surimpression, contrairement aux cartes de biens) |
+| `DecoratorsCarousel` | section Décorateurs | enrobe le `Carousel` shadcn/Embla (§6) |
+| `GlassNavbar` + `UtilityLine` + `MobileNavMenu` | nav de toute la page | comportement sticky à coder (pas dans Embla ni Motion fournis) |
+| `CatalogFooter` | bas de page | bloc horaires + marque + liens légaux + retour en haut |
+| `GalleryFiltersBar` | Galerie | **composition** de composants shadcn existants (`Input`, un select/`combobox`, `Button`) — pas un nouveau composant générique |
+
+**Mise à jour du 04/11/2026** : la page `/properties` (catalogue complet, cf.
+[catalogue-biens.md](catalogue-biens.md)) et la fiche bien (`/properties/[id]`, cf.
+[fiche-bien-catalogue.md](fiche-bien-catalogue.md)) réutilisent déjà `PropertyGalleryCard`,
+`StatusBadge`, `AttributePill`, `SectionHeader`/`Eyebrow`, `GlassNavbar` et `CatalogFooter`.
+
+**Décision d'architecture (demandée par l'utilisateur, remplace la proposition `components/shared/
+Catalog/` ci-dessus)** : tout ce qui est réutilisable entre les pages du catalogue public (cards,
+hooks de défilement infini, nav, footer, types…) part dans
+**`app/(public)/catalog/`** — un dossier **sans `page.tsx`**, donc sans route (même logique que
+`hooks/`/`components/` d'une page, convention-code.md), qui sert de zone commune aux trois pages
+publiques (`/`, `/properties`, `/properties/[id]`) plutôt que le `components/shared/` global de
+l'app (réservé au reste du projet, surtout le BO). Restent locaux à chaque page : `HeroSection`,
+`SelectionSection`, `FeaturedPropertyCard`, `PropertyThumbnailCard`, `DecoratorCard`,
+`DecoratorsCarousel` (accueil), `CatalogFiltersBar` (catalogue), `PropertyPhotoViewer` (fiche bien) —
+rien de tout ça n'est partagé par 2 pages aujourd'hui.
+
+## 6. Carrousel — décision
+
+**Réutiliser le `Carousel` shadcn déjà installé** (`components/ui/carousel.tsx`, Embla
+`embla-carousel-react@8.6.0`) : pas de Swiper à ajouter au projet.
+
+- Seul usage sur cette page : la piste Décorateurs (défilement tactile libre + snap par carte,
+  flèches qui avancent de 274px en 400ms). Options Embla : `dragFree: true`, `align: "start"`.
+- Habillage entièrement custom (flèches rondes or de la maquette, pas les flèches par défaut shadcn) →
+  wrapper `DecoratorsCarousel` autour du `Carousel` partagé, pas une copie du composant.
+- Sélection et Galerie sont des grilles statiques (pas de carrousel) : rien d'autre à équiper.
+
+## 7. Données et API — prérequis avant de brancher le réel
+
+- **Décorateurs** : déjà public, prêt à brancher directement dès la section 4.
+- **Biens (Sélection + Galerie)** : **aucune lecture publique n'existe aujourd'hui** —
+  `PropertiesServicesImpl` exige `property:read` sur toutes ses méthodes. Il faudra une méthode
+  publique (même esprit que `decorators.collections` / `isPublicPhoto`), filtrée `isOnline = true`,
+  avant de brancher la Galerie et la Sélection sur l'API réelle.
+- **« Biens d'exception »** (5 biens, ordre fixe, section Sélection) : la feature `featured-properties`
+  n'existe pas encore dans le code (seule une page BO est en cours). En attendant : construire la
+  section sur un `mocks/` typé (convention projet : données fictives dans leur propre `mocks/`, jamais
+  en dur dans un composant), bascule vers l'API réelle plus tard sans changer la forme.
+- **Galerie** (catégories × biens, filtres catégorie/disponibilité/recherche) : idem, sur mock en
+  attendant la lecture publique.
+
+## 8. Responsive
+
+Aucun palier n'est dessiné sauf Décorateurs ; à valider à l'usage, proposition de la note système
+(`wCrk0` §9) :
+
+| Largeur | Règle |
+|---|---|
+| ≥1440 | maquette telle quelle, contenu figé à 1312 |
+| 1024–1439 | gouttières 40, cartes en 3 colonnes, hero 100vh conservé, titres −15% |
+| 768–1023 | 2 colonnes, panneau pilule conservé (nom en 20px), filtres empilés sur 2 lignes |
+| <768 | 1 colonne (carte 4:5 pleine largeur), nav → menu plein écran (`yHNuS`), ligne utilitaire masquée, hero 40/52, carrousels pleine largeur avec snap, filtres dans un tiroir |
+
+## 9. Points ouverts
+
+- **Deux langages de bouton coexistent** dans la maquette (pilule or pleine vs rectangle filaire
+  radius 2, fiche bien) : à trancher avant d'intégrer un bouton (note `wCrk0`, non résolu).
+- **Switch FR/EN** dessiné dans la ligne utilitaire, alors que tout le projet est en français
+  (`CLAUDE.md`) et qu'aucune infra i18n n'existe : à clarifier (décoratif pour l'instant ? vraie
+  intention de traduire le catalogue public ?) avant de le coder comme un vrai contrôle
+  (`aria-pressed`, pas deux `<span>`, cf. `wCrk0` §8).
+- **Liens de nav sans destination connue** : « Services » et « Journal » ne correspondent à aucune
+  page ni feature existante ; « Espace membre » (→ `/connexion` ?) et « PRENDRE RENDEZ-VOUS » (aucune
+  feature de prise de rendez-vous) à clarifier avec l'utilisateur avant de les coder en lien réel.
+- **Pas de fiche publique** pour un bien ni pour un décorateur aujourd'hui : les « liens fiche » de
+  Sélection / Galerie / Décorateurs n'ont pas de destination encore — pages à construire séparément,
+  hors du périmètre de cet accueil.
+- **États absents de la maquette à produire quand même** : liste vide, erreur de chargement image,
+  squelettes aux dimensions exactes des cartes, focus clavier visible partout — cf. `wCrk0` §6 et §8.
+- La note système situe le code dans `src/app/(catalogue)/...` : **ne pas suivre**, ça ne correspond
+  pas à l'arborescence réelle du projet (`app/(public)/...`, §2 ci-dessus).
+
+## 10. Où dans le code (une fois codé)
+
+| Fichier / dossier | Contenu prévu |
+|---|---|
+| `app/(public)/page.tsx` | Server Component, rend `<CatalogPageClient>` |
+| `app/(public)/components/catalog-page-client.tsx` | composant client racine de la page |
+| `app/(public)/catalog/components/` | `GlassNavbar`, `UtilityLine`, `MobileNavMenu`, `SectionHeader`, `Eyebrow`, `PropertyGalleryCard`, `StatusBadge`, `AttributePill`, `CatalogFooter` — partagés avec `/properties` et la fiche bien (§5) |
+| `app/(public)/catalog/hooks/` | hooks communs aux pages du catalogue (ex. le défilement infini, cf. `catalogue-biens.md` §4) |
+| `app/(public)/catalog/types/` | types communs (bien, décorateur, carte…) utilisés par plus d'une page publique |
+| `app/(public)/components/hero/` | `HeroSection`, badge de disponibilité, CTA scroll |
+| `app/(public)/components/selection/` | `SelectionSection`, `FeaturedPropertyCard`, `PropertyThumbnailCard` |
+| `app/(public)/components/gallery/` | `GallerySection`, `GalleryFiltersBar` |
+| `app/(public)/components/decorators/` | `DecoratorsSection`, `DecoratorCard`, `DecoratorsCarousel` |
+| `app/(public)/mocks/` | biens vedette + galerie, tant que `featured-properties` et la lecture publique des biens n'existent pas |
+| `app/(public)/services/`, `hooks/` | appels API propres à cette page (décorateurs réel dès le départ, biens sur mock) |
+
+Frames liées : [[pencil-reconnect]] (reconnexion du MCP), `maquette/design-tokens-v4.md` (tokens).
+
+## 12. Vidéo de fond du Hero (04/11/2026)
+
+`public/videos/hero.mp4` (4,4 Mo, 16,4 s, 1976 × 1080, 30 i/s, **sans son**) : la vidéo fournie par l'équipe (vue
+de la terrasse, la caméra tourne autour de l'arcade), recompressée. L'original pesait 18,1 Mo, avec une piste audio
+inutile (le fond est muet).
+
+Recompression (`ffmpeg`, hors du dépôt) : H.264, `-preset slower -crf 28`, `yuv420p`, `-an`, `+faststart`,
+**résolution et cadence inchangées**. Mesures contre l'original : PSNR 40,7 dB, SSIM 0,972 ; les crops à 100 %
+de CRF 26, 28 et 30 ne se distinguent pas de l'original. À CRF 26 : 5,7 Mo (42,0 dB) ; à CRF 23 : 8,5 Mo. Sous le
+voile d'encre à 50 % et la vignette, la perte n'est pas visible. Les premières et dernières images de la
+vidéo sont très proches (écart de 33,6 dB, contre 13 dB entre deux images éloignées de 2 s) : la boucle ne saute
+presque pas, avec un léger changement de teinte (le ciel un peu plus pâle au début, la mer un peu plus turquoise à
+la fin).
+
+L'affiche (`public/images/hero-poster.jpg`, 191 Ko) est la **première image de la vidéo** : l'arrivée de la vidéo ne
+saute pas. **À refaire à chaque changement de vidéo** (`ffmpeg -i hero.mp4 -frames:v 1 -q:v 3 hero-poster.jpg`, depuis
+l'original). Composant : `components/hero/hero-background.tsx`.
+
+- **Sous `md` et en mouvement réduit** : l'image seule, la vidéo n'est pas demandée (note `wCrk0` §10). La coupure
+  « connexion lente » de la même note n'est pas faite. Pas de WebM non plus : sur la vidéo précédente, le VP9
+  pesait autant que le H.264 (3,6 Mo contre 3,4 Mo) ; non remesuré sur celle-ci.
+- **Voiles repris de l'export de la maquette** : encre à 50 %, vignette **radiale**, dégradé bas.
+  `bg-scrim-hero-vignette` était linéaire (`design-tokens-v4.md` §2) : corrigé dans `globals.css`.
+- **Vidéo à valider avant la mise en ligne** (droits et rendu final, note `wCrk0` §10).
+
+## 11. Animation d'entrée du Hero (04/11/2026)
+
+Une seule séquence au montage, 1,9 s, sans boucle (`app/(public)/(catalog)/components/hero/`,
+calendrier dans `hero-entrance.ts`) : le titre monte **mot par mot** de derrière un masque, la seconde
+ligne 0,3 s après la première, puis l'eyebrow s'ouvre depuis le centre, le sous-titre suit phrase par
+phrase, le badge et le libellé du CTA ferment la marche par un fondu sobre (`Reveal`).
+
+- **Par mot, pas par lettre** : le crénage et l'apostrophe de « l'Art » restent ceux de la police
+  (écart mesuré avec l'ancien rendu : 0,03 px au plus), les espaces restent de vrais espaces (coupures
+  sur mobile et nom accessible du `h1` inchangés).
+- **Masque en `clip-path`, pas `overflow-hidden`** : sur un `inline-block`, ce dernier déplace la ligne
+  de base. Ses marges négatives laissent passer ce qui déborde de l'interligne serré.
+- **`prefers-reduced-motion`** : `MotionConfig` ne coupe que les transformations. Le `clip-path` de
+  l'eyebrow ne serait pas couvert : une classe `motion-reduce:` l'annule. Il reste le fondu.
+- **Sans JavaScript** : Motion écrit l'état de départ dans le HTML ; `@media (scripting: none)` le lève
+  (`VISIBLE_WITHOUT_JS`), le texte reste lisible.

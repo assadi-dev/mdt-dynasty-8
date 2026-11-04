@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next"
-import { Geist, Geist_Mono } from "next/font/google"
+import { Cormorant_Garamond, Geist, Geist_Mono, Jost } from "next/font/google"
 
 import "./globals.css"
 import { Providers } from "@/components/providers"
@@ -13,6 +13,22 @@ const geist = Geist({ subsets: ["latin"], variable: "--font-sans" })
 const fontMono = Geist_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
+})
+
+// Thème lux (catalogue public) uniquement : titres (Cormorant) et le reste (Jost) — voir
+// `maquette/design-tokens-v4.md` et `app/globals.css` (`font-lux` / `font-lux-body`). Le
+// back-office garde Geist.
+const cormorant = Cormorant_Garamond({
+  subsets: ["latin"],
+  weight: ["300", "400", "500"],
+  style: ["normal", "italic"],
+  variable: "--font-lux",
+})
+
+const jost = Jost({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-lux-body",
 })
 
 // Titre par défaut : le nom de l'app seul. Chaque page ajoute le sien via
@@ -58,7 +74,9 @@ export default function RootLayout({
         "antialiased",
         fontMono.variable,
         "font-sans",
-        geist.variable
+        geist.variable,
+        cormorant.variable,
+        jost.variable
       )}
     >
       <body>

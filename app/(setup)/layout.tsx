@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { NO_INDEX_METADATA } from "@/lib/page-metadata"
+import { NO_INDEX_METADATA } from "@/lib/no-index-metadata"
 import { redirectIfAdminAccountExists } from "@/lib/redirection"
 
 // Création du premier Admin : jamais indexée (cf. `app/robots.ts`).

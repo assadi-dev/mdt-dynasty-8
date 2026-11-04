@@ -10,9 +10,21 @@ En place (journal d'activité simulé) · 17/10/2026 · `app/(private)/profil/`,
   `maquette/decisions/bo-mon-profil.md` (l'onglet Préférences n'y figure pas).
   Le paramètre s'appelait `onglet` : renommé `view` le 18/10/2026, comme sur la fiche client (les
   anciens liens `?onglet=…` ouvrent l'onglet par défaut).
-- **Onglet Préférences** (trois cartes) :
+- **Onglet Préférences** (quatre cartes : Apparence, Installer le MDT, Appareils connectés, Supprimer mon compte, toujours en dernier) :
   - **Apparence** : sélecteur de thème Système / Clair / Sombre, géré par `next-themes`
     (`useTheme`) et gardé **dans le navigateur** : un choix par appareil, rien en base.
+  - **Installer le MDT** (03/11/2026) : ajoute l'app à l'appareil (PWA). Le bouton « Installer » ouvre la fenêtre
+    d'installation du navigateur (`beforeinstallprompt`). Cet évènement n'est envoyé **qu'une fois, au chargement** :
+    l'écouteur vit donc dans `InstallAppProvider` (`components/shared/Pwa/`, monté dans `components/providers.tsx`),
+    pas dans la page, qui le manquerait si l'on y arrive par un lien du menu ; la carte lit son état par
+    `useInstallApp()`. Cinq états (`InstallStatus`) : `available` (bouton actif), `unavailable` (bouton désactivé et
+    pourquoi : Firefox, Safari sur Mac, refus déjà donné), `installed` (constat, plus de bouton : mode d'affichage
+    `standalone`, `minimal-ui` ou `window-controls-overlay`, ou `navigator.standalone` sur iOS ; **pas** `fullscreen`,
+    que F11 déclenche aussi), `ios` (iPhone / iPad : pas de bouton possible, les trois étapes de Safari) et
+    `checking` (rendu serveur, via `useSyncExternalStore`). Refus dans la fenêtre du navigateur : toast neutre
+    (« Rechargez la page pour la proposer de nouveau »), l'évènement ne sert qu'une fois. L'installation (par le
+    bouton ou par le menu du navigateur : évènement `appinstalled`) affiche un toast de réussite. Textes dans
+    `constants/install-app.ts`. Sans service worker : Chrome ne l'exige plus pour l'installation.
   - **Appareils connectés** : « Se déconnecter de tous les appareils ». Service
     `AccountsServicesImpl.signOutEverywhere` → `auth.api.revokeSessions` (toutes les sessions
     en base, celle-ci comprise) puis `auth.api.signOut` pour retirer le cookie de ce
