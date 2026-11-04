@@ -22,10 +22,11 @@ const COLUMN_HEIGHTS = [
 // `VISIBLE_WITHOUT_JS` (`transform-none!`) retire aussi l'échelle ; en mouvement réduit, `MotionConfig` ne garde que
 // le fondu.
 //
-// La grande carte monte de 24 px. Les quatre vignettes, elles, ne partent qu'à 1 px sous leur place (demande de
-// l'utilisateur : un translate à peine perceptible, c'est l'échelle et le fondu qui portent leur arrivée).
+// La grande carte monte de 24 px. Les quatre vignettes, deux fois plus petites, partent moins bas : 16 px, un
+// translate léger mais qui se voit (à 1 px, essayé d'abord, il était imperceptible et seuls l'échelle et le fondu
+// restaient). Pour qu'elles montent comme la grande, passer `THUMBNAIL_FROM.y` à 24.
 const HERO_FROM = { y: 24, scale: 0.95 }
-const THUMBNAIL_FROM = { y: 1, scale: 0.95 }
+const THUMBNAIL_FROM = { y: 16, scale: 0.95 }
 const ENTER = VISIBLE_WITHOUT_JS
 
 // La mosaïque (maquette `M7QSV4`) : la grande carte, puis deux colonnes de vignettes décalées. L'ordre est celui

@@ -178,7 +178,7 @@ async function parallaxLayers() {
   return photos.map((photo) => photo.parentElement!)
 }
 
-test("avant leur arrivée à l'écran, les cinq cartes entières attendent plus bas et réduites : la grande de 24 px, les quatre vignettes d'1 px", async () => {
+test("avant leur arrivée à l'écran, les cinq cartes entières attendent plus bas et réduites : la grande de 24 px, les quatre vignettes de 16 px", async () => {
   renderSection()
   await screen.findByText("Villa Aurore")
 
@@ -194,7 +194,7 @@ test("avant leur arrivée à l'écran, les cinq cartes entières attendent plus 
   expect(thumbnails).toHaveLength(4)
   for (const thumbnail of thumbnails) {
     expect(thumbnail.parentElement!.style.transform).toBe(
-      "translateY(1px) scale(0.95)"
+      "translateY(16px) scale(0.95)"
     )
   }
 })
