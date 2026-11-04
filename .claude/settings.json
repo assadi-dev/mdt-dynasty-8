@@ -234,7 +234,14 @@
       "Bash(grep -iE \"\\\\.\\(mp4|mov|webm|m4v\\)$\")",
       "Bash(sed -i '' 's#\"/waiting.mp4\"#\"/videos/waiting.mp4\"#' \"app/\\(private\\)/dashboard/tests/dashboard-page.test.tsx\" \"app/\\(private\\)/dashboard/components/card/announcements-card.tsx\")",
       "Bash(sed -i '' 's#`public/waiting.mp4`#`public/videos/waiting.mp4`#g' \"app/\\(private\\)/dashboard/components/card/announcements-card.tsx\" maquette/decisions/bo-dashboard.md)",
-      "Bash(curl -s -m 15 https://www.githubstatus.com/api/v2/summary.json)"
+      "Bash(curl -s -m 15 https://www.githubstatus.com/api/v2/summary.json)",
+      "Bash(npx ctx7@latest library \"Motion\" \"useScroll target offset parallax useTransform React\")",
+      "Bash(npx ctx7@latest docs /websites/motion_dev \"React useScroll element position target offset start end, useTransform parallax, hardware accelerated scroll\")",
+      "Bash(sips -g pixelWidth -g pixelHeight *.jpg)",
+      "Bash(echo \"tsc=$?\")",
+      "Bash(echo \"tsc exit=$?\")",
+      "Bash(echo \"eslint exit=$?\")",
+      "mcp__playwright__browser_run_code_unsafe"
     ]
   }
 }

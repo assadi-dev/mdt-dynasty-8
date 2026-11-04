@@ -281,6 +281,9 @@ via URL signée ou publique selon que le bien est publié.
 ## Agents du projet
 
 - `next-expert` — implémentation front + features, applique les conventions.
+- `animation-expert` — mouvement web : Motion (`motion/react`) et GSAP, transitions de page, parallax,
+  révélations au scroll, accessibilité (`prefers-reduced-motion`) ; skills `motion`, `accessible-animation`,
+  `page-transition-animation` et `gsap-web` préchargés.
 - `auth-expert` — Better Auth, sessions, proxy, blocage/mot de passe, RBAC côté serveur
   (skills `better-auth-best-practices` + `better-auth-security-best-practices` préchargés).
 - `brainstormer` — challenge une décision (pas de code).
