@@ -56,3 +56,4 @@ storage/chunks/*
 
 
 .playwright-mcp
+/maquette/videos/*
