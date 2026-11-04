@@ -30,9 +30,11 @@
 - Servi à `/manifest.webmanifest` ; Next ajoute la balise `<link rel="manifest">`.
 - Nom `ENV.APP_NAME`, nom court « D8 » (`PWA_SHORT_NAME`), `lang: fr`, `display: standalone`,
   `display_override: window-controls-overlay, minimal-ui, fullscreen`.
-- **`start_url: "/"`** : depuis le 03/11/2026, l'app installée s'ouvre à la racine, qui renvoie vers le tableau de
-  bord (`app/page.tsx`) ; sans session, le proxy renvoie vers la connexion. (La première version pointait
-  directement `APP_PAGES.dashboard.path`.)
+- **`start_url: "/"`** : l'app installée s'ouvre à la racine. Depuis le 04/11/2026, `/` **est**
+  l'accueil du catalogue public (`app/(public)/page.tsx`) — ce n'est plus un redirect vers le tableau
+  de bord (cf. `maquette/decisions/accueil-catalogue.md` §2) ; un compte du BO y accède par un lien
+  vers `/dashboard`. (La toute première version pointait directement `APP_PAGES.dashboard.path`, puis
+  un redirect transitoire du 03/11/2026 au 04/11/2026.)
 - **Bouton d'installation** : « Installer le MDT » dans l'onglet Préférences de « Mon profil » (cf. `profil.md`).
 - Couleurs, description et chemins des icônes dans `core/pwa.ts`. La même couleur sert au `viewport`
   (`themeColor`) du root layout, pour la barre du navigateur.

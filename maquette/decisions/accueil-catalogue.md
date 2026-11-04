@@ -4,8 +4,9 @@ Frame `a6sFds` (« Dynasty 8 - V4 Premium ») dans `pencil-new.pen`, notes de sp
 `xzD3f` (Sélection), `WqN7D` (Galerie), `IJTeJ` (Décorateurs), `wCrk0` (Système — tokens & règles).
 Palette/rayons/ombres déjà détaillés dans `maquette/design-tokens-v4.md`, non répétés ici.
 
-**Statut : plan établi le 04/11/2026, rien codé.** Prochaine étape : construire section par section,
-dans l'ordre du §4, en commençant par Nav + Hero.
+**Statut : plan établi le 04/11/2026.** L'écart de code du §2 est corrigé (`/` sert désormais
+`app/(public)/page.tsx`, un placeholder en attendant les sections). Prochaine étape : construire
+section par section, dans l'ordre du §4, en commençant par Nav + Hero.
 
 ## 1. Ce qui existe déjà (à ne pas recréer)
 
@@ -21,7 +22,7 @@ dans l'ordre du §4, en commençant par Nav + Hero.
 
 ## 2. Écart avec le code actuel, à corriger avant toute section
 
-`app/page.tsx` (racine, **hors** du groupe `(public)`) ne fait que `redirect(APP_PAGES.dashboard.path)` :
+**Fait le 04/11/2026.** `app/page.tsx` (racine, **hors** du groupe `(public)`) ne fait que `redirect(APP_PAGES.dashboard.path)` :
 la page n'a donc ni le thème `theme-lux`, ni le garde-fou `redirectIfNoAdminAccount` du layout public.
 
 → Supprimer ce redirect, **déplacer la page sous `app/(public)/page.tsx`** (Server Component qui rend
