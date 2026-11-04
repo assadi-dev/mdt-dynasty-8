@@ -174,7 +174,7 @@ Aucun palier n'est dessiné sauf Décorateurs ; à valider à l'usage, propositi
 
 | Fichier / dossier | Contenu prévu |
 |---|---|
-| `app/(public)/page.tsx` | Server Component, rend `<CatalogPageClient>` |
+| `app/(public)/(catalog)/page.tsx` | Server Component : une suite de sections autonomes (`<HeroSection />`, `<SelectionSection />`…), pas de `<CatalogPageClient>` (cf. §13) |
 | `app/(public)/components/catalog-page-client.tsx` | composant client racine de la page |
 | `app/(public)/catalog/components/` | `GlassNavbar`, `UtilityLine`, `MobileNavMenu`, `SectionHeader`, `Eyebrow`, `PropertyGalleryCard`, `StatusBadge`, `AttributePill`, `CatalogFooter` — partagés avec `/properties` et la fiche bien (§5) |
 | `app/(public)/catalog/hooks/` | hooks communs aux pages du catalogue (ex. le défilement infini, cf. `catalogue-biens.md` §4) |
@@ -229,3 +229,70 @@ phrase, le badge et le libellé du CTA ferment la marche par un fondu sobre (`Re
   l'eyebrow ne serait pas couvert : une classe `motion-reduce:` l'annule. Il reste le fondu.
 - **Sans JavaScript** : Motion écrit l'état de départ dans le HTML ; `@media (scripting: none)` le lève
   (`VISIBLE_WITHOUT_JS`), le texte reste lisible.
+
+## 13. Section Sélection — « Nos Biens d'Exception » (04/11/2026)
+
+Frames `M7QSV4` (mosaïque), `r8AqR`, `oj8l4`, relevées dans l'export de la maquette (`pencil-new-export.html`, le MCP
+Pencil étant déconnecté). Fond `lux-ink`, padding 104 haut / 110 bas (inversion de la maquette normalisée), contenu 1312 (`max-w-360`
++ gouttière 64). En-tête centré (`SectionHeader` : eyebrow à deux filets « Notre sélection », « Nos Biens » + « d'Exception » or italique,
+sous-titre 580). **Mosaïque 620 de haut, écart 24** : grande carte 656 (rayon 8, contour `lux-gold/30`, voile `bg-scrim-hero-card`, étiquette
+« Exclusivité Dynasty 8 », secteur, nom Cormorant 46, pastilles Meublé / Coffre, filet, accroche), puis deux colonnes de vignettes décalées
+(330 + 266, puis 266 + 330 : 304 de large chacune), pied de vignette = le nom seul. Ordre du back-office : 1ᵉʳ = grande carte, 2ᵉ et 3ᵉ = colonne de
+gauche, 4ᵉ et 5ᵉ = colonne de droite.
+
+**Responsive** (proposition du §8) : `lg` (≥1024) mosaïque ; `md` (≥768) grande carte pleine largeur (520) puis vignettes en 2 × 2 (280) ;
+dessous, une seule colonne (grande carte 480). Un nom trop long pour sa vignette est tronqué (« … »), comme le « Name Wrap » de la maquette. Moins de
+cinq biens ne cassent rien : sans vignette, la grande carte prend toute la largeur ; **sans aucun bien, la section disparaît**.
+
+### Comment la page lit les biens — hook + route publique, pas de server action
+
+Décision (question du 04/11/2026 : « un hook qui fera appel aux biens, ou des server actions ? », sur une page publique) :
+
+- **Hook TanStack Query (`useFetchFeaturedProperties`) sur une route `GET /api/v1/featured-properties` publique.** C'est la convention du projet
+  (`convention-requetes.md` : les lectures passent par une route API, « on n'en crée pas de nouvelles server actions pour lire ou écrire une
+  ressource ») et ce qui convient à une lecture publique : une server action est un `POST`, sans cache HTTP, exécutée une à la fois,
+  et reste un point d'entrée public qu'il faut protéger comme une route sans en offrir les avantages (cache `Cache-Control`/CDN, `curl`, relecture après
+  erreur). Une route `GET` se met en cache et se teste.
+- **Préchargement côté serveur** (`SelectionSection`, composant serveur : `prefetchQuery` + `HydrationBoundary`) : pour une page publique, les biens sont dans le HTML reçu
+  (référencement, aucun squelette, aucun saut de mise en page), et le hook les relit dans le cache sans requête (`staleTime` 60 s du client de
+  requêtes). Vérifié : le HTML de `/` contient les cinq noms avant tout JavaScript (test e2e). `prefetchQuery` n'échoue jamais : si la lecture
+  rate côté serveur, la section réessaie dans le navigateur.
+- **La route est une projection publique** (`features/featured-properties/dto/schema.ts`) : nom, accroche, adresse, meublé, coffre, couverture.
+  Ni prix, ni coordonnées, ni état interne ; uniquement des biens en ligne ; sans session, comme `decorators.collections`. Les photos sont lisibles sans
+  compte (`isPublicPhoto` des biens en ligne).
+- **Mock par défaut** : `USE_FEATURED_PROPERTIES_MOCK` est vrai tant que la route n'existe pas (`NEXT_PUBLIC_USE_FEATURED_PROPERTIES_MOCK=false` appelle la
+  vraie). Photos de la maquette recompressées dans `public/mocks/properties/`.
+
+**Passage au réel** (rien à changer dans les composants ni dans le hook) :
+
+1. Créer `features/featured-properties/` (table des 5 biens et de leur ordre, `collections` public filtré `isOnline`, route `GET /api/v1/featured-properties`).
+2. `selection-section.tsx` : `queryFn` appelle `FeaturedPropertiesServicesImpl.collections()` directement (une URL relative ne se résout pas côté serveur).
+3. `mocks/` : retirer le drapeau, `featured-properties.api.ts` garde la voie réseau.
+4. **Photos réelles** : leur adresse est `/api/v1/media?key=` ; `PropertyPhoto` la passe brute à `next/image` (`unoptimized`), car `next/image` refuse une adresse
+   locale à paramètre sans `images.localPatterns`. À trancher alors : garder `unoptimized` ou déclarer le motif.
+5. Lien vers `/properties/[id]` sur les deux cartes quand la fiche existe (aujourd'hui sans destination, cf. §9).
+
+Composants partagés créés pour cette section : `SectionHeader`, `AttributePill`, `PropertyPhoto`, `RevealOnView` (cascade `Reveal` jouée à l'entrée dans l'écran) dans
+`app/(public)/catalog/components/`, `VISIBLE_WITHOUT_JS` dans `catalog/lib/`. La Galerie et les Décorateurs les réutilisent.
+
+### Un composant unique, activable (04/11/2026)
+
+La Sélection est **un seul composant**, `SelectionSection` (`components/selection/selection-section.tsx`), et `page.tsx` ne connaît
+que lui : c'est lui qui précharge ses biens (serveur) puis rend `SelectionContent` (client : en-tête, mosaïque, états). Retirer ou ajouter la
+section, c'est une ligne dans `page.tsx` ; rien ne traîne (ni préchargement, ni requête). Pour la même raison, `CatalogPageClient` a disparu : la page
+ne partage aucun hook client, chaque section est son propre îlot (écart assumé avec `convention-code.md` règle 6, dont le but est de ne pas
+remonter `"use client"` plus haut que nécessaire).
+
+- **Interrupteur** : `CATALOG_SECTIONS.selection` (`constants/catalog.ts`), lu par `isCatalogSectionEnabled("selection")`
+  (`services/catalog-sections.utils.ts`, **async** dès maintenant). Désactivée, la section ne rend rien et ne lit aucun bien (vérifié sur la page :
+  le HTML n'a plus ni la section ni les biens, le Hero et le pied de page restent). Le jour où le back-office pilote l'activation, seul le corps de
+  `isCatalogSectionEnabled` change. Le Hero, la navbar et le pied de page ne s'éteignent pas.
+- **À traiter si on désactive la Sélection** : le lien « Biens » de la navbar vise `#selection` (provisoire, avant `/properties`) et resterait sans cible ;
+  la navbar est un composant client à liens fixes, elle devrait recevoir la liste des sections actives du layout.
+- **Départ de la cascade** : quand le texte « Notre sélection » atteint **60 %** de la hauteur de l'écran (`TRIGGER_AT`, `triggerAt` de `RevealOnView`,
+  85 % par défaut). À 85 %, la cascade se jouait avant que les cartes, ~300 px plus bas, entrent à l'écran. Mesuré en défilant : bureau 1440×900 et mobile
+  390×844, elle part quand le texte est à ~53 % et la première carte est déjà visible (175 px / 136 px).
+- **En-tête en cascade** : eyebrow, première moitié du titre, `accent`, sous-titre sont chacun un `RevealItem` `staggered` de `SectionHeader` (montée de 10 / 20 / 20 / 12 px), joués
+  **avant** les cartes dans la même cascade (écart 0,15 s). Mesuré : les 9 éléments partent à 141, 291, 441, 591 (texte) puis 740, 891, 1041, 1190, 1340 ms (cartes), et la
+  dernière carte est posée à 1,84 s. Hors d'une cascade, `SectionHeader` s'affiche tel quel (un `RevealItem` sans `Reveal` ancêtre ne masque rien) : la Galerie et les
+  Décorateurs le reprennent dans leur propre `RevealOnView`. Les vignettes partent à 16 px (`THUMBNAIL_FROM`), la grande carte à 24 px.

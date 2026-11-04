@@ -25,3 +25,37 @@ test("le titre du hero garde son nom accessible malgré le découpage", async ({
   await expect(title).toHaveAccessibleName("Bienvenue dans l'Art de l'Adresse")
   await expect(title).toHaveText("Bienvenue dans l'Art de l'Adresse")
 })
+
+// La Sélection est préchargée côté serveur (cf. maquette/decisions/accueil-catalogue.md §13) : ses biens sont dans le
+// HTML reçu, avant tout JavaScript. Le lien « Biens » de la navbar y mène.
+test("la sélection de biens d'exception est dans le HTML du serveur", async ({
+  request,
+}) => {
+  const html = await (await request.get("/")).text()
+  expect(html).toContain("Nos Biens")
+  for (const name of [
+    "Villa Aurore",
+    "Penthouse Belvédère",
+    "Duplex Horizon",
+  ]) {
+    expect(html).toContain(name)
+  }
+})
+
+test("la section affiche cinq biens d'exception, dans l'ordre du back-office", async ({
+  page,
+}) => {
+  await page.goto("/")
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Nos Biens d'Exception" })
+  ).toBeVisible()
+  await expect(
+    page.locator("#selection").getByRole("heading", { level: 3 })
+  ).toHaveText([
+    "Villa Aurore",
+    "Penthouse Belvédère",
+    "Maison Perrine",
+    "Loft Atelier Sud",
+    "Duplex Horizon",
+  ])
+})
