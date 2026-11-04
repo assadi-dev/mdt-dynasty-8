@@ -233,7 +233,8 @@
       "Bash(node_modules/ffmpeg-static/ffmpeg -version)",
       "Bash(grep -iE \"\\\\.\\(mp4|mov|webm|m4v\\)$\")",
       "Bash(sed -i '' 's#\"/waiting.mp4\"#\"/videos/waiting.mp4\"#' \"app/\\(private\\)/dashboard/tests/dashboard-page.test.tsx\" \"app/\\(private\\)/dashboard/components/card/announcements-card.tsx\")",
-      "Bash(sed -i '' 's#`public/waiting.mp4`#`public/videos/waiting.mp4`#g' \"app/\\(private\\)/dashboard/components/card/announcements-card.tsx\" maquette/decisions/bo-dashboard.md)"
+      "Bash(sed -i '' 's#`public/waiting.mp4`#`public/videos/waiting.mp4`#g' \"app/\\(private\\)/dashboard/components/card/announcements-card.tsx\" maquette/decisions/bo-dashboard.md)",
+      "Bash(curl -s -m 15 https://www.githubstatus.com/api/v2/summary.json)"
     ]
   }
 }
