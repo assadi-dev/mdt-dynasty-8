@@ -157,7 +157,6 @@ export function AppSidebar({ user }: { user: ShellUser }) {
           <AnimatedSidebarMenuItem>
             <AnimatedSidebarMenuButton
               href={ROUTES.catalog}
-              target="_blank"
               icon={<Globe className="size-4" />}
               badge={<ExternalLink aria-hidden="true" className="size-3.5" />}
               className={ITEM_CLASS}
