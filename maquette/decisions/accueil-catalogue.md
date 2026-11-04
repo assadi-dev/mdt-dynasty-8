@@ -292,3 +292,7 @@ remonter `"use client"` plus haut que nécessaire).
 - **Départ de la cascade** : quand le texte « Notre sélection » atteint **60 %** de la hauteur de l'écran (`TRIGGER_AT`, `triggerAt` de `RevealOnView`,
   85 % par défaut). À 85 %, la cascade se jouait avant que les cartes, ~300 px plus bas, entrent à l'écran. Mesuré en défilant : bureau 1440×900 et mobile
   390×844, elle part quand le texte est à ~53 % et la première carte est déjà visible (175 px / 136 px).
+- **En-tête en cascade** : eyebrow, première moitié du titre, `accent`, sous-titre sont chacun un `RevealItem` `staggered` de `SectionHeader` (montée de 10 / 20 / 20 / 12 px), joués
+  **avant** les cartes dans la même cascade (écart 0,15 s). Mesuré : les 9 éléments partent à 141, 291, 441, 591 (texte) puis 740, 891, 1041, 1190, 1340 ms (cartes), et la
+  dernière carte est posée à 1,84 s. Hors d'une cascade, `SectionHeader` s'affiche tel quel (un `RevealItem` sans `Reveal` ancêtre ne masque rien) : la Galerie et les
+  Décorateurs le reprennent dans leur propre `RevealOnView`. Les vignettes partent à 16 px (`THUMBNAIL_FROM`), la grande carte à 24 px.

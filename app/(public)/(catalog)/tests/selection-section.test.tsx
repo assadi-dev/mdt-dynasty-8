@@ -290,3 +290,32 @@ test("désactivée, la section ne rend rien et ne lit aucun bien", async () => {
     CATALOG_SECTIONS.selection = true
   }
 })
+
+// L'en-tête entre lui aussi en cascade, avant les cartes : chaque élément est un `RevealItem` qui attend plus bas.
+test("avant leur arrivée à l'écran, l'eyebrow, les deux moitiés du titre et le sous-titre attendent chacun plus bas", async () => {
+  renderSection()
+
+  const eyebrow = (await screen.findByText("Notre sélection")).closest(
+    "[style]"
+  ) as HTMLElement
+  const [title, accent] = [
+    ...screen
+      .getByRole("heading", { level: 2 })
+      .querySelectorAll<HTMLElement>(":scope > span"),
+  ]
+  const subtitle = screen
+    .getByText(/^Cinq adresses/)
+    .closest("[style]") as HTMLElement
+
+  expect(eyebrow.style.transform).toContain("translateY(10px)")
+  expect(title.style.transform).toContain("translateY(20px)")
+  expect(accent.style.transform).toContain("translateY(20px)")
+  expect(subtitle.style.transform).toContain("translateY(12px)")
+  for (const part of [eyebrow, title, accent, subtitle]) {
+    expect(part.style.opacity).toBe("0")
+  }
+  // Le nom accessible du titre reste d'un trait malgré ses deux moitiés animées.
+  expect(
+    screen.getByRole("heading", { level: 2, name: "Nos Biens d'Exception" })
+  ).toBeInTheDocument()
+})

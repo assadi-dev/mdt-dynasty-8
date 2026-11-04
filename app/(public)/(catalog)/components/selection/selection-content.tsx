@@ -2,19 +2,18 @@
 
 import { RevealOnView } from "@/app/(public)/catalog/components/reveal-on-view"
 import { SectionHeader } from "@/app/(public)/catalog/components/section-header"
-import { VISIBLE_WITHOUT_JS } from "@/app/(public)/catalog/lib/visible-without-js"
 import { ListError } from "@/components/shared/ListStates/list-states"
-import { RevealItem } from "@/components/shared/Motion/reveal"
 import { CATALOG } from "@/constants/catalog"
 
 import { useFetchFeaturedProperties } from "../../hooks/use-fetch-featured-properties"
 import { FeaturedMosaic } from "./featured-mosaic"
 import { SelectionSkeleton } from "./selection-skeleton"
 
-// Écart entre deux éléments de la cascade (l'en-tête, puis les cinq cartes dans l'ordre du back-office ; chacun est
-// `staggered`, sans quoi ils entreraient tous ensemble). À 0,07 s (le défaut de `Reveal`), les cartes se suivent
-// trop vite pour que l'ordre se lise ; à 0,15 s, il se lit, et la dernière carte part 0,6 s après la grande (posée
-// environ 1,3 s après le départ de la cascade), sans faire attendre.
+// Écart entre deux éléments de la cascade : les quatre de l'en-tête (eyebrow, les deux moitiés du titre, sous-titre),
+// puis les cinq cartes dans l'ordre du back-office ; chacun est `staggered`, sans quoi ils entreraient tous ensemble.
+// À 0,07 s (le défaut de `Reveal`), les éléments se suivent trop vite pour que l'ordre se lise ; à 0,15 s, il se lit.
+// La première carte part 0,6 s après l'eyebrow, la dernière 1,2 s (posée environ 1,8 s après le départ de la
+// cascade) : le texte se lit d'abord, les cartes suivent pendant que l'on défile.
 const CASCADE_STAGGER = 0.15
 
 // La cascade part quand le texte « Notre sélection » (le haut de la section) atteint 60 % de la hauteur de l'écran,
@@ -46,14 +45,12 @@ export function SelectionContent() {
         triggerAt={TRIGGER_AT}
         className="mx-auto flex w-full max-w-360 flex-col gap-14.5 px-6 md:px-10 xl:px-16"
       >
-        <RevealItem staggered className={VISIBLE_WITHOUT_JS}>
-          <SectionHeader
-            eyebrow={CATALOG.selection.eyebrow}
-            title={CATALOG.selection.title}
-            accent={CATALOG.selection.accent}
-            subtitle={CATALOG.selection.subtitle}
-          />
-        </RevealItem>
+        <SectionHeader
+          eyebrow={CATALOG.selection.eyebrow}
+          title={CATALOG.selection.title}
+          accent={CATALOG.selection.accent}
+          subtitle={CATALOG.selection.subtitle}
+        />
 
         {data ? (
           <FeaturedMosaic properties={data} />
