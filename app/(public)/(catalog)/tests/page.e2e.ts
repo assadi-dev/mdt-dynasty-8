@@ -13,3 +13,15 @@ test("l'accueil du catalogue se charge sans redirection", async ({ page }) => {
   expect(new URL(page.url()).pathname).toBe("/")
   await expect(page).toHaveTitle("Dynasty 8 - Catalogue")
 })
+
+// Le titre est découpé par mot pour son animation d'entrée (cf.
+// maquette/decisions/accueil-catalogue.md §11) : il reste un seul titre, lu d'un trait.
+test("le titre du hero garde son nom accessible malgré le découpage", async ({
+  page,
+}) => {
+  await page.goto("/")
+  const title = page.getByRole("heading", { level: 1 })
+  await expect(title).toHaveCount(1)
+  await expect(title).toHaveAccessibleName("Bienvenue dans l'Art de l'Adresse")
+  await expect(title).toHaveText("Bienvenue dans l'Art de l'Adresse")
+})

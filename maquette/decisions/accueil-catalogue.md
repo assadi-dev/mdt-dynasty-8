@@ -187,3 +187,20 @@ Aucun palier n'est dessiné sauf Décorateurs ; à valider à l'usage, propositi
 | `app/(public)/services/`, `hooks/` | appels API propres à cette page (décorateurs réel dès le départ, biens sur mock) |
 
 Frames liées : [[pencil-reconnect]] (reconnexion du MCP), `maquette/design-tokens-v4.md` (tokens).
+
+## 11. Animation d'entrée du Hero (04/11/2026)
+
+Une seule séquence au montage, 1,9 s, sans boucle (`app/(public)/(catalog)/components/hero/`,
+calendrier dans `hero-entrance.ts`) : le titre monte **mot par mot** de derrière un masque, la seconde
+ligne 0,3 s après la première, puis l'eyebrow s'ouvre depuis le centre, le sous-titre suit phrase par
+phrase, le badge et le libellé du CTA ferment la marche par un fondu sobre (`Reveal`).
+
+- **Par mot, pas par lettre** : le crénage et l'apostrophe de « l'Art » restent ceux de la police
+  (écart mesuré avec l'ancien rendu : 0,03 px au plus), les espaces restent de vrais espaces (coupures
+  sur mobile et nom accessible du `h1` inchangés).
+- **Masque en `clip-path`, pas `overflow-hidden`** : sur un `inline-block`, ce dernier déplace la ligne
+  de base. Ses marges négatives laissent passer ce qui déborde de l'interligne serré.
+- **`prefers-reduced-motion`** : `MotionConfig` ne coupe que les transformations. Le `clip-path` de
+  l'eyebrow ne serait pas couvert : une classe `motion-reduce:` l'annule. Il reste le fondu.
+- **Sans JavaScript** : Motion écrit l'état de départ dans le HTML ; `@media (scripting: none)` le lève
+  (`VISIBLE_WITHOUT_JS`), le texte reste lisible.

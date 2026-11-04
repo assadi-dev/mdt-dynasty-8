@@ -1,11 +1,20 @@
 "use client"
 
+import { cn } from "cn"
 import { ArrowDown } from "lucide-react"
 
-import { Eyebrow } from "@/app/(public)/catalog/components/eyebrow"
+import { Reveal } from "@/components/shared/Motion/reveal"
+
+import { HERO_ENTRANCE, VISIBLE_WITHOUT_JS } from "./hero-entrance"
+import { HeroEyebrow } from "./hero-eyebrow"
+import { MaskedWords } from "./masked-words"
+
+// Le sous-titre, le badge et le libellé du CTA entrent sobrement, après le titre.
+const SUBTITLE_OFFSET = { y: 12 }
+const FOOTER_OFFSET = { y: 8 }
 
 // Fond attendu : vidéo en boucle (villa ensoleillée, cf.
-// maquette/decisions/accueil-catalogue.md §10 « Assets ») — pas encore d'asset réel, un
+// note `wCrk0` de la maquette, §10 « Assets ») — pas encore d'asset réel, un
 // dégradé lux fait l'affaire en attendant. Les voiles (`bg-scrim-hero-*`, déjà en
 // utilitaires) restent les mêmes une fois la vidéo branchée.
 function HeroBackground() {
@@ -19,7 +28,7 @@ function HeroBackground() {
 }
 
 // Hero plein écran (frame `AzNTe`, note `jSpjw`) : pas de recherche ni de filtre ici (la
-// recherche est dans l'en-tête de la Galerie, cf. §10 point ouvert #21 de la note système).
+// recherche est dans l'en-tête de la Galerie).
 // Le CTA de défilement avance d'un écran plutôt que de viser un repère nommé : rien
 // n'existe encore sous le Hero, la section Sélection prendra naturellement sa place.
 export function HeroSection() {
@@ -28,26 +37,53 @@ export function HeroSection() {
       <HeroBackground />
 
       <div className="relative z-10 flex max-w-[640px] flex-col items-center gap-6">
-        <Eyebrow rule="both">Agence immobilière &amp; décoration</Eyebrow>
+        <HeroEyebrow>Agence immobilière &amp; décoration</HeroEyebrow>
 
         <h1 className="flex flex-col font-lux text-lux-cream">
           <span className="text-[44px] leading-[1.18] font-light sm:text-[62px]">
-            Bienvenue dans
-          </span>
+            <MaskedWords
+              text="Bienvenue dans"
+              delay={HERO_ENTRANCE.firstLine}
+            />
+          </span>{" "}
           <span className="text-[56px] leading-[1.1] font-medium sm:text-[86px]">
-            l&apos;Art de l&apos;Adresse
+            <MaskedWords
+              text="l'Art de l'Adresse"
+              delay={HERO_ENTRANCE.secondLine}
+            />
           </span>
         </h1>
 
         <p className="max-w-[460px] font-lux-body text-[15px] leading-[1.7] text-lux-text-soft">
-          Des biens d&apos;exception, des intérieurs signés par nos décorateurs.
-          <br />
-          Chaque adresse devient une expérience.
+          <Reveal
+            as="span"
+            className={cn("block", VISIBLE_WITHOUT_JS)}
+            delay={HERO_ENTRANCE.subtitleFirst}
+            from={SUBTITLE_OFFSET}
+          >
+            Des biens d&apos;exception, des intérieurs signés par nos
+            décorateurs.
+          </Reveal>{" "}
+          <Reveal
+            as="span"
+            className={cn("block", VISIBLE_WITHOUT_JS)}
+            delay={HERO_ENTRANCE.subtitleSecond}
+            from={SUBTITLE_OFFSET}
+          >
+            Chaque adresse devient une expérience.
+          </Reveal>
         </p>
 
         {/* Compteur statique en attendant la lecture publique des biens (cf.
             maquette/decisions/accueil-catalogue.md §6/§7) */}
-        <div className="mt-2 flex items-center gap-3 rounded-full border border-lux-gold/12 bg-lux-ink/65 px-4 py-2 backdrop-blur-lux-sm">
+        <Reveal
+          className={cn(
+            "mt-2 flex items-center gap-3 rounded-full border border-lux-gold/12 bg-lux-ink/65 px-4 py-2 backdrop-blur-lux-sm",
+            VISIBLE_WITHOUT_JS
+          )}
+          delay={HERO_ENTRANCE.badge}
+          from={FOOTER_OFFSET}
+        >
           <span className="relative flex size-2.5 items-center justify-center">
             <span
               aria-hidden
@@ -59,22 +95,37 @@ export function HeroSection() {
             312 biens disponibles
           </span>
           <span aria-hidden className="h-3 w-px bg-lux-cream/20" />
-          <span className="font-lux-body text-[11.5px] text-lux-muted">Mis à jour aujourd&apos;hui</span>
-        </div>
+          <span className="font-lux-body text-[11.5px] text-lux-muted">
+            Mis à jour aujourd&apos;hui
+          </span>
+        </Reveal>
       </div>
 
       <button
         type="button"
         onClick={() => {
-          const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-          window.scrollBy({ top: window.innerHeight * 0.9, behavior: reduced ? "auto" : "smooth" })
+          const reduced = window.matchMedia(
+            "(prefers-reduced-motion: reduce)"
+          ).matches
+          window.scrollBy({
+            top: window.innerHeight * 0.9,
+            behavior: reduced ? "auto" : "smooth",
+          })
         }}
         aria-label="Découvrir nos biens"
         className="absolute bottom-16 flex flex-col items-center gap-3"
       >
-        <span className="font-lux-body text-[10.5px] tracking-[0.18em] text-lux-text-nav uppercase">
+        <Reveal
+          as="span"
+          className={cn(
+            "font-lux-body text-[10.5px] tracking-[0.18em] text-lux-text-nav uppercase",
+            VISIBLE_WITHOUT_JS
+          )}
+          delay={HERO_ENTRANCE.scrollLabel}
+          from={FOOTER_OFFSET}
+        >
           Découvrir nos biens
-        </span>
+        </Reveal>
         <span className="relative flex size-14 items-center justify-center">
           <span
             aria-hidden
