@@ -53,3 +53,6 @@ next-env.d.ts
 .claude/settings.local.json
 node_modules
 storage/chunks/*
+
+
+.playwright-mcp

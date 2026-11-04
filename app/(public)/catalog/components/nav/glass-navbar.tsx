@@ -30,8 +30,8 @@ export function GlassNavbar() {
   const scrolled = useScrolled()
 
   return (
-    <div className="fixed inset-x-0 top-0 z-50 flex flex-col items-center gap-2 pt-3">
-      {!scrolled && <UtilityLine className="w-full max-w-[1344px] px-6" />}
+    <div className="fixed inset-x-0 top-0 z-50 mx-auto flex flex-col items-center gap-2 pt-3 sm:max-w-[90%]">
+      {!scrolled && <UtilityLine className="w-full px-6" />}
 
       <nav
         aria-label="Navigation principale"
@@ -63,7 +63,7 @@ export function GlassNavbar() {
                   href={link.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "font-lux-body rounded-full px-4 py-2 text-[13px] text-lux-text-nav transition-colors hover:text-lux-cream",
+                    "rounded-full px-4 py-2 font-lux-body text-[13px] text-lux-text-nav transition-colors hover:text-lux-cream",
                     active && "bg-lux-gold/14 font-medium text-lux-cream"
                   )}
                 >
@@ -76,7 +76,7 @@ export function GlassNavbar() {
 
         <Link
           href={APP_PAGES.signIn.path}
-          className="font-lux-body hidden items-center gap-1.5 text-[12.5px] text-lux-text-nav transition-colors hover:text-lux-cream sm:flex"
+          className="hidden items-center gap-1.5 font-lux-body text-[12.5px] text-lux-text-nav transition-colors hover:text-lux-cream sm:flex"
         >
           <User className="size-4" />
           Espace membre
