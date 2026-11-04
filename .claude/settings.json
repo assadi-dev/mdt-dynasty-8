@@ -205,7 +205,13 @@
       "Bash(python3 -c ' *)",
       "Bash(python3 -I -c ' *)",
       "Bash(grep -rn \"goto\\(\\\\\"/\\\\\"\\)\\\\|goto\\('/'\\)\\\\|page.goto\\(\\\\`/\\\\`\\)\" --include=\"*.e2e.ts\" --include=\"*.test.ts*\" .)",
-      "Bash(curl -s http://localhost:3000/)"
+      "Bash(curl -s http://localhost:3000/)",
+      "mcp__playwright__browser_navigate",
+      "mcp__playwright__browser_console_messages",
+      "mcp__playwright__browser_resize",
+      "mcp__playwright__browser_take_screenshot",
+      "mcp__playwright__browser_evaluate",
+      "Bash(echo \"---exit:$?---\")"
     ]
   }
 }
