@@ -2,7 +2,9 @@
 
 Dessiné le 24/10/2026 dans `maquette/pencil-new.pen` (MCP `pencil`), sous « Gestion de l'entreprise › Comptabilité ». Le shell (sidebar, topbar) est copié de « BO Employés V4 » (`I06FEl`) ; l'entrée « Comptabilité » de la sidebar est active. Colonne de frames à x = 12520, sous les modales Employés (y de départ 46071) ; les deux frames mobiles à x = 14060.
 
-**Renommée « Charges » le 24/10/2026** : dans l'app, la page s'appelle « Charges » et sa route est `/charges` (`APP_PAGES.charges`, `core/page-and-routes.ts`). Les frames ci-dessous portent encore « Comptabilité » (fil d'Ariane, titre, entrée de la sidebar, noms de frames) : à renommer dans Pencil.
+**Renommée « Charges » le 24/10/2026, puis « Marges et taxes » le 04/11/2026** : dans l'app, la page s'appelle « Marges et taxes » et sa route est `/dashboard/margin-and-taxes` (`APP_PAGES.marginAndTaxes`, `core/page-and-routes.ts`) ; la ressource RBAC reste `charges` (`charges:read`…).
+
+**Non dessiné (04/11/2026)** : le **type d'une taxe** (liste « Type » du formulaire, colonne « Type » du tableau, champ « Montant » en dollars quand le type est « Fixe ») a été ajouté dans le code après la maquette ; à dessiner dans la trame du formulaire de taxe et de l'onglet « Taxes ». Cf. `decisions/taxes.md`. Les frames ci-dessous portent encore « Comptabilité » (fil d'Ariane, titre, entrée de la sidebar, noms de frames) : à renommer dans Pencil.
 
 ## Frames
 

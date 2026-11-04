@@ -2,9 +2,9 @@
 
 import type { Control } from "react-hook-form"
 
-import { CommercialModeBadge } from "@/app/(private)/dashboard/(entreprise)/charges/components/table/margin-cells"
-import { OPERATOR_TONES } from "@/app/(private)/dashboard/(entreprise)/charges/components/charge-tone"
-import { formatSignedPercent } from "@/app/(private)/dashboard/(entreprise)/charges/services/charges.utils"
+import { CommercialModeBadge } from "@/app/(private)/dashboard/(entreprise)/margin-and-taxes/components/table/margin-cells"
+import { OPERATOR_TONES } from "@/app/(private)/dashboard/(entreprise)/margin-and-taxes/components/charge-tone"
+import { formatSignedPercent } from "@/app/(private)/dashboard/(entreprise)/margin-and-taxes/services/charges.utils"
 import { BO_SELECT } from "@/components/shared/Inputs/bo-field"
 import { TRANSACTION } from "@/constants/transaction"
 import type { CreateTransactionDto } from "@/features/transactions/dto/schema"

@@ -8,16 +8,16 @@ import { formatChargeDate } from "../../services/charges.utils"
 import type { ResourceAbilities } from "../../types/charges"
 import { DeleteTaxAction } from "./delete-tax-action"
 import { EditTaxAction } from "./edit-tax-action"
-import { TaxIdentityCell, TaxRateCell } from "./tax-cells"
+import { TaxIdentityCell, TaxRateCell, TaxTypeCell } from "./tax-cells"
 
 const helper = createDataTableColumnHelper<Tax>()
 
-// En vue mobile, seules « Taxe » (avec sa description) et « Taux » restent : le tableau tient sans
+// En vue mobile, seules « Taxe » (avec sa description) et « Valeur » restent : le tableau tient sans
 // défilement latéral. Les autres colonnes se masquent sous `sm`.
 const FROM_SM = "max-sm:hidden"
 
-// Les colonnes de la maquette `R1eX4n` (Taxe, Taux, Modifiée le), puis « Ajoutée le », masquée au premier
-// affichage. L'id d'une colonne triable est un champ de `TAX_SORT_FIELDS` (« Taxe » se trie par nom).
+// Les colonnes de la maquette `R1eX4n` (Taxe, Valeur, Modifiée le) avec « Type » entre la taxe et sa valeur,
+// puis « Ajoutée le », masquée au premier affichage. L'id d'une colonne triable est un champ de `TAX_SORT_FIELDS` (« Taxe » se trie par nom).
 // Les colonnes se construisent une fois par page
 // (`useMemo`) : une référence stable à TanStack Table.
 const baseColumns = () =>
@@ -26,6 +26,15 @@ const baseColumns = () =>
       header: TAX.column.name,
       meta: { label: TAX.column.name, cellClassName: "min-w-[170px]" },
       cell: ({ row }) => <TaxIdentityCell tax={row.original} />,
+    }),
+    helper.accessor("type", {
+      header: TAX.column.type,
+      meta: {
+        label: TAX.column.type,
+        headerClassName: FROM_SM,
+        cellClassName: FROM_SM,
+      },
+      cell: ({ row }) => <TaxTypeCell tax={row.original} />,
     }),
     helper.accessor("value", {
       header: TAX.column.value,

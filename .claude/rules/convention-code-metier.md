@@ -241,7 +241,7 @@ pages du back-office et sur les ressources RBAC — à créer au fil des besoins
 | `property-types/` | `property-type` | types de biens (nom, position, visibilité), seedés depuis la V1 ; `visible` est **publique** (id et nom des types visibles, `GET /api/v1/property-types/visible`) : le filtre « Type de bien » de la Galerie du catalogue |
 | `property-categories/` | `property-category` | catégories de biens (nom) |
 | `transaction-types/` | `transaction-type` | types de transaction (nom, valeur décimale), seedés depuis la V1 |
-| `taxes/` | `tax` | taxes de l'agence (nom, taux entier, description facultative), page « Charges » |
+| `taxes/` | `tax` | taxes de l'agence (nom, type fixe ou pourcentage, valeur entière, description facultative), page « Marges et taxes » |
 | `transaction-stats/` | `transaction-stats` | suivi des revenus d'une transaction (table `transaction_stats`, une ligne par transaction) : `populate` crée la ligne de celles qui n'en ont pas (les supprimées n'en ont jamais ; lancée par le seed, sans permission) ; `purgeDeleted` retire celles des transactions supprimées ; `populateInBackground(schedule)` en fait une demande asynchrone (`POST /api/v1/transaction-stats/populate`, 202) qui exige `transaction-stats:populate`, **réservée au rôle système** ; `trackingRow` (pure) donne la ligne de suivi d'une transaction qui vient d'être écrite, pour `transactions/` — cf. `decisions/statistiques-revenus.md` |
 | `featured-properties/` | `featured-property` | les 5 biens d'exception et leur ordre |
 | `gallery/` | `gallery` | catégories (max 5) × biens (max 10) |

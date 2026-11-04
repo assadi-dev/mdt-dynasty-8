@@ -2,7 +2,7 @@
 
 import type { Control } from "react-hook-form"
 
-import { formatSignedPercent } from "@/app/(private)/dashboard/(entreprise)/charges/services/charges.utils"
+import { formatSignedTaxValue } from "@/app/(private)/dashboard/(entreprise)/margin-and-taxes/services/charges.utils"
 import LoaderSpinner from "@/components/shared/Icons/LoaderSpinner"
 import { BO_MULTI_COMBOBOX } from "@/components/shared/Inputs/bo-field"
 import {
@@ -16,18 +16,18 @@ import type { Tax } from "@/features/taxes/dto/schema"
 const FRAME =
   "rounded-[10px] border border-lux-cream/12 bg-lux-ink px-3.5 py-3 text-[13px]"
 
-// Une taxe dans la liste : son nom, sa description dessous et son taux à droite (« + 7 % »). Une taxe
-// s'ajoute toujours au prix.
+// Une taxe dans la liste : son nom, sa description dessous et sa valeur à droite (« + 7 % », ou « + 500 $ »
+// pour une taxe fixe). Une taxe s'ajoute toujours au prix.
 const toOption = (tax: Tax): MultiComboboxFieldOption => ({
   value: tax.id,
   label: tax.name,
   description: tax.description,
-  detail: formatSignedPercent(tax.value, "increase"),
+  detail: formatSignedTaxValue(tax),
 })
 
 // « Taxes » (étape 1) : un champ à choix multiples avec recherche. Les taxes choisies sont des jetons, dans
 // l'ordre où on les a choisies ; **aucune n'est choisie à l'ouverture**. Facultatif. Une taxe s'ajoute au prix
-// après la marge. Sans taxe dans Charges, ou si la liste ne charge pas, le champ est remplacé par un message.
+// après la marge. Sans taxe dans Marges et taxes, ou si la liste ne charge pas, le champ est remplacé par un message.
 export function TaxField({
   control,
   taxes,

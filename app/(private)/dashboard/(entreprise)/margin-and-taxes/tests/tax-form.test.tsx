@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react"
 import { beforeEach, describe, expect, test, vi } from "vitest"
 
 import { TAX } from "@/constants/tax"
@@ -28,6 +34,7 @@ const updateApi = vi.mocked(updateTaxApi)
 const TAX_ROW: Tax = {
   id: "t1",
   name: "Taxe de vente",
+  type: "percent",
   value: 7,
   description: "Sur chaque vente",
   createdAt: new Date("2026-10-01T10:00:00Z"),
@@ -52,19 +59,41 @@ const nameField = () =>
   screen.getByRole("textbox", { name: new RegExp(`^${TAX.form.name}`) })
 const rateField = () =>
   screen.getByRole("textbox", { name: new RegExp(`^${TAX.form.value}`) })
+const amountField = () =>
+  screen.getByRole("textbox", { name: new RegExp(`^${TAX.form.amount}`) })
+const findRateField = () =>
+  screen.findByRole("textbox", { name: new RegExp(`^${TAX.form.value}`) })
+const slider = () => document.querySelector('[data-slot="slider"]')
+const typeField = () =>
+  screen.getByRole("combobox", { name: new RegExp(`^${TAX.form.type}`) })
 const descriptionField = () =>
   screen.getByRole("textbox", { name: TAX.form.description })
 const submit = (name: string) =>
   screen.getByRole("button", { name: new RegExp(name) })
+
+// Le Select de Base UI réagit au pointeur, pas au seul `click`.
+function press(element: HTMLElement) {
+  fireEvent.pointerDown(element)
+  fireEvent.mouseDown(element)
+  fireEvent.pointerUp(element)
+  fireEvent.mouseUp(element)
+  fireEvent.click(element)
+}
+
+function chooseType(label: string) {
+  press(typeField())
+  press(screen.getByRole("option", { name: label }))
+}
 
 beforeEach(() => {
   vi.resetAllMocks()
 })
 
 describe("TaxForm — ajout", () => {
-  test("l'aperçu d'une taxe s'ajoute toujours au prix", async () => {
+  test("l'aperçu d'un pourcentage s'ajoute au prix", async () => {
     renderForm()
-    fireEvent.change(rateField(), { target: { value: "7" } })
+    chooseType(TAX.type.percent)
+    fireEvent.change(await findRateField(), { target: { value: "7" } })
     expect(await screen.findByText("428 $")).toBeInTheDocument()
     expect(screen.getByText("+ 28 $")).toBeInTheDocument()
     expect(screen.getByText("400 + (400 × 7) ÷ 100 = 428")).toBeInTheDocument()
@@ -76,16 +105,17 @@ describe("TaxForm — ajout", () => {
     expect(
       await screen.findByText("Saisissez le nom de la taxe.")
     ).toBeInTheDocument()
-    expect(screen.getByText("Saisissez un taux.")).toBeInTheDocument()
+    expect(screen.getByText("Saisissez une valeur.")).toBeInTheDocument()
     expect(createApi).not.toHaveBeenCalled()
   })
 
-  test("envoie le nom, le taux entier et la description, invalide la liste et se ferme", async () => {
+  test("envoie le nom, le type, la valeur entière et la description, invalide la liste et se ferme", async () => {
     createApi.mockResolvedValue(TAX_ROW)
     const { onSuccess, invalidate } = renderForm()
 
     fireEvent.change(nameField(), { target: { value: "Taxe de vente" } })
-    fireEvent.change(rateField(), { target: { value: "7" } })
+    chooseType(TAX.type.percent)
+    fireEvent.change(await findRateField(), { target: { value: "7" } })
     fireEvent.change(descriptionField(), {
       target: { value: "Sur chaque vente" },
     })
@@ -94,6 +124,7 @@ describe("TaxForm — ajout", () => {
     await waitFor(() => expect(onSuccess).toHaveBeenCalled())
     expect(createApi).toHaveBeenCalledWith({
       name: "Taxe de vente",
+      type: "percent",
       value: 7,
       description: "Sur chaque vente",
     })
@@ -106,12 +137,14 @@ describe("TaxForm — ajout", () => {
     const { onSuccess } = renderForm()
 
     fireEvent.change(nameField(), { target: { value: "Taxe de luxe" } })
-    fireEvent.change(rateField(), { target: { value: "10" } })
+    chooseType(TAX.type.percent)
+    fireEvent.change(await findRateField(), { target: { value: "10" } })
     fireEvent.click(submit(TAX.button.submitCreate))
 
     await waitFor(() => expect(onSuccess).toHaveBeenCalled())
     expect(createApi).toHaveBeenCalledWith({
       name: "Taxe de luxe",
+      type: "percent",
       value: 10,
       description: "",
     })
@@ -122,7 +155,7 @@ describe("TaxForm — ajout", () => {
     const { onSuccess } = renderForm()
 
     fireEvent.change(nameField(), { target: { value: "Taxe de vente" } })
-    fireEvent.change(rateField(), { target: { value: "7" } })
+    fireEvent.change(amountField(), { target: { value: "7" } })
     fireEvent.click(submit(TAX.button.submitCreate))
 
     await waitFor(() =>
@@ -136,10 +169,96 @@ describe("TaxForm — ajout", () => {
   })
 })
 
+describe("TaxForm — type", () => {
+  test("la liste « Type » propose Fixe puis Pourcentage, et un ajout démarre sur Fixe", () => {
+    renderForm()
+    expect(typeField()).toHaveTextContent(TAX.type.fixed)
+    press(typeField())
+    expect(
+      within(screen.getByRole("listbox"))
+        .getAllByRole("option")
+        .map((option) => option.textContent)
+    ).toEqual([TAX.type.fixed, TAX.type.percent])
+  })
+
+  test("Fixe (par défaut) : un champ « Montant » en dollars, ni taux ni curseur", () => {
+    renderForm()
+    expect(amountField()).toBeInTheDocument()
+    expect(
+      screen.queryByRole("textbox", { name: new RegExp(`^${TAX.form.value}`) })
+    ).not.toBeInTheDocument()
+    expect(slider()).not.toBeInTheDocument()
+  })
+
+  test("Pourcentage : le taux et son curseur remplacent le champ « Montant »", async () => {
+    renderForm()
+    chooseType(TAX.type.percent)
+
+    expect(await findRateField()).toBe(rateField())
+    expect(slider()).toBeInTheDocument()
+    expect(
+      screen.queryByRole("textbox", { name: new RegExp(`^${TAX.form.amount}`) })
+    ).not.toBeInTheDocument()
+  })
+
+  test("Fixe : l'aperçu ajoute le montant tel quel au prix", async () => {
+    renderForm()
+    fireEvent.change(amountField(), { target: { value: "500" } })
+
+    expect(await screen.findByText("900 $")).toBeInTheDocument()
+    expect(screen.getByText("+ 500 $")).toBeInTheDocument()
+    expect(screen.getByText("400 + 500 = 900")).toBeInTheDocument()
+  })
+
+  test("Fixe : envoie le type et le montant en dollars", async () => {
+    createApi.mockResolvedValue({ ...TAX_ROW, type: "fixed", value: 500 })
+    const { onSuccess } = renderForm()
+
+    fireEvent.change(nameField(), { target: { value: "Frais de dossier" } })
+    fireEvent.change(amountField(), { target: { value: "500" } })
+    fireEvent.click(submit(TAX.button.submitCreate))
+
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled())
+    expect(createApi).toHaveBeenCalledWith({
+      name: "Frais de dossier",
+      type: "fixed",
+      value: 500,
+      description: "",
+    })
+  })
+
+  test("un montant fixe peut dépasser 100", async () => {
+    renderForm()
+    fireEvent.change(nameField(), { target: { value: "Frais" } })
+    fireEvent.change(amountField(), { target: { value: "2500" } })
+    fireEvent.click(submit(TAX.button.submitCreate))
+
+    await waitFor(() => expect(createApi).toHaveBeenCalled())
+    expect(createApi).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "fixed", value: 2500 })
+    )
+  })
+
+  test("Fixe → Pourcentage : un montant trop haut pour un taux est vidé, pas envoyé", async () => {
+    renderForm({ ...TAX_ROW, type: "fixed", value: 500 })
+    expect(amountField()).toHaveValue("500")
+
+    chooseType(TAX.type.percent)
+    expect(await findRateField()).toHaveValue("")
+  })
+
+  test("Fixe → Pourcentage : un montant qui tient dans un taux (7) est gardé", async () => {
+    renderForm({ ...TAX_ROW, type: "fixed", value: 7 })
+    chooseType(TAX.type.percent)
+    expect(await findRateField()).toHaveValue("7")
+  })
+})
+
 describe("TaxForm — modification", () => {
-  test("repart de la taxe : nom, taux et description", () => {
+  test("repart de la taxe : nom, type, taux et description", () => {
     renderForm(TAX_ROW)
     expect(nameField()).toHaveValue("Taxe de vente")
+    expect(typeField()).toHaveTextContent(TAX.type.percent)
     expect(rateField()).toHaveValue("7")
     expect(descriptionField()).toHaveValue("Sur chaque vente")
   })

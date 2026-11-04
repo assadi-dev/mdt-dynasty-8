@@ -66,6 +66,7 @@ const margin = (overrides: Partial<TransactionType>): TransactionType => ({
 const tax = (overrides: Partial<Tax>): Tax => ({
   id: "t1",
   name: "Taxe de vente",
+  type: "percent",
   value: 7,
   description: "Sur chaque vente",
   createdAt: new Date("2026-10-01T10:00:00Z"),
@@ -398,14 +399,22 @@ describe("vue mobile — formulaire en feuille du bas", () => {
     ).toBeDisabled()
   })
 
-  test("la feuille d'une taxe a le même curseur et les mêmes boutons, sans choix de sens", async () => {
+  test("la feuille d'une taxe en pourcentage a le même curseur et les mêmes boutons, sans choix de sens", async () => {
     renderPage("?view=taxes")
     await taxCards()
     fireEvent.click(screen.getByRole("button", { name: TAX.button.create }))
     const sheet = await screen.findByRole("dialog")
     expect(within(sheet).queryAllByRole("radio")).toHaveLength(0)
+    // Un ajout démarre sur « Fixe » (un montant en dollars, sans boutons − / +) : « Pourcentage » les montre.
     expect(
-      within(sheet).getByRole("button", { name: CHARGES.mobile.stepperPlus })
+      within(sheet).queryByRole("button", { name: CHARGES.mobile.stepperPlus })
+    ).not.toBeInTheDocument()
+    press(within(sheet).getByRole("combobox", { name: /^Type/ }))
+    press(screen.getByRole("option", { name: TAX.type.percent }))
+    expect(
+      await within(sheet).findByRole("button", {
+        name: CHARGES.mobile.stepperPlus,
+      })
     ).toBeInTheDocument()
   })
 })
@@ -421,11 +430,45 @@ describe("vue mobile — Taxes", () => {
     expect(screen.queryByRole("table")).not.toBeInTheDocument()
   })
 
+  test("une taxe fixe affiche son montant en dollars, pas un pourcentage", async () => {
+    fetchTaxes.mockResolvedValue(
+      page([
+        tax({
+          id: "t3",
+          name: "Frais de dossier",
+          type: "fixed",
+          value: 500,
+        }),
+      ])
+    )
+    renderPage("?view=taxes")
+    // Le nom est aussi dans le simulateur : on prend celui de la carte (un `li`).
+    const card = (await screen.findAllByText("Frais de dossier"))
+      .map((element) => element.closest("li"))
+      .find(Boolean)!
+    expect(within(card).getByText("500 $")).toBeInTheDocument()
+    expect(within(card).queryByText("500 %")).not.toBeInTheDocument()
+  })
+
   test("une taxe sans description affiche un tiret", async () => {
     fetchTaxes.mockResolvedValue(page([tax({ description: null })]))
     renderPage("?view=taxes")
     const cards = await taxCards()
     expect(within(cards).getByText(TAX.noValue)).toBeInTheDocument()
+  })
+
+  test("le filtre « Type » est à côté de la recherche et s'écrit dans l'URL", async () => {
+    const { lastUrl } = renderPage("?view=taxes")
+    await taxCards()
+    press(screen.getByRole("combobox", { name: TAX.filter.type.label }))
+    press(screen.getByRole("option", { name: TAX.type.percent }))
+    await waitFor(() => expect(lastUrl()).toBe("?view=taxes&type=percent"))
+    await waitFor(() =>
+      expect(fetchTaxes).toHaveBeenCalledWith(
+        expect.objectContaining({ pageSize: 15, type: "percent" }),
+        expect.anything()
+      )
+    )
   })
 
   test("il n'y a pas de filtre « Sens », et le bouton flottant dit « Ajouter une taxe »", async () => {

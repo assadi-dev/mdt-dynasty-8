@@ -8,8 +8,8 @@ import { getChargesAbilities } from "./services/charges.abilities"
 
 export function generateMetadata(): Metadata {
   return generateTitleMetadata({
-    title: APP_PAGES.charges.label,
-    description: APP_PAGES.charges.description,
+    title: APP_PAGES.marginAndTaxes.label,
+    description: APP_PAGES.marginAndTaxes.description,
   })
 }
 

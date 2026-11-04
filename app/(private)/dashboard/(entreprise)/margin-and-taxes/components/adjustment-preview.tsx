@@ -8,7 +8,9 @@ import {
   adjustmentAmount,
   adjustPrice,
   toAdjustmentFormula,
+  toFixedFormula,
   type PriceAdjustmentOperator,
+  type TaxValueType,
 } from "@/lib/price-adjustment"
 import { cn } from "@/lib/utils"
 
@@ -18,16 +20,20 @@ import { OPERATOR_TONES } from "./charge-tone"
 // L'aperçu d'un formulaire (maquette `o9VV7`) : l'effet du pourcentage saisi sur un bien à
 // `BASE_PRICE`, « 400 $ → 320 $ » et l'écart, puis la formule. Il se met à jour à chaque
 // frappe. Sans pourcentage ou sans sens (une marge n'en a pas tant qu'aucune carte n'est cochée), il
-// invite à saisir. Une taxe est toujours une augmentation.
+// invite à saisir. Une taxe est toujours une augmentation ; `type="fixed"` (une taxe fixe) fait de `value` un
+// montant en dollars ajouté tel quel au prix, au lieu d'un pourcentage.
 export function AdjustmentPreview({
   value,
   operator,
+  type = "percent",
 }: {
   value: number | null | undefined
   operator: PriceAdjustmentOperator | "" | undefined
+  type?: TaxValueType
 }) {
   const ready = typeof value === "number" && Boolean(operator)
   const tone = operator ? OPERATOR_TONES[operator] : null
+  const fixed = type === "fixed"
 
   return (
     <div
@@ -58,7 +64,11 @@ export function AdjustmentPreview({
               className="size-4 text-lux-muted"
             />
             <span className="text-2xl font-bold text-lux-gold">
-              {formatDollars(adjustPrice(BASE_PRICE, value, operator))}
+              {formatDollars(
+                fixed
+                  ? BASE_PRICE + value
+                  : adjustPrice(BASE_PRICE, value, operator)
+              )}
             </span>
             {tone ? (
               <span
@@ -70,18 +80,22 @@ export function AdjustmentPreview({
                 )}
               >
                 {formatSignedDollars(
-                  adjustmentAmount(BASE_PRICE, value),
+                  fixed ? value : adjustmentAmount(BASE_PRICE, value),
                   operator
                 )}
               </span>
             ) : null}
           </div>
           <code className="font-mono text-[11.5px] text-lux-gold-soft">
-            {toAdjustmentFormula(BASE_PRICE, value, operator)}
+            {fixed
+              ? toFixedFormula(BASE_PRICE, value)
+              : toAdjustmentFormula(BASE_PRICE, value, operator)}
           </code>
         </>
       ) : (
-        <p className="text-xs text-lux-muted">{CHARGES.preview.empty}</p>
+        <p className="text-xs text-lux-muted">
+          {fixed ? CHARGES.preview.emptyAmount : CHARGES.preview.empty}
+        </p>
       )}
     </div>
   )

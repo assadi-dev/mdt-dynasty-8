@@ -3,102 +3,125 @@ import { describe, expect, test } from "vitest"
 
 import { taxesValidator } from "../dto/validator"
 
+// Une taxe valide, que chaque test modifie d'un champ.
+const valid = { name: "Taxe", type: "percent", value: 1 }
+const create = (change: Record<string, unknown> = {}) =>
+  taxesValidator.validateCreate({ ...valid, ...change })
+
 describe("validateCreate", () => {
-  test("accepte un nom et un taux entier, et retire les espaces autour du nom", () => {
+  test("accepte un nom, un type et une valeur entière, et retire les espaces autour du nom", () => {
     const result = taxesValidator.validateCreate({
       name: "  Taxe de vente ",
+      type: "percent",
       value: 7,
     })
     expect(result.success).toBe(true)
-    expect(result.data).toEqual({ name: "Taxe de vente", value: 7 })
+    expect(result.data).toEqual({
+      name: "Taxe de vente",
+      type: "percent",
+      value: 7,
+    })
   })
 
   test("la description est facultative : absente, nulle ou rognée", () => {
-    expect(
-      taxesValidator.validateCreate({ name: "Taxe", value: 1 }).data
-    ).toEqual({ name: "Taxe", value: 1 })
-    expect(
-      taxesValidator.validateCreate({
-        name: "Taxe",
-        value: 1,
-        description: null,
-      }).data
-    ).toEqual({ name: "Taxe", value: 1, description: null })
-    expect(
-      taxesValidator.validateCreate({
-        name: "Taxe",
-        value: 1,
-        description: "  Sur les ventes ",
-      }).data?.description
-    ).toBe("Sur les ventes")
+    expect(create().data).toEqual(valid)
+    expect(create({ description: null }).data).toEqual({
+      ...valid,
+      description: null,
+    })
+    expect(create({ description: "  Sur les ventes " }).data?.description).toBe(
+      "Sur les ventes"
+    )
   })
 
   test("refuse une description trop longue, ou qui n'est pas du texte", () => {
-    const create = (description: unknown) =>
-      taxesValidator.validateCreate({ name: "Taxe", value: 1, description })
-    expect(create("a".repeat(255)).success).toBe(true)
-    expect(create("a".repeat(256)).success).toBe(false)
-    expect(create(12).success).toBe(false)
+    expect(create({ description: "a".repeat(255) }).success).toBe(true)
+    expect(create({ description: "a".repeat(256) }).success).toBe(false)
+    expect(create({ description: 12 }).success).toBe(false)
   })
 
-  test("accepte les bornes : 0 et 100", () => {
+  test("le type est obligatoire : « fixed » ou « percent », rien d'autre", () => {
+    for (const type of ["fixed", "percent"]) {
+      expect(create({ type }).data?.type).toBe(type)
+    }
+    for (const type of [undefined, null, "", "fixe", "Percent", "rate", 1]) {
+      expect(create({ type }).success).toBe(false)
+    }
+    expect(create({ type: undefined }).error?.issues[0].message).toBe(
+      "Choisissez le type de la taxe."
+    )
+  })
+
+  test("un pourcentage accepte les bornes 0 et 100", () => {
     for (const value of [0, 1, 7, 99, 100]) {
-      const result = taxesValidator.validateCreate({ name: "Taxe", value })
+      const result = create({ value })
       expect(result.success).toBe(true)
       expect(result.data?.value).toBe(value)
     }
   })
 
+  test("un montant fixe accepte de 0 à 1 000 000 $, bien au-delà de 100", () => {
+    for (const value of [0, 100, 101, 500, 25_000, 1_000_000]) {
+      const result = create({ type: "fixed", value })
+      expect(result.success).toBe(true)
+      expect(result.data?.value).toBe(value)
+    }
+    expect(create({ type: "fixed", value: 1_000_001 }).success).toBe(false)
+  })
+
   test("le nom est obligatoire", () => {
     for (const name of ["", "   ", undefined]) {
-      expect(taxesValidator.validateCreate({ name, value: 1 }).success).toBe(
-        false
-      )
+      expect(create({ name }).success).toBe(false)
     }
-    expect(
-      taxesValidator.validateCreate({ name: " ", value: 1 }).error?.issues[0]
-        .message
-    ).toBe("Saisissez le nom de la taxe.")
+    expect(create({ name: " " }).error?.issues[0].message).toBe(
+      "Saisissez le nom de la taxe."
+    )
   })
 
   test("refuse un nom trop long", () => {
-    expect(
-      taxesValidator.validateCreate({ name: "a".repeat(61), value: 1 }).success
-    ).toBe(false)
-    expect(
-      taxesValidator.validateCreate({ name: "a".repeat(60), value: 1 }).success
-    ).toBe(true)
+    expect(create({ name: "a".repeat(61) }).success).toBe(false)
+    expect(create({ name: "a".repeat(60) }).success).toBe(true)
   })
 
-  test("le taux est obligatoire : un nombre entier, positif ou nul, de 100 au plus", () => {
-    for (const value of [
-      undefined,
-      null,
-      "7",
-      "",
-      NaN,
-      Infinity,
-      -Infinity,
-      7.5,
-      0.07,
-      -1,
-      -7,
-      101,
-    ]) {
-      expect(
-        taxesValidator.validateCreate({ name: "Taxe", value }).success
-      ).toBe(false)
+  test("la valeur est obligatoire : un nombre entier, positif ou nul, quel que soit le type", () => {
+    for (const type of ["percent", "fixed"]) {
+      for (const value of [
+        undefined,
+        null,
+        "7",
+        "",
+        NaN,
+        Infinity,
+        -Infinity,
+        7.5,
+        0.07,
+        -1,
+        -7,
+      ]) {
+        expect(create({ type, value }).success).toBe(false)
+      }
     }
   })
 
-  test("les messages du taux disent ce qui ne va pas", () => {
-    const message = (value: unknown) =>
-      taxesValidator.validateCreate({ name: "Taxe", value }).error?.issues[0]
-        .message
-    expect(message(undefined)).toBe("Saisissez un taux.")
-    expect(message(7.5)).toBe("Saisissez un taux entier (7 pour 7 %).")
-    expect(message(-5)).toBe("Le taux ne peut pas être négatif.")
-    expect(message(150)).toBe("Le taux ne dépasse pas 100.")
+  test("un pourcentage de plus de 100 est refusé, le même nombre en montant fixe est accepté", () => {
+    expect(create({ type: "percent", value: 101 }).success).toBe(false)
+    expect(create({ type: "fixed", value: 101 }).success).toBe(true)
+  })
+
+  test("les messages de la valeur disent ce qui ne va pas", () => {
+    const message = (change: Record<string, unknown>) =>
+      create(change).error?.issues[0].message
+    expect(message({ value: undefined })).toBe("Saisissez une valeur.")
+    expect(message({ value: 7.5 })).toBe("Saisissez un nombre entier.")
+    expect(message({ value: -5 })).toBe("La valeur ne peut pas être négative.")
+    expect(message({ value: 150 })).toBe("Le taux ne dépasse pas 100.")
+    expect(message({ type: "fixed", value: 2_000_000 })).toBe(
+      "La valeur ne dépasse pas 1000000."
+    )
+  })
+
+  test("le message d'un taux trop haut est porté par le champ « valeur »", () => {
+    expect(create({ value: 150 }).error?.issues[0].path).toEqual(["value"])
   })
 })
 
@@ -106,6 +129,9 @@ describe("validateUpdate", () => {
   test("accepte un seul champ : les autres restent absents (pas de valeur par défaut)", () => {
     expect(taxesValidator.validateUpdate({ value: 15 }).data).toEqual({
       value: 15,
+    })
+    expect(taxesValidator.validateUpdate({ type: "fixed" }).data).toEqual({
+      type: "fixed",
     })
     expect(
       taxesValidator.validateUpdate({ name: " Taxe de luxe " }).data
@@ -115,7 +141,7 @@ describe("validateUpdate", () => {
     ).toEqual({ description: "Sur le luxe" })
   })
 
-  test("accepte un taux à zéro et une description effacée : ce sont des modifications", () => {
+  test("accepte une valeur à zéro et une description effacée : ce sont des modifications", () => {
     expect(taxesValidator.validateUpdate({ value: 0 }).data).toEqual({
       value: 0,
     })
@@ -132,17 +158,31 @@ describe("validateUpdate", () => {
     )
   })
 
-  test("refuse un nom vide, un taux invalide ou une description trop longue", () => {
+  test("refuse un nom vide, un type inconnu, une valeur invalide ou une description trop longue", () => {
     for (const change of [
       { name: " " },
+      { type: "fixe" },
       { value: "1" },
       { value: 7.5 },
       { value: -1 },
-      { value: 101 },
+      { value: 1_000_001 },
       { description: "a".repeat(256) },
     ]) {
       expect(taxesValidator.validateUpdate(change).success).toBe(false)
     }
+  })
+
+  test("une valeur envoyée seule passe ici : le service la contrôle avec le type enregistré", () => {
+    expect(taxesValidator.validateUpdate({ value: 500 }).success).toBe(true)
+  })
+
+  test("le type et la valeur envoyés ensemble sont contrôlés : 500 % refusé, 500 $ accepté", () => {
+    expect(
+      taxesValidator.validateUpdate({ type: "percent", value: 500 }).success
+    ).toBe(false)
+    expect(
+      taxesValidator.validateUpdate({ type: "fixed", value: 500 }).success
+    ).toBe(true)
   })
 })
 
@@ -157,7 +197,7 @@ describe("validateList", () => {
     })
   })
 
-  test("lit les nombres écrits en texte (query string) et le tri par taux", () => {
+  test("lit les nombres écrits en texte (query string) et le tri par valeur ou par type", () => {
     expect(
       taxesValidator.validateList({
         page: "2",
@@ -166,6 +206,19 @@ describe("validateList", () => {
         orderDirection: "asc",
       }).data
     ).toMatchObject({ page: 2, pageSize: 10, orderBy: "value" })
+    expect(taxesValidator.validateList({ orderBy: "type" }).data?.orderBy).toBe(
+      "type"
+    )
+  })
+
+  test("le filtre « type » est facultatif : fixed ou percent, rien d'autre", () => {
+    expect(taxesValidator.validateList({}).data).not.toHaveProperty("type")
+    for (const type of ["fixed", "percent"]) {
+      expect(taxesValidator.validateList({ type }).data?.type).toBe(type)
+    }
+    for (const type of ["", "fixe", "Percent", "rate", 1]) {
+      expect(taxesValidator.validateList({ type }).success).toBe(false)
+    }
   })
 
   test("refuse une colonne de tri inconnue ou une taille de page excessive", () => {

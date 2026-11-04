@@ -1,7 +1,7 @@
 import { TAX } from "@/constants/tax"
 import type { Tax } from "@/features/taxes/dto/schema"
 
-import { formatPercent } from "../../services/charges.utils"
+import { formatTaxValue } from "../../services/charges.utils"
 import { TAX_TONE } from "../charge-tone"
 
 // Le médaillon de la taxe (icône or), le nom et, dessous, la description tronquée sur une ligne (« — »
@@ -28,10 +28,20 @@ export function TaxIdentityCell({ tax }: { tax: Tax }) {
   )
 }
 
+// Fixe ou Pourcentage, en pastille.
+export function TaxTypeCell({ tax }: { tax: Tax }) {
+  return (
+    <span className="inline-flex items-center rounded-full border border-lux-cream/12 bg-lux-cream/6 px-2.5 py-1 text-[11.5px] leading-none font-semibold text-lux-text-soft">
+      {TAX.type[tax.type]}
+    </span>
+  )
+}
+
+// La valeur selon le type : « 7 % » (pourcentage) ou « 500 $ » (montant fixe).
 export function TaxRateCell({ tax }: { tax: Tax }) {
   return (
     <span className="text-[13px] font-bold tabular-nums">
-      {formatPercent(tax.value)}
+      {formatTaxValue(tax)}
     </span>
   )
 }

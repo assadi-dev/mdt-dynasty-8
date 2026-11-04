@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, test } from "vitest"
 
+import { TransactionTaxSchema } from "../dto/schema"
 import { transactionsValidator } from "../dto/validator"
 
 const valid = {
@@ -321,6 +322,42 @@ describe("validateDeleteMany", () => {
       transactionsValidator.validateDeleteMany({
         ids: Array.from({ length: 101 }, (_, i) => `id-${i}`),
       }).success
+    ).toBe(false)
+  })
+})
+
+describe("TransactionTaxSchema (la taxe figée dans une transaction)", () => {
+  test("garde le nom, le type et la valeur", () => {
+    expect(
+      TransactionTaxSchema.parse({
+        name: "Frais de dossier",
+        type: "fixed",
+        value: 500,
+      })
+    ).toEqual({ name: "Frais de dossier", type: "fixed", value: 500 })
+    expect(
+      TransactionTaxSchema.parse({
+        name: "Taxe de vente",
+        type: "percent",
+        value: 7,
+      }).type
+    ).toBe("percent")
+  })
+
+  test("sans type (une ligne d'avant les types de taxe) : un pourcentage", () => {
+    expect(
+      TransactionTaxSchema.parse({ name: "Taxe de vente", value: 7 })
+    ).toEqual({ name: "Taxe de vente", type: "percent", value: 7 })
+  })
+
+  test("refuse un type inconnu et une valeur décimale", () => {
+    expect(
+      TransactionTaxSchema.safeParse({ name: "x", type: "fixe", value: 1 })
+        .success
+    ).toBe(false)
+    expect(
+      TransactionTaxSchema.safeParse({ name: "x", type: "fixed", value: 1.5 })
+        .success
     ).toBe(false)
   })
 })
