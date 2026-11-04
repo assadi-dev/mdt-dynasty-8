@@ -287,8 +287,8 @@ remonter `"use client"` plus haut que nécessaire).
   (`services/catalog-sections.utils.ts`, **async** dès maintenant). Désactivée, la section ne rend rien et ne lit aucun bien (vérifié sur la page :
   le HTML n'a plus ni la section ni les biens, le Hero et le pied de page restent). Le jour où le back-office pilote l'activation, seul le corps de
   `isCatalogSectionEnabled` change. Le Hero, la navbar et le pied de page ne s'éteignent pas.
-- **À traiter si on désactive la Sélection** : le lien « Biens » de la navbar vise `#selection` (provisoire, avant `/properties`) et resterait sans cible ;
-  la navbar est un composant client à liens fixes, elle devrait recevoir la liste des sections actives du layout.
+- **Navbar et sections désactivées** : le lien « Biens » ne vise plus `#selection` depuis le 04/11/2026 (il mène à `/properties`, §14) : désactiver la Sélection ou la
+  Galerie ne laisse plus de lien sans cible. Seul « Décorateurs » vise encore un repère de l'accueil (`#decorateurs`), tant que sa page publique n'existe pas.
 - **Départ de la cascade** : quand le texte « Notre sélection » atteint **60 %** de la hauteur de l'écran (`TRIGGER_AT`, `triggerAt` de `RevealOnView`,
   85 % par défaut). À 85 %, la cascade se jouait avant que les cartes, ~300 px plus bas, entrent à l'écran. Mesuré en défilant : bureau 1440×900 et mobile
   390×844, elle part quand le texte est à ~53 % et la première carte est déjà visible (175 px / 136 px).
@@ -359,5 +359,6 @@ nouvelles, extraites de l'export et recompressées en 1200 px, comme les cinq de
 (`catalogue-biens.md` §7) : le back-office ne connaît que `isAvailable`. **Passage au réel** : créer `features/gallery/` (service public filtré `isOnline`,
 route), faire appeler `GalleryServicesImpl.collections()` à `GallerySection`, retirer le drapeau du mock.
 
-**À traiter, non fait ici** : le lien « Biens » de la navbar vise toujours `#selection` ; maintenant que `/properties` existe, il devrait y mener (et
-s'allumer sur cette page : `active` compare déjà l'`href` au chemin). Les liens « Tout voir » ne portent pas la catégorie. Le lien de la cloche (bien pris) mène à la fiche faute de parcours dessiné.
+**Navbar** : le lien « Biens » mène à `/properties` (04/11/2026) ; il est allumé sur cette page et **sous elle** (`/properties/[id]`), l'accueil ne l'étant que sur
+`/` (`isActive`, `glass-navbar.tsx`). **À traiter, non fait ici** : les liens « Tout voir » ne portent pas la catégorie. Le lien de la cloche (bien pris) mène à la
+fiche faute de parcours dessiné.

@@ -27,7 +27,7 @@ test("le titre du hero garde son nom accessible malgré le découpage", async ({
 })
 
 // La Sélection est préchargée côté serveur (cf. maquette/decisions/accueil-catalogue.md §13) : ses biens sont dans le
-// HTML reçu, avant tout JavaScript. Le lien « Biens » de la navbar y mène.
+// HTML reçu, avant tout JavaScript.
 test("la sélection de biens d'exception est dans le HTML du serveur", async ({
   request,
 }) => {

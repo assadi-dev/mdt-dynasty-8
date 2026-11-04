@@ -22,3 +22,27 @@ test("la page du catalogue des biens se charge sans compte, avec la navbar et le
   ).toBeVisible()
   await expect(page.locator("footer#footer")).toBeVisible()
 })
+
+// Les liens de la navbar ne sont affichés qu'à partir de `lg` : on les clique sur le projet bureau.
+test("« Biens » de la navbar mène à /properties et s'y allume", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "Les liens de la navbar sont masqués sous lg.")
+
+  await page.goto("/")
+  const nav = page.getByRole("navigation", { name: "Navigation principale" })
+  await expect(nav.getByRole("link", { name: "Biens" })).not.toHaveAttribute(
+    "aria-current"
+  )
+  await nav.getByRole("link", { name: "Biens" }).click()
+
+  await expect(page).toHaveURL(/\/properties$/)
+  await expect(nav.getByRole("link", { name: "Biens" })).toHaveAttribute(
+    "aria-current",
+    "page"
+  )
+  await expect(
+    nav.getByRole("link", { name: "Accueil", exact: true })
+  ).not.toHaveAttribute("aria-current")
+})

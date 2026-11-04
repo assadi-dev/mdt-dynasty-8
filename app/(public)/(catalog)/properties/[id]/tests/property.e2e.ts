@@ -22,3 +22,17 @@ test("la fiche d'un bien se charge sans compte, avec la navbar et le pied de pag
   ).toBeVisible()
   await expect(page.locator("footer#footer")).toBeVisible()
 })
+
+test("sur la fiche d'un bien, « Biens » reste allumé dans la navbar", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "Les liens de la navbar sont masqués sous lg.")
+
+  await page.goto("/properties/gallery-villa-aurore")
+  await expect(
+    page
+      .getByRole("navigation", { name: "Navigation principale" })
+      .getByRole("link", { name: "Biens" })
+  ).toHaveAttribute("aria-current", "page")
+})

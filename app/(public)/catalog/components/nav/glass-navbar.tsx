@@ -11,15 +11,23 @@ import { APP_PAGES } from "@/core/page-and-routes"
 import { useScrolled } from "../../hooks/use-scrolled"
 import { UtilityLine } from "./utility-line"
 
-// « Biens » et « Décorateurs » pointent vers des repères de l'accueil tant que `/properties`
-// et la page publique des décorateurs n'existent pas (cf.
-// maquette/decisions/catalogue-biens.md) — à remplacer par leurs vraies routes une fois ces
-// pages construites, sans toucher au reste de ce composant.
+// « Biens » mène au catalogue (`/properties`). « Décorateurs » pointe encore vers un repère de
+// l'accueil, tant que la page publique des décorateurs n'existe pas — à remplacer par sa vraie
+// route une fois construite, sans toucher au reste de ce composant.
 const NAV_LINKS = [
   { label: "Accueil", href: APP_PAGES.catalog.path },
-  { label: "Biens", href: "#selection" },
+  { label: "Biens", href: APP_PAGES.catalogProperties.path },
   { label: "Décorateurs", href: "#decorateurs" },
 ] as const
+
+// Un lien est actif sur sa page et sous elle : « Biens » reste allumé sur la fiche d'un bien
+// (`/properties/[id]`). L'accueil (`/`) ne l'est que sur lui-même, sinon il serait allumé partout ;
+// une ancre de l'accueil (`#decorateurs`) ne l'est jamais.
+function isActive(href: string, pathname: string) {
+  if (!href.startsWith("/")) return false
+  if (href === APP_PAGES.catalog.path) return pathname === href
+  return pathname === href || pathname.startsWith(`${href}/`)
+}
 
 // Barre flottante en verre (option B retenue, cf. maquette/decisions/accueil-catalogue.md
 // §3) : ligne utilitaire visible en haut de page, qui disparaît et se réduit au scroll.
@@ -59,7 +67,7 @@ export function GlassNavbar() {
 
         <ul className="hidden items-center gap-1 lg:flex">
           {NAV_LINKS.map((link) => {
-            const active = link.href === pathname
+            const active = isActive(link.href, pathname)
             return (
               <li key={link.label}>
                 <Link
