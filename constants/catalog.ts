@@ -1,8 +1,9 @@
 // Les sections de l'accueil qu'on peut activer ou désactiver. Une section désactivée ne rend rien et ne lit aucune
 // donnée (cf. `SelectionSection`). Aujourd'hui un réglage du code ; il se lit par `isCatalogSectionEnabled`, qui
 // passera à une lecture du back-office sans toucher aux sections. Le Hero, la navbar et le pied de page ne s'éteignent pas.
-export const CATALOG_SECTIONS: Record<"selection", boolean> = {
+export const CATALOG_SECTIONS: Record<"selection" | "gallery", boolean> = {
   selection: true,
+  gallery: true,
 }
 
 export type CatalogSection = keyof typeof CATALOG_SECTIONS
@@ -25,5 +26,59 @@ export const CATALOG = {
     chestOnRequest: "Coffre sur demande",
     // « Coffre 350 kg » : la capacité est formatée par l'appelant.
     chest: (capacity: string) => `Coffre ${capacity} kg`,
+  },
+  // L'état d'un bien sur sa carte (`StatusBadge`), commun à la Galerie et au catalogue complet. Écrit en casse normale :
+  // le badge passe en majuscules par CSS, pour qu'un lecteur d'écran ne l'épelle pas.
+  status: {
+    available: "Disponible",
+    reserved: "Réservé",
+    rented: "Loué",
+  },
+  // La page `/properties`, vide pour l'instant (maquette `cD4Ck` à construire : cf. maquette/decisions/catalogue-biens.md).
+  properties: {
+    eyebrow: "Le catalogue",
+    title: "Tous nos",
+    accent: "Biens",
+    description:
+      "Cette page est en préparation. Retrouvez bientôt ici l'ensemble des adresses de l'agence.",
+  },
+  // « Explorer par Catégorie » (maquette `WMevK`).
+  gallery: {
+    id: "galerie",
+    eyebrow: "La galerie",
+    title: "Explorer par",
+    accent: "Catégorie",
+    // « 24 biens disponibles » ; 0 et 1 s'accordent.
+    count: (available: number) =>
+      available === 0
+        ? "Aucun bien disponible"
+        : `${available} ${available === 1 ? "bien disponible" : "biens disponibles"}`,
+    seeAll: "Tout voir",
+    // Le nom accessible du lien « Tout voir » : « Tout voir : Villas & Domaines ».
+    seeAllLabel: (category: string) => `Tout voir : ${category}`,
+    filters: {
+      label: "Filtrer la galerie",
+      search: "Rechercher une adresse",
+      searchPlaceholder: "Rechercher une adresse...",
+      category: "Catégorie",
+      allCategories: "Toutes catégories",
+      availability: "Disponibilité",
+      allAvailabilities: "Toutes disponibilités",
+      available: "Disponible",
+      unavailable: "Indisponible",
+      submit: "Valider",
+    },
+    // L'état vide : rien à montrer dans la galerie, ou aucun bien ne répond aux filtres.
+    empty: {
+      title: "La galerie se prépare",
+      description:
+        "Nos catégories de biens arrivent bientôt. Revenez nous voir très vite.",
+    },
+    emptyFiltered: {
+      title: "Aucun bien ne correspond",
+      description:
+        "Modifiez votre recherche ou vos filtres pour retrouver nos adresses.",
+      reset: "Réinitialiser les filtres",
+    },
   },
 } as const

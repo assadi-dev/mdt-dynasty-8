@@ -296,3 +296,49 @@ remonter `"use client"` plus haut que nécessaire).
   **avant** les cartes dans la même cascade (écart 0,15 s). Mesuré : les 9 éléments partent à 141, 291, 441, 591 (texte) puis 740, 891, 1041, 1190, 1340 ms (cartes), et la
   dernière carte est posée à 1,84 s. Hors d'une cascade, `SectionHeader` s'affiche tel quel (un `RevealItem` sans `Reveal` ancêtre ne masque rien) : la Galerie et les
   Décorateurs le reprennent dans leur propre `RevealOnView`. Les vignettes partent à 16 px (`THUMBNAIL_FROM`), la grande carte à 24 px.
+
+## 14. Section Galerie — « Explorer par Catégorie » (04/11/2026)
+
+Frames `WMevK` (section), `bj9Qx`, `qs0W7`, relevées dans l'export de la maquette (`pencil-new-export.html`, images retirées). Branche
+`feat/accueil-galerie`. Fond `lux-ink-deep` (le `#100D0C` de la maquette, doublon normalisé), même rythme que la Sélection (104 haut / 110 bas,
+contenu 1312). **Un composant unique, comme la Sélection** : `GallerySection` (`components/gallery/gallery-section.tsx`) est tout ce que
+`page.tsx` connaît ; il précharge la galerie sans filtre côté serveur puis rend `GalleryContent` (client). Interrupteur
+`CATALOG_SECTIONS.gallery` (`isCatalogSectionEnabled("gallery")`) : désactivée, elle ne rend ni ne lit rien (testé).
+
+**Contenu.** En-tête à gauche (`SectionHeader align="start"`, eyebrow « La galerie », « Explorer par » + « Catégorie » or italique) et barre de filtres à
+droite (recherche d'une adresse, Catégorie, Disponibilité, « Valider »). Puis une rangée par catégorie : rang « 01 », nom (Cormorant 28), « 24 biens
+disponibles », filet, **« Tout voir »**, et quatre cartes 313 × 400 en grille (4 colonnes dès `xl`, 2 dessous, jamais étirées). Une cascade `Reveal` par
+catégorie, qui part quand elle arrive à l'écran (une seule cascade jouerait les cartes du bas avant qu'on les voie).
+
+**« Tout voir » → `/properties`** (`APP_PAGES.catalogProperties`, route publique, à ne pas confondre avec `manageProperties` du back-office). La page est
+**vide pour l'instant** : titre « Tous nos Biens » et un texte (`app/(public)/(catalog)/properties/page.tsx`, dans le groupe `(catalog)` pour avoir la
+navbar et le pied de page du layout — le §10 de `catalogue-biens.md` la plaçait hors du groupe, ce qui l'aurait privée du layout). Le lien ne porte pas la
+catégorie : la page n'a pas encore de filtre à pré-remplir.
+
+**État vide (`GalleryEmpty`)** : la maquette n'en dessine pas. Réutilise `ListEmpty` (déjà aux couleurs lux) et se présente sous forme de `status`.
+Deux cas : *aucune catégorie* (« La galerie se prépare », sans barre de filtres) ; *aucun bien ne correspond* (barre conservée, bouton « Réinitialiser les
+filtres »). Contrairement à la Sélection, qui disparaît sans bien d'exception, la Galerie garde son titre : c'est un repère de la navigation.
+
+**Cartes.** `PropertyGalleryCard` et `StatusBadge` sont dans `app/(public)/catalog/components/` (partagés avec `/properties`, cf. §5). Disponible : contour
+crème, badge verre or, panneau pilule or, flèche. Réservé / loué : photo en noir et blanc (`grayscale`), voile `bg-scrim-card-unavailable`, badge rouge dont le
+point pulse (coupé en mouvement réduit), panneau neutre, nom atténué, cloche. **Ni la flèche ni la cloche ne mènent quelque part** : la fiche publique n'existe
+pas (§9) et le parcours de la cloche (capture de lead) n'est pas dessiné ; ce sont des repères `aria-hidden`, pas des boutons morts. **Nom de la carte plus petit que la maquette** (23 px dessinés) : `text-xs` (12 px) sur mobile, `text-base` (16 px) dès `sm`, décision du 04/11/2026 ; le
+panneau garde ses 74 px. Le nom est un `h4` sous le
+`h3` de la catégorie (`heading` de la carte, `h3` par défaut sur `/properties`).
+
+**Filtres.** Écarts de lecture de la maquette : la liste « Disponibilité » y affiche « Disponible » alors que la rangée montre aussi des biens réservés et
+loués ; le défaut est donc **« Toutes disponibilités »** (puis « Disponible », « Indisponible » = réservés + loués). Rien ne se filtre avant « Valider »
+(ou Entrée). Les listes sont des `<select>` natifs : un menu Base UI est rendu hors de `.theme-lux` et perdrait la palette lux. La recherche ignore la
+casse et les accents, chaque mot doit se retrouver dans le nom ou l'adresse. Les filtres sont **un paramètre de la requête** (`GET /api/v1/gallery?search=&
+categoryId=&availability=`), pas un tri fait dans le navigateur : le mock les applique comme le fera la route. La liste « Catégorie » vient de la lecture
+sans filtre (même clé que le préchargement, déjà en cache). Pendant une nouvelle lecture, les cartes restent, atténuées.
+
+**Données : mock.** `features/gallery/dto/schema.ts` (la forme de la route : catégories, `availableCount`, biens avec `status` `available | reserved | rented`),
+`mocks/gallery.mock.ts` (trois catégories de quatre biens, 24 / 12 / 18 disponibles, un bien réservé dans les deux premières, un loué dans la troisième),
+`USE_GALLERY_MOCK` vrai par défaut (`NEXT_PUBLIC_USE_GALLERY_MOCK=false` appelle la vraie route). Douze photos dans `public/mocks/properties/` (sept
+nouvelles, extraites de l'export et recompressées en 1200 px, comme les cinq de la Sélection). Le bien « est-il loué ou réservé » viendra des transactions
+(`catalogue-biens.md` §7) : le back-office ne connaît que `isAvailable`. **Passage au réel** : créer `features/gallery/` (service public filtré `isOnline`,
+route), faire appeler `GalleryServicesImpl.collections()` à `GallerySection`, retirer le drapeau du mock.
+
+**À traiter, non fait ici** : le lien « Biens » de la navbar vise toujours `#selection` ; maintenant que `/properties` existe, il devrait y mener (et
+s'allumer sur cette page : `active` compare déjà l'`href` au chemin). Les liens « Tout voir » ne portent pas la catégorie.

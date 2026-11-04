@@ -9,6 +9,10 @@ Palette / typo / grille / navbar : voir `maquette/design-tokens-v4.md` et
 (structure et les 3 notes de spec récupérées ; le texte exact des champs de filtre et de l'en-tête
 n'a pas pu être relu nœud par nœud — cf. §9, à revérifier avant de coder).
 
+**Mise à jour du 04/11/2026** : la route `/properties` existe, en **page vide** (titre et texte), à `app/(public)/(catalog)/properties/page.tsx` —
+dans le groupe `(catalog)` pour recevoir la navbar et le pied de page du layout (le §10 la plaçait à `app/(public)/properties/`). « Tout voir » de la
+Galerie de l'accueil y mène (cf. [accueil-catalogue.md](accueil-catalogue.md) §14). Le reste du plan (filtres, grille infinie) est à construire.
+
 ## 1. Rôle de la page
 
 Liste **l'intégralité des biens catalogués** (par opposition au teaser de l'accueil). D'après
