@@ -16,11 +16,16 @@ const COLUMN_HEIGHTS = [
   [SHORT, TALL],
 ] as const
 
-// Chaque carte entière (bordure, photo, pied, pastilles) arrive d'un peu plus bas et un peu plus petite, en plus
-// du fondu. 0.95 se lit sans que la grande carte (656 px) ne rétrécisse de plus d'une trentaine de pixels : en
-// dessous, l'arrivée devient un « pop ». Sans JavaScript, `VISIBLE_WITHOUT_JS` (`transform-none!`) retire aussi
-// l'échelle ; en mouvement réduit, `MotionConfig` ne garde que le fondu.
-const FROM_BELOW = { y: 24, scale: 0.95 }
+// Chaque carte entière (bordure, photo, pied, pastilles) arrive un peu plus bas et un peu plus petite, en plus du
+// fondu, puis se pose à `translate 0` et à l'échelle 1. 0.95 se lit sans que la grande carte (656 px) ne rétrécisse
+// de plus d'une trentaine de pixels : en dessous, l'arrivée devient un « pop ». Sans JavaScript,
+// `VISIBLE_WITHOUT_JS` (`transform-none!`) retire aussi l'échelle ; en mouvement réduit, `MotionConfig` ne garde que
+// le fondu.
+//
+// La grande carte monte de 24 px. Les quatre vignettes, elles, ne partent qu'à 1 px sous leur place (demande de
+// l'utilisateur : un translate à peine perceptible, c'est l'échelle et le fondu qui portent leur arrivée).
+const HERO_FROM = { y: 24, scale: 0.95 }
+const THUMBNAIL_FROM = { y: 1, scale: 0.95 }
 const ENTER = VISIBLE_WITHOUT_JS
 
 // La mosaïque (maquette `M7QSV4`) : la grande carte, puis deux colonnes de vignettes décalées. L'ordre est celui
@@ -45,7 +50,7 @@ export function FeaturedMosaic({
     <div className="flex flex-col gap-6 lg:h-155 lg:flex-row">
       <RevealItem
         staggered
-        from={FROM_BELOW}
+        from={HERO_FROM}
         className={cn(
           ENTER,
           "h-120 sm:h-130 lg:h-full",
@@ -68,7 +73,7 @@ export function FeaturedMosaic({
                 <RevealItem
                   key={property.id}
                   staggered
-                  from={FROM_BELOW}
+                  from={THUMBNAIL_FROM}
                   className={cn(
                     ENTER,
                     "h-70 lg:h-auto lg:min-h-0",
