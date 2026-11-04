@@ -2,7 +2,7 @@ import { cn } from "cn"
 import { Sofa, Vault } from "lucide-react"
 
 import { AttributePill } from "@/app/(public)/catalog/components/attribute-pill"
-import { PropertyPhoto } from "@/app/(public)/catalog/components/property-photo"
+import { ParallaxPhoto } from "@/app/(public)/catalog/components/parallax-photo"
 import { CATALOG } from "@/constants/catalog"
 import type { FeaturedProperty } from "@/features/featured-properties/dto/schema"
 import { toSector } from "@/lib/property-format"
@@ -39,7 +39,7 @@ export function FeaturedPropertyCard({
         className
       )}
     >
-      <PropertyPhoto
+      <ParallaxPhoto
         src={property.coverUrl}
         sizes="(min-width: 1024px) 656px, 100vw"
       />

@@ -7,6 +7,8 @@ import { Reveal } from "@/components/shared/Motion/reveal"
 
 type RevealOnViewProps = {
   className?: string
+  // Écart entre deux `RevealItem` (secondes) ; par défaut, celui de `Reveal`.
+  stagger?: number
   children: React.ReactNode
 }
 
@@ -19,14 +21,18 @@ type RevealOnViewProps = {
 //
 // Les `RevealItem` portent `VISIBLE_WITHOUT_JS` (cf. `lib/visible-without-js.ts`) : Motion écrit leur état masqué
 // dans le HTML du serveur.
-export function RevealOnView({ className, children }: RevealOnViewProps) {
+export function RevealOnView({
+  className,
+  stagger,
+  children,
+}: RevealOnViewProps) {
   const ref = useRef<HTMLDivElement>(null)
   // Déclenché quand le haut de la section a franchi 15 % de la hauteur de l'écran.
   const inView = useInView(ref, { once: true, margin: "0px 0px -15% 0px" })
 
   return (
     <div ref={ref}>
-      <Reveal bare show={inView} className={className}>
+      <Reveal bare show={inView} stagger={stagger} className={className}>
         {children}
       </Reveal>
     </div>

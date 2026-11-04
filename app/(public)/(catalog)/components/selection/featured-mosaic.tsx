@@ -16,7 +16,11 @@ const COLUMN_HEIGHTS = [
   [SHORT, TALL],
 ] as const
 
-const FROM_BELOW = { y: 24 }
+// Chaque carte entière (bordure, photo, pied, pastilles) arrive d'un peu plus bas et un peu plus petite, en plus
+// du fondu. 0.95 se lit sans que la grande carte (656 px) ne rétrécisse de plus d'une trentaine de pixels : en
+// dessous, l'arrivée devient un « pop ». Sans JavaScript, `VISIBLE_WITHOUT_JS` (`transform-none!`) retire aussi
+// l'échelle ; en mouvement réduit, `MotionConfig` ne garde que le fondu.
+const FROM_BELOW = { y: 24, scale: 0.95 }
 const ENTER = VISIBLE_WITHOUT_JS
 
 // La mosaïque (maquette `M7QSV4`) : la grande carte, puis deux colonnes de vignettes décalées. L'ordre est celui
@@ -40,6 +44,7 @@ export function FeaturedMosaic({
   return (
     <div className="flex flex-col gap-6 lg:h-155 lg:flex-row">
       <RevealItem
+        staggered
         from={FROM_BELOW}
         className={cn(
           ENTER,
@@ -58,13 +63,11 @@ export function FeaturedMosaic({
           )}
         >
           {columns.map((column, columnIndex) => (
-            <div
-              key={column[0].id}
-              className="flex flex-col gap-6 lg:h-full"
-            >
+            <div key={column[0].id} className="flex flex-col gap-6 lg:h-full">
               {column.map((property, rowIndex) => (
                 <RevealItem
                   key={property.id}
+                  staggered
                   from={FROM_BELOW}
                   className={cn(
                     ENTER,

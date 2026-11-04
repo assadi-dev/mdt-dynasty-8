@@ -20,6 +20,7 @@ import { fetchFeaturedPropertiesApi } from "../services/featured-properties.api"
 
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
 })
 
 function renderSection() {
@@ -148,4 +149,71 @@ test("une erreur de chargement propose de réessayer, et la section se remplit a
 
   expect(await screen.findByText("Villa Revenue")).toBeInTheDocument()
   expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+})
+
+// jsdom n'a pas `matchMedia` : une version qui répond « oui » aux seules requêtes données.
+function stubMediaQueries(matching: string[]) {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: matching.includes(query),
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  }))
+}
+
+// Le calque de `ParallaxPhoto` qui porte chaque photo : c'est lui que le défilement déplace.
+async function parallaxLayers() {
+  await screen.findByText("Villa Aurore")
+  const photos = [...document.querySelectorAll<HTMLElement>("#selection img")]
+  expect(photos).toHaveLength(5)
+  return photos.map((photo) => photo.parentElement!)
+}
+
+test("avant leur arrivée à l'écran, les cinq cartes entières attendent plus bas et réduites", async () => {
+  renderSection()
+  await screen.findByText("Villa Aurore")
+
+  // L'élément animé est le parent de la carte : bordure, photo, pied et pastilles changent d'échelle ensemble.
+  const cards = [
+    ...document.querySelectorAll<HTMLElement>("#selection article"),
+  ]
+  expect(cards).toHaveLength(5)
+  for (const card of cards) {
+    expect(card.parentElement!.style.transform).toBe(
+      "translateY(24px) scale(0.95)"
+    )
+  }
+})
+
+test("la photo ne change pas d'échelle : elle n'a que le décalage du parallax", async () => {
+  renderSection()
+
+  for (const layer of await parallaxLayers()) {
+    expect(layer.style.transform).toBe("translateY(-7.5%)")
+    // Ni le cadre au-dessus ni la photo dessous ne portent de transformation.
+    expect(layer.parentElement!.style.transform).toBe("")
+    expect(layer.querySelector("img")!.style.transform).toBe("")
+  }
+})
+
+test("en mouvement réduit, les photos restent posées : pas de parallax", async () => {
+  stubMediaQueries(["(prefers-reduced-motion: reduce)"])
+  renderSection()
+
+  for (const layer of await parallaxLayers()) {
+    expect(layer.style.transform).toBe("none")
+  }
+})
+
+test("sur écran tactile, le parallax est deux fois plus discret", async () => {
+  stubMediaQueries(["(pointer: coarse)"])
+  renderSection()
+
+  for (const layer of await parallaxLayers()) {
+    expect(layer.style.transform).toBe("translateY(-3.75%)")
+  }
 })

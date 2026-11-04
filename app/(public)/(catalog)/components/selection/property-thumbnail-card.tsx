@@ -1,6 +1,6 @@
 import { cn } from "cn"
 
-import { PropertyPhoto } from "@/app/(public)/catalog/components/property-photo"
+import { ParallaxPhoto } from "@/app/(public)/catalog/components/parallax-photo"
 import type { FeaturedProperty } from "@/features/featured-properties/dto/schema"
 
 // Une vignette de la mosaïque : la photo qui remplit la carte, puis un pied avec le nom seul (Cormorant 21).
@@ -21,7 +21,7 @@ export function PropertyThumbnailCard({
       )}
     >
       <div className="relative min-h-0 flex-1">
-        <PropertyPhoto
+        <ParallaxPhoto
           src={property.coverUrl}
           sizes="(min-width: 1024px) 316px, (min-width: 768px) 50vw, 100vw"
         />

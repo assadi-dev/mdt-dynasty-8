@@ -12,6 +12,12 @@ import { useFetchFeaturedProperties } from "../../hooks/use-fetch-featured-prope
 import { FeaturedMosaic } from "./featured-mosaic"
 import { SelectionSkeleton } from "./selection-skeleton"
 
+// Écart entre deux éléments de la cascade (l'en-tête, puis les cinq cartes dans l'ordre du back-office ; chacun est
+// `staggered`, sans quoi ils entreraient tous ensemble). À 0,07 s (le défaut de `Reveal`), les cartes se suivent
+// trop vite pour que l'ordre se lise ; à 0,15 s, il se lit, et la dernière carte part 0,6 s après la grande (posée
+// environ 1,3 s après l'entrée de la section à l'écran), sans faire attendre.
+const CASCADE_STAGGER = 0.15
+
 // « Nos Biens d'Exception » (maquette `M7QSV4`) : la mosaïque des cinq biens mis en avant depuis le back-office.
 // Les biens viennent du hook `useFetchFeaturedProperties`, sans que la section sache s'ils sont fictifs ou réels.
 //
@@ -29,8 +35,11 @@ export function SelectionSection() {
       aria-busy={isPending}
       className="scroll-mt-24 bg-lux-ink py-20 lg:pt-26 lg:pb-27.5"
     >
-      <RevealOnView className="mx-auto flex w-full max-w-360 flex-col gap-14.5 px-6 md:px-10 xl:px-16">
-        <RevealItem className={VISIBLE_WITHOUT_JS}>
+      <RevealOnView
+        stagger={CASCADE_STAGGER}
+        className="mx-auto flex w-full max-w-360 flex-col gap-14.5 px-6 md:px-10 xl:px-16"
+      >
+        <RevealItem staggered className={VISIBLE_WITHOUT_JS}>
           <SectionHeader
             eyebrow={CATALOG.selection.eyebrow}
             title={CATALOG.selection.title}
