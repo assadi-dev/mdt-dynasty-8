@@ -222,6 +222,44 @@ test("un bien disponible a sa pastille or ; un bien réservé ou loué, sa pasti
   expect(photo("Hôtel Vasseur")).toHaveClass("grayscale")
 })
 
+test("le bouton de chaque carte mène à la fiche du bien, qu'il soit disponible ou pris", async () => {
+  renderSection()
+  await screen.findByText("Villa Aurore")
+
+  const card = (name: string) => screen.getByText(name).closest("article")!
+  const open = (name: string) =>
+    within(card(name)).getByRole("link", { name: `Voir la fiche de ${name}` })
+
+  expect(open("Villa Aurore")).toHaveAttribute(
+    "href",
+    "/properties/gallery-villa-aurore"
+  )
+  expect(open("Domaine des Cyprès")).toHaveAttribute(
+    "href",
+    "/properties/gallery-domaine-des-cypres"
+  )
+  // Douze cartes, douze boutons ; les trois « Tout voir » sont à part.
+  expect(
+    screen.getAllByRole("link", { name: /^Voir la fiche de / })
+  ).toHaveLength(12)
+})
+
+test("le bouton est de la taille du texte : 24 px sur mobile, 28 px dès sm, et le panneau n'a plus de hauteur fixe", async () => {
+  renderSection()
+  await screen.findByText("Villa Aurore")
+
+  const card = screen.getByText("Villa Aurore").closest("article")!
+  const button = within(card).getByRole("link", {
+    name: "Voir la fiche de Villa Aurore",
+  })
+  expect(button).toHaveClass("size-6", "sm:size-7")
+  expect(screen.getByText("Villa Aurore")).toHaveClass(
+    "text-xs",
+    "sm:text-base"
+  )
+  expect(button.parentElement).not.toHaveClass("h-18.5")
+})
+
 test("rien n'est filtré avant « Valider » : le brouillon ne relit pas la galerie", async () => {
   const collections = vi.spyOn(GalleryMock, "collections")
   renderSection()

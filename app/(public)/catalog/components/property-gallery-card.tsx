@@ -1,20 +1,28 @@
 import { cn } from "cn"
 import { ArrowUpRight, Bell } from "lucide-react"
+import Link from "next/link"
 
+import { CATALOG } from "@/constants/catalog"
+import { APP_PAGES } from "@/core/page-and-routes"
 import type { GalleryProperty } from "@/features/gallery/dto/schema"
 
 import { PropertyPhoto } from "./property-photo"
 import { StatusBadge } from "./status-badge"
 
 // La carte d'un bien de la Galerie (maquette `WMevK`, 313 × 400, rayon 8) : la photo plein cadre sous un voile, l'état en
-// haut à gauche, puis un panneau pilule de verre en bas avec le nom (Cormorant, plus petit que les 23 px de la maquette : 12 px sur mobile, 16 px dès `sm`) et un rond d'action. Partagée
-// avec la page `/properties`, qui montre les mêmes cartes en grille (cf. maquette/decisions/catalogue-biens.md §5).
+// haut à gauche, puis un panneau pilule de verre en bas avec le nom et un bouton rond. Partagée avec la page
+// `/properties`, qui montre les mêmes cartes en grille (cf. maquette/decisions/catalogue-biens.md §5).
+//
+// Le nom (Cormorant) et le bouton sont plus petits que dans la maquette (23 px et 54 px) : le nom fait 12 px sur mobile et
+// 16 px dès `sm`, le bouton 24 puis 28 px, à peu près la taille du texte. Le panneau n'a plus de hauteur fixe (74 px
+// dans la maquette, juste de quoi loger le bouton de 54 px) : il épouse son contenu, avec la même marge autour du
+// bouton qu'à gauche du nom.
 //
 // Un bien disponible a le contour et le panneau or ; un bien réservé ou loué passe en noir et blanc, sous un voile plus
-// dense, avec un panneau neutre, un nom atténué et une cloche à la place de la flèche. Ni la flèche ni la cloche ne
-// mènent encore quelque part : la fiche publique d'un bien (`/properties/[id]`) n'existe pas
-// (cf. maquette/decisions/fiche-bien-catalogue.md) et le parcours de la cloche (prévenir l'agence qu'on s'intéresse à
-// un bien pris) n'est pas dessiné. Ce sont des repères visuels (`aria-hidden`), pas des boutons morts.
+// dense, avec un panneau neutre, un nom atténué et une cloche à la place de la flèche. **Le bouton est un lien vers la
+// fiche du bien** (`/properties/[id]`, page vide pour l'instant) dans les deux cas : le parcours de la cloche (prévenir
+// l'agence qu'on s'intéresse à un bien pris, cf. maquette/decisions/catalogue-biens.md §7) n'est pas dessiné, la fiche
+// est en attendant le seul endroit où elle peut mener.
 export function PropertyGalleryCard({
   property,
   heading: Heading = "h3",
@@ -56,7 +64,7 @@ export function PropertyGalleryCard({
 
       <div
         className={cn(
-          "relative flex h-18.5 items-center gap-2.5 overflow-hidden rounded-full border pr-2.5 pl-6 backdrop-blur-[10px]",
+          "relative flex items-center gap-2.5 overflow-hidden rounded-full border p-1.5 pl-4 backdrop-blur-[10px] sm:pl-5",
           available
             ? "border-lux-gold/30 bg-lux-surface-3/85"
             : "border-lux-cream/12 bg-lux-surface-2/85"
@@ -70,17 +78,18 @@ export function PropertyGalleryCard({
         >
           {property.name}
         </Heading>
-        <span
-          aria-hidden
+        <Link
+          href={APP_PAGES.catalogProperty(property.id).path}
+          aria-label={CATALOG.property.open(property.name)}
           className={cn(
-            "grid size-13.5 shrink-0 place-items-center rounded-full border",
+            "grid size-6 shrink-0 place-items-center rounded-full border transition-colors focus-visible:shadow-lux-focus focus-visible:outline-none sm:size-7",
             available
-              ? "border-lux-gold/40 bg-lux-gold/16 text-lux-gold-soft"
-              : "border-lux-cream/18 bg-lux-cream/6 text-lux-text-nav"
+              ? "border-lux-gold/40 bg-lux-gold/16 text-lux-gold-soft hover:bg-lux-gold/30"
+              : "border-lux-cream/18 bg-lux-cream/6 text-lux-text-nav hover:bg-lux-cream/12"
           )}
         >
-          <ActionIcon className="size-5" />
-        </span>
+          <ActionIcon aria-hidden className="size-3 sm:size-3.5" />
+        </Link>
       </div>
     </article>
   )

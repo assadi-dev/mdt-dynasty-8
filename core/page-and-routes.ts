@@ -39,6 +39,14 @@ export const APP_PAGES = {
     description: "Tous les biens de l'agence Dynasty 8",
     icon: Home,
   },
+  // La fiche publique d'un bien (`/properties/[id]`) : à ne pas confondre avec `propertiesEditor`, la modification
+  // d'un bien dans le back-office.
+  catalogProperty: (id: string) => ({
+    label: "Fiche du bien",
+    path: `/properties/${id}`,
+    description: "La fiche détaillée d'un bien de l'agence",
+    icon: Home,
+  }),
   signIn: {
     label: "Connexion",
     path: "/connexion",

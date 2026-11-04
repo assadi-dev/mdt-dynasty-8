@@ -42,6 +42,16 @@ export const CATALOG = {
     description:
       "Cette page est en préparation. Retrouvez bientôt ici l'ensemble des adresses de l'agence.",
   },
+  // La fiche d'un bien (`/properties/[id]`), vide pour l'instant (cf. maquette/decisions/fiche-bien-catalogue.md).
+  property: {
+    eyebrow: "Fiche détaillée",
+    title: "Fiche du",
+    accent: "Bien",
+    description:
+      "Cette page est en préparation. Retrouvez bientôt ici le détail complet de ce bien.",
+    // Le nom accessible du bouton d'une carte de la Galerie : « Voir la fiche de Villa Aurore ».
+    open: (name: string) => `Voir la fiche de ${name}`,
+  },
   // « Explorer par Catégorie » (maquette `WMevK`).
   gallery: {
     id: "galerie",

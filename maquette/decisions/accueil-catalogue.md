@@ -321,9 +321,13 @@ filtres »). Contrairement à la Sélection, qui disparaît sans bien d'exceptio
 
 **Cartes.** `PropertyGalleryCard` et `StatusBadge` sont dans `app/(public)/catalog/components/` (partagés avec `/properties`, cf. §5). Disponible : contour
 crème, badge verre or, panneau pilule or, flèche. Réservé / loué : photo en noir et blanc (`grayscale`), voile `bg-scrim-card-unavailable`, badge rouge dont le
-point pulse (coupé en mouvement réduit), panneau neutre, nom atténué, cloche. **Ni la flèche ni la cloche ne mènent quelque part** : la fiche publique n'existe
-pas (§9) et le parcours de la cloche (capture de lead) n'est pas dessiné ; ce sont des repères `aria-hidden`, pas des boutons morts. **Nom de la carte plus petit que la maquette** (23 px dessinés) : `text-xs` (12 px) sur mobile, `text-base` (16 px) dès `sm`, décision du 04/11/2026 ; le
-panneau garde ses 74 px. Le nom est un `h4` sous le
+point pulse (coupé en mouvement réduit), panneau neutre, nom atténué, cloche. **Le bouton rond de la carte est un lien vers la fiche du bien** (`/properties/[id]`,
+`APP_PAGES.catalogProperty`), flèche pour un bien disponible comme cloche pour un bien pris : le parcours de la cloche (capture de lead) n'est pas dessiné, la
+fiche est en attendant le seul endroit où il peut mener (`aria-label` « Voir la fiche de … »). La fiche est une **page vide temporaire**, comme `/properties` :
+le même `PagePlaceholder` (`catalog/components/`), avec ses textes (`CATALOG.property`) ; elle ne lit pas le bien, un identifiant inconnu affiche la même page
+(cf. `fiche-bien-catalogue.md`). **Nom et bouton plus petits que la maquette** (23 px et 54 px dessinés), décision du 04/11/2026 : nom en `text-xs` (12 px) sur
+mobile et `text-base` (16 px) dès `sm`, bouton de 24 px puis 28 px, à peu près la taille du texte. Le panneau n'a plus sa hauteur fixe de 74 px (elle ne
+servait qu'à loger le bouton de 54 px) : il épouse son contenu (38 px sur mobile, 42 px dès `sm`), avec la même marge autour du bouton qu'à gauche du nom. Le nom est un `h4` sous le
 `h3` de la catégorie (`heading` de la carte, `h3` par défaut sur `/properties`).
 
 **Filtres.** Écarts de lecture de la maquette : la liste « Disponibilité » y affiche « Disponible » alors que la rangée montre aussi des biens réservés et
@@ -341,4 +345,4 @@ nouvelles, extraites de l'export et recompressées en 1200 px, comme les cinq de
 route), faire appeler `GalleryServicesImpl.collections()` à `GallerySection`, retirer le drapeau du mock.
 
 **À traiter, non fait ici** : le lien « Biens » de la navbar vise toujours `#selection` ; maintenant que `/properties` existe, il devrait y mener (et
-s'allumer sur cette page : `active` compare déjà l'`href` au chemin). Les liens « Tout voir » ne portent pas la catégorie.
+s'allumer sur cette page : `active` compare déjà l'`href` au chemin). Les liens « Tout voir » ne portent pas la catégorie. Le lien de la cloche (bien pris) mène à la fiche faute de parcours dessiné.

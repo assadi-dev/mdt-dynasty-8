@@ -128,3 +128,15 @@ test("« Tout voir » mène au catalogue des biens", async ({ page }) => {
   await expect(page).toHaveURL(/\/properties$/)
   await expect(page).toHaveTitle("Dynasty 8 - Catalogue des biens")
 })
+
+test("le bouton d'une carte mène à la fiche du bien", async ({ page }) => {
+  await page.goto("/")
+  await page
+    .getByRole("link", { name: "Voir la fiche de Villa Aurore" })
+    .click()
+  await expect(page).toHaveURL(/\/properties\/gallery-villa-aurore$/)
+  await expect(page).toHaveTitle("Dynasty 8 - Fiche du bien")
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Fiche du Bien" })
+  ).toBeVisible()
+})
