@@ -31,7 +31,13 @@ export function CatalogFooter() {
         <div aria-hidden className="h-px w-full max-w-5xl bg-lux-cream/8" />
 
         <div className="flex flex-col items-center gap-4">
-          <Image src="/logo.png" alt="Dynasty 8" width={150} height={78} />
+          <Image
+            src="/logo.png"
+            alt="Dynasty 8"
+            width={755}
+            height={390}
+            className="h-auto w-[150px]"
+          />
           <p className="max-w-[520px] font-lux-body text-[12.5px] leading-[1.7] text-lux-muted">
             Agence de location d&apos;adresses d&apos;exception sur la Côte d&apos;Azur. Chaque bien
             visité, vérifié et mis en scène.

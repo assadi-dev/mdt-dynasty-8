@@ -45,12 +45,15 @@ export function GlassNavbar() {
           aria-label="Dynasty 8 — Accueil"
           className="flex items-center"
         >
+          {/* `public/logo.png` : blanc et or sur fond transparent, 755×390. La hauteur fixe, la
+              largeur suit le ratio. */}
           <Image
-            src="/icons/icon-192.png"
+            src="/logo.png"
             alt=""
-            width={40}
-            height={40}
+            width={755}
+            height={390}
             priority
+            className="h-9 w-auto"
           />
         </Link>
 
