@@ -31,6 +31,22 @@ export const APP_PAGES = {
     description: "Catalogue",
     icon: LayoutDashboard,
   },
+  // Le catalogue complet des biens, public (`/properties`) : à ne pas confondre avec `manageProperties`, la gestion
+  // des biens du back-office (`/dashboard/properties`).
+  catalogProperties: {
+    label: "Catalogue des biens",
+    path: "/properties",
+    description: "Tous les biens de l'agence Dynasty 8",
+    icon: Home,
+  },
+  // La fiche publique d'un bien (`/properties/[id]`) : à ne pas confondre avec `propertiesEditor`, la modification
+  // d'un bien dans le back-office.
+  catalogProperty: (id: string) => ({
+    label: "Fiche du bien",
+    path: `/properties/${id}`,
+    description: "La fiche détaillée d'un bien de l'agence",
+    icon: Home,
+  }),
   signIn: {
     label: "Connexion",
     path: "/connexion",

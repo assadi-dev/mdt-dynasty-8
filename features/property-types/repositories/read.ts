@@ -89,6 +89,18 @@ export const PropertyTypesReadRepositoriesImpl: IPropertyTypesReadRepository = {
     return { rows, total, totalPage: toPageCount(total, query.pageSize) }
   },
 
+  async findVisible() {
+    return db
+      .select()
+      .from(propertyTypes)
+      .where(and(notDeleted, eq(propertyTypes.isVisible, true)))
+      .orderBy(
+        asc(propertyTypes.position),
+        asc(propertyTypes.name),
+        asc(propertyTypes.id)
+      )
+  },
+
   async lastPosition() {
     const [row] = await db
       .select({ last: max(propertyTypes.position) })

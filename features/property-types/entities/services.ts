@@ -6,13 +6,18 @@ import type {
   DeleteManyPropertyTypesResult,
   ListPropertyTypesDto,
   PropertyType,
+  PublicPropertyType,
   UpdatePropertyTypeDto,
 } from "../dto/schema"
 
 // Chaque méthode vérifie d'abord la session et la permission (UnauthenticatedError,
-// ForbiddenError), puis valide l'entrée (ValidationError) ; `seedDefaults` est la seule
-// exception : le seed tourne sans session.
+// ForbiddenError), puis valide l'entrée (ValidationError) ; `seedDefaults` (le seed tourne sans
+// session) et `visible` (publique) sont les seules exceptions.
 export type PropertyTypesServices = {
+  // **Publique** (sans compte) : le filtre « Type » de la Galerie du catalogue. Les types visibles
+  // seulement (`isVisible`), non supprimés, dans l'ordre d'affichage (position, puis nom), réduits
+  // à leur identifiant et leur nom. Jamais d'erreur d'accès : aucune session n'est lue.
+  visible(): Promise<PublicPropertyType[]>
   // `property-type:read`. Lève NotFound.
   getById(id: string): Promise<PropertyType>
   // `property-type:read`. Page filtrée et triée ; sans argument : première page, défauts.

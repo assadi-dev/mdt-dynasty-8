@@ -287,8 +287,8 @@ remonter `"use client"` plus haut que nécessaire).
   (`services/catalog-sections.utils.ts`, **async** dès maintenant). Désactivée, la section ne rend rien et ne lit aucun bien (vérifié sur la page :
   le HTML n'a plus ni la section ni les biens, le Hero et le pied de page restent). Le jour où le back-office pilote l'activation, seul le corps de
   `isCatalogSectionEnabled` change. Le Hero, la navbar et le pied de page ne s'éteignent pas.
-- **À traiter si on désactive la Sélection** : le lien « Biens » de la navbar vise `#selection` (provisoire, avant `/properties`) et resterait sans cible ;
-  la navbar est un composant client à liens fixes, elle devrait recevoir la liste des sections actives du layout.
+- **Navbar et sections désactivées** : le lien « Biens » ne vise plus `#selection` depuis le 04/11/2026 (il mène à `/properties`, §14) : désactiver la Sélection ou la
+  Galerie ne laisse plus de lien sans cible. Seul « Décorateurs » vise encore un repère de l'accueil (`#decorateurs`), tant que sa page publique n'existe pas.
 - **Départ de la cascade** : quand le texte « Notre sélection » atteint **60 %** de la hauteur de l'écran (`TRIGGER_AT`, `triggerAt` de `RevealOnView`,
   85 % par défaut). À 85 %, la cascade se jouait avant que les cartes, ~300 px plus bas, entrent à l'écran. Mesuré en défilant : bureau 1440×900 et mobile
   390×844, elle part quand le texte est à ~53 % et la première carte est déjà visible (175 px / 136 px).
@@ -296,3 +296,69 @@ remonter `"use client"` plus haut que nécessaire).
   **avant** les cartes dans la même cascade (écart 0,15 s). Mesuré : les 9 éléments partent à 141, 291, 441, 591 (texte) puis 740, 891, 1041, 1190, 1340 ms (cartes), et la
   dernière carte est posée à 1,84 s. Hors d'une cascade, `SectionHeader` s'affiche tel quel (un `RevealItem` sans `Reveal` ancêtre ne masque rien) : la Galerie et les
   Décorateurs le reprennent dans leur propre `RevealOnView`. Les vignettes partent à 16 px (`THUMBNAIL_FROM`), la grande carte à 24 px.
+
+## 14. Section Galerie — « Explorer par Catégorie » (04/11/2026)
+
+Frames `WMevK` (section), `bj9Qx`, `qs0W7`, relevées dans l'export de la maquette (`pencil-new-export.html`, images retirées). Branche
+`feat/accueil-galerie`. Fond `lux-ink-deep` (le `#100D0C` de la maquette, doublon normalisé), même rythme que la Sélection (104 haut / 110 bas,
+contenu 1312). **Un composant unique, comme la Sélection** : `GallerySection` (`components/gallery/gallery-section.tsx`) est tout ce que
+`page.tsx` connaît ; il précharge la galerie sans filtre côté serveur puis rend `GalleryContent` (client). Interrupteur
+`CATALOG_SECTIONS.gallery` (`isCatalogSectionEnabled("gallery")`) : désactivée, elle ne rend ni ne lit rien (testé).
+
+**Contenu.** En-tête à gauche (`SectionHeader align="start"`, eyebrow « La galerie », « Explorer par » + « Catégorie » or italique) et barre de filtres à
+droite (recherche d'une adresse, Catégorie, Disponibilité, « Valider »). Puis une rangée par catégorie : rang « 01 », nom (Cormorant 28), « 24 biens
+disponibles », filet, **« Tout voir »**, et quatre cartes 313 × 400 en grille (4 colonnes dès `xl`, 2 dessous, jamais étirées). Une cascade `Reveal` par
+catégorie, qui part quand elle arrive à l'écran (une seule cascade jouerait les cartes du bas avant qu'on les voie).
+
+**« Tout voir » → `/properties`** (`APP_PAGES.catalogProperties`, route publique, à ne pas confondre avec `manageProperties` du back-office). La page est
+**vide pour l'instant** : titre « Tous nos Biens » et un texte (`app/(public)/(catalog)/properties/page.tsx`, dans le groupe `(catalog)` pour avoir la
+navbar et le pied de page du layout — le §10 de `catalogue-biens.md` la plaçait hors du groupe, ce qui l'aurait privée du layout). Le lien ne porte pas la
+catégorie : la page n'a pas encore de filtre à pré-remplir.
+
+**État vide (`GalleryEmpty`)** : la maquette n'en dessine pas. Réutilise `ListEmpty` (déjà aux couleurs lux) et se présente sous forme de `status`.
+Un seul cas : *aucune catégorie* (« La galerie se prépare »), sous l'en-tête et la barre de filtres (qui mène au catalogue complet : elle sert même sans catégorie).
+Contrairement à la Sélection, qui disparaît sans bien d'exception, la Galerie garde son titre : c'est un repère de la navigation. Le cas « aucun bien ne
+correspond aux filtres » n'est plus celui de l'accueil, qui ne filtre plus : il revient à `/properties`.
+
+**Cartes.** `PropertyGalleryCard` et `StatusBadge` sont dans `app/(public)/catalog/components/` (partagés avec `/properties`, cf. §5). Disponible : contour
+crème, badge verre or, panneau pilule or, flèche. Réservé / loué : photo en noir et blanc (`grayscale`), voile `bg-scrim-card-unavailable`, badge rouge dont le
+point pulse (coupé en mouvement réduit), panneau neutre, nom atténué, cloche. **Le bouton rond de la carte est un lien vers la fiche du bien** (`/properties/[id]`,
+`APP_PAGES.catalogProperty`), flèche pour un bien disponible comme cloche pour un bien pris : le parcours de la cloche (capture de lead) n'est pas dessiné, la
+fiche est en attendant le seul endroit où il peut mener (`aria-label` « Voir la fiche de … »). La fiche est une **page vide temporaire**, comme `/properties` :
+le même `PagePlaceholder` (`catalog/components/`), avec ses textes (`CATALOG.property`) ; elle ne lit pas le bien, un identifiant inconnu affiche la même page
+(cf. `fiche-bien-catalogue.md`). **Nom et bouton plus petits que la maquette** (23 px et 54 px dessinés), décision du 04/11/2026 : nom en `text-xs` (12 px) sur
+mobile et `text-base` (16 px) dès `sm`, bouton de 24 px puis 28 px, à peu près la taille du texte. Le panneau n'a plus sa hauteur fixe de 74 px (elle ne
+servait qu'à loger le bouton de 54 px) : il épouse son contenu (38 px sur mobile, 42 px dès `sm`), avec la même marge autour du bouton qu'à gauche du nom. Le nom est un `h4` sous le
+`h3` de la catégorie (`heading` de la carte, `h3` par défaut sur `/properties`).
+
+**Parallax des photos, comme les biens d'exception** (04/11/2026). La photo d'une carte est une `ParallaxPhoto` (celle de la Sélection, `catalog/components/`) : son calque,
+20 % plus haut que le cadre, avance moins vite que la carte au défilement (de -7,5 % à +7,5 % ; mesuré en défilant : 2,9 %, 5,3 %, puis 7,5 %), sans jamais être
+agrandi. Coupé sous `prefers-reduced-motion`, réduit de moitié sur écran tactile. Le zoom au survol, ajouté d'abord à la photo, est retiré : la carte se comporte comme
+celles de la Sélection, un seul mouvement par photo.
+
+**Filtres → `/properties`** (décision du 04/11/2026). La barre ne filtre pas la galerie : **« Valider » (ou Entrée dans la recherche) mène à `/properties` avec les
+filtres posés en paramètres de l'URL**, au vocabulaire de la liste des biens (`listPropertiesSchema`) : `search` (la recherche, rognée), `typeId` (le type choisi) et
+`isAvailable` (`true` ou `false`). Un filtre vide est omis, sans filtre c'est `/properties` tout court (`toPropertiesUrl`, `services/gallery.utils.ts`). La page
+`/properties` les relira (nuqs) quand elle sera construite ; pour l'instant elle est vide. La liste « Catégorie » de la première version est devenue **« Type de
+bien »**, premier choix **« Tous les types »** : les catégories de la galerie sont un regroupement d'affichage, pas un filtre des biens. Ses choix sont les **types de
+biens visibles, lus en base** (`PropertyTypesServicesImpl.visible()`, publique : id et nom des types `isVisible`, dans l'ordre de la position ;
+`GET /api/v1/property-types/visible`), préchargés côté serveur par `GallerySection` (le navigateur ne les redemande pas, testé). Sans type visible, ou si leur
+lecture échoue, la liste n'a que « Tous les types » et la barre reste. La liste « Disponibilité » : « Toutes disponibilités » par défaut (la maquette y affiche « Disponible »
+alors que la rangée montre aussi des biens réservés et loués), puis « Disponible » et « Indisponible ».
+
+**Composants shadcn, entrée en fondu.** La barre est faite des briques partagées, qui sont des composants shadcn : `SearchField` (`Input`), `MenuSelect` (`Select` de
+Base UI, dont le menu ouvert reçoit `theme-lux` : il vit dans un portail, hors de la page) et `Button`, aux dimensions de la maquette (44 px, rayon 6) via
+`className` / `inputClassName` ; `MenuSelect` a vu son icône devenir facultative. Les quatre éléments (recherche, type, disponibilité, « Valider ») sont chacun un
+`RevealItem staggered` **en fondu seul** (`from` vide : ni glissement ni échelle), dans la cascade de l'en-tête : ils entrent l'un après l'autre à 0,15 s, à la suite du
+titre (mesuré : 50 % d'opacité à 656, 806, 956 et 1105 ms). Les premières versions filtraient la galerie sur place avec des `<select>` natifs : abandonné.
+
+**Données : mock.** `features/gallery/dto/schema.ts` (la forme de la route : catégories, `availableCount`, biens avec `status` `available | reserved | rented`),
+`mocks/gallery.mock.ts` (trois catégories de quatre biens, 24 / 12 / 18 disponibles, un bien réservé dans les deux premières, un loué dans la troisième),
+`USE_GALLERY_MOCK` vrai par défaut (les **types du filtre, eux, sont réels**) (`NEXT_PUBLIC_USE_GALLERY_MOCK=false` appelle la vraie route). Douze photos dans `public/mocks/properties/` (sept
+nouvelles, extraites de l'export et recompressées en 1200 px, comme les cinq de la Sélection). Le bien « est-il loué ou réservé » viendra des transactions
+(`catalogue-biens.md` §7) : le back-office ne connaît que `isAvailable`. **Passage au réel** : créer `features/gallery/` (service public filtré `isOnline`,
+route), faire appeler `GalleryServicesImpl.collections()` à `GallerySection`, retirer le drapeau du mock.
+
+**Navbar** : le lien « Biens » mène à `/properties` (04/11/2026) ; il est allumé sur cette page et **sous elle** (`/properties/[id]`), l'accueil ne l'étant que sur
+`/` (`isActive`, `glass-navbar.tsx`). **À traiter, non fait ici** : les liens « Tout voir » ne portent pas la catégorie. Le lien de la cloche (bien pris) mène à la
+fiche faute de parcours dessiné.

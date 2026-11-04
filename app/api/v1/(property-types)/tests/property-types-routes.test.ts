@@ -14,10 +14,12 @@ import {
   PATCH,
 } from "../property-type/[id]/route"
 import { DELETE, GET } from "../property-types/route"
+import { GET as GET_VISIBLE } from "../property-types/visible/route"
 
 vi.mock("@/features/property-types/services", () => ({
   PropertyTypesServicesImpl: {
     getById: vi.fn(),
+    visible: vi.fn(),
     collections: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
@@ -103,6 +105,27 @@ describe("GET /property-types", () => {
   test("une validation refusée répond 400", async () => {
     propertyTypes.collections.mockRejectedValue(validationError())
     expect((await GET(request("property-types?page=abc"))).status).toBe(400)
+  })
+})
+
+describe("GET /property-types/visible", () => {
+  test("publique : rend la liste des types visibles, sans page ni paramètre", async () => {
+    propertyTypes.visible.mockResolvedValue([
+      { id: "type-id", name: "Prestige Sud" },
+    ])
+
+    const response = await GET_VISIBLE()
+
+    expect(propertyTypes.visible).toHaveBeenCalledWith()
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual([
+      { id: "type-id", name: "Prestige Sud" },
+    ])
+  })
+
+  test("une panne du service devient une réponse d'erreur", async () => {
+    propertyTypes.visible.mockRejectedValue(new Error("base indisponible"))
+    expect((await GET_VISIBLE()).status).toBe(500)
   })
 })
 

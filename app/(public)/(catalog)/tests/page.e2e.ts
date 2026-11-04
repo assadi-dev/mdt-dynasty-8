@@ -27,7 +27,7 @@ test("le titre du hero garde son nom accessible malgré le découpage", async ({
 })
 
 // La Sélection est préchargée côté serveur (cf. maquette/decisions/accueil-catalogue.md §13) : ses biens sont dans le
-// HTML reçu, avant tout JavaScript. Le lien « Biens » de la navbar y mène.
+// HTML reçu, avant tout JavaScript.
 test("la sélection de biens d'exception est dans le HTML du serveur", async ({
   request,
 }) => {
@@ -58,4 +58,148 @@ test("la section affiche cinq biens d'exception, dans l'ordre du back-office", a
     "Loft Atelier Sud",
     "Duplex Horizon",
   ])
+})
+
+// La Galerie est préchargée côté serveur comme la Sélection (cf. maquette/decisions/accueil-catalogue.md §14) : ses
+// catégories et ses biens sont dans le HTML reçu, avant tout JavaScript.
+test("la galerie est dans le HTML du serveur", async ({ request }) => {
+  const html = await (await request.get("/")).text()
+  expect(html).toContain("Explorer par")
+  for (const name of [
+    "Villas &amp; Domaines",
+    "Villa Céleste",
+    "Domaine des Cyprès",
+    "Hôtel Vasseur",
+  ]) {
+    expect(html).toContain(name)
+  }
+})
+
+test("la galerie affiche trois catégories de quatre biens, dont les biens pris en noir et blanc", async ({
+  page,
+}) => {
+  await page.goto("/")
+  const gallery = page.locator("#galerie")
+  await expect(
+    gallery.getByRole("heading", { level: 2, name: "Explorer par Catégorie" })
+  ).toBeVisible()
+  await expect(gallery.getByRole("heading", { level: 3 })).toHaveText([
+    "Villas & Domaines",
+    "Penthouses & Duplex",
+    "Maisons de ville",
+  ])
+  await expect(gallery.getByRole("heading", { level: 4 })).toHaveCount(12)
+  await expect(gallery.getByText("Réservé")).toHaveCount(2)
+  await expect(gallery.getByText("Loué")).toHaveCount(1)
+})
+
+// Les choix de la liste « Type de bien » sont les types de biens visibles, lus en base : la route publique et la liste
+// affichée doivent dire la même chose (la base de dev n'est pas la nôtre à fixer, on ne compare pas à des noms écrits ici).
+// La liste est un composant shadcn (Base UI) : ses choix n'existent dans la page qu'ouverte.
+test("la liste « Type de bien » de la galerie propose les types visibles de la base", async ({
+  page,
+  request,
+}) => {
+  const response = await request.get("/api/v1/property-types/visible")
+  expect(response.status()).toBe(200)
+  const visible: { id: string; name: string }[] = await response.json()
+
+  await page.goto("/")
+  const list = page.locator("#galerie").getByRole("combobox", {
+    name: "Type de bien",
+  })
+  await expect(list).toContainText("Tous les types")
+  await list.click()
+  await expect(page.getByRole("option")).toHaveText([
+    "Tous les types",
+    ...visible.map((type) => type.name),
+  ])
+})
+
+// Les types sont préchargés côté serveur et passent au navigateur par le cache : il ne les redemande pas à la route.
+test("le navigateur ne redemande pas les types visibles, la section les a préchargés", async ({
+  page,
+}) => {
+  const requests: string[] = []
+  page.on("request", (request) => {
+    if (request.url().includes("/api/v1/property-types/visible")) {
+      requests.push(request.url())
+    }
+  })
+
+  await page.goto("/")
+  await page.locator("#galerie").scrollIntoViewIfNeeded()
+  await expect(
+    page.locator("#galerie").getByRole("button", { name: "Valider" })
+  ).toBeVisible()
+  // Une liste ouverte puis fermée ne relit rien non plus.
+  await page
+    .locator("#galerie")
+    .getByRole("combobox", { name: "Type de bien" })
+    .click()
+  await page.keyboard.press("Escape")
+
+  expect(requests).toEqual([])
+})
+
+test("« Valider » mène à /properties avec les filtres en paramètres de l'URL", async ({
+  page,
+  request,
+}) => {
+  const visible: { id: string; name: string }[] = await (
+    await request.get("/api/v1/property-types/visible")
+  ).json()
+  test.skip(visible.length === 0, "Aucun type de bien visible en base.")
+
+  await page.goto("/")
+  const gallery = page.locator("#galerie")
+  await gallery.scrollIntoViewIfNeeded()
+  await gallery
+    .getByRole("searchbox", { name: "Rechercher une adresse" })
+    .fill("villa")
+  await gallery.getByRole("combobox", { name: "Type de bien" }).click()
+  await page.getByRole("option", { name: visible[0].name, exact: true }).click()
+  await gallery.getByRole("combobox", { name: "Disponibilité" }).click()
+  await page.getByRole("option", { name: "Disponible", exact: true }).click()
+  await gallery.getByRole("button", { name: "Valider" }).click()
+
+  await expect(page).toHaveURL(/\/properties\?/)
+  const url = new URL(page.url())
+  expect(url.pathname).toBe("/properties")
+  expect(Object.fromEntries(url.searchParams)).toEqual({
+    search: "villa",
+    typeId: visible[0].id,
+    isAvailable: "true",
+  })
+})
+
+test("« Valider » sans filtre mène à /properties sans paramètre", async ({
+  page,
+}) => {
+  await page.goto("/")
+  const gallery = page.locator("#galerie")
+  await gallery.scrollIntoViewIfNeeded()
+  await gallery.getByRole("button", { name: "Valider" }).click()
+
+  await expect(page).toHaveURL(/\/properties$/)
+  await expect(page).toHaveTitle("Dynasty 8 - Catalogue des biens")
+})
+
+test("« Tout voir » mène au catalogue des biens", async ({ page }) => {
+  await page.goto("/")
+  await page.getByRole("link", { name: "Tout voir : Maisons de ville" }).click()
+  await expect(page).toHaveURL(/\/properties$/)
+  await expect(page).toHaveTitle("Dynasty 8 - Catalogue des biens")
+})
+
+test("le bouton d'une carte mène à la fiche du bien", async ({ page }) => {
+  await page.goto("/")
+  await page
+    .getByRole("link", { name: "Voir la fiche de Villa Aurore" })
+    .click()
+  await expect(page).toHaveURL(/\/properties\/gallery-villa-aurore$/)
+  await expect(page).toHaveTitle("Dynasty 8 - Fiche du bien")
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Fiche du Bien" })
+  ).toBeVisible()
 })

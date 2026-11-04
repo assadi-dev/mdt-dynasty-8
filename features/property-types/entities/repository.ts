@@ -22,6 +22,9 @@ export interface IPropertyTypesReadRepository {
     total: number
     totalPage: number
   }>
+  // Les types visibles (`isVisible`) non supprimés, dans l'ordre d'affichage : position, puis nom,
+  // puis `id` pour départager. Tous d'un coup, sans pagination.
+  findVisible(): Promise<PropertyTypesSqlInfer[]>
   // La plus grande position des types non supprimés ; 0 s'il n'y en a aucun.
   lastPosition(): Promise<number>
   // La table contient au moins une ligne, **suppression douce comprise** : le seed ne
