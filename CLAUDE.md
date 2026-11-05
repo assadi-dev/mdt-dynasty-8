@@ -74,7 +74,7 @@ docker compose up -d     # postgres (DOCKER_DB_PORT), minio (DOCKER_S3_STORAGE_P
 pnpm db:generate         # générer une migration Drizzle depuis les schémas
 pnpm db:migrate          # appliquer les migrations
 pnpm db:studio           # Drizzle Studio
-pnpm db:seed             # rôles Admin/Patron/Employé + premier Admin si SEED_ADMIN_EMAIL (idempotent)
+pnpm db:seed             # rôles Admin/Patron/Employé, types de biens (features/property-types/data/property_types.json), types de transaction, catégories de biens (features/property-categories/data/property_categories.json) + premier Admin si SEED_ADMIN_EMAIL (idempotent)
 pnpm auth:generate       # régénère schemas/auth.ts après un changement de config Better Auth
 ```
 
@@ -307,8 +307,10 @@ via URL signée ou publique selon que le bien est publié.
   branchées sur l'**API réelle** (ajout, modification, suppression en base ; contrats et documents
   encore fictifs ; mock via `NEXT_PUBLIC_USE_CLIENTS_MOCK=true`) — cf. `decisions/clients.md` et
   `maquette/decisions/bo-clients.md`. Features `property-types` (types de biens, seedés par
-  `pnpm db:seed`) et `property-categories` en place côté serveur : tables, services CRUD, routes
-  API ; pas encore de page ni de hooks — cf. `decisions/types-et-categories-de-biens.md`. Même
+  `pnpm db:seed`) et `property-categories` en place : tables, services CRUD, routes API, et la page `/dashboard/property-types-and-categories`
+  (onglets Types / Catégories, tableau, interrupteur de visibilité sur chaque onglet, actions groupées « Visible » et « Supprimer », ressource RBAC
+  `manage-property-types-and-categories`) ; la table des types n'a plus de `position` (migration `0026`, l'ordre d'affichage est géré
+  ailleurs : les listes trient par nom) — cf. `decisions/types-et-categories-de-biens.md` et `decisions/page-types-et-categories.md`. Même
   chose pour `transaction-types` (types de transaction, seedés ; valeurs à fournir) — cf.
   `decisions/types-de-transaction.md`. Tables `properties` et `property_photos` (migration `0008`),
   features `properties` et `property-photos` (CRUD, liste filtrée, ordre — la première photo est la couverture —, restauration sous

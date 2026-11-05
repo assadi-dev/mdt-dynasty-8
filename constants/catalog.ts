@@ -102,10 +102,13 @@ export const CATALOG = {
     seeAllLabel: (category: string) => `Tout voir : ${category}`,
     filters: {
       label: "Filtrer la galerie",
+      trigger: "Filtres",
       search: "Rechercher une adresse",
       searchPlaceholder: "Rechercher une adresse...",
       type: "Type de bien",
       allTypes: "Tous les types",
+      category: "Catégorie",
+      allCategories: "Toutes les catégories",
       availability: "Disponibilité",
       allAvailabilities: "Toutes disponibilités",
       available: "Disponible",

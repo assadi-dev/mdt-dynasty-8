@@ -1,4 +1,9 @@
-import { expect, test, type APIRequestContext } from "@playwright/test"
+import {
+  expect,
+  test,
+  type APIRequestContext,
+  type Page,
+} from "@playwright/test"
 
 import { requireAdminAccount } from "@/tests/helpers/admin-state"
 
@@ -92,9 +97,34 @@ test("la galerie affiche trois catégories de quatre biens, dont les biens pris 
   await expect(gallery.getByText("Indisponible")).toHaveCount(3)
 })
 
-// Les choix de la liste « Type de bien » sont les types de biens visibles, lus en base : la route publique et la liste
-// affichée doivent dire la même chose (la base de dev n'est pas la nôtre à fixer, on ne compare pas à des noms écrits ici).
-// La liste est un composant shadcn (Base UI) : ses choix n'existent dans la page qu'ouverte.
+// Les filtres de la galerie sont regroupés dans un menu : le bouton « Filtres » l'ouvre, et ses champs n'existent dans la
+// page qu'ouvert. Rend la section, le menu ouvert.
+async function openFilters(page: Page) {
+  const gallery = page.locator("#galerie")
+  await gallery.scrollIntoViewIfNeeded()
+  await gallery.getByRole("button", { name: "Filtres" }).click()
+  return page.getByRole("search", { name: "Filtrer la galerie" })
+}
+
+// Les choix des listes « Type de bien » et « Catégorie » sont ceux qui sont visibles, lus en base : la route publique et
+// la liste affichée doivent dire la même chose (la base de dev n'est pas la nôtre à fixer, on ne compare pas à des noms
+// écrits ici). Chaque liste est un composant shadcn (Base UI) : ses choix n'existent dans la page qu'ouverte.
+test("la galerie regroupe ses filtres dans un menu « Filtres »", async ({
+  page,
+}) => {
+  await page.goto("/")
+  const gallery = page.locator("#galerie")
+  await expect(gallery.getByRole("button", { name: "Filtres" })).toBeVisible()
+  // Fermé : ni champ ni « Valider » dans la section.
+  await expect(gallery.getByRole("searchbox")).toHaveCount(0)
+  await expect(gallery.getByRole("button", { name: "Valider" })).toHaveCount(0)
+
+  const form = await openFilters(page)
+  await expect(form.getByRole("searchbox")).toBeVisible()
+  await expect(form.getByRole("combobox")).toHaveCount(3)
+  await expect(form.getByRole("button", { name: "Valider" })).toBeVisible()
+})
+
 test("la liste « Type de bien » de la galerie propose les types visibles de la base", async ({
   page,
   request,
@@ -104,9 +134,8 @@ test("la liste « Type de bien » de la galerie propose les types visibles de la
   const visible: { id: string; name: string }[] = await response.json()
 
   await page.goto("/")
-  const list = page.locator("#galerie").getByRole("combobox", {
-    name: "Type de bien",
-  })
+  const form = await openFilters(page)
+  const list = form.getByRole("combobox", { name: "Type de bien" })
   await expect(list).toContainText("Tous les types")
   await list.click()
   await expect(page.getByRole("option")).toHaveText([
@@ -115,59 +144,99 @@ test("la liste « Type de bien » de la galerie propose les types visibles de la
   ])
 })
 
-// Les types sont préchargés côté serveur et passent au navigateur par le cache : il ne les redemande pas à la route.
-test("le navigateur ne redemande pas les types visibles, la section les a préchargés", async ({
+test("la liste « Catégorie » de la galerie propose les catégories visibles de la base", async ({
+  page,
+  request,
+}) => {
+  const response = await request.get("/api/v1/property-categories/visible")
+  expect(response.status()).toBe(200)
+  const visible: { id: string; name: string }[] = await response.json()
+
+  await page.goto("/")
+  const form = await openFilters(page)
+  const list = form.getByRole("combobox", { name: "Catégorie" })
+  await expect(list).toContainText("Toutes les catégories")
+  await list.click()
+  await expect(page.getByRole("option")).toHaveText([
+    "Toutes les catégories",
+    ...visible.map((category) => category.name),
+  ])
+  // Choisir dans la liste ne referme pas le menu.
+  await page.getByRole("option").last().click()
+  await expect(form).toBeVisible()
+})
+
+// Les types et les catégories sont préchargés côté serveur et passent au navigateur par le cache : il ne les redemande pas
+// aux routes.
+test("le navigateur ne redemande pas les types ni les catégories visibles, la section les a préchargés", async ({
   page,
 }) => {
   const requests: string[] = []
   page.on("request", (request) => {
-    if (request.url().includes("/api/v1/property-types/visible")) {
-      requests.push(request.url())
+    const url = request.url()
+    if (
+      url.includes("/api/v1/property-types/visible") ||
+      url.includes("/api/v1/property-categories/visible")
+    ) {
+      requests.push(url)
     }
   })
 
   await page.goto("/")
-  await page.locator("#galerie").scrollIntoViewIfNeeded()
-  await expect(
-    page.locator("#galerie").getByRole("button", { name: "Valider" })
-  ).toBeVisible()
-  // Une liste ouverte puis fermée ne relit rien non plus.
-  await page
-    .locator("#galerie")
-    .getByRole("combobox", { name: "Type de bien" })
-    .click()
-  await page.keyboard.press("Escape")
+  const form = await openFilters(page)
+  await expect(form.getByRole("button", { name: "Valider" })).toBeVisible()
+  // Une liste ouverte puis fermée ne relit rien non plus. Un premier Échap ne ferme que la liste (le menu reste) : on
+  // attend qu'elle soit ouverte avant de l'appuyer, puis refermée avant de passer à la suivante.
+  for (const name of ["Type de bien", "Catégorie"]) {
+    await form.getByRole("combobox", { name }).click()
+    await expect(page.getByRole("listbox")).toBeVisible()
+    await page.keyboard.press("Escape")
+    await expect(page.getByRole("listbox")).toHaveCount(0)
+    await expect(form).toBeVisible()
+  }
 
   expect(requests).toEqual([])
 })
 
+// Le type et la catégorie ne se choisissent que s'il y en a de visibles en base (la base de dev n'est pas la nôtre à
+// fixer) : la recherche et la disponibilité, elles, y sont toujours.
 test("« Valider » mène à /properties avec les filtres en paramètres de l'URL", async ({
   page,
   request,
 }) => {
-  const visible: { id: string; name: string }[] = await (
+  const types: { id: string; name: string }[] = await (
     await request.get("/api/v1/property-types/visible")
   ).json()
-  test.skip(visible.length === 0, "Aucun type de bien visible en base.")
+  const categories: { id: string; name: string }[] = await (
+    await request.get("/api/v1/property-categories/visible")
+  ).json()
 
   await page.goto("/")
-  const gallery = page.locator("#galerie")
-  await gallery.scrollIntoViewIfNeeded()
-  await gallery
+  const form = await openFilters(page)
+  await form
     .getByRole("searchbox", { name: "Rechercher une adresse" })
     .fill("villa")
-  await gallery.getByRole("combobox", { name: "Type de bien" }).click()
-  await page.getByRole("option", { name: visible[0].name, exact: true }).click()
-  await gallery.getByRole("combobox", { name: "Disponibilité" }).click()
+  if (types.length > 0) {
+    await form.getByRole("combobox", { name: "Type de bien" }).click()
+    await page.getByRole("option", { name: types[0].name, exact: true }).click()
+  }
+  if (categories.length > 0) {
+    await form.getByRole("combobox", { name: "Catégorie" }).click()
+    await page
+      .getByRole("option", { name: categories[0].name, exact: true })
+      .click()
+  }
+  await form.getByRole("combobox", { name: "Disponibilité" }).click()
   await page.getByRole("option", { name: "Disponible", exact: true }).click()
-  await gallery.getByRole("button", { name: "Valider" }).click()
+  await form.getByRole("button", { name: "Valider" }).click()
 
   await expect(page).toHaveURL(/\/properties\?/)
   const url = new URL(page.url())
   expect(url.pathname).toBe("/properties")
   expect(Object.fromEntries(url.searchParams)).toEqual({
     search: "villa",
-    typeId: visible[0].id,
+    ...(types.length > 0 && { typeId: types[0].id }),
+    ...(categories.length > 0 && { categoryId: categories[0].id }),
     isAvailable: "true",
   })
 })
@@ -176,9 +245,8 @@ test("« Valider » sans filtre mène à /properties sans paramètre", async ({
   page,
 }) => {
   await page.goto("/")
-  const gallery = page.locator("#galerie")
-  await gallery.scrollIntoViewIfNeeded()
-  await gallery.getByRole("button", { name: "Valider" }).click()
+  const form = await openFilters(page)
+  await form.getByRole("button", { name: "Valider" }).click()
 
   await expect(page).toHaveURL(/\/properties$/)
   await expect(page).toHaveTitle("Dynasty 8 - Catalogue des biens")

@@ -88,10 +88,10 @@ export const PropertiesReadRepositoriesImpl: IPropertiesReadRepository = {
         // `deletedAt` du type.
         .innerJoin(propertyTypes, eq(propertyTypes.id, properties.typeId))
         .where(and(notDeleted, eq(properties.isOnline, true)))
-        // Les types dans leur ordre d'affichage (`position`, que deux types peuvent partager le temps d'un
-        // réordonnancement : `id` en départage) ; puis les biens de chacun dans l'ordre de leur création.
+        // Les types par nom (l'ordre d'affichage des types est géré ailleurs ; `id` départage deux types qui
+        // portent le même nom, l'un supprimé en douce) ; puis les biens de chacun dans l'ordre de leur création.
         .orderBy(
-          asc(propertyTypes.position),
+          asc(propertyTypes.name),
           asc(propertyTypes.id),
           asc(properties.createdAt),
           asc(properties.id)

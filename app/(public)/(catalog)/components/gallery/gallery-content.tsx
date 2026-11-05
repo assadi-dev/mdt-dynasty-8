@@ -6,24 +6,27 @@ import { ListError } from "@/components/shared/ListStates/list-states"
 import { CATALOG } from "@/constants/catalog"
 
 import { useFetchGallery } from "../../hooks/use-fetch-gallery"
+import { useFetchVisiblePropertyCategories } from "../../hooks/use-fetch-visible-property-categories"
 import { useFetchVisiblePropertyTypes } from "../../hooks/use-fetch-visible-property-types"
 import { GalleryCategoryBlock } from "./gallery-category"
 import { GalleryEmpty } from "./gallery-empty"
 import { GalleryFiltersBar } from "./gallery-filters-bar"
 import { GallerySkeleton } from "./gallery-skeleton"
 
-// Écart entre l'eyebrow, les deux moitiés du titre, puis les quatre éléments de la barre de filtres (chacun entre en
-// fondu, cf. `GalleryFiltersBar`) : le même rythme que celui de la Sélection, où l'ordre se lit.
+// Écart entre l'eyebrow, les deux moitiés du titre, puis le bouton « Filtres » (il entre en fondu, cf.
+// `GalleryFiltersBar`) : le même rythme que celui de la Sélection, où l'ordre se lit.
 const CASCADE_STAGGER = 0.15
 const TRIGGER_AT = 0.7
 
 // Le contenu de la section « Explorer par Catégorie » (maquette `WMevK`) : l'en-tête et sa barre de filtres, puis une
 // rangée par catégorie. Les catégories viennent du hook `useFetchGallery` (fictives pour l'instant, sans que le contenu
-// le sache), les choix du filtre « Type de bien » de `useFetchVisiblePropertyTypes` (lus en base). On l'utilise par
-// `GallerySection`, qui précharge les deux et peut la désactiver.
+// le sache), les choix des filtres « Type de bien » et « Catégorie » de `useFetchVisiblePropertyTypes` et
+// `useFetchVisiblePropertyCategories` (lus en base). On l'utilise par `GallerySection`, qui précharge les trois et
+// peut la désactiver.
 //
-// La barre ne filtre pas la galerie : elle mène à `/properties` (cf. `GalleryFiltersBar`). Elle est donc toujours là,
-// même sans catégorie à montrer ; et sans type visible (ou si leur lecture rate), la liste n'a que « Tous les types ».
+// Les filtres, regroupés dans un menu, ne filtrent pas la galerie : ils mènent à `/properties` (cf.
+// `GalleryFiltersBar`). Le bouton est donc toujours là, même sans catégorie à montrer ; et sans type ni catégorie
+// visible (ou si leur lecture rate), chaque liste n'a que son choix « tous ».
 //
 // - **Chargement** : le squelette des catégories (rare : la section précharge la galerie côté serveur) ;
 // - **Erreur** (rien en cache) : le message et « Réessayer » ; une erreur de relecture garde les cartes affichées ;
@@ -31,6 +34,7 @@ const TRIGGER_AT = 0.7
 export function GalleryContent() {
   const { data, isPending, isError, refetch } = useFetchGallery()
   const { data: types = [] } = useFetchVisiblePropertyTypes()
+  const { data: categories = [] } = useFetchVisiblePropertyCategories()
 
   return (
     <section
@@ -50,7 +54,7 @@ export function GalleryContent() {
             title={CATALOG.gallery.title}
             accent={CATALOG.gallery.accent}
           />
-          <GalleryFiltersBar types={types} />
+          <GalleryFiltersBar types={types} categories={categories} />
         </RevealOnView>
 
         {data ? (

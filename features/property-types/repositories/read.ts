@@ -6,7 +6,6 @@ import {
   eq,
   ilike,
   isNull,
-  max,
   sql,
   type AnyColumn,
   type SQL,
@@ -23,7 +22,6 @@ import type { IPropertyTypesReadRepository } from "../entities/repository"
 const notDeleted = isNull(propertyTypes.deletedAt)
 
 const SORT_COLUMNS = {
-  position: propertyTypes.position,
   name: propertyTypes.name,
   createdAt: propertyTypes.createdAt,
   updatedAt: propertyTypes.updatedAt,
@@ -94,27 +92,14 @@ export const PropertyTypesReadRepositoriesImpl: IPropertyTypesReadRepository = {
       .select()
       .from(propertyTypes)
       .where(and(notDeleted, eq(propertyTypes.isVisible, true)))
-      .orderBy(
-        asc(propertyTypes.position),
-        asc(propertyTypes.name),
-        asc(propertyTypes.id)
-      )
+      .orderBy(asc(propertyTypes.name), asc(propertyTypes.id))
   },
 
-  async lastPosition() {
-    const [row] = await db
-      .select({ last: max(propertyTypes.position) })
+  async findAllNames() {
+    // Sans `notDeleted` : le nom d'un type supprimé reste connu.
+    const rows = await db
+      .select({ name: propertyTypes.name })
       .from(propertyTypes)
-      .where(notDeleted)
-    return row?.last ?? 0
-  },
-
-  async hasAny() {
-    // Sans `notDeleted` : une ligne supprimée compte, la table a déjà été remplie.
-    const [row] = await db
-      .select({ id: propertyTypes.id })
-      .from(propertyTypes)
-      .limit(1)
-    return row !== undefined
+    return rows.map(({ name }) => name)
   },
 }

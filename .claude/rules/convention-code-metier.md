@@ -69,6 +69,7 @@ features/ma-feature/
 ├── repositories/
 │   ├── read.ts             # implémentation concrète du contrat de lecture (Drizzle)
 │   └── write.ts            # implémentation concrète du contrat d'écriture (Drizzle)
+├── data/                   # données de départ du seed (JSON), lues par database/drizzle/seed.ts
 ├── mocks/                  # données/fonctions de simulation pour sources pas encore branchées
 └── services.ts             # point d'entrée métier : orchestration, règles, appels repositories
 ```
@@ -238,8 +239,8 @@ pages du back-office et sur les ressources RBAC — à créer au fil des besoins
 | `paginations/` | — | recherche, tri, filtres et page d'une liste : `createCollectionQuerySchema` (DTO de liste), `toClauses` (clauses SQL) ; pur, sans permission ni accès à la base ; appelé par les repositories de lecture |
 | `properties/` | `property` | biens immobiliers (catalogue public + gestion BO) ; `options` : la liste de choix des biens en ligne, groupés par type de propriété (`GET /property-options`), pour les formulaires qui choisissent un bien |
 | `property-photos/` | `property` (pas de ressource propre) | photos d'un bien : liaison ordonnée vers `medias` (la première est la couverture), retrait doux restaurable 30 jours ; `coverUrls` : l'adresse signée de la couverture de plusieurs biens ; appelée par `properties/` |
-| `property-types/` | `property-type` | types de biens (nom, position, visibilité), seedés depuis la V1 ; `visible` est **publique** (id et nom des types visibles, `GET /api/v1/property-types/visible`) : le filtre « Type de bien » de la Galerie du catalogue |
-| `property-categories/` | `property-category` | catégories de biens (nom) |
+| `property-types/` | `property-type` | types de biens (nom, visibilité), seedés depuis `data/property_types.json` (`seedDefaults` : ne crée que les noms absents, supprimés compris) ; `setVisibilityMany` rend plusieurs types visibles ou masqués en une requête (`POST /api/v1/property-types/visibility`) ; `visible` est **publique** (id et nom des types visibles, `GET /api/v1/property-types/visible`) : le filtre « Type de bien » de la Galerie du catalogue |
+| `property-categories/` | `property-category` | catégories de biens (nom, visibilité), seedées depuis `data/property_categories.json` (`seedDefaults` : ne crée que les noms absents, supprimées comprises) ; `visible` est **publique** (id et nom des catégories visibles, `GET /api/v1/property-categories/visible`) : le filtre « Catégorie » de la Galerie du catalogue ; `setVisibilityMany` rend plusieurs catégories visibles ou masquées en une requête (`POST /api/v1/property-categories/visibility`) |
 | `transaction-types/` | `transaction-type` | types de transaction (nom, valeur décimale), seedés depuis la V1 |
 | `taxes/` | `tax` | taxes de l'agence (nom, type fixe ou pourcentage, valeur entière, description facultative), page « Marges et taxes » |
 | `transaction-stats/` | `transaction-stats` | suivi des revenus d'une transaction (table `transaction_stats`, une ligne par transaction) : `populate` crée la ligne de celles qui n'en ont pas (les supprimées n'en ont jamais ; lancée par le seed, sans permission) ; `purgeDeleted` retire celles des transactions supprimées ; `populateInBackground(schedule)` en fait une demande asynchrone (`POST /api/v1/transaction-stats/populate`, 202) qui exige `transaction-stats:populate`, **réservée au rôle système** ; `trackingRow` (pure) donne la ligne de suivi d'une transaction qui vient d'être écrite, pour `transactions/` — cf. `decisions/statistiques-revenus.md` |
