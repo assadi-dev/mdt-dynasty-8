@@ -22,6 +22,9 @@ export interface IPropertyCategoriesReadRepository {
     total: number
     totalPage: number
   }>
+  // Les catégories visibles (`isVisible`) non supprimées, dans l'ordre du nom, puis `id` pour départager. Toutes d'un
+  // coup, sans pagination.
+  findVisible(): Promise<PropertyCategoriesSqlInfer[]>
   // Les noms de toutes les catégories, **suppression douce comprise** : le seed ne crée que les noms absents, et ne
   // ressuscite donc jamais une catégorie que l'on a supprimée exprès.
   findAllNames(): Promise<string[]>

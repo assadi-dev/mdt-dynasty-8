@@ -337,20 +337,29 @@ agrandi. Coupé sous `prefers-reduced-motion`, réduit de moitié sur écran tac
 celles de la Sélection, un seul mouvement par photo.
 
 **Filtres → `/properties`** (décision du 04/11/2026). La barre ne filtre pas la galerie : **« Valider » (ou Entrée dans la recherche) mène à `/properties` avec les
-filtres posés en paramètres de l'URL**, au vocabulaire de la liste des biens (`listPropertiesSchema`) : `search` (la recherche, rognée), `typeId` (le type choisi) et
-`isAvailable` (`true` ou `false`). Un filtre vide est omis, sans filtre c'est `/properties` tout court (`toPropertiesUrl`, `services/gallery.utils.ts`). La page
+filtres posés en paramètres de l'URL**, au vocabulaire de la liste des biens (`listPropertiesSchema`) : `search` (la recherche, rognée), `typeId` (le type choisi),
+`categoryId` (la catégorie choisie, ajoutée le 05/11/2026) et `isAvailable` (`true` ou `false`). Un filtre vide est omis, sans filtre c'est `/properties` tout court (`toPropertiesUrl`, `services/gallery.utils.ts`). La page
 `/properties` les relira (nuqs) quand elle sera construite ; pour l'instant elle est vide. La liste « Catégorie » de la première version est devenue **« Type de
-bien »**, premier choix **« Tous les types »** : les catégories de la galerie sont un regroupement d'affichage, pas un filtre des biens. Ses choix sont les **types de
+bien »**, premier choix **« Tous les types »** ; une liste « Catégorie » est revenue le 05/11/2026, sur les catégories de biens visibles (voir plus bas). Ses choix sont les **types de
 biens visibles, lus en base** (`PropertyTypesServicesImpl.visible()`, publique : id et nom des types `isVisible`, dans l'ordre de la position ;
 `GET /api/v1/property-types/visible`), préchargés côté serveur par `GallerySection` (le navigateur ne les redemande pas, testé). Sans type visible, ou si leur
-lecture échoue, la liste n'a que « Tous les types » et la barre reste. La liste « Disponibilité » : « Toutes disponibilités » par défaut (la maquette y affiche « Disponible »
+lecture échoue, la liste n'a que « Tous les types » et le menu reste (même règle pour « Toutes les catégories »). La liste « Disponibilité » : « Toutes disponibilités » par défaut (la maquette y affiche « Disponible »
 alors que la rangée montre aussi des biens réservés et loués), puis « Disponible » et « Indisponible ».
 
-**Composants shadcn, entrée en fondu.** La barre est faite des briques partagées, qui sont des composants shadcn : `SearchField` (`Input`), `MenuSelect` (`Select` de
+**Filtres regroupés dans un menu « Filtres » + liste « Catégorie »** (décision du 05/11/2026, après la maquette). Les quatre éléments posés côte à côte (recherche, type,
+disponibilité, « Valider ») sont **regroupés dans un seul menu** : un bouton « Filtres » (icône, libellé, chevron ; 44 px, rayon 6 ; ouvert, contour et fond or comme celui du
+back-office) ouvre un `Popover` aligné à droite, 22 rem au plus et jamais plus large que l'écran. Dedans, dans l'ordre : la recherche d'une adresse, **Type de bien**,
+**Catégorie**, **Disponibilité** et « Valider » (pleine largeur). Le `<form role="search">` est **dans** le panneau : il s'ouvre dans un portail, un « Valider » posé hors du
+`<form>` ne le soumettrait pas. « Valider » (ou Entrée) referme le menu et mène à `/properties` ; choisir dans une liste ne le referme pas, un premier Échap ne ferme que la
+liste (le second, le menu). Le brouillon vit dans la barre : fermer le menu ne perd pas la saisie.
+**Catégorie** : « Toutes les catégories » d'abord, puis les **catégories de biens visibles** (`isVisible`, celles que la page « Types et catégories » rend visibles), lues
+en base (`PropertyCategoriesServicesImpl.visible()`, publique : id et nom, dans l'ordre du nom ; `GET /api/v1/property-categories/visible`), préchargées côté serveur par
+`GallerySection` comme les types. Le choix part dans l'URL sous `categoryId`, le nom du filtre de la liste des biens (`/properties?…&categoryId=…`).
+
+**Composants shadcn, entrée en fondu.** Le menu est fait des briques partagées, qui sont des composants shadcn : `Popover`, `SearchField` (`Input`), `MenuSelect` (`Select` de
 Base UI, dont le menu ouvert reçoit `theme-lux` : il vit dans un portail, hors de la page) et `Button`, aux dimensions de la maquette (44 px, rayon 6) via
-`className` / `inputClassName` ; `MenuSelect` a vu son icône devenir facultative. Les quatre éléments (recherche, type, disponibilité, « Valider ») sont chacun un
-`RevealItem staggered` **en fondu seul** (`from` vide : ni glissement ni échelle), dans la cascade de l'en-tête : ils entrent l'un après l'autre à 0,15 s, à la suite du
-titre (mesuré : 50 % d'opacité à 656, 806, 956 et 1105 ms). Les premières versions filtraient la galerie sur place avec des `<select>` natifs : abandonné.
+`className` / `inputClassName` ; `MenuSelect` a vu son icône devenir facultative. Le bouton « Filtres » est un `RevealItem staggered` **en fondu seul** (`from` vide : ni
+glissement ni échelle), dans la cascade de l'en-tête, à la suite du titre. Les premières versions filtraient la galerie sur place avec des `<select>` natifs : abandonné.
 
 **Données : mock.** `features/gallery/dto/schema.ts` (la forme de la route : catégories, `availableCount`, biens avec `status` `available | unavailable`),
 `mocks/gallery.mock.ts` (trois catégories de quatre biens, 24 / 12 / 18 disponibles, un bien indisponible dans chacune),

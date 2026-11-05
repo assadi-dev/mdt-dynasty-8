@@ -15,6 +15,7 @@ import {
 } from "../property-category/[id]/route"
 import { DELETE, GET } from "../property-categories/route"
 import { POST as POST_VISIBILITY } from "../property-categories/visibility/route"
+import { GET as GET_VISIBLE } from "../property-categories/visible/route"
 
 vi.mock("@/features/property-categories/services", () => ({
   PropertyCategoriesServicesImpl: {
@@ -25,6 +26,7 @@ vi.mock("@/features/property-categories/services", () => ({
     delete: vi.fn(),
     deleteMany: vi.fn(),
     setVisibilityMany: vi.fn(),
+    visible: vi.fn(),
   },
 }))
 
@@ -104,6 +106,23 @@ describe("GET /property-categories", () => {
     expect((await GET(request("property-categories?page=abc"))).status).toBe(
       400
     )
+  })
+})
+
+describe("GET /property-categories/visible", () => {
+  test("publique : rend la liste des catégories visibles, sans page ni paramètre", async () => {
+    categories.visible.mockResolvedValue([{ id: "cat-id", name: "Luxe" }])
+
+    const response = await GET_VISIBLE()
+
+    expect(categories.visible).toHaveBeenCalledWith()
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual([{ id: "cat-id", name: "Luxe" }])
+  })
+
+  test("une panne du service devient une réponse d'erreur", async () => {
+    categories.visible.mockRejectedValue(new Error("base indisponible"))
+    expect((await GET_VISIBLE()).status).toBe(500)
   })
 })
 

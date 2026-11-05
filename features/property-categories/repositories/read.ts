@@ -89,6 +89,14 @@ export const PropertyCategoriesReadRepositoriesImpl: IPropertyCategoriesReadRepo
       return { rows, total, totalPage: toPageCount(total, query.pageSize) }
     },
 
+    async findVisible() {
+      return db
+        .select()
+        .from(propertyCategories)
+        .where(and(notDeleted, eq(propertyCategories.isVisible, true)))
+        .orderBy(asc(propertyCategories.name), asc(propertyCategories.id))
+    },
+
     async findAllNames() {
       // Sans `notDeleted` : le nom d'une catégorie supprimée reste connu.
       const rows = await db

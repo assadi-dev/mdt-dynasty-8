@@ -94,7 +94,8 @@ Tables, services, routes API, seed et page de gestion en place · 18/10/2026, `p
   autres ressources non validées de `CLAUDE.md`.
 - **Lecture publique** : le catalogue sans compte devra lister les types visibles
   (`isVisible: true`, par nom) ; `collections` exige `property-type:read` et ne convient pas. La méthode
-  publique `visible` existe (`GET /api/v1/property-types/visible`).
+  publique `visible` existe (`GET /api/v1/property-types/visible`), de même que `PropertyCategoriesServicesImpl.visible()` pour les
+  catégories (`GET /api/v1/property-categories/visible`, ajoutée le 05/11/2026 : le filtre « Catégorie » de la Galerie).
 - **Ordre d'affichage des types** : plus de colonne depuis le 05/11/2026, « géré ailleurs » (où, reste à
   décider). Tant qu'il n'existe pas, le catalogue et les menus trient par nom.
 - **Règle « type / catégorie utilisé par un bien »** : à poser dans `deleteMany` / `delete` quand

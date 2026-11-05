@@ -22,6 +22,7 @@ vi.mock("../repositories/read", () => ({
     findById: vi.fn(),
     findByName: vi.fn(),
     findPage: vi.fn(),
+    findVisible: vi.fn(),
     findAllNames: vi.fn(),
   },
 }))
@@ -120,6 +121,32 @@ describe.each([
   test("UnauthenticatedError sans session", async () => {
     accounts.requirePermission.mockRejectedValue(new UnauthenticatedError())
     await expect(call()).rejects.toBeInstanceOf(UnauthenticatedError)
+  })
+})
+
+// Seule lecture publique de la feature : le filtre « Catégorie » de la Galerie du catalogue.
+describe("visible", () => {
+  test("est publique : aucune session ni permission n'est lue", async () => {
+    read.findVisible.mockResolvedValue([row])
+    await PropertyCategoriesServicesImpl.visible()
+    expect(accounts.requirePermission).not.toHaveBeenCalled()
+    expect(read.findVisible).toHaveBeenCalledTimes(1)
+  })
+
+  test("ne rend que l'identifiant et le nom, dans l'ordre du repository", async () => {
+    read.findVisible.mockResolvedValue([
+      row,
+      { ...row, id: "autre-id", name: "Prestige" },
+    ])
+    expect(await PropertyCategoriesServicesImpl.visible()).toEqual([
+      { id: "cat-id", name: "Luxe" },
+      { id: "autre-id", name: "Prestige" },
+    ])
+  })
+
+  test("aucune catégorie visible : une liste vide", async () => {
+    read.findVisible.mockResolvedValue([])
+    expect(await PropertyCategoriesServicesImpl.visible()).toEqual([])
   })
 })
 

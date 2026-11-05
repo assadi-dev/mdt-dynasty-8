@@ -12,6 +12,7 @@ import { ValidationError } from "@/lib/errors"
 import type {
   ManyPropertyCategoriesResult,
   PropertyCategory,
+  PublicPropertyCategory,
 } from "./dto/schema"
 import { propertyCategoriesValidator } from "./dto/validator"
 import type { PropertyCategoriesServices } from "./entities/services"
@@ -36,6 +37,13 @@ function propertyCategoryFactory(
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   }
+}
+
+// La projection publique d'une catégorie : de quoi remplir un filtre, rien d'autre.
+function publicPropertyCategoryFactory(
+  row: PropertyCategoriesSqlInfer
+): PublicPropertyCategory {
+  return { id: row.id, name: row.name }
 }
 
 // Un id absent des catégories traitées n'existe pas ou est supprimé : c'est le seul échec
@@ -78,6 +86,13 @@ async function assertNameAvailable(name: string, exceptId?: string) {
 }
 
 export const PropertyCategoriesServicesImpl: PropertyCategoriesServices = {
+  // Publique : aucune session ni permission (le catalogue est ouvert à tout visiteur). Seules les catégories visibles
+  // sortent d'ici, et sous leur projection publique : une catégorie masquée dans le back-office ne se devine pas.
+  async visible() {
+    const rows = await PropertyCategoriesReadRepositoriesImpl.findVisible()
+    return rows.map(publicPropertyCategoryFactory)
+  },
+
   async getById(id) {
     await AccountsServicesImpl.requirePermission("property-category:read")
     const row = await PropertyCategoriesReadRepositoriesImpl.findById(

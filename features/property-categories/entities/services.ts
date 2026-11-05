@@ -8,13 +8,19 @@ import type {
   ManyPropertyCategoriesResult,
   PropertyCategory,
   PropertyCategorySeedFile,
+  PublicPropertyCategory,
   SetVisibilityManyPropertyCategoriesDto,
   UpdatePropertyCategoryDto,
 } from "../dto/schema"
 
 // Chaque méthode vérifie d'abord la session et la permission (UnauthenticatedError,
-// ForbiddenError), puis valide l'entrée (ValidationError).
+// ForbiddenError), puis valide l'entrée (ValidationError) ; `seedDefaults` (le seed tourne sans session) et `visible`
+// (publique) sont les seules exceptions.
 export type PropertyCategoriesServices = {
+  // **Publique** (sans compte) : le filtre « Catégorie » de la Galerie du catalogue. Les catégories visibles seulement
+  // (`isVisible`), non supprimées, dans l'ordre du nom, réduites à leur identifiant et leur nom. Jamais d'erreur
+  // d'accès : aucune session n'est lue.
+  visible(): Promise<PublicPropertyCategory[]>
   // `property-category:read`. Lève NotFound.
   getById(id: string): Promise<PropertyCategory>
   // `property-category:read`. Page filtrée et triée ; sans argument : première page, défauts.

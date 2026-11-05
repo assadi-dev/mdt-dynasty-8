@@ -30,6 +30,28 @@ export const PropertyCategorySchema = z.object({
 
 export type PropertyCategory = z.infer<typeof PropertyCategorySchema>
 
+// Une catégorie de bien **telle que le catalogue public la lit** : son identifiant (la valeur du filtre `categoryId` de
+// la liste des biens) et son nom, rien de plus (ni visibilité, ni dates). La route est ouverte à tout visiteur, comme
+// celle des types visibles.
+export const PublicPropertyCategorySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+})
+
+export type PublicPropertyCategory = z.infer<
+  typeof PublicPropertyCategorySchema
+>
+
+// Réponse de `GET /property-categories/visible` : **une liste ordonnée par nom, pas une page**. Les catégories visibles
+// sont peu nombreuses et se lisent d'un coup.
+export const PublicPropertyCategoriesSchema = z.array(
+  PublicPropertyCategorySchema
+)
+
+export type PublicPropertyCategories = z.infer<
+  typeof PublicPropertyCategoriesSchema
+>
+
 // Réponse de `GET /property-categories` que le front valide.
 export const PropertyCategoryCollectionSchema = paginatedSchema(
   PropertyCategorySchema

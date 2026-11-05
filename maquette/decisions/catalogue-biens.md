@@ -42,7 +42,9 @@ précédent/suivant (cf. §4).
 ## 3. Filtres — un cran au-dessus de la Galerie homepage
 
 **Mise à jour du 04/11/2026** : la barre de la Galerie de l'accueil mène ici avec ses filtres dans l'URL : `/properties?search=…&typeId=…&isAvailable=true|false`
-(les noms de `listPropertiesSchema` ; cf. [accueil-catalogue.md](accueil-catalogue.md) §14). Cette page devra les lire à l'ouverture. « Catégorie » y est
+(les noms de `listPropertiesSchema` ; cf. [accueil-catalogue.md](accueil-catalogue.md) §14). Cette page devra les lire à l'ouverture.
+**Mise à jour du 05/11/2026** : les filtres de l'accueil sont regroupés dans un menu « Filtres » et une liste **« Catégorie »** s'y ajoute (catégories de biens visibles) :
+l'URL porte aussi `categoryId`, que `listPropertiesSchema` accepte déjà. « Catégorie » y est
 devenu « Type de bien » côté accueil ; le filtre « Catégorie » de cette page reste à décider.
 
 Mêmes champs que `GalleryFiltersBar` (recherche, Catégorie, Disponibilité, bouton Valider) **+ un
