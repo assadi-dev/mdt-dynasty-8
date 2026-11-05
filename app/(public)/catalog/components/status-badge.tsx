@@ -9,7 +9,7 @@ type StatusBadgeProps = {
 }
 
 // L'état d'un bien posé sur sa photo (maquette `WMevK`), en deux états visuels : verre or avec un point fixe pour un bien
-// disponible, verre rouge avec un point qui pulse pour un bien réservé ou loué (la photo passe alors en noir et blanc,
+// disponible, verre rouge avec un point qui pulse pour un bien indisponible (la photo passe alors en noir et blanc,
 // cf. `PropertyGalleryCard`). Le texte est saisi en casse normale et passé en majuscules par CSS : un lecteur d'écran
 // ne l'épelle pas (cf. maquette/design-tokens-v4.md wCrk0 §3). Le pulse est coupé en mouvement réduit (`globals.css`).
 export function StatusBadge({ status, className }: StatusBadgeProps) {

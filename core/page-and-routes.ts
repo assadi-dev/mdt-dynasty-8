@@ -153,6 +153,11 @@ export const APP_PAGES = {
     path: "/dashboard/margin-and-taxes",
     description: "Marges et taxes appliquées aux transactions",
   },
+  propertyTypesAndCategories: {
+    label: "Types et catégories",
+    path: "/dashboard/property-types-and-categories",
+    description: "Types et catégories de biens de l'agence",
+  },
   accounts: {
     label: "Comptes",
     path: "/admin/accounts",

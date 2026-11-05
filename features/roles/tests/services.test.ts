@@ -280,6 +280,8 @@ describe("seedDefaults", () => {
         "transaction-type:*",
         "transaction:*",
         "available-properties:*",
+        // La page « Types et catégories de biens » : le Patron a son contrôle total dès la création du rôle.
+        "manage-property-types-and-categories:*",
       ])
     )
     // Sans ligne par action quand un contrôle total la couvre.
@@ -398,6 +400,8 @@ describe("completeDefaultPermissions", () => {
         "charges:*",
         "manage-catalog:*",
         "manage-property-exceptions:*",
+        // La page « Types et catégories de biens », ajoutée au catalogue après la création du Patron.
+        "manage-property-types-and-categories:*",
         "transaction-stats:read",
       ])
     )

@@ -17,7 +17,7 @@ export async function GET(
   }
 }
 
-// PATCH /api/v1/property-category/[id]  { name? }
+// PATCH /api/v1/property-category/[id]  { name?, isVisible? }
 // Modification partielle : l'id est dans l'URL, le corps ne porte que les champs modifiés.
 // 409 si une autre catégorie porte déjà le nouveau nom.
 export async function PATCH(

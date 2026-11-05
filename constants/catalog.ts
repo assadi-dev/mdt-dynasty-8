@@ -35,8 +35,7 @@ export const CATALOG = {
   // le badge passe en majuscules par CSS, pour qu'un lecteur d'écran ne l'épelle pas.
   status: {
     available: "Disponible",
-    reserved: "Réservé",
-    rented: "Loué",
+    unavailable: "Indisponible",
   },
   // La page `/properties`, vide pour l'instant (maquette `cD4Ck` à construire : cf. maquette/decisions/catalogue-biens.md).
   properties: {
@@ -103,10 +102,13 @@ export const CATALOG = {
     seeAllLabel: (category: string) => `Tout voir : ${category}`,
     filters: {
       label: "Filtrer la galerie",
+      trigger: "Filtres",
       search: "Rechercher une adresse",
       searchPlaceholder: "Rechercher une adresse...",
       type: "Type de bien",
       allTypes: "Tous les types",
+      category: "Catégorie",
+      allCategories: "Toutes les catégories",
       availability: "Disponibilité",
       allAvailabilities: "Toutes disponibilités",
       available: "Disponible",

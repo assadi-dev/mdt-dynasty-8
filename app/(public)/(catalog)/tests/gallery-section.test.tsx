@@ -16,6 +16,7 @@ import {
   type GalleryCategory,
   type GalleryProperty,
 } from "@/features/gallery/dto/schema"
+import { PropertyCategoriesServicesImpl } from "@/features/property-categories/services"
 import { PropertyTypesServicesImpl } from "@/features/property-types/services"
 import { getQueryClient } from "@/lib/query-client"
 
@@ -27,6 +28,7 @@ import {
   EMPTY_GALLERY_FILTERS,
   toPropertiesUrl,
 } from "../services/gallery.utils"
+import { fetchVisiblePropertyCategoriesApi } from "../services/property-categories.api"
 import { fetchVisiblePropertyTypesApi } from "../services/property-types.api"
 
 // La barre de filtres mène à `/properties` : on regarde l'adresse qu'elle demande, sans naviguer.
@@ -41,6 +43,13 @@ vi.mock("../services/property-types.api", () => ({
 vi.mock("@/features/property-types/services", () => ({
   PropertyTypesServicesImpl: { visible: vi.fn() },
 }))
+// Même chose pour les catégories de biens visibles.
+vi.mock("../services/property-categories.api", () => ({
+  fetchVisiblePropertyCategoriesApi: vi.fn(),
+}))
+vi.mock("@/features/property-categories/services", () => ({
+  PropertyCategoriesServicesImpl: { visible: vi.fn() },
+}))
 
 const TYPES = [
   { id: "type-appartement", name: "Appartement" },
@@ -48,13 +57,22 @@ const TYPES = [
   { id: "type-prestige-sud", name: "Prestige Sud" },
 ]
 
+const CATEGORIES = [
+  { id: "cat-bureau", name: "Bureau" },
+  { id: "cat-prestige", name: "Prestige" },
+]
+
 const types = vi.mocked(fetchVisiblePropertyTypesApi)
 const serverTypes = vi.mocked(PropertyTypesServicesImpl.visible)
+const categoriesRead = vi.mocked(fetchVisiblePropertyCategoriesApi)
+const serverCategories = vi.mocked(PropertyCategoriesServicesImpl.visible)
 
 beforeEach(() => {
   push.mockClear()
   types.mockResolvedValue(TYPES)
   serverTypes.mockResolvedValue(TYPES)
+  categoriesRead.mockResolvedValue(CATEGORIES)
+  serverCategories.mockResolvedValue(CATEGORIES)
 })
 
 afterEach(() => {
@@ -103,10 +121,18 @@ const cardNames = () =>
     .getAllByRole("heading", { level: 4 })
     .map((heading) => heading.textContent)
 
+// Les filtres sont regroupés dans un menu : le bouton « Filtres » l'ouvre, et ses champs n'existent qu'ouvert.
+const trigger = () => screen.getByRole("button", { name: /Filtres/ })
 const search = () =>
   screen.getByRole("searchbox", { name: "Rechercher une adresse" })
 const list = (name: string) => screen.getByRole("combobox", { name })
 const submit = () => screen.getByRole("button", { name: "Valider" })
+
+// Ouvre le menu et attend ses champs.
+async function openFilters() {
+  fireEvent.click(trigger())
+  await screen.findByRole("searchbox", { name: "Rechercher une adresse" })
+}
 
 // Les listes de Base UI réagissent aux événements de pointeur complets.
 function click(element: HTMLElement) {
@@ -149,12 +175,18 @@ test("les filtres posés deviennent les paramètres de la liste des biens, un fi
     toPropertiesUrl({ ...EMPTY_GALLERY_FILTERS, isAvailable: "false" })
   ).toBe("/properties?isAvailable=false")
   expect(
+    toPropertiesUrl({ ...EMPTY_GALLERY_FILTERS, categoryId: "cat-bureau" })
+  ).toBe("/properties?categoryId=cat-bureau")
+  expect(
     toPropertiesUrl({
       search: "  villa ",
       typeId: "type-garage",
+      categoryId: "cat-prestige",
       isAvailable: "true",
     })
-  ).toBe("/properties?search=villa&typeId=type-garage&isAvailable=true")
+  ).toBe(
+    "/properties?search=villa&typeId=type-garage&categoryId=cat-prestige&isAvailable=true"
+  )
   // Les caractères réservés sont encodés.
   expect(
     toPropertiesUrl({ ...EMPTY_GALLERY_FILTERS, search: "rue & fils" })
@@ -222,7 +254,7 @@ test("le nombre de biens s'accorde : un seul, aucun", async () => {
   expect(screen.getByText("Aucun bien disponible")).toBeInTheDocument()
 })
 
-test("un bien disponible a sa pastille or ; un bien réservé ou loué, sa pastille rouge et sa photo en noir et blanc", async () => {
+test("un bien disponible a sa pastille or ; un bien indisponible, sa pastille rouge et sa photo en noir et blanc", async () => {
   renderSection()
   await screen.findByText("Villa Aurore")
 
@@ -232,9 +264,11 @@ test("un bien disponible a sa pastille or ; un bien réservé ou loué, sa pasti
     within(card("Villa Aurore")).getByText("Disponible")
   ).toBeInTheDocument()
   expect(
-    within(card("Domaine des Cyprès")).getByText("Réservé")
+    within(card("Domaine des Cyprès")).getByText("Indisponible")
   ).toBeInTheDocument()
-  expect(within(card("Hôtel Vasseur")).getByText("Loué")).toBeInTheDocument()
+  expect(
+    within(card("Hôtel Vasseur")).getByText("Indisponible")
+  ).toBeInTheDocument()
 
   const photo = (name: string) => card(name).querySelector("img")!
   expect(photo("Villa Aurore")).not.toHaveClass("grayscale")
@@ -334,9 +368,41 @@ test("le bouton est de la taille du texte : 24 px sur mobile, 28 px dès sm, et 
   expect(button.parentElement).not.toHaveClass("h-18.5")
 })
 
+test("les filtres sont regroupés dans un seul menu : un bouton « Filtres » les ouvre, aucun champ n'est posé dans la barre", async () => {
+  renderSection()
+  await screen.findByText("Villa Aurore")
+
+  // Fermé : un seul bouton, aucun champ ni « Valider ».
+  expect(trigger()).toHaveAttribute("aria-expanded", "false")
+  expect(screen.queryByRole("search")).not.toBeInTheDocument()
+  expect(screen.queryByRole("searchbox")).not.toBeInTheDocument()
+  expect(screen.queryByRole("combobox")).not.toBeInTheDocument()
+  expect(
+    screen.queryByRole("button", { name: "Valider" })
+  ).not.toBeInTheDocument()
+
+  await openFilters()
+
+  // Ouvert : la recherche, le type, la catégorie, la disponibilité et « Valider », dans cet ordre.
+  expect(trigger()).toHaveAttribute("aria-expanded", "true")
+  const form = screen.getByRole("search", { name: "Filtrer la galerie" })
+  expect(within(form).getByRole("searchbox")).toBeInTheDocument()
+  expect(
+    within(form)
+      .getAllByRole("combobox")
+      .map((combobox) => combobox.getAttribute("aria-label"))
+  ).toEqual(["Type de bien", "Catégorie", "Disponibilité"])
+  expect(
+    within(form).getByRole("button", { name: "Valider" })
+  ).toBeInTheDocument()
+  // Ce ne sont pas des `<select>` natifs.
+  expect(document.querySelector("select")).toBeNull()
+})
+
 test("la liste « Type de bien » est un composant shadcn : « Tous les types » d'abord, puis les types visibles dans l'ordre de la base", async () => {
   renderSection()
   await screen.findByText("Villa Aurore")
+  await openFilters()
 
   // Fermée, elle affiche son choix courant.
   expect(list("Type de bien")).toHaveTextContent("Tous les types")
@@ -346,75 +412,110 @@ test("la liste « Type de bien » est un composant shadcn : « Tous les types »
       screen.getAllByRole("option").map((option) => option.textContent)
     ).toEqual(["Tous les types", "Appartement", "Garage", "Prestige Sud"])
   )
-  // Les catégories de la galerie ne sont plus un filtre, et le texte « catégories » a disparu de la barre.
-  expect(screen.queryByText("Toutes catégories")).not.toBeInTheDocument()
-  expect(
-    screen.queryByRole("combobox", { name: "Catégorie" })
-  ).not.toBeInTheDocument()
-  // Ce ne sont plus des `<select>` natifs.
-  expect(document.querySelector("#galerie select")).toBeNull()
 })
 
-test("sans type visible, ou si leur lecture échoue, la liste n'a que « Tous les types » et la barre reste", async () => {
-  types.mockRejectedValue(new Error("réseau"))
+test("la liste « Catégorie » propose « Toutes les catégories » d'abord, puis les catégories visibles lues en base", async () => {
   renderSection()
   await screen.findByText("Villa Aurore")
+  await openFilters()
 
+  expect(list("Catégorie")).toHaveTextContent("Toutes les catégories")
+  click(list("Catégorie"))
+  await waitFor(() =>
+    expect(
+      screen.getAllByRole("option").map((option) => option.textContent)
+    ).toEqual(["Toutes les catégories", "Bureau", "Prestige"])
+  )
+  // Le navigateur ne relit pas ce que le serveur a préchargé : seule la section l'a demandé.
+  expect(categoriesRead).toHaveBeenCalledTimes(1)
+})
+
+test("sans type ni catégorie visible, ou si leur lecture échoue, chaque liste n'a que son choix « tous » et le menu reste", async () => {
+  types.mockRejectedValue(new Error("réseau"))
+  categoriesRead.mockRejectedValue(new Error("réseau"))
+  renderSection()
+  await screen.findByText("Villa Aurore")
   await waitFor(() => expect(types).toHaveBeenCalled())
+  await waitFor(() => expect(categoriesRead).toHaveBeenCalled())
+  await openFilters()
+
   click(list("Type de bien"))
   expect(await screen.findAllByRole("option")).toHaveLength(1)
-  expect(submit()).toBeInTheDocument()
+  expect(screen.getByRole("option")).toHaveTextContent("Tous les types")
+  fireEvent.keyDown(list("Type de bien"), { key: "Escape" })
+  await waitFor(() =>
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument()
+  )
+  click(list("Catégorie"))
+  expect(await screen.findAllByRole("option")).toHaveLength(1)
+  expect(screen.getByRole("option")).toHaveTextContent("Toutes les catégories")
 })
 
-test("avant leur arrivée à l'écran, les quatre éléments de la barre attendent masqués, sans glissement : un simple fondu", async () => {
+test("avant son arrivée à l'écran, le bouton « Filtres » attend masqué, sans glissement : un simple fondu", async () => {
   renderSection()
   await screen.findByText("Villa Aurore")
 
-  // Chaque élément est un `RevealItem`, enfant direct du formulaire.
-  const items = [
-    search(),
-    list("Type de bien"),
-    list("Disponibilité"),
-    submit(),
-  ].map((element) => element.closest("form > div") as HTMLElement)
-
-  expect(new Set(items).size).toBe(4)
-  for (const item of items) {
-    expect(item.style.opacity).toBe("0")
-    // Ni translation ni échelle : seul l'opacité bouge.
-    expect(item.style.transform).toBe("none")
-  }
+  // Le bouton est un `RevealItem`, enfant direct de la cascade de l'en-tête.
+  const item = trigger().closest("[style]") as HTMLElement
+  expect(item.style.opacity).toBe("0")
+  // Ni translation ni échelle : seule l'opacité bouge.
+  expect(item.style.transform).toBe("none")
 })
 
-test("« Valider » sans filtre mène à /properties tout court", async () => {
+test("« Valider » sans filtre mène à /properties tout court, et referme le menu", async () => {
   renderSection()
   await screen.findByText("Villa Aurore")
+  await openFilters()
 
   fireEvent.click(submit())
 
   expect(push).toHaveBeenCalledTimes(1)
   expect(push).toHaveBeenCalledWith("/properties")
+  await waitFor(() =>
+    expect(screen.queryByRole("search")).not.toBeInTheDocument()
+  )
 })
 
-test("« Valider » mène à /properties avec la recherche, le type et la disponibilité en paramètres de l'URL", async () => {
+test("« Valider » mène à /properties avec la recherche, le type, la catégorie et la disponibilité en paramètres de l'URL", async () => {
   renderSection()
   await screen.findByText("Villa Aurore")
+  await openFilters()
 
   fireEvent.change(search(), { target: { value: "villa" } })
   await choose("Type de bien", "Garage")
+  await choose("Catégorie", "Prestige")
   await choose("Disponibilité", "Disponible")
-  // Rien ne part avant « Valider ».
+  // Rien ne part avant « Valider », et choisir dans une liste ne referme pas le menu.
   expect(push).not.toHaveBeenCalled()
+  expect(screen.getByRole("search")).toBeInTheDocument()
   fireEvent.click(submit())
 
   expect(push).toHaveBeenCalledWith(
-    "/properties?search=villa&typeId=type-garage&isAvailable=true"
+    "/properties?search=villa&typeId=type-garage&categoryId=cat-prestige&isAvailable=true"
   )
+})
+
+test("la saisie survit à la fermeture du menu : rouvert, il garde les filtres posés", async () => {
+  renderSection()
+  await screen.findByText("Villa Aurore")
+  await openFilters()
+
+  fireEvent.change(search(), { target: { value: "cap ferrat" } })
+  await choose("Catégorie", "Bureau")
+  fireEvent.click(trigger())
+  await waitFor(() =>
+    expect(screen.queryByRole("search")).not.toBeInTheDocument()
+  )
+
+  await openFilters()
+  expect(search()).toHaveValue("cap ferrat")
+  expect(list("Catégorie")).toHaveTextContent("Bureau")
 })
 
 test("la touche Entrée dans la recherche valide aussi, et « Indisponible » devient isAvailable=false", async () => {
   renderSection()
   await screen.findByText("Villa Aurore")
+  await openFilters()
 
   fireEvent.change(search(), { target: { value: "cap ferrat" } })
   await choose("Disponibilité", "Indisponible")
@@ -429,6 +530,7 @@ test("« Valider » ne filtre pas la galerie : les douze cartes restent, elle n'
   const collections = vi.spyOn(GalleryMock, "collections")
   renderSection()
   await screen.findByText("Villa Aurore")
+  await openFilters()
 
   fireEvent.change(search(), { target: { value: "zzzz" } })
   fireEvent.click(submit())
@@ -438,7 +540,7 @@ test("« Valider » ne filtre pas la galerie : les douze cartes restent, elle n'
   expect(collections).toHaveBeenCalledTimes(1)
 })
 
-test("sans aucune catégorie, la section garde son titre et sa barre de filtres, et dit que la galerie se prépare", async () => {
+test("sans aucune catégorie, la section garde son titre et son bouton de filtres, et dit que la galerie se prépare", async () => {
   mockCollections([])
   renderSection()
 
@@ -447,7 +549,8 @@ test("sans aucune catégorie, la section garde son titre et sa barre de filtres,
   expect(
     screen.getByRole("heading", { level: 2, name: "Explorer par Catégorie" })
   ).toBeInTheDocument()
-  // La barre mène au catalogue complet : elle sert même sans catégorie à montrer.
+  // Les filtres mènent au catalogue complet : ils servent même sans catégorie à montrer.
+  await openFilters()
   expect(screen.getByRole("search")).toBeInTheDocument()
   fireEvent.click(submit())
   expect(push).toHaveBeenCalledWith("/properties")
@@ -473,7 +576,7 @@ test("une erreur de chargement propose de réessayer, et la galerie se remplit a
 
 // La section est un composant unique : c'est lui qui précharge ses lectures et qui s'éteint. Un composant serveur
 // asynchrone est une simple fonction : on l'appelle et on regarde ce qu'il rend.
-test("activée, la section précharge la galerie et les types visibles côté serveur, et rend son contenu", async () => {
+test("activée, la section précharge la galerie, les types et les catégories visibles côté serveur, et rend son contenu", async () => {
   getQueryClient().clear()
   const collections = vi.spyOn(GalleryMock, "collections")
 
@@ -481,12 +584,14 @@ test("activée, la section précharge la galerie et les types visibles côté se
 
   expect(isValidElement(element)).toBe(true)
   expect(collections).toHaveBeenCalledTimes(1)
-  // Côté serveur, les types se lisent par le service, pas par la route.
+  // Côté serveur, les types et les catégories se lisent par leur service, pas par la route.
   expect(serverTypes).toHaveBeenCalledTimes(1)
+  expect(serverCategories).toHaveBeenCalledTimes(1)
   expect(types).not.toHaveBeenCalled()
+  expect(categoriesRead).not.toHaveBeenCalled()
 })
 
-test("désactivée, la section ne rend rien et ne lit ni la galerie ni les types", async () => {
+test("désactivée, la section ne rend rien et ne lit ni la galerie, ni les types, ni les catégories", async () => {
   getQueryClient().clear()
   const collections = vi.spyOn(GalleryMock, "collections")
   CATALOG_SECTIONS.gallery = false
@@ -494,6 +599,7 @@ test("désactivée, la section ne rend rien et ne lit ni la galerie ni les types
     expect(await GallerySection()).toBeNull()
     expect(collections).not.toHaveBeenCalled()
     expect(serverTypes).not.toHaveBeenCalled()
+    expect(serverCategories).not.toHaveBeenCalled()
   } finally {
     CATALOG_SECTIONS.gallery = true
   }

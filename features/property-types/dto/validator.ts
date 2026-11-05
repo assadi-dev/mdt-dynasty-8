@@ -3,6 +3,8 @@ import {
   deleteManyPropertyTypesSchema,
   listPropertyTypesSchema,
   propertyTypeIdSchema,
+  propertyTypeSeedFileSchema,
+  setVisibilityManyPropertyTypesSchema,
   updatePropertyTypeSchema,
 } from "./schema"
 
@@ -13,4 +15,8 @@ export const propertyTypesValidator = {
   validateList: (data: unknown) => listPropertyTypesSchema.safeParse(data),
   validateDeleteMany: (data: unknown) =>
     deleteManyPropertyTypesSchema.safeParse(data),
+  validateSetVisibilityMany: (data: unknown) =>
+    setVisibilityManyPropertyTypesSchema.safeParse(data),
+  validateSeedFile: (data: unknown) =>
+    propertyTypeSeedFileSchema.safeParse(data),
 }

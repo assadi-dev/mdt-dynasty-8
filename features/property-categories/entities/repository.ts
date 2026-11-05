@@ -7,7 +7,7 @@ import type { ListPropertyCategoriesQuery } from "../dto/schema"
 
 // Champs modifiables d'une catégorie, tous facultatifs (modification partielle).
 export type PropertyCategoriesSqlUpdate = Partial<
-  Pick<PropertyCategoriesSqlInsert, "name">
+  Pick<PropertyCategoriesSqlInsert, "name" | "isVisible">
 >
 
 // Les catégories supprimées (suppression douce) ne sont jamais renvoyées.
@@ -22,10 +22,20 @@ export interface IPropertyCategoriesReadRepository {
     total: number
     totalPage: number
   }>
+  // Les catégories visibles (`isVisible`) non supprimées, dans l'ordre du nom, puis `id` pour départager. Toutes d'un
+  // coup, sans pagination.
+  findVisible(): Promise<PropertyCategoriesSqlInfer[]>
+  // Les noms de toutes les catégories, **suppression douce comprise** : le seed ne crée que les noms absents, et ne
+  // ressuscite donc jamais une catégorie que l'on a supprimée exprès.
+  findAllNames(): Promise<string[]>
 }
 
 export interface IPropertyCategoriesWriteRepository {
   create(data: PropertyCategoriesSqlInsert): Promise<PropertyCategoriesSqlInfer>
+  // Une seule requête.
+  createMany(
+    data: PropertyCategoriesSqlInsert[]
+  ): Promise<PropertyCategoriesSqlInfer[]>
   // null si la catégorie n'existe pas (ou plus).
   update(
     id: string,
@@ -36,4 +46,7 @@ export interface IPropertyCategoriesWriteRepository {
   // Suppression douce. Renvoie les ids réellement supprimés : un identifiant inconnu ou déjà
   // supprimé n'y figure pas.
   deleteMany(ids: string[]): Promise<string[]>
+  // Une seule requête : met `isVisible` des catégories non supprimées de `ids`. Renvoie les ids réellement mis à
+  // jour (un identifiant inconnu ou supprimé n'y figure pas).
+  updateManyVisibility(ids: string[], isVisible: boolean): Promise<string[]>
 }

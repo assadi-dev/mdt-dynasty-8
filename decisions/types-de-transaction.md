@@ -53,9 +53,9 @@ Table, service, routes API et seed en place (page Marges et taxes, onglet « Mar
   `GET` / `PATCH` / `DELETE /api/v1/transaction-type/[id]`.
 - **Seed** : `TransactionTypesServicesImpl.seedDefaults()`, appelé par `pnpm db:seed`, crée les six
   types de la V1 : Location LS, Ventes LS, Location Las Venturas, Ventes Las Venturas, Location
-  Blaine County, Ventes Blaine County. Comme pour les types de biens, **premier remplissage
+  Blaine County, Ventes Blaine County. **Premier remplissage
   seulement** : si la table contient déjà une ligne, suppression douce comprise, le seed ne fait
-  rien.
+  rien (les types et catégories de biens, eux, complètent par nom depuis le 05/11/2026).
   **Valeurs** (`DEFAULT_TRANSACTION_TYPES` dans `features/transaction-types/services.ts`) : « Location … » en `rental`,
   « Ventes … » en `sale` ;
   **Location Blaine County et Ventes Blaine County : `20`, `decrease`** (une réduction de 20 %) ; les quatre autres

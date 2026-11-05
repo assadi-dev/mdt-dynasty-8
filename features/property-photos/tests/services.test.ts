@@ -240,6 +240,27 @@ describe("listMany", () => {
   })
 })
 
+describe("uncheckedCoverUrls", () => {
+  test("rend les adresses sans demander de permission", async () => {
+    read.findCovers.mockResolvedValue([
+      {
+        propertyId: "property-id",
+        mediaId: "media-1",
+        name: "photo.jpg",
+        key: "photos/properties/1.jpg",
+        position: 1,
+      },
+    ])
+
+    expect(
+      await PropertyPhotosServicesImpl.uncheckedCoverUrls(["property-id"])
+    ).toEqual({
+      "property-id": "/api/v1/media?key=photos%2Fproperties%2F1.jpg",
+    })
+    expect(accounts.requirePermission).not.toHaveBeenCalled()
+  })
+})
+
 describe("coverUrls", () => {
   test("l'adresse de la couverture de chaque bien, par id de bien ; un bien sans photo n'y figure pas", async () => {
     read.findCovers.mockResolvedValue([

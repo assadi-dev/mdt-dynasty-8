@@ -22,7 +22,7 @@ import { StatusBadge } from "./status-badge"
 // dans la maquette, juste de quoi loger le bouton de 54 px) : il épouse son contenu, avec la même marge autour du
 // bouton qu'à gauche du nom.
 //
-// Un bien disponible a le contour et le panneau or ; un bien réservé ou loué passe en noir et blanc, sous un voile plus
+// Un bien disponible a le contour et le panneau or ; un bien indisponible passe en noir et blanc, sous un voile plus
 // dense, avec un panneau neutre, un nom atténué et une cloche à la place de la flèche. **Le bouton est un lien vers la
 // fiche du bien** (`/properties/[id]`, page vide pour l'instant) dans les deux cas : le parcours de la cloche (prévenir
 // l'agence qu'on s'intéresse à un bien pris, cf. maquette/decisions/catalogue-biens.md §7) n'est pas dessiné, la fiche

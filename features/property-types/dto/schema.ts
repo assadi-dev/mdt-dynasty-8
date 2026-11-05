@@ -8,15 +8,12 @@ import {
 } from "@/core/params"
 
 export const PROPERTY_TYPE_NAME_MAX_LENGTH = 60
-// Borne la position : au-delà, la colonne `integer` de la base déborderait.
-export const PROPERTY_TYPE_POSITION_MAX = 9999
 export const PROPERTY_TYPE_SEARCH_MAX_LENGTH = 100
 // Plafond d'une suppression multiple : borne la taille de la requête SQL.
 export const DELETE_MANY_PROPERTY_TYPES_MAX = 100
 
 // Colonnes sur lesquelles la liste se trie.
 export const PROPERTY_TYPE_SORT_FIELDS = [
-  "position",
   "name",
   "createdAt",
   "updatedAt",
@@ -27,7 +24,6 @@ export const PROPERTY_TYPE_SORT_FIELDS = [
 export const PropertyTypeSchema = z.object({
   id: z.string(),
   name: z.string(),
-  position: z.number().int(),
   isVisible: z.boolean(),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),
@@ -36,7 +32,7 @@ export const PropertyTypeSchema = z.object({
 export type PropertyType = z.infer<typeof PropertyTypeSchema>
 
 // Un type de bien **tel que le catalogue public le lit** : son identifiant (la valeur du filtre `typeId` de la liste des
-// biens) et son nom, rien de plus (ni position, ni visibilité, ni dates). La route est ouverte à tout visiteur, comme
+// biens) et son nom, rien de plus (ni visibilité, ni dates). La route est ouverte à tout visiteur, comme
 // `GET /api/v1/decorators`.
 export const PublicPropertyTypeSchema = z.object({
   id: z.string(),
@@ -65,6 +61,11 @@ export type DeleteManyPropertyTypesResult = z.infer<
   typeof DeleteManyPropertyTypesResultSchema
 >
 
+// Même forme pour toute action multiple (suppression, visibilité) : les ids traités, et pour chaque échec son
+// id et sa raison.
+export const ManyPropertyTypesResultSchema = DeleteManyPropertyTypesResultSchema
+export type ManyPropertyTypesResult = DeleteManyPropertyTypesResult
+
 export const propertyTypeIdSchema = z
   .string()
   .trim()
@@ -81,25 +82,18 @@ const propertyTypeFields = {
       PROPERTY_TYPE_NAME_MAX_LENGTH,
       `Trop long (${PROPERTY_TYPE_NAME_MAX_LENGTH} caractères au plus).`
     ),
-  position: z
-    .number("Position invalide.")
-    .int("Position invalide.")
-    .min(1, "Position invalide.")
-    .max(PROPERTY_TYPE_POSITION_MAX, "Position invalide."),
   isVisible: z.boolean("Indiquez si le type est visible."),
 }
 
-// Le formulaire de création reprend ce schéma. La position et la visibilité peuvent manquer :
-// absente, la position est décidée par le service (le type passe en dernier) ; la visibilité
-// vaut `true`. `CreatePropertyTypeDto` est ce que l'appelant fournit.
+// Le formulaire de création reprend ce schéma. La visibilité peut manquer : elle vaut `true`.
+// `CreatePropertyTypeDto` est ce que l'appelant fournit.
 export const createPropertyTypeSchema = z.object({
   ...propertyTypeFields,
-  position: propertyTypeFields.position.optional(),
   isVisible: propertyTypeFields.isVisible.default(true),
 })
 
 export type CreatePropertyTypeDto = z.input<typeof createPropertyTypeSchema>
-// La valeur validée : visibilité toujours présente, position seulement si elle est fournie.
+// La valeur validée : visibilité toujours présente.
 export type CreatePropertyType = z.infer<typeof createPropertyTypeSchema>
 
 // Modification partielle : seuls les champs envoyés changent. Au moins un est exigé.
@@ -126,18 +120,45 @@ export type ListPropertyTypesDto = z.input<typeof listPropertyTypesSchema>
 export type ListPropertyTypesQuery = z.infer<typeof listPropertyTypesSchema>
 
 // La sélection d'une action multiple : 1 à `DELETE_MANY_PROPERTY_TYPES_MAX` identifiants.
+const manyPropertyTypeIdsSchema = z
+  .array(propertyTypeIdSchema)
+  .min(1, "Sélectionnez au moins un type de bien.")
+  .max(
+    DELETE_MANY_PROPERTY_TYPES_MAX,
+    `Pas plus de ${DELETE_MANY_PROPERTY_TYPES_MAX} types de bien à la fois.`
+  )
+  // Un identifiant coché deux fois ne compte qu'une fois.
+  .transform((ids) => [...new Set(ids)])
+
 export const deleteManyPropertyTypesSchema = z.object({
-  ids: z
-    .array(propertyTypeIdSchema)
-    .min(1, "Sélectionnez au moins un type de bien.")
-    .max(
-      DELETE_MANY_PROPERTY_TYPES_MAX,
-      `Pas plus de ${DELETE_MANY_PROPERTY_TYPES_MAX} types de bien à la fois.`
-    )
-    // Un identifiant coché deux fois ne compte qu'une fois.
-    .transform((ids) => [...new Set(ids)]),
+  ids: manyPropertyTypeIdsSchema,
 })
 
 export type DeleteManyPropertyTypesDto = z.input<
   typeof deleteManyPropertyTypesSchema
 >
+
+// Rendre plusieurs types visibles dans le catalogue (`isVisible: true`) ou les masquer (`false`).
+export const setVisibilityManyPropertyTypesSchema = z.object({
+  ids: manyPropertyTypeIdsSchema,
+  isVisible: z.boolean("Indiquez si les types sont visibles."),
+})
+
+export type SetVisibilityManyPropertyTypesDto = z.input<
+  typeof setVisibilityManyPropertyTypesSchema
+>
+
+// Le fichier d'amorçage des types (`data/property_types.json`, lu par `pnpm db:seed`) : une liste
+// `[{ "name": "Garage", "is_visible": true }]`, le nom en snake_case de la base d'origine. Chaque entrée devient un
+// type à créer ; `is_visible` manquant vaut « visible ». `PropertyTypeSeedFile` est ce que le seed lit.
+export const propertyTypeSeedFileSchema = z
+  .array(z.object({ name: z.string(), is_visible: z.boolean().optional() }))
+  .min(1, "Aucun type de bien dans le fichier d'amorçage.")
+  .transform((records): CreatePropertyTypeDto[] =>
+    records.map(({ name, is_visible }) =>
+      is_visible === undefined ? { name } : { name, isVisible: is_visible }
+    )
+  )
+  .pipe(z.array(createPropertyTypeSchema))
+
+export type PropertyTypeSeedFile = z.input<typeof propertyTypeSeedFileSchema>

@@ -1,0 +1,54 @@
+[
+  {
+    "name": "Prestige",
+    "is_visible": true
+  },
+  {
+    "name": "Bureau",
+    "is_visible": true
+  },
+  {
+    "name": "Maisons Ouvertes Sud",
+    "is_visible": true
+  },
+  {
+    "name": "Prestige Nord",
+    "is_visible": true
+  },
+  {
+    "name": "Entrepot",
+    "is_visible": true
+  },
+  {
+    "name": "Sous sol",
+    "is_visible": true
+  },
+  {
+    "name": "Décorations Proposées",
+    "is_visible": true
+  },
+  {
+    "name": "Garage",
+    "is_visible": true
+  },
+  {
+    "name": "Maison",
+    "is_visible": true
+  },
+  {
+    "name": "villa",
+    "is_visible": true
+  },
+  {
+    "name": "Appartement",
+    "is_visible": true
+  },
+  {
+    "name": "Maisons Grapeseed",
+    "is_visible": true
+  },
+  {
+    "name": "Prestige Sud",
+    "is_visible": true
+  }
+]
