@@ -102,12 +102,12 @@ export const TopContributorSchema = z.object({
   amount: z.number().int(),
 })
 
-// Une opération récente : le bien, le type de transaction (« Location LS »), le type de bien (« Appartement »),
-// son total et le moment où elle a commencé.
+// Une opération récente : le bien, le type de transaction (« Location LS »), le type de bien (« Appartement », `null`
+// pour un bien sans type), son total et le moment où elle a commencé.
 export const LatestTransactionSchema = z.object({
   transactionId: z.string(),
   propertyName: z.string(),
-  propertyTypeName: z.string(),
+  propertyTypeName: z.string().nullable(),
   transactionTypeName: z.string(),
   commercialMode: z.enum(TRANSACTION_COMMERCIAL_MODES),
   total: z.number().int(),

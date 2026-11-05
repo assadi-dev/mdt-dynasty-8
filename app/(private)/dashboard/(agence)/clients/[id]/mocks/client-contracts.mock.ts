@@ -109,7 +109,7 @@ function contractsOf(
       property: {
         id: `mock-property-${String((at % PROPERTIES.length) + 1).padStart(3, "0")}`,
         name: propertyName,
-        category: null,
+        category: "Appartement",
         type: names.get(typeId) ?? "",
       },
       seller: {

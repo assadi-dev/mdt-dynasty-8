@@ -75,15 +75,18 @@ export const DashboardReadRepositoriesImpl: IDashboardReadRepository = {
   async findProperties(ids) {
     if (ids.length === 0) return []
     // Pas de filtre sur `deletedAt` : un bien supprimé reste lisible dans l'historique.
-    return db
-      .select({
-        id: properties.id,
-        name: properties.name,
-        typeName: propertyTypes.name,
-      })
-      .from(properties)
-      .innerJoin(propertyTypes, eq(properties.typeId, propertyTypes.id))
-      .where(inArray(properties.id, ids))
+    return (
+      db
+        .select({
+          id: properties.id,
+          name: properties.name,
+          typeName: propertyTypes.name,
+        })
+        .from(properties)
+        // Le type est facultatif : un bien sans type reste dans le classement (`typeName` est alors `null`).
+        .leftJoin(propertyTypes, eq(properties.typeId, propertyTypes.id))
+        .where(inArray(properties.id, ids))
+    )
   },
 
   async countClients(since) {

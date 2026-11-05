@@ -128,8 +128,8 @@ describe("PropertyPreview : « Avant publication »", () => {
         .getAllByRole("listitem")
         .map((item) => item.textContent)
     ).toEqual([
-      "Nom, type et accroche : à faireÉtape 1",
-      "Adresse et localisation : à faireÉtape 2",
+      "Nom, catégorie et accroche : à faireÉtape 1",
+      "Adresse et localisation (facultatif) : à faireÉtape 2",
       "Prix de commercialisation : à faireÉtape 3",
       "Au moins une photo : à faireÉtape 4",
     ])

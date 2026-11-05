@@ -165,7 +165,7 @@ export function PhotoGrid({
             key={slotId(index)}
             data-swapy-slot={slotId(index)}
             className={cn(
-              "aspect-video rounded-[10px] transition-shadow data-[swapy-highlighted]:ring-2 data-[swapy-highlighted]:ring-ring/60",
+              "aspect-square rounded-[10px] transition-shadow data-[swapy-highlighted]:ring-2 data-[swapy-highlighted]:ring-ring/60",
               classNames?.slot
             )}
           >

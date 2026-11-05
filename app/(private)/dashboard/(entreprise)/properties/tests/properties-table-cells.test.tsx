@@ -16,7 +16,7 @@ import { toast } from "@/lib/toaster"
 
 import { PropertiesPageClient } from "../components/properties-page-client"
 import { PropertiesMock } from "../mocks/properties.mock"
-import { mockTypeId } from "../mocks/property-options.mock"
+import { mockCategoryId, mockTypeId } from "../mocks/property-options.mock"
 import type { PropertyAbilities } from "../types/property"
 
 const router = vi.hoisted(() => ({ push: vi.fn() }))
@@ -97,11 +97,11 @@ const idOf = async (name: string) => {
 
 // Un bien hors ligne sans photo : on ne peut pas le mettre en ligne. Une création exige une photo ; elle se
 // retire ensuite, comme la feature `property-photos` le permet.
-async function withoutPhoto() {
+async function withoutPhoto(typeId: string | null = mockTypeId(0)) {
   const { id } = await PropertiesMock.create({
     name: "Cabane Sandy",
-    typeId: mockTypeId(0),
-    categoryId: null,
+    typeId,
+    categoryId: mockCategoryId(0),
     tagline: "Petite cabane au bord du lac",
     description: "",
     isFurnished: false,
@@ -150,17 +150,19 @@ describe("cellules du tableau", () => {
     )
   })
 
-  test("« Catégorie » est une pastille ; sans catégorie, « — »", async () => {
-    await withoutPhoto()
+  test("« Catégorie » est une pastille ; sans type (facultatif), « — » dans la colonne « Type »", async () => {
+    await withoutPhoto(null)
     renderPage()
 
     const villa = await rowOf("Villa Vespucci Beach")
     const pill = await within(villa).findByText("Prestige")
     expect(pill).toHaveClass("rounded-full", "border")
 
+    // Tout bien a une catégorie : la cabane a la sienne (« Résidentiel »), pas la pastille de la villa.
     const cabane = await rowOf("Cabane Sandy")
+    expect(within(cabane).getByText("Résidentiel")).toHaveClass("rounded-full")
     expect(within(cabane).queryByText("Prestige")).not.toBeInTheDocument()
-    // Pas de catégorie ; pas de prix de vente non plus (location seule) : deux « — » avant l'adresse masquée.
+    // Pas de type ; pas de prix de vente non plus (location seule) : deux « — » avant l'adresse masquée.
     expect(within(cabane).getAllByText(PROPERTY.noValue)).toHaveLength(2)
   })
 

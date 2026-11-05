@@ -117,6 +117,8 @@ export const TRANSACTION = {
       placeholder: "Rechercher un bien",
       empty: "Aucun bien en ligne trouvé.",
       loadError: "Impossible de charger les biens.",
+      // Le titre du groupe des biens qui n'ont aucun type de propriété (facultatif).
+      noType: "Sans type",
       // Un bien en ligne mais pas disponible est listé, grisé : il ne peut être ni loué ni vendu.
       unavailable: "Indisponible",
     },

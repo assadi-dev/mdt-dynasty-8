@@ -115,18 +115,16 @@ describe("PropertiesMock", () => {
     ).rejects.toBeInstanceOf(BadRequest)
   })
 
-  test("create : la catégorie est facultative, mais une catégorie inconnue est refusée", async () => {
+  test("create : la catégorie est obligatoire, et une catégorie inconnue est refusée", async () => {
     await expect(
       PropertiesMock.create({ ...NEW_PROPERTY, categoryId: "inconnue" })
     ).rejects.toBeInstanceOf(BadRequest)
 
-    // Vide, nulle ou absente : le bien n'a pas de catégorie.
+    // Vide, nulle ou absente : refusée, le bien n'est pas créé.
     for (const categoryId of ["", null, undefined]) {
-      const created = await PropertiesMock.create({
-        ...NEW_PROPERTY,
-        categoryId,
-      })
-      expect(created.categoryId).toBeNull()
+      await expect(
+        PropertiesMock.create({ ...NEW_PROPERTY, categoryId } as never)
+      ).rejects.toBeInstanceOf(ValidationError)
     }
 
     const created = await PropertiesMock.create({
@@ -136,7 +134,24 @@ describe("PropertiesMock", () => {
     expect(created.categoryId).toBe(mockCategoryId(1))
   })
 
-  test("update peut changer ou retirer la catégorie, et refuse une catégorie inconnue", async () => {
+  test("create : le type et l'adresse sont facultatifs, un type inconnu est refusé", async () => {
+    await expect(
+      PropertiesMock.create({ ...NEW_PROPERTY, typeId: "inconnu" })
+    ).rejects.toBeInstanceOf(BadRequest)
+
+    // Vides, nuls ou absents : le bien n'a ni type ni adresse.
+    for (const value of ["", null, undefined]) {
+      const created = await PropertiesMock.create({
+        ...NEW_PROPERTY,
+        typeId: value,
+        address: value,
+      })
+      expect(created.typeId).toBeNull()
+      expect(created.address).toBeNull()
+    }
+  })
+
+  test("update change la catégorie, refuse une catégorie inconnue, et ne la retire jamais", async () => {
     expect((await PropertiesMock.get(VILLA)).categoryId).toBe(mockCategoryId(2))
 
     expect(
@@ -147,14 +162,32 @@ describe("PropertiesMock", () => {
       PropertiesMock.update(VILLA, { categoryId: "inconnue" })
     ).rejects.toBeInstanceOf(BadRequest)
 
-    // Retirée : `""` ou `null`.
-    expect(
-      (await PropertiesMock.update(VILLA, { categoryId: "" })).categoryId
-    ).toBeNull()
-    await PropertiesMock.update(VILLA, { categoryId: mockCategoryId(1) })
-    expect(
-      (await PropertiesMock.update(VILLA, { categoryId: null })).categoryId
-    ).toBeNull()
+    for (const categoryId of ["", null]) {
+      await expect(
+        PropertiesMock.update(VILLA, { categoryId } as never)
+      ).rejects.toBeInstanceOf(ValidationError)
+    }
+    expect((await PropertiesMock.get(VILLA)).categoryId).toBe(mockCategoryId(0))
+  })
+
+  test('update retire le type et l\'adresse (`null` ou `""`), un type inconnu est refusé', async () => {
+    await expect(
+      PropertiesMock.update(VILLA, { typeId: "inconnu" })
+    ).rejects.toBeInstanceOf(BadRequest)
+
+    const removed = await PropertiesMock.update(VILLA, {
+      typeId: null,
+      address: "",
+    })
+    expect(removed.typeId).toBeNull()
+    expect(removed.address).toBeNull()
+
+    // Un bien sans type ni adresse reste modifiable et se remet un type.
+    const restored = await PropertiesMock.update(VILLA, {
+      typeId: mockTypeId(0),
+    })
+    expect(restored.typeId).toBe(mockTypeId(0))
+    expect(restored.address).toBeNull()
   })
 
   test("update sans `categoryId` ne touche pas à la catégorie", async () => {
@@ -246,7 +279,9 @@ describe("PropertiesMock.options", () => {
       online.items.map((property) => property.id).sort()
     )
     // Les groupes sont rangés par nom de type, comme ceux de la route.
-    const typeNames = groups.map((group) => group.type.name)
+    const typeNames = groups.flatMap((group) =>
+      group.type ? [group.type.name] : []
+    )
     expect(typeNames).toEqual(
       [...typeNames].sort((a, b) => a.localeCompare(b, "fr"))
     )
@@ -255,9 +290,25 @@ describe("PropertiesMock.options", () => {
       expect(group.properties.length).toBeGreaterThan(0)
       for (const option of group.properties) {
         const property = await PropertiesMock.get(option.id)
-        expect(property.typeId).toBe(group.type.id)
+        expect(property.typeId).toBe(group.type?.id ?? null)
       }
     }
+  })
+
+  test("les biens en ligne sans type forment un dernier groupe `type: null`", async () => {
+    const created = await PropertiesMock.create({
+      ...NEW_PROPERTY,
+      typeId: null,
+      isOnline: true,
+    })
+
+    const groups = await PropertiesMock.options()
+
+    expect(groups.at(-1)?.type).toBeNull()
+    expect(groups.at(-1)?.properties.map((option) => option.id)).toEqual([
+      created.id,
+    ])
+    expect(groups.slice(0, -1).every((group) => group.type !== null)).toBe(true)
   })
 
   test("un bien retiré du catalogue n'est plus proposé", async () => {

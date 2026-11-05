@@ -61,8 +61,9 @@ const TRANSACTIONS_COLLECTION = {
 } satisfies CollectionConfig<ListTransactionsQuery>
 
 // La transaction, le client, le bien (et les noms de sa catégorie et de son type) et le vendeur. Les fiches
-// liées ne sont pas filtrées par `deletedAt` : une vente d'un client supprimé reste lisible. Un bien sans
-// catégorie revient avec `category: null`.
+// liées ne sont pas filtrées par `deletedAt` : une vente d'un client supprimé reste lisible. Le type d'un bien est
+// facultatif : la jointure est gauche, une vente d'un bien sans type revient avec `type: null` (une jointure interne la
+// ferait disparaître de la liste). La catégorie est obligatoire.
 function selectTransactions() {
   return db
     .select({
@@ -88,11 +89,11 @@ function selectTransactions() {
     .from(transactions)
     .innerJoin(clients, eq(transactions.clientId, clients.id))
     .innerJoin(properties, eq(transactions.propertyId, properties.id))
-    .leftJoin(
+    .innerJoin(
       propertyCategories,
       eq(properties.categoryId, propertyCategories.id)
     )
-    .innerJoin(propertyTypes, eq(properties.typeId, propertyTypes.id))
+    .leftJoin(propertyTypes, eq(properties.typeId, propertyTypes.id))
     .innerJoin(employees, eq(transactions.sellerId, employees.id))
 }
 

@@ -105,7 +105,7 @@ function CapacityStrip({ control }: { control: Control<CreatePropertyDto> }) {
 // L'étape 1, « Le bien » (maquette `hGZ7c`) : l'identité (nom, type de propriété, catégorie,
 // accroche et son compteur), les caractéristiques (meublé, coffre de stockage et sa capacité) et la description,
 // rédigée en ligne. Les champs obligatoires portent l'astérisque or ; leurs erreurs s'affichent
-// sous eux quand « Continuer » valide l'étape. La catégorie est facultative.
+// sous eux quand « Continuer » valide l'étape. Le type de propriété est facultatif, la catégorie obligatoire.
 export function PropertyStepProperty({
   control,
   typeOptions,
@@ -131,7 +131,8 @@ export function PropertyStepProperty({
           autoComplete="off"
           {...BO_FIELD}
         />
-        {/* Le type et la catégorie sont des combobox : on tape pour filtrer la liste. */}
+        {/* Le type et la catégorie sont des combobox : on tape pour filtrer la liste. Le type est facultatif (sans
+            astérisque) : une croix efface le choix. */}
         <ComboboxField
           control={control}
           name="typeId"
@@ -140,11 +141,11 @@ export function PropertyStepProperty({
           emptyText={PROPERTY.form.optionsEmpty}
           options={typeOptions}
           disabled={isOptionsPending}
-          required
+          clearable
           {...BO_COMBOBOX}
         />
-        {/* Ajoutée à la demande, absente de la maquette : facultative (sans astérisque), une croix efface le choix.
-            Grisée tant que la liste charge et quand elle est vide : il n'y a rien à choisir. */}
+        {/* Obligatoire (astérisque or) : tout bien a une catégorie. Grisée tant que la liste charge et quand elle est
+            vide : il n'y a rien à choisir. */}
         <ComboboxField
           control={control}
           name="categoryId"
@@ -153,7 +154,7 @@ export function PropertyStepProperty({
           emptyText={PROPERTY.form.optionsEmpty}
           options={categoryOptions}
           disabled={isOptionsPending || categoryOptions.length === 0}
-          clearable
+          required
           {...BO_COMBOBOX}
         />
       </div>

@@ -94,8 +94,8 @@ Créée le 27/10/2026 pour ce champ (`properties/services.ts` → `options`, `pr
 - **Réponse** (pas de pagination ni de paramètre, `PropertyOptionGroupsSchema`) : `[{ type: { id, name }, properties: [{ id, name,
   commercialMode, rentalPrice, salePrice, isAvailable, coverUrl }] }]`. De quoi choisir et chiffrer (le mode et les deux prix donnent les types
   proposés et le prix de départ) et afficher une vignette.
-- **Groupement** (rectifié le 27/10/2026 : d'abord par catégorie, puis par **type de propriété** — `property_types`) : un bien a toujours un type,
-  donc pas de groupe « sans type ». Un type supprimé en douce garde ses biens (ils restent lisibles : pas de filtre sur son `deletedAt`).
+- **Groupement** (rectifié le 27/10/2026 : d'abord par catégorie, puis par **type de propriété** — `property_types`) : un bien peut n'avoir aucun type
+  (facultatif depuis le 05/11/2026) : ces biens forment **un dernier groupe « Sans type »** (`type: null`). Un type supprimé en douce garde ses biens (ils restent lisibles : pas de filtre sur son `deletedAt`).
 - **Ordre** : `ORDER BY` type (`position`, l'ordre d'affichage des types, repris de la V1 ; `id` en départage), puis bien (`createdAt`, `id`), en
   ascendant. Les groupes suivent la `position` des types plutôt que leur date de création : un seed crée tous les types d'un coup, leur date ne
   les départagerait pas, alors que `position` est l'ordre voulu (Appartement avant Bureau…).

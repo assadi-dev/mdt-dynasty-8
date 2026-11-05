@@ -52,15 +52,16 @@ export const properties = pgTable(
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),
     name: text("name").notNull(),
-    // Le type et la catégorie ne se suppriment qu'en douce : un `restrict` empêche une suppression
-    // réelle qui laisserait un bien sans type (un `set null` est impossible sur une colonne non nulle).
-    typeId: text("type_id")
-      .notNull()
-      .references(() => propertyTypes.id, { onDelete: "restrict" }),
-    // Facultative : un bien peut n'avoir aucune catégorie (`null`). Quand il en a une, même règle que le type.
-    categoryId: text("category_id").references(() => propertyCategories.id, {
+    // Facultatif : un bien peut n'avoir aucun type de propriété (`null`). Le type et la catégorie ne se suppriment
+    // qu'en douce : un `restrict` empêche une suppression réelle qui laisserait un bien sans catégorie (un `set null`
+    // est impossible sur une colonne non nulle) ou pointerait dans le vide.
+    typeId: text("type_id").references(() => propertyTypes.id, {
       onDelete: "restrict",
     }),
+    // Obligatoire : tout bien a une catégorie (la galerie du catalogue range les biens par catégorie).
+    categoryId: text("category_id")
+      .notNull()
+      .references(() => propertyCategories.id, { onDelete: "restrict" }),
     // L'accroche : la phrase courte qui résume le bien (50 caractères au plus).
     tagline: varchar("tagline", { length: 50 }).notNull(),
     description: text("description").notNull().default(""),
@@ -68,7 +69,8 @@ export const properties = pgTable(
     chestType: propertyChestType("chest_type").notNull().default("none"),
     // Capacité du coffre en kg ; 0 sans coffre ou « sur demande » (voir le `check`).
     chestCapacity: integer("chest_capacity").notNull().default(0),
-    address: text("address").notNull(),
+    // Facultative : un bien peut n'avoir aucune adresse (`null`).
+    address: text("address"),
     // Le repère du bien et le cadrage de la carte, en un seul objet. `null` : un bien sans repère.
     mapView: jsonb("map_view").$type<PropertyMapViewJson>(),
     commercialMode: propertyCommercialMode("commercial_mode")

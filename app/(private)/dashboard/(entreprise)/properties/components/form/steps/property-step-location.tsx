@@ -28,7 +28,7 @@ const COORDINATE_PROPS = {
   ...BO_NUMBER,
 }
 
-// L'étape 2, « Adresse et localisation » (maquette `v1Nxv`, modifiée le 18/10/2026) : l'adresse sur
+// L'étape 2, « Adresse et localisation » (maquette `v1Nxv`, modifiée le 18/10/2026) : l'adresse (facultative) sur
 // toute la largeur, dessous les coordonnées X et Y du jeu (facultatives, mais l'une ne va pas sans
 // l'autre : chacune revalide l'autre), puis l'aperçu de carte, qui suit la saisie et ouvre la
 // fenêtre où l'on pose le repère au clic.
@@ -43,7 +43,6 @@ export function PropertyStepLocation({ control }: PropertyStepProps) {
           control={control}
           name="address"
           label={PROPERTY.form.address}
-          required
           maxLength={PROPERTY_ADDRESS_MAX_LENGTH}
           autoComplete="off"
           icon={<MapPinIcon className="size-3.75 text-lux-muted" />}

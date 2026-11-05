@@ -37,8 +37,10 @@ export type TransactionRow = {
   property: {
     id: string
     name: string
-    category: string | null
-    type: string
+    // Obligatoire : tout bien a une catégorie.
+    category: string
+    // Facultatif : `null` pour un bien sans type.
+    type: string | null
   }
   seller: { id: string; firstName: string; lastName: string }
 }

@@ -244,7 +244,7 @@ describe("options", () => {
     ])
     read.findOnlineProperties.mockResolvedValue([
       { id: "a", name: "Bien a", categoryId: "villas", isAvailable: true },
-      { id: "b", name: "Bien b", categoryId: null, isAvailable: false },
+      { id: "b", name: "Bien b", categoryId: "villas", isAvailable: false },
     ])
     photos.uncheckedCoverUrls.mockResolvedValue({ a: "/api/v1/media?key=a" })
 
@@ -261,7 +261,7 @@ describe("options", () => {
         {
           id: "b",
           name: "Bien b",
-          categoryId: null,
+          categoryId: "villas",
           isAvailable: false,
           coverUrl: null,
         },

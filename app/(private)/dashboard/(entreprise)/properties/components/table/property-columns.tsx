@@ -93,7 +93,11 @@ export function createPropertyColumns({
         ...width("w-[140px]"),
         cellClassName: "w-[140px] text-[13.5px] font-medium",
       },
-      cell: ({ row }) => typeNames.get(row.original.typeId) ?? <NoValue />,
+      // Le type est facultatif : sans type, le tiret.
+      cell: ({ row }) =>
+        (row.original.typeId && typeNames.get(row.original.typeId)) || (
+          <NoValue />
+        ),
     }),
     helper.display({
       id: "category",

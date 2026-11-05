@@ -123,7 +123,8 @@ export const BO_CHOICE_MODE = {
 }
 
 // `PhotoUploader` (étape « Photos », maquette `ldTRd`) : la zone de dépôt de 168 px au contour or sur fond
-// `lux-ink`, puis la galerie en 3 colonnes de vignettes de 124 px, la première cernée d'or avec sa
+// `lux-ink`, puis la galerie en 3 colonnes de vignettes **carrées** (1:1, de 176 px au plus, demandé le 05/11/2026 :
+// la maquette les avait à 124 px de haut), la première cernée d'or avec sa
 // pastille « Couverture », et la croix de retrait ronde de 26 px (même habillage que les boutons de la
 // carte : fond `lux-ink` 85 %, contour `lux-cream` 18 %).
 export const BO_PHOTOS = {
@@ -142,7 +143,12 @@ export const BO_PHOTOS = {
   meta: "leading-[14px] text-lux-muted",
   pagerButton:
     "border-lux-cream/12 bg-lux-ink text-lux-muted hover:bg-lux-surface-3 hover:text-lux-cream focus-visible:shadow-lux-focus focus-visible:ring-0 disabled:opacity-45 dark:border-lux-cream/12 dark:bg-lux-ink dark:hover:bg-lux-surface-3",
-  slot: "aspect-auto h-31 rounded-[10px] data-[swapy-highlighted]:ring-lux-gold/60",
+  // Trois colonnes de 11 rem (176 px) au plus à partir de `sm` : deux rangées de vignettes carrées tiennent alors dans
+  // l'écran, sous la zone de dépôt (demandé le 05/11/2026). Plus étroit que 3 × 11 rem, les colonnes rétrécissent.
+  // La grille garde la hauteur de ses deux rangées (2 × 11 rem + l'écart de 0,75 rem), même avec une seule photo : la
+  // carte qui la contient ne rétrécit pas quand on retire des photos. `content-start` : les rangées ne s'étirent pas.
+  grid: "content-start sm:min-h-[calc(2*11rem+0.75rem)] sm:grid-cols-[repeat(3,minmax(0,11rem))]",
+  slot: "aspect-square rounded-[10px] data-[swapy-highlighted]:ring-lux-gold/60",
   tile: "rounded-[10px] border-lux-cream/12 bg-lux-surface-2 focus-visible:shadow-lux-focus focus-visible:ring-0",
   tileCover: "border-lux-gold",
   coverPill: "bg-lux-gold text-lux-ink",

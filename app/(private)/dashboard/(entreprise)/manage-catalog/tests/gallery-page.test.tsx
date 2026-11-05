@@ -111,7 +111,7 @@ const OPTIONS: GalleryOptions = {
     {
       id: "perrine",
       name: "Maison Perrine",
-      categoryId: null,
+      categoryId: "lofts",
       isAvailable: false,
       coverUrl: null,
     },
@@ -361,13 +361,6 @@ describe("catégories", () => {
           isAvailable: true,
           coverUrl: null,
         },
-        {
-          id: "e",
-          name: "Sans catégorie",
-          categoryId: null,
-          isAvailable: true,
-          coverUrl: null,
-        },
       ],
     })
     renderPage()
@@ -386,7 +379,7 @@ describe("catégories", () => {
     expect(await choice("Maisons de ville")).toHaveAccessibleDescription(
       GALLERY.addCategory.propertyCount(1)
     )
-    // Un bien sans catégorie n'est compté nulle part.
+    // Aucun bien en ligne n'est classé dans cette catégorie.
     expect(await choice("Garages")).toHaveAccessibleDescription(
       GALLERY.addCategory.propertyCount(0)
     )

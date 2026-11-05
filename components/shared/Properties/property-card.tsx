@@ -27,22 +27,19 @@ function Price({ label, amount }: { label: string; amount: number }) {
   )
 }
 
-// « Type · Catégorie · Quartier » : la ligne sous le nom. Sans catégorie, le texte « Sans catégorie » ; le type et
-// la catégorie se lisent par leur id dans les listes de choix de la page (absents tant qu'elles chargent).
+// « Type · Catégorie · Quartier » : la ligne sous le nom. Le type et l'adresse sont facultatifs (leur part de la ligne
+// manque alors) ; la catégorie est obligatoire. Le type et la catégorie se lisent par leur id dans les listes de choix de
+// la page (absents tant qu'elles chargent).
 export function toPropertyMeta({
   property,
   typeName,
   categoryName,
 }: {
-  property: Pick<Property, "address" | "categoryId">
+  property: Pick<Property, "address">
   typeName: string | undefined
   categoryName: string | undefined
 }) {
-  return [
-    typeName,
-    property.categoryId ? categoryName : PROPERTY.card.noCategory,
-    toSector(property.address),
-  ]
+  return [typeName, categoryName, toSector(property.address)]
     .filter(Boolean)
     .join(" · ")
 }

@@ -243,15 +243,15 @@ function checkReferences({
   typeId,
   categoryId,
 }: {
-  typeId: string
-  categoryId: string | null
+  typeId: string | null
+  categoryId: string
 }) {
   if (!USE_PROPERTY_OPTIONS_MOCK) return
-  if (!PropertyOptionsMock.hasType(typeId)) {
+  // Le type est facultatif : sans lui, rien à vérifier. La catégorie est obligatoire.
+  if (typeId !== null && !PropertyOptionsMock.hasType(typeId)) {
     throw new BadRequest("Type de propriété introuvable.")
   }
-  // La catégorie est facultative : sans elle, rien à vérifier.
-  if (categoryId !== null && !PropertyOptionsMock.hasCategory(categoryId)) {
+  if (!PropertyOptionsMock.hasCategory(categoryId)) {
     throw new BadRequest("Catégorie de bien introuvable.")
   }
 }
@@ -282,7 +282,7 @@ const COMPARATORS: Record<
 // Chaque mot de la recherche se retrouve dans le nom, l'accroche ou l'adresse, sans tenir compte de la casse.
 function matchesSearch(property: Property, terms: string[]) {
   const haystack =
-    `${property.name} ${property.tagline} ${property.address}`.toLowerCase()
+    `${property.name} ${property.tagline} ${property.address ?? ""}`.toLowerCase()
   return terms.every((term) => haystack.includes(term))
 }
 
@@ -364,14 +364,21 @@ export const PropertiesMock = {
       coverUrl: null,
     })
 
-    return types
-      .map((type) => ({
+    return [
+      ...types.map((type) => ({
         type: { id: type.id, name: type.name },
         properties: online
           .filter((property) => property.typeId === type.id)
           .map(toOption),
-      }))
-      .filter((group) => group.properties.length > 0)
+      })),
+      // Les biens sans type (facultatif) forment le dernier groupe, comme la route.
+      {
+        type: null,
+        properties: online
+          .filter((property) => property.typeId === null)
+          .map(toOption),
+      },
+    ].filter((group) => group.properties.length > 0)
   },
 
   async get(id: string) {

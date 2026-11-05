@@ -58,13 +58,19 @@ export const hasRentalPrice = (mode: PropertyCommercialMode | undefined) =>
 export const hasSalePrice = (mode: PropertyCommercialMode | undefined) =>
   mode !== "rental"
 
-// La catégorie est facultative : un champ vide du formulaire est `""` (ou `null`), et un bien sans catégorie
-// l'enregistre à `null`. Ce n'est pas un champ « optionnel » de Zod (`undefined` ne passe pas par la
-// transformation) : en modification partielle, une catégorie absente de la requête reste telle quelle, alors
-// que `null` ou `""` la retire. À la création, absente = `null` (`.default(null)`, plus bas).
-const categoryField = z
-  .union([z.string().trim(), z.null()])
-  .transform((value) => value || null)
+// Le type de propriété et l'adresse sont facultatifs : un champ vide du formulaire est `""` (ou `null`), et un bien qui n'en
+// a pas l'enregistre à `null`. Ce n'est pas un champ « optionnel » de Zod (`undefined` ne passe pas par la
+// transformation) : en modification partielle, un champ absent de la requête reste tel quel, alors que `null` ou `""` le
+// retire. À la création, absent = `null` (`.default(null)`, plus bas).
+const optionalTextField = (max?: number) =>
+  z
+    .union([
+      max === undefined
+        ? z.string().trim()
+        : z.string().trim().max(max, `Trop long (${max} caractères au plus).`),
+      z.null(),
+    ])
+    .transform((value) => value || null)
 
 function textField(missing: string, max: number) {
   return z
@@ -176,10 +182,11 @@ const mapViewField = MapViewFormSchema.nullable().transform(
 const propertyFields = {
   // Étape 1 : le bien.
   name: textField("Saisissez le nom du bien.", PROPERTY_NAME_MAX_LENGTH),
-  typeId: z.string().trim().min(1, "Choisissez un type de propriété."),
-  // Une catégorie de bien (`property_categories`), facultative. Absente de la maquette, ajoutée à la demande
+  // Un type de propriété (`property_types`), facultatif.
+  typeId: optionalTextField(),
+  // Une catégorie de bien (`property_categories`), **obligatoire** : la galerie du catalogue range les biens par catégorie
   // (`decisions/biens.md`).
-  categoryId: categoryField,
+  categoryId: z.string().trim().min(1, "Choisissez une catégorie de bien."),
   tagline: textField(
     "Saisissez l'accroche du bien.",
     PROPERTY_TAGLINE_MAX_LENGTH
@@ -201,11 +208,8 @@ const propertyFields = {
       PROPERTY_DESCRIPTION_MAX_LENGTH,
       `Trop long (${PROPERTY_DESCRIPTION_MAX_LENGTH} caractères au plus).`
     ),
-  // Étape 2 : adresse et localisation.
-  address: textField(
-    "Saisissez l'adresse du bien.",
-    PROPERTY_ADDRESS_MAX_LENGTH
-  ),
+  // Étape 2 : adresse et localisation. L'adresse est facultative.
+  address: optionalTextField(PROPERTY_ADDRESS_MAX_LENGTH),
   mapView: mapViewField,
   // Étape 3 : commercialisation. Les prix demandés sont ceux du mode (`checkConsistency`) ; l'autre
   // est remis à 0. `null` n'est que l'état du champ numérique vide.
@@ -295,7 +299,8 @@ const photosField = z
 const propertyObject = z.object({
   ...propertyFields,
   description: propertyFields.description.default(""),
-  categoryId: propertyFields.categoryId.default(null),
+  typeId: propertyFields.typeId.default(null),
+  address: propertyFields.address.default(null),
   isFurnished: propertyFields.isFurnished.default(false),
   chestType: propertyFields.chestType.default("none"),
   chestCapacity: propertyFields.chestCapacity.default(null),
@@ -363,10 +368,10 @@ export const PropertyOptionSchema = z.object({
 
 export type PropertyOption = z.infer<typeof PropertyOptionSchema>
 
-// Les biens d'un type de propriété (« Appartement », « Garage »…). Un bien a toujours un type : il n'y a pas de
-// groupe « sans type ».
+// Les biens d'un type de propriété (« Appartement », « Garage »…). Un bien peut n'avoir aucun type : ceux-là forment
+// un dernier groupe, `type: null`.
 export const PropertyOptionGroupSchema = z.object({
-  type: z.object({ id: z.string(), name: z.string() }),
+  type: z.object({ id: z.string(), name: z.string() }).nullable(),
   properties: z.array(PropertyOptionSchema),
 })
 
