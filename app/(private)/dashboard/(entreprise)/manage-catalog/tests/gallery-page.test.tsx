@@ -34,7 +34,9 @@ vi.mock("../services/gallery.api", () => ({
 // `components/shared/PhotoUploader`.
 vi.mock("swapy", () => ({
   createSwapy: vi.fn(() => ({
+    onSwapStart: vi.fn(),
     onSwap: vi.fn(),
+    onSwapEnd: vi.fn(),
     enable: vi.fn(),
     update: vi.fn(),
     destroy: vi.fn(),

@@ -84,6 +84,7 @@ Maquette `Y69r3` (page) et `R28ZY` (fenêtre « Ajouter des biens »), cf. `maqu
 - **Glisser-déposer par Swapy**, comme les photos d'un bien (`useSwapySort` de `components/shared/PhotoUploader/`, réutilisé
   tel quel). Swapy **échange** deux éléments (il n'insère pas) ; les flèches ‹ › / ↑ ↓ restent le chemin au clavier. **Licence de
   Swapy** (GPL ou commerciale) : toujours à trancher avant la mise en ligne (cf. `photos-formulaire.md`).
+  Le hook se relit à la fin de chaque glissement : sans cela, **seul le premier glissement marchait** (cf. `photos-formulaire.md`).
 - **La page tient dans la hauteur de l'écran** (demandé le 05/11/2026), dès `lg` : sa hauteur est `100svh − 8 rem` (la topbar de
   6 rem et les marges du shell, plancher de 30 rem), les deux cartes s'étirent sur toute la hauteur et la barre de publication
   est au bas de l'écran. **Ce qui dépasse défile dans la carte qui le contient**, jamais sur la page : la grille des cases dans

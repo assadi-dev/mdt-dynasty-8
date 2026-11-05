@@ -16,7 +16,9 @@ import type { PhotoItem, PhotoPageSize, PhotoUploaderLabels } from "../types"
 // écouteurs, pour vérifier comment le composant l'utilise et le faire « glisser » à la main.
 const swapy = vi.hoisted(() => {
   const instance = {
+    onSwapStart: vi.fn(),
     onSwap: vi.fn(),
+    onSwapEnd: vi.fn(),
     enable: vi.fn(),
     update: vi.fn(),
     destroy: vi.fn(),
@@ -422,18 +424,71 @@ describe("PhotoUploader : le glisser-déposer (Swapy)", () => {
     expect(isCoverShown(tileAt("a.jpg", 3, 3))).toBe(false)
   })
 
-  test("Swapy ne se relit pas après son propre glissement, mais après un ajout", async () => {
+  // Le début et la fin d'un glissement, comme Swapy les annonce (`onSwapStart`, `onSwapEnd`).
+  function startDrag() {
+    const handler = swapy.instance.onSwapStart.mock.lastCall![0]
+    act(() => handler({}))
+  }
+  function endDrag() {
+    const handler = swapy.instance.onSwapEnd.mock.lastCall![0]
+    act(() => handler({ hasChanged: true }))
+  }
+
+  test("Swapy ne se relit pas pendant un glissement, mais à son terme : React a recréé les photos échangées", async () => {
     render(<Harness initial={initial} />)
 
+    startDrag()
     dragTo([
       { slot: "slot-0", item: "b" },
       { slot: "slot-1", item: "a" },
       { slot: "slot-2", item: "c" },
     ])
+    // Le relire ici interromprait le geste.
+    expect(order()).toBe("b.jpg,a.jpg,c.jpg")
     expect(swapy.instance.update).not.toHaveBeenCalled()
 
+    endDrag()
+    // Sans cette relecture, le glissement suivant ne trouve plus rien à saisir.
+    await waitFor(() => expect(swapy.instance.update).toHaveBeenCalledTimes(1))
+  })
+
+  test("un glissement sans échange ne relit pas Swapy", async () => {
+    render(<Harness initial={initial} />)
+
+    startDrag()
+    endDrag()
+
+    // Deux images d'animation : la relecture de fin de glissement, si elle existait, serait passée.
+    await new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve))
+    )
+    expect(swapy.instance.update).not.toHaveBeenCalled()
+  })
+
+  test("Swapy se relit après un ajout", async () => {
+    render(<Harness initial={initial} />)
+
+    drop(photo("d.jpg"))
+    await waitFor(() => expect(order()).toBe("a.jpg,b.jpg,c.jpg,d.jpg"))
+    expect(swapy.instance.update).toHaveBeenCalledTimes(1)
+  })
+
+  test("un glissement suivi d'un ajout se relit une seule fois", async () => {
+    render(<Harness initial={initial} />)
+
+    startDrag()
+    dragTo([
+      { slot: "slot-0", item: "b" },
+      { slot: "slot-1", item: "a" },
+      { slot: "slot-2", item: "c" },
+    ])
+    endDrag()
     drop(photo("d.jpg"))
     await waitFor(() => expect(order()).toBe("b.jpg,a.jpg,c.jpg,d.jpg"))
+
+    await new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve))
+    )
     expect(swapy.instance.update).toHaveBeenCalledTimes(1)
   })
 
