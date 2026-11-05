@@ -1,0 +1,110 @@
+"use client"
+
+import { cn } from "cn"
+import { CheckIcon, PlusIcon } from "lucide-react"
+import { useState } from "react"
+
+import { ListError } from "@/components/shared/ListStates/list-states"
+import { FormModalContent } from "@/components/shared/Modals/form-modal-content"
+import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
+import { GALLERY } from "@/constants/gallery"
+import { MODAL } from "@/constants/modal"
+import { useModalController } from "@/hooks/use-modal-controller"
+
+import { useFetchGalleryOptions } from "../../hooks/use-fetch-gallery-options"
+import type { GalleryDraft } from "../../types/gallery"
+
+const text = GALLERY.addCategory
+
+// La fenêtre « Ajouter une catégorie » (pas dessinée dans la maquette : elle ouvre le bouton « Ajouter une catégorie »).
+// Les catégories de la galerie sont les catégories de biens : on choisit parmi celles qui n'y sont pas encore, et la
+// catégorie rejoint la galerie en dernière position, vide et visible. `draft` est celui de l'ouverture ; la catégorie
+// choisie est rendue par `onAdd` et posée par la page.
+export function AddCategoryModal({
+  draft,
+  onAdd,
+}: {
+  draft: GalleryDraft
+  onAdd: (category: { id: string; name: string }) => void
+}) {
+  const { close } = useModalController()
+  const { data, isPending, isError, refetch } = useFetchGalleryOptions()
+  const [chosen, setChosen] = useState<string | null>(null)
+
+  const taken = new Set(draft.map(({ id }) => id))
+  const available = (data?.categories ?? []).filter(({ id }) => !taken.has(id))
+  const category = available.find(({ id }) => id === chosen)
+
+  return (
+    <FormModalContent title={text.title} description={text.description}>
+      <div className="max-h-[min(50vh,360px)] overflow-y-auto">
+        {isPending ? (
+          <div className="flex flex-col gap-2">
+            {Array.from({ length: 4 }, (_, index) => (
+              <Skeleton key={index} className="h-11 rounded-[10px]" />
+            ))}
+          </div>
+        ) : isError ? (
+          <ListError onRetry={() => void refetch()} />
+        ) : available.length === 0 ? (
+          <p className="rounded-[10px] border border-dashed border-lux-cream/20 px-3 py-8 text-center text-sm text-lux-muted">
+            {text.empty}
+          </p>
+        ) : (
+          <div
+            role="radiogroup"
+            aria-label={text.listLabel}
+            className="flex flex-col gap-2"
+          >
+            {available.map(({ id, name }) => {
+              const isChosen = id === chosen
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={isChosen}
+                  onClick={() => setChosen(id)}
+                  className={cn(
+                    "flex h-11 items-center justify-between gap-3 rounded-[10px] border px-3.5 text-left text-[13px] font-semibold transition-colors outline-none focus-visible:shadow-lux-focus",
+                    isChosen
+                      ? "border-lux-gold bg-lux-gold/16 text-lux-gold-soft"
+                      : "border-lux-cream/12 bg-lux-cream/6 text-lux-cream hover:bg-lux-cream/10"
+                  )}
+                >
+                  <span className="truncate">{name}</span>
+                  {isChosen ? (
+                    <CheckIcon
+                      aria-hidden="true"
+                      className="size-4 shrink-0 text-lux-gold"
+                    />
+                  ) : null}
+                </button>
+              )
+            })}
+          </div>
+        )}
+      </div>
+
+      <div className="flex items-center justify-end gap-2.5">
+        <Button type="button" variant="outline" onClick={close}>
+          {MODAL.button.cancel}
+        </Button>
+        <Button
+          type="button"
+          disabled={!category}
+          onClick={() => {
+            if (!category) return
+            onAdd(category)
+            close()
+          }}
+          className="gap-2"
+        >
+          <PlusIcon aria-hidden="true" />
+          {text.submit}
+        </Button>
+      </div>
+    </FormModalContent>
+  )
+}

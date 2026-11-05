@@ -22,6 +22,8 @@ vi.mock("../repositories/read", () => ({
     findCategories: vi.fn(),
     findProperties: vi.fn(),
     countAvailable: vi.fn(),
+    findCategoryOptions: vi.fn(),
+    findOnlineProperties: vi.fn(),
     findExistingCategoryIds: vi.fn(),
     findExistingPropertyIds: vi.fn(),
   },
@@ -54,6 +56,8 @@ beforeEach(() => {
   read.findCategories.mockResolvedValue([])
   read.findProperties.mockResolvedValue([])
   read.countAvailable.mockResolvedValue([])
+  read.findCategoryOptions.mockResolvedValue([])
+  read.findOnlineProperties.mockResolvedValue([])
   read.findExistingCategoryIds.mockImplementation(async (ids) => ids)
   read.findExistingPropertyIds.mockImplementation(async (ids) => ids)
   photos.uncheckedCoverUrls.mockResolvedValue({})
@@ -160,7 +164,9 @@ describe("collections (publique)", () => {
 
 describe("manage", () => {
   test("exige manage-catalog:read avant de lire", async () => {
-    accounts.requirePermission.mockRejectedValue(new ForbiddenError("manage-catalog:read"))
+    accounts.requirePermission.mockRejectedValue(
+      new ForbiddenError("manage-catalog:read")
+    )
 
     await expect(GalleryServicesImpl.manage()).rejects.toBeInstanceOf(
       ForbiddenError
@@ -217,6 +223,54 @@ describe("manage", () => {
   })
 })
 
+describe("options", () => {
+  test("exige manage-catalog:read avant de lire", async () => {
+    accounts.requirePermission.mockRejectedValue(
+      new ForbiddenError("manage-catalog:read")
+    )
+
+    await expect(GalleryServicesImpl.options()).rejects.toBeInstanceOf(
+      ForbiddenError
+    )
+    expect(accounts.requirePermission).toHaveBeenCalledWith(
+      "manage-catalog:read"
+    )
+    expect(read.findCategoryOptions).not.toHaveBeenCalled()
+  })
+
+  test("rend les catégories et les biens en ligne avec leur couverture", async () => {
+    read.findCategoryOptions.mockResolvedValue([
+      { id: "villas", name: "Villas" },
+    ])
+    read.findOnlineProperties.mockResolvedValue([
+      { id: "a", name: "Bien a", categoryId: "villas", isAvailable: true },
+      { id: "b", name: "Bien b", categoryId: null, isAvailable: false },
+    ])
+    photos.uncheckedCoverUrls.mockResolvedValue({ a: "/api/v1/media?key=a" })
+
+    expect(await GalleryServicesImpl.options()).toEqual({
+      categories: [{ id: "villas", name: "Villas" }],
+      properties: [
+        {
+          id: "a",
+          name: "Bien a",
+          categoryId: "villas",
+          isAvailable: true,
+          coverUrl: "/api/v1/media?key=a",
+        },
+        {
+          id: "b",
+          name: "Bien b",
+          categoryId: null,
+          isAvailable: false,
+          coverUrl: null,
+        },
+      ],
+    })
+    expect(photos.uncheckedCoverUrls).toHaveBeenCalledWith(["a", "b"])
+  })
+})
+
 describe("publish", () => {
   const dto = {
     categories: [
@@ -226,7 +280,9 @@ describe("publish", () => {
   }
 
   test("refuse sans manage-catalog:update, avant même de valider", async () => {
-    accounts.requirePermission.mockRejectedValue(new ForbiddenError("manage-catalog:read"))
+    accounts.requirePermission.mockRejectedValue(
+      new ForbiddenError("manage-catalog:read")
+    )
 
     await expect(
       GalleryServicesImpl.publish({ categories: "invalide" } as never)

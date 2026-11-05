@@ -1,7 +1,8 @@
 # Galerie (section « Explorer par Catégorie » de l'accueil)
 
-Serveur en place, page du back-office et branchement de l'accueil à faire · 05/11/2026 · `features/gallery/`,
-`database/drizzle/schemas/gallery-categories.ts`, `property-galleries.ts`, `app/api/v1/(gallery)/`
+Serveur et page du back-office en place, branchement de l'accueil à faire · 05/11/2026 · `features/gallery/`,
+`database/drizzle/schemas/gallery-categories.ts`, `property-galleries.ts`, `app/api/v1/(gallery)/`,
+`app/(private)/dashboard/(entreprise)/manage-catalog/`
 
 ## Décision
 
@@ -25,6 +26,9 @@ Serveur en place, page du back-office et branchement de l'accueil à faire · 05
 - **Lecture du back-office** (`GET /api/v1/gallery/manage`, `manage`) : tout, catégories masquées et biens hors ligne
   compris, pour que la page les signale. Un bien hors ligne garde sa place ; un bien ou une catégorie supprimés en douce
   sont écartés et disparaissent à la publication suivante.
+- **Choix de la page** (`GET /api/v1/gallery/options`, `options`) : toutes les catégories de biens et les biens **en ligne**,
+  de A à Z, avec leur catégorie et leur couverture, sous `manage-catalog:read` seul (la page n'a pas à exiger
+  `property:read` ni `property-category:read`). Sans pagination, comme la liste de choix des locations / ventes.
 - **Droits** : `manage-catalog:read` et `manage-catalog:update`, la ressource déjà au catalogue RBAC (pas de ressource
   `gallery`).
 - **`availableCount`** (« 24 biens disponibles ») : les biens en ligne et disponibles dont c'est la catégorie
@@ -43,11 +47,48 @@ Serveur en place, page du back-office et branchement de l'accueil à faire · 05
 - Pas de `...timestamps` : ces lignes sont un réglage réécrit à chaque publication, une suppression douce n'y aurait
   aucun sens.
 
+## La page « Catalogue » du back-office (partie Galerie)
+
+Maquette `Y69r3` (page) et `R28ZY` (fenêtre « Ajouter des biens »), cf. `maquette/decisions/bo-galerie.md`.
+
+- **Un brouillon dans le navigateur** (`useGalleryDraft`) : la galerie enregistrée, copiée à la première modification,
+  jusqu'à « Publier la galerie » (`PATCH /api/v1/gallery`, la galerie entière) ou « Annuler les modifications ». Les
+  modifications se **comptent par rapport à la dernière galerie lue** (`describeChanges`, une ligne par sujet : ordre des
+  catégories, catégorie ajoutée / retirée / masquée / affichée, biens d'une catégorie) ; revenir à l'état enregistré les
+  efface. Une galerie rechargée pendant qu'on modifie ne remplace pas le brouillon. Toutes les règles du brouillon sont des
+  fonctions pures (`galleryDraftReducer`, `services/gallery.utils.ts`), testées seules.
+- **Étape 1, les catégories** : monter / descendre (flèches), glisser par la poignée, œil (masque sur le site sans retirer),
+  « Ajouter une catégorie · N restantes » (éteint à 5). **Étape 2, la catégorie choisie** : ses 10 cases, ‹ › et croix sur
+  chaque bien, glisser par la pastille de position, prochaine case libre = « Ajouter un bien ».
+- **Fenêtre « Ajouter des biens »** : filtre par catégorie de bien, recherche par nom (sans casse ni accents), « Masquer
+  les biens placés ailleurs », quatre états de carte (déjà ici, choisi « Position 7 », « Aussi en 02 » qui n'empêche rien,
+  libre). Les biens choisis s'ajoutent **à la suite, dans l'ordre du choix**, dans la limite des places restantes.
+- **Glisser-déposer par Swapy**, comme les photos d'un bien (`useSwapySort` de `components/shared/PhotoUploader/`, réutilisé
+  tel quel). Swapy **échange** deux éléments (il n'insère pas) ; les flèches ‹ › / ↑ ↓ restent le chemin au clavier. **Licence de
+  Swapy** (GPL ou commerciale) : toujours à trancher avant la mise en ligne (cf. `photos-formulaire.md`).
+- **La page remplit la hauteur de l'écran** (demandé le 05/11/2026), dès `lg` : le shell donne à la page une colonne qui grandit,
+  les deux panneaux s'étirent (`grid-rows-[minmax(min-content,1fr)]`), les rangées de cases grandissent avec eux (au moins
+  154 px, la maquette) et la barre de publication descend au bas de l'écran. Plus haute que l'écran (écran bas, 640 px), la
+  page défile et la barre reste collée en bas. Les états vides s'étirent aussi (`ListEmpty` reçoit un `className`).
+- **Sans `manage-catalog:update`** la page se lit : ni flèches, ni poignées, ni ajout, ni barre de publication ; l'œil reste
+  visible mais éteint, et les choix de la page ne sont pas demandés.
+- **Ajouts à la maquette** (elle ne les dessine pas, à valider) : la fenêtre « Ajouter une catégorie » (liste des catégories de
+  biens pas encore dans la galerie), la corbeille « Retirer de la galerie » de l'en-tête de l'éditeur (avec confirmation ;
+  sans elle, une catégorie ajoutée ne pourrait plus se retirer), la pastille « Hors ligne » d'un bien passé hors ligne depuis
+  son placement. « Voir sur le site » ouvre l'accueil (`/#galerie`) **dans un autre onglet** pour ne pas perdre le brouillon.
+- **Non fait** : le crayon « Renommer » à côté du nom de la catégorie. Renommer la catégorie de la galerie, c'est renommer la
+  catégorie de biens partout (`property-category:update`) : décision à prendre avant.
+- **Titre de la page** : la topbar garde « Catalogue » (`APP_PAGES.manageCatalog`, dont la description est devenue « Galerie de
+  l'accueil : catégories et biens ») ; la maquette dessine « Galerie ». La page Catalogue est la maison de la Galerie et, plus
+  tard, d'autres sections.
+
 ## Où dans le code
 
 - Schémas : `database/drizzle/schemas/gallery-categories.ts`, `property-galleries.ts`.
 - Feature : `features/gallery/` (`dto/`, `entities/`, `repositories/`, `services.ts`, `tests/`).
-- Routes : `app/api/v1/(gallery)/gallery/route.ts`, `gallery/manage/route.ts` (tests dans `tests/`).
+- Routes : `app/api/v1/(gallery)/gallery/route.ts`, `gallery/manage/route.ts`, `gallery/options/route.ts` (tests dans `tests/`).
+- Page : `app/(private)/dashboard/(entreprise)/manage-catalog/` (`components/`, `components/modal/`, `hooks/`, `services/`, `types/`,
+  `tests/`) ; textes : `constants/gallery.ts` (`GALLERY`).
 - Maquette : `maquette/decisions/bo-galerie.md` (`Y69r3`, `R28ZY`), `maquette/decisions/accueil-catalogue.md` §14.
 
 ## Points ouverts
@@ -56,7 +97,6 @@ Serveur en place, page du back-office et branchement de l'accueil à faire · 05
   donc pas. Recommandation : un défilement par flèches sur l'accueil ; sinon, limiter le back-office à 4.
 - **« Tout voir »** : à faire pointer vers `/properties?categoryId=…` quand cette page lira ses filtres. Un bien placé
   dans une catégorie qui n'est pas la sienne n'y apparaîtra pas.
-- **Accueil** : encore sur le mock (`USE_GALLERY_MOCK`). Pour le brancher : `GallerySection` appelle
+- **Accueil** (prochaine étape) : encore sur le mock (`USE_GALLERY_MOCK`). Pour le brancher : `GallerySection` appelle
   `GalleryServicesImpl.collections()`, `fetchGalleryApi` la route, et le drapeau disparaît.
-- **Page du back-office** (`/dashboard/manage-catalog`) : encore vide.
 - **Journal d'audit** : la publication n'y écrit rien (feature `audit` pas encore en base).

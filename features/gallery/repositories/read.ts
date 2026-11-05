@@ -99,6 +99,27 @@ export const GalleryReadRepositoriesImpl: IGalleryReadRepository = {
       .groupBy(galleryCategories.categoryId)
   },
 
+  async findCategoryOptions() {
+    return db
+      .select({ id: propertyCategories.id, name: propertyCategories.name })
+      .from(propertyCategories)
+      .where(isNull(propertyCategories.deletedAt))
+      .orderBy(asc(propertyCategories.name), asc(propertyCategories.id))
+  },
+
+  async findOnlineProperties() {
+    return db
+      .select({
+        id: properties.id,
+        name: properties.name,
+        categoryId: properties.categoryId,
+        isAvailable: properties.isAvailable,
+      })
+      .from(properties)
+      .where(and(eq(properties.isOnline, true), isNull(properties.deletedAt)))
+      .orderBy(asc(properties.name), asc(properties.id))
+  },
+
   async findExistingCategoryIds(ids) {
     if (ids.length === 0) return []
     const rows = await db

@@ -22,3 +22,22 @@ UX layout:
 
 **Decided by the user: a property CAN appear in several categories.** In the modal, those cards are fully selectable (not dimmed, name in cream). They only carry an info tag "Aussi en 0X". The legend reads "Aussi dans une autre catégorie" and the toggle reads "Masquer les biens placés ailleurs". Only properties already in the current category are dimmed with "✓ Ajouté", because they can't be added twice to the same category.
 The page height (786) and the Body height are fixed because of fill_container children. Recompute both when the content changes.
+
+## Intégration en code (05/11/2026)
+
+Page `/dashboard/manage-catalog` (cf. `decisions/galerie.md`). Relevé des frames `Y69r3` et `R28ZY` :
+
+- **Étape 1** : panneau de 320 px (fond `surface-1`, rayon 12, contour `cream/12`), liste de lignes de 62 px (rayon 10 ; choisie :
+  contour et fond or `/24`), rang en Cormorant 18, flèches 22 × 18, œil 28 × 28 ; bouton d'ajout 40 px, contour or `/40`.
+- **Étape 2** : éditeur (padding 20, rayon 12), nom en 19 px gras, pastille verte « Visible sur le site » (`#6FBF73` /12),
+  « Voir sur le site » ; cases de 139 × 154 (image 120 + nom Cormorant 13,5 sur 34), pastille de position or, croix 20 px,
+  ‹ › en bas à droite ; case libre pointillée or, cases vides numérotées. La grille s'adapte (`minmax(130px, 1fr)`), cinq
+  colonnes à 744 px.
+- **Fenêtre** : 880 px, cartes de 158 × 132 (image 92 + nom 40), pied avec la barre de capacité (or = déjà placés, or clair =
+  nouvelle sélection), « Annuler » et « Ajouter N biens ».
+- **Barre de publication** : fond `surface-1`, contour or `/30`, collée au bas de la page.
+- **Couleurs** : les jetons lux (`lux-surface-1`, `lux-gold`, `lux-gold-soft`, `lux-cream`, `lux-muted`) ; le fond des cases
+  (`#1E1914` dans la maquette) devient `lux-surface-3` (`#1C140A`), le vert de la pastille reste une valeur littérale.
+- **Mobile** (non dessiné) : les deux panneaux s'empilent, la fenêtre passe en une colonne de cartes, les deux boutons de la barre
+  de publication se partagent la ligne.
+

@@ -1,0 +1,372 @@
+"use client"
+
+import { cn } from "cn"
+import { CheckIcon, HomeIcon, LayoutGridIcon, PlusIcon } from "lucide-react"
+import { useMemo, useState } from "react"
+
+import { MenuSelect } from "@/components/shared/Inputs/menu-select"
+import { SearchField } from "@/components/shared/Inputs/search-field"
+import {
+  ListEmpty,
+  ListError,
+} from "@/components/shared/ListStates/list-states"
+import { FormModalContent } from "@/components/shared/Modals/form-modal-content"
+import { PropertyCover } from "@/components/shared/Properties/property-cover"
+import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Switch } from "@/components/ui/switch"
+import { GALLERY } from "@/constants/gallery"
+import { MODAL } from "@/constants/modal"
+import {
+  GALLERY_PROPERTIES_MAX,
+  type GalleryOptionProperty,
+} from "@/features/gallery/dto/schema"
+import { useModalController } from "@/hooks/use-modal-controller"
+
+import { useFetchGalleryOptions } from "../../hooks/use-fetch-gallery-options"
+import {
+  normalizeText,
+  otherRanks,
+  toDraftProperty,
+} from "../../services/gallery.utils"
+import type { GalleryDraft, GalleryDraftProperty } from "../../types/gallery"
+import { SegmentBar } from "../gallery-categories-panel"
+
+const text = GALLERY.addProperties
+// Une liste de choix de Base UI n'a pas de valeur vide : « toutes les catégories » porte celle-ci.
+const ALL = "all"
+
+const TAG =
+  "absolute top-[7px] flex h-[22px] items-center gap-1 rounded-full px-2 text-[10.5px] font-semibold"
+const CHECK =
+  "absolute top-[7px] right-[7px] grid size-[22px] place-items-center rounded-full"
+
+// Une carte de la grille : un bien en ligne, avec ce que la galerie en sait. Quatre états (maquette `R28ZY`) :
+// déjà dans cette catégorie (assombrie, sa position et « ✓ Ajouté »), choisi (or clair, « Position 7 » et une coche),
+// aussi dans une autre catégorie (« Aussi en 02 », qui n'empêche rien : un bien peut figurer dans plusieurs
+// catégories), libre.
+function PropertyChoice({
+  property,
+  placedRank,
+  selectedPosition,
+  elsewhere,
+  disabled,
+  onToggle,
+}: {
+  property: GalleryOptionProperty
+  // Sa position dans la catégorie, s'il y est déjà.
+  placedRank: number | null
+  // La position qu'il prendrait, s'il est choisi.
+  selectedPosition: number | null
+  elsewhere: number[]
+  disabled: boolean
+  onToggle: () => void
+}) {
+  const isPlaced = placedRank !== null
+  const isSelected = selectedPosition !== null
+
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={isPlaced || isSelected}
+      aria-label={text.cardLabel(property.name)}
+      disabled={disabled}
+      onClick={onToggle}
+      className={cn(
+        "flex h-[132px] flex-col overflow-hidden rounded-[10px] border bg-lux-ink text-left transition-colors outline-none focus-visible:shadow-lux-focus disabled:cursor-default",
+        isSelected ? "border-lux-gold-soft" : "border-lux-cream/12",
+        disabled && !isPlaced && "opacity-50"
+      )}
+    >
+      <span className="relative block h-[92px] shrink-0">
+        <PropertyCover
+          url={property.coverUrl}
+          offline={isPlaced}
+          className="h-full w-full rounded-none border-0"
+        />
+        {isPlaced ? (
+          <>
+            <span
+              className={cn(
+                TAG,
+                "left-[7px] w-[22px] justify-center bg-lux-cream/15 px-0 text-lux-cream"
+              )}
+            >
+              {placedRank}
+            </span>
+            <span
+              className={cn(TAG, "right-[7px] bg-lux-ink/80 text-lux-cream")}
+            >
+              <CheckIcon aria-hidden="true" className="size-3" />
+              {text.added}
+            </span>
+          </>
+        ) : isSelected ? (
+          <>
+            <span
+              className={cn(TAG, "left-[7px] bg-lux-gold-soft text-lux-ink")}
+            >
+              {GALLERY.editor.position(selectedPosition)}
+            </span>
+            <span className={cn(CHECK, "bg-lux-gold-soft text-lux-ink")}>
+              <CheckIcon aria-hidden="true" className="size-3" />
+            </span>
+          </>
+        ) : (
+          <>
+            {elsewhere.length > 0 ? (
+              <span
+                className={cn(
+                  TAG,
+                  "left-[7px] border border-lux-cream/12 bg-lux-ink/70 text-lux-cream"
+                )}
+              >
+                {text.elsewhere(elsewhere)}
+              </span>
+            ) : null}
+            <span
+              aria-hidden="true"
+              className={cn(CHECK, "border border-lux-cream/70 bg-lux-ink/60")}
+            />
+          </>
+        )}
+      </span>
+      <span
+        className={cn(
+          "flex flex-1 items-center px-2.5",
+          isSelected && "bg-lux-gold-soft/12"
+        )}
+      >
+        <span
+          className={cn(
+            "truncate font-lux text-sm leading-none font-medium",
+            isSelected
+              ? "text-lux-gold-soft"
+              : isPlaced
+                ? "text-lux-muted"
+                : "text-lux-cream"
+          )}
+        >
+          {property.name}
+        </span>
+      </span>
+    </button>
+  )
+}
+
+// La fenêtre « Ajouter des biens à « Villas & Domaines » » (maquette `R28ZY`) : tous les biens en ligne, avec un filtre
+// par catégorie de bien, une recherche par nom et « Masquer les biens placés ailleurs ». On en coche un ou plusieurs ;
+// ils s'ajoutent **à la suite**, dans l'ordre où on les a choisis, sans dépasser les 10 de la catégorie. Le pied dit où
+// ils vont et combien de places restent.
+//
+// La fenêtre garde `draft` tel qu'il était à l'ouverture (rien d'autre ne le change pendant qu'elle est ouverte) et
+// rend les biens choisis par `onAdd` ; c'est la page qui les pose dans le brouillon. Elle lit elle-même les choix de la
+// page (cache partagé, déjà chargés par la page).
+export function AddPropertiesModal({
+  categoryId,
+  draft,
+  onAdd,
+}: {
+  categoryId: string
+  draft: GalleryDraft
+  onAdd: (properties: GalleryDraftProperty[]) => void
+}) {
+  const { close } = useModalController()
+  const { data, isPending, isError, refetch } = useFetchGalleryOptions()
+  const [filterCategory, setFilterCategory] = useState(ALL)
+  const [search, setSearch] = useState("")
+  const [hidePlaced, setHidePlaced] = useState(false)
+  // Les ids choisis, dans l'ordre du choix : c'est l'ordre dans lequel ils s'ajoutent.
+  const [chosen, setChosen] = useState<string[]>([])
+
+  const category = draft.find(({ id }) => id === categoryId)
+  const placed = useMemo(
+    () => new Map((category?.properties ?? []).map(({ id }, i) => [id, i + 1])),
+    [category]
+  )
+  const placedCount = placed.size
+  const room = GALLERY_PROPERTIES_MAX - placedCount
+  const atCapacity = chosen.length >= room
+
+  const properties = useMemo(() => {
+    const term = normalizeText(search)
+    return (data?.properties ?? []).filter(
+      (property) =>
+        (filterCategory === ALL || property.categoryId === filterCategory) &&
+        (term === "" || normalizeText(property.name).includes(term)) &&
+        (!hidePlaced || otherRanks(draft, categoryId, property.id).length === 0)
+    )
+  }, [data, filterCategory, search, hidePlaced, draft, categoryId])
+
+  const isFiltered =
+    filterCategory !== ALL || search.trim() !== "" || hidePlaced
+  const total = data?.properties.length ?? 0
+
+  const toggle = (id: string) =>
+    setChosen((current) =>
+      current.includes(id)
+        ? current.filter((value) => value !== id)
+        : current.length < room
+          ? [...current, id]
+          : current
+    )
+
+  function submit() {
+    const byId = new Map((data?.properties ?? []).map((p) => [p.id, p]))
+    onAdd(
+      chosen.flatMap((id) => {
+        const property = byId.get(id)
+        return property ? [toDraftProperty(property)] : []
+      })
+    )
+    close()
+  }
+
+  const categoryItems = [
+    { value: ALL, label: text.allCategories },
+    ...(data?.categories ?? []).map(({ id, name }) => ({
+      value: id,
+      label: name,
+    })),
+  ]
+
+  return (
+    <FormModalContent
+      title={text.title(category?.name ?? "")}
+      description={text.description}
+    >
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+          <MenuSelect
+            label={text.categoryFilter}
+            icon={LayoutGridIcon}
+            items={categoryItems}
+            value={filterCategory}
+            onValueChange={setFilterCategory}
+            className="w-full sm:w-[190px]"
+          />
+          <SearchField
+            value={search}
+            onChange={setSearch}
+            label={text.searchLabel}
+            placeholder={text.search}
+            className="sm:flex-1"
+          />
+          <label className="flex shrink-0 cursor-pointer items-center gap-2 px-1 text-[11.5px] text-lux-muted">
+            <Switch
+              size="default"
+              checked={hidePlaced}
+              onCheckedChange={setHidePlaced}
+              aria-label={text.hidePlaced}
+            />
+            {text.hidePlaced}
+          </label>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-lux-muted">
+          <p className="text-xs font-medium">
+            {isFiltered ? text.matching(properties.length) : text.total(total)}
+          </p>
+          <ul className="flex flex-wrap items-center gap-3.5">
+            {[
+              ["bg-lux-gold-soft", text.legend.selected],
+              ["bg-lux-gold", text.legend.added],
+              ["bg-lux-stone", text.legend.elsewhere],
+            ].map(([dot, label]) => (
+              <li key={label} className="flex items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className={cn("size-[7px] rounded-full", dot)}
+                />
+                {label}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="max-h-[min(52vh,420px)] overflow-y-auto pr-1">
+          {isPending ? (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+              {Array.from({ length: 10 }, (_, index) => (
+                <Skeleton key={index} className="h-[132px] rounded-[10px]" />
+              ))}
+            </div>
+          ) : isError ? (
+            <ListError onRetry={() => void refetch()} />
+          ) : properties.length === 0 ? (
+            <ListEmpty
+              icon={HomeIcon}
+              title={text.empty.title}
+              description={text.empty.description}
+            />
+          ) : (
+            <div
+              role="group"
+              aria-label={text.title(category?.name ?? "")}
+              className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
+            >
+              {properties.map((property) => {
+                const chosenIndex = chosen.indexOf(property.id)
+                const placedRank = placed.get(property.id) ?? null
+                return (
+                  <PropertyChoice
+                    key={property.id}
+                    property={property}
+                    placedRank={placedRank}
+                    selectedPosition={
+                      chosenIndex < 0 ? null : placedCount + chosenIndex + 1
+                    }
+                    elsewhere={otherRanks(draft, categoryId, property.id)}
+                    disabled={
+                      placedRank !== null || (chosenIndex < 0 && atCapacity)
+                    }
+                    onToggle={() => toggle(property.id)}
+                  />
+                )
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-lux-cream/12 pt-4">
+        <div className="flex items-center gap-3">
+          <SegmentBar
+            total={GALLERY_PROPERTIES_MAX}
+            filled={placedCount}
+            pending={chosen.length}
+            label={GALLERY.editor.progress(placedCount + chosen.length)}
+            className="hidden w-[127px] sm:flex"
+          />
+          <div aria-live="polite" className="flex flex-col gap-0.5">
+            <span className="text-[12.5px] font-bold text-lux-cream">
+              {text.selectedCount(chosen.length)}
+            </span>
+            <span className="text-[11.5px] text-lux-muted">
+              {room === 0
+                ? text.full
+                : chosen.length > 0
+                  ? text.summary(placedCount + 1, room - chosen.length)
+                  : text.summaryEmpty(room)}
+            </span>
+          </div>
+        </div>
+        <div className="flex items-center gap-2.5">
+          <Button type="button" variant="outline" onClick={close}>
+            {MODAL.button.cancel}
+          </Button>
+          <Button
+            type="button"
+            disabled={chosen.length === 0}
+            onClick={submit}
+            className="gap-2"
+          >
+            <PlusIcon aria-hidden="true" />
+            {chosen.length > 0 ? text.submit(chosen.length) : text.submitEmpty}
+          </Button>
+        </div>
+      </div>
+    </FormModalContent>
+  )
+}
