@@ -36,6 +36,11 @@ const text = GALLERY.addProperties
 // Une liste de choix de Base UI n'a pas de valeur vide : « toutes les catégories » porte celle-ci.
 const ALL = "all"
 
+// Le filtre par catégorie de bien est **masqué** (décidé le 05/11/2026) : les biens n'ont pas encore tous de catégorie, il
+// ne proposerait que des listes vides. Le code reste en place (filtre, ouverture sur la catégorie, message) : passer ceci
+// à `true` le rallume, ou la prop `categoryFilter` de la fenêtre pour un seul appel (les tests). Cf. `decisions/galerie.md`.
+const CATEGORY_FILTER = false
+
 const TAG =
   "absolute top-[7px] flex h-[22px] items-center gap-1 rounded-full px-2 text-[10.5px] font-semibold"
 const CHECK =
@@ -155,10 +160,10 @@ function PropertyChoice({
   )
 }
 
-// La fenêtre « Ajouter des biens à « Villas & Domaines » » (maquette `R28ZY`) : les biens en ligne de la catégorie, avec
-// un filtre par catégorie de bien (« Toutes catégories » les montre tous), une recherche par nom et « Masquer les biens
-// placés ailleurs ». On en coche un ou plusieurs ;
-// ils s'ajoutent **à la suite**, dans l'ordre où on les a choisis, sans dépasser les 10 de la catégorie. Le pied dit où
+// La fenêtre « Ajouter des biens à « Villas & Domaines » » (maquette `R28ZY`) : tous les biens en ligne, avec une
+// recherche par nom et « Masquer les biens placés ailleurs ». Le filtre par catégorie de bien (qui ouvre la fenêtre sur les
+// biens de la catégorie, « Toutes catégories » les montrant tous) est masqué : `CATEGORY_FILTER`. On en coche un ou
+// plusieurs ; ils s'ajoutent **à la suite**, dans l'ordre où on les a choisis, sans dépasser les 10 de la catégorie. Le pied dit où
 // ils vont et combien de places restent.
 //
 // La fenêtre garde `draft` tel qu'il était à l'ouverture (rien d'autre ne le change pendant qu'elle est ouverte) et
@@ -168,10 +173,13 @@ export function AddPropertiesModal({
   categoryId,
   draft,
   onAdd,
+  categoryFilter = CATEGORY_FILTER,
 }: {
   categoryId: string
   draft: GalleryDraft
   onAdd: (properties: GalleryDraftProperty[]) => void
+  // Montre le filtre par catégorie de bien ; par défaut, le réglage `CATEGORY_FILTER` du module.
+  categoryFilter?: boolean
 }) {
   const { close } = useModalController()
   const { data, isPending, isError, refetch } = useFetchGalleryOptions()
@@ -202,9 +210,15 @@ export function AddPropertiesModal({
       ).length,
     [data, categoryId]
   )
-  const filterCategory = pickedFilter ?? (ownCount > 0 ? categoryId : ALL)
+  // Filtre masqué : aucune catégorie n'est retenue, tous les biens en ligne sont proposés.
+  const filterCategory = categoryFilter
+    ? (pickedFilter ?? (ownCount > 0 ? categoryId : ALL))
+    : ALL
   const showsAllByDefault =
-    pickedFilter === null && data !== undefined && ownCount === 0
+    categoryFilter &&
+    pickedFilter === null &&
+    data !== undefined &&
+    ownCount === 0
 
   const properties = useMemo(() => {
     const term = normalizeText(search)
@@ -255,14 +269,16 @@ export function AddPropertiesModal({
     >
       <div className="flex flex-col gap-3">
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-          <MenuSelect
-            label={text.categoryFilter}
-            icon={LayoutGridIcon}
-            items={categoryItems}
-            value={filterCategory}
-            onValueChange={setPickedFilter}
-            className="w-full sm:w-[190px]"
-          />
+          {categoryFilter ? (
+            <MenuSelect
+              label={text.categoryFilter}
+              icon={LayoutGridIcon}
+              items={categoryItems}
+              value={filterCategory}
+              onValueChange={setPickedFilter}
+              className="w-full sm:w-[190px]"
+            />
+          ) : null}
           <SearchField
             value={search}
             onChange={setSearch}

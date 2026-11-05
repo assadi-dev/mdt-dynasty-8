@@ -63,11 +63,18 @@ Maquette `Y69r3` (page) et `R28ZY` (fenêtre « Ajouter des biens »), cf. `maqu
 - **Fenêtre « Ajouter des biens »** : filtre par catégorie de bien, recherche par nom (sans casse ni accents), « Masquer
   les biens placés ailleurs », quatre états de carte (déjà ici, choisi « Position 7 », « Aussi en 02 » qui n'empêche rien,
   libre). Les biens choisis s'ajoutent **à la suite, dans l'ordre du choix**, dans la limite des places restantes.
-  **Elle s'ouvre sur les biens en ligne de la catégorie elle-même** (demandé le 05/11/2026) : le filtre démarre sur la
-  catégorie de bien du même nom (`Suite` → les biens classés `Suite`, `properties.category_id`), « Toutes catégories » les
-  montre tous. Une catégorie qui n'a **aucun bien en ligne** ne produirait qu'une liste vide : la fenêtre reste sur tous les
-  biens et le dit sous le compteur (« Aucun bien en ligne dans « Suite » : tous les biens en ligne sont proposés. »), tant que
-  le filtre n'a pas été touché. Un bien sans catégorie (`category_id` nul) ne figure sous aucun filtre de catégorie.
+  **Le filtre par catégorie de bien est masqué dans cette fenêtre** (décidé le 05/11/2026, « juste dans cette modal ») : les
+  biens n'ont pas encore tous de catégorie (`properties.category_id` est nul pour les biens de test), il ne proposerait que des
+  listes vides. La fenêtre montre donc **tous les biens en ligne**, avec la recherche par nom et « Masquer les biens placés
+  ailleurs ». Le code reste en place, derrière `CATEGORY_FILTER` (`add-properties-modal.tsx`, à `false`) : le passer à `true`
+  rallume le filtre, avec son ouverture sur les biens de la catégorie (`Suite` → les biens classés `Suite`) et, pour une
+  catégorie sans bien en ligne, tous les biens et le message « Aucun bien en ligne dans « Suite » : tous les biens en ligne
+  sont proposés. ». La prop `categoryFilter` de la fenêtre fait la même chose pour un seul appel (les tests des deux états sont
+  dans `tests/add-properties-modal.test.tsx`). Les autres filtres de la fenêtre, et les catégories de la page, ne changent pas.
+- **Fenêtre « Ajouter une catégorie »** : chaque catégorie de bien affiche, à droite, **son nombre de biens en ligne**
+  (« 3 biens en ligne », « 0 bien en ligne »), compté côté navigateur dans les choix de la page (`properties.category_id`, aucune
+  requête de plus). Il décrit le choix (`aria-describedby`), dont le nom reste celui de la catégorie. Un bien sans catégorie
+  n'est compté nulle part.
 - **Glisser-déposer par Swapy**, comme les photos d'un bien (`useSwapySort` de `components/shared/PhotoUploader/`, réutilisé
   tel quel). Swapy **échange** deux éléments (il n'insère pas) ; les flèches ‹ › / ↑ ↓ restent le chemin au clavier. **Licence de
   Swapy** (GPL ou commerciale) : toujours à trancher avant la mise en ligne (cf. `photos-formulaire.md`).

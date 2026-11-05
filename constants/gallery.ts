@@ -132,6 +132,9 @@ export const GALLERY = {
     title: "Ajouter une catégorie",
     description: `Choisissez une catégorie de biens à montrer sur l'accueil (${GALLERY_CATEGORIES_MAX} au plus).`,
     listLabel: "Catégories de biens",
+    // À droite de chaque catégorie : ses biens en ligne (ceux que la galerie peut montrer).
+    propertyCount: (count: number) =>
+      plural(count, "bien en ligne", "biens en ligne"),
     submit: "Ajouter à la galerie",
     empty: "Toutes les catégories de biens sont déjà dans la galerie.",
   },

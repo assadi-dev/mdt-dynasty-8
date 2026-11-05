@@ -2,7 +2,7 @@
 
 import { cn } from "cn"
 import { CheckIcon, PlusIcon } from "lucide-react"
-import { useState } from "react"
+import { useId, useState } from "react"
 
 import { ListError } from "@/components/shared/ListStates/list-states"
 import { FormModalContent } from "@/components/shared/Modals/form-modal-content"
@@ -20,7 +20,7 @@ const text = GALLERY.addCategory
 // La fenêtre « Ajouter une catégorie » (pas dessinée dans la maquette : elle ouvre le bouton « Ajouter une catégorie »).
 // Les catégories de la galerie sont les catégories de biens : on choisit parmi celles qui n'y sont pas encore, et la
 // catégorie rejoint la galerie en dernière position, vide et visible. `draft` est celui de l'ouverture ; la catégorie
-// choisie est rendue par `onAdd` et posée par la page.
+// choisie est rendue par `onAdd` et posée par la page. Chaque choix affiche le nombre de biens en ligne de la catégorie.
 export function AddCategoryModal({
   draft,
   onAdd,
@@ -31,10 +31,17 @@ export function AddCategoryModal({
   const { close } = useModalController()
   const { data, isPending, isError, refetch } = useFetchGalleryOptions()
   const [chosen, setChosen] = useState<string | null>(null)
+  const listId = useId()
 
   const taken = new Set(draft.map(({ id }) => id))
   const available = (data?.categories ?? []).filter(({ id }) => !taken.has(id))
   const category = available.find(({ id }) => id === chosen)
+  // Les biens en ligne de chaque catégorie de bien (`properties.category_id`) : les choix de la page contiennent déjà
+  // tous les biens en ligne, pas de requête de plus.
+  const counts = new Map<string, number>()
+  for (const { categoryId } of data?.properties ?? []) {
+    if (categoryId) counts.set(categoryId, (counts.get(categoryId) ?? 0) + 1)
+  }
 
   return (
     <FormModalContent title={text.title} description={text.description}>
@@ -59,12 +66,16 @@ export function AddCategoryModal({
           >
             {available.map(({ id, name }) => {
               const isChosen = id === chosen
+              const countId = `${listId}-${id}`
               return (
                 <button
                   key={id}
                   type="button"
                   role="radio"
                   aria-checked={isChosen}
+                  // Le nom du choix reste celui de la catégorie ; son nombre de biens le décrit.
+                  aria-label={name}
+                  aria-describedby={countId}
                   onClick={() => setChosen(id)}
                   className={cn(
                     "flex h-11 items-center justify-between gap-3 rounded-[10px] border px-3.5 text-left text-[13px] font-semibold transition-colors outline-none focus-visible:shadow-lux-focus",
@@ -74,12 +85,23 @@ export function AddCategoryModal({
                   )}
                 >
                   <span className="truncate">{name}</span>
-                  {isChosen ? (
-                    <CheckIcon
-                      aria-hidden="true"
-                      className="size-4 shrink-0 text-lux-gold"
-                    />
-                  ) : null}
+                  <span className="flex shrink-0 items-center gap-2.5">
+                    <span
+                      id={countId}
+                      className={cn(
+                        "text-[11.5px] font-medium",
+                        isChosen ? "text-lux-gold-soft/80" : "text-lux-muted"
+                      )}
+                    >
+                      {text.propertyCount(counts.get(id) ?? 0)}
+                    </span>
+                    {isChosen ? (
+                      <CheckIcon
+                        aria-hidden="true"
+                        className="size-4 shrink-0 text-lux-gold"
+                      />
+                    ) : null}
+                  </span>
                 </button>
               )
             })}

@@ -140,25 +140,6 @@ const categoryNames = () =>
     .getAllByRole("button", { name: /^(?!Monter|Descendre|Masquer|Afficher)/ })
     .map((button) => button.textContent)
 
-// Les listes de Base UI réagissent aux événements de pointeur complets.
-function click(element: HTMLElement) {
-  fireEvent.pointerDown(element)
-  fireEvent.mouseDown(element)
-  fireEvent.pointerUp(element)
-  fireEvent.mouseUp(element)
-  fireEvent.click(element)
-}
-
-// Choisit une catégorie dans le filtre de la fenêtre « Ajouter des biens » (la liste s'ouvre hors de la fenêtre).
-async function pickFilter(dialog: HTMLElement, label: string) {
-  click(
-    within(dialog).getByRole("combobox", {
-      name: GALLERY.addProperties.categoryFilter,
-    })
-  )
-  click(await screen.findByRole("option", { name: label }))
-}
-
 beforeEach(() => {
   fetchGallery.mockResolvedValue(structuredClone(SAVED))
   fetchOptions.mockResolvedValue(structuredClone(OPTIONS))
@@ -308,9 +289,13 @@ describe("catégories", () => {
     )
     const dialog = await screen.findByRole("dialog")
     const choices = await within(dialog).findAllByRole("radio")
-    expect(choices.map((choice) => choice.textContent)).toEqual([
+    expect(choices.map((choice) => choice.getAttribute("aria-label"))).toEqual([
       "Maisons de ville",
     ])
+    // Aucun bien en ligne n'est classé dans cette catégorie.
+    expect(choices[0]).toHaveAccessibleDescription(
+      GALLERY.addCategory.propertyCount(0)
+    )
     expect(
       within(dialog).getByRole("button", { name: GALLERY.addCategory.submit })
     ).toBeDisabled()
@@ -331,6 +316,59 @@ describe("catégories", () => {
     expect(
       within(bar()).getByText("« Maisons de ville » ajoutée")
     ).toBeInTheDocument()
+  })
+
+  test("ajouter une catégorie affiche le nombre de biens en ligne de chacune", async () => {
+    fetchOptions.mockResolvedValue({
+      categories: [
+        { id: "maisons", name: "Maisons de ville" },
+        { id: "penthouses", name: "Penthouses" },
+        { id: "garages", name: "Garages" },
+      ],
+      properties: [
+        ...["a", "b", "c"].map((id) => ({
+          id,
+          name: `Penthouse ${id}`,
+          categoryId: "penthouses",
+          isAvailable: true,
+          coverUrl: null,
+        })),
+        {
+          id: "d",
+          name: "Maison d",
+          categoryId: "maisons",
+          isAvailable: true,
+          coverUrl: null,
+        },
+        {
+          id: "e",
+          name: "Sans catégorie",
+          categoryId: null,
+          isAvailable: true,
+          coverUrl: null,
+        },
+      ],
+    })
+    renderPage()
+    await screen.findByText("Villa Aurore")
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /Ajouter une catégorie/ })
+    )
+    const dialog = await screen.findByRole("dialog")
+    const choice = (name: string) =>
+      within(dialog).findByRole("radio", { name })
+
+    expect(await choice("Penthouses")).toHaveAccessibleDescription(
+      GALLERY.addCategory.propertyCount(3)
+    )
+    expect(await choice("Maisons de ville")).toHaveAccessibleDescription(
+      GALLERY.addCategory.propertyCount(1)
+    )
+    // Un bien sans catégorie n'est compté nulle part.
+    expect(await choice("Garages")).toHaveAccessibleDescription(
+      GALLERY.addCategory.propertyCount(0)
+    )
   })
 
   test("à 5 catégories, le bouton d'ajout est éteint", async () => {
@@ -444,9 +482,8 @@ describe("biens d'une catégorie", () => {
       })
 
     await within(dialog).findByText("Maison Clairval")
-    await pickFilter(dialog, GALLERY.addProperties.allCategories)
     expect(
-      await within(dialog).findByText(GALLERY.addProperties.total(4))
+      within(dialog).getByText(GALLERY.addProperties.total(4))
     ).toBeInTheDocument()
     // Déjà dans cette catégorie : coché, non sélectionnable.
     expect(card("Villa Aurore")).toBeDisabled()
@@ -497,83 +534,35 @@ describe("biens d'une catégorie", () => {
     expect(slotNames()).toEqual(["Loft Atelier"])
   })
 
-  test("la fenêtre s'ouvre sur les biens en ligne de la catégorie, et « Toutes catégories » les montre tous", async () => {
+  test("la fenêtre n'a pas de filtre par catégorie de bien : tous les biens en ligne, dès l'ouverture", async () => {
     renderPage()
     await screen.findByText("Villa Aurore")
     fireEvent.click(
       screen.getByRole("button", { name: GALLERY.editor.addProperties })
     )
     const dialog = await screen.findByRole("dialog")
-    const cards = () =>
+    await within(dialog).findByText("Maison Clairval")
+
+    expect(
+      within(dialog).queryByRole("combobox", {
+        name: GALLERY.addProperties.categoryFilter,
+      })
+    ).not.toBeInTheDocument()
+    expect(
       within(dialog)
         .getAllByRole("checkbox")
         .map((c) => c.getAttribute("aria-label"))
-    await within(dialog).findByText("Maison Clairval")
-
-    // « Villas & Domaines » : ses deux biens en ligne, pas ceux des autres catégories.
-    expect(cards()).toEqual([
-      GALLERY.addProperties.cardLabel("Villa Aurore"),
-      GALLERY.addProperties.cardLabel("Maison Clairval"),
-    ])
-    expect(
-      within(dialog).getByRole("combobox", {
-        name: GALLERY.addProperties.categoryFilter,
-      })
-    ).toHaveTextContent("Villas & Domaines")
-    expect(
-      within(dialog).getByText(GALLERY.addProperties.matching(2))
-    ).toBeInTheDocument()
-    expect(
-      within(dialog).queryByText(
-        GALLERY.addProperties.noneInCategory("Villas & Domaines")
+    ).toEqual(
+      ["Villa Aurore", "Loft Atelier", "Maison Clairval", "Maison Perrine"].map(
+        GALLERY.addProperties.cardLabel
       )
-    ).not.toBeInTheDocument()
-
-    await pickFilter(dialog, GALLERY.addProperties.allCategories)
-    expect(await within(dialog).findByText("Loft Atelier")).toBeInTheDocument()
-    expect(cards()).toHaveLength(4)
-  })
-
-  test("une catégorie sans bien en ligne propose tous les biens et le dit", async () => {
-    fetchGallery.mockResolvedValue([
-      {
-        id: "maisons",
-        name: "Maisons de ville",
-        isVisible: true,
-        properties: [],
-      },
-    ])
-    renderPage()
-    await screen.findByRole("heading", { level: 2, name: "Maisons de ville" })
-    fireEvent.click(
-      screen.getByRole("button", { name: GALLERY.editor.addProperties })
     )
-    const dialog = await screen.findByRole("dialog")
-    await within(dialog).findByText("Maison Clairval")
-
-    expect(within(dialog).getAllByRole("checkbox")).toHaveLength(4)
     expect(
       within(dialog).getByText(GALLERY.addProperties.total(4))
     ).toBeInTheDocument()
-    expect(
-      within(dialog).getByText(
-        GALLERY.addProperties.noneInCategory("Maisons de ville")
-      )
-    ).toBeInTheDocument()
-
-    // Le filtre touché, la note disparaît.
-    await pickFilter(dialog, "Lofts")
-    await waitFor(() =>
-      expect(within(dialog).getAllByRole("checkbox")).toHaveLength(1)
-    )
-    expect(
-      within(dialog).queryByText(
-        GALLERY.addProperties.noneInCategory("Maisons de ville")
-      )
-    ).not.toBeInTheDocument()
   })
 
-  test("la fenêtre filtre par catégorie de bien, par nom sans accent, et masque les biens placés ailleurs", async () => {
+  test("la fenêtre cherche par nom sans accent, et masque les biens placés ailleurs", async () => {
     renderPage()
     await screen.findByText("Villa Aurore")
     fireEvent.click(
@@ -581,8 +570,6 @@ describe("biens d'une catégorie", () => {
     )
     const dialog = await screen.findByRole("dialog")
     await within(dialog).findByText("Maison Clairval")
-    await pickFilter(dialog, GALLERY.addProperties.allCategories)
-    await within(dialog).findByText("Maison Perrine")
 
     fireEvent.change(within(dialog).getByRole("searchbox"), {
       target: { value: "perrine" },
@@ -630,8 +617,6 @@ describe("biens d'une catégorie", () => {
         name: GALLERY.addProperties.cardLabel(name),
       })
     await within(dialog).findByText("Maison Clairval")
-    await pickFilter(dialog, GALLERY.addProperties.allCategories)
-    await within(dialog).findByText("Maison Perrine")
 
     fireEvent.click(card("Maison Clairval"))
 
