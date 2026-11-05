@@ -170,14 +170,14 @@ function click(element: HTMLElement) {
 }
 
 describe("PropertyStepLocation : les champs", () => {
-  test("l'adresse, obligatoire, puis les coordonnées X et Y, facultatives", () => {
+  test("l'adresse, puis les coordonnées X et Y : aucun des trois n'est obligatoire", () => {
     render(<Harness />)
 
-    expect(address()).toHaveAttribute("aria-required", "true")
-    expect(x()).not.toHaveAttribute("aria-required")
-    expect(y()).not.toHaveAttribute("aria-required")
-    // Une seule étoile : celle de l'adresse.
-    expect(screen.getAllByText("*")).toHaveLength(1)
+    for (const field of [address(), x(), y()]) {
+      expect(field).not.toHaveAttribute("aria-required")
+    }
+    // Aucune étoile or sur l'étape.
+    expect(screen.queryByText("*")).not.toBeInTheDocument()
   })
 
   test("les coordonnées s'affichent comme le jeu les donne : point décimal, sans séparateur", () => {
@@ -232,16 +232,18 @@ describe("PropertyStepLocation : les champs", () => {
 })
 
 describe("PropertyStepLocation : la validation", () => {
-  test("sans adresse, l'étape est refusée et l'erreur s'affiche sous le champ", async () => {
+  test("sans adresse, l'étape passe : l'adresse est facultative", async () => {
     render(<Harness />)
 
     validate()
 
+    await waitFor(() =>
+      expect(screen.getByTestId("valid")).toHaveTextContent("true")
+    )
+    expect(address()).not.toHaveAttribute("aria-invalid", "true")
     expect(
-      await screen.findByText("Saisissez l'adresse du bien.")
-    ).toBeInTheDocument()
-    expect(screen.getByTestId("valid")).toHaveTextContent("false")
-    expect(address()).toHaveAttribute("aria-invalid", "true")
+      screen.queryByText("Saisissez l'adresse du bien.")
+    ).not.toBeInTheDocument()
   })
 
   test("sans coordonnées, l'étape passe : la position est facultative", async () => {

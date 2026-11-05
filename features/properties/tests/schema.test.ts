@@ -74,15 +74,26 @@ describe("createPropertySchema", () => {
     })
   })
 
-  describe("catégorie : facultative", () => {
-    test("absente, vide, blanche ou nulle : le bien n'a pas de catégorie (`null`), sans erreur", () => {
-      for (const categoryId of [undefined, "", "   ", null]) {
-        const result = createPropertySchema.safeParse(
-          withFields({ categoryId })
+  // Tel que l'API le rend : les champs validés, un id, des photos avec leur rang, des dates en texte.
+  const fromApi = () => ({
+    ...createPropertySchema.parse(VALID),
+    id: "property-1",
+    photos: [{ id: "photo-1", name: "facade.jpg", position: 1 }],
+    createdAt: "2026-10-20T10:00:00.000Z",
+    updatedAt: "2026-10-20T10:00:00.000Z",
+  })
+
+  describe("catégorie : obligatoire", () => {
+    test("absente, vide, blanche ou nulle : refusée, sous le champ", () => {
+      for (const categoryId of ["", "   ", null]) {
+        expect(errorsOf(withFields({ categoryId }), "categoryId")).toEqual(
+          categoryId === null
+            ? [expect.any(String)]
+            : ["Choisissez une catégorie de bien."]
         )
-        expect(result.success).toBe(true)
-        expect(result.data?.categoryId).toBeNull()
       }
+      const { categoryId: _category, ...withoutCategory } = VALID
+      expect(errorsOf(withoutCategory, "categoryId")).toHaveLength(1)
     })
 
     test("renseignée, elle garde son id sans espaces autour", () => {
@@ -93,8 +104,8 @@ describe("createPropertySchema", () => {
     })
 
     test("rejouer la sortie en entrée donne la même sortie", () => {
-      const once = createPropertySchema.parse(withFields({ categoryId: "" }))
-      expect(createPropertySchema.parse(once).categoryId).toBeNull()
+      const once = createPropertySchema.parse(VALID)
+      expect(createPropertySchema.parse(once).categoryId).toBe("category-1")
     })
 
     test("en modification partielle, une catégorie absente reste absente : elle n'est pas effacée", () => {
@@ -102,36 +113,89 @@ describe("createPropertySchema", () => {
       expect(parsed).not.toHaveProperty("categoryId")
     })
 
-    test('en modification, `null` ou `""` retire la catégorie, un id la change', () => {
-      expect(
-        updatePropertySchema.parse({ categoryId: null }).categoryId
-      ).toBeNull()
-      expect(
-        updatePropertySchema.parse({ categoryId: "" }).categoryId
-      ).toBeNull()
+    test('en modification, `null` ou `""` est refusé (on ne retire jamais la catégorie), un id la change', () => {
+      expect(updatePropertySchema.safeParse({ categoryId: null }).success).toBe(
+        false
+      )
+      expect(updatePropertySchema.safeParse({ categoryId: "" }).success).toBe(
+        false
+      )
       expect(
         updatePropertySchema.parse({ categoryId: " cat-2 " }).categoryId
       ).toBe("cat-2")
     })
 
     test("`categoryId` seul est une modification (pas « aucune modification à enregistrer »)", () => {
-      expect(updatePropertySchema.safeParse({ categoryId: null }).success).toBe(
+      expect(
+        updatePropertySchema.safeParse({ categoryId: "cat-2" }).success
+      ).toBe(true)
+    })
+
+    test("le bien rendu par l'API a toujours une catégorie", () => {
+      expect(PropertySchema.safeParse(fromApi()).success).toBe(true)
+      expect(
+        PropertySchema.safeParse({ ...fromApi(), categoryId: null }).success
+      ).toBe(false)
+    })
+  })
+
+  describe.each([
+    ["typeId", "type-1", " type-2 ", "type-2"],
+    [
+      "address",
+      "4 Vespucci Boulevard, Del Perro",
+      " 1 rue de la Paix ",
+      "1 rue de la Paix",
+    ],
+  ] as const)("%s : facultatif", (field, valid, padded, trimmed) => {
+    test("absent, vide, blanc ou nul : le bien n'en a pas (`null`), sans erreur", () => {
+      for (const value of [undefined, "", "   ", null]) {
+        const result = createPropertySchema.safeParse(
+          withFields({ [field]: value })
+        )
+        expect(result.success).toBe(true)
+        expect(result.data?.[field]).toBeNull()
+      }
+    })
+
+    test("renseigné, il garde sa valeur sans espaces autour", () => {
+      expect(
+        createPropertySchema.parse(withFields({ [field]: padded }))[field]
+      ).toBe(trimmed)
+      expect(
+        createPropertySchema.parse(withFields({ [field]: valid }))[field]
+      ).toBe(valid)
+    })
+
+    test("rejouer la sortie en entrée donne la même sortie", () => {
+      const once = createPropertySchema.parse(withFields({ [field]: "" }))
+      expect(createPropertySchema.parse(once)[field]).toBeNull()
+    })
+
+    test("en modification partielle, un champ absent reste absent : il n'est pas effacé", () => {
+      expect(
+        updatePropertySchema.parse({ name: "Autre nom" })
+      ).not.toHaveProperty(field)
+    })
+
+    test('en modification, `null` ou `""` le retire, une valeur le change', () => {
+      expect(updatePropertySchema.parse({ [field]: null })[field]).toBeNull()
+      expect(updatePropertySchema.parse({ [field]: "" })[field]).toBeNull()
+      expect(updatePropertySchema.parse({ [field]: padded })[field]).toBe(
+        trimmed
+      )
+    })
+
+    test("seul, il est une modification (pas « aucune modification à enregistrer »)", () => {
+      expect(updatePropertySchema.safeParse({ [field]: null }).success).toBe(
         true
       )
     })
 
-    test("le bien rendu par l'API peut n'avoir aucune catégorie", () => {
-      // Tel que l'API le rend : les champs validés, un id, des photos avec leur rang, des dates en texte.
-      const fromApi = {
-        ...createPropertySchema.parse(VALID),
-        id: "property-1",
-        photos: [{ id: "photo-1", name: "facade.jpg", position: 1 }],
-        createdAt: "2026-10-20T10:00:00.000Z",
-        updatedAt: "2026-10-20T10:00:00.000Z",
-      }
-      const result = PropertySchema.safeParse({ ...fromApi, categoryId: null })
+    test("le bien rendu par l'API peut ne pas en avoir", () => {
+      const result = PropertySchema.safeParse({ ...fromApi(), [field]: null })
       expect(result.success).toBe(true)
-      expect(result.data?.categoryId).toBeNull()
+      expect(result.data?.[field]).toBeNull()
     })
   })
 
@@ -155,9 +219,7 @@ describe("createPropertySchema", () => {
 
   test.each([
     ["name", "   ", "Saisissez le nom du bien."],
-    ["typeId", "", "Choisissez un type de propriété."],
     ["tagline", "", "Saisissez l'accroche du bien."],
-    ["address", "", "Saisissez l'adresse du bien."],
     ["photos", [], "Ajoutez au moins une photo."],
   ])("refuse %s vide", (field, value, message) => {
     expect(errorsOf(withFields({ [field]: value }), field)).toEqual([message])
@@ -618,7 +680,8 @@ describe("updatePropertySchema", () => {
   })
 
   test("valide les champs envoyés comme à la création", () => {
-    expect(updatePropertySchema.safeParse({ typeId: "" }).success).toBe(false)
+    expect(updatePropertySchema.safeParse({ name: "   " }).success).toBe(false)
+    expect(updatePropertySchema.safeParse({ tagline: "" }).success).toBe(false)
   })
 
   describe("photos : la liste entière voulue, dans l'ordre", () => {

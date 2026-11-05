@@ -91,8 +91,12 @@ export function LatestTransactionsCard() {
                           {transaction.propertyName}
                         </p>
                         <p className="truncate text-[11.5px] leading-[14px] text-lux-muted">
-                          {transaction.transactionTypeName} ·{" "}
-                          {transaction.propertyTypeName}
+                          {[
+                            transaction.transactionTypeName,
+                            transaction.propertyTypeName,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
                         </p>
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-0.5">

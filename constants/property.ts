@@ -108,7 +108,6 @@ export const PROPERTY = {
     },
     rentalPrice: "Loyer",
     salePrice: "Prix de vente",
-    noCategory: "Sans catégorie",
     // « 12 sur 41 biens chargés » tant qu'il en reste ; « 41 biens » quand tout est là.
     loaded: (loaded: number, total: number) =>
       `${loaded} sur ${total} biens chargés`,
@@ -233,12 +232,13 @@ export const PROPERTY = {
   steps: {
     property: {
       label: "Le bien",
-      checklist: "Nom, type et accroche",
+      checklist: "Nom, catégorie et accroche",
       hint: "Les champs marqués d'un astérisque sont nécessaires pour publier.",
     },
     location: {
       label: "Adresse et localisation",
-      checklist: "Adresse et localisation",
+      // Facultative : rien n'y est exigé, la ligne est donc faite dès l'ouverture du formulaire.
+      checklist: "Adresse et localisation (facultatif)",
       hint: "Saisissez les coordonnées, ou placez le repère depuis la carte.",
     },
     commercial: {

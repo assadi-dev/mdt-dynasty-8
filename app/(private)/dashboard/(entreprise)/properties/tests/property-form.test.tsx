@@ -107,12 +107,12 @@ async function chooseOption(field: string, option: string) {
   )
 }
 
-// Remplit les champs obligatoires de l'étape 1 : nom, type, catégorie, accroche.
-async function fillStepOne({ category = true } = {}) {
+// Remplit l'étape 1 : nom, catégorie et accroche sont obligatoires, le type est facultatif (`type: false` le laisse vide).
+async function fillStepOne({ category = true, type = true } = {}) {
   fireEvent.change(screen.getByRole("textbox", { name: "Nom du bien" }), {
     target: { value: "Studio Del Perro" },
   })
-  await chooseOption("Type de propriété", "Garage")
+  if (type) await chooseOption("Type de propriété", "Garage")
   if (category) await chooseOption("Catégorie", "Commercial")
   fireEvent.change(screen.getByRole("textbox", { name: "Accroche" }), {
     target: { value: "Studio avec vue sur la plage" },
@@ -134,14 +134,17 @@ describe("création : à l'étape 1", () => {
     expect(card("Étape 1 sur 4 — Le bien")).toBeInTheDocument()
   })
 
-  test("rien n'est coché dans « Avant publication » : chaque ligne montre son étape", () => {
+  test("« Avant publication » : seule l'étape facultative (adresse et localisation) est faite à l'ouverture, les autres montrent leur étape", () => {
     setup()
 
     expect(
       within(checklist())
         .getAllByText(/^Étape \d$/)
         .map((tag) => tag.textContent)
-    ).toEqual(["Étape 1", "Étape 2", "Étape 3", "Étape 4"])
+    ).toEqual(["Étape 1", "Étape 3", "Étape 4"])
+    expect(
+      within(checklist()).getByText(/Adresse et localisation \(facultatif\)/)
+    ).toHaveTextContent(": fait")
   })
 
   test("l'aperçu attend le nom du bien et ne montre que « Disponible »", () => {
@@ -233,10 +236,10 @@ describe("création : l'étape 1 « Le bien »", () => {
       await screen.findByText("Saisissez le nom du bien.")
     ).toBeInTheDocument()
     expect(
-      screen.getByText("Choisissez un type de propriété.")
+      screen.getByText("Choisissez une catégorie de bien.")
     ).toBeInTheDocument()
-    // La catégorie est facultative : aucune erreur sous elle.
-    expect(screen.queryByText("Choisissez une catégorie.")).toBeNull()
+    // Le type est facultatif : aucune erreur sous lui.
+    expect(screen.queryByText("Choisissez un type de propriété.")).toBeNull()
     expect(
       screen.getByText("Saisissez l'accroche du bien.")
     ).toBeInTheDocument()
@@ -296,11 +299,15 @@ describe("création : l'étape 1 « Le bien »", () => {
 
     await waitFor(() => expect(currentStep()).toBe("Adresse et localisation"))
     expect(onStepChange).toHaveBeenCalledWith(1)
-    // « Nom, type et accroche » est faite : plus de « Étape 1 » dans la liste.
+    // « Nom, catégorie et accroche » est faite : plus de « Étape 1 » dans la liste (l'étape 2, facultative, l'était déjà).
     await waitFor(() =>
       expect(within(checklist()).queryByText("Étape 1")).not.toBeInTheDocument()
     )
-    expect(within(checklist()).getByText("Étape 2")).toBeInTheDocument()
+    expect(
+      within(checklist())
+        .getAllByText(/^Étape \d$/)
+        .map((tag) => tag.textContent)
+    ).toEqual(["Étape 3", "Étape 4"])
     // Revenir en arrière garde la saisie.
     fireEvent.click(button("Précédent"))
     await waitFor(() => expect(currentStep()).toBe("Le bien"))
@@ -326,14 +333,26 @@ describe("création : l'étape 1 « Le bien »", () => {
     )
   })
 
-  test("sans catégorie, « Continuer » passe à l'étape 2 : la catégorie est facultative", async () => {
+  test("sans catégorie, « Continuer » reste à l'étape 1 et signale la catégorie : elle est obligatoire", async () => {
     setup()
     await fillStepOne({ category: false })
 
     await next()
 
+    expect(
+      await screen.findByText("Choisissez une catégorie de bien.")
+    ).toBeInTheDocument()
+    expect(currentStep()).toBe("Le bien")
+  })
+
+  test("sans type, « Continuer » passe à l'étape 2 : le type est facultatif", async () => {
+    setup()
+    await fillStepOne({ type: false })
+
+    await next()
+
     await waitFor(() => expect(currentStep()).toBe("Adresse et localisation"))
-    expect(screen.queryByText("Choisissez une catégorie.")).toBeNull()
+    expect(screen.queryByText("Choisissez un type de propriété.")).toBeNull()
   })
 
   test("« Avec coffre » sans capacité bloque l'étape et signale la capacité", async () => {
@@ -807,10 +826,10 @@ describe("modification : un bien complet", () => {
     expect(toast.success).not.toHaveBeenCalled()
   })
 
-  test("la liste « Avant publication » décoche les étapes d'un bien incomplet", async () => {
+  test("la liste « Avant publication » décoche les étapes d'un bien incomplet : sans photo, pas sans adresse (facultative)", async () => {
     const property = {
       ...(await PropertiesMock.get(VILLA)),
-      address: "",
+      address: null,
       photos: [],
     }
     setup(property)
@@ -820,7 +839,7 @@ describe("modification : un bien complet", () => {
         within(checklist())
           .getAllByText(/^Étape \d$/)
           .map((tag) => tag.textContent)
-      ).toEqual(["Étape 2", "Étape 4"])
+      ).toEqual(["Étape 4"])
     )
   })
 })

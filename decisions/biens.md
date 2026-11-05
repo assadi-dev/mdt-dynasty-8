@@ -57,8 +57,9 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes, étapes 1 
   option), `BO_*` dans `bo-field.ts` (champs de 40 px sur `lux-ink`) ; `InputField` gagne `required`,
   `hint` et `labelAddon`, `SelectField` gagne `required`, `SwitchField` et l'interrupteur shadcn une
   taille `lg` (44 × 26, celle de la maquette).
-- **Type de propriété (obligatoire) et catégorie (facultative) : deux combobox** (décision du 18/10/2026,
-  **catégorie rendue facultative le 20/10/2026**). La **catégorie** (`property_categories`) est un champ
+- **Type de propriété (facultatif) et catégorie (obligatoire) : deux combobox** (décision du 18/10/2026 ; **catégorie
+  rendue facultative le 20/10/2026, puis obligatoire et type rendu facultatif le 05/11/2026** — voir plus bas, « Type et
+  adresse facultatifs, catégorie obligatoire »). Ce qui suit, jusqu'à ce passage, décrit l'état du 20/10/2026. La **catégorie** (`property_categories`) est un champ
   **ajouté à la demande, absent de la maquette** ; un bien peut n'en avoir aucune : sans astérisque, sans
   erreur, et une croix efface le choix. Vide, elle est `""` dans le formulaire et **`null` en base**
   (`properties.category_id` accepte `NULL`, migration `0010_properties_category_optional`) ; le type, lui,
@@ -68,7 +69,7 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes, étapes 1 
   accroche ») n'attend donc pas la catégorie. Elle est posée sur la ligne du dessous, sous le nom, dans la même grille à deux
   colonnes (la maquette n'a que Nom / Type sur cette ligne).
 - **Modèle de données** (`features/properties/dto/schema.ts`, relevé de la spec de la maquette) : nom,
-  type de propriété (`property_types`), catégorie (`property_categories`, **facultative**, `null` sans catégorie), accroche (50 caractères
+  type de propriété (`property_types`, **facultatif** depuis le 05/11/2026), catégorie (`property_categories`, **obligatoire** depuis le 05/11/2026), accroche (50 caractères
   au plus), meublé, coffre (`none | onRequest | chest` + capacité en kg), description, adresse,
   repère, centre et zoom de la carte dans un seul objet `mapView` (`{ x, y, center, zoom }`, facultatif :
   `null` sans repère), mode de commercialisation
@@ -284,3 +285,39 @@ l'astérisque 3 px (3). Écarts restants : la carte du formulaire fait 643 px de
   confirmer.
 - **À trancher avec la maquette** : les six points de `maquette/decisions/bo-ajouter-bien.md`.
 - **Quitter sans enregistrer** : aucune garde sur la navigation.
+
+## Type et adresse facultatifs, catégorie obligatoire (05/11/2026)
+
+Demandé le 05/11/2026 : **`typeId` et `address` ne sont plus obligatoires, `categoryId` le devient.** La galerie du catalogue
+range les biens par catégorie (`decisions/galerie.md`) : sans catégorie, un bien n'a de place nulle part.
+
+- **Base** (migration `0028_properties_type_address_optional_category_required`, générée par drizzle-kit) : `type_id` et
+  `address` perdent leur `NOT NULL`, `category_id` le gagne. Les clés étrangères restent en `restrict` (un type ou une
+  catégorie ne se supprime qu'en douce). **La migration échoue s'il reste un bien sans catégorie** (`SET NOT NULL`) : avant
+  de l'appliquer à une autre base, vérifier `select count(*) from properties where category_id is null` et classer ces biens.
+- **DTO** (`features/properties/dto/schema.ts`) : `typeId` et `address` sont des champs « facultatifs » du formulaire : vides
+  (`""`, blancs) ou `null`, ils s'enregistrent `null` (`optionalTextField`, comme la catégorie l'était) ; absents à la
+  création, `null` ; absents d'une modification partielle, inchangés. L'adresse garde son plafond de 150 caractères.
+  `categoryId` est obligatoire, **à la création comme à la modification** : on ne retire jamais la catégorie d'un bien
+  (`null` ou `""` → « Choisissez une catégorie de bien. »). Le service ne vérifie un type que s'il y en a un, et une catégorie
+  toujours (`assertReferences`).
+- **Lectures qui perdraient les biens sans type** : toutes les jointures sur `property_types` deviennent **gauches**
+  (`options` des biens, transactions, classement du tableau de bord) ; une jointure interne ferait disparaître d'une liste
+  la vente d'un bien sans type (et son total ne correspondrait plus). Celle sur `property_categories` des transactions est
+  interne (la catégorie est obligatoire).
+- **Liste de choix d'une location / vente** (`GET /property-options`) : les biens sans type forment **un dernier groupe**,
+  `type: null`, titré « Sans type » dans le formulaire (`TRANSACTION.form.property.noType`). Les types restent rangés par
+  nom.
+- **Transactions et tableau de bord** : `property.type` (transaction) et `propertyTypeName` (opération récente) peuvent être
+  `null` ; `property.category` est toujours un texte. La fiche d'un contrat de client retombe sur la catégorie quand le bien
+  n'a pas de type ; l'opération récente n'écrit que le type de transaction.
+- **Formulaire** : étape 1, le type perd son astérisque et gagne une croix (`clearable`), la catégorie gagne l'astérisque et
+  perd sa croix ; étape 2, l'adresse perd son astérisque (**aucun champ obligatoire** sur cette étape) ; `toFormValues` rend
+  `""` pour un type ou une adresse nuls. « Avant publication » : la ligne de l'étape 1 devient « Nom, catégorie et accroche »,
+  celle de l'étape 2 « Adresse et localisation (facultatif) » — elle est **faite dès l'ouverture** (rien n'y est exigé ; la
+  complétude reste « aucun champ de l'étape n'est en erreur »).
+- **Affichage** : le tableau écrit « — » dans « Type » pour un bien sans type ; la carte écrit « Type · Catégorie · Quartier »
+  sans la partie manquante (`toPropertyMeta` ; plus de « Sans catégorie », qui ne peut plus arriver) ; `toSector(null)` rend
+  `""`.
+- **Galerie** : `GalleryOptionPropertySchema.categoryId` est un texte (plus `null`), la fenêtre « Ajouter des biens » n'a plus de
+  biens « sans catégorie » à écarter.

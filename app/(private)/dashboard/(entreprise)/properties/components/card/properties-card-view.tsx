@@ -98,12 +98,10 @@ export function PropertiesCardView({
               key={property.id}
               scope={scope}
               property={property}
-              typeName={typeNames.get(property.typeId)}
-              categoryName={
-                property.categoryId
-                  ? categoryNames.get(property.categoryId)
-                  : undefined
+              typeName={
+                property.typeId ? typeNames.get(property.typeId) : undefined
               }
+              categoryName={categoryNames.get(property.categoryId)}
               abilities={abilities}
               actions={rowActions}
             />

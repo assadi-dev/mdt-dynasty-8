@@ -76,10 +76,11 @@ export const TransactionSchema = z.object({
   property: z.object({
     id: z.string(),
     name: z.string(),
-    // Le nom de la catégorie du bien ; `null` sans catégorie.
-    category: z.string().nullable(),
-    // Le nom du type du bien (« Appartement », « Prestige Sud »…), lu même si le type est supprimé en douce.
-    type: z.string(),
+    // Le nom de la catégorie du bien (obligatoire : tout bien en a une), lue même si la catégorie est supprimée en douce.
+    category: z.string(),
+    // Le nom du type du bien (« Appartement », « Prestige Sud »…), lu même si le type est supprimé en douce ; `null` pour
+    // un bien sans type (facultatif).
+    type: z.string().nullable(),
   }),
   seller: z.object({
     id: z.string(),

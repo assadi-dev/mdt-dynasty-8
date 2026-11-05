@@ -8,8 +8,9 @@ export const formatPrice = (amount: number) =>
 
 // Le secteur d'un bien, lu dans son adresse : ce qui suit la dernière virgule
 // (« 4 Vespucci Boulevard, Del Perro » → « Del Perro »). Sans virgule, l'adresse entière : une
-// adresse tapée à la main s'affiche dans l'aperçu telle quelle.
-export function toSector(address: string) {
+// adresse tapée à la main s'affiche dans l'aperçu telle quelle. L'adresse est facultative : sans elle, rien (`""`).
+export function toSector(address: string | null | undefined) {
+  if (!address) return ""
   const comma = address.lastIndexOf(",")
   return (comma === -1 ? address : address.slice(comma + 1)).trim()
 }

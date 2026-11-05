@@ -47,7 +47,7 @@ export function PropertyCell({ transaction }: { transaction: Transaction }) {
   return (
     <TwoLines
       primary={transaction.property.name}
-      secondary={transaction.property.category ?? TRANSACTION.noValue}
+      secondary={transaction.property.category}
     />
   )
 }

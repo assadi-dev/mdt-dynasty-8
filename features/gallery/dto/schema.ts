@@ -85,7 +85,7 @@ export type ManagedGallery = z.infer<typeof ManagedGallerySchema>
 // - `categories` : toutes les catégories de biens, de A à Z ; la galerie en retient 5 (« Ajouter une catégorie ») et la
 //   fenêtre « Ajouter des biens » filtre sur elles ;
 // - `properties` : les biens **en ligne**, de A à Z (un bien hors ligne n'a rien à faire sur l'accueil), avec leur
-//   catégorie de bien (`categoryId`, `null` sans catégorie) et l'adresse de leur couverture.
+//   catégorie de bien (`categoryId`, obligatoire : tout bien en a une) et l'adresse de leur couverture.
 export const GalleryOptionCategorySchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -94,7 +94,7 @@ export const GalleryOptionCategorySchema = z.object({
 export const GalleryOptionPropertySchema = ManagedGalleryPropertySchema.omit({
   isOnline: true,
 }).extend({
-  categoryId: z.string().nullable(),
+  categoryId: z.string(),
 })
 
 export const GalleryOptionsSchema = z.object({

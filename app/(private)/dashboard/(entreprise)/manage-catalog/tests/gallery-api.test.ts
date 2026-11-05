@@ -80,7 +80,7 @@ describe("fetchGalleryOptionsApi", () => {
         {
           id: "a",
           name: "Villa Aurore",
-          categoryId: null,
+          categoryId: "villas",
           isAvailable: true,
           coverUrl: null,
         },

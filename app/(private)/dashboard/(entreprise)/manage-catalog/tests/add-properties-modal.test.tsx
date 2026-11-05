@@ -26,7 +26,7 @@ vi.mock("../services/gallery.api", () => ({
 
 const fetchOptions = vi.mocked(fetchGalleryOptionsApi)
 
-const option = (id: string, name: string, categoryId: string | null) => ({
+const option = (id: string, name: string, categoryId: string) => ({
   id,
   name,
   categoryId,
@@ -39,12 +39,13 @@ const OPTIONS: GalleryOptions = {
     { id: "villas", name: "Villas & Domaines" },
     { id: "lofts", name: "Lofts" },
     { id: "maisons", name: "Maisons de ville" },
+    { id: "garages", name: "Garages" },
   ],
   properties: [
     option("aurore", "Villa Aurore", "villas"),
     option("atelier", "Loft Atelier", "lofts"),
     option("clairval", "Maison Clairval", "villas"),
-    option("perrine", "Maison Perrine", null),
+    option("perrine", "Maison Perrine", "garages"),
   ],
 }
 

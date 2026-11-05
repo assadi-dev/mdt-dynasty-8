@@ -47,7 +47,7 @@ Colonnes de la maquette, dans son ordre : Bien (`name`, triable, verrouillée), 
 aucune colonne ne le porte).
 
 - **Bien** : la vignette de couverture (60 × 42, la première photo, atténuée à 45 % hors ligne) et le nom.
-- **Catégorie** : une pastille ; sans catégorie, « — ». Type et catégorie sont des **ids** dans la réponse de la liste : la
+- **Catégorie** : une pastille (obligatoire depuis le 05/11/2026) ; **Type** : « — » sans type (facultatif). Type et catégorie sont des **ids** dans la réponse de la liste : la
   page les traduit avec les listes de choix déjà chargées pour les filtres (`usePropertyOptions`, dont les listes sont
   maintenant des références stables : sinon les colonnes seraient reconstruites à chaque rendu et les cellules
   interactives perdraient leur focus).
@@ -94,7 +94,7 @@ vue les garde (la page, la taille de page et le tri du tableau restent dans l'UR
 - **La carte** (`components/card/property-card.tsx`, ≈ 270 × 309 px, quatre par ligne dès `xl`, 3, 2 puis 1) : la photo de
   couverture de 160 px (l'image de secours sans photo), la pastille d'état en haut à gauche, le « ⋮ » rond en haut à droite
   (le même menu que le tableau : Modifier, puis Supprimer en dernier, `DataTableRowActions` avec `triggerClassName`) ; le
-  nom, « Type · Catégorie · Quartier » (`toSector(address)` ; « Sans catégorie » à défaut) ; LOYER et PRIX DE VENTE (« — »
+  nom, « Type · Catégorie · Quartier » (`toSector(address)` ; le type et le quartier, facultatifs, manquent de la ligne quand le bien n'en a pas) ; LOYER et PRIX DE VENTE (« — »
   quand le mode ne les comprend pas) ; sous un filet, « Disponible » et « En ligne » avec **les mêmes interrupteurs que
   le tableau** (`PropertyToggle` : bulle, bascule optimiste, refus 409 avec sa raison).
 - **La pastille d'état** (`property-status-badge.tsx`) : **un seul état, par priorité** : « Hors ligne » (point `lux-muted`,

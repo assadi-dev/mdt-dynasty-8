@@ -25,7 +25,7 @@ export type GalleryCategoryOptionRow = { id: string; name: string }
 export type GalleryPropertyOptionRow = {
   id: string
   name: string
-  categoryId: string | null
+  categoryId: string
   isAvailable: boolean
 }
 
