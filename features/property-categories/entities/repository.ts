@@ -22,9 +22,9 @@ export interface IPropertyCategoriesReadRepository {
     total: number
     totalPage: number
   }>
-  // La table contient au moins une ligne, **suppression douce comprise** : le seed ne remplit qu'une table jamais
-  // remplie, jamais une table que l'on a vidée exprès.
-  hasAny(): Promise<boolean>
+  // Les noms de toutes les catégories, **suppression douce comprise** : le seed ne crée que les noms absents, et ne
+  // ressuscite donc jamais une catégorie que l'on a supprimée exprès.
+  findAllNames(): Promise<string[]>
 }
 
 export interface IPropertyCategoriesWriteRepository {

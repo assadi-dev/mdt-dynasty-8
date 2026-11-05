@@ -40,9 +40,10 @@ export type PropertyCategoriesServices = {
   setVisibilityMany(
     dto: SetVisibilityManyPropertyCategoriesDto
   ): Promise<ManyPropertyCategoriesResult>
-  // Seed, sans contrôle de permission (il tourne sans session). Premier remplissage seulement : si la table contient
-  // déjà une ligne, suppression douce comprise, ne touche à rien et renvoie `[]` ; sinon crée une catégorie par
-  // entrée du fichier d'amorçage (`[{ name, is_visible }]`, doublons de nom retirés, casse ignorée) et les renvoie.
-  // Lève ValidationError si le fichier n'a pas la bonne forme.
+  // Seed, sans contrôle de permission (il tourne sans session). Complète la table : crée une catégorie pour chaque
+  // entrée du fichier d'amorçage (`[{ name, is_visible }]`) dont le nom n'existe pas encore (casse ignorée,
+  // **catégories supprimées comprises**, doublons du fichier retirés) et renvoie celles créées ; ne modifie, ne rend
+  // visible et ne ressuscite jamais une catégorie existante. `[]` quand tout y est déjà. Lève ValidationError si le
+  // fichier n'a pas la bonne forme.
   seedDefaults(file: PropertyCategorySeedFile): Promise<PropertyCategory[]>
 }

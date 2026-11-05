@@ -45,9 +45,10 @@ export type PropertyTypesServices = {
   setVisibilityMany(
     dto: SetVisibilityManyPropertyTypesDto
   ): Promise<ManyPropertyTypesResult>
-  // Seed, sans contrôle de permission (il tourne sans session). Premier remplissage seulement : si la table contient
-  // déjà une ligne, suppression douce comprise, ne touche à rien et renvoie `[]` ; sinon crée un type par entrée du
-  // fichier d'amorçage (`[{ name, is_visible }]`, doublons de nom retirés, casse ignorée) et les renvoie.
-  // Lève ValidationError si le fichier n'a pas la bonne forme.
+  // Seed, sans contrôle de permission (il tourne sans session). Complète la table : crée un type pour chaque entrée
+  // du fichier d'amorçage (`[{ name, is_visible }]`) dont le nom n'existe pas encore (casse ignorée, **types
+  // supprimés compris**, doublons du fichier retirés) et renvoie ceux créés ; ne modifie, ne rend visible et ne
+  // ressuscite jamais un type existant. `[]` quand tout y est déjà. Lève ValidationError si le fichier n'a pas la
+  // bonne forme.
   seedDefaults(file: PropertyTypeSeedFile): Promise<PropertyType[]>
 }

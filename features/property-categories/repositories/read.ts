@@ -89,12 +89,11 @@ export const PropertyCategoriesReadRepositoriesImpl: IPropertyCategoriesReadRepo
       return { rows, total, totalPage: toPageCount(total, query.pageSize) }
     },
 
-    async hasAny() {
-      // Sans `notDeleted` : une ligne supprimée compte, la table a déjà été remplie.
-      const [row] = await db
-        .select({ id: propertyCategories.id })
+    async findAllNames() {
+      // Sans `notDeleted` : le nom d'une catégorie supprimée reste connu.
+      const rows = await db
+        .select({ name: propertyCategories.name })
         .from(propertyCategories)
-        .limit(1)
-      return row !== undefined
+      return rows.map(({ name }) => name)
     },
   }

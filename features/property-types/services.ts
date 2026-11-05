@@ -44,12 +44,14 @@ function publicPropertyTypeFactory(
   return { id: row.id, name: row.name }
 }
 
-// Les types du fichier d'amorçage, sans doublon de nom (casse ignorée, le premier gagne) : l'index unique sur
-// `lower(name)` ferait échouer toute l'insertion.
+// Les types du fichier d'amorçage qu'il reste à créer : ni un nom déjà en base (`knownNames`, supprimés compris),
+// ni un doublon du fichier (casse ignorée, le premier gagne) — l'index unique sur `lower(name)` ferait échouer
+// toute l'insertion.
 function seedRowsFactory(
-  types: { name: string; isVisible: boolean }[]
+  types: { name: string; isVisible: boolean }[],
+  knownNames: string[]
 ): PropertyTypesSqlInsert[] {
-  const seen = new Set<string>()
+  const seen = new Set(knownNames.map((name) => name.toLowerCase()))
   return types.filter(({ name }) => {
     const key = name.toLowerCase()
     if (seen.has(key)) return false
@@ -155,14 +157,15 @@ export const PropertyTypesServicesImpl: PropertyTypesServices = {
     return manyResultFactory(ids, updated)
   },
 
-  // Premier remplissage seulement : une fois la table remplie, les administrateurs en sont
-  // maîtres (renommer, masquer, supprimer un type) et le seed ne le défait jamais.
+  // Complète sans rien défaire : un type qui existe (même supprimé) n'est ni recréé, ni modifié, ni rendu visible.
   async seedDefaults(file) {
-    if (await PropertyTypesReadRepositoriesImpl.hasAny()) return []
     const types = unwrap(propertyTypesValidator.validateSeedFile(file))
-    const rows = await PropertyTypesWriteRepositoriesImpl.createMany(
-      seedRowsFactory(types)
+    const missing = seedRowsFactory(
+      types,
+      await PropertyTypesReadRepositoriesImpl.findAllNames()
     )
+    if (missing.length === 0) return []
+    const rows = await PropertyTypesWriteRepositoriesImpl.createMany(missing)
     return rows.map(propertyTypeFactory)
   },
 }

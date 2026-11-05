@@ -95,12 +95,11 @@ export const PropertyTypesReadRepositoriesImpl: IPropertyTypesReadRepository = {
       .orderBy(asc(propertyTypes.name), asc(propertyTypes.id))
   },
 
-  async hasAny() {
-    // Sans `notDeleted` : une ligne supprimée compte, la table a déjà été remplie.
-    const [row] = await db
-      .select({ id: propertyTypes.id })
+  async findAllNames() {
+    // Sans `notDeleted` : le nom d'un type supprimé reste connu.
+    const rows = await db
+      .select({ name: propertyTypes.name })
       .from(propertyTypes)
-      .limit(1)
-    return row !== undefined
+    return rows.map(({ name }) => name)
   },
 }

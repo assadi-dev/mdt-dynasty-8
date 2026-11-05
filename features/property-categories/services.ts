@@ -53,12 +53,14 @@ function manyResultFactory(
   }
 }
 
-// Les catégories du fichier d'amorçage, sans doublon de nom (casse ignorée, la première gagne) : l'index unique sur
-// `lower(name)` ferait échouer toute l'insertion.
+// Les catégories du fichier d'amorçage qu'il reste à créer : ni un nom déjà en base (`knownNames`, supprimées
+// comprises), ni un doublon du fichier (casse ignorée, la première gagne) — l'index unique sur `lower(name)` ferait
+// échouer toute l'insertion.
 function seedRowsFactory(
-  categories: { name: string; isVisible: boolean }[]
+  categories: { name: string; isVisible: boolean }[],
+  knownNames: string[]
 ): PropertyCategoriesSqlInsert[] {
-  const seen = new Set<string>()
+  const seen = new Set(knownNames.map((name) => name.toLowerCase()))
   return categories.filter(({ name }) => {
     const key = name.toLowerCase()
     if (seen.has(key)) return false
@@ -146,16 +148,19 @@ export const PropertyCategoriesServicesImpl: PropertyCategoriesServices = {
     return manyResultFactory(ids, updated)
   },
 
-  // Premier remplissage seulement : une fois la table remplie, les administrateurs en sont maîtres (renommer,
-  // masquer, supprimer une catégorie) et le seed ne le défait jamais.
+  // Complète sans rien défaire : une catégorie qui existe (même supprimée) n'est ni recréée, ni modifiée, ni rendue
+  // visible.
   async seedDefaults(file) {
-    if (await PropertyCategoriesReadRepositoriesImpl.hasAny()) return []
     const categories = unwrap(
       propertyCategoriesValidator.validateSeedFile(file)
     )
-    const rows = await PropertyCategoriesWriteRepositoriesImpl.createMany(
-      seedRowsFactory(categories)
+    const missing = seedRowsFactory(
+      categories,
+      await PropertyCategoriesReadRepositoriesImpl.findAllNames()
     )
+    if (missing.length === 0) return []
+    const rows =
+      await PropertyCategoriesWriteRepositoriesImpl.createMany(missing)
     return rows.map(propertyCategoryFactory)
   },
 }

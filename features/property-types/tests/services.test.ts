@@ -23,7 +23,7 @@ vi.mock("../repositories/read", () => ({
     findByName: vi.fn(),
     findPage: vi.fn(),
     findVisible: vi.fn(),
-    hasAny: vi.fn(),
+    findAllNames: vi.fn(),
   },
 }))
 vi.mock("../repositories/write", () => ({
@@ -458,17 +458,17 @@ describe("seedDefaults", () => {
     { name: "Bureau", is_visible: false },
     { name: "Appartement" },
   ]
+  const createdRows = async (data: { name: string; isVisible?: boolean }[]) =>
+    data.map((item, index) => ({
+      ...row,
+      id: `type-${index}`,
+      name: item.name,
+      isVisible: item.isVisible ?? true,
+    }))
 
-  test("table jamais remplie : crée un type par entrée du fichier, dans l'ordre, sans permission", async () => {
-    read.hasAny.mockResolvedValue(false)
-    write.createMany.mockImplementation(async (data) =>
-      data.map((item, index) => ({
-        ...row,
-        id: `type-${index}`,
-        name: item.name,
-        isVisible: item.isVisible ?? true,
-      }))
-    )
+  test("table vide : crée un type par entrée du fichier, dans l'ordre, sans permission", async () => {
+    read.findAllNames.mockResolvedValue([])
+    write.createMany.mockImplementation(createdRows)
 
     const created = await PropertyTypesServicesImpl.seedDefaults(file)
 
@@ -488,15 +488,35 @@ describe("seedDefaults", () => {
     ])
   })
 
-  test("idempotent : table déjà remplie (même vidée par suppression douce), ne touche à rien", async () => {
-    read.hasAny.mockResolvedValue(true)
+  test("table déjà remplie : ne crée que les noms absents, casse ignorée, sans toucher aux autres", async () => {
+    read.findAllNames.mockResolvedValue(["garage", "Maison"])
+    write.createMany.mockImplementation(createdRows)
+
+    const created = await PropertyTypesServicesImpl.seedDefaults(file)
+
+    expect(write.createMany).toHaveBeenCalledTimes(1)
+    expect(write.createMany).toHaveBeenCalledWith([
+      { name: "Bureau", isVisible: false },
+      { name: "Appartement", isVisible: true },
+    ])
+    expect(created.map(({ name }) => name)).toEqual(["Bureau", "Appartement"])
+    // Rien n'est modifié, rendu visible ni supprimé parmi les types existants.
+    expect(write.update).not.toHaveBeenCalled()
+    expect(write.updateManyVisibility).not.toHaveBeenCalled()
+    expect(write.delete).not.toHaveBeenCalled()
+    expect(write.deleteMany).not.toHaveBeenCalled()
+  })
+
+  test("idempotent : tous les noms existent déjà (supprimés compris), rien n'est écrit", async () => {
+    // `findAllNames` rend aussi les types supprimés : un type supprimé exprès n'est pas ressuscité.
+    read.findAllNames.mockResolvedValue(["Garage", "BUREAU", "Appartement"])
     expect(await PropertyTypesServicesImpl.seedDefaults(file)).toEqual([])
     expect(write.createMany).not.toHaveBeenCalled()
     expect(accounts.requirePermission).not.toHaveBeenCalled()
   })
 
   test("un nom en double (casse ignorée) n'est créé qu'une fois : le premier gagne", async () => {
-    read.hasAny.mockResolvedValue(false)
+    read.findAllNames.mockResolvedValue([])
     write.createMany.mockResolvedValue([])
     await PropertyTypesServicesImpl.seedDefaults([
       { name: "Garage", is_visible: false },
@@ -509,8 +529,7 @@ describe("seedDefaults", () => {
     ])
   })
 
-  test("ValidationError sur un fichier mal formé ou vide : aucune écriture", async () => {
-    read.hasAny.mockResolvedValue(false)
+  test("ValidationError sur un fichier mal formé ou vide : aucune lecture ni écriture", async () => {
     for (const bad of [
       [],
       [{ name: "" }],
@@ -522,6 +541,7 @@ describe("seedDefaults", () => {
         PropertyTypesServicesImpl.seedDefaults(bad as never)
       ).rejects.toBeInstanceOf(ValidationError)
     }
+    expect(read.findAllNames).not.toHaveBeenCalled()
     expect(write.createMany).not.toHaveBeenCalled()
   })
 })

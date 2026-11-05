@@ -50,25 +50,26 @@ Tables, services, routes API, seed et page de gestion en place · 18/10/2026, `p
   (Maisons Ouvertes Sud, Prestige Nord, Décorations Proposées, Maisons Grapeseed, Prestige Sud) : ils sont repris comme types actifs,
   sur demande. `seed.ts` lit le fichier (chemin depuis la racine du dépôt) ; le mapping `is_visible` → `isVisible`, la validation
   (`propertyTypeSeedFileSchema`) et le retrait des doublons de nom (casse ignorée, le premier gagne) sont dans la feature.
-  **Premier remplissage seulement** : si la table contient déjà une ligne, **suppression douce comprise**, le seed ne fait rien. Une
-  fois remplie, la liste appartient aux administrateurs ; renommer, masquer ou supprimer un type ne sera jamais défait par un nouveau
-  `pnpm db:seed`. Contrepartie : un type ajouté plus tard au fichier n'arrive pas dans une base déjà remplie, il se crée par l'API.
-  Un fichier absent ou mal formé n'arrête pas le seed : un message le dit et le reste se fait.
+  **Le seed complète, il ne remplace pas** (changé le 05/11/2026, cf. « Pourquoi ») : il ne crée que les entrées dont le **nom n'existe
+  pas encore** (casse ignorée, **types supprimés compris**) ; un type qui existe n'est jamais modifié, rendu visible ni recréé, et un type
+  supprimé n'est pas ressuscité. Relancer `pnpm db:seed` ne crée rien tant que le fichier n'a pas de nom nouveau. Un fichier absent ou mal
+  formé n'arrête pas le seed : un message le dit et le reste se fait.
 - **Seed des catégories** (05/11/2026) : `PropertyCategoriesServicesImpl.seedDefaults(file)`, appelé par `pnpm db:seed`, crée une
   catégorie par entrée du fichier **`features/property-categories/data/property_categories.json`** (`[{ "name", "is_visible" }]`, un export de la V1 dont on a retiré
   `id`, `position` et les dates : 10 noms, tous visibles). `seed.ts` lit le fichier (chemin depuis la racine du dépôt) ; le mapping
   `is_visible` → `isVisible`, la validation (`propertyCategorySeedFileSchema`) et le retrait des doublons de nom (casse ignorée, le
-  premier gagne) sont dans la feature. **Premier remplissage seulement**, comme les types : si la table contient déjà une ligne,
-  suppression douce comprise, rien n'est créé (renommer, masquer ou supprimer une catégorie n'est jamais défait). Un fichier absent ou
-  mal formé n'arrête pas le seed : un message le dit et le reste se fait. Le fichier vit dans le dossier `data/` de la feature (il
-  était d'abord dans `maquette/property_types.json`, déplacé le 05/11/2026) ; il doit être **versionné** et présent là où l'on lance le
-  seed (le chemin part de la racine du dépôt).
+  premier gagne) sont dans la feature. **Même règle que les types : il complète par nom**, catégories supprimées comprises, sans rien
+  modifier de l'existant. Un fichier absent ou mal formé n'arrête pas le seed : un message le dit et le reste se fait. Le fichier vit dans
+  le dossier `data/` de la feature (il était d'abord dans `maquette/property_types.json`, déplacé le 05/11/2026) ; il doit être
+  **versionné** et présent là où l'on lance le seed (le chemin part de la racine du dépôt).
 
 ## Pourquoi
 
-- Seed « premier remplissage » plutôt que « créer les types manquants par nom » : la seconde
-  forme ressusciterait un type supprimé exprès et recréerait l'ancien nom d'un type renommé.
-  Choix de cette session, à rouvrir si l'on veut que le code reste la source de vérité de la liste.
+- Seed qui **complète par nom** (05/11/2026) plutôt que « premier remplissage seulement » (choix du 18/10/2026, abandonné) : à la mise en place
+  de la page, les tables n'étaient pas vides (8 types et une catégorie créés à la main ou par l'ancien seed) et `pnpm db:seed` ne créait donc
+  rien du fichier. Les noms des lignes **supprimées** comptent comme connus, pour ne pas ressusciter ce qu'un administrateur a supprimé
+  exprès. Contrepartie assumée : un type ou une catégorie **renommé** laisse son ancien nom libre, et un nouveau `pnpm db:seed` le
+  recrée tant que le fichier le contient.
 - Index sur `lower(name)` : « garage » et « Garage » désigneraient deux filtres identiques dans le
   catalogue.
 - Tri par défaut inchangé : l'écart au contrat commun aurait surpris ; la position est un réglage
@@ -81,8 +82,8 @@ Tables, services, routes API, seed et page de gestion en place · 18/10/2026, `p
 - Schémas : `database/drizzle/schemas/property-types.ts`, `property-categories.ts` ; migration
   `0006_property_types_categories.sql`.
 - Features : `features/property-types/`, `features/property-categories/` (`dto/`, `entities/`,
-  `repositories/`, `services.ts`, `tests/`). Liste des types par défaut : `DEFAULT_PROPERTY_TYPES`
-  dans `features/property-types/services.ts`.
+  `repositories/`, `services.ts`, `data/`, `tests/`). Valeurs de départ : `data/property_types.json` et
+  `data/property_categories.json` (`seedDefaults`).
 - Routes : `app/api/v1/(property-types)/`, `app/api/v1/(property-categories)/` (tests dans
   leurs `tests/`).
 - Seed : `database/drizzle/seed.ts`. Permissions : `features/roles/entities/permissions.ts`.

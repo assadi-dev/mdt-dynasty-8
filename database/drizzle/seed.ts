@@ -1,8 +1,9 @@
 // Seed idempotent : rôles par défaut (Admin, Patron, Manageur, Employé), conversion des permissions enregistrées
 // sous une ancienne clé de ressource (`RENAMED_RESOURCES`), permissions de départ ajoutées aux rôles par défaut
 // qui ne les ont pas encore (rien n'est retiré), types de biens (`features/property-types/data/property_types.json`),
-// catégories de biens (`features/property-categories/data/property_categories.json`) et types de transaction
-// par défaut (tables jamais remplies seulement) puis, si SEED_ADMIN_EMAIL est défini, le premier
+// catégories de biens (`features/property-categories/data/property_categories.json`), dont il ne crée que les
+// noms absents de la base (supprimés compris), et types de transaction par défaut (table jamais remplie
+// seulement) puis, si SEED_ADMIN_EMAIL est défini, le premier
 // compte Admin. Lancer avec `pnpm db:seed` (charge `.env`).
 import { readFile } from "node:fs/promises"
 import path from "node:path"
