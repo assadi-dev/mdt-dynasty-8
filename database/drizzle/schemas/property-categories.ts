@@ -1,5 +1,5 @@
 import { isNull, sql } from "drizzle-orm"
-import { pgTable, text, uniqueIndex } from "drizzle-orm/pg-core"
+import { boolean, pgTable, text, uniqueIndex } from "drizzle-orm/pg-core"
 
 import { timestamps } from "../utils/timestamps"
 
@@ -13,6 +13,8 @@ export const propertyCategories = pgTable(
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),
     name: text("name").notNull(),
+    // Faux : la catégorie n'est plus proposée au catalogue public, sans être supprimée. Vrai au départ.
+    isVisible: boolean("is_visible").notNull().default(true),
     ...timestamps,
   },
   // Nom unique parmi les catégories non supprimées, casse ignorée : une catégorie supprimée

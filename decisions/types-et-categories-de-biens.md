@@ -11,7 +11,9 @@ Tables, services, routes API, seed et page de gestion en place · 18/10/2026, `p
     `position`** depuis le 05/11/2026 (migration `0026`) : l'ordre d'affichage des types sera géré ailleurs,
     en attendant les listes se trient par nom.
   - **`property_categories`** : la catégorie d'un bien, second axe de classement indépendant du
-    type. Colonnes : `id` (texte, UUID), `name`, `...timestamps`.
+    type. Colonnes : `id` (texte, UUID), `name`, `isVisible` (booléen, `true` par défaut, ajouté le
+    05/11/2026, migration `0027`), `...timestamps`. `isVisible` n'est pour l'instant **que dans le schéma** : le DTO,
+    l'API et la page ne l'exposent pas encore.
 - **Deux features** (`property-types/`, `property-categories/`), deux ressources RBAC
   (`property-type:*`, `property-category:*`, actions `read | create | update | delete`, ajoutées au
   catalogue). Structure de `convention-code-metier.md`, en miroir de `clients/`. Le futur

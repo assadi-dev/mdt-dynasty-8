@@ -40,6 +40,7 @@ const write = vi.mocked(PropertyCategoriesWriteRepositoriesImpl)
 const row: PropertyCategoriesSqlInfer = {
   id: "cat-id",
   name: "Luxe",
+  isVisible: true,
   createdAt: new Date("2026-10-01T10:00:00Z"),
   updatedAt: new Date("2026-10-02T09:00:00Z"),
   deletedAt: null,
