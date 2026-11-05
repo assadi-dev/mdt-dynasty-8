@@ -42,24 +42,26 @@ Tables, services, routes API, seed et page de gestion en place · 18/10/2026, `p
 - **Routes API** : `GET` / `DELETE /api/v1/property-types` et `POST /api/v1/property-type`, `GET` /
   `PATCH` / `DELETE /api/v1/property-type/[id]` ; mêmes routes avec `property-categories` /
   `property-category`.
-- **Seed des types** : `PropertyTypesServicesImpl.seedDefaults()`, appelé par `pnpm db:seed`, crée
-  les dix types de la V1 (tous visibles) : Appartement, Garage,
-  Décorations Proposées, Entrepot, Sous sol, Prestige Sud, Prestige Nord, Maisons Grapeseed,
-  Maisons Ouvertes Sud, Bureau. L'orthographe est celle de la V1 (« Entrepot » sans accent, « Sous
-  sol » sans trait d'union).
-  **Premier remplissage seulement** : si la table contient déjà une ligne, **suppression douce
-  comprise**, le seed ne fait rien. Une fois remplie, la liste appartient aux administrateurs ;
-  renommer, masquer ou supprimer un type ne sera jamais défait par un nouveau `pnpm db:seed`.
-  Contrepartie : un type ajouté plus tard à la liste du code n'arrive pas dans une base déjà
-  remplie, il se crée par l'API.
-- **Seed des catégories** (06/11/2026) : `PropertyCategoriesServicesImpl.seedDefaults(file)`, appelé par `pnpm db:seed`, crée une
+- **Seed des types** (refait le 05/11/2026) : `PropertyTypesServicesImpl.seedDefaults(file)`, appelé par `pnpm db:seed`, crée un
+  type par entrée du fichier **`features/property-types/data/property_types.json`** (`[{ "name", "is_visible" }]`, un export de la V1 dont on a
+  retiré `id`, `position` et les dates : **13 noms, tous visibles**). Il remplace la liste en dur de dix types (`DEFAULT_PROPERTY_TYPES`),
+  qui n'existe plus ; le fichier compte trois types de plus (Prestige, Maison, villa) et garde l'orthographe de la V1 (« Entrepot » sans
+  accent, « Sous sol » sans trait d'union, « villa » en minuscules). Parmi les 13, cinq étaient **supprimés** dans l'export d'origine
+  (Maisons Ouvertes Sud, Prestige Nord, Décorations Proposées, Maisons Grapeseed, Prestige Sud) : ils sont repris comme types actifs,
+  sur demande. `seed.ts` lit le fichier (chemin depuis la racine du dépôt) ; le mapping `is_visible` → `isVisible`, la validation
+  (`propertyTypeSeedFileSchema`) et le retrait des doublons de nom (casse ignorée, le premier gagne) sont dans la feature.
+  **Premier remplissage seulement** : si la table contient déjà une ligne, **suppression douce comprise**, le seed ne fait rien. Une
+  fois remplie, la liste appartient aux administrateurs ; renommer, masquer ou supprimer un type ne sera jamais défait par un nouveau
+  `pnpm db:seed`. Contrepartie : un type ajouté plus tard au fichier n'arrive pas dans une base déjà remplie, il se crée par l'API.
+  Un fichier absent ou mal formé n'arrête pas le seed : un message le dit et le reste se fait.
+- **Seed des catégories** (05/11/2026) : `PropertyCategoriesServicesImpl.seedDefaults(file)`, appelé par `pnpm db:seed`, crée une
   catégorie par entrée du fichier **`features/property-categories/data/property_categories.json`** (`[{ "name", "is_visible" }]`, un export de la V1 dont on a retiré
   `id`, `position` et les dates : 10 noms, tous visibles). `seed.ts` lit le fichier (chemin depuis la racine du dépôt) ; le mapping
   `is_visible` → `isVisible`, la validation (`propertyCategorySeedFileSchema`) et le retrait des doublons de nom (casse ignorée, le
   premier gagne) sont dans la feature. **Premier remplissage seulement**, comme les types : si la table contient déjà une ligne,
   suppression douce comprise, rien n'est créé (renommer, masquer ou supprimer une catégorie n'est jamais défait). Un fichier absent ou
   mal formé n'arrête pas le seed : un message le dit et le reste se fait. Le fichier vit dans le dossier `data/` de la feature (il
-  était d'abord dans `maquette/property_types.json`, déplacé le 06/11/2026) ; il doit être **versionné** et présent là où l'on lance le
+  était d'abord dans `maquette/property_types.json`, déplacé le 05/11/2026) ; il doit être **versionné** et présent là où l'on lance le
   seed (le chemin part de la racine du dépôt).
 
 ## Pourquoi

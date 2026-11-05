@@ -8,6 +8,7 @@ import type {
   ListPropertyTypesDto,
   SetVisibilityManyPropertyTypesDto,
   PropertyType,
+  PropertyTypeSeedFile,
   PublicPropertyType,
   UpdatePropertyTypeDto,
 } from "../dto/schema"
@@ -44,7 +45,9 @@ export type PropertyTypesServices = {
   setVisibilityMany(
     dto: SetVisibilityManyPropertyTypesDto
   ): Promise<ManyPropertyTypesResult>
-  // Seed, sans contrôle de permission. Idempotent : crée les types par défaut si la table n'a
-  // jamais été remplie et renvoie ceux créés ; sinon ne touche à rien et renvoie `[]`.
-  seedDefaults(): Promise<PropertyType[]>
+  // Seed, sans contrôle de permission (il tourne sans session). Premier remplissage seulement : si la table contient
+  // déjà une ligne, suppression douce comprise, ne touche à rien et renvoie `[]` ; sinon crée un type par entrée du
+  // fichier d'amorçage (`[{ name, is_visible }]`, doublons de nom retirés, casse ignorée) et les renvoie.
+  // Lève ValidationError si le fichier n'a pas la bonne forme.
+  seedDefaults(file: PropertyTypeSeedFile): Promise<PropertyType[]>
 }

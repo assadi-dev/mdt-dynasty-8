@@ -192,3 +192,52 @@ describe("validateId", () => {
     expect(propertyTypesValidator.validateId("type-id").data).toBe("type-id")
   })
 })
+
+describe("validateSeedFile", () => {
+  test("lit `[{ name, is_visible }]` : chaque entrée devient un type, `is_visible` absent vaut visible", () => {
+    const result = propertyTypesValidator.validateSeedFile([
+      { name: "  Garage ", is_visible: false },
+      { name: "Bureau", is_visible: true },
+      { name: "Appartement" },
+    ])
+    expect(result.success).toBe(true)
+    expect(result.data).toEqual([
+      { name: "Garage", isVisible: false },
+      { name: "Bureau", isVisible: true },
+      { name: "Appartement", isVisible: true },
+    ])
+  })
+
+  test("refuse un fichier vide, qui n'est pas une liste, ou dont une entrée est invalide", () => {
+    for (const bad of [
+      [],
+      {},
+      "texte",
+      [{ name: "   " }],
+      [{ name: "a".repeat(61) }],
+      [{ nom: "Garage" }],
+      [{ name: "Garage", is_visible: "true" }],
+    ]) {
+      expect(propertyTypesValidator.validateSeedFile(bad).success).toBe(false)
+    }
+    expect(
+      propertyTypesValidator.validateSeedFile([]).error?.issues[0].message
+    ).toBe("Aucun type de bien dans le fichier d'amorçage.")
+  })
+
+  test("le fichier livré (`data/property_types.json`) est valide : 13 types, tous visibles, sans doublon de nom", async () => {
+    const { readFile } = await import("node:fs/promises")
+    const file = JSON.parse(
+      await readFile(
+        new URL("../data/property_types.json", import.meta.url),
+        "utf8"
+      )
+    )
+    const result = propertyTypesValidator.validateSeedFile(file)
+    expect(result.success).toBe(true)
+    expect(result.data).toHaveLength(13)
+    expect(result.data?.every(({ isVisible }) => isVisible)).toBe(true)
+    const names = result.data?.map(({ name }) => name.toLowerCase())
+    expect(new Set(names).size).toBe(names?.length)
+  })
+})

@@ -22,21 +22,6 @@ import { PropertyTypesWriteRepositoriesImpl } from "./repositories/write"
 const PROPERTY_TYPE_NOT_FOUND = "Type de bien introuvable."
 const PROPERTY_TYPE_NAME_TAKEN = "Un type de bien porte déjà ce nom."
 
-// Types créés au premier remplissage de la table (`pnpm db:seed`), dans l'ordre de la V1 (la table ne porte plus
-// d'ordre d'affichage : il est géré ailleurs). Orthographe de l'application V1.
-const DEFAULT_PROPERTY_TYPES = [
-  "Appartement",
-  "Garage",
-  "Décorations Proposées",
-  "Entrepot",
-  "Sous sol",
-  "Prestige Sud",
-  "Prestige Nord",
-  "Maisons Grapeseed",
-  "Maisons Ouvertes Sud",
-  "Bureau",
-] as const
-
 function unwrap<T>(result: z.ZodSafeParseResult<T>) {
   if (!result.success) throw new ValidationError(result.error)
   return result.data
@@ -59,8 +44,18 @@ function publicPropertyTypeFactory(
   return { id: row.id, name: row.name }
 }
 
-function defaultsFactory(): PropertyTypesSqlInsert[] {
-  return DEFAULT_PROPERTY_TYPES.map((name) => ({ name, isVisible: true }))
+// Les types du fichier d'amorçage, sans doublon de nom (casse ignorée, le premier gagne) : l'index unique sur
+// `lower(name)` ferait échouer toute l'insertion.
+function seedRowsFactory(
+  types: { name: string; isVisible: boolean }[]
+): PropertyTypesSqlInsert[] {
+  const seen = new Set<string>()
+  return types.filter(({ name }) => {
+    const key = name.toLowerCase()
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
 }
 
 // Un id absent des types traités n'existe pas ou est supprimé : c'est le seul échec possible
@@ -162,10 +157,12 @@ export const PropertyTypesServicesImpl: PropertyTypesServices = {
 
   // Premier remplissage seulement : une fois la table remplie, les administrateurs en sont
   // maîtres (renommer, masquer, supprimer un type) et le seed ne le défait jamais.
-  async seedDefaults() {
+  async seedDefaults(file) {
     if (await PropertyTypesReadRepositoriesImpl.hasAny()) return []
-    const rows =
-      await PropertyTypesWriteRepositoriesImpl.createMany(defaultsFactory())
+    const types = unwrap(propertyTypesValidator.validateSeedFile(file))
+    const rows = await PropertyTypesWriteRepositoriesImpl.createMany(
+      seedRowsFactory(types)
+    )
     return rows.map(propertyTypeFactory)
   },
 }

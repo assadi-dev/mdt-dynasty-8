@@ -74,7 +74,7 @@ docker compose up -d     # postgres (DOCKER_DB_PORT), minio (DOCKER_S3_STORAGE_P
 pnpm db:generate         # générer une migration Drizzle depuis les schémas
 pnpm db:migrate          # appliquer les migrations
 pnpm db:studio           # Drizzle Studio
-pnpm db:seed             # rôles Admin/Patron/Employé, types de biens, types de transaction, catégories de biens (features/property-categories/data/property_categories.json) + premier Admin si SEED_ADMIN_EMAIL (idempotent)
+pnpm db:seed             # rôles Admin/Patron/Employé, types de biens (features/property-types/data/property_types.json), types de transaction, catégories de biens (features/property-categories/data/property_categories.json) + premier Admin si SEED_ADMIN_EMAIL (idempotent)
 pnpm auth:generate       # régénère schemas/auth.ts après un changement de config Better Auth
 ```
 

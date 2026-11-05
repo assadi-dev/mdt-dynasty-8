@@ -34,7 +34,7 @@ Pas de maquette dédiée : la page reprend la trame de « Marges et taxes » (`p
 - **Actions** : menu « ⋮ » de ligne (Modifier, Supprimer en dernier) ; cases à cocher et barre flottante dès que l'une des actions
   groupées est permise.
   - **Types** : **« Visible »** (permission `property-type:update`) puis **« Supprimer »** (en dernier).
-  - **Catégories** : **« Visible »** (permission `property-category:update`) puis **« Supprimer »** (en dernier), comme les types (06/11/2026).
+  - **Catégories** : **« Visible »** (permission `property-category:update`) puis **« Supprimer »** (en dernier), comme les types (05/11/2026).
   - « Visible » ouvre une fenêtre avec la liste des types (ou catégories) cochés et un **interrupteur Oui / Non** (« Oui » au départ, le mot
     et la phrase d'aide suivent l'interrupteur) ; « Appliquer » envoie un seul `POST /api/v1/property-types/visibility` (ou
     `/property-categories/visibility`) `{ ids, isVisible }`, réponse

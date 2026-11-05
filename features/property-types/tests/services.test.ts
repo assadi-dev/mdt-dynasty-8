@@ -453,7 +453,13 @@ describe("setVisibilityMany", () => {
 })
 
 describe("seedDefaults", () => {
-  test("table jamais remplie : crée les dix types de la V1, dans l'ordre de la V1", async () => {
+  const file = [
+    { name: "Garage", is_visible: true },
+    { name: "Bureau", is_visible: false },
+    { name: "Appartement" },
+  ]
+
+  test("table jamais remplie : crée un type par entrée du fichier, dans l'ordre, sans permission", async () => {
     read.hasAny.mockResolvedValue(false)
     write.createMany.mockImplementation(async (data) =>
       data.map((item, index) => ({
@@ -464,35 +470,58 @@ describe("seedDefaults", () => {
       }))
     )
 
-    const created = await PropertyTypesServicesImpl.seedDefaults()
+    const created = await PropertyTypesServicesImpl.seedDefaults(file)
 
+    // Le seed tourne sans session : aucune permission demandée.
+    expect(accounts.requirePermission).not.toHaveBeenCalled()
     expect(write.createMany).toHaveBeenCalledTimes(1)
-    const [data] = write.createMany.mock.calls[0]
-    expect(data.map(({ name }) => name)).toEqual([
-      "Appartement",
-      "Garage",
-      "Décorations Proposées",
-      "Entrepot",
-      "Sous sol",
-      "Prestige Sud",
-      "Prestige Nord",
-      "Maisons Grapeseed",
-      "Maisons Ouvertes Sud",
-      "Bureau",
+    expect(write.createMany).toHaveBeenCalledWith([
+      { name: "Garage", isVisible: true },
+      { name: "Bureau", isVisible: false },
+      // `is_visible` absent : visible.
+      { name: "Appartement", isVisible: true },
     ])
-    expect(data.every(({ isVisible }) => isVisible === true)).toBe(true)
-    expect(created).toHaveLength(10)
+    expect(created.map(({ name, isVisible }) => [name, isVisible])).toEqual([
+      ["Garage", true],
+      ["Bureau", false],
+      ["Appartement", true],
+    ])
   })
 
   test("idempotent : table déjà remplie (même vidée par suppression douce), ne touche à rien", async () => {
     read.hasAny.mockResolvedValue(true)
-    expect(await PropertyTypesServicesImpl.seedDefaults()).toEqual([])
+    expect(await PropertyTypesServicesImpl.seedDefaults(file)).toEqual([])
     expect(write.createMany).not.toHaveBeenCalled()
+    expect(accounts.requirePermission).not.toHaveBeenCalled()
   })
 
-  test("tourne sans session : aucun contrôle de permission", async () => {
-    read.hasAny.mockResolvedValue(true)
-    await PropertyTypesServicesImpl.seedDefaults()
-    expect(accounts.requirePermission).not.toHaveBeenCalled()
+  test("un nom en double (casse ignorée) n'est créé qu'une fois : le premier gagne", async () => {
+    read.hasAny.mockResolvedValue(false)
+    write.createMany.mockResolvedValue([])
+    await PropertyTypesServicesImpl.seedDefaults([
+      { name: "Garage", is_visible: false },
+      { name: "garage", is_visible: true },
+      { name: "Bureau" },
+    ])
+    expect(write.createMany).toHaveBeenCalledWith([
+      { name: "Garage", isVisible: false },
+      { name: "Bureau", isVisible: true },
+    ])
+  })
+
+  test("ValidationError sur un fichier mal formé ou vide : aucune écriture", async () => {
+    read.hasAny.mockResolvedValue(false)
+    for (const bad of [
+      [],
+      [{ name: "" }],
+      [{ nom: "Garage" }],
+      [{ name: "Garage", is_visible: "oui" }],
+      { name: "Garage" },
+    ]) {
+      await expect(
+        PropertyTypesServicesImpl.seedDefaults(bad as never)
+      ).rejects.toBeInstanceOf(ValidationError)
+    }
+    expect(write.createMany).not.toHaveBeenCalled()
   })
 })

@@ -147,3 +147,18 @@ export const setVisibilityManyPropertyTypesSchema = z.object({
 export type SetVisibilityManyPropertyTypesDto = z.input<
   typeof setVisibilityManyPropertyTypesSchema
 >
+
+// Le fichier d'amorçage des types (`data/property_types.json`, lu par `pnpm db:seed`) : une liste
+// `[{ "name": "Garage", "is_visible": true }]`, le nom en snake_case de la base d'origine. Chaque entrée devient un
+// type à créer ; `is_visible` manquant vaut « visible ». `PropertyTypeSeedFile` est ce que le seed lit.
+export const propertyTypeSeedFileSchema = z
+  .array(z.object({ name: z.string(), is_visible: z.boolean().optional() }))
+  .min(1, "Aucun type de bien dans le fichier d'amorçage.")
+  .transform((records): CreatePropertyTypeDto[] =>
+    records.map(({ name, is_visible }) =>
+      is_visible === undefined ? { name } : { name, isVisible: is_visible }
+    )
+  )
+  .pipe(z.array(createPropertyTypeSchema))
+
+export type PropertyTypeSeedFile = z.input<typeof propertyTypeSeedFileSchema>
