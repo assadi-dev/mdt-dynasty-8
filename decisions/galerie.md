@@ -63,14 +63,20 @@ Maquette `Y69r3` (page) et `R28ZY` (fenêtre « Ajouter des biens »), cf. `maqu
 - **Fenêtre « Ajouter des biens »** : filtre par catégorie de bien, recherche par nom (sans casse ni accents), « Masquer
   les biens placés ailleurs », quatre états de carte (déjà ici, choisi « Position 7 », « Aussi en 02 » qui n'empêche rien,
   libre). Les biens choisis s'ajoutent **à la suite, dans l'ordre du choix**, dans la limite des places restantes.
-  **Le filtre par catégorie de bien est masqué dans cette fenêtre** (décidé le 05/11/2026, « juste dans cette modal ») : les
-  biens n'ont pas encore tous de catégorie (`properties.category_id` est nul pour les biens de test), il ne proposerait que des
-  listes vides. La fenêtre montre donc **tous les biens en ligne**, avec la recherche par nom et « Masquer les biens placés
-  ailleurs ». Le code reste en place, derrière `CATEGORY_FILTER` (`add-properties-modal.tsx`, à `false`) : le passer à `true`
-  rallume le filtre, avec son ouverture sur les biens de la catégorie (`Suite` → les biens classés `Suite`) et, pour une
-  catégorie sans bien en ligne, tous les biens et le message « Aucun bien en ligne dans « Suite » : tous les biens en ligne
-  sont proposés. ». La prop `categoryFilter` de la fenêtre fait la même chose pour un seul appel (les tests des deux états sont
-  dans `tests/add-properties-modal.test.tsx`). Les autres filtres de la fenêtre, et les catégories de la page, ne changent pas.
+  **La fenêtre ne propose que les biens en ligne de la catégorie elle-même** (décidé le 05/11/2026) : ceux dont la catégorie
+  de bien (`properties.category_id`) est celle de la rangée (`Suite` → les biens classés `Suite`). **Le filtre « Toutes
+  catégories » est masqué** : pas de choix de catégorie dans cette fenêtre (« juste dans cette modal » : les autres écrans ne
+  changent pas). Sous le compteur, « 3 biens dans « Suite » » ; la recherche par nom, « Masquer les biens placés ailleurs » et
+  les quatre états de carte restent. **Une catégorie sans bien en ligne affiche l'état vide** (`ListEmpty`, « Aucun bien dans
+  « Suite » », avec la consigne d'en classer un) : jamais un repli sur tous les biens, et le bouton « Ajouter » reste éteint.
+  Une recherche sans résultat garde son propre état vide (« Aucun bien à afficher »).
+  **Conséquence** : un bien sans catégorie (`category_id` nul) ne peut être ajouté à aucune rangée, et un bien ne se place que
+  dans la rangée de sa propre catégorie ; « Aussi en 02 » ne concerne plus que des biens placés avant ce changement ou dont la
+  catégorie a changé. Le code du filtre reste en place, derrière `CATEGORY_FILTER` (`add-properties-modal.tsx`, à `false`) :
+  le passer à `true` le rallume, avec son ouverture sur les biens de la catégorie et, pour une catégorie sans bien en ligne,
+  le repli sur tous les biens et le message « Aucun bien en ligne dans « Suite » : tous les biens en ligne sont proposés. ». La
+  prop `categoryFilter` de la fenêtre fait la même chose pour un seul appel (les tests des deux états sont dans
+  `tests/add-properties-modal.test.tsx`).
 - **Fenêtre « Ajouter une catégorie »** : chaque catégorie de bien affiche, à droite, **son nombre de biens en ligne**
   (« 3 biens en ligne », « 0 bien en ligne »), compté côté navigateur dans les choix de la page (`properties.category_id`, aucune
   requête de plus). Il décrit le choix (`aria-describedby`), dont le nom reste celui de la catégorie. Un bien sans catégorie

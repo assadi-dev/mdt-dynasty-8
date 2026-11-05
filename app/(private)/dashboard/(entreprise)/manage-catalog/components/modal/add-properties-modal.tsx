@@ -36,9 +36,10 @@ const text = GALLERY.addProperties
 // Une liste de choix de Base UI n'a pas de valeur vide : « toutes les catégories » porte celle-ci.
 const ALL = "all"
 
-// Le filtre par catégorie de bien est **masqué** (décidé le 05/11/2026) : les biens n'ont pas encore tous de catégorie, il
-// ne proposerait que des listes vides. Le code reste en place (filtre, ouverture sur la catégorie, message) : passer ceci
-// à `true` le rallume, ou la prop `categoryFilter` de la fenêtre pour un seul appel (les tests). Cf. `decisions/galerie.md`.
+// Le filtre par catégorie de bien (« Toutes catégories ») est **masqué** (décidé le 05/11/2026) : la fenêtre ne propose
+// que les biens en ligne de la catégorie à laquelle on ajoute, et l'état vide quand elle n'en a aucun. Le code du filtre
+// reste en place (choix de catégorie, ouverture sur la catégorie, repli sur tous les biens et message) : passer ceci à
+// `true` le rallume, ou la prop `categoryFilter` de la fenêtre pour un seul appel (les tests). Cf. `decisions/galerie.md`.
 const CATEGORY_FILTER = false
 
 const TAG =
@@ -160,9 +161,9 @@ function PropertyChoice({
   )
 }
 
-// La fenêtre « Ajouter des biens à « Villas & Domaines » » (maquette `R28ZY`) : tous les biens en ligne, avec une
-// recherche par nom et « Masquer les biens placés ailleurs ». Le filtre par catégorie de bien (qui ouvre la fenêtre sur les
-// biens de la catégorie, « Toutes catégories » les montrant tous) est masqué : `CATEGORY_FILTER`. On en coche un ou
+// La fenêtre « Ajouter des biens à « Villas & Domaines » » (maquette `R28ZY`) : les biens en ligne de la catégorie (ceux
+// dont la catégorie de bien est celle-ci), avec une recherche par nom et « Masquer les biens placés ailleurs » ; sans bien,
+// l'état vide. Le filtre par catégorie de bien (« Toutes catégories ») est masqué : `CATEGORY_FILTER`. On en coche un ou
 // plusieurs ; ils s'ajoutent **à la suite**, dans l'ordre où on les a choisis, sans dépasser les 10 de la catégorie. Le pied dit où
 // ils vont et combien de places restent.
 //
@@ -210,10 +211,10 @@ export function AddPropertiesModal({
       ).length,
     [data, categoryId]
   )
-  // Filtre masqué : aucune catégorie n'est retenue, tous les biens en ligne sont proposés.
+  // Filtre masqué : la fenêtre reste sur la catégorie à laquelle on ajoute, sans choix possible.
   const filterCategory = categoryFilter
     ? (pickedFilter ?? (ownCount > 0 ? categoryId : ALL))
-    : ALL
+    : categoryId
   const showsAllByDefault =
     categoryFilter &&
     pickedFilter === null &&
@@ -230,9 +231,17 @@ export function AddPropertiesModal({
     )
   }, [data, filterCategory, search, hidePlaced, draft, categoryId])
 
+  // Filtre masqué, la catégorie n'est pas un filtre qu'on a posé : c'est le contenu de la fenêtre (son nombre de biens).
   const isFiltered =
-    filterCategory !== ALL || search.trim() !== "" || hidePlaced
+    (categoryFilter && filterCategory !== ALL) ||
+    search.trim() !== "" ||
+    hidePlaced
   const total = data?.properties.length ?? 0
+  const counter = isFiltered
+    ? text.matching(properties.length)
+    : categoryFilter
+      ? text.total(total)
+      : text.inCategory(ownCount, category?.name ?? "")
 
   const toggle = (id: string) =>
     setChosen((current) =>
@@ -299,11 +308,7 @@ export function AddPropertiesModal({
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-lux-muted">
           <div className="flex flex-col gap-0.5">
-            <p className="text-xs font-medium">
-              {isFiltered
-                ? text.matching(properties.length)
-                : text.total(total)}
-            </p>
+            <p className="text-xs font-medium">{counter}</p>
             {showsAllByDefault ? (
               <p>{text.noneInCategory(category?.name ?? "")}</p>
             ) : null}
@@ -334,6 +339,13 @@ export function AddPropertiesModal({
             </div>
           ) : isError ? (
             <ListError onRetry={() => void refetch()} />
+          ) : !categoryFilter && ownCount === 0 ? (
+            // La catégorie n'a aucun bien en ligne : rien à chercher ni à filtrer.
+            <ListEmpty
+              icon={HomeIcon}
+              title={text.emptyCategory.title(category?.name ?? "")}
+              description={text.emptyCategory.description}
+            />
           ) : properties.length === 0 ? (
             <ListEmpty
               icon={HomeIcon}

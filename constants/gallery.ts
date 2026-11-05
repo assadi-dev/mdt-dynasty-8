@@ -96,8 +96,17 @@ export const GALLERY = {
       `${plural(count, "bien", "biens")} dans le catalogue`,
     matching: (count: number) =>
       count > 1 ? `${count} biens correspondent` : `${count} bien correspond`,
-    // La fenêtre s'ouvre sur les biens de la catégorie ; quand elle n'en a aucun en ligne, elle propose tous les biens
-    // et le dit.
+    // Sans filtre (réglage par défaut), la fenêtre ne propose que les biens en ligne de la catégorie : leur nombre, ou
+    // l'état vide quand il n'y en a aucun.
+    inCategory: (count: number, name: string) =>
+      `${plural(count, "bien", "biens")} dans « ${name} »`,
+    emptyCategory: {
+      title: (name: string) => `Aucun bien dans « ${name} »`,
+      description:
+        "Aucun bien en ligne n'est classé dans cette catégorie de biens : classez-en un pour pouvoir l'ajouter à la galerie.",
+    },
+    // Avec le filtre allumé, la fenêtre s'ouvre sur les biens de la catégorie ; quand elle n'en a aucun en ligne, elle
+    // propose tous les biens et le dit.
     noneInCategory: (name: string) =>
       `Aucun bien en ligne dans « ${name} » : tous les biens en ligne sont proposés.`,
     legend: {

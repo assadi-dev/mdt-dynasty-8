@@ -113,8 +113,27 @@ const OPTIONS: GalleryOptions = {
       isAvailable: false,
       coverUrl: null,
     },
+    {
+      id: "belvedere",
+      name: "Villa Belvédère",
+      categoryId: "villas",
+      isAvailable: true,
+      coverUrl: null,
+    },
   ],
 }
+
+// « Maison Clairval » (catégorie de bien « Villas & Domaines ») est aussi placée dans « Lofts » de la galerie.
+const SAVED_CLAIRVAL_IN_LOFTS: ManagedGallery = [
+  SAVED[0],
+  {
+    ...SAVED[1],
+    properties: [
+      property("atelier", "Loft Atelier"),
+      property("clairval", "Maison Clairval"),
+    ],
+  },
+]
 
 function renderPage(abilities: GalleryAbilities = EDIT) {
   const queryClient = new QueryClient({
@@ -469,7 +488,8 @@ describe("biens d'une catégorie", () => {
     ).toBeInTheDocument()
   })
 
-  test("la fenêtre montre l'état de chaque bien, et ajoute la sélection à la suite, dans l'ordre du choix", async () => {
+  test("la fenêtre montre l'état de chaque bien de la catégorie, et ajoute la sélection à la suite, dans l'ordre du choix", async () => {
+    fetchGallery.mockResolvedValue(structuredClone(SAVED_CLAIRVAL_IN_LOFTS))
     renderPage()
     await screen.findByText("Villa Aurore")
     fireEvent.click(
@@ -483,7 +503,9 @@ describe("biens d'une catégorie", () => {
 
     await within(dialog).findByText("Maison Clairval")
     expect(
-      within(dialog).getByText(GALLERY.addProperties.total(4))
+      within(dialog).getByText(
+        GALLERY.addProperties.inCategory(3, "Villas & Domaines")
+      )
     ).toBeInTheDocument()
     // Déjà dans cette catégorie : coché, non sélectionnable.
     expect(card("Villa Aurore")).toBeDisabled()
@@ -493,18 +515,18 @@ describe("biens d'une catégorie", () => {
     ).toBeInTheDocument()
     // Dans une autre catégorie de la galerie : une étiquette, mais sélectionnable.
     expect(
-      within(card("Loft Atelier")).getByText("Aussi en 02")
+      within(card("Maison Clairval")).getByText("Aussi en 02")
     ).toBeInTheDocument()
-    expect(card("Loft Atelier")).toBeEnabled()
+    expect(card("Maison Clairval")).toBeEnabled()
 
-    fireEvent.click(card("Maison Perrine"))
-    fireEvent.click(card("Loft Atelier"))
+    fireEvent.click(card("Villa Belvédère"))
+    fireEvent.click(card("Maison Clairval"))
 
     expect(
-      within(card("Maison Perrine")).getByText("Position 4")
+      within(card("Villa Belvédère")).getByText("Position 4")
     ).toBeInTheDocument()
     expect(
-      within(card("Loft Atelier")).getByText("Position 5")
+      within(card("Maison Clairval")).getByText("Position 5")
     ).toBeInTheDocument()
     expect(
       within(dialog).getByText(GALLERY.addProperties.selectedCount(2))
@@ -526,15 +548,15 @@ describe("biens d'une catégorie", () => {
       "Villa Aurore",
       "Villa Céleste",
       "Vieux Mas",
-      "Maison Perrine",
-      "Loft Atelier",
+      "Villa Belvédère",
+      "Maison Clairval",
     ])
-    // Le même bien reste aussi dans sa première catégorie.
+    // Le même bien reste aussi dans son autre catégorie.
     fireEvent.click(screen.getByRole("button", { name: /Lofts.*biens/ }))
-    expect(slotNames()).toEqual(["Loft Atelier"])
+    expect(slotNames()).toEqual(["Loft Atelier", "Maison Clairval"])
   })
 
-  test("la fenêtre n'a pas de filtre par catégorie de bien : tous les biens en ligne, dès l'ouverture", async () => {
+  test("la fenêtre ne propose que les biens en ligne de la catégorie, sans filtre par catégorie de bien", async () => {
     renderPage()
     await screen.findByText("Villa Aurore")
     fireEvent.click(
@@ -548,21 +570,63 @@ describe("biens d'une catégorie", () => {
         name: GALLERY.addProperties.categoryFilter,
       })
     ).not.toBeInTheDocument()
+    // Ni « Loft Atelier » (autre catégorie de bien), ni « Maison Perrine » (sans catégorie).
     expect(
       within(dialog)
         .getAllByRole("checkbox")
         .map((c) => c.getAttribute("aria-label"))
     ).toEqual(
-      ["Villa Aurore", "Loft Atelier", "Maison Clairval", "Maison Perrine"].map(
+      ["Villa Aurore", "Maison Clairval", "Villa Belvédère"].map(
         GALLERY.addProperties.cardLabel
       )
     )
     expect(
-      within(dialog).getByText(GALLERY.addProperties.total(4))
+      within(dialog).getByText(
+        GALLERY.addProperties.inCategory(3, "Villas & Domaines")
+      )
     ).toBeInTheDocument()
   })
 
+  test("une catégorie sans bien en ligne affiche l'état vide", async () => {
+    fetchGallery.mockResolvedValue([
+      {
+        id: "maisons",
+        name: "Maisons de ville",
+        isVisible: true,
+        properties: [],
+      },
+    ])
+    renderPage()
+    await screen.findByRole("heading", { level: 2, name: "Maisons de ville" })
+    fireEvent.click(
+      screen.getByRole("button", { name: GALLERY.editor.addProperties })
+    )
+    const dialog = await screen.findByRole("dialog")
+
+    expect(
+      await within(dialog).findByText(
+        GALLERY.addProperties.emptyCategory.title("Maisons de ville")
+      )
+    ).toBeInTheDocument()
+    expect(
+      within(dialog).getByText(GALLERY.addProperties.emptyCategory.description)
+    ).toBeInTheDocument()
+    expect(within(dialog).queryAllByRole("checkbox")).toHaveLength(0)
+    expect(
+      within(dialog).getByText(
+        GALLERY.addProperties.inCategory(0, "Maisons de ville")
+      )
+    ).toBeInTheDocument()
+    // Rien n'est à ajouter.
+    expect(
+      within(dialog).getByRole("button", {
+        name: GALLERY.addProperties.submitEmpty,
+      })
+    ).toBeDisabled()
+  })
+
   test("la fenêtre cherche par nom sans accent, et masque les biens placés ailleurs", async () => {
+    fetchGallery.mockResolvedValue(structuredClone(SAVED_CLAIRVAL_IN_LOFTS))
     renderPage()
     await screen.findByText("Villa Aurore")
     fireEvent.click(
@@ -572,15 +636,23 @@ describe("biens d'une catégorie", () => {
     await within(dialog).findByText("Maison Clairval")
 
     fireEvent.change(within(dialog).getByRole("searchbox"), {
-      target: { value: "perrine" },
+      target: { value: "belvedere" },
     })
     expect(
       within(dialog)
         .getAllByRole("checkbox")
         .map((c) => c.getAttribute("aria-label"))
-    ).toEqual([GALLERY.addProperties.cardLabel("Maison Perrine")])
+    ).toEqual([GALLERY.addProperties.cardLabel("Villa Belvédère")])
     expect(
       within(dialog).getByText(GALLERY.addProperties.matching(1))
+    ).toBeInTheDocument()
+
+    // Une recherche sans résultat n'est pas une catégorie vide.
+    fireEvent.change(within(dialog).getByRole("searchbox"), {
+      target: { value: "zzz" },
+    })
+    expect(
+      within(dialog).getByText(GALLERY.addProperties.empty.title)
     ).toBeInTheDocument()
 
     fireEvent.change(within(dialog).getByRole("searchbox"), {
@@ -591,8 +663,11 @@ describe("biens d'une catégorie", () => {
         name: GALLERY.addProperties.hidePlaced,
       })
     )
-    expect(within(dialog).queryByText("Loft Atelier")).not.toBeInTheDocument()
-    expect(within(dialog).getByText("Maison Clairval")).toBeInTheDocument()
+    // « Maison Clairval » est déjà placée dans « Lofts ».
+    expect(
+      within(dialog).queryByText("Maison Clairval")
+    ).not.toBeInTheDocument()
+    expect(within(dialog).getByText("Villa Belvédère")).toBeInTheDocument()
   })
 
   test("la sélection s'arrête aux places restantes de la catégorie", async () => {
@@ -621,12 +696,12 @@ describe("biens d'une catégorie", () => {
     fireEvent.click(card("Maison Clairval"))
 
     // Une seule place : les autres cartes s'éteignent.
-    expect(card("Maison Perrine")).toBeDisabled()
-    expect(card("Loft Atelier")).toBeDisabled()
+    expect(card("Villa Aurore")).toBeDisabled()
+    expect(card("Villa Belvédère")).toBeDisabled()
     expect(card("Maison Clairval")).toBeEnabled()
     // Une carte choisie se décoche.
     fireEvent.click(card("Maison Clairval"))
-    expect(card("Maison Perrine")).toBeEnabled()
+    expect(card("Villa Belvédère")).toBeEnabled()
   })
 
   test("à 10 biens, « Ajouter des biens » est éteint et il n'y a plus de case libre", async () => {

@@ -85,7 +85,11 @@ function Opener({
   )
 }
 
-async function openModal(props: Parameters<typeof Opener>[0]) {
+// Ouvre la fenêtre et attend qu'un texte y soit affiché (un bien, ou l'état vide).
+async function openModal(
+  props: Parameters<typeof Opener>[0],
+  ready = "Maison Clairval"
+) {
   render(
     <QueryClientProvider
       client={
@@ -101,7 +105,7 @@ async function openModal(props: Parameters<typeof Opener>[0]) {
   )
   fireEvent.click(screen.getByRole("button", { name: "Ouvrir" }))
   const dialog = await screen.findByRole("dialog")
-  await within(dialog).findByText("Maison Clairval")
+  await within(dialog).findByText(ready)
   return dialog
 }
 
@@ -138,7 +142,7 @@ afterEach(() => {
 })
 
 describe("fenêtre « Ajouter des biens », filtre par catégorie de bien masqué (réglage par défaut)", () => {
-  test("pas de filtre : tous les biens en ligne, sans message", async () => {
+  test("pas de filtre : seulement les biens en ligne de la catégorie, sans message de repli", async () => {
     const dialog = await openModal({
       categoryId: "villas",
       draft: draftOf("villas", "Villas & Domaines"),
@@ -149,12 +153,35 @@ describe("fenêtre « Ajouter des biens », filtre par catégorie de bien masqu�
         name: GALLERY.addProperties.categoryFilter,
       })
     ).not.toBeInTheDocument()
-    expect(cardNames(dialog)).toHaveLength(4)
+    expect(cardNames(dialog)).toEqual([
+      GALLERY.addProperties.cardLabel("Villa Aurore"),
+      GALLERY.addProperties.cardLabel("Maison Clairval"),
+    ])
+    expect(
+      within(dialog).getByText(
+        GALLERY.addProperties.inCategory(2, "Villas & Domaines")
+      )
+    ).toBeInTheDocument()
     expect(
       within(dialog).queryByText(
         GALLERY.addProperties.noneInCategory("Villas & Domaines")
       )
     ).not.toBeInTheDocument()
+  })
+
+  test("une catégorie sans bien en ligne affiche l'état vide, pas tous les biens", async () => {
+    const dialog = await openModal(
+      {
+        categoryId: "maisons",
+        draft: draftOf("maisons", "Maisons de ville"),
+      },
+      GALLERY.addProperties.emptyCategory.title("Maisons de ville")
+    )
+
+    expect(
+      within(dialog).getByText(GALLERY.addProperties.emptyCategory.description)
+    ).toBeInTheDocument()
+    expect(within(dialog).queryAllByRole("checkbox")).toHaveLength(0)
   })
 })
 
