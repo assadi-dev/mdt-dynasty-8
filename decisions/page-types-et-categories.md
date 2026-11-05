@@ -20,7 +20,8 @@ Pas de maquette dédiée : la page reprend la trame de « Marges et taxes » (`p
 - **Tableau partagé `DataTable`**, mode serveur, état dans l'URL, 15 par page (puis 30 et 60).
   - **Types** : TYPE (médaillon + nom) · VISIBILITÉ (interrupteur seul, centré, **sans texte** à côté) · CRÉÉ LE. Tri par défaut **par nom,
     de A à Z**. Filtre « Visibilité » (Tous / Visibles / Masqués → `?isVisible=`). Pas de colonne « Ordre » ni « Modifié le ».
-  - **Catégories** : CATÉGORIE (médaillon + nom) · CRÉÉE LE. Tri par défaut par nom.
+  - **Catégories** : CATÉGORIE (médaillon + nom) · VISIBILITÉ (interrupteur seul, centré, comme les types) · CRÉÉE LE. Tri par défaut par nom.
+    Pas de filtre « Visibilité » sur cet onglet (la recherche est le seul réglage).
   - La date est la **date de création** (`createdAt`, triable) ; « Modifié le » n'existe plus (remplacé le 05/11/2026).
   - L'état de visibilité d'un type se lit à la position du rond, à la bulle (survol et focus) et au rôle `switch` (`aria-checked`) ; le
     nom accessible de l'interrupteur porte le nom du type.
@@ -28,13 +29,15 @@ Pas de maquette dédiée : la page reprend la trame de « Marges et taxes » (`p
 - **Interrupteur de visibilité** : `PATCH /property-type/[id]` avec ce seul champ ; pendant la requête il montre la valeur demandée, si l'API
   refuse il revient et le toast dit pourquoi. Grisé sans `property-type:update`.
 - **Formulaires en fenêtre** (560 px, saisie protégée d'un faux clic, un seul bouton) : type = nom + « Visible dans le catalogue » (visible au
-  départ) ; catégorie = nom. Nom déjà pris : 409, toast, la fenêtre reste ouverte.
+  départ) ; catégorie = nom (la visibilité se change par l'interrupteur du tableau ou l'action groupée, pas dans le formulaire, qui
+  **garde** la visibilité actuelle : renommer une catégorie masquée ne la démasque pas). Nom déjà pris : 409, toast, la fenêtre reste ouverte.
 - **Actions** : menu « ⋮ » de ligne (Modifier, Supprimer en dernier) ; cases à cocher et barre flottante dès que l'une des actions
   groupées est permise.
   - **Types** : **« Visible »** (permission `property-type:update`) puis **« Supprimer »** (en dernier).
-  - **Catégories** : « Supprimer ».
-  - « Visible » ouvre une fenêtre avec la liste des types cochés et un **interrupteur Oui / Non** (« Oui » au départ, le mot et la phrase
-    d'aide suivent l'interrupteur) ; « Appliquer » envoie un seul `POST /api/v1/property-types/visibility { ids, isVisible }`, réponse
+  - **Catégories** : **« Visible »** (permission `property-category:update`) puis **« Supprimer »** (en dernier), comme les types (06/11/2026).
+  - « Visible » ouvre une fenêtre avec la liste des types (ou catégories) cochés et un **interrupteur Oui / Non** (« Oui » au départ, le mot
+    et la phrase d'aide suivent l'interrupteur) ; « Appliquer » envoie un seul `POST /api/v1/property-types/visibility` (ou
+    `/property-categories/visibility`) `{ ids, isVisible }`, réponse
     `{ success, fail }` (`convention-api.md` §4.1). Tout réussi : toast de réussite (« visibles » / « masqués ») ; rien : erreur avec les
     raisons ; entre les deux : avertissement. La sélection se vide, les listes de choix des formulaires de bien se rechargent (même préfixe de
     clés de requête que la page Biens).
@@ -50,7 +53,8 @@ Pas de maquette dédiée : la page reprend la trame de « Marges et taxes » (`p
 
 - Page : `app/(private)/dashboard/(entreprise)/property-types-and-categories/` (`components/{form,modal,selection-actions,table}/`, `hooks/`, `services/`,
   `types/`, `tests/`).
-- Serveur : `features/property-types/` (`setVisibilityMany`, `updateManyVisibility`), route `app/api/v1/(property-types)/property-types/visibility/`.
+- Serveur : `features/property-types/` et `features/property-categories/` (`setVisibilityMany`, `updateManyVisibility`), routes
+  `app/api/v1/(property-types)/property-types/visibility/` et `app/api/v1/(property-categories)/property-categories/visibility/`.
 - Textes : `constants/property-classification.ts`, `property-type.ts`, `property-category.ts`. RBAC : `features/roles/entities/permissions.ts`,
   `constants/permissions.ts`. Menu : `components/shared/DashboardLayout/services/navigation.ts`.
 - Tests : `tests/classification-page.test.tsx`, `tests/classification-api.test.ts`, et ceux de `features/property-types/` et

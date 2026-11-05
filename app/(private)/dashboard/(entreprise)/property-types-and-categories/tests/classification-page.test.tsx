@@ -29,6 +29,7 @@ import {
   createPropertyCategoryApi,
   removePropertyCategoriesApi,
   removePropertyCategoryApi,
+  setPropertyCategoriesVisibilityApi,
   updatePropertyCategoryApi,
 } from "../services/property-categories.api"
 import {
@@ -63,6 +64,7 @@ vi.mock("../services/property-categories.api", () => ({
   updatePropertyCategoryApi: vi.fn(),
   removePropertyCategoryApi: vi.fn(),
   removePropertyCategoriesApi: vi.fn(),
+  setPropertyCategoriesVisibilityApi: vi.fn(),
 }))
 vi.mock("@/lib/toaster", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
@@ -92,6 +94,7 @@ const setTypesVisibility = vi.mocked(setPropertyTypesVisibilityApi)
 const createCategory = vi.mocked(createPropertyCategoryApi)
 const updateCategory = vi.mocked(updatePropertyCategoryApi)
 const removeCategory = vi.mocked(removePropertyCategoryApi)
+const setCategoriesVisibility = vi.mocked(setPropertyCategoriesVisibilityApi)
 const removeCategories = vi.mocked(removePropertyCategoriesApi)
 
 const propertyType = (overrides: Partial<PropertyType>): PropertyType => ({
@@ -108,6 +111,7 @@ const propertyCategory = (
 ): PropertyCategory => ({
   id: "c1",
   name: "Coup de cœur",
+  isVisible: true,
   createdAt: new Date("2026-10-01T10:00:00Z"),
   updatedAt: new Date("2026-10-02T10:00:00Z"),
   ...overrides,
@@ -119,7 +123,7 @@ const TYPES = [
 ]
 const CATEGORIES = [
   propertyCategory({}),
-  propertyCategory({ id: "c2", name: "Luxe" }),
+  propertyCategory({ id: "c2", name: "Luxe", isVisible: false }),
 ]
 
 const page = <T,>(items: T[], total = items.length) => ({
@@ -816,7 +820,7 @@ describe("onglet Types", () => {
 })
 
 describe("onglet Catégories", () => {
-  test("chaque ligne porte le nom de la catégorie et sa date de création, sans colonne d'ordre ni de visibilité", async () => {
+  test("chaque ligne porte le nom de la catégorie, sa visibilité et sa date de création", async () => {
     renderPage("?view=categories")
     const table = await categoriesTable()
     await within(table).findByText("Coup de cœur")
@@ -828,12 +832,247 @@ describe("onglet Catégories", () => {
     ).toEqual(
       expect.arrayContaining([
         PROPERTY_CATEGORY.column.name,
+        PROPERTY_CATEGORY.column.isVisible,
         PROPERTY_CATEGORY.column.createdAt,
       ])
     )
+    // Ni « Ordre » ni « Modifiée le ».
     expect(
-      within(table).queryByRole("columnheader", {
-        name: new RegExp(PROPERTY_TYPE.column.isVisible),
+      within(table)
+        .getAllByRole("columnheader")
+        .map((header) => header.textContent)
+        .join("|")
+    ).not.toMatch(/Ordre|Modifié/)
+  })
+
+  test("la visibilité est un interrupteur seul, centré, sans texte à côté", async () => {
+    renderPage("?view=categories")
+    const table = await categoriesTable()
+    const visible = (await within(table).findByText("Coup de cœur")).closest(
+      "tr"
+    )!
+    expect(
+      within(visible).getByRole("switch", {
+        name: `${PROPERTY_CATEGORY.toggle.label} : Coup de cœur`,
+      })
+    ).toBeChecked()
+    const hidden = within(table).getByText("Luxe").closest("tr")!
+    expect(
+      within(hidden).getByRole("switch", {
+        name: `${PROPERTY_CATEGORY.toggle.label} : Luxe`,
+      })
+    ).not.toBeChecked()
+
+    const header = within(table).getByRole("columnheader", {
+      name: PROPERTY_CATEGORY.column.isVisible,
+    })
+    expect(header).toHaveClass("text-center")
+    const cell = within(visible)
+      .getByRole("switch", {
+        name: `${PROPERTY_CATEGORY.toggle.label} : Coup de cœur`,
+      })
+      .closest("td")!
+    expect(cell).toHaveClass("text-center")
+    expect(cell.firstElementChild).toHaveClass("flex", "justify-center")
+    expect(within(table).queryByText("Visible")).not.toBeInTheDocument()
+    expect(within(table).queryByText("Masquée")).not.toBeInTheDocument()
+  })
+
+  test("l'interrupteur envoie ce seul champ, recharge les listes de choix et le dit dans un toast", async () => {
+    updateCategory.mockResolvedValue(
+      propertyCategory({ id: "c2", name: "Luxe", isVisible: true })
+    )
+    const { invalidate } = renderPage("?view=categories")
+    const table = await categoriesTable()
+    fireEvent.click(
+      await within(table).findByRole("switch", {
+        name: `${PROPERTY_CATEGORY.toggle.label} : Luxe`,
+      })
+    )
+
+    await waitFor(() =>
+      expect(updateCategory).toHaveBeenCalledWith("c2", { isVisible: true })
+    )
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith({
+        title: PROPERTY_CATEGORY.success.show,
+      })
+    )
+    // Même préfixe que les listes de choix du formulaire d'un bien.
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: ["property-categories", "collection"],
+    })
+  })
+
+  test("sans le droit de modifier, l'interrupteur est grisé", async () => {
+    renderPage("?view=categories", {
+      type: ALL_RIGHTS,
+      category: { ...ALL_RIGHTS, canUpdate: false },
+    })
+    const table = await categoriesTable()
+    expect(
+      await within(table).findByRole("switch", {
+        name: `${PROPERTY_CATEGORY.toggle.label} : Luxe`,
+      })
+    ).toHaveAttribute("aria-disabled", "true")
+  })
+
+  test("l'action groupée « Visible » ouvre une fenêtre à interrupteur Oui / Non, appliquée à toutes les catégories cochées", async () => {
+    setCategoriesVisibility.mockResolvedValue({
+      success: ["c1", "c2"],
+      fail: [],
+    })
+    const { invalidate } = renderPage("?view=categories")
+    await selectPage("Coup de cœur")
+    // Dans la barre, « Visible » vient avant « Supprimer », qui reste la dernière.
+    const bar = await screen.findByRole("toolbar")
+    expect(
+      within(bar)
+        .getAllByRole("button")
+        .map((button) => button.textContent)
+    ).toEqual(
+      expect.arrayContaining([
+        PROPERTY_CATEGORY.button.visibility,
+        PROPERTY_CATEGORY.button.deleteMany,
+      ])
+    )
+    fireEvent.click(
+      within(bar).getByRole("button", {
+        name: PROPERTY_CATEGORY.button.visibility,
+      })
+    )
+
+    const dialog = await screen.findByRole("dialog")
+    expect(dialog).toHaveTextContent(PROPERTY_CATEGORY.visibilityDialog.title)
+    expect(dialog).toHaveTextContent("Coup de cœur")
+    expect(dialog).toHaveTextContent("Luxe")
+    // « Oui » au départ, dit par un mot et par l'interrupteur.
+    const toggle = within(dialog).getByRole("switch", {
+      name: PROPERTY_CATEGORY.visibilityDialog.switchLabel,
+    })
+    expect(toggle).toBeChecked()
+    expect(dialog).toHaveTextContent(PROPERTY_CATEGORY.visibilityDialog.yes)
+    expect(setCategoriesVisibility).not.toHaveBeenCalled()
+
+    fireEvent.click(toggle)
+    expect(toggle).not.toBeChecked()
+    expect(dialog).toHaveTextContent(PROPERTY_CATEGORY.visibilityDialog.no)
+    expect(dialog).toHaveTextContent(
+      PROPERTY_CATEGORY.visibilityDialog.hintNoMany
+    )
+
+    fireEvent.click(
+      within(dialog).getByRole("button", {
+        name: PROPERTY_CATEGORY.button.applyVisibility,
+      })
+    )
+    await waitFor(() =>
+      expect(setCategoriesVisibility).toHaveBeenCalledWith(["c1", "c2"], false)
+    )
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith({
+        title: PROPERTY_CATEGORY.success.hideMany,
+      })
+    )
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: ["property-categories", "collection"],
+    })
+    // La sélection se vide, la fenêtre se ferme.
+    await waitFor(() =>
+      expect(screen.queryByText(/sélectionnés?$/)).not.toBeInTheDocument()
+    )
+  })
+
+  test("« Visible » sans toucher l'interrupteur rend les catégories visibles ; un échec partiel avertit", async () => {
+    setCategoriesVisibility.mockResolvedValue({
+      success: ["c1"],
+      fail: [{ id: "c2", reason: "Catégorie de bien introuvable." }],
+    })
+    renderPage("?view=categories")
+    await selectPage("Coup de cœur")
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: PROPERTY_CATEGORY.button.visibility,
+      })
+    )
+    const dialog = await screen.findByRole("dialog")
+    fireEvent.click(
+      within(dialog).getByRole("button", {
+        name: PROPERTY_CATEGORY.button.applyVisibility,
+      })
+    )
+
+    await waitFor(() =>
+      expect(setCategoriesVisibility).toHaveBeenCalledWith(["c1", "c2"], true)
+    )
+    await waitFor(() =>
+      expect(toast.warning).toHaveBeenCalledWith({
+        title: PROPERTY_CATEGORY.partial.visibilityMany,
+        description: "Catégorie de bien introuvable.",
+      })
+    )
+  })
+
+  test("un refus de l'API laisse la fenêtre ouverte, avec son choix", async () => {
+    setCategoriesVisibility.mockRejectedValue(new Forbidden("Interdit."))
+    renderPage("?view=categories")
+    await selectPage("Coup de cœur")
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: PROPERTY_CATEGORY.button.visibility,
+      })
+    )
+    const dialog = await screen.findByRole("dialog")
+    fireEvent.click(within(dialog).getByRole("switch"))
+    fireEvent.click(
+      within(dialog).getByRole("button", {
+        name: PROPERTY_CATEGORY.button.applyVisibility,
+      })
+    )
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith({
+        title: PROPERTY_CATEGORY.error.visibilityMany,
+        description: "Interdit.",
+      })
+    )
+    expect(
+      within(screen.getByRole("dialog")).getByRole("switch")
+    ).not.toBeChecked()
+  })
+
+  test("sans le droit de modifier : la barre n'a plus « Visible », seulement « Supprimer »", async () => {
+    renderPage("?view=categories", {
+      type: ALL_RIGHTS,
+      category: { ...ALL_RIGHTS, canUpdate: false },
+    })
+    await selectPage("Coup de cœur")
+    expect(
+      await screen.findByRole("button", {
+        name: PROPERTY_CATEGORY.button.deleteMany,
+      })
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", {
+        name: PROPERTY_CATEGORY.button.visibility,
+      })
+    ).not.toBeInTheDocument()
+  })
+
+  test("sans le droit de supprimer : les cases restent pour « Visible », sans « Supprimer »", async () => {
+    renderPage("?view=categories", {
+      type: ALL_RIGHTS,
+      category: { ...ALL_RIGHTS, canDelete: false },
+    })
+    await selectPage("Coup de cœur")
+    expect(
+      await screen.findByRole("button", {
+        name: PROPERTY_CATEGORY.button.visibility,
+      })
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", {
+        name: PROPERTY_CATEGORY.button.deleteMany,
       })
     ).not.toBeInTheDocument()
   })
@@ -859,7 +1098,10 @@ describe("onglet Catégories", () => {
     )
 
     await waitFor(() =>
-      expect(createCategory).toHaveBeenCalledWith({ name: "Luxe" })
+      expect(createCategory).toHaveBeenCalledWith({
+        name: "Luxe",
+        isVisible: true,
+      })
     )
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith({
@@ -871,7 +1113,7 @@ describe("onglet Catégories", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument()
   })
 
-  test("la modification envoie le nouveau nom", async () => {
+  test("la modification envoie le nouveau nom et garde la visibilité : une catégorie masquée le reste", async () => {
     updateCategory.mockResolvedValue(propertyCategory({ name: "Prestige" }))
     renderPage("?view=categories")
     const table = await categoriesTable()
@@ -896,7 +1138,10 @@ describe("onglet Catégories", () => {
       })
     )
     await waitFor(() =>
-      expect(updateCategory).toHaveBeenCalledWith("c2", { name: "Prestige" })
+      expect(updateCategory).toHaveBeenCalledWith("c2", {
+        name: "Prestige",
+        isVisible: false,
+      })
     )
   })
 

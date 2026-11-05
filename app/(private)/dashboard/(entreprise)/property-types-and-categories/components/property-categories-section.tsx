@@ -19,6 +19,7 @@ import { usePropertyCategoryRowActions } from "../hooks/use-property-category-ro
 import type { ResourceAbilities } from "../types/classification"
 import { PropertyCategoryFormModal } from "./modal/property-category-form-modal"
 import { RemovePropertyCategoriesAction } from "./selection-actions/remove-property-categories-action"
+import { SetPropertyCategoriesVisibilityAction } from "./selection-actions/set-property-categories-visibility-action"
 import { PropertyCategoriesEmpty } from "./table/property-categories-empty"
 import { createPropertyCategoryColumns } from "./table/property-category-columns"
 
@@ -28,9 +29,10 @@ const getCategoryLabel = (category: PropertyCategory) => category.name
 
 // L'onglet « Catégories » : le tableau partagé, branché sur `GET /api/v1/property-categories`. Recherche
 // (nom), tri, page, colonnes affichées et sélection passent par `usePropertyCategoriesTable`. « Ajouter une
-// catégorie » (le seul bouton or plein) ouvre la fenêtre d'ajout ; le menu « ⋮ » d'une ligne modifie ou
-// supprime. Cocher des lignes ouvre la barre d'actions groupées ; les cases n'apparaissent que si
-// « Supprimer » est permis.
+// catégorie » (le seul bouton or plein) ouvre la fenêtre d'ajout. L'interrupteur d'une ligne affiche ou masque
+// la catégorie dans le catalogue ; son menu « ⋮ » modifie ou supprime. Cocher des lignes ouvre la barre d'actions
+// groupées (« Visible », qui ouvre une fenêtre à interrupteur Oui / Non, puis « Supprimer » toujours en dernier) ;
+// les cases n'apparaissent que si l'une de ces actions est permise.
 export function PropertyCategoriesSection({
   abilities,
   tabs,
@@ -41,7 +43,7 @@ export function PropertyCategoriesSection({
 }) {
   const list = usePropertyCategoriesTable()
   const actions = usePropertyCategoriesSelectionActions({
-    onDeleted: list.clearSelection,
+    onDone: list.clearSelection,
   })
   const rowActions = usePropertyCategoryRowActions()
   const modal = useModalController()
@@ -96,21 +98,29 @@ export function PropertyCategoriesSection({
                 </Button>
               ) : null
             }
-            selectable={abilities.canDelete}
+            selectable={abilities.canUpdate || abilities.canDelete}
             getRowLabel={getCategoryLabel}
           />
         </RevealItem>
       </Reveal>
 
-      {abilities.canDelete ? (
+      {abilities.canUpdate || abilities.canDelete ? (
         <SelectionActionBar
           selectedCount={list.selected.length}
           onClear={list.clearSelection}
         >
-          <RemovePropertyCategoriesAction
-            categories={list.selected}
-            onRequest={actions.remove}
-          />
+          {abilities.canUpdate ? (
+            <SetPropertyCategoriesVisibilityAction
+              categories={list.selected}
+              onRequest={actions.setVisibility}
+            />
+          ) : null}
+          {abilities.canDelete ? (
+            <RemovePropertyCategoriesAction
+              categories={list.selected}
+              onRequest={actions.remove}
+            />
+          ) : null}
         </SelectionActionBar>
       ) : null}
     </>

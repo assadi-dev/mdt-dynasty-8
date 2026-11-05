@@ -1,6 +1,7 @@
 import { readHttpError } from "@/core/http/http-errors"
 import {
   DeleteManyPropertyCategoriesResultSchema,
+  ManyPropertyCategoriesResultSchema,
   PropertyCategorySchema,
   type CreatePropertyCategoryDto,
   type UpdatePropertyCategoryDto,
@@ -60,4 +61,20 @@ export const removePropertyCategoriesApi = async (ids: string[]) => {
   })
   if (!response.ok) throw await readHttpError(response)
   return DeleteManyPropertyCategoriesResultSchema.parse(await response.json())
+}
+
+// Rend plusieurs catégories visibles dans le catalogue (`isVisible: true`) ou les masque (`false`), résultat
+// catégorie par catégorie : `success` liste les ids mis à jour, `fail` les autres avec leur raison. Un échec
+// partiel ne lève pas ; seule une demande refusée (permission, sélection vide) lève.
+export const setPropertyCategoriesVisibilityApi = async (
+  ids: string[],
+  isVisible: boolean
+) => {
+  const response = await fetch(`${COLLECTION_URL}/visibility`, {
+    method: "POST",
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ ids, isVisible }),
+  })
+  if (!response.ok) throw await readHttpError(response)
+  return ManyPropertyCategoriesResultSchema.parse(await response.json())
 }

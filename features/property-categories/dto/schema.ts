@@ -23,6 +23,7 @@ export const PROPERTY_CATEGORY_SORT_FIELDS = [
 export const PropertyCategorySchema = z.object({
   id: z.string(),
   name: z.string(),
+  isVisible: z.boolean(),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),
 })
@@ -50,8 +51,9 @@ export const propertyCategoryIdSchema = z
   .trim()
   .min(1, "Catégorie de bien introuvable.")
 
-// Le formulaire de création reprend ce schéma.
-export const createPropertyCategorySchema = z.object({
+// Sans valeurs par défaut : `updatePropertyCategorySchema` en dérive, et un défaut y écraserait en base un champ
+// que l'appelant n'a pas envoyé.
+const propertyCategoryFields = {
   name: z
     .string()
     .trim()
@@ -60,15 +62,23 @@ export const createPropertyCategorySchema = z.object({
       PROPERTY_CATEGORY_NAME_MAX_LENGTH,
       `Trop long (${PROPERTY_CATEGORY_NAME_MAX_LENGTH} caractères au plus).`
     ),
+  isVisible: z.boolean("Indiquez si la catégorie est visible."),
+}
+
+// Le formulaire de création reprend ce schéma. La visibilité peut manquer : elle vaut `true`.
+// `CreatePropertyCategoryDto` est ce que l'appelant fournit.
+export const createPropertyCategorySchema = z.object({
+  ...propertyCategoryFields,
+  isVisible: propertyCategoryFields.isVisible.default(true),
 })
 
 export type CreatePropertyCategoryDto = z.input<
   typeof createPropertyCategorySchema
 >
 
-// Modification partielle : seuls les champs envoyés changent. Au moins un est exigé (le nom
-// est le seul champ pour l'instant, mais le contrat reste celui des autres ressources).
-export const updatePropertyCategorySchema = createPropertyCategorySchema
+// Modification partielle : seuls les champs envoyés changent. Au moins un est exigé.
+export const updatePropertyCategorySchema = z
+  .object(propertyCategoryFields)
   .partial()
   .refine(
     (value) => Object.values(value).some((field) => field !== undefined),
@@ -98,19 +108,37 @@ export type ListPropertyCategoriesQuery = z.infer<
   typeof listPropertyCategoriesSchema
 >
 
+// Même forme pour toute action multiple (suppression, visibilité) : les ids traités, et pour chaque échec son
+// id et sa raison.
+export const ManyPropertyCategoriesResultSchema =
+  DeleteManyPropertyCategoriesResultSchema
+export type ManyPropertyCategoriesResult = DeleteManyPropertyCategoriesResult
+
 // La sélection d'une action multiple : 1 à `DELETE_MANY_PROPERTY_CATEGORIES_MAX` identifiants.
+const manyPropertyCategoryIdsSchema = z
+  .array(propertyCategoryIdSchema)
+  .min(1, "Sélectionnez au moins une catégorie de bien.")
+  .max(
+    DELETE_MANY_PROPERTY_CATEGORIES_MAX,
+    `Pas plus de ${DELETE_MANY_PROPERTY_CATEGORIES_MAX} catégories de bien à la fois.`
+  )
+  // Un identifiant coché deux fois ne compte qu'une fois.
+  .transform((ids) => [...new Set(ids)])
+
 export const deleteManyPropertyCategoriesSchema = z.object({
-  ids: z
-    .array(propertyCategoryIdSchema)
-    .min(1, "Sélectionnez au moins une catégorie de bien.")
-    .max(
-      DELETE_MANY_PROPERTY_CATEGORIES_MAX,
-      `Pas plus de ${DELETE_MANY_PROPERTY_CATEGORIES_MAX} catégories de bien à la fois.`
-    )
-    // Un identifiant coché deux fois ne compte qu'une fois.
-    .transform((ids) => [...new Set(ids)]),
+  ids: manyPropertyCategoryIdsSchema,
 })
 
 export type DeleteManyPropertyCategoriesDto = z.input<
   typeof deleteManyPropertyCategoriesSchema
+>
+
+// Rendre plusieurs catégories visibles dans le catalogue (`isVisible: true`) ou les masquer (`false`).
+export const setVisibilityManyPropertyCategoriesSchema = z.object({
+  ids: manyPropertyCategoryIdsSchema,
+  isVisible: z.boolean("Indiquez si les catégories sont visibles."),
+})
+
+export type SetVisibilityManyPropertyCategoriesDto = z.input<
+  typeof setVisibilityManyPropertyCategoriesSchema
 >

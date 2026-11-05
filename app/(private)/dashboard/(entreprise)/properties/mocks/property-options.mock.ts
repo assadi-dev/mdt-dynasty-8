@@ -67,7 +67,13 @@ const CATEGORIES: PropertyCategory[] = CATEGORY_NAMES.map((name, index) => {
   const createdAt = new Date(
     Date.now() - (CATEGORY_NAMES.length - index) * DAY_MS
   )
-  return { id: mockCategoryId(index), name, createdAt, updatedAt: createdAt }
+  return {
+    id: mockCategoryId(index),
+    name,
+    isVisible: true,
+    createdAt,
+    updatedAt: createdAt,
+  }
 })
 
 const wait = () =>

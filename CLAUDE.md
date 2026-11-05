@@ -308,7 +308,7 @@ via URL signée ou publique selon que le bien est publié.
   encore fictifs ; mock via `NEXT_PUBLIC_USE_CLIENTS_MOCK=true`) — cf. `decisions/clients.md` et
   `maquette/decisions/bo-clients.md`. Features `property-types` (types de biens, seedés par
   `pnpm db:seed`) et `property-categories` en place : tables, services CRUD, routes API, et la page `/dashboard/property-types-and-categories`
-  (onglets Types / Catégories, tableau, interrupteur de visibilité, actions groupées « Visible » et « Supprimer », ressource RBAC
+  (onglets Types / Catégories, tableau, interrupteur de visibilité sur chaque onglet, actions groupées « Visible » et « Supprimer », ressource RBAC
   `manage-property-types-and-categories`) ; la table des types n'a plus de `position` (migration `0026`, l'ordre d'affichage est géré
   ailleurs : les listes trient par nom) — cf. `decisions/types-et-categories-de-biens.md` et `decisions/page-types-et-categories.md`. Même
   chose pour `transaction-types` (types de transaction, seedés ; valeurs à fournir) — cf.

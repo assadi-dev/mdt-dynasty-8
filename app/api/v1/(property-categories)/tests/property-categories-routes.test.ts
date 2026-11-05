@@ -14,6 +14,7 @@ import {
   PATCH,
 } from "../property-category/[id]/route"
 import { DELETE, GET } from "../property-categories/route"
+import { POST as POST_VISIBILITY } from "../property-categories/visibility/route"
 
 vi.mock("@/features/property-categories/services", () => ({
   PropertyCategoriesServicesImpl: {
@@ -23,6 +24,7 @@ vi.mock("@/features/property-categories/services", () => ({
     update: vi.fn(),
     delete: vi.fn(),
     deleteMany: vi.fn(),
+    setVisibilityMany: vi.fn(),
   },
 }))
 
@@ -31,6 +33,7 @@ const categories = vi.mocked(PropertyCategoriesServicesImpl)
 const category = {
   id: "cat-id",
   name: "Luxe",
+  isVisible: true,
   createdAt: new Date("2026-10-01T10:00:00Z"),
   updatedAt: new Date("2026-10-02T09:00:00Z"),
 }
@@ -136,6 +139,62 @@ describe("DELETE /property-categories", () => {
       expect(response.status).toBe(400)
     }
     expect(categories.deleteMany).not.toHaveBeenCalled()
+  })
+})
+
+describe("POST /property-categories/visibility", () => {
+  test("applique la visibilité aux ids du corps et renvoie le résultat catégorie par catégorie", async () => {
+    const result = {
+      success: ["a"],
+      fail: [{ id: "b", reason: "Catégorie de bien introuvable." }],
+    }
+    categories.setVisibilityMany.mockResolvedValue(result)
+    const response = await POST_VISIBILITY(
+      request(
+        "property-categories/visibility",
+        json("POST", '{"ids":["a","b"],"isVisible":false}')
+      )
+    )
+    expect(categories.setVisibilityMany).toHaveBeenCalledWith({
+      ids: ["a", "b"],
+      isVisible: false,
+    })
+    // Un échec partiel reste un 200 : le détail est dans `fail`.
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual(result)
+  })
+
+  test("une demande invalide refusée par le service répond 400", async () => {
+    categories.setVisibilityMany.mockRejectedValue(validationError())
+    const response = await POST_VISIBILITY(
+      request(
+        "property-categories/visibility",
+        json("POST", '{"ids":[],"isVisible":true}')
+      )
+    )
+    expect(response.status).toBe(400)
+  })
+
+  test("sans la permission : 403 avec la raison stable", async () => {
+    categories.setVisibilityMany.mockRejectedValue(
+      new ForbiddenError("property-category:update")
+    )
+    const response = await POST_VISIBILITY(
+      request(
+        "property-categories/visibility",
+        json("POST", '{"ids":["a"],"isVisible":true}')
+      )
+    )
+    expect(response.status).toBe(403)
+    expect((await response.json()).reason).toBe(ERROR_REASON.forbidden)
+  })
+
+  test("un corps qui n'est pas un objet JSON répond 400, sans appeler le service", async () => {
+    const response = await POST_VISIBILITY(
+      request("property-categories/visibility", json("POST", "pas du json"))
+    )
+    expect(response.status).toBe(400)
+    expect(categories.setVisibilityMany).not.toHaveBeenCalled()
   })
 })
 

@@ -9,7 +9,23 @@ describe("validateCreate", () => {
       name: "  Luxe ",
     })
     expect(result.success).toBe(true)
-    expect(result.data).toEqual({ name: "Luxe" })
+    // Visible par défaut.
+    expect(result.data).toEqual({ name: "Luxe", isVisible: true })
+  })
+
+  test("accepte une visibilité, refuse ce qui n'est pas un booléen", () => {
+    expect(
+      propertyCategoriesValidator.validateCreate({
+        name: "Luxe",
+        isVisible: false,
+      }).data
+    ).toEqual({ name: "Luxe", isVisible: false })
+    expect(
+      propertyCategoriesValidator.validateCreate({
+        name: "Luxe",
+        isVisible: "true",
+      }).success
+    ).toBe(false)
   })
 
   test("le nom est obligatoire", () => {
@@ -41,6 +57,14 @@ describe("validateUpdate", () => {
     expect(
       propertyCategoriesValidator.validateUpdate({ name: " Standard " }).data
     ).toEqual({ name: "Standard" })
+  })
+
+  test("accepte la visibilité seule : le nom reste absent (pas de valeur par défaut)", () => {
+    const result = propertyCategoriesValidator.validateUpdate({
+      isVisible: false,
+    })
+    expect(result.success).toBe(true)
+    expect(result.data).toEqual({ isVisible: false })
   })
 
   test("refuse une modification vide ou un nom vide", () => {
@@ -103,6 +127,43 @@ describe("validateDeleteMany", () => {
         ids: Array.from({ length: 101 }, (_, index) => `id-${index}`),
       }).success
     ).toBe(false)
+  })
+})
+
+describe("validateSetVisibilityMany", () => {
+  test("accepte des ids et une valeur, retire les doublons", () => {
+    const result = propertyCategoriesValidator.validateSetVisibilityMany({
+      ids: ["a", "b", "a"],
+      isVisible: false,
+    })
+    expect(result.success).toBe(true)
+    expect(result.data).toEqual({ ids: ["a", "b"], isVisible: false })
+  })
+
+  test("refuse une sélection vide, ou de plus de 100 ids", () => {
+    for (const ids of [[], Array.from({ length: 101 }, (_, i) => `id-${i}`)]) {
+      expect(
+        propertyCategoriesValidator.validateSetVisibilityMany({
+          ids,
+          isVisible: true,
+        }).success
+      ).toBe(false)
+    }
+  })
+
+  test("la valeur est un booléen obligatoire", () => {
+    for (const isVisible of [undefined, "true", 1, null]) {
+      expect(
+        propertyCategoriesValidator.validateSetVisibilityMany({
+          ids: ["a"],
+          isVisible,
+        }).success
+      ).toBe(false)
+    }
+    expect(
+      propertyCategoriesValidator.validateSetVisibilityMany({ ids: ["a"] })
+        .error?.issues[0].message
+    ).toBe("Indiquez si les catégories sont visibles.")
   })
 })
 

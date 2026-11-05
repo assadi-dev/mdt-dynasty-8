@@ -3,6 +3,7 @@ import {
   deleteManyPropertyCategoriesSchema,
   listPropertyCategoriesSchema,
   propertyCategoryIdSchema,
+  setVisibilityManyPropertyCategoriesSchema,
   updatePropertyCategorySchema,
 } from "./schema"
 
@@ -15,4 +16,6 @@ export const propertyCategoriesValidator = {
   validateList: (data: unknown) => listPropertyCategoriesSchema.safeParse(data),
   validateDeleteMany: (data: unknown) =>
     deleteManyPropertyCategoriesSchema.safeParse(data),
+  validateSetVisibilityMany: (data: unknown) =>
+    setVisibilityManyPropertyCategoriesSchema.safeParse(data),
 }

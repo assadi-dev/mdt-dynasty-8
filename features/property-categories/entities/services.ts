@@ -5,7 +5,9 @@ import type {
   DeleteManyPropertyCategoriesDto,
   DeleteManyPropertyCategoriesResult,
   ListPropertyCategoriesDto,
+  ManyPropertyCategoriesResult,
   PropertyCategory,
+  SetVisibilityManyPropertyCategoriesDto,
   UpdatePropertyCategoryDto,
 } from "../dto/schema"
 
@@ -31,4 +33,10 @@ export type PropertyCategoriesServices = {
   deleteMany(
     dto: DeleteManyPropertyCategoriesDto
   ): Promise<DeleteManyPropertyCategoriesResult>
+  // `property-category:update`. Rend plusieurs catégories visibles dans le catalogue (`isVisible: true`) ou les
+  // masque (`false`), en une requête. Résultat catégorie par catégorie : un identifiant inconnu ou supprimé est en
+  // `fail` avec sa raison, sans faire échouer les autres. Ne lève que pour une entrée invalide ou un accès refusé.
+  setVisibilityMany(
+    dto: SetVisibilityManyPropertyCategoriesDto
+  ): Promise<ManyPropertyCategoriesResult>
 }

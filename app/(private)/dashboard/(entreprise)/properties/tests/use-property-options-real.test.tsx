@@ -27,6 +27,7 @@ const typeRow = (id: string, name: string) => ({
 const categoryRow = (id: string, name: string) => ({
   id,
   name,
+  isVisible: true,
   createdAt: ISO,
   updatedAt: ISO,
 })

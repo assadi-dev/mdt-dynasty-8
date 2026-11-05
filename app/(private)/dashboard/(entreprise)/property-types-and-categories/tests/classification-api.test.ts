@@ -6,6 +6,7 @@ import {
   createPropertyCategoryApi,
   removePropertyCategoriesApi,
   removePropertyCategoryApi,
+  setPropertyCategoriesVisibilityApi,
   updatePropertyCategoryApi,
 } from "../services/property-categories.api"
 import {
@@ -26,6 +27,7 @@ const type = {
 const category = {
   id: "c1",
   name: "Coup de cœur",
+  isVisible: true,
   createdAt: "2026-10-01T10:00:00.000Z",
   updatedAt: "2026-10-02T10:00:00.000Z",
 }
@@ -165,6 +167,39 @@ describe("catégories de biens", () => {
     expect(url).toBe("/api/v1/property-category/c%201")
     expect(init).toMatchObject({ method: "PATCH" })
     expect(JSON.parse(init?.body as string)).toEqual({ name: "Luxe" })
+  })
+
+  test("updatePropertyCategoryApi : la visibilité seule se modifie", async () => {
+    const fetchSpy = respond({ ...category, isVisible: false })
+    const updated = await updatePropertyCategoryApi("c1", { isVisible: false })
+    const [, init] = fetchSpy.mock.calls[0]
+    expect(JSON.parse(init?.body as string)).toEqual({ isVisible: false })
+    expect(updated.isVisible).toBe(false)
+  })
+
+  test("setPropertyCategoriesVisibilityApi : POST /property-categories/visibility avec les ids et la valeur", async () => {
+    const result = {
+      success: ["a"],
+      fail: [{ id: "b", reason: "Catégorie de bien introuvable." }],
+    }
+    const fetchSpy = respond(result)
+    await expect(
+      setPropertyCategoriesVisibilityApi(["a", "b"], false)
+    ).resolves.toEqual(result)
+    const [url, init] = fetchSpy.mock.calls[0]
+    expect(url).toBe("/api/v1/property-categories/visibility")
+    expect(init).toMatchObject({ method: "POST" })
+    expect(JSON.parse(init?.body as string)).toEqual({
+      ids: ["a", "b"],
+      isVisible: false,
+    })
+  })
+
+  test("setPropertyCategoriesVisibilityApi : une demande refusée lève Forbidden", async () => {
+    respond({ message: "Interdit." }, 403)
+    await expect(
+      setPropertyCategoriesVisibilityApi(["a"], true)
+    ).rejects.toBeInstanceOf(Forbidden)
   })
 
   test("removePropertyCategoryApi : DELETE /property-category/[id], sans corps (204)", async () => {

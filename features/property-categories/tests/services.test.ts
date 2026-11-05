@@ -30,6 +30,7 @@ vi.mock("../repositories/write", () => ({
     update: vi.fn(),
     delete: vi.fn(),
     deleteMany: vi.fn(),
+    updateManyVisibility: vi.fn(),
   },
 }))
 
@@ -49,6 +50,7 @@ const row: PropertyCategoriesSqlInfer = {
 const propertyCategory = {
   id: "cat-id",
   name: "Luxe",
+  isVisible: true,
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,
 }
@@ -89,6 +91,15 @@ describe.each([
     "deleteMany",
     "property-category:delete",
     () => PropertyCategoriesServicesImpl.deleteMany({ ids: ["cat-id"] }),
+  ],
+  [
+    "setVisibilityMany",
+    "property-category:update",
+    () =>
+      PropertyCategoriesServicesImpl.setVisibilityMany({
+        ids: ["cat-id"],
+        isVisible: false,
+      }),
   ],
 ] as const)("%s : contrôle d'accès", (_name, permission, call) => {
   test(`exige ${permission}`, async () => {
@@ -183,8 +194,25 @@ describe("create", () => {
       name: " Luxe ",
     })
     expect(read.findByName).toHaveBeenCalledWith("Luxe")
-    expect(write.create).toHaveBeenCalledWith({ name: "Luxe" })
+    expect(write.create).toHaveBeenCalledWith({
+      name: "Luxe",
+      isVisible: true,
+    })
     expect(created).toEqual(propertyCategory)
+  })
+
+  test("transmet la visibilité demandée", async () => {
+    read.findByName.mockResolvedValue(null)
+    write.create.mockResolvedValue({ ...row, isVisible: false })
+    const created = await PropertyCategoriesServicesImpl.create({
+      name: "Luxe",
+      isVisible: false,
+    })
+    expect(write.create).toHaveBeenCalledWith({
+      name: "Luxe",
+      isVisible: false,
+    })
+    expect(created.isVisible).toBe(false)
   })
 
   test("Conflict si une autre catégorie porte déjà ce nom : aucune écriture", async () => {
@@ -316,5 +344,79 @@ describe("deleteMany", () => {
       PropertyCategoriesServicesImpl.deleteMany({ ids: [] })
     ).rejects.toBeInstanceOf(ValidationError)
     expect(write.deleteMany).not.toHaveBeenCalled()
+  })
+})
+
+describe("update : visibilité", () => {
+  test("la visibilité seule se modifie, sans toucher au nom ni vérifier son unicité", async () => {
+    write.update.mockResolvedValue({ ...row, isVisible: false })
+    const updated = await PropertyCategoriesServicesImpl.update("cat-id", {
+      isVisible: false,
+    })
+    expect(write.update).toHaveBeenCalledWith("cat-id", { isVisible: false })
+    expect(read.findByName).not.toHaveBeenCalled()
+    expect(updated.isVisible).toBe(false)
+  })
+})
+
+describe("setVisibilityMany", () => {
+  test("résultat catégorie par catégorie : les mises à jour en success, les autres en fail avec leur raison", async () => {
+    write.updateManyVisibility.mockResolvedValue(["a", "b"])
+    expect(
+      await PropertyCategoriesServicesImpl.setVisibilityMany({
+        ids: ["a", "inconnue", "b"],
+        isVisible: false,
+      })
+    ).toEqual({
+      success: ["a", "b"],
+      fail: [{ id: "inconnue", reason: "Catégorie de bien introuvable." }],
+    })
+    expect(write.updateManyVisibility).toHaveBeenCalledWith(
+      ["a", "inconnue", "b"],
+      false
+    )
+  })
+
+  test("rend visible comme masque : la valeur demandée part telle quelle", async () => {
+    write.updateManyVisibility.mockResolvedValue(["a"])
+    await PropertyCategoriesServicesImpl.setVisibilityMany({
+      ids: ["a"],
+      isVisible: true,
+    })
+    expect(write.updateManyVisibility).toHaveBeenCalledWith(["a"], true)
+  })
+
+  test("les deux listes gardent l'ordre de la demande, quel que soit l'ordre de la base", async () => {
+    write.updateManyVisibility.mockResolvedValue(["c", "a"])
+    const result = await PropertyCategoriesServicesImpl.setVisibilityMany({
+      ids: ["a", "b", "c", "d"],
+      isVisible: true,
+    })
+    expect(result.success).toEqual(["a", "c"])
+    expect(result.fail.map(({ id }) => id)).toEqual(["b", "d"])
+  })
+
+  test("un identifiant en double n'est transmis qu'une fois", async () => {
+    write.updateManyVisibility.mockResolvedValue(["a"])
+    await PropertyCategoriesServicesImpl.setVisibilityMany({
+      ids: ["a", "a"],
+      isVisible: false,
+    })
+    expect(write.updateManyVisibility).toHaveBeenCalledWith(["a"], false)
+  })
+
+  test("ValidationError sans sélection ou sans valeur : aucune écriture", async () => {
+    await expect(
+      PropertyCategoriesServicesImpl.setVisibilityMany({
+        ids: [],
+        isVisible: true,
+      })
+    ).rejects.toBeInstanceOf(ValidationError)
+    await expect(
+      PropertyCategoriesServicesImpl.setVisibilityMany({
+        ids: ["a"],
+      } as never)
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(write.updateManyVisibility).not.toHaveBeenCalled()
   })
 })

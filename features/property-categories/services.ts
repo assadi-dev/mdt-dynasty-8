@@ -7,7 +7,7 @@ import { AccountsServicesImpl } from "@/features/accounts/services"
 import { ValidationError } from "@/lib/errors"
 
 import type {
-  DeleteManyPropertyCategoriesResult,
+  ManyPropertyCategoriesResult,
   PropertyCategory,
 } from "./dto/schema"
 import { propertyCategoriesValidator } from "./dto/validator"
@@ -29,6 +29,7 @@ function propertyCategoryFactory(
   return {
     id: row.id,
     name: row.name,
+    isVisible: row.isVisible,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   }
@@ -37,14 +38,14 @@ function propertyCategoryFactory(
 // Un id absent des catégories traitées n'existe pas ou est supprimé : c'est le seul échec
 // possible pour l'instant (une règle comme « catégorie utilisée par un bien » ajoutera ses
 // raisons ici). Les deux listes gardent l'ordre de la demande.
-function deleteManyResultFactory(
+function manyResultFactory(
   ids: string[],
-  deleted: Set<string>
-): DeleteManyPropertyCategoriesResult {
+  processed: Set<string>
+): ManyPropertyCategoriesResult {
   return {
-    success: ids.filter((id) => deleted.has(id)),
+    success: ids.filter((id) => processed.has(id)),
     fail: ids
-      .filter((id) => !deleted.has(id))
+      .filter((id) => !processed.has(id))
       .map((id) => ({ id, reason: PROPERTY_CATEGORY_NOT_FOUND })),
   }
 }
@@ -111,6 +112,20 @@ export const PropertyCategoriesServicesImpl: PropertyCategoriesServices = {
     const deleted = new Set(
       await PropertyCategoriesWriteRepositoriesImpl.deleteMany(ids)
     )
-    return deleteManyResultFactory(ids, deleted)
+    return manyResultFactory(ids, deleted)
+  },
+
+  async setVisibilityMany(dto) {
+    await AccountsServicesImpl.requirePermission("property-category:update")
+    const { ids, isVisible } = unwrap(
+      propertyCategoriesValidator.validateSetVisibilityMany(dto)
+    )
+    const updated = new Set(
+      await PropertyCategoriesWriteRepositoriesImpl.updateManyVisibility(
+        ids,
+        isVisible
+      )
+    )
+    return manyResultFactory(ids, updated)
   },
 }

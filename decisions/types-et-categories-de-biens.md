@@ -12,8 +12,10 @@ Tables, services, routes API, seed et page de gestion en place · 18/10/2026, `p
     en attendant les listes se trient par nom.
   - **`property_categories`** : la catégorie d'un bien, second axe de classement indépendant du
     type. Colonnes : `id` (texte, UUID), `name`, `isVisible` (booléen, `true` par défaut, ajouté le
-    05/11/2026, migration `0027`), `...timestamps`. `isVisible` n'est pour l'instant **que dans le schéma** : le DTO,
-    l'API et la page ne l'exposent pas encore.
+    05/11/2026, migration `0027`), `...timestamps`. `isVisible` est exposé par le DTO (création, modification partielle,
+    réponses) et par la route d'action groupée `POST /api/v1/property-categories/visibility` ; la page de gestion en fait un
+    interrupteur par ligne et une action groupée « Visible » (`page-types-et-categories.md`). Pas de filtre `?isVisible=` sur la
+    liste des catégories.
 - **Deux features** (`property-types/`, `property-categories/`), deux ressources RBAC
   (`property-type:*`, `property-category:*`, actions `read | create | update | delete`, ajoutées au
   catalogue). Structure de `convention-code-metier.md`, en miroir de `clients/`. Le futur
