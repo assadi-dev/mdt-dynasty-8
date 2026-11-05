@@ -72,13 +72,20 @@ describe("PropertyCard (carte partagée)", () => {
     expect(container.querySelector(".bg-lux-ink\\/65")).toBeNull()
   })
 
-  test("sans catégorie : « Sans catégorie »", () => {
+  test("« Type · Catégorie · Quartier » : le type et l'adresse sont facultatifs, leur part manque alors", () => {
     expect(
       toPropertyMeta({
-        property: { ...property, categoryId: null },
+        property,
         typeName: "Villa",
-        categoryName: undefined,
+        categoryName: "Luxe",
       })
-    ).toBe(`Villa · ${PROPERTY.card.noCategory} · Del Perro`)
+    ).toBe("Villa · Luxe · Del Perro")
+    expect(
+      toPropertyMeta({
+        property: { ...property, address: null },
+        typeName: undefined,
+        categoryName: "Luxe",
+      })
+    ).toBe("Luxe")
   })
 })

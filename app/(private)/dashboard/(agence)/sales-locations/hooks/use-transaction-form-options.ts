@@ -2,8 +2,8 @@
 
 import { useMemo } from "react"
 
-import { useFetchMarginCollection } from "@/app/(private)/dashboard/(entreprise)/charges/hooks/use-fetch-margin-collection"
-import { useFetchTaxCollection } from "@/app/(private)/dashboard/(entreprise)/charges/hooks/use-fetch-tax-collection"
+import { useFetchMarginCollection } from "@/app/(private)/dashboard/(entreprise)/margin-and-taxes/hooks/use-fetch-margin-collection"
+import { useFetchTaxCollection } from "@/app/(private)/dashboard/(entreprise)/margin-and-taxes/hooks/use-fetch-tax-collection"
 import { MAX_PAGE_SIZE } from "@/core/params"
 import type { ListTaxesDto } from "@/features/taxes/dto/schema"
 

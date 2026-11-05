@@ -57,6 +57,22 @@ test("la liste propose tous les choix, le choix est transmis", async () => {
   await waitFor(() => expect(onValueChange).toHaveBeenCalledWith("alive"))
 })
 
+test("l'icône est facultative : sans elle, le menu n'a que sa valeur", () => {
+  const { container } = render(
+    <MenuSelect
+      label="Filtrer par état"
+      items={ITEMS}
+      value="alive"
+      onValueChange={() => {}}
+    />
+  )
+
+  const trigger = screen.getByRole("combobox", { name: "Filtrer par état" })
+  expect(trigger).toHaveTextContent("Actif")
+  // Le seul dessin du menu est son chevron.
+  expect(container.querySelectorAll("svg")).toHaveLength(1)
+})
+
 test("`renderValue` remplace le texte du menu fermé", () => {
   setup({ renderValue: () => "Date de création" })
 

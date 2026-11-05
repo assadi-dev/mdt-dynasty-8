@@ -22,8 +22,8 @@ vi.mock("../repositories/read", () => ({
     findById: vi.fn(),
     findByName: vi.fn(),
     findPage: vi.fn(),
-    lastPosition: vi.fn(),
-    hasAny: vi.fn(),
+    findVisible: vi.fn(),
+    findAllNames: vi.fn(),
   },
 }))
 vi.mock("../repositories/write", () => ({
@@ -33,6 +33,7 @@ vi.mock("../repositories/write", () => ({
     update: vi.fn(),
     delete: vi.fn(),
     deleteMany: vi.fn(),
+    updateManyVisibility: vi.fn(),
   },
 }))
 
@@ -43,7 +44,6 @@ const write = vi.mocked(PropertyTypesWriteRepositoriesImpl)
 const row: PropertyTypesSqlInfer = {
   id: "type-id",
   name: "Prestige Sud",
-  position: 6,
   isVisible: true,
   createdAt: new Date("2026-10-01T10:00:00Z"),
   updatedAt: new Date("2026-10-02T09:00:00Z"),
@@ -53,7 +53,6 @@ const row: PropertyTypesSqlInfer = {
 const propertyType = {
   id: "type-id",
   name: "Prestige Sud",
-  position: 6,
   isVisible: true,
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,
@@ -95,6 +94,15 @@ describe.each([
     "deleteMany",
     "property-type:delete",
     () => PropertyTypesServicesImpl.deleteMany({ ids: ["type-id"] }),
+  ],
+  [
+    "setVisibilityMany",
+    "property-type:update",
+    () =>
+      PropertyTypesServicesImpl.setVisibilityMany({
+        ids: ["type-id"],
+        isVisible: false,
+      }),
   ],
 ] as const)("%s : contrôle d'accès", (_name, permission, call) => {
   test(`exige ${permission}`, async () => {
@@ -140,6 +148,32 @@ describe("getById", () => {
   })
 })
 
+// Seule lecture publique de la feature : le filtre « Type » de la Galerie du catalogue.
+describe("visible", () => {
+  test("est publique : aucune session ni permission n'est lue", async () => {
+    read.findVisible.mockResolvedValue([row])
+    await PropertyTypesServicesImpl.visible()
+    expect(accounts.requirePermission).not.toHaveBeenCalled()
+    expect(read.findVisible).toHaveBeenCalledTimes(1)
+  })
+
+  test("ne rend que l'identifiant et le nom, dans l'ordre du repository", async () => {
+    read.findVisible.mockResolvedValue([
+      row,
+      { ...row, id: "autre-id", name: "Garage" },
+    ])
+    expect(await PropertyTypesServicesImpl.visible()).toEqual([
+      { id: "type-id", name: "Prestige Sud" },
+      { id: "autre-id", name: "Garage" },
+    ])
+  })
+
+  test("aucun type visible : une liste vide", async () => {
+    read.findVisible.mockResolvedValue([])
+    expect(await PropertyTypesServicesImpl.visible()).toEqual([])
+  })
+})
+
 describe("collections", () => {
   test("sans argument : première page, défauts transmis au repository", async () => {
     read.findPage.mockResolvedValue({ rows: [row], total: 1, totalPage: 1 })
@@ -160,12 +194,12 @@ describe("collections", () => {
     })
   })
 
-  test("transmet le tri par position et le filtre de visibilité", async () => {
+  test("transmet le tri par nom et le filtre de visibilité", async () => {
     read.findPage.mockResolvedValue({ rows: [row], total: 41, totalPage: 3 })
     const page = await PropertyTypesServicesImpl.collections({
       search: " prestige ",
       isVisible: true,
-      orderBy: "position",
+      orderBy: "name",
       orderDirection: "asc",
       page: 2,
       pageSize: 20,
@@ -174,7 +208,7 @@ describe("collections", () => {
       expect.objectContaining({
         search: "prestige",
         isVisible: true,
-        orderBy: "position",
+        orderBy: "name",
         orderDirection: "asc",
         page: 2,
         pageSize: 20,
@@ -192,44 +226,41 @@ describe("collections", () => {
 })
 
 describe("create", () => {
-  test("crée le type avec la position demandée, visible par défaut", async () => {
+  test("crée le type, visible par défaut", async () => {
     read.findByName.mockResolvedValue(null)
     write.create.mockResolvedValue(row)
     const created = await PropertyTypesServicesImpl.create({
       name: " Prestige Sud ",
-      position: 6,
     })
     expect(read.findByName).toHaveBeenCalledWith("Prestige Sud")
     expect(write.create).toHaveBeenCalledWith({
       name: "Prestige Sud",
-      position: 6,
       isVisible: true,
     })
-    // La position fournie dispense de chercher la dernière.
-    expect(read.lastPosition).not.toHaveBeenCalled()
     expect(created).toEqual(propertyType)
   })
 
-  test("sans position, le type passe après le dernier", async () => {
+  test("transmet la visibilité demandée", async () => {
     read.findByName.mockResolvedValue(null)
-    read.lastPosition.mockResolvedValue(10)
-    write.create.mockResolvedValue({ ...row, position: 11 })
+    write.create.mockResolvedValue({ ...row, isVisible: false })
     await PropertyTypesServicesImpl.create({ name: "Hangar", isVisible: false })
     expect(write.create).toHaveBeenCalledWith({
       name: "Hangar",
-      position: 11,
       isVisible: false,
     })
   })
 
-  test("sans aucun type, le premier prend la position 1", async () => {
+  test("une position envoyée est ignorée : la table n'en porte plus", async () => {
     read.findByName.mockResolvedValue(null)
-    read.lastPosition.mockResolvedValue(0)
-    write.create.mockResolvedValue({ ...row, position: 1 })
-    await PropertyTypesServicesImpl.create({ name: "Hangar" })
-    expect(write.create).toHaveBeenCalledWith(
-      expect.objectContaining({ position: 1 })
-    )
+    write.create.mockResolvedValue(row)
+    await PropertyTypesServicesImpl.create({
+      name: "Hangar",
+      position: 3,
+    } as never)
+    expect(write.create).toHaveBeenCalledWith({
+      name: "Hangar",
+      isVisible: true,
+    })
   })
 
   test("Conflict si un autre type porte déjà ce nom : aucune écriture", async () => {
@@ -281,7 +312,7 @@ describe("update", () => {
   test("NotFound si le type n'existe pas ou est supprimé", async () => {
     write.update.mockResolvedValue(null)
     await expect(
-      PropertyTypesServicesImpl.update("nope", { position: 2 })
+      PropertyTypesServicesImpl.update("nope", { isVisible: false })
     ).rejects.toBeInstanceOf(NotFound)
   })
 
@@ -290,7 +321,7 @@ describe("update", () => {
       PropertyTypesServicesImpl.update("type-id", {})
     ).rejects.toBeInstanceOf(ValidationError)
     await expect(
-      PropertyTypesServicesImpl.update(" ", { position: 2 })
+      PropertyTypesServicesImpl.update(" ", { isVisible: false })
     ).rejects.toBeInstanceOf(ValidationError)
     expect(write.update).not.toHaveBeenCalled()
   })
@@ -364,51 +395,153 @@ describe("deleteMany", () => {
   })
 })
 
-describe("seedDefaults", () => {
-  test("table jamais remplie : crée les dix types de la V1, dans l'ordre, positions 1 à 10", async () => {
-    read.hasAny.mockResolvedValue(false)
-    write.createMany.mockImplementation(async (data) =>
-      data.map((item, index) => ({
-        ...row,
-        id: `type-${index}`,
-        name: item.name,
-        position: item.position,
-        isVisible: item.isVisible ?? true,
-      }))
+describe("setVisibilityMany", () => {
+  test("résultat type par type : les mis à jour en success, les autres en fail avec leur raison", async () => {
+    write.updateManyVisibility.mockResolvedValue(["a", "b"])
+    expect(
+      await PropertyTypesServicesImpl.setVisibilityMany({
+        ids: ["a", "inconnu", "b"],
+        isVisible: false,
+      })
+    ).toEqual({
+      success: ["a", "b"],
+      fail: [{ id: "inconnu", reason: "Type de bien introuvable." }],
+    })
+    expect(write.updateManyVisibility).toHaveBeenCalledWith(
+      ["a", "inconnu", "b"],
+      false
     )
+  })
 
-    const created = await PropertyTypesServicesImpl.seedDefaults()
+  test("rend visible comme masque : la valeur demandée part telle quelle", async () => {
+    write.updateManyVisibility.mockResolvedValue(["a"])
+    await PropertyTypesServicesImpl.setVisibilityMany({
+      ids: ["a"],
+      isVisible: true,
+    })
+    expect(write.updateManyVisibility).toHaveBeenCalledWith(["a"], true)
+  })
+
+  test("les deux listes gardent l'ordre de la demande, quel que soit l'ordre de la base", async () => {
+    write.updateManyVisibility.mockResolvedValue(["c", "a"])
+    const result = await PropertyTypesServicesImpl.setVisibilityMany({
+      ids: ["a", "b", "c", "d"],
+      isVisible: true,
+    })
+    expect(result.success).toEqual(["a", "c"])
+    expect(result.fail.map(({ id }) => id)).toEqual(["b", "d"])
+  })
+
+  test("un identifiant en double n'est transmis qu'une fois", async () => {
+    write.updateManyVisibility.mockResolvedValue(["a"])
+    await PropertyTypesServicesImpl.setVisibilityMany({
+      ids: ["a", "a"],
+      isVisible: false,
+    })
+    expect(write.updateManyVisibility).toHaveBeenCalledWith(["a"], false)
+  })
+
+  test("ValidationError sans sélection ou sans valeur : aucune écriture", async () => {
+    await expect(
+      PropertyTypesServicesImpl.setVisibilityMany({ ids: [], isVisible: true })
+    ).rejects.toBeInstanceOf(ValidationError)
+    await expect(
+      PropertyTypesServicesImpl.setVisibilityMany({ ids: ["a"] } as never)
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(write.updateManyVisibility).not.toHaveBeenCalled()
+  })
+})
+
+describe("seedDefaults", () => {
+  const file = [
+    { name: "Garage", is_visible: true },
+    { name: "Bureau", is_visible: false },
+    { name: "Appartement" },
+  ]
+  const createdRows = async (data: { name: string; isVisible?: boolean }[]) =>
+    data.map((item, index) => ({
+      ...row,
+      id: `type-${index}`,
+      name: item.name,
+      isVisible: item.isVisible ?? true,
+    }))
+
+  test("table vide : crée un type par entrée du fichier, dans l'ordre, sans permission", async () => {
+    read.findAllNames.mockResolvedValue([])
+    write.createMany.mockImplementation(createdRows)
+
+    const created = await PropertyTypesServicesImpl.seedDefaults(file)
+
+    // Le seed tourne sans session : aucune permission demandée.
+    expect(accounts.requirePermission).not.toHaveBeenCalled()
+    expect(write.createMany).toHaveBeenCalledTimes(1)
+    expect(write.createMany).toHaveBeenCalledWith([
+      { name: "Garage", isVisible: true },
+      { name: "Bureau", isVisible: false },
+      // `is_visible` absent : visible.
+      { name: "Appartement", isVisible: true },
+    ])
+    expect(created.map(({ name, isVisible }) => [name, isVisible])).toEqual([
+      ["Garage", true],
+      ["Bureau", false],
+      ["Appartement", true],
+    ])
+  })
+
+  test("table déjà remplie : ne crée que les noms absents, casse ignorée, sans toucher aux autres", async () => {
+    read.findAllNames.mockResolvedValue(["garage", "Maison"])
+    write.createMany.mockImplementation(createdRows)
+
+    const created = await PropertyTypesServicesImpl.seedDefaults(file)
 
     expect(write.createMany).toHaveBeenCalledTimes(1)
-    const [data] = write.createMany.mock.calls[0]
-    expect(data.map(({ name }) => name)).toEqual([
-      "Appartement",
-      "Garage",
-      "Décorations Proposées",
-      "Entrepot",
-      "Sous sol",
-      "Prestige Sud",
-      "Prestige Nord",
-      "Maisons Grapeseed",
-      "Maisons Ouvertes Sud",
-      "Bureau",
+    expect(write.createMany).toHaveBeenCalledWith([
+      { name: "Bureau", isVisible: false },
+      { name: "Appartement", isVisible: true },
     ])
-    expect(data.map(({ position }) => position)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
-    ])
-    expect(data.every(({ isVisible }) => isVisible === true)).toBe(true)
-    expect(created).toHaveLength(10)
+    expect(created.map(({ name }) => name)).toEqual(["Bureau", "Appartement"])
+    // Rien n'est modifié, rendu visible ni supprimé parmi les types existants.
+    expect(write.update).not.toHaveBeenCalled()
+    expect(write.updateManyVisibility).not.toHaveBeenCalled()
+    expect(write.delete).not.toHaveBeenCalled()
+    expect(write.deleteMany).not.toHaveBeenCalled()
   })
 
-  test("idempotent : table déjà remplie (même vidée par suppression douce), ne touche à rien", async () => {
-    read.hasAny.mockResolvedValue(true)
-    expect(await PropertyTypesServicesImpl.seedDefaults()).toEqual([])
+  test("idempotent : tous les noms existent déjà (supprimés compris), rien n'est écrit", async () => {
+    // `findAllNames` rend aussi les types supprimés : un type supprimé exprès n'est pas ressuscité.
+    read.findAllNames.mockResolvedValue(["Garage", "BUREAU", "Appartement"])
+    expect(await PropertyTypesServicesImpl.seedDefaults(file)).toEqual([])
     expect(write.createMany).not.toHaveBeenCalled()
+    expect(accounts.requirePermission).not.toHaveBeenCalled()
   })
 
-  test("tourne sans session : aucun contrôle de permission", async () => {
-    read.hasAny.mockResolvedValue(true)
-    await PropertyTypesServicesImpl.seedDefaults()
-    expect(accounts.requirePermission).not.toHaveBeenCalled()
+  test("un nom en double (casse ignorée) n'est créé qu'une fois : le premier gagne", async () => {
+    read.findAllNames.mockResolvedValue([])
+    write.createMany.mockResolvedValue([])
+    await PropertyTypesServicesImpl.seedDefaults([
+      { name: "Garage", is_visible: false },
+      { name: "garage", is_visible: true },
+      { name: "Bureau" },
+    ])
+    expect(write.createMany).toHaveBeenCalledWith([
+      { name: "Garage", isVisible: false },
+      { name: "Bureau", isVisible: true },
+    ])
+  })
+
+  test("ValidationError sur un fichier mal formé ou vide : aucune lecture ni écriture", async () => {
+    for (const bad of [
+      [],
+      [{ name: "" }],
+      [{ nom: "Garage" }],
+      [{ name: "Garage", is_visible: "oui" }],
+      { name: "Garage" },
+    ]) {
+      await expect(
+        PropertyTypesServicesImpl.seedDefaults(bad as never)
+      ).rejects.toBeInstanceOf(ValidationError)
+    }
+    expect(read.findAllNames).not.toHaveBeenCalled()
+    expect(write.createMany).not.toHaveBeenCalled()
   })
 })

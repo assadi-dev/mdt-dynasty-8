@@ -169,6 +169,41 @@
       "when": 1793557374461,
       "tag": "0023_tense_imperial_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1793826589753,
+      "tag": "0024_tax_type",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1793894989954,
+      "tag": "0025_gallery",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1793902076865,
+      "tag": "0026_property_types_drop_position",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1793903074030,
+      "tag": "0027_property_categories_is_visible",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1793917071730,
+      "tag": "0028_properties_type_address_optional_category_required",
+      "breakpoints": true
     }
   ]
 }

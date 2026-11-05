@@ -104,8 +104,13 @@ export const NAV_SECTIONS: NavSection[] = [
         },
 
         {
-          label: APP_PAGES.charges.label,
-          href: APP_PAGES.charges.path,
+          label: APP_PAGES.propertyTypesAndCategories.label,
+          href: APP_PAGES.propertyTypesAndCategories.path,
+          permission: "manage-property-types-and-categories:read",
+        },
+        {
+          label: APP_PAGES.marginAndTaxes.label,
+          href: APP_PAGES.marginAndTaxes.path,
           permission: "charges:read",
         },
       ],

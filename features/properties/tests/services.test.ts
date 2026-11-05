@@ -518,13 +518,13 @@ describe("collections", () => {
 // Un bien de la liste de choix tel que le repository le lit (avec le nom de son type de propriété).
 const optionRow = (
   id: string,
-  type: { id: string; name: string },
+  type: { id: string; name: string } | null,
   overrides: Partial<PropertyOptionRow> = {}
 ): PropertyOptionRow => ({
   id,
   name: `Bien ${id}`,
-  typeId: type.id,
-  typeName: type.name,
+  typeId: type?.id ?? null,
+  typeName: type?.name ?? null,
   commercialMode: "both",
   rentalPrice: 250,
   salePrice: 30000,
@@ -559,11 +559,24 @@ describe("options", () => {
 
     const groups = await PropertiesServicesImpl.options()
 
-    expect(groups.map((group) => group.type.id)).toEqual([
+    expect(groups.map((group) => group.type?.id)).toEqual([
       "type-flat",
       "type-garage",
     ])
     expect(groups[0].properties.map((item) => item.id)).toEqual(["a", "c"])
+  })
+
+  test("les biens sans type forment un dernier groupe `type: null`, et ne sont pas perdus", async () => {
+    read.findOnlineOptions.mockResolvedValue([
+      optionRow("a", FLAT),
+      optionRow("b", null),
+      optionRow("c", null),
+    ])
+
+    const groups = await PropertiesServicesImpl.options()
+
+    expect(groups.map((group) => group.type)).toEqual([FLAT, null])
+    expect(groups[1].properties.map((item) => item.id)).toEqual(["b", "c"])
   })
 
   test("chaque bien porte de quoi le choisir et le chiffrer : mode, loyer, prix de vente, disponibilité, couverture", async () => {
@@ -1220,87 +1233,173 @@ describe("setOnlineMany", () => {
   })
 })
 
-describe("catégorie facultative", () => {
-  test("create sans catégorie : le bien s'écrit avec `categoryId` nul, et aucune catégorie n'est vérifiée", async () => {
+describe("catégorie obligatoire", () => {
+  test("create sans catégorie (absente, vide ou nulle) : ValidationError, rien n'est vérifié ni écrit", async () => {
     const { categoryId: _category, ...withoutCategory } = CREATE
-    write.create.mockResolvedValue({ ...row, categoryId: null })
-
-    const created = await PropertiesServicesImpl.create(withoutCategory)
-
-    expect(categories.getById).not.toHaveBeenCalled()
-    expect(types.getById).toHaveBeenCalledTimes(1)
-    expect(write.create).toHaveBeenCalledWith(
-      expect.objectContaining({ categoryId: null })
-    )
-    expect(created.categoryId).toBeNull()
-  })
-
-  test("create avec une catégorie vide ou nulle : même résultat, sans vérification", async () => {
-    write.create.mockResolvedValue({ ...row, categoryId: null })
+    await expect(
+      PropertiesServicesImpl.create(withoutCategory as never)
+    ).rejects.toBeInstanceOf(ValidationError)
 
     for (const categoryId of ["", "  ", null]) {
-      await PropertiesServicesImpl.create({ ...CREATE, categoryId })
+      await expect(
+        PropertiesServicesImpl.create({ ...CREATE, categoryId } as never)
+      ).rejects.toBeInstanceOf(ValidationError)
     }
 
     expect(categories.getById).not.toHaveBeenCalled()
-    expect(write.create).toHaveBeenCalledTimes(3)
-    for (const [data] of write.create.mock.calls) {
-      expect(data.categoryId).toBeNull()
-    }
+    expect(write.create).not.toHaveBeenCalled()
   })
 
-  test("create avec une catégorie renseignée la vérifie toujours", async () => {
+  test("create avec une catégorie la vérifie toujours", async () => {
     write.create.mockResolvedValue(row)
     await PropertiesServicesImpl.create(CREATE)
     expect(categories.getById).toHaveBeenCalledWith("category-id")
   })
 
-  test("un bien sans catégorie se lit tel quel : `categoryId` nul", async () => {
-    read.findById.mockResolvedValue({ ...row, categoryId: null })
-    expect(
-      (await PropertiesServicesImpl.getById("property-id")).categoryId
-    ).toBeNull()
-  })
-
-  test("update avec `categoryId: null` (ou vide) retire la catégorie sans la vérifier", async () => {
+  test("update avec `categoryId` vide ou nul : ValidationError, la catégorie n'est jamais retirée", async () => {
     read.findById.mockResolvedValue(row)
-    write.update.mockResolvedValue({ ...row, categoryId: null })
 
-    for (const categoryId of [null, ""]) {
-      await PropertiesServicesImpl.update("property-id", { categoryId })
+    for (const categoryId of [null, "", "  "]) {
+      await expect(
+        PropertiesServicesImpl.update("property-id", { categoryId } as never)
+      ).rejects.toBeInstanceOf(ValidationError)
     }
 
-    expect(categories.getById).not.toHaveBeenCalled()
-    for (const [, data] of write.update.mock.calls) {
-      expect(data.categoryId).toBeNull()
-    }
+    expect(write.update).not.toHaveBeenCalled()
   })
 
-  test("update sans `categoryId` garde la catégorie du bien, y compris l'absence de catégorie", async () => {
+  test("update sans `categoryId` garde la catégorie du bien, sans la revérifier", async () => {
     read.findById.mockResolvedValue(row)
     write.update.mockResolvedValue(row)
-    await PropertiesServicesImpl.update("property-id", { isAvailable: false })
-    expect(write.update.mock.calls[0][1].categoryId).toBe("category-id")
 
-    read.findById.mockResolvedValue({ ...row, categoryId: null })
-    write.update.mockResolvedValue({ ...row, categoryId: null })
     await PropertiesServicesImpl.update("property-id", { isAvailable: false })
-    expect(write.update.mock.calls[1][1].categoryId).toBeNull()
+
+    expect(write.update.mock.calls[0][1].categoryId).toBe("category-id")
     expect(categories.getById).not.toHaveBeenCalled()
   })
 
-  test("update donne une catégorie à un bien qui n'en avait pas : elle est vérifiée, et refusée si inconnue", async () => {
-    read.findById.mockResolvedValue({ ...row, categoryId: null })
+  test("update change la catégorie : elle est vérifiée, et refusée si inconnue", async () => {
+    read.findById.mockResolvedValue(row)
     write.update.mockResolvedValue(row)
 
     await PropertiesServicesImpl.update("property-id", {
-      categoryId: "category-id",
+      categoryId: "autre-categorie",
     })
-    expect(categories.getById).toHaveBeenCalledWith("category-id")
+    expect(categories.getById).toHaveBeenCalledWith("autre-categorie")
 
     categories.getById.mockRejectedValue(new NotFound("Catégorie introuvable."))
     await expect(
       PropertiesServicesImpl.update("property-id", { categoryId: "inconnue" })
+    ).rejects.toBeInstanceOf(BadRequest)
+  })
+})
+
+describe("type et adresse facultatifs", () => {
+  test("create sans type ni adresse : le bien s'écrit avec `typeId` et `address` nuls, et aucun type n'est vérifié", async () => {
+    const {
+      typeId: _type,
+      address: _address,
+      ...withoutTypeAndAddress
+    } = CREATE
+    write.create.mockResolvedValue({ ...row, typeId: null, address: null })
+
+    const created = await PropertiesServicesImpl.create(withoutTypeAndAddress)
+
+    expect(types.getById).not.toHaveBeenCalled()
+    expect(write.create).toHaveBeenCalledWith(
+      expect.objectContaining({ typeId: null, address: null })
+    )
+    expect(created.typeId).toBeNull()
+    expect(created.address).toBeNull()
+  })
+
+  test("create avec un type ou une adresse vide ou nul : même résultat, sans vérification", async () => {
+    write.create.mockResolvedValue({ ...row, typeId: null, address: null })
+
+    for (const value of ["", "  ", null]) {
+      await PropertiesServicesImpl.create({
+        ...CREATE,
+        typeId: value,
+        address: value,
+      })
+    }
+
+    expect(types.getById).not.toHaveBeenCalled()
+    expect(write.create).toHaveBeenCalledTimes(3)
+    for (const [data] of write.create.mock.calls) {
+      expect(data.typeId).toBeNull()
+      expect(data.address).toBeNull()
+    }
+  })
+
+  test("create avec un type renseigné le vérifie toujours, l'adresse est rognée", async () => {
+    write.create.mockResolvedValue(row)
+    await PropertiesServicesImpl.create({ ...CREATE, address: "  12 Rue  " })
+    expect(types.getById).toHaveBeenCalledWith("type-id")
+    expect(write.create.mock.calls[0][0].address).toBe("12 Rue")
+  })
+
+  test("une adresse trop longue est refusée", async () => {
+    await expect(
+      PropertiesServicesImpl.create({ ...CREATE, address: "a".repeat(151) })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(write.create).not.toHaveBeenCalled()
+  })
+
+  test("un bien sans type ni adresse se lit tel quel : `typeId` et `address` nuls", async () => {
+    read.findById.mockResolvedValue({ ...row, typeId: null, address: null })
+
+    const property = await PropertiesServicesImpl.getById("property-id")
+
+    expect(property.typeId).toBeNull()
+    expect(property.address).toBeNull()
+  })
+
+  test("update avec `typeId` ou `address` nul (ou vide) les retire, sans vérifier de type", async () => {
+    read.findById.mockResolvedValue(row)
+    write.update.mockResolvedValue({ ...row, typeId: null, address: null })
+
+    for (const value of [null, ""]) {
+      await PropertiesServicesImpl.update("property-id", {
+        typeId: value,
+        address: value,
+      })
+    }
+
+    expect(types.getById).not.toHaveBeenCalled()
+    for (const [, data] of write.update.mock.calls) {
+      expect(data.typeId).toBeNull()
+      expect(data.address).toBeNull()
+    }
+  })
+
+  test("update sans `typeId` ni `address` garde ce que le bien a, y compris leur absence", async () => {
+    read.findById.mockResolvedValue(row)
+    write.update.mockResolvedValue(row)
+    await PropertiesServicesImpl.update("property-id", { isAvailable: false })
+    expect(write.update.mock.calls[0][1].typeId).toBe("type-id")
+    expect(write.update.mock.calls[0][1].address).toBe(
+      "4 Vespucci Boulevard, Del Perro"
+    )
+
+    read.findById.mockResolvedValue({ ...row, typeId: null, address: null })
+    write.update.mockResolvedValue({ ...row, typeId: null, address: null })
+    await PropertiesServicesImpl.update("property-id", { isAvailable: false })
+    expect(write.update.mock.calls[1][1].typeId).toBeNull()
+    expect(write.update.mock.calls[1][1].address).toBeNull()
+    expect(types.getById).not.toHaveBeenCalled()
+  })
+
+  test("update donne un type à un bien qui n'en avait pas : il est vérifié, et refusé si inconnu", async () => {
+    read.findById.mockResolvedValue({ ...row, typeId: null })
+    write.update.mockResolvedValue(row)
+
+    await PropertiesServicesImpl.update("property-id", { typeId: "type-id" })
+    expect(types.getById).toHaveBeenCalledWith("type-id")
+
+    types.getById.mockRejectedValue(new NotFound("Type introuvable."))
+    await expect(
+      PropertiesServicesImpl.update("property-id", { typeId: "inconnu" })
     ).rejects.toBeInstanceOf(BadRequest)
   })
 })

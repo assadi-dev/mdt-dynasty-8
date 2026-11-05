@@ -18,15 +18,15 @@ fait comme le bouton. La fenêtre se ferme à la réussite seulement ; un refus 
    (`isOnline`), **groupés par type de propriété** (Appartement, Bureau, Garage…) dans l'ordre d'affichage des types, chaque groupe dans l'ordre de
    création des biens — une seule requête, la saisie filtre la liste chargée. Chaque ligne : couverture, nom, pastille du mode. Un bien en ligne
    mais **indisponible** est listé, grisé, avec « Indisponible » et non choisissable (le serveur refuse de le louer ou de le vendre). Les taxes
-   sont un **combobox à choix multiples avec recherche** (`MultiComboboxField`, jetons dans l'ordre des choix, nom + description + taux
-   « + 7 % » dans la liste), **aucune choisie** ; une taxe s'ajoute au prix après la marge. Changé le 27/10/2026 à la demande : la maquette
+   sont un **combobox à choix multiples avec recherche** (`MultiComboboxField`, jetons dans l'ordre des choix, nom + description + valeur dans la liste :
+   « + 7 % » pour un pourcentage, « + 500 $ » pour une taxe fixe), **aucune choisie** ; une taxe s'ajoute au prix après la marge. Changé le 27/10/2026 à la demande : la maquette
    (`DKaWZ`) dessinait une liste de cases à cocher.
 2. **Transaction** — le **type** n'offre que ceux que le bien accepte (`offersCommercialMode` : un bien en « Location et vente » accepte les deux) et
    donne le prix de départ (`basePriceFor` : loyer ou prix de vente). Le **prix de base** s'affiche (« 60 $ », pastille « Loyer du bien »)
    avec « Modifier » pour un prix négocié (pastille « Prix négocié ») et « Reprendre le prix du bien ». Puis statut (cinq pastilles) et n° de facture
    côte à côte, nombre de clés (− / +, de 1 à 99) et numéro de la clé.
 3. **Récapitulatif** — « Parties et transaction » en **quatre cases**, une valeur chacune (client, bien, clés et numéro, facture) et « Prix détaillé »
-   (`TransactionPriceBreakdown`) : prix du bien, marge (montant en vert), sous-total, une ligne par taxe cochée (en or), total en 22/700. **La formule appliquée
+   (`TransactionPriceBreakdown`) : prix du bien, marge (montant en vert), sous-total, une ligne par taxe cochée (en or : « + 7 % du sous-total », ou « + 500 $ · montant fixe » pour une taxe fixe, dont le montant s'ajoute tel quel), total en 22/700. **La formule appliquée
    n'est pas écrite** (retirée à la demande du 27/10/2026 ; la maquette `IJQ5o` la montre en monospace sous le total). **Une ligne sans valeur ne s'affiche pas** : pas de ligne de marge à 0 %, et le sous-total n'apparaît que s'il y a une marge
    **et** une taxe (sinon il répète le prix ou le total). C'est un **aperçu** (`priceBreakdown`) : le serveur recalcule tout.
 
@@ -67,7 +67,7 @@ ligne à l'étape 1) et « Enregistrer » devenait inaccessible. Trois mesures, 
   `maquette/decisions/bo-locations-ventes.md`. Les largeurs, rayons et pastilles sont à comparer aux frames.
 - **Montants en « 60 $ »** dans la fenêtre (comme la maquette), alors que le tableau écrit « $60 » (sa propre maquette).
 - **Hauteur** : la maquette note 579 à 611 px selon l'étape ; `StepTransition` **anime** la hauteur au lieu de la fixer, la fenêtre ne saute pas.
-- **Version mobile non dessinée** : sous `sm`, la fenêtre se pose en bas de l'écran (feuille, `MOBILE_SHEET_CLASS`, comme Charges) et les étapes
+- **Version mobile non dessinée** : sous `sm`, la fenêtre se pose en bas de l'écran (feuille, `MOBILE_SHEET_CLASS`, comme Marges et taxes) et les étapes
   sont des pastilles seules.
 - **Les taxes ne sont plus une liste de cases** (voir l'étape 1) : à reporter dans la frame `DKaWZ`.
 - Le rappel centré du pied est « * Champ obligatoire » aux étapes 1 et 2, « La marge et les taxes sont figées à l'enregistrement. » à la dernière.
@@ -80,7 +80,7 @@ ligne à l'étape 1) et « Enregistrer » devenait inaccessible. Trois mesures, 
   `remote-combobox-field` (le client), `tax-field`, `base-price-field`, `key-count-field`, `rich-select-field`, `transaction-price-breakdown`).
 - Hooks : `use-transaction-form` (état des trois étapes), `use-transaction-edit-form`, `use-transaction-form-options` (types, taxes), `use-transaction-mutation` (`create`, `update`, `remove`, `removeMany`).
 - **`hooks/use-form-steps.ts`** (racine) : le hook d'étapes de l'éditeur de bien, rendu générique (`count`) ; `usePropertySteps` l'appelle.
-- Textes : `constants/transaction.ts` (`TRANSACTION.form`). Tests : `tests/transaction-form.test.tsx` (23).
+- Textes : `constants/transaction.ts` (`TRANSACTION.form`). Tests : `tests/transaction-form.test.tsx` (liste des taxes avec leur valeur, taxe fixe au récapitulatif et à l'enregistrement : « + 500 $ · montant fixe », total, pourcentage calculé sur le sous-total et non sur le montant fixe, prix négocié) et `tests/transaction-price-breakdown.test.tsx` (ligne d'une taxe fixe, mélange fixe et pourcentage, groupe au-delà de trois taxes).
 - **`components/shared/Inputs/multi-combobox-field.tsx`** : champ à choix multiples réutilisable (branché sur React Hook Form, comme `ComboboxField`), bâti sur
   les jetons déjà présents dans `components/ui/combobox.tsx` (`ComboboxChips`, `ComboboxChip`) — rien n'a été ajouté depuis un registre : le registre `@diceui`
   propose un combobox à choix multiples, mais d'une autre pile (Radix). `ComboboxChip` reçoit `removeLabel` (nom accessible de la croix). Habillage :
@@ -94,8 +94,8 @@ Créée le 27/10/2026 pour ce champ (`properties/services.ts` → `options`, `pr
 - **Réponse** (pas de pagination ni de paramètre, `PropertyOptionGroupsSchema`) : `[{ type: { id, name }, properties: [{ id, name,
   commercialMode, rentalPrice, salePrice, isAvailable, coverUrl }] }]`. De quoi choisir et chiffrer (le mode et les deux prix donnent les types
   proposés et le prix de départ) et afficher une vignette.
-- **Groupement** (rectifié le 27/10/2026 : d'abord par catégorie, puis par **type de propriété** — `property_types`) : un bien a toujours un type,
-  donc pas de groupe « sans type ». Un type supprimé en douce garde ses biens (ils restent lisibles : pas de filtre sur son `deletedAt`).
+- **Groupement** (rectifié le 27/10/2026 : d'abord par catégorie, puis par **type de propriété** — `property_types`) : un bien peut n'avoir aucun type
+  (facultatif depuis le 05/11/2026) : ces biens forment **un dernier groupe « Sans type »** (`type: null`). Un type supprimé en douce garde ses biens (ils restent lisibles : pas de filtre sur son `deletedAt`).
 - **Ordre** : `ORDER BY` type (`position`, l'ordre d'affichage des types, repris de la V1 ; `id` en départage), puis bien (`createdAt`, `id`), en
   ascendant. Les groupes suivent la `position` des types plutôt que leur date de création : un seed crée tous les types d'un coup, leur date ne
   les départagerait pas, alors que `position` est l'ordre voulu (Appartement avant Bureau…).
@@ -116,5 +116,5 @@ Créée le 27/10/2026 pour ce champ (`properties/services.ts` → `options`, `pr
   listes déroulantes avec recherche, glissement entre étapes, feuille mobile.
 - La liste des biens n'est pas filtrée par recherche côté serveur : si l'agence grandit, le plafond de la route sera à trancher (voir plus haut).
 - Un client **décédé** (`isDead`) reste proposé : aucune règle n'a été décidée.
-- `CommercialModeBadge` et les tons de sens viennent de la page Charges (import entre pages) : à promouvoir dans `components/shared/` si une troisième
+- `CommercialModeBadge` et les tons de sens viennent de la page Marges et taxes (import entre pages) : à promouvoir dans `components/shared/` si une troisième
   page s'en sert.

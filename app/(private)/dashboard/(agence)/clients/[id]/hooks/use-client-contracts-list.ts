@@ -33,10 +33,10 @@ const DEFAULT_PAGE_SIZE = 5
 const SEARCH_DEBOUNCE_MS = 300
 const FIRST_PAGE = 1
 
-// Les types de bien du menu « Type de contrat », dans l'ordre d'affichage de l'agence (leur `position`) :
+// Les types de bien du menu « Type de contrat », de A à Z (l'ordre d'affichage des types est géré ailleurs) :
 // une seule page suffit, il y en a une dizaine.
 const PROPERTY_TYPES_QUERY = {
-  orderBy: "position",
+  orderBy: "name",
   orderDirection: "asc",
   pageSize: 100,
 } as const

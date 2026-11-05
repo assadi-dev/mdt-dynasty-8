@@ -70,7 +70,7 @@ le fil d'Ariane de son shell, « Gestion de l'entreprise › Biens › … ».)
   Perro ») occupe **toute la largeur** ; dessous, **deux champs `Coordonnée X` / `Coordonnée Y`** côte à
   côte (40 px, lettre de l'axe `X` / `Y` 13 / 600 `bo-muted` à gauche, valeur 13 / 500, flèches haut /
   bas), ceux de la fenêtre GPS. Ils remplacent le champ en lecture seule « Coordonnées GPS » (« X -1265.42
-  · Y -812.77 »). L'astérisque de l'adresse, oublié, est ajouté (l'adresse est obligatoire). Rappel de la
+  · Y -812.77 »). L'astérisque de l'adresse, oublié, avait été ajouté (l'adresse était obligatoire) ; **l'adresse est facultative depuis le 05/11/2026**, sans astérisque (cf. `decisions/biens.md`). Rappel de la
   barre d'action : « Saisissez les coordonnées, ou placez le repère depuis la carte. » Appliqué dans
   `v1Nxv` et dans le formulaire derrière la fenêtre (`orKZW`).
 - Dessous, l'**aperçu de carte** (688 × 260, rayon 12, contour `bo-border`) avec le repère rouge.

@@ -27,7 +27,8 @@ const HINTS = [
   "Les champs marqués d'un astérisque sont nécessaires pour publier.",
   "Saisissez les coordonnées, ou placez le repère depuis la carte.",
   "Les champs marqués d'un astérisque sont nécessaires pour publier.",
-  "Au moins une photo est nécessaire pour publier.",
+  // Les photos : pas de rappel de règle.
+  "",
 ]
 
 describe("PropertyActionBar", () => {
@@ -36,7 +37,15 @@ describe("PropertyActionBar", () => {
     (step, hint) => {
       setup({ step, isLast: step === 3 })
 
-      expect(screen.getByRole("status")).toHaveTextContent(hint)
+      if (hint === "") {
+        expect(screen.queryByRole("status")).not.toBeInTheDocument()
+        // Les boutons restent là.
+        expect(
+          screen.getByRole("button", { name: "Précédent" })
+        ).toBeInTheDocument()
+      } else {
+        expect(screen.getByRole("status")).toHaveTextContent(hint)
+      }
     }
   )
 

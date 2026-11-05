@@ -45,4 +45,13 @@ export const PropertyTypesWriteRepositoriesImpl: IPropertyTypesWriteRepository =
     async deleteMany(ids) {
       return softDelete(inArray(propertyTypes.id, ids))
     },
+
+    async updateManyVisibility(ids, isVisible) {
+      const rows = await db
+        .update(propertyTypes)
+        .set({ isVisible })
+        .where(and(inArray(propertyTypes.id, ids), notDeleted))
+        .returning({ id: propertyTypes.id })
+      return rows.map((row) => row.id)
+    },
   }

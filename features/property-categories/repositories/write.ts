@@ -25,6 +25,10 @@ export const PropertyCategoriesWriteRepositoriesImpl: IPropertyCategoriesWriteRe
       return row
     },
 
+    async createMany(data) {
+      return db.insert(propertyCategories).values(data).returning()
+    },
+
     async update(id, data) {
       const [row] = await db
         .update(propertyCategories)
@@ -40,5 +44,14 @@ export const PropertyCategoriesWriteRepositoriesImpl: IPropertyCategoriesWriteRe
 
     async deleteMany(ids) {
       return softDelete(inArray(propertyCategories.id, ids))
+    },
+
+    async updateManyVisibility(ids, isVisible) {
+      const rows = await db
+        .update(propertyCategories)
+        .set({ isVisible })
+        .where(and(inArray(propertyCategories.id, ids), notDeleted))
+        .returning({ id: propertyCategories.id })
+      return rows.map((row) => row.id)
     },
   }

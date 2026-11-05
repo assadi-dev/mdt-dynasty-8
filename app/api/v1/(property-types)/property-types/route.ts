@@ -15,7 +15,7 @@ import { PropertyTypesServicesImpl } from "@/features/property-types/services"
 // lit, se modifie et se supprime au singulier (`/property-type`).
 
 // GET /api/v1/property-types?page&pageSize&search&isVisible&orderBy&orderDirection
-// Pour l'ordre d'affichage : `orderBy=position&orderDirection=asc`.
+// Les types se trient par nom, par date de création ou de modification (`orderBy=name&orderDirection=asc`).
 export async function GET(request: NextRequest) {
   try {
     const page = await PropertyTypesServicesImpl.collections(

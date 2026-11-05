@@ -24,6 +24,7 @@ const notDeleted = isNull(taxes.deletedAt)
 
 const SORT_COLUMNS = {
   name: taxes.name,
+  type: taxes.type,
   value: taxes.value,
   createdAt: taxes.createdAt,
   updatedAt: taxes.updatedAt,
@@ -68,7 +69,11 @@ export const TaxesReadRepositoriesImpl: ITaxesReadRepository = {
   },
 
   async findPage(query) {
-    const where = and(notDeleted, searchFilter(query.search))
+    const where = and(
+      notDeleted,
+      searchFilter(query.search),
+      query.type ? eq(taxes.type, query.type) : undefined
+    )
     const direction = query.orderDirection === "asc" ? asc : desc
     const [rows, [{ total }]] = await Promise.all([
       db

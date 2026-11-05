@@ -31,6 +31,9 @@ export interface IDecoratorsReadRepository {
   findPage(
     query: ListDecoratorsQuery
   ): Promise<{ rows: DecoratorRow[]; total: number }>
+  // Les `limit` derniers décorateurs inscrits, du plus récent au plus ancien (`createdAt`, puis `id` pour départager).
+  // Sans pagination ni filtre : une seule requête.
+  findLatest(limit: number): Promise<DecoratorRow[]>
   // Ce média est-il la photo d'un décorateur (non supprimé) ?
   isPhoto(mediaId: string): Promise<boolean>
 }

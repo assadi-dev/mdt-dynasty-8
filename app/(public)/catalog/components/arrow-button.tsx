@@ -5,33 +5,46 @@ type ArrowButtonProps = {
   icon: LucideIcon
   label: string
   onClick?: () => void
-  size?: "sm" | "lg"
+  // `sm` : 34 px (retour en haut du pied de page) ; `md` : 46 px (les flèches du carrousel des décorateurs) ; `lg` : 56 px.
+  size?: "sm" | "md" | "lg"
+  // Désactivé (début ou fin du carrousel) : le rond s'éteint, sans bordure or ni survol.
+  disabled?: boolean
   className?: string
 }
 
-// Bouton rond or, bordure en alpha : retour en haut du pied de page (`sm`, 34px), et plus
-// tard les flèches prev/next de la Galerie et des Décorateurs (cf.
-// maquette/decisions/accueil-catalogue.md §5). Le CTA à anneaux du Hero ne le réutilise pas
-// (un seul bouton dans la composition, pas un bouton imbriqué dans un autre).
+const SIZES = {
+  sm: { button: "size-8.5", icon: "size-4" },
+  md: { button: "size-11.5", icon: "size-4.5" },
+  lg: { button: "size-14 shadow-lux-gold", icon: "size-5" },
+} as const
+
+// Bouton rond or, bordure en alpha : retour en haut du pied de page (`sm`, 34px), flèches précédent / suivant
+// des Décorateurs (`md`, 46px) et, plus tard, de la Galerie (cf. maquette/decisions/accueil-catalogue.md §5). Le CTA à
+// anneaux du Hero ne le réutilise pas (un seul bouton dans la composition, pas un bouton imbriqué dans un autre).
 export function ArrowButton({
   icon: Icon,
   label,
   onClick,
   size = "sm",
+  disabled = false,
   className,
 }: ArrowButtonProps) {
   return (
     <button
       type="button"
       onClick={onClick}
+      disabled={disabled}
       aria-label={label}
       className={cn(
-        "inline-flex items-center justify-center rounded-full border border-lux-gold/40 bg-lux-gold/8 text-lux-gold-soft transition-colors hover:bg-lux-gold/16 focus-visible:shadow-lux-focus focus-visible:outline-none",
-        size === "lg" ? "size-14 shadow-lux-gold" : "size-8.5",
+        "inline-flex items-center justify-center rounded-full border transition-colors focus-visible:shadow-lux-focus focus-visible:outline-none",
+        disabled
+          ? "cursor-default border-lux-cream/12 bg-transparent text-lux-text-disabled"
+          : "border-lux-gold/40 bg-lux-gold/8 text-lux-gold-soft hover:bg-lux-gold/16",
+        SIZES[size].button,
         className
       )}
     >
-      <Icon className={size === "lg" ? "size-5" : "size-4"} />
+      <Icon aria-hidden className={SIZES[size].icon} />
     </button>
   )
 }

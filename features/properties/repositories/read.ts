@@ -84,14 +84,15 @@ export const PropertiesReadRepositoriesImpl: IPropertiesReadRepository = {
           typeName: propertyTypes.name,
         })
         .from(properties)
-        // Un bien a toujours un type, et les biens d'un type supprimé en douce restent lisibles : pas de filtre sur
-        // `deletedAt` du type.
-        .innerJoin(propertyTypes, eq(propertyTypes.id, properties.typeId))
+        // Un bien peut n'avoir aucun type (jointure gauche : il reste dans la liste, `typeName` est alors `null`), et les
+        // biens d'un type supprimé en douce restent lisibles : pas de filtre sur `deletedAt` du type.
+        .leftJoin(propertyTypes, eq(propertyTypes.id, properties.typeId))
         .where(and(notDeleted, eq(properties.isOnline, true)))
-        // Les types dans leur ordre d'affichage (`position`, que deux types peuvent partager le temps d'un
-        // réordonnancement : `id` en départage) ; puis les biens de chacun dans l'ordre de leur création.
+        // Les types par nom (`id` départage deux types qui portent le même nom, l'un supprimé en douce), les biens sans
+        // type en dernier (`NULL` se range après les valeurs en tri croissant) ; puis les biens de chacun dans l'ordre de
+        // leur création.
         .orderBy(
-          asc(propertyTypes.position),
+          asc(propertyTypes.name),
           asc(propertyTypes.id),
           asc(properties.createdAt),
           asc(properties.id)

@@ -20,6 +20,10 @@ export type PropertyPhotosServices = {
   // seule requête, adresses calculées sans appel au stockage). Un bien sans photo n'y figure pas. Pour une liste
   // de choix qui montre une vignette par bien.
   coverUrls(propertyIds: string[]): Promise<Record<string, string>>
+  // **Sans contrôle** : ni session ni permission, c'est l'appelant qui décide (comme `StorageServices`). Comme
+  // `coverUrls`, pour une feature qui montre des biens sous ses propres droits : la Galerie, publique ou sous
+  // `manage-catalog:read`. Aucune route ne l'expose ; l'appelant public ne lui passe que des biens en ligne.
+  uncheckedCoverUrls(propertyIds: string[]): Promise<Record<string, string>>
   // **Public** : ni session ni permission, comme `AccountsServices.hasAdminAccount`. Ce média est-il une photo
   // active d'un bien en ligne, donc affichée par le catalogue public ? `MediasServices.getFileByKey` s'en sert
   // pour servir ce fichier sans compte. Ne rend qu'un booléen (rien du bien) ; un identifiant vide est faux.

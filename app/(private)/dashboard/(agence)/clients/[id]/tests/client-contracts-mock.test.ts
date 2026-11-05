@@ -67,7 +67,7 @@ describe("ClientContractsMock", () => {
     expect(first).toMatchObject({
       commercialMode: "rental",
       status: "ongoing",
-      property: { type: "Appartement", category: null },
+      property: { type: "Appartement", category: "Appartement" },
       seller: { firstName: "Yetzin", lastName: "Solis" },
       margin: { name: "Location LS" },
       total: 40,

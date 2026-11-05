@@ -31,6 +31,30 @@ export const APP_PAGES = {
     description: "Catalogue",
     icon: LayoutDashboard,
   },
+  // Le catalogue complet des biens, public (`/properties`) : à ne pas confondre avec `manageProperties`, la gestion
+  // des biens du back-office (`/dashboard/properties`).
+  catalogProperties: {
+    label: "Catalogue des biens",
+    path: "/properties",
+    description: "Tous les biens de l'agence Dynasty 8",
+    icon: Home,
+  },
+  // Les décorateurs de l'agence, côté public (`/decorators`) : à ne pas confondre avec `manageDecorators`, leur gestion
+  // dans le back-office (`/dashboard/decorators`).
+  catalogDecorators: {
+    label: "Nos décorateurs",
+    path: "/decorators",
+    description: "Les décorateurs d'intérieur de l'agence",
+    icon: Users,
+  },
+  // La fiche publique d'un bien (`/properties/[id]`) : à ne pas confondre avec `propertiesEditor`, la modification
+  // d'un bien dans le back-office.
+  catalogProperty: (id: string) => ({
+    label: "Fiche du bien",
+    path: `/properties/${id}`,
+    description: "La fiche détaillée d'un bien de l'agence",
+    icon: Home,
+  }),
   signIn: {
     label: "Connexion",
     path: "/connexion",
@@ -111,7 +135,7 @@ export const APP_PAGES = {
   manageCatalog: {
     label: "Catalogue",
     path: "/dashboard/manage-catalog",
-    description: "Gestion du catalogue",
+    description: "Galerie de l'accueil : catégories et biens",
   },
 
   transactions: {
@@ -124,10 +148,15 @@ export const APP_PAGES = {
     path: "/dashboard/employees",
     description: "Employés",
   },
-  charges: {
-    label: "Charges",
-    path: "/dashboard/charges",
+  marginAndTaxes: {
+    label: "Marges et taxes",
+    path: "/dashboard/margin-and-taxes",
     description: "Marges et taxes appliquées aux transactions",
+  },
+  propertyTypesAndCategories: {
+    label: "Types et catégories",
+    path: "/dashboard/property-types-and-categories",
+    description: "Types et catégories de biens de l'agence",
   },
   accounts: {
     label: "Comptes",

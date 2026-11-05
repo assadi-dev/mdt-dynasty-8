@@ -16,7 +16,7 @@ import { PROPERTY, PROPERTY_FALLBACK_IMAGE } from "@/constants/property"
 
 import { PropertiesPageClient } from "../components/properties-page-client"
 import { PropertiesMock } from "../mocks/properties.mock"
-import { mockTypeId } from "../mocks/property-options.mock"
+import { mockCategoryId, mockTypeId } from "../mocks/property-options.mock"
 import type { PropertyAbilities } from "../types/property"
 
 const router = vi.hoisted(() => ({ push: vi.fn() }))
@@ -126,7 +126,7 @@ async function addProperties(count: number) {
     await PropertiesMock.create({
       name: `Bien ${String(index).padStart(2, "0")}`,
       typeId: mockTypeId(0),
-      categoryId: null,
+      categoryId: mockCategoryId(0),
       tagline: "Un bien de plus",
       description: "",
       isFurnished: false,
@@ -202,17 +202,17 @@ describe("vue cartes", () => {
     expect(within(loft).getByText(/^\$450\s000$/)).toBeInTheDocument()
   })
 
-  test("sans catégorie : « Sans catégorie » ; sans photo : l'image de secours", async () => {
+  test("sans type ni adresse : la ligne ne garde que la catégorie ; sans photo : l'image de secours", async () => {
     await PropertiesMock.create({
       name: "Cabane Sandy",
-      typeId: mockTypeId(1),
-      categoryId: null,
+      typeId: null,
+      categoryId: mockCategoryId(1),
       tagline: "Petite cabane au bord du lac",
       description: "",
       isFurnished: false,
       chestType: "none",
       chestCapacity: null,
-      address: "1 Alhambra Drive, Sandy Shores",
+      address: null,
       commercialMode: "rental",
       rentalPrice: 100,
       isOnline: false,
@@ -225,12 +225,11 @@ describe("vue cartes", () => {
 
     const card = await waitFor(async () => {
       const found = await cardOf("Cabane Sandy")
-      if (!within(found).queryByText(/Garage/)) throw new Error("attente")
+      if (!within(found).queryByText(/Commercial/)) throw new Error("attente")
       return found
     })
-    expect(
-      within(card).getByText("Garage · Sans catégorie · Sandy Shores")
-    ).toBeInTheDocument()
+    // Ni type, ni quartier : la catégorie seule, sans point médian.
+    expect(within(card).getByText("Commercial")).toBeInTheDocument()
     expect(card.querySelector("img")).toHaveAttribute(
       "src",
       PROPERTY_FALLBACK_IMAGE

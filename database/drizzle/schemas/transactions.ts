@@ -30,7 +30,7 @@ export const transactionStatus = pgEnum("transaction_status", [
 
 // La marge appliquée, telle qu'elle était au moment de l'enregistrement : le nom du type de
 // transaction, son pourcentage entier (20 pour 20 %) et son sens. Une copie, pas un lien : modifier ou
-// supprimer le type dans Charges ne change jamais une transaction passée. Défini ici (et non importé
+// supprimer le type dans Marges et taxes ne change jamais une transaction passée. Défini ici (et non importé
 // de `features/`) : le schéma Zod de la feature `transactions` le valide et doit rester compatible.
 export type TransactionMarginJson = {
   name: string
@@ -38,10 +38,12 @@ export type TransactionMarginJson = {
   operator: "increase" | "decrease"
 }
 
-// Une taxe cochée, figée de la même façon : son nom et son taux entier (7 pour 7 %). Une taxe
-// s'ajoute toujours au prix.
+// Une taxe cochée, figée de la même façon : son nom, son type et sa valeur entière (7 pour 7 % si `percent`,
+// 500 pour 500 $ si `fixed`). Une taxe s'ajoute toujours au prix. `type` manque aux lignes enregistrées avant
+// que les taxes aient un type (04/11/2026) : c'étaient toutes des pourcentages, la lecture le complète.
 export type TransactionTaxJson = {
   name: string
+  type?: "fixed" | "percent"
   value: number
 }
 

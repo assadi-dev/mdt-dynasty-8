@@ -37,18 +37,22 @@ La table, la feature et la ressource RBAC s'appelaient « sale-locations » ; to
   poser dans les services de ces features.
 - **Vendeur = la fiche employé**, pas le compte : la fiche survit à un compte supprimé (archivée), l'historique garde son vendeur.
   Le vendeur est toujours l'employé connecté (aucun champ dans le formulaire) ; le service le lit de la session.
-- **Copies figées, pas des liens** : modifier ou supprimer une marge ou une taxe dans Charges ne change jamais une transaction passée.
+- **Copies figées, pas des liens** : modifier ou supprimer une marge ou une taxe dans Marges et taxes ne change jamais une transaction passée.
   - `margin` (JSON, objet, **toujours présent**) : `{ name, value, operator }` — le nom du type de transaction, son pourcentage
     entier (20 pour 20 %) et son sens `increase` | `decrease`. Un pourcentage à 0 ne change pas le prix.
-  - `taxes` (JSON, tableau, `[]` par défaut) : `[{ name, value }]` — les taxes cochées, dans l'ordre de la liste, taux entier
-    (7 pour 7 %). Une taxe s'ajoute toujours au prix.
+  - `taxes` (JSON, tableau, `[]` par défaut) : `[{ name, type, value }]` — les taxes cochées, dans l'ordre de la liste. Une taxe s'ajoute toujours
+    au prix. **`type`** (`percent` | `fixed`, `taxes.md`, 04/11/2026) dit ce que `value` exprime : un pourcentage entier (7 pour 7 %) ou un
+    **montant en dollars ajouté tel quel** (500 pour 500 $). **Les lignes enregistrées avant les types de taxe n'ont pas de `type`** : c'étaient
+    des pourcentages, la lecture le complète (`transactionFactory`, `TransactionTaxSchema` avec `default("percent")`, `taxAmount` sans type) ;
+    aucune migration de données, le JSON n'est pas réécrit.
   - `commercialMode` : copie du mode du type (`rental` | `sale`) — le loyer ou le prix de vente du bien est la base.
   - Les types TypeScript du JSON (`TransactionMarginJson`, `TransactionTaxJson`) sont définis dans le schéma, comme
     `PropertyMapViewJson` ; le schéma Zod de la feature les validera.
-  - **Taux figés** : l'employé ne change pas un pourcentage pour une transaction donnée ; seul le prix de base se négocie.
+  - **Taux et montants figés** : l'employé ne change ni un pourcentage ni un montant fixe pour une transaction donnée ; seul le prix de base se négocie.
 - **Prix** (entiers, en dollars) : `basePrice` = le prix de départ (celui du bien selon le mode, ou le prix négocié saisi à l'étape 2) ;
-  `total` = `basePrice` + marge (`adjustPrice`) + chaque taxe sur le prix **après marge** (`adjustmentAmount`), arrondi au dollar
-  (`lib/price-adjustment.ts`). **Le serveur recalcule le total** et ne croit jamais celui du navigateur. Les montants de la marge et des
+  `total` = `basePrice` + marge (`adjustPrice`) + chaque taxe (`taxAmount`) : **un pourcentage se calcule sur le prix après marge** (jamais sur
+  le total ni sur une autre taxe), **un montant fixe s'ajoute tel quel**, quel que soit le prix ; arrondi au dollar (`lib/price-adjustment.ts`).
+  L'ordre des taxes change l'ordre des lignes, pas le total (60 $ + 10 % = 66 $ ; taxe de 7 % : + 5 $ ; frais fixes de 500 $ : + 500 $ ; total 571 $). **Le serveur recalcule le total** et ne croit jamais celui du navigateur. Les montants de la marge et des
   taxes ne sont pas stockés (ils se recalculent), mais `total` l'est : l'historique ne bouge pas si la règle d'arrondi change, et la
   liste se trie dessus.
 - **Statut** (enum `transaction_status`) : `ongoing` (« En cours », défaut), `terminated` (« Résilié »), `search` (« Perquisition »),
@@ -68,8 +72,8 @@ La table, la feature et la ressource RBAC s'appelaient « sale-locations » ; to
   `transactionTypeId`, `keyCount`, `keyNumber`, et facultativement `taxIds` (aucune par défaut), `basePrice` (prix négocié, entier ≥ 1),
   `status` (« En cours » par défaut), `invoiceNumber`. **Le vendeur est `currentUser.employeeId`** (NotFound sans fiche employé). Le service
   relit le client, le bien, le type et chaque taxe par **leurs services**, puis **recopie** le nom et le pourcentage de la marge (celle du type)
-  et le nom et le taux de chaque taxe, et **recalcule le total** avec `priceBreakdown` (`lib/price-adjustment.ts` : marge sur le prix de base,
-  puis chaque taxe sur le prix après marge, arrondi au dollar montant par montant). Un total, une marge, un taux ou un vendeur envoyés dans le
+  et le nom, le type et la valeur de chaque taxe, et **recalcule le total** avec `priceBreakdown` (`lib/price-adjustment.ts` : marge sur le prix
+  de base, puis chaque taxe — pourcentage sur le prix après marge, montant fixe tel quel —, arrondi au dollar montant par montant). Un total, une marge, un taux ou un vendeur envoyés dans le
   corps sont ignorés.
 - **Refus (400, `BadRequest`)** : client, bien, type ou taxe introuvable (c'est une erreur de saisie, pas un 404) ; **bien indisponible**
   (`isAvailable` faux : il ne peut être ni acheté ni loué) ; **bien qui ne se commercialise pas ainsi** (`offersCommercialMode` : un bien en
@@ -110,7 +114,10 @@ La table, la feature et la ressource RBAC s'appelaient « sale-locations » ; to
 - Schéma : `database/drizzle/schemas/transactions.ts` (types `TransactionsSqlInfer` / `TransactionsSqlInsert`), exporté par
   `@/db/schemas`. Migration : `database/drizzle/migrations/0019_sale_locations.sql`.
 - Feature : `features/transactions/` (`dto/`, `entities/`, `repositories/`, `services.ts`, `tests/`). Calcul du prix : `lib/price-adjustment.ts`
-  (`priceBreakdown`, `basePriceFor`, `offersCommercialMode`), le même que le récapitulatif du formulaire utilisera.
+  (`priceBreakdown`, `taxAmount`, `basePriceFor`, `offersCommercialMode`), le même que le récapitulatif du formulaire. Tests des taxes fixes :
+  `lib/tests/price-adjustment.test.ts` (montant tel quel, indépendant du prix et de la marge, pourcentage sur le sous-total seulement, ordre sans effet
+  sur le total, taxe sans type = pourcentage), `features/transactions/tests/services.test.ts` (copie figée avec le type, total recalculé, lecture d'une ligne
+  d'avant les types de taxe) et `tests/validator.test.ts` (`TransactionTaxSchema`).
 - Routes : `app/api/v1/(transactions)/` (tests dans son `tests/`).
 - Le mode du type vient de `transaction_types.commercial_mode` (migration `0018`, cf. `types-de-transaction.md`).
 

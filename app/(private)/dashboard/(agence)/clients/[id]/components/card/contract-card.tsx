@@ -64,7 +64,7 @@ export function ContractCard({
             <Building2Icon className="size-[17px]" />
           </span>
           <span className="truncate text-[11px] font-semibold text-lux-muted">
-            {contract.property.type}
+            {contract.property.type ?? contract.property.category}
           </span>
         </div>
         <span

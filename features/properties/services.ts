@@ -137,18 +137,19 @@ async function assertReference(check: () => Promise<unknown>, message: string) {
   }
 }
 
-// Sans catégorie (`null`), il n'y a rien à vérifier.
+// Le type est facultatif : sans type (`null`), il n'y a rien à vérifier. La catégorie, elle, est obligatoire. Ce qui n'a pas
+// changé depuis le bien enregistré (`except`) n'est pas revérifié.
 async function assertReferences(
-  { typeId, categoryId }: { typeId: string; categoryId: string | null },
-  except?: { typeId: string; categoryId: string | null }
+  { typeId, categoryId }: { typeId: string | null; categoryId: string },
+  except?: { typeId: string | null; categoryId: string }
 ) {
-  if (typeId !== except?.typeId) {
+  if (typeId !== null && typeId !== except?.typeId) {
     await assertReference(
       () => PropertyTypesServicesImpl.getById(typeId),
       TYPE_NOT_FOUND
     )
   }
-  if (categoryId !== null && categoryId !== except?.categoryId) {
+  if (categoryId !== except?.categoryId) {
     await assertReference(
       () => PropertyCategoriesServicesImpl.getById(categoryId),
       CATEGORY_NOT_FOUND
@@ -156,18 +157,21 @@ async function assertReferences(
   }
 }
 
-// Les biens de la liste de choix, groupés par type de propriété. Le repository les rend rangés (types dans leur
-// ordre d'affichage, biens par date de création) : un groupe s'ouvre au premier bien de son type et la liste garde
-// cet ordre.
+// Les biens de la liste de choix, groupés par type de propriété. Le repository les rend rangés (types par nom, biens par
+// date de création, les biens **sans type** en dernier) : un groupe s'ouvre au premier bien de son type et la liste garde
+// cet ordre. Les biens sans type forment un dernier groupe, `type: null`.
 function optionGroupsFactory(
   rows: PropertyOptionRow[],
   coverUrls: Record<string, string>
 ): PropertyOptionGroup[] {
-  const groups = new Map<string, PropertyOptionGroup>()
+  const groups = new Map<string | null, PropertyOptionGroup>()
   for (const row of rows) {
     if (!groups.has(row.typeId)) {
       groups.set(row.typeId, {
-        type: { id: row.typeId, name: row.typeName },
+        type:
+          row.typeId === null
+            ? null
+            : { id: row.typeId, name: row.typeName ?? "" },
         properties: [],
       })
     }

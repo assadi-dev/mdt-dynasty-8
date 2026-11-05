@@ -15,9 +15,11 @@ import {
 } from "../decorator/[id]/route"
 import { PATCH as PATCH_PHOTO } from "../decorator/[id]/photo/route"
 import { DELETE, GET } from "../decorators/route"
+import { GET as GET_LATEST } from "../decorators/latest/route"
 
 vi.mock("@/features/decorators/services", () => ({
   DecoratorsServicesImpl: {
+    latest: vi.fn(),
     collections: vi.fn(),
     getById: vi.fn(),
     create: vi.fn(),
@@ -63,6 +65,32 @@ const invalid = () => new ValidationError(z.number().safeParse("x").error!)
 beforeEach(() => {
   vi.resetAllMocks()
   vi.spyOn(console, "error").mockImplementation(() => {})
+})
+
+describe("GET /decorators/latest", () => {
+  test("publique : rend la liste des derniers décorateurs, sans page ni paramètre", async () => {
+    const latest = [
+      {
+        id: "decorator-id",
+        firstName: "Rose",
+        lastName: "De Bellombre",
+        decorationType: "Classique revisité",
+        photoUrl: null,
+      },
+    ]
+    decorators.latest.mockResolvedValue(latest)
+
+    const response = await GET_LATEST()
+
+    expect(decorators.latest).toHaveBeenCalledWith()
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual(latest)
+  })
+
+  test("une panne du service devient une réponse d'erreur", async () => {
+    decorators.latest.mockRejectedValue(new Error("base indisponible"))
+    expect((await GET_LATEST()).status).toBe(500)
+  })
 })
 
 describe("GET /decorators", () => {

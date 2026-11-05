@@ -14,15 +14,19 @@ import {
   PATCH,
 } from "../property-type/[id]/route"
 import { DELETE, GET } from "../property-types/route"
+import { POST as POST_VISIBILITY } from "../property-types/visibility/route"
+import { GET as GET_VISIBLE } from "../property-types/visible/route"
 
 vi.mock("@/features/property-types/services", () => ({
   PropertyTypesServicesImpl: {
     getById: vi.fn(),
+    visible: vi.fn(),
     collections: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
     delete: vi.fn(),
     deleteMany: vi.fn(),
+    setVisibilityMany: vi.fn(),
   },
 }))
 
@@ -31,7 +35,6 @@ const propertyTypes = vi.mocked(PropertyTypesServicesImpl)
 const propertyType = {
   id: "type-id",
   name: "Prestige Sud",
-  position: 6,
   isVisible: true,
   createdAt: new Date("2026-10-01T10:00:00Z"),
   updatedAt: new Date("2026-10-02T09:00:00Z"),
@@ -69,13 +72,11 @@ describe("GET /property-types", () => {
     } as never)
 
     const response = await GET(
-      request(
-        "property-types?orderBy=position&orderDirection=asc&isVisible=true"
-      )
+      request("property-types?orderBy=name&orderDirection=asc&isVisible=true")
     )
 
     expect(propertyTypes.collections).toHaveBeenCalledWith({
-      orderBy: "position",
+      orderBy: "name",
       orderDirection: "asc",
       isVisible: "true",
     })
@@ -103,6 +104,27 @@ describe("GET /property-types", () => {
   test("une validation refusée répond 400", async () => {
     propertyTypes.collections.mockRejectedValue(validationError())
     expect((await GET(request("property-types?page=abc"))).status).toBe(400)
+  })
+})
+
+describe("GET /property-types/visible", () => {
+  test("publique : rend la liste des types visibles, sans page ni paramètre", async () => {
+    propertyTypes.visible.mockResolvedValue([
+      { id: "type-id", name: "Prestige Sud" },
+    ])
+
+    const response = await GET_VISIBLE()
+
+    expect(propertyTypes.visible).toHaveBeenCalledWith()
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual([
+      { id: "type-id", name: "Prestige Sud" },
+    ])
+  })
+
+  test("une panne du service devient une réponse d'erreur", async () => {
+    propertyTypes.visible.mockRejectedValue(new Error("base indisponible"))
+    expect((await GET_VISIBLE()).status).toBe(500)
   })
 })
 
@@ -141,18 +163,74 @@ describe("DELETE /property-types", () => {
   })
 })
 
+describe("POST /property-types/visibility", () => {
+  test("applique la visibilité aux ids du corps et renvoie le résultat type par type", async () => {
+    const result = {
+      success: ["a"],
+      fail: [{ id: "b", reason: "Type de bien introuvable." }],
+    }
+    propertyTypes.setVisibilityMany.mockResolvedValue(result)
+    const response = await POST_VISIBILITY(
+      request(
+        "property-types/visibility",
+        json("POST", '{"ids":["a","b"],"isVisible":false}')
+      )
+    )
+    expect(propertyTypes.setVisibilityMany).toHaveBeenCalledWith({
+      ids: ["a", "b"],
+      isVisible: false,
+    })
+    // Un échec partiel reste un 200 : le détail est dans `fail`.
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual(result)
+  })
+
+  test("une demande invalide refusée par le service répond 400", async () => {
+    propertyTypes.setVisibilityMany.mockRejectedValue(validationError())
+    const response = await POST_VISIBILITY(
+      request(
+        "property-types/visibility",
+        json("POST", '{"ids":[],"isVisible":true}')
+      )
+    )
+    expect(response.status).toBe(400)
+  })
+
+  test("sans la permission : 403 avec la raison stable", async () => {
+    propertyTypes.setVisibilityMany.mockRejectedValue(
+      new ForbiddenError("property-type:update")
+    )
+    const response = await POST_VISIBILITY(
+      request(
+        "property-types/visibility",
+        json("POST", '{"ids":["a"],"isVisible":true}')
+      )
+    )
+    expect(response.status).toBe(403)
+    expect((await response.json()).reason).toBe(ERROR_REASON.forbidden)
+  })
+
+  test("un corps qui n'est pas un objet JSON répond 400, sans appeler le service", async () => {
+    const response = await POST_VISIBILITY(
+      request("property-types/visibility", json("POST", "pas du json"))
+    )
+    expect(response.status).toBe(400)
+    expect(propertyTypes.setVisibilityMany).not.toHaveBeenCalled()
+  })
+})
+
 describe("POST /property-type", () => {
   test("crée le type et répond 201", async () => {
     propertyTypes.create.mockResolvedValue(propertyType as never)
     const response = await POST(
       request(
         "property-type",
-        json("POST", '{"name":"Prestige Sud","position":6}')
+        json("POST", '{"name":"Prestige Sud","isVisible":false}')
       )
     )
     expect(propertyTypes.create).toHaveBeenCalledWith({
       name: "Prestige Sud",
-      position: 6,
+      isVisible: false,
     })
     expect(response.status).toBe(201)
     expect(await response.json()).toMatchObject({ id: "type-id" })
@@ -235,7 +313,7 @@ describe("PATCH /property-type/[id]", () => {
       new NotFound("Type de bien introuvable.")
     )
     const response = await PATCH(
-      request("property-type/nope", json("PATCH", '{"position":2}')),
+      request("property-type/nope", json("PATCH", '{"isVisible":false}')),
       ctx("nope")
     )
     expect(response.status).toBe(404)

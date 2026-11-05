@@ -117,6 +117,8 @@ export const TRANSACTION = {
       placeholder: "Rechercher un bien",
       empty: "Aucun bien en ligne trouvé.",
       loadError: "Impossible de charger les biens.",
+      // Le titre du groupe des biens qui n'ont aucun type de propriété (facultatif).
+      noType: "Sans type",
       // Un bien en ligne mais pas disponible est listé, grisé : il ne peut être ni loué ni vendu.
       unavailable: "Indisponible",
     },
@@ -125,7 +127,7 @@ export const TRANSACTION = {
       optional: "Facultatif",
       placeholder: "Choisir des taxes",
       hint: "Choisissez les taxes qui s'appliquent : elles s'ajoutent au prix après la marge.",
-      empty: "Aucune taxe n'est définie dans Charges.",
+      empty: "Aucune taxe n'est définie dans Marges et taxes.",
       noResult: "Aucune taxe trouvée.",
       remove: (name: string) => `Retirer ${name}`,
       // Les taxes choisies au-delà des trois jetons affichés : « +2 autres ».
@@ -137,7 +139,7 @@ export const TRANSACTION = {
       placeholder: "Choisir un type de transaction",
       hint: "Seuls les types que ce bien accepte sont proposés. Le type choisit le prix de départ (loyer ou prix de vente).",
       noProperty: "Choisissez d'abord un bien (étape 1).",
-      none: "Ce bien n'accepte aucun des types de transaction définis dans Charges.",
+      none: "Ce bien n'accepte aucun des types de transaction définis dans Marges et taxes.",
       loadError: "Impossible de charger les types de transaction.",
     },
     commercialMode: {
@@ -187,6 +189,8 @@ export const TRANSACTION = {
       // Sur quoi une taxe se calcule : le sous-total quand il est affiché, sinon le prix du bien.
       taxOfSubtotal: "du sous-total",
       taxOfBase: "du prix du bien",
+      // Une taxe fixe ne se calcule sur rien : son montant s'ajoute tel quel.
+      taxFixed: "montant fixe",
       // Au-delà de trois taxes, le récapitulatif les regroupe sur une ligne que l'on déplie : « Taxes (4) ».
       taxesGroup: (count: number) => `Taxes (${count})`,
       total: "Total",

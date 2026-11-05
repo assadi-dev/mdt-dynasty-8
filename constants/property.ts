@@ -108,7 +108,6 @@ export const PROPERTY = {
     },
     rentalPrice: "Loyer",
     salePrice: "Prix de vente",
-    noCategory: "Sans catégorie",
     // « 12 sur 41 biens chargés » tant qu'il en reste ; « 41 biens » quand tout est là.
     loaded: (loaded: number, total: number) =>
       `${loaded} sur ${total} biens chargés`,
@@ -233,12 +232,13 @@ export const PROPERTY = {
   steps: {
     property: {
       label: "Le bien",
-      checklist: "Nom, type et accroche",
+      checklist: "Nom, catégorie et accroche",
       hint: "Les champs marqués d'un astérisque sont nécessaires pour publier.",
     },
     location: {
       label: "Adresse et localisation",
-      checklist: "Adresse et localisation",
+      // Facultative : rien n'y est exigé, la ligne est donc faite dès l'ouverture du formulaire.
+      checklist: "Adresse et localisation (facultatif)",
       hint: "Saisissez les coordonnées, ou placez le repère depuis la carte.",
     },
     commercial: {
@@ -249,7 +249,8 @@ export const PROPERTY = {
     photos: {
       label: "Photos",
       checklist: "Au moins une photo",
-      hint: "Au moins une photo est nécessaire pour publier.",
+      // Pas de rappel de règle sur cette étape (supprimé à la demande, le 05/11/2026) : l'erreur du champ photos le dit.
+      hint: "",
     },
   },
   // L'aperçu de la fiche (colonne de droite, la même à chaque étape) et sa liste « Avant publication ».

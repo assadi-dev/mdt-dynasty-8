@@ -68,11 +68,11 @@ export function PropertyField({
     () =>
       groupsData
         ? groupsData.map((group) => ({
-            value: group.type.name,
+            value: group.type?.name ?? T.noType,
             items: group.properties,
           }))
         : NO_GROUPS,
-    [groupsData]
+    [groupsData, T.noType]
   )
 
   return (

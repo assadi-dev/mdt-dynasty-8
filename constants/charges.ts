@@ -1,10 +1,10 @@
-// Textes de la page Charges communs à ses deux onglets (marges et taxes), hors titre et description
+// Textes de la page Marges et taxes communs à ses deux onglets (marges et taxes), hors titre et description
 // de page (ils viennent de `APP_PAGES`). Ceux de chaque onglet : `constants/margin.ts`,
 // `constants/tax.ts`.
 
 export const CHARGES = {
   tabs: {
-    label: "Charges",
+    label: "Marges et taxes",
     margins: "Marges",
     taxes: "Taxes",
   },
@@ -57,5 +57,7 @@ export const CHARGES = {
     for: "Pour un bien à",
     // Le taux est vide : rien à calculer.
     empty: "Saisissez un pourcentage pour voir le résultat.",
+    // Idem pour une taxe fixe.
+    emptyAmount: "Saisissez un montant pour voir le résultat.",
   },
 } as const

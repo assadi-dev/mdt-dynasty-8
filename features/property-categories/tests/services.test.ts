@@ -22,14 +22,18 @@ vi.mock("../repositories/read", () => ({
     findById: vi.fn(),
     findByName: vi.fn(),
     findPage: vi.fn(),
+    findVisible: vi.fn(),
+    findAllNames: vi.fn(),
   },
 }))
 vi.mock("../repositories/write", () => ({
   PropertyCategoriesWriteRepositoriesImpl: {
     create: vi.fn(),
+    createMany: vi.fn(),
     update: vi.fn(),
     delete: vi.fn(),
     deleteMany: vi.fn(),
+    updateManyVisibility: vi.fn(),
   },
 }))
 
@@ -40,6 +44,7 @@ const write = vi.mocked(PropertyCategoriesWriteRepositoriesImpl)
 const row: PropertyCategoriesSqlInfer = {
   id: "cat-id",
   name: "Luxe",
+  isVisible: true,
   createdAt: new Date("2026-10-01T10:00:00Z"),
   updatedAt: new Date("2026-10-02T09:00:00Z"),
   deletedAt: null,
@@ -48,6 +53,7 @@ const row: PropertyCategoriesSqlInfer = {
 const propertyCategory = {
   id: "cat-id",
   name: "Luxe",
+  isVisible: true,
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,
 }
@@ -89,6 +95,15 @@ describe.each([
     "property-category:delete",
     () => PropertyCategoriesServicesImpl.deleteMany({ ids: ["cat-id"] }),
   ],
+  [
+    "setVisibilityMany",
+    "property-category:update",
+    () =>
+      PropertyCategoriesServicesImpl.setVisibilityMany({
+        ids: ["cat-id"],
+        isVisible: false,
+      }),
+  ],
 ] as const)("%s : contrôle d'accès", (_name, permission, call) => {
   test(`exige ${permission}`, async () => {
     await call().catch(() => undefined)
@@ -106,6 +121,32 @@ describe.each([
   test("UnauthenticatedError sans session", async () => {
     accounts.requirePermission.mockRejectedValue(new UnauthenticatedError())
     await expect(call()).rejects.toBeInstanceOf(UnauthenticatedError)
+  })
+})
+
+// Seule lecture publique de la feature : le filtre « Catégorie » de la Galerie du catalogue.
+describe("visible", () => {
+  test("est publique : aucune session ni permission n'est lue", async () => {
+    read.findVisible.mockResolvedValue([row])
+    await PropertyCategoriesServicesImpl.visible()
+    expect(accounts.requirePermission).not.toHaveBeenCalled()
+    expect(read.findVisible).toHaveBeenCalledTimes(1)
+  })
+
+  test("ne rend que l'identifiant et le nom, dans l'ordre du repository", async () => {
+    read.findVisible.mockResolvedValue([
+      row,
+      { ...row, id: "autre-id", name: "Prestige" },
+    ])
+    expect(await PropertyCategoriesServicesImpl.visible()).toEqual([
+      { id: "cat-id", name: "Luxe" },
+      { id: "autre-id", name: "Prestige" },
+    ])
+  })
+
+  test("aucune catégorie visible : une liste vide", async () => {
+    read.findVisible.mockResolvedValue([])
+    expect(await PropertyCategoriesServicesImpl.visible()).toEqual([])
   })
 })
 
@@ -182,8 +223,25 @@ describe("create", () => {
       name: " Luxe ",
     })
     expect(read.findByName).toHaveBeenCalledWith("Luxe")
-    expect(write.create).toHaveBeenCalledWith({ name: "Luxe" })
+    expect(write.create).toHaveBeenCalledWith({
+      name: "Luxe",
+      isVisible: true,
+    })
     expect(created).toEqual(propertyCategory)
+  })
+
+  test("transmet la visibilité demandée", async () => {
+    read.findByName.mockResolvedValue(null)
+    write.create.mockResolvedValue({ ...row, isVisible: false })
+    const created = await PropertyCategoriesServicesImpl.create({
+      name: "Luxe",
+      isVisible: false,
+    })
+    expect(write.create).toHaveBeenCalledWith({
+      name: "Luxe",
+      isVisible: false,
+    })
+    expect(created.isVisible).toBe(false)
   })
 
   test("Conflict si une autre catégorie porte déjà ce nom : aucune écriture", async () => {
@@ -315,5 +373,173 @@ describe("deleteMany", () => {
       PropertyCategoriesServicesImpl.deleteMany({ ids: [] })
     ).rejects.toBeInstanceOf(ValidationError)
     expect(write.deleteMany).not.toHaveBeenCalled()
+  })
+})
+
+describe("update : visibilité", () => {
+  test("la visibilité seule se modifie, sans toucher au nom ni vérifier son unicité", async () => {
+    write.update.mockResolvedValue({ ...row, isVisible: false })
+    const updated = await PropertyCategoriesServicesImpl.update("cat-id", {
+      isVisible: false,
+    })
+    expect(write.update).toHaveBeenCalledWith("cat-id", { isVisible: false })
+    expect(read.findByName).not.toHaveBeenCalled()
+    expect(updated.isVisible).toBe(false)
+  })
+})
+
+describe("setVisibilityMany", () => {
+  test("résultat catégorie par catégorie : les mises à jour en success, les autres en fail avec leur raison", async () => {
+    write.updateManyVisibility.mockResolvedValue(["a", "b"])
+    expect(
+      await PropertyCategoriesServicesImpl.setVisibilityMany({
+        ids: ["a", "inconnue", "b"],
+        isVisible: false,
+      })
+    ).toEqual({
+      success: ["a", "b"],
+      fail: [{ id: "inconnue", reason: "Catégorie de bien introuvable." }],
+    })
+    expect(write.updateManyVisibility).toHaveBeenCalledWith(
+      ["a", "inconnue", "b"],
+      false
+    )
+  })
+
+  test("rend visible comme masque : la valeur demandée part telle quelle", async () => {
+    write.updateManyVisibility.mockResolvedValue(["a"])
+    await PropertyCategoriesServicesImpl.setVisibilityMany({
+      ids: ["a"],
+      isVisible: true,
+    })
+    expect(write.updateManyVisibility).toHaveBeenCalledWith(["a"], true)
+  })
+
+  test("les deux listes gardent l'ordre de la demande, quel que soit l'ordre de la base", async () => {
+    write.updateManyVisibility.mockResolvedValue(["c", "a"])
+    const result = await PropertyCategoriesServicesImpl.setVisibilityMany({
+      ids: ["a", "b", "c", "d"],
+      isVisible: true,
+    })
+    expect(result.success).toEqual(["a", "c"])
+    expect(result.fail.map(({ id }) => id)).toEqual(["b", "d"])
+  })
+
+  test("un identifiant en double n'est transmis qu'une fois", async () => {
+    write.updateManyVisibility.mockResolvedValue(["a"])
+    await PropertyCategoriesServicesImpl.setVisibilityMany({
+      ids: ["a", "a"],
+      isVisible: false,
+    })
+    expect(write.updateManyVisibility).toHaveBeenCalledWith(["a"], false)
+  })
+
+  test("ValidationError sans sélection ou sans valeur : aucune écriture", async () => {
+    await expect(
+      PropertyCategoriesServicesImpl.setVisibilityMany({
+        ids: [],
+        isVisible: true,
+      })
+    ).rejects.toBeInstanceOf(ValidationError)
+    await expect(
+      PropertyCategoriesServicesImpl.setVisibilityMany({
+        ids: ["a"],
+      } as never)
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(write.updateManyVisibility).not.toHaveBeenCalled()
+  })
+})
+
+describe("seedDefaults", () => {
+  const file = [
+    { name: "Garage", is_visible: true },
+    { name: "Bureau", is_visible: false },
+    { name: "Appartement" },
+  ]
+  const createdRows = async (data: { name: string; isVisible?: boolean }[]) =>
+    data.map((item, index) => ({
+      ...row,
+      id: `cat-${index}`,
+      name: item.name,
+      isVisible: item.isVisible ?? true,
+    }))
+
+  test("table vide : crée une catégorie par entrée du fichier, dans l'ordre, sans permission", async () => {
+    read.findAllNames.mockResolvedValue([])
+    write.createMany.mockImplementation(createdRows)
+
+    const created = await PropertyCategoriesServicesImpl.seedDefaults(file)
+
+    // Le seed tourne sans session : aucune permission demandée.
+    expect(accounts.requirePermission).not.toHaveBeenCalled()
+    expect(write.createMany).toHaveBeenCalledTimes(1)
+    expect(write.createMany).toHaveBeenCalledWith([
+      { name: "Garage", isVisible: true },
+      { name: "Bureau", isVisible: false },
+      // `is_visible` absent : visible.
+      { name: "Appartement", isVisible: true },
+    ])
+    expect(created.map(({ name, isVisible }) => [name, isVisible])).toEqual([
+      ["Garage", true],
+      ["Bureau", false],
+      ["Appartement", true],
+    ])
+  })
+
+  test("table déjà remplie : ne crée que les noms absents, casse ignorée, sans toucher aux autres", async () => {
+    read.findAllNames.mockResolvedValue(["suite", "garage"])
+    write.createMany.mockImplementation(createdRows)
+
+    const created = await PropertyCategoriesServicesImpl.seedDefaults(file)
+
+    expect(write.createMany).toHaveBeenCalledTimes(1)
+    expect(write.createMany).toHaveBeenCalledWith([
+      { name: "Bureau", isVisible: false },
+      { name: "Appartement", isVisible: true },
+    ])
+    expect(created.map(({ name }) => name)).toEqual(["Bureau", "Appartement"])
+    // Rien n'est modifié, rendu visible ni supprimé parmi les catégories existantes.
+    expect(write.update).not.toHaveBeenCalled()
+    expect(write.updateManyVisibility).not.toHaveBeenCalled()
+    expect(write.delete).not.toHaveBeenCalled()
+    expect(write.deleteMany).not.toHaveBeenCalled()
+  })
+
+  test("idempotent : tous les noms existent déjà (supprimées comprises), rien n'est écrit", async () => {
+    // `findAllNames` rend aussi les catégories supprimées : une catégorie supprimée exprès n'est pas ressuscitée.
+    read.findAllNames.mockResolvedValue(["Garage", "BUREAU", "Appartement"])
+    expect(await PropertyCategoriesServicesImpl.seedDefaults(file)).toEqual([])
+    expect(write.createMany).not.toHaveBeenCalled()
+    expect(accounts.requirePermission).not.toHaveBeenCalled()
+  })
+
+  test("un nom en double (casse ignorée) n'est créé qu'une fois : le premier gagne", async () => {
+    read.findAllNames.mockResolvedValue([])
+    write.createMany.mockResolvedValue([])
+    await PropertyCategoriesServicesImpl.seedDefaults([
+      { name: "Garage", is_visible: false },
+      { name: "garage", is_visible: true },
+      { name: "Bureau" },
+    ])
+    expect(write.createMany).toHaveBeenCalledWith([
+      { name: "Garage", isVisible: false },
+      { name: "Bureau", isVisible: true },
+    ])
+  })
+
+  test("ValidationError sur un fichier mal formé ou vide : aucune lecture ni écriture", async () => {
+    for (const bad of [
+      [],
+      [{ name: "" }],
+      [{ nom: "Garage" }],
+      [{ name: "Garage", is_visible: "oui" }],
+      { name: "Garage" },
+    ]) {
+      await expect(
+        PropertyCategoriesServicesImpl.seedDefaults(bad as never)
+      ).rejects.toBeInstanceOf(ValidationError)
+    }
+    expect(read.findAllNames).not.toHaveBeenCalled()
+    expect(write.createMany).not.toHaveBeenCalled()
   })
 })

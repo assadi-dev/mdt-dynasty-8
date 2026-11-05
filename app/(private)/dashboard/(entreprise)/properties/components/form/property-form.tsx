@@ -124,7 +124,7 @@ export function PropertyForm({
           />
         </RevealItem>
 
-        <RevealItem className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_376px]">
+        <RevealItem className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_376px]">
           <section
             ref={cardRef}
             tabIndex={-1}
@@ -147,25 +147,27 @@ export function PropertyForm({
               />
             </StepTransition>
           </section>
-          {/* Sous `md`, l'aperçu est masqué (demande du 18/10/2026) : le formulaire prend l'écran. */}
-          <PropertyPreview
-            control={form.control}
-            typeOptions={options.typeOptions}
-            completion={completion}
-            className="hidden md:flex"
-          />
-        </RevealItem>
-
-        <RevealItem>
-          <PropertyActionBar
-            step={steps.current}
-            isLast={steps.isLast}
-            isEditing={property !== undefined}
-            isPending={isPending}
-            blockedCount={steps.blockedCount}
-            onPrevious={steps.previous}
-            onNext={() => void steps.next()}
-          />
+          {/* La colonne de droite : l'aperçu, puis la barre d'action, **toujours en bas** de la colonne (elle prend la
+              hauteur de la carte, `mt-auto` pousse la barre au pied). Sous `md`, l'aperçu est masqué (demande du
+              18/10/2026) : le formulaire prend l'écran, et la barre reste seule sous la carte. */}
+          <div className="flex flex-col gap-5">
+            <PropertyPreview
+              control={form.control}
+              typeOptions={options.typeOptions}
+              completion={completion}
+              className="hidden md:flex"
+            />
+            <PropertyActionBar
+              step={steps.current}
+              isLast={steps.isLast}
+              isEditing={property !== undefined}
+              isPending={isPending}
+              blockedCount={steps.blockedCount}
+              onPrevious={steps.previous}
+              onNext={() => void steps.next()}
+              className="mt-auto"
+            />
+          </div>
         </RevealItem>
       </Reveal>
     </form>

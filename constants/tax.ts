@@ -7,7 +7,8 @@ export const TAX = {
   // En-têtes des colonnes, aussi affichés dans le menu « Colonnes ».
   column: {
     name: "Taxe",
-    value: "Taux",
+    type: "Type",
+    value: "Valeur",
     createdAt: "Ajoutée le",
     updatedAt: "Modifiée le",
   },
@@ -18,18 +19,33 @@ export const TAX = {
     placeholder: "Nom ou description…",
   },
   filter: {
-    reset: "Effacer la recherche",
+    // Le menu « Type » : « Tous les types », puis « Fixe » et « Pourcentage » (`type` plus haut).
+    type: {
+      label: "Filtrer par type",
+      all: "Tous les types",
+    },
+    reset: "Effacer les filtres",
+  },
+  // Le type d'une taxe : un montant fixe ajouté au prix, ou un pourcentage du prix.
+  type: {
+    fixed: "Fixe",
+    percent: "Pourcentage",
   },
   form: {
     createTitle: "Ajouter une taxe",
-    createDescription: "Un taux ajouté au prix de base.",
+    createDescription: "Un montant ou un taux ajouté au prix.",
     editTitle: "Modifier la taxe",
     editDescription:
-      "Les locations et ventes à venir utilisent le nouveau taux.",
+      "Les locations et ventes à venir utilisent la nouvelle valeur.",
     name: "Nom",
     namePlaceholder: "Ex. Taxe de vente",
+    type: "Type",
+    typePlaceholder: "Choisir un type",
+    // Le champ de la valeur change avec le type : un taux en %, ou un montant en $.
     value: "Taux",
     valueUnit: "%",
+    amount: "Montant",
+    amountUnit: "$",
     description: "Description",
     descriptionPlaceholder: "À quoi sert cette taxe ? (facultatif)",
   },

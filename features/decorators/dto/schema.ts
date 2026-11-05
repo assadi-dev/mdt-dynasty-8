@@ -47,6 +47,34 @@ export type Decorator = z.infer<typeof DecoratorSchema>
 
 export const DecoratorCollectionSchema = paginatedSchema(DecoratorSchema)
 
+// La section « Les signatures » de l'accueil du catalogue public (maquette `a6sFds`, bloc `hSAsy`) montre les derniers
+// décorateurs inscrits, dans un carrousel : `PUBLIC_DECORATORS_MAX` au plus. C'est aussi le nombre que
+// `DecoratorsServicesImpl.latest()` lit en base.
+export const PUBLIC_DECORATORS_MAX = 8
+
+// Un décorateur **tel que la vitrine du catalogue le lit** : son nom, ce qu'il décore (« Méditerranéen chaleureux », le
+// `decorationType` de la fiche) et sa photo. **Ni téléphone, ni email, ni expérience** : `DecoratorSchema`, que la liste
+// publique `GET /api/v1/decorators` renvoie en entier, porte les coordonnées du décorateur, qu'une page ouverte à tout
+// visiteur (et son HTML préchargé) n'a pas à embarquer. `photoUrl` : l'adresse de la photo (`/api/v1/media?key=`, lisible
+// sans compte), `null` sans photo (la photo est facultative).
+export const PublicDecoratorSchema = z.object({
+  id: z.string(),
+  firstName: z.string(),
+  lastName: z.string(),
+  decorationType: z.string(),
+  photoUrl: z.string().nullable(),
+})
+
+export type PublicDecorator = z.infer<typeof PublicDecoratorSchema>
+
+// La réponse de `GET /api/v1/decorators/latest` : **une liste ordonnée, pas une page**, du plus récemment inscrit au plus
+// ancien (`createdAt` décroissant).
+export const PublicDecoratorsSchema = z
+  .array(PublicDecoratorSchema)
+  .max(PUBLIC_DECORATORS_MAX)
+
+export type PublicDecorators = z.infer<typeof PublicDecoratorsSchema>
+
 // Suppression de plusieurs décorateurs, décorateur par décorateur : les ids supprimés, et pour chaque échec
 // son id et sa raison (un message écrit pour l'utilisateur).
 export const DeleteManyDecoratorsResultSchema = z.object({

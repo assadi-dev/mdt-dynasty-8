@@ -27,7 +27,7 @@ export const USE_PROPERTY_OPTIONS_MOCK = process.env.NODE_ENV === "test"
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-// Dans l'ordre d'affichage de la V1 : leur rang est leur `position`.
+// Dans l'ordre de la V1.
 const TYPE_NAMES = [
   "Appartement",
   "Garage",
@@ -57,7 +57,6 @@ const TYPES: PropertyType[] = TYPE_NAMES.map((name, index) => {
   return {
     id: mockTypeId(index),
     name,
-    position: index + 1,
     isVisible: true,
     createdAt,
     updatedAt: createdAt,
@@ -68,7 +67,13 @@ const CATEGORIES: PropertyCategory[] = CATEGORY_NAMES.map((name, index) => {
   const createdAt = new Date(
     Date.now() - (CATEGORY_NAMES.length - index) * DAY_MS
   )
-  return { id: mockCategoryId(index), name, createdAt, updatedAt: createdAt }
+  return {
+    id: mockCategoryId(index),
+    name,
+    isVisible: true,
+    createdAt,
+    updatedAt: createdAt,
+  }
 })
 
 const wait = () =>
@@ -82,7 +87,6 @@ function unwrap<T>(result: z.ZodSafeParseResult<T>) {
 }
 
 const COMPARATORS = {
-  position: (a: PropertyType, b: PropertyType) => a.position - b.position,
   name: (a: PropertyType, b: PropertyType) =>
     a.name.localeCompare(b.name, "fr"),
   createdAt: (a: PropertyType, b: PropertyType) =>

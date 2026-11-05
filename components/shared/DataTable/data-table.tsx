@@ -80,7 +80,7 @@ type DataTableProps<TData extends { id: string }> = {
   // la sélection (cases à cocher).
   activeRowId?: string | null
   // Ce qui précède la barre d'outils, seul sur sa propre rangée au-dessus d'elle (les onglets de la
-  // page Charges).
+  // page Marges et taxes).
   leading?: React.ReactNode
   // Filtres de la page (`DataTableMultiSelectFilter`, `MenuSelect`), juste à gauche de « Colonnes ».
   filters?: React.ReactNode

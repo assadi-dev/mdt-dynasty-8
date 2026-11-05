@@ -2,13 +2,17 @@ import type { z } from "zod"
 
 import { Conflict, NotFound } from "@/core/http/http-errors"
 import { toPaginated } from "@/core/params"
-import type { PropertyCategoriesSqlInfer } from "@/db/schemas"
+import type {
+  PropertyCategoriesSqlInfer,
+  PropertyCategoriesSqlInsert,
+} from "@/db/schemas"
 import { AccountsServicesImpl } from "@/features/accounts/services"
 import { ValidationError } from "@/lib/errors"
 
 import type {
-  DeleteManyPropertyCategoriesResult,
+  ManyPropertyCategoriesResult,
   PropertyCategory,
+  PublicPropertyCategory,
 } from "./dto/schema"
 import { propertyCategoriesValidator } from "./dto/validator"
 import type { PropertyCategoriesServices } from "./entities/services"
@@ -29,24 +33,48 @@ function propertyCategoryFactory(
   return {
     id: row.id,
     name: row.name,
+    isVisible: row.isVisible,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   }
 }
 
+// La projection publique d'une catégorie : de quoi remplir un filtre, rien d'autre.
+function publicPropertyCategoryFactory(
+  row: PropertyCategoriesSqlInfer
+): PublicPropertyCategory {
+  return { id: row.id, name: row.name }
+}
+
 // Un id absent des catégories traitées n'existe pas ou est supprimé : c'est le seul échec
 // possible pour l'instant (une règle comme « catégorie utilisée par un bien » ajoutera ses
 // raisons ici). Les deux listes gardent l'ordre de la demande.
-function deleteManyResultFactory(
+function manyResultFactory(
   ids: string[],
-  deleted: Set<string>
-): DeleteManyPropertyCategoriesResult {
+  processed: Set<string>
+): ManyPropertyCategoriesResult {
   return {
-    success: ids.filter((id) => deleted.has(id)),
+    success: ids.filter((id) => processed.has(id)),
     fail: ids
-      .filter((id) => !deleted.has(id))
+      .filter((id) => !processed.has(id))
       .map((id) => ({ id, reason: PROPERTY_CATEGORY_NOT_FOUND })),
   }
+}
+
+// Les catégories du fichier d'amorçage qu'il reste à créer : ni un nom déjà en base (`knownNames`, supprimées
+// comprises), ni un doublon du fichier (casse ignorée, la première gagne) — l'index unique sur `lower(name)` ferait
+// échouer toute l'insertion.
+function seedRowsFactory(
+  categories: { name: string; isVisible: boolean }[],
+  knownNames: string[]
+): PropertyCategoriesSqlInsert[] {
+  const seen = new Set(knownNames.map((name) => name.toLowerCase()))
+  return categories.filter(({ name }) => {
+    const key = name.toLowerCase()
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
 }
 
 // Le nom doit être libre, ou être celui de la catégorie modifiée (`exceptId`).
@@ -58,6 +86,13 @@ async function assertNameAvailable(name: string, exceptId?: string) {
 }
 
 export const PropertyCategoriesServicesImpl: PropertyCategoriesServices = {
+  // Publique : aucune session ni permission (le catalogue est ouvert à tout visiteur). Seules les catégories visibles
+  // sortent d'ici, et sous leur projection publique : une catégorie masquée dans le back-office ne se devine pas.
+  async visible() {
+    const rows = await PropertyCategoriesReadRepositoriesImpl.findVisible()
+    return rows.map(publicPropertyCategoryFactory)
+  },
+
   async getById(id) {
     await AccountsServicesImpl.requirePermission("property-category:read")
     const row = await PropertyCategoriesReadRepositoriesImpl.findById(
@@ -111,6 +146,36 @@ export const PropertyCategoriesServicesImpl: PropertyCategoriesServices = {
     const deleted = new Set(
       await PropertyCategoriesWriteRepositoriesImpl.deleteMany(ids)
     )
-    return deleteManyResultFactory(ids, deleted)
+    return manyResultFactory(ids, deleted)
+  },
+
+  async setVisibilityMany(dto) {
+    await AccountsServicesImpl.requirePermission("property-category:update")
+    const { ids, isVisible } = unwrap(
+      propertyCategoriesValidator.validateSetVisibilityMany(dto)
+    )
+    const updated = new Set(
+      await PropertyCategoriesWriteRepositoriesImpl.updateManyVisibility(
+        ids,
+        isVisible
+      )
+    )
+    return manyResultFactory(ids, updated)
+  },
+
+  // Complète sans rien défaire : une catégorie qui existe (même supprimée) n'est ni recréée, ni modifiée, ni rendue
+  // visible.
+  async seedDefaults(file) {
+    const categories = unwrap(
+      propertyCategoriesValidator.validateSeedFile(file)
+    )
+    const missing = seedRowsFactory(
+      categories,
+      await PropertyCategoriesReadRepositoriesImpl.findAllNames()
+    )
+    if (missing.length === 0) return []
+    const rows =
+      await PropertyCategoriesWriteRepositoriesImpl.createMany(missing)
+    return rows.map(propertyCategoryFactory)
   },
 }

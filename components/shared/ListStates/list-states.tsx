@@ -3,6 +3,7 @@
 import { TriangleAlertIcon, type LucideIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import { LIST } from "@/constants/list"
 
 const OUTLINE_GOLD =
@@ -43,6 +44,7 @@ export function ListEmpty({
   actionLabel,
   onAction,
   children,
+  className,
 }: {
   icon: LucideIcon
   title: string
@@ -50,9 +52,16 @@ export function ListEmpty({
   actionLabel?: string
   onAction?: () => void
   children?: React.ReactNode
+  // Règle la taille du cadre : `h-full` (avec `flex flex-col justify-center`) le fait remplir la zone qui le porte.
+  className?: string
 }) {
   return (
-    <div className="rounded-2xl border border-dashed border-lux-cream/20 bg-lux-surface-1 px-4 py-14">
+    <div
+      className={cn(
+        "rounded-2xl border border-dashed border-lux-cream/20 bg-lux-surface-1 px-4 py-14",
+        className
+      )}
+    >
       <div className="flex flex-col items-center gap-3 text-center">
         <span
           aria-hidden="true"

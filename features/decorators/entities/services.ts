@@ -6,13 +6,20 @@ import type {
   DeleteManyDecoratorsDto,
   DeleteManyDecoratorsResult,
   ListDecoratorsDto,
+  PublicDecorator,
   UpdateDecoratorDto,
   UpdateDecoratorPhotoDto,
 } from "../dto/schema"
 
-// Sauf `collections` et `isPublicPhoto`, publics, chaque méthode vérifie d'abord la session et la permission
+// Sauf `collections`, `latest` et `isPublicPhoto`, publics, chaque méthode vérifie d'abord la session et la permission
 // (UnauthenticatedError, ForbiddenError), puis valide l'entrée (ValidationError).
 export type DecoratorsServices = {
+  // **Publique** (sans compte, aucune permission) et **dédiée au catalogue** : la section « Les signatures » de l'accueil.
+  // Les `PUBLIC_DECORATORS_MAX` (8) derniers décorateurs inscrits en base, du plus récent au plus ancien, non supprimés,
+  // réduits à leur projection publique (`PublicDecorator` : id, nom, style, photo). **Ni téléphone, ni email, ni
+  // expérience** : `collections`, publique elle aussi, renvoie la fiche entière. Ne lève jamais d'erreur d'accès : aucune
+  // session n'est lue.
+  latest(): Promise<PublicDecorator[]>
   // **Publique** (sans compte) : la page des décorateurs du catalogue et la liste du back-office. Page filtrée
   // et triée ; sans argument : première page, défauts.
   collections(query?: ListDecoratorsDto): Promise<Paginated<Decorator>>

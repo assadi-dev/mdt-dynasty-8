@@ -287,8 +287,8 @@ remonter `"use client"` plus haut que nécessaire).
   (`services/catalog-sections.utils.ts`, **async** dès maintenant). Désactivée, la section ne rend rien et ne lit aucun bien (vérifié sur la page :
   le HTML n'a plus ni la section ni les biens, le Hero et le pied de page restent). Le jour où le back-office pilote l'activation, seul le corps de
   `isCatalogSectionEnabled` change. Le Hero, la navbar et le pied de page ne s'éteignent pas.
-- **À traiter si on désactive la Sélection** : le lien « Biens » de la navbar vise `#selection` (provisoire, avant `/properties`) et resterait sans cible ;
-  la navbar est un composant client à liens fixes, elle devrait recevoir la liste des sections actives du layout.
+- **Navbar et sections désactivées** : le lien « Biens » ne vise plus `#selection` depuis le 04/11/2026 (il mène à `/properties`, §14) : désactiver la Sélection ou la
+  Galerie ne laisse plus de lien sans cible. « Décorateurs » ne vise plus non plus le repère `#decorateurs` : il mène à `/decorators` (§15).
 - **Départ de la cascade** : quand le texte « Notre sélection » atteint **60 %** de la hauteur de l'écran (`TRIGGER_AT`, `triggerAt` de `RevealOnView`,
   85 % par défaut). À 85 %, la cascade se jouait avant que les cartes, ~300 px plus bas, entrent à l'écran. Mesuré en défilant : bureau 1440×900 et mobile
   390×844, elle part quand le texte est à ~53 % et la première carte est déjà visible (175 px / 136 px).
@@ -296,3 +296,128 @@ remonter `"use client"` plus haut que nécessaire).
   **avant** les cartes dans la même cascade (écart 0,15 s). Mesuré : les 9 éléments partent à 141, 291, 441, 591 (texte) puis 740, 891, 1041, 1190, 1340 ms (cartes), et la
   dernière carte est posée à 1,84 s. Hors d'une cascade, `SectionHeader` s'affiche tel quel (un `RevealItem` sans `Reveal` ancêtre ne masque rien) : la Galerie et les
   Décorateurs le reprennent dans leur propre `RevealOnView`. Les vignettes partent à 16 px (`THUMBNAIL_FROM`), la grande carte à 24 px.
+
+## 14. Section Galerie — « Explorer par Catégorie » (04/11/2026)
+
+Frames `WMevK` (section), `bj9Qx`, `qs0W7`, relevées dans l'export de la maquette (`pencil-new-export.html`, images retirées). Branche
+`feat/accueil-galerie`. Fond `lux-ink-deep` (le `#100D0C` de la maquette, doublon normalisé), même rythme que la Sélection (104 haut / 110 bas,
+contenu 1312). **Un composant unique, comme la Sélection** : `GallerySection` (`components/gallery/gallery-section.tsx`) est tout ce que
+`page.tsx` connaît ; il précharge la galerie sans filtre côté serveur puis rend `GalleryContent` (client). Interrupteur
+`CATALOG_SECTIONS.gallery` (`isCatalogSectionEnabled("gallery")`) : désactivée, elle ne rend ni ne lit rien (testé).
+
+**Contenu.** En-tête à gauche (`SectionHeader align="start"`, eyebrow « La galerie », « Explorer par » + « Catégorie » or italique) et barre de filtres à
+droite (recherche d'une adresse, Catégorie, Disponibilité, « Valider »). Puis une rangée par catégorie : rang « 01 », nom (Cormorant 28), « 24 biens
+disponibles », filet, **« Tout voir »**, et quatre cartes 313 × 400 en grille (4 colonnes dès `xl`, 2 dessous, jamais étirées). Une cascade `Reveal` par
+catégorie, qui part quand elle arrive à l'écran (une seule cascade jouerait les cartes du bas avant qu'on les voie).
+
+**« Tout voir » → `/properties`** (`APP_PAGES.catalogProperties`, route publique, à ne pas confondre avec `manageProperties` du back-office). La page est
+**vide pour l'instant** : titre « Tous nos Biens » et un texte (`app/(public)/(catalog)/properties/page.tsx`, dans le groupe `(catalog)` pour avoir la
+navbar et le pied de page du layout — le §10 de `catalogue-biens.md` la plaçait hors du groupe, ce qui l'aurait privée du layout). Le lien ne porte pas la
+catégorie : la page n'a pas encore de filtre à pré-remplir.
+
+**État vide (`GalleryEmpty`)** : la maquette n'en dessine pas. Réutilise `ListEmpty` (déjà aux couleurs lux) et se présente sous forme de `status`.
+Un seul cas : *aucune catégorie* (« La galerie se prépare »), sous l'en-tête et la barre de filtres (qui mène au catalogue complet : elle sert même sans catégorie).
+Contrairement à la Sélection, qui disparaît sans bien d'exception, la Galerie garde son titre : c'est un repère de la navigation. Le cas « aucun bien ne
+correspond aux filtres » n'est plus celui de l'accueil, qui ne filtre plus : il revient à `/properties`.
+
+**Cartes.** `PropertyGalleryCard` et `StatusBadge` sont dans `app/(public)/catalog/components/` (partagés avec `/properties`, cf. §5). Disponible : contour
+crème, badge verre or, panneau pilule or, flèche. Indisponible : photo en noir et blanc (`grayscale`), voile `bg-scrim-card-unavailable`, badge rouge dont le
+point pulse (coupé en mouvement réduit), panneau neutre, nom atténué, cloche. **Le bouton rond de la carte est un lien vers la fiche du bien** (`/properties/[id]`,
+`APP_PAGES.catalogProperty`), flèche pour un bien disponible comme cloche pour un bien pris : le parcours de la cloche (capture de lead) n'est pas dessiné, la
+fiche est en attendant le seul endroit où il peut mener (`aria-label` « Voir la fiche de … »). La fiche est une **page vide temporaire**, comme `/properties` :
+le même `PagePlaceholder` (`catalog/components/`), avec ses textes (`CATALOG.property`) ; elle ne lit pas le bien, un identifiant inconnu affiche la même page
+(cf. `fiche-bien-catalogue.md`). **Nom et bouton plus petits que la maquette** (23 px et 54 px dessinés), décision du 04/11/2026 : nom en `text-xs` (12 px) sur
+mobile et `text-base` (16 px) dès `sm`, bouton de 24 px puis 28 px, à peu près la taille du texte. Le panneau n'a plus sa hauteur fixe de 74 px (elle ne
+servait qu'à loger le bouton de 54 px) : il épouse son contenu (38 px sur mobile, 42 px dès `sm`), avec la même marge autour du bouton qu'à gauche du nom. Le nom est un `h4` sous le
+`h3` de la catégorie (`heading` de la carte, `h3` par défaut sur `/properties`).
+
+**Parallax des photos, comme les biens d'exception** (04/11/2026). La photo d'une carte est une `ParallaxPhoto` (celle de la Sélection, `catalog/components/`) : son calque,
+20 % plus haut que le cadre, avance moins vite que la carte au défilement (de -7,5 % à +7,5 % ; mesuré en défilant : 2,9 %, 5,3 %, puis 7,5 %), sans jamais être
+agrandi. Coupé sous `prefers-reduced-motion`, réduit de moitié sur écran tactile. Le zoom au survol, ajouté d'abord à la photo, est retiré : la carte se comporte comme
+celles de la Sélection, un seul mouvement par photo.
+
+**Filtres → `/properties`** (décision du 04/11/2026). La barre ne filtre pas la galerie : **« Valider » (ou Entrée dans la recherche) mène à `/properties` avec les
+filtres posés en paramètres de l'URL**, au vocabulaire de la liste des biens (`listPropertiesSchema`) : `search` (la recherche, rognée), `typeId` (le type choisi),
+`categoryId` (la catégorie choisie, ajoutée le 05/11/2026) et `isAvailable` (`true` ou `false`). Un filtre vide est omis, sans filtre c'est `/properties` tout court (`toPropertiesUrl`, `services/gallery.utils.ts`). La page
+`/properties` les relira (nuqs) quand elle sera construite ; pour l'instant elle est vide. La liste « Catégorie » de la première version est devenue **« Type de
+bien »**, premier choix **« Tous les types »** ; une liste « Catégorie » est revenue le 05/11/2026, sur les catégories de biens visibles (voir plus bas). Ses choix sont les **types de
+biens visibles, lus en base** (`PropertyTypesServicesImpl.visible()`, publique : id et nom des types `isVisible`, dans l'ordre de la position ;
+`GET /api/v1/property-types/visible`), préchargés côté serveur par `GallerySection` (le navigateur ne les redemande pas, testé). Sans type visible, ou si leur
+lecture échoue, la liste n'a que « Tous les types » et le menu reste (même règle pour « Toutes les catégories »). La liste « Disponibilité » : « Toutes disponibilités » par défaut (la maquette y affiche « Disponible »
+alors que la rangée montre aussi des biens réservés et loués), puis « Disponible » et « Indisponible ».
+
+**Filtres regroupés dans un menu « Filtres » + liste « Catégorie »** (décision du 05/11/2026, après la maquette). Les quatre éléments posés côte à côte (recherche, type,
+disponibilité, « Valider ») sont **regroupés dans un seul menu** : un bouton « Filtres » (icône, libellé, chevron ; 44 px, rayon 6 ; ouvert, contour et fond or comme celui du
+back-office) ouvre un `Popover` aligné à droite, 22 rem au plus et jamais plus large que l'écran. Dedans, dans l'ordre : la recherche d'une adresse, **Type de bien**,
+**Catégorie**, **Disponibilité** et « Valider » (pleine largeur). Le `<form role="search">` est **dans** le panneau : il s'ouvre dans un portail, un « Valider » posé hors du
+`<form>` ne le soumettrait pas. « Valider » (ou Entrée) referme le menu et mène à `/properties` ; choisir dans une liste ne le referme pas, un premier Échap ne ferme que la
+liste (le second, le menu). Le brouillon vit dans la barre : fermer le menu ne perd pas la saisie.
+**Catégorie** : « Toutes les catégories » d'abord, puis les **catégories de biens visibles** (`isVisible`, celles que la page « Types et catégories » rend visibles), lues
+en base (`PropertyCategoriesServicesImpl.visible()`, publique : id et nom, dans l'ordre du nom ; `GET /api/v1/property-categories/visible`), préchargées côté serveur par
+`GallerySection` comme les types. Le choix part dans l'URL sous `categoryId`, le nom du filtre de la liste des biens (`/properties?…&categoryId=…`).
+
+**Composants shadcn, entrée en fondu.** Le menu est fait des briques partagées, qui sont des composants shadcn : `Popover`, `SearchField` (`Input`), `MenuSelect` (`Select` de
+Base UI, dont le menu ouvert reçoit `theme-lux` : il vit dans un portail, hors de la page) et `Button`, aux dimensions de la maquette (44 px, rayon 6) via
+`className` / `inputClassName` ; `MenuSelect` a vu son icône devenir facultative. Le bouton « Filtres » est un `RevealItem staggered` **en fondu seul** (`from` vide : ni
+glissement ni échelle), dans la cascade de l'en-tête, à la suite du titre. Les premières versions filtraient la galerie sur place avec des `<select>` natifs : abandonné.
+
+**Données : réelles depuis le 05/11/2026** (le mock reste en option, voir plus bas). `features/gallery/dto/schema.ts` (la forme de la route : catégories, `availableCount`, biens avec `status` `available | unavailable`),
+`mocks/gallery.mock.ts` (trois catégories de quatre biens, 24 / 12 / 18 disponibles, un bien indisponible dans chacune),
+`USE_GALLERY_MOCK` **faux par défaut** (`NEXT_PUBLIC_USE_GALLERY_MOCK=true` rend le mock ; les **types et catégories du filtre sont réels** dans les deux cas). Douze photos dans `public/mocks/properties/` (sept
+nouvelles, extraites de l'export et recompressées en 1200 px, comme les cinq de la Sélection). **Deux états seulement, décision du 05/11/2026** : disponible ou indisponible (`isAvailable`), sans distinguer « réservé » de « loué » (les badges de la maquette
+« Réservé » et « Loué » deviennent « Indisponible »). **Passage au réel (fait le 05/11/2026)** : `GallerySection` précharge la galerie par `GalleryServicesImpl.collections()`
+(`services/gallery.server.ts`), le navigateur la lit par `GET /api/v1/gallery` ; le mock ne sert plus que sur demande
+(cf. `decisions/galerie.md`).
+
+**Navbar** : le lien « Biens » mène à `/properties` (04/11/2026) ; il est allumé sur cette page et **sous elle** (`/properties/[id]`), l'accueil ne l'étant que sur
+`/` (`isActive`, `glass-navbar.tsx`). **À traiter, non fait ici** : les liens « Tout voir » ne portent pas la catégorie. Le lien de la cloche (bien pris) mène à la
+fiche faute de parcours dessiné.
+
+## 15. Section Décorateurs — « Les signatures » (04/11/2026)
+
+Frames `hSAsy` (section), `C9Nvb`, `e29ZWu`, note `IJTeJ`, relevées dans l'export de la maquette. Branche `feat/accueil-decorateurs`. Fond `lux-ink` (la Galerie, entre la
+Sélection et elle, est en `lux-ink-deep`), padding 104 haut / 110 bas, **pas de marge à droite** : la piste déborde de l'écran. **Un composant unique,
+comme la Sélection et la Galerie** : `DecoratorsSection` (`components/decorators/decorators-section.tsx`) précharge les décorateurs côté serveur puis rend
+`DecoratorsContent` (client) ; interrupteur `CATALOG_SECTIONS.decorators`, id `decorateurs` (l'ancre du lien « Décorateurs » de la navbar).
+
+**Correction de la maquette** : elle dessine quatre portraits (« Quatre univers, quatre écritures »). La section montre un **carrousel des huit derniers décorateurs
+inscrits**, du plus récent au plus ancien ; le texte ne compte donc plus (« Chacun son écriture. Choisissez le décorateur dont le style prolonge le vôtre… »).
+
+**Disposition.** À gauche, l'intro de 360 px : eyebrow « Les signatures », titre sur trois lignes (« Ceux qui », « habillent » en or italique, « nos murs »), texte, bouton
+« Voir les décorateurs » et deux flèches de 46 px. À droite, la piste : cartes de 250 px, écart 24, portrait 250 × 340 (rayon 6, liseré or), puis « Prénom Nom »
+(Cormorant 22) et le style en italique or (Cormorant 14) **sous** la photo. La marge de gauche est celle du contenu de la page (64 px, centrée au-delà de 1440), la piste
+va jusqu'au bord de l'écran, avec la marge de droite du contenu au bout du défilement. Sous `lg`, l'intro passe au-dessus et la piste dessous, toujours à fleur d'écran à droite.
+
+**Carrousel shadcn (Embla)**, pas de Swiper : le `Carousel` enveloppe **toute la rangée**, intro comprise, pour que les flèches de l'intro (hors de la piste) le pilotent par
+`useCarousel` ; seule `CarouselContent` est la fenêtre qui défile. `dragFree` (glisser libre à la souris et au doigt), les flèches avancent d'une carte (≈ 274 px),
+« précédent » s'éteint au départ et « suivant » à la fin (vérifié, y compris après un glisser). Région nommée « Les derniers décorateurs inscrits ».
+`ArrowButton` gagne la taille `md` (46 px) et l'état désactivé (rond éteint, sans bordure or).
+
+**Animations (Motion)** : chaque élément **monte depuis le bas en fondu** et entre l'un après l'autre. L'intro (7 éléments : eyebrow, trois lignes du titre, texte, bouton,
+flèches) part de +48 px, les cartes de +56 px, à 0,1 s d'écart, deux cascades (`RevealOnView`) qui partent quand leur colonne atteint les trois quarts de l'écran.
+Mesuré : 50 % d'opacité à 197, 296, 397… ms pour l'intro comme pour les cartes. Sous `prefers-reduced-motion`, `MotionConfig` ne garde que le fondu ; sans JavaScript,
+`VISIBLE_WITHOUT_JS` les laisse lisibles. Chaque carte est un `RevealItem` **dans** sa diapositive : Embla mesure la diapositive, pas l'élément animé.
+**Parallax des portraits** : la `ParallaxPhoto` de la Sélection et de la Galerie, inchangée (de -7,5 % à +7,5 %, jamais agrandie, coupée en mouvement réduit, réduite de moitié
+au doigt) ; mesuré : -0,3 %, 2,2 %, 5,2 %, 6,2 % pendant le défilement.
+
+**Photo facultative.** Un décorateur peut ne pas avoir de photo, ou sa photo ne pas charger : ses **initiales** (Cormorant léger or) sont posées derrière le cadre, et
+`PropertyPhoto` a une prop `fallback` (`null` pour les portraits) pour que l'image de repli d'**un bien** ne les recouvre jamais. 
+
+**Données : la base, par un service public dédié au catalogue** (04/11/2026). `DecoratorsServicesImpl.latest()` (`features/decorators/`) : **publique** (aucune session ni
+permission), elle lit en une requête (`findLatest(8)`) les **8 derniers décorateurs inscrits** non supprimés (`createdAt` décroissant, `id` pour départager), avec le fichier de leur
+photo, et les réduit à la projection **`PublicDecorator`** : id, prénom, nom, `decorationType` (le style, vide s'il n'y en a pas) et `photoUrl` (`null` sans photo). **Ni téléphone, ni
+email, ni expérience** : `GET /api/v1/decorators`, la liste publique existante, renvoie la fiche entière (`DecoratorSchema`) et mettrait les coordonnées des décorateurs dans le HTML
+préchargé de l'accueil. Route **`GET /api/v1/decorators/latest`**, publique, qui rend cette liste (pas une page). `PUBLIC_DECORATORS_MAX` (8) vit dans `dto/schema.ts` : il borne
+la lecture et le schéma de la réponse que le navigateur valide (un neuvième décorateur la fait refuser, et des coordonnées envoyées par erreur sont retirées par le schéma).
+
+**Deux chemins, un seul préchargement.** Côté serveur, `DecoratorsSection` précharge par `loadLatestDecorators()` (`services/decorators.server.ts`), qui appelle le service directement : une
+URL relative ne se résout pas côté serveur, et ce fichier ne doit jamais être importé par un composant client (le service tirerait la base dans le navigateur). Côté navigateur,
+`fetchLatestDecoratorsApi` appelle la route ; comme les décorateurs sont déjà dans le cache hydraté, il ne la redemande pas (testé). **Mock facultatif** :
+`NEXT_PUBLIC_USE_SIGNATURES_MOCK=true` (`USE_SIGNATURES_MOCK`, `decorators.api.ts`) remplace les deux chemins par `mocks/signatures.mock.ts`, **huit décorateurs avec portrait** (les
+quatre premiers sont ceux de la maquette) : la base de dev n'en a que deux, huit cartes se jugent mieux (les flèches ne défilent qu'avec assez de cartes). Huit portraits dans
+`public/mocks/decorators/` : les quatre de la maquette et quatre d'essais antérieurs de la maquette (les « variantes » `generated-…471396` à `…471862` sont les **mêmes** personnes que
+celles de la maquette, pas des portraits de plus). Le cas « sans photo » (les initiales) se voit sur les vrais décorateurs : un décorateur sans style n'a simplement pas de ligne de style.
+
+**« Voir les décorateurs » → `/decorators`** (`APP_PAGES.catalogDecorators`), **page vide temporaire**, comme `/properties` : le même `PagePlaceholder`. La liste complète viendra de
+`GET /api/v1/decorators`. **Le lien « Décorateurs » de la navbar mène à `/decorators`** (04/11/2026), comme « Biens » à `/properties` : il n'y a plus aucune ancre dans la navbar, chaque lien mène à sa page et s'allume
+sur elle (`isActive`). Le `#decorateurs` de la section reste l'ancre de la section sur l'accueil (`scroll-mt`).

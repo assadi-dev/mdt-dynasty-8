@@ -4,7 +4,7 @@ import type { ListTaxesQuery } from "../dto/schema"
 
 // Champs modifiables d'une taxe, tous facultatifs (modification partielle).
 export type TaxesSqlUpdate = Partial<
-  Pick<TaxesSqlInsert, "name" | "value" | "description">
+  Pick<TaxesSqlInsert, "name" | "type" | "value" | "description">
 >
 
 // Les taxes supprimées (suppression douce) ne sont jamais renvoyées.

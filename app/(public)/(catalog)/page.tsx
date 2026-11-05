@@ -3,6 +3,8 @@ import type { Metadata } from "next"
 import { APP_PAGES } from "@/core/page-and-routes"
 import { generateTitleMetadata } from "@/lib/page-metadata"
 
+import { DecoratorsSection } from "./components/decorators/decorators-section"
+import { GallerySection } from "./components/gallery/gallery-section"
 import { HeroSection } from "./components/hero/hero-section"
 import { SelectionSection } from "./components/selection/selection-section"
 
@@ -14,8 +16,8 @@ export function generateMetadata(): Metadata {
 }
 
 // L'accueil du catalogue : une suite de sections, chacune **un composant autonome** qui porte ses propres données,
-// ses états et son interrupteur (cf. maquette/decisions/accueil-catalogue.md §13). Activer ou retirer une section,
-// c'est une ligne ici. Galerie et Décorateurs viendront après la Sélection. Navbar et pied de page sont dans le layout
+// ses états et son interrupteur (cf. maquette/decisions/accueil-catalogue.md §13 et §14). Activer ou retirer une section,
+// c'est une ligne ici. Les Décorateurs (« Les signatures ») suivent la Galerie. Navbar et pied de page sont dans le layout
 // du groupe (`(catalog)/layout.tsx`), partagés avec les futures pages `/properties` et la fiche bien.
 //
 // `page.tsx` ne rend pas un unique `<NomPage>Client` (`convention-code.md`, règle 6) : aucun hook client n'est
@@ -26,6 +28,8 @@ export default function Page() {
     <>
       <HeroSection />
       <SelectionSection />
+      <GallerySection />
+      <DecoratorsSection />
     </>
   )
 }

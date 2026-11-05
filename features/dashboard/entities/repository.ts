@@ -36,9 +36,9 @@ export type TransactionTypeRow = Pick<
 // La fiche d'un vendeur : de quoi afficher son nom.
 export type SellerRow = Pick<EmployeesSqlInfer, "id" | "firstName" | "lastName">
 
-// Un bien et le nom de son type (« Appartement »).
+// Un bien et le nom de son type (« Appartement »), `null` pour un bien sans type.
 export type PropertyRow = Pick<PropertiesSqlInfer, "id" | "name"> & {
-  typeName: string
+  typeName: string | null
 }
 
 export interface IDashboardReadRepository {

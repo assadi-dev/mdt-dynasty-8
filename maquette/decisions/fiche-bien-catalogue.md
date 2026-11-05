@@ -9,6 +9,11 @@ Antigravity (`bin/antigravity-ide -r`) — sans effet, le socket reste vide. Ce 
 **règles métier données directement par l'utilisateur** et de ce qui existe déjà dans le code ; la mise
 en page exacte (dimensions, en-tête, copie) reste à relever une fois pencil reconnecté (§5).
 
+**Mise à jour du 04/11/2026** : la route `/properties/[id]` existe, en **page vide temporaire** (titre « Fiche du Bien » et un texte), à
+`app/(public)/(catalog)/properties/[id]/page.tsx`, déclarée dans `APP_PAGES` (`catalogProperty(id)`). Elle partage le composant `PagePlaceholder` avec
+`/properties` et ne lit pas encore le bien. Le bouton rond de chaque carte de la Galerie de l'accueil y mène (cf.
+[accueil-catalogue.md](accueil-catalogue.md) §14). Le reste de ce plan est à construire.
+
 ## 1. Règles métier confirmées (à appliquer, pas à redessiner)
 
 - **Section Localisation : affichée seulement si le bien a des coordonnées renseignées**
