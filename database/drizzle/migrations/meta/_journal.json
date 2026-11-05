@@ -176,6 +176,13 @@
       "when": 1793826589753,
       "tag": "0024_tax_type",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1793894989954,
+      "tag": "0025_gallery",
+      "breakpoints": true
     }
   ]
 }

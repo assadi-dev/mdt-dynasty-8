@@ -16,6 +16,7 @@ Trois dossiers voisins, trois rôles différents :
 
 | Fiche | Sujet | Statut |
 |---|---|---|
+| [galerie.md](galerie.md) | Galerie de l'accueil : catégories de biens retenues, biens ordonnés, publication d'un bloc, lecture publique | serveur en place (05/11/2026) ; page du back-office et branchement de l'accueil à faire |
 | [rbac.md](rbac.md) | Rôles hiérarchisés, permissions `resource:action`, vérification côté services | socle en place ; clés de suspension tranchées le 31/10/2026 (cf. comptes.md) |
 | [page-roles.md](page-roles.md) | Page « Rôles & permissions » : panneau des rôles, liste en cascade + récapitulatif, brouillon par rôle, création / duplication (position « juste sous »), suppression avec réaffectation, règles de rang côté serveur, écarts avec la maquette | en place (24/10/2026) ; déplacement d'un rôle et audit à faire |
 | [premier-admin.md](premier-admin.md) | Création du premier Admin (page `/creer-admin` ou seed) et connexion immédiate | en place |

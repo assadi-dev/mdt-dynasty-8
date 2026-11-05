@@ -222,7 +222,7 @@ test("le nombre de biens s'accorde : un seul, aucun", async () => {
   expect(screen.getByText("Aucun bien disponible")).toBeInTheDocument()
 })
 
-test("un bien disponible a sa pastille or ; un bien réservé ou loué, sa pastille rouge et sa photo en noir et blanc", async () => {
+test("un bien disponible a sa pastille or ; un bien indisponible, sa pastille rouge et sa photo en noir et blanc", async () => {
   renderSection()
   await screen.findByText("Villa Aurore")
 
@@ -232,9 +232,11 @@ test("un bien disponible a sa pastille or ; un bien réservé ou loué, sa pasti
     within(card("Villa Aurore")).getByText("Disponible")
   ).toBeInTheDocument()
   expect(
-    within(card("Domaine des Cyprès")).getByText("Réservé")
+    within(card("Domaine des Cyprès")).getByText("Indisponible")
   ).toBeInTheDocument()
-  expect(within(card("Hôtel Vasseur")).getByText("Loué")).toBeInTheDocument()
+  expect(
+    within(card("Hôtel Vasseur")).getByText("Indisponible")
+  ).toBeInTheDocument()
 
   const photo = (name: string) => card(name).querySelector("img")!
   expect(photo("Villa Aurore")).not.toHaveClass("grayscale")

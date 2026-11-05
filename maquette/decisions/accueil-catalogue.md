@@ -321,7 +321,7 @@ Contrairement à la Sélection, qui disparaît sans bien d'exception, la Galerie
 correspond aux filtres » n'est plus celui de l'accueil, qui ne filtre plus : il revient à `/properties`.
 
 **Cartes.** `PropertyGalleryCard` et `StatusBadge` sont dans `app/(public)/catalog/components/` (partagés avec `/properties`, cf. §5). Disponible : contour
-crème, badge verre or, panneau pilule or, flèche. Réservé / loué : photo en noir et blanc (`grayscale`), voile `bg-scrim-card-unavailable`, badge rouge dont le
+crème, badge verre or, panneau pilule or, flèche. Indisponible : photo en noir et blanc (`grayscale`), voile `bg-scrim-card-unavailable`, badge rouge dont le
 point pulse (coupé en mouvement réduit), panneau neutre, nom atténué, cloche. **Le bouton rond de la carte est un lien vers la fiche du bien** (`/properties/[id]`,
 `APP_PAGES.catalogProperty`), flèche pour un bien disponible comme cloche pour un bien pris : le parcours de la cloche (capture de lead) n'est pas dessiné, la
 fiche est en attendant le seul endroit où il peut mener (`aria-label` « Voir la fiche de … »). La fiche est une **page vide temporaire**, comme `/properties` :
@@ -352,12 +352,12 @@ Base UI, dont le menu ouvert reçoit `theme-lux` : il vit dans un portail, hors 
 `RevealItem staggered` **en fondu seul** (`from` vide : ni glissement ni échelle), dans la cascade de l'en-tête : ils entrent l'un après l'autre à 0,15 s, à la suite du
 titre (mesuré : 50 % d'opacité à 656, 806, 956 et 1105 ms). Les premières versions filtraient la galerie sur place avec des `<select>` natifs : abandonné.
 
-**Données : mock.** `features/gallery/dto/schema.ts` (la forme de la route : catégories, `availableCount`, biens avec `status` `available | reserved | rented`),
-`mocks/gallery.mock.ts` (trois catégories de quatre biens, 24 / 12 / 18 disponibles, un bien réservé dans les deux premières, un loué dans la troisième),
+**Données : mock.** `features/gallery/dto/schema.ts` (la forme de la route : catégories, `availableCount`, biens avec `status` `available | unavailable`),
+`mocks/gallery.mock.ts` (trois catégories de quatre biens, 24 / 12 / 18 disponibles, un bien indisponible dans chacune),
 `USE_GALLERY_MOCK` vrai par défaut (les **types du filtre, eux, sont réels**) (`NEXT_PUBLIC_USE_GALLERY_MOCK=false` appelle la vraie route). Douze photos dans `public/mocks/properties/` (sept
-nouvelles, extraites de l'export et recompressées en 1200 px, comme les cinq de la Sélection). Le bien « est-il loué ou réservé » viendra des transactions
-(`catalogue-biens.md` §7) : le back-office ne connaît que `isAvailable`. **Passage au réel** : créer `features/gallery/` (service public filtré `isOnline`,
-route), faire appeler `GalleryServicesImpl.collections()` à `GallerySection`, retirer le drapeau du mock.
+nouvelles, extraites de l'export et recompressées en 1200 px, comme les cinq de la Sélection). **Deux états seulement, décision du 05/11/2026** : disponible ou indisponible (`isAvailable`), sans distinguer « réservé » de « loué » (les badges de la maquette
+« Réservé » et « Loué » deviennent « Indisponible »). **Passage au réel** : `features/gallery/` et sa route existent (05/11/2026, cf. `decisions/galerie.md`) ; il reste à
+faire appeler `GalleryServicesImpl.collections()` à `GallerySection` et à retirer le drapeau du mock.
 
 **Navbar** : le lien « Biens » mène à `/properties` (04/11/2026) ; il est allumé sur cette page et **sous elle** (`/properties/[id]`), l'accueil ne l'étant que sur
 `/` (`isActive`, `glass-navbar.tsx`). **À traiter, non fait ici** : les liens « Tout voir » ne portent pas la catégorie. Le lien de la cloche (bien pris) mène à la

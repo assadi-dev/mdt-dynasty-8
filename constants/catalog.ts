@@ -35,8 +35,7 @@ export const CATALOG = {
   // le badge passe en majuscules par CSS, pour qu'un lecteur d'écran ne l'épelle pas.
   status: {
     available: "Disponible",
-    reserved: "Réservé",
-    rented: "Loué",
+    unavailable: "Indisponible",
   },
   // La page `/properties`, vide pour l'instant (maquette `cD4Ck` à construire : cf. maquette/decisions/catalogue-biens.md).
   properties: {

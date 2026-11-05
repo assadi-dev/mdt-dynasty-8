@@ -89,8 +89,7 @@ test("la galerie affiche trois catégories de quatre biens, dont les biens pris 
     "Maisons de ville",
   ])
   await expect(gallery.getByRole("heading", { level: 4 })).toHaveCount(12)
-  await expect(gallery.getByText("Réservé")).toHaveCount(2)
-  await expect(gallery.getByText("Loué")).toHaveCount(1)
+  await expect(gallery.getByText("Indisponible")).toHaveCount(3)
 })
 
 // Les choix de la liste « Type de bien » sont les types de biens visibles, lus en base : la route publique et la liste

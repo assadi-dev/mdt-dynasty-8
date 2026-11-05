@@ -87,5 +87,5 @@ Tables, services, routes API et seed en place (pas encore de page ni de hooks) �
   (types dans leur ordre d'affichage, catégories de A à Z, une page de 100) : les **vraies données de la
   base**, le mock seulement pour les tests (`NODE_ENV === "test"`, 21/10/2026). La catégorie y est
   **facultative** (`decisions/biens.md`) et son champ est grisé quand la liste est vide. Pas encore de page de réglages.
-- **Sens du mot « catégorie »** : la Galerie (max 5 catégories × 10 biens) a ses propres
-  catégories, distinctes de `property_categories`.
+- **Sens du mot « catégorie »** : tranché le 05/11/2026, la Galerie (max 5 catégories × 10 biens) utilise
+  `property_categories` (cf. `galerie.md`).

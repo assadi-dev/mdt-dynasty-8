@@ -65,6 +65,14 @@ async function listFactory(propertyId: string) {
   return (await read.findActive(propertyId)).map(photoFactory)
 }
 
+// L'adresse de la couverture de plusieurs biens, par id de bien (un bien sans photo n'y figure pas).
+async function coverUrlsFactory(propertyIds: string[]) {
+  const covers = await read.findCovers(propertyIds)
+  return Object.fromEntries(
+    covers.map((cover) => [cover.propertyId, toMediaUrl(cover.key)])
+  )
+}
+
 export const PropertyPhotosServicesImpl: PropertyPhotosServices = {
   async list(propertyId) {
     await AccountsServicesImpl.requirePermission("property:read")
@@ -80,10 +88,11 @@ export const PropertyPhotosServicesImpl: PropertyPhotosServices = {
 
   async coverUrls(propertyIds) {
     await AccountsServicesImpl.requirePermission("property:read")
-    const covers = await read.findCovers(propertyIds)
-    return Object.fromEntries(
-      covers.map((cover) => [cover.propertyId, toMediaUrl(cover.key)])
-    )
+    return coverUrlsFactory(propertyIds)
+  },
+
+  async uncheckedCoverUrls(propertyIds) {
+    return coverUrlsFactory(propertyIds)
   },
 
   async isPublic(mediaId) {
