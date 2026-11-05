@@ -155,8 +155,9 @@ function PropertyChoice({
   )
 }
 
-// La fenêtre « Ajouter des biens à « Villas & Domaines » » (maquette `R28ZY`) : tous les biens en ligne, avec un filtre
-// par catégorie de bien, une recherche par nom et « Masquer les biens placés ailleurs ». On en coche un ou plusieurs ;
+// La fenêtre « Ajouter des biens à « Villas & Domaines » » (maquette `R28ZY`) : les biens en ligne de la catégorie, avec
+// un filtre par catégorie de bien (« Toutes catégories » les montre tous), une recherche par nom et « Masquer les biens
+// placés ailleurs ». On en coche un ou plusieurs ;
 // ils s'ajoutent **à la suite**, dans l'ordre où on les a choisis, sans dépasser les 10 de la catégorie. Le pied dit où
 // ils vont et combien de places restent.
 //
@@ -174,7 +175,8 @@ export function AddPropertiesModal({
 }) {
   const { close } = useModalController()
   const { data, isPending, isError, refetch } = useFetchGalleryOptions()
-  const [filterCategory, setFilterCategory] = useState(ALL)
+  // `null` tant que le filtre n'a pas été touché : il suit alors la catégorie à laquelle on ajoute (voir plus bas).
+  const [pickedFilter, setPickedFilter] = useState<string | null>(null)
   const [search, setSearch] = useState("")
   const [hidePlaced, setHidePlaced] = useState(false)
   // Les ids choisis, dans l'ordre du choix : c'est l'ordre dans lequel ils s'ajoutent.
@@ -188,6 +190,21 @@ export function AddPropertiesModal({
   const placedCount = placed.size
   const room = GALLERY_PROPERTIES_MAX - placedCount
   const atCapacity = chosen.length >= room
+
+  // La fenêtre s'ouvre sur les biens en ligne de la catégorie elle-même (la catégorie de bien du même nom : `Suite` →
+  // les biens classés `Suite`) ; l'utilisateur change de catégorie, ou passe à « Toutes catégories », par le filtre.
+  // Une catégorie sans bien en ligne ne montrerait qu'une liste vide : la fenêtre reste alors sur tous les biens, et le
+  // dit (`ownCount === 0`), tant que le filtre n'a pas été touché.
+  const ownCount = useMemo(
+    () =>
+      (data?.properties ?? []).filter(
+        (property) => property.categoryId === categoryId
+      ).length,
+    [data, categoryId]
+  )
+  const filterCategory = pickedFilter ?? (ownCount > 0 ? categoryId : ALL)
+  const showsAllByDefault =
+    pickedFilter === null && data !== undefined && ownCount === 0
 
   const properties = useMemo(() => {
     const term = normalizeText(search)
@@ -243,7 +260,7 @@ export function AddPropertiesModal({
             icon={LayoutGridIcon}
             items={categoryItems}
             value={filterCategory}
-            onValueChange={setFilterCategory}
+            onValueChange={setPickedFilter}
             className="w-full sm:w-[190px]"
           />
           <SearchField
@@ -265,9 +282,16 @@ export function AddPropertiesModal({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-lux-muted">
-          <p className="text-xs font-medium">
-            {isFiltered ? text.matching(properties.length) : text.total(total)}
-          </p>
+          <div className="flex flex-col gap-0.5">
+            <p className="text-xs font-medium">
+              {isFiltered
+                ? text.matching(properties.length)
+                : text.total(total)}
+            </p>
+            {showsAllByDefault ? (
+              <p>{text.noneInCategory(category?.name ?? "")}</p>
+            ) : null}
+          </div>
           <ul className="flex flex-wrap items-center gap-3.5">
             {[
               ["bg-lux-gold-soft", text.legend.selected],

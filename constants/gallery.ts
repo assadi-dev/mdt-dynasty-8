@@ -96,6 +96,10 @@ export const GALLERY = {
       `${plural(count, "bien", "biens")} dans le catalogue`,
     matching: (count: number) =>
       count > 1 ? `${count} biens correspondent` : `${count} bien correspond`,
+    // La fenêtre s'ouvre sur les biens de la catégorie ; quand elle n'en a aucun en ligne, elle propose tous les biens
+    // et le dit.
+    noneInCategory: (name: string) =>
+      `Aucun bien en ligne dans « ${name} » : tous les biens en ligne sont proposés.`,
     legend: {
       selected: "Nouvelle sélection",
       added: "Déjà dans cette catégorie",

@@ -63,6 +63,11 @@ Maquette `Y69r3` (page) et `R28ZY` (fenêtre « Ajouter des biens »), cf. `maqu
 - **Fenêtre « Ajouter des biens »** : filtre par catégorie de bien, recherche par nom (sans casse ni accents), « Masquer
   les biens placés ailleurs », quatre états de carte (déjà ici, choisi « Position 7 », « Aussi en 02 » qui n'empêche rien,
   libre). Les biens choisis s'ajoutent **à la suite, dans l'ordre du choix**, dans la limite des places restantes.
+  **Elle s'ouvre sur les biens en ligne de la catégorie elle-même** (demandé le 05/11/2026) : le filtre démarre sur la
+  catégorie de bien du même nom (`Suite` → les biens classés `Suite`, `properties.category_id`), « Toutes catégories » les
+  montre tous. Une catégorie qui n'a **aucun bien en ligne** ne produirait qu'une liste vide : la fenêtre reste sur tous les
+  biens et le dit sous le compteur (« Aucun bien en ligne dans « Suite » : tous les biens en ligne sont proposés. »), tant que
+  le filtre n'a pas été touché. Un bien sans catégorie (`category_id` nul) ne figure sous aucun filtre de catégorie.
 - **Glisser-déposer par Swapy**, comme les photos d'un bien (`useSwapySort` de `components/shared/PhotoUploader/`, réutilisé
   tel quel). Swapy **échange** deux éléments (il n'insère pas) ; les flèches ‹ › / ↑ ↓ restent le chemin au clavier. **Licence de
   Swapy** (GPL ou commerciale) : toujours à trancher avant la mise en ligne (cf. `photos-formulaire.md`).
