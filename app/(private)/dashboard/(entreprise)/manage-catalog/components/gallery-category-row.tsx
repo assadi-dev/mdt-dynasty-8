@@ -52,10 +52,13 @@ export function GalleryCategoryRow({
     <div data-swapy-item={category.id} className="group/item size-full">
       <div
         className={cn(
-          "flex items-center gap-2 rounded-[10px] border py-3 pr-2.5 pl-2 transition-colors group-data-[swapy-dragging]/item:opacity-60 group-data-[swapy-dragging]/item:shadow-lg",
+          "flex items-center gap-2 rounded-[10px] border py-3 pr-2.5 pl-2 transition-colors group-data-[swapy-dragging]/item:shadow-lg",
+          // Les fonds sont des voiles semi-transparents sur la carte : pendant le glissement la ligne passe sur les autres
+          // et les laisserait voir. Glissée, elle prend la couleur qu'elle a au repos, mais **opaque** (le même voile
+          // mélangé d'avance au fond de la carte).
           isSelected
-            ? "border-lux-gold bg-lux-gold/24"
-            : "border-lux-cream/12 bg-lux-cream/8"
+            ? "border-lux-gold bg-lux-gold/24 group-data-[swapy-dragging]/item:bg-[color-mix(in_oklab,var(--color-lux-gold)_24%,var(--color-lux-surface-1))]"
+            : "border-lux-cream/12 bg-lux-cream/8 group-data-[swapy-dragging]/item:bg-[color-mix(in_oklab,var(--color-lux-cream)_8%,var(--color-lux-surface-1))]"
         )}
       >
         {canEdit ? (

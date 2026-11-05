@@ -85,6 +85,12 @@ Maquette `Y69r3` (page) et `R28ZY` (fenêtre « Ajouter des biens »), cf. `maqu
   tel quel). Swapy **échange** deux éléments (il n'insère pas) ; les flèches ‹ › / ↑ ↓ restent le chemin au clavier. **Licence de
   Swapy** (GPL ou commerciale) : toujours à trancher avant la mise en ligne (cf. `photos-formulaire.md`).
   Le hook se relit à la fin de chaque glissement : sans cela, **seul le premier glissement marchait** (cf. `photos-formulaire.md`).
+  **L'élément qu'on glisse garde toute son opacité** (demandé le 05/11/2026) : seule une ombre portée le distingue pendant le
+  geste (`group-data-[swapy-dragging]/item:shadow-lg`), pas de translucidité. Les **fonds des lignes de catégories** sont des
+  voiles semi-transparents sur la carte (`bg-lux-cream/8`, `bg-lux-gold/24` si choisie) : glissée, la ligne laissait voir celles
+  qu'elle survole. Pendant le glissement elle prend le même voile **mélangé d'avance au fond de la carte** (`color-mix` avec
+  `lux-surface-1`), donc opaque, sans changer de couleur. Les cases de biens ont un fond opaque. Les vignettes de photos des
+  formulaires (`PhotoTile`) gardent leur opacité.
 - **La page tient dans la hauteur de l'écran** (demandé le 05/11/2026), dès `lg` : sa hauteur est `100svh − 8 rem` (la topbar de
   6 rem et les marges du shell, plancher de 30 rem), les deux cartes s'étirent sur toute la hauteur et la barre de publication
   est au bas de l'écran. **Ce qui dépasse défile dans la carte qui le contient**, jamais sur la page : la grille des cases dans
