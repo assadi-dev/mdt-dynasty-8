@@ -5,8 +5,8 @@ import { PropertyTypesServicesImpl } from "@/features/property-types/services"
 import { getQueryClient } from "@/lib/query-client"
 
 import { isCatalogSectionEnabled } from "../../services/catalog-sections.utils"
-import { fetchGalleryApi } from "../../services/gallery.api"
 import { GALLERY } from "../../services/gallery.queries"
+import { loadGallery } from "../../services/gallery.server"
 import { VISIBLE_PROPERTY_CATEGORIES } from "../../services/property-categories.queries"
 import { VISIBLE_PROPERTY_TYPES } from "../../services/property-types.queries"
 import { GalleryContent } from "./gallery-content"
@@ -22,11 +22,11 @@ import { GalleryContent } from "./gallery-content"
 //   sans nouvelle requête.
 //   `prefetchQuery` n'échoue jamais : si une lecture rate ici, `GalleryContent` réessaie dans le navigateur.
 //
-// Les types et les catégories sont lus **directement par leur service** (`PropertyTypesServicesImpl.visible()`,
-// `PropertyCategoriesServicesImpl.visible()`, publics) : une URL relative ne se résout pas côté serveur, et c'est la vraie
-// lecture. Le navigateur, lui, appelle les routes `GET /api/v1/property-types/visible` et
-// `GET /api/v1/property-categories/visible`. À la création de la feature `gallery`, `fetchGalleryApi` suivra le même
-// chemin (`GalleryServicesImpl.collections()`) ; les hooks et les clés ne changent pas.
+// La galerie, les types et les catégories de biens visibles sont lus **directement par leur service**
+// (`GalleryServicesImpl.collections()` par `loadGallery`, `PropertyTypesServicesImpl.visible()`,
+// `PropertyCategoriesServicesImpl.visible()`, tous publics) : une URL relative ne se résout pas côté serveur, et c'est la vraie
+// lecture. Le navigateur, lui, appelle les routes `GET /api/v1/gallery`, `GET /api/v1/property-types/visible` et
+// `GET /api/v1/property-categories/visible`.
 export async function GallerySection() {
   if (!(await isCatalogSectionEnabled("gallery"))) return null
 
@@ -34,7 +34,7 @@ export async function GallerySection() {
   await Promise.all([
     queryClient.prefetchQuery({
       queryKey: GALLERY.collection,
-      queryFn: () => fetchGalleryApi(),
+      queryFn: () => loadGallery(),
     }),
     queryClient.prefetchQuery({
       queryKey: VISIBLE_PROPERTY_TYPES.collection,

@@ -16,6 +16,7 @@ import {
   type GalleryCategory,
   type GalleryProperty,
 } from "@/features/gallery/dto/schema"
+import { GalleryServicesImpl } from "@/features/gallery/services"
 import { PropertyCategoriesServicesImpl } from "@/features/property-categories/services"
 import { PropertyTypesServicesImpl } from "@/features/property-types/services"
 import { getQueryClient } from "@/lib/query-client"
@@ -30,6 +31,18 @@ import {
 } from "../services/gallery.utils"
 import { fetchVisiblePropertyCategoriesApi } from "../services/property-categories.api"
 import { fetchVisiblePropertyTypesApi } from "../services/property-types.api"
+
+// Ces tests jugent la mise en page sur les données fictives de `mocks/gallery.mock.ts` (le drapeau est posé avant les
+// imports) ; le chemin **réel**, la base par le service côté serveur et la route côté navigateur, est dans
+// `gallery-section-database.test.tsx`.
+vi.hoisted(() => {
+  process.env.NEXT_PUBLIC_USE_GALLERY_MOCK = "true"
+})
+
+// Le service tire l'accès à la base (et la validation de l'environnement) : il n'est ici jamais appelé, la section lit le mock.
+vi.mock("@/features/gallery/services", () => ({
+  GalleryServicesImpl: { collections: vi.fn() },
+}))
 
 // La barre de filtres mène à `/properties` : on regarde l'adresse qu'elle demande, sans naviguer.
 const push = vi.fn()
@@ -584,6 +597,7 @@ test("activée, la section précharge la galerie, les types et les catégories v
 
   expect(isValidElement(element)).toBe(true)
   expect(collections).toHaveBeenCalledTimes(1)
+  expect(GalleryServicesImpl.collections).not.toHaveBeenCalled()
   // Côté serveur, les types et les catégories se lisent par leur service, pas par la route.
   expect(serverTypes).toHaveBeenCalledTimes(1)
   expect(serverCategories).toHaveBeenCalledTimes(1)
