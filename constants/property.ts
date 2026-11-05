@@ -249,7 +249,8 @@ export const PROPERTY = {
     photos: {
       label: "Photos",
       checklist: "Au moins une photo",
-      hint: "Au moins une photo est nécessaire pour publier.",
+      // Pas de rappel de règle sur cette étape (supprimé à la demande, le 05/11/2026) : l'erreur du champ photos le dit.
+      hint: "",
     },
   },
   // L'aperçu de la fiche (colonne de droite, la même à chaque étape) et sa liste « Avant publication ».

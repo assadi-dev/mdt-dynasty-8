@@ -567,11 +567,10 @@ describe("modification : un bien complet", () => {
     await waitFor(() => expect(currentStep()).toBe("Photos"))
 
     expect(onStepChange.mock.calls.map(([step]) => step)).toEqual([1, 2, 3])
-    await waitFor(() =>
-      expect(screen.getByRole("status")).toHaveTextContent(
-        "Au moins une photo est nécessaire pour publier."
-      )
-    )
+    // Pas de rappel de règle sur l'étape des photos.
+    expect(
+      screen.queryByText("Au moins une photo est nécessaire pour publier.")
+    ).not.toBeInTheDocument()
   })
 
   test("la carte de la nouvelle étape reçoit le focus", async () => {

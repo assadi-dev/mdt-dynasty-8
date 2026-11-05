@@ -321,3 +321,18 @@ range les biens par catégorie (`decisions/galerie.md`) : sans catégorie, un bi
   `""`.
 - **Galerie** : `GalleryOptionPropertySchema.categoryId` est un texte (plus `null`), la fenêtre « Ajouter des biens » n'a plus de
   biens « sans catégorie » à écarter.
+
+## Barre d'action dans la colonne de l'aperçu (05/11/2026)
+
+Demandé le 05/11/2026 : « Précédent » et « Continuer / Enregistrer / Publier le bien » quittent la barre qui courait sous
+toute la largeur du formulaire (boutons à droite) pour **le pied de la colonne de l'aperçu** (376 px, à partir de `lg`) :
+- la colonne de droite est un conteneur (`PropertyPreview` + `PropertyActionBar`) qui prend **la hauteur de la carte de
+  gauche** (la grille n'est plus `items-start`), et la barre y est poussée en bas (`mt-auto`) : elle est **toujours au bas
+  de la colonne**, alignée sur le bas de la carte, quelle que soit la hauteur de l'étape ;
+- les boutons prennent toute la largeur de la colonne, **`justify-between`** : « Précédent » contre le bord gauche, le bouton
+  d'avancement contre le bord droit ; le rappel de règle, quand l'étape en a un, est au-dessus d'eux ;
+- sous `lg` la grille n'a qu'une colonne : l'aperçu (visible dès `md`) puis la barre, sous la carte ; sous `md`, l'aperçu est
+  masqué et la barre reste seule sous la carte (les deux boutons se partagent la largeur) ;
+- **l'étape Photos n'a plus de rappel de règle** (« Au moins une photo est nécessaire pour publier. » supprimée) : la barre
+  n'écrit la ligne d'état, icône comprise, que si l'étape a un rappel (`PROPERTY.steps.<étape>.hint` non vide).
+Voir aussi `decisions/photos-formulaire.md` (aperçus carrés, deux rangées visibles, hauteur de la carte).
