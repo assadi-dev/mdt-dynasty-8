@@ -1,12 +1,9 @@
 import type { Gallery, GalleryCategory } from "@/features/gallery/dto/schema"
 
-// Données fictives de la section « Explorer par Catégorie » (maquette `WMevK`), en attendant que l'accueil lise la
-// feature `gallery` (cf. decisions/galerie.md). Elles ont la forme exacte de `GET /api/v1/gallery`.
-//
-// **Le mock est la voie par défaut** : la galerie réelle est vide tant que la page du back-office n'existe pas.
-// `NEXT_PUBLIC_USE_GALLERY_MOCK=false` appelle la vraie route. Il n'est importé que par `services/gallery.api.ts`.
-export const USE_GALLERY_MOCK =
-  process.env.NEXT_PUBLIC_USE_GALLERY_MOCK !== "false"
+// Données fictives de la section « Explorer par Catégorie » (maquette `WMevK`), pour juger la mise en page : trois
+// catégories de quatre biens, un bien indisponible dans chacune. Elles ont la forme exacte de `GET /api/v1/gallery`.
+// Elles ne servent que si `NEXT_PUBLIC_USE_GALLERY_MOCK=true` (cf. `USE_GALLERY_MOCK`, `services/gallery.api.ts`) ; il n'est
+// importé que par ce fichier.
 
 // Les photos sont celles de la maquette, recompressées (`public/mocks/properties/`).
 const cover = (slug: string) => `/mocks/properties/${slug}.jpg`

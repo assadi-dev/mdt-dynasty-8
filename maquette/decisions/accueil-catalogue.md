@@ -361,12 +361,13 @@ Base UI, dont le menu ouvert reçoit `theme-lux` : il vit dans un portail, hors 
 `className` / `inputClassName` ; `MenuSelect` a vu son icône devenir facultative. Le bouton « Filtres » est un `RevealItem staggered` **en fondu seul** (`from` vide : ni
 glissement ni échelle), dans la cascade de l'en-tête, à la suite du titre. Les premières versions filtraient la galerie sur place avec des `<select>` natifs : abandonné.
 
-**Données : mock.** `features/gallery/dto/schema.ts` (la forme de la route : catégories, `availableCount`, biens avec `status` `available | unavailable`),
+**Données : réelles depuis le 05/11/2026** (le mock reste en option, voir plus bas). `features/gallery/dto/schema.ts` (la forme de la route : catégories, `availableCount`, biens avec `status` `available | unavailable`),
 `mocks/gallery.mock.ts` (trois catégories de quatre biens, 24 / 12 / 18 disponibles, un bien indisponible dans chacune),
-`USE_GALLERY_MOCK` vrai par défaut (les **types du filtre, eux, sont réels**) (`NEXT_PUBLIC_USE_GALLERY_MOCK=false` appelle la vraie route). Douze photos dans `public/mocks/properties/` (sept
+`USE_GALLERY_MOCK` **faux par défaut** (`NEXT_PUBLIC_USE_GALLERY_MOCK=true` rend le mock ; les **types et catégories du filtre sont réels** dans les deux cas). Douze photos dans `public/mocks/properties/` (sept
 nouvelles, extraites de l'export et recompressées en 1200 px, comme les cinq de la Sélection). **Deux états seulement, décision du 05/11/2026** : disponible ou indisponible (`isAvailable`), sans distinguer « réservé » de « loué » (les badges de la maquette
-« Réservé » et « Loué » deviennent « Indisponible »). **Passage au réel** : `features/gallery/` et sa route existent (05/11/2026, cf. `decisions/galerie.md`) ; il reste à
-faire appeler `GalleryServicesImpl.collections()` à `GallerySection` et à retirer le drapeau du mock.
+« Réservé » et « Loué » deviennent « Indisponible »). **Passage au réel (fait le 05/11/2026)** : `GallerySection` précharge la galerie par `GalleryServicesImpl.collections()`
+(`services/gallery.server.ts`), le navigateur la lit par `GET /api/v1/gallery` ; le mock ne sert plus que sur demande
+(cf. `decisions/galerie.md`).
 
 **Navbar** : le lien « Biens » mène à `/properties` (04/11/2026) ; il est allumé sur cette page et **sous elle** (`/properties/[id]`), l'accueil ne l'étant que sur
 `/` (`isActive`, `glass-navbar.tsx`). **À traiter, non fait ici** : les liens « Tout voir » ne portent pas la catégorie. Le lien de la cloche (bien pris) mène à la

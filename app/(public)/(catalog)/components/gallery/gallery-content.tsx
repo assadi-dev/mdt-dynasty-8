@@ -19,8 +19,8 @@ const CASCADE_STAGGER = 0.15
 const TRIGGER_AT = 0.7
 
 // Le contenu de la section « Explorer par Catégorie » (maquette `WMevK`) : l'en-tête et sa barre de filtres, puis une
-// rangée par catégorie. Les catégories viennent du hook `useFetchGallery` (fictives pour l'instant, sans que le contenu
-// le sache), les choix des filtres « Type de bien » et « Catégorie » de `useFetchVisiblePropertyTypes` et
+// rangée par catégorie. Les catégories viennent du hook `useFetchGallery` (la galerie publiée par le back-office ; le contenu ne sait pas
+// si elle est réelle ou fictive, cf. `USE_GALLERY_MOCK`), les choix des filtres « Type de bien » et « Catégorie » de `useFetchVisiblePropertyTypes` et
 // `useFetchVisiblePropertyCategories` (lus en base). On l'utilise par `GallerySection`, qui précharge les trois et
 // peut la désactiver.
 //

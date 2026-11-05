@@ -127,6 +127,17 @@ Maquette `Y69r3` (page) et `R28ZY` (fenêtre « Ajouter des biens »), cf. `maqu
   donc pas. Recommandation : un défilement par flèches sur l'accueil ; sinon, limiter le back-office à 4.
 - **« Tout voir »** : à faire pointer vers `/properties?categoryId=…` quand cette page lira ses filtres. Un bien placé
   dans une catégorie qui n'est pas la sienne n'y apparaîtra pas.
-- **Accueil** (prochaine étape) : encore sur le mock (`USE_GALLERY_MOCK`). Pour le brancher : `GallerySection` appelle
-  `GalleryServicesImpl.collections()`, `fetchGalleryApi` la route, et le drapeau disparaît.
+- **Accueil : la section « La galerie » affiche la vraie galerie** (demandé le 05/11/2026). Côté serveur, `GallerySection`
+  précharge `loadGallery()` (`services/gallery.server.ts`), qui appelle `GalleryServicesImpl.collections()` (une URL relative
+  ne se résout pas côté serveur) : le HTML reçu contient déjà les catégories et les biens publiés. Côté navigateur,
+  `fetchGalleryApi` appelle `GET /api/v1/gallery` et valide la réponse (`GallerySchema` : 5 catégories au plus, 4 biens au plus
+  par catégorie, `available | unavailable`). Même montage que « Les signatures » (`decorators.server.ts`). **Le mock devient
+  optionnel** : `NEXT_PUBLIC_USE_GALLERY_MOCK=true` rend les trois catégories de quatre biens de `mocks/gallery.mock.ts`, pour juger
+  la mise en page quand la base de dev n'a que quelques biens (le drapeau vit dans `gallery.api.ts`). Ce qu'on voit : les
+  catégories **visibles** (l'œil du back-office) qui ont **au moins un bien en ligne**, dans l'ordre de la page Catalogue, avec leur
+  nombre de biens disponibles et leurs quatre premiers biens en ligne ; une galerie sans catégorie affiche « La galerie se
+  prépare ». Les tests : `gallery-section.test.tsx` (mise en page, sur le mock), `gallery-section-database.test.tsx` (le chemin
+  réel) et les e2e de `page.e2e.ts`, qui comparent la page à la route au lieu d'écrire des noms en dur.
+- **« Tout voir »** mène encore à `/properties` sans filtre : le lien par catégorie (`?categoryId=…`) attend que cette page lise
+  ses filtres.
 - **Journal d'audit** : la publication n'y écrit rien (feature `audit` pas encore en base).

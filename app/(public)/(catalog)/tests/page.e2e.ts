@@ -65,36 +65,91 @@ test("la section affiche cinq biens d'exception, dans l'ordre du back-office", a
   ])
 })
 
-// La Galerie est préchargée côté serveur comme la Sélection (cf. maquette/decisions/accueil-catalogue.md §14) : ses
-// catégories et ses biens sont dans le HTML reçu, avant tout JavaScript.
-test("la galerie est dans le HTML du serveur", async ({ request }) => {
-  const html = await (await request.get("/")).text()
-  expect(html).toContain("Explorer par")
-  for (const name of [
-    "Villas &amp; Domaines",
-    "Villa Céleste",
-    "Domaine des Cyprès",
-    "Hôtel Vasseur",
-  ]) {
-    expect(html).toContain(name)
+// La Galerie est la galerie **publiée par le back-office, lue en base** (cf. maquette/decisions/accueil-catalogue.md §14 et
+// decisions/galerie.md) : la base de dev n'est pas la nôtre à fixer, on ne compare donc pas à des noms écrits ici mais à ce
+// que dit la route publique `GET /api/v1/gallery`.
+type PublishedGalleryCategory = {
+  id: string
+  name: string
+  availableCount: number
+  properties: { id: string; name: string; status: string }[]
+}
+
+async function publishedGallery(request: APIRequestContext) {
+  const response = await request.get("/api/v1/gallery")
+  expect(response.status()).toBe(200)
+  return (await response.json()) as PublishedGalleryCategory[]
+}
+
+// Le HTML d'un rendu serveur échappe ces cinq caractères.
+const escapeHtml = (text: string) =>
+  text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#x27;")
+
+test("la route publique de la galerie rend cinq catégories au plus, de quatre biens au plus, chacun disponible ou non", async ({
+  request,
+}) => {
+  const gallery = await publishedGallery(request)
+
+  expect(gallery.length).toBeLessThanOrEqual(5)
+  for (const category of gallery) {
+    // Une catégorie sans bien en ligne ne se montre pas.
+    expect(category.properties.length).toBeGreaterThan(0)
+    expect(category.properties.length).toBeLessThanOrEqual(4)
+    expect(category.availableCount).toBeGreaterThanOrEqual(0)
+    for (const property of category.properties) {
+      expect(["available", "unavailable"]).toContain(property.status)
+    }
   }
 })
 
-test("la galerie affiche trois catégories de quatre biens, dont les biens pris en noir et blanc", async ({
+// La Galerie est préchargée côté serveur comme la Sélection : ses catégories et ses biens sont dans le HTML reçu, avant
+// tout JavaScript.
+test("la galerie est dans le HTML du serveur", async ({ request }) => {
+  const gallery = await publishedGallery(request)
+  const html = await (await request.get("/")).text()
+
+  expect(html).toContain("Explorer par")
+  for (const category of gallery) {
+    expect(html).toContain(escapeHtml(category.name))
+    for (const property of category.properties) {
+      expect(html).toContain(escapeHtml(property.name))
+    }
+  }
+})
+
+test("la galerie affiche les catégories de la route dans leur ordre, avec leurs biens et leur état", async ({
   page,
+  request,
 }) => {
+  const published = await publishedGallery(request)
   await page.goto("/")
   const gallery = page.locator("#galerie")
   await expect(
     gallery.getByRole("heading", { level: 2, name: "Explorer par Catégorie" })
   ).toBeVisible()
-  await expect(gallery.getByRole("heading", { level: 3 })).toHaveText([
-    "Villas & Domaines",
-    "Penthouses & Duplex",
-    "Maisons de ville",
-  ])
-  await expect(gallery.getByRole("heading", { level: 4 })).toHaveCount(12)
-  await expect(gallery.getByText("Indisponible")).toHaveCount(3)
+
+  await expect(gallery.getByRole("heading", { level: 3 })).toHaveText(
+    published.map(({ name }) => name)
+  )
+  await expect(gallery.getByRole("heading", { level: 4 })).toHaveText(
+    published.flatMap(({ properties }) => properties.map(({ name }) => name))
+  )
+  await expect(gallery.getByText("Indisponible")).toHaveCount(
+    published
+      .flatMap(({ properties }) => properties)
+      .filter(({ status }) => status === "unavailable").length
+  )
+  // Sans catégorie publiée, la section le dit au lieu de rester vide.
+  if (published.length === 0) {
+    await expect(gallery.getByRole("status")).toContainText(
+      "La galerie se prépare"
+    )
+  }
 })
 
 // Les filtres de la galerie sont regroupés dans un menu : le bouton « Filtres » l'ouvre, et ses champs n'existent dans la

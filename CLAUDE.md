@@ -342,7 +342,8 @@ via URL signée ou publique selon que le bien est publié.
   catégories = `property_categories` (5 max, 10 biens chacune), publication d'un bloc (`PATCH /api/v1/gallery`), lecture du
   back-office (`GET /api/v1/gallery/manage`), choix de la page (`GET /api/v1/gallery/options`), lecture publique
   (`GET /api/v1/gallery`) ; la page `/dashboard/manage-catalog` (brouillon, glisser-déposer, fenêtres d'ajout, barre de publication,
-  **API réelle**) est faite ; l'accueil reste sur son mock — cf. `decisions/galerie.md`.
+  **API réelle**) est faite ; la section « La galerie » de l'accueil affiche la galerie publiée (lecture publique, mock optionnel par
+  `NEXT_PUBLIC_USE_GALLERY_MOCK=true`) — cf. `decisions/galerie.md`.
 - `.env` a été versionné par le passé : ses secrets sont dans l'historique git et
   doivent être changés si le dépôt a été poussé.
 - Pas encore implémentés : journal d'audit, règle « dernier Admin » (à poser avec les

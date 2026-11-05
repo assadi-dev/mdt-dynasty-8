@@ -1,18 +1,25 @@
 import { readHttpError } from "@/core/http/http-errors"
 import { GallerySchema } from "@/features/gallery/dto/schema"
 
-import { GalleryMock, USE_GALLERY_MOCK } from "../mocks/gallery.mock"
+import { GalleryMock } from "../mocks/gallery.mock"
 
-// `GET /api/v1/gallery` : **publique** (aucune session), les catégories de la galerie avec quelques-uns de leurs biens
-// en ligne. Tant que l'accueil n'est pas branché, `USE_GALLERY_MOCK` (vrai par défaut) la remplace par
-// `mocks/gallery.mock.ts` ; les deux voies renvoient la même forme.
+// `true` : la section « Explorer par Catégorie » travaille sur des données fictives (`mocks/gallery.mock.ts`, trois
+// catégories de quatre biens), sans appeler la route ni la base. **Par défaut, elle lit la vraie galerie**, celle que publie
+// la page Catalogue du back-office : `GET /api/v1/gallery` côté navigateur, `GalleryServicesImpl.collections()` côté serveur
+// (`gallery.server.ts`). Utile pour juger la mise en page quand la galerie de la base de dev est vide ou incomplète
+// (`NEXT_PUBLIC_USE_GALLERY_MOCK=true`).
+export const USE_GALLERY_MOCK =
+  process.env.NEXT_PUBLIC_USE_GALLERY_MOCK === "true"
+
+// `GET /api/v1/gallery` : **publique** (aucune session), les catégories visibles de la galerie avec leurs premiers biens en
+// ligne (quatre au plus), dans l'ordre du back-office.
 const GALLERY_URL = "/api/v1/gallery"
 
-// `signal` annule la requête quand TanStack Query n'en a plus besoin.
+// Appelée par le navigateur (`useFetchGallery`). `signal` annule la requête quand TanStack Query n'en a plus besoin. Avec
+// le mock, la voie du réseau est celle du fichier : les deux renvoient la même forme.
 //
-// Appelée aussi par `GallerySection` (préchargement côté serveur) : sur le mock, cela marche tel quel ; sur la vraie
-// route, l'URL relative ne se résout pas côté serveur, la section appellera alors directement
-// `GalleryServicesImpl.collections()`.
+// Côté serveur, `GallerySection` ne passe pas par ici (une URL relative ne s'y résout pas) : elle appelle `loadGallery`
+// (`gallery.server.ts`).
 export const fetchGalleryApi = async (signal?: AbortSignal) => {
   if (USE_GALLERY_MOCK) return GalleryMock.collections()
   const response = await fetch(GALLERY_URL, { signal })
