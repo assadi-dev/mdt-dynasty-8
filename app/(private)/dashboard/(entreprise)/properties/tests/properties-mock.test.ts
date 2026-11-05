@@ -238,16 +238,18 @@ describe("PropertiesMock.options", () => {
   const idsOf = (groups: Awaited<ReturnType<typeof PropertiesMock.options>>) =>
     groups.flatMap((group) => group.properties.map((property) => property.id))
 
-  test("seuls les biens en ligne, groupés par type de propriété dans l'ordre d'affichage des types", async () => {
+  test("seuls les biens en ligne, groupés par type de propriété, par nom de type", async () => {
     const online = await PropertiesMock.list({ isOnline: true, pageSize: 100 })
     const groups = await PropertiesMock.options()
 
     expect(idsOf(groups).sort()).toEqual(
       online.items.map((property) => property.id).sort()
     )
-    // Les types du mock sont rangés par leur numéro (leur position).
-    const typeIds = groups.map((group) => group.type.id)
-    expect(typeIds).toEqual([...typeIds].sort())
+    // Les groupes sont rangés par nom de type, comme ceux de la route.
+    const typeNames = groups.map((group) => group.type.name)
+    expect(typeNames).toEqual(
+      [...typeNames].sort((a, b) => a.localeCompare(b, "fr"))
+    )
     // Chaque bien est dans le groupe de son type.
     for (const group of groups) {
       expect(group.properties.length).toBeGreaterThan(0)
@@ -282,9 +284,9 @@ describe("PropertiesMock.options", () => {
 })
 
 describe("PropertyOptionsMock", () => {
-  test("les types viennent dans l'ordre d'affichage demandé, avec le contrat paginé", async () => {
+  test("les types viennent dans l'ordre demandé, avec le contrat paginé", async () => {
     const page = await PropertyOptionsMock.listTypes({
-      orderBy: "position",
+      orderBy: "name",
       orderDirection: "asc",
       pageSize: 100,
     })
@@ -292,7 +294,7 @@ describe("PropertyOptionsMock", () => {
     expect(page).toMatchObject({ total: 10, page: 1, pageCount: 1 })
     expect(page.items.map((type) => type.name).slice(0, 3)).toEqual([
       "Appartement",
-      "Garage",
+      "Bureau",
       "Décorations Proposées",
     ])
   })

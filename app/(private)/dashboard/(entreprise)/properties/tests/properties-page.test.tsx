@@ -387,8 +387,8 @@ describe("PropertiesPageClient — panneau « Filtres »", () => {
       (option) => option.textContent
     )
     expect(options[0]).toBe(PROPERTY.filter.type.all)
-    // Les types du mock, dans leur ordre d'affichage.
-    expect(options.slice(1, 3)).toEqual(["Appartement", "Garage"])
+    // Les types du mock, de A à Z.
+    expect(options.slice(1, 3)).toEqual(["Appartement", "Bureau"])
   })
 
   test("« Appliquer » écrit le filtre dans l'URL, filtre la liste et ferme le panneau", async () => {

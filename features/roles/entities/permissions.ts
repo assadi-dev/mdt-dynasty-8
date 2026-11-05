@@ -36,6 +36,10 @@ export const PERMISSION_CATALOG = {
   "transaction-type": ["read", "create", "update", "delete"],
   "manage-property-exceptions": ["read", "create", "update", "delete"],
   "manage-catalog": ["read", "create", "update", "delete"],
+  // L'accès à la page « Types et catégories » (`/dashboard/property-types-and-categories`) : lien du menu et
+  // lecture de la page. Ce que l'on y fait reste gouverné par `property-type:*` et `property-category:*`,
+  // que l'API vérifie (les formulaires de bien les lisent sans passer par cette page).
+  "manage-property-types-and-categories": ["read"],
   tax: ["read", "create", "update", "delete"],
   employee: [
     "read",

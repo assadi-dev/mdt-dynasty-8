@@ -17,10 +17,9 @@ vi.mock("../mocks/property-options.mock", async (importOriginal) => ({
 
 const ISO = "2026-10-20T10:00:00.000Z"
 
-const typeRow = (id: string, name: string, position: number) => ({
+const typeRow = (id: string, name: string) => ({
   id,
   name,
-  position,
   isVisible: true,
   createdAt: ISO,
   updatedAt: ISO,
@@ -79,9 +78,7 @@ describe("usePropertyOptions : les vraies listes de la base", () => {
   test("les choix viennent des routes, dans l'ordre rendu par le serveur", async () => {
     stubServer({
       types: () =>
-        json(
-          page([typeRow("t-2", "Garage", 2), typeRow("t-1", "Appartement", 1)])
-        ),
+        json(page([typeRow("t-2", "Garage"), typeRow("t-1", "Appartement")])),
       categories: () => json(page([categoryRow("c-1", "Résidentiel")])),
     })
 
@@ -100,7 +97,7 @@ describe("usePropertyOptions : les vraies listes de la base", () => {
 
   test("les requêtes visent les routes des listes, avec un tri et une taille que les schémas du serveur acceptent", async () => {
     const { requested } = stubServer({
-      types: () => json(page([typeRow("t-1", "Appartement", 1)])),
+      types: () => json(page([typeRow("t-1", "Appartement")])),
       categories: () => json(page([categoryRow("c-1", "Résidentiel")])),
     })
 
@@ -113,13 +110,13 @@ describe("usePropertyOptions : les vraies listes de la base", () => {
       return Object.fromEntries(new URL(url!, "http://localhost").searchParams)
     }
 
-    // Les types dans leur ordre d'affichage, les catégories de A à Z, une page de 100 au plus.
+    // Les types et les catégories de A à Z, une page de 100 au plus.
     const types = listPropertyTypesSchema.safeParse(
       query("/api/v1/property-types")
     )
     expect(types.success).toBe(true)
     expect(types.data).toMatchObject({
-      orderBy: "position",
+      orderBy: "name",
       orderDirection: "asc",
       pageSize: 100,
     })
@@ -151,7 +148,7 @@ describe("usePropertyOptions : les vraies listes de la base", () => {
   test("un refus d'accès (403) sur une liste : `isError`, et « Réessayer » ne relance que celle qui a échoué", async () => {
     let allowed = false
     const { requested } = stubServer({
-      types: () => json(page([typeRow("t-1", "Appartement", 1)])),
+      types: () => json(page([typeRow("t-1", "Appartement")])),
       categories: () =>
         allowed
           ? json(page([categoryRow("c-1", "Résidentiel")]))

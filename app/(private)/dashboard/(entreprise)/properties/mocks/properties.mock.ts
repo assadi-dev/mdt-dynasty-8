@@ -342,12 +342,12 @@ export const PropertiesMock = {
   },
 
   // La liste de choix du formulaire d'une location / vente, comme `GET /api/v1/property-options` : les biens en
-  // ligne, groupés par type de propriété (dans l'ordre d'affichage des types), chaque groupe dans l'ordre de création
+  // ligne, groupés par type de propriété (par nom de type, comme la route), chaque groupe dans l'ordre de création
   // des biens. Sans adresse de couverture.
   async options(): Promise<PropertyOptionGroup[]> {
     await wait()
     const { items: types } = await PropertyOptionsMock.listTypes({
-      orderBy: "position",
+      orderBy: "name",
       orderDirection: "asc",
       pageSize: MAX_PAGE_SIZE,
     })

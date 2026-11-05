@@ -1,14 +1,15 @@
 # Types et catégories de biens
 
-Tables, services, routes API et seed en place (pas encore de page ni de hooks) · 18/10/2026 · `features/property-types/`, `features/property-categories/`, `database/drizzle/schemas/property-types.ts`, `property-categories.ts`
+Tables, services, routes API, seed et page de gestion en place · 18/10/2026, `position` retirée le 05/11/2026, page de gestion le 05/11/2026 (cf. `page-types-et-categories.md`) · `features/property-types/`, `features/property-categories/`, `database/drizzle/schemas/property-types.ts`, `property-categories.ts`
 
 ## Décision
 
 - **Deux tables de référence**, qui serviront de classement aux futurs biens (`properties/`) :
   - **`property_types`** : le type d'un bien, la liste du menu « Toutes les catégories » de la V1
-    (Appartement, Garage, Prestige Sud…). Colonnes : `id` (texte, UUID), `name`, `position`
-    (entier, ordre d'affichage, 1 = en premier), `isVisible` (booléen, `true` par défaut),
-    `...timestamps` (`createdAt`, `updatedAt`, `deletedAt`).
+    (Appartement, Garage, Prestige Sud…). Colonnes : `id` (texte, UUID), `name`, `isVisible`
+    (booléen, `true` par défaut), `...timestamps` (`createdAt`, `updatedAt`, `deletedAt`). **Plus de
+    `position`** depuis le 05/11/2026 (migration `0026`) : l'ordre d'affichage des types sera géré ailleurs,
+    en attendant les listes se trient par nom.
   - **`property_categories`** : la catégorie d'un bien, second axe de classement indépendant du
     type. Colonnes : `id` (texte, UUID), `name`, `...timestamps`.
 - **Deux features** (`property-types/`, `property-categories/`), deux ressources RBAC
@@ -22,22 +23,23 @@ Tables, services, routes API et seed en place (pas encore de page ni de hooks) �
   de bien porte déjà ce nom. ») ; l'index reste le filet contre deux écritures simultanées.
 - **Suppression douce** (`deletedAt`) : les biens qui référenceront un type ou une catégorie
   supprimés restent lisibles. Les lectures filtrent les lignes supprimées.
-- **`position`** : entier de 1 à 9999, sans unicité (réordonner demande de passer par des
-  doublons transitoires). Absente à la création, la position est **dernière + 1** (calculée par le
-  service, `lastPosition()` sur les types non supprimés). Les lectures départagent par `id`.
+- **Pas de `position`** (retirée le 05/11/2026) : le DTO, le tri, la création (« dernière + 1 »), `lastPosition()` et
+  le seed n'en parlent plus. Une `position` envoyée à l'API est ignorée (le schéma Zod retire les clés inconnues).
+  Les lectures départagent par `id`. Là où l'ordre comptait (menu « Type de contrat » d'un client, listes de choix
+  de l'éditeur de bien, groupes des biens en ligne, liste publique `visible`), les types sont **triés par nom**.
 - **`isVisible`** : `false` masque le type du catalogue public sans le supprimer. Filtre de liste
   `?isVisible=`.
 - **CRUD** : `getById`, `collections` (liste paginée), `create`, `update` (partielle, au moins un
   champ), `delete`, `deleteMany` (`{ success, fail }`, 1 à 100 ids). Liste : `search` (chaque mot
-  dans le nom), tri `position | name | createdAt | updatedAt` (types) ou `name | createdAt |
+  dans le nom), tri `name | createdAt | updatedAt` (types) ou `name | createdAt |
   updatedAt` (catégories), contrat de pagination commun (`convention-api.md` §5).
-  **Le tri par défaut reste `createdAt` décroissant, comme toutes les listes** : pour l'ordre
-  d'affichage des types, l'appelant demande `orderBy=position&orderDirection=asc`.
+  **Le tri par défaut reste `createdAt` décroissant, comme toutes les listes** : pour une liste de
+  choix, l'appelant demande `orderBy=name&orderDirection=asc`.
 - **Routes API** : `GET` / `DELETE /api/v1/property-types` et `POST /api/v1/property-type`, `GET` /
   `PATCH` / `DELETE /api/v1/property-type/[id]` ; mêmes routes avec `property-categories` /
   `property-category`.
 - **Seed des types** : `PropertyTypesServicesImpl.seedDefaults()`, appelé par `pnpm db:seed`, crée
-  les dix types de la V1 dans l'ordre (positions 1 à 10, tous visibles) : Appartement, Garage,
+  les dix types de la V1 (tous visibles) : Appartement, Garage,
   Décorations Proposées, Entrepot, Sous sol, Prestige Sud, Prestige Nord, Maisons Grapeseed,
   Maisons Ouvertes Sud, Bureau. L'orthographe est celle de la V1 (« Entrepot » sans accent, « Sous
   sol » sans trait d'union).
@@ -76,16 +78,17 @@ Tables, services, routes API et seed en place (pas encore de page ni de hooks) �
 - **Clés RBAC à valider** (`property-type:*`, `property-category:*`) : propositions, comme les
   autres ressources non validées de `CLAUDE.md`.
 - **Lecture publique** : le catalogue sans compte devra lister les types visibles
-  (`isVisible: true`, par position) ; `collections` exige `property-type:read` et ne convient pas.
-  Une méthode de lecture publique est à ajouter avec la page du catalogue.
-- **Réordonner** : pas de route dédiée (glisser-déposer) ; `PATCH { position }` modifie un type à
-  la fois. À reprendre avec l'écran de gestion si la maquette en demande un.
+  (`isVisible: true`, par nom) ; `collections` exige `property-type:read` et ne convient pas. La méthode
+  publique `visible` existe (`GET /api/v1/property-types/visible`).
+- **Ordre d'affichage des types** : plus de colonne depuis le 05/11/2026, « géré ailleurs » (où, reste à
+  décider). Tant qu'il n'existe pas, le catalogue et les menus trient par nom.
 - **Règle « type / catégorie utilisé par un bien »** : à poser dans `deleteMany` / `delete` quand
   `properties/` existera (`reason` dédiée dans `fail`).
 - **Front** : l'éditeur de bien (`/properties/editor`) lit ces listes par `services/property-options.api.ts`,
   les hooks `useFetchPropertyTypeCollection` / `useFetchPropertyCategoryCollection` et `usePropertyOptions`
-  (types dans leur ordre d'affichage, catégories de A à Z, une page de 100) : les **vraies données de la
+  (types et catégories de A à Z, une page de 100) : les **vraies données de la
   base**, le mock seulement pour les tests (`NODE_ENV === "test"`, 21/10/2026). La catégorie y est
-  **facultative** (`decisions/biens.md`) et son champ est grisé quand la liste est vide. Pas encore de page de réglages.
+  **facultative** (`decisions/biens.md`) et son champ est grisé quand la liste est vide. La page de réglages est
+  `/dashboard/property-types-and-categories` (`page-types-et-categories.md`).
 - **Sens du mot « catégorie »** : tranché le 05/11/2026, la Galerie (max 5 catégories × 10 biens) utilise
   `property_categories` (cf. `galerie.md`).

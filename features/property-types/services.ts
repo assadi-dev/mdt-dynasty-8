@@ -10,7 +10,7 @@ import { AccountsServicesImpl } from "@/features/accounts/services"
 import { ValidationError } from "@/lib/errors"
 
 import type {
-  DeleteManyPropertyTypesResult,
+  ManyPropertyTypesResult,
   PropertyType,
   PublicPropertyType,
 } from "./dto/schema"
@@ -22,8 +22,8 @@ import { PropertyTypesWriteRepositoriesImpl } from "./repositories/write"
 const PROPERTY_TYPE_NOT_FOUND = "Type de bien introuvable."
 const PROPERTY_TYPE_NAME_TAKEN = "Un type de bien porte déjà ce nom."
 
-// Types créés au premier remplissage de la table (`pnpm db:seed`), dans l'ordre d'affichage
-// (la position est leur rang, à partir de 1). Orthographe de l'application V1.
+// Types créés au premier remplissage de la table (`pnpm db:seed`), dans l'ordre de la V1 (la table ne porte plus
+// d'ordre d'affichage : il est géré ailleurs). Orthographe de l'application V1.
 const DEFAULT_PROPERTY_TYPES = [
   "Appartement",
   "Garage",
@@ -46,7 +46,6 @@ function propertyTypeFactory(row: PropertyTypesSqlInfer): PropertyType {
   return {
     id: row.id,
     name: row.name,
-    position: row.position,
     isVisible: row.isVisible,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -61,24 +60,20 @@ function publicPropertyTypeFactory(
 }
 
 function defaultsFactory(): PropertyTypesSqlInsert[] {
-  return DEFAULT_PROPERTY_TYPES.map((name, index) => ({
-    name,
-    position: index + 1,
-    isVisible: true,
-  }))
+  return DEFAULT_PROPERTY_TYPES.map((name) => ({ name, isVisible: true }))
 }
 
 // Un id absent des types traités n'existe pas ou est supprimé : c'est le seul échec possible
 // pour l'instant (une règle comme « type utilisé par un bien » ajoutera ses raisons ici).
 // Les deux listes gardent l'ordre de la demande.
-function deleteManyResultFactory(
+function manyResultFactory(
   ids: string[],
-  deleted: Set<string>
-): DeleteManyPropertyTypesResult {
+  processed: Set<string>
+): ManyPropertyTypesResult {
   return {
-    success: ids.filter((id) => deleted.has(id)),
+    success: ids.filter((id) => processed.has(id)),
     fail: ids
-      .filter((id) => !deleted.has(id))
+      .filter((id) => !processed.has(id))
       .map((id) => ({ id, reason: PROPERTY_TYPE_NOT_FOUND })),
   }
 }
@@ -120,14 +115,7 @@ export const PropertyTypesServicesImpl: PropertyTypesServices = {
     await AccountsServicesImpl.requirePermission("property-type:create")
     const data = unwrap(propertyTypesValidator.validateCreate(dto))
     await assertNameAvailable(data.name)
-    // Sans position, le type passe après le dernier.
-    const position =
-      data.position ??
-      (await PropertyTypesReadRepositoriesImpl.lastPosition()) + 1
-    const row = await PropertyTypesWriteRepositoriesImpl.create({
-      ...data,
-      position,
-    })
+    const row = await PropertyTypesWriteRepositoriesImpl.create(data)
     return propertyTypeFactory(row)
   },
 
@@ -155,7 +143,21 @@ export const PropertyTypesServicesImpl: PropertyTypesServices = {
     const deleted = new Set(
       await PropertyTypesWriteRepositoriesImpl.deleteMany(ids)
     )
-    return deleteManyResultFactory(ids, deleted)
+    return manyResultFactory(ids, deleted)
+  },
+
+  async setVisibilityMany(dto) {
+    await AccountsServicesImpl.requirePermission("property-type:update")
+    const { ids, isVisible } = unwrap(
+      propertyTypesValidator.validateSetVisibilityMany(dto)
+    )
+    const updated = new Set(
+      await PropertyTypesWriteRepositoriesImpl.updateManyVisibility(
+        ids,
+        isVisible
+      )
+    )
+    return manyResultFactory(ids, updated)
   },
 
   // Premier remplissage seulement : une fois la table remplie, les administrateurs en sont

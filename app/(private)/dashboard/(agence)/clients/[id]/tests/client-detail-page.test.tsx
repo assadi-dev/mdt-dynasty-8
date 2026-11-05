@@ -400,21 +400,21 @@ describe("onglets et grille bento", () => {
       (option) => option.textContent
     )
 
-    // Les types suivent leur ordre d'affichage (`position`), ceux du seed de la V1.
+    // Les types vont de A à Z, ceux du seed de la V1.
     expect(options).toEqual([
       "Tous les types",
       "Locations",
       "Ventes",
       "Appartement",
-      "Garage",
+      "Bureau",
       "Décorations Proposées",
       "Entrepot",
-      "Sous sol",
-      "Prestige Sud",
-      "Prestige Nord",
+      "Garage",
       "Maisons Grapeseed",
       "Maisons Ouvertes Sud",
-      "Bureau",
+      "Prestige Nord",
+      "Prestige Sud",
+      "Sous sol",
     ])
   })
 
@@ -490,9 +490,9 @@ describe("onglets et grille bento", () => {
       (await screen.findAllByRole("option")).map((option) => option.textContent)
     ).toEqual(["Tous les types", "Locations", "Ventes"])
     // Le mock des contrats lit lui-même les types pour nommer les biens : on ne regarde que la requête du menu
-    // (les types triés par position).
+    // (les types triés par nom).
     expect(listTypes).not.toHaveBeenCalledWith(
-      expect.objectContaining({ orderBy: "position" })
+      expect.objectContaining({ orderBy: "name" })
     )
   })
 

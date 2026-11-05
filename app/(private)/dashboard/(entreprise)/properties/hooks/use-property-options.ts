@@ -10,10 +10,10 @@ import { toOptions } from "../services/properties.utils"
 import { useFetchPropertyCategoryCollection } from "./use-fetch-property-category-collection"
 import { useFetchPropertyTypeCollection } from "./use-fetch-property-type-collection"
 
-// Les types dans leur ordre d'affichage, les catégories de A à Z. Une seule page : une liste de
-// choix n'est pas paginée, et l'agence n'a que quelques dizaines de types et de catégories.
+// Les types et les catégories de A à Z (l'ordre d'affichage des types est géré ailleurs). Une seule page : une
+// liste de choix n'est pas paginée, et l'agence n'a que quelques dizaines de types et de catégories.
 const TYPES_QUERY = {
-  orderBy: "position",
+  orderBy: "name",
   orderDirection: "asc",
   pageSize: MAX_PAGE_SIZE,
 } satisfies ListPropertyTypesDto

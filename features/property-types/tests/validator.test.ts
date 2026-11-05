@@ -7,18 +7,16 @@ describe("validateCreate", () => {
   test("accepte un type complet et retire les espaces autour du nom", () => {
     const result = propertyTypesValidator.validateCreate({
       name: "  Prestige Sud ",
-      position: 6,
       isVisible: false,
     })
     expect(result.success).toBe(true)
     expect(result.data).toEqual({
       name: "Prestige Sud",
-      position: 6,
       isVisible: false,
     })
   })
 
-  test("la position est facultative (décidée par le service) et le type visible par défaut", () => {
+  test("la visibilité est facultative : le type est visible par défaut", () => {
     const result = propertyTypesValidator.validateCreate({ name: "Garage" })
     expect(result.success).toBe(true)
     expect(result.data).toEqual({ name: "Garage", isVisible: true })
@@ -44,13 +42,13 @@ describe("validateCreate", () => {
     ).toBe(true)
   })
 
-  test("refuse une position qui n'est pas un entier de 1 à 9999", () => {
-    for (const position of [0, -1, 1.5, 10000, "2", null]) {
-      expect(
-        propertyTypesValidator.validateCreate({ name: "Garage", position })
-          .success
-      ).toBe(false)
-    }
+  test("la table ne porte plus de position : une position envoyée est ignorée", () => {
+    const result = propertyTypesValidator.validateCreate({
+      name: "Garage",
+      position: 6,
+    })
+    expect(result.success).toBe(true)
+    expect(result.data).toEqual({ name: "Garage", isVisible: true })
   })
 
   test("refuse une visibilité qui n'est pas un booléen", () => {
@@ -70,9 +68,9 @@ describe("validateUpdate", () => {
     expect(result.data).toEqual({ isVisible: false })
   })
 
-  test("accepte la position seule", () => {
-    expect(propertyTypesValidator.validateUpdate({ position: 3 }).data).toEqual(
-      { position: 3 }
+  test("une position seule ne fait pas une modification : elle est ignorée", () => {
+    expect(propertyTypesValidator.validateUpdate({ position: 3 }).success).toBe(
+      false
     )
   })
 
@@ -84,11 +82,8 @@ describe("validateUpdate", () => {
     )
   })
 
-  test("refuse un nom vide ou une position invalide", () => {
+  test("refuse un nom vide", () => {
     expect(propertyTypesValidator.validateUpdate({ name: " " }).success).toBe(
-      false
-    )
-    expect(propertyTypesValidator.validateUpdate({ position: 0 }).success).toBe(
       false
     )
   })
@@ -111,14 +106,14 @@ describe("validateList", () => {
         page: "2",
         pageSize: "10",
         isVisible: "false",
-        orderBy: "position",
+        orderBy: "name",
         orderDirection: "asc",
       }).data
     ).toMatchObject({
       page: 2,
       pageSize: 10,
       isVisible: false,
-      orderBy: "position",
+      orderBy: "name",
       orderDirection: "asc",
     })
   })
@@ -126,6 +121,7 @@ describe("validateList", () => {
   test("refuse une colonne de tri inconnue, une page invalide ou un filtre invalide", () => {
     for (const query of [
       { orderBy: "deletedAt" },
+      { orderBy: "position" },
       { page: "abc" },
       { pageSize: "1000" },
       { isVisible: "peut-être" },
@@ -151,6 +147,42 @@ describe("validateDeleteMany", () => {
         ids: Array.from({ length: 101 }, (_, index) => `id-${index}`),
       }).success
     ).toBe(false)
+  })
+})
+
+describe("validateSetVisibilityMany", () => {
+  test("accepte des ids et une valeur, retire les doublons", () => {
+    const result = propertyTypesValidator.validateSetVisibilityMany({
+      ids: ["a", "b", "a"],
+      isVisible: false,
+    })
+    expect(result.success).toBe(true)
+    expect(result.data).toEqual({ ids: ["a", "b"], isVisible: false })
+  })
+
+  test("refuse une sélection vide, ou de plus de 100 ids", () => {
+    for (const ids of [[], Array.from({ length: 101 }, (_, i) => `id-${i}`)]) {
+      expect(
+        propertyTypesValidator.validateSetVisibilityMany({
+          ids,
+          isVisible: true,
+        }).success
+      ).toBe(false)
+    }
+  })
+
+  test("la valeur est un booléen obligatoire", () => {
+    for (const isVisible of [undefined, "true", 1, null]) {
+      const result = propertyTypesValidator.validateSetVisibilityMany({
+        ids: ["a"],
+        isVisible,
+      })
+      expect(result.success).toBe(false)
+    }
+    expect(
+      propertyTypesValidator.validateSetVisibilityMany({ ids: ["a"] }).error
+        ?.issues[0].message
+    ).toBe("Indiquez si les types sont visibles.")
   })
 })
 
