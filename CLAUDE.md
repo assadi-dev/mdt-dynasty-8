@@ -338,10 +338,11 @@ via URL signée ou publique selon que le bien est publié.
   modification (une seule fenêtre en trois étapes, recadrage de la photo avec aperçu) et « Changer la photo »
   (fenêtre dédiée) sont faits — trame validée :
   `maquette/decisions/bo-decorateurs.md`, cf. `decisions/decorateurs.md`.
-- Feature `gallery` en place côté serveur (05/11/2026) : tables `gallery_categories` et `property_galleries` (migration `0025`),
+- Feature `gallery` en place (05/11/2026) : tables `gallery_categories` et `property_galleries` (migration `0025`),
   catégories = `property_categories` (5 max, 10 biens chacune), publication d'un bloc (`PATCH /api/v1/gallery`), lecture du
-  back-office (`GET /api/v1/gallery/manage`), lecture publique (`GET /api/v1/gallery`) ; la page `/dashboard/manage-catalog` est
-  encore vide et l'accueil reste sur son mock — cf. `decisions/galerie.md`.
+  back-office (`GET /api/v1/gallery/manage`), choix de la page (`GET /api/v1/gallery/options`), lecture publique
+  (`GET /api/v1/gallery`) ; la page `/dashboard/manage-catalog` (brouillon, glisser-déposer, fenêtres d'ajout, barre de publication,
+  **API réelle**) est faite ; l'accueil reste sur son mock — cf. `decisions/galerie.md`.
 - `.env` a été versionné par le passé : ses secrets sont dans l'historique git et
   doivent être changés si le dépôt a été poussé.
 - Pas encore implémentés : journal d'audit, règle « dernier Admin » (à poser avec les

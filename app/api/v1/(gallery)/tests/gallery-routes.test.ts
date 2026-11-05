@@ -6,12 +6,14 @@ import { GalleryServicesImpl } from "@/features/gallery/services"
 import { ForbiddenError } from "@/lib/errors"
 
 import { GET as GET_MANAGE } from "../gallery/manage/route"
+import { GET as GET_OPTIONS } from "../gallery/options/route"
 import { GET, PATCH } from "../gallery/route"
 
 vi.mock("@/features/gallery/services", () => ({
   GalleryServicesImpl: {
     collections: vi.fn(),
     manage: vi.fn(),
+    options: vi.fn(),
     publish: vi.fn(),
   },
 }))
@@ -60,6 +62,27 @@ describe("GET /api/v1/gallery/manage", () => {
     gallery.manage.mockRejectedValue(new ForbiddenError("manage-catalog:read"))
 
     expect((await GET_MANAGE()).status).toBe(403)
+  })
+})
+
+describe("GET /api/v1/gallery/options", () => {
+  test("rend les choix de la page", async () => {
+    const data = {
+      categories: [{ id: "villas", name: "Villas" }],
+      properties: [],
+    }
+    gallery.options.mockResolvedValue(data)
+
+    const response = await GET_OPTIONS()
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual(data)
+  })
+
+  test("traduit un refus en 403", async () => {
+    gallery.options.mockRejectedValue(new ForbiddenError("manage-catalog:read"))
+
+    expect((await GET_OPTIONS()).status).toBe(403)
   })
 })
 

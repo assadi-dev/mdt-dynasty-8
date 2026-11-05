@@ -1,6 +1,6 @@
 // Les deux onglets de la page : les types de biens et leurs catégories. L'onglet vit dans l'URL
 // (`?view=categories`) ; les types sont l'onglet par défaut.
-export const CLASSIFICATION_VIEWS = ["types", "categories"] as const
+export const CLASSIFICATION_VIEWS = ["categories", "types"] as const
 export type ClassificationView = (typeof CLASSIFICATION_VIEWS)[number]
 
 // Ce que l'utilisateur connecté peut faire sur une ressource, calculé côté serveur

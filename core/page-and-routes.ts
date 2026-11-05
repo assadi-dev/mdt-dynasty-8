@@ -135,7 +135,7 @@ export const APP_PAGES = {
   manageCatalog: {
     label: "Catalogue",
     path: "/dashboard/manage-catalog",
-    description: "Gestion du catalogue",
+    description: "Galerie de l'accueil : catégories et biens",
   },
 
   transactions: {

@@ -118,6 +118,24 @@ export const GalleryServicesImpl: GalleryServices = {
     return managedGalleryFactory()
   },
 
+  async options() {
+    await AccountsServicesImpl.requirePermission("manage-catalog:read")
+    const [categories, rows] = await Promise.all([
+      read.findCategoryOptions(),
+      read.findOnlineProperties(),
+    ])
+    const coverUrls = await PropertyPhotosServicesImpl.uncheckedCoverUrls(
+      rows.map(({ id }) => id)
+    )
+    return {
+      categories,
+      properties: rows.map((row) => ({
+        ...row,
+        coverUrl: coverUrls[row.id] ?? null,
+      })),
+    }
+  },
+
   async publish(dto) {
     await AccountsServicesImpl.requirePermission("manage-catalog:update")
     const { categories } = unwrap(galleryValidator.validatePublish(dto))
