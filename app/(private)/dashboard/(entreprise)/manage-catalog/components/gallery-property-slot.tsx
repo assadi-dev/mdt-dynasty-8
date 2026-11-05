@@ -47,7 +47,7 @@ export function GalleryPropertySlot({
         aria-label={property.name}
         className="flex size-full flex-col overflow-hidden rounded-[9px] border border-lux-gold/35 bg-lux-surface-3 group-data-[swapy-dragging]/item:opacity-60 group-data-[swapy-dragging]/item:shadow-lg"
       >
-        <div className="relative min-h-[120px] flex-1">
+        <div className="relative min-h-0 flex-1">
           <PropertyCover
             url={property.coverUrl}
             offline={!property.isOnline}
@@ -135,7 +135,7 @@ export function GalleryPropertySlot({
             </div>
           </div>
         </div>
-        <div className="flex h-[34px] shrink-0 items-center px-[9px]">
+        <div className="flex h-9 shrink-0 items-center px-3">
           <h3 className="truncate font-lux text-[13.5px] leading-none font-medium text-lux-cream">
             {property.name}
           </h3>

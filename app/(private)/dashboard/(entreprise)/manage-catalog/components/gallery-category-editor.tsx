@@ -13,13 +13,18 @@ import { APP_PAGES } from "@/core/page-and-routes"
 import { GALLERY_PROPERTIES_MAX } from "@/features/gallery/dto/schema"
 
 import type { GalleryDraftCategory } from "../types/gallery"
-import { SegmentBar } from "./gallery-categories-panel"
+import { SCROLL_AREA, SegmentBar } from "./gallery-categories-panel"
 import { GalleryPropertySlot } from "./gallery-property-slot"
 
-// Les cases s'adaptent à la largeur (cinq sur l'éditeur de la maquette, 744 px) et à la hauteur : chaque rangée fait au
-// moins 154 px (la maquette) et se partage ce que l'écran laisse.
+// Les cases se rangent en grille selon la largeur : deux colonnes sur mobile, puis des colonnes de 175 px au moins, **cinq
+// au plus** (les deux rangées de cinq de la maquette) : sur un écran large les cartes s'élargissent au lieu de se multiplier.
+// **Leur hauteur suit leur largeur** (`CELL`) : elles ne s'étirent pas pour remplir l'écran, elles ne s'écrasent jamais. Quand
+// les rangées dépassent la hauteur de l'écran, la page défile (la barre de publication reste collée en bas).
 const SLOT_GRID =
-  "grid flex-1 grid-cols-[repeat(auto-fill,minmax(130px,1fr))] auto-rows-[minmax(154px,1fr)] gap-3"
+  "grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(max(175px,calc((100%_-_48px)/5)),1fr))]"
+// Le format d'une case, commun aux biens, à la case libre et aux cases vides : carrée sur mobile, un peu plus large que
+// haute dès `sm` (une photo de bien est un paysage).
+const CELL = "aspect-square sm:aspect-[5/4]"
 
 // L'étape 2 de la page (maquette `Y69r3`) : la catégorie choisie à gauche, ses 10 cases de biens. L'en-tête dit son
 // rang (« Catégorie 01 »), son nom et si le site la montre, avec « Voir sur le site » (l'accueil, section Galerie, dans
@@ -61,7 +66,7 @@ export function GalleryCategoryEditor({
   return (
     <section
       aria-labelledby={titleId}
-      className="flex min-w-0 flex-col gap-[18px] rounded-xl border border-lux-cream/12 bg-lux-surface-1 p-5"
+      className="flex min-w-0 flex-col gap-[18px] rounded-xl border border-lux-cream/12 bg-lux-surface-1 p-5 lg:min-h-0"
     >
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
@@ -127,7 +132,7 @@ export function GalleryCategoryEditor({
         </div>
       </header>
 
-      <div className="flex flex-1 flex-col gap-3">
+      <div className="flex min-h-0 flex-1 flex-col gap-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center gap-2.5">
@@ -164,62 +169,77 @@ export function GalleryCategoryEditor({
           ) : null}
         </div>
 
-        <div
-          ref={containerRef}
-          role="group"
-          aria-label={text.slotsLabel(category.name)}
-          className={SLOT_GRID}
-        >
-          {category.properties.map((property, index) => (
-            <div
-              key={slotId(index)}
-              data-swapy-slot={slotId(index)}
-              className="min-h-[154px] rounded-[9px] data-[swapy-highlighted]:ring-2 data-[swapy-highlighted]:ring-lux-gold/60"
-            >
-              <GalleryPropertySlot
-                key={property.id}
-                property={property}
-                rank={index + 1}
-                isFirst={index === 0}
-                isLast={index === count - 1}
-                canEdit={canEdit}
-                onRemove={() => onRemoveProperty(property.id)}
-                onMove={(offset) => {
-                  onMoveProperty(property.id, offset)
-                  setAnnouncement(text.moved(property.name, index + 1 + offset))
-                }}
-              />
-            </div>
-          ))}
-
-          {Array.from({ length: GALLERY_PROPERTIES_MAX - count }, (_, index) =>
-            index === 0 && canEdit ? (
-              <button
-                key={`free-${count + index}`}
-                type="button"
-                onClick={onAddProperties}
-                className="flex min-h-[154px] flex-col items-center justify-center gap-1.5 rounded-[9px] border border-dashed border-lux-gold/50 bg-lux-gold/6 transition-colors outline-none hover:bg-lux-gold/12 focus-visible:shadow-lux-focus"
-              >
-                <span className="grid size-7 place-items-center rounded-full bg-lux-gold/24 text-lux-gold">
-                  <PlusIcon aria-hidden="true" className="size-3.5" />
-                </span>
-                <span className="text-xs font-semibold text-lux-gold-soft">
-                  {text.addProperty}
-                </span>
-                <span className="text-[10.5px] text-lux-muted">
-                  {text.position(count + index + 1)}
-                </span>
-              </button>
-            ) : (
+        <div className={cn("flex-1", SCROLL_AREA)}>
+          <div
+            ref={containerRef}
+            role="group"
+            aria-label={text.slotsLabel(category.name)}
+            className={SLOT_GRID}
+          >
+            {category.properties.map((property, index) => (
               <div
-                key={`free-${count + index}`}
-                aria-hidden="true"
-                className="grid min-h-[154px] place-items-center rounded-[9px] border border-lux-cream/8 bg-lux-cream/[0.02] text-[13px] font-semibold text-lux-cream/20"
+                key={slotId(index)}
+                data-swapy-slot={slotId(index)}
+                className={cn(
+                  CELL,
+                  "rounded-[9px] data-[swapy-highlighted]:ring-2 data-[swapy-highlighted]:ring-lux-gold/60"
+                )}
               >
-                {count + index + 1}
+                <GalleryPropertySlot
+                  key={property.id}
+                  property={property}
+                  rank={index + 1}
+                  isFirst={index === 0}
+                  isLast={index === count - 1}
+                  canEdit={canEdit}
+                  onRemove={() => onRemoveProperty(property.id)}
+                  onMove={(offset) => {
+                    onMoveProperty(property.id, offset)
+                    setAnnouncement(
+                      text.moved(property.name, index + 1 + offset)
+                    )
+                  }}
+                />
               </div>
-            )
-          )}
+            ))}
+
+            {Array.from(
+              { length: GALLERY_PROPERTIES_MAX - count },
+              (_, index) =>
+                index === 0 && canEdit ? (
+                  <button
+                    key={`free-${count + index}`}
+                    type="button"
+                    onClick={onAddProperties}
+                    className={cn(
+                      CELL,
+                      "flex flex-col items-center justify-center gap-1.5 rounded-[9px] border border-dashed border-lux-gold/50 bg-lux-gold/6 transition-colors outline-none hover:bg-lux-gold/12 focus-visible:shadow-lux-focus"
+                    )}
+                  >
+                    <span className="grid size-7 place-items-center rounded-full bg-lux-gold/24 text-lux-gold">
+                      <PlusIcon aria-hidden="true" className="size-3.5" />
+                    </span>
+                    <span className="text-xs font-semibold text-lux-gold-soft">
+                      {text.addProperty}
+                    </span>
+                    <span className="text-[10.5px] text-lux-muted">
+                      {text.position(count + index + 1)}
+                    </span>
+                  </button>
+                ) : (
+                  <div
+                    key={`free-${count + index}`}
+                    aria-hidden="true"
+                    className={cn(
+                      CELL,
+                      "grid place-items-center rounded-[9px] border border-lux-cream/8 bg-lux-cream/[0.02] text-[13px] font-semibold text-lux-cream/20"
+                    )}
+                  >
+                    {count + index + 1}
+                  </div>
+                )
+            )}
+          </div>
         </div>
         <p aria-live="polite" aria-atomic="true" className="sr-only">
           {announcement}

@@ -12,6 +12,11 @@ import { GALLERY_CATEGORIES_MAX } from "@/features/gallery/dto/schema"
 import type { GalleryDraft } from "../types/gallery"
 import { GalleryCategoryRow } from "./gallery-category-row"
 
+// Une zone qui défile **dans sa carte** quand elle dépasse la hauteur laissée (dès `lg`, où la page tient dans l'écran) :
+// mince et discrète. Le `-m-1 p-1` laisse la place au halo du glisser-déposer (Swapy), que `overflow` rognerait.
+export const SCROLL_AREA =
+  "lg:-m-1 lg:min-h-0 lg:overflow-y-auto lg:p-1 [scrollbar-width:thin] [scrollbar-color:color-mix(in_oklab,var(--color-lux-cream)_25%,transparent)_transparent]"
+
 // Une barre de progression en segments (maquette : 5 pour les catégories, 10 pour les biens). Décorative : le
 // compteur à côté dit la même chose, et `label` la décrit aux technologies d'assistance. `pending` : des segments
 // de plus, en or clair, pour ce qui va s'ajouter (la sélection de la fenêtre « Ajouter des biens »).
@@ -86,7 +91,7 @@ export function GalleryCategoriesPanel({
   return (
     <section
       aria-labelledby={titleId}
-      className="flex flex-col gap-3.5 rounded-xl border border-lux-cream/12 bg-lux-surface-1 p-[18px]"
+      className="flex flex-col gap-3.5 rounded-xl border border-lux-cream/12 bg-lux-surface-1 p-[18px] lg:min-h-0"
     >
       <header className="flex flex-col gap-1">
         <div className="flex items-center justify-between">
@@ -120,7 +125,7 @@ export function GalleryCategoriesPanel({
         <ul
           ref={containerRef as React.Ref<HTMLUListElement>}
           aria-label={text.listLabel}
-          className="flex flex-col gap-2"
+          className={cn("flex flex-col gap-2", SCROLL_AREA)}
         >
           {categories.map((category, index) => (
             <li

@@ -66,10 +66,15 @@ Maquette `Y69r3` (page) et `R28ZY` (fenêtre « Ajouter des biens »), cf. `maqu
 - **Glisser-déposer par Swapy**, comme les photos d'un bien (`useSwapySort` de `components/shared/PhotoUploader/`, réutilisé
   tel quel). Swapy **échange** deux éléments (il n'insère pas) ; les flèches ‹ › / ↑ ↓ restent le chemin au clavier. **Licence de
   Swapy** (GPL ou commerciale) : toujours à trancher avant la mise en ligne (cf. `photos-formulaire.md`).
-- **La page remplit la hauteur de l'écran** (demandé le 05/11/2026), dès `lg` : le shell donne à la page une colonne qui grandit,
-  les deux panneaux s'étirent (`grid-rows-[minmax(min-content,1fr)]`), les rangées de cases grandissent avec eux (au moins
-  154 px, la maquette) et la barre de publication descend au bas de l'écran. Plus haute que l'écran (écran bas, 640 px), la
-  page défile et la barre reste collée en bas. Les états vides s'étirent aussi (`ListEmpty` reçoit un `className`).
+- **La page tient dans la hauteur de l'écran** (demandé le 05/11/2026), dès `lg` : sa hauteur est `100svh − 8 rem` (la topbar de
+  6 rem et les marges du shell, plancher de 30 rem), les deux cartes s'étirent sur toute la hauteur et la barre de publication
+  est au bas de l'écran. **Ce qui dépasse défile dans la carte qui le contient**, jamais sur la page : la grille des cases dans
+  l'éditeur, la liste des catégories dans le panneau de gauche ; les en-têtes des cartes restent en place. Sous `lg`, les cartes
+  s'empilent et la page défile (barre collée en bas). Les états vides s'étirent aussi (`ListEmpty` reçoit un `className`).
+- **Cases en grille** (demandé le 05/11/2026 : « trop compressées ») : deux colonnes sur mobile, puis des colonnes de **175 px au
+  moins, cinq au plus** (les deux rangées de cinq de la maquette) ; la hauteur d'une case **suit sa largeur** (carrée sur
+  mobile, 5 : 4 dès `sm`) au lieu de s'étirer avec l'écran. 4 colonnes à 1440 px, 5 au-delà ; un écran large élargit les cartes
+  plutôt que d'en multiplier les colonnes.
 - **Sans `manage-catalog:update`** la page se lit : ni flèches, ni poignées, ni ajout, ni barre de publication ; l'œil reste
   visible mais éteint, et les choix de la page ne sont pas demandés.
 - **Ajouts à la maquette** (elle ne les dessine pas, à valider) : la fenêtre « Ajouter une catégorie » (liste des catégories de
