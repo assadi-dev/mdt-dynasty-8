@@ -173,3 +173,38 @@ describe("validateId", () => {
     expect(propertyCategoriesValidator.validateId("cat-id").data).toBe("cat-id")
   })
 })
+
+describe("validateSeedFile", () => {
+  test("lit `[{ name, is_visible }]` : chaque entrée devient une catégorie, `is_visible` absent vaut visible", () => {
+    const result = propertyCategoriesValidator.validateSeedFile([
+      { name: "  Garage ", is_visible: false },
+      { name: "Bureau", is_visible: true },
+      { name: "Appartement" },
+    ])
+    expect(result.success).toBe(true)
+    expect(result.data).toEqual([
+      { name: "Garage", isVisible: false },
+      { name: "Bureau", isVisible: true },
+      { name: "Appartement", isVisible: true },
+    ])
+  })
+
+  test("refuse un fichier vide, qui n'est pas une liste, ou dont une entrée est invalide", () => {
+    for (const bad of [
+      [],
+      {},
+      "texte",
+      [{ name: "   " }],
+      [{ name: "a".repeat(61) }],
+      [{ nom: "Garage" }],
+      [{ name: "Garage", is_visible: "true" }],
+    ]) {
+      expect(propertyCategoriesValidator.validateSeedFile(bad).success).toBe(
+        false
+      )
+    }
+    expect(
+      propertyCategoriesValidator.validateSeedFile([]).error?.issues[0].message
+    ).toBe("Aucune catégorie dans le fichier d'amorçage.")
+  })
+})

@@ -142,3 +142,20 @@ export const setVisibilityManyPropertyCategoriesSchema = z.object({
 export type SetVisibilityManyPropertyCategoriesDto = z.input<
   typeof setVisibilityManyPropertyCategoriesSchema
 >
+
+// Le fichier d'amorçage des catégories (`data/property_categories.json`, lu par `pnpm db:seed`) : une liste
+// `[{ "name": "Garage", "is_visible": true }]`, le nom en snake_case de la base d'origine. Chaque entrée devient une
+// catégorie à créer ; `is_visible` manquant vaut « visible ». `PropertyCategorySeedFile` est ce que le seed lit.
+export const propertyCategorySeedFileSchema = z
+  .array(z.object({ name: z.string(), is_visible: z.boolean().optional() }))
+  .min(1, "Aucune catégorie dans le fichier d'amorçage.")
+  .transform((records): CreatePropertyCategoryDto[] =>
+    records.map(({ name, is_visible }) =>
+      is_visible === undefined ? { name } : { name, isVisible: is_visible }
+    )
+  )
+  .pipe(z.array(createPropertyCategorySchema))
+
+export type PropertyCategorySeedFile = z.input<
+  typeof propertyCategorySeedFileSchema
+>

@@ -1,15 +1,46 @@
 // Seed idempotent : rôles par défaut (Admin, Patron, Manageur, Employé), conversion des permissions enregistrées
 // sous une ancienne clé de ressource (`RENAMED_RESOURCES`), permissions de départ ajoutées aux rôles par défaut
 // qui ne les ont pas encore (rien n'est retiré), types de biens et types de transaction
-// par défaut (table jamais remplie seulement) puis, si SEED_ADMIN_EMAIL est défini, le premier
+// par défaut et catégories de biens du fichier `features/property-categories/data/property_categories.json` (tables jamais remplies
+// seulement) puis, si SEED_ADMIN_EMAIL est défini, le premier
 // compte Admin. Lancer avec `pnpm db:seed` (charge `.env`).
+import { readFile } from "node:fs/promises"
+import path from "node:path"
+
 import { db } from "@/db"
 import { AccountsServicesImpl } from "@/features/accounts/services"
+import { PropertyCategoriesServicesImpl } from "@/features/property-categories/services"
 import { PropertyTypesServicesImpl } from "@/features/property-types/services"
 import { RolesServicesImpl } from "@/features/roles/services"
 import { TransactionStatsServicesImpl } from "@/features/transaction-stats/services"
 import { TransactionTypesServicesImpl } from "@/features/transaction-types/services"
 import { splitFullName } from "@/lib/full-name"
+
+// Les catégories de biens de départ : `[{ "name": "Garage", "is_visible": true }]`, relu par
+// `PropertyCategoriesServicesImpl.seedDefaults`. Chemin depuis la racine du dépôt (`pnpm db:seed` s'y lance).
+const PROPERTY_CATEGORIES_FILE = path.resolve(
+  process.cwd(),
+  "features/property-categories/data/property_categories.json"
+)
+
+// Crée les catégories de biens du fichier. Un fichier absent ou mal formé n'arrête pas le seed : le reste (rôles,
+// types, compte Admin) se fait, et le message dit pourquoi aucune catégorie n'a été créée.
+async function seedPropertyCategories() {
+  try {
+    const file = JSON.parse(await readFile(PROPERTY_CATEGORIES_FILE, "utf8"))
+    logSeeded(
+      "Catégories de biens",
+      await PropertyCategoriesServicesImpl.seedDefaults(file)
+    )
+  } catch (error) {
+    const missing = (error as NodeJS.ErrnoException).code === "ENOENT"
+    console.log(
+      missing
+        ? `Fichier ${PROPERTY_CATEGORIES_FILE} introuvable : aucune catégorie de bien créée.`
+        : `Catégories de biens non créées : ${error instanceof Error ? error.message : error}`
+    )
+  }
+}
 
 function logSeeded(label: string, created: unknown[]) {
   console.log(
@@ -44,6 +75,7 @@ async function main() {
   }
 
   logSeeded("Types de biens", await PropertyTypesServicesImpl.seedDefaults())
+  await seedPropertyCategories()
   logSeeded(
     "Types de transaction",
     await TransactionTypesServicesImpl.seedDefaults()

@@ -88,4 +88,13 @@ export const PropertyCategoriesReadRepositoriesImpl: IPropertyCategoriesReadRepo
       ])
       return { rows, total, totalPage: toPageCount(total, query.pageSize) }
     },
+
+    async hasAny() {
+      // Sans `notDeleted` : une ligne supprimée compte, la table a déjà été remplie.
+      const [row] = await db
+        .select({ id: propertyCategories.id })
+        .from(propertyCategories)
+        .limit(1)
+      return row !== undefined
+    },
   }

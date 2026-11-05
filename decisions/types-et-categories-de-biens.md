@@ -52,7 +52,15 @@ Tables, services, routes API, seed et page de gestion en place · 18/10/2026, `p
   renommer, masquer ou supprimer un type ne sera jamais défait par un nouveau `pnpm db:seed`.
   Contrepartie : un type ajouté plus tard à la liste du code n'arrive pas dans une base déjà
   remplie, il se crée par l'API.
-- **Pas de seed des catégories** : aucune valeur de départ n'est connue.
+- **Seed des catégories** (06/11/2026) : `PropertyCategoriesServicesImpl.seedDefaults(file)`, appelé par `pnpm db:seed`, crée une
+  catégorie par entrée du fichier **`features/property-categories/data/property_categories.json`** (`[{ "name", "is_visible" }]`, un export de la V1 dont on a retiré
+  `id`, `position` et les dates : 10 noms, tous visibles). `seed.ts` lit le fichier (chemin depuis la racine du dépôt) ; le mapping
+  `is_visible` → `isVisible`, la validation (`propertyCategorySeedFileSchema`) et le retrait des doublons de nom (casse ignorée, le
+  premier gagne) sont dans la feature. **Premier remplissage seulement**, comme les types : si la table contient déjà une ligne,
+  suppression douce comprise, rien n'est créé (renommer, masquer ou supprimer une catégorie n'est jamais défait). Un fichier absent ou
+  mal formé n'arrête pas le seed : un message le dit et le reste se fait. Le fichier vit dans le dossier `data/` de la feature (il
+  était d'abord dans `maquette/property_types.json`, déplacé le 06/11/2026) ; il doit être **versionné** et présent là où l'on lance le
+  seed (le chemin part de la racine du dépôt).
 
 ## Pourquoi
 

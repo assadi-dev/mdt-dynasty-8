@@ -25,6 +25,10 @@ export const PropertyCategoriesWriteRepositoriesImpl: IPropertyCategoriesWriteRe
       return row
     },
 
+    async createMany(data) {
+      return db.insert(propertyCategories).values(data).returning()
+    },
+
     async update(id, data) {
       const [row] = await db
         .update(propertyCategories)

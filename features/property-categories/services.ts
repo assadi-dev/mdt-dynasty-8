@@ -2,7 +2,10 @@ import type { z } from "zod"
 
 import { Conflict, NotFound } from "@/core/http/http-errors"
 import { toPaginated } from "@/core/params"
-import type { PropertyCategoriesSqlInfer } from "@/db/schemas"
+import type {
+  PropertyCategoriesSqlInfer,
+  PropertyCategoriesSqlInsert,
+} from "@/db/schemas"
 import { AccountsServicesImpl } from "@/features/accounts/services"
 import { ValidationError } from "@/lib/errors"
 
@@ -48,6 +51,20 @@ function manyResultFactory(
       .filter((id) => !processed.has(id))
       .map((id) => ({ id, reason: PROPERTY_CATEGORY_NOT_FOUND })),
   }
+}
+
+// Les catégories du fichier d'amorçage, sans doublon de nom (casse ignorée, la première gagne) : l'index unique sur
+// `lower(name)` ferait échouer toute l'insertion.
+function seedRowsFactory(
+  categories: { name: string; isVisible: boolean }[]
+): PropertyCategoriesSqlInsert[] {
+  const seen = new Set<string>()
+  return categories.filter(({ name }) => {
+    const key = name.toLowerCase()
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
 }
 
 // Le nom doit être libre, ou être celui de la catégorie modifiée (`exceptId`).
@@ -127,5 +144,18 @@ export const PropertyCategoriesServicesImpl: PropertyCategoriesServices = {
       )
     )
     return manyResultFactory(ids, updated)
+  },
+
+  // Premier remplissage seulement : une fois la table remplie, les administrateurs en sont maîtres (renommer,
+  // masquer, supprimer une catégorie) et le seed ne le défait jamais.
+  async seedDefaults(file) {
+    if (await PropertyCategoriesReadRepositoriesImpl.hasAny()) return []
+    const categories = unwrap(
+      propertyCategoriesValidator.validateSeedFile(file)
+    )
+    const rows = await PropertyCategoriesWriteRepositoriesImpl.createMany(
+      seedRowsFactory(categories)
+    )
+    return rows.map(propertyCategoryFactory)
   },
 }

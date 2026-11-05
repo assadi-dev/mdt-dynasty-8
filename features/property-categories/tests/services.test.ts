@@ -22,11 +22,13 @@ vi.mock("../repositories/read", () => ({
     findById: vi.fn(),
     findByName: vi.fn(),
     findPage: vi.fn(),
+    hasAny: vi.fn(),
   },
 }))
 vi.mock("../repositories/write", () => ({
   PropertyCategoriesWriteRepositoriesImpl: {
     create: vi.fn(),
+    createMany: vi.fn(),
     update: vi.fn(),
     delete: vi.fn(),
     deleteMany: vi.fn(),
@@ -418,5 +420,78 @@ describe("setVisibilityMany", () => {
       } as never)
     ).rejects.toBeInstanceOf(ValidationError)
     expect(write.updateManyVisibility).not.toHaveBeenCalled()
+  })
+})
+
+describe("seedDefaults", () => {
+  const file = [
+    { name: "Garage", is_visible: true },
+    { name: "Bureau", is_visible: false },
+    { name: "Appartement" },
+  ]
+
+  test("table jamais remplie : crée une catégorie par entrée du fichier, dans l'ordre, sans permission", async () => {
+    read.hasAny.mockResolvedValue(false)
+    write.createMany.mockImplementation(async (data) =>
+      data.map((item, index) => ({
+        ...row,
+        id: `cat-${index}`,
+        name: item.name,
+        isVisible: item.isVisible ?? true,
+      }))
+    )
+
+    const created = await PropertyCategoriesServicesImpl.seedDefaults(file)
+
+    // Le seed tourne sans session : aucune permission demandée.
+    expect(accounts.requirePermission).not.toHaveBeenCalled()
+    expect(write.createMany).toHaveBeenCalledTimes(1)
+    expect(write.createMany).toHaveBeenCalledWith([
+      { name: "Garage", isVisible: true },
+      { name: "Bureau", isVisible: false },
+      // `is_visible` absent : visible.
+      { name: "Appartement", isVisible: true },
+    ])
+    expect(created.map(({ name, isVisible }) => [name, isVisible])).toEqual([
+      ["Garage", true],
+      ["Bureau", false],
+      ["Appartement", true],
+    ])
+  })
+
+  test("table déjà remplie (suppression douce comprise) : ne touche à rien, renvoie []", async () => {
+    read.hasAny.mockResolvedValue(true)
+    expect(await PropertyCategoriesServicesImpl.seedDefaults(file)).toEqual([])
+    expect(write.createMany).not.toHaveBeenCalled()
+  })
+
+  test("un nom en double (casse ignorée) n'est créé qu'une fois : le premier gagne", async () => {
+    read.hasAny.mockResolvedValue(false)
+    write.createMany.mockResolvedValue([])
+    await PropertyCategoriesServicesImpl.seedDefaults([
+      { name: "Garage", is_visible: false },
+      { name: "garage", is_visible: true },
+      { name: "Bureau" },
+    ])
+    expect(write.createMany).toHaveBeenCalledWith([
+      { name: "Garage", isVisible: false },
+      { name: "Bureau", isVisible: true },
+    ])
+  })
+
+  test("ValidationError sur un fichier mal formé ou vide : aucune écriture", async () => {
+    read.hasAny.mockResolvedValue(false)
+    for (const bad of [
+      [],
+      [{ name: "" }],
+      [{ nom: "Garage" }],
+      [{ name: "Garage", is_visible: "oui" }],
+      { name: "Garage" },
+    ]) {
+      await expect(
+        PropertyCategoriesServicesImpl.seedDefaults(bad as never)
+      ).rejects.toBeInstanceOf(ValidationError)
+    }
+    expect(write.createMany).not.toHaveBeenCalled()
   })
 })
