@@ -249,7 +249,6 @@
       "Bash(grep -n \"renderPage\\({$\" -A4 \"app/\\(public\\)/\\(catalog\\)/properties/tests/properties-page.test.tsx\")",
       "Bash(curl -s --max-time 60 \"http://localhost:3000/api/v1/properties/catalog?pageSize=2&orderBy=name&orderDirection=asc\")",
       "Bash(curl -s --max-time 60 -o /dev/null -w \"%{http_code}\\\\n\" \"http://localhost:3000/api/v1/properties/catalog?orderBy=salePrice\")",
-      "Bash(curl -s --max-time 60 \"http://localhost:3000/properties?isAvailable=true\" -o /private/tmp/claude-501/-Users-assadi-Projects-Next-dynasty-8/fc35e9ee-3c30-408d-a28c-4846ebc9c7ad/scratchpad/props.html -w \"%{http_code}\\\\n\")",
       "Bash(curl -si --max-time 60 \"http://localhost:3000/api/v1/properties/catalog\")",
       "Bash(curl -s --max-time 30 \"http://localhost:3000/api/v1/gallery\")",
       "Bash(curl -s --max-time 60 \"http://localhost:3000/api/v1/properties/catalog?orderBy=salePrice\")",
@@ -262,10 +261,8 @@
       "Bash(npx ctx7@latest docs /minjieliu/react-photo-view \"PhotoView props src render triggers key, PhotoSlider controlled images visible onClose index\")",
       "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" \"http://localhost:3000/api/v1/properties/catalog\")",
       "Bash(curl -s http://localhost:3123/properties/pas-un-uuid)",
-      "Bash(grep -o '<h1[^>]*>.\\\\{0,300\\\\}' /tmp/claude-nf.html)",
       "Bash(curl -s -i http://localhost:3123/une-page-qui-nexiste-pas)",
       "Bash(curl -s http://localhost:3123/une-page-qui-nexiste-pas)",
-      "Bash(curl -s -i http://localhost:3123/properties/b076f726-d1eb-4b91-a4bd-fa00ceeec6e0 -o /tmp/claude-ok.html -D -)",
       "Bash(curl -s http://localhost:3123/properties)",
       "Bash(PORT=3123 pnpm exec playwright test \"app/\\(public\\)/\\(catalog\\)/properties/\\\\[id\\\\]/tests/property.e2e.ts\" --reporter=line)",
       "Bash(PORT=3123 pnpm exec playwright test \"id./tests/property.e2e\" --reporter=line)",
@@ -274,7 +271,16 @@
       "Bash(grep -n \"^| \\\\`properties/\\\\`\" .claude/rules/convention-code-metier.md)",
       "Bash(grep -n \"manage-property-exceptions\\\\` est faite\" CLAUDE.md)",
       "Bash(echo \"typecheck exit=$?\")",
-      "Bash(curl -s --max-time 40 \"http://localhost:3000/api/v1/properties/catalog?pageSize=4\")"
+      "Bash(curl -s --max-time 40 \"http://localhost:3000/api/v1/properties/catalog?pageSize=4\")",
+      "mcp__open-design__list_files",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" http://localhost:3000/decorators)",
+      "Bash(ps -o command= -p 15452)",
+      "Bash(git -C . status --short .claude/settings.json)",
+      "Bash(npx ctx7@latest docs /microsoft/playwright \"page.clock install setSystemTime fastForward fake time flows\")",
+      "Bash(curl -s \"http://localhost:3000/api/v1/decorators/catalog?pageSize=12\")",
+      "Bash(node -e \"console.log\\(require.resolve\\('@playwright/test'\\), require\\('@playwright/test/package.json'\\).version\\)\")",
+      "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); [d.pop\\(k\\) for k in \\('shifts',\\)]; print\\(json.dumps\\(d\\)\\)\")",
+      "Bash(npx ctx7@latest docs /47ng/nuqs \"clearOnDefault default value withDefault createLoader\")"
     ]
   }
 }
