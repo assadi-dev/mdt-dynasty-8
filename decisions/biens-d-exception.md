@@ -62,6 +62,14 @@ serveur, `fetchFeaturedPropertiesApi` la route côté navigateur. **Le mock devi
 `NEXT_PUBLIC_USE_FEATURED_PROPERTIES_MOCK=true`. Tant que rien n'est publié, la section n'apparaît pas.
 `FeaturedPropertySchema.address` accepte `null` : l'adresse d'un bien est facultative depuis la migration `0028`.
 
+## La couche d'API de la page du back-office
+
+En place dans `app/(private)/dashboard/(entreprise)/manage-property-exceptions/`, sans interface pour l'instant :
+`services/featured-properties.api.ts` (appels validés par les schémas de la feature), `.queries.ts` (`MANAGED_FEATURED_PROPERTIES`),
+`.abilities.ts` (`canUpdate`), `hooks/` (`useFetchManagedFeaturedProperties`, `useFetchFeaturedPropertyOptions`,
+`useFeaturedPropertiesMutation`). Textes : `constants/featured-property.ts`. Publier remplace la lecture par la liste rendue par
+l'API, sans seconde requête.
+
 ## À reprendre de la page Catalogue pour la page du back-office
 
 `decisions/galerie.md` et `decisions/photos-formulaire.md` : `update()` de Swapy après chaque glissement (déjà dans
