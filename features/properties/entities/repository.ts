@@ -1,6 +1,9 @@
 import type { PropertiesSqlInfer, PropertiesSqlInsert } from "@/db/schemas"
 
-import type { ListPropertiesQuery } from "../dto/schema"
+import type {
+  ListCatalogPropertiesQuery,
+  ListPropertiesQuery,
+} from "../dto/schema"
 
 // Les champs d'un bien que ce repository écrit : tous sauf les champs de gestion.
 export type PropertiesSqlData = Omit<
@@ -20,6 +23,12 @@ export type PropertyOptionRow = Pick<
   | "isAvailable"
 > & { typeName: string | null }
 
+// Un bien du catalogue public : de quoi dessiner sa carte, rien de plus (la couverture se demande à `property-photos`).
+export type CatalogPropertyRow = Pick<
+  PropertiesSqlInfer,
+  "id" | "name" | "isAvailable"
+>
+
 // Les biens supprimés (suppression douce) ne sont jamais renvoyés.
 export interface IPropertiesReadRepository {
   findById(id: string): Promise<PropertiesSqlInfer | null>
@@ -35,6 +44,15 @@ export interface IPropertiesReadRepository {
   findPage(
     query: ListPropertiesQuery
   ): Promise<{ rows: PropertiesSqlInfer[]; total: number; totalPage: number }>
+  // Une page du **catalogue public** : les seuls biens catalogués — en ligne (`isOnline`), non supprimés, avec au moins
+  // une photo active (la couverture : photo non retirée, média non supprimé) —, filtrés et triés (`id` départage). Le
+  // nombre de biens qui correspondent aux filtres (`total`) et, parmi eux, les disponibles (`availableTotal`), comptés
+  // avec le même `where` que la page.
+  findCatalogPage(query: ListCatalogPropertiesQuery): Promise<{
+    rows: CatalogPropertyRow[]
+    total: number
+    availableTotal: number
+  }>
 }
 
 export interface IPropertiesWriteRepository {

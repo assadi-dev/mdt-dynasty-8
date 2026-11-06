@@ -11,6 +11,7 @@ import { PropertyTypesServicesImpl } from "@/features/property-types/services"
 import { ForbiddenError, ValidationError } from "@/lib/errors"
 
 import type {
+  CatalogProperty,
   ListPropertiesQuery,
   ManyPropertiesResult,
   Property,
@@ -20,6 +21,7 @@ import type {
 } from "./dto/schema"
 import { propertiesValidator } from "./dto/validator"
 import type {
+  CatalogPropertyRow,
   PropertiesSqlData,
   PropertyOptionRow,
 } from "./entities/repository"
@@ -188,6 +190,20 @@ function optionGroupsFactory(
   return [...groups.values()]
 }
 
+// La projection publique d'un bien du catalogue : rien de l'état interne du bien ne sort de la route ouverte à tout
+// visiteur (même forme que la carte de la Galerie).
+function catalogPropertyFactory(
+  row: CatalogPropertyRow,
+  coverUrls: Record<string, string>
+): CatalogProperty {
+  return {
+    id: row.id,
+    name: row.name,
+    status: row.isAvailable ? "available" : "unavailable",
+    coverUrl: coverUrls[row.id] ?? null,
+  }
+}
+
 // Une page de biens, avec leurs photos (lues pour toute la page en une seule fois).
 async function collectionPage(params: ListPropertiesQuery) {
   const { rows, total } = await PropertiesReadRepositoriesImpl.findPage(params)
@@ -264,6 +280,26 @@ export const PropertiesServicesImpl: PropertiesServices = {
       ...unwrap(propertiesValidator.validateList(query)),
       isOnline: undefined,
     })
+  },
+
+  // Publique : aucune session, aucune permission. Les couvertures se lisent sans contrôle de droits
+  // (`uncheckedCoverUrls`, comme la Galerie et les biens d'exception) : ces biens sont en ligne, leurs photos sont
+  // déjà servies sans compte par `GET /api/v1/media`.
+  async catalogCollections(query = {}) {
+    const params = unwrap(propertiesValidator.validateCatalogList(query))
+    const { rows, total, availableTotal } =
+      await PropertiesReadRepositoriesImpl.findCatalogPage(params)
+    const coverUrls = await PropertyPhotosServicesImpl.uncheckedCoverUrls(
+      rows.map((row) => row.id)
+    )
+    return {
+      ...toPaginated(
+        rows.map((row) => catalogPropertyFactory(row, coverUrls)),
+        total,
+        params
+      ),
+      availableTotal,
+    }
   },
 
   async create(dto) {

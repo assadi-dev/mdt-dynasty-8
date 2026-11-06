@@ -34,6 +34,7 @@ vi.mock("@/features/property-photos/services", () => ({
     list: vi.fn(),
     listMany: vi.fn(),
     coverUrls: vi.fn(),
+    uncheckedCoverUrls: vi.fn(),
     attach: vi.fn(),
     replace: vi.fn(),
   },
@@ -44,6 +45,7 @@ vi.mock("../repositories/read", () => ({
     findByIds: vi.fn(),
     findOnlineOptions: vi.fn(),
     findPage: vi.fn(),
+    findCatalogPage: vi.fn(),
   },
 }))
 vi.mock("../repositories/write", () => ({
@@ -534,6 +536,172 @@ const optionRow = (
 
 const FLAT = { id: "type-flat", name: "Appartement" }
 const GARAGE = { id: "type-garage", name: "Garage" }
+
+describe("catalogCollections (catalogue public)", () => {
+  const catalogRow = (
+    id: string,
+    isAvailable = true
+  ): { id: string; name: string; isAvailable: boolean } => ({
+    id,
+    name: `Bien ${id}`,
+    isAvailable,
+  })
+
+  test("publique : ni session ni permission ; première page, défauts transmis au repository", async () => {
+    read.findCatalogPage.mockResolvedValue({
+      rows: [],
+      total: 0,
+      availableTotal: 0,
+    })
+    photosService.uncheckedCoverUrls.mockResolvedValue({})
+
+    const page = await PropertiesServicesImpl.catalogCollections()
+
+    expect(accounts.requirePermission).not.toHaveBeenCalled()
+    expect(read.findCatalogPage).toHaveBeenCalledWith({
+      page: 1,
+      pageSize: 25,
+      orderDirection: "desc",
+      orderBy: "createdAt",
+      search: "",
+    })
+    // Jamais la liste du back-office ni les couvertures sous permission.
+    expect(read.findPage).not.toHaveBeenCalled()
+    expect(photosService.coverUrls).not.toHaveBeenCalled()
+    expect(page).toEqual({
+      items: [],
+      total: 0,
+      page: 1,
+      pageSize: 25,
+      pageCount: 0,
+      availableTotal: 0,
+    })
+  })
+
+  test("la projection publique : id, nom, état et couverture, aucun champ sensible", async () => {
+    read.findCatalogPage.mockResolvedValue({
+      rows: [catalogRow("a"), catalogRow("b", false)],
+      total: 30,
+      availableTotal: 21,
+    })
+    photosService.uncheckedCoverUrls.mockResolvedValue({
+      a: "/api/v1/media?key=photos%2Fproperties%2Fa.jpg",
+      b: "/api/v1/media?key=photos%2Fproperties%2Fb.jpg",
+    })
+
+    const page = await PropertiesServicesImpl.catalogCollections({
+      pageSize: "12",
+    })
+
+    // Les couvertures de toute la page, en une seule lecture.
+    expect(photosService.uncheckedCoverUrls).toHaveBeenCalledTimes(1)
+    expect(photosService.uncheckedCoverUrls).toHaveBeenCalledWith(["a", "b"])
+    expect(page.items).toEqual([
+      {
+        id: "a",
+        name: "Bien a",
+        status: "available",
+        coverUrl: "/api/v1/media?key=photos%2Fproperties%2Fa.jpg",
+      },
+      {
+        id: "b",
+        name: "Bien b",
+        status: "unavailable",
+        coverUrl: "/api/v1/media?key=photos%2Fproperties%2Fb.jpg",
+      },
+    ])
+    for (const item of page.items) {
+      expect(Object.keys(item).sort()).toEqual([
+        "coverUrl",
+        "id",
+        "name",
+        "status",
+      ])
+    }
+    expect(page).toMatchObject({
+      total: 30,
+      availableTotal: 21,
+      pageSize: 12,
+      pageCount: 3,
+    })
+  })
+
+  test("une couverture disparue entre les deux lectures : `coverUrl` à null, la carte garde son image de secours", async () => {
+    read.findCatalogPage.mockResolvedValue({
+      rows: [catalogRow("a")],
+      total: 1,
+      availableTotal: 1,
+    })
+    photosService.uncheckedCoverUrls.mockResolvedValue({})
+
+    const page = await PropertiesServicesImpl.catalogCollections()
+
+    expect(page.items[0]?.coverUrl).toBeNull()
+  })
+
+  test("transmet la recherche, les filtres et le tri, convertis depuis la query string", async () => {
+    read.findCatalogPage.mockResolvedValue({
+      rows: [],
+      total: 0,
+      availableTotal: 0,
+    })
+    photosService.uncheckedCoverUrls.mockResolvedValue({})
+
+    await PropertiesServicesImpl.catalogCollections({
+      search: "  villa  ",
+      typeId: "type-id",
+      categoryId: "category-id",
+      isAvailable: "false",
+      orderBy: "name",
+      orderDirection: "asc",
+      page: "3",
+      pageSize: "12",
+    })
+
+    expect(read.findCatalogPage).toHaveBeenCalledWith({
+      search: "villa",
+      typeId: "type-id",
+      categoryId: "category-id",
+      isAvailable: false,
+      orderBy: "name",
+      orderDirection: "asc",
+      page: 3,
+      pageSize: 12,
+    })
+  })
+
+  test("un visiteur ne peut pas demander les biens hors ligne : `isOnline` et `commercialMode` sont ignorés", async () => {
+    read.findCatalogPage.mockResolvedValue({
+      rows: [],
+      total: 0,
+      availableTotal: 0,
+    })
+    photosService.uncheckedCoverUrls.mockResolvedValue({})
+
+    await PropertiesServicesImpl.catalogCollections({
+      isOnline: "false",
+      commercialMode: "sale",
+    } as never)
+
+    const params = read.findCatalogPage.mock.calls[0]?.[0]
+    expect(params).not.toHaveProperty("isOnline")
+    expect(params).not.toHaveProperty("commercialMode")
+  })
+
+  test.each([
+    ["un tri par prix", { orderBy: "rentalPrice" }],
+    ["un tri inconnu", { orderBy: "deletedAt" }],
+    ["une page invalide", { page: "abc" }],
+    ["une page trop grande", { pageSize: "1000" }],
+    ["une disponibilité illisible", { isAvailable: "peut-être" }],
+  ])("%s : ValidationError, sans lecture", async (_label, query) => {
+    await expect(
+      PropertiesServicesImpl.catalogCollections(query as never)
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(read.findCatalogPage).not.toHaveBeenCalled()
+    expect(photosService.uncheckedCoverUrls).not.toHaveBeenCalled()
+  })
+})
 
 describe("options", () => {
   test("groupe les biens par type de propriété, dans l'ordre où le repository les range, chaque groupe avec ses biens", async () => {

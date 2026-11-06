@@ -428,6 +428,62 @@ export const listPropertiesSchema = paginationSchema.extend({
 export type ListPropertiesDto = z.input<typeof listPropertiesSchema>
 export type ListPropertiesQuery = z.infer<typeof listPropertiesSchema>
 
+// --- Le catalogue public (`/properties`, `GET /api/v1/properties/catalog`) ---
+
+// Les tris que le catalogue public propose : la date de mise au catalogue et le nom. **Jamais un prix** : le catalogue
+// n'en montre aucun (décision de la Galerie, reprise pour cette page), un tri par prix les laisserait deviner.
+export const CATALOG_PROPERTY_SORT_FIELDS = ["createdAt", "name"] as const
+
+// L'état d'un bien sur sa carte, deux états seulement (même règle que la Galerie, `decisions/galerie.md`) : il se déduit
+// de `isAvailable`.
+export const CATALOG_PROPERTY_STATUSES = ["available", "unavailable"] as const
+
+// La liste du catalogue public : la pagination commune (`page`, `pageSize`, `orderDirection`), la recherche, et les
+// filtres **que la Galerie de l'accueil pose déjà dans l'URL** (`toPropertiesUrl`), sous les mêmes noms que
+// `listPropertiesSchema`. Ni `isOnline` ni `commercialMode` : le catalogue ne montre que des biens en ligne, et un
+// paramètre inconnu est retiré par le schéma (un visiteur ne peut pas demander les biens hors ligne).
+export const listCatalogPropertiesSchema = paginationSchema.extend({
+  search: z.string().trim().max(PROPERTY_SEARCH_MAX_LENGTH).default(""),
+  typeId: z.string().trim().min(1, "Type de propriété invalide.").optional(),
+  categoryId: z.string().trim().min(1, "Catégorie invalide.").optional(),
+  isAvailable: booleanParam("Filtre « disponible » invalide.").optional(),
+  orderBy: z
+    .enum(CATALOG_PROPERTY_SORT_FIELDS, "Tri invalide.")
+    .default(DEFAULT_ORDER_BY),
+})
+
+export type ListCatalogPropertiesDto = z.input<
+  typeof listCatalogPropertiesSchema
+>
+export type ListCatalogPropertiesQuery = z.infer<
+  typeof listCatalogPropertiesSchema
+>
+
+// Un bien **tel que le catalogue public le lit** : la même projection que la carte de la Galerie (`GalleryProperty`),
+// pour que `PropertyGalleryCard` la reçoive telle quelle. Ni prix, ni adresse, ni coordonnées, ni état interne : la
+// route est ouverte à tout visiteur.
+//
+// - `coverUrl` : l'adresse de la couverture (`/api/v1/media?key=`). Un bien catalogué en a toujours une ; `null` ne
+//   couvre que la photo retirée entre la lecture de la page et celle des couvertures.
+export const CatalogPropertySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  status: z.enum(CATALOG_PROPERTY_STATUSES),
+  coverUrl: z.string().nullable(),
+})
+
+export type CatalogProperty = z.infer<typeof CatalogPropertySchema>
+
+// Une page du catalogue : `Paginated<CatalogProperty>`, plus `availableTotal`, le nombre de biens **disponibles** parmi
+// les `total` qui correspondent aux filtres (« 41 biens, dont 28 disponibles » de l'en-tête).
+export const CatalogPropertyCollectionSchema = paginatedSchema(
+  CatalogPropertySchema
+).extend({ availableTotal: z.number().int().nonnegative() })
+
+export type CatalogPropertyCollection = z.infer<
+  typeof CatalogPropertyCollectionSchema
+>
+
 // La sélection d'une action multiple : 1 à `DELETE_MANY_PROPERTIES_MAX` identifiants.
 const manyIdsSchema = z
   .array(propertyIdSchema)

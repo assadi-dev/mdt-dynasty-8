@@ -16,6 +16,7 @@ import {
 import { GET as GET_AVAILABLE } from "../available-properties/route"
 import { GET as GET_OPTIONS } from "../property-options/route"
 import { POST as POST_AVAILABLE } from "../properties/available/route"
+import { GET as GET_CATALOG } from "../properties/catalog/route"
 import { POST as POST_ONLINE } from "../properties/online/route"
 import { DELETE, GET } from "../properties/route"
 
@@ -24,6 +25,7 @@ vi.mock("@/features/properties/services", () => ({
     getById: vi.fn(),
     collections: vi.fn(),
     availableCollections: vi.fn(),
+    catalogCollections: vi.fn(),
     options: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
@@ -192,6 +194,62 @@ describe("GET /properties", () => {
   test("une validation refusée répond 400", async () => {
     properties.collections.mockRejectedValue(validationError())
     expect((await GET(request("properties?page=abc"))).status).toBe(400)
+  })
+})
+
+describe("GET /properties/catalog", () => {
+  test("publique : passe la query string au service, en texte, et renvoie la page du catalogue", async () => {
+    const page = {
+      items: [
+        {
+          id: "property-id",
+          name: "Villa Vespucci Beach",
+          status: "available",
+          coverUrl: "/api/v1/media?key=photos%2Fproperties%2F1.jpg",
+        },
+      ],
+      total: 1,
+      page: 2,
+      pageSize: 12,
+      pageCount: 1,
+      availableTotal: 1,
+    }
+    properties.catalogCollections.mockResolvedValue(page as never)
+
+    const response = await GET_CATALOG(
+      request(
+        "properties/catalog?search=vespucci&typeId=type-id&categoryId=cat-id&isAvailable=true&orderBy=name&orderDirection=asc&page=2&pageSize=12"
+      )
+    )
+
+    expect(properties.catalogCollections).toHaveBeenCalledWith({
+      search: "vespucci",
+      typeId: "type-id",
+      categoryId: "cat-id",
+      isAvailable: "true",
+      orderBy: "name",
+      orderDirection: "asc",
+      page: "2",
+      pageSize: "12",
+    })
+    // Aucune autre lecture : ni la liste du back-office, ni sa permission.
+    expect(properties.collections).not.toHaveBeenCalled()
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual(page)
+  })
+
+  test("sans query string : appel sans paramètre", async () => {
+    properties.catalogCollections.mockResolvedValue({} as never)
+    await GET_CATALOG(request("properties/catalog"))
+    expect(properties.catalogCollections).toHaveBeenCalledWith({})
+  })
+
+  test("une validation refusée répond 400", async () => {
+    properties.catalogCollections.mockRejectedValue(validationError())
+    expect(
+      (await GET_CATALOG(request("properties/catalog?orderBy=salePrice")))
+        .status
+    ).toBe(400)
   })
 })
 

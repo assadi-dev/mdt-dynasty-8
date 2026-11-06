@@ -1,6 +1,7 @@
 import {
   createPropertySchema,
   deleteManyPropertiesSchema,
+  listCatalogPropertiesSchema,
   listPropertiesSchema,
   propertyDataSchema,
   propertyIdSchema,
@@ -16,6 +17,9 @@ export const propertiesValidator = {
   // Le bien entier, hors photos : la modification partielle appliquée, revérifiée.
   validateData: (data: unknown) => propertyDataSchema.safeParse(data),
   validateList: (data: unknown) => listPropertiesSchema.safeParse(data),
+  // La liste du catalogue public (`catalogCollections`).
+  validateCatalogList: (data: unknown) =>
+    listCatalogPropertiesSchema.safeParse(data),
   validateDeleteMany: (data: unknown) =>
     deleteManyPropertiesSchema.safeParse(data),
   validateSetAvailableMany: (data: unknown) =>

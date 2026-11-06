@@ -8,6 +8,7 @@ import {
   inArray,
   isNull,
   or,
+  sql,
   type AnyColumn,
   type SQL,
 } from "drizzle-orm"
@@ -15,12 +16,30 @@ import {
 import { toPageCount } from "@/core/params"
 import { db } from "@/db"
 import { properties, propertyTypes } from "@/db/schemas"
+import { hasActivePropertyPhoto } from "@/db/utils/property-photos"
 
-import type { ListPropertiesQuery } from "../dto/schema"
+import type {
+  ListCatalogPropertiesQuery,
+  ListPropertiesQuery,
+} from "../dto/schema"
 import type { IPropertiesReadRepository } from "../entities/repository"
 
 // Les biens supprimés (suppression douce) ne sont jamais renvoyés.
 const notDeleted = isNull(properties.deletedAt)
+
+// Un bien **catalogué** (visible dans le catalogue public) : non supprimé, en ligne, avec au moins une photo active, sa
+// couverture. La règle des biens d'exception et de la Galerie (un bien sans photo n'y figure pas), posée ici en SQL pour
+// que la pagination et les totaux la respectent.
+const catalogued = and(
+  notDeleted,
+  eq(properties.isOnline, true),
+  hasActivePropertyPhoto(properties.id)
+)
+
+const CATALOG_SORT_COLUMNS = {
+  name: properties.name,
+  createdAt: properties.createdAt,
+} satisfies Record<ListCatalogPropertiesQuery["orderBy"], AnyColumn>
 
 const SORT_COLUMNS = {
   name: properties.name,
@@ -131,5 +150,52 @@ export const PropertiesReadRepositoriesImpl: IPropertiesReadRepository = {
       db.select({ total: count() }).from(properties).where(where),
     ])
     return { rows, total, totalPage: toPageCount(total, query.pageSize) }
+  },
+  async findCatalogPage(query) {
+    const where = and(
+      catalogued,
+      searchFilter(query.search),
+      query.typeId ? eq(properties.typeId, query.typeId) : undefined,
+      query.categoryId
+        ? eq(properties.categoryId, query.categoryId)
+        : undefined,
+      query.isAvailable === undefined
+        ? undefined
+        : eq(properties.isAvailable, query.isAvailable)
+    )
+    const direction = query.orderDirection === "asc" ? asc : desc
+    const [rows, [counts]] = await Promise.all([
+      db
+        .select({
+          id: properties.id,
+          name: properties.name,
+          isAvailable: properties.isAvailable,
+        })
+        .from(properties)
+        .where(where)
+        // `id` départage les ex æquo : sans lui, un bien peut passer d'une page à l'autre (ou s'y montrer deux fois au
+        // défilement infini).
+        .orderBy(
+          direction(CATALOG_SORT_COLUMNS[query.orderBy]),
+          asc(properties.id)
+        )
+        .limit(query.pageSize)
+        .offset((query.page - 1) * query.pageSize),
+      // Les deux totaux en une seule lecture, avec le même `where` que la page.
+      db
+        .select({
+          total: count(),
+          availableTotal: sql<number>`count(*) filter (where ${properties.isAvailable})`.mapWith(
+            Number
+          ),
+        })
+        .from(properties)
+        .where(where),
+    ])
+    return {
+      rows,
+      total: counts?.total ?? 0,
+      availableTotal: counts?.availableTotal ?? 0,
+    }
   },
 }

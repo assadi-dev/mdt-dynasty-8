@@ -1,23 +1,16 @@
+import {
+  EMPTY_PROPERTY_FILTERS,
+  type PropertyFiltersDraft,
+} from "@/app/(public)/catalog/lib/property-filters"
 import { APP_PAGES } from "@/core/page-and-routes"
 import { toQueryString } from "@/lib/query-string"
 
-// Ce que les filtres de la Galerie éditent avant « Valider » : du texte, `""` pour « tous ». Les noms (`search`,
-// `typeId`, `categoryId`, `isAvailable`) sont ceux de la liste des biens (`listPropertiesSchema`, `GET /api/v1/properties`) : la
-// page `/properties` les relira tels quels dans l'URL. `isAvailable` reste le texte de la query string (`"true"`,
-// `"false"`), jamais un booléen.
-export type GalleryFiltersDraft = {
-  search: string
-  typeId: string
-  categoryId: string
-  isAvailable: "" | "true" | "false"
-}
+// Ce que les filtres de la Galerie éditent avant « Valider » : le brouillon commun aux filtres des biens du catalogue
+// public (`PropertyFiltersDraft`, `app/(public)/catalog/lib/property-filters.ts`). Ses noms sont ceux de l'URL de
+// `/properties`, qui les relit tels quels.
+export type GalleryFiltersDraft = PropertyFiltersDraft
 
-export const EMPTY_GALLERY_FILTERS: GalleryFiltersDraft = {
-  search: "",
-  typeId: "",
-  categoryId: "",
-  isAvailable: "",
-}
+export const EMPTY_GALLERY_FILTERS: GalleryFiltersDraft = EMPTY_PROPERTY_FILTERS
 
 // L'adresse de `/properties` avec les filtres posés en paramètres :
 // `/properties?search=villa&typeId=…&categoryId=…&isAvailable=true`.
