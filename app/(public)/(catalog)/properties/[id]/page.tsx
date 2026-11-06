@@ -1,32 +1,65 @@
+import { dehydrate, HydrationBoundary } from "@tanstack/react-query"
 import type { Metadata } from "next"
+import { notFound } from "next/navigation"
 
-import { PagePlaceholder } from "@/app/(public)/catalog/components/page-placeholder"
-import { CATALOG } from "@/constants/catalog"
 import { APP_PAGES } from "@/core/page-and-routes"
+import { getQueryClient } from "@/lib/query-client"
 import { generateTitleMetadata, type PageProps } from "@/lib/page-metadata"
 
+import { PropertyPageClient } from "./components/property-page-client"
+import { CATALOG_PROPERTY } from "./services/catalog-property.queries"
+import { loadCatalogProperty } from "./services/catalog-property.server"
+import { SIMILAR_PROPERTIES } from "./services/similar-properties.queries"
+import { loadSimilarProperties } from "./services/similar-properties.server"
+
+// Le titre de l'onglet : le nom du bien, sa description : son accroche (50 caractères au plus). Pour un bien introuvable,
+// le titre générique du registre (`APP_PAGES.catalogProperty(id)`) : rien ne dit si le bien existe hors du catalogue, et
+// la page appelle `notFound()`. La lecture est partagée avec la page (`cache`) : une seule par requête.
 export async function generateMetadata({
   params,
 }: PageProps<{ id: string }>): Promise<Metadata> {
   const { id } = await params
-  const page = APP_PAGES.catalogProperty(id)
+  const property = await loadCatalogProperty(id)
+  if (!property) {
+    const page = APP_PAGES.catalogProperty(id)
+    return generateTitleMetadata({
+      title: page.label,
+      description: page.description,
+    })
+  }
   return generateTitleMetadata({
-    title: page.label,
-    description: page.description,
+    title: property.name,
+    description: property.tagline,
   })
 }
 
-// La fiche publique d'un bien (`/properties/[id]`), où mène le bouton de chaque carte de la Galerie. **Page vide pour
-// l'instant**, comme `/properties` : le même `PagePlaceholder`, avec ses propres textes. Elle n'interroge pas le bien :
-// l'identifiant ne sert qu'à construire l'entrée du registre, un `id` inconnu affiche la même page. La fiche elle-même est
-// décrite dans maquette/decisions/fiche-bien-catalogue.md.
-export default function Page() {
+// La fiche publique d'un bien (`/properties/[id]`, maquette `HJoQI`, cf. maquette/decisions/fiche-bien-catalogue.md et
+// decisions/fiche-du-bien.md).
+//
+// 1. **Lecture du bien avant tout rendu** (aucun `loading.tsx` ni `Suspense` au-dessus) : s'il n'est pas lisible (id mal
+//    formé ou inconnu, bien supprimé, hors ligne ou sans photo : le service lève `NotFound`), `notFound()` rend
+//    `not-found.tsx` avec un vrai statut **404** (et `noindex`), puisque rien n'a encore été envoyé.
+// 2. **Préchargement** (`HydrationBoundary`) de la fiche — la même lecture, mémorisée par `cache` — et des biens
+//    similaires (mockés) : le HTML contient déjà la fiche et, s'il y en a, la section des biens similaires ; les hooks
+//    client les relisent dans le cache sans requête. Un préchargement des biens similaires qui rate ne casse rien : la
+//    section reste absente, le navigateur réessaie.
+//
+// Les lectures passent **directement par le service public** (une URL relative ne se résout pas côté serveur).
+export default async function Page({ params }: PageProps<{ id: string }>) {
+  const { id } = await params
+  const property = await loadCatalogProperty(id)
+  if (!property) notFound()
+
+  const queryClient = getQueryClient()
+  queryClient.setQueryData(CATALOG_PROPERTY.detail(id), property)
+  await queryClient.prefetchQuery({
+    queryKey: SIMILAR_PROPERTIES.collection(id),
+    queryFn: () => loadSimilarProperties(id),
+  })
+
   return (
-    <PagePlaceholder
-      eyebrow={CATALOG.property.eyebrow}
-      title={CATALOG.property.title}
-      accent={CATALOG.property.accent}
-      description={CATALOG.property.description}
-    />
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <PropertyPageClient propertyId={id} />
+    </HydrationBoundary>
   )
 }

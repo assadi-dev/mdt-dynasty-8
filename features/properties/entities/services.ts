@@ -2,6 +2,7 @@ import type { Paginated } from "@/core/params"
 
 import type {
   CatalogPropertyCollection,
+  CatalogPropertyDetail,
   CreatePropertyDto,
   DeleteManyPropertiesDto,
   DeleteManyPropertiesResult,
@@ -36,6 +37,13 @@ export type PropertiesServices = {
   catalogCollections(
     query?: ListCatalogPropertiesDto
   ): Promise<CatalogPropertyCollection>
+  // **Publique** (ni session ni permission, comme `catalogCollections`) : la fiche publique d'un bien (`/properties/[id]`).
+  // Le seul bien catalogué — en ligne, non supprimé, avec au moins une photo active (la même règle SQL) —, en projection
+  // publique (`CatalogPropertyDetail` : nom, accroche, description, état, noms du type et de la catégorie, photos
+  // ordonnées, vue de la carte, prix du mode de commercialisation ; ni adresse, ni coffre, ni état interne). Lève
+  // NotFound pour un id mal formé (pas un UUID), inconnu, supprimé, hors ligne ou sans photo : ces cas ne se
+  // distinguent pas.
+  catalogDetail(id: string): Promise<CatalogPropertyDetail>
   // `property:read`. La liste de choix du formulaire d'une location / vente : les biens **en ligne** (disponibles ou
   // non : `isAvailable` le dit), groupés par type de propriété dans l'ordre d'affichage des types
   // (`position`), chaque groupe dans l'ordre de création des biens. Sans pagination, avec de quoi

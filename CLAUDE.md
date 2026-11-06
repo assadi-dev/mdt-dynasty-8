@@ -356,6 +356,14 @@ via URL signée ou publique selon que le bien est publié.
   `GET /api/v1/properties/catalog` (`PropertiesServicesImpl.catalogCollections`) : biens en ligne avec une photo, projection
   `{ id, name, status, coverUrl }` sans prix, tri `createdAt` / `name`, `availableTotal` — cf. `decisions/catalogue-des-biens.md`
   et `maquette/decisions/catalogue-biens.md` (libellés à revérifier, animations à faire).
+- Fiche publique `/properties/[id]` faite (06/11/2026) : en-tête (nom, accroche, état, type, catégorie, prix isolés), galerie
+  (photo principale + rail de 5 vignettes, « +N », visionneuse `react-photo-view` `PhotoSlider`), Description et Localisation
+  (`GtaMap` figée) seulement si le bien en a, Biens similaires **mockés** (`[id]/mocks/`, section absente sans résultat) ; pas de
+  section « Caractéristiques ». Lecture **publique** dédiée `GET /api/v1/property/[id]/catalog`
+  (`PropertiesServicesImpl.catalogDetail`, même règle « bien catalogué ») ; lue une fois par requête (`cache` de React) pour
+  `generateMetadata` et le préchargement ; **même 404** (`not-found.tsx`, `noindex`) pour un id inconnu ou mal formé, un bien
+  supprimé, hors ligne ou sans photo — cf. `decisions/fiche-du-bien.md` et `maquette/decisions/fiche-bien-catalogue.md`
+  (mise en page à vérifier sur `HJoQI`, animations à faire).
 - `.env` a été versionné par le passé : ses secrets sont dans l'historique git et
   doivent être changés si le dépôt a été poussé.
 - Pas encore implémentés : journal d'audit, règle « dernier Admin » (à poser avec les

@@ -15,7 +15,7 @@ import {
 
 import { toPageCount } from "@/core/params"
 import { db } from "@/db"
-import { properties, propertyTypes } from "@/db/schemas"
+import { properties, propertyCategories, propertyTypes } from "@/db/schemas"
 import { hasActivePropertyPhoto } from "@/db/utils/property-photos"
 
 import type {
@@ -197,5 +197,45 @@ export const PropertiesReadRepositoriesImpl: IPropertiesReadRepository = {
       total: counts?.total ?? 0,
       availableTotal: counts?.availableTotal ?? 0,
     }
+  },
+
+  async findCatalogDetail(id) {
+    const [row] = await db
+      .select({
+        id: properties.id,
+        name: properties.name,
+        tagline: properties.tagline,
+        description: properties.description,
+        isAvailable: properties.isAvailable,
+        mapView: properties.mapView,
+        commercialMode: properties.commercialMode,
+        rentalPrice: properties.rentalPrice,
+        salePrice: properties.salePrice,
+        typeName: propertyTypes.name,
+        categoryName: propertyCategories.name,
+      })
+      .from(properties)
+      // Jointures gauches : un type ou une catégorie masqués (`isVisible`) ou supprimés ne sont pas nommés (`null`), mais
+      // le bien reste lisible — les listes publiques des types et des catégories ne les montrent pas non plus.
+      .leftJoin(
+        propertyTypes,
+        and(
+          eq(propertyTypes.id, properties.typeId),
+          eq(propertyTypes.isVisible, true),
+          isNull(propertyTypes.deletedAt)
+        )
+      )
+      .leftJoin(
+        propertyCategories,
+        and(
+          eq(propertyCategories.id, properties.categoryId),
+          eq(propertyCategories.isVisible, true),
+          isNull(propertyCategories.deletedAt)
+        )
+      )
+      // La règle « bien catalogué » du catalogue, la même condition SQL (`catalogued`).
+      .where(and(eq(properties.id, id), catalogued))
+      .limit(1)
+    return row ?? null
   },
 }

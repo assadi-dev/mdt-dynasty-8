@@ -134,15 +134,66 @@ export const CATALOG = {
         "Les signatures de l'agence se dévoileront très bientôt. Revenez nous voir.",
     },
   },
-  // La fiche d'un bien (`/properties/[id]`), vide pour l'instant (cf. maquette/decisions/fiche-bien-catalogue.md).
+  // La fiche d'un bien (`/properties/[id]`, maquette `HJoQI`, cf. maquette/decisions/fiche-bien-catalogue.md).
+  // **Libellés non relus sur la maquette** (MCP pencil déconnecté) : tous à vérifier nœud par nœud, ils sont ici pour être
+  // corrigés en un seul endroit. Pas de section « Caractéristiques » (exclue de la fiche).
   property: {
-    eyebrow: "Fiche détaillée",
-    title: "Fiche du",
-    accent: "Bien",
-    description:
-      "Cette page est en préparation. Retrouvez bientôt ici le détail complet de ce bien.",
     // Le nom accessible du bouton d'une carte de la Galerie : « Voir la fiche de Villa Aurore ».
     open: (name: string) => `Voir la fiche de ${name}`,
+    // L'en-tête : l'eyebrow au-dessus du nom (`h1`), puis l'état et les pastilles du type et de la catégorie. Les deux
+    // intitulés des pastilles ne sont lus que par les technologies d'assistance (« Type de bien : Villa »).
+    eyebrow: "Fiche détaillée",
+    type: "Type de bien",
+    category: "Catégorie",
+    // Les prix (à confirmer sur la maquette, cf. `PropertyPrices`) : un seul, ou les deux selon le mode du bien.
+    prices: {
+      label: "Prix du bien",
+      rental: "Location",
+      sale: "Vente",
+    },
+    // La galerie : la photo principale, le rail de vignettes et la visionneuse plein écran.
+    gallery: {
+      label: "Photos du bien",
+      thumbnails: "Choisir une photo",
+      // Le bouton de la photo principale : « Agrandir la photo 2 sur 7 ».
+      open: (position: number, total: number) =>
+        `Agrandir la photo ${position} sur ${total}`,
+      // Une vignette : « Afficher la photo 3 sur 7 ».
+      show: (position: number, total: number) =>
+        `Afficher la photo ${position} sur ${total}`,
+      // La 5ᵉ vignette quand le bien a plus de 5 photos : « +3 » à l'écran, « Voir les 7 photos » pour les technologies
+      // d'assistance (elle ouvre la visionneuse).
+      more: (hidden: number) => `+${hidden}`,
+      moreLabel: (total: number) => `Voir les ${total} photos`,
+    },
+    // Les sections sous la galerie : eyebrow, puis titre en deux tons (comme les sections de l'accueil).
+    description: {
+      eyebrow: "Description",
+      title: "À propos",
+      accent: "du bien",
+    },
+    location: {
+      eyebrow: "Localisation",
+      title: "Le",
+      accent: "quartier",
+      // Le nom accessible de la carte figée (une image pour un lecteur d'écran).
+      map: "Emplacement du bien sur la carte de Los Santos",
+    },
+    similar: {
+      eyebrow: "À découvrir aussi",
+      title: "Biens",
+      accent: "similaires",
+    },
+    // La page « introuvable » : un id inconnu ou mal formé, un bien supprimé, hors ligne ou sans photo. Le même texte
+    // pour tous ces cas : rien ne laisse deviner que le bien existe hors du catalogue.
+    notFound: {
+      eyebrow: "Fiche introuvable",
+      title: "Bien",
+      accent: "introuvable",
+      description:
+        "Ce bien n'existe pas ou n'est pas proposé au catalogue. Découvrez les autres biens de l'agence.",
+      back: "Retour au catalogue",
+    },
   },
   // « Explorer par Catégorie » (maquette `WMevK`).
   gallery: {

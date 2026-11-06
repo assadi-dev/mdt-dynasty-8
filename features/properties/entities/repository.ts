@@ -29,6 +29,21 @@ export type CatalogPropertyRow = Pick<
   "id" | "name" | "isAvailable"
 >
 
+// Un bien de la fiche publique : les champs que sa projection publique reprend (les photos se demandent à
+// `property-photos`), avec le nom de son type et de sa catégorie, `null` quand ils sont masqués ou supprimés.
+export type CatalogPropertyDetailRow = Pick<
+  PropertiesSqlInfer,
+  | "id"
+  | "name"
+  | "tagline"
+  | "description"
+  | "isAvailable"
+  | "mapView"
+  | "commercialMode"
+  | "rentalPrice"
+  | "salePrice"
+> & { typeName: string | null; categoryName: string | null }
+
 // Les biens supprimés (suppression douce) ne sont jamais renvoyés.
 export interface IPropertiesReadRepository {
   findById(id: string): Promise<PropertiesSqlInfer | null>
@@ -53,6 +68,9 @@ export interface IPropertiesReadRepository {
     total: number
     availableTotal: number
   }>
+  // Un bien de la **fiche publique**, s'il est catalogué (même règle que `findCatalogPage` : en ligne, non supprimé, avec
+  // au moins une photo active) ; `null` sinon — un bien hors ligne ne se distingue pas d'un id inconnu.
+  findCatalogDetail(id: string): Promise<CatalogPropertyDetailRow | null>
 }
 
 export interface IPropertiesWriteRepository {

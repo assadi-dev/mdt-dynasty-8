@@ -1,4 +1,5 @@
 import {
+  catalogPropertyIdSchema,
   createPropertySchema,
   deleteManyPropertiesSchema,
   listCatalogPropertiesSchema,
@@ -20,6 +21,8 @@ export const propertiesValidator = {
   // La liste du catalogue public (`catalogCollections`).
   validateCatalogList: (data: unknown) =>
     listCatalogPropertiesSchema.safeParse(data),
+  // L'identifiant de la fiche publique (`catalogDetail`) : un UUID.
+  validateCatalogId: (data: unknown) => catalogPropertyIdSchema.safeParse(data),
   validateDeleteMany: (data: unknown) =>
     deleteManyPropertiesSchema.safeParse(data),
   validateSetAvailableMany: (data: unknown) =>

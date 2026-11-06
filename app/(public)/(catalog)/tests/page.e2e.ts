@@ -319,6 +319,7 @@ test("« Tout voir » mène au catalogue des biens", async ({ page }) => {
   await expect(page).toHaveTitle("Dynasty 8 - Catalogue des biens")
 })
 
+// Les biens de la Galerie mockée ont des ids fictifs : leur fiche est la page « introuvable » (cf. decisions/fiche-du-bien.md).
 test("le bouton d'une carte mène à la fiche du bien", async ({ page }) => {
   await page.goto("/")
   await page
@@ -327,7 +328,7 @@ test("le bouton d'une carte mène à la fiche du bien", async ({ page }) => {
   await expect(page).toHaveURL(/\/properties\/gallery-villa-aurore$/)
   await expect(page).toHaveTitle("Dynasty 8 - Fiche du bien")
   await expect(
-    page.getByRole("heading", { level: 1, name: "Fiche du Bien" })
+    page.getByRole("heading", { level: 1, name: "Bien introuvable" })
   ).toBeVisible()
 })
 

@@ -484,6 +484,62 @@ export type CatalogPropertyCollection = z.infer<
   typeof CatalogPropertyCollectionSchema
 >
 
+// --- La fiche publique d'un bien (`/properties/[id]`, `GET /api/v1/property/[id]/catalog`) ---
+
+// L'identifiant d'un bien dans l'URL de sa fiche : un UUID (`properties.id`, `crypto.randomUUID()`). Tout autre texte ne
+// désigne aucun bien : le service répond « introuvable » (404) **sans lire la base**, comme pour un id inconnu, et non
+// « requête invalide » (400) — l'adresse d'une fiche qui n'existe pas est une page introuvable.
+export const catalogPropertyIdSchema = z.guid("Bien introuvable.")
+
+// Une photo de la fiche publique : l'id de son média (clé stable des vignettes) et son adresse (`/api/v1/media?key=`,
+// servie sans compte pour un bien en ligne). Ni le nom du fichier d'origine, ni sa clé de stockage.
+export const CatalogPropertyPhotoSchema = z.object({
+  id: z.string(),
+  url: z.string(),
+})
+
+export type CatalogPropertyPhoto = z.infer<typeof CatalogPropertyPhotoSchema>
+
+// Les prix publics d'un bien, selon son mode de commercialisation : `rental` (le loyer) pour la location, `sale` pour la
+// vente, les deux pour « les deux ». **Un prix que le mode ne comprend pas n'est pas exposé** (`null`), jamais le 0 que
+// la base enregistre. À confirmer sur la maquette `HJoQI` (cf. maquette/decisions/fiche-bien-catalogue.md) : s'ils
+// doivent disparaître, retirer ce champ et son composant (`PropertyPrices`) suffit.
+export const CatalogPropertyPricesSchema = z.object({
+  rental: z.number().int().positive().nullable(),
+  sale: z.number().int().positive().nullable(),
+})
+
+export type CatalogPropertyPrices = z.infer<typeof CatalogPropertyPricesSchema>
+
+// Un bien **tel que sa fiche publique le lit** : une projection à part de `Property` (celle du back-office), ouverte à
+// tout visiteur. Rien d'autre ne sort de la route :
+//
+// - `status` : `available` / `unavailable` (de `isAvailable`), comme sur les cartes ;
+// - `typeName`, `categoryName` : le **nom** du type et de la catégorie, `null` quand ils sont masqués (`isVisible`) ou
+//   supprimés — les listes publiques ne les montrent pas non plus ;
+// - `description` : `null` quand le bien n'en a pas (la section n'existe pas) ;
+// - `photos` : les photos actives, dans l'ordre, la première est la couverture ;
+// - `mapView` : le repère et la vue de la carte, `null` sans repère — **c'est lui qui décide si la section Localisation
+//   existe**. La légende sous la carte est tirée du repère (`findGtaAddress`), jamais de l'adresse libre ;
+// - `prices` : voir `CatalogPropertyPricesSchema`.
+//
+// Jamais : l'adresse libre, le coffre et les autres caractéristiques, le mode de commercialisation, `isOnline`, les
+// dates, quoi que ce soit du back-office.
+export const CatalogPropertyDetailSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  tagline: z.string(),
+  description: z.string().nullable(),
+  status: z.enum(CATALOG_PROPERTY_STATUSES),
+  typeName: z.string().nullable(),
+  categoryName: z.string().nullable(),
+  photos: z.array(CatalogPropertyPhotoSchema),
+  mapView: PropertyMapViewSchema.nullable(),
+  prices: CatalogPropertyPricesSchema,
+})
+
+export type CatalogPropertyDetail = z.infer<typeof CatalogPropertyDetailSchema>
+
 // La sélection d'une action multiple : 1 à `DELETE_MANY_PROPERTIES_MAX` identifiants.
 const manyIdsSchema = z
   .array(propertyIdSchema)
