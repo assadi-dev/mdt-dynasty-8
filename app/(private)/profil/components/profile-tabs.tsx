@@ -53,7 +53,9 @@ export function ProfileTabs({
       className="min-w-0 gap-5"
     >
       <Reveal from={{ y: -8 }} delay={0.05}>
-        <TabsList className="h-auto w-full justify-start gap-1 overflow-x-auto rounded-xl border border-lux-cream/12 bg-lux-surface-1 p-1 sm:w-fit">
+        {/* Sur un écran étroit, la barre défile à l'horizontale, sans ascenseur visible. `overflow-y-hidden` est explicite :
+            `overflow-x-auto` seul ferait passer l'axe vertical en `auto`, et un ascenseur vertical y apparaîtrait. */}
+        <TabsList className="h-auto w-full [scrollbar-width:none] justify-start gap-1 overflow-x-auto overflow-y-hidden rounded-xl border border-lux-cream/12 bg-lux-surface-1 p-1 xl:w-fit [&::-webkit-scrollbar]:hidden">
           <TabsTrigger value="informations" className={TRIGGER_CLASS_NAME}>
             <UserRoundIcon />
             Informations personnelles

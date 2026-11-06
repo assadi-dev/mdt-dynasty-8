@@ -12,6 +12,7 @@ import {
 } from "@/components/shared/ListStates/list-states"
 import { FormModalContent } from "@/components/shared/Modals/form-modal-content"
 import { PropertyCover } from "@/components/shared/Properties/property-cover"
+import { SegmentBar } from "@/components/shared/SegmentBar/segment-bar"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
@@ -22,15 +23,11 @@ import {
   type GalleryOptionProperty,
 } from "@/features/gallery/dto/schema"
 import { useModalController } from "@/hooks/use-modal-controller"
+import { normalizeText } from "@/lib/normalize-text"
 
 import { useFetchGalleryOptions } from "../../hooks/use-fetch-gallery-options"
-import {
-  normalizeText,
-  otherRanks,
-  toDraftProperty,
-} from "../../services/gallery.utils"
+import { otherRanks, toDraftProperty } from "../../services/gallery.utils"
 import type { GalleryDraft, GalleryDraftProperty } from "../../types/gallery"
-import { SegmentBar } from "../gallery-categories-panel"
 
 const text = GALLERY.addProperties
 // Une liste de choix de Base UI n'a pas de valeur vide : « toutes les catégories » porte celle-ci.

@@ -3,15 +3,9 @@ import type {
   FeaturedProperty,
 } from "@/features/featured-properties/dto/schema"
 
-// Données fictives de la section « Nos Biens d'Exception » (maquette `M7QSV4`), en attendant la feature
-// `featured-properties` et la lecture publique des biens (cf. maquette/decisions/accueil-catalogue.md §7 et
-// §13). Elles ont la forme exacte de `GET /api/v1/featured-properties` : le jour où la route existe, seuls
-// ce dossier et `services/featured-properties.api.ts` changent.
-//
-// **Le mock est la voie par défaut** : la route n'existe pas encore. `NEXT_PUBLIC_USE_FEATURED_PROPERTIES_MOCK=false`
-// appelle la vraie. Il n'est importé que par `services/featured-properties.api.ts`.
-export const USE_FEATURED_PROPERTIES_MOCK =
-  process.env.NEXT_PUBLIC_USE_FEATURED_PROPERTIES_MOCK !== "false"
+// Données fictives de la section « Nos Biens d'Exception » (maquette `M7QSV4`), pour juger la mise en page. Elles ont la
+// forme exacte de `GET /api/v1/featured-properties` et ne servent que si `NEXT_PUBLIC_USE_FEATURED_PROPERTIES_MOCK=true`
+// (cf. `USE_FEATURED_PROPERTIES_MOCK`, `services/featured-properties.api.ts`, le seul à importer ce fichier).
 
 // Les photos sont celles de la maquette, recompressées (`public/mocks/properties/`).
 const FEATURED: FeaturedProperties = [

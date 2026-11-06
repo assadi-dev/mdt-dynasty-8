@@ -16,3 +16,12 @@ Built 2026-10-06 in `maquette/pencil-new.pen`: frame `St06k` "BO Biens d'excepti
 **Why:** the section on the site shows exactly 5 properties. The order is: 1 = big hero card, 2–3 = left column, 4–5 = right column.
 
 **How to apply:** the property names and images come from the Properties V4 catalog (`cD4Ck`, 15 properties). The page height is fixed at 955 because the sidebar uses fill_container, so a fit_content height would be circular.
+
+## Changements décidés le 06/11/2026 (priment sur la trame)
+
+- **Bouton « Réinitialiser » retiré** : seul « Publier » reste. **À retirer aussi de `St06k`** : pas encore fait, Pencil était injoignable.
+- **Le glisser-déposer se fait dans la liste « Ordre d'affichage »** ; l'aperçu de la mosaïque est en lecture seule.
+- **Filtre par type** ajouté à côté de « Toutes catégories » et de la recherche ; ces deux listes ne montrent que les catégories et les types visibles.
+- **Un bien sans photo** est grisé et non sélectionnable.
+
+Détail et règles du serveur : `decisions/biens-d-exception.md`.
