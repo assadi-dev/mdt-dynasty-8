@@ -4,6 +4,7 @@ import { cn } from "cn"
 import { useState, type ReactNode } from "react"
 
 import { useEntranceObserver } from "../hooks/use-entrance-observer"
+import { CATALOG_ENTRANCE } from "../lib/catalog-entrance"
 import { CatalogEntranceItem, type CardEntrance } from "./catalog-entrance-item"
 
 // La grille d'une page à défilement infini du catalogue public : `/properties` et `/decorators` n'ont de différent que
@@ -15,6 +16,9 @@ import { CatalogEntranceItem, type CardEntrance } from "./catalog-entrance-item"
 // `view` : à leur arrivée à l'écran). Celles qui s'ajoutent ensuite entrent toujours à leur arrivée à l'écran, par un
 // seul observateur pour toute la grille (`useEntranceObserver`).
 //
+// `cardsAt` : le départ de la première carte dans la cascade de la page. Par défaut `CATALOG_ENTRANCE.cards` (après le
+// panneau de filtres de `/properties`) ; une page sans panneau passe `CATALOG_ENTRANCE.cardsWithoutPanel`.
+//
 // Pendant le chargement d'autres filtres (`isRefetching`), les cartes d'avant restent, atténuées en douceur : l'opacité
 // descend à 45 % en 0,3 s, mais seulement après 0,15 s (une réponse rapide ne fait pas clignoter la grille) ; elle
 // remonte sans attendre. Pas de recul (`scale`) : la grille peut porter des dizaines de cartes au panneau flouté, la
@@ -23,6 +27,7 @@ import { CatalogEntranceItem, type CardEntrance } from "./catalog-entrance-item"
 export function CatalogEntranceGrid<TItem extends { id: string }>({
   items,
   entrance,
+  cardsAt = CATALOG_ENTRANCE.cards,
   label,
   className,
   isRefetching = false,
@@ -31,6 +36,7 @@ export function CatalogEntranceGrid<TItem extends { id: string }>({
 }: {
   items: TItem[]
   entrance: CardEntrance
+  cardsAt?: number
   label: string
   // Les colonnes de la grille.
   className: string
@@ -59,6 +65,7 @@ export function CatalogEntranceGrid<TItem extends { id: string }>({
           entrance={
             entrance === "page" && initialIds.has(item.id) ? "page" : "view"
           }
+          cardsAt={cardsAt}
           observer={observer}
         >
           {renderItem(item)}

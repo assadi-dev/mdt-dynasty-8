@@ -418,6 +418,5 @@ quatre premiers sont ceux de la maquette) : la base de dev n'en a que deux, huit
 `public/mocks/decorators/` : les quatre de la maquette et quatre d'essais antérieurs de la maquette (les « variantes » `generated-…471396` à `…471862` sont les **mêmes** personnes que
 celles de la maquette, pas des portraits de plus). Le cas « sans photo » (les initiales) se voit sur les vrais décorateurs : un décorateur sans style n'a simplement pas de ligne de style.
 
-**« Voir les décorateurs » → `/decorators`** (`APP_PAGES.catalogDecorators`), **page vide temporaire**, comme `/properties` : le même `PagePlaceholder`. La liste complète viendra de
-`GET /api/v1/decorators`. **Le lien « Décorateurs » de la navbar mène à `/decorators`** (04/11/2026), comme « Biens » à `/properties` : il n'y a plus aucune ancre dans la navbar, chaque lien mène à sa page et s'allume
+**« Voir les décorateurs » → `/decorators`** (`APP_PAGES.catalogDecorators`), d'abord page vide temporaire, **construite le 06/11/2026** (défilement infini, `GET /api/v1/decorators/catalog`, sans coordonnées : cf. `decisions/decorateurs.md`). **Le lien « Décorateurs » de la navbar mène à `/decorators`** (04/11/2026), comme « Biens » à `/properties` : il n'y a plus aucune ancre dans la navbar, chaque lien mène à sa page et s'allume
 sur elle (`isActive`). Le `#decorateurs` de la section reste l'ancre de la section sur l'accueil (`scroll-mt`).

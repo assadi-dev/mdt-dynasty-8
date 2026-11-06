@@ -10,8 +10,9 @@ import { ParallaxPhoto } from "./parallax-photo"
 // biens. Pas de lien : il n'y a pas de fiche publique d'un décorateur.
 //
 // **Largeur réglable** : par défaut 250 px (`w-62.5`, le portrait fait alors 250 × 340), ce que garde le carrousel de
-// l'accueil ; la grille de `/decorators` passe `w-full` et ses `sizes`. Le portrait suit la largeur par son ratio. Le nom
-// passe à 19 px sous 224 px de large (`@container`, deux colonnes sur smartphone) ; il reste à 22 px à 250 px.
+// l'accueil ; la grille de `/decorators` passe `w-full` et ses `sizes`. Le portrait suit la largeur par son ratio. Sous
+// 224 px de large (`@container`, deux colonnes sur smartphone), le nom passe à 19 px et revient à la ligne plutôt que d'être
+// coupé ; à 250 px, il reste à 22 px sur une ligne.
 //
 // La photo est une `ParallaxPhoto`, comme celles des biens (elle avance moins vite que sa carte au défilement, sans
 // jamais être agrandie). Elle est facultative sur la fiche d'un décorateur, et peut ne pas charger : ses initiales sont
@@ -44,7 +45,7 @@ export function DecoratorCard({
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <h3 className="truncate font-lux text-[19px] leading-6.25 font-medium text-lux-cream @[14rem]:text-[22px]">
+        <h3 className="font-lux text-[19px] leading-6.25 font-medium wrap-break-word text-lux-cream @[14rem]:truncate @[14rem]:text-[22px]">
           {toFullName(decorator)}
         </h3>
         {decorator.decorationType && (

@@ -19,7 +19,8 @@ const TEXTS = CATALOG.decoratorsPage
 // ses cartes et son total.
 //
 // **Mouvement** : la cascade d'entrée de `/properties`, en CSS (`CatalogHeader`, puis les cartes), au calendrier de
-// `CATALOG_ENTRANCE`.
+// `CATALOG_ENTRANCE` ; sans panneau, les cartes suivent le compteur à 0,4 s (`cardsWithoutPanel`). Cf.
+// decisions/decorateurs.md, « Mouvement ».
 export function DecoratorsPageClient() {
   const list = useCatalogDecoratorsList()
 

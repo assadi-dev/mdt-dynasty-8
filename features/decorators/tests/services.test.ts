@@ -207,6 +207,102 @@ describe("latest", () => {
   })
 })
 
+// Lecture publique de la page `/decorators`.
+describe("catalogCollections", () => {
+  const PUBLIC_KEYS = [
+    "decorationType",
+    "firstName",
+    "id",
+    "lastName",
+    "photoUrl",
+  ]
+
+  test("est publique : aucune session ni permission n'est lue", async () => {
+    read.findPage.mockResolvedValue({ rows: [row], total: 1 })
+    await DecoratorsServicesImpl.catalogCollections()
+    expect(accounts.requirePermission).not.toHaveBeenCalled()
+  })
+
+  test("ne rend que la projection publique : ni téléphone, ni email, ni expérience", async () => {
+    read.findPage.mockResolvedValue({ rows: [row], total: 1 })
+
+    const { items } = await DecoratorsServicesImpl.catalogCollections()
+
+    expect(items).toEqual([
+      {
+        id: "decorator-id",
+        firstName: "Rose",
+        lastName: "De Bellombre",
+        decorationType: "",
+        photoUrl: toMediaUrl("photos/decorators/1761643200000.webp"),
+      },
+    ])
+    expect(Object.keys(items[0]).sort()).toEqual(PUBLIC_KEYS)
+    expect(JSON.stringify(items)).not.toContain("555-2901")
+    expect(JSON.stringify(items)).not.toContain("rosedebellombr@mail.fb")
+  })
+
+  test("sans photo (ou si son média est supprimé), l'adresse est null", async () => {
+    read.findPage.mockResolvedValue({
+      rows: [{ decorator: saved, photoKey: null }],
+      total: 1,
+    })
+    const { items } = await DecoratorsServicesImpl.catalogCollections()
+    expect(items[0].photoUrl).toBeNull()
+  })
+
+  test("lit du plus récent au plus ancien et rend une page", async () => {
+    read.findPage.mockResolvedValue({ rows: [row], total: 31 })
+
+    const page = await DecoratorsServicesImpl.catalogCollections({
+      page: "2",
+      pageSize: "12",
+    } as never)
+
+    expect(read.findPage).toHaveBeenCalledWith({
+      page: 2,
+      pageSize: 12,
+      search: "",
+      orderBy: "createdAt",
+      orderDirection: "desc",
+    })
+    expect(page).toMatchObject({
+      total: 31,
+      page: 2,
+      pageSize: 12,
+      pageCount: 3,
+    })
+  })
+
+  test("le visiteur ne choisit ni le tri ni la recherche : ces paramètres sont retirés", async () => {
+    read.findPage.mockResolvedValue({ rows: [], total: 0 })
+
+    await DecoratorsServicesImpl.catalogCollections({
+      search: "555",
+      orderBy: "lastName",
+      orderDirection: "asc",
+    } as never)
+
+    expect(read.findPage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        search: "",
+        orderBy: "createdAt",
+        orderDirection: "desc",
+      })
+    )
+  })
+
+  test("une page ou une taille invalide est refusée, sans lire la base", async () => {
+    await expect(
+      DecoratorsServicesImpl.catalogCollections({ page: "abc" } as never)
+    ).rejects.toBeInstanceOf(ValidationError)
+    await expect(
+      DecoratorsServicesImpl.catalogCollections({ pageSize: 1000 })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(read.findPage).not.toHaveBeenCalled()
+  })
+})
+
 describe("collections", () => {
   test("est publique : aucune session ni permission demandée", async () => {
     read.findPage.mockResolvedValue({ rows: [row], total: 1 })

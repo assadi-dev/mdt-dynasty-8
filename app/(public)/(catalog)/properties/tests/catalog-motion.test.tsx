@@ -3,7 +3,10 @@ import { afterEach, describe, expect, test, vi } from "vitest"
 
 import { useChangeVersion } from "@/app/(public)/catalog/hooks/use-change-version"
 import { useEntranceObserver } from "@/app/(public)/catalog/hooks/use-entrance-observer"
-import { cardDelay, enterDelay } from "@/app/(public)/catalog/lib/catalog-entrance"
+import {
+  cardDelay,
+  enterDelay,
+} from "@/app/(public)/catalog/lib/catalog-entrance"
 import type { CatalogProperty } from "@/features/properties/dto/schema"
 
 import { CatalogPropertyGrid } from "../components/card/catalog-property-grid"

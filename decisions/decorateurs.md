@@ -1,7 +1,8 @@
 # Décorateurs
 
-Schéma, service, routes API (logique métier seule, pas encore de page) · 31/10/2026 · `features/decorators/`,
-`database/drizzle/schemas/decorators.ts`, `app/api/v1/(decorators)/`
+Schéma, service, routes API · 31/10/2026 ; page du back-office ; page publique `/decorators` · 06/11/2026 ·
+`features/decorators/`, `database/drizzle/schemas/decorators.ts`, `app/api/v1/(decorators)/`,
+`app/(public)/(catalog)/decorators/`
 
 ## Décision
 
@@ -15,11 +16,12 @@ Schéma, service, routes API (logique métier seule, pas encore de page) · 31/1
   (31/10/2026 ; une liste fermée Débutant / Amateur / Confirmé / Expert avait d'abord été proposée, puis écartée).
   Pas de filtre par expérience : elle se trouve par la recherche.
 - **Email** facultatif, vide = pas d'email : la V1 forçait la saisie de « x ». Un email mal formé est refusé.
-- **Liste publique** : `collections` (`GET /api/v1/decorators`) ne demande **ni session ni permission** — une page
-  publique des décorateurs viendra dans le catalogue, et le back-office lit la même route. Le reste est réservé :
-  `getById` (`decorator:read`), `create`, `update`, `updatePhoto` (`decorator:update-photo`), `delete` /
-  `deleteMany` (`decorator:delete`). La liste rend **tous les champs** (téléphone et email compris : ce sont les
-  coordonnées RP qu'un visiteur doit voir pour contacter le décorateur).
+- **Liste sans compte** : `collections` (`GET /api/v1/decorators`) ne demande **ni session ni permission**, et le
+  back-office la lit. Le reste est réservé : `getById` (`decorator:read`), `create`, `update`, `updatePhoto`
+  (`decorator:update-photo`), `delete` / `deleteMany` (`decorator:delete`). La liste rend **tous les champs**, téléphone
+  et email compris. **Le catalogue public ne la lit pas** (décidé le 06/11/2026, à l'inverse de ce qui était prévu ici :
+  aucune page ouverte à tout visiteur n'embarque les coordonnées) : il lit la projection `PublicDecorator`, section
+  « Page publique » ci-dessous.
 - **Liste** : pagination commune (`createCollectionQuerySchema`), tri `lastName` / `firstName` / `createdAt` /
   `updatedAt` (défaut `createdAt` décroissant), recherche dans prénom, nom, téléphone, email, expérience et type de
   décoration ; pas de filtre.
@@ -40,7 +42,9 @@ Schéma, service, routes API (logique métier seule, pas encore de page) · 31/1
 
 | Méthode | Route | Accès |
 |---|---|---|
-| GET | `/api/v1/decorators?page&pageSize&search&orderBy&orderDirection` | **public** |
+| GET | `/api/v1/decorators?page&pageSize&search&orderBy&orderDirection` | sans compte, lue par le back-office (fiche entière, coordonnées comprises) |
+| GET | `/api/v1/decorators/latest` | **public**, projection `PublicDecorator` : le carrousel de l'accueil |
+| GET | `/api/v1/decorators/catalog?page&pageSize` | **public**, projection `PublicDecorator` : la page `/decorators` |
 | DELETE | `/api/v1/decorators` `{ ids }` | `decorator:delete` |
 | POST | `/api/v1/decorator` | `decorator:create` |
 | GET / PATCH / DELETE | `/api/v1/decorator/[id]` | `decorator:read` / `update` / `delete` |
@@ -94,8 +98,78 @@ Demandé dans cet ordre, avec un point de validation après chacune :
    - La fenêtre fait 600 px et défile sur un écran court (`DECORATOR_FORM_MODAL`) : l'étape photo, avec son
      recadrage, est la plus haute. `TextareaField` accepte maintenant une aide (`hint`), comme `InputField`.
 
+## Page publique (`/decorators`, 06/11/2026)
+
+Tous les décorateurs, en défilement infini, sur le modèle de `/properties` (`catalogue-des-biens.md`).
+
+**Trame à vérifier** : aucune n'a pu être lue (MCP pencil déconnecté, et le projet Open Design ne contient que le
+back-office). La page reprend le langage de `/properties` ; mise en page et libellés (`CATALOG.decoratorsPage`) restent à
+comparer à la maquette quand pencil reviendra.
+
+- **Données sans coordonnées** : `DecoratorsServicesImpl.catalogCollections(query)`, **sans session ni permission**, rend
+  `Paginated<PublicDecorator>` (id, prénom, nom, `decorationType`, `photoUrl`), le schéma étant
+  `PublicDecoratorCollectionSchema`. Route `GET /api/v1/decorators/catalog`. `GET /api/v1/decorators` n'a pas changé.
+- **DTO** : `listCatalogDecoratorsSchema`, la seule pagination (`page`, `pageSize`). Un autre paramètre est retiré par le
+  schéma. **Tri fixe** posé par le service : `createdAt` décroissant, `id` en départage (`findPage`). Pas de filtre, de
+  recherche ni de tri à l'écran : ni demandés, ni dessinés.
+- **Page** : `page.tsx` précharge la première page par le service (`prefetchInfiniteQuery` + `HydrationBoundary`) : les
+  cartes sont dans le HTML, le navigateur ne relit rien à l'hydratation. Rendue à chaque requête par le layout `(public)`
+  (`connection()`). Pas d'état d'URL : il n'y a rien à y mettre.
+- **Grille** : 2 colonnes sur smartphone (une seule ferait 490 px de haut par carte), 3 dès `md`, 4 dès `xl` (310 px à
+  1440 de large). **Pages de 12**, divisible par 2, 3 et 4 : chaque page remplit des rangées entières, seule la dernière peut
+  rester incomplète. Le portrait garde le ratio 250 × 340 à toute largeur (`aspect-250/340`).
+- **Doublons** : la pagination se fait par décalage. Un décorateur inscrit entre deux pages ramène le dernier de la page
+  d'avant en tête de la suivante : `toCatalogDecorators` ne le garde qu'une fois (sinon deux cartes auraient la même clé).
+- **États** : squelettes aux dimensions des cartes au premier chargement et pendant la page suivante, jamais de spinner ;
+  erreur sans données (`ListError` + « Réessayer ») ; aucun décorateur (`ListEmpty`, son propre texte, sans bouton) ; échec de
+  la page suivante (les cartes restent, « Réessayer » dans le pied de liste).
+- **Réutilisation** : `app/(public)/catalog/` porte ce que `/properties` et `/decorators` partagent : `CatalogHeader` et
+  `CatalogCount` (textes en props, précision du compteur facultative), `CatalogScrollStatus` (textes en props),
+  `CatalogEntranceGrid` et `CatalogEntranceItem` (ex-`CatalogPropertyCard` : le `li` qui porte l'entrée), le module CSS du
+  mouvement, `lib/catalog-entrance.ts`, `use-entrance-observer`, `use-change-version`, `nextCatalogPage`, et `DecoratorCard` /
+  `DecoratorCardSkeleton`.
+- **`DecoratorCard`** : largeur et `sizes` réglables, 250 px par défaut (le carrousel de l'accueil garde 250 × 340, le
+  portrait passant de `h-85` au ratio). Sous 224 px de large (`@container`), le nom passe à 19 px et revient à la ligne ;
+  au-dessus, il reste sur une ligne, coupé si trop long.
+- **Mouvement** : section suivante.
+- **Tests e2e du défilement** : la base de dev n'a que deux décorateurs et le serveur précharge la première page sans passer
+  par le navigateur. Le test intercepte donc la route (`page.route`), fait avancer l'heure de la page au-delà du `staleTime`
+  (`page.clock`) et signale un retour sur l'onglet : TanStack Query relit la première page par la route interceptée.
+
+### Mouvement (`/decorators`, 06/11/2026)
+
+La mécanique CSS de `/properties` (`catalogue-des-biens.md`, « Mouvement » : module `catalog-motion.module.css`, cascade de
+`CATALOG_ENTRANCE`, un seul `IntersectionObserver`), avec trois réglages propres à la page :
+
+- **Calendrier** : pas de panneau de filtres, les cartes suivent le compteur au pas de 0,1 s, à **0,4 s**
+  (`CATALOG_ENTRANCE.cardsWithoutPanel`, passé par `CatalogDecoratorGrid` à `CatalogEntranceGrid` via `cardsAt`). Mesuré
+  (dev, 1440 et 390) : entre l'apparition du compteur et celle de la 1ʳᵉ carte, ≈ 185 ms avant, **100 ms** après, comme
+  entre le panneau et les cartes de `/properties`. `/properties` garde 0,48 s (valeur par défaut de `cardsAt`), relevée
+  inchangée.
+- **Squelettes de la page suivante** : **un par décorateur attendu** (12, ou ce qui reste), dans la grille des cartes
+  (`CatalogDecoratorLoadingRow count`), et posés à l'écart de la grille (`mt-3 md:mt-5`, pour 32 / 40 px comme ses rangées).
+  Avant : une seule rangée, 20 px (12 sur mobile) plus haut que la carte qui la remplaçait, puis les autres rangées
+  poussaient le pied de liste et le pied de page. Mesuré sur un faux catalogue de 40 (route interceptée) : CLS en
+  défilement **1,44 → 0** à 390 px (le pied de page poussé deux fois), 0,0002 → 0 à 1440 ; squelettes et 1ʳᵉ nouvelle carte
+  au même pixel (1898 / 1898 à 1440, 2318 / 2318 à 390).
+- **Carte** : amplitude et recul **inchangés** (24 px et 0,96 en 0,7 s ; 12 px sans recul en 0,5 s sur tactile ou sous
+  640 px). Le portrait fait 310 × 487 à 1440 (une carte de bien 313 × 400) et 171 × 298 sur smartphone : même largeur au
+  bureau, la course reste proportionnée, rien à corriger. Parallax et entrée ne se gênent pas : décalage du calque photo
+  égal à celui attendu d'après la seule mise en page (écart médian 0,03 px, y compris pendant l'entrée du `li`), aucun bord
+  visible sur 264 relevés (course −38 / +38 px au bureau, −10 / +10 sur mobile).
+
+Vérifié aussi : une carte n'entre qu'une fois (aucune animation relancée à l'arrivée d'une page ni au retour en haut), lots
+bornés à 0,24 s et repartant de zéro, aucune frame longue pendant le défilement. **Mouvement réduit** : fondu de 0,2 s sans
+délai, calque du parallax à 0 px. **Sans JavaScript** : cartes `data-enter="page"` opaques, aucun `opacity: 0` ni état
+`wait` dans le HTML. **Clavier** : la carte n'a aucun élément focusable (pas de fiche publique), `:focus-within` ne sert
+donc à rien ici ; une carte en attente reste dans l'arbre d'accessibilité et entre dès qu'un lecteur d'écran ou la
+recherche de la page la fait défiler à l'écran.
+
+Restant, hors mouvement : la 1ʳᵉ photo, au-dessus de la ligne de flottaison, est l'élément LCP et charge en différé
+(avertissement de Next en dev, aussi sur `/properties`).
+
 ## À faire
 
 - Brancher le recadrage sur la page Employés et « Mon profil » (`recadrage-photo.md`).
-- La page publique des décorateurs (catalogue).
+- Comparer `/decorators` à sa trame quand le MCP pencil reviendra.
 - `pnpm db:migrate` pour créer la table en local.

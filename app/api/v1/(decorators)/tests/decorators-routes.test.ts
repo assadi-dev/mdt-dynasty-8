@@ -15,11 +15,13 @@ import {
 } from "../decorator/[id]/route"
 import { PATCH as PATCH_PHOTO } from "../decorator/[id]/photo/route"
 import { DELETE, GET } from "../decorators/route"
+import { GET as GET_CATALOG } from "../decorators/catalog/route"
 import { GET as GET_LATEST } from "../decorators/latest/route"
 
 vi.mock("@/features/decorators/services", () => ({
   DecoratorsServicesImpl: {
     latest: vi.fn(),
+    catalogCollections: vi.fn(),
     collections: vi.fn(),
     getById: vi.fn(),
     create: vi.fn(),
@@ -90,6 +92,54 @@ describe("GET /decorators/latest", () => {
   test("une panne du service devient une réponse d'erreur", async () => {
     decorators.latest.mockRejectedValue(new Error("base indisponible"))
     expect((await GET_LATEST()).status).toBe(500)
+  })
+})
+
+describe("GET /decorators/catalog", () => {
+  test("publique : passe la query string au service, en texte, et renvoie la page", async () => {
+    const page = {
+      items: [
+        {
+          id: "decorator-id",
+          firstName: "Rose",
+          lastName: "De Bellombre",
+          decorationType: "Classique revisité",
+          photoUrl: null,
+        },
+      ],
+      total: 13,
+      page: 2,
+      pageSize: 12,
+      pageCount: 2,
+    }
+    decorators.catalogCollections.mockResolvedValue(page)
+
+    const response = await GET_CATALOG(
+      request("decorators/catalog?page=2&pageSize=12")
+    )
+
+    expect(decorators.catalogCollections).toHaveBeenCalledWith({
+      page: "2",
+      pageSize: "12",
+    })
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual(page)
+    // La route publique du back-office n'est pas appelée.
+    expect(decorators.collections).not.toHaveBeenCalled()
+  })
+
+  test("une page invalide répond 400", async () => {
+    decorators.catalogCollections.mockRejectedValue(invalid())
+    const response = await GET_CATALOG(request("decorators/catalog?page=abc"))
+    expect(response.status).toBe(400)
+  })
+
+  test("une panne du service devient une réponse d'erreur", async () => {
+    decorators.catalogCollections.mockRejectedValue(
+      new Error("base indisponible")
+    )
+    const response = await GET_CATALOG(request("decorators/catalog"))
+    expect(response.status).toBe(500)
   })
 })
 

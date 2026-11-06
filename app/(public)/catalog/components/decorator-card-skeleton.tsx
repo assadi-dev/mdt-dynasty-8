@@ -1,6 +1,7 @@
 import { cn } from "cn"
 
-const BLOCK = "animate-pulse rounded-md bg-lux-surface-1 motion-reduce:animate-none"
+const BLOCK =
+  "animate-pulse rounded-md bg-lux-surface-1 motion-reduce:animate-none"
 
 // La place d'une `DecoratorCard` qui charge, **à ses dimensions** (portrait au même ratio, nom, style) : rien ne bouge quand
 // le décorateur arrive. Même largeur par défaut que la carte (250 px) ; `className` la règle comme pour elle. Partagée par le

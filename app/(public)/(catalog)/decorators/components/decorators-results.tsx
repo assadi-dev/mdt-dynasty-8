@@ -1,5 +1,6 @@
 "use client"
 
+import { cn } from "cn"
 import { useState } from "react"
 
 import styles from "@/app/(public)/catalog/components/catalog-motion.module.css"
@@ -11,15 +12,22 @@ import type { PublicDecorator } from "@/features/decorators/dto/schema"
 import { CatalogDecoratorGrid } from "./card/catalog-decorator-grid"
 import { CatalogDecoratorLoadingRow } from "./card/catalog-decorator-loading-row"
 import { CatalogDecoratorsEmpty } from "./card/catalog-decorators-empty"
+import { CATALOG_DECORATORS_PAGE_SIZE } from "../services/catalog-decorators.utils"
 
 const RESULTS_HEADING_ID = "decorateurs-resultats"
+
+// Les squelettes sous la grille se posent **là où arrivera la première rangée de la page suivante** : la section
+// espace ses enfants de 20 px (`gap-5`), la grille ses rangées de 32 px puis 40 px dès `md` (`gap-y-8 md:gap-y-10`) ; il
+// manque 12 px puis 20 px. Sans eux, les cartes apparaissaient 20 px plus bas que les squelettes qu'elles remplacent
+// (mesuré à 1440 px : squelettes à 1878 px du haut de la page, première nouvelle carte à 1898 px).
+const NEXT_PAGE_ROW_OFFSET = "mt-3 md:mt-5"
 
 // La zone des résultats et ses états :
 //
 // - **premier chargement** (rare : `page.tsx` précharge la première page côté serveur) : deux rangées de squelettes ;
 // - **erreur** sans rien à montrer : le message et « Réessayer » ;
 // - **aucun décorateur** : `CatalogDecoratorsEmpty` ;
-// - **résultats** : la grille, la rangée de chargement pendant que la page suivante arrive, puis le pied de liste, repère du
+// - **résultats** : la grille, les squelettes de la page suivante pendant qu'elle arrive (un par décorateur attendu), puis le pied de liste, repère du
 //   défilement infini. Si la page suivante échoue, les cartes restent et le pied de liste propose de la redemander.
 //
 // Un titre `h2` pour les seules technologies d'assistance : il range les noms des cartes (`h3`) sous le titre de la page.
@@ -68,7 +76,13 @@ export function DecoratorsResults({
               isBusy={isFetchingNextPage}
             />
             {isFetchingNextPage && (
-              <CatalogDecoratorLoadingRow className={styles.fadeIn} />
+              <CatalogDecoratorLoadingRow
+                count={Math.min(
+                  CATALOG_DECORATORS_PAGE_SIZE,
+                  Math.max(total - decorators.length, 1)
+                )}
+                className={cn(styles.fadeIn, NEXT_PAGE_ROW_OFFSET)}
+              />
             )}
             <CatalogScrollStatus
               texts={CATALOG.decoratorsPage.status}

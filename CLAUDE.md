@@ -331,8 +331,8 @@ via URL signée ou publique selon que le bien est publié.
   (`photos/decorators/1760875200000.jpg`) ; le circuit par le disque de la feature
   `uploads` (`chunk/`) n'est plus appelé par la route — cf. `decisions/reception-des-fichiers.md`. Feature
   `decorators` en place côté serveur (31/10/2026) : table `decorators` (migration `0021`), CRUD, photo facultative
-  (`PATCH /decorator/[id]/photo`), suppression multiple, routes `/api/v1/decorator(s)` ; **la liste
-  (`GET /api/v1/decorators`) est publique** (future page du catalogue) ; la page du back-office
+  (`PATCH /decorator/[id]/photo`), suppression multiple, routes `/api/v1/decorator(s)` ; `GET /api/v1/decorators` (fiche entière, coordonnées comprises) se lit sans compte et sert le back-office ;
+  la page publique **`/decorators`** (06/11/2026 : défilement infini, préchargée, trame à vérifier) lit `GET /api/v1/decorators/catalog`, publique, en projection `PublicDecorator` sans coordonnées ; la page du back-office
   `/dashboard/decorators` (tableau `DataTable` + panneau de détail, **API réelle**, mock via
   `NEXT_PUBLIC_USE_DECORATORS_MOCK=true`) lit la liste et supprime (ligne, panneau, sélection) ; l'ajout et la
   modification (une seule fenêtre en trois étapes, recadrage de la photo avec aperçu) et « Changer la photo »

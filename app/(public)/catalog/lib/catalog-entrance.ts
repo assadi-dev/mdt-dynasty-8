@@ -13,6 +13,10 @@ export const CATALOG_ENTRANCE = {
   count: 0.3,
   panel: 0.38,
   cards: 0.48,
+  // Une page sans panneau de filtres (`/decorators`) : les cartes suivent le compteur au même pas de 0,1 s. Avec `cards`
+  // (0,48), le compteur et la première carte étaient séparés de 0,18 s, un trou mesuré à l'écran (≈ 185 ms entre leurs
+  // apparitions, contre 100 ms entre le panneau et les cartes de `/properties`).
+  cardsWithoutPanel: 0.4,
 } as const
 
 // Écart entre deux cartes qui entrent ensemble (une rangée) : 0,06 s, soit 0,18 s entre la première et la quatrième.

@@ -115,7 +115,9 @@ export const EMPTY_CATALOG_FILTERS: CatalogFiltersDraft = {
 
 // L'état d'URL relu en brouillon : ce que le panneau affiche à l'ouverture de la page (les filtres posés par la Galerie
 // de l'accueil, un lien partagé).
-export function toCatalogDraft(params: CatalogSearchParams): CatalogFiltersDraft {
+export function toCatalogDraft(
+  params: CatalogSearchParams
+): CatalogFiltersDraft {
   return {
     search: params.search,
     typeId: params.typeId ?? "",

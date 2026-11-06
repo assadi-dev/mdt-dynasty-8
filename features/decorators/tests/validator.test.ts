@@ -211,3 +211,30 @@ describe("validateDeleteMany", () => {
     ).toBe(false)
   })
 })
+
+describe("validateCatalogList", () => {
+  test("sans argument : première page, taille par défaut", () => {
+    const result = decoratorsValidator.validateCatalogList({})
+    expect(result.success).toBe(true)
+    expect(result.data).toEqual({ page: 1, pageSize: 25 })
+  })
+
+  test("relit la query string et retire tout autre paramètre", () => {
+    const result = decoratorsValidator.validateCatalogList({
+      page: "2",
+      pageSize: "12",
+      search: "555",
+      orderBy: "lastName",
+      orderDirection: "asc",
+    })
+    expect(result.success).toBe(true)
+    expect(result.data).toEqual({ page: 2, pageSize: 12 })
+  })
+
+  test.each([{ page: "abc" }, { page: 0 }, { pageSize: 0 }, { pageSize: 101 }])(
+    "refuse %j",
+    (query) => {
+      expect(decoratorsValidator.validateCatalogList(query).success).toBe(false)
+    }
+  )
+})

@@ -12,7 +12,11 @@ const TEXTS = CATALOG.decoratorsPage.empty
 export function CatalogDecoratorsEmpty({ className }: { className?: string }) {
   return (
     <div role="status" data-catalog-empty className={className}>
-      <ListEmpty icon={Palette} title={TEXTS.title} description={TEXTS.description} />
+      <ListEmpty
+        icon={Palette}
+        title={TEXTS.title}
+        description={TEXTS.description}
+      />
     </div>
   )
 }
