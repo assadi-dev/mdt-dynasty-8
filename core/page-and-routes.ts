@@ -133,7 +133,7 @@ export const APP_PAGES = {
     description: "Gestion des décorateurs",
   },
   manageCatalog: {
-    label: "Catalogue",
+    label: "Galerie",
     path: "/dashboard/manage-catalog",
     description: "Galerie de l'accueil : catégories et biens",
   },
