@@ -149,9 +149,12 @@ export function ClientDetailTabs({
       onValueChange={(value) => list.setView(value as ClientView)}
       className="min-w-0 gap-4"
     >
+      {/* Sur un écran étroit, la barre défile à l'horizontale, sans ascenseur visible. `overflow-y-hidden` est explicite :
+          `overflow-x-auto` seul ferait passer l'axe vertical en `auto`, et le soulignement masqué des onglets (qui dépasse de
+          la barre) y ferait apparaître un défilement vertical. */}
       <TabsList
         aria-label={CLIENT.detail.tabs.label}
-        className="h-auto w-full justify-start gap-2 overflow-x-auto bg-transparent p-0 sm:w-fit"
+        className="h-auto w-full scrollbar-none justify-start gap-2 overflow-x-auto overflow-y-hidden bg-transparent p-0 sm:w-fit [&::-webkit-scrollbar]:hidden"
       >
         {CLIENT_VIEWS.map((view) => (
           <TabsTrigger key={view} value={view} className={TRIGGER_CLASS_NAME}>
