@@ -74,7 +74,11 @@ serveur, `fetchFeaturedPropertiesApi` la route côté navigateur. **Le mock devi
 - **Format des cartes = celui de la maquette** (demandé le 06/11/2026, d'après une capture de `St06k`) : presque carré (139 × 138 px,
   `aspect-square`), photo sur 72 % de la hauteur, nom sur le reste, rond vide en haut à droite d'une carte libre. **Jamais une hauteur
   en pixels** : sur un grand écran, la hauteur fixe de 132 px aplatissait des cartes devenues larges de 450 px. La grille ajoute des
-  colonnes (`repeat(auto-fill, minmax(140px, 1fr))` dès `sm`, 2 colonnes en dessous) au lieu d'élargir les cartes. **140 px au moins** : seule valeur à changer pour régler la taille (180 px, essayé le 06/11/2026, a été jugé trop grand).
+  colonnes au lieu d'élargir les cartes.
+  **Deux tailles, validées le 06/11/2026** : **mobile** (sous `sm`, 640 px) = 2 colonnes, environ **150 px** par carte (taille jugée bonne,
+  à ne pas modifier) ; **dès `sm`** = `repeat(auto-fill, minmax(180px, 1fr))`, soit environ 200 px (199 px à 1440 px, 206 px à
+  2332 px). Les 140 px de minimum, essayés d'abord pour tous les écrans, paraissaient trop petits sur un grand écran. Pour régler la
+  taille des grands écrans, la seule valeur à changer est le `180px` de `GRID` (`featured-properties-picker.tsx`).
 - **Colonne de droite, 440 px** : l'aperçu de la mosaïque en lecture seule (`FeaturedPropertiesPreview`), qui applique la règle du
   site (`shownOnSite`), puis « Ordre d'affichage » (`FeaturedPropertiesOrder`) et « Publier », seul bouton or.
 - **Une ligne dit sa place réelle** : « Grande carte », « Vignette » ou « Non affiché sur le site », avec les pastilles « Hors

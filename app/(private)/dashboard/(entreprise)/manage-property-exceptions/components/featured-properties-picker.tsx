@@ -35,11 +35,14 @@ import { FeaturedPropertyChoice } from "./featured-property-choice"
 
 const text = FEATURED_PROPERTY.picker
 
-// Les cartes gardent le format de la maquette (presque carré, 139 × 138 px : `aspect-square` dans
-// `featured-property-choice.tsx`, une carte de 140 px au moins) : sur un écran
-// large, la colonne gagne des colonnes de cartes au lieu d'élargir des cartes de hauteur fixe, qui deviendraient plates.
+// Les cartes gardent le format de la maquette (presque carré : `aspect-square` dans `featured-property-choice.tsx`) : sur un
+// écran large, la colonne gagne des colonnes de cartes au lieu d'élargir des cartes de hauteur fixe, qui deviendraient plates.
+//
+// **Deux tailles, validées le 06/11/2026** : sur **mobile** (sous `sm`, 640 px), 2 colonnes, soit environ 150 px par carte ;
+// dès `sm`, des colonnes de **180 px au moins** (200 px environ sur un écran de bureau). Ces 150 px sont jugés bons sur mobile
+// mais trop petits sur un grand écran : ne pas les y étendre.
 const GRID =
-  "grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(140px,1fr))]"
+  "grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(180px,1fr))]"
 
 const toItems = (all: string, filters: FeaturedPropertyFilter[] = []) => [
   { value: ALL_FILTER, label: all },
