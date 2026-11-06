@@ -20,10 +20,10 @@ const FOOTER_OFFSET = { y: 8 }
 // n'existe encore sous le Hero, la section Sélection prendra naturellement sa place.
 export function HeroSection() {
   return (
-    <section className="relative flex min-h-svh flex-col items-center justify-center overflow-hidden px-6 text-center">
+    <section className="relative flex min-h-svh flex-col items-center justify-start overflow-hidden px-6 text-center md:justify-center">
       <HeroBackground />
 
-      <div className="relative z-10 flex max-w-[640px] flex-col items-center gap-6">
+      <div className="relative z-10 flex max-w-[640px] flex-col items-center gap-6 pt-48 md:justify-center md:pt-0">
         <HeroEyebrow>Agence immobilière &amp; décoration</HeroEyebrow>
 
         <h1 className="flex flex-col font-lux text-lux-cream">

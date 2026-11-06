@@ -1,12 +1,15 @@
 import { act, render, renderHook } from "@testing-library/react"
 import { afterEach, describe, expect, test, vi } from "vitest"
 
+import { useChangeVersion } from "@/app/(public)/catalog/hooks/use-change-version"
+import { useEntranceObserver } from "@/app/(public)/catalog/hooks/use-entrance-observer"
+import {
+  cardDelay,
+  enterDelay,
+} from "@/app/(public)/catalog/lib/catalog-entrance"
 import type { CatalogProperty } from "@/features/properties/dto/schema"
 
 import { CatalogPropertyGrid } from "../components/card/catalog-property-grid"
-import { cardDelay, enterDelay } from "../components/catalog-entrance"
-import { useChangeVersion } from "../hooks/use-change-version"
-import { useEntranceObserver } from "../hooks/use-entrance-observer"
 
 // Un `IntersectionObserver` que le test pilote : il retient les éléments observés et rend, à la demande, ceux qui
 // arrivent à l'écran.

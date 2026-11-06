@@ -60,3 +60,14 @@ test("une page dont le chemin commence seulement par celui de « Biens » ne l'a
 
   expect(link("Biens")).not.toHaveAttribute("aria-current")
 })
+
+test("un bouton à l'icône seule, nommé « Tableau de bord », mène au tableau de bord sous `sm`", () => {
+  render(<GlassNavbar />)
+
+  const dashboard = link("Tableau de bord")
+  expect(dashboard).toHaveAttribute("href", "/dashboard")
+  // Icône seule : aucun texte visible, le nom vient de `aria-label`.
+  expect(dashboard).toHaveTextContent("")
+  // Visible sous `sm` seulement : au-delà, « Espace membre » prend la place.
+  expect(dashboard).toHaveClass("sm:hidden")
+})

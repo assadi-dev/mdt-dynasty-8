@@ -2,6 +2,8 @@
 
 import { useState } from "react"
 
+import styles from "@/app/(public)/catalog/components/catalog-motion.module.css"
+import { CatalogScrollStatus } from "@/app/(public)/catalog/components/catalog-scroll-status"
 import { ListError } from "@/components/shared/ListStates/list-states"
 import { CATALOG } from "@/constants/catalog"
 import type { CatalogProperty } from "@/features/properties/dto/schema"
@@ -9,8 +11,6 @@ import type { CatalogProperty } from "@/features/properties/dto/schema"
 import { CatalogEmpty } from "./card/catalog-empty"
 import { CatalogLoadingRow } from "./card/catalog-loading-row"
 import { CatalogPropertyGrid } from "./card/catalog-property-grid"
-import { CatalogScrollStatus } from "./card/catalog-scroll-status"
-import styles from "./catalog-motion.module.css"
 
 const RESULTS_HEADING_ID = "catalogue-resultats"
 
@@ -98,6 +98,7 @@ export function CatalogResults({
               <CatalogLoadingRow className={styles.fadeIn} />
             )}
             <CatalogScrollStatus
+              texts={CATALOG.properties.status}
               loaded={properties.length}
               total={total}
               hasNextPage={hasNextPage}

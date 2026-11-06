@@ -206,9 +206,14 @@ L'affiche (`public/images/hero-poster.jpg`, 191 Ko) est la **première image de 
 saute pas. **À refaire à chaque changement de vidéo** (`ffmpeg -i hero.mp4 -frames:v 1 -q:v 3 hero-poster.jpg`, depuis
 l'original). Composant : `components/hero/hero-background.tsx`.
 
-- **Sous `md` et en mouvement réduit** : l'image seule, la vidéo n'est pas demandée (note `wCrk0` §10). La coupure
-  « connexion lente » de la même note n'est pas faite. Pas de WebM non plus : sur la vidéo précédente, le VP9
-  pesait autant que le H.264 (3,6 Mo contre 3,4 Mo) ; non remesuré sur celle-ci.
+- **Sous `md` : ni image ni vidéo** (06/11/2026, demande du propriétaire) : le fond `lux-ink` et ses voiles seuls. Le poster
+  est un `picture` dont la seule `source` n'existe qu'à partir de `md` (`getImageProps`) : un téléphone ne le télécharge
+  pas (vérifié : aucune requête vers `hero-poster` ni `hero.mp4` à 390 px). **En mouvement réduit sur grand écran** :
+  l'image seule, la vidéo n'est pas demandée (note `wCrk0` §10). La coupure « connexion lente » de la même note n'est pas
+  faite. Pas de WebM non plus : sur la vidéo précédente, le VP9 pesait autant que le H.264 (3,6 Mo contre 3,4 Mo) ; non
+  remesuré sur celle-ci.
+- **Vidéo recompressée** (06/11/2026) : H.264 CRF 20, 1080p 24 i/s, sans piste audio ni timecode, 10,9 Mo (VMAF moyen 99,2
+  contre l'original de 18,4 Mo). L'affiche, elle, date de l'ancienne vidéo : à refaire depuis la première image.
 - **Voiles repris de l'export de la maquette** : encre à 50 %, vignette **radiale**, dégradé bas.
   `bg-scrim-hero-vignette` était linéaire (`design-tokens-v4.md` §2) : corrigé dans `globals.css`.
 - **Vidéo à valider avant la mise en ligne** (droits et rendu final, note `wCrk0` §10).
@@ -418,6 +423,5 @@ quatre premiers sont ceux de la maquette) : la base de dev n'en a que deux, huit
 `public/mocks/decorators/` : les quatre de la maquette et quatre d'essais antérieurs de la maquette (les « variantes » `generated-…471396` à `…471862` sont les **mêmes** personnes que
 celles de la maquette, pas des portraits de plus). Le cas « sans photo » (les initiales) se voit sur les vrais décorateurs : un décorateur sans style n'a simplement pas de ligne de style.
 
-**« Voir les décorateurs » → `/decorators`** (`APP_PAGES.catalogDecorators`), **page vide temporaire**, comme `/properties` : le même `PagePlaceholder`. La liste complète viendra de
-`GET /api/v1/decorators`. **Le lien « Décorateurs » de la navbar mène à `/decorators`** (04/11/2026), comme « Biens » à `/properties` : il n'y a plus aucune ancre dans la navbar, chaque lien mène à sa page et s'allume
+**« Voir les décorateurs » → `/decorators`** (`APP_PAGES.catalogDecorators`), d'abord page vide temporaire, **construite le 06/11/2026** (défilement infini, `GET /api/v1/decorators/catalog`, sans coordonnées : cf. `decisions/decorateurs.md`). **Le lien « Décorateurs » de la navbar mène à `/decorators`** (04/11/2026), comme « Biens » à `/properties` : il n'y a plus aucune ancre dans la navbar, chaque lien mène à sa page et s'allume
 sur elle (`isActive`). Le `#decorateurs` de la section reste l'ancre de la section sur l'accueil (`scroll-mt`).

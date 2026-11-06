@@ -60,9 +60,13 @@ Plan et maquette : [maquette/decisions/catalogue-biens.md](../maquette/decisions
 
 ## Mouvement
 
-En place · 06/11/2026 · `properties/components/catalog-motion.module.css` (amplitudes, durées, réduction de mouvement),
-`catalog-entrance.ts` (calendrier, décalages), `card/catalog-property-card.tsx`, `hooks/use-entrance-observer.ts`,
-`hooks/use-change-version.ts`. Testé par `tests/catalog-motion.test.tsx`.
+En place · 06/11/2026 · partagé avec `/decorators` depuis le même jour, dans `app/(public)/catalog/` :
+`components/catalog-motion.module.css` (amplitudes, durées, réduction de mouvement), `lib/catalog-entrance.ts` (calendrier,
+décalages), `components/catalog-entrance-grid.tsx` et `catalog-entrance-item.tsx` (ex-`card/catalog-property-card.tsx`),
+`hooks/use-entrance-observer.ts`, `hooks/use-change-version.ts`. Testé par `properties/tests/catalog-motion.test.tsx`.
+`/decorators` suit le même calendrier (son panneau de recherche et de tri à `panel`, ses cartes à `cards`, 0,48 s) ; cf.
+`decorateurs.md`, « Mouvement ». Le cadre du panneau (`CatalogPanel`) et les classes de champ (`filter-field.tsx`) sont
+partagés avec lui. Le module CSS n'a pas changé.
 
 **Outil : des animations CSS, pas Motion.** L'en-tête, le panneau et la première page de cartes sont dans le HTML du
 serveur (préchargement). Une entrée Motion (`Reveal` / `RevealItem`, comme l'accueil) y écrit `opacity: 0` en ligne et
@@ -89,7 +93,7 @@ Le parallax des photos (`ParallaxPhoto`) n'est pas touché : l'entrée anime le 
 | Rangée de squelettes | entre en fondu ; elle part d'un coup, remplacée par des cartes de la même taille qui entrent | 0,35 s |
 | Vide / erreur | fondu + montée | 8 px, 0,5 s |
 
-- **Une carte n'entre qu'une fois** : son mode (`page` ou `view`) est fixé à son montage, sa clé est l'id du bien. Ni un
+- **Une carte n'entre qu'une fois** : son mode (`page` ou `view`) est fixé à son montage, sa clé est l'id de l'élément. Ni un
   re-rendu, ni une relecture, ni une page ajoutée ne la rejoue. Une rangée de quatre est en place à l'œil en ~0,5 s.
 - **Un seul `IntersectionObserver`** pour toute la grille (`useEntranceObserver`), créé à la première inscription, coupé
   au démontage. Il ne fait aucune lecture de mise en page, et une carte s'en retire dès son entrée. Une carte hors écran

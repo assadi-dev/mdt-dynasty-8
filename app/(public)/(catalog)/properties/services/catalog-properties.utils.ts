@@ -115,7 +115,9 @@ export const EMPTY_CATALOG_FILTERS: CatalogFiltersDraft = {
 
 // L'état d'URL relu en brouillon : ce que le panneau affiche à l'ouverture de la page (les filtres posés par la Galerie
 // de l'accueil, un lien partagé).
-export function toCatalogDraft(params: CatalogSearchParams): CatalogFiltersDraft {
+export function toCatalogDraft(
+  params: CatalogSearchParams
+): CatalogFiltersDraft {
   return {
     search: params.search,
     typeId: params.typeId ?? "",
@@ -147,12 +149,3 @@ export const hasCatalogFilters = (params: CatalogSearchParams) =>
   Boolean(params.typeId) ||
   Boolean(params.categoryId) ||
   params.isAvailable !== null
-
-// La page suivante du défilement infini, ou `undefined` quand la dernière est chargée.
-export const nextCatalogPage = ({
-  page,
-  pageCount,
-}: {
-  page: number
-  pageCount: number
-}) => (page < pageCount ? page + 1 : undefined)

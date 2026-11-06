@@ -1,7 +1,10 @@
 import { z } from "zod"
 
-import { paginatedSchema } from "@/core/params"
-import { createCollectionQuerySchema } from "@/features/paginations/dto/schema"
+import { ORDER_DIRECTIONS, paginatedSchema } from "@/core/params"
+import {
+  createCollectionQuerySchema,
+  SEARCH_MAX_LENGTH,
+} from "@/features/paginations/dto/schema"
 import {
   PHONE_MAX_LENGTH,
   PHONE_PATTERN,
@@ -24,8 +27,8 @@ export const DECORATOR_SORT_FIELDS = [
   "updatedAt",
 ] as const
 
-// Décorateur tel qu'il circule dans l'app, et tel que la page publique le reçoit. Les textes absents en base
-// reviennent vides (`""`) : l'UI n'a pas de `null` à gérer. `photoUrl` : l'adresse de la photo
+// Décorateur tel qu'il circule dans l'app (le back-office). Le catalogue public, lui, lit `PublicDecorator`, sans
+// coordonnées. Les textes absents en base reviennent vides (`""`) : l'UI n'a pas de `null` à gérer. `photoUrl` : l'adresse de la photo
 // (`/api/v1/media?key=`, lisible sans compte, cf. `isPublicPhoto`), null sans photo. Les dates arrivent en
 // texte ISO quand le front lit l'API : `coerce` les relit en `Date`.
 export const DecoratorSchema = z.object({
@@ -54,7 +57,7 @@ export const PUBLIC_DECORATORS_MAX = 8
 
 // Un décorateur **tel que la vitrine du catalogue le lit** : son nom, ce qu'il décore (« Méditerranéen chaleureux », le
 // `decorationType` de la fiche) et sa photo. **Ni téléphone, ni email, ni expérience** : `DecoratorSchema`, que la liste
-// publique `GET /api/v1/decorators` renvoie en entier, porte les coordonnées du décorateur, qu'une page ouverte à tout
+// `GET /api/v1/decorators` du back-office renvoie en entier, porte les coordonnées du décorateur, qu'une page ouverte à tout
 // visiteur (et son HTML préchargé) n'a pas à embarquer. `photoUrl` : l'adresse de la photo (`/api/v1/media?key=`, lisible
 // sans compte), `null` sans photo (la photo est facultative).
 export const PublicDecoratorSchema = z.object({
@@ -74,6 +77,48 @@ export const PublicDecoratorsSchema = z
   .max(PUBLIC_DECORATORS_MAX)
 
 export type PublicDecorators = z.infer<typeof PublicDecoratorsSchema>
+
+// La réponse de `GET /api/v1/decorators/catalog` : **une page** de la page publique `/decorators`, en projection publique.
+export const PublicDecoratorCollectionSchema = paginatedSchema(
+  PublicDecoratorSchema
+)
+
+export type PublicDecoratorCollection = z.infer<
+  typeof PublicDecoratorCollectionSchema
+>
+
+// La longueur maximale d'une recherche de la page publique : celle de toutes les listes (`SEARCH_MAX_LENGTH`). Le
+// navigateur coupe la recherche de l'URL à cette longueur plutôt que de la faire refuser.
+export const DECORATOR_SEARCH_MAX_LENGTH = SEARCH_MAX_LENGTH
+
+// Les tris que la page publique propose : le nom de famille (départagé par le prénom, puis l'id) et la date d'inscription.
+export const CATALOG_DECORATOR_SORT_FIELDS = ["lastName", "createdAt"] as const
+
+// Le tri par défaut de la page publique : par nom, de A à Z (« Ordre alphabétique »).
+export const DEFAULT_CATALOG_DECORATOR_ORDER_BY = "lastName"
+export const DEFAULT_CATALOG_DECORATOR_ORDER_DIRECTION = "asc"
+
+// La liste du catalogue public : la pagination commune, la recherche et le tri sur une liste fermée de colonnes
+// (`CATALOG_DECORATOR_SORT_FIELDS`), par défaut le nom de A à Z. **La recherche ne porte que sur le prénom, le nom et le type
+// de décoration** (le repository, `findCatalogPage`) : ni le téléphone, ni l'email, ni l'expérience, qu'un visiteur ne doit
+// pas pouvoir deviner à force d'essais. Aucun filtre ; un paramètre inconnu est retiré par le schéma.
+export const listCatalogDecoratorsSchema = createCollectionQuerySchema({
+  sortFields: CATALOG_DECORATOR_SORT_FIELDS,
+  defaultOrderBy: DEFAULT_CATALOG_DECORATOR_ORDER_BY,
+}).extend({
+  orderDirection: z
+    .enum(ORDER_DIRECTIONS, "Sens de tri invalide.")
+    .default(DEFAULT_CATALOG_DECORATOR_ORDER_DIRECTION),
+})
+
+// Ce que l'appelant fournit (tout est facultatif) ; `ListCatalogDecoratorsQuery` est la valeur validée, défauts appliqués,
+// que le repository reçoit.
+export type ListCatalogDecoratorsDto = z.input<
+  typeof listCatalogDecoratorsSchema
+>
+export type ListCatalogDecoratorsQuery = z.infer<
+  typeof listCatalogDecoratorsSchema
+>
 
 // Suppression de plusieurs décorateurs, décorateur par décorateur : les ids supprimés, et pour chaque échec
 // son id et sa raison (un message écrit pour l'utilisateur).

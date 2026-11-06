@@ -89,6 +89,16 @@ export function GlassNavbar() {
           <User className="size-4" />
           Espace membre
         </Link>
+
+        {/* Sous `sm`, « Espace membre » est masqué : un rond à l'icône seule, tout à droite, mène au tableau de bord
+            (`proxy.ts` renvoie vers la connexion, puis ici, un visiteur sans session). Le style du bouton rond or. */}
+        <Link
+          href={APP_PAGES.dashboard.path}
+          aria-label={APP_PAGES.dashboard.label}
+          className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-lux-gold/40 bg-lux-gold/8 text-lux-gold-soft transition-colors hover:bg-lux-gold/16 focus-visible:shadow-lux-focus focus-visible:outline-none sm:hidden"
+        >
+          <User aria-hidden className="size-4.5" />
+        </Link>
       </nav>
     </div>
   )

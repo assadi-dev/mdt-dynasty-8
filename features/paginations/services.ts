@@ -50,8 +50,8 @@ function orderByFactory<TQuery extends CollectionQuery>(
   const direction = query.orderDirection === "asc" ? asc : desc
   // La contrainte générique voit `orderBy` comme `string` ; la config est, elle, indexée par les
   // colonnes que le schéma accepte (`z.enum`), donc la clé existe.
-  const column = config.sortable[query.orderBy as TQuery["orderBy"]]
-  return [direction(column), asc(config.tieBreaker)]
+  const columns = [config.sortable[query.orderBy as TQuery["orderBy"]]].flat()
+  return [...columns.map((column) => direction(column)), asc(config.tieBreaker)]
 }
 
 export const PaginationsServicesImpl: PaginationsServices = {

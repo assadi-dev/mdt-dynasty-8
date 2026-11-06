@@ -29,7 +29,7 @@ function unwrap<T>(result: z.ZodSafeParseResult<T>) {
 }
 
 // L'adresse de la photo est `/api/v1/media?key=` : stable, sans calcul, lisible sans compte pour la photo d'un
-// décorateur (`isPublicPhoto`), comme sur la page publique.
+// décorateur (`isPublicPhoto`).
 function decoratorFactory({ decorator, photoKey }: DecoratorRow): Decorator {
   return {
     id: decorator.id,
@@ -126,6 +126,15 @@ export const DecoratorsServicesImpl: DecoratorsServices = {
   async latest() {
     const rows = await read.findLatest(PUBLIC_DECORATORS_MAX)
     return rows.map(publicDecoratorFactory)
+  },
+
+  // Publique, comme `latest` : aucune session ni permission. La recherche et le tri passent par `findCatalogPage`, qui ne
+  // cherche que dans le prénom, le nom et le type de décoration (jamais dans les coordonnées), et non par `findPage`, celle
+  // du back-office.
+  async catalogCollections(query = {}) {
+    const params = unwrap(decoratorsValidator.validateCatalogList(query))
+    const { rows, total } = await read.findCatalogPage(params)
+    return toPaginated(rows.map(publicDecoratorFactory), total, params)
   },
 
   async collections(query = {}) {

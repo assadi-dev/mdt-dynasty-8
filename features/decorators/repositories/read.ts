@@ -7,10 +7,16 @@ import {
   type DecoratorsSqlInfer,
   type MediasSqlInfer,
 } from "@/db/schemas"
-import type { CollectionConfig } from "@/features/paginations/entities/services"
+import type {
+  CollectionClauses,
+  CollectionConfig,
+} from "@/features/paginations/entities/services"
 import { PaginationsServicesImpl } from "@/features/paginations/services"
 
-import type { ListDecoratorsQuery } from "../dto/schema"
+import type {
+  ListCatalogDecoratorsQuery,
+  ListDecoratorsQuery,
+} from "../dto/schema"
 import type {
   DecoratorRow,
   IDecoratorsReadRepository,
@@ -37,6 +43,24 @@ const DECORATORS_COLLECTION = {
   filters: {},
 } satisfies CollectionConfig<ListDecoratorsQuery>
 
+// La page publique `/decorators`, ouverte à tout visiteur. **La recherche ne porte que sur ce que la carte montre** : le
+// prénom, le nom et le type de décoration. Chercher dans le téléphone, l'email ou l'expérience (comme le back-office,
+// `DECORATORS_COLLECTION`) laisserait deviner une coordonnée à force d'essais (« 555-90 » trouve quelqu'un ou non), même
+// si la carte ne l'affiche pas. Le tri par nom suit le nom de famille, puis le prénom, puis l'id.
+const CATALOG_DECORATORS_COLLECTION = {
+  sortable: {
+    lastName: [decorators.lastName, decorators.firstName],
+    createdAt: decorators.createdAt,
+  },
+  tieBreaker: decorators.id,
+  searchable: [
+    decorators.firstName,
+    decorators.lastName,
+    decorators.decorationType,
+  ],
+  filters: {},
+} satisfies CollectionConfig<ListCatalogDecoratorsQuery>
+
 // Le décorateur et le fichier de sa photo. Un média supprimé en douce n'est la photo de personne.
 function selectDecorators() {
   return db
@@ -58,6 +82,20 @@ function rowFactory({
   return { decorator, photoKey: media?.key ?? null }
 }
 
+// Une page et le total des décorateurs (non supprimés) qui répondent au même `where` : les deux requêtes partent ensemble.
+async function readPage({ where, orderBy, limit, offset }: CollectionClauses) {
+  const scope = and(notDeleted, where)
+  const [rows, [{ total }]] = await Promise.all([
+    selectDecorators()
+      .where(scope)
+      .orderBy(...orderBy)
+      .limit(limit)
+      .offset(offset),
+    db.select({ total: count() }).from(decorators).where(scope),
+  ])
+  return { rows: rows.map(rowFactory), total }
+}
+
 export const DecoratorsReadRepositoriesImpl: IDecoratorsReadRepository = {
   async findById(id) {
     const [row] = await selectDecorators()
@@ -66,21 +104,16 @@ export const DecoratorsReadRepositoriesImpl: IDecoratorsReadRepository = {
     return row ? rowFactory(row) : null
   },
 
-  async findPage(query) {
-    const { where, orderBy, limit, offset } = PaginationsServicesImpl.toClauses(
-      query,
-      DECORATORS_COLLECTION
+  findPage(query) {
+    return readPage(
+      PaginationsServicesImpl.toClauses(query, DECORATORS_COLLECTION)
     )
-    const scope = and(notDeleted, where)
-    const [rows, [{ total }]] = await Promise.all([
-      selectDecorators()
-        .where(scope)
-        .orderBy(...orderBy)
-        .limit(limit)
-        .offset(offset),
-      db.select({ total: count() }).from(decorators).where(scope),
-    ])
-    return { rows: rows.map(rowFactory), total }
+  },
+
+  findCatalogPage(query) {
+    return readPage(
+      PaginationsServicesImpl.toClauses(query, CATALOG_DECORATORS_COLLECTION)
+    )
   },
 
   async findLatest(limit) {

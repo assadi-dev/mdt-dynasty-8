@@ -3,13 +3,19 @@
 import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
-import { CATALOG } from "@/constants/catalog"
 import { useInfiniteSentinel } from "@/hooks/use-infinite-sentinel"
 
-import { useChangeVersion } from "../../hooks/use-change-version"
-import styles from "../catalog-motion.module.css"
+import { useChangeVersion } from "../hooks/use-change-version"
+import styles from "./catalog-motion.module.css"
 
-const TEXTS = CATALOG.properties.status
+// Les textes du pied de liste, propres à chaque page (`CATALOG.properties.status`, `CATALOG.decoratorsPage.status`).
+export type CatalogScrollStatusTexts = {
+  loaded: (loaded: number, total: number) => string
+  all: (total: number) => string
+  loading: string
+  nextError: string
+  retry: string
+}
 
 // Le pied de liste (`GUmzs` « Scroll Status », maquette `cD4Ck`) : **pas de boutons de pagination**, un compteur. Il est
 // aussi le repère du défilement infini (`useInfiniteSentinel`, réutilisé tel quel) : arrivé à 400 px de l'écran, il
@@ -23,6 +29,7 @@ const TEXTS = CATALOG.properties.status
 // remonté (`key`) et entre en fondu (0,35 s) ; le premier texte, arrivé avec la page, ne s'anime pas. La région `status`
 // reste la même : elle annonce le nouveau texte comme avant, une fois.
 export function CatalogScrollStatus({
+  texts,
   loaded,
   total,
   hasNextPage,
@@ -30,6 +37,7 @@ export function CatalogScrollStatus({
   isNextPageError,
   onLoadMore,
 }: {
+  texts: CatalogScrollStatusTexts
   loaded: number
   total: number
   hasNextPage: boolean
@@ -46,11 +54,11 @@ export function CatalogScrollStatus({
   const text = isNextPageError
     ? null
     : isFetchingNextPage
-      ? TEXTS.loading
+      ? texts.loading
       : hasNextPage
-        ? TEXTS.loaded(loaded, total)
-        : TEXTS.all(total)
-  const version = useChangeVersion(text ?? TEXTS.nextError)
+        ? texts.loaded(loaded, total)
+        : texts.all(total)
+  const version = useChangeVersion(text ?? texts.nextError)
   const changed = version > 0 ? styles.fadeIn : undefined
 
   return (
@@ -69,14 +77,14 @@ export function CatalogScrollStatus({
             changed
           )}
         >
-          {TEXTS.nextError}
+          {texts.nextError}
           <Button
             type="button"
             variant="link"
             onClick={onLoadMore}
             className="h-auto p-0 font-lux-body text-[12px] text-lux-gold"
           >
-            {TEXTS.retry}
+            {texts.retry}
           </Button>
         </span>
       ) : (

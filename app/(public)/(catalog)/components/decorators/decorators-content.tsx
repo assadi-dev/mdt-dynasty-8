@@ -1,5 +1,6 @@
 "use client"
 
+import { DecoratorCard } from "@/app/(public)/catalog/components/decorator-card"
 import { RevealOnView } from "@/app/(public)/catalog/components/reveal-on-view"
 import { VISIBLE_WITHOUT_JS } from "@/app/(public)/catalog/lib/visible-without-js"
 import { ListError } from "@/components/shared/ListStates/list-states"
@@ -12,7 +13,6 @@ import {
 import { CATALOG } from "@/constants/catalog"
 
 import { useFetchLatestDecorators } from "../../hooks/use-fetch-latest-decorators"
-import { DecoratorCard } from "./decorator-card"
 import { DecoratorsEmpty } from "./decorators-empty"
 import { DecoratorsIntro } from "./decorators-intro"
 import { DecoratorsSkeleton } from "./decorators-skeleton"
