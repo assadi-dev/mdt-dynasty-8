@@ -206,9 +206,14 @@ L'affiche (`public/images/hero-poster.jpg`, 191 Ko) est la **première image de 
 saute pas. **À refaire à chaque changement de vidéo** (`ffmpeg -i hero.mp4 -frames:v 1 -q:v 3 hero-poster.jpg`, depuis
 l'original). Composant : `components/hero/hero-background.tsx`.
 
-- **Sous `md` et en mouvement réduit** : l'image seule, la vidéo n'est pas demandée (note `wCrk0` §10). La coupure
-  « connexion lente » de la même note n'est pas faite. Pas de WebM non plus : sur la vidéo précédente, le VP9
-  pesait autant que le H.264 (3,6 Mo contre 3,4 Mo) ; non remesuré sur celle-ci.
+- **Sous `md` : ni image ni vidéo** (06/11/2026, demande du propriétaire) : le fond `lux-ink` et ses voiles seuls. Le poster
+  est un `picture` dont la seule `source` n'existe qu'à partir de `md` (`getImageProps`) : un téléphone ne le télécharge
+  pas (vérifié : aucune requête vers `hero-poster` ni `hero.mp4` à 390 px). **En mouvement réduit sur grand écran** :
+  l'image seule, la vidéo n'est pas demandée (note `wCrk0` §10). La coupure « connexion lente » de la même note n'est pas
+  faite. Pas de WebM non plus : sur la vidéo précédente, le VP9 pesait autant que le H.264 (3,6 Mo contre 3,4 Mo) ; non
+  remesuré sur celle-ci.
+- **Vidéo recompressée** (06/11/2026) : H.264 CRF 20, 1080p 24 i/s, sans piste audio ni timecode, 10,9 Mo (VMAF moyen 99,2
+  contre l'original de 18,4 Mo). L'affiche, elle, date de l'ancienne vidéo : à refaire depuis la première image.
 - **Voiles repris de l'export de la maquette** : encre à 50 %, vignette **radiale**, dégradé bas.
   `bg-scrim-hero-vignette` était linéaire (`design-tokens-v4.md` §2) : corrigé dans `globals.css`.
 - **Vidéo à valider avant la mise en ligne** (droits et rendu final, note `wCrk0` §10).
