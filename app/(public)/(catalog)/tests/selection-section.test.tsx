@@ -23,6 +23,17 @@ import { CATALOG_SECTIONS } from "@/constants/catalog"
 
 import { fetchFeaturedPropertiesApi } from "../services/featured-properties.api"
 
+// Ces tests jugent la mise en page sur les données fictives (le drapeau est posé avant les imports) ; le chemin **réel** est
+// dans `selection-section-database.test.tsx`.
+vi.hoisted(() => {
+  process.env.NEXT_PUBLIC_USE_FEATURED_PROPERTIES_MOCK = "true"
+})
+
+// Le service tire l'accès à la base (et la validation de l'environnement) : il n'est ici jamais appelé, la section lit le mock.
+vi.mock("@/features/featured-properties/services", () => ({
+  FeaturedPropertiesServicesImpl: { collections: vi.fn() },
+}))
+
 afterEach(() => {
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
