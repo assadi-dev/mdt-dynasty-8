@@ -2,6 +2,58 @@
 
 Frame `HJoQI` (« Dynasty 8 - Property Detail V4 »), note de spec `UxMBC` (« Spec Fiche Bien V4 »).
 
+## Statut au 06/11/2026 : construite, mise en page NON vérifiée sur la maquette
+
+La page est codée (détail technique : [decisions/fiche-du-bien.md](../../decisions/fiche-du-bien.md)), **sans avoir pu relire
+`HJoQI` ni `UxMBC`** (MCP pencil toujours déconnecté) : composition sobre dans le langage lux de l'accueil et du catalogue, à
+comparer nœud par nœud. Tous les textes sont dans `CATALOG.property.*` (`constants/catalog.ts`).
+
+**Ce qui est codé** (`app/(public)/(catalog)/properties/[id]/`), dans cet ordre :
+
+1. **En-tête** (`PropertyHeader`) : eyebrow « Fiche détaillée », nom (`h1`, Cormorant 40/56 px), accroche, `StatusBadge`, pastilles
+   `AttributePill` du type et de la catégorie (absentes s'ils sont masqués) ; **prix** à droite sur grand écran (`PropertyPrices`,
+   « Location » / « Vente », un seul ou les deux selon le mode).
+2. **Galerie** (`PropertyPhotoViewer` + `PropertyPhotoRail`) : photo principale 16:10 (4:3 sur mobile) ; rail de 5 vignettes,
+   vertical à droite dès `md`, horizontal dessous sur mobile ; « +N » sur la 5ᵉ au-delà de 5 photos (N = total − 4), qui ouvre la
+   visionneuse ; une vignette choisit la photo principale ; clic sur la photo principale → visionneuse `react-photo-view`
+   (`PhotoSlider`, glissé au doigt, zoom, Échap). Pas de rail pour une seule photo.
+3. **Description** (« À propos du bien ») si le bien en a une.
+4. **Localisation** (« Le quartier ») si `mapView !== null` : `GtaMap` figée (`interactive={false}`, vue enregistrée), légende
+   « Rue, Quartier » tirée du repère par `findGtaAddress`.
+5. **Biens similaires** — **mockés** (`[id]/mocks/similar-properties.mock.ts`) : `PropertyGalleryCard` en grille 4 / 3 / 2 / 1
+   colonnes, section absente sans résultat. Bascule vers l'API : en tête de `services/similar-properties.api.ts` ; critère
+   proposé (même catégorie, biens catalogués, bien courant exclu, 4 au plus) **à valider**. Leurs ids fictifs mènent à la page
+   « introuvable ».
+6. **Caractéristiques** (nœud `M8HBlD`) : **supprimée de la fiche** (décision de l'utilisateur) — ni composant, ni texte, ni champ
+   de projection pour elle.
+
+**Corrigé le 06/11/2026 d'après les captures de la maquette données par l'utilisateur** (Pencil coupé) ; ce qui suit remplace le
+point 1 et la place des prix ci-dessus :
+
+- **En-tête** : lien « Retour au catalogue » (`PropertyBackLink`), nom et badge « Non disponible » / « Disponible » sur la même
+  ligne, adresse sous un repère (« Adresse non renseignée » sans adresse). Plus d'eyebrow, d'accroche ni de pastilles.
+- **Sous la galerie, deux colonnes** : à gauche `PropertyPrices` (la vente en grand, le loyer dessous), la description et la
+  localisation ; à droite **« Résumé du bien »** (`PropertySummary` : disponibilité, prix, taille de stockage ; le bouton
+  « Contacter l'agence » de la maquette est retiré, décision de l'utilisateur), qui reste en vue au défilement sur grand écran.
+- **Pastilles sous les prix** (`PropertyAttributes`) : « Meublé » et le coffre, chacune seulement si l'information existe (pas de
+  « Pas de coffre » ici, contrairement à la capture : décision de l'utilisateur).
+- **Vus sur les captures, pas encore faits** : carte « Agence » (nom,
+  téléphone, horaires, « Appeler l'agence »), titres de section avec icône à la place des titres en deux tons, « Lire la suite » sur
+  la description, « Agrandir la carte » et carte interactive, compteur « 1 / 5 » à gauche de la photo.
+
+Plus : `not-found.tsx` lux (« Bien introuvable », lien « Retour au catalogue »), même page pour un id inconnu ou mal formé, un bien
+supprimé, hors ligne ou sans photo (404 `noindex`).
+
+**À vérifier sur `HJoQI` / `UxMBC`** : présence et place des prix (et « prix mensuel » de `r7JYm`) ; taille et ratio de la photo
+principale, largeur du rail, place de la visionneuse ; structure de l'en-tête (eyebrow, taille du nom, pastilles, prix) ; ordre
+des sections et leurs titres (« À propos du bien », « Le quartier », « Biens similaires », eyebrows inventés) ; présence d'une
+légende sous la carte ; nombre de biens similaires (4 retenus) ; libellés de la page « introuvable » ; aucun bouton d'action
+(contact, rendez-vous, cloche) n'a été ajouté, ni fil d'Ariane — à confirmer qu'aucun n'est dessiné.
+
+---
+
+Le plan d'origine (04/11/2026), conservé pour l'historique :
+
 **Statut : plan partiel le 04/11/2026 — le MCP pencil s'est déconnecté** (`transport not connected to
 app: antigravity_ide`, dossier `~/.pencil/socket/` vide) avant d'avoir pu lire `HJoQI` et `UxMBC`.
 Essayé : réouverture du fichier (`open -a "Antigravity IDE" pencil-new.pen`) et relance via le binaire

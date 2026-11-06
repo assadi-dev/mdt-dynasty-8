@@ -2,11 +2,17 @@ import { expect, test } from "@playwright/test"
 
 import { requireAdminAccount } from "@/tests/helpers/admin-state"
 
-// `/properties` est publique et, pour l'instant, vide : un titre et un texte (cf.
-// maquette/decisions/accueil-catalogue.md §14).
+// `/properties` : le catalogue complet, public (cf. maquette/decisions/catalogue-biens.md). Les tests tournent sur la base
+// de dev, dont le contenu n'est pas le leur à fixer : ils lisent la route publique pour savoir ce que la page doit montrer.
 requireAdminAccount(true)
 
-test("la page du catalogue des biens se charge sans compte, avec la navbar et le pied de page", async ({
+type CatalogPage = {
+  items: { id: string; name: string; status: string; coverUrl: string | null }[]
+  total: number
+  availableTotal: number
+}
+
+test("la page du catalogue des biens se charge sans compte, avec la navbar, le panneau de filtres et le pied de page", async ({
   page,
 }) => {
   const response = await page.goto("/properties")
@@ -16,11 +22,92 @@ test("la page du catalogue des biens se charge sans compte, avec la navbar et le
   await expect(
     page.getByRole("heading", { level: 1, name: "Tous nos Biens" })
   ).toBeVisible()
-  await expect(page.getByText("Cette page est en préparation.")).toBeVisible()
+  await expect(
+    page.getByRole("search", { name: "Filtrer le catalogue" })
+  ).toBeVisible()
   await expect(
     page.getByRole("navigation", { name: "Navigation principale" })
   ).toBeVisible()
   await expect(page.locator("footer#footer")).toBeVisible()
+})
+
+test("la route publique ne rend que la projection publique des biens en ligne", async ({
+  request,
+}) => {
+  const response = await request.get("/api/v1/properties/catalog?pageSize=50")
+  expect(response.status()).toBe(200)
+  const body: CatalogPage = await response.json()
+  expect(body.availableTotal).toBeLessThanOrEqual(body.total)
+  for (const item of body.items) {
+    expect(Object.keys(item).sort()).toEqual([
+      "coverUrl",
+      "id",
+      "name",
+      "status",
+    ])
+  }
+  // Un tri par prix n'existe pas : le catalogue n'en montre aucun.
+  expect(
+    (await request.get("/api/v1/properties/catalog?orderBy=rentalPrice")).status()
+  ).toBe(400)
+})
+
+test("les cartes du premier rendu sont dans le HTML du serveur, et leurs photos se lisent sans compte", async ({
+  page,
+  request,
+}) => {
+  const body: CatalogPage = await (
+    await request.get("/api/v1/properties/catalog?pageSize=12")
+  ).json()
+  test.skip(body.items.length === 0, "Aucun bien catalogué en base.")
+
+  const html = await (await request.get("/properties")).text()
+  expect(html).toContain(`Voir la fiche de ${body.items[0].name}`)
+
+  const cover = body.items[0].coverUrl
+  if (cover) expect((await request.get(cover)).status()).toBe(200)
+
+  await page.goto("/properties")
+  await expect(
+    page.getByRole("link", { name: `Voir la fiche de ${body.items[0].name}` })
+  ).toBeVisible()
+})
+
+test("les filtres posés par la Galerie de l'accueil sont relus à l'ouverture", async ({
+  page,
+}) => {
+  await page.goto("/properties?search=zzzz-introuvable&isAvailable=false")
+
+  const panel = page.getByRole("search", { name: "Filtrer le catalogue" })
+  await expect(
+    panel.getByRole("searchbox", { name: "Rechercher une adresse" })
+  ).toHaveValue("zzzz-introuvable")
+  await expect(
+    panel.getByRole("combobox", { name: "Disponibilité" })
+  ).toHaveText(/Indisponible/)
+  await expect(page.getByText("Aucun bien ne correspond")).toBeVisible()
+
+  // « Effacer les filtres » vide l'URL et le panneau.
+  await page.getByRole("button", { name: "Effacer les filtres" }).click()
+  await expect(page).toHaveURL(/\/properties$/)
+  await expect(
+    panel.getByRole("searchbox", { name: "Rechercher une adresse" })
+  ).toHaveValue("")
+})
+
+test("« Valider » applique la recherche dans l'URL, pas la frappe", async ({
+  page,
+}) => {
+  await page.goto("/properties")
+  const panel = page.getByRole("search", { name: "Filtrer le catalogue" })
+  await panel
+    .getByRole("searchbox", { name: "Rechercher une adresse" })
+    .fill("zzzz-introuvable")
+  await expect(page).toHaveURL(/\/properties$/)
+
+  await panel.getByRole("button", { name: "Valider" }).click()
+  await expect(page).toHaveURL(/\/properties\?search=zzzz-introuvable$/)
+  await expect(page.getByText("Aucun bien ne correspond")).toBeVisible()
 })
 
 // Les liens de la navbar ne sont affichés qu'à partir de `lg` : on les clique sur le projet bureau.

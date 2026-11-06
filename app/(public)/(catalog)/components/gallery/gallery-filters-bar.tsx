@@ -1,13 +1,15 @@
 "use client"
 
 import { cn } from "cn"
-import { ChevronDown, SearchCheck, SlidersHorizontal } from "lucide-react"
+import { ChevronDown, SlidersHorizontal } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 
+import {
+  PropertyFiltersFields,
+  PropertyFiltersSubmit,
+} from "@/app/(public)/catalog/components/property-filters-fields"
 import { VISIBLE_WITHOUT_JS } from "@/app/(public)/catalog/lib/visible-without-js"
-import { MenuSelect } from "@/components/shared/Inputs/menu-select"
-import { SearchField } from "@/components/shared/Inputs/search-field"
 import { RevealItem } from "@/components/shared/Motion/reveal"
 import { Button } from "@/components/ui/button"
 import {
@@ -20,14 +22,9 @@ import { CATALOG } from "@/constants/catalog"
 import {
   EMPTY_GALLERY_FILTERS,
   toPropertiesUrl,
-  type GalleryFiltersDraft,
 } from "../../services/gallery.utils"
 
 const TEXTS = CATALOG.gallery.filters
-
-// Une liste de choix de Base UI n'a pas de valeur vide : le choix « tous » porte cette valeur-ci, que le brouillon
-// traduit en `""` (aucun filtre).
-const ALL = "all"
 
 // Le bouton « Filtres » entre **en fondu seulement** : un `RevealItem` `staggered` sans décalage de départ (`from`
 // vide : ni glissement ni échelle). Il rejoint la cascade de l'en-tête de la section (`RevealOnView`), à la suite de
@@ -38,12 +35,6 @@ const FADE = {}
 // fond et contour or comme le bouton « Filtres » du back-office.
 const TRIGGER =
   "h-11 w-full gap-2.5 rounded-md border-lux-cream/12 bg-lux-surface-1 px-4 font-lux-body text-[12.5px] font-semibold text-lux-cream hover:bg-lux-surface-3 data-popup-open:border-lux-gold data-popup-open:bg-lux-gold/16 aria-expanded:bg-lux-gold/16 lg:w-auto dark:border-lux-cream/12 dark:bg-lux-surface-1 dark:hover:bg-lux-surface-3 dark:data-popup-open:border-lux-gold dark:data-popup-open:bg-lux-gold/16"
-
-// Les champs du panneau : 44 px de haut, rayon 6, le texte en Jost normal. Posés sur les briques partagées des barres
-// d'outils (`SearchField`, `MenuSelect`, 38 px et rayon 10 par défaut).
-const FIELD = "h-11 rounded-md"
-const SELECT =
-  "w-full rounded-md pl-3.5 font-lux-body font-normal data-[size=default]:h-11"
 
 // Le panneau : sur le thème lux (il s'ouvre dans un portail, hors de `.theme-lux`), 22 rem au plus et jamais plus large
 // que l'écran moins les gouttières.
@@ -62,6 +53,9 @@ type Choice = { id: string; name: string }
 // Le brouillon vit dans la barre, hors du panneau (qui n'existe que fermé ou ouvert) : refermer le menu ne perd pas la
 // saisie. Rien d'autre n'a besoin de le lire ni de le remettre à zéro.
 //
+// Les champs et « Valider » sont ceux du panneau du catalogue complet (`PropertyFiltersFields`,
+// `PropertyFiltersSubmit`, `app/(public)/catalog/components/`), qui y ajoute le tri.
+//
 // Composants shadcn : `Popover`, `SearchField` (`Input`), `MenuSelect` (`Select` de Base UI) et `Button`. Le formulaire
 // est **dans** le panneau : celui-ci s'ouvre dans un portail, un bouton « Valider » posé hors du `<form>` ne le
 // soumettrait pas.
@@ -75,23 +69,6 @@ export function GalleryFiltersBar({
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState(EMPTY_GALLERY_FILTERS)
-
-  const typeItems = [
-    { value: ALL, label: TEXTS.allTypes },
-    ...types.map((type) => ({ value: type.id, label: type.name })),
-  ]
-  const categoryItems = [
-    { value: ALL, label: TEXTS.allCategories },
-    ...categories.map((category) => ({
-      value: category.id,
-      label: category.name,
-    })),
-  ]
-  const availabilityItems = [
-    { value: ALL, label: TEXTS.allAvailabilities },
-    { value: "true", label: TEXTS.available },
-    { value: "false", label: TEXTS.unavailable },
-  ]
 
   return (
     <RevealItem
@@ -123,56 +100,13 @@ export function GalleryFiltersBar({
             }}
             className="flex flex-col gap-3.5"
           >
-            <SearchField
-              value={draft.search}
-              onChange={(search) => setDraft({ ...draft, search })}
-              label={TEXTS.search}
-              placeholder={TEXTS.searchPlaceholder}
-              inputClassName={FIELD}
+            <PropertyFiltersFields
+              draft={draft}
+              onChange={setDraft}
+              types={types}
+              categories={categories}
             />
-            <MenuSelect
-              label={TEXTS.type}
-              items={typeItems}
-              value={draft.typeId || ALL}
-              onValueChange={(typeId) =>
-                setDraft({ ...draft, typeId: typeId === ALL ? "" : typeId })
-              }
-              className={SELECT}
-            />
-            <MenuSelect
-              label={TEXTS.category}
-              items={categoryItems}
-              value={draft.categoryId || ALL}
-              onValueChange={(categoryId) =>
-                setDraft({
-                  ...draft,
-                  categoryId: categoryId === ALL ? "" : categoryId,
-                })
-              }
-              className={SELECT}
-            />
-            <MenuSelect
-              label={TEXTS.availability}
-              items={availabilityItems}
-              value={draft.isAvailable || ALL}
-              onValueChange={(isAvailable) =>
-                setDraft({
-                  ...draft,
-                  isAvailable:
-                    isAvailable === ALL
-                      ? ""
-                      : (isAvailable as GalleryFiltersDraft["isAvailable"]),
-                })
-              }
-              className={SELECT}
-            />
-            <Button
-              type="submit"
-              className="h-11 w-full gap-2.25 rounded-md border-0 bg-lux-gold px-5 font-lux-body text-[12.5px] font-semibold tracking-[0.4px] text-lux-ink hover:bg-lux-gold-soft focus-visible:shadow-lux-focus focus-visible:ring-0"
-            >
-              <SearchCheck aria-hidden className="size-3.75" />
-              {TEXTS.submit}
-            </Button>
+            <PropertyFiltersSubmit />
           </form>
         </PopoverContent>
       </Popover>

@@ -261,6 +261,47 @@ describe("uncheckedCoverUrls", () => {
   })
 })
 
+describe("uncheckedList", () => {
+  test("rend les photos actives du bien, dans l'ordre, sans permission ni vérification du bien", async () => {
+    read.findActive.mockResolvedValue([
+      {
+        propertyId: "property-id",
+        mediaId: "media-1",
+        name: "facade.jpg",
+        key: "photos/properties/1.jpg",
+        position: 1,
+      },
+      {
+        propertyId: "property-id",
+        mediaId: "media-2",
+        name: "salon.jpg",
+        key: "photos/properties/2.jpg",
+        position: 2,
+      },
+    ])
+
+    expect(
+      await PropertyPhotosServicesImpl.uncheckedList("property-id")
+    ).toEqual([
+      {
+        id: "media-1",
+        name: "facade.jpg",
+        position: 1,
+        url: "/api/v1/media?key=photos%2Fproperties%2F1.jpg",
+      },
+      {
+        id: "media-2",
+        name: "salon.jpg",
+        position: 2,
+        url: "/api/v1/media?key=photos%2Fproperties%2F2.jpg",
+      },
+    ])
+    expect(read.findActive).toHaveBeenCalledWith("property-id")
+    expect(accounts.requirePermission).not.toHaveBeenCalled()
+    expect(read.findProperty).not.toHaveBeenCalled()
+  })
+})
+
 describe("coverUrls", () => {
   test("l'adresse de la couverture de chaque bien, par id de bien ; un bien sans photo n'y figure pas", async () => {
     read.findCovers.mockResolvedValue([

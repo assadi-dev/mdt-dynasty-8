@@ -16,6 +16,8 @@ import {
 import { GET as GET_AVAILABLE } from "../available-properties/route"
 import { GET as GET_OPTIONS } from "../property-options/route"
 import { POST as POST_AVAILABLE } from "../properties/available/route"
+import { GET as GET_CATALOG } from "../properties/catalog/route"
+import { GET as GET_CATALOG_DETAIL } from "../property/[id]/catalog/route"
 import { POST as POST_ONLINE } from "../properties/online/route"
 import { DELETE, GET } from "../properties/route"
 
@@ -24,6 +26,8 @@ vi.mock("@/features/properties/services", () => ({
     getById: vi.fn(),
     collections: vi.fn(),
     availableCollections: vi.fn(),
+    catalogCollections: vi.fn(),
+    catalogDetail: vi.fn(),
     options: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
@@ -192,6 +196,114 @@ describe("GET /properties", () => {
   test("une validation refusée répond 400", async () => {
     properties.collections.mockRejectedValue(validationError())
     expect((await GET(request("properties?page=abc"))).status).toBe(400)
+  })
+})
+
+describe("GET /properties/catalog", () => {
+  test("publique : passe la query string au service, en texte, et renvoie la page du catalogue", async () => {
+    const page = {
+      items: [
+        {
+          id: "property-id",
+          name: "Villa Vespucci Beach",
+          status: "available",
+          coverUrl: "/api/v1/media?key=photos%2Fproperties%2F1.jpg",
+        },
+      ],
+      total: 1,
+      page: 2,
+      pageSize: 12,
+      pageCount: 1,
+      availableTotal: 1,
+    }
+    properties.catalogCollections.mockResolvedValue(page as never)
+
+    const response = await GET_CATALOG(
+      request(
+        "properties/catalog?search=vespucci&typeId=type-id&categoryId=cat-id&isAvailable=true&orderBy=name&orderDirection=asc&page=2&pageSize=12"
+      )
+    )
+
+    expect(properties.catalogCollections).toHaveBeenCalledWith({
+      search: "vespucci",
+      typeId: "type-id",
+      categoryId: "cat-id",
+      isAvailable: "true",
+      orderBy: "name",
+      orderDirection: "asc",
+      page: "2",
+      pageSize: "12",
+    })
+    // Aucune autre lecture : ni la liste du back-office, ni sa permission.
+    expect(properties.collections).not.toHaveBeenCalled()
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual(page)
+  })
+
+  test("sans query string : appel sans paramètre", async () => {
+    properties.catalogCollections.mockResolvedValue({} as never)
+    await GET_CATALOG(request("properties/catalog"))
+    expect(properties.catalogCollections).toHaveBeenCalledWith({})
+  })
+
+  test("une validation refusée répond 400", async () => {
+    properties.catalogCollections.mockRejectedValue(validationError())
+    expect(
+      (await GET_CATALOG(request("properties/catalog?orderBy=salePrice")))
+        .status
+    ).toBe(400)
+  })
+})
+
+describe("GET /property/[id]/catalog", () => {
+  const ID = "c2ae7c22-df4a-49df-b342-b634cd73f437"
+
+  test("publique : l'id vient de l'URL, la réponse est la fiche publique du service", async () => {
+    const detail = {
+      id: ID,
+      name: "Villa Vespucci Beach",
+      tagline: "Villa pieds dans l'eau",
+      description: "Grande terrasse.",
+      status: "available",
+      typeName: "Villa",
+      categoryName: "Prestige",
+      photos: [{ id: "media-1", url: "/api/v1/media?key=photos%2F1.jpg" }],
+      mapView: null,
+      prices: { rental: 250, sale: null },
+    }
+    properties.catalogDetail.mockResolvedValue(detail as never)
+
+    const response = await GET_CATALOG_DETAIL(
+      request(`property/${ID}/catalog`),
+      ctx(ID)
+    )
+
+    expect(properties.catalogDetail).toHaveBeenCalledWith(ID)
+    // Jamais la fiche du back-office ni sa permission.
+    expect(properties.getById).not.toHaveBeenCalled()
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual(detail)
+  })
+
+  // Le service lève la même NotFound pour ces quatre cas : la route rend la même réponse, rien ne les distingue.
+  test.each([
+    ["inexistant", ID],
+    ["supprimé", ID],
+    ["hors ligne", ID],
+    ["sans photo active", ID],
+    ["à l'id mal formé", "pas-un-uuid"],
+  ])("un bien %s : 404, la même réponse", async (_label, id) => {
+    properties.catalogDetail.mockRejectedValue(
+      new NotFound("Bien introuvable.")
+    )
+
+    const response = await GET_CATALOG_DETAIL(
+      request(`property/${id}/catalog`),
+      ctx(id)
+    )
+
+    expect(response.status).toBe(404)
+    expect(await response.json()).toEqual({ message: "Bien introuvable." })
   })
 })
 

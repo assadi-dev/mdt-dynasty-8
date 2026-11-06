@@ -1,3 +1,4 @@
+import { cn } from "cn"
 import { Eyebrow } from "./eyebrow"
 
 // Une page du catalogue public qui n'est pas encore construite : une eyebrow, un titre en deux tons, un texte, centrés
@@ -9,14 +10,23 @@ export function PagePlaceholder({
   title,
   accent,
   description,
+  classNames,
 }: {
   eyebrow: string
   title: string
   accent: string
   description: string
+  classNames?: {
+    main: string
+  }
 }) {
   return (
-    <main className="flex min-h-svh flex-col items-center justify-center gap-6 bg-lux-ink px-6 pt-40 pb-32 text-center">
+    <main
+      className={cn(
+        "flex min-h-svh flex-col items-center justify-center gap-6 bg-lux-ink px-6 pt-40 pb-32 text-center",
+        classNames?.main
+      )}
+    >
       <Eyebrow rule="both">{eyebrow}</Eyebrow>
       <h1 className="flex flex-wrap justify-center gap-x-4 font-lux text-lux-cream">
         <span className="text-[44px] leading-[1.1] font-normal sm:text-[64px]">

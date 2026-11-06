@@ -1,0 +1,126 @@
+# Catalogue des biens (page publique `/properties`)
+
+En place · 06/11/2026 · `features/properties/` (`catalogCollections`, `findCatalogPage`),
+`database/drizzle/utils/property-photos.ts`, `app/api/v1/(properties)/properties/catalog/`,
+`app/(public)/(catalog)/properties/`, `app/(public)/catalog/components/property-filters-fields.tsx`
+
+Plan et maquette : [maquette/decisions/catalogue-biens.md](../maquette/decisions/catalogue-biens.md) (frame `cD4Ck`).
+
+## Décision
+
+- **Bien « catalogué »** (tranché le 06/11/2026) : **en ligne** (`isOnline`), **non supprimé**, **avec au moins une photo
+  active** (sa couverture : photo non retirée, média non supprimé). C'est la règle des biens d'exception et de la Galerie,
+  posée ici **en SQL** (`exists` sur `property_photos`) pour que la pagination et les totaux la respectent. La définition
+  de « photo active » est **une seule condition partagée**, `activePropertyPhoto` / `hasActivePropertyPhoto`
+  (`database/drizzle/utils/property-photos.ts`, sur le modèle de `utils/suspensions.ts`), reprise par le repository de
+  `property-photos`. Aucune appartenance à la Galerie n'est exigée : le catalogue montre tous les biens en ligne.
+- **Lecture publique** : `PropertiesServicesImpl.catalogCollections(query)`, **sans session ni permission** (comme
+  `GalleryServicesImpl.collections`). Couvertures par `PropertyPhotosServicesImpl.uncheckedCoverUrls` ; ces photos sont déjà
+  servies sans compte par `GET /api/v1/media` (`isPublished` : photo active d'un bien en ligne).
+- **Route** : `GET /api/v1/properties/catalog` (sous-route de la collection, sans conflit avec `properties/available` et
+  `properties/online`, qui sont des `POST`). Le handler relaie la query string (`readSearchParams`), le service valide.
+- **Projection publique** `CatalogProperty` = `{ id, name, status, coverUrl }` : la forme de `GalleryProperty`, donc
+  `PropertyGalleryCard` la reçoit telle quelle. **Aucun prix, aucune adresse, aucune coordonnée, aucun état interne.**
+  `status` : `available` / `unavailable` (de `isAvailable`), comme la Galerie.
+- **Pagination** (`convention-api.md` §5) : `page`, `pageSize`, `orderDirection`, `search` (nom, accroche, adresse, mot par
+  mot), filtres `typeId`, `categoryId`, `isAvailable` (les noms de `listPropertiesSchema`, ceux que la Galerie de l'accueil
+  pose déjà dans l'URL). `orderBy` en liste fermée **`createdAt` | `name`** (`CATALOG_PROPERTY_SORT_FIELDS`) : **jamais un
+  prix**, un tri par prix les laisserait deviner. `id` départage le tri. `isOnline` et `commercialMode` sont retirés par le
+  schéma : un visiteur ne peut pas demander les biens hors ligne.
+- **Réponse** : `Paginated<CatalogProperty>` + **`availableTotal`** (les disponibles parmi les `total` qui correspondent
+  aux filtres), comptés **dans la même requête** que `total` (`count(*) filter (where is_available)`), avec le même `where`
+  que la page. L'en-tête affiche les deux ; ils suivent les filtres (pas de total global à part).
+- **Pas de migration** : aucune colonne ni index ajouté. Si le catalogue grossit, un index sur
+  `properties (is_online, deleted_at)` et la recherche en trigramme seront à envisager (non fait, à décider).
+
+## La page
+
+- **`page.tsx`** (Server Component) lit l'URL avec **`createLoader` de nuqs** (`loadCatalogSearchParams`), en tire la requête
+  (`toCatalogQuery`) et **précharge la première page** (`prefetchInfiniteQuery`) ainsi que les types et catégories visibles
+  (`prefetchQuery`), puis `HydrationBoundary` → `PropertiesPageClient`. Le HTML contient déjà les cartes (référencement,
+  pas de squelette). Les parseurs (`CATALOG_SEARCH_PARAMS`) sont **les mêmes** côté serveur et navigateur, importés de
+  `nuqs/server` (l'entrée `nuqs` porte `"use client"`) : la clé de cache calculée des deux côtés est identique.
+- **Défilement infini** : `useInfiniteQuery` (`useFetchCatalogPropertyInfiniteCollection`, `keepPreviousData`) +
+  `useInfiniteSentinel` (`hooks/`, réutilisé tel quel) posé sur le pied de liste. Pages de **12** (`CATALOG_PAGE_SIZE`) : 12 se
+  divise par 1, 2, 3 et 4 colonnes, chaque page remplit donc des rangées entières.
+- **Filtres** : appliqués à **« Valider »** (ou Entrée), jamais à la frappe ; l'URL change d'un coup (`history: "replace"`).
+  `isAvailable` est lu en littéral `"true"` / `"false"` (`parseAsBoolean` lirait toute autre valeur comme `false`). Le
+  brouillon du panneau se remet à l'URL quand elle change (`syncKey`, état réglé pendant le rendu), sans remonter le
+  formulaire (le focus reste sur « Valider »).
+- **Tri** : `CATALOG_SORTS` (Strategy : une entrée = un couple `orderBy` / `orderDirection`) : Plus récents (défaut, absent
+  de l'URL), Plus anciens, Nom A→Z, Nom Z→A.
+- **Champs partagés avec la Galerie** : `PropertyFiltersFields` + `PropertyFiltersSubmit`
+  (`app/(public)/catalog/components/property-filters-fields.tsx`) et le brouillon `PropertyFiltersDraft`
+  (`app/(public)/catalog/lib/property-filters.ts`). `GalleryFiltersBar` les utilise dans son menu, le panneau du catalogue
+  les affiche avec leurs intitulés et ajoute « Trier par ». Textes communs : `CATALOG.filters`.
+- **États** : squelettes aux dimensions des cartes (`PropertyGalleryCardSkeleton`, partagé avec la Galerie) au premier
+  chargement et pendant la page suivante ; vide (catalogue vide, ou filtres sans résultat + « Effacer les filtres ») ; erreur
+  (« Réessayer ») ; échec de la page suivante (les cartes restent, « Réessayer » dans le pied de liste).
+- **Mouvement** : voir la section suivante.
+
+## Mouvement
+
+En place · 06/11/2026 · `properties/components/catalog-motion.module.css` (amplitudes, durées, réduction de mouvement),
+`catalog-entrance.ts` (calendrier, décalages), `card/catalog-property-card.tsx`, `hooks/use-entrance-observer.ts`,
+`hooks/use-change-version.ts`. Testé par `tests/catalog-motion.test.tsx`.
+
+**Outil : des animations CSS, pas Motion.** L'en-tête, le panneau et la première page de cartes sont dans le HTML du
+serveur (préchargement). Une entrée Motion (`Reveal` / `RevealItem`, comme l'accueil) y écrit `opacity: 0` en ligne et
+ne le lève qu'après l'hydratation : la page resterait vide le temps du JavaScript (`VISIBLE_WITHOUT_JS` ne couvre que le
+cas « sans JavaScript du tout »). Une `@keyframes` démarre au premier affichage, avec ou sans JavaScript, et l'hydratation
+ne la touche pas : aucun « visible → caché → visible ». Le HTML servi ne contient aucun `opacity: 0`. Une seule mécanique
+sert aussi aux cartes ajoutées ensuite, et rien ne tourne en JavaScript image par image. Seuls `opacity` et `transform`
+bougent, avec un remplissage `backwards` : une fois l'entrée finie, l'élément revient à ses propres styles et rien ne
+reste sur la couche (pas de `will-change`).
+
+Partagé avec l'accueil : la courbe (`EASE_OUT`, expo out, `cubic-bezier(0.22, 1, 0.36, 1)`), le principe de la cascade dans
+l'ordre de lecture et l'amplitude des en-têtes (`SectionHeader` : 10 / 20 px), celle des cartes (Galerie : 24 px + recul).
+Le parallax des photos (`ParallaxPhoto`) n'est pas touché : l'entrée anime le `li`, le parallax un calque plus bas.
+
+| Zone | Ce qui bouge | Valeurs |
+|---|---|---|
+| En-tête | cascade : eyebrow (0 s), « Tous nos » (0,1), « Biens » (0,2), compteur (0,3) ; fondu + montée | 10 / 20 / 20 / 14 px, 0,8 s |
+| Panneau de filtres | à la suite (0,38 s) | 14 px, 0,8 s |
+| Cartes du premier affichage | à la suite (0,48 s + rang × 0,06 s, **borné à 0,24 s**) ; fondu, montée, léger recul | 24 px, échelle 0,96 → 1, 0,7 s |
+| Cartes ajoutées (page suivante, nouveaux résultats) | attendent d'être à l'écran (haut sous 92 % de la hauteur), puis entrent par lots : rang dans le lot × 0,06 s, borné à 0,24 s, chaque lot repart de zéro | idem |
+| Changement de filtres / tri | pendant le chargement, la grille passe à 45 % d'opacité en 0,3 s, **après 0,15 s** (une réponse rapide ne clignote pas) ; à l'arrivée des résultats, la grille est remontée et ses cartes entrent comme des cartes ajoutées | — |
+| Compteur | quand les totaux changent, le nombre monte en fondu, « dont N disponibles » fond 0,08 s après | 8 px, 0,45 s / 0,35 s |
+| Pied de liste | chaque nouveau texte entre en fondu (pas le premier) | 0,35 s |
+| Rangée de squelettes | entre en fondu ; elle part d'un coup, remplacée par des cartes de la même taille qui entrent | 0,35 s |
+| Vide / erreur | fondu + montée | 8 px, 0,5 s |
+
+- **Une carte n'entre qu'une fois** : son mode (`page` ou `view`) est fixé à son montage, sa clé est l'id du bien. Ni un
+  re-rendu, ni une relecture, ni une page ajoutée ne la rejoue. Une rangée de quatre est en place à l'œil en ~0,5 s.
+- **Un seul `IntersectionObserver`** pour toute la grille (`useEntranceObserver`), créé à la première inscription, coupé
+  au démontage. Il ne fait aucune lecture de mise en page, et une carte s'en retire dès son entrée. Une carte hors écran
+  reste en attente : rien ne s'anime hors de la vue (sauf les cartes de la première page à l'ouverture, au plus 12
+  `opacity` / `transform` composités : une animation CSS ne peut pas savoir avant le JavaScript ce qui est à l'écran).
+- **Nouveaux résultats** : la grille n'est remontée (`key`) que lorsque les données des **nouveaux** filtres sont là
+  (`resultsKey` changé et `isRefetching` faux) : pendant le chargement, ce sont les cartes d'avant, atténuées.
+- **Volontairement immobile** : pas de recul (`scale`) de la grille pendant le chargement (des dizaines de cartes au
+  panneau flouté à redessiner à chaque image) ; pas de chiffres qui défilent au compteur ; pas de sortie animée des
+  cartes ni des squelettes (`AnimatePresence` sur des dizaines de nœuds) ; aucune animation au survol de plus que
+  l'existant.
+- **Tactile ou petit écran** (`pointer: coarse` ou moins de 640 px) : moitié moins de course, pas de recul, durées
+  0,5–0,6 s.
+- **Mouvement réduit** : plus de glissement, d'échelle ni de cascade. Il reste un fondu de 0,2 s, sans délai. Les cartes
+  ajoutées attendent toujours l'écran (fondu à l'arrivée), et l'atténuation de la grille reste (raccourcie à 0,15 s).
+- **Accessibilité** : le texte est dans le DOM dès le premier instant (seule l'opacité bouge). Une carte en attente
+  atteinte au clavier redevient opaque tout de suite (`:focus-within`). Le compteur n'a toujours pas de région vivante et
+  le pied de liste garde son `status` : le nouveau texte est annoncé une fois, comme avant.
+- **Mesuré** (build de production, 06/11/2026) : CLS 0 au chargement (1440 et 390), une seule frame longue (59 ms,
+  l'hydratation), aucune erreur d'hydratation. Les décalages relevés pendant le défilement infini (≈ 0,02 par page) viennent
+  du pied de liste, poussé par la rangée de squelettes quand il est à l'écran. C'est la mise en page du défilement infini,
+  pas le mouvement.
+
+## Tests
+
+- `features/properties/tests/services.test.ts` (`catalogCollections`) : publique, projection sans champ sensible, filtres et
+  tri convertis, `isOnline` ignoré, tri par prix refusé.
+- `app/api/v1/(properties)/tests/properties-routes.test.ts` : `GET /properties/catalog`.
+- `app/(public)/(catalog)/properties/tests/` : `properties-page.test.tsx` (rendu, URL lue à l'ouverture, « Valider »,
+  infini, vide, erreur, préchargement serveur sans appel réseau), `catalog-properties-utils.test.ts` (URL de la Galerie, tri),
+  `catalog-motion.test.tsx` (décalage borné, un seul observateur, une carte n'entre qu'une fois, seules les nouvelles attendent),
+  `properties.e2e.ts`.
+- La requête SQL a été jouée sur la base de dev (4 biens catalogués, totaux, tri, filtre) ; pas de test d'intégration
+  automatique du repository.

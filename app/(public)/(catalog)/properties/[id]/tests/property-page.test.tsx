@@ -1,0 +1,533 @@
+import {
+  QueryClient,
+  QueryClientProvider,
+  type QueryClient as QueryClientType,
+} from "@tanstack/react-query"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
+
+import { NotFound } from "@/core/http/http-errors"
+import type { CatalogPropertyDetail } from "@/features/properties/dto/schema"
+import { PropertiesServicesImpl } from "@/features/properties/services"
+import { generateTitleMetadata } from "@/lib/page-metadata"
+import { formatPrice } from "@/lib/property-format"
+
+import { PropertyPageClient } from "../components/property-page-client"
+import { toPhotoRail } from "../hooks/use-photo-viewer"
+import { MOCK_IDS_WITHOUT_SIMILAR } from "../mocks/similar-properties.mock"
+import Page, { generateMetadata } from "../page"
+import { CATALOG_PROPERTY } from "../services/catalog-property.queries"
+
+// Le service tire l'accès à la base : seuls `generateMetadata` et `page.tsx` l'appellent, on le remplace. Le navigateur,
+// lui, passe par la route (`fetch`, remplacé dans chaque test qui relit la fiche).
+vi.mock("@/features/properties/services", () => ({
+  PropertiesServicesImpl: { catalogDetail: vi.fn() },
+}))
+
+// Les métadonnées lisent l'environnement validé (absent des tests).
+vi.mock("@/lib/page-metadata", () => ({ generateTitleMetadata: vi.fn() }))
+
+// `notFound()` lève une erreur que Next intercepte ; ici, une erreur reconnaissable.
+const NOT_FOUND_ERROR = "NEXT_NOT_FOUND"
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  notFound: vi.fn(() => {
+    throw new Error(NOT_FOUND_ERROR)
+  }),
+}))
+
+// La carte (Leaflet) ne se charge pas dans jsdom : une image nommée suffit. La légende vient de `findGtaAddress`.
+vi.mock("@/components/shared/Map/gta-map", () => ({
+  GtaMap: ({ label }: { label?: string }) => (
+    <div role="img" aria-label={label} />
+  ),
+}))
+vi.mock("@/components/shared/Map/gta-places", () => ({
+  findGtaAddress: vi.fn(async () => "Prosperity St, Del Perro"),
+}))
+
+// La visionneuse de `react-photo-view` : une fenêtre qui dit quelle photo elle montre.
+vi.mock("react-photo-view", () => ({
+  PhotoSlider: ({
+    visible,
+    index,
+    images,
+  }: {
+    visible: boolean
+    index: number
+    images: { key: string; src: string }[]
+  }) =>
+    visible ? (
+      <div role="dialog" aria-label="Visionneuse">
+        {`${index + 1} / ${images.length}`}
+      </div>
+    ) : null,
+}))
+
+const serverDetail = vi.mocked(PropertiesServicesImpl.catalogDetail)
+const titleMetadata = vi.mocked(generateTitleMetadata)
+
+const ID = "c2ae7c22-df4a-49df-b342-b634cd73f437"
+
+const photos = (count: number) =>
+  Array.from({ length: count }, (_, index) => ({
+    id: `media-${index + 1}`,
+    url: `/api/v1/media?key=photos%2Fproperties%2F${index + 1}.jpg`,
+  }))
+
+function detail(
+  overrides: Partial<CatalogPropertyDetail> = {}
+): CatalogPropertyDetail {
+  return {
+    id: ID,
+    name: "Villa Vespucci Beach",
+    tagline: "Villa pieds dans l'eau",
+    description: "Grande terrasse face à l'océan.",
+    status: "available",
+    typeName: "Villa",
+    categoryName: "Prestige",
+    photos: photos(3),
+    mapView: {
+      x: -1265.42,
+      y: -812.77,
+      center: [-1266.28, -811.58],
+      zoom: 5,
+    },
+    prices: { rental: 250, sale: 30000 },
+    address: "4 Vespucci Boulevard, Del Perro",
+    storage: { type: "chest", capacity: 1500 },
+    isFurnished: true,
+    ...overrides,
+  }
+}
+
+// Aucun appel réseau attendu au premier rendu : la fiche est préchargée, les biens similaires sont mockés.
+function stubNetwork(
+  route: () => Response | Promise<Response> = () =>
+    Response.json({ message: "Inattendu." }, { status: 500 })
+) {
+  const fetchMock = vi.fn(async () => route())
+  vi.stubGlobal("fetch", fetchMock)
+  return fetchMock
+}
+
+function renderWith(
+  element: React.ReactNode,
+  queryClient: QueryClientType = new QueryClient({
+    // Les réglages du client de l'app : une donnée préchargée reste fraîche une minute.
+    defaultOptions: { queries: { retry: false, staleTime: 60 * 1000 } },
+  })
+) {
+  render(
+    <QueryClientProvider client={queryClient}>{element}</QueryClientProvider>
+  )
+  return queryClient
+}
+
+// La page entière, comme Next la rend : `page.tsx` précharge, puis le client hydrate.
+async function renderPage(id = ID) {
+  const element = await Page({
+    params: Promise.resolve({ id }),
+    searchParams: Promise.resolve({}),
+  })
+  return renderWith(element)
+}
+
+beforeEach(() => {
+  serverDetail.mockReset()
+  titleMetadata.mockReset()
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe("rendu (préchargement serveur)", () => {
+  test("l'en-tête, les prix, la galerie, la description, la localisation et les biens similaires, sans appel réseau", async () => {
+    serverDetail.mockResolvedValue(detail())
+    const fetchMock = stubNetwork()
+
+    await renderPage()
+
+    expect(serverDetail).toHaveBeenCalledWith(ID)
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Villa Vespucci Beach" })
+    ).toBeInTheDocument()
+    // Le retour au catalogue, au-dessus de l'en-tête.
+    expect(
+      screen.getByRole("link", { name: "Retour au catalogue" })
+    ).toHaveAttribute("href", "/properties")
+    // L'en-tête (les cartes des biens similaires ont aussi leur état : on regarde la fiche seule).
+    const fiche = screen.getByRole("article", { name: "Villa Vespucci Beach" })
+    expect(within(fiche).getByText("Disponible")).toBeInTheDocument()
+    expect(
+      within(fiche).getByText("4 Vespucci Boulevard, Del Perro")
+    ).toBeInTheDocument()
+    // Les prix : la vente en grand, puis le loyer (l'espace des milliers est insécable : on compare le texte brut).
+    expect(
+      within(screen.getByLabelText("Prix du bien"))
+        .getAllByRole("definition")
+        .map((price) => price.textContent)
+    ).toEqual([formatPrice(30000), formatPrice(250)])
+    // Le résumé : la disponibilité, les prix et la taille de stockage, sans bouton de contact.
+    const summary = screen.getByRole("region", { name: "Résumé du bien" })
+    expect(
+      within(summary)
+        .getAllByRole("definition")
+        .map((value) => value.textContent)
+    ).toEqual(["Oui", formatPrice(30000), formatPrice(250), "1 500 kg"])
+    expect(within(summary).queryByRole("link")).not.toBeInTheDocument()
+
+    expect(
+      screen.getByRole("button", { name: "Agrandir la photo 1 sur 3" })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { level: 2, name: "À propos du bien" })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText("Grande terrasse face à l'océan.")
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Le quartier" })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("img", {
+        name: "Emplacement du bien sur la carte de Los Santos",
+      })
+    ).toBeInTheDocument()
+    expect(
+      await screen.findByText("Prosperity St, Del Perro")
+    ).toBeInTheDocument()
+
+    // Les biens similaires (mockés) sont là dès le premier rendu : quatre cartes, le bien courant exclu.
+    const similar = screen.getByRole("region", { name: "Biens similaires" })
+    expect(within(similar).getAllByRole("heading", { level: 3 })).toHaveLength(
+      4
+    )
+
+    // Pas de section « Caractéristiques », pas d'adresse libre.
+    expect(screen.queryByText(/caractéristiques/i)).not.toBeInTheDocument()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  test("un seul prix quand le mode n'en comprend qu'un : la vente seule", async () => {
+    serverDetail.mockResolvedValue(
+      detail({ prices: { rental: null, sale: 30000 } })
+    )
+    stubNetwork()
+
+    await renderPage()
+
+    expect(screen.getAllByText("Prix de vente")).toHaveLength(2)
+    expect(screen.queryByText("Prix de location")).not.toBeInTheDocument()
+  })
+
+  test("un bien en location seule : son loyer en grand, sans prix de vente", async () => {
+    serverDetail.mockResolvedValue(
+      detail({ prices: { rental: 250, sale: null } })
+    )
+    stubNetwork()
+
+    await renderPage()
+
+    expect(
+      within(screen.getByLabelText("Prix du bien"))
+        .getAllByRole("definition")
+        .map((price) => price.textContent)
+    ).toEqual([formatPrice(250)])
+    expect(screen.queryByText("Prix de vente")).not.toBeInTheDocument()
+  })
+
+  test("indisponible, sans adresse ni coffre : le badge, le texte d'attente et « Pas de coffre »", async () => {
+    serverDetail.mockResolvedValue(
+      detail({
+        status: "unavailable",
+        address: null,
+        storage: { type: "none", capacity: null },
+      })
+    )
+    stubNetwork()
+
+    await renderPage()
+
+    const fiche = screen.getByRole("article", { name: "Villa Vespucci Beach" })
+    expect(within(fiche).getByText("Non disponible")).toBeInTheDocument()
+    expect(
+      within(fiche).getByText("Adresse non renseignée")
+    ).toBeInTheDocument()
+    const summary = screen.getByRole("region", { name: "Résumé du bien" })
+    expect(within(summary).getByText("Non")).toBeInTheDocument()
+    expect(within(summary).getByText("Pas de coffre")).toBeInTheDocument()
+  })
+
+  test("les pastilles : « Meublé » et le coffre avec sa capacité", async () => {
+    serverDetail.mockResolvedValue(detail())
+    stubNetwork()
+
+    await renderPage()
+
+    const fiche = screen.getByRole("article", { name: "Villa Vespucci Beach" })
+    expect(within(fiche).getByText("Meublé")).toBeInTheDocument()
+    // Testing Library ramène toute espace, l'espace insécable des milliers comprise, à une espace simple.
+    expect(within(fiche).getByText("Coffre 1 500 kg")).toBeInTheDocument()
+  })
+
+  test("un coffre « sur demande » a sa pastille, sans « Meublé » pour un bien non meublé", async () => {
+    serverDetail.mockResolvedValue(
+      detail({
+        isFurnished: false,
+        storage: { type: "onRequest", capacity: null },
+      })
+    )
+    stubNetwork()
+
+    await renderPage()
+
+    const fiche = screen.getByRole("article", { name: "Villa Vespucci Beach" })
+    expect(within(fiche).getByText("Coffre sur demande")).toBeInTheDocument()
+    expect(within(fiche).queryByText("Meublé")).not.toBeInTheDocument()
+    expect(within(fiche).queryByText("Non meublé")).not.toBeInTheDocument()
+  })
+
+  test("ni meublé ni coffre : aucune pastille et pas de liste vide", async () => {
+    serverDetail.mockResolvedValue(
+      detail({
+        isFurnished: false,
+        storage: { type: "none", capacity: null },
+      })
+    )
+    stubNetwork()
+
+    const { container } = render(
+      await Page({
+        params: Promise.resolve({ id: ID }),
+        searchParams: Promise.resolve({}),
+      }),
+      {
+        wrapper: ({ children }) => (
+          <QueryClientProvider
+            client={
+              new QueryClient({
+                defaultOptions: {
+                  queries: { retry: false, staleTime: 60 * 1000 },
+                },
+              })
+            }
+          >
+            {children}
+          </QueryClientProvider>
+        ),
+      }
+    )
+
+    expect(container.querySelector("[data-catalog-attributes]")).toBeNull()
+    // « Pas de coffre » reste dit par le résumé, une seule fois.
+    expect(screen.getAllByText("Pas de coffre")).toHaveLength(1)
+  })
+
+  test("un coffre « sur demande » s'écrit ainsi dans le résumé", async () => {
+    serverDetail.mockResolvedValue(
+      detail({ storage: { type: "onRequest", capacity: null } })
+    )
+    stubNetwork()
+
+    await renderPage()
+
+    expect(
+      within(
+        screen.getByRole("region", { name: "Résumé du bien" })
+      ).getByText("Sur demande")
+    ).toBeInTheDocument()
+  })
+
+  test("sans repère ni description : ni section Localisation ni section Description", async () => {
+    serverDetail.mockResolvedValue(detail({ mapView: null, description: null }))
+    stubNetwork()
+
+    await renderPage()
+
+    expect(
+      screen.queryByRole("heading", { name: "Le quartier" })
+    ).not.toBeInTheDocument()
+    expect(screen.queryByRole("img", { name: /carte/ })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole("heading", { name: "À propos du bien" })
+    ).not.toBeInTheDocument()
+  })
+
+  test("sans bien similaire : pas de section « Biens similaires »", async () => {
+    const id = MOCK_IDS_WITHOUT_SIMILAR[0]
+    serverDetail.mockResolvedValue(detail({ id }))
+    stubNetwork()
+
+    await renderPage(id)
+
+    expect(
+      screen.queryByRole("region", { name: "Biens similaires" })
+    ).not.toBeInTheDocument()
+    expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument()
+  })
+
+  test("le titre de l'onglet est le nom du bien, sa description l'accroche", async () => {
+    serverDetail.mockResolvedValue(detail())
+
+    await generateMetadata({
+      params: Promise.resolve({ id: ID }),
+      searchParams: Promise.resolve({}),
+    })
+
+    expect(titleMetadata).toHaveBeenCalledWith({
+      title: "Villa Vespucci Beach",
+      description: "Villa pieds dans l'eau",
+    })
+  })
+})
+
+describe("bien introuvable", () => {
+  // Le service lève la même `NotFound` dans ces quatre cas : la page ne peut pas les distinguer, et ne le fait pas.
+  test.each([
+    ["inexistant", ID],
+    ["supprimé", ID],
+    ["hors ligne", ID],
+    ["à l'id mal formé", "pas-un-uuid"],
+  ])(
+    "un bien %s : `notFound()`, et un titre générique sans rien du bien",
+    async (_label, id) => {
+      serverDetail.mockRejectedValue(new NotFound("Bien introuvable."))
+
+      await expect(
+        Page({
+          params: Promise.resolve({ id }),
+          searchParams: Promise.resolve({}),
+        })
+      ).rejects.toThrow(NOT_FOUND_ERROR)
+
+      await generateMetadata({
+        params: Promise.resolve({ id }),
+        searchParams: Promise.resolve({}),
+      })
+      expect(titleMetadata).toHaveBeenCalledWith({
+        title: "Fiche du bien",
+        description: "La fiche détaillée d'un bien de l'agence",
+      })
+    }
+  )
+
+  test("une panne n'est pas une page introuvable : l'erreur remonte", async () => {
+    serverDetail.mockRejectedValue(new Error("connexion perdue"))
+
+    await expect(
+      Page({
+        params: Promise.resolve({ id: ID }),
+        searchParams: Promise.resolve({}),
+      })
+    ).rejects.toThrow("connexion perdue")
+  })
+
+  test("la relecture répond 404 (bien retiré pendant la visite) : la page « introuvable », pas « Réessayer »", async () => {
+    serverDetail.mockResolvedValue(detail())
+    stubNetwork(() =>
+      Response.json({ message: "Bien introuvable." }, { status: 404 })
+    )
+    const queryClient = await renderPage()
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Villa Vespucci Beach"
+    )
+
+    await act(() =>
+      queryClient.invalidateQueries({ queryKey: CATALOG_PROPERTY.detail(ID) })
+    )
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Bien introuvable" })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("link", { name: "Retour au catalogue" })
+    ).toHaveAttribute("href", "/properties")
+    expect(screen.queryByText("Villa Vespucci Beach")).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: "Réessayer" })
+    ).not.toBeInTheDocument()
+  })
+
+  test("sans fiche préchargée, une panne (après ses essais) propose « Réessayer » ; un 404 ne se réessaie pas", async () => {
+    // Le hook réessaie trois fois une panne, avec un délai croissant : le temps est avancé à la main.
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const fetchMock = stubNetwork()
+    renderWith(<PropertyPageClient propertyId={ID} />)
+
+    await act(() => vi.advanceTimersByTimeAsync(30_000))
+
+    expect(
+      await screen.findByRole("button", { name: "Réessayer" })
+    ).toBeInTheDocument()
+    expect(fetchMock).toHaveBeenCalledTimes(4)
+    vi.useRealTimers()
+  })
+})
+
+describe("galerie", () => {
+  test("une seule photo : la photo principale, sans rail de vignettes", async () => {
+    serverDetail.mockResolvedValue(detail({ photos: photos(1) }))
+    stubNetwork()
+
+    await renderPage()
+
+    expect(
+      screen.getByRole("button", { name: "Agrandir la photo 1 sur 1" })
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole("list", { name: "Choisir une photo" })
+    ).not.toBeInTheDocument()
+  })
+
+  test("sept photos : cinq vignettes, « +3 » sur la cinquième, qui ouvre la visionneuse", async () => {
+    serverDetail.mockResolvedValue(detail({ photos: photos(7) }))
+    stubNetwork()
+
+    await renderPage()
+
+    const rail = screen.getByRole("list", { name: "Choisir une photo" })
+    expect(within(rail).getAllByRole("button")).toHaveLength(5)
+    const more = within(rail).getByRole("button", { name: "Voir les 7 photos" })
+    expect(more).toHaveTextContent("+3")
+
+    fireEvent.click(more)
+
+    expect(
+      await screen.findByRole("dialog", { name: "Visionneuse" })
+    ).toHaveTextContent("5 / 7")
+  })
+
+  test("une vignette affiche sa photo en grand ; la photo principale ouvre la visionneuse sur elle", async () => {
+    serverDetail.mockResolvedValue(detail({ photos: photos(3) }))
+    stubNetwork()
+
+    await renderPage()
+
+    const second = screen.getByRole("button", {
+      name: "Afficher la photo 2 sur 3",
+    })
+    expect(second).toHaveAttribute("aria-pressed", "false")
+    fireEvent.click(second)
+    expect(second).toHaveAttribute("aria-pressed", "true")
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Agrandir la photo 2 sur 3" })
+    )
+
+    expect(
+      await screen.findByRole("dialog", { name: "Visionneuse" })
+    ).toHaveTextContent("2 / 3")
+  })
+
+  test.each([
+    [1, { shown: 0, hidden: 0 }],
+    [2, { shown: 2, hidden: 0 }],
+    [5, { shown: 5, hidden: 0 }],
+    [6, { shown: 5, hidden: 2 }],
+    [12, { shown: 5, hidden: 8 }],
+  ])("le rail de %i photo(s) : %o", (total, rail) => {
+    expect(toPhotoRail(total)).toEqual(rail)
+  })
+})

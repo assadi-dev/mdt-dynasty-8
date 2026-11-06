@@ -37,13 +37,71 @@ export const CATALOG = {
     available: "Disponible",
     unavailable: "Indisponible",
   },
-  // La page `/properties`, vide pour l'instant (maquette `cD4Ck` à construire : cf. maquette/decisions/catalogue-biens.md).
+  // Les champs de filtre des biens, communs à la Galerie de l'accueil (menu « Filtres ») et au catalogue complet
+  // (panneau de `/properties`) : `PropertyFiltersFields`.
+  filters: {
+    search: "Rechercher une adresse",
+    searchPlaceholder: "Rechercher une adresse...",
+    type: "Type de bien",
+    allTypes: "Tous les types",
+    category: "Catégorie",
+    allCategories: "Toutes les catégories",
+    availability: "Disponibilité",
+    allAvailabilities: "Toutes disponibilités",
+    available: "Disponible",
+    unavailable: "Indisponible",
+    submit: "Valider",
+  },
+  // La page `/properties`, le catalogue complet (maquette `cD4Ck`, cf. maquette/decisions/catalogue-biens.md).
+  // **Libellés non relus sur la maquette** (MCP pencil déconnecté, §9 du plan) : l'en-tête, le tri et le compteur
+  // viennent de la note de spec `lRjmI`, à vérifier nœud par nœud.
   properties: {
     eyebrow: "Le catalogue",
     title: "Tous nos",
     accent: "Biens",
-    description:
-      "Cette page est en préparation. Retrouvez bientôt ici l'ensemble des adresses de l'agence.",
+    // L'en-tête : « 41 biens » (le chiffre en grand), puis « dont 28 disponibles ». Les deux suivent les filtres.
+    count: {
+      unit: (total: number) => (total === 1 ? "bien" : "biens"),
+      available: (available: number) =>
+        available === 0
+          ? "aucun disponible"
+          : `dont ${available} ${available === 1 ? "disponible" : "disponibles"}`,
+    },
+    filters: {
+      label: "Filtrer le catalogue",
+      sort: "Trier par",
+      // Les tris proposés (`CATALOG_SORTS`) : jamais par prix, le catalogue n'en montre aucun.
+      sorts: {
+        recent: "Plus récents",
+        oldest: "Plus anciens",
+        nameAsc: "Nom, de A à Z",
+        nameDesc: "Nom, de Z à A",
+      },
+    },
+    // Le titre (lu par les seules technologies d'assistance) et le nom de la grille des résultats.
+    results: "Les biens du catalogue",
+    // Le pied de liste (« Scroll Status » de la maquette) : où en est le défilement infini.
+    status: {
+      loaded: (loaded: number, total: number) =>
+        `${loaded} ${loaded === 1 ? "bien affiché" : "biens affichés"} sur ${total}`,
+      all: (total: number) =>
+        total === 1
+          ? "Le seul bien est affiché"
+          : `Les ${total} biens sont affichés`,
+      loading: "Chargement des biens suivants…",
+      nextError: "Impossible de charger la suite.",
+      retry: "Réessayer",
+    },
+    // Aucun résultat : le catalogue est vide, ou les filtres ne laissent rien.
+    empty: {
+      title: "Le catalogue se prépare",
+      description:
+        "Nos biens arrivent très bientôt. Revenez nous voir dans quelques jours.",
+      filteredTitle: "Aucun bien ne correspond",
+      filteredDescription:
+        "Élargissez votre recherche ou effacez les filtres pour revoir tout le catalogue.",
+      reset: "Effacer les filtres",
+    },
   },
   // La page `/decorators`, vide pour l'instant : là où mène « Voir les décorateurs » de la section « Les signatures ».
   decoratorsPage: {
@@ -76,15 +134,81 @@ export const CATALOG = {
         "Les signatures de l'agence se dévoileront très bientôt. Revenez nous voir.",
     },
   },
-  // La fiche d'un bien (`/properties/[id]`), vide pour l'instant (cf. maquette/decisions/fiche-bien-catalogue.md).
+  // La fiche d'un bien (`/properties/[id]`, maquette `HJoQI`, cf. maquette/decisions/fiche-bien-catalogue.md).
+  // **Libellés non relus sur la maquette** (MCP pencil déconnecté) : tous à vérifier nœud par nœud, ils sont ici pour être
+  // corrigés en un seul endroit. Pas de section « Caractéristiques » (exclue de la fiche).
   property: {
-    eyebrow: "Fiche détaillée",
-    title: "Fiche du",
-    accent: "Bien",
-    description:
-      "Cette page est en préparation. Retrouvez bientôt ici le détail complet de ce bien.",
     // Le nom accessible du bouton d'une carte de la Galerie : « Voir la fiche de Villa Aurore ».
     open: (name: string) => `Voir la fiche de ${name}`,
+    // Le lien au-dessus de l'en-tête.
+    back: "Retour au catalogue",
+    // Le badge à côté du nom : plus explicite que celui posé sur les photos (`CATALOG.status`).
+    availability: {
+      available: "Disponible",
+      unavailable: "Non disponible",
+    },
+    noAddress: "Adresse non renseignée",
+    // Les prix sous la galerie : un seul, ou les deux selon le mode du bien.
+    prices: {
+      label: "Prix du bien",
+      rental: "Prix de location",
+      sale: "Prix de vente",
+    },
+    // La carte « Résumé du bien », à droite de la description.
+    summary: {
+      title: "Résumé du bien",
+      availability: "Disponibilité",
+      available: "Oui",
+      unavailable: "Non",
+      storage: "Taille de stockage",
+      storageNone: "Pas de coffre",
+      storageOnRequest: "Sur demande",
+      // « 350 kg » : la capacité est formatée par l'appelant.
+      storageCapacity: (capacity: string) => `${capacity} kg`,
+    },
+    // La galerie : la photo principale, le rail de vignettes et la visionneuse plein écran.
+    gallery: {
+      label: "Photos du bien",
+      thumbnails: "Choisir une photo",
+      // Le bouton de la photo principale : « Agrandir la photo 2 sur 7 ».
+      open: (position: number, total: number) =>
+        `Agrandir la photo ${position} sur ${total}`,
+      // Une vignette : « Afficher la photo 3 sur 7 ».
+      show: (position: number, total: number) =>
+        `Afficher la photo ${position} sur ${total}`,
+      // La 5ᵉ vignette quand le bien a plus de 5 photos : « +3 » à l'écran, « Voir les 7 photos » pour les technologies
+      // d'assistance (elle ouvre la visionneuse).
+      more: (hidden: number) => `+${hidden}`,
+      moreLabel: (total: number) => `Voir les ${total} photos`,
+    },
+    // Les sections sous la galerie : eyebrow, puis titre en deux tons (comme les sections de l'accueil).
+    description: {
+      eyebrow: "Description",
+      title: "À propos",
+      accent: "du bien",
+    },
+    location: {
+      eyebrow: "Localisation",
+      title: "Le",
+      accent: "quartier",
+      // Le nom accessible de la carte figée (une image pour un lecteur d'écran).
+      map: "Emplacement du bien sur la carte de Los Santos",
+    },
+    similar: {
+      eyebrow: "À découvrir aussi",
+      title: "Biens",
+      accent: "similaires",
+    },
+    // La page « introuvable » : un id inconnu ou mal formé, un bien supprimé, hors ligne ou sans photo. Le même texte
+    // pour tous ces cas : rien ne laisse deviner que le bien existe hors du catalogue.
+    notFound: {
+      eyebrow: "Fiche introuvable",
+      title: "Bien",
+      accent: "introuvable",
+      description:
+        "Ce bien n'existe pas ou n'est pas proposé au catalogue. Découvrez les autres biens de l'agence.",
+      back: "Retour au catalogue",
+    },
   },
   // « Explorer par Catégorie » (maquette `WMevK`).
   gallery: {
@@ -100,20 +224,10 @@ export const CATALOG = {
     seeAll: "Tout voir",
     // Le nom accessible du lien « Tout voir » : « Tout voir : Villas & Domaines ».
     seeAllLabel: (category: string) => `Tout voir : ${category}`,
+    // Le menu « Filtres » ; ses champs sont ceux de `CATALOG.filters`.
     filters: {
       label: "Filtrer la galerie",
       trigger: "Filtres",
-      search: "Rechercher une adresse",
-      searchPlaceholder: "Rechercher une adresse...",
-      type: "Type de bien",
-      allTypes: "Tous les types",
-      category: "Catégorie",
-      allCategories: "Toutes les catégories",
-      availability: "Disponibilité",
-      allAvailabilities: "Toutes disponibilités",
-      available: "Disponible",
-      unavailable: "Indisponible",
-      submit: "Valider",
     },
     // L'état vide : aucune catégorie à montrer dans la galerie.
     empty: {
