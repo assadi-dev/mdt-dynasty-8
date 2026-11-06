@@ -12,9 +12,11 @@ const text = FEATURED_PROPERTY.picker
 const TAG =
   "absolute top-[7px] flex h-[22px] items-center gap-1 rounded-full px-2 text-[10.5px] font-semibold"
 
-// Une carte de la liste de choix (maquette `St06k`, l'image et le nom seulement). Trois états : choisie (contour or, son
-// rang et une coche), libre, et **sans photo** : grisée et non sélectionnable, car le site ne la montrerait pas. Une carte
-// libre s'éteint aussi quand les cinq places sont prises.
+// Une carte de la liste de choix (maquette `St06k`, l'image et le nom seulement). **Son format est celui de la maquette** :
+// presque carrée (139 × 138 px), la photo sur 72 % de la hauteur et le nom sur le reste. Le format est fixé par `aspect-square`
+// et ces proportions, jamais par une hauteur en pixels : la carte suit sa largeur. Trois états : choisie (contour or, son
+// rang et une coche), libre (un rond vide en haut à droite), et **sans photo** : grisée et non sélectionnable, car le site ne
+// la montrerait pas. Une carte libre s'éteint aussi quand les cinq places sont prises.
 export function FeaturedPropertyChoice({
   property,
   rank,
@@ -42,12 +44,12 @@ export function FeaturedPropertyChoice({
       disabled={disabled}
       onClick={onToggle}
       className={cn(
-        "flex h-[132px] w-full flex-col overflow-hidden rounded-[10px] border bg-lux-ink text-left transition-colors outline-none focus-visible:shadow-lux-focus disabled:cursor-not-allowed",
+        "flex aspect-square w-full flex-col overflow-hidden rounded-[10px] border bg-lux-ink text-left transition-colors outline-none focus-visible:shadow-lux-focus disabled:cursor-not-allowed",
         isSelected ? "border-lux-gold" : "border-lux-cream/12",
         disabled && "opacity-50"
       )}
     >
-      <span className="relative block h-[92px] shrink-0">
+      <span className="relative block min-h-0 flex-[72]">
         <PropertyCover
           url={property.coverUrl}
           className={cn(
@@ -78,11 +80,17 @@ export function FeaturedPropertyChoice({
           <span className={cn(TAG, "left-[7px] bg-lux-ink/80 text-lux-cream")}>
             {text.withoutPhoto}
           </span>
+        ) : !disabled ? (
+          // Le rond vide d'une carte libre : on voit qu'elle se coche.
+          <span
+            aria-hidden="true"
+            className="absolute top-[7px] right-[7px] size-[22px] rounded-full border border-lux-cream/70 bg-lux-ink/60"
+          />
         ) : null}
       </span>
       <span
         className={cn(
-          "flex min-w-0 flex-1 items-center px-2.5",
+          "flex min-w-0 flex-[28] items-center px-2.5",
           isSelected && "bg-lux-gold/12"
         )}
       >

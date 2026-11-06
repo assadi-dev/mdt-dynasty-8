@@ -71,6 +71,10 @@ serveur, `fetchFeaturedPropertiesApi` la route côté navigateur. **Le mock devi
 - **Colonne de gauche** (`FeaturedPropertiesPicker`) : filtres catégorie et type, recherche, nombre de biens, « Sélection 3/5 »,
   grille de cartes (image et nom). Cliquer ajoute à la suite ou retire. Une carte sans photo est grisée et désactivée ; une carte
   libre s'éteint à cinq biens.
+- **Format des cartes = celui de la maquette** (demandé le 06/11/2026, d'après une capture de `St06k`) : presque carré (139 × 138 px,
+  `aspect-square`), photo sur 72 % de la hauteur, nom sur le reste, rond vide en haut à droite d'une carte libre. **Jamais une hauteur
+  en pixels** : sur un grand écran, la hauteur fixe de 132 px aplatissait des cartes devenues larges de 450 px. La grille ajoute des
+  colonnes (`repeat(auto-fill, minmax(140px, 1fr))` dès `sm`, 2 colonnes en dessous) au lieu d'élargir les cartes. **140 px au moins** : seule valeur à changer pour régler la taille (180 px, essayé le 06/11/2026, a été jugé trop grand).
 - **Colonne de droite, 440 px** : l'aperçu de la mosaïque en lecture seule (`FeaturedPropertiesPreview`), qui applique la règle du
   site (`shownOnSite`), puis « Ordre d'affichage » (`FeaturedPropertiesOrder`) et « Publier », seul bouton or.
 - **Une ligne dit sa place réelle** : « Grande carte », « Vignette » ou « Non affiché sur le site », avec les pastilles « Hors

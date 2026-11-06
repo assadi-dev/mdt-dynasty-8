@@ -35,7 +35,11 @@ import { FeaturedPropertyChoice } from "./featured-property-choice"
 
 const text = FEATURED_PROPERTY.picker
 
-const GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4"
+// Les cartes gardent le format de la maquette (presque carré, 139 × 138 px : `aspect-square` dans
+// `featured-property-choice.tsx`, une carte de 140 px au moins) : sur un écran
+// large, la colonne gagne des colonnes de cartes au lieu d'élargir des cartes de hauteur fixe, qui deviendraient plates.
+const GRID =
+  "grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(140px,1fr))]"
 
 const toItems = (all: string, filters: FeaturedPropertyFilter[] = []) => [
   { value: ALL_FILTER, label: all },
@@ -128,7 +132,7 @@ export function FeaturedPropertiesPicker({
         {isPending ? (
           <div aria-busy="true" className={GRID}>
             {Array.from({ length: 8 }, (_, index) => (
-              <Skeleton key={index} className="h-[132px] rounded-[10px]" />
+              <Skeleton key={index} className="aspect-square rounded-[10px]" />
             ))}
           </div>
         ) : isError ? (
