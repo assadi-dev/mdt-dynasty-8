@@ -280,7 +280,12 @@
       "Bash(curl -s \"http://localhost:3000/api/v1/decorators/catalog?pageSize=12\")",
       "Bash(node -e \"console.log\\(require.resolve\\('@playwright/test'\\), require\\('@playwright/test/package.json'\\).version\\)\")",
       "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); [d.pop\\(k\\) for k in \\('shifts',\\)]; print\\(json.dumps\\(d\\)\\)\")",
-      "Bash(npx ctx7@latest docs /47ng/nuqs \"clearOnDefault default value withDefault createLoader\")"
+      "Bash(npx ctx7@latest docs /47ng/nuqs \"clearOnDefault default value withDefault createLoader\")",
+      "Bash(curl -s \"http://localhost:3000/api/v1/decorators/catalog?search=555-9073\")",
+      "Bash(curl -s \"http://localhost:3000/api/v1/decorators/catalog?search=perez\")",
+      "Bash(curl -s \"http://localhost:3000/api/v1/decorators/catalog?orderBy=phone\")",
+      "Bash(xargs -0 pnpm exec eslint)",
+      "Bash(echo \"exit $?\")"
     ]
   }
 }
