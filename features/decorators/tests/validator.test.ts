@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, test } from "vitest"
 
+import { DECORATOR_SEARCH_MAX_LENGTH } from "../dto/schema"
 import { decoratorsValidator } from "../dto/validator"
 
 const valid = {
@@ -213,28 +214,57 @@ describe("validateDeleteMany", () => {
 })
 
 describe("validateCatalogList", () => {
-  test("sans argument : première page, taille par défaut", () => {
+  test("sans argument : première page, taille par défaut, recherche vide, nom de A à Z", () => {
     const result = decoratorsValidator.validateCatalogList({})
     expect(result.success).toBe(true)
-    expect(result.data).toEqual({ page: 1, pageSize: 25 })
-  })
-
-  test("relit la query string et retire tout autre paramètre", () => {
-    const result = decoratorsValidator.validateCatalogList({
-      page: "2",
-      pageSize: "12",
-      search: "555",
+    expect(result.data).toEqual({
+      page: 1,
+      pageSize: 25,
+      search: "",
       orderBy: "lastName",
       orderDirection: "asc",
     })
-    expect(result.success).toBe(true)
-    expect(result.data).toEqual({ page: 2, pageSize: 12 })
   })
 
-  test.each([{ page: "abc" }, { page: 0 }, { pageSize: 0 }, { pageSize: 101 }])(
-    "refuse %j",
-    (query) => {
-      expect(decoratorsValidator.validateCatalogList(query).success).toBe(false)
-    }
-  )
+  test("relit la query string, nettoie la recherche et retire tout autre paramètre", () => {
+    const result = decoratorsValidator.validateCatalogList({
+      page: "2",
+      pageSize: "12",
+      search: "  perez ",
+      orderBy: "createdAt",
+      orderDirection: "desc",
+      typeId: "inconnu",
+    })
+    expect(result.success).toBe(true)
+    expect(result.data).toEqual({
+      page: 2,
+      pageSize: 12,
+      search: "perez",
+      orderBy: "createdAt",
+      orderDirection: "desc",
+    })
+  })
+
+  test("une recherche de la longueur maximale passe", () => {
+    expect(
+      decoratorsValidator.validateCatalogList({
+        search: "a".repeat(DECORATOR_SEARCH_MAX_LENGTH),
+      }).success
+    ).toBe(true)
+  })
+
+  test.each([
+    { page: "abc" },
+    { page: 0 },
+    { pageSize: 0 },
+    { pageSize: 101 },
+    // Le back-office trie aussi par prénom ou date de modification : pas la page publique.
+    { orderBy: "firstName" },
+    { orderBy: "updatedAt" },
+    { orderBy: "phone" },
+    { orderDirection: "haut" },
+    { search: "a".repeat(DECORATOR_SEARCH_MAX_LENGTH + 1) },
+  ])("refuse %j", (query) => {
+    expect(decoratorsValidator.validateCatalogList(query).success).toBe(false)
+  })
 })

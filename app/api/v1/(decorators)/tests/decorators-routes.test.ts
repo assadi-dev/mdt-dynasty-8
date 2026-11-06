@@ -128,9 +128,40 @@ describe("GET /decorators/catalog", () => {
     expect(decorators.collections).not.toHaveBeenCalled()
   })
 
+  test("relaie la recherche et le tri tels quels, sans les filtrer", async () => {
+    decorators.catalogCollections.mockResolvedValue({
+      items: [],
+      total: 0,
+      page: 1,
+      pageSize: 12,
+      pageCount: 0,
+    })
+
+    await GET_CATALOG(
+      request(
+        "decorators/catalog?pageSize=12&search=perez&orderBy=createdAt&orderDirection=desc"
+      )
+    )
+
+    expect(decorators.catalogCollections).toHaveBeenCalledWith({
+      pageSize: "12",
+      search: "perez",
+      orderBy: "createdAt",
+      orderDirection: "desc",
+    })
+  })
+
   test("une page invalide répond 400", async () => {
     decorators.catalogCollections.mockRejectedValue(invalid())
     const response = await GET_CATALOG(request("decorators/catalog?page=abc"))
+    expect(response.status).toBe(400)
+  })
+
+  test("un tri invalide répond 400", async () => {
+    decorators.catalogCollections.mockRejectedValue(invalid())
+    const response = await GET_CATALOG(
+      request("decorators/catalog?orderBy=phone")
+    )
     expect(response.status).toBe(400)
   })
 

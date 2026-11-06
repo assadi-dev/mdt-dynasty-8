@@ -1,7 +1,10 @@
 import { z } from "zod"
 
-import { paginatedSchema, paginationSchema } from "@/core/params"
-import { createCollectionQuerySchema } from "@/features/paginations/dto/schema"
+import { ORDER_DIRECTIONS, paginatedSchema } from "@/core/params"
+import {
+  createCollectionQuerySchema,
+  SEARCH_MAX_LENGTH,
+} from "@/features/paginations/dto/schema"
 import {
   PHONE_MAX_LENGTH,
   PHONE_PATTERN,
@@ -84,14 +87,36 @@ export type PublicDecoratorCollection = z.infer<
   typeof PublicDecoratorCollectionSchema
 >
 
-// La liste du catalogue public : la seule pagination (`page`, `pageSize`). **Ni recherche, ni tri, ni filtre** : l'ordre est
-// fixe (du plus récent au plus ancien, posé par le service), et un paramètre inconnu est retiré par le schéma.
-export const listCatalogDecoratorsSchema = paginationSchema.pick({
-  page: true,
-  pageSize: true,
+// La longueur maximale d'une recherche de la page publique : celle de toutes les listes (`SEARCH_MAX_LENGTH`). Le
+// navigateur coupe la recherche de l'URL à cette longueur plutôt que de la faire refuser.
+export const DECORATOR_SEARCH_MAX_LENGTH = SEARCH_MAX_LENGTH
+
+// Les tris que la page publique propose : le nom de famille (départagé par le prénom, puis l'id) et la date d'inscription.
+export const CATALOG_DECORATOR_SORT_FIELDS = ["lastName", "createdAt"] as const
+
+// Le tri par défaut de la page publique : par nom, de A à Z (« Ordre alphabétique »).
+export const DEFAULT_CATALOG_DECORATOR_ORDER_BY = "lastName"
+export const DEFAULT_CATALOG_DECORATOR_ORDER_DIRECTION = "asc"
+
+// La liste du catalogue public : la pagination commune, la recherche et le tri sur une liste fermée de colonnes
+// (`CATALOG_DECORATOR_SORT_FIELDS`), par défaut le nom de A à Z. **La recherche ne porte que sur le prénom, le nom et le type
+// de décoration** (le repository, `findCatalogPage`) : ni le téléphone, ni l'email, ni l'expérience, qu'un visiteur ne doit
+// pas pouvoir deviner à force d'essais. Aucun filtre ; un paramètre inconnu est retiré par le schéma.
+export const listCatalogDecoratorsSchema = createCollectionQuerySchema({
+  sortFields: CATALOG_DECORATOR_SORT_FIELDS,
+  defaultOrderBy: DEFAULT_CATALOG_DECORATOR_ORDER_BY,
+}).extend({
+  orderDirection: z
+    .enum(ORDER_DIRECTIONS, "Sens de tri invalide.")
+    .default(DEFAULT_CATALOG_DECORATOR_ORDER_DIRECTION),
 })
 
+// Ce que l'appelant fournit (tout est facultatif) ; `ListCatalogDecoratorsQuery` est la valeur validée, défauts appliqués,
+// que le repository reçoit.
 export type ListCatalogDecoratorsDto = z.input<
+  typeof listCatalogDecoratorsSchema
+>
+export type ListCatalogDecoratorsQuery = z.infer<
   typeof listCatalogDecoratorsSchema
 >
 

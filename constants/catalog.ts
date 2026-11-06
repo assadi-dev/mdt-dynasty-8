@@ -111,6 +111,21 @@ export const CATALOG = {
     accent: "Décorateurs",
     // L'en-tête : « 12 décorateurs » (le chiffre en grand).
     countUnit: (total: number) => (total > 1 ? "décorateurs" : "décorateur"),
+    // Le panneau de recherche et de tri (capture du panneau fournie par l'utilisateur, sans la liste des styles ni
+    // « Valider »).
+    panel: {
+      label: "Rechercher et trier les décorateurs",
+      search: "Rechercher un décorateur",
+      searchPlaceholder: "Rechercher un décorateur…",
+      sort: "Trier les décorateurs",
+      // Les tris proposés (`CATALOG_DECORATOR_SORTS`), dans l'ordre du menu ; le premier est le défaut.
+      sorts: {
+        alphabetical: "Ordre alphabétique",
+        alphabeticalReverse: "Ordre alphabétique inversé",
+        recent: "Plus récents",
+        oldest: "Plus anciens",
+      },
+    },
     // Le titre (lu par les seules technologies d'assistance) et le nom de la grille.
     results: "Les décorateurs de l'agence",
     // Le pied de liste : où en est le défilement infini.
@@ -125,11 +140,15 @@ export const CATALOG = {
       nextError: "Impossible de charger la suite.",
       retry: "Réessayer",
     },
-    // Aucun décorateur inscrit : pas de filtre à effacer.
+    // Aucun décorateur inscrit, ou aucun qui réponde à la recherche (avec « Effacer la recherche »).
     empty: {
       title: "Aucun décorateur pour l'instant",
       description:
         "Les décorateurs de l'agence seront présentés ici très bientôt. Revenez nous voir.",
+      searchTitle: "Aucun décorateur ne correspond",
+      searchDescription:
+        "Essayez un autre nom ou un autre style, ou effacez la recherche pour revoir tous les décorateurs.",
+      clearSearch: "Effacer la recherche",
     },
   },
   // « Les signatures » : les derniers décorateurs inscrits (maquette `hSAsy`).

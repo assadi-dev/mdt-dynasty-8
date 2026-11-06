@@ -64,8 +64,9 @@ En place · 06/11/2026 · partagé avec `/decorators` depuis le même jour, dans
 `components/catalog-motion.module.css` (amplitudes, durées, réduction de mouvement), `lib/catalog-entrance.ts` (calendrier,
 décalages), `components/catalog-entrance-grid.tsx` et `catalog-entrance-item.tsx` (ex-`card/catalog-property-card.tsx`),
 `hooks/use-entrance-observer.ts`, `hooks/use-change-version.ts`. Testé par `properties/tests/catalog-motion.test.tsx`.
-`CatalogEntranceGrid` prend `cardsAt` (départ des cartes, `CATALOG_ENTRANCE.cards` par défaut, 0,48 s ici) : `/decorators`,
-sans panneau, passe `cardsWithoutPanel` (0,4 s) ; cf. `decorateurs.md`, « Mouvement ». Le module CSS n'a pas changé.
+`/decorators` suit le même calendrier (son panneau de recherche et de tri à `panel`, ses cartes à `cards`, 0,48 s) ; cf.
+`decorateurs.md`, « Mouvement ». Le cadre du panneau (`CatalogPanel`) et les classes de champ (`filter-field.tsx`) sont
+partagés avec lui. Le module CSS n'a pas changé.
 
 **Outil : des animations CSS, pas Motion.** L'en-tête, le panneau et la première page de cartes sont dans le HTML du
 serveur (préchargement). Une entrée Motion (`Reveal` / `RevealItem`, comme l'accueil) y écrit `opacity: 0` en ligne et

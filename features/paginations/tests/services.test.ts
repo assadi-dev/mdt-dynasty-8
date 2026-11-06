@@ -74,6 +74,24 @@ describe("toClauses : tri et page", () => {
     )
   })
 
+  test("un champ de tri sur plusieurs colonnes les trie dans l'ordre, dans le même sens, avant le départage", () => {
+    const { orderBy } = PaginationsServicesImpl.toClauses(
+      schema.parse({ orderBy: "name", orderDirection: "desc" }),
+      {
+        ...config,
+        sortable: { ...config.sortable, name: [devices.name, devices.serial] },
+      }
+    )
+    const sql = db
+      .select({ id: devices.id })
+      .from(devices)
+      .orderBy(...orderBy)
+      .toSQL().sql
+    expect(sql).toContain(
+      'order by "devices"."name" desc, "devices"."serial" desc, "devices"."id" asc'
+    )
+  })
+
   test("saute les lignes des pages précédentes", () => {
     const { sql, params } = toSQL({ page: "3", pageSize: "10" })
     expect(sql).toContain("limit $1 offset $2")

@@ -23,8 +23,9 @@ export type DecoratorsServices = {
   // session n'est lue.
   latest(): Promise<PublicDecorator[]>
   // **Publique** (sans compte, aucune permission) et **dédiée au catalogue** : la page `/decorators`. Une page de la même
-  // projection publique que `latest` (**ni téléphone, ni email, ni expérience**), du plus récent au plus ancien, sans
-  // recherche ni tri au choix ; sans argument : première page, taille par défaut. Lève ValidationError (paramètre invalide).
+  // projection publique que `latest` (**ni téléphone, ni email, ni expérience**). Recherche dans le prénom, le nom et le
+  // type de décoration **seulement** ; tri par nom (défaut, de A à Z) ou par date d'inscription. Sans argument : première
+  // page, taille par défaut, nom de A à Z. Lève ValidationError (paramètre invalide).
   catalogCollections(
     query?: ListCatalogDecoratorsDto
   ): Promise<PublicDecoratorCollection>

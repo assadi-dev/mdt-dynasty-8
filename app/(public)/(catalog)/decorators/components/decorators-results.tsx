@@ -26,35 +26,56 @@ const NEXT_PAGE_ROW_OFFSET = "mt-3 md:mt-5"
 //
 // - **premier chargement** (rare : `page.tsx` précharge la première page côté serveur) : deux rangées de squelettes ;
 // - **erreur** sans rien à montrer : le message et « Réessayer » ;
-// - **aucun décorateur** : `CatalogDecoratorsEmpty` ;
+// - **aucun décorateur** : `CatalogDecoratorsEmpty` (aucun inscrit, ou aucun pour la recherche, avec « Effacer la
+//   recherche ») ;
 // - **résultats** : la grille, les squelettes de la page suivante pendant qu'elle arrive (un par décorateur attendu), puis le pied de liste, repère du
 //   défilement infini. Si la page suivante échoue, les cartes restent et le pied de liste propose de la redemander.
 //
 // Un titre `h2` pour les seules technologies d'assistance : il range les noms des cartes (`h3`) sous le titre de la page.
+//
+// **Mouvement** (comme `CatalogResults` de `/properties`) : la grille garde ses cartes d'un rendu à l'autre (seules les
+// nouvelles entrent). Elle n'est remontée, avec une nouvelle entrée de toutes ses cartes, que lorsque des **résultats d'une
+// autre recherche ou d'un autre tri** s'affichent : `generation` augmente quand `resultsKey` (la requête envoyée) a changé
+// **et** que ses données sont là (`isRefetching` faux) ; pendant le chargement, ce sont les cartes d'avant, atténuées.
 export function DecoratorsResults({
+  resultsKey,
   decorators,
   total,
   hasData,
   isError,
   isNextPageError,
+  isRefetching,
   hasNextPage,
   isFetchingNextPage,
+  isSearching,
   onLoadMore,
   onRetry,
+  onClearSearch,
 }: {
+  // Change avec la recherche envoyée et le tri.
+  resultsKey: string
   decorators: PublicDecorator[]
   total: number
   hasData: boolean
   isError: boolean
   isNextPageError: boolean
+  isRefetching: boolean
   hasNextPage: boolean
   isFetchingNextPage: boolean
+  isSearching: boolean
   onLoadMore: () => void
   onRetry: () => void
+  onClearSearch: () => void
 }) {
   // Des cartes dès le premier rendu (le HTML du serveur) : elles entrent avec la cascade de la page, sinon à leur arrivée à
   // l'écran.
   const [hadDataAtMount] = useState(hasData)
+  const [shown, setShown] = useState({ key: resultsKey, generation: 0 })
+  // Réglé pendant le rendu, sans effet : les nouveaux résultats remontent la grille dans le même rendu.
+  if (hasData && !isRefetching && shown.key !== resultsKey) {
+    setShown({ key: resultsKey, generation: shown.generation + 1 })
+  }
+  const entrance = shown.generation === 0 && hadDataAtMount ? "page" : "view"
 
   return (
     <section
@@ -67,13 +88,19 @@ export function DecoratorsResults({
       </h2>
       {hasData ? (
         decorators.length === 0 ? (
-          <CatalogDecoratorsEmpty className={styles.settle} />
+          <CatalogDecoratorsEmpty
+            isSearching={isSearching}
+            onClearSearch={onClearSearch}
+            className={styles.settle}
+          />
         ) : (
           <>
             <CatalogDecoratorGrid
+              key={shown.generation}
               decorators={decorators}
-              entrance={hadDataAtMount ? "page" : "view"}
-              isBusy={isFetchingNextPage}
+              entrance={entrance}
+              isRefetching={isRefetching}
+              isBusy={isRefetching || isFetchingNextPage}
             />
             {isFetchingNextPage && (
               <CatalogDecoratorLoadingRow

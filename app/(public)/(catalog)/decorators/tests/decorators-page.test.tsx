@@ -3,7 +3,15 @@ import {
   QueryClientProvider,
   type QueryClient as QueryClientType,
 } from "@tanstack/react-query"
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react"
+import { NuqsTestingAdapter } from "nuqs/adapters/testing"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 
 import type {
@@ -105,15 +113,30 @@ const catalogCalls = (fetchMock: ReturnType<typeof stubRoute>) =>
       ...Object.fromEntries(url.searchParams),
     }))
 
-function renderPage(
-  queryClient: QueryClientType = new QueryClient({
+function renderPage({
+  searchParams = "",
+  queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   }),
-  children: React.ReactNode = <DecoratorsPageClient />
-) {
-  return render(
-    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  children = <DecoratorsPageClient />,
+}: {
+  searchParams?: string
+  queryClient?: QueryClientType
+  children?: React.ReactNode
+} = {}) {
+  const onUrlUpdate = vi.fn<(queryString: string) => void>()
+  render(
+    <QueryClientProvider client={queryClient}>
+      <NuqsTestingAdapter
+        hasMemory
+        searchParams={searchParams}
+        onUrlUpdate={({ queryString }) => onUrlUpdate(queryString)}
+      >
+        {children}
+      </NuqsTestingAdapter>
+    </QueryClientProvider>
   )
+  return { onUrlUpdate }
 }
 
 const cardNames = () =>
@@ -123,12 +146,39 @@ const cardNames = () =>
 
 const status = () => screen.getByRole("status")
 
+const CARDS_LABEL = "Les décorateurs de l'agence"
+
+const panel = () =>
+  screen.getByRole("search", { name: "Rechercher et trier les décorateurs" })
+const searchField = () =>
+  within(panel()).getByRole("searchbox", { name: "Rechercher un décorateur" })
+const sortSelect = () =>
+  within(panel()).getByRole("combobox", { name: "Trier les décorateurs" })
+
+// Les listes de Base UI réagissent aux événements de pointeur complets.
+function click(element: HTMLElement) {
+  fireEvent.pointerDown(element)
+  fireEvent.mouseDown(element)
+  fireEvent.pointerUp(element)
+  fireEvent.mouseUp(element)
+  fireEvent.click(element)
+}
+
+async function chooseSort(option: string) {
+  click(sortSelect())
+  click(await screen.findByRole("option", { name: option }))
+  await waitFor(() =>
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument()
+  )
+}
+
 beforeEach(() => {
   observers = []
   vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver)
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
   serverCatalog.mockReset()
@@ -151,9 +201,12 @@ describe("rendu", () => {
     expect(screen.getByText("30")).toBeInTheDocument()
     expect(screen.getByText("décorateurs")).toBeInTheDocument()
     expect(status()).toHaveTextContent("2 décorateurs affichés sur 30")
-    // Ni filtre, ni recherche, ni tri.
-    expect(screen.queryByRole("search")).not.toBeInTheDocument()
-    expect(screen.queryByRole("combobox")).not.toBeInTheDocument()
+    // Le panneau : la recherche et le tri, sans bouton ni liste des styles.
+    expect(searchField()).toHaveAttribute("type", "search")
+    expect(searchField()).toHaveValue("")
+    expect(sortSelect()).toHaveTextContent("Ordre alphabétique")
+    expect(within(panel()).queryAllByRole("combobox")).toHaveLength(1)
+    expect(within(panel()).queryByRole("button")).not.toBeInTheDocument()
   })
 
   test("le compteur s'accorde au singulier et le pied de liste dit que tout est affiché", async () => {
@@ -184,7 +237,7 @@ describe("rendu", () => {
     expect(document.querySelector("article img")).toBeNull()
   })
 
-  test("la première demande ne porte que la taille de page, vers la route sans coordonnées", async () => {
+  test("la première demande : la taille de page et le tri par défaut (nom, de A à Z), vers la route sans coordonnées", async () => {
     const fetchMock = stubRoute(() =>
       Response.json(catalogPage([decorator("a")]))
     )
@@ -192,7 +245,13 @@ describe("rendu", () => {
     await screen.findByText("Rose a")
 
     expect(catalogCalls(fetchMock)).toEqual([
-      { path: "/api/v1/decorators/catalog", pageSize: "12", page: "1" },
+      {
+        path: "/api/v1/decorators/catalog",
+        pageSize: "12",
+        orderBy: "lastName",
+        orderDirection: "asc",
+        page: "1",
+      },
     ])
   })
 })
@@ -340,14 +399,16 @@ describe("états sans cartes", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument()
   })
 
-  test("aucun décorateur : son propre texte, sans bouton de filtre ni pied de liste", async () => {
+  test("aucun décorateur, sans recherche : son propre texte, sans bouton ni pied de liste", async () => {
     stubRoute(() => Response.json(catalogPage([])))
     renderPage()
 
     expect(
       await screen.findByText("Aucun décorateur pour l'instant")
     ).toBeInTheDocument()
-    expect(screen.queryByRole("button")).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: "Effacer la recherche" })
+    ).not.toBeInTheDocument()
     expect(document.querySelector("[data-catalog-status]")).toBeNull()
     expect(screen.getByText("0")).toBeInTheDocument()
     expect(screen.getByText("décorateur")).toBeInTheDocument()
@@ -360,27 +421,254 @@ describe("états sans cartes", () => {
   })
 })
 
+describe("recherche et tri", () => {
+  const byName = (params: URLSearchParams) =>
+    Response.json(
+      params.get("search") === "perez"
+        ? catalogPage([decorator("Perez", { firstName: "Sarah" })])
+        : catalogPage([decorator("a"), decorator("b")], { total: 2 })
+    )
+
+  test("la recherche suit la frappe dans l'URL, mais ne part que 500 ms après la dernière touche", async () => {
+    const fetchMock = stubRoute(byName)
+    const { onUrlUpdate } = renderPage()
+    await screen.findByText("Rose a")
+    vi.useFakeTimers()
+
+    fireEvent.change(searchField(), { target: { value: "pe" } })
+    await act(() => vi.advanceTimersByTimeAsync(300))
+    fireEvent.change(searchField(), { target: { value: "perez" } })
+    await act(() => vi.advanceTimersByTimeAsync(499))
+
+    // Le champ et l'URL suivent la frappe ; aucune requête n'est partie pour « pe » ni encore pour « perez ».
+    expect(searchField()).toHaveValue("perez")
+    expect(onUrlUpdate).toHaveBeenLastCalledWith("?search=perez")
+    expect(catalogCalls(fetchMock)).toHaveLength(1)
+
+    await act(() => vi.advanceTimersByTimeAsync(1))
+    await act(() => vi.advanceTimersByTimeAsync(50))
+
+    expect(catalogCalls(fetchMock)).toHaveLength(2)
+    expect(catalogCalls(fetchMock).at(-1)).toMatchObject({
+      search: "perez",
+      page: "1",
+    })
+    expect(cardNames()).toEqual(["Sarah Perez"])
+    // Le compteur de l'en-tête suit la recherche.
+    expect(document.querySelector("[data-catalog-count]")).toHaveTextContent(
+      "1"
+    )
+  })
+
+  test("Entrée dans le champ n'envoie rien de plus", async () => {
+    const fetchMock = stubRoute(byName)
+    renderPage()
+    await screen.findByText("Rose a")
+
+    fireEvent.change(searchField(), { target: { value: "perez" } })
+    const submit = new Event("submit", { bubbles: true, cancelable: true })
+    panel().dispatchEvent(submit)
+
+    // Le formulaire ne recharge pas la page, et rien ne part avant la pause.
+    expect(submit.defaultPrevented).toBe(true)
+    expect(catalogCalls(fetchMock)).toHaveLength(1)
+    await screen.findByText("Sarah Perez")
+    expect(catalogCalls(fetchMock)).toHaveLength(2)
+  })
+
+  test("le tri part tout de suite et s'écrit dans l'URL ; le défaut ne s'y écrit pas", async () => {
+    const fetchMock = stubRoute(() =>
+      Response.json(catalogPage([decorator("a")]))
+    )
+    const { onUrlUpdate } = renderPage()
+    await screen.findByText("Rose a")
+
+    await chooseSort("Plus récents")
+    // Bien avant les 500 ms de la recherche.
+    await waitFor(
+      () =>
+        expect(catalogCalls(fetchMock).at(-1)).toMatchObject({
+          orderBy: "createdAt",
+          orderDirection: "desc",
+        }),
+      { timeout: 200 }
+    )
+    expect(onUrlUpdate).toHaveBeenLastCalledWith(
+      "?orderBy=createdAt&orderDirection=desc"
+    )
+    expect(sortSelect()).toHaveTextContent("Plus récents")
+  })
+
+  test.each([
+    ["Ordre alphabétique inversé", "?orderDirection=desc", "lastName", "desc"],
+    ["Plus anciens", "?orderBy=createdAt", "createdAt", "asc"],
+  ])(
+    "« %s » : seules les valeurs hors défaut s'écrivent dans l'URL (%s)",
+    async (option, url, orderBy, orderDirection) => {
+      const fetchMock = stubRoute(() =>
+        Response.json(catalogPage([decorator("a")]))
+      )
+      const { onUrlUpdate } = renderPage()
+      await screen.findByText("Rose a")
+
+      await chooseSort(option)
+      await waitFor(() => expect(onUrlUpdate).toHaveBeenLastCalledWith(url))
+      await waitFor(() =>
+        expect(catalogCalls(fetchMock).at(-1)).toMatchObject({
+          orderBy,
+          orderDirection,
+        })
+      )
+    }
+  )
+
+  test("revenir à « Ordre alphabétique » retire le tri de l'URL", async () => {
+    stubRoute(() => Response.json(catalogPage([decorator("a")])))
+    const { onUrlUpdate } = renderPage({
+      searchParams: "?orderBy=createdAt&orderDirection=desc",
+    })
+    await screen.findByText("Rose a")
+    expect(sortSelect()).toHaveTextContent("Plus récents")
+
+    await chooseSort("Ordre alphabétique")
+    await waitFor(() => expect(onUrlUpdate).toHaveBeenLastCalledWith(""))
+  })
+
+  test("pendant le chargement d'une autre recherche, les cartes d'avant restent, atténuées", async () => {
+    let release = () => {}
+    stubRoute((params) =>
+      params.get("search") === "perez"
+        ? new Promise((resolve) => {
+            release = () => resolve(byName(params))
+          })
+        : byName(params)
+    )
+    renderPage()
+    await screen.findByText("Rose a")
+
+    fireEvent.change(searchField(), { target: { value: "perez" } })
+    const grid = () => screen.getByRole("list", { name: CARDS_LABEL })
+    await waitFor(() => expect(grid()).toHaveAttribute("aria-busy", "true"))
+    expect(cardNames()).toEqual(["Rose a", "Rose b"])
+    expect(grid().className).toContain("opacity-45")
+
+    release()
+    await screen.findByText("Sarah Perez")
+    expect(grid()).toHaveAttribute("aria-busy", "false")
+    expect(grid().className).not.toContain("opacity-45")
+  })
+
+  test("aucun résultat pour la recherche : « Effacer la recherche » revient tout de suite à la liste entière", async () => {
+    const fetchMock = stubRoute((params) =>
+      Response.json(
+        params.has("search") ? catalogPage([]) : catalogPage([decorator("a")])
+      )
+    )
+    const { onUrlUpdate } = renderPage({ searchParams: "?search=555-9073" })
+
+    expect(
+      await screen.findByText("Aucun décorateur ne correspond")
+    ).toBeInTheDocument()
+    expect(searchField()).toHaveValue("555-9073")
+    expect(screen.getByText("0")).toBeInTheDocument()
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Effacer la recherche" })
+    )
+
+    // Sans attendre la pause de la frappe.
+    await waitFor(() => expect(cardNames()).toEqual(["Rose a"]), {
+      timeout: 200,
+    })
+    expect(onUrlUpdate).toHaveBeenLastCalledWith("")
+    expect(searchField()).toHaveValue("")
+    expect(catalogCalls(fetchMock).at(-1)).not.toHaveProperty("search")
+  })
+
+  test("une valeur de tri illisible dans l'URL est ignorée : la page s'ouvre sur le défaut", async () => {
+    const fetchMock = stubRoute(() =>
+      Response.json(catalogPage([decorator("a")]))
+    )
+    renderPage({ searchParams: "?orderBy=phone&orderDirection=haut" })
+    await screen.findByText("Rose a")
+
+    expect(sortSelect()).toHaveTextContent("Ordre alphabétique")
+    expect(catalogCalls(fetchMock).at(-1)).toMatchObject({
+      orderBy: "lastName",
+      orderDirection: "asc",
+    })
+  })
+})
+
 describe("préchargement serveur", () => {
   test("`page.tsx` lit le service public (jamais `collections`), et le client ne redemande rien", async () => {
     getQueryClient().clear()
     serverCatalog.mockResolvedValue(catalogPage([decorator("serveur")]))
     const fetchMock = stubRoute(() => Response.json(catalogPage([])))
 
-    const element = await Page()
+    const element = await Page({
+      params: Promise.resolve({}),
+      searchParams: Promise.resolve({}),
+    })
 
-    expect(serverCatalog).toHaveBeenCalledWith({ pageSize: 12, page: 1 })
+    expect(serverCatalog).toHaveBeenCalledWith({
+      pageSize: 12,
+      orderBy: "lastName",
+      orderDirection: "asc",
+      page: 1,
+    })
     expect(DecoratorsServicesImpl.collections).not.toHaveBeenCalled()
 
     // Le client du navigateur, avec son `staleTime` : la page préchargée n'est pas redemandée à l'hydratation.
-    renderPage(getQueryClient(), element)
+    renderPage({ queryClient: getQueryClient(), children: element })
 
     expect(screen.getByText("Rose serveur")).toBeInTheDocument()
     expect(fetchMock).not.toHaveBeenCalled()
-    // Les cartes du premier rendu entrent avec la cascade de la page, sans attendre l'écran.
+    // Les cartes du premier rendu entrent avec la cascade de la page, sans attendre l'écran, après le panneau : au
+    // calendrier de `/properties` (0,48 s).
     const card = document.querySelector<HTMLElement>("[data-catalog-card]")
     expect(card?.dataset.enter).toBe("page")
-    // Sans panneau de filtres, la première carte suit le compteur (0,3 s) au pas de 0,1 s : 0,4 s, pas les 0,48 s de
-    // `/properties`.
-    expect(card?.style.getPropertyValue("--enter-delay")).toBe("0.4s")
+    expect(card?.style.getPropertyValue("--enter-delay")).toBe("0.48s")
+    // Le panneau entre à son rang, entre le compteur et les cartes.
+    expect(panel().parentElement?.style.getPropertyValue("--enter-delay")).toBe(
+      "0.38s"
+    )
+  })
+
+  test("un lien partagé (recherche et tri) se rouvre tel quel : même requête, même clé, aucune requête du navigateur", async () => {
+    getQueryClient().clear()
+    serverCatalog.mockResolvedValue(
+      catalogPage([decorator("Perez", { firstName: "Sarah" })])
+    )
+    const fetchMock = stubRoute(() => Response.json(catalogPage([])))
+    const searchParams = {
+      search: "perez",
+      orderBy: "createdAt",
+      orderDirection: "desc",
+    }
+
+    const element = await Page({
+      params: Promise.resolve({}),
+      searchParams: Promise.resolve(searchParams),
+    })
+
+    expect(serverCatalog).toHaveBeenCalledWith({
+      pageSize: 12,
+      search: "perez",
+      orderBy: "createdAt",
+      orderDirection: "desc",
+      page: 1,
+    })
+
+    renderPage({
+      searchParams: `?${new URLSearchParams(searchParams)}`,
+      queryClient: getQueryClient(),
+      children: element,
+    })
+
+    expect(screen.getByText("Sarah Perez")).toBeInTheDocument()
+    expect(searchField()).toHaveValue("perez")
+    expect(sortSelect()).toHaveTextContent("Plus récents")
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })

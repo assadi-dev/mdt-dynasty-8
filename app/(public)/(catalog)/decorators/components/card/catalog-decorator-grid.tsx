@@ -3,7 +3,6 @@
 import { CatalogEntranceGrid } from "@/app/(public)/catalog/components/catalog-entrance-grid"
 import type { CardEntrance } from "@/app/(public)/catalog/components/catalog-entrance-item"
 import { DecoratorCard } from "@/app/(public)/catalog/components/decorator-card"
-import { CATALOG_ENTRANCE } from "@/app/(public)/catalog/lib/catalog-entrance"
 import { CATALOG } from "@/constants/catalog"
 import type { PublicDecorator } from "@/features/decorators/dto/schema"
 
@@ -16,25 +15,26 @@ export const CATALOG_DECORATOR_GRID =
 // La largeur des portraits selon les colonnes ci-dessus.
 const CARD_SIZES = "(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw"
 
-// La grille des décorateurs : `DecoratorCard`, fluide, dans `CatalogEntranceGrid` (entrée des cartes, comme `/properties`).
-// Pas de panneau de filtres entre le compteur et les cartes : la cascade enchaîne au pas de 0,1 s
-// (`CATALOG_ENTRANCE.cardsWithoutPanel`, 0,4 s) au lieu d'attendre le départ des cartes de `/properties` (0,48 s).
+// La grille des décorateurs : `DecoratorCard`, fluide, dans `CatalogEntranceGrid` (entrée des cartes au calendrier de
+// `/properties`, après le panneau ; cartes d'avant atténuées pendant le chargement d'une autre recherche).
 export function CatalogDecoratorGrid({
   decorators,
   entrance,
+  isRefetching,
   isBusy,
 }: {
   decorators: PublicDecorator[]
   entrance: CardEntrance
+  isRefetching: boolean
   isBusy: boolean
 }) {
   return (
     <CatalogEntranceGrid
       items={decorators}
       entrance={entrance}
-      cardsAt={CATALOG_ENTRANCE.cardsWithoutPanel}
       label={CATALOG.decoratorsPage.results}
       className={CATALOG_DECORATOR_GRID}
+      isRefetching={isRefetching}
       isBusy={isBusy}
       renderItem={(decorator) => (
         <DecoratorCard

@@ -4,23 +4,29 @@ import {
   CatalogCount,
   CatalogHeader,
 } from "@/app/(public)/catalog/components/catalog-header"
+import styles from "@/app/(public)/catalog/components/catalog-motion.module.css"
+import {
+  CATALOG_ENTRANCE,
+  enterDelay,
+} from "@/app/(public)/catalog/lib/catalog-entrance"
 import { CATALOG } from "@/constants/catalog"
 
 import { useCatalogDecoratorsList } from "../hooks/use-catalog-decorators-list"
 import { DecoratorsResults } from "./decorators-results"
+import { DecoratorsSearchPanel } from "./form/decorators-search-panel"
 
 const TEXTS = CATALOG.decoratorsPage
 
-// La page publique des décorateurs : l'en-tête et son compteur, puis la grille à défilement infini et son pied de liste. Le
-// langage de `/properties`, sans panneau de filtres. **Aucune trame de maquette relue** (cf. decisions/decorateurs.md). La
-// navbar (lien « Décorateurs » allumé) et le pied de page viennent du layout du groupe `(catalog)`.
+// La page publique des décorateurs : l'en-tête et son compteur, le panneau de recherche et de tri, puis la grille à
+// défilement infini et son pied de liste. Le langage de `/properties`. La navbar (lien « Décorateurs » allumé) et le pied de
+// page viennent du layout du groupe `(catalog)`.
 //
-// Toute la logique est dans `useCatalogDecoratorsList` ; `page.tsx` a préchargé la première page : le premier rendu a déjà
-// ses cartes et son total.
+// Toute la logique est dans `useCatalogDecoratorsList` (état d'URL, recherche temporisée, requête infinie) ; `page.tsx` a
+// préchargé la première page de la requête de l'URL : le premier rendu a déjà ses cartes et son total.
 //
-// **Mouvement** : la cascade d'entrée de `/properties`, en CSS (`CatalogHeader`, puis les cartes), au calendrier de
-// `CATALOG_ENTRANCE` ; sans panneau, les cartes suivent le compteur à 0,4 s (`cardsWithoutPanel`). Cf.
-// decisions/decorateurs.md, « Mouvement ».
+// **Mouvement** : la cascade d'entrée de `/properties`, en CSS, au calendrier de `CATALOG_ENTRANCE` — l'en-tête
+// (`CatalogHeader`), le panneau (enveloppé ici, rang `panel`), puis les cartes (`cards`). Cf. decisions/decorateurs.md,
+// « Mouvement ».
 export function DecoratorsPageClient() {
   const list = useCatalogDecoratorsList()
 
@@ -39,16 +45,28 @@ export function DecoratorsPageClient() {
             />
           }
         />
+        <div className={styles.rise} style={enterDelay(CATALOG_ENTRANCE.panel)}>
+          <DecoratorsSearchPanel
+            search={list.search}
+            sort={list.sort}
+            onSearchChange={list.setSearch}
+            onSortChange={list.setSort}
+          />
+        </div>
         <DecoratorsResults
+          resultsKey={list.resultsKey}
           decorators={list.decorators}
           total={list.total}
           hasData={list.hasData}
           isError={list.isError}
           isNextPageError={list.isNextPageError}
+          isRefetching={list.isRefetching}
           hasNextPage={list.hasNextPage}
           isFetchingNextPage={list.isFetchingNextPage}
+          isSearching={list.isSearching}
           onLoadMore={list.loadMore}
           onRetry={list.retry}
+          onClearSearch={list.clearSearch}
         />
       </div>
     </main>

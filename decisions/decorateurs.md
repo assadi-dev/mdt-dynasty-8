@@ -100,7 +100,8 @@ Demandé dans cet ordre, avec un point de validation après chacune :
 
 ## Page publique (`/decorators`, 06/11/2026)
 
-Tous les décorateurs, en défilement infini, sur le modèle de `/properties` (`catalogue-des-biens.md`).
+Tous les décorateurs, avec un panneau de recherche et de tri, en défilement infini, sur le modèle de `/properties`
+(`catalogue-des-biens.md`).
 
 **Trame à vérifier** : aucune n'a pu être lue (MCP pencil déconnecté, et le projet Open Design ne contient que le
 back-office). La page reprend le langage de `/properties` ; mise en page et libellés (`CATALOG.decoratorsPage`) restent à
@@ -109,20 +110,22 @@ comparer à la maquette quand pencil reviendra.
 - **Données sans coordonnées** : `DecoratorsServicesImpl.catalogCollections(query)`, **sans session ni permission**, rend
   `Paginated<PublicDecorator>` (id, prénom, nom, `decorationType`, `photoUrl`), le schéma étant
   `PublicDecoratorCollectionSchema`. Route `GET /api/v1/decorators/catalog`. `GET /api/v1/decorators` n'a pas changé.
-- **DTO** : `listCatalogDecoratorsSchema`, la seule pagination (`page`, `pageSize`). Un autre paramètre est retiré par le
-  schéma. **Tri fixe** posé par le service : `createdAt` décroissant, `id` en départage (`findPage`). Pas de filtre, de
-  recherche ni de tri à l'écran : ni demandés, ni dessinés.
-- **Page** : `page.tsx` précharge la première page par le service (`prefetchInfiniteQuery` + `HydrationBoundary`) : les
-  cartes sont dans le HTML, le navigateur ne relit rien à l'hydratation. Rendue à chaque requête par le layout `(public)`
-  (`connection()`). Pas d'état d'URL : il n'y a rien à y mettre.
+- **DTO** : `listCatalogDecoratorsSchema`, la pagination, la recherche et le tri (section suivante). Un autre paramètre est
+  retiré par le schéma.
+- **Page** : `page.tsx` lit la recherche et le tri de l'URL (`loadCatalogDecoratorsSearchParams`) et précharge la première
+  page de cette requête par le service (`prefetchInfiniteQuery` + `HydrationBoundary`) : les cartes sont dans le HTML, le
+  navigateur ne relit rien à l'hydratation, un lien partagé s'ouvre sur ses résultats. Rendue à chaque requête par le
+  layout `(public)` (`connection()`).
 - **Grille** : 2 colonnes sur smartphone (une seule ferait 490 px de haut par carte), 3 dès `md`, 4 dès `xl` (310 px à
   1440 de large). **Pages de 12**, divisible par 2, 3 et 4 : chaque page remplit des rangées entières, seule la dernière peut
   rester incomplète. Le portrait garde le ratio 250 × 340 à toute largeur (`aspect-250/340`).
 - **Doublons** : la pagination se fait par décalage. Un décorateur inscrit entre deux pages ramène le dernier de la page
   d'avant en tête de la suivante : `toCatalogDecorators` ne le garde qu'une fois (sinon deux cartes auraient la même clé).
 - **États** : squelettes aux dimensions des cartes au premier chargement et pendant la page suivante, jamais de spinner ;
-  erreur sans données (`ListError` + « Réessayer ») ; aucun décorateur (`ListEmpty`, son propre texte, sans bouton) ; échec de
-  la page suivante (les cartes restent, « Réessayer » dans le pied de liste).
+  erreur sans données (`ListError` + « Réessayer ») ; aucun décorateur (`ListEmpty`, son propre texte, sans bouton) ; aucun
+  pour la recherche (« Aucun décorateur ne correspond », avec « Effacer la recherche ») ; échec de la page suivante (les
+  cartes restent, « Réessayer » dans le pied de liste) ; pendant le chargement d'une autre recherche ou d'un autre tri, les
+  cartes d'avant restent, atténuées (`keepPreviousData`, `isRefetching`), comme `/properties`.
 - **Réutilisation** : `app/(public)/catalog/` porte ce que `/properties` et `/decorators` partagent : `CatalogHeader` et
   `CatalogCount` (textes en props, précision du compteur facultative), `CatalogScrollStatus` (textes en props),
   `CatalogEntranceGrid` et `CatalogEntranceItem` (ex-`CatalogPropertyCard` : le `li` qui porte l'entrée), le module CSS du
@@ -131,21 +134,58 @@ comparer à la maquette quand pencil reviendra.
 - **`DecoratorCard`** : largeur et `sizes` réglables, 250 px par défaut (le carrousel de l'accueil garde 250 × 340, le
   portrait passant de `h-85` au ratio). Sous 224 px de large (`@container`), le nom passe à 19 px et revient à la ligne ;
   au-dessus, il reste sur une ligne, coupé si trop long.
-- **Mouvement** : section suivante.
+- **Mouvement** : section « Mouvement » plus bas.
 - **Tests e2e du défilement** : la base de dev n'a que deux décorateurs et le serveur précharge la première page sans passer
   par le navigateur. Le test intercepte donc la route (`page.route`), fait avancer l'heure de la page au-delà du `staleTime`
   (`page.clock`) et signale un retour sur l'onglet : TanStack Query relit la première page par la route interceptée.
+
+### Recherche et tri (`/decorators`, 06/11/2026)
+
+Panneau dessiné par l'utilisateur (capture : un champ « Rechercher un décorateur… » à loupe à gauche, deux listes et
+« Valider » à droite). **Décidé par l'utilisateur** : on garde le champ et **une seule liste, le tri** ; ni la liste « Tous les
+styles », ni le bouton « Valider ».
+
+- **Composant** : `DecoratorsSearchPanel` (`components/form/`), sans état : le champ et la liste affichent l'URL. Il pose le
+  cadre partagé `CatalogPanel` (`app/(public)/catalog/components/catalog-panel.tsx`, le même que le panneau de
+  `/properties` : fond `surface-1`, liseré or à 20 %, rayon 8, `role="search"`, pas de flou) et les classes de champ de
+  `filter-field.tsx` (`FILTER_INPUT_CLASS`, `FILTER_SELECT_CLASS`, `FilterField`, sorties de `property-filters-fields.tsx`
+  sans changer le rendu de `/properties`). Champ `type="search"` (`SearchField`) et liste `MenuSelect`, chacun nommé
+  (`aria-label`) ; pas d'intitulé visible ni d'icône dans la liste, comme la capture. Entrée ne fait rien de plus (la
+  soumission est annulée). Pas de bouton d'effacement maison : `SearchField` n'en a pas (seule la croix native du champ de
+  recherche apparaît dans les navigateurs WebKit / Chromium). Une colonne sur mobile (le champ, puis la liste, en pleine
+  largeur), une rangée dès `sm` (le champ jusqu'à 384 px à gauche, la liste de 224 px à droite).
+- **Recherche dans le prénom, le nom et le type de décoration seulement.** La liste du back-office (`findPage`) cherche aussi
+  dans le téléphone, l'email et l'expérience : sur une page ouverte à tout visiteur, essayer « 555-90 », puis « 555-907 »…
+  dirait si un numéro (ou un email) existe, même sans l'afficher. La lecture publique a donc sa propre méthode,
+  `findCatalogPage`, et sa propre configuration (`CATALOG_DECORATORS_COLLECTION`, `repositories/read.ts`). Testé sur le SQL
+  produit (`features/decorators/tests/repositories.test.ts`) et en e2e sur la base de dev (le back-office trouve le
+  décorateur par son téléphone, son email ou son expérience, la page publique jamais).
+- **Debounce de 500 ms** (choix de l'utilisateur) : l'URL suit la frappe (`history: "replace"`), la requête part 500 ms après
+  la dernière touche (`useDebouncedValue`, `CATALOG_DECORATORS_SEARCH_DEBOUNCE_MS`). **Une recherche vidée part tout de
+  suite** (nouvelle option `flushWhen` de `useDebouncedValue`, sans effet sur ses autres usages) : « Effacer la recherche »
+  ou un champ vidé à la main rendent la liste entière sans attendre, et la frappe qui suit repart du délai.
+- **Tri** : quatre choix, appliqués tout de suite (`CATALOG_DECORATOR_SORTS`, `Record` de couples `orderBy` /
+  `orderDirection`) : « Ordre alphabétique » (nom de A à Z, **par défaut**, comme la capture), « Ordre alphabétique
+  inversé », « Plus récents » (inscription décroissante), « Plus anciens ». Le nom trie par `lastName`, départagé par
+  `firstName` dans le même sens, puis `id` (`paginations` accepte maintenant plusieurs colonnes pour un champ de tri). Le
+  DTO n'accepte que `lastName` et `createdAt` (`CATALOG_DECORATOR_SORT_FIELDS`) ; une autre valeur répond 400.
+- **URL** : `search`, `orderBy`, `orderDirection`, aux noms du DTO, mêmes parseurs côté serveur (`nuqs/server`,
+  `createLoader`) et navigateur (`catalog-decorators.utils.ts`). Les valeurs par défaut ne s'écrivent pas, paramètre par
+  paramètre (`clearOnDefault`) : « Plus anciens » donne `?orderBy=createdAt`, « Ordre alphabétique inversé »
+  `?orderDirection=desc`. Une valeur illisible est ignorée. Chaque requête a sa clé de cache : changer la recherche ou le tri
+  repart d'une liste neuve, et la grille se remonte à l'arrivée des nouveaux résultats.
+- **Textes** : `CATALOG.decoratorsPage.panel` et `.empty` (`constants/catalog.ts`). Libellés des tris et tri par défaut
+  modifiables en un seul endroit.
 
 ### Mouvement (`/decorators`, 06/11/2026)
 
 La mécanique CSS de `/properties` (`catalogue-des-biens.md`, « Mouvement » : module `catalog-motion.module.css`, cascade de
 `CATALOG_ENTRANCE`, un seul `IntersectionObserver`), avec trois réglages propres à la page :
 
-- **Calendrier** : pas de panneau de filtres, les cartes suivent le compteur au pas de 0,1 s, à **0,4 s**
-  (`CATALOG_ENTRANCE.cardsWithoutPanel`, passé par `CatalogDecoratorGrid` à `CatalogEntranceGrid` via `cardsAt`). Mesuré
-  (dev, 1440 et 390) : entre l'apparition du compteur et celle de la 1ʳᵉ carte, ≈ 185 ms avant, **100 ms** après, comme
-  entre le panneau et les cartes de `/properties`. `/properties` garde 0,48 s (valeur par défaut de `cardsAt`), relevée
-  inchangée.
+- **Calendrier** : celui de `/properties` : le panneau entre au rang `CATALOG_ENTRANCE.panel` (0,38 s), les cartes à
+  `CATALOG_ENTRANCE.cards` (0,48 s). Avant le panneau, la page sans panneau faisait partir ses cartes à 0,4 s
+  (`cardsWithoutPanel`, passé par une prop `cardsAt`) : plus rien ne s'en servant, la constante et la prop ont été retirées ;
+  `CatalogEntranceItem` lit `CATALOG_ENTRANCE.cards` directement, `/properties` est inchangée. Le module CSS n'a pas changé.
 - **Squelettes de la page suivante** : **un par décorateur attendu** (12, ou ce qui reste), dans la grille des cartes
   (`CatalogDecoratorLoadingRow count`), et posés à l'écart de la grille (`mt-3 md:mt-5`, pour 32 / 40 px comme ses rangées).
   Avant : une seule rangée, 20 px (12 sur mobile) plus haut que la carte qui la remplaçait, puis les autres rangées

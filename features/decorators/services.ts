@@ -128,16 +128,12 @@ export const DecoratorsServicesImpl: DecoratorsServices = {
     return rows.map(publicDecoratorFactory)
   },
 
-  // Publique, comme `latest` : aucune session ni permission. L'ordre est fixe (`findPage` ajoute `id` en départage) : le
-  // visiteur ne choisit que sa page.
+  // Publique, comme `latest` : aucune session ni permission. La recherche et le tri passent par `findCatalogPage`, qui ne
+  // cherche que dans le prénom, le nom et le type de décoration (jamais dans les coordonnées), et non par `findPage`, celle
+  // du back-office.
   async catalogCollections(query = {}) {
     const params = unwrap(decoratorsValidator.validateCatalogList(query))
-    const { rows, total } = await read.findPage({
-      ...params,
-      search: "",
-      orderBy: "createdAt",
-      orderDirection: "desc",
-    })
+    const { rows, total } = await read.findCatalogPage(params)
     return toPaginated(rows.map(publicDecoratorFactory), total, params)
   },
 

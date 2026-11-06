@@ -4,9 +4,12 @@ import { cn } from "cn"
 import { ArrowDownUp } from "lucide-react"
 import { useState } from "react"
 
+import { CatalogPanel } from "@/app/(public)/catalog/components/catalog-panel"
 import {
   FILTER_SELECT_CLASS,
   FilterField,
+} from "@/app/(public)/catalog/components/filter-field"
+import {
   PropertyFiltersFields,
   PropertyFiltersSubmit,
 } from "@/app/(public)/catalog/components/property-filters-fields"
@@ -36,7 +39,8 @@ const GRID =
 const WIDE = "sm:col-span-2 xl:col-span-1"
 
 // Le panneau de filtres du catalogue (`Zb8gZ` « Filter Panel », maquette `cD4Ck`) : **plus de poids que la barre de la
-// Galerie** — un bloc à part, fond `surface-1`, rayon 8, liseré or à 20 %, chaque champ avec son intitulé visible.
+// Galerie** — le cadre partagé `CatalogPanel` (fond `surface-1`, rayon 8, liseré or à 20 %, le même que le panneau de
+// `/decorators`), chaque champ avec son intitulé visible.
 // Mêmes champs que la Galerie (`PropertyFiltersFields` : recherche d'une adresse, type de bien, catégorie,
 // disponibilité), **plus « Trier par »**, puis « Valider », le seul bouton or de la page.
 //
@@ -44,8 +48,6 @@ const WIDE = "sm:col-span-2 xl:col-span-1"
 // brouillon, parti des filtres de l'URL (`initial`), et le rend à `onApply`. Quand les filtres appliqués changent
 // (`syncKey` : « Valider », le bouton retour, « Effacer les filtres »), le brouillon repart de la nouvelle URL, sans
 // remonter le formulaire : le focus reste sur « Valider ».
-//
-// Pas de flou d'arrière-plan : le fond est plein, rien de coûteux au défilement sur mobile.
 export function CatalogFiltersPanel({
   initial,
   syncKey,
@@ -72,18 +74,10 @@ export function CatalogFiltersPanel({
   }
 
   return (
-    <form
-      role="search"
-      aria-label={TEXTS.label}
-      onSubmit={(event) => {
-        event.preventDefault()
-        onApply(draft)
-      }}
-      className={cn(
-        "rounded-lg border border-lux-gold/20 bg-lux-surface-1 p-4 sm:p-6",
-        GRID,
-        className
-      )}
+    <CatalogPanel
+      label={TEXTS.label}
+      onSubmit={() => onApply(draft)}
+      className={cn(GRID, className)}
     >
       <PropertyFiltersFields
         labelled
@@ -106,6 +100,6 @@ export function CatalogFiltersPanel({
         />
       </FilterField>
       <PropertyFiltersSubmit className={cn(WIDE, "xl:w-auto")} />
-    </form>
+    </CatalogPanel>
   )
 }

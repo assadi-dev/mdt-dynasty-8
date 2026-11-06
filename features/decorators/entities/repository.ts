@@ -1,6 +1,9 @@
 import type { DecoratorsSqlInfer, DecoratorsSqlInsert } from "@/db/schemas"
 
-import type { ListDecoratorsQuery } from "../dto/schema"
+import type {
+  ListCatalogDecoratorsQuery,
+  ListDecoratorsQuery,
+} from "../dto/schema"
 
 // Champs modifiables d'un décorateur, tous facultatifs (modification partielle). La photo a sa propre
 // écriture (`setPhoto`).
@@ -30,6 +33,12 @@ export interface IDecoratorsReadRepository {
   // Une page filtrée et triée, et le nombre total de lignes qui correspondent aux filtres.
   findPage(
     query: ListDecoratorsQuery
+  ): Promise<{ rows: DecoratorRow[]; total: number }>
+  // Une page de la **page publique** `/decorators`, et son total. Sa recherche ne porte que sur le prénom, le nom et le type
+  // de décoration : jamais sur le téléphone, l'email ni l'expérience (qu'un visiteur ne doit pas pouvoir deviner). Le tri
+  // par nom départage par le prénom, puis par l'id.
+  findCatalogPage(
+    query: ListCatalogDecoratorsQuery
   ): Promise<{ rows: DecoratorRow[]; total: number }>
   // Les `limit` derniers décorateurs inscrits, du plus récent au plus ancien (`createdAt`, puis `id` pour départager).
   // Sans pagination ni filtre : une seule requête.
