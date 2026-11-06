@@ -147,12 +147,3 @@ export const hasCatalogFilters = (params: CatalogSearchParams) =>
   Boolean(params.typeId) ||
   Boolean(params.categoryId) ||
   params.isAvailable !== null
-
-// La page suivante du défilement infini, ou `undefined` quand la dernière est chargée.
-export const nextCatalogPage = ({
-  page,
-  pageCount,
-}: {
-  page: number
-  pageCount: number
-}) => (page < pageCount ? page + 1 : undefined)

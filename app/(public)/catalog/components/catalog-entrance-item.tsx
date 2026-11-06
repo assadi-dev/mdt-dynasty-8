@@ -1,36 +1,33 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 
-import { PropertyGalleryCard } from "@/app/(public)/catalog/components/property-gallery-card"
-import type { CatalogProperty } from "@/features/properties/dto/schema"
-
-import type { EntranceObserver } from "../../hooks/use-entrance-observer"
-import { CATALOG_ENTRANCE, cardDelay, enterDelay } from "../catalog-entrance"
-import styles from "../catalog-motion.module.css"
+import type { EntranceObserver } from "../hooks/use-entrance-observer"
+import { CATALOG_ENTRANCE, cardDelay, enterDelay } from "../lib/catalog-entrance"
+import styles from "./catalog-motion.module.css"
 
 // Comment la carte entre, fixé à son montage (une carte ne rejoue jamais son entrée, ni au re-rendu, ni au rechargement
-// des données, ni quand une page s'ajoute : sa clé est l'id du bien, elle reste montée) :
+// des données, ni quand une page s'ajoute : sa clé est l'id de l'élément, elle reste montée) :
 // - `page` : elle est là dès le premier affichage de la page (HTML du serveur, ou page ouverte par un lien) ; elle entre
 //   avec la cascade de l'en-tête, en CSS, sans attendre le JavaScript ;
 // - `view` : elle arrive ensuite (page suivante, nouveaux résultats) ; elle attend d'être à l'écran, puis entre avec le
 //   lot de cartes qui y arrivent en même temps.
 export type CardEntrance = "page" | "view"
 
-// Une carte de la grille du catalogue : le `li` porte l'entrée (fondu, glissement, léger recul), la carte de la Galerie
-// (`PropertyGalleryCard`) est dedans, intacte. Le parallax de sa photo anime un autre élément, plus bas : les deux
+// Une case d'une grille du catalogue public : le `li` porte l'entrée (fondu, glissement, léger recul), la carte (celle d'un
+// bien, celle d'un décorateur) est dedans, intacte. Le parallax de sa photo anime un autre élément, plus bas : les deux
 // `transform` ne se touchent pas.
-export function CatalogPropertyCard({
-  property,
+export function CatalogEntranceItem({
   index,
   entrance,
   observer,
+  children,
 }: {
-  property: CatalogProperty
   // Le rang de la carte dans la liste : il donne son délai dans la cascade de la page (borné).
   index: number
   entrance: CardEntrance
   observer: EntranceObserver
+  children: ReactNode
 }) {
   const ref = useRef<HTMLLIElement>(null)
   const [mode] = useState(entrance)
@@ -59,7 +56,7 @@ export function CatalogPropertyCard({
       style={style}
       className={styles.card}
     >
-      <PropertyGalleryCard property={property} />
+      {children}
     </li>
   )
 }

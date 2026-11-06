@@ -5,13 +5,15 @@ import type {
   Decorator,
   DeleteManyDecoratorsDto,
   DeleteManyDecoratorsResult,
+  ListCatalogDecoratorsDto,
   ListDecoratorsDto,
   PublicDecorator,
+  PublicDecoratorCollection,
   UpdateDecoratorDto,
   UpdateDecoratorPhotoDto,
 } from "../dto/schema"
 
-// Sauf `collections`, `latest` et `isPublicPhoto`, publics, chaque méthode vérifie d'abord la session et la permission
+// Sauf `collections`, `latest`, `catalogCollections` et `isPublicPhoto`, publics, chaque méthode vérifie d'abord la session et la permission
 // (UnauthenticatedError, ForbiddenError), puis valide l'entrée (ValidationError).
 export type DecoratorsServices = {
   // **Publique** (sans compte, aucune permission) et **dédiée au catalogue** : la section « Les signatures » de l'accueil.
@@ -20,8 +22,14 @@ export type DecoratorsServices = {
   // expérience** : `collections`, publique elle aussi, renvoie la fiche entière. Ne lève jamais d'erreur d'accès : aucune
   // session n'est lue.
   latest(): Promise<PublicDecorator[]>
-  // **Publique** (sans compte) : la page des décorateurs du catalogue et la liste du back-office. Page filtrée
-  // et triée ; sans argument : première page, défauts.
+  // **Publique** (sans compte, aucune permission) et **dédiée au catalogue** : la page `/decorators`. Une page de la même
+  // projection publique que `latest` (**ni téléphone, ni email, ni expérience**), du plus récent au plus ancien, sans
+  // recherche ni tri au choix ; sans argument : première page, taille par défaut. Lève ValidationError (paramètre invalide).
+  catalogCollections(
+    query?: ListCatalogDecoratorsDto
+  ): Promise<PublicDecoratorCollection>
+  // **Publique** (sans compte), lue par le back-office : la fiche entière, **coordonnées comprises**. La page publique lit
+  // `catalogCollections`, pas celle-ci. Page filtrée et triée ; sans argument : première page, défauts.
   collections(query?: ListDecoratorsDto): Promise<Paginated<Decorator>>
   // `decorator:read`. Lève NotFound.
   getById(id: string): Promise<Decorator>

@@ -2,6 +2,7 @@ import {
   createDecoratorSchema,
   decoratorIdSchema,
   deleteManyDecoratorsSchema,
+  listCatalogDecoratorsSchema,
   listDecoratorsSchema,
   updateDecoratorPhotoSchema,
   updateDecoratorSchema,
@@ -14,6 +15,9 @@ export const decoratorsValidator = {
   validateUpdatePhoto: (data: unknown) =>
     updateDecoratorPhotoSchema.safeParse(data),
   validateList: (data: unknown) => listDecoratorsSchema.safeParse(data),
+  // La liste du catalogue public (`catalogCollections`).
+  validateCatalogList: (data: unknown) =>
+    listCatalogDecoratorsSchema.safeParse(data),
   validateDeleteMany: (data: unknown) =>
     deleteManyDecoratorsSchema.safeParse(data),
 }

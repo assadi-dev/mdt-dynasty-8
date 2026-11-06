@@ -1,12 +1,13 @@
 /*
- * Le mouvement du catalogue (`/properties`), en CSS : cf. decisions/catalogue-des-biens.md, « Mouvement ».
+ * Le mouvement des pages du catalogue public (`/properties`, `/decorators`), en CSS : cf.
+ * decisions/catalogue-des-biens.md, « Mouvement ».
  *
  * Pourquoi du CSS et pas Motion : l'en-tête, le panneau et la première page de cartes sont dans le HTML du serveur.
  * Une entrée Motion y écrit son état de départ (`opacity: 0` en ligne) et ne le lève qu'après l'hydratation : la page
  * resterait vide le temps que le JavaScript arrive. Une animation CSS démarre au premier affichage, avant et sans
  * JavaScript, et l'hydratation ne la touche pas (même classe, même style) : aucun « visible → caché → visible ».
  *
- * Les délais viennent du calendrier `catalog-entrance.ts` (`--enter-delay`, posé en style) ; amplitudes et durées sont
+ * Les délais viennent du calendrier `lib/catalog-entrance.ts` (`--enter-delay`, posé en style) ; amplitudes et durées sont
  * ici. Remplissage `backwards` : l'état de départ tient pendant le délai, puis l'élément revient à ses propres styles
  * (opacité 1, aucun `transform`) ; rien ne reste sur la couche une fois l'entrée finie, d'où l'absence de
  * `will-change` (le navigateur promeut la couche le temps de l'animation). Seuls `opacity` et `transform` bougent.

@@ -15,7 +15,8 @@ import { DecoratorsServicesImpl } from "@/features/decorators/services"
 // et se supprime au singulier (`/decorator`).
 
 // GET /api/v1/decorators?page&pageSize&search&orderBy&orderDirection
-// **Publique** : la page des décorateurs du catalogue la lit sans compte, le back-office aussi.
+// **Publique**, lue par le back-office : la fiche entière, coordonnées comprises. La page publique `/decorators` lit
+// `GET /api/v1/decorators/catalog`, sans coordonnées.
 export async function GET(request: NextRequest) {
   try {
     const page = await DecoratorsServicesImpl.collections(

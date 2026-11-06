@@ -103,13 +103,34 @@ export const CATALOG = {
       reset: "Effacer les filtres",
     },
   },
-  // La page `/decorators`, vide pour l'instant : là où mène « Voir les décorateurs » de la section « Les signatures ».
+  // La page `/decorators` : tous les décorateurs, en défilement infini. **Libellés sans trame relue** (MCP pencil
+  // déconnecté, cf. decisions/decorateurs.md) : à vérifier sur la maquette, ils sont ici pour être corrigés en un seul endroit.
   decoratorsPage: {
     eyebrow: "Les signatures",
     title: "Nos",
     accent: "Décorateurs",
-    description:
-      "Cette page est en préparation. Retrouvez bientôt ici tous les décorateurs de l'agence.",
+    // L'en-tête : « 12 décorateurs » (le chiffre en grand).
+    countUnit: (total: number) => (total > 1 ? "décorateurs" : "décorateur"),
+    // Le titre (lu par les seules technologies d'assistance) et le nom de la grille.
+    results: "Les décorateurs de l'agence",
+    // Le pied de liste : où en est le défilement infini.
+    status: {
+      loaded: (loaded: number, total: number) =>
+        `${loaded} ${loaded === 1 ? "décorateur affiché" : "décorateurs affichés"} sur ${total}`,
+      all: (total: number) =>
+        total === 1
+          ? "Le seul décorateur est affiché"
+          : `Les ${total} décorateurs sont affichés`,
+      loading: "Chargement des décorateurs suivants…",
+      nextError: "Impossible de charger la suite.",
+      retry: "Réessayer",
+    },
+    // Aucun décorateur inscrit : pas de filtre à effacer.
+    empty: {
+      title: "Aucun décorateur pour l'instant",
+      description:
+        "Les décorateurs de l'agence seront présentés ici très bientôt. Revenez nous voir.",
+    },
   },
   // « Les signatures » : les derniers décorateurs inscrits (maquette `hSAsy`).
   decorators: {

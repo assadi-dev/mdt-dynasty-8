@@ -1,13 +1,23 @@
 "use client"
 
+import {
+  CatalogCount,
+  CatalogHeader,
+} from "@/app/(public)/catalog/components/catalog-header"
+import styles from "@/app/(public)/catalog/components/catalog-motion.module.css"
+import {
+  CATALOG_ENTRANCE,
+  enterDelay,
+} from "@/app/(public)/catalog/lib/catalog-entrance"
+import { CATALOG } from "@/constants/catalog"
+
 import { useFetchVisiblePropertyCategories } from "../../hooks/use-fetch-visible-property-categories"
 import { useFetchVisiblePropertyTypes } from "../../hooks/use-fetch-visible-property-types"
 import { useCatalogPropertiesList } from "../hooks/use-catalog-properties-list"
-import { CATALOG_ENTRANCE, enterDelay } from "./catalog-entrance"
-import { CatalogCount, CatalogHeader } from "./catalog-header"
-import styles from "./catalog-motion.module.css"
 import { CatalogResults } from "./catalog-results"
 import { CatalogFiltersPanel } from "./form/catalog-filters-panel"
+
+const TEXTS = CATALOG.properties
 
 // Le catalogue complet (`/properties`, maquette `cD4Ck`) : l'en-tête et son compteur, le panneau de filtres, puis la
 // grille à défilement infini et son pied de liste. La navbar (lien « Biens » allumé) et le pied de page viennent du
@@ -29,10 +39,14 @@ export function PropertiesPageClient() {
     <main className="min-h-svh bg-lux-ink pt-36 pb-24 lg:pt-44 lg:pb-32">
       <div className="mx-auto flex w-full max-w-360 flex-col gap-10 px-4 sm:px-6 md:px-10 lg:gap-12 xl:px-16">
         <CatalogHeader
+          eyebrow={TEXTS.eyebrow}
+          title={TEXTS.title}
+          accent={TEXTS.accent}
           count={
             <CatalogCount
               total={list.total}
-              availableTotal={list.availableTotal}
+              unit={TEXTS.count.unit(list.total)}
+              detail={TEXTS.count.available(list.availableTotal)}
               ready={list.hasData}
             />
           }

@@ -1,10 +1,11 @@
 import type { CSSProperties } from "react"
 
-// Calendrier de l'entrée du catalogue (`/properties`), en secondes depuis le premier affichage. Une seule cascade, dans
-// l'ordre de lecture : l'eyebrow, les deux moitiés du titre, le compteur, le panneau de filtres, puis les cartes. Un
+// Calendrier de l'entrée des pages du catalogue public (`/properties`, `/decorators`), en secondes depuis le premier
+// affichage. Une seule cascade, dans l'ordre de lecture : l'eyebrow, les deux moitiés du titre, le compteur, le panneau de
+// filtres (`/properties` seulement), puis les cartes. Un
 // écart de 0,1 s entre deux éléments : assez pour que l'ordre se lise, assez court pour que la première carte parte
 // avant la demi-seconde (c'est le contenu qu'on vient voir). Le rythme est celui des en-têtes de section de l'accueil
-// (`SectionHeader`), un peu resserré. Amplitudes et durées : `catalog-motion.module.css`.
+// (`SectionHeader`), un peu resserré. Amplitudes et durées : `components/catalog-motion.module.css`.
 export const CATALOG_ENTRANCE = {
   eyebrow: 0,
   title: 0.1,
