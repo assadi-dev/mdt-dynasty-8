@@ -1,7 +1,8 @@
 # Biens d'exception (section « Nos Biens d'Exception » de l'accueil)
 
-Serveur et lecture publique en place, page du back-office à faire · 06/11/2026 · `features/featured-properties/`,
-`database/drizzle/schemas/featured-properties.ts`, `app/api/v1/(featured-properties)/`
+Serveur, lecture publique et page du back-office en place, comparaison à la trame à faire · 06/11/2026 ·
+`features/featured-properties/`, `database/drizzle/schemas/featured-properties.ts`, `app/api/v1/(featured-properties)/`,
+`app/(private)/dashboard/(entreprise)/manage-property-exceptions/`
 
 ## Décision
 
@@ -62,23 +63,42 @@ serveur, `fetchFeaturedPropertiesApi` la route côté navigateur. **Le mock devi
 `NEXT_PUBLIC_USE_FEATURED_PROPERTIES_MOCK=true`. Tant que rien n'est publié, la section n'apparaît pas.
 `FeaturedPropertySchema.address` accepte `null` : l'adresse d'un bien est facultative depuis la migration `0028`.
 
-## La couche d'API de la page du back-office
+## La page du back-office
 
-En place dans `app/(private)/dashboard/(entreprise)/manage-property-exceptions/`, sans interface pour l'instant :
-`services/featured-properties.api.ts` (appels validés par les schémas de la feature), `.queries.ts` (`MANAGED_FEATURED_PROPERTIES`),
-`.abilities.ts` (`canUpdate`), `hooks/` (`useFetchManagedFeaturedProperties`, `useFetchFeaturedPropertyOptions`,
-`useFeaturedPropertiesMutation`). Textes : `constants/featured-property.ts`. Publier remplace la lecture par la liste rendue par
-l'API, sans seconde requête.
+`app/(private)/dashboard/(entreprise)/manage-property-exceptions/`, branchée sur l'API réelle. Textes :
+`constants/featured-property.ts`.
 
-## À reprendre de la page Catalogue pour la page du back-office
+- **Colonne de gauche** (`FeaturedPropertiesPicker`) : filtres catégorie et type, recherche, nombre de biens, « Sélection 3/5 »,
+  grille de cartes (image et nom). Cliquer ajoute à la suite ou retire. Une carte sans photo est grisée et désactivée ; une carte
+  libre s'éteint à cinq biens.
+- **Colonne de droite, 440 px** : l'aperçu de la mosaïque en lecture seule (`FeaturedPropertiesPreview`), qui applique la règle du
+  site (`shownOnSite`), puis « Ordre d'affichage » (`FeaturedPropertiesOrder`) et « Publier », seul bouton or.
+- **Une ligne dit sa place réelle** : « Grande carte », « Vignette » ou « Non affiché sur le site », avec les pastilles « Hors
+  ligne », « Sans photo » et « Indisponible ». Si le n° 1 est hors ligne, la ligne n° 2 dit « Grande carte ».
+- **Brouillon** (`useFeaturedPropertiesDraft`, règles pures dans `services/featured-properties.utils.ts`) : l'ordre compte comme une
+  modification ; revenir à l'état enregistré éteint « Publier » ; un refus de l'API garde le brouillon.
+- **Sans `manage-property-exceptions:update`** : seule la colonne de droite se lit, sans poignées ni boutons.
 
-`decisions/galerie.md` et `decisions/photos-formulaire.md` : `update()` de Swapy après chaque glissement (déjà dans
-`useSwapySort`), élément glissé opaque avec une ombre (`color-mix` sur les voiles), `-m-1 p-1` pour que le halo ne soit pas rogné,
-même structure DOM pour toutes les lignes, deux éléments si Motion et Swapy écrivent chacun un `transform`, flèches comme chemin
-au clavier, page à la hauteur de l'écran et défilement dans les cartes.
+### Repris de la page Catalogue
+
+`update()` de Swapy après chaque glissement (déjà dans `useSwapySort`), ligne glissée opaque avec une ombre (`color-mix`), `-m-1 p-1`
+pour que le halo ne soit pas rogné, flèches comme chemin au clavier, page à la hauteur de l'écran dès `lg` et défilement dans les
+cartes. **Toutes les lignes ont la même structure** : les pastilles restent dans le DOM, masquées (`hidden`), sinon Swapy lève
+`offsetWidth`. `SegmentBar`, `SCROLL_AREA` (`components/shared/SegmentBar/`) et `normalizeText` (`lib/normalize-text.ts`), qui
+servent désormais à deux pages, ont quitté `manage-catalog/`.
+
+### Bug trouvé à la recette
+
+**La liste doit rester dans la page, même vide.** `useSwapySort` crée Swapy une seule fois, au montage, sur son conteneur. Si la liste
+n'est rendue qu'avec des biens et que le brouillon démarre vide, Swapy n'est jamais créé et aucun glissement ne marche jusqu'au
+rechargement. La liste reste donc rendue (`hidden` quand elle est vide), et un test le verrouille. Seul un vrai navigateur l'a montré :
+les tests unitaires remplacent Swapy.
 
 ## Points ouverts
 
-- **Page `/dashboard/manage-property-exceptions`** : à faire, après relecture de la trame `St06k` (Pencil injoignable le 06/11/2026).
+- **Comparer la page à la trame `St06k`** : elle a été construite d'après `maquette/decisions/bo-biens-exception.md`, Pencil étant
+  injoignable le 06/11/2026. **Retirer aussi « Réinitialiser » de la trame.**
+- **Page Catalogue** : `GalleryCategoriesPanel` et `GalleryCategoryEditor` ne rendent-ils pas leur liste à vide ? Le panneau, oui :
+  même schéma que le bug ci-dessus, à vérifier quand la galerie démarre sans catégorie.
 - **Licence de Swapy** : toujours à trancher avant la mise en ligne (cf. `photos-formulaire.md`).
 - **Journal d'audit** : la publication n'y écrit rien (feature `audit` pas encore en base).

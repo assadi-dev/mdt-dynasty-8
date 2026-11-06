@@ -4,11 +4,11 @@ import {
   GALLERY_CATEGORIES_MAX,
   GALLERY_PROPERTIES_MAX,
 } from "@/features/gallery/dto/schema"
+import { normalizeText } from "@/lib/normalize-text"
 
 import {
   describeChanges,
   galleryDraftReducer,
-  normalizeText,
   otherRanks,
   toDraftProperty,
   toPublishDto,

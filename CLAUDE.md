@@ -348,7 +348,8 @@ via URL signée ou publique selon que le bien est publié.
   garanties par la base, la 1ʳᵉ est la grande carte), publication d'un bloc (`PATCH /api/v1/featured-properties`), lecture du
   back-office (`…/manage`), choix de la page (`…/options`, catégories et types visibles) ; la section « Nos Biens d'Exception » de
   l'accueil lit les biens publiés (mock optionnel par `NEXT_PUBLIC_USE_FEATURED_PROPERTIES_MOCK=true`). La page
-  `/dashboard/manage-property-exceptions` reste à faire — cf. `decisions/biens-d-exception.md`.
+  `/dashboard/manage-property-exceptions` est faite (choix filtré par catégorie, type et nom, aperçu de la mosaïque, ordre par
+  glisser-déposer, **API réelle**), à comparer à la trame `St06k` — cf. `decisions/biens-d-exception.md`.
 - `.env` a été versionné par le passé : ses secrets sont dans l'historique git et
   doivent être changés si le dépôt a été poussé.
 - Pas encore implémentés : journal d'audit, règle « dernier Admin » (à poser avec les

@@ -201,12 +201,3 @@ export function toDraftProperty(
     coverUrl: option.coverUrl,
   }
 }
-
-// Le texte comparé sans casse ni accents : « hôtel » se trouve en tapant « hotel ».
-export function normalizeText(value: string) {
-  return value
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase()
-    .trim()
-}
