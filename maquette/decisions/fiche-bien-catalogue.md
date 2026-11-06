@@ -25,7 +25,21 @@ comparer nœud par nœud. Tous les textes sont dans `CATALOG.property.*` (`const
    proposé (même catégorie, biens catalogués, bien courant exclu, 4 au plus) **à valider**. Leurs ids fictifs mènent à la page
    « introuvable ».
 6. **Caractéristiques** (nœud `M8HBlD`) : **supprimée de la fiche** (décision de l'utilisateur) — ni composant, ni texte, ni champ
-   de projection (coffre, pièces… restent hors de la lecture publique).
+   de projection pour elle.
+
+**Corrigé le 06/11/2026 d'après les captures de la maquette données par l'utilisateur** (Pencil coupé) ; ce qui suit remplace le
+point 1 et la place des prix ci-dessus :
+
+- **En-tête** : lien « Retour au catalogue » (`PropertyBackLink`), nom et badge « Non disponible » / « Disponible » sur la même
+  ligne, adresse sous un repère (« Adresse non renseignée » sans adresse). Plus d'eyebrow, d'accroche ni de pastilles.
+- **Sous la galerie, deux colonnes** : à gauche `PropertyPrices` (la vente en grand, le loyer dessous), la description et la
+  localisation ; à droite **« Résumé du bien »** (`PropertySummary` : disponibilité, prix, taille de stockage ; le bouton
+  « Contacter l'agence » de la maquette est retiré, décision de l'utilisateur), qui reste en vue au défilement sur grand écran.
+- **Pastilles sous les prix** (`PropertyAttributes`) : « Meublé » et le coffre, chacune seulement si l'information existe (pas de
+  « Pas de coffre » ici, contrairement à la capture : décision de l'utilisateur).
+- **Vus sur les captures, pas encore faits** : carte « Agence » (nom,
+  téléphone, horaires, « Appeler l'agence »), titres de section avec icône à la place des titres en deux tons, « Lire la suite » sur
+  la description, « Agrandir la carte » et carte interactive, compteur « 1 / 5 » à gauche de la photo.
 
 Plus : `not-found.tsx` lux (« Bien introuvable », lien « Retour au catalogue »), même page pour un id inconnu ou mal formé, un bien
 supprimé, hors ligne ou sans photo (404 `noindex`).

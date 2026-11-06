@@ -36,12 +36,16 @@ export type CatalogPropertyDetailRow = Pick<
   | "id"
   | "name"
   | "tagline"
+  | "address"
   | "description"
   | "isAvailable"
   | "mapView"
   | "commercialMode"
   | "rentalPrice"
   | "salePrice"
+  | "chestType"
+  | "chestCapacity"
+  | "isFurnished"
 > & { typeName: string | null; categoryName: string | null }
 
 // Les biens supprimés (suppression douce) ne sont jamais renvoyés.

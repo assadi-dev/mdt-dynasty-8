@@ -4,41 +4,41 @@ import { formatPrice } from "@/lib/property-format"
 
 const TEXTS = CATALOG.property.prices
 
-// Les prix dans leur ordre d'affichage : le loyer, puis la vente.
-const PRICE_KINDS = [
-  "rental",
-  "sale",
-] as const satisfies readonly (keyof CatalogPropertyPrices)[]
-
-// Les prix du bien selon son mode de commercialisation : le loyer, le prix de vente, ou les deux. Un prix que le mode ne
-// comprend pas arrive à `null` (la projection ne l'expose pas) : il n'est pas affiché. Rien du tout sans prix.
-//
-// **À confirmer sur la maquette `HJoQI`** (la V1 les montrait, la note `r7JYm` attend un « prix mensuel ») : ce composant
-// est isolé pour pouvoir les retirer d'un coup (le supprimer, retirer `aside` de `PropertyHeader` et le champ `prices` de
-// la projection). Une liste de définitions : « Location — $4 500 ».
+// Les prix du bien, sous la galerie (maquette `HJoQI`) : le prix de vente en grand et le loyer en petit dessous ; un bien
+// qui n'est qu'en location a son loyer en grand. Un prix que le mode ne comprend pas arrive à `null` (la projection ne
+// l'expose pas) : il n'est pas affiché. Rien du tout sans prix.
 export function PropertyPrices({ prices }: { prices: CatalogPropertyPrices }) {
-  const rows = PRICE_KINDS.flatMap((key) => {
-    const amount = prices[key]
-    return amount === null ? [] : [{ key, label: TEXTS[key], amount }]
-  })
-  if (rows.length === 0) return null
+  const main =
+    prices.sale !== null
+      ? { label: TEXTS.sale, amount: prices.sale }
+      : prices.rental !== null
+        ? { label: TEXTS.rental, amount: prices.rental }
+        : null
+  if (!main) return null
+  const secondary = prices.sale !== null ? prices.rental : null
 
   return (
     <dl
       data-catalog-prices
       aria-label={TEXTS.label}
-      className="flex flex-wrap gap-x-10 gap-y-4 lg:justify-end lg:pb-2"
+      className="flex flex-col gap-2"
     >
-      {rows.map((row) => (
-        <div key={row.key} className="flex flex-col gap-1.5 lg:items-end">
-          <dt className="font-lux-body text-[11px] tracking-[0.32em] text-lux-text-soft uppercase">
-            {row.label}
-          </dt>
-          <dd className="font-lux text-[36px] leading-none font-light text-lux-gold tabular-nums">
-            {formatPrice(row.amount)}
-          </dd>
+      <div className="flex flex-col gap-2">
+        <dt className="flex items-center gap-2 font-lux-body text-[12px] text-lux-text-soft">
+          <span aria-hidden className="size-1.5 rounded-xs bg-lux-gold" />
+          {main.label}
+        </dt>
+        <dd className="font-lux text-[36px] leading-none font-normal text-lux-cream tabular-nums">
+          {formatPrice(main.amount)}
+        </dd>
+      </div>
+      {secondary !== null && (
+        <div className="flex items-center gap-2 font-lux-body text-[12px] text-lux-muted">
+          <dt>{TEXTS.rental}</dt>
+          <span aria-hidden>·</span>
+          <dd className="tabular-nums">{formatPrice(secondary)}</dd>
         </div>
-      ))}
+      )}
     </dl>
   )
 }

@@ -511,24 +511,39 @@ export const CatalogPropertyPricesSchema = z.object({
 
 export type CatalogPropertyPrices = z.infer<typeof CatalogPropertyPricesSchema>
 
+// Le stockage d'un bien, pour le « Résumé du bien » de sa fiche : le type de coffre, et sa capacité en kg quand il en a un
+// (`null` sinon, jamais le 0 que la base enregistre).
+export const CatalogPropertyStorageSchema = z.object({
+  type: z.enum(PROPERTY_CHEST_TYPES),
+  capacity: z.number().int().positive().nullable(),
+})
+
+export type CatalogPropertyStorage = z.infer<
+  typeof CatalogPropertyStorageSchema
+>
+
 // Un bien **tel que sa fiche publique le lit** : une projection à part de `Property` (celle du back-office), ouverte à
 // tout visiteur. Rien d'autre ne sort de la route :
 //
+// - `address` : l'adresse saisie par l'agent, sous le nom du bien, `null` quand il n'en a pas ;
 // - `status` : `available` / `unavailable` (de `isAvailable`), comme sur les cartes ;
 // - `typeName`, `categoryName` : le **nom** du type et de la catégorie, `null` quand ils sont masqués (`isVisible`) ou
 //   supprimés — les listes publiques ne les montrent pas non plus ;
 // - `description` : `null` quand le bien n'en a pas (la section n'existe pas) ;
 // - `photos` : les photos actives, dans l'ordre, la première est la couverture ;
 // - `mapView` : le repère et la vue de la carte, `null` sans repère — **c'est lui qui décide si la section Localisation
-//   existe**. La légende sous la carte est tirée du repère (`findGtaAddress`), jamais de l'adresse libre ;
-// - `prices` : voir `CatalogPropertyPricesSchema`.
+//   existe**. La légende sous la carte est tirée du repère (`findGtaAddress`) ;
+// - `prices` : voir `CatalogPropertyPricesSchema` ;
+// - `storage` : voir `CatalogPropertyStorageSchema` ;
+// - `isFurnished` : la pastille « Meublé » sous les prix.
 //
-// Jamais : l'adresse libre, le coffre et les autres caractéristiques, le mode de commercialisation, `isOnline`, les
-// dates, quoi que ce soit du back-office.
+// Jamais : les autres caractéristiques, le mode de commercialisation, `isOnline`, les dates, quoi que ce soit du
+// back-office.
 export const CatalogPropertyDetailSchema = z.object({
   id: z.string(),
   name: z.string(),
   tagline: z.string(),
+  address: z.string().nullable(),
   description: z.string().nullable(),
   status: z.enum(CATALOG_PROPERTY_STATUSES),
   typeName: z.string().nullable(),
@@ -536,6 +551,8 @@ export const CatalogPropertyDetailSchema = z.object({
   photos: z.array(CatalogPropertyPhotoSchema),
   mapView: PropertyMapViewSchema.nullable(),
   prices: CatalogPropertyPricesSchema,
+  storage: CatalogPropertyStorageSchema,
+  isFurnished: z.boolean(),
 })
 
 export type CatalogPropertyDetail = z.infer<typeof CatalogPropertyDetailSchema>

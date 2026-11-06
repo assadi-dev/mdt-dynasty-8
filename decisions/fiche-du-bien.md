@@ -16,10 +16,19 @@ note `UxMBC`). Prolonge [catalogue-des-biens.md](catalogue-des-biens.md).
   `description` (`null` si vide), `status` (`available` / `unavailable`), `typeName` et `categoryName` (`null` quand le type ou
   la catégorie sont masqués ou supprimés), `photos` (`{ id, url }` dans l'ordre, la première est la couverture), `mapView`
   (`null` sans repère), `prices` (`{ rental, sale }`, un prix que le mode ne comprend pas est `null`, jamais le 0 de la base).
-  **Jamais** : l'adresse libre, le coffre et les caractéristiques (section exclue de la fiche), le mode de
-  commercialisation, `isOnline`, les dates, le nom du fichier d'une photo, rien du back-office.
-- **Prix à confirmer** sur la maquette : ils sont isolés (`PropertyPrices` + champ `prices`) pour pouvoir être retirés d'un
-  coup.
+  **Ajoutés le 06/11/2026** pour coller à la maquette (en-tête et « Résumé du bien », relevés sur les captures de l'utilisateur,
+  Pencil étant coupé) : `address` (`null` si vide, la page écrit alors « Adresse non renseignée ») et `storage`
+  (`{ type, capacity }`, la capacité seulement avec un coffre), puis `isFurnished`. Ils remplacent la règle de départ, qui excluait
+  l'adresse et le coffre.
+- **Pastilles sous les prix** (`PropertyAttributes`) : une pastille n'existe que si son information existe (décision de
+  l'utilisateur) — « Meublé » pour un bien meublé, le coffre avec sa capacité ou « sur demande ». Ni « Non meublé » ni la pastille
+  « Pas de coffre » de la maquette, que le « Résumé du bien » indique déjà.
+  **Jamais** : les autres caractéristiques (section exclue de la fiche), le mode de commercialisation, `isOnline`, les dates,
+  le nom du fichier d'une photo, rien du back-office.
+- **`tagline`, `typeName`, `categoryName`** ne sont plus affichés (absents de l'en-tête de la maquette). `tagline` sert encore à
+  la description de l'onglet ; les deux autres restent dans la projection tant que le reste de la maquette n'est pas relu.
+- **« Contacter l'agence »** : le bouton de la maquette n'est pas repris dans le « Résumé du bien » (décision de l'utilisateur,
+  06/11/2026).
 - **Règle d'accès = la règle « bien catalogué »** du catalogue, **la même condition SQL** (`catalogued` dans
   `repositories/read.ts`, qui reprend `hasActivePropertyPhoto` de `database/drizzle/utils/property-photos.ts`) : en ligne, non
   supprimé, avec au moins une photo active. Les photos se lisent ensuite **sans contrôle** (`PropertyPhotosServicesImpl.uncheckedList`,

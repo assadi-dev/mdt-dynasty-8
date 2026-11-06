@@ -235,6 +235,7 @@ function catalogPropertyDetailFactory(
     id: row.id,
     name: row.name,
     tagline: row.tagline,
+    address: row.address?.trim() || null,
     description: row.description.trim() || null,
     status: row.isAvailable ? "available" : "unavailable",
     typeName: row.typeName,
@@ -244,6 +245,15 @@ function catalogPropertyDetailFactory(
     ),
     mapView: row.mapView ?? null,
     prices: catalogPricesFactory(row),
+    // La capacité n'a de sens qu'avec un coffre : le 0 enregistré sans coffre ou « sur demande » n'est pas exposé.
+    storage: {
+      type: row.chestType,
+      capacity:
+        row.chestType === "chest" && row.chestCapacity > 0
+          ? row.chestCapacity
+          : null,
+    },
+    isFurnished: row.isFurnished,
   }
 }
 

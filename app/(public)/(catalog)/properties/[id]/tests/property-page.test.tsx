@@ -94,6 +94,9 @@ function detail(
       zoom: 5,
     },
     prices: { rental: 250, sale: 30000 },
+    address: "4 Vespucci Boulevard, Del Perro",
+    storage: { type: "chest", capacity: 1500 },
+    isFurnished: true,
     ...overrides,
   }
 }
@@ -150,21 +153,30 @@ describe("rendu (préchargement serveur)", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Villa Vespucci Beach" })
     ).toBeInTheDocument()
+    // Le retour au catalogue, au-dessus de l'en-tête.
+    expect(
+      screen.getByRole("link", { name: "Retour au catalogue" })
+    ).toHaveAttribute("href", "/properties")
     // L'en-tête (les cartes des biens similaires ont aussi leur état : on regarde la fiche seule).
     const fiche = screen.getByRole("article", { name: "Villa Vespucci Beach" })
-    expect(
-      within(fiche).getByText("Villa pieds dans l'eau")
-    ).toBeInTheDocument()
     expect(within(fiche).getByText("Disponible")).toBeInTheDocument()
-    expect(within(fiche).getByText("Type de bien :")).toBeInTheDocument()
-    expect(within(fiche).getByText("Villa")).toBeInTheDocument()
-    expect(within(fiche).getByText("Prestige")).toBeInTheDocument()
-    // Les prix (l'espace des milliers est insécable : on compare le texte brut).
+    expect(
+      within(fiche).getByText("4 Vespucci Boulevard, Del Perro")
+    ).toBeInTheDocument()
+    // Les prix : la vente en grand, puis le loyer (l'espace des milliers est insécable : on compare le texte brut).
     expect(
       within(screen.getByLabelText("Prix du bien"))
         .getAllByRole("definition")
         .map((price) => price.textContent)
-    ).toEqual([formatPrice(250), formatPrice(30000)])
+    ).toEqual([formatPrice(30000), formatPrice(250)])
+    // Le résumé : la disponibilité, les prix et la taille de stockage, sans bouton de contact.
+    const summary = screen.getByRole("region", { name: "Résumé du bien" })
+    expect(
+      within(summary)
+        .getAllByRole("definition")
+        .map((value) => value.textContent)
+    ).toEqual(["Oui", formatPrice(30000), formatPrice(250), "1 500 kg"])
+    expect(within(summary).queryByRole("link")).not.toBeInTheDocument()
 
     expect(
       screen.getByRole("button", { name: "Agrandir la photo 1 sur 3" })
@@ -206,8 +218,126 @@ describe("rendu (préchargement serveur)", () => {
 
     await renderPage()
 
-    expect(screen.getByText("Vente")).toBeInTheDocument()
-    expect(screen.queryByText("Location")).not.toBeInTheDocument()
+    expect(screen.getAllByText("Prix de vente")).toHaveLength(2)
+    expect(screen.queryByText("Prix de location")).not.toBeInTheDocument()
+  })
+
+  test("un bien en location seule : son loyer en grand, sans prix de vente", async () => {
+    serverDetail.mockResolvedValue(
+      detail({ prices: { rental: 250, sale: null } })
+    )
+    stubNetwork()
+
+    await renderPage()
+
+    expect(
+      within(screen.getByLabelText("Prix du bien"))
+        .getAllByRole("definition")
+        .map((price) => price.textContent)
+    ).toEqual([formatPrice(250)])
+    expect(screen.queryByText("Prix de vente")).not.toBeInTheDocument()
+  })
+
+  test("indisponible, sans adresse ni coffre : le badge, le texte d'attente et « Pas de coffre »", async () => {
+    serverDetail.mockResolvedValue(
+      detail({
+        status: "unavailable",
+        address: null,
+        storage: { type: "none", capacity: null },
+      })
+    )
+    stubNetwork()
+
+    await renderPage()
+
+    const fiche = screen.getByRole("article", { name: "Villa Vespucci Beach" })
+    expect(within(fiche).getByText("Non disponible")).toBeInTheDocument()
+    expect(
+      within(fiche).getByText("Adresse non renseignée")
+    ).toBeInTheDocument()
+    const summary = screen.getByRole("region", { name: "Résumé du bien" })
+    expect(within(summary).getByText("Non")).toBeInTheDocument()
+    expect(within(summary).getByText("Pas de coffre")).toBeInTheDocument()
+  })
+
+  test("les pastilles : « Meublé » et le coffre avec sa capacité", async () => {
+    serverDetail.mockResolvedValue(detail())
+    stubNetwork()
+
+    await renderPage()
+
+    const fiche = screen.getByRole("article", { name: "Villa Vespucci Beach" })
+    expect(within(fiche).getByText("Meublé")).toBeInTheDocument()
+    // Testing Library ramène toute espace, l'espace insécable des milliers comprise, à une espace simple.
+    expect(within(fiche).getByText("Coffre 1 500 kg")).toBeInTheDocument()
+  })
+
+  test("un coffre « sur demande » a sa pastille, sans « Meublé » pour un bien non meublé", async () => {
+    serverDetail.mockResolvedValue(
+      detail({
+        isFurnished: false,
+        storage: { type: "onRequest", capacity: null },
+      })
+    )
+    stubNetwork()
+
+    await renderPage()
+
+    const fiche = screen.getByRole("article", { name: "Villa Vespucci Beach" })
+    expect(within(fiche).getByText("Coffre sur demande")).toBeInTheDocument()
+    expect(within(fiche).queryByText("Meublé")).not.toBeInTheDocument()
+    expect(within(fiche).queryByText("Non meublé")).not.toBeInTheDocument()
+  })
+
+  test("ni meublé ni coffre : aucune pastille et pas de liste vide", async () => {
+    serverDetail.mockResolvedValue(
+      detail({
+        isFurnished: false,
+        storage: { type: "none", capacity: null },
+      })
+    )
+    stubNetwork()
+
+    const { container } = render(
+      await Page({
+        params: Promise.resolve({ id: ID }),
+        searchParams: Promise.resolve({}),
+      }),
+      {
+        wrapper: ({ children }) => (
+          <QueryClientProvider
+            client={
+              new QueryClient({
+                defaultOptions: {
+                  queries: { retry: false, staleTime: 60 * 1000 },
+                },
+              })
+            }
+          >
+            {children}
+          </QueryClientProvider>
+        ),
+      }
+    )
+
+    expect(container.querySelector("[data-catalog-attributes]")).toBeNull()
+    // « Pas de coffre » reste dit par le résumé, une seule fois.
+    expect(screen.getAllByText("Pas de coffre")).toHaveLength(1)
+  })
+
+  test("un coffre « sur demande » s'écrit ainsi dans le résumé", async () => {
+    serverDetail.mockResolvedValue(
+      detail({ storage: { type: "onRequest", capacity: null } })
+    )
+    stubNetwork()
+
+    await renderPage()
+
+    expect(
+      within(
+        screen.getByRole("region", { name: "Résumé du bien" })
+      ).getByText("Sur demande")
+    ).toBeInTheDocument()
   })
 
   test("sans repère ni description : ni section Localisation ni section Description", async () => {

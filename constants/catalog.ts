@@ -140,16 +140,31 @@ export const CATALOG = {
   property: {
     // Le nom accessible du bouton d'une carte de la Galerie : « Voir la fiche de Villa Aurore ».
     open: (name: string) => `Voir la fiche de ${name}`,
-    // L'en-tête : l'eyebrow au-dessus du nom (`h1`), puis l'état et les pastilles du type et de la catégorie. Les deux
-    // intitulés des pastilles ne sont lus que par les technologies d'assistance (« Type de bien : Villa »).
-    eyebrow: "Fiche détaillée",
-    type: "Type de bien",
-    category: "Catégorie",
-    // Les prix (à confirmer sur la maquette, cf. `PropertyPrices`) : un seul, ou les deux selon le mode du bien.
+    // Le lien au-dessus de l'en-tête.
+    back: "Retour au catalogue",
+    // Le badge à côté du nom : plus explicite que celui posé sur les photos (`CATALOG.status`).
+    availability: {
+      available: "Disponible",
+      unavailable: "Non disponible",
+    },
+    noAddress: "Adresse non renseignée",
+    // Les prix sous la galerie : un seul, ou les deux selon le mode du bien.
     prices: {
       label: "Prix du bien",
-      rental: "Location",
-      sale: "Vente",
+      rental: "Prix de location",
+      sale: "Prix de vente",
+    },
+    // La carte « Résumé du bien », à droite de la description.
+    summary: {
+      title: "Résumé du bien",
+      availability: "Disponibilité",
+      available: "Oui",
+      unavailable: "Non",
+      storage: "Taille de stockage",
+      storageNone: "Pas de coffre",
+      storageOnRequest: "Sur demande",
+      // « 350 kg » : la capacité est formatée par l'appelant.
+      storageCapacity: (capacity: string) => `${capacity} kg`,
     },
     // La galerie : la photo principale, le rail de vignettes et la visionneuse plein écran.
     gallery: {

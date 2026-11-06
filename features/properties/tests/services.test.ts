@@ -717,12 +717,16 @@ describe("catalogDetail (fiche publique)", () => {
     id: ID,
     name: "Villa Vespucci Beach",
     tagline: "Villa pieds dans l'eau",
+    address: "4 Vespucci Boulevard, Del Perro",
     description: "Grande terrasse.",
     isAvailable: true,
     mapView: MAP_VIEW,
     commercialMode: "both",
     rentalPrice: 250,
     salePrice: 30000,
+    chestType: "chest",
+    chestCapacity: 350,
+    isFurnished: true,
     typeName: "Villa",
     categoryName: "Prestige",
     ...overrides,
@@ -759,6 +763,7 @@ describe("catalogDetail (fiche publique)", () => {
       id: ID,
       name: "Villa Vespucci Beach",
       tagline: "Villa pieds dans l'eau",
+      address: "4 Vespucci Boulevard, Del Perro",
       description: "Grande terrasse.",
       status: "available",
       typeName: "Villa",
@@ -770,20 +775,43 @@ describe("catalogDetail (fiche publique)", () => {
       ],
       mapView: MAP_VIEW,
       prices: { rental: 250, sale: 30000 },
+      storage: { type: "chest", capacity: 350 },
+      isFurnished: true,
     })
-    // Jamais l'adresse, le coffre, le mode, l'état interne ni les dates.
+    // Jamais le mode, l'état interne ni les dates.
     expect(Object.keys(detail).sort()).toEqual([
+      "address",
       "categoryName",
       "description",
       "id",
+      "isFurnished",
       "mapView",
       "name",
       "photos",
       "prices",
       "status",
+      "storage",
       "tagline",
       "typeName",
     ])
+  })
+
+  test("sans coffre ou « sur demande », aucune capacité n'est exposée ; une adresse vide est `null`", async () => {
+    photosService.uncheckedList.mockResolvedValue(detailPhotos)
+
+    read.findCatalogDetail.mockResolvedValue(
+      detailRow({ chestType: "none", chestCapacity: 0, address: "   " })
+    )
+    const none = await PropertiesServicesImpl.catalogDetail(ID)
+    expect(none.storage).toEqual({ type: "none", capacity: null })
+    expect(none.address).toBeNull()
+
+    read.findCatalogDetail.mockResolvedValue(
+      detailRow({ chestType: "onRequest", chestCapacity: 0, address: null })
+    )
+    const onRequest = await PropertiesServicesImpl.catalogDetail(ID)
+    expect(onRequest.storage).toEqual({ type: "onRequest", capacity: null })
+    expect(onRequest.address).toBeNull()
   })
 
   test.each([

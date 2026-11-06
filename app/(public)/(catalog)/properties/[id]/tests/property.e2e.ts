@@ -11,6 +11,7 @@ type CatalogDetail = {
   id: string
   name: string
   tagline: string
+  address: string | null
   description: string | null
   photos: { id: string; url: string }[]
   mapView: unknown
@@ -32,7 +33,7 @@ async function firstCatalogProperty(
   return (await request.get(`/api/v1/property/${id}/catalog`)).json()
 }
 
-test("la fiche d'un bien se charge sans compte : nom, accroche, galerie, navbar et pied de page", async ({
+test("la fiche d'un bien se charge sans compte : retour au catalogue, nom, adresse, galerie, résumé, navbar et pied de page", async ({
   page,
   request,
 }) => {
@@ -46,7 +47,15 @@ test("la fiche d'un bien se charge sans compte : nom, accroche, galerie, navbar 
   await expect(
     page.getByRole("heading", { level: 1, name: property.name })
   ).toBeVisible()
-  await expect(page.getByText(property.tagline).first()).toBeVisible()
+  await expect(
+    page.getByRole("link", { name: "Retour au catalogue" })
+  ).toHaveAttribute("href", "/properties")
+  await expect(
+    page.getByText(property.address ?? "Adresse non renseignée").first()
+  ).toBeVisible()
+  await expect(
+    page.getByRole("region", { name: "Résumé du bien" })
+  ).toBeVisible()
   await expect(
     page.getByRole("button", {
       name: `Agrandir la photo 1 sur ${property.photos.length}`,
@@ -114,14 +123,17 @@ test("la route publique ne rend que la projection publique, et 404 pour un bien 
   const property = await firstCatalogProperty(request)
   if (property) {
     expect(Object.keys(property).sort()).toEqual([
+      "address",
       "categoryName",
       "description",
       "id",
+      "isFurnished",
       "mapView",
       "name",
       "photos",
       "prices",
       "status",
+      "storage",
       "tagline",
       "typeName",
     ])
