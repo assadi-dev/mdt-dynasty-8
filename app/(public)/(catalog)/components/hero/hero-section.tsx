@@ -23,7 +23,7 @@ export function HeroSection() {
     <section className="relative flex min-h-svh flex-col items-center justify-start overflow-hidden px-6 text-center md:justify-center">
       <HeroBackground />
 
-      <div className="relative z-10 flex max-w-[640px] flex-col items-center gap-6 pt-48 md:justify-center md:pt-0">
+      <div className="relative z-10 flex max-w-[640px] flex-col items-center gap-6 pt-32 md:justify-center md:pt-0">
         <HeroEyebrow>Agence immobilière &amp; décoration</HeroEyebrow>
 
         <h1 className="flex flex-col font-lux text-lux-cream">
