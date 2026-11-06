@@ -3,7 +3,9 @@
 import { useFetchVisiblePropertyCategories } from "../../hooks/use-fetch-visible-property-categories"
 import { useFetchVisiblePropertyTypes } from "../../hooks/use-fetch-visible-property-types"
 import { useCatalogPropertiesList } from "../hooks/use-catalog-properties-list"
+import { CATALOG_ENTRANCE, enterDelay } from "./catalog-entrance"
 import { CatalogCount, CatalogHeader } from "./catalog-header"
+import styles from "./catalog-motion.module.css"
 import { CatalogResults } from "./catalog-results"
 import { CatalogFiltersPanel } from "./form/catalog-filters-panel"
 
@@ -15,9 +17,9 @@ import { CatalogFiltersPanel } from "./form/catalog-filters-panel"
 // bien » et « Catégorie » viennent des hooks publics de l'accueil. `page.tsx` a préchargé les trois lectures : le premier
 // rendu a déjà ses cartes, ses totaux et ses choix.
 //
-// **Structure laissée à `animation-expert`** : `CatalogHeader` (eyebrow, titre, compteur `data-catalog-count`),
-// `CatalogFiltersPanel`, la grille (`li[data-catalog-card]`, clé = id du bien), la rangée de chargement
-// (`data-catalog-loading`) et le pied de liste (`data-catalog-status`) sont des blocs séparés, sans mouvement ajouté ici.
+// **Mouvement** (cf. decisions/catalogue-des-biens.md, « Mouvement ») : une seule cascade d'entrée, en CSS, dans l'ordre
+// de lecture — l'en-tête (`CatalogHeader`), le panneau de filtres (enveloppé ici), puis les cartes (`CatalogResults`) —,
+// au calendrier de `CATALOG_ENTRANCE`.
 export function PropertiesPageClient() {
   const list = useCatalogPropertiesList()
   const { data: types = [] } = useFetchVisiblePropertyTypes()
@@ -35,14 +37,17 @@ export function PropertiesPageClient() {
             />
           }
         />
-        <CatalogFiltersPanel
-          initial={list.draft}
-          syncKey={list.filtersKey}
-          types={types}
-          categories={categories}
-          onApply={list.apply}
-        />
+        <div className={styles.rise} style={enterDelay(CATALOG_ENTRANCE.panel)}>
+          <CatalogFiltersPanel
+            initial={list.draft}
+            syncKey={list.filtersKey}
+            types={types}
+            categories={categories}
+            onApply={list.apply}
+          />
+        </div>
         <CatalogResults
+          resultsKey={list.filtersKey}
           properties={list.properties}
           total={list.total}
           hasData={list.hasData}

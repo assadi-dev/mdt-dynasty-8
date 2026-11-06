@@ -1,0 +1,143 @@
+/*
+ * Le mouvement du catalogue (`/properties`), en CSS : cf. decisions/catalogue-des-biens.md, « Mouvement ».
+ *
+ * Pourquoi du CSS et pas Motion : l'en-tête, le panneau et la première page de cartes sont dans le HTML du serveur.
+ * Une entrée Motion y écrit son état de départ (`opacity: 0` en ligne) et ne le lève qu'après l'hydratation : la page
+ * resterait vide le temps que le JavaScript arrive. Une animation CSS démarre au premier affichage, avant et sans
+ * JavaScript, et l'hydratation ne la touche pas (même classe, même style) : aucun « visible → caché → visible ».
+ *
+ * Les délais viennent du calendrier `catalog-entrance.ts` (`--enter-delay`, posé en style) ; amplitudes et durées sont
+ * ici. Remplissage `backwards` : l'état de départ tient pendant le délai, puis l'élément revient à ses propres styles
+ * (opacité 1, aucun `transform`) ; rien ne reste sur la couche une fois l'entrée finie, d'où l'absence de
+ * `will-change` (le navigateur promeut la couche le temps de l'animation). Seuls `opacity` et `transform` bougent.
+ */
+
+/* Arrivée « éditoriale » : expo out, la courbe `EASE_OUT` de `lib/animation.ts`. */
+.rise,
+.card,
+.settle,
+.countChange,
+.fadeIn {
+  --enter-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --enter-delay: 0s;
+  --enter-scale: 1;
+}
+
+/* En-tête et panneau : chaque élément monte de `--enter-y` (posé par élément : le titre, plus grand, de plus loin)
+   en 0,8 s ; avec l'expo out, il est en place à l'œil vers 0,4 s, le reste est l'amorti. */
+.rise {
+  --enter-y: 14px;
+  --enter-duration: 0.8s;
+  animation: enter var(--enter-duration) var(--enter-ease) var(--enter-delay)
+    backwards;
+}
+
+.riseSmall {
+  --enter-y: 10px;
+}
+
+.riseLarge {
+  --enter-y: 20px;
+}
+
+/* Une carte : 24 px et un très léger recul (0,96), comme les cartes de la Galerie de l'accueil (0,95) mais un cran
+   plus discret, car la grille en montre des dizaines. 0,7 s : une rangée de quatre (trois écarts de 0,06 s) est en
+   place à l'œil en moins de 0,5 s. */
+.card {
+  --enter-y: 24px;
+  --enter-scale: 0.96;
+  --enter-duration: 0.7s;
+}
+
+/* Les cartes du premier rendu (HTML du serveur, ou page ouverte par un lien) entrent avec la cascade de la page. */
+.card[data-enter="page"],
+.card[data-enter="play"] {
+  animation: enter var(--enter-duration) var(--enter-ease) var(--enter-delay)
+    backwards;
+}
+
+/* Une carte ajoutée ensuite (page suivante, nouveaux résultats) attend d'arriver à l'écran. Cet état n'existe que
+   rendu par le navigateur : il n'apparaît jamais dans le HTML du serveur. Le focus clavier la montre aussitôt : un
+   lien atteint au clavier n'est jamais invisible, même avant que l'observateur ne la voie. */
+.card[data-enter="wait"] {
+  opacity: 0;
+}
+
+.card[data-enter="wait"]:focus-within {
+  opacity: 1;
+}
+
+/* Un état qui apparaît (vide, erreur) : un fondu et 8 px, de quoi signaler le changement sans le jouer. */
+.settle {
+  --enter-y: 8px;
+  --enter-duration: 0.5s;
+  animation: enter var(--enter-duration) var(--enter-ease) var(--enter-delay)
+    backwards;
+}
+
+/* Le nombre du compteur qui change (filtres) : il monte de 8 px en fondu, sans compte à rebours. */
+.countChange {
+  --enter-y: 8px;
+  --enter-duration: 0.45s;
+  animation: enter var(--enter-duration) var(--enter-ease) var(--enter-delay)
+    backwards;
+}
+
+/* Un texte qui change (pied de liste, « dont N disponibles ») ou des squelettes qui arrivent : un fondu seul. */
+.fadeIn {
+  --enter-duration: 0.35s;
+  animation: fade var(--enter-duration) var(--enter-ease) var(--enter-delay)
+    backwards;
+}
+
+/* Écran tactile ou petit écran : moitié moins de course, plus de recul, un quart plus court. Le doigt fait défiler
+   vite (inertie), un grand mouvement s'y lit comme un retard ; et un téléphone a moins de marge de calcul. */
+@media (pointer: coarse), (max-width: 639px) {
+  .rise {
+    --enter-y: 8px;
+    --enter-duration: 0.6s;
+  }
+
+  .riseSmall {
+    --enter-y: 6px;
+  }
+
+  .riseLarge {
+    --enter-y: 12px;
+  }
+
+  .card {
+    --enter-y: 12px;
+    --enter-scale: 1;
+    --enter-duration: 0.5s;
+  }
+}
+
+/* Mouvement réduit : plus de glissement ni d'échelle, plus de cascade (aucun délai) ; il reste un fondu de 0,2 s, pour
+   que rien n'apparaisse d'un coup. L'état d'attente d'une carte, lui, reste : elle fond à son arrivée à l'écran. */
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .card[data-enter="page"],
+  .card[data-enter="play"],
+  .settle,
+  .countChange,
+  .fadeIn {
+    animation-name: fade;
+    animation-duration: 0.2s;
+    animation-delay: 0s;
+  }
+}
+
+/* Une seule image clé de départ : l'arrivée est l'état propre de l'élément. */
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--enter-y), 0) scale(var(--enter-scale));
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}

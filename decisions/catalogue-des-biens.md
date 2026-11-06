@@ -56,7 +56,62 @@ Plan et maquette : [maquette/decisions/catalogue-biens.md](../maquette/decisions
 - **États** : squelettes aux dimensions des cartes (`PropertyGalleryCardSkeleton`, partagé avec la Galerie) au premier
   chargement et pendant la page suivante ; vide (catalogue vide, ou filtres sans résultat + « Effacer les filtres ») ; erreur
   (« Réessayer ») ; échec de la page suivante (les cartes restent, « Réessayer » dans le pied de liste).
-- **Mouvement** : rien d'ajouté au-delà du parallax des cartes ; laissé à `animation-expert` (cf. le plan, §11).
+- **Mouvement** : voir la section suivante.
+
+## Mouvement
+
+En place · 06/11/2026 · `properties/components/catalog-motion.module.css` (amplitudes, durées, réduction de mouvement),
+`catalog-entrance.ts` (calendrier, décalages), `card/catalog-property-card.tsx`, `hooks/use-entrance-observer.ts`,
+`hooks/use-change-version.ts`. Testé par `tests/catalog-motion.test.tsx`.
+
+**Outil : des animations CSS, pas Motion.** L'en-tête, le panneau et la première page de cartes sont dans le HTML du
+serveur (préchargement). Une entrée Motion (`Reveal` / `RevealItem`, comme l'accueil) y écrit `opacity: 0` en ligne et
+ne le lève qu'après l'hydratation : la page resterait vide le temps du JavaScript (`VISIBLE_WITHOUT_JS` ne couvre que le
+cas « sans JavaScript du tout »). Une `@keyframes` démarre au premier affichage, avec ou sans JavaScript, et l'hydratation
+ne la touche pas : aucun « visible → caché → visible ». Le HTML servi ne contient aucun `opacity: 0`. Une seule mécanique
+sert aussi aux cartes ajoutées ensuite, et rien ne tourne en JavaScript image par image. Seuls `opacity` et `transform`
+bougent, avec un remplissage `backwards` : une fois l'entrée finie, l'élément revient à ses propres styles et rien ne
+reste sur la couche (pas de `will-change`).
+
+Partagé avec l'accueil : la courbe (`EASE_OUT`, expo out, `cubic-bezier(0.22, 1, 0.36, 1)`), le principe de la cascade dans
+l'ordre de lecture et l'amplitude des en-têtes (`SectionHeader` : 10 / 20 px), celle des cartes (Galerie : 24 px + recul).
+Le parallax des photos (`ParallaxPhoto`) n'est pas touché : l'entrée anime le `li`, le parallax un calque plus bas.
+
+| Zone | Ce qui bouge | Valeurs |
+|---|---|---|
+| En-tête | cascade : eyebrow (0 s), « Tous nos » (0,1), « Biens » (0,2), compteur (0,3) ; fondu + montée | 10 / 20 / 20 / 14 px, 0,8 s |
+| Panneau de filtres | à la suite (0,38 s) | 14 px, 0,8 s |
+| Cartes du premier affichage | à la suite (0,48 s + rang × 0,06 s, **borné à 0,24 s**) ; fondu, montée, léger recul | 24 px, échelle 0,96 → 1, 0,7 s |
+| Cartes ajoutées (page suivante, nouveaux résultats) | attendent d'être à l'écran (haut sous 92 % de la hauteur), puis entrent par lots : rang dans le lot × 0,06 s, borné à 0,24 s, chaque lot repart de zéro | idem |
+| Changement de filtres / tri | pendant le chargement, la grille passe à 45 % d'opacité en 0,3 s, **après 0,15 s** (une réponse rapide ne clignote pas) ; à l'arrivée des résultats, la grille est remontée et ses cartes entrent comme des cartes ajoutées | — |
+| Compteur | quand les totaux changent, le nombre monte en fondu, « dont N disponibles » fond 0,08 s après | 8 px, 0,45 s / 0,35 s |
+| Pied de liste | chaque nouveau texte entre en fondu (pas le premier) | 0,35 s |
+| Rangée de squelettes | entre en fondu ; elle part d'un coup, remplacée par des cartes de la même taille qui entrent | 0,35 s |
+| Vide / erreur | fondu + montée | 8 px, 0,5 s |
+
+- **Une carte n'entre qu'une fois** : son mode (`page` ou `view`) est fixé à son montage, sa clé est l'id du bien. Ni un
+  re-rendu, ni une relecture, ni une page ajoutée ne la rejoue. Une rangée de quatre est en place à l'œil en ~0,5 s.
+- **Un seul `IntersectionObserver`** pour toute la grille (`useEntranceObserver`), créé à la première inscription, coupé
+  au démontage. Il ne fait aucune lecture de mise en page, et une carte s'en retire dès son entrée. Une carte hors écran
+  reste en attente : rien ne s'anime hors de la vue (sauf les cartes de la première page à l'ouverture, au plus 12
+  `opacity` / `transform` composités : une animation CSS ne peut pas savoir avant le JavaScript ce qui est à l'écran).
+- **Nouveaux résultats** : la grille n'est remontée (`key`) que lorsque les données des **nouveaux** filtres sont là
+  (`resultsKey` changé et `isRefetching` faux) : pendant le chargement, ce sont les cartes d'avant, atténuées.
+- **Volontairement immobile** : pas de recul (`scale`) de la grille pendant le chargement (des dizaines de cartes au
+  panneau flouté à redessiner à chaque image) ; pas de chiffres qui défilent au compteur ; pas de sortie animée des
+  cartes ni des squelettes (`AnimatePresence` sur des dizaines de nœuds) ; aucune animation au survol de plus que
+  l'existant.
+- **Tactile ou petit écran** (`pointer: coarse` ou moins de 640 px) : moitié moins de course, pas de recul, durées
+  0,5–0,6 s.
+- **Mouvement réduit** : plus de glissement, d'échelle ni de cascade. Il reste un fondu de 0,2 s, sans délai. Les cartes
+  ajoutées attendent toujours l'écran (fondu à l'arrivée), et l'atténuation de la grille reste (raccourcie à 0,15 s).
+- **Accessibilité** : le texte est dans le DOM dès le premier instant (seule l'opacité bouge). Une carte en attente
+  atteinte au clavier redevient opaque tout de suite (`:focus-within`). Le compteur n'a toujours pas de région vivante et
+  le pied de liste garde son `status` : le nouveau texte est annoncé une fois, comme avant.
+- **Mesuré** (build de production, 06/11/2026) : CLS 0 au chargement (1440 et 390), une seule frame longue (59 ms,
+  l'hydratation), aucune erreur d'hydratation. Les décalages relevés pendant le défilement infini (≈ 0,02 par page) viennent
+  du pied de liste, poussé par la rangée de squelettes quand il est à l'écran. C'est la mise en page du défilement infini,
+  pas le mouvement.
 
 ## Tests
 
@@ -65,6 +120,7 @@ Plan et maquette : [maquette/decisions/catalogue-biens.md](../maquette/decisions
 - `app/api/v1/(properties)/tests/properties-routes.test.ts` : `GET /properties/catalog`.
 - `app/(public)/(catalog)/properties/tests/` : `properties-page.test.tsx` (rendu, URL lue à l'ouverture, « Valider »,
   infini, vide, erreur, préchargement serveur sans appel réseau), `catalog-properties-utils.test.ts` (URL de la Galerie, tri),
+  `catalog-motion.test.tsx` (décalage borné, un seul observateur, une carte n'entre qu'une fois, seules les nouvelles attendent),
   `properties.e2e.ts`.
 - La requête SQL a été jouée sur la base de dev (4 biens catalogués, totaux, tri, filtre) ; pas de test d'intégration
   automatique du repository.

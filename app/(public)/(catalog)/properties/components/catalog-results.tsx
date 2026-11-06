@@ -1,5 +1,7 @@
 "use client"
 
+import { useState } from "react"
+
 import { ListError } from "@/components/shared/ListStates/list-states"
 import { CATALOG } from "@/constants/catalog"
 import type { CatalogProperty } from "@/features/properties/dto/schema"
@@ -8,6 +10,7 @@ import { CatalogEmpty } from "./card/catalog-empty"
 import { CatalogLoadingRow } from "./card/catalog-loading-row"
 import { CatalogPropertyGrid } from "./card/catalog-property-grid"
 import { CatalogScrollStatus } from "./card/catalog-scroll-status"
+import styles from "./catalog-motion.module.css"
 
 const RESULTS_HEADING_ID = "catalogue-resultats"
 
@@ -20,7 +23,15 @@ const RESULTS_HEADING_ID = "catalogue-resultats"
 //   du défilement infini.
 //
 // Un titre `h2` pour les seules technologies d'assistance : il range les noms des cartes (`h3`) sous le titre de la page.
+//
+// **Mouvement** (cf. decisions/catalogue-des-biens.md, « Mouvement ») : la grille garde ses cartes d'un rendu à l'autre
+// (seules les nouvelles entrent). Elle n'est remontée, avec une nouvelle entrée de toutes ses cartes, que lorsque des
+// **résultats d'autres filtres** s'affichent : `generation` augmente quand `resultsKey` (les filtres appliqués) a changé
+// **et** que leurs données sont là (`isRefetching` faux) ; pendant le chargement, ce sont les cartes d'avant, atténuées.
+// La première grille entre avec la cascade de la page si elle était là dès le premier affichage (préchargement
+// serveur), sinon à son arrivée à l'écran. Vide et erreur entrent en fondu.
 export function CatalogResults({
+  resultsKey,
   properties,
   total,
   hasData,
@@ -34,6 +45,8 @@ export function CatalogResults({
   onRetry,
   onReset,
 }: {
+  // Change avec les filtres appliqués.
+  resultsKey: string
   properties: CatalogProperty[]
   total: number
   hasData: boolean
@@ -47,6 +60,15 @@ export function CatalogResults({
   onRetry: () => void
   onReset: () => void
 }) {
+  // Des cartes dès le premier rendu (le HTML du serveur) : elles entrent avec la cascade de la page.
+  const [hadDataAtMount] = useState(hasData)
+  const [shown, setShown] = useState({ key: resultsKey, generation: 0 })
+  // Réglé pendant le rendu, sans effet : les nouveaux résultats remontent la grille dans le même rendu.
+  if (hasData && !isRefetching && shown.key !== resultsKey) {
+    setShown({ key: resultsKey, generation: shown.generation + 1 })
+  }
+  const entrance = shown.generation === 0 && hadDataAtMount ? "page" : "view"
+
   return (
     <section
       aria-labelledby={RESULTS_HEADING_ID}
@@ -58,15 +80,23 @@ export function CatalogResults({
       </h2>
       {hasData ? (
         properties.length === 0 ? (
-          <CatalogEmpty isFiltered={isFiltered} onReset={onReset} />
+          <CatalogEmpty
+            isFiltered={isFiltered}
+            onReset={onReset}
+            className={styles.settle}
+          />
         ) : (
           <>
             <CatalogPropertyGrid
+              key={shown.generation}
+              entrance={entrance}
               properties={properties}
               isRefetching={isRefetching}
               isBusy={isRefetching || isFetchingNextPage}
             />
-            {isFetchingNextPage && <CatalogLoadingRow />}
+            {isFetchingNextPage && (
+              <CatalogLoadingRow className={styles.fadeIn} />
+            )}
             <CatalogScrollStatus
               loaded={properties.length}
               total={total}
@@ -78,7 +108,9 @@ export function CatalogResults({
           </>
         )
       ) : isError ? (
-        <ListError onRetry={onRetry} />
+        <div className={styles.settle}>
+          <ListError onRetry={onRetry} />
+        </div>
       ) : (
         <CatalogLoadingRow rows={2} />
       )}

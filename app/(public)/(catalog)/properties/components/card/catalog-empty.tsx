@@ -14,12 +14,14 @@ const TEXTS = CATALOG.properties.empty
 export function CatalogEmpty({
   isFiltered,
   onReset,
+  className,
 }: {
   isFiltered: boolean
   onReset: () => void
+  className?: string
 }) {
   return (
-    <div role="status" data-catalog-empty>
+    <div role="status" data-catalog-empty className={className}>
       {isFiltered ? (
         <ListEmpty
           icon={SearchX}

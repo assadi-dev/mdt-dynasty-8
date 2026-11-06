@@ -187,7 +187,7 @@ corriger) :
 - intitulés visibles au-dessus des champs du panneau (« Rechercher une adresse », « Type de bien »…) : choix de mise en page,
   pas relu sur `Zb8gZ`.
 
-**À reprendre par `animation-expert`** (rien n'est animé au-delà du parallax des cartes) : cascade d'entrée de l'en-tête
+**Mouvement : fait le 06/11/2026** (cf. `decisions/catalogue-des-biens.md`, « Mouvement » : animations CSS, un seul observateur pour la grille). Liste de départ, toute traitée : cascade d'entrée de l'en-tête
 (`CatalogHeader` : eyebrow, deux moitiés du titre, compteur `[data-catalog-count]`) et du panneau (`CatalogFiltersPanel`) ;
 entrée échelonnée des **nouvelles** cartes à chaque page (`li[data-catalog-card]`, clé = id du bien, les cartes déjà là ne
 remontent pas) ; transition squelette → contenu (`[data-catalog-loading]`) ; compteur qui défile

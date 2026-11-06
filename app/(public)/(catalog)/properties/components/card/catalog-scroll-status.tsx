@@ -1,8 +1,13 @@
 "use client"
 
+import { cn } from "cn"
+
 import { Button } from "@/components/ui/button"
 import { CATALOG } from "@/constants/catalog"
 import { useInfiniteSentinel } from "@/hooks/use-infinite-sentinel"
+
+import { useChangeVersion } from "../../hooks/use-change-version"
+import styles from "../catalog-motion.module.css"
 
 const TEXTS = CATALOG.properties.status
 
@@ -13,6 +18,10 @@ const TEXTS = CATALOG.properties.status
 // Un `status` : une technologie d'assistance annonce « 12 biens affichés sur 41 », puis « Les 41 biens sont affichés ».
 // Si la page suivante échoue, les cartes déjà là restent et le pied de liste propose de la redemander. Un filet or de
 // chaque côté du texte (le langage de l'eyebrow).
+//
+// **Quand le texte change** (« 12 biens affichés sur 41 » → « Chargement… » → « Les 41 biens sont affichés »), il est
+// remonté (`key`) et entre en fondu (0,35 s) ; le premier texte, arrivé avec la page, ne s'anime pas. La région `status`
+// reste la même : elle annonce le nouveau texte comme avant, une fois.
 export function CatalogScrollStatus({
   loaded,
   total,
@@ -34,6 +43,16 @@ export function CatalogScrollStatus({
     watch: loaded,
   })
 
+  const text = isNextPageError
+    ? null
+    : isFetchingNextPage
+      ? TEXTS.loading
+      : hasNextPage
+        ? TEXTS.loaded(loaded, total)
+        : TEXTS.all(total)
+  const version = useChangeVersion(text ?? TEXTS.nextError)
+  const changed = version > 0 ? styles.fadeIn : undefined
+
   return (
     <div
       ref={sentinel}
@@ -42,8 +61,14 @@ export function CatalogScrollStatus({
       className="flex items-center justify-center gap-4 pt-4 font-lux-body text-[12px] tracking-[0.08em] text-lux-text-dim"
     >
       <span aria-hidden className="h-px w-11 bg-lux-gold/40" />
-      {isNextPageError ? (
-        <span className="flex flex-wrap items-center justify-center gap-x-2">
+      {text === null ? (
+        <span
+          key={version}
+          className={cn(
+            "flex flex-wrap items-center justify-center gap-x-2",
+            changed
+          )}
+        >
           {TEXTS.nextError}
           <Button
             type="button"
@@ -55,12 +80,8 @@ export function CatalogScrollStatus({
           </Button>
         </span>
       ) : (
-        <span className="tabular-nums">
-          {isFetchingNextPage
-            ? TEXTS.loading
-            : hasNextPage
-              ? TEXTS.loaded(loaded, total)
-              : TEXTS.all(total)}
+        <span key={version} className={cn("tabular-nums", changed)}>
+          {text}
         </span>
       )}
       <span aria-hidden className="h-px w-11 bg-lux-gold/40" />
