@@ -47,22 +47,27 @@ test("la sélection de biens d'exception est dans le HTML du serveur", async ({
   }
 })
 
-test("la section affiche cinq biens d'exception, dans l'ordre du back-office", async ({
+// Les biens viennent du back-office : le test compare la page à la route publique au lieu d'écrire des noms en dur.
+test("la section affiche les biens d'exception publiés, dans l'ordre du back-office", async ({
   page,
+  request,
 }) => {
+  const response = await request.get("/api/v1/featured-properties")
+  expect(response.ok()).toBe(true)
+  const published = (await response.json()) as { name: string }[]
+
   await page.goto("/")
+  const section = page.locator("#selection")
+  if (published.length === 0) {
+    await expect(section).toHaveCount(0)
+    return
+  }
   await expect(
     page.getByRole("heading", { level: 2, name: "Nos Biens d'Exception" })
   ).toBeVisible()
-  await expect(
-    page.locator("#selection").getByRole("heading", { level: 3 })
-  ).toHaveText([
-    "Villa Aurore",
-    "Penthouse Belvédère",
-    "Maison Perrine",
-    "Loft Atelier Sud",
-    "Duplex Horizon",
-  ])
+  await expect(section.getByRole("heading", { level: 3 })).toHaveText(
+    published.map(({ name }) => name)
+  )
 })
 
 // La Galerie est la galerie **publiée par le back-office, lue en base** (cf. maquette/decisions/accueil-catalogue.md §14 et

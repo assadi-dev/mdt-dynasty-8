@@ -6,6 +6,10 @@ import { useId, useState } from "react"
 
 import { useSwapySort } from "@/components/shared/PhotoUploader/hooks/use-swapy-sort"
 import { slotId } from "@/components/shared/PhotoUploader/photo-rules"
+import {
+  SCROLL_AREA,
+  SegmentBar,
+} from "@/components/shared/SegmentBar/segment-bar"
 import { Button } from "@/components/ui/button"
 import { CATALOG } from "@/constants/catalog"
 import { GALLERY } from "@/constants/gallery"
@@ -13,7 +17,6 @@ import { APP_PAGES } from "@/core/page-and-routes"
 import { GALLERY_PROPERTIES_MAX } from "@/features/gallery/dto/schema"
 
 import type { GalleryDraftCategory } from "../types/gallery"
-import { SCROLL_AREA, SegmentBar } from "./gallery-categories-panel"
 import { GalleryPropertySlot } from "./gallery-property-slot"
 
 // Les cases se rangent en grille selon la largeur : deux colonnes sur mobile, puis des colonnes de 175 px au moins, **cinq
