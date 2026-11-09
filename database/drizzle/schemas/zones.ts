@@ -3,9 +3,8 @@ import { pgTable, text, uniqueIndex } from "drizzle-orm/pg-core"
 
 import { timestamps } from "../utils/timestamps"
 
-// Zone de Los Santos (« Vinewood », « Port », « Sandy Shores »…) : un secteur géographique
-// auquel on pourra rattacher des biens ou des employés. Supprimée en douce (`deletedAt`) pour que
-// ce qui la référencera reste lisible.
+// Zone (un secteur géographique : « Vinewood », « Port »…). Ce à quoi elle se rattache reste à
+// définir. Supprimée en douce (`deletedAt`) pour que ce qui la référencera reste lisible.
 export const zones = pgTable(
   "zones",
   {
