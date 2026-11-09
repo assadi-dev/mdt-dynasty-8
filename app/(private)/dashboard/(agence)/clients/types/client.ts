@@ -11,12 +11,14 @@ export type ClientAbilities = {
   canDelete: boolean
 }
 
-// Ce que la fiche d'un client demande en plus : lire ses contrats (les locations et ventes,
-// `transaction:read`) et les types de bien du menu « Type de contrat » (`property-type:read`).
+// Ce que la fiche d'un client demande en plus : ajouter et supprimer ses documents
+// (`client:update-documents`), lire ses contrats (les locations et ventes, `transaction:read`) et les types de bien
+// du menu « Type de contrat » (`property-type:read`).
 export type ClientDetailAbilities = Pick<
   ClientAbilities,
   "canUpdate" | "canDelete"
 > & {
+  canUpdateDocuments: boolean
   canReadContracts: boolean
   canReadPropertyTypes: boolean
 }

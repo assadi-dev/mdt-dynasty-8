@@ -95,12 +95,6 @@ export const CLIENT = {
       contracts: "Contrats",
       documents: "Documents",
     },
-    // La vue Documents : pas de feature de stockage pour l'instant.
-    files: {
-      addFile: "Ajouter un fichier",
-      title: "Aucun document",
-      description: "Les documents de ce client apparaîtront ici.",
-    },
   },
   form: {
     createTitle: "Ajouter un client",

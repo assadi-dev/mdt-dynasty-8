@@ -1,30 +1,26 @@
 "use client"
 
-import {
-  FileTextIcon,
-  FolderOpenIcon,
-  LockIcon,
-  SearchXIcon,
-  UploadIcon,
-} from "lucide-react"
+import { FileTextIcon, LockIcon, SearchXIcon } from "lucide-react"
 
 import { ListEmpty } from "@/components/shared/ListStates/list-states"
-import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { CLIENT } from "@/constants/client"
 import { CLIENT_CONTRACT } from "@/constants/client-contract"
 
 import type { useClientContractsList } from "../hooks/use-client-contracts-list"
+import type { useClientDocumentsList } from "../hooks/use-client-documents-list"
 import { CLIENT_VIEWS, type ClientView } from "../types/contract"
 import { isContractMode } from "../services/client-contracts.utils"
 import { ContractBento } from "./card/contract-bento"
 import { ContractsToolbar } from "./contracts-toolbar"
+import { DocumentsPanel } from "./documents-panel"
 
 // Onglets de la maquette : pastilles sans conteneur, l'onglet ouvert sur fond or léger.
 const TRIGGER_CLASS_NAME =
   "h-auto flex-none rounded-[10px] px-4 py-[9px] text-[13px] font-medium text-lux-muted hover:text-lux-cream data-active:bg-lux-gold/16 data-active:font-semibold data-active:text-lux-gold dark:text-lux-muted dark:hover:text-lux-cream dark:data-active:border-transparent dark:data-active:bg-lux-gold/16 dark:data-active:text-lux-gold"
 
 type ContractsList = ReturnType<typeof useClientContractsList>
+type DocumentsList = ReturnType<typeof useClientDocumentsList>
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return <h2 className="text-xl font-bold text-lux-cream">{children}</h2>
@@ -103,45 +99,19 @@ function ContractsPanel({ list }: { list: ContractsList }) {
   )
 }
 
-// La vue Documents liste des fichiers : pas de feature de stockage pour l'instant, donc un état vide.
-// Le bouton or « Ajouter un fichier » est celui de la maquette (le seul de la fiche) ; il est réservé
-// à qui peut modifier le client. Sans stockage, il ne fait rien pour l'instant : l'envoi (Uppy, puis
-// la feature `storage/`) s'y branchera.
-function DocumentsPanel({ canUpdate }: { canUpdate: boolean }) {
-  const { files } = CLIENT.detail
-
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <SectionTitle>{CLIENT.detail.tabs.documents}</SectionTitle>
-        {canUpdate ? (
-          <Button
-            type="button"
-            className="h-[34px] gap-2 rounded-[10px] px-3.5 text-[13px] font-semibold"
-          >
-            <UploadIcon className="size-[15px]" />
-            {files.addFile}
-          </Button>
-        ) : null}
-      </div>
-      <ListEmpty
-        icon={FolderOpenIcon}
-        title={CLIENT.detail.files.title}
-        description={CLIENT.detail.files.description}
-      />
-    </div>
-  )
-}
-
 // Le panneau de droite de la fiche : les deux onglets, Contrats et Documents (dans l'URL,
 // `?view=`), et le panneau de l'onglet ouvert. Le panneau d'un onglet qu'on quitte est démonté : sa
 // recherche repart de zéro.
 export function ClientDetailTabs({
+  clientId,
   list,
-  canUpdate,
+  documents,
+  canUpdateDocuments,
 }: {
+  clientId: string
   list: ContractsList
-  canUpdate: boolean
+  documents: DocumentsList
+  canUpdateDocuments: boolean
 }) {
   return (
     <Tabs
@@ -168,7 +138,11 @@ export function ClientDetailTabs({
           {view === "contracts" ? (
             <ContractsPanel list={list} />
           ) : (
-            <DocumentsPanel canUpdate={canUpdate} />
+            <DocumentsPanel
+              clientId={clientId}
+              list={documents}
+              canUpdateDocuments={canUpdateDocuments}
+            />
           )}
         </TabsContent>
       ))}
