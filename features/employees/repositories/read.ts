@@ -18,11 +18,13 @@ import { db } from "@/db"
 import {
   employeeSectors,
   employeeSuspensions,
+  employeeZones,
   employees,
   medias,
   roles,
   session,
   user,
+  zones,
 } from "@/db/schemas"
 import type { MediasSqlInfer, RolesSqlInfer, UserSqlInfer } from "@/db/schemas"
 import type { EmployeesSqlInfer } from "@/db/schemas"
@@ -178,6 +180,19 @@ export const EmployeesReadRepositoriesImpl: IEmployeesReadRepository = {
     return rows.map((row) => row.sector)
   },
 
+  async findZoneIds(employeeId) {
+    // Jointure sur `zones` : une zone supprimée en douce n'est plus une affectation.
+    const rows = await db
+      .select({ zoneId: employeeZones.zoneId })
+      .from(employeeZones)
+      .innerJoin(zones, eq(zones.id, employeeZones.zoneId))
+      .where(
+        and(eq(employeeZones.employeeId, employeeId), isNull(zones.deletedAt))
+      )
+      .orderBy(asc(zones.name), asc(zones.id))
+    return rows.map((row) => row.zoneId)
+  },
+
   async findById(id) {
     const [row] = await selectEmployees()
       .where(and(eq(employees.id, id), notDeleted))
@@ -258,6 +273,26 @@ export const EmployeesReadRepositoriesImpl: IEmployeesReadRepository = {
     const byEmployee: Record<string, string[]> = {}
     for (const { employeeId, sector } of rows) {
       ;(byEmployee[employeeId] ??= []).push(sector)
+    }
+    return byEmployee
+  },
+
+  async findZoneIdsByEmployeeIds(ids) {
+    if (ids.length === 0) return {}
+    const rows = await db
+      .select({
+        employeeId: employeeZones.employeeId,
+        zoneId: employeeZones.zoneId,
+      })
+      .from(employeeZones)
+      .innerJoin(zones, eq(zones.id, employeeZones.zoneId))
+      .where(
+        and(inArray(employeeZones.employeeId, ids), isNull(zones.deletedAt))
+      )
+      .orderBy(asc(zones.name), asc(zones.id))
+    const byEmployee: Record<string, string[]> = {}
+    for (const { employeeId, zoneId } of rows) {
+      ;(byEmployee[employeeId] ??= []).push(zoneId)
     }
     return byEmployee
   },

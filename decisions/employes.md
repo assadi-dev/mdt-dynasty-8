@@ -23,6 +23,17 @@ Modèle, repositories et services de gestion (créer, modifier, supprimer, mot d
   enregistrement).
 - **Secteurs** : plusieurs par employé, table `employee_sectors` (`employeeId`, `sector`,
   clé primaire composée). Libellé libre pour l'instant : le catalogue n'est pas défini.
+- **Affectation** (09/11/2026) : les **zones** (table `zones`, cf. `zones.md`) où l'employé travaille. Relation **plusieurs-à-plusieurs**
+  (un employé dans plusieurs zones, une zone avec plusieurs employés) par la table de jointure `employee_zones` (`employeeId`, `zoneId`,
+  clé primaire composée, FK en cascade, index sur `zoneId` pour « les employés d'une zone » ; migration `0031`). **Facultative** :
+  pas de ligne = aucune affectation, et l'API rend `zoneIds: []` (jamais `null`). Une table de jointure plutôt qu'une colonne
+  tableau d'ids : la base garantit que chaque zone existe. Exposée par `Employee.zoneIds` (liste des ids, dans l'ordre du nom des
+  zones), saisie par `zoneIds` à la création (absent : aucune) et à la modification (`[]` efface l'affectation, absent la laisse
+  telle quelle) ; au plus **20 zones** (`EMPLOYEE_ZONES_MAX`), doublons retirés, écrite dans la **même transaction** que la fiche.
+  Le service vérifie chaque zone par `ZonesServicesImpl.getById` (`BadRequest` 400 pour une zone inconnue ou supprimée, comme
+  `properties` pour son type et sa catégorie) : **affecter exige donc `zone:read`** en plus de `employee:create` / `employee:update`.
+  Une zone **supprimée en douce** n'est plus rendue (les lectures joignent `zones` et filtrent `deletedAt`), sa ligne de jointure reste.
+  Ni « Mon profil » ni le trombinoscope ne l'exposent ; le formulaire de la page Employés n'a pas encore de champ (il envoie `zoneIds: []`).
 - **Photo** : un fichier de la table unique `medias` (cf. `medias.md`), liée par
   `employees.photoId` → `medias.id` (FK `set null`). Pas encore branchée à l'upload. **Servie par
   `Employee.photoUrl`** (22/10/2026) : le repository de lecture joint `medias` (un média supprimé en

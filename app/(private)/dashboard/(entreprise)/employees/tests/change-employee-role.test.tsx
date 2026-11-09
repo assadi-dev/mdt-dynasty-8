@@ -103,6 +103,7 @@ const WESTON: Employee = {
   phone: "555-0101",
   iban: "",
   sectors: [],
+  zoneIds: [],
   photoId: null,
   photoUrl: null,
   account: {

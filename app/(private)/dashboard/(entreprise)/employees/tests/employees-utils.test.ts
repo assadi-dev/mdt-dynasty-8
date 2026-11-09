@@ -26,6 +26,7 @@ const person = (id: string, firstName: string, lastName: string): Employee => ({
   phone: "",
   iban: "",
   sectors: [],
+  zoneIds: [],
   photoId: null,
   photoUrl: null,
   account: null,
@@ -209,6 +210,7 @@ describe("téléphone « 555-XXXX » : quatre chiffres dans le formulaire, numé
       password: "Motdepasse1",
       birthDate: "",
       sectors: [],
+      zoneIds: [],
     }
     expect(toCreateEmployeeDto(values)).toEqual({
       ...values,

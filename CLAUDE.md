@@ -236,7 +236,7 @@ besoin, jamais de dossier vide.
 
 ### Comptes et employés
 
-- **Employé** = fiche RH (nom, prénom, genre — obligatoire —, secteurs, IBAN, téléphone, photo 3:4).
+- **Employé** = fiche RH (nom, prénom, genre — obligatoire —, secteurs, affectation (zones, facultative, plusieurs), IBAN, téléphone, photo 3:4).
   **Compte** = son login optionnel (0..1) ; un compte est toujours rattaché à un employé
   (`employees.userId`). Le grade n'est pas sur la fiche : c'est le rôle du compte lié. Login = email en minuscules ; convention des comptes employés : `prenom.nom@dynasty8.us`.
 - **Bloquer** (action normale) : motif obligatoire, durée (une fin, ou indéterminée jusqu'à la levée), déblocage auto, coupe les sessions.

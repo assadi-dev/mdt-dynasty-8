@@ -32,6 +32,7 @@ vi.mock("@/features/medias/services", () => ({ MediasServicesImpl: {} }))
 vi.mock("@/features/storage/services", () => ({
   StorageServicesImpl: { presign: vi.fn() },
 }))
+vi.mock("@/features/zones/services", () => ({ ZonesServicesImpl: {} }))
 vi.mock("@/features/roles/repositories/read", () => ({
   RolesReadRepositoriesImpl: {},
 }))

@@ -20,6 +20,7 @@ import {
 } from "@/features/roles/entities/permissions"
 import { RolesServicesImpl } from "@/features/roles/services"
 import { StorageServicesImpl } from "@/features/storage/services"
+import { ZonesServicesImpl } from "@/features/zones/services"
 import {
   ForbiddenError,
   UnauthenticatedError,
@@ -61,14 +62,20 @@ vi.mock("@/features/medias/services", () => ({
 vi.mock("@/features/storage/services", () => ({
   StorageServicesImpl: { presign: vi.fn() },
 }))
+// Les zones de l'affectation : le service vérifie chacune par `ZonesServicesImpl.getById` (aucune base ici).
+vi.mock("@/features/zones/services", () => ({
+  ZonesServicesImpl: { getById: vi.fn() },
+}))
 vi.mock("../repositories/read", () => ({
   EmployeesReadRepositoriesImpl: {
     findByUserId: vi.fn(),
     findSectors: vi.fn(),
+    findZoneIds: vi.fn(),
     findById: vi.fn(),
     findPage: vi.fn(),
     findTeamPage: vi.fn(),
     findSectorsByEmployeeIds: vi.fn(),
+    findZoneIdsByEmployeeIds: vi.fn(),
     countAccountsByRoleId: vi.fn(),
     findSignedInAccounts: vi.fn(),
     existsAccountByEmail: vi.fn(),
@@ -110,6 +117,7 @@ vi.mock("@/features/roles/services", async (importOriginal) => {
 const accounts = vi.mocked(AccountsServicesImpl)
 const medias = vi.mocked(MediasServicesImpl)
 const storage = vi.mocked(StorageServicesImpl)
+const zones = vi.mocked(ZonesServicesImpl)
 const roles = vi.mocked(RolesServicesImpl)
 const read = vi.mocked(EmployeesReadRepositoriesImpl)
 const write = vi.mocked(EmployeesWriteRepositoriesImpl)
@@ -252,6 +260,9 @@ beforeEach(() => {
   roles.getById.mockImplementation(async (id) => roleById[id] ?? null)
   read.findById.mockResolvedValue(rowOf())
   read.findSectors.mockResolvedValue(["San Andreas"])
+  read.findZoneIds.mockResolvedValue(["zone-nord"])
+  read.findZoneIdsByEmployeeIds.mockResolvedValue({})
+  zones.getById.mockResolvedValue({} as never)
   read.existsAccountByEmail.mockResolvedValue(false)
   read.countAccountsByRoleId.mockResolvedValue(2)
   write.create.mockResolvedValue({ ...employee, id: "new-employee-id" })
@@ -470,6 +481,7 @@ describe("getById et collections", () => {
       phone: "555-1728",
       iban: "068NOF",
       sectors: ["San Andreas"],
+      zoneIds: ["zone-nord"],
       photoId: null,
       photoUrl: null,
       account: {
@@ -520,6 +532,9 @@ describe("getById et collections", () => {
     read.findSectorsByEmployeeIds.mockResolvedValue({
       "employee-id": ["San Andreas", "Blaine County"],
     })
+    read.findZoneIdsByEmployeeIds.mockResolvedValue({
+      "employee-id": ["zone-nord", "zone-sud"],
+    })
 
     const page = await EmployeesServicesImpl.collections({
       page: "2",
@@ -549,6 +564,16 @@ describe("getById et collections", () => {
     })
     expect(page.items.map((item) => item.sectors)).toEqual([
       ["San Andreas", "Blaine County"],
+      [],
+    ])
+    // L'affectation vient d'une seule lecture pour toute la page ; une fiche sans zone rend `[]`.
+    expect(read.findZoneIdsByEmployeeIds).toHaveBeenCalledTimes(1)
+    expect(read.findZoneIdsByEmployeeIds).toHaveBeenCalledWith([
+      "employee-id",
+      "other-id",
+    ])
+    expect(page.items.map((item) => item.zoneIds)).toEqual([
+      ["zone-nord", "zone-sud"],
       [],
     ])
     expect(page.items[1].account).toBeNull()
@@ -941,7 +966,8 @@ describe("create", () => {
         phone: "555-0100",
         iban: "DUPONT",
       },
-      ["San Andreas", "Blaine County"]
+      ["San Andreas", "Blaine County"],
+      []
     )
     expect(adapter.linkAccount.mock.invocationCallOrder[0]).toBeLessThan(
       write.create.mock.invocationCallOrder[0]
@@ -956,6 +982,7 @@ describe("create", () => {
     })
     expect(write.create).toHaveBeenCalledWith(
       expect.objectContaining({ iban: null, birthDate: null }),
+      [],
       []
     )
   })
@@ -1062,6 +1089,7 @@ describe("update", () => {
     expect(write.update).toHaveBeenLastCalledWith(
       "employee-id",
       { phone: "555-0000" },
+      undefined,
       undefined
     )
 
@@ -1072,6 +1100,7 @@ describe("update", () => {
     expect(write.update).toHaveBeenLastCalledWith(
       "employee-id",
       { iban: null, birthDate: null },
+      undefined,
       undefined
     )
   })
@@ -1080,9 +1109,12 @@ describe("update", () => {
     await EmployeesServicesImpl.update("employee-id", {
       sectors: ["Blaine County", "Blaine County"],
     })
-    expect(write.update).toHaveBeenCalledWith("employee-id", {}, [
-      "Blaine County",
-    ])
+    expect(write.update).toHaveBeenCalledWith(
+      "employee-id",
+      {},
+      ["Blaine County"],
+      undefined
+    )
   })
 
   test("le nom du compte suit la fiche : « prénom nom », l'autre moitié reprise de la fiche", async () => {
@@ -1098,6 +1130,114 @@ describe("update", () => {
   test("le compte n'est pas touché quand le nom ne change pas", async () => {
     await EmployeesServicesImpl.update("employee-id", { phone: "555-0000" })
     expect(adapter.updateUser).not.toHaveBeenCalled()
+  })
+})
+
+describe("affectation (zones)", () => {
+  test("create : chaque zone est vérifiée, les doublons retirés, et l'affectation écrite avec la fiche", async () => {
+    await EmployeesServicesImpl.create({
+      ...validCreate,
+      zoneIds: ["zone-nord", " zone-sud ", "zone-nord"],
+    })
+
+    expect(zones.getById).toHaveBeenCalledTimes(2)
+    expect(zones.getById).toHaveBeenCalledWith("zone-nord")
+    expect(zones.getById).toHaveBeenCalledWith("zone-sud")
+    expect(write.create).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: "new-user-id" }),
+      [],
+      ["zone-nord", "zone-sud"]
+    )
+  })
+
+  test("create sans affectation : aucune zone vérifiée, une liste vide écrite", async () => {
+    await EmployeesServicesImpl.create(validCreate)
+    expect(zones.getById).not.toHaveBeenCalled()
+    expect(write.create).toHaveBeenCalledWith(expect.anything(), [], [])
+  })
+
+  test("create : une zone inconnue (ou supprimée) est un BadRequest, avant tout compte ni fiche", async () => {
+    zones.getById.mockRejectedValue(new NotFound("Zone introuvable."))
+    await expect(
+      EmployeesServicesImpl.create({ ...validCreate, zoneIds: ["ghost"] })
+    ).rejects.toBeInstanceOf(BadRequest)
+    expect(adapter.createUser).not.toHaveBeenCalled()
+    expect(write.create).not.toHaveBeenCalled()
+  })
+
+  test("create : sans `zone:read`, l'affectation est refusée (Forbidden), rien n'est créé", async () => {
+    zones.getById.mockRejectedValue(new ForbiddenError("zone:read"))
+    await expect(
+      EmployeesServicesImpl.create({ ...validCreate, zoneIds: ["zone-nord"] })
+    ).rejects.toBeInstanceOf(ForbiddenError)
+    expect(adapter.createUser).not.toHaveBeenCalled()
+    expect(write.create).not.toHaveBeenCalled()
+  })
+
+  test("create : plus de 20 zones est une ValidationError, sans vérification", async () => {
+    await expect(
+      EmployeesServicesImpl.create({
+        ...validCreate,
+        zoneIds: Array.from({ length: 21 }, (_, index) => `zone-${index}`),
+      })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(zones.getById).not.toHaveBeenCalled()
+  })
+
+  test("update : les zones envoyées remplacent l'affectation, doublons retirés", async () => {
+    await EmployeesServicesImpl.update("employee-id", {
+      zoneIds: ["zone-sud", "zone-sud", "zone-nord"],
+    })
+    expect(zones.getById).toHaveBeenCalledTimes(2)
+    expect(write.update).toHaveBeenCalledWith("employee-id", {}, undefined, [
+      "zone-sud",
+      "zone-nord",
+    ])
+  })
+
+  test("update : une liste vide efface l'affectation, sans vérifier aucune zone", async () => {
+    await EmployeesServicesImpl.update("employee-id", { zoneIds: [] })
+    expect(zones.getById).not.toHaveBeenCalled()
+    expect(write.update).toHaveBeenCalledWith("employee-id", {}, undefined, [])
+  })
+
+  test("update sans `zoneIds` : l'affectation n'est pas touchée", async () => {
+    await EmployeesServicesImpl.update("employee-id", { phone: "555-0000" })
+    expect(zones.getById).not.toHaveBeenCalled()
+    expect(write.update.mock.lastCall?.[3]).toBeUndefined()
+  })
+
+  test("update : une zone inconnue est un BadRequest, rien n'est écrit", async () => {
+    zones.getById.mockRejectedValue(new NotFound("Zone introuvable."))
+    await expect(
+      EmployeesServicesImpl.update("employee-id", { zoneIds: ["ghost"] })
+    ).rejects.toBeInstanceOf(BadRequest)
+    expect(write.update).not.toHaveBeenCalled()
+  })
+
+  test("update : le rang de l'employé est contrôlé avant les zones", async () => {
+    read.findById.mockResolvedValue(rowOf(manager))
+    await expect(
+      EmployeesServicesImpl.update("employee-id", { zoneIds: ["zone-nord"] })
+    ).rejects.toBeInstanceOf(Forbidden)
+    expect(zones.getById).not.toHaveBeenCalled()
+    expect(write.update).not.toHaveBeenCalled()
+  })
+
+  test("la fiche rendue après une écriture porte l'affectation lue en base", async () => {
+    read.findZoneIds.mockResolvedValue(["zone-sud"])
+    const employeeAfter = await EmployeesServicesImpl.update("employee-id", {
+      zoneIds: ["zone-sud"],
+    })
+    expect(read.findZoneIds).toHaveBeenCalledWith("employee-id")
+    expect(employeeAfter.zoneIds).toEqual(["zone-sud"])
+  })
+
+  test("un employé sans affectation rend `zoneIds: []`, jamais null", async () => {
+    read.findZoneIds.mockResolvedValue([])
+    expect(
+      (await EmployeesServicesImpl.getById("employee-id")).zoneIds
+    ).toEqual([])
   })
 })
 

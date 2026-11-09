@@ -102,6 +102,8 @@ export const EMPLOYEE_LOGIN_MAX_LENGTH = 40
 const LOGIN_PATTERN = /^[a-z0-9]+(?:[._-][a-z0-9]+)*$/
 export const EMPLOYEE_SECTORS_MAX = 10
 export const EMPLOYEE_SECTOR_MAX_LENGTH = 50
+// Plafond des zones d'une affectation : borne la taille de la requête (le service vérifie chaque zone).
+export const EMPLOYEE_ZONES_MAX = 20
 
 // Le statut du compte d'un employé, pour filtrer la liste.
 export const EMPLOYEE_STATUSES = ["active", "suspended"] as const
@@ -151,6 +153,9 @@ export const EmployeeSchema = z.object({
   phone: z.string(),
   iban: z.string(),
   sectors: z.array(z.string()),
+  // Affectation : les identifiants des zones où l'employé travaille, dans l'ordre du nom des zones. Vide quand il
+  // n'est affecté à aucune ; une zone supprimée n'y figure plus.
+  zoneIds: z.array(z.string()),
   // Un fichier de la table `medias`.
   photoId: z.string().nullable(),
   // L'adresse signée de la photo (lecture sans bucket public, valable `EMPLOYEE_PHOTO_URL_EXPIRES`
@@ -210,6 +215,16 @@ const employeeFields = {
       `Pas plus de ${EMPLOYEE_SECTORS_MAX} secteurs par employé.`
     )
     .transform((sectors) => [...new Set(sectors)]),
+  // Affectation : les zones où l'employé travaille (identifiants de la table `zones`). Les doublons sont retirés ;
+  // une liste vide veut dire « aucune affectation » (à la modification, elle efface celle de l'employé ; l'omettre la
+  // laisse telle quelle). Le service vérifie que chaque zone existe.
+  zoneIds: z
+    .array(z.string().trim().min(1, "Zone invalide."))
+    .max(
+      EMPLOYEE_ZONES_MAX,
+      `Pas plus de ${EMPLOYEE_ZONES_MAX} zones par employé.`
+    )
+    .transform((zoneIds) => [...new Set(zoneIds)]),
 }
 
 // L'identifiant d'un compte (la partie avant `@<domaine>`) : le même schéma pour la création et pour la
@@ -247,6 +262,7 @@ export const createEmployeeSchema = z.object({
   birthDate: employeeFields.birthDate.default(""),
   iban: employeeFields.iban.default(""),
   sectors: employeeFields.sectors.default([]),
+  zoneIds: employeeFields.zoneIds.default([]),
   roleId: roleIdSchema,
   login: loginSchema.optional(),
   password: z

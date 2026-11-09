@@ -92,6 +92,7 @@ const WESTON: Employee = {
   phone: "555-0101",
   iban: "",
   sectors: [],
+  zoneIds: [],
   photoId: "media-old",
   photoUrl: "https://stockage.test/photos/employees/1.jpg?signature=abc",
   account: {

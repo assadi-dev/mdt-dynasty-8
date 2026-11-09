@@ -64,6 +64,7 @@ const created: Employee = {
   phone: "555-0101",
   iban: "",
   sectors: [],
+  zoneIds: [],
   photoId: null,
   photoUrl: null,
   account: {
@@ -337,6 +338,8 @@ describe("EmployeeForm — étape 2, le compte de connexion", () => {
       password: generated,
       birthDate: "",
       sectors: [],
+      // Le formulaire n'a pas encore de champ d'affectation : la liste vide du schéma part avec le reste.
+      zoneIds: [],
     })
     expect(toast.success).toHaveBeenCalledWith({
       title: EMPLOYEE.success.create,

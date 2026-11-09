@@ -104,6 +104,7 @@ const employee = (overrides: Partial<Employee> = {}): Employee => ({
   phone: "555-1728",
   iban: "068nof",
   sectors: [],
+  zoneIds: [],
   photoId: null,
   photoUrl: null,
   account: {

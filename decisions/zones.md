@@ -27,14 +27,19 @@ Table et service en place · 09/11/2026 · `features/zones/`, `database/drizzle/
 - Schéma : `database/drizzle/schemas/zones.ts` (types `ZonesSqlInfer` / `ZonesSqlInsert`).
 - Feature : `features/zones/` (`dto/`, `entities/`, `repositories/`, `data/zones.json`, `services.ts`, `tests/`).
 - Seed : `database/drizzle/seed.ts` (`ZONES_FILE`, `seedFromFile("Zones", …)`).
+- Affectation : `database/drizzle/schemas/employees.ts` (`employeeZones`), `features/employees/` (`zoneIds`).
 - Permissions : `features/roles/entities/permissions.ts` (clé `zone`), libellé de la page dans `constants/permissions.ts`.
 
 ## Points ouverts
 
 - **Descriptions des zones seedées** : « Nord » et « Sud » n'ont pas de description (non fournie) ; à ajouter dans `zones.json` si besoin
   (le seed ne modifie pas une zone déjà en base : les corriger depuis l'app ou en base).
-- **À quoi sert une zone** : ce à quoi elle se rattache (biens, employés…) n'est pas décidé ; aucune clé étrangère n'existe encore. Quand
-  ce sera fixé, `deleteManyResultFactory` (`services.ts`) accueillera la règle « zone utilisée ».
+- **Affectation des employés** (09/11/2026) : un employé peut être affecté à plusieurs zones, une zone avoir plusieurs employés
+  (table de jointure `employee_zones`, migration `0031`, détail dans `employes.md`). Les autres rattachements (biens…) ne sont pas
+  décidés.
+- **Règle « zone utilisée »** : supprimer une zone affectée à des employés est aujourd'hui **permis** (suppression douce : elle disparaît
+  de l'affectation des employés sans retirer leurs lignes). À trancher : refuser, ou la retirer explicitement des fiches ;
+  `deleteManyResultFactory` (`services.ts`) accueillerait la raison.
 - **Routes API et page** : pas encore faites (`GET` / `DELETE /api/v1/zones`, `POST /api/v1/zone`, `GET` / `PATCH` / `DELETE /api/v1/zone/[id]`
   selon `convention-api.md`).
 - **Clés RBAC `zone:*`** : proposition, comme les autres ressources non validées. L'Admin les a par construction ; le Patron les reçoit au

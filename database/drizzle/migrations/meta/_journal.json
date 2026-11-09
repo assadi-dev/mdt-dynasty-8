@@ -218,6 +218,13 @@
       "when": 1794249160068,
       "tag": "0030_zones",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1794253951727,
+      "tag": "0031_employee_zones",
+      "breakpoints": true
     }
   ]
 }

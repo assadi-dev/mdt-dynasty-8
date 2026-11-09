@@ -97,6 +97,7 @@ describe("validateCreate", () => {
       birthDate: "",
       iban: "",
       sectors: [],
+      zoneIds: [],
     })
     expect(result.data).not.toHaveProperty("login")
     expect(result.data).not.toHaveProperty("password")
@@ -268,6 +269,15 @@ describe("validateUpdate", () => {
         sectors: [],
       }).data
     ).toEqual({ iban: "", birthDate: "", sectors: [] })
+  })
+
+  test("`zoneIds: []` est bien transmis (il efface l'affectation) ; absent, il reste absent", () => {
+    expect(employeesValidator.validateUpdate({ zoneIds: [] }).data).toEqual({
+      zoneIds: [],
+    })
+    expect(
+      employeesValidator.validateUpdate({ phone: "555-0000" }).data
+    ).not.toHaveProperty("zoneIds")
   })
 
   test("au moins un champ est exigé", () => {
@@ -703,5 +713,42 @@ describe("suspendEmployeeFormSchema (fenêtre « Suspendre »)", () => {
       "Saisissez le motif de la suspension."
     )
     expect(check({ reason: "x".repeat(501) }).success).toBe(false)
+  })
+})
+
+describe("affectation (zoneIds)", () => {
+  const create = (zoneIds: unknown) =>
+    employeesValidator.validateCreate({ ...validCreate, zoneIds })
+  const update = (zoneIds: unknown) =>
+    employeesValidator.validateUpdate({ zoneIds })
+
+  test("facultative : absente, la création la complète par une liste vide", () => {
+    expect(
+      employeesValidator.validateCreate(validCreate).data?.zoneIds
+    ).toEqual([])
+  })
+
+  test("rogne les identifiants et retire les doublons, dans l'ordre", () => {
+    expect(create([" a ", "b", "a"]).data?.zoneIds).toEqual(["a", "b"])
+    expect(update(["b", " b", "a"]).data?.zoneIds).toEqual(["b", "a"])
+  })
+
+  test("accepte 20 zones, refuse la 21e", () => {
+    const ids = (count: number) =>
+      Array.from({ length: count }, (_, index) => `zone-${index}`)
+    expect(create(ids(20)).success).toBe(true)
+    expect(update(ids(20)).success).toBe(true)
+    expect(create(ids(21)).success).toBe(false)
+    expect(update(ids(21)).error?.issues[0].message).toBe(
+      "Pas plus de 20 zones par employé."
+    )
+  })
+
+  test("refuse un identifiant vide, qui n'est pas du texte, ou une valeur qui n'est pas une liste", () => {
+    for (const bad of [[""], ["  "], [1], [null], "zone-nord", 12, null]) {
+      expect(create(bad).success).toBe(false)
+      expect(update(bad).success).toBe(false)
+    }
+    expect(create([""]).error?.issues[0].message).toBe("Zone invalide.")
   })
 })

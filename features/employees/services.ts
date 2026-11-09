@@ -19,6 +19,7 @@ import type { Permission } from "@/features/roles/entities/permissions"
 import type { RoleRef } from "@/features/roles/entities/services"
 import { RolesServicesImpl } from "@/features/roles/services"
 import { StorageServicesImpl } from "@/features/storage/services"
+import { ZonesServicesImpl } from "@/features/zones/services"
 import { auth } from "@/lib/auth"
 import { ForbiddenError, ValidationError } from "@/lib/errors"
 import { toEmployeeEmail, toEmployeeLogin } from "@/lib/employee-login"
@@ -44,6 +45,7 @@ import { EmployeesWriteRepositoriesImpl } from "./repositories/write"
 
 const EMPLOYEE_NOT_FOUND = "Employé introuvable."
 const ROLE_NOT_FOUND = "Grade introuvable."
+const ZONE_NOT_FOUND = "Une zone de l'affectation est introuvable."
 const NO_ACCOUNT = "Cet employé n'a pas de compte de connexion."
 const OWN_ACCOUNT =
   "Cette action ne vise pas votre propre compte : utilisez « Mon profil »."
@@ -118,7 +120,8 @@ async function photoUrlFactory(photoKey: string | null) {
 
 async function employeeFactory(
   row: EmployeeRow,
-  sectors: string[]
+  sectors: string[],
+  zoneIds: string[]
 ): Promise<Employee> {
   const { employee, account } = row
   const photoUrl = await photoUrlFactory(row.photoKey)
@@ -131,6 +134,7 @@ async function employeeFactory(
     phone: employee.phone ?? "",
     iban: employee.iban ?? "",
     sectors,
+    zoneIds,
     photoId: employee.photoId,
     photoUrl,
     account: account && {
@@ -163,7 +167,7 @@ function updateFactory({
   birthDate,
   iban,
   ...fields
-}: Omit<UpdateEmployee, "sectors">): EmployeesSqlUpdate {
+}: Omit<UpdateEmployee, "sectors" | "zoneIds">): EmployeesSqlUpdate {
   return {
     ...fields,
     ...(birthDate !== undefined && { birthDate: birthDate || null }),
@@ -351,10 +355,22 @@ async function requireEmployee(id: string) {
 
 async function loadEmployee(id: string) {
   const row = await requireEmployee(id)
-  return employeeFactory(
-    row,
-    await EmployeesReadRepositoriesImpl.findSectors(id)
-  )
+  const [sectors, zoneIds] = await Promise.all([
+    EmployeesReadRepositoriesImpl.findSectors(id),
+    EmployeesReadRepositoriesImpl.findZoneIds(id),
+  ])
+  return employeeFactory(row, sectors, zoneIds)
+}
+
+// Une zone inconnue (ou supprimée) dans le corps d'une requête est une erreur de saisie (400), pas une ressource
+// introuvable (404). Passer par `ZonesServicesImpl` demande aussi `zone:read`.
+async function assertZonesExist(zoneIds: string[]) {
+  try {
+    await Promise.all(zoneIds.map((id) => ZonesServicesImpl.getById(id)))
+  } catch (error) {
+    if (error instanceof NotFound) throw new BadRequest(ZONE_NOT_FOUND)
+    throw error
+  }
 }
 
 // Le fichier de l'ancienne photo, puis sa ligne `medias`. La nouvelle photo est déjà posée : un
@@ -569,13 +585,20 @@ export const EmployeesServicesImpl: EmployeesServices = {
       params,
       { excludeRoleKinds: ["system"] }
     )
-    const sectors =
-      await EmployeesReadRepositoriesImpl.findSectorsByEmployeeIds(
-        rows.map((row) => row.employee.id)
-      )
+    const ids = rows.map((row) => row.employee.id)
+    const [sectors, zoneIds] = await Promise.all([
+      EmployeesReadRepositoriesImpl.findSectorsByEmployeeIds(ids),
+      EmployeesReadRepositoriesImpl.findZoneIdsByEmployeeIds(ids),
+    ])
     return toPaginated(
       await Promise.all(
-        rows.map((row) => employeeFactory(row, sectors[row.employee.id] ?? []))
+        rows.map((row) =>
+          employeeFactory(
+            row,
+            sectors[row.employee.id] ?? [],
+            zoneIds[row.employee.id] ?? []
+          )
+        )
       ),
       total,
       params
@@ -625,6 +648,7 @@ export const EmployeesServicesImpl: EmployeesServices = {
     const role = await RolesServicesImpl.getById(data.roleId)
     if (!role) throw new NotFound(ROLE_NOT_FOUND)
     assertCanAssign(actorRole, role)
+    await assertZonesExist(data.zoneIds)
 
     const email = emailFactory(data)
     await assertEmailAvailable(email)
@@ -648,7 +672,8 @@ export const EmployeesServicesImpl: EmployeesServices = {
           phone: data.phone,
           iban: data.iban || null,
         },
-        data.sectors
+        data.sectors,
+        data.zoneIds
       )
       employeeId = created.id
     } catch (error) {
@@ -672,16 +697,18 @@ export const EmployeesServicesImpl: EmployeesServices = {
   async update(id, dto) {
     const { currentUser, actorRole } = await requireActor("employee:update")
     const employeeId = unwrap(employeesValidator.validateId(id))
-    const { sectors, ...fields } = unwrap(
+    const { sectors, zoneIds, ...fields } = unwrap(
       employeesValidator.validateUpdate(dto)
     )
     const row = await requireEmployee(employeeId)
     if (!isSelf(currentUser, row)) assertCanManage(actorRole, row)
+    if (zoneIds) await assertZonesExist(zoneIds)
 
     await EmployeesWriteRepositoriesImpl.update(
       employeeId,
       updateFactory(fields),
-      sectors
+      sectors,
+      zoneIds
     )
     // Le nom du compte suit la fiche. Deux écritures sans transaction commune : la fiche, qui
     // fait foi à l'affichage, est écrite d'abord ; un nouvel enregistrement resynchronise.

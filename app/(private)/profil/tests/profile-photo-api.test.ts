@@ -34,6 +34,7 @@ const employee = {
   phone: "",
   iban: "",
   sectors: [],
+  zoneIds: [],
   photoId: "media-2",
   photoUrl: null,
   account: null,
