@@ -8,6 +8,7 @@ export const EMPLOYEE = {
   column: {
     employee: "Employé",
     grade: "Grade",
+    zone: "Zone",
     iban: "IBAN",
     phone: "Téléphone",
     createdAt: "Ajouté le",
@@ -29,6 +30,12 @@ export const EMPLOYEE = {
       all: "Tous les grades",
       search: "Rechercher un grade…",
       empty: "Aucun grade trouvé.",
+    },
+    zone: {
+      label: "Filtrer par zone",
+      all: "Toutes les zones",
+      search: "Rechercher une zone…",
+      empty: "Aucune zone trouvée.",
     },
     reset: "Effacer les filtres",
   },
@@ -52,6 +59,19 @@ export const EMPLOYEE = {
     phonePlaceholder: "0000",
     iban: "IBAN",
     ibanPlaceholder: "Ex. DUPONT",
+    // L'affectation : les zones où l'employé travaille (champ à choix multiples, facultatif).
+    zones: {
+      label: "Affectation",
+      optional: "Facultatif",
+      placeholder: "Choisir des zones",
+      hint: "Les zones où l'employé travaille.",
+      empty: "Aucune zone n'est encore définie.",
+      noResult: "Aucune zone trouvée.",
+      remove: (name: string) => `Retirer ${name}`,
+      // Les zones choisies au-delà des jetons affichés : « +2 autres ».
+      more: (count: number) => `+${count} ${count > 1 ? "autres" : "autre"}`,
+      loadError: "Impossible de charger les zones.",
+    },
     // Les étapes : pastilles sans libellé à l'écran, noms lus par un lecteur d'écran.
     steps: {
       label: "Étapes du formulaire",
@@ -238,6 +258,10 @@ export const EMPLOYEE = {
     contact: "Coordonnées",
     phone: "Téléphone",
     iban: "IBAN",
+    // L'affectation : les zones où l'employé travaille (« Zone » pour une seule, « Zones » pour plusieurs).
+    assignment: "Affectation",
+    zone: "Zone",
+    zones: "Zones",
     copyPhone: "Copier le numéro de téléphone",
     copyIban: "Copier l'IBAN",
     // L'email du compte : le nom du bouton, et le mot de son info-bulle au survol.
@@ -261,6 +285,8 @@ export const EMPLOYEE = {
     none: "Sans compte",
   },
   noGrade: "Sans grade",
+  // Un employé qui n'est affecté à aucune zone (tableau et panneau de détail).
+  noZone: "Non affecté",
   // Une valeur absente dans une cellule (pas d'IBAN, pas de téléphone).
   noValue: "—",
   empty: {

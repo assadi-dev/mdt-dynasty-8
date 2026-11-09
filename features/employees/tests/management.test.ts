@@ -70,12 +70,12 @@ vi.mock("../repositories/read", () => ({
   EmployeesReadRepositoriesImpl: {
     findByUserId: vi.fn(),
     findSectors: vi.fn(),
-    findZoneIds: vi.fn(),
+    findZones: vi.fn(),
     findById: vi.fn(),
     findPage: vi.fn(),
     findTeamPage: vi.fn(),
     findSectorsByEmployeeIds: vi.fn(),
-    findZoneIdsByEmployeeIds: vi.fn(),
+    findZonesByEmployeeIds: vi.fn(),
     countAccountsByRoleId: vi.fn(),
     findSignedInAccounts: vi.fn(),
     existsAccountByEmail: vi.fn(),
@@ -246,6 +246,10 @@ function rowOf(
   }
 }
 
+// Les zones d'une affectation, telles que la lecture les rend (identifiant et nom).
+const NORD = { id: "zone-nord", name: "Nord" }
+const SUD = { id: "zone-sud", name: "Sud" }
+
 const validCreate = {
   firstName: "Marc",
   lastName: "Dupont",
@@ -260,8 +264,8 @@ beforeEach(() => {
   roles.getById.mockImplementation(async (id) => roleById[id] ?? null)
   read.findById.mockResolvedValue(rowOf())
   read.findSectors.mockResolvedValue(["San Andreas"])
-  read.findZoneIds.mockResolvedValue(["zone-nord"])
-  read.findZoneIdsByEmployeeIds.mockResolvedValue({})
+  read.findZones.mockResolvedValue([NORD])
+  read.findZonesByEmployeeIds.mockResolvedValue({})
   zones.getById.mockResolvedValue({} as never)
   read.existsAccountByEmail.mockResolvedValue(false)
   read.countAccountsByRoleId.mockResolvedValue(2)
@@ -481,7 +485,7 @@ describe("getById et collections", () => {
       phone: "555-1728",
       iban: "068NOF",
       sectors: ["San Andreas"],
-      zoneIds: ["zone-nord"],
+      zones: [NORD],
       photoId: null,
       photoUrl: null,
       account: {
@@ -532,8 +536,8 @@ describe("getById et collections", () => {
     read.findSectorsByEmployeeIds.mockResolvedValue({
       "employee-id": ["San Andreas", "Blaine County"],
     })
-    read.findZoneIdsByEmployeeIds.mockResolvedValue({
-      "employee-id": ["zone-nord", "zone-sud"],
+    read.findZonesByEmployeeIds.mockResolvedValue({
+      "employee-id": [NORD, SUD],
     })
 
     const page = await EmployeesServicesImpl.collections({
@@ -567,16 +571,46 @@ describe("getById et collections", () => {
       [],
     ])
     // L'affectation vient d'une seule lecture pour toute la page ; une fiche sans zone rend `[]`.
-    expect(read.findZoneIdsByEmployeeIds).toHaveBeenCalledTimes(1)
-    expect(read.findZoneIdsByEmployeeIds).toHaveBeenCalledWith([
+    expect(read.findZonesByEmployeeIds).toHaveBeenCalledTimes(1)
+    expect(read.findZonesByEmployeeIds).toHaveBeenCalledWith([
       "employee-id",
       "other-id",
     ])
-    expect(page.items.map((item) => item.zoneIds)).toEqual([
-      ["zone-nord", "zone-sud"],
-      [],
-    ])
+    expect(page.items.map((item) => item.zones)).toEqual([[NORD, SUD], []])
     expect(page.items[1].account).toBeNull()
+  })
+})
+
+describe("collections — filtre par zone", () => {
+  test("`zoneIds` (texte à virgules ou tableau) est transmis au repository, sans doublon", async () => {
+    read.findPage.mockResolvedValue({ rows: [], total: 0, totalPage: 0 })
+
+    await EmployeesServicesImpl.collections({ zoneIds: "zone-nord,zone-sud" })
+    expect(read.findPage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ zoneIds: ["zone-nord", "zone-sud"] }),
+      { excludeRoleKinds: ["system"] }
+    )
+
+    await EmployeesServicesImpl.collections({
+      zoneIds: ["zone-sud", "zone-sud"],
+    })
+    expect(read.findPage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ zoneIds: ["zone-sud"] }),
+      { excludeRoleKinds: ["system"] }
+    )
+  })
+
+  test("sans `zoneIds`, aucun filtre de zone n'est transmis", async () => {
+    read.findPage.mockResolvedValue({ rows: [], total: 0, totalPage: 0 })
+    await EmployeesServicesImpl.collections()
+    expect(read.findPage.mock.lastCall?.[0]).not.toHaveProperty("zoneIds")
+  })
+
+  test("ValidationError sur une zone vide : aucune lecture", async () => {
+    await expect(
+      EmployeesServicesImpl.collections({ zoneIds: [""] })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(read.findPage).not.toHaveBeenCalled()
   })
 })
 
@@ -1225,19 +1259,19 @@ describe("affectation (zones)", () => {
   })
 
   test("la fiche rendue après une écriture porte l'affectation lue en base", async () => {
-    read.findZoneIds.mockResolvedValue(["zone-sud"])
+    read.findZones.mockResolvedValue([SUD])
     const employeeAfter = await EmployeesServicesImpl.update("employee-id", {
       zoneIds: ["zone-sud"],
     })
-    expect(read.findZoneIds).toHaveBeenCalledWith("employee-id")
-    expect(employeeAfter.zoneIds).toEqual(["zone-sud"])
+    expect(read.findZones).toHaveBeenCalledWith("employee-id")
+    expect(employeeAfter.zones).toEqual([SUD])
   })
 
-  test("un employé sans affectation rend `zoneIds: []`, jamais null", async () => {
-    read.findZoneIds.mockResolvedValue([])
-    expect(
-      (await EmployeesServicesImpl.getById("employee-id")).zoneIds
-    ).toEqual([])
+  test("un employé sans affectation rend `zones: []`, jamais null", async () => {
+    read.findZones.mockResolvedValue([])
+    expect((await EmployeesServicesImpl.getById("employee-id")).zones).toEqual(
+      []
+    )
   })
 })
 

@@ -32,6 +32,7 @@ import {
   type Employee,
   type EmployeeProfile,
   type EmployeeSuspension,
+  type EmployeeZone,
   type ManyEmployeesResult,
   type SuspendEmployee,
   type TeamMember,
@@ -121,7 +122,7 @@ async function photoUrlFactory(photoKey: string | null) {
 async function employeeFactory(
   row: EmployeeRow,
   sectors: string[],
-  zoneIds: string[]
+  zones: EmployeeZone[]
 ): Promise<Employee> {
   const { employee, account } = row
   const photoUrl = await photoUrlFactory(row.photoKey)
@@ -134,7 +135,7 @@ async function employeeFactory(
     phone: employee.phone ?? "",
     iban: employee.iban ?? "",
     sectors,
-    zoneIds,
+    zones,
     photoId: employee.photoId,
     photoUrl,
     account: account && {
@@ -355,11 +356,11 @@ async function requireEmployee(id: string) {
 
 async function loadEmployee(id: string) {
   const row = await requireEmployee(id)
-  const [sectors, zoneIds] = await Promise.all([
+  const [sectors, zones] = await Promise.all([
     EmployeesReadRepositoriesImpl.findSectors(id),
-    EmployeesReadRepositoriesImpl.findZoneIds(id),
+    EmployeesReadRepositoriesImpl.findZones(id),
   ])
-  return employeeFactory(row, sectors, zoneIds)
+  return employeeFactory(row, sectors, zones)
 }
 
 // Une zone inconnue (ou supprimée) dans le corps d'une requête est une erreur de saisie (400), pas une ressource
@@ -586,9 +587,9 @@ export const EmployeesServicesImpl: EmployeesServices = {
       { excludeRoleKinds: ["system"] }
     )
     const ids = rows.map((row) => row.employee.id)
-    const [sectors, zoneIds] = await Promise.all([
+    const [sectors, zones] = await Promise.all([
       EmployeesReadRepositoriesImpl.findSectorsByEmployeeIds(ids),
-      EmployeesReadRepositoriesImpl.findZoneIdsByEmployeeIds(ids),
+      EmployeesReadRepositoriesImpl.findZonesByEmployeeIds(ids),
     ])
     return toPaginated(
       await Promise.all(
@@ -596,7 +597,7 @@ export const EmployeesServicesImpl: EmployeesServices = {
           employeeFactory(
             row,
             sectors[row.employee.id] ?? [],
-            zoneIds[row.employee.id] ?? []
+            zones[row.employee.id] ?? []
           )
         )
       ),

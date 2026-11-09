@@ -143,6 +143,15 @@ export const EmployeeGradesSchema = z.array(EmployeeGradeSchema)
 
 export type EmployeeGrade = z.infer<typeof EmployeeGradeSchema>
 
+// Une zone de l'affectation d'un employé : son identifiant et son nom, pour l'afficher sans autre lecture (la liste
+// des employés n'exige pas `zone:read`, qui ne sert qu'à lire la liste des zones elle-même).
+export const EmployeeZoneSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+})
+
+export type EmployeeZone = z.infer<typeof EmployeeZoneSchema>
+
 export const EmployeeSchema = z.object({
   id: z.string(),
   firstName: z.string(),
@@ -153,9 +162,9 @@ export const EmployeeSchema = z.object({
   phone: z.string(),
   iban: z.string(),
   sectors: z.array(z.string()),
-  // Affectation : les identifiants des zones où l'employé travaille, dans l'ordre du nom des zones. Vide quand il
-  // n'est affecté à aucune ; une zone supprimée n'y figure plus.
-  zoneIds: z.array(z.string()),
+  // Affectation : les zones où l'employé travaille (identifiant et nom), dans l'ordre du nom. Vide quand il n'est
+  // affecté à aucune ; une zone supprimée n'y figure plus. On l'écrit par `zoneIds` (les identifiants seuls).
+  zones: z.array(EmployeeZoneSchema),
   // Un fichier de la table `medias`.
   photoId: z.string().nullable(),
   // L'adresse signée de la photo (lecture sans bucket public, valable `EMPLOYEE_PHOTO_URL_EXPIRES`
@@ -513,6 +522,7 @@ export type UpdatePhotoDto = z.input<typeof updatePhotoSchema>
 // Recherche : chaque mot doit se retrouver dans le prénom, le nom, le téléphone ou l'IBAN.
 // Filtres : `status` (`active` : comptes actifs, `suspended` : comptes suspendus ; absent : tous),
 // `roleIds` (un ou plusieurs grades : l'employé a l'un d'eux ; `roleIds=a,b` en query string),
+// `zoneIds` (une ou plusieurs zones : l'employé est affecté à l'une d'elles ; `zoneIds=a,b`),
 // `sector`.
 export const listEmployeesSchema = createCollectionQuerySchema({
   sortFields: EMPLOYEE_SORT_FIELDS,
@@ -520,6 +530,7 @@ export const listEmployeesSchema = createCollectionQuerySchema({
   filters: {
     status: z.enum(EMPLOYEE_STATUSES, "Statut invalide.").optional(),
     roleIds: listParam("Grade invalide.").optional(),
+    zoneIds: listParam("Zone invalide.").optional(),
     sector: z.string().trim().min(1, "Secteur invalide.").optional(),
   },
 })

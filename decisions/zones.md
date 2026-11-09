@@ -40,8 +40,9 @@ Table et service en place · 09/11/2026 · `features/zones/`, `database/drizzle/
 - **Règle « zone utilisée »** : supprimer une zone affectée à des employés est aujourd'hui **permis** (suppression douce : elle disparaît
   de l'affectation des employés sans retirer leurs lignes). À trancher : refuser, ou la retirer explicitement des fiches ;
   `deleteManyResultFactory` (`services.ts`) accueillerait la raison.
-- **Routes API et page** : pas encore faites (`GET` / `DELETE /api/v1/zones`, `POST /api/v1/zone`, `GET` / `PATCH` / `DELETE /api/v1/zone/[id]`
-  selon `convention-api.md`).
+- **Routes API et page** : seule la lecture de la collection existe, `GET /api/v1/zones` (`zone:read`, `app/api/v1/(zones)/`), pour la liste de choix
+  de l'affectation des employés (formulaire d'ajout). À faire avec la page : `DELETE /api/v1/zones`, `POST /api/v1/zone`, `GET` / `PATCH` /
+  `DELETE /api/v1/zone/[id]` selon `convention-api.md`.
 - **Clés RBAC `zone:*`** : proposition, comme les autres ressources non validées. L'Admin les a par construction ; le Patron les reçoit au
   prochain `pnpm db:seed` (`completeDefaultPermissions`) ; le Manageur et l'Employé ne les ont pas.
 - **Section du menu** : « Agence immobilière » par défaut (`constants/permissions.ts`), à déplacer si la page se range ailleurs.

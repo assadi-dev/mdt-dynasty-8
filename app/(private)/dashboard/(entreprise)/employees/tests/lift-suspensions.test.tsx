@@ -56,7 +56,7 @@ const person = (id: string, firstName: string, lastName: string): Employee => ({
   phone: "555-0101",
   iban: "",
   sectors: [],
-  zoneIds: [],
+  zones: [],
   photoId: null,
   photoUrl: null,
   account: null,

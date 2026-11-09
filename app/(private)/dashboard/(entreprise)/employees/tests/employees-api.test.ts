@@ -31,7 +31,7 @@ const page = {
       phone: "",
       iban: "",
       sectors: [],
-      zoneIds: [],
+      zones: [],
       photoId: null,
       photoUrl: null,
       account: null,

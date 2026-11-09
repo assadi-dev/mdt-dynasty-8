@@ -75,7 +75,7 @@ const employee = {
   phone: "555-0101",
   iban: "ASSADI",
   sectors: ["Vinewood"],
-  zoneIds: [],
+  zones: [],
   photoId: null,
   account: {
     id: "user-id",

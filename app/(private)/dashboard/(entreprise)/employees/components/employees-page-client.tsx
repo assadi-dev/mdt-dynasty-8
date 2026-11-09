@@ -27,6 +27,7 @@ import { createEmployeeColumns } from "./table/employee-columns"
 import { EmployeesEmpty } from "./table/employees-empty"
 import { GradeFilter } from "./table/grade-filter"
 import { StatusFilter } from "./table/status-filter"
+import { ZoneFilter } from "./table/zone-filter"
 
 // La page Employés (maquette `I06FEl`) : le tableau partagé, branché sur `GET /api/v1/employees`.
 // Recherche, filtres (statut, grades), tri, page, colonnes affichées et sélection passent par
@@ -128,6 +129,10 @@ export function EmployeesPageClient({
                   <GradeFilter
                     value={list.roleIds}
                     onValueChange={list.setRoleIds}
+                  />
+                  <ZoneFilter
+                    value={list.zoneIds}
+                    onValueChange={list.setZoneIds}
                   />
                 </>
               }

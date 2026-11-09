@@ -335,6 +335,28 @@ describe("validateList", () => {
     })
   })
 
+  test("`zoneIds` : liste en texte (virgules) ou en tableau, sans vide ni doublon, comme `roleIds`", () => {
+    expect(
+      employeesValidator.validateList({ zoneIds: " nord, ,sud,nord " }).data
+        ?.zoneIds
+    ).toEqual(["nord", "sud"])
+    expect(
+      employeesValidator.validateList({ zoneIds: ["sud", "nord"] }).data
+        ?.zoneIds
+    ).toEqual(["sud", "nord"])
+    // Absent : aucun filtre, la clé n'existe pas.
+    expect(employeesValidator.validateList({}).data).not.toHaveProperty(
+      "zoneIds"
+    )
+    // Vide : refusé (un filtre absent s'omet).
+    expect(employeesValidator.validateList({ zoneIds: "" }).success).toBe(false)
+    expect(employeesValidator.validateList({ zoneIds: [] }).success).toBe(false)
+    expect(
+      employeesValidator.validateList({ zoneIds: [""] }).error?.issues[0]
+        .message
+    ).toBe("Zone invalide.")
+  })
+
   test("`roleIds` : liste en texte (virgules) ou en tableau, sans vide ni doublon", () => {
     expect(
       employeesValidator.validateList({ roleIds: " agent, ,manager,agent " })
@@ -403,10 +425,12 @@ describe("validateTeamList (trombinoscope)", () => {
     const result = employeesValidator.validateTeamList({
       status: "suspended",
       roleIds: "a,b",
+      zoneIds: "a,b",
     })
     expect(result.success).toBe(true)
     expect(result.data).not.toHaveProperty("status")
     expect(result.data).not.toHaveProperty("roleIds")
+    expect(result.data).not.toHaveProperty("zoneIds")
   })
 })
 

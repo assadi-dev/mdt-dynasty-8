@@ -17,7 +17,7 @@ import { ChangeEmployeePhotoAction } from "./change-employee-photo-action"
 import { ChangeEmployeeRoleAction } from "./change-employee-role-action"
 import { DeleteEmployeeAction } from "./delete-employee-action"
 import { EditEmployeeAction } from "./edit-employee-action"
-import { EmployeeIdentityCell } from "./employee-cells"
+import { EmployeeIdentityCell, EmployeeZonesCell } from "./employee-cells"
 import { LiftEmployeeSuspensionAction } from "./lift-employee-suspension-action"
 import { SuspendEmployeeAction } from "./suspend-employee-action"
 
@@ -32,7 +32,8 @@ type IdentityProps = {
 const MONO = "font-mono text-[12px] tracking-wide text-lux-text-soft uppercase"
 
 // Les colonnes de la maquette `I06FEl` (Employé, Grade, IBAN, Téléphone ; pas de Secteurs : ils ne
-// sont pas exploités dans cette version), puis les dates : « Ajouté le » (tri par défaut, la plus
+// sont pas exploités dans cette version) et « Zone » (l'affectation, « Non affecté » sans zone ; elle
+// n'est pas dans la maquette), placée après le grade, puis les dates : « Ajouté le » (tri par défaut, la plus
 // récente d'abord) et « Modifié le », masquée par défaut. L'id d'une colonne triable est un champ de `EMPLOYEE_SORT_FIELDS` (« Employé »
 // se trie par nom) ; les autres déclarent `enableSorting: false`. La cellule « Employé » ouvre le
 // panneau de détail. Les colonnes se construisent une fois par page (`useMemo`) : une référence
@@ -57,6 +58,16 @@ const baseColumns = ({ onOpen }: IdentityProps) =>
           emptyLabel={EMPLOYEE.noGrade}
         />
       ),
+    }),
+    helper.display({
+      id: "zone",
+      header: EMPLOYEE.column.zone,
+      enableSorting: false,
+      meta: {
+        label: EMPLOYEE.column.zone,
+        cellClassName: "text-lux-text-soft",
+      },
+      cell: ({ row }) => <EmployeeZonesCell employee={row.original} />,
     }),
     helper.accessor("iban", {
       header: EMPLOYEE.column.iban,

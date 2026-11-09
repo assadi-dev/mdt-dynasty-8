@@ -1,6 +1,12 @@
 "use client"
 
-import { LandmarkIcon, PencilIcon, PhoneIcon, Trash2Icon } from "lucide-react"
+import {
+  LandmarkIcon,
+  MapPinIcon,
+  PencilIcon,
+  PhoneIcon,
+  Trash2Icon,
+} from "lucide-react"
 import { motion, useIsPresent, useReducedMotion } from "motion/react"
 import { useEffect, useRef, useState } from "react"
 
@@ -20,6 +26,7 @@ import { toFullName } from "@/lib/full-name"
 import { EMPLOYEE_PANEL_ID } from "../../hooks/use-employee-panel"
 import type { EmployeeRowActions } from "../../hooks/use-employee-row-actions"
 import { useFetchEmployee } from "../../hooks/use-fetch-employee"
+import { formatEmployeeZones } from "../../services/employees.utils"
 import type { EmployeeAbilities } from "../../types/employee"
 import { EmployeeDetailAccount } from "./employee-detail-account"
 import {
@@ -38,7 +45,8 @@ const PANEL =
 // partir de `sm` : en vue mobile la page ne le rend pas (`useEmployeePanel`). Il lit la fiche par `GET /api/v1/employee/[id]`, avec la ligne de la liste en
 // attendant (`placeholder`). « Modifier la fiche » et « Supprimer l'employé » rouvrent les fenêtres de
 // la page, selon les droits ; supprimer ferme le panneau. Échap et la croix le ferment. Pas de
-// « Changer la photo » (la photo n'est pas encore envoyée par la page) ni de secteurs.
+// « Changer la photo » (la photo n'est pas encore envoyée par la page) ni de secteurs. Sa section « Affectation »
+// donne les zones de l'employé, ou « Non affecté ».
 //
 // Il entre et sort en changeant de largeur, avec un fondu : le tableau, qui
 // prend la place restante, s'élargit et se rétrécit en même temps. À rendre sous `AnimatePresence`
@@ -147,6 +155,18 @@ export function EmployeeDetailPanel({
                   onCopy={(value) =>
                     copyValue(value, EMPLOYEE.success.copyIban)
                   }
+                />
+              </DetailSection>
+              <DetailSection title={EMPLOYEE.detail.assignment}>
+                <DetailField
+                  icon={MapPinIcon}
+                  label={
+                    employee.zones.length > 1
+                      ? EMPLOYEE.detail.zones
+                      : EMPLOYEE.detail.zone
+                  }
+                  value={formatEmployeeZones(employee.zones)}
+                  noValue={EMPLOYEE.noZone}
                 />
               </DetailSection>
               <EmployeeDetailAccount

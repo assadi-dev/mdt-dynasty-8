@@ -21,11 +21,11 @@ import { toCreateEmployeeDto } from "../services/employees.utils"
 import { useCheckEmployeeLogin } from "./use-check-employee-login"
 import { useEmployeeMutation } from "./use-employee-mutation"
 
-// Les champs de chaque étape : la fiche, puis le compte de connexion (la dernière). « Suivant » ne
-// valide que ceux de l'étape affichée.
+// Les champs de chaque étape : la fiche, puis le compte de connexion et l'affectation (la dernière).
+// « Suivant » ne valide que ceux de l'étape affichée.
 export const EMPLOYEE_FORM_STEPS = [
   ["lastName", "firstName", "roleId", "gender", "phone", "iban"],
-  ["login", "password"],
+  ["login", "password", "zoneIds"],
 ] as const satisfies readonly (readonly FieldPath<CreateEmployeeFormDto>[])[]
 
 const LAST_STEP = EMPLOYEE_FORM_STEPS.length - 1
@@ -73,6 +73,7 @@ export function useEmployeeForm({ onSuccess }: { onSuccess: () => void }) {
       roleId: "",
       phone: "",
       iban: "",
+      zoneIds: [],
       login: "",
       password: initialPassword,
     },

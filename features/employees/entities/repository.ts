@@ -6,7 +6,11 @@ import type {
   RolesSqlInfer,
 } from "@/db/schemas"
 
-import type { ListEmployeesQuery, ListTeamQuery } from "../dto/schema"
+import type {
+  EmployeeZone,
+  ListEmployeesQuery,
+  ListTeamQuery,
+} from "../dto/schema"
 
 // Champs de la fiche qu'une modification touche, tous facultatifs.
 export type EmployeesSqlUpdate = Partial<
@@ -46,9 +50,9 @@ export interface IEmployeesReadRepository {
   // Fiche (non supprimée) rattachée à un compte, null si aucune.
   findByUserId(userId: string): Promise<EmployeesSqlInfer | null>
   findSectors(employeeId: string): Promise<string[]>
-  // Les zones où la fiche est affectée (identifiants, dans l'ordre du nom des zones). Les zones supprimées (suppression
+  // Les zones où la fiche est affectée (identifiant et nom, dans l'ordre du nom). Les zones supprimées (suppression
   // douce) n'en font pas partie.
-  findZoneIds(employeeId: string): Promise<string[]>
+  findZones(employeeId: string): Promise<EmployeeZone[]>
   // La fiche avec son compte et le grade de celui-ci, null si elle n'existe pas (ou plus).
   findById(id: string): Promise<EmployeeRow | null>
   // Une page filtrée et triée, le nombre total de lignes qui correspondent aux filtres, et le
@@ -68,9 +72,9 @@ export interface IEmployeesReadRepository {
   // Les secteurs de plusieurs fiches en une requête, par id de fiche. Une fiche sans secteur
   // n'y figure pas.
   findSectorsByEmployeeIds(ids: string[]): Promise<Record<string, string[]>>
-  // Les zones de plusieurs fiches en une requête, par id de fiche (mêmes règles que `findZoneIds`). Une fiche sans
+  // Les zones de plusieurs fiches en une requête, par id de fiche (mêmes règles que `findZones`). Une fiche sans
   // zone n'y figure pas.
-  findZoneIdsByEmployeeIds(ids: string[]): Promise<Record<string, string[]>>
+  findZonesByEmployeeIds(ids: string[]): Promise<Record<string, EmployeeZone[]>>
   // Les comptes qui ont au moins une session ouverte, avec le rang de leur rôle (null sans rôle) : ceux
   // que « Tout déconnecter » peut viser.
   findSignedInAccounts(): Promise<
