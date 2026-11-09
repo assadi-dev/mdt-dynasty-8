@@ -338,6 +338,12 @@ via URL signée ou publique selon que le bien est publié.
   modification (une seule fenêtre en trois étapes, recadrage de la photo avec aperçu) et « Changer la photo »
   (fenêtre dédiée) sont faits — trame validée :
   `maquette/decisions/bo-decorateurs.md`, cf. `decisions/decorateurs.md`.
+- Feature `client-documents` en place (10/11/2026) : table `client_documents` (migrations `0030` et `0031`, titre et description nullable), la vue
+  `clients_with_counts` compte `documentCount` ; routes `GET /api/v1/client/[id]/documents`, `POST …/document` (un fichier : PNG, JPG, WebP, AVIF,
+  PDF, 5 Mo, sans recadrage) et `DELETE …/document/[documentId]` (`client:read` / `client:update-documents`). L'onglet Documents de la fiche `/dashboard/clients/[id]`
+  (**API réelle**, trame `o4kbD`) liste les fichiers en bento (recherche, pagination), l'ajout est une fenêtre **multiple (10 fichiers au plus) en 2
+  étapes** (fichiers, puis titre et description de chacun ; clic extérieur désactivé), un clic sur une carte ouvre l'aperçu (image, PDF dans un
+  `<iframe>`, sans paquet) avec « Supprimer » — cf. `decisions/documents-des-clients.md` (fenêtres à dessiner dans la maquette).
 - Feature `gallery` en place (05/11/2026) : tables `gallery_categories` et `property_galleries` (migration `0025`),
   catégories = `property_categories` (5 max, 10 biens chacune), publication d'un bloc (`PATCH /api/v1/gallery`), lecture du
   back-office (`GET /api/v1/gallery/manage`), choix de la page (`GET /api/v1/gallery/options`), lecture publique

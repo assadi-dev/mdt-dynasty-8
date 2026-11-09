@@ -104,6 +104,20 @@ Renommée le 18/10/2026 : le titre de section et l'onglet actif disent **« Docu
 « Mandat perquisition » ; les onglets sont les deux mêmes que sur le Bento (Contrats, Documents). Le
 contenu ne change pas. Fil d'Ariane « Tableau de bord › Clients › Malick Drake », titre = le nom, sous-titre « Fiche client ». À gauche la même **carte profil** (320 px, médaillon 96 px). À droite : titre de section « Documents » avec, à sa droite, le bouton or **« Ajouter un fichier »** (icône `upload`), une recherche « Rechercher un fichier... », puis une **grille bento** de cartes de fichier (tuile d'icône `file-text`, pastille de format PDF / XLSX, titre, nom du fichier, taille, « Uploadé le … à … »), et la pagination « Éléments par page 5 ». Pas de filtre ni de tri ici.
 
+**Relevé détaillé de `o4kbD` (Pencil, 09/11/2026)** : `Section Head` (espacé, centré) : titre 20 px / 700 `lux-cream` et bouton or 9 / 14,
+rayon 10, icône `upload` 15 px `lux-ink`, texte 13 px / 600. `Search` : 38 px, fond `lux-surface-1`, bordure `lux-cream/12`, rayon 10, loupe
+15 px, « Rechercher un fichier... » 12,5 px `lux-muted`. `Documents Bento` : rangées de 157 px (gap 16), `[fill 488, 280]` puis `[280, fill]`,
+comme le bento des contrats. **Carte de fichier** (padding 18, gap 12, fond `lux-surface-1`, bordure `lux-cream/12`, rayon 14) : *Head* espacé :
+tuile 34 × 34 (fond `lux-gold/14`, rayon 9, icône 17 px `lux-gold` : `file-text`, `file-spreadsheet` pour un tableur) et pastille de format (contour
+`lux-cream/12`, rayon 999, 3 / 8, 10,5 px / 600, interlettrage 0,4, `lux-muted`) ; titre 16 px / 700 `lux-cream` ; nom du fichier 11,5 px `lux-muted` ;
+*Bottom* (espacé, aligné en bas) : taille 15 px / 700 (« 245 Ko ») et « Uploadé le 19-09-2026 à 02:18 » 10,5 px `lux-muted`.
+
+**Ce que l'app ajoute (10/11/2026), absent de la maquette** : le **titre** et la **description** (nullable) d'un document, saisis à l'ajout ;
+la fenêtre d'**ajout multiple en 2 étapes** (10 fichiers au plus, PNG / JPG / WebP / AVIF / PDF, 5 Mo, clic extérieur désactivé) ; la fenêtre
+d'**aperçu** d'un document (clic sur la carte : fichier, description, « Ouvrir dans un onglet », « Supprimer » avec confirmation). La
+description n'est que dans l'aperçu, pas sur la carte. Un fichier XLSX, dessiné ici, est refusé par l'app (formats demandés : images et PDF).
+Cf. `decisions/documents-des-clients.md`. **Les deux fenêtres sont à dessiner dans la maquette.**
+
 **Modifier et supprimer un seul client se font donc depuis la fiche**, pas depuis la liste.
 
 > *18/10/2026 : l'app ajoute l'action **« Décès »** (tête de mort) à la barre de sélection et sa fenêtre « Déclaration de décès » (interrupteur « État du décès », OUI / NON), d'après une référence fournie ; ni l'action ni la fenêtre ne sont encore dessinées dans la maquette.*
@@ -127,7 +141,7 @@ contenu ne change pas. Fil d'Ariane « Tableau de bord › Clients › Malick Dr
 
 ## Non dessiné
 
-- Le **formulaire d'ajout** (fenêtre ou page) et les états vide, chargement, erreur.
+- Le **formulaire d'ajout** (fenêtre ou page) et les états vide, chargement, erreur. Idem pour l'onglet Documents : fenêtres d'ajout et d'aperçu, états vide / chargement / erreur.
 - L'**ordre des cartes** : celui de la maquette n'est pas alphabétique (Drake, Gates, Vance, Lyons, Makua…). L'app trie par nom, de A à Z.
 - Le **tri** et les **filtres** de la liste : absents de la maquette (sauf le menu d'état, ajouté dans l'app et à dessiner).
 
