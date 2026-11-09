@@ -2,7 +2,7 @@ import type { z } from "zod"
 
 import { Conflict, NotFound } from "@/core/http/http-errors"
 import { toPaginated } from "@/core/params"
-import type { ZonesSqlInfer } from "@/db/schemas"
+import type { ZonesSqlInfer, ZonesSqlInsert } from "@/db/schemas"
 import { AccountsServicesImpl } from "@/features/accounts/services"
 import { ValidationError } from "@/lib/errors"
 
@@ -51,6 +51,22 @@ function deleteManyResultFactory(
       .filter((id) => !deleted.has(id))
       .map((id) => ({ id, reason: ZONE_NOT_FOUND })),
   }
+}
+
+// Les zones du fichier d'amorçage qu'il reste à créer : ni un nom déjà en base (`knownNames`, supprimées
+// comprises), ni un doublon du fichier (casse ignorée, le premier gagne) — l'index unique sur `lower(name)` ferait
+// échouer toute l'insertion.
+function seedRowsFactory(
+  rows: ZonesSqlInsert[],
+  knownNames: string[]
+): ZonesSqlInsert[] {
+  const seen = new Set(knownNames.map((name) => name.toLowerCase()))
+  return rows.filter(({ name }) => {
+    const key = name.toLowerCase()
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
 }
 
 // Le nom doit être libre, ou être celui de la zone modifiée (`exceptId`).
@@ -109,5 +125,19 @@ export const ZonesServicesImpl: ZonesServices = {
     const { ids } = unwrap(zonesValidator.validateDeleteMany(dto))
     const deleted = new Set(await ZonesWriteRepositoriesImpl.deleteMany(ids))
     return deleteManyResultFactory(ids, deleted)
+  },
+
+  // Complète sans rien défaire : une zone qui existe (même supprimée) n'est ni recréée, ni modifiée.
+  async seedDefaults(file) {
+    const zones = unwrap(zonesValidator.validateSeedFile(file)).map(
+      writeDataFactory
+    )
+    const missing = seedRowsFactory(
+      zones,
+      await ZonesReadRepositoriesImpl.findAllNames()
+    )
+    if (missing.length === 0) return []
+    const rows = await ZonesWriteRepositoriesImpl.createMany(missing)
+    return rows.map(zoneFactory)
   },
 }

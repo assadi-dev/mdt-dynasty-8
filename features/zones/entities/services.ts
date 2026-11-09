@@ -7,10 +7,12 @@ import type {
   ListZonesDto,
   UpdateZoneDto,
   Zone,
+  ZoneSeedFile,
 } from "../dto/schema"
 
 // Chaque méthode vérifie d'abord la session et la permission (UnauthenticatedError,
-// ForbiddenError), puis valide l'entrée (ValidationError).
+// ForbiddenError), puis valide l'entrée (ValidationError) ; `seedDefaults` (le seed tourne sans
+// session) est la seule exception.
 export type ZonesServices = {
   // `zone:read`. Lève NotFound.
   getById(id: string): Promise<Zone>
@@ -27,4 +29,9 @@ export type ZonesServices = {
   // inconnu ou déjà supprimé est en `fail` avec sa raison, sans faire échouer les autres. Ne lève
   // que pour une entrée invalide ou un accès refusé.
   deleteMany(dto: DeleteManyZonesDto): Promise<DeleteManyZonesResult>
+  // Seed, sans contrôle de permission (il tourne sans session). Complète la table : crée une zone pour chaque entrée
+  // du fichier d'amorçage (`[{ name, description? }]`) dont le nom n'existe pas encore (casse ignorée, **zones
+  // supprimées comprises**, doublons du fichier retirés) et renvoie celles créées ; ne modifie et ne ressuscite
+  // jamais une zone existante. `[]` quand tout y est déjà. Lève ValidationError si le fichier n'a pas la bonne forme.
+  seedDefaults(file: ZoneSeedFile): Promise<Zone[]>
 }

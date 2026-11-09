@@ -24,6 +24,10 @@ export const ZonesWriteRepositoriesImpl: IZonesWriteRepository = {
     return row
   },
 
+  async createMany(data) {
+    return db.insert(zones).values(data).returning()
+  },
+
   async update(id, data) {
     const [row] = await db
       .update(zones)

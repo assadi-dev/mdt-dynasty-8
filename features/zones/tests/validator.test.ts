@@ -156,3 +156,41 @@ describe("validateDeleteMany", () => {
     expect(zonesValidator.validateDeleteMany({}).success).toBe(false)
   })
 })
+
+describe("validateSeedFile", () => {
+  test("accepte une liste de zones, description facultative, noms rognés", () => {
+    const result = zonesValidator.validateSeedFile([
+      { name: " Nord " },
+      { name: "Sud", description: "Le sud" },
+    ])
+    expect(result.success).toBe(true)
+    expect(result.data).toEqual([
+      { name: "Nord" },
+      { name: "Sud", description: "Le sud" },
+    ])
+  })
+
+  test("refuse une liste vide, qui n'en est pas une, ou une entrée invalide", () => {
+    expect(zonesValidator.validateSeedFile([]).success).toBe(false)
+    expect(zonesValidator.validateSeedFile([]).error?.issues[0].message).toBe(
+      "Aucune zone dans le fichier d'amorçage."
+    )
+    for (const bad of [
+      { name: "Nord" },
+      "Nord",
+      [{ name: "" }],
+      [{ nom: "Nord" }],
+      [{ name: "a".repeat(61) }],
+      [{ name: "Nord", description: 12 }],
+    ]) {
+      expect(zonesValidator.validateSeedFile(bad).success).toBe(false)
+    }
+  })
+
+  test("le fichier livré (`data/zones.json`) est valide et contient Nord et Sud", async () => {
+    const file = (await import("../data/zones.json")).default
+    const result = zonesValidator.validateSeedFile(file)
+    expect(result.success).toBe(true)
+    expect(result.data?.map(({ name }) => name)).toEqual(["Nord", "Sud"])
+  })
+})

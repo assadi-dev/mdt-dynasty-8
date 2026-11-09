@@ -70,6 +70,15 @@ export const createZoneSchema = z.object(zoneFields)
 
 export type CreateZoneDto = z.input<typeof createZoneSchema>
 
+// Le fichier d'amorçage du seed (`features/zones/data/zones.json`) : `[{ "name": "Nord" }]`, une entrée par
+// zone à créer, de la même forme que le formulaire de création (`description` facultative). `ZoneSeedFile` est
+// ce que le seed lit.
+export const zoneSeedFileSchema = z
+  .array(createZoneSchema)
+  .min(1, "Aucune zone dans le fichier d'amorçage.")
+
+export type ZoneSeedFile = z.input<typeof zoneSeedFileSchema>
+
 // Modification partielle : seuls les champs envoyés changent. Au moins un est exigé.
 export const updateZoneSchema = z
   .object(zoneFields)

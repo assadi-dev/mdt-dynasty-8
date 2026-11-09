@@ -22,11 +22,13 @@ vi.mock("../repositories/read", () => ({
     findById: vi.fn(),
     findByName: vi.fn(),
     findPage: vi.fn(),
+    findAllNames: vi.fn(),
   },
 }))
 vi.mock("../repositories/write", () => ({
   ZonesWriteRepositoriesImpl: {
     create: vi.fn(),
+    createMany: vi.fn(),
     update: vi.fn(),
     delete: vi.fn(),
     deleteMany: vi.fn(),
@@ -345,5 +347,107 @@ describe("deleteMany", () => {
       ZonesServicesImpl.deleteMany({ ids: [] })
     ).rejects.toBeInstanceOf(ValidationError)
     expect(write.deleteMany).not.toHaveBeenCalled()
+  })
+})
+
+describe("seedDefaults", () => {
+  const file = [
+    { name: "Nord" },
+    { name: "Sud", description: "Le sud de Los Santos" },
+  ]
+  // Ce que le repository rendrait pour les lignes écrites.
+  const createdRows = async (
+    data: { name: string; description?: string | null }[]
+  ) =>
+    data.map((item, index) => ({
+      ...row,
+      id: `zone-${index}`,
+      name: item.name,
+      description: item.description ?? null,
+    }))
+
+  test("table vide : crée une zone par entrée du fichier, dans l'ordre, sans permission", async () => {
+    read.findAllNames.mockResolvedValue([])
+    write.createMany.mockImplementation(createdRows)
+
+    const created = await ZonesServicesImpl.seedDefaults(file)
+
+    // Le seed tourne sans session : aucune permission demandée.
+    expect(accounts.requirePermission).not.toHaveBeenCalled()
+    expect(write.createMany).toHaveBeenCalledTimes(1)
+    expect(write.createMany).toHaveBeenCalledWith([
+      { name: "Nord" },
+      { name: "Sud", description: "Le sud de Los Santos" },
+    ])
+    expect(created.map(({ name, description }) => [name, description])).toEqual(
+      [
+        ["Nord", null],
+        ["Sud", "Le sud de Los Santos"],
+      ]
+    )
+  })
+
+  test("table déjà remplie : ne crée que les noms absents, casse ignorée, sans toucher aux autres", async () => {
+    read.findAllNames.mockResolvedValue(["nord", "Port"])
+    write.createMany.mockImplementation(createdRows)
+
+    const created = await ZonesServicesImpl.seedDefaults(file)
+
+    expect(write.createMany).toHaveBeenCalledTimes(1)
+    expect(write.createMany).toHaveBeenCalledWith([
+      { name: "Sud", description: "Le sud de Los Santos" },
+    ])
+    expect(created.map(({ name }) => name)).toEqual(["Sud"])
+    // Rien n'est modifié ni supprimé parmi les zones existantes.
+    expect(write.update).not.toHaveBeenCalled()
+    expect(write.delete).not.toHaveBeenCalled()
+    expect(write.deleteMany).not.toHaveBeenCalled()
+  })
+
+  test("idempotent : tous les noms existent déjà (supprimées comprises), rien n'est écrit", async () => {
+    // `findAllNames` rend aussi les zones supprimées : une zone supprimée exprès n'est pas ressuscitée.
+    read.findAllNames.mockResolvedValue(["Nord", "SUD"])
+    expect(await ZonesServicesImpl.seedDefaults(file)).toEqual([])
+    expect(write.createMany).not.toHaveBeenCalled()
+    expect(accounts.requirePermission).not.toHaveBeenCalled()
+  })
+
+  test("un nom en double (casse ignorée) n'est créé qu'une fois : le premier gagne", async () => {
+    read.findAllNames.mockResolvedValue([])
+    write.createMany.mockResolvedValue([])
+    await ZonesServicesImpl.seedDefaults([
+      { name: "Nord", description: "Premier" },
+      { name: "nord", description: "Second" },
+      { name: "Sud" },
+    ])
+    expect(write.createMany).toHaveBeenCalledWith([
+      { name: "Nord", description: "Premier" },
+      { name: "Sud" },
+    ])
+  })
+
+  test("une description vide du fichier est rangée en null", async () => {
+    read.findAllNames.mockResolvedValue([])
+    write.createMany.mockResolvedValue([])
+    await ZonesServicesImpl.seedDefaults([{ name: "Nord", description: "  " }])
+    expect(write.createMany).toHaveBeenCalledWith([
+      { name: "Nord", description: null },
+    ])
+  })
+
+  test("ValidationError sur un fichier mal formé ou vide : aucune lecture ni écriture", async () => {
+    for (const bad of [
+      [],
+      [{ name: "" }],
+      [{ nom: "Nord" }],
+      [{ name: "Nord", description: 12 }],
+      { name: "Nord" },
+    ]) {
+      await expect(
+        ZonesServicesImpl.seedDefaults(bad as never)
+      ).rejects.toBeInstanceOf(ValidationError)
+    }
+    expect(read.findAllNames).not.toHaveBeenCalled()
+    expect(write.createMany).not.toHaveBeenCalled()
   })
 })

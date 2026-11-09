@@ -82,4 +82,10 @@ export const ZonesReadRepositoriesImpl: IZonesReadRepository = {
     ])
     return { rows, total, totalPage: toPageCount(total, query.pageSize) }
   },
+
+  async findAllNames() {
+    // Sans `notDeleted` : le nom d'une zone supprimée reste connu.
+    const rows = await db.select({ name: zones.name }).from(zones)
+    return rows.map(({ name }) => name)
+  },
 }
