@@ -17,7 +17,8 @@ import { PdfToolbar } from "./pdf-toolbar"
 
 // Le worker de PDF.js, qui lit le PDF hors du fil principal. Il se règle **dans ce module**, celui qui rend `Document`
 // et `Page` (la doc de react-pdf insiste : un autre fichier risque de se faire écraser par la valeur par défaut). Le
-// chemin vient de `pdfjs-dist`, hissé par `publicHoistPattern` (`pnpm-workspace.yaml`) ; Next en fait un fichier
+// chemin vient de `pdfjs-dist`, dépendance **directe** du projet (à la version exacte de celle de `react-pdf`) : sans
+// elle, pnpm ne le rend pas visible depuis le code de l'app et le build de production échoue. Next en fait un fichier
 // servi par l'app elle-même : aucun CDN.
 pdfjs.GlobalWorkerOptions.workerSrc = new URL(
   "pdfjs-dist/build/pdf.worker.min.mjs",

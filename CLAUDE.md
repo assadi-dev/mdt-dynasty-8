@@ -45,7 +45,7 @@ Tout le contenu (UI, code métier, commits, docs) est en **français**.
   `usePhotoCropper` (`hooks/`), `PhotoCropperField` (`components/shared/PhotoCropper/`), `uploadPictureApi`
   (`lib/upload-picture.ts`) — cf. `decisions/recadrage-photo.md`.
 - **react-pdf 11** (PDF.js 6) pour lire un PDF dans l'app : `PdfViewer` (`clients/[id]/components/viewer/`), chargé par `next/dynamic` sans rendu
-  serveur ; son worker se résout grâce à `publicHoistPattern: [pdfjs-dist]` (`pnpm-workspace.yaml`) — cf. `decisions/documents-des-clients.md`.
+  serveur ; son worker vient de `pdfjs-dist`, **dépendance directe à la version exacte de celle de `react-pdf`** (6.3.289 ; sans elle, le build de production échoue) — cf. `decisions/documents-des-clients.md`.
 - **Leaflet 1.9 + react-leaflet 5** pour la carte de Los Santos : composant unique
   `GtaMap` (`components/shared/Map/`), repères en coordonnées du jeu — cf. `decisions/carte.md`.
 - **AWS SDK v3** (`@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`) côté serveur pour
@@ -345,8 +345,7 @@ via URL signée ou publique selon que le bien est publié.
   PDF, 5 Mo, sans recadrage) et `DELETE …/document/[documentId]` (`client:read` / `client:update-documents`). L'onglet Documents de la fiche `/dashboard/clients/[id]`
   (**API réelle**, trame `o4kbD`) liste les fichiers en bento (recherche, pagination), l'ajout est une fenêtre **multiple (10 fichiers au plus) en 2
   étapes** (fichiers, puis titre et description de chacun ; clic extérieur désactivé), un clic sur une carte ouvre l'aperçu (image dans la visionneuse
-  `react-photo-view`, PDF dans un lecteur à pages continues avec zoom, responsive, par `react-pdf` — déjà dans `package.json`, worker hissé par
-  `publicHoistPattern` dans `pnpm-workspace.yaml`) avec « Supprimer » — cf. `decisions/documents-des-clients.md` (fenêtres à dessiner dans la maquette).
+  `react-photo-view`, PDF dans un lecteur à pages continues avec zoom, responsive, par `react-pdf`, avec `pdfjs-dist` en dépendance directe) avec « Supprimer » — cf. `decisions/documents-des-clients.md` (fenêtres à dessiner dans la maquette).
 - Feature `gallery` en place (05/11/2026) : tables `gallery_categories` et `property_galleries` (migration `0025`),
   catégories = `property_categories` (5 max, 10 biens chacune), publication d'un bloc (`PATCH /api/v1/gallery`), lecture du
   back-office (`GET /api/v1/gallery/manage`), choix de la page (`GET /api/v1/gallery/options`), lecture publique

@@ -79,9 +79,15 @@ confirmation dans la même fenêtre ; « Annuler » ramène à l'aperçu. Pour u
   maintenu depuis 03/2023, PDF.js 3), `@pdf-viewer/react` (licence commerciale, PDF.js 4 figé), EmbedPDF (PDFium en WASM, plus lourd,
   récent). `react-pdf` ne rend que les pages : la barre d'outils, le zoom et le responsive sont écrits dans l'app, aux couleurs lux.
 - **Worker de PDF.js** : `new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url)`, posé **dans le module qui rend `Document` /
-  `Page`** (la doc de react-pdf insiste). Next le sert lui-même (`/_next/static/media/pdf.worker.min.….mjs`) : pas de CDN. Avec pnpm,
-  `pdfjs-dist` est caché derrière `react-pdf` : `pnpm-workspace.yaml` porte `publicHoistPattern: [pdfjs-dist]` (réglage conseillé par la
-  doc de react-pdf ; ce n'est pas une dépendance de plus). Après l'avoir ajouté, `pnpm install` repurge et relie `node_modules`.
+  `Page`** (la doc de react-pdf insiste). Next le sert lui-même (`/_next/static/media/pdf.worker.min.….mjs`) : pas de CDN.
+  **`pdfjs-dist` est une dépendance directe**, à la **version exacte** de celle de `react-pdf` (`6.3.289`, sans `^` : deux versions
+  donneraient deux copies de PDF.js et un worker qui ne correspond plus à l'API). Avec pnpm, `pdfjs-dist` n'est sinon visible que de
+  `react-pdf` : l'import du worker depuis le code de l'app échoue (`Module not found: Can't resolve 'pdfjs-dist/build/pdf.worker.min.mjs'`).
+  Quand `react-pdf` monte de version, aligner celle de `pdfjs-dist` (`pnpm why pdfjs-dist` : une seule version).
+  - _Piège (10/11/2026)_ : la première version s'appuyait sur `publicHoistPattern: [pdfjs-dist]` dans `pnpm-workspace.yaml` (réglage
+    conseillé par la doc de react-pdf, pour pnpm 11). Cela marchait en local et en dev, mais le **build de production** (Nixpacks / Docker) a
+    échoué : ce réglage dépend de la version de pnpm qui installe. Une dépendance déclarée marche avec toutes. Un `next build` vérifie ce
+    genre de chose ; le dev, lui, tolère le lien hissé de `node_modules`.
 - **Chargé à la demande** : `next/dynamic` sans rendu serveur (PDF.js n'existe que dans le navigateur) ; la route des médias lit le fichier,
   session exigée, malgré `Content-Security-Policy: sandbox` (qui ne touche pas un `fetch`).
 - **Zoom** (`usePdfZoom`, 50 % à 300 %, pas de 25 %) : le zoom est un facteur de la **largeur de la zone** (100 % = « Ajuster à la

@@ -5,8 +5,3 @@ allowBuilds:
   unrs-resolver: true
   msw: false
   esbuild: true
-
-# `react-pdf` charge le worker de PDF.js par `new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url)`, résolu
-# depuis le code de l'app : sans ce hissage, pnpm garde `pdfjs-dist` caché derrière `react-pdf` et Next ne le trouve pas.
-publicHoistPattern:
-  - pdfjs-dist
