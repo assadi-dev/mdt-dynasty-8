@@ -84,10 +84,12 @@ function ZoneCheckboxes({
         {items.map((item) => (
           <label
             key={item.value}
-            className="flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] text-lux-cream hover:bg-lux-cream/8 has-disabled:cursor-not-allowed has-disabled:opacity-50"
+            className="flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] text-lux-cream hover:bg-lux-cream/8 has-data-disabled:cursor-not-allowed has-data-disabled:opacity-50"
           >
             <Checkbox
               aria-label={item.label}
+              // Le `fieldset` grisé ne suffit pas : la case de Base UI n'est pas un contrôle natif.
+              disabled={disabled}
               checked={value.includes(item.value)}
               onCheckedChange={(checked) => toggle(item.value, checked)}
               className={CHECKBOX}

@@ -22,10 +22,19 @@ description (« Locations et ventes de biens aux clients »).
 - **Recherche** (400 px, temporisée 300 ms) : « Rechercher un bien, un client, un n° de clé… » — le bien, le client et son téléphone, le vendeur, le
   numéro de clé et la facture.
 - **Filtres** : le panneau « Filtres » (320 px, brouillon puis « Appliquer », « Réinitialiser » vide sans appliquer, pastille du nombre de filtres
-  actifs) est celui de la page Biens : **`FilterSelect` a été déplacé dans `components/shared/Inputs/filter-select.tsx`** et sert aux deux pages. Trois
-  listes : **Catégorie** (celle du **bien**, `categoryId`), **Type** (le type de transaction, `transactionTypeId`) et **Statut** (`status`). Leurs choix
-  viennent de l'API (`useTransactionOptions` : `property-categories` et `transaction-types`, donc `property-category:read` et
-  `transaction-type:read`) ; le filtre `categoryId` a été ajouté à la liste de `transactions/` pour cela.
+  actifs) est celui de la page Biens : **`FilterSelect` a été déplacé dans `components/shared/Inputs/filter-select.tsx`** et sert aux deux pages. Quatre
+  listes, **dans cet ordre** : **Catégorie** (celle du **bien**, `categoryId`, choix unique), puis **Secteur** (`zoneIds`), **Type** (le type de transaction,
+  `transactionTypeIds`) et **Statut** (`statuses`), ces trois-là **à choix multiple** (10/11/2026).
+  - **Menu déroulant à choix multiple** : `FilterMultiSelect` (`components/shared/Inputs/filter-multi-select.tsx`, frère de `FilterSelect`, même gabarit de 38 px). Le menu
+    **reste ouvert** pour cocher plusieurs choix ; il n'a **pas** de choix « Tous… » (aucun coché = tous). Le bouton écrit « Tous les secteurs » sans choix, le libellé
+    s'il n'y en a qu'un, le premier et « +n » sinon, en or dès qu'un choix est coché. Plusieurs valeurs d'une même liste comptent pour **un seul** filtre dans la pastille.
+    L'URL les porte en virgules (`?zoneIds=a,b&transactionTypeIds=a,b&statuses=ongoing,terminated`), l'API les lit comme `roleIds` des employés (l'un ou l'autre).
+  - **Secteur** : celui de **sa marge** (`transactions.md`) ; « Sans secteur » en premier (`none` : celles dont la marge n'a pas de secteur). La liste des secteurs demande
+    `zone:read` : sans ce droit, ou si elle ne charge pas, elle n'est pas proposée (les autres filtres restent). Le tableau n'a **pas** de colonne « Secteur » : la
+    transaction ne porte pas le secteur, il se lit par la marge.
+  - Les choix de « Catégorie » et de « Type » viennent de l'API (`useTransactionOptions` : `property-categories` et `transaction-types`, donc `property-category:read` et
+    `transaction-type:read`) ; le filtre `categoryId` a été ajouté à la liste de `transactions/` pour cela. **`status` et `transactionTypeId` de l'API sont renommés
+    `statuses` et `transactionTypeIds`** (listes) : la liste des contrats de la fiche client (un seul statut à la fois) envoie `statuses: [statut]`.
 - **Menu « ⋮ »** : « Modifier » (`transaction:update`) puis « Supprimer » (`transaction:delete`), la suppression toujours en dernier ; sans l'un
   ni l'autre, la colonne n'existe pas.
 - **Suppression** : le menu « ⋮ » d'une ligne et la barre d'actions groupées de la sélection ouvrent **la même fenêtre de confirmation**

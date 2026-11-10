@@ -1,8 +1,10 @@
 "use client"
 
 import { SlidersHorizontalIcon, XIcon } from "lucide-react"
-import { useState } from "react"
+import { useMemo, useState } from "react"
 
+import { useZoneOptions } from "@/app/(private)/dashboard/(entreprise)/margin-and-taxes/hooks/use-zone-options"
+import { FilterMultiSelect } from "@/components/shared/Inputs/filter-multi-select"
 import { FilterSelect } from "@/components/shared/Inputs/filter-select"
 import type { SelectFieldOption } from "@/components/shared/Inputs/select-field"
 import { Button } from "@/components/ui/button"
@@ -13,10 +15,8 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { TRANSACTION } from "@/constants/transaction"
-import {
-  TRANSACTION_STATUSES,
-  type TransactionStatus,
-} from "@/features/transactions/dto/schema"
+import { TRANSACTION_TYPE_NO_ZONE } from "@/features/transaction-types/dto/schema"
+import { TRANSACTION_STATUSES } from "@/features/transactions/dto/schema"
 import { cn } from "@/lib/utils"
 
 import type { TransactionFilters } from "../types/transaction"
@@ -32,8 +32,9 @@ const TRIGGER_ACTIVE =
 
 const NO_FILTERS: TransactionFilters = {
   categoryId: null,
-  transactionTypeId: null,
-  status: null,
+  transactionTypeIds: [],
+  zoneIds: [],
+  statuses: [],
 }
 
 const STATUS_ITEMS = TRANSACTION_STATUSES.map((status) => ({
@@ -41,14 +42,22 @@ const STATUS_ITEMS = TRANSACTION_STATUSES.map((status) => ({
   label: TRANSACTION.status[status],
 }))
 
-// Combien de filtres s'appliquent : un par liste qui n'est pas sur « tous… ». La recherche ne compte pas (son
-// champ est déjà sous les yeux).
-const countActive = (filters: TransactionFilters) =>
-  Object.values(filters).filter((value) => value !== null).length
+// Combien de filtres s'appliquent : un par liste qui n'est pas sur « tous… » (trois secteurs cochés comptent pour un
+// seul filtre). La recherche ne compte pas (son champ est déjà sous les yeux).
+const countActive = ({
+  categoryId,
+  transactionTypeIds,
+  zoneIds,
+  statuses,
+}: TransactionFilters) =>
+  (categoryId !== null ? 1 : 0) +
+  [transactionTypeIds, zoneIds, statuses].filter((list) => list.length > 0)
+    .length
 
-// Le contenu du panneau : les trois listes éditent un brouillon, que « Appliquer » envoie et que
+// Le contenu du panneau : les listes éditent un brouillon, que « Appliquer » envoie et que
 // « Réinitialiser » vide (sans l'envoyer). Il naît à l'ouverture du panneau : le brouillon repart toujours
-// des filtres de l'URL.
+// des filtres de l'URL. La liste des secteurs demande `zone:read` : sans ce droit, ou si elle ne charge pas, elle
+// n'est pas proposée (les autres filtres le sont toujours).
 function TransactionsFiltersForm({
   initial,
   categoryOptions,
@@ -65,6 +74,15 @@ function TransactionsFiltersForm({
   onClose: () => void
 }) {
   const [draft, setDraft] = useState(initial)
+  const zones = useZoneOptions()
+  const showZone = !zones.isForbidden && !zones.isError
+  const zoneItems = useMemo(
+    () => [
+      { value: TRANSACTION_TYPE_NO_ZONE, label: TRANSACTION.filter.zone.none },
+      ...zones.options,
+    ],
+    [zones.options]
+  )
   const set = <K extends keyof TransactionFilters>(
     key: K,
     value: TransactionFilters[K]
@@ -97,21 +115,31 @@ function TransactionsFiltersForm({
           onValueChange={(next) => set("categoryId", next)}
           disabled={optionsDisabled}
         />
-        <FilterSelect
+        {showZone ? (
+          <FilterMultiSelect
+            label={TRANSACTION.filter.zone.label}
+            allLabel={TRANSACTION.filter.zone.all}
+            items={zoneItems}
+            value={draft.zoneIds}
+            onValueChange={(next) => set("zoneIds", next)}
+            disabled={zones.isPending}
+          />
+        ) : null}
+        <FilterMultiSelect
           label={TRANSACTION.filter.type.label}
           allLabel={TRANSACTION.filter.type.all}
           items={typeOptions}
-          value={draft.transactionTypeId}
-          onValueChange={(next) => set("transactionTypeId", next)}
+          value={draft.transactionTypeIds}
+          onValueChange={(next) => set("transactionTypeIds", next)}
           disabled={optionsDisabled}
         />
-        <FilterSelect
+        <FilterMultiSelect
           label={TRANSACTION.filter.status.label}
           allLabel={TRANSACTION.filter.status.all}
           items={STATUS_ITEMS}
-          value={draft.status}
+          value={draft.statuses}
           onValueChange={(next) =>
-            set("status", next as TransactionStatus | null)
+            set("statuses", next as TransactionFilters["statuses"])
           }
         />
       </div>
@@ -137,7 +165,7 @@ function TransactionsFiltersForm({
 }
 
 // Le bouton « Filtres » et son panneau (maquette `L5HWkI`, 320 px, calqué sur celui des biens) : catégorie du
-// bien, type de transaction et statut. Les choix de « Catégorie » et de « Type » viennent de l'API
+// bien (un seul choix), puis secteur (de la marge), type de transaction et statut, **à choix multiple**. Les choix de « Catégorie » et de « Type » viennent de l'API
 // (`useTransactionOptions`), jamais d'une liste écrite ici. « Appliquer » envoie les filtres (retour en page 1)
 // et ferme le panneau.
 export function TransactionsFilters({
