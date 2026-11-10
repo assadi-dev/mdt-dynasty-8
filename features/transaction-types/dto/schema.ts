@@ -19,6 +19,9 @@ export const TRANSACTION_COMMERCIAL_MODES = ["rental", "sale"] as const
 export type TransactionCommercialMode =
   (typeof TRANSACTION_COMMERCIAL_MODES)[number]
 export const TRANSACTION_TYPE_SEARCH_MAX_LENGTH = 100
+// La valeur du filtre `zoneId` de la liste qui garde les marges **sans secteur** (un identifiant de zone est un
+// UUID : aucune collision).
+export const TRANSACTION_TYPE_NO_ZONE = "none"
 // Plafond d'une suppression multiple : borne la taille de la requête SQL.
 export const DELETE_MANY_TRANSACTION_TYPES_MAX = 100
 
@@ -30,14 +33,24 @@ export const TRANSACTION_TYPE_SORT_FIELDS = [
   "updatedAt",
 ] as const
 
+// Le secteur d'une marge, tel que la liste le rend : son identifiant et son nom (le nom évite au front une
+// seconde requête, et ne demande pas `zone:read` pour s'afficher).
+export const TransactionTypeZoneSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+})
+
+export type TransactionTypeZone = z.infer<typeof TransactionTypeZoneSchema>
+
 // Type de transaction tel qu'il circule dans l'app. Les dates arrivent en texte ISO quand le
-// front lit l'API : `coerce` les relit en `Date`.
+// front lit l'API : `coerce` les relit en `Date`. `zone` : le secteur de la marge, `null` sans secteur.
 export const TransactionTypeSchema = z.object({
   id: z.string(),
   name: z.string(),
   value: z.number().int(),
   operator: z.enum(TRANSACTION_OPERATORS),
   commercialMode: z.enum(TRANSACTION_COMMERCIAL_MODES),
+  zone: TransactionTypeZoneSchema.nullable(),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),
 })
@@ -93,10 +106,14 @@ const transactionTypeFields = {
     TRANSACTION_COMMERCIAL_MODES,
     "Choisissez location ou vente."
   ),
+  // Facultatif : le secteur (une zone) pour lequel la marge est définie. `null` (ou un texte vide, que le
+  // service range en `null`) détache la marge de son secteur ; l'omettre la laisse telle quelle. Le service
+  // vérifie que la zone existe.
+  zoneId: z.string().trim().nullable().optional(),
 }
 
 // Le formulaire de création reprend ce schéma. La valeur, l'opérateur et le mode de commercialisation
-// sont obligatoires : ils ne se devinent pas.
+// sont obligatoires : ils ne se devinent pas. Le secteur est facultatif.
 export const createTransactionTypeSchema = z.object(transactionTypeFields)
 
 export type CreateTransactionTypeDto = z.input<
@@ -118,11 +135,13 @@ export type UpdateTransactionTypeDto = z.infer<
 
 // Recherche : chaque mot doit se retrouver dans le nom. Filtre `operator` : les augmentations ou les
 // réductions seulement ; filtre `commercialMode` : les locations ou les ventes seulement (le formulaire
-// d'une location / vente ne propose que les types du prix choisi) ; absents, tous les types.
+// d'une location / vente ne propose que les types du prix choisi) ; filtre `zoneId` : les marges d'un secteur
+// (`TRANSACTION_TYPE_NO_ZONE` : celles sans secteur) ; absents, tous les types.
 export const listTransactionTypesSchema = paginationSchema.extend({
   search: z.string().trim().max(TRANSACTION_TYPE_SEARCH_MAX_LENGTH).default(""),
   operator: z.enum(TRANSACTION_OPERATORS).optional(),
   commercialMode: z.enum(TRANSACTION_COMMERCIAL_MODES).optional(),
+  zoneId: z.string().trim().min(1, "Secteur invalide.").optional(),
   orderBy: z.enum(TRANSACTION_TYPE_SORT_FIELDS).default(DEFAULT_ORDER_BY),
 })
 

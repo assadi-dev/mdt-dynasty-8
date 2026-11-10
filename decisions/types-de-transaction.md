@@ -1,6 +1,6 @@
 # Types de transaction
 
-Table, service, routes API et seed en place (page Marges et taxes, onglet « Marges ») · 18/10/2026, `value` entier et `operator` le 24/10/2026, `commercialMode` le 26/10/2026 · `features/transaction-types/`, `database/drizzle/schemas/transaction-types.ts`
+Table, service, routes API et seed en place (page Marges, taxes et secteurs, onglet « Marges ») · 18/10/2026, `value` entier et `operator` le 24/10/2026, `commercialMode` le 26/10/2026, `zoneId` le 10/11/2026 · `features/transaction-types/`, `database/drizzle/schemas/transaction-types.ts`
 
 ## Décision
 
@@ -21,6 +21,16 @@ Table, service, routes API et seed en place (page Marges et taxes, onglet « Mar
   commercialisation d'un bien (`property_commercial_mode`), sans `both` : un type est l'un ou l'autre. Avant, seul le nom le disait
   (« Location LS », « Ventes LS »). Le défaut `rental` posé en base ne sert qu'à remplir les lignes existantes (migration `0018`) : l'API
   exige un choix explicite, et les « Ventes … » sont à passer en `sale` (fait sur la base de dev le 26/10/2026).
+- **Secteur d'une marge** (`zoneId`, 10/11/2026, migration `0032`) : colonne **nullable** vers `zones`, clé étrangère `restrict`, index. Une marge a **au
+  plus un secteur**, un secteur **plusieurs marges** : les marges sont définies par secteur, et c'est par ce lien qu'on **retrouve les transactions
+  d'un secteur** (celui de la marge de la transaction, `transactions.md`). Les marges existantes n'ont pas de secteur (aucun rattachement automatique :
+  « LS » et « Blaine County » ne sont pas « Nord » et « Sud »).
+  - **API** : `POST` / `PATCH /transaction-type` acceptent `zoneId` (un identifiant, `null` ou un texte vide pour détacher ; absent, rien ne change) ;
+    le service vérifie la zone par `ZonesServicesImpl.getById` (404 « Zone introuvable. », et le droit `zone:read` en plus, comme l'affectation d'un
+    employé). Les lectures rendent `zone: { id, name } | null` (jointure gauche sur les zones non supprimées) ; la liste se filtre par `?zoneId=` (un
+    secteur) ou `?zoneId=none` (sans secteur).
+  - **Suppression d'un secteur** : refusée tant qu'une marge **non supprimée** l'utilise (`zones.md`) ; une marge supprimée ne retient pas son secteur,
+    et garde son `zone_id` pour que l'historique de ses transactions reste celui du secteur.
 - **Dans le formulaire d'une location / vente** (à venir) : le type choisi affiche le prix correspondant du bien choisi —
   `basePriceFor(property, type.commercialMode)` de `lib/price-adjustment.ts` — et seuls les types que le bien accepte sont proposés
   (`offersCommercialMode(property.commercialMode, type.commercialMode)` : un bien en `both` accepte les deux, un bien en location seule

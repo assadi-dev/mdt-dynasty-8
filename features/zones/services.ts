@@ -6,9 +6,13 @@ import type { ZonesSqlInfer, ZonesSqlInsert } from "@/db/schemas"
 import { AccountsServicesImpl } from "@/features/accounts/services"
 import { ValidationError } from "@/lib/errors"
 
-import { type DeleteManyZonesResult, type Zone } from "./dto/schema"
+import {
+  type DeleteManyZonesResult,
+  type Zone,
+  type ZoneWithUsage,
+} from "./dto/schema"
 import { zonesValidator } from "./dto/validator"
-import type { ZonesSqlUpdate } from "./entities/repository"
+import type { ZonesSqlUpdate, ZoneUsageRow } from "./entities/repository"
 import type { ZonesServices } from "./entities/services"
 import { ZonesReadRepositoriesImpl } from "./repositories/read"
 import { ZonesWriteRepositoriesImpl } from "./repositories/write"
@@ -31,6 +35,18 @@ function zoneFactory(row: ZonesSqlInfer): Zone {
   }
 }
 
+function zoneWithUsageFactory(row: ZoneUsageRow): ZoneWithUsage {
+  return { ...zoneFactory(row), transactionTypeCount: row.transactionTypeCount }
+}
+
+// Pourquoi une zone ne se supprime pas : des marges l'ont pour secteur. Écrit pour l'utilisateur (le mot de
+// l'interface est « marge »).
+function zoneInUseReason(count: number) {
+  return count > 1
+    ? `Ce secteur est utilisé par ${count} marges. Retirez-le d'abord de ces marges.`
+    : "Ce secteur est utilisé par 1 marge. Retirez-le d'abord de cette marge."
+}
+
 // Une description vide (ou faite d'espaces) est une description absente : la base ne garde que du
 // texte ou `null`. Un champ non envoyé reste non envoyé (modification partielle).
 function writeDataFactory<T extends ZonesSqlUpdate>(data: T): T {
@@ -38,18 +54,24 @@ function writeDataFactory<T extends ZonesSqlUpdate>(data: T): T {
   return { ...data, description: data.description?.trim() || null }
 }
 
-// Un id absent des zones traitées n'existe pas ou est supprimé : c'est le seul échec possible pour
-// l'instant (une règle comme « zone utilisée par un bien » ajoutera ses raisons ici). Les deux
-// listes gardent l'ordre de la demande.
+// Un id qui n'a pas été supprimé est en `fail` : parce qu'une marge utilise la zone (`inUse`, son nombre de
+// marges), sinon parce qu'elle n'existe pas ou est déjà supprimée. Les deux listes gardent l'ordre de la
+// demande.
 function deleteManyResultFactory(
   ids: string[],
-  deleted: Set<string>
+  deleted: Set<string>,
+  inUse: Map<string, number>
 ): DeleteManyZonesResult {
   return {
     success: ids.filter((id) => deleted.has(id)),
     fail: ids
       .filter((id) => !deleted.has(id))
-      .map((id) => ({ id, reason: ZONE_NOT_FOUND })),
+      .map((id) => ({
+        id,
+        reason: inUse.has(id)
+          ? zoneInUseReason(inUse.get(id) ?? 0)
+          : ZONE_NOT_FOUND,
+      })),
   }
 }
 
@@ -91,7 +113,7 @@ export const ZonesServicesImpl: ZonesServices = {
     await AccountsServicesImpl.requirePermission("zone:read")
     const params = unwrap(zonesValidator.validateList(query))
     const { rows, total } = await ZonesReadRepositoriesImpl.findPage(params)
-    return toPaginated(rows.map(zoneFactory), total, params)
+    return toPaginated(rows.map(zoneWithUsageFactory), total, params)
   },
 
   async create(dto) {
@@ -115,6 +137,14 @@ export const ZonesServicesImpl: ZonesServices = {
   async delete(id) {
     await AccountsServicesImpl.requirePermission("zone:delete")
     const zoneId = unwrap(zonesValidator.validateId(id))
+    // Une marge qui a la zone pour secteur la retient : on refuse (Conflict) plutôt que de lui retirer son
+    // secteur en silence.
+    const inUse = await ZonesReadRepositoriesImpl.countTransactionTypes([
+      zoneId,
+    ])
+    if (inUse.has(zoneId)) {
+      throw new Conflict(zoneInUseReason(inUse.get(zoneId) ?? 0))
+    }
     if (!(await ZonesWriteRepositoriesImpl.delete(zoneId))) {
       throw new NotFound(ZONE_NOT_FOUND)
     }
@@ -123,8 +153,15 @@ export const ZonesServicesImpl: ZonesServices = {
   async deleteMany(dto) {
     await AccountsServicesImpl.requirePermission("zone:delete")
     const { ids } = unwrap(zonesValidator.validateDeleteMany(dto))
-    const deleted = new Set(await ZonesWriteRepositoriesImpl.deleteMany(ids))
-    return deleteManyResultFactory(ids, deleted)
+    const inUse = await ZonesReadRepositoriesImpl.countTransactionTypes(ids)
+    // Les zones retenues par une marge ne sont pas envoyées à la suppression : elles sont en `fail`.
+    const deletable = ids.filter((id) => !inUse.has(id))
+    const deleted = new Set(
+      deletable.length > 0
+        ? await ZonesWriteRepositoriesImpl.deleteMany(deletable)
+        : []
+    )
+    return deleteManyResultFactory(ids, deleted, inUse)
   },
 
   // Complète sans rien défaire : une zone qui existe (même supprimée) n'est ni recréée, ni modifiée.

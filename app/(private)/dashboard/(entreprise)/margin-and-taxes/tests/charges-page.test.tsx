@@ -66,6 +66,7 @@ const margin = (overrides: Partial<TransactionType>): TransactionType => ({
   value: 20,
   operator: "decrease",
   commercialMode: "rental",
+  zone: null,
   createdAt: new Date("2026-10-01T10:00:00Z"),
   updatedAt: new Date("2026-10-02T10:00:00Z"),
   ...overrides,

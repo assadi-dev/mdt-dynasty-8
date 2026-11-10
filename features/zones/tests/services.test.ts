@@ -22,6 +22,7 @@ vi.mock("../repositories/read", () => ({
     findById: vi.fn(),
     findByName: vi.fn(),
     findPage: vi.fn(),
+    countTransactionTypes: vi.fn(),
     findAllNames: vi.fn(),
   },
 }))
@@ -57,9 +58,14 @@ const zone = {
   updatedAt: row.updatedAt,
 }
 
+// Une zone de la liste : la ligne et le nombre de marges qui l'utilisent.
+const listed = { ...row, transactionTypeCount: 0 }
+
 beforeEach(() => {
   vi.resetAllMocks()
   accounts.requirePermission.mockResolvedValue({} as never)
+  // Par défaut, aucune marge n'utilise de zone.
+  read.countTransactionTypes.mockResolvedValue(new Map())
 })
 
 // Chaque méthode refuse avant de lire, d'écrire ou même de valider l'entrée.
@@ -127,7 +133,7 @@ describe("getById", () => {
 
 describe("collections", () => {
   test("sans argument : première page, défauts transmis au repository", async () => {
-    read.findPage.mockResolvedValue({ rows: [row], total: 1, totalPage: 1 })
+    read.findPage.mockResolvedValue({ rows: [listed], total: 1, totalPage: 1 })
     const page = await ZonesServicesImpl.collections()
     expect(read.findPage).toHaveBeenCalledWith({
       page: 1,
@@ -137,7 +143,7 @@ describe("collections", () => {
       search: "",
     })
     expect(page).toEqual({
-      items: [zone],
+      items: [{ ...zone, transactionTypeCount: 0 }],
       total: 1,
       page: 1,
       pageSize: 25,
@@ -146,7 +152,7 @@ describe("collections", () => {
   })
 
   test("transmet la recherche et le tri, et calcule le nombre de pages sur le total", async () => {
-    read.findPage.mockResolvedValue({ rows: [row], total: 41, totalPage: 3 })
+    read.findPage.mockResolvedValue({ rows: [listed], total: 41, totalPage: 3 })
     const page = await ZonesServicesImpl.collections({
       search: " port ",
       orderBy: "name",
@@ -164,6 +170,19 @@ describe("collections", () => {
       })
     )
     expect(page).toMatchObject({ total: 41, page: 2, pageCount: 3 })
+  })
+
+  test("chaque zone porte le nombre de marges qui l'utilisent", async () => {
+    read.findPage.mockResolvedValue({
+      rows: [
+        { ...row, transactionTypeCount: 3 },
+        { ...row, id: "autre", transactionTypeCount: 0 },
+      ],
+      total: 2,
+      totalPage: 1,
+    })
+    const page = await ZonesServicesImpl.collections()
+    expect(page.items.map((item) => item.transactionTypeCount)).toEqual([3, 0])
   })
 
   test("ValidationError sur une colonne de tri inconnue : aucune lecture", async () => {
@@ -301,6 +320,32 @@ describe("delete", () => {
     )
   })
 
+  test("une marge utilise la zone : Conflict avec le nombre de marges, rien n'est supprimé", async () => {
+    read.countTransactionTypes.mockResolvedValue(new Map([["zone-id", 2]]))
+    const error = await ZonesServicesImpl.delete("zone-id").catch(
+      (caught) => caught
+    )
+    expect(error).toBeInstanceOf(Conflict)
+    expect(error.message).toBe(
+      "Ce secteur est utilisé par 2 marges. Retirez-le d'abord de ces marges."
+    )
+    expect(write.delete).not.toHaveBeenCalled()
+  })
+
+  test("une seule marge : le message est au singulier", async () => {
+    read.countTransactionTypes.mockResolvedValue(new Map([["zone-id", 1]]))
+    await expect(ZonesServicesImpl.delete("zone-id")).rejects.toThrow(
+      "Ce secteur est utilisé par 1 marge. Retirez-le d'abord de cette marge."
+    )
+  })
+
+  test("sans marge : la suppression est demandée (elle retire aussi la zone des employés, côté repository)", async () => {
+    write.delete.mockResolvedValue(true)
+    await ZonesServicesImpl.delete("zone-id")
+    expect(read.countTransactionTypes).toHaveBeenCalledWith(["zone-id"])
+    expect(write.delete).toHaveBeenCalledWith("zone-id")
+  })
+
   test("ValidationError sur un identifiant vide : aucune écriture", async () => {
     await expect(ZonesServicesImpl.delete(" ")).rejects.toBeInstanceOf(
       ValidationError
@@ -327,6 +372,49 @@ describe("deleteMany", () => {
         fail: [{ id: "ghost", reason: "Zone introuvable." }],
       }
     )
+  })
+
+  test("une zone utilisée par une marge est en fail avec sa raison, et n'est pas envoyée à la suppression ; les autres sont supprimées", async () => {
+    read.countTransactionTypes.mockResolvedValue(
+      new Map([
+        ["b", 1],
+        ["c", 3],
+      ])
+    )
+    write.deleteMany.mockResolvedValue(["a"])
+    const result = await ZonesServicesImpl.deleteMany({
+      ids: ["a", "b", "c", "ghost"],
+    })
+    expect(write.deleteMany).toHaveBeenCalledWith(["a", "ghost"])
+    expect(result).toEqual({
+      success: ["a"],
+      fail: [
+        {
+          id: "b",
+          reason:
+            "Ce secteur est utilisé par 1 marge. Retirez-le d'abord de cette marge.",
+        },
+        {
+          id: "c",
+          reason:
+            "Ce secteur est utilisé par 3 marges. Retirez-le d'abord de ces marges.",
+        },
+        { id: "ghost", reason: "Zone introuvable." },
+      ],
+    })
+  })
+
+  test("toutes les zones sont utilisées : aucune écriture, tout en fail (réponse normale)", async () => {
+    read.countTransactionTypes.mockResolvedValue(
+      new Map([
+        ["a", 1],
+        ["b", 2],
+      ])
+    )
+    const result = await ZonesServicesImpl.deleteMany({ ids: ["a", "b"] })
+    expect(write.deleteMany).not.toHaveBeenCalled()
+    expect(result.success).toEqual([])
+    expect(result.fail.map((item) => item.id)).toEqual(["a", "b"])
   })
 
   test("rien de supprimé : réponse normale, tout en fail", async () => {

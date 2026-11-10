@@ -4,18 +4,23 @@ import { beforeEach, describe, expect, test, vi } from "vitest"
 import { Conflict, NotFound } from "@/core/http/http-errors"
 import type { TransactionTypesSqlInfer } from "@/db/schemas"
 import { AccountsServicesImpl } from "@/features/accounts/services"
+import { ZonesServicesImpl } from "@/features/zones/services"
 import {
   ForbiddenError,
   UnauthenticatedError,
   ValidationError,
 } from "@/lib/errors"
 
+import type { TransactionTypeRow } from "../entities/repository"
 import { TransactionTypesReadRepositoriesImpl } from "../repositories/read"
 import { TransactionTypesWriteRepositoriesImpl } from "../repositories/write"
 import { TransactionTypesServicesImpl } from "../services"
 
 vi.mock("@/features/accounts/services", () => ({
   AccountsServicesImpl: { requirePermission: vi.fn() },
+}))
+vi.mock("@/features/zones/services", () => ({
+  ZonesServicesImpl: { getById: vi.fn() },
 }))
 vi.mock("../repositories/read", () => ({
   TransactionTypesReadRepositoriesImpl: {
@@ -36,6 +41,7 @@ vi.mock("../repositories/write", () => ({
 }))
 
 const accounts = vi.mocked(AccountsServicesImpl)
+const zones = vi.mocked(ZonesServicesImpl)
 const read = vi.mocked(TransactionTypesReadRepositoriesImpl)
 const write = vi.mocked(TransactionTypesWriteRepositoriesImpl)
 
@@ -45,9 +51,21 @@ const row: TransactionTypesSqlInfer = {
   value: 20,
   operator: "decrease",
   commercialMode: "rental",
+  zoneId: null,
   createdAt: new Date("2026-10-01T10:00:00Z"),
   updatedAt: new Date("2026-10-02T09:00:00Z"),
   deletedAt: null,
+}
+
+// Ce que les lectures rendent : la ligne et le nom de son secteur (`null` sans secteur).
+const listed: TransactionTypeRow = { ...row, zoneName: null }
+
+// Une marge du secteur « Nord ».
+const NORD = { id: "zone-nord", name: "Nord" } as const
+const listedNord: TransactionTypeRow = {
+  ...row,
+  zoneId: NORD.id,
+  zoneName: NORD.name,
 }
 
 const transactionType = {
@@ -56,6 +74,7 @@ const transactionType = {
   value: 20,
   operator: "decrease",
   commercialMode: "rental",
+  zone: null,
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,
 }
@@ -125,7 +144,7 @@ describe.each([
 
 describe("getById", () => {
   test("renvoie le type, valeur négative comprise", async () => {
-    read.findById.mockResolvedValue(row)
+    read.findById.mockResolvedValue(listed)
     expect(await TransactionTypesServicesImpl.getById("type-id")).toEqual(
       transactionType
     )
@@ -149,7 +168,7 @@ describe("getById", () => {
 
 describe("collections", () => {
   test("sans argument : première page, défauts transmis au repository", async () => {
-    read.findPage.mockResolvedValue({ rows: [row], total: 1, totalPage: 1 })
+    read.findPage.mockResolvedValue({ rows: [listed], total: 1, totalPage: 1 })
     const page = await TransactionTypesServicesImpl.collections()
     expect(read.findPage).toHaveBeenCalledWith({
       page: 1,
@@ -168,7 +187,7 @@ describe("collections", () => {
   })
 
   test("transmet la recherche et le tri, et calcule le nombre de pages sur le total", async () => {
-    read.findPage.mockResolvedValue({ rows: [row], total: 41, totalPage: 3 })
+    read.findPage.mockResolvedValue({ rows: [listed], total: 41, totalPage: 3 })
     const page = await TransactionTypesServicesImpl.collections({
       search: " ls ",
       orderBy: "createdAt",
@@ -194,6 +213,45 @@ describe("collections", () => {
     expect(read.findPage).toHaveBeenCalledWith(
       expect.objectContaining({ operator: "decrease" })
     )
+  })
+
+  test("transmet le filtre par secteur, et « sans secteur », au repository", async () => {
+    read.findPage.mockResolvedValue({ rows: [], total: 0, totalPage: 0 })
+    await TransactionTypesServicesImpl.collections({ zoneId: NORD.id })
+    expect(read.findPage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ zoneId: NORD.id })
+    )
+    await TransactionTypesServicesImpl.collections({ zoneId: "none" })
+    expect(read.findPage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ zoneId: "none" })
+    )
+  })
+
+  test("une marge rendue avec son secteur : son identifiant et son nom", async () => {
+    read.findPage.mockResolvedValue({
+      rows: [listedNord],
+      total: 1,
+      totalPage: 1,
+    })
+    const page = await TransactionTypesServicesImpl.collections()
+    expect(page.items[0].zone).toEqual(NORD)
+  })
+
+  test("un secteur introuvable à la jointure (zone supprimée) : la marge n'a plus de secteur à montrer", async () => {
+    read.findPage.mockResolvedValue({
+      rows: [{ ...row, zoneId: "zone-supprimee", zoneName: null }],
+      total: 1,
+      totalPage: 1,
+    })
+    const page = await TransactionTypesServicesImpl.collections()
+    expect(page.items[0].zone).toBeNull()
+  })
+
+  test("ValidationError sur un filtre de secteur vide : aucune lecture", async () => {
+    await expect(
+      TransactionTypesServicesImpl.collections({ zoneId: " " })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(read.findPage).not.toHaveBeenCalled()
   })
 
   test("ValidationError sur un sens inconnu : aucune lecture", async () => {
@@ -231,6 +289,88 @@ describe("create", () => {
       commercialMode: "rental",
     })
     expect(created).toEqual(transactionType)
+  })
+
+  test("sans secteur : aucune vérification de zone, `zoneId` absent de l'écriture", async () => {
+    read.findByName.mockResolvedValue(null)
+    write.create.mockResolvedValue(row)
+    await TransactionTypesServicesImpl.create({
+      name: "Location LS",
+      value: 20,
+      operator: "decrease",
+      commercialMode: "rental",
+    })
+    expect(zones.getById).not.toHaveBeenCalled()
+    expect(write.create).toHaveBeenCalledWith(
+      expect.not.objectContaining({ zoneId: expect.anything() })
+    )
+    // Pas de secteur : la ligne écrite suffit, aucune relecture.
+    expect(read.findById).not.toHaveBeenCalled()
+  })
+
+  test("avec un secteur : la zone est vérifiée, écrite, et la marge revient avec son nom", async () => {
+    read.findByName.mockResolvedValue(null)
+    zones.getById.mockResolvedValue({ ...NORD } as never)
+    write.create.mockResolvedValue({ ...row, zoneId: NORD.id })
+    read.findById.mockResolvedValue(listedNord)
+    const created = await TransactionTypesServicesImpl.create({
+      name: "Location LS",
+      value: 20,
+      operator: "decrease",
+      commercialMode: "rental",
+      zoneId: NORD.id,
+    })
+    expect(zones.getById).toHaveBeenCalledWith(NORD.id)
+    expect(write.create).toHaveBeenCalledWith(
+      expect.objectContaining({ zoneId: NORD.id })
+    )
+    expect(created.zone).toEqual(NORD)
+  })
+
+  test("un secteur vide est l'absence de secteur : `null`, aucune vérification", async () => {
+    read.findByName.mockResolvedValue(null)
+    write.create.mockResolvedValue(row)
+    await TransactionTypesServicesImpl.create({
+      name: "Location LS",
+      value: 20,
+      operator: "decrease",
+      commercialMode: "rental",
+      zoneId: "  ",
+    })
+    expect(zones.getById).not.toHaveBeenCalled()
+    expect(write.create).toHaveBeenCalledWith(
+      expect.objectContaining({ zoneId: null })
+    )
+  })
+
+  test("un secteur inconnu : NotFound de la zone, aucune écriture", async () => {
+    read.findByName.mockResolvedValue(null)
+    zones.getById.mockRejectedValue(new NotFound("Zone introuvable."))
+    await expect(
+      TransactionTypesServicesImpl.create({
+        name: "Location LS",
+        value: 20,
+        operator: "decrease",
+        commercialMode: "rental",
+        zoneId: "nope",
+      })
+    ).rejects.toBeInstanceOf(NotFound)
+    expect(write.create).not.toHaveBeenCalled()
+  })
+
+  test("sans le droit de lire les zones : Forbidden, aucune écriture", async () => {
+    read.findByName.mockResolvedValue(null)
+    zones.getById.mockRejectedValue(new ForbiddenError("zone:read"))
+    await expect(
+      TransactionTypesServicesImpl.create({
+        name: "Location LS",
+        value: 20,
+        operator: "decrease",
+        commercialMode: "rental",
+        zoneId: NORD.id,
+      })
+    ).rejects.toBeInstanceOf(ForbiddenError)
+    expect(write.create).not.toHaveBeenCalled()
   })
 
   test("Conflict si un autre type porte déjà ce nom : aucune écriture", async () => {
@@ -290,6 +430,50 @@ describe("update", () => {
     expect(write.update).toHaveBeenCalledWith("type-id", { value: 5 })
     expect(updated.value).toBe(5)
     expect(read.findByName).not.toHaveBeenCalled()
+  })
+
+  test("changer de secteur : la zone est vérifiée, la marge revient avec le nouveau", async () => {
+    zones.getById.mockResolvedValue({ ...NORD } as never)
+    write.update.mockResolvedValue({ ...row, zoneId: NORD.id })
+    read.findById.mockResolvedValue(listedNord)
+    const updated = await TransactionTypesServicesImpl.update("type-id", {
+      zoneId: NORD.id,
+    })
+    expect(zones.getById).toHaveBeenCalledWith(NORD.id)
+    expect(write.update).toHaveBeenCalledWith("type-id", { zoneId: NORD.id })
+    expect(updated.zone).toEqual(NORD)
+    expect(read.findByName).not.toHaveBeenCalled()
+  })
+
+  test("`zoneId: null` détache la marge de son secteur, sans vérifier de zone", async () => {
+    write.update.mockResolvedValue({ ...row, zoneId: null })
+    const updated = await TransactionTypesServicesImpl.update("type-id", {
+      zoneId: null,
+    })
+    expect(zones.getById).not.toHaveBeenCalled()
+    expect(write.update).toHaveBeenCalledWith("type-id", { zoneId: null })
+    expect(updated.zone).toBeNull()
+  })
+
+  test("un secteur vide détache aussi la marge (`null`)", async () => {
+    write.update.mockResolvedValue(row)
+    await TransactionTypesServicesImpl.update("type-id", { zoneId: "" })
+    expect(write.update).toHaveBeenCalledWith("type-id", { zoneId: null })
+  })
+
+  test("un champ non envoyé ne touche pas au secteur", async () => {
+    write.update.mockResolvedValue({ ...row, value: 3 })
+    await TransactionTypesServicesImpl.update("type-id", { value: 3 })
+    expect(write.update).toHaveBeenCalledWith("type-id", { value: 3 })
+    expect(zones.getById).not.toHaveBeenCalled()
+  })
+
+  test("un secteur inconnu : NotFound de la zone, aucune écriture", async () => {
+    zones.getById.mockRejectedValue(new NotFound("Zone introuvable."))
+    await expect(
+      TransactionTypesServicesImpl.update("type-id", { zoneId: "nope" })
+    ).rejects.toBeInstanceOf(NotFound)
+    expect(write.update).not.toHaveBeenCalled()
   })
 
   test("le mode de commercialisation seul se modifie, sans chercher de doublon", async () => {

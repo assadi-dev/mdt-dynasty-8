@@ -225,6 +225,13 @@
       "when": 1794253951727,
       "tag": "0031_employee_zones",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1794343302753,
+      "tag": "0032_transaction_types_zone",
+      "breakpoints": true
     }
   ]
 }

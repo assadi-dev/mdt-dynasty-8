@@ -25,6 +25,17 @@ Table, service, routes API et onglet « Secteurs » en place · 09/11/2026, rout
   (rebaptisée « Marges, taxes et secteurs », cf. `page-charges.md`) : le mot « secteur » est celui de l'interface, la donnée est la zone.
 - **Patron** (10/11/2026) : contrôle total `zone:*` dès la création du rôle, et ajouté à un Patron déjà créé par `completeDefaultPermissions` au
   prochain `pnpm db:seed` (testé dans `features/roles/tests/services.test.ts` ; déjà en place sur la base locale). Le Manageur et l'Employé ne l'ont pas.
+- **Secteur d'une marge et règle de suppression** (10/11/2026, `types-de-transaction.md`) : une marge (`transaction_types`) a au plus un secteur
+  (`zoneId` nullable), une zone plusieurs marges. **Supprimer une zone :**
+  1. **utilisée par une marge non supprimée → refusée** : `delete` lève `Conflict` (409), `deleteMany` met la zone en `fail` avec la raison « Ce secteur
+     est utilisé par N marge(s). Retirez-le d'abord de cette marge / ces marges. » ; les autres zones de la sélection sont supprimées. Le repository
+     porte en plus une garde SQL (`not exists`), pour qu'une marge créée entre la vérification et l'écriture ne se retrouve pas sans secteur ;
+  2. **sinon, supprimée, et retirée de l'affectation des employés** (leurs lignes de `employee_zones` sont effacées dans la même transaction SQL : un
+     employé sans plus aucune zone redevient « Non affecté ») — **4ᵉ exception du §0 de `convention-code-metier.md`**. Avant, la zone restait liée mais invisible.
+  La liste (`GET /api/v1/zones`) rend `transactionTypeCount` (marges non supprimées) ; l'onglet « Secteurs » l'affiche. Vérifié sur la base locale
+  (zone utilisée → 409 ; marge détachée puis zone supprimée → 204 et l'employé affecté retrouve son affectation d'origine ; une marge supprimée ne retient pas
+  la zone). Piège de Drizzle consigné dans le code : dans une requête à une seule table il écrit `"id"` sans nom de table, donc une sous-requête corrélée
+  doit qualifier ses identifiants à la main.
 - **Ressource RBAC `zone`** (`read | create | update | delete`), ajoutée au catalogue et à la section « Agence immobilière » de
   `constants/permissions.ts`.
 
@@ -43,12 +54,7 @@ Table, service, routes API et onglet « Secteurs » en place · 09/11/2026, rout
 - **Affectation des employés** (09/11/2026) : un employé peut être affecté à plusieurs zones, une zone avoir plusieurs employés
   (table de jointure `employee_zones`, migration `0031`, détail dans `employes.md`). Les autres rattachements (biens…) ne sont pas
   décidés.
-- **Règle « zone utilisée »** : supprimer une zone affectée à des employés est aujourd'hui **permis** (suppression douce : elle disparaît
-  de l'affectation des employés sans retirer leurs lignes). À trancher : refuser, ou la retirer explicitement des fiches ;
-  `deleteManyResultFactory` (`services.ts`) accueillerait la raison.
 - **Libellé RBAC et section du menu** : l'éditeur de rôles range toujours `zone` sous « Zones » dans « Agence immobilière » (`constants/permissions.ts`),
   alors que la page vit dans « Gestion de l'entreprise » sous le nom « Secteurs » ; à aligner si on le souhaite (pas décidé).
-- **Secteur ↔ types de transaction** (proposé le 10/11/2026, pas encore codé) : un type de transaction aurait au plus un secteur (`zoneId` nullable),
-  un secteur plusieurs types ; la règle de suppression d'un secteur utilisé s'y tranche en même temps que celle des employés.
 - **Clés RBAC `zone:*`** : proposition, comme les autres ressources non validées. L'Admin les a par construction ; le Patron les reçoit au
   prochain `pnpm db:seed` (`completeDefaultPermissions`) ; le Manageur et l'Employé ne les ont pas.

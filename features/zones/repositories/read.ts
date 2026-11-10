@@ -4,7 +4,9 @@ import {
   count,
   desc,
   eq,
+  getTableColumns,
   ilike,
+  inArray,
   isNull,
   or,
   sql,
@@ -14,7 +16,7 @@ import {
 
 import { toPageCount } from "@/core/params"
 import { db } from "@/db"
-import { zones } from "@/db/schemas"
+import { transactionTypes, zones } from "@/db/schemas"
 
 import type { ListZonesQuery } from "../dto/schema"
 import type { IZonesReadRepository } from "../entities/repository"
@@ -46,6 +48,15 @@ function searchFilter(search: string): SQL | undefined {
   )
 }
 
+// Le nombre de marges non supprimées de la zone, calculé ligne par ligne (une sous-requête corrélée : la liste
+// est courte). Les identifiants sont écrits qualifiés à la main : dans une requête à une seule table, Drizzle
+// écrit `"id"` sans nom de table, et dans la sous-requête il désignerait l'id de `transaction_types` (le
+// compte serait toujours zéro).
+const transactionTypeCount = sql<number>`(
+  select count(*)::int from "transaction_types"
+  where "transaction_types"."zone_id" = "zones"."id" and "transaction_types"."deleted_at" is null
+)`
+
 export const ZonesReadRepositoriesImpl: IZonesReadRepository = {
   async findById(id) {
     const [row] = await db
@@ -71,7 +82,7 @@ export const ZonesReadRepositoriesImpl: IZonesReadRepository = {
     const direction = query.orderDirection === "asc" ? asc : desc
     const [rows, [{ total }]] = await Promise.all([
       db
-        .select()
+        .select({ ...getTableColumns(zones), transactionTypeCount })
         .from(zones)
         .where(where)
         // `id` départage les ex æquo : sans lui, une ligne peut passer d'une page à l'autre.
@@ -81,6 +92,23 @@ export const ZonesReadRepositoriesImpl: IZonesReadRepository = {
       db.select({ total: count() }).from(zones).where(where),
     ])
     return { rows, total, totalPage: toPageCount(total, query.pageSize) }
+  },
+
+  async countTransactionTypes(zoneIds) {
+    if (zoneIds.length === 0) return new Map()
+    const rows = await db
+      .select({ zoneId: transactionTypes.zoneId, total: count() })
+      .from(transactionTypes)
+      .where(
+        and(
+          inArray(transactionTypes.zoneId, zoneIds),
+          isNull(transactionTypes.deletedAt)
+        )
+      )
+      .groupBy(transactionTypes.zoneId)
+    return new Map(
+      rows.flatMap(({ zoneId, total }) => (zoneId ? [[zoneId, total]] : []))
+    )
   },
 
   async findAllNames() {

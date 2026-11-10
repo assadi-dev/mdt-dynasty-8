@@ -27,8 +27,20 @@ export const ZoneSchema = z.object({
 
 export type Zone = z.infer<typeof ZoneSchema>
 
-// Réponse de `GET /zones` que le front valide.
+// Réponse de `GET /zones` que le front valide. Un lecteur qui n'a pas besoin du nombre de marges (la liste de
+// choix de l'affectation d'un employé) valide avec ce schéma : zod ignore le champ en plus.
 export const ZoneCollectionSchema = paginatedSchema(ZoneSchema)
+
+// Une zone de la liste et le nombre de marges (types de transaction non supprimés) qui l'ont pour secteur :
+// l'onglet « Secteurs » l'affiche, et la suppression est refusée tant qu'il n'est pas à zéro.
+export const ZoneWithUsageSchema = ZoneSchema.extend({
+  transactionTypeCount: z.number().int().min(0),
+})
+
+export type ZoneWithUsage = z.infer<typeof ZoneWithUsageSchema>
+
+export const ZoneWithUsageCollectionSchema =
+  paginatedSchema(ZoneWithUsageSchema)
 
 // Résultat de la suppression de plusieurs zones, zone par zone : les ids traités, et pour chaque
 // échec son id et sa raison (un message écrit pour l'utilisateur).

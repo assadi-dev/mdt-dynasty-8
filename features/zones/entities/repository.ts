@@ -7,6 +7,9 @@ export type ZonesSqlUpdate = Partial<
   Pick<ZonesSqlInsert, "name" | "description">
 >
 
+// Une zone et le nombre de marges (types de transaction non supprimés) qui l'ont pour secteur.
+export type ZoneUsageRow = ZonesSqlInfer & { transactionTypeCount: number }
+
 // Les zones supprimées (suppression douce) ne sont jamais renvoyées, sauf par `findAllNames`.
 export interface IZonesReadRepository {
   findById(id: string): Promise<ZonesSqlInfer | null>
@@ -15,10 +18,13 @@ export interface IZonesReadRepository {
   // Une page filtrée et triée, le nombre total de lignes qui correspondent aux filtres, et le
   // nombre de pages qu'elles font (`totalPage`, 0 sans résultat).
   findPage(query: ListZonesQuery): Promise<{
-    rows: ZonesSqlInfer[]
+    rows: ZoneUsageRow[]
     total: number
     totalPage: number
   }>
+  // Le nombre de marges (types de transaction non supprimés) de chacune des zones demandées. Une zone sans
+  // marge n'a pas d'entrée : le nombre est zéro.
+  countTransactionTypes(zoneIds: string[]): Promise<Map<string, number>>
   // Les noms de toutes les zones, **suppression douce comprise** : le seed ne crée que les noms absents, et ne
   // ressuscite donc jamais une zone que l'on a supprimée exprès.
   findAllNames(): Promise<string[]>
@@ -30,9 +36,11 @@ export interface IZonesWriteRepository {
   createMany(data: ZonesSqlInsert[]): Promise<ZonesSqlInfer[]>
   // null si la zone n'existe pas (ou plus).
   update(id: string, data: ZonesSqlUpdate): Promise<ZonesSqlInfer | null>
-  // Suppression douce. false si la zone n'existe pas (ou plus).
+  // Suppression douce, et la zone est retirée de l'affectation des employés (lignes de `employee_zones`), dans la
+  // même transaction SQL (4ᵉ exception du §0 de `convention-code-metier.md`). false si la zone n'existe pas (ou
+  // plus), **ou si une marge l'utilise encore** : la garde est dans la requête, que le service a déjà vérifiée.
   delete(id: string): Promise<boolean>
-  // Suppression douce. Renvoie les ids réellement supprimés : un identifiant inconnu ou déjà
-  // supprimé n'y figure pas.
+  // Même chose pour plusieurs zones. Renvoie les ids réellement supprimés : un identifiant inconnu ou déjà
+  // supprimé, ou utilisé par une marge, n'y figure pas.
   deleteMany(ids: string[]): Promise<string[]>
 }
