@@ -321,9 +321,28 @@ fiche. **Le toast reste affiché en plus** (convention : toute action faillible 
 hook si l'alerte suffit. Sous `prefers-reduced-motion` la secousse est coupée, l'alerte reste.
 
 **Ordre des actions** : dans le menu « ⋮ » d'une ligne, « Suspendre » (ou « Lever la suspension ») d'abord,
-puis « Attribuer un grade », « Modifier », puis « Supprimer » **toujours en dernier** ; la barre d'actions
-groupées et le pied du panneau de détail suivent la même règle. Règle écrite dans `convention-requetes.md`
+puis « Attribuer un grade », « Affecter à un secteur », « Changer la photo », « Modifier », puis « Supprimer » **toujours en dernier** ;
+la barre d'actions groupées (« Suspendre », « Lever la suspension », « Affecter à un secteur », « Supprimer ») et le pied du panneau de détail
+suivent la même règle. Règle écrite dans `convention-requetes.md`
 (« Ordre des actions »).
+
+**Affecter à un secteur** (11/11/2026) : l'affectation d'un employé (ses **zones**, plusieurs) se change **depuis le menu « ⋮ » de la ligne et
+depuis la barre d'actions groupées** (même action que « Affecter à un secteur » des marges, `page-charges.md`). **Une seule fenêtre**
+(`AssignEmployeeZonesModal`, `useAssignEmployeeZonesModal`, 480 px, un faux clic à côté ne la ferme pas), bâtie sur `ConfirmModalContent` : le titre
+(« Affecter 3 employés à un secteur »), les noms des employés visés (`EmployeeNamesList`, partagée avec la suppression), puis **un menu déroulant à
+choix multiple « Secteurs »** (`ZonesMultiSelect`, il reste ouvert pour en cocher plusieurs ; le bouton écrit « Nord +1 »). **Le choix remplace
+l'affectation actuelle** (la phrase de la fenêtre le dit) : pour **un** employé, le menu part de ses secteurs actuels et confirmer exige un changement ;
+pour **plusieurs**, il part vide et confirmer exige d'avoir touché au menu (leurs affectations actuelles sont toutes remplacées, y compris celles qui
+diffèrent). **Tout décocher retire l'affectation** (le bouton devient « Retirer l'affectation », une phrase l'explique) : il n'y a pas de choix « Aucun ». Un
+employé passe par `PATCH /employee/[id]` avec `zoneIds` (`assignZone`), plusieurs par **`POST /api/v1/employees/zones { ids, zoneIds }`**
+(`EmployeesServicesImpl.setZonesMany`, `employee:update` et `zone:read` pour désigner les zones ; **`zoneIds` obligatoire même vide** : ne rien envoyer
+répond 400, ce n'est pas « retirer »). La route traite les employés **un par un**, dans l'ordre, avec la règle de `update` (rang inférieur ; sa propre
+fiche est permise) ; réponse `200` `{ success, fail }` (un employé refusé ou introuvable est en `fail` avec sa raison), une zone inconnue refuse toute
+la demande (400). **Droit : `employee:update` ET `zone:read`**, calculé côté serveur (`canAssignZone`) : sans lui, ni l'action de ligne ni celle de la barre ;
+les cases existent dès qu'une action de la barre est permise. Elle ne dépend pas du compte (une fiche sans compte est affectable). La liste des employés
+et la fiche se rechargent à la réussite ; la sélection se vide, et **la fenêtre reste ouverte avec le choix fait** si l'API refuse. **Vocabulaire** : le
+reste de la page dit encore « Zone » / « Affectation » (colonne, filtre, formulaire) ; la nouvelle action dit « secteur », comme l'onglet « Secteurs »
+de la page Marges, taxes et secteurs.
 
 **Attribuer un grade** (28/10/2026) : action de ligne seulement (ni sélection multiple, ni panneau de détail),
 réservée à `account:assign-role` et aux fiches avec un compte (le grade est le rôle du compte). Elle ouvre

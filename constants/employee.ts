@@ -109,6 +109,10 @@ export const EMPLOYEE = {
     removePhoto: "Photo retirée.",
     changeRole: "Grade attribué.",
     changeRoleMany: "Grades attribués.",
+    assignZone: "Affectation modifiée.",
+    assignZoneMany: "Affectation modifiée pour les employés.",
+    removeZone: "Affectation retirée.",
+    removeZoneMany: "Affectation retirée pour les employés.",
     delete: "Employé supprimé.",
     deleteMany: "Employés supprimés.",
     suspend: "Employé suspendu.",
@@ -127,6 +131,8 @@ export const EMPLOYEE = {
     removePhoto: "Impossible de retirer la photo.",
     changeRole: "Impossible d'attribuer le grade.",
     changeRoleMany: "Impossible d'attribuer les grades.",
+    assignZone: "Impossible de modifier l'affectation.",
+    assignZoneMany: "Impossible de modifier l'affectation des employés.",
     delete: "Impossible de supprimer l'employé.",
     deleteMany: "Impossible de supprimer les employés.",
     suspend: "Impossible de suspendre l'employé.",
@@ -141,6 +147,8 @@ export const EMPLOYEE = {
     deleteMany: "Certains employés n'ont pas pu être supprimés.",
     suspendMany: "Certains employés n'ont pas pu être suspendus.",
     changeRoleMany: "Certains grades n'ont pas pu être attribués.",
+    assignZoneMany:
+      "L'affectation n'a pas pu être modifiée pour certains employés.",
     liftMany: "Certaines suspensions n'ont pas pu être levées.",
   },
   // La fenêtre « Changer ma photo » (« Mon profil ») : photo carrée 1:1, recadrée avant l'envoi. Réservée à
@@ -157,6 +165,25 @@ export const EMPLOYEE = {
     empty: "Pas de photo pour l'instant",
     submit: "Enregistrer la photo",
     saving: "Enregistrement…",
+  },
+  // La fenêtre « Affecter à un secteur » (les zones où l'employé travaille), pour un employé (action de ligne) comme
+  // pour plusieurs (sélection) : un menu à choix multiple des secteurs. Le choix **remplace** l'affectation actuelle ;
+  // un menu vide la retire.
+  assignZone: {
+    title: "Affecter à un secteur",
+    // « Affecter 3 employés à un secteur »
+    manyTitle: (count: number) => `Affecter ${count} employés à un secteur`,
+    description: "Remplace l'affectation actuelle de l'employé.",
+    manyDescription: "Remplace l'affectation actuelle de chaque employé.",
+    // Le libellé du menu, et son invite tant qu'aucun secteur n'est choisi.
+    label: "Secteurs",
+    placeholder: "Choisir des secteurs",
+    // Sous le menu, une fois tous les secteurs décochés : ce que la confirmation va faire.
+    noneHint: "Aucun secteur : l'affectation sera retirée.",
+    loading: "Chargement des secteurs…",
+    loadError: "Impossible de charger les secteurs.",
+    empty:
+      "Aucun secteur n'existe encore. Ajoutez-en dans la page Marges, taxes et secteurs.",
   },
   // La fenêtre « Attribuer un grade » : le grade actuel de l'employé, puis le choix du nouveau.
   changeRole: {
@@ -222,6 +249,10 @@ export const EMPLOYEE = {
     back: "Retour",
     saving: "Enregistrement…",
     assigning: "Attribution…",
+    // La fenêtre « Affecter à un secteur ».
+    confirmAssignZone: "Affecter",
+    confirmRemoveZone: "Retirer l'affectation",
+    assigningZone: "Affectation…",
     // La confirmation de suppression.
     delete: "Supprimer",
     deleting: "Suppression…",
@@ -234,11 +265,13 @@ export const EMPLOYEE = {
     // Les actions groupées de la barre de sélection.
     suspendMany: "Suspendre",
     liftMany: "Lever la suspension",
+    assignZoneMany: "Affecter à un secteur",
     deleteMany: "Supprimer",
   },
   // Le menu « ⋮ » d'une ligne, dans l'ordre d'affichage.
   rowAction: {
     changeRole: "Attribuer un grade",
+    assignZone: "Affecter à un secteur",
     changePhoto: "Changer la photo",
     edit: "Modifier",
     delete: "Supprimer",

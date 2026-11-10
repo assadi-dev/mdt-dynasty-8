@@ -23,6 +23,7 @@ import {
   liftEmployeesApi,
   removeEmployeeApi,
   removeEmployeesApi,
+  setEmployeesZonesApi,
   suspendEmployeeApi,
   suspendEmployeesApi,
   updateEmployeeApi,
@@ -47,7 +48,7 @@ const invalidateAccounts = (queryClient: QueryClient) =>
   queryClient.invalidateQueries({ queryKey: ACCOUNTS.collection })
 
 // Les actions d'écriture d'un employé. Chacune invalide les lectures qu'elle touche, et seulement
-// celles-là, puis notifie par un toast : `create`, `update`, `changeRole`, `changeRoleMany`, `remove`, `removeMany`,
+// celles-là, puis notifie par un toast : `create`, `update`, `changeRole`, `changeRoleMany`, `assignZone`, `assignZoneMany`, `remove`, `removeMany`,
 // `suspend`, `suspendMany`, `lift` et `liftMany`.
 export function useEmployeeMutation() {
   const queryClient = useQueryClient()
@@ -154,6 +155,64 @@ export function useEmployeeMutation() {
     onError: (error: Error) =>
       toast.error({
         title: EMPLOYEE.error.changeRoleMany,
+        description: userFacingMessage(error),
+      }),
+  })
+
+  // L'affectation d'un employé (une liste vide : aucune) : la route de la modification, un seul champ. La liste et la fiche
+  // se rechargent (colonne « Zone » et panneau de détail).
+  const assignZone = useMutation({
+    mutationFn: ({ id, zoneIds }: { id: string; zoneIds: string[] }) =>
+      updateEmployeeApi(id, { zoneIds }),
+    onSuccess: (_employee, { id, zoneIds }) => {
+      queryClient.invalidateQueries({ queryKey: EMPLOYEES.collection })
+      queryClient.invalidateQueries({ queryKey: EMPLOYEES.detail(id) })
+      toast.success({
+        title:
+          zoneIds.length > 0
+            ? EMPLOYEE.success.assignZone
+            : EMPLOYEE.success.removeZone,
+      })
+    },
+    onError: (error: Error) =>
+      toast.error({
+        title: EMPLOYEE.error.assignZone,
+        description: userFacingMessage(error),
+      }),
+  })
+
+  // Les mêmes zones pour plusieurs employés : l'API répond employé par employé. La liste et les fiches modifiées se
+  // rechargent, même en échec partiel. Mêmes toasts que `removeMany`.
+  const assignZoneMany = useMutation({
+    mutationFn: ({ ids, zoneIds }: { ids: string[]; zoneIds: string[] }) =>
+      setEmployeesZonesApi(ids, zoneIds),
+    onSuccess: (result, { zoneIds }) => {
+      result.success.forEach((id) =>
+        queryClient.invalidateQueries({ queryKey: EMPLOYEES.detail(id) })
+      )
+      queryClient.invalidateQueries({ queryKey: EMPLOYEES.collection })
+      if (result.fail.length === 0) {
+        toast.success({
+          title:
+            zoneIds.length > 0
+              ? EMPLOYEE.success.assignZoneMany
+              : EMPLOYEE.success.removeZoneMany,
+        })
+      } else if (result.success.length === 0) {
+        toast.error({
+          title: EMPLOYEE.error.assignZoneMany,
+          description: failureReasons(result),
+        })
+      } else {
+        toast.warning({
+          title: EMPLOYEE.partial.assignZoneMany,
+          description: failureReasons(result),
+        })
+      }
+    },
+    onError: (error: Error) =>
+      toast.error({
+        title: EMPLOYEE.error.assignZoneMany,
         description: userFacingMessage(error),
       }),
   })
@@ -311,6 +370,8 @@ export function useEmployeeMutation() {
     update,
     changeRole,
     changeRoleMany,
+    assignZone,
+    assignZoneMany,
     remove,
     removeMany,
     suspend,

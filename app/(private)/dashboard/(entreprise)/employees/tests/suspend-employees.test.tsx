@@ -49,6 +49,7 @@ const ABILITIES: EmployeeAbilities = {
   canSuspend: true,
   canLift: true,
   canDelete: true,
+  canAssignZone: true,
   canChangePhoto: false,
 }
 
@@ -86,6 +87,7 @@ function Harness({
     onDeleted: vi.fn(),
     onSuspended,
     onLifted: vi.fn(),
+    onAssigned: vi.fn(),
   })
   return (
     <>

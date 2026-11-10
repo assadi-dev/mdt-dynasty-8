@@ -80,6 +80,7 @@ const ABILITIES: EmployeeAbilities = {
   canSuspend: false,
   canLift: false,
   canDelete: false,
+  canAssignZone: false,
   canChangePhoto: true,
 }
 

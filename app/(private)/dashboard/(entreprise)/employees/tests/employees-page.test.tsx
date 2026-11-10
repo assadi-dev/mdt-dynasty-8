@@ -40,6 +40,7 @@ vi.mock("../services/zones.api", () => ({ fetchZoneCollectionApi: vi.fn() }))
 const selectionActions = vi.hoisted(() => ({
   suspend: vi.fn(),
   lift: vi.fn(),
+  assignZone: vi.fn(),
   remove: vi.fn(),
 }))
 vi.mock("../hooks/use-employees-selection-actions", () => ({
@@ -50,6 +51,7 @@ vi.mock("../hooks/use-employees-selection-actions", () => ({
 const rowActions = vi.hoisted(() => ({
   edit: vi.fn(),
   changeRole: vi.fn(),
+  assignZone: vi.fn(),
   changePhoto: vi.fn(),
   remove: vi.fn(),
   suspend: vi.fn(),
@@ -66,6 +68,7 @@ const ALL: EmployeeAbilities = {
   canSuspend: true,
   canLift: true,
   canDelete: true,
+  canAssignZone: true,
   canChangePhoto: false,
 }
 const NONE: EmployeeAbilities = {
@@ -75,6 +78,7 @@ const NONE: EmployeeAbilities = {
   canSuspend: false,
   canLift: false,
   canDelete: false,
+  canAssignZone: false,
   canChangePhoto: false,
 }
 
@@ -666,6 +670,84 @@ describe("EmployeesPageClient", () => {
     expect(selectionActions).not.toHaveProperty("changePhoto")
   })
 
+  test("la barre : « Affecter à un secteur » reçoit tous les employés cochés, avant « Supprimer »", async () => {
+    fetchCollection.mockResolvedValue(MIXED_PAGE)
+    renderPage()
+    await check("Dominic Weston")
+    await check("Selina Hunter")
+    const bar = within(await screen.findByRole("toolbar"))
+    const names = bar
+      .getAllByRole("button")
+      .map((button) => button.textContent ?? "")
+      .filter((text) =>
+        [EMPLOYEE.button.assignZoneMany, EMPLOYEE.button.deleteMany].includes(
+          text as never
+        )
+      )
+    expect(names).toEqual([
+      EMPLOYEE.button.assignZoneMany,
+      EMPLOYEE.button.deleteMany,
+    ])
+    fireEvent.click(
+      bar.getByRole("button", { name: EMPLOYEE.button.assignZoneMany })
+    )
+    // Toutes les lignes cochées, comptes actifs ou non, avec ou sans compte : l'affectation est celle de la fiche.
+    expect(selectionActions.assignZone).toHaveBeenCalledTimes(1)
+    expect(selectionActions.assignZone.mock.calls[0][0]).toHaveLength(2)
+    // La fenêtre est ouverte par l'action (simulée ici) : la barre et la sélection restent.
+    expect(screen.getByRole("toolbar")).toBeInTheDocument()
+  })
+
+  test("avec le seul droit d'affecter : les cases et la barre existent, la barre n'a que « Affecter à un secteur »", async () => {
+    fetchCollection.mockResolvedValue(PAGE)
+    renderPage("", { ...NONE, canAssignZone: true })
+    fireEvent.click(
+      await screen.findByRole("checkbox", {
+        name: `${LIST.table.selectRow} Dominic Weston`,
+      })
+    )
+    expect(
+      await screen.findByRole("button", {
+        name: EMPLOYEE.button.assignZoneMany,
+      })
+    ).toBeInTheDocument()
+    for (const label of [
+      EMPLOYEE.button.suspendMany,
+      EMPLOYEE.button.liftMany,
+      EMPLOYEE.button.deleteMany,
+    ]) {
+      expect(
+        screen.queryByRole("button", { name: label })
+      ).not.toBeInTheDocument()
+    }
+  })
+
+  test("sans le droit d'affecter (secteurs illisibles) : ni l'action de la barre ni celle de la ligne", async () => {
+    fetchCollection.mockResolvedValue(PAGE)
+    renderPage("", { ...ALL, canAssignZone: false })
+    fireEvent.click(
+      await screen.findByRole("checkbox", {
+        name: `${LIST.table.selectRow} Dominic Weston`,
+      })
+    )
+    await screen.findByRole("button", { name: EMPLOYEE.button.deleteMany })
+    expect(
+      screen.queryByRole("button", { name: EMPLOYEE.button.assignZoneMany })
+    ).not.toBeInTheDocument()
+    cleanup()
+
+    renderPage("", { ...ALL, canAssignZone: false })
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: `${LIST.table.actionsFor} Dominic Weston`,
+      })
+    )
+    await screen.findAllByRole("menuitem")
+    expect(
+      screen.queryByRole("menuitem", { name: EMPLOYEE.rowAction.assignZone })
+    ).not.toBeInTheDocument()
+  })
+
   test("sans droit de suspendre ni de supprimer : pas de cases à cocher", async () => {
     fetchCollection.mockResolvedValue(PAGE)
     renderPage("", NONE)
@@ -774,13 +856,14 @@ describe("EmployeesPageClient", () => {
     const itemNames = () =>
       screen.getAllByRole("menuitem").map((item) => item.textContent)
 
-    test("suspendre, attribuer un grade, modifier, supprimer, dans cet ordre : la suppression est tout en bas", async () => {
+    test("suspendre, attribuer un grade, affecter à un secteur, modifier, supprimer, dans cet ordre : la suppression est tout en bas", async () => {
       fetchCollection.mockResolvedValue(PAGE)
       renderPage()
       await openMenu("Dominic Weston")
       expect(itemNames()).toEqual([
         EMPLOYEE.rowAction.suspend,
         EMPLOYEE.rowAction.changeRole,
+        EMPLOYEE.rowAction.assignZone,
         EMPLOYEE.rowAction.edit,
         EMPLOYEE.rowAction.delete,
       ])
@@ -868,6 +951,7 @@ describe("EmployeesPageClient", () => {
         expect(itemNames()).toEqual([
           EMPLOYEE.rowAction.suspend,
           EMPLOYEE.rowAction.changeRole,
+          EMPLOYEE.rowAction.assignZone,
           EMPLOYEE.rowAction.changePhoto,
           EMPLOYEE.rowAction.edit,
           EMPLOYEE.rowAction.delete,
@@ -882,6 +966,7 @@ describe("EmployeesPageClient", () => {
         // Une fiche sans compte : pas de suspension ni de grade, mais sa photo se change.
         await openMenu("Selina Hunter")
         expect(itemNames()).toEqual([
+          EMPLOYEE.rowAction.assignZone,
           EMPLOYEE.rowAction.changePhoto,
           EMPLOYEE.rowAction.edit,
           EMPLOYEE.rowAction.delete,
@@ -913,11 +998,23 @@ describe("EmployeesPageClient", () => {
       })
     })
 
+    test("« Affecter à un secteur » reçoit l'employé de la ligne", async () => {
+      fetchCollection.mockResolvedValue(PAGE)
+      renderPage()
+      await openMenu("Dominic Weston")
+      fireEvent.click(
+        screen.getByRole("menuitem", { name: EMPLOYEE.rowAction.assignZone })
+      )
+      expect(rowActions.assignZone).toHaveBeenCalledWith(PAGE.items[0])
+    })
+
     test("une fiche sans compte n'a pas de compte à suspendre", async () => {
       fetchCollection.mockResolvedValue(PAGE)
       renderPage()
       await openMenu("Selina Hunter")
+      // L'affectation, elle, ne dépend pas du compte : elle reste proposée.
       expect(itemNames()).toEqual([
+        EMPLOYEE.rowAction.assignZone,
         EMPLOYEE.rowAction.edit,
         EMPLOYEE.rowAction.delete,
       ])
@@ -935,6 +1032,7 @@ describe("EmployeesPageClient", () => {
       expect(itemNames()).toEqual([
         EMPLOYEE.rowAction.lift,
         EMPLOYEE.rowAction.changeRole,
+        EMPLOYEE.rowAction.assignZone,
         EMPLOYEE.rowAction.edit,
         EMPLOYEE.rowAction.delete,
       ])

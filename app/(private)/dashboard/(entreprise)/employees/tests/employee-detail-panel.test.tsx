@@ -88,6 +88,7 @@ const ALL: EmployeeAbilities = {
   canSuspend: true,
   canLift: true,
   canDelete: true,
+  canAssignZone: true,
   canChangePhoto: false,
 }
 
@@ -651,6 +652,7 @@ describe("panneau de détail d'un employé", () => {
           ...ALL,
           canUpdate: false,
           canDelete: false,
+          canAssignZone: false,
           canChangePhoto: true,
         })
         const aside = await panel("Dominic Weston")

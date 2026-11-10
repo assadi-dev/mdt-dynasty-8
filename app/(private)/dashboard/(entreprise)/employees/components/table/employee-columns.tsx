@@ -13,6 +13,7 @@ import {
   isSuspendable,
 } from "../../services/employees.utils"
 import type { EmployeeAbilities } from "../../types/employee"
+import { AssignEmployeeZoneAction } from "./assign-employee-zone-action"
 import { ChangeEmployeePhotoAction } from "./change-employee-photo-action"
 import { ChangeEmployeeRoleAction } from "./change-employee-role-action"
 import { DeleteEmployeeAction } from "./delete-employee-action"
@@ -125,6 +126,7 @@ export function createEmployeeColumns({
     abilities.canSuspend ||
     abilities.canLift ||
     abilities.canChangeRole ||
+    abilities.canAssignZone ||
     abilities.canChangePhoto
   if (!canAct) return columns
 
@@ -157,6 +159,13 @@ export function createEmployeeColumns({
             key="change-role"
             employee={employee}
             onRequest={actions.changeRole}
+          />
+        ),
+        abilities.canAssignZone && (
+          <AssignEmployeeZoneAction
+            key="assign-zone"
+            employee={employee}
+            onRequest={actions.assignZone}
           />
         ),
         abilities.canChangePhoto && (
