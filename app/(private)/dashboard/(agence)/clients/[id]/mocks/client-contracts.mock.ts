@@ -117,6 +117,7 @@ function contractsOf(
         firstName,
         lastName,
       },
+      zone: null,
       transactionTypeId: transactionType.id,
       commercialMode,
       status: STATUSES[at % STATUSES.length],

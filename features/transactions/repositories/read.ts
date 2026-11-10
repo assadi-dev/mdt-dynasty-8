@@ -10,6 +10,7 @@ import {
   propertyTypes,
   transactions,
   transactionTypes,
+  zones,
 } from "@/db/schemas"
 import type { CollectionConfig } from "@/features/paginations/entities/services"
 import { PaginationsServicesImpl } from "@/features/paginations/services"
@@ -110,6 +111,9 @@ function selectTransactions() {
         firstName: employees.firstName,
         lastName: employees.lastName,
       },
+      // Le secteur de la marge : lu par jointure gauche, sans filtre de suppression douce (l'historique reste lisible).
+      zoneId: transactionTypes.zoneId,
+      zoneName: zones.name,
     })
     .from(transactions)
     .innerJoin(clients, eq(transactions.clientId, clients.id))
@@ -120,6 +124,11 @@ function selectTransactions() {
     )
     .leftJoin(propertyTypes, eq(properties.typeId, propertyTypes.id))
     .innerJoin(employees, eq(transactions.sellerId, employees.id))
+    .leftJoin(
+      transactionTypes,
+      eq(transactions.transactionTypeId, transactionTypes.id)
+    )
+    .leftJoin(zones, eq(transactionTypes.zoneId, zones.id))
 }
 
 export const TransactionsReadRepositoriesImpl: ITransactionsReadRepository = {

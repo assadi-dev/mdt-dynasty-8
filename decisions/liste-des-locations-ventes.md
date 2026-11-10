@@ -11,8 +11,9 @@ La page est le **`DataTable` partagé** (mode serveur, état dans l'URL, `conven
 `GET /api/v1/transactions`. La route était un espace réservé : `APP_PAGES.transactions` (`/sales-locations`) reçoit une vraie
 description (« Locations et ventes de biens aux clients »).
 
-- **Colonnes** (maquette `QJktN`, avec ses cellules à deux lignes) : **Bien** (nom, catégorie dessous ; verrouillée) · **Prix · Type** (le total
-  « $60 », le nom de la marge figée dessous, « Location LS ») · **Client** (« Prénom Nom », téléphone dessous) · **Vendeur** (initiales dans un
+- **Colonnes** (maquette `QJktN`, avec ses cellules à deux lignes) : **Bien** (nom, catégorie dessous ; verrouillée) · **Prix · Secteur** (le total
+  « $60 », **le secteur de la marge dessous** — « Nord », ou « Sans secteur » —, 10/11/2026 : il remplace le type de la transaction, « Location LS », qui n'est plus écrit dans
+  le tableau mais reste un filtre ; le secteur est lu à chaque lecture par la marge, `transactions.md`) · **Client** (« Prénom Nom », téléphone dessous) · **Vendeur** (initiales dans un
   rond, « Prénom Nom ») · **N° clé** (pastille avec l'icône clé) · **N° facture** (« — » sans facture ; pas de tri, comme la maquette) · **Date**
   (« 06-10-2026 », l'heure dessous) · **Statut** (pastille), puis le menu « ⋮ ». Tri : Bien → `property` (nom), Prix → `total`, Client → `client` (nom de
   famille), Vendeur → `seller` (nom de famille), N° clé → `keyNumber`, Date → `createdAt`, Statut → `status`. Défaut : les plus récentes d'abord,
@@ -30,8 +31,8 @@ description (« Locations et ventes de biens aux clients »).
     s'il n'y en a qu'un, le premier et « +n » sinon, en or dès qu'un choix est coché. Plusieurs valeurs d'une même liste comptent pour **un seul** filtre dans la pastille.
     L'URL les porte en virgules (`?zoneIds=a,b&transactionTypeIds=a,b&statuses=ongoing,terminated`), l'API les lit comme `roleIds` des employés (l'un ou l'autre).
   - **Secteur** : celui de **sa marge** (`transactions.md`) ; « Sans secteur » en premier (`none` : celles dont la marge n'a pas de secteur). La liste des secteurs demande
-    `zone:read` : sans ce droit, ou si elle ne charge pas, elle n'est pas proposée (les autres filtres restent). Le tableau n'a **pas** de colonne « Secteur » : la
-    transaction ne porte pas le secteur, il se lit par la marge.
+    `zone:read` : sans ce droit, ou si elle ne charge pas, elle n'est pas proposée (les autres filtres restent). Le tableau n'a **pas** de colonne « Secteur » à part : le
+    secteur s'écrit **dans la colonne du prix** (ci-dessous).
   - Les choix de « Catégorie » et de « Type » viennent de l'API (`useTransactionOptions` : `property-categories` et `transaction-types`, donc `property-category:read` et
     `transaction-type:read`) ; le filtre `categoryId` a été ajouté à la liste de `transactions/` pour cela. **`status` et `transactionTypeId` de l'API sont renommés
     `statuses` et `transactionTypeIds`** (listes) : la liste des contrats de la fiche client (un seul statut à la fois) envoie `statuses: [statut]`.

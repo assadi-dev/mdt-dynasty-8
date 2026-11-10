@@ -23,9 +23,9 @@ const helper = createDataTableColumnHelper<Transaction>()
 
 const T = TRANSACTION.column
 
-// Les colonnes de la maquette `QJktN`, dans son ordre : Bien (avec sa catégorie), Prix · Type, Client (avec son
+// Les colonnes de la maquette `QJktN`, dans son ordre : Bien (avec sa catégorie), Prix · Secteur, Client (avec son
 // téléphone), Vendeur, N° clé, N° facture, Date (avec l'heure) et Statut. L'id d'une colonne triable est un
-// champ de `TRANSACTION_SORT_FIELDS` : « Bien », « Client » et « Vendeur » se trient par nom, « Prix · Type »
+// champ de `TRANSACTION_SORT_FIELDS` : « Bien », « Client » et « Vendeur » se trient par nom, « Prix · Secteur »
 // par total, « Date » par date de création. « N° facture » n'a pas de flèche de tri dans la maquette. « Bien »
 // est verrouillée (jamais masquée).
 //

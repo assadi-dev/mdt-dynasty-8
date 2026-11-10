@@ -88,6 +88,10 @@ export const TransactionSchema = z.object({
     lastName: z.string(),
   }),
   transactionTypeId: z.string(),
+  // Le secteur de la transaction : celui de sa **marge** (`transaction_types.zone_id`), lu à chaque lecture (il n'est pas
+  // figé : déplacer la marge dans un autre secteur déplace aussi ses transactions). Son nom est lu même si le secteur ou la
+  // marge sont supprimés en douce (l'historique reste lisible) ; `null` quand la marge n'a pas de secteur.
+  zone: z.object({ id: z.string(), name: z.string() }).nullable(),
   commercialMode: z.enum(TRANSACTION_COMMERCIAL_MODES),
   status: z.enum(TRANSACTION_STATUSES),
   keyCount: z.number().int(),

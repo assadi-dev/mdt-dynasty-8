@@ -98,6 +98,8 @@ const row: TransactionRow = {
     type: "Appartement",
   },
   seller: { id: "employee-id", firstName: "Leon", lastName: "Bad" },
+  zoneId: null,
+  zoneName: null,
 }
 
 const transaction = {
@@ -106,6 +108,7 @@ const transaction = {
   property: row.property,
   seller: row.seller,
   transactionTypeId: "type-id",
+  zone: null,
   commercialMode: "rental",
   status: "ongoing",
   keyCount: 2,

@@ -8,7 +8,7 @@ export const TRANSACTION = {
   // En-têtes des colonnes, aussi affichés dans le menu « Colonnes ».
   column: {
     property: "Bien",
-    price: "Prix · Type",
+    price: "Prix · Secteur",
     client: "Client",
     seller: "Vendeur",
     keyNumber: "N° clé",

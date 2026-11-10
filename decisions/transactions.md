@@ -99,6 +99,9 @@ La table, la feature et la ressource RBAC s'appelaient « sale-locations » ; to
   changement du total) ; elle compte aussi les marges supprimées, dont l'historique reste celui du secteur. Le secteur n'est **pas figé** dans la transaction
   (contrairement à la marge) : déplacer une marge d'un secteur à un autre déplace aussi ses transactions passées. À figer le jour où des statistiques par secteur
   exigeront un historique stable. Vérifié sur la base locale (deux marges au secteur d'essai : 3 transactions sur 5).
+  **La transaction rendue porte aussi son secteur** (10/11/2026) : `zone: { id, name } | null`, lu par deux jointures gauches (transaction → marge →
+  zone, **sans filtre de suppression douce** : le nom reste lisible si la marge ou le secteur sont supprimés ; la sous-requête du filtre `zoneIds` n'est pas touchée).
+  Toujours **non figé**. La page Locations - Ventes l'écrit sous le prix (colonne « Prix · Secteur », `liste-des-locations-ventes.md`).
 - **Transactions d'un client** (`collectionsByClient(clientId, query?)`, `transaction:read`, 27/10/2026) : pour l'onglet Contrats de la
   fiche client. **Pas de table de liaison ni de vue** : `transactions.client_id` (clé étrangère indexée, une transaction a un seul client)
   porte déjà le lien, les contrats d'un client sont les lignes où il vaut son id. Même recherche, mêmes filtres, même tri et même
