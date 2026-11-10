@@ -63,16 +63,22 @@ export const TransactionTypeCollectionSchema = paginatedSchema(
   TransactionTypeSchema
 )
 
-// Résultat de la suppression de plusieurs types, type par type : les ids traités, et pour
-// chaque échec son id et sa raison (un message écrit pour l'utilisateur).
-export const DeleteManyTransactionTypesResultSchema = z.object({
+// Résultat d'une action sur plusieurs types (suppression, affectation à un secteur), type par type : les
+// ids traités, et pour chaque échec son id et sa raison (un message écrit pour l'utilisateur).
+export const ManyTransactionTypesResultSchema = z.object({
   success: z.array(z.string()),
   fail: z.array(z.object({ id: z.string(), reason: z.string() })),
 })
 
-export type DeleteManyTransactionTypesResult = z.infer<
-  typeof DeleteManyTransactionTypesResultSchema
+export type ManyTransactionTypesResult = z.infer<
+  typeof ManyTransactionTypesResultSchema
 >
+
+// La suppression de plusieurs types rend ce même résultat.
+export const DeleteManyTransactionTypesResultSchema =
+  ManyTransactionTypesResultSchema
+
+export type DeleteManyTransactionTypesResult = ManyTransactionTypesResult
 
 export const transactionTypeIdSchema = z
   .string()
@@ -169,4 +175,16 @@ export const deleteManyTransactionTypesSchema = z.object({
 
 export type DeleteManyTransactionTypesDto = z.input<
   typeof deleteManyTransactionTypesSchema
+>
+
+// Affecter plusieurs types au même secteur (`zoneId`), ou les en détacher (`null`, ou un texte vide que le service
+// range en `null`). Le secteur est obligatoire dans la demande, même `null` : ne rien envoyer n'est pas
+// « détacher ». Le service vérifie que la zone existe.
+export const setZoneManyTransactionTypesSchema = z.object({
+  ids: deleteManyTransactionTypesSchema.shape.ids,
+  zoneId: z.string("Choisissez un secteur.").trim().nullable(),
+})
+
+export type SetZoneManyTransactionTypesDto = z.input<
+  typeof setZoneManyTransactionTypesSchema
 >

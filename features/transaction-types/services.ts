@@ -10,10 +10,7 @@ import { AccountsServicesImpl } from "@/features/accounts/services"
 import { ZonesServicesImpl } from "@/features/zones/services"
 import { ValidationError } from "@/lib/errors"
 
-import type {
-  DeleteManyTransactionTypesResult,
-  TransactionType,
-} from "./dto/schema"
+import type { ManyTransactionTypesResult, TransactionType } from "./dto/schema"
 import { transactionTypesValidator } from "./dto/validator"
 import type { TransactionTypeRow } from "./entities/repository"
 import type { TransactionTypesServices } from "./entities/services"
@@ -118,15 +115,16 @@ function defaultsFactory(): TransactionTypesSqlInsert[] {
 
 // Un id absent des types traités n'existe pas ou est supprimé : c'est le seul échec possible
 // pour l'instant (une règle comme « type utilisé par une transaction » ajoutera ses raisons
-// ici). Les deux listes gardent l'ordre de la demande.
-function deleteManyResultFactory(
+// ici). Les deux listes gardent l'ordre de la demande. Même résultat pour la suppression et pour
+// l'affectation à un secteur.
+function manyResultFactory(
   ids: string[],
-  deleted: Set<string>
-): DeleteManyTransactionTypesResult {
+  processed: Set<string>
+): ManyTransactionTypesResult {
   return {
-    success: ids.filter((id) => deleted.has(id)),
+    success: ids.filter((id) => processed.has(id)),
     fail: ids
-      .filter((id) => !deleted.has(id))
+      .filter((id) => !processed.has(id))
       .map((id) => ({ id, reason: TRANSACTION_TYPE_NOT_FOUND })),
   }
 }
@@ -201,7 +199,19 @@ export const TransactionTypesServicesImpl: TransactionTypesServices = {
     const deleted = new Set(
       await TransactionTypesWriteRepositoriesImpl.deleteMany(ids)
     )
-    return deleteManyResultFactory(ids, deleted)
+    return manyResultFactory(ids, deleted)
+  },
+
+  async setZoneMany(dto) {
+    await AccountsServicesImpl.requirePermission("transaction-type:update")
+    const { ids, zoneId } = writeDataFactory(
+      unwrap(transactionTypesValidator.validateSetZoneMany(dto))
+    )
+    await assertZoneExists(zoneId)
+    const updated = new Set(
+      await TransactionTypesWriteRepositoriesImpl.updateManyZone(ids, zoneId)
+    )
+    return manyResultFactory(ids, updated)
   },
 
   // Premier remplissage seulement : une fois la table remplie, les administrateurs en sont

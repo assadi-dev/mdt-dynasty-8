@@ -52,4 +52,7 @@ export interface ITransactionTypesWriteRepository {
   // Suppression douce. Renvoie les ids réellement supprimés : un identifiant inconnu ou déjà
   // supprimé n'y figure pas.
   deleteMany(ids: string[]): Promise<string[]>
+  // Affecte les types au secteur `zoneId` (`null` : les en détache), en une seule requête. Renvoie les ids réellement
+  // modifiés : un identifiant inconnu ou déjà supprimé n'y figure pas. L'existence du secteur est vérifiée par le service.
+  updateManyZone(ids: string[], zoneId: string | null): Promise<string[]>
 }

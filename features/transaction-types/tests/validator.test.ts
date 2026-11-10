@@ -311,6 +311,44 @@ describe("validateDeleteMany", () => {
   })
 })
 
+describe("validateSetZoneMany", () => {
+  test("accepte un secteur, ou `null` pour détacher, et retire les doublons", () => {
+    expect(
+      transactionTypesValidator.validateSetZoneMany({
+        ids: ["a", "b", "a"],
+        zoneId: " zone-id ",
+      }).data
+    ).toEqual({ ids: ["a", "b"], zoneId: "zone-id" })
+    expect(
+      transactionTypesValidator.validateSetZoneMany({
+        ids: ["a"],
+        zoneId: null,
+      }).data
+    ).toEqual({ ids: ["a"], zoneId: null })
+  })
+
+  test("refuse un secteur absent : ne rien envoyer n'est pas détacher", () => {
+    const result = transactionTypesValidator.validateSetZoneMany({
+      ids: ["a"],
+    })
+    expect(result.success).toBe(false)
+    expect(result.error?.issues[0].message).toBe("Choisissez un secteur.")
+  })
+
+  test("refuse une sélection vide ou de plus de 100 identifiants", () => {
+    expect(
+      transactionTypesValidator.validateSetZoneMany({ ids: [], zoneId: "z" })
+        .success
+    ).toBe(false)
+    expect(
+      transactionTypesValidator.validateSetZoneMany({
+        ids: Array.from({ length: 101 }, (_, index) => `id-${index}`),
+        zoneId: "z",
+      }).success
+    ).toBe(false)
+  })
+})
+
 describe("validateId", () => {
   test("refuse un identifiant vide", () => {
     expect(transactionTypesValidator.validateId(" ").success).toBe(false)

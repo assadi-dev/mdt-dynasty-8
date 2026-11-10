@@ -37,6 +37,7 @@ vi.mock("../repositories/write", () => ({
     update: vi.fn(),
     delete: vi.fn(),
     deleteMany: vi.fn(),
+    updateManyZone: vi.fn(),
   },
 }))
 
@@ -121,6 +122,15 @@ describe.each([
     "deleteMany",
     "transaction-type:delete",
     () => TransactionTypesServicesImpl.deleteMany({ ids: ["type-id"] }),
+  ],
+  [
+    "setZoneMany",
+    "transaction-type:update",
+    () =>
+      TransactionTypesServicesImpl.setZoneMany({
+        ids: ["type-id"],
+        zoneId: NORD.id,
+      }),
   ],
 ] as const)("%s : contrôle d'accès", (_name, permission, call) => {
   test(`exige ${permission}`, async () => {
@@ -612,6 +622,96 @@ describe("deleteMany", () => {
       TransactionTypesServicesImpl.deleteMany({ ids: [] })
     ).rejects.toBeInstanceOf(ValidationError)
     expect(write.deleteMany).not.toHaveBeenCalled()
+  })
+})
+
+describe("setZoneMany", () => {
+  test("affecte les marges au secteur : la zone est vérifiée une fois, résultat marge par marge", async () => {
+    zones.getById.mockResolvedValue({ ...NORD } as never)
+    write.updateManyZone.mockResolvedValue(["a", "b"])
+    expect(
+      await TransactionTypesServicesImpl.setZoneMany({
+        ids: ["a", "inconnue", "b"],
+        zoneId: NORD.id,
+      })
+    ).toEqual({
+      success: ["a", "b"],
+      fail: [{ id: "inconnue", reason: "Type de transaction introuvable." }],
+    })
+    expect(zones.getById).toHaveBeenCalledTimes(1)
+    expect(zones.getById).toHaveBeenCalledWith(NORD.id)
+    expect(write.updateManyZone).toHaveBeenCalledWith(
+      ["a", "inconnue", "b"],
+      NORD.id
+    )
+  })
+
+  test("`zoneId: null` détache les marges de leur secteur, sans vérifier de zone", async () => {
+    write.updateManyZone.mockResolvedValue(["a"])
+    const result = await TransactionTypesServicesImpl.setZoneMany({
+      ids: ["a"],
+      zoneId: null,
+    })
+    expect(zones.getById).not.toHaveBeenCalled()
+    expect(write.updateManyZone).toHaveBeenCalledWith(["a"], null)
+    expect(result.success).toEqual(["a"])
+  })
+
+  test("un secteur vide détache aussi les marges (`null`)", async () => {
+    write.updateManyZone.mockResolvedValue(["a"])
+    await TransactionTypesServicesImpl.setZoneMany({ ids: ["a"], zoneId: "  " })
+    expect(write.updateManyZone).toHaveBeenCalledWith(["a"], null)
+  })
+
+  test("secteur inconnu : NotFound de la zone, aucune marge modifiée", async () => {
+    zones.getById.mockRejectedValue(new NotFound("Zone introuvable."))
+    await expect(
+      TransactionTypesServicesImpl.setZoneMany({ ids: ["a"], zoneId: "nope" })
+    ).rejects.toBeInstanceOf(NotFound)
+    expect(write.updateManyZone).not.toHaveBeenCalled()
+  })
+
+  test("les deux listes gardent l'ordre de la demande, quel que soit l'ordre de la base", async () => {
+    zones.getById.mockResolvedValue({ ...NORD } as never)
+    write.updateManyZone.mockResolvedValue(["c", "a"])
+    const result = await TransactionTypesServicesImpl.setZoneMany({
+      ids: ["a", "b", "c", "d"],
+      zoneId: NORD.id,
+    })
+    expect(result.success).toEqual(["a", "c"])
+    expect(result.fail.map(({ id }) => id)).toEqual(["b", "d"])
+  })
+
+  test("aucune marge trouvée : tout en fail, sans erreur", async () => {
+    zones.getById.mockResolvedValue({ ...NORD } as never)
+    write.updateManyZone.mockResolvedValue([])
+    const result = await TransactionTypesServicesImpl.setZoneMany({
+      ids: ["a", "b"],
+      zoneId: NORD.id,
+    })
+    expect(result.success).toEqual([])
+    expect(result.fail).toHaveLength(2)
+  })
+
+  test("un identifiant en double n'est transmis qu'une fois", async () => {
+    zones.getById.mockResolvedValue({ ...NORD } as never)
+    write.updateManyZone.mockResolvedValue(["a"])
+    await TransactionTypesServicesImpl.setZoneMany({
+      ids: ["a", "a"],
+      zoneId: NORD.id,
+    })
+    expect(write.updateManyZone).toHaveBeenCalledWith(["a"], NORD.id)
+  })
+
+  test("ValidationError sur une sélection vide ou sans `zoneId` : aucune écriture", async () => {
+    await expect(
+      TransactionTypesServicesImpl.setZoneMany({ ids: [], zoneId: NORD.id })
+    ).rejects.toBeInstanceOf(ValidationError)
+    // Ne rien envoyer n'est pas « détacher » : le secteur est obligatoire, même `null`.
+    await expect(
+      TransactionTypesServicesImpl.setZoneMany({ ids: ["a"] } as never)
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(write.updateManyZone).not.toHaveBeenCalled()
   })
 })
 

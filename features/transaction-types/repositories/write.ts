@@ -45,4 +45,13 @@ export const TransactionTypesWriteRepositoriesImpl: ITransactionTypesWriteReposi
     async deleteMany(ids) {
       return softDelete(inArray(transactionTypes.id, ids))
     },
+
+    async updateManyZone(ids, zoneId) {
+      const rows = await db
+        .update(transactionTypes)
+        .set({ zoneId })
+        .where(and(inArray(transactionTypes.id, ids), notDeleted))
+        .returning({ id: transactionTypes.id })
+      return rows.map((row) => row.id)
+    },
   }

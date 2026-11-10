@@ -30,6 +30,12 @@ Table, service, routes API et seed en place (page Marges, taxes et secteurs, ong
     employé). Les lectures rendent `zone: { id, name } | null` (jointure gauche sur les zones non supprimées) ; la liste se filtre par **un ou plusieurs
     secteurs** (`?zoneIds=a,b` : l'un ou l'autre, comme le filtre `zoneIds` des employés) ; `none` parmi eux garde aussi les marges **sans secteur**
     (`?zoneIds=a,none`).
+  - **Affecter plusieurs marges à un secteur** (10/11/2026) : `POST /api/v1/transaction-types/zone { ids, zoneId }` (`TransactionTypesServicesImpl.setZoneMany`,
+    `transaction-type:update`, et `zone:read` pour désigner un secteur) met le même secteur à toutes les marges, **ou les en détache** (`zoneId: null`, ou un
+    texte vide). Le secteur est **obligatoire dans la demande, même `null`** : ne rien envoyer répond 400, ce n'est pas « détacher ». Réponse `200` `{ success, fail }`
+    comme `DELETE /transaction-types` (une marge inconnue ou supprimée est en `fail` « Type de transaction introuvable. », sans empêcher les autres) ; un secteur
+    inconnu refuse toute la demande (404). Une seule requête SQL (`updateManyZone`, ids réellement modifiés renvoyés). Pour **une seule** marge, la route existante
+    `PATCH /transaction-type/[id]` avec `{ zoneId }` suffit.
   - **Suppression d'un secteur** : refusée tant qu'une marge **non supprimée** l'utilise (`zones.md`) ; une marge supprimée ne retient pas son secteur,
     et garde son `zone_id` pour que l'historique de ses transactions reste celui du secteur.
 - **Dans le formulaire d'une location / vente** (à venir) : le type choisi affiche le prix correspondant du bien choisi —

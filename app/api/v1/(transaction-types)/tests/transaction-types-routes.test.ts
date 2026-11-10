@@ -14,6 +14,7 @@ import {
   PATCH,
 } from "../transaction-type/[id]/route"
 import { DELETE, GET } from "../transaction-types/route"
+import { POST as POST_ZONE } from "../transaction-types/zone/route"
 
 vi.mock("@/features/transaction-types/services", () => ({
   TransactionTypesServicesImpl: {
@@ -23,6 +24,7 @@ vi.mock("@/features/transaction-types/services", () => ({
     update: vi.fn(),
     delete: vi.fn(),
     deleteMany: vi.fn(),
+    setZoneMany: vi.fn(),
   },
 }))
 
@@ -144,6 +146,90 @@ describe("DELETE /transaction-types", () => {
       expect(response.status).toBe(400)
     }
     expect(transactionTypes.deleteMany).not.toHaveBeenCalled()
+  })
+})
+
+describe("POST /transaction-types/zone", () => {
+  test("affecte les ids du corps au secteur et renvoie le résultat marge par marge", async () => {
+    const result = {
+      success: ["a"],
+      fail: [{ id: "b", reason: "Type de transaction introuvable." }],
+    }
+    transactionTypes.setZoneMany.mockResolvedValue(result)
+    const response = await POST_ZONE(
+      request(
+        "transaction-types/zone",
+        json("POST", '{"ids":["a","b"],"zoneId":"zone-id"}')
+      )
+    )
+    expect(transactionTypes.setZoneMany).toHaveBeenCalledWith({
+      ids: ["a", "b"],
+      zoneId: "zone-id",
+    })
+    // Un échec partiel reste un 200 : le détail est dans `fail`.
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual(result)
+  })
+
+  test("`zoneId: null` détache : le corps est transmis tel quel", async () => {
+    transactionTypes.setZoneMany.mockResolvedValue({ success: ["a"], fail: [] })
+    const response = await POST_ZONE(
+      request(
+        "transaction-types/zone",
+        json("POST", '{"ids":["a"],"zoneId":null}')
+      )
+    )
+    expect(transactionTypes.setZoneMany).toHaveBeenCalledWith({
+      ids: ["a"],
+      zoneId: null,
+    })
+    expect(response.status).toBe(200)
+  })
+
+  test("secteur inconnu : 404 avec le message du service", async () => {
+    transactionTypes.setZoneMany.mockRejectedValue(
+      new NotFound("Zone introuvable.")
+    )
+    const response = await POST_ZONE(
+      request(
+        "transaction-types/zone",
+        json("POST", '{"ids":["a"],"zoneId":"nope"}')
+      )
+    )
+    expect(response.status).toBe(404)
+    expect((await response.json()).message).toBe("Zone introuvable.")
+  })
+
+  test("une demande invalide refusée par le service répond 400", async () => {
+    transactionTypes.setZoneMany.mockRejectedValue(validationError())
+    const response = await POST_ZONE(
+      request("transaction-types/zone", json("POST", '{"ids":[]}'))
+    )
+    expect(response.status).toBe(400)
+  })
+
+  test("sans la permission : 403 avec sa reason", async () => {
+    transactionTypes.setZoneMany.mockRejectedValue(
+      new ForbiddenError("transaction-type:update")
+    )
+    const response = await POST_ZONE(
+      request(
+        "transaction-types/zone",
+        json("POST", '{"ids":["a"],"zoneId":"z"}')
+      )
+    )
+    expect(response.status).toBe(403)
+    expect((await response.json()).reason).toBe(ERROR_REASON.forbidden)
+  })
+
+  test("un corps qui n'est pas un objet JSON répond 400, sans appeler le service", async () => {
+    for (const body of ["pas du json", "[1]", ""]) {
+      const response = await POST_ZONE(
+        request("transaction-types/zone", json("POST", body))
+      )
+      expect(response.status).toBe(400)
+    }
+    expect(transactionTypes.setZoneMany).not.toHaveBeenCalled()
   })
 })
 
