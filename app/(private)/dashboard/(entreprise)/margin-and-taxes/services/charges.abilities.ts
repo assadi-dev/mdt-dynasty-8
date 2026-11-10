@@ -4,7 +4,7 @@ import { RolesServicesImpl } from "@/features/roles/services"
 
 import type { ChargesAbilities } from "../types/charges"
 
-// Ce que l'utilisateur connecté peut faire sur les marges et les taxes. Serveur seulement (session
+// Ce que l'utilisateur connecté peut faire sur les marges, les taxes et les secteurs. Serveur seulement (session
 // et rôle) : seul `page.tsx` l'importe, jamais un composant client. La page masque les boutons
 // refusés ; c'est l'API qui refuse vraiment.
 export async function getChargesAbilities(): Promise<ChargesAbilities> {
@@ -25,6 +25,12 @@ export async function getChargesAbilities(): Promise<ChargesAbilities> {
       canCreate: can("tax:create"),
       canUpdate: can("tax:update"),
       canDelete: can("tax:delete"),
+    },
+    zone: {
+      canRead: can("zone:read"),
+      canCreate: can("zone:create"),
+      canUpdate: can("zone:update"),
+      canDelete: can("zone:delete"),
     },
   }
 }

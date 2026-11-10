@@ -50,7 +50,12 @@ const NO_RIGHTS: ResourceAbilities = {
   canUpdate: false,
   canDelete: false,
 }
-const ALL: ChargesAbilities = { margin: ALL_RIGHTS, tax: ALL_RIGHTS }
+// Les marges et les taxes ; l'onglet « Secteurs » a son propre fichier (`zones-section.test.tsx`).
+const ALL: ChargesAbilities = {
+  margin: ALL_RIGHTS,
+  tax: ALL_RIGHTS,
+  zone: NO_RIGHTS,
+}
 
 const fetchMargins = vi.mocked(fetchMarginCollectionApi)
 const fetchTaxes = vi.mocked(fetchTaxCollectionApi)
@@ -218,7 +223,7 @@ describe("onglets", () => {
   })
 
   test("sans le droit de lire les marges, seul l'onglet des taxes est proposé", async () => {
-    renderPage("", { margin: NO_RIGHTS, tax: ALL_RIGHTS })
+    renderPage("", { margin: NO_RIGHTS, tax: ALL_RIGHTS, zone: NO_RIGHTS })
     expect(
       await screen.findByRole("table", { name: TAX.table.label })
     ).toBeInTheDocument()
@@ -230,13 +235,17 @@ describe("onglets", () => {
   })
 
   test("un lien vers un onglet interdit retombe sur celui qui est permis", async () => {
-    renderPage("?view=taxes", { margin: ALL_RIGHTS, tax: NO_RIGHTS })
+    renderPage("?view=taxes", {
+      margin: ALL_RIGHTS,
+      tax: NO_RIGHTS,
+      zone: NO_RIGHTS,
+    })
     expect(await marginsTable()).toBeInTheDocument()
     expect(fetchTaxes).not.toHaveBeenCalled()
   })
 
   test("sans aucun droit de lecture : la page l'explique, sans requête", () => {
-    renderPage("", { margin: NO_RIGHTS, tax: NO_RIGHTS })
+    renderPage("", { margin: NO_RIGHTS, tax: NO_RIGHTS, zone: NO_RIGHTS })
     expect(screen.getByText(CHARGES.noAccess.title)).toBeInTheDocument()
     expect(screen.getByText(CHARGES.noAccess.description)).toBeInTheDocument()
     expect(fetchMargins).not.toHaveBeenCalled()
@@ -372,6 +381,7 @@ describe("onglet Marges", () => {
     renderPage("", {
       margin: { ...ALL_RIGHTS, canCreate: false },
       tax: ALL_RIGHTS,
+      zone: NO_RIGHTS,
     })
     await marginsTable()
     expect(
@@ -383,6 +393,7 @@ describe("onglet Marges", () => {
     renderPage("", {
       margin: { ...ALL_RIGHTS, canDelete: false, canUpdate: false },
       tax: ALL_RIGHTS,
+      zone: NO_RIGHTS,
     })
     const table = await marginsTable()
     await within(table).findByText("Location Blaine County")

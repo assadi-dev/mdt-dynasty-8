@@ -1,15 +1,15 @@
 # Page Marges et taxes
 
-Page en place, branchée sur l'API réelle · 24/10/2026, renommée « Marges et taxes » le 04/11/2026 (le fichier garde son nom) · `app/(private)/dashboard/(entreprise)/margin-and-taxes/`, maquette `maquette/decisions/bo-comptabilite.md`
+Page en place, branchée sur l'API réelle · 24/10/2026, renommée « Marges et taxes » le 04/11/2026, puis « Marges, taxes et secteurs » le 10/11/2026 (le fichier garde son nom) · `app/(private)/dashboard/(entreprise)/margin-and-taxes/`, maquette `maquette/decisions/bo-comptabilite.md`
 
 ## Décision
 
-- **Une page, deux onglets** : « Marges » (les `transaction_types`, cf. `types-de-transaction.md`) et « Taxes » (cf. `taxes.md`). Route
+- **Une page, trois onglets** (10/11/2026 : « Secteurs » ajouté, cf. ci-dessous) : « Marges » (les `transaction_types`, cf. `types-de-transaction.md`), « Taxes » (cf. `taxes.md`) et « Secteurs » (les `zones`, cf. `zones.md`). Route
   `/dashboard/margin-and-taxes`, `APP_PAGES.marginAndTaxes` (la page s'appelait « Comptabilité » dans la maquette, puis « Charges » : route `/dashboard/charges`, `APP_PAGES.charges`). L'onglet
   est dans l'URL (`?view=taxes`, les marges par défaut, rien d'écrit) ; **changer d'onglet efface** page, taille, recherche, tri et
   filtre de l'onglet quitté. Chaque onglet a son nombre, lu par une requête d'une ligne (`pageSize=1`, clé `count` sous le préfixe
   `collection`, donc rechargée avec la liste après une mutation).
-- **Droits** : `page.tsx` calcule `{ margin, tax }` × `{ canRead, canCreate, canUpdate, canDelete }` (`transaction-type:*` et `tax:*`) ;
+- **Droits** : `page.tsx` calcule `{ margin, tax, zone }` × `{ canRead, canCreate, canUpdate, canDelete }` (`transaction-type:*`, `tax:*` et `zone:*`) ;
   l'API refuse vraiment. Un onglet sans droit de lecture n'est pas proposé (le lien `?view=` interdit retombe sur l'autre) ; sans aucun
   droit de lecture, la page l'explique et ne fait aucune requête. Le lien du menu n'est pas protégé (une permission par entrée, et la
   page en demande deux).
@@ -57,6 +57,16 @@ Page en place, branchée sur l'API réelle · 24/10/2026, renommée « Marges et
   choisit par un **contrôle segmenté** de 52 px (`OperatorSegmentedField`) au lieu des deux cartes, avec sa phrase dessous ; le pourcentage a
   des boutons **− / +** de 48 px autour du champ et le curseur en dessous. Dès `sm`, rien ne change.
 
+- **Onglet « Secteurs »** (10/11/2026, **sans maquette** : trame reprise de l'onglet Taxes ; `?view=zones`) : `DataTable` branché sur
+  `GET /api/v1/zones`, deux colonnes **Secteur** (médaillon repère or, nom, description dessous, « — » sans description) et **Ajouté le**, puis le
+  menu « ⋮ » (Modifier, Supprimer en dernier). Recherche (nom et description, 300 ms), **tri par nom ou par date d'ajout** par clic sur l'en-tête
+  (un premier clic range de A à Z, ou les plus récents d'abord ; `sortDescFirst` fixé sur les colonnes, sinon TanStack part toujours en
+  décroissant en mode serveur), les derniers ajoutés d'abord au départ. Ajouter / modifier : une fenêtre (nom obligatoire, description facultative) ;
+  supprimer : une seule confirmation pour la ligne et pour la sélection (« Supprimer 2 secteurs ? »), qui prévient que le secteur disparaît de la fiche
+  des employés affectés. Pas de simulateur, pas de filtre, pas de cartes mobiles (le tableau sert à toutes les largeurs). Les clés de requête
+  partagent le préfixe `["zones", "collection"]` de la liste de choix de la page Employés : une mutation ici la recharge aussi. Les textes sont dans
+  `constants/zone.ts`.
+
 ## Où dans le code
 
 - Page : `app/(private)/dashboard/(entreprise)/margin-and-taxes/` (`components/`, `hooks/`, `services/`, `types/`, `tests/`).
@@ -65,7 +75,8 @@ Page en place, branchée sur l'API réelle · 24/10/2026, renommée « Marges et
   aperçu, envoi, vidage du montant trop haut), `tests/charges-page.test.tsx` (colonne « Type », valeur en $ ou en %, simulateur d'une taxe fixe,
   filtre « Type » : choix, `type` dans l'URL et la requête, retour en page 1, « Tous les types », « Effacer les filtres », effacement au changement
   d'onglet), `tests/charges-mobile.test.tsx` (carte en dollars, feuille du bas en Pourcentage, filtre « Type »), `tests/taxes-api.test.ts`.
-- API : `app/api/v1/(transaction-types)/`, `app/api/v1/(taxes)/`.
+- Tests de l'onglet « Secteurs » : `tests/zones-section.test.tsx` (onglet, droits, recherche, tri, actions), `zone-form.test.tsx`, `zones-delete.test.tsx`, `zones-api.test.ts`, `charges-abilities.test.ts`.
+- API : `app/api/v1/(transaction-types)/`, `app/api/v1/(taxes)/`, `app/api/v1/(zones)/`.
 
 ## Points ouverts
 

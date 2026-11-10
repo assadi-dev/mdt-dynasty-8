@@ -1,6 +1,6 @@
 # Zones
 
-Table et service en place · 09/11/2026 · `features/zones/`, `database/drizzle/schemas/zones.ts`
+Table, service, routes API et onglet « Secteurs » en place · 09/11/2026, routes et onglet le 10/11/2026 · `features/zones/`, `database/drizzle/schemas/zones.ts`
 
 ## Décision
 
@@ -19,6 +19,12 @@ Table et service en place · 09/11/2026 · `features/zones/`, `database/drizzle/
   service ; à la modification, `description: null` (ou vide) l'efface, l'omettre la laisse telle quelle.
 - **Liste** : `search` (chaque mot dans le nom **ou** la description, `convention-code-metier.md` §7), tri `name | createdAt | updatedAt`,
   défaut `createdAt` décroissant.
+- **Routes API et page** (10/11/2026) : `GET` / `DELETE /api/v1/zones` (liste paginée, suppression multiple `{ success, fail }`), `POST /api/v1/zone`,
+  `GET` / `PATCH` / `DELETE /api/v1/zone/[id]` (`app/api/v1/(zones)/`, `convention-api.md`), testées sur la vraie base (409 sur un nom pris, casse ignorée ;
+  400 sur nom vide, corps vide, `orderBy` inconnu ; 401 sans session). La page est un **onglet « Secteurs »** de `/dashboard/margin-and-taxes`
+  (rebaptisée « Marges, taxes et secteurs », cf. `page-charges.md`) : le mot « secteur » est celui de l'interface, la donnée est la zone.
+- **Patron** (10/11/2026) : contrôle total `zone:*` dès la création du rôle, et ajouté à un Patron déjà créé par `completeDefaultPermissions` au
+  prochain `pnpm db:seed` (testé dans `features/roles/tests/services.test.ts` ; déjà en place sur la base locale). Le Manageur et l'Employé ne l'ont pas.
 - **Ressource RBAC `zone`** (`read | create | update | delete`), ajoutée au catalogue et à la section « Agence immobilière » de
   `constants/permissions.ts`.
 
@@ -40,9 +46,9 @@ Table et service en place · 09/11/2026 · `features/zones/`, `database/drizzle/
 - **Règle « zone utilisée »** : supprimer une zone affectée à des employés est aujourd'hui **permis** (suppression douce : elle disparaît
   de l'affectation des employés sans retirer leurs lignes). À trancher : refuser, ou la retirer explicitement des fiches ;
   `deleteManyResultFactory` (`services.ts`) accueillerait la raison.
-- **Routes API et page** : seule la lecture de la collection existe, `GET /api/v1/zones` (`zone:read`, `app/api/v1/(zones)/`), pour la liste de choix
-  de l'affectation des employés (formulaire d'ajout). À faire avec la page : `DELETE /api/v1/zones`, `POST /api/v1/zone`, `GET` / `PATCH` /
-  `DELETE /api/v1/zone/[id]` selon `convention-api.md`.
+- **Libellé RBAC et section du menu** : l'éditeur de rôles range toujours `zone` sous « Zones » dans « Agence immobilière » (`constants/permissions.ts`),
+  alors que la page vit dans « Gestion de l'entreprise » sous le nom « Secteurs » ; à aligner si on le souhaite (pas décidé).
+- **Secteur ↔ types de transaction** (proposé le 10/11/2026, pas encore codé) : un type de transaction aurait au plus un secteur (`zoneId` nullable),
+  un secteur plusieurs types ; la règle de suppression d'un secteur utilisé s'y tranche en même temps que celle des employés.
 - **Clés RBAC `zone:*`** : proposition, comme les autres ressources non validées. L'Admin les a par construction ; le Patron les reçoit au
   prochain `pnpm db:seed` (`completeDefaultPermissions`) ; le Manageur et l'Employé ne les ont pas.
-- **Section du menu** : « Agence immobilière » par défaut (`constants/permissions.ts`), à déplacer si la page se range ailleurs.

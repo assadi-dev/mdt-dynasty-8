@@ -47,7 +47,17 @@ const ALL_RIGHTS: ResourceAbilities = {
   canUpdate: true,
   canDelete: true,
 }
-const ALL: ChargesAbilities = { margin: ALL_RIGHTS, tax: ALL_RIGHTS }
+const NO_RIGHTS: ResourceAbilities = {
+  canRead: false,
+  canCreate: false,
+  canUpdate: false,
+  canDelete: false,
+}
+const ALL: ChargesAbilities = {
+  margin: ALL_RIGHTS,
+  tax: ALL_RIGHTS,
+  zone: NO_RIGHTS,
+}
 
 const fetchMargins = vi.mocked(fetchMarginCollectionApi)
 const fetchTaxes = vi.mocked(fetchTaxCollectionApi)
@@ -300,6 +310,7 @@ describe("vue mobile — Marges", () => {
     renderPage("", {
       margin: { ...ALL_RIGHTS, canCreate: false },
       tax: ALL_RIGHTS,
+      zone: NO_RIGHTS,
     })
     await marginCards()
     expect(

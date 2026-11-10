@@ -149,7 +149,7 @@ export const APP_PAGES = {
     description: "Employés",
   },
   marginAndTaxes: {
-    label: "Marges et taxes",
+    label: "Marges, taxes et secteurs",
     path: "/dashboard/margin-and-taxes",
     description: "Marges et taxes appliquées aux transactions",
   },

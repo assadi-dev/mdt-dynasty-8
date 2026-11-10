@@ -1,6 +1,6 @@
 "use client"
 
-import { PercentIcon, ReceiptIcon } from "lucide-react"
+import { MapPinIcon, PercentIcon, ReceiptIcon } from "lucide-react"
 
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { CHARGES } from "@/constants/charges"
@@ -11,9 +11,10 @@ import type { ChargesView } from "../types/charges"
 const TABS = {
   margins: { label: CHARGES.tabs.margins, icon: PercentIcon },
   taxes: { label: CHARGES.tabs.taxes, icon: ReceiptIcon },
+  zones: { label: CHARGES.tabs.zones, icon: MapPinIcon },
 } as const satisfies Record<ChargesView, unknown>
 
-// Les onglets de la page (maquette `s1MplV`, 38 px) : « Marges » et « Taxes », chacun avec son nombre.
+// Les onglets de la page (maquette `s1MplV`, 38 px) : « Marges », « Taxes » et « Secteurs », chacun avec son nombre.
 // Seuls les onglets que les droits de lecture laissent voir (`available`) s'affichent. En vue mobile
 // ils prennent toute la largeur, au-dessus de la recherche. L'onglet vit dans l'URL
 // (`useChargesView`) ; le contenu n'est pas rendu par `TabsContent` (les deux tableaux n'ont pas le
