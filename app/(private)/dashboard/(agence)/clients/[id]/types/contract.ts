@@ -23,7 +23,7 @@ export const CONTRACT_STATUS_FILTERS = TRANSACTION_STATUSES
 export type ContractStatusFilter = TransactionStatus
 
 // Les deux vues de la fiche, dans l'URL (`?view=documents`) : les contrats du client, puis ses
-// fichiers (sans feature de stockage pour l'instant : un état vide).
+// documents (`features/client-documents`).
 export const CLIENT_VIEWS = ["contracts", "documents"] as const
 export type ClientView = (typeof CLIENT_VIEWS)[number]
 export const DEFAULT_CLIENT_VIEW: ClientView = "contracts"

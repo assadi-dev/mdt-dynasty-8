@@ -29,6 +29,13 @@ vi.mock("@/lib/toaster", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() },
 }))
 
+// Les documents viennent de l'API réelle (pas de mode fictif) : ici, une page vide par défaut.
+vi.mock("../services/client-documents.api", () => ({
+  fetchClientDocumentsApi: vi.fn(),
+  createClientDocumentApi: vi.fn(),
+  removeClientDocumentApi: vi.fn(),
+}))
+
 import { DashboardShell } from "@/components/shared/DashboardLayout/components/dashboard-shell"
 import { ModalProvider } from "@/components/shared/Modals/modal-provider"
 import { APP_PAGES } from "@/core/page-and-routes"
@@ -41,6 +48,7 @@ import {
 import { ClientsMock } from "../../mocks/clients.mock"
 import { ClientDetailPageClient } from "../components/client-detail-page-client"
 import { ClientContractsMock } from "../mocks/client-contracts.mock"
+import { fetchClientDocumentsApi } from "../services/client-documents.api"
 
 const DRAKE = "mock-client-001"
 // Les types de bien du mock des options (`PropertyOptionsMock`), par leur rang.
@@ -75,6 +83,7 @@ function ui({
   id = DRAKE,
   canUpdate = true,
   canDelete = true,
+  canUpdateDocuments = true,
   canReadContracts = true,
   canReadPropertyTypes = true,
   searchParams = "",
@@ -83,6 +92,7 @@ function ui({
   id?: string
   canUpdate?: boolean
   canDelete?: boolean
+  canUpdateDocuments?: boolean
   canReadContracts?: boolean
   canReadPropertyTypes?: boolean
   searchParams?: string
@@ -107,6 +117,7 @@ function ui({
             id={id}
             canUpdate={canUpdate}
             canDelete={canDelete}
+            canUpdateDocuments={canUpdateDocuments}
             canReadContracts={canReadContracts}
             canReadPropertyTypes={canReadPropertyTypes}
           />
@@ -132,6 +143,13 @@ const contractTitles = () =>
 beforeEach(() => {
   ClientsMock.reset()
   vi.clearAllMocks()
+  vi.mocked(fetchClientDocumentsApi).mockResolvedValue({
+    items: [],
+    total: 0,
+    page: 1,
+    pageSize: 5,
+    pageCount: 0,
+  })
   navigation.pathname = `/clients/${DRAKE}`
 })
 
@@ -279,7 +297,7 @@ describe("onglets et grille bento", () => {
     expect(cards[2]).toHaveClass("xl:col-start-1")
   })
 
-  test("Documents : un état vide (pas de stockage de fichiers) ; la vue est dans l'URL", async () => {
+  test("Documents : un état vide quand le client n'a aucun fichier ; la vue est dans l'URL", async () => {
     const { onUrlUpdate } = renderDetail()
     await screen.findByRole("heading", { level: 3, name: /Appart Moyen/ })
 
@@ -297,23 +315,25 @@ describe("onglets et grille bento", () => {
     expect(screen.queryByText("Page 1 sur 1")).not.toBeInTheDocument()
   })
 
-  test("Documents : le bouton « Ajouter un fichier » est là et ne fait rien pour l'instant", async () => {
+  test("Documents : « Ajouter un fichier » ouvre la fenêtre d'envoi, avec sa zone de dépôt", async () => {
     renderDetail({ searchParams: "?view=documents" })
 
-    const add = await screen.findByRole("button", {
-      name: "Ajouter un fichier",
-    })
-    click(add)
+    click(await screen.findByRole("button", { name: "Ajouter un fichier" }))
 
-    // Pas d'envoi tant que le stockage n'existe pas : ni message, ni fenêtre.
-    expect(toast.info).not.toHaveBeenCalled()
-    expect(toast.success).not.toHaveBeenCalled()
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
-    expect(screen.getByText("Aucun document")).toBeInTheDocument()
+    const dialog = await screen.findByRole("dialog")
+    expect(
+      within(dialog).getByRole("button", {
+        name: "Cliquez ou glissez vos fichiers ici",
+      })
+    ).toBeInTheDocument()
   })
 
-  test("Documents : sans le droit de modifier, pas de bouton d'ajout", async () => {
-    renderDetail({ searchParams: "?view=documents", canUpdate: false })
+  test("Documents : sans le droit de gérer les documents, pas de bouton d'ajout (même avec celui de modifier le client)", async () => {
+    renderDetail({
+      searchParams: "?view=documents",
+      canUpdate: true,
+      canUpdateDocuments: false,
+    })
 
     await screen.findByText("Aucun document")
     expect(
@@ -776,6 +796,7 @@ describe("titre de la topbar", () => {
                 id={DRAKE}
                 canUpdate
                 canDelete
+                canUpdateDocuments
                 canReadContracts
                 canReadPropertyTypes
               />

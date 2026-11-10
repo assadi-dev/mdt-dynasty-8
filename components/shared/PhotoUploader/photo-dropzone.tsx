@@ -1,7 +1,7 @@
 "use client"
 
 import { useDropzone } from "@uppy/react"
-import { ImagePlusIcon } from "lucide-react"
+import { ImagePlusIcon, type LucideIcon } from "lucide-react"
 import { useState, type ClipboardEvent } from "react"
 
 import { cn } from "@/lib/utils"
@@ -14,6 +14,7 @@ import type { PhotoDropzoneLabels, PhotoUploaderClassNames } from "./types"
 export function PhotoDropzone({
   labels,
   classNames,
+  icon: Icon = ImagePlusIcon,
   isFull = false,
   invalid,
   disabled,
@@ -23,6 +24,8 @@ export function PhotoDropzone({
 }: {
   labels: PhotoDropzoneLabels
   classNames?: PhotoUploaderClassNames
+  // L'icône de la zone : une image par défaut, autre chose pour un fichier qui n'est pas une photo (un document).
+  icon?: LucideIcon
   // La liste est pleine : un clic n'ouvre plus le sélecteur, la zone le dit à la place du collage. Absent : la
   // zone n'est jamais pleine (une photo unique).
   isFull?: boolean
@@ -77,7 +80,7 @@ export function PhotoDropzone({
           classNames?.dropzone
         )}
       >
-        <ImagePlusIcon
+        <Icon
           aria-hidden="true"
           className={cn("size-7 text-muted-foreground", classNames?.dropIcon)}
         />

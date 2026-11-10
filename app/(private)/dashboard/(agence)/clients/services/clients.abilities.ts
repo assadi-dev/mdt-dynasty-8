@@ -17,7 +17,8 @@ export async function getClientAbilities(): Promise<ClientAbilities> {
   }
 }
 
-// Les droits de la fiche d'un client : ceux de la liste, plus la lecture des contrats et des types de bien. Un
+// Les droits de la fiche d'un client : ceux de la liste, plus la gestion de ses documents (`client:update-documents` :
+// ajouter et supprimer un fichier), la lecture des contrats et celle des types de bien. Un
 // utilisateur sans `transaction:read` ne charge pas l'onglet Contrats ; sans `property-type:read`, le menu
 // « Type de contrat » ne propose que les locations et les ventes.
 export async function getClientDetailAbilities(): Promise<ClientDetailAbilities> {
@@ -27,6 +28,10 @@ export async function getClientDetailAbilities(): Promise<ClientDetailAbilities>
   return {
     canUpdate: RolesServicesImpl.hasPermission(granted, "client:update"),
     canDelete: RolesServicesImpl.hasPermission(granted, "client:delete"),
+    canUpdateDocuments: RolesServicesImpl.hasPermission(
+      granted,
+      "client:update-documents"
+    ),
     canReadContracts: RolesServicesImpl.hasPermission(
       granted,
       "transaction:read"
