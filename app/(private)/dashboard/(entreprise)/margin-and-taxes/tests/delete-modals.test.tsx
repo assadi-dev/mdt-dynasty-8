@@ -80,7 +80,7 @@ function Harness({
   onDeleted: () => void
 }) {
   const marginRow = useMarginRowActions()
-  const marginBar = useMarginsSelectionActions({ onDeleted })
+  const marginBar = useMarginsSelectionActions({ onDone: onDeleted })
   const taxRow = useTaxRowActions()
   const taxBar = useTaxesSelectionActions({ onDeleted })
   return (

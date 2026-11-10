@@ -5,7 +5,8 @@ import type { TransactionType } from "@/features/transaction-types/dto/schema"
 
 import type { MarginRowActions } from "../../hooks/use-margin-row-actions"
 import { formatChargeDate } from "../../services/charges.utils"
-import type { ResourceAbilities } from "../../types/charges"
+import type { MarginAbilities } from "../../types/charges"
+import { AssignMarginZoneAction } from "./assign-margin-zone-action"
 import { DeleteMarginAction } from "./delete-margin-action"
 import { EditMarginAction } from "./edit-margin-action"
 import {
@@ -96,24 +97,38 @@ const baseColumns = () =>
   ])
 
 // Les colonnes de la page : celles du tableau, puis la colonne d'actions (un seul composant, le menu
-// « ⋮ » de la ligne) : « Modifier », puis « Supprimer » **toujours en dernier**. Une action refusée par
-// les droits est omise ; sans aucun droit d'action, la colonne n'existe pas. Les droits ne changent
+// « ⋮ » de la ligne) : « Affecter à un secteur » (l'action propre à la marge), « Modifier », puis « Supprimer »
+// **toujours en dernier**. Une action refusée par les droits est omise ; sans aucun droit d'action, la colonne
+// n'existe pas. Les droits ne changent
 // pas en cours de page : à construire une fois (`useMemo`) pour garder une référence stable.
 export function createMarginColumns({
   abilities,
   actions,
 }: {
-  abilities: ResourceAbilities
+  abilities: MarginAbilities
   actions: MarginRowActions
 }) {
   const columns = baseColumns()
-  if (!abilities.canUpdate && !abilities.canDelete) return columns
+  if (
+    !abilities.canAssignZone &&
+    !abilities.canUpdate &&
+    !abilities.canDelete
+  ) {
+    return columns
+  }
 
   return [
     ...columns,
     createActionsColumn<TransactionType>({
       getLabel: (margin) => margin.name,
       getActions: (margin) => [
+        abilities.canAssignZone && (
+          <AssignMarginZoneAction
+            key="assign-zone"
+            margin={margin}
+            onRequest={actions.assignZone}
+          />
+        ),
         abilities.canUpdate && (
           <EditMarginAction
             key="edit"

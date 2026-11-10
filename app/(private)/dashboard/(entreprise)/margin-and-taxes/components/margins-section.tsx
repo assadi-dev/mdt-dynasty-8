@@ -15,7 +15,7 @@ import { useIsMobile } from "../hooks/use-is-mobile"
 import { useMarginRowActions } from "../hooks/use-margin-row-actions"
 import { useMarginsSelectionActions } from "../hooks/use-margins-selection-actions"
 import { useMarginsTable } from "../hooks/use-margins-table"
-import type { ResourceAbilities } from "../types/charges"
+import type { MarginAbilities } from "../types/charges"
 import { ChargeSimulator } from "./charge-simulator"
 import { ChargeFab } from "./mobile/charge-fab"
 import { MarginsMobileList } from "./mobile/margins-mobile-list"
@@ -23,6 +23,7 @@ import {
   MARGIN_FORM_MODAL_CLASS,
   MarginFormModal,
 } from "./modal/margin-form-modal"
+import { AssignMarginsZoneAction } from "./selection-actions/assign-margins-zone-action"
 import { RemoveMarginsAction } from "./selection-actions/remove-margins-action"
 import { createMarginColumns } from "./table/margin-columns"
 import { MarginsEmpty } from "./table/margins-empty"
@@ -36,20 +37,20 @@ const getMarginLabel = (margin: TransactionType) => margin.name
 // et le simulateur à sa droite. Recherche, panneau « Filtres » (secteur et sens), tri, page, colonnes affichées et sélection
 // passent par `useMarginsTable`. « Ajouter une marge » (le seul bouton or plein) ouvre la fenêtre
 // d'ajout. Un clic sur une ligne la choisit pour le simulateur (la première, tant qu'aucune ne l'est) ;
-// son menu « ⋮ » modifie ou supprime. Cocher des lignes ouvre la barre d'actions groupées ; les cases
-// n'apparaissent que si « Supprimer » est permis. Dès `lg` le simulateur se pose à droite et suit le
+// son menu « ⋮ » l'affecte à un secteur, la modifie ou la supprime. Cocher des lignes ouvre la barre d'actions
+// groupées (« Affecter à un secteur », « Supprimer ») ; les cases n'apparaissent que si l'une des deux est permise. Dès `lg` le simulateur se pose à droite et suit le
 // défilement ; en dessous, il passe sous le tableau. Sous `sm`, des cartes remplacent le tableau
 // (`MarginsMobileList`, maquette `ONIoK`) et « Ajouter une marge » devient un bouton flottant.
 export function MarginsSection({
   abilities,
   tabs,
 }: {
-  abilities: ResourceAbilities
+  abilities: MarginAbilities
   // Les onglets de la page, sur leur propre rangée au-dessus de la barre d'outils.
   tabs: React.ReactNode
 }) {
   const list = useMarginsTable()
-  const actions = useMarginsSelectionActions({ onDeleted: list.clearSelection })
+  const actions = useMarginsSelectionActions({ onDone: list.clearSelection })
   const rowActions = useMarginRowActions()
   const modal = useModalController()
   const isMobile = useIsMobile()
@@ -59,6 +60,9 @@ export function MarginsSection({
     () => createMarginColumns({ abilities, actions: rowActions }),
     [abilities, rowActions]
   )
+
+  // Les cases à cocher et la barre d'actions groupées n'existent que si l'une de leurs actions est permise.
+  const canSelect = abilities.canAssignZone || abilities.canDelete
 
   // La ligne du simulateur : celle choisie si elle est encore affichée, sinon la première.
   const active =
@@ -126,7 +130,7 @@ export function MarginsSection({
                     </Button>
                   ) : null
                 }
-                selectable={abilities.canDelete}
+                selectable={canSelect}
                 getRowLabel={getMarginLabel}
                 onRowClick={(margin) => setSelectedId(margin.id)}
                 activeRowId={active?.id}
@@ -145,15 +149,23 @@ export function MarginsSection({
         <ChargeFab label={MARGIN.button.create} onClick={openCreate} />
       ) : null}
 
-      {abilities.canDelete && !isMobile ? (
+      {canSelect && !isMobile ? (
         <SelectionActionBar
           selectedCount={list.selected.length}
           onClear={list.clearSelection}
         >
-          <RemoveMarginsAction
-            margins={list.selected}
-            onRequest={actions.remove}
-          />
+          {abilities.canAssignZone ? (
+            <AssignMarginsZoneAction
+              margins={list.selected}
+              onRequest={actions.assignZone}
+            />
+          ) : null}
+          {abilities.canDelete ? (
+            <RemoveMarginsAction
+              margins={list.selected}
+              onRequest={actions.remove}
+            />
+          ) : null}
         </SelectionActionBar>
       ) : null}
     </>

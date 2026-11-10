@@ -12,9 +12,15 @@ export type ResourceAbilities = {
   canDelete: boolean
 }
 
+// Les droits sur les marges : ceux de la ressource, et l'affectation à un secteur. Elle demande de modifier les
+// marges **et** de lire les secteurs (le choix en vient) : sans ce second droit, l'action n'est pas proposée.
+export type MarginAbilities = ResourceAbilities & {
+  canAssignZone: boolean
+}
+
 // Les marges (`transaction-type:*`), les taxes (`tax:*`) et les secteurs (`zone:*`) ont chacun leurs droits.
 export type ChargesAbilities = {
-  margin: ResourceAbilities
+  margin: MarginAbilities
   tax: ResourceAbilities
   zone: ResourceAbilities
 }

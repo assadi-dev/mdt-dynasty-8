@@ -9,12 +9,15 @@ import {
   MARGIN_FORM_MODAL_CLASS,
   MarginFormModal,
 } from "../components/modal/margin-form-modal"
+import { useAssignMarginZoneModal } from "./use-assign-margin-zone-modal"
 import { useDeleteMarginsModal } from "./use-delete-margins-modal"
 
-// Les actions du menu « ⋮ » d'une ligne. `edit` ouvre la fenêtre de la marge, `remove` la
-// confirmation de suppression : la même que celle de l'action groupée de la sélection.
+// Les actions du menu « ⋮ » d'une ligne. `edit` ouvre la fenêtre de la marge, `assignZone` celle du choix de
+// son secteur, `remove` la confirmation de suppression : les deux dernières sont les mêmes que celles des
+// actions groupées de la sélection.
 export function useMarginRowActions() {
   const { open } = useModalController()
+  const requestAssignZone = useAssignMarginZoneModal()
   const requestDelete = useDeleteMarginsModal()
 
   return useMemo(
@@ -28,9 +31,10 @@ export function useMarginRowActions() {
           contentClassName: MARGIN_FORM_MODAL_CLASS,
           disablePointerDismissal: true,
         }),
+      assignZone: (margin: TransactionType) => requestAssignZone([margin]),
       remove: (margin: TransactionType) => requestDelete([margin]),
     }),
-    [open, requestDelete]
+    [open, requestAssignZone, requestDelete]
   )
 }
 

@@ -68,6 +68,18 @@ Page en place, branchée sur l'API réelle · 24/10/2026, renommée « Marges et
     par secteur, « Sans secteur » en premier, l'un ou l'autre (`?zoneIds=a,b`, `none` parmi eux) ; aucune cochée = tous. Il **remplace les menus « Sens » et « Type »
     séparés** des marges (les taxes gardent leur menu « Type »). Sous `sm`, le bouton se pose à côté de la recherche (44 px) ; la carte mobile d'une marge montre
     aussi la pastille de son secteur. `zoneIds` est effacé au changement d'onglet comme les autres filtres.
+  - **« Affecter à un secteur »** (10/11/2026) : une action propre à la marge, **dans le menu « ⋮ » de la ligne** (tableau et cartes mobiles) **et dans la barre d'actions
+    groupées** (tableau seulement : les cartes n'ont pas de sélection multiple). Ordre : « Affecter à un secteur », « Modifier », puis « Supprimer » **toujours en dernier**
+    (barre : « Affecter à un secteur », « Supprimer »). **Une seule fenêtre** (`AssignMarginZoneModal`, ouverte par `useAssignMarginZoneModal`, 480 px, un faux clic à côté
+    ne la ferme pas) pour la ligne et la sélection, bâtie sur `ConfirmModalContent` : le titre (« Affecter 3 marges à un secteur »), les noms des marges visées
+    (`MarginNamesList`, partagée avec la suppression), puis **un menu déroulant « Secteur »** (`ZoneSelect`, pas une liste de boutons radio : décision du 10/11/2026) qui liste
+    chaque secteur par ordre alphabétique puis **« Aucun secteur »** (détache les marges ; le bouton devient « Retirer le secteur » et une phrase l'explique). Pour une
+    seule marge, son secteur actuel est marqué **« Actuel » et ne se choisit pas** (il ne changerait rien). Le menu part vide : confirmer exige un choix. Une marge passe par
+    `PATCH /transaction-type/[id]` (`assignZone`), plusieurs par `POST /transaction-types/zone` (`assignZoneMany`, toasts de réussite, d'échec partiel et d'échec comme
+    la suppression) ; la sélection se vide à la réussite, et **la fenêtre reste ouverte avec le choix fait** si l'API refuse. **Droit : `transaction-type:update` ET
+    `zone:read`** (le choix en vient), calculé côté serveur (`canAssignZone` de `MarginAbilities`) : sans lui, ni l'action de ligne ni celle de la barre ; les cases et la
+    barre existent dès que l'affectation **ou** la suppression est permise. Toute mutation d'une marge invalide aussi `ZONES.collection` : le nombre de marges de chaque
+    secteur (onglet « Secteurs ») et la possibilité de le supprimer en dépendent.
   - **La fenêtre de modification (et d'ajout) est resserrée dès `sm`** (champs de 36 px, cartes et espaces réduits, aperçu plus compact) et **ne dépasse jamais l'écran** :
     `MARGIN_FORM_MODAL_CLASS` (hauteur maximale `100dvh − 2 rem`, elle défile au-delà), posée **aux deux endroits** qui l'ouvrent. Vérifiée à 695 px de haut. La feuille du
     bas mobile garde ses cibles tactiles.
@@ -89,7 +101,7 @@ Page en place, branchée sur l'API réelle · 24/10/2026, renommée « Marges et
   aperçu, envoi, vidage du montant trop haut), `tests/charges-page.test.tsx` (colonne « Type », valeur en $ ou en %, simulateur d'une taxe fixe,
   filtre « Type » : choix, `type` dans l'URL et la requête, retour en page 1, « Tous les types », « Effacer les filtres », effacement au changement
   d'onglet), `tests/charges-mobile.test.tsx` (carte en dollars, feuille du bas en Pourcentage, filtre « Type »), `tests/taxes-api.test.ts`.
-- Tests de l'onglet « Secteurs » : `tests/zones-section.test.tsx` (onglet, droits, recherche, tri, actions, colonne « Marges » et son lien), `zone-form.test.tsx`, `zones-delete.test.tsx` (dont l'avertissement d'un secteur utilisé), `zones-api.test.ts`, `charges-abilities.test.ts`. Tests du secteur d'une marge : `margin-form.test.tsx` (champ, « Aucun secteur », sans droit de lecture), `charges-page.test.tsx` et `charges-mobile.test.tsx` (popover « Filtres », choix multiple, colonne et pastille).
+- Tests de l'onglet « Secteurs » : `tests/zones-section.test.tsx` (onglet, droits, recherche, tri, actions, colonne « Marges » et son lien), `zone-form.test.tsx`, `zones-delete.test.tsx` (dont l'avertissement d'un secteur utilisé), `zones-api.test.ts`, `charges-abilities.test.ts`. Tests du secteur d'une marge : `margin-form.test.tsx` (champ, « Aucun secteur », sans droit de lecture), `charges-page.test.tsx` et `charges-mobile.test.tsx` (popover « Filtres », choix multiple, colonne et pastille, ordre des actions de ligne et de barre, droits). Tests de « Affecter à un secteur » : `margins-assign-zone.test.tsx` (fenêtre d'une marge et de plusieurs, secteur actuel, « Aucun secteur », échecs, chargement des secteurs), `charges-abilities.test.ts` (`canAssignZone`) ; côté serveur `features/transaction-types/tests/` et `app/api/v1/(transaction-types)/tests/`.
 - API : `app/api/v1/(transaction-types)/`, `app/api/v1/(taxes)/`, `app/api/v1/(zones)/`.
 
 ## Points ouverts

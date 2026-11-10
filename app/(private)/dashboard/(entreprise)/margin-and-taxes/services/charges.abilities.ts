@@ -19,6 +19,7 @@ export async function getChargesAbilities(): Promise<ChargesAbilities> {
       canCreate: can("transaction-type:create"),
       canUpdate: can("transaction-type:update"),
       canDelete: can("transaction-type:delete"),
+      canAssignZone: can("transaction-type:update") && can("zone:read"),
     },
     tax: {
       canRead: can("tax:read"),

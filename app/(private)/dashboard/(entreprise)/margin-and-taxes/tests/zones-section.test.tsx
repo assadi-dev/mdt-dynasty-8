@@ -20,7 +20,11 @@ import { ChargesPageClient } from "../components/charges-page-client"
 import { fetchMarginCollectionApi } from "../services/margins.api"
 import { fetchTaxCollectionApi } from "../services/taxes.api"
 import { fetchZoneCollectionApi } from "../services/zones.api"
-import type { ChargesAbilities, ResourceAbilities } from "../types/charges"
+import type {
+  ChargesAbilities,
+  MarginAbilities,
+  ResourceAbilities,
+} from "../types/charges"
 
 vi.mock("../services/margins.api", () => ({
   fetchMarginCollectionApi: vi.fn(),
@@ -44,17 +48,19 @@ vi.mock("../services/zones.api", () => ({
   removeZonesApi: vi.fn(),
 }))
 
-const ALL_RIGHTS: ResourceAbilities = {
+const ALL_RIGHTS: MarginAbilities = {
   canRead: true,
   canCreate: true,
   canUpdate: true,
   canDelete: true,
+  canAssignZone: true,
 }
-const NO_RIGHTS: ResourceAbilities = {
+const NO_RIGHTS: MarginAbilities = {
   canRead: false,
   canCreate: false,
   canUpdate: false,
   canDelete: false,
+  canAssignZone: false,
 }
 const READ_ONLY: ResourceAbilities = { ...NO_RIGHTS, canRead: true }
 const ALL: ChargesAbilities = {

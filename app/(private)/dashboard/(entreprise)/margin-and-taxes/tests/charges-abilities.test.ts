@@ -42,6 +42,9 @@ const NONE = {
   canUpdate: false,
   canDelete: false,
 }
+// Les marges ont en plus l'affectation à un secteur : modifier les marges **et** lire les secteurs.
+const MARGIN_FULL = { ...FULL, canAssignZone: true }
+const MARGIN_NONE = { ...NONE, canAssignZone: false }
 
 beforeEach(() => vi.resetAllMocks())
 
@@ -49,7 +52,7 @@ describe("getChargesAbilities", () => {
   test("le Patron (contrôle total de la page) : lire, ajouter, modifier et supprimer, sur les marges, les taxes et les secteurs", async () => {
     actAs(["transaction-type:*", "tax:*", "zone:*"])
     expect(await getChargesAbilities()).toEqual({
-      margin: FULL,
+      margin: MARGIN_FULL,
       tax: FULL,
       zone: FULL,
     })
@@ -58,10 +61,21 @@ describe("getChargesAbilities", () => {
   test("un Patron créé avant les secteurs, sans ligne `zone` : pas d'onglet tant que le seed ne l'a pas complété", async () => {
     actAs(["transaction-type:*", "tax:*"])
     expect(await getChargesAbilities()).toMatchObject({
-      margin: FULL,
+      margin: { ...FULL, canAssignZone: false },
       tax: FULL,
       zone: NONE,
     })
+  })
+
+  test("l'affectation à un secteur demande de modifier les marges ET de lire les secteurs", async () => {
+    actAs(["transaction-type:update", "zone:read"])
+    expect((await getChargesAbilities()).margin.canAssignZone).toBe(true)
+    // Sans lire les secteurs, le choix ne pourrait pas se charger : l'action n'est pas proposée.
+    actAs(["transaction-type:update"])
+    expect((await getChargesAbilities()).margin.canAssignZone).toBe(false)
+    // Lire les secteurs sans pouvoir modifier les marges ne suffit pas non plus.
+    actAs(["transaction-type:read", "zone:read"])
+    expect((await getChargesAbilities()).margin.canAssignZone).toBe(false)
   })
 
   test("chaque action de secteur a son droit : une action retirée masque son bouton, pas les autres", async () => {
@@ -77,7 +91,7 @@ describe("getChargesAbilities", () => {
   test("les droits des secteurs sont indépendants de ceux des marges et des taxes", async () => {
     actAs(["zone:read"])
     expect(await getChargesAbilities()).toMatchObject({
-      margin: NONE,
+      margin: MARGIN_NONE,
       tax: NONE,
       zone: { ...NONE, canRead: true },
     })
@@ -86,7 +100,7 @@ describe("getChargesAbilities", () => {
   test("un rôle sans rôle (compte sans grade) : aucun droit", async () => {
     accounts.requireUser.mockResolvedValue({ role: null } as never)
     expect(await getChargesAbilities()).toEqual({
-      margin: NONE,
+      margin: MARGIN_NONE,
       tax: NONE,
       zone: NONE,
     })

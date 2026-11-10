@@ -21,10 +21,13 @@ import type { ZoneWithUsage } from "@/features/zones/dto/schema"
 import type { Tax } from "@/features/taxes/dto/schema"
 
 import { ChargesPageClient } from "../components/charges-page-client"
-import { fetchMarginCollectionApi } from "../services/margins.api"
+import {
+  fetchMarginCollectionApi,
+  setMarginsZoneApi,
+} from "../services/margins.api"
 import { fetchTaxCollectionApi } from "../services/taxes.api"
 import { fetchZoneCollectionApi } from "../services/zones.api"
-import type { ChargesAbilities, ResourceAbilities } from "../types/charges"
+import type { ChargesAbilities, MarginAbilities } from "../types/charges"
 
 vi.mock("../services/margins.api", () => ({
   fetchMarginCollectionApi: vi.fn(),
@@ -32,6 +35,7 @@ vi.mock("../services/margins.api", () => ({
   updateMarginApi: vi.fn(),
   removeMarginApi: vi.fn(),
   removeMarginsApi: vi.fn(),
+  setMarginsZoneApi: vi.fn(),
 }))
 vi.mock("../services/taxes.api", () => ({
   fetchTaxCollectionApi: vi.fn(),
@@ -49,17 +53,19 @@ vi.mock("../services/zones.api", () => ({
   removeZonesApi: vi.fn(),
 }))
 
-const ALL_RIGHTS: ResourceAbilities = {
+const ALL_RIGHTS: MarginAbilities = {
   canRead: true,
   canCreate: true,
   canUpdate: true,
   canDelete: true,
+  canAssignZone: true,
 }
-const NO_RIGHTS: ResourceAbilities = {
+const NO_RIGHTS: MarginAbilities = {
   canRead: false,
   canCreate: false,
   canUpdate: false,
   canDelete: false,
+  canAssignZone: false,
 }
 // Les marges et les taxes ; l'onglet « Secteurs » a son propre fichier (`zones-section.test.tsx`).
 const ALL: ChargesAbilities = {
@@ -69,6 +75,7 @@ const ALL: ChargesAbilities = {
 }
 
 const fetchMargins = vi.mocked(fetchMarginCollectionApi)
+const setMarginsZone = vi.mocked(setMarginsZoneApi)
 const fetchTaxes = vi.mocked(fetchTaxCollectionApi)
 const fetchZones = vi.mocked(fetchZoneCollectionApi)
 
@@ -563,7 +570,12 @@ describe("onglet Marges", () => {
 
   test("sans le droit de suppression : ni cases, ni menu d'actions de suppression", async () => {
     renderPage("", {
-      margin: { ...ALL_RIGHTS, canDelete: false, canUpdate: false },
+      margin: {
+        ...ALL_RIGHTS,
+        canDelete: false,
+        canUpdate: false,
+        canAssignZone: false,
+      },
       tax: ALL_RIGHTS,
       zone: NO_RIGHTS,
     })
@@ -588,6 +600,116 @@ describe("onglet Marges", () => {
     expect(
       screen.getByRole("button", { name: MARGIN.button.deleteMany })
     ).toBeInTheDocument()
+  })
+
+  test("la barre d'actions groupées : « Affecter à un secteur », puis « Supprimer » en dernier", async () => {
+    renderPage()
+    fireEvent.click(
+      await screen.findByRole("checkbox", {
+        name: `${LIST.table.selectRow} Ventes LS`,
+      })
+    )
+    await screen.findByText(/1\s+sélectionné$/)
+    const bar = screen.getByRole("toolbar")
+    const actions: string[] = [
+      MARGIN.button.assignZone,
+      MARGIN.button.deleteMany,
+    ]
+    expect(
+      within(bar)
+        .getAllByRole("button")
+        .map((button) => button.textContent ?? "")
+        .filter((text) => actions.includes(text))
+    ).toEqual(actions)
+  })
+
+  test("« Affecter à un secteur » ouvre la fenêtre de choix avec les marges cochées, sans rien envoyer", async () => {
+    renderPage()
+    fireEvent.click(
+      await screen.findByRole("checkbox", {
+        name: `${LIST.table.selectRow} Ventes LS`,
+      })
+    )
+    fireEvent.click(
+      await screen.findByRole("button", { name: MARGIN.button.assignZone })
+    )
+    const modal = await screen.findByRole("dialog")
+    expect(modal).toHaveTextContent(MARGIN.assignZone.title)
+    expect(within(modal).getByText("Ventes LS")).toBeInTheDocument()
+    // Un menu des secteurs, vide tant que rien n'est choisi.
+    expect(
+      await within(modal).findByRole("combobox", {
+        name: new RegExp(`^${MARGIN.assignZone.label}`),
+      })
+    ).toHaveTextContent(MARGIN.assignZone.placeholder)
+    expect(setMarginsZone).not.toHaveBeenCalled()
+  })
+
+  test("sans le droit de supprimer mais avec l'affectation : les cases et la barre restent, sans « Supprimer »", async () => {
+    renderPage("", {
+      margin: { ...ALL_RIGHTS, canDelete: false },
+      tax: ALL_RIGHTS,
+      zone: ALL_RIGHTS,
+    })
+    fireEvent.click(
+      await screen.findByRole("checkbox", {
+        name: `${LIST.table.selectRow} Ventes LS`,
+      })
+    )
+    expect(
+      await screen.findByRole("button", { name: MARGIN.button.assignZone })
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: MARGIN.button.deleteMany })
+    ).not.toBeInTheDocument()
+  })
+
+  test("sans le droit d'affecter (secteurs illisibles) : ni action de barre, ni action de ligne", async () => {
+    renderPage("", {
+      margin: { ...ALL_RIGHTS, canAssignZone: false },
+      tax: ALL_RIGHTS,
+      zone: NO_RIGHTS,
+    })
+    fireEvent.click(
+      await screen.findByRole("checkbox", {
+        name: `${LIST.table.selectRow} Ventes LS`,
+      })
+    )
+    await screen.findByRole("button", { name: MARGIN.button.deleteMany })
+    expect(
+      screen.queryByRole("button", { name: MARGIN.button.assignZone })
+    ).not.toBeInTheDocument()
+
+    cleanup()
+    renderPage("", {
+      margin: { ...ALL_RIGHTS, canAssignZone: false },
+      tax: ALL_RIGHTS,
+      zone: NO_RIGHTS,
+    })
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: `${LIST.table.actionsFor} Ventes LS`,
+      })
+    )
+    expect(
+      (await screen.findAllByRole("menuitem")).map((item) => item.textContent)
+    ).toEqual([MARGIN.rowAction.edit, MARGIN.rowAction.delete])
+  })
+
+  test("le menu « ⋮ » d'une ligne : « Affecter à un secteur », « Modifier », puis « Supprimer » en dernier", async () => {
+    renderPage()
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: `${LIST.table.actionsFor} Ventes LS`,
+      })
+    )
+    expect(
+      (await screen.findAllByRole("menuitem")).map((item) => item.textContent)
+    ).toEqual([
+      MARGIN.rowAction.assignZone,
+      MARGIN.rowAction.edit,
+      MARGIN.rowAction.delete,
+    ])
   })
 
   test("aucune marge : l'état vide invite à en ajouter", async () => {

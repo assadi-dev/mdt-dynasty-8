@@ -26,7 +26,7 @@ import {
 } from "../services/margins.api"
 import { fetchTaxCollectionApi } from "../services/taxes.api"
 import { fetchZoneCollectionApi } from "../services/zones.api"
-import type { ChargesAbilities, ResourceAbilities } from "../types/charges"
+import type { ChargesAbilities, MarginAbilities } from "../types/charges"
 
 vi.mock("../services/margins.api", () => ({
   fetchMarginCollectionApi: vi.fn(),
@@ -51,17 +51,19 @@ vi.mock("../services/zones.api", () => ({
   removeZonesApi: vi.fn(),
 }))
 
-const ALL_RIGHTS: ResourceAbilities = {
+const ALL_RIGHTS: MarginAbilities = {
   canRead: true,
   canCreate: true,
   canUpdate: true,
   canDelete: true,
+  canAssignZone: true,
 }
-const NO_RIGHTS: ResourceAbilities = {
+const NO_RIGHTS: MarginAbilities = {
   canRead: false,
   canCreate: false,
   canUpdate: false,
   canDelete: false,
+  canAssignZone: false,
 }
 const ALL: ChargesAbilities = {
   margin: ALL_RIGHTS,
@@ -336,7 +338,7 @@ describe("vue mobile — Marges", () => {
     ).toBeInTheDocument()
   })
 
-  test("le menu « ⋮ » d'une carte : « Modifier », puis « Supprimer » en dernier", async () => {
+  test("le menu « ⋮ » d'une carte : « Affecter à un secteur », « Modifier », puis « Supprimer » en dernier", async () => {
     renderPage()
     const cards = await marginCards()
     fireEvent.click(
@@ -346,7 +348,11 @@ describe("vue mobile — Marges", () => {
     )
     expect(
       (await screen.findAllByRole("menuitem")).map((item) => item.textContent)
-    ).toEqual([MARGIN.rowAction.edit, MARGIN.rowAction.delete])
+    ).toEqual([
+      MARGIN.rowAction.assignZone,
+      MARGIN.rowAction.edit,
+      MARGIN.rowAction.delete,
+    ])
   })
 
   test("pas de cases ni de barre d'actions groupées : la suppression se fait carte par carte", async () => {

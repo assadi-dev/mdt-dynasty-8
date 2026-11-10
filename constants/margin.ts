@@ -88,16 +88,45 @@ export const MARGIN = {
     update: "Marge modifiée.",
     delete: "Marge supprimée.",
     deleteMany: "Marges supprimées.",
+    assignZone: "Secteur affecté.",
+    assignZoneMany: "Secteur affecté aux marges.",
+    removeZone: "Secteur retiré.",
+    removeZoneMany: "Secteur retiré des marges.",
   },
   error: {
     create: "Impossible d'ajouter la marge.",
     update: "Impossible de modifier la marge.",
     delete: "Impossible de supprimer la marge.",
     deleteMany: "Impossible de supprimer les marges.",
+    assignZone: "Impossible d'affecter le secteur.",
+    assignZoneMany: "Impossible d'affecter le secteur aux marges.",
   },
   // Le toast d'une action multiple dont une partie seulement a réussi.
   partial: {
     deleteMany: "Certaines marges n'ont pas pu être supprimées.",
+    assignZoneMany: "Le secteur n'a pas pu être affecté à certaines marges.",
+  },
+  // La fenêtre « Affecter à un secteur », pour une marge (action de ligne) comme pour plusieurs (sélection) :
+  // un menu des secteurs, plus « Aucun secteur » pour en détacher les marges.
+  assignZone: {
+    title: "Affecter à un secteur",
+    // « Affecter 3 marges à un secteur »
+    manyTitle: (count: number) => `Affecter ${count} marges à un secteur`,
+    description:
+      "Les locations et ventes de cette marge sont rattachées à ce secteur.",
+    manyDescription:
+      "Les locations et ventes de ces marges sont rattachées à ce secteur.",
+    // Le libellé du menu, et son invite tant qu'aucun secteur n'est choisi.
+    label: "Secteur",
+    placeholder: "Choisir un secteur",
+    // Le choix qui détache la marge de son secteur, et ce que cela fait (écrit sous le menu une fois choisi).
+    none: "Aucun secteur",
+    noneHint: "Le secteur sera retiré.",
+    // Le choix que la marge a déjà : il ne se choisit pas, il ne changerait rien.
+    current: "Actuel",
+    loading: "Chargement des secteurs…",
+    loadError: "Impossible de charger les secteurs.",
+    empty: "Aucun secteur n'existe encore. Ajoutez-en dans l'onglet Secteurs.",
   },
   // La confirmation de suppression, pour une marge (action de ligne) comme pour plusieurs
   // (sélection).
@@ -118,9 +147,16 @@ export const MARGIN = {
     delete: "Supprimer",
     deleting: "Suppression…",
     deleteMany: "Supprimer",
+    assignZone: "Affecter à un secteur",
+    // Le bouton de confirmation de la fenêtre « Affecter à un secteur ».
+    confirmAssignZone: "Affecter",
+    confirmRemoveZone: "Retirer le secteur",
+    assigning: "Affectation…",
   },
-  // Le menu « ⋮ » d'une ligne, dans l'ordre d'affichage (la suppression en dernier).
+  // Le menu « ⋮ » d'une ligne, dans l'ordre d'affichage (les actions propres à la marge d'abord, la
+  // suppression en dernier).
   rowAction: {
+    assignZone: "Affecter à un secteur",
     edit: "Modifier",
     delete: "Supprimer",
   },
