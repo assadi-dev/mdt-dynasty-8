@@ -361,17 +361,23 @@ describe("le secteur (`zoneId`)", () => {
     }
   })
 
-  test("liste : filtre par secteur, « sans secteur » compris ; un filtre vide est refusé", () => {
+  test("liste : filtre par secteurs (une liste), « sans secteur » compris ; un filtre vide est refusé", () => {
     expect(
-      transactionTypesValidator.validateList({ zoneId: "zone-id" }).data?.zoneId
-    ).toBe("zone-id")
+      transactionTypesValidator.validateList({ zoneIds: "zone-id" }).data
+        ?.zoneIds
+    ).toEqual(["zone-id"])
     expect(
-      transactionTypesValidator.validateList({ zoneId: "none" }).data?.zoneId
-    ).toBe("none")
+      transactionTypesValidator.validateList({ zoneIds: "a,none,b" }).data
+        ?.zoneIds
+    ).toEqual(["a", "none", "b"])
     expect(
-      transactionTypesValidator.validateList({}).data?.zoneId
+      transactionTypesValidator.validateList({ zoneIds: ["a", "b"] }).data
+        ?.zoneIds
+    ).toEqual(["a", "b"])
+    expect(
+      transactionTypesValidator.validateList({}).data?.zoneIds
     ).toBeUndefined()
-    const empty = transactionTypesValidator.validateList({ zoneId: "  " })
+    const empty = transactionTypesValidator.validateList({ zoneIds: "  " })
     expect(empty.success).toBe(false)
     expect(empty.error?.issues[0].message).toBe("Secteur invalide.")
   })

@@ -53,15 +53,15 @@ const TRANSACTIONS_COLLECTION = {
     status: (value) => eq(transactions.status, value),
     commercialMode: (value) => eq(transactions.commercialMode, value),
     transactionTypeId: (value) => eq(transactions.transactionTypeId, value),
-    // Les transactions dont la marge a ce secteur (marges supprimées comprises : leur historique reste celui du
-    // secteur). Une sous-requête : ni jointure ni changement du total.
-    zoneId: (value) =>
+    // Les transactions dont la marge a l'un de ces secteurs (marges supprimées comprises : leur historique reste celui
+    // du secteur). Une sous-requête : ni jointure ni changement du total.
+    zoneIds: (values) =>
       inArray(
         transactions.transactionTypeId,
         db
           .select({ id: transactionTypes.id })
           .from(transactionTypes)
-          .where(eq(transactionTypes.zoneId, value))
+          .where(inArray(transactionTypes.zoneId, values))
       ),
     categoryId: (value) => eq(properties.categoryId, value),
     propertyTypeId: (value) => eq(properties.typeId, value),

@@ -6,7 +6,9 @@ import {
   eq,
   getTableColumns,
   ilike,
+  inArray,
   isNull,
+  or,
   sql,
   type AnyColumn,
   type SQL,
@@ -44,12 +46,15 @@ function selectTypes() {
     )
 }
 
-// Le filtre « Secteur » : une zone, ou `TRANSACTION_TYPE_NO_ZONE` pour les marges sans secteur.
-function zoneFilter(zoneId: string | undefined): SQL | undefined {
-  if (!zoneId) return undefined
-  return zoneId === TRANSACTION_TYPE_NO_ZONE
-    ? isNull(transactionTypes.zoneId)
-    : eq(transactionTypes.zoneId, zoneId)
+// Le filtre « Secteur » : les marges de l'un des secteurs demandés ; `TRANSACTION_TYPE_NO_ZONE` parmi eux garde aussi
+// celles sans secteur.
+function zoneFilter(zoneIds: string[] | undefined): SQL | undefined {
+  if (!zoneIds) return undefined
+  const ids = zoneIds.filter((id) => id !== TRANSACTION_TYPE_NO_ZONE)
+  return or(
+    ids.length > 0 ? inArray(transactionTypes.zoneId, ids) : undefined,
+    ids.length < zoneIds.length ? isNull(transactionTypes.zoneId) : undefined
+  )
 }
 
 // Les jokers LIKE saisis par l'utilisateur (« 100% », « a_b ») se cherchent littéralement.
@@ -100,7 +105,7 @@ export const TransactionTypesReadRepositoriesImpl: ITransactionTypesReadReposito
         query.commercialMode
           ? eq(transactionTypes.commercialMode, query.commercialMode)
           : undefined,
-        zoneFilter(query.zoneId)
+        zoneFilter(query.zoneIds)
       )
       const direction = query.orderDirection === "asc" ? asc : desc
       const [rows, [{ total }]] = await Promise.all([

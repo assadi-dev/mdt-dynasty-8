@@ -61,9 +61,10 @@ describe("fetchMarginCollectionApi", () => {
       ...page,
       items: [{ ...margin, zone: nord }, margin],
     })
-    const result = await fetchMarginCollectionApi({ zoneId: "z1" })
+    const result = await fetchMarginCollectionApi({ zoneIds: ["z1", "none"] })
+    // Plusieurs secteurs (« sans secteur » compris) : une liste séparée par des virgules, comme les employés.
     expect(fetchSpy.mock.calls[0][0]).toBe(
-      "/api/v1/transaction-types?zoneId=z1"
+      "/api/v1/transaction-types?zoneIds=z1%2Cnone"
     )
     expect(result.items.map((item) => item.zone)).toEqual([nord, null])
   })

@@ -215,15 +215,17 @@ describe("collections", () => {
     )
   })
 
-  test("transmet le filtre par secteur, et « sans secteur », au repository", async () => {
+  test("transmet le filtre par secteurs (plusieurs, « sans secteur » compris) au repository", async () => {
     read.findPage.mockResolvedValue({ rows: [], total: 0, totalPage: 0 })
-    await TransactionTypesServicesImpl.collections({ zoneId: NORD.id })
+    await TransactionTypesServicesImpl.collections({ zoneIds: [NORD.id] })
     expect(read.findPage).toHaveBeenLastCalledWith(
-      expect.objectContaining({ zoneId: NORD.id })
+      expect.objectContaining({ zoneIds: [NORD.id] })
     )
-    await TransactionTypesServicesImpl.collections({ zoneId: "none" })
+    await TransactionTypesServicesImpl.collections({
+      zoneIds: `${NORD.id},none`,
+    } as never)
     expect(read.findPage).toHaveBeenLastCalledWith(
-      expect.objectContaining({ zoneId: "none" })
+      expect.objectContaining({ zoneIds: [NORD.id, "none"] })
     )
   })
 
@@ -249,7 +251,7 @@ describe("collections", () => {
 
   test("ValidationError sur un filtre de secteur vide : aucune lecture", async () => {
     await expect(
-      TransactionTypesServicesImpl.collections({ zoneId: " " })
+      TransactionTypesServicesImpl.collections({ zoneIds: " " } as never)
     ).rejects.toBeInstanceOf(ValidationError)
     expect(read.findPage).not.toHaveBeenCalled()
   })

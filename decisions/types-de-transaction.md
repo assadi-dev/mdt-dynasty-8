@@ -27,8 +27,9 @@ Table, service, routes API et seed en place (page Marges, taxes et secteurs, ong
   « LS » et « Blaine County » ne sont pas « Nord » et « Sud »).
   - **API** : `POST` / `PATCH /transaction-type` acceptent `zoneId` (un identifiant, `null` ou un texte vide pour détacher ; absent, rien ne change) ;
     le service vérifie la zone par `ZonesServicesImpl.getById` (404 « Zone introuvable. », et le droit `zone:read` en plus, comme l'affectation d'un
-    employé). Les lectures rendent `zone: { id, name } | null` (jointure gauche sur les zones non supprimées) ; la liste se filtre par `?zoneId=` (un
-    secteur) ou `?zoneId=none` (sans secteur).
+    employé). Les lectures rendent `zone: { id, name } | null` (jointure gauche sur les zones non supprimées) ; la liste se filtre par **un ou plusieurs
+    secteurs** (`?zoneIds=a,b` : l'un ou l'autre, comme le filtre `zoneIds` des employés) ; `none` parmi eux garde aussi les marges **sans secteur**
+    (`?zoneIds=a,none`).
   - **Suppression d'un secteur** : refusée tant qu'une marge **non supprimée** l'utilise (`zones.md`) ; une marge supprimée ne retient pas son secteur,
     et garde son `zone_id` pour que l'historique de ses transactions reste celui du secteur.
 - **Dans le formulaire d'une location / vente** (à venir) : le type choisi affiche le prix correspondant du bien choisi —

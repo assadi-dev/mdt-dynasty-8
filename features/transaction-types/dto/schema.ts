@@ -2,6 +2,7 @@ import { z } from "zod"
 
 import {
   DEFAULT_ORDER_BY,
+  listParam,
   paginatedSchema,
   paginationSchema,
 } from "@/core/params"
@@ -19,7 +20,7 @@ export const TRANSACTION_COMMERCIAL_MODES = ["rental", "sale"] as const
 export type TransactionCommercialMode =
   (typeof TRANSACTION_COMMERCIAL_MODES)[number]
 export const TRANSACTION_TYPE_SEARCH_MAX_LENGTH = 100
-// La valeur du filtre `zoneId` de la liste qui garde les marges **sans secteur** (un identifiant de zone est un
+// Une valeur du filtre `zoneIds` de la liste qui garde les marges **sans secteur** (un identifiant de zone est un
 // UUID : aucune collision).
 export const TRANSACTION_TYPE_NO_ZONE = "none"
 // Plafond d'une suppression multiple : borne la taille de la requête SQL.
@@ -135,13 +136,14 @@ export type UpdateTransactionTypeDto = z.infer<
 
 // Recherche : chaque mot doit se retrouver dans le nom. Filtre `operator` : les augmentations ou les
 // réductions seulement ; filtre `commercialMode` : les locations ou les ventes seulement (le formulaire
-// d'une location / vente ne propose que les types du prix choisi) ; filtre `zoneId` : les marges d'un secteur
-// (`TRANSACTION_TYPE_NO_ZONE` : celles sans secteur) ; absents, tous les types.
+// d'une location / vente ne propose que les types du prix choisi) ; filtre `zoneIds` : les marges d'un ou de plusieurs
+// secteurs (`zoneIds=a,b` : l'un ou l'autre ; `TRANSACTION_TYPE_NO_ZONE` parmi eux : celles sans secteur aussi) ;
+// absents, tous les types.
 export const listTransactionTypesSchema = paginationSchema.extend({
   search: z.string().trim().max(TRANSACTION_TYPE_SEARCH_MAX_LENGTH).default(""),
   operator: z.enum(TRANSACTION_OPERATORS).optional(),
   commercialMode: z.enum(TRANSACTION_COMMERCIAL_MODES).optional(),
-  zoneId: z.string().trim().min(1, "Secteur invalide.").optional(),
+  zoneIds: listParam("Secteur invalide.").optional(),
   orderBy: z.enum(TRANSACTION_TYPE_SORT_FIELDS).default(DEFAULT_ORDER_BY),
 })
 

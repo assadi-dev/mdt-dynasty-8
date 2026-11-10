@@ -279,15 +279,21 @@ describe("validateList", () => {
     )
   })
 
-  test("le filtre par secteur (la zone de la marge) : un identifiant, jamais vide", () => {
+  test("le filtre par secteurs (les zones de la marge) : une liste, en tableau ou séparée par des virgules, jamais vide", () => {
     expect(
-      transactionsValidator.validateList({ zoneId: " zone-nord " }).data
-    ).toMatchObject({ zoneId: "zone-nord" })
-    const empty = transactionsValidator.validateList({ zoneId: " " })
+      transactionsValidator.validateList({ zoneIds: " zone-nord " }).data
+    ).toMatchObject({ zoneIds: ["zone-nord"] })
+    expect(
+      transactionsValidator.validateList({ zoneIds: "a,b,a" }).data
+    ).toMatchObject({ zoneIds: ["a", "b"] })
+    expect(
+      transactionsValidator.validateList({ zoneIds: ["a", "b"] }).data
+    ).toMatchObject({ zoneIds: ["a", "b"] })
+    const empty = transactionsValidator.validateList({ zoneIds: " " })
     expect(empty.success).toBe(false)
     expect(empty.error?.issues[0].message).toBe("Secteur invalide.")
     expect(transactionsValidator.validateList({}).data).not.toHaveProperty(
-      "zoneId"
+      "zoneIds"
     )
   })
 
