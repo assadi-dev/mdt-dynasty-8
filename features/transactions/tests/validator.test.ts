@@ -279,6 +279,18 @@ describe("validateList", () => {
     )
   })
 
+  test("le filtre par secteur (la zone de la marge) : un identifiant, jamais vide", () => {
+    expect(
+      transactionsValidator.validateList({ zoneId: " zone-nord " }).data
+    ).toMatchObject({ zoneId: "zone-nord" })
+    const empty = transactionsValidator.validateList({ zoneId: " " })
+    expect(empty.success).toBe(false)
+    expect(empty.error?.issues[0].message).toBe("Secteur invalide.")
+    expect(transactionsValidator.validateList({}).data).not.toHaveProperty(
+      "zoneId"
+    )
+  })
+
   test("refuse un statut ou un mode inconnu, une colonne de tri inconnue ou une page trop grande", () => {
     for (const query of [
       { status: "En cours" },

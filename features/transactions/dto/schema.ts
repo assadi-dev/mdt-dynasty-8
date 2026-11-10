@@ -215,6 +215,9 @@ export const listTransactionsSchema = createCollectionQuerySchema({
       .enum(TRANSACTION_COMMERCIAL_MODES, "Mode invalide.")
       .optional(),
     transactionTypeId: referenceId("Type de transaction invalide.").optional(),
+    // Le secteur (une zone) : celui de la marge (type de transaction) de la transaction. Une marge est définie par
+    // secteur, on retrouve donc les transactions d'un secteur par leur marge.
+    zoneId: referenceId("Secteur invalide.").optional(),
     // La catégorie du bien (« Appartement »…), pas du type de transaction.
     categoryId: referenceId("Catégorie invalide.").optional(),
     // Le type du bien (`property_types` : « Appartement », « Garage »…), pas celui de la transaction.

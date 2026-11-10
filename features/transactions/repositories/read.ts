@@ -1,4 +1,4 @@
-import { and, count, eq, isNull } from "drizzle-orm"
+import { and, count, eq, inArray, isNull } from "drizzle-orm"
 
 import { toPageCount } from "@/core/params"
 import { db } from "@/db"
@@ -9,6 +9,7 @@ import {
   propertyCategories,
   propertyTypes,
   transactions,
+  transactionTypes,
 } from "@/db/schemas"
 import type { CollectionConfig } from "@/features/paginations/entities/services"
 import { PaginationsServicesImpl } from "@/features/paginations/services"
@@ -52,6 +53,16 @@ const TRANSACTIONS_COLLECTION = {
     status: (value) => eq(transactions.status, value),
     commercialMode: (value) => eq(transactions.commercialMode, value),
     transactionTypeId: (value) => eq(transactions.transactionTypeId, value),
+    // Les transactions dont la marge a ce secteur (marges supprimées comprises : leur historique reste celui du
+    // secteur). Une sous-requête : ni jointure ni changement du total.
+    zoneId: (value) =>
+      inArray(
+        transactions.transactionTypeId,
+        db
+          .select({ id: transactionTypes.id })
+          .from(transactionTypes)
+          .where(eq(transactionTypes.zoneId, value))
+      ),
     categoryId: (value) => eq(properties.categoryId, value),
     propertyTypeId: (value) => eq(properties.typeId, value),
     clientId: (value) => eq(transactions.clientId, value),

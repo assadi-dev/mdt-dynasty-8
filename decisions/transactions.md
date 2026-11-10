@@ -93,7 +93,11 @@ La table, la feature et la ressource RBAC s'appelaient « sale-locations » ; to
   paginée par la brique `paginations` : recherche (bien, client, téléphone, vendeur, n° de clé, facture), tri `createdAt` (défaut,
   décroissant), `total`, `status`, `keyNumber`, `invoiceNumber`, `property`, `client`, `seller`, filtres `status`, `commercialMode`,
   `transactionTypeId`, `categoryId` (la catégorie du **bien**), `propertyTypeId` (le **type** du bien : Appartement, Prestige Sud…, ajouté le
-  28/10/2026 pour la fiche client), `clientId`, `propertyId`, `sellerId`.
+  28/10/2026 pour la fiche client), `clientId`, `propertyId`, `sellerId`, et **`zoneId`** (10/11/2026) : **le secteur** — celui de la **marge** (`transaction_types.zone_id`) de la
+  transaction, puisque les marges sont définies par secteur (`types-de-transaction.md`). Une sous-requête sur `transaction_types` (ni jointure de plus, ni
+  changement du total) ; elle compte aussi les marges supprimées, dont l'historique reste celui du secteur. Le secteur n'est **pas figé** dans la transaction
+  (contrairement à la marge) : déplacer une marge d'un secteur à un autre déplace aussi ses transactions passées. À figer le jour où des statistiques par secteur
+  exigeront un historique stable. Vérifié sur la base locale (deux marges au secteur d'essai : 3 transactions sur 5).
 - **Transactions d'un client** (`collectionsByClient(clientId, query?)`, `transaction:read`, 27/10/2026) : pour l'onglet Contrats de la
   fiche client. **Pas de table de liaison ni de vue** : `transactions.client_id` (clé étrangère indexée, une transaction a un seul client)
   porte déjà le lien, les contrats d'un client sont les lignes où il vaut son id. Même recherche, mêmes filtres, même tri et même
