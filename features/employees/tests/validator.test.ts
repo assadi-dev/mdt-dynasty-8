@@ -557,6 +557,40 @@ describe("validateChangeRole et validateUpdatePhoto", () => {
   })
 })
 
+describe("validateSetZonesMany", () => {
+  test("une sélection et ses zones : les doublons sont retirés, de part et d'autre", () => {
+    expect(
+      employeesValidator.validateSetZonesMany({
+        ids: ["a", "b", "a"],
+        zoneIds: [" zone-nord ", "zone-sud", "zone-nord"],
+      }).data
+    ).toEqual({ ids: ["a", "b"], zoneIds: ["zone-nord", "zone-sud"] })
+  })
+
+  test("`zoneIds` est obligatoire, mais peut être vide : c'est alors la fin de l'affectation", () => {
+    expect(
+      employeesValidator.validateSetZonesMany({ ids: ["a"], zoneIds: [] }).data
+    ).toEqual({ ids: ["a"], zoneIds: [] })
+    // Ne rien envoyer n'est pas « retirer l'affectation ».
+    expect(
+      employeesValidator.validateSetZonesMany({ ids: ["a"] }).success
+    ).toBe(false)
+  })
+
+  test("refuse une sélection vide, une zone vide, ou plus de 20 zones", () => {
+    for (const dto of [
+      { ids: [], zoneIds: ["z"] },
+      { ids: ["a"], zoneIds: [" "] },
+      {
+        ids: ["a"],
+        zoneIds: Array.from({ length: 21 }, (_, index) => `zone-${index}`),
+      },
+    ]) {
+      expect(employeesValidator.validateSetZonesMany(dto).success).toBe(false)
+    }
+  })
+})
+
 describe("validateSuspend et validateSuspendMany", () => {
   const HOUR = 60 * 60 * 1000
   const future = () => new Date(Date.now() + 24 * HOUR)

@@ -1,5 +1,6 @@
 import {
   changeRoleManyEmployeesSchema,
+  setZonesManyEmployeesSchema,
   changeRoleSchema,
   checkLoginSchema,
   createEmployeeSchema,
@@ -37,4 +38,6 @@ export const employeesValidator = {
     revokeSessionsManyEmployeesSchema.safeParse(data),
   validateChangeRoleMany: (data: unknown) =>
     changeRoleManyEmployeesSchema.safeParse(data),
+  validateSetZonesMany: (data: unknown) =>
+    setZonesManyEmployeesSchema.safeParse(data),
 }

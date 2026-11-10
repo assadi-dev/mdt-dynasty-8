@@ -3,6 +3,7 @@ import type { Paginated } from "@/core/params"
 import type {
   ChangePasswordResult,
   ChangeRoleManyEmployeesDto,
+  SetZonesManyEmployeesDto,
   ChangeRoleDto,
   CheckLoginDto,
   CheckLoginResult,
@@ -118,6 +119,12 @@ export type EmployeesServices = {
   // `{ success, fail }` : un employé refusé (sa propre fiche, sans compte, rang supérieur, dernier Admin,
   // introuvable) est en `fail` avec sa raison ; un employé qui a déjà ce grade compte comme réussi.
   changeRoleMany(dto: ChangeRoleManyEmployeesDto): Promise<ManyEmployeesResult>
+  // `employee:update`. Affecte plusieurs employés aux mêmes zones : `zoneIds` **remplace** l'affectation de chacun (une
+  // liste vide la retire), comme `update` avec `zoneIds`, un par un et dans l'ordre. Chaque zone est vérifiée une fois
+  // (BadRequest si inconnue ou supprimée ; `zone:read` est exigé pour la désigner). Rend `{ success, fail }` : un employé
+  // refusé (rang supérieur, introuvable) est en `fail` avec sa raison, sans empêcher les autres ; modifier sa propre fiche est permis,
+  // comme `update`.
+  setZonesMany(dto: SetZonesManyEmployeesDto): Promise<ManyEmployeesResult>
   // `account:suspend`. Suspend l'employé pour le `reason` donné : la suspension entre dans l'historique
   // (`employee_suspensions`), qui est **l'unique source** du blocage : le compte est refusé dès
   // l'appel, à la connexion comme à chaque requête, et ses sessions ouvertes sont fermées.

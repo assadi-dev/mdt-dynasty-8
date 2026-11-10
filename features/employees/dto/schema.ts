@@ -512,6 +512,17 @@ export type ChangeRoleManyEmployeesDto = z.input<
   typeof changeRoleManyEmployeesSchema
 >
 
+// Affecter plusieurs employés aux mêmes zones : la sélection suit les règles de la suppression multiple (1 à
+// `DELETE_MANY_EMPLOYEES_MAX`, doublons retirés), plus `zoneIds`, **obligatoire même vide** : c'est la nouvelle affectation de
+// chacun (elle remplace l'actuelle), une liste vide la retire. Ne rien envoyer n'est pas « retirer ».
+export const setZonesManyEmployeesSchema = deleteManyEmployeesSchema.extend({
+  zoneIds: employeeFields.zoneIds,
+})
+
+export type SetZonesManyEmployeesDto = z.input<
+  typeof setZonesManyEmployeesSchema
+>
+
 // `photoId` : un média déjà envoyé (`medias.id`) ; `null` retire la photo.
 export const updatePhotoSchema = z.object({
   photoId: z.string().trim().min(1, "Fichier introuvable.").nullable(),

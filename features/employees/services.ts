@@ -60,6 +60,7 @@ const DELETE_FAILED = "La suppression a échoué."
 const SUSPEND_FAILED = "La suspension a échoué."
 const LIFT_FAILED = "La levée de la suspension a échoué."
 const CHANGE_ROLE_FAILED = "L'attribution du grade a échoué."
+const SET_ZONES_FAILED = "La modification de l'affectation a échoué."
 const REVOKE_SESSIONS_FAILED = "La déconnexion a échoué."
 const SELF_SUSPEND = "Vous ne pouvez pas vous suspendre vous-même."
 const ALREADY_SUSPENDED = "Cet employé est déjà suspendu."
@@ -487,6 +488,24 @@ async function changeEmployeeRole(
   await setLoginRole(account.id, role.id)
 }
 
+// L'affectation (les zones) d'un employé : `zoneIds` remplace l'actuelle, vide elle la retire. Les droits de l'acteur et
+// l'existence des zones sont déjà vérifiés ; la règle de rang propre à cet employé l'est ici (la sienne est permise,
+// comme `update`) — c'est ce que `setZonesMany` applique à chacun. Même écriture que `update` : seule l'affectation change.
+async function setEmployeeZones(
+  { currentUser, actorRole }: Actor,
+  id: string,
+  zoneIds: string[]
+) {
+  const row = await requireEmployee(id)
+  if (!isSelf(currentUser, row)) assertCanManage(actorRole, row)
+  await EmployeesWriteRepositoriesImpl.update(
+    row.employee.id,
+    {},
+    undefined,
+    zoneIds
+  )
+}
+
 // Ferme toutes les sessions du compte d'un employé, sur tous ses appareils ; son mot de passe ne change
 // pas. Les droits de l'acteur sont déjà vérifiés ; les règles propres à cet employé le sont ici — c'est
 // ce que `revokeSessions` applique une fois et `revokeSessionsMany` à chacun.
@@ -866,6 +885,26 @@ export const EmployeesServicesImpl: EmployeesServices = {
           id,
           reason: failureReason(error, CHANGE_ROLE_FAILED),
         })
+      }
+    }
+    return result
+  },
+
+  async setZonesMany(dto) {
+    const actor = await requireActor("employee:update")
+    const { ids, zoneIds } = unwrap(
+      employeesValidator.validateSetZonesMany(dto)
+    )
+    // Les zones sont les mêmes pour tous : vérifiées une fois, une zone inconnue refuse toute la demande.
+    await assertZonesExist(zoneIds)
+    const result: ManyEmployeesResult = { success: [], fail: [] }
+    // Un par un, dans l'ordre : même parcours que `changeRoleMany`.
+    for (const id of ids) {
+      try {
+        await setEmployeeZones(actor, id, zoneIds)
+        result.success.push(id)
+      } catch (error) {
+        result.fail.push({ id, reason: failureReason(error, SET_ZONES_FAILED) })
       }
     }
     return result

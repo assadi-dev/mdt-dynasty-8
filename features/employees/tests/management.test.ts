@@ -2115,6 +2115,122 @@ describe("changeRoleMany", () => {
   })
 })
 
+describe("setZonesMany", () => {
+  test("exige employee:update : sans lui, rien n'est lu ni écrit", async () => {
+    accounts.requirePermission.mockRejectedValue(
+      new ForbiddenError("employee:update")
+    )
+    await expect(
+      EmployeesServicesImpl.setZonesMany({ ids: ["a"], zoneIds: ["zone-nord"] })
+    ).rejects.toThrow(ForbiddenError)
+    expect(accounts.requirePermission).toHaveBeenCalledWith("employee:update")
+    expect(zones.getById).not.toHaveBeenCalled()
+    expect(read.findById).not.toHaveBeenCalled()
+    expect(write.update).not.toHaveBeenCalled()
+  })
+
+  test("ValidationError : sélection vide, ou sans `zoneIds` (ne rien envoyer n'est pas retirer), ou trop de zones", async () => {
+    for (const dto of [
+      { ids: [], zoneIds: ["zone-nord"] },
+      { ids: ["a"] },
+      {
+        ids: ["a"],
+        zoneIds: Array.from({ length: 21 }, (_, i) => `zone-${i}`),
+      },
+    ]) {
+      await expect(
+        EmployeesServicesImpl.setZonesMany(dto as never)
+      ).rejects.toBeInstanceOf(ValidationError)
+    }
+    expect(write.update).not.toHaveBeenCalled()
+  })
+
+  test("les zones sont vérifiées une fois : une zone inconnue (BadRequest) refuse toute la demande, rien n'est lu", async () => {
+    zones.getById.mockRejectedValue(new NotFound("Zone introuvable."))
+    await expect(
+      EmployeesServicesImpl.setZonesMany({
+        ids: ["a", "b"],
+        zoneIds: ["ghost"],
+      })
+    ).rejects.toBeInstanceOf(BadRequest)
+    expect(read.findById).not.toHaveBeenCalled()
+    expect(write.update).not.toHaveBeenCalled()
+  })
+
+  test("les zones remplacent l'affectation de chacun, un par un, doublons retirés ; chaque zone n'est vérifiée qu'une fois", async () => {
+    const result = await EmployeesServicesImpl.setZonesMany({
+      ids: ["a", "b", "a"],
+      zoneIds: ["zone-sud", "zone-sud", "zone-nord"],
+    })
+
+    expect(result).toEqual({ success: ["a", "b"], fail: [] })
+    expect(zones.getById).toHaveBeenCalledTimes(2)
+    expect(write.update).toHaveBeenCalledTimes(2)
+    // `read.findById` rend la fiche « employee-id » : l'écriture vise sa fiche.
+    expect(write.update).toHaveBeenNthCalledWith(
+      1,
+      "employee-id",
+      {},
+      undefined,
+      ["zone-sud", "zone-nord"]
+    )
+  })
+
+  test("une liste vide retire l'affectation, sans vérifier aucune zone", async () => {
+    const result = await EmployeesServicesImpl.setZonesMany({
+      ids: ["a"],
+      zoneIds: [],
+    })
+    expect(result.success).toEqual(["a"])
+    expect(zones.getById).not.toHaveBeenCalled()
+    expect(write.update).toHaveBeenCalledWith("employee-id", {}, undefined, [])
+  })
+
+  test("un par un : un rang supérieur ou une fiche introuvable devient une raison, sans empêcher les autres ; la sienne est permise", async () => {
+    const rows: Record<string, EmployeeRow | null> = {
+      a: rowOf(agent, { id: "a" }),
+      higher: rowOf(admin, { id: "higher" }),
+      none: null,
+      self: {
+        ...rowOf(agent, { id: "self" }),
+        account: accountOf(agent, "actor-id"),
+      },
+    }
+    read.findById.mockImplementation(async (id) => rows[id] ?? null)
+
+    const result = await EmployeesServicesImpl.setZonesMany({
+      ids: ["a", "higher", "none", "self"],
+      zoneIds: ["zone-nord"],
+    })
+
+    expect(result.success).toEqual(["a", "self"])
+    expect(result.fail.map(({ id }) => id)).toEqual(["higher", "none"])
+    expect(result.fail.every(({ reason }) => reason.length > 0)).toBe(true)
+    expect(write.update).toHaveBeenCalledTimes(2)
+    expect(write.update.mock.calls.map(([id]) => id)).toEqual(["a", "self"])
+  })
+
+  test("une panne devient une raison générique, les autres continuent", async () => {
+    read.findById.mockImplementation(async (id) =>
+      rowOf(agent, { id: String(id) })
+    )
+    write.update
+      .mockRejectedValueOnce(new Error("base injoignable"))
+      .mockResolvedValueOnce(undefined)
+    vi.spyOn(console, "error").mockImplementation(() => {})
+
+    const result = await EmployeesServicesImpl.setZonesMany({
+      ids: ["a", "b"],
+      zoneIds: ["zone-nord"],
+    })
+
+    expect(result).toEqual({
+      success: ["b"],
+      fail: [{ id: "a", reason: "La modification de l'affectation a échoué." }],
+    })
+  })
+})
+
 const HOUR = 60 * 60 * 1000
 const DAY = 24 * HOUR
 
