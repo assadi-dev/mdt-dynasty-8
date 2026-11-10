@@ -19,24 +19,30 @@ import {
   CONTRACT_PAGE_SIZES,
   useClientContractsList,
 } from "../hooks/use-client-contracts-list"
+import {
+  DOCUMENT_PAGE_SIZES,
+  useClientDocumentsList,
+} from "../hooks/use-client-documents-list"
 import { ClientProfileCard } from "./card/client-profile-card"
 import { ClientDetailTabs } from "./client-detail-tabs"
 import { ClientDetailSkeleton, ClientNotFound } from "./client-detail-states"
 
 // La fiche d'un client (maquette « BO Client Détail V4 - Bento ») : la carte profil à gauche, les
-// onglets (contrats, documents) à droite, la pagination des contrats dessous. « Modifier »
+// onglets (contrats, documents) à droite, la pagination de l'onglet ouvert dessous. « Modifier »
 // et « Supprimer » ouvrent leurs fenêtres par le `ModalProvider` ; supprimer ramène à la liste.
 // Le nom du client devient le titre de la topbar (`usePageHeader`) une fois chargé.
 export function ClientDetailPageClient({
   id,
   canUpdate,
   canDelete,
+  canUpdateDocuments,
   canReadContracts,
   canReadPropertyTypes,
 }: {
   id: string
   canUpdate: boolean
   canDelete: boolean
+  canUpdateDocuments: boolean
   canReadContracts: boolean
   canReadPropertyTypes: boolean
 }) {
@@ -53,6 +59,7 @@ export function ClientDetailPageClient({
     canReadContracts,
     canReadPropertyTypes,
   })
+  const documents = useClientDocumentsList(id)
   // Le client vient d'être supprimé : la page attend le changement de route sans recharger une
   // fiche qui n'existe plus (ce serait un « introuvable » qui clignote).
   const [isRemoved, setRemoved] = useState(false)
@@ -100,8 +107,9 @@ export function ClientDetailPageClient({
       role: "alertdialog",
     })
 
-  const showPagination =
-    list.isContractsView && !list.isPending && !list.isError && list.total > 0
+  // La pagination est celle de l'onglet ouvert : les contrats ou les documents.
+  const pager = list.isContractsView ? list : documents
+  const showPagination = !pager.isPending && !pager.isError && pager.total > 0
 
   return (
     <div className="flex flex-col gap-5">
@@ -113,17 +121,24 @@ export function ClientDetailPageClient({
           onEdit={openEdit}
           onDelete={openDelete}
         />
-        <ClientDetailTabs list={list} canUpdate={canUpdate} />
+        <ClientDetailTabs
+          clientId={id}
+          list={list}
+          documents={documents}
+          canUpdateDocuments={canUpdateDocuments}
+        />
       </div>
 
       {showPagination ? (
         <Pagination
-          page={list.page}
-          pageCount={list.pageCount}
-          pageSize={list.pageSize}
-          pageSizeOptions={CONTRACT_PAGE_SIZES}
-          onPageChange={list.setPage}
-          onPageSizeChange={list.setPageSize}
+          page={pager.page}
+          pageCount={pager.pageCount}
+          pageSize={pager.pageSize}
+          pageSizeOptions={
+            list.isContractsView ? CONTRACT_PAGE_SIZES : DOCUMENT_PAGE_SIZES
+          }
+          onPageChange={pager.setPage}
+          onPageSizeChange={pager.setPageSize}
         />
       ) : null}
     </div>

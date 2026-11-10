@@ -5,7 +5,7 @@ Table, service, routes API et onglet « Secteurs » en place · 09/11/2026, rout
 ## Décision
 
 - **Table `zones`** : colonnes `id` (texte, UUID), `name` (**non null**), `description` (**nullable**), `...timestamps`
-  (`createdAt`, `updatedAt`, `deletedAt`). Migration `0030_zones.sql`.
+  (`createdAt`, `updatedAt`, `deletedAt`). Migration `0032_zones.sql` (régénérée le 11/11/2026 après celles de `dev` : elle contient aussi `employee_zones` et `transaction_types.zone_id`, cf. ci-dessous).
 - **Nom unique** parmi les zones non supprimées, **casse ignorée** (index unique partiel `zones_name_active_idx` sur `lower(name)` où
   `deletedAt` est nul), comme `taxes` et `property_types` : le service lève `Conflict` (409, « Une zone porte déjà ce nom. »), l'index est le
   filet. Une zone supprimée (suppression douce) libère son nom.
@@ -52,7 +52,7 @@ Table, service, routes API et onglet « Secteurs » en place · 09/11/2026, rout
 - **Descriptions des zones seedées** : « Nord » et « Sud » n'ont pas de description (non fournie) ; à ajouter dans `zones.json` si besoin
   (le seed ne modifie pas une zone déjà en base : les corriger depuis l'app ou en base).
 - **Affectation des employés** (09/11/2026) : un employé peut être affecté à plusieurs zones, une zone avoir plusieurs employés
-  (table de jointure `employee_zones`, migration `0031`, détail dans `employes.md`). Les autres rattachements (biens…) ne sont pas
+  (table de jointure `employee_zones`, migration `0032_zones`, détail dans `employes.md`). Les autres rattachements (biens…) ne sont pas
   décidés.
 - **Libellé RBAC et section du menu** : l'éditeur de rôles range toujours `zone` sous « Zones » dans « Agence immobilière » (`constants/permissions.ts`),
   alors que la page vit dans « Gestion de l'entreprise » sous le nom « Secteurs » ; à aligner si on le souhaite (pas décidé).

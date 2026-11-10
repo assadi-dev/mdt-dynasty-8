@@ -44,6 +44,8 @@ Tout le contenu (UI, code métier, commits, docs) est en **français**.
 - **react-advanced-cropper 0.20** pour le recadrage d'**une** photo (décorateur en 3:4, employé et « Mon profil » en 1:1) :
   `usePhotoCropper` (`hooks/`), `PhotoCropperField` (`components/shared/PhotoCropper/`), `uploadPictureApi`
   (`lib/upload-picture.ts`) — cf. `decisions/recadrage-photo.md`.
+- **react-pdf 11** (PDF.js 6) pour lire un PDF dans l'app : `PdfViewer` (`clients/[id]/components/viewer/`), chargé par `next/dynamic` sans rendu
+  serveur ; son worker vient de `pdfjs-dist`, **dépendance directe à la version exacte de celle de `react-pdf`** (6.3.289 ; sans elle, le build de production échoue) — cf. `decisions/documents-des-clients.md`.
 - **Leaflet 1.9 + react-leaflet 5** pour la carte de Los Santos : composant unique
   `GtaMap` (`components/shared/Map/`), repères en coordonnées du jeu — cf. `decisions/carte.md`.
 - **AWS SDK v3** (`@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`) côté serveur pour
@@ -338,6 +340,12 @@ via URL signée ou publique selon que le bien est publié.
   modification (une seule fenêtre en trois étapes, recadrage de la photo avec aperçu) et « Changer la photo »
   (fenêtre dédiée) sont faits — trame validée :
   `maquette/decisions/bo-decorateurs.md`, cf. `decisions/decorateurs.md`.
+- Feature `client-documents` en place (10/11/2026) : table `client_documents` (migrations `0030` et `0031`, titre et description nullable), la vue
+  `clients_with_counts` compte `documentCount` ; routes `GET /api/v1/client/[id]/documents`, `POST …/document` (un fichier : PNG, JPG, WebP, AVIF,
+  PDF, 5 Mo, sans recadrage) et `DELETE …/document/[documentId]` (`client:read` / `client:update-documents`). L'onglet Documents de la fiche `/dashboard/clients/[id]`
+  (**API réelle**, trame `o4kbD`) liste les fichiers en bento (recherche, pagination), l'ajout est une fenêtre **multiple (10 fichiers au plus) en 2
+  étapes** (fichiers, puis titre et description de chacun ; clic extérieur désactivé), un clic sur une carte ouvre l'aperçu (image dans la visionneuse
+  `react-photo-view`, PDF dans un lecteur à pages continues avec zoom, responsive, par `react-pdf`, avec `pdfjs-dist` en dépendance directe) avec « Supprimer » — cf. `decisions/documents-des-clients.md` (fenêtres à dessiner dans la maquette).
 - Feature `gallery` en place (05/11/2026) : tables `gallery_categories` et `property_galleries` (migration `0025`),
   catégories = `property_categories` (5 max, 10 biens chacune), publication d'un bloc (`PATCH /api/v1/gallery`), lecture du
   back-office (`GET /api/v1/gallery/manage`), choix de la page (`GET /api/v1/gallery/options`), lecture publique

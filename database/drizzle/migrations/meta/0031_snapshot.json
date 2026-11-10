@@ -1,6 +1,6 @@
 {
-  "id": "59c81f98-0c3f-4df2-841d-510a8a89b25f",
-  "prevId": "3bccc68c-2fdb-49ad-a43e-538d4d7bbbac",
+  "id": "863f7d68-6eab-47d1-8336-0f1857397aae",
+  "prevId": "d45113fb-534c-4156-9581-44d8fb104527",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -561,6 +561,126 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.client_documents": {
+      "name": "client_documents",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "client_id": {
+          "name": "client_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "media_id": {
+          "name": "media_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "client_documents_client_idx": {
+          "name": "client_documents_client_idx",
+          "columns": [
+            {
+              "expression": "client_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "client_documents_client_id_clients_id_fk": {
+          "name": "client_documents_client_id_clients_id_fk",
+          "tableFrom": "client_documents",
+          "tableTo": "clients",
+          "columnsFrom": [
+            "client_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "client_documents_media_id_medias_id_fk": {
+          "name": "client_documents_media_id_medias_id_fk",
+          "tableFrom": "client_documents",
+          "tableTo": "medias",
+          "columnsFrom": [
+            "media_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "client_documents_media_id_unique": {
+          "name": "client_documents_media_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "media_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.clients": {
       "name": "clients",
       "schema": "",
@@ -866,82 +986,6 @@
           "columns": [
             "employee_id",
             "sector"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.employee_zones": {
-      "name": "employee_zones",
-      "schema": "",
-      "columns": {
-        "employee_id": {
-          "name": "employee_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "zone_id": {
-          "name": "zone_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "employee_zones_zone_id_idx": {
-          "name": "employee_zones_zone_id_idx",
-          "columns": [
-            {
-              "expression": "zone_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "employee_zones_employee_id_employees_id_fk": {
-          "name": "employee_zones_employee_id_employees_id_fk",
-          "tableFrom": "employee_zones",
-          "tableTo": "employees",
-          "columnsFrom": [
-            "employee_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "employee_zones_zone_id_zones_id_fk": {
-          "name": "employee_zones_zone_id_zones_id_fk",
-          "tableFrom": "employee_zones",
-          "tableTo": "zones",
-          "columnsFrom": [
-            "zone_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "employee_zones_employee_id_zone_id_pk": {
-          "name": "employee_zones_employee_id_zone_id_pk",
-          "columns": [
-            "employee_id",
-            "zone_id"
           ]
         }
       },
@@ -2640,74 +2684,6 @@
         }
       },
       "isRLSEnabled": false
-    },
-    "public.zones": {
-      "name": "zones",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "description": {
-          "name": "description",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "zones_name_active_idx": {
-          "name": "zones_name_active_idx",
-          "columns": [
-            {
-              "expression": "lower(\"name\")",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"zones\".\"deleted_at\" is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
     }
   },
   "enums": {
@@ -2850,7 +2826,7 @@
           "default": "now()"
         }
       },
-      "definition": "select \"clients\".\"id\", \"clients\".\"first_name\", \"clients\".\"last_name\", \"clients\".\"phone\", \"clients\".\"gender\", \"clients\".\"is_dead\", coalesce(\"total\", 0)::int as \"contract_count\", 0 as \"document_count\", \"clients\".\"created_at\", \"clients\".\"updated_at\" from \"clients\" left join (select \"client_id\", count(*) as \"total\" from \"transactions\" where \"transactions\".\"deleted_at\" is null group by \"transactions\".\"client_id\") \"contracts\" on \"contracts\".\"client_id\" = \"clients\".\"id\" where \"clients\".\"deleted_at\" is null",
+      "definition": "select \"clients\".\"id\", \"clients\".\"first_name\", \"clients\".\"last_name\", \"clients\".\"phone\", \"clients\".\"gender\", \"clients\".\"is_dead\", coalesce(\"contract_total\", 0)::int as \"contract_count\", coalesce(\"document_total\", 0)::int as \"document_count\", \"clients\".\"created_at\", \"clients\".\"updated_at\" from \"clients\" left join (select \"client_id\", count(*) as \"contract_total\" from \"transactions\" where \"transactions\".\"deleted_at\" is null group by \"transactions\".\"client_id\") \"contracts\" on \"contracts\".\"client_id\" = \"clients\".\"id\" left join (select \"client_id\", count(*) as \"document_total\" from \"client_documents\" where \"client_documents\".\"deleted_at\" is null group by \"client_documents\".\"client_id\") \"documents\" on \"documents\".\"client_id\" = \"clients\".\"id\" where \"clients\".\"deleted_at\" is null",
       "name": "clients_with_counts",
       "schema": "public",
       "isExisting": false,

@@ -25,7 +25,7 @@ Modèle, repositories et services de gestion (créer, modifier, supprimer, mot d
   clé primaire composée). Libellé libre pour l'instant : le catalogue n'est pas défini.
 - **Affectation** (09/11/2026) : les **zones** (table `zones`, cf. `zones.md`) où l'employé travaille. Relation **plusieurs-à-plusieurs**
   (un employé dans plusieurs zones, une zone avec plusieurs employés) par la table de jointure `employee_zones` (`employeeId`, `zoneId`,
-  clé primaire composée, FK en cascade, index sur `zoneId` pour « les employés d'une zone » ; migration `0031`). **Facultative** :
+  clé primaire composée, FK en cascade, index sur `zoneId` pour « les employés d'une zone » ; migration `0032_zones`). **Facultative** :
   pas de ligne = aucune affectation, et l'API rend `zones: []` (jamais `null`). Une table de jointure plutôt qu'une colonne
   tableau d'ids : la base garantit que chaque zone existe. **Lue** par `Employee.zones` (`{ id, name }`, dans l'ordre du nom : le nom
   voyage avec la fiche, pour que le tableau et le panneau n'exigent pas `zone:read`), **écrite** par `zoneIds` (les ids seuls) à la

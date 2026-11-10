@@ -57,7 +57,7 @@ Page en place, branchée sur l'API réelle · 24/10/2026, renommée « Marges et
   choisit par un **contrôle segmenté** de 52 px (`OperatorSegmentedField`) au lieu des deux cartes, avec sa phrase dessous ; le pourcentage a
   des boutons **− / +** de 48 px autour du champ et le curseur en dessous. Dès `sm`, rien ne change.
 
-- **Secteur d'une marge** (10/11/2026, `types-de-transaction.md`, migration `0032`) : l'onglet **Marges** gagne
+- **Secteur d'une marge** (10/11/2026, `types-de-transaction.md`, migration `0032_zones`) : l'onglet **Marges** gagne
   - une colonne **« Secteur »** (pastille repère + nom, « — » sans secteur ; masquée sous `sm`, non triable : l'API filtre par secteur, elle ne trie pas) ;
   - un champ **« Secteur »** facultatif dans le formulaire (liste « Aucun secteur » puis chaque secteur, **entre le nom et la commercialisation** ; un
     secteur par marge). **Sans `zone:read`**, ou si les secteurs ne chargent pas, le champ n'existe pas (un message le dit en cas de panne) et le secteur **n'est pas

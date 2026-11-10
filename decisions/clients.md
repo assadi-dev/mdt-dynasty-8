@@ -98,10 +98,9 @@ Schéma, service, routes API, hooks et page en cartes, branchés sur l'API réel
   le fournit (Drake : 4, comme les quatre cartes de la maquette « Documents »). **La carte** a trois
   lignes (maquette `ntHuv`) : « Prénom Nom » et pastille, le **téléphone seul**, puis « N contrats •
   N documents » (icônes `file-text` et `folder`). Sous `sm`, tout s'empile et le « • » disparaît.
-  Écart connu : l'onglet Documents de la fiche affiche toujours un état vide, alors que la carte dit
-  « 4 documents » ; la liste des documents viendra avec `storage/`. Le bouton or **« Ajouter un
-  fichier »** de la maquette (`o4kbD`) est en place, à droite du titre de l'onglet Documents (visible si
-  `canUpdate`) : **il ne fait rien pour l'instant**, l'envoi (Uppy, puis `storage/`) s'y branchera.
+  **Depuis le 10/11/2026**, l'onglet Documents liste les vrais fichiers du client et le bouton or **« Ajouter un
+  fichier »** (visible avec `client:update-documents`) ouvre la fenêtre d'ajout multiple : cf.
+  `decisions/documents-des-clients.md`.
 - **Fiche client = « BO Client Détail V4 - Bento »** (`G5XW7D`, relevée dans
   `maquette/decisions/bo-clients.md`), sur données fictives. À gauche la **carte profil** (médaillon
   de 96 px, nom, pastille, tuiles Nom / Prénom / Téléphone, « Modifier » et « Supprimer ») ; à droite
@@ -175,10 +174,8 @@ Schéma, service, routes API, hooks et page en cartes, branchés sur l'API réel
   `create` et `update` relisent le client par la vue (`loadClient`) pour renvoyer ses compteurs. Vérifiée sur
   une base jetable (compteurs, client supprimé, contrat supprimé, recherche, filtres, pagination), pas par un
   test automatique : les tests des dépôts sont simulés.
-- **Documents : toujours 0, PROVISOIRE** : `documentCount` est une constante 0 dans la vue, car aucune table ne
-  rattache un fichier à un client (`medias` est générique, sans `client_id`). Ce 0 veut dire « pas encore
-  compté », pas « aucun ». À faire : une table `client_documents` (`client_id`, `media_id`, horodatages) et
-  le comptage dans la vue (`pnpm db:generate` la recrée). Pas de tri par nombre de contrats pour l'instant
+- **Documents** (10/11/2026) : `documentCount` compte les lignes non supprimées de `client_documents` (`decisions/documents-des-clients.md`).
+  Avant, c'était une constante 0 « provisoire ». Pas de tri par nombre de contrats pour l'instant
   (`CLIENT_SORT_FIELDS` inchangé) : la colonne existe, il suffit de l'ajouter à la liste de tri.
 - **Animations d'apparition (Motion)** : entrée en cascade de la page (`Reveal`), de chaque carte
   (fondu + glissement décalé), des champs du formulaire.
@@ -245,7 +242,7 @@ Schéma, service, routes API, hooks et page en cartes, branchés sur l'API réel
   28/10/2026** : le type « Prestiges » devient les types de bien de la base et les statuts sont les cinq de
   `transactions` (cf. plus haut) ; la maquette (`Pencil`) est à mettre à jour.
 - **Fiche client** : le client et ses **contrats** viennent de la base (`GET /api/v1/client/[id]/transactions`) ;
-  les **documents** restent fictifs (état vide), à brancher sur la feature de stockage (`storage/`). La
+  les **documents** viennent de la base depuis le 10/11/2026 (`GET /api/v1/client/[id]/documents`, cf. `documents-des-clients.md`). La
   maquette mêle une « Vente » à l'onglet Locations et compte 4 cartes pour un client de « 3 contrats »
   (choix de l'app : l'onglet filtre sur le type, le nombre suit la liste, cf. `bo-clients.md`). Le
   montant s'affiche en dollars (`$1 250`) et le nombre de clés avec le numéro de la clé (demandé le 28/10/2026 ;

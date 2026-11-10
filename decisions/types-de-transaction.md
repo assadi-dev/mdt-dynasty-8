@@ -21,7 +21,7 @@ Table, service, routes API et seed en place (page Marges, taxes et secteurs, ong
   commercialisation d'un bien (`property_commercial_mode`), sans `both` : un type est l'un ou l'autre. Avant, seul le nom le disait
   (« Location LS », « Ventes LS »). Le défaut `rental` posé en base ne sert qu'à remplir les lignes existantes (migration `0018`) : l'API
   exige un choix explicite, et les « Ventes … » sont à passer en `sale` (fait sur la base de dev le 26/10/2026).
-- **Secteur d'une marge** (`zoneId`, 10/11/2026, migration `0032`) : colonne **nullable** vers `zones`, clé étrangère `restrict`, index. Une marge a **au
+- **Secteur d'une marge** (`zoneId`, 10/11/2026, migration `0032_zones`) : colonne **nullable** vers `zones`, clé étrangère `restrict`, index. Une marge a **au
   plus un secteur**, un secteur **plusieurs marges** : les marges sont définies par secteur, et c'est par ce lien qu'on **retrouve les transactions
   d'un secteur** (celui de la marge de la transaction, `transactions.md`). Les marges existantes n'ont pas de secteur (aucun rattachement automatique :
   « LS » et « Blaine County » ne sont pas « Nord » et « Sud »).
