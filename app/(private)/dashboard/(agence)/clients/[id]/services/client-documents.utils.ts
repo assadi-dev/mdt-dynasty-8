@@ -26,3 +26,35 @@ export const toDocumentFormat = ({
 // modification) n'entre pas deux fois dans la liste.
 export const toFileKey = (file: File) =>
   [file.name, file.type, file.size, file.lastModified].join("|")
+
+// Le zoom du lecteur PDF est un **facteur de la largeur de la fenêtre** : 1 = la page occupe la largeur (« Ajuster »),
+// 0,5 la réduit de moitié, 3 la triple. Les boutons avancent par pas de 25 %.
+export const PDF_ZOOM = { min: 0.5, max: 3, step: 0.25, initial: 1 } as const
+
+// Un zoom reste dans les bornes et à deux décimales : « 1,2500000001 » ne s'affiche ni ne se compare mal.
+export const clampPdfZoom = (zoom: number) =>
+  Math.min(PDF_ZOOM.max, Math.max(PDF_ZOOM.min, Math.round(zoom * 100) / 100))
+
+// Le pas suivant (+1) ou précédent (−1) : le multiple de 25 % le plus proche dans ce sens, y compris depuis un zoom
+// obtenu à la molette ou au pincement (137 % → 150 % ou 125 %, pas 162 %).
+export function stepPdfZoom(zoom: number, direction: 1 | -1) {
+  const steps = zoom / PDF_ZOOM.step
+  const next =
+    direction === 1 ? Math.floor(steps + 1e-9) + 1 : Math.ceil(steps - 1e-9) - 1
+  return clampPdfZoom(next * PDF_ZOOM.step)
+}
+
+// Une page se dessine dans un canevas de largeur × hauteur × (rapport de pixels)² points : à 300 % sur un écran
+// Retina, une page A4 pèserait des centaines de Mo. Au-delà de ce nombre de pixels, on baisse la netteté (jamais
+// en dessous de 1) plutôt que de planter l'onglet.
+const PDF_MAX_CANVAS_PIXELS = 16_000_000
+
+export function toPdfPixelRatio(
+  width: number,
+  height: number,
+  deviceRatio: number
+) {
+  if (width <= 0 || height <= 0) return Math.max(1, deviceRatio)
+  const allowed = Math.sqrt(PDF_MAX_CANVAS_PIXELS / (width * height))
+  return Math.max(1, Math.min(deviceRatio, allowed))
+}

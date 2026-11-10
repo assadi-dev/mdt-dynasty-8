@@ -1,6 +1,7 @@
 "use client"
 
 import { ExternalLinkIcon, FileTextIcon, ImageIcon } from "lucide-react"
+import dynamic from "next/dynamic"
 
 import { CustomFormModalContent } from "@/components/shared/Modals/custom-form-modal-content"
 import { IconModalHeader } from "@/components/shared/Modals/icon-modal-header"
@@ -18,37 +19,43 @@ import {
   toDocumentFileUrl,
   toDocumentSize,
 } from "../../services/client-documents.utils"
+import { DocumentImage } from "../viewer/document-image"
 import { DeleteClientDocumentModal } from "./delete-client-document-modal"
 
-// Les réglages d'ouverture de l'aperçu (`useModalController().open`) : une fenêtre large, le fichier est le
-// contenu.
-export const CLIENT_DOCUMENT_PREVIEW_SIZE = "lg" as const
+// Le lecteur PDF embarque PDF.js, qui n'existe que dans le navigateur (et pèse lourd) : il n'est importé qu'à
+// l'ouverture d'un PDF, sans rendu serveur.
+const PdfViewer = dynamic(
+  () => import("../viewer/pdf-viewer").then((module) => module.PdfViewer),
+  { ssr: false }
+)
 
-// Le fichier du document : une image s'affiche en entier, un PDF dans le lecteur du navigateur, tout autre
-// format dit que l'aperçu n'est pas disponible (le bouton « Ouvrir » reste). Le fichier vient de la route des
-// médias, qui exige une session.
+// Les réglages d'ouverture de l'aperçu (`useModalController().open`) : une fenêtre large, le fichier est le
+// contenu — plus large encore pour un PDF, dont la page se lit mal dans 512 px.
+export const previewModalOptions = (
+  document: Pick<ClientDocument, "mimetype">
+) =>
+  ({
+    size: "lg",
+    contentClassName: isPdfDocument(document) ? "sm:max-w-3xl" : undefined,
+  }) as const
+
+// Le fichier du document : une image s'affiche en entier (un clic l'agrandit dans la visionneuse), un PDF dans le
+// lecteur de la page (zoom, pages à la suite), tout autre format dit que l'aperçu n'est pas disponible (le bouton
+// « Ouvrir » reste). Le fichier vient de la route des médias, qui exige une session.
 function DocumentFile({ document }: { document: ClientDocument }) {
   const url = toDocumentFileUrl(document.key)
 
   if (isImageDocument(document)) {
     return (
-      // Une image servie par la route des médias, de taille inconnue : `next/image` n'a rien à optimiser ici.
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
+      <DocumentImage
         src={url}
         alt={CLIENT_DOCUMENT.preview.imageAlt(document.title)}
-        className="mx-auto max-h-[60vh] w-auto max-w-full object-contain"
+        label={CLIENT_DOCUMENT.preview.zoomImage(document.title)}
       />
     )
   }
   if (isPdfDocument(document)) {
-    return (
-      <iframe
-        src={url}
-        title={CLIENT_DOCUMENT.preview.pdfTitle(document.title)}
-        className="h-[60vh] w-full"
-      />
-    )
+    return <PdfViewer url={url} title={document.title} />
   }
   return (
     <p className="px-4 py-10 text-center text-sm text-lux-muted">
@@ -82,7 +89,7 @@ export function ClientDocumentPreviewModal({
           canDelete={canDelete}
         />
       ),
-      size: CLIENT_DOCUMENT_PREVIEW_SIZE,
+      ...previewModalOptions(document),
     })
   }
 
@@ -123,7 +130,7 @@ export function ClientDocumentPreviewModal({
           </div>
         ) : null}
 
-        <div className="overflow-hidden rounded-md border border-lux-cream/12 bg-lux-ink">
+        <div className="min-w-0 overflow-hidden rounded-md border border-lux-cream/12 bg-lux-ink">
           <DocumentFile document={document} />
         </div>
 

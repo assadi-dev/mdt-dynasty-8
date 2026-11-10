@@ -96,8 +96,26 @@ export const CLIENT_DOCUMENT = {
   preview: {
     description: "Description",
     imageAlt: (title: string) => `Aperçu du document ${title}`,
+    // Une image : un clic l'ouvre dans la visionneuse plein écran (zoom, glisser, Échap pour fermer).
+    zoomImage: (title: string) => `Agrandir l'image ${title}`,
+    zoomImageHint: "Agrandir",
     pdfTitle: (title: string) => `Aperçu du document ${title}`,
     unavailable: "L'aperçu n'est pas disponible pour ce format.",
+    // Le lecteur PDF : pages à la suite, zoom (boutons, Ctrl / ⌘ + molette, pincement, + − 0 au clavier).
+    pdf: {
+      toolbar: "Outils du lecteur PDF",
+      pages: "Pages du document",
+      // « Page 2 / 5 »
+      page: (current: number, total: number) => `Page ${current} / ${total}`,
+      zoomIn: "Zoomer",
+      zoomOut: "Dézoomer",
+      // « 125 % » : le zoom, 100 % étant la largeur de la fenêtre.
+      zoomLevel: (percent: number) => `${percent} %`,
+      fit: "Ajuster à la largeur",
+      loading: "Chargement du PDF…",
+      error: "Impossible d'afficher ce PDF.",
+      errorHint: "Ouvrez-le dans un onglet pour le lire.",
+    },
   },
   // La confirmation de suppression : le fichier est retiré du stockage, sans retour.
   dialog: {

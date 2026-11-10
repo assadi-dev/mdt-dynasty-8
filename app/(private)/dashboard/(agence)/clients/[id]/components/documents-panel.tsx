@@ -14,8 +14,8 @@ import type { useClientDocumentsList } from "../hooks/use-client-documents-list"
 import { DocumentBento } from "./card/document-bento"
 import { ClientDocumentFormModal } from "./modal/client-document-form-modal"
 import {
-  CLIENT_DOCUMENT_PREVIEW_SIZE,
   ClientDocumentPreviewModal,
+  previewModalOptions,
 } from "./modal/client-document-preview-modal"
 
 type DocumentsList = ReturnType<typeof useClientDocumentsList>
@@ -52,7 +52,7 @@ export function DocumentsPanel({
           canDelete={canUpdateDocuments}
         />
       ),
-      size: CLIENT_DOCUMENT_PREVIEW_SIZE,
+      ...previewModalOptions(document),
     })
 
   return (

@@ -21,6 +21,44 @@ vi.mock("../services/client-documents.api", () => ({
   createClientDocumentApi: vi.fn(),
   removeClientDocumentApi: vi.fn(),
 }))
+// Le lecteur PDF embarque PDF.js (worker, canevas) : jsdom ne le fait pas tourner. Il a son propre fichier de tests
+// (`pdf-viewer.test.tsx`) ; ici on vérifie seulement que l'aperçu le monte avec le bon fichier.
+vi.mock("../components/viewer/pdf-viewer", () => ({
+  PdfViewer: ({ url, title }: { url: string; title: string }) => (
+    <div
+      role="region"
+      aria-label={`Aperçu du document ${title}`}
+      data-url={url}
+    />
+  ),
+}))
+// La visionneuse de `react-photo-view` : une fenêtre qui s'ouvre et se ferme, comme la vraie.
+vi.mock("react-photo-view", () => ({
+  PhotoSlider: ({
+    visible,
+    images,
+    onClose,
+    afterClose,
+  }: {
+    visible: boolean
+    images: { key: string; src: string }[]
+    onClose: () => void
+    afterClose?: () => void
+  }) =>
+    visible ? (
+      <div aria-label="Visionneuse" data-src={images[0]?.src}>
+        <button
+          type="button"
+          onClick={() => {
+            onClose()
+            afterClose?.()
+          }}
+        >
+          Fermer la visionneuse
+        </button>
+      </div>
+    ) : null,
+}))
 
 import { ModalProvider } from "@/components/shared/Modals/modal-provider"
 import { CLIENT_DOCUMENT_MAX_SIZE } from "@/features/client-documents/dto/schema"
@@ -722,13 +760,25 @@ describe("l'aperçu", () => {
     expect(
       within(dialog).getByText(/Original chez le notaire/)
     ).toBeInTheDocument()
-    const frame = within(dialog).getByTitle(
-      "Aperçu du document Mandat de perquisition"
-    )
-    expect(frame).toHaveAttribute(
-      "src",
+    // Le lecteur PDF reçoit le fichier de la route des médias (chargé à la demande : `findBy`).
+    const reader = await within(dialog).findByRole("region", {
+      name: "Aperçu du document Mandat de perquisition",
+    })
+    expect(reader).toHaveAttribute(
+      "data-url",
       "/api/v1/media?key=documents%2Fclients%2Faaaa.pdf"
     )
+    expect(within(dialog).queryByTitle(/Aperçu du document/)).toBeNull()
+  })
+
+  test("un PDF : la fenêtre est plus large que pour une image", async () => {
+    renderDocuments()
+    click(
+      await screen.findByRole("button", {
+        name: "Ouvrir le document Mandat de perquisition",
+      })
+    )
+    expect(await screen.findByRole("dialog")).toHaveClass("sm:max-w-3xl")
   })
 
   test("une image : affichée en entier ; pas de description, pas de bloc description", async () => {
@@ -746,6 +796,67 @@ describe("l'aperçu", () => {
       })
     ).toHaveAttribute("src", "/api/v1/media?key=documents%2Fclients%2Fbbbb.png")
     expect(within(dialog).queryByText("Description")).not.toBeInTheDocument()
+    // Une image ne passe pas par le lecteur PDF, et sa fenêtre garde la taille normale.
+    expect(within(dialog).queryByRole("region")).not.toBeInTheDocument()
+    expect(dialog).not.toHaveClass("sm:max-w-3xl")
+  })
+
+  describe("la visionneuse de l'image", () => {
+    async function openImage() {
+      renderDocuments()
+      click(
+        await screen.findByRole("button", {
+          name: "Ouvrir le document Photo de la façade",
+        })
+      )
+      const dialog = await screen.findByRole("dialog")
+      const zoom = within(dialog).getByRole("button", {
+        name: "Agrandir l'image Photo de la façade",
+      })
+      return { dialog, zoom }
+    }
+
+    test("fermée tant qu'on n'a pas cliqué sur l'image ; un clic l'ouvre sur ce fichier", async () => {
+      const { zoom } = await openImage()
+      expect(screen.queryByLabelText("Visionneuse")).not.toBeInTheDocument()
+
+      click(zoom)
+
+      expect(await screen.findByLabelText("Visionneuse")).toHaveAttribute(
+        "data-src",
+        "/api/v1/media?key=documents%2Fclients%2Fbbbb.png"
+      )
+    })
+
+    test("la fermer laisse l'aperçu ouvert et rend le focus à l'image", async () => {
+      const { dialog, zoom } = await openImage()
+      click(zoom)
+      click(
+        await screen.findByRole("button", { name: "Fermer la visionneuse" })
+      )
+
+      await waitFor(() =>
+        expect(screen.queryByLabelText("Visionneuse")).not.toBeInTheDocument()
+      )
+      expect(dialog).toBeInTheDocument()
+      expect(zoom).toHaveFocus()
+    })
+
+    test("Échap ferme la visionneuse seulement : la fenêtre d'aperçu reste", async () => {
+      const { dialog, zoom } = await openImage()
+      click(zoom)
+      await screen.findByLabelText("Visionneuse")
+
+      fireEvent.keyDown(document.body, { key: "Escape" })
+
+      await waitFor(() =>
+        expect(screen.queryByLabelText("Visionneuse")).not.toBeInTheDocument()
+      )
+      expect(dialog).toBeInTheDocument()
+      expect(
+        within(dialog).getByRole("heading", { name: "Photo de la façade" })
+      ).toBeInTheDocument()
+    })
   })
 
   test("« Ouvrir dans un onglet » : un lien vers le fichier, dans un nouvel onglet", async () => {
@@ -820,7 +931,9 @@ describe("la suppression", () => {
     click(within(confirmation).getByRole("button", { name: "Annuler" }))
 
     expect(
-      await screen.findByTitle("Aperçu du document Mandat de perquisition")
+      await screen.findByRole("region", {
+        name: "Aperçu du document Mandat de perquisition",
+      })
     ).toBeInTheDocument()
     expect(removeClientDocumentApi).not.toHaveBeenCalled()
   })
