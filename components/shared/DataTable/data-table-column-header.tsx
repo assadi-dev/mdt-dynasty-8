@@ -19,6 +19,10 @@ export function DataTableColumnHeader<TData extends RowData>({
 }: {
   header: Header<DataTableFeatures, TData>
 }) {
+  // Le compilateur React mémoïserait ce composant sur sa seule prop `header`, dont la référence ne change pas
+  // quand le tri change : `column.getIsSorted()` lit un état mutable de la table, la flèche et `aria-sort`
+  // resteraient sur l'ancien tri dans le navigateur (les tests, sans compilateur, ne le voient pas).
+  "use no memo"
   const { column } = header
   const meta = column.columnDef.meta
   const sorted = column.getIsSorted()
