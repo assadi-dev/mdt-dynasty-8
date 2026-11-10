@@ -1,4 +1,4 @@
-import { and, count, eq, inArray, isNull } from "drizzle-orm"
+import { and, count, eq, inArray, isNull, or } from "drizzle-orm"
 
 import { toPageCount } from "@/core/params"
 import { db } from "@/db"
@@ -13,6 +13,7 @@ import {
 } from "@/db/schemas"
 import type { CollectionConfig } from "@/features/paginations/entities/services"
 import { PaginationsServicesImpl } from "@/features/paginations/services"
+import { TRANSACTION_TYPE_NO_ZONE } from "@/features/transaction-types/dto/schema"
 
 import type { ListTransactionsQuery } from "../dto/schema"
 import type {
@@ -50,19 +51,32 @@ const TRANSACTIONS_COLLECTION = {
     transactions.invoiceNumber,
   ],
   filters: {
-    status: (value) => eq(transactions.status, value),
+    statuses: (values) => inArray(transactions.status, values),
     commercialMode: (value) => eq(transactions.commercialMode, value),
-    transactionTypeId: (value) => eq(transactions.transactionTypeId, value),
+    transactionTypeIds: (values) =>
+      inArray(transactions.transactionTypeId, values),
     // Les transactions dont la marge a l'un de ces secteurs (marges supprimées comprises : leur historique reste celui
-    // du secteur). Une sous-requête : ni jointure ni changement du total.
-    zoneIds: (values) =>
-      inArray(
+    // du secteur) ; `TRANSACTION_TYPE_NO_ZONE` parmi eux garde aussi celles dont la marge n'a pas de secteur. Une
+    // sous-requête : ni jointure ni changement du total.
+    zoneIds: (values) => {
+      const ids = values.filter((id) => id !== TRANSACTION_TYPE_NO_ZONE)
+      return inArray(
         transactions.transactionTypeId,
         db
           .select({ id: transactionTypes.id })
           .from(transactionTypes)
-          .where(inArray(transactionTypes.zoneId, values))
-      ),
+          .where(
+            or(
+              ids.length > 0
+                ? inArray(transactionTypes.zoneId, ids)
+                : undefined,
+              ids.length < values.length
+                ? isNull(transactionTypes.zoneId)
+                : undefined
+            )
+          )
+      )
+    },
     categoryId: (value) => eq(properties.categoryId, value),
     propertyTypeId: (value) => eq(properties.typeId, value),
     clientId: (value) => eq(transactions.clientId, value),

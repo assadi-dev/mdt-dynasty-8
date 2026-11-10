@@ -176,8 +176,8 @@ export const ClientContractsMock = {
             ({ transaction }) =>
               (params.commercialMode === undefined ||
                 transaction.commercialMode === params.commercialMode) &&
-              (params.status === undefined ||
-                transaction.status === params.status)
+              (params.statuses === undefined ||
+                params.statuses.includes(transaction.status))
           )
           .filter(
             ({ typeId }) =>

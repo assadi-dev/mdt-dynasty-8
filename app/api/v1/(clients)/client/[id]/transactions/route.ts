@@ -4,7 +4,7 @@ import { handleApiError, readSearchParams } from "@/app/api/api-handlers"
 import type { ListClientTransactionsDto } from "@/features/transactions/dto/schema"
 import { TransactionsServicesImpl } from "@/features/transactions/services"
 
-// GET /api/v1/client/[id]/transactions?page&pageSize&search&orderBy&orderDirection&status&commercialMode&transactionTypeId&categoryId&propertyTypeId&propertyId&sellerId
+// GET /api/v1/client/[id]/transactions?page&pageSize&search&orderBy&orderDirection&statuses&commercialMode&transactionTypeIds&zoneIds&categoryId&propertyTypeId&propertyId&sellerId
 // Les locations et ventes (les contrats) d'un client, paginées : mêmes paramètres que
 // `GET /api/v1/transactions`, sans `clientId` (c'est l'`id` de l'URL). Réponse 200 : `Paginated<Transaction>`,
 // dont `total` est le nombre de contrats du client qui correspondent à la recherche et aux filtres. Un client

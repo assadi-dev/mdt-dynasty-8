@@ -169,17 +169,17 @@ describe("ClientContractsMock", () => {
   test("le statut filtre : Makua a un contrat « Décès », Drake n'en a aucun", async () => {
     const makua = await idOf("makua")
     const deceased = await ClientContractsMock.list(makua.id, {
-      status: "deceased",
+      statuses: "deceased",
     })
     expect(deceased.total).toBe(1)
     expect(deceased.items[0].status).toBe("deceased")
 
     const terminated = await ClientContractsMock.list(DRAKE, {
-      status: "terminated",
+      statuses: "terminated",
     })
     expect(names(terminated.items)).toEqual(["Villa Solaire - Suite Ouest"])
     expect(
-      (await ClientContractsMock.list(DRAKE, { status: "deceased" })).total
+      (await ClientContractsMock.list(DRAKE, { statuses: "deceased" })).total
     ).toBe(0)
   })
 
@@ -250,7 +250,7 @@ describe("ClientContractsMock", () => {
 
   test("ValidationError sur un statut ou un mode inconnu, comme l'API", async () => {
     await expect(
-      ClientContractsMock.list(DRAKE, { status: "En cours" } as never)
+      ClientContractsMock.list(DRAKE, { statuses: "En cours" } as never)
     ).rejects.toBeInstanceOf(ValidationError)
     await expect(
       ClientContractsMock.list(DRAKE, { commercialMode: "both" } as never)

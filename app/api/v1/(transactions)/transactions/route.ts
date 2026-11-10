@@ -14,7 +14,7 @@ import { TransactionsServicesImpl } from "@/features/transactions/services"
 // La collection se lit et se supprime au pluriel (`/transactions`) ; une location ou vente se crée, se
 // lit, se modifie et se supprime au singulier (`/transaction`).
 
-// GET /api/v1/transactions?page&pageSize&search&orderBy&orderDirection&status&commercialMode&transactionTypeId&categoryId&propertyTypeId&clientId&propertyId&sellerId
+// GET /api/v1/transactions?page&pageSize&search&orderBy&orderDirection&statuses&commercialMode&transactionTypeIds&zoneIds&categoryId&propertyTypeId&clientId&propertyId&sellerId
 // `search` : chaque mot doit se retrouver dans le bien, le client (nom, téléphone), le vendeur, le numéro
 // de clé ou la facture. `orderBy` : createdAt, total, status, keyNumber, invoiceNumber, property, client
 // ou seller. `categoryId` : la catégorie du bien ; `propertyTypeId` : son type (`property_types`). `status` : ongoing, terminated, search, missing ou deceased ; `commercialMode` : rental ou sale.

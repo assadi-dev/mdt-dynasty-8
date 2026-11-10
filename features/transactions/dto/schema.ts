@@ -210,13 +210,20 @@ export const listTransactionsSchema = createCollectionQuerySchema({
   sortFields: TRANSACTION_SORT_FIELDS,
   defaultOrderBy: "createdAt",
   filters: {
-    status: z.enum(TRANSACTION_STATUSES, "Statut invalide.").optional(),
+    // Les statuts (`statuses=ongoing,terminated` : l'un ou l'autre), un tableau ou un texte séparé par des virgules ; jamais
+    // vide, chaque valeur est un statut connu.
+    statuses: listParam("Statut invalide.")
+      .pipe(z.array(z.enum(TRANSACTION_STATUSES, "Statut invalide.")))
+      .optional(),
     commercialMode: z
       .enum(TRANSACTION_COMMERCIAL_MODES, "Mode invalide.")
       .optional(),
-    transactionTypeId: referenceId("Type de transaction invalide.").optional(),
+    // Les types de transaction (`transactionTypeIds=a,b` : l'un ou l'autre).
+    transactionTypeIds: listParam("Type de transaction invalide.").optional(),
     // Les secteurs (des zones ; `zoneIds=a,b` : l'un ou l'autre) : celui de la marge (type de transaction) de la
     // transaction. Une marge est définie par secteur, on retrouve donc les transactions d'un secteur par leur marge.
+    // `none` parmi eux (`TRANSACTION_TYPE_NO_ZONE`, comme la liste des marges) garde aussi celles dont la marge n'a pas
+    // de secteur.
     zoneIds: listParam("Secteur invalide.").optional(),
     // La catégorie du bien (« Appartement »…), pas du type de transaction.
     categoryId: referenceId("Catégorie invalide.").optional(),

@@ -91,9 +91,10 @@ La table, la feature et la ressource RBAC s'appelaient « sale-locations » ; to
 - **Lecture** : `getById` et la liste rendent la transaction avec des **résumés lisibles** (client : prénom, nom, téléphone ; bien : nom,
   catégorie et **type** (`property_types`, 28/10/2026) ; vendeur : prénom, nom), lus par jointure **même si la fiche liée est supprimée en douce** (l'historique reste lisible). Liste
   paginée par la brique `paginations` : recherche (bien, client, téléphone, vendeur, n° de clé, facture), tri `createdAt` (défaut,
-  décroissant), `total`, `status`, `keyNumber`, `invoiceNumber`, `property`, `client`, `seller`, filtres `status`, `commercialMode`,
-  `transactionTypeId`, `categoryId` (la catégorie du **bien**), `propertyTypeId` (le **type** du bien : Appartement, Prestige Sud…, ajouté le
-  28/10/2026 pour la fiche client), `clientId`, `propertyId`, `sellerId`, et **`zoneIds`** (10/11/2026, un ou plusieurs : `zoneIds=a,b`, l'un ou l'autre) : **le secteur** — celui de la **marge** (`transaction_types.zone_id`) de la
+  décroissant), `total`, `status`, `keyNumber`, `invoiceNumber`, `property`, `client`, `seller`, filtres `statuses` et `transactionTypeIds` (**plusieurs** : `statuses=ongoing,terminated`, l'un ou l'autre — renommés le 10/11/2026 depuis `status` et
+  `transactionTypeId`, qui n'acceptaient qu'une valeur : la page Locations - Ventes les veut à choix multiple), `commercialMode`,
+  `categoryId` (la catégorie du **bien**), `propertyTypeId` (le **type** du bien : Appartement, Prestige Sud…, ajouté le
+  28/10/2026 pour la fiche client), `clientId`, `propertyId`, `sellerId`, et **`zoneIds`** (10/11/2026, un ou plusieurs : `zoneIds=a,b`, l'un ou l'autre ; `none` parmi eux garde aussi les transactions dont la marge **n'a pas de secteur**, comme `GET /transaction-types`) : **le secteur** — celui de la **marge** (`transaction_types.zone_id`) de la
   transaction, puisque les marges sont définies par secteur (`types-de-transaction.md`). Une sous-requête sur `transaction_types` (ni jointure de plus, ni
   changement du total) ; elle compte aussi les marges supprimées, dont l'historique reste celui du secteur. Le secteur n'est **pas figé** dans la transaction
   (contrairement à la marge) : déplacer une marge d'un secteur à un autre déplace aussi ses transactions passées. À figer le jour où des statistiques par secteur
