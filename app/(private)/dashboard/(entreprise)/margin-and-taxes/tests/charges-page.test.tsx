@@ -15,13 +15,19 @@ import { CHARGES } from "@/constants/charges"
 import { LIST } from "@/constants/list"
 import { MARGIN } from "@/constants/margin"
 import { TAX } from "@/constants/tax"
+import { Forbidden } from "@/core/http/http-errors"
 import type { TransactionType } from "@/features/transaction-types/dto/schema"
+import type { ZoneWithUsage } from "@/features/zones/dto/schema"
 import type { Tax } from "@/features/taxes/dto/schema"
 
 import { ChargesPageClient } from "../components/charges-page-client"
-import { fetchMarginCollectionApi } from "../services/margins.api"
+import {
+  fetchMarginCollectionApi,
+  setMarginsZoneApi,
+} from "../services/margins.api"
 import { fetchTaxCollectionApi } from "../services/taxes.api"
-import type { ChargesAbilities, ResourceAbilities } from "../types/charges"
+import { fetchZoneCollectionApi } from "../services/zones.api"
+import type { ChargesAbilities, MarginAbilities } from "../types/charges"
 
 vi.mock("../services/margins.api", () => ({
   fetchMarginCollectionApi: vi.fn(),
@@ -29,6 +35,7 @@ vi.mock("../services/margins.api", () => ({
   updateMarginApi: vi.fn(),
   removeMarginApi: vi.fn(),
   removeMarginsApi: vi.fn(),
+  setMarginsZoneApi: vi.fn(),
 }))
 vi.mock("../services/taxes.api", () => ({
   fetchTaxCollectionApi: vi.fn(),
@@ -38,22 +45,55 @@ vi.mock("../services/taxes.api", () => ({
   removeTaxesApi: vi.fn(),
 }))
 
-const ALL_RIGHTS: ResourceAbilities = {
+vi.mock("../services/zones.api", () => ({
+  fetchZoneCollectionApi: vi.fn(),
+  createZoneApi: vi.fn(),
+  updateZoneApi: vi.fn(),
+  removeZoneApi: vi.fn(),
+  removeZonesApi: vi.fn(),
+}))
+
+const ALL_RIGHTS: MarginAbilities = {
   canRead: true,
   canCreate: true,
   canUpdate: true,
   canDelete: true,
+  canAssignZone: true,
 }
-const NO_RIGHTS: ResourceAbilities = {
+const NO_RIGHTS: MarginAbilities = {
   canRead: false,
   canCreate: false,
   canUpdate: false,
   canDelete: false,
+  canAssignZone: false,
 }
-const ALL: ChargesAbilities = { margin: ALL_RIGHTS, tax: ALL_RIGHTS }
+// Les marges et les taxes ; l'onglet « Secteurs » a son propre fichier (`zones-section.test.tsx`).
+const ALL: ChargesAbilities = {
+  margin: ALL_RIGHTS,
+  tax: ALL_RIGHTS,
+  zone: NO_RIGHTS,
+}
 
 const fetchMargins = vi.mocked(fetchMarginCollectionApi)
+const setMarginsZone = vi.mocked(setMarginsZoneApi)
 const fetchTaxes = vi.mocked(fetchTaxCollectionApi)
+const fetchZones = vi.mocked(fetchZoneCollectionApi)
+
+const NORD: ZoneWithUsage = {
+  id: "zone-nord",
+  name: "Nord",
+  description: null,
+  transactionTypeCount: 1,
+  createdAt: new Date("2026-11-01T10:00:00Z"),
+  updatedAt: new Date("2026-11-01T10:00:00Z"),
+}
+const SUD: ZoneWithUsage = {
+  ...NORD,
+  id: "zone-sud",
+  name: "Sud",
+  transactionTypeCount: 0,
+}
+const ZONES = [NORD, SUD]
 
 const margin = (overrides: Partial<TransactionType>): TransactionType => ({
   id: "m1",
@@ -61,6 +101,7 @@ const margin = (overrides: Partial<TransactionType>): TransactionType => ({
   value: 20,
   operator: "decrease",
   commercialMode: "rental",
+  zone: null,
   createdAt: new Date("2026-10-01T10:00:00Z"),
   updatedAt: new Date("2026-10-02T10:00:00Z"),
   ...overrides,
@@ -145,6 +186,8 @@ beforeEach(() => {
   fetchTaxes.mockImplementation(async (query) =>
     page(query?.pageSize === 1 ? TAXES.slice(0, 1) : TAXES, TAXES.length)
   )
+  // Le panneau « Filtres » et le formulaire d'une marge lisent les secteurs.
+  fetchZones.mockImplementation(async () => page(ZONES))
 })
 
 afterEach(cleanup)
@@ -218,7 +261,7 @@ describe("onglets", () => {
   })
 
   test("sans le droit de lire les marges, seul l'onglet des taxes est proposé", async () => {
-    renderPage("", { margin: NO_RIGHTS, tax: ALL_RIGHTS })
+    renderPage("", { margin: NO_RIGHTS, tax: ALL_RIGHTS, zone: NO_RIGHTS })
     expect(
       await screen.findByRole("table", { name: TAX.table.label })
     ).toBeInTheDocument()
@@ -230,13 +273,17 @@ describe("onglets", () => {
   })
 
   test("un lien vers un onglet interdit retombe sur celui qui est permis", async () => {
-    renderPage("?view=taxes", { margin: ALL_RIGHTS, tax: NO_RIGHTS })
+    renderPage("?view=taxes", {
+      margin: ALL_RIGHTS,
+      tax: NO_RIGHTS,
+      zone: NO_RIGHTS,
+    })
     expect(await marginsTable()).toBeInTheDocument()
     expect(fetchTaxes).not.toHaveBeenCalled()
   })
 
   test("sans aucun droit de lecture : la page l'explique, sans requête", () => {
-    renderPage("", { margin: NO_RIGHTS, tax: NO_RIGHTS })
+    renderPage("", { margin: NO_RIGHTS, tax: NO_RIGHTS, zone: NO_RIGHTS })
     expect(screen.getByText(CHARGES.noAccess.title)).toBeInTheDocument()
     expect(screen.getByText(CHARGES.noAccess.description)).toBeInTheDocument()
     expect(fetchMargins).not.toHaveBeenCalled()
@@ -337,29 +384,170 @@ describe("onglet Marges", () => {
     expect(within(simulator).getByText("+ 10 %")).toBeInTheDocument()
   })
 
-  test("le filtre « Sens » part en `operator`, ramène en page 1 et s'écrit dans l'URL", async () => {
+  // Les marges sont lues deux fois : la liste, et le nombre de l'onglet (une requête d'une ligne, `pageSize=1`).
+  const lastMarginListQuery = () =>
+    fetchMargins.mock.calls
+      .map(([query]) => query)
+      .findLast((query) => query?.pageSize !== 1)
+  const openFilters = () =>
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: new RegExp(`^${MARGIN.filter.button}`),
+      })
+    )
+  const zoneGroup = () =>
+    screen.findByRole("group", { name: MARGIN.filter.zone.label })
+
+  test("le panneau « Filtres » réunit le secteur (choix multiple) et le sens : « Appliquer » envoie les deux, ramène en page 1 et les écrit dans l'URL", async () => {
     const { lastUrl } = renderPage("?page=2")
     await marginsTable()
-    const filter = screen.getByRole("combobox", {
-      name: MARGIN.filter.operator.label,
-    })
-    expect(filter).toHaveTextContent(MARGIN.filter.operator.all)
+    // Plus de menu séparé dans la barre d'outils : tout passe par le panneau.
+    expect(
+      screen.queryByRole("combobox", { name: MARGIN.filter.operator.label })
+    ).not.toBeInTheDocument()
 
-    press(filter)
+    openFilters()
+    const zones = within(await zoneGroup())
+    await zones.findByRole("checkbox", { name: "Nord" })
+    // « Sans secteur » en premier, puis chaque secteur ; rien n'est coché au départ (= tous les secteurs).
+    expect(
+      zones
+        .getAllByRole("checkbox")
+        .map((box) => box.getAttribute("aria-label"))
+    ).toEqual([MARGIN.filter.zone.none, "Nord", "Sud"])
+    for (const box of zones.getAllByRole("checkbox")) {
+      expect(box).not.toBeChecked()
+    }
+
+    // Plusieurs secteurs, et le sens.
+    fireEvent.click(zones.getByRole("checkbox", { name: "Nord" }))
+    fireEvent.click(zones.getByRole("checkbox", { name: "Sud" }))
+    press(screen.getByRole("combobox", { name: MARGIN.filter.operator.label }))
     expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
       MARGIN.filter.operator.all,
       MARGIN.filter.operator.increase,
       MARGIN.filter.operator.decrease,
     ])
     press(screen.getByRole("option", { name: MARGIN.filter.operator.decrease }))
+    // Tant qu'on n'a pas appliqué, rien ne part.
+    expect(lastMarginListQuery()).not.toHaveProperty("zoneIds")
 
-    await waitFor(() => expect(lastUrl()).toBe("?operator=decrease"))
+    fireEvent.click(screen.getByRole("button", { name: MARGIN.filter.apply }))
+    await waitFor(() => {
+      const params = new URLSearchParams(lastUrl())
+      expect(params.get("operator")).toBe("decrease")
+      expect(params.get("zoneIds")).toBe("zone-nord,zone-sud")
+      expect(params.has("page")).toBe(false)
+    })
     await waitFor(() =>
-      expect(fetchMargins).toHaveBeenLastCalledWith(
-        expect.objectContaining({ page: 1, operator: "decrease" }),
-        expect.anything()
+      expect(lastMarginListQuery()).toMatchObject({
+        page: 1,
+        operator: "decrease",
+        zoneIds: ["zone-nord", "zone-sud"],
+      })
+    )
+    // Le panneau se ferme à « Appliquer ».
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("group", { name: MARGIN.filter.zone.label })
+      ).not.toBeInTheDocument()
+    )
+  })
+
+  test("« Sans secteur » se combine aux secteurs cochés (l'un ou l'autre)", async () => {
+    const { lastUrl } = renderPage()
+    await marginsTable()
+    openFilters()
+    const zones = within(await zoneGroup())
+    fireEvent.click(await zones.findByRole("checkbox", { name: "Sud" }))
+    fireEvent.click(
+      zones.getByRole("checkbox", { name: MARGIN.filter.zone.none })
+    )
+    fireEvent.click(screen.getByRole("button", { name: MARGIN.filter.apply }))
+    await waitFor(() =>
+      expect(new URLSearchParams(lastUrl()).get("zoneIds")).toBe(
+        "zone-sud,none"
       )
     )
+    await waitFor(() =>
+      expect(lastMarginListQuery()).toMatchObject({
+        zoneIds: ["zone-sud", "none"],
+      })
+    )
+  })
+
+  test("les filtres de l'URL pré-cochent le panneau, la pastille compte les listes actives, « Réinitialiser » vide le brouillon sans l'envoyer", async () => {
+    renderPage("?zoneIds=zone-sud,none&operator=increase")
+    await marginsTable()
+    // Deux listes actives (le secteur et le sens), même avec deux secteurs cochés.
+    const trigger = screen.getByRole("button", {
+      name: new RegExp(`^${MARGIN.filter.button}`),
+    })
+    expect(trigger).toHaveAccessibleName(
+      `${MARGIN.filter.button}${MARGIN.filter.active(2)}`
+    )
+
+    fireEvent.click(trigger)
+    const zones = within(await zoneGroup())
+    await waitFor(() =>
+      expect(zones.getByRole("checkbox", { name: "Sud" })).toBeChecked()
+    )
+    expect(
+      zones.getByRole("checkbox", { name: MARGIN.filter.zone.none })
+    ).toBeChecked()
+    expect(zones.getByRole("checkbox", { name: "Nord" })).not.toBeChecked()
+
+    fireEvent.click(screen.getByRole("button", { name: MARGIN.filter.clear }))
+    expect(zones.getByRole("checkbox", { name: "Sud" })).not.toBeChecked()
+    // Réinitialiser ne fait que vider le brouillon : la liste reste filtrée jusqu'à « Appliquer ».
+    expect(lastMarginListQuery()).toMatchObject({
+      zoneIds: ["zone-sud", "none"],
+      operator: "increase",
+    })
+    fireEvent.click(screen.getByRole("button", { name: MARGIN.filter.apply }))
+    await waitFor(() => {
+      expect(lastMarginListQuery()).not.toHaveProperty("zoneIds")
+      expect(lastMarginListQuery()).not.toHaveProperty("operator")
+    })
+  })
+
+  test("sans le droit de lire les secteurs : le panneau n'a que le sens", async () => {
+    fetchZones.mockRejectedValue(new Forbidden("Interdit."))
+    renderPage()
+    await marginsTable()
+    openFilters()
+    expect(
+      await screen.findByRole("combobox", {
+        name: MARGIN.filter.operator.label,
+      })
+    ).toBeInTheDocument()
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("group", { name: MARGIN.filter.zone.label })
+      ).not.toBeInTheDocument()
+    )
+  })
+
+  test("une colonne « Secteur » montre celui de chaque marge, « — » sans secteur", async () => {
+    fetchMargins.mockResolvedValue(
+      page([
+        margin({ zone: { id: "zone-nord", name: "Nord" } }),
+        margin({ id: "m2", name: "Ventes LS", zone: null }),
+      ])
+    )
+    renderPage()
+    const table = await marginsTable()
+    expect(
+      within(table).getByRole("columnheader", {
+        name: new RegExp(MARGIN.column.zone),
+      })
+    ).toBeInTheDocument()
+    const withZone = (
+      await within(table).findByText("Location Blaine County")
+    ).closest("tr")!
+    expect(within(withZone).getByText("Nord")).toBeInTheDocument()
+    const without = within(table).getByText("Ventes LS").closest("tr")!
+    expect(within(without).getByText(MARGIN.noZone)).toBeInTheDocument()
   })
 
   test("« Ajouter une marge » n'existe qu'avec le droit de création", async () => {
@@ -372,6 +560,7 @@ describe("onglet Marges", () => {
     renderPage("", {
       margin: { ...ALL_RIGHTS, canCreate: false },
       tax: ALL_RIGHTS,
+      zone: NO_RIGHTS,
     })
     await marginsTable()
     expect(
@@ -381,8 +570,14 @@ describe("onglet Marges", () => {
 
   test("sans le droit de suppression : ni cases, ni menu d'actions de suppression", async () => {
     renderPage("", {
-      margin: { ...ALL_RIGHTS, canDelete: false, canUpdate: false },
+      margin: {
+        ...ALL_RIGHTS,
+        canDelete: false,
+        canUpdate: false,
+        canAssignZone: false,
+      },
       tax: ALL_RIGHTS,
+      zone: NO_RIGHTS,
     })
     const table = await marginsTable()
     await within(table).findByText("Location Blaine County")
@@ -405,6 +600,116 @@ describe("onglet Marges", () => {
     expect(
       screen.getByRole("button", { name: MARGIN.button.deleteMany })
     ).toBeInTheDocument()
+  })
+
+  test("la barre d'actions groupées : « Affecter à un secteur », puis « Supprimer » en dernier", async () => {
+    renderPage()
+    fireEvent.click(
+      await screen.findByRole("checkbox", {
+        name: `${LIST.table.selectRow} Ventes LS`,
+      })
+    )
+    await screen.findByText(/1\s+sélectionné$/)
+    const bar = screen.getByRole("toolbar")
+    const actions: string[] = [
+      MARGIN.button.assignZone,
+      MARGIN.button.deleteMany,
+    ]
+    expect(
+      within(bar)
+        .getAllByRole("button")
+        .map((button) => button.textContent ?? "")
+        .filter((text) => actions.includes(text))
+    ).toEqual(actions)
+  })
+
+  test("« Affecter à un secteur » ouvre la fenêtre de choix avec les marges cochées, sans rien envoyer", async () => {
+    renderPage()
+    fireEvent.click(
+      await screen.findByRole("checkbox", {
+        name: `${LIST.table.selectRow} Ventes LS`,
+      })
+    )
+    fireEvent.click(
+      await screen.findByRole("button", { name: MARGIN.button.assignZone })
+    )
+    const modal = await screen.findByRole("dialog")
+    expect(modal).toHaveTextContent(MARGIN.assignZone.title)
+    expect(within(modal).getByText("Ventes LS")).toBeInTheDocument()
+    // Un menu des secteurs, vide tant que rien n'est choisi.
+    expect(
+      await within(modal).findByRole("combobox", {
+        name: new RegExp(`^${MARGIN.assignZone.label}`),
+      })
+    ).toHaveTextContent(MARGIN.assignZone.placeholder)
+    expect(setMarginsZone).not.toHaveBeenCalled()
+  })
+
+  test("sans le droit de supprimer mais avec l'affectation : les cases et la barre restent, sans « Supprimer »", async () => {
+    renderPage("", {
+      margin: { ...ALL_RIGHTS, canDelete: false },
+      tax: ALL_RIGHTS,
+      zone: ALL_RIGHTS,
+    })
+    fireEvent.click(
+      await screen.findByRole("checkbox", {
+        name: `${LIST.table.selectRow} Ventes LS`,
+      })
+    )
+    expect(
+      await screen.findByRole("button", { name: MARGIN.button.assignZone })
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: MARGIN.button.deleteMany })
+    ).not.toBeInTheDocument()
+  })
+
+  test("sans le droit d'affecter (secteurs illisibles) : ni action de barre, ni action de ligne", async () => {
+    renderPage("", {
+      margin: { ...ALL_RIGHTS, canAssignZone: false },
+      tax: ALL_RIGHTS,
+      zone: NO_RIGHTS,
+    })
+    fireEvent.click(
+      await screen.findByRole("checkbox", {
+        name: `${LIST.table.selectRow} Ventes LS`,
+      })
+    )
+    await screen.findByRole("button", { name: MARGIN.button.deleteMany })
+    expect(
+      screen.queryByRole("button", { name: MARGIN.button.assignZone })
+    ).not.toBeInTheDocument()
+
+    cleanup()
+    renderPage("", {
+      margin: { ...ALL_RIGHTS, canAssignZone: false },
+      tax: ALL_RIGHTS,
+      zone: NO_RIGHTS,
+    })
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: `${LIST.table.actionsFor} Ventes LS`,
+      })
+    )
+    expect(
+      (await screen.findAllByRole("menuitem")).map((item) => item.textContent)
+    ).toEqual([MARGIN.rowAction.edit, MARGIN.rowAction.delete])
+  })
+
+  test("le menu « ⋮ » d'une ligne : « Affecter à un secteur », « Modifier », puis « Supprimer » en dernier", async () => {
+    renderPage()
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: `${LIST.table.actionsFor} Ventes LS`,
+      })
+    )
+    expect(
+      (await screen.findAllByRole("menuitem")).map((item) => item.textContent)
+    ).toEqual([
+      MARGIN.rowAction.assignZone,
+      MARGIN.rowAction.edit,
+      MARGIN.rowAction.delete,
+    ])
   })
 
   test("aucune marge : l'état vide invite à en ajouter", async () => {

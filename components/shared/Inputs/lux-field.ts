@@ -27,6 +27,20 @@ export const LUX_SELECT = {
   contentClassName: "theme-lux ring-lux-cream/12",
 }
 
+// Même habillage pour `MultiComboboxField` : le cadre des jetons comme un champ de saisie, un jeton est une pastille or,
+// liste sombre.
+export const LUX_MULTI_COMBOBOX = {
+  labelClassName: "text-lux-text-soft",
+  hintClassName: "text-lux-text-dim",
+  errorClassName: "text-lux-alert-soft",
+  chipsClassName:
+    "min-h-11 w-full gap-1.5 rounded-md border-lux-cream/12 bg-lux-surface-1 px-2 py-1 focus-within:border-lux-gold/50 focus-within:shadow-lux-focus focus-within:ring-0 has-aria-invalid:border-lux-alert-soft has-aria-invalid:ring-0 dark:bg-lux-surface-1 *:data-[slot=combobox-chip-input]:text-lux-cream *:data-[slot=combobox-chip-input]:placeholder:text-lux-text-dim",
+  chipClassName:
+    "h-6 rounded-md bg-lux-gold/16 px-2 text-[12px] font-semibold text-lux-gold [&_[data-slot=combobox-chip-remove]]:text-lux-gold [&_[data-slot=combobox-chip-remove]]:hover:bg-lux-gold/20",
+  overflowClassName: "text-[12px] font-semibold text-lux-gold",
+  contentClassName: "theme-lux ring-lux-cream/12",
+}
+
 // Même habillage pour `TextareaField` : zone de texte comme un champ de saisie.
 export const LUX_TEXTAREA = {
   className:

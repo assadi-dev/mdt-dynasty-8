@@ -44,6 +44,7 @@ const ABILITIES: EmployeeAbilities = {
   canSuspend: true,
   canLift: true,
   canDelete: true,
+  canAssignZone: true,
   canChangePhoto: false,
 }
 
@@ -56,6 +57,7 @@ const person = (id: string, firstName: string, lastName: string): Employee => ({
   phone: "555-0101",
   iban: "",
   sectors: [],
+  zones: [],
   photoId: null,
   photoUrl: null,
   account: null,
@@ -79,6 +81,7 @@ function Harness({
     onDeleted: vi.fn(),
     onSuspended: vi.fn(),
     onLifted,
+    onAssigned: vi.fn(),
   })
   return (
     <>

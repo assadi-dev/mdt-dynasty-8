@@ -1,4 +1,4 @@
-import { KeyIcon, TagIcon } from "lucide-react"
+import { KeyIcon, MapPinIcon, TagIcon } from "lucide-react"
 
 import { MARGIN } from "@/constants/margin"
 import type { TransactionType } from "@/features/transaction-types/dto/schema"
@@ -72,6 +72,20 @@ export function CommercialModeBadge({
     <span className="inline-flex items-center gap-1.5 rounded-full border border-lux-cream/16 bg-lux-cream/8 px-2.5 py-[3px] text-[11px] leading-none font-semibold text-lux-text-soft">
       <Icon aria-hidden="true" className="size-3" />
       {MARGIN.commercialMode[commercialMode]}
+    </span>
+  )
+}
+
+// La pastille du secteur de la marge (repère et nom), en neutre ; « — » sans secteur. Le secteur est une
+// information du tableau, pas un sens : la couleur reste au sens.
+export function ZoneBadge({ zone }: { zone: TransactionType["zone"] }) {
+  if (!zone) {
+    return <span className="text-lux-muted">{MARGIN.noZone}</span>
+  }
+  return (
+    <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-lux-cream/16 bg-lux-cream/8 px-2.5 py-[3px] text-[11px] leading-none font-semibold text-lux-text-soft">
+      <MapPinIcon aria-hidden="true" className="size-3 shrink-0" />
+      <span className="truncate">{zone.name}</span>
     </span>
   )
 }

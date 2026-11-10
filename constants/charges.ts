@@ -1,17 +1,18 @@
-// Textes de la page Marges et taxes communs à ses deux onglets (marges et taxes), hors titre et description
-// de page (ils viennent de `APP_PAGES`). Ceux de chaque onglet : `constants/margin.ts`,
-// `constants/tax.ts`.
+// Textes de la page Marges et taxes communs à ses trois onglets (marges, taxes et secteurs), hors titre et
+// description de page (ils viennent de `APP_PAGES`). Ceux de chaque onglet : `constants/margin.ts`,
+// `constants/tax.ts`, `constants/zone.ts`.
 
 export const CHARGES = {
   tabs: {
-    label: "Marges et taxes",
+    label: "Marges, taxes et secteurs",
     margins: "Marges",
     taxes: "Taxes",
+    zones: "Secteurs",
   },
-  // L'utilisateur n'a le droit de lire ni les marges ni les taxes.
+  // L'utilisateur n'a le droit de lire ni les marges, ni les taxes, ni les secteurs.
   noAccess: {
     title: "Accès restreint",
-    description: "Vous n'avez pas accès aux marges ni aux taxes.",
+    description: "Vous n'avez pas accès aux marges, aux taxes ni aux secteurs.",
   },
   // La vue mobile (maquette `ONIoK`) : les cartes remplacent le tableau sous `sm`.
   mobile: {

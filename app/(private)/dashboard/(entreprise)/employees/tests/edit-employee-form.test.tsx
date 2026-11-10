@@ -73,6 +73,7 @@ const EMPLOYEE_ROW: Employee = {
   phone: "555-0101",
   iban: "ASSADI",
   sectors: ["Vinewood"],
+  zones: [],
   photoId: null,
   photoUrl: null,
   account: {

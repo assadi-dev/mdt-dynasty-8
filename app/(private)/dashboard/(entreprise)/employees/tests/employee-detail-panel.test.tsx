@@ -88,6 +88,7 @@ const ALL: EmployeeAbilities = {
   canSuspend: true,
   canLift: true,
   canDelete: true,
+  canAssignZone: true,
   canChangePhoto: false,
 }
 
@@ -104,6 +105,7 @@ const employee = (overrides: Partial<Employee> = {}): Employee => ({
   phone: "555-1728",
   iban: "068nof",
   sectors: [],
+  zones: [],
   photoId: null,
   photoUrl: null,
   account: {
@@ -317,6 +319,44 @@ describe("panneau de détail d'un employé", () => {
     ).toBeInTheDocument()
     // Les secteurs ne sont pas exploités dans cette version.
     expect(within(aside).queryByText(/secteurs/i)).not.toBeInTheDocument()
+  })
+
+  test("l'affectation : « Non affecté » sans zone, « Zone » pour une seule, « Zones » pour plusieurs", async () => {
+    renderPage()
+    fireEvent.click(await trigger("Dominic Weston"))
+    let aside = await panel("Dominic Weston")
+    expect(
+      within(aside).getByText(EMPLOYEE.detail.assignment)
+    ).toBeInTheDocument()
+    expect(within(aside).getByText(EMPLOYEE.detail.zone)).toBeInTheDocument()
+    expect(within(aside).getByText(EMPLOYEE.noZone)).toBeInTheDocument()
+    // Une seule zone.
+    fetchEmployee.mockResolvedValue(
+      employee({ zones: [{ id: "zone-nord", name: "Nord" }] })
+    )
+    fireEvent.click(await trigger("Selina Hunter"))
+    aside = await panel("Dominic Weston")
+    expect(await within(aside).findByText("Nord")).toBeInTheDocument()
+    expect(within(aside).getByText(EMPLOYEE.detail.zone)).toBeInTheDocument()
+    expect(within(aside).queryByText(EMPLOYEE.noZone)).not.toBeInTheDocument()
+  })
+
+  test("plusieurs zones : leurs noms à la suite, dans l'ordre, sous l'intitulé « Zones »", async () => {
+    fetchEmployee.mockResolvedValue(
+      employee({
+        zones: [
+          { id: "zone-nord", name: "Nord" },
+          { id: "zone-sud", name: "Sud" },
+        ],
+      })
+    )
+    renderPage()
+    fireEvent.click(await trigger("Dominic Weston"))
+    const aside = await panel("Dominic Weston")
+
+    expect(await within(aside).findByText("Nord, Sud")).toBeInTheDocument()
+    expect(within(aside).getByText(EMPLOYEE.detail.zones)).toBeInTheDocument()
+    expect(within(aside).queryByText(EMPLOYEE.noZone)).not.toBeInTheDocument()
   })
 
   test("un compte suspendu est signalé (la fiche lue remplace la ligne de la liste)", async () => {
@@ -612,6 +652,7 @@ describe("panneau de détail d'un employé", () => {
           ...ALL,
           canUpdate: false,
           canDelete: false,
+          canAssignZone: false,
           canChangePhoto: true,
         })
         const aside = await panel("Dominic Weston")

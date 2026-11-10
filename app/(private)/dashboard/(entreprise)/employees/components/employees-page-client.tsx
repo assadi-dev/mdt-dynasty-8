@@ -20,6 +20,7 @@ import { isLiftable, isSuspendable } from "../services/employees.utils"
 import type { EmployeeAbilities } from "../types/employee"
 import { EmployeeDetailPanel } from "./detail/employee-detail-panel"
 import { EmployeeFormModal } from "./modal/employee-form-modal"
+import { AssignEmployeesZoneAction } from "./selection-actions/assign-employees-zone-action"
 import { LiftEmployeesAction } from "./selection-actions/lift-employees-action"
 import { RemoveEmployeesAction } from "./selection-actions/remove-employees-action"
 import { SuspendEmployeesAction } from "./selection-actions/suspend-employees-action"
@@ -27,6 +28,7 @@ import { createEmployeeColumns } from "./table/employee-columns"
 import { EmployeesEmpty } from "./table/employees-empty"
 import { GradeFilter } from "./table/grade-filter"
 import { StatusFilter } from "./table/status-filter"
+import { ZoneFilter } from "./table/zone-filter"
 
 // La page Employés (maquette `I06FEl`) : le tableau partagé, branché sur `GET /api/v1/employees`.
 // Recherche, filtres (statut, grades), tri, page, colonnes affichées et sélection passent par
@@ -50,6 +52,7 @@ export function EmployeesPageClient({
     onDeleted: list.clearSelection,
     onSuspended: list.clearSelection,
     onLifted: list.clearSelection,
+    onAssigned: list.clearSelection,
   })
   const rowActions = useEmployeeRowActions({ abilities })
   const modal = useModalController()
@@ -67,7 +70,10 @@ export function EmployeesPageClient({
   )
 
   const canSelect =
-    abilities.canSuspend || abilities.canLift || abilities.canDelete
+    abilities.canSuspend ||
+    abilities.canLift ||
+    abilities.canAssignZone ||
+    abilities.canDelete
   // La barre ne propose « Suspendre » que s'il y a un compte actif parmi les cochés, et « Lever la
   // suspension » que s'il y a un compte suspendu : une sélection mêlée les propose toutes deux, chacune
   // ne recevant que les employés qu'elle concerne.
@@ -129,6 +135,10 @@ export function EmployeesPageClient({
                     value={list.roleIds}
                     onValueChange={list.setRoleIds}
                   />
+                  <ZoneFilter
+                    value={list.zoneIds}
+                    onValueChange={list.setZoneIds}
+                  />
                 </>
               }
               selectable={canSelect}
@@ -169,6 +179,12 @@ export function EmployeesPageClient({
             <LiftEmployeesAction
               employees={liftable}
               onRequest={actions.lift}
+            />
+          ) : null}
+          {abilities.canAssignZone ? (
+            <AssignEmployeesZoneAction
+              employees={list.selected}
+              onRequest={actions.assignZone}
             />
           ) : null}
           {abilities.canDelete ? (

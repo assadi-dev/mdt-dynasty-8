@@ -1,8 +1,9 @@
 // Seed idempotent : rôles par défaut (Admin, Patron, Manageur, Employé), conversion des permissions enregistrées
 // sous une ancienne clé de ressource (`RENAMED_RESOURCES`), permissions de départ ajoutées aux rôles par défaut
 // qui ne les ont pas encore (rien n'est retiré), types de biens (`features/property-types/data/property_types.json`),
-// catégories de biens (`features/property-categories/data/property_categories.json`), dont il ne crée que les
-// noms absents de la base (supprimés compris), et types de transaction par défaut (table jamais remplie
+// catégories de biens (`features/property-categories/data/property_categories.json`) et zones
+// (`features/zones/data/zones.json`), dont il ne crée que les noms absents de la base (supprimés compris), et
+// types de transaction par défaut (table jamais remplie
 // seulement) puis, si SEED_ADMIN_EMAIL est défini, le premier
 // compte Admin. Lancer avec `pnpm db:seed` (charge `.env`).
 import { readFile } from "node:fs/promises"
@@ -17,10 +18,13 @@ import { PropertyTypesServicesImpl } from "@/features/property-types/services"
 import { RolesServicesImpl } from "@/features/roles/services"
 import { TransactionStatsServicesImpl } from "@/features/transaction-stats/services"
 import { TransactionTypesServicesImpl } from "@/features/transaction-types/services"
+import type { ZoneSeedFile } from "@/features/zones/dto/schema"
+import { ZonesServicesImpl } from "@/features/zones/services"
 import { splitFullName } from "@/lib/full-name"
 
-// Les fichiers de départ des types et des catégories de biens : `[{ "name": "Garage", "is_visible": true }]`, relus par
-// le `seedDefaults` de chaque feature. Chemins depuis la racine du dépôt (`pnpm db:seed` s'y lance).
+// Les fichiers de départ des types et des catégories de biens : `[{ "name": "Garage", "is_visible": true }]`, et des
+// zones : `[{ "name": "Nord" }]`, relus par le `seedDefaults` de chaque feature. Chemins depuis la racine du dépôt
+// (`pnpm db:seed` s'y lance).
 const PROPERTY_TYPES_FILE = path.resolve(
   process.cwd(),
   "features/property-types/data/property_types.json"
@@ -29,6 +33,7 @@ const PROPERTY_CATEGORIES_FILE = path.resolve(
   process.cwd(),
   "features/property-categories/data/property_categories.json"
 )
+const ZONES_FILE = path.resolve(process.cwd(), "features/zones/data/zones.json")
 
 // Crée les lignes d'un fichier de départ. Un fichier absent ou mal formé n'arrête pas le seed : le reste (rôles,
 // autres tables, compte Admin) se fait, et le message dit pourquoi rien n'a été créé.
@@ -89,6 +94,9 @@ async function main() {
     PropertyCategoriesServicesImpl.seedDefaults(
       file as PropertyCategorySeedFile
     )
+  )
+  await seedFromFile("Zones", ZONES_FILE, (file) =>
+    ZonesServicesImpl.seedDefaults(file as ZoneSeedFile)
   )
   logSeeded(
     "Types de transaction",

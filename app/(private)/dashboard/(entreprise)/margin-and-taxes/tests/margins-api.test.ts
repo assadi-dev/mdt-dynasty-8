@@ -16,6 +16,7 @@ const margin = {
   value: 20,
   operator: "decrease",
   commercialMode: "rental",
+  zone: null,
   createdAt: "2026-10-01T10:00:00.000Z",
   updatedAt: "2026-10-02T10:00:00.000Z",
 }
@@ -52,6 +53,20 @@ describe("fetchMarginCollectionApi", () => {
     )
     expect(result.items[0].createdAt).toBeInstanceOf(Date)
     expect(result.items[0].operator).toBe("decrease")
+  })
+
+  test("le secteur : filtre dans la query string, et nom du secteur relu (`null` sans secteur)", async () => {
+    const nord = { id: "z1", name: "Nord" }
+    const fetchSpy = respond({
+      ...page,
+      items: [{ ...margin, zone: nord }, margin],
+    })
+    const result = await fetchMarginCollectionApi({ zoneIds: ["z1", "none"] })
+    // Plusieurs secteurs (« sans secteur » compris) : une liste séparée par des virgules, comme les employés.
+    expect(fetchSpy.mock.calls[0][0]).toBe(
+      "/api/v1/transaction-types?zoneIds=z1%2Cnone"
+    )
+    expect(result.items.map((item) => item.zone)).toEqual([nord, null])
   })
 
   test("sans paramètre : l'URL de la collection, sans « ? »", async () => {

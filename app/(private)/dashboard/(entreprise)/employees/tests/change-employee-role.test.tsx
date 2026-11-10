@@ -52,6 +52,7 @@ const ABILITIES: EmployeeAbilities = {
   canSuspend: true,
   canLift: true,
   canDelete: true,
+  canAssignZone: true,
   canChangePhoto: false,
 }
 
@@ -103,6 +104,7 @@ const WESTON: Employee = {
   phone: "555-0101",
   iban: "",
   sectors: [],
+  zones: [],
   photoId: null,
   photoUrl: null,
   account: {

@@ -5,23 +5,29 @@ import type {
 
 import type { ListTransactionTypesQuery } from "../dto/schema"
 
-// Champs modifiables d'un type, tous facultatifs (modification partielle).
+// Champs modifiables d'un type, tous facultatifs (modification partielle). `zoneId: null` détache la marge de
+// son secteur.
 export type TransactionTypesSqlUpdate = Partial<
   Pick<
     TransactionTypesSqlInsert,
-    "name" | "value" | "operator" | "commercialMode"
+    "name" | "value" | "operator" | "commercialMode" | "zoneId"
   >
 >
 
+// Un type et le nom de son secteur (jointure gauche sur les zones non supprimées) : `null` sans secteur.
+export type TransactionTypeRow = TransactionTypesSqlInfer & {
+  zoneName: string | null
+}
+
 // Les types supprimés (suppression douce) ne sont jamais renvoyés, sauf par `hasAny`.
 export interface ITransactionTypesReadRepository {
-  findById(id: string): Promise<TransactionTypesSqlInfer | null>
+  findById(id: string): Promise<TransactionTypeRow | null>
   // Casse ignorée, comme l'unicité du nom en base.
   findByName(name: string): Promise<TransactionTypesSqlInfer | null>
   // Une page filtrée et triée, le nombre total de lignes qui correspondent aux filtres, et le
   // nombre de pages qu'elles font (`totalPage`, 0 sans résultat).
   findPage(query: ListTransactionTypesQuery): Promise<{
-    rows: TransactionTypesSqlInfer[]
+    rows: TransactionTypeRow[]
     total: number
     totalPage: number
   }>
@@ -46,4 +52,7 @@ export interface ITransactionTypesWriteRepository {
   // Suppression douce. Renvoie les ids réellement supprimés : un identifiant inconnu ou déjà
   // supprimé n'y figure pas.
   deleteMany(ids: string[]): Promise<string[]>
+  // Affecte les types au secteur `zoneId` (`null` : les en détache), en une seule requête. Renvoie les ids réellement
+  // modifiés : un identifiant inconnu ou déjà supprimé n'y figure pas. L'existence du secteur est vérifiée par le service.
+  updateManyZone(ids: string[], zoneId: string | null): Promise<string[]>
 }

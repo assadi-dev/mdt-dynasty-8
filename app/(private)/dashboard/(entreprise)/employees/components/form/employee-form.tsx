@@ -23,8 +23,10 @@ import { useShakeOnError } from "@/hooks/use-shake-on-error"
 
 import { useEmployeeForm } from "../../hooks/use-employee-form"
 import { useEmployeeGradeOptions } from "../../hooks/use-employee-grade-options"
+import { useEmployeeZoneOptions } from "../../hooks/use-employee-zone-options"
 import { EmployeeProfileFields } from "./employee-profile-fields"
 import { LoginCheckButton } from "./login-check-button"
+import { ZonesField } from "./zones-field"
 
 const FIELD_ICON = "size-[15px] text-lux-muted"
 
@@ -42,8 +44,9 @@ const toLogin = (value: string) => value.split("@")[0].toLowerCase()
 //  1. la fiche : nom, prénom, grade (seulement ceux que l'utilisateur peut donner, `assignable`),
 //     genre (seul sur sa rangée, Homme ou Femme), téléphone, IBAN — pas de secteurs ;
 //  2. le compte de connexion, sans en-tête : email — l'identifiant seul (pré-rempli, `prenom.nom`),
-//     le domaine `@<domaine>` verrouillé en suffixe — et mot de passe, chacun sur sa rangée. Le
-//     formulaire ne s'envoie qu'à cette étape.
+//     le domaine `@<domaine>` verrouillé en suffixe —, mot de passe, chacun sur sa rangée, puis
+//     l'affectation : les zones où l'employé travaille (choix multiples, facultatif ; absente sans
+//     `zone:read`). Le formulaire ne s'envoie qu'à cette étape.
 // « Suivant » valide l'étape avant d'avancer ; « Retour » revient sans rien perdre. Pas
 // d'« Annuler » : la croix de la fenêtre la ferme. Pendant l'envoi, la fenêtre ne se ferme pas
 // (`useModalLock`).
@@ -70,6 +73,7 @@ export function EmployeeForm({ onSuccess }: { onSuccess: () => void }) {
 
   const { options: gradeOptions, isReady: isGradesReady } =
     useEmployeeGradeOptions()
+  const zones = useEmployeeZoneOptions()
 
   const profileStep = (
     <EmployeeProfileFields
@@ -79,7 +83,7 @@ export function EmployeeForm({ onSuccess }: { onSuccess: () => void }) {
     />
   )
 
-  // L'alerte du refus du serveur est sous le mot de passe, hors du conteneur des champs : leur `gap-5`
+  // L'alerte du refus du serveur est sous le dernier champ, hors du conteneur des champs : leur `gap-5`
   // ne s'ajoute pas à la marge de l'alerte (qui se déplie avec elle).
   const accountStep = (
     <div>
@@ -139,6 +143,14 @@ export function EmployeeForm({ onSuccess }: { onSuccess: () => void }) {
           className={`${LUX_FIELD.className} pr-20 font-mono text-lux-gold-soft`}
           hintClassName="text-lux-text-dim"
         />
+        {zones.isForbidden ? null : (
+          <ZonesField
+            control={form.control}
+            options={zones.options}
+            isPending={zones.isPending}
+            isError={zones.isError}
+          />
+        )}
       </div>
       <ServerErrorAlert message={serverError} placement="below" />
     </div>

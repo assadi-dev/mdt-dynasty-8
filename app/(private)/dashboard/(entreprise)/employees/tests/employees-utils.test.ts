@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest"
 import type { Employee } from "@/features/employees/dto/schema"
 
 import {
+  formatEmployeeZones,
   suspendDatePickerBounds,
   toCreateEmployeeDto,
   toEditEmployeeDefaults,
@@ -26,6 +27,7 @@ const person = (id: string, firstName: string, lastName: string): Employee => ({
   phone: "",
   iban: "",
   sectors: [],
+  zones: [],
   photoId: null,
   photoUrl: null,
   account: null,
@@ -209,6 +211,7 @@ describe("téléphone « 555-XXXX » : quatre chiffres dans le formulaire, numé
       password: "Motdepasse1",
       birthDate: "",
       sectors: [],
+      zoneIds: [],
     }
     expect(toCreateEmployeeDto(values)).toEqual({
       ...values,
@@ -216,5 +219,21 @@ describe("téléphone « 555-XXXX » : quatre chiffres dans le formulaire, numé
     })
     // L'entrée n'est pas modifiée.
     expect(values.phone).toBe("0101")
+  })
+})
+
+describe("formatEmployeeZones", () => {
+  test("les noms des zones à la suite, séparés par une virgule, dans l'ordre reçu", () => {
+    expect(
+      formatEmployeeZones([
+        { id: "zone-nord", name: "Nord" },
+        { id: "zone-sud", name: "Sud" },
+      ])
+    ).toBe("Nord, Sud")
+    expect(formatEmployeeZones([{ id: "zone-sud", name: "Sud" }])).toBe("Sud")
+  })
+
+  test("aucune zone : une chaîne vide (l'appelant écrit « Non affecté »)", () => {
+    expect(formatEmployeeZones([])).toBe("")
   })
 })

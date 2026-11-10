@@ -48,6 +48,8 @@ function transactionFactory({
   client,
   property,
   seller,
+  zoneId,
+  zoneName,
 }: TransactionRow): Transaction {
   return {
     id: row.id,
@@ -55,6 +57,7 @@ function transactionFactory({
     property,
     seller,
     transactionTypeId: row.transactionTypeId,
+    zone: zoneId && zoneName ? { id: zoneId, name: zoneName } : null,
     commercialMode: row.commercialMode,
     status: row.status,
     keyCount: row.keyCount,

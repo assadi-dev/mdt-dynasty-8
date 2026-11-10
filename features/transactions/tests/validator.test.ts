@@ -255,9 +255,7 @@ describe("validateList", () => {
   test("les filtres sont facultatifs et se lisent tels quels", () => {
     expect(
       transactionsValidator.validateList({
-        status: "missing",
         commercialMode: "sale",
-        transactionTypeId: "t",
         categoryId: "cat",
         propertyTypeId: "type",
         clientId: "c",
@@ -265,23 +263,84 @@ describe("validateList", () => {
         sellerId: "s",
       }).data
     ).toMatchObject({
-      status: "missing",
       commercialMode: "sale",
-      transactionTypeId: "t",
       categoryId: "cat",
       propertyTypeId: "type",
       clientId: "c",
       propertyId: "p",
       sellerId: "s",
     })
+    for (const filter of ["statuses", "transactionTypeIds", "zoneIds"]) {
+      expect(transactionsValidator.validateList({}).data).not.toHaveProperty(
+        filter
+      )
+    }
+  })
+
+  test("le filtre par statuts : une liste de statuts connus, en tableau ou séparée par des virgules, jamais vide", () => {
+    expect(
+      transactionsValidator.validateList({ statuses: " ongoing " }).data
+    ).toMatchObject({ statuses: ["ongoing"] })
+    expect(
+      transactionsValidator.validateList({
+        statuses: "ongoing,terminated,ongoing",
+      }).data
+    ).toMatchObject({ statuses: ["ongoing", "terminated"] })
+    expect(
+      transactionsValidator.validateList({ statuses: ["missing", "search"] })
+        .data
+    ).toMatchObject({ statuses: ["missing", "search"] })
+    for (const statuses of [" ", "ongoing,En cours", ["ONGOING"], []]) {
+      const result = transactionsValidator.validateList({ statuses })
+      expect(result.success).toBe(false)
+      expect(result.error?.issues[0].message).toBe("Statut invalide.")
+    }
+  })
+
+  test("le filtre par types de transaction : une liste, en tableau ou séparée par des virgules, jamais vide", () => {
+    expect(
+      transactionsValidator.validateList({ transactionTypeIds: " t1 " }).data
+    ).toMatchObject({ transactionTypeIds: ["t1"] })
+    expect(
+      transactionsValidator.validateList({ transactionTypeIds: "t1,t2,t1" })
+        .data
+    ).toMatchObject({ transactionTypeIds: ["t1", "t2"] })
+    expect(
+      transactionsValidator.validateList({ transactionTypeIds: ["t1", "t2"] })
+        .data
+    ).toMatchObject({ transactionTypeIds: ["t1", "t2"] })
+    const empty = transactionsValidator.validateList({
+      transactionTypeIds: " ",
+    })
+    expect(empty.success).toBe(false)
+    expect(empty.error?.issues[0].message).toBe("Type de transaction invalide.")
+  })
+
+  test("le filtre par secteurs (les zones de la marge) : une liste, en tableau ou séparée par des virgules, jamais vide", () => {
+    expect(
+      transactionsValidator.validateList({ zoneIds: " zone-nord " }).data
+    ).toMatchObject({ zoneIds: ["zone-nord"] })
+    expect(
+      transactionsValidator.validateList({ zoneIds: "a,b,a" }).data
+    ).toMatchObject({ zoneIds: ["a", "b"] })
+    expect(
+      transactionsValidator.validateList({ zoneIds: ["a", "b"] }).data
+    ).toMatchObject({ zoneIds: ["a", "b"] })
+    // `none` (« Sans secteur », comme la liste des marges) se mêle aux identifiants.
+    expect(
+      transactionsValidator.validateList({ zoneIds: "a,none" }).data
+    ).toMatchObject({ zoneIds: ["a", "none"] })
+    const empty = transactionsValidator.validateList({ zoneIds: " " })
+    expect(empty.success).toBe(false)
+    expect(empty.error?.issues[0].message).toBe("Secteur invalide.")
     expect(transactionsValidator.validateList({}).data).not.toHaveProperty(
-      "status"
+      "zoneIds"
     )
   })
 
   test("refuse un statut ou un mode inconnu, une colonne de tri inconnue ou une page trop grande", () => {
     for (const query of [
-      { status: "En cours" },
+      { statuses: "En cours" },
       { commercialMode: "both" },
       { orderBy: "position" },
       { pageSize: "1000" },

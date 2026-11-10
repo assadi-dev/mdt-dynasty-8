@@ -76,7 +76,7 @@ docker compose up -d     # postgres (DOCKER_DB_PORT), minio (DOCKER_S3_STORAGE_P
 pnpm db:generate         # générer une migration Drizzle depuis les schémas
 pnpm db:migrate          # appliquer les migrations
 pnpm db:studio           # Drizzle Studio
-pnpm db:seed             # rôles Admin/Patron/Employé, types de biens (features/property-types/data/property_types.json), types de transaction, catégories de biens (features/property-categories/data/property_categories.json) + premier Admin si SEED_ADMIN_EMAIL (idempotent)
+pnpm db:seed             # rôles Admin/Patron/Employé, types de biens (features/property-types/data/property_types.json), types de transaction, catégories de biens (features/property-categories/data/property_categories.json), zones Nord et Sud (features/zones/data/zones.json) + premier Admin si SEED_ADMIN_EMAIL (idempotent)
 pnpm auth:generate       # régénère schemas/auth.ts après un changement de config Better Auth
 ```
 
@@ -166,7 +166,7 @@ besoin, jamais de dossier vide.
 - **Agence immobilière** : Biens, Biens d'exception (5 biens mis en avant, ordre fixe),
   Galerie (max 5 catégories × 10 biens ; un bien peut être dans plusieurs catégories),
   Locations - Ventes (tableau avec tri, colonnes masquables, filtres), Clients, Disponibilités.
-- **Gestion de l'entreprise** : Employés, Marges et taxes, Fournitures, Fourrière.
+- **Gestion de l'entreprise** : Employés, Marges, taxes et secteurs, Fournitures, Fourrière.
 - **Administration** : Comptes, Rôles & permissions, Journal d'audit.
 - **Mon profil** : infos, sécurité, activités, préférences (thème, déconnexion de tous les
   appareils, suppression de son compte).
@@ -238,7 +238,7 @@ besoin, jamais de dossier vide.
 
 ### Comptes et employés
 
-- **Employé** = fiche RH (nom, prénom, genre — obligatoire —, secteurs, IBAN, téléphone, photo 3:4).
+- **Employé** = fiche RH (nom, prénom, genre — obligatoire —, secteurs, affectation (zones, facultative, plusieurs), IBAN, téléphone, photo 3:4).
   **Compte** = son login optionnel (0..1) ; un compte est toujours rattaché à un employé
   (`employees.userId`). Le grade n'est pas sur la fiche : c'est le rôle du compte lié. Login = email en minuscules ; convention des comptes employés : `prenom.nom@dynasty8.us`.
 - **Bloquer** (action normale) : motif obligatoire, durée (une fin, ou indéterminée jusqu'à la levée), déblocage auto, coupe les sessions.
@@ -314,7 +314,7 @@ via URL signée ou publique selon que le bien est publié.
   `manage-property-types-and-categories`) ; la table des types n'a plus de `position` (migration `0026`, l'ordre d'affichage est géré
   ailleurs : les listes trient par nom) — cf. `decisions/types-et-categories-de-biens.md` et `decisions/page-types-et-categories.md`. Même
   chose pour `transaction-types` (types de transaction, seedés ; valeurs à fournir) — cf.
-  `decisions/types-de-transaction.md`. Tables `properties` et `property_photos` (migration `0008`),
+  `decisions/types-de-transaction.md`. Feature `zones` (secteurs) en place (10/11/2026) : table, service, routes API `/api/v1/zone(s)` et onglet « Secteurs » de la page « Marges, taxes et secteurs » (tableau, recherche, tri par nom ou date d'ajout, ajout, modification, suppression, actions groupées ; Patron : contrôle total `zone:*`) — cf. `decisions/zones.md` et `decisions/page-charges.md`. Tables `properties` et `property_photos` (migration `0008`),
   features `properties` et `property-photos` (CRUD, liste filtrée, ordre — la première photo est la couverture —, restauration sous
   30 jours) et leurs routes API en place ; le formulaire d'ajout de bien (ses quatre étapes sont faites, la dernière, les photos, avec Uppy et Swapy : `decisions/photos-formulaire.md`) appelle l'**API réelle** (les mocks de `properties/mocks/` ne servent qu'aux tests, aucune variable d'environnement ne les active) ; il envoie ses photos au clic sur « Publier le bien » (fenêtre d'attente sans
   fermeture, une requête par photo, id du média rendu par la route), puis crée le bien en une requête ; la modification d'un bien pose de même sa liste entière de photos (`PATCH /property/[id]` avec `photos`, une transaction côté `property-photos`, adresses signées à la lecture) — cf.

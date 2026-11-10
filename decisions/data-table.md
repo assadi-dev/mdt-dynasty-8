@@ -100,3 +100,10 @@ Ce que le composant fait :
   le besoin se confirme.
 - **Sélection d'une seule page** : pas de « sélectionner tous les résultats » sur plusieurs pages.
 - Pas de sélection d'une plage à la touche Maj.
+
+## Correctif du 10/11/2026 — la flèche de tri ne suivait pas l'URL
+
+Dans le navigateur, un clic sur un en-tête triable changeait l'URL et la requête, mais ni la flèche ni `aria-sort` ne bougeaient (page Employés
+comprise ; les tests, sans compilateur React, ne le voyaient pas). Cause : `reactCompiler: true` mémoïse `DataTableColumnHeader` sur sa seule prop
+`header`, dont la référence ne change pas avec le tri, alors que `column.getIsSorted()` lit un état mutable de la table. Correctif : la directive
+`"use no memo"` en tête du composant (`data-table-column-header.tsx`). Vérifié dans le navigateur sur les tableaux des employés, des marges et des secteurs.

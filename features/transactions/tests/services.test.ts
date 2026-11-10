@@ -98,6 +98,8 @@ const row: TransactionRow = {
     type: "Appartement",
   },
   seller: { id: "employee-id", firstName: "Leon", lastName: "Bad" },
+  zoneId: null,
+  zoneName: null,
 }
 
 const transaction = {
@@ -106,6 +108,7 @@ const transaction = {
   property: row.property,
   seller: row.seller,
   transactionTypeId: "type-id",
+  zone: null,
   commercialMode: "rental",
   status: "ongoing",
   keyCount: 2,
@@ -306,14 +309,14 @@ describe("collections", () => {
     const page = await TransactionsServicesImpl.collections({
       page: "2",
       pageSize: "25",
-      status: "ongoing",
+      statuses: "ongoing",
       search: "crown",
     })
     expect(read.findPage).toHaveBeenCalledWith(
       expect.objectContaining({
         page: 2,
         pageSize: 25,
-        status: "ongoing",
+        statuses: ["ongoing"],
         search: "crown",
         orderBy: "createdAt",
         orderDirection: "desc",
@@ -330,7 +333,7 @@ describe("collections", () => {
 
   test("ValidationError sur un statut inconnu : aucune lecture", async () => {
     await expect(
-      TransactionsServicesImpl.collections({ status: "En cours" } as never)
+      TransactionsServicesImpl.collections({ statuses: "En cours" } as never)
     ).rejects.toBeInstanceOf(ValidationError)
     expect(read.findPage).not.toHaveBeenCalled()
   })
@@ -345,7 +348,7 @@ describe("collectionsByClient", () => {
         page: "2",
         pageSize: "5",
         search: "eli",
-        status: "ongoing",
+        statuses: "ongoing",
         commercialMode: "rental",
         orderBy: "total",
         orderDirection: "asc",
@@ -357,7 +360,7 @@ describe("collectionsByClient", () => {
         page: 2,
         pageSize: 5,
         search: "eli",
-        status: "ongoing",
+        statuses: ["ongoing"],
         commercialMode: "rental",
         orderBy: "total",
         orderDirection: "asc",
@@ -397,7 +400,7 @@ describe("collectionsByClient", () => {
       orderBy: "createdAt",
       orderDirection: "desc",
     })
-    expect(params.status).toBeUndefined()
+    expect(params.statuses).toBeUndefined()
     expect(params.propertyId).toBeUndefined()
   })
 
@@ -444,7 +447,7 @@ describe("collectionsByClient", () => {
 
   test("ValidationError sur un statut inconnu, une page ou une taille invalide : aucune lecture", async () => {
     for (const query of [
-      { status: "En cours" },
+      { statuses: "En cours" },
       { page: "0" },
       { pageSize: "1000" },
       { orderBy: "password" },

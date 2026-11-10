@@ -83,3 +83,31 @@ describe("getEmployeeAbilities — « Changer la photo » (`canChangePhoto`)", (
     })
   })
 })
+
+describe("getEmployeeAbilities — « Affecter à un secteur » (`canAssignZone`)", () => {
+  const assignAbility = async (user: CurrentUser) => {
+    accounts.requireUser.mockResolvedValue(user)
+    return (await getEmployeeAbilities()).canAssignZone
+  }
+
+  test("modifier les fiches ET lire les secteurs", async () => {
+    expect(
+      await assignAbility(userWith(["employee:update", "zone:read"]))
+    ).toBe(true)
+  })
+
+  test("sans lire les secteurs, le choix ne pourrait pas se charger : l'action n'est pas proposée", async () => {
+    expect(await assignAbility(userWith(["employee:update"]))).toBe(false)
+  })
+
+  test("lire les secteurs sans pouvoir modifier les fiches ne suffit pas", async () => {
+    expect(await assignAbility(userWith(["employee:read", "zone:read"]))).toBe(
+      false
+    )
+  })
+
+  test("`employee:*` et `zone:*` (le Patron), dépliés à la lecture du rôle, la donnent", async () => {
+    const granted = expandPermissions(["employee:*", "zone:*"])
+    expect(await assignAbility(userWith(granted))).toBe(true)
+  })
+})

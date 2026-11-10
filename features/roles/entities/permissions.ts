@@ -41,6 +41,7 @@ export const PERMISSION_CATALOG = {
   // que l'API vérifie (les formulaires de bien les lisent sans passer par cette page).
   "manage-property-types-and-categories": ["read"],
   tax: ["read", "create", "update", "delete"],
+  zone: ["read", "create", "update", "delete"],
   employee: [
     "read",
     "create",

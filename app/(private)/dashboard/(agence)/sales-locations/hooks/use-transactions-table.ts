@@ -1,6 +1,6 @@
 "use client"
 
-import { parseAsString, parseAsStringLiteral } from "nuqs"
+import { parseAsArrayOf, parseAsString, parseAsStringLiteral } from "nuqs"
 import { useMemo } from "react"
 
 import {
@@ -11,6 +11,7 @@ import {
   TRANSACTION_SORT_FIELDS,
   TRANSACTION_STATUSES,
   type Transaction,
+  type TransactionStatus,
 } from "@/features/transactions/dto/schema"
 
 import type { TransactionFilters } from "../types/transaction"
@@ -19,12 +20,18 @@ import { useFetchTransactionCollection } from "./use-fetch-transaction-collectio
 // 10 par page, puis 25 (le défaut de l'API) et 50.
 export const TRANSACTION_PAGE_SIZES = [10, 25, 50] as const
 
-// Les filtres, au format de l'API : `?categoryId=…&transactionTypeId=…&status=ongoing`.
+// Les filtres, au format de l'API : `?categoryId=…&transactionTypeIds=a,b&zoneIds=a,b&statuses=ongoing,terminated`. Les
+// types, les secteurs (`none` parmi eux pour les marges sans secteur) et les statuts sont à choix multiple.
 const FILTERS = {
   categoryId: parseAsString,
-  transactionTypeId: parseAsString,
-  status: parseAsStringLiteral(TRANSACTION_STATUSES),
+  transactionTypeIds: parseAsArrayOf(parseAsString, ","),
+  zoneIds: parseAsArrayOf(parseAsString, ","),
+  statuses: parseAsArrayOf(parseAsStringLiteral(TRANSACTION_STATUSES), ","),
 }
+
+// Références stables : `?? []` créerait un tableau neuf à chaque rendu.
+const NO_IDS: string[] = []
+const NO_STATUSES: TransactionStatus[] = []
 
 // Les plus récentes d'abord (la colonne « Date »), tant que l'utilisateur ne trie pas une autre colonne.
 const OPTIONS = {
@@ -60,8 +67,9 @@ export function useTransactionsTable() {
 
   const filters: TransactionFilters = {
     categoryId: table.filters.categoryId,
-    transactionTypeId: table.filters.transactionTypeId,
-    status: table.filters.status,
+    transactionTypeIds: table.filters.transactionTypeIds ?? NO_IDS,
+    zoneIds: table.filters.zoneIds ?? NO_IDS,
+    statuses: table.filters.statuses ?? NO_STATUSES,
   }
 
   return {
@@ -78,9 +86,16 @@ export function useTransactionsTable() {
     selected,
     clearSelection: table.clearSelection,
 
-    // Les valeurs des trois filtres (`null` : pas de filtre) ; les changer ramène en page 1.
+    // Les valeurs des filtres (`null`, ou une liste vide : pas de filtre) ; les changer ramène en page 1.
     filters,
-    setFilters: (next: TransactionFilters) => table.setFilters(next),
+    setFilters: (next: TransactionFilters) =>
+      table.setFilters({
+        categoryId: next.categoryId,
+        transactionTypeIds:
+          next.transactionTypeIds.length > 0 ? next.transactionTypeIds : null,
+        zoneIds: next.zoneIds.length > 0 ? next.zoneIds : null,
+        statuses: next.statuses.length > 0 ? next.statuses : null,
+      }),
 
     isFiltered: table.isFiltered,
     resetFilters: table.resetFilters,

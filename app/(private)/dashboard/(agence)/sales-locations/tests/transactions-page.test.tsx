@@ -12,10 +12,11 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 
 import { fetchPropertyCategoryCollectionApi } from "@/app/(private)/dashboard/(entreprise)/properties/services/property-options.api"
 import { fetchMarginCollectionApi } from "@/app/(private)/dashboard/(entreprise)/margin-and-taxes/services/margins.api"
+import { fetchZoneCollectionApi } from "@/app/(private)/dashboard/(entreprise)/margin-and-taxes/services/zones.api"
 import { ModalProvider } from "@/components/shared/Modals/modal-provider"
 import { LIST } from "@/constants/list"
 import { TRANSACTION } from "@/constants/transaction"
-import { NotFound } from "@/core/http/http-errors"
+import { Forbidden, NotFound } from "@/core/http/http-errors"
 import {
   TRANSACTION_STATUSES,
   type Transaction,
@@ -51,6 +52,13 @@ vi.mock(
     fetchMarginCollectionApi: vi.fn(),
   })
 )
+// Les secteurs du panneau « Filtres » (page Marges, taxes et secteurs).
+vi.mock(
+  "@/app/(private)/dashboard/(entreprise)/margin-and-taxes/services/zones.api",
+  () => ({
+    fetchZoneCollectionApi: vi.fn(),
+  })
+)
 vi.mock("@/lib/toaster", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
 }))
@@ -60,6 +68,7 @@ const removeOne = vi.mocked(removeTransactionApi)
 const removeMany = vi.mocked(removeTransactionsApi)
 const fetchCategories = vi.mocked(fetchPropertyCategoryCollectionApi)
 const fetchTypes = vi.mocked(fetchMarginCollectionApi)
+const fetchZones = vi.mocked(fetchZoneCollectionApi)
 
 const ALL: TransactionAbilities = {
   canRead: true,
@@ -83,6 +92,7 @@ const transaction = (overrides: Partial<Transaction>): Transaction => ({
     type: "Décorations Proposées",
   },
   seller: { id: "e1", firstName: "Leon", lastName: "Bad" },
+  zone: null,
   transactionTypeId: "t1",
   commercialMode: "rental",
   status: "ongoing",
@@ -99,7 +109,7 @@ const transaction = (overrides: Partial<Transaction>): Transaction => ({
 })
 
 const TRANSACTIONS_DATA = [
-  transaction({}),
+  transaction({ zone: { id: "zone-nord", name: "Nord" } }),
   transaction({
     id: "s2",
     property: {
@@ -188,28 +198,51 @@ beforeEach(() => {
       { id: "t2", name: "Ventes LS" },
     ]) as never
   )
+  fetchZones.mockResolvedValue(
+    page([
+      { id: "zone-nord", name: "Nord" },
+      { id: "zone-sud", name: "Sud" },
+    ]) as never
+  )
 })
 
 afterEach(cleanup)
 
 describe("tableau", () => {
-  test("chaque ligne dit le bien et sa catégorie, le prix et le type, le client et son téléphone", async () => {
+  test("chaque ligne dit le bien et sa catégorie, le prix et le secteur, le client et son téléphone", async () => {
     renderPage()
     const rows = await table()
     const first = (await within(rows).findByText("Eli House")).closest("tr")!
     expect(within(first).getByText("Décorations Proposées")).toBeInTheDocument()
     expect(within(first).getByText("$60")).toBeInTheDocument()
-    expect(within(first).getByText("Location LS")).toBeInTheDocument()
+    // Le secteur de la marge, dessous le prix ; le type (le nom de la marge) ne s'écrit plus dans le tableau.
+    expect(within(first).getByText("Nord")).toBeInTheDocument()
+    expect(within(first).queryByText("Location LS")).not.toBeInTheDocument()
     // « Prénom Nom », jamais « Nom Prénom ».
     expect(within(first).getByText("Mitch Crown")).toBeInTheDocument()
     expect(within(first).getByText("555-5959")).toBeInTheDocument()
 
     const second = within(rows).getByText("Appart Lesters").closest("tr")!
     expect(within(second).getByText("$36")).toBeInTheDocument()
+    // Une marge sans secteur : « Sans secteur ».
     expect(
-      within(second).getByText("Location Blaine County")
+      within(second).getByText(TRANSACTION.filter.zone.none)
     ).toBeInTheDocument()
+    expect(
+      within(second).queryByText("Location Blaine County")
+    ).not.toBeInTheDocument()
     expect(within(second).getByText("Clarck Allen")).toBeInTheDocument()
+  })
+
+  test("l'en-tête de la colonne du prix dit « Prix · Secteur »", async () => {
+    renderPage()
+    const rows = await table()
+    expect(
+      within(rows).getByRole("columnheader", {
+        name: new RegExp(TRANSACTION.column.price),
+      })
+    ).toBeInTheDocument()
+    expect(TRANSACTION.column.price).toBe("Prix · Secteur")
   })
 
   test("le vendeur : ses initiales et « Prénom Nom » ; la clé et la facture ; la date", async () => {
@@ -330,15 +363,72 @@ describe("recherche", () => {
   })
 })
 
+// Le panneau « Filtres » : le bouton (qui annonce le nombre de filtres actifs), puis ses listes. Le secteur, le type
+// et le statut sont des menus à choix multiple, la catégorie un menu à choix unique.
+const openFilters = () =>
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: new RegExp(`^${TRANSACTION.filter.button}`),
+    })
+  )
+const menu = (label: string) => screen.findByRole("combobox", { name: label })
+// Ouvre un menu une fois ses choix chargés (inactif tant qu'ils chargent).
+async function openMenu(label: string) {
+  const trigger = await menu(label)
+  await waitFor(() => expect(trigger).toBeEnabled())
+  press(trigger)
+  return trigger
+}
+const pick = (name: string) => press(screen.getByRole("option", { name }))
+const optionNames = () =>
+  screen.getAllByRole("option").map((option) => option.textContent)
+const apply = () =>
+  fireEvent.click(
+    screen.getByRole("button", { name: TRANSACTION.filter.apply })
+  )
+const reset = () =>
+  fireEvent.click(
+    screen.getByRole("button", { name: TRANSACTION.filter.reset })
+  )
+
+const STATUS_LABELS = TRANSACTION_STATUSES.map(
+  (status) => TRANSACTION.status[status]
+)
+
 describe("filtres", () => {
   test("ceux de l'URL partent en paramètres, et le bouton dit combien sont actifs", async () => {
-    renderPage("?status=terminated&categoryId=cat-1&transactionTypeId=t2")
+    renderPage(
+      "?statuses=terminated&categoryId=cat-1&transactionTypeIds=t2&zoneIds=zone-nord"
+    )
     await table()
     expect(fetchTransactions).toHaveBeenCalledWith(
       expect.objectContaining({
-        status: "terminated",
+        statuses: ["terminated"],
         categoryId: "cat-1",
-        transactionTypeId: "t2",
+        transactionTypeIds: ["t2"],
+        zoneIds: ["zone-nord"],
+      }),
+      expect.anything()
+    )
+    expect(
+      screen.getByRole("button", {
+        name: new RegExp(
+          `${TRANSACTION.filter.button}${TRANSACTION.filter.active(4)}`
+        ),
+      })
+    ).toBeInTheDocument()
+  })
+
+  test("plusieurs valeurs d'une même liste partent ensemble et comptent pour un seul filtre", async () => {
+    renderPage(
+      "?statuses=ongoing,terminated&transactionTypeIds=t1,t2&zoneIds=zone-nord,none"
+    )
+    await table()
+    expect(fetchTransactions).toHaveBeenCalledWith(
+      expect.objectContaining({
+        statuses: ["ongoing", "terminated"],
+        transactionTypeIds: ["t1", "t2"],
+        zoneIds: ["zone-nord", "none"],
       }),
       expect.anything()
     )
@@ -351,94 +441,194 @@ describe("filtres", () => {
     ).toBeInTheDocument()
   })
 
-  test("sans filtre, aucun nombre", async () => {
+  test("sans filtre, aucun nombre et aucun paramètre de filtre dans la requête", async () => {
     renderPage()
     await table()
     expect(
       screen.getByRole("button", { name: TRANSACTION.filter.button })
     ).toBeInTheDocument()
+    const query = fetchTransactions.mock.lastCall?.[0] ?? {}
+    for (const key of [
+      "statuses",
+      "transactionTypeIds",
+      "zoneIds",
+      "categoryId",
+    ]) {
+      expect(query).not.toHaveProperty(key)
+    }
   })
 
-  test("le panneau propose catégories et types de l'API, et les cinq statuts", async () => {
+  test("le panneau : catégorie, puis secteur au-dessus du type, puis statut", async () => {
     renderPage()
     await table()
-    fireEvent.click(
-      screen.getByRole("button", { name: TRANSACTION.filter.button })
-    )
-    const category = await screen.findByRole("combobox", {
-      name: TRANSACTION.filter.category.label,
-    })
-    await waitFor(() => expect(category).not.toBeDisabled())
-    press(category)
-    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
+    openFilters()
+    await menu(TRANSACTION.filter.status.label)
+    const labels: string[] = [
+      TRANSACTION.filter.category.label,
+      TRANSACTION.filter.zone.label,
+      TRANSACTION.filter.type.label,
+      TRANSACTION.filter.status.label,
+    ]
+    // Le panneau seul : la pagination du tableau a aussi son menu.
+    expect(
+      screen
+        .getAllByRole("combobox")
+        .map((trigger) => trigger.getAttribute("aria-label") ?? "")
+        .filter((name) => labels.includes(name))
+    ).toEqual(labels)
+  })
+
+  test("la catégorie est un choix unique (« Toutes… » en premier) ; secteur, type et statut ont chacun leurs choix, sans « Tous… »", async () => {
+    renderPage()
+    await table()
+    openFilters()
+
+    await openMenu(TRANSACTION.filter.category.label)
+    expect(optionNames()).toEqual([
       TRANSACTION.filter.category.all,
       "Appartement",
       "Entrepôt",
     ])
-    // Choisir « Toutes les catégories » ferme la liste sans fermer le panneau (Échap fermerait les deux).
-    press(screen.getByRole("option", { name: TRANSACTION.filter.category.all }))
+    // Un choix unique se ferme au choix, sans fermer le panneau.
+    pick(TRANSACTION.filter.category.all)
 
-    press(
-      screen.getByRole("combobox", { name: TRANSACTION.filter.status.label })
-    )
-    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
-      TRANSACTION.filter.status.all,
-      ...TRANSACTION_STATUSES.map((status) => TRANSACTION.status[status]),
-    ])
+    await openMenu(TRANSACTION.filter.zone.label)
+    expect(optionNames()).toEqual([TRANSACTION.filter.zone.none, "Nord", "Sud"])
+
+    await openMenu(TRANSACTION.filter.type.label)
+    expect(optionNames()).toEqual(["Location LS", "Ventes LS"])
+
+    await openMenu(TRANSACTION.filter.status.label)
+    expect(optionNames()).toEqual(STATUS_LABELS)
   })
 
-  test("choisir un statut puis « Appliquer » filtre, ramène en page 1 et s'écrit dans l'URL", async () => {
+  test("le bouton de chaque liste écrit « Tous… » sans choix, le choix s'il n'y en a qu'un, le premier et « +n » sinon", async () => {
+    renderPage("?zoneIds=zone-sud&statuses=terminated,ongoing")
+    await table()
+    openFilters()
+    expect(await menu(TRANSACTION.filter.zone.label)).toHaveTextContent("Sud")
+    expect(await menu(TRANSACTION.filter.status.label)).toHaveTextContent(
+      `${TRANSACTION.status.terminated} +1`
+    )
+    expect(await menu(TRANSACTION.filter.type.label)).toHaveTextContent(
+      TRANSACTION.filter.type.all
+    )
+  })
+
+  test("cocher plusieurs statuts puis « Appliquer » filtre, ramène en page 1 et s'écrit dans l'URL", async () => {
     const { lastUrl } = renderPage("?page=2")
     await table()
-    fireEvent.click(
-      screen.getByRole("button", { name: TRANSACTION.filter.button })
-    )
-    press(
-      await screen.findByRole("combobox", {
-        name: TRANSACTION.filter.status.label,
-      })
-    )
-    press(screen.getByRole("option", { name: TRANSACTION.status.terminated }))
+    openFilters()
+    await openMenu(TRANSACTION.filter.status.label)
+    pick(TRANSACTION.status.terminated)
+    pick(TRANSACTION.status.ongoing)
     // Un brouillon : rien ne part tant que « Appliquer » n'est pas cliqué.
-    expect(fetchTransactions).not.toHaveBeenLastCalledWith(
-      expect.objectContaining({ status: "terminated" }),
-      expect.anything()
-    )
-    fireEvent.click(
-      screen.getByRole("button", { name: TRANSACTION.filter.apply })
-    )
+    expect(fetchTransactions.mock.lastCall?.[0]).not.toHaveProperty("statuses")
+    apply()
 
     await waitFor(() =>
       expect(fetchTransactions).toHaveBeenLastCalledWith(
-        expect.objectContaining({ status: "terminated", page: 1 }),
+        expect.objectContaining({
+          statuses: ["terminated", "ongoing"],
+          page: 1,
+        }),
         expect.anything()
       )
     )
-    expect(lastUrl()).toContain("status=terminated")
+    expect(lastUrl()).toContain("statuses=terminated")
+    expect(lastUrl()).toContain("ongoing")
     expect(lastUrl()).not.toContain("page=")
   })
 
-  test("« Réinitialiser » vide le brouillon sans l'appliquer", async () => {
-    renderPage("?status=terminated")
+  test("cocher plusieurs secteurs (dont « Sans secteur ») puis « Appliquer » filtre et s'écrit dans l'URL", async () => {
+    const { lastUrl } = renderPage()
     await table()
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: new RegExp(TRANSACTION.filter.button),
-      })
+    openFilters()
+    await openMenu(TRANSACTION.filter.zone.label)
+    pick(TRANSACTION.filter.zone.none)
+    pick("Nord")
+    apply()
+
+    await waitFor(() =>
+      expect(fetchTransactions).toHaveBeenLastCalledWith(
+        expect.objectContaining({ zoneIds: ["none", "zone-nord"] }),
+        expect.anything()
+      )
     )
-    const status = await screen.findByRole("combobox", {
-      name: TRANSACTION.filter.status.label,
-    })
+    expect(lastUrl()).toContain("zoneIds=none")
+    expect(lastUrl()).toContain("zone-nord")
+  })
+
+  test("cocher plusieurs types puis « Appliquer » filtre et s'écrit dans l'URL", async () => {
+    const { lastUrl } = renderPage()
+    await table()
+    openFilters()
+    await openMenu(TRANSACTION.filter.type.label)
+    pick("Location LS")
+    pick("Ventes LS")
+    apply()
+
+    await waitFor(() =>
+      expect(fetchTransactions).toHaveBeenLastCalledWith(
+        expect.objectContaining({ transactionTypeIds: ["t1", "t2"] }),
+        expect.anything()
+      )
+    )
+    expect(lastUrl()).toContain("transactionTypeIds=t1")
+  })
+
+  test("décocher le dernier choix d'une liste puis « Appliquer » retire son filtre", async () => {
+    const { lastUrl } = renderPage("?zoneIds=zone-sud")
+    await table()
+    openFilters()
+    await openMenu(TRANSACTION.filter.zone.label)
+    pick("Sud")
+    apply()
+    await waitFor(() => expect(lastUrl()).not.toContain("zoneIds"))
+    await waitFor(() =>
+      expect(fetchTransactions.mock.lastCall?.[0]).not.toHaveProperty("zoneIds")
+    )
+  })
+
+  test("« Réinitialiser » vide toutes les listes du brouillon sans l'appliquer", async () => {
+    renderPage(
+      "?statuses=terminated&zoneIds=zone-nord&transactionTypeIds=t2&categoryId=cat-1"
+    )
+    await table()
+    openFilters()
+    const status = await menu(TRANSACTION.filter.status.label)
     expect(status).toHaveTextContent(TRANSACTION.status.terminated)
-    fireEvent.click(
-      screen.getByRole("button", { name: TRANSACTION.filter.reset })
-    )
+    reset()
     expect(status).toHaveTextContent(TRANSACTION.filter.status.all)
-    // Pas appliqué : la requête garde le statut de l'URL.
+    expect(await menu(TRANSACTION.filter.zone.label)).toHaveTextContent(
+      TRANSACTION.filter.zone.all
+    )
+    expect(await menu(TRANSACTION.filter.type.label)).toHaveTextContent(
+      TRANSACTION.filter.type.all
+    )
+    expect(await menu(TRANSACTION.filter.category.label)).toHaveTextContent(
+      TRANSACTION.filter.category.all
+    )
+    // Pas appliqué : la requête garde les filtres de l'URL.
     expect(fetchTransactions).toHaveBeenLastCalledWith(
-      expect.objectContaining({ status: "terminated" }),
+      expect.objectContaining({
+        statuses: ["terminated"],
+        zoneIds: ["zone-nord"],
+      }),
       expect.anything()
     )
+  })
+
+  test("sans le droit de lire les secteurs, la liste n'est pas proposée mais les autres filtres le sont", async () => {
+    fetchZones.mockRejectedValue(new Forbidden("Accès refusé."))
+    renderPage()
+    await table()
+    openFilters()
+    expect(await menu(TRANSACTION.filter.status.label)).toBeInTheDocument()
+    await waitFor(() => expect(fetchZones).toHaveBeenCalled())
+    expect(
+      screen.queryByRole("combobox", { name: TRANSACTION.filter.zone.label })
+    ).not.toBeInTheDocument()
   })
 })
 
@@ -451,7 +641,7 @@ describe("états", () => {
 
   test("une recherche sans résultat : « Effacer la recherche et les filtres » vide l'URL", async () => {
     fetchTransactions.mockResolvedValue(page([]) as never)
-    const { lastUrl } = renderPage("?search=zzz&status=missing")
+    const { lastUrl } = renderPage("?search=zzz&statuses=missing")
     expect(
       await screen.findByText(TRANSACTION.empty.searchTitle)
     ).toBeInTheDocument()

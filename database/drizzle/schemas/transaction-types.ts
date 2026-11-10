@@ -1,5 +1,6 @@
 import { isNull, sql } from "drizzle-orm"
 import {
+  index,
   integer,
   pgEnum,
   pgTable,
@@ -8,6 +9,7 @@ import {
 } from "drizzle-orm/pg-core"
 
 import { timestamps } from "../utils/timestamps"
+import { zones } from "./zones"
 
 // Le sens dans lequel un type de transaction applique son pourcentage au prix :
 //  - `increase` (augmentation) : on ajoute `value` % du prix de base ;
@@ -30,6 +32,10 @@ export const transactionCommercialMode = pgEnum("transaction_commercial_mode", [
 // Type de transaction (« Location LS », « Ventes Blaine County »…) : le choix proposé quand on
 // enregistre une location ou une vente. Les transactions qui le référenceront restent
 // lisibles après sa suppression (suppression douce, `deletedAt`).
+//
+// Une marge est définie **par secteur** (une zone) : `zoneId`, facultatif, en est le lien. Une marge a au
+// plus un secteur, un secteur plusieurs marges. C'est par ce lien qu'on retrouve les transactions d'un
+// secteur : celui de la marge de la transaction (cf. `decisions/types-de-transaction.md`).
 export const transactionTypes = pgTable(
   "transaction_types",
   {
@@ -48,13 +54,20 @@ export const transactionTypes = pgTable(
     commercialMode: transactionCommercialMode("commercial_mode")
       .notNull()
       .default("rental"),
+    // Le secteur de la marge, facultatif. `restrict` : un secteur utilisé n'est jamais supprimé pour de
+    // vrai (sa suppression est douce, et le service la refuse tant qu'une marge le porte).
+    zoneId: text("zone_id").references(() => zones.id, {
+      onDelete: "restrict",
+    }),
     ...timestamps,
   },
-  // Nom unique parmi les types non supprimés, casse ignorée : un type supprimé libère son nom.
   (table) => [
+    // Nom unique parmi les types non supprimés, casse ignorée : un type supprimé libère son nom.
     uniqueIndex("transaction_types_name_active_idx")
       .on(sql`lower(${table.name})`)
       .where(isNull(table.deletedAt)),
+    // Les marges d'un secteur (filtre de la liste, règle de suppression du secteur, transactions du secteur).
+    index("transaction_types_zone_id_idx").on(table.zoneId),
   ]
 )
 

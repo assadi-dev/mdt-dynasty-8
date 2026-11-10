@@ -188,6 +188,22 @@ export const changeEmployeesRoleApi = async (ids: string[], roleId: string) => {
   return ManyEmployeesResultSchema.parse(await response.json())
 }
 
+// Affecte plusieurs employés aux mêmes zones, résultat employé par employé (`{ success, fail }`) : `zoneIds` remplace
+// l'affectation de chacun, une liste vide la retire. Une zone inconnue (400) refuse toute la demande. Pour un seul
+// employé : `updateEmployeeApi` avec `{ zoneIds }`.
+export const setEmployeesZonesApi = async (
+  ids: string[],
+  zoneIds: string[]
+) => {
+  const response = await fetch(`${COLLECTION_URL}/zones`, {
+    method: "POST",
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ ids, zoneIds }),
+  })
+  if (!response.ok) throw await readHttpError(response)
+  return ManyEmployeesResultSchema.parse(await response.json())
+}
+
 export const suspendEmployeesApi = async (
   ids: string[],
   input: SuspendEmployeeDto

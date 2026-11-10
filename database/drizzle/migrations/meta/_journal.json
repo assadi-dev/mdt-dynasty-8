@@ -225,6 +225,13 @@
       "when": 1794262683804,
       "tag": "0031_client_documents_description",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1794353938721,
+      "tag": "0032_zones",
+      "breakpoints": true
     }
   ]
 }

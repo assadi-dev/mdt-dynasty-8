@@ -182,6 +182,7 @@ const SAVED: Transaction = {
     type: "Appartement",
   },
   seller: { id: "e1", firstName: "Leon", lastName: "Bad" },
+  zone: null,
   transactionTypeId: "t-rental",
   commercialMode: "rental",
   status: "ongoing",

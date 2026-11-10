@@ -13,6 +13,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest"
 import { ModalProvider } from "@/components/shared/Modals/modal-provider"
 import { EMPLOYEE } from "@/constants/employee"
 import { LIST } from "@/constants/list"
+import { Forbidden } from "@/core/http/http-errors"
 import type { Employee } from "@/features/employees/dto/schema"
 
 import { EmployeesPageClient } from "../components/employees-page-client"
@@ -20,6 +21,7 @@ import {
   fetchEmployeeCollectionApi,
   fetchEmployeeGradesApi,
 } from "../services/employees.api"
+import { fetchZoneCollectionApi } from "../services/zones.api"
 import type { EmployeeAbilities } from "../types/employee"
 
 vi.mock("../services/employees.api", () => ({
@@ -30,11 +32,15 @@ vi.mock("../services/employees.api", () => ({
   createEmployeeApi: vi.fn(),
 }))
 
+// Les zones du filtre « Zone » (et du champ « Affectation » du formulaire d'ajout) : une lecture simulée.
+vi.mock("../services/zones.api", () => ({ fetchZoneCollectionApi: vi.fn() }))
+
 // Les actions groupées ouvrent des fenêtres (testées à part, `delete-employees.test.tsx`) : ici on
 // vérifie seulement qu'elles reçoivent la sélection.
 const selectionActions = vi.hoisted(() => ({
   suspend: vi.fn(),
   lift: vi.fn(),
+  assignZone: vi.fn(),
   remove: vi.fn(),
 }))
 vi.mock("../hooks/use-employees-selection-actions", () => ({
@@ -45,6 +51,7 @@ vi.mock("../hooks/use-employees-selection-actions", () => ({
 const rowActions = vi.hoisted(() => ({
   edit: vi.fn(),
   changeRole: vi.fn(),
+  assignZone: vi.fn(),
   changePhoto: vi.fn(),
   remove: vi.fn(),
   suspend: vi.fn(),
@@ -61,6 +68,7 @@ const ALL: EmployeeAbilities = {
   canSuspend: true,
   canLift: true,
   canDelete: true,
+  canAssignZone: true,
   canChangePhoto: false,
 }
 const NONE: EmployeeAbilities = {
@@ -70,11 +78,30 @@ const NONE: EmployeeAbilities = {
   canSuspend: false,
   canLift: false,
   canDelete: false,
+  canAssignZone: false,
   canChangePhoto: false,
 }
 
 const fetchCollection = vi.mocked(fetchEmployeeCollectionApi)
 const fetchGrades = vi.mocked(fetchEmployeeGradesApi)
+const fetchZones = vi.mocked(fetchZoneCollectionApi)
+
+const ZONES = [
+  {
+    id: "zone-nord",
+    name: "Nord",
+    description: null,
+    createdAt: new Date("2026-11-09T10:00:00Z"),
+    updatedAt: new Date("2026-11-09T10:00:00Z"),
+  },
+  {
+    id: "zone-sud",
+    name: "Sud",
+    description: null,
+    createdAt: new Date("2026-11-09T10:00:00Z"),
+    updatedAt: new Date("2026-11-09T10:00:00Z"),
+  },
+]
 
 // Le filtre propose tous les grades ; le formulaire d'ajout, les seuls `assignable`.
 const GRADES = [
@@ -110,6 +137,7 @@ const employee = (overrides: Partial<Employee>): Employee => ({
   phone: "555-0101",
   iban: "assadi",
   sectors: ["Vinewood"],
+  zones: [],
   photoId: null,
   photoUrl: null,
   account: {
@@ -174,6 +202,13 @@ function renderPage(searchParams = "", abilities: EmployeeAbilities = ALL) {
 beforeEach(() => {
   vi.resetAllMocks()
   fetchGrades.mockResolvedValue(GRADES)
+  fetchZones.mockResolvedValue({
+    items: ZONES,
+    total: ZONES.length,
+    page: 1,
+    pageSize: 100,
+    pageCount: 1,
+  })
 })
 
 describe("EmployeesPageClient", () => {
@@ -225,6 +260,67 @@ describe("EmployeesPageClient", () => {
     ).toBeInTheDocument()
   })
 
+  test("la colonne « Zone », après « Grade » : les noms des zones de l'employé, ou « Non affecté » sans zone", async () => {
+    fetchCollection.mockResolvedValue({
+      ...PAGE,
+      items: [
+        employee({
+          zones: [
+            { id: "zone-nord", name: "Nord" },
+            { id: "zone-sud", name: "Sud" },
+          ],
+        }),
+        employee({ id: "e2", firstName: "Selina", lastName: "Hunter" }),
+      ],
+    })
+    renderPage()
+
+    const table = await screen.findByRole("table", {
+      name: EMPLOYEE.table.label,
+    })
+    await within(table).findByText("Dominic Weston")
+    const headers = within(table)
+      .getAllByRole("columnheader")
+      .map((header) => header.textContent ?? "")
+    const position = (label: string) =>
+      headers.findIndex((header) => header.includes(label))
+    expect(position(EMPLOYEE.column.zone)).toBeGreaterThan(-1)
+    expect(position(EMPLOYEE.column.zone)).toBe(
+      position(EMPLOYEE.column.grade) + 1
+    )
+    expect(position(EMPLOYEE.column.zone)).toBeLessThan(
+      position(EMPLOYEE.column.iban)
+    )
+
+    // Les zones, dans l'ordre, séparées par une virgule ; l'autre employé n'est affecté à aucune.
+    expect(within(table).getByText("Nord, Sud")).toBeInTheDocument()
+    expect(within(table).getAllByText(EMPLOYEE.noZone)).toHaveLength(1)
+  })
+
+  test("« Zone » est dans le menu « Colonnes » et se masque comme les autres", async () => {
+    fetchCollection.mockResolvedValue(PAGE)
+    renderPage()
+    const table = await screen.findByRole("table", {
+      name: EMPLOYEE.table.label,
+    })
+    await within(table).findByText("Dominic Weston")
+    // Visible par défaut : les deux employés de la page ne sont affectés à aucune zone.
+    expect(within(table).getAllByText(EMPLOYEE.noZone)).toHaveLength(2)
+
+    fireEvent.click(
+      screen.getByRole("button", { name: LIST.table.columnsLabel })
+    )
+    fireEvent.click(
+      await screen.findByRole("menuitemcheckbox", {
+        name: EMPLOYEE.column.zone,
+      })
+    )
+
+    await waitFor(() =>
+      expect(within(table).queryByText(EMPLOYEE.noZone)).not.toBeInTheDocument()
+    )
+  })
+
   test("l'état de l'URL devient la requête", async () => {
     fetchCollection.mockResolvedValue({ ...PAGE, page: 2, pageCount: 2 })
     renderPage(
@@ -273,6 +369,84 @@ describe("EmployeesPageClient", () => {
     )
   })
 
+  test("filtre « Zone » : plusieurs zones partent en `zoneIds`, et ramènent en page 1", async () => {
+    fetchCollection.mockResolvedValue(PAGE)
+    const { lastUrl } = renderPage("?page=2")
+    const filter = screen.getByRole("combobox", {
+      name: EMPLOYEE.filter.zone.label,
+    })
+    // Les zones chargent : le filtre s'active.
+    await waitFor(() => expect(filter).not.toHaveAttribute("data-disabled"))
+    expect(filter).toHaveTextContent(EMPLOYEE.filter.zone.all)
+    // Les zones se demandent par ordre alphabétique, en une page.
+    expect(fetchZones.mock.calls[0][0]).toEqual({
+      orderBy: "name",
+      orderDirection: "asc",
+      pageSize: 100,
+    })
+
+    fireEvent.click(filter)
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
+      "Nord",
+      "Sud",
+    ])
+    fireEvent.click(screen.getByRole("option", { name: "Nord" }))
+    fireEvent.click(screen.getByRole("option", { name: "Sud" }))
+
+    await waitFor(() => expect(lastUrl()).toBe("?zoneIds=zone-nord,zone-sud"))
+    await waitFor(() =>
+      expect(fetchCollection).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          page: 1,
+          zoneIds: ["zone-nord", "zone-sud"],
+        }),
+        expect.anything()
+      )
+    )
+  })
+
+  test("un lien avec des zones rouvre le filtre coché, et se combine avec le grade", async () => {
+    fetchCollection.mockResolvedValue(PAGE)
+    renderPage("?zoneIds=zone-sud&roleIds=r1")
+    await waitFor(() =>
+      expect(
+        screen.getByRole("combobox", { name: EMPLOYEE.filter.zone.label })
+      ).toHaveTextContent("Sud")
+    )
+    expect(fetchCollection).toHaveBeenCalledWith(
+      expect.objectContaining({ zoneIds: ["zone-sud"], roleIds: ["r1"] }),
+      expect.anything()
+    )
+  })
+
+  test("décocher la dernière zone retire `zoneIds` de l'URL", async () => {
+    fetchCollection.mockResolvedValue(PAGE)
+    const { lastUrl } = renderPage("?zoneIds=zone-nord")
+    const filter = screen.getByRole("combobox", {
+      name: EMPLOYEE.filter.zone.label,
+    })
+    await waitFor(() => expect(filter).toHaveTextContent("Nord"))
+    fireEvent.click(filter)
+    fireEvent.click(screen.getByRole("option", { name: "Nord" }))
+    await waitFor(() => expect(lastUrl()).toBe(""))
+  })
+
+  test("sans `zone:read` (403) : pas de filtre « Zone », les autres filtres restent", async () => {
+    fetchZones.mockRejectedValue(new Forbidden("zone:read"))
+    fetchCollection.mockResolvedValue(PAGE)
+    renderPage()
+    await screen.findByRole("table", { name: EMPLOYEE.table.label })
+    await waitFor(() => expect(fetchZones).toHaveBeenCalled())
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("combobox", { name: EMPLOYEE.filter.zone.label })
+      ).not.toBeInTheDocument()
+    )
+    expect(
+      screen.getByRole("combobox", { name: EMPLOYEE.filter.grade.label })
+    ).toBeInTheDocument()
+  })
+
   test("un lien avec des grades rouvre le filtre coché", async () => {
     fetchCollection.mockResolvedValue(PAGE)
     renderPage("?roleIds=r1")
@@ -296,6 +470,21 @@ describe("EmployeesPageClient", () => {
       pageCount: 0,
     })
     const { lastUrl } = renderPage("?roleIds=r4&search=zzz")
+    fireEvent.click(
+      await screen.findByRole("button", { name: EMPLOYEE.filter.reset })
+    )
+    await waitFor(() => expect(lastUrl()).toBe(""))
+  })
+
+  test("« Effacer les filtres » retire aussi les zones", async () => {
+    fetchCollection.mockResolvedValue({
+      items: [],
+      total: 0,
+      page: 1,
+      pageSize: 15,
+      pageCount: 0,
+    })
+    const { lastUrl } = renderPage("?zoneIds=zone-nord,zone-sud")
     fireEvent.click(
       await screen.findByRole("button", { name: EMPLOYEE.filter.reset })
     )
@@ -481,6 +670,84 @@ describe("EmployeesPageClient", () => {
     expect(selectionActions).not.toHaveProperty("changePhoto")
   })
 
+  test("la barre : « Affecter à un secteur » reçoit tous les employés cochés, avant « Supprimer »", async () => {
+    fetchCollection.mockResolvedValue(MIXED_PAGE)
+    renderPage()
+    await check("Dominic Weston")
+    await check("Selina Hunter")
+    const bar = within(await screen.findByRole("toolbar"))
+    const names = bar
+      .getAllByRole("button")
+      .map((button) => button.textContent ?? "")
+      .filter((text) =>
+        [EMPLOYEE.button.assignZoneMany, EMPLOYEE.button.deleteMany].includes(
+          text as never
+        )
+      )
+    expect(names).toEqual([
+      EMPLOYEE.button.assignZoneMany,
+      EMPLOYEE.button.deleteMany,
+    ])
+    fireEvent.click(
+      bar.getByRole("button", { name: EMPLOYEE.button.assignZoneMany })
+    )
+    // Toutes les lignes cochées, comptes actifs ou non, avec ou sans compte : l'affectation est celle de la fiche.
+    expect(selectionActions.assignZone).toHaveBeenCalledTimes(1)
+    expect(selectionActions.assignZone.mock.calls[0][0]).toHaveLength(2)
+    // La fenêtre est ouverte par l'action (simulée ici) : la barre et la sélection restent.
+    expect(screen.getByRole("toolbar")).toBeInTheDocument()
+  })
+
+  test("avec le seul droit d'affecter : les cases et la barre existent, la barre n'a que « Affecter à un secteur »", async () => {
+    fetchCollection.mockResolvedValue(PAGE)
+    renderPage("", { ...NONE, canAssignZone: true })
+    fireEvent.click(
+      await screen.findByRole("checkbox", {
+        name: `${LIST.table.selectRow} Dominic Weston`,
+      })
+    )
+    expect(
+      await screen.findByRole("button", {
+        name: EMPLOYEE.button.assignZoneMany,
+      })
+    ).toBeInTheDocument()
+    for (const label of [
+      EMPLOYEE.button.suspendMany,
+      EMPLOYEE.button.liftMany,
+      EMPLOYEE.button.deleteMany,
+    ]) {
+      expect(
+        screen.queryByRole("button", { name: label })
+      ).not.toBeInTheDocument()
+    }
+  })
+
+  test("sans le droit d'affecter (secteurs illisibles) : ni l'action de la barre ni celle de la ligne", async () => {
+    fetchCollection.mockResolvedValue(PAGE)
+    renderPage("", { ...ALL, canAssignZone: false })
+    fireEvent.click(
+      await screen.findByRole("checkbox", {
+        name: `${LIST.table.selectRow} Dominic Weston`,
+      })
+    )
+    await screen.findByRole("button", { name: EMPLOYEE.button.deleteMany })
+    expect(
+      screen.queryByRole("button", { name: EMPLOYEE.button.assignZoneMany })
+    ).not.toBeInTheDocument()
+    cleanup()
+
+    renderPage("", { ...ALL, canAssignZone: false })
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: `${LIST.table.actionsFor} Dominic Weston`,
+      })
+    )
+    await screen.findAllByRole("menuitem")
+    expect(
+      screen.queryByRole("menuitem", { name: EMPLOYEE.rowAction.assignZone })
+    ).not.toBeInTheDocument()
+  })
+
   test("sans droit de suspendre ni de supprimer : pas de cases à cocher", async () => {
     fetchCollection.mockResolvedValue(PAGE)
     renderPage("", NONE)
@@ -589,13 +856,14 @@ describe("EmployeesPageClient", () => {
     const itemNames = () =>
       screen.getAllByRole("menuitem").map((item) => item.textContent)
 
-    test("suspendre, attribuer un grade, modifier, supprimer, dans cet ordre : la suppression est tout en bas", async () => {
+    test("suspendre, attribuer un grade, affecter à un secteur, modifier, supprimer, dans cet ordre : la suppression est tout en bas", async () => {
       fetchCollection.mockResolvedValue(PAGE)
       renderPage()
       await openMenu("Dominic Weston")
       expect(itemNames()).toEqual([
         EMPLOYEE.rowAction.suspend,
         EMPLOYEE.rowAction.changeRole,
+        EMPLOYEE.rowAction.assignZone,
         EMPLOYEE.rowAction.edit,
         EMPLOYEE.rowAction.delete,
       ])
@@ -683,6 +951,7 @@ describe("EmployeesPageClient", () => {
         expect(itemNames()).toEqual([
           EMPLOYEE.rowAction.suspend,
           EMPLOYEE.rowAction.changeRole,
+          EMPLOYEE.rowAction.assignZone,
           EMPLOYEE.rowAction.changePhoto,
           EMPLOYEE.rowAction.edit,
           EMPLOYEE.rowAction.delete,
@@ -697,6 +966,7 @@ describe("EmployeesPageClient", () => {
         // Une fiche sans compte : pas de suspension ni de grade, mais sa photo se change.
         await openMenu("Selina Hunter")
         expect(itemNames()).toEqual([
+          EMPLOYEE.rowAction.assignZone,
           EMPLOYEE.rowAction.changePhoto,
           EMPLOYEE.rowAction.edit,
           EMPLOYEE.rowAction.delete,
@@ -728,11 +998,23 @@ describe("EmployeesPageClient", () => {
       })
     })
 
+    test("« Affecter à un secteur » reçoit l'employé de la ligne", async () => {
+      fetchCollection.mockResolvedValue(PAGE)
+      renderPage()
+      await openMenu("Dominic Weston")
+      fireEvent.click(
+        screen.getByRole("menuitem", { name: EMPLOYEE.rowAction.assignZone })
+      )
+      expect(rowActions.assignZone).toHaveBeenCalledWith(PAGE.items[0])
+    })
+
     test("une fiche sans compte n'a pas de compte à suspendre", async () => {
       fetchCollection.mockResolvedValue(PAGE)
       renderPage()
       await openMenu("Selina Hunter")
+      // L'affectation, elle, ne dépend pas du compte : elle reste proposée.
       expect(itemNames()).toEqual([
+        EMPLOYEE.rowAction.assignZone,
         EMPLOYEE.rowAction.edit,
         EMPLOYEE.rowAction.delete,
       ])
@@ -750,6 +1032,7 @@ describe("EmployeesPageClient", () => {
       expect(itemNames()).toEqual([
         EMPLOYEE.rowAction.lift,
         EMPLOYEE.rowAction.changeRole,
+        EMPLOYEE.rowAction.assignZone,
         EMPLOYEE.rowAction.edit,
         EMPLOYEE.rowAction.delete,
       ])
