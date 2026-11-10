@@ -2,7 +2,7 @@
 
 import { ConfirmModalContent } from "@/components/shared/Modals/confirm-modal-content"
 import { ZONE } from "@/constants/zone"
-import type { Zone } from "@/features/zones/dto/schema"
+import type { ZoneWithUsage } from "@/features/zones/dto/schema"
 
 import { useZoneMutation } from "../../hooks/use-zone-mutation"
 import { toDeleteTitle } from "../../services/charges.utils"
@@ -18,7 +18,7 @@ export function DeleteZonesModal({
   zones,
   onDeleted,
 }: {
-  zones: Zone[]
+  zones: ZoneWithUsage[]
   onDeleted?: () => void
 }) {
   const { remove, removeMany } = useZoneMutation()
@@ -46,7 +46,19 @@ export function DeleteZonesModal({
     >
       <ul className="flex flex-col gap-1 rounded-md border border-lux-cream/12 bg-lux-surface-1 px-3.5 py-3 text-sm text-lux-text-soft">
         {listed.map((zone) => (
-          <li key={zone.id}>{zone.name}</li>
+          <li key={zone.id}>
+            {zone.name}
+            {zone.transactionTypeCount > 0 ? (
+              <span className="text-lux-alert-soft">
+                {" "}
+                · {ZONE.margins.usedBy} {zone.transactionTypeCount}{" "}
+                {zone.transactionTypeCount > 1
+                  ? ZONE.margins.many
+                  : ZONE.margins.one}
+                , {ZONE.dialog.inUse}
+              </span>
+            ) : null}
+          </li>
         ))}
         {hidden > 0 ? (
           <li className="text-lux-text-dim">

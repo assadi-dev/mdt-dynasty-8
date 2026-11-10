@@ -2,7 +2,7 @@
 
 import { useCallback } from "react"
 
-import type { Zone } from "@/features/zones/dto/schema"
+import type { ZoneWithUsage } from "@/features/zones/dto/schema"
 import { useModalController } from "@/hooks/use-modal-controller"
 
 import { DeleteZonesModal } from "../components/modal/delete-zones-modal"
@@ -15,7 +15,7 @@ export function useDeleteZonesModal() {
   const { open } = useModalController()
 
   return useCallback(
-    (zones: Zone[], onDeleted?: () => void) =>
+    (zones: ZoneWithUsage[], onDeleted?: () => void) =>
       open({
         components: <DeleteZonesModal zones={zones} onDeleted={onDeleted} />,
         size: "md",

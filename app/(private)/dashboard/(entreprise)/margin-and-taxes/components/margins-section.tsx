@@ -5,13 +5,11 @@ import { useMemo, useState } from "react"
 
 import { DataTable } from "@/components/shared/DataTable/data-table"
 import { Reveal, RevealItem } from "@/components/shared/Motion/reveal"
-import { MOBILE_SHEET_CLASS } from "@/components/shared/Modals/mobile-sheet"
 import { SelectionActionBar } from "@/components/shared/selection-action-bar/selection-action-bar"
 import { Button } from "@/components/ui/button"
 import { MARGIN } from "@/constants/margin"
 import type { TransactionType } from "@/features/transaction-types/dto/schema"
 import { useModalController } from "@/hooks/use-modal-controller"
-import { cn } from "@/lib/utils"
 
 import { useIsMobile } from "../hooks/use-is-mobile"
 import { useMarginRowActions } from "../hooks/use-margin-row-actions"
@@ -21,18 +19,21 @@ import type { ResourceAbilities } from "../types/charges"
 import { ChargeSimulator } from "./charge-simulator"
 import { ChargeFab } from "./mobile/charge-fab"
 import { MarginsMobileList } from "./mobile/margins-mobile-list"
-import { MarginFormModal } from "./modal/margin-form-modal"
+import {
+  MARGIN_FORM_MODAL_CLASS,
+  MarginFormModal,
+} from "./modal/margin-form-modal"
 import { RemoveMarginsAction } from "./selection-actions/remove-margins-action"
 import { createMarginColumns } from "./table/margin-columns"
 import { MarginsEmpty } from "./table/margins-empty"
-import { OperatorFilter } from "./table/operator-filter"
+import { MarginsFilters } from "./table/margins-filters"
 
 // Le nom d'une ligne pour sa case à cocher : une fonction de module, de référence stable (une fonction
 // écrite dans le rendu reconstruirait les colonnes, donc les cellules et leur focus, à chaque rendu).
 const getMarginLabel = (margin: TransactionType) => margin.name
 
 // L'onglet « Marges » (maquette `s1MplV`) : le tableau partagé, branché sur `GET /api/v1/transaction-types`,
-// et le simulateur à sa droite. Recherche, filtre « Sens », tri, page, colonnes affichées et sélection
+// et le simulateur à sa droite. Recherche, panneau « Filtres » (secteur et sens), tri, page, colonnes affichées et sélection
 // passent par `useMarginsTable`. « Ajouter une marge » (le seul bouton or plein) ouvre la fenêtre
 // d'ajout. Un clic sur une ligne la choisit pour le simulateur (la première, tant qu'aucune ne l'est) ;
 // son menu « ⋮ » modifie ou supprime. Cocher des lignes ouvre la barre d'actions groupées ; les cases
@@ -69,7 +70,7 @@ export function MarginsSection({
     modal.open({
       components: <MarginFormModal />,
       size: "lg",
-      contentClassName: cn("sm:max-w-[560px]", MOBILE_SHEET_CLASS),
+      contentClassName: MARGIN_FORM_MODAL_CLASS,
       disablePointerDismissal: true,
     })
 
@@ -108,9 +109,9 @@ export function MarginsSection({
                 leading={tabs}
                 search={MARGIN.search}
                 filters={
-                  <OperatorFilter
-                    value={list.operator}
-                    onValueChange={list.setOperator}
+                  <MarginsFilters
+                    value={{ operator: list.operator, zoneIds: list.zoneIds }}
+                    onApply={list.setFilters}
                   />
                 }
                 toolbar={

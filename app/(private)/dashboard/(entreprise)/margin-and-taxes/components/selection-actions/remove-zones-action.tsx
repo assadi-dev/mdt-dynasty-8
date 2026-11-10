@@ -4,7 +4,7 @@ import { Trash2Icon } from "lucide-react"
 
 import { ActionBarItem } from "@/components/ui/action-bar"
 import { ZONE } from "@/constants/zone"
-import type { Zone } from "@/features/zones/dto/schema"
+import type { ZoneWithUsage } from "@/features/zones/dto/schema"
 
 // Action groupée « Supprimer » de la barre flottante. Elle ne supprime pas elle-même : elle demande la
 // fenêtre de confirmation (`useDeleteZonesModal`), donc `preventDefault` garde la barre et la
@@ -13,8 +13,8 @@ export function RemoveZonesAction({
   zones,
   onRequest,
 }: {
-  zones: Zone[]
-  onRequest: (zones: Zone[]) => void
+  zones: ZoneWithUsage[]
+  onRequest: (zones: ZoneWithUsage[]) => void
 }) {
   return (
     <ActionBarItem

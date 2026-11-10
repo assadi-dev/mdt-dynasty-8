@@ -8,7 +8,18 @@ export const ZONE = {
   // En-têtes des colonnes, aussi affichés dans le menu « Colonnes ».
   column: {
     name: "Secteur",
+    margins: "Marges",
     createdAt: "Ajouté le",
+  },
+  // La colonne « Marges » : le nombre de marges qui ont le secteur, en lien vers l'onglet Marges filtré.
+  margins: {
+    none: "Aucune",
+    one: "marge",
+    many: "marges",
+    // Nom du lien pour un lecteur d'écran : « Voir les marges du secteur Nord ».
+    open: "Voir les marges du secteur",
+    // Dans la confirmation de suppression : « utilisé par 2 marges ».
+    usedBy: "utilisé par",
   },
   search: {
     label: "Rechercher un secteur",
@@ -53,6 +64,8 @@ export const ZONE = {
       "Il ne sera plus proposé et disparaîtra de la fiche des employés qui y sont affectés.",
     deleteManyDescription:
       "Ils ne seront plus proposés et disparaîtront de la fiche des employés qui y sont affectés.",
+    // Un secteur qu'une marge utilise ne se supprime pas : la liste de la confirmation le dit avant la demande.
+    inUse: "ne sera pas supprimé tant qu'une marge l'utilise",
     others: "autres",
   },
   button: {

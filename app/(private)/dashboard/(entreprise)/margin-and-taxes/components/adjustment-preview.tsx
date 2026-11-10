@@ -38,7 +38,7 @@ export function AdjustmentPreview({
   return (
     <div
       aria-live="polite"
-      className="flex flex-col gap-3 rounded-xl border border-lux-gold/30 bg-lux-gold/8 p-3.5"
+      className="flex flex-col gap-3 rounded-xl border border-lux-gold/30 bg-lux-gold/8 p-3.5 sm:gap-2 sm:p-3"
     >
       <div className="flex items-center gap-2">
         <CalculatorIcon
@@ -55,7 +55,7 @@ export function AdjustmentPreview({
 
       {ready && operator ? (
         <>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <span className="text-[15px] font-medium text-lux-muted">
               {formatDollars(BASE_PRICE)}
             </span>
@@ -63,7 +63,7 @@ export function AdjustmentPreview({
               aria-hidden="true"
               className="size-4 text-lux-muted"
             />
-            <span className="text-2xl font-bold text-lux-gold">
+            <span className="text-2xl font-bold text-lux-gold sm:text-xl">
               {formatDollars(
                 fixed
                   ? BASE_PRICE + value

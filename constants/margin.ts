@@ -9,6 +9,7 @@ export const MARGIN = {
   column: {
     name: "Marge",
     commercialMode: "Commercialisation",
+    zone: "Secteur",
     operator: "Sens",
     value: "Pourcentage",
     createdAt: "Ajoutée le",
@@ -32,13 +33,32 @@ export const MARGIN = {
   },
   filter: {
     operator: {
-      label: "Filtrer par sens",
+      label: "Sens",
       all: "Tous les sens",
       increase: "Augmentations",
       decrease: "Réductions",
     },
+    // Le menu « Secteur » : « Tous les secteurs », « Sans secteur », puis chaque secteur.
+    zone: {
+      label: "Secteur",
+      all: "Tous les secteurs",
+      none: "Sans secteur",
+    },
+    // « Effacer les filtres » : l'état vide d'une liste filtrée.
     reset: "Effacer les filtres",
+    // Le bouton « Filtres » et son panneau (calqué sur celui des locations et ventes) : le secteur et le sens
+    // se règlent ensemble, « Appliquer » les envoie, « Réinitialiser » vide le brouillon.
+    button: "Filtres",
+    title: "Filtres",
+    close: "Fermer les filtres",
+    // Lu par les technologies d'assistance après « Filtres » : la pastille du bouton n'est que visuelle.
+    active: (count: number) =>
+      count === 1 ? ", 1 filtre actif" : `, ${count} filtres actifs`,
+    clear: "Réinitialiser",
+    apply: "Appliquer",
   },
+  // Une marge sans secteur dans une cellule.
+  noZone: "—",
   form: {
     createTitle: "Ajouter une marge",
     createDescription:
@@ -56,6 +76,12 @@ export const MARGIN = {
     decreaseHint: "Le prix baisse de ce pourcentage.",
     value: "Pourcentage",
     valueUnit: "%",
+    // Le secteur pour lequel la marge est définie, facultatif.
+    zone: "Secteur",
+    zonePlaceholder: "Choisir un secteur",
+    zoneEmpty: "Aucun secteur",
+    zoneLoading: "Chargement des secteurs…",
+    zoneLoadError: "Impossible de charger les secteurs.",
   },
   success: {
     create: "Marge ajoutée.",

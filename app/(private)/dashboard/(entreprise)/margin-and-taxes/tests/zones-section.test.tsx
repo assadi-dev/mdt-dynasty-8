@@ -14,7 +14,7 @@ import { ModalProvider } from "@/components/shared/Modals/modal-provider"
 import { CHARGES } from "@/constants/charges"
 import { LIST } from "@/constants/list"
 import { ZONE } from "@/constants/zone"
-import type { Zone } from "@/features/zones/dto/schema"
+import type { ZoneWithUsage } from "@/features/zones/dto/schema"
 
 import { ChargesPageClient } from "../components/charges-page-client"
 import { fetchMarginCollectionApi } from "../services/margins.api"
@@ -73,10 +73,11 @@ const fetchMargins = vi.mocked(fetchMarginCollectionApi)
 const fetchTaxes = vi.mocked(fetchTaxCollectionApi)
 const fetchZones = vi.mocked(fetchZoneCollectionApi)
 
-const zone = (overrides: Partial<Zone>): Zone => ({
+const zone = (overrides: Partial<ZoneWithUsage>): ZoneWithUsage => ({
   id: "z1",
   name: "Nord",
   description: "Blaine County",
+  transactionTypeCount: 0,
   createdAt: new Date("2026-11-01T10:00:00Z"),
   updatedAt: new Date("2026-11-02T10:00:00Z"),
   ...overrides,
@@ -189,7 +190,54 @@ describe("onglet Secteurs", () => {
         .getAllByRole("columnheader")
         .map((header) => header.textContent)
         .filter(Boolean)
-    ).toEqual([ZONE.column.name, ZONE.column.createdAt, LIST.table.actions])
+    ).toEqual([
+      ZONE.column.name,
+      ZONE.column.margins,
+      ZONE.column.createdAt,
+      LIST.table.actions,
+    ])
+  })
+
+  test("la colonne « Marges » donne le nombre de marges du secteur, en lien vers l'onglet Marges filtré sur lui", async () => {
+    fetchZones.mockImplementation(async () =>
+      page([
+        zone({ id: "z1", name: "Nord", transactionTypeCount: 2 }),
+        zone({ id: "z2", name: "Sud", transactionTypeCount: 1 }),
+        zone({ id: "z3", name: "Port", transactionTypeCount: 0 }),
+      ])
+    )
+    renderPage("?view=zones")
+    const table = await zonesTable()
+
+    const nord = (await within(table).findByText("Nord")).closest("tr")!
+    const link = within(nord).getByRole("link", {
+      name: `2 ${ZONE.margins.many}, ${ZONE.margins.open} Nord`,
+    })
+    expect(link).toHaveTextContent(`2 ${ZONE.margins.many}`)
+    // Le lien rouvre la page sur l'onglet Marges (par défaut), filtré par ce secteur.
+    expect(link).toHaveAttribute(
+      "href",
+      "/dashboard/margin-and-taxes?zoneIds=z1"
+    )
+    // Au singulier pour une marge.
+    const sud = within(table).getByText("Sud").closest("tr")!
+    expect(within(sud).getByRole("link")).toHaveTextContent(
+      `1 ${ZONE.margins.one}`
+    )
+    // Sans marge : « Aucune », pas de lien.
+    const port = within(table).getByText("Port").closest("tr")!
+    expect(within(port).getByText(ZONE.margins.none)).toBeInTheDocument()
+    expect(within(port).queryByRole("link")).not.toBeInTheDocument()
+  })
+
+  test("la colonne « Marges » ne se trie pas (l'API ne le sait pas)", async () => {
+    renderPage("?view=zones")
+    const table = await zonesTable()
+    await within(table).findByText("Nord")
+    const header = within(table).getByRole("columnheader", {
+      name: new RegExp(ZONE.column.margins),
+    })
+    expect(within(header).queryByRole("button")).not.toBeInTheDocument()
   })
 
   test("sans le droit de lire les zones : pas d'onglet, aucune requête", async () => {

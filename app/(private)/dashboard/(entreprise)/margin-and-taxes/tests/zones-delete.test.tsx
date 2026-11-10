@@ -1,11 +1,17 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react"
 import { beforeEach, describe, expect, test, vi } from "vitest"
 
 import { ModalProvider } from "@/components/shared/Modals/modal-provider"
 import { ZONE } from "@/constants/zone"
-import { NotFound } from "@/core/http/http-errors"
-import type { Zone } from "@/features/zones/dto/schema"
+import { Conflict, NotFound } from "@/core/http/http-errors"
+import type { ZoneWithUsage } from "@/features/zones/dto/schema"
 import { toast } from "@/lib/toaster"
 
 import { useZoneRowActions } from "../hooks/use-zone-row-actions"
@@ -27,10 +33,15 @@ vi.mock("@/lib/toaster", () => ({
 const removeZone = vi.mocked(removeZoneApi)
 const removeZones = vi.mocked(removeZonesApi)
 
-const zone = (id: string, name: string): Zone => ({
+const zone = (
+  id: string,
+  name: string,
+  transactionTypeCount = 0
+): ZoneWithUsage => ({
   id,
   name,
   description: null,
+  transactionTypeCount,
   createdAt: new Date("2026-11-01T10:00:00Z"),
   updatedAt: new Date("2026-11-02T10:00:00Z"),
 })
@@ -44,7 +55,7 @@ function Harness({
   selection,
   onDeleted,
 }: {
-  selection: Zone[]
+  selection: ZoneWithUsage[]
   onDeleted: () => void
 }) {
   const row = useZoneRowActions()
@@ -57,7 +68,7 @@ function Harness({
   )
 }
 
-function renderHarness(selection: Zone[] = [NORD, SUD]) {
+function renderHarness(selection: ZoneWithUsage[] = [NORD, SUD]) {
   const onDeleted = vi.fn()
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -146,6 +157,74 @@ describe("Supprimer des secteurs (barre de sélection)", () => {
     expect(toast.success).toHaveBeenCalledWith({
       title: ZONE.success.deleteMany,
     })
+  })
+
+  test("un secteur qu'une marge utilise est signalé dans la liste, avant la demande ; les autres ne le sont pas", async () => {
+    renderHarness([
+      zone("z1", "Nord", 2),
+      zone("z2", "Sud", 1),
+      zone("z3", "Est"),
+    ])
+    fireEvent.click(screen.getByText("bar"))
+    const confirmation = await dialog()
+    const items = within(confirmation).getAllByRole("listitem")
+    expect(items[0]).toHaveTextContent(
+      `Nord · ${ZONE.margins.usedBy} 2 ${ZONE.margins.many}, ${ZONE.dialog.inUse}`
+    )
+    // Au singulier pour une marge.
+    expect(items[1]).toHaveTextContent(
+      `Sud · ${ZONE.margins.usedBy} 1 ${ZONE.margins.one}, ${ZONE.dialog.inUse}`
+    )
+    // Un secteur libre n'a aucune mention.
+    expect(items[2]).toHaveTextContent(/^Est$/)
+  })
+
+  test("le refus de l'API pour un secteur utilisé s'affiche : en fail avec sa raison, avertissement et la liste se recharge", async () => {
+    removeZones.mockResolvedValue({
+      success: ["z2"],
+      fail: [
+        {
+          id: "z1",
+          reason:
+            "Ce secteur est utilisé par 2 marges. Retirez-le d'abord de ces marges.",
+        },
+      ],
+    })
+    const { invalidate } = renderHarness([
+      zone("z1", "Nord", 2),
+      zone("z2", "Sud"),
+    ])
+    fireEvent.click(screen.getByText("bar"))
+    await dialog()
+    confirm()
+    await waitFor(() =>
+      expect(toast.warning).toHaveBeenCalledWith({
+        title: ZONE.partial.deleteMany,
+        description:
+          "Ce secteur est utilisé par 2 marges. Retirez-le d'abord de ces marges.",
+      })
+    )
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ZONES.collection })
+  })
+
+  test("un seul secteur utilisé : le Conflict de l'API devient le message du toast, la fenêtre reste ouverte", async () => {
+    removeZone.mockRejectedValue(
+      new Conflict(
+        "Ce secteur est utilisé par 1 marge. Retirez-le d'abord de cette marge."
+      )
+    )
+    renderHarness()
+    fireEvent.click(screen.getByText("row"))
+    await dialog()
+    confirm()
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith({
+        title: ZONE.error.delete,
+        description:
+          "Ce secteur est utilisé par 1 marge. Retirez-le d'abord de cette marge.",
+      })
+    )
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument()
   })
 
   test("au-delà de cinq noms : « + N autres »", async () => {

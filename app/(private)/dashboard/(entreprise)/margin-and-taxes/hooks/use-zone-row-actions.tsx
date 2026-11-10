@@ -3,7 +3,7 @@
 import { useMemo } from "react"
 
 import { MOBILE_SHEET_CLASS } from "@/components/shared/Modals/mobile-sheet"
-import type { Zone } from "@/features/zones/dto/schema"
+import type { Zone, ZoneWithUsage } from "@/features/zones/dto/schema"
 import { useModalController } from "@/hooks/use-modal-controller"
 import { cn } from "@/lib/utils"
 
@@ -27,7 +27,7 @@ export function useZoneRowActions() {
           contentClassName: cn("sm:max-w-[560px]", MOBILE_SHEET_CLASS),
           disablePointerDismissal: true,
         }),
-      remove: (zone: Zone) => requestDelete([zone]),
+      remove: (zone: ZoneWithUsage) => requestDelete([zone]),
     }),
     [open, requestDelete]
   )

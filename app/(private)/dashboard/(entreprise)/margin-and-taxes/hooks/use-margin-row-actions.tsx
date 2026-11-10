@@ -3,11 +3,12 @@
 import { useMemo } from "react"
 
 import type { TransactionType } from "@/features/transaction-types/dto/schema"
-import { MOBILE_SHEET_CLASS } from "@/components/shared/Modals/mobile-sheet"
 import { useModalController } from "@/hooks/use-modal-controller"
-import { cn } from "@/lib/utils"
 
-import { MarginFormModal } from "../components/modal/margin-form-modal"
+import {
+  MARGIN_FORM_MODAL_CLASS,
+  MarginFormModal,
+} from "../components/modal/margin-form-modal"
 import { useDeleteMarginsModal } from "./use-delete-margins-modal"
 
 // Les actions du menu « ⋮ » d'une ligne. `edit` ouvre la fenêtre de la marge, `remove` la
@@ -24,7 +25,7 @@ export function useMarginRowActions() {
         open({
           components: <MarginFormModal margin={margin} />,
           size: "lg",
-          contentClassName: cn("sm:max-w-[560px]", MOBILE_SHEET_CLASS),
+          contentClassName: MARGIN_FORM_MODAL_CLASS,
           disablePointerDismissal: true,
         }),
       remove: (margin: TransactionType) => requestDelete([margin]),

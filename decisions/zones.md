@@ -32,7 +32,7 @@ Table, service, routes API et onglet « Secteurs » en place · 09/11/2026, rout
      porte en plus une garde SQL (`not exists`), pour qu'une marge créée entre la vérification et l'écriture ne se retrouve pas sans secteur ;
   2. **sinon, supprimée, et retirée de l'affectation des employés** (leurs lignes de `employee_zones` sont effacées dans la même transaction SQL : un
      employé sans plus aucune zone redevient « Non affecté ») — **4ᵉ exception du §0 de `convention-code-metier.md`**. Avant, la zone restait liée mais invisible.
-  La liste (`GET /api/v1/zones`) rend `transactionTypeCount` (marges non supprimées) ; l'onglet « Secteurs » l'affiche. Vérifié sur la base locale
+  La liste (`GET /api/v1/zones`) rend `transactionTypeCount` (marges non supprimées, schéma `ZoneWithUsage` : la liste de choix des employés garde `ZoneSchema`, qui ignore le champ). L'onglet « Secteurs » l'affiche dans une colonne **« Marges »** (« 2 marges », « Aucune »), **en lien vers l'onglet Marges filtré** sur le secteur (`/dashboard/margin-and-taxes?zoneIds=<id>`) ; la confirmation de suppression signale, avant la demande, un secteur retenu par des marges (« utilisé par 2 marges, ne sera pas supprimé tant qu'une marge l'utilise ») ; le refus de l'API arrive en toast (409 d'une ligne, raison par secteur d'une sélection). Vérifié sur la base locale
   (zone utilisée → 409 ; marge détachée puis zone supprimée → 204 et l'employé affecté retrouve son affectation d'origine ; une marge supprimée ne retient pas
   la zone). Piège de Drizzle consigné dans le code : dans une requête à une seule table il écrit `"id"` sans nom de table, donc une sous-requête corrélée
   doit qualifier ses identifiants à la main.

@@ -9,7 +9,7 @@ import { Reveal, RevealItem } from "@/components/shared/Motion/reveal"
 import { SelectionActionBar } from "@/components/shared/selection-action-bar/selection-action-bar"
 import { Button } from "@/components/ui/button"
 import { ZONE } from "@/constants/zone"
-import type { Zone } from "@/features/zones/dto/schema"
+import type { ZoneWithUsage } from "@/features/zones/dto/schema"
 import { useModalController } from "@/hooks/use-modal-controller"
 import { cn } from "@/lib/utils"
 
@@ -24,7 +24,7 @@ import { ZonesEmpty } from "./table/zones-empty"
 
 // Le nom d'une ligne pour sa case à cocher : une fonction de module, de référence stable (une fonction
 // écrite dans le rendu reconstruirait les colonnes, donc les cellules et leur focus, à chaque rendu).
-const getZoneLabel = (zone: Zone) => zone.name
+const getZoneLabel = (zone: ZoneWithUsage) => zone.name
 
 // L'onglet « Secteurs » : le tableau partagé, branché sur `GET /api/v1/zones` (la table `zones`). Recherche
 // (nom et description), tri par nom ou par date d'ajout (un clic sur l'en-tête, croissant puis

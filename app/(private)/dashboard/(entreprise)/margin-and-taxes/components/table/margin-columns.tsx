@@ -13,6 +13,7 @@ import {
   MarginIdentityCell,
   OperatorBadge,
   PercentCell,
+  ZoneBadge,
 } from "./margin-cells"
 
 const helper = createDataTableColumnHelper<TransactionType>()
@@ -21,8 +22,8 @@ const helper = createDataTableColumnHelper<TransactionType>()
 // sans défilement latéral. Les autres colonnes se masquent sous `sm`.
 const FROM_SM = "max-sm:hidden"
 
-// Les colonnes de la maquette `s1MplV` (Marge, Sens, Pourcentage) et la commercialisation (location ou
-// vente, ajoutée après la maquette), puis les dates, masquées au
+// Les colonnes de la maquette `s1MplV` (Marge, Sens, Pourcentage), la commercialisation (location ou
+// vente) et le secteur (ajoutés après la maquette), puis les dates, masquées au
 // premier affichage. L'id d'une colonne triable est un champ de `TRANSACTION_TYPE_SORT_FIELDS` (« Marge »
 // se trie par nom) ; les autres déclarent `enableSorting: false`. Les colonnes se construisent une fois
 // par page (`useMemo`) : une référence stable à TanStack Table.
@@ -45,6 +46,18 @@ const baseColumns = () =>
       cell: ({ row }) => (
         <CommercialModeBadge commercialMode={row.original.commercialMode} />
       ),
+    }),
+    // Le secteur pour lequel la marge est définie, facultatif. L'API ne trie pas par secteur : on le filtre.
+    helper.display({
+      id: "zone",
+      header: MARGIN.column.zone,
+      enableSorting: false,
+      meta: {
+        label: MARGIN.column.zone,
+        headerClassName: FROM_SM,
+        cellClassName: FROM_SM,
+      },
+      cell: ({ row }) => <ZoneBadge zone={row.original.zone} />,
     }),
     helper.display({
       id: "operator",

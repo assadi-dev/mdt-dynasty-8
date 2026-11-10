@@ -6,7 +6,10 @@ import {
   useDataTable,
   type UseDataTableOptions,
 } from "@/components/shared/DataTable/hooks/use-data-table"
-import { ZONE_SORT_FIELDS, type Zone } from "@/features/zones/dto/schema"
+import {
+  ZONE_SORT_FIELDS,
+  type ZoneWithUsage,
+} from "@/features/zones/dto/schema"
 
 import { useFetchZoneCollection } from "./use-fetch-zone-collection"
 
@@ -30,7 +33,7 @@ const OPTIONS = {
 
 // Référence stable : `data?.items ?? []` créerait un tableau neuf à chaque rendu tant que la requête
 // charge, et TanStack Table recalculerait ses lignes.
-const NO_ZONES: Zone[] = []
+const NO_ZONES: ZoneWithUsage[] = []
 
 // Le tableau des secteurs : son état d'URL (page, taille, recherche, tri) donne la requête de la page
 // affichée (cf. `convention-requetes.md` §6).

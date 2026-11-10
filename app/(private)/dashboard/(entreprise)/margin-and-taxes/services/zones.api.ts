@@ -1,8 +1,8 @@
 import { readHttpError } from "@/core/http/http-errors"
 import {
   DeleteManyZonesResultSchema,
-  ZoneCollectionSchema,
   ZoneSchema,
+  ZoneWithUsageCollectionSchema,
   type CreateZoneDto,
   type ListZonesDto,
   type UpdateZoneDto,
@@ -16,7 +16,8 @@ const ITEM_URL = "/api/v1/zone"
 const JSON_HEADERS = { "Content-Type": "application/json" }
 
 // Sans `query`, l'API applique ses valeurs par défaut : première page, 25 lignes, les plus
-// récentes d'abord. `signal` annule la requête quand TanStack Query n'en a plus besoin.
+// récentes d'abord. Chaque secteur porte le nombre de marges qui l'utilisent (`transactionTypeCount`).
+// `signal` annule la requête quand TanStack Query n'en a plus besoin.
 export const fetchZoneCollectionApi = async (
   query: ListZonesDto = {},
   signal?: AbortSignal
@@ -27,7 +28,7 @@ export const fetchZoneCollectionApi = async (
     { signal }
   )
   if (!response.ok) throw await readHttpError(response)
-  return ZoneCollectionSchema.parse(await response.json())
+  return ZoneWithUsageCollectionSchema.parse(await response.json())
 }
 
 // Crée une zone : 201 avec la zone créée, 409 si son nom est déjà pris.

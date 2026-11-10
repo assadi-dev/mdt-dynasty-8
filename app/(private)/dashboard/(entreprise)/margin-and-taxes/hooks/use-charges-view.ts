@@ -5,7 +5,7 @@ import { parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs"
 import { CHARGES_VIEWS, type ChargesView } from "../types/charges"
 
 // L'onglet (`?view=taxes`) et, à côté, l'état de la liste de l'onglet quitté : page, taille, recherche,
-// tri et filtre. Changer d'onglet repart d'une liste neuve (`convention-requetes.md`, « Fiche d'un
+// tri et filtres (sens, type, secteur). Changer d'onglet repart d'une liste neuve (`convention-requetes.md`, « Fiche d'un
 // élément »), donc les efface tous.
 const PARAMS = {
   view: parseAsStringLiteral(CHARGES_VIEWS),
@@ -16,6 +16,7 @@ const PARAMS = {
   orderDirection: parseAsString,
   operator: parseAsString,
   type: parseAsString,
+  zoneIds: parseAsString,
 }
 
 const DEFAULT_VIEW: ChargesView = "margins"
@@ -41,6 +42,7 @@ export function useChargesView(available: readonly ChargesView[]) {
       orderDirection: null,
       operator: null,
       type: null,
+      zoneIds: null,
     })
   }
 

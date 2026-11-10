@@ -13,15 +13,19 @@ import { OPERATOR_TONES } from "../charge-tone"
 import { DeleteMarginAction } from "../table/delete-margin-action"
 import { EditMarginAction } from "../table/edit-margin-action"
 import { MarginsEmpty } from "../table/margins-empty"
-import { CommercialModeBadge, OperatorBadge } from "../table/margin-cells"
-import { OperatorFilter } from "../table/operator-filter"
+import {
+  CommercialModeBadge,
+  OperatorBadge,
+  ZoneBadge,
+} from "../table/margin-cells"
+import { MarginsFilters } from "../table/margins-filters"
 import { ChargeCard } from "./charge-card"
 import { ChargeCardList } from "./charge-card-list"
 import { ChargeMobileToolbar } from "./charge-mobile-toolbar"
 import { ChargeSortMenu } from "./charge-sort-menu"
 
 // L'onglet « Marges » en vue mobile (maquette `ONIoK`) : la barre d'outils (onglets, recherche, filtre
-// « Sens », compteur, tri), une carte par marge (médaillon du sens, nom, pastilles de la commercialisation et du sens, pourcentage en grand,
+// « Filtres » (secteur et sens), compteur, tri), une carte par marge (médaillon du sens, nom, pastilles de la commercialisation, du sens et du secteur, pourcentage en grand,
 // menu « ⋮ » : modifier, puis supprimer en dernier) et la pagination. Mêmes données et même état d'URL que
 // le tableau (`useMarginsTable`) ; pas de sélection multiple, la suppression se fait carte par carte.
 export function MarginsMobileList({
@@ -50,9 +54,9 @@ export function MarginsMobileList({
         searchLabel={MARGIN.search.label}
         searchPlaceholder={MARGIN.search.placeholder}
         filter={
-          <OperatorFilter
-            value={list.operator}
-            onValueChange={list.setOperator}
+          <MarginsFilters
+            value={{ operator: list.operator, zoneIds: list.zoneIds }}
+            onApply={list.setFilters}
             compact
           />
         }
@@ -91,6 +95,7 @@ export function MarginsMobileList({
                 <span className="flex flex-wrap gap-1.5 self-start">
                   <CommercialModeBadge commercialMode={margin.commercialMode} />
                   <OperatorBadge operator={margin.operator} />
+                  {margin.zone ? <ZoneBadge zone={margin.zone} /> : null}
                 </span>
               }
               value={formatSignedPercent(margin.value, margin.operator)}

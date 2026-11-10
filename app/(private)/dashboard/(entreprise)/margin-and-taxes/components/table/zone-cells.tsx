@@ -1,5 +1,8 @@
+import Link from "next/link"
+
 import { ZONE } from "@/constants/zone"
-import type { Zone } from "@/features/zones/dto/schema"
+import { APP_PAGES } from "@/core/page-and-routes"
+import type { Zone, ZoneWithUsage } from "@/features/zones/dto/schema"
 
 import { ZONE_TONE } from "../charge-tone"
 
@@ -23,5 +26,25 @@ export function ZoneIdentityCell({ zone }: { zone: Zone }) {
         </span>
       </div>
     </div>
+  )
+}
+
+// Le nombre de marges qui ont le secteur (« 2 marges », « Aucune »), en lien vers l'onglet Marges filtré sur lui
+// (`?zoneIds=`) : c'est par ces marges qu'on retrouve les transactions du secteur.
+export function ZoneMarginsCell({ zone }: { zone: ZoneWithUsage }) {
+  const count = zone.transactionTypeCount
+  if (count === 0) {
+    return <span className="text-lux-muted">{ZONE.margins.none}</span>
+  }
+  const word = count > 1 ? ZONE.margins.many : ZONE.margins.one
+  const href = `${APP_PAGES.marginAndTaxes.path}?${new URLSearchParams({ zoneIds: zone.id })}`
+  return (
+    <Link
+      href={href}
+      aria-label={`${count} ${word}, ${ZONE.margins.open} ${zone.name}`}
+      className="text-[13px] font-semibold text-lux-gold underline-offset-4 outline-none hover:text-lux-gold-soft hover:underline focus-visible:shadow-lux-focus"
+    >
+      {count} {word}
+    </Link>
   )
 }

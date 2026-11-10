@@ -1,16 +1,16 @@
 import { createDataTableColumnHelper } from "@/components/shared/DataTable/data-table-features"
 import { createActionsColumn } from "@/components/shared/DataTable/data-table-row-actions"
 import { ZONE } from "@/constants/zone"
-import type { Zone } from "@/features/zones/dto/schema"
+import type { ZoneWithUsage } from "@/features/zones/dto/schema"
 
 import type { ZoneRowActions } from "../../hooks/use-zone-row-actions"
 import { formatChargeDate } from "../../services/charges.utils"
 import type { ResourceAbilities } from "../../types/charges"
 import { DeleteZoneAction } from "./delete-zone-action"
 import { EditZoneAction } from "./edit-zone-action"
-import { ZoneIdentityCell } from "./zone-cells"
+import { ZoneIdentityCell, ZoneMarginsCell } from "./zone-cells"
 
-const helper = createDataTableColumnHelper<Zone>()
+const helper = createDataTableColumnHelper<ZoneWithUsage>()
 
 // Les colonnes du tableau : « Secteur » (nom et description) et « Ajouté le ». Ce sont les deux colonnes
 // que l'API sait trier ; leur id est un champ de `ZONE_SORT_FIELDS` (« Secteur » se trie par nom). Les
@@ -24,6 +24,13 @@ const baseColumns = () =>
       sortDescFirst: false,
       meta: { label: ZONE.column.name, cellClassName: "min-w-[170px]" },
       cell: ({ row }) => <ZoneIdentityCell zone={row.original} />,
+    }),
+    // Le nombre de marges du secteur, en lien vers l'onglet Marges filtré. L'API ne le trie pas.
+    helper.accessor("transactionTypeCount", {
+      header: ZONE.column.margins,
+      enableSorting: false,
+      meta: { label: ZONE.column.margins },
+      cell: ({ row }) => <ZoneMarginsCell zone={row.original} />,
     }),
     helper.accessor("createdAt", {
       header: ZONE.column.createdAt,
@@ -53,7 +60,7 @@ export function createZoneColumns({
 
   return [
     ...columns,
-    createActionsColumn<Zone>({
+    createActionsColumn<ZoneWithUsage>({
       getLabel: (zone) => zone.name,
       getActions: (zone) => [
         abilities.canUpdate && (

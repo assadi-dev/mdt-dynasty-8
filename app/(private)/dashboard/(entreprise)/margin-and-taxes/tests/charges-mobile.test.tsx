@@ -16,6 +16,7 @@ import { LIST } from "@/constants/list"
 import { MARGIN } from "@/constants/margin"
 import { TAX } from "@/constants/tax"
 import type { TransactionType } from "@/features/transaction-types/dto/schema"
+import type { ZoneWithUsage } from "@/features/zones/dto/schema"
 import type { Tax } from "@/features/taxes/dto/schema"
 
 import { ChargesPageClient } from "../components/charges-page-client"
@@ -24,6 +25,7 @@ import {
   fetchMarginCollectionApi,
 } from "../services/margins.api"
 import { fetchTaxCollectionApi } from "../services/taxes.api"
+import { fetchZoneCollectionApi } from "../services/zones.api"
 import type { ChargesAbilities, ResourceAbilities } from "../types/charges"
 
 vi.mock("../services/margins.api", () => ({
@@ -39,6 +41,14 @@ vi.mock("../services/taxes.api", () => ({
   updateTaxApi: vi.fn(),
   removeTaxApi: vi.fn(),
   removeTaxesApi: vi.fn(),
+}))
+
+vi.mock("../services/zones.api", () => ({
+  fetchZoneCollectionApi: vi.fn(),
+  createZoneApi: vi.fn(),
+  updateZoneApi: vi.fn(),
+  removeZoneApi: vi.fn(),
+  removeZonesApi: vi.fn(),
 }))
 
 const ALL_RIGHTS: ResourceAbilities = {
@@ -61,6 +71,23 @@ const ALL: ChargesAbilities = {
 
 const fetchMargins = vi.mocked(fetchMarginCollectionApi)
 const fetchTaxes = vi.mocked(fetchTaxCollectionApi)
+const fetchZones = vi.mocked(fetchZoneCollectionApi)
+
+const NORD: ZoneWithUsage = {
+  id: "zone-nord",
+  name: "Nord",
+  description: null,
+  transactionTypeCount: 1,
+  createdAt: new Date("2026-11-01T10:00:00Z"),
+  updatedAt: new Date("2026-11-01T10:00:00Z"),
+}
+const SUD: ZoneWithUsage = {
+  ...NORD,
+  id: "zone-sud",
+  name: "Sud",
+  transactionTypeCount: 0,
+}
+const ZONES = [NORD, SUD]
 const createMargin = vi.mocked(createMarginApi)
 
 const margin = (overrides: Partial<TransactionType>): TransactionType => ({
@@ -161,6 +188,7 @@ beforeEach(() => {
   fetchTaxes.mockImplementation(async (query) =>
     page(query?.pageSize === 1 ? TAXES.slice(0, 1) : TAXES, TAXES.length)
   )
+  fetchZones.mockImplementation(async () => page(ZONES))
 })
 
 afterEach(() => {
@@ -243,12 +271,43 @@ describe("vue mobile — Marges", () => {
     )
   })
 
-  test("le filtre « Sens » est à côté de la recherche", async () => {
+  test("le bouton « Filtres » est à côté de la recherche et réunit le secteur et le sens", async () => {
     const { lastUrl } = renderPage()
     await marginCards()
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: new RegExp(`^${MARGIN.filter.button}`),
+      })
+    )
+    const zones = within(
+      await screen.findByRole("group", { name: MARGIN.filter.zone.label })
+    )
+    fireEvent.click(await zones.findByRole("checkbox", { name: "Nord" }))
     press(screen.getByRole("combobox", { name: MARGIN.filter.operator.label }))
     press(screen.getByRole("option", { name: MARGIN.filter.operator.increase }))
-    await waitFor(() => expect(lastUrl()).toBe("?operator=increase"))
+    fireEvent.click(screen.getByRole("button", { name: MARGIN.filter.apply }))
+    await waitFor(() => {
+      const params = new URLSearchParams(lastUrl())
+      expect(params.get("operator")).toBe("increase")
+      expect(params.get("zoneIds")).toBe("zone-nord")
+    })
+  })
+
+  test("la carte d'une marge montre son secteur, et rien sans secteur", async () => {
+    fetchMargins.mockResolvedValue(
+      page([
+        margin({ zone: { id: "zone-nord", name: "Nord" } }),
+        margin({ id: "m2", name: "Ventes LS", zone: null }),
+      ])
+    )
+    renderPage()
+    const cards = await marginCards()
+    const withZone = within(cards)
+      .getByText("Location Blaine County")
+      .closest("li")!
+    expect(within(withZone).getByText("Nord")).toBeInTheDocument()
+    const without = within(cards).getByText("Ventes LS").closest("li")!
+    expect(within(without).queryByText("Nord")).not.toBeInTheDocument()
   })
 
   test("toucher une carte la choisit pour le simulateur", async () => {

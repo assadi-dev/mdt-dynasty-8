@@ -1,6 +1,6 @@
 "use client"
 
-import type { Zone } from "@/features/zones/dto/schema"
+import type { ZoneWithUsage } from "@/features/zones/dto/schema"
 
 import { useDeleteZonesModal } from "./use-delete-zones-modal"
 
@@ -15,6 +15,6 @@ export function useZonesSelectionActions({
   const requestDelete = useDeleteZonesModal()
 
   return {
-    remove: (zones: Zone[]) => requestDelete(zones, onDeleted),
+    remove: (zones: ZoneWithUsage[]) => requestDelete(zones, onDeleted),
   }
 }
