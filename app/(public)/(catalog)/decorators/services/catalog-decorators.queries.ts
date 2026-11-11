@@ -8,4 +8,6 @@ export const CATALOG_DECORATORS = {
   collection: COLLECTION,
   collectionInfinite: (query: Omit<ListCatalogDecoratorsDto, "page">) =>
     [...COLLECTION, "infinite", query] as const,
+  // La fiche d'un décorateur (la fenêtre de sa carte), à part de la liste : une autre route, une autre forme.
+  detail: (id: string) => ["catalog-decorators", "detail", id] as const,
 } as const

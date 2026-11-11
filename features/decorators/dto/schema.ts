@@ -87,6 +87,26 @@ export type PublicDecoratorCollection = z.infer<
   typeof PublicDecoratorCollectionSchema
 >
 
+// La fiche d'un décorateur **telle que la fenêtre de la page publique `/decorators` la lit**, au clic sur sa carte : la
+// projection publique plus ce qui permet de le joindre et de le choisir — téléphone, email, expérience, temps de création
+// moyen (11/11/2026, demandé par l'utilisateur : ses coordonnées sont publiques, à l'inverse de la décision du 06/11 qui
+// les gardait hors du catalogue). Les textes absents reviennent vides (`""`). **Lue à la demande, un décorateur à la fois**
+// (`GET /api/v1/decorator/[id]/catalog`) : les listes (accueil, grille, HTML préchargé) restent en `PublicDecorator`, sans
+// coordonnées, et la recherche publique ne les cherche toujours pas.
+export const PublicDecoratorDetailSchema = PublicDecoratorSchema.extend({
+  phone: z.string(),
+  email: z.string(),
+  experience: z.string(),
+  averageCreationTime: z.string(),
+})
+
+export type PublicDecoratorDetail = z.infer<typeof PublicDecoratorDetailSchema>
+
+// L'identifiant lu par la fiche publique : un UUID (`guid` : la forme seule, comme la fiche d'un bien). Un autre texte ne
+// désigne aucun décorateur : le service répond « introuvable » (404) **sans lire la base**, comme pour un id inconnu, et
+// non « requête invalide » (400).
+export const catalogDecoratorIdSchema = z.guid("Décorateur introuvable.")
+
 // La longueur maximale d'une recherche de la page publique : celle de toutes les listes (`SEARCH_MAX_LENGTH`). Le
 // navigateur coupe la recherche de l'URL à cette longueur plutôt que de la faire refuser.
 export const DECORATOR_SEARCH_MAX_LENGTH = SEARCH_MAX_LENGTH

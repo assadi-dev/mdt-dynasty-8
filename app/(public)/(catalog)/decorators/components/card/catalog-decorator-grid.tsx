@@ -22,11 +22,14 @@ export function CatalogDecoratorGrid({
   entrance,
   isRefetching,
   isBusy,
+  onOpen,
 }: {
   decorators: PublicDecorator[]
   entrance: CardEntrance
   isRefetching: boolean
   isBusy: boolean
+  // Ouvre la fenêtre du décorateur dont on clique la carte.
+  onOpen: (decorator: PublicDecorator) => void
 }) {
   return (
     <CatalogEntranceGrid
@@ -41,6 +44,7 @@ export function CatalogDecoratorGrid({
           decorator={decorator}
           className="w-full"
           sizes={CARD_SIZES}
+          onOpen={onOpen}
         />
       )}
     />

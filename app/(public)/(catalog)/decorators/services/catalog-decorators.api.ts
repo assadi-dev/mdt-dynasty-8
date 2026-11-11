@@ -1,6 +1,7 @@
 import { readHttpError } from "@/core/http/http-errors"
 import {
   PublicDecoratorCollectionSchema,
+  PublicDecoratorDetailSchema,
   type ListCatalogDecoratorsDto,
 } from "@/features/decorators/dto/schema"
 import { toQueryString } from "@/lib/query-string"
@@ -25,4 +26,19 @@ export const fetchCatalogDecoratorCollectionApi = async (
   )
   if (!response.ok) throw await readHttpError(response)
   return PublicDecoratorCollectionSchema.parse(await response.json())
+}
+
+// `GET /api/v1/decorator/[id]/catalog` : **publique** (aucune session), un décorateur en projection publique plus ses
+// coordonnées et son savoir-faire. Appelée au clic sur une carte (`useFetchCatalogDecorator`) : les listes, elles, ne portent
+// aucune coordonnée. L'id part dans l'URL ; une réponse non `ok` lève l'erreur typée de l'API (404 → `NotFound`).
+export const fetchCatalogDecoratorApi = async (
+  id: string,
+  signal?: AbortSignal
+) => {
+  const response = await fetch(
+    `/api/v1/decorator/${encodeURIComponent(id)}/catalog`,
+    { signal }
+  )
+  if (!response.ok) throw await readHttpError(response)
+  return PublicDecoratorDetailSchema.parse(await response.json())
 }

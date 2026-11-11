@@ -208,6 +208,88 @@ describe("latest", () => {
   })
 })
 
+// Fenêtre d'un décorateur de la page `/decorators` : la fiche publique, coordonnées comprises, lue au clic.
+describe("catalogDetail", () => {
+  const ID = "6f1f9a6e-3c2b-4d6e-9c0a-1b2c3d4e5f60"
+
+  test("est publique : aucune session ni permission n'est lue", async () => {
+    read.findById.mockResolvedValue(row)
+    await DecoratorsServicesImpl.catalogDetail(ID)
+    expect(accounts.requirePermission).not.toHaveBeenCalled()
+  })
+
+  test("rend la projection publique et de quoi joindre le décorateur : téléphone, email, expérience, temps de création", async () => {
+    read.findById.mockResolvedValue(row)
+
+    expect(await DecoratorsServicesImpl.catalogDetail(ID)).toEqual({
+      id: "decorator-id",
+      firstName: "Rose",
+      lastName: "De Bellombre",
+      decorationType: "",
+      photoUrl: toMediaUrl("photos/decorators/1761643200000.webp"),
+      phone: "555-2901",
+      email: "rosedebellombr@mail.fb",
+      experience: "Amateur",
+      averageCreationTime: "Quelques heures / Jours",
+    })
+    expect(read.findById).toHaveBeenCalledWith(ID)
+  })
+
+  test("ne rend ni l'id du média, ni les dates : rien au-delà de la fenêtre", async () => {
+    read.findById.mockResolvedValue(row)
+    const detail = await DecoratorsServicesImpl.catalogDetail(ID)
+    expect(Object.keys(detail).sort()).toEqual([
+      "averageCreationTime",
+      "decorationType",
+      "email",
+      "experience",
+      "firstName",
+      "id",
+      "lastName",
+      "phone",
+      "photoUrl",
+    ])
+  })
+
+  test("les champs absents en base reviennent vides ; sans photo, l'adresse est null", async () => {
+    read.findById.mockResolvedValue({
+      decorator: {
+        ...saved,
+        phone: null,
+        email: null,
+        experience: null,
+        averageCreationTime: null,
+      },
+      photoKey: null,
+    })
+
+    expect(await DecoratorsServicesImpl.catalogDetail(ID)).toMatchObject({
+      phone: "",
+      email: "",
+      experience: "",
+      averageCreationTime: "",
+      photoUrl: null,
+    })
+  })
+
+  test("un décorateur inconnu ou supprimé : NotFound", async () => {
+    read.findById.mockResolvedValue(null)
+    await expect(DecoratorsServicesImpl.catalogDetail(ID)).rejects.toThrow(
+      NotFound
+    )
+  })
+
+  test.each(["", "abc", "decorator-id", "../etc/passwd", "1", " "])(
+    "un id qui n'est pas un UUID (%j) : NotFound sans lire la base",
+    async (id) => {
+      await expect(DecoratorsServicesImpl.catalogDetail(id)).rejects.toThrow(
+        NotFound
+      )
+      expect(read.findById).not.toHaveBeenCalled()
+    }
+  )
+})
+
 // Lecture publique de la page `/decorators`.
 describe("catalogCollections", () => {
   const PUBLIC_KEYS = [

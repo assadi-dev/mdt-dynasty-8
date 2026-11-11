@@ -12,6 +12,7 @@ import {
   type Decorator,
   type DeleteManyDecoratorsResult,
   type PublicDecorator,
+  type PublicDecoratorDetail,
   type UpdateDecoratorDto,
 } from "./dto/schema"
 import { decoratorsValidator } from "./dto/validator"
@@ -60,6 +61,21 @@ function publicDecoratorFactory({
     lastName: decorator.lastName,
     decorationType: decorator.decorationType ?? "",
     photoUrl: photoKey ? toMediaUrl(photoKey) : null,
+  }
+}
+
+// La fiche publique d'un décorateur, pour la fenêtre de `/decorators` : la projection publique et de quoi le joindre.
+// Les textes absents reviennent vides, comme dans `Decorator`.
+function publicDecoratorDetailFactory(
+  row: DecoratorRow
+): PublicDecoratorDetail {
+  const { decorator } = row
+  return {
+    ...publicDecoratorFactory(row),
+    phone: decorator.phone ?? "",
+    email: decorator.email ?? "",
+    experience: decorator.experience ?? "",
+    averageCreationTime: decorator.averageCreationTime ?? "",
   }
 }
 
@@ -135,6 +151,16 @@ export const DecoratorsServicesImpl: DecoratorsServices = {
     const params = unwrap(decoratorsValidator.validateCatalogList(query))
     const { rows, total } = await read.findCatalogPage(params)
     return toPaginated(rows.map(publicDecoratorFactory), total, params)
+  },
+
+  // Publique : aucune session, aucune permission. Un id qui n'est pas un UUID ne désigne aucun décorateur : NotFound sans
+  // lecture (pas un 400), comme la fiche publique d'un bien. `findById` ne rend jamais un décorateur supprimé.
+  async catalogDetail(id) {
+    const valid = decoratorsValidator.validateCatalogId(id)
+    if (!valid.success) throw new NotFound(DECORATOR_NOT_FOUND)
+    const row = await read.findById(valid.data)
+    if (!row) throw new NotFound(DECORATOR_NOT_FOUND)
+    return publicDecoratorDetailFactory(row)
   },
 
   async collections(query = {}) {
