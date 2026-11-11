@@ -69,6 +69,15 @@ export const CATALOG = {
     },
     filters: {
       label: "Filtrer le catalogue",
+      // Le bouton de la barre qui ouvre le popover des listes (type, catégorie, disponibilité, tri), le nom du popover,
+      // et ses deux boutons : « Appliquer » (or) pose les choix dans l'URL, « Réinitialiser » les remet à zéro.
+      trigger: "Filtres",
+      // « Filtres, 2 actifs » : le nom accessible du bouton quand des listes ne sont pas à leur défaut.
+      triggerActive: (count: number) =>
+        `Filtres, ${count} ${count === 1 ? "actif" : "actifs"}`,
+      panel: "Filtres du catalogue",
+      apply: "Appliquer",
+      reset: "Réinitialiser",
       sort: "Trier par",
       // Les tris proposés (`CATALOG_SORTS`) : jamais par prix, le catalogue n'en montre aucun.
       sorts: {

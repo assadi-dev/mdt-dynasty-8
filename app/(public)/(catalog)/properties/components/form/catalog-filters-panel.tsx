@@ -1,53 +1,32 @@
 "use client"
 
 import { cn } from "cn"
-import { ArrowDownUp } from "lucide-react"
 import { useState } from "react"
 
 import { CatalogPanel } from "@/app/(public)/catalog/components/catalog-panel"
-import {
-  FILTER_SELECT_CLASS,
-  FilterField,
-} from "@/app/(public)/catalog/components/filter-field"
-import {
-  PropertyFiltersFields,
-  PropertyFiltersSubmit,
-} from "@/app/(public)/catalog/components/property-filters-fields"
-import { MenuSelect } from "@/components/shared/Inputs/menu-select"
+import { PropertySearchFilter } from "@/app/(public)/catalog/components/property-filters-fields"
 import { CATALOG } from "@/constants/catalog"
 
 import {
-  CATALOG_SORTS,
-  isCatalogSort,
+  countCatalogSelectorFilters,
+  EMPTY_CATALOG_FILTERS,
   type CatalogFiltersDraft,
-  type CatalogSort,
 } from "../../services/catalog-properties.utils"
+import { CatalogFiltersPopover } from "./catalog-filters-popover"
 
 const TEXTS = CATALOG.properties.filters
 
 type Choice = { id: string; name: string }
 
-// Les choix du tri, dans l'ordre du menu (`CATALOG_SORTS`) : ajouter un tri, c'est une entrée ici et une dans la table.
-const SORT_ITEMS = (Object.keys(CATALOG_SORTS) as CatalogSort[]).map(
-  (sort) => ({ value: sort, label: TEXTS.sorts[sort] })
-)
-
-// La grille du panneau : une colonne sur mobile, deux dès `sm` (la recherche et « Valider » sur toute la largeur), puis
-// une seule rangée dès `xl` (la recherche plus large, « Valider » à sa taille).
-const GRID =
-  "grid grid-cols-1 items-end gap-x-4 gap-y-4.5 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,1fr))_auto]"
-const WIDE = "sm:col-span-2 xl:col-span-1"
-
-// Le panneau de filtres du catalogue (`Zb8gZ` « Filter Panel », maquette `cD4Ck`) : **plus de poids que la barre de la
-// Galerie** — le cadre partagé `CatalogPanel` (fond `surface-1`, rayon 8, liseré or à 20 %, le même que le panneau de
-// `/decorators`), chaque champ avec son intitulé visible.
-// Mêmes champs que la Galerie (`PropertyFiltersFields` : recherche d'une adresse, type de bien, catégorie,
-// disponibilité), **plus « Trier par »**, puis « Valider », le seul bouton or de la page.
+// La barre de filtres du catalogue (`Zb8gZ` « Filter Panel », maquette `cD4Ck`) : le cadre partagé `CatalogPanel` (fond
+// `surface-1`, rayon 8, liseré or à 20 %, le même que le panneau de `/decorators`) avec **la recherche d'une adresse** et le
+// bouton **« Filtres »**, qui ouvre un popover (`CatalogFiltersPopover`) avec le type de bien, la catégorie, la disponibilité
+// et « Trier par », puis « Réinitialiser » et « Appliquer » (le seul bouton or de la page).
 //
-// Les filtres **s'appliquent à « Valider »** (ou Entrée dans la recherche), jamais à la frappe : le panneau tient un
-// brouillon, parti des filtres de l'URL (`initial`), et le rend à `onApply`. Quand les filtres appliqués changent
-// (`syncKey` : « Valider », le bouton retour, « Effacer les filtres »), le brouillon repart de la nouvelle URL, sans
-// remonter le formulaire : le focus reste sur « Valider ».
+// Les filtres **s'appliquent à « Appliquer »** (popover) **ou à Entrée dans la recherche**, jamais à la frappe : le panneau
+// tient un brouillon, parti des filtres de l'URL (`initial`), et le rend à `onApply`. Quand les filtres appliqués changent
+// (`syncKey` : « Appliquer », le bouton retour, « Effacer les filtres »), le brouillon repart de la nouvelle URL, sans
+// remonter le formulaire.
 export function CatalogFiltersPanel({
   initial,
   syncKey,
@@ -77,29 +56,31 @@ export function CatalogFiltersPanel({
     <CatalogPanel
       label={TEXTS.label}
       onSubmit={() => onApply(draft)}
-      className={cn(GRID, className)}
+      className={cn(
+        "flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4",
+        className
+      )}
     >
-      <PropertyFiltersFields
-        labelled
+      <PropertySearchFilter
         draft={draft}
         onChange={(filters) => setDraft({ ...draft, ...filters })}
+      />
+      <CatalogFiltersPopover
+        draft={draft}
+        appliedCount={countCatalogSelectorFilters(initial)}
         types={types}
         categories={categories}
-        className={{ search: WIDE }}
+        onChange={setDraft}
+        onApply={() => onApply(draft)}
+        // Les listes remises à leur défaut, la recherche gardée : il reste à « Appliquer ».
+        onReset={() =>
+          setDraft({ ...EMPTY_CATALOG_FILTERS, search: draft.search })
+        }
+        // Refermer sans appliquer : les listes reviennent à ce qui est appliqué, la saisie de la recherche reste.
+        onDismiss={() =>
+          setDraft((current) => ({ ...initial, search: current.search }))
+        }
       />
-      <FilterField label={TEXTS.sort}>
-        <MenuSelect
-          label={TEXTS.sort}
-          icon={ArrowDownUp}
-          items={SORT_ITEMS}
-          value={draft.sort}
-          onValueChange={(sort) => {
-            if (isCatalogSort(sort)) setDraft({ ...draft, sort })
-          }}
-          className={FILTER_SELECT_CLASS}
-        />
-      </FilterField>
-      <PropertyFiltersSubmit className={cn(WIDE, "xl:w-auto")} />
     </CatalogPanel>
   )
 }

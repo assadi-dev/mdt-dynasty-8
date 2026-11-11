@@ -43,16 +43,27 @@ Plan et maquette : [maquette/decisions/catalogue-biens.md](../maquette/decisions
 - **Défilement infini** : `useInfiniteQuery` (`useFetchCatalogPropertyInfiniteCollection`, `keepPreviousData`) +
   `useInfiniteSentinel` (`hooks/`, réutilisé tel quel) posé sur le pied de liste. Pages de **12** (`CATALOG_PAGE_SIZE`) : 12 se
   divise par 1, 2, 3 et 4 colonnes, chaque page remplit donc des rangées entières.
-- **Filtres** : appliqués à **« Valider »** (ou Entrée), jamais à la frappe ; l'URL change d'un coup (`history: "replace"`).
-  `isAvailable` est lu en littéral `"true"` / `"false"` (`parseAsBoolean` lirait toute autre valeur comme `false`). Le
-  brouillon du panneau se remet à l'URL quand elle change (`syncKey`, état réglé pendant le rendu), sans remonter le
-  formulaire (le focus reste sur « Valider »).
+- **Filtres** (popover, 11/11/2026) : la barre du catalogue (`CatalogFiltersPanel`) ne garde que **la recherche** d'une adresse
+  et le bouton **« Filtres »** ; les quatre listes — type de bien, catégorie, disponibilité, « Trier par » — sont dans un
+  **popover** (`CatalogFiltersPopover`, même mécanique que le menu « Filtres » de la Galerie) avec **« Réinitialiser »** et
+  **« Appliquer »** (le seul bouton or, ex-« Valider »). Les filtres s'appliquent à « Appliquer » **ou à Entrée dans la
+  recherche**, jamais à la frappe ; l'URL change d'un coup (`history: "replace"`). « Réinitialiser » remet les quatre listes à
+  leur défaut **dans le brouillon seulement** (la recherche reste) : il faut ensuite « Appliquer » ; il est éteint quand rien
+  n'est à remettre. **Refermer sans appliquer** (Échap, clic à côté, le bouton) abandonne les choix des listes : le popover
+  rouvre sur ce qui est appliqué (`onDismiss`), la recherche saisie reste. Le bouton affiche, sur une pastille or, le nombre de
+  listes **appliquées** qui ne sont pas à leur défaut (`countCatalogSelectorFilters`, nom accessible « Filtres, 2 actifs ») :
+  les filtres sont cachés, il faut voir qu'il y en a. Les boutons du popover sont de simples `button` (le popover est dans un
+  portail, hors du formulaire de la barre). La Galerie de l'accueil ne change pas. `isAvailable` est lu en littéral
+  `"true"` / `"false"` (`parseAsBoolean` lirait toute autre valeur comme `false`). Le brouillon du panneau se remet à l'URL
+  quand elle change (`syncKey`, état réglé pendant le rendu), sans remonter le formulaire.
 - **Tri** : `CATALOG_SORTS` (Strategy : une entrée = un couple `orderBy` / `orderDirection`) : Plus récents (défaut, absent
   de l'URL), Plus anciens, Nom A→Z, Nom Z→A.
-- **Champs partagés avec la Galerie** : `PropertyFiltersFields` + `PropertyFiltersSubmit`
-  (`app/(public)/catalog/components/property-filters-fields.tsx`) et le brouillon `PropertyFiltersDraft`
-  (`app/(public)/catalog/lib/property-filters.ts`). `GalleryFiltersBar` les utilise dans son menu, le panneau du catalogue
-  les affiche avec leurs intitulés et ajoute « Trier par ». Textes communs : `CATALOG.filters`.
+- **Champs partagés avec la Galerie** : `PropertyFiltersFields` (= `PropertySearchFilter` + `PropertySelectFilters`) et
+  `PropertyFiltersSubmit` (`app/(public)/catalog/components/property-filters-fields.tsx`, qui prend `label`, `type` et
+  `onClick` pour le « Appliquer » du popover) et le brouillon `PropertyFiltersDraft`
+  (`app/(public)/catalog/lib/property-filters.ts`). `GalleryFiltersBar` les utilise tous dans son menu ; le catalogue pose
+  `PropertySearchFilter` dans sa barre et `PropertySelectFilters` (avec leurs intitulés) dans son popover, et ajoute
+  « Trier par ». Textes communs : `CATALOG.filters` ; ceux du popover : `CATALOG.properties.filters`.
 - **États** : squelettes aux dimensions des cartes (`PropertyGalleryCardSkeleton`, partagé avec la Galerie) au premier
   chargement et pendant la page suivante ; vide (catalogue vide, ou filtres sans résultat + « Effacer les filtres ») ; erreur
   (« Réessayer ») ; échec de la page suivante (les cartes restent, « Réessayer » dans le pied de liste).
@@ -122,7 +133,7 @@ Le parallax des photos (`ParallaxPhoto`) n'est pas touché : l'entrée anime le 
 - `features/properties/tests/services.test.ts` (`catalogCollections`) : publique, projection sans champ sensible, filtres et
   tri convertis, `isOnline` ignoré, tri par prix refusé.
 - `app/api/v1/(properties)/tests/properties-routes.test.ts` : `GET /properties/catalog`.
-- `app/(public)/(catalog)/properties/tests/` : `properties-page.test.tsx` (rendu, URL lue à l'ouverture, « Valider »,
+- `app/(public)/(catalog)/properties/tests/` : `properties-page.test.tsx` (rendu, URL lue à l'ouverture, « Appliquer », « Réinitialiser », fermeture sans appliquer,
   infini, vide, erreur, préchargement serveur sans appel réseau), `catalog-properties-utils.test.ts` (URL de la Galerie, tri),
   `catalog-motion.test.tsx` (décalage borné, un seul observateur, une carte n'entre qu'une fois, seules les nouvelles attendent),
   `properties.e2e.ts`.

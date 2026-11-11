@@ -358,8 +358,8 @@ via URL signée ou publique selon que le bien est publié.
   l'accueil lit les biens publiés (mock optionnel par `NEXT_PUBLIC_USE_FEATURED_PROPERTIES_MOCK=true`). La page
   `/dashboard/manage-property-exceptions` est faite (choix filtré par catégorie, type et nom, aperçu de la mosaïque, ordre par
   glisser-déposer, **API réelle**), à comparer à la trame `St06k` — cf. `decisions/biens-d-exception.md`.
-- Catalogue public `/properties` fait (06/11/2026) : en-tête et compteur, panneau de filtres (champs partagés avec la
-  Galerie de l'accueil + « Trier par », appliqués à « Valider », état dans l'URL par nuqs, relu côté serveur par `createLoader`),
+- Catalogue public `/properties` fait (06/11/2026) : en-tête et compteur, barre de filtres (recherche + bouton « Filtres »
+  qui ouvre un popover : listes de la Galerie de l'accueil + « Trier par », « Réinitialiser » / « Appliquer » ; état dans l'URL par nuqs, relu côté serveur par `createLoader`),
   grille de `PropertyGalleryCard` en **défilement infini** (première page préchargée côté serveur). Lecture **publique**
   `GET /api/v1/properties/catalog` (`PropertiesServicesImpl.catalogCollections`) : biens en ligne avec une photo, projection
   `{ id, name, status, coverUrl }` sans prix, tri `createdAt` / `name`, `availableTotal` — cf. `decisions/catalogue-des-biens.md`

@@ -143,6 +143,12 @@ export function toCatalogSearchParams(
   }
 }
 
+// Combien des listes du popover (type, catégorie, disponibilité, tri) s'écartent de leur défaut : le nombre du bouton
+// « Filtres » et ce qui allume « Réinitialiser ». La recherche reste dans la barre, elle ne compte pas ici.
+export const countCatalogSelectorFilters = (draft: CatalogFiltersDraft) =>
+  [draft.typeId, draft.categoryId, draft.isAvailable].filter(Boolean).length +
+  (draft.sort === DEFAULT_CATALOG_SORT ? 0 : 1)
+
 // Des filtres sont-ils posés (hors tri) ? L'état vide propose alors de les effacer.
 export const hasCatalogFilters = (params: CatalogSearchParams) =>
   params.search.trim() !== "" ||

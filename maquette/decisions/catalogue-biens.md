@@ -193,3 +193,10 @@ entrée échelonnée des **nouvelles** cartes à chaque page (`li[data-catalog-c
 remontent pas) ; transition squelette → contenu (`[data-catalog-loading]`) ; compteur qui défile
 (`[data-catalog-count]`) ; atténuation pendant le changement de filtres (aujourd'hui `opacity-50` sur la grille) ; pied de
 liste `[data-catalog-status]`. Le tout sous `prefers-reduced-motion`.
+
+## 12. Filtres dans un popover (11/11/2026)
+
+Écart **voulu** avec la trame `Zb8gZ` (qui montre quatre listes et « Valider » en une rangée) : sur demande, la barre ne garde
+que la recherche et un bouton **« Filtres »**, et les listes (type de bien, catégorie, disponibilité, tri) passent dans un
+**popover** avec « Réinitialiser » et « Appliquer » (or). Pas de trame dans la maquette : à dessiner si elle doit refléter la page.
+Détail et comportements : `decisions/catalogue-des-biens.md`, « Filtres ».

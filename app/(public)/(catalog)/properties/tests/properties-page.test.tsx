@@ -178,8 +178,15 @@ const cardNames = () =>
 const panel = () => screen.getByRole("search", { name: "Filtrer le catalogue" })
 const searchField = () =>
   within(panel()).getByRole("searchbox", { name: "Rechercher une adresse" })
+// Les listes sont dans le popover du bouton « Filtres » : il s'ouvre dans un portail, hors du panneau.
+const filtersButton = () =>
+  within(panel()).getByRole("button", { name: /^Filtres/ })
+const popover = () =>
+  screen.getByRole("dialog", { name: "Filtres du catalogue" })
+const popoverButton = (name: string) =>
+  within(popover()).getByRole("button", { name })
 const combobox = (name: string) =>
-  within(panel()).getByRole("combobox", { name })
+  within(popover()).getByRole("combobox", { name })
 
 // Les listes de Base UI réagissent aux événements de pointeur complets.
 function click(element: HTMLElement) {
@@ -189,6 +196,14 @@ function click(element: HTMLElement) {
   fireEvent.mouseUp(element)
   fireEvent.click(element)
 }
+
+async function openFilters() {
+  click(filtersButton())
+  await screen.findByRole("dialog", { name: "Filtres du catalogue" })
+}
+
+const waitForPopoverClosed = () =>
+  waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
 
 async function choose(name: string, option: string) {
   click(combobox(name))
@@ -242,21 +257,28 @@ describe("rendu", () => {
     // Aucun prix sur les cartes.
     expect(screen.queryByText(/\$/)).not.toBeInTheDocument()
 
-    // Le panneau : les quatre champs de la Galerie, plus le tri, et « Valider ».
+    // La barre : la recherche et le bouton « Filtres », sans aucune liste ni « Valider ».
     expect(searchField()).toHaveValue("")
+    expect(filtersButton()).toHaveAccessibleName("Filtres")
+    expect(within(panel()).queryByRole("combobox")).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: "Valider" })
+    ).not.toBeInTheDocument()
+
+    // Le popover : les trois listes de la Galerie, plus le tri, « Réinitialiser » (éteint : rien à remettre) et « Appliquer ».
+    await openFilters()
     expect(combobox("Type de bien")).toHaveTextContent("Tous les types")
     expect(combobox("Catégorie")).toHaveTextContent("Toutes les catégories")
-    expect(combobox("Disponibilité")).toHaveTextContent(
-      "Toutes disponibilités"
-    )
+    expect(combobox("Disponibilité")).toHaveTextContent("Toutes disponibilités")
     expect(combobox("Trier par")).toHaveTextContent("Plus récents")
-    expect(
-      within(panel()).getByRole("button", { name: "Valider" })
-    ).toBeInTheDocument()
+    expect(popoverButton("Réinitialiser")).toBeDisabled()
+    expect(popoverButton("Appliquer")).toBeEnabled()
   })
 
   test("sans filtre, la première demande ne porte que la taille de page", async () => {
-    const fetchMock = stubRoutes(() => Response.json(catalogPage([property("a")])))
+    const fetchMock = stubRoutes(() =>
+      Response.json(catalogPage([property("a")]))
+    )
     renderPage()
     await screen.findByText("Bien a")
 
@@ -266,7 +288,9 @@ describe("rendu", () => {
   test("le compteur s'accorde : un seul bien, aucun disponible", async () => {
     stubRoutes(() =>
       Response.json(
-        catalogPage([property("a", { status: "unavailable" })], { availableTotal: 0 })
+        catalogPage([property("a", { status: "unavailable" })], {
+          availableTotal: 0,
+        })
       )
     )
     renderPage()
@@ -282,7 +306,9 @@ describe("rendu", () => {
 
 describe("filtres dans l'URL", () => {
   test("à l'ouverture, la page lit les filtres que la Galerie de l'accueil pose dans l'URL", async () => {
-    const fetchMock = stubRoutes(() => Response.json(catalogPage([property("a")])))
+    const fetchMock = stubRoutes(() =>
+      Response.json(catalogPage([property("a")]))
+    )
     renderPage({
       searchParams:
         "?search=villa&typeId=type-garage&categoryId=cat-prestige&isAvailable=false&orderBy=name&orderDirection=asc",
@@ -302,6 +328,9 @@ describe("filtres dans l'URL", () => {
       },
     ])
     expect(searchField()).toHaveValue("villa")
+    // Les quatre listes qui ne sont pas à leur défaut : le nombre du bouton.
+    expect(filtersButton()).toHaveAccessibleName("Filtres, 4 actifs")
+    await openFilters()
     await waitFor(() =>
       expect(combobox("Type de bien")).toHaveTextContent("Garage")
     )
@@ -311,15 +340,19 @@ describe("filtres dans l'URL", () => {
   })
 
   test("une valeur illisible de l'URL est ignorée : tri par prix, disponibilité inconnue", async () => {
-    const fetchMock = stubRoutes(() => Response.json(catalogPage([property("a")])))
+    const fetchMock = stubRoutes(() =>
+      Response.json(catalogPage([property("a")]))
+    )
     renderPage({ searchParams: "?orderBy=salePrice&isAvailable=peut-etre" })
     await screen.findByText("Bien a")
 
     expect(catalogCalls(fetchMock)).toEqual([{ pageSize: "12", page: "1" }])
+    expect(filtersButton()).toHaveAccessibleName("Filtres")
+    await openFilters()
     expect(combobox("Trier par")).toHaveTextContent("Plus récents")
   })
 
-  test("les filtres s'appliquent à « Valider », pas à la frappe ; le tri par défaut ne s'écrit pas", async () => {
+  test("les filtres s'appliquent à « Appliquer », pas à la frappe ; le tri par défaut ne s'écrit pas", async () => {
     const fetchMock = stubRoutes((params) =>
       Response.json(
         catalogPage(
@@ -333,13 +366,14 @@ describe("filtres dans l'URL", () => {
     await screen.findByText("Bien a")
 
     fireEvent.change(searchField(), { target: { value: "  villa " } })
+    await openFilters()
     await choose("Disponibilité", "Disponible")
     await choose("Trier par", "Nom, de Z à A")
     // Rien n'est parti pendant la saisie.
     expect(catalogCalls(fetchMock)).toHaveLength(1)
     expect(onUrlUpdate).not.toHaveBeenCalled()
 
-    fireEvent.click(within(panel()).getByRole("button", { name: "Valider" }))
+    fireEvent.click(popoverButton("Appliquer"))
 
     expect(await screen.findByText("Villa Aurore")).toBeInTheDocument()
     expect(onUrlUpdate).toHaveBeenLastCalledWith(
@@ -353,12 +387,16 @@ describe("filtres dans l'URL", () => {
       orderDirection: "desc",
       page: "1",
     })
-    // Le brouillon suit l'URL appliquée.
+    // Le brouillon suit l'URL appliquée ; le popover s'est refermé, le bouton compte les deux listes posées.
     expect(searchField()).toHaveValue("villa")
+    await waitForPopoverClosed()
+    expect(filtersButton()).toHaveAccessibleName("Filtres, 2 actifs")
   })
 
-  test("Entrée dans la recherche applique aussi les filtres", async () => {
-    const fetchMock = stubRoutes(() => Response.json(catalogPage([property("a")])))
+  test("Entrée dans la recherche applique la recherche", async () => {
+    const fetchMock = stubRoutes(() =>
+      Response.json(catalogPage([property("a")]))
+    )
     const { onUrlUpdate } = renderPage()
     await screen.findByText("Bien a")
 
@@ -373,6 +411,70 @@ describe("filtres dans l'URL", () => {
         search: "vespucci",
       })
     )
+  })
+
+  test("« Réinitialiser » remet les listes à leur défaut dans le brouillon, la recherche reste ; rien ne part avant « Appliquer »", async () => {
+    const fetchMock = stubRoutes(() =>
+      Response.json(catalogPage([property("a")]))
+    )
+    const { onUrlUpdate } = renderPage({
+      searchParams:
+        "?search=villa&typeId=type-garage&isAvailable=false&orderBy=name&orderDirection=asc",
+    })
+    await screen.findByText("Bien a")
+    await openFilters()
+    await waitFor(() =>
+      expect(combobox("Type de bien")).toHaveTextContent("Garage")
+    )
+
+    fireEvent.click(popoverButton("Réinitialiser"))
+
+    expect(combobox("Type de bien")).toHaveTextContent("Tous les types")
+    expect(combobox("Disponibilité")).toHaveTextContent("Toutes disponibilités")
+    expect(combobox("Trier par")).toHaveTextContent("Plus récents")
+    expect(popoverButton("Réinitialiser")).toBeDisabled()
+    expect(searchField()).toHaveValue("villa")
+    expect(onUrlUpdate).not.toHaveBeenCalled()
+    expect(catalogCalls(fetchMock)).toHaveLength(1)
+
+    fireEvent.click(popoverButton("Appliquer"))
+
+    await waitFor(() =>
+      expect(onUrlUpdate).toHaveBeenLastCalledWith("?search=villa")
+    )
+    await waitFor(() =>
+      expect(catalogCalls(fetchMock).at(-1)).toEqual({
+        pageSize: "12",
+        search: "villa",
+        page: "1",
+      })
+    )
+    await waitForPopoverClosed()
+    expect(filtersButton()).toHaveAccessibleName("Filtres")
+  })
+
+  test("refermer le popover sans appliquer abandonne les choix des listes ; la recherche saisie reste", async () => {
+    const fetchMock = stubRoutes(() =>
+      Response.json(catalogPage([property("a")]))
+    )
+    const { onUrlUpdate } = renderPage()
+    await screen.findByText("Bien a")
+
+    fireEvent.change(searchField(), { target: { value: "villa" } })
+    await openFilters()
+    await choose("Disponibilité", "Disponible")
+    // Le bouton « Filtres » rebascule le popover : il se referme sans « Appliquer ».
+    click(filtersButton())
+    await waitForPopoverClosed()
+
+    expect(onUrlUpdate).not.toHaveBeenCalled()
+    expect(catalogCalls(fetchMock)).toHaveLength(1)
+    expect(searchField()).toHaveValue("villa")
+    expect(filtersButton()).toHaveAccessibleName("Filtres")
+
+    // Il rouvre sur ce qui est appliqué.
+    await openFilters()
+    expect(combobox("Disponibilité")).toHaveTextContent("Toutes disponibilités")
   })
 })
 
@@ -398,10 +500,7 @@ describe("défilement infini", () => {
 
     expect(await screen.findByText("Bien p13")).toBeInTheDocument()
     expect(cardNames()).toHaveLength(13)
-    expect(catalogCalls(fetchMock).map((call) => call.page)).toEqual([
-      "1",
-      "2",
-    ])
+    expect(catalogCalls(fetchMock).map((call) => call.page)).toEqual(["1", "2"])
     expect(screen.getByRole("status")).toHaveTextContent(
       "Les 13 biens sont affichés"
     )
@@ -418,13 +517,16 @@ describe("défilement infini", () => {
     let failNext = true
     let release: () => void = () => {}
     stubRoutes(async (params) => {
-      if (params.get("page") !== "2") return Response.json(catalogPage(first, { total: 13 }))
+      if (params.get("page") !== "2")
+        return Response.json(catalogPage(first, { total: 13 }))
       await new Promise<void>((resolve) => (release = resolve))
       if (failNext) {
         failNext = false
         return Response.json({ message: "Panne." }, { status: 500 })
       }
-      return Response.json(catalogPage([property("p13")], { total: 13, page: 2 }))
+      return Response.json(
+        catalogPage([property("p13")], { total: 13, page: 2 })
+      )
     })
     renderPage()
     await screen.findByText("Bien p1")
@@ -470,7 +572,9 @@ describe("états", () => {
 
   test("aucun résultat avec des filtres : « Effacer les filtres » vide l'URL et le panneau", async () => {
     const fetchMock = stubRoutes((params) =>
-      Response.json(params.has("search") ? catalogPage([]) : catalogPage([property("a")]))
+      Response.json(
+        params.has("search") ? catalogPage([]) : catalogPage([property("a")])
+      )
     )
     const { onUrlUpdate } = renderPage({
       searchParams: "?search=introuvable&orderBy=name",
@@ -488,6 +592,8 @@ describe("états", () => {
       page: "1",
     })
     expect(searchField()).toHaveValue("")
+    expect(filtersButton()).toHaveAccessibleName("Filtres")
+    await openFilters()
     expect(combobox("Trier par")).toHaveTextContent("Plus récents")
   })
 

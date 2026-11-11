@@ -9,6 +9,7 @@ import { toPropertiesUrl } from "../../services/gallery.utils"
 import {
   CATALOG_PAGE_SIZE,
   CATALOG_SORTS,
+  countCatalogSelectorFilters,
   EMPTY_CATALOG_FILTERS,
   loadCatalogSearchParams,
   toCatalogDraft,
@@ -94,5 +95,30 @@ describe("le tri", () => {
     expect(toCatalogSort({ orderBy: null, orderDirection: null })).toBe(
       "recent"
     )
+  })
+})
+
+describe("countCatalogSelectorFilters", () => {
+  test("compte les listes du popover qui ne sont pas à leur défaut, jamais la recherche", () => {
+    expect(countCatalogSelectorFilters(EMPTY_CATALOG_FILTERS)).toBe(0)
+    expect(
+      countCatalogSelectorFilters({ ...EMPTY_CATALOG_FILTERS, search: "villa" })
+    ).toBe(0)
+    expect(
+      countCatalogSelectorFilters({
+        ...EMPTY_CATALOG_FILTERS,
+        typeId: "type-garage",
+        isAvailable: "false",
+      })
+    ).toBe(2)
+    expect(
+      countCatalogSelectorFilters({
+        search: "",
+        typeId: "type-garage",
+        categoryId: "cat-prestige",
+        isAvailable: "true",
+        sort: "nameAsc",
+      })
+    ).toBe(4)
   })
 })
