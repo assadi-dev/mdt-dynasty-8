@@ -15,6 +15,7 @@ import {
 } from "../decorator/[id]/route"
 import { PATCH as PATCH_PHOTO } from "../decorator/[id]/photo/route"
 import { DELETE, GET } from "../decorators/route"
+import { GET as GET_CATALOG_DETAIL } from "../decorator/[id]/catalog/route"
 import { GET as GET_CATALOG } from "../decorators/catalog/route"
 import { GET as GET_LATEST } from "../decorators/latest/route"
 
@@ -22,6 +23,7 @@ vi.mock("@/features/decorators/services", () => ({
   DecoratorsServicesImpl: {
     latest: vi.fn(),
     catalogCollections: vi.fn(),
+    catalogDetail: vi.fn(),
     collections: vi.fn(),
     getById: vi.fn(),
     create: vi.fn(),
@@ -92,6 +94,48 @@ describe("GET /decorators/latest", () => {
   test("une panne du service devient une réponse d'erreur", async () => {
     decorators.latest.mockRejectedValue(new Error("base indisponible"))
     expect((await GET_LATEST()).status).toBe(500)
+  })
+})
+
+describe("GET /decorator/[id]/catalog", () => {
+  const detail = {
+    id: "decorator-id",
+    firstName: "Rose",
+    lastName: "De Bellombre",
+    decorationType: "Classique revisité",
+    photoUrl: null,
+    phone: "555-2901",
+    email: "rose@mail.fb",
+    experience: "Amateur",
+    averageCreationTime: "Quelques heures",
+  }
+  const call = (id: string) =>
+    GET_CATALOG_DETAIL(request(`decorator/${id}/catalog`), {
+      params: Promise.resolve({ id }),
+    } as never)
+
+  test("publique : lit le décorateur de l'URL et renvoie sa fiche publique", async () => {
+    decorators.catalogDetail.mockResolvedValue(detail)
+
+    const response = await call("decorator-id")
+
+    expect(decorators.catalogDetail).toHaveBeenCalledWith("decorator-id")
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual(detail)
+    // La route du back-office (`decorator:read`) n'est pas appelée.
+    expect(decorators.getById).not.toHaveBeenCalled()
+  })
+
+  test("un décorateur introuvable répond 404", async () => {
+    decorators.catalogDetail.mockRejectedValue(
+      new NotFound("Décorateur introuvable.")
+    )
+    expect((await call("inconnu")).status).toBe(404)
+  })
+
+  test("une panne du service devient une réponse d'erreur", async () => {
+    decorators.catalogDetail.mockRejectedValue(new Error("base indisponible"))
+    expect((await call("decorator-id")).status).toBe(500)
   })
 })
 

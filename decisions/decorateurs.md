@@ -22,6 +22,8 @@ Schéma, service, routes API · 31/10/2026 ; page du back-office ; page publique
   et email compris. **Le catalogue public ne la lit pas** (décidé le 06/11/2026, à l'inverse de ce qui était prévu ici :
   aucune page ouverte à tout visiteur n'embarque les coordonnées) : il lit la projection `PublicDecorator`, section
   « Page publique » ci-dessous.
+  **Amendé le 11/11/2026** : les coordonnées sont publiques, mais lues **à la demande**, au clic sur une carte (section
+  « Fenêtre d'un décorateur » ci-dessous) ; les listes restent sans coordonnées.
 - **Liste** : pagination commune (`createCollectionQuerySchema`), tri `lastName` / `firstName` / `createdAt` /
   `updatedAt` (défaut `createdAt` décroissant), recherche dans prénom, nom, téléphone, email, expérience et type de
   décoration ; pas de filtre.
@@ -45,6 +47,7 @@ Schéma, service, routes API · 31/10/2026 ; page du back-office ; page publique
 | GET | `/api/v1/decorators?page&pageSize&search&orderBy&orderDirection` | sans compte, lue par le back-office (fiche entière, coordonnées comprises) |
 | GET | `/api/v1/decorators/latest` | **public**, projection `PublicDecorator` : le carrousel de l'accueil |
 | GET | `/api/v1/decorators/catalog?page&pageSize` | **public**, projection `PublicDecorator` : la page `/decorators` |
+| GET | `/api/v1/decorator/[id]/catalog` | **public**, projection `PublicDecoratorDetail` (coordonnées comprises) : la fenêtre d'un décorateur de `/decorators` |
 | DELETE | `/api/v1/decorators` `{ ids }` | `decorator:delete` |
 | POST | `/api/v1/decorator` | `decorator:create` |
 | GET / PATCH / DELETE | `/api/v1/decorator/[id]` | `decorator:read` / `update` / `delete` |
@@ -139,6 +142,43 @@ comparer à la maquette quand pencil reviendra.
 - **Tests e2e du défilement** : la base de dev n'a que deux décorateurs et le serveur précharge la première page sans passer
   par le navigateur. Le test intercepte donc la route (`page.route`), fait avancer l'heure de la page au-delà du `staleTime`
   (`page.clock`) et signale un retour sur l'onglet : TanStack Query relit la première page par la route interceptée.
+
+## Fenêtre d'un décorateur (page publique, 11/11/2026)
+
+Un clic sur une carte de `/decorators` ouvre une fenêtre (`useModalController`, `DecoratorDetailModal`, largeur `md` =
+448 px) avec toutes les informations du décorateur, sur le modèle de la fenêtre d'un membre du Trombinoscope
+(`decisions/trombinoscope.md`) : le portrait en grand (photo calée sur le haut, ou initiales), le nom « Prénom Nom » en
+Cormorant et le style en italique or (comme la carte), puis les sections du panneau de la page Décorateurs du
+back-office (`DetailSection`, `DetailField`) : **Coordonnées** (téléphone, email, copiables) et **Savoir-faire**
+(expérience, temps de création moyen ; « Non renseigné » pour un champ vide).
+
+- **Décision de l'utilisateur : les coordonnées sont publiques.** Demandé le 11/11/2026 (« avec téléphone et email »,
+  après qu'on lui a rappelé la décision du 06/11 qui les gardait hors du catalogue). N'importe quel visiteur lit donc le
+  téléphone, l'email, l'expérience et le temps de création moyen d'un décorateur ; ils restent **absents de la liste**.
+- **Lues à la demande, un décorateur à la fois** : `DecoratorsServicesImpl.catalogDetail(id)` (`GET
+  /api/v1/decorator/[id]/catalog`), **sans session ni permission**, rend `PublicDecoratorDetail` (`PublicDecorator` +
+  `phone`, `email`, `experience`, `averageCreationTime`, textes absents vides). Les listes (`latest`, `catalogCollections`,
+  le HTML préchargé de la page, le carrousel de l'accueil) gardent `PublicDecorator`, sans coordonnées : un robot ou un
+  curieux ne les récupère pas d'un coup, il faut ouvrir chaque fiche. **La recherche publique ne cherche toujours pas dans
+  les coordonnées** (`findCatalogPage`, inchangé) : essayer des numéros ne dirait pas qui existe.
+- **Id** : `catalogDecoratorIdSchema` (`z.guid`, comme la fiche publique d'un bien) ; un id qui n'a pas la forme d'un UUID
+  répond « Décorateur introuvable. » (404) **sans lire la base**, comme un id inconnu ou un décorateur supprimé (rien ne les
+  distingue).
+- **Carte** : `DecoratorCard` reçoit un `onOpen` facultatif. Avec lui (la grille de `/decorators`), un bouton couvre la
+  carte (`Afficher la fiche de Rose De Bellombre`, au clavier comme à la souris) et, au survol ou au focus, le liseré et le
+  nom passent à l'or. **Sans lui (le carrousel de l'accueil), la carte reste une simple présentation**, non cliquable : la
+  fenêtre n'existe que sur `/decorators`.
+- **États** : le haut (portrait, nom, style) vient de la liste et s'affiche tout de suite ; le reste charge sous un
+  squelette, puis un message et « Réessayer » en cas de panne, ou « Ce décorateur n'est plus présenté. » (404, retiré
+  entre-temps, sans « Réessayer »). Croix, Échap et clic à côté ferment ; la fenêtre défile si l'écran est trop court.
+- **Pas d'état dans l'URL** (pas de `?decorateur=`) : non demandé ; un lien vers la fiche d'un décorateur n'existe pas.
+- **Où** : `app/(public)/(catalog)/decorators/` — `components/modal/decorator-detail-modal.tsx`,
+  `hooks/use-decorator-detail-modal.tsx` et `use-fetch-catalog-decorator.ts`, `fetchCatalogDecoratorApi` et
+  `CATALOG_DECORATORS.detail` (`services/`), textes dans `CATALOG.decoratorsPage.detail` ; côté serveur
+  `features/decorators/` (`PublicDecoratorDetailSchema`, `catalogDecoratorIdSchema`, `catalogDetail`) et
+  `app/api/v1/(decorators)/decorator/[id]/catalog/route.ts`.
+- **Maquette** : la fenêtre n'est pas dessinée (la trame de `/decorators` n'a pas pu être lue non plus) ; elle suit celle
+  du Trombinoscope et les cartes de la page. À comparer à la maquette quand elle existera.
 
 ### Recherche et tri (`/decorators`, 06/11/2026)
 

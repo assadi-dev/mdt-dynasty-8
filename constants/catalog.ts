@@ -150,6 +150,32 @@ export const CATALOG = {
         "Essayez un autre nom ou un autre style, ou effacez la recherche pour revoir tous les décorateurs.",
       clearSearch: "Effacer la recherche",
     },
+    // La fenêtre d'un décorateur, ouverte au clic sur sa carte : son portrait, son style, ses coordonnées et son savoir-faire.
+    detail: {
+      // Le bouton qui couvre la carte : « Afficher la fiche de Rose De Bellombre ».
+      open: "Afficher la fiche de",
+      loading: "Chargement de la fiche…",
+      contact: "Coordonnées",
+      phone: "Téléphone",
+      email: "Email",
+      copyPhone: "Copier le numéro de téléphone",
+      copyEmail: "Copier l'email",
+      craft: "Savoir-faire",
+      experience: "Expérience",
+      averageCreationTime: "Temps de création moyen",
+      noValue: "Non renseigné",
+      notFound: "Ce décorateur n'est plus présenté.",
+      loadError: "Impossible de charger la fiche.",
+      retry: "Réessayer",
+      // Les toasts de copie d'un numéro ou d'un email.
+      success: {
+        copyPhone: "Numéro copié.",
+        copyEmail: "Email copié.",
+      },
+      error: {
+        copy: "Impossible de copier.",
+      },
+    },
   },
   // « Les signatures » : les derniers décorateurs inscrits (maquette `hSAsy`).
   decorators: {

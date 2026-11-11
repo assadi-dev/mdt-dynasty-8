@@ -1,4 +1,5 @@
 import {
+  catalogDecoratorIdSchema,
   createDecoratorSchema,
   decoratorIdSchema,
   deleteManyDecoratorsSchema,
@@ -18,6 +19,9 @@ export const decoratorsValidator = {
   // La liste du catalogue public (`catalogCollections`).
   validateCatalogList: (data: unknown) =>
     listCatalogDecoratorsSchema.safeParse(data),
+  // L'identifiant de la fiche publique (`catalogDetail`) : un UUID.
+  validateCatalogId: (data: unknown) =>
+    catalogDecoratorIdSchema.safeParse(data),
   validateDeleteMany: (data: unknown) =>
     deleteManyDecoratorsSchema.safeParse(data),
 }

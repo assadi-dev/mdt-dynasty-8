@@ -14,12 +14,16 @@ import {
 import { NuqsTestingAdapter } from "nuqs/adapters/testing"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 
+import { ModalProvider } from "@/components/shared/Modals/modal-provider"
+import { CATALOG } from "@/constants/catalog"
 import type {
   PublicDecorator,
   PublicDecoratorCollection,
+  PublicDecoratorDetail,
 } from "@/features/decorators/dto/schema"
 import { DecoratorsServicesImpl } from "@/features/decorators/services"
 import { getQueryClient } from "@/lib/query-client"
+import { toast } from "@/lib/toaster"
 
 import { DecoratorsPageClient } from "../components/decorators-page-client"
 import Page from "../page"
@@ -28,6 +32,10 @@ import Page from "../page"
 // par la route (`fetch`, remplacé par `stubRoute`) : la voie réseau et la validation de la réponse sont celles de la vraie page.
 vi.mock("@/features/decorators/services", () => ({
   DecoratorsServicesImpl: { catalogCollections: vi.fn(), collections: vi.fn() },
+}))
+
+vi.mock("@/lib/toaster", () => ({
+  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
 }))
 
 // `page.tsx` exporte aussi ses métadonnées, dont le helper lit l'environnement validé (absent des tests).
@@ -91,14 +99,20 @@ function catalogPage(
   }
 }
 
+const DETAIL_PATH = /^\/api\/v1\/decorator\/([^/]+)\/catalog$/
+
 function stubRoute(
-  catalog: (params: URLSearchParams) => Response | Promise<Response>
+  catalog: (params: URLSearchParams) => Response | Promise<Response>,
+  // La fiche d'un décorateur (la fenêtre de sa carte) : sans cette route, 404.
+  detail?: (id: string) => Response | Promise<Response>
 ) {
   const fetchMock = vi.fn(async (input: string) => {
     const url = new URL(input, "http://localhost")
     if (url.pathname === "/api/v1/decorators/catalog") {
       return catalog(url.searchParams)
     }
+    const id = DETAIL_PATH.exec(url.pathname)?.[1]
+    if (detail && id) return detail(decodeURIComponent(id))
     return Response.json({ message: "Introuvable." }, { status: 404 })
   })
   vi.stubGlobal("fetch", fetchMock)
@@ -132,7 +146,8 @@ function renderPage({
         searchParams={searchParams}
         onUrlUpdate={({ queryString }) => onUrlUpdate(queryString)}
       >
-        {children}
+        {/* Comme `Providers` : la fenêtre d'un décorateur s'ouvre par le ModalProvider. */}
+        <ModalProvider>{children}</ModalProvider>
       </NuqsTestingAdapter>
     </QueryClientProvider>
   )
@@ -418,6 +433,220 @@ describe("états sans cartes", () => {
     stubRoute(() => Response.json({ items: "oups" }))
     renderPage()
     expect(await screen.findByRole("alert")).toBeInTheDocument()
+  })
+})
+
+// La fenêtre d'un décorateur, ouverte au clic sur sa carte : ses coordonnées sont publiques (décidé le 11/11/2026) mais lues à
+// la demande, une fiche à la fois ; ni la liste ni le HTML préchargé n'en portent.
+describe("fenêtre d'un décorateur", () => {
+  const DETAIL = CATALOG.decoratorsPage.detail
+  const writeText = vi.fn()
+
+  const detailOf = (
+    id: string,
+    overrides: Partial<PublicDecoratorDetail> = {}
+  ): PublicDecoratorDetail => ({
+    ...decorator(id),
+    phone: "555-2901",
+    email: "rose@mail.fb",
+    experience: "Confirmé",
+    averageCreationTime: "Quelques heures / Jours",
+    ...overrides,
+  })
+
+  const detailCalls = (fetchMock: ReturnType<typeof stubRoute>) =>
+    catalogCalls(fetchMock).filter((call) => DETAIL_PATH.test(call.path))
+
+  const openCard = (name: string) =>
+    fireEvent.click(
+      screen.getByRole("button", { name: `${DETAIL.open} ${name}` })
+    )
+
+  beforeEach(() => {
+    writeText.mockReset().mockResolvedValue(undefined)
+    Object.assign(navigator, { clipboard: { writeText } })
+  })
+
+  test("avant le clic, aucune coordonnée n'est lue : la grille n'appelle que la liste publique", async () => {
+    const fetchMock = stubRoute(
+      () => Response.json(catalogPage([decorator("a"), decorator("b")])),
+      (id) => Response.json(detailOf(id))
+    )
+    renderPage()
+    await screen.findByText("Rose a")
+
+    expect(detailCalls(fetchMock)).toEqual([])
+    expect(screen.queryByText("555-2901")).not.toBeInTheDocument()
+  })
+
+  test("un clic sur la carte ouvre une fenêtre nommée « Prénom Nom » et lit la fiche de ce décorateur seul", async () => {
+    const fetchMock = stubRoute(
+      () => Response.json(catalogPage([decorator("a"), decorator("b")])),
+      (id) => Response.json(detailOf(id))
+    )
+    renderPage()
+    await screen.findByText("Rose a")
+
+    openCard("Rose b")
+
+    const dialog = await screen.findByRole("dialog", { name: "Rose b" })
+    expect(within(dialog).getByText("Classique revisité")).toBeInTheDocument()
+    expect(await within(dialog).findByText("555-2901")).toBeInTheDocument()
+    expect(within(dialog).getByText("rose@mail.fb")).toBeInTheDocument()
+    expect(within(dialog).getByText("Confirmé")).toBeInTheDocument()
+    expect(
+      within(dialog).getByText("Quelques heures / Jours")
+    ).toBeInTheDocument()
+    expect(detailCalls(fetchMock).map((call) => call.path)).toEqual([
+      "/api/v1/decorator/b/catalog",
+    ])
+  })
+
+  test("pendant la lecture, le nom et le style sont déjà là, avec un chargement", async () => {
+    stubRoute(
+      () => Response.json(catalogPage([decorator("a")])),
+      () => new Promise<Response>(() => {})
+    )
+    renderPage()
+    await screen.findByText("Rose a")
+
+    openCard("Rose a")
+
+    const dialog = await screen.findByRole("dialog", { name: "Rose a" })
+    expect(within(dialog).getByText("Classique revisité")).toBeInTheDocument()
+    expect(
+      within(dialog).getByRole("status", { name: DETAIL.loading })
+    ).toBeInTheDocument()
+  })
+
+  test("les champs que le décorateur n'a pas renseignés : « Non renseigné »", async () => {
+    stubRoute(
+      () => Response.json(catalogPage([decorator("a")])),
+      (id) =>
+        Response.json(
+          detailOf(id, { email: "", experience: "", averageCreationTime: "" })
+        )
+    )
+    renderPage()
+    await screen.findByText("Rose a")
+
+    openCard("Rose a")
+
+    const dialog = await screen.findByRole("dialog", { name: "Rose a" })
+    await within(dialog).findByText("555-2901")
+    expect(within(dialog).getAllByText(DETAIL.noValue)).toHaveLength(3)
+    // Rien à copier pour un champ vide.
+    expect(
+      within(dialog).queryByRole("button", { name: DETAIL.copyEmail })
+    ).not.toBeInTheDocument()
+  })
+
+  test("copier le numéro et l'email : un toast chacun", async () => {
+    stubRoute(
+      () => Response.json(catalogPage([decorator("a")])),
+      (id) => Response.json(detailOf(id))
+    )
+    renderPage()
+    await screen.findByText("Rose a")
+    openCard("Rose a")
+    const dialog = await screen.findByRole("dialog", { name: "Rose a" })
+    await within(dialog).findByText("555-2901")
+
+    await act(async () => {
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: DETAIL.copyPhone })
+      )
+    })
+    expect(writeText).toHaveBeenLastCalledWith("555-2901")
+    expect(toast.success).toHaveBeenLastCalledWith({
+      title: DETAIL.success.copyPhone,
+    })
+
+    await act(async () => {
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: DETAIL.copyEmail })
+      )
+    })
+    expect(writeText).toHaveBeenLastCalledWith("rose@mail.fb")
+    expect(toast.success).toHaveBeenLastCalledWith({
+      title: DETAIL.success.copyEmail,
+    })
+  })
+
+  test("un décorateur retiré entre-temps (404) : le message, sans « Réessayer »", async () => {
+    stubRoute(
+      () => Response.json(catalogPage([decorator("a")])),
+      () =>
+        Response.json(
+          { message: "Décorateur introuvable.", reason: "not_found" },
+          { status: 404 }
+        )
+    )
+    renderPage()
+    await screen.findByText("Rose a")
+
+    openCard("Rose a")
+
+    const dialog = await screen.findByRole("dialog", { name: "Rose a" })
+    expect(await within(dialog).findByText(DETAIL.notFound)).toBeInTheDocument()
+    expect(
+      within(dialog).queryByRole("button", { name: DETAIL.retry })
+    ).not.toBeInTheDocument()
+  })
+
+  test("une panne de lecture : « Réessayer » relit la fiche", async () => {
+    let attempts = 0
+    const fetchMock = stubRoute(
+      () => Response.json(catalogPage([decorator("a")])),
+      (id) => {
+        attempts += 1
+        return attempts === 1
+          ? Response.json({ message: "Panne." }, { status: 500 })
+          : Response.json(detailOf(id))
+      }
+    )
+    renderPage()
+    await screen.findByText("Rose a")
+    openCard("Rose a")
+    const dialog = await screen.findByRole("dialog", { name: "Rose a" })
+
+    fireEvent.click(
+      await within(dialog).findByRole("button", { name: DETAIL.retry })
+    )
+
+    expect(await within(dialog).findByText("555-2901")).toBeInTheDocument()
+    expect(detailCalls(fetchMock)).toHaveLength(2)
+  })
+
+  test("la croix ferme la fenêtre", async () => {
+    stubRoute(
+      () => Response.json(catalogPage([decorator("a")])),
+      (id) => Response.json(detailOf(id))
+    )
+    renderPage()
+    await screen.findByText("Rose a")
+    openCard("Rose a")
+    const dialog = await screen.findByRole("dialog", { name: "Rose a" })
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Fermer" }))
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    )
+  })
+
+  test("sans photo, les initiales tiennent lieu de portrait", async () => {
+    stubRoute(
+      () => Response.json(catalogPage([decorator("a", { photoUrl: null })])),
+      (id) => Response.json(detailOf(id, { photoUrl: null }))
+    )
+    renderPage()
+    await screen.findByText("Rose a")
+    openCard("Rose a")
+
+    const dialog = await screen.findByRole("dialog", { name: "Rose a" })
+    expect(dialog.querySelector("img")).toBeNull()
+    expect(within(dialog).getByText("RA")).toBeInTheDocument()
   })
 })
 

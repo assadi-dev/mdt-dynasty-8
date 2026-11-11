@@ -12,6 +12,7 @@ import {
 import { CATALOG } from "@/constants/catalog"
 
 import { useCatalogDecoratorsList } from "../hooks/use-catalog-decorators-list"
+import { useDecoratorDetailModal } from "../hooks/use-decorator-detail-modal"
 import { DecoratorsResults } from "./decorators-results"
 import { DecoratorsSearchPanel } from "./form/decorators-search-panel"
 
@@ -22,13 +23,15 @@ const TEXTS = CATALOG.decoratorsPage
 // page viennent du layout du groupe `(catalog)`.
 //
 // Toute la logique est dans `useCatalogDecoratorsList` (état d'URL, recherche temporisée, requête infinie) ; `page.tsx` a
-// préchargé la première page de la requête de l'URL : le premier rendu a déjà ses cartes et son total.
+// préchargé la première page de la requête de l'URL : le premier rendu a déjà ses cartes et son total. Un clic sur une carte
+// ouvre la fenêtre du décorateur (`useDecoratorDetailModal`), qui lit sa fiche à la demande.
 //
 // **Mouvement** : la cascade d'entrée de `/properties`, en CSS, au calendrier de `CATALOG_ENTRANCE` — l'en-tête
 // (`CatalogHeader`), le panneau (enveloppé ici, rang `panel`), puis les cartes (`cards`). Cf. decisions/decorateurs.md,
 // « Mouvement ».
 export function DecoratorsPageClient() {
   const list = useCatalogDecoratorsList()
+  const openDecorator = useDecoratorDetailModal()
 
   return (
     <main className="min-h-svh bg-lux-ink pt-36 pb-24 lg:pt-44 lg:pb-32">
@@ -67,6 +70,7 @@ export function DecoratorsPageClient() {
           onLoadMore={list.loadMore}
           onRetry={list.retry}
           onClearSearch={list.clearSearch}
+          onOpen={openDecorator}
         />
       </div>
     </main>

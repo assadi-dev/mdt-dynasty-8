@@ -51,6 +51,7 @@ export function DecoratorsResults({
   onLoadMore,
   onRetry,
   onClearSearch,
+  onOpen,
 }: {
   // Change avec la recherche envoyée et le tri.
   resultsKey: string
@@ -66,6 +67,8 @@ export function DecoratorsResults({
   onLoadMore: () => void
   onRetry: () => void
   onClearSearch: () => void
+  // Ouvre la fenêtre du décorateur dont on clique la carte.
+  onOpen: (decorator: PublicDecorator) => void
 }) {
   // Des cartes dès le premier rendu (le HTML du serveur) : elles entrent avec la cascade de la page, sinon à leur arrivée à
   // l'écran.
@@ -101,6 +104,7 @@ export function DecoratorsResults({
               entrance={entrance}
               isRefetching={isRefetching}
               isBusy={isRefetching || isFetchingNextPage}
+              onOpen={onOpen}
             />
             {isFetchingNextPage && (
               <CatalogDecoratorLoadingRow
