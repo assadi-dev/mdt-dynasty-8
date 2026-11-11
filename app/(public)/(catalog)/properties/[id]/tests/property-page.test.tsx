@@ -393,6 +393,60 @@ describe("rendu (préchargement serveur)", () => {
     expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument()
   })
 
+  // jsdom n'applique pas le CSS : on contrôle les classes qui font le carousel (mobile) et la grille (dès `sm`).
+  test("jusqu'à sm : un carousel aimanté de 3 cartes swipable ; dès sm : la grille de 4", async () => {
+    serverDetail.mockResolvedValue(detail())
+    stubNetwork()
+
+    await renderPage()
+
+    const section = screen.getByRole("region", { name: "Biens similaires" })
+    const list = within(section).getByRole("list")
+    // Mobile : la rangée défile au doigt (`overflow-x-auto`) et s'aimante sur chaque carte ; elle sort des marges de la page.
+    expect(list).toHaveClass(
+      "flex",
+      "snap-x",
+      "snap-mandatory",
+      "overflow-x-auto",
+      "-mx-4",
+      "px-4"
+    )
+    // Dès `sm` : la grille, sans défilement ni aimantation.
+    expect(list).toHaveClass(
+      "sm:grid",
+      "sm:snap-none",
+      "sm:overflow-visible",
+      "sm:grid-cols-2",
+      "lg:grid-cols-3",
+      "xl:grid-cols-4"
+    )
+
+    // Quatre cartes dans le HTML (un seul jeu, pas une version mobile et une version bureau), chacune une diapositive.
+    const items = within(list).getAllByRole("listitem")
+    expect(items).toHaveLength(4)
+    for (const item of items) {
+      expect(item).toHaveClass("snap-start", "shrink-0", "w-[85%]", "sm:w-auto")
+    }
+    // Le carousel mobile a 3 cartes : la quatrième n'existe que dans la grille.
+    for (const item of items.slice(0, 3)) {
+      expect(item).not.toHaveClass("max-sm:hidden")
+    }
+    expect(items[3]).toHaveClass("max-sm:hidden")
+  })
+
+  test("avec 3 biens similaires ou moins : aucune carte n'est masquée sur mobile", async () => {
+    serverDetail.mockResolvedValue(detail())
+    serverSimilar.mockResolvedValue(similar(3))
+    stubNetwork()
+
+    await renderPage()
+
+    const section = screen.getByRole("region", { name: "Biens similaires" })
+    const items = within(section).getAllByRole("listitem")
+    expect(items).toHaveLength(3)
+    for (const item of items) expect(item).not.toHaveClass("max-sm:hidden")
+  })
+
   test("moins de quatre biens similaires : tous sont montrés, la section reste", async () => {
     serverDetail.mockResolvedValue(detail())
     serverSimilar.mockResolvedValue(similar(2))

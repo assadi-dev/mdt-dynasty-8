@@ -5,6 +5,7 @@ import type { CatalogProperty } from "@/features/properties/dto/schema"
 import {
   pickSimilarProperties,
   SIMILAR_PROPERTIES_DISPLAYED,
+  SIMILAR_PROPERTIES_ON_MOBILE,
 } from "../services/similar-properties.utils"
 
 const property = (id: string): CatalogProperty => ({
@@ -27,6 +28,13 @@ describe("pickSimilarProperties", () => {
     )
 
     expect(ids(picked)).toEqual(["a", "b", "c", "d"])
+  })
+
+  test("le carousel mobile a 3 cartes : les 3 premières des 4 montrées", () => {
+    expect(SIMILAR_PROPERTIES_ON_MOBILE).toBe(3)
+    expect(SIMILAR_PROPERTIES_ON_MOBILE).toBeLessThan(
+      SIMILAR_PROPERTIES_DISPLAYED
+    )
   })
 
   test("moins de 4 biens : tous sont gardés, dans l'ordre", () => {

@@ -273,6 +273,9 @@ export const CATALOG = {
       eyebrow: "À découvrir aussi",
       title: "Biens",
       accent: "similaires",
+      // Les flèches du carousel mobile (icônes seules : ces textes sont leur nom accessible).
+      previous: "Bien précédent",
+      next: "Bien suivant",
     },
     // La page « introuvable » : un id inconnu ou mal formé, un bien supprimé, hors ligne ou sans photo. Le même texte
     // pour tous ces cas : rien ne laisse deviner que le bien existe hors du catalogue.
