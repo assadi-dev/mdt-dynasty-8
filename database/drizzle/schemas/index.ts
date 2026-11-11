@@ -3,6 +3,7 @@
 // Ce fichier est lu par drizzle-kit, par le client `@/db` et par l'adapter Better Auth.
 export * from "./auth"
 export * from "./bookmarks"
+export * from "./client-documents"
 export * from "./clients"
 export * from "./clients-with-counts"
 export * from "./decorators"
@@ -21,3 +22,4 @@ export * from "./taxes"
 export * from "./transaction-stats"
 export * from "./transaction-types"
 export * from "./transactions"
+export * from "./zones"

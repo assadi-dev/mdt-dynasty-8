@@ -117,6 +117,7 @@ function contractsOf(
         firstName,
         lastName,
       },
+      zone: null,
       transactionTypeId: transactionType.id,
       commercialMode,
       status: STATUSES[at % STATUSES.length],
@@ -176,8 +177,8 @@ export const ClientContractsMock = {
             ({ transaction }) =>
               (params.commercialMode === undefined ||
                 transaction.commercialMode === params.commercialMode) &&
-              (params.status === undefined ||
-                transaction.status === params.status)
+              (params.statuses === undefined ||
+                params.statuses.includes(transaction.status))
           )
           .filter(
             ({ typeId }) =>

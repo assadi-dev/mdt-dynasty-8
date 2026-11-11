@@ -82,7 +82,7 @@ export function useClientContractsList(
 
   const query: ListClientContractsDto = {
     ...splitContractKind(kind),
-    status: status ?? undefined,
+    statuses: status ? [status] : undefined,
     orderDirection,
     page,
     pageSize,

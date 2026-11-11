@@ -279,6 +279,8 @@ describe("seedDefaults", () => {
         "tax:*",
         "transaction-type:*",
         "transaction:*",
+        // La page « Marges, taxes et secteurs » : ses trois ressources, secteurs (`zone`) compris.
+        "zone:*",
         "available-properties:*",
         // La page « Types et catégories de biens » : le Patron a son contrôle total dès la création du rôle.
         "manage-property-types-and-categories:*",
@@ -286,6 +288,7 @@ describe("seedDefaults", () => {
     )
     // Sans ligne par action quand un contrôle total la couvre.
     expect(patronCall[1]).not.toContain("account:create")
+    expect(patronCall[1]).not.toContain("zone:delete")
     expect(patronCall[1]).not.toContain("transaction:create")
     // Le peuplement du suivi des transactions est réservé au système : ni `transaction-stats:*`, ni l'action,
     // mais le Patron lit les statistiques.
@@ -491,5 +494,84 @@ describe("completeDefaultPermissions", () => {
       expect(kind).toBe("default")
     }
     expect(write.create).not.toHaveBeenCalled()
+  })
+})
+
+describe("completeDefaultPermissions — une page ajoutée au catalogue après la création du Patron", () => {
+  // Un Patron créé avant la ressource `zone` : il n'a aucune ligne `zone:*`. Le Manageur et l'Employé
+  // ont déjà leurs droits d'entrée.
+  const ENTRY = [
+    "dashboard:read",
+    "client:read",
+    "property:read",
+    "link:read",
+    "link:create",
+    "link:update",
+    "link:delete",
+  ]
+
+  test("le Patron reçoit le contrôle total des secteurs, sans rien retirer ni redéfinir de ce qu'il a", async () => {
+    read.findByKindAndName.mockImplementation(async (kind, name) =>
+      roleRow({ kind, name, id: name })
+    )
+    read.findPermissions.mockImplementation(async (id) =>
+      id === DEFAULT_ROLES.patron.name
+        ? // Une action retirée par l'Admin sur `tax` : le seed la laisse telle quelle.
+          ["transaction-type:*", "tax:read", "tax:create", "client:*"]
+        : ENTRY
+    )
+    write.addPermissions.mockResolvedValue(undefined)
+
+    const completions = await RolesServicesImpl.completeDefaultPermissions()
+
+    const patron = completions.find(
+      ({ name }) => name === DEFAULT_ROLES.patron.name
+    )
+    expect(patron?.added).toContain("zone:*")
+    // Les ressources déjà présentes (même partiellement) ne sont pas redéfinies.
+    expect(patron?.added).not.toContain("tax:*")
+    expect(patron?.added).not.toContain("transaction-type:*")
+    expect(patron?.added).not.toContain("client:*")
+    // `role:delete` reste réservé au système.
+    expect(patron?.added).not.toContain("role:*")
+    expect(patron?.added).not.toContain("role:delete")
+    expect(write.addPermissions).toHaveBeenCalledWith(
+      DEFAULT_ROLES.patron.name,
+      expect.arrayContaining(["zone:*"])
+    )
+  })
+
+  test("le Manageur et l'Employé ne reçoivent pas les secteurs", async () => {
+    read.findByKindAndName.mockImplementation(async (kind, name) =>
+      roleRow({ kind, name, id: name })
+    )
+    read.findPermissions.mockImplementation(async () => ENTRY)
+    write.addPermissions.mockResolvedValue(undefined)
+
+    const completions = await RolesServicesImpl.completeDefaultPermissions()
+
+    for (const { name, added } of completions) {
+      if (name === DEFAULT_ROLES.patron.name) continue
+      expect(added).not.toContain("zone:*")
+      expect(added).not.toContain("zone:read")
+    }
+  })
+
+  test("un Patron qui a déjà le contrôle total des secteurs : rien à ajouter", async () => {
+    read.findByKindAndName.mockImplementation(async (kind, name) =>
+      roleRow({ kind, name, id: name })
+    )
+    read.findPermissions.mockImplementation(async (id) =>
+      id === DEFAULT_ROLES.patron.name
+        ? [...PERMISSION_KEYS.map((key) => `${key}:*`)]
+        : ENTRY
+    )
+    write.addPermissions.mockResolvedValue(undefined)
+
+    const completions = await RolesServicesImpl.completeDefaultPermissions()
+    const patron = completions.find(
+      ({ name }) => name === DEFAULT_ROLES.patron.name
+    )
+    expect(patron?.added).toEqual([])
   })
 })

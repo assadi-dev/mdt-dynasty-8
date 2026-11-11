@@ -16,6 +16,7 @@ import { LIST } from "@/constants/list"
 import { MARGIN } from "@/constants/margin"
 import { TAX } from "@/constants/tax"
 import type { TransactionType } from "@/features/transaction-types/dto/schema"
+import type { ZoneWithUsage } from "@/features/zones/dto/schema"
 import type { Tax } from "@/features/taxes/dto/schema"
 
 import { ChargesPageClient } from "../components/charges-page-client"
@@ -24,7 +25,8 @@ import {
   fetchMarginCollectionApi,
 } from "../services/margins.api"
 import { fetchTaxCollectionApi } from "../services/taxes.api"
-import type { ChargesAbilities, ResourceAbilities } from "../types/charges"
+import { fetchZoneCollectionApi } from "../services/zones.api"
+import type { ChargesAbilities, MarginAbilities } from "../types/charges"
 
 vi.mock("../services/margins.api", () => ({
   fetchMarginCollectionApi: vi.fn(),
@@ -41,16 +43,53 @@ vi.mock("../services/taxes.api", () => ({
   removeTaxesApi: vi.fn(),
 }))
 
-const ALL_RIGHTS: ResourceAbilities = {
+vi.mock("../services/zones.api", () => ({
+  fetchZoneCollectionApi: vi.fn(),
+  createZoneApi: vi.fn(),
+  updateZoneApi: vi.fn(),
+  removeZoneApi: vi.fn(),
+  removeZonesApi: vi.fn(),
+}))
+
+const ALL_RIGHTS: MarginAbilities = {
   canRead: true,
   canCreate: true,
   canUpdate: true,
   canDelete: true,
+  canAssignZone: true,
 }
-const ALL: ChargesAbilities = { margin: ALL_RIGHTS, tax: ALL_RIGHTS }
+const NO_RIGHTS: MarginAbilities = {
+  canRead: false,
+  canCreate: false,
+  canUpdate: false,
+  canDelete: false,
+  canAssignZone: false,
+}
+const ALL: ChargesAbilities = {
+  margin: ALL_RIGHTS,
+  tax: ALL_RIGHTS,
+  zone: NO_RIGHTS,
+}
 
 const fetchMargins = vi.mocked(fetchMarginCollectionApi)
 const fetchTaxes = vi.mocked(fetchTaxCollectionApi)
+const fetchZones = vi.mocked(fetchZoneCollectionApi)
+
+const NORD: ZoneWithUsage = {
+  id: "zone-nord",
+  name: "Nord",
+  description: null,
+  transactionTypeCount: 1,
+  createdAt: new Date("2026-11-01T10:00:00Z"),
+  updatedAt: new Date("2026-11-01T10:00:00Z"),
+}
+const SUD: ZoneWithUsage = {
+  ...NORD,
+  id: "zone-sud",
+  name: "Sud",
+  transactionTypeCount: 0,
+}
+const ZONES = [NORD, SUD]
 const createMargin = vi.mocked(createMarginApi)
 
 const margin = (overrides: Partial<TransactionType>): TransactionType => ({
@@ -59,6 +98,7 @@ const margin = (overrides: Partial<TransactionType>): TransactionType => ({
   value: 20,
   operator: "decrease",
   commercialMode: "rental",
+  zone: null,
   createdAt: new Date("2026-10-01T10:00:00Z"),
   updatedAt: new Date("2026-10-02T10:00:00Z"),
   ...overrides,
@@ -150,6 +190,7 @@ beforeEach(() => {
   fetchTaxes.mockImplementation(async (query) =>
     page(query?.pageSize === 1 ? TAXES.slice(0, 1) : TAXES, TAXES.length)
   )
+  fetchZones.mockImplementation(async () => page(ZONES))
 })
 
 afterEach(() => {
@@ -232,12 +273,43 @@ describe("vue mobile — Marges", () => {
     )
   })
 
-  test("le filtre « Sens » est à côté de la recherche", async () => {
+  test("le bouton « Filtres » est à côté de la recherche et réunit le secteur et le sens", async () => {
     const { lastUrl } = renderPage()
     await marginCards()
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: new RegExp(`^${MARGIN.filter.button}`),
+      })
+    )
+    const zones = within(
+      await screen.findByRole("group", { name: MARGIN.filter.zone.label })
+    )
+    fireEvent.click(await zones.findByRole("checkbox", { name: "Nord" }))
     press(screen.getByRole("combobox", { name: MARGIN.filter.operator.label }))
     press(screen.getByRole("option", { name: MARGIN.filter.operator.increase }))
-    await waitFor(() => expect(lastUrl()).toBe("?operator=increase"))
+    fireEvent.click(screen.getByRole("button", { name: MARGIN.filter.apply }))
+    await waitFor(() => {
+      const params = new URLSearchParams(lastUrl())
+      expect(params.get("operator")).toBe("increase")
+      expect(params.get("zoneIds")).toBe("zone-nord")
+    })
+  })
+
+  test("la carte d'une marge montre son secteur, et rien sans secteur", async () => {
+    fetchMargins.mockResolvedValue(
+      page([
+        margin({ zone: { id: "zone-nord", name: "Nord" } }),
+        margin({ id: "m2", name: "Ventes LS", zone: null }),
+      ])
+    )
+    renderPage()
+    const cards = await marginCards()
+    const withZone = within(cards)
+      .getByText("Location Blaine County")
+      .closest("li")!
+    expect(within(withZone).getByText("Nord")).toBeInTheDocument()
+    const without = within(cards).getByText("Ventes LS").closest("li")!
+    expect(within(without).queryByText("Nord")).not.toBeInTheDocument()
   })
 
   test("toucher une carte la choisit pour le simulateur", async () => {
@@ -266,7 +338,7 @@ describe("vue mobile — Marges", () => {
     ).toBeInTheDocument()
   })
 
-  test("le menu « ⋮ » d'une carte : « Modifier », puis « Supprimer » en dernier", async () => {
+  test("le menu « ⋮ » d'une carte : « Affecter à un secteur », « Modifier », puis « Supprimer » en dernier", async () => {
     renderPage()
     const cards = await marginCards()
     fireEvent.click(
@@ -276,7 +348,11 @@ describe("vue mobile — Marges", () => {
     )
     expect(
       (await screen.findAllByRole("menuitem")).map((item) => item.textContent)
-    ).toEqual([MARGIN.rowAction.edit, MARGIN.rowAction.delete])
+    ).toEqual([
+      MARGIN.rowAction.assignZone,
+      MARGIN.rowAction.edit,
+      MARGIN.rowAction.delete,
+    ])
   })
 
   test("pas de cases ni de barre d'actions groupées : la suppression se fait carte par carte", async () => {
@@ -300,6 +376,7 @@ describe("vue mobile — Marges", () => {
     renderPage("", {
       margin: { ...ALL_RIGHTS, canCreate: false },
       tax: ALL_RIGHTS,
+      zone: NO_RIGHTS,
     })
     await marginCards()
     expect(

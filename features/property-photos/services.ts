@@ -95,6 +95,10 @@ export const PropertyPhotosServicesImpl: PropertyPhotosServices = {
     return coverUrlsFactory(propertyIds)
   },
 
+  async uncheckedList(propertyId) {
+    return listFactory(propertyId)
+  },
+
   async isPublic(mediaId) {
     if (!mediaId.trim()) return false
     return read.isPublished(mediaId)

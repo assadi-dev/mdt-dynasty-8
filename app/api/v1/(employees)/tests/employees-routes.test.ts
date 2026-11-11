@@ -36,6 +36,7 @@ import { DELETE, GET } from "../employees/route"
 import { POST as POST_LIFT_MANY } from "../employees/lift/route"
 import { POST as POST_SUSPEND_MANY } from "../employees/suspend/route"
 import { POST as POST_ROLE_MANY } from "../employees/role/route"
+import { POST as POST_ZONES_MANY } from "../employees/zones/route"
 import { POST as POST_REVOKE_ALL } from "../employees/revoke-all-sessions/route"
 import { POST as POST_REVOKE_MANY } from "../employees/revoke-sessions/route"
 
@@ -50,6 +51,7 @@ vi.mock("@/features/employees/services", () => ({
     update: vi.fn(),
     changeRole: vi.fn(),
     changeRoleMany: vi.fn(),
+    setZonesMany: vi.fn(),
     changePassword: vi.fn(),
     revokeSessions: vi.fn(),
     revokeSessionsMany: vi.fn(),
@@ -75,6 +77,7 @@ const employee = {
   phone: "555-0101",
   iban: "ASSADI",
   sectors: ["Vinewood"],
+  zones: [],
   photoId: null,
   account: {
     id: "user-id",
@@ -1123,6 +1126,70 @@ describe("POST /employees/role", () => {
       )
       expect(response.status).toBe(status)
     }
+  })
+})
+
+describe("POST /employees/zones", () => {
+  test("affecte plusieurs employés aux mêmes zones : 200 avec { success, fail }", async () => {
+    const result = {
+      success: ["a"],
+      fail: [{ id: "b", reason: "Vous ne pouvez pas gérer ce membre." }],
+    }
+    employees.setZonesMany.mockResolvedValue(result)
+    const response = await POST_ZONES_MANY(
+      request(
+        "employees/zones",
+        json(
+          "POST",
+          JSON.stringify({ ids: ["a", "b"], zoneIds: ["zone-nord"] })
+        )
+      )
+    )
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual(result)
+    expect(employees.setZonesMany).toHaveBeenCalledWith({
+      ids: ["a", "b"],
+      zoneIds: ["zone-nord"],
+    })
+  })
+
+  test("une liste vide est transmise telle quelle : elle retire l'affectation", async () => {
+    employees.setZonesMany.mockResolvedValue({ success: ["a"], fail: [] })
+    await POST_ZONES_MANY(
+      request(
+        "employees/zones",
+        json("POST", JSON.stringify({ ids: ["a"], zoneIds: [] }))
+      )
+    )
+    expect(employees.setZonesMany).toHaveBeenCalledWith({
+      ids: ["a"],
+      zoneIds: [],
+    })
+  })
+
+  test("zone inconnue : 400 ; sans `employee:update` : 403 ; sans session : 401", async () => {
+    for (const [error, status] of [
+      [new BadRequest("Zone introuvable."), 400],
+      [new ForbiddenError("employee:update"), 403],
+      [new UnauthenticatedError(), 401],
+    ] as const) {
+      employees.setZonesMany.mockRejectedValue(error)
+      const response = await POST_ZONES_MANY(
+        request(
+          "employees/zones",
+          json("POST", JSON.stringify({ ids: ["a"], zoneIds: ["x"] }))
+        )
+      )
+      expect(response.status).toBe(status)
+    }
+  })
+
+  test("un corps qui n'est pas un objet JSON répond 400, sans appeler le service", async () => {
+    const response = await POST_ZONES_MANY(
+      request("employees/zones", json("POST", "pas du json"))
+    )
+    expect(response.status).toBe(400)
+    expect(employees.setZonesMany).not.toHaveBeenCalled()
   })
 })
 

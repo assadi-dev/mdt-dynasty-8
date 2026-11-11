@@ -15,11 +15,15 @@ import {
 } from "../decorator/[id]/route"
 import { PATCH as PATCH_PHOTO } from "../decorator/[id]/photo/route"
 import { DELETE, GET } from "../decorators/route"
+import { GET as GET_CATALOG_DETAIL } from "../decorator/[id]/catalog/route"
+import { GET as GET_CATALOG } from "../decorators/catalog/route"
 import { GET as GET_LATEST } from "../decorators/latest/route"
 
 vi.mock("@/features/decorators/services", () => ({
   DecoratorsServicesImpl: {
     latest: vi.fn(),
+    catalogCollections: vi.fn(),
+    catalogDetail: vi.fn(),
     collections: vi.fn(),
     getById: vi.fn(),
     create: vi.fn(),
@@ -90,6 +94,127 @@ describe("GET /decorators/latest", () => {
   test("une panne du service devient une réponse d'erreur", async () => {
     decorators.latest.mockRejectedValue(new Error("base indisponible"))
     expect((await GET_LATEST()).status).toBe(500)
+  })
+})
+
+describe("GET /decorator/[id]/catalog", () => {
+  const detail = {
+    id: "decorator-id",
+    firstName: "Rose",
+    lastName: "De Bellombre",
+    decorationType: "Classique revisité",
+    photoUrl: null,
+    phone: "555-2901",
+    email: "rose@mail.fb",
+    experience: "Amateur",
+    averageCreationTime: "Quelques heures",
+  }
+  const call = (id: string) =>
+    GET_CATALOG_DETAIL(request(`decorator/${id}/catalog`), {
+      params: Promise.resolve({ id }),
+    } as never)
+
+  test("publique : lit le décorateur de l'URL et renvoie sa fiche publique", async () => {
+    decorators.catalogDetail.mockResolvedValue(detail)
+
+    const response = await call("decorator-id")
+
+    expect(decorators.catalogDetail).toHaveBeenCalledWith("decorator-id")
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual(detail)
+    // La route du back-office (`decorator:read`) n'est pas appelée.
+    expect(decorators.getById).not.toHaveBeenCalled()
+  })
+
+  test("un décorateur introuvable répond 404", async () => {
+    decorators.catalogDetail.mockRejectedValue(
+      new NotFound("Décorateur introuvable.")
+    )
+    expect((await call("inconnu")).status).toBe(404)
+  })
+
+  test("une panne du service devient une réponse d'erreur", async () => {
+    decorators.catalogDetail.mockRejectedValue(new Error("base indisponible"))
+    expect((await call("decorator-id")).status).toBe(500)
+  })
+})
+
+describe("GET /decorators/catalog", () => {
+  test("publique : passe la query string au service, en texte, et renvoie la page", async () => {
+    const page = {
+      items: [
+        {
+          id: "decorator-id",
+          firstName: "Rose",
+          lastName: "De Bellombre",
+          decorationType: "Classique revisité",
+          photoUrl: null,
+        },
+      ],
+      total: 13,
+      page: 2,
+      pageSize: 12,
+      pageCount: 2,
+    }
+    decorators.catalogCollections.mockResolvedValue(page)
+
+    const response = await GET_CATALOG(
+      request("decorators/catalog?page=2&pageSize=12")
+    )
+
+    expect(decorators.catalogCollections).toHaveBeenCalledWith({
+      page: "2",
+      pageSize: "12",
+    })
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual(page)
+    // La route publique du back-office n'est pas appelée.
+    expect(decorators.collections).not.toHaveBeenCalled()
+  })
+
+  test("relaie la recherche et le tri tels quels, sans les filtrer", async () => {
+    decorators.catalogCollections.mockResolvedValue({
+      items: [],
+      total: 0,
+      page: 1,
+      pageSize: 12,
+      pageCount: 0,
+    })
+
+    await GET_CATALOG(
+      request(
+        "decorators/catalog?pageSize=12&search=perez&orderBy=createdAt&orderDirection=desc"
+      )
+    )
+
+    expect(decorators.catalogCollections).toHaveBeenCalledWith({
+      pageSize: "12",
+      search: "perez",
+      orderBy: "createdAt",
+      orderDirection: "desc",
+    })
+  })
+
+  test("une page invalide répond 400", async () => {
+    decorators.catalogCollections.mockRejectedValue(invalid())
+    const response = await GET_CATALOG(request("decorators/catalog?page=abc"))
+    expect(response.status).toBe(400)
+  })
+
+  test("un tri invalide répond 400", async () => {
+    decorators.catalogCollections.mockRejectedValue(invalid())
+    const response = await GET_CATALOG(
+      request("decorators/catalog?orderBy=phone")
+    )
+    expect(response.status).toBe(400)
+  })
+
+  test("une panne du service devient une réponse d'erreur", async () => {
+    decorators.catalogCollections.mockRejectedValue(
+      new Error("base indisponible")
+    )
+    const response = await GET_CATALOG(request("decorators/catalog"))
+    expect(response.status).toBe(500)
   })
 })
 

@@ -143,11 +143,22 @@ export const BO_PHOTOS = {
   meta: "leading-[14px] text-lux-muted",
   pagerButton:
     "border-lux-cream/12 bg-lux-ink text-lux-muted hover:bg-lux-surface-3 hover:text-lux-cream focus-visible:shadow-lux-focus focus-visible:ring-0 disabled:opacity-45 dark:border-lux-cream/12 dark:bg-lux-ink dark:hover:bg-lux-surface-3",
-  // Trois colonnes de 11 rem (176 px) au plus à partir de `sm` : deux rangées de vignettes carrées tiennent alors dans
-  // l'écran, sous la zone de dépôt (demandé le 05/11/2026). Plus étroit que 3 × 11 rem, les colonnes rétrécissent.
-  // La grille garde la hauteur de ses deux rangées (2 × 11 rem + l'écart de 0,75 rem), même avec une seule photo : la
-  // carte qui la contient ne rétrécit pas quand on retire des photos. `content-start` : les rangées ne s'étirent pas.
-  grid: "content-start sm:min-h-[calc(2*11rem+0.75rem)] sm:grid-cols-[repeat(3,minmax(0,11rem))]",
+  // Des colonnes de 11 rem (176 px) à partir de `sm` : deux rangées de vignettes carrées tiennent alors dans l'écran, sous la
+  // zone de dépôt (demandé le 05/11/2026). **Autant de colonnes que la largeur de la galerie en laisse passer, toujours de
+  // 11 rem** (11/11/2026 : elles n'étaient que trois et laissaient un vide à droite) : la vignette ne change pas de taille, une
+  // colonne s'ajoute quand elle tient. La largeur restante est répartie entre les colonnes (`justify-between` : la première
+  // vignette à gauche, la dernière à droite) ; `PhotoGrid` mesure cet écart et le pose en `--photo-gap`, que les rangées
+  // reprennent (`row-gap`), **plafonné à 1,5 rem** : à égale distance en largeur comme en hauteur tant que l'écart reste
+  // modéré, sans éloigner les rangées quand la largeur laisse un grand vide entre trois colonnes (0,75 rem sans écart mesuré).
+  // - **Dès 46,25 rem de large (quatre colonnes et leurs écarts, `@min-[46.25rem]`, requête de conteneur : la section de
+  //   `PhotoGrid` est un `@container`)** : `auto-fill`, quatre colonnes, puis cinq…
+  // - **En deçà** (`@max-[46.25rem]`) : trois colonnes de 11 rem au plus, comme avant, qui rétrécissent quand la galerie est
+  //   plus étroite (`minmax(0, 11rem)`). Sans cela, une galerie de 526 px n'aurait que deux colonnes séparées de 174 px.
+  // Les deux règles s'excluent (`@max` / `@min`) : le CSS généré range les requêtes de conteneur avant celles de la fenêtre
+  // (`sm:`), qui l'emporteraient sinon. Sous `sm`, la grille garde ses deux colonnes.
+  // La grille garde la hauteur de ses deux rangées, même avec une seule photo : la carte qui la contient ne rétrécit pas quand
+  // on retire des photos. `content-start` : les rangées ne s'étirent pas.
+  grid: "content-start sm:min-h-[calc(2*11rem+min(var(--photo-gap,0.75rem),1.5rem))] sm:grid-cols-[repeat(3,minmax(0,11rem))] sm:justify-between sm:[row-gap:min(var(--photo-gap,0.75rem),1.5rem)] @min-[46.25rem]:grid-cols-[repeat(auto-fill,minmax(0,11rem))]",
   slot: "aspect-square rounded-[10px] data-[swapy-highlighted]:ring-lux-gold/60",
   tile: "rounded-[10px] border-lux-cream/12 bg-lux-surface-2 focus-visible:shadow-lux-focus focus-visible:ring-0",
   tileCover: "border-lux-gold",

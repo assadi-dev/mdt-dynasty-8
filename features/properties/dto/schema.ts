@@ -428,6 +428,150 @@ export const listPropertiesSchema = paginationSchema.extend({
 export type ListPropertiesDto = z.input<typeof listPropertiesSchema>
 export type ListPropertiesQuery = z.infer<typeof listPropertiesSchema>
 
+// --- Le catalogue public (`/properties`, `GET /api/v1/properties/catalog`) ---
+
+// Les tris que le catalogue public propose : la date de mise au catalogue et le nom. **Jamais un prix** : le catalogue
+// n'en montre aucun (décision de la Galerie, reprise pour cette page), un tri par prix les laisserait deviner.
+export const CATALOG_PROPERTY_SORT_FIELDS = ["createdAt", "name"] as const
+
+// L'état d'un bien sur sa carte, deux états seulement (même règle que la Galerie, `decisions/galerie.md`) : il se déduit
+// de `isAvailable`.
+export const CATALOG_PROPERTY_STATUSES = ["available", "unavailable"] as const
+
+// La liste du catalogue public : la pagination commune (`page`, `pageSize`, `orderDirection`), la recherche, et les
+// filtres **que la Galerie de l'accueil pose déjà dans l'URL** (`toPropertiesUrl`), sous les mêmes noms que
+// `listPropertiesSchema`. Ni `isOnline` ni `commercialMode` : le catalogue ne montre que des biens en ligne, et un
+// paramètre inconnu est retiré par le schéma (un visiteur ne peut pas demander les biens hors ligne).
+export const listCatalogPropertiesSchema = paginationSchema.extend({
+  search: z.string().trim().max(PROPERTY_SEARCH_MAX_LENGTH).default(""),
+  typeId: z.string().trim().min(1, "Type de propriété invalide.").optional(),
+  categoryId: z.string().trim().min(1, "Catégorie invalide.").optional(),
+  isAvailable: booleanParam("Filtre « disponible » invalide.").optional(),
+  orderBy: z
+    .enum(CATALOG_PROPERTY_SORT_FIELDS, "Tri invalide.")
+    .default(DEFAULT_ORDER_BY),
+})
+
+export type ListCatalogPropertiesDto = z.input<
+  typeof listCatalogPropertiesSchema
+>
+export type ListCatalogPropertiesQuery = z.infer<
+  typeof listCatalogPropertiesSchema
+>
+
+// Un bien **tel que le catalogue public le lit** : la même projection que la carte de la Galerie (`GalleryProperty`),
+// pour que `PropertyGalleryCard` la reçoive telle quelle. Ni prix, ni adresse, ni coordonnées, ni état interne : la
+// route est ouverte à tout visiteur.
+//
+// - `coverUrl` : l'adresse de la couverture (`/api/v1/media?key=`). Un bien catalogué en a toujours une ; `null` ne
+//   couvre que la photo retirée entre la lecture de la page et celle des couvertures.
+export const CatalogPropertySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  status: z.enum(CATALOG_PROPERTY_STATUSES),
+  coverUrl: z.string().nullable(),
+})
+
+export type CatalogProperty = z.infer<typeof CatalogPropertySchema>
+
+// Une page du catalogue : `Paginated<CatalogProperty>`, plus `availableTotal`, le nombre de biens **disponibles** parmi
+// les `total` qui correspondent aux filtres (« 41 biens, dont 28 disponibles » de l'en-tête).
+export const CatalogPropertyCollectionSchema = paginatedSchema(
+  CatalogPropertySchema
+).extend({ availableTotal: z.number().int().nonnegative() })
+
+export type CatalogPropertyCollection = z.infer<
+  typeof CatalogPropertyCollectionSchema
+>
+
+// --- La fiche publique d'un bien (`/properties/[id]`, `GET /api/v1/property/[id]/catalog`) ---
+
+// L'identifiant d'un bien dans l'URL de sa fiche : un UUID (`properties.id`, `crypto.randomUUID()`). Tout autre texte ne
+// désigne aucun bien : le service répond « introuvable » (404) **sans lire la base**, comme pour un id inconnu, et non
+// « requête invalide » (400) — l'adresse d'une fiche qui n'existe pas est une page introuvable.
+export const catalogPropertyIdSchema = z.guid("Bien introuvable.")
+
+// Une photo de la fiche publique : l'id de son média (clé stable des vignettes) et son adresse (`/api/v1/media?key=`,
+// servie sans compte pour un bien en ligne). Ni le nom du fichier d'origine, ni sa clé de stockage.
+export const CatalogPropertyPhotoSchema = z.object({
+  id: z.string(),
+  url: z.string(),
+})
+
+export type CatalogPropertyPhoto = z.infer<typeof CatalogPropertyPhotoSchema>
+
+// Les prix publics d'un bien, selon son mode de commercialisation : `rental` (le loyer) pour la location, `sale` pour la
+// vente, les deux pour « les deux ». **Un prix que le mode ne comprend pas n'est pas exposé** (`null`), jamais le 0 que
+// la base enregistre. À confirmer sur la maquette `HJoQI` (cf. maquette/decisions/fiche-bien-catalogue.md) : s'ils
+// doivent disparaître, retirer ce champ et son composant (`PropertyPrices`) suffit.
+export const CatalogPropertyPricesSchema = z.object({
+  rental: z.number().int().positive().nullable(),
+  sale: z.number().int().positive().nullable(),
+})
+
+export type CatalogPropertyPrices = z.infer<typeof CatalogPropertyPricesSchema>
+
+// Le stockage d'un bien, pour le « Résumé du bien » de sa fiche : le type de coffre, et sa capacité en kg quand il en a un
+// (`null` sinon, jamais le 0 que la base enregistre).
+export const CatalogPropertyStorageSchema = z.object({
+  type: z.enum(PROPERTY_CHEST_TYPES),
+  capacity: z.number().int().positive().nullable(),
+})
+
+export type CatalogPropertyStorage = z.infer<
+  typeof CatalogPropertyStorageSchema
+>
+
+// Un bien **tel que sa fiche publique le lit** : une projection à part de `Property` (celle du back-office), ouverte à
+// tout visiteur. Rien d'autre ne sort de la route :
+//
+// - `address` : l'adresse saisie par l'agent, sous le nom du bien, `null` quand il n'en a pas ;
+// - `status` : `available` / `unavailable` (de `isAvailable`), comme sur les cartes ;
+// - `typeName`, `categoryName` : le **nom** du type et de la catégorie, `null` quand ils sont masqués (`isVisible`) ou
+//   supprimés — les listes publiques ne les montrent pas non plus ;
+// - `description` : `null` quand le bien n'en a pas (la section n'existe pas) ;
+// - `photos` : les photos actives, dans l'ordre, la première est la couverture ;
+// - `mapView` : le repère et la vue de la carte, `null` sans repère — **c'est lui qui décide si la section Localisation
+//   existe**. La légende sous la carte est tirée du repère (`findGtaAddress`) ;
+// - `prices` : voir `CatalogPropertyPricesSchema` ;
+// - `storage` : voir `CatalogPropertyStorageSchema` ;
+// - `isFurnished` : la pastille « Meublé » sous les prix.
+//
+// Jamais : les autres caractéristiques, le mode de commercialisation, `isOnline`, les dates, quoi que ce soit du
+// back-office.
+export const CatalogPropertyDetailSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  tagline: z.string(),
+  address: z.string().nullable(),
+  description: z.string().nullable(),
+  status: z.enum(CATALOG_PROPERTY_STATUSES),
+  typeName: z.string().nullable(),
+  categoryName: z.string().nullable(),
+  photos: z.array(CatalogPropertyPhotoSchema),
+  mapView: PropertyMapViewSchema.nullable(),
+  prices: CatalogPropertyPricesSchema,
+  storage: CatalogPropertyStorageSchema,
+  isFurnished: z.boolean(),
+})
+
+export type CatalogPropertyDetail = z.infer<typeof CatalogPropertyDetailSchema>
+
+// --- Les biens similaires d'une fiche (`GET /api/v1/property/[id]/catalog/similar`) ---
+
+// Le nombre de biens que la route rend : **5**, alors que la fiche n'en montre que 4 (une rangée de la grille). Le
+// cinquième est une réserve : si le bien courant ou un doublon se glissait dans la liste, le front l'écarte (cf.
+// `similar-properties.utils.ts`) et la rangée reste pleine.
+export const CATALOG_SIMILAR_LIMIT = 5
+
+// La liste des biens similaires : des cartes du catalogue (`CatalogProperty`, celle de `PropertyGalleryCard`), sans prix ni
+// adresse. Une liste, pas une page : pas de pagination, au plus `CATALOG_SIMILAR_LIMIT` biens.
+export const CatalogSimilarPropertiesSchema = z.array(CatalogPropertySchema)
+
+export type CatalogSimilarProperties = z.infer<
+  typeof CatalogSimilarPropertiesSchema
+>
+
 // La sélection d'une action multiple : 1 à `DELETE_MANY_PROPERTIES_MAX` identifiants.
 const manyIdsSchema = z
   .array(propertyIdSchema)

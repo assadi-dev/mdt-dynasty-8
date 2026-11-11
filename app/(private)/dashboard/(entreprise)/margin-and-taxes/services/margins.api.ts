@@ -1,6 +1,7 @@
 import { readHttpError } from "@/core/http/http-errors"
 import {
   DeleteManyTransactionTypesResultSchema,
+  ManyTransactionTypesResultSchema,
   TransactionTypeCollectionSchema,
   TransactionTypeSchema,
   type CreateTransactionTypeDto,
@@ -13,6 +14,7 @@ import { toQueryString } from "@/lib/query-string"
 // modifie et se supprime au singulier (`app/api/v1/(transaction-types)`).
 const COLLECTION_URL = "/api/v1/transaction-types"
 const ITEM_URL = "/api/v1/transaction-type"
+const ZONE_URL = `${COLLECTION_URL}/zone`
 const JSON_HEADERS = { "Content-Type": "application/json" }
 
 // Sans `query`, l'API applique ses valeurs par défaut : première page, 25 lignes, les plus
@@ -75,4 +77,21 @@ export const removeMarginsApi = async (ids: string[]) => {
   })
   if (!response.ok) throw await readHttpError(response)
   return DeleteManyTransactionTypesResultSchema.parse(await response.json())
+}
+
+// Affecte plusieurs marges au même secteur (`zoneId`), ou les en détache (`null`), résultat marge par marge :
+// `success` liste les ids modifiés, `fail` les autres avec leur raison. Un échec partiel ne lève pas ; une
+// demande refusée (permission, secteur inconnu, sélection vide) lève. Pour une seule marge : `updateMarginApi`
+// avec `{ zoneId }`.
+export const setMarginsZoneApi = async (
+  ids: string[],
+  zoneId: string | null
+) => {
+  const response = await fetch(ZONE_URL, {
+    method: "POST",
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ ids, zoneId }),
+  })
+  if (!response.ok) throw await readHttpError(response)
+  return ManyTransactionTypesResultSchema.parse(await response.json())
 }

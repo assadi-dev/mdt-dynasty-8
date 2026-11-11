@@ -1,8 +1,16 @@
-import { date, pgEnum, pgTable, primaryKey, text } from "drizzle-orm/pg-core"
+import {
+  date,
+  index,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+} from "drizzle-orm/pg-core"
 
 import { timestamps } from "../utils/timestamps"
 import { user } from "./auth"
 import { medias } from "./medias"
+import { zones } from "./zones"
 
 export const employeeGender = pgEnum("employee_gender", ["male", "female"])
 
@@ -47,7 +55,30 @@ export const employeeSectors = pgTable(
   (table) => [primaryKey({ columns: [table.employeeId, table.sector] })]
 )
 
+// Affectation d'un employé : les zones où il travaille. Un employé peut être affecté à plusieurs zones, et une zone
+// accueillir plusieurs employés (relation plusieurs-à-plusieurs). Facultative : un employé sans ligne ici n'est
+// affecté à aucune zone. Une zone supprimée en douce (`zones.deletedAt`) garde ses lignes mais n'est plus rendue
+// par les lectures ; la suppression définitive d'une fiche ou d'une zone retire ses lignes (cascade).
+export const employeeZones = pgTable(
+  "employee_zones",
+  {
+    employeeId: text("employee_id")
+      .notNull()
+      .references(() => employees.id, { onDelete: "cascade" }),
+    zoneId: text("zone_id")
+      .notNull()
+      .references(() => zones.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.employeeId, table.zoneId] }),
+    // Les employés d'une zone : la clé primaire ne sert que dans le sens employé → zones.
+    index("employee_zones_zone_id_idx").on(table.zoneId),
+  ]
+)
+
 export type EmployeesSqlInfer = typeof employees.$inferSelect
 export type EmployeesSqlInsert = typeof employees.$inferInsert
 export type EmployeeSectorsSqlInfer = typeof employeeSectors.$inferSelect
 export type EmployeeSectorsSqlInsert = typeof employeeSectors.$inferInsert
+export type EmployeeZonesSqlInfer = typeof employeeZones.$inferSelect
+export type EmployeeZonesSqlInsert = typeof employeeZones.$inferInsert

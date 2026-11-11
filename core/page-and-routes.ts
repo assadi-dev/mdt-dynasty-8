@@ -133,7 +133,7 @@ export const APP_PAGES = {
     description: "Gestion des décorateurs",
   },
   manageCatalog: {
-    label: "Catalogue",
+    label: "Galerie",
     path: "/dashboard/manage-catalog",
     description: "Galerie de l'accueil : catégories et biens",
   },
@@ -149,7 +149,7 @@ export const APP_PAGES = {
     description: "Employés",
   },
   marginAndTaxes: {
-    label: "Marges et taxes",
+    label: "Marges, taxes et secteurs",
     path: "/dashboard/margin-and-taxes",
     description: "Marges et taxes appliquées aux transactions",
   },

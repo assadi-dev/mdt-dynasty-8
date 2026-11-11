@@ -49,6 +49,8 @@ export function PropertyStepPhotos({ control }: PropertyStepProps) {
           accept={PROPERTY_PHOTO_MIME_TYPES}
           maxFileSize={PROPERTY_PHOTO_MAX_SIZE}
           maxFiles={PROPERTY_PHOTOS_MAX}
+          // Deux rangées par page : le nombre de photos suit les colonnes que la largeur laisse passer (cf. `BO_PHOTOS.grid`).
+          pageRows={2}
           labels={PHOTO_LABELS}
           classNames={BO_PHOTOS}
           error={fieldState.error?.message}

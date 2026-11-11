@@ -88,6 +88,7 @@ const ALL: EmployeeAbilities = {
   canSuspend: true,
   canLift: true,
   canDelete: true,
+  canAssignZone: true,
   canChangePhoto: false,
 }
 
@@ -104,6 +105,7 @@ const employee = (overrides: Partial<Employee> = {}): Employee => ({
   phone: "555-1728",
   iban: "068nof",
   sectors: [],
+  zones: [],
   photoId: null,
   photoUrl: null,
   account: {
@@ -317,6 +319,44 @@ describe("panneau de détail d'un employé", () => {
     ).toBeInTheDocument()
     // Les secteurs ne sont pas exploités dans cette version.
     expect(within(aside).queryByText(/secteurs/i)).not.toBeInTheDocument()
+  })
+
+  test("l'affectation : « Non affecté » sans zone, « Zone » pour une seule, « Zones » pour plusieurs", async () => {
+    renderPage()
+    fireEvent.click(await trigger("Dominic Weston"))
+    let aside = await panel("Dominic Weston")
+    expect(
+      within(aside).getByText(EMPLOYEE.detail.assignment)
+    ).toBeInTheDocument()
+    expect(within(aside).getByText(EMPLOYEE.detail.zone)).toBeInTheDocument()
+    expect(within(aside).getByText(EMPLOYEE.noZone)).toBeInTheDocument()
+    // Une seule zone.
+    fetchEmployee.mockResolvedValue(
+      employee({ zones: [{ id: "zone-nord", name: "Nord" }] })
+    )
+    fireEvent.click(await trigger("Selina Hunter"))
+    aside = await panel("Dominic Weston")
+    expect(await within(aside).findByText("Nord")).toBeInTheDocument()
+    expect(within(aside).getByText(EMPLOYEE.detail.zone)).toBeInTheDocument()
+    expect(within(aside).queryByText(EMPLOYEE.noZone)).not.toBeInTheDocument()
+  })
+
+  test("plusieurs zones : leurs noms à la suite, dans l'ordre, sous l'intitulé « Zones »", async () => {
+    fetchEmployee.mockResolvedValue(
+      employee({
+        zones: [
+          { id: "zone-nord", name: "Nord" },
+          { id: "zone-sud", name: "Sud" },
+        ],
+      })
+    )
+    renderPage()
+    fireEvent.click(await trigger("Dominic Weston"))
+    const aside = await panel("Dominic Weston")
+
+    expect(await within(aside).findByText("Nord, Sud")).toBeInTheDocument()
+    expect(within(aside).getByText(EMPLOYEE.detail.zones)).toBeInTheDocument()
+    expect(within(aside).queryByText(EMPLOYEE.noZone)).not.toBeInTheDocument()
   })
 
   test("un compte suspendu est signalé (la fiche lue remplace la ligne de la liste)", async () => {
@@ -542,33 +582,6 @@ describe("panneau de détail d'un employé", () => {
   })
 
   describe("actions", () => {
-    test("« Modifier la fiche » demande la fenêtre avec l'employé affiché", async () => {
-      renderPage("?employee=e1")
-      const aside = await panel("Dominic Weston")
-      fireEvent.click(
-        within(aside).getByRole("button", { name: EMPLOYEE.detail.edit })
-      )
-      expect(rowActions.edit).toHaveBeenCalledWith(DOMINIC)
-    })
-
-    test("« Supprimer l'employé » demande la confirmation ; une fois supprimé, le panneau se ferme", async () => {
-      renderPage("?employee=e1")
-      const aside = await panel("Dominic Weston")
-      fireEvent.click(
-        within(aside).getByRole("button", { name: EMPLOYEE.detail.delete })
-      )
-      expect(rowActions.remove).toHaveBeenCalledWith(
-        DOMINIC,
-        expect.any(Function)
-      )
-      // La confirmation, une fois validée, appelle ce rappel.
-      const onDeleted = rowActions.remove.mock.calls[0][1] as () => void
-      await act(async () => onDeleted())
-      await waitFor(() =>
-        expect(screen.queryByRole("complementary")).not.toBeInTheDocument()
-      )
-    })
-
     describe("« Changer la photo »", () => {
       const button = (aside: HTMLElement) =>
         within(aside).queryByRole("button", {
@@ -612,6 +625,7 @@ describe("panneau de détail d'un employé", () => {
           ...ALL,
           canUpdate: false,
           canDelete: false,
+          canAssignZone: false,
           canChangePhoto: true,
         })
         const aside = await panel("Dominic Weston")
@@ -629,31 +643,16 @@ describe("panneau de détail d'un employé", () => {
       })
     })
 
-    test("une action refusée par les droits est omise", async () => {
-      renderPage("?employee=e1", { ...ALL, canUpdate: false })
-      const aside = await panel("Dominic Weston")
-      expect(
-        within(aside).queryByRole("button", { name: EMPLOYEE.detail.edit })
-      ).not.toBeInTheDocument()
-      expect(
-        within(aside).getByRole("button", { name: EMPLOYEE.detail.delete })
-      ).toBeInTheDocument()
-    })
-
-    test("sans droit de modifier ni de supprimer : pas de pied d'actions", async () => {
-      renderPage("?employee=e1", {
-        ...ALL,
-        canUpdate: false,
-        canDelete: false,
-      })
+    test("pas de pied d'actions : ni « Modifier la fiche » ni « Supprimer l'employé », même avec tous les droits (le menu « ⋮ » de la ligne les porte)", async () => {
+      renderPage("?employee=e1", { ...ALL, canChangePhoto: false })
       const aside = await panel("Dominic Weston")
       expect(within(aside).queryByRole("contentinfo")).not.toBeInTheDocument()
+      // Seuls les boutons de copie (téléphone, IBAN, email) et la croix restent.
       expect(
-        within(aside).queryByRole("button", { name: EMPLOYEE.detail.edit })
+        within(aside).queryByRole("button", { name: /Modifier|Supprimer/ })
       ).not.toBeInTheDocument()
-      expect(
-        within(aside).queryByRole("button", { name: EMPLOYEE.detail.delete })
-      ).not.toBeInTheDocument()
+      expect(rowActions.edit).not.toHaveBeenCalled()
+      expect(rowActions.remove).not.toHaveBeenCalled()
     })
   })
 

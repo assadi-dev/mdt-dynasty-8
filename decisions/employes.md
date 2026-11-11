@@ -23,6 +23,34 @@ Modèle, repositories et services de gestion (créer, modifier, supprimer, mot d
   enregistrement).
 - **Secteurs** : plusieurs par employé, table `employee_sectors` (`employeeId`, `sector`,
   clé primaire composée). Libellé libre pour l'instant : le catalogue n'est pas défini.
+- **Affectation** (09/11/2026) : les **zones** (table `zones`, cf. `zones.md`) où l'employé travaille. Relation **plusieurs-à-plusieurs**
+  (un employé dans plusieurs zones, une zone avec plusieurs employés) par la table de jointure `employee_zones` (`employeeId`, `zoneId`,
+  clé primaire composée, FK en cascade, index sur `zoneId` pour « les employés d'une zone » ; migration `0032_zones`). **Facultative** :
+  pas de ligne = aucune affectation, et l'API rend `zones: []` (jamais `null`). Une table de jointure plutôt qu'une colonne
+  tableau d'ids : la base garantit que chaque zone existe. **Lue** par `Employee.zones` (`{ id, name }`, dans l'ordre du nom : le nom
+  voyage avec la fiche, pour que le tableau et le panneau n'exigent pas `zone:read`), **écrite** par `zoneIds` (les ids seuls) à la
+  création (absent : aucune) et à la modification (`[]` efface l'affectation, absent la laisse telle quelle) ; au plus **20 zones** (`EMPLOYEE_ZONES_MAX`), doublons retirés, écrite dans la **même transaction** que la fiche.
+  Le service vérifie chaque zone par `ZonesServicesImpl.getById` (`BadRequest` 400 pour une zone inconnue ou supprimée, comme
+  `properties` pour son type et sa catégorie) : **affecter exige donc `zone:read`** en plus de `employee:create` / `employee:update`.
+  Une zone **supprimée en douce** n'est plus rendue (les lectures joignent `zones` et filtrent `deletedAt`), sa ligne de jointure reste.
+  Ni « Mon profil » ni le trombinoscope ne l'exposent.
+  **Champ « Affectation » du formulaire d'ajout** (09/11/2026) : un `MultiComboboxField` facultatif, dernière rangée de l'**étape 2**
+  (la dernière : le compte de connexion), **après le mot de passe** (demandé le 09/11/2026 : il était d'abord à l'étape 1) ; habillage
+  `LUX_MULTI_COMBOBOX` (`lux-field.ts`), jetons en pastilles or (trois au plus, puis « +N autres »), aucune zone choisie à l'ouverture,
+  `zoneIds` validé avec les champs de l'étape. Les zones viennent de `GET /api/v1/zones`
+  (`orderBy=name`, une page de 100, `useEmployeeZoneOptions`, services `zones.api.ts` / `zones.queries.ts` de la page). **Sans `zone:read`
+  (403), le champ n'est pas proposé** (pas d'erreur à chaque ouverture, pas de nouvelle tentative) ; une panne du chargement le remplace par
+  un message, sans bloquer la saisie ; sans zone définie, un message le dit. **La page Comptes n'a pas son propre formulaire** : « Créer un
+  compte » ouvre la même fenêtre `EmployeeFormModal`, elle a donc le champ sans rien de plus. Le formulaire de **modification** de la fiche
+  n'a pas encore le champ (l'API sait déjà modifier l'affectation). **Pas dessiné dans la maquette** (`s518m2`, Pencil injoignable le
+  09/11/2026) : à reporter dans la trame.
+  **Affichage** (09/11/2026) : le **tableau** a une colonne « **Zone** » juste après « Grade » (les noms séparés par une virgule, tronqués avec
+  le texte entier en info-bulle ; **« Non affecté »** en italique atténué sans zone ; non triable, masquable par « Colonnes »), et le
+  **panneau de détail** une section « **Affectation** » (intitulé « Zone » ou « Zones » selon le nombre, « Non affecté » sans zone) entre
+  les coordonnées et le compte. Un **filtre « Zone »** multiple dans la barre d'outils (`?zoneIds=a,b`, comme le filtre « Grade » : `zoneIds`
+  est un paramètre de la liste, relu par `listParam`) : l'employé est affecté à **l'une** des zones cochées (OU, sans doublon), une zone
+  supprimée en douce ne compte pas ; ses choix viennent de `GET /api/v1/zones` et, **sans `zone:read`, il n'est pas proposé** (comme le champ du
+  formulaire). Pas d'option « Non affecté » dans le filtre pour l'instant.
 - **Photo** : un fichier de la table unique `medias` (cf. `medias.md`), liée par
   `employees.photoId` → `medias.id` (FK `set null`). Pas encore branchée à l'upload. **Servie par
   `Employee.photoUrl`** (22/10/2026) : le repository de lecture joint `medias` (un média supprimé en
@@ -293,9 +321,28 @@ fiche. **Le toast reste affiché en plus** (convention : toute action faillible 
 hook si l'alerte suffit. Sous `prefers-reduced-motion` la secousse est coupée, l'alerte reste.
 
 **Ordre des actions** : dans le menu « ⋮ » d'une ligne, « Suspendre » (ou « Lever la suspension ») d'abord,
-puis « Attribuer un grade », « Modifier », puis « Supprimer » **toujours en dernier** ; la barre d'actions
-groupées et le pied du panneau de détail suivent la même règle. Règle écrite dans `convention-requetes.md`
+puis « Attribuer un grade », « Affecter à un secteur », « Changer la photo », « Modifier », puis « Supprimer » **toujours en dernier** ;
+la barre d'actions groupées (« Suspendre », « Lever la suspension », « Affecter à un secteur », « Supprimer ») et le pied du panneau de détail
+suivent la même règle. Règle écrite dans `convention-requetes.md`
 (« Ordre des actions »).
+
+**Affecter à un secteur** (11/11/2026) : l'affectation d'un employé (ses **zones**, plusieurs) se change **depuis le menu « ⋮ » de la ligne et
+depuis la barre d'actions groupées** (même action que « Affecter à un secteur » des marges, `page-charges.md`). **Une seule fenêtre**
+(`AssignEmployeeZonesModal`, `useAssignEmployeeZonesModal`, 480 px, un faux clic à côté ne la ferme pas), bâtie sur `ConfirmModalContent` : le titre
+(« Affecter 3 employés à un secteur »), les noms des employés visés (`EmployeeNamesList`, partagée avec la suppression), puis **un menu déroulant à
+choix multiple « Secteurs »** (`ZonesMultiSelect`, il reste ouvert pour en cocher plusieurs ; le bouton écrit « Nord +1 »). **Le choix remplace
+l'affectation actuelle** (la phrase de la fenêtre le dit) : pour **un** employé, le menu part de ses secteurs actuels et confirmer exige un changement ;
+pour **plusieurs**, il part vide et confirmer exige d'avoir touché au menu (leurs affectations actuelles sont toutes remplacées, y compris celles qui
+diffèrent). **Tout décocher retire l'affectation** (le bouton devient « Retirer l'affectation », une phrase l'explique) : il n'y a pas de choix « Aucun ». Un
+employé passe par `PATCH /employee/[id]` avec `zoneIds` (`assignZone`), plusieurs par **`POST /api/v1/employees/zones { ids, zoneIds }`**
+(`EmployeesServicesImpl.setZonesMany`, `employee:update` et `zone:read` pour désigner les zones ; **`zoneIds` obligatoire même vide** : ne rien envoyer
+répond 400, ce n'est pas « retirer »). La route traite les employés **un par un**, dans l'ordre, avec la règle de `update` (rang inférieur ; sa propre
+fiche est permise) ; réponse `200` `{ success, fail }` (un employé refusé ou introuvable est en `fail` avec sa raison), une zone inconnue refuse toute
+la demande (400). **Droit : `employee:update` ET `zone:read`**, calculé côté serveur (`canAssignZone`) : sans lui, ni l'action de ligne ni celle de la barre ;
+les cases existent dès qu'une action de la barre est permise. Elle ne dépend pas du compte (une fiche sans compte est affectable). La liste des employés
+et la fiche se rechargent à la réussite ; la sélection se vide, et **la fenêtre reste ouverte avec le choix fait** si l'API refuse. **Vocabulaire** : le
+reste de la page dit encore « Zone » / « Affectation » (colonne, filtre, formulaire) ; la nouvelle action dit « secteur », comme l'onglet « Secteurs »
+de la page Marges, taxes et secteurs.
 
 **Attribuer un grade** (28/10/2026) : action de ligne seulement (ni sélection multiple, ni panneau de détail),
 réservée à `account:assign-role` et aux fiches avec un compte (le grade est le rôle du compte). Elle ouvre
@@ -454,9 +501,9 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
   et recadrée pour remplir la zone, `object-cover object-center` ; le monogramme sans photo ou si elle
   ne se charge pas), nom « Prénom Nom », pastilles grade et genre, COORDONNÉES (téléphone et
   IBAN, chacun avec un bouton copier et un toast), COMPTE DE CONNEXION (identifiant, pastille
-  Actif / Suspendu, rappel « le grade est le rôle du compte »), puis « Modifier la fiche »
-  (`employee:update`, la même fenêtre que le menu de ligne) et « Supprimer l'employé » (`employee:delete`
-  et `account:delete`, la même confirmation ; une fois supprimé, le panneau se ferme). **Écartés par
+  Actif / Suspendu, rappel « le grade est le rôle du compte »), puis la section AFFECTATION. **Pas de pied d'actions** :
+  « Modifier la fiche » et « Supprimer l'employé » en ont été **retirés le 11/11/2026** (à la demande) ; modifier et supprimer
+  se font par le menu « ⋮ » de la ligne (mêmes fenêtres, mêmes droits). **Écartés par
   rapport à la maquette** : « Changer la photo » (la photo n'est pas encore envoyée par la page), le
   lien « Gérer dans Comptes » (la page n'existe pas) et la section SECTEURS (décision du 21/10/2026).
   La ligne affichée a un fond et un contour or, son nom passe en `lux-gold-soft` (`activeRowId` du

@@ -6,8 +6,9 @@ Page `/trombinoscope` et sa route `GET /api/v1/employees/team` en place, branch�
 
 - **Une page de lecture** : l'équipe de l'agence en cartes portrait, d'après la maquette « BO Trombinoscope V4 »
   (`RD7HS`, relevée dans `maquette/decisions/bo-trombinoscope.md`) : barre d'outils (recherche + nombre de
-  membres), grille de cartes, pagination. Ni sélection, ni fenêtre, ni bouton d'ajout : les fiches se gèrent
-  dans **Employés**. Une carte ne mène nulle part.
+  membres), grille de cartes, pagination. Ni sélection, ni bouton d'ajout : les fiches se gèrent dans
+  **Employés**. Une carte ne mène nulle part (pas de lien), mais **un clic sur elle ouvre la fenêtre de fiche du
+  membre** (11/11/2026, section « Fenêtre de fiche » ci-dessous).
 - **Les données viennent des employés**, par une route à part : `GET /api/v1/employees/team`
   (`EmployeesServicesImpl.team`, pas de nouvelle feature). Elle rend `{ id, firstName, lastName, phone,
   photoUrl, role }` et **rien d'autre** : ni IBAN, ni date de naissance, ni secteurs, ni identifiant de
@@ -25,6 +26,33 @@ Page `/trombinoscope` et sa route `GET /api/v1/employees/team` en place, branch�
   l'IBAN** : une recherche qui le trouverait le révélerait à qui n'a pas le droit de le lire.
 - **Qui apparaît** : toute fiche non archivée, y compris un employé dont le compte est suspendu et une fiche
   sans compte (affichée « Sans grade »).
+
+## Fenêtre de fiche (11/11/2026)
+
+Un clic sur une carte ouvre une fenêtre (`useModalController`, `MemberDetailModal`, largeur `md` = 448 px) avec
+toutes les informations de l'employé. Elle reprend le panneau de détail de la page Employés (mêmes briques :
+`DetailSection`, `DetailField`, `EmployeeDetailAccount`) : le portrait en haut (photo ou monogramme, nom, grade),
+puis **Coordonnées** (téléphone, IBAN), **Identité** (genre, date de naissance), **Affectation** (zones, ou « Non
+affecté ») et **Compte de connexion** (email, actif ou suspendu). Chaque valeur utile se copie (toast).
+
+- **Ce que la fenêtre peut lire dépend du rôle.** La route du trombinoscope reste **sans** IBAN, date de naissance,
+  zones ni compte (projection `TeamMember`, inchangée) : les ouvrir à tout employé aurait changé la décision
+  ci-dessus. La fenêtre lit donc la fiche entière par `GET /api/v1/employee/[id]`, qui exige **`employee:read`**.
+  `page.tsx` calcule ce droit côté serveur (`getTeamMemberAbilities` → `canReadEmployee`) : avec lui, la fenêtre
+  charge la fiche (le haut s'affiche tout de suite, depuis la carte ; le reste suit, avec un squelette, puis un
+  message et « Réessayer » en cas de panne, ou « Employé introuvable. » si la fiche a été supprimée entre-temps) ;
+  **sans lui**, la route n'est pas appelée et la fenêtre montre ce que la carte affiche (nom, grade, photo, numéro)
+  avec la mention « Les autres informations de la fiche sont réservées aux membres autorisés. ».
+- **Même cache que la page Employés** : la fiche passe par `useFetchEmployee` (`EMPLOYEES.detail(id)`) ; modifier
+  un employé la rafraîchit comme dans le panneau.
+- **Pas d'action** dans la fenêtre (ni modifier, ni supprimer, ni changer la photo) : le trombinoscope reste en
+  lecture, les fiches se gèrent dans Employés. Seuls fermer (croix, Échap, clic à côté) et copier sont possibles.
+- **La carte** : un bouton qui la couvre en entier (`Afficher la fiche de Dominic Weston`, au clavier comme à la
+  souris), le bouton rond de copie du numéro passe au-dessus (`z-20`) et ne l'ouvre pas ; le focus du bouton
+  déclenche le même état « survolé » que la souris.
+- **Pas de secteurs libres** (`sectors`) : comme le panneau des Employés, la fenêtre montre l'affectation par zones.
+- **Maquette** : la fenêtre n'est pas dessinée ; elle suit le panneau de détail des Employés (`RbeMX`, portrait de
+  240 px de haut). À dessiner si la maquette doit la couvrir.
 
 ## Pourquoi
 
@@ -64,10 +92,11 @@ Page `/trombinoscope` et sa route `GET /api/v1/employees/team` en place, branch�
 
 ## Où dans le code
 
-- Page : `app/(private)/(entreprise)/trombinoscope/` — `page.tsx` (Server Component),
+- Page : `app/(private)/(entreprise)/trombinoscope/` — `page.tsx` (Server Component, calcule les droits),
   `components/trombinoscope-page-client.tsx`, `trombinoscope-toolbar.tsx`, `card/` (`member-card`,
-  `member-portrait`, `member-card-grid`, `members-empty`), `hooks/` (`use-team-members-list`,
-  `use-fetch-team-member-collection`), `services/team-members.{api,queries}.ts`, `tests/`.
+  `member-portrait`, `role-chip`, `member-card-grid`, `members-empty`), `modal/member-detail-modal.tsx`,
+  `hooks/` (`use-team-members-list`, `use-fetch-team-member-collection`, `use-member-detail-modal`),
+  `services/team-members.{api,queries,abilities}.ts`, `types/team-member.ts` (`TeamMemberAbilities`), `tests/`.
 - Route : `app/api/v1/(employees)/employees/team/route.ts`.
 - Feature : `features/employees/` — `TeamMemberSchema`, `listTeamSchema`, `TEAM_SORT_FIELDS` (`dto/schema.ts`),
   `findTeamPage` (`repositories/read.ts`), `team` (`services.ts`, contrat dans `entities/services.ts`).
@@ -89,6 +118,9 @@ Page `/trombinoscope` et sa route `GET /api/v1/employees/team` en place, branch�
 
 - **Permission** : session seule, ou `dashboard:read` (voir « Décision »). À trancher.
 - **Suspendus** : un employé suspendu reste affiché. À cacher ? Non demandé : non fait.
+- **Fenêtre de fiche** : la fiche entière demande `employee:read`. Si l'équipe doit voir plus (genre, affectation)
+  sans ce droit, il faut l'ajouter à la projection `TeamMember` — une décision de confidentialité, pas de
+  présentation.
 - **Menu « … »** de la carte au survol (maquette) : non fait, la maquette ne dessine pas son contenu et aucune
   action n'est définie. À reprendre quand on saura quoi y mettre.
 - **Sous-titre** « L'équipe de l'agence en un coup d'œil » sous le titre : la topbar ne l'affiche que via

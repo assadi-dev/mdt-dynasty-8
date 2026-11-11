@@ -21,8 +21,9 @@ type FilterField<TQuery extends CollectionQuery> = Exclude<
 
 // Ce qu'un repository déclare une fois pour que sa table serve une `CollectionQuery`.
 export type CollectionConfig<TQuery extends CollectionQuery> = {
-  // Une colonne par champ de tri que la query accepte.
-  sortable: Record<TQuery["orderBy"], CollectionColumn>
+  // Une colonne par champ de tri que la query accepte, ou plusieurs, triées dans l'ordre et dans le même sens (le nom de
+  // famille, puis le prénom).
+  sortable: Record<TQuery["orderBy"], CollectionColumn | CollectionColumn[]>
   // Une colonne unique, triée en dernier : sans elle, une ligne peut passer d'une page à l'autre.
   tieBreaker: AnyColumn
   // Colonnes de texte où `search` est cherché (ILIKE). Pas des enums : Postgres n'a pas d'ILIKE dessus.
@@ -49,7 +50,7 @@ export type PaginationsServices = {
   // Transforme une query validée en clauses. Recherche : chaque mot doit se retrouver dans l'une
   // des colonnes `searchable` (AND entre les mots, OR entre les colonnes), sans tenir compte de
   // la casse ni de l'ordre ; les jokers `%` `_` `\` saisis sont cherchés tels quels. Tri : la
-  // colonne demandée, puis `tieBreaker`.
+  // ou les colonnes demandées, dans le sens demandé, puis `tieBreaker`.
   toClauses<TQuery extends CollectionQuery>(
     query: TQuery,
     config: CollectionConfig<TQuery>

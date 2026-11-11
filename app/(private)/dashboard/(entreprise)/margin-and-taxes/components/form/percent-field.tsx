@@ -24,7 +24,7 @@ const MAX = 100
 // Le cadre d'un champ de saisie des fenêtres (`LUX_FIELD`), pour le groupe du champ numérique : le
 // halo or suit le focus de l'intérieur.
 const FRAME =
-  "h-11 w-[136px] shrink-0 max-sm:h-12 max-sm:w-auto max-sm:flex-1 rounded-md border-lux-cream/12 bg-lux-surface-1 px-3.5 text-lux-cream focus-within:border-lux-gold/50 focus-within:shadow-lux-focus focus-within:ring-0"
+  "h-11 w-[136px] shrink-0 sm:h-9 max-sm:h-12 max-sm:w-auto max-sm:flex-1 rounded-md border-lux-cream/12 bg-lux-surface-1 px-3.5 text-lux-cream focus-within:border-lux-gold/50 focus-within:shadow-lux-focus focus-within:ring-0"
 
 // Un bouton − ou + de 48 px, pour le doigt : visible seulement sous `sm` (dès `sm`, le champ numérique a
 // ses flèches au clavier et le curseur).

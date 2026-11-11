@@ -24,7 +24,15 @@ function messageOf(data: unknown) {
 }
 
 describe("validateReceive", () => {
-  test("accepte un JPEG et un PNG, et rend le fichier tel quel", () => {
+  test("accepte un WebP, comme un JPEG et un PNG", () => {
+    expect(UPLOAD_MIME_TYPES["image/webp"]).toBe("webp")
+    const sent = file("x", "image/webp", "salon.webp")
+    const result = uploadsValidator.validateReceive(received(sent))
+    expect(result.success).toBe(true)
+    expect(result.data?.file).toBe(sent)
+  })
+
+  test("accepte chaque format de la liste, et rend le fichier tel quel", () => {
     for (const type of Object.keys(UPLOAD_MIME_TYPES)) {
       const sent = file("x", type)
       const result = uploadsValidator.validateReceive(received(sent))
@@ -72,7 +80,7 @@ describe("validateReceive", () => {
   })
 
   test("refuse un format hors liste, quel que soit le nom du fichier", () => {
-    const refused = "Format non accepté : JPG ou PNG uniquement."
+    const refused = "Format non accepté : JPG, PNG, WebP ou AVIF."
     for (const [type, name] of [
       ["image/gif", "photo.gif"],
       ["image/svg+xml", "photo.svg"],
@@ -86,7 +94,7 @@ describe("validateReceive", () => {
 
   test("juge le type annoncé, pas l'extension du nom : « photo.png » en text/plain est refusé", () => {
     expect(messageOf(received(file("x", "text/plain", "photo.png")))).toBe(
-      "Format non accepté : JPG ou PNG uniquement."
+      "Format non accepté : JPG, PNG, WebP ou AVIF."
     )
   })
 

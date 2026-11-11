@@ -102,6 +102,8 @@ export const EMPLOYEE_LOGIN_MAX_LENGTH = 40
 const LOGIN_PATTERN = /^[a-z0-9]+(?:[._-][a-z0-9]+)*$/
 export const EMPLOYEE_SECTORS_MAX = 10
 export const EMPLOYEE_SECTOR_MAX_LENGTH = 50
+// Plafond des zones d'une affectation : borne la taille de la requête (le service vérifie chaque zone).
+export const EMPLOYEE_ZONES_MAX = 20
 
 // Le statut du compte d'un employé, pour filtrer la liste.
 export const EMPLOYEE_STATUSES = ["active", "suspended"] as const
@@ -141,6 +143,15 @@ export const EmployeeGradesSchema = z.array(EmployeeGradeSchema)
 
 export type EmployeeGrade = z.infer<typeof EmployeeGradeSchema>
 
+// Une zone de l'affectation d'un employé : son identifiant et son nom, pour l'afficher sans autre lecture (la liste
+// des employés n'exige pas `zone:read`, qui ne sert qu'à lire la liste des zones elle-même).
+export const EmployeeZoneSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+})
+
+export type EmployeeZone = z.infer<typeof EmployeeZoneSchema>
+
 export const EmployeeSchema = z.object({
   id: z.string(),
   firstName: z.string(),
@@ -151,6 +162,9 @@ export const EmployeeSchema = z.object({
   phone: z.string(),
   iban: z.string(),
   sectors: z.array(z.string()),
+  // Affectation : les zones où l'employé travaille (identifiant et nom), dans l'ordre du nom. Vide quand il n'est
+  // affecté à aucune ; une zone supprimée n'y figure plus. On l'écrit par `zoneIds` (les identifiants seuls).
+  zones: z.array(EmployeeZoneSchema),
   // Un fichier de la table `medias`.
   photoId: z.string().nullable(),
   // L'adresse signée de la photo (lecture sans bucket public, valable `EMPLOYEE_PHOTO_URL_EXPIRES`
@@ -210,6 +224,16 @@ const employeeFields = {
       `Pas plus de ${EMPLOYEE_SECTORS_MAX} secteurs par employé.`
     )
     .transform((sectors) => [...new Set(sectors)]),
+  // Affectation : les zones où l'employé travaille (identifiants de la table `zones`). Les doublons sont retirés ;
+  // une liste vide veut dire « aucune affectation » (à la modification, elle efface celle de l'employé ; l'omettre la
+  // laisse telle quelle). Le service vérifie que chaque zone existe.
+  zoneIds: z
+    .array(z.string().trim().min(1, "Zone invalide."))
+    .max(
+      EMPLOYEE_ZONES_MAX,
+      `Pas plus de ${EMPLOYEE_ZONES_MAX} zones par employé.`
+    )
+    .transform((zoneIds) => [...new Set(zoneIds)]),
 }
 
 // L'identifiant d'un compte (la partie avant `@<domaine>`) : le même schéma pour la création et pour la
@@ -247,6 +271,7 @@ export const createEmployeeSchema = z.object({
   birthDate: employeeFields.birthDate.default(""),
   iban: employeeFields.iban.default(""),
   sectors: employeeFields.sectors.default([]),
+  zoneIds: employeeFields.zoneIds.default([]),
   roleId: roleIdSchema,
   login: loginSchema.optional(),
   password: z
@@ -487,6 +512,17 @@ export type ChangeRoleManyEmployeesDto = z.input<
   typeof changeRoleManyEmployeesSchema
 >
 
+// Affecter plusieurs employés aux mêmes zones : la sélection suit les règles de la suppression multiple (1 à
+// `DELETE_MANY_EMPLOYEES_MAX`, doublons retirés), plus `zoneIds`, **obligatoire même vide** : c'est la nouvelle affectation de
+// chacun (elle remplace l'actuelle), une liste vide la retire. Ne rien envoyer n'est pas « retirer ».
+export const setZonesManyEmployeesSchema = deleteManyEmployeesSchema.extend({
+  zoneIds: employeeFields.zoneIds,
+})
+
+export type SetZonesManyEmployeesDto = z.input<
+  typeof setZonesManyEmployeesSchema
+>
+
 // `photoId` : un média déjà envoyé (`medias.id`) ; `null` retire la photo.
 export const updatePhotoSchema = z.object({
   photoId: z.string().trim().min(1, "Fichier introuvable.").nullable(),
@@ -497,6 +533,7 @@ export type UpdatePhotoDto = z.input<typeof updatePhotoSchema>
 // Recherche : chaque mot doit se retrouver dans le prénom, le nom, le téléphone ou l'IBAN.
 // Filtres : `status` (`active` : comptes actifs, `suspended` : comptes suspendus ; absent : tous),
 // `roleIds` (un ou plusieurs grades : l'employé a l'un d'eux ; `roleIds=a,b` en query string),
+// `zoneIds` (une ou plusieurs zones : l'employé est affecté à l'une d'elles ; `zoneIds=a,b`),
 // `sector`.
 export const listEmployeesSchema = createCollectionQuerySchema({
   sortFields: EMPLOYEE_SORT_FIELDS,
@@ -504,6 +541,7 @@ export const listEmployeesSchema = createCollectionQuerySchema({
   filters: {
     status: z.enum(EMPLOYEE_STATUSES, "Statut invalide.").optional(),
     roleIds: listParam("Grade invalide.").optional(),
+    zoneIds: listParam("Zone invalide.").optional(),
     sector: z.string().trim().min(1, "Secteur invalide.").optional(),
   },
 })

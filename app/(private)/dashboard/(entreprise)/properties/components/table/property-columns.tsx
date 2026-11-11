@@ -34,7 +34,8 @@ const Price = ({ amount }: { amount: number }) =>
 // `PROPERTY_SORT_FIELDS` (« Bien » se trie par nom) ; les autres déclarent `enableSorting: false`. « Bien »
 // est verrouillée (jamais masquée) ; « Adresse » est masquée au premier affichage.
 //
-// « Bien » : la vignette de couverture (la première photo, atténuée hors ligne) et le nom. « Catégorie » :
+// « Bien » : la vignette de couverture (la première photo, atténuée hors ligne), le nom et, dessous, le nombre
+// de photos (« 3 photos »). « Catégorie » :
 // une pastille. « Disponible » et « En ligne » : des interrupteurs, grisés sans le droit de modifier. Le type
 // et la catégorie se lisent par leur id dans les listes de choix de la page (la liste ne rend que les ids).
 //
@@ -70,9 +71,14 @@ export function createPropertyColumns({
             url={row.original.photos[0]?.url}
             offline={full && !row.original.isOnline}
           />
-          <span className="text-[13.5px] font-semibold">
-            {row.original.name}
-          </span>
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <span className="text-[13.5px] font-semibold">
+              {row.original.name}
+            </span>
+            <span className="text-xs font-normal text-lux-muted">
+              {PROPERTY.photos.count(row.original.photos.length)}
+            </span>
+          </div>
         </div>
       ),
     }),

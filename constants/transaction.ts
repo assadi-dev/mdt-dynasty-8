@@ -8,7 +8,7 @@ export const TRANSACTION = {
   // En-têtes des colonnes, aussi affichés dans le menu « Colonnes ».
   column: {
     property: "Bien",
-    price: "Prix · Type",
+    price: "Prix · Secteur",
     client: "Client",
     seller: "Vendeur",
     keyNumber: "N° clé",
@@ -39,6 +39,8 @@ export const TRANSACTION = {
       count === 1 ? ", 1 filtre actif" : `, ${count} filtres actifs`,
     category: { label: "Catégorie", all: "Toutes les catégories" },
     type: { label: "Type", all: "Tous les types" },
+    // Le secteur de la marge (choix multiple, aucun coché = tous), dont « Sans secteur ».
+    zone: { label: "Secteur", all: "Tous les secteurs", none: "Sans secteur" },
     status: { label: "Statut", all: "Tous les statuts" },
     reset: "Réinitialiser",
     apply: "Appliquer",

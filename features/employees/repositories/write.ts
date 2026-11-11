@@ -1,7 +1,12 @@
 import { and, eq, gt, isNull, or } from "drizzle-orm"
 
 import { db } from "@/db"
-import { employeeSectors, employeeSuspensions, employees } from "@/db/schemas"
+import {
+  employeeSectors,
+  employeeSuspensions,
+  employeeZones,
+  employees,
+} from "@/db/schemas"
 
 import type { IEmployeesWriteRepository } from "../entities/repository"
 
@@ -9,6 +14,10 @@ const notDeleted = isNull(employees.deletedAt)
 
 function sectorRows(employeeId: string, sectors: string[]) {
   return sectors.map((sector) => ({ employeeId, sector }))
+}
+
+function zoneRows(employeeId: string, zoneIds: string[]) {
+  return zoneIds.map((zoneId) => ({ employeeId, zoneId }))
 }
 
 export const EmployeesWriteRepositoriesImpl: IEmployeesWriteRepository = {
@@ -19,20 +28,23 @@ export const EmployeesWriteRepositoriesImpl: IEmployeesWriteRepository = {
       .where(and(eq(employees.id, employeeId), notDeleted))
   },
 
-  async create(data, sectors) {
+  async create(data, sectors, zoneIds) {
     return db.transaction(async (tx) => {
       const [row] = await tx.insert(employees).values(data).returning()
       if (sectors.length > 0) {
         await tx.insert(employeeSectors).values(sectorRows(row.id, sectors))
       }
+      if (zoneIds.length > 0) {
+        await tx.insert(employeeZones).values(zoneRows(row.id, zoneIds))
+      }
       return row
     })
   },
 
-  async update(employeeId, data, sectors) {
+  async update(employeeId, data, sectors, zoneIds) {
     await db.transaction(async (tx) => {
       // `updatedAt` est posé à la main : Drizzle refuse un `set` vide, et changer les seuls
-      // secteurs doit aussi dater la modification.
+      // secteurs ou l'affectation doit aussi dater la modification.
       await tx
         .update(employees)
         .set({ ...data, updatedAt: new Date() })
@@ -45,6 +57,14 @@ export const EmployeesWriteRepositoriesImpl: IEmployeesWriteRepository = {
           await tx
             .insert(employeeSectors)
             .values(sectorRows(employeeId, sectors))
+        }
+      }
+      if (zoneIds) {
+        await tx
+          .delete(employeeZones)
+          .where(eq(employeeZones.employeeId, employeeId))
+        if (zoneIds.length > 0) {
+          await tx.insert(employeeZones).values(zoneRows(employeeId, zoneIds))
         }
       }
     })

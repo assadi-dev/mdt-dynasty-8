@@ -97,6 +97,7 @@ describe("validateCreate", () => {
       birthDate: "",
       iban: "",
       sectors: [],
+      zoneIds: [],
     })
     expect(result.data).not.toHaveProperty("login")
     expect(result.data).not.toHaveProperty("password")
@@ -270,6 +271,15 @@ describe("validateUpdate", () => {
     ).toEqual({ iban: "", birthDate: "", sectors: [] })
   })
 
+  test("`zoneIds: []` est bien transmis (il efface l'affectation) ; absent, il reste absent", () => {
+    expect(employeesValidator.validateUpdate({ zoneIds: [] }).data).toEqual({
+      zoneIds: [],
+    })
+    expect(
+      employeesValidator.validateUpdate({ phone: "555-0000" }).data
+    ).not.toHaveProperty("zoneIds")
+  })
+
   test("au moins un champ est exigé", () => {
     const result = employeesValidator.validateUpdate({})
     expect(result.success).toBe(false)
@@ -323,6 +333,28 @@ describe("validateList", () => {
       orderBy: "lastName",
       orderDirection: "asc",
     })
+  })
+
+  test("`zoneIds` : liste en texte (virgules) ou en tableau, sans vide ni doublon, comme `roleIds`", () => {
+    expect(
+      employeesValidator.validateList({ zoneIds: " nord, ,sud,nord " }).data
+        ?.zoneIds
+    ).toEqual(["nord", "sud"])
+    expect(
+      employeesValidator.validateList({ zoneIds: ["sud", "nord"] }).data
+        ?.zoneIds
+    ).toEqual(["sud", "nord"])
+    // Absent : aucun filtre, la clé n'existe pas.
+    expect(employeesValidator.validateList({}).data).not.toHaveProperty(
+      "zoneIds"
+    )
+    // Vide : refusé (un filtre absent s'omet).
+    expect(employeesValidator.validateList({ zoneIds: "" }).success).toBe(false)
+    expect(employeesValidator.validateList({ zoneIds: [] }).success).toBe(false)
+    expect(
+      employeesValidator.validateList({ zoneIds: [""] }).error?.issues[0]
+        .message
+    ).toBe("Zone invalide.")
   })
 
   test("`roleIds` : liste en texte (virgules) ou en tableau, sans vide ni doublon", () => {
@@ -393,10 +425,12 @@ describe("validateTeamList (trombinoscope)", () => {
     const result = employeesValidator.validateTeamList({
       status: "suspended",
       roleIds: "a,b",
+      zoneIds: "a,b",
     })
     expect(result.success).toBe(true)
     expect(result.data).not.toHaveProperty("status")
     expect(result.data).not.toHaveProperty("roleIds")
+    expect(result.data).not.toHaveProperty("zoneIds")
   })
 })
 
@@ -520,6 +554,40 @@ describe("validateChangeRole et validateUpdatePhoto", () => {
     expect(
       employeesValidator.validateUpdatePhoto({ photoId: " " }).success
     ).toBe(false)
+  })
+})
+
+describe("validateSetZonesMany", () => {
+  test("une sélection et ses zones : les doublons sont retirés, de part et d'autre", () => {
+    expect(
+      employeesValidator.validateSetZonesMany({
+        ids: ["a", "b", "a"],
+        zoneIds: [" zone-nord ", "zone-sud", "zone-nord"],
+      }).data
+    ).toEqual({ ids: ["a", "b"], zoneIds: ["zone-nord", "zone-sud"] })
+  })
+
+  test("`zoneIds` est obligatoire, mais peut être vide : c'est alors la fin de l'affectation", () => {
+    expect(
+      employeesValidator.validateSetZonesMany({ ids: ["a"], zoneIds: [] }).data
+    ).toEqual({ ids: ["a"], zoneIds: [] })
+    // Ne rien envoyer n'est pas « retirer l'affectation ».
+    expect(
+      employeesValidator.validateSetZonesMany({ ids: ["a"] }).success
+    ).toBe(false)
+  })
+
+  test("refuse une sélection vide, une zone vide, ou plus de 20 zones", () => {
+    for (const dto of [
+      { ids: [], zoneIds: ["z"] },
+      { ids: ["a"], zoneIds: [" "] },
+      {
+        ids: ["a"],
+        zoneIds: Array.from({ length: 21 }, (_, index) => `zone-${index}`),
+      },
+    ]) {
+      expect(employeesValidator.validateSetZonesMany(dto).success).toBe(false)
+    }
   })
 })
 
@@ -703,5 +771,42 @@ describe("suspendEmployeeFormSchema (fenêtre « Suspendre »)", () => {
       "Saisissez le motif de la suspension."
     )
     expect(check({ reason: "x".repeat(501) }).success).toBe(false)
+  })
+})
+
+describe("affectation (zoneIds)", () => {
+  const create = (zoneIds: unknown) =>
+    employeesValidator.validateCreate({ ...validCreate, zoneIds })
+  const update = (zoneIds: unknown) =>
+    employeesValidator.validateUpdate({ zoneIds })
+
+  test("facultative : absente, la création la complète par une liste vide", () => {
+    expect(
+      employeesValidator.validateCreate(validCreate).data?.zoneIds
+    ).toEqual([])
+  })
+
+  test("rogne les identifiants et retire les doublons, dans l'ordre", () => {
+    expect(create([" a ", "b", "a"]).data?.zoneIds).toEqual(["a", "b"])
+    expect(update(["b", " b", "a"]).data?.zoneIds).toEqual(["b", "a"])
+  })
+
+  test("accepte 20 zones, refuse la 21e", () => {
+    const ids = (count: number) =>
+      Array.from({ length: count }, (_, index) => `zone-${index}`)
+    expect(create(ids(20)).success).toBe(true)
+    expect(update(ids(20)).success).toBe(true)
+    expect(create(ids(21)).success).toBe(false)
+    expect(update(ids(21)).error?.issues[0].message).toBe(
+      "Pas plus de 20 zones par employé."
+    )
+  })
+
+  test("refuse un identifiant vide, qui n'est pas du texte, ou une valeur qui n'est pas une liste", () => {
+    for (const bad of [[""], ["  "], [1], [null], "zone-nord", 12, null]) {
+      expect(create(bad).success).toBe(false)
+      expect(update(bad).success).toBe(false)
+    }
+    expect(create([""]).error?.issues[0].message).toBe("Zone invalide.")
   })
 })

@@ -91,9 +91,17 @@ La table, la feature et la ressource RBAC s'appelaient « sale-locations » ; to
 - **Lecture** : `getById` et la liste rendent la transaction avec des **résumés lisibles** (client : prénom, nom, téléphone ; bien : nom,
   catégorie et **type** (`property_types`, 28/10/2026) ; vendeur : prénom, nom), lus par jointure **même si la fiche liée est supprimée en douce** (l'historique reste lisible). Liste
   paginée par la brique `paginations` : recherche (bien, client, téléphone, vendeur, n° de clé, facture), tri `createdAt` (défaut,
-  décroissant), `total`, `status`, `keyNumber`, `invoiceNumber`, `property`, `client`, `seller`, filtres `status`, `commercialMode`,
-  `transactionTypeId`, `categoryId` (la catégorie du **bien**), `propertyTypeId` (le **type** du bien : Appartement, Prestige Sud…, ajouté le
-  28/10/2026 pour la fiche client), `clientId`, `propertyId`, `sellerId`.
+  décroissant), `total`, `status`, `keyNumber`, `invoiceNumber`, `property`, `client`, `seller`, filtres `statuses` et `transactionTypeIds` (**plusieurs** : `statuses=ongoing,terminated`, l'un ou l'autre — renommés le 10/11/2026 depuis `status` et
+  `transactionTypeId`, qui n'acceptaient qu'une valeur : la page Locations - Ventes les veut à choix multiple), `commercialMode`,
+  `categoryId` (la catégorie du **bien**), `propertyTypeId` (le **type** du bien : Appartement, Prestige Sud…, ajouté le
+  28/10/2026 pour la fiche client), `clientId`, `propertyId`, `sellerId`, et **`zoneIds`** (10/11/2026, un ou plusieurs : `zoneIds=a,b`, l'un ou l'autre ; `none` parmi eux garde aussi les transactions dont la marge **n'a pas de secteur**, comme `GET /transaction-types`) : **le secteur** — celui de la **marge** (`transaction_types.zone_id`) de la
+  transaction, puisque les marges sont définies par secteur (`types-de-transaction.md`). Une sous-requête sur `transaction_types` (ni jointure de plus, ni
+  changement du total) ; elle compte aussi les marges supprimées, dont l'historique reste celui du secteur. Le secteur n'est **pas figé** dans la transaction
+  (contrairement à la marge) : déplacer une marge d'un secteur à un autre déplace aussi ses transactions passées. À figer le jour où des statistiques par secteur
+  exigeront un historique stable. Vérifié sur la base locale (deux marges au secteur d'essai : 3 transactions sur 5).
+  **La transaction rendue porte aussi son secteur** (10/11/2026) : `zone: { id, name } | null`, lu par deux jointures gauches (transaction → marge →
+  zone, **sans filtre de suppression douce** : le nom reste lisible si la marge ou le secteur sont supprimés ; la sous-requête du filtre `zoneIds` n'est pas touchée).
+  Toujours **non figé**. La page Locations - Ventes l'écrit sous le prix (colonne « Prix · Secteur », `liste-des-locations-ventes.md`).
 - **Transactions d'un client** (`collectionsByClient(clientId, query?)`, `transaction:read`, 27/10/2026) : pour l'onglet Contrats de la
   fiche client. **Pas de table de liaison ni de vue** : `transactions.client_id` (clé étrangère indexée, une transaction a un seul client)
   porte déjà le lien, les contrats d'un client sont les lignes où il vaut son id. Même recherche, mêmes filtres, même tri et même

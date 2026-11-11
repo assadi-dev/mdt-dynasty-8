@@ -78,6 +78,7 @@ const employee: Employee = {
   phone: "555-0101",
   iban: "WESTON",
   sectors: [],
+  zones: [],
   photoId: null,
   photoUrl: null,
   account: {

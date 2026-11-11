@@ -1,4 +1,5 @@
 import {
+  MapPinIcon,
   ReceiptIcon,
   TrendingDownIcon,
   TrendingUpIcon,
@@ -40,6 +41,15 @@ export const OPERATOR_TONES = {
 
 export const TAX_TONE = {
   icon: ReceiptIcon,
+  text: "text-lux-gold",
+  soft: "bg-lux-gold/16",
+  border: "border-lux-gold/30",
+  bar: "bg-lux-gold",
+} as const satisfies ChargeTone
+
+// Un secteur : le même or qu'une taxe (ni sens ni simulateur), avec le repère de la carte.
+export const ZONE_TONE = {
+  icon: MapPinIcon,
   text: "text-lux-gold",
   soft: "bg-lux-gold/16",
   border: "border-lux-gold/30",

@@ -19,11 +19,12 @@ import { useFetchEmployeeCollection } from "./use-fetch-employee-collection"
 // « 15 par page » (maquette), puis 30 et 60.
 export const EMPLOYEE_PAGE_SIZES = [15, 30, 60] as const
 
-// Les filtres, au format de l'API : « Statut » (`?status=suspended`) et « Grade », un ou plusieurs
-// rôles (`?roleIds=a,b`).
+// Les filtres, au format de l'API : « Statut » (`?status=suspended`), « Grade », un ou plusieurs
+// rôles (`?roleIds=a,b`), et « Zone », une ou plusieurs zones (`?zoneIds=a,b`).
 const FILTERS = {
   status: parseAsStringLiteral(EMPLOYEE_STATUSES),
   roleIds: parseAsArrayOf(parseAsString, ","),
+  zoneIds: parseAsArrayOf(parseAsString, ","),
 }
 
 // Les derniers ajoutés d'abord, tant que l'utilisateur ne trie pas une autre colonne. « Ajouté le »
@@ -45,6 +46,7 @@ const OPTIONS = {
 // requête charge, et TanStack Table recalculerait ses lignes.
 const NO_EMPLOYEES: Employee[] = []
 const NO_ROLES: string[] = []
+const NO_ZONES: string[] = []
 
 // Le tableau des employés : son état d'URL (page, taille, recherche, tri, grades) donne la
 // requête de la page affichée (cf. `convention-requetes.md` §6).
@@ -84,6 +86,11 @@ export function useEmployeesTable() {
     roleIds: table.filters.roleIds ?? NO_ROLES,
     setRoleIds: (next: string[]) =>
       table.setFilters({ roleIds: next.length > 0 ? next : null }),
+
+    // Les zones cochées (l'employé est affecté à l'une d'elles) ; aucune : tous les employés.
+    zoneIds: table.filters.zoneIds ?? NO_ZONES,
+    setZoneIds: (next: string[]) =>
+      table.setFilters({ zoneIds: next.length > 0 ? next : null }),
 
     isFiltered: table.isFiltered,
     resetFilters: table.resetFilters,

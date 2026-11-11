@@ -28,7 +28,10 @@ const TRIGGER_AT = 0.6
 //
 // - **Chargement** : le squelette de la mosaïque (rare : la section précharge les biens côté serveur) ;
 // - **Erreur** (rien en cache) : le message et « Réessayer » ; une erreur de relecture garde les biens affichés ;
-// - **Aucun bien d'exception** : la section disparaît, un en-tête sans rien dessous n'a pas de sens.
+// - **Aucun bien d'exception** : la section disparaît, un en-tête sans rien dessous n'a pas de sens ;
+// - **Mobile** (11/11/2026) : la section est **masquée sous `sm`** (`hidden sm:block`), visible dès `sm`. Un masquage CSS, la
+//   page reste la même pour tous : les photos de la mosaïque, en chargement différé, ne se téléchargent pas tant que la
+//   section est cachée, et rien ne mène à son ancre (`#selection`) depuis la navbar ni le Hero.
 export function SelectionContent() {
   const { data, isPending, isError, refetch } = useFetchFeaturedProperties()
 
@@ -38,7 +41,7 @@ export function SelectionContent() {
     <section
       id={CATALOG.selection.id}
       aria-busy={isPending}
-      className="scroll-mt-24 bg-lux-ink py-20 lg:pt-26 lg:pb-27.5"
+      className="hidden scroll-mt-24 bg-lux-ink py-20 sm:block lg:pt-26 lg:pb-27.5"
     >
       <RevealOnView
         stagger={CASCADE_STAGGER}

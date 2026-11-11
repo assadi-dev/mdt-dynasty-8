@@ -63,23 +63,20 @@ const SEVEN = Array.from({ length: 7 }, (_, i) =>
   person(`s${i}`, `Prénom${i}`, `Nom${i}`)
 )
 
-// Un bouton par déclencheur : la ligne (`remove`), le pied du panneau (`remove` avec `onDeleted`) et la barre
-// de sélection (`remove` d'une liste).
+// Un bouton par déclencheur : la ligne (`remove`) et la barre de sélection (`remove` d'une liste). Le panneau de détail
+// n'a plus de pied « Supprimer » : il ne déclenche aucune suppression.
 function Harness({
   selection,
   onDeleted,
-  onPanelDeleted,
 }: {
   selection: Decorator[]
   onDeleted: () => void
-  onPanelDeleted: () => void
 }) {
   const row = useDecoratorRowActions({ abilities: ABILITIES })
   const bar = useDecoratorsSelectionActions({ onDeleted })
   return (
     <>
       <button onClick={() => row.remove(ROSE)}>row</button>
-      <button onClick={() => row.remove(ROSE, onPanelDeleted)}>panel</button>
       <button onClick={() => bar.remove(selection)}>bar</button>
     </>
   )
@@ -87,7 +84,6 @@ function Harness({
 
 function renderHarness(selection: Decorator[] = [ROSE, ROMY]) {
   const onDeleted = vi.fn()
-  const onPanelDeleted = vi.fn()
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   })
@@ -96,15 +92,11 @@ function renderHarness(selection: Decorator[] = [ROSE, ROMY]) {
   render(
     <QueryClientProvider client={queryClient}>
       <ModalProvider>
-        <Harness
-          selection={selection}
-          onDeleted={onDeleted}
-          onPanelDeleted={onPanelDeleted}
-        />
+        <Harness selection={selection} onDeleted={onDeleted} />
       </ModalProvider>
     </QueryClientProvider>
   )
-  return { onDeleted, onPanelDeleted, invalidate, forget }
+  return { onDeleted, invalidate, forget }
 }
 
 const dialog = () => screen.findByRole("alertdialog")
@@ -154,20 +146,10 @@ describe("Supprimer un décorateur (action de ligne, pied du panneau)", () => {
     )
   })
 
-  test("depuis le panneau : `onDeleted` ferme le panneau une fois le décorateur supprimé", async () => {
-    removeOne.mockResolvedValue(undefined)
-    const { onPanelDeleted } = renderHarness()
-    fireEvent.click(screen.getByText("panel"))
-    await dialog()
-    expect(onPanelDeleted).not.toHaveBeenCalled()
-    confirm()
-    await waitFor(() => expect(onPanelDeleted).toHaveBeenCalledTimes(1))
-  })
-
-  test("un refus : toast d'erreur avec le message, la fenêtre reste ouverte et le panneau aussi", async () => {
+  test("un refus : toast d'erreur avec le message, la fenêtre reste ouverte", async () => {
     removeOne.mockRejectedValue(new NotFound("Décorateur introuvable."))
-    const { onPanelDeleted } = renderHarness()
-    fireEvent.click(screen.getByText("panel"))
+    const { onDeleted } = renderHarness()
+    fireEvent.click(screen.getByText("row"))
     await dialog()
     confirm()
 
@@ -178,7 +160,7 @@ describe("Supprimer un décorateur (action de ligne, pied du panneau)", () => {
       })
     )
     expect(screen.getByRole("alertdialog")).toBeInTheDocument()
-    expect(onPanelDeleted).not.toHaveBeenCalled()
+    expect(onDeleted).not.toHaveBeenCalled()
     expect(toast.success).not.toHaveBeenCalled()
   })
 

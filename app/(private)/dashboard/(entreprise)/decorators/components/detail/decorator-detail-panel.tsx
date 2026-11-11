@@ -5,9 +5,7 @@ import {
   ClockIcon,
   MailIcon,
   PaintbrushIcon,
-  PencilIcon,
   PhoneIcon,
-  Trash2Icon,
 } from "lucide-react"
 import { motion, useIsPresent, useReducedMotion } from "motion/react"
 import { useEffect, useRef, useState } from "react"
@@ -45,9 +43,9 @@ const PANEL =
 // qu'à partir de `sm`. Il lit la fiche (`useFetchDecorator`), avec la ligne de la liste en attendant
 // (`placeholder`). Coordonnées (téléphone et email, copiables), puis la décoration (expérience, temps de
 // création moyen, type de décoration en texte entier). Échap et la croix le ferment. La pastille « Changer la
-// photo » du portrait (`decorator:update-photo`) ouvre la fenêtre de recadrage ; le pied propose « Modifier la
-// fiche » (`decorator:update`, la fenêtre en trois étapes) et « Supprimer le décorateur » (`decorator:delete`,
-// la confirmation, puis le panneau se ferme).
+// photo » du portrait (`decorator:update-photo`) ouvre la fenêtre de recadrage. **Pas de pied d'actions** (« Modifier la
+// fiche » et « Supprimer le décorateur » ont été retirés le 11/11/2026) : modifier et supprimer se font par le menu « ⋮ »
+// de la ligne.
 //
 // Il entre et sort en changeant de largeur, avec un fondu : le tableau, qui prend la place restante,
 // s'élargit et se rétrécit en même temps. À rendre sous `AnimatePresence` (la sortie). Une fois sorti, il
@@ -63,7 +61,7 @@ export function DecoratorDetailPanel({
   id: string
   placeholder?: Decorator
   abilities: DecoratorAbilities
-  actions: Pick<DecoratorRowActions, "edit" | "changePhoto" | "remove">
+  actions: Pick<DecoratorRowActions, "changePhoto">
   // Ouvert par l'utilisateur : le panneau prend le focus (le navigateur le fait défiler en vue).
   autoFocus: boolean
   onClose: () => void
@@ -174,32 +172,6 @@ export function DecoratorDetailPanel({
                   multiline
                 />
               </DetailSection>
-              {abilities.canUpdate || abilities.canDelete ? (
-                <footer className="flex flex-col gap-2 px-[18px] pt-3 pb-4">
-                  {abilities.canUpdate ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => actions.edit(decorator)}
-                      className="h-[38px] w-full gap-2 rounded-[9px] border-lux-gold/50 bg-transparent text-[12.5px] font-bold text-lux-gold hover:bg-lux-gold/12 hover:text-lux-gold-soft dark:border-lux-gold/50 dark:bg-transparent dark:hover:bg-lux-gold/12"
-                    >
-                      <PencilIcon aria-hidden="true" className="size-3.5" />
-                      {DECORATOR.detail.edit}
-                    </Button>
-                  ) : null}
-                  {abilities.canDelete ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      onClick={() => actions.remove(decorator, onClose)}
-                      className="h-8 w-full gap-2 rounded-[9px] text-[12px] font-semibold text-lux-alert-soft/65 hover:bg-lux-alert/12 hover:text-lux-alert-soft"
-                    >
-                      <Trash2Icon aria-hidden="true" className="size-[13px]" />
-                      {DECORATOR.detail.delete}
-                    </Button>
-                  ) : null}
-                </footer>
-              ) : null}
             </>
           ) : isError ? (
             <div

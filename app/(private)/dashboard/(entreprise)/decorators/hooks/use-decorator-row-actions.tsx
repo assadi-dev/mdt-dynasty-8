@@ -21,9 +21,9 @@ export const DECORATOR_FORM_MODAL = {
 } as const
 
 // Les actions du menu « ⋮ » d'une ligne et du panneau de détail. `create` ouvre la fenêtre d'ajout, `edit` la
-// fenêtre « Modifier la fiche » (la même, préremplie), `changePhoto` la fenêtre « Changer la photo » et
-// `remove` la confirmation de suppression, la même que celle de l'action groupée de la sélection ; `onDeleted` :
-// ce qui suit la suppression (le panneau se ferme). Mêmes noms que les actions groupées de
+// fenêtre « Modifier la fiche » (la même, préremplie), `changePhoto` la fenêtre « Changer la photo » (aussi appelée
+// par la pastille du portrait du panneau, qui n'a plus de pied « Modifier » / « Supprimer ») et `remove` la
+// confirmation de suppression, la même que celle de l'action groupée de la sélection. Mêmes noms que les actions groupées de
 // `use-decorators-selection-actions.tsx`, qui reçoivent une liste là où celles-ci reçoivent un décorateur.
 export function useDecoratorRowActions({
   abilities,
@@ -58,8 +58,7 @@ export function useDecoratorRowActions({
           components: <ChangeDecoratorPhotoModal decorator={decorator} />,
           ...DECORATOR_FORM_MODAL,
         }),
-      remove: (decorator: Decorator, onDeleted?: () => void) =>
-        requestDelete([decorator], onDeleted),
+      remove: (decorator: Decorator) => requestDelete([decorator]),
     }),
     [open, requestDelete, canUpdate, canUpdatePhoto]
   )

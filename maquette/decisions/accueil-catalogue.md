@@ -76,7 +76,7 @@ Vérifier simplement, au moment de coder, que `lux-surface-3`, `lux-text-disable
 
 | # | Section | Frames | Contenu | Données |
 |---|---|---|---|---|
-| 1 | Nav + Hero | `AzNTe`, `XiRtS`, `iRCq4`, `JlQfK`, `u1PeK` | vidéo plein écran + scrims, navbar, accroche « Bienvenue dans l'Art de l'Adresse », badge « 312 biens disponibles », CTA scroll à anneaux | statique (texte + vidéo), compteur à brancher plus tard |
+| 1 | Nav + Hero | `AzNTe`, `XiRtS`, `iRCq4`, `JlQfK`, `u1PeK` | vidéo plein écran + scrims, navbar, accroche « Bienvenue dans l'Art de l'Adresse », CTA scroll à anneaux (le badge « 312 biens disponibles » de la maquette est **retiré**, 11/11/2026) | statique (texte + vidéo) |
 | 2 | Sélection | `M7QSV4`, `r8AqR`, `oj8l4` | mosaïque : 1 bien vedette (656×620) + 4 vignettes en 2 colonnes décalées (330/266) | **mock** (pas de feature `featured-properties`) |
 | 3 | Galerie | `WMevK`, `bj9Qx`, `qs0W7` | 3 catégories dessinées (Villas & Domaines, Penthouses & Duplex, Maisons de ville), 4 biens/catégorie + « Tout voir », barre de filtres (recherche + 2 select + Valider) | **mock** (pas de lecture publique des biens) |
 | 4 | Décorateurs | `hSAsy`, `C9Nvb`, `e29ZWu` | intro fixe 360px + piste de 4 portraits qui déborde (carrousel) | **réel dès le départ** (`decorators.collections` public) |
@@ -176,10 +176,10 @@ Aucun palier n'est dessiné sauf Décorateurs ; à valider à l'usage, propositi
 |---|---|
 | `app/(public)/(catalog)/page.tsx` | Server Component : une suite de sections autonomes (`<HeroSection />`, `<SelectionSection />`…), pas de `<CatalogPageClient>` (cf. §13) |
 | `app/(public)/components/catalog-page-client.tsx` | composant client racine de la page |
-| `app/(public)/catalog/components/` | `GlassNavbar`, `UtilityLine`, `MobileNavMenu`, `SectionHeader`, `Eyebrow`, `PropertyGalleryCard`, `StatusBadge`, `AttributePill`, `CatalogFooter` — partagés avec `/properties` et la fiche bien (§5) |
+| `app/(public)/catalog/components/` | `GlassNavbar` (dès `lg`), `MobileNavbar` (sous `lg`, §17), `CatalogLogo`, `CatalogTabBar` (la barre du bas mobile, §16), `UtilityLine`, `MobileNavMenu`, `SectionHeader`, `Eyebrow`, `PropertyGalleryCard`, `StatusBadge`, `AttributePill`, `CatalogFooter` — partagés avec `/properties` et la fiche bien (§5) |
 | `app/(public)/catalog/hooks/` | hooks communs aux pages du catalogue (ex. le défilement infini, cf. `catalogue-biens.md` §4) |
 | `app/(public)/catalog/types/` | types communs (bien, décorateur, carte…) utilisés par plus d'une page publique |
-| `app/(public)/components/hero/` | `HeroSection`, badge de disponibilité, CTA scroll |
+| `app/(public)/components/hero/` | `HeroSection`, CTA scroll |
 | `app/(public)/components/selection/` | `SelectionSection`, `FeaturedPropertyCard`, `PropertyThumbnailCard` |
 | `app/(public)/components/gallery/` | `GallerySection`, `GalleryFiltersBar` |
 | `app/(public)/components/decorators/` | `DecoratorsSection`, `DecoratorCard`, `DecoratorsCarousel` |
@@ -206,9 +206,14 @@ L'affiche (`public/images/hero-poster.jpg`, 191 Ko) est la **première image de 
 saute pas. **À refaire à chaque changement de vidéo** (`ffmpeg -i hero.mp4 -frames:v 1 -q:v 3 hero-poster.jpg`, depuis
 l'original). Composant : `components/hero/hero-background.tsx`.
 
-- **Sous `md` et en mouvement réduit** : l'image seule, la vidéo n'est pas demandée (note `wCrk0` §10). La coupure
-  « connexion lente » de la même note n'est pas faite. Pas de WebM non plus : sur la vidéo précédente, le VP9
-  pesait autant que le H.264 (3,6 Mo contre 3,4 Mo) ; non remesuré sur celle-ci.
+- **Sous `md` : ni image ni vidéo** (06/11/2026, demande du propriétaire) : le fond `lux-ink` et ses voiles seuls. Le poster
+  est un `picture` dont la seule `source` n'existe qu'à partir de `md` (`getImageProps`) : un téléphone ne le télécharge
+  pas (vérifié : aucune requête vers `hero-poster` ni `hero.mp4` à 390 px). **En mouvement réduit sur grand écran** :
+  l'image seule, la vidéo n'est pas demandée (note `wCrk0` §10). La coupure « connexion lente » de la même note n'est pas
+  faite. Pas de WebM non plus : sur la vidéo précédente, le VP9 pesait autant que le H.264 (3,6 Mo contre 3,4 Mo) ; non
+  remesuré sur celle-ci.
+- **Vidéo recompressée** (06/11/2026) : H.264 CRF 20, 1080p 24 i/s, sans piste audio ni timecode, 10,9 Mo (VMAF moyen 99,2
+  contre l'original de 18,4 Mo). L'affiche, elle, date de l'ancienne vidéo : à refaire depuis la première image.
 - **Voiles repris de l'export de la maquette** : encre à 50 %, vignette **radiale**, dégradé bas.
   `bg-scrim-hero-vignette` était linéaire (`design-tokens-v4.md` §2) : corrigé dans `globals.css`.
 - **Vidéo à valider avant la mise en ligne** (droits et rendu final, note `wCrk0` §10).
@@ -218,7 +223,7 @@ l'original). Composant : `components/hero/hero-background.tsx`.
 Une seule séquence au montage, 1,9 s, sans boucle (`app/(public)/(catalog)/components/hero/`,
 calendrier dans `hero-entrance.ts`) : le titre monte **mot par mot** de derrière un masque, la seconde
 ligne 0,3 s après la première, puis l'eyebrow s'ouvre depuis le centre, le sous-titre suit phrase par
-phrase, le badge et le libellé du CTA ferment la marche par un fondu sobre (`Reveal`).
+phrase, puis le libellé du CTA ferme la marche par un fondu sobre (`Reveal`). *(Le badge « 312 biens disponibles · Mis à jour aujourd'hui » qui venait avant le CTA — un compteur statique, 312 en dur — a été retiré le 11/11/2026.)*
 
 - **Par mot, pas par lettre** : le crénage et l'apostrophe de « l'Art » restent ceux de la police
   (écart mesuré avec l'ancien rendu : 0,03 px au plus), les espaces restent de vrais espaces (coupures
@@ -307,7 +312,7 @@ contenu 1312). **Un composant unique, comme la Sélection** : `GallerySection` (
 
 **Contenu.** En-tête à gauche (`SectionHeader align="start"`, eyebrow « La galerie », « Explorer par » + « Catégorie » or italique) et barre de filtres à
 droite (recherche d'une adresse, Catégorie, Disponibilité, « Valider »). Puis une rangée par catégorie : rang « 01 », nom (Cormorant 28), « 24 biens
-disponibles », filet, **« Tout voir »**, et quatre cartes 313 × 400 en grille (4 colonnes dès `xl`, 2 dessous, jamais étirées). Une cascade `Reveal` par
+disponibles », filet, **« Tout voir »**, et quatre cartes 313 × 400 en grille (4 colonnes dès `xl`, **3 dès `sm`, 2 dessous** — 11/11/2026 : sous `xl` elles gardent le rapport 313 × 400 au lieu d'une hauteur fixe, `CARD_FRAME` de `catalog/lib/property-card-grid.ts`, partagé avec `/properties`, nom tronqué —, jamais étirées). Une cascade `Reveal` par
 catégorie, qui part quand elle arrive à l'écran (une seule cascade jouerait les cartes du bas avant qu'on les voie).
 
 **« Tout voir » → `/properties`** (`APP_PAGES.catalogProperties`, route publique, à ne pas confondre avec `manageProperties` du back-office). La page est
@@ -418,6 +423,83 @@ quatre premiers sont ceux de la maquette) : la base de dev n'en a que deux, huit
 `public/mocks/decorators/` : les quatre de la maquette et quatre d'essais antérieurs de la maquette (les « variantes » `generated-…471396` à `…471862` sont les **mêmes** personnes que
 celles de la maquette, pas des portraits de plus). Le cas « sans photo » (les initiales) se voit sur les vrais décorateurs : un décorateur sans style n'a simplement pas de ligne de style.
 
-**« Voir les décorateurs » → `/decorators`** (`APP_PAGES.catalogDecorators`), **page vide temporaire**, comme `/properties` : le même `PagePlaceholder`. La liste complète viendra de
-`GET /api/v1/decorators`. **Le lien « Décorateurs » de la navbar mène à `/decorators`** (04/11/2026), comme « Biens » à `/properties` : il n'y a plus aucune ancre dans la navbar, chaque lien mène à sa page et s'allume
-sur elle (`isActive`). Le `#decorateurs` de la section reste l'ancre de la section sur l'accueil (`scroll-mt`).
+**« Voir les décorateurs » → `/decorators`** (`APP_PAGES.catalogDecorators`), d'abord page vide temporaire, **construite le 06/11/2026** (défilement infini, `GET /api/v1/decorators/catalog`, sans coordonnées : cf. `decisions/decorateurs.md`). **Le lien « Décorateurs » de la navbar mène à `/decorators`** (04/11/2026), comme « Biens » à `/properties` : il n'y a plus aucune ancre dans la navbar, chaque lien mène à sa page et s'allume
+sur elle (`isCatalogNavLinkActive`, `catalog/lib/nav-links.ts`). Le `#decorateurs` de la section reste l'ancre de la section sur l'accueil (`scroll-mt`).
+
+## 16. Barre du bas mobile — `CatalogTabBar` (11/11/2026)
+
+**D'où elle vient.** La maquette n'a pas de barre du bas pour le catalogue public, mais **le BO mobile en a une** : la pilule flottante `Tab Bar` (`XIG2I`, dans `Tab Bar Wrap` `HEsTY`
+de « BO Comptabilité V4 — Mobile (390) — Marges » ; mêmes pilules en `CaRw7` / `O1TrJs`). On la reprend telle quelle pour le catalogue, sur le thème lux, avec **trois entrées**
+(décision du 11/11/2026) : **Accueil, Biens, Décorateurs**.
+
+**Trame relevée** : cadre de 62 px de haut, rayon plein (31), fond `#17130F` à 85 % (`surface-1/85`) avec flou d'arrière-plan 20 (`backdrop-blur-lux-lg`), liseré `#F2ECE11F` (`cream/12`),
+ombre `0 8 24 #00000080`, padding 6. Autour, `Tab Bar Wrap` : 16 px sur les côtés, 12 px en bas. Chaque entrée occupe une part égale, en colonne centrée : **icône de 21 px**, **libellé de
+10 px** (500), 3 px entre les deux. **Entrée active** : pastille de rayon plein `accent-soft` (`#C9A24B24` = `gold/14`, la même que le lien actif de la navbar), icône `gold`, libellé
+`gold-soft` en 600 ; les autres : icône et libellé `muted`. Le BO écrit en Inter ; le catalogue garde sa police de corps, **Jost** (`font-lux-body`).
+
+**Où elle s'affiche** : **sous `lg` seulement** (`lg:hidden`, décidé le 11/11/2026 en même temps que la barre du haut mobile, §17 : c'est dès `lg` que la navbar du haut a ses liens, la barre du bas les porte
+tant qu'elle ne les a pas ; elle était d'abord sous `sm`), et **uniquement dans le catalogue
+public**, c'est-à-dire par `app/(public)/(catalog)/layout.tsx` — `/`, `/properties`, la fiche d'un bien et `/decorators` —, jamais sur `/connexion` ni dans le BO. Sans elle, une tablette (640 à 1023 px) n'aurait eu aucun lien de navigation.
+
+**Une liste de liens pour les deux barres** : `CATALOG_NAV_LINKS` et `isCatalogNavLinkActive` (`catalog/lib/nav-links.ts`) — libellé, route et **icône de `APP_PAGES`** (`LayoutDashboard`,
+`Home`, `Users` ; l'icône d'Accueil est celle de la maquette) —, lus par `GlassNavbar` et `CatalogTabBar`. La règle d'activité est inchangée : « Biens » reste allumé sur la fiche d'un bien,
+l'accueil ne l'est que sur lui-même.
+
+**Elle ne cache rien.** Fixe, `z-40` : sous la navbar et sous les fenêtres, listes déroulantes et visionneuse (`z-50` et plus), qui passent devant ; le conteneur laisse passer les clics autour
+de la pilule (`pointer-events-none`), et la marge du bas suit `env(safe-area-inset-bottom)`. Le **pied de page réserve sa place** (`TAB_BAR_CLEARANCE`, `pb-20` sous `lg`) pour que « Haut de page »
+et les liens légaux ne finissent pas dessous, et le **CTA du Hero** (« Découvrir nos biens ») avait d'abord été remonté de 48 px pour ne pas passer dessous ; **il est revenu à sa place** (`bottom-16`) depuis que la barre est masquée sur le hero (§18).
+
+**Animation (Motion, « tracking »)** — mêmes ressorts que l'`AnimatedSidebar` du BO (`SPRING_LAYOUT` 520 / 42 / 0,8, `SPRING_PRESS` 700 / 35) :
+- la **pastille or glisse** d'une entrée à l'autre, et **part au clic**, sans attendre la nouvelle page (`pending` : l'entrée cliquée, valable tant que l'URL n'a pas changé —
+  `aria-current` ne suit, lui, que l'URL). Un clic avec Cmd / Ctrl / Maj / Alt ou du bouton du milieu (nouvel onglet) ne la déplace pas ;
+- une **pastille crème** (`cream/8`) **suit le pointeur** d'une entrée à l'autre, et le **focus clavier** ; elle ne suit que la souris (`pointerType === "mouse"` : le toucher ne survole
+  rien). Elle **apparaît sur place** (fondu, sans glisser depuis l'ancienne entrée), glisse d'une entrée à l'autre, et s'efface **là où elle était** à la sortie de la barre. L'entrée allumée n'en a pas, elle a déjà la pastille or ;
+- l'entrée **s'enfonce** sous l'appui (`whileTap`, échelle 0,92).
+Sous `prefers-reduced-motion`, `MotionConfig reducedMotion="user"` (`components/providers.tsx`) coupe les déplacements et l'échelle : les pastilles changent de place d'un coup (mesuré : 122 → 236 en
+une image, contre une vingtaine d'images avec le ressort).
+
+**Deux pastilles uniques, pas de `layoutId`** (11/11/2026). La première version posait la pastille dans l'entrée allumée avec un `layoutId` (comme la sidebar du BO) : en navigant, elle **restait dans le DOM
+mais invisible** — le fondu enchaîné automatique des éléments partagés de Motion s'arrêtait à une opacité de ~0,003 quand une navigation interrompait le rendu (37 étapes sur 60 d'un parcours aléatoire, le
+libellé doré sans pastille derrière). Les deux pastilles sont maintenant **hors des entrées**, positionnées par une translation : les entrées ont la même largeur (`flex-1`), une pastille de cette largeur
+(`calc((100% - 0.75rem) / 3)`) se place sur l'entrée n par `x: n × 100 %` de sa propre largeur. Aucune mesure ni projection ; le rendu serveur la pose déjà au bon endroit (`initial={false}`, vérifié dans
+le HTML) ; sur une page qu'aucune entrée ne porte (`/connexion`, hors du groupe), la pastille or est effacée. **Ce qu'il faut vérifier sur ce genre d'animation : l'opacité et la position finales après
+une navigation, pas seulement la présence de l'élément** (0 étape anormale sur 60 depuis).
+
+**Tests** : `catalog/tests/catalog-tab-bar.test.tsx` (entrées et routes, `lg:hidden`, entrée allumée par page, position des pastilles au clic et à l'URL, pastille effacée hors des entrées, clics modifiés, survol souris / toucher / focus).
+
+## 17. Barre du haut mobile — `MobileNavbar` (11/11/2026)
+
+**Pourquoi.** La pilule en verre du bureau (`GlassNavbar` : marge de 48 px, liseré or, rayon plein) n'a pas sa place sur un petit écran : elle débordait. Elle est donc **réservée à
+`lg` et plus** (`hidden lg:flex`, ses liens y sont toujours visibles), et **sous `lg` un composant dédié prend le relais**, `MobileNavbar`, avec son propre style (demande du 11/11/2026 ; la limite a d'abord été `sm`,
+puis repoussée à `lg` le même jour : tablettes comprises).
+
+**Style** : une **bande sur toute la largeur de l'écran**, collée en haut (`fixed inset-x-0 top-0`) — **ni marge autour, ni liseré, ni coins arrondis**. Verre conservé : `lux-ink` à 65 % avec
+flou (`backdrop-blur-lux-lg`), 85 % une fois la page défilée, même ombre (`shadow-lux-nav`) et même transition de 300 ms que la pilule. Hauteur **64 px, 56 une fois défilée** (72 → 56 au bureau).
+**Gouttière de 16 px** de chaque côté, celle des sections : le logo n'est pas collé au bord de l'écran. **Logo de 28 px de haut** (36 au bureau), lien vers l'accueil.
+
+**Contenu** : le logo et, tout à droite, le rond à l'icône seule vers le tableau de bord (`APP_PAGES.dashboard`, `aria-label` « Tableau de bord » ; `proxy.ts` renvoie vers la connexion, puis
+ici, un visiteur sans session) — il a quitté `GlassNavbar`, qui n'en a plus besoin. Aucun lien de navigation : ils sont dans la barre du bas (§16). Mesuré : 360, 390 et 639 px de large,
+bord à 0, rayon à 0, haut de 64 px (56 défilé) ; à 1023 px la barre mobile et la barre du bas, à 1024 px la pilule du bureau avec ses trois liens.
+
+**Le logo** (`CatalogLogo`, `catalog/components/nav/catalog-logo.tsx`) est commun aux deux barres : un lien vers l'accueil, `h-9` par défaut, la hauteur se règle par `className`.
+
+**Tests** : `catalog/tests/mobile-navbar.test.tsx` (logo, rond du tableau de bord, aucun lien de navigation, `lg:hidden`, pleine largeur sans liseré ni arrondi ni marge, logo de 28 px) et
+`glass-navbar.test.tsx` (`hidden lg:flex`, plus de rond mobile).
+
+## 18. Barres mobiles masquées sur le hero de l'accueil (11/11/2026)
+
+Sur le hero de l'accueil, plein écran, **`MobileNavbar` (haut) et `CatalogTabBar` (bas) sont masquées** : la photo respire, seule la navbar en verre du bureau (`GlassNavbar`, dès `lg`) reste visible, **elle n'est pas
+concernée**. Elles **apparaissent au-delà de 100 px de défilement** (`HERO_REVEAL_SCROLL`, strictement : à 100 px pile elles sont encore masquées) et **se masquent de nouveau en remontant sous ce seuil** — on est revenu sur le hero.
+
+- **Une seule règle, un hook** : `useHiddenOverHero()` (`catalog/hooks/use-hidden-over-hero.ts`) = « on est sur l'accueil (`APP_PAGES.catalog.path`) et la page n'a pas défilé de plus de 100 px » ; il lit `useScrolled(100)`.
+  **Seul l'accueil a ce hero** : sur `/properties`, `/decorators` et la fiche d'un bien, les barres sont visibles dès le haut de page (sans elles, ces pages n'auraient aucune navigation à cet endroit). Si une autre page
+  reçoit un jour un hero, c'est dans ce hook qu'on l'ajoute.
+- **Masquer sans piéger** : la barre du haut remonte hors de l'écran (`-translate-y-full`) et la barre du bas descend (`translate-y-full`), toutes deux en fondu (300 ms, `ease-out`) ; masquées, elles sont **`inert`** — ni clic
+  ni focus clavier sur ce qu'on ne voit pas (vérifié : 8 appuis sur Tab depuis le haut du hero n'atteignent aucune des deux). `motion-reduce:transition-none` : sous `prefers-reduced-motion`, la bascule est immédiate.
+- **Rendu serveur** : `useScrolled` est faux côté serveur, l'accueil est donc rendu **barres masquées et inertes dans le HTML** (vérifié), sans éclair ; si la page est rechargée déjà défilée, les barres arrivent à l'hydratation.
+- **Mesuré** (390 × 800) : défilé de 100 px → haut et bas masqués (opacité 0, `inert`) ; 101 px → haut `y = 0 → 56`, bas `y = 726 → 800`, opacité 1 ; retour à 40 px → masqués ; `/properties` et `/decorators` → visibles à 0 px ;
+  1440 px → navbar en verre visible, sans transformation.
+- **Le CTA du hero** (« Découvrir nos biens ») revient à `bottom-16` sur tous les écrans : à 101 px de défilement il est déjà à plus de 90 px au-dessus de la barre du bas.
+
+**Tests** : `catalog/tests/use-hidden-over-hero.test.tsx` (seuil, 100 px pile, retour sous le seuil, autres pages, changement de page), `mobile-navbar.test.tsx` et `catalog-tab-bar.test.tsx` (la barre applique l'état : `inert` et
+classes), `glass-navbar.test.tsx` (la navbar du bureau n'est jamais masquée) ; `catalog/tests/scroll-to.ts` simule le défilement.

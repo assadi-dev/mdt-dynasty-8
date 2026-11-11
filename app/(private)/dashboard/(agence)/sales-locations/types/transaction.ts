@@ -9,10 +9,14 @@ export type TransactionAbilities = {
   canDelete: boolean
 }
 
-// Les trois listes du panneau « Filtres » (maquette `L5HWkI`), au format de l'API : `categoryId` est la
-// catégorie du **bien**, `transactionTypeId` le type de la transaction (« Location LS »). `null` : pas de filtre.
+// Les listes du panneau « Filtres » (maquette `L5HWkI`, plus le secteur), au format de l'API : `categoryId` est la
+// catégorie du **bien** (un seul choix) ; les trois autres sont **à choix multiple** (l'un ou l'autre) :
+// `transactionTypeIds` les types de la transaction (« Location LS »), `zoneIds` les secteurs de la **marge** de la
+// transaction (`TRANSACTION_TYPE_NO_ZONE` : « Sans secteur ») et `statuses` les statuts. `null` (ou une liste vide) :
+// pas de filtre.
 export type TransactionFilters = {
   categoryId: string | null
-  transactionTypeId: string | null
-  status: TransactionStatus | null
+  transactionTypeIds: string[]
+  zoneIds: string[]
+  statuses: TransactionStatus[]
 }

@@ -23,6 +23,7 @@ vi.mock("../repositories/read", () => ({
   DecoratorsReadRepositoriesImpl: {
     findById: vi.fn(),
     findPage: vi.fn(),
+    findCatalogPage: vi.fn(),
     findLatest: vi.fn(),
     isPhoto: vi.fn(),
   },
@@ -204,6 +205,198 @@ describe("latest", () => {
 
     read.findLatest.mockResolvedValue([])
     expect(await DecoratorsServicesImpl.latest()).toEqual([])
+  })
+})
+
+// Fenêtre d'un décorateur de la page `/decorators` : la fiche publique, coordonnées comprises, lue au clic.
+describe("catalogDetail", () => {
+  const ID = "6f1f9a6e-3c2b-4d6e-9c0a-1b2c3d4e5f60"
+
+  test("est publique : aucune session ni permission n'est lue", async () => {
+    read.findById.mockResolvedValue(row)
+    await DecoratorsServicesImpl.catalogDetail(ID)
+    expect(accounts.requirePermission).not.toHaveBeenCalled()
+  })
+
+  test("rend la projection publique et de quoi joindre le décorateur : téléphone, email, expérience, temps de création", async () => {
+    read.findById.mockResolvedValue(row)
+
+    expect(await DecoratorsServicesImpl.catalogDetail(ID)).toEqual({
+      id: "decorator-id",
+      firstName: "Rose",
+      lastName: "De Bellombre",
+      decorationType: "",
+      photoUrl: toMediaUrl("photos/decorators/1761643200000.webp"),
+      phone: "555-2901",
+      email: "rosedebellombr@mail.fb",
+      experience: "Amateur",
+      averageCreationTime: "Quelques heures / Jours",
+    })
+    expect(read.findById).toHaveBeenCalledWith(ID)
+  })
+
+  test("ne rend ni l'id du média, ni les dates : rien au-delà de la fenêtre", async () => {
+    read.findById.mockResolvedValue(row)
+    const detail = await DecoratorsServicesImpl.catalogDetail(ID)
+    expect(Object.keys(detail).sort()).toEqual([
+      "averageCreationTime",
+      "decorationType",
+      "email",
+      "experience",
+      "firstName",
+      "id",
+      "lastName",
+      "phone",
+      "photoUrl",
+    ])
+  })
+
+  test("les champs absents en base reviennent vides ; sans photo, l'adresse est null", async () => {
+    read.findById.mockResolvedValue({
+      decorator: {
+        ...saved,
+        phone: null,
+        email: null,
+        experience: null,
+        averageCreationTime: null,
+      },
+      photoKey: null,
+    })
+
+    expect(await DecoratorsServicesImpl.catalogDetail(ID)).toMatchObject({
+      phone: "",
+      email: "",
+      experience: "",
+      averageCreationTime: "",
+      photoUrl: null,
+    })
+  })
+
+  test("un décorateur inconnu ou supprimé : NotFound", async () => {
+    read.findById.mockResolvedValue(null)
+    await expect(DecoratorsServicesImpl.catalogDetail(ID)).rejects.toThrow(
+      NotFound
+    )
+  })
+
+  test.each(["", "abc", "decorator-id", "../etc/passwd", "1", " "])(
+    "un id qui n'est pas un UUID (%j) : NotFound sans lire la base",
+    async (id) => {
+      await expect(DecoratorsServicesImpl.catalogDetail(id)).rejects.toThrow(
+        NotFound
+      )
+      expect(read.findById).not.toHaveBeenCalled()
+    }
+  )
+})
+
+// Lecture publique de la page `/decorators`.
+describe("catalogCollections", () => {
+  const PUBLIC_KEYS = [
+    "decorationType",
+    "firstName",
+    "id",
+    "lastName",
+    "photoUrl",
+  ]
+
+  test("est publique : aucune session ni permission n'est lue", async () => {
+    read.findCatalogPage.mockResolvedValue({ rows: [row], total: 1 })
+    await DecoratorsServicesImpl.catalogCollections()
+    expect(accounts.requirePermission).not.toHaveBeenCalled()
+  })
+
+  test("ne rend que la projection publique : ni téléphone, ni email, ni expérience", async () => {
+    read.findCatalogPage.mockResolvedValue({ rows: [row], total: 1 })
+
+    const { items } = await DecoratorsServicesImpl.catalogCollections()
+
+    expect(items).toEqual([
+      {
+        id: "decorator-id",
+        firstName: "Rose",
+        lastName: "De Bellombre",
+        decorationType: "",
+        photoUrl: toMediaUrl("photos/decorators/1761643200000.webp"),
+      },
+    ])
+    expect(Object.keys(items[0]).sort()).toEqual(PUBLIC_KEYS)
+    expect(JSON.stringify(items)).not.toContain("555-2901")
+    expect(JSON.stringify(items)).not.toContain("rosedebellombr@mail.fb")
+  })
+
+  test("sans photo (ou si son média est supprimé), l'adresse est null", async () => {
+    read.findCatalogPage.mockResolvedValue({
+      rows: [{ decorator: saved, photoKey: null }],
+      total: 1,
+    })
+    const { items } = await DecoratorsServicesImpl.catalogCollections()
+    expect(items[0].photoUrl).toBeNull()
+  })
+
+  test("par défaut : le nom, de A à Z, sans recherche ; rend une page", async () => {
+    read.findCatalogPage.mockResolvedValue({ rows: [row], total: 31 })
+
+    const page = await DecoratorsServicesImpl.catalogCollections({
+      page: "2",
+      pageSize: "12",
+    } as never)
+
+    expect(read.findCatalogPage).toHaveBeenCalledWith({
+      page: 2,
+      pageSize: 12,
+      search: "",
+      orderBy: "lastName",
+      orderDirection: "asc",
+    })
+    expect(page).toMatchObject({
+      total: 31,
+      page: 2,
+      pageSize: 12,
+      pageCount: 3,
+    })
+  })
+
+  test("passe la recherche et le tri choisis à la lecture publique, jamais à celle du back-office", async () => {
+    read.findCatalogPage.mockResolvedValue({ rows: [], total: 0 })
+
+    await DecoratorsServicesImpl.catalogCollections({
+      search: " perez ",
+      orderBy: "createdAt",
+      orderDirection: "desc",
+    })
+
+    expect(read.findCatalogPage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        search: "perez",
+        orderBy: "createdAt",
+        orderDirection: "desc",
+      })
+    )
+    // `findPage` cherche aussi dans le téléphone, l'email et l'expérience.
+    expect(read.findPage).not.toHaveBeenCalled()
+  })
+
+  test("un tri hors de la liste publique est refusé, sans lire la base", async () => {
+    await expect(
+      DecoratorsServicesImpl.catalogCollections({ orderBy: "phone" } as never)
+    ).rejects.toBeInstanceOf(ValidationError)
+    await expect(
+      DecoratorsServicesImpl.catalogCollections({
+        orderBy: "updatedAt",
+      } as never)
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(read.findCatalogPage).not.toHaveBeenCalled()
+  })
+
+  test("une page ou une taille invalide est refusée, sans lire la base", async () => {
+    await expect(
+      DecoratorsServicesImpl.catalogCollections({ page: "abc" } as never)
+    ).rejects.toBeInstanceOf(ValidationError)
+    await expect(
+      DecoratorsServicesImpl.catalogCollections({ pageSize: 1000 })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(read.findCatalogPage).not.toHaveBeenCalled()
   })
 })
 

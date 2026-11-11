@@ -80,20 +80,14 @@ function renderPage({
   return { lastUrl: () => onUrlUpdate.mock.lastCall?.[0] ?? "" }
 }
 
-// Le nom de chaque bien du tableau, dans l'ordre : le texte de la cellule « Bien » (la case à cocher et la
-// vignette n'en ont pas).
+// Le nom de chaque bien du tableau, dans l'ordre : le nom de la cellule « Bien » (la case à cocher et la
+// vignette n'en ont pas ; le nombre de photos, dessous, n'en fait pas partie).
 async function shownNames() {
   const table = await screen.findByRole("table", { name: PROPERTY.table.label })
   return within(table)
     .getAllByRole("row")
     .slice(1)
-    .map(
-      (row) =>
-        within(row)
-          .getAllByRole("cell")
-          .map((cell) => cell.textContent)
-          .find((text) => text) ?? ""
-    )
+    .map((row) => row.querySelector("td span.font-semibold")?.textContent ?? "")
 }
 
 // Attend que le tableau affiche exactement ces biens (le chargement précède l'affichage).

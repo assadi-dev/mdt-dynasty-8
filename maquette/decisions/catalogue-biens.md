@@ -9,7 +9,13 @@ Palette / typo / grille / navbar : voir `maquette/design-tokens-v4.md` et
 (structure et les 3 notes de spec récupérées ; le texte exact des champs de filtre et de l'en-tête
 n'a pas pu être relu nœud par nœud — cf. §9, à revérifier avant de coder).
 
-**Mise à jour du 04/11/2026** : la route `/properties` existe, en **page vide** (titre et texte), à `app/(public)/(catalog)/properties/page.tsx` —
+**Mise à jour du 06/11/2026 — page construite** (sans relecture de la frame : MCP pencil déconnecté, cf. §9 et §11) :
+en-tête + compteur, panneau de filtres avec « Trier par », grille de `PropertyGalleryCard` en défilement infini, pied de
+liste, états vide / erreur / chargement ; lecture publique `GET /api/v1/properties/catalog`. Choix techniques :
+[decisions/catalogue-des-biens.md](../../decisions/catalogue-des-biens.md). Ce qui suit est le plan d'origine, à lire avec
+le §11.
+
+**Mise à jour du 04/11/2026** (historique) : la route `/properties` existe, en **page vide** (titre et texte), à `app/(public)/(catalog)/properties/page.tsx` —
 dans le groupe `(catalog)` pour recevoir la navbar et le pied de page du layout (le §10 la plaçait à `app/(public)/properties/`). « Tout voir » de la
 Galerie de l'accueil y mène (cf. [accueil-catalogue.md](accueil-catalogue.md) §14). Le reste du plan (filtres, grille infinie) est à construire.
 
@@ -156,3 +162,41 @@ libellés exacts de l'en-tête, du select « Trier par » et du compteur de rés
 
 Frames liées : [[accueil-catalogue]] (même système, même navbar, mêmes cartes Galerie),
 `maquette/design-tokens-v4.md`.
+
+## 11. Ce qui est codé (06/11/2026)
+
+| Point du plan | Décision prise |
+|---|---|
+| §1 / §6 « bien catalogué » | **tranché** : en ligne, non supprimé, **avec au moins une photo active** (la règle des biens d'exception et de la Galerie, posée en SQL). Aucune appartenance à la Galerie exigée. |
+| §3 filtres | panneau `CatalogFiltersPanel` (fond `surface-1`, rayon 8, liseré or/20, intitulés visibles) ; mêmes champs que la Galerie (`PropertyFiltersFields`, **extrait et partagé**, la barre de la Galerie l'utilise) + « Trier par » ; appliqués **au clic sur « Valider »** (ou Entrée), état dans l'URL (`search`, `typeId`, `categoryId`, `isAvailable`, `orderBy`, `orderDirection`). Le filtre « Catégorie » est gardé. |
+| §4 carte | `PropertyGalleryCard` telle quelle : **ni prix ni surface** (décision reconduite). Grille 4 / 3 / 2 colonnes (`xl` / `sm` / base : **deux colonnes dès le mobile, trois dès `sm`** depuis le 11/11/2026, même grille que la Galerie de l'accueil), dernière rangée incomplète laissée vide. |
+| §4 infini | `useInfiniteQuery` + `useInfiniteSentinel` (réutilisé tel quel) sur le pied de liste ; pages de 12. Rangée de chargement = squelettes aux dimensions des cartes (`PropertyGalleryCardSkeleton`, partagé avec la Galerie). Le hook infini reste dans la page (`properties/hooks/`) : la fiche bien n'en a pas encore besoin. |
+| §6 API | `GET /api/v1/properties/catalog`, publique, pagination `page` / `pageSize` classique, tri `createdAt` / `name` (jamais par prix), `availableTotal` en plus du `total`. |
+| §7 mobile | pas d'artboard : repli maison — **deux colonnes de cartes sous `sm`, trois de `sm` à `xl`** (écart resserré sous `sm`, nom des biens tronqué, cartes au rapport 313 × 400 sous `xl`), barre de filtres en colonne sous `sm` (recherche, puis « Filtres » pleine largeur) puis sur une rangée, aucun `backdrop-blur` ajouté. |
+
+**Libellés non vérifiés sur la maquette** (tous dans `constants/catalog.ts`, `CATALOG.properties.*`, un seul endroit à
+corriger) :
+
+- en-tête : eyebrow « Le catalogue », titre « Tous nos » + « Biens » (repris de la page vide) ;
+- compteur : « 41 » (chiffre en grand) + « biens », puis « dont 28 disponibles » / « aucun disponible » ; les deux suivent
+  les filtres ;
+- tri : intitulé « Trier par », choix « Plus récents » (défaut), « Plus anciens », « Nom, de A à Z », « Nom, de Z à A » ;
+- pied de liste : « 12 biens affichés sur 41 », « Les 41 biens sont affichés », « Chargement des biens suivants… » ;
+- états inventés (absents de la maquette) : « Le catalogue se prépare », « Aucun bien ne correspond » + « Effacer les
+  filtres », « Impossible de charger la suite. » + « Réessayer » ;
+- intitulés visibles au-dessus des champs du panneau (« Rechercher une adresse », « Type de bien »…) : choix de mise en page,
+  pas relu sur `Zb8gZ`.
+
+**Mouvement : fait le 06/11/2026** (cf. `decisions/catalogue-des-biens.md`, « Mouvement » : animations CSS, un seul observateur pour la grille). Liste de départ, toute traitée : cascade d'entrée de l'en-tête
+(`CatalogHeader` : eyebrow, deux moitiés du titre, compteur `[data-catalog-count]`) et du panneau (`CatalogFiltersPanel`) ;
+entrée échelonnée des **nouvelles** cartes à chaque page (`li[data-catalog-card]`, clé = id du bien, les cartes déjà là ne
+remontent pas) ; transition squelette → contenu (`[data-catalog-loading]`) ; compteur qui défile
+(`[data-catalog-count]`) ; atténuation pendant le changement de filtres (aujourd'hui `opacity-50` sur la grille) ; pied de
+liste `[data-catalog-status]`. Le tout sous `prefers-reduced-motion`.
+
+## 12. Filtres dans un popover (11/11/2026)
+
+Écart **voulu** avec la trame `Zb8gZ` (qui montre quatre listes et « Valider » en une rangée) : sur demande, la barre ne garde
+que la recherche et un bouton **« Filtres »**, et les listes (type de bien, catégorie, disponibilité, tri) passent dans un
+**popover** avec « Réinitialiser » et « Appliquer » (or). Pas de trame dans la maquette : à dessiner si elle doit refléter la page.
+Détail et comportements : `decisions/catalogue-des-biens.md`, « Filtres ».

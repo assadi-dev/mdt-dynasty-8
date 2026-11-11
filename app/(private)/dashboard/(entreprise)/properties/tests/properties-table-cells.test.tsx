@@ -139,6 +139,20 @@ describe("cellules du tableau", () => {
     )
   })
 
+  test("« Bien » : le nombre de photos sous le nom, au singulier comme au pluriel", async () => {
+    await withoutPhoto()
+    renderPage()
+
+    const villa = await rowOf("Villa Vespucci Beach")
+    expect(within(villa).getByText(PROPERTY.photos.count(3))).toHaveTextContent(
+      "3 photos"
+    )
+    const bureau = await rowOf("Bureau Downtown")
+    expect(within(bureau).getByText("1 photo")).toBeInTheDocument()
+    const cabane = await rowOf("Cabane Sandy")
+    expect(within(cabane).getByText("0 photo")).toBeInTheDocument()
+  })
+
   test("un bien sans photo montre l'image de secours", async () => {
     await withoutPhoto()
     renderPage()

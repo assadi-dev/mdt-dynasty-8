@@ -44,6 +44,8 @@ Tout le contenu (UI, code métier, commits, docs) est en **français**.
 - **react-advanced-cropper 0.20** pour le recadrage d'**une** photo (décorateur en 3:4, employé et « Mon profil » en 1:1) :
   `usePhotoCropper` (`hooks/`), `PhotoCropperField` (`components/shared/PhotoCropper/`), `uploadPictureApi`
   (`lib/upload-picture.ts`) — cf. `decisions/recadrage-photo.md`.
+- **react-pdf 11** (PDF.js 6) pour lire un PDF dans l'app : `PdfViewer` (`clients/[id]/components/viewer/`), chargé par `next/dynamic` sans rendu
+  serveur ; son worker vient de `pdfjs-dist`, **dépendance directe à la version exacte de celle de `react-pdf`** (6.3.289 ; sans elle, le build de production échoue) — cf. `decisions/documents-des-clients.md`.
 - **Leaflet 1.9 + react-leaflet 5** pour la carte de Los Santos : composant unique
   `GtaMap` (`components/shared/Map/`), repères en coordonnées du jeu — cf. `decisions/carte.md`.
 - **AWS SDK v3** (`@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`) côté serveur pour
@@ -74,7 +76,7 @@ docker compose up -d     # postgres (DOCKER_DB_PORT), minio (DOCKER_S3_STORAGE_P
 pnpm db:generate         # générer une migration Drizzle depuis les schémas
 pnpm db:migrate          # appliquer les migrations
 pnpm db:studio           # Drizzle Studio
-pnpm db:seed             # rôles Admin/Patron/Employé, types de biens (features/property-types/data/property_types.json), types de transaction, catégories de biens (features/property-categories/data/property_categories.json) + premier Admin si SEED_ADMIN_EMAIL (idempotent)
+pnpm db:seed             # rôles Admin/Patron/Employé, types de biens (features/property-types/data/property_types.json), types de transaction, catégories de biens (features/property-categories/data/property_categories.json), zones Nord et Sud (features/zones/data/zones.json) + premier Admin si SEED_ADMIN_EMAIL (idempotent)
 pnpm auth:generate       # régénère schemas/auth.ts après un changement de config Better Auth
 ```
 
@@ -164,7 +166,7 @@ besoin, jamais de dossier vide.
 - **Agence immobilière** : Biens, Biens d'exception (5 biens mis en avant, ordre fixe),
   Galerie (max 5 catégories × 10 biens ; un bien peut être dans plusieurs catégories),
   Locations - Ventes (tableau avec tri, colonnes masquables, filtres), Clients, Disponibilités.
-- **Gestion de l'entreprise** : Employés, Marges et taxes, Fournitures, Fourrière.
+- **Gestion de l'entreprise** : Employés, Marges, taxes et secteurs, Fournitures, Fourrière.
 - **Administration** : Comptes, Rôles & permissions, Journal d'audit.
 - **Mon profil** : infos, sécurité, activités, préférences (thème, déconnexion de tous les
   appareils, suppression de son compte).
@@ -236,7 +238,7 @@ besoin, jamais de dossier vide.
 
 ### Comptes et employés
 
-- **Employé** = fiche RH (nom, prénom, genre — obligatoire —, secteurs, IBAN, téléphone, photo 3:4).
+- **Employé** = fiche RH (nom, prénom, genre — obligatoire —, secteurs, affectation (zones, facultative, plusieurs), IBAN, téléphone, photo 3:4).
   **Compte** = son login optionnel (0..1) ; un compte est toujours rattaché à un employé
   (`employees.userId`). Le grade n'est pas sur la fiche : c'est le rôle du compte lié. Login = email en minuscules ; convention des comptes employés : `prenom.nom@dynasty8.us`.
 - **Bloquer** (action normale) : motif obligatoire, durée (une fin, ou indéterminée jusqu'à la levée), déblocage auto, coupe les sessions.
@@ -301,7 +303,7 @@ via URL signée ou publique selon que le bien est publié.
   base — cf. `decisions/employes.md` ; journal d'activité **simulé** dans `mocks/`, cf.
   `decisions/profil.md`). Le premier Admin se crée avec sa fiche employé, en deux étapes
   (cf. `decisions/premier-admin.md`). Page « Trombinoscope » faite : cartes portrait, route
-  `GET /api/v1/employees/team` (session seule, aucune donnée RH), tri par rang puis nom — cf. `decisions/trombinoscope.md`. Page « Comptes » (`/admin/accounts`) faite : liste `GET /api/v1/accounts` (`account:read`), « Créer un compte » (fenêtre d'ajout d'Employés), suspendre / lever (fenêtres d'Employés), attribuer un rôle, mot de passe généré (`POST /api/v1/employee/[id]/password`), déconnecter tous les appareils (`POST /api/v1/employee/[id]/revoke-sessions`), modifier (fenêtre d'Employés), supprimer (compte supprimé, fiche archivée), actions groupées (suspendre, lever, attribuer un rôle — `POST /api/v1/employees/role` —, déconnecter — `POST /api/v1/employees/revoke-sessions` —, supprimer) et « Tout déconnecter » (`POST /api/v1/employees/revoke-all-sessions`) ; pas encore de panneau de détail — cf. `decisions/comptes.md`. Feature `clients` en place :
+  `GET /api/v1/employees/team` (session seule, aucune donnée RH), tri par rang puis nom ; un clic sur une carte ouvre la fiche du membre (la fiche entière demande `employee:read`) — cf. `decisions/trombinoscope.md`. Page « Comptes » (`/admin/accounts`) faite : liste `GET /api/v1/accounts` (`account:read`), « Créer un compte » (fenêtre d'ajout d'Employés), suspendre / lever (fenêtres d'Employés), attribuer un rôle, mot de passe généré (`POST /api/v1/employee/[id]/password`), déconnecter tous les appareils (`POST /api/v1/employee/[id]/revoke-sessions`), modifier (fenêtre d'Employés), supprimer (compte supprimé, fiche archivée), actions groupées (suspendre, lever, attribuer un rôle — `POST /api/v1/employees/role` —, déconnecter — `POST /api/v1/employees/revoke-sessions` —, supprimer) et « Tout déconnecter » (`POST /api/v1/employees/revoke-all-sessions`) ; pas encore de panneau de détail — cf. `decisions/comptes.md`. Feature `clients` en place :
   schéma, repositories, service CRUD + suppression multiple, routes API, hooks TanStack Query et
   page `/clients` en cartes (BO V4, trame `ntHuv`) et fiche `/clients/[id]` (vue bento, trame `G5XW7D`)
   branchées sur l'**API réelle** (ajout, modification, suppression en base ; contrats et documents
@@ -312,7 +314,7 @@ via URL signée ou publique selon que le bien est publié.
   `manage-property-types-and-categories`) ; la table des types n'a plus de `position` (migration `0026`, l'ordre d'affichage est géré
   ailleurs : les listes trient par nom) — cf. `decisions/types-et-categories-de-biens.md` et `decisions/page-types-et-categories.md`. Même
   chose pour `transaction-types` (types de transaction, seedés ; valeurs à fournir) — cf.
-  `decisions/types-de-transaction.md`. Tables `properties` et `property_photos` (migration `0008`),
+  `decisions/types-de-transaction.md`. Feature `zones` (secteurs) en place (10/11/2026) : table, service, routes API `/api/v1/zone(s)` et onglet « Secteurs » de la page « Marges, taxes et secteurs » (tableau, recherche, tri par nom ou date d'ajout, ajout, modification, suppression, actions groupées ; Patron : contrôle total `zone:*`) — cf. `decisions/zones.md` et `decisions/page-charges.md`. Tables `properties` et `property_photos` (migration `0008`),
   features `properties` et `property-photos` (CRUD, liste filtrée, ordre — la première photo est la couverture —, restauration sous
   30 jours) et leurs routes API en place ; le formulaire d'ajout de bien (ses quatre étapes sont faites, la dernière, les photos, avec Uppy et Swapy : `decisions/photos-formulaire.md`) appelle l'**API réelle** (les mocks de `properties/mocks/` ne servent qu'aux tests, aucune variable d'environnement ne les active) ; il envoie ses photos au clic sur « Publier le bien » (fenêtre d'attente sans
   fermeture, une requête par photo, id du média rendu par la route), puis crée le bien en une requête ; la modification d'un bien pose de même sa liste entière de photos (`PATCH /property/[id]` avec `photos`, une transaction côté `property-photos`, adresses signées à la lecture) — cf.
@@ -331,13 +333,19 @@ via URL signée ou publique selon que le bien est publié.
   (`photos/decorators/1760875200000.jpg`) ; le circuit par le disque de la feature
   `uploads` (`chunk/`) n'est plus appelé par la route — cf. `decisions/reception-des-fichiers.md`. Feature
   `decorators` en place côté serveur (31/10/2026) : table `decorators` (migration `0021`), CRUD, photo facultative
-  (`PATCH /decorator/[id]/photo`), suppression multiple, routes `/api/v1/decorator(s)` ; **la liste
-  (`GET /api/v1/decorators`) est publique** (future page du catalogue) ; la page du back-office
+  (`PATCH /decorator/[id]/photo`), suppression multiple, routes `/api/v1/decorator(s)` ; `GET /api/v1/decorators` (fiche entière, coordonnées comprises) se lit sans compte et sert le back-office ;
+  la page publique **`/decorators`** (06/11/2026 : panneau de recherche (500 ms après la frappe) et de tri (4 choix, nom de A à Z par défaut), état dans l'URL, défilement infini, préchargée, trame à vérifier) lit `GET /api/v1/decorators/catalog`, publique, en projection `PublicDecorator` sans coordonnées, dont la recherche ne porte que sur le prénom, le nom et le type de décoration ; un clic sur une carte ouvre la fenêtre du décorateur, qui lit sa fiche à la demande par `GET /api/v1/decorator/[id]/catalog` (publique, **coordonnées comprises** depuis le 11/11/2026, absentes des listes) ; la page du back-office
   `/dashboard/decorators` (tableau `DataTable` + panneau de détail, **API réelle**, mock via
   `NEXT_PUBLIC_USE_DECORATORS_MOCK=true`) lit la liste et supprime (ligne, panneau, sélection) ; l'ajout et la
   modification (une seule fenêtre en trois étapes, recadrage de la photo avec aperçu) et « Changer la photo »
   (fenêtre dédiée) sont faits — trame validée :
   `maquette/decisions/bo-decorateurs.md`, cf. `decisions/decorateurs.md`.
+- Feature `client-documents` en place (10/11/2026) : table `client_documents` (migrations `0030` et `0031`, titre et description nullable), la vue
+  `clients_with_counts` compte `documentCount` ; routes `GET /api/v1/client/[id]/documents`, `POST …/document` (un fichier : PNG, JPG, WebP, AVIF,
+  PDF, 5 Mo, sans recadrage) et `DELETE …/document/[documentId]` (`client:read` / `client:update-documents`). L'onglet Documents de la fiche `/dashboard/clients/[id]`
+  (**API réelle**, trame `o4kbD`) liste les fichiers en bento (recherche, pagination), l'ajout est une fenêtre **multiple (10 fichiers au plus) en 2
+  étapes** (fichiers, puis titre et description de chacun ; clic extérieur désactivé), un clic sur une carte ouvre l'aperçu (image dans la visionneuse
+  `react-photo-view`, PDF dans un lecteur à pages continues avec zoom, responsive, par `react-pdf`, avec `pdfjs-dist` en dépendance directe) avec « Supprimer » — cf. `decisions/documents-des-clients.md` (fenêtres à dessiner dans la maquette).
 - Feature `gallery` en place (05/11/2026) : tables `gallery_categories` et `property_galleries` (migration `0025`),
   catégories = `property_categories` (5 max, 10 biens chacune), publication d'un bloc (`PATCH /api/v1/gallery`), lecture du
   back-office (`GET /api/v1/gallery/manage`), choix de la page (`GET /api/v1/gallery/options`), lecture publique
@@ -350,6 +358,20 @@ via URL signée ou publique selon que le bien est publié.
   l'accueil lit les biens publiés (mock optionnel par `NEXT_PUBLIC_USE_FEATURED_PROPERTIES_MOCK=true`). La page
   `/dashboard/manage-property-exceptions` est faite (choix filtré par catégorie, type et nom, aperçu de la mosaïque, ordre par
   glisser-déposer, **API réelle**), à comparer à la trame `St06k` — cf. `decisions/biens-d-exception.md`.
+- Catalogue public `/properties` fait (06/11/2026) : en-tête et compteur, barre de filtres (recherche + bouton « Filtres »
+  qui ouvre un popover : listes de la Galerie de l'accueil + « Trier par », « Réinitialiser » / « Appliquer » ; état dans l'URL par nuqs, relu côté serveur par `createLoader`),
+  grille de `PropertyGalleryCard` en **défilement infini** (première page préchargée côté serveur). Lecture **publique**
+  `GET /api/v1/properties/catalog` (`PropertiesServicesImpl.catalogCollections`) : biens en ligne avec une photo, projection
+  `{ id, name, status, coverUrl }` sans prix, tri `createdAt` / `name`, `availableTotal` — cf. `decisions/catalogue-des-biens.md`
+  et `maquette/decisions/catalogue-biens.md` (libellés à revérifier, animations à faire).
+- Fiche publique `/properties/[id]` faite (06/11/2026) : en-tête (nom, accroche, état, type, catégorie, prix isolés), galerie
+  (photo principale + rail de 5 vignettes, « +N », visionneuse `react-photo-view` `PhotoSlider`), Description et Localisation
+  (`GtaMap` interactive, centrée sur le repère) seulement si le bien en a, Biens similaires lus par `GET /api/v1/property/[id]/catalog/similar` (11/11/2026 : biens en ligne de la même catégorie ou du même type, jamais le bien lui-même ; 5 rendus, 4 montrés ; section masquée sans résultat) ; pas de
+  section « Caractéristiques ». Lecture **publique** dédiée `GET /api/v1/property/[id]/catalog`
+  (`PropertiesServicesImpl.catalogDetail`, même règle « bien catalogué ») ; lue une fois par requête (`cache` de React) pour
+  `generateMetadata` et le préchargement ; **même 404** (`not-found.tsx`, `noindex`) pour un id inconnu ou mal formé, un bien
+  supprimé, hors ligne ou sans photo — cf. `decisions/fiche-du-bien.md` et `maquette/decisions/fiche-bien-catalogue.md`
+  (mise en page à vérifier sur `HJoQI`, animations à faire).
 - `.env` a été versionné par le passé : ses secrets sont dans l'historique git et
   doivent être changés si le dépôt a été poussé.
 - Pas encore implémentés : journal d'audit, règle « dernier Admin » (à poser avec les

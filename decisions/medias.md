@@ -161,3 +161,10 @@ sans session, 404 clé inconnue ou fichier absent du stockage, 416 plage hors du
   la visibilité suit l'entité qui le référence.
 - **Dimensions** (largeur / hauteur pour les images) et **recadrage 3:4** : absents du modèle.
 - Un média orphelin (plus aucune entité ne le référence) n'est pas détecté.
+
+## Documents d'un client (10/11/2026)
+
+Les fichiers d'un client (images et PDF, 5 Mo) sont des médias comme les autres, sous la clé `documents/clients/{uuid}.{ext}` (un UUID tiré par le
+serveur, pas l'heure : `GET /api/v1/media` sert tout média à qui a une session). La table `client_documents` les rattache à un client avec un
+titre et une description : cf. `documents-des-clients.md`. L'écriture sur S3 et la ligne `medias` sont faites par le service de la feature
+`client-documents`, pas par la route `POST /api/v1/upload/pictures` (images seulement).

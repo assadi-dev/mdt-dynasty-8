@@ -17,8 +17,8 @@ En place, testée (vitest, et Chromium sur une page temporaire) ; les photos res
 - **Taille de page dynamique** : `usePhotoPageSize` (`hooks/use-photo-page-size.ts`) lit l'écran par `useMediaQuery` (`hooks/use-media-query.ts`, générique : `useSyncExternalStore` sur `matchMedia`, valeur par défaut côté serveur) et rend 4 ou 6 ; le seuil est le `sm` de Tailwind écrit en rem (`(min-width: 40rem)`), si bien que le nombre de photos par page et le nombre de colonnes (`sm:grid-cols-3`) changent au même pixel. `PhotoUploader` accepte `pageSize` : un nombre fixe, ou `{ base, sm }` (défaut `{ base: 4, sm: 6 }`) ; une valeur doit rester un multiple des colonnes, sinon une rangée reste à moitié vide. Quand la taille change (fenêtre redimensionnée, tablette tournée), `usePhotoPages` garde visible la première photo affichée.
 - **Animations Motion** (demandées le 19/10/2026) : une vignette qui arrive **grandit de 0 à 1**, échelonnée de 60 ms par vignette d'un même lot (déposé en une fois, ou page affichée) ; une photo retirée **rétrécit (1 → 0, 250 ms)** puis seulement sort de la liste. Une vignette que Swapy ou React déplace d'un emplacement à l'autre n'est pas neuve et ne rejoue pas son entrée (`useEnterStagger`). Sous `prefers-reduced-motion`, `MotionConfig` supprime le mouvement.
 - **Erreur « Ajoutez au moins une photo. »** : un composant `Empty` de shadcn (`components/ui/empty.tsx`, ajouté pour l'occasion) sous la zone, avec une icône dans un médaillon et le message, contour pointillé rouge ; il se déplie comme l'erreur d'un champ. C'est la prop `error` de `PhotoUploader` (elle remplace `invalid` et `describedBy`).
-- **Règles de la maquette** (`ldTRd`) : « JPG · PNG · 500 Ko maximum par photo » (`PROPERTY_PHOTO_MIME_TYPES`, `PROPERTY_PHOTO_MAX_SIZE` dans `features/property-photos/dto/schema.ts`, à côté du plafond de 30 photos). Seul l'éditeur les applique pour l'instant ; `storage` les reprendra à l'envoi.
-- **Refus dits avec nos mots**, sous la zone (`role="alert"`, trois lignes au plus puis « … et N autres ») : mauvais type, trop lourd (« dépasse 500 Ko »), plafond atteint, doublon. Uppy ne donne que son message anglais (« KB ») : la raison est reclassée par `classifyRejection`.
+- **Règles** (`PROPERTY_PHOTO_MIME_TYPES`, `PROPERTY_PHOTO_MAX_SIZE` dans `features/property-photos/dto/schema.ts`, à côté du plafond de 30 photos) : **« JPG · PNG · WebP · 800 Ko maximum par photo »**. La maquette (`ldTRd`) disait « JPG · PNG · 500 Ko » : **WebP autorisé et limite portée à 800 Ko le 11/11/2026** (décision de l'utilisateur ; le serveur de réception acceptait déjà WebP, `UPLOAD_MIME_TYPES`, et plafonne à 5 Mo). Seul l'éditeur applique ces deux règles ; `storage` les reprendra à l'envoi. Pas d'AVIF ici : le serveur l'accepte, le formulaire des biens ne le propose pas.
+- **Refus dits avec nos mots**, sous la zone (`role="alert"`, trois lignes au plus puis « … et N autres ») : mauvais type, trop lourd (« dépasse 800 Ko »), plafond atteint, doublon. Uppy ne donne que son message anglais (« KB ») : la raison est reclassée par `classifyRejection`.
 - **Accessibilité** : le glisser n'est pas le seul moyen de réordonner. Une vignette prend le focus ; flèche gauche / droite la décale d'un cran (échange avec sa voisine), le focus la suit et sa nouvelle position est annoncée (`aria-live`).
 
 ## Règles
@@ -46,6 +46,39 @@ Les photos restent locales dans le formulaire (un id d'Uppy, un aperçu `blob:`)
 - **Des photos refusées = le bien n'est pas créé** : toast « Impossible d'envoyer les photos. » puis « 1 photo sur 5 n'a pas pu être envoyée. » et les raisons distinctes (celles que le serveur écrit pour l'utilisateur ; une panne serveur ou réseau reste générique).
 - **Modification d'un bien** (20/10/2026) : les photos du bien s'affichent avec leur adresse signée (`GET /property/[id]` les rend), on peut en ajouter, retirer, réordonner, changer la couverture. À « Enregistrer » : les **nouvelles** photos partent (celles du bien portent déjà l'id de leur média : `usePropertyPhotosUpload(storedIds)` ne les renvoie pas), puis `PATCH /property/[id]` reçoit la liste **entière** `photos: [{ id }]`, dans l'ordre. Elle n'est envoyée que **si elle a changé** (ids ou ordre) ; sinon la clé n'est pas dans la requête et les photos ne bougent pas. Le serveur la pose en une transaction (`replace`, `photos-des-biens.md`) : retire ce qui manque, ajoute le nouveau, réordonne. La fenêtre d'attente s'ouvre dès qu'il y a une photo à envoyer (« Les nouvelles photos sont envoyées, puis le bien est mis à jour ») ; sans nouvelle photo l'enregistrement est instantané. Les photos retirées restent restaurables 30 jours (suppression douce de la liaison, le média et son fichier restent).
 - **Mock** : dans les tests seulement (`USE_PROPERTIES_MOCK`, vrai sous Vitest ; plus de variable d'environnement), le mock remplace aussi l'envoi : `PropertiesMock.uploadPhotos` ne fait partir aucun fichier, chaque photo garde son id. Partout ailleurs les photos partent vraiment et le bien se crée par l'API.
+
+## La galerie remplit la largeur (11/11/2026)
+
+Demandé par l'utilisateur : les vignettes occupent **toute la largeur disponible**, **sans changer de dimension** (11 rem, 176 px),
+avec **une carte de plus par rangée quand elle tient** et les espaces réagencés. Jusque-là, trois colonnes de 11 rem seulement
+(`BO_PHOTOS.grid`, décidé le 05/11/2026) laissaient un vide à droite d'une galerie plus large.
+
+- **Colonnes** (`BO_PHOTOS.grid`, `components/shared/Inputs/bo-field.ts`) : dès **46,25 rem de large** (quatre colonnes de 11 rem et leurs
+  écarts), `repeat(auto-fill, minmax(0, 11rem))` — quatre colonnes, puis cinq, six… ; en deçà, **trois colonnes** de 11 rem au plus
+  qui rétrécissent, comme avant (sans cela, une galerie de 526 px aurait deux colonnes séparées de 174 px). C'est une **requête
+  de conteneur** (`@min-[46.25rem]`, la section de `PhotoGrid` est un `@container`) : la largeur de la galerie compte, pas celle de
+  la fenêtre (l'éditeur a une colonne d'aperçu à droite : à 1728 px d'écran, la galerie fait 974 px, à 1440 px, 686 px). Elle
+  s'ajoute à la règle `sm:` (mêmes largeurs de fenêtre) **sans la remplacer** : le CSS généré range la requête de conteneur après elle.
+  Un empilement `sm:@max-[…]:` ne marche pas ici (`cn` ne retire alors pas `sm:grid-cols-3` du composant).
+- **Espaces réagencés** : `justify-content: space-between` — la première vignette à gauche, la dernière à droite, la largeur restante
+  répartie entre les colonnes. `PhotoGrid` mesure cet écart et le pose en `--photo-gap` sur la grille ; l'habillage le reprend entre
+  les rangées (`row-gap`), **plafonné à 1,5 rem** : à 1440 px, trois colonnes séparées de 79 px garderaient des rangées trop écartées.
+  L'écart entre rangées est donc le même qu'entre colonnes tant qu'il reste modéré (24 px à 1728 px), et la hauteur minimale de la
+  grille (deux rangées, même avec une seule photo) l'utilise aussi.
+- **La page suit les colonnes** : `PhotoUploader` reçoit `pageRows` (le formulaire des biens : `2`) à la place d'un nombre de photos ;
+  `PhotoGrid` **mesure sa grille** (`usePhotoGridMetrics`, `hooks/use-photo-grid-metrics.ts` : les colonnes tracées lues dans
+  `grid-template-columns` tel que le navigateur le résout, l'écart déduit de la largeur) et montre **colonnes × `pageRows`**
+  photos : 8 avec quatre colonnes, 10 avec cinq. Une galerie de 7 photos tient donc sur une seule page, sans feuilleter. La mesure
+  passe par `useSyncExternalStore` (`ResizeObserver`) : faite dès le montage, avant que le navigateur ne peigne, et relue quand la
+  largeur change — `usePhotoPages` garde alors visible la photo qu'on regardait. Sans mise en page mesurable (jsdom, rendu serveur),
+  les colonnes de départ viennent de `pageSize` (6 photos, 2 rangées : 3 colonnes). `usePhotoPageSize` (seuil `sm`) ne sert plus
+  que de départ avec `pageRows` ; sans `pageRows`, rien ne change (galerie par défaut : 4 puis 6 photos par page).
+- **Mesuré dans le navigateur** (éditeur d'un bien, 22 photos déposées en local, jamais enregistrées) : tuiles de 176 px à 1440, 1728, 2000
+  et 2200 px ; 3, 5, 6 et 7 colonnes ; 6, 10, 12 et 14 photos par page ; le dernier bord à 0 px du bord droit ; écart 79 / 24 / 38 /
+  36 px entre colonnes, rangées à 24 px au plus ; à 1280 px (galerie de 526 px) trois colonnes de 167 px, comme avant.
+- **Limite** : tant que la galerie est un peu moins large que ce qu'une colonne de plus demande (de 552 à 740 px : trois colonnes), l'écart
+  entre colonnes peut aller jusqu'à ~105 px. Garder la vignette à 11 rem impose de choisir entre cet écart et une vignette un peu
+  plus petite ; c'est l'écart qui a été retenu (la dimension ne change pas).
 
 ## Points ouverts
 

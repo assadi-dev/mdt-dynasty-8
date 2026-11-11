@@ -19,6 +19,7 @@ import type { Permission } from "@/features/roles/entities/permissions"
 import type { RoleRef } from "@/features/roles/entities/services"
 import { RolesServicesImpl } from "@/features/roles/services"
 import { StorageServicesImpl } from "@/features/storage/services"
+import { ZonesServicesImpl } from "@/features/zones/services"
 import { auth } from "@/lib/auth"
 import { ForbiddenError, ValidationError } from "@/lib/errors"
 import { toEmployeeEmail, toEmployeeLogin } from "@/lib/employee-login"
@@ -31,6 +32,7 @@ import {
   type Employee,
   type EmployeeProfile,
   type EmployeeSuspension,
+  type EmployeeZone,
   type ManyEmployeesResult,
   type SuspendEmployee,
   type TeamMember,
@@ -44,6 +46,7 @@ import { EmployeesWriteRepositoriesImpl } from "./repositories/write"
 
 const EMPLOYEE_NOT_FOUND = "Employé introuvable."
 const ROLE_NOT_FOUND = "Grade introuvable."
+const ZONE_NOT_FOUND = "Une zone de l'affectation est introuvable."
 const NO_ACCOUNT = "Cet employé n'a pas de compte de connexion."
 const OWN_ACCOUNT =
   "Cette action ne vise pas votre propre compte : utilisez « Mon profil »."
@@ -57,6 +60,7 @@ const DELETE_FAILED = "La suppression a échoué."
 const SUSPEND_FAILED = "La suspension a échoué."
 const LIFT_FAILED = "La levée de la suspension a échoué."
 const CHANGE_ROLE_FAILED = "L'attribution du grade a échoué."
+const SET_ZONES_FAILED = "La modification de l'affectation a échoué."
 const REVOKE_SESSIONS_FAILED = "La déconnexion a échoué."
 const SELF_SUSPEND = "Vous ne pouvez pas vous suspendre vous-même."
 const ALREADY_SUSPENDED = "Cet employé est déjà suspendu."
@@ -118,7 +122,8 @@ async function photoUrlFactory(photoKey: string | null) {
 
 async function employeeFactory(
   row: EmployeeRow,
-  sectors: string[]
+  sectors: string[],
+  zones: EmployeeZone[]
 ): Promise<Employee> {
   const { employee, account } = row
   const photoUrl = await photoUrlFactory(row.photoKey)
@@ -131,6 +136,7 @@ async function employeeFactory(
     phone: employee.phone ?? "",
     iban: employee.iban ?? "",
     sectors,
+    zones,
     photoId: employee.photoId,
     photoUrl,
     account: account && {
@@ -163,7 +169,7 @@ function updateFactory({
   birthDate,
   iban,
   ...fields
-}: Omit<UpdateEmployee, "sectors">): EmployeesSqlUpdate {
+}: Omit<UpdateEmployee, "sectors" | "zoneIds">): EmployeesSqlUpdate {
   return {
     ...fields,
     ...(birthDate !== undefined && { birthDate: birthDate || null }),
@@ -351,10 +357,22 @@ async function requireEmployee(id: string) {
 
 async function loadEmployee(id: string) {
   const row = await requireEmployee(id)
-  return employeeFactory(
-    row,
-    await EmployeesReadRepositoriesImpl.findSectors(id)
-  )
+  const [sectors, zones] = await Promise.all([
+    EmployeesReadRepositoriesImpl.findSectors(id),
+    EmployeesReadRepositoriesImpl.findZones(id),
+  ])
+  return employeeFactory(row, sectors, zones)
+}
+
+// Une zone inconnue (ou supprimée) dans le corps d'une requête est une erreur de saisie (400), pas une ressource
+// introuvable (404). Passer par `ZonesServicesImpl` demande aussi `zone:read`.
+async function assertZonesExist(zoneIds: string[]) {
+  try {
+    await Promise.all(zoneIds.map((id) => ZonesServicesImpl.getById(id)))
+  } catch (error) {
+    if (error instanceof NotFound) throw new BadRequest(ZONE_NOT_FOUND)
+    throw error
+  }
 }
 
 // Le fichier de l'ancienne photo, puis sa ligne `medias`. La nouvelle photo est déjà posée : un
@@ -470,6 +488,24 @@ async function changeEmployeeRole(
   await setLoginRole(account.id, role.id)
 }
 
+// L'affectation (les zones) d'un employé : `zoneIds` remplace l'actuelle, vide elle la retire. Les droits de l'acteur et
+// l'existence des zones sont déjà vérifiés ; la règle de rang propre à cet employé l'est ici (la sienne est permise,
+// comme `update`) — c'est ce que `setZonesMany` applique à chacun. Même écriture que `update` : seule l'affectation change.
+async function setEmployeeZones(
+  { currentUser, actorRole }: Actor,
+  id: string,
+  zoneIds: string[]
+) {
+  const row = await requireEmployee(id)
+  if (!isSelf(currentUser, row)) assertCanManage(actorRole, row)
+  await EmployeesWriteRepositoriesImpl.update(
+    row.employee.id,
+    {},
+    undefined,
+    zoneIds
+  )
+}
+
 // Ferme toutes les sessions du compte d'un employé, sur tous ses appareils ; son mot de passe ne change
 // pas. Les droits de l'acteur sont déjà vérifiés ; les règles propres à cet employé le sont ici — c'est
 // ce que `revokeSessions` applique une fois et `revokeSessionsMany` à chacun.
@@ -569,13 +605,20 @@ export const EmployeesServicesImpl: EmployeesServices = {
       params,
       { excludeRoleKinds: ["system"] }
     )
-    const sectors =
-      await EmployeesReadRepositoriesImpl.findSectorsByEmployeeIds(
-        rows.map((row) => row.employee.id)
-      )
+    const ids = rows.map((row) => row.employee.id)
+    const [sectors, zones] = await Promise.all([
+      EmployeesReadRepositoriesImpl.findSectorsByEmployeeIds(ids),
+      EmployeesReadRepositoriesImpl.findZonesByEmployeeIds(ids),
+    ])
     return toPaginated(
       await Promise.all(
-        rows.map((row) => employeeFactory(row, sectors[row.employee.id] ?? []))
+        rows.map((row) =>
+          employeeFactory(
+            row,
+            sectors[row.employee.id] ?? [],
+            zones[row.employee.id] ?? []
+          )
+        )
       ),
       total,
       params
@@ -625,6 +668,7 @@ export const EmployeesServicesImpl: EmployeesServices = {
     const role = await RolesServicesImpl.getById(data.roleId)
     if (!role) throw new NotFound(ROLE_NOT_FOUND)
     assertCanAssign(actorRole, role)
+    await assertZonesExist(data.zoneIds)
 
     const email = emailFactory(data)
     await assertEmailAvailable(email)
@@ -648,7 +692,8 @@ export const EmployeesServicesImpl: EmployeesServices = {
           phone: data.phone,
           iban: data.iban || null,
         },
-        data.sectors
+        data.sectors,
+        data.zoneIds
       )
       employeeId = created.id
     } catch (error) {
@@ -672,16 +717,18 @@ export const EmployeesServicesImpl: EmployeesServices = {
   async update(id, dto) {
     const { currentUser, actorRole } = await requireActor("employee:update")
     const employeeId = unwrap(employeesValidator.validateId(id))
-    const { sectors, ...fields } = unwrap(
+    const { sectors, zoneIds, ...fields } = unwrap(
       employeesValidator.validateUpdate(dto)
     )
     const row = await requireEmployee(employeeId)
     if (!isSelf(currentUser, row)) assertCanManage(actorRole, row)
+    if (zoneIds) await assertZonesExist(zoneIds)
 
     await EmployeesWriteRepositoriesImpl.update(
       employeeId,
       updateFactory(fields),
-      sectors
+      sectors,
+      zoneIds
     )
     // Le nom du compte suit la fiche. Deux écritures sans transaction commune : la fiche, qui
     // fait foi à l'affichage, est écrite d'abord ; un nouvel enregistrement resynchronise.
@@ -838,6 +885,26 @@ export const EmployeesServicesImpl: EmployeesServices = {
           id,
           reason: failureReason(error, CHANGE_ROLE_FAILED),
         })
+      }
+    }
+    return result
+  },
+
+  async setZonesMany(dto) {
+    const actor = await requireActor("employee:update")
+    const { ids, zoneIds } = unwrap(
+      employeesValidator.validateSetZonesMany(dto)
+    )
+    // Les zones sont les mêmes pour tous : vérifiées une fois, une zone inconnue refuse toute la demande.
+    await assertZonesExist(zoneIds)
+    const result: ManyEmployeesResult = { success: [], fail: [] }
+    // Un par un, dans l'ordre : même parcours que `changeRoleMany`.
+    for (const id of ids) {
+      try {
+        await setEmployeeZones(actor, id, zoneIds)
+        result.success.push(id)
+      } catch (error) {
+        result.fail.push({ id, reason: failureReason(error, SET_ZONES_FAILED) })
       }
     }
     return result

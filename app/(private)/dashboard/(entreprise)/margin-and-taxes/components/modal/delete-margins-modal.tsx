@@ -6,9 +6,7 @@ import type { TransactionType } from "@/features/transaction-types/dto/schema"
 
 import { useMarginMutation } from "../../hooks/use-margin-mutation"
 import { toDeleteTitle } from "../../services/charges.utils"
-
-// Au-delà, la liste des noms se résume en « + N autres ».
-const LISTED_NAMES = 5
+import { MarginNamesList } from "./margin-names-list"
 
 // Contenu de la confirmation de suppression, à ouvrir avec `role: "alertdialog"`. Pour une marge
 // (action de ligne) comme pour plusieurs (sélection) : elle reçoit une liste. Une marge passe par
@@ -22,8 +20,6 @@ export function DeleteMarginsModal({
   onDeleted?: () => void
 }) {
   const { remove, removeMany } = useMarginMutation()
-  const listed = margins.slice(0, LISTED_NAMES)
-  const hidden = margins.length - listed.length
 
   async function confirm() {
     if (margins.length === 1) await remove.mutateAsync(margins[0].id)
@@ -44,16 +40,7 @@ export function DeleteMarginsModal({
       pendingLabel={MARGIN.button.deleting}
       onConfirm={confirm}
     >
-      <ul className="flex flex-col gap-1 rounded-md border border-lux-cream/12 bg-lux-surface-1 px-3.5 py-3 text-sm text-lux-text-soft">
-        {listed.map((margin) => (
-          <li key={margin.id}>{margin.name}</li>
-        ))}
-        {hidden > 0 ? (
-          <li className="text-lux-text-dim">
-            + {hidden} {MARGIN.dialog.others}
-          </li>
-        ) : null}
-      </ul>
+      <MarginNamesList margins={margins} />
     </ConfirmModalContent>
   )
 }

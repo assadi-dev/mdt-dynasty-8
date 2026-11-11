@@ -1,4 +1,4 @@
-import { and, count, eq, isNull } from "drizzle-orm"
+import { and, count, eq, inArray, isNull, or } from "drizzle-orm"
 
 import { toPageCount } from "@/core/params"
 import { db } from "@/db"
@@ -9,9 +9,12 @@ import {
   propertyCategories,
   propertyTypes,
   transactions,
+  transactionTypes,
+  zones,
 } from "@/db/schemas"
 import type { CollectionConfig } from "@/features/paginations/entities/services"
 import { PaginationsServicesImpl } from "@/features/paginations/services"
+import { TRANSACTION_TYPE_NO_ZONE } from "@/features/transaction-types/dto/schema"
 
 import type { ListTransactionsQuery } from "../dto/schema"
 import type {
@@ -49,9 +52,32 @@ const TRANSACTIONS_COLLECTION = {
     transactions.invoiceNumber,
   ],
   filters: {
-    status: (value) => eq(transactions.status, value),
+    statuses: (values) => inArray(transactions.status, values),
     commercialMode: (value) => eq(transactions.commercialMode, value),
-    transactionTypeId: (value) => eq(transactions.transactionTypeId, value),
+    transactionTypeIds: (values) =>
+      inArray(transactions.transactionTypeId, values),
+    // Les transactions dont la marge a l'un de ces secteurs (marges supprimées comprises : leur historique reste celui
+    // du secteur) ; `TRANSACTION_TYPE_NO_ZONE` parmi eux garde aussi celles dont la marge n'a pas de secteur. Une
+    // sous-requête : ni jointure ni changement du total.
+    zoneIds: (values) => {
+      const ids = values.filter((id) => id !== TRANSACTION_TYPE_NO_ZONE)
+      return inArray(
+        transactions.transactionTypeId,
+        db
+          .select({ id: transactionTypes.id })
+          .from(transactionTypes)
+          .where(
+            or(
+              ids.length > 0
+                ? inArray(transactionTypes.zoneId, ids)
+                : undefined,
+              ids.length < values.length
+                ? isNull(transactionTypes.zoneId)
+                : undefined
+            )
+          )
+      )
+    },
     categoryId: (value) => eq(properties.categoryId, value),
     propertyTypeId: (value) => eq(properties.typeId, value),
     clientId: (value) => eq(transactions.clientId, value),
@@ -85,6 +111,9 @@ function selectTransactions() {
         firstName: employees.firstName,
         lastName: employees.lastName,
       },
+      // Le secteur de la marge : lu par jointure gauche, sans filtre de suppression douce (l'historique reste lisible).
+      zoneId: transactionTypes.zoneId,
+      zoneName: zones.name,
     })
     .from(transactions)
     .innerJoin(clients, eq(transactions.clientId, clients.id))
@@ -95,6 +124,11 @@ function selectTransactions() {
     )
     .leftJoin(propertyTypes, eq(properties.typeId, propertyTypes.id))
     .innerJoin(employees, eq(transactions.sellerId, employees.id))
+    .leftJoin(
+      transactionTypes,
+      eq(transactions.transactionTypeId, transactionTypes.id)
+    )
+    .leftJoin(zones, eq(transactionTypes.zoneId, zones.id))
 }
 
 export const TransactionsReadRepositoriesImpl: ITransactionsReadRepository = {

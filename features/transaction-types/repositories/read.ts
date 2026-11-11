@@ -4,8 +4,11 @@ import {
   count,
   desc,
   eq,
+  getTableColumns,
   ilike,
+  inArray,
   isNull,
+  or,
   sql,
   type AnyColumn,
   type SQL,
@@ -13,9 +16,12 @@ import {
 
 import { toPageCount } from "@/core/params"
 import { db } from "@/db"
-import { transactionTypes } from "@/db/schemas"
+import { transactionTypes, zones } from "@/db/schemas"
 
-import type { ListTransactionTypesQuery } from "../dto/schema"
+import {
+  TRANSACTION_TYPE_NO_ZONE,
+  type ListTransactionTypesQuery,
+} from "../dto/schema"
 import type { ITransactionTypesReadRepository } from "../entities/repository"
 
 // Les types supprimés (suppression douce) ne sont jamais renvoyés.
@@ -27,6 +33,29 @@ const SORT_COLUMNS = {
   createdAt: transactionTypes.createdAt,
   updatedAt: transactionTypes.updatedAt,
 } satisfies Record<ListTransactionTypesQuery["orderBy"], AnyColumn>
+
+// Le type et le nom de son secteur. La jointure est gauche : une marge sans secteur (ou dont le secteur est
+// supprimé) reste dans la liste, avec `zoneName: null`.
+function selectTypes() {
+  return db
+    .select({ ...getTableColumns(transactionTypes), zoneName: zones.name })
+    .from(transactionTypes)
+    .leftJoin(
+      zones,
+      and(eq(zones.id, transactionTypes.zoneId), isNull(zones.deletedAt))
+    )
+}
+
+// Le filtre « Secteur » : les marges de l'un des secteurs demandés ; `TRANSACTION_TYPE_NO_ZONE` parmi eux garde aussi
+// celles sans secteur.
+function zoneFilter(zoneIds: string[] | undefined): SQL | undefined {
+  if (!zoneIds) return undefined
+  const ids = zoneIds.filter((id) => id !== TRANSACTION_TYPE_NO_ZONE)
+  return or(
+    ids.length > 0 ? inArray(transactionTypes.zoneId, ids) : undefined,
+    ids.length < zoneIds.length ? isNull(transactionTypes.zoneId) : undefined
+  )
+}
 
 // Les jokers LIKE saisis par l'utilisateur (« 100% », « a_b ») se cherchent littéralement.
 function escapeLike(term: string) {
@@ -48,9 +77,7 @@ function searchFilter(search: string): SQL | undefined {
 export const TransactionTypesReadRepositoriesImpl: ITransactionTypesReadRepository =
   {
     async findById(id) {
-      const [row] = await db
-        .select()
-        .from(transactionTypes)
+      const [row] = await selectTypes()
         .where(and(eq(transactionTypes.id, id), notDeleted))
         .limit(1)
       return row ?? null
@@ -77,13 +104,12 @@ export const TransactionTypesReadRepositoriesImpl: ITransactionTypesReadReposito
           : undefined,
         query.commercialMode
           ? eq(transactionTypes.commercialMode, query.commercialMode)
-          : undefined
+          : undefined,
+        zoneFilter(query.zoneIds)
       )
       const direction = query.orderDirection === "asc" ? asc : desc
       const [rows, [{ total }]] = await Promise.all([
-        db
-          .select()
-          .from(transactionTypes)
+        selectTypes()
           .where(where)
           // `id` départage les ex æquo : sans lui, une ligne peut passer d'une page à l'autre.
           .orderBy(

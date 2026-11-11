@@ -10,16 +10,24 @@ import { PropertyPhotosServicesImpl } from "@/features/property-photos/services"
 import { PropertyTypesServicesImpl } from "@/features/property-types/services"
 import { ForbiddenError, ValidationError } from "@/lib/errors"
 
-import type {
-  ListPropertiesQuery,
-  ManyPropertiesResult,
-  Property,
-  PropertyData,
-  PropertyDataDto,
-  PropertyOptionGroup,
+import {
+  CATALOG_SIMILAR_LIMIT,
+  hasRentalPrice,
+  hasSalePrice,
+  type CatalogProperty,
+  type CatalogPropertyDetail,
+  type CatalogPropertyPrices,
+  type ListPropertiesQuery,
+  type ManyPropertiesResult,
+  type Property,
+  type PropertyData,
+  type PropertyDataDto,
+  type PropertyOptionGroup,
 } from "./dto/schema"
 import { propertiesValidator } from "./dto/validator"
 import type {
+  CatalogPropertyDetailRow,
+  CatalogPropertyRow,
   PropertiesSqlData,
   PropertyOptionRow,
 } from "./entities/repository"
@@ -188,6 +196,68 @@ function optionGroupsFactory(
   return [...groups.values()]
 }
 
+// La projection publique d'un bien du catalogue : rien de l'état interne du bien ne sort de la route ouverte à tout
+// visiteur (même forme que la carte de la Galerie).
+function catalogPropertyFactory(
+  row: CatalogPropertyRow,
+  coverUrls: Record<string, string>
+): CatalogProperty {
+  return {
+    id: row.id,
+    name: row.name,
+    status: row.isAvailable ? "available" : "unavailable",
+    coverUrl: coverUrls[row.id] ?? null,
+  }
+}
+
+// Les prix publics d'un bien : seuls ceux que son mode comprend (le 0 « non concerné » de la base n'est pas exposé).
+function catalogPricesFactory(
+  row: CatalogPropertyDetailRow
+): CatalogPropertyPrices {
+  return {
+    rental:
+      hasRentalPrice(row.commercialMode) && row.rentalPrice > 0
+        ? row.rentalPrice
+        : null,
+    sale:
+      hasSalePrice(row.commercialMode) && row.salePrice > 0
+        ? row.salePrice
+        : null,
+  }
+}
+
+// La projection publique de la fiche d'un bien : rien de l'état interne ne sort de la route ouverte à tout visiteur. Une
+// description vide est `null` (la page n'a pas de section Description) ; `mapView` décide de la section Localisation.
+function catalogPropertyDetailFactory(
+  row: CatalogPropertyDetailRow,
+  photos: PropertyPhoto[]
+): CatalogPropertyDetail {
+  return {
+    id: row.id,
+    name: row.name,
+    tagline: row.tagline,
+    address: row.address?.trim() || null,
+    description: row.description.trim() || null,
+    status: row.isAvailable ? "available" : "unavailable",
+    typeName: row.typeName,
+    categoryName: row.categoryName,
+    photos: photos.flatMap((photo) =>
+      photo.url ? [{ id: photo.id, url: photo.url }] : []
+    ),
+    mapView: row.mapView ?? null,
+    prices: catalogPricesFactory(row),
+    // La capacité n'a de sens qu'avec un coffre : le 0 enregistré sans coffre ou « sur demande » n'est pas exposé.
+    storage: {
+      type: row.chestType,
+      capacity:
+        row.chestType === "chest" && row.chestCapacity > 0
+          ? row.chestCapacity
+          : null,
+    },
+    isFurnished: row.isFurnished,
+  }
+}
+
 // Une page de biens, avec leurs photos (lues pour toute la page en une seule fois).
 async function collectionPage(params: ListPropertiesQuery) {
   const { rows, total } = await PropertiesReadRepositoriesImpl.findPage(params)
@@ -264,6 +334,62 @@ export const PropertiesServicesImpl: PropertiesServices = {
       ...unwrap(propertiesValidator.validateList(query)),
       isOnline: undefined,
     })
+  },
+
+  // Publique : aucune session, aucune permission. Les couvertures se lisent sans contrôle de droits
+  // (`uncheckedCoverUrls`, comme la Galerie et les biens d'exception) : ces biens sont en ligne, leurs photos sont
+  // déjà servies sans compte par `GET /api/v1/media`.
+  async catalogCollections(query = {}) {
+    const params = unwrap(propertiesValidator.validateCatalogList(query))
+    const { rows, total, availableTotal } =
+      await PropertiesReadRepositoriesImpl.findCatalogPage(params)
+    const coverUrls = await PropertyPhotosServicesImpl.uncheckedCoverUrls(
+      rows.map((row) => row.id)
+    )
+    return {
+      ...toPaginated(
+        rows.map((row) => catalogPropertyFactory(row, coverUrls)),
+        total,
+        params
+      ),
+      availableTotal,
+    }
+  },
+
+  // Publique : aucune session, aucune permission. Un id qui n'est pas un UUID ne désigne aucun bien : NotFound sans
+  // lecture (pas un 400 : l'adresse d'une fiche inexistante est une page introuvable). Le repository applique la règle
+  // « bien catalogué » ; les photos se lisent ensuite sans contrôle de droits (`uncheckedList`), le bien étant en ligne.
+  async catalogDetail(id) {
+    const valid = propertiesValidator.validateCatalogId(id)
+    if (!valid.success) throw new NotFound(PROPERTY_NOT_FOUND)
+    const row = await PropertiesReadRepositoriesImpl.findCatalogDetail(
+      valid.data
+    )
+    if (!row) throw new NotFound(PROPERTY_NOT_FOUND)
+    const photos = await PropertyPhotosServicesImpl.uncheckedList(row.id)
+    return catalogPropertyDetailFactory(row, photos)
+  },
+
+  // Publique. Le bien lui-même doit être catalogué (sinon la même `NotFound` que sa fiche : l'adresse d'une fiche
+  // introuvable n'a pas de similaires). Le repository applique le critère (catégorie ou type), exclut le bien et rend 5 biens
+  // au plus ; les couvertures se lisent ensuite sans contrôle de droits, comme pour le catalogue.
+  async catalogSimilar(id) {
+    const valid = propertiesValidator.validateCatalogId(id)
+    if (!valid.success) throw new NotFound(PROPERTY_NOT_FOUND)
+    const reference = await PropertiesReadRepositoriesImpl.findCatalogReference(
+      valid.data
+    )
+    if (!reference) throw new NotFound(PROPERTY_NOT_FOUND)
+
+    const rows = await PropertiesReadRepositoriesImpl.findCatalogSimilar(
+      reference,
+      CATALOG_SIMILAR_LIMIT
+    )
+    if (rows.length === 0) return []
+    const coverUrls = await PropertyPhotosServicesImpl.uncheckedCoverUrls(
+      rows.map((row) => row.id)
+    )
+    return rows.map((row) => catalogPropertyFactory(row, coverUrls))
   },
 
   async create(dto) {

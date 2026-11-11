@@ -15,7 +15,11 @@ import {
 } from "@/lib/errors"
 
 import type { CreatePropertyDto } from "../dto/schema"
-import type { PropertyOptionRow } from "../entities/repository"
+import type {
+  CatalogPropertyDetailRow,
+  CatalogPropertyRow,
+  PropertyOptionRow,
+} from "../entities/repository"
 import { PropertiesReadRepositoriesImpl } from "../repositories/read"
 import { PropertiesWriteRepositoriesImpl } from "../repositories/write"
 import { PropertiesServicesImpl } from "../services"
@@ -34,6 +38,8 @@ vi.mock("@/features/property-photos/services", () => ({
     list: vi.fn(),
     listMany: vi.fn(),
     coverUrls: vi.fn(),
+    uncheckedCoverUrls: vi.fn(),
+    uncheckedList: vi.fn(),
     attach: vi.fn(),
     replace: vi.fn(),
   },
@@ -44,6 +50,10 @@ vi.mock("../repositories/read", () => ({
     findByIds: vi.fn(),
     findOnlineOptions: vi.fn(),
     findPage: vi.fn(),
+    findCatalogPage: vi.fn(),
+    findCatalogDetail: vi.fn(),
+    findCatalogReference: vi.fn(),
+    findCatalogSimilar: vi.fn(),
   },
 }))
 vi.mock("../repositories/write", () => ({
@@ -534,6 +544,496 @@ const optionRow = (
 
 const FLAT = { id: "type-flat", name: "Appartement" }
 const GARAGE = { id: "type-garage", name: "Garage" }
+
+describe("catalogCollections (catalogue public)", () => {
+  const catalogRow = (
+    id: string,
+    isAvailable = true
+  ): { id: string; name: string; isAvailable: boolean } => ({
+    id,
+    name: `Bien ${id}`,
+    isAvailable,
+  })
+
+  test("publique : ni session ni permission ; première page, défauts transmis au repository", async () => {
+    read.findCatalogPage.mockResolvedValue({
+      rows: [],
+      total: 0,
+      availableTotal: 0,
+    })
+    photosService.uncheckedCoverUrls.mockResolvedValue({})
+
+    const page = await PropertiesServicesImpl.catalogCollections()
+
+    expect(accounts.requirePermission).not.toHaveBeenCalled()
+    expect(read.findCatalogPage).toHaveBeenCalledWith({
+      page: 1,
+      pageSize: 25,
+      orderDirection: "desc",
+      orderBy: "createdAt",
+      search: "",
+    })
+    // Jamais la liste du back-office ni les couvertures sous permission.
+    expect(read.findPage).not.toHaveBeenCalled()
+    expect(photosService.coverUrls).not.toHaveBeenCalled()
+    expect(page).toEqual({
+      items: [],
+      total: 0,
+      page: 1,
+      pageSize: 25,
+      pageCount: 0,
+      availableTotal: 0,
+    })
+  })
+
+  test("la projection publique : id, nom, état et couverture, aucun champ sensible", async () => {
+    read.findCatalogPage.mockResolvedValue({
+      rows: [catalogRow("a"), catalogRow("b", false)],
+      total: 30,
+      availableTotal: 21,
+    })
+    photosService.uncheckedCoverUrls.mockResolvedValue({
+      a: "/api/v1/media?key=photos%2Fproperties%2Fa.jpg",
+      b: "/api/v1/media?key=photos%2Fproperties%2Fb.jpg",
+    })
+
+    const page = await PropertiesServicesImpl.catalogCollections({
+      pageSize: "12",
+    })
+
+    // Les couvertures de toute la page, en une seule lecture.
+    expect(photosService.uncheckedCoverUrls).toHaveBeenCalledTimes(1)
+    expect(photosService.uncheckedCoverUrls).toHaveBeenCalledWith(["a", "b"])
+    expect(page.items).toEqual([
+      {
+        id: "a",
+        name: "Bien a",
+        status: "available",
+        coverUrl: "/api/v1/media?key=photos%2Fproperties%2Fa.jpg",
+      },
+      {
+        id: "b",
+        name: "Bien b",
+        status: "unavailable",
+        coverUrl: "/api/v1/media?key=photos%2Fproperties%2Fb.jpg",
+      },
+    ])
+    for (const item of page.items) {
+      expect(Object.keys(item).sort()).toEqual([
+        "coverUrl",
+        "id",
+        "name",
+        "status",
+      ])
+    }
+    expect(page).toMatchObject({
+      total: 30,
+      availableTotal: 21,
+      pageSize: 12,
+      pageCount: 3,
+    })
+  })
+
+  test("une couverture disparue entre les deux lectures : `coverUrl` à null, la carte garde son image de secours", async () => {
+    read.findCatalogPage.mockResolvedValue({
+      rows: [catalogRow("a")],
+      total: 1,
+      availableTotal: 1,
+    })
+    photosService.uncheckedCoverUrls.mockResolvedValue({})
+
+    const page = await PropertiesServicesImpl.catalogCollections()
+
+    expect(page.items[0]?.coverUrl).toBeNull()
+  })
+
+  test("transmet la recherche, les filtres et le tri, convertis depuis la query string", async () => {
+    read.findCatalogPage.mockResolvedValue({
+      rows: [],
+      total: 0,
+      availableTotal: 0,
+    })
+    photosService.uncheckedCoverUrls.mockResolvedValue({})
+
+    await PropertiesServicesImpl.catalogCollections({
+      search: "  villa  ",
+      typeId: "type-id",
+      categoryId: "category-id",
+      isAvailable: "false",
+      orderBy: "name",
+      orderDirection: "asc",
+      page: "3",
+      pageSize: "12",
+    })
+
+    expect(read.findCatalogPage).toHaveBeenCalledWith({
+      search: "villa",
+      typeId: "type-id",
+      categoryId: "category-id",
+      isAvailable: false,
+      orderBy: "name",
+      orderDirection: "asc",
+      page: 3,
+      pageSize: 12,
+    })
+  })
+
+  test("un visiteur ne peut pas demander les biens hors ligne : `isOnline` et `commercialMode` sont ignorés", async () => {
+    read.findCatalogPage.mockResolvedValue({
+      rows: [],
+      total: 0,
+      availableTotal: 0,
+    })
+    photosService.uncheckedCoverUrls.mockResolvedValue({})
+
+    await PropertiesServicesImpl.catalogCollections({
+      isOnline: "false",
+      commercialMode: "sale",
+    } as never)
+
+    const params = read.findCatalogPage.mock.calls[0]?.[0]
+    expect(params).not.toHaveProperty("isOnline")
+    expect(params).not.toHaveProperty("commercialMode")
+  })
+
+  test.each([
+    ["un tri par prix", { orderBy: "rentalPrice" }],
+    ["un tri inconnu", { orderBy: "deletedAt" }],
+    ["une page invalide", { page: "abc" }],
+    ["une page trop grande", { pageSize: "1000" }],
+    ["une disponibilité illisible", { isAvailable: "peut-être" }],
+  ])("%s : ValidationError, sans lecture", async (_label, query) => {
+    await expect(
+      PropertiesServicesImpl.catalogCollections(query as never)
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(read.findCatalogPage).not.toHaveBeenCalled()
+    expect(photosService.uncheckedCoverUrls).not.toHaveBeenCalled()
+  })
+})
+
+describe("catalogDetail (fiche publique)", () => {
+  const ID = "c2ae7c22-df4a-49df-b342-b634cd73f437"
+
+  const detailRow = (
+    overrides: Partial<CatalogPropertyDetailRow> = {}
+  ): CatalogPropertyDetailRow => ({
+    id: ID,
+    name: "Villa Vespucci Beach",
+    tagline: "Villa pieds dans l'eau",
+    address: "4 Vespucci Boulevard, Del Perro",
+    description: "Grande terrasse.",
+    isAvailable: true,
+    mapView: MAP_VIEW,
+    commercialMode: "both",
+    rentalPrice: 250,
+    salePrice: 30000,
+    chestType: "chest",
+    chestCapacity: 350,
+    isFurnished: true,
+    typeName: "Villa",
+    categoryName: "Prestige",
+    ...overrides,
+  })
+
+  const detailPhotos: PropertyPhoto[] = [
+    {
+      id: "media-1",
+      name: "facade.jpg",
+      position: 1,
+      url: "/api/v1/media?key=photos%2Fproperties%2F1.jpg",
+    },
+    {
+      id: "media-2",
+      name: "salon.jpg",
+      position: 2,
+      url: "/api/v1/media?key=photos%2Fproperties%2F2.jpg",
+    },
+  ]
+
+  test("publique : ni session ni permission ; la projection publique, sans aucun champ sensible", async () => {
+    read.findCatalogDetail.mockResolvedValue(detailRow())
+    photosService.uncheckedList.mockResolvedValue(detailPhotos)
+
+    const detail = await PropertiesServicesImpl.catalogDetail(ID)
+
+    expect(accounts.requirePermission).not.toHaveBeenCalled()
+    expect(read.findCatalogDetail).toHaveBeenCalledWith(ID)
+    // Les photos sans contrôle de droits, jamais la lecture sous `property:read`.
+    expect(photosService.uncheckedList).toHaveBeenCalledWith(ID)
+    expect(photosService.list).not.toHaveBeenCalled()
+    expect(read.findById).not.toHaveBeenCalled()
+    expect(detail).toEqual({
+      id: ID,
+      name: "Villa Vespucci Beach",
+      tagline: "Villa pieds dans l'eau",
+      address: "4 Vespucci Boulevard, Del Perro",
+      description: "Grande terrasse.",
+      status: "available",
+      typeName: "Villa",
+      categoryName: "Prestige",
+      // Dans l'ordre, la première est la couverture ; ni le nom du fichier ni sa position.
+      photos: [
+        { id: "media-1", url: "/api/v1/media?key=photos%2Fproperties%2F1.jpg" },
+        { id: "media-2", url: "/api/v1/media?key=photos%2Fproperties%2F2.jpg" },
+      ],
+      mapView: MAP_VIEW,
+      prices: { rental: 250, sale: 30000 },
+      storage: { type: "chest", capacity: 350 },
+      isFurnished: true,
+    })
+    // Jamais le mode, l'état interne ni les dates.
+    expect(Object.keys(detail).sort()).toEqual([
+      "address",
+      "categoryName",
+      "description",
+      "id",
+      "isFurnished",
+      "mapView",
+      "name",
+      "photos",
+      "prices",
+      "status",
+      "storage",
+      "tagline",
+      "typeName",
+    ])
+  })
+
+  test("sans coffre ou « sur demande », aucune capacité n'est exposée ; une adresse vide est `null`", async () => {
+    photosService.uncheckedList.mockResolvedValue(detailPhotos)
+
+    read.findCatalogDetail.mockResolvedValue(
+      detailRow({ chestType: "none", chestCapacity: 0, address: "   " })
+    )
+    const none = await PropertiesServicesImpl.catalogDetail(ID)
+    expect(none.storage).toEqual({ type: "none", capacity: null })
+    expect(none.address).toBeNull()
+
+    read.findCatalogDetail.mockResolvedValue(
+      detailRow({ chestType: "onRequest", chestCapacity: 0, address: null })
+    )
+    const onRequest = await PropertiesServicesImpl.catalogDetail(ID)
+    expect(onRequest.storage).toEqual({ type: "onRequest", capacity: null })
+    expect(onRequest.address).toBeNull()
+  })
+
+  test.each([
+    [
+      "location seule : le loyer, pas de prix de vente",
+      "rental",
+      250,
+      0,
+      { rental: 250, sale: null },
+    ],
+    [
+      "vente seule : le prix de vente, pas de loyer",
+      "sale",
+      0,
+      30000,
+      { rental: null, sale: 30000 },
+    ],
+    [
+      "les deux : les deux prix",
+      "both",
+      250,
+      30000,
+      { rental: 250, sale: 30000 },
+    ],
+  ] as const)(
+    "%s",
+    async (_label, commercialMode, rentalPrice, salePrice, prices) => {
+      read.findCatalogDetail.mockResolvedValue(
+        detailRow({ commercialMode, rentalPrice, salePrice })
+      )
+      photosService.uncheckedList.mockResolvedValue(detailPhotos)
+
+      expect((await PropertiesServicesImpl.catalogDetail(ID)).prices).toEqual(
+        prices
+      )
+    }
+  )
+
+  test("sans repère, ni description, ni type visible : `mapView`, `description` et `typeName` à null ; indisponible", async () => {
+    read.findCatalogDetail.mockResolvedValue(
+      detailRow({
+        mapView: null,
+        description: "   ",
+        typeName: null,
+        isAvailable: false,
+      })
+    )
+    photosService.uncheckedList.mockResolvedValue(detailPhotos)
+
+    const detail = await PropertiesServicesImpl.catalogDetail(ID)
+
+    expect(detail).toMatchObject({
+      mapView: null,
+      description: null,
+      typeName: null,
+      status: "unavailable",
+    })
+  })
+
+  // Le repository applique la règle « bien catalogué » en SQL (`catalogued`) : pour un bien supprimé, hors ligne ou sans
+  // photo active, il ne trouve rien, exactement comme pour un id inconnu. Le service en fait **la même erreur, avec le même
+  // message** : rien ne laisse deviner que le bien existe hors du catalogue.
+  test.each([
+    ["inexistant"],
+    ["supprimé (`deletedAt`)"],
+    ["hors ligne (`isOnline = false`)"],
+    ["en ligne mais sans photo active"],
+  ])(
+    "un bien %s : NotFound « Bien introuvable. », sans lire ses photos",
+    async () => {
+      read.findCatalogDetail.mockResolvedValue(null)
+
+      const error = await PropertiesServicesImpl.catalogDetail(ID).catch(
+        (caught: unknown) => caught
+      )
+
+      expect(error).toBeInstanceOf(NotFound)
+      expect((error as NotFound).message).toBe("Bien introuvable.")
+      expect(photosService.uncheckedList).not.toHaveBeenCalled()
+    }
+  )
+
+  test.each([
+    ["un texte quelconque", "gallery-villa-aurore"],
+    ["un identifiant vide", ""],
+    ["une injection", "' or 1=1 --"],
+  ])(
+    "un id mal formé (%s) : la même NotFound (et non 400), sans lecture",
+    async (_label, id) => {
+      const error = await PropertiesServicesImpl.catalogDetail(id).catch(
+        (caught: unknown) => caught
+      )
+
+      expect(error).toBeInstanceOf(NotFound)
+      expect((error as NotFound).message).toBe("Bien introuvable.")
+      expect(read.findCatalogDetail).not.toHaveBeenCalled()
+    }
+  )
+})
+
+describe("catalogSimilar (biens similaires de la fiche)", () => {
+  const ID = "c2ae7c22-df4a-49df-b342-b634cd73f437"
+  const REFERENCE = { id: ID, typeId: "type-id", categoryId: "category-id" }
+
+  const similarRow = (
+    id: string,
+    overrides: Partial<CatalogPropertyRow> = {}
+  ): CatalogPropertyRow => ({
+    id,
+    name: `Bien ${id}`,
+    isAvailable: true,
+    ...overrides,
+  })
+
+  test("publique : cherche d'après la catégorie et le type du bien, 5 au plus, et rend la projection du catalogue", async () => {
+    read.findCatalogReference.mockResolvedValue(REFERENCE)
+    read.findCatalogSimilar.mockResolvedValue([
+      similarRow("a"),
+      similarRow("b", { isAvailable: false }),
+    ])
+    photosService.uncheckedCoverUrls.mockResolvedValue({
+      a: "/api/v1/media?key=photos%2Fa.jpg",
+      b: "/api/v1/media?key=photos%2Fb.jpg",
+    })
+
+    const similar = await PropertiesServicesImpl.catalogSimilar(ID)
+
+    expect(accounts.requirePermission).not.toHaveBeenCalled()
+    expect(read.findCatalogReference).toHaveBeenCalledWith(ID)
+    // Le bien lui-même (`id`), sa catégorie et son type : de quoi exclure le bien et chercher ses similaires ; 5 au plus.
+    expect(read.findCatalogSimilar).toHaveBeenCalledWith(REFERENCE, 5)
+    expect(photosService.uncheckedCoverUrls).toHaveBeenCalledWith(["a", "b"])
+    // Les couvertures sans contrôle de droits, jamais la lecture sous `property:read`.
+    expect(photosService.coverUrls).not.toHaveBeenCalled()
+    // Un bien indisponible reste dans la liste (« Non disponible »), seule sa carte le dit. Aucun prix, aucune adresse.
+    expect(similar).toEqual([
+      {
+        id: "a",
+        name: "Bien a",
+        status: "available",
+        coverUrl: "/api/v1/media?key=photos%2Fa.jpg",
+      },
+      {
+        id: "b",
+        name: "Bien b",
+        status: "unavailable",
+        coverUrl: "/api/v1/media?key=photos%2Fb.jpg",
+      },
+    ])
+  })
+
+  test("un bien sans type : la recherche part quand même (la catégorie seule), le type est `null`", async () => {
+    const withoutType = { ...REFERENCE, typeId: null }
+    read.findCatalogReference.mockResolvedValue(withoutType)
+    read.findCatalogSimilar.mockResolvedValue([similarRow("a")])
+    photosService.uncheckedCoverUrls.mockResolvedValue({})
+
+    await PropertiesServicesImpl.catalogSimilar(ID)
+
+    expect(read.findCatalogSimilar).toHaveBeenCalledWith(withoutType, 5)
+  })
+
+  test("aucun bien similaire : une liste vide (la fiche masque sa section), sans lire de couverture", async () => {
+    read.findCatalogReference.mockResolvedValue(REFERENCE)
+    read.findCatalogSimilar.mockResolvedValue([])
+
+    expect(await PropertiesServicesImpl.catalogSimilar(ID)).toEqual([])
+    expect(photosService.uncheckedCoverUrls).not.toHaveBeenCalled()
+  })
+
+  test("une couverture retirée entre-temps : la carte garde `coverUrl: null`, la liste reste", async () => {
+    read.findCatalogReference.mockResolvedValue(REFERENCE)
+    read.findCatalogSimilar.mockResolvedValue([similarRow("a")])
+    photosService.uncheckedCoverUrls.mockResolvedValue({})
+
+    const [property] = await PropertiesServicesImpl.catalogSimilar(ID)
+
+    expect(property?.coverUrl).toBeNull()
+  })
+
+  // Le bien lui-même n'est pas lisible : comme sa fiche, « introuvable », sans chercher de similaires.
+  test.each([
+    ["inexistant"],
+    ["supprimé (`deletedAt`)"],
+    ["hors ligne (`isOnline = false`)"],
+    ["en ligne mais sans photo active"],
+  ])(
+    "un bien %s : NotFound « Bien introuvable. », sans chercher de similaires",
+    async () => {
+      read.findCatalogReference.mockResolvedValue(null)
+
+      const error = await PropertiesServicesImpl.catalogSimilar(ID).catch(
+        (caught: unknown) => caught
+      )
+
+      expect(error).toBeInstanceOf(NotFound)
+      expect((error as NotFound).message).toBe("Bien introuvable.")
+      expect(read.findCatalogSimilar).not.toHaveBeenCalled()
+    }
+  )
+
+  test.each([
+    ["un texte quelconque", "gallery-villa-aurore"],
+    ["un identifiant vide", ""],
+    ["une injection", "' or 1=1 --"],
+  ])(
+    "un id mal formé (%s) : la même NotFound (et non 400), sans lecture",
+    async (_label, id) => {
+      const error = await PropertiesServicesImpl.catalogSimilar(id).catch(
+        (caught: unknown) => caught
+      )
+
+      expect(error).toBeInstanceOf(NotFound)
+      expect((error as NotFound).message).toBe("Bien introuvable.")
+      expect(read.findCatalogReference).not.toHaveBeenCalled()
+      expect(read.findCatalogSimilar).not.toHaveBeenCalled()
+    }
+  )
+})
 
 describe("options", () => {
   test("groupe les biens par type de propriété, dans l'ordre où le repository les range, chaque groupe avec ses biens", async () => {

@@ -2,11 +2,13 @@ import { and, asc, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm"
 
 import { db } from "@/db"
 import { medias, properties, propertyPhotos } from "@/db/schemas"
+import { activePropertyPhoto } from "@/db/utils/property-photos"
 
 import type { IPropertyPhotosReadRepository } from "../entities/repository"
 
-// Une photo active : retirée en douce, ou dont le média est supprimé, elle ne l'est plus.
-const active = and(isNull(propertyPhotos.deletedAt), isNull(medias.deletedAt))
+// Une photo active : retirée en douce, ou dont le média est supprimé, elle ne l'est plus. La définition est partagée
+// avec le catalogue public (`database/drizzle/utils/property-photos.ts`).
+const active = activePropertyPhoto
 
 const columns = {
   propertyId: propertyPhotos.propertyId,

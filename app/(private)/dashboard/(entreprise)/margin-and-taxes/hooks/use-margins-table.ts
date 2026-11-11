@@ -1,6 +1,6 @@
 "use client"
 
-import { parseAsStringLiteral } from "nuqs"
+import { parseAsArrayOf, parseAsString, parseAsStringLiteral } from "nuqs"
 import { useMemo } from "react"
 
 import {
@@ -19,10 +19,15 @@ import { useFetchMarginCollection } from "./use-fetch-margin-collection"
 // « 15 par page » comme les autres tableaux, puis 30 et 60.
 export const MARGIN_PAGE_SIZES = [15, 30, 60] as const
 
-// Le filtre « Sens » (`?operator=decrease`), au format de l'API.
+// Les filtres « Sens » (`?operator=decrease`) et « Secteur », un ou plusieurs (`?zoneIds=a,b`, `none` parmi eux pour les
+// marges sans secteur), au format de l'API.
 const FILTERS = {
   operator: parseAsStringLiteral(TRANSACTION_OPERATORS),
+  zoneIds: parseAsArrayOf(parseAsString, ","),
 }
+
+// Référence stable : `?? []` créerait un tableau neuf à chaque rendu.
+const NO_ZONES: string[] = []
 
 // Les dernières ajoutées d'abord, tant que l'utilisateur ne trie pas une autre colonne. Les dates sont
 // masquées au premier affichage (la maquette n'a que Marge, Sens, Pourcentage et Exemple) et se
@@ -43,7 +48,7 @@ const OPTIONS = {
 // charge, et TanStack Table recalculerait ses lignes.
 const NO_MARGINS: TransactionType[] = []
 
-// Le tableau des marges : son état d'URL (page, taille, recherche, tri, sens) donne la requête de la
+// Le tableau des marges : son état d'URL (page, taille, recherche, tri, sens, secteur) donne la requête de la
 // page affichée (cf. `convention-requetes.md` §6).
 export function useMarginsTable() {
   const table = useDataTable(OPTIONS)
@@ -74,8 +79,17 @@ export function useMarginsTable() {
 
     // Le sens filtré ; `null` : toutes les marges.
     operator: table.filters.operator,
-    setOperator: (next: TransactionOperator | null) =>
-      table.setFilters({ operator: next }),
+    // Les secteurs filtrés (des identifiants, `TRANSACTION_TYPE_NO_ZONE` pour « Sans secteur ») ; vide : toutes les marges.
+    zoneIds: table.filters.zoneIds ?? NO_ZONES,
+    // Le panneau « Filtres » règle les deux d'un coup : une seule mise à jour de l'URL, retour en page 1.
+    setFilters: (next: {
+      operator: TransactionOperator | null
+      zoneIds: string[]
+    }) =>
+      table.setFilters({
+        operator: next.operator,
+        zoneIds: next.zoneIds.length > 0 ? next.zoneIds : null,
+      }),
 
     isFiltered: table.isFiltered,
     resetFilters: table.resetFilters,

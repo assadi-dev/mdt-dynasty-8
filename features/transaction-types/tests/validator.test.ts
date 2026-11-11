@@ -311,9 +311,112 @@ describe("validateDeleteMany", () => {
   })
 })
 
+describe("validateSetZoneMany", () => {
+  test("accepte un secteur, ou `null` pour détacher, et retire les doublons", () => {
+    expect(
+      transactionTypesValidator.validateSetZoneMany({
+        ids: ["a", "b", "a"],
+        zoneId: " zone-id ",
+      }).data
+    ).toEqual({ ids: ["a", "b"], zoneId: "zone-id" })
+    expect(
+      transactionTypesValidator.validateSetZoneMany({
+        ids: ["a"],
+        zoneId: null,
+      }).data
+    ).toEqual({ ids: ["a"], zoneId: null })
+  })
+
+  test("refuse un secteur absent : ne rien envoyer n'est pas détacher", () => {
+    const result = transactionTypesValidator.validateSetZoneMany({
+      ids: ["a"],
+    })
+    expect(result.success).toBe(false)
+    expect(result.error?.issues[0].message).toBe("Choisissez un secteur.")
+  })
+
+  test("refuse une sélection vide ou de plus de 100 identifiants", () => {
+    expect(
+      transactionTypesValidator.validateSetZoneMany({ ids: [], zoneId: "z" })
+        .success
+    ).toBe(false)
+    expect(
+      transactionTypesValidator.validateSetZoneMany({
+        ids: Array.from({ length: 101 }, (_, index) => `id-${index}`),
+        zoneId: "z",
+      }).success
+    ).toBe(false)
+  })
+})
+
 describe("validateId", () => {
   test("refuse un identifiant vide", () => {
     expect(transactionTypesValidator.validateId(" ").success).toBe(false)
     expect(transactionTypesValidator.validateId("type-id").data).toBe("type-id")
+  })
+})
+
+describe("le secteur (`zoneId`)", () => {
+  const base = {
+    name: "Location LS",
+    value: 20,
+    operator: "decrease",
+    commercialMode: "rental",
+  }
+
+  test("création : le secteur est facultatif ; un identifiant, `null` ou un texte vide sont acceptés tels quels (le service range le vide en `null`)", () => {
+    expect(
+      transactionTypesValidator.validateCreate(base).data
+    ).not.toHaveProperty("zoneId")
+    for (const zoneId of ["zone-id", null, ""]) {
+      const result = transactionTypesValidator.validateCreate({
+        ...base,
+        zoneId,
+      })
+      expect(result.success).toBe(true)
+      expect(result.data?.zoneId).toBe(zoneId)
+    }
+  })
+
+  test("création : l'identifiant du secteur est rogné", () => {
+    expect(
+      transactionTypesValidator.validateCreate({ ...base, zoneId: " zone-id " })
+        .data?.zoneId
+    ).toBe("zone-id")
+  })
+
+  test("création : un secteur qui n'est pas du texte est refusé", () => {
+    expect(
+      transactionTypesValidator.validateCreate({ ...base, zoneId: 12 }).success
+    ).toBe(false)
+  })
+
+  test("modification : `zoneId` seul est une modification (`null` détache la marge)", () => {
+    for (const zoneId of ["zone-id", null]) {
+      const result = transactionTypesValidator.validateUpdate({ zoneId })
+      expect(result.success).toBe(true)
+      expect(result.data).toEqual({ zoneId })
+    }
+  })
+
+  test("liste : filtre par secteurs (une liste), « sans secteur » compris ; un filtre vide est refusé", () => {
+    expect(
+      transactionTypesValidator.validateList({ zoneIds: "zone-id" }).data
+        ?.zoneIds
+    ).toEqual(["zone-id"])
+    expect(
+      transactionTypesValidator.validateList({ zoneIds: "a,none,b" }).data
+        ?.zoneIds
+    ).toEqual(["a", "none", "b"])
+    expect(
+      transactionTypesValidator.validateList({ zoneIds: ["a", "b"] }).data
+        ?.zoneIds
+    ).toEqual(["a", "b"])
+    expect(
+      transactionTypesValidator.validateList({}).data?.zoneIds
+    ).toBeUndefined()
+    const empty = transactionTypesValidator.validateList({ zoneIds: "  " })
+    expect(empty.success).toBe(false)
+    expect(empty.error?.issues[0].message).toBe("Secteur invalide.")
   })
 })

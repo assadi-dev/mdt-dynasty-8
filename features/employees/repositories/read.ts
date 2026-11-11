@@ -18,11 +18,13 @@ import { db } from "@/db"
 import {
   employeeSectors,
   employeeSuspensions,
+  employeeZones,
   employees,
   medias,
   roles,
   session,
   user,
+  zones,
 } from "@/db/schemas"
 import type { MediasSqlInfer, RolesSqlInfer, UserSqlInfer } from "@/db/schemas"
 import type { EmployeesSqlInfer } from "@/db/schemas"
@@ -30,7 +32,11 @@ import { activeSuspension } from "@/db/utils/suspensions"
 import type { CollectionConfig } from "@/features/paginations/entities/services"
 import { PaginationsServicesImpl } from "@/features/paginations/services"
 
-import type { ListEmployeesQuery, ListTeamQuery } from "../dto/schema"
+import type {
+  EmployeeZone,
+  ListEmployeesQuery,
+  ListTeamQuery,
+} from "../dto/schema"
 import type {
   EmployeeRow,
   IEmployeesReadRepository,
@@ -58,7 +64,7 @@ const suspended = () =>
 
 // Ce que la liste déclare une fois pour la brique `paginations` : tri, départage, recherche et
 // condition de chaque filtre. Le filtre « grade » lit la table `user` (jointe), « statut »
-// `employee_suspensions` et « secteur » `employee_sectors`.
+// `employee_suspensions`, « secteur » `employee_sectors` et « zone » `employee_zones`.
 const EMPLOYEES_COLLECTION = {
   sortable: {
     lastName: employees.lastName,
@@ -77,6 +83,19 @@ const EMPLOYEES_COLLECTION = {
     // « Actifs » : tout ce qui n'est pas suspendu, une fiche sans compte comprise.
     status: (value) => (value === "suspended" ? suspended() : not(suspended())),
     roleIds: (values) => inArray(user.roleId, values),
+    // Affecté à l'une des zones (plusieurs zones : l'une ou l'autre). Une zone supprimée en douce n'est plus une
+    // affectation : elle ne compte pas, comme dans l'affectation affichée.
+    zoneIds: (values) =>
+      inArray(
+        employees.id,
+        db
+          .select({ id: employeeZones.employeeId })
+          .from(employeeZones)
+          .innerJoin(zones, eq(zones.id, employeeZones.zoneId))
+          .where(
+            and(inArray(employeeZones.zoneId, values), isNull(zones.deletedAt))
+          )
+      ),
     sector: (value) =>
       inArray(
         employees.id,
@@ -178,6 +197,18 @@ export const EmployeesReadRepositoriesImpl: IEmployeesReadRepository = {
     return rows.map((row) => row.sector)
   },
 
+  async findZones(employeeId) {
+    // Jointure sur `zones` : une zone supprimée en douce n'est plus une affectation.
+    return db
+      .select({ id: zones.id, name: zones.name })
+      .from(employeeZones)
+      .innerJoin(zones, eq(zones.id, employeeZones.zoneId))
+      .where(
+        and(eq(employeeZones.employeeId, employeeId), isNull(zones.deletedAt))
+      )
+      .orderBy(asc(zones.name), asc(zones.id))
+  },
+
   async findById(id) {
     const [row] = await selectEmployees()
       .where(and(eq(employees.id, id), notDeleted))
@@ -258,6 +289,27 @@ export const EmployeesReadRepositoriesImpl: IEmployeesReadRepository = {
     const byEmployee: Record<string, string[]> = {}
     for (const { employeeId, sector } of rows) {
       ;(byEmployee[employeeId] ??= []).push(sector)
+    }
+    return byEmployee
+  },
+
+  async findZonesByEmployeeIds(ids) {
+    if (ids.length === 0) return {}
+    const rows = await db
+      .select({
+        employeeId: employeeZones.employeeId,
+        id: zones.id,
+        name: zones.name,
+      })
+      .from(employeeZones)
+      .innerJoin(zones, eq(zones.id, employeeZones.zoneId))
+      .where(
+        and(inArray(employeeZones.employeeId, ids), isNull(zones.deletedAt))
+      )
+      .orderBy(asc(zones.name), asc(zones.id))
+    const byEmployee: Record<string, EmployeeZone[]> = {}
+    for (const { employeeId, id, name } of rows) {
+      ;(byEmployee[employeeId] ??= []).push({ id, name })
     }
     return byEmployee
   },

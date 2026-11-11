@@ -80,6 +80,7 @@ const ABILITIES: EmployeeAbilities = {
   canSuspend: false,
   canLift: false,
   canDelete: false,
+  canAssignZone: false,
   canChangePhoto: true,
 }
 
@@ -92,6 +93,7 @@ const WESTON: Employee = {
   phone: "555-0101",
   iban: "",
   sectors: [],
+  zones: [],
   photoId: "media-old",
   photoUrl: "https://stockage.test/photos/employees/1.jpg?signature=abc",
   account: {

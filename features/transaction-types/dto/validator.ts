@@ -2,6 +2,7 @@ import {
   createTransactionTypeSchema,
   deleteManyTransactionTypesSchema,
   listTransactionTypesSchema,
+  setZoneManyTransactionTypesSchema,
   transactionTypeIdSchema,
   updateTransactionTypeSchema,
 } from "./schema"
@@ -15,4 +16,6 @@ export const transactionTypesValidator = {
   validateList: (data: unknown) => listTransactionTypesSchema.safeParse(data),
   validateDeleteMany: (data: unknown) =>
     deleteManyTransactionTypesSchema.safeParse(data),
+  validateSetZoneMany: (data: unknown) =>
+    setZoneManyTransactionTypesSchema.safeParse(data),
 }

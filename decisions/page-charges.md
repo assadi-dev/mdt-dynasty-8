@@ -1,15 +1,15 @@
 # Page Marges et taxes
 
-Page en place, branchée sur l'API réelle · 24/10/2026, renommée « Marges et taxes » le 04/11/2026 (le fichier garde son nom) · `app/(private)/dashboard/(entreprise)/margin-and-taxes/`, maquette `maquette/decisions/bo-comptabilite.md`
+Page en place, branchée sur l'API réelle · 24/10/2026, renommée « Marges et taxes » le 04/11/2026, puis « Marges, taxes et secteurs » le 10/11/2026 (le fichier garde son nom) · `app/(private)/dashboard/(entreprise)/margin-and-taxes/`, maquette `maquette/decisions/bo-comptabilite.md`
 
 ## Décision
 
-- **Une page, deux onglets** : « Marges » (les `transaction_types`, cf. `types-de-transaction.md`) et « Taxes » (cf. `taxes.md`). Route
+- **Une page, trois onglets** (10/11/2026 : « Secteurs » ajouté, cf. ci-dessous) : « Marges » (les `transaction_types`, cf. `types-de-transaction.md`), « Taxes » (cf. `taxes.md`) et « Secteurs » (les `zones`, cf. `zones.md`). Route
   `/dashboard/margin-and-taxes`, `APP_PAGES.marginAndTaxes` (la page s'appelait « Comptabilité » dans la maquette, puis « Charges » : route `/dashboard/charges`, `APP_PAGES.charges`). L'onglet
   est dans l'URL (`?view=taxes`, les marges par défaut, rien d'écrit) ; **changer d'onglet efface** page, taille, recherche, tri et
   filtre de l'onglet quitté. Chaque onglet a son nombre, lu par une requête d'une ligne (`pageSize=1`, clé `count` sous le préfixe
   `collection`, donc rechargée avec la liste après une mutation).
-- **Droits** : `page.tsx` calcule `{ margin, tax }` × `{ canRead, canCreate, canUpdate, canDelete }` (`transaction-type:*` et `tax:*`) ;
+- **Droits** : `page.tsx` calcule `{ margin, tax, zone }` × `{ canRead, canCreate, canUpdate, canDelete }` (`transaction-type:*`, `tax:*` et `zone:*`) ;
   l'API refuse vraiment. Un onglet sans droit de lecture n'est pas proposé (le lien `?view=` interdit retombe sur l'autre) ; sans aucun
   droit de lecture, la page l'explique et ne fait aucune requête. Le lien du menu n'est pas protégé (une permission par entrée, et la
   page en demande deux).
@@ -57,6 +57,42 @@ Page en place, branchée sur l'API réelle · 24/10/2026, renommée « Marges et
   choisit par un **contrôle segmenté** de 52 px (`OperatorSegmentedField`) au lieu des deux cartes, avec sa phrase dessous ; le pourcentage a
   des boutons **− / +** de 48 px autour du champ et le curseur en dessous. Dès `sm`, rien ne change.
 
+- **Secteur d'une marge** (10/11/2026, `types-de-transaction.md`, migration `0032_zones`) : l'onglet **Marges** gagne
+  - une colonne **« Secteur »** (pastille repère + nom, « — » sans secteur ; masquée sous `sm`, non triable : l'API filtre par secteur, elle ne trie pas) ;
+  - un champ **« Secteur »** facultatif dans le formulaire (liste « Aucun secteur » puis chaque secteur, **entre le nom et la commercialisation** ; un
+    secteur par marge). **Sans `zone:read`**, ou si les secteurs ne chargent pas, le champ n'existe pas (un message le dit en cas de panne) et le secteur **n'est pas
+    envoyé** : la marge garde le sien ; « Aucun secteur » part en `zoneId: null` et la détache. Le secteur actuel de la marge reste un choix même hors de la liste
+    (100 secteurs au plus) ;
+  - **un bouton « Filtres » qui réunit le secteur et le sens dans un popover** (320 px, calqué sur celui des locations et ventes : brouillon, « Réinitialiser » vide le
+    brouillon, « Appliquer » envoie les deux d'un coup, retour en page 1, pastille du nombre de listes actives). **Le secteur est un choix multiple** : une case
+    par secteur, « Sans secteur » en premier, l'un ou l'autre (`?zoneIds=a,b`, `none` parmi eux) ; aucune cochée = tous. Il **remplace les menus « Sens » et « Type »
+    séparés** des marges (les taxes gardent leur menu « Type »). Sous `sm`, le bouton se pose à côté de la recherche (44 px) ; la carte mobile d'une marge montre
+    aussi la pastille de son secteur. `zoneIds` est effacé au changement d'onglet comme les autres filtres.
+  - **« Affecter à un secteur »** (10/11/2026) : une action propre à la marge, **dans le menu « ⋮ » de la ligne** (tableau et cartes mobiles) **et dans la barre d'actions
+    groupées** (tableau seulement : les cartes n'ont pas de sélection multiple). Ordre : « Affecter à un secteur », « Modifier », puis « Supprimer » **toujours en dernier**
+    (barre : « Affecter à un secteur », « Supprimer »). **Une seule fenêtre** (`AssignMarginZoneModal`, ouverte par `useAssignMarginZoneModal`, 480 px, un faux clic à côté
+    ne la ferme pas) pour la ligne et la sélection, bâtie sur `ConfirmModalContent` : le titre (« Affecter 3 marges à un secteur »), les noms des marges visées
+    (`MarginNamesList`, partagée avec la suppression), puis **un menu déroulant « Secteur »** (`ZoneSelect`, pas une liste de boutons radio : décision du 10/11/2026) qui liste
+    chaque secteur par ordre alphabétique puis **« Aucun secteur »** (détache les marges ; le bouton devient « Retirer le secteur » et une phrase l'explique). Pour une
+    seule marge, son secteur actuel est marqué **« Actuel » et ne se choisit pas** (il ne changerait rien). Le menu part vide : confirmer exige un choix. Une marge passe par
+    `PATCH /transaction-type/[id]` (`assignZone`), plusieurs par `POST /transaction-types/zone` (`assignZoneMany`, toasts de réussite, d'échec partiel et d'échec comme
+    la suppression) ; la sélection se vide à la réussite, et **la fenêtre reste ouverte avec le choix fait** si l'API refuse. **Droit : `transaction-type:update` ET
+    `zone:read`** (le choix en vient), calculé côté serveur (`canAssignZone` de `MarginAbilities`) : sans lui, ni l'action de ligne ni celle de la barre ; les cases et la
+    barre existent dès que l'affectation **ou** la suppression est permise. Toute mutation d'une marge invalide aussi `ZONES.collection` : le nombre de marges de chaque
+    secteur (onglet « Secteurs ») et la possibilité de le supprimer en dépendent.
+  - **La fenêtre de modification (et d'ajout) est resserrée dès `sm`** (champs de 36 px, cartes et espaces réduits, aperçu plus compact) et **ne dépasse jamais l'écran** :
+    `MARGIN_FORM_MODAL_CLASS` (hauteur maximale `100dvh − 2 rem`, elle défile au-delà), posée **aux deux endroits** qui l'ouvrent. Vérifiée à 695 px de haut. La feuille du
+    bas mobile garde ses cibles tactiles.
+- **Onglet « Secteurs »** (10/11/2026, **sans maquette** : trame reprise de l'onglet Taxes ; `?view=zones`) : `DataTable` branché sur
+  `GET /api/v1/zones`, deux colonnes **Secteur** (médaillon repère or, nom, description dessous, « — » sans description) et **Ajouté le**, puis le
+  menu « ⋮ » (Modifier, Supprimer en dernier). Recherche (nom et description, 300 ms), **tri par nom ou par date d'ajout** par clic sur l'en-tête
+  (un premier clic range de A à Z, ou les plus récents d'abord ; `sortDescFirst` fixé sur les colonnes, sinon TanStack part toujours en
+  décroissant en mode serveur), les derniers ajoutés d'abord au départ. Ajouter / modifier : une fenêtre (nom obligatoire, description facultative) ;
+  supprimer : une seule confirmation pour la ligne et pour la sélection (« Supprimer 2 secteurs ? »), qui prévient que le secteur disparaît de la fiche
+  des employés affectés. Pas de simulateur, pas de filtre, pas de cartes mobiles (le tableau sert à toutes les largeurs). Les clés de requête
+  partagent le préfixe `["zones", "collection"]` de la liste de choix de la page Employés : une mutation ici la recharge aussi. Les textes sont dans
+  `constants/zone.ts`.
+
 ## Où dans le code
 
 - Page : `app/(private)/dashboard/(entreprise)/margin-and-taxes/` (`components/`, `hooks/`, `services/`, `types/`, `tests/`).
@@ -65,7 +101,8 @@ Page en place, branchée sur l'API réelle · 24/10/2026, renommée « Marges et
   aperçu, envoi, vidage du montant trop haut), `tests/charges-page.test.tsx` (colonne « Type », valeur en $ ou en %, simulateur d'une taxe fixe,
   filtre « Type » : choix, `type` dans l'URL et la requête, retour en page 1, « Tous les types », « Effacer les filtres », effacement au changement
   d'onglet), `tests/charges-mobile.test.tsx` (carte en dollars, feuille du bas en Pourcentage, filtre « Type »), `tests/taxes-api.test.ts`.
-- API : `app/api/v1/(transaction-types)/`, `app/api/v1/(taxes)/`.
+- Tests de l'onglet « Secteurs » : `tests/zones-section.test.tsx` (onglet, droits, recherche, tri, actions, colonne « Marges » et son lien), `zone-form.test.tsx`, `zones-delete.test.tsx` (dont l'avertissement d'un secteur utilisé), `zones-api.test.ts`, `charges-abilities.test.ts`. Tests du secteur d'une marge : `margin-form.test.tsx` (champ, « Aucun secteur », sans droit de lecture), `charges-page.test.tsx` et `charges-mobile.test.tsx` (popover « Filtres », choix multiple, colonne et pastille, ordre des actions de ligne et de barre, droits). Tests de « Affecter à un secteur » : `margins-assign-zone.test.tsx` (fenêtre d'une marge et de plusieurs, secteur actuel, « Aucun secteur », échecs, chargement des secteurs), `charges-abilities.test.ts` (`canAssignZone`) ; côté serveur `features/transaction-types/tests/` et `app/api/v1/(transaction-types)/tests/`.
+- API : `app/api/v1/(transaction-types)/`, `app/api/v1/(taxes)/`, `app/api/v1/(zones)/`.
 
 ## Points ouverts
 

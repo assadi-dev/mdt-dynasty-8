@@ -48,6 +48,7 @@ const margin = (id: string, name: string): TransactionType => ({
   value: 10,
   operator: "increase",
   commercialMode: "rental",
+  zone: null,
   createdAt: new Date("2026-10-01T10:00:00Z"),
   updatedAt: new Date("2026-10-02T10:00:00Z"),
 })
@@ -79,7 +80,7 @@ function Harness({
   onDeleted: () => void
 }) {
   const marginRow = useMarginRowActions()
-  const marginBar = useMarginsSelectionActions({ onDeleted })
+  const marginBar = useMarginsSelectionActions({ onDone: onDeleted })
   const taxRow = useTaxRowActions()
   const taxBar = useTaxesSelectionActions({ onDeleted })
   return (

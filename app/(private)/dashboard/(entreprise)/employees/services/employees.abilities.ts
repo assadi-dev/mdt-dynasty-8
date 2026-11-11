@@ -20,6 +20,9 @@ export async function getEmployeeAbilities(): Promise<EmployeeAbilities> {
       granted,
       "account:assign-role"
     ),
+    canAssignZone:
+      RolesServicesImpl.hasPermission(granted, "employee:update") &&
+      RolesServicesImpl.hasPermission(granted, "zone:read"),
     canSuspend: RolesServicesImpl.hasPermission(granted, "account:suspend"),
     canLift: RolesServicesImpl.hasPermission(granted, "account:unsuspend"),
     // Le compte est supprimé avec la fiche : le service exige les deux droits.

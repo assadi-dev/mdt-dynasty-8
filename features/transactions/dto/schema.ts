@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { paginatedSchema } from "@/core/params"
+import { listParam, paginatedSchema } from "@/core/params"
 import { createCollectionQuerySchema } from "@/features/paginations/dto/schema"
 import { PROPERTY_PRICE_MAX } from "@/features/properties/dto/schema"
 import { TAX_TYPES } from "@/features/taxes/dto/schema"
@@ -88,6 +88,10 @@ export const TransactionSchema = z.object({
     lastName: z.string(),
   }),
   transactionTypeId: z.string(),
+  // Le secteur de la transaction : celui de sa **marge** (`transaction_types.zone_id`), lu à chaque lecture (il n'est pas
+  // figé : déplacer la marge dans un autre secteur déplace aussi ses transactions). Son nom est lu même si le secteur ou la
+  // marge sont supprimés en douce (l'historique reste lisible) ; `null` quand la marge n'a pas de secteur.
+  zone: z.object({ id: z.string(), name: z.string() }).nullable(),
   commercialMode: z.enum(TRANSACTION_COMMERCIAL_MODES),
   status: z.enum(TRANSACTION_STATUSES),
   keyCount: z.number().int(),
@@ -210,11 +214,21 @@ export const listTransactionsSchema = createCollectionQuerySchema({
   sortFields: TRANSACTION_SORT_FIELDS,
   defaultOrderBy: "createdAt",
   filters: {
-    status: z.enum(TRANSACTION_STATUSES, "Statut invalide.").optional(),
+    // Les statuts (`statuses=ongoing,terminated` : l'un ou l'autre), un tableau ou un texte séparé par des virgules ; jamais
+    // vide, chaque valeur est un statut connu.
+    statuses: listParam("Statut invalide.")
+      .pipe(z.array(z.enum(TRANSACTION_STATUSES, "Statut invalide.")))
+      .optional(),
     commercialMode: z
       .enum(TRANSACTION_COMMERCIAL_MODES, "Mode invalide.")
       .optional(),
-    transactionTypeId: referenceId("Type de transaction invalide.").optional(),
+    // Les types de transaction (`transactionTypeIds=a,b` : l'un ou l'autre).
+    transactionTypeIds: listParam("Type de transaction invalide.").optional(),
+    // Les secteurs (des zones ; `zoneIds=a,b` : l'un ou l'autre) : celui de la marge (type de transaction) de la
+    // transaction. Une marge est définie par secteur, on retrouve donc les transactions d'un secteur par leur marge.
+    // `none` parmi eux (`TRANSACTION_TYPE_NO_ZONE`, comme la liste des marges) garde aussi celles dont la marge n'a pas
+    // de secteur.
+    zoneIds: listParam("Secteur invalide.").optional(),
     // La catégorie du bien (« Appartement »…), pas du type de transaction.
     categoryId: referenceId("Catégorie invalide.").optional(),
     // Le type du bien (`property_types` : « Appartement », « Garage »…), pas celui de la transaction.

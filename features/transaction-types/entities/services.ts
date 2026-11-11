@@ -5,6 +5,8 @@ import type {
   DeleteManyTransactionTypesDto,
   DeleteManyTransactionTypesResult,
   ListTransactionTypesDto,
+  ManyTransactionTypesResult,
+  SetZoneManyTransactionTypesDto,
   TransactionType,
   UpdateTransactionTypeDto,
 } from "../dto/schema"
@@ -32,6 +34,12 @@ export type TransactionTypesServices = {
   deleteMany(
     dto: DeleteManyTransactionTypesDto
   ): Promise<DeleteManyTransactionTypesResult>
+  // `transaction-type:update`. Affecte plusieurs types au même secteur, ou les en détache (`zoneId: null`), type par
+  // type : un identifiant inconnu ou déjà supprimé est en `fail` avec sa raison, sans faire échouer les autres.
+  // Lève NotFound si le secteur n'existe pas (et `zone:read` est exigé pour le désigner, comme pour `update`).
+  setZoneMany(
+    dto: SetZoneManyTransactionTypesDto
+  ): Promise<ManyTransactionTypesResult>
   // Seed, sans contrôle de permission. Idempotent : crée les types par défaut si la table n'a
   // jamais été remplie et renvoie ceux créés ; sinon ne touche à rien et renvoie `[]`.
   seedDefaults(): Promise<TransactionType[]>

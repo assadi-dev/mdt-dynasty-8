@@ -374,10 +374,10 @@ test("le bouton est de la taille du texte : 24 px sur mobile, 28 px dès sm, et 
     name: "Voir la fiche de Villa Aurore",
   })
   expect(button).toHaveClass("size-6", "sm:size-7")
-  expect(screen.getByText("Villa Aurore")).toHaveClass(
-    "text-xs",
-    "sm:text-base"
-  )
+  // Le texte est dans `OverflowText` (un `span`) : la taille est sur le titre qui le contient.
+  expect(
+    within(card).getByRole("heading", { name: "Villa Aurore" })
+  ).toHaveClass("text-xs", "sm:text-base")
   expect(button.parentElement).not.toHaveClass("h-18.5")
 })
 

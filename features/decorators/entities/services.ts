@@ -5,13 +5,16 @@ import type {
   Decorator,
   DeleteManyDecoratorsDto,
   DeleteManyDecoratorsResult,
+  ListCatalogDecoratorsDto,
   ListDecoratorsDto,
   PublicDecorator,
+  PublicDecoratorCollection,
+  PublicDecoratorDetail,
   UpdateDecoratorDto,
   UpdateDecoratorPhotoDto,
 } from "../dto/schema"
 
-// Sauf `collections`, `latest` et `isPublicPhoto`, publics, chaque méthode vérifie d'abord la session et la permission
+// Sauf `collections`, `latest`, `catalogCollections`, `catalogDetail` et `isPublicPhoto`, publics, chaque méthode vérifie d'abord la session et la permission
 // (UnauthenticatedError, ForbiddenError), puis valide l'entrée (ValidationError).
 export type DecoratorsServices = {
   // **Publique** (sans compte, aucune permission) et **dédiée au catalogue** : la section « Les signatures » de l'accueil.
@@ -20,8 +23,21 @@ export type DecoratorsServices = {
   // expérience** : `collections`, publique elle aussi, renvoie la fiche entière. Ne lève jamais d'erreur d'accès : aucune
   // session n'est lue.
   latest(): Promise<PublicDecorator[]>
-  // **Publique** (sans compte) : la page des décorateurs du catalogue et la liste du back-office. Page filtrée
-  // et triée ; sans argument : première page, défauts.
+  // **Publique** (sans compte, aucune permission) et **dédiée au catalogue** : la page `/decorators`. Une page de la même
+  // projection publique que `latest` (**ni téléphone, ni email, ni expérience**). Recherche dans le prénom, le nom et le
+  // type de décoration **seulement** ; tri par nom (défaut, de A à Z) ou par date d'inscription. Sans argument : première
+  // page, taille par défaut, nom de A à Z. Lève ValidationError (paramètre invalide).
+  catalogCollections(
+    query?: ListCatalogDecoratorsDto
+  ): Promise<PublicDecoratorCollection>
+  // **Publique** (sans compte, aucune permission) et **dédiée au catalogue** : la fenêtre d'un décorateur de la page
+  // `/decorators`, lue au clic sur sa carte. Un décorateur, en projection `PublicDecoratorDetail` : la projection publique
+  // plus **téléphone, email, expérience et temps de création moyen** (les coordonnées sont publiques depuis le 11/11/2026).
+  // Lève NotFound — « Décorateur introuvable. » — pour un id qui n'est pas un UUID (sans lecture), inconnu ou supprimé :
+  // ces cas ne se distinguent pas.
+  catalogDetail(id: string): Promise<PublicDecoratorDetail>
+  // **Publique** (sans compte), lue par le back-office : la fiche entière, **coordonnées comprises**. La page publique lit
+  // `catalogCollections`, pas celle-ci. Page filtrée et triée ; sans argument : première page, défauts.
   collections(query?: ListDecoratorsDto): Promise<Paginated<Decorator>>
   // `decorator:read`. Lève NotFound.
   getById(id: string): Promise<Decorator>

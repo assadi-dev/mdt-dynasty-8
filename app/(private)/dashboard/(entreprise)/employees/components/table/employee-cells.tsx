@@ -6,6 +6,21 @@ import type { Employee } from "@/features/employees/dto/schema"
 import { toFullName, toInitials } from "@/lib/full-name"
 
 import { employeeTriggerId } from "../../hooks/use-employee-panel"
+import { formatEmployeeZones } from "../../services/employees.utils"
+
+// L'affectation : les noms des zones, « Nord, Sud », tronqués s'ils sont trop longs (le nom complet est en
+// info-bulle) ; « Non affecté » en italique, atténué, quand l'employé n'a aucune zone.
+export function EmployeeZonesCell({ employee }: { employee: Employee }) {
+  const names = formatEmployeeZones(employee.zones)
+  if (!names) {
+    return <span className="text-lux-muted italic">{EMPLOYEE.noZone}</span>
+  }
+  return (
+    <span title={names} className="block max-w-[200px] truncate">
+      {names}
+    </span>
+  )
+}
 
 // Avatar (la photo de la fiche quand il y en a une, le monogramme sinon : `PersonAvatar`), « Prénom Nom »
 // et l'état du compte : coche verte « Compte actif », « Compte suspendu » en rouge doux, ou « Sans

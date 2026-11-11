@@ -12,6 +12,7 @@ import {
   type Decorator,
   type DeleteManyDecoratorsResult,
   type PublicDecorator,
+  type PublicDecoratorDetail,
   type UpdateDecoratorDto,
 } from "./dto/schema"
 import { decoratorsValidator } from "./dto/validator"
@@ -29,7 +30,7 @@ function unwrap<T>(result: z.ZodSafeParseResult<T>) {
 }
 
 // L'adresse de la photo est `/api/v1/media?key=` : stable, sans calcul, lisible sans compte pour la photo d'un
-// décorateur (`isPublicPhoto`), comme sur la page publique.
+// décorateur (`isPublicPhoto`).
 function decoratorFactory({ decorator, photoKey }: DecoratorRow): Decorator {
   return {
     id: decorator.id,
@@ -60,6 +61,21 @@ function publicDecoratorFactory({
     lastName: decorator.lastName,
     decorationType: decorator.decorationType ?? "",
     photoUrl: photoKey ? toMediaUrl(photoKey) : null,
+  }
+}
+
+// La fiche publique d'un décorateur, pour la fenêtre de `/decorators` : la projection publique et de quoi le joindre.
+// Les textes absents reviennent vides, comme dans `Decorator`.
+function publicDecoratorDetailFactory(
+  row: DecoratorRow
+): PublicDecoratorDetail {
+  const { decorator } = row
+  return {
+    ...publicDecoratorFactory(row),
+    phone: decorator.phone ?? "",
+    email: decorator.email ?? "",
+    experience: decorator.experience ?? "",
+    averageCreationTime: decorator.averageCreationTime ?? "",
   }
 }
 
@@ -126,6 +142,25 @@ export const DecoratorsServicesImpl: DecoratorsServices = {
   async latest() {
     const rows = await read.findLatest(PUBLIC_DECORATORS_MAX)
     return rows.map(publicDecoratorFactory)
+  },
+
+  // Publique, comme `latest` : aucune session ni permission. La recherche et le tri passent par `findCatalogPage`, qui ne
+  // cherche que dans le prénom, le nom et le type de décoration (jamais dans les coordonnées), et non par `findPage`, celle
+  // du back-office.
+  async catalogCollections(query = {}) {
+    const params = unwrap(decoratorsValidator.validateCatalogList(query))
+    const { rows, total } = await read.findCatalogPage(params)
+    return toPaginated(rows.map(publicDecoratorFactory), total, params)
+  },
+
+  // Publique : aucune session, aucune permission. Un id qui n'est pas un UUID ne désigne aucun décorateur : NotFound sans
+  // lecture (pas un 400), comme la fiche publique d'un bien. `findById` ne rend jamais un décorateur supprimé.
+  async catalogDetail(id) {
+    const valid = decoratorsValidator.validateCatalogId(id)
+    if (!valid.success) throw new NotFound(DECORATOR_NOT_FOUND)
+    const row = await read.findById(valid.data)
+    if (!row) throw new NotFound(DECORATOR_NOT_FOUND)
+    return publicDecoratorDetailFactory(row)
   },
 
   async collections(query = {}) {

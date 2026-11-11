@@ -144,6 +144,15 @@ test("la section affiche l'eyebrow, le titre sur trois lignes lu d'un trait, le 
   ).toHaveAttribute("href", "/decorators")
 })
 
+test("les cartes du carrousel ne s'ouvrent pas : la fenêtre d'un décorateur est celle de la page /decorators", async () => {
+  renderSection()
+  await screen.findByText("Léa Fontaine")
+
+  expect(
+    screen.queryByRole("button", { name: /^Afficher la fiche de/ })
+  ).not.toBeInTheDocument()
+})
+
 test("le carrousel est une région nommée de huit diapositives : un portrait, « Prénom Nom » et le style, dans l'ordre des derniers inscrits", async () => {
   renderSection()
   // La région existe dès le squelette : on attend les cartes avant de les compter.

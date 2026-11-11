@@ -5,7 +5,8 @@ import type { TransactionType } from "@/features/transaction-types/dto/schema"
 
 import type { MarginRowActions } from "../../hooks/use-margin-row-actions"
 import { formatChargeDate } from "../../services/charges.utils"
-import type { ResourceAbilities } from "../../types/charges"
+import type { MarginAbilities } from "../../types/charges"
+import { AssignMarginZoneAction } from "./assign-margin-zone-action"
 import { DeleteMarginAction } from "./delete-margin-action"
 import { EditMarginAction } from "./edit-margin-action"
 import {
@@ -13,6 +14,7 @@ import {
   MarginIdentityCell,
   OperatorBadge,
   PercentCell,
+  ZoneBadge,
 } from "./margin-cells"
 
 const helper = createDataTableColumnHelper<TransactionType>()
@@ -21,8 +23,8 @@ const helper = createDataTableColumnHelper<TransactionType>()
 // sans défilement latéral. Les autres colonnes se masquent sous `sm`.
 const FROM_SM = "max-sm:hidden"
 
-// Les colonnes de la maquette `s1MplV` (Marge, Sens, Pourcentage) et la commercialisation (location ou
-// vente, ajoutée après la maquette), puis les dates, masquées au
+// Les colonnes de la maquette `s1MplV` (Marge, Sens, Pourcentage), la commercialisation (location ou
+// vente) et le secteur (ajoutés après la maquette), puis les dates, masquées au
 // premier affichage. L'id d'une colonne triable est un champ de `TRANSACTION_TYPE_SORT_FIELDS` (« Marge »
 // se trie par nom) ; les autres déclarent `enableSorting: false`. Les colonnes se construisent une fois
 // par page (`useMemo`) : une référence stable à TanStack Table.
@@ -45,6 +47,18 @@ const baseColumns = () =>
       cell: ({ row }) => (
         <CommercialModeBadge commercialMode={row.original.commercialMode} />
       ),
+    }),
+    // Le secteur pour lequel la marge est définie, facultatif. L'API ne trie pas par secteur : on le filtre.
+    helper.display({
+      id: "zone",
+      header: MARGIN.column.zone,
+      enableSorting: false,
+      meta: {
+        label: MARGIN.column.zone,
+        headerClassName: FROM_SM,
+        cellClassName: FROM_SM,
+      },
+      cell: ({ row }) => <ZoneBadge zone={row.original.zone} />,
     }),
     helper.display({
       id: "operator",
@@ -83,24 +97,38 @@ const baseColumns = () =>
   ])
 
 // Les colonnes de la page : celles du tableau, puis la colonne d'actions (un seul composant, le menu
-// « ⋮ » de la ligne) : « Modifier », puis « Supprimer » **toujours en dernier**. Une action refusée par
-// les droits est omise ; sans aucun droit d'action, la colonne n'existe pas. Les droits ne changent
+// « ⋮ » de la ligne) : « Affecter à un secteur » (l'action propre à la marge), « Modifier », puis « Supprimer »
+// **toujours en dernier**. Une action refusée par les droits est omise ; sans aucun droit d'action, la colonne
+// n'existe pas. Les droits ne changent
 // pas en cours de page : à construire une fois (`useMemo`) pour garder une référence stable.
 export function createMarginColumns({
   abilities,
   actions,
 }: {
-  abilities: ResourceAbilities
+  abilities: MarginAbilities
   actions: MarginRowActions
 }) {
   const columns = baseColumns()
-  if (!abilities.canUpdate && !abilities.canDelete) return columns
+  if (
+    !abilities.canAssignZone &&
+    !abilities.canUpdate &&
+    !abilities.canDelete
+  ) {
+    return columns
+  }
 
   return [
     ...columns,
     createActionsColumn<TransactionType>({
       getLabel: (margin) => margin.name,
       getActions: (margin) => [
+        abilities.canAssignZone && (
+          <AssignMarginZoneAction
+            key="assign-zone"
+            margin={margin}
+            onRequest={actions.assignZone}
+          />
+        ),
         abilities.canUpdate && (
           <EditMarginAction
             key="edit"

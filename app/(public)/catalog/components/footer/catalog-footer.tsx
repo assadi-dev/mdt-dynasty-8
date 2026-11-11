@@ -2,10 +2,12 @@
 
 import { ArrowUp } from "lucide-react"
 import Image from "next/image"
+import { cn } from "cn"
 
 import { ArrowButton } from "../arrow-button"
 import { Eyebrow } from "../eyebrow"
 import { AGENCY_HOURS } from "../../lib/agency-hours"
+import { TAB_BAR_CLEARANCE } from "../../lib/nav-links"
 
 // Liens légaux : pages pas encore créées (cf. maquette/decisions/accueil-catalogue.md §9) —
 // texte seul pour l'instant, pas de lien mort.
@@ -16,7 +18,13 @@ const LEGAL_LABELS = ["Mentions légales", "Confidentialité", "CGU", "Cookies"]
 // « Prendre rendez-vous » de la navbar.
 export function CatalogFooter() {
   return (
-    <footer id="footer" className="border-t border-lux-gold/20 bg-lux-ink-deep">
+    <footer
+      id="footer"
+      className={cn(
+        "border-t border-lux-gold/20 bg-lux-ink-deep",
+        TAB_BAR_CLEARANCE
+      )}
+    >
       <div className="flex flex-col items-center gap-11 px-6 py-16 text-center sm:px-16 sm:py-19">
         <div className="flex flex-col items-center gap-3">
           <Eyebrow rule="both">Horaires</Eyebrow>

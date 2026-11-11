@@ -5,6 +5,7 @@ import {
   type CreateEmployeeForm,
   type Employee,
   type EmployeeGrade,
+  type EmployeeZone,
   type EditEmployeeDto,
   type SuspendEmployeeDto,
   type SuspendEmployeeForm,
@@ -120,6 +121,11 @@ export function toProfileChanges(
 }
 
 const DATE_FORMAT = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium" })
+
+// L'affectation d'un employé en une ligne : « Nord, Sud » (dans l'ordre des zones), vide quand il n'est affecté
+// à aucune (l'appelant écrit alors `EMPLOYEE.noZone`).
+export const formatEmployeeZones = (zones: readonly EmployeeZone[]) =>
+  zones.map((zone) => zone.name).join(", ")
 
 // « 21 oct. 2026 », dans le fuseau du lecteur : un horodatage, pas une date calendaire.
 export const formatEmployeeDate = (date: Date) => DATE_FORMAT.format(date)

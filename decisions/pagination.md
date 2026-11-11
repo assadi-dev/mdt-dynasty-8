@@ -57,6 +57,9 @@ const [rows, [{ total }]] = await Promise.all([
 ])
 ```
 
+- Un champ de tri peut porter **plusieurs colonnes**, triées dans l'ordre et dans le même sens, avant `tieBreaker`
+  (06/11/2026) : `lastName: [decorators.lastName, decorators.firstName]` trie par nom puis prénom (page publique
+  `/decorators`, cf. `decorateurs.md`).
 - Le **même `where`** sert à la page et au total ; le total passe par les mêmes jointures dès qu'un
   filtre ou une colonne cherchée lit une table jointe.
 - Un filtre absent (`undefined`) ne s'applique pas ; `false` est une vraie valeur (`isDead=false`).

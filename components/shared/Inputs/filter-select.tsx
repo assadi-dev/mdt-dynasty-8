@@ -10,8 +10,9 @@ import {
 } from "@/components/ui/select"
 import { cn } from "@/lib/utils"
 
-// Une liste du panneau : 38 px, fond `lux-ink`, rayon 8. Une valeur choisie s'affiche en or.
-const SELECT_TRIGGER =
+// Une liste du panneau : 38 px, fond `lux-ink`, rayon 8. Une valeur choisie s'affiche en or. Partagé avec
+// `FilterMultiSelect` : les deux listes d'un même panneau ont le même gabarit.
+export const FILTER_SELECT_TRIGGER =
   "w-full rounded-lg border-lux-cream/12 bg-lux-ink px-3 text-[13px] text-lux-cream data-[size=default]:h-[38px] dark:bg-lux-ink dark:hover:bg-lux-ink"
 
 // « Tous… » : le choix qui retire le filtre. Un filtre n'a pas de valeur `null` dans une liste : son choix
@@ -49,7 +50,10 @@ export function FilterSelect({
       >
         <SelectTrigger
           aria-label={label}
-          className={cn(SELECT_TRIGGER, value !== null && "text-lux-gold")}
+          className={cn(
+            FILTER_SELECT_TRIGGER,
+            value !== null && "text-lux-gold"
+          )}
         >
           <SelectValue />
         </SelectTrigger>

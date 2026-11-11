@@ -43,6 +43,9 @@ export type TransactionRow = {
     type: string | null
   }
   seller: { id: string; firstName: string; lastName: string }
+  // Le secteur de la marge de la transaction (jointure gauche, zones supprimées comprises) : `null` sans secteur.
+  zoneId: string | null
+  zoneName: string | null
 }
 
 // Les transactions supprimées (suppression douce) ne sont jamais renvoyées.

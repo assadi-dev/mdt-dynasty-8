@@ -41,7 +41,7 @@ export function FeaturedPropertyCard({
     >
       <ParallaxPhoto
         src={property.coverUrl}
-        sizes="(min-width: 1024px) 656px, 100vw"
+        sizes="(min-width: 1440px) 656px, 50vw"
       />
       <div aria-hidden className="absolute inset-0 bg-scrim-hero-card" />
 

@@ -72,9 +72,6 @@ export function EmployeeDetailAccount({
                 : EMPLOYEE.detail.accountActive}
             </span>
           </div>
-          <p className="text-[11px] leading-snug text-lux-muted">
-            {EMPLOYEE.detail.accountHint}
-          </p>
         </>
       ) : (
         <p className="text-[12px] text-lux-muted italic">

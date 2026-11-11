@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest"
 
 import { EMPLOYEE } from "@/constants/employee"
 import { ACCOUNT_EMAIL_DOMAIN } from "@/core/accounts"
-import { Conflict } from "@/core/http/http-errors"
+import { Conflict, Forbidden } from "@/core/http/http-errors"
 import { useShakeOnError } from "@/hooks/use-shake-on-error"
 import type { Employee } from "@/features/employees/dto/schema"
 import { toast } from "@/lib/toaster"
@@ -15,7 +15,9 @@ import {
   createEmployeeApi,
   fetchEmployeeGradesApi,
 } from "../services/employees.api"
+import { fetchZoneCollectionApi } from "../services/zones.api"
 
+vi.mock("../services/zones.api", () => ({ fetchZoneCollectionApi: vi.fn() }))
 vi.mock("../services/employees.api", () => ({
   removeEmployeeApi: vi.fn(),
   removeEmployeesApi: vi.fn(),
@@ -37,6 +39,32 @@ const createApi = vi.mocked(createEmployeeApi)
 const checkApi = vi.mocked(checkEmployeeLoginApi)
 const shakeSpy = vi.mocked(useShakeOnError)
 const fetchGrades = vi.mocked(fetchEmployeeGradesApi)
+const fetchZones = vi.mocked(fetchZoneCollectionApi)
+
+const ZONES = [
+  {
+    id: "zone-nord",
+    name: "Nord",
+    description: null,
+    createdAt: new Date("2026-11-09T10:00:00Z"),
+    updatedAt: new Date("2026-11-09T10:00:00Z"),
+  },
+  {
+    id: "zone-sud",
+    name: "Sud",
+    description: "Le sud de Los Santos",
+    createdAt: new Date("2026-11-09T10:00:00Z"),
+    updatedAt: new Date("2026-11-09T10:00:00Z"),
+  },
+]
+
+const zonePage = (items = ZONES) => ({
+  items,
+  total: items.length,
+  page: 1,
+  pageSize: 100,
+  pageCount: 1,
+})
 
 const GRADES = [
   {
@@ -64,6 +92,7 @@ const created: Employee = {
   phone: "555-0101",
   iban: "",
   sectors: [],
+  zones: [],
   photoId: null,
   photoUrl: null,
   account: {
@@ -88,7 +117,11 @@ function press(element: HTMLElement) {
 function renderForm() {
   const onSuccess = vi.fn()
   const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    // `retryDelay: 0` : la liste des zones a sa propre règle de réessai (`useFetchZoneCollection`), sans pause ici.
+    defaultOptions: {
+      queries: { retry: false, retryDelay: 0 },
+      mutations: { retry: false },
+    },
   })
   render(
     <QueryClientProvider client={queryClient}>
@@ -144,6 +177,184 @@ const [PROFILE_STEP, ACCOUNT_STEP] = EMPLOYEE.form.steps.names
 beforeEach(() => {
   vi.resetAllMocks()
   fetchGrades.mockResolvedValue(GRADES)
+  fetchZones.mockResolvedValue(zonePage())
+})
+
+const zonesField = () => screen.findByRole("combobox", { name: /^Affectation/ })
+
+// Choisit des zones dans le champ « Affectation » : on ouvre la liste, on clique chaque ligne, puis Échap la
+// referme (ouverte, elle masque le reste du formulaire, les boutons compris).
+async function chooseZones(...names: string[]) {
+  const input = await zonesField()
+  press(input)
+  for (const name of names) {
+    press(await screen.findByRole("option", { name: new RegExp(name) }))
+  }
+  fireEvent.keyDown(input, { key: "Escape" })
+  await waitFor(() =>
+    expect(screen.queryByRole("option")).not.toBeInTheDocument()
+  )
+}
+
+// L'affectation est dans la dernière étape : on remplit la fiche, puis on passe au compte.
+async function goToLastStep() {
+  await fillProfile()
+  await goToAccount()
+}
+
+describe("EmployeeForm — l'affectation (zones), dernière étape", () => {
+  test("n'est pas dans l'étape de la fiche : elle vient après le mot de passe, dans l'étape du compte", async () => {
+    renderForm()
+    // Étape 1 : ni le champ, ni un message de zones.
+    expect(field(EMPLOYEE.form.lastName)).toBeInTheDocument()
+    expect(queryField("Affectation")).not.toBeInTheDocument()
+    expect(
+      screen.queryByText(EMPLOYEE.form.zones.empty)
+    ).not.toBeInTheDocument()
+
+    await goToLastStep()
+    const input = await zonesField()
+    // Dans l'ordre de la page : email, mot de passe, puis l'affectation.
+    expect(
+      password().compareDocumentPosition(input) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+    expect(
+      screen.getByRole("button", { name: EMPLOYEE.button.submitCreate })
+    ).toBeInTheDocument()
+  })
+
+  test("liste les zones par ordre alphabétique, en une page, dans un champ facultatif", async () => {
+    renderForm()
+    await goToLastStep()
+
+    const input = await zonesField()
+    expect(input).toHaveAttribute(
+      "placeholder",
+      EMPLOYEE.form.zones.placeholder
+    )
+    expect(screen.getByText(EMPLOYEE.form.zones.optional)).toBeInTheDocument()
+    // Une seule lecture, faite à l'ouverture de la fenêtre (pas à l'arrivée à l'étape).
+    expect(fetchZones).toHaveBeenCalledTimes(1)
+    expect(fetchZones.mock.calls[0][0]).toEqual({
+      orderBy: "name",
+      orderDirection: "asc",
+      pageSize: 100,
+    })
+
+    press(input)
+    const options = await screen.findAllByRole("option")
+    expect(options.map((option) => option.textContent)).toEqual([
+      expect.stringContaining("Nord"),
+      expect.stringContaining("Sud"),
+    ])
+    // Rien n'est choisi à l'ouverture.
+    expect(
+      screen.queryByRole("button", { name: /^Retirer / })
+    ).not.toBeInTheDocument()
+  })
+
+  test("les zones choisies partent avec la fiche et le compte, dans l'ordre du choix", async () => {
+    createApi.mockResolvedValue({ employee: created, temporaryPassword: null })
+    const { onSuccess } = renderForm()
+    await goToLastStep()
+    await chooseZones("Sud", "Nord")
+
+    // Les jetons, dans l'ordre où on les a choisis.
+    expect(
+      screen
+        .getAllByRole("button", { name: /^Retirer / })
+        .map((chip) => chip.getAttribute("aria-label"))
+    ).toEqual([
+      EMPLOYEE.form.zones.remove("Sud"),
+      EMPLOYEE.form.zones.remove("Nord"),
+    ])
+
+    fireEvent.click(button(EMPLOYEE.button.submitCreate))
+
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled())
+    expect(createApi.mock.calls[0][0]).toMatchObject({
+      firstName: "Marc",
+      login: "marc.dupont",
+      zoneIds: ["zone-sud", "zone-nord"],
+    })
+  })
+
+  test("la croix d'un jeton retire la zone ; sans zone choisie, `zoneIds` part vide", async () => {
+    createApi.mockResolvedValue({ employee: created, temporaryPassword: null })
+    renderForm()
+    await goToLastStep()
+    await chooseZones("Nord", "Sud")
+    fireEvent.click(
+      screen.getByRole("button", { name: EMPLOYEE.form.zones.remove("Nord") })
+    )
+    fireEvent.click(
+      screen.getByRole("button", { name: EMPLOYEE.form.zones.remove("Sud") })
+    )
+
+    fireEvent.click(button(EMPLOYEE.button.submitCreate))
+
+    await waitFor(() => expect(createApi).toHaveBeenCalled())
+    expect(createApi.mock.calls[0][0]).toMatchObject({ zoneIds: [] })
+  })
+
+  test("les zones choisies sont gardées en revenant à la fiche, puis en repartant au compte", async () => {
+    renderForm()
+    await goToLastStep()
+    await chooseZones("Nord")
+    await goBack()
+    await goToAccount()
+
+    expect(
+      await screen.findByRole("button", {
+        name: EMPLOYEE.form.zones.remove("Nord"),
+      })
+    ).toBeInTheDocument()
+  })
+
+  test("sans `zone:read` (403) : le champ n'est pas proposé, sans erreur ni nouvelle tentative, et le formulaire fonctionne", async () => {
+    fetchZones.mockRejectedValue(new Forbidden("zone:read"))
+    createApi.mockResolvedValue({ employee: created, temporaryPassword: null })
+    const { onSuccess } = renderForm()
+    await goToLastStep()
+
+    // Le spinner tient la place du champ le temps de la lecture, puis il disparaît sans rien afficher.
+    await waitFor(() => expect(fetchZones).toHaveBeenCalledTimes(1))
+    await waitFor(() =>
+      expect(document.querySelector(".animate-spin")).not.toBeInTheDocument()
+    )
+    expect(queryField("Affectation")).not.toBeInTheDocument()
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+    expect(fetchZones).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(button(EMPLOYEE.button.submitCreate))
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled())
+    expect(createApi.mock.calls[0][0]).toMatchObject({ zoneIds: [] })
+  })
+
+  test("sans aucune zone définie : un message à la place du champ", async () => {
+    fetchZones.mockResolvedValue(zonePage([]))
+    renderForm()
+    await goToLastStep()
+    expect(
+      await screen.findByText(EMPLOYEE.form.zones.empty)
+    ).toBeInTheDocument()
+    expect(queryField("Affectation")).not.toBeInTheDocument()
+  })
+
+  test("une panne du chargement : un message à la place du champ, la saisie n'est pas bloquée", async () => {
+    fetchZones.mockRejectedValue(new Error("boom"))
+    createApi.mockResolvedValue({ employee: created, temporaryPassword: null })
+    const { onSuccess } = renderForm()
+    await goToLastStep()
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      EMPLOYEE.form.zones.loadError
+    )
+    // Le champ est facultatif : on peut créer l'employé sans lui.
+    fireEvent.click(button(EMPLOYEE.button.submitCreate))
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled())
+  })
 })
 
 describe("EmployeeForm — étape 1, la fiche", () => {
@@ -337,6 +548,8 @@ describe("EmployeeForm — étape 2, le compte de connexion", () => {
       password: generated,
       birthDate: "",
       sectors: [],
+      // Le formulaire n'a pas encore de champ d'affectation : la liste vide du schéma part avec le reste.
+      zoneIds: [],
     })
     expect(toast.success).toHaveBeenCalledWith({
       title: EMPLOYEE.success.create,
