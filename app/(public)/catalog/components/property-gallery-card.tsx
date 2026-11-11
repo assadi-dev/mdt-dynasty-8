@@ -2,6 +2,7 @@ import { cn } from "cn"
 import { ArrowUpRight, Bell } from "lucide-react"
 import Link from "next/link"
 
+import { OverflowText } from "@/components/shared/OverflowText/overflow-text"
 import { CATALOG } from "@/constants/catalog"
 import { APP_PAGES } from "@/core/page-and-routes"
 import type { GalleryProperty } from "@/features/gallery/dto/schema"
@@ -20,6 +21,10 @@ const DEFAULT_SIZES =
 // **Parallax** : la photo est une `ParallaxPhoto`, comme celles des biens d'exception de la Sélection. Elle avance moins
 // vite que sa carte au défilement, sans jamais être agrandie (ni au survol : la carte n'a pas de zoom), n'a aucun
 // mouvement sous `prefers-reduced-motion` et en a deux fois moins sur écran tactile.
+//
+// **Un nom trop long défile** (`OverflowText`, `components/shared/OverflowText/`) au lieu d'être coupé net : en boucle sur
+// écran tactile, au survol ou au focus de la carte (`data-overflow-scope`) avec une souris, jamais en mouvement réduit.
+// Au repos, il est tronqué par « … ».
 //
 // Le nom (Cormorant) et le bouton sont plus petits que dans la maquette (23 px et 54 px) : le nom fait 12 px sur mobile et
 // 16 px dès `sm`, le bouton 24 puis 28 px, à peu près la taille du texte. Le panneau n'a plus de hauteur fixe (74 px
@@ -50,6 +55,7 @@ export function PropertyGalleryCard({
 
   return (
     <article
+      data-overflow-scope
       className={cn(
         "relative flex h-100 flex-col justify-end overflow-hidden rounded-lg border bg-lux-surface-2 p-2.5",
         available ? "border-lux-cream/18" : "border-lux-cream/8",
@@ -81,11 +87,11 @@ export function PropertyGalleryCard({
       >
         <Heading
           className={cn(
-            "min-w-0 flex-1 truncate font-lux text-xs leading-normal font-medium sm:text-base",
+            "min-w-0 flex-1 font-lux text-xs leading-normal font-medium sm:text-base",
             available ? "text-lux-cream" : "text-lux-text-nav"
           )}
         >
-          {property.name}
+          <OverflowText>{property.name}</OverflowText>
         </Heading>
         <Link
           href={APP_PAGES.catalogProperty(property.id).path}

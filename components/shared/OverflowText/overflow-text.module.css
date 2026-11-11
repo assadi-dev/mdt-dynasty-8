@@ -1,0 +1,69 @@
+/*
+ * Le texte qui défile : un titre trop long pour sa place est tronqué (« … »), puis, quand il est animé, glisse vers la
+ * gauche pour révéler sa fin, marque une pause, revient, marque une pause (cf. `overflow-text.tsx`).
+ *
+ * En CSS pur : seul `transform` bouge, rien ne tourne en JavaScript image par image. Le composant ne pose que trois
+ * choses, en attributs et variables : `data-overflowing` (le texte déborde), `--overflow-distance` (la course, en px) et
+ * `--overflow-duration` (la durée d'un cycle, qui garde une vitesse constante quelle que soit la course).
+ *
+ * Qui déclenche l'animation (le texte n'est jamais animé s'il ne déborde pas, ni en mouvement réduit) :
+ *   - pointeur **tactile** (`hover: none`, aucun survol possible) : en boucle, tant que le texte est à l'écran
+ *     (`data-visible`) ;
+ *   - pointeur **fin** (`hover: hover`) : au survol ou au focus clavier du texte lui-même, ou de l'ancêtre qui porte
+ *     `data-overflow-scope` (une carte entière : on survole la carte, pas les quelques pixels du titre). Au repos, le
+ *     « … » reste.
+ */
+
+.viewport {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* Au repos : le texte tronqué. */
+.text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Un cycle : 15 % de pause au début, 35 % pour aller au bout, 15 % de pause, 35 % pour revenir. Le composant règle la
+   durée pour que `0,35 × durée` soit le temps de course à vitesse de lecture (`SPEED` dans `overflow-text.tsx`). */
+@keyframes slide {
+  0%,
+  15% {
+    transform: translateX(0);
+  }
+  50%,
+  65% {
+    transform: translateX(calc(var(--overflow-distance) * -1));
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+/* Pointeur tactile : en boucle tant que le texte est à l'écran. */
+@media (prefers-reduced-motion: no-preference) and (hover: none) {
+  .viewport[data-overflowing][data-visible] .text {
+    width: max-content;
+    overflow: visible;
+    text-overflow: clip;
+    animation: slide var(--overflow-duration, 8s) ease-in-out infinite;
+  }
+}
+
+/* Pointeur fin : au survol ou au focus du texte, ou de son ancêtre `data-overflow-scope`. */
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .viewport[data-overflowing]:is(:hover, :focus-within) .text,
+  :global([data-overflow-scope]):is(:hover, :focus-within)
+    .viewport[data-overflowing]
+    .text {
+    width: max-content;
+    overflow: visible;
+    text-overflow: clip;
+    animation: slide var(--overflow-duration, 8s) ease-in-out infinite;
+  }
+}

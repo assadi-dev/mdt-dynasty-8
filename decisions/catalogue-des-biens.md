@@ -138,6 +138,9 @@ Le parallax des photos (`ParallaxPhoto`) n'est pas touché : l'entrée anime le 
   du pied de liste, poussé par la rangée de squelettes quand il est à l'écran. C'est la mise en page du défilement infini,
   pas le mouvement.
 
+**Nom trop long** (11/11/2026) : le nom d'une carte de bien défile au lieu d'être coupé net (`OverflowText`, en boucle sur
+écran tactile, au survol ou au focus de la carte avec une souris, jamais en mouvement réduit) — cf. `texte-defilant.md`.
+
 ## Tests
 
 - `features/properties/tests/services.test.ts` (`catalogCollections`) : publique, projection sans champ sensible, filtres et
