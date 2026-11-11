@@ -1,12 +1,20 @@
 "use client"
 
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
-import { useId, useLayoutEffect, useRef, useState } from "react"
+import {
+  useCallback,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react"
 
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 import { useEnterStagger } from "./hooks/use-enter-stagger"
+import { usePhotoGridMetrics } from "./hooks/use-photo-grid-metrics"
 import { usePhotoPages } from "./hooks/use-photo-pages"
 import { useSwapySort } from "./hooks/use-swapy-sort"
 import { mergePageOrder, slotId } from "./photo-rules"
@@ -34,9 +42,16 @@ const ENTER_STAGGER = 0.06
 //
 // Au clavier, une vignette décalée d'un cran change de composant (React la déplace d'un emplacement à
 // l'autre) : la galerie lui rend le focus, et annonce sa nouvelle position aux lecteurs d'écran.
+//
+// **Avec `pageRows`**, la page suit la place réellement disponible : la galerie mesure sa grille (cf.
+// `usePhotoGridMetrics`) et montre autant de photos que de colonnes tracées × `pageRows` rangées, au lieu d'un nombre fixe.
+// Une colonne de plus tient-elle dans la largeur ? Elle est ajoutée, avec ses photos. La largeur restante est partagée
+// entre les colonnes (`justify-content: space-between` dans l'habillage, `BO_PHOTOS.grid`) ; l'écart qui en résulte est posé sur
+// la grille (`--photo-gap`), et l'habillage le reprend entre les rangées, plafonné.
 export function PhotoGrid({
   photos,
   pageSize,
+  pageRows,
   labels,
   classNames,
   disabled = false,
@@ -45,8 +60,11 @@ export function PhotoGrid({
   onMove,
 }: {
   photos: PhotoItem[]
-  // Le nombre de photos par page : au-delà, une page de plus.
+  // Le nombre de photos par page : au-delà, une page de plus. Avec `pageRows`, c'est celui d'avant la mesure (et sans mise
+  // en page : jsdom, rendu serveur), dont on tire le nombre de colonnes de départ.
   pageSize: number
+  // Le nombre de rangées par page : la page compte alors `colonnes mesurées × pageRows` photos.
+  pageRows?: number
   labels: PhotoUploaderLabels
   classNames?: PhotoUploaderClassNames
   disabled?: boolean
@@ -58,9 +76,18 @@ export function PhotoGrid({
   const uid = useId()
   const titleId = `${uid}-title`
   const ids = photos.map((photo) => photo.id)
-  const pages = usePhotoPages({ ids, pageSize })
-  const start = pages.page * pageSize
-  const pagePhotos = photos.slice(start, start + pageSize)
+  // La grille mesurée : l'élément arrive par le ref de la grille (plus bas), qui fait rendre une seconde fois, avec la mesure.
+  const [gridElement, setGridElement] = useState<HTMLDivElement | null>(null)
+  const metrics = usePhotoGridMetrics(gridElement, {
+    enabled: pageRows !== undefined,
+    fallbackColumns:
+      pageRows === undefined ? 1 : Math.max(1, Math.round(pageSize / pageRows)),
+  })
+  const photosPerPage =
+    pageRows === undefined ? pageSize : metrics.columns * pageRows
+  const pages = usePhotoPages({ ids, pageSize: photosPerPage })
+  const start = pages.page * photosPerPage
+  const pagePhotos = photos.slice(start, start + photosPerPage)
   const delays = useEnterStagger(
     pagePhotos.map((photo) => photo.id),
     ENTER_STAGGER
@@ -69,9 +96,18 @@ export function PhotoGrid({
   const { containerRef } = useSwapySort({
     ids: pagePhotos.map((photo) => photo.id),
     onReorder: (pageOrder) =>
-      onReorder(mergePageOrder(ids, start, pageSize, pageOrder)),
+      onReorder(mergePageOrder(ids, start, photosPerPage, pageOrder)),
     enabled: !disabled && pagePhotos.length > 1,
   })
+
+  // Le ref de la grille : Swapy la saisit (`containerRef`) et la galerie la mesure.
+  const gridRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      containerRef.current = node
+      setGridElement(node)
+    },
+    [containerRef]
+  )
 
   const canReorder = !disabled && photos.length > 1
   const [announcement, setAnnouncement] = useState("")
@@ -97,7 +133,8 @@ export function PhotoGrid({
   }
 
   return (
-    <section className="flex flex-col gap-[18px]">
+    // `@container` : la largeur de la galerie, pas celle de la fenêtre, décide du nombre de colonnes (`BO_PHOTOS.grid`).
+    <section className="@container flex flex-col gap-[18px]">
       <div
         className={cn(
           "flex items-center justify-between gap-3",
@@ -152,9 +189,15 @@ export function PhotoGrid({
       </div>
 
       <div
-        ref={containerRef}
+        ref={gridRef}
         role="group"
         aria-labelledby={titleId}
+        // L'écart mesuré entre deux colonnes, que l'habillage reprend entre les rangées (`--photo-gap`).
+        style={
+          metrics.gap === null
+            ? undefined
+            : ({ "--photo-gap": `${metrics.gap}px` } as CSSProperties)
+        }
         className={cn(
           "grid grid-cols-2 gap-3 sm:grid-cols-3",
           classNames?.grid
