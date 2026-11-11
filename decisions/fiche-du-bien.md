@@ -98,15 +98,21 @@ note `UxMBC`). Prolonge [catalogue-des-biens.md](catalogue-des-biens.md).
   filtre (pas de squelette ni d'erreur : une panne de lecture masque la section, la fiche s'affiche).
 - **Mobile (jusqu'à `sm`) : un carousel de 3 cartes, swipable** (11/11/2026). La rangée est une liste `overflow-x-auto` aimantée
   en CSS (`snap-x snap-mandatory`, comme le rail de vignettes de la galerie ; pas Embla : un seul jeu de cartes dans le HTML,
-  rien à hydrer, la 4ᵉ carte se masque par `max-sm:hidden`), qui sort des marges de la page jusqu'aux bords de l'écran
-  (`-mx-4 px-4 scroll-px-4`) ; chaque carte fait 85 % de la largeur, la suivante dépasse. Dès `sm`, la grille de 4 cartes
-  (2 colonnes, 3 dès `lg`, 4 dès `xl`), rien ne défile. `SIMILAR_PROPERTIES_ON_MOBILE = 3`.
+  rien à hydrater, la 4ᵉ carte se masque par `max-sm:hidden`), qui sort des marges de la page jusqu'aux bords de l'écran
+  (`-mx-4 px-4 scroll-px-4`). **Les cartes ont les dimensions de celles du catalogue `/properties`** (décision du 11/11/2026 :
+  elles faisaient 85 % de la largeur sur une hauteur fixe de 400 px) : la moitié de la largeur moins la moitié de l'écart de
+  12 px (`w-[calc((100%-0.75rem)/2)]`, `gap-3`), soit **173 × 221 px à 390 px d'écran**, et le **rapport 313:400**
+  (`CARD_FRAME`, le gabarit commun du catalogue et de la Galerie de l'accueil, `app/(public)/catalog/lib/property-card-grid.ts`)
+  au lieu de la hauteur fixe `h-100`, qui ne reprend que dès `xl`. Deux cartes tiennent dans la largeur, la 3ᵉ attend à droite.
+  Dès `sm`, la grille de 4 cartes (2 colonnes, 3 dès `lg`, 4 dès `xl`), rien ne défile, avec le même gabarit.
+  `SIMILAR_PROPERTIES_ON_MOBILE = 3`, `SIMILAR_PROPERTIES_VISIBLE_ON_MOBILE = 2`.
 - **Deux flèches, des icônes seules** (`ArrowButton`, `ArrowLeft` / `ArrowRight`, noms accessibles « Bien précédent » /
   « Bien suivant » dans `CATALOG.property.similar`), à droite du titre, **mobile seulement** (`sm:hidden` : la grille ne
-  défile pas) et seulement s'il y a au moins deux cartes à faire défiler. Elles font défiler d'**une carte** (`useScrollRail`,
-  `hooks/use-scroll-rail.ts` : positions d'aimantation des cartes visibles ; la dernière position est le bout de la rangée,
-  même si la carte n'a pas la place de s'y aligner), s'éteignent au début et à la fin, suivent aussi le défilement au doigt,
-  et défilent sans animation sous `prefers-reduced-motion`.
+  défile pas) et **seulement avec les 3 cartes** : deux cartes remplissent la largeur, il n'y a rien à faire défiler. Elles font
+  défiler d'**une carte** (`useScrollRail`, `hooks/use-scroll-rail.ts` : positions d'aimantation des cartes visibles ; la
+  dernière position est le bout de la rangée, même si la carte n'a pas la place de s'y aligner : à 390 px, le bout est à
+  185 px, la 3ᵉ carte étant à 370), s'éteignent au début et à la fin, suivent aussi le défilement au doigt, et défilent sans
+  animation sous `prefers-reduced-motion`.
 - **Ordre** : les plus proches d'abord (catégorie **et** type communs, avant un seul des deux), puis les plus récents, `id`
   départage ; la liste est stable d'une lecture à l'autre. Une catégorie ou un type peu fourni donne moins de 4 biens : la
   section les montre tous (pas de complément avec des biens sans rapport).
@@ -134,9 +140,10 @@ note `UxMBC`). Prolonge [catalogue-des-biens.md](catalogue-des-biens.md).
 - `app/(public)/(catalog)/properties/[id]/tests/similar-properties.utils.test.ts` : 4 sur 5, le bien courant et les doublons
   écartés, liste vide, 3 cartes sur mobile.
 - `app/(public)/(catalog)/properties/[id]/tests/similar-properties.test.tsx` : les flèches (icônes seules, mobile seulement,
-  absentes avec une seule carte), leur état au début et à la fin, le défilement d'une carte à la fois jusqu'au bout de la
-  rangée, la 4ᵉ carte masquée qui n'est pas une étape, le défilement au doigt, `prefers-reduced-motion` (la mise en page est
-  simulée : jsdom ne la calcule pas). `property-page.test.tsx` : les classes du carousel (mobile) et de la grille (dès `sm`).
+  absentes avec deux cartes ou moins), leur état au début et à la fin, le défilement d'une carte à la fois jusqu'au bout de la
+  rangée (cartes du catalogue, puis de grandes cartes), la 4ᵉ carte masquée qui n'est pas une étape, le défilement au doigt,
+  `prefers-reduced-motion` (la mise en page est simulée : jsdom ne la calcule pas). `property-page.test.tsx` : les classes du
+  carousel (mobile), de la grille (dès `sm`) et le gabarit `CARD_FRAME` des cartes.
 - `app/(public)/(catalog)/properties/[id]/tests/property-page.test.tsx` : rendu préchargé sans réseau, prix, sections présentes
   ou absentes, biens similaires (5 rendus, 4 montrés ; moins de 4 ; bien courant et doublon écartés ; aucun : section masquée ;
   lecture en échec : fiche seule), `notFound()` et titre générique, panne qui remonte, 404 à la relecture →

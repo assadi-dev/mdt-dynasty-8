@@ -6,6 +6,7 @@ import {
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 
+import { CARD_FRAME } from "@/app/(public)/catalog/lib/property-card-grid"
 import { NotFound } from "@/core/http/http-errors"
 import type {
   CatalogProperty,
@@ -458,7 +459,9 @@ describe("rendu (préchargement serveur)", () => {
       "snap-mandatory",
       "overflow-x-auto",
       "-mx-4",
-      "px-4"
+      "px-4",
+      // L'écart des cartes du catalogue sur mobile (`CARD_GRID`).
+      "gap-3"
     )
     // Dès `sm` : la grille, sans défilement ni aimantation.
     expect(list).toHaveClass(
@@ -474,7 +477,18 @@ describe("rendu (préchargement serveur)", () => {
     const items = within(list).getAllByRole("listitem")
     expect(items).toHaveLength(4)
     for (const item of items) {
-      expect(item).toHaveClass("snap-start", "shrink-0", "w-[85%]", "sm:w-auto")
+      // Deux cartes dans la largeur (la moitié, moins la moitié de l'écart de 12 px), comme le catalogue.
+      expect(item).toHaveClass(
+        "snap-start",
+        "shrink-0",
+        "w-[calc((100%-0.75rem)/2)]",
+        "sm:w-auto"
+      )
+      // Le gabarit des cartes du catalogue : le rapport 313:400 du grand écran, pas une hauteur fixe de 400 px (dès `xl`,
+      // la hauteur fixe reprend).
+      const card = within(item).getByRole("article")
+      expect(card).toHaveClass(...CARD_FRAME.split(" "))
+      expect(card).not.toHaveClass("h-100")
     }
     // Le carousel mobile a 3 cartes : la quatrième n'existe que dans la grille.
     for (const item of items.slice(0, 3)) {
