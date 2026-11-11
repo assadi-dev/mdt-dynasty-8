@@ -7,21 +7,24 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 
 import { NotFound } from "@/core/http/http-errors"
-import type { CatalogPropertyDetail } from "@/features/properties/dto/schema"
+import type {
+  CatalogProperty,
+  CatalogPropertyDetail,
+} from "@/features/properties/dto/schema"
 import { PropertiesServicesImpl } from "@/features/properties/services"
 import { generateTitleMetadata } from "@/lib/page-metadata"
+import { getQueryClient } from "@/lib/query-client"
 import { formatPrice } from "@/lib/property-format"
 
 import { PropertyPageClient } from "../components/property-page-client"
 import { toPhotoRail } from "../hooks/use-photo-viewer"
-import { MOCK_IDS_WITHOUT_SIMILAR } from "../mocks/similar-properties.mock"
 import Page, { generateMetadata } from "../page"
 import { CATALOG_PROPERTY } from "../services/catalog-property.queries"
 
 // Le service tire l'accès à la base : seuls `generateMetadata` et `page.tsx` l'appellent, on le remplace. Le navigateur,
 // lui, passe par la route (`fetch`, remplacé dans chaque test qui relit la fiche).
 vi.mock("@/features/properties/services", () => ({
-  PropertiesServicesImpl: { catalogDetail: vi.fn() },
+  PropertiesServicesImpl: { catalogDetail: vi.fn(), catalogSimilar: vi.fn() },
 }))
 
 // Les métadonnées lisent l'environnement validé (absent des tests).
@@ -65,6 +68,7 @@ vi.mock("react-photo-view", () => ({
 }))
 
 const serverDetail = vi.mocked(PropertiesServicesImpl.catalogDetail)
+const serverSimilar = vi.mocked(PropertiesServicesImpl.catalogSimilar)
 const titleMetadata = vi.mocked(generateTitleMetadata)
 
 const ID = "c2ae7c22-df4a-49df-b342-b634cd73f437"
@@ -73,6 +77,15 @@ const photos = (count: number) =>
   Array.from({ length: count }, (_, index) => ({
     id: `media-${index + 1}`,
     url: `/api/v1/media?key=photos%2Fproperties%2F${index + 1}.jpg`,
+  }))
+
+// Les biens similaires que le service rend : `count` cartes du catalogue (la route en rend 5 au plus).
+const similar = (count: number): CatalogProperty[] =>
+  Array.from({ length: count }, (_, index) => ({
+    id: `similar-${index + 1}`,
+    name: `Bien similaire ${index + 1}`,
+    status: index % 2 === 0 ? "available" : "unavailable",
+    coverUrl: `/api/v1/media?key=photos%2Fproperties%2Fsimilar-${index + 1}.jpg`,
   }))
 
 function detail(
@@ -101,12 +114,12 @@ function detail(
   }
 }
 
-// Aucun appel réseau attendu au premier rendu : la fiche est préchargée, les biens similaires sont mockés.
+// Aucun appel réseau attendu au premier rendu : la fiche et les biens similaires sont préchargés par `page.tsx`.
 function stubNetwork(
   route: () => Response | Promise<Response> = () =>
     Response.json({ message: "Inattendu." }, { status: 500 })
 ) {
-  const fetchMock = vi.fn(async () => route())
+  const fetchMock = vi.fn(async (_url: unknown) => route())
   vi.stubGlobal("fetch", fetchMock)
   return fetchMock
 }
@@ -134,7 +147,13 @@ async function renderPage(id = ID) {
 }
 
 beforeEach(() => {
+  // Dans jsdom, `page.tsx` précharge dans le client TanStack du navigateur, un singleton : sans ce vidage, la liste d'un test
+  // (fraîche une minute) serait relue par les suivants.
+  getQueryClient().clear()
   serverDetail.mockReset()
+  serverSimilar.mockReset()
+  // Par défaut, les 5 biens que la route rend : la section en montre 4.
+  serverSimilar.mockResolvedValue(similar(5))
   titleMetadata.mockReset()
 })
 
@@ -199,11 +218,14 @@ describe("rendu (préchargement serveur)", () => {
       await screen.findByText("Prosperity St, Del Perro")
     ).toBeInTheDocument()
 
-    // Les biens similaires (mockés) sont là dès le premier rendu : quatre cartes, le bien courant exclu.
-    const similar = screen.getByRole("region", { name: "Biens similaires" })
-    expect(within(similar).getAllByRole("heading", { level: 3 })).toHaveLength(
-      4
-    )
+    // Les biens similaires sont là dès le premier rendu : le service en a rendu 5, la section en montre quatre.
+    expect(serverSimilar).toHaveBeenCalledWith(ID)
+    const similarSection = screen.getByRole("region", {
+      name: "Biens similaires",
+    })
+    expect(
+      within(similarSection).getAllByRole("heading", { level: 3 })
+    ).toHaveLength(4)
 
     // Pas de section « Caractéristiques », pas d'adresse libre.
     expect(screen.queryByText(/caractéristiques/i)).not.toBeInTheDocument()
@@ -355,17 +377,88 @@ describe("rendu (préchargement serveur)", () => {
     ).not.toBeInTheDocument()
   })
 
-  test("sans bien similaire : pas de section « Biens similaires »", async () => {
-    const id = MOCK_IDS_WITHOUT_SIMILAR[0]
-    serverDetail.mockResolvedValue(detail({ id }))
+  test("sans bien similaire : la section « Biens similaires » est masquée", async () => {
+    serverDetail.mockResolvedValue(detail())
+    serverSimilar.mockResolvedValue([])
     stubNetwork()
 
-    await renderPage(id)
+    await renderPage()
 
     expect(
       screen.queryByRole("region", { name: "Biens similaires" })
     ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole("heading", { name: /biens similaires/i })
+    ).not.toBeInTheDocument()
     expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument()
+  })
+
+  test("moins de quatre biens similaires : tous sont montrés, la section reste", async () => {
+    serverDetail.mockResolvedValue(detail())
+    serverSimilar.mockResolvedValue(similar(2))
+    stubNetwork()
+
+    await renderPage()
+
+    const section = screen.getByRole("region", { name: "Biens similaires" })
+    expect(within(section).getAllByRole("heading", { level: 3 })).toHaveLength(
+      2
+    )
+  })
+
+  test("le bien courant ne figure jamais dans ses biens similaires, même si la liste le contient", async () => {
+    serverDetail.mockResolvedValue(detail())
+    // Une liste inattendue : le bien courant en tête, un doublon ; la section écarte les deux et reste à quatre.
+    const [first, second, third, fourth, fifth] = similar(5)
+    serverSimilar.mockResolvedValue([
+      { ...first!, id: ID, name: "Villa Vespucci Beach" },
+      second!,
+      second!,
+      third!,
+      fourth!,
+      fifth!,
+    ])
+    stubNetwork()
+
+    await renderPage()
+
+    const section = screen.getByRole("region", { name: "Biens similaires" })
+    const names = within(section)
+      .getAllByRole("heading", { level: 3 })
+      .map((heading) => heading.textContent)
+    expect(names).toEqual([
+      "Bien similaire 2",
+      "Bien similaire 3",
+      "Bien similaire 4",
+      "Bien similaire 5",
+    ])
+  })
+
+  test("un bien dont les seuls similaires sont lui-même : la section est masquée", async () => {
+    serverDetail.mockResolvedValue(detail())
+    serverSimilar.mockResolvedValue([{ ...similar(1)[0]!, id: ID }])
+    stubNetwork()
+
+    await renderPage()
+
+    expect(
+      screen.queryByRole("region", { name: "Biens similaires" })
+    ).not.toBeInTheDocument()
+  })
+
+  test("la lecture des biens similaires échoue : la fiche s'affiche, sans la section", async () => {
+    serverDetail.mockResolvedValue(detail())
+    serverSimilar.mockRejectedValue(new Error("connexion perdue"))
+    stubNetwork()
+
+    await renderPage()
+
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Villa Vespucci Beach"
+    )
+    expect(
+      screen.queryByRole("region", { name: "Biens similaires" })
+    ).not.toBeInTheDocument()
   })
 
   test("le titre de l'onglet est le nom du bien, sa description l'accroche", async () => {
@@ -461,7 +554,11 @@ describe("bien introuvable", () => {
     expect(
       await screen.findByRole("button", { name: "Réessayer" })
     ).toBeInTheDocument()
-    expect(fetchMock).toHaveBeenCalledTimes(4)
+    // Quatre lectures de la fiche (la première et trois essais) ; les biens similaires ont leur propre route.
+    const detailCalls = fetchMock.mock.calls.filter(([url]) =>
+      String(url).endsWith("/catalog")
+    )
+    expect(detailCalls).toHaveLength(4)
     vi.useRealTimers()
   })
 })

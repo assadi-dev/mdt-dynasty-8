@@ -11,6 +11,7 @@ import { PropertyTypesServicesImpl } from "@/features/property-types/services"
 import { ForbiddenError, ValidationError } from "@/lib/errors"
 
 import {
+  CATALOG_SIMILAR_LIMIT,
   hasRentalPrice,
   hasSalePrice,
   type CatalogProperty,
@@ -367,6 +368,28 @@ export const PropertiesServicesImpl: PropertiesServices = {
     if (!row) throw new NotFound(PROPERTY_NOT_FOUND)
     const photos = await PropertyPhotosServicesImpl.uncheckedList(row.id)
     return catalogPropertyDetailFactory(row, photos)
+  },
+
+  // Publique. Le bien lui-même doit être catalogué (sinon la même `NotFound` que sa fiche : l'adresse d'une fiche
+  // introuvable n'a pas de similaires). Le repository applique le critère (catégorie ou type), exclut le bien et rend 5 biens
+  // au plus ; les couvertures se lisent ensuite sans contrôle de droits, comme pour le catalogue.
+  async catalogSimilar(id) {
+    const valid = propertiesValidator.validateCatalogId(id)
+    if (!valid.success) throw new NotFound(PROPERTY_NOT_FOUND)
+    const reference = await PropertiesReadRepositoriesImpl.findCatalogReference(
+      valid.data
+    )
+    if (!reference) throw new NotFound(PROPERTY_NOT_FOUND)
+
+    const rows = await PropertiesReadRepositoriesImpl.findCatalogSimilar(
+      reference,
+      CATALOG_SIMILAR_LIMIT
+    )
+    if (rows.length === 0) return []
+    const coverUrls = await PropertyPhotosServicesImpl.uncheckedCoverUrls(
+      rows.map((row) => row.id)
+    )
+    return rows.map((row) => catalogPropertyFactory(row, coverUrls))
   },
 
   async create(dto) {

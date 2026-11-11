@@ -3,6 +3,7 @@ import type { Paginated } from "@/core/params"
 import type {
   CatalogPropertyCollection,
   CatalogPropertyDetail,
+  CatalogSimilarProperties,
   CreatePropertyDto,
   DeleteManyPropertiesDto,
   DeleteManyPropertiesResult,
@@ -44,6 +45,14 @@ export type PropertiesServices = {
   // NotFound pour un id mal formé (pas un UUID), inconnu, supprimé, hors ligne ou sans photo : ces cas ne se
   // distinguent pas.
   catalogDetail(id: string): Promise<CatalogPropertyDetail>
+  // **Publique** (ni session ni permission, comme `catalogDetail`) : les biens similaires d'un bien, pour la section « Biens
+  // similaires » de sa fiche. **5 au plus** (`CATALOG_SIMILAR_LIMIT` : la fiche en montre 4), en projection publique
+  // (`CatalogProperty` : id, nom, état, couverture ; aucun prix). Critère : les biens catalogués — en ligne, non supprimés,
+  // avec une photo active, **disponibles ou non** — qui ont **la même catégorie ou le même type** que le bien ; jamais le
+  // bien lui-même, sans doublon ; les plus proches d'abord (catégorie et type communs), puis les plus récents. Liste vide si
+  // aucun bien ne correspond. Lève NotFound pour le bien lui-même quand il n'est pas lisible (id mal formé, inconnu,
+  // supprimé, hors ligne ou sans photo : la même erreur que `catalogDetail`).
+  catalogSimilar(id: string): Promise<CatalogSimilarProperties>
   // `property:read`. La liste de choix du formulaire d'une location / vente : les biens **en ligne** (disponibles ou
   // non : `isAvailable` le dit), groupés par type de propriété dans l'ordre d'affichage des types
   // (`position`), chaque groupe dans l'ordre de création des biens. Sans pagination, avec de quoi

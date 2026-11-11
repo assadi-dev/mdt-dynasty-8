@@ -1,11 +1,9 @@
-import { fetchSimilarPropertiesApi } from "./similar-properties.api"
+import { PropertiesServicesImpl } from "@/features/properties/services"
 
 // La lecture des biens similaires **côté serveur**, pour le préchargement de `page.tsx` : la section est (ou n'est pas)
-// dans le HTML dès le premier rendu. Ce fichier n'est importé que par la page.
-//
-// **Mocké** : aujourd'hui la lecture est le mock (`fetchSimilarPropertiesApi`, qui ne fait aucun appel réseau). À la
-// bascule vers l'API réelle, ce fichier appellera le service public (`PropertiesServicesImpl.catalogSimilar(id)`), comme
-// `catalog-property.server.ts` — une URL relative ne se résout pas côté serveur (cf. `similar-properties.api.ts`).
+// dans le HTML dès le premier rendu. Une URL relative ne se résout pas ici : on appelle donc le service public directement,
+// la vraie lecture en base. Ce fichier n'est importé que par la page (un Server Component) : jamais par un hook ou un
+// composant client, le service tire l'accès à la base dans le navigateur.
 export function loadSimilarProperties(id: string) {
-  return fetchSimilarPropertiesApi(id)
+  return PropertiesServicesImpl.catalogSimilar(id)
 }

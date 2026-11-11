@@ -48,6 +48,13 @@ export type CatalogPropertyDetailRow = Pick<
   | "isFurnished"
 > & { typeName: string | null; categoryName: string | null }
 
+// Le bien dont on cherche les similaires : son id (à exclure) et ce qui sert à les trouver, son type (`null` : un bien sans
+// type) et sa catégorie.
+export type CatalogSimilarReference = Pick<
+  PropertiesSqlInfer,
+  "id" | "typeId" | "categoryId"
+>
+
 // Les biens supprimés (suppression douce) ne sont jamais renvoyés.
 export interface IPropertiesReadRepository {
   findById(id: string): Promise<PropertiesSqlInfer | null>
@@ -75,6 +82,17 @@ export interface IPropertiesReadRepository {
   // Un bien de la **fiche publique**, s'il est catalogué (même règle que `findCatalogPage` : en ligne, non supprimé, avec
   // au moins une photo active) ; `null` sinon — un bien hors ligne ne se distingue pas d'un id inconnu.
   findCatalogDetail(id: string): Promise<CatalogPropertyDetailRow | null>
+  // Le type et la catégorie d'un bien **catalogué** (même règle que `findCatalogDetail`), de quoi chercher ses similaires ;
+  // `null` sinon (inconnu, supprimé, hors ligne, sans photo active).
+  findCatalogReference(id: string): Promise<CatalogSimilarReference | null>
+  // Les biens similaires de `reference`, **en une seule requête**, `limit` au plus : les biens catalogués (en ligne, non
+  // supprimés, avec une photo active — disponibles ou non) qui ont **la même catégorie ou le même type**, **jamais le
+  // bien lui-même** (`reference.id`). Une ligne par bien, donc aucun doublon. Rangés du plus proche (catégorie **et** type
+  // communs) au moins proche (un seul), puis du plus récent au plus ancien (`id` départage).
+  findCatalogSimilar(
+    reference: CatalogSimilarReference,
+    limit: number
+  ): Promise<CatalogPropertyRow[]>
 }
 
 export interface IPropertiesWriteRepository {

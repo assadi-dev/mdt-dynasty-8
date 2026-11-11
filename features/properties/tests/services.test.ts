@@ -17,6 +17,7 @@ import {
 import type { CreatePropertyDto } from "../dto/schema"
 import type {
   CatalogPropertyDetailRow,
+  CatalogPropertyRow,
   PropertyOptionRow,
 } from "../entities/repository"
 import { PropertiesReadRepositoriesImpl } from "../repositories/read"
@@ -51,6 +52,8 @@ vi.mock("../repositories/read", () => ({
     findPage: vi.fn(),
     findCatalogPage: vi.fn(),
     findCatalogDetail: vi.fn(),
+    findCatalogReference: vi.fn(),
+    findCatalogSimilar: vi.fn(),
   },
 }))
 vi.mock("../repositories/write", () => ({
@@ -908,6 +911,126 @@ describe("catalogDetail (fiche publique)", () => {
       expect(error).toBeInstanceOf(NotFound)
       expect((error as NotFound).message).toBe("Bien introuvable.")
       expect(read.findCatalogDetail).not.toHaveBeenCalled()
+    }
+  )
+})
+
+describe("catalogSimilar (biens similaires de la fiche)", () => {
+  const ID = "c2ae7c22-df4a-49df-b342-b634cd73f437"
+  const REFERENCE = { id: ID, typeId: "type-id", categoryId: "category-id" }
+
+  const similarRow = (
+    id: string,
+    overrides: Partial<CatalogPropertyRow> = {}
+  ): CatalogPropertyRow => ({
+    id,
+    name: `Bien ${id}`,
+    isAvailable: true,
+    ...overrides,
+  })
+
+  test("publique : cherche d'après la catégorie et le type du bien, 5 au plus, et rend la projection du catalogue", async () => {
+    read.findCatalogReference.mockResolvedValue(REFERENCE)
+    read.findCatalogSimilar.mockResolvedValue([
+      similarRow("a"),
+      similarRow("b", { isAvailable: false }),
+    ])
+    photosService.uncheckedCoverUrls.mockResolvedValue({
+      a: "/api/v1/media?key=photos%2Fa.jpg",
+      b: "/api/v1/media?key=photos%2Fb.jpg",
+    })
+
+    const similar = await PropertiesServicesImpl.catalogSimilar(ID)
+
+    expect(accounts.requirePermission).not.toHaveBeenCalled()
+    expect(read.findCatalogReference).toHaveBeenCalledWith(ID)
+    // Le bien lui-même (`id`), sa catégorie et son type : de quoi exclure le bien et chercher ses similaires ; 5 au plus.
+    expect(read.findCatalogSimilar).toHaveBeenCalledWith(REFERENCE, 5)
+    expect(photosService.uncheckedCoverUrls).toHaveBeenCalledWith(["a", "b"])
+    // Les couvertures sans contrôle de droits, jamais la lecture sous `property:read`.
+    expect(photosService.coverUrls).not.toHaveBeenCalled()
+    // Un bien indisponible reste dans la liste (« Non disponible »), seule sa carte le dit. Aucun prix, aucune adresse.
+    expect(similar).toEqual([
+      {
+        id: "a",
+        name: "Bien a",
+        status: "available",
+        coverUrl: "/api/v1/media?key=photos%2Fa.jpg",
+      },
+      {
+        id: "b",
+        name: "Bien b",
+        status: "unavailable",
+        coverUrl: "/api/v1/media?key=photos%2Fb.jpg",
+      },
+    ])
+  })
+
+  test("un bien sans type : la recherche part quand même (la catégorie seule), le type est `null`", async () => {
+    const withoutType = { ...REFERENCE, typeId: null }
+    read.findCatalogReference.mockResolvedValue(withoutType)
+    read.findCatalogSimilar.mockResolvedValue([similarRow("a")])
+    photosService.uncheckedCoverUrls.mockResolvedValue({})
+
+    await PropertiesServicesImpl.catalogSimilar(ID)
+
+    expect(read.findCatalogSimilar).toHaveBeenCalledWith(withoutType, 5)
+  })
+
+  test("aucun bien similaire : une liste vide (la fiche masque sa section), sans lire de couverture", async () => {
+    read.findCatalogReference.mockResolvedValue(REFERENCE)
+    read.findCatalogSimilar.mockResolvedValue([])
+
+    expect(await PropertiesServicesImpl.catalogSimilar(ID)).toEqual([])
+    expect(photosService.uncheckedCoverUrls).not.toHaveBeenCalled()
+  })
+
+  test("une couverture retirée entre-temps : la carte garde `coverUrl: null`, la liste reste", async () => {
+    read.findCatalogReference.mockResolvedValue(REFERENCE)
+    read.findCatalogSimilar.mockResolvedValue([similarRow("a")])
+    photosService.uncheckedCoverUrls.mockResolvedValue({})
+
+    const [property] = await PropertiesServicesImpl.catalogSimilar(ID)
+
+    expect(property?.coverUrl).toBeNull()
+  })
+
+  // Le bien lui-même n'est pas lisible : comme sa fiche, « introuvable », sans chercher de similaires.
+  test.each([
+    ["inexistant"],
+    ["supprimé (`deletedAt`)"],
+    ["hors ligne (`isOnline = false`)"],
+    ["en ligne mais sans photo active"],
+  ])(
+    "un bien %s : NotFound « Bien introuvable. », sans chercher de similaires",
+    async () => {
+      read.findCatalogReference.mockResolvedValue(null)
+
+      const error = await PropertiesServicesImpl.catalogSimilar(ID).catch(
+        (caught: unknown) => caught
+      )
+
+      expect(error).toBeInstanceOf(NotFound)
+      expect((error as NotFound).message).toBe("Bien introuvable.")
+      expect(read.findCatalogSimilar).not.toHaveBeenCalled()
+    }
+  )
+
+  test.each([
+    ["un texte quelconque", "gallery-villa-aurore"],
+    ["un identifiant vide", ""],
+    ["une injection", "' or 1=1 --"],
+  ])(
+    "un id mal formé (%s) : la même NotFound (et non 400), sans lecture",
+    async (_label, id) => {
+      const error = await PropertiesServicesImpl.catalogSimilar(id).catch(
+        (caught: unknown) => caught
+      )
+
+      expect(error).toBeInstanceOf(NotFound)
+      expect((error as NotFound).message).toBe("Bien introuvable.")
+      expect(read.findCatalogReference).not.toHaveBeenCalled()
+      expect(read.findCatalogSimilar).not.toHaveBeenCalled()
     }
   )
 })
