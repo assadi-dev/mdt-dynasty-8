@@ -18,8 +18,9 @@ comparer nœud par nœud. Tous les textes sont dans `CATALOG.property.*` (`const
    visionneuse ; une vignette choisit la photo principale ; clic sur la photo principale → visionneuse `react-photo-view`
    (`PhotoSlider`, glissé au doigt, zoom, Échap). Pas de rail pour une seule photo.
 3. **Description** (« À propos du bien ») si le bien en a une.
-4. **Localisation** (« Le quartier ») si `mapView !== null` : `GtaMap` figée (`interactive={false}`, vue enregistrée), légende
-   « Rue, Quartier » tirée du repère par `findGtaAddress`.
+4. **Localisation** (« Le quartier ») si `mapView !== null` : `GtaMap` **interactive et centrée sur le repère** (décision du
+   11/11/2026 : on déplace et on zoome ; elle était figée sur la vue enregistrée), légende « Rue, Quartier » tirée du repère
+   par `findGtaAddress`.
 5. **Biens similaires** — **branchés sur l'API réelle** (11/11/2026, `GET /api/v1/property/[id]/catalog/similar`) :
    `PropertyGalleryCard` en grille 4 / 3 / 2 / 1 colonnes, section **masquée** sans résultat. Critère validé : biens en ligne de
    la même catégorie **ou** du même type (disponibles ou non), jamais le bien lui-même ; la route en rend 5, la fiche en montre 4
@@ -108,11 +109,14 @@ Déjà anticipé dans `decisions/carte.md` : *« [GtaMap] servira... à la secti
 du catalogue »*. Rien à concevoir, juste à brancher :
 
 ```tsx
-<GtaMap positions={[mapView.marker]} viewport={{ center: mapView.center, zoom: mapView.zoom }}
-        interactive={false} className="h-65" label="Emplacement du bien" />
+<GtaMap positions={[[mapView.x, mapView.y]]} zoom={mapView.zoom} wheelZoom="modifier" controls
+        label="Emplacement du bien sur la carte de Los Santos" className="h-72 …" />
 ```
 
-- `interactive={false}` : aperçu figé dans une page qui défile (pas de glisser/zoomer).
+- **Décision du 11/11/2026** (la première version était figée, `interactive={false}`, sur `viewport={{ center: mapView.center, … }}`) :
+  la carte est **centrée sur le repère** (`positions` + `zoom`, jamais `mapView.center` : la vue que l'agent avait en plaçant le
+  repère pouvait le laisser au bord du cadre) et **interactive** — glisser, boutons `+` / `−` / « Centrer sur le repère »,
+  pincement sur écran tactile. `wheelZoom="modifier"` : la molette ne zoome qu'avec Ctrl ou ⌘, seule elle fait défiler la page.
 - Nom de rue/quartier lisible via `findGtaAddress([x, y])` (`gta-places.ts`, sans dépendance à
   Leaflet) pour une légende sous la carte, si la maquette en montre une — à confirmer à la lecture de
   `UxMBC`.
