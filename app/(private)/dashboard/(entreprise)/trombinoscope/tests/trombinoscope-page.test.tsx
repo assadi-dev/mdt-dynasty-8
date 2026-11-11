@@ -10,13 +10,18 @@ import {
 import { NuqsTestingAdapter } from "nuqs/adapters/testing"
 import { beforeEach, describe, expect, test, vi } from "vitest"
 
+import { fetchEmployeeApi } from "@/app/(private)/dashboard/(entreprise)/employees/services/employees.api"
+import { ModalProvider } from "@/components/shared/Modals/modal-provider"
+import { EMPLOYEE } from "@/constants/employee"
 import { LIST } from "@/constants/list"
 import { TEAM_MEMBER } from "@/constants/team-member"
-import type { TeamMember } from "@/features/employees/dto/schema"
+import { NotFound } from "@/core/http/http-errors"
+import type { Employee, TeamMember } from "@/features/employees/dto/schema"
 import { toast } from "@/lib/toaster"
 
 import { TrombinoscopePageClient } from "../components/trombinoscope-page-client"
 import { fetchTeamMemberCollectionApi } from "../services/team-members.api"
+import type { TeamMemberAbilities } from "../types/team-member"
 
 vi.mock("@/lib/toaster", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
@@ -24,8 +29,17 @@ vi.mock("@/lib/toaster", () => ({
 vi.mock("../services/team-members.api", () => ({
   fetchTeamMemberCollectionApi: vi.fn(),
 }))
+// La fiche entière que la fenêtre d'un membre lit (page Employés) : `employee:read`.
+vi.mock(
+  "@/app/(private)/dashboard/(entreprise)/employees/services/employees.api",
+  () => ({ fetchEmployeeApi: vi.fn() })
+)
 
 const fetchCollection = vi.mocked(fetchTeamMemberCollectionApi)
+const fetchEmployee = vi.mocked(fetchEmployeeApi)
+
+const CAN_READ: TeamMemberAbilities = { canReadEmployee: true }
+const CANNOT_READ: TeamMemberAbilities = { canReadEmployee: false }
 
 const PATRON = { id: "r1", name: "Patron", level: 1, kind: "default" as const }
 const EMPLOYE = {
@@ -70,7 +84,10 @@ const pageOf = (items: TeamMember[], pageCount = 1, total = items.length) => ({
   pageCount,
 })
 
-function renderPage(searchParams = "") {
+function renderPage(
+  searchParams = "",
+  abilities: TeamMemberAbilities = CANNOT_READ
+) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
   })
@@ -83,7 +100,10 @@ function renderPage(searchParams = "") {
         searchParams={searchParams}
         onUrlUpdate={({ queryString }) => onUrlUpdate(queryString)}
       >
-        <TrombinoscopePageClient />
+        {/* Comme `Providers` : la fenêtre d'un membre s'ouvre par le ModalProvider. */}
+        <ModalProvider>
+          <TrombinoscopePageClient abilities={abilities} />
+        </ModalProvider>
       </NuqsTestingAdapter>
     </QueryClientProvider>
   )
@@ -150,7 +170,7 @@ describe("liste", () => {
     expect(await screen.findByText("1 membre")).toBeInTheDocument()
   })
 
-  test("les cartes ne sont pas des liens : le trombinoscope ne fait que présenter l'équipe", async () => {
+  test("les cartes ne sont pas des liens : un clic ouvre une fenêtre, il ne change pas de page", async () => {
     renderPage()
     await screen.findByText("Romy Lyons")
     expect(screen.queryByRole("link")).not.toBeInTheDocument()
@@ -270,7 +290,7 @@ describe("carte", () => {
       .getByText("555-1728")
       .closest("span.flex-1")
     expect(chip).toHaveClass(
-      "bg-lux-cream/8",
+      "bg-accent/70",
       "duration-250",
       "ease-out",
       "motion-reduce:transition-none",
@@ -360,6 +380,268 @@ describe("carte", () => {
         title: TEAM_MEMBER.error.copyPhone,
       })
     })
+  })
+})
+
+const DOMINIC_RECORD: Employee = {
+  id: "m2",
+  firstName: "Dominic",
+  lastName: "Weston",
+  gender: "male",
+  birthDate: "1994-04-12",
+  phone: "555-1728",
+  iban: "FR7630006000011234567890189",
+  sectors: [],
+  zones: [{ id: "z1", name: "Nord" }],
+  photoId: null,
+  photoUrl: null,
+  account: {
+    id: "u2",
+    email: "dominic.weston@dynasty8.us",
+    suspended: false,
+    role: { id: "r2", name: "Employé", level: 2, kind: "default" },
+  },
+  createdAt: new Date("2026-10-01T10:00:00Z"),
+  updatedAt: new Date("2026-10-02T10:00:00Z"),
+}
+
+const openMember = (name: string) =>
+  fireEvent.click(
+    screen.getByRole("button", { name: `${TEAM_MEMBER.card.open} ${name}` })
+  )
+
+describe("fenêtre de fiche", () => {
+  const writeText = vi.fn()
+  beforeEach(() => {
+    writeText.mockReset().mockResolvedValue(undefined)
+    Object.assign(navigator, { clipboard: { writeText } })
+    fetchEmployee.mockResolvedValue(DOMINIC_RECORD)
+  })
+
+  test("un clic sur la carte ouvre une fenêtre nommée d'après le membre : nom, grade, numéro", async () => {
+    renderPage()
+    await screen.findByText("Dominic Weston")
+
+    openMember("Dominic Weston")
+
+    const dialog = await screen.findByRole("dialog", { name: "Dominic Weston" })
+    expect(within(dialog).getByText("Employé")).toBeInTheDocument()
+    expect(within(dialog).getByText("555-1728")).toBeInTheDocument()
+    // Largeur `md` (448 px) : `sm` serrait la fiche.
+    expect(dialog).toHaveClass("sm:max-w-md")
+  })
+
+  test("sans `employee:read` : la fiche n'est pas lue, la fenêtre le dit et ne montre ni IBAN ni compte", async () => {
+    renderPage("", CANNOT_READ)
+    await screen.findByText("Dominic Weston")
+
+    openMember("Dominic Weston")
+
+    const dialog = await screen.findByRole("dialog", { name: "Dominic Weston" })
+    expect(
+      within(dialog).getByText(TEAM_MEMBER.detail.restricted)
+    ).toBeInTheDocument()
+    expect(within(dialog).queryByText(EMPLOYEE.detail.iban)).toBeNull()
+    expect(within(dialog).queryByText(EMPLOYEE.detail.account)).toBeNull()
+    expect(fetchEmployee).not.toHaveBeenCalled()
+  })
+
+  test("avec `employee:read` : lit la fiche et montre IBAN, genre, naissance, affectation et compte", async () => {
+    renderPage("", CAN_READ)
+    await screen.findByText("Dominic Weston")
+
+    openMember("Dominic Weston")
+
+    const dialog = await screen.findByRole("dialog", { name: "Dominic Weston" })
+    expect(
+      await within(dialog).findByText("FR7630006000011234567890189")
+    ).toBeInTheDocument()
+    expect(fetchEmployee).toHaveBeenCalledWith("m2", expect.any(AbortSignal))
+    expect(within(dialog).getByText(EMPLOYEE.gender.male)).toBeInTheDocument()
+    expect(within(dialog).getByText("12 avril 1994")).toBeInTheDocument()
+    expect(within(dialog).getByText("Nord")).toBeInTheDocument()
+    expect(
+      within(dialog).getByText("dominic.weston@dynasty8.us")
+    ).toBeInTheDocument()
+    expect(
+      within(dialog).getByText(EMPLOYEE.detail.accountActive)
+    ).toBeInTheDocument()
+    expect(within(dialog).queryByText(TEAM_MEMBER.detail.restricted)).toBeNull()
+  })
+
+  test("sans date de naissance ni affectation : des tirets et « Non affecté »", async () => {
+    fetchEmployee.mockResolvedValue({
+      ...DOMINIC_RECORD,
+      birthDate: "",
+      zones: [],
+    })
+    renderPage("", CAN_READ)
+    await screen.findByText("Dominic Weston")
+
+    openMember("Dominic Weston")
+
+    const dialog = await screen.findByRole("dialog", { name: "Dominic Weston" })
+    expect(await within(dialog).findByText(EMPLOYEE.noZone)).toBeInTheDocument()
+    expect(within(dialog).getByText(EMPLOYEE.noValue)).toBeInTheDocument()
+  })
+
+  test("le compte suspendu est signalé", async () => {
+    fetchEmployee.mockResolvedValue({
+      ...DOMINIC_RECORD,
+      account: { ...DOMINIC_RECORD.account!, suspended: true },
+    })
+    renderPage("", CAN_READ)
+    await screen.findByText("Dominic Weston")
+
+    openMember("Dominic Weston")
+
+    const dialog = await screen.findByRole("dialog", { name: "Dominic Weston" })
+    expect(
+      await within(dialog).findByText(EMPLOYEE.detail.accountSuspended)
+    ).toBeInTheDocument()
+  })
+
+  test("pendant la lecture, la fenêtre montre déjà le nom et le numéro, et un chargement", async () => {
+    fetchEmployee.mockReturnValue(new Promise(() => {}))
+    renderPage("", CAN_READ)
+    await screen.findByText("Dominic Weston")
+
+    openMember("Dominic Weston")
+
+    const dialog = await screen.findByRole("dialog", { name: "Dominic Weston" })
+    expect(within(dialog).getByText("555-1728")).toBeInTheDocument()
+    expect(
+      within(dialog).getByRole("status", { name: EMPLOYEE.detail.loading })
+    ).toBeInTheDocument()
+  })
+
+  test("fiche introuvable (supprimée entre-temps) : le message, sans « Réessayer »", async () => {
+    fetchEmployee.mockRejectedValue(new NotFound(EMPLOYEE.detail.notFound))
+    renderPage("", CAN_READ)
+    await screen.findByText("Dominic Weston")
+
+    openMember("Dominic Weston")
+
+    const dialog = await screen.findByRole("dialog", { name: "Dominic Weston" })
+    expect(
+      await within(dialog).findByText(EMPLOYEE.detail.notFound)
+    ).toBeInTheDocument()
+    expect(
+      within(dialog).queryByRole("button", { name: EMPLOYEE.detail.retry })
+    ).toBeNull()
+  })
+
+  test("une panne de lecture : « Réessayer » relance la lecture", async () => {
+    fetchEmployee.mockRejectedValueOnce(new Error("panne"))
+    renderPage("", CAN_READ)
+    await screen.findByText("Dominic Weston")
+
+    openMember("Dominic Weston")
+
+    const dialog = await screen.findByRole("dialog", { name: "Dominic Weston" })
+    fireEvent.click(
+      await within(dialog).findByRole("button", {
+        name: EMPLOYEE.detail.retry,
+      })
+    )
+
+    expect(
+      await within(dialog).findByText("FR7630006000011234567890189")
+    ).toBeInTheDocument()
+    expect(fetchEmployee).toHaveBeenCalledTimes(2)
+  })
+
+  test("copier le numéro, l'IBAN et l'email de la fenêtre : un toast chacun", async () => {
+    renderPage("", CAN_READ)
+    await screen.findByText("Dominic Weston")
+    openMember("Dominic Weston")
+    const dialog = await screen.findByRole("dialog", { name: "Dominic Weston" })
+    await within(dialog).findByText("FR7630006000011234567890189")
+
+    await act(async () => {
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: EMPLOYEE.detail.copyPhone })
+      )
+    })
+    expect(writeText).toHaveBeenLastCalledWith("555-1728")
+    expect(toast.success).toHaveBeenLastCalledWith({
+      title: TEAM_MEMBER.success.copyPhone,
+    })
+
+    await act(async () => {
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: EMPLOYEE.detail.copyIban })
+      )
+    })
+    expect(writeText).toHaveBeenLastCalledWith("FR7630006000011234567890189")
+    expect(toast.success).toHaveBeenLastCalledWith({
+      title: EMPLOYEE.success.copyIban,
+    })
+
+    await act(async () => {
+      fireEvent.click(
+        within(dialog).getByRole("button", {
+          name: `${EMPLOYEE.detail.copyEmail} dominic.weston@dynasty8.us`,
+        })
+      )
+    })
+    expect(writeText).toHaveBeenLastCalledWith("dominic.weston@dynasty8.us")
+    expect(toast.success).toHaveBeenLastCalledWith({
+      title: EMPLOYEE.success.copyEmail,
+    })
+  })
+
+  test("le bouton de copie de la carte copie le numéro sans ouvrir la fenêtre", async () => {
+    renderPage()
+    await screen.findByText("Dominic Weston")
+
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: `${TEAM_MEMBER.card.copyPhone} Dominic Weston`,
+        })
+      )
+    })
+
+    expect(writeText).toHaveBeenCalledWith("555-1728")
+    expect(screen.queryByRole("dialog")).toBeNull()
+  })
+
+  test("la croix ferme la fenêtre", async () => {
+    renderPage()
+    await screen.findByText("Dominic Weston")
+    openMember("Dominic Weston")
+    const dialog = await screen.findByRole("dialog", { name: "Dominic Weston" })
+
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: EMPLOYEE.detail.close })
+    )
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+  })
+
+  test("chaque carte ouvre sa propre fiche : le grade de Romy, pas celui de Dominic", async () => {
+    renderPage()
+    await screen.findByText("Romy Lyons")
+
+    openMember("Romy Lyons")
+
+    const dialog = await screen.findByRole("dialog", { name: "Romy Lyons" })
+    expect(within(dialog).getByText("Patron")).toBeInTheDocument()
+    expect(within(dialog).getByText("555-7756")).toBeInTheDocument()
+  })
+
+  test("un membre sans grade ni numéro : « Sans grade » et un tiret", async () => {
+    renderPage()
+    await screen.findByText("Owen Carter")
+
+    openMember("Owen Carter")
+
+    const dialog = await screen.findByRole("dialog", { name: "Owen Carter" })
+    expect(
+      within(dialog).getByText(TEAM_MEMBER.card.noRole)
+    ).toBeInTheDocument()
+    expect(within(dialog).getByText(EMPLOYEE.noValue)).toBeInTheDocument()
   })
 })
 
