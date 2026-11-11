@@ -102,6 +102,15 @@ n'est rendue qu'avec des biens et que le brouillon démarre vide, Swapy n'est ja
 rechargement. La liste reste donc rendue (`hidden` quand elle est vide), et un test le verrouille. Seul un vrai navigateur l'a montré :
 les tests unitaires remplacent Swapy.
 
+## Accueil : masquée sur mobile (11/11/2026)
+
+La section « Nos Biens d'Exception » de l'accueil (`SelectionContent`) est **masquée sous `sm` (640 px)** et visible dès `sm`
+(`hidden sm:block`). Un masquage CSS : la page est la même pour tous, le HTML contient toujours la section et ses données
+préchargées. Les photos de la mosaïque sont en chargement différé, elles ne se téléchargent donc pas tant que la section est
+cachée. Rien ne mène à son ancre `#selection` (ni la navbar, ni le Hero : son bouton « Découvrir nos biens » défile de 90 % de
+la hauteur d'écran, sans cible), et sur mobile le Hero enchaîne directement sur la Galerie. Si la section doit un jour ne pas
+être rendue du tout sur mobile (pas de HTML, pas de lecture), il faudra décider côté serveur (user agent) : non fait.
+
 ## Points ouverts
 
 - **Comparer la page à la trame `St06k`** : elle a été construite d'après `maquette/decisions/bo-biens-exception.md`, Pencil étant
