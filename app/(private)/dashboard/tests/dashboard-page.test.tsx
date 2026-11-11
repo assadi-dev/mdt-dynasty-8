@@ -400,16 +400,16 @@ const periodTrigger = () => screen.getByRole("button", { name: /^Période : / })
 const lastKpisQuery = (spy: ReturnType<typeof vi.spyOn>) =>
   spy.mock.lastCall?.[0]
 
-test("par défaut : les 7 derniers jours, dans l'URL aucun paramètre, et des compteurs « sur la période »", async () => {
+test("par défaut : la semaine en cours, dans l'URL aucun paramètre, et des compteurs « sur la période »", async () => {
   const kpis = vi.spyOn(DashboardMock, "kpis")
   const { lastUrl } = renderPage()
 
-  expect(periodTrigger()).toHaveAccessibleName("Période : 7 derniers jours")
+  expect(periodTrigger()).toHaveAccessibleName("Période : Cette semaine")
   const tiles = screen.getByRole("list", { name: "Indicateurs" })
   await within(tiles).findByText("12")
   expect(plain(tiles.textContent)).toContain("sur la période")
-  // Le mercredi 18 novembre : du jeudi 12 au 18.
-  expect(lastKpisQuery(kpis)).toEqual({ from: "2026-11-12", to: "2026-11-18" })
+  // Le mercredi 18 novembre : du lundi 16 au 18.
+  expect(lastKpisQuery(kpis)).toEqual({ from: "2026-11-16", to: "2026-11-18" })
   expect(lastUrl()).toBe("")
 })
 
@@ -449,23 +449,23 @@ test("une seule borne dans l'URL : « Depuis le … » et une requête avec ce s
   )
 })
 
-test("une URL modifiée à la main (jour inexistant, début après la fin) est ignorée : retour aux 7 derniers jours", async () => {
+test("une URL modifiée à la main (jour inexistant, début après la fin) est ignorée : retour à la semaine en cours", async () => {
   const kpis = vi.spyOn(DashboardMock, "kpis")
   renderPage("?from=2026-02-31&to=abc")
-  expect(periodTrigger()).toHaveAccessibleName("Période : 7 derniers jours")
+  expect(periodTrigger()).toHaveAccessibleName("Période : Cette semaine")
   await waitFor(() =>
     expect(lastKpisQuery(kpis)).toEqual({
-      from: "2026-11-12",
+      from: "2026-11-16",
       to: "2026-11-18",
     })
   )
 
   cleanup()
   renderPage("?from=2026-11-10&to=2026-11-01")
-  expect(periodTrigger()).toHaveAccessibleName("Période : 7 derniers jours")
+  expect(periodTrigger()).toHaveAccessibleName("Période : Cette semaine")
   await waitFor(() =>
     expect(lastKpisQuery(kpis)).toEqual({
-      from: "2026-11-12",
+      from: "2026-11-16",
       to: "2026-11-18",
     })
   )
@@ -534,7 +534,22 @@ test("la période en cours est marquée dans la liste, et « Toute la période �
   )
 })
 
-test("« 7 derniers jours » est la période par défaut : la choisir efface l'URL", async () => {
+test("« Cette semaine » est marquée dans la liste quand l'URL ne dit rien", async () => {
+  renderPage()
+
+  fireEvent.click(periodTrigger())
+  const presets = await screen.findByRole("group", {
+    name: "Périodes prédéfinies",
+  })
+  expect(
+    within(presets).getByRole("button", { name: "Cette semaine" })
+  ).toHaveAttribute("aria-pressed", "true")
+  expect(
+    within(presets).getByRole("button", { name: "7 derniers jours" })
+  ).toHaveAttribute("aria-pressed", "false")
+})
+
+test("« Cette semaine » est la période par défaut : la choisir efface l'URL", async () => {
   const kpis = vi.spyOn(DashboardMock, "kpis")
   const { lastUrl } = renderPage("?from=2026-09-14&to=2026-09-30")
 
@@ -543,16 +558,16 @@ test("« 7 derniers jours » est la période par défaut : la choisir efface l'U
     name: "Périodes prédéfinies",
   })
   fireEvent.click(
-    within(presets).getByRole("button", { name: "7 derniers jours" })
+    within(presets).getByRole("button", { name: "Cette semaine" })
   )
 
   await waitFor(() => expect(lastUrl()).toBe(""))
   await waitFor(() =>
-    expect(periodTrigger()).toHaveAccessibleName("Période : 7 derniers jours")
+    expect(periodTrigger()).toHaveAccessibleName("Période : Cette semaine")
   )
   await waitFor(() =>
     expect(lastKpisQuery(kpis)).toEqual({
-      from: "2026-11-12",
+      from: "2026-11-16",
       to: "2026-11-18",
     })
   )
@@ -593,26 +608,45 @@ test("deux jours du calendrier puis « Appliquer » filtrent sur cette plage", a
     screen.getByText("Choisissez le premier et le dernier jour")
   ).toBeInTheDocument()
 
-  fireEvent.click(dayButton("02/11/2026"))
+  // Du 3 au 4 : aucune période prédéfinie (« Cette semaine » commence le lundi 2).
+  fireEvent.click(dayButton("03/11/2026"))
   fireEvent.click(dayButton("04/11/2026"))
-  expect(screen.getByText("02/11/2026 – 04/11/2026")).toBeInTheDocument()
+  expect(screen.getByText("03/11/2026 – 04/11/2026")).toBeInTheDocument()
   expect(apply).toBeEnabled()
   // Un brouillon : rien ne part tant que « Appliquer » n'est pas cliqué.
   expect(lastUrl()).toBe("")
 
   fireEvent.click(apply)
 
-  await waitFor(() => expect(lastUrl()).toBe("?from=2026-11-02&to=2026-11-04"))
+  await waitFor(() => expect(lastUrl()).toBe("?from=2026-11-03&to=2026-11-04"))
   await waitFor(() =>
     expect(lastKpisQuery(kpis)).toEqual({
-      from: "2026-11-02",
+      from: "2026-11-03",
       to: "2026-11-04",
     })
   )
-  // Du lundi au jour même : c'est « Cette semaine ».
+  await waitFor(() =>
+    expect(periodTrigger()).toHaveAccessibleName(
+      "Période : 03/11/2026 – 04/11/2026"
+    )
+  )
+})
+
+test("du lundi au jour même, deux jours du calendrier valent « Cette semaine » : la période par défaut, donc l'URL reste propre", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] })
+  vi.setSystemTime(new Date(2026, 10, 4, 10))
+  const { lastUrl } = renderPage("?period=all")
+
+  fireEvent.click(periodTrigger())
+  await screen.findByRole("button", { name: "Appliquer" })
+  fireEvent.click(dayButton("02/11/2026"))
+  fireEvent.click(dayButton("04/11/2026"))
+  fireEvent.click(screen.getByRole("button", { name: "Appliquer" }))
+
   await waitFor(() =>
     expect(periodTrigger()).toHaveAccessibleName("Période : Cette semaine")
   )
+  expect(lastUrl()).toBe("")
 })
 
 test("un seul jour cliqué vaut ce jour-là, et les jours futurs ne se choisissent pas", async () => {

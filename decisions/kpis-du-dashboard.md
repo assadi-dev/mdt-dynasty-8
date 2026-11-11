@@ -42,10 +42,10 @@ Décidé et codé le 01/11/2026 · `features/dashboard/`, `GET /api/v1/dashboard
   croissance depuis le lundi. Dans tous les autres cas (un employé, ou une période), ce sont **les clients distincts des
   contrats retenus** ; un client sans contrat n'y figure pas, et la croissance compare à ceux dont un contrat avait déjà
   commencé avant le lundi.
-- **Page** : par défaut elle envoie les **7 derniers jours** (`from` et `to`) ; « Toute la période » (`?period=all`) n'envoie **ni
+- **Page** : par défaut elle envoie la **semaine en cours** (`from` = le lundi, `to` = aujourd'hui ; c'étaient les 7 derniers jours jusqu'au 11/11/2026) ; « Toute la période » (`?period=all`) n'envoie **ni
   `from` ni `to`** : tout s'affiche, depuis le début, et c'est aussi ce que fait l'API sans paramètre. Les libellés « ce mois »
   ont disparu (« Indicateurs », « au total »), le champ `month` de la réponse aussi. **Le sélecteur de période** (01/11/2026)
-  écrit `from` et `to` dans l'URL de la page (rien pour les 7 derniers jours, `period=all` pour tout) (`/dashboard?from=2026-10-01&to=2026-10-31`) et les passe à cette route : **toutes
+  écrit `from` et `to` dans l'URL de la page (rien pour la semaine en cours, `period=all` pour tout) (`/dashboard?from=2026-10-01&to=2026-10-31`) et les passe à cette route : **toutes
   les cartes lisent cette seule route** (une requête partagée, `DashboardPeriodProvider` donne la période à
   `useFetchDashboardKpis`), donc le résumé, le CA par type, l'activité par jour, le top 10 et les 10 dernières opérations suivent
   la même période ; aucune autre route n'est concernée. Avec une période, les deux compteurs de la rangée 1 disent « sur la

@@ -11,7 +11,7 @@ import {
 } from "../services/dashboard.period"
 
 // La période vit dans l'URL, au format de l'API (`/dashboard?from=2026-11-01&to=2026-11-30`) : un lien partagé ou un
-// rechargement rouvrent la page sur la même période. Sans rien, ce sont les 7 derniers jours ; « Toute la période » s'écrit
+// rechargement rouvrent la page sur la même période. Sans rien, c'est la semaine en cours ; « Toute la période » s'écrit
 // `period=all`.
 const PARSERS = {
   from: parseAsString,
