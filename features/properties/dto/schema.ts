@@ -557,6 +557,21 @@ export const CatalogPropertyDetailSchema = z.object({
 
 export type CatalogPropertyDetail = z.infer<typeof CatalogPropertyDetailSchema>
 
+// --- Les biens similaires d'une fiche (`GET /api/v1/property/[id]/catalog/similar`) ---
+
+// Le nombre de biens que la route rend : **5**, alors que la fiche n'en montre que 4 (une rangée de la grille). Le
+// cinquième est une réserve : si le bien courant ou un doublon se glissait dans la liste, le front l'écarte (cf.
+// `similar-properties.utils.ts`) et la rangée reste pleine.
+export const CATALOG_SIMILAR_LIMIT = 5
+
+// La liste des biens similaires : des cartes du catalogue (`CatalogProperty`, celle de `PropertyGalleryCard`), sans prix ni
+// adresse. Une liste, pas une page : pas de pagination, au plus `CATALOG_SIMILAR_LIMIT` biens.
+export const CatalogSimilarPropertiesSchema = z.array(CatalogPropertySchema)
+
+export type CatalogSimilarProperties = z.infer<
+  typeof CatalogSimilarPropertiesSchema
+>
+
 // La sélection d'une action multiple : 1 à `DELETE_MANY_PROPERTIES_MAX` identifiants.
 const manyIdsSchema = z
   .array(propertyIdSchema)

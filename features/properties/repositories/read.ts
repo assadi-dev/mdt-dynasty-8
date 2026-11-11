@@ -7,6 +7,7 @@ import {
   ilike,
   inArray,
   isNull,
+  ne,
   or,
   sql,
   type AnyColumn,
@@ -241,5 +242,59 @@ export const PropertiesReadRepositoriesImpl: IPropertiesReadRepository = {
       .where(and(eq(properties.id, id), catalogued))
       .limit(1)
     return row ?? null
+  },
+
+  async findCatalogReference(id) {
+    const [row] = await db
+      .select({
+        id: properties.id,
+        typeId: properties.typeId,
+        categoryId: properties.categoryId,
+      })
+      .from(properties)
+      .where(and(eq(properties.id, id), catalogued))
+      .limit(1)
+    return row ?? null
+  },
+
+  async findCatalogSimilar(reference, limit) {
+    const sameCategory = eq(properties.categoryId, reference.categoryId)
+    // Un bien sans type n'est « du même type » que d'aucun autre : `type_id = NULL` ne serait jamais vrai, on ne pose pas
+    // la condition.
+    const sameType = reference.typeId
+      ? eq(properties.typeId, reference.typeId)
+      : undefined
+
+    // La proximité : 2 si la catégorie et le type sont communs, 1 si l'un des deux l'est.
+    const proximity = sql<number>`(case when ${sameCategory} then 1 else 0 end) + ${
+      sameType ? sql`(case when ${sameType} then 1 else 0 end)` : sql`0`
+    }`
+
+    return (
+      db
+        .select({
+          id: properties.id,
+          name: properties.name,
+          isAvailable: properties.isAvailable,
+        })
+        .from(properties)
+        .where(
+          and(
+            // Les biens en ligne (disponibles ou non), la même règle que le catalogue.
+            catalogued,
+            // Jamais le bien lui-même.
+            ne(properties.id, reference.id),
+            // La catégorie **ou** le type, aucun autre critère.
+            or(sameCategory, sameType)
+          )
+        )
+        // `id` départage les ex æquo : la liste ne change pas d'une lecture à l'autre.
+        .orderBy(
+          desc(proximity),
+          desc(properties.createdAt),
+          asc(properties.id)
+        )
+        .limit(limit)
+    )
   },
 }

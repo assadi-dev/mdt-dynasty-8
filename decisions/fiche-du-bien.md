@@ -1,7 +1,7 @@
 # Fiche publique d'un bien (`/properties/[id]`)
 
-En place · 06/11/2026 · `features/properties/` (`catalogDetail`, `findCatalogDetail`), `features/property-photos/`
-(`uncheckedList`), `app/api/v1/(properties)/property/[id]/catalog/`, `app/(public)/(catalog)/properties/[id]/`
+En place · 06/11/2026 (biens similaires branchés le 11/11/2026) · `features/properties/` (`catalogDetail`, `findCatalogDetail`), `features/property-photos/`
+(`uncheckedList`), `app/api/v1/(properties)/property/[id]/catalog/` (et `…/similar/`), `app/(public)/(catalog)/properties/[id]/`
 
 Plan et maquette : [maquette/decisions/fiche-bien-catalogue.md](../maquette/decisions/fiche-bien-catalogue.md) (frame `HJoQI`,
 note `UxMBC`). Prolonge [catalogue-des-biens.md](catalogue-des-biens.md).
@@ -38,7 +38,7 @@ note `UxMBC`). Prolonge [catalogue-des-biens.md](catalogue-des-biens.md).
   l'adresse d'une fiche inexistante est une page introuvable). Même réponse de la route (`{ message }`, 404), même page.
 - **Sections décidées par les données, côté serveur** : Description si `description !== null`, Localisation si
   `mapView !== null` (carte `GtaMap` figée, légende tirée du repère par `findGtaAddress`, jamais de l'adresse libre), Biens
-  similaires s'il y en a au moins un. Pas de section « Caractéristiques ».
+  similaires s'il y en a au moins un (sinon la section est **masquée**). Pas de section « Caractéristiques ».
 
 ## La page
 
@@ -46,7 +46,7 @@ note `UxMBC`). Prolonge [catalogue-des-biens.md](catalogue-des-biens.md).
   de React** : `generateMetadata` (titre = nom du bien, description = accroche) et la page partagent **une seule lecture par
   requête** (guide Next 16 « Metadata and OG images »). `null` (NotFound) → `notFound()` ; toute autre erreur remonte.
 - **Préchargement** : la fiche est posée dans le cache (`setQueryData` sous `CATALOG_PROPERTY.detail(id)`, c'est la lecture
-  déjà faite) et les biens similaires préchargés (`prefetchQuery` sous `SIMILAR_PROPERTIES.collection(id)`), puis
+  déjà faite) et les biens similaires préchargés (`prefetchQuery` sous `SIMILAR_PROPERTIES.collection(id)`, lus par `PropertiesServicesImpl.catalogSimilar`), puis
   `HydrationBoundary` → `PropertyPageClient`. Le HTML contient la fiche et, s'il y en a, la section des biens similaires.
 - **Hooks** : `useFetchCatalogProperty(id)` (aucun nouvel essai sur `NotFound`), `useFetchSimilarProperties(id)`,
   `useGtaAddress([x, y])` (légende, `staleTime: Infinity`), `usePhotoViewer` (photo affichée, ouverture de la visionneuse).
@@ -73,29 +73,52 @@ note `UxMBC`). Prolonge [catalogue-des-biens.md](catalogue-des-biens.md).
   bureau et mobile). Sans JavaScript, la page est vide (le statut et `noindex` restent justes). Une page 404 « en HTML » demanderait
   de vérifier l'id dans `proxy.ts` (une lecture en base à chaque requête) : non fait.
 
-## Biens similaires : mockés
+## Biens similaires (11/11/2026, branchés sur l'API réelle)
 
-- `mocks/similar-properties.mock.ts` (forme `CatalogProperty`, celle de `PropertyGalleryCard`, photos de `public/mocks/properties/`),
-  importé **uniquement** par `services/similar-properties.api.ts`. Il exclut le bien courant, en rend 4 au plus, lève `NotFound`
-  pour un id vide, et rend une liste vide pour `MOCK_IDS_WITHOUT_SIMILAR` ou avec `NEXT_PUBLIC_SIMILAR_PROPERTIES_MOCK_EMPTY=true`.
-- **Limite connue** : leurs ids sont fictifs, leurs cartes mènent à la page « introuvable ». Même chose pour les cartes de la Galerie
-  mockée de l'accueil (`gallery-villa-aurore`…).
-- **Bascule** (décrite en tête de `similar-properties.api.ts`) : `PropertiesServicesImpl.catalogSimilar(id)` publique — critère
-  proposé, **à valider** : même catégorie, biens catalogués, bien courant exclu, 4 au plus — et sa route
-  `GET /api/v1/property/[id]/catalog/similar` ; puis `fetch` dans `similar-properties.api.ts`, le service dans
-  `similar-properties.server.ts`, et suppression du mock.
+- **Lecture publique dédiée** : `PropertiesServicesImpl.catalogSimilar(id)` et sa route `GET /api/v1/property/[id]/catalog/similar`
+  (ni session ni permission). Elle rend une **liste** (pas une page) de `CatalogProperty` — id, nom, état, couverture, **aucun
+  prix** —, schéma `CatalogSimilarPropertiesSchema`.
+- **Critère décidé par l'utilisateur** : les biens **en ligne** (même condition SQL « bien catalogué » : en ligne, non supprimé,
+  avec une photo active) qui ont **la même catégorie ou le même type** que le bien, et **aucun autre critère** (ni prix, ni
+  mode, ni secteur). Les biens **indisponibles** restent dans la liste (leur carte dit « Indisponible »). Un bien **sans type**
+  ne cherche que par catégorie (`type_id = NULL` n'est jamais vrai : la condition n'est pas posée).
+- **Jamais le bien lui-même, jamais de doublon** : `id <> bien courant` dans la requête, une seule requête sur une seule table
+  (une ligne par bien) ; le front les écarte une seconde fois (`pickSimilarProperties`,
+  `services/similar-properties.utils.ts`).
+- **La route en rend 5, la fiche en montre 4** (`CATALOG_SIMILAR_LIMIT` / `SIMILAR_PROPERTIES_DISPLAYED`) : le cinquième est une
+  réserve, il prend la place d'un bien que le front écarterait. **Section masquée** quand il ne reste aucun bien après ce
+  filtre (pas de squelette ni d'erreur : une panne de lecture masque la section, la fiche s'affiche).
+- **Ordre** : les plus proches d'abord (catégorie **et** type communs, avant un seul des deux), puis les plus récents, `id`
+  départage ; la liste est stable d'une lecture à l'autre. Une catégorie ou un type peu fourni donne moins de 4 biens : la
+  section les montre tous (pas de complément avec des biens sans rapport).
+- **404** : le bien lui-même doit être catalogué (`findCatalogReference`), sinon la même `NotFound` « Bien introuvable. » que sa
+  fiche (id mal formé sans lecture, inconnu, supprimé, hors ligne ou sans photo). Une liste vide est un `200 []`.
+- **Repository** : `findCatalogReference(id)` (id, type, catégorie du bien catalogué) puis `findCatalogSimilar(reference, limit)`
+  (une requête, `ne(id)`, `or(même catégorie, même type)`, tri par proximité) ; couvertures lues sans contrôle de droits
+  (`uncheckedCoverUrls`), comme le catalogue.
+- **Le mock a disparu** (`mocks/similar-properties.mock.ts`, `NEXT_PUBLIC_SIMILAR_PROPERTIES_MOCK_EMPTY`) : la page lit le
+  service (`similar-properties.server.ts`) et la route (`similar-properties.api.ts`).
+- **Vérifié sur la base de dev** (lecture seule, 4 biens catalogués) : ni le bien lui-même, ni doublon, toujours la catégorie ou
+  le type en commun, que des biens en ligne, proximité décroissante. La limite de 5 n'y est pas atteinte (4 biens) : elle est
+  couverte par les tests, pas par ce contrôle.
 
 ## Tests
 
 - `features/properties/tests/services.test.ts` (`catalogDetail`) : publique, projection exacte sans champ sensible, prix selon le
   mode, sections `null`, la même `NotFound` pour inexistant / supprimé / hors ligne / sans photo, id mal formé sans lecture.
+- `features/properties/tests/services.test.ts` (`catalogSimilar`) : publique, 5 au plus, la catégorie et le type du bien passés
+  au repository, projection sans prix (indisponible gardé), liste vide sans lire de couverture, la même `NotFound` (bien non
+  lisible, id mal formé sans lecture).
 - `features/property-photos/tests/services.test.ts` (`uncheckedList`).
 - `app/api/v1/(properties)/tests/properties-routes.test.ts` : `GET /property/[id]/catalog` (200, et 404 identique pour les cas
-  introuvables).
+  introuvables) et `GET /property/[id]/catalog/similar` (200, `[]`, 404 identique).
+- `app/(public)/(catalog)/properties/[id]/tests/similar-properties.utils.test.ts` : 4 sur 5, le bien courant et les doublons
+  écartés, liste vide.
 - `app/(public)/(catalog)/properties/[id]/tests/property-page.test.tsx` : rendu préchargé sans réseau, prix, sections présentes
-  ou absentes, biens similaires présents / absents, `notFound()` et titre générique, panne qui remonte, 404 à la relecture →
+  ou absentes, biens similaires (5 rendus, 4 montrés ; moins de 4 ; bien courant et doublon écartés ; aucun : section masquée ;
+  lecture en échec : fiche seule), `notFound()` et titre générique, panne qui remonte, 404 à la relecture →
   « introuvable », galerie (rail, « +N », visionneuse).
 - `property.e2e.ts` (build de prod, bureau et mobile) : fiche réelle, visionneuse, navbar, projection de la route, 404 + `noindex`
   + lien de retour pour un UUID inconnu et un id mal formé.
-- Non couvert automatiquement : la règle SQL sur un bien réellement hors ligne / supprimé / sans photo (la condition est celle du
+- Non couvert automatiquement : la requête SQL de `findCatalogSimilar` (contrôlée à la main sur la base de dev, cf. plus haut) et la règle SQL sur un bien réellement hors ligne / supprimé / sans photo (la condition est celle du
   catalogue, déjà jouée sur la base de dev) ; le partage de lecture par `cache` (sans effet hors d'un rendu serveur React).

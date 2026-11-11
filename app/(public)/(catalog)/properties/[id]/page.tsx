@@ -40,9 +40,9 @@ export async function generateMetadata({
 //    formé ou inconnu, bien supprimé, hors ligne ou sans photo : le service lève `NotFound`), `notFound()` rend
 //    `not-found.tsx` avec un vrai statut **404** (et `noindex`), puisque rien n'a encore été envoyé.
 // 2. **Préchargement** (`HydrationBoundary`) de la fiche — la même lecture, mémorisée par `cache` — et des biens
-//    similaires (mockés) : le HTML contient déjà la fiche et, s'il y en a, la section des biens similaires ; les hooks
-//    client les relisent dans le cache sans requête. Un préchargement des biens similaires qui rate ne casse rien : la
-//    section reste absente, le navigateur réessaie.
+//    similaires (`catalogSimilar`, 5 au plus, la section en montre 4) : le HTML contient déjà la fiche et, s'il y en a, la
+//    section des biens similaires (masquée sinon) ; les hooks client les relisent dans le cache sans requête. Un
+//    préchargement des biens similaires qui rate ne casse rien : la section reste absente, le navigateur réessaie.
 //
 // Les lectures passent **directement par le service public** (une URL relative ne se résout pas côté serveur).
 export default async function Page({ params }: PageProps<{ id: string }>) {

@@ -18,6 +18,7 @@ import { GET as GET_OPTIONS } from "../property-options/route"
 import { POST as POST_AVAILABLE } from "../properties/available/route"
 import { GET as GET_CATALOG } from "../properties/catalog/route"
 import { GET as GET_CATALOG_DETAIL } from "../property/[id]/catalog/route"
+import { GET as GET_CATALOG_SIMILAR } from "../property/[id]/catalog/similar/route"
 import { POST as POST_ONLINE } from "../properties/online/route"
 import { DELETE, GET } from "../properties/route"
 
@@ -28,6 +29,7 @@ vi.mock("@/features/properties/services", () => ({
     availableCollections: vi.fn(),
     catalogCollections: vi.fn(),
     catalogDetail: vi.fn(),
+    catalogSimilar: vi.fn(),
     options: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
@@ -299,6 +301,68 @@ describe("GET /property/[id]/catalog", () => {
 
     const response = await GET_CATALOG_DETAIL(
       request(`property/${id}/catalog`),
+      ctx(id)
+    )
+
+    expect(response.status).toBe(404)
+    expect(await response.json()).toEqual({ message: "Bien introuvable." })
+  })
+})
+
+describe("GET /property/[id]/catalog/similar", () => {
+  const ID = "c2ae7c22-df4a-49df-b342-b634cd73f437"
+
+  test("publique : l'id vient de l'URL, la réponse est la liste des biens similaires du service", async () => {
+    const similar = [
+      {
+        id: "a",
+        name: "Villa Céleste",
+        status: "available",
+        coverUrl: "/api/v1/media?key=photos%2Fa.jpg",
+      },
+      { id: "b", name: "Villa Solaria", status: "unavailable", coverUrl: null },
+    ]
+    properties.catalogSimilar.mockResolvedValue(similar as never)
+
+    const response = await GET_CATALOG_SIMILAR(
+      request(`property/${ID}/catalog/similar`),
+      ctx(ID)
+    )
+
+    expect(properties.catalogSimilar).toHaveBeenCalledWith(ID)
+    // Jamais la fiche du back-office ni celle du catalogue.
+    expect(properties.getById).not.toHaveBeenCalled()
+    expect(properties.catalogDetail).not.toHaveBeenCalled()
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual(similar)
+  })
+
+  test("aucun bien similaire : 200 et une liste vide (pas une erreur)", async () => {
+    properties.catalogSimilar.mockResolvedValue([])
+
+    const response = await GET_CATALOG_SIMILAR(
+      request(`property/${ID}/catalog/similar`),
+      ctx(ID)
+    )
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual([])
+  })
+
+  // Le service lève la même NotFound que pour la fiche : la route rend la même réponse, rien ne distingue ces cas.
+  test.each([
+    ["inexistant", ID],
+    ["supprimé", ID],
+    ["hors ligne", ID],
+    ["sans photo active", ID],
+    ["à l'id mal formé", "pas-un-uuid"],
+  ])("un bien %s : 404, la même réponse", async (_label, id) => {
+    properties.catalogSimilar.mockRejectedValue(
+      new NotFound("Bien introuvable.")
+    )
+
+    const response = await GET_CATALOG_SIMILAR(
+      request(`property/${id}/catalog/similar`),
       ctx(id)
     )
 

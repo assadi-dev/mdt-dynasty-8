@@ -20,10 +20,10 @@ comparer nœud par nœud. Tous les textes sont dans `CATALOG.property.*` (`const
 3. **Description** (« À propos du bien ») si le bien en a une.
 4. **Localisation** (« Le quartier ») si `mapView !== null` : `GtaMap` figée (`interactive={false}`, vue enregistrée), légende
    « Rue, Quartier » tirée du repère par `findGtaAddress`.
-5. **Biens similaires** — **mockés** (`[id]/mocks/similar-properties.mock.ts`) : `PropertyGalleryCard` en grille 4 / 3 / 2 / 1
-   colonnes, section absente sans résultat. Bascule vers l'API : en tête de `services/similar-properties.api.ts` ; critère
-   proposé (même catégorie, biens catalogués, bien courant exclu, 4 au plus) **à valider**. Leurs ids fictifs mènent à la page
-   « introuvable ».
+5. **Biens similaires** — **branchés sur l'API réelle** (11/11/2026, `GET /api/v1/property/[id]/catalog/similar`) :
+   `PropertyGalleryCard` en grille 4 / 3 / 2 / 1 colonnes, section **masquée** sans résultat. Critère validé : biens en ligne de
+   la même catégorie **ou** du même type (disponibles ou non), jamais le bien lui-même ; la route en rend 5, la fiche en montre 4
+   (cf. [decisions/fiche-du-bien.md](../../decisions/fiche-du-bien.md)).
 6. **Caractéristiques** (nœud `M8HBlD`) : **supprimée de la fiche** (décision de l'utilisateur) — ni composant, ni texte, ni champ
    de projection pour elle.
 
@@ -47,7 +47,7 @@ supprimé, hors ligne ou sans photo (404 `noindex`).
 **À vérifier sur `HJoQI` / `UxMBC`** : présence et place des prix (et « prix mensuel » de `r7JYm`) ; taille et ratio de la photo
 principale, largeur du rail, place de la visionneuse ; structure de l'en-tête (eyebrow, taille du nom, pastilles, prix) ; ordre
 des sections et leurs titres (« À propos du bien », « Le quartier », « Biens similaires », eyebrows inventés) ; présence d'une
-légende sous la carte ; nombre de biens similaires (4 retenus) ; libellés de la page « introuvable » ; aucun bouton d'action
+légende sous la carte ; nombre de biens similaires (4 montrés, 5 lus : décision du 11/11/2026) ; libellés de la page « introuvable » ; aucun bouton d'action
 (contact, rendez-vous, cloche) n'a été ajouté, ni fil d'Ariane — à confirmer qu'aucun n'est dessiné.
 
 ---
@@ -71,11 +71,9 @@ en page exacte (dimensions, en-tête, copie) reste à relever une fois pencil re
 - **Section Localisation : affichée seulement si le bien a des coordonnées renseignées**
   (`property.mapView !== null` — le champ existe déjà, `jsonb` avec `marker`/`center`/`zoom`,
   cf. `features/properties/dto/schema.ts`). Pas de section vide, pas de carte sans repère.
-- **Section « Biens similaires » : affichée seulement s'il existe au moins un résultat.** Critère de
-  similarité **non tranché** — proposition à valider avec l'utilisateur : même catégorie
-  (`categoryId`), bien exclu lui-même, limité à N (3 ou 4, à aligner sur la largeur de la grille de la
-  maquette une fois relue), biens `isOnline = true` uniquement. Pas de critère de prix pour l'instant
-  (aucune info ville/quartier structurée à part l'adresse libre).
+- **Section « Biens similaires » : affichée seulement s'il existe au moins un résultat** (sinon masquée). Critère **tranché le
+  11/11/2026** : les biens en ligne de la **même catégorie ou du même type** (disponibles ou non), jamais le bien lui-même, aucun
+  autre critère (ni prix, ni secteur) ; la route en rend 5, la fiche en montre 4.
 - Les deux sections dépendent donc d'une **vérification serveur avant rendu** (le service résout les
   données, le composant n'affiche la section que si elles existent) — pas un `if` côté client qui
   masque un bloc vide après coup.
@@ -121,12 +119,11 @@ du catalogue »*. Rien à concevoir, juste à brancher :
 - Rappel de `carte.md` : tuiles et noms de rues chargés depuis GitHub (pas d'hébergement propre), sans
   licence claire pour les noms de rues — déjà un point ouvert transverse, pas propre à cette page.
 
-## 4. Biens similaires — prérequis API
+## 4. Biens similaires — API (faite le 11/11/2026)
 
-Même trou que l'accueil et le catalogue (`accueil-catalogue.md` §6, `catalogue-biens.md` §6) :
-**aucune lecture publique des biens n'existe aujourd'hui**. Cette section a en plus besoin d'une
-méthode dédiée (ou d'un paramètre sur la future lecture publique) qui exclut le bien courant et filtre
-par catégorie — à construire avec le reste de l'API publique des biens, pas isolément.
+Le prérequis (une lecture publique qui exclut le bien courant et filtre par catégorie ou type) est construit :
+`PropertiesServicesImpl.catalogSimilar` et `GET /api/v1/property/[id]/catalog/similar`, cf.
+[decisions/fiche-du-bien.md](../../decisions/fiche-du-bien.md).
 
 ## 5. À faire une fois pencil reconnecté
 
