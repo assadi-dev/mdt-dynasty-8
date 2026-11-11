@@ -12,10 +12,16 @@ import { PropertySectionHeading } from "./property-section-heading"
 const TEXTS = CATALOG.property.location
 const HEADING_ID = "fiche-bien-localisation"
 
-// La section Localisation : la carte de Los Santos **figée** (`interactive={false}` : ni glisser ni zoomer dans une page
-// qui défile), avec le repère du bien et la vue que l'agent a enregistrée (centre, zoom), puis la légende — la rue et le
-// quartier du repère (`findGtaAddress`), jamais l'adresse libre du bien. La page ne la rend que si le bien a un repère
-// (`mapView` à `null` sinon, décidé par la projection) : jamais de section vide ni de carte sans repère.
+// La section Localisation : la carte de Los Santos, avec le repère du bien **au centre** de la vue, puis la légende — la
+// rue et le quartier du repère (`findGtaAddress`), jamais l'adresse libre du bien. La page ne la rend que si le bien a un
+// repère (`mapView` à `null` sinon, décidé par la projection) : jamais de section vide ni de carte sans repère.
+//
+// - **Centrée sur le repère** : la carte part du repère (`positions`) et de son zoom enregistré (`zoom`), **pas** du centre
+//   enregistré (`mapView.center`, la vue que l'agent avait en plaçant le repère : elle peut le laisser au bord du cadre, ou
+//   hors du cadre). Le bouton « Centrer sur le repère » y revient après un déplacement.
+// - **Interactive** : on la déplace (glisser, flèches du clavier) et on zoome (boutons `+` et `−`, pincement sur un écran
+//   tactile). La molette ne zoome qu'avec Ctrl ou ⌘ (`wheelZoom="modifier"`) : seule, elle fait défiler la page, que la
+//   carte, posée au milieu, ne doit pas bloquer. Une étiquette le dit dès la largeur tablette.
 //
 // La carte (Leaflet) ne se charge que dans le navigateur : un squelette tient sa place (`GtaMap`), la section a donc sa
 // hauteur dès le HTML du serveur. La légende arrive après (polygones chargés depuis GitHub) ; sans lieu connu, rien.
@@ -37,8 +43,9 @@ export function PropertyLocation({ mapView }: { mapView: PropertyMapView }) {
       <figure className="flex flex-col gap-4">
         <GtaMap
           positions={[[mapView.x, mapView.y]]}
-          viewport={{ center: mapView.center, zoom: mapView.zoom }}
-          interactive={false}
+          zoom={mapView.zoom}
+          wheelZoom="modifier"
+          controls
           label={TEXTS.map}
           className="h-72 overflow-hidden rounded-lg border border-lux-cream/18 sm:h-96 lg:h-[420px]"
         />

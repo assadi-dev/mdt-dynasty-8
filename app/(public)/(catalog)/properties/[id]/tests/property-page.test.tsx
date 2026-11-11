@@ -39,11 +39,21 @@ vi.mock("next/navigation", async (importOriginal) => ({
   }),
 }))
 
-// La carte (Leaflet) ne se charge pas dans jsdom : une image nommée suffit. La légende vient de `findGtaAddress`.
+// La carte (Leaflet) ne se charge pas dans jsdom : une zone nommée suffit (une image quand elle est figée, comme la vraie),
+// et on garde les props du dernier rendu pour les vérifier. La légende vient de `findGtaAddress`.
+const gtaMap = vi.hoisted(() => ({
+  props: undefined as Record<string, unknown> | undefined,
+}))
 vi.mock("@/components/shared/Map/gta-map", () => ({
-  GtaMap: ({ label }: { label?: string }) => (
-    <div role="img" aria-label={label} />
-  ),
+  GtaMap: (props: { label?: string; interactive?: boolean }) => {
+    gtaMap.props = props
+    return (
+      <div
+        role={props.interactive === false ? "img" : "region"}
+        aria-label={props.label}
+      />
+    )
+  },
 }))
 vi.mock("@/components/shared/Map/gta-places", () => ({
   findGtaAddress: vi.fn(async () => "Prosperity St, Del Perro"),
@@ -147,6 +157,7 @@ async function renderPage(id = ID) {
 }
 
 beforeEach(() => {
+  gtaMap.props = undefined
   // Dans jsdom, `page.tsx` précharge dans le client TanStack du navigateur, un singleton : sans ce vidage, la liste d'un test
   // (fraîche une minute) serait relue par les suivants.
   getQueryClient().clear()
@@ -210,7 +221,7 @@ describe("rendu (préchargement serveur)", () => {
       screen.getByRole("heading", { level: 2, name: "Le quartier" })
     ).toBeInTheDocument()
     expect(
-      screen.getByRole("img", {
+      screen.getByRole("region", {
         name: "Emplacement du bien sur la carte de Los Santos",
       })
     ).toBeInTheDocument()
@@ -362,6 +373,42 @@ describe("rendu (préchargement serveur)", () => {
     ).toBeInTheDocument()
   })
 
+  test("la carte de la localisation est interactive et centrée sur le repère, pas sur la vue enregistrée", async () => {
+    // Le repère est à (-1265.42, -812.77) ; l'agent avait enregistré un autre centre, qui le laissait au bord du cadre.
+    serverDetail.mockResolvedValue(
+      detail({
+        mapView: {
+          x: -1265.42,
+          y: -812.77,
+          center: [-1100, -600],
+          zoom: 4,
+        },
+      })
+    )
+    stubNetwork()
+
+    await renderPage()
+
+    expect(gtaMap.props).toMatchObject({
+      // Le repère seul : la carte se centre dessus, au zoom enregistré.
+      positions: [[-1265.42, -812.77]],
+      zoom: 4,
+      // On la déplace et on zoome : glisser, boutons `+` / `−` / « Centrer », molette avec Ctrl ou ⌘ (seule, elle fait
+      // défiler la page).
+      wheelZoom: "modifier",
+      controls: true,
+    })
+    expect(gtaMap.props?.interactive).not.toBe(false)
+    // Jamais la vue enregistrée (`mapView.center`) : elle décentrerait le repère.
+    expect(gtaMap.props).not.toHaveProperty("viewport")
+    // Une carte qu'on manipule est une zone nommée, pas une image.
+    expect(
+      screen.getByRole("region", {
+        name: "Emplacement du bien sur la carte de Los Santos",
+      })
+    ).toBeInTheDocument()
+  })
+
   test("sans repère ni description : ni section Localisation ni section Description", async () => {
     serverDetail.mockResolvedValue(detail({ mapView: null, description: null }))
     stubNetwork()
@@ -371,7 +418,9 @@ describe("rendu (préchargement serveur)", () => {
     expect(
       screen.queryByRole("heading", { name: "Le quartier" })
     ).not.toBeInTheDocument()
-    expect(screen.queryByRole("img", { name: /carte/ })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole("region", { name: /carte/ })
+    ).not.toBeInTheDocument()
     expect(
       screen.queryByRole("heading", { name: "À propos du bien" })
     ).not.toBeInTheDocument()

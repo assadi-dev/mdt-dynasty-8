@@ -366,7 +366,7 @@ via URL signée ou publique selon que le bien est publié.
   et `maquette/decisions/catalogue-biens.md` (libellés à revérifier, animations à faire).
 - Fiche publique `/properties/[id]` faite (06/11/2026) : en-tête (nom, accroche, état, type, catégorie, prix isolés), galerie
   (photo principale + rail de 5 vignettes, « +N », visionneuse `react-photo-view` `PhotoSlider`), Description et Localisation
-  (`GtaMap` figée) seulement si le bien en a, Biens similaires lus par `GET /api/v1/property/[id]/catalog/similar` (11/11/2026 : biens en ligne de la même catégorie ou du même type, jamais le bien lui-même ; 5 rendus, 4 montrés ; section masquée sans résultat) ; pas de
+  (`GtaMap` interactive, centrée sur le repère) seulement si le bien en a, Biens similaires lus par `GET /api/v1/property/[id]/catalog/similar` (11/11/2026 : biens en ligne de la même catégorie ou du même type, jamais le bien lui-même ; 5 rendus, 4 montrés ; section masquée sans résultat) ; pas de
   section « Caractéristiques ». Lecture **publique** dédiée `GET /api/v1/property/[id]/catalog`
   (`PropertiesServicesImpl.catalogDetail`, même règle « bien catalogué ») ; lue une fois par requête (`cache` de React) pour
   `generateMetadata` et le préchargement ; **même 404** (`not-found.tsx`, `noindex`) pour un id inconnu ou mal formé, un bien

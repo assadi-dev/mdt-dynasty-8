@@ -37,7 +37,7 @@ note `UxMBC`). Prolonge [catalogue-des-biens.md](catalogue-des-biens.md).
   hors ligne ou sans photo active donnent **la même** `NotFound` « Bien introuvable. » (pas de 400 pour un id mal formé :
   l'adresse d'une fiche inexistante est une page introuvable). Même réponse de la route (`{ message }`, 404), même page.
 - **Sections décidées par les données, côté serveur** : Description si `description !== null`, Localisation si
-  `mapView !== null` (carte `GtaMap` figée, légende tirée du repère par `findGtaAddress`, jamais de l'adresse libre), Biens
+  `mapView !== null` (carte `GtaMap` interactive centrée sur le repère, légende tirée du repère par `findGtaAddress`, jamais de l'adresse libre), Biens
   similaires s'il y en a au moins un (sinon la section est **masquée**). Pas de section « Caractéristiques ».
 
 ## La page
@@ -58,6 +58,14 @@ note `UxMBC`). Prolonge [catalogue-des-biens.md](catalogue-des-biens.md).
   contrôlée de la lib : `images`, `visible` / `onClose`, `index` / `onIndexChange`), plutôt que `PhotoProvider` / `PhotoView`,
   qui ne connaissent que les photos rendues dans la page (le rail n'en montre que 5). Chargée en `dynamic` à la première
   ouverture ; le focus revient à la photo principale à la fermeture (`afterClose`).
+- **Localisation** (11/11/2026) : la carte `GtaMap` est **centrée sur le repère** (`positions={[[x, y]]}` et `zoom`, **jamais
+  `mapView.center`** : le centre enregistré est la vue de l'agent quand il a placé le repère, qui pouvait le laisser au bord
+  du cadre, voire hors cadre) et **interactive** : glisser, boutons `+` / `−` / « Centrer sur le repère », pincement sur écran
+  tactile, flèches du clavier. `wheelZoom="modifier"` : la molette ne zoome qu'avec Ctrl ou ⌘ (étiquette dès la largeur
+  tablette), seule elle fait défiler la page. Elle est une zone nommée (`region`), plus une image. Vérifié dans le navigateur
+  sur la base de dev : le bout du repère tombe à 0 px du centre, zoom par les boutons (3 ↔ 4), molette sans Ctrl sans effet,
+  avec Ctrl zoom, glissement à la souris, « Centrer » ramène à 0 px. **Limite** : sur un écran tactile, un doigt posé sur la
+  carte la déplace au lieu de faire défiler la page ; le reste de la page (au-dessus, au-dessous) défile normalement.
 - **Mouvement** : rien d'ajouté ; attributs posés pour `animation-expert` (`data-catalog-header`, `-prices`, `-gallery`, `-photo`,
   `-thumb`, `-section`, `-heading`, `-card`, `-not-found`).
 
