@@ -61,13 +61,15 @@ test("une page dont le chemin commence seulement par celui de « Biens » ne l'a
   expect(link("Biens")).not.toHaveAttribute("aria-current")
 })
 
-test("un bouton à l'icône seule, nommé « Tableau de bord », mène au tableau de bord sous `sm`", () => {
+test("elle ne s'affiche que dès `lg` : sous `lg`, c'est la barre mobile qui la remplace", () => {
+  const { container } = render(<GlassNavbar />)
+
+  expect(container.firstElementChild).toHaveClass("hidden", "lg:flex")
+})
+
+test("« Espace membre » mène à la connexion, et le rond du mobile n'est plus ici", () => {
   render(<GlassNavbar />)
 
-  const dashboard = link("Tableau de bord")
-  expect(dashboard).toHaveAttribute("href", "/dashboard")
-  // Icône seule : aucun texte visible, le nom vient de `aria-label`.
-  expect(dashboard).toHaveTextContent("")
-  // Visible sous `sm` seulement : au-delà, « Espace membre » prend la place.
-  expect(dashboard).toHaveClass("sm:hidden")
+  expect(link("Espace membre")).toHaveAttribute("href", "/connexion")
+  expect(screen.queryByRole("link", { name: "Tableau de bord" })).toBeNull()
 })

@@ -169,10 +169,10 @@ Frames liées : [[accueil-catalogue]] (même système, même navbar, mêmes cart
 |---|---|
 | §1 / §6 « bien catalogué » | **tranché** : en ligne, non supprimé, **avec au moins une photo active** (la règle des biens d'exception et de la Galerie, posée en SQL). Aucune appartenance à la Galerie exigée. |
 | §3 filtres | panneau `CatalogFiltersPanel` (fond `surface-1`, rayon 8, liseré or/20, intitulés visibles) ; mêmes champs que la Galerie (`PropertyFiltersFields`, **extrait et partagé**, la barre de la Galerie l'utilise) + « Trier par » ; appliqués **au clic sur « Valider »** (ou Entrée), état dans l'URL (`search`, `typeId`, `categoryId`, `isAvailable`, `orderBy`, `orderDirection`). Le filtre « Catégorie » est gardé. |
-| §4 carte | `PropertyGalleryCard` telle quelle : **ni prix ni surface** (décision reconduite). Grille 4 / 3 / 2 / 1 colonnes (`xl` / `lg` / `sm` / base), dernière rangée incomplète laissée vide. |
+| §4 carte | `PropertyGalleryCard` telle quelle : **ni prix ni surface** (décision reconduite). Grille 4 / 3 / 2 colonnes (`xl` / `sm` / base : **deux colonnes dès le mobile, trois dès `sm`** depuis le 11/11/2026, même grille que la Galerie de l'accueil), dernière rangée incomplète laissée vide. |
 | §4 infini | `useInfiniteQuery` + `useInfiniteSentinel` (réutilisé tel quel) sur le pied de liste ; pages de 12. Rangée de chargement = squelettes aux dimensions des cartes (`PropertyGalleryCardSkeleton`, partagé avec la Galerie). Le hook infini reste dans la page (`properties/hooks/`) : la fiche bien n'en a pas encore besoin. |
 | §6 API | `GET /api/v1/properties/catalog`, publique, pagination `page` / `pageSize` classique, tri `createdAt` / `name` (jamais par prix), `availableTotal` en plus du `total`. |
-| §7 mobile | pas d'artboard : repli maison — une colonne sous `sm`, panneau pleine largeur (champs empilés, puis deux colonnes dès `sm`, une rangée dès `xl`), aucun `backdrop-blur` ajouté. |
+| §7 mobile | pas d'artboard : repli maison — **deux colonnes de cartes sous `sm`, trois de `sm` à `xl`** (écart resserré sous `sm`, nom des biens tronqué, cartes au rapport 313 × 400 sous `xl`), barre de filtres en colonne sous `sm` (recherche, puis « Filtres » pleine largeur) puis sur une rangée, aucun `backdrop-blur` ajouté. |
 
 **Libellés non vérifiés sur la maquette** (tous dans `constants/catalog.ts`, `CATALOG.properties.*`, un seul endroit à
 corriger) :
@@ -193,3 +193,10 @@ entrée échelonnée des **nouvelles** cartes à chaque page (`li[data-catalog-c
 remontent pas) ; transition squelette → contenu (`[data-catalog-loading]`) ; compteur qui défile
 (`[data-catalog-count]`) ; atténuation pendant le changement de filtres (aujourd'hui `opacity-50` sur la grille) ; pied de
 liste `[data-catalog-status]`. Le tout sous `prefers-reduced-motion`.
+
+## 12. Filtres dans un popover (11/11/2026)
+
+Écart **voulu** avec la trame `Zb8gZ` (qui montre quatre listes et « Valider » en une rangée) : sur demande, la barre ne garde
+que la recherche et un bouton **« Filtres »**, et les listes (type de bien, catégorie, disponibilité, tri) passent dans un
+**popover** avec « Réinitialiser » et « Appliquer » (or). Pas de trame dans la maquette : à dessiner si elle doit refléter la page.
+Détail et comportements : `decisions/catalogue-des-biens.md`, « Filtres ».

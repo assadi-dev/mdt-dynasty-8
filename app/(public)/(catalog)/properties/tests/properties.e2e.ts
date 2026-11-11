@@ -48,7 +48,9 @@ test("la route publique ne rend que la projection publique des biens en ligne", 
   }
   // Un tri par prix n'existe pas : le catalogue n'en montre aucun.
   expect(
-    (await request.get("/api/v1/properties/catalog?orderBy=rentalPrice")).status()
+    (
+      await request.get("/api/v1/properties/catalog?orderBy=rentalPrice")
+    ).status()
   ).toBe(400)
 })
 
@@ -82,9 +84,17 @@ test("les filtres posés par la Galerie de l'accueil sont relus à l'ouverture",
   await expect(
     panel.getByRole("searchbox", { name: "Rechercher une adresse" })
   ).toHaveValue("zzzz-introuvable")
+  // Les listes sont dans le popover du bouton « Filtres », qui compte celle qui est posée.
   await expect(
-    panel.getByRole("combobox", { name: "Disponibilité" })
+    panel.getByRole("button", { name: "Filtres, 1 actif" })
+  ).toBeVisible()
+  await panel.getByRole("button", { name: /^Filtres/ }).click()
+  await expect(
+    page
+      .getByRole("dialog", { name: "Filtres du catalogue" })
+      .getByRole("combobox", { name: "Disponibilité" })
   ).toHaveText(/Indisponible/)
+  await page.keyboard.press("Escape")
   await expect(page.getByText("Aucun bien ne correspond")).toBeVisible()
 
   // « Effacer les filtres » vide l'URL et le panneau.
@@ -95,19 +105,46 @@ test("les filtres posés par la Galerie de l'accueil sont relus à l'ouverture",
   ).toHaveValue("")
 })
 
-test("« Valider » applique la recherche dans l'URL, pas la frappe", async ({
+test("Entrée applique la recherche dans l'URL, pas la frappe", async ({
   page,
 }) => {
   await page.goto("/properties")
   const panel = page.getByRole("search", { name: "Filtrer le catalogue" })
-  await panel
-    .getByRole("searchbox", { name: "Rechercher une adresse" })
-    .fill("zzzz-introuvable")
+  const search = panel.getByRole("searchbox", {
+    name: "Rechercher une adresse",
+  })
+  await search.fill("zzzz-introuvable")
   await expect(page).toHaveURL(/\/properties$/)
 
-  await panel.getByRole("button", { name: "Valider" }).click()
+  await search.press("Enter")
   await expect(page).toHaveURL(/\/properties\?search=zzzz-introuvable$/)
   await expect(page.getByText("Aucun bien ne correspond")).toBeVisible()
+})
+
+test("« Appliquer » pose les listes du popover dans l'URL et le referme ; « Réinitialiser » les remet à zéro", async ({
+  page,
+}) => {
+  await page.goto("/properties")
+  const panel = page.getByRole("search", { name: "Filtrer le catalogue" })
+  await panel.getByRole("button", { name: "Filtres" }).click()
+  const popover = page.getByRole("dialog", { name: "Filtres du catalogue" })
+
+  await popover.getByRole("combobox", { name: "Disponibilité" }).click()
+  await page.getByRole("option", { name: "Indisponible", exact: true }).click()
+  // Rien n'est parti avant « Appliquer ».
+  await expect(page).toHaveURL(/\/properties$/)
+
+  await popover.getByRole("button", { name: "Appliquer" }).click()
+  await expect(page).toHaveURL(/\/properties\?isAvailable=false$/)
+  await expect(popover).toBeHidden()
+  await expect(
+    panel.getByRole("button", { name: "Filtres, 1 actif" })
+  ).toBeVisible()
+
+  await panel.getByRole("button", { name: /^Filtres/ }).click()
+  await popover.getByRole("button", { name: "Réinitialiser" }).click()
+  await popover.getByRole("button", { name: "Appliquer" }).click()
+  await expect(page).toHaveURL(/\/properties$/)
 })
 
 // Les liens de la navbar ne sont affichés qu'à partir de `lg` : on les clique sur le projet bureau.

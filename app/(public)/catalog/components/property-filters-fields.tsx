@@ -26,22 +26,18 @@ const TEXTS = CATALOG.filters
 type Choice = { id: string; name: string }
 
 // Les quatre champs de filtre des biens — la recherche d'une adresse, le type de bien, la catégorie et la disponibilité —,
-// **communs à la Galerie de l'accueil** (dans son menu « Filtres ») **et au catalogue complet** (dans son panneau, avec
-// le tri en plus). Le composant ne fait qu'éditer le brouillon (`draft`, `onChange`) : l'appelant décide quand il
-// s'applique (« Valider ») et où le pose la mise en page (il rend un fragment, chaque champ est un enfant direct de
-// l'appelant, sa colonne ou sa grille).
+// **communs à la Galerie de l'accueil** (dans son menu « Filtres ») **et au catalogue complet** (dont le panneau garde la
+// recherche dans sa barre et pose les trois listes dans un popover, avec le tri en plus). Les composants ne font
+// qu'éditer le brouillon (`draft`, `onChange`) : l'appelant décide quand il s'applique et où le pose la mise en page (ils
+// rendent un fragment, chaque champ est un enfant direct de l'appelant, sa colonne ou sa grille).
+//
+// `PropertyFiltersFields` les pose tous les quatre ; `PropertySearchFilter` (la recherche) et `PropertySelectFilters` (les
+// trois listes) se posent chacun à leur place.
 //
 // Les choix du type et de la catégorie sont ceux qui sont **visibles** (`types`, `categories`, lus en base) ; le premier,
 // « Tous les types » ou « Toutes les catégories », ne pose aucun filtre. `labelled` : un intitulé visible au-dessus de
 // chaque champ (`FilterField`).
-export function PropertyFiltersFields({
-  draft,
-  onChange,
-  types,
-  categories,
-  labelled = false,
-  className,
-}: {
+type FieldsProps = {
   draft: PropertyFiltersDraft
   onChange: (draft: PropertyFiltersDraft) => void
   types: Choice[]
@@ -49,7 +45,47 @@ export function PropertyFiltersFields({
   labelled?: boolean
   // Posée sur chaque champ (ou son bloc intitulé) : sa place dans la grille de l'appelant.
   className?: { search?: string; field?: string }
-}) {
+}
+
+export function PropertyFiltersFields(props: FieldsProps) {
+  return (
+    <>
+      <PropertySearchFilter {...props} />
+      <PropertySelectFilters {...props} />
+    </>
+  )
+}
+
+export function PropertySearchFilter({
+  draft,
+  onChange,
+  labelled = false,
+  className,
+}: Pick<FieldsProps, "draft" | "onChange" | "labelled" | "className">) {
+  return (
+    <FilterField
+      label={labelled ? TEXTS.search : undefined}
+      className={className?.search}
+    >
+      <SearchField
+        value={draft.search}
+        onChange={(search) => onChange({ ...draft, search })}
+        label={TEXTS.search}
+        placeholder={TEXTS.searchPlaceholder}
+        inputClassName={FILTER_INPUT_CLASS}
+      />
+    </FilterField>
+  )
+}
+
+export function PropertySelectFilters({
+  draft,
+  onChange,
+  types,
+  categories,
+  labelled = false,
+  className,
+}: FieldsProps) {
   const typeItems = [
     { value: ALL_CHOICE, label: TEXTS.allTypes },
     ...types.map((type) => ({ value: type.id, label: type.name })),
@@ -70,15 +106,6 @@ export function PropertyFiltersFields({
 
   return (
     <>
-      <FilterField label={label(TEXTS.search)} className={className?.search}>
-        <SearchField
-          value={draft.search}
-          onChange={(search) => onChange({ ...draft, search })}
-          label={TEXTS.search}
-          placeholder={TEXTS.searchPlaceholder}
-          inputClassName={FILTER_INPUT_CLASS}
-        />
-      </FilterField>
       <FilterField label={label(TEXTS.type)} className={className?.field}>
         <MenuSelect
           label={TEXTS.type}
@@ -122,19 +149,31 @@ export function PropertyFiltersFields({
   )
 }
 
-// « Valider » : le bouton or plein qui soumet le formulaire des filtres (le seul bouton or de la Galerie comme du
-// catalogue). Entrée dans la recherche le soumet aussi : c'est un vrai `submit`.
-export function PropertyFiltersSubmit({ className }: { className?: string }) {
+// Le bouton or plein qui applique les filtres (le seul bouton or de la Galerie comme du catalogue). Par défaut, « Valider » :
+// un vrai `submit`, que Entrée dans la recherche déclenche aussi (la Galerie). Le popover du catalogue le pose hors de tout
+// formulaire (`type="button"`, `onClick`) sous le libellé « Appliquer ».
+export function PropertyFiltersSubmit({
+  className,
+  label = TEXTS.submit,
+  type = "submit",
+  onClick,
+}: {
+  className?: string
+  label?: string
+  type?: "submit" | "button"
+  onClick?: () => void
+}) {
   return (
     <Button
-      type="submit"
+      type={type}
+      onClick={onClick}
       className={cn(
         "h-11 w-full gap-2.25 rounded-md border-0 bg-lux-gold px-5 font-lux-body text-[12.5px] font-semibold tracking-[0.4px] text-lux-ink hover:bg-lux-gold-soft focus-visible:shadow-lux-focus focus-visible:ring-0",
         className
       )}
     >
       <SearchCheck aria-hidden className="size-3.75" />
-      {TEXTS.submit}
+      {label}
     </Button>
   )
 }

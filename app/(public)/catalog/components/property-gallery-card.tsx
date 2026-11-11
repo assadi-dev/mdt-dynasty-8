@@ -2,12 +2,17 @@ import { cn } from "cn"
 import { ArrowUpRight, Bell } from "lucide-react"
 import Link from "next/link"
 
+import { OverflowText } from "@/components/shared/OverflowText/overflow-text"
 import { CATALOG } from "@/constants/catalog"
 import { APP_PAGES } from "@/core/page-and-routes"
 import type { GalleryProperty } from "@/features/gallery/dto/schema"
 
 import { ParallaxPhoto } from "./parallax-photo"
 import { StatusBadge } from "./status-badge"
+
+// Une carte pleine largeur sur mobile, la moitié dès `sm`, 313 px sur grand écran.
+const DEFAULT_SIZES =
+  "(min-width: 1280px) 313px, (min-width: 640px) 50vw, 100vw"
 
 // La carte d'un bien de la Galerie (maquette `WMevK`, 313 × 400, rayon 8) : la photo plein cadre sous un voile, l'état en
 // haut à gauche, puis un panneau pilule de verre en bas avec le nom et un bouton rond. Partagée avec la page
@@ -16,6 +21,10 @@ import { StatusBadge } from "./status-badge"
 // **Parallax** : la photo est une `ParallaxPhoto`, comme celles des biens d'exception de la Sélection. Elle avance moins
 // vite que sa carte au défilement, sans jamais être agrandie (ni au survol : la carte n'a pas de zoom), n'a aucun
 // mouvement sous `prefers-reduced-motion` et en a deux fois moins sur écran tactile.
+//
+// **Un nom trop long défile** (`OverflowText`, `components/shared/OverflowText/`) au lieu d'être coupé net : en boucle sur
+// écran tactile, au survol ou au focus de la carte (`data-overflow-scope`) avec une souris, jamais en mouvement réduit.
+// Au repos, il est tronqué par « … ».
 //
 // Le nom (Cormorant) et le bouton sont plus petits que dans la maquette (23 px et 54 px) : le nom fait 12 px sur mobile et
 // 16 px dès `sm`, le bouton 24 puis 28 px, à peu près la taille du texte. Le panneau n'a plus de hauteur fixe (74 px
@@ -30,11 +39,15 @@ import { StatusBadge } from "./status-badge"
 export function PropertyGalleryCard({
   property,
   heading: Heading = "h3",
+  sizes = DEFAULT_SIZES,
   className,
 }: {
   property: GalleryProperty
   // Le niveau du nom : `h3` sous le titre d'une page, `h4` sous le titre d'une catégorie (la Galerie de l'accueil).
   heading?: "h3" | "h4"
+  // La largeur de la carte selon l'écran (`sizes` de la photo) : à régler quand la grille de l'appelant n'est pas celle
+  // du défaut (le catalogue complet a deux colonnes dès le mobile).
+  sizes?: string
   className?: string
 }) {
   const available = property.status === "available"
@@ -42,6 +55,7 @@ export function PropertyGalleryCard({
 
   return (
     <article
+      data-overflow-scope
       className={cn(
         "relative flex h-100 flex-col justify-end overflow-hidden rounded-lg border bg-lux-surface-2 p-2.5",
         available ? "border-lux-cream/18" : "border-lux-cream/8",
@@ -50,7 +64,7 @@ export function PropertyGalleryCard({
     >
       <ParallaxPhoto
         src={property.coverUrl}
-        sizes="(min-width: 1280px) 313px, (min-width: 640px) 50vw, 100vw"
+        sizes={sizes}
         className={cn(!available && "grayscale")}
       />
       <div
@@ -73,11 +87,11 @@ export function PropertyGalleryCard({
       >
         <Heading
           className={cn(
-            "min-w-0 flex-1 truncate font-lux text-xs leading-normal font-medium sm:text-base",
+            "min-w-0 flex-1 font-lux text-xs leading-normal font-medium sm:text-base",
             available ? "text-lux-cream" : "text-lux-text-nav"
           )}
         >
-          {property.name}
+          <OverflowText>{property.name}</OverflowText>
         </Heading>
         <Link
           href={APP_PAGES.catalogProperty(property.id).path}
