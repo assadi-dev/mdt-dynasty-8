@@ -112,6 +112,63 @@ test("le chiffre d'affaires du mois : les locations d'abord, les ventes sur l'au
   )
 })
 
+// Les lignes d'une carte (nom du secteur, total, part), dans l'ordre affiché.
+const zoneRows = (card: HTMLElement) =>
+  within(card)
+    .getAllByRole("listitem")
+    .map((item) => plain(item.textContent))
+
+test("le chiffre d'affaires par secteur : une barre par secteur avec son total et sa part, aucun choix = tous", async () => {
+  renderPage()
+
+  const card = screen.getByRole("region", {
+    name: "Chiffre d'affaires par secteur",
+  })
+  await within(card).findByText("Nord")
+  expect(zoneRows(card)).toEqual([
+    "Blaine County100 400$13 %",
+    "Las Venturas0$0 %",
+    "Nord398 400$53 %",
+    "Sud247 350$33 %",
+  ])
+  expect(plain(card.textContent)).toContain(
+    "Part de chaque secteur dans le chiffre d'affaires"
+  )
+  expect(
+    within(card).getByRole("combobox", { name: "Filtrer par secteur" })
+  ).toHaveTextContent("Tous les secteurs")
+})
+
+test("le filtre liste les secteurs disponibles : en cocher garde ceux-là, « Effacer » les rend tous", async () => {
+  renderPage()
+
+  const card = screen.getByRole("region", {
+    name: "Chiffre d'affaires par secteur",
+  })
+  await within(card).findByText("Nord")
+  const filter = within(card).getByRole("combobox", {
+    name: "Filtrer par secteur",
+  })
+
+  fireEvent.click(filter)
+  expect(
+    screen.getAllByRole("option").map((option) => option.textContent)
+  ).toEqual(["Blaine County", "Las Venturas", "Nord", "Sud"])
+
+  fireEvent.click(screen.getByRole("option", { name: "Sud" }))
+  await waitFor(() => expect(zoneRows(card)).toEqual(["Sud247 350$33 %"]))
+  // La part reste celle du CA de tous les secteurs : la barre ne s'étire pas à 100 %.
+  fireEvent.click(screen.getByRole("option", { name: "Nord" }))
+  await waitFor(() =>
+    expect(zoneRows(card)).toEqual(["Nord398 400$53 %", "Sud247 350$33 %"])
+  )
+  expect(filter).toHaveTextContent("Sud +1")
+
+  fireEvent.click(screen.getByRole("button", { name: "Effacer" }))
+  await waitFor(() => expect(zoneRows(card)).toHaveLength(4))
+  expect(filter).toHaveTextContent("Tous les secteurs")
+})
+
 test("les annonces : en attendant leur page, une vidéo d'attente muette en boucle", () => {
   renderPage()
 

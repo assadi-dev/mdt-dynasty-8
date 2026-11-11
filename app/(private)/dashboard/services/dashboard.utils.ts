@@ -1,3 +1,5 @@
+import type { ZoneRevenue } from "../types/dashboard"
+
 const AMOUNT_FORMAT = new Intl.NumberFormat("fr-FR", {
   maximumFractionDigits: 0,
 })
@@ -96,4 +98,22 @@ export function toShares<T extends { amount: number }>(items: T[]) {
     ...item,
     share: total === 0 ? 0 : item.amount / total,
   }))
+}
+
+// Les secteurs que la carte du CA par secteur affiche. `selectedIds` vide : tous. Une sélection qui ne contient que
+// des secteurs disparus (supprimés depuis) vaut « tous » : la carte n'est jamais vide à cause d'un choix périmé.
+// La part de chaque secteur se calcule sur le CA de **tous** les secteurs, pas sur celui des secteurs choisis : les
+// barres gardent leur longueur quand on coche ou décoche un secteur (un secteur seul ne serait sinon jamais qu'à
+// 100 %). `leaderId` : le secteur affiché qui rapporte le plus, aucun si aucun n'a rien rapporté.
+export function toZoneRevenue(zones: ZoneRevenue[], selectedIds: string[]) {
+  const known = new Set(zones.map((zone) => zone.zoneId))
+  const chosen = new Set(selectedIds.filter((id) => known.has(id)))
+  const items = toShares(zones).filter(
+    (zone) => chosen.size === 0 || chosen.has(zone.zoneId)
+  )
+  const leaderId = items.reduce<(typeof items)[number] | undefined>(
+    (best, item) => (item.amount > (best?.amount ?? 0) ? item : best),
+    undefined
+  )?.zoneId
+  return { items, leaderId, isEmpty: leaderId === undefined }
 }

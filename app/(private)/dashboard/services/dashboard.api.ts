@@ -26,3 +26,8 @@ export const fetchDashboardKpisApi = async (
   if (!response.ok) throw await readHttpError(response)
   return DashboardKpisSchema.parse(await response.json())
 }
+
+// Le chiffre d'affaires par secteur. Il n'y a pas encore de route : cet appel rend toujours le mock, quel que soit
+// `USE_DASHBOARD_MOCK`. Brancher la route ne touche que cette fonction (et le mock, à retirer).
+export const fetchRevenueByZoneApi = async (query: DashboardKpisDto = {}) =>
+  DashboardMock.revenueByZone(query)

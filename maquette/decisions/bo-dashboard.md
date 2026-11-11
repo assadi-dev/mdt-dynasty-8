@@ -67,6 +67,40 @@ Choix faits en codant :
 - **Droits** : sans `dashboard:read-team-stats`, le classement et les dernières opérations ne portent que sur les ventes de
   l'employé (`kpis-du-dashboard.md`).
 
+## Chiffre d'affaires par secteur et nouvel ordre des cartes — fait, données simulées (11/11/2026)
+
+**Pas dans la maquette** : la carte reprend le gabarit de « Chiffre d'affaires en $ » (`O9gKu`) et la coque `DashboardCard` ;
+à dessiner dans la maquette (et à replacer dans la grille) si l'on veut qu'elle fasse foi. Code :
+`components/card/revenue-by-zone-card.tsx`, `hooks/use-revenue-by-zone.ts`, `use-fetch-revenue-by-zone.ts`.
+
+- **Contenu** : titre « Chiffre d'affaires par secteur » (« secteur » est le mot de l'interface, la donnée est la zone,
+  `decisions/zones.md`), un filtre à droite du titre, une barre par secteur (nom, **total en dollars** puis part en %), note
+  « Part de chaque secteur dans le chiffre d'affaires ». Le secteur qui rapporte le plus (parmi ceux affichés) est en or, les autres en
+  crème /30 ; un secteur à 0 reste dans la liste (0 $, 0 %, barre vide) ; sans aucun chiffre : « Aucun chiffre d'affaires pour le moment. ».
+  Pas d'onglets Locations / Ventes : le total d'un secteur compte les deux modes.
+- **Filtre** : `DataTableMultiSelectFilter` (le composant des filtres de tableau, avec `MapPinIcon` comme le filtre « Zone » des employés),
+  ramené à 30 px de haut pour s'aligner sur les onglets de la carte voisine. Il **liste tous les secteurs**, se coche à plusieurs (recherche,
+  « Effacer », compteur) et **aucun choix = tous les secteurs** (bouton « Tous les secteurs »). Désactivé tant que les secteurs chargent.
+  L'état est local à la carte (pas dans l'URL), comme l'onglet de la carte voisine.
+- **Part** : calculée sur le CA de **tous** les secteurs, pas sur celui des secteurs cochés (`toZoneRevenue`, `dashboard.utils.ts`) : les barres
+  gardent leur longueur quand on coche ou décoche (un secteur seul serait sinon toujours à 100 %). Un choix qui ne contient que des secteurs
+  disparus vaut « tous ».
+- **Place et ordre des rangées** (demandes du 11/11/2026, **écart à la maquette**) : la carte a d'abord pris la place du classement, puis celle de
+  « Total des Ventes et Locations » ; chaque carte déplacée a pris la place de la suivante. Ordre actuel : rangée 2 = **Annonces | CA par secteur**
+  (600 / 512 sur `xl`) ; rangée 3 = **Total des Ventes et Locations | Dernières Locations et Ventes** (680 / 432) ; rangée 4 = **Top contributions**,
+  seul, sur toute la largeur (la maquette : activité à droite des annonces, classement à gauche des dernières opérations). Les entrées (`riseIn`)
+  suivent l'ordre de lecture : annonces 0, CA par secteur 1, activité 2, dernières opérations 3, classement 4. La carte du CA par secteur s'étire à la
+  hauteur de la vidéo des annonces : sa note reste en bas (`mt-auto`). Le classement garde ses mesures (cinq lignes de 52 px) : seul en rangée, il
+  ne règle plus sa hauteur sur celle des dernières opérations. Sur mobile le filtre passe sous le titre.
+- **Données simulées** : pas encore de route. `fetchRevenueByZoneApi` (`dashboard.api.ts`) lit **toujours** `DashboardMock.revenueByZone`
+  (quatre secteurs fictifs dont un à 0, somme égale à celle des types du mock), même forme que la réponse à venir ; types locaux
+  `ZoneRevenue` / `RevenueByZone` (`types/dashboard.ts`) en attendant le schéma de la feature. Clé de requête propre
+  (`DASHBOARD_STATS.revenueByZone(période)`) : la période de la page est déjà dans la clé et passée à l'appel, que le mock ignore.
+- **Pour brancher la vraie route** (à faire) : calculer côté `features/dashboard` le revenu par `transaction_types.zone_id` (même calcul que le
+  revenu total, sur les contrats de la période) ; **décider du sort des marges sans secteur** (`zoneId` nul : une ligne « Sans secteur » ? exclues ?) ;
+  rendre **tous les secteurs**, ceux à 0 compris (la carte en tire les choix du filtre) ; déplacer les types dans `dto/schema.ts` et valider la
+  réponse avec ; ne changer que `fetchRevenueByZoneApi` (le drapeau `USE_DASHBOARD_MOCK` reprendra la main) puis retirer le mock.
+
 ## Sélecteur de période — fait (01/11/2026)
 
 Pas de trame dans la maquette de bureau (la maquette mobile `GqPje` n'a que la pastille « Septembre », un choix de mois) : le
@@ -109,3 +143,4 @@ contrôle reprend le gabarit du bouton « Filtres » des listes. Code : `compone
    la place de la vidéo d'attente (`announcements-card.tsx`).
 6. **Graphique** : le projet a `recharts` (3.8) et `components/ui/chart.tsx` (shadcn), inutilisés ; la carte « Total des Ventes et
    Locations » est faite à la main. À migrer si l'on veut des axes, des échelles ou d'autres graphiques.
+7. **CA par secteur réel** (11/11/2026) : la carte (rangée 2) lit un mock ; route, schéma et sort des marges sans secteur à faire (voir plus haut).

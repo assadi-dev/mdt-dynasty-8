@@ -44,6 +44,19 @@ export const DASHBOARD = {
     note: "Part de chaque type de transaction dans le chiffre d'affaires",
     empty: "Aucun chiffre d'affaires pour le moment.",
   },
+  // Le chiffre d'affaires de chaque secteur (les zones : « secteur » est le mot de l'interface). Le filtre est
+  // à choix multiple : aucun choix = tous les secteurs.
+  revenueByZone: {
+    title: "Chiffre d'affaires par secteur",
+    filter: {
+      label: "Filtrer par secteur",
+      all: "Tous les secteurs",
+      search: "Rechercher un secteur",
+      empty: "Aucun secteur trouvé.",
+    },
+    note: "Part de chaque secteur dans le chiffre d'affaires",
+    empty: "Aucun chiffre d'affaires pour le moment.",
+  },
   // Les noms qui se mettent au pluriel (`pluralize`) : « 15 locations · 0 vente ».
   nouns: {
     rental: { one: "location", other: "locations" },

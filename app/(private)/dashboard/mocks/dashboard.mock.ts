@@ -9,6 +9,8 @@ import type {
   WeekdayActivity,
 } from "@/features/dashboard/dto/schema"
 
+import type { RevenueByZone } from "../types/dashboard"
+
 // Données fictives. La page appelle l'API réelle (`/api/v1/dashboard/kpis`, `features/dashboard`) ;
 // `NEXT_PUBLIC_USE_DASHBOARD_MOCK=true` (et les tests) la remplace par ce mock. Il n'est importé que par
 // `services/dashboard.api.ts` ; sa fonction est async et de la forme de la route.
@@ -61,6 +63,16 @@ const TRANSACTION_TYPES = [
 
 // Chiffre d'affaires de chaque type (même ordre) sur l'ensemble des contrats.
 const AMOUNTS = [402_650, 180_000, 31_200, 0, 87_300, 45_000]
+
+// Le chiffre d'affaires de chaque secteur, par ordre alphabétique. Noms et montants fictifs (les secteurs réels sont
+// ceux de l'onglet « Secteurs », « Nord » et « Sud » au seed) ; la somme est celle des types ci-dessus. Un secteur à
+// 0 reste dans la liste, comme un type qui n'a rien rapporté.
+const ZONES: RevenueByZone["zones"] = [
+  { zoneId: "zone-blaine-county", name: "Blaine County", amount: 100_400 },
+  { zoneId: "zone-las-venturas", name: "Las Venturas", amount: 0 },
+  { zoneId: "zone-nord", name: "Nord", amount: 398_400 },
+  { zoneId: "zone-sud", name: "Sud", amount: 247_350 },
+]
 
 // Contrats commencés chaque jour, du lundi au dimanche : la somme est celle des locations et ventes du résumé.
 const WEEKDAY_TOTALS = [220, 215, 330, 260, 310, 110, 144]
@@ -141,5 +153,12 @@ export const DashboardMock = {
       topContributors: TOP_CONTRIBUTORS,
       latestTransactions: LATEST_TRANSACTIONS,
     })
+  },
+
+  // Le chiffre d'affaires par secteur : pas encore de route, la page lit toujours ce mock (même forme que la
+  // réponse à venir, async comme elle). La période est ignorée, comme pour `kpis`.
+  async revenueByZone(_query?: DashboardKpisDto): Promise<RevenueByZone> {
+    await wait(LATENCY_MS)
+    return structuredClone({ zones: ZONES })
   },
 }
