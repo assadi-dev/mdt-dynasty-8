@@ -3,10 +3,16 @@ import { z } from "zod"
 // Plafond technique du nombre de photos d'un bien : borne la taille d'une requête et d'une page de
 // liste. Pas une règle métier de la maquette : à confirmer.
 export const PROPERTY_PHOTOS_MAX = 30
-// Les photos que l'éditeur accepte (maquette de l'étape 4 : « JPG · PNG · 500 Ko maximum par photo »).
-// Seul l'éditeur les applique pour l'instant (Uppy) ; la feature `storage` les reprendra à l'envoi.
-export const PROPERTY_PHOTO_MIME_TYPES = ["image/jpeg", "image/png"] as const
-export const PROPERTY_PHOTO_MAX_SIZE = 500 * 1024
+// Les photos que l'éditeur accepte : JPG, PNG et **WebP**, **800 Ko au plus** par photo (11/11/2026 : la maquette de
+// l'étape 4 disait « JPG · PNG · 500 Ko maximum par photo »). Seul l'éditeur les applique (Uppy) ; le serveur de réception
+// accepte déjà ces trois formats (`UPLOAD_MIME_TYPES`, `features/uploads`), qui en accepte aussi d'autres que le formulaire
+// des biens ne propose pas, et son plafond est plus haut (5 Mo).
+export const PROPERTY_PHOTO_MIME_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+] as const
+export const PROPERTY_PHOTO_MAX_SIZE = 800 * 1024
 // Une photo retirée se restaure pendant ce nombre de jours. Au-delà elle reste retirée (aucune purge
 // pour l'instant : elle viendra avec la feature `storage`).
 export const PROPERTY_PHOTO_RETENTION_DAYS = 30

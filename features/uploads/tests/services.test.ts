@@ -84,6 +84,15 @@ describe("receive", () => {
     expect(write.save.mock.calls[0][0]).not.toHaveProperty("prefix")
   })
 
+  test("un WebP est reçu : son extension est « webp », la clé aussi", async () => {
+    const uploaded = await receive(file("abc", "image/webp", "salon.webp"))
+
+    expect(write.save.mock.calls[0][0].extension).toBe("webp")
+    expect(uploaded.key).toBe(`photos/${NOW.getTime()}.webp`)
+    expect(uploaded.extension).toBe("webp")
+    expect(uploaded.mimetype).toBe("image/webp")
+  })
+
   test("l'extension vient du type vérifié, pas du nom : « evil.php » en image/jpeg s'écrit « .jpg »", async () => {
     const uploaded = await receive(file("x", "image/jpeg", "evil.php"))
 

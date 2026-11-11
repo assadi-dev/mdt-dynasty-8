@@ -49,11 +49,12 @@ table `medias`.
 
 ## Règles
 
-- **L'extension vient du type MIME, pas du nom** : `image/jpeg` → `jpg`, `image/png` → `png`
-  (`UPLOAD_MIME_TYPES`). Un fichier « evil.php » envoyé en `image/jpeg` s'écrit en `.jpg`. Un autre format
-  (WebP, PDF) s'ajoute dans cette table.
+- **L'extension vient du type MIME, pas du nom** : `image/jpeg` → `jpg`, `image/png` → `png`, `image/webp` → `webp`,
+  `image/avif` → `avif` (`UPLOAD_MIME_TYPES`). Un fichier « evil.php » envoyé en `image/jpeg` s'écrit en `.jpg`. Un autre
+  format (PDF) s'ajoute dans cette table. Le message de refus dit les quatre formats : « Format non accepté : JPG, PNG,
+  WebP ou AVIF. »
 - **Taille** : 5 Mo au plus (`UPLOAD_MAX_SIZE`), fichier vide refusé. C'est un plafond serveur ; les écrans
-  posent le leur, plus bas (500 Ko pour une photo de bien, côté Uppy).
+  posent le leur, plus bas (800 Ko pour une photo de bien, côté Uppy).
 - **Deux envois dans la même milliseconde ne se marchent pas dessus** : le dossier `{timestamp}` se réserve
   par un `mkdir` atomique ; s'il existe, le repository prend la milliseconde suivante (la clé rendue porte
   le timestamp retenu, qui peut donc avoir quelques millisecondes d'écart avec l'heure de réception). Uppy
@@ -99,7 +100,7 @@ table `medias`.
 - **Pas de reprise ni de morceaux** : un fichier = une requête (le dossier s'appelle `chunk`, mais il ne
   reçoit pas de morceaux). Un envoi résumable demanderait un autre protocole.
 - **Dossier et format ne sont pas liés** : `videos` et `documents` sont acceptés comme dossier, mais la
-  liste des formats (`UPLOAD_MIME_TYPES`) ne contient que JPG et PNG ; un PDF ou une vidéo sont refusés
+  liste des formats (`UPLOAD_MIME_TYPES`) ne contient que des images (JPG, PNG, WebP, AVIF) ; un PDF ou une vidéo sont refusés
   tant qu'on ne les y ajoute pas. Lier chaque dossier à ses formats (les photos n'acceptent que des images)
   reste à faire.
 - **Nom du paramètre** : `prefix` (et non `path`, nom du premier essai dans la route) : il porte une valeur

@@ -110,7 +110,7 @@ describe("PropertyStepPhotos", () => {
       screen.getByText("Vous pouvez aussi coller vos photos dans la zone")
     ).toBeInTheDocument()
     expect(
-      screen.getByText("JPG · PNG · 500 Ko maximum par photo")
+      screen.getByText("JPG · PNG · WebP · 800 Ko maximum par photo")
     ).toBeInTheDocument()
     expect(screen.queryByText("Photos du bien")).not.toBeInTheDocument()
   })
@@ -128,6 +128,25 @@ describe("PropertyStepPhotos", () => {
     expect(screen.getByText("Photos du bien")).toBeInTheDocument()
     expect(screen.getByText("2 photos")).toBeInTheDocument()
     expect(screen.getByText("· glissez pour réordonner")).toBeInTheDocument()
+  })
+
+  test("une photo WebP est acceptée, comme une JPG ou une PNG", async () => {
+    render(<Harness />)
+
+    drop(
+      photo("facade.webp", "image/webp"),
+      photo("salon.jpg"),
+      photo("cuisine.png", "image/png")
+    )
+
+    await waitFor(() => expect(photos()).toHaveLength(3))
+    expect(photos().map((current) => current.name)).toEqual([
+      "facade.webp",
+      "salon.jpg",
+      "cuisine.png",
+    ])
+    // Aucun refus.
+    expect(screen.queryByText(/format refusé/)).not.toBeInTheDocument()
   })
 
   test("la première photo est la couverture", async () => {
@@ -189,13 +208,32 @@ describe("PropertyStepPhotos", () => {
   test("une photo trop lourde est refusée avec le poids maximum, une bonne passe", async () => {
     render(<Harness />)
 
-    drop(photo("lourde.jpg", "image/jpeg", 600 * 1024), photo("bonne.jpg"))
+    drop(photo("lourde.jpg", "image/jpeg", 900 * 1024), photo("bonne.jpg"))
 
     expect(
-      await screen.findByText("lourde.jpg : dépasse 500 Ko.")
+      await screen.findByText("lourde.jpg : dépasse 800 Ko.")
     ).toBeInTheDocument()
     await waitFor(() => expect(photos()).toHaveLength(1))
     expect(photos()[0].name).toBe("bonne.jpg")
+  })
+
+  test("la limite est de 800 Ko : 600 Ko (refusé avant) et 800 Ko pile passent, un octet de plus est refusé", async () => {
+    render(<Harness />)
+
+    drop(
+      photo("moyenne.jpg", "image/jpeg", 600 * 1024),
+      photo("limite.webp", "image/webp", 800 * 1024),
+      photo("trop.jpg", "image/jpeg", 800 * 1024 + 1)
+    )
+
+    expect(
+      await screen.findByText("trop.jpg : dépasse 800 Ko.")
+    ).toBeInTheDocument()
+    await waitFor(() => expect(photos()).toHaveLength(2))
+    expect(photos().map((current) => current.name)).toEqual([
+      "moyenne.jpg",
+      "limite.webp",
+    ])
   })
 
   test("un format refusé dit quels formats passent", async () => {
@@ -205,7 +243,7 @@ describe("PropertyStepPhotos", () => {
 
     expect(
       await screen.findByText(
-        "plan.pdf : format refusé, seuls JPG et PNG passent."
+        "plan.pdf : format refusé, seuls JPG, PNG et WebP passent."
       )
     ).toBeInTheDocument()
     expect(photos()).toEqual([])
