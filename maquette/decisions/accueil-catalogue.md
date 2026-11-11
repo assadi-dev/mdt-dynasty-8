@@ -447,8 +447,7 @@ l'accueil ne l'est que sur lui-même.
 
 **Elle ne cache rien.** Fixe, `z-40` : sous la navbar et sous les fenêtres, listes déroulantes et visionneuse (`z-50` et plus), qui passent devant ; le conteneur laisse passer les clics autour
 de la pilule (`pointer-events-none`), et la marge du bas suit `env(safe-area-inset-bottom)`. Le **pied de page réserve sa place** (`TAB_BAR_CLEARANCE`, `pb-20` sous `lg`) pour que « Haut de page »
-et les liens légaux ne finissent pas dessous, et le **CTA du Hero** (« Découvrir nos biens ») est remonté sous `lg` (`bottom-30` au lieu de `bottom-16`) : à 390 × 800 il y a 46 px d'air entre
-lui et la barre (mesuré, 667 px de haut compris).
+et les liens légaux ne finissent pas dessous, et le **CTA du Hero** (« Découvrir nos biens ») avait d'abord été remonté de 48 px pour ne pas passer dessous ; **il est revenu à sa place** (`bottom-16`) depuis que la barre est masquée sur le hero (§18).
 
 **Animation (Motion, « tracking »)** — mêmes ressorts que l'`AnimatedSidebar` du BO (`SPRING_LAYOUT` 520 / 42 / 0,8, `SPRING_PRESS` 700 / 35) :
 - la **pastille or glisse** d'une entrée à l'autre, et **part au clic**, sans attendre la nouvelle page (`pending` : l'entrée cliquée, valable tant que l'URL n'a pas changé —
@@ -486,3 +485,21 @@ bord à 0, rayon à 0, haut de 64 px (56 défilé) ; à 1023 px la barre mobile 
 
 **Tests** : `catalog/tests/mobile-navbar.test.tsx` (logo, rond du tableau de bord, aucun lien de navigation, `lg:hidden`, pleine largeur sans liseré ni arrondi ni marge, logo de 28 px) et
 `glass-navbar.test.tsx` (`hidden lg:flex`, plus de rond mobile).
+
+## 18. Barres mobiles masquées sur le hero de l'accueil (11/11/2026)
+
+Sur le hero de l'accueil, plein écran, **`MobileNavbar` (haut) et `CatalogTabBar` (bas) sont masquées** : la photo respire, seule la navbar en verre du bureau (`GlassNavbar`, dès `lg`) reste visible, **elle n'est pas
+concernée**. Elles **apparaissent au-delà de 100 px de défilement** (`HERO_REVEAL_SCROLL`, strictement : à 100 px pile elles sont encore masquées) et **se masquent de nouveau en remontant sous ce seuil** — on est revenu sur le hero.
+
+- **Une seule règle, un hook** : `useHiddenOverHero()` (`catalog/hooks/use-hidden-over-hero.ts`) = « on est sur l'accueil (`APP_PAGES.catalog.path`) et la page n'a pas défilé de plus de 100 px » ; il lit `useScrolled(100)`.
+  **Seul l'accueil a ce hero** : sur `/properties`, `/decorators` et la fiche d'un bien, les barres sont visibles dès le haut de page (sans elles, ces pages n'auraient aucune navigation à cet endroit). Si une autre page
+  reçoit un jour un hero, c'est dans ce hook qu'on l'ajoute.
+- **Masquer sans piéger** : la barre du haut remonte hors de l'écran (`-translate-y-full`) et la barre du bas descend (`translate-y-full`), toutes deux en fondu (300 ms, `ease-out`) ; masquées, elles sont **`inert`** — ni clic
+  ni focus clavier sur ce qu'on ne voit pas (vérifié : 8 appuis sur Tab depuis le haut du hero n'atteignent aucune des deux). `motion-reduce:transition-none` : sous `prefers-reduced-motion`, la bascule est immédiate.
+- **Rendu serveur** : `useScrolled` est faux côté serveur, l'accueil est donc rendu **barres masquées et inertes dans le HTML** (vérifié), sans éclair ; si la page est rechargée déjà défilée, les barres arrivent à l'hydratation.
+- **Mesuré** (390 × 800) : défilé de 100 px → haut et bas masqués (opacité 0, `inert`) ; 101 px → haut `y = 0 → 56`, bas `y = 726 → 800`, opacité 1 ; retour à 40 px → masqués ; `/properties` et `/decorators` → visibles à 0 px ;
+  1440 px → navbar en verre visible, sans transformation.
+- **Le CTA du hero** (« Découvrir nos biens ») revient à `bottom-16` sur tous les écrans : à 101 px de défilement il est déjà à plus de 90 px au-dessus de la barre du bas.
+
+**Tests** : `catalog/tests/use-hidden-over-hero.test.tsx` (seuil, 100 px pile, retour sous le seuil, autres pages, changement de page), `mobile-navbar.test.tsx` et `catalog-tab-bar.test.tsx` (la barre applique l'état : `inert` et
+classes), `glass-navbar.test.tsx` (la navbar du bureau n'est jamais masquée) ; `catalog/tests/scroll-to.ts` simule le défilement.
