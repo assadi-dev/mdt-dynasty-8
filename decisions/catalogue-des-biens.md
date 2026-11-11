@@ -64,6 +64,12 @@ Plan et maquette : [maquette/decisions/catalogue-biens.md](../maquette/decisions
   (`app/(public)/catalog/lib/property-filters.ts`). `GalleryFiltersBar` les utilise tous dans son menu ; le catalogue pose
   `PropertySearchFilter` dans sa barre et `PropertySelectFilters` (avec leurs intitulés) dans son popover, et ajoute
   « Trier par ». Textes communs : `CATALOG.filters` ; ceux du popover : `CATALOG.properties.filters`.
+- **Grille** (11/11/2026) : **deux colonnes dès le mobile** (`grid-cols-2`, écart 12 px sous `sm`, 20 px au-dessus), trois dès
+  `lg`, quatre dès `xl` (`CATALOG_GRID`). Une carte de ~173 px à 390 de large : le nom, déjà en `truncate`, se coupe par des
+  points de suspension (« BB C3 Noir et Bla… »). La rangée de squelettes suit (`CELLS` : deux cases dès le mobile) et la photo
+  déclare sa largeur réelle à `next/image` (`sizes` de `PropertyGalleryCard`, réglé par `CARD_SIZES`), sinon le navigateur
+  chargerait des images pour une carte pleine largeur. Sous `sm`, la carte et son squelette gardent **le rapport du grand écran** (313 × 400, `CARD_FRAME` : `aspect-313/400`, ~173 × 221 px à 390) au lieu de la hauteur fixe de 400 px, qui les étirait ; dès `sm`, la hauteur fixe reprend. La grille des « Biens
+  similaires » de la fiche et la Galerie de l'accueil ne changent pas.
 - **États** : squelettes aux dimensions des cartes (`PropertyGalleryCardSkeleton`, partagé avec la Galerie) au premier
   chargement et pendant la page suivante ; vide (catalogue vide, ou filtres sans résultat + « Effacer les filtres ») ; erreur
   (« Réessayer ») ; échec de la page suivante (les cartes restent, « Réessayer » dans le pied de liste).

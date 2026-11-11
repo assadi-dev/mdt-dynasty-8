@@ -2,11 +2,11 @@ import { cn } from "cn"
 
 import { PropertyGalleryCardSkeleton } from "@/app/(public)/catalog/components/property-gallery-card-skeleton"
 
-import { CATALOG_GRID } from "./catalog-property-grid"
+import { CARD_FRAME, CATALOG_GRID } from "./catalog-property-grid"
 
-// Une case par colonne : la 2ᵉ n'apparaît qu'à deux colonnes (`sm`), la 3ᵉ à trois (`lg`), la 4ᵉ à quatre (`xl`). La
-// rangée fait donc toujours exactement une rangée de la grille.
-const CELLS = ["", "hidden sm:block", "hidden lg:block", "hidden xl:block"]
+// Une case par colonne : deux dès le mobile, la 3ᵉ à trois colonnes (`lg`), la 4ᵉ à quatre (`xl`). La rangée fait donc
+// toujours exactement une rangée de la grille.
+const CELLS = ["", "", "hidden lg:block", "hidden xl:block"]
 
 // La rangée de chargement (`s7jwdZ` « Loading Row », maquette `cD4Ck`) : des squelettes **aux dimensions exactes des
 // cartes**, sur la grille des résultats, jamais de spinner. Sous la grille pendant que la page suivante arrive ; deux
@@ -28,7 +28,10 @@ export function CatalogLoadingRow({
       {Array.from({ length: rows }, (_, row) => (
         <div key={row} className={CATALOG_GRID}>
           {CELLS.map((cell, index) => (
-            <PropertyGalleryCardSkeleton key={index} className={cell} />
+            <PropertyGalleryCardSkeleton
+              key={index}
+              className={cn(CARD_FRAME, cell)}
+            />
           ))}
         </div>
       ))}

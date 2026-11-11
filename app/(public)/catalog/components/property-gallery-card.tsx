@@ -9,6 +9,10 @@ import type { GalleryProperty } from "@/features/gallery/dto/schema"
 import { ParallaxPhoto } from "./parallax-photo"
 import { StatusBadge } from "./status-badge"
 
+// Une carte pleine largeur sur mobile, la moitié dès `sm`, 313 px sur grand écran.
+const DEFAULT_SIZES =
+  "(min-width: 1280px) 313px, (min-width: 640px) 50vw, 100vw"
+
 // La carte d'un bien de la Galerie (maquette `WMevK`, 313 × 400, rayon 8) : la photo plein cadre sous un voile, l'état en
 // haut à gauche, puis un panneau pilule de verre en bas avec le nom et un bouton rond. Partagée avec la page
 // `/properties`, qui montre les mêmes cartes en grille (cf. maquette/decisions/catalogue-biens.md §5).
@@ -30,11 +34,15 @@ import { StatusBadge } from "./status-badge"
 export function PropertyGalleryCard({
   property,
   heading: Heading = "h3",
+  sizes = DEFAULT_SIZES,
   className,
 }: {
   property: GalleryProperty
   // Le niveau du nom : `h3` sous le titre d'une page, `h4` sous le titre d'une catégorie (la Galerie de l'accueil).
   heading?: "h3" | "h4"
+  // La largeur de la carte selon l'écran (`sizes` de la photo) : à régler quand la grille de l'appelant n'est pas celle
+  // du défaut (le catalogue complet a deux colonnes dès le mobile).
+  sizes?: string
   className?: string
 }) {
   const available = property.status === "available"
@@ -50,7 +58,7 @@ export function PropertyGalleryCard({
     >
       <ParallaxPhoto
         src={property.coverUrl}
-        sizes="(min-width: 1280px) 313px, (min-width: 640px) 50vw, 100vw"
+        sizes={sizes}
         className={cn(!available && "grayscale")}
       />
       <div
