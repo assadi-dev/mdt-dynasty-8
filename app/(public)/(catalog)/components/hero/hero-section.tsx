@@ -17,8 +17,8 @@ const FOOTER_OFFSET = { y: 8 }
 // Hero plein écran (frame `AzNTe`, note `jSpjw`) : pas de recherche ni de filtre ici (la
 // recherche est dans l'en-tête de la Galerie).
 // Le CTA de défilement avance d'un écran plutôt que de viser un repère nommé : rien
-// n'existe encore sous le Hero, la section Sélection prendra naturellement sa place. Sous `lg`,
-// il est remonté de la hauteur de la barre du bas (`CatalogTabBar`, 74 px), qui le couvrirait.
+// n'existe encore sous le Hero, la section Sélection prendra naturellement sa place. Sous `lg`, la barre du haut et celle
+// du bas sont masquées sur ce hero jusqu'à 100 px de défilement (`useHiddenOverHero`) : le CTA reste à sa place.
 export function HeroSection() {
   return (
     <section className="relative flex min-h-svh flex-col items-center justify-start overflow-hidden px-6 text-center md:justify-center">
@@ -75,7 +75,7 @@ export function HeroSection() {
           })
         }}
         aria-label="Découvrir nos biens"
-        className="absolute bottom-30 flex flex-col items-center gap-3 lg:bottom-16"
+        className="absolute bottom-16 flex flex-col items-center gap-3"
       >
         <Reveal
           as="span"
