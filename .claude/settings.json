@@ -285,7 +285,8 @@
       "Bash(curl -s \"http://localhost:3000/api/v1/decorators/catalog?search=perez\")",
       "Bash(curl -s \"http://localhost:3000/api/v1/decorators/catalog?orderBy=phone\")",
       "Bash(xargs -0 pnpm exec eslint)",
-      "Bash(echo \"exit $?\")"
+      "Bash(echo \"exit $?\")",
+      "Bash(npx prettier *)"
     ]
   }
 }

@@ -6,6 +6,7 @@ import { cn } from "cn"
 
 import { APP_PAGES } from "@/core/page-and-routes"
 
+import { useHiddenOverHero } from "../../hooks/use-hidden-over-hero"
 import { useScrolled } from "../../hooks/use-scrolled"
 import { CatalogLogo } from "./catalog-logo"
 
@@ -18,14 +19,20 @@ import { CatalogLogo } from "./catalog-logo"
 // Elle ne porte aucun lien de navigation : ceux-ci sont dans la barre du bas (`CatalogTabBar`). Reste le logo (vers
 // l'accueil) et, tout à droite, un rond à l'icône seule vers le tableau de bord (`proxy.ts` renvoie vers la connexion,
 // puis ici, un visiteur sans session) ; le style du bouton rond or.
+//
+// **Sur le hero de l'accueil, elle est masquée** (remontée hors de l'écran, en fondu) jusqu'à 100 px de défilement
+// (`useHiddenOverHero`) ; masquée, elle est `inert` : ni clic ni focus clavier sur ce qu'on ne voit pas.
 export function MobileNavbar() {
   const scrolled = useScrolled()
+  const hidden = useHiddenOverHero()
 
   return (
     <header
+      inert={hidden}
       className={cn(
-        "fixed inset-x-0 top-0 z-50 flex items-center justify-between bg-lux-ink/65 px-4 shadow-lux-nav backdrop-blur-lux-lg transition-all duration-300 lg:hidden",
-        scrolled ? "h-14 bg-lux-ink/85" : "h-16"
+        "fixed inset-x-0 top-0 z-50 flex items-center justify-between bg-lux-ink/65 px-4 shadow-lux-nav backdrop-blur-lux-lg transition-all duration-300 motion-reduce:transition-none lg:hidden",
+        scrolled ? "h-14 bg-lux-ink/85" : "h-16",
+        hidden && "-translate-y-full opacity-0"
       )}
     >
       <CatalogLogo className="h-7" />

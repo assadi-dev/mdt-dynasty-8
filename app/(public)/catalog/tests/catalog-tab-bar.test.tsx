@@ -1,7 +1,9 @@
 import { fireEvent, render, screen, within } from "@testing-library/react"
+import { act } from "react"
 import { beforeEach, expect, test, vi } from "vitest"
 
 import { CatalogTabBar } from "../components/nav/catalog-tab-bar"
+import { scrollTo } from "./scroll-to"
 
 // La barre lit la page courante : on la règle par test, sans naviguer.
 let pathname = "/"
@@ -9,6 +11,8 @@ vi.mock("next/navigation", () => ({ usePathname: () => pathname }))
 
 beforeEach(() => {
   pathname = "/"
+  // Sur l'accueil, la barre n'apparaît qu'après 100 px de défilement : ces tests la regardent déjà visible.
+  scrollTo(200)
 })
 
 const bar = () => screen.getByRole("navigation", { name: "Navigation mobile" })
@@ -238,4 +242,37 @@ test("les pastilles sont décoratives et laissent passer les clics", () => {
     expect(pill(name)).toHaveAttribute("aria-hidden", "true")
     expect(pill(name)).toHaveClass("pointer-events-none")
   }
+})
+
+// --- Masquée sur le hero de l'accueil ---
+
+const wrapper = () => bar().parentElement as HTMLElement
+
+test("sur le hero de l'accueil, elle est masquée : descendue hors de l'écran, en fondu, et inerte (ni clic ni focus)", () => {
+  scrollTo(0)
+  render(<CatalogTabBar />)
+
+  expect(wrapper()).toHaveAttribute("inert")
+  expect(wrapper()).toHaveClass("translate-y-full", "opacity-0")
+})
+
+test("sur l'accueil, elle apparaît au-delà de 100 px de défilement, et se remasque en remontant", () => {
+  scrollTo(0)
+  render(<CatalogTabBar />)
+
+  act(() => scrollTo(101))
+  expect(wrapper()).not.toHaveAttribute("inert")
+  expect(wrapper()).not.toHaveClass("translate-y-full")
+
+  act(() => scrollTo(30))
+  expect(wrapper()).toHaveAttribute("inert")
+})
+
+test("hors de l'accueil, elle est visible dès le haut de page", () => {
+  pathname = "/properties"
+  scrollTo(0)
+  render(<CatalogTabBar />)
+
+  expect(wrapper()).not.toHaveAttribute("inert")
+  expect(wrapper()).not.toHaveClass("opacity-0")
 })

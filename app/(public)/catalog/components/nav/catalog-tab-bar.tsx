@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation"
 import { useState } from "react"
 import { cn } from "cn"
 
+import { useHiddenOverHero } from "../../hooks/use-hidden-over-hero"
 import { CATALOG_NAV_LINKS, isCatalogNavLinkActive } from "../../lib/nav-links"
 
 const MotionLink = motion.create(Link)
@@ -55,8 +56,12 @@ const isPlainClick = (event: React.MouseEvent) =>
 // Montée par `app/(public)/(catalog)/layout.tsx`, donc sur `/`, `/properties`, la fiche d'un bien et `/decorators`, jamais
 // sur `/connexion` ni dans le back-office. `z-40` : sous la navbar et sous les fenêtres et listes déroulantes (`z-50`), qui
 // passent devant. Le conteneur laisse passer les clics autour de la pilule (`pointer-events-none`).
+//
+// **Sur le hero de l'accueil, elle est masquée** (descendue hors de l'écran, en fondu) jusqu'à 100 px de défilement
+// (`useHiddenOverHero`) ; masquée, elle est `inert` : ni clic ni focus clavier sur ce qu'on ne voit pas.
 export function CatalogTabBar() {
   const pathname = usePathname()
+  const hidden = useHiddenOverHero()
   // L'entrée sous le pointeur ou le focus : `index` reste à la dernière entrée touchée quand `active` retombe, pour que la
   // pastille s'efface là où elle était ; `jump` : elle vient d'apparaître, elle se pose sans glisser depuis l'ancienne place.
   const [hover, setHover] = useState({ index: 0, active: false, jump: true })
@@ -78,7 +83,13 @@ export function CatalogTabBar() {
   const release = () => setHover((previous) => ({ ...previous, active: false }))
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
+    <div
+      inert={hidden}
+      className={cn(
+        "pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-[transform,opacity] duration-300 ease-out motion-reduce:transition-none lg:hidden",
+        hidden && "translate-y-full opacity-0"
+      )}
+    >
       <nav
         aria-label="Navigation mobile"
         onPointerLeave={release}

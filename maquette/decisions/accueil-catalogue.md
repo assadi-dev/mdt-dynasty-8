@@ -76,7 +76,7 @@ Vérifier simplement, au moment de coder, que `lux-surface-3`, `lux-text-disable
 
 | # | Section | Frames | Contenu | Données |
 |---|---|---|---|---|
-| 1 | Nav + Hero | `AzNTe`, `XiRtS`, `iRCq4`, `JlQfK`, `u1PeK` | vidéo plein écran + scrims, navbar, accroche « Bienvenue dans l'Art de l'Adresse », badge « 312 biens disponibles », CTA scroll à anneaux | statique (texte + vidéo), compteur à brancher plus tard |
+| 1 | Nav + Hero | `AzNTe`, `XiRtS`, `iRCq4`, `JlQfK`, `u1PeK` | vidéo plein écran + scrims, navbar, accroche « Bienvenue dans l'Art de l'Adresse », CTA scroll à anneaux (le badge « 312 biens disponibles » de la maquette est **retiré**, 11/11/2026) | statique (texte + vidéo) |
 | 2 | Sélection | `M7QSV4`, `r8AqR`, `oj8l4` | mosaïque : 1 bien vedette (656×620) + 4 vignettes en 2 colonnes décalées (330/266) | **mock** (pas de feature `featured-properties`) |
 | 3 | Galerie | `WMevK`, `bj9Qx`, `qs0W7` | 3 catégories dessinées (Villas & Domaines, Penthouses & Duplex, Maisons de ville), 4 biens/catégorie + « Tout voir », barre de filtres (recherche + 2 select + Valider) | **mock** (pas de lecture publique des biens) |
 | 4 | Décorateurs | `hSAsy`, `C9Nvb`, `e29ZWu` | intro fixe 360px + piste de 4 portraits qui déborde (carrousel) | **réel dès le départ** (`decorators.collections` public) |
@@ -179,7 +179,7 @@ Aucun palier n'est dessiné sauf Décorateurs ; à valider à l'usage, propositi
 | `app/(public)/catalog/components/` | `GlassNavbar` (dès `lg`), `MobileNavbar` (sous `lg`, §17), `CatalogLogo`, `CatalogTabBar` (la barre du bas mobile, §16), `UtilityLine`, `MobileNavMenu`, `SectionHeader`, `Eyebrow`, `PropertyGalleryCard`, `StatusBadge`, `AttributePill`, `CatalogFooter` — partagés avec `/properties` et la fiche bien (§5) |
 | `app/(public)/catalog/hooks/` | hooks communs aux pages du catalogue (ex. le défilement infini, cf. `catalogue-biens.md` §4) |
 | `app/(public)/catalog/types/` | types communs (bien, décorateur, carte…) utilisés par plus d'une page publique |
-| `app/(public)/components/hero/` | `HeroSection`, badge de disponibilité, CTA scroll |
+| `app/(public)/components/hero/` | `HeroSection`, CTA scroll |
 | `app/(public)/components/selection/` | `SelectionSection`, `FeaturedPropertyCard`, `PropertyThumbnailCard` |
 | `app/(public)/components/gallery/` | `GallerySection`, `GalleryFiltersBar` |
 | `app/(public)/components/decorators/` | `DecoratorsSection`, `DecoratorCard`, `DecoratorsCarousel` |
@@ -223,7 +223,7 @@ l'original). Composant : `components/hero/hero-background.tsx`.
 Une seule séquence au montage, 1,9 s, sans boucle (`app/(public)/(catalog)/components/hero/`,
 calendrier dans `hero-entrance.ts`) : le titre monte **mot par mot** de derrière un masque, la seconde
 ligne 0,3 s après la première, puis l'eyebrow s'ouvre depuis le centre, le sous-titre suit phrase par
-phrase, le badge et le libellé du CTA ferment la marche par un fondu sobre (`Reveal`).
+phrase, puis le libellé du CTA ferme la marche par un fondu sobre (`Reveal`). *(Le badge « 312 biens disponibles · Mis à jour aujourd'hui » qui venait avant le CTA — un compteur statique, 312 en dur — a été retiré le 11/11/2026.)*
 
 - **Par mot, pas par lettre** : le crénage et l'apostrophe de « l'Art » restent ceux de la police
   (écart mesuré avec l'ancien rendu : 0,03 px au plus), les espaces restent de vrais espaces (coupures
@@ -447,8 +447,7 @@ l'accueil ne l'est que sur lui-même.
 
 **Elle ne cache rien.** Fixe, `z-40` : sous la navbar et sous les fenêtres, listes déroulantes et visionneuse (`z-50` et plus), qui passent devant ; le conteneur laisse passer les clics autour
 de la pilule (`pointer-events-none`), et la marge du bas suit `env(safe-area-inset-bottom)`. Le **pied de page réserve sa place** (`TAB_BAR_CLEARANCE`, `pb-20` sous `lg`) pour que « Haut de page »
-et les liens légaux ne finissent pas dessous, et le **CTA du Hero** (« Découvrir nos biens ») est remonté sous `lg` (`bottom-30` au lieu de `bottom-16`) : à 390 × 800 il y a 46 px d'air entre
-lui et la barre (mesuré, 667 px de haut compris).
+et les liens légaux ne finissent pas dessous, et le **CTA du Hero** (« Découvrir nos biens ») avait d'abord été remonté de 48 px pour ne pas passer dessous ; **il est revenu à sa place** (`bottom-16`) depuis que la barre est masquée sur le hero (§18).
 
 **Animation (Motion, « tracking »)** — mêmes ressorts que l'`AnimatedSidebar` du BO (`SPRING_LAYOUT` 520 / 42 / 0,8, `SPRING_PRESS` 700 / 35) :
 - la **pastille or glisse** d'une entrée à l'autre, et **part au clic**, sans attendre la nouvelle page (`pending` : l'entrée cliquée, valable tant que l'URL n'a pas changé —
@@ -486,3 +485,21 @@ bord à 0, rayon à 0, haut de 64 px (56 défilé) ; à 1023 px la barre mobile 
 
 **Tests** : `catalog/tests/mobile-navbar.test.tsx` (logo, rond du tableau de bord, aucun lien de navigation, `lg:hidden`, pleine largeur sans liseré ni arrondi ni marge, logo de 28 px) et
 `glass-navbar.test.tsx` (`hidden lg:flex`, plus de rond mobile).
+
+## 18. Barres mobiles masquées sur le hero de l'accueil (11/11/2026)
+
+Sur le hero de l'accueil, plein écran, **`MobileNavbar` (haut) et `CatalogTabBar` (bas) sont masquées** : la photo respire, seule la navbar en verre du bureau (`GlassNavbar`, dès `lg`) reste visible, **elle n'est pas
+concernée**. Elles **apparaissent au-delà de 100 px de défilement** (`HERO_REVEAL_SCROLL`, strictement : à 100 px pile elles sont encore masquées) et **se masquent de nouveau en remontant sous ce seuil** — on est revenu sur le hero.
+
+- **Une seule règle, un hook** : `useHiddenOverHero()` (`catalog/hooks/use-hidden-over-hero.ts`) = « on est sur l'accueil (`APP_PAGES.catalog.path`) et la page n'a pas défilé de plus de 100 px » ; il lit `useScrolled(100)`.
+  **Seul l'accueil a ce hero** : sur `/properties`, `/decorators` et la fiche d'un bien, les barres sont visibles dès le haut de page (sans elles, ces pages n'auraient aucune navigation à cet endroit). Si une autre page
+  reçoit un jour un hero, c'est dans ce hook qu'on l'ajoute.
+- **Masquer sans piéger** : la barre du haut remonte hors de l'écran (`-translate-y-full`) et la barre du bas descend (`translate-y-full`), toutes deux en fondu (300 ms, `ease-out`) ; masquées, elles sont **`inert`** — ni clic
+  ni focus clavier sur ce qu'on ne voit pas (vérifié : 8 appuis sur Tab depuis le haut du hero n'atteignent aucune des deux). `motion-reduce:transition-none` : sous `prefers-reduced-motion`, la bascule est immédiate.
+- **Rendu serveur** : `useScrolled` est faux côté serveur, l'accueil est donc rendu **barres masquées et inertes dans le HTML** (vérifié), sans éclair ; si la page est rechargée déjà défilée, les barres arrivent à l'hydratation.
+- **Mesuré** (390 × 800) : défilé de 100 px → haut et bas masqués (opacité 0, `inert`) ; 101 px → haut `y = 0 → 56`, bas `y = 726 → 800`, opacité 1 ; retour à 40 px → masqués ; `/properties` et `/decorators` → visibles à 0 px ;
+  1440 px → navbar en verre visible, sans transformation.
+- **Le CTA du hero** (« Découvrir nos biens ») revient à `bottom-16` sur tous les écrans : à 101 px de défilement il est déjà à plus de 90 px au-dessus de la barre du bas.
+
+**Tests** : `catalog/tests/use-hidden-over-hero.test.tsx` (seuil, 100 px pile, retour sous le seuil, autres pages, changement de page), `mobile-navbar.test.tsx` et `catalog-tab-bar.test.tsx` (la barre applique l'état : `inert` et
+classes), `glass-navbar.test.tsx` (la navbar du bureau n'est jamais masquée) ; `catalog/tests/scroll-to.ts` simule le défilement.
