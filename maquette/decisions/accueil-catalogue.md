@@ -312,7 +312,7 @@ contenu 1312). **Un composant unique, comme la Sélection** : `GallerySection` (
 
 **Contenu.** En-tête à gauche (`SectionHeader align="start"`, eyebrow « La galerie », « Explorer par » + « Catégorie » or italique) et barre de filtres à
 droite (recherche d'une adresse, Catégorie, Disponibilité, « Valider »). Puis une rangée par catégorie : rang « 01 », nom (Cormorant 28), « 24 biens
-disponibles », filet, **« Tout voir »**, et quatre cartes 313 × 400 en grille (4 colonnes dès `xl`, 2 dessous, jamais étirées). Une cascade `Reveal` par
+disponibles », filet, **« Tout voir »**, et quatre cartes 313 × 400 en grille (4 colonnes dès `xl`, 2 dessous **dès le mobile** — 11/11/2026 : sous `sm` elles gardent le rapport 313 × 400 au lieu d'une hauteur fixe, `CARD_FRAME` de `catalog/lib/card-frame.ts`, nom tronqué —, jamais étirées). Une cascade `Reveal` par
 catégorie, qui part quand elle arrive à l'écran (une seule cascade jouerait les cartes du bas avant qu'on les voie).
 
 **« Tout voir » → `/properties`** (`APP_PAGES.catalogProperties`, route publique, à ne pas confondre avec `manageProperties` du back-office). La page est

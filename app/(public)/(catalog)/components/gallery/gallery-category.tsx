@@ -4,6 +4,7 @@ import Link from "next/link"
 
 import { RevealOnView } from "@/app/(public)/catalog/components/reveal-on-view"
 import { PropertyGalleryCard } from "@/app/(public)/catalog/components/property-gallery-card"
+import { CARD_FRAME } from "@/app/(public)/catalog/lib/card-frame"
 import { VISIBLE_WITHOUT_JS } from "@/app/(public)/catalog/lib/visible-without-js"
 import { RevealItem } from "@/components/shared/Motion/reveal"
 import { CATALOG } from "@/constants/catalog"
@@ -19,8 +20,13 @@ const TRIGGER_AT = 0.75
 const CARD_FROM = { y: 24, scale: 0.95 }
 const HEADER_FROM = { y: 12 }
 
+// La largeur d'une carte selon l'écran (`sizes` de sa photo), celle de la grille : deux colonnes (la moitié de l'écran)
+// jusqu'à `xl`, quatre de 313 px au-delà.
+const CARD_SIZES = "(min-width: 1280px) 313px, 50vw"
+
 // Une catégorie de la Galerie (maquette `WMevK`) : son rang (« 01 »), son nom, le nombre de biens disponibles, un
-// filet, « Tout voir » vers le catalogue complet, puis ses cartes en grille (quatre sur grand écran, deux dessous). Une
+// filet, « Tout voir » vers le catalogue complet, puis ses cartes en grille (quatre sur grand écran, **deux dessous, dès
+// le mobile** : les cartes y gardent le rapport du grand écran, `CARD_FRAME`, et leur nom trop long est tronqué). Une
 // catégorie qui a moins de quatre biens (des filtres posés) garde des cartes de la même taille : la grille ne les étire
 // pas.
 export function GalleryCategoryBlock({
@@ -73,7 +79,7 @@ export function GalleryCategoryBlock({
         </Link>
       </RevealItem>
 
-      <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4">
         {category.properties.map((property) => (
           <li key={property.id}>
             <RevealItem
@@ -81,7 +87,12 @@ export function GalleryCategoryBlock({
               from={CARD_FROM}
               className={VISIBLE_WITHOUT_JS}
             >
-              <PropertyGalleryCard property={property} heading="h4" />
+              <PropertyGalleryCard
+                property={property}
+                heading="h4"
+                sizes={CARD_SIZES}
+                className={CARD_FRAME}
+              />
             </RevealItem>
           </li>
         ))}

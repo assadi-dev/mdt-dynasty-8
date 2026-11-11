@@ -1,8 +1,9 @@
 import { cn } from "cn"
 
 import { PropertyGalleryCardSkeleton } from "@/app/(public)/catalog/components/property-gallery-card-skeleton"
+import { CARD_FRAME } from "@/app/(public)/catalog/lib/card-frame"
 
-import { CARD_FRAME, CATALOG_GRID } from "./catalog-property-grid"
+import { CATALOG_GRID } from "./catalog-property-grid"
 
 // Une case par colonne : deux dès le mobile, la 3ᵉ à trois colonnes (`lg`), la 4ᵉ à quatre (`xl`). La rangée fait donc
 // toujours exactement une rangée de la grille.
