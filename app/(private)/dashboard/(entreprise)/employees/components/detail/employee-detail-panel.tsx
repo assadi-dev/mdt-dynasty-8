@@ -1,12 +1,6 @@
 "use client"
 
-import {
-  LandmarkIcon,
-  MapPinIcon,
-  PencilIcon,
-  PhoneIcon,
-  Trash2Icon,
-} from "lucide-react"
+import { LandmarkIcon, MapPinIcon, PhoneIcon } from "lucide-react"
 import { motion, useIsPresent, useReducedMotion } from "motion/react"
 import { useEffect, useRef, useState } from "react"
 
@@ -43,10 +37,10 @@ const PANEL =
 
 // Le panneau de détail d'un employé (maquette `RbeMX`, 360 px), à droite du tableau. Il n'existe qu'à
 // partir de `sm` : en vue mobile la page ne le rend pas (`useEmployeePanel`). Il lit la fiche par `GET /api/v1/employee/[id]`, avec la ligne de la liste en
-// attendant (`placeholder`). « Modifier la fiche » et « Supprimer l'employé » rouvrent les fenêtres de
-// la page, selon les droits ; supprimer ferme le panneau. Échap et la croix le ferment. Pas de
-// « Changer la photo » (la photo n'est pas encore envoyée par la page) ni de secteurs. Sa section « Affectation »
-// donne les zones de l'employé, ou « Non affecté ».
+// attendant (`placeholder`). **Pas de pied d'actions** (« Modifier la fiche » et « Supprimer l'employé » ont été retirés le
+// 11/11/2026) : modifier et supprimer se font par le menu « ⋮ » de la ligne. Seule la pastille « Changer la photo » du
+// portrait (`employee:update-photo`) rouvre une fenêtre de la page. Échap et la croix le ferment. Pas de secteurs. Sa
+// section « Affectation » donne les zones de l'employé, ou « Non affecté ».
 //
 // Il entre et sort en changeant de largeur, avec un fondu : le tableau, qui
 // prend la place restante, s'élargit et se rétrécit en même temps. À rendre sous `AnimatePresence`
@@ -65,7 +59,7 @@ export function EmployeeDetailPanel({
   id: string
   placeholder?: Employee
   abilities: EmployeeAbilities
-  actions: Pick<EmployeeRowActions, "edit" | "remove" | "changePhoto">
+  actions: Pick<EmployeeRowActions, "changePhoto">
   // Ouvert par l'utilisateur : le panneau prend le focus (le navigateur le fait défiler en vue).
   autoFocus: boolean
   onClose: () => void
@@ -175,32 +169,6 @@ export function EmployeeDetailPanel({
                   copyValue(value, EMPLOYEE.success.copyEmail)
                 }
               />
-              {abilities.canUpdate || abilities.canDelete ? (
-                <footer className="flex flex-col gap-2 px-[18px] pt-3 pb-4">
-                  {abilities.canUpdate ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => actions.edit(employee)}
-                      className="h-[38px] w-full gap-2 rounded-[9px] border-lux-gold/50 bg-transparent text-[12.5px] font-bold text-lux-gold hover:bg-lux-gold/12 hover:text-lux-gold-soft dark:border-lux-gold/50 dark:bg-transparent dark:hover:bg-lux-gold/12"
-                    >
-                      <PencilIcon aria-hidden="true" className="size-3.5" />
-                      {EMPLOYEE.detail.edit}
-                    </Button>
-                  ) : null}
-                  {abilities.canDelete ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      onClick={() => actions.remove(employee, onClose)}
-                      className="h-8 w-full gap-2 rounded-[9px] text-[12px] font-semibold text-lux-alert-soft/65 hover:bg-lux-alert/12 hover:text-lux-alert-soft"
-                    >
-                      <Trash2Icon aria-hidden="true" className="size-[13px]" />
-                      {EMPLOYEE.detail.delete}
-                    </Button>
-                  ) : null}
-                </footer>
-              ) : null}
             </>
           ) : isError ? (
             <div

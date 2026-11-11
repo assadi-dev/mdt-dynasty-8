@@ -306,8 +306,6 @@ export const EMPLOYEE = {
     accountHint:
       "Le grade est le rôle du compte : il définit aussi ses permissions.",
     noAccount: "Cet employé n'a pas de compte de connexion.",
-    edit: "Modifier la fiche",
-    delete: "Supprimer l'employé",
     notFound: "Employé introuvable.",
     error: "Impossible de charger la fiche.",
     retry: "Réessayer",

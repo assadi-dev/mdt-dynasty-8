@@ -582,33 +582,6 @@ describe("panneau de détail d'un employé", () => {
   })
 
   describe("actions", () => {
-    test("« Modifier la fiche » demande la fenêtre avec l'employé affiché", async () => {
-      renderPage("?employee=e1")
-      const aside = await panel("Dominic Weston")
-      fireEvent.click(
-        within(aside).getByRole("button", { name: EMPLOYEE.detail.edit })
-      )
-      expect(rowActions.edit).toHaveBeenCalledWith(DOMINIC)
-    })
-
-    test("« Supprimer l'employé » demande la confirmation ; une fois supprimé, le panneau se ferme", async () => {
-      renderPage("?employee=e1")
-      const aside = await panel("Dominic Weston")
-      fireEvent.click(
-        within(aside).getByRole("button", { name: EMPLOYEE.detail.delete })
-      )
-      expect(rowActions.remove).toHaveBeenCalledWith(
-        DOMINIC,
-        expect.any(Function)
-      )
-      // La confirmation, une fois validée, appelle ce rappel.
-      const onDeleted = rowActions.remove.mock.calls[0][1] as () => void
-      await act(async () => onDeleted())
-      await waitFor(() =>
-        expect(screen.queryByRole("complementary")).not.toBeInTheDocument()
-      )
-    })
-
     describe("« Changer la photo »", () => {
       const button = (aside: HTMLElement) =>
         within(aside).queryByRole("button", {
@@ -670,31 +643,16 @@ describe("panneau de détail d'un employé", () => {
       })
     })
 
-    test("une action refusée par les droits est omise", async () => {
-      renderPage("?employee=e1", { ...ALL, canUpdate: false })
-      const aside = await panel("Dominic Weston")
-      expect(
-        within(aside).queryByRole("button", { name: EMPLOYEE.detail.edit })
-      ).not.toBeInTheDocument()
-      expect(
-        within(aside).getByRole("button", { name: EMPLOYEE.detail.delete })
-      ).toBeInTheDocument()
-    })
-
-    test("sans droit de modifier ni de supprimer : pas de pied d'actions", async () => {
-      renderPage("?employee=e1", {
-        ...ALL,
-        canUpdate: false,
-        canDelete: false,
-      })
+    test("pas de pied d'actions : ni « Modifier la fiche » ni « Supprimer l'employé », même avec tous les droits (le menu « ⋮ » de la ligne les porte)", async () => {
+      renderPage("?employee=e1", { ...ALL, canChangePhoto: false })
       const aside = await panel("Dominic Weston")
       expect(within(aside).queryByRole("contentinfo")).not.toBeInTheDocument()
+      // Seuls les boutons de copie (téléphone, IBAN, email) et la croix restent.
       expect(
-        within(aside).queryByRole("button", { name: EMPLOYEE.detail.edit })
+        within(aside).queryByRole("button", { name: /Modifier|Supprimer/ })
       ).not.toBeInTheDocument()
-      expect(
-        within(aside).queryByRole("button", { name: EMPLOYEE.detail.delete })
-      ).not.toBeInTheDocument()
+      expect(rowActions.edit).not.toHaveBeenCalled()
+      expect(rowActions.remove).not.toHaveBeenCalled()
     })
   })
 

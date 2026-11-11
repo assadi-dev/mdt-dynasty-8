@@ -313,12 +313,12 @@ describe("panneau de détail", () => {
 })
 
 describe("suppression", () => {
-  test("sans `decorator:delete` : ni cases, ni menu « ⋮ », ni pied de panneau", async () => {
+  test("sans `decorator:delete` : ni cases, ni menu « ⋮ »", async () => {
     fetchCollection.mockResolvedValue(page([ROSE]))
     fetchDecorator.mockResolvedValue(ROSE)
     renderPage("?decorator=d1", NONE)
 
-    const panel = await screen.findByRole("complementary", {
+    await screen.findByRole("complementary", {
       name: `${DECORATOR.detail.panelLabel} Rose De Bellombre`,
     })
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument()
@@ -326,9 +326,6 @@ describe("suppression", () => {
       screen.queryByRole("button", {
         name: `${LIST.table.actionsFor} Rose De Bellombre`,
       })
-    ).not.toBeInTheDocument()
-    expect(
-      within(panel).queryByRole("button", { name: DECORATOR.detail.delete })
     ).not.toBeInTheDocument()
   })
 
@@ -362,20 +359,6 @@ describe("suppression", () => {
       await screen.findByRole("button", { name: DECORATOR.button.deleteMany })
     )
     expect(selectionActions.remove).toHaveBeenCalledWith([ROSE])
-  })
-
-  test("le pied du panneau supprime le décorateur affiché, puis ferme le panneau", async () => {
-    fetchCollection.mockResolvedValue(page([ROSE]))
-    fetchDecorator.mockResolvedValue(ROSE)
-    renderPage("?decorator=d1")
-
-    const panel = await screen.findByRole("complementary", {
-      name: `${DECORATOR.detail.panelLabel} Rose De Bellombre`,
-    })
-    fireEvent.click(
-      within(panel).getByRole("button", { name: DECORATOR.detail.delete })
-    )
-    expect(rowActions.remove).toHaveBeenCalledWith(ROSE, expect.any(Function))
   })
 })
 
@@ -477,7 +460,7 @@ describe("ajout, modification et photo", () => {
     }
   })
 
-  test("le panneau : la pastille « Changer la photo » et « Modifier la fiche » ouvrent leurs fenêtres", async () => {
+  test("le panneau : la pastille « Changer la photo » ouvre sa fenêtre ; pas de pied d'actions (modifier et supprimer passent par le menu « ⋮ »)", async () => {
     fetchCollection.mockResolvedValue(page([ROSE]))
     fetchDecorator.mockResolvedValue(ROSE)
     renderPage("?decorator=d1")
@@ -490,24 +473,18 @@ describe("ajout, modification et photo", () => {
     )
     expect(rowActions.changePhoto).toHaveBeenCalledWith(ROSE)
 
-    fireEvent.click(
-      within(panel).getByRole("button", { name: DECORATOR.detail.edit })
-    )
-    expect(rowActions.edit).toHaveBeenCalledWith(ROSE)
-
-    // « Modifier la fiche » au-dessus de « Supprimer le décorateur » : la suppression est en dernier.
-    const labels = within(panel)
-      .getAllByRole("button")
-      .map((button) => button.textContent)
-    expect(labels.indexOf(DECORATOR.detail.edit)).toBeLessThan(
-      labels.indexOf(DECORATOR.detail.delete)
-    )
+    expect(within(panel).queryByRole("contentinfo")).not.toBeInTheDocument()
+    expect(
+      within(panel).queryByRole("button", { name: /Modifier|Supprimer/ })
+    ).not.toBeInTheDocument()
+    expect(rowActions.edit).not.toHaveBeenCalled()
+    expect(rowActions.remove).not.toHaveBeenCalled()
   })
 
-  test("le panneau sans `update` ni `update-photo` : ni pastille, ni « Modifier la fiche »", async () => {
+  test("le panneau sans `update-photo` : pas de pastille, et toujours pas de pied d'actions", async () => {
     fetchCollection.mockResolvedValue(page([ROSE]))
     fetchDecorator.mockResolvedValue(ROSE)
-    renderPage("?decorator=d1", { ...NONE, canDelete: true })
+    renderPage("?decorator=d1", { ...NONE, canDelete: true, canUpdate: true })
 
     const panel = await screen.findByRole("complementary", {
       name: `${DECORATOR.detail.panelLabel} Rose De Bellombre`,
@@ -517,11 +494,6 @@ describe("ajout, modification et photo", () => {
         name: DECORATOR.detail.changePhoto,
       })
     ).not.toBeInTheDocument()
-    expect(
-      within(panel).queryByRole("button", { name: DECORATOR.detail.edit })
-    ).not.toBeInTheDocument()
-    expect(
-      within(panel).getByRole("button", { name: DECORATOR.detail.delete })
-    ).toBeInTheDocument()
+    expect(within(panel).queryByRole("contentinfo")).not.toBeInTheDocument()
   })
 })

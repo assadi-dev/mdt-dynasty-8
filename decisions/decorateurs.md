@@ -91,8 +91,9 @@ Demandé dans cet ordre, avec un point de validation après chacune :
      `useDecoratorMutation`). Rien n'a changé : la fenêtre se ferme sans requête. Sans `decorator:update` les champs
      sont en lecture seule, sans `decorator:update-photo` l'étape photo l'est.
    - **Boutons** : « Ajouter un décorateur » (seul bouton or plein), menu « ⋮ » (« Changer la photo », « Modifier »,
-     puis « Supprimer » en dernier), pastille « Changer la photo » sur le portrait du panneau, « Modifier la fiche »
-     au-dessus de « Supprimer le décorateur » en pied de panneau.
+     puis « Supprimer » en dernier), pastille « Changer la photo » sur le portrait du panneau. **Pas de pied d'actions**
+     dans le panneau : « Modifier la fiche » et « Supprimer le décorateur » en ont été **retirés le 11/11/2026** (à la
+     demande, comme pour les Employés) ; modifier et supprimer se font par le menu « ⋮ » de la ligne (mêmes fenêtres, mêmes droits).
    - **Recadrage** : `react-advanced-cropper`, en brique partagée (`usePhotoCropper`, `PhotoCropperField`, aperçu
      en direct), prête pour Employés et « Mon profil » — cf. `recadrage-photo.md`.
    - La fenêtre fait 600 px et défile sur un écran court (`DECORATOR_FORM_MODAL`) : l'étape photo, avec son

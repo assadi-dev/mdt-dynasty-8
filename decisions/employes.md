@@ -501,9 +501,9 @@ compte antérieur aux fiches se recrée ou se complète à la main en base.
   et recadrée pour remplir la zone, `object-cover object-center` ; le monogramme sans photo ou si elle
   ne se charge pas), nom « Prénom Nom », pastilles grade et genre, COORDONNÉES (téléphone et
   IBAN, chacun avec un bouton copier et un toast), COMPTE DE CONNEXION (identifiant, pastille
-  Actif / Suspendu, rappel « le grade est le rôle du compte »), puis « Modifier la fiche »
-  (`employee:update`, la même fenêtre que le menu de ligne) et « Supprimer l'employé » (`employee:delete`
-  et `account:delete`, la même confirmation ; une fois supprimé, le panneau se ferme). **Écartés par
+  Actif / Suspendu, rappel « le grade est le rôle du compte »), puis la section AFFECTATION. **Pas de pied d'actions** :
+  « Modifier la fiche » et « Supprimer l'employé » en ont été **retirés le 11/11/2026** (à la demande) ; modifier et supprimer
+  se font par le menu « ⋮ » de la ligne (mêmes fenêtres, mêmes droits). **Écartés par
   rapport à la maquette** : « Changer la photo » (la photo n'est pas encore envoyée par la page), le
   lien « Gérer dans Comptes » (la page n'existe pas) et la section SECTEURS (décision du 21/10/2026).
   La ligne affichée a un fond et un contour or, son nom passe en `lux-gold-soft` (`activeRowId` du

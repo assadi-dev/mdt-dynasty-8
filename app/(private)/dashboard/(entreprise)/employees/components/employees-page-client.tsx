@@ -41,7 +41,7 @@ import { ZoneFilter } from "./table/zone-filter"
 // suspendre et lever la suspension, par la ligne ou par la sélection, passent par la même fenêtre.
 // L'avatar et le nom d'une ligne
 // ouvrent le panneau de détail à droite du tableau (maquette `RbeMX`, `?employee=<id>` dans l'URL) :
-// coordonnées, compte de connexion, « Modifier la fiche » et « Supprimer l'employé ».
+// coordonnées, affectation et compte de connexion (sans pied d'actions : modifier et supprimer passent par le menu « ⋮ » de la ligne).
 export function EmployeesPageClient({
   abilities,
 }: {

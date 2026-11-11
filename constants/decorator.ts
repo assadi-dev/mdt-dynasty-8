@@ -94,8 +94,6 @@ export const DECORATOR = {
     error: "Impossible de charger la fiche.",
     retry: "Réessayer",
     // Le pied du panneau.
-    edit: "Modifier la fiche",
-    delete: "Supprimer le décorateur",
     // La pastille posée sur le portrait.
     changePhoto: "Changer la photo",
   },

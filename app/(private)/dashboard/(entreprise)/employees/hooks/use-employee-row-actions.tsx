@@ -25,8 +25,8 @@ import { useSuspendEmployeesModal } from "./use-suspend-employees-modal"
 // « Changer la photo » (carré 1:1, **jamais en action groupée**), `remove` la
 // confirmation de suppression, `suspend` la fenêtre « Suspendre » (début, fin ou durée
 // indéterminée, motif) et `lift` la confirmation « Lever la suspension » : `remove`, `suspend` et `lift` sont
-// les mêmes fenêtres que celles des actions groupées de la sélection ; le panneau de détail appelle
-// aussi `edit`, `remove` et `changePhoto` (la pastille du portrait).
+// les mêmes fenêtres que celles des actions groupées de la sélection ; le panneau de détail n'appelle que
+// `changePhoto` (la pastille du portrait : il n'a plus de pied « Modifier » / « Supprimer »).
 // Mêmes noms que les actions groupées de `use-employees-selection-actions.tsx`, qui reçoivent une
 // liste là où celles-ci reçoivent un employé.
 export function useEmployeeRowActions({
@@ -75,9 +75,7 @@ export function useEmployeeRowActions({
           ),
           ...CHANGE_PROFILE_PHOTO_MODAL,
         }),
-      // `onDeleted` : ce qui suit la suppression (le panneau de détail se ferme).
-      remove: (employee: Employee, onDeleted?: () => void) =>
-        requestDelete([employee], onDeleted),
+      remove: (employee: Employee) => requestDelete([employee]),
       suspend: (employee: Employee) => requestSuspend([employee]),
       lift: (employee: Employee) => requestLift([employee]),
     }),
