@@ -64,12 +64,16 @@ Plan et maquette : [maquette/decisions/catalogue-biens.md](../maquette/decisions
   (`app/(public)/catalog/lib/property-filters.ts`). `GalleryFiltersBar` les utilise tous dans son menu ; le catalogue pose
   `PropertySearchFilter` dans sa barre et `PropertySelectFilters` (avec leurs intitulés) dans son popover, et ajoute
   « Trier par ». Textes communs : `CATALOG.filters` ; ceux du popover : `CATALOG.properties.filters`.
-- **Grille** (11/11/2026) : **deux colonnes dès le mobile** (`grid-cols-2`, écart 12 px sous `sm`, 20 px au-dessus), trois dès
-  `lg`, quatre dès `xl` (`CATALOG_GRID`) — **la Galerie de l'accueil suit** (11/11/2026 : deux colonnes dès le mobile, quatre dès `xl`, même gabarit). Une carte de ~173 px à 390 de large : le nom, déjà en `truncate`, se coupe par des
-  points de suspension (« BB C3 Noir et Bla… »). La rangée de squelettes suit (`CELLS` : deux cases dès le mobile) et la photo
-  déclare sa largeur réelle à `next/image` (`sizes` de `PropertyGalleryCard`, réglé par `CARD_SIZES`), sinon le navigateur
-  chargerait des images pour une carte pleine largeur. Sous `sm`, la carte et son squelette gardent **le rapport du grand écran** (313 × 400, `CARD_FRAME` de `app/(public)/catalog/lib/card-frame.ts`, partagé avec la Galerie : `aspect-313/400`, ~173 × 221 px à 390) au lieu de la hauteur fixe de 400 px, qui les étirait ; dès `sm`, la hauteur fixe reprend. La grille des « Biens
-  similaires » de la fiche ne change pas (une colonne sur mobile).
+- **Grille** (11/11/2026) : **deux colonnes sous `sm`** (écart 12 px, 20 px dès `sm`), **trois de `sm` à `xl`**, **quatre dès `xl`**
+  (313 px à 1440). **La Galerie de l'accueil a la même grille** : `CARD_GRID`, `CARD_FRAME` et `CARD_SIZES` sont dans
+  `app/(public)/catalog/lib/property-card-grid.ts`, un seul endroit pour les deux. Une carte de ~173 px à 390 de large : le
+  nom, déjà en `truncate`, se coupe par des points de suspension (« BB C3 Noir et Bla… »). La rangée de squelettes suit
+  (`CELLS` : deux cases sous `sm`, trois dès `sm`, quatre dès `xl`) et la photo déclare sa largeur réelle à `next/image`
+  (`sizes` de `PropertyGalleryCard`, réglé par `CARD_SIZES`), sinon le navigateur chargerait des images pour une carte pleine
+  largeur. **Sous `xl`**, la carte et son squelette gardent **le rapport du grand écran** (313 × 400, `CARD_FRAME` :
+  `aspect-313/400`, ~173 × 221 px à 390, ~182 × 232 à 640, ~382 × 488 à 1279) au lieu de la hauteur fixe de 400 px, qui les
+  étirait en colonne étroite ; **dès `xl`, la hauteur fixe de 400 px reprend** (la règle grand écran, inchangée). La grille des
+  « Biens similaires » de la fiche ne change pas (une colonne sur mobile).
 - **États** : squelettes aux dimensions des cartes (`PropertyGalleryCardSkeleton`, partagé avec la Galerie) au premier
   chargement et pendant la page suivante ; vide (catalogue vide, ou filtres sans résultat + « Effacer les filtres ») ; erreur
   (« Réessayer ») ; échec de la page suivante (les cartes restent, « Réessayer » dans le pied de liste).
