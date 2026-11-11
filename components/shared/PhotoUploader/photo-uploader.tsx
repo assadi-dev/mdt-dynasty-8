@@ -42,6 +42,11 @@ export type PhotoUploaderProps = PhotoRules & {
   // fixe, ou un nombre par taille d'écran : par défaut 4 sous `sm` (deux colonnes, deux rangées) et 6
   // au-delà (trois colonnes, deux rangées).
   pageSize?: PhotoPageSize
+  // Le nombre de **rangées** par page, à la place d'un nombre de photos : la galerie mesure sa grille et montre autant de
+  // photos que de colonnes tracées × `pageRows` (une colonne de plus tient dans la largeur ? elle est ajoutée). `pageSize`
+  // ne sert alors que de départ, avant la mesure. À associer à une grille dont les colonnes viennent de la largeur
+  // (`repeat(auto-fill, …)`, `BO_PHOTOS.grid`) ; avec la grille par défaut, les colonnes ne changent qu'au seuil `sm`.
+  pageRows?: number
   disabled?: boolean
   // Le message d'erreur du champ (« Ajoutez au moins une photo. ») : il s'affiche sous la zone, dans un
   // composant « Empty » avec son icône, et la zone passe en erreur. Absent, aucune erreur.
@@ -68,6 +73,7 @@ export function PhotoUploader({
   labels,
   classNames,
   pageSize,
+  pageRows,
   disabled = false,
   error,
 }: PhotoUploaderProps) {
@@ -164,6 +170,7 @@ export function PhotoUploader({
         <PhotoGrid
           photos={value}
           pageSize={photosPerPage}
+          pageRows={pageRows}
           labels={labels}
           classNames={classNames}
           disabled={disabled}

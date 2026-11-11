@@ -47,6 +47,39 @@ Les photos restent locales dans le formulaire (un id d'Uppy, un aperçu `blob:`)
 - **Modification d'un bien** (20/10/2026) : les photos du bien s'affichent avec leur adresse signée (`GET /property/[id]` les rend), on peut en ajouter, retirer, réordonner, changer la couverture. À « Enregistrer » : les **nouvelles** photos partent (celles du bien portent déjà l'id de leur média : `usePropertyPhotosUpload(storedIds)` ne les renvoie pas), puis `PATCH /property/[id]` reçoit la liste **entière** `photos: [{ id }]`, dans l'ordre. Elle n'est envoyée que **si elle a changé** (ids ou ordre) ; sinon la clé n'est pas dans la requête et les photos ne bougent pas. Le serveur la pose en une transaction (`replace`, `photos-des-biens.md`) : retire ce qui manque, ajoute le nouveau, réordonne. La fenêtre d'attente s'ouvre dès qu'il y a une photo à envoyer (« Les nouvelles photos sont envoyées, puis le bien est mis à jour ») ; sans nouvelle photo l'enregistrement est instantané. Les photos retirées restent restaurables 30 jours (suppression douce de la liaison, le média et son fichier restent).
 - **Mock** : dans les tests seulement (`USE_PROPERTIES_MOCK`, vrai sous Vitest ; plus de variable d'environnement), le mock remplace aussi l'envoi : `PropertiesMock.uploadPhotos` ne fait partir aucun fichier, chaque photo garde son id. Partout ailleurs les photos partent vraiment et le bien se crée par l'API.
 
+## La galerie remplit la largeur (11/11/2026)
+
+Demandé par l'utilisateur : les vignettes occupent **toute la largeur disponible**, **sans changer de dimension** (11 rem, 176 px),
+avec **une carte de plus par rangée quand elle tient** et les espaces réagencés. Jusque-là, trois colonnes de 11 rem seulement
+(`BO_PHOTOS.grid`, décidé le 05/11/2026) laissaient un vide à droite d'une galerie plus large.
+
+- **Colonnes** (`BO_PHOTOS.grid`, `components/shared/Inputs/bo-field.ts`) : dès **46,25 rem de large** (quatre colonnes de 11 rem et leurs
+  écarts), `repeat(auto-fill, minmax(0, 11rem))` — quatre colonnes, puis cinq, six… ; en deçà, **trois colonnes** de 11 rem au plus
+  qui rétrécissent, comme avant (sans cela, une galerie de 526 px aurait deux colonnes séparées de 174 px). C'est une **requête
+  de conteneur** (`@min-[46.25rem]`, la section de `PhotoGrid` est un `@container`) : la largeur de la galerie compte, pas celle de
+  la fenêtre (l'éditeur a une colonne d'aperçu à droite : à 1728 px d'écran, la galerie fait 974 px, à 1440 px, 686 px). Elle
+  s'ajoute à la règle `sm:` (mêmes largeurs de fenêtre) **sans la remplacer** : le CSS généré range la requête de conteneur après elle.
+  Un empilement `sm:@max-[…]:` ne marche pas ici (`cn` ne retire alors pas `sm:grid-cols-3` du composant).
+- **Espaces réagencés** : `justify-content: space-between` — la première vignette à gauche, la dernière à droite, la largeur restante
+  répartie entre les colonnes. `PhotoGrid` mesure cet écart et le pose en `--photo-gap` sur la grille ; l'habillage le reprend entre
+  les rangées (`row-gap`), **plafonné à 1,5 rem** : à 1440 px, trois colonnes séparées de 79 px garderaient des rangées trop écartées.
+  L'écart entre rangées est donc le même qu'entre colonnes tant qu'il reste modéré (24 px à 1728 px), et la hauteur minimale de la
+  grille (deux rangées, même avec une seule photo) l'utilise aussi.
+- **La page suit les colonnes** : `PhotoUploader` reçoit `pageRows` (le formulaire des biens : `2`) à la place d'un nombre de photos ;
+  `PhotoGrid` **mesure sa grille** (`usePhotoGridMetrics`, `hooks/use-photo-grid-metrics.ts` : les colonnes tracées lues dans
+  `grid-template-columns` tel que le navigateur le résout, l'écart déduit de la largeur) et montre **colonnes × `pageRows`**
+  photos : 8 avec quatre colonnes, 10 avec cinq. Une galerie de 7 photos tient donc sur une seule page, sans feuilleter. La mesure
+  passe par `useSyncExternalStore` (`ResizeObserver`) : faite dès le montage, avant que le navigateur ne peigne, et relue quand la
+  largeur change — `usePhotoPages` garde alors visible la photo qu'on regardait. Sans mise en page mesurable (jsdom, rendu serveur),
+  les colonnes de départ viennent de `pageSize` (6 photos, 2 rangées : 3 colonnes). `usePhotoPageSize` (seuil `sm`) ne sert plus
+  que de départ avec `pageRows` ; sans `pageRows`, rien ne change (galerie par défaut : 4 puis 6 photos par page).
+- **Mesuré dans le navigateur** (éditeur d'un bien, 22 photos déposées en local, jamais enregistrées) : tuiles de 176 px à 1440, 1728, 2000
+  et 2200 px ; 3, 5, 6 et 7 colonnes ; 6, 10, 12 et 14 photos par page ; le dernier bord à 0 px du bord droit ; écart 79 / 24 / 38 /
+  36 px entre colonnes, rangées à 24 px au plus ; à 1280 px (galerie de 526 px) trois colonnes de 167 px, comme avant.
+- **Limite** : tant que la galerie est un peu moins large que ce qu'une colonne de plus demande (de 552 à 740 px : trois colonnes), l'écart
+  entre colonnes peut aller jusqu'à ~105 px. Garder la vignette à 11 rem impose de choisir entre cet écart et une vignette un peu
+  plus petite ; c'est l'écart qui a été retenu (la dimension ne change pas).
+
 ## Points ouverts
 
 - **Licence de Swapy** : GPL-3.0 pour un projet libre compatible, **licence commerciale payante** pour un projet qui garde son code propriétaire (swapy.tahazsh.com/license). À trancher pour Dynasty 8 avant la mise en ligne.
