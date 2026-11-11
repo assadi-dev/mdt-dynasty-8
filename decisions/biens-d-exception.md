@@ -111,6 +111,13 @@ cachée. Rien ne mène à son ancre `#selection` (ni la navbar, ni le Hero : son
 la hauteur d'écran, sans cible), et sur mobile le Hero enchaîne directement sur la Galerie. Si la section doit un jour ne pas
 être rendue du tout sur mobile (pas de HTML, pas de lecture), il faudra décider côté serveur (user agent) : non fait.
 
+**La mosaïque dès `sm`** (11/11/2026) : la section n'étant visible que dès `sm`, la mosaïque (la grande carte à gauche, deux
+colonnes de vignettes décalées à droite, 620 px de haut) s'applique **dès `sm`** au lieu de `lg`, sans empilement intermédiaire
+(`FeaturedMosaic` et `SelectionSkeleton`). À 640 px la grande carte fait ~296 px et les vignettes ~124 px de large : le nom d'une
+vignette (Cormorant 18 sous `lg`, 21 dès `lg`, marge réduite) est tronqué s'il est trop long, comme celui des cartes du catalogue.
+Dès `lg`, rien ne change (656 × 620 et vignettes de 304 px à 1440). Les `sizes` des photos suivent la mise en page (la moitié de
+l'écran pour la grande carte, un quart pour une vignette, 656 / 316 px dès 1440).
+
 ## Points ouverts
 
 - **Comparer la page à la trame `St06k`** : elle a été construite d'après `maquette/decisions/bo-biens-exception.md`, Pencil étant
