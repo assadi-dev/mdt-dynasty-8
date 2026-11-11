@@ -14,7 +14,7 @@ export const UPLOAD_MIME_TYPES = {
 
 export type UploadMimeType = keyof typeof UPLOAD_MIME_TYPES
 
-// Plafond d'un fichier reçu (octets). Les écrans posent leur propre limite, plus basse (500 Ko pour une
+// Plafond d'un fichier reçu (octets). Les écrans posent leur propre limite, plus basse (800 Ko pour une
 // photo de bien) : celui-ci borne seulement ce que le serveur lit en mémoire. À confirmer.
 export const UPLOAD_MAX_SIZE = 5 * 1024 * 1024
 // Longueur maximale du nom d'origine qu'on rend (la colonne `medias.originalName` à venir).
@@ -39,7 +39,7 @@ const uploadFileSchema = z
     abort: true,
   })
   .refine((file) => isUploadMimeType(file.type), {
-    error: "Format non accepté : JPG ou PNG uniquement.",
+    error: "Format non accepté : JPG, PNG, WebP ou AVIF.",
     abort: true,
   })
 

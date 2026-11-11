@@ -272,8 +272,9 @@ export const PROPERTY = {
     dropTitle: "Cliquez ou glissez vos photos ici",
     dropPaste: "Vous pouvez aussi coller vos photos dans la zone",
     dropFull: (max: number) => `Maximum de ${max} photos atteint`,
-    // « JPG · PNG · 500 Ko maximum par photo » : le poids vient de la règle.
-    dropFormats: (size: string) => `JPG · PNG · ${size} maximum par photo`,
+    // « JPG · PNG · WebP · 800 Ko maximum par photo » : le poids vient de la règle.
+    dropFormats: (size: string) =>
+      `JPG · PNG · WebP · ${size} maximum par photo`,
     title: "Photos du bien",
     count: (count: number) => `${count} photo${count > 1 ? "s" : ""}`,
     reorderHint: "· glissez pour réordonner",
@@ -285,10 +286,10 @@ export const PROPERTY = {
       `Photo ${position} sur ${total} : ${name}. Flèches gauche et droite pour la déplacer.`,
     moved: (name: string, position: number, total: number) =>
       `${name} déplacée en position ${position} sur ${total}`,
-    // Pourquoi un fichier est refusé. `size` et `count` reçoivent la règle (« 500 Ko », 30).
+    // Pourquoi un fichier est refusé. `size` et `count` reçoivent la règle (« 800 Ko », 30).
     rejected: {
       type: (name: string) =>
-        `${name} : format refusé, seuls JPG et PNG passent.`,
+        `${name} : format refusé, seuls JPG, PNG et WebP passent.`,
       size: (name: string, max: string) => `${name} : dépasse ${max}.`,
       count: (name: string, max: number) =>
         `${name} : le maximum de ${max} photos est atteint.`,

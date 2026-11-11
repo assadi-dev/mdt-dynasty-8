@@ -127,7 +127,7 @@ le fil d'Ariane de son shell, « Gestion de l'entreprise › Biens › … ».)
 ## Étape 4 — Photos (`ldTRd`)
 
 - **Zone de dépôt** (688 × 168, contour `bo-accent`) : « Cliquez ou glissez vos photos ici », « Vous
-  pouvez aussi coller vos photos dans la zone », « JPG · PNG · 500 Ko maximum par photo ».
+  pouvez aussi coller vos photos dans la zone », « JPG · PNG · 500 Ko maximum par photo » (**devenu « JPG · PNG · WebP · 800 Ko maximum par photo » le 11/11/2026**, cf. decisions/photos-formulaire.md).
 - **PHOTOS DU BIEN** : « 6 photos · glissez pour réordonner » ; galerie en **3 colonnes** (221 × 124,
   16:9 environ, rayon 10) ; chaque photo a une **croix de retrait** (26 px) ; la première porte la
   pastille **Couverture** et le contour `bo-accent`.
