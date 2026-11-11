@@ -76,7 +76,7 @@ function ZoneRevenueBars({
 }
 
 // « Chiffre d'affaires par secteur » : le total de chaque secteur (zone). Le filtre à choix multiple liste les
-// secteurs disponibles ; aucun choix = tous les secteurs. Les données sont fictives (pas encore de route).
+// secteurs disponibles ; aucun choix = tous les secteurs. Le CA est celui des contrats dont la marge a ce secteur.
 export function RevenueByZoneCard() {
   const { options, zoneIds, setZoneIds, revenue, isPending, isError, refetch } =
     useRevenueByZone()

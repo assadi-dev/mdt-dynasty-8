@@ -1,4 +1,7 @@
-import type { DashboardKpisDto } from "@/features/dashboard/dto/schema"
+import type {
+  DashboardKpisDto,
+  DashboardRevenueByZoneDto,
+} from "@/features/dashboard/dto/schema"
 
 const ROOT = ["dashboard"] as const
 
@@ -6,7 +9,7 @@ const ROOT = ["dashboard"] as const
 // demandée (objet, comparé en profondeur), aucune par défaut.
 export const DASHBOARD_STATS = {
   kpis: (query: DashboardKpisDto = {}) => [...ROOT, "kpis", query] as const,
-  // Le chiffre d'affaires par secteur : sa propre requête (il n'est pas dans `kpis`), avec la même période.
-  revenueByZone: (query: DashboardKpisDto = {}) =>
+  // Le chiffre d'affaires par secteur : sa propre route (il n'est pas dans `kpis`), avec la même période.
+  revenueByZone: (query: DashboardRevenueByZoneDto = {}) =>
     [...ROOT, "revenue-by-zone", query] as const,
 } as const

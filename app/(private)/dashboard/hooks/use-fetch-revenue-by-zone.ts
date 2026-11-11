@@ -12,6 +12,6 @@ export function useFetchRevenueByZone() {
   const period = usePeriodQuery()
   return useQuery({
     queryKey: DASHBOARD_STATS.revenueByZone(period),
-    queryFn: () => fetchRevenueByZoneApi(period),
+    queryFn: ({ signal }) => fetchRevenueByZoneApi(period, signal),
   })
 }

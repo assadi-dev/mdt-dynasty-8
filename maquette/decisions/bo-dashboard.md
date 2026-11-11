@@ -92,14 +92,11 @@ Choix faits en codant :
   suivent l'ordre de lecture : annonces 0, CA par secteur 1, activité 2, dernières opérations 3, classement 4. La carte du CA par secteur s'étire à la
   hauteur de la vidéo des annonces : sa note reste en bas (`mt-auto`). Le classement garde ses mesures (cinq lignes de 52 px) : seul en rangée, il
   ne règle plus sa hauteur sur celle des dernières opérations. Sur mobile le filtre passe sous le titre.
-- **Données simulées** : pas encore de route. `fetchRevenueByZoneApi` (`dashboard.api.ts`) lit **toujours** `DashboardMock.revenueByZone`
-  (quatre secteurs fictifs dont un à 0, somme égale à celle des types du mock), même forme que la réponse à venir ; types locaux
-  `ZoneRevenue` / `RevenueByZone` (`types/dashboard.ts`) en attendant le schéma de la feature. Clé de requête propre
-  (`DASHBOARD_STATS.revenueByZone(période)`) : la période de la page est déjà dans la clé et passée à l'appel, que le mock ignore.
-- **Pour brancher la vraie route** (à faire) : calculer côté `features/dashboard` le revenu par `transaction_types.zone_id` (même calcul que le
-  revenu total, sur les contrats de la période) ; **décider du sort des marges sans secteur** (`zoneId` nul : une ligne « Sans secteur » ? exclues ?) ;
-  rendre **tous les secteurs**, ceux à 0 compris (la carte en tire les choix du filtre) ; déplacer les types dans `dto/schema.ts` et valider la
-  réponse avec ; ne changer que `fetchRevenueByZoneApi` (le drapeau `USE_DASHBOARD_MOCK` reprendra la main) puis retirer le mock.
+- **Données** : la carte lit `GET /api/v1/dashboard/revenue-by-zone` (`fetchRevenueByZoneApi`), avec la période de la page et **sans `zoneIds`**
+  (elle filtre dans la page, pour que son filtre liste toujours tous les secteurs). Le secteur d'un contrat est celui de sa marge ; revenu calculé
+  comme le revenu total : `decisions/kpis-du-dashboard.md`. `NEXT_PUBLIC_USE_DASHBOARD_MOCK=true` (et les tests) lit `DashboardMock.revenueByZone`
+  (quatre secteurs fictifs dont un à 0). Une zone sans marge ni contrat reste à 0.
+- **Reste à décider** : les contrats dont la marge n'a pas de secteur ne sont dans aucune barre (une ligne « Sans secteur » ? exclus, comme aujourd'hui ?).
 
 ## Sélecteur de période — fait (01/11/2026)
 
@@ -143,4 +140,4 @@ contrôle reprend le gabarit du bouton « Filtres » des listes. Code : `compone
    la place de la vidéo d'attente (`announcements-card.tsx`).
 6. **Graphique** : le projet a `recharts` (3.8) et `components/ui/chart.tsx` (shadcn), inutilisés ; la carte « Total des Ventes et
    Locations » est faite à la main. À migrer si l'on veut des axes, des échelles ou d'autres graphiques.
-7. **CA par secteur réel** (11/11/2026) : la carte (rangée 2) lit un mock ; route, schéma et sort des marges sans secteur à faire (voir plus haut).
+7. ~~**CA par secteur réel**~~ : fait (11/11/2026, route `revenue-by-zone`). Reste le sort des contrats dont la marge n'a pas de secteur (voir plus haut).

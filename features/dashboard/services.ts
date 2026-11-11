@@ -1,3 +1,4 @@
+import type { CurrentUser } from "@/features/accounts/dto/schema"
 import { AccountsServicesImpl } from "@/features/accounts/services"
 import { RolesServicesImpl } from "@/features/roles/services"
 import { ValidationError } from "@/lib/errors"
@@ -10,6 +11,7 @@ import {
   type DashboardSummary,
   type LatestTransaction,
   type RevenueByTransactionType,
+  type RevenueByZone,
   type TopContributor,
   type WeekdayActivity,
 } from "./dto/schema"
@@ -21,6 +23,8 @@ import type {
   PropertyRow,
   SellerRow,
   TransactionTypeRow,
+  ZoneContractRow,
+  ZoneRow,
 } from "./entities/repository"
 import type { DashboardServices } from "./entities/services"
 import { DashboardReadRepositoriesImpl } from "./repositories/read"
@@ -57,6 +61,16 @@ function periodFactory(query: DashboardKpisQuery): DashboardPeriod {
     from: query.from ? dayStartFactory(query.from) : null,
     to: query.to ? dayStartFactory(query.to, 1) : null,
   }
+}
+
+// De quelles transactions on parle : sans le droit « stats équipe », chacun ne voit que ses propres ventes.
+function scopeFactory(user: CurrentUser): DashboardScope {
+  return RolesServicesImpl.hasPermission(
+    user.role?.permissions ?? [],
+    "dashboard:read-team-stats"
+  )
+    ? { kind: "team" }
+    : { kind: "own", sellerId: user.employeeId }
 }
 
 // Combien de fois le contrat a été payé dans la fenêtre [from, to) (cf. `decisions/statistiques-revenus.md`).
@@ -174,6 +188,34 @@ function revenueByTransactionTypeFactory(input: {
       }))
       .filter((type) => !type.deleted || type.amount > 0)
       .map(({ deleted: _deleted, ...type }) => type),
+  }
+}
+
+// Le chiffre d'affaires de chaque secteur, dans l'ordre du repository : le revenu de ses contrats, calculé comme le
+// revenu total (`revenueBetween`, dès le début des temps jusqu'à maintenant). Un secteur sans contrat reste dans la
+// liste, à 0 ; un secteur supprimé n'y figure que s'il a rapporté quelque chose.
+function revenueByZoneFactory(input: {
+  contracts: readonly ZoneContractRow[]
+  zones: readonly ZoneRow[]
+  now: Date
+}): RevenueByZone {
+  const { contracts, zones, now } = input
+  const byZone = Map.groupBy(contracts, (contract) => contract.zoneId)
+  return {
+    zones: zones
+      .map((zone) => ({
+        zoneId: zone.id,
+        name: zone.name,
+        amount: revenueBetween(
+          byZone.get(zone.id) ?? [],
+          EPOCH,
+          FAR_FUTURE,
+          now
+        ),
+        deleted: zone.deletedAt !== null,
+      }))
+      .filter((zone) => !zone.deleted || zone.amount > 0)
+      .map(({ deleted: _deleted, ...zone }) => zone),
   }
 }
 
@@ -296,13 +338,7 @@ export const DashboardServicesImpl: DashboardServices = {
     if (!parsed.success) throw new ValidationError(parsed.error)
     const period = periodFactory(parsed.data)
 
-    // Sans le droit « stats équipe », chacun ne voit que ses propres ventes.
-    const scope: DashboardScope = RolesServicesImpl.hasPermission(
-      user.role?.permissions ?? [],
-      "dashboard:read-team-stats"
-    )
-      ? { kind: "team" }
-      : { kind: "own", sellerId: user.employeeId }
+    const scope = scopeFactory(user)
 
     // Les clients de toute l'agence se lisent dans leur table, mais seulement sans période : « les clients
     // d'une période » n'a de sens que par leurs contrats.
@@ -346,5 +382,21 @@ export const DashboardServicesImpl: DashboardServices = {
       latestTransactions: latestTransactionsFactory(latest, properties, types),
     }
     return kpis
+  },
+
+  async revenueByZone(query = {}, now = new Date()) {
+    // Session seulement, comme `kpis` ; la session est vérifiée avant la validation.
+    const user = await AccountsServicesImpl.requireUser()
+    const parsed = dashboardValidator.validateRevenueByZone(query)
+    if (!parsed.success) throw new ValidationError(parsed.error)
+    const period = periodFactory(parsed.data)
+    const scope = scopeFactory(user)
+    const { zoneIds } = parsed.data
+
+    const [contracts, zones] = await Promise.all([
+      DashboardReadRepositoriesImpl.findZoneContracts(scope, period, zoneIds),
+      DashboardReadRepositoriesImpl.findZones(zoneIds),
+    ])
+    return revenueByZoneFactory({ contracts, zones, now })
   },
 }

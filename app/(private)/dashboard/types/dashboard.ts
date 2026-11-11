@@ -6,21 +6,9 @@ export type {
   DashboardSummary,
   LatestTransaction,
   RevenueByTransactionType,
+  RevenueByZone,
   TopContributor,
   TransactionTypeRevenue,
   WeekdayActivity,
+  ZoneRevenue,
 } from "@/features/dashboard/dto/schema"
-
-// Le chiffre d'affaires par secteur n'a pas encore de route : ses types sont ceux de la page, tant que la
-// réponse n'est pas décrite par un schéma de `features/dashboard/dto/schema.ts` (où ils iront avec la route).
-// Le chiffre d'affaires d'un secteur (une zone) sur les contrats de la période, en dollars entiers.
-export type ZoneRevenue = {
-  zoneId: string
-  name: string
-  amount: number
-}
-
-// Tous les secteurs, y compris ceux qui n'ont rien rapporté : le filtre de la carte en tire ses choix.
-export type RevenueByZone = {
-  zones: ZoneRevenue[]
-}

@@ -3,15 +3,15 @@ import { wait } from "@/lib/delay"
 import type {
   DashboardKpis,
   DashboardKpisDto,
+  DashboardRevenueByZoneDto,
   DashboardSummary,
   LatestTransaction,
+  RevenueByZone,
   TopContributor,
   WeekdayActivity,
 } from "@/features/dashboard/dto/schema"
 
-import type { RevenueByZone } from "../types/dashboard"
-
-// Données fictives. La page appelle l'API réelle (`/api/v1/dashboard/kpis`, `features/dashboard`) ;
+// Données fictives. La page appelle l'API réelle (`/api/v1/dashboard/kpis` et `/revenue-by-zone`, `features/dashboard`) ;
 // `NEXT_PUBLIC_USE_DASHBOARD_MOCK=true` (et les tests) la remplace par ce mock. Il n'est importé que par
 // `services/dashboard.api.ts` ; sa fonction est async et de la forme de la route.
 export const USE_DASHBOARD_MOCK =
@@ -155,9 +155,11 @@ export const DashboardMock = {
     })
   },
 
-  // Le chiffre d'affaires par secteur : pas encore de route, la page lit toujours ce mock (même forme que la
-  // réponse à venir, async comme elle). La période est ignorée, comme pour `kpis`.
-  async revenueByZone(_query?: DashboardKpisDto): Promise<RevenueByZone> {
+  // Le chiffre d'affaires par secteur (`/api/v1/dashboard/revenue-by-zone`) : la période et `zoneIds` sont ignorés,
+  // les quatre secteurs fictifs sont toujours rendus.
+  async revenueByZone(
+    _query?: DashboardRevenueByZoneDto
+  ): Promise<RevenueByZone> {
     await wait(LATENCY_MS)
     return structuredClone({ zones: ZONES })
   },

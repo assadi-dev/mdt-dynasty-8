@@ -53,6 +53,33 @@ Décidé et codé le 01/11/2026 · `features/dashboard/`, `GET /api/v1/dashboard
   changent bien les cinq groupes d'indicateurs.
 - **Mock** : `NEXT_PUBLIC_USE_DASHBOARD_MOCK=true` (et les tests) remplace l'appel réseau par `mocks/dashboard.mock.ts`.
 
+## Chiffre d'affaires par secteur (11/11/2026)
+
+`GET /api/v1/dashboard/revenue-by-zone?from=&to=&zoneIds=a,b` → `{ zones: [{ zoneId, name, amount }] }` ; `DashboardServicesImpl.revenueByZone`.
+
+- **Le secteur est celui de la marge** : `transaction_types.zone_id` est le **seul** lien entre une zone et une transaction (les types de
+  biens, `property_types`, n'ont pas de zone ; `types-de-transaction.md`, `zones.md`). Un contrat compte donc dans la zone de **son type de
+  transaction** (« Location LS », « Ventes Blaine County »…), telle qu'elle est **aujourd'hui** : changer le secteur d'une marge déplace aussi
+  ses contrats passés. Une marge supprimée garde son secteur. Les contrats dont la marge **n'a pas de secteur** ne figurent dans aucune zone
+  (la somme des zones est alors inférieure au revenu total) ; décider d'une ligne « Sans secteur » reste à faire.
+- **Même calcul que le revenu total** : le service réutilise `revenueBetween` (donc `chargesBetween`), sans le recopier. Une location est payée dès
+  sa création puis à chaque jour entier écoulé, jusqu'à sa fin (`endedAt`, posée par tout statut autre qu'« En cours ») ou jusqu'à maintenant ; une
+  vente une fois. Les contrats viennent de `transaction_stats`, dont les lignes disparaissent avec la transaction supprimée : une transaction
+  supprimée n'est jamais comptée. Vérifié sur la base locale : **la somme des secteurs égale `summary.revenue.total`** quand tous les contrats ont un
+  secteur (53 908 $ des deux côtés).
+- **Mêmes règles que `kpis`** : session seulement (401 sans), périmètre par `dashboard:read-team-stats` (`scopeFactory`, partagée avec `kpis`), période
+  `from` / `to` sur la **date de début du contrat** (même schéma de jours, mêmes 400, le même `periodFactory`).
+- **`zoneIds`** : un ou plusieurs secteurs (`zoneIds=a,b`, doublons retirés, `listParam`) ; seuls ceux-là sont rendus, et la lecture des contrats est
+  restreinte en SQL à leurs marges. Absent : tous. Une liste vide (`?zoneIds=`) est refusée (400, « Secteur invalide. ») ; un identifiant inconnu
+  donne une liste vide, pas une erreur.
+- **Réponse** : tous les secteurs demandés, **par ordre alphabétique** (puis identifiant), ceux à 0 compris ; un secteur **supprimé n'y figure que
+  s'il a rapporté** (comme un type de transaction supprimé). Montants entiers en dollars, sans pourcentage : la part se calcule côté page.
+- **Repository** (`findZoneContracts`, `findZones`) : mêmes colonnes et mêmes filtres de périmètre et de période que `findContracts`
+  (`CONTRACT_COLUMNS`, `scopeAndPeriodFilters`), plus une jointure interne sur `transaction_types` (pas de filtre `deletedAt`) et `zone_id` non nul.
+- **Page** : la carte de `/dashboard` (`revenue-by-zone-card.tsx`) appelle la route avec la période de la page, **sans `zoneIds`** : elle filtre dans
+  la page, pour que son filtre liste toujours tous les secteurs et que cocher un secteur ne relance aucune requête. `NEXT_PUBLIC_USE_DASHBOARD_MOCK=true`
+  (et les tests) la remplace par `DashboardMock.revenueByZone`.
+
 ## Limites connues
 
 - **Toutes les lignes du périmètre sont lues** puis additionnées côté serveur : le calcul reste lisible et testé, mais il
