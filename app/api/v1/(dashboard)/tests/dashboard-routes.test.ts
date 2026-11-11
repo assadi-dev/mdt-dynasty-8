@@ -11,9 +11,10 @@ import {
 } from "@/lib/errors"
 
 import { GET } from "../dashboard/kpis/route"
+import { GET as GET_REVENUE_BY_ZONE } from "../dashboard/revenue-by-zone/route"
 
 vi.mock("@/features/dashboard/services", () => ({
-  DashboardServicesImpl: { kpis: vi.fn() },
+  DashboardServicesImpl: { kpis: vi.fn(), revenueByZone: vi.fn() },
 }))
 
 const dashboard = vi.mocked(DashboardServicesImpl)
@@ -91,6 +92,70 @@ describe("GET /dashboard/kpis", () => {
     dashboard.kpis.mockRejectedValue(new UnauthenticatedError())
 
     const response = await GET(request())
+
+    expect(response.status).toBe(401)
+    expect(await response.json()).toMatchObject({
+      reason: ERROR_REASON.unauthenticated,
+    })
+  })
+})
+
+const revenueByZone = {
+  zones: [
+    { zoneId: "zone-nord", name: "Nord", amount: 1200 },
+    { zoneId: "zone-sud", name: "Sud", amount: 0 },
+  ],
+}
+
+const zoneRequest = (query = "") =>
+  new NextRequest(`http://localhost/api/v1/dashboard/revenue-by-zone${query}`)
+
+describe("GET /dashboard/revenue-by-zone", () => {
+  test("renvoie le chiffre d'affaires par secteur du service", async () => {
+    dashboard.revenueByZone.mockResolvedValue(revenueByZone)
+
+    const response = await GET_REVENUE_BY_ZONE(zoneRequest())
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual(revenueByZone)
+  })
+
+  test("sans paramètre, le service reçoit une query vide : tous les secteurs, toute la période", async () => {
+    dashboard.revenueByZone.mockResolvedValue(revenueByZone)
+
+    await GET_REVENUE_BY_ZONE(zoneRequest())
+
+    expect(dashboard.revenueByZone).toHaveBeenCalledWith({})
+  })
+
+  test("passe la période et les secteurs au service, en texte", async () => {
+    dashboard.revenueByZone.mockResolvedValue(revenueByZone)
+
+    await GET_REVENUE_BY_ZONE(
+      zoneRequest("?from=2026-11-01&to=2026-11-30&zoneIds=zone-nord,zone-sud")
+    )
+
+    expect(dashboard.revenueByZone).toHaveBeenCalledWith({
+      from: "2026-11-01",
+      to: "2026-11-30",
+      zoneIds: "zone-nord,zone-sud",
+    })
+  })
+
+  test("une demande refusée par le service répond 400", async () => {
+    dashboard.revenueByZone.mockRejectedValue(
+      new ValidationError(z.string().safeParse(1).error!)
+    )
+
+    expect((await GET_REVENUE_BY_ZONE(zoneRequest("?zoneIds="))).status).toBe(
+      400
+    )
+  })
+
+  test("sans session : 401 et sa reason", async () => {
+    dashboard.revenueByZone.mockRejectedValue(new UnauthenticatedError())
+
+    const response = await GET_REVENUE_BY_ZONE(zoneRequest())
 
     expect(response.status).toBe(401)
     expect(await response.json()).toMatchObject({

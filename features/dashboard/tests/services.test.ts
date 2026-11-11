@@ -5,7 +5,12 @@ import { AccountsServicesImpl } from "@/features/accounts/services"
 import type { CurrentUser } from "@/features/accounts/dto/schema"
 import { UnauthenticatedError, ValidationError } from "@/lib/errors"
 
-import type { ContractRow, TransactionTypeRow } from "../entities/repository"
+import type {
+  ContractRow,
+  TransactionTypeRow,
+  ZoneContractRow,
+  ZoneRow,
+} from "../entities/repository"
 import { DashboardReadRepositoriesImpl } from "../repositories/read"
 import { DashboardServicesImpl } from "../services"
 
@@ -22,6 +27,8 @@ vi.mock("@/features/roles/services", () => ({
 vi.mock("../repositories/read", () => ({
   DashboardReadRepositoriesImpl: {
     findContracts: vi.fn(),
+    findZoneContracts: vi.fn(),
+    findZones: vi.fn(),
     findTransactionTypes: vi.fn(),
     findSellers: vi.fn(),
     findProperties: vi.fn(),
@@ -103,6 +110,8 @@ beforeEach(() => {
   vi.resetAllMocks()
   accounts.requireUser.mockResolvedValue(userWith([]))
   read.findContracts.mockResolvedValue([])
+  read.findZoneContracts.mockResolvedValue([])
+  read.findZones.mockResolvedValue([])
   read.findTransactionTypes.mockResolvedValue(TYPES)
   read.findSellers.mockResolvedValue([])
   read.findProperties.mockResolvedValue([])
@@ -893,5 +902,241 @@ describe("dernières opérations", () => {
 
     expect(latestTransactions).toEqual([])
     expect(read.findProperties).toHaveBeenCalledWith([])
+  })
+})
+
+describe("chiffre d'affaires par secteur", () => {
+  const zoneContract = (
+    overrides: Partial<ZoneContractRow> = {}
+  ): ZoneContractRow => ({ ...contract(), zoneId: "zone-nord", ...overrides })
+
+  const ZONES: ZoneRow[] = [
+    { id: "zone-nord", name: "Nord", deletedAt: null },
+    { id: "zone-sud", name: "Sud", deletedAt: null },
+    { id: "zone-est", name: "Est", deletedAt: null },
+  ]
+
+  // Nord : une location en cours depuis le 26/10 à 9 h, 100 $/jour (payée 10 fois : 26/10 … 4/11 à 9 h) et une vente de
+  // 50 000 $ le 3/11. Sud : une location de 30 $/jour du 30/10 à 9 h au 2/11 à 12 h (payée 4 fois). Est : rien.
+  const CONTRACTS: ZoneContractRow[] = [
+    zoneContract(),
+    zoneContract({
+      transactionTypeId: "type-sale",
+      commercialMode: "sale",
+      total: 50_000,
+      startedAt: d(11, 3, 12),
+    }),
+    zoneContract({
+      zoneId: "zone-sud",
+      total: 30,
+      startedAt: d(10, 30, 9),
+      endedAt: d(11, 2, 12),
+    }),
+  ]
+
+  beforeEach(() => {
+    read.findZones.mockResolvedValue(ZONES)
+    read.findZoneContracts.mockResolvedValue(CONTRACTS)
+  })
+
+  test("une entrée par secteur, dans l'ordre du repository, y compris ceux à 0", async () => {
+    const { zones } = await DashboardServicesImpl.revenueByZone({}, NOW)
+
+    expect(zones).toEqual([
+      { zoneId: "zone-nord", name: "Nord", amount: 51_000 },
+      { zoneId: "zone-sud", name: "Sud", amount: 120 },
+      { zoneId: "zone-est", name: "Est", amount: 0 },
+    ])
+  })
+
+  test("même calcul que le revenu total : les secteurs additionnés redonnent `summary.revenue.total`", async () => {
+    // Les mêmes contrats, lus par les deux voies : tous ont un secteur, donc rien n'est écarté.
+    read.findContracts.mockResolvedValue(
+      CONTRACTS.map(({ zoneId: _zoneId, ...row }) => row)
+    )
+
+    const { zones } = await DashboardServicesImpl.revenueByZone({}, NOW)
+    const { summary } = await DashboardServicesImpl.kpis({}, NOW)
+
+    expect(zones.reduce((sum, zone) => sum + zone.amount, 0)).toBe(
+      summary.revenue.total
+    )
+  })
+
+  test("une location arrêtée ne rapporte que jusqu'à sa fin ; un contrat à venir ne compte pas encore", async () => {
+    read.findZoneContracts.mockResolvedValue([
+      zoneContract({ startedAt: d(10, 30, 9), endedAt: d(11, 2, 12) }),
+      zoneContract({ startedAt: d(11, 5, 9) }),
+    ])
+
+    const { zones } = await DashboardServicesImpl.revenueByZone({}, NOW)
+
+    // Paiements du 30/10, 31/10, 1/11 et 2/11 à 9 h ; ceux des 3 et 4/11 tombent après la fin.
+    expect(zones[0].amount).toBe(400)
+  })
+
+  test("un secteur supprimé n'apparaît que s'il a rapporté quelque chose", async () => {
+    read.findZones.mockResolvedValue([
+      ...ZONES,
+      { id: "zone-old", name: "Ancien", deletedAt: d(10, 1) },
+      { id: "zone-old-paid", name: "Ancien payé", deletedAt: d(10, 1) },
+    ])
+    read.findZoneContracts.mockResolvedValue([
+      zoneContract({
+        zoneId: "zone-old-paid",
+        total: 70,
+        startedAt: d(11, 4, 9),
+      }),
+    ])
+
+    const { zones } = await DashboardServicesImpl.revenueByZone({}, NOW)
+
+    const ids = zones.map((zone) => zone.zoneId)
+    expect(ids).toContain("zone-old-paid")
+    expect(ids).not.toContain("zone-old")
+  })
+
+  test("sans contrat : tous les secteurs à 0 ; sans secteur : liste vide", async () => {
+    read.findZoneContracts.mockResolvedValue([])
+    expect(
+      (await DashboardServicesImpl.revenueByZone({}, NOW)).zones.map(
+        (zone) => zone.amount
+      )
+    ).toEqual([0, 0, 0])
+
+    read.findZones.mockResolvedValue([])
+    expect(await DashboardServicesImpl.revenueByZone({}, NOW)).toEqual({
+      zones: [],
+    })
+  })
+
+  describe("filtre par secteur", () => {
+    test("sans `zoneIds`, les deux lectures portent sur tous les secteurs", async () => {
+      await DashboardServicesImpl.revenueByZone({}, NOW)
+
+      expect(read.findZoneContracts).toHaveBeenCalledWith(
+        { kind: "own", sellerId: "employee-1" },
+        NO_PERIOD,
+        undefined
+      )
+      expect(read.findZones).toHaveBeenCalledWith(undefined)
+    })
+
+    test("`zoneIds` est transmis aux deux lectures : les contrats et les secteurs rendus", async () => {
+      await DashboardServicesImpl.revenueByZone(
+        { zoneIds: ["zone-nord", "zone-sud"] },
+        NOW
+      )
+
+      expect(read.findZoneContracts).toHaveBeenCalledWith(
+        expect.anything(),
+        NO_PERIOD,
+        ["zone-nord", "zone-sud"]
+      )
+      expect(read.findZones).toHaveBeenCalledWith(["zone-nord", "zone-sud"])
+    })
+
+    test("en texte (query string) : séparé par des virgules, espaces et doublons retirés", async () => {
+      await DashboardServicesImpl.revenueByZone(
+        { zoneIds: "zone-nord, zone-sud,zone-nord," },
+        NOW
+      )
+
+      expect(read.findZones).toHaveBeenCalledWith(["zone-nord", "zone-sud"])
+    })
+
+    test("une liste vide est refusée (un filtre absent s'omet) : aucune lecture", async () => {
+      await expect(
+        DashboardServicesImpl.revenueByZone({ zoneIds: "" }, NOW)
+      ).rejects.toBeInstanceOf(ValidationError)
+      await expect(
+        DashboardServicesImpl.revenueByZone({ zoneIds: [] }, NOW)
+      ).rejects.toBeInstanceOf(ValidationError)
+
+      expect(read.findZoneContracts).not.toHaveBeenCalled()
+      expect(read.findZones).not.toHaveBeenCalled()
+    })
+  })
+
+  describe("période (filtre sur la date de début)", () => {
+    test("`from` et `to` sont des jours entiers : de minuit au lendemain minuit, exclu", async () => {
+      await DashboardServicesImpl.revenueByZone(
+        { from: "2026-11-01", to: "2026-11-30" },
+        NOW
+      )
+
+      expect(read.findZoneContracts).toHaveBeenCalledWith(
+        expect.anything(),
+        { from: d(11, 1), to: d(12, 1) },
+        undefined
+      )
+    })
+
+    test("une seule borne : l'autre ne limite pas", async () => {
+      await DashboardServicesImpl.revenueByZone({ from: "2026-11-01" }, NOW)
+
+      expect(read.findZoneContracts).toHaveBeenCalledWith(
+        expect.anything(),
+        { from: d(11, 1), to: null },
+        undefined
+      )
+    })
+
+    test("un jour inexistant ou un début après la fin : refusé", async () => {
+      await expect(
+        DashboardServicesImpl.revenueByZone({ from: "2026-02-31" }, NOW)
+      ).rejects.toBeInstanceOf(ValidationError)
+      await expect(
+        DashboardServicesImpl.revenueByZone(
+          { from: "2026-11-30", to: "2026-11-01" },
+          NOW
+        )
+      ).rejects.toBeInstanceOf(ValidationError)
+      expect(read.findZoneContracts).not.toHaveBeenCalled()
+    })
+  })
+
+  describe("accès et périmètre", () => {
+    test("session seulement : aucune permission de ressource n'est exigée", async () => {
+      await DashboardServicesImpl.revenueByZone({}, NOW)
+
+      expect(accounts.requireUser).toHaveBeenCalledTimes(1)
+      expect(accounts.requirePermission).not.toHaveBeenCalled()
+    })
+
+    test("sans session : refusé avant toute validation et toute lecture", async () => {
+      accounts.requireUser.mockRejectedValue(new UnauthenticatedError())
+
+      await expect(
+        DashboardServicesImpl.revenueByZone({ from: "pas un jour" }, NOW)
+      ).rejects.toBeInstanceOf(UnauthenticatedError)
+
+      expect(read.findZoneContracts).not.toHaveBeenCalled()
+      expect(read.findZones).not.toHaveBeenCalled()
+    })
+
+    test("sans « stats équipe », l'employé ne voit que ses propres ventes", async () => {
+      await DashboardServicesImpl.revenueByZone({}, NOW)
+
+      expect(read.findZoneContracts).toHaveBeenCalledWith(
+        { kind: "own", sellerId: "employee-1" },
+        NO_PERIOD,
+        undefined
+      )
+    })
+
+    test("avec `dashboard:read-team-stats`, le périmètre est l'agence entière", async () => {
+      accounts.requireUser.mockResolvedValue(
+        userWith(["dashboard:read-team-stats"])
+      )
+
+      await DashboardServicesImpl.revenueByZone({}, NOW)
+
+      expect(read.findZoneContracts).toHaveBeenCalledWith(
+        { kind: "team" },
+        NO_PERIOD,
+        undefined
+      )
+    })
   })
 })

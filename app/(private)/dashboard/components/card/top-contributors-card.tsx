@@ -19,8 +19,8 @@ const TEXTS = DASHBOARD.topContributors
 const NOUNS = DASHBOARD.nouns
 
 // La zone montre cinq lignes (52 px, 18 px entre elles) ; les cinq suivantes s'atteignent en défilant. Sa hauteur
-// (332 px) est celle de la liste des dernières opérations, avec laquelle la carte partage sa rangée : les deux
-// cartes se remplissent sans vide.
+// (332 px) est celle de la liste des dernières opérations : la carte la partageait en rangée 3 avec elle, elle est
+// maintenant seule en rangée 4 et garde ces mesures.
 const ROW_HEIGHT = 52
 const ROW_GAP = 18
 const VISIBLE_ROWS = 5
@@ -36,7 +36,7 @@ export function TopContributorsCard() {
 
   return (
     <DashboardCard
-      {...riseIn(2)}
+      {...riseIn(4)}
       aria-labelledby="top-contributors-title"
       aria-busy={!data && !isError}
     >

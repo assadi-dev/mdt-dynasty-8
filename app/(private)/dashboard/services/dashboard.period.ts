@@ -24,6 +24,11 @@ export const PERIOD_PRESETS = [
 ] as const
 export type PeriodPresetId = (typeof PERIOD_PRESETS)[number]
 
+// La période de la page quand l'URL n'en dit rien : la semaine en cours, du lundi à aujourd'hui (changé le 11/11/2026,
+// c'étaient les 7 derniers jours). « Toute la période » est un choix explicite (`?period=all`) ; sans `from` ni `to`,
+// c'est l'API qui renvoie tout, pas la page.
+export const DEFAULT_PRESET: PeriodPresetId = "thisWeek"
+
 const day = (year: number, month: number, date: number) =>
   toIsoDate(new Date(year, month, date))
 
@@ -57,13 +62,16 @@ export function presetPeriod(
   }
 }
 
-// La période prédéfinie que `period` recouvre exactement aujourd'hui (le libellé du bouton), sinon `null`.
+// La période prédéfinie que `period` recouvre exactement aujourd'hui (le libellé du bouton), sinon `null`. Quand
+// plusieurs se confondent (le lundi, « Cette semaine » et « Aujourd'hui » ; le 1er du mois, « Ce mois-ci » et
+// « Aujourd'hui »), la période par défaut l'emporte, puis la première de la liste : le bouton et la liste disent
+// « Cette semaine » le lundi, et la choisir y remet l'URL au propre.
 export function matchPreset(
   period: DashboardPeriod,
   today: Date
 ): PeriodPresetId | null {
   return (
-    PERIOD_PRESETS.find((id) => {
+    [DEFAULT_PRESET, ...PERIOD_PRESETS].find((id) => {
       const preset = presetPeriod(id, today)
       return preset.from === period.from && preset.to === period.to
     }) ?? null
@@ -98,9 +106,7 @@ export function formatPeriodRange(
   return ""
 }
 
-// La période de la page quand l'URL n'en dit rien : les 7 derniers jours. « Toute la période » est un choix explicite
-// (`?period=all`) ; sans `from` ni `to`, c'est l'API qui renvoie tout, pas la page.
-export const DEFAULT_PRESET: PeriodPresetId = "last7"
+// `period=all` : « Toute la période », ni `from` ni `to`.
 export const ALL_PERIODS_PARAM = "all"
 
 export type PeriodParams = {
