@@ -35,7 +35,7 @@ export const DASHBOARD = {
     apply: "Appliquer",
   },
   revenueByTransactionType: {
-    title: "Chiffre d'affaires en $",
+    title: "Taux appliqué",
     modes: {
       label: "Mode de commercialisation",
       rental: "Locations",

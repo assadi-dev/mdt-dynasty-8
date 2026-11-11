@@ -50,7 +50,7 @@ le passage d'« En cours » à un autre statut n'est pas daté, et `updatedAt` b
   - un **cron** fait avancer `elapsedDays` et `accumulatedTotal` des lignes dont `endedAt` est vide.
 - **Le tableau de bord** additionne `accumulatedTotal` (locations) et `total` (ventes) ; les filtres par vendeur, bien
   ou type se font sur les colonnes copiées.
-- **CA par type de transaction** : la carte « Chiffre d'affaires en $ » boucle sur les types de transaction (tous,
+- **CA par type de transaction** : la carte « Taux appliqué » boucle sur les types de transaction (tous,
   ceux à 0 compris) et regroupe le CA par `transactionTypeId`, libellé par le nom du type (« Location LS », « Ventes
   Blaine County »…). Pas de notion de zone : les biens n'en ont pas, et on n'en ajoute pas.
 

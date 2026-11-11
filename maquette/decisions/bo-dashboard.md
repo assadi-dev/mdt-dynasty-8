@@ -16,7 +16,7 @@ passe dessous ; une colonne sur mobile.
 |---|---|---|
 | Revenu Total (vedette) | `VZBN6` | fond or plein `lux-gold`, médaillon ink + `dollar-sign`, montant 32 px, pastille d'évolution (`trending-up`) et « +16 191$ depuis le 14/09/2026 » |
 | Mini KPIs | `gKtAZ` | 2 × 2 tuiles `surface-1` : Locations (`key`, « ce mois »), Ventes (`building`, « ce mois »), Total Clients (`users`, évolution en or), Semaine N (`calendar-days`, heure, « Sam 19 sept 2026 ») |
-| Chiffre d'affaires en $ | `O9gKu` | titre + onglets Locations / Ventes (à la place du choix du mois de la maquette), une barre par type de transaction (la maquette en montre deux : Location LS, Location Blaine County), note en bas |
+| Taux appliqué (maquette : « Chiffre d'affaires en $ ») | `O9gKu` | titre + onglets Locations / Ventes (à la place du choix du mois de la maquette), une barre par type de transaction (la maquette en montre deux : Location LS, Location Blaine County), note en bas |
 
 Choix faits en codant :
 
@@ -24,6 +24,8 @@ Choix faits en codant :
   (« +1,44 % » au lieu de « +1.44% »).
 - La tuile « Semaine » est l'horloge du lecteur (numéro de semaine ISO, heure à la minute), pas une donnée
   serveur ; vide pendant l'hydratation.
+- **Titre « Taux appliqué »** (11/11/2026, d'abord « Chiffre d'affaires en % », puis « Taux par type de transaction ») : la carte montre la **part** de chaque type (des
+  pourcentages), pas des montants ; la maquette (`O9gKu`) l'appelle encore « Chiffre d'affaires en $ » et reste à corriger.
 - Carte du CA : **sans choix du mois** (retiré le 01/11/2026) ; le CA couvre **tous les contrats** (la page n'envoie aucune période, le 01/11/2026), non plus le seul mois en cours. Deux **onglets
   Locations / Ventes** (`commercialMode` `rental` / `sale`, Locations par défaut, état local de la carte) filtrent
   les types ; les deux modes arrivent dans la même requête, changer d'onglet n'en relance pas.
@@ -69,7 +71,7 @@ Choix faits en codant :
 
 ## Chiffre d'affaires par secteur et nouvel ordre des cartes — fait, données simulées (11/11/2026)
 
-**Pas dans la maquette** : la carte reprend le gabarit de « Chiffre d'affaires en $ » (`O9gKu`) et la coque `DashboardCard` ;
+**Pas dans la maquette** : la carte reprend le gabarit de « Taux appliqué » (`O9gKu`) et la coque `DashboardCard` ;
 à dessiner dans la maquette (et à replacer dans la grille) si l'on veut qu'elle fasse foi. Code :
 `components/card/revenue-by-zone-card.tsx`, `hooks/use-revenue-by-zone.ts`, `use-fetch-revenue-by-zone.ts`.
 

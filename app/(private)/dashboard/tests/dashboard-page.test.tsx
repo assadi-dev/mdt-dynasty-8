@@ -85,7 +85,7 @@ test("le chiffre d'affaires du mois : les locations d'abord, les ventes sur l'au
   renderPage()
 
   const card = screen.getByRole("region", {
-    name: "Chiffre d'affaires en $",
+    name: "Taux appliqué",
   })
   expect(
     within(card).getByRole("tablist", { name: "Mode de commercialisation" })
