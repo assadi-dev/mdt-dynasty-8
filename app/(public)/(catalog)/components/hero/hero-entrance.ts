@@ -7,7 +7,6 @@ export const HERO_ENTRANCE = {
   eyebrow: 0.7,
   subtitleFirst: 0.95,
   subtitleSecond: 1.07,
-  badge: 1.25,
   scrollLabel: 1.4,
 } as const
 

@@ -10,7 +10,7 @@ import { HERO_ENTRANCE, VISIBLE_WITHOUT_JS } from "./hero-entrance"
 import { HeroEyebrow } from "./hero-eyebrow"
 import { MaskedWords } from "./masked-words"
 
-// Le sous-titre, le badge et le libellé du CTA entrent sobrement, après le titre.
+// Le sous-titre et le libellé du CTA entrent sobrement, après le titre.
 const SUBTITLE_OFFSET = { y: 12 }
 const FOOTER_OFFSET = { y: 8 }
 
@@ -61,32 +61,6 @@ export function HeroSection() {
             Chaque adresse devient une expérience.
           </Reveal>
         </p>
-
-        {/* Compteur statique en attendant la lecture publique des biens (cf.
-            maquette/decisions/accueil-catalogue.md §6/§7) */}
-        <Reveal
-          className={cn(
-            "mt-2 flex items-center gap-3 rounded-full border border-lux-gold/12 bg-lux-ink/65 px-4 py-2 backdrop-blur-lux-sm",
-            VISIBLE_WITHOUT_JS
-          )}
-          delay={HERO_ENTRANCE.badge}
-          from={FOOTER_OFFSET}
-        >
-          <span className="relative flex size-2.5 items-center justify-center">
-            <span
-              aria-hidden
-              className="absolute inline-flex size-full animate-lux-pulse-dot rounded-full bg-lux-gold/50"
-            />
-            <span className="relative inline-flex size-1.5 rounded-full bg-lux-gold" />
-          </span>
-          <span className="font-lux-body text-[12.5px] font-medium text-lux-cream">
-            312 biens disponibles
-          </span>
-          <span aria-hidden className="h-3 w-px bg-lux-cream/20" />
-          <span className="font-lux-body text-[11.5px] text-lux-muted">
-            Mis à jour aujourd&apos;hui
-          </span>
-        </Reveal>
       </div>
 
       <button

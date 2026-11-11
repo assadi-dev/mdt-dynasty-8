@@ -76,7 +76,7 @@ Vérifier simplement, au moment de coder, que `lux-surface-3`, `lux-text-disable
 
 | # | Section | Frames | Contenu | Données |
 |---|---|---|---|---|
-| 1 | Nav + Hero | `AzNTe`, `XiRtS`, `iRCq4`, `JlQfK`, `u1PeK` | vidéo plein écran + scrims, navbar, accroche « Bienvenue dans l'Art de l'Adresse », badge « 312 biens disponibles », CTA scroll à anneaux | statique (texte + vidéo), compteur à brancher plus tard |
+| 1 | Nav + Hero | `AzNTe`, `XiRtS`, `iRCq4`, `JlQfK`, `u1PeK` | vidéo plein écran + scrims, navbar, accroche « Bienvenue dans l'Art de l'Adresse », CTA scroll à anneaux (le badge « 312 biens disponibles » de la maquette est **retiré**, 11/11/2026) | statique (texte + vidéo) |
 | 2 | Sélection | `M7QSV4`, `r8AqR`, `oj8l4` | mosaïque : 1 bien vedette (656×620) + 4 vignettes en 2 colonnes décalées (330/266) | **mock** (pas de feature `featured-properties`) |
 | 3 | Galerie | `WMevK`, `bj9Qx`, `qs0W7` | 3 catégories dessinées (Villas & Domaines, Penthouses & Duplex, Maisons de ville), 4 biens/catégorie + « Tout voir », barre de filtres (recherche + 2 select + Valider) | **mock** (pas de lecture publique des biens) |
 | 4 | Décorateurs | `hSAsy`, `C9Nvb`, `e29ZWu` | intro fixe 360px + piste de 4 portraits qui déborde (carrousel) | **réel dès le départ** (`decorators.collections` public) |
@@ -179,7 +179,7 @@ Aucun palier n'est dessiné sauf Décorateurs ; à valider à l'usage, propositi
 | `app/(public)/catalog/components/` | `GlassNavbar` (dès `lg`), `MobileNavbar` (sous `lg`, §17), `CatalogLogo`, `CatalogTabBar` (la barre du bas mobile, §16), `UtilityLine`, `MobileNavMenu`, `SectionHeader`, `Eyebrow`, `PropertyGalleryCard`, `StatusBadge`, `AttributePill`, `CatalogFooter` — partagés avec `/properties` et la fiche bien (§5) |
 | `app/(public)/catalog/hooks/` | hooks communs aux pages du catalogue (ex. le défilement infini, cf. `catalogue-biens.md` §4) |
 | `app/(public)/catalog/types/` | types communs (bien, décorateur, carte…) utilisés par plus d'une page publique |
-| `app/(public)/components/hero/` | `HeroSection`, badge de disponibilité, CTA scroll |
+| `app/(public)/components/hero/` | `HeroSection`, CTA scroll |
 | `app/(public)/components/selection/` | `SelectionSection`, `FeaturedPropertyCard`, `PropertyThumbnailCard` |
 | `app/(public)/components/gallery/` | `GallerySection`, `GalleryFiltersBar` |
 | `app/(public)/components/decorators/` | `DecoratorsSection`, `DecoratorCard`, `DecoratorsCarousel` |
@@ -223,7 +223,7 @@ l'original). Composant : `components/hero/hero-background.tsx`.
 Une seule séquence au montage, 1,9 s, sans boucle (`app/(public)/(catalog)/components/hero/`,
 calendrier dans `hero-entrance.ts`) : le titre monte **mot par mot** de derrière un masque, la seconde
 ligne 0,3 s après la première, puis l'eyebrow s'ouvre depuis le centre, le sous-titre suit phrase par
-phrase, le badge et le libellé du CTA ferment la marche par un fondu sobre (`Reveal`).
+phrase, puis le libellé du CTA ferme la marche par un fondu sobre (`Reveal`). *(Le badge « 312 biens disponibles · Mis à jour aujourd'hui » qui venait avant le CTA — un compteur statique, 312 en dur — a été retiré le 11/11/2026.)*
 
 - **Par mot, pas par lettre** : le crénage et l'apostrophe de « l'Art » restent ceux de la police
   (écart mesuré avec l'ancien rendu : 0,03 px au plus), les espaces restent de vrais espaces (coupures
