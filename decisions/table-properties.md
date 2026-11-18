@@ -86,5 +86,5 @@ Aucun `check` pour le repère : `mapView` est complet ou nul.
 - **Plafond de photos par bien** (30) : plafond technique, pas une règle de la maquette ; à confirmer.
 - **Cadre du catalogue** : à centre et zoom égaux, une carte plus petite montre moins de terrain. Si l'agent a déplacé la vue loin du repère, le repère peut sortir du cadre du catalogue ; le front pourrait retomber sur la vue centrée sur le repère quand il n'est pas visible (côté front).
 - **Un bien dont le type est masqué** (`isVisible = false`) apparaît-il au catalogue ? Règle de lecture publique, à écrire avec la page du catalogue.
-- **Reprise des biens de la V1** : non par défaut (pas de colonne `legacyId`). L'export vers des fichiers est fait ; l'import en base reste à trancher : voir [reprise-des-biens-v1.md](reprise-des-biens-v1.md).
+- **Reprise des biens de la V1** : sans traçabilité (pas de colonne `legacyId`, décidé le 19/11/2026) : un import unique depuis les fichiers de l'export (`pnpm db:import-v1`), voir [reprise-des-biens-v1.md](reprise-des-biens-v1.md).
 - **Lecture publique** : le catalogue sans compte devra lister les biens en ligne ; `collections` exige `property:read` et ne convient pas. Une méthode de lecture publique est à ajouter avec la page du catalogue.

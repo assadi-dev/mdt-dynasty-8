@@ -1,8 +1,8 @@
 # Reprise des biens de la V1
 
 Les biens de l'ancienne version (`dorset-dream-agency`, MySQL) sont repris dans la V2 en deux temps : un **export**
-vers des fichiers (fait, 18/11/2026), puis un **import** de ces fichiers en base (à faire). Le dossier d'export n'est pas
-versionné (`import-v2`, dans `.gitignore`) : il pèse ~100 Mo et se régénère à la demande.
+vers des fichiers (fait, 18/11/2026), puis un **import** de ces fichiers en base (fait sur la base locale, 19/11/2026).
+Le dossier d'export n'est pas versionné (`import-v2`, dans `.gitignore`) : il pèse ~100 Mo et se régénère à la demande.
 
 ## Ce qui est décidé (18/11/2026)
 
@@ -45,21 +45,46 @@ ceux de la variante, lus comme de l'UTC. Pure et testée (`database/import-v1/te
 
 Résultat du 18/11/2026 : 111 biens, 401 photos (89 Mo), 1 écarté, 30 avertissements.
 
+## L'import : `pnpm db:import-v1`
+
+Décidé le 19/11/2026 : **un seul passage, sans traçabilité des identifiants de la V1** (ni colonne `legacyId`, ni table de
+correspondance). Relancé, l'import crée les biens une seconde fois ; les locations et ventes de la V1 ne seront pas
+rattachées aux biens par un identifiant. Avant l'import, les tables `properties`, `clients`, `transactions` et leurs
+liaisons (`property_photos`, `featured_properties`, `property_galleries`, `transaction_stats`, `client_documents`) ont été
+vidées à la main (un `TRUNCATE` sur la liste des huit tables, sans `CASCADE` ; la table `medias`, partagée, n'est pas vidée).
+
+`database/import-v1/import.ts` lit `import-v2/manifest.json`, puis pour chaque bien, dans l'ordre : ses photos sur S3
+(`photos/properties/{timestamp}.{ext}`, un timestamp par photo) et leur ligne `medias`, puis la ligne `properties`
+(`toPropertyInsert` : `categoryName` devient `categoryId`, `typeId` reste `null`, dates de la V1) et ses `property_photos`
+(rang 1 = la couverture). Avant la première écriture, il vérifie que chaque catégorie existe (`pnpm db:seed`) et que chaque
+fichier est là ; `--dry-run` s'arrête à ces vérifications. La première erreur arrête tout : le bien en cours peut être à
+moitié écrit, on vide les tables et on recommence.
+
+Le script vit hors de `features/` (comme `seed.ts`) : sans session, il appelle les repositories (`medias`, `properties`,
+`property-categories`, `property-photos`) et `StorageServicesImpl.put` sans passer par les services qui exigent une
+permission (`ServicesImpl.create` : `property:create`). Aucune exception n'est ajoutée à `convention-code-metier.md` : ce
+n'est pas une feature.
+
+Résultat du 19/11/2026 (base locale) : 111 biens, 401 photos (les 401 objets présents sur S3), tous **hors ligne**, tous avec
+une couverture. 74 descriptions vides, 37 reprises (la V1 n'a que des titres, paragraphes, listes à puces, sauts de ligne,
+règles horizontales, gras, italique et souligné ; le Markdown de l'éditeur ne garde pas le souligné, mais le document en
+base ne change que si l'on modifie la description).
+
 ## Points ouverts
 
 - **Colonne `properties.description`** : passée en `jsonb` non nul (document TipTap vide par défaut) le 18/11/2026, par deux
   migrations générées (`0033` retire la colonne, `0034` la recrée) : `pnpm db:generate` seul produit un
   `ALTER COLUMN … SET DATA TYPE jsonb` que PostgreSQL refuse (« cannot be cast automatically », il manque un `USING`), et
   la règle « pas de SQL de migration écrit à la main » interdit de le corriger. Le prix : les descriptions déjà en base
-  sont perdues par la migration ; sur la base locale, la seule qui existait a été reconvertie à la main. Le DTO, le
-  formulaire et la fiche publique échangent du **Markdown** depuis l'éditeur de texte riche (18/11/2026) : `services.ts`
-  convertit aux deux bouts (`docToMarkdown`, `markdownToDoc`), et une modification qui ne touche pas à la description ne
-  la réécrit pas. La limite de 2 000 caractères est **supprimée** (« Garage Enorme » : 2 171 caractères de texte brut) :
-  cf. `texte-riche.md`. L'import des fiches V1 en texte brut garde `textToDoc` (pas de lecture en Markdown).
-- **Traçabilité** : pas de colonne `legacyId` dans `properties` (cf. `table-properties.md`). Sans elle, rejouer l'import
-  crée des doublons et les locations / ventes de la V1 ne peuvent pas être rattachées. Colonne ou table de correspondance :
-  à trancher.
-- **Chemin d'import sans permission** : `ServicesImpl.create` exige `property:create` et une session. L'import est une
-  nouvelle exception à documenter dans `convention-code-metier.md` (comme celles du §0).
-- **Mise en ligne** : les biens sont exportés hors ligne, pour relire les accroches et les descriptions avant publication.
-- Les accroches et noms composés sont à relire dans `rapport.md` ; ils se corrigent à la main dans `property.json`.
+  sont perdues par la migration ; sur la base locale, la seule qui existait a été reconvertie à la main. L'app échange du
+  Markdown avec l'éditeur de la modal (cf. [texte-riche.md](texte-riche.md)) et `services.ts` convertit aux deux bouts ;
+  une modification qui ne touche pas à la description ne la réécrit pas.
+- **Mise en ligne** : les biens sont importés hors ligne, pour relire les accroches et les descriptions avant publication
+  (`--online` à l'export pour l'inverse). Les accroches et noms composés se relisent dans `rapport.md` et se corrigent dans
+  `property.json` **avant** l'import, ou ensuite depuis `/properties`.
+- **Médias orphelins** : vider `property_photos` et `client_documents` laisse leurs lignes `medias` et leurs fichiers S3 (13
+  photos de biens et 2 documents de clients sur la base locale) : aucun bien ne les
+  référence plus, rien ne les retire.
+- **Autres bases** : appliquer `0033` ailleurs efface les descriptions des biens existants. L'import en production reste à
+  décider (base à vider, MinIO / S3 de production, biens publiés ou non).
+- **Clients, locations et ventes de la V1** : non repris pour l'instant (leurs tables ont été vidées, pas réimportées).
