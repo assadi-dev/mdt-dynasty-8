@@ -8,6 +8,7 @@ import {
 import { describe, expect, test, vi } from "vitest"
 
 import { ModalProvider } from "@/components/shared/Modals/modal-provider"
+import { writeRichText } from "@/components/shared/RichText/tests/write-rich-text"
 import { useModalController } from "@/hooks/use-modal-controller"
 
 import { PropertyDescriptionModal } from "../components/modal/property-description-modal"
@@ -66,8 +67,9 @@ async function openModal(
   return screen.findByRole("dialog")
 }
 
-const textarea = () =>
-  screen.getByRole("textbox", { name: "Texte de présentation du bien" })
+// L'éditeur se monte juste après la fenêtre (`immediatelyRender: false`) : on attend sa zone de saisie.
+const editorField = () =>
+  screen.findByRole("textbox", { name: "Texte de présentation du bien" })
 
 describe("PropertyDescriptionModal", () => {
   test("un titre, une icône, une explication et la croix de fermeture", async () => {
@@ -84,57 +86,140 @@ describe("PropertyDescriptionModal", () => {
     ).toBeInTheDocument()
   })
 
-  test("une zone de texte de 5 lignes, sans redimensionnement, à hauteur fixe", async () => {
+  test("un éditeur de texte riche : zone de saisie, barre de mise en forme, aide Markdown", async () => {
+    const dialog = await openModal()
+
+    expect(await editorField()).toHaveAttribute("contenteditable", "true")
+    expect(
+      within(dialog).getByRole("toolbar", { name: "Mise en forme" })
+    ).toBeInTheDocument()
+    expect(
+      within(dialog).getByRole("button", { name: "Gras" })
+    ).toBeInTheDocument()
+    expect(
+      within(dialog).getByText("Le Markdown est accepté, saisi ou collé.")
+    ).toBeInTheDocument()
+  })
+
+  test("la zone de saisie est haute (24 rem au moins), pas les 7 rem du composant par défaut", async () => {
     await openModal()
 
-    expect(textarea()).toHaveAttribute("rows", "5")
-    expect(textarea()).toHaveClass("resize-none", "field-sizing-fixed")
-    // `min-h-0` : la hauteur est celle des 5 lignes, pas un minimum de shadcn.
-    expect(textarea()).toHaveClass("min-h-0")
+    const field = await editorField()
+    expect(field).toHaveClass("min-h-96")
+    expect(field).not.toHaveClass("min-h-28")
   })
 
-  test("la saisie est limitée à 2000 caractères", async () => {
-    await openModal()
+  test("aucune limite de longueur : pas de compteur, « Valider » accepte un très long texte", async () => {
+    const onSave = vi.fn()
+    const dialog = await openModal("", onSave)
+    const field = await editorField()
 
-    expect(textarea()).toHaveAttribute("maxlength", "2000")
+    await writeRichText(field, "a".repeat(5000))
+
+    expect(screen.queryByRole("status")).not.toBeInTheDocument()
+    expect(field).not.toHaveAttribute("aria-invalid")
+    expect(
+      within(dialog).getByRole("button", { name: "Valider" })
+    ).toBeEnabled()
+    click(within(dialog).getByRole("button", { name: "Valider" }))
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    )
+    expect(onSave).toHaveBeenCalledWith("a".repeat(5000))
   })
 
-  test("reprend le texte de départ", async () => {
-    await openModal("Texte existant.")
+  test("« Effacer le contenu » vide le brouillon ; « Valider » remet alors un texte vide", async () => {
+    const onSave = vi.fn()
+    const dialog = await openModal("## Salon\n\nUn **grand** séjour.", onSave)
+    const field = await editorField()
+    await waitFor(() => expect(field).toHaveTextContent("Un grand séjour."))
 
-    expect(textarea()).toHaveValue("Texte existant.")
+    click(within(dialog).getByRole("button", { name: "Effacer le contenu" }))
+
+    await waitFor(() => expect(field.textContent).toBe(""))
+    click(within(dialog).getByRole("button", { name: "Valider" }))
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    )
+    expect(onSave).toHaveBeenCalledWith("")
   })
 
-  test("« Valider » remet le texte à l'appelant, une seule fois, et ferme la fenêtre", async () => {
+  test("« Effacer le contenu » ne touche pas au formulaire tant qu'on n'a pas validé : « Annuler » garde le texte de départ", async () => {
+    const onSave = vi.fn()
+    const dialog = await openModal("Texte existant.", onSave)
+    await editorField()
+
+    click(within(dialog).getByRole("button", { name: "Effacer le contenu" }))
+    click(within(dialog).getByRole("button", { name: "Annuler" }))
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    )
+    expect(onSave).not.toHaveBeenCalled()
+  })
+
+  test("reprend le Markdown de départ, mis en forme", async () => {
+    await openModal("## Salon\n\nUn **grand** séjour.")
+
+    const field = await editorField()
+    await waitFor(() =>
+      expect(field.querySelector("h2")).toHaveTextContent("Salon")
+    )
+    expect(field.querySelector("strong")).toHaveTextContent("grand")
+  })
+
+  test("« Valider » remet le Markdown à l'appelant, une seule fois, et ferme la fenêtre", async () => {
     const onSave = vi.fn()
     const dialog = await openModal("", onSave)
 
-    fireEvent.change(textarea(), { target: { value: "Villa contemporaine." } })
+    await writeRichText(
+      await editorField(),
+      "## Villa\n\nUne villa **contemporaine**.\n\n- terrasse\n- garage"
+    )
     click(within(dialog).getByRole("button", { name: "Valider" }))
 
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
     )
     expect(onSave).toHaveBeenCalledTimes(1)
-    expect(onSave).toHaveBeenCalledWith("Villa contemporaine.")
+    expect(onSave).toHaveBeenCalledWith(
+      "## Villa\n\nUne villa **contemporaine**.\n\n- terrasse\n- garage"
+    )
   })
 
-  test("les retours à la ligne sont gardés : Entrée n'envoie pas la fenêtre", async () => {
+  test("« Valider » sans avoir rien modifié rend le texte de départ tel quel", async () => {
+    const onSave = vi.fn()
+    const dialog = await openModal("Texte   existant.", onSave)
+    await editorField()
+
+    click(within(dialog).getByRole("button", { name: "Valider" }))
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    )
+    expect(onSave).toHaveBeenCalledWith("Texte   existant.")
+  })
+
+  test("Entrée ouvre un nouveau paragraphe : elle n'envoie pas la fenêtre", async () => {
     const onSave = vi.fn()
     await openModal("", onSave)
+    const field = await editorField()
+    await writeRichText(field, "Ligne 1")
 
-    fireEvent.change(textarea(), { target: { value: "Ligne 1\nLigne 2" } })
-    fireEvent.keyDown(textarea(), { key: "Enter" })
+    fireEvent.keyDown(field, { key: "Enter" })
 
+    await waitFor(() => expect(field.querySelectorAll("p")).toHaveLength(2))
     expect(onSave).not.toHaveBeenCalled()
-    expect(textarea()).toHaveValue("Ligne 1\nLigne 2")
+    expect(screen.getByRole("dialog")).toBeInTheDocument()
   })
 
   test("« Annuler » ferme la fenêtre sans rien remettre", async () => {
     const onSave = vi.fn()
     const dialog = await openModal("Texte existant.", onSave)
 
-    fireEvent.change(textarea(), { target: { value: "Autre texte." } })
+    await writeRichText(await editorField(), "Autre texte.")
     click(within(dialog).getByRole("button", { name: "Annuler" }))
 
     await waitFor(() =>
@@ -147,7 +232,7 @@ describe("PropertyDescriptionModal", () => {
     const onSave = vi.fn()
     const dialog = await openModal("", onSave)
 
-    fireEvent.change(textarea(), { target: { value: "Perdu." } })
+    await writeRichText(await editorField(), "Perdu.")
     click(within(dialog).getByRole("button", { name: "Fermer" }))
 
     await waitFor(() =>
@@ -158,7 +243,8 @@ describe("PropertyDescriptionModal", () => {
 
   test("un clic à côté ne ferme pas la fenêtre : le texte ne se perd pas sur un faux clic", async () => {
     await openModal()
-    fireEvent.change(textarea(), { target: { value: "En cours." } })
+    const field = await editorField()
+    await writeRichText(field, "En cours.")
 
     // Le fond de la fenêtre doit exister : sinon le test ne prouverait rien.
     const backdrop = document.querySelector('[data-slot="dialog-overlay"]')
@@ -166,6 +252,6 @@ describe("PropertyDescriptionModal", () => {
     click(backdrop as HTMLElement)
 
     expect(screen.getByRole("dialog")).toBeInTheDocument()
-    expect(textarea()).toHaveValue("En cours.")
+    expect(field).toHaveTextContent("En cours.")
   })
 })

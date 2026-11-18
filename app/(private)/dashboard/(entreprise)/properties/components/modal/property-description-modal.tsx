@@ -3,25 +3,27 @@
 import { PenLineIcon } from "lucide-react"
 import { useState, type FormEvent } from "react"
 
-import { LUX_TEXTAREA } from "@/components/shared/Inputs/lux-field"
+import { LUX_RICH_TEXT } from "@/components/shared/Inputs/lux-field"
 import { FormModalContent } from "@/components/shared/Modals/form-modal-content"
+import { RichTextEditor } from "@/components/shared/RichText/rich-text-editor"
 import { Button } from "@/components/ui/button"
-import { Textarea } from "@/components/ui/textarea"
 import { MODAL } from "@/constants/modal"
 import { PROPERTY } from "@/constants/property"
-import { PROPERTY_DESCRIPTION_MAX_LENGTH } from "@/features/properties/dto/schema"
 import { useModalController } from "@/hooks/use-modal-controller"
-import { cn } from "@/lib/utils"
+
+// L'habillage lux, avec une zone de saisie haute : 24 rem au moins (7 rem par défaut), éditable sur toute sa hauteur. Elle
+// grandit avec le texte jusqu'à 55 % de la hauteur de l'écran, puis défile (`RichTextEditor`).
+const EDITOR_CLASS_NAMES = { ...LUX_RICH_TEXT, content: "min-h-96" }
 
 // Contenu de la fenêtre où l'on rédige la description d'un bien, à passer à
-// `useModalController().open()`. Une zone de texte de 5 lignes, sans redimensionnement.
-//
-// PROVISOIRE : un éditeur de texte riche (markdown) la remplacera. Seul ce fichier change : la page
-// donne le texte de départ (`initialValue`) et reçoit le texte validé (`onSave`).
+// `useModalController().open()`. Un éditeur de texte riche (`RichTextEditor`) : la page donne le texte de départ
+// (`initialValue`) et reçoit le texte validé (`onSave`), tous deux en **Markdown**.
 //
 // La saisie est un brouillon : « Valider » la remet à la page et ferme la fenêtre, « Annuler » (ou la
 // croix, Échap) l'abandonne. Un clic à côté ne ferme pas la fenêtre (`disablePointerDismissal`, à
 // poser à l'ouverture) : le texte ne se perd pas sur un faux clic.
+//
+// Aucune limite de longueur (le DTO n'en pose pas) ; « Effacer le contenu », dans la barre de l'éditeur, vide le brouillon.
 export function PropertyDescriptionModal({
   initialValue,
   onSave,
@@ -45,19 +47,13 @@ export function PropertyDescriptionModal({
       description={PROPERTY.form.descriptionModal.description}
     >
       <form onSubmit={submit} className="flex flex-col gap-5">
-        <Textarea
+        <RichTextEditor
           value={draft}
-          onChange={(event) => setDraft(event.target.value)}
+          onChange={setDraft}
           aria-label={PROPERTY.form.descriptionModal.label}
-          maxLength={PROPERTY_DESCRIPTION_MAX_LENGTH}
-          rows={5}
+          hint={PROPERTY.form.descriptionModal.hint}
+          classNames={EDITOR_CLASS_NAMES}
           autoFocus
-          // `field-sizing-fixed` : le `Textarea` de shadcn grandit avec son contenu
-          // (`field-sizing-content`, qui ignore `rows`) ; ici la hauteur est celle de 5 lignes.
-          className={cn(
-            LUX_TEXTAREA.className,
-            "field-sizing-fixed min-h-0 resize-none"
-          )}
         />
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <Button

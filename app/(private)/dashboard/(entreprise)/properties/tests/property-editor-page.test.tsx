@@ -92,7 +92,7 @@ beforeEach(() => {
 })
 
 describe("création (/properties/editor)", () => {
-  test("montre l'éditeur à l'étape 1, sans « Supprimer »", async () => {
+  test("montre l'éditeur à l'étape 1, sans « Supprimer » ni « Enregistrer » du haut : ils n'existent qu'en modification", async () => {
     renderEditor()
 
     expect(await screen.findByRole("navigation")).toBeInTheDocument()
@@ -100,6 +100,9 @@ describe("création (/properties/editor)", () => {
     expect(screen.getByRole("button", { name: "Continuer" })).toBeEnabled()
     expect(
       screen.queryByRole("button", { name: "Supprimer" })
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: /^Enregistr/ })
     ).not.toBeInTheDocument()
   })
 
@@ -146,7 +149,12 @@ describe("modification (/properties/editor/[id])", () => {
     fireEvent.click(within(stepper()).getByRole("button", { name: /Photos/ }))
     await waitFor(() => expect(currentStep()).toBe("Photos"))
 
-    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }))
+    // La barre d'action, seul `type="submit"` : « Enregistrer » du haut de la page porte le même nom.
+    fireEvent.click(
+      screen
+        .getAllByRole("button", { name: "Enregistrer" })
+        .find((candidate) => candidate.getAttribute("type") === "submit")!
+    )
 
     await waitFor(() =>
       expect(navigation.push).toHaveBeenCalledWith(
@@ -154,6 +162,57 @@ describe("modification (/properties/editor/[id])", () => {
       )
     )
     expect(toast.success).toHaveBeenCalledWith({ title: "Bien mis à jour." })
+  })
+
+  test("« Supprimer » et « Enregistrer » sont dans la même rangée, « Enregistrer » à droite", async () => {
+    renderEditor({ id: VILLA, canDelete: true })
+    await screen.findByRole("navigation")
+
+    const remove = screen.getByRole("button", { name: "Supprimer" })
+    const save = screen.getByRole("button", { name: "Enregistrer" })
+
+    expect(remove.parentElement).toBe(save.parentElement)
+    expect(
+      remove.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+  })
+
+  test("« Enregistrer » du haut s'affiche même sans le droit de supprimer", async () => {
+    renderEditor({ id: VILLA, canDelete: false })
+    await screen.findByRole("navigation")
+
+    expect(
+      screen.getByRole("button", { name: "Enregistrer" })
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: "Supprimer" })
+    ).not.toBeInTheDocument()
+  })
+
+  test("« Enregistrer » du haut : loader, mise à jour et toast, sans retour à la liste", async () => {
+    renderEditor({ id: VILLA })
+    await screen.findByRole("navigation")
+
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }))
+
+    await waitFor(() =>
+      expect(
+        screen.getAllByRole("button", { name: /Enregistrement/ })[0]
+      ).toHaveAttribute("aria-busy", "true")
+    )
+    await waitFor(
+      () =>
+        expect(toast.success).toHaveBeenCalledWith({
+          title: "Bien mis à jour.",
+        }),
+      { timeout: 4000 }
+    )
+    // Seul ce bouton reste sur la page (l'enregistrement final de la barre d'action, lui, ramène à la liste).
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Enregistrer" })).toBeEnabled()
+    )
+    expect(navigation.push).not.toHaveBeenCalled()
+    expect(screen.getByRole("navigation")).toBeInTheDocument()
   })
 
   test("un bien inconnu affiche « introuvable » et un lien vers la liste", async () => {

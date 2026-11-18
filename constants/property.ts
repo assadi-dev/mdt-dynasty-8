@@ -21,6 +21,11 @@ export const PROPERTY = {
     deleteMany: "Impossible de supprimer les biens.",
     updateMany: "Impossible de modifier les biens.",
   },
+  // Le toast de « Enregistrer » (en modification) quand le formulaire est incomplet : on revient à l'étape en erreur.
+  saveBlocked: {
+    title: "Enregistrement impossible.",
+    description: "Complétez les champs signalés, puis réessayez.",
+  },
   // Le toast d'une action multiple dont une partie seulement a réussi.
   partial: {
     deleteMany: "Certains biens n'ont pas pu être supprimés.",
@@ -332,6 +337,9 @@ export const PROPERTY = {
     description: "Texte de présentation",
     descriptionHint:
       "Affiché sur la fiche publique du catalogue. Rédaction en ligne, sans quitter l'étape.",
+    // Sous la ligne, quand il y a un texte : le nombre de caractères lus (sans la syntaxe Markdown).
+    descriptionCount: (count: number) =>
+      `${count.toLocaleString("fr-FR")} caractère${count > 1 ? "s" : ""}`,
     write: "Rédiger",
     edit: "Modifier",
     // La fenêtre de rédaction ouverte par « Rédiger » / « Modifier ».
@@ -339,6 +347,7 @@ export const PROPERTY = {
       title: "Texte de présentation",
       description: "Affiché sur la fiche publique du catalogue.",
       label: "Texte de présentation du bien",
+      hint: "Le Markdown est accepté, saisi ou collé.",
       confirm: "Valider",
     },
     // Étape 2 — Adresse et localisation.

@@ -16,7 +16,6 @@ export const PROPERTY_NAME_MAX_LENGTH = 100
 // règle passe de 250 à 50 caractères (maquette « BO Ajouter un bien V4 », étape 1).
 export const PROPERTY_TAGLINE_MAX_LENGTH = 50
 export const PROPERTY_ADDRESS_MAX_LENGTH = 150
-export const PROPERTY_DESCRIPTION_MAX_LENGTH = 2000
 export const PROPERTY_SEARCH_MAX_LENGTH = 100
 // Plafond d'une suppression multiple : borne la taille de la requête SQL.
 export const DELETE_MANY_PROPERTIES_MAX = 100
@@ -201,13 +200,8 @@ const propertyFields = {
     .min(0, CAPACITY_POSITIVE)
     .max(PROPERTY_CHEST_CAPACITY_MAX, "Capacité trop élevée.")
     .nullable(),
-  description: z
-    .string()
-    .trim()
-    .max(
-      PROPERTY_DESCRIPTION_MAX_LENGTH,
-      `Trop long (${PROPERTY_DESCRIPTION_MAX_LENGTH} caractères au plus).`
-    ),
+  // Le Markdown de la description : aucune limite de longueur (décidé le 18/11/2026), c'est un texte libre.
+  description: z.string().trim(),
   // Étape 2 : adresse et localisation. L'adresse est facultative.
   address: optionalTextField(PROPERTY_ADDRESS_MAX_LENGTH),
   mapView: mapViewField,

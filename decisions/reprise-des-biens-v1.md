@@ -52,10 +52,10 @@ Résultat du 18/11/2026 : 111 biens, 401 photos (89 Mo), 1 écarté, 30 avertiss
   `ALTER COLUMN … SET DATA TYPE jsonb` que PostgreSQL refuse (« cannot be cast automatically », il manque un `USING`), et
   la règle « pas de SQL de migration écrit à la main » interdit de le corriger. Le prix : les descriptions déjà en base
   sont perdues par la migration ; sur la base locale, la seule qui existait a été reconvertie à la main. Le DTO, le
-  formulaire et la fiche publique lisent toujours du texte : `services.ts` convertit aux deux bouts (`docToText`,
-  `textToDoc`) jusqu'à l'éditeur TipTap, et une modification qui ne touche pas à la description ne la réécrit pas. La
-  limite de 2 000 caractères du DTO ne s'applique qu'à ce texte ; celle d'un document TipTap (« Garage Enorme » : 2 171
-  caractères de texte brut) est à définir avec l'éditeur.
+  formulaire et la fiche publique échangent du **Markdown** depuis l'éditeur de texte riche (18/11/2026) : `services.ts`
+  convertit aux deux bouts (`docToMarkdown`, `markdownToDoc`), et une modification qui ne touche pas à la description ne
+  la réécrit pas. La limite de 2 000 caractères est **supprimée** (« Garage Enorme » : 2 171 caractères de texte brut) :
+  cf. `texte-riche.md`. L'import des fiches V1 en texte brut garde `textToDoc` (pas de lecture en Markdown).
 - **Traçabilité** : pas de colonne `legacyId` dans `properties` (cf. `table-properties.md`). Sans elle, rejouer l'import
   crée des doublons et les locations / ventes de la V1 ne peuvent pas être rattachées. Colonne ou table de correspondance :
   à trancher.

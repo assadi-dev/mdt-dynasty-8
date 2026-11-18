@@ -233,13 +233,12 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes, étapes 1 
 - **« Rédiger » ouvre une fenêtre** (décision du 18/10/2026, à la place de la rédaction dépliée sous la
   ligne que j'avais déduite : la maquette ne dessine que l'état fermé). `PropertyDescriptionModal`
   (`components/modal/`, ouverte par le `ModalProvider`, `size: "lg"`, `disablePointerDismissal`) porte
-  une **zone de texte de 5 lignes, sans redimensionnement** (`rows={5}`, `resize-none`,
-  `field-sizing-fixed` : le `Textarea` de shadcn grandit sinon avec son contenu), 2 000 caractères au
-  plus. C'est un **brouillon** : « Valider » le remet au formulaire et ferme, « Annuler », la croix ou
+  un **éditeur de texte riche** (`RichTextEditor`, Markdown, sans limite de longueur : cf. `texte-riche.md`, 18/11/2026) ;
+  elle portait d'abord une zone de texte de 5 lignes limitée à 2 000 caractères. C'est un **brouillon** : « Valider » le remet au formulaire et ferme, « Annuler », la croix ou
   Échap l'abandonnent, un clic à côté ne ferme pas. Le bouton dit « Rédiger » (« Modifier » avec un
-  texte, qui s'aperçoit sur deux lignes sous la ligne). **PROVISOIRE** : un éditeur de texte riche
-  prenant en charge le **markdown** la remplacera ; seul `PropertyDescriptionModal` change (la page
-  lui donne `initialValue` et reçoit `onSave`). Le texte est aujourd'hui du texte brut, sans rendu.
+  texte, dont le nombre de caractères s'affiche sous la ligne : l'aperçu du texte a été supprimé le 18/11/2026). L'éditeur de texte riche
+  **markdown** a remplacé la zone de texte (18/11/2026) : seul `PropertyDescriptionModal` a changé (la page
+  lui donne `initialValue` et reçoit `onSave`, du Markdown) — cf. `texte-riche.md`.
   Conséquence : `PropertyForm` doit être sous un `ModalProvider` (toujours vrai dans l'app).
 - **Prix et capacité du coffre : au moins 1** pour ce qui est demandé : un prix que le mode demande ne
   peut pas valoir 0 (« gratuit » et « non concerné » se confondraient). Le 0 est réservé au « non

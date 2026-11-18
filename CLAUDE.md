@@ -44,6 +44,9 @@ Tout le contenu (UI, code métier, commits, docs) est en **français**.
 - **react-advanced-cropper 0.20** pour le recadrage d'**une** photo (décorateur en 3:4, employé et « Mon profil » en 1:1) :
   `usePhotoCropper` (`hooks/`), `PhotoCropperField` (`components/shared/PhotoCropper/`), `uploadPictureApi`
   (`lib/upload-picture.ts`) — cf. `decisions/recadrage-photo.md`.
+- **TipTap 3** (`@tiptap/react`, `starter-kit`, `markdown`) pour le texte riche : `RichTextEditor` (valeur en **Markdown**, sélecteur de style : six titres, Normal, Petit ; bouton « Effacer le contenu »)
+  et `RichTextContent` (rendu par `react-markdown`) dans `components/shared/RichText/` ; la description d'un bien est un document TipTap
+  (`jsonb`) converti en Markdown par `lib/tiptap.ts`, sans limite de longueur — cf. `decisions/texte-riche.md`.
 - **react-pdf 11** (PDF.js 6) pour lire un PDF dans l'app : `PdfViewer` (`clients/[id]/components/viewer/`), chargé par `next/dynamic` sans rendu
   serveur ; son worker vient de `pdfjs-dist`, **dépendance directe à la version exacte de celle de `react-pdf`** (6.3.289 ; sans elle, le build de production échoue) — cf. `decisions/documents-des-clients.md`.
 - **Leaflet 1.9 + react-leaflet 5** pour la carte de Los Santos : composant unique

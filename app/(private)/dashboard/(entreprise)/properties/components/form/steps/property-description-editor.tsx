@@ -1,19 +1,21 @@
 "use client"
 
 import { PenLineIcon } from "lucide-react"
+import { useMemo } from "react"
 import { Controller, type Control } from "react-hook-form"
 
 import { Button } from "@/components/ui/button"
 import { PROPERTY } from "@/constants/property"
 import type { CreatePropertyDto } from "@/features/properties/dto/schema"
 import { useModalController } from "@/hooks/use-modal-controller"
+import { markdownToPlainText } from "@/lib/tiptap"
 
 import { PropertyDescriptionModal } from "../../modal/property-description-modal"
 
 // La ligne de la description (maquette : « Texte de présentation », son explication et le bouton
-// « Rédiger »). « Rédiger » (« Modifier » quand il y a déjà un texte, qui s'aperçoit alors sur deux
-// lignes sous la ligne) ouvre la fenêtre de rédaction par le `ModalProvider`. Le texte validé
-// rejoint le formulaire ; abandonné, le formulaire n'est pas touché.
+// « Rédiger »). « Rédiger » (« Modifier » quand il y a déjà un texte, dont le nombre de caractères s'affiche sous la
+// ligne) ouvre la fenêtre de rédaction par le `ModalProvider`. Le texte validé (du Markdown) rejoint le formulaire ;
+// abandonné, le formulaire n'est pas touché.
 function DescriptionRow({
   value,
   onSave,
@@ -22,6 +24,11 @@ function DescriptionRow({
   onSave: (value: string) => void
 }) {
   const modal = useModalController()
+  // Les caractères que l'on lit : le texte sans sa syntaxe Markdown (`**`, `##`…) ni les sauts entre deux blocs.
+  const count = useMemo(
+    () => markdownToPlainText(value).replace(/\n/g, "").length,
+    [value]
+  )
 
   // Un clic à côté ne ferme pas la fenêtre : le texte en cours ne se perd pas sur un faux clic.
   const openEditor = () =>
@@ -29,7 +36,9 @@ function DescriptionRow({
       components: (
         <PropertyDescriptionModal initialValue={value} onSave={onSave} />
       ),
+      // `lg` (32 rem) élargi à 42 rem : un éditeur de texte riche a besoin de largeur (la barre d'outils tient sur une ligne).
       size: "lg",
+      contentClassName: "sm:max-w-2xl",
       disablePointerDismissal: true,
     })
 
@@ -55,9 +64,9 @@ function DescriptionRow({
           {value ? PROPERTY.form.edit : PROPERTY.form.write}
         </Button>
       </div>
-      {value ? (
-        <p className="mt-3 line-clamp-2 text-[12.5px] text-lux-text-soft">
-          {value}
+      {count > 0 ? (
+        <p className="mt-3 text-[12.5px] text-lux-text-soft tabular-nums">
+          {PROPERTY.form.descriptionCount(count)}
         </p>
       ) : null}
     </div>
