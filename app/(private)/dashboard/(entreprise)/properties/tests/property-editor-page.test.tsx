@@ -146,12 +146,64 @@ describe("modification (/properties/editor/[id])", () => {
     fireEvent.click(within(stepper()).getByRole("button", { name: /Photos/ }))
     await waitFor(() => expect(currentStep()).toBe("Photos"))
 
-    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }))
+    // La barre d'action, seul `type="submit"` : « Enregistrer » du haut de la page porte le même nom.
+    fireEvent.click(
+      screen
+        .getAllByRole("button", { name: "Enregistrer" })
+        .find((candidate) => candidate.getAttribute("type") === "submit")!
+    )
 
     await waitFor(() =>
       expect(navigation.push).toHaveBeenCalledWith(
         APP_PAGES.manageProperties.path
       )
+    )
+    expect(toast.success).toHaveBeenCalledWith({ title: "Bien mis à jour." })
+  })
+
+  test("« Supprimer » et « Enregistrer » sont dans la même rangée, « Enregistrer » à droite", async () => {
+    renderEditor({ id: VILLA, canDelete: true })
+    await screen.findByRole("navigation")
+
+    const remove = screen.getByRole("button", { name: "Supprimer" })
+    const save = screen.getByRole("button", { name: "Enregistrer" })
+
+    expect(remove.parentElement).toBe(save.parentElement)
+    expect(
+      remove.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+  })
+
+  test("« Enregistrer » du haut s'affiche même sans le droit de supprimer", async () => {
+    renderEditor({ id: VILLA, canDelete: false })
+    await screen.findByRole("navigation")
+
+    expect(
+      screen.getByRole("button", { name: "Enregistrer" })
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: "Supprimer" })
+    ).not.toBeInTheDocument()
+  })
+
+  test("« Enregistrer » du haut : loader, mise à jour, toast, puis retour à la liste", async () => {
+    renderEditor({ id: VILLA })
+    await screen.findByRole("navigation")
+
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }))
+
+    await waitFor(() =>
+      expect(
+        screen.getAllByRole("button", { name: /Enregistrement/ })[0]
+      ).toHaveAttribute("aria-busy", "true")
+    )
+    expect(navigation.push).not.toHaveBeenCalled()
+    await waitFor(
+      () =>
+        expect(navigation.push).toHaveBeenCalledWith(
+          APP_PAGES.manageProperties.path
+        ),
+      { timeout: 4000 }
     )
     expect(toast.success).toHaveBeenCalledWith({ title: "Bien mis à jour." })
   })

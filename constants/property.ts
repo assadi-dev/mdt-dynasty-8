@@ -21,6 +21,11 @@ export const PROPERTY = {
     deleteMany: "Impossible de supprimer les biens.",
     updateMany: "Impossible de modifier les biens.",
   },
+  // Le toast de « Enregistrer » (en modification) quand le formulaire est incomplet : on revient à l'étape en erreur.
+  saveBlocked: {
+    title: "Enregistrement impossible.",
+    description: "Complétez les champs signalés, puis réessayez.",
+  },
   // Le toast d'une action multiple dont une partie seulement a réussi.
   partial: {
     deleteMany: "Certains biens n'ont pas pu être supprimés.",

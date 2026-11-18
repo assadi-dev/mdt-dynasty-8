@@ -97,6 +97,17 @@ function setup(property?: Property) {
 
 const button = (name: string) => screen.getByRole("button", { name })
 
+// L'enregistrement final : le bouton de la barre d'action, le seul `type="submit"`. En modification, « Enregistrer » du haut de la
+// page (`SaveButton`, `type="button"`) porte le même nom.
+const finalSaveButton = () =>
+  waitFor(() => {
+    const found = screen
+      .getAllByRole("button", { name: PROPERTY.button.save })
+      .find((candidate) => candidate.getAttribute("type") === "submit")
+    if (!found) throw new Error("« Enregistrer » de la barre d'action absent.")
+    return found
+  })
+
 // Jusqu'à la dernière étape : « Continuer » ×3, l'étape courante suit.
 async function goToLastStep() {
   for (const step of [2, 3, 4]) {
@@ -142,7 +153,7 @@ describe("PropertyForm : la fenêtre d'attente de l'ajout", () => {
     setup(property)
     await goToLastStep()
 
-    fireEvent.click(await waitFor(() => button(PROPERTY.button.save)))
+    fireEvent.click(await finalSaveButton())
 
     await waitFor(() => expect(saving.save).toHaveBeenCalledTimes(1))
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
@@ -155,7 +166,7 @@ describe("PropertyForm : la fenêtre d'attente de l'ajout", () => {
     setup(property)
     await goToLastStep()
 
-    fireEvent.click(await waitFor(() => button(PROPERTY.button.save)))
+    fireEvent.click(await finalSaveButton())
 
     const dialog = await screen.findByRole("alertdialog", {
       name: PROPERTY.saving.title,

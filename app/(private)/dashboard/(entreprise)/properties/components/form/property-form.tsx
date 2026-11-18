@@ -1,15 +1,18 @@
 "use client"
 
-import { useRef, type FormEvent } from "react"
+import { useRef, useState, type FormEvent, type ReactNode } from "react"
 import type { FieldErrors, FieldPath } from "react-hook-form"
 
 import { Reveal, RevealItem } from "@/components/shared/Motion/reveal"
 import { StepTransition } from "@/components/shared/Motion/step-transition"
+import { SaveButton } from "@/components/shared/SaveButton/save-button"
+import { PROPERTY } from "@/constants/property"
 import type {
   CreatePropertyDto,
   Property,
 } from "@/features/properties/dto/schema"
 import { useModalController } from "@/hooks/use-modal-controller"
+import { toast } from "@/lib/toaster"
 
 import { usePropertyCompletion } from "../../hooks/use-property-completion"
 import { usePropertyForm } from "../../hooks/use-property-form"
@@ -25,6 +28,11 @@ import { PropertyStepPanel } from "./steps/property-step-panel"
 
 // Le halo de focus des champs dépasse de 3 px : le conteneur animé des étapes lui laisse la place.
 const STEP_INSET = 6
+
+// « Enregistrer » du haut de la page (en modification) : un bouton tonal, pas plein, la page n'a qu'un bouton or plein
+// (« Continuer » / « Enregistrer » de la barre d'action).
+const SAVE_BUTTON_CLASS =
+  "h-9 gap-2 rounded-[10px] border-lux-gold/40 bg-lux-gold/12 px-4 text-[13px] font-semibold text-lux-gold hover:bg-lux-gold/20 hover:text-lux-gold dark:border-lux-gold/40 dark:bg-lux-gold/12 dark:hover:bg-lux-gold/20"
 
 // L'étape en erreur la plus proche du début : l'enregistrement final y ramène.
 function firstStepWithError(errors: FieldErrors<CreatePropertyDto>) {
@@ -43,12 +51,19 @@ function firstStepWithError(errors: FieldErrors<CreatePropertyDto>) {
 // « Continuer » valide l'étape courante avant d'avancer ; l'enregistrement final valide tout et,
 // s'il refuse, ramène à la première étape en erreur. Quand il y a des photos à envoyer, une fenêtre
 // d'attente (`SavingPropertyModal`) reste ouverte jusqu'à la fin de l'envoi et de l'enregistrement.
+//
+// En modification, une rangée en tête de page porte « Enregistrer » (`SaveButton`) à droite, précédé des actions de la page
+// (`toolbar`, p. ex. « Supprimer »). Il enregistre depuis n'importe quelle étape : il valide tout, ramène à la première
+// étape en erreur (et le dit par un toast) ou, sinon, affiche son loader 1,5 s puis envoie, comme l'enregistrement final.
 export function PropertyForm({
   property,
+  toolbar,
   onSuccess,
   onStepChange,
 }: {
   property?: Property
+  // Les actions de la page à côté de « Enregistrer » ; en modification seulement.
+  toolbar?: ReactNode
   onSuccess: () => void
   onStepChange?: (step: number) => void
 }) {
@@ -106,6 +121,28 @@ export function PropertyForm({
     }
   )
 
+  // « Enregistrer » du haut : l'attente de 1,5 s est celle du bouton. Pendant ce temps, les boutons de la barre d'action
+  // sont inactifs (`locked`, sans changer de libellé) : pas de second enregistrement.
+  const [isSaveWaiting, setSaveWaiting] = useState(false)
+
+  // Valide les quatre étapes avant l'attente : une saisie incomplète ramène à son étape sans faire patienter.
+  async function validateBeforeSave() {
+    if (await form.trigger()) return true
+    const index = PROPERTY_STEPS.findIndex((step) =>
+      step.fields.some(
+        (field) =>
+          form.getFieldState(field as FieldPath<CreatePropertyDto>).error
+      )
+    )
+    if (index !== -1) steps.goTo(index)
+    steps.signalBlocked()
+    toast.error({
+      title: PROPERTY.saveBlocked.title,
+      description: PROPERTY.saveBlocked.description,
+    })
+    return false
+  }
+
   // Entrée dans un champ : avant la dernière étape, c'est « Continuer », pas un envoi.
   function onSubmit(event: FormEvent) {
     event.preventDefault()
@@ -116,6 +153,20 @@ export function PropertyForm({
   return (
     <form onSubmit={onSubmit} noValidate>
       <Reveal className="flex flex-col gap-5">
+        {property ? (
+          <RevealItem className="flex flex-wrap items-center justify-end gap-2.5">
+            {toolbar}
+            <SaveButton
+              validate={validateBeforeSave}
+              onSave={() => submit()}
+              onWaitingChange={setSaveWaiting}
+              isPending={isPending}
+              variant="outline"
+              className={SAVE_BUTTON_CLASS}
+            />
+          </RevealItem>
+        ) : null}
+
         <RevealItem>
           <PropertyStepper
             current={steps.current}
@@ -162,6 +213,7 @@ export function PropertyForm({
               isLast={steps.isLast}
               isEditing={property !== undefined}
               isPending={isPending}
+              locked={isSaveWaiting}
               blockedCount={steps.blockedCount}
               onPrevious={steps.previous}
               onNext={() => void steps.next()}

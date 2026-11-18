@@ -64,8 +64,8 @@ function CreateProperty() {
   )
 }
 
-// « Supprimer » ouvre sa fenêtre par le `ModalProvider` ; supprimer ramène à la liste. La maquette
-// ne dessine pas la modification : elle reprend les quatre étapes de l'ajout.
+// « Supprimer » ouvre sa fenêtre par le `ModalProvider` ; supprimer ramène à la liste. « Enregistrer » est celui du
+// formulaire, dans la même rangée. La maquette ne dessine pas la modification : elle reprend les quatre étapes de l'ajout.
 function EditProperty({ id, canDelete }: { id: string; canDelete: boolean }) {
   const router = useRouter()
   const modal = useModalController()
@@ -107,10 +107,13 @@ function EditProperty({ id, canDelete }: { id: string; canDelete: boolean }) {
       role: "alertdialog",
     })
 
+  // « Supprimer » est dans la rangée du formulaire, à gauche de « Enregistrer » (`PropertyForm`).
   return (
-    <div className="flex flex-col gap-5">
-      {canDelete ? (
-        <div className="flex justify-end">
+    <PropertyForm
+      key={property.id}
+      property={property}
+      toolbar={
+        canDelete ? (
           <Button
             type="button"
             variant="destructive"
@@ -120,14 +123,10 @@ function EditProperty({ id, canDelete }: { id: string; canDelete: boolean }) {
             <Trash2Icon />
             {PROPERTY.button.delete}
           </Button>
-        </div>
-      ) : null}
-      <PropertyForm
-        key={property.id}
-        property={property}
-        onSuccess={goToList}
-        onStepChange={setStep}
-      />
-    </div>
+        ) : null
+      }
+      onSuccess={goToList}
+      onStepChange={setStep}
+    />
   )
 }
