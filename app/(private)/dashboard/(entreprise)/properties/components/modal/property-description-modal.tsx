@@ -11,6 +11,10 @@ import { MODAL } from "@/constants/modal"
 import { PROPERTY } from "@/constants/property"
 import { useModalController } from "@/hooks/use-modal-controller"
 
+// L'habillage lux, avec une zone de saisie haute : 18 rem au moins (7 rem par défaut), éditable sur toute sa hauteur. Elle
+// grandit avec le texte jusqu'à 45 % de la hauteur de l'écran, puis défile (`RichTextEditor`).
+const EDITOR_CLASS_NAMES = { ...LUX_RICH_TEXT, content: "min-h-72" }
+
 // Contenu de la fenêtre où l'on rédige la description d'un bien, à passer à
 // `useModalController().open()`. Un éditeur de texte riche (`RichTextEditor`) : la page donne le texte de départ
 // (`initialValue`) et reçoit le texte validé (`onSave`), tous deux en **Markdown**.
@@ -48,7 +52,7 @@ export function PropertyDescriptionModal({
           onChange={setDraft}
           aria-label={PROPERTY.form.descriptionModal.label}
           hint={PROPERTY.form.descriptionModal.hint}
-          classNames={LUX_RICH_TEXT}
+          classNames={EDITOR_CLASS_NAMES}
           autoFocus
         />
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">

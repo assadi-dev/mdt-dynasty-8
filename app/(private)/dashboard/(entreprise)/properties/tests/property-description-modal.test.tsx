@@ -101,6 +101,14 @@ describe("PropertyDescriptionModal", () => {
     ).toBeInTheDocument()
   })
 
+  test("la zone de saisie est haute (18 rem au moins), pas les 7 rem du composant par défaut", async () => {
+    await openModal()
+
+    const field = await editorField()
+    expect(field).toHaveClass("min-h-72")
+    expect(field).not.toHaveClass("min-h-28")
+  })
+
   test("aucune limite de longueur : pas de compteur, « Valider » accepte un très long texte", async () => {
     const onSave = vi.fn()
     const dialog = await openModal("", onSave)
