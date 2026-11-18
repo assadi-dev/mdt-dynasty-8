@@ -11,6 +11,7 @@ import {
   varchar,
 } from "drizzle-orm/pg-core"
 
+import { EMPTY_TIPTAP_DOC, type TipTapDoc } from "../utils/tiptap-doc"
 import { timestamps } from "../utils/timestamps"
 import { propertyCategories } from "./property-categories"
 import { propertyTypes } from "./property-types"
@@ -64,7 +65,12 @@ export const properties = pgTable(
       .references(() => propertyCategories.id, { onDelete: "restrict" }),
     // L'accroche : la phrase courte qui résume le bien (50 caractères au plus).
     tagline: varchar("tagline", { length: 50 }).notNull(),
-    description: text("description").notNull().default(""),
+    // La description : un document TipTap (`editor.getJSON()`), jamais `null` (un bien sans description a le document d'un
+    // éditeur vide). Les fiches V1 sont reprises dans ce format.
+    description: jsonb("description")
+      .$type<TipTapDoc>()
+      .notNull()
+      .default(EMPTY_TIPTAP_DOC),
     isFurnished: boolean("is_furnished").notNull().default(false),
     chestType: propertyChestType("chest_type").notNull().default("none"),
     // Capacité du coffre en kg ; 0 sans coffre ou « sur demande » (voir le `check`).

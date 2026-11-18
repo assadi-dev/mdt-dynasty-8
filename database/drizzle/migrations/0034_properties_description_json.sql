@@ -1,0 +1,1 @@
+ALTER TABLE "properties" ADD COLUMN "description" jsonb DEFAULT '{"type":"doc","content":[{"type":"paragraph"}]}'::jsonb NOT NULL;

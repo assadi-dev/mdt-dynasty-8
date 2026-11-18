@@ -13,6 +13,7 @@ import {
   UnauthenticatedError,
   ValidationError,
 } from "@/lib/errors"
+import { textToDoc } from "@/lib/tiptap"
 
 import type { CreatePropertyDto } from "../dto/schema"
 import type {
@@ -86,7 +87,7 @@ const row: PropertiesSqlInfer = {
   typeId: "type-id",
   categoryId: "category-id",
   tagline: "Villa pieds dans l'eau",
-  description: "Grande terrasse.",
+  description: textToDoc("Grande terrasse."),
   isFurnished: true,
   chestType: "chest",
   chestCapacity: 250,
@@ -148,7 +149,7 @@ const CREATE_ROW = {
   typeId: "type-id",
   categoryId: "category-id",
   tagline: "Villa pieds dans l'eau",
-  description: "",
+  description: textToDoc(""),
   isFurnished: false,
   chestType: "none",
   chestCapacity: 0,
@@ -721,7 +722,7 @@ describe("catalogDetail (fiche publique)", () => {
     name: "Villa Vespucci Beach",
     tagline: "Villa pieds dans l'eau",
     address: "4 Vespucci Boulevard, Del Perro",
-    description: "Grande terrasse.",
+    description: textToDoc("Grande terrasse."),
     isAvailable: true,
     mapView: MAP_VIEW,
     commercialMode: "both",
@@ -857,7 +858,7 @@ describe("catalogDetail (fiche publique)", () => {
     read.findCatalogDetail.mockResolvedValue(
       detailRow({
         mapView: null,
-        description: "   ",
+        description: textToDoc("   "),
         typeName: null,
         isAvailable: false,
       })
@@ -1150,6 +1151,21 @@ describe("create", () => {
     expect(created).toEqual(property)
   })
 
+  test("la description (du texte dans l'app) s'écrit en document TipTap", async () => {
+    write.create.mockResolvedValue(row)
+
+    await PropertiesServicesImpl.create({
+      ...CREATE,
+      description: "Première ligne\n\nSeconde ligne",
+    })
+
+    expect(write.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        description: textToDoc("Première ligne\n\nSeconde ligne"),
+      })
+    )
+  })
+
   test("vérifie le type et la catégorie par leurs services, avant d'écrire", async () => {
     write.create.mockResolvedValue(row)
     read.findById.mockResolvedValue(row)
@@ -1282,6 +1298,39 @@ describe("update", () => {
     )
     expect(updated.isAvailable).toBe(false)
     expect(updated.photos).toEqual(photos)
+  })
+
+  test("sans toucher à la description, elle n'est pas réécrite : un document TipTap garde sa mise en forme", async () => {
+    const rich = {
+      type: "doc" as const,
+      content: [
+        {
+          type: "heading",
+          attrs: { level: 2 },
+          content: [{ type: "text", text: "Coffres" }],
+        },
+      ],
+    }
+    read.findById.mockResolvedValue({ ...row, description: rich })
+    write.update.mockResolvedValue({ ...row, isAvailable: false })
+
+    await PropertiesServicesImpl.update("property-id", { isAvailable: false })
+
+    expect(write.update.mock.calls[0]?.[1]).not.toHaveProperty("description")
+  })
+
+  test("une nouvelle description s'écrit en document TipTap", async () => {
+    read.findById.mockResolvedValue(row)
+    write.update.mockResolvedValue(row)
+
+    await PropertiesServicesImpl.update("property-id", {
+      description: "Villa rénovée",
+    })
+
+    expect(write.update).toHaveBeenCalledWith(
+      "property-id",
+      expect.objectContaining({ description: textToDoc("Villa rénovée") })
+    )
   })
 
   test("passer en « vente » remet le loyer à 0", async () => {

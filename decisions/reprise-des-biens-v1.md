@@ -47,12 +47,15 @@ Résultat du 18/11/2026 : 111 biens, 401 photos (89 Mo), 1 écarté, 30 avertiss
 
 ## Points ouverts
 
-- **Colonne `properties.description`** : elle est en `text not null default ''`, pas en JSON. L'import du TipTap demande de
-  la passer en `jsonb` (migration Drizzle). `ALTER COLUMN … TYPE jsonb` échoue sans clause `USING` : la migration ne peut
-  pas être celle que `pnpm db:generate` produit seule, et la règle « pas de SQL de migration écrit à la main » est à
-  trancher. Elle touche aussi le DTO (`description` : texte de 2 000 caractères au plus), le formulaire, la fiche publique
-  et la recherche. Un bien exporté a une description de 2 171 caractères de texte brut (« Garage Enorme ») : la limite
-  d'un document TipTap est à définir.
+- **Colonne `properties.description`** : passée en `jsonb` non nul (document TipTap vide par défaut) le 18/11/2026, par deux
+  migrations générées (`0033` retire la colonne, `0034` la recrée) : `pnpm db:generate` seul produit un
+  `ALTER COLUMN … SET DATA TYPE jsonb` que PostgreSQL refuse (« cannot be cast automatically », il manque un `USING`), et
+  la règle « pas de SQL de migration écrit à la main » interdit de le corriger. Le prix : les descriptions déjà en base
+  sont perdues par la migration ; sur la base locale, la seule qui existait a été reconvertie à la main. Le DTO, le
+  formulaire et la fiche publique lisent toujours du texte : `services.ts` convertit aux deux bouts (`docToText`,
+  `textToDoc`) jusqu'à l'éditeur TipTap, et une modification qui ne touche pas à la description ne la réécrit pas. La
+  limite de 2 000 caractères du DTO ne s'applique qu'à ce texte ; celle d'un document TipTap (« Garage Enorme » : 2 171
+  caractères de texte brut) est à définir avec l'éditeur.
 - **Traçabilité** : pas de colonne `legacyId` dans `properties` (cf. `table-properties.md`). Sans elle, rejouer l'import
   crée des doublons et les locations / ventes de la V1 ne peuvent pas être rattachées. Colonne ou table de correspondance :
   à trancher.

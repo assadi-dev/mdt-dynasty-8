@@ -232,6 +232,20 @@
       "when": 1794353938721,
       "tag": "0032_zones",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1795033914182,
+      "tag": "0033_properties_description_drop",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1795033921501,
+      "tag": "0034_properties_description_json",
+      "breakpoints": true
     }
   ]
 }
