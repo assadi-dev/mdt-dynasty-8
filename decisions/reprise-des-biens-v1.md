@@ -40,7 +40,7 @@ import-v2/
 
 `property` porte les valeurs de `properties` aux noms des colonnes Drizzle ; `categoryName` et `typeName` remplacent
 `categoryId` / `typeId` (les identifiants de la V2 se résolvent à l'import ; `typeName` est `null`, la V1 n'a pas de
-type) ; `mapView` est `null`. `isOnline` est `false` par défaut (`--online` pour l'inverse). `createdAt` / `updatedAt` sont
+type) ; `mapView` est `null`. `isOnline` est `false` par défaut (`--online` pour l'inverse), mais l'import ne le lit pas (il met les biens en ligne : voir plus bas). `createdAt` / `updatedAt` sont
 ceux de la variante, lus comme de l'UTC. Pure et testée (`database/import-v1/tests/`) ; aucune écriture en base.
 
 Résultat du 18/11/2026 : 111 biens, 401 photos (89 Mo), 1 écarté, 30 avertissements.
@@ -57,7 +57,8 @@ vidées à la main (un `TRUNCATE` sur la liste des huit tables, sans `CASCADE` ;
 (`photos/properties/{timestamp}.{ext}`, un timestamp par photo) et leur ligne `medias`, puis la ligne `properties`
 (`toPropertyInsert` : `categoryName` devient `categoryId`, `typeId` reste `null`, dates de la V1) et ses `property_photos`
 (rang 1 = la couverture). Avant la première écriture, il vérifie que chaque catégorie existe (`pnpm db:seed`) et que chaque
-fichier est là ; `--dry-run` s'arrête à ces vérifications. La première erreur arrête tout : le bien en cours peut être à
+fichier est là ; `--dry-run` s'arrête à ces vérifications. Les biens sont importés **en ligne** (demandé le 19/11/2026 : le
+`isOnline` du manifeste n'est jamais lu) ; `--offline` les importe hors ligne. La première erreur arrête tout : le bien en cours peut être à
 moitié écrit, on vide les tables et on recommence.
 
 Le script vit hors de `features/` (comme `seed.ts`) : sans session, il appelle les repositories (`medias`, `properties`,
@@ -65,7 +66,7 @@ Le script vit hors de `features/` (comme `seed.ts`) : sans session, il appelle l
 permission (`ServicesImpl.create` : `property:create`). Aucune exception n'est ajoutée à `convention-code-metier.md` : ce
 n'est pas une feature.
 
-Résultat du 19/11/2026 (base locale) : 111 biens, 401 photos (les 401 objets présents sur S3), tous **hors ligne**, tous avec
+Résultat du 19/11/2026 (base locale) : 111 biens, 401 photos (les 401 objets présents sur S3), tous **en ligne**, tous avec
 une couverture. 74 descriptions vides, 37 reprises (la V1 n'a que des titres, paragraphes, listes à puces, sauts de ligne,
 règles horizontales, gras, italique et souligné ; le Markdown de l'éditeur ne garde pas le souligné, mais le document en
 base ne change que si l'on modifie la description).
@@ -79,9 +80,9 @@ base ne change que si l'on modifie la description).
   sont perdues par la migration ; sur la base locale, la seule qui existait a été reconvertie à la main. L'app échange du
   Markdown avec l'éditeur de la modal (cf. [texte-riche.md](texte-riche.md)) et `services.ts` convertit aux deux bouts ;
   une modification qui ne touche pas à la description ne la réécrit pas.
-- **Mise en ligne** : les biens sont importés hors ligne, pour relire les accroches et les descriptions avant publication
-  (`--online` à l'export pour l'inverse). Les accroches et noms composés se relisent dans `rapport.md` et se corrigent dans
-  `property.json` **avant** l'import, ou ensuite depuis `/properties`.
+- **Mise en ligne** : les biens sont importés en ligne (visibles dans le catalogue public dès l'import). Les accroches
+  générées (97 sur 111) et les noms composés se relisent dans `rapport.md` et se corrigent dans `property.json` **avant**
+  l'import, ou ensuite depuis `/properties` ; `--offline` pour relire avant de publier.
 - **Médias orphelins** : vider `property_photos` et `client_documents` laisse leurs lignes `medias` et leurs fichiers S3 (13
   photos de biens et 2 documents de clients sur la base locale) : aucun bien ne les
   référence plus, rien ne les retire.
