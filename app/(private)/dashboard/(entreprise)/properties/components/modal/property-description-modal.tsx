@@ -11,9 +11,9 @@ import { MODAL } from "@/constants/modal"
 import { PROPERTY } from "@/constants/property"
 import { useModalController } from "@/hooks/use-modal-controller"
 
-// L'habillage lux, avec une zone de saisie haute : 18 rem au moins (7 rem par défaut), éditable sur toute sa hauteur. Elle
-// grandit avec le texte jusqu'à 45 % de la hauteur de l'écran, puis défile (`RichTextEditor`).
-const EDITOR_CLASS_NAMES = { ...LUX_RICH_TEXT, content: "min-h-72" }
+// L'habillage lux, avec une zone de saisie haute : 24 rem au moins (7 rem par défaut), éditable sur toute sa hauteur. Elle
+// grandit avec le texte jusqu'à 55 % de la hauteur de l'écran, puis défile (`RichTextEditor`).
+const EDITOR_CLASS_NAMES = { ...LUX_RICH_TEXT, content: "min-h-96" }
 
 // Contenu de la fenêtre où l'on rédige la description d'un bien, à passer à
 // `useModalController().open()`. Un éditeur de texte riche (`RichTextEditor`) : la page donne le texte de départ

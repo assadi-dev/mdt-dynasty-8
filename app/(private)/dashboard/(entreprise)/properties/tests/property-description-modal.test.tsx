@@ -101,11 +101,11 @@ describe("PropertyDescriptionModal", () => {
     ).toBeInTheDocument()
   })
 
-  test("la zone de saisie est haute (18 rem au moins), pas les 7 rem du composant par défaut", async () => {
+  test("la zone de saisie est haute (24 rem au moins), pas les 7 rem du composant par défaut", async () => {
     await openModal()
 
     const field = await editorField()
-    expect(field).toHaveClass("min-h-72")
+    expect(field).toHaveClass("min-h-96")
     expect(field).not.toHaveClass("min-h-28")
   })
 

@@ -36,7 +36,9 @@ function DescriptionRow({
       components: (
         <PropertyDescriptionModal initialValue={value} onSave={onSave} />
       ),
+      // `lg` (32 rem) élargi à 42 rem : un éditeur de texte riche a besoin de largeur (la barre d'outils tient sur une ligne).
       size: "lg",
+      contentClassName: "sm:max-w-2xl",
       disablePointerDismissal: true,
     })
 

@@ -24,6 +24,10 @@ Brique partagée · 18/11/2026 · `components/shared/RichText/`, `hooks/use-rich
   - `useRichTextEditor` (`hooks/`) : l'éditeur TipTap, la lecture / l'émission du Markdown, le collage.
   - `RichTextToolbar`, `RichTextBlockStyleSelect` + `block-style.ts` (le sélecteur), `markdown-paste.ts`
     (`looksLikeMarkdown`), `rich-text-styles.ts`, `remark-small.ts`.
+- **Dimensions de la fenêtre de description** (demandé le 18/11/2026) : 42 rem de large (`sm:max-w-2xl`, posé à l'ouverture dans
+  `property-description-editor.tsx`, la taille `lg` en faisait 32), zone de saisie de 24 rem au moins (`min-h-96`, posée par
+  `property-description-modal.tsx`), qui grandit avec le texte jusqu'à 55 % de la hauteur de l'écran avant de défiler (plafond
+  de `RichTextEditor`). La fenêtre fait 636 px de haut : elle tient dans un écran de 768 px.
 - **Un sélecteur de style, pas des boutons** (demandé le 18/11/2026) : une liste de **huit choix**, dans cet ordre — Titre 1
   à Titre 6, **Normal**, **Petit** (libellés dans `constants/rich-text.ts`, `RICH_TEXT.blockStyle`). Il montre le style du bloc
   sous le curseur et l'applique au bloc (ou aux blocs de la sélection) ; la zone de saisie reprend le focus à la fermeture

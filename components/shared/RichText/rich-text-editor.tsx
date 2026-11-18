@@ -86,7 +86,7 @@ export function RichTextEditor({
       ) : null}
       <EditorContent
         editor={editor}
-        className="max-h-[45vh] min-h-0 overflow-y-auto"
+        className="max-h-[55vh] min-h-0 overflow-y-auto"
       />
       {hint ? (
         <p

@@ -490,6 +490,9 @@ describe("PropertyStepProperty : la description, rédigée dans une fenêtre", (
     fireEvent.click(writeButton())
 
     const modal = await dialog()
+    // La fenêtre est élargie (42 rem au lieu des 32 de `lg`).
+    expect(modal).toHaveClass("sm:max-w-2xl")
+    expect(modal).not.toHaveClass("sm:max-w-lg")
     expect(
       within(modal).getByRole("heading", { name: "Texte de présentation" })
     ).toBeInTheDocument()
