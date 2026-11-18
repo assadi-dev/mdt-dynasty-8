@@ -16,7 +16,7 @@ passe dessous ; une colonne sur mobile.
 |---|---|---|
 | Revenu Total (vedette) | `VZBN6` | fond or plein `lux-gold`, médaillon ink + `dollar-sign`, montant 32 px, pastille d'évolution (`trending-up`) et « +16 191$ depuis le 14/09/2026 » |
 | Mini KPIs | `gKtAZ` | 2 × 2 tuiles `surface-1` : Locations (`key`, « ce mois »), Ventes (`building`, « ce mois »), Total Clients (`users`, évolution en or), Semaine N (`calendar-days`, heure, « Sam 19 sept 2026 ») |
-| Chiffre d'affaires en $ | `O9gKu` | titre + onglets Locations / Ventes (à la place du choix du mois de la maquette), une barre par type de transaction (la maquette en montre deux : Location LS, Location Blaine County), note en bas |
+| Taux appliqué (maquette : « Chiffre d'affaires en $ ») | `O9gKu` | titre + onglets Locations / Ventes (à la place du choix du mois de la maquette), une barre par type de transaction (la maquette en montre deux : Location LS, Location Blaine County), note en bas |
 
 Choix faits en codant :
 
@@ -24,6 +24,8 @@ Choix faits en codant :
   (« +1,44 % » au lieu de « +1.44% »).
 - La tuile « Semaine » est l'horloge du lecteur (numéro de semaine ISO, heure à la minute), pas une donnée
   serveur ; vide pendant l'hydratation.
+- **Titre « Taux appliqué »** (11/11/2026, d'abord « Chiffre d'affaires en % », puis « Taux par type de transaction ») : la carte montre la **part** de chaque type (des
+  pourcentages), pas des montants ; la maquette (`O9gKu`) l'appelle encore « Chiffre d'affaires en $ » et reste à corriger.
 - Carte du CA : **sans choix du mois** (retiré le 01/11/2026) ; le CA couvre **tous les contrats** (la page n'envoie aucune période, le 01/11/2026), non plus le seul mois en cours. Deux **onglets
   Locations / Ventes** (`commercialMode` `rental` / `sale`, Locations par défaut, état local de la carte) filtrent
   les types ; les deux modes arrivent dans la même requête, changer d'onglet n'en relance pas.
@@ -67,14 +69,47 @@ Choix faits en codant :
 - **Droits** : sans `dashboard:read-team-stats`, le classement et les dernières opérations ne portent que sur les ventes de
   l'employé (`kpis-du-dashboard.md`).
 
+## Chiffre d'affaires par secteur et nouvel ordre des cartes — fait, données simulées (11/11/2026)
+
+**Pas dans la maquette** : la carte reprend le gabarit de « Taux appliqué » (`O9gKu`) et la coque `DashboardCard` ;
+à dessiner dans la maquette (et à replacer dans la grille) si l'on veut qu'elle fasse foi. Code :
+`components/card/revenue-by-zone-card.tsx`, `hooks/use-revenue-by-zone.ts`, `use-fetch-revenue-by-zone.ts`.
+
+- **Contenu** : titre « Chiffre d'affaires par secteur » (« secteur » est le mot de l'interface, la donnée est la zone,
+  `decisions/zones.md`), un filtre à droite du titre, une barre par secteur (nom, **total en dollars** puis part en %), note
+  « Part de chaque secteur dans le chiffre d'affaires ». Le secteur qui rapporte le plus (parmi ceux affichés) est en or, les autres en
+  crème /30 ; un secteur à 0 reste dans la liste (0 $, 0 %, barre vide) ; sans aucun chiffre : « Aucun chiffre d'affaires pour le moment. ».
+  Pas d'onglets Locations / Ventes : le total d'un secteur compte les deux modes.
+- **Filtre** : `DataTableMultiSelectFilter` (le composant des filtres de tableau, avec `MapPinIcon` comme le filtre « Zone » des employés),
+  ramené à 30 px de haut pour s'aligner sur les onglets de la carte voisine. Il **liste tous les secteurs**, se coche à plusieurs (recherche,
+  « Effacer », compteur) et **aucun choix = tous les secteurs** (bouton « Tous les secteurs »). Désactivé tant que les secteurs chargent.
+  L'état est local à la carte (pas dans l'URL), comme l'onglet de la carte voisine.
+- **Part** : calculée sur le CA de **tous** les secteurs, pas sur celui des secteurs cochés (`toZoneRevenue`, `dashboard.utils.ts`) : les barres
+  gardent leur longueur quand on coche ou décoche (un secteur seul serait sinon toujours à 100 %). Un choix qui ne contient que des secteurs
+  disparus vaut « tous ».
+- **Place et ordre des rangées** (demandes du 11/11/2026, **écart à la maquette**) : la carte a d'abord pris la place du classement, puis celle de
+  « Total des Ventes et Locations » ; chaque carte déplacée a pris la place de la suivante. Ordre actuel : rangée 2 = **Annonces | CA par secteur**
+  (600 / 512 sur `xl`) ; rangée 3 = **Total des Ventes et Locations | Dernières Locations et Ventes** (680 / 432) ; rangée 4 = **Top contributions**,
+  seul, sur toute la largeur (la maquette : activité à droite des annonces, classement à gauche des dernières opérations). Les entrées (`riseIn`)
+  suivent l'ordre de lecture : annonces 0, CA par secteur 1, activité 2, dernières opérations 3, classement 4. La carte du CA par secteur s'étire à la
+  hauteur de la vidéo des annonces : sa note reste en bas (`mt-auto`). Le classement garde ses mesures (cinq lignes de 52 px) : seul en rangée, il
+  ne règle plus sa hauteur sur celle des dernières opérations. Sur mobile le filtre passe sous le titre.
+- **Données** : la carte lit `GET /api/v1/dashboard/revenue-by-zone` (`fetchRevenueByZoneApi`), avec la période de la page et **sans `zoneIds`**
+  (elle filtre dans la page, pour que son filtre liste toujours tous les secteurs). Le secteur d'un contrat est celui de sa marge ; revenu calculé
+  comme le revenu total : `decisions/kpis-du-dashboard.md`. `NEXT_PUBLIC_USE_DASHBOARD_MOCK=true` (et les tests) lit `DashboardMock.revenueByZone`
+  (quatre secteurs fictifs dont un à 0). Une zone sans marge ni contrat reste à 0.
+- **Reste à décider** : les contrats dont la marge n'a pas de secteur ne sont dans aucune barre (une ligne « Sans secteur » ? exclus, comme aujourd'hui ?).
+
 ## Sélecteur de période — fait (01/11/2026)
 
 Pas de trame dans la maquette de bureau (la maquette mobile `GqPje` n'a que la pastille « Septembre », un choix de mois) : le
 contrôle reprend le gabarit du bouton « Filtres » des listes. Code : `components/period/dashboard-period-picker.tsx`.
 
-- **Par défaut : « 7 derniers jours »** (décidé le 01/11/2026) : sans rien dans l'URL, la page affiche les sept derniers jours,
-  aujourd'hui compris. « Toute la période » est un choix explicite (`?period=all`) ; l'**API** garde sa règle : sans `from` ni
-  `to`, elle renvoie tout. Choisir « 7 derniers jours » n'écrit rien dans l'URL (la valeur par défaut, qui suit le jour qui passe).
+- **Par défaut : « Cette semaine »** (décidé le 11/11/2026 ; c'étaient les « 7 derniers jours » depuis le 01/11/2026) : sans rien dans
+  l'URL, la page affiche la semaine en cours, du lundi à aujourd'hui compris. « Toute la période » est un choix explicite
+  (`?period=all`) ; l'**API** garde sa règle : sans `from` ni `to`, elle renvoie tout. Choisir « Cette semaine » (ou toute plage qui
+  lui est égale) n'écrit rien dans l'URL (la valeur par défaut, qui suit le jour qui passe) ; « 7 derniers jours » s'écrit désormais
+  `from` / `to` comme les autres. Le lundi la semaine ne compte qu'un jour : elle se confond avec « Aujourd'hui », et le défaut l'emporte.
 - **Bouton**, en haut à droite de la page, qui dit la période : « Toute la période » (`period=all`), le nom d'une période
   prédéfinie (« Ce mois-ci ») ou les deux dates (« 14/09/2026 – 30/09/2026 », « Depuis le … », « Jusqu'au … »). Quand une
   période s'applique, fond et texte or léger, comme « Filtres » avec des filtres actifs.
@@ -85,10 +120,11 @@ contrôle reprend le gabarit du bouton « Filtres » des listes. Code : `compone
   période » et « Appliquer » (désactivé tant qu'aucun jour n'est choisi ; un seul jour cliqué vaut ce jour-là).
 - **Période prédéfinie** : la semaine commence le lundi ; la fin d'une période en cours est « aujourd'hui » ; « Le mois dernier »
   va du 1er au dernier jour du mois précédent. L'URL garde les jours (`from`, `to`), jamais le nom de la période : le libellé la
-  reconnaît tant qu'elle correspond à aujourd'hui, sinon le bouton écrit les deux dates. Le 1er du mois, « Ce mois-ci » et
-  « Aujourd'hui » se confondent : le premier de la liste l'emporte.
-- **État dans l'URL** (nuqs) : `/dashboard?from=2026-10-01&to=2026-10-31`, au format de l'API, ou `?period=all` ; sans paramètre, les
-  7 derniers jours ; une URL modifiée à la main (jour inexistant, début après la fin) est ignorée et retombe sur ce défaut. Avec
+  reconnaît tant qu'elle correspond à aujourd'hui, sinon le bouton écrit les deux dates. Quand plusieurs périodes se
+  confondent (le lundi, « Cette semaine » et « Aujourd'hui » ; le 1er du mois, « Ce mois-ci » et « Aujourd'hui »), la période par
+  défaut l'emporte, puis la première de la liste : le lundi, le bouton et la liste disent « Cette semaine ».
+- **État dans l'URL** (nuqs) : `/dashboard?from=2026-10-01&to=2026-10-31`, au format de l'API, ou `?period=all` ; sans paramètre, la
+  semaine en cours ; une URL modifiée à la main (jour inexistant, début après la fin) est ignorée et retombe sur ce défaut. Avec
   `period=all`, la page n'envoie ni `from` ni `to` : tous les contrats comptent. Le bouton nomme la période par défaut dès le rendu
   serveur (sans horloge) ; les autres périodes prédéfinies se reconnaissent une fois le navigateur chargé.
 - **Toutes les cartes** suivent la période (voir `decisions/kpis-du-dashboard.md`) ; la carte « Annonces » (vidéo) et la tuile
@@ -109,3 +145,4 @@ contrôle reprend le gabarit du bouton « Filtres » des listes. Code : `compone
    la place de la vidéo d'attente (`announcements-card.tsx`).
 6. **Graphique** : le projet a `recharts` (3.8) et `components/ui/chart.tsx` (shadcn), inutilisés ; la carte « Total des Ventes et
    Locations » est faite à la main. À migrer si l'on veut des axes, des échelles ou d'autres graphiques.
+7. ~~**CA par secteur réel**~~ : fait (11/11/2026, route `revenue-by-zone`). Reste le sort des contrats dont la marge n'a pas de secteur (voir plus haut).

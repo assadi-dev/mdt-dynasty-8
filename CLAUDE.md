@@ -44,6 +44,9 @@ Tout le contenu (UI, code métier, commits, docs) est en **français**.
 - **react-advanced-cropper 0.20** pour le recadrage d'**une** photo (décorateur en 3:4, employé et « Mon profil » en 1:1) :
   `usePhotoCropper` (`hooks/`), `PhotoCropperField` (`components/shared/PhotoCropper/`), `uploadPictureApi`
   (`lib/upload-picture.ts`) — cf. `decisions/recadrage-photo.md`.
+- **TipTap 3** (`@tiptap/react`, `starter-kit`, `markdown`) pour le texte riche : `RichTextEditor` (valeur en **Markdown**, sélecteur de style : six titres, Normal, Petit ; bouton « Effacer le contenu »)
+  et `RichTextContent` (rendu par `react-markdown`) dans `components/shared/RichText/` ; la description d'un bien est un document TipTap
+  (`jsonb`) converti en Markdown par `lib/tiptap.ts`, sans limite de longueur — cf. `decisions/texte-riche.md`.
 - **react-pdf 11** (PDF.js 6) pour lire un PDF dans l'app : `PdfViewer` (`clients/[id]/components/viewer/`), chargé par `next/dynamic` sans rendu
   serveur ; son worker vient de `pdfjs-dist`, **dépendance directe à la version exacte de celle de `react-pdf`** (6.3.289 ; sans elle, le build de production échoue) — cf. `decisions/documents-des-clients.md`.
 - **Leaflet 1.9 + react-leaflet 5** pour la carte de Los Santos : composant unique
@@ -77,6 +80,7 @@ pnpm db:generate         # générer une migration Drizzle depuis les schémas
 pnpm db:migrate          # appliquer les migrations
 pnpm db:studio           # Drizzle Studio
 pnpm db:seed             # rôles Admin/Patron/Employé, types de biens (features/property-types/data/property_types.json), types de transaction, catégories de biens (features/property-categories/data/property_categories.json), zones Nord et Sud (features/zones/data/zones.json) + premier Admin si SEED_ADMIN_EMAIL (idempotent)
+pnpm db:export-v1        # export des biens de la V1 (dump + photos de dynasty-backup/) vers import-v2/ ; n'écrit rien en base, cf. decisions/reprise-des-biens-v1.md
 pnpm auth:generate       # régénère schemas/auth.ts après un changement de config Better Auth
 ```
 

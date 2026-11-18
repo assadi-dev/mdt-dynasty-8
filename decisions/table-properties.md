@@ -12,7 +12,7 @@ Table, migrations, features et routes API en place ; le formulaire reste sur le 
 | `name` | `text` non nul | **pas unique**, doublons acceptés |
 | `typeId`, `categoryId` | `typeId` `text` non nul ; `categoryId` `text` **nullable** (un bien peut n'avoir aucune catégorie, migration `0010`). Clés étrangères vers `property_types` / `property_categories` (`restrict`) | index sur chacun (règle « type utilisé par un bien ») |
 | `tagline` | `varchar(50)` non nul | l'accroche (50 caractères au plus) |
-| `description` | `text` non nul, `''` par défaut | |
+| `description` | `jsonb` non nul, document TipTap vide par défaut (`EMPTY_TIPTAP_DOC`) | migrations `0033` et `0034` (18/11/2026) : la colonne était `text`. L'app lit et écrit du **Markdown** (`docToMarkdown` / `markdownToDoc`, `lib/tiptap.ts`, dans `services.ts` ; l'éditeur de la modal : cf. [texte-riche.md](texte-riche.md)), **sans limite de longueur** ; une modification qui ne touche pas à la description ne la réécrit pas, pour ne pas perdre la mise en forme d'un bien repris de la V1. Cf. [reprise-des-biens-v1.md](reprise-des-biens-v1.md) |
 | `isFurnished` | `boolean`, `false` par défaut | |
 | `chestType` | enum `none \| onRequest \| chest`, `none` par défaut | « Pas de coffre », « Sur demande », « Avec coffre » |
 | `chestCapacity` | `integer`, `0` par défaut | en kg ; 0 sans coffre ou « sur demande » |
@@ -86,5 +86,5 @@ Aucun `check` pour le repère : `mapView` est complet ou nul.
 - **Plafond de photos par bien** (30) : plafond technique, pas une règle de la maquette ; à confirmer.
 - **Cadre du catalogue** : à centre et zoom égaux, une carte plus petite montre moins de terrain. Si l'agent a déplacé la vue loin du repère, le repère peut sortir du cadre du catalogue ; le front pourrait retomber sur la vue centrée sur le repère quand il n'est pas visible (côté front).
 - **Un bien dont le type est masqué** (`isVisible = false`) apparaît-il au catalogue ? Règle de lecture publique, à écrire avec la page du catalogue.
-- **Reprise des biens de la V1** : non par défaut (pas de colonne `legacyId`).
+- **Reprise des biens de la V1** : non par défaut (pas de colonne `legacyId`). L'export vers des fichiers est fait ; l'import en base reste à trancher : voir [reprise-des-biens-v1.md](reprise-des-biens-v1.md).
 - **Lecture publique** : le catalogue sans compte devra lister les biens en ligne ; `collections` exige `property:read` et ne convient pas. Une méthode de lecture publique est à ajouter avec la page du catalogue.

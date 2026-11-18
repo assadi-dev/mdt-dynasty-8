@@ -141,11 +141,11 @@ describe("libellé d'une période", () => {
 describe("période par défaut et paramètres d'URL", () => {
   const NOTHING = { from: null, to: null, period: null }
 
-  test("sans rien dans l'URL : les 7 derniers jours, nommés sans horloge", () => {
-    expect(DEFAULT_PRESET).toBe("last7")
+  test("sans rien dans l'URL : la semaine en cours, du lundi à aujourd'hui, nommée sans horloge", () => {
+    expect(DEFAULT_PRESET).toBe("thisWeek")
     expect(resolvePeriod(NOTHING, WEDNESDAY)).toEqual({
-      period: { from: "2026-10-29", to: "2026-11-04" },
-      preset: "last7",
+      period: { from: "2026-11-02", to: "2026-11-04" },
+      preset: "thisWeek",
     })
   })
 
@@ -182,7 +182,7 @@ describe("période par défaut et paramètres d'URL", () => {
       { from: "2026-02-31", to: "abc", period: null },
       { from: "2026-11-10", to: "2026-11-01", period: null },
     ]) {
-      expect(resolvePeriod(params, WEDNESDAY).preset).toBe("last7")
+      expect(resolvePeriod(params, WEDNESDAY).preset).toBe("thisWeek")
     }
   })
 
@@ -192,11 +192,30 @@ describe("période par défaut et paramètres d'URL", () => {
       to: null,
       period: "all",
     })
+    expect(
+      toPeriodParams(presetPeriod("thisWeek", WEDNESDAY), WEDNESDAY)
+    ).toEqual(NOTHING)
+    // Les 7 derniers jours ne sont plus le défaut : ils s'écrivent.
     expect(toPeriodParams(presetPeriod("last7", WEDNESDAY), WEDNESDAY)).toEqual(
-      NOTHING
+      { from: "2026-10-29", to: "2026-11-04", period: null }
     )
     expect(
       toPeriodParams(presetPeriod("thisMonth", WEDNESDAY), WEDNESDAY)
     ).toEqual({ from: "2026-11-01", to: "2026-11-04", period: null })
+  })
+
+  test("le lundi, « Cette semaine » et « Aujourd'hui » se confondent : le défaut l'emporte, et choisir l'un ou l'autre efface l'URL", () => {
+    const monday = new Date(2026, 10, 2, 10)
+
+    expect(presetPeriod("thisWeek", monday)).toEqual(
+      presetPeriod("today", monday)
+    )
+    expect(matchPreset(presetPeriod("today", monday), monday)).toBe("thisWeek")
+    expect(toPeriodParams(presetPeriod("today", monday), monday)).toEqual(
+      NOTHING
+    )
+    expect(toPeriodParams(presetPeriod("thisWeek", monday), monday)).toEqual(
+      NOTHING
+    )
   })
 })

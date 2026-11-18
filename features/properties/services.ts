@@ -9,6 +9,7 @@ import type { PropertyPhoto } from "@/features/property-photos/dto/schema"
 import { PropertyPhotosServicesImpl } from "@/features/property-photos/services"
 import { PropertyTypesServicesImpl } from "@/features/property-types/services"
 import { ForbiddenError, ValidationError } from "@/lib/errors"
+import { docToMarkdown, markdownToDoc } from "@/lib/tiptap"
 
 import {
   CATALOG_SIMILAR_LIMIT,
@@ -56,7 +57,7 @@ function propertyFactory(
     typeId: row.typeId,
     categoryId: row.categoryId,
     tagline: row.tagline,
-    description: row.description,
+    description: docToMarkdown(row.description),
     isFurnished: row.isFurnished,
     chestType: row.chestType,
     chestCapacity: row.chestCapacity,
@@ -82,7 +83,7 @@ function dataFactory(row: PropertiesSqlInfer): PropertyDataDto {
     typeId: row.typeId,
     categoryId: row.categoryId,
     tagline: row.tagline,
-    description: row.description,
+    description: docToMarkdown(row.description),
     isFurnished: row.isFurnished,
     chestType: row.chestType,
     chestCapacity: row.chestCapacity || null,
@@ -104,7 +105,7 @@ function rowFactory(data: PropertyData): PropertiesSqlData {
     typeId: data.typeId,
     categoryId: data.categoryId,
     tagline: data.tagline,
-    description: data.description,
+    description: markdownToDoc(data.description),
     isFurnished: data.isFurnished,
     chestType: data.chestType,
     chestCapacity: data.chestCapacity,
@@ -237,7 +238,7 @@ function catalogPropertyDetailFactory(
     name: row.name,
     tagline: row.tagline,
     address: row.address?.trim() || null,
-    description: row.description.trim() || null,
+    description: docToMarkdown(row.description).trim() || null,
     status: row.isAvailable ? "available" : "unavailable",
     typeName: row.typeName,
     categoryName: row.categoryName,
@@ -446,9 +447,12 @@ export const PropertiesServicesImpl: PropertiesServices = {
         })
       : currentPhotos
 
+    // La description est un document TipTap en base, l'app n'en lit et n'en écrit que le texte : une modification qui
+    // n'y touche pas ne la réécrit pas, sinon la mise en forme d'une description reprise de la V1 se perdrait.
+    const { description, ...fields } = rowFactory(data)
     const row = await PropertiesWriteRepositoriesImpl.update(
       propertyId,
-      rowFactory(data)
+      changes.description === undefined ? fields : { ...fields, description }
     )
     if (!row) throw new NotFound(PROPERTY_NOT_FOUND)
     return propertyFactory(row, photos)

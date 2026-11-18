@@ -16,6 +16,7 @@ import {
 } from "@/features/properties/dto/schema"
 
 import { ModalProvider } from "@/components/shared/Modals/modal-provider"
+import { writeRichText } from "@/components/shared/RichText/tests/write-rich-text"
 
 import { PropertyStepProperty } from "../components/form/steps/property-step-property"
 import { EMPTY_PROPERTY } from "../hooks/use-property-form"
@@ -461,10 +462,14 @@ describe("PropertyStepProperty : la validation de l'étape", () => {
 })
 
 describe("PropertyStepProperty : la description, rédigée dans une fenêtre", () => {
+  // Le compteur seul (« 15 caractères », « 2 171 caractères ») : l'aide de l'accroche dit aussi « 50 caractères maximum ».
+  const COUNT = /^[\d\s]+ caractères?$/
+
   const writeButton = () => screen.getByRole("button", { name: "Rédiger" })
   const dialog = () => screen.findByRole("dialog")
-  const textarea = () =>
-    screen.getByRole("textbox", { name: "Texte de présentation du bien" })
+  // L'éditeur de texte riche se monte juste après la fenêtre : on attend sa zone de saisie.
+  const editorField = () =>
+    screen.findByRole("textbox", { name: "Texte de présentation du bien" })
 
   test("fermée : le titre, l'explication et « Rédiger », sans fenêtre", () => {
     render(<Harness />)
@@ -479,16 +484,19 @@ describe("PropertyStepProperty : la description, rédigée dans une fenêtre", (
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
   })
 
-  test("« Rédiger » ouvre une fenêtre avec une zone de texte vide", async () => {
+  test("« Rédiger » ouvre une fenêtre avec un éditeur vide", async () => {
     render(<Harness />)
 
     fireEvent.click(writeButton())
 
     const modal = await dialog()
+    // La fenêtre est élargie (42 rem au lieu des 32 de `lg`).
+    expect(modal).toHaveClass("sm:max-w-2xl")
+    expect(modal).not.toHaveClass("sm:max-w-lg")
     expect(
       within(modal).getByRole("heading", { name: "Texte de présentation" })
     ).toBeInTheDocument()
-    expect(textarea()).toHaveValue("")
+    expect((await editorField()).textContent).toBe("")
   })
 
   test("la fenêtre porte le texte existant", async () => {
@@ -497,15 +505,17 @@ describe("PropertyStepProperty : la description, rédigée dans une fenêtre", (
     fireEvent.click(screen.getByRole("button", { name: "Modifier" }))
 
     await dialog()
-    expect(textarea()).toHaveValue("Texte existant.")
+    await waitFor(async () =>
+      expect(await editorField()).toHaveTextContent("Texte existant.")
+    )
   })
 
-  test("« Valider » met le texte dans le formulaire, ferme la fenêtre et le bouton dit « Modifier »", async () => {
+  test("« Valider » met le Markdown dans le formulaire, ferme la fenêtre et le bouton dit « Modifier »", async () => {
     render(<Harness />)
     fireEvent.click(writeButton())
     const modal = await dialog()
 
-    fireEvent.change(textarea(), { target: { value: "Villa contemporaine." } })
+    await writeRichText(await editorField(), "Villa **contemporaine**.")
     // Rien n'est enregistré tant qu'on n'a pas validé : le texte n'est qu'un brouillon.
     expect(values().description).toBe("")
     click(within(modal).getByRole("button", { name: "Valider" }))
@@ -513,10 +523,11 @@ describe("PropertyStepProperty : la description, rédigée dans une fenêtre", (
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
     )
-    expect(values().description).toBe("Villa contemporaine.")
+    expect(values().description).toBe("Villa **contemporaine**.")
     expect(screen.getByRole("button", { name: "Modifier" })).toBeInTheDocument()
-    // Le texte s'aperçoit sous la ligne.
-    expect(screen.getByText("Villa contemporaine.")).toBeInTheDocument()
+    // Sous la ligne : le nombre de caractères lus (sans la syntaxe `**`), pas le texte.
+    expect(screen.getByText("20 caractères")).toBeInTheDocument()
+    expect(screen.queryByText("Villa contemporaine.")).not.toBeInTheDocument()
   })
 
   test("« Annuler » abandonne le brouillon : le formulaire n'est pas touché", async () => {
@@ -524,7 +535,7 @@ describe("PropertyStepProperty : la description, rédigée dans une fenêtre", (
     fireEvent.click(screen.getByRole("button", { name: "Modifier" }))
     const modal = await dialog()
 
-    fireEvent.change(textarea(), { target: { value: "Autre texte." } })
+    await writeRichText(await editorField(), "Autre texte.")
     click(within(modal).getByRole("button", { name: "Annuler" }))
 
     await waitFor(() =>
@@ -537,7 +548,7 @@ describe("PropertyStepProperty : la description, rédigée dans une fenêtre", (
     render(<Harness />)
     fireEvent.click(writeButton())
     const modal = await dialog()
-    fireEvent.change(textarea(), { target: { value: "Brouillon perdu." } })
+    await writeRichText(await editorField(), "Brouillon perdu.")
     click(within(modal).getByRole("button", { name: "Annuler" }))
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
@@ -546,7 +557,7 @@ describe("PropertyStepProperty : la description, rédigée dans une fenêtre", (
     fireEvent.click(writeButton())
 
     await dialog()
-    expect(textarea()).toHaveValue("")
+    expect((await editorField()).textContent).toBe("")
   })
 
   test("vider le texte et valider retire la description : « Rédiger » revient", async () => {
@@ -554,7 +565,7 @@ describe("PropertyStepProperty : la description, rédigée dans une fenêtre", (
     fireEvent.click(screen.getByRole("button", { name: "Modifier" }))
     const modal = await dialog()
 
-    fireEvent.change(textarea(), { target: { value: "" } })
+    await writeRichText(await editorField(), "")
     click(within(modal).getByRole("button", { name: "Valider" }))
 
     await waitFor(() =>
@@ -562,13 +573,46 @@ describe("PropertyStepProperty : la description, rédigée dans une fenêtre", (
     )
     expect(values().description).toBe("")
     expect(screen.getByRole("button", { name: "Rédiger" })).toBeInTheDocument()
-    expect(screen.queryByText("Texte existant.")).not.toBeInTheDocument()
+    expect(screen.queryByText(COUNT)).not.toBeInTheDocument()
   })
 
-  test("un bien qui a déjà une description propose « Modifier » et en montre l'aperçu", () => {
+  test("un bien qui a déjà une description propose « Modifier » et en montre le nombre de caractères, pas le texte", () => {
     render(<Harness values={{ description: "Texte existant." }} />)
 
     expect(screen.getByRole("button", { name: "Modifier" })).toBeInTheDocument()
-    expect(screen.getByText("Texte existant.")).toBeInTheDocument()
+    expect(screen.getByText("15 caractères")).toBeInTheDocument()
+    expect(screen.queryByText("Texte existant.")).not.toBeInTheDocument()
+  })
+
+  test("sans description : pas de compteur", () => {
+    render(<Harness />)
+
+    expect(screen.queryByText(COUNT)).not.toBeInTheDocument()
+  })
+
+  test("un seul caractère : « 1 caractère », sans s", () => {
+    render(<Harness values={{ description: "a" }} />)
+
+    expect(screen.getByText("1 caractère")).toBeInTheDocument()
+  })
+
+  test("les milliers sont séparés : « 2 171 caractères »", () => {
+    render(<Harness values={{ description: "a".repeat(2171) }} />)
+
+    expect(screen.getByText("2 171 caractères")).toBeInTheDocument()
+  })
+
+  test("le compteur ne compte que le texte lu : sans la syntaxe Markdown ni les sauts entre blocs", () => {
+    render(
+      <Harness
+        values={{
+          description:
+            "## Salon\n\nUn **grand** séjour avec [vue](https://example.com).",
+        }}
+      />
+    )
+
+    // « Salon » (5) + « Un grand séjour avec vue. » (25).
+    expect(screen.getByText("30 caractères")).toBeInTheDocument()
   })
 })

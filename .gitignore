@@ -57,3 +57,7 @@ storage/chunks/*
 
 .playwright-mcp
 /maquette/videos/*
+
+dynasty-backup
+/database/import-v1
+import-v2

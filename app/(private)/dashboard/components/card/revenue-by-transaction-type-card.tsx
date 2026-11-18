@@ -72,8 +72,8 @@ function ModeRevenueBars({ revenue }: { revenue: ModeRevenue | undefined }) {
   )
 }
 
-// « Chiffre d'affaires en $ » par type de transaction. Deux onglets séparent les
-// locations des ventes : chacun montre les types de son mode et leur part dans le CA de ce mode.
+// « Taux appliqué » : la part de chaque type dans le chiffre d'affaires (des pourcentages, pas des dollars). Deux onglets
+// séparent les locations des ventes : chacun montre les types de son mode et leur part dans le CA de ce mode.
 export function RevenueByTransactionTypeCard() {
   const { mode, setMode, byMode, isError, refetch } =
     useRevenueByTransactionType()

@@ -71,7 +71,16 @@ const button = (name: string) => screen.getByRole("button", { name })
 
 // Le libellé du bouton d'action change par un fondu en deux temps (l'ancien sort, le nouveau entre) :
 // à la dernière étape on attend « Enregistrer » au lieu de le lire au même instant que le stepper.
-const savingButton = () => waitFor(() => button("Enregistrer"))
+// L'enregistrement final : le bouton de la barre d'action, le seul `type="submit"`. En modification, « Enregistrer » du haut de la
+// page (`SaveButton`, `type="button"`) porte le même nom.
+const savingButton = () =>
+  waitFor(() => {
+    const found = screen
+      .getAllByRole("button", { name: "Enregistrer" })
+      .find((candidate) => candidate.getAttribute("type") === "submit")
+    if (!found) throw new Error("« Enregistrer » de la barre d'action absent.")
+    return found
+  })
 // Le nom de la carte de l'étape courante : « Étape 2 sur 4 — Adresse et localisation ».
 const card = (name: string) => screen.getByRole("region", { name })
 const stepper = () =>
@@ -840,5 +849,177 @@ describe("modification : un bien complet", () => {
           .map((tag) => tag.textContent)
       ).toEqual(["Étape 4"])
     )
+  })
+})
+
+// « Enregistrer » du haut de la page, en modification (`SaveButton`) : il enregistre depuis n'importe quelle étape, après
+// 1,5 s de loader, comme l'enregistrement final (même toast, même retour). Délais réels : l'attente fait partie du comportement.
+describe("« Enregistrer » du haut de la page (modification)", () => {
+  const sleep = (ms: number) =>
+    new Promise((resolve) => setTimeout(resolve, ms))
+  // « Enregistrer » du haut de la page : le premier dans le DOM (pendant l'envoi, la barre d'action dit « Enregistrement… » aussi).
+  const topSave = () => screen.getAllByRole("button", { name: /^Enregistr/ })[0]
+
+  async function editVillaFromStep1() {
+    const property = await PropertiesMock.get(VILLA)
+    const view = setup(property)
+    await screen.findByText("Appartement · Del Perro")
+    return { property, ...view }
+  }
+
+  test("il n'y a pas de bouton du haut à l'ajout : l'ajout se termine par « Publier le bien »", async () => {
+    setup()
+    await screen.findByRole("navigation")
+
+    expect(
+      screen.queryByRole("button", { name: /^Enregistr/ })
+    ).not.toBeInTheDocument()
+  })
+
+  test("à l'étape 1 : le loader tient 1,5 s, puis l'API est appelée et le toast part, sans redirection", async () => {
+    const { onSuccess } = await editVillaFromStep1()
+    expect(currentStep()).toBe("Le bien")
+    const update = vi.spyOn(PropertiesMock, "update")
+    const start = Date.now()
+
+    fireEvent.click(topSave())
+
+    // Pendant l'attente : le loader, le bouton inactif, la barre d'action verrouillée, rien d'envoyé.
+    await waitFor(() => expect(topSave()).toHaveAttribute("aria-busy", "true"))
+    expect(topSave()).toHaveTextContent("Enregistrement…")
+    expect(topSave()).toBeDisabled()
+    // La barre d'action est verrouillée sans changer de libellé : l'enregistrement n'est pas le sien.
+    expect(button("Continuer")).toBeDisabled()
+    await sleep(1000)
+    expect(update).not.toHaveBeenCalled()
+    expect(toast.success).not.toHaveBeenCalled()
+
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1), {
+      timeout: 3000,
+    })
+    expect(Date.now() - start).toBeGreaterThanOrEqual(1400)
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith({ title: "Bien mis à jour." })
+    )
+    // Seul « Enregistrer » du haut reste sur la page : pas de retour à la liste (`onSuccess`), le bouton se libère.
+    await waitFor(() => expect(topSave()).toBeEnabled())
+    expect(topSave()).toHaveTextContent("Enregistrer")
+    expect(onSuccess).not.toHaveBeenCalled()
+    expect(currentStep()).toBe("Le bien")
+    update.mockRestore()
+  })
+
+  test("on peut enregistrer une seconde fois : la saisie est gardée et repart du bien enregistré", async () => {
+    const { onSuccess } = await editVillaFromStep1()
+    const name = screen.getByRole("textbox", { name: /^Nom du bien/ })
+    fireEvent.change(name, { target: { value: "Villa renommée" } })
+
+    fireEvent.click(topSave())
+    await waitFor(
+      () =>
+        expect(toast.success).toHaveBeenCalledWith({
+          title: "Bien mis à jour.",
+        }),
+      { timeout: 4000 }
+    )
+    await waitFor(() => expect(topSave()).toBeEnabled())
+
+    // La saisie est gardée, enregistrée en base, et on est toujours sur la page.
+    expect(name).toHaveValue("Villa renommée")
+    expect((await PropertiesMock.get(VILLA)).name).toBe("Villa renommée")
+    expect(onSuccess).not.toHaveBeenCalled()
+
+    fireEvent.change(name, { target: { value: "Villa renommée encore" } })
+    fireEvent.click(topSave())
+    await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(2), {
+      timeout: 4000,
+    })
+    expect((await PropertiesMock.get(VILLA)).name).toBe("Villa renommée encore")
+    expect(onSuccess).not.toHaveBeenCalled()
+  })
+
+  test("il enregistre depuis n'importe quelle étape, le bien est modifié en base", async () => {
+    const { property } = await editVillaFromStep1()
+    fireEvent.click(within(stepper()).getByRole("button", { name: /Photos/ }))
+    await waitFor(() => expect(currentStep()).toBe("Photos"))
+
+    fireEvent.click(topSave())
+
+    await waitFor(
+      () =>
+        expect(toast.success).toHaveBeenCalledWith({
+          title: "Bien mis à jour.",
+        }),
+      { timeout: 4000 }
+    )
+    const saved = await PropertiesMock.get(VILLA)
+    expect(saved.updatedAt.getTime()).toBeGreaterThanOrEqual(
+      property.updatedAt.getTime()
+    )
+  })
+
+  test("un formulaire incomplet : retour à l'étape en erreur et toast, sans attendre ni envoyer", async () => {
+    const property = { ...(await PropertiesMock.get(VILLA)), name: "" }
+    setup(property)
+    await screen.findByRole("navigation")
+    fireEvent.click(within(stepper()).getByRole("button", { name: /Photos/ }))
+    await waitFor(() => expect(currentStep()).toBe("Photos"))
+    const update = vi.spyOn(PropertiesMock, "update")
+
+    fireEvent.click(topSave())
+
+    // Pas de loader de 1,5 s pour des erreurs : le retour est immédiat.
+    await waitFor(() => expect(currentStep()).toBe("Le bien"))
+    expect(toast.error).toHaveBeenCalledWith({
+      title: "Enregistrement impossible.",
+      description: "Complétez les champs signalés, puis réessayez.",
+    })
+    await waitFor(() =>
+      expect(topSave()).not.toHaveAttribute("aria-busy", "true")
+    )
+    expect(topSave()).toBeEnabled()
+    // Et rien ne part après coup.
+    await sleep(1700)
+    expect(update).not.toHaveBeenCalled()
+    expect(toast.success).not.toHaveBeenCalled()
+    update.mockRestore()
+  })
+
+  test("un refus de l'API : toast d'erreur, le formulaire reste en place, le bouton redevient disponible", async () => {
+    const { onSuccess } = await editVillaFromStep1()
+    const update = vi
+      .spyOn(PropertiesMock, "update")
+      .mockRejectedValueOnce(new Error("panne"))
+
+    fireEvent.click(topSave())
+
+    await waitFor(
+      () =>
+        expect(toast.error).toHaveBeenCalledWith({
+          title: "Impossible de mettre à jour le bien.",
+          description: undefined,
+        }),
+      { timeout: 4000 }
+    )
+    expect(onSuccess).not.toHaveBeenCalled()
+    expect(currentStep()).toBe("Le bien")
+    await waitFor(() => expect(topSave()).toBeEnabled())
+    expect(topSave()).toHaveTextContent("Enregistrer")
+    expect(toast.success).not.toHaveBeenCalled()
+    update.mockRestore()
+  })
+
+  test("quitter la page pendant l'attente annule l'enregistrement : rien n'est encore parti", async () => {
+    const { unmount } = await editVillaFromStep1()
+    const update = vi.spyOn(PropertiesMock, "update")
+
+    fireEvent.click(topSave())
+    await waitFor(() => expect(topSave()).toHaveAttribute("aria-busy", "true"))
+    unmount()
+    await sleep(1800)
+
+    expect(update).not.toHaveBeenCalled()
+    expect(toast.success).not.toHaveBeenCalled()
+    update.mockRestore()
   })
 })

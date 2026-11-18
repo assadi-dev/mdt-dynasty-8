@@ -3,6 +3,7 @@ import type {
   PropertiesSqlInfer,
   TransactionStatsSqlInfer,
   TransactionTypesSqlInfer,
+  ZonesSqlInfer,
 } from "@/db/schemas"
 
 // De quelles transactions on parle : celles de toute l'agence (`dashboard:read-team-stats`), ou celles que
@@ -28,6 +29,12 @@ export type ContractRow = Pick<
   | "propertyId"
 >
 
+// Un contrat et le secteur de sa marge (le type de transaction qu'il porte) : seuls ceux dont la marge a un secteur.
+export type ZoneContractRow = ContractRow & { zoneId: string }
+
+// Un secteur : de quoi nommer sa ligne, et savoir s'il a été supprimé.
+export type ZoneRow = Pick<ZonesSqlInfer, "id" | "name" | "deletedAt">
+
 export type TransactionTypeRow = Pick<
   TransactionTypesSqlInfer,
   "id" | "name" | "commercialMode" | "deletedAt"
@@ -48,6 +55,17 @@ export interface IDashboardReadRepository {
     scope: DashboardScope,
     period: DashboardPeriod
   ): Promise<ContractRow[]>
+  // Les mêmes lignes de suivi que `findContracts` (même périmètre, même période), restreintes à celles dont la
+  // marge a un secteur, chacune avec ce secteur. `zoneIds` ne garde que ces secteurs ; absent, tous. Le secteur est
+  // celui que la marge a **aujourd'hui**, une marge supprimée gardant le sien (`decisions/types-de-transaction.md`).
+  findZoneContracts(
+    scope: DashboardScope,
+    period: DashboardPeriod,
+    zoneIds?: string[]
+  ): Promise<ZoneContractRow[]>
+  // Les secteurs (ou ceux de `zoneIds`), supprimés compris (un secteur supprimé garde le revenu de ses marges), par
+  // ordre alphabétique puis identifiant. Les identifiants inconnus n'y figurent pas.
+  findZones(zoneIds?: string[]): Promise<ZoneRow[]>
   // Tous les types de transaction, supprimés compris (un type supprimé garde le revenu qu'il a rapporté),
   // dans l'ordre d'affichage : création, puis nom.
   findTransactionTypes(): Promise<TransactionTypeRow[]>

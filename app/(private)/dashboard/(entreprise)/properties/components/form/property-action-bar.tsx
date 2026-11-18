@@ -32,6 +32,7 @@ export function PropertyActionBar({
   isLast,
   isEditing,
   isPending,
+  locked = false,
   blockedCount,
   onPrevious,
   onNext,
@@ -41,6 +42,8 @@ export function PropertyActionBar({
   isLast: boolean
   isEditing: boolean
   isPending: boolean
+  // Un enregistrement est lancé ailleurs (« Enregistrer » du haut) : les boutons sont inactifs, mais gardent leur libellé.
+  locked?: boolean
   blockedCount: number
   onPrevious: () => void
   onNext: () => void
@@ -92,7 +95,7 @@ export function PropertyActionBar({
         <Button
           type="button"
           variant="outline"
-          disabled={step === 0 || isPending}
+          disabled={step === 0 || isPending || locked}
           onClick={onPrevious}
           className="h-9 flex-1 gap-2 rounded-[10px] border-lux-cream/12 px-4 text-[13px] font-medium text-lux-muted hover:bg-lux-cream/8 hover:text-lux-cream disabled:opacity-45 sm:flex-none dark:border-lux-cream/12 dark:bg-transparent dark:hover:bg-lux-cream/8"
         >
@@ -102,7 +105,7 @@ export function PropertyActionBar({
         {/* Sur la dernière étape le bouton envoie le formulaire ; avant, il fait avancer. */}
         <Button
           type={isLast ? "submit" : "button"}
-          disabled={isPending}
+          disabled={isPending || locked}
           onClick={isLast ? undefined : onNext}
           className="h-9 flex-1 gap-2 rounded-[10px] px-4.5 text-[13.5px] font-semibold sm:flex-none"
         >

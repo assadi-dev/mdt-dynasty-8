@@ -107,7 +107,7 @@ export function ActivityByWeekdayCard() {
 
   return (
     <DashboardCard
-      {...riseIn(1)}
+      {...riseIn(2)}
       aria-labelledby="activity-by-weekday-title"
       aria-busy={!activity.data && !isError}
     >

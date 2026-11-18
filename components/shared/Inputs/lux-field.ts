@@ -49,6 +49,20 @@ export const LUX_TEXTAREA = {
   errorClassName: "text-lux-alert-soft",
 }
 
+// Même habillage pour `RichTextEditor` (`classNames`) : cadre comme un champ de saisie, bouton enfoncé en or.
+export const LUX_RICH_TEXT = {
+  root: "border-lux-cream/12 bg-lux-surface-1 text-lux-cream focus-within:border-lux-gold/50 focus-within:shadow-lux-focus focus-within:ring-0 dark:bg-lux-surface-1",
+  toolbar: "border-lux-cream/12",
+  button:
+    "text-lux-text-soft hover:bg-lux-cream/8 hover:text-lux-cream aria-pressed:bg-lux-gold/16 aria-pressed:text-lux-gold dark:hover:bg-lux-cream/8",
+  // Le sélecteur de style : un bouton sans cadre comme ceux de la barre, une liste sombre (`theme-lux` : la liste est rendue
+  // hors de la fenêtre, donc hors du thème).
+  select:
+    "border-transparent bg-transparent text-lux-text-soft hover:bg-lux-cream/8 hover:text-lux-cream focus-visible:border-lux-gold/50 focus-visible:ring-0 aria-expanded:bg-lux-cream/8 aria-expanded:text-lux-cream dark:bg-transparent dark:hover:bg-lux-cream/8",
+  selectContent: "theme-lux ring-lux-cream/12",
+  footer: "border-lux-cream/12 text-lux-text-dim",
+}
+
 // Même habillage pour `SwitchField` : carte sombre à bordure crème.
 export const LUX_SWITCH = {
   className: "border-lux-cream/12 bg-lux-surface-1",

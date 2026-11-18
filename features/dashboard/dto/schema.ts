@@ -1,5 +1,6 @@
 import { z } from "zod"
 
+import { listParam } from "@/core/params"
 import { TRANSACTION_COMMERCIAL_MODES } from "@/features/transaction-types/dto/schema"
 
 // Les indicateurs du tableau de bord, tels que la page les lit (`GET /api/v1/dashboard/kpis`). Montants en
@@ -32,19 +33,43 @@ function dayParam(message: string) {
   )
 }
 
+// La période, partagée par toutes les lectures du tableau de bord : les mêmes deux bornes, la même règle d'ordre.
+const periodFields = {
+  from: dayParam("La date de début doit être un jour au format AAAA-MM-JJ."),
+  to: dayParam("La date de fin doit être un jour au format AAAA-MM-JJ."),
+}
+
+function periodIsOrdered({ from, to }: { from?: string; to?: string }) {
+  return !from || !to || from <= to
+}
+
+const PERIOD_ORDER_ISSUE = {
+  message: "La date de début ne peut pas suivre la date de fin.",
+  path: ["from"],
+}
+
 export const dashboardKpisSchema = z
+  .object(periodFields)
+  .refine(periodIsOrdered, PERIOD_ORDER_ISSUE)
+
+// Le chiffre d'affaires par secteur : la même période, et `zoneIds` (`zoneIds=a,b` : l'un ou l'autre) qui ne garde
+// que ces secteurs ; absent, tous. Une liste vide est refusée (un filtre absent s'omet), comme les autres listes.
+export const dashboardRevenueByZoneSchema = z
   .object({
-    from: dayParam("La date de début doit être un jour au format AAAA-MM-JJ."),
-    to: dayParam("La date de fin doit être un jour au format AAAA-MM-JJ."),
+    ...periodFields,
+    zoneIds: listParam("Secteur invalide.").optional(),
   })
-  .refine(({ from, to }) => !from || !to || from <= to, {
-    message: "La date de début ne peut pas suivre la date de fin.",
-    path: ["from"],
-  })
+  .refine(periodIsOrdered, PERIOD_ORDER_ISSUE)
 
 // Ce que l'appelant fournit (texte de la query string) et ce que le service valide.
 export type DashboardKpisDto = z.input<typeof dashboardKpisSchema>
 export type DashboardKpisQuery = z.output<typeof dashboardKpisSchema>
+export type DashboardRevenueByZoneDto = z.input<
+  typeof dashboardRevenueByZoneSchema
+>
+export type DashboardRevenueByZoneQuery = z.output<
+  typeof dashboardRevenueByZoneSchema
+>
 
 // Revenu total (cumulé jusqu'à maintenant, sur les contrats de la période), son évolution depuis le lundi de
 // la semaine en cours, les locations et ventes conclues et les clients.
@@ -78,6 +103,20 @@ export const TransactionTypeRevenueSchema = z.object({
 export const RevenueByTransactionTypeSchema = z.object({
   // Tous les types, dans leur ordre d'affichage, y compris ceux qui n'ont rien rapporté.
   types: z.array(TransactionTypeRevenueSchema),
+})
+
+// Le chiffre d'affaires d'un secteur (une zone) sur les contrats de la période : celui des contrats dont la marge (type
+// de transaction) a ce secteur. Même calcul que le revenu total, en dollars.
+export const ZoneRevenueSchema = z.object({
+  zoneId: z.string(),
+  name: z.string(),
+  amount: z.number().int(),
+})
+
+export const RevenueByZoneSchema = z.object({
+  // Les secteurs (tous, ou ceux de `zoneIds`) par ordre alphabétique, y compris ceux qui n'ont rien rapporté. Un
+  // secteur supprimé n'y figure que s'il a rapporté.
+  zones: z.array(ZoneRevenueSchema),
 })
 
 // Les contrats de la période qui ont commencé un jour de la semaine donné : `weekday` va de 0 (lundi) à 6
@@ -135,6 +174,8 @@ export type TransactionTypeRevenue = z.infer<
 export type RevenueByTransactionType = z.infer<
   typeof RevenueByTransactionTypeSchema
 >
+export type ZoneRevenue = z.infer<typeof ZoneRevenueSchema>
+export type RevenueByZone = z.infer<typeof RevenueByZoneSchema>
 export type WeekdayActivity = z.infer<typeof WeekdayActivitySchema>
 export type TopContributor = z.infer<typeof TopContributorSchema>
 export type LatestTransaction = z.infer<typeof LatestTransactionSchema>

@@ -9,7 +9,6 @@ import {
   PROPERTY_COMMERCIAL_MODES,
   PROPERTY_COORDINATE_MAX,
   PROPERTY_MAP_DEFAULT_ZOOM,
-  PROPERTY_DESCRIPTION_MAX_LENGTH,
   PROPERTY_NAME_MAX_LENGTH,
   PROPERTY_PRICE_MAX,
   PROPERTY_CHEST_CAPACITY_MAX,
@@ -230,7 +229,6 @@ describe("createPropertySchema", () => {
       ["name", PROPERTY_NAME_MAX_LENGTH],
       ["tagline", PROPERTY_TAGLINE_MAX_LENGTH],
       ["address", PROPERTY_ADDRESS_MAX_LENGTH],
-      ["description", PROPERTY_DESCRIPTION_MAX_LENGTH],
     ] as const) {
       expect(
         errorsOf(withFields({ [field]: "a".repeat(max + 1) }), field)
@@ -239,6 +237,12 @@ describe("createPropertySchema", () => {
         []
       )
     }
+  })
+
+  test("la description n'a pas de limite de longueur", () => {
+    expect(
+      errorsOf(withFields({ description: "a".repeat(100_000) }), "description")
+    ).toEqual([])
   })
 
   test("l'accroche tient en 50 caractères (la V1 en admettait 250)", () => {

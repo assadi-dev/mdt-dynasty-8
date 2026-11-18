@@ -20,6 +20,7 @@
     "db:sync": "drizzle-kit generate && drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "db:seed": "tsx --env-file-if-exists=.env database/drizzle/seed.ts",
+    "db:export-v1": "tsx database/import-v1/export.ts",
     "auth:generate": "pnpm dlx auth@latest generate --config lib/auth.ts --output database/drizzle/schemas/auth.ts"
   },
   "dependencies": {
@@ -31,6 +32,14 @@
     "@hookform/resolvers": "^5.9.1",
     "@tanstack/react-query": "^5.104.3",
     "@tanstack/react-table": "^9.3.1",
+    "@tiptap/extension-list": "^3.34.0",
+    "@tiptap/extension-paragraph": "^3.34.0",
+    "@tiptap/extension-text-align": "^3.34.0",
+    "@tiptap/extension-text-style": "^3.34.0",
+    "@tiptap/markdown": "^3.34.0",
+    "@tiptap/pm": "^3.34.0",
+    "@tiptap/react": "^3.34.0",
+    "@tiptap/starter-kit": "^3.34.0",
     "@uppy/aws-s3": "^6.2.2",
     "@uppy/core": "^6.2.0",
     "@uppy/dashboard": "^6.0.1",

@@ -368,9 +368,9 @@ describe("rendu (préchargement serveur)", () => {
     await renderPage()
 
     expect(
-      within(
-        screen.getByRole("region", { name: "Résumé du bien" })
-      ).getByText("Sur demande")
+      within(screen.getByRole("region", { name: "Résumé du bien" })).getByText(
+        "Sur demande"
+      )
     ).toBeInTheDocument()
   })
 
@@ -408,6 +408,31 @@ describe("rendu (préchargement serveur)", () => {
         name: "Emplacement du bien sur la carte de Los Santos",
       })
     ).toBeInTheDocument()
+  })
+
+  test("la description, du Markdown, est rendue mise en forme et sans HTML interprété", async () => {
+    serverDetail.mockResolvedValue(
+      detail({
+        description:
+          "## Le séjour\n\nUn **grand** séjour.\n\n- terrasse\n- garage\n\n<script>alert(1)</script>",
+      })
+    )
+    stubNetwork()
+
+    await renderPage()
+
+    const section = document.querySelector(
+      '[data-catalog-section="description"]'
+    ) as HTMLElement
+    expect(section).not.toBeNull()
+    expect(
+      within(section).getByRole("heading", { name: "Le séjour" })
+    ).toBeInTheDocument()
+    expect(section.querySelector("strong")).toHaveTextContent("grand")
+    expect(within(section).getAllByRole("listitem")).toHaveLength(2)
+    // Le HTML brut d'un texte saisi n'est jamais interprété : il s'affiche comme du texte.
+    expect(section.querySelector("script")).toBeNull()
+    expect(section).toHaveTextContent("<script>alert(1)</script>")
   })
 
   test("sans repère ni description : ni section Localisation ni section Description", async () => {

@@ -1,6 +1,7 @@
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
+import { useQueryClient } from "@tanstack/react-query"
 import { useMemo } from "react"
 import { useForm } from "react-hook-form"
 
@@ -14,6 +15,7 @@ import {
 import { userFacingMessage } from "@/lib/http-error-message"
 import { toast } from "@/lib/toaster"
 
+import { PROPERTIES } from "../services/properties.queries"
 import { PhotosUploadError } from "../services/properties.utils"
 import { usePropertyMutation } from "./use-property-mutation"
 import { usePropertyPhotosUpload } from "./use-property-photos-upload"
@@ -85,6 +87,7 @@ export function usePropertyForm({
   onSettled?: () => void
 }) {
   const { create, update } = usePropertyMutation()
+  const queryClient = useQueryClient()
   // Les photos du bien déjà enregistrées : leur id est celui de leur média, elles ne repartent pas.
   const storedIds = useMemo(
     () => property?.photos.map((photo) => photo.id) ?? [],
@@ -101,7 +104,15 @@ export function usePropertyForm({
 
   // Le bien validé est envoyé en entier (modification comprise) : le service revérifie les
   // règles qui lient plusieurs champs sur le bien complet.
-  const save = async (values: CreateProperty) => {
+  //
+  // `stay` (modification seulement) : on reste sur la page après la réussite, sans appeler `onSuccess` (« Enregistrer » du
+  // haut de la page). Le bien rendu par l'API remplace alors celui du cache et le formulaire repart de lui : ses photos
+  // locales deviennent celles du bien (sans cela, le prochain enregistrement les prendrait encore pour nouvelles), et le
+  // texte reprend la forme que le serveur lui a donnée.
+  const save = async (
+    values: CreateProperty,
+    { stay = false }: { stay?: boolean } = {}
+  ) => {
     let photos
     try {
       photos = await upload(values.photos)
@@ -130,7 +141,15 @@ export function usePropertyForm({
       property.photos.every((photo, index) => photo.id === photos[index].id)
     update.mutate(
       { id: property.id, ...fields, ...(unchanged ? {} : { photos }) },
-      options
+      stay
+        ? {
+            onSuccess: (saved) => {
+              queryClient.setQueryData(PROPERTIES.detail(saved.id), saved)
+              form.reset(toFormValues(saved))
+            },
+            onSettled,
+          }
+        : options
     )
   }
 

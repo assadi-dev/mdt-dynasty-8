@@ -3,16 +3,23 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 
 import { getHttpErrorReason } from "@/core/http/http-errors"
 
-import { fetchDashboardKpisApi } from "../services/dashboard.api"
+import {
+  fetchDashboardKpisApi,
+  fetchRevenueByZoneApi,
+} from "../services/dashboard.api"
 
 // Ces tests visent la voie réseau : le mock est coupé (le dernier test le réactive).
-const mock = vi.hoisted(() => ({ enabled: false, kpis: vi.fn() }))
+const mock = vi.hoisted(() => ({
+  enabled: false,
+  kpis: vi.fn(),
+  revenueByZone: vi.fn(),
+}))
 
 vi.mock("../mocks/dashboard.mock", () => ({
   get USE_DASHBOARD_MOCK() {
     return mock.enabled
   },
-  DashboardMock: { kpis: mock.kpis },
+  DashboardMock: { kpis: mock.kpis, revenueByZone: mock.revenueByZone },
 }))
 
 const fetchMock = vi.fn()
@@ -80,6 +87,7 @@ afterEach(() => {
   mock.enabled = false
   fetchMock.mockReset()
   mock.kpis.mockReset()
+  mock.revenueByZone.mockReset()
   vi.unstubAllGlobals()
 })
 
@@ -162,6 +170,83 @@ describe("fetchDashboardKpisApi", () => {
     await fetchDashboardKpisApi({ from: "2026-11-01" })
 
     expect(mock.kpis).toHaveBeenCalledWith({ from: "2026-11-01" })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
+const rawRevenueByZone = {
+  zones: [
+    { zoneId: "zone-nord", name: "Nord", amount: 1200 },
+    { zoneId: "zone-sud", name: "Sud", amount: 0 },
+  ],
+}
+
+describe("fetchRevenueByZoneApi", () => {
+  test("sans paramètre : appelle la route sans paramètre", async () => {
+    fetchMock.mockResolvedValue(respond(rawRevenueByZone))
+
+    await fetchRevenueByZoneApi()
+
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/v1/dashboard/revenue-by-zone")
+  })
+
+  test("écrit la période et les secteurs, les secteurs séparés par des virgules, les bornes vides omises", async () => {
+    fetchMock.mockResolvedValue(respond(rawRevenueByZone))
+
+    await fetchRevenueByZoneApi({
+      from: "2026-11-01",
+      to: "",
+      zoneIds: ["zone-nord", "zone-sud"],
+    })
+
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      "/api/v1/dashboard/revenue-by-zone?from=2026-11-01&zoneIds=zone-nord%2Czone-sud"
+    )
+  })
+
+  test("transmet le signal d'annulation", async () => {
+    fetchMock.mockResolvedValue(respond(rawRevenueByZone))
+    const { signal } = new AbortController()
+
+    await fetchRevenueByZoneApi({}, signal)
+
+    expect(fetchMock.mock.calls[0][1]).toMatchObject({ signal })
+  })
+
+  test("renvoie la réponse validée", async () => {
+    fetchMock.mockResolvedValue(respond(rawRevenueByZone))
+
+    await expect(fetchRevenueByZoneApi()).resolves.toEqual(rawRevenueByZone)
+  })
+
+  test("une réponse qui n'a pas la forme attendue lève", async () => {
+    fetchMock.mockResolvedValue(
+      respond({ zones: [{ zoneId: "zone-nord", name: "Nord" }] })
+    )
+
+    await expect(fetchRevenueByZoneApi()).rejects.toThrow()
+  })
+
+  test("un refus de l'API lève avec sa reason", async () => {
+    fetchMock.mockResolvedValue(
+      respond(
+        { message: "Authentification requise.", reason: "UNAUTHENTICATED" },
+        401
+      )
+    )
+
+    const error = await fetchRevenueByZoneApi().catch((e: unknown) => e)
+
+    expect(getHttpErrorReason(error)).toBe("UNAUTHENTICATED")
+  })
+
+  test("avec le mock activé, rien ne part sur le réseau", async () => {
+    mock.enabled = true
+    mock.revenueByZone.mockResolvedValue(rawRevenueByZone)
+
+    await fetchRevenueByZoneApi({ from: "2026-11-01" })
+
+    expect(mock.revenueByZone).toHaveBeenCalledWith({ from: "2026-11-01" })
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })
