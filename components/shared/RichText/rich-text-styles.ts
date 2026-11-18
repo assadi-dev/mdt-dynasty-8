@@ -2,16 +2,19 @@
 // l'identique par `RichTextContent`. Les balises sont stylées depuis le conteneur (variantes arbitraires de Tailwind),
 // la couleur est celle du texte (`currentColor`) : le composant ne porte aucun thème.
 //
-// `h1` est stylé comme `h2` : un Markdown collé peut en contenir, l'éditeur n'en propose pas (`lib/tiptap-extensions.ts`).
+// - six niveaux de titre, en `em` (ils suivent la taille du texte du conteneur) : 1,75 · 1,5 · 1,25 · 1,125 · 1 · 0,875 ;
+// - le « petit texte » (`<p data-size="small">`) fait 12 px (`text-xs`), quelle que soit la taille du conteneur.
 export const RICH_TEXT_PROSE = [
   // Espacement vertical : un écart entre blocs, rien avant le premier.
   "[&>*+*]:mt-3 [&>:first-child]:mt-0",
   "[&_li]:mt-1 [&_li>p]:m-0 [&_li>ul]:mt-1 [&_li>ol]:mt-1",
-  // Titres.
-  "[&_h1]:text-[1.25em] [&_h2]:text-[1.25em] [&_h3]:text-[1.1em]",
-  "[&_h1]:leading-snug [&_h2]:leading-snug [&_h3]:leading-snug",
-  "[&_h1]:font-semibold [&_h2]:font-semibold [&_h3]:font-semibold",
-  "[&>h1:not(:first-child)]:mt-5 [&>h2:not(:first-child)]:mt-5 [&>h3:not(:first-child)]:mt-4",
+  // Titres : taille, puis graisse et interligne communs, puis l'écart avant un titre.
+  "[&_h1]:text-[1.75em] [&_h2]:text-[1.5em] [&_h3]:text-[1.25em] [&_h4]:text-[1.125em] [&_h5]:text-[1em] [&_h6]:text-[0.875em]",
+  "[&_h1]:leading-tight [&_h2]:leading-tight [&_h3]:leading-snug [&_h4]:leading-snug [&_h5]:leading-snug [&_h6]:leading-snug",
+  "[&_h1]:font-semibold [&_h2]:font-semibold [&_h3]:font-semibold [&_h4]:font-semibold [&_h5]:font-semibold [&_h6]:font-semibold",
+  "[&>h1:not(:first-child)]:mt-6 [&>h2:not(:first-child)]:mt-6 [&>h3:not(:first-child)]:mt-5 [&>h4:not(:first-child)]:mt-5 [&>h5:not(:first-child)]:mt-4 [&>h6:not(:first-child)]:mt-4",
+  // Petit texte.
+  "[&_p[data-size=small]]:text-xs",
   // Listes, citation, filet.
   "[&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5",
   "[&_blockquote]:border-l-2 [&_blockquote]:border-current/30 [&_blockquote]:pl-4 [&_blockquote]:italic",

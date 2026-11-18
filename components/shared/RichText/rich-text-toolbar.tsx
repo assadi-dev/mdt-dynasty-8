@@ -9,8 +9,6 @@ import {
 import {
   BoldIcon,
   EraserIcon,
-  Heading2Icon,
-  Heading3Icon,
   ItalicIcon,
   ListIcon,
   ListOrderedIcon,
@@ -26,6 +24,9 @@ import { Button } from "@/components/ui/button"
 import { RICH_TEXT } from "@/constants/rich-text"
 import { cn } from "@/lib/utils"
 
+import { blockStyleOf } from "./block-style"
+import { RichTextBlockStyleSelect } from "./rich-text-block-style-select"
+
 type Action = {
   id: string
   label: string
@@ -38,7 +39,8 @@ type Action = {
 
 const TEXT = RICH_TEXT.toolbar
 
-// Les boutons, par groupes : le format du texte, les titres, les blocs, l'historique.
+// Les boutons, par groupes : le format du texte, les blocs, l'historique. Le style du bloc (titres, texte normal, petit texte)
+// est un sélecteur, devant eux (`RichTextBlockStyleSelect`).
 const GROUPS: Action[][] = [
   [
     {
@@ -61,22 +63,6 @@ const GROUPS: Action[][] = [
       icon: StrikethroughIcon,
       isActive: (editor) => editor.isActive("strike"),
       run: (chain) => chain.toggleStrike(),
-    },
-  ],
-  [
-    {
-      id: "heading2",
-      label: TEXT.heading2,
-      icon: Heading2Icon,
-      isActive: (editor) => editor.isActive("heading", { level: 2 }),
-      run: (chain) => chain.toggleHeading({ level: 2 }),
-    },
-    {
-      id: "heading3",
-      label: TEXT.heading3,
-      icon: Heading3Icon,
-      isActive: (editor) => editor.isActive("heading", { level: 3 }),
-      run: (chain) => chain.toggleHeading({ level: 3 }),
     },
   ],
   [
@@ -143,6 +129,10 @@ const ACTIONS = [...GROUPS.flat(), CLEAR]
 
 type ActionState = { active: boolean; disabled: boolean }
 
+const Separator = () => (
+  <span aria-hidden="true" className="mx-1 h-4 w-px shrink-0 bg-current/15" />
+)
+
 function ToolbarButton({
   action,
   state,
@@ -184,16 +174,21 @@ export function RichTextToolbar({
   disabled = false,
   className,
   buttonClassName,
+  selectClassName,
+  selectContentClassName,
 }: {
   editor: Editor
   disabled?: boolean
   className?: string
   buttonClassName?: string
+  selectClassName?: string
+  selectContentClassName?: string
 }) {
-  const state = useEditorState({
+  const { actions, blockStyle } = useEditorState({
     editor,
-    selector: ({ editor: current }) =>
-      Object.fromEntries(
+    selector: ({ editor: current }) => ({
+      blockStyle: blockStyleOf(current),
+      actions: Object.fromEntries(
         ACTIONS.map((action) => [
           action.id,
           {
@@ -202,6 +197,7 @@ export function RichTextToolbar({
           },
         ])
       ),
+    }),
   })
 
   return (
@@ -210,19 +206,21 @@ export function RichTextToolbar({
       aria-label={TEXT.label}
       className={cn("flex flex-wrap items-center gap-0.5", className)}
     >
-      {GROUPS.map((group, index) => (
+      <RichTextBlockStyleSelect
+        editor={editor}
+        value={blockStyle}
+        disabled={disabled}
+        className={selectClassName}
+        contentClassName={selectContentClassName}
+      />
+      {GROUPS.map((group) => (
         <Fragment key={group[0].id}>
-          {index > 0 ? (
-            <span
-              aria-hidden="true"
-              className="mx-1 h-4 w-px shrink-0 bg-current/15"
-            />
-          ) : null}
+          <Separator />
           {group.map((action) => (
             <ToolbarButton
               key={action.id}
               action={action}
-              state={state[action.id]}
+              state={actions[action.id]}
               editor={editor}
               disabled={disabled}
               className={buttonClassName}
@@ -232,7 +230,7 @@ export function RichTextToolbar({
       ))}
       <ToolbarButton
         action={CLEAR}
-        state={state[CLEAR.id]}
+        state={actions[CLEAR.id]}
         editor={editor}
         disabled={disabled}
         className={cn("ml-auto", buttonClassName)}

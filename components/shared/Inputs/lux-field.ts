@@ -55,6 +55,11 @@ export const LUX_RICH_TEXT = {
   toolbar: "border-lux-cream/12",
   button:
     "text-lux-text-soft hover:bg-lux-cream/8 hover:text-lux-cream aria-pressed:bg-lux-gold/16 aria-pressed:text-lux-gold dark:hover:bg-lux-cream/8",
+  // Le sélecteur de style : un bouton sans cadre comme ceux de la barre, une liste sombre (`theme-lux` : la liste est rendue
+  // hors de la fenêtre, donc hors du thème).
+  select:
+    "border-transparent bg-transparent text-lux-text-soft hover:bg-lux-cream/8 hover:text-lux-cream focus-visible:border-lux-gold/50 focus-visible:ring-0 aria-expanded:bg-lux-cream/8 aria-expanded:text-lux-cream dark:bg-transparent dark:hover:bg-lux-cream/8",
+  selectContent: "theme-lux ring-lux-cream/12",
   footer: "border-lux-cream/12 text-lux-text-dim",
 }
 

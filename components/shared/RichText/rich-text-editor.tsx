@@ -13,6 +13,9 @@ export type RichTextEditorClassNames = {
   root?: string
   toolbar?: string
   button?: string
+  // Le sélecteur de style (son bouton, puis sa liste ouverte).
+  select?: string
+  selectContent?: string
   content?: string
   footer?: string
 }
@@ -77,6 +80,8 @@ export function RichTextEditor({
             classNames?.toolbar
           )}
           buttonClassName={classNames?.button}
+          selectClassName={classNames?.select}
+          selectContentClassName={classNames?.selectContent}
         />
       ) : null}
       <EditorContent

@@ -51,8 +51,6 @@ describe("RichTextEditor", () => {
       "Gras",
       "Italique",
       "Barré",
-      "Titre",
-      "Sous-titre",
       "Liste à puces",
       "Liste numérotée",
       "Citation",
@@ -62,6 +60,13 @@ describe("RichTextEditor", () => {
     ]) {
       expect(screen.getByRole("button", { name })).toBeInTheDocument()
     }
+    // Les titres, le texte normal et le petit texte sont un sélecteur, pas des boutons.
+    expect(
+      screen.getByRole("combobox", { name: "Style du texte" })
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: /^(Titre|Sous-titre)/ })
+    ).not.toBeInTheDocument()
   })
 
   test("lit le Markdown de départ et le met en forme", async () => {
@@ -110,22 +115,21 @@ describe("RichTextEditor", () => {
     expect(onChange).toHaveBeenLastCalledWith("**Une villa.**")
   })
 
-  test("un bouton de bloc : un titre, une liste", async () => {
+  test("un bouton de bloc : une liste, enfoncé tant que le curseur y est", async () => {
     const onChange = vi.fn()
     render(<Harness initial="Salon" onChange={onChange} />)
     const input = await textbox()
     await waitFor(() => expect(input).toHaveTextContent("Salon"))
+    const list = screen.getByRole("button", { name: "Liste à puces" })
+    expect(list).toHaveAttribute("aria-pressed", "false")
 
-    fireEvent.click(screen.getByRole("button", { name: "Titre" }))
-    await waitFor(() => expect(onChange).toHaveBeenLastCalledWith("## Salon"))
-    expect(screen.getByRole("button", { name: "Titre" })).toHaveAttribute(
-      "aria-pressed",
-      "true"
-    )
+    fireEvent.click(list)
 
-    fireEvent.click(screen.getByRole("button", { name: "Titre" }))
-    fireEvent.click(screen.getByRole("button", { name: "Liste à puces" }))
     await waitFor(() => expect(onChange).toHaveBeenLastCalledWith("- Salon"))
+    expect(list).toHaveAttribute("aria-pressed", "true")
+
+    fireEvent.click(list)
+    await waitFor(() => expect(onChange).toHaveBeenLastCalledWith("Salon"))
   })
 
   test("« Défaire » n'est offert qu'après une modification", async () => {
@@ -134,7 +138,7 @@ describe("RichTextEditor", () => {
 
     expect(screen.getByRole("button", { name: "Défaire" })).toBeDisabled()
 
-    fireEvent.click(screen.getByRole("button", { name: "Titre" }))
+    fireEvent.click(screen.getByRole("button", { name: "Liste à puces" }))
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Défaire" })).toBeEnabled()
     )

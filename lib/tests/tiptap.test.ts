@@ -128,6 +128,97 @@ describe("markdownToDoc / docToMarkdown", () => {
   })
 })
 
+describe("titres et petit texte", () => {
+  test("les six niveaux de titre du Markdown font l'aller-retour", () => {
+    const markdown = [1, 2, 3, 4, 5, 6]
+      .map((level) => `${"#".repeat(level)} Titre ${level}`)
+      .join("\n\n")
+
+    const doc = markdownToDoc(markdown)
+
+    expect(doc.content.map((node) => node.attrs?.level)).toEqual([
+      1, 2, 3, 4, 5, 6,
+    ])
+    expect(docToMarkdown(doc)).toBe(markdown)
+  })
+
+  test("un paragraphe `<small>…</small>` devient un paragraphe « petit texte »", () => {
+    const doc = markdownToDoc("<small>Mentions **légales**</small>")
+
+    expect(doc.content).toHaveLength(1)
+    expect(doc.content[0]).toMatchObject({
+      type: "paragraph",
+      attrs: { small: true },
+    })
+    // Les balises ne restent pas dans le texte ; la mise en forme intérieure est gardée.
+    expect(doc.content[0]?.content).toEqual([
+      { type: "text", text: "Mentions " },
+      { type: "text", text: "légales", marks: [{ type: "bold" }] },
+    ])
+  })
+
+  test("un petit texte s'écrit en Markdown avec ses balises, et un texte normal sans", () => {
+    const markdown =
+      "Texte normal.\n\n<small>Petit **texte**.</small>\n\nSuite."
+
+    const doc = markdownToDoc(markdown)
+
+    expect(doc.content.map((node) => node.attrs?.small ?? false)).toEqual([
+      false,
+      true,
+      false,
+    ])
+    expect(docToMarkdown(doc)).toBe(markdown)
+  })
+
+  test("un petit texte multi-lignes (retour à la ligne forcé) fait l'aller-retour", () => {
+    const markdown = "<small>Ligne 1  \nLigne 2</small>"
+
+    expect(docToMarkdown(markdownToDoc(markdown))).toBe(markdown)
+  })
+
+  test("un petit texte dans une liste ou une citation fait l'aller-retour", () => {
+    const markdown =
+      "- <small>petit</small>\n- normal\n\n> <small>citation</small>"
+
+    expect(docToMarkdown(markdownToDoc(markdown))).toBe(markdown)
+  })
+
+  test("une balise non refermée, ou au milieu d'une phrase, n'est pas un petit texte", () => {
+    for (const markdown of [
+      "<small>jamais refermée",
+      "avant <small>milieu</small> après",
+      "<small>début</small> puis la suite",
+    ]) {
+      const [first] = markdownToDoc(markdown).content
+      expect(first?.attrs?.small ?? false).toBe(false)
+    }
+  })
+
+  test("un petit texte vide ne laisse pas de balises seules", () => {
+    const doc: TipTapDoc = {
+      type: "doc",
+      content: [
+        { type: "paragraph", attrs: { small: true } },
+        { type: "paragraph", content: [{ type: "text", text: "Suite." }] },
+      ],
+    }
+
+    expect(docToMarkdown(doc)).toBe("Suite.")
+  })
+
+  test("un titre n'est jamais un petit texte, et un petit texte n'est jamais un titre", () => {
+    const doc = markdownToDoc("## Titre\n\n<small>Petit</small>")
+
+    expect(doc.content[0]).toMatchObject({ type: "heading" })
+    expect(doc.content[0]?.attrs).not.toHaveProperty("small")
+    expect(doc.content[1]).toMatchObject({
+      type: "paragraph",
+      attrs: { small: true },
+    })
+  })
+})
+
 describe("markdownToPlainText", () => {
   test("le texte d'un Markdown, sans sa mise en forme", () => {
     expect(markdownToPlainText("## Salon\n\nUn **grand** séjour.")).toBe(
