@@ -339,6 +339,7 @@ export const PROPERTY = {
       title: "Texte de présentation",
       description: "Affiché sur la fiche publique du catalogue.",
       label: "Texte de présentation du bien",
+      hint: "Le Markdown est accepté, saisi ou collé.",
       confirm: "Valider",
     },
     // Étape 2 — Adresse et localisation.

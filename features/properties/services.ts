@@ -9,7 +9,7 @@ import type { PropertyPhoto } from "@/features/property-photos/dto/schema"
 import { PropertyPhotosServicesImpl } from "@/features/property-photos/services"
 import { PropertyTypesServicesImpl } from "@/features/property-types/services"
 import { ForbiddenError, ValidationError } from "@/lib/errors"
-import { docToText, textToDoc } from "@/lib/tiptap"
+import { docToMarkdown, markdownToDoc } from "@/lib/tiptap"
 
 import {
   CATALOG_SIMILAR_LIMIT,
@@ -57,7 +57,7 @@ function propertyFactory(
     typeId: row.typeId,
     categoryId: row.categoryId,
     tagline: row.tagline,
-    description: docToText(row.description),
+    description: docToMarkdown(row.description),
     isFurnished: row.isFurnished,
     chestType: row.chestType,
     chestCapacity: row.chestCapacity,
@@ -83,7 +83,7 @@ function dataFactory(row: PropertiesSqlInfer): PropertyDataDto {
     typeId: row.typeId,
     categoryId: row.categoryId,
     tagline: row.tagline,
-    description: docToText(row.description),
+    description: docToMarkdown(row.description),
     isFurnished: row.isFurnished,
     chestType: row.chestType,
     chestCapacity: row.chestCapacity || null,
@@ -105,7 +105,7 @@ function rowFactory(data: PropertyData): PropertiesSqlData {
     typeId: data.typeId,
     categoryId: data.categoryId,
     tagline: data.tagline,
-    description: textToDoc(data.description),
+    description: markdownToDoc(data.description),
     isFurnished: data.isFurnished,
     chestType: data.chestType,
     chestCapacity: data.chestCapacity,
@@ -238,7 +238,7 @@ function catalogPropertyDetailFactory(
     name: row.name,
     tagline: row.tagline,
     address: row.address?.trim() || null,
-    description: docToText(row.description).trim() || null,
+    description: docToMarkdown(row.description).trim() || null,
     status: row.isAvailable ? "available" : "unavailable",
     typeName: row.typeName,
     categoryName: row.categoryName,

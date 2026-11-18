@@ -16,6 +16,7 @@ import {
 } from "@/features/properties/dto/schema"
 
 import { ModalProvider } from "@/components/shared/Modals/modal-provider"
+import { writeRichText } from "@/components/shared/RichText/tests/write-rich-text"
 
 import { PropertyStepProperty } from "../components/form/steps/property-step-property"
 import { EMPTY_PROPERTY } from "../hooks/use-property-form"
@@ -463,8 +464,9 @@ describe("PropertyStepProperty : la validation de l'étape", () => {
 describe("PropertyStepProperty : la description, rédigée dans une fenêtre", () => {
   const writeButton = () => screen.getByRole("button", { name: "Rédiger" })
   const dialog = () => screen.findByRole("dialog")
-  const textarea = () =>
-    screen.getByRole("textbox", { name: "Texte de présentation du bien" })
+  // L'éditeur de texte riche se monte juste après la fenêtre : on attend sa zone de saisie.
+  const editorField = () =>
+    screen.findByRole("textbox", { name: "Texte de présentation du bien" })
 
   test("fermée : le titre, l'explication et « Rédiger », sans fenêtre", () => {
     render(<Harness />)
@@ -479,7 +481,7 @@ describe("PropertyStepProperty : la description, rédigée dans une fenêtre", (
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
   })
 
-  test("« Rédiger » ouvre une fenêtre avec une zone de texte vide", async () => {
+  test("« Rédiger » ouvre une fenêtre avec un éditeur vide", async () => {
     render(<Harness />)
 
     fireEvent.click(writeButton())
@@ -488,7 +490,7 @@ describe("PropertyStepProperty : la description, rédigée dans une fenêtre", (
     expect(
       within(modal).getByRole("heading", { name: "Texte de présentation" })
     ).toBeInTheDocument()
-    expect(textarea()).toHaveValue("")
+    expect((await editorField()).textContent).toBe("")
   })
 
   test("la fenêtre porte le texte existant", async () => {
@@ -497,15 +499,17 @@ describe("PropertyStepProperty : la description, rédigée dans une fenêtre", (
     fireEvent.click(screen.getByRole("button", { name: "Modifier" }))
 
     await dialog()
-    expect(textarea()).toHaveValue("Texte existant.")
+    await waitFor(async () =>
+      expect(await editorField()).toHaveTextContent("Texte existant.")
+    )
   })
 
-  test("« Valider » met le texte dans le formulaire, ferme la fenêtre et le bouton dit « Modifier »", async () => {
+  test("« Valider » met le Markdown dans le formulaire, ferme la fenêtre et le bouton dit « Modifier »", async () => {
     render(<Harness />)
     fireEvent.click(writeButton())
     const modal = await dialog()
 
-    fireEvent.change(textarea(), { target: { value: "Villa contemporaine." } })
+    await writeRichText(await editorField(), "Villa **contemporaine**.")
     // Rien n'est enregistré tant qu'on n'a pas validé : le texte n'est qu'un brouillon.
     expect(values().description).toBe("")
     click(within(modal).getByRole("button", { name: "Valider" }))
@@ -513,9 +517,9 @@ describe("PropertyStepProperty : la description, rédigée dans une fenêtre", (
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
     )
-    expect(values().description).toBe("Villa contemporaine.")
+    expect(values().description).toBe("Villa **contemporaine**.")
     expect(screen.getByRole("button", { name: "Modifier" })).toBeInTheDocument()
-    // Le texte s'aperçoit sous la ligne.
+    // L'aperçu sous la ligne est du texte brut : la syntaxe Markdown n'y apparaît pas.
     expect(screen.getByText("Villa contemporaine.")).toBeInTheDocument()
   })
 
@@ -524,7 +528,7 @@ describe("PropertyStepProperty : la description, rédigée dans une fenêtre", (
     fireEvent.click(screen.getByRole("button", { name: "Modifier" }))
     const modal = await dialog()
 
-    fireEvent.change(textarea(), { target: { value: "Autre texte." } })
+    await writeRichText(await editorField(), "Autre texte.")
     click(within(modal).getByRole("button", { name: "Annuler" }))
 
     await waitFor(() =>
@@ -537,7 +541,7 @@ describe("PropertyStepProperty : la description, rédigée dans une fenêtre", (
     render(<Harness />)
     fireEvent.click(writeButton())
     const modal = await dialog()
-    fireEvent.change(textarea(), { target: { value: "Brouillon perdu." } })
+    await writeRichText(await editorField(), "Brouillon perdu.")
     click(within(modal).getByRole("button", { name: "Annuler" }))
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
@@ -546,7 +550,7 @@ describe("PropertyStepProperty : la description, rédigée dans une fenêtre", (
     fireEvent.click(writeButton())
 
     await dialog()
-    expect(textarea()).toHaveValue("")
+    expect((await editorField()).textContent).toBe("")
   })
 
   test("vider le texte et valider retire la description : « Rédiger » revient", async () => {
@@ -554,7 +558,7 @@ describe("PropertyStepProperty : la description, rédigée dans une fenêtre", (
     fireEvent.click(screen.getByRole("button", { name: "Modifier" }))
     const modal = await dialog()
 
-    fireEvent.change(textarea(), { target: { value: "" } })
+    await writeRichText(await editorField(), "")
     click(within(modal).getByRole("button", { name: "Valider" }))
 
     await waitFor(() =>
@@ -570,5 +574,23 @@ describe("PropertyStepProperty : la description, rédigée dans une fenêtre", (
 
     expect(screen.getByRole("button", { name: "Modifier" })).toBeInTheDocument()
     expect(screen.getByText("Texte existant.")).toBeInTheDocument()
+  })
+
+  test("l'aperçu d'une description en Markdown est du texte brut, sans sa syntaxe", () => {
+    render(
+      <Harness
+        values={{
+          description:
+            "## Salon\n\nUn **grand** séjour avec [vue](https://example.com).",
+        }}
+      />
+    )
+
+    // Le `Harness` affiche aussi les valeurs brutes du formulaire : on ne regarde que l'aperçu sous la ligne.
+    const preview = screen.getByText("Salon Un grand séjour avec vue.", {
+      normalizer: (text) => text.replace(/\s+/g, " ").trim(),
+    })
+    expect(preview.tagName).toBe("P")
+    expect(preview.textContent).not.toMatch(/\*\*|##|\]\(/)
   })
 })

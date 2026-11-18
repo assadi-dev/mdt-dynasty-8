@@ -13,7 +13,7 @@ import {
   UnauthenticatedError,
   ValidationError,
 } from "@/lib/errors"
-import { textToDoc } from "@/lib/tiptap"
+import { markdownToDoc } from "@/lib/tiptap"
 
 import type { CreatePropertyDto } from "../dto/schema"
 import type {
@@ -87,7 +87,7 @@ const row: PropertiesSqlInfer = {
   typeId: "type-id",
   categoryId: "category-id",
   tagline: "Villa pieds dans l'eau",
-  description: textToDoc("Grande terrasse."),
+  description: markdownToDoc("Grande terrasse."),
   isFurnished: true,
   chestType: "chest",
   chestCapacity: 250,
@@ -149,7 +149,7 @@ const CREATE_ROW = {
   typeId: "type-id",
   categoryId: "category-id",
   tagline: "Villa pieds dans l'eau",
-  description: textToDoc(""),
+  description: markdownToDoc(""),
   isFurnished: false,
   chestType: "none",
   chestCapacity: 0,
@@ -256,6 +256,35 @@ describe("getById", () => {
     )
     expect(read.findById).toHaveBeenCalledWith("property-id")
     expect(photosService.list).toHaveBeenCalledWith("property-id")
+  })
+
+  test("la description, un document TipTap en base, revient en Markdown", async () => {
+    read.findById.mockResolvedValue({
+      ...row,
+      description: {
+        type: "doc",
+        content: [
+          {
+            type: "heading",
+            attrs: { level: 2 },
+            content: [{ type: "text", text: "Salon" }],
+          },
+          {
+            type: "paragraph",
+            content: [
+              { type: "text", text: "Un " },
+              { type: "text", text: "grand", marks: [{ type: "bold" }] },
+              { type: "text", text: " séjour." },
+            ],
+          },
+          { type: "paragraph" },
+        ],
+      },
+    })
+
+    const result = await PropertiesServicesImpl.getById("property-id")
+
+    expect(result.description).toBe("## Salon\n\nUn **grand** séjour.")
   })
 
   test("un bien sans repère revient avec `mapView` nul", async () => {
@@ -722,7 +751,7 @@ describe("catalogDetail (fiche publique)", () => {
     name: "Villa Vespucci Beach",
     tagline: "Villa pieds dans l'eau",
     address: "4 Vespucci Boulevard, Del Perro",
-    description: textToDoc("Grande terrasse."),
+    description: markdownToDoc("Grande terrasse."),
     isAvailable: true,
     mapView: MAP_VIEW,
     commercialMode: "both",
@@ -858,7 +887,7 @@ describe("catalogDetail (fiche publique)", () => {
     read.findCatalogDetail.mockResolvedValue(
       detailRow({
         mapView: null,
-        description: textToDoc("   "),
+        description: markdownToDoc("   "),
         typeName: null,
         isAvailable: false,
       })
@@ -1151,7 +1180,7 @@ describe("create", () => {
     expect(created).toEqual(property)
   })
 
-  test("la description (du texte dans l'app) s'écrit en document TipTap", async () => {
+  test("la description (du Markdown dans l'app) s'écrit en document TipTap", async () => {
     write.create.mockResolvedValue(row)
 
     await PropertiesServicesImpl.create({
@@ -1161,9 +1190,34 @@ describe("create", () => {
 
     expect(write.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        description: textToDoc("Première ligne\n\nSeconde ligne"),
+        description: markdownToDoc("Première ligne\n\nSeconde ligne"),
       })
     )
+  })
+
+  test("la mise en forme du Markdown (titre, gras, liste) est gardée dans le document", async () => {
+    write.create.mockResolvedValue(row)
+
+    await PropertiesServicesImpl.create({
+      ...CREATE,
+      description: "## Salon\n\nUn **grand** séjour.\n\n- terrasse\n- garage",
+    })
+
+    const { description } = write.create.mock.calls[0]?.[0] ?? {}
+    expect(description?.content.map((node) => node.type)).toEqual([
+      "heading",
+      "paragraph",
+      "bulletList",
+    ])
+    expect(description?.content[0]).toMatchObject({
+      type: "heading",
+      attrs: { level: 2 },
+    })
+    expect(description?.content[1]?.content).toContainEqual({
+      type: "text",
+      text: "grand",
+      marks: [{ type: "bold" }],
+    })
   })
 
   test("vérifie le type et la catégorie par leurs services, avant d'écrire", async () => {
@@ -1329,7 +1383,7 @@ describe("update", () => {
 
     expect(write.update).toHaveBeenCalledWith(
       "property-id",
-      expect.objectContaining({ description: textToDoc("Villa rénovée") })
+      expect.objectContaining({ description: markdownToDoc("Villa rénovée") })
     )
   })
 

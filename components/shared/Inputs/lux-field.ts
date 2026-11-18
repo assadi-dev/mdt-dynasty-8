@@ -49,6 +49,15 @@ export const LUX_TEXTAREA = {
   errorClassName: "text-lux-alert-soft",
 }
 
+// Même habillage pour `RichTextEditor` (`classNames`) : cadre comme un champ de saisie, bouton enfoncé en or.
+export const LUX_RICH_TEXT = {
+  root: "border-lux-cream/12 bg-lux-surface-1 text-lux-cream focus-within:border-lux-gold/50 focus-within:shadow-lux-focus focus-within:ring-0 dark:bg-lux-surface-1",
+  toolbar: "border-lux-cream/12",
+  button:
+    "text-lux-text-soft hover:bg-lux-cream/8 hover:text-lux-cream aria-pressed:bg-lux-gold/16 aria-pressed:text-lux-gold dark:hover:bg-lux-cream/8",
+  footer: "border-lux-cream/12 text-lux-text-dim",
+}
+
 // Même habillage pour `SwitchField` : carte sombre à bordure crème.
 export const LUX_SWITCH = {
   className: "border-lux-cream/12 bg-lux-surface-1",

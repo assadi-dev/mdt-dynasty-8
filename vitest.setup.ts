@@ -37,3 +37,15 @@ if (typeof globalThis.IntersectionObserver === "undefined") {
     }
   } as unknown as typeof IntersectionObserver
 }
+
+// jsdom ne mesure rien : ProseMirror (l'éditeur de texte riche, `components/shared/RichText/`) demande les rectangles
+// d'une sélection pour la faire défiler dans la vue. Sans eux, la moindre mise en forme lève une erreur.
+if (typeof Range !== "undefined" && !Range.prototype.getClientRects) {
+  Range.prototype.getClientRects = () =>
+    ({
+      length: 0,
+      item: () => null,
+      [Symbol.iterator]: function* () {},
+    }) as unknown as DOMRectList
+  Range.prototype.getBoundingClientRect = () => new DOMRect()
+}
