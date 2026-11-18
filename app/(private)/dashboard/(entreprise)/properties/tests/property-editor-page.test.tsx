@@ -92,7 +92,7 @@ beforeEach(() => {
 })
 
 describe("création (/properties/editor)", () => {
-  test("montre l'éditeur à l'étape 1, sans « Supprimer »", async () => {
+  test("montre l'éditeur à l'étape 1, sans « Supprimer » ni « Enregistrer » du haut : ils n'existent qu'en modification", async () => {
     renderEditor()
 
     expect(await screen.findByRole("navigation")).toBeInTheDocument()
@@ -100,6 +100,9 @@ describe("création (/properties/editor)", () => {
     expect(screen.getByRole("button", { name: "Continuer" })).toBeEnabled()
     expect(
       screen.queryByRole("button", { name: "Supprimer" })
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: /^Enregistr/ })
     ).not.toBeInTheDocument()
   })
 
@@ -186,7 +189,7 @@ describe("modification (/properties/editor/[id])", () => {
     ).not.toBeInTheDocument()
   })
 
-  test("« Enregistrer » du haut : loader, mise à jour, toast, puis retour à la liste", async () => {
+  test("« Enregistrer » du haut : loader, mise à jour et toast, sans retour à la liste", async () => {
     renderEditor({ id: VILLA })
     await screen.findByRole("navigation")
 
@@ -197,15 +200,19 @@ describe("modification (/properties/editor/[id])", () => {
         screen.getAllByRole("button", { name: /Enregistrement/ })[0]
       ).toHaveAttribute("aria-busy", "true")
     )
-    expect(navigation.push).not.toHaveBeenCalled()
     await waitFor(
       () =>
-        expect(navigation.push).toHaveBeenCalledWith(
-          APP_PAGES.manageProperties.path
-        ),
+        expect(toast.success).toHaveBeenCalledWith({
+          title: "Bien mis à jour.",
+        }),
       { timeout: 4000 }
     )
-    expect(toast.success).toHaveBeenCalledWith({ title: "Bien mis à jour." })
+    // Seul ce bouton reste sur la page (l'enregistrement final de la barre d'action, lui, ramène à la liste).
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Enregistrer" })).toBeEnabled()
+    )
+    expect(navigation.push).not.toHaveBeenCalled()
+    expect(screen.getByRole("navigation")).toBeInTheDocument()
   })
 
   test("un bien inconnu affiche « introuvable » et un lien vers la liste", async () => {

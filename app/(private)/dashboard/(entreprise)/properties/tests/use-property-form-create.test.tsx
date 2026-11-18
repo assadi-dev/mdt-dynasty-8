@@ -12,6 +12,7 @@ import { toast } from "@/lib/toaster"
 
 import { usePropertyForm } from "../hooks/use-property-form"
 import { PropertiesMock } from "../mocks/properties.mock"
+import { PROPERTIES } from "../services/properties.queries"
 import {
   createPropertyApi,
   updatePropertyApi,
@@ -78,7 +79,7 @@ function setup(
     () => usePropertyForm({ property: options.property, onSuccess, onSettled }),
     { wrapper }
   )
-  return { onSuccess, onSettled, ...view }
+  return { onSuccess, onSettled, client, ...view }
 }
 
 beforeEach(() => {
@@ -239,6 +240,52 @@ describe("modification d'un bien : mêmes photos, ou photos changées", () => {
     expect(sent.id).toBe(property.id)
     expect(sent).not.toHaveProperty("photos")
     expect(onSettled).toHaveBeenCalledTimes(1)
+  })
+
+  test("`stay` : la modification réussie n'appelle pas `onSuccess` ; le bien rendu remplace le cache et le formulaire repart de lui", async () => {
+    const { property, stored, result, onSuccess, onSettled, client } =
+      await editSetup()
+    upload.mockResolvedValue([ok("media-new")])
+    // Ce que l'API rend : la nouvelle photo est devenue celle du bien, en tête.
+    const saved = {
+      ...property,
+      name: "Villa renommée",
+      photos: [
+        { id: "media-new", name: "local-1.jpg", position: 1 },
+        ...property.photos,
+      ],
+    }
+    update.mockResolvedValue(saved)
+
+    await act(async () => {
+      await result.current.save(valuesWith([photo("local-1"), ...stored]), {
+        stay: true,
+      })
+    })
+    await vi.waitFor(() => expect(onSettled).toHaveBeenCalledTimes(1))
+
+    expect(onSuccess).not.toHaveBeenCalled()
+    expect(client.getQueryData(PROPERTIES.detail(property.id))).toEqual(saved)
+    // Le formulaire repart du bien enregistré : plus de photo « locale », le nom du serveur.
+    const formValues = result.current.form.getValues()
+    expect(formValues.name).toBe("Villa renommée")
+    expect(formValues.photos.map((p) => p.id)).toEqual([
+      "media-new",
+      ...stored.map((p) => p.id),
+    ])
+  })
+
+  test("sans `stay`, l'enregistrement rend la main à la page (`onSuccess`) et ne touche ni au cache ni au formulaire", async () => {
+    const { property, stored, result, onSuccess, client } = await editSetup()
+    update.mockResolvedValue({ ...property, name: "Autre nom" })
+
+    await act(async () => {
+      await result.current.save(valuesWith(stored))
+    })
+    await vi.waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1))
+
+    expect(client.getQueryData(PROPERTIES.detail(property.id))).toBeUndefined()
+    expect(result.current.form.getValues().name).toBe(property.name)
   })
 
   test("`hasLocalPhotos` : faux pour les photos du bien, vrai dès qu'une photo est nouvelle", async () => {

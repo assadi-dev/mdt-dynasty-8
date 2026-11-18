@@ -876,7 +876,7 @@ describe("« Enregistrer » du haut de la page (modification)", () => {
     ).not.toBeInTheDocument()
   })
 
-  test("à l'étape 1 : le loader tient 1,5 s, puis l'API est appelée, le toast part et la page revient", async () => {
+  test("à l'étape 1 : le loader tient 1,5 s, puis l'API est appelée et le toast part, sans redirection", async () => {
     const { onSuccess } = await editVillaFromStep1()
     expect(currentStep()).toBe("Le bien")
     const update = vi.spyOn(PropertiesMock, "update")
@@ -901,8 +901,41 @@ describe("« Enregistrer » du haut de la page (modification)", () => {
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith({ title: "Bien mis à jour." })
     )
-    expect(onSuccess).toHaveBeenCalledTimes(1)
+    // Seul « Enregistrer » du haut reste sur la page : pas de retour à la liste (`onSuccess`), le bouton se libère.
+    await waitFor(() => expect(topSave()).toBeEnabled())
+    expect(topSave()).toHaveTextContent("Enregistrer")
+    expect(onSuccess).not.toHaveBeenCalled()
+    expect(currentStep()).toBe("Le bien")
     update.mockRestore()
+  })
+
+  test("on peut enregistrer une seconde fois : la saisie est gardée et repart du bien enregistré", async () => {
+    const { onSuccess } = await editVillaFromStep1()
+    const name = screen.getByRole("textbox", { name: /^Nom du bien/ })
+    fireEvent.change(name, { target: { value: "Villa renommée" } })
+
+    fireEvent.click(topSave())
+    await waitFor(
+      () =>
+        expect(toast.success).toHaveBeenCalledWith({
+          title: "Bien mis à jour.",
+        }),
+      { timeout: 4000 }
+    )
+    await waitFor(() => expect(topSave()).toBeEnabled())
+
+    // La saisie est gardée, enregistrée en base, et on est toujours sur la page.
+    expect(name).toHaveValue("Villa renommée")
+    expect((await PropertiesMock.get(VILLA)).name).toBe("Villa renommée")
+    expect(onSuccess).not.toHaveBeenCalled()
+
+    fireEvent.change(name, { target: { value: "Villa renommée encore" } })
+    fireEvent.click(topSave())
+    await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(2), {
+      timeout: 4000,
+    })
+    expect((await PropertiesMock.get(VILLA)).name).toBe("Villa renommée encore")
+    expect(onSuccess).not.toHaveBeenCalled()
   })
 
   test("il enregistre depuis n'importe quelle étape, le bien est modifié en base", async () => {

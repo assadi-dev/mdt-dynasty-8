@@ -22,8 +22,12 @@ Brique partagée · 18/11/2026 · `components/shared/SaveButton/`, `constants/sa
   jour. » à la réussite, « Impossible de mettre à jour le bien. » (et la raison d'un refus 4xx) à l'échec. S'y ajoute un toast
   pour un formulaire incomplet (`PROPERTY.saveBlocked`) : « Enregistrement impossible. Complétez les champs signalés, puis
   réessayez. », avec retour à la première étape en erreur et la secousse du rappel, comme « Continuer ».
-- **Même retour qu'à l'enregistrement final** : la page revient à la liste (`onSuccess`). Le toast reste affiché après le
-  changement de page.
+- **Sans redirection** (demandé le 18/11/2026) : seul ce bouton laisse sur la page ; l'enregistrement final de la barre d'action,
+  lui, ramène toujours à la liste (`onSuccess`). Pour pouvoir rester, `save(values, { stay: true })` (`use-property-form.ts`)
+  met le bien rendu par l'API dans le cache (`PROPERTIES.detail`) et **recale le formulaire dessus** (`form.reset`) : les
+  photos locales deviennent celles du bien (sans cela, le prochain enregistrement les prendrait encore pour nouvelles et
+  rouvrirait la fenêtre d'attente), et le texte reprend la forme que le serveur lui a donnée (Markdown normalisé). On peut
+  enregistrer autant de fois qu'on veut.
 - **Pendant l'attente, la barre d'action est verrouillée sans changer de libellé** (`locked` de `PropertyActionBar`) : ses
   boutons sont inactifs, mais « Continuer » ne se met pas à dire « Enregistrement… » (ce n'est pas lui qui enregistre).
   Pendant la requête elle-même, le bouton final dit « Enregistrement… » aussi (`isPending`, comme avant).
@@ -32,6 +36,8 @@ Brique partagée · 18/11/2026 · `components/shared/SaveButton/`, `constants/sa
 
 ## À savoir
 
+- **Édition seulement, comme « Supprimer »** : `PropertyForm` ne l'affiche que si un bien existe (`property`), la rangée avec
+  lui ; l'ajout n'a ni l'un ni l'autre. La page de modification redirige déjà vers la liste sans le droit de modifier.
 - Deux boutons portent maintenant le nom « Enregistrer » à la dernière étape en modification (celui du haut, `type="button"`,
   et celui de la barre d'action, `type="submit"`) : les tests désignent le second par son type.
 - L'attente de 1,5 s est voulue (retour visuel avant l'envoi) ; elle ne s'applique qu'à ce bouton, pas à l'enregistrement final
@@ -39,5 +45,6 @@ Brique partagée · 18/11/2026 · `components/shared/SaveButton/`, `constants/sa
 - Les photos locales (nouvelles) ouvrent la fenêtre d'attente (`SavingPropertyModal`) **après** les 1,5 s, comme à
   l'enregistrement final.
 - Recette dans Chrome sur `/dashboard/properties/editor/[id]` **sans toucher aux données** (la requête `PATCH` est interceptée) :
-  appel API 1 544 ms après le clic, toast de réussite, toast d'erreur sur un 500, formulaire invalide sans attente ni appel,
-  mobile sans défilement horizontal.
+  appel API ~1,5 s après le clic, toast de réussite, **page inchangée après l'enregistrement et second enregistrement possible**,
+  toast d'erreur sur un 500, formulaire invalide sans attente ni appel, mobile sans défilement horizontal ; page d'ajout sans
+  « Enregistrer » ni « Supprimer ».

@@ -8,6 +8,7 @@ import { StepTransition } from "@/components/shared/Motion/step-transition"
 import { SaveButton } from "@/components/shared/SaveButton/save-button"
 import { PROPERTY } from "@/constants/property"
 import type {
+  CreateProperty,
   CreatePropertyDto,
   Property,
 } from "@/features/properties/dto/schema"
@@ -54,7 +55,9 @@ function firstStepWithError(errors: FieldErrors<CreatePropertyDto>) {
 //
 // En modification, une rangée en tête de page porte « Enregistrer » (`SaveButton`) à droite, précédé des actions de la page
 // (`toolbar`, p. ex. « Supprimer »). Il enregistre depuis n'importe quelle étape : il valide tout, ramène à la première
-// étape en erreur (et le dit par un toast) ou, sinon, affiche son loader 1,5 s puis envoie, comme l'enregistrement final.
+// étape en erreur (et le dit par un toast) ou, sinon, affiche son loader 1,5 s puis envoie, comme l'enregistrement final —
+// mais **sans rediriger** : on reste sur la page, et le formulaire repart du bien enregistré. Il n'existe qu'en modification,
+// comme « Supprimer » : l'ajout n'a pas de bien à mettre à jour.
 export function PropertyForm({
   property,
   toolbar,
@@ -96,29 +99,35 @@ export function PropertyForm({
     },
   })
 
+  // `stay` : on reste sur la page après la réussite (« Enregistrer » du haut), au lieu d'appeler `onSuccess`.
+  const persist = (values: CreateProperty, stay = false) => {
+    // Des photos à envoyer (toutes, pour un ajout ; les nouvelles, pour une modification) : elles partent
+    // puis le bien s'enregistre, une fenêtre sans fermeture le dit pendant l'attente. Sans photo à envoyer,
+    // l'enregistrement est instantané.
+    if (hasLocalPhotos(values.photos)) {
+      open({
+        components: <SavingPropertyModal isEditing={property !== undefined} />,
+        role: "alertdialog",
+        disablePointerDismissal: true,
+      })
+    }
+    return save(values, { stay })
+  }
+
   // Refusé : on retourne à la première étape en erreur, puis on signale le refus (un
   // déplacement remet le compte à zéro, le signal vient donc après).
-  const submit = form.handleSubmit(
-    (values) => {
-      // Des photos à envoyer (toutes, pour un ajout ; les nouvelles, pour une modification) : elles partent
-      // puis le bien s'enregistre, une fenêtre sans fermeture le dit pendant l'attente. Sans photo à envoyer,
-      // l'enregistrement est instantané.
-      if (hasLocalPhotos(values.photos)) {
-        open({
-          components: (
-            <SavingPropertyModal isEditing={property !== undefined} />
-          ),
-          role: "alertdialog",
-          disablePointerDismissal: true,
-        })
-      }
-      return save(values)
-    },
-    (errors) => {
-      const index = firstStepWithError(errors)
-      if (index !== -1) steps.goTo(index)
-      steps.signalBlocked()
-    }
+  const onInvalid = (errors: FieldErrors<CreatePropertyDto>) => {
+    const index = firstStepWithError(errors)
+    if (index !== -1) steps.goTo(index)
+    steps.signalBlocked()
+  }
+
+  // L'enregistrement final : à la réussite, la page décide (`onSuccess`, retour à la liste).
+  const submit = form.handleSubmit((values) => persist(values), onInvalid)
+  // « Enregistrer » du haut : même enregistrement, mais sans quitter la page.
+  const saveInPlace = form.handleSubmit(
+    (values) => persist(values, true),
+    onInvalid
   )
 
   // « Enregistrer » du haut : l'attente de 1,5 s est celle du bouton. Pendant ce temps, les boutons de la barre d'action
@@ -158,7 +167,7 @@ export function PropertyForm({
             {toolbar}
             <SaveButton
               validate={validateBeforeSave}
-              onSave={() => submit()}
+              onSave={() => saveInPlace()}
               onWaitingChange={setSaveWaiting}
               isPending={isPending}
               variant="outline"
