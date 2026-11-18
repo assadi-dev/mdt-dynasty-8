@@ -462,6 +462,9 @@ describe("PropertyStepProperty : la validation de l'étape", () => {
 })
 
 describe("PropertyStepProperty : la description, rédigée dans une fenêtre", () => {
+  // Le compteur seul (« 15 caractères », « 2 171 caractères ») : l'aide de l'accroche dit aussi « 50 caractères maximum ».
+  const COUNT = /^[\d\s]+ caractères?$/
+
   const writeButton = () => screen.getByRole("button", { name: "Rédiger" })
   const dialog = () => screen.findByRole("dialog")
   // L'éditeur de texte riche se monte juste après la fenêtre : on attend sa zone de saisie.
@@ -519,8 +522,9 @@ describe("PropertyStepProperty : la description, rédigée dans une fenêtre", (
     )
     expect(values().description).toBe("Villa **contemporaine**.")
     expect(screen.getByRole("button", { name: "Modifier" })).toBeInTheDocument()
-    // L'aperçu sous la ligne est du texte brut : la syntaxe Markdown n'y apparaît pas.
-    expect(screen.getByText("Villa contemporaine.")).toBeInTheDocument()
+    // Sous la ligne : le nombre de caractères lus (sans la syntaxe `**`), pas le texte.
+    expect(screen.getByText("20 caractères")).toBeInTheDocument()
+    expect(screen.queryByText("Villa contemporaine.")).not.toBeInTheDocument()
   })
 
   test("« Annuler » abandonne le brouillon : le formulaire n'est pas touché", async () => {
@@ -566,17 +570,36 @@ describe("PropertyStepProperty : la description, rédigée dans une fenêtre", (
     )
     expect(values().description).toBe("")
     expect(screen.getByRole("button", { name: "Rédiger" })).toBeInTheDocument()
-    expect(screen.queryByText("Texte existant.")).not.toBeInTheDocument()
+    expect(screen.queryByText(COUNT)).not.toBeInTheDocument()
   })
 
-  test("un bien qui a déjà une description propose « Modifier » et en montre l'aperçu", () => {
+  test("un bien qui a déjà une description propose « Modifier » et en montre le nombre de caractères, pas le texte", () => {
     render(<Harness values={{ description: "Texte existant." }} />)
 
     expect(screen.getByRole("button", { name: "Modifier" })).toBeInTheDocument()
-    expect(screen.getByText("Texte existant.")).toBeInTheDocument()
+    expect(screen.getByText("15 caractères")).toBeInTheDocument()
+    expect(screen.queryByText("Texte existant.")).not.toBeInTheDocument()
   })
 
-  test("l'aperçu d'une description en Markdown est du texte brut, sans sa syntaxe", () => {
+  test("sans description : pas de compteur", () => {
+    render(<Harness />)
+
+    expect(screen.queryByText(COUNT)).not.toBeInTheDocument()
+  })
+
+  test("un seul caractère : « 1 caractère », sans s", () => {
+    render(<Harness values={{ description: "a" }} />)
+
+    expect(screen.getByText("1 caractère")).toBeInTheDocument()
+  })
+
+  test("les milliers sont séparés : « 2 171 caractères »", () => {
+    render(<Harness values={{ description: "a".repeat(2171) }} />)
+
+    expect(screen.getByText("2 171 caractères")).toBeInTheDocument()
+  })
+
+  test("le compteur ne compte que le texte lu : sans la syntaxe Markdown ni les sauts entre blocs", () => {
     render(
       <Harness
         values={{
@@ -586,11 +609,7 @@ describe("PropertyStepProperty : la description, rédigée dans une fenêtre", (
       />
     )
 
-    // Le `Harness` affiche aussi les valeurs brutes du formulaire : on ne regarde que l'aperçu sous la ligne.
-    const preview = screen.getByText("Salon Un grand séjour avec vue.", {
-      normalizer: (text) => text.replace(/\s+/g, " ").trim(),
-    })
-    expect(preview.tagName).toBe("P")
-    expect(preview.textContent).not.toMatch(/\*\*|##|\]\(/)
+    // « Salon » (5) + « Un grand séjour avec vue. » (25).
+    expect(screen.getByText("30 caractères")).toBeInTheDocument()
   })
 })

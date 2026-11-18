@@ -51,7 +51,9 @@ Brique partagée · 18/11/2026 · `components/shared/RichText/`, `hooks/use-rich
   est supprimée, ainsi que le compteur ; l'éditeur n'en a plus l'option. L'avertissement « au-dessus des 2000 de la V2 » de
   l'import V1 (`database/import-v1/`, ignoré par git) est retiré avec. Rien ne borne plus la taille d'une description :
   si un plafond revient, il se pose dans `features/properties/dto/schema.ts`.
-- **L'aperçu sous la ligne du formulaire est du texte brut** (`markdownToPlainText`) : sur deux lignes, sans la syntaxe.
+- **Sous la ligne du formulaire : le nombre de caractères, pas un aperçu** (demandé le 18/11/2026). L'aperçu du texte est
+  supprimé ; « 15 caractères » (« 1 caractère », « 2 171 caractères ») compte le texte que l'on lit — sans la syntaxe Markdown
+  (`markdownToPlainText`) ni les sauts entre blocs —, et rien ne s'affiche sans texte. Texte : `PROPERTY.form.descriptionCount`.
 - **La fiche publique rend le Markdown** (`RichTextContent`) : le HTML brut n'est jamais interprété (il s'affiche comme du
   texte), les adresses `javascript:` sont écartées par `react-markdown`, les images ne sont pas rendues, les liens
   s'ouvrent dans un autre onglet (`noopener noreferrer nofollow`).

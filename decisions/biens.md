@@ -236,7 +236,7 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes, étapes 1 
   un **éditeur de texte riche** (`RichTextEditor`, Markdown, sans limite de longueur : cf. `texte-riche.md`, 18/11/2026) ;
   elle portait d'abord une zone de texte de 5 lignes limitée à 2 000 caractères. C'est un **brouillon** : « Valider » le remet au formulaire et ferme, « Annuler », la croix ou
   Échap l'abandonnent, un clic à côté ne ferme pas. Le bouton dit « Rédiger » (« Modifier » avec un
-  texte, dont l'aperçu en texte brut s'affiche sur deux lignes sous la ligne). L'éditeur de texte riche
+  texte, dont le nombre de caractères s'affiche sous la ligne : l'aperçu du texte a été supprimé le 18/11/2026). L'éditeur de texte riche
   **markdown** a remplacé la zone de texte (18/11/2026) : seul `PropertyDescriptionModal` a changé (la page
   lui donne `initialValue` et reçoit `onSave`, du Markdown) — cf. `texte-riche.md`.
   Conséquence : `PropertyForm` doit être sous un `ModalProvider` (toujours vrai dans l'app).

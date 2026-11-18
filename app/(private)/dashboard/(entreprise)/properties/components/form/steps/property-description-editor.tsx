@@ -13,9 +13,9 @@ import { markdownToPlainText } from "@/lib/tiptap"
 import { PropertyDescriptionModal } from "../../modal/property-description-modal"
 
 // La ligne de la description (maquette : « Texte de présentation », son explication et le bouton
-// « Rédiger »). « Rédiger » (« Modifier » quand il y a déjà un texte, dont l'aperçu en texte brut, sans mise en forme,
-// s'affiche sur deux lignes sous la ligne) ouvre la fenêtre de rédaction par le `ModalProvider`. Le texte validé (du
-// Markdown) rejoint le formulaire ; abandonné, le formulaire n'est pas touché.
+// « Rédiger »). « Rédiger » (« Modifier » quand il y a déjà un texte, dont le nombre de caractères s'affiche sous la
+// ligne) ouvre la fenêtre de rédaction par le `ModalProvider`. Le texte validé (du Markdown) rejoint le formulaire ;
+// abandonné, le formulaire n'est pas touché.
 function DescriptionRow({
   value,
   onSave,
@@ -24,7 +24,11 @@ function DescriptionRow({
   onSave: (value: string) => void
 }) {
   const modal = useModalController()
-  const preview = useMemo(() => markdownToPlainText(value), [value])
+  // Les caractères que l'on lit : le texte sans sa syntaxe Markdown (`**`, `##`…) ni les sauts entre deux blocs.
+  const count = useMemo(
+    () => markdownToPlainText(value).replace(/\n/g, "").length,
+    [value]
+  )
 
   // Un clic à côté ne ferme pas la fenêtre : le texte en cours ne se perd pas sur un faux clic.
   const openEditor = () =>
@@ -58,9 +62,9 @@ function DescriptionRow({
           {value ? PROPERTY.form.edit : PROPERTY.form.write}
         </Button>
       </div>
-      {preview ? (
-        <p className="mt-3 line-clamp-2 text-[12.5px] text-lux-text-soft">
-          {preview}
+      {count > 0 ? (
+        <p className="mt-3 text-[12.5px] text-lux-text-soft tabular-nums">
+          {PROPERTY.form.descriptionCount(count)}
         </p>
       ) : null}
     </div>

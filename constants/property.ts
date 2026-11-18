@@ -332,6 +332,9 @@ export const PROPERTY = {
     description: "Texte de présentation",
     descriptionHint:
       "Affiché sur la fiche publique du catalogue. Rédaction en ligne, sans quitter l'étape.",
+    // Sous la ligne, quand il y a un texte : le nombre de caractères lus (sans la syntaxe Markdown).
+    descriptionCount: (count: number) =>
+      `${count.toLocaleString("fr-FR")} caractère${count > 1 ? "s" : ""}`,
     write: "Rédiger",
     edit: "Modifier",
     // La fenêtre de rédaction ouverte par « Rédiger » / « Modifier ».
