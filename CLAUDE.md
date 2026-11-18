@@ -77,6 +77,7 @@ pnpm db:generate         # générer une migration Drizzle depuis les schémas
 pnpm db:migrate          # appliquer les migrations
 pnpm db:studio           # Drizzle Studio
 pnpm db:seed             # rôles Admin/Patron/Employé, types de biens (features/property-types/data/property_types.json), types de transaction, catégories de biens (features/property-categories/data/property_categories.json), zones Nord et Sud (features/zones/data/zones.json) + premier Admin si SEED_ADMIN_EMAIL (idempotent)
+pnpm db:export-v1        # export des biens de la V1 (dump + photos de dynasty-backup/) vers import-v2/ ; n'écrit rien en base, cf. decisions/reprise-des-biens-v1.md
 pnpm auth:generate       # régénère schemas/auth.ts après un changement de config Better Auth
 ```
 

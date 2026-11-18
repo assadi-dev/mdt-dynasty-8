@@ -20,6 +20,7 @@
     "db:sync": "drizzle-kit generate && drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "db:seed": "tsx --env-file-if-exists=.env database/drizzle/seed.ts",
+    "db:export-v1": "tsx database/import-v1/export.ts",
     "auth:generate": "pnpm dlx auth@latest generate --config lib/auth.ts --output database/drizzle/schemas/auth.ts"
   },
   "dependencies": {
