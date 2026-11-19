@@ -83,12 +83,14 @@ bouton et une barre de progression par donnée. Deux sections sont faites :
   Grade de la V2 = poste de la V1 (3 Patron, 1 Manageur, 13 Employé), identifiant = partie locale de l'adresse de la V1,
   téléphone de remplacement `555-0100` quand il est illisible. Les mots de passe de la V1 (bcrypt) ne se reprennent pas : la
   V2 en génère un temporaire par compte, que l'outil affiche une seule fois (copier, exporter en CSV) et n'écrit nulle part
-  d'autre. Photos non reprises. À relire : « Admin Admin », « Admin Celia » et « Melou Admin » ressemblent à des comptes
+  d'autre. **Photos** : 8 employés sur 17 en ont une ; après la création, l'outil envoie le fichier du dossier `storage`
+  (`images/employees/`, lu par Rust, `POST /api/v1/upload/pictures?prefix=photos/employees`) puis le pose
+  (`PATCH /api/v1/employee/[id]/photo`) ; un échec de photo n'annule pas l'employé, il est signalé. À relire : « Admin Admin », « Admin Celia » et « Melou Admin » ressemblent à des comptes
   techniques de la V1 (Patron, Patron, Employé).
 
 Les autres sections (biens, locations et ventes, décorateurs) sont annoncées « Bientôt ». Un historique des passages est
 écrit dans `import-history.json`, dans le dossier de données de l'application ; la carte « Dossier storage » parcourt les
-médias de la V1 (rien n'en est encore envoyé).
+médias de la V1 (seules les photos des employés en sont envoyées pour l'instant).
 
 Le dossier `dynasty-backup/` est ignoré par git ; `tsconfig.json`, `eslint.config.mjs` et `vitest.config.mts` l'excluent
 pour que `pnpm typecheck`, `pnpm lint` et `pnpm test` de l'app ne le voient pas. Détails : `dynasty-backup/tools/README.md`.
