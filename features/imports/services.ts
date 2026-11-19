@@ -6,12 +6,15 @@ import type {
   ClientsSqlInsert,
   EmployeesSqlInfer,
   EmployeesSqlInsert,
+  PropertiesSqlInfer,
+  PropertiesSqlInsert,
   TransactionsSqlInsert,
   TransactionTypesSqlInfer,
 } from "@/db/schemas"
 import { AccountsServicesImpl } from "@/features/accounts/services"
 import { CLIENT_NAME_MAX_LENGTH } from "@/features/clients/dto/schema"
 import { PROPERTY_NAME_MAX_LENGTH } from "@/features/properties/dto/schema"
+import { PropertyPhotosServicesImpl } from "@/features/property-photos/services"
 import { TransactionStatsServicesImpl } from "@/features/transaction-stats/services"
 import {
   TRANSACTION_INVOICE_NUMBER_MAX_LENGTH,
@@ -20,8 +23,11 @@ import {
   type TransactionStatus,
 } from "@/features/transactions/dto/schema"
 import { ValidationError } from "@/lib/errors"
+import type { TipTapDoc } from "@/lib/tiptap"
 
 import type {
+  ImportProperty,
+  ImportPropertyResult,
   ImportTransaction,
   ImportTransactionResult,
   V1TransactionStatus,
@@ -340,6 +346,141 @@ async function resolveType(service: string): Promise<TransactionTypesSqlInfer> {
   return type
 }
 
+// ── Biens ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+// Une valeur comparable de deux documents TipTap (JSON de la base, JSON de l'export) : les clés triées, l'ordre d'écriture ne
+// compte pas.
+function stable(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stable).join(",")}]`
+  if (value !== null && typeof value === "object") {
+    const entries = Object.entries(value as Record<string, unknown>)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([key, item]) => `${JSON.stringify(key)}:${stable(item)}`)
+    return `{${entries.join(",")}}`
+  }
+  return JSON.stringify(value) ?? "null"
+}
+
+type PropertyValues = ImportProperty["property"]
+
+// La ligne d'un bien nouveau : les valeurs de l'export, la catégorie résolue, la description **telle quelle** (document
+// TipTap) et les dates de la V1.
+function propertyInsertFactory(
+  values: PropertyValues,
+  categoryId: string,
+  typeId: string | null
+): PropertiesSqlInsert {
+  return {
+    name: values.name,
+    tagline: values.tagline,
+    description: values.description as TipTapDoc,
+    categoryId,
+    typeId,
+    isFurnished: values.isFurnished,
+    chestType: values.chestType,
+    chestCapacity: values.chestCapacity,
+    address: values.address,
+    mapView: null,
+    commercialMode: values.commercialMode,
+    rentalPrice: values.rentalPrice,
+    salePrice: values.salePrice,
+    isOnline: values.isOnline,
+    isAvailable: values.isAvailable,
+    createdAt: new Date(values.createdAt),
+    updatedAt: new Date(values.updatedAt),
+  }
+}
+
+// Ce qui diffère entre un bien existant et l'export : seuls les champs de **contenu** (accroche, description, catégorie, type,
+// meublé, coffre, adresse, mode et prix). `isOnline` et `isAvailable` sont des états de gestion que le back-office change après
+// coup, les dates sont celles de la création : ni l'un ni l'autre n'est touché. Le type et l'adresse ne sont mis à jour que
+// quand l'export en donne un (la V1 n'a pas de type, et beaucoup de biens n'y ont pas d'adresse : un « vide » ne retire rien).
+function propertyChangesFactory(
+  current: PropertiesSqlInfer,
+  values: PropertyValues,
+  categoryId: string,
+  typeId: string | null
+) {
+  const next: Partial<PropertiesSqlInsert> = {
+    tagline: values.tagline,
+    description: values.description as TipTapDoc,
+    categoryId,
+    isFurnished: values.isFurnished,
+    chestType: values.chestType,
+    chestCapacity: values.chestCapacity,
+    commercialMode: values.commercialMode,
+    rentalPrice: values.rentalPrice,
+    salePrice: values.salePrice,
+  }
+  if (typeId !== null) next.typeId = typeId
+  if (values.address !== null) next.address = values.address
+
+  const update: Partial<PropertiesSqlInsert> = {}
+  const changes: string[] = []
+  for (const [key, value] of Object.entries(next) as [
+    keyof PropertiesSqlInsert,
+    unknown,
+  ][]) {
+    if (stable(current[key as keyof PropertiesSqlInfer]) !== stable(value)) {
+      changes.push(key)
+      Object.assign(update, { [key]: value })
+    }
+  }
+  return { changes, update }
+}
+
+// Le nom d'origine tel que l'envoi le garde (`UploadsServicesImpl` : sans dossier, sans espace au bord, borné à 255) : l'export et
+// la base se comparent de la même façon, qu'un fichier soit passé par l'envoi ou non.
+const photoNameFactory = (name: string) =>
+  name.split(/[\\/]/).pop()?.trim().slice(0, 255) ?? ""
+
+// Les photos de l'export sont-elles celles du bien ? Même nombre, même ordre, mêmes noms d'origine et mêmes tailles : un
+// fichier ne se relit pas, et un média ne garde ni empreinte ni chemin d'origine.
+function samePhotos(
+  current: { originalName: string; size: number }[],
+  photos: ImportProperty["photos"]
+) {
+  return (
+    current.length === photos.length &&
+    current.every(
+      (photo, index) =>
+        photoNameFactory(photo.originalName) ===
+          photoNameFactory(photos[index]?.originalName ?? "") &&
+        Number(photo.size) === photos[index]?.size
+    )
+  )
+}
+
+// Le bien qui porte ce nom. Plusieurs biens peuvent le porter (deux biens de la V1 au même nom) : la date de création de la V1
+// les distingue ; sans correspondance, refus plutôt qu'un choix au hasard.
+async function resolveExistingProperty(
+  name: string,
+  createdAt: Date
+): Promise<PropertiesSqlInfer | null> {
+  const candidates =
+    await ImportsReadRepositoriesImpl.findPropertiesByName(name)
+  if (candidates.length <= 1) return candidates[0] ?? null
+  const sameDate = candidates.filter(
+    (candidate) => candidate.createdAt.getTime() === createdAt.getTime()
+  )
+  if (sameDate.length === 1) return sameDate[0] ?? null
+  throw new BadRequest(
+    `Plusieurs biens portent le nom « ${name} » et aucun n'a la date de création de la V1 : mise à jour ambiguë.`
+  )
+}
+
+async function resolveByName(
+  load: () => Promise<{ id: string; name: string }[]>,
+  name: string,
+  message: string
+) {
+  const found = (await load()).find(
+    (item) => comparable(item.name) === comparable(name)
+  )
+  if (!found) throw new BadRequest(message)
+  return found.id
+}
+
 export const ImportsServicesImpl: ImportsServices = {
   async transaction(dto) {
     await AccountsServicesImpl.requirePermission("import:run")
@@ -420,5 +561,85 @@ export const ImportsServicesImpl: ImportsServices = {
       sellerCreated: seller.created,
       warnings,
     }
+  },
+
+  async property(dto) {
+    await AccountsServicesImpl.requirePermission("import:run")
+    const data = unwrap(importsValidator.validateProperty(dto))
+    const { property: values, photos, mediaIds, dryRun } = data
+    const warnings: string[] = []
+
+    const categoryId = await resolveByName(
+      () => ImportsReadRepositoriesImpl.findPropertyCategories(),
+      values.categoryName,
+      `Catégorie « ${values.categoryName} » introuvable : lancez le seed des catégories (pnpm db:seed).`
+    )
+    const typeId = values.typeName
+      ? await resolveByName(
+          () => ImportsReadRepositoriesImpl.findPropertyTypes(),
+          values.typeName,
+          `Type de bien « ${values.typeName} » introuvable.`
+        )
+      : null
+    const existing = await resolveExistingProperty(
+      values.name,
+      new Date(values.createdAt)
+    )
+
+    if (!existing) {
+      const result: Omit<ImportPropertyResult, "status"> = {
+        action: "create",
+        propertyId: null,
+        changes: [],
+        photosChanged: true,
+        warnings,
+      }
+      if (dryRun) return { ...result, status: "ready" }
+      if (!mediaIds) return { ...result, status: "photos-required" }
+      const created = await ImportsWriteRepositoriesImpl.createProperty(
+        propertyInsertFactory(values, categoryId, typeId)
+      )
+      try {
+        // La première photo est la couverture ; un bien sans photo n'existe pas, il n'est pas gardé.
+        await PropertyPhotosServicesImpl.attach(created.id, { mediaIds })
+      } catch (error) {
+        await ImportsWriteRepositoriesImpl.removeProperty(created.id)
+        throw error
+      }
+      return { ...result, status: "created", propertyId: created.id }
+    }
+
+    const { changes, update } = propertyChangesFactory(
+      existing,
+      values,
+      categoryId,
+      typeId
+    )
+    const photosChanged = !samePhotos(
+      await ImportsReadRepositoriesImpl.findPropertyPhotos(existing.id),
+      photos
+    )
+    const result: Omit<ImportPropertyResult, "status"> = {
+      action: changes.length > 0 || photosChanged ? "update" : "none",
+      propertyId: existing.id,
+      changes,
+      photosChanged,
+      warnings,
+    }
+    if (!photosChanged && changes.length === 0) {
+      return { ...result, status: "unchanged" }
+    }
+    if (dryRun) return { ...result, status: "ready" }
+    if (photosChanged && !mediaIds)
+      return { ...result, status: "photos-required" }
+
+    // Les photos d'abord : c'est ce qui peut refuser (média inconnu), et la même liste redonne la même liste.
+    if (photosChanged && mediaIds) {
+      await PropertyPhotosServicesImpl.replace(existing.id, { mediaIds })
+    }
+    if (changes.length > 0) {
+      await ImportsWriteRepositoriesImpl.updateProperty(existing.id, update)
+    }
+    return { ...result, status: "updated" }
   },
 }

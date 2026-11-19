@@ -2,7 +2,9 @@
 
 Les biens de l'ancienne version (`dorset-dream-agency`, MySQL) sont repris dans la V2 en deux temps : un **export**
 vers des fichiers (fait, 18/11/2026), puis un **import** de ces fichiers en base (fait sur la base locale, 19/11/2026).
-Le dossier d'export n'est pas versionné (`import-v2`, dans `.gitignore`) : il pèse ~100 Mo et se régénère à la demande.
+Le dossier d'export n'est pas versionné : il pèse ~100 Mo et se régénère à la demande. Il s'appelait `import-v2/` à la racine ; **depuis le
+19/11/2026 il est rangé dans l'outil d'import, `dynasty-backup/tools/biens/`** (dossier ignoré par git avec le reste de `dynasty-backup/`) : les
+deux scripts `pnpm db:export-v1` et `pnpm db:import-v1` y pointent par défaut.
 
 ## Ce qui est décidé (18/11/2026)
 
@@ -96,8 +98,8 @@ client, un employé ou un décorateur peut en antidater la création. À restrei
 
 **Locations et ventes** et **Décorateurs** : troisième et quatrième sections de l'outil, voir plus bas. Les biens sont annoncés
 « Bientôt » (ils se reprennent par `pnpm db:import-v1`). Un historique des passages est
-écrit dans `import-history.json`, dans le dossier de données de l'application ; la carte « Dossier storage » parcourt les
-médias de la V1 (les photos des employés et des décorateurs en sont envoyées).
+écrit dans un fichier JSON par serveur, dans le dossier de données de l'application (voir plus bas) ; la carte « Dossier storage » parcourt les
+médias de la V1 (les photos des employés et des décorateurs en sont envoyées ; celles des biens viennent du dossier de l'export).
 
 Le dossier `dynasty-backup/` est ignoré par git ; `tsconfig.json`, `eslint.config.mjs` et `vitest.config.mts` l'excluent
 pour que `pnpm typecheck`, `pnpm lint` et `pnpm test` de l'app ne le voient pas. Détails : `dynasty-backup/tools/README.md`.
@@ -179,6 +181,51 @@ idempotent**, comme les clients : relancer crée les décorateurs une seconde fo
 **Vérification** : le dump réel, préparé par l'outil et créé par le service sur une copie de la base (supprimée ensuite) : 13 créés,
 dates de la V1 reprises (`updated_at` = `created_at`), « Les signatures » dans l'ordre. La photo suit le même chemin que celle des
 employés (éprouvé sur la base locale) ; non rejouée ici (S3).
+
+## Les biens dans l'outil (19/11/2026)
+
+Cinquième section de l'outil : la reprise des biens, jusque-là faite par le script `pnpm db:import-v1`, se fait maintenant **depuis l'outil**.
+
+**Source** : le dossier de l'export, rangé dans l'outil (`dynasty-backup/tools/biens/`, 111 dossiers, 401 photos, 87 Mo). L'outil le lit par
+Rust (un `property.json` par bien, les photos seulement comptées) et le montre dans « Sources de la V1 » (« Dossier des biens (export) »,
+modifiable). Ce n'est pas le dump : l'export (nom composé, accroche, description TipTap, photos dédoublonnées et ordonnées) est un travail déjà
+fait et relisible dans `rapport.md`.
+
+**Règle demandée** : chaque dossier est parcouru ; le bien est retrouvé par son **nom** (`property.name`) ; **s'il existe, il est mis à jour,
+sinon il est créé** (en ligne).
+
+**Un service dédié, comme pour les transactions** : `POST /api/v1/import/property` (`features/imports/`, `import:run`, rôle système). L'API
+ordinaire des biens ne convient pas : elle n'échange que du **Markdown** pour la description (la conversion perdrait la mise en forme TipTap de la
+V1, le souligné par exemple), ne prend ni `createdAt` ni catégorie par nom, et ne dit pas ce qui diffère. La route reçoit les valeurs de
+`property.json` telles quelles (description en document TipTap, catégorie par son nom, dates de la V1).
+
+| Conflit | Règle retenue |
+|---|---|
+| **Existence par le nom** : deux biens de la V1 portent le même nom (« 505 ROCKFORD DRIVE NORTH », créés à deux minutes d'écart) | Le nom désigne le bien ; si le serveur en a **plusieurs** de ce nom, la date de création de la V1 désigne le bon, sinon refus (« mise à jour ambiguë »). L'outil signale les deux dossiers. Si un seul des deux existe encore sur le serveur, le second le met à jour : à éviter en gardant les deux |
+| **Qu'est-ce qu'on met à jour ?** | Les champs de **contenu** seulement, **et seulement ceux qui diffèrent** : accroche, description (comparée en JSON, l'ordre des clés ne compte pas), catégorie, meublé, coffre, mode et prix. **Jamais `isOnline` ni `isAvailable`** (états de gestion que le back-office change après l'import : une location réelle ne doit pas être remise « disponible »), ni les dates de création. Le type et l'adresse ne sont mis à jour que si l'export en donne un (la V1 n'a pas de type, et beaucoup de biens n'ont pas d'adresse : un « vide » n'efface rien) |
+| **Photos d'un bien existant** : ne pas les renvoyer à chaque passage (400 fichiers = autant de médias et d'objets S3 orphelins) | Les photos se **reconnaissent** par nom d'origine, taille et ordre (la première est la couverture) : l'export en envoie les descripteurs, le serveur les compare à celles du bien. Identiques : rien ne part. Différentes : le serveur répond `photos-required`, l'outil envoie les fichiers (`POST /api/v1/upload/pictures?prefix=photos/properties`) puis renvoie la demande avec les ids ; les anciennes photos sont retirées (suppression douce, restaurable 30 jours, comme dans l'éditeur) |
+| **Bien sans photo** (la V2 exige une photo) | Un bien nouveau n'est écrit qu'avec ses photos ; si elles ne se posent pas, la ligne écrite est retirée. Une photo qui ne part pas refuse ce bien, l'import continue |
+| **Relance** | Idempotente : un bien identique à l'export est « déjà repris » et rien n'est écrit. Premier essai sur les 111 biens déjà en base (faits par le script) : 111 identiques |
+| **Catégorie** | Retrouvée par son nom parmi celles de la V2 (`pnpm db:seed`) ; inconnue : refus de ce bien |
+| **Repères sur la carte** | La V1 n'en a pas ; un export qui en porterait un est refusé plutôt que perdu en silence |
+
+Extension de la 5ᵉ exception de convention (`convention-code-metier.md`) : les repositories de `imports/` lisent aussi `property_categories`,
+`property_types`, `property_photos` et `medias`, et écrivent `properties` ; les photos se posent par `PropertyPhotosServicesImpl` (`attach`, `replace`).
+
+`dryRun: true` compare sans rien écrire. Le script `pnpm db:import-v1` existe toujours (pointé sur le nouveau dossier) mais ne sert plus : il n'a ni mise
+à jour ni reconnaissance des photos, et relancé il double les biens.
+
+**Vérification** : les 111 dossiers comparés à la base locale (lecture seule) : 111 « identique ». Sur une copie de la base (supprimée ensuite) :
+bien nouveau (photos demandées puis posées, description et dates de la V1 intactes), relance (identique), accroche et prix modifiés (seuls ces
+champs changent), photos remplacées (les anciennes retirées), relance (identique).
+
+## L'historique de l'outil : une sauvegarde par serveur (19/11/2026)
+
+L'historique des passages (`import-history.json`, un seul fichier jusque-là) est maintenant **un fichier par serveur**
+(`import-history/<serveur>.json`, par exemple `http-localhost-3000.json`) : **une nouvelle adresse de serveur ouvre une autre sauvegarde**,
+une adresse déjà vue retrouve son fichier. Le pied de l'écran dit quel serveur et quel fichier, et « Réinitialiser la sauvegarde » (avec
+confirmation, refusé pendant un import) supprime le fichier du serveur connecté seulement ; les données déjà envoyées au serveur ne bougent
+pas. L'ancien fichier unique est réparti par serveur à la première lecture puis renommé `import-history.legacy.json` (jamais supprimé).
 
 ## Points ouverts
 

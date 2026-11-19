@@ -20,6 +20,9 @@ import { ImportsServicesImpl } from "../services"
 vi.mock("@/features/accounts/services", () => ({
   AccountsServicesImpl: { requirePermission: vi.fn() },
 }))
+vi.mock("@/features/property-photos/services", () => ({
+  PropertyPhotosServicesImpl: { attach: vi.fn(), replace: vi.fn() },
+}))
 vi.mock("@/features/transaction-stats/services", () => ({
   TransactionStatsServicesImpl: { trackingRow: vi.fn() },
 }))

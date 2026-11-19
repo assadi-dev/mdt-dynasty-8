@@ -1,13 +1,18 @@
-import { and, eq, isNull } from "drizzle-orm"
+import { and, asc, eq, isNull, sql } from "drizzle-orm"
 
 import { db } from "@/db"
 import {
   clients,
   employees,
+  medias,
   properties,
+  propertyCategories,
+  propertyPhotos,
+  propertyTypes,
   transactions,
   transactionTypes,
 } from "@/db/schemas"
+import { activePropertyPhoto } from "@/db/utils/property-photos"
 
 import type { IImportsReadRepository } from "../entities/repository"
 
@@ -59,5 +64,42 @@ export const ImportsReadRepositoriesImpl: IImportsReadRepository = {
       )
       .limit(1)
     return row ?? null
+  },
+
+  async findPropertyCategories() {
+    return db
+      .select({ id: propertyCategories.id, name: propertyCategories.name })
+      .from(propertyCategories)
+      .where(isNull(propertyCategories.deletedAt))
+  },
+
+  async findPropertyTypes() {
+    return db
+      .select({ id: propertyTypes.id, name: propertyTypes.name })
+      .from(propertyTypes)
+      .where(isNull(propertyTypes.deletedAt))
+  },
+
+  async findPropertiesByName(name) {
+    return db
+      .select()
+      .from(properties)
+      .where(
+        and(
+          sql`lower(btrim(${properties.name})) = ${name.trim().toLowerCase()}`,
+          isNull(properties.deletedAt)
+        )
+      )
+  },
+
+  async findPropertyPhotos(propertyId) {
+    return db
+      .select({ originalName: medias.originalName, size: medias.size })
+      .from(propertyPhotos)
+      .innerJoin(medias, eq(medias.id, propertyPhotos.mediaId))
+      .where(
+        and(eq(propertyPhotos.propertyId, propertyId), activePropertyPhoto)
+      )
+      .orderBy(asc(propertyPhotos.position), asc(propertyPhotos.id))
   },
 }
