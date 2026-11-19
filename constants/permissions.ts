@@ -101,6 +101,7 @@ const ACTION_LABELS: Record<string, string> = {
   purge: "Purger",
   restore: "Restaurer",
   populate: "Peupler",
+  run: "Lancer",
 }
 
 const ACTION_LABEL_OVERRIDES: Partial<Record<Permission, string>> = {

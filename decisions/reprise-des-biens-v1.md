@@ -94,12 +94,63 @@ date la ligne et sa dernière modification. L'outil y met le `created_at` de la 
 ou si le serveur le refuserait, la ligne est datée de l'import et le signale. **Le droit n'est pas durci** : quiconque peut créer un
 client ou un employé peut en antidater la création. À restreindre au rôle système si cela gêne.
 
-Les autres sections (biens, locations et ventes, décorateurs) sont annoncées « Bientôt ». Un historique des passages est
+**Locations et ventes** : troisième section de l'outil, voir « Locations et ventes » plus bas. Les autres (biens, décorateurs) sont
+annoncées « Bientôt ». Un historique des passages est
 écrit dans `import-history.json`, dans le dossier de données de l'application ; la carte « Dossier storage » parcourt les
 médias de la V1 (seules les photos des employés en sont envoyées pour l'instant).
 
 Le dossier `dynasty-backup/` est ignoré par git ; `tsconfig.json`, `eslint.config.mjs` et `vitest.config.mts` l'excluent
 pour que `pnpm typecheck`, `pnpm lint` et `pnpm test` de l'app ne le voient pas. Détails : `dynasty-backup/tools/README.md`.
+
+## Locations et ventes : le service `features/imports/` (19/11/2026)
+
+Décidé le 19/11/2026 après l'introspection des deux bases (2 261 transactions dans la V1, 15 supprimées non reprises) : un
+**service dédié à la reprise**, `features/imports/`, appelé par l'outil Tauri par `POST /api/v1/import/transaction` (une requête par
+transaction : la barre de progression, les refus et les avertissements de l'outil suivent chaque ligne). Réservée au rôle système
+(`import:run`, dans `SYSTEM_ONLY_PERMISSIONS` : l'Admin l'a sans ligne en base, le Patron ne l'a pas). L'outil lit le dump et
+envoie, rien de plus ; **toutes** les règles V1 → V2 sont dans `features/imports/services.ts`. Le corps garde le vocabulaire de la
+V1 (`importTransactionSchema`) : statut `cancelled`, service « Location LS », `selling_price`, `unit_price`, taxe `rate`.
+
+### Ce qui est repris, et ce qui ne l'est pas
+
+2 246 transactions vivantes → **2 200 reprises** :
+
+|                                                                   | Transactions | Décision                                                     |
+| ----------------------------------------------------------------- | ------------ | ------------------------------------------------------------ |
+| Vendeur supprimé de la V1 (31 personnes, 1 221 transactions)      | reprises     | fiche **archivée** créée, sans compte                        |
+| Client saisi dans un seul champ (20 entreprises, 48 transactions) | reprises     | client « Entreprise … » créé                                 |
+| Client supprimé de la V1 (2 clients)                              | 4 écartées   | non repris                                                   |
+| Variante ou bien supprimé de la V1                                | 42 écartées  | non repris (la V2 exige une photo, ces biens n'existent pas) |
+
+Sans les deux premières décisions, seules 970 transactions auraient eu leur vendeur, leur client et leur bien dans la V2.
+
+### Les conflits, et comment ils sont réglés
+
+| Conflit                                                                                                                                                        | Règle retenue                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Convention** : une feature ne touche pas aux repositories d'une autre ; la reprise écrit des clients, des employés, des transactions et leur suivi           | 5ᵉ exception de `convention-code-metier.md` : les repositories de `imports/` lisent et écrivent ces tables, **dans une seule transaction SQL** (fiche créée + transaction + suivi : tout ou rien). La règle reste dans `services.ts` (même schéma que les exceptions 3 et 4)                                                                                                                                                                 |
+| **Droits** : les écritures de l'historique (vendeur, dates, prix et marge figés, bien indisponible) n'existent dans aucune route ordinaire                     | Une route et une permission dédiées, réservées au système. **Aucun champ privilégié n'est ajouté à `POST /api/v1/transaction`** (vendeur = employé connecté, total recalculé, `createdAt` absent)                                                                                                                                                                                                                                            |
+| **Pas de traçabilité des identifiants de la V1** (décision du 19/11) mais il faut relier chaque transaction à son client, son bien et son vendeur              | Chaque fiche se retrouve par son **identité** : client = prénom, nom, date de création ; bien = nom composé (bien et variante, règle de l'export des biens) et date de création de la variante ; vendeur = prénom, nom, date de création, archivées comprises. Unicité vérifiée sur les données : clients 838/838, biens 111/111, employés 17/17. Deux fiches pour une identité : **refus** (« reprise ambiguë »), jamais un choix au hasard |
+| **Relancer doublerait** les transactions                                                                                                                       | La reprise est **idempotente** : une transaction du même client, bien, type et instant de création est reconnue (`status: "existing"`, HTTP 200) et pas réécrite. La V1 n'a aucun doublon exact sur cette clé. Les fiches créées (entreprises, vendeurs archivés) sont retrouvées par la même règle                                                                                                                                          |
+| **Prix** : la V1 n'a pas de marge, ses taxes sont des **montants en dollars** (`rate`), `selling_price` est le total final et `unit_price` le prix avant taxes | Base = `unit_price` avec taxes, sinon `selling_price` ; taxes figées en `fixed` ; **marge figée à 0 %** (celle du type fausserait les totaux : Blaine County a −20 % en V2, pas en V1) ; total = `selling_price` de la V1. Un total qui ne tombe pas juste est gardé et signalé (aucun cas dans les données)                                                                                                                                 |
+| **Règles de l'API ordinaire** (prix ≥ 1 $, bien disponible, mode du bien, 1 à 99 clés, taxes de la table)                                                      | Non appliquées à l'historique : seules les contraintes de la base valent. Le mode est celui du type de transaction ; les taxes (Prestige, Garage Résidence, Piscine à 25 $) n'ont pas besoin de ligne dans `taxes` : la transaction en garde la copie                                                                                                                                                                                        |
+| **Clés** : 0 clé (contrainte `key_count >= 1`) ou quantité aberrante (1 246, 3 602 et 5 175 : un numéro de clé saisi dans la quantité)                         | 1 clé, **signalée** (11 avertissements). Le numéro de clé (« ? », « X ») et la facture (« + P ») sont gardés tels quels, nettoyés des espaces                                                                                                                                                                                                                                                                                                |
+| **Statuts**                                                                                                                                                    | `ongoing`, `cancelled` → `terminated`, `investigation` reste `investigation` (la V2 l'appelait `search`, renommé le 19/11/2026), `disappearance` → `missing`, `death` → `deceased`                                                                                                                                                                                                                                                           |
+| **Suivi des revenus** (`transaction_stats`)                                                                                                                    | Écrit avec la transaction, par `TransactionStatsServicesImpl.trackingRow` : un contrat en cours court jusqu'à maintenant, un contrat terminé a pris fin à la dernière modification de la V1 (`updated_at`) — le même résultat que `populate` pour les transactions déjà écrites                                                                                                                                                              |
+| **Types de transaction** (le service de la V1)                                                                                                                 | Retrouvé par son nom parmi les marges de la V2 : les cinq services utilisés existent (Location LS, Location Blaine County, Location Las Venturas, Ventes LS, Ventes Blaine County) ; « Favelas » n'est pas en V2 et la V1 ne s'en sert pas. Un service absent est un refus de la ligne                                                                                                                                                       |
+| **Vendeur supprimé**                                                                                                                                           | Fiche archivée avec son nom et son genre seulement (ni téléphone, ni IBAN, ni compte), `deletedAt` de la V1. Deux « Romy Lyons » (rôles différents) restent deux fiches : leur date de création les distingue                                                                                                                                                                                                                                |
+| **Entreprise**                                                                                                                                                 | « Entreprise » en prénom, le nom saisi en nom (« Pawnshop » → « Entreprise Pawnshop » ; « Entreprise Aéroport » ne répète pas le mot). Le genre est celui de la V1. À renommer depuis la fiche client si besoin                                                                                                                                                                                                                              |
+| **Concurrence**                                                                                                                                                | Aucune contrainte d'unicité sur les clients : deux appels simultanés pourraient créer deux fois la même entreprise. L'outil envoie **un par un**, dans l'ordre de la V1 ; ne pas lancer deux passages à la fois                                                                                                                                                                                                                              |
+
+`dryRun: true` résout et vérifie sans rien écrire (`status: "ready"`).
+
+### Vérification (19/11/2026)
+
+Sur une **copie** de la base locale (supprimée ensuite ; la base locale n'a reçu aucune transaction) : essai à blanc 2 200 prêtes et
+aucun refus ; reprise réelle 2 200 créées (20 entreprises, 31 vendeurs archivés, 2 200 lignes de suivi) ; relance 2 200 déjà
+reprises, rien de réécrit. La somme des prix de la V1 (1 187 386 $) est celle des totaux de la V2. La liste des locations et ventes
+lit les vendeurs archivés et les entreprises. À faire depuis l'outil : **Locations et ventes** après Clients, Employés et Biens
+(le dossier `storage` n'est pas nécessaire).
 
 ## Points ouverts
 
@@ -118,4 +169,8 @@ pour que `pnpm typecheck`, `pnpm lint` et `pnpm test` de l'app ne le voient pas.
   référence plus, rien ne les retire.
 - **Autres bases** : appliquer `0033` ailleurs efface les descriptions des biens existants. L'import en production reste à
   décider (base à vider, MinIO / S3 de production, biens publiés ou non).
-- **Clients, locations et ventes de la V1** : non repris pour l'instant (leurs tables ont été vidées, pas réimportées).
+- **Clients et locations et ventes de la V1** : les clients et les employés se reprennent par l'outil ; les locations et ventes ont
+  leur service (ci-dessus), à lancer depuis l'outil sur chaque base. Les 20 entreprises et les 31 vendeurs archivés ne se créent
+  qu'à ce moment-là.
+- **Antidater** : `import:run` est réservée au système, mais `createdAt` des clients et des employés reste ouvert à tout compte qui
+  peut les créer (cf. plus haut).
