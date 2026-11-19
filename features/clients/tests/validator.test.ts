@@ -70,6 +70,33 @@ describe("validateCreate", () => {
   })
 })
 
+describe("validateCreate : date de création facultative", () => {
+  const base = { firstName: "Weston", lastName: "Dominic", gender: "male" }
+
+  test("sans date de création, le DTO est valide et n'en porte pas", () => {
+    const result = clientsValidator.validateCreate(base)
+    expect(result.success).toBe(true)
+    expect(result.data).not.toHaveProperty("createdAt")
+  })
+
+  test("avec une date ISO valide, elle est gardée telle quelle (texte)", () => {
+    expect(
+      clientsValidator.validateCreate({
+        ...base,
+        createdAt: "2024-11-09T09:17:54.000Z",
+      }).data
+    ).toMatchObject({ createdAt: "2024-11-09T09:17:54.000Z" })
+  })
+
+  test("refuse une date illisible ou dans le futur", () => {
+    for (const createdAt of ["hier", "2999-01-01T00:00:00.000Z"]) {
+      expect(
+        clientsValidator.validateCreate({ ...base, createdAt }).success
+      ).toBe(false)
+    }
+  })
+})
+
 describe("validateUpdate", () => {
   test("accepte un seul champ : les autres restent absents (pas de valeur par défaut)", () => {
     const result = clientsValidator.validateUpdate({ isDead: true })

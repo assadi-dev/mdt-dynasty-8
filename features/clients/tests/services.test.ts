@@ -268,6 +268,56 @@ describe("create", () => {
     expect(created).toEqual({ ...client, contractCount: 0, documentCount: 0 })
   })
 
+  test("une date de création fournie (reprise de la V1) date aussi la dernière modification", async () => {
+    write.create.mockResolvedValue(savedRow)
+    read.findById.mockResolvedValue({
+      ...row,
+      contractCount: 0,
+      documentCount: 0,
+    })
+    await ClientsServicesImpl.create({
+      firstName: "Weston",
+      lastName: "Dominic",
+      gender: "male",
+      createdAt: "2024-11-09T09:17:54.000Z",
+    })
+    const date = new Date("2024-11-09T09:17:54.000Z")
+    expect(write.create).toHaveBeenCalledWith(
+      expect.objectContaining({ createdAt: date, updatedAt: date })
+    )
+  })
+
+  test("sans date de création, le repository n'en reçoit pas : la base date le client", async () => {
+    write.create.mockResolvedValue(savedRow)
+    read.findById.mockResolvedValue({
+      ...row,
+      contractCount: 0,
+      documentCount: 0,
+    })
+    await ClientsServicesImpl.create({
+      firstName: "Weston",
+      lastName: "Dominic",
+      gender: "male",
+    })
+    const written = write.create.mock.calls.at(-1)?.[0]
+    expect(written).not.toHaveProperty("createdAt")
+    expect(written).not.toHaveProperty("updatedAt")
+  })
+
+  test("une date de création invalide ou dans le futur est refusée : aucune écriture", async () => {
+    for (const createdAt of ["hier", "2999-01-01T00:00:00.000Z"]) {
+      await expect(
+        ClientsServicesImpl.create({
+          firstName: "Weston",
+          lastName: "Dominic",
+          gender: "male",
+          createdAt,
+        })
+      ).rejects.toBeInstanceOf(ValidationError)
+    }
+    expect(write.create).not.toHaveBeenCalled()
+  })
+
   test("un téléphone vide ou absent s'écrit null en base", async () => {
     write.create.mockResolvedValue({ ...savedRow, phone: null })
     read.findById.mockResolvedValue({ ...row, phone: null })

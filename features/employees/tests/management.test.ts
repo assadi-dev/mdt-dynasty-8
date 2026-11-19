@@ -1008,6 +1008,37 @@ describe("create", () => {
     )
   })
 
+  test("une date de création fournie (reprise de la V1) date la fiche et sa dernière modification", async () => {
+    await EmployeesServicesImpl.create({
+      ...validCreate,
+      createdAt: "2024-11-09T09:17:54.000Z",
+    })
+    const date = new Date("2024-11-09T09:17:54.000Z")
+    expect(write.create).toHaveBeenCalledWith(
+      expect.objectContaining({ createdAt: date, updatedAt: date }),
+      [],
+      []
+    )
+  })
+
+  test("sans date de création, le repository n'en reçoit pas", async () => {
+    await EmployeesServicesImpl.create(validCreate)
+    const row = write.create.mock.calls.at(-1)?.[0]
+    expect(row).not.toHaveProperty("createdAt")
+    expect(row).not.toHaveProperty("updatedAt")
+  })
+
+  test("une date de création dans le futur est refusée : ni compte ni fiche", async () => {
+    await expect(
+      EmployeesServicesImpl.create({
+        ...validCreate,
+        createdAt: "2999-01-01T00:00:00.000Z",
+      })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(adapter.createUser).not.toHaveBeenCalled()
+    expect(write.create).not.toHaveBeenCalled()
+  })
+
   test("un IBAN ou une date vides s'écrivent null", async () => {
     await EmployeesServicesImpl.create({
       ...validCreate,

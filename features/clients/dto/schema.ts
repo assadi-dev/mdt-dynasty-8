@@ -6,6 +6,7 @@ import {
   paginatedSchema,
   paginationSchema,
 } from "@/core/params"
+import { createdAtSchema } from "@/core/dates"
 import { PHONE_MAX_LENGTH, PHONE_PATTERN } from "@/lib/phone"
 
 export const CLIENT_GENDERS = ["male", "female"] as const
@@ -104,6 +105,8 @@ export const createClientSchema = z.object({
   ...clientFields,
   phone: phoneField.default(""),
   isDead: z.boolean().default(false),
+  // La date de création d'un client repris d'une autre source (l'outil d'import de la V1) ; absente, c'est maintenant.
+  createdAt: createdAtSchema.optional(),
 })
 
 export type CreateClientDto = z.input<typeof createClientSchema>
