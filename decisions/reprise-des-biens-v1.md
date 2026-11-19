@@ -71,6 +71,28 @@ une couverture. 74 descriptions vides, 37 reprises (la V1 n'a que des titres, pa
 règles horizontales, gras, italique et souligné ; le Markdown de l'éditeur ne garde pas le souligné, mais le document en
 base ne change que si l'on modifie la description).
 
+## L'outil d'import (Tauri) : `dynasty-backup/tools/`
+
+Demandé le 19/11/2026 : une application de bureau (Tauri 2, React, TypeScript, shadcn base-nova, thème lux de l'app) qui
+se connecte au serveur de la V2 (Better Auth, session gardée côté Rust) et envoie les données de la V1 **par l'API**, un
+bouton et une barre de progression par donnée. Deux sections sont faites :
+
+- **Clients** (`POST /api/v1/client`) : 838 sur 858 ; les 20 sans prénom ou sans nom (des entreprises saisies dans un seul
+  champ) sont écartés et listés.
+- **Employés et comptes** (`POST /api/v1/employee`, qui crée la fiche et le compte) : 17 sur 17 (38 supprimés non repris).
+  Grade de la V2 = poste de la V1 (3 Patron, 1 Manageur, 13 Employé), identifiant = partie locale de l'adresse de la V1,
+  téléphone de remplacement `555-0100` quand il est illisible. Les mots de passe de la V1 (bcrypt) ne se reprennent pas : la
+  V2 en génère un temporaire par compte, que l'outil affiche une seule fois (copier, exporter en CSV) et n'écrit nulle part
+  d'autre. Photos non reprises. À relire : « Admin Admin », « Admin Celia » et « Melou Admin » ressemblent à des comptes
+  techniques de la V1 (Patron, Patron, Employé).
+
+Les autres sections (biens, locations et ventes, décorateurs) sont annoncées « Bientôt ». Un historique des passages est
+écrit dans `import-history.json`, dans le dossier de données de l'application ; la carte « Dossier storage » parcourt les
+médias de la V1 (rien n'en est encore envoyé).
+
+Le dossier `dynasty-backup/` est ignoré par git ; `tsconfig.json`, `eslint.config.mjs` et `vitest.config.mts` l'excluent
+pour que `pnpm typecheck`, `pnpm lint` et `pnpm test` de l'app ne le voient pas. Détails : `dynasty-backup/tools/README.md`.
+
 ## Points ouverts
 
 - **Colonne `properties.description`** : passée en `jsonb` non nul (document TipTap vide par défaut) le 18/11/2026, par deux
