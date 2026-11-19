@@ -20,7 +20,7 @@ export const TRANSACTION = {
   status: {
     ongoing: "En cours",
     terminated: "Résilié",
-    search: "Perquisition",
+    investigation: "Perquisition",
     missing: "Disparition",
     deceased: "Décès",
   },

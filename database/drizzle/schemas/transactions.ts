@@ -23,7 +23,7 @@ import {
 export const transactionStatus = pgEnum("transaction_status", [
   "ongoing",
   "terminated",
-  "search",
+  "investigation",
   "missing",
   "deceased",
 ])

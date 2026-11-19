@@ -43,7 +43,7 @@ const SELLERS: [firstName: string, lastName: string][] = [
 const STATUSES: TransactionStatus[] = [
   "ongoing",
   "terminated",
-  "search",
+  "investigation",
   "ongoing",
   "missing",
   "deceased",

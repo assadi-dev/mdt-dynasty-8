@@ -68,7 +68,7 @@ flou 6) ; fenêtre de **640 px** (styles de la modale des marges `o9VV7` : `$bo-
   - **La marge et les taxes choisies sont enregistrées avec la transaction** (nom, pourcentage, sens, montant), dans une table propre
     aux transactions, **pas encore définie** : modifier une marge ou une taxe dans Marges et taxes ne change pas une transaction passée.
 - **Statuts d'une transaction** (repris de la V1, 26/10/2026) : **En cours** (défaut à la création), **Résilié**, **Perquisition**,
-  **Disparition**, **Décès** — dans cet ordre, aucun autre. Valeurs proposées pour l'enum : `ongoing`, `terminated`, `search`,
+  **Disparition**, **Décès** — dans cet ordre, aucun autre. Valeurs proposées pour l'enum : `ongoing`, `terminated`, `investigation` (d'abord `search`, renommé le 19/11/2026),
   `missing`, `deceased` (libellés dans `constants/`). Ce sont aussi les choix du filtre « Statut » de la liste (`L5HWkI`).
   **Pastilles** (point + mot, fond à 12 %) : En cours **or** (`$bo-accent`), Résilié **rouge** `#F2665C`, Perquisition **bleu**
   `#7FB2F0`, Disparition **orange** `#F0A35A`, Décès **gris** `#B4A891` (gris plutôt que corail, trop proche du rouge). Les cinq

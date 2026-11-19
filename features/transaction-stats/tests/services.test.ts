@@ -117,7 +117,7 @@ describe("populate", () => {
     expect(insertedRows()[0]).toMatchObject({ elapsedDays: 0 })
   })
 
-  test.each(["terminated", "search", "missing", "deceased"] as const)(
+  test.each(["terminated", "investigation", "missing", "deceased"] as const)(
     "le statut « %s » met fin au contrat à la dernière modification",
     async (status) => {
       const updatedAt = new Date(CREATED.getTime() + 3 * DAY)
@@ -384,7 +384,7 @@ describe("trackingRow", () => {
   test("le passage à un autre statut que « En cours » y met fin à l'instant du changement", () => {
     const now = new Date(CREATED.getTime() + 3 * DAY + 60_000)
     expect(
-      trackingRow(transactionRow({ status: "search" }), statsRow(), now)
+      trackingRow(transactionRow({ status: "investigation" }), statsRow(), now)
     ).toMatchObject({
       endedAt: now,
       elapsedDays: 3,

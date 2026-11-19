@@ -71,6 +71,9 @@ export const PERMISSION_CATALOG = {
   // Le suivi des revenus des transactions (`transaction_stats`, feature `transaction-stats/`). `populate` crée
   // les lignes qui manquent : réservée au système (`SYSTEM_ONLY_PERMISSIONS`).
   "transaction-stats": ["read", "populate"],
+  // La reprise des données de la V1 (feature `imports/`) : `run` écrit l'historique d'une autre source (dates, vendeur,
+  // prix figés), ce qu'aucune route ordinaire ne permet. Réservée au système (`SYSTEM_ONLY_PERMISSIONS`).
+  import: ["run"],
 } as const
 
 export type Resource = keyof typeof PERMISSION_CATALOG
@@ -110,11 +113,12 @@ export const PERMISSION_KEYS: readonly [Permission, ...Permission[]] = [
   ...WILDCARD_PERMISSIONS,
 ]
 
-// Réservées au rôle système : le Patron crée et modifie des rôles, mais n'en supprime jamais, et ne
-// lance pas le peuplement du suivi des transactions.
+// Réservées au rôle système : le Patron crée et modifie des rôles, mais n'en supprime jamais, ne
+// lance pas le peuplement du suivi des transactions et ne reprend pas les données de la V1.
 export const SYSTEM_ONLY_PERMISSIONS: readonly ActionPermission[] = [
   "role:delete",
   "transaction-stats:populate",
+  "import:run",
 ]
 
 export function isWildcard(

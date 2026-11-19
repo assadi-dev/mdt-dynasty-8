@@ -918,7 +918,7 @@ describe("suivi des statistiques", () => {
       "update",
       async () => {
         write.update.mockResolvedValue(savedRow)
-        await TransactionsServicesImpl.update("sale-id", { status: "search" })
+        await TransactionsServicesImpl.update("sale-id", { status: "investigation" })
         return write.update.mock.calls[0][2]!
       },
     ],
