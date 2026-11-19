@@ -63,9 +63,9 @@ export interface IEmployeesReadRepository {
     query: ListEmployeesQuery,
     options?: { excludeRoleKinds?: RolesSqlInfer["kind"][] }
   ): Promise<{ rows: EmployeeRow[]; total: number; totalPage: number }>
-  // Le trombinoscope : une page de fiches, triée par rang du grade (une fiche sans grade en
-  // dernier), puis par nom, prénom et id ; la recherche porte sur le prénom, le nom et le
-  // téléphone. Même forme de retour que `findPage`.
+  // Le trombinoscope : une page de fiches, triée par date de création (`orderBy: "createdAt"`, le défaut : la plus
+  // récente d'abord, l'id départage) ou par rang du grade (`"rank"` : une fiche sans grade en dernier, puis nom, prénom
+  // et id) ; la recherche porte sur le prénom, le nom et le téléphone. Même forme de retour que `findPage`.
   findTeamPage(
     query: ListTeamQuery
   ): Promise<{ rows: EmployeeRow[]; total: number; totalPage: number }>
