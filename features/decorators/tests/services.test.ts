@@ -493,6 +493,49 @@ describe("create", () => {
     expect(medias.getById).not.toHaveBeenCalled()
   })
 
+  test("une date de création fournie (reprise de la V1) date aussi la dernière modification", async () => {
+    write.create.mockResolvedValue(saved)
+    read.findById.mockResolvedValue(row)
+
+    await DecoratorsServicesImpl.create({
+      firstName: "Rose",
+      lastName: "Lyons",
+      createdAt: "2026-10-30T22:50:48.000Z",
+    })
+
+    const date = new Date("2026-10-30T22:50:48.000Z")
+    expect(write.create).toHaveBeenCalledWith(
+      expect.objectContaining({ createdAt: date, updatedAt: date })
+    )
+  })
+
+  test("sans date de création, le repository n'en reçoit pas : la base date le décorateur", async () => {
+    write.create.mockResolvedValue(saved)
+    read.findById.mockResolvedValue(row)
+
+    await DecoratorsServicesImpl.create({
+      firstName: "Rose",
+      lastName: "Lyons",
+    })
+
+    const written = write.create.mock.calls.at(-1)?.[0]
+    expect(written).not.toHaveProperty("createdAt")
+    expect(written).not.toHaveProperty("updatedAt")
+  })
+
+  test("une date de création invalide ou dans le futur est refusée : aucune écriture", async () => {
+    for (const createdAt of ["hier", "2999-01-01T00:00:00.000Z"]) {
+      await expect(
+        DecoratorsServicesImpl.create({
+          firstName: "Rose",
+          lastName: "Lyons",
+          createdAt,
+        })
+      ).rejects.toBeInstanceOf(ValidationError)
+    }
+    expect(write.create).not.toHaveBeenCalled()
+  })
+
   test("avec une photo : le média doit exister et être une image", async () => {
     medias.getById.mockResolvedValue(image("media-id"))
     write.create.mockResolvedValue(saved)

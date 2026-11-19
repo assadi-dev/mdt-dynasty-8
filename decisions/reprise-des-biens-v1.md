@@ -88,16 +88,16 @@ bouton et une barre de progression par donnée. Deux sections sont faites :
   (`PATCH /api/v1/employee/[id]/photo`) ; un échec de photo n'annule pas l'employé, il est signalé. À relire : « Admin Admin », « Admin Celia » et « Melou Admin » ressemblent à des comptes
   techniques de la V1 (Patron, Patron, Employé).
 
-**Date de création de la V1** (demandé le 19/11/2026, pour toutes les sections) : les API de création des clients et des
-employés acceptent un `createdAt` facultatif (texte ISO 8601, jamais dans le futur ni avant 2000 ; `core/dates.ts`), qui
+**Date de création de la V1** (demandé le 19/11/2026, pour toutes les sections) : les API de création des clients, des
+employés et des décorateurs acceptent un `createdAt` facultatif (texte ISO 8601, jamais dans le futur ni avant 2000 ; `core/dates.ts`), qui
 date la ligne et sa dernière modification. L'outil y met le `created_at` de la V1 (lu comme de l'UTC) quand il existe ; sinon,
 ou si le serveur le refuserait, la ligne est datée de l'import et le signale. **Le droit n'est pas durci** : quiconque peut créer un
-client ou un employé peut en antidater la création. À restreindre au rôle système si cela gêne.
+client, un employé ou un décorateur peut en antidater la création. À restreindre au rôle système si cela gêne.
 
-**Locations et ventes** : troisième section de l'outil, voir « Locations et ventes » plus bas. Les autres (biens, décorateurs) sont
-annoncées « Bientôt ». Un historique des passages est
+**Locations et ventes** et **Décorateurs** : troisième et quatrième sections de l'outil, voir plus bas. Les biens sont annoncés
+« Bientôt » (ils se reprennent par `pnpm db:import-v1`). Un historique des passages est
 écrit dans `import-history.json`, dans le dossier de données de l'application ; la carte « Dossier storage » parcourt les
-médias de la V1 (seules les photos des employés en sont envoyées pour l'instant).
+médias de la V1 (les photos des employés et des décorateurs en sont envoyées).
 
 Le dossier `dynasty-backup/` est ignoré par git ; `tsconfig.json`, `eslint.config.mjs` et `vitest.config.mts` l'excluent
 pour que `pnpm typecheck`, `pnpm lint` et `pnpm test` de l'app ne le voient pas. Détails : `dynasty-backup/tools/README.md`.
@@ -152,6 +152,34 @@ reprises, rien de réécrit. La somme des prix de la V1 (1 187 386 $) est celle 
 lit les vendeurs archivés et les entreprises. À faire depuis l'outil : **Locations et ventes** après Clients, Employés et Biens
 (le dossier `storage` n'est pas nécessaire).
 
+## Décorateurs (19/11/2026)
+
+Quatrième section de l'outil, par **l'API existante** (pas de service dédié : rien à relier, un décorateur n'a ni client, ni bien, ni
+vendeur) : `POST /api/v1/decorator`, puis la photo (`POST /api/v1/upload/pictures?prefix=photos/decorators`, `PATCH
+/api/v1/decorator/[id]/photo`), comme les employés. Il faut le droit `decorator:create` et `decorator:update-photo`.
+
+**Introspection** : 13 décorateurs dans la V1 (`decorator_profiles`), aucun supprimé ; la table `decorators` de la V2 est vide. Les 11
+photos sont dans `storage/images/decorators/` (JPEG et PNG, 488 Ko au plus, sous la limite de 5 Mo ; 2 fichiers du dossier ne sont
+référencés par personne et ne sont pas repris). Les 13 sont repris, sans écart.
+
+| V1 | V2 |
+|---|---|
+| `first_name`, `last_name` | `firstName`, `lastName` (espaces autour retirés : « Khaliya  » → « Khaliya ») |
+| `email` | `email`, en minuscules ; **« x » (la V1 obligeait à saisir une adresse) devient vide**, sans avertissement ; une autre valeur illisible est retirée et signalée |
+| `phone` | `phone` (vide si seulement des espaces ; illisible : retiré et signalé) |
+| `experience` | `experience` |
+| `speciality` | `decorationType` |
+| `average_time` | `averageCreationTime` (« / » de la V1 gardé tel quel) |
+| `created_at` | `createdAt`, nouveau champ **facultatif** de `POST /api/v1/decorator` (même règle que les clients et employés : `core/dates.ts`, date aussi la dernière modification). Il fixe l'ordre de « Les signatures » de l'accueil (les 8 derniers inscrits) |
+| `photo_id` | la photo, envoyée **sans recadrage** (carrés ou paysages, la V2 en attend en 3:4 : à voir sur la page `/decorators`) |
+
+Un texte libre plus long que la limite du serveur est coupé et signalé plutôt que refusé (aucun cas dans les données). **Non
+idempotent**, comme les clients : relancer crée les décorateurs une seconde fois (l'outil prévient quand le serveur en contient déjà).
+
+**Vérification** : le dump réel, préparé par l'outil et créé par le service sur une copie de la base (supprimée ensuite) : 13 créés,
+dates de la V1 reprises (`updated_at` = `created_at`), « Les signatures » dans l'ordre. La photo suit le même chemin que celle des
+employés (éprouvé sur la base locale) ; non rejouée ici (S3).
+
 ## Points ouverts
 
 - **Colonne `properties.description`** : passée en `jsonb` non nul (document TipTap vide par défaut) le 18/11/2026, par deux
@@ -172,5 +200,5 @@ lit les vendeurs archivés et les entreprises. À faire depuis l'outil : **Locat
 - **Clients et locations et ventes de la V1** : les clients et les employés se reprennent par l'outil ; les locations et ventes ont
   leur service (ci-dessus), à lancer depuis l'outil sur chaque base. Les 20 entreprises et les 31 vendeurs archivés ne se créent
   qu'à ce moment-là.
-- **Antidater** : `import:run` est réservée au système, mais `createdAt` des clients et des employés reste ouvert à tout compte qui
-  peut les créer (cf. plus haut).
+- **Antidater** : `import:run` est réservée au système, mais `createdAt` des clients, des employés et des décorateurs reste ouvert à tout
+  compte qui peut les créer (cf. plus haut).
