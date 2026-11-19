@@ -19,10 +19,10 @@ const DEFAULT_PAGE_SIZE = 15
 const SEARCH_DEBOUNCE_MS = 300
 const FIRST_PAGE = 1
 
-// Le trombinoscope n'a qu'un ordre : le plus haut rang d'abord (Patron avant les employés), puis par
-// nom. L'utilisateur n'en choisit pas (une grille de cartes n'a pas d'en-têtes de colonnes).
-const ORDER_BY = "rank"
-const ORDER_DIRECTION = "asc"
+// Le trombinoscope n'a qu'un ordre : la date de création, la plus récente d'abord (les derniers arrivés en premier).
+// L'utilisateur n'en choisit pas (une grille de cartes n'a pas d'en-têtes de colonnes).
+const ORDER_BY = "createdAt"
+const ORDER_DIRECTION = "desc"
 
 // L'état de la liste vit dans l'URL, sous les noms du DTO de liste : un lien partagé ou le bouton
 // retour rouvrent la liste telle quelle. Les valeurs par défaut n'y sont pas écrites.

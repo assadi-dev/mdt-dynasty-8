@@ -659,14 +659,14 @@ describe("team (trombinoscope)", () => {
     expect(read.findTeamPage).not.toHaveBeenCalled()
   })
 
-  test("sans argument : par rang croissant, première page, 25 membres, sans recherche", async () => {
+  test("sans argument : par date de création décroissante, première page, 25 membres, sans recherche", async () => {
     await EmployeesServicesImpl.team()
     expect(read.findTeamPage).toHaveBeenCalledWith({
       page: 1,
       pageSize: 25,
       search: "",
-      orderBy: "rank",
-      orderDirection: "asc",
+      orderBy: "createdAt",
+      orderDirection: "desc",
     })
   })
 
