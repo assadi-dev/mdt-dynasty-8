@@ -246,6 +246,13 @@
       "when": 1795033921501,
       "tag": "0034_properties_description_json",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1795074411298,
+      "tag": "0035_lazy_rick_jones",
+      "breakpoints": true
     }
   ]
 }

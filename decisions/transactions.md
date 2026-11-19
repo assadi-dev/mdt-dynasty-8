@@ -55,8 +55,12 @@ La table, la feature et la ressource RBAC s'appelaient « sale-locations » ; to
   L'ordre des taxes change l'ordre des lignes, pas le total (60 $ + 10 % = 66 $ ; taxe de 7 % : + 5 $ ; frais fixes de 500 $ : + 500 $ ; total 571 $). **Le serveur recalcule le total** et ne croit jamais celui du navigateur. Les montants de la marge et des
   taxes ne sont pas stockés (ils se recalculent), mais `total` l'est : l'historique ne bouge pas si la règle d'arrondi change, et la
   liste se trie dessus.
-- **Statut** (enum `transaction_status`) : `ongoing` (« En cours », défaut), `terminated` (« Résilié »), `search` (« Perquisition »),
+- **Statut** (enum `transaction_status`) : `ongoing` (« En cours », défaut), `terminated` (« Résilié »), `investigation` (« Perquisition » ; renommé depuis `search` le 19/11/2026, comme le statut de la V1),
   `missing` (« Disparition »), `deceased` (« Décès »). Libellés et couleurs dans `constants/` (cf. la fiche de maquette).
+  **Renommage du 19/11/2026** : `search` devient `investigation` (le mot de la V1, que la reprise envoie tel quel) ; seule la clé change, le
+  libellé reste « Perquisition ». Migration `0035` générée par drizzle-kit : elle passe la colonne en texte, recrée l'enum et la
+  recaste (`USING`). **Elle échoue sur une base qui contient encore des transactions `search`** (le cast refuse la valeur disparue) :
+  la base locale n'en avait aucune ; ailleurs, passer ces lignes à autre chose avant (pas de SQL de migration écrit à la main).
 - **Remise des clés** : `keyCount` entier ≥ 1 et `keyNumber` en **texte** (un numéro n'est pas une quantité), sans unicité.
   `invoiceNumber` facultatif, sans unicité non plus.
 - **Contraintes en base** : `keyCount >= 1` ; `basePrice >= 0` et `total >= 0` ; `margin` est un objet JSON et `taxes` un tableau

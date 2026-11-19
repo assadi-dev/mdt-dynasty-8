@@ -14,7 +14,7 @@ export const STATUS_TONES = {
     text: "text-[#F2665C]",
     soft: "bg-[#F2665C]/12",
   },
-  search: {
+  investigation: {
     dot: "bg-[#7FB2F0]",
     text: "text-[#7FB2F0]",
     soft: "bg-[#7FB2F0]/12",

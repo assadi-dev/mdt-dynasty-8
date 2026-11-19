@@ -14,7 +14,7 @@ import {
 export const TRANSACTION_STATUSES = [
   "ongoing",
   "terminated",
-  "search",
+  "investigation",
   "missing",
   "deceased",
 ] as const

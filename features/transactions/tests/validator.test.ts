@@ -58,7 +58,7 @@ describe("validateCreate", () => {
     for (const status of [
       "ongoing",
       "terminated",
-      "search",
+      "investigation",
       "missing",
       "deceased",
     ]) {
@@ -165,8 +165,8 @@ describe("validateCreate", () => {
 describe("validateUpdate", () => {
   test("accepte un seul champ : les autres restent absents (pas de valeur par défaut)", () => {
     expect(
-      transactionsValidator.validateUpdate({ status: "search" }).data
-    ).toEqual({ status: "search" })
+      transactionsValidator.validateUpdate({ status: "investigation" }).data
+    ).toEqual({ status: "investigation" })
     expect(transactionsValidator.validateUpdate({ keyCount: 3 }).data).toEqual({
       keyCount: 3,
     })
@@ -287,9 +287,9 @@ describe("validateList", () => {
       }).data
     ).toMatchObject({ statuses: ["ongoing", "terminated"] })
     expect(
-      transactionsValidator.validateList({ statuses: ["missing", "search"] })
+      transactionsValidator.validateList({ statuses: ["missing", "investigation"] })
         .data
-    ).toMatchObject({ statuses: ["missing", "search"] })
+    ).toMatchObject({ statuses: ["missing", "investigation"] })
     for (const statuses of [" ", "ongoing,En cours", ["ONGOING"], []]) {
       const result = transactionsValidator.validateList({ statuses })
       expect(result.success).toBe(false)
