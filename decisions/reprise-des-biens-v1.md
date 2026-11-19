@@ -88,6 +88,12 @@ bouton et une barre de progression par donnée. Deux sections sont faites :
   (`PATCH /api/v1/employee/[id]/photo`) ; un échec de photo n'annule pas l'employé, il est signalé. À relire : « Admin Admin », « Admin Celia » et « Melou Admin » ressemblent à des comptes
   techniques de la V1 (Patron, Patron, Employé).
 
+**Date de création de la V1** (demandé le 19/11/2026, pour toutes les sections) : les API de création des clients et des
+employés acceptent un `createdAt` facultatif (texte ISO 8601, jamais dans le futur ni avant 2000 ; `core/dates.ts`), qui
+date la ligne et sa dernière modification. L'outil y met le `created_at` de la V1 (lu comme de l'UTC) quand il existe ; sinon,
+ou si le serveur le refuserait, la ligne est datée de l'import et le signale. **Le droit n'est pas durci** : quiconque peut créer un
+client ou un employé peut en antidater la création. À restreindre au rôle système si cela gêne.
+
 Les autres sections (biens, locations et ventes, décorateurs) sont annoncées « Bientôt ». Un historique des passages est
 écrit dans `import-history.json`, dans le dossier de données de l'application ; la carte « Dossier storage » parcourt les
 médias de la V1 (seules les photos des employés en sont envoyées pour l'instant).

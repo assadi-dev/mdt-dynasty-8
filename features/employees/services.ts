@@ -6,6 +6,7 @@ import {
   Forbidden,
   NotFound,
 } from "@/core/http/http-errors"
+import { creationDates } from "@/core/dates"
 import { toPaginated } from "@/core/params"
 import type {
   EmployeeSuspensionsSqlInfer,
@@ -691,6 +692,7 @@ export const EmployeesServicesImpl: EmployeesServices = {
           birthDate: data.birthDate || null,
           phone: data.phone,
           iban: data.iban || null,
+          ...creationDates(data.createdAt),
         },
         data.sectors,
         data.zoneIds

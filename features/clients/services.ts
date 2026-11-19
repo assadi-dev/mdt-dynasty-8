@@ -1,5 +1,6 @@
 import type { z } from "zod"
 
+import { creationDates } from "@/core/dates"
 import { NotFound } from "@/core/http/http-errors"
 import { toPaginated } from "@/core/params"
 import type { ClientsWithCountsSqlInfer } from "@/db/schemas"
@@ -86,10 +87,11 @@ export const ClientsServicesImpl: ClientsServices = {
 
   async create(dto) {
     await AccountsServicesImpl.requirePermission("client:create")
-    const data = unwrap(clientsValidator.validateCreate(dto))
+    const { createdAt, ...data } = unwrap(clientsValidator.validateCreate(dto))
     const row = await ClientsWriteRepositoriesImpl.create({
       ...data,
       phone: data.phone || null,
+      ...creationDates(createdAt),
     })
     return loadClient(row.id)
   },
