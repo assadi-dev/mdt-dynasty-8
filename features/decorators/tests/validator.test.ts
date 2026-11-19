@@ -15,6 +15,33 @@ const valid = {
   photoId: "media-id",
 }
 
+describe("validateCreate : date de création facultative", () => {
+  const base = { firstName: "Rose", lastName: "Lyons" }
+
+  test("sans date de création, le DTO est valide et n'en porte pas", () => {
+    const result = decoratorsValidator.validateCreate(base)
+    expect(result.success).toBe(true)
+    expect(result.data).not.toHaveProperty("createdAt")
+  })
+
+  test("avec une date ISO valide, elle est gardée telle quelle (texte)", () => {
+    expect(
+      decoratorsValidator.validateCreate({
+        ...base,
+        createdAt: "2026-10-30T22:50:48.000Z",
+      }).data
+    ).toMatchObject({ createdAt: "2026-10-30T22:50:48.000Z" })
+  })
+
+  test("refuse une date illisible ou dans le futur", () => {
+    for (const createdAt of ["hier", "2999-01-01T00:00:00.000Z"]) {
+      expect(
+        decoratorsValidator.validateCreate({ ...base, createdAt }).success
+      ).toBe(false)
+    }
+  })
+})
+
 describe("validateCreate", () => {
   test("accepte une fiche complète et retire les espaces autour du texte", () => {
     const result = decoratorsValidator.validateCreate({

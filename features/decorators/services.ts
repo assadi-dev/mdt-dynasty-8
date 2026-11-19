@@ -1,5 +1,6 @@
 import type { z } from "zod"
 
+import { creationDates } from "@/core/dates"
 import { BadRequest, NotFound } from "@/core/http/http-errors"
 import { toPaginated } from "@/core/params"
 import { AccountsServicesImpl } from "@/features/accounts/services"
@@ -176,7 +177,7 @@ export const DecoratorsServicesImpl: DecoratorsServices = {
 
   async create(dto) {
     await AccountsServicesImpl.requirePermission("decorator:create")
-    const { photoId, ...fields } = unwrap(
+    const { photoId, createdAt, ...fields } = unwrap(
       decoratorsValidator.validateCreate(dto)
     )
     if (photoId) await assertPhoto(photoId)
@@ -184,6 +185,7 @@ export const DecoratorsServicesImpl: DecoratorsServices = {
       ...fields,
       ...updateFactory(fields),
       photoId,
+      ...creationDates(createdAt),
     })
     return loadDecorator(row.id)
   },
