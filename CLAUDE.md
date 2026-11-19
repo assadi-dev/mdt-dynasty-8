@@ -80,8 +80,8 @@ pnpm db:generate         # générer une migration Drizzle depuis les schémas
 pnpm db:migrate          # appliquer les migrations
 pnpm db:studio           # Drizzle Studio
 pnpm db:seed             # rôles Admin/Patron/Employé, types de biens (features/property-types/data/property_types.json), types de transaction, catégories de biens (features/property-categories/data/property_categories.json), zones Nord et Sud (features/zones/data/zones.json) + premier Admin si SEED_ADMIN_EMAIL (idempotent)
-pnpm db:export-v1        # export des biens de la V1 (dump + photos de dynasty-backup/) vers import-v2/ ; n'écrit rien en base, cf. decisions/reprise-des-biens-v1.md
-pnpm db:import-v1        # import de import-v2/ en base + S3, biens en ligne (--offline : hors ligne) ; un passage sans traçabilité : relancé, il double les biens ; --dry-run vérifie sans écrire
+pnpm db:export-v1        # export des biens de la V1 (dump + photos de dynasty-backup/) vers dynasty-backup/tools/biens/ ; n'écrit rien en base, cf. decisions/reprise-des-biens-v1.md
+pnpm db:import-v1        # (remplacé par la section « Biens » de l'outil Tauri, qui met à jour au lieu de doubler) import de dynasty-backup/tools/biens/ en base + S3, biens en ligne ; relancé, il double les biens ; --dry-run vérifie sans écrire
 pnpm auth:generate       # régénère schemas/auth.ts après un changement de config Better Auth
 ```
 
@@ -377,7 +377,7 @@ via URL signée ou publique selon que le bien est publié.
   `generateMetadata` et le préchargement ; **même 404** (`not-found.tsx`, `noindex`) pour un id inconnu ou mal formé, un bien
   supprimé, hors ligne ou sans photo — cf. `decisions/fiche-du-bien.md` et `maquette/decisions/fiche-bien-catalogue.md`
   (mise en page à vérifier sur `HJoQI`, animations à faire).
-- Feature `imports` en place (19/11/2026) : reprise des locations et ventes de la V1 par `POST /api/v1/import/transaction` (permission `import:run`,
+- Feature `imports` en place (19/11/2026) : reprise des biens (`POST /api/v1/import/property` : retrouvés par leur nom, mis à jour ou créés) et des locations et ventes de la V1 par `POST /api/v1/import/transaction` (permission `import:run`,
   **réservée au rôle système**), appelée par l'outil Tauri de `dynasty-backup/tools` ; idempotente, sans traçabilité des identifiants (les fiches se
   retrouvent par leur identité), vendeurs supprimés de la V1 repris en fiches archivées, clients « entreprise » — cf. `decisions/reprise-des-biens-v1.md`.
 - `.env` a été versionné par le passé : ses secrets sont dans l'historique git et

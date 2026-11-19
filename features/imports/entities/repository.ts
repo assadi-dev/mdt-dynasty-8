@@ -4,6 +4,7 @@ import type {
   EmployeesSqlInfer,
   EmployeesSqlInsert,
   PropertiesSqlInfer,
+  PropertiesSqlInsert,
   TransactionsSqlInfer,
   TransactionsSqlInsert,
   TransactionStatsSqlInsert,
@@ -32,6 +33,17 @@ export interface IImportsReadRepository {
     transactionTypeId: string
     createdAt: Date
   }): Promise<Pick<TransactionsSqlInfer, "id"> | null>
+
+  // ── Biens ──
+  // Les catégories et les types de propriété non supprimés (la reprise les désigne par leur nom).
+  findPropertyCategories(): Promise<{ id: string; name: string }[]>
+  findPropertyTypes(): Promise<{ id: string; name: string }[]>
+  // Les biens non supprimés qui portent ce nom (casse et espaces autour ignorés) : la reprise retrouve un bien par son nom.
+  findPropertiesByName(name: string): Promise<PropertiesSqlInfer[]>
+  // Les photos actives d'un bien, dans l'ordre (la première est la couverture) : de quoi les reconnaître, sans les relire.
+  findPropertyPhotos(
+    propertyId: string
+  ): Promise<{ originalName: string; size: number }[]>
 }
 
 // Une fiche que la transaction reprise référence : elle existe (`id`), ou la reprise la crée avec elle (`create`).
@@ -51,6 +63,19 @@ export type ImportedTransactionWrite = {
 }
 
 export interface IImportsWriteRepository {
+  // ── Biens ──
+  // Écrit la ligne d'un bien (description en document TipTap, dates de la V1) : ses photos se posent ensuite, par
+  // `PropertyPhotosServicesImpl`.
+  createProperty(values: PropertiesSqlInsert): Promise<PropertiesSqlInfer>
+  // Met à jour les champs qui ont changé ; `updatedAt` passe à maintenant. Rien d'autre ne bouge.
+  updateProperty(
+    id: string,
+    changes: Partial<PropertiesSqlInsert>
+  ): Promise<void>
+  // **Retire pour de bon** la ligne d'un bien que la reprise vient d'écrire et dont les photos n'ont pas pu être posées :
+  // un bien sans photo n'existe pas (la V2 l'exige), et rien d'autre ne le référence encore.
+  removeProperty(id: string): Promise<void>
+
   // Écrit, dans **une seule transaction SQL**, la fiche du client et celle du vendeur si elles manquent, la transaction
   // et sa ligne de suivi : tout est écrit, ou rien (une reprise interrompue ne laisse jamais une fiche sans sa
   // transaction). Les dates (`createdAt`, `updatedAt`) sont celles de la V1.

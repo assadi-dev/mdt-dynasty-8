@@ -1,7 +1,10 @@
+import { eq } from "drizzle-orm"
+
 import { db } from "@/db"
 import {
   clients,
   employees,
+  properties,
   transactions,
   transactionStats,
 } from "@/db/schemas"
@@ -9,6 +12,19 @@ import {
 import type { IImportsWriteRepository } from "../entities/repository"
 
 export const ImportsWriteRepositoriesImpl: IImportsWriteRepository = {
+  async createProperty(values) {
+    const [row] = await db.insert(properties).values(values).returning()
+    return row
+  },
+
+  async updateProperty(id, changes) {
+    await db.update(properties).set(changes).where(eq(properties.id, id))
+  },
+
+  async removeProperty(id) {
+    await db.delete(properties).where(eq(properties.id, id))
+  },
+
   async createTransaction({ client, seller, transaction, track }) {
     return db.transaction(async (tx) => {
       const clientId =
