@@ -52,14 +52,14 @@ export function PropertyCell({ transaction }: { transaction: Transaction }) {
   )
 }
 
-// Le total, et dessous le secteur de la transaction : celui de sa marge (« Nord »), « Sans secteur » quand la marge
-// n'en a pas. Le type de la transaction (le nom de la marge figée, « Location LS ») ne s'écrit plus ici : il se filtre
-// (« Type » du panneau « Filtres »).
+// Le total, et dessous le mode de commercialisation de la transaction : « Location » ou « Vente ». Le secteur (celui de
+// la marge) ne s'écrit plus ici : il se filtre (« Secteur » du panneau « Filtres »), comme le type de la transaction
+// (le nom de la marge figée, « Location LS »).
 export function PriceCell({ transaction }: { transaction: Transaction }) {
   return (
     <TwoLines
       primary={formatPrice(transaction.total)}
-      secondary={transaction.zone?.name ?? TRANSACTION.filter.zone.none}
+      secondary={TRANSACTION.form.commercialMode[transaction.commercialMode]}
     />
   )
 }

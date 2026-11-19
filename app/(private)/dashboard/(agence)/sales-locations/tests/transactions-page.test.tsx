@@ -130,6 +130,7 @@ const TRANSACTIONS_DATA = [
     margin: { name: "Location Blaine County", value: 20, operator: "decrease" },
     total: 36,
     status: "terminated",
+    commercialMode: "sale",
   }),
 ]
 
@@ -209,14 +210,18 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe("tableau", () => {
-  test("chaque ligne dit le bien et sa catégorie, le prix et le secteur, le client et son téléphone", async () => {
+  test("chaque ligne dit le bien et sa catégorie, le prix et le mode, le client et son téléphone", async () => {
     renderPage()
     const rows = await table()
     const first = (await within(rows).findByText("Eli House")).closest("tr")!
     expect(within(first).getByText("Décorations Proposées")).toBeInTheDocument()
     expect(within(first).getByText("$60")).toBeInTheDocument()
-    // Le secteur de la marge, dessous le prix ; le type (le nom de la marge) ne s'écrit plus dans le tableau.
-    expect(within(first).getByText("Nord")).toBeInTheDocument()
+    // Le mode de commercialisation, dessous le prix ; ni le secteur ni le type (le nom de la marge) ne s'écrivent plus
+    // dans le tableau.
+    expect(
+      within(first).getByText(TRANSACTION.form.commercialMode.rental)
+    ).toBeInTheDocument()
+    expect(within(first).queryByText("Nord")).not.toBeInTheDocument()
     expect(within(first).queryByText("Location LS")).not.toBeInTheDocument()
     // « Prénom Nom », jamais « Nom Prénom ».
     expect(within(first).getByText("Mitch Crown")).toBeInTheDocument()
@@ -224,17 +229,20 @@ describe("tableau", () => {
 
     const second = within(rows).getByText("Appart Lesters").closest("tr")!
     expect(within(second).getByText("$36")).toBeInTheDocument()
-    // Une marge sans secteur : « Sans secteur ».
+    // Une vente : « Vente ».
     expect(
-      within(second).getByText(TRANSACTION.filter.zone.none)
+      within(second).getByText(TRANSACTION.form.commercialMode.sale)
     ).toBeInTheDocument()
+    expect(
+      within(second).queryByText(TRANSACTION.filter.zone.none)
+    ).not.toBeInTheDocument()
     expect(
       within(second).queryByText("Location Blaine County")
     ).not.toBeInTheDocument()
     expect(within(second).getByText("Clarck Allen")).toBeInTheDocument()
   })
 
-  test("l'en-tête de la colonne du prix dit « Prix · Secteur »", async () => {
+  test("l'en-tête de la colonne du prix dit « Prix · Mode »", async () => {
     renderPage()
     const rows = await table()
     expect(
@@ -242,7 +250,7 @@ describe("tableau", () => {
         name: new RegExp(TRANSACTION.column.price),
       })
     ).toBeInTheDocument()
-    expect(TRANSACTION.column.price).toBe("Prix · Secteur")
+    expect(TRANSACTION.column.price).toBe("Prix · Mode")
   })
 
   test("le vendeur : ses initiales et « Prénom Nom » ; la clé et la facture ; la date", async () => {
