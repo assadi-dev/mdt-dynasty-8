@@ -382,14 +382,38 @@ describe("validateList", () => {
 })
 
 describe("validateTeamList (trombinoscope)", () => {
-  test("sans paramètre : par rang croissant (le plus haut d'abord), première page, 25 membres", () => {
+  test("sans paramètre : par date de création décroissante (le plus récent d'abord), première page, 25 membres", () => {
     expect(employeesValidator.validateTeamList({}).data).toEqual({
       page: 1,
       pageSize: 25,
       search: "",
-      orderBy: "rank",
-      orderDirection: "asc",
+      orderBy: "createdAt",
+      orderDirection: "desc",
     })
+  })
+
+  test("le sens par défaut suit le tri : croissant pour le rang (le plus haut d'abord), décroissant pour la date", () => {
+    expect(
+      employeesValidator.validateTeamList({ orderBy: "rank" }).data
+    ).toMatchObject({ orderBy: "rank", orderDirection: "asc" })
+    expect(
+      employeesValidator.validateTeamList({ orderBy: "createdAt" }).data
+    ).toMatchObject({ orderBy: "createdAt", orderDirection: "desc" })
+  })
+
+  test("garde le sens demandé, pour l'un comme pour l'autre tri", () => {
+    expect(
+      employeesValidator.validateTeamList({
+        orderBy: "createdAt",
+        orderDirection: "asc",
+      }).data
+    ).toMatchObject({ orderBy: "createdAt", orderDirection: "asc" })
+    expect(
+      employeesValidator.validateTeamList({
+        orderBy: "rank",
+        orderDirection: "desc",
+      }).data
+    ).toMatchObject({ orderBy: "rank", orderDirection: "desc" })
   })
 
   test("accepte les nombres en texte (query string) et retire les espaces de la recherche", () => {
@@ -404,7 +428,7 @@ describe("validateTeamList (trombinoscope)", () => {
       page: 2,
       pageSize: 15,
       search: "Weston",
-      orderBy: "rank",
+      orderBy: "createdAt",
       orderDirection: "desc",
     })
   })

@@ -148,7 +148,7 @@ describe("liste", () => {
     ).not.toBeInTheDocument()
   })
 
-  test("demande le plus haut rang d'abord : tri par rang croissant, 15 membres par page", async () => {
+  test("demande les derniers arrivés d'abord : tri par date de création décroissante, 15 membres par page", async () => {
     renderPage()
     await screen.findByText("Romy Lyons")
 
@@ -157,8 +157,8 @@ describe("liste", () => {
         page: 1,
         pageSize: 15,
         search: "",
-        orderBy: "rank",
-        orderDirection: "asc",
+        orderBy: "createdAt",
+        orderDirection: "desc",
       },
       expect.any(AbortSignal)
     )

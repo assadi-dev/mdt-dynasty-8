@@ -18,10 +18,14 @@ Page `/trombinoscope` et sa route `GET /api/v1/employees/team` en place, branch�
   l'annuaire de l'agence, vu de tout employé. Un compte suspendu ou archivé est déjà refusé par
   `AccountsServicesImpl.requireUser`. Si l'équipe doit rester privée à certains grades : exiger
   `dashboard:read` (déjà au catalogue, déjà donné à Employé) dans `team`, sans autre changement.
-- **Ordre** : le plus haut rang d'abord (`roles.level` croissant : Admin, Patron, puis les autres), puis
-  nom de famille, prénom, id. Une fiche sans grade (sans compte, ou compte sans rôle) passe **toujours en
-  dernier**, dans les deux sens de tri. Le contrat de liste (`orderBy=rank`, `orderDirection`) reste celui de
-  `convention-api.md` §5 ; le front demande toujours `rank` croissant, l'utilisateur ne choisit pas.
+- **Ordre** (changé le 19/11/2026) : **par date de création décroissante par défaut** : les derniers arrivés d'abord, l'id
+  départage deux fiches créées au même instant. Le contrat de liste (`orderBy`, `orderDirection`, `convention-api.md` §5)
+  accepte deux tris, `createdAt` (le défaut) et `rank` ; le sens par défaut suit le tri demandé (décroissant pour
+  `createdAt`, croissant pour `rank`). Le front demande toujours `createdAt` décroissant, l'utilisateur ne choisit pas. Le
+  tri par rang, la décision d'origine (le plus haut rang d'abord : `roles.level` croissant, Admin, Patron, puis les
+  autres, puis nom de famille, prénom, id ; une fiche sans grade **toujours en dernier**, dans les deux sens), reste
+  disponible par `orderBy=rank`. Une fiche reprise de la V1 porte la date de l'import (la V2 n'importe pas les dates), pas
+  celle de la V1.
 - **Recherche** : chaque mot dans le prénom, le nom ou le téléphone, dans n'importe quel ordre. **Jamais
   l'IBAN** : une recherche qui le trouverait le révélerait à qui n'a pas le droit de le lire.
 - **Qui apparaît** : toute fiche non archivée, y compris un employé dont le compte est suspendu et une fiche
