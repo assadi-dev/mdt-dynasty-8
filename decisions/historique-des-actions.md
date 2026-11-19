@@ -1,6 +1,6 @@
 # Historique des actions (journal d'audit)
 
-Décidé, **rien codé, aucune migration** · 19/11/2026 · branche `feat/historique-des-actions` · futur `features/audit/`, `database/drizzle/schemas/audit-logs.ts`, page `/admin/audit-logs`, onglet « Mes activités » de `/profil`
+Décidé, **rien codé, aucune migration** · 19/11/2026, maquette Open Design le 20/11/2026 (`maquette/decisions/bo-journal-audit.md`, à valider) · branche `feat/historique-des-actions` · futur `features/audit/`, `database/drizzle/schemas/audit-logs.ts`, page `/admin/audit-logs`, onglet « Mes activités » de `/profil`
 
 ## Décision
 
@@ -48,8 +48,9 @@ et la page est un placeholder (`app/(private)/admin/audit-logs/`) ; rien n'écri
 - **Liste blanche de champs par ressource**, jamais un dump du DTO. **Jamais de secret** (mot de passe, jeton). Tout le reste est stocké **en clair**,
   **IBAN compris** : ce n'est pas une donnée bancaire (décision du 19/11/2026), donc pas de niveau « sensible », pas de masquage, pas de `read-sensitive`.
 - **Photos** : les **données brutes** seulement (id du média, nom du fichier, ajoutées / retirées), jamais le contenu du fichier.
-- **Catégories à deux niveaux** : `category` (grandes familles, une **colonne** pour filtrer en SQL : vente, location, bien, client, compte, puis
-  équipe, accès, sécurité pour l'admin) et `resource` + `action` (filtre fin). Le profil n'affiche qu'un sous-ensemble des catégories ; chaque page prend
+- **Catégories à deux niveaux** : `category` (grandes familles, une **colonne** pour filtrer en SQL : **vente, location, bien, client, compte, équipe, agence** — « équipe » :
+  employés, comptes, rôles, suspensions ; « agence » : secteurs, marges, taxes, décorateurs, galerie ; liste arrêtée par la maquette du 20/11/2026, qui remplace
+  « équipe, accès, sécurité ») et `resource` + `action` (filtre fin). Le profil n'affiche qu'un sous-ensemble des catégories ; chaque page prend
   ce dont elle a besoin. Le mapping action → catégorie est dans le catalogue ; une transaction est « vente » ou « location » selon son mode.
 
 ### Écriture
@@ -80,6 +81,16 @@ et la page est un placeholder (`app/(private)/admin/audit-logs/`) ; rien n'écri
   une fiche anonymisée. À gérer en conflit (409 avec message) : un bien dont les photos ont dépassé les 30 jours de restauration, une transaction dont la
   ligne de `transaction_stats` doit être recréée par sa règle de suivi.
 
+### Page admin : détail en fenêtre, pas en aside (20/11/2026)
+
+- **Le détail d'une ligne s'ouvre dans une fenêtre à corps scrollable** (en-tête et pied fixes), **pas dans un panneau latéral** : choix de l'utilisateur, parce que le
+  journal doit être **consultable en responsive sur mobile** et qu'un aside est désactivé sous `sm` (comme Employés et Décorateurs). La fenêtre passe par
+  `useModalController` (`<Nom>Modal` dans `components/modal/`, aucun `detail/`) et se pose en **feuille du bas** sous `sm` (`MOBILE_SHEET_CLASS`, `decisions/modales.md`).
+- Le contenu suit la forme de `data` : modification → ancien / nouveau par champ (texte riche : « contenu modifié », sans les textes ; photos : données brutes) ; création → la
+  saisie ; suppression → l'instantané et « Restaurer » (rôle système) ; lot → la liste des éléments.
+- **Mobile** : sous `md`, le tableau devient un **fil de cartes regroupées par jour** (le gabarit de « Mes activités », avec l'auteur en plus). La page admin exige `audit-log:read-all` ;
+  l'onglet du profil, `audit-log:read`. Détail des trames : `maquette/decisions/bo-journal-audit.md`.
+
 ### Profil : indicateurs
 
 - Les indicateurs de « Mes activités » (ventes, locations, biens ajoutés, clients suivis) se **calculent sur les tables métier** (`transactions`…), pas
@@ -101,7 +112,7 @@ et la page est un placeholder (`app/(private)/admin/audit-logs/`) ; rien n'écri
 2. **Profil réel** : `listMyActivities` / `getMyActivitySummary` lisent la base, le mock disparaît.
 3. **Instrumentation** feature par feature : comptes (connexion, mot de passe, e-mail, déconnexion, suppression), clients, biens, transactions, puis le reste.
 4. **Permissions** : `read-all`, actions réservées au système, seed des rôles par défaut.
-5. **Page admin** : après la maquette Open Design.
+5. **Page admin** : maquette Open Design faite le 20/11/2026 (à valider), puis la page.
 6. **Restauration** : `restore` / `restoreMany` par feature, bouton et sélection multiple dans le journal.
 
 ## Points ouverts
@@ -118,4 +129,5 @@ et la page est un placeholder (`app/(private)/admin/audit-logs/`) ; rien n'écri
 - Connexions : échecs de connexion, adresse IP et navigateur conservés ou non — non tranché.
 - Rétention : purge par ancienneté (`purge`) — durée non tranchée.
 - Anonymisation d'un employé ou d'un client : l'ancien / nouveau et l'instantané contiennent leurs données ; non tranché (n'existe pas encore pour les clients).
-- Maquette de la page admin à faire (Open Design) : puces par catégorie, filtres, détail d'une ligne (avant / après), restauration, sélection multiple.
+- Maquette de la page admin : dessinée (liste, sélection, détail, restauration, mobile), **à valider** ; non dessinés : états chargement / vide / erreur, feuille de filtres et mode
+  sélection du mobile ; période (7, 30, 90 jours ?) et format de l'export non tranchés.
