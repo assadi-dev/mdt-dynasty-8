@@ -26,6 +26,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // L'outil d'import de la V1 (Tauri) est un projet à part, avec sa propre configuration.
+    "dynasty-backup/**",
   ]),
 ]);
 
