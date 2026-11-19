@@ -1,10 +1,10 @@
 import { z } from "zod"
 
 // La section « Galerie » de l'accueil du catalogue public (maquette `WMevK`) montre les catégories de la page
-// « Galerie » du back-office (`maquette/decisions/bo-galerie.md`) : au plus 5 catégories, chacune avec quelques-uns de
+// « Galerie » du back-office (`maquette/decisions/bo-galerie.md`) : au plus 10 catégories, chacune avec quelques-uns de
 // ses biens. L'accueil n'en montre que `GALLERY_PROPERTIES_SHOWN` par catégorie : « Tout voir » mène au catalogue
 // complet (`/properties`) pour les autres. Le back-office peut en placer `GALLERY_PROPERTIES_MAX` par catégorie.
-export const GALLERY_CATEGORIES_MAX = 5
+export const GALLERY_CATEGORIES_MAX = 10
 export const GALLERY_PROPERTIES_MAX = 10
 export const GALLERY_PROPERTIES_SHOWN = 4
 

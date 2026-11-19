@@ -169,7 +169,7 @@ besoin, jamais de dossier vide.
 
 - **Tableau de bord** : Dashboard (KPIs, top 3, annonces), Trombinoscope.
 - **Agence immobilière** : Biens, Biens d'exception (5 biens mis en avant, ordre fixe),
-  Galerie (max 5 catégories × 10 biens ; un bien peut être dans plusieurs catégories),
+  Galerie (max 10 catégories × 10 biens ; un bien peut être dans plusieurs catégories),
   Locations - Ventes (tableau avec tri, colonnes masquables, filtres), Clients, Disponibilités.
 - **Gestion de l'entreprise** : Employés, Marges, taxes et secteurs, Fournitures, Fourrière.
 - **Administration** : Comptes, Rôles & permissions, Journal d'audit.
@@ -352,7 +352,7 @@ via URL signée ou publique selon que le bien est publié.
   étapes** (fichiers, puis titre et description de chacun ; clic extérieur désactivé), un clic sur une carte ouvre l'aperçu (image dans la visionneuse
   `react-photo-view`, PDF dans un lecteur à pages continues avec zoom, responsive, par `react-pdf`, avec `pdfjs-dist` en dépendance directe) avec « Supprimer » — cf. `decisions/documents-des-clients.md` (fenêtres à dessiner dans la maquette).
 - Feature `gallery` en place (05/11/2026) : tables `gallery_categories` et `property_galleries` (migration `0025`),
-  catégories = `property_categories` (5 max, 10 biens chacune), publication d'un bloc (`PATCH /api/v1/gallery`), lecture du
+  catégories = `property_categories` (10 max, 10 biens chacune), publication d'un bloc (`PATCH /api/v1/gallery`), lecture du
   back-office (`GET /api/v1/gallery/manage`), choix de la page (`GET /api/v1/gallery/options`), lecture publique
   (`GET /api/v1/gallery`) ; la page `/dashboard/manage-catalog` (brouillon, glisser-déposer, fenêtres d'ajout, barre de publication,
   **API réelle**) est faite ; la section « La galerie » de l'accueil affiche la galerie publiée (lecture publique, mock optionnel par

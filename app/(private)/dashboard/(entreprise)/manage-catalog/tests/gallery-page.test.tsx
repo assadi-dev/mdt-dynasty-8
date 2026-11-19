@@ -195,7 +195,7 @@ describe("chargement", () => {
     ])
     expect(slotNames()).toEqual(["Villa Aurore", "Villa Céleste", "Vieux Mas"])
     expect(screen.getByText("Catégorie 01")).toBeInTheDocument()
-    expect(screen.getByText("2 / 5")).toBeInTheDocument()
+    expect(screen.getByText("2 / 10")).toBeInTheDocument()
     expect(screen.getByText("3 / 10")).toBeInTheDocument()
   })
 
@@ -385,9 +385,9 @@ describe("catégories", () => {
     )
   })
 
-  test("à 5 catégories, le bouton d'ajout est éteint", async () => {
+  test("à 10 catégories, le bouton d'ajout est éteint", async () => {
     fetchGallery.mockResolvedValue(
-      Array.from({ length: 5 }, (_, index) => ({
+      Array.from({ length: 10 }, (_, index) => ({
         id: `c${index}`,
         name: `Catégorie ${index}`,
         isVisible: true,
@@ -466,7 +466,11 @@ describe("biens d'une catégorie", () => {
     )
 
     expect(slotNames()).toEqual(["Villa Aurore", "Vieux Mas"])
-    expect(screen.getByText("2 / 10")).toBeInTheDocument()
+    expect(
+      within(
+        screen.getByRole("region", { name: "Villas & Domaines" })
+      ).getByText("2 / 10")
+    ).toBeInTheDocument()
   })
 
   test("la prochaine case libre et « Ajouter des biens » ouvrent la même fenêtre", async () => {
@@ -835,6 +839,6 @@ describe("galerie vide", () => {
       await screen.findByText(GALLERY.editor.empty.title)
     ).toBeInTheDocument()
     expect(screen.getByText(GALLERY.categories.empty)).toBeInTheDocument()
-    expect(screen.getByText("0 / 5")).toBeInTheDocument()
+    expect(screen.getByText("0 / 10")).toBeInTheDocument()
   })
 })

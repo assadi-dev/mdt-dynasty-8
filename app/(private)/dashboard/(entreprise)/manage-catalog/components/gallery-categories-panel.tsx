@@ -16,8 +16,8 @@ import { GALLERY_CATEGORIES_MAX } from "@/features/gallery/dto/schema"
 import type { GalleryDraft } from "../types/gallery"
 import { GalleryCategoryRow } from "./gallery-category-row"
 
-// L'étape 1 de la page (maquette `Y69r3`) : les catégories de la galerie dans l'ordre de l'accueil, 5 au plus, sur
-// 3 / 5 segments. Chaque ligne se monte, se descend, se glisse par sa poignée et se masque ; « Ajouter une catégorie »
+// L'étape 1 de la page (maquette `Y69r3`) : les catégories de la galerie dans l'ordre de l'accueil, 10 au plus, sur
+// 3 / 10 segments. Chaque ligne se monte, se descend, se glisse par sa poignée et se masque ; « Ajouter une catégorie »
 // s'éteint à la limite. Sans droit de modification, la liste n'a que ses lignes.
 export function GalleryCategoriesPanel({
   categories,

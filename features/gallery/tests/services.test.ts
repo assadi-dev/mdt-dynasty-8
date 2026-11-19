@@ -6,6 +6,7 @@ import { AccountsServicesImpl } from "@/features/accounts/services"
 import { PropertyPhotosServicesImpl } from "@/features/property-photos/services"
 import { ForbiddenError, ValidationError } from "@/lib/errors"
 
+import { GALLERY_CATEGORIES_MAX } from "../dto/schema"
 import type { GalleryPropertyRow } from "../entities/repository"
 import { GalleryReadRepositoriesImpl } from "../repositories/read"
 import { GalleryWriteRepositoriesImpl } from "../repositories/write"
@@ -296,10 +297,13 @@ describe("publish", () => {
   test("refuse une entrée invalide sans écrire", async () => {
     await expect(
       GalleryServicesImpl.publish({
-        categories: Array.from({ length: 6 }, (_, index) => ({
-          categoryId: `cat-${index}`,
-          propertyIds: [],
-        })),
+        categories: Array.from(
+          { length: GALLERY_CATEGORIES_MAX + 1 },
+          (_, index) => ({
+            categoryId: `cat-${index}`,
+            propertyIds: [],
+          })
+        ),
       })
     ).rejects.toBeInstanceOf(ValidationError)
     expect(write.replace).not.toHaveBeenCalled()

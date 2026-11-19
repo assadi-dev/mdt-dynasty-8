@@ -31,12 +31,12 @@ describe("validatePublish", () => {
 
   test.each([
     [
-      "6 catégories",
+      "11 catégories",
       ids("cat", GALLERY_CATEGORIES_MAX + 1).map((categoryId) => ({
         categoryId,
         propertyIds: [],
       })),
-      "Pas plus de 5 catégories dans la galerie.",
+      "Pas plus de 10 catégories dans la galerie.",
     ],
     [
       "11 biens dans une catégorie",
