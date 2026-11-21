@@ -382,7 +382,7 @@ via URL signée ou publique selon que le bien est publié.
   retrouvent par leur identité), vendeurs supprimés de la V1 repris en fiches archivées, clients « entreprise » — cf. `decisions/reprise-des-biens-v1.md`.
 - `.env` a été versionné par le passé : ses secrets sont dans l'historique git et
   doivent être changés si le dépôt a été poussé.
-- Pas encore implémentés : journal d'audit (depuis le 21/11/2026 la table `audit_logs`, le catalogue et le service d'écriture existent, seuls les clients et les biens écrivent
+- Pas encore implémentés : journal d'audit (depuis le 21/11/2026 la table `audit_logs`, le catalogue et le service d'écriture existent, seuls les clients, les biens et les transactions écrivent
   dans le journal (22/11/2026) et la lecture reste simulée : `decisions/historique-des-actions.md`), règle « dernier Admin » (à poser avec les
   actions supprimer / changer de rôle), création / blocage / reset de compte côté service.
 - Points ouverts : comptes en attente de validation (`account:validate` ?), actions de

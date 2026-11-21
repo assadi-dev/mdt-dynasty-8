@@ -172,7 +172,7 @@ Le **service de la feature écrit** son journal, après l'écriture réussie, pa
 - **L'écriture du journal est attendue** (`await`) : `features/` n'importe pas `next/server`, donc pas de `after()` ; le coût est un `INSERT`.
 - **Le libellé figé est le nom à la fin de l'action** (« Prénom Nom », `toFullName`) ; le **téléphone** et l'**ancien nom** (en cas de renommage) sont des termes de recherche. Le mapping reste dans une factory privée de `services.ts` (`auditEventFactory`).
 - **Auteur** : `currentUser.employeeId` rendu par `requirePermission` ; un compte sans fiche employé écrit quand même, sans auteur.
-- **Clients : fait** (`create`, `update`, `delete`, `deleteMany`, `declareDeathMany` ; `ClientsReadRepositoriesImpl.findByIds` ajouté ; tests dans `features/clients/tests/services.test.ts`). **Biens : faits** (voir ci-dessous). Suivent les transactions, puis les comptes — ces derniers à part : `audit/services.ts` importe `AccountsServicesImpl`, donc `accounts` ne peut pas appeler le journal sans cycle d'imports, et la connexion passe par le hook de session de Better Auth (`lib/auth.ts`) ; à trancher à ce moment-là.
+- **Clients : fait** (`create`, `update`, `delete`, `deleteMany`, `declareDeathMany` ; `ClientsReadRepositoriesImpl.findByIds` ajouté ; tests dans `features/clients/tests/services.test.ts`). **Biens et transactions : faits** (voir ci-dessous). Reste les comptes, à part : `audit/services.ts` importe `AccountsServicesImpl`, donc `accounts` ne peut pas appeler le journal sans cycle d'imports, et la connexion passe par le hook de session de Better Auth (`lib/auth.ts`) ; à trancher à ce moment-là.
 - **Biens : faits** (22/11/2026 ; `create`, `update`, `delete`, `deleteMany`, `setAvailableMany`, `setOnlineMany`). Ce que le bien a de particulier :
   - **L'avant d'une modification est déjà lu** par `update` (`current`, `currentPhotos`) : le journal compare le bien entier avant / après (`auditSourceFactory`), pas seulement les champs envoyés. Changer de mode écrit donc aussi le prix que le service remet à 0 (« de 30 000 à rien »).
   - **Références nommées** : le type et la catégorie s'écrivent `{ id, label }`. Les noms viennent de `PropertiesReadRepositoriesImpl.findReferenceNames` (une requête par table, **masqués ou supprimés compris**), pas des services `property-types` / `property-categories` : ceux-ci exigent `property-type:read`, que `property:delete` ne garantit pas. Un nom introuvable laisse l'identifiant tenir lieu de libellé.
@@ -183,6 +183,14 @@ Le **service de la feature écrit** son journal, après l'écriture réussie, pa
   - **La préparation du journal est protégée** (`journal(...)`) : lire des noms ou comparer ne fait jamais échouer une action déjà écrite (une panne est consignée). `create` journalise **hors** du `try` qui défait le bien si les photos échouent.
   - **Termes de recherche** : l'adresse, et l'ancien nom d'un bien renommé. Le type et la catégorie ne sont pas des termes de recherche (ils sont des filtres de la page).
   - `processedRows` (les lignes lues avant une action groupée que l'écriture a traitées, dans l'ordre de la demande) est promu dans `core/processed-rows.ts`, partagé avec les clients.
+- **Transactions : faites** (22/11/2026 ; `create`, `update`, `delete`, `deleteMany`). Ce que la location ou vente a de particulier :
+  - **Une action par opération, pas par mode** : `transaction.created` / `updated` / `deleted`. La catégorie (**vente** ou **location**) se lit sur `context.commercialMode`, écrit à chaque ligne depuis la transaction ; sans mode, la ligne serait refusée.
+  - **Source = la forme que l'app lit** (`Transaction`, via `transactionFactory`) : les taxes d'avant les types de taxe y sont déjà des pourcentages, donc l'avant et l'après se comparent à égalité (pas de faux changement). Les noms (client « Prénom Nom », bien) viennent des jointures que la lecture fait déjà : **aucune requête de noms en plus**, contrairement aux biens.
+  - **Références figées** : `clientId` et `propertyId` en `{ id, label }`, `transactionTypeId` avec le **nom de la marge figée** (`margin.name`) ; prix de base, taxes et total sont ceux figés à la création.
+  - **Seuls statut, clés et facture se modifient** (le reste est figé) : un `update` n'écrit que ces champs, et rien si les valeurs sont les mêmes.
+  - **Libellé** « Prénom Nom · Bien » (figé), **termes de recherche** : numéro de clé et facture (la nouvelle facture d'une modification devient cherchable).
+  - **Auteur** = le vendeur à la création (`employeeId` du compte, que `create` exige déjà) ; une modification ou une suppression par un compte sans fiche écrit sans auteur.
+  - `findByIds` ajouté au repository de lecture (jointures de `selectTransactions`), pour les suppressions groupées.
 - **Avant de tester sur une vraie base**, `0036` doit être appliquée : sinon chaque action instrumentée consigne une erreur d'écriture (sans conséquence fonctionnelle).
 
 ### Page admin : détail en fenêtre, pas en aside (20/11/2026)
@@ -217,7 +225,7 @@ Le **service de la feature écrit** son journal, après l'écriture réussie, pa
 
 1. **Socle** : la **table et sa migration sont faites** (`0036_audit_logs.sql`, vérifiée sur une base jetable : toute la chaîne de migrations s'applique, valeurs par défaut, clé étrangère vers `employees`, `data` volumineux, chemin JSON des champs modifiés). Le **catalogue d'audit, le service d'écriture et les paramètres de la liste sont faits aussi, tests compris** (21/11/2026). Reste le repository de lecture. **`pnpm db:migrate` s'applique à la demande de l'utilisateur**, une base à la fois (cf. les bases du serveur).
 2. **Profil réel** : `listMyActivities` / `getMyActivitySummary` lisent la base, le mock disparaît.
-3. **Instrumentation** feature par feature : **clients et biens (faits, 22/11/2026)**, puis transactions, comptes (connexion, mot de passe, e-mail, déconnexion, suppression), puis le reste.
+3. **Instrumentation** feature par feature : **clients, biens et transactions (faits, 22/11/2026)**, puis comptes (connexion, mot de passe, e-mail, déconnexion, suppression), puis le reste.
 4. **Permissions** : `read-all`, actions réservées au système, seed des rôles par défaut.
 5. **Page admin** : maquette Open Design faite le 20/11/2026 (à valider), puis la page.
 6. **Restauration** : `restore` / `restoreMany` par feature, bouton et sélection multiple dans le journal.
