@@ -49,8 +49,7 @@ Un **tableau** (`DataTable`, mode serveur, état dans l'URL) : la liste a besoin
   vente, une location « 12 500 $ / mois») ou l'étiquette **Supprimé** (rouge) / **Restauré** (neutre).
 - **Une ligne ouvre le détail** (clic sur la ligne ; survol en or/8). Seules les **suppressions restaurables et pas encore restaurées** ont une case à cocher (rôle système) ; les
   autres lignes n'en ont pas. La case d'en-tête est **partielle** quand une partie de la page est cochée.
-- **Lot** : une suppression groupée est **une ligne dépliable** (« 3 biens supprimés », chevron), ses éléments dessous ; cocher le lot coche ses éléments *(dépend de `batchId`,
-  à confirmer)*.
+- **Lot** : une suppression groupée est **une ligne dépliable** (« 3 biens supprimés », chevron), ses éléments dessous ; cocher le lot coche ses éléments (les lignes d'un même `batchId`).
 - **Pagination** partagée (15 par page).
 
 ## Fenêtre de détail (`journal-audit-detail.html`)
@@ -64,7 +63,7 @@ Le corps commence par deux cartes : **Auteur** (avatar, nom) et **Cible** (nom �
 2. **Suppression** — bandeau « Cette fiche est archivée, pas détruite : elle peut être restaurée par un administrateur », puis **« Instantané de la fiche »** (libellé / valeur). Pied :
    « Fermer » et **« Restaurer »** (or plein, rôle système seulement ; pour les autres, le pied n'a que « Fermer »).
 3. **Création** — **« Saisie »** : les champs saisis en libellé / valeur, la description en Markdown, puis les photos ajoutées. Pied : « Fermer » et « Ouvrir la fiche du bien ».
-4. **Lot** *(batchId, à confirmer)* — un compteur de cibles, une carte par élément avec « Restaurable » ; pied : « Fermer » et « Restaurer les 3 biens ».
+4. **Lot** (lignes de même `batchId`) — un compteur de cibles, une carte par élément avec « Restaurable » ; pied : « Fermer » et « Restaurer les 3 biens ».
 
 ## Description d'un bien : option C retenue (21/11/2026)
 
@@ -110,4 +109,3 @@ restauration pendant l'envoi (`useModalLock`).
 - **Catégories** : Ventes, Locations, Biens, Clients, Compte, **Équipe** (employés, comptes, rôles, suspensions) et **Agence** (secteurs, marges, taxes, décorateurs, galerie). Remplace la liste
   « équipe, accès, sécurité » de la fiche de décisions, trop fine pour des puces.
 - « Exporter » : format et contenu non tranchés.
-- Le lot dépliable suppose `batchId` (décision en attente).

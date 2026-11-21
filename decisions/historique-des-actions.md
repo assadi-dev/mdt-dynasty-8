@@ -36,7 +36,7 @@ et la page est un placeholder (`app/(private)/admin/audit-logs/`) ; rien n'écri
 
 - **Colonnes** (ce qu'on filtre, trie ou joint) : `actorId` (→ `employees.id`), `action` (clé du catalogue, ex. `client.updated`), `resource`, `category`, `targetId` (copie de
   l'identifiant, **sans clé étrangère** : la cible peut être supprimée), `targetLabel` (le nom de la cible **à l'instant de l'action**, jamais relu), **`searchText`**
-  (décidé le 21/11/2026, voir plus bas), `batchId` *(proposé, cf. points ouverts)*, `createdAt` et **`data`** (jsonb, le détail). Table en **écriture seule** : ni `updatedAt`, ni suppression douce.
+  (décidé le 21/11/2026, voir plus bas), `batchId` (décidé le 21/11/2026, voir « Écriture »), `createdAt` et **`data`** (jsonb, le détail). Table en **écriture seule** : ni `updatedAt`, ni suppression douce.
 - **`data` : un JSON pour le détail** (suggestion de l'utilisateur, 21/11/2026 ; forme proposée le même jour, sans objection). Jamais interrogé en SQL, seulement affiché. Il porte un
   numéro de version `v`, et sa forme dépend de l'action (le catalogue la déduit de l'action : **pas de champ `kind` stocké**) :
   - **création** : `{ v, input, context }`, les champs saisis ;
@@ -106,6 +106,9 @@ et la page est un placeholder (`app/(private)/admin/audit-logs/`) ; rien n'écri
   serait une nouvelle exception à `convention-code-metier.md` §0.
 - **Une ligne par élément**, y compris pour les actions groupées (chacune avec son avant / après) : l'historique d'une fiche (onglet « Historique » d'un
   client ou d'un bien, plus tard) se lit par un index sur la cible.
+- **`batchId`** (décidé le 21/11/2026) : un identifiant (UUID) généré **une fois par action groupée** (`deleteMany`, `declareDeathMany`, `setOnlineMany`…) et partagé par toutes les lignes qu'elle écrit ; vide pour une action
+  sur un seul élément. Colonne texte facultative, avec un index. Le service qui traite l'action le génère et le passe à `recordMany`. Il permet à la liste d'afficher « 12 biens supprimés » en **une ligne dépliable**, à la fenêtre de
+  détail de lister le lot, et de **restaurer tout un lot d'un clic**. Sans lui, on devinerait le lot par « même auteur, même seconde » (fragile) ; une seule ligne par lot ferait perdre l'avant / après de chaque fiche. Il ne change pas `data`.
 - Les autres features écrivent par **`AuditServicesImpl.record` / `recordMany`**, avec `currentUser.employeeId` comme auteur ; le service d'audit
   n'importe pas les features.
 
@@ -119,6 +122,7 @@ et la page est un placeholder (`app/(private)/admin/audit-logs/`) ; rien n'écri
   ligne déjà restaurée, ou supprimée de nouveau, ne propose pas de faux bouton.
 - **Zones et types** (index d'unicité sur le nom des lignes actives) : `restoreMany` traite les éléments **un par un** (`convention-code-metier.md` §8,
   exception des actions qui ne sont pas une seule requête SQL) ; un nom repris entre-temps est la raison de l'échec de cet élément, pas celle du lot.
+- **Un lot se restaure d'un clic** : « Restaurer les 3 biens » envoie les ids des lignes de même `batchId` à `restoreMany` de la feature (mêmes règles : une raison par échec, un seul toast).
 - **Sélection mixte dans le journal** : la page regroupe par ressource, envoie une requête par ressource, fusionne les résultats en un seul toast
   (succès / partiel / échec) et envoie les **parents d'abord** (clients et biens, puis transactions).
 - Le catalogue d'audit déclare dès le départ si une ressource est **restaurable**. Non restaurables : un compte supprimé (la ligne `user` a disparu),
@@ -164,8 +168,6 @@ et la page est un placeholder (`app/(private)/admin/audit-logs/`) ; rien n'écri
 
 ## Points ouverts
 
-- **`batchId`** *(proposé, sans réponse)* : une colonne facultative partagée par les lignes d'une même action groupée, pour afficher « 12 biens supprimés »
-  en un bloc et restaurer tout le lot en un clic.
 - **Rôles personnalisés existants** *(proposé, sans réponse)* : leur accorder `audit-log:read` une fois par un script de seed (ma préférence : voir sa
   propre trace n'est pas un privilège), ou laisser l'Admin le cocher à la main.
 - **Références** (type, catégorie, secteur, client) *(proposé, sans objection)* : stocker `{ id, label }` figé pour que le journal reste lisible après
