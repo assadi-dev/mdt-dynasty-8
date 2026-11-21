@@ -90,6 +90,27 @@ export const PropertiesReadRepositoriesImpl: IPropertiesReadRepository = {
       .where(and(inArray(properties.id, ids), notDeleted))
   },
 
+  async findReferenceNames(typeIds, categoryIds) {
+    const [types, categories] = await Promise.all([
+      typeIds.length === 0
+        ? []
+        : db
+            .select({ id: propertyTypes.id, name: propertyTypes.name })
+            .from(propertyTypes)
+            .where(inArray(propertyTypes.id, typeIds)),
+      categoryIds.length === 0
+        ? []
+        : db
+            .select({
+              id: propertyCategories.id,
+              name: propertyCategories.name,
+            })
+            .from(propertyCategories)
+            .where(inArray(propertyCategories.id, categoryIds)),
+    ])
+    return { types, categories }
+  },
+
   async findOnlineOptions() {
     return (
       db
@@ -186,9 +207,10 @@ export const PropertiesReadRepositoriesImpl: IPropertiesReadRepository = {
       db
         .select({
           total: count(),
-          availableTotal: sql<number>`count(*) filter (where ${properties.isAvailable})`.mapWith(
-            Number
-          ),
+          availableTotal:
+            sql<number>`count(*) filter (where ${properties.isAvailable})`.mapWith(
+              Number
+            ),
         })
         .from(properties)
         .where(where),

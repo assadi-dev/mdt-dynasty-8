@@ -3,6 +3,7 @@ import type { z } from "zod"
 import { creationDates } from "@/core/dates"
 import { NotFound } from "@/core/http/http-errors"
 import { toPaginated } from "@/core/params"
+import { processedRows } from "@/core/processed-rows"
 import type { ClientsWithCountsSqlInfer } from "@/db/schemas"
 import { AccountsServicesImpl } from "@/features/accounts/services"
 import type { RecordAuditDto } from "@/features/audit/dto/schema"
@@ -92,20 +93,6 @@ function auditEventFactory(
     ].filter((term): term is string => Boolean(term)),
     data,
   }
-}
-
-// Les clients lus avant l'écriture que l'écriture a traités, dans l'ordre de la demande : l'ordre de la base n'est pas celui des
-// lignes du journal.
-function processedRows(
-  ids: string[],
-  rows: ClientsWithCountsSqlInfer[],
-  done: Set<string>
-) {
-  const byId = new Map(rows.map((row) => [row.id, row]))
-  return ids.flatMap((id) => {
-    const row = byId.get(id)
-    return row && done.has(id) ? [row] : []
-  })
 }
 
 // Relit le client avec ses compteurs : la ligne qu'un repository d'écriture rend n'a que les colonnes de la table.
