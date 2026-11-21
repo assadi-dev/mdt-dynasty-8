@@ -5,6 +5,7 @@ import {
   desc,
   eq,
   ilike,
+  inArray,
   or,
   type AnyColumn,
   type SQL,
@@ -56,6 +57,14 @@ export const ClientsReadRepositoriesImpl: IClientsReadRepository = {
       .where(eq(clientsWithCounts.id, id))
       .limit(1)
     return row ?? null
+  },
+
+  async findByIds(ids) {
+    if (ids.length === 0) return []
+    return db
+      .select()
+      .from(clientsWithCounts)
+      .where(inArray(clientsWithCounts.id, ids))
   },
 
   async findPage(query) {
