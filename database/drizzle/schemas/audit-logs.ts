@@ -59,7 +59,7 @@ export const auditLogs = pgTable(
     id: text("id")
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),
-    actorId: text("actor_id").references(() => employees.id, {
+    authorId: text("author_id").references(() => employees.id, {
       onDelete: "restrict",
     }),
     action: text("action").notNull(),
@@ -74,7 +74,7 @@ export const auditLogs = pgTable(
   },
   (table) => [
     // « Mes activités » : les actions d'un employé, les plus récentes d'abord.
-    index("audit_logs_actor_created_idx").on(table.actorId, table.createdAt),
+    index("audit_logs_author_created_idx").on(table.authorId, table.createdAt),
     // Le journal de l'agence, par date, et filtré par catégorie.
     index("audit_logs_created_idx").on(table.createdAt),
     index("audit_logs_category_created_idx").on(

@@ -23,7 +23,7 @@ function rowFactory(
   const category = categoryOf(event.action, event.data.context)
   if (!category) return null
   return {
-    actorId: event.actorId,
+    authorId: event.authorId,
     action: event.action,
     resource: AUDIT_ACTION_CATALOG[event.action].resource,
     category,

@@ -18,7 +18,7 @@ const createMany = vi.mocked(AuditWriteRepositoriesImpl.createMany)
 let consoleError: ReturnType<typeof vi.spyOn>
 
 const clientCreated = (label: string) => ({
-  actorId: "emp-1",
+  authorId: "emp-1",
   action: "client.created" as const,
   targetId: `id-${label}`,
   targetLabel: label,
@@ -42,7 +42,7 @@ describe("record", () => {
     expect(createMany).toHaveBeenCalledTimes(1)
     expect(createMany).toHaveBeenCalledWith([
       {
-        actorId: "emp-1",
+        authorId: "emp-1",
         action: "client.created",
         resource: "client",
         category: "client",
@@ -57,7 +57,7 @@ describe("record", () => {
 
   test("une transaction est rangée en vente ou en location selon son mode", async () => {
     const base = {
-      actorId: "emp-1",
+      authorId: "emp-1",
       action: "transaction.created" as const,
       data: { input: { total: 1250000 } },
     }
@@ -74,9 +74,12 @@ describe("record", () => {
   })
 
   test("sans auteur ni cible (une action du système) : écrit quand même", async () => {
-    await AuditServicesImpl.record({ actorId: null, action: "account.sign-in" })
+    await AuditServicesImpl.record({
+      authorId: null,
+      action: "account.sign-in",
+    })
     expect(createMany.mock.calls[0][0][0]).toMatchObject({
-      actorId: null,
+      authorId: null,
       targetId: null,
       searchText: "",
       data: { v: 1 },
@@ -85,7 +88,7 @@ describe("record", () => {
 
   test("n'exige ni session ni permission : la connexion s'écrit sans session", async () => {
     await AuditServicesImpl.record({
-      actorId: "emp-1",
+      authorId: "emp-1",
       action: "account.sign-in",
     })
     expect(accounts.requireUser).not.toHaveBeenCalled()
@@ -94,7 +97,7 @@ describe("record", () => {
 
   test("ne lève jamais : une ligne invalide est consignée et rien n'est écrit", async () => {
     await expect(
-      AuditServicesImpl.record({ actorId: "emp-1", action: "client.updated" })
+      AuditServicesImpl.record({ authorId: "emp-1", action: "client.updated" })
     ).resolves.toBeUndefined()
     expect(createMany).not.toHaveBeenCalled()
     expect(consoleError).toHaveBeenCalledTimes(1)
@@ -110,7 +113,7 @@ describe("record", () => {
 
   test("une transaction sans mode est refusée plutôt que rangée au hasard", async () => {
     await AuditServicesImpl.record({
-      actorId: "emp-1",
+      authorId: "emp-1",
       action: "transaction.deleted",
       data: { snapshot: { total: 1 } },
     })
@@ -153,7 +156,7 @@ describe("recordMany : une action groupée", () => {
   test("une ligne invalide est écartée, les autres s'écrivent", async () => {
     await AuditServicesImpl.recordMany([
       clientCreated("A"),
-      { actorId: "emp-1", action: "client.deleted" },
+      { authorId: "emp-1", action: "client.deleted" },
       clientCreated("C"),
     ])
     const rows = createMany.mock.calls[0][0]

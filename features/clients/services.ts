@@ -71,7 +71,7 @@ function manyResultFactory(
 // L'événement du journal d'audit pour un client : son nom figé (« Prénom Nom ») et son téléphone, que la recherche retrouve. Un
 // client renommé garde aussi son ancien nom parmi les termes de recherche : chercher l'ancien nom retrouve la modification.
 function auditEventFactory(
-  actorId: string | null,
+  authorId: string | null,
   action: "client.created" | "client.updated" | "client.deleted",
   client: Pick<
     ClientsWithCountsSqlInfer,
@@ -82,7 +82,7 @@ function auditEventFactory(
 ): RecordAuditDto {
   const label = toFullName(client)
   return {
-    actorId,
+    authorId,
     action,
     targetId: client.id,
     targetLabel: label,

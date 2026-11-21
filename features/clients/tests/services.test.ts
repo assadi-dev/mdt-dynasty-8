@@ -630,7 +630,7 @@ describe("journal d'audit", () => {
       })
       expect(audit.record).toHaveBeenCalledTimes(1)
       expect(audit.record).toHaveBeenCalledWith({
-        actorId: EMPLOYEE_ID,
+        authorId: EMPLOYEE_ID,
         action: "client.created",
         targetId: "client-id",
         targetLabel: "Weston Dominic",
@@ -671,7 +671,7 @@ describe("journal d'audit", () => {
         lastName: "Dominic",
         gender: "male",
       })
-      expect(audit.record.mock.calls[0][0].actorId).toBeNull()
+      expect(audit.record.mock.calls[0][0].authorId).toBeNull()
     })
 
     test("une saisie refusée n'écrit rien", async () => {
@@ -695,7 +695,7 @@ describe("journal d'audit", () => {
       await ClientsServicesImpl.update("client-id", { phone: "555-0199" })
       expect(audit.record).toHaveBeenCalledTimes(1)
       expect(audit.record).toHaveBeenCalledWith({
-        actorId: EMPLOYEE_ID,
+        authorId: EMPLOYEE_ID,
         action: "client.updated",
         targetId: "client-id",
         targetLabel: "Weston Dominic",
@@ -777,7 +777,7 @@ describe("journal d'audit", () => {
       await ClientsServicesImpl.delete("client-id")
       expect(audit.record).toHaveBeenCalledTimes(1)
       expect(audit.record).toHaveBeenCalledWith({
-        actorId: EMPLOYEE_ID,
+        authorId: EMPLOYEE_ID,
         action: "client.deleted",
         targetId: "client-id",
         targetLabel: "Weston Dominic",
@@ -825,7 +825,7 @@ describe("journal d'audit", () => {
         "client.deleted",
       ])
       expect(events[0]).toMatchObject({
-        actorId: EMPLOYEE_ID,
+        authorId: EMPLOYEE_ID,
         targetLabel: "Prénom a Dominic",
         data: { snapshot: { firstName: "Prénom a" } },
       })
@@ -867,7 +867,7 @@ describe("journal d'audit", () => {
       // `b` l'était déjà (pas un échec, pas une modification) ; `c` n'a pas été traité.
       expect(events.map((event) => event.targetId)).toEqual(["a"])
       expect(events[0]).toMatchObject({
-        actorId: EMPLOYEE_ID,
+        authorId: EMPLOYEE_ID,
         action: "client.updated",
         data: { changes: [{ field: "isDead", from: false, to: true }] },
       })

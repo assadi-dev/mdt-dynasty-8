@@ -55,18 +55,18 @@ describe("validateActivitySummary", () => {
 
 describe("validateRecord", () => {
   const created = {
-    actorId: "emp-1",
+    authorId: "emp-1",
     action: "client.created",
     data: { input: { firstName: "Lester" } },
   }
 
   test("applique les défauts : cible, lot et termes de recherche vides, données en version 1", () => {
     const result = auditValidator.validateRecord({
-      actorId: null,
+      authorId: null,
       action: "account.sign-in",
     })
     expect(result.data).toEqual({
-      actorId: null,
+      authorId: null,
       action: "account.sign-in",
       targetId: null,
       targetLabel: null,
@@ -99,13 +99,13 @@ describe("validateRecord", () => {
   test("une création porte sa saisie", () => {
     expect(auditValidator.validateRecord(created).success).toBe(true)
     expect(
-      auditValidator.validateRecord({ actorId: "e", action: "client.created" })
+      auditValidator.validateRecord({ authorId: "e", action: "client.created" })
         .success
     ).toBe(false)
   })
 
   test("une modification porte au moins un changement", () => {
-    const base = { actorId: "e", action: "client.updated" }
+    const base = { authorId: "e", action: "client.updated" }
     expect(auditValidator.validateRecord(base).success).toBe(false)
     expect(
       auditValidator.validateRecord({ ...base, data: { changes: [] } }).success
@@ -119,7 +119,7 @@ describe("validateRecord", () => {
   })
 
   test("une suppression porte son instantané", () => {
-    const base = { actorId: "e", action: "client.deleted" }
+    const base = { authorId: "e", action: "client.deleted" }
     expect(auditValidator.validateRecord(base).success).toBe(false)
     expect(
       auditValidator.validateRecord({
@@ -131,7 +131,7 @@ describe("validateRecord", () => {
 
   test("une transaction porte son mode (vente ou location)", () => {
     const base = {
-      actorId: "e",
+      authorId: "e",
       action: "transaction.created",
       data: { input: { total: 1 } },
     }
@@ -161,7 +161,7 @@ describe("validateRecord", () => {
       },
       { field: "photos", added: [{ id: "m1", name: "a.jpg" }], removed: [] },
     ]
-    const base = { actorId: "e", action: "property.updated" }
+    const base = { authorId: "e", action: "property.updated" }
     expect(
       auditValidator.validateRecord({ ...base, data: { changes } }).success
     ).toBe(true)
@@ -196,13 +196,13 @@ describe("validateList : les filtres du journal", () => {
       orderDirection: "desc",
     })
     expect(result.data?.from).toBeUndefined()
-    expect(result.data?.actorIds).toBeUndefined()
+    expect(result.data?.authorIds).toBeUndefined()
   })
 
   test("se trie par chaque colonne de la page, dans les deux sens", () => {
     for (const orderBy of [
       "createdAt",
-      "actor",
+      "author",
       "action",
       "category",
       "targetLabel",
@@ -249,12 +249,12 @@ describe("validateList : les filtres du journal", () => {
 
   test("les auteurs : un tableau ou une liste séparée par des virgules", () => {
     expect(
-      auditValidator.validateList({ actorIds: "a, b ,a" }).data?.actorIds
+      auditValidator.validateList({ authorIds: "a, b ,a" }).data?.authorIds
     ).toEqual(["a", "b"])
     expect(
-      auditValidator.validateList({ actorIds: ["x"] }).data?.actorIds
+      auditValidator.validateList({ authorIds: ["x"] }).data?.authorIds
     ).toEqual(["x"])
-    expect(auditValidator.validateList({ actorIds: "" }).success).toBe(false)
+    expect(auditValidator.validateList({ authorIds: "" }).success).toBe(false)
   })
 
   test("les catégories, ressources et actions doivent exister", () => {

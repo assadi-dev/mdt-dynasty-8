@@ -144,12 +144,12 @@ export const AuditDataSchema = z.object({
 
 export type AuditData = z.infer<typeof AuditDataSchema>
 
-// Une action à journaliser, telle que les autres features la décrivent. `actorId` est la fiche de l'employé qui agit (null : une
+// Une action à journaliser, telle que les autres features la décrivent. `authorId` est la fiche de l'employé qui agit (null : une
 // action sans employé, comme le seed). `searchTerms` s'ajoutent au nom de la cible pour la recherche (noms des références, appareil
 // d'une connexion). Une ligne qui ne respecte pas la forme de son action est refusée : mieux vaut le voir que l'écrire de travers.
 export const recordAuditSchema = z
   .object({
-    actorId: z.string().nullable(),
+    authorId: z.string().nullable(),
     action: AuditActionSchema,
     targetId: z.string().nullable().default(null),
     targetLabel: z
@@ -192,11 +192,11 @@ export const recordAuditSchema = z
 export type RecordAuditDto = z.input<typeof recordAuditSchema>
 export type RecordAudit = z.output<typeof recordAuditSchema>
 
-// Les colonnes de la page admin sur lesquelles le journal se trie. `actor` trie par le nom de l'auteur (nom, puis prénom). Par défaut :
+// Les colonnes de la page admin sur lesquelles le journal se trie. `author` trie par le nom de l'auteur (nom, puis prénom). Par défaut :
 // la date, la plus récente d'abord (`createdAt` décroissant), quand rien n'est demandé.
 export const AUDIT_LOG_SORT_FIELDS = [
   "createdAt",
-  "actor",
+  "author",
   "action",
   "category",
   "targetLabel",
@@ -212,8 +212,8 @@ const listAuditLogsBase = createCollectionQuerySchema({
     // `AAAA-MM-JJ`, lus à l'heure du serveur, comme celle du tableau de bord ; une borne absente n'en pose pas.
     from: dayParam("La date de début doit être un jour au format AAAA-MM-JJ."),
     to: dayParam("La date de fin doit être un jour au format AAAA-MM-JJ."),
-    // Les auteurs (des fiches d'employés ; `actorIds=a,b` : l'un ou l'autre).
-    actorIds: listParam("Auteur invalide.").optional(),
+    // Les auteurs (des fiches d'employés ; `authorIds=a,b` : l'un ou l'autre).
+    authorIds: listParam("Auteur invalide.").optional(),
     // Les familles (`categories=sale,rental` : l'une ou l'autre), les ressources et les actions (le filtre fin).
     categories: listParam("Catégorie invalide.")
       .pipe(z.array(AuditCategorySchema, "Catégorie invalide."))

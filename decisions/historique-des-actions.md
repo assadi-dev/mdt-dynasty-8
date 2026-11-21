@@ -34,7 +34,7 @@ et la page est un placeholder (`app/(private)/admin/audit-logs/`) ; rien n'écri
 
 ### Ce qu'une ligne contient
 
-- **Colonnes** (ce qu'on filtre, trie ou joint) : `actorId` (→ `employees.id`), `action` (clé du catalogue, ex. `client.updated`), `resource`, `category`, `targetId` (copie de
+- **Colonnes** (ce qu'on filtre, trie ou joint) : `authorId` (→ `employees.id`), `action` (clé du catalogue, ex. `client.updated`), `resource`, `category`, `targetId` (copie de
   l'identifiant, **sans clé étrangère** : la cible peut être supprimée), `targetLabel` (le nom de la cible **à l'instant de l'action**, jamais relu), **`searchText`**
   (décidé le 21/11/2026, voir plus bas), `batchId` (décidé le 21/11/2026, voir « Écriture »), `createdAt` et **`data`** (jsonb, le détail). Table en **écriture seule** : ni `updatedAt`, ni suppression douce.
 - **`data` : un JSON pour le détail** (suggestion de l'utilisateur, 21/11/2026 ; forme proposée le même jour, sans objection). Jamais interrogé en SQL, seulement affiché. Il porte un
@@ -149,10 +149,10 @@ Faits dans `features/audit/` : `entities/audit-catalog.ts` (le catalogue), `enti
   | Paramètre | Sens |
   |---|---|
   | `search` | texte libre, 100 caractères au plus : chaque mot dans le nom de la cible, les noms des références ou l'appareil (`searchText`), ou dans le nom de l'auteur (jointure) |
-  | `orderBy` | `createdAt` (**défaut**), `actor` (nom puis prénom de l'auteur), `action`, `category`, `targetLabel` |
+  | `orderBy` | `createdAt` (**défaut**), `author` (nom puis prénom de l'auteur), `action`, `category`, `targetLabel` |
   | `orderDirection` | `asc` ou `desc` (**défaut `desc`**) : sans rien demander, **la date de création, la plus récente d'abord** |
   | `from`, `to` | la **fourchette de dates** de l'action : des jours `AAAA-MM-JJ`, bornes comprises, à l'heure du serveur ; une borne seule suffit, une borne vide n'en pose pas, `from` ne peut pas suivre `to` |
-  | `actorIds` | les auteurs (identifiants de fiche, `a,b` : l'un ou l'autre) |
+  | `authorIds` | les auteurs (identifiants de fiche, `a,b` : l'un ou l'autre) |
   | `categories`, `resources`, `actions` | les familles, les ressources et les actions (valeurs du catalogue, séparées par des virgules : l'une ou l'autre) |
   | `targetId` | l'historique d'une fiche (avec `resources`) |
   | `batchId` | les lignes d'une même action groupée |
