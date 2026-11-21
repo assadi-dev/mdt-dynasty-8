@@ -1,6 +1,6 @@
 # Historique des actions (journal d'audit)
 
-Décidé le 19/11/2026, maquette Open Design le 20/11/2026 (`maquette/decisions/bo-journal-audit.md`, à valider). **Fait le 21/11/2026 : la table `audit_logs` (`database/drizzle/schemas/audit-logs.ts`) et sa migration `0036_audit_logs.sql`, pas encore appliquée à une base** ; rien d'autre n'est codé. Branche `feat/historique-des-actions` · à venir `features/audit/`, page `/admin/audit-logs`, onglet « Mes activités » de `/profil`
+Décidé le 19/11/2026, maquette Open Design le 20/11/2026 (`maquette/decisions/bo-journal-audit.md`, à valider). **Fait le 21/11/2026 : la table `audit_logs` (`database/drizzle/schemas/audit-logs.ts`) et sa migration `0036_audit_logs.sql`, pas encore appliquée à une base**, puis **le catalogue d'audit, le service d'écriture (`record`, `recordMany`, `changes`, `values`) et les paramètres de la liste** (même jour). Rien n'écrit encore dans le journal (aucune feature n'est instrumentée), la lecture et le profil restent simulés. Branche `feat/historique-des-actions` · à venir `features/audit/`, page `/admin/audit-logs`, onglet « Mes activités » de `/profil`
 
 ## Décision
 
@@ -129,6 +129,39 @@ et la page est un placeholder (`app/(private)/admin/audit-logs/`) ; rien n'écri
   une fiche anonymisée. À gérer en conflit (409 avec message) : un bien dont les photos ont dépassé les 30 jours de restauration, une transaction dont la
   ligne de `transaction_stats` doit être recréée par sa règle de suivi.
 
+### Catalogue, service d'écriture et paramètres de la liste (21/11/2026)
+
+Faits dans `features/audit/` : `entities/audit-catalog.ts` (le catalogue), `entities/audit-diff.ts` (les fonctions pures), `dto/schema.ts` (`recordAuditSchema`, `listAuditLogsSchema`), `services.ts`, `repositories/write.ts`.
+
+- **Catalogue des actions** : 17 clés — `account.sign-in`, `password-changed`, `email-changed`, `sessions-revoked`, `deleted` ; puis `created`, `updated`, `deleted`, `restored` pour `client`, `property` et `transaction`. Chacune
+  dit sa **ressource**, sa **forme** (`event`, `created`, `updated`, `deleted`, `restored` : ce que porte son `data`) et sa **catégorie** (sept familles : vente, location, bien, client, compte, équipe, agence). Une transaction est rangée en
+  « vente » ou « location » selon `data.context.commercialMode`, et **refusée sans mode** plutôt que rangée au hasard. Une ressource ou une action s'ajoute quand la feature qui l'écrit est instrumentée.
+- **Champs audités** (la liste blanche) : par ressource, chaque champ a son libellé français, sa **nature** (texte, nombre, montant, booléen, date, énumération, référence, riche, liste, json) et, pour une énumération, le libellé de chaque
+  code. Les clés sont celles des DTO. Un test vérifie qu'aucun nom de champ ne ressemble à un secret.
+- **Service d'écriture** : `record(event)` et `recordMany(events)` **ne lèvent jamais** (forme invalide ou base qui refuse : consigné par `console.error`, l'action de l'appelant continue). Ni session ni permission : l'appelant a déjà contrôlé
+  ses droits et donne l'auteur ; la connexion s'écrit sans session. La forme est vérifiée (une création porte `input`, une modification au moins un changement, une suppression son `snapshot`). La **catégorie vient du catalogue**, jamais de l'appelant ;
+  `searchText` est `normalizeSearchText(nom de la cible + searchTerms)` (sans casse ni accents : **la même fonction** servira à normaliser ce que la personne tape). `recordMany` écrit en **une requête** les lignes d'une action groupée et leur
+  donne un même `batchId` (généré) dès qu'il y en a plus d'une ; une ligne invalide est écartée, les autres s'écrivent.
+- **Fonctions pures pour les features** : `changes(resource, before, after)` (ancien / nouveau de chaque champ qui change, dans l'ordre du catalogue ; **vide si rien n'a changé : on n'écrit alors aucune ligne**) et
+  `values(resource, source)` (la saisie ou l'instantané, sans les champs vides). Une référence se compare par son identifiant, une liste par ses identifiants (un changement d'ordre n'est pas une modification), un texte riche par ses blocs de Markdown.
+- **Paramètres de la liste du journal** (`listAuditLogsSchema`, pour le futur `GET`) — la pagination commune (`page`, `pageSize` de 1 à 100, 25 par défaut), puis :
+
+  | Paramètre | Sens |
+  |---|---|
+  | `search` | texte libre, 100 caractères au plus : chaque mot dans le nom de la cible, les noms des références ou l'appareil (`searchText`), ou dans le nom de l'auteur (jointure) |
+  | `orderBy` | `createdAt` (**défaut**), `actor` (nom puis prénom de l'auteur), `action`, `category`, `targetLabel` |
+  | `orderDirection` | `asc` ou `desc` (**défaut `desc`**) : sans rien demander, **la date de création, la plus récente d'abord** |
+  | `from`, `to` | la **fourchette de dates** de l'action : des jours `AAAA-MM-JJ`, bornes comprises, à l'heure du serveur ; une borne seule suffit, une borne vide n'en pose pas, `from` ne peut pas suivre `to` |
+  | `actorIds` | les auteurs (identifiants de fiche, `a,b` : l'un ou l'autre) |
+  | `categories`, `resources`, `actions` | les familles, les ressources et les actions (valeurs du catalogue, séparées par des virgules : l'une ou l'autre) |
+  | `targetId` | l'historique d'une fiche (avec `resources`) |
+  | `batchId` | les lignes d'une même action groupée |
+  | `restorable` | « À restaurer » : les suppressions que rien n'a restaurées depuis ; réservé au rôle système |
+
+  Le sélecteur de période de la page envoie `from` et `to` (« Cette semaine » par défaut) ; l'API sans période rend tout. `dayParam`, le jour `AAAA-MM-JJ`, a été **promu dans `core/params.ts`** (le tableau de bord l'importe maintenant) plutôt
+  que dupliqué.
+- **Pas encore fait** : le repository de lecture et le service qui lit (liste, détail), la route, les permissions `audit-log:*`, et l'instrumentation des features.
+
 ### Page admin : détail en fenêtre, pas en aside (20/11/2026)
 
 - **Le détail d'une ligne s'ouvre dans une fenêtre à corps scrollable** (en-tête et pied fixes), **pas dans un panneau latéral** : choix de l'utilisateur, parce que le
@@ -159,7 +192,7 @@ et la page est un placeholder (`app/(private)/admin/audit-logs/`) ; rien n'écri
 
 ## Ordre de livraison
 
-1. **Socle** : la **table et sa migration sont faites** (`0036_audit_logs.sql`, vérifiée sur une base jetable : toute la chaîne de migrations s'applique, valeurs par défaut, clé étrangère vers `employees`, `data` volumineux, chemin JSON des champs modifiés). Restent le catalogue d'audit, le service d'écriture et les tests. **`pnpm db:migrate` s'applique à la demande de l'utilisateur**, une base à la fois (cf. les bases du serveur).
+1. **Socle** : la **table et sa migration sont faites** (`0036_audit_logs.sql`, vérifiée sur une base jetable : toute la chaîne de migrations s'applique, valeurs par défaut, clé étrangère vers `employees`, `data` volumineux, chemin JSON des champs modifiés). Le **catalogue d'audit, le service d'écriture et les paramètres de la liste sont faits aussi, tests compris** (21/11/2026). Reste le repository de lecture. **`pnpm db:migrate` s'applique à la demande de l'utilisateur**, une base à la fois (cf. les bases du serveur).
 2. **Profil réel** : `listMyActivities` / `getMyActivitySummary` lisent la base, le mock disparaît.
 3. **Instrumentation** feature par feature : comptes (connexion, mot de passe, e-mail, déconnexion, suppression), clients, biens, transactions, puis le reste.
 4. **Permissions** : `read-all`, actions réservées au système, seed des rôles par défaut.
