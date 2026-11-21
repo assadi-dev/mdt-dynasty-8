@@ -34,13 +34,57 @@ et la page est un placeholder (`app/(private)/admin/audit-logs/`) ; rien n'écri
 
 ### Ce qu'une ligne contient
 
-- Colonnes prévues : `actorId` (→ `employees.id`), `action` (clé du catalogue, ex. `client.updated`), `resource`, `category`, `targetId` (copie de
-  l'identifiant, **sans clé étrangère** : la cible peut être supprimée), `targetLabel` (le nom de la cible **à l'instant de l'action**, jamais relu),
-  `data` (jsonb), `createdAt`, plus un contexte (appareil des connexions). Table en **écriture seule** : ni `updatedAt`, ni suppression douce.
-- **`data` selon l'action** :
-  - **création** : `{ input }`, les champs saisis ;
-  - **modification** : `{ changes: [{ field, from, to }] }`, l'**ancienne et la nouvelle valeur** de **chaque propriété qui a changé** ;
-  - **suppression** : un instantané de l'élément (pour l'affichage ; la restauration lève la suppression douce, elle ne recrée rien depuis lui).
+- **Colonnes** (ce qu'on filtre, trie ou joint) : `actorId` (→ `employees.id`), `action` (clé du catalogue, ex. `client.updated`), `resource`, `category`, `targetId` (copie de
+  l'identifiant, **sans clé étrangère** : la cible peut être supprimée), `targetLabel` (le nom de la cible **à l'instant de l'action**, jamais relu), **`searchText`**
+  (décidé le 21/11/2026, voir plus bas), `batchId` *(proposé, cf. points ouverts)*, `createdAt` et **`data`** (jsonb, le détail). Table en **écriture seule** : ni `updatedAt`, ni suppression douce.
+- **`data` : un JSON pour le détail** (suggestion de l'utilisateur, 21/11/2026 ; forme proposée le même jour, sans objection). Jamais interrogé en SQL, seulement affiché. Il porte un
+  numéro de version `v`, et sa forme dépend de l'action (le catalogue la déduit de l'action : **pas de champ `kind` stocké**) :
+  - **création** : `{ v, input, context }`, les champs saisis ;
+  - **modification** : `{ v, changes, context }` ; `changes` liste **chaque propriété qui a changé** : `{ field, from, to }` (l'**ancienne et la nouvelle valeur**), `{ field, chars: { from, to }, removed, added }`
+    pour un texte riche (les blocs retirés et ajoutés), `{ field, added: [{ id, name }], removed: [{ id, name }] }` pour une liste (photos : données brutes) ;
+  - **suppression** : `{ v, snapshot }`, un instantané de l'élément (pour l'affichage ; la restauration lève la suppression douce, elle ne recrée rien depuis lui) ;
+  - **événement sans champ** (connexion, mot de passe) : `{ v, context }` ; **restauration** : `{ v, context: { deletedEntryId } }`, qui relie la ligne à la suppression d'origine ;
+  - `context` : ce qui sert à l'affichage et à la catégorie sans faire partie du changement (mode d'une transaction, total calculé par le serveur, secteur, appareil d'une connexion).
+- **Valeur stockée selon la nature du champ** : texte, nombre, booléen, date (ISO), montant → la valeur brute ; énumération (statut d'une vente) → le **code** (le libellé vient du catalogue) ;
+  **référence** (type, client, secteur) → `{ id, label }` **figé**, pour que le journal reste lisible après un renommage ; texte riche → ses blocs retirés et ajoutés (ci-dessous) ; liste → les ids et noms ajoutés / retirés.
+  **Aucune limite de longueur** (décidé le 21/11/2026) : ni sur `data`, ni sur ses propriétés, ni sur `searchText`.
+  **Texte riche (la description d'un bien, un document TipTap en base)** — **option C retenue le 21/11/2026** (le surlignage de mots, C+, est écarté) : l'entrée de `changes` est
+  `{ field: "description", chars: { from, to }, removed: [bloc…], added: [bloc…] }`, soit l'ampleur (le compte du texte lu, sans la syntaxe Markdown, comme le compteur du formulaire), puis les **blocs retirés et ajoutés**.
+  Un bloc est un paragraphe, un titre ou un élément de liste, **en Markdown** ; les blocs inchangés ne figurent pas. Le journal ne voit que du Markdown, jamais le JSON TipTap (l'app échange du Markdown, `services.ts` convertit :
+  `docToMarkdown` / `markdownToDoc`). Le serveur compare le Markdown de l'ancien document (`docToMarkdown`) à celui du nouveau passé par le même aller-retour que l'écriture (`docToMarkdown(markdownToDoc(reçu))`) : enregistrer
+  sans rien modifier ne produit pas de faux changement dû à la normalisation, et **rien n'est écrit** sans différence. La comparaison de blocs est une fonction pure (plus longue sous-suite commune), sans nouvelle dépendance.
+  **À la création et dans l'instantané d'une suppression**, un champ riche est son **Markdown en entier** (une chaîne) ; la nature « riche » vient du catalogue, le nombre de caractères se calcule à l'affichage.
+  Exemple, la modification d'un bien de la maquette :
+
+  ```json
+  {
+    "v": 1,
+    "changes": [
+      { "field": "name", "from": "Duplex Mirror Pk", "to": "Duplex Mirror Park" },
+      { "field": "salePrice", "from": 1200000, "to": 1250000 },
+      { "field": "propertyTypeId",
+        "from": { "id": "…", "label": "Appartement" }, "to": { "id": "…", "label": "Duplex" } },
+      { "field": "description", "chars": { "from": 412, "to": 538 },
+        "removed": ["Villa moderne avec vue sur la mer, deux chambres."],
+        "added": ["Villa moderne de 320 m² avec vue sur la mer, **trois chambres** et piscine.", "## Équipements"] },
+      { "field": "photos",
+        "added": [{ "id": "…", "name": "salon-01.jpg" }],
+        "removed": [{ "id": "…", "name": "facade-2019.jpg" }] }
+    ],
+    "context": { "commercialMode": "both" }
+  }
+  ```
+
+- **Calcul du diff** : une fonction pure et testée compare l'avant et l'après sur les seuls champs du catalogue, après normalisation (espaces retirés, `""` devient `null`). **Rien n'est écrit quand rien n'a
+  changé** (une modification identique ne crée aucune ligne).
+- **Lecture** : le service ne renvoie **jamais le JSON brut** mais une vue calculée (libellé du champ pris dans le catalogue, avant, après), qui est ce que la fenêtre de détail affiche. Un champ inconnu ou une
+  version `v` inconnue s'affiche avec sa clé brute, sans faire échouer la page.
+- **Garde-fous** : un schéma Zod valide la **forme** du JSON à l'écriture ; **aucun plafond de longueur** (décidé le 21/11/2026, comme la description d'un bien, que rien ne borne : `decisions/texte-riche.md`).
+  Conséquence : **la liste du journal ne charge pas `data` en entier** (il peut être volumineux) mais seulement ce qu'elle affiche — `data->'context'` et la liste des champs modifiés, par un chemin JSON —, et la fenêtre de détail le charge
+  à la demande, par identifiant. Le JSON étant clé par champ, une anonymisation (non tranchée) peut retirer les champs personnels d'une ligne sans toucher au reste.
+- **`searchText`** (décidé le 21/11/2026) : une colonne de texte **calculée à l'écriture** (le nom de la cible, les noms des références, l'appareil d'une connexion ; sans casse ni accents). La recherche « Cible, auteur… » de la
+  page admin et celle de « Mes activités » font un `ILIKE` dessus, au lieu de viser un chemin du JSON qui change d'une ressource à l'autre. **L'auteur n'y figure pas** : il se cherche par jointure sur sa fiche
+  (prénom, nom), qui peut changer ou être anonymisée.
 - **Catalogue d'audit défini dans le code** (comme celui des permissions) : par ressource, les champs audités, avec leur libellé français, leur nature
   (texte, nombre, argent, booléen, référence, riche, liste). Il sert à calculer le diff, à écrire les phrases (« Prix et description mis à jour ») et à
   nommer les colonnes de la page admin. **Les textes affichés ne sont pas stockés** : ils se calculent à la lecture, une reformulation vaut aussi
@@ -86,7 +130,7 @@ et la page est un placeholder (`app/(private)/admin/audit-logs/`) ; rien n'écri
 - **Le détail d'une ligne s'ouvre dans une fenêtre à corps scrollable** (en-tête et pied fixes), **pas dans un panneau latéral** : choix de l'utilisateur, parce que le
   journal doit être **consultable en responsive sur mobile** et qu'un aside est désactivé sous `sm` (comme Employés et Décorateurs). La fenêtre passe par
   `useModalController` (`<Nom>Modal` dans `components/modal/`, aucun `detail/`) et se pose en **feuille du bas** sous `sm` (`MOBILE_SHEET_CLASS`, `decisions/modales.md`).
-- Le contenu suit la forme de `data` : modification → ancien / nouveau par champ (texte riche : « contenu modifié », sans les textes ; photos : données brutes) ; création → la
+- Le contenu suit la forme de `data` : modification → ancien / nouveau par champ (texte riche : les blocs retirés et ajoutés du Markdown ; photos : données brutes) ; création → la
   saisie ; suppression → l'instantané et « Restaurer » (rôle système) ; lot → la liste des éléments.
 - **Filtres de la page admin** (21/11/2026) : la **catégorie** est un `select` (pas de puces), la **période** reprend **le sélecteur du tableau de bord** (calendrier de plage et périodes prédéfinies), **« Cette semaine » par
   défaut** (lundi à aujourd'hui), sur la date de l'action. À l'implémentation, `DashboardPeriodPicker` se **promeut dans `components/shared/`** (textes en paramètres), pas de copie. Le profil garde son `select` de période
@@ -124,8 +168,6 @@ et la page est un placeholder (`app/(private)/admin/audit-logs/`) ; rien n'écri
   en un bloc et restaurer tout le lot en un clic.
 - **Rôles personnalisés existants** *(proposé, sans réponse)* : leur accorder `audit-log:read` une fois par un script de seed (ma préférence : voir sa
   propre trace n'est pas un privilège), ou laisser l'Admin le cocher à la main.
-- **Description d'un bien** (document TipTap sans limite) *(proposé, sans réponse)* : stocker seulement « modifiée », pas l'avant / après du contenu,
-  qui doublerait le poids à chaque édition.
 - **Références** (type, catégorie, secteur, client) *(proposé, sans objection)* : stocker `{ id, label }` figé pour que le journal reste lisible après
   un renommage.
 - **Restauration hors du premier lot** *(proposé, sans objection)*.

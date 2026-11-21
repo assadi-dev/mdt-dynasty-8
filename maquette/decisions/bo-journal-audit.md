@@ -7,6 +7,7 @@ Trames dans **Open Design** (projet « Dynasty 8 — Back-office »), 20/11/2026
 | `journal-audit.html` | liste, 1440 px, vue du rôle système | `bo-journal-audit-v4.png` |
 | `journal-audit-selection.html` | filtre « À restaurer », lot déplié, 6 éléments cochés, barre d'actions | `bo-journal-audit-selection-v4.png` |
 | `journal-audit-periode.html` | sélecteur de période ouvert : bureau (deux mois) et mobile (un mois) | `bo-journal-audit-periode-v4.png` |
+| `journal-audit-description.html` | description d'un bien (option C retenue) : états de la carte, texte long, création | `bo-journal-audit-description-v4.png` |
 | `journal-audit-detail.html` | fenêtre de détail : modification, suppression, création, lot | `bo-journal-audit-detail-v4.png` |
 | `journal-audit-restauration.html` | confirmation, toasts de résultat, menus « ⋮ », vue du Patron | `bo-journal-audit-restauration-v4.png` |
 | `journal-audit-mobile.html` | 390 px : fil par jour, feuille du bas | `bo-journal-audit-mobile-v4.png` |
@@ -58,12 +59,24 @@ Fenêtre de 600 px : **en-tête fixe** (médaillon, titre « Bien modifié », �
 Le corps commence par deux cartes : **Auteur** (avatar, nom) et **Cible** (nom à cet instant). Ensuite, selon l'action :
 
 1. **Modification** — « Modifications · N » : une carte par champ changé, avec le libellé du champ et sa nature à droite. **Ancienne valeur** (rouge, barrée) → **nouvelle valeur** (or doux) pour
-   texte, montant et référence (type, catégorie, secteur : le nom figé). **Texte riche** : « Contenu modifié », avec la mention que l'ancien et le nouveau texte ne sont pas conservés.
+   texte, montant et référence (type, catégorie, secteur : le nom figé). **Texte riche** (la description d'un bien) : les **blocs retirés et ajoutés** du Markdown, voir plus bas.
    **Liste** (photos) : les données brutes, `+ salon-01.jpg` / `− facade-2019.jpg`, avec « 3 ajoutées · 1 retirée ». Pied : « Fermer » et « Ouvrir la fiche du bien » (contour or).
 2. **Suppression** — bandeau « Cette fiche est archivée, pas détruite : elle peut être restaurée par un administrateur », puis **« Instantané de la fiche »** (libellé / valeur). Pied :
    « Fermer » et **« Restaurer »** (or plein, rôle système seulement ; pour les autres, le pied n'a que « Fermer »).
-3. **Création** — **« Saisie »** : les champs saisis en libellé / valeur, puis les photos ajoutées. Pied : « Fermer » et « Ouvrir la fiche du bien ».
+3. **Création** — **« Saisie »** : les champs saisis en libellé / valeur, la description en Markdown, puis les photos ajoutées. Pied : « Fermer » et « Ouvrir la fiche du bien ».
 4. **Lot** *(batchId, à confirmer)* — un compteur de cibles, une carte par élément avec « Restaurable » ; pied : « Fermer » et « Restaurer les 3 biens ».
+
+## Description d'un bien : option C retenue (21/11/2026)
+
+La description d'un bien est un texte riche (document TipTap en base, Markdown pour l'app). **Option C retenue** : la fenêtre de détail montre les **blocs retirés et ajoutés** du Markdown. Le surlignage des mots (C+) est
+**écarté**, et il n'y a **aucune limite de longueur**. Trame : `journal-audit-description.html` (la carte est aussi dans `journal-audit-detail.html` et dans la feuille du mobile). Données : `decisions/historique-des-actions.md`.
+
+- **Carte « Description »** de la liste des modifications : à droite l'ampleur (« 412 → 538 caractères », le compte du texte lu, sans la syntaxe Markdown, comme le compteur du formulaire), dessous **une ligne par bloc**
+  ajouté ou retiré : **`−`** sur fond rouge/8 (bloc retiré), **`+`** sur fond or/12 (bloc ajouté), le texte en `--fg-2`. Seuls les blocs qui changent figurent (paragraphe, titre, élément de liste), pas les blocs inchangés.
+- **Le Markdown est affiché tel qu'il est stocké**, sans rendu : les signes (`**`, `##`, `-`) en gris (`--meta`). Aucun éditeur, aucune dépendance à TipTap, et un changement de mise en forme reste visible.
+- **États** : description **vide** puis remplie (que des `+`, « 0 → 214 caractères ») ; **effacée** (que des `−`) ; **mise en forme seule** (même texte, signes différents, « 214 → 214 caractères » et la mention « Seule la mise en forme a
+  changé. ») ; **texte long** : **affiché en entier**, sans coupure ni mention de troncature, la fenêtre défile (« Aucune limite de longueur : la fenêtre défile. »).
+- **Création** : sous « Saisie », la carte Description montre le Markdown saisi en entier, une ligne par bloc, sans marqueur (fond neutre), avec son nombre de caractères.
 
 ## Restauration (`journal-audit-restauration.html`, `journal-audit-selection.html`)
 
