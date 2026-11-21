@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { listParam } from "@/core/params"
+import { dayParam, listParam } from "@/core/params"
 import { TRANSACTION_COMMERCIAL_MODES } from "@/features/transaction-types/dto/schema"
 
 // Les indicateurs du tableau de bord, tels que la page les lit (`GET /api/v1/dashboard/kpis`). Montants en
@@ -9,29 +9,6 @@ import { TRANSACTION_COMMERCIAL_MODES } from "@/features/transaction-types/dto/s
 // La période, facultative : les contrats dont la date de début (`startedAt`) tombe entre `from` et `to`, jours
 // compris (« 2026-11-01 » et « 2026-11-30 » couvrent tout novembre). Une borne absente n'en pose pas ; sans
 // aucune, tous les contrats comptent. Des jours (`AAAA-MM-JJ`), pas des heures : lus à l'heure du serveur.
-const DATE_PARAM = /^\d{4}-\d{2}-\d{2}$/
-
-function dayParam(message: string) {
-  return (
-    z
-      .string()
-      .trim()
-      .refine((value) => value === "" || DATE_PARAM.test(value), { message })
-      .refine(
-        (value) => {
-          if (value === "") return true
-          const [year, month, day] = value.split("-").map(Number)
-          const date = new Date(year, month - 1, day)
-          // « 2026-02-31 » n'existe pas : le jour se recale sur mars.
-          return date.getMonth() === month - 1 && date.getDate() === day
-        },
-        { message }
-      )
-      // Une valeur vide (`?from=`) vaut « pas de borne ».
-      .transform((value) => (value === "" ? undefined : value))
-      .optional()
-  )
-}
 
 // La période, partagée par toutes les lectures du tableau de bord : les mêmes deux bornes, la même règle d'ordre.
 const periodFields = {

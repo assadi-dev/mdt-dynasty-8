@@ -1,5 +1,17 @@
 import { z } from "zod"
 
+import { booleanParam, dayParam, listParam } from "@/core/params"
+import { createCollectionQuerySchema } from "@/features/paginations/dto/schema"
+
+import {
+  AUDIT_ACTION_CATALOG,
+  AUDIT_ACTIONS,
+  AUDIT_CATEGORIES,
+  AUDIT_CATEGORY_BY_COMMERCIAL_MODE,
+  AUDIT_RESOURCES,
+  categoryOf,
+} from "../entities/audit-catalog"
+
 // Catégories d'activité, dans l'ordre des filtres de « Mon profil ».
 export const ACTIVITY_TYPES = [
   "sale",
@@ -83,3 +95,153 @@ export const activitySummaryPeriodSchema = z.object({
 })
 
 export type ActivitySummaryDto = z.input<typeof activitySummaryPeriodSchema>
+
+// ─── Le journal : écriture et lecture (cf. `decisions/historique-des-actions.md`) ───
+
+export const AuditCategorySchema = z.enum(AUDIT_CATEGORIES)
+export const AuditResourceSchema = z.enum(AUDIT_RESOURCES)
+export const AuditActionSchema = z.enum(AUDIT_ACTIONS)
+
+// La version du contrat de `data`. Elle monte quand sa forme change ; une version inconnue s'affiche à la lecture avec ses
+// clés brutes, sans faire échouer la page.
+export const AUDIT_DATA_VERSION = 1
+
+// Une valeur du journal : n'importe quel JSON. **Aucune limite de longueur** (décidé le 21/11/2026), ni ici ni dans `data`.
+const AuditValueSchema = z.json()
+const AuditValuesSchema = z.record(z.string(), AuditValueSchema)
+const AuditItemSchema = z.object({ id: z.string(), name: z.string() })
+
+// Une propriété modifiée, sous l'une de ses trois formes : ancien / nouveau, texte riche (blocs de Markdown retirés et ajoutés),
+// liste (éléments ajoutés et retirés).
+export const AuditChangeSchema = z.union([
+  z.object({ field: z.string(), from: AuditValueSchema, to: AuditValueSchema }),
+  z.object({
+    field: z.string(),
+    chars: z.object({
+      from: z.number().int().nonnegative(),
+      to: z.number().int().nonnegative(),
+    }),
+    removed: z.array(z.string()),
+    added: z.array(z.string()),
+  }),
+  z.object({
+    field: z.string(),
+    added: z.array(AuditItemSchema),
+    removed: z.array(AuditItemSchema),
+  }),
+])
+
+export type AuditChange = z.infer<typeof AuditChangeSchema>
+
+// Le détail d'une ligne : sa forme dépend de l'action (`AUDIT_KINDS`).
+export const AuditDataSchema = z.object({
+  v: z.number().int().min(1).default(AUDIT_DATA_VERSION),
+  input: AuditValuesSchema.optional(),
+  changes: z.array(AuditChangeSchema).optional(),
+  snapshot: AuditValuesSchema.optional(),
+  context: AuditValuesSchema.optional(),
+})
+
+export type AuditData = z.infer<typeof AuditDataSchema>
+
+// Une action à journaliser, telle que les autres features la décrivent. `actorId` est la fiche de l'employé qui agit (null : une
+// action sans employé, comme le seed). `searchTerms` s'ajoutent au nom de la cible pour la recherche (noms des références, appareil
+// d'une connexion). Une ligne qui ne respecte pas la forme de son action est refusée : mieux vaut le voir que l'écrire de travers.
+export const recordAuditSchema = z
+  .object({
+    actorId: z.string().nullable(),
+    action: AuditActionSchema,
+    targetId: z.string().nullable().default(null),
+    targetLabel: z
+      .string()
+      .nullable()
+      .default(null)
+      .transform((label) => label?.trim() || null),
+    batchId: z.string().nullable().default(null),
+    searchTerms: z.array(z.string()).default([]),
+    data: AuditDataSchema.default({ v: AUDIT_DATA_VERSION }),
+  })
+  .superRefine((event, ctx) => {
+    const { kind, category } = AUDIT_ACTION_CATALOG[event.action]
+    const missing = (path: string, message: string) =>
+      ctx.addIssue({ code: "custom", path: ["data", path], message })
+
+    if (kind === "created" && !event.data.input) {
+      missing("input", "Une création porte la saisie (`input`).")
+    }
+    if (kind === "updated" && !event.data.changes?.length) {
+      missing(
+        "changes",
+        "Une modification porte au moins un changement (`changes`)."
+      )
+    }
+    if (kind === "deleted" && !event.data.snapshot) {
+      missing("snapshot", "Une suppression porte l'instantané (`snapshot`).")
+    }
+    if (
+      category === AUDIT_CATEGORY_BY_COMMERCIAL_MODE &&
+      categoryOf(event.action, event.data.context) === null
+    ) {
+      missing(
+        "context",
+        "Une transaction porte son mode (`context.commercialMode` : sale ou rental)."
+      )
+    }
+  })
+
+export type RecordAuditDto = z.input<typeof recordAuditSchema>
+export type RecordAudit = z.output<typeof recordAuditSchema>
+
+// Les colonnes de la page admin sur lesquelles le journal se trie. `actor` trie par le nom de l'auteur (nom, puis prénom). Par défaut :
+// la date, la plus récente d'abord (`createdAt` décroissant), quand rien n'est demandé.
+export const AUDIT_LOG_SORT_FIELDS = [
+  "createdAt",
+  "actor",
+  "action",
+  "category",
+  "targetLabel",
+] as const
+
+// La liste du journal d'agence (`audit-log:read-all`). Recherche : chaque mot dans le nom de la cible, les noms des références ou
+// l'appareil (`searchText`), ou dans le nom de l'auteur. Filtres : un par champ, absent = tous.
+const listAuditLogsBase = createCollectionQuerySchema({
+  sortFields: AUDIT_LOG_SORT_FIELDS,
+  defaultOrderBy: "createdAt",
+  filters: {
+    // La période : la date de l'action, jours compris (`2026-11-16` à `2026-11-20` couvrent la semaine entière). Des jours
+    // `AAAA-MM-JJ`, lus à l'heure du serveur, comme celle du tableau de bord ; une borne absente n'en pose pas.
+    from: dayParam("La date de début doit être un jour au format AAAA-MM-JJ."),
+    to: dayParam("La date de fin doit être un jour au format AAAA-MM-JJ."),
+    // Les auteurs (des fiches d'employés ; `actorIds=a,b` : l'un ou l'autre).
+    actorIds: listParam("Auteur invalide.").optional(),
+    // Les familles (`categories=sale,rental` : l'une ou l'autre), les ressources et les actions (le filtre fin).
+    categories: listParam("Catégorie invalide.")
+      .pipe(z.array(AuditCategorySchema, "Catégorie invalide."))
+      .optional(),
+    resources: listParam("Ressource invalide.")
+      .pipe(z.array(AuditResourceSchema, "Ressource invalide."))
+      .optional(),
+    actions: listParam("Action invalide.")
+      .pipe(z.array(AuditActionSchema, "Action invalide."))
+      .optional(),
+    // L'historique d'une fiche (un client, un bien) : sa cible, avec la ressource.
+    targetId: z.string().trim().min(1, "Cible invalide.").optional(),
+    // Les lignes d'une même action groupée.
+    batchId: z.string().trim().min(1, "Lot invalide.").optional(),
+    // « À restaurer » : les suppressions que rien n'a restaurées depuis. Réservé au rôle système (`audit-log:restore`).
+    restorable: booleanParam("Filtre « à restaurer » invalide.").optional(),
+  },
+})
+
+export const listAuditLogsSchema = listAuditLogsBase.refine(
+  ({ from, to }) => !from || !to || from <= to,
+  {
+    message: "La date de début ne peut pas suivre la date de fin.",
+    path: ["from"],
+  }
+)
+
+// Ce que l'appelant fournit (tout est facultatif) ; `ListAuditLogsQuery` est la valeur validée, défauts appliqués, que les
+// repositories reçoivent.
+export type ListAuditLogsDto = z.input<typeof listAuditLogsSchema>
+export type ListAuditLogsQuery = z.infer<typeof listAuditLogsSchema>

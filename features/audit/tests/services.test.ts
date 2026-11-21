@@ -9,6 +9,10 @@ import { AuditServicesImpl } from "../services"
 vi.mock("@/features/accounts/services", () => ({
   AccountsServicesImpl: { requireUser: vi.fn() },
 }))
+// Le journal s'écrit par `repositories/write`, qui ouvre la base : ces tests ne lisent que le mock des activités.
+vi.mock("../repositories/write", () => ({
+  AuditWriteRepositoriesImpl: { createMany: vi.fn() },
+}))
 
 const accounts = vi.mocked(AccountsServicesImpl)
 
