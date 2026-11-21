@@ -1,5 +1,7 @@
 import { Conflict } from "@/core/http/http-errors"
 import { toPaginated } from "@/core/params"
+import type { RecordAuditDto } from "@/features/audit/dto/schema"
+import { AuditServicesImpl } from "@/features/audit/services"
 import { RolesServicesImpl } from "@/features/roles/services"
 import { toFullName } from "@/lib/full-name"
 import { toMediaUrl } from "@/lib/media-url"
@@ -33,6 +35,25 @@ async function requireActiveSession() {
     throw new UnauthenticatedError()
   }
   return session
+}
+
+// L'événement du journal d'audit pour une action du titulaire sur **son propre** compte : il est l'auteur et la cible, sans libellé
+// (l'auteur suffit, et le nom d'un compte supprimé ne reste pas figé dans le journal). Pas d'adresse e-mail, ni ancienne ni nouvelle : le
+// journal ne garde que l'événement (`decisions/historique-des-actions.md`).
+function selfEventFactory(
+  currentUser: CurrentUser,
+  action:
+    | "account.password-changed"
+    | "account.email-changed"
+    | "account.sessions-revoked"
+    | "account.deleted"
+): RecordAuditDto {
+  return {
+    authorId: currentUser.employeeId,
+    action,
+    targetId: currentUser.id,
+    targetLabel: null,
+  }
 }
 
 // Une ligne de la liste : l'identité de la fiche, le reste du compte.
@@ -167,6 +188,9 @@ export const AccountsServicesImpl: AccountsServices = {
       throw new Conflict("Cette adresse e-mail est déjà utilisée.")
     }
     await AccountsWriteRepositoriesImpl.updateEmail(currentUser.id, newEmail)
+    await AuditServicesImpl.record(
+      selfEventFactory(currentUser, "account.email-changed")
+    )
     return { email: newEmail }
   },
 
@@ -182,11 +206,17 @@ export const AccountsServicesImpl: AccountsServices = {
       currentUser.id,
       result.data.newPassword
     )
+    await AuditServicesImpl.record(
+      selfEventFactory(currentUser, "account.password-changed")
+    )
   },
 
   async signOutEverywhere() {
-    await AccountsServicesImpl.requireUser()
+    const currentUser = await AccountsServicesImpl.requireUser()
     await AccountsWriteRepositoriesImpl.revokeAllSessions()
+    await AuditServicesImpl.record(
+      selfEventFactory(currentUser, "account.sessions-revoked")
+    )
   },
 
   async deleteMyAccount(dto) {
@@ -211,6 +241,25 @@ export const AccountsServicesImpl: AccountsServices = {
       )
     if (!passwordIsValid) throw new InvalidPasswordError()
     await AccountsWriteRepositoriesImpl.deleteAccount(currentUser.id)
+    await AuditServicesImpl.record(
+      selfEventFactory(currentUser, "account.deleted")
+    )
+  },
+
+  async recordSignIn(userId) {
+    try {
+      const employee =
+        await AccountsReadRepositoriesImpl.findEmployeeByUserId(userId)
+      await AuditServicesImpl.record({
+        authorId: employee?.id ?? null,
+        action: "account.sign-in",
+        targetId: userId,
+        targetLabel: null,
+      })
+    } catch (error) {
+      // La connexion n'échoue jamais parce que le journal n'a pas pu s'écrire.
+      console.error("[audit] Connexion non journalisée.", error)
+    }
   },
 
   async syncMyAccountName(person) {

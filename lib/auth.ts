@@ -89,6 +89,18 @@ export const auth = betterAuth({
             })
           }
         },
+        // La connexion s'écrit dans le journal d'audit, sans session (elle vient de s'ouvrir). `accounts/services` est chargé à
+        // l'appel : ses repositories importent ce fichier, un import statique ferait un cycle de modules. `recordSignIn` ne lève jamais ;
+        // le `try` couvre le chargement : une connexion n'échoue pas parce que le journal n'a pas pu s'écrire.
+        after: async (session) => {
+          try {
+            const { AccountsServicesImpl } =
+              await import("@/features/accounts/services")
+            await AccountsServicesImpl.recordSignIn(session.userId)
+          } catch (error) {
+            console.error("[audit] Connexion non journalisée.", error)
+          }
+        },
       },
     },
   },

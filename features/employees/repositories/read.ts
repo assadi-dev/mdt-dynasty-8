@@ -330,10 +330,16 @@ export const EmployeesReadRepositoriesImpl: IEmployeesReadRepository = {
       .selectDistinct({
         userId: user.id,
         role: { level: roles.level, kind: roles.kind },
+        employee: {
+          id: employees.id,
+          firstName: employees.firstName,
+          lastName: employees.lastName,
+        },
       })
       .from(session)
       .innerJoin(user, eq(session.userId, user.id))
       .leftJoin(roles, eq(user.roleId, roles.id))
+      .leftJoin(employees, eq(employees.userId, user.id))
     return rows
   },
 

@@ -1,5 +1,4 @@
 import type { AuditLogsSqlInsert } from "@/db/schemas"
-import { AccountsServicesImpl } from "@/features/accounts/services"
 import { ValidationError } from "@/lib/errors"
 
 import type { RecordAudit } from "./dto/schema"
@@ -37,6 +36,14 @@ function rowFactory(
   }
 }
 
+// L'utilisateur connecté, pour « Mes activités ». `accounts` appelle le journal (mot de passe, e-mail, déconnexion, connexion) : un import
+// statique de `accounts/services` ici ferait un cycle de modules, qui détraque aussi les doublures des tests. Chargé à l'appel, comme
+// `roles/` le fait d'`accounts` (cf. `decisions/page-roles.md`).
+async function requireUser() {
+  const { AccountsServicesImpl } = await import("@/features/accounts/services")
+  return AccountsServicesImpl.requireUser()
+}
+
 // Le journal ne fait jamais échouer l'action : tout est attrapé ici et consigné.
 async function write(events: unknown[]) {
   try {
@@ -68,14 +75,14 @@ export const AuditServicesImpl: AuditServices = {
   async listMyActivities(dto = {}) {
     const result = auditValidator.validateListMyActivities(dto)
     if (!result.success) throw new ValidationError(result.error)
-    await AccountsServicesImpl.requireUser()
+    await requireUser()
     return ActivitiesMock.list(result.data)
   },
 
   async getMyActivitySummary(dto = {}) {
     const result = auditValidator.validateActivitySummary(dto)
     if (!result.success) throw new ValidationError(result.error)
-    await AccountsServicesImpl.requireUser()
+    await requireUser()
     return ActivitiesMock.summary(result.data.period)
   },
 
