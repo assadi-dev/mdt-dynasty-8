@@ -1,6 +1,6 @@
 # Historique des actions (journal d'audit)
 
-Décidé, **rien codé, aucune migration** · 19/11/2026, maquette Open Design le 20/11/2026 (`maquette/decisions/bo-journal-audit.md`, à valider) · branche `feat/historique-des-actions` · futur `features/audit/`, `database/drizzle/schemas/audit-logs.ts`, page `/admin/audit-logs`, onglet « Mes activités » de `/profil`
+Décidé le 19/11/2026, maquette Open Design le 20/11/2026 (`maquette/decisions/bo-journal-audit.md`, à valider). **Fait le 21/11/2026 : la table `audit_logs` (`database/drizzle/schemas/audit-logs.ts`) et sa migration `0036_audit_logs.sql`, pas encore appliquée à une base** ; rien d'autre n'est codé. Branche `feat/historique-des-actions` · à venir `features/audit/`, page `/admin/audit-logs`, onglet « Mes activités » de `/profil`
 
 ## Décision
 
@@ -159,7 +159,7 @@ et la page est un placeholder (`app/(private)/admin/audit-logs/`) ; rien n'écri
 
 ## Ordre de livraison
 
-1. **Socle** : table, catalogue d'audit, service d'écriture, tests. **La migration n'est générée (`pnpm db:generate`) qu'à la demande explicite.**
+1. **Socle** : la **table et sa migration sont faites** (`0036_audit_logs.sql`, vérifiée sur une base jetable : toute la chaîne de migrations s'applique, valeurs par défaut, clé étrangère vers `employees`, `data` volumineux, chemin JSON des champs modifiés). Restent le catalogue d'audit, le service d'écriture et les tests. **`pnpm db:migrate` s'applique à la demande de l'utilisateur**, une base à la fois (cf. les bases du serveur).
 2. **Profil réel** : `listMyActivities` / `getMyActivitySummary` lisent la base, le mock disparaît.
 3. **Instrumentation** feature par feature : comptes (connexion, mot de passe, e-mail, déconnexion, suppression), clients, biens, transactions, puis le reste.
 4. **Permissions** : `read-all`, actions réservées au système, seed des rôles par défaut.
