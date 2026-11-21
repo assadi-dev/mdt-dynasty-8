@@ -139,6 +139,13 @@ export const TransactionsReadRepositoriesImpl: ITransactionsReadRepository = {
     return (row satisfies TransactionRow | undefined) ?? null
   },
 
+  async findByIds(ids) {
+    if (ids.length === 0) return []
+    return selectTransactions().where(
+      and(inArray(transactions.id, ids), notDeleted)
+    )
+  },
+
   async findPage(query) {
     const { where, orderBy, limit, offset } = PaginationsServicesImpl.toClauses(
       query,

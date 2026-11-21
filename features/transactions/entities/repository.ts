@@ -51,6 +51,9 @@ export type TransactionRow = {
 // Les transactions supprimées (suppression douce) ne sont jamais renvoyées.
 export interface ITransactionsReadRepository {
   findById(id: string): Promise<TransactionRow | null>
+  // Les transactions qui existent parmi `ids`, dans un ordre quelconque : un identifiant inconnu ou supprimé n'y figure pas. Le
+  // journal d'audit les lit avant une suppression groupée, pour en garder l'instantané.
+  findByIds(ids: string[]): Promise<TransactionRow[]>
   // Une page filtrée et triée, le nombre total de lignes qui correspondent aux filtres, et le nombre de
   // pages qu'elles font (`totalPage`, 0 sans résultat).
   findPage(query: ListTransactionsQuery): Promise<{
