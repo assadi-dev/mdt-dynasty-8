@@ -160,7 +160,20 @@ Faits dans `features/audit/` : `entities/audit-catalog.ts` (le catalogue), `enti
 
   Le sélecteur de période de la page envoie `from` et `to` (« Cette semaine » par défaut) ; l'API sans période rend tout. `dayParam`, le jour `AAAA-MM-JJ`, a été **promu dans `core/params.ts`** (le tableau de bord l'importe maintenant) plutôt
   que dupliqué.
-- **Pas encore fait** : le repository de lecture et le service qui lit (liste, détail), la route, les permissions `audit-log:*`, et l'instrumentation des features.
+- **Pas encore fait** : le repository de lecture et le service qui lit (liste, détail), la route, les permissions `audit-log:*`, et l'instrumentation des features (les clients sont faits, voir ci-dessous).
+
+### Instrumentation des features (22/11/2026)
+
+Le **service de la feature écrit** son journal, après l'écriture réussie, par `AuditServicesImpl.record` / `recordMany` : ni décorateur, ni trigger SQL (ils perdraient l'auteur, les libellés figés et la catégorie), ni bus d'événements. Décidé avec l'utilisateur :
+
+- **L'avant se lit dans le service** (une lecture de plus par modification ou suppression, avec le repository de lecture de la feature) : PostgreSQL 17 ne rend pas l'ancienne ligne d'un `UPDATE … RETURNING`. Une fenêtre de course minuscule entre la lecture et l'écriture est acceptée (journal best-effort).
+- **`create`** écrit `*.created` avec `input = values(...)` ; **`update`** écrit `*.updated` avec `changes(avant, saisie)`, et **rien si rien n'a changé** (renvoyer les mêmes valeurs, vider un champ déjà vide) ; **`delete`** écrit `*.deleted` avec l'instantané lu avant.
+- **Actions groupées** (`deleteMany`, `declareDeathMany`…) : une lecture groupée (`findByIds`), puis **une ligne par élément réellement traité** (dans l'ordre de la demande), en un `recordMany` qui leur donne un `batchId`. Un élément déjà dans l'état demandé n'est pas une modification : pas de ligne.
+- **L'écriture du journal est attendue** (`await`) : `features/` n'importe pas `next/server`, donc pas de `after()` ; le coût est un `INSERT`.
+- **Le libellé figé est le nom à la fin de l'action** (« Prénom Nom », `toFullName`) ; le **téléphone** et l'**ancien nom** (en cas de renommage) sont des termes de recherche. Le mapping reste dans une factory privée de `services.ts` (`auditEventFactory`).
+- **Auteur** : `currentUser.employeeId` rendu par `requirePermission` ; un compte sans fiche employé écrit quand même, sans auteur.
+- **Clients : fait** (`create`, `update`, `delete`, `deleteMany`, `declareDeathMany` ; `ClientsReadRepositoriesImpl.findByIds` ajouté ; tests dans `features/clients/tests/services.test.ts`). Suivent les biens, les transactions, puis les comptes — ces derniers à part : `audit/services.ts` importe `AccountsServicesImpl`, donc `accounts` ne peut pas appeler le journal sans cycle d'imports, et la connexion passe par le hook de session de Better Auth (`lib/auth.ts`) ; à trancher à ce moment-là.
+- **Avant de tester sur une vraie base**, `0036` doit être appliquée : sinon chaque action instrumentée consigne une erreur d'écriture (sans conséquence fonctionnelle).
 
 ### Page admin : détail en fenêtre, pas en aside (20/11/2026)
 
@@ -194,7 +207,7 @@ Faits dans `features/audit/` : `entities/audit-catalog.ts` (le catalogue), `enti
 
 1. **Socle** : la **table et sa migration sont faites** (`0036_audit_logs.sql`, vérifiée sur une base jetable : toute la chaîne de migrations s'applique, valeurs par défaut, clé étrangère vers `employees`, `data` volumineux, chemin JSON des champs modifiés). Le **catalogue d'audit, le service d'écriture et les paramètres de la liste sont faits aussi, tests compris** (21/11/2026). Reste le repository de lecture. **`pnpm db:migrate` s'applique à la demande de l'utilisateur**, une base à la fois (cf. les bases du serveur).
 2. **Profil réel** : `listMyActivities` / `getMyActivitySummary` lisent la base, le mock disparaît.
-3. **Instrumentation** feature par feature : comptes (connexion, mot de passe, e-mail, déconnexion, suppression), clients, biens, transactions, puis le reste.
+3. **Instrumentation** feature par feature : **clients (fait, 22/11/2026)**, puis biens, transactions, comptes (connexion, mot de passe, e-mail, déconnexion, suppression), puis le reste.
 4. **Permissions** : `read-all`, actions réservées au système, seed des rôles par défaut.
 5. **Page admin** : maquette Open Design faite le 20/11/2026 (à valider), puis la page.
 6. **Restauration** : `restore` / `restoreMany` par feature, bouton et sélection multiple dans le journal.
