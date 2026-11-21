@@ -88,6 +88,9 @@ et la page est un placeholder (`app/(private)/admin/audit-logs/`) ; rien n'écri
   `useModalController` (`<Nom>Modal` dans `components/modal/`, aucun `detail/`) et se pose en **feuille du bas** sous `sm` (`MOBILE_SHEET_CLASS`, `decisions/modales.md`).
 - Le contenu suit la forme de `data` : modification → ancien / nouveau par champ (texte riche : « contenu modifié », sans les textes ; photos : données brutes) ; création → la
   saisie ; suppression → l'instantané et « Restaurer » (rôle système) ; lot → la liste des éléments.
+- **Filtres de la page admin** (21/11/2026) : la **catégorie** est un `select` (pas de puces), la **période** reprend **le sélecteur du tableau de bord** (calendrier de plage et périodes prédéfinies), **« Cette semaine » par
+  défaut** (lundi à aujourd'hui), sur la date de l'action. À l'implémentation, `DashboardPeriodPicker` se **promeut dans `components/shared/`** (textes en paramètres), pas de copie. Le profil garde son `select` de période
+  (7 / 30 / 90 jours) et ses puces : c'est un autre écran.
 - **Mobile** : sous `md`, le tableau devient un **fil de cartes regroupées par jour** (le gabarit de « Mes activités », avec l'auteur en plus). La page admin exige `audit-log:read-all` ;
   l'onglet du profil, `audit-log:read`. Détail des trames : `maquette/decisions/bo-journal-audit.md`.
 
@@ -130,4 +133,4 @@ et la page est un placeholder (`app/(private)/admin/audit-logs/`) ; rien n'écri
 - Rétention : purge par ancienneté (`purge`) — durée non tranchée.
 - Anonymisation d'un employé ou d'un client : l'ancien / nouveau et l'instantané contiennent leurs données ; non tranché (n'existe pas encore pour les clients).
 - Maquette de la page admin : dessinée (liste, sélection, détail, restauration, mobile), **à valider** ; non dessinés : états chargement / vide / erreur, feuille de filtres et mode
-  sélection du mobile ; période (7, 30, 90 jours ?) et format de l'export non tranchés.
+  sélection du mobile ; format de l'export non tranché.

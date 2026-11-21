@@ -1,11 +1,12 @@
 # BO Journal d'audit V4 — liste, détail en fenêtre, restauration, mobile
 
-Trames dans **Open Design** (projet « Dynasty 8 — Back-office »), 20/11/2026 :
+Trames dans **Open Design** (projet « Dynasty 8 — Back-office »), 20/11/2026, mises à jour le 21/11/2026 (catégorie en `select`, période en calendrier) :
 
 | Fichier | Contenu | Capture (`maquette/images/`) |
 |---|---|---|
 | `journal-audit.html` | liste, 1440 px, vue du rôle système | `bo-journal-audit-v4.png` |
 | `journal-audit-selection.html` | filtre « À restaurer », lot déplié, 6 éléments cochés, barre d'actions | `bo-journal-audit-selection-v4.png` |
+| `journal-audit-periode.html` | sélecteur de période ouvert : bureau (deux mois) et mobile (un mois) | `bo-journal-audit-periode-v4.png` |
 | `journal-audit-detail.html` | fenêtre de détail : modification, suppression, création, lot | `bo-journal-audit-detail-v4.png` |
 | `journal-audit-restauration.html` | confirmation, toasts de résultat, menus « ⋮ », vue du Patron | `bo-journal-audit-restauration-v4.png` |
 | `journal-audit-mobile.html` | 390 px : fil par jour, feuille du bas | `bo-journal-audit-mobile-v4.png` |
@@ -30,10 +31,16 @@ elle se pose en **feuille du bas** (`MOBILE_SHEET_CLASS`, `SheetGrabber`, 92 % d
 
 Un **tableau** (`DataTable`, mode serveur, état dans l'URL) : la liste a besoin de tri, de colonnes masquables et de filtres (règle du back-office : cartes sauf besoin de tri).
 
-- **Barre d'outils** : recherche « Cible, auteur… » (le nom figé de la cible, l'auteur, le client ou l'appareil du détail) · **Auteur** (liste) · **Période** (« 30 jours ») ·
-  à droite **Colonnes** et **Exporter** (contour : `audit-log:export`). **Aucun bouton or plein** sur la liste.
-- **Puces de catégorie** (une seule active) : Tout · Ventes · Locations · Biens · Clients · Compte · Équipe · Agence. Même gabarit que les puces de « Mes activités ». À
-  droite, la puce **« À restaurer »** avec son compteur (suppressions pas encore restaurées) : **rôle système seulement**.
+- **Barre d'outils**, sur **une seule ligne** : recherche « Cible, auteur… » (le nom figé de la cible, l'auteur, le client ou l'appareil du détail) · **Auteur** (liste) · **Catégorie** (liste) ·
+  **Période** (calendrier, voir plus bas) · **« À restaurer »** · à droite **Colonnes** et **Exporter** (contour : `audit-log:export`). **Aucun bouton or plein** sur la liste.
+- **Catégorie : un `select`** (décision du 21/11/2026, à la place des puces), même `Select` que la période de « Mes activités » ; choix : Toutes les catégories · Ventes · Locations · Biens · Clients ·
+  Compte · Équipe · Agence. Les puces de « Mes activités » restent telles quelles (c'est un autre écran).
+- **Période : le sélecteur du tableau de bord** (décision du 21/11/2026, à la place d'une liste « 7 / 30 / 90 jours »), **« Cette semaine » par défaut** (du lundi à aujourd'hui) : bouton or quand une période
+  s'applique, panneau avec les périodes prédéfinies à gauche (Toute la période, Aujourd'hui, 7 derniers jours, 30 derniers jours, Cette semaine, Ce mois-ci, Le mois dernier, Cette année) et le calendrier de
+  plage à droite (deux mois, un seul sur mobile), puis « Appliquer ». Même composant que `DashboardPeriodPicker` (`app/(private)/dashboard/components/period/`), à **promouvoir dans
+  `components/shared/`** avec ses textes en paramètres (règle 12 de `convention-code.md`) ; seule la phrase d'aide change : « Actions faites pendant la période ». La période borne les actions par leur date.
+  Trame : `journal-audit-periode.html`.
+- **« À restaurer »** : bouton à bascule avec son compteur (suppressions pas encore restaurées **dans la période et les filtres affichés**) ; **rôle système seulement**.
 - **Colonnes** : case · **DATE** (jj-mm-aaaa, l'heure dessous, tri par défaut décroissant) · **AUTEUR** (avatar, « Prénom Nom », grade dessous) · **ACTION** · **CATÉGORIE**
   (masquable) · menu « ⋮ ». Auteur et Catégorie sont masquables par « Colonnes ».
 - **ACTION** : médaillon de catégorie (or pour une action métier, neutre pour compte et équipe, **rouge** pour une suppression), titre « Libellé — cible » (nom de la cible **à
@@ -68,26 +75,26 @@ Le corps commence par deux cartes : **Auteur** (avatar, nom) et **Cible** (nom �
   doublon en description) ; **échec** « Restauration impossible » + la raison.
 - **Menu « ⋮ »** : « Voir le détail », « Ouvrir la fiche » (grisée pour une suppression : la fiche est archivée), puis **« Restaurer »** (or) en dernier. Pour un lot : « Déplier le lot »
   et « Restaurer les 3 biens ». Une ligne déjà restaurée, ou non restaurable, a « Restaurer » grisé.
-- **Vue du Patron** (`audit-log:read-all`, sans `restore`) : la même liste, **sans** puce « À restaurer », sans cases, sans « Restaurer » (menu et pied de fenêtre) ni barre d'actions ; « Exporter » reste.
+- **Vue du Patron** (`audit-log:read-all`, sans `restore`) : la même liste, **sans** bouton « À restaurer », sans cases, sans « Restaurer » (menu et pied de fenêtre) ni barre d'actions ; « Exporter » reste.
 
 ## Mobile (`journal-audit-mobile.html`, 390 px)
 
 - **Topbar** comme le reste du back-office (`decisions/layout-back-office.md`) : avatar du compte à gauche, titre, **hamburger à droite**.
 - Sous `md`, le **tableau devient un fil de cartes regroupées par jour** (« Aujourd'hui », « Hier »…), comme le fil de « Mes activités » : médaillon, titre, résumé, puis l'auteur en
   petit (avatar de 16 px, « Prénom Nom · heure ») ; le montant ou l'étiquette à droite. Un appui ouvre le détail.
-- **Recherche pleine largeur** avec deux boutons carrés : **filtres** (Auteur, Période) et **Sélectionner** (mode sélection, rôle système) ; les **puces de catégorie défilent** à l'horizontale.
+- **Recherche pleine largeur** avec deux boutons carrés : **filtres** (Auteur) et **Sélectionner** (mode sélection, rôle système). Dessous, **Période** (or, « Cette semaine ») et **Catégorie** côte à côte, en `select`
+  pleine largeur, puis le bouton **« À restaurer »** (rôle système). Le panneau de période mobile : périodes prédéfinies en ligne (qui défilent), un seul mois, « Appliquer ».
 - **Détail et restauration en feuille du bas** : même contenu que la fenêtre de bureau, cartes en une colonne, pied « Fermer » + action sur toute la largeur.
 
 ## Ce qui n'est pas dessiné
 
 États de chargement (squelettes), vide (« Aucune action ne correspond à ces filtres. ») et erreur (« Réessayer ») : ceux du `DataTable` / des listes du back-office, à reprendre tels quels.
-Menus « Auteur », « Période » et « Colonnes » (briques du `DataTable`) ; la feuille de filtres du mobile ; le mode sélection du mobile (cartes qui se cochent, comme les listes en cartes) ; la fenêtre de
+Menus « Auteur », « Catégorie » et « Colonnes » (briques du `DataTable` et `Select`) ; la feuille de filtres du mobile (Auteur) ; le mode sélection du mobile (cartes qui se cochent, comme les listes en cartes) ; la fenêtre de
 restauration pendant l'envoi (`useModalLock`).
 
 ## Hypothèses à valider
 
 - **Catégories** : Ventes, Locations, Biens, Clients, Compte, **Équipe** (employés, comptes, rôles, suspensions) et **Agence** (secteurs, marges, taxes, décorateurs, galerie). Remplace la liste
   « équipe, accès, sécurité » de la fiche de décisions, trop fine pour des puces.
-- Période : choix de la maquette « 30 jours » ; les valeurs (7, 30, 90 jours, personnalisée) restent à fixer.
 - « Exporter » : format et contenu non tranchés.
 - Le lot dépliable suppose `batchId` (décision en attente).
