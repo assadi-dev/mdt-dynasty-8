@@ -1,6 +1,6 @@
 # Page « Mon profil »
 
-En place (journal d'activité simulé) · 17/10/2026 · `app/(private)/profil/`, `features/employees/`, `features/audit/`, `features/accounts/`
+En place (journal d'activité réel depuis le 22/11/2026) · 17/10/2026 · `app/(private)/profil/`, `features/employees/`, `features/audit/`, `features/accounts/`
 
 ## Décision
 
@@ -44,9 +44,11 @@ En place (journal d'activité simulé) · 17/10/2026 · `app/(private)/profil/`,
   table `employees`, cf. `employes.md`), email, grade (= rôle du compte),
   ancienneté du compte, session courante (« dernière connexion »), date du dernier changement
   de mot de passe, changement d'email, changement de mot de passe.
-- **Données simulées** (`mocks/`, rien en base) : uniquement le journal et les indicateurs
-  d'activité, dans `features/audit/mocks/activities.ts`. Le mock garde la forme async du futur
-  repository : seul l'appel dans `services.ts` changera.
+- **Journal et indicateurs d'activité réels** (22/11/2026) : l'onglet « Mes activités » lit le journal d'audit
+  (`AuditServicesImpl.listMyActivities` / `getMyActivitySummary`, permission `audit-log:read`, bornés à la fiche de la
+  session) ; le mock `features/audit/mocks/activities.ts` est supprimé. Le fil (par jour, médaillons, montants) est le
+  composant partagé `AuditLogFeed` (`components/shared/AuditLog/`), réutilisé par la page admin ; l'onglet n'existe pas
+  sans `audit-log:read`. Cf. `historique-des-actions.md`.
 - Mot de passe : changé depuis le navigateur par Better Auth (`authClient.changePassword`,
   limité à 5/min) avec `revokeOtherSessions: true` — les autres appareils sont déconnectés,
   la session courante reste ouverte.

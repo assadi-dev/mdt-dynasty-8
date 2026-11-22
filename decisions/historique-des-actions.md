@@ -230,11 +230,24 @@ La liste et le détail de la page admin. **Un seul repository de lecture et une 
 - **Mobile** : sous `md`, le tableau devient un **fil de cartes regroupées par jour** (le gabarit de « Mes activités », avec l'auteur en plus). La page admin exige `audit-log:read-all` ;
   l'onglet du profil, `audit-log:read`. Détail des trames : `maquette/decisions/bo-journal-audit.md`.
 
-### Profil : indicateurs
+### Profil : « Mes activités » sur le journal (22/11/2026)
 
-- Les indicateurs de « Mes activités » (ventes, locations, biens ajoutés, clients suivis) se **calculent sur les tables métier** (`transactions`…), pas
-  sur le journal : l'historique de la V1, repris sans passer par le journal, y compte. Seul le **fil d'activité** vient du journal. *(Retenu par défaut,
-  voir les points ouverts.)*
+L'onglet lit maintenant le journal : `listMyActivities` et `getMyActivitySummary` (`AuditServicesImpl`), **le mock est supprimé** (`features/audit/mocks/`).
+
+- **Un seul repository et une seule fabrique de vues** pour le profil et la page admin : `listMyActivities` appelle le même `findPage` que `collections`, **borné à la fiche de la session** (`authorIds = [currentUser.employeeId]`, jamais un identifiant venu de la requête, même si le rôle a `read-all`), et rend les mêmes `AuditLog`. `ActivityPage` = `{ items: AuditLog[], total, nextOffset }`.
+- **Permission `audit-log:read`** (ses propres actions). Les rôles par défaut Manageur et Employé l'ont dans leurs permissions de départ (`ENTRY_GRADE_PERMISSIONS` : `pnpm db:seed` l'ajoute à ceux qui n'ont aucune ligne `audit-log`) ; **les rôles personnalisés existants ne l'ont pas** (point ouvert). L'onglet « Mes activités » **n'existe pas** sans elle (un lien `?view=activites` ouvre l'onglet par défaut) plutôt qu'un panneau qui n'affiche qu'une erreur. Une personne sans fiche employé n'a aucune action.
+- **Filtres** : la puce de catégorie (`all` = les cinq catégories du profil : vente, location, bien, client, compte ; **l'équipe et l'agence n'y figurent jamais**), la recherche (la même, sans accents) et la période. **« N derniers jours » = aujourd'hui et les N − 1 précédents, à l'heure du serveur** (`entities/audit-period.ts`), envoyée comme le `from` de la page admin. Pages de 8 : l'offset se convertit en page (arrondi à sa page), `nextOffset` est le décalage suivant ou `null` à la dernière.
+- **Indicateurs : calculés sur le journal, pas sur les tables métier** — **écart avec le choix retenu par défaut le 21/11/2026** (« sur les tables métier, pour que l'historique repris de la V1 y compte »), pour une raison : `properties` et `clients` **n'ont pas d'auteur** (seul `transactions.sellerId` existe), donc « biens ajoutés » et « clients suivis » ne peuvent venir que du journal, et deux sources pour quatre tuiles auraient donné des chiffres qui ne se recoupent pas. Un indicateur = ce que la fiche a **créé** sur la période (`transaction.created` rangé en vente ou en location par sa catégorie, `property.created`, `client.created`) ; l'écart se fait avec la période précédente de même durée qui la touche. **Conséquence** : ce qui a été fait avant le journal (la reprise de la V1, les actions d'avant l'instrumentation) n'est pas compté. **À confirmer.**
+- **Vérifié sur une base Postgres jetable** : les lignes des deux fiches ne se mélangent pas, la catégorie d'équipe est écartée, les périodes 7 / 30 / 90 jours bornent bien, la recherche sans accents, la pagination sans ligne perdue ni doublée, les indicateurs et leur écart, une personne sans fiche.
+
+#### Réutilisation côté front (profil → page admin)
+
+Pour que la page admin reprenne ce qui sert déjà au profil, rien de ce qui est commun n'est resté dans `app/(private)/profil/` :
+
+- **`lib/audit-log-format.ts`** (pur) : `groupByDay` (le fil regroupé par jour, ordre reçu gardé), `dayLabel`, `formatAmount` (« 12 500 $ / mois »). `calendarDaysBetween` et `formatTime` sont promus dans `lib/date-format.ts` (« Mon profil » les ré-exporte).
+- **`components/shared/AuditLog/`** : `audit-log-meta.ts` (libellé, icône et ton de **chaque** catégorie, l'équipe et l'agence comprises ; une catégorie inconnue prend une icône neutre ; `isDeletion` / `isRestoration` se lisent sur la clé de l'action) et `audit-log-feed.tsx` (`AuditLogFeed` : le fil par jour, médaillon rouge pour une suppression, titre « Titre — cible », résumé, montant, heure ; `showAuthor` ajoute l'auteur pour la page admin ; `onSelect` fait de la ligne un bouton, pour la fenêtre de détail). **Le type `AuditLogFeedItem` décrit la vue sans importer `features/`** (règle 13 de `convention-code.md`) : `AuditLog` y est assignable par sa forme.
+- Le profil n'a gardé que ce qui lui est propre : les puces de filtre, la période en `select` (7 / 30 / 90 jours), les indicateurs et « Charger plus ». **La page admin reprendra** le fil (sous `md`) et le vocabulaire visuel, et aura son propre tableau (`DataTable`) et sa fenêtre de détail.
+- Le profil lit par **server actions** (existantes, « Mon profil » ne migre pas) ; la page admin lira par `GET /api/v1/audit-logs` : les deux rendent les mêmes `AuditLog`.
 
 ## Pourquoi
 

@@ -305,7 +305,7 @@ via URL signée ou publique selon que le bien est publié.
 
 - Socle auth + RBAC en place ; pages de connexion et de création du premier Admin faites.
   Page « Mon profil » faite (changement de mot de passe et d'email réels, fiche employé en
-  base — cf. `decisions/employes.md` ; journal d'activité **simulé** dans `mocks/`, cf.
+  base — cf. `decisions/employes.md` ; journal d'activité **réel** depuis le 22/11/2026, cf.
   `decisions/profil.md`). Le premier Admin se crée avec sa fiche employé, en deux étapes
   (cf. `decisions/premier-admin.md`). Page « Trombinoscope » faite : cartes portrait, route
   `GET /api/v1/employees/team` (session seule, aucune donnée RH), tri par date de création décroissante (les derniers arrivés d'abord ; `orderBy=rank` reste possible) ; un clic sur une carte ouvre la fiche du membre (la fiche entière demande `employee:read`) — cf. `decisions/trombinoscope.md`. Page « Comptes » (`/admin/accounts`) faite : liste `GET /api/v1/accounts` (`account:read`), « Créer un compte » (fenêtre d'ajout d'Employés), suspendre / lever (fenêtres d'Employés), attribuer un rôle, mot de passe généré (`POST /api/v1/employee/[id]/password`), déconnecter tous les appareils (`POST /api/v1/employee/[id]/revoke-sessions`), modifier (fenêtre d'Employés), supprimer (compte supprimé, fiche archivée), actions groupées (suspendre, lever, attribuer un rôle — `POST /api/v1/employees/role` —, déconnecter — `POST /api/v1/employees/revoke-sessions` —, supprimer) et « Tout déconnecter » (`POST /api/v1/employees/revoke-all-sessions`) ; pas encore de panneau de détail — cf. `decisions/comptes.md`. Feature `clients` en place :
@@ -383,7 +383,7 @@ via URL signée ou publique selon que le bien est publié.
 - `.env` a été versionné par le passé : ses secrets sont dans l'historique git et
   doivent être changés si le dépôt a été poussé.
 - Pas encore implémentés : journal d'audit (depuis le 21/11/2026 la table `audit_logs`, le catalogue et le service d'écriture existent, les clients, les biens, les transactions et les comptes écrivent
-  dans le journal (22/11/2026 ; ni l'équipe ni l'agence encore) et « Mes activités » lit encore un mock ; la lecture du journal d'agence (`GET /api/v1/audit-logs`, `/audit-log/[id]`, permission `audit-log:read-all`) existe côté serveur : `decisions/historique-des-actions.md`), règle « dernier Admin » (à poser avec les
+  dans le journal (22/11/2026 ; ni l'équipe ni l'agence encore) et « Mes activités » lit le journal (`audit-log:read`, composant partagé `AuditLogFeed`) ; la lecture du journal d'agence (`GET /api/v1/audit-logs`, `/audit-log/[id]`, permission `audit-log:read-all`) existe côté serveur : `decisions/historique-des-actions.md`), règle « dernier Admin » (à poser avec les
   actions supprimer / changer de rôle), création / blocage / reset de compte côté service.
 - Points ouverts : comptes en attente de validation (`account:validate` ?), actions de
   Charges / Fournitures / Fourrière. (Ordre Nom/Prénom : tranché le 22/10/2026, voir
