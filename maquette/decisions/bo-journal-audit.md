@@ -38,8 +38,7 @@ Un **tableau** (`DataTable`, mode serveur, état dans l'URL) : la liste a besoin
   Compte · Équipe · Agence. Les puces de « Mes activités » restent telles quelles (c'est un autre écran).
 - **Période : le sélecteur du tableau de bord** (décision du 21/11/2026, à la place d'une liste « 7 / 30 / 90 jours »), **« Cette semaine » par défaut** (du lundi à aujourd'hui) : bouton or quand une période
   s'applique, panneau avec les périodes prédéfinies à gauche (Toute la période, Aujourd'hui, 7 derniers jours, 30 derniers jours, Cette semaine, Ce mois-ci, Le mois dernier, Cette année) et le calendrier de
-  plage à droite (deux mois, un seul sur mobile), puis « Appliquer ». Même composant que `DashboardPeriodPicker` (`app/(private)/dashboard/components/period/`), à **promouvoir dans
-  `components/shared/`** avec ses textes en paramètres (règle 12 de `convention-code.md`) ; seule la phrase d'aide change : « Actions faites pendant la période ». La période borne les actions par leur date.
+  plage à droite (deux mois, un seul sur mobile), puis « Appliquer ». Même composant que celui du tableau de bord, **promu dans `components/shared/PeriodPicker/`** (`PeriodPicker`) avec ses textes en paramètres (règle 12 de `convention-code.md`) ; seule la phrase d'aide change : « Actions faites pendant la période ». La période borne les actions par leur date.
   Trame : `journal-audit-periode.html`.
 - **« À restaurer »** : bouton à bascule avec son compteur (suppressions pas encore restaurées **dans la période et les filtres affichés**) ; **rôle système seulement**.
 - **Colonnes** : case · **DATE** (jj-mm-aaaa, l'heure dessous, tri par défaut décroissant) · **AUTEUR** (avatar, « Prénom Nom », grade dessous) · **ACTION** · **CATÉGORIE**

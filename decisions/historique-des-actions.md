@@ -201,6 +201,49 @@ Le **service de la feature écrit** son journal, après l'écriture réussie, pa
   - **Ouvert** : le libellé figé d'un `account.deleted` fait par un administrateur **garde le nom** de la personne (c'est ce qui dit qui a été supprimé) alors que le compte est anonymisé ; à confirmer. Aucun appareil ni adresse IP n'est gardé à la connexion, et les **échecs de connexion** ne s'écrivent pas (point non tranché plus bas).
 - **Avant de tester sur une vraie base**, `0036` doit être appliquée : sinon chaque action instrumentée consigne une erreur d'écriture (sans conséquence fonctionnelle).
 
+### Couverture du journal : ce qui écrit, ce qui reste (22/11/2026)
+
+Le catalogue (`AUDIT_RESOURCES`) n'a **que quatre ressources** : `account`, `client`, `property`, `transaction` (17 actions). Une ressource s'ajoute au catalogue **quand la feature qui l'écrit est instrumentée** : ses actions, ses champs audités (`AUDIT_FIELDS`), ses titres (`AUDIT_ACTION_TITLES`) et sa catégorie. Aucune route ne contourne le service : une feature qui écrit sans appeler `AuditServicesImpl` n'est pas journalisée.
+
+**Couvert**
+
+| Ressource (catégorie) | Feature | Journalisé | Pas encore |
+|---|---|---|---|
+| `client` (client) | `clients/` | `create`, `update` (dont « décédé »), `delete`, `deleteMany`, `declareDeathMany` | `client.restored` (la restauration n'existe pas) ; **les documents du client** (`client-documents/` : ajout et suppression) |
+| `property` (bien) | `properties/` | `create`, `update` (champs, description en blocs, photos ajoutées et retirées), `delete`, `deleteMany`, `setAvailableMany`, `setOnlineMany` | `property.restored` ; **les routes directes des photos** (`property-photos/` : `remove`, `reorder`, `setCover`, `restore`, `attach`, `replace` appelés hors de `properties.update`) |
+| `transaction` (vente ou location) | `transactions/` | `create`, `update` (statut, clés, facture), `delete`, `deleteMany` | `transaction.restored` ; **la reprise de la V1** (`imports/`) |
+| `account` (compte) | `accounts/` et `employees/` | connexion, e-mail, mot de passe (le sien, ou réinitialisé par un administrateur), déconnexion (la sienne, ou d'un, de plusieurs, de tous), suppression (la sienne, ou d'un employé qui a un compte) | **création d'un compte** (`employees.create`, premier Admin `bootstrapAdmin`), **suspension / levée**, **changement de rôle** (équipe, voir plus bas) ; échecs de connexion, appareil et IP (non tranché) |
+
+**Reste à couvrir — catégorie « équipe »** (employés, comptes, rôles, suspensions) : aucune ressource n'est au catalogue.
+
+| Ressource à créer | Feature | Actions à journaliser |
+|---|---|---|
+| `employee` | `employees/` | `create` (fiche et compte), `update`, `updatePhoto`, `updateMyProfile` (la sienne), `delete` / `deleteMany` d'une **fiche sans compte** (l'archivage), `setZonesMany` (l'affectation) |
+| `employee` (suspension) | `employees/` | `suspend` / `suspendMany`, `lift` / `liftMany` (table `employee_suspensions`) |
+| `employee` (grade) | `employees/` | `changeRole` / `changeRoleMany` (ancien et nouveau rôle, en référence figée) |
+| `role` | `roles/` | `create`, `update` (nom, rang, **permissions ajoutées et retirées**), `delete` (avec le rôle de reprise des membres) |
+
+**Reste à couvrir — catégorie « agence »** (secteurs, marges, taxes, décorateurs, galerie) : aucune ressource n'est au catalogue.
+
+| Ressource à créer | Feature | Actions à journaliser |
+|---|---|---|
+| `zone` (secteur) | `zones/` | `create`, `update`, `delete`, `deleteMany` |
+| `transaction-type` (marge) | `transaction-types/` | `create`, `update` (nom, valeur, sens, secteur), `delete`, `deleteMany`, `setZoneMany` |
+| `tax` | `taxes/` | `create`, `update`, `delete`, `deleteMany` |
+| `decorator` | `decorators/` | `create`, `update`, `updatePhoto`, `delete`, `deleteMany` |
+| `gallery` | `gallery/` | `publish` (la galerie publiée d'un bloc : catégories et biens ordonnés) |
+| `featured-property` | `featured-properties/` | `publish` (les 5 biens d'exception et leur ordre) |
+
+**À arbitrer avant de les coder** (ressources que la liste des catégories ne nomme pas) :
+
+- **Types et catégories de biens** (`property-types/`, `property-categories/` : `create`, `update`, `delete`, `deleteMany`, `setVisibilityMany`) : catégorie « agence » (référentiel du catalogue) ou « bien » ?
+- **Liens utiles** (`links/` : `create`, `update`, `delete`, `deleteMany`, et `publish`) : journalisés ou non (un lien n'est pas une donnée de l'agence) ?
+- **Reprise de la V1** (`imports/`) : elle écrit des clients, des biens, des transactions **sans passer par leurs services**, avec des dates imposées. Journaliser des centaines de lignes « sans auteur » dans le même journal, ou la laisser hors journal (le journal commence à l'instrumentation, comme les indicateurs de « Mes activités ») ?
+- **Seeds** (`seedDefaults` des rôles, types, catégories, marges, secteurs) : sans employé, donc **non journalisés** par défaut.
+- **Restauration** : `client.restored`, `property.restored`, `transaction.restored` sont au catalogue mais **aucune feature n'a de `restore` / `restoreMany`** (lot à part : bouton « Restaurer » du journal). La restauration d'une photo (`property-photos.restore`, 30 jours) est un cas à part : une modification du bien ou une action propre ?
+
+**Hors journal par nature** : `medias/`, `storage/`, `uploads/` (les fichiers passent par leur propriétaire : le bien, le client, le décorateur, l'employé), `transaction-stats/` (peuplement du suivi, rôle système), `dashboard/` et `paginations/` (lecture seule), `audit/` lui-même (le journal ne se journalise pas).
+
 ### Lecture : repository, service et routes (22/11/2026)
 
 La liste et le détail de la page admin. **Un seul repository de lecture et une seule fabrique de vues serviront aussi au profil** (« Mes activités » : même `findPage`, borné à la fiche de la session) : rien n'est écrit pour l'un qui ne serve pas à l'autre.
@@ -225,8 +268,7 @@ La liste et le détail de la page admin. **Un seul repository de lecture et une 
 - Le contenu suit la forme de `data` : modification → ancien / nouveau par champ (texte riche : les blocs retirés et ajoutés du Markdown ; photos : données brutes) ; création → la
   saisie ; suppression → l'instantané et « Restaurer » (rôle système) ; lot → la liste des éléments.
 - **Filtres de la page admin** (21/11/2026) : la **catégorie** est un `select` (pas de puces), la **période** reprend **le sélecteur du tableau de bord** (calendrier de plage et périodes prédéfinies), **« Cette semaine » par
-  défaut** (lundi à aujourd'hui), sur la date de l'action. À l'implémentation, `DashboardPeriodPicker` se **promeut dans `components/shared/`** (textes en paramètres), pas de copie. Le profil garde son `select` de période
-  (7 / 30 / 90 jours) et ses puces : c'est un autre écran.
+  défaut** (lundi à aujourd'hui), sur la date de l'action. **Fait le 22/11/2026** : le sélecteur est promu dans **`components/shared/PeriodPicker/`** (`PeriodPicker`, textes en paramètres : `PeriodPickerTexts`) et sa logique pure dans `lib/period.ts` ; le tableau de bord, « Mes activités » et la page admin l'utilisent sans copie. Le profil l'a pris à la place de son `select` (voir « Profil » ci-dessous).
 - **Mobile** : sous `md`, le tableau devient un **fil de cartes regroupées par jour** (le gabarit de « Mes activités », avec l'auteur en plus). La page admin exige `audit-log:read-all` ;
   l'onglet du profil, `audit-log:read`. Détail des trames : `maquette/decisions/bo-journal-audit.md`.
 
@@ -236,8 +278,8 @@ L'onglet lit maintenant le journal : `listMyActivities` et `getMyActivitySummary
 
 - **Un seul repository et une seule fabrique de vues** pour le profil et la page admin : `listMyActivities` appelle le même `findPage` que `collections`, **borné à la fiche de la session** (`authorIds = [currentUser.employeeId]`, jamais un identifiant venu de la requête, même si le rôle a `read-all`), et rend les mêmes `AuditLog`. `ActivityPage` = `{ items: AuditLog[], total, nextOffset }`.
 - **Permission `audit-log:read`** (ses propres actions). Les rôles par défaut Manageur et Employé l'ont dans leurs permissions de départ (`ENTRY_GRADE_PERMISSIONS` : `pnpm db:seed` l'ajoute à ceux qui n'ont aucune ligne `audit-log`) ; **les rôles personnalisés existants ne l'ont pas** (point ouvert). L'onglet « Mes activités » **n'existe pas** sans elle (un lien `?view=activites` ouvre l'onglet par défaut) plutôt qu'un panneau qui n'affiche qu'une erreur. Une personne sans fiche employé n'a aucune action.
-- **Filtres** : la puce de catégorie (`all` = les cinq catégories du profil : vente, location, bien, client, compte ; **l'équipe et l'agence n'y figurent jamais**), la recherche (la même, sans accents) et la période. **« N derniers jours » = aujourd'hui et les N − 1 précédents, à l'heure du serveur** (`entities/audit-period.ts`), envoyée comme le `from` de la page admin. Pages de 8 : l'offset se convertit en page (arrondi à sa page), `nextOffset` est le décalage suivant ou `null` à la dernière.
-- **Indicateurs : calculés sur le journal, pas sur les tables métier** — **écart avec le choix retenu par défaut le 21/11/2026** (« sur les tables métier, pour que l'historique repris de la V1 y compte »), pour une raison : `properties` et `clients` **n'ont pas d'auteur** (seul `transactions.sellerId` existe), donc « biens ajoutés » et « clients suivis » ne peuvent venir que du journal, et deux sources pour quatre tuiles auraient donné des chiffres qui ne se recoupent pas. Un indicateur = ce que la fiche a **créé** sur la période (`transaction.created` rangé en vente ou en location par sa catégorie, `property.created`, `client.created`) ; l'écart se fait avec la période précédente de même durée qui la touche. **Conséquence** : ce qui a été fait avant le journal (la reprise de la V1, les actions d'avant l'instrumentation) n'est pas compté. **À confirmer.**
+- **Filtres** : les **catégories en choix multiple** (`types`, la liste vide = les cinq catégories du profil : vente, location, bien, client, compte ; **l'équipe et l'agence n'y figurent jamais**, le schéma les refuse), la recherche (la même, sans accents) et la **période, une plage de jours `from` / `to`** (le même sélecteur de calendrier que le tableau de bord, **« Cette semaine » par défaut**, « Toute la période » = aucune borne), envoyée comme le `from` / `to` de la page admin. Plus de « 7 / 30 / 90 jours » ni de puces. Pages de 8 : l'offset se convertit en page (arrondi à sa page), `nextOffset` est le décalage suivant ou `null` à la dernière.
+- **Indicateurs : calculés sur le journal, pas sur les tables métier** (sur la plage choisie ; la **période précédente a la même durée et touche la plage** — du 16 au 22 novembre, le 9 au 15 ; **sans début** (« Toute la période », « Jusqu'au »), il n'y en a pas : `delta: null`, la tuile écrit « Pas de période précédente ») — **écart avec le choix retenu par défaut le 21/11/2026** (« sur les tables métier, pour que l'historique repris de la V1 y compte »), pour une raison : `properties` et `clients` **n'ont pas d'auteur** (seul `transactions.sellerId` existe), donc « biens ajoutés » et « clients suivis » ne peuvent venir que du journal, et deux sources pour quatre tuiles auraient donné des chiffres qui ne se recoupent pas. Un indicateur = ce que la fiche a **créé** sur la période (`transaction.created` rangé en vente ou en location par sa catégorie, `property.created`, `client.created`) ; l'écart se fait avec la période précédente de même durée qui la touche. **Conséquence** : ce qui a été fait avant le journal (la reprise de la V1, les actions d'avant l'instrumentation) n'est pas compté. **À confirmer.**
 - **Vérifié sur une base Postgres jetable** : les lignes des deux fiches ne se mélangent pas, la catégorie d'équipe est écartée, les périodes 7 / 30 / 90 jours bornent bien, la recherche sans accents, la pagination sans ligne perdue ni doublée, les indicateurs et leur écart, une personne sans fiche.
 
 #### Réutilisation côté front (profil → page admin)
@@ -246,7 +288,8 @@ Pour que la page admin reprenne ce qui sert déjà au profil, rien de ce qui est
 
 - **`lib/audit-log-format.ts`** (pur) : `groupByDay` (le fil regroupé par jour, ordre reçu gardé), `dayLabel`, `formatAmount` (« 12 500 $ / mois »). `calendarDaysBetween` et `formatTime` sont promus dans `lib/date-format.ts` (« Mon profil » les ré-exporte).
 - **`components/shared/AuditLog/`** : `audit-log-meta.ts` (libellé, icône et ton de **chaque** catégorie, l'équipe et l'agence comprises ; une catégorie inconnue prend une icône neutre ; `isDeletion` / `isRestoration` se lisent sur la clé de l'action) et `audit-log-feed.tsx` (`AuditLogFeed` : le fil par jour, médaillon rouge pour une suppression, titre « Titre — cible », résumé, montant, heure ; `showAuthor` ajoute l'auteur pour la page admin ; `onSelect` fait de la ligne un bouton, pour la fenêtre de détail). **Le type `AuditLogFeedItem` décrit la vue sans importer `features/`** (règle 13 de `convention-code.md`) : `AuditLog` y est assignable par sa forme.
-- Le profil n'a gardé que ce qui lui est propre : les puces de filtre, la période en `select` (7 / 30 / 90 jours), les indicateurs et « Charger plus ». **La page admin reprendra** le fil (sous `md`) et le vocabulaire visuel, et aura son propre tableau (`DataTable`) et sa fenêtre de détail.
+- **`components/shared/PeriodPicker/`** + **`lib/period.ts`** + **`hooks/use-current-minute.ts`** : le sélecteur de période du tableau de bord, promu (22/11/2026) ; ses textes sont ceux de la page (`constants/dashboard.ts`, `constants/activity.ts`). Le **choix multiple des catégories** est `DataTableMultiSelectFilter` (déjà partagé : le tableau de bord et la page Comptes l'utilisent), pas un nouveau composant.
+- Le profil n'a gardé que ce qui lui est propre : le filtre de catégories, la recherche, les indicateurs et « Charger plus ». **La page admin reprendra** le fil (sous `md`), le vocabulaire visuel, le sélecteur de période et le choix multiple, et aura son propre tableau (`DataTable`) et sa fenêtre de détail.
 - Le profil lit par **server actions** (existantes, « Mon profil » ne migre pas) ; la page admin lira par `GET /api/v1/audit-logs` : les deux rendent les mêmes `AuditLog`.
 
 ## Pourquoi

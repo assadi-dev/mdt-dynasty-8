@@ -103,7 +103,7 @@ Choix faits en codant :
 ## Sélecteur de période — fait (01/11/2026)
 
 Pas de trame dans la maquette de bureau (la maquette mobile `GqPje` n'a que la pastille « Septembre », un choix de mois) : le
-contrôle reprend le gabarit du bouton « Filtres » des listes. Code : `components/period/dashboard-period-picker.tsx`.
+contrôle reprend le gabarit du bouton « Filtres » des listes. Code : `components/shared/PeriodPicker/period-picker.tsx` (promu le 22/11/2026, partagé avec « Mes activités »), logique pure dans `lib/period.ts`.
 
 - **Par défaut : « Cette semaine »** (décidé le 11/11/2026 ; c'étaient les « 7 derniers jours » depuis le 01/11/2026) : sans rien dans
   l'URL, la page affiche la semaine en cours, du lundi à aujourd'hui compris. « Toute la période » est un choix explicite
