@@ -5,4 +5,7 @@ export type AuditLogAbilities = {
   // Restaurer une donnée supprimée : `audit-log:restore`, réservée au rôle système. Elle donne le filtre « À restaurer » ;
   // la restauration elle-même viendra avec les `restore` des features.
   canRestore: boolean
+  // Lire les lignes de la catégorie « privé » (les favoris personnels des employés) : le rôle système seulement. Elle montre l'option
+  // « Privé » du filtre « Catégorie » ; l'API n'envoie de toute façon jamais ces lignes aux autres.
+  canViewPrivate: boolean
 }

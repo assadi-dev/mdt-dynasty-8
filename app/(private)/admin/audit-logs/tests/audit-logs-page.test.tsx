@@ -39,8 +39,8 @@ const fetchCollection = vi.mocked(fetchAuditLogCollectionApi)
 const fetchDetail = vi.mocked(fetchAuditLogApi)
 const fetchTeam = vi.mocked(fetchTeamMemberCollectionApi)
 
-const SYSTEM: AuditLogAbilities = { canRestore: true }
-const PATRON: AuditLogAbilities = { canRestore: false }
+const SYSTEM: AuditLogAbilities = { canRestore: true, canViewPrivate: true }
+const PATRON: AuditLogAbilities = { canRestore: false, canViewPrivate: false }
 
 // jsdom n'a pas de `matchMedia` : on simule l'écran (`screen.wide` : bureau, tableau ; sinon mobile, fil de cartes).
 const screenState = { wide: true }
@@ -386,7 +386,20 @@ describe("AuditLogsPageClient — tableau", () => {
       "Sécurité",
       "Paramètres",
       "Agence",
+      // Le rôle système lit aussi les favoris personnels.
+      "Privé",
     ])
+  })
+
+  test("le panneau : la catégorie « Privé » n'est pas proposée à un autre que le rôle système", async () => {
+    renderPage({ abilities: PATRON })
+    await screen.findByRole("table", { name: AUDIT_LOG.table.label })
+    openFilters()
+
+    await openMenu(AUDIT_LOG.filter.category.label)
+    const names = optionNames()
+    expect(names).toContain("Agence")
+    expect(names).not.toContain("Privé")
   })
 
   test("cocher des auteurs et des catégories puis « Appliquer » filtre, ramène en page 1 et ferme le panneau ; rien ne part avant", async () => {
@@ -784,6 +797,41 @@ describe("AuditLogsPageClient — fenêtre de détail", () => {
       await within(dialog).findByText("Employés désaffectés")
     ).toBeInTheDocument()
     expect(within(dialog).getByText("3")).toBeInTheDocument()
+    expect(within(dialog).queryByRole("link")).not.toBeInTheDocument()
+  })
+
+  test("un favori personnel : la catégorie « Privé » et la portée « Lien personnel » dans le contexte", async () => {
+    const created = log({
+      id: "l12",
+      action: "link.created",
+      resource: "link",
+      category: "private",
+      title: "Lien ajouté",
+      summary: null,
+      target: { id: "k1", label: "Mon favori" },
+    })
+    fetchCollection.mockResolvedValue({ ...PAGE, items: [created], total: 1 })
+    fetchDetail.mockResolvedValue(
+      detailOf(created, {
+        kind: "created",
+        input: [
+          {
+            field: "title",
+            label: "Titre",
+            nature: "text",
+            value: "Mon favori",
+          },
+        ],
+        context: { linkScope: "personal" },
+      })
+    )
+    renderPage()
+    expect(await screen.findByText("Privé")).toBeInTheDocument()
+    fireEvent.click(await screen.findByText("Lien ajouté — Mon favori"))
+
+    const dialog = await screen.findByRole("dialog")
+    expect(await within(dialog).findByText("Portée")).toBeInTheDocument()
+    expect(within(dialog).getByText("Lien personnel")).toBeInTheDocument()
     expect(within(dialog).queryByRole("link")).not.toBeInTheDocument()
   })
 

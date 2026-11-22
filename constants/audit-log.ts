@@ -102,10 +102,16 @@ export const AUDIT_LOG = {
       reassignedTo: "Repris par le rôle",
       // Un secteur supprimé : les employés qui y étaient affectés et ne le sont plus.
       employeeCount: "Employés désaffectés",
+      // Un lien utile : lien de l'agence (public) ou favori personnel.
+      linkScope: "Portée",
     } as Record<string, string>,
     commercialMode: {
       sale: "Vente",
       rental: "Location",
+    } as Record<string, string>,
+    linkScope: {
+      agency: "Lien de l'agence",
+      personal: "Lien personnel",
     } as Record<string, string>,
     open: {
       client: "Ouvrir la fiche du client",

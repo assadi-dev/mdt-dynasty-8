@@ -1,6 +1,7 @@
 import {
   Building2Icon,
   BuildingIcon,
+  EyeOffIcon,
   HandCoinsIcon,
   HistoryIcon,
   KeyRoundIcon,
@@ -18,7 +19,7 @@ import {
 type CategoryMeta = {
   label: string
   icon: LucideIcon
-  // Une action métier a une pastille or, une action de compte, d'équipe, de sécurité, de paramètres ou d'agence une pastille neutre.
+  // Une action métier a une pastille or, une action de compte, d'équipe, de sécurité, de paramètres, d'agence ou privée une pastille neutre.
   business: boolean
 }
 
@@ -32,6 +33,8 @@ export const AUDIT_CATEGORY_META: Record<string, CategoryMeta> = {
   security: { label: "Sécurité", icon: LockKeyholeIcon, business: false },
   settings: { label: "Paramètres", icon: SettingsIcon, business: false },
   agency: { label: "Agence", icon: BuildingIcon, business: false },
+  // Les favoris personnels des employés : lus du seul rôle système.
+  private: { label: "Privé", icon: EyeOffIcon, business: false },
 }
 
 const UNKNOWN_CATEGORY: CategoryMeta = {

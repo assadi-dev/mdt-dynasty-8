@@ -40,6 +40,7 @@ export function AuditLogsPageClient({
       <AuditLogFilters
         value={{ authorIds: list.authorIds, categories: list.categories }}
         onApply={list.applyFilters}
+        canViewPrivate={abilities.canViewPrivate}
       />
       <PeriodPicker
         texts={AUDIT_LOG.period}

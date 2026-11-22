@@ -47,10 +47,12 @@ const countActive = ({ authorIds, categories }: AuditLogFilterValue) =>
 // (`GET /employees/team`, ouvert à toute session : aucune donnée RH) ; la liste est grisée tant qu'ils chargent.
 function AuditLogFiltersForm({
   initial,
+  canViewPrivate,
   onApply,
   onClose,
 }: {
   initial: AuditLogFilterValue
+  canViewPrivate: boolean
   onApply: (filters: AuditLogFilterValue) => void
   onClose: () => void
 }) {
@@ -65,14 +67,17 @@ function AuditLogFiltersForm({
       })),
     [team]
   )
-  // Les catégories, dans l'ordre du catalogue.
+  // Les catégories, dans l'ordre du catalogue. « Privé » (les favoris personnels) n'est proposée qu'au rôle système : l'API n'envoie jamais
+  // ces lignes aux autres.
   const categoryItems = useMemo(
     () =>
-      AuditCategorySchema.options.map((category) => ({
-        value: category,
-        label: AUDIT_CATEGORY_META[category]?.label ?? category,
-      })),
-    []
+      AuditCategorySchema.options
+        .filter((category) => canViewPrivate || category !== "private")
+        .map((category) => ({
+          value: category,
+          label: AUDIT_CATEGORY_META[category]?.label ?? category,
+        })),
+    [canViewPrivate]
   )
 
   return (
@@ -140,10 +145,13 @@ function AuditLogFiltersForm({
 export function AuditLogFilters({
   value,
   onApply,
+  canViewPrivate,
 }: {
   // Les filtres en cours, ceux de l'URL.
   value: AuditLogFilterValue
   onApply: (filters: AuditLogFilterValue) => void
+  // La catégorie « Privé » est proposée au rôle système seulement.
+  canViewPrivate: boolean
 }) {
   const [open, setOpen] = useState(false)
   const activeCount = countActive(value)
@@ -182,6 +190,7 @@ export function AuditLogFilters({
       >
         <AuditLogFiltersForm
           initial={value}
+          canViewPrivate={canViewPrivate}
           onApply={(filters) => {
             onApply(filters)
             setOpen(false)

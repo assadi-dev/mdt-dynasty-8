@@ -68,6 +68,9 @@ function formatContextValue(key: string, value: unknown) {
   if (key === "commercialMode" && typeof value === "string") {
     return AUDIT_LOG.detail.commercialMode[value] ?? value
   }
+  if (key === "linkScope" && typeof value === "string") {
+    return AUDIT_LOG.detail.linkScope[value] ?? value
+  }
   if (key === "startedAt" || key === "endedAt") {
     if (value === null) return AUDIT_LOG.detail.noEnd
     const date = typeof value === "string" ? new Date(value) : null

@@ -11,5 +11,6 @@ export async function getAuditLogAbilities(): Promise<AuditLogAbilities> {
 
   return {
     canRestore: RolesServicesImpl.hasPermission(granted, "audit-log:restore"),
+    canViewPrivate: role?.kind === "system",
   }
 }
