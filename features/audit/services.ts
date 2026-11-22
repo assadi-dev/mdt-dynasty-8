@@ -21,6 +21,7 @@ import {
 import { auditValidator } from "./dto/validator"
 import {
   AUDIT_ACTION_CATALOG,
+  AUDIT_SYSTEM_ONLY_CATEGORIES,
   categoryOf,
   normalizeSearchText,
 } from "./entities/audit-catalog"
@@ -85,6 +86,15 @@ async function requirePermission(permission: Permission) {
 function unwrap<T>(result: z.ZodSafeParseResult<T>) {
   if (!result.success) throw new ValidationError(result.error)
   return result.data
+}
+
+// Les catégories que ce lecteur n'a pas le droit de voir : celles que seul le rôle système lit (« privé »). Aucune pour le rôle système.
+function hiddenCategoriesFor(currentUser: {
+  role: { kind: string } | null
+}): string[] {
+  return currentUser.role?.kind === "system"
+    ? []
+    : [...AUDIT_SYSTEM_ONLY_CATEGORIES]
 }
 
 // Les créations d'un indicateur : les ventes et les locations sont les transactions créées, rangées par leur mode (la catégorie de la
@@ -215,16 +225,21 @@ export const AuditServicesImpl: AuditServices = {
     if (params.restorable && currentUser.role?.kind !== "system") {
       throw new ForbiddenError("audit-log:restore")
     }
-    const { rows, total } = await AuditReadRepositoriesImpl.findPage(params)
+    const { rows, total } = await AuditReadRepositoriesImpl.findPage(params, {
+      hiddenCategories: hiddenCategoriesFor(currentUser),
+    })
     return toPaginated(rows.map(auditLogFactory), total, params)
   },
 
   async getById(id) {
-    await requirePermission("audit-log:read-all")
+    const currentUser = await requirePermission("audit-log:read-all")
     const row = await AuditReadRepositoriesImpl.findById(
       unwrap(auditValidator.validateId(id))
     )
-    if (!row) throw new NotFound(AUDIT_LOG_NOT_FOUND)
+    // Une ligne d'une catégorie que le lecteur ne voit pas est « introuvable », comme si elle n'existait pas : son existence ne se devine pas.
+    if (!row || hiddenCategoriesFor(currentUser).includes(row.category)) {
+      throw new NotFound(AUDIT_LOG_NOT_FOUND)
+    }
     return auditLogDetailFactory(row)
   },
 
@@ -251,7 +266,9 @@ export const AuditServicesImpl: AuditServices = {
         to,
       })
     )
-    const { rows, total } = await AuditReadRepositoriesImpl.findPage(params)
+    const { rows, total } = await AuditReadRepositoriesImpl.findPage(params, {
+      hiddenCategories: hiddenCategoriesFor(currentUser),
+    })
     const loaded = (page - 1) * ACTIVITIES_PAGE_SIZE + rows.length
     return {
       items: rows.map(auditLogFactory),

@@ -47,7 +47,12 @@ export type AuditLogDetailRow = AuditLogBaseRow & { data: AuditDataJson }
 export interface IAuditReadRepository {
   // Une page filtrée et triée du journal, le nombre total de lignes qui correspondent aux filtres, et le nombre de pages
   // (`totalPage`, 0 sans résultat). `query.authorIds` borne les auteurs : le service du profil y met la fiche de la session.
-  findPage(query: ListAuditLogsQuery): Promise<{
+  // `hiddenCategories` : les catégories que le lecteur n'a pas le droit de voir (`AUDIT_SYSTEM_ONLY_CATEGORIES` pour tout autre que le rôle
+  // système) ; elles sont exclues de la page **et** du total, quel que soit le filtre `categories` demandé.
+  findPage(
+    query: ListAuditLogsQuery,
+    scope?: { hiddenCategories?: readonly string[] }
+  ): Promise<{
     rows: AuditLogRow[]
     total: number
     totalPage: number

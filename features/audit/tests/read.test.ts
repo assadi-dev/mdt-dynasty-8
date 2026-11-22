@@ -95,13 +95,17 @@ describe.each([
 describe("collections", () => {
   test("sans argument : la première page, la plus récente d'abord, 25 lignes", async () => {
     await AuditServicesImpl.collections()
-    expect(read.findPage).toHaveBeenCalledWith({
-      page: 1,
-      pageSize: 25,
-      search: "",
-      orderBy: "createdAt",
-      orderDirection: "desc",
-    })
+    expect(read.findPage).toHaveBeenCalledWith(
+      {
+        page: 1,
+        pageSize: 25,
+        search: "",
+        orderBy: "createdAt",
+        orderDirection: "desc",
+      },
+      // Un lecteur qui n'est pas le rôle système ne voit pas les catégories « privé ».
+      { hiddenCategories: ["private"] }
+    )
   })
 
   test("transmet les filtres validés au repository", async () => {
@@ -123,7 +127,8 @@ describe("collections", () => {
         categories: ["sale", "rental"],
         orderBy: "author",
         orderDirection: "asc",
-      })
+      }),
+      expect.anything()
     )
   })
 
@@ -341,7 +346,8 @@ describe("collections", () => {
       accounts.requirePermission.mockResolvedValue(system as never)
       await AuditServicesImpl.collections({ restorable: "true" })
       expect(read.findPage).toHaveBeenCalledWith(
-        expect.objectContaining({ restorable: true })
+        expect.objectContaining({ restorable: true }),
+        expect.anything()
       )
     })
 
@@ -546,15 +552,18 @@ describe("listMyActivities", () => {
 
   test("sans filtre : les actions de la fiche de la session, toute la période, toutes catégories du profil, 8 par page", async () => {
     await AuditServicesImpl.listMyActivities()
-    expect(read.findPage).toHaveBeenCalledWith({
-      page: 1,
-      pageSize: 8,
-      search: "",
-      orderBy: "createdAt",
-      orderDirection: "desc",
-      authorIds: ["my-employee-id"],
-      categories: ["sale", "rental", "property", "client", "account"],
-    })
+    expect(read.findPage).toHaveBeenCalledWith(
+      {
+        page: 1,
+        pageSize: 8,
+        search: "",
+        orderBy: "createdAt",
+        orderDirection: "desc",
+        authorIds: ["my-employee-id"],
+        categories: ["sale", "rental", "property", "client", "account"],
+      },
+      { hiddenCategories: ["private"] }
+    )
   })
 
   test("l'auteur vient de la session, jamais de la requête", async () => {
@@ -577,7 +586,8 @@ describe("listMyActivities", () => {
         search: "éclipse",
         from: "2026-11-16",
         to: "2026-11-22",
-      })
+      }),
+      expect.anything()
     )
   })
 
@@ -764,5 +774,81 @@ describe("getMyActivitySummary", () => {
     })
     expect(summary.kpis.every((k) => k.value === 0 && k.delta === 0)).toBe(true)
     expect(read.countCreations).not.toHaveBeenCalled()
+  })
+})
+
+describe("la catégorie « privé » : lue par le seul rôle système", () => {
+  const privateDetail = (): AuditLogDetailRow => ({
+    ...base,
+    action: "link.created",
+    resource: "link",
+    category: "private",
+    data: {
+      v: 1,
+      input: { title: "Mon favori" },
+      context: { linkScope: "personal" },
+    },
+  })
+
+  test("la liste : un lecteur qui n'est pas le rôle système ne reçoit jamais les lignes privées (exclues avant le total)", async () => {
+    await AuditServicesImpl.collections()
+    expect(read.findPage.mock.calls[0][1]).toEqual({
+      hiddenCategories: ["private"],
+    })
+  })
+
+  test("la liste : demander la catégorie « privé » n'y change rien pour un autre que le rôle système (l'exclusion prime)", async () => {
+    await AuditServicesImpl.collections({ categories: "private" })
+    expect(read.findPage.mock.calls[0][0].categories).toEqual(["private"])
+    expect(read.findPage.mock.calls[0][1]).toEqual({
+      hiddenCategories: ["private"],
+    })
+  })
+
+  test("la liste : le rôle système lit tout, rien n'est exclu", async () => {
+    accounts.requirePermission.mockResolvedValue(system as never)
+    await AuditServicesImpl.collections()
+    expect(read.findPage.mock.calls[0][1]).toEqual({ hiddenCategories: [] })
+  })
+
+  test("le détail d'une ligne privée : introuvable pour un autre que le rôle système, comme si elle n'existait pas", async () => {
+    read.findById.mockResolvedValue(privateDetail())
+    await expect(AuditServicesImpl.getById("log-1")).rejects.toBeInstanceOf(
+      NotFound
+    )
+  })
+
+  test("le détail d'une ligne privée : le rôle système la lit", async () => {
+    accounts.requirePermission.mockResolvedValue(system as never)
+    read.findById.mockResolvedValue(privateDetail())
+    const detail = await AuditServicesImpl.getById("log-1")
+    expect(detail).toMatchObject({
+      category: "private",
+      action: "link.created",
+      context: { linkScope: "personal" },
+    })
+  })
+
+  test("le détail d'une ligne d'une autre catégorie : inchangé pour tout lecteur", async () => {
+    read.findById.mockResolvedValue({
+      ...base,
+      data: { v: 1, changes: [{ field: "name", from: "A", to: "B" }] },
+    })
+    await expect(AuditServicesImpl.getById("log-1")).resolves.toBeDefined()
+  })
+
+  test("« Mes activités » : les lignes privées n'y figurent jamais, même pour le rôle système", async () => {
+    accounts.requirePermission.mockResolvedValue({
+      employeeId: "my-employee-id",
+      role: { kind: "system" },
+    } as never)
+    await AuditServicesImpl.listMyActivities()
+    const [query, scope] = read.findPage.mock.calls[0]
+    expect(query.categories).not.toContain("private")
+    expect(scope).toEqual({ hiddenCategories: [] })
+    // Le profil refuse la catégorie si on la demande.
+    await expect(
+      AuditServicesImpl.listMyActivities({ types: ["private"] } as never)
+    ).rejects.toBeInstanceOf(ValidationError)
   })
 })

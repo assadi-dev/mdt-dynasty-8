@@ -7,7 +7,7 @@
 
 // Les familles du journal : les puces de « Mes activités » en sont un sous-ensemble (`ACTIVITY_TYPES`) ; « équipe » (fiches des
 // employés, suspensions), « sécurité » (les rôles et leurs permissions : qui a le droit de quoi), « paramètres » (les secteurs, les marges,
-// les taxes : les réglages de l'agence) et « agence » (décorateurs, galerie, biens d'exception) sont pour l'admin.
+// les taxes, les types et catégories de biens : les réglages de l'agence) et « agence » (décorateurs, galerie, biens d'exception, liens) sont pour l'admin.
 export const AUDIT_CATEGORIES = [
   "sale",
   "rental",
@@ -18,8 +18,16 @@ export const AUDIT_CATEGORIES = [
   "security",
   "settings",
   "agency",
+  "private",
 ] as const
 export type AuditCategory = (typeof AUDIT_CATEGORIES)[number]
+
+// Les catégories que **seul le rôle système** lit (décidé le 22/11/2026) : « privé » (les favoris personnels des employés). Les autres
+// lecteurs du journal, même avec `audit-log:read-all`, ne les voient ni dans la liste, ni dans le détail, ni dans le filtre ; « Mes
+// activités » ne les montre à personne (elles ne figurent pas dans `ACTIVITY_TYPES`).
+export const AUDIT_SYSTEM_ONLY_CATEGORIES: readonly AuditCategory[] = [
+  "private",
+]
 
 // La ressource d'une action : le filtre fin, et la cible d'un historique de fiche. Une ressource s'ajoute ici quand
 // la feature qui l'écrit est instrumentée.
@@ -30,7 +38,10 @@ export const AUDIT_RESOURCES = [
   "employee",
   "featured-property",
   "gallery",
+  "link",
   "property",
+  "property-category",
+  "property-type",
   "role",
   "tax",
   "transaction",
@@ -80,6 +91,15 @@ export const AUDIT_ACTIONS = [
   "decorator.deleted",
   "gallery.updated",
   "featured-property.updated",
+  "property-type.created",
+  "property-type.updated",
+  "property-type.deleted",
+  "property-category.created",
+  "property-category.updated",
+  "property-category.deleted",
+  "link.created",
+  "link.updated",
+  "link.deleted",
   "client.created",
   "client.updated",
   "client.deleted",
@@ -99,10 +119,25 @@ export type AuditAction = (typeof AUDIT_ACTIONS)[number]
 export const AUDIT_CATEGORY_BY_COMMERCIAL_MODE = "byCommercialMode" as const
 export const AUDIT_COMMERCIAL_MODES = ["rental", "sale"] as const
 
+// Un lien utile est de l'« agence » (un lien public, vu de toute l'équipe) ou un favori **personnel** rangé dans « privé » (que le seul rôle
+// système lit) : `context.linkScope` le dit (`agency` ou `personal`), l'action seule non. Un lien qui change de portée est de l'agence (il
+// l'était, ou il le devient).
+export const AUDIT_CATEGORY_BY_LINK_SCOPE = "byLinkScope" as const
+export const AUDIT_LINK_SCOPES = ["agency", "personal"] as const
+
+// Les marqueurs de catégorie qui se lisent dans le `context` de la ligne : sans lui, l'écriture refuse la ligne.
+export const AUDIT_CONTEXT_CATEGORIES = [
+  AUDIT_CATEGORY_BY_COMMERCIAL_MODE,
+  AUDIT_CATEGORY_BY_LINK_SCOPE,
+] as const
+
 type AuditActionDef = {
   resource: AuditResource
   kind: AuditKind
-  category: AuditCategory | typeof AUDIT_CATEGORY_BY_COMMERCIAL_MODE
+  category:
+    | AuditCategory
+    | typeof AUDIT_CATEGORY_BY_COMMERCIAL_MODE
+    | typeof AUDIT_CATEGORY_BY_LINK_SCOPE
 }
 
 export const AUDIT_ACTION_CATALOG: Record<AuditAction, AuditActionDef> = {
@@ -216,6 +251,55 @@ export const AUDIT_ACTION_CATALOG: Record<AuditAction, AuditActionDef> = {
     kind: "updated",
     category: "agency",
   },
+  // Les types et les catégories de biens : des référentiels réglés par l'agence (catégorie « paramètres »), comme les secteurs. Rendre
+  // plusieurs types ou catégories visibles ou masqués est `*.updated` (champ `isVisible`), une ligne par élément.
+  "property-type.created": {
+    resource: "property-type",
+    kind: "created",
+    category: "settings",
+  },
+  "property-type.updated": {
+    resource: "property-type",
+    kind: "updated",
+    category: "settings",
+  },
+  "property-type.deleted": {
+    resource: "property-type",
+    kind: "deleted",
+    category: "settings",
+  },
+  "property-category.created": {
+    resource: "property-category",
+    kind: "created",
+    category: "settings",
+  },
+  "property-category.updated": {
+    resource: "property-category",
+    kind: "updated",
+    category: "settings",
+  },
+  "property-category.deleted": {
+    resource: "property-category",
+    kind: "deleted",
+    category: "settings",
+  },
+  // Les liens utiles, **personnels compris** (décidé le 22/11/2026) : un lien de l'agence est de l'« agence », un favori personnel est
+  // « privé », lisible du seul rôle système (`context.linkScope`). Rendre un lien public ou le reprendre est `link.updated` (champ `isPublic`).
+  "link.created": {
+    resource: "link",
+    kind: "created",
+    category: AUDIT_CATEGORY_BY_LINK_SCOPE,
+  },
+  "link.updated": {
+    resource: "link",
+    kind: "updated",
+    category: AUDIT_CATEGORY_BY_LINK_SCOPE,
+  },
+  "link.deleted": {
+    resource: "link",
+    kind: "deleted",
+    category: AUDIT_CATEGORY_BY_LINK_SCOPE,
+  },
   "client.created": { resource: "client", kind: "created", category: "client" },
   "client.updated": { resource: "client", kind: "updated", category: "client" },
   "client.deleted": { resource: "client", kind: "deleted", category: "client" },
@@ -296,6 +380,15 @@ export const AUDIT_ACTION_TITLES: Record<AuditAction, string> = {
   "decorator.deleted": "Décorateur supprimé",
   "gallery.updated": "Galerie modifiée",
   "featured-property.updated": "Biens d'exception modifiés",
+  "property-type.created": "Type de bien ajouté",
+  "property-type.updated": "Type de bien modifié",
+  "property-type.deleted": "Type de bien supprimé",
+  "property-category.created": "Catégorie de bien ajoutée",
+  "property-category.updated": "Catégorie de bien modifiée",
+  "property-category.deleted": "Catégorie de bien supprimée",
+  "link.created": "Lien ajouté",
+  "link.updated": "Lien modifié",
+  "link.deleted": "Lien supprimé",
   "client.created": "Client ajouté",
   "client.updated": "Client modifié",
   "client.deleted": "Client supprimé",
@@ -336,17 +429,24 @@ export const AUDIT_RESTORABLE_RESOURCES: readonly AuditResource[] = [
   "transaction",
 ]
 
-// La catégorie d'une ligne : celle de son action, ou, pour une transaction, celle de son mode (`null` quand le mode manque :
-// l'écriture refuse la ligne plutôt que de la ranger au hasard).
+// La catégorie d'une ligne : celle de son action ; pour une transaction, celle de son mode ; pour un lien, « agence » ou « privé »
+// selon sa portée (`null` quand le contexte manque : l'écriture refuse la ligne plutôt que de la ranger au hasard).
 export function categoryOf(
   action: AuditAction,
   context?: Record<string, unknown>
 ): AuditCategory | null {
   const { category } = AUDIT_ACTION_CATALOG[action]
-  if (category !== AUDIT_CATEGORY_BY_COMMERCIAL_MODE) return category
-  if (context?.commercialMode === "sale") return "sale"
-  if (context?.commercialMode === "rental") return "rental"
-  return null
+  if (category === AUDIT_CATEGORY_BY_COMMERCIAL_MODE) {
+    if (context?.commercialMode === "sale") return "sale"
+    if (context?.commercialMode === "rental") return "rental"
+    return null
+  }
+  if (category === AUDIT_CATEGORY_BY_LINK_SCOPE) {
+    if (context?.linkScope === "agency") return "agency"
+    if (context?.linkScope === "personal") return "private"
+    return null
+  }
+  return category
 }
 
 // La nature d'un champ dit comment on le compare, comment on le stocke et comment la page l'affiche :
@@ -416,6 +516,23 @@ export const AUDIT_FIELDS: Record<
     name: { label: "Nom", nature: "text" },
     rank: { label: "Rang", nature: "number" },
     permissions: { label: "Permissions", nature: "list" },
+  },
+  // Un type et une catégorie de biens : leur nom et leur visibilité (visible dans les filtres du catalogue public).
+  "property-type": {
+    name: { label: "Nom", nature: "text" },
+    isVisible: { label: "Visible", nature: "boolean" },
+  },
+  "property-category": {
+    name: { label: "Nom", nature: "text" },
+    isVisible: { label: "Visible", nature: "boolean" },
+  },
+  // Un lien utile : son titre, sa description (facultative), son adresse et sa portée (`isPublic` : un lien de l'agence, vu de toute
+  // l'équipe, ou un favori personnel).
+  link: {
+    title: { label: "Titre", nature: "text" },
+    description: { label: "Description", nature: "text" },
+    url: { label: "Adresse", nature: "text" },
+    isPublic: { label: "Lien de l'agence", nature: "boolean" },
   },
   // Les biens d'exception de l'accueil : jusqu'à cinq biens ordonnés, **le premier est la grande carte**. `properties` est la liste des biens
   // (ajoutés et retirés) ; `order`, leurs noms dans l'ordre d'affichage, restreints à ce qui était déjà placé (ajouter ou retirer n'est

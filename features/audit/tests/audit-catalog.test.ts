@@ -10,6 +10,7 @@ import {
   AUDIT_KINDS,
   AUDIT_RESOURCES,
   AUDIT_RESTORABLE_RESOURCES,
+  AUDIT_SYSTEM_ONLY_CATEGORIES,
   categoryOf,
   normalizeSearchText,
 } from "../entities/audit-catalog"
@@ -319,6 +320,69 @@ describe("catalogue de l'agence : les biens d'exception (featured-property)", ()
   })
 })
 
+describe("catalogue de l'agence : les liens utiles (link)", () => {
+  test("trois actions, aux trois formes d'une ressource, dont la catégorie dépend de la portée du lien", () => {
+    const actions = AUDIT_ACTIONS.filter((action) => action.startsWith("link."))
+    expect(actions).toEqual(["link.created", "link.updated", "link.deleted"])
+    expect(AUDIT_ACTION_CATALOG["link.created"].kind).toBe("created")
+    expect(AUDIT_ACTION_CATALOG["link.updated"].kind).toBe("updated")
+    expect(AUDIT_ACTION_CATALOG["link.deleted"].kind).toBe("deleted")
+  })
+
+  test("un lien de l'agence est de l'« agence », un favori personnel est « privé »", () => {
+    for (const action of [
+      "link.created",
+      "link.updated",
+      "link.deleted",
+    ] as const) {
+      expect(categoryOf(action, { linkScope: "agency" })).toBe("agency")
+      expect(categoryOf(action, { linkScope: "personal" })).toBe("private")
+    }
+  })
+
+  test("sans portée, la catégorie manque : l'écriture refuse la ligne plutôt que de la ranger au hasard", () => {
+    expect(categoryOf("link.created")).toBeNull()
+    expect(categoryOf("link.updated", { linkScope: "autre" })).toBeNull()
+  })
+
+  test("« privé » est réservée au rôle système", () => {
+    expect(AUDIT_SYSTEM_ONLY_CATEGORIES).toEqual(["private"])
+    expect(AUDIT_CATEGORIES).toContain("private")
+  })
+
+  test("les champs d'un lien : titre, description, adresse, portée", () => {
+    expect(Object.keys(AUDIT_FIELDS.link)).toEqual([
+      "title",
+      "description",
+      "url",
+      "isPublic",
+    ])
+    expect(AUDIT_FIELDS.link.isPublic.nature).toBe("boolean")
+  })
+
+  test("un lien supprimé ne se restaure pas", () => {
+    expect(AUDIT_RESTORABLE_RESOURCES).not.toContain("link")
+  })
+})
+
+describe("catalogue des paramètres : les types et catégories de biens", () => {
+  test("trois actions chacun, dans la catégorie « paramètres », aux trois formes d'une ressource", () => {
+    for (const resource of ["property-type", "property-category"] as const) {
+      const actions = AUDIT_ACTIONS.filter((action) =>
+        action.startsWith(`${resource}.`)
+      )
+      expect(actions).toEqual([
+        `${resource}.created`,
+        `${resource}.updated`,
+        `${resource}.deleted`,
+      ])
+      for (const action of actions) expect(categoryOf(action)).toBe("settings")
+      expect(Object.keys(AUDIT_FIELDS[resource])).toEqual(["name", "isVisible"])
+      expect(AUDIT_RESTORABLE_RESOURCES).not.toContain(resource)
+    }
+  })
+})
+
 describe("categoryOf", () => {
   test("la catégorie de l'action, quand elle est fixe", () => {
     expect(categoryOf("client.updated")).toBe("client")
@@ -344,7 +408,10 @@ describe("categoryOf", () => {
 
   test("toutes les catégories rendues sont dans le catalogue", () => {
     for (const action of AUDIT_ACTIONS) {
-      const category = categoryOf(action, { commercialMode: "sale" })
+      const category = categoryOf(action, {
+        commercialMode: "sale",
+        linkScope: "agency",
+      })
       expect(AUDIT_CATEGORIES).toContain(category)
     }
   })

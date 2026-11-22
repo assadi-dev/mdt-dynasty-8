@@ -7,6 +7,7 @@ import {
   like,
   lt,
   notExists,
+  notInArray,
   sql,
   type AnyColumn,
   type SQL,
@@ -136,11 +137,19 @@ function selectAuditLogs<TSelection extends Record<string, unknown>>(
 }
 
 export const AuditReadRepositoriesImpl: IAuditReadRepository = {
-  async findPage(query) {
+  async findPage(query, { hiddenCategories = [] } = {}) {
     // `searchText` est normalisé à l'écriture : la saisie l'est aussi, ici, avant de la comparer.
-    const { where, orderBy, limit, offset } = PaginationsServicesImpl.toClauses(
+    const clauses = PaginationsServicesImpl.toClauses(
       { ...query, search: normalizeSearchText(query.search) },
       AUDIT_COLLECTION
+    )
+    const { orderBy, limit, offset } = clauses
+    // Les catégories que le lecteur ne voit pas sont écartées ici, avant tout : la page et le total s'en passent.
+    const where = and(
+      clauses.where,
+      hiddenCategories.length > 0
+        ? notInArray(auditLogs.category, [...hiddenCategories])
+        : undefined
     )
     const [rows, [{ total }]] = await Promise.all([
       selectAuditLogs({
