@@ -1,7 +1,7 @@
 # Palette « Ivoire » — déclinaison claire de tout le site (catalogue et back-office)
 
 Proposition du 22/11/2026, **à valider**. Elle vaut pour **l'ensemble du site** : le catalogue public (accueil, `/properties`, fiche d'un bien, `/decorators`, connexion) **et** le
-back-office. **Rien n'est implémenté.** Dessiné dans Open Design (projet « Dynasty 8 — Back-office ») : la liste du journal d'audit (trames sombres décrites dans
+back-office. **Implémentée dans le code le 22/11/2026** (Tailwind, CSS et composants, branche `feat/couleurs-theme-ivoire`, voir « Implémentation »). Dessinée dans Open Design (projet « Dynasty 8 — Back-office ») : la liste du journal d'audit (trames sombres décrites dans
 `decisions/bo-journal-audit.md`) et la page `/properties` du catalogue, chacune en copie Ivoire, voir « Aperçu » plus bas.
 
 **Point de départ** : le fond de page est **`#F1EDE4`** (choix de l'utilisateur, 22/11/2026). Tout le reste en découle.
@@ -328,6 +328,34 @@ Capture : `images/catalogue-biens-ivoire-v4.png`. Vérifié dans un navigateur �
 - **Sans lien avec la palette** : en Cormorant, « 41 » et « 21h30 — 00h00 » s'affichent en chiffres elzéviriens (« 4 1 », « oohoo »). C'est le rendu actuel du site ; `lining-nums` les alignerait si ce n'est pas voulu.
 
 **Non dessiné** : le popover de filtres ouvert (il n'a pas de trame dans la maquette non plus), les états chargement / vide / erreur, le mobile, les animations.
+
+
+## Implémentation (22/11/2026)
+
+- **Tailwind et CSS** (`app/globals.css`) : `:root` = Ivoire, `.dark` = lux (valeurs exactes de l'ancien `.theme-lux`, qui disparaît), jetons sémantiques du projet (`text-gold`, `text-meta`,
+  `text-fg-2`, `text-subtle`, `text-danger-text`, `bg-danger` + `text-danger-foreground`, `text-success`, `bg-online`, `text-tone-red|blue|orange`, `bg-surface-warm`, `bg-surface-sunk`),
+  halo de focus et ombre des menus qui suivent le mode. La variante `dark:` suit la classe `.dark`, élément compris : posée sur un élément, elle en fait un **îlot encre**.
+- **Composants** : les 2 970 usages de `lux-*` (310 fichiers) sont passés aux jetons par une transformation outillée, qui prouve pour chaque règle que la valeur sombre du jeton est celle de la
+  primitive remplacée. Les îlots (zones sur photo, navbar, pied de page, en-têtes de fiche) portent la classe `dark`. Le logo blanc sur la sidebar claire est inversé en encre.
+- **Couleurs en dur** (vert émeraude, rouge, bleu, orange des états, verts « en ligne ») : devenues des jetons à deux valeurs. Restent volontairement en dur : le fond blanc d'un PDF et d'une page web
+  affichés, la carte de Los Santos, les fonds noirs du recadrage et du lecteur de photos.
+- **Vérifié** : en sombre, les captures des pages publiques (accueil, `/properties`, fiche d'un bien, `/decorators`, connexion ; bureau et mobile) sont **identiques au code d'origine** à 6 niveaux près (le
+  bruit de décodage des images) ; les tests donnent les mêmes résultats qu'avant (aucun nouvel échec) ; `tsc` et `eslint` sont propres. En clair, ces pages ont été relues une à une.
+
+## Référence des tableaux en mode clair
+
+Le rendu du **journal d'audit** (`images/bo-journal-audit-ivoire-v4.png`) est la référence de tous les tableaux (`DataTable`) en clair, et le vrai code le reproduit :
+
+| Élément | Rendu |
+|---|---|
+| Cadre | `--surface`, bordure `--border` (encre/12), rayon 16, fond de page `--bg` |
+| En-tête | `--surface-sunk`, MAJUSCULES 11 px `--meta`, filet `--border` ; colonne triée en `--muted` avec sa flèche en `--accent-strong` |
+| Lignes | 54 px, filet `--border-soft` (encre/8), survol or/8, ligne ouverte or/16 avec contour or/50 |
+| Pastilles | catégorie : or/8 + bordure or/20 + texte `--accent-strong` ; neutre : bordure `--border` + `--muted` ; montant : or/16 + `--accent-strong` ; « Supprimé » : danger/12 + `--danger-text` ; « Restauré » : contour neutre |
+| Médaillons d'action | or/16 + icône `--accent-strong` ; neutre : `--border-soft` + `--muted` ; suppression : danger/12 + `--danger` |
+| Avatar sans photo | initiales `--accent-strong` sur or/16 |
+| Cases | carré de 16 px, bordure encre/45 sur `--surface` ; cochée : fond `--accent`, coche `--accent-on` |
+| Barre d'outils et pagination | champs, listes et boutons de 38 px (32 px en pagination) en `--surface` + `--border`, rayon 10 (8) ; période active en or/16 + `--accent-strong` ; icône désactivée `--text-disabled` |
 
 ## Suite prévue (après validation)
 
