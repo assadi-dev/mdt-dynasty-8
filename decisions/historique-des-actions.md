@@ -227,11 +227,20 @@ Le **service de la feature écrit** son journal, après l'écriture réussie, pa
   - **L'avant se relit avant l'écriture** (`findByIds`, nouveau : une marge supprimée en douce ne se relit plus), l'après est la ligne écrite relue avec son secteur ; **rien n'est écrit si rien ne change**. **`deleteMany`** écrit **une ligne par marge réellement supprimée, en un lot**.
   - **`setZoneMany`** (affecter plusieurs marges à un secteur, ou les détacher) écrit **une ligne `transaction-type.updated` par marge dont le secteur change réellement, en un lot** (champ `zoneId`, de l'ancien au nouveau secteur) ; une marge déjà dans ce secteur, ou introuvable, n'en a pas.
   - Le seed (`seedDefaults`) n'est pas journalisé (sans auteur). Vérifié sur une base Postgres jetable : création (avec et sans secteur), modification, modification sans effet (aucune ligne), affectation groupée (une marge déjà dans le secteur, une inconnue), détachement, suppression et suppression multiple ; liste (catégorie `settings`, lots, « Nom, Pourcentage », « Secteur »), détail et recherche par le nom du secteur.
+- **Taxes : faites** (22/11/2026 ; ressource `tax`, **catégorie « paramètres »**, choisie par l'utilisateur comme celle des marges et des secteurs, `features/taxes/services.ts`). Décisions :
+  - **Trois actions** : `tax.created`, `tax.updated`, `tax.deleted` (« Taxe ajoutée / modifiée / supprimée »). Champs : nom, **type** (Fixe / Pourcentage), **montant** (`amount`, dollars), **taux** (`rate`, pourcentage) et description (facultative).
+  - **La valeur s'écrit selon le type** : une taxe fixe porte un `amount` (« 500 $ »), un pourcentage un `rate` (« 7 % »), l'autre champ est vide — un seul champ `value` n'aurait pas dit son unité. Changer le seul taux ne touche qu'un champ ; changer le type écrit trois changements (le type, le montant qui apparaît, le taux qui disparaît).
+  - **L'avant se relit avant l'écriture** (`findById`) et sert aussi à la cohérence du type et de la valeur (une seule lecture) ; **rien n'est écrit si rien ne change**. **`deleteMany`** relit les taxes (`findByIds`, nouveau) et écrit **une ligne par taxe réellement supprimée, en un lot**. Pas de seed pour les taxes.
+- **Décorateurs : faits** (22/11/2026 ; ressource `decorator`, **catégorie « agence »**, choisie par l'utilisateur — la première action de cette catégorie —, `features/decorators/services.ts`). Décisions :
+  - **Trois actions** : `decorator.created`, `decorator.updated`, `decorator.deleted` (« Décorateur ajouté / modifié / supprimé »). **La photo est un champ de `decorator.updated`** (`updatePhoto` : poser, remplacer, retirer), comme pour un employé ; il n'y a pas d'action à part. Cible = « Prénom Nom » (figé) ; son téléphone et l'ancien nom d'un décorateur renommé sont des termes de recherche.
+  - **Champs** : prénom, nom, téléphone, **adresse e-mail**, expérience, temps de création moyen, type de décoration, photo. Le téléphone et l'e-mail y figurent en clair : ils sont **publics** dans le catalogue depuis le 11/11/2026 (`decisions/decorateurs.md`) ; la photo est une liste d'un fichier (id du média et nom du fichier, jamais son contenu ; **le nom de l'ancienne photo est lu avant que son fichier soit retiré** du stockage).
+  - **Une modification de texte** ne relit pas la photo (champs de texte seulement) ; **une photo** écrit sa ligne avant le nettoyage de l'ancien fichier ; la même photo ne change rien. **L'avant se relit avant l'écriture**, **rien n'est écrit si rien ne change**. **Suppression** : l'instantané (photo comprise) lu avant ; **`deleteMany`** écrit **une ligne par décorateur réellement supprimé, en un lot** (`findByIds`, nouveau).
+  - Vérifié sur une base Postgres jetable (taxes et décorateurs ensemble) : créations, modifications dont une sans effet (aucune ligne), changement de type d'une taxe, photo remplacée puis retirée, suppressions simples et multiples ; liste (catégories `settings` et `agency`, lots), détail et recherche par le nouveau nom.
 - **Avant de tester sur une vraie base**, `0036` doit être appliquée : sinon chaque action instrumentée consigne une erreur d'écriture (sans conséquence fonctionnelle).
 
 ### Couverture du journal : ce qui écrit, ce qui reste (22/11/2026)
 
-Le catalogue (`AUDIT_RESOURCES`) a **huit ressources** : `account`, `client`, `employee`, `property`, `role`, `transaction`, `transaction-type`, `zone` (22/11/2026 : 31 actions). Une ressource s'ajoute au catalogue **quand la feature qui l'écrit est instrumentée** : ses actions, ses champs audités (`AUDIT_FIELDS`), ses titres (`AUDIT_ACTION_TITLES`) et sa catégorie. Aucune route ne contourne le service : une feature qui écrit sans appeler `AuditServicesImpl` n'est pas journalisée.
+Le catalogue (`AUDIT_RESOURCES`) a **dix ressources** : `account`, `client`, `decorator`, `employee`, `property`, `role`, `tax`, `transaction`, `transaction-type`, `zone` (22/11/2026 : 37 actions). Une ressource s'ajoute au catalogue **quand la feature qui l'écrit est instrumentée** : ses actions, ses champs audités (`AUDIT_FIELDS`), ses titres (`AUDIT_ACTION_TITLES`) et sa catégorie. Aucune route ne contourne le service : une feature qui écrit sans appeler `AuditServicesImpl` n'est pas journalisée.
 
 **Couvert**
 
@@ -249,19 +258,19 @@ Le catalogue (`AUDIT_RESOURCES`) a **huit ressources** : `account`, `client`, `e
 | `employee` (équipe) | `employees/` | `create` (la fiche et son compte, une seule ligne `employee.created`), `update`, `updatePhoto`, `updateMyProfile` (la sienne), `setZonesMany`, `changeRole` / `changeRoleMany` (le grade, un champ de la fiche) → `employee.updated` avec ce qui a changé ; `suspend` / `suspendMany` → `employee.suspended` ; `lift` / `liftMany` → `employee.suspension-lifted` ; `delete` / `deleteMany` d'une **fiche sans compte** → `employee.deleted` | `employee.restored` (la restauration n'existe pas) ; la création du premier Admin (`bootstrapAdmin`, `/creer-admin`) et le seed, sans auteur |
 | `role` (sécurité) | `roles/` | `create` (saisie, rôle copié), `update` (nom, **permissions ajoutées et retirées**) , `delete` (instantané, membres touchés, rôle de reprise) | `role.restored` (la restauration n'existe pas) ; les seeds (`seedDefaults`, `completeDefaultPermissions`), sans auteur ; les grades des membres déplacés par une suppression (une seule ligne) |
 
-**Couvert — catégorie « paramètres » : les secteurs** (`zone`) et **les marges** (`transaction-type`), 22/11/2026 :
+**Couvert — catégorie « paramètres » : les secteurs** (`zone`), **les marges** (`transaction-type`) et **les taxes** (`tax`) ; **catégorie « agence » : les décorateurs** (`decorator`), 22/11/2026 :
 
 | Ressource | Feature | Journalisé | Pas encore |
 |---|---|---|---|
 | `zone` (paramètres) | `zones/` | `create`, `update` (nom, description), `delete`, `deleteMany` (une ligne par secteur réellement supprimé, en un lot) | `zone.restored` (la restauration n'existe pas) ; le seed (`seedDefaults`), sans auteur |
 | `transaction-type` (paramètres) | `transaction-types/` | `create`, `update` (nom, pourcentage, sens, mode, secteur), `delete`, `deleteMany` (un lot), `setZoneMany` (une ligne par marge dont le secteur change, en un lot) | `transaction-type.restored` (la restauration n'existe pas) ; le seed, sans auteur |
+| `tax` (paramètres) | `taxes/` | `create`, `update` (nom, type, montant ou taux, description), `delete`, `deleteMany` (un lot) | `tax.restored` (la restauration n'existe pas) |
+| `decorator` (agence) | `decorators/` | `create`, `update` (champs de texte), `updatePhoto` (→ `decorator.updated`, champ « Photo »), `delete`, `deleteMany` (un lot) | `decorator.restored` (la restauration n'existe pas) ; **l'import de la V1** (`imports/` ne touche pas aux décorateurs) |
 
-**Reste à couvrir — catégorie « agence »** (taxes, décorateurs, galerie, biens d'exception ; la catégorie n'a encore aucune action) :
+**Reste à couvrir — catégorie « agence »** (galerie, biens d'exception) :
 
 | Ressource à créer | Feature | Actions à journaliser |
 |---|---|---|
-| `tax` | `taxes/` | `create`, `update`, `delete`, `deleteMany` |
-| `decorator` | `decorators/` | `create`, `update`, `updatePhoto`, `delete`, `deleteMany` |
 | `gallery` | `gallery/` | `publish` (la galerie publiée d'un bloc : catégories et biens ordonnés) |
 | `featured-property` | `featured-properties/` | `publish` (les 5 biens d'exception et leur ordre) |
 
