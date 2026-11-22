@@ -162,6 +162,14 @@
     --color-danger: var(--danger);
     --color-danger-text: var(--danger-text);
     --color-destructive-foreground: var(--destructive-foreground);
+    --color-danger-foreground: var(--danger-foreground);
+    --color-success: var(--success);
+    --color-success-text: var(--success-text);
+    --color-online: var(--online);
+    --color-online-text: var(--online-text);
+    --color-tone-red: var(--tone-red);
+    --color-tone-blue: var(--tone-blue);
+    --color-tone-orange: var(--tone-orange);
     --color-surface-warm: var(--surface-warm);
     --color-surface-sunk: var(--surface-sunk);
     --color-deep: var(--deep);
@@ -228,6 +236,14 @@
     --danger: #c2200e; /* icône et fond de la suppression */
     --danger-text: #a91b0b; /* texte « Supprimé », erreur */
     --destructive-foreground: #fff1ed;
+    --danger-foreground: #fff1ed; /* texte sur un fond `--danger` plein (rouge foncé en clair) */
+    --success: #36632f; /* validé, vérifié */
+    --success-text: #36632f;
+    --online: #36632f; /* catégorie visible, bien en ligne */
+    --online-text: #36632f;
+    --tone-red: #a91b0b; /* états des locations et ventes : texte, point et teinte */
+    --tone-blue: #2c5f9e;
+    --tone-orange: #8f520a;
     --surface-warm: #f5efe0;
     --surface-sunk: #e8e2d5;
     --deep: #e8e2d5; /* section ou pastille « enfoncée » */
@@ -283,6 +299,14 @@
     --danger: var(--color-lux-alert);
     --danger-text: var(--color-lux-alert-soft);
     --destructive-foreground: var(--color-lux-alert-text);
+    --danger-foreground: var(--color-lux-ink); /* texte sur un fond `--danger` plein (corail en sombre) */
+    --success: oklch(0.765 0.177 163.223); /* émeraude 400 de Tailwind */
+    --success-text: oklch(0.845 0.143 164.978); /* émeraude 300 */
+    --online: #6fbf73;
+    --online-text: #8fd493;
+    --tone-red: #f2665c;
+    --tone-blue: #7fb2f0;
+    --tone-orange: #f0a35a;
     --surface-warm: var(--color-lux-surface-3);
     --surface-sunk: var(--color-lux-surface-2);
     --deep: var(--color-lux-ink-deep);
