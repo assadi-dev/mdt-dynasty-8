@@ -17,7 +17,7 @@ import { TRANSACTION } from "@/constants/transaction"
 import { TRANSACTION_KEY_COUNT_MAX } from "@/features/transactions/dto/schema"
 
 const STEP_BUTTON =
-  "grid h-full w-10 shrink-0 place-items-center text-lux-muted outline-none hover:text-lux-cream focus-visible:text-lux-gold disabled:cursor-not-allowed disabled:opacity-40"
+  "grid h-full w-10 shrink-0 place-items-center text-muted-foreground outline-none hover:text-foreground focus-visible:text-gold disabled:cursor-not-allowed disabled:opacity-40"
 
 // « Nombre de clés » (étape 2, maquette `bZR8z`) : un champ de 40 px avec − et + de part et d'autre, de 1 à
 // 99. Les flèches du clavier et la saisie marchent aussi.
@@ -60,7 +60,7 @@ export function KeyCountField<TValues extends FieldValues>({
             >
               <NumberFieldPrimitive.Group
                 data-invalid={!!message || undefined}
-                className="flex h-10 items-center overflow-hidden rounded-[10px] border border-lux-cream/12 bg-lux-ink focus-within:border-lux-gold/50 focus-within:shadow-lux-focus data-[invalid]:border-lux-alert-soft"
+                className="flex h-10 items-center overflow-hidden rounded-[10px] border border-foreground/12 bg-background focus-within:border-ring/50 focus-within:shadow-lux-focus data-[invalid]:border-danger-text"
               >
                 <NumberFieldPrimitive.Decrement
                   aria-label={T.decrease}
@@ -74,7 +74,7 @@ export function KeyCountField<TValues extends FieldValues>({
                   aria-invalid={!!message || undefined}
                   aria-describedby={message ? errorId : undefined}
                   onBlur={field.onBlur}
-                  className="h-full min-w-0 flex-1 bg-transparent text-center text-[13px] font-semibold text-lux-cream tabular-nums outline-none"
+                  className="h-full min-w-0 flex-1 bg-transparent text-center text-[13px] font-semibold text-foreground tabular-nums outline-none"
                 />
                 <NumberFieldPrimitive.Increment
                   aria-label={T.increase}

@@ -96,9 +96,9 @@ export function DocumentImage({
         />
         <span
           aria-hidden="true"
-          className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full border border-lux-cream/20 bg-lux-ink/65 px-2.5 py-1 text-[11px] text-lux-cream transition-colors group-hover:border-lux-gold/50"
+          className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full border border-foreground/20 bg-background/65 px-2.5 py-1 text-[11px] text-foreground transition-colors group-hover:border-primary/50"
         >
-          <ExpandIcon className="size-3 text-lux-gold-soft" />
+          <ExpandIcon className="size-3 text-gold-soft" />
           {CLIENT_DOCUMENT.preview.zoomImageHint}
         </span>
       </button>

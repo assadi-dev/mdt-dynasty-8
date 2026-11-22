@@ -120,7 +120,7 @@ export function RichSelectField<TValues extends FieldValues>({
                   {selected ? (
                     selected.content
                   ) : (
-                    <span className="font-normal text-lux-text-dim">
+                    <span className="font-normal text-meta">
                       {placeholder}
                     </span>
                   )}
@@ -142,7 +142,7 @@ export function RichSelectField<TValues extends FieldValues>({
             {hint ? (
               <p
                 id={hintId}
-                className="text-[11px] leading-[13px] text-lux-muted"
+                className="text-[11px] leading-[13px] text-muted-foreground"
               >
                 {hint}
               </p>

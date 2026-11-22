@@ -58,7 +58,7 @@ function DocumentFile({ document }: { document: ClientDocument }) {
     return <PdfViewer url={url} title={document.title} />
   }
   return (
-    <p className="px-4 py-10 text-center text-sm text-lux-muted">
+    <p className="px-4 py-10 text-center text-sm text-muted-foreground">
       {CLIENT_DOCUMENT.preview.unavailable}
     </p>
   )
@@ -121,16 +121,16 @@ export function ClientDocumentPreviewModal({
       <div className="flex flex-col gap-4">
         {document.description ? (
           <div className="flex flex-col gap-1.5">
-            <h3 className="text-xs font-semibold text-lux-text-soft">
+            <h3 className="text-xs font-semibold text-fg-2">
               {CLIENT_DOCUMENT.preview.description}
             </h3>
-            <p className="text-sm whitespace-pre-line text-lux-cream">
+            <p className="text-sm whitespace-pre-line text-foreground">
               {document.description}
             </p>
           </div>
         ) : null}
 
-        <div className="min-w-0 overflow-hidden rounded-md border border-lux-cream/12 bg-lux-ink">
+        <div className="min-w-0 overflow-hidden rounded-md border border-foreground/12 bg-background">
           <DocumentFile document={document} />
         </div>
 
@@ -139,7 +139,7 @@ export function ClientDocumentPreviewModal({
             <Button
               type="button"
               onClick={openDelete}
-              className="h-10 rounded-md border-transparent bg-lux-alert px-5 font-semibold text-lux-ink hover:bg-lux-alert/90 sm:mr-auto"
+              className="h-10 rounded-md border-transparent bg-danger px-5 font-semibold text-danger-foreground hover:bg-danger/90 sm:mr-auto"
             >
               {CLIENT_DOCUMENT.button.delete}
             </Button>

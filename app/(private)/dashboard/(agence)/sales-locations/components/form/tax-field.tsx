@@ -14,7 +14,7 @@ import type { CreateTransactionDto } from "@/features/transactions/dto/schema"
 import type { Tax } from "@/features/taxes/dto/schema"
 
 const FRAME =
-  "rounded-[10px] border border-lux-cream/12 bg-lux-ink px-3.5 py-3 text-[13px]"
+  "rounded-[10px] border border-foreground/12 bg-background px-3.5 py-3 text-[13px]"
 
 // Une taxe dans la liste : son nom, sa description dessous et sa valeur à droite (« + 7 % », ou « + 500 $ »
 // pour une taxe fixe). Une taxe s'ajoute toujours au prix.
@@ -50,13 +50,13 @@ export function TaxField({
   }
   if (isError) {
     return (
-      <p role="alert" className={`${FRAME} text-lux-alert-soft`}>
+      <p role="alert" className={`${FRAME} text-danger-text`}>
         {T.loadError}
       </p>
     )
   }
   if (taxes.length === 0) {
-    return <p className={`${FRAME} text-lux-muted`}>{T.empty}</p>
+    return <p className={`${FRAME} text-muted-foreground`}>{T.empty}</p>
   }
 
   return (
@@ -65,7 +65,7 @@ export function TaxField({
       name="taxIds"
       label={T.label}
       labelAddon={
-        <span className="text-[11px] font-normal text-lux-text-dim">
+        <span className="text-[11px] font-normal text-meta">
           {T.optional}
         </span>
       }

@@ -36,16 +36,16 @@ export function TransactionEditForm({
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
       <Reveal className="flex flex-col gap-5" stagger={0.05} from={{ y: 10 }}>
         <RevealItem>
-          <div className="flex items-start justify-between gap-4 rounded-xl border border-lux-cream/12 bg-lux-ink px-4 py-3">
+          <div className="flex items-start justify-between gap-4 rounded-xl border border-foreground/12 bg-background px-4 py-3">
             <div className="flex min-w-0 flex-col gap-0.5">
-              <span className="truncate text-[13.5px] font-semibold text-lux-cream">
+              <span className="truncate text-[13.5px] font-semibold text-foreground">
                 {transaction.property.name}
               </span>
-              <span className="truncate text-[12px] text-lux-muted">
+              <span className="truncate text-[12px] text-muted-foreground">
                 {toFullName(transaction.client)} · {transaction.margin.name}
               </span>
             </div>
-            <span className="shrink-0 text-[15px] font-bold text-lux-gold tabular-nums">
+            <span className="shrink-0 text-[15px] font-bold text-gold tabular-nums">
               {formatPrice(transaction.total)}
             </span>
           </div>
@@ -56,8 +56,8 @@ export function TransactionEditForm({
         </RevealItem>
       </Reveal>
 
-      <div className="flex items-center justify-between gap-3 border-t border-lux-cream/12 pt-4">
-        <p className="hidden text-xs text-lux-muted sm:block">
+      <div className="flex items-center justify-between gap-3 border-t border-foreground/12 pt-4">
+        <p className="hidden text-xs text-muted-foreground sm:block">
           {T.form.required}
         </p>
         <Button

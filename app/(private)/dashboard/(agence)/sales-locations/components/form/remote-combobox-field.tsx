@@ -163,7 +163,7 @@ export function RemoteComboboxField<TValues extends FieldValues, TItem>({
                 {isError ? (
                   <p
                     role="alert"
-                    className="px-3 py-4 text-center text-[13px] text-lux-alert-soft"
+                    className="px-3 py-4 text-center text-[13px] text-danger-text"
                   >
                     {errorText}
                   </p>
@@ -195,7 +195,7 @@ export function RemoteComboboxField<TValues extends FieldValues, TItem>({
             {hint ? (
               <p
                 id={hintId}
-                className="text-[11px] leading-[13px] text-lux-muted"
+                className="text-[11px] leading-[13px] text-muted-foreground"
               >
                 {hint}
               </p>

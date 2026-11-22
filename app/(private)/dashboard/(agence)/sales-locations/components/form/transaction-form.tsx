@@ -92,19 +92,19 @@ export function TransactionForm({ state }: { state: TransactionFormState }) {
         </StepTransition>
       </div>
 
-      <div className="flex shrink-0 items-center justify-between gap-3 border-t border-lux-cream/12 pt-4">
+      <div className="flex shrink-0 items-center justify-between gap-3 border-t border-foreground/12 pt-4">
         <Button
           type="button"
           variant="outline"
           disabled={steps.isFirst || state.isPending}
           onClick={steps.previous}
-          className="h-10 gap-2 rounded-md border-lux-cream/16 bg-transparent px-4 font-semibold text-lux-cream hover:bg-lux-cream/8 disabled:opacity-45"
+          className="h-10 gap-2 rounded-md border-foreground/16 bg-transparent px-4 font-semibold text-foreground hover:bg-foreground/8 disabled:opacity-45"
         >
           <ArrowLeftIcon aria-hidden="true" />
           {T.button.previous}
         </Button>
 
-        <p className="hidden text-center text-xs text-lux-muted sm:block">
+        <p className="hidden text-center text-xs text-muted-foreground sm:block">
           {steps.isLast ? T.form.summaryReminder : T.form.required}
         </p>
 

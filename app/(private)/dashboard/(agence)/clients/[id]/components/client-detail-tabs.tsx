@@ -22,13 +22,13 @@ import { DocumentsPanel } from "./documents-panel"
 // `group-data-horizontal/tabs:h-auto` : `TabsList` fixe `h-8` à ce niveau de spécificité, qu'un simple `h-auto` ne bat pas (la barre
 // serait restée à 32 px et aurait rogné les pastilles).
 const TRIGGER_CLASS_NAME =
-  "h-auto flex-1 rounded-[calc(var(--radius)-3px)] px-4 py-[9px] lg:flex-none text-[13px] font-medium text-lux-muted hover:text-lux-cream data-active:bg-lux-gold/16 data-active:font-semibold data-active:text-lux-gold dark:text-lux-muted dark:hover:text-lux-cream dark:data-active:border-transparent dark:data-active:bg-lux-gold/16 dark:data-active:text-lux-gold"
+  "h-auto flex-1 rounded-[calc(var(--radius)-3px)] px-4 py-[9px] lg:flex-none text-[13px] font-medium text-muted-foreground hover:text-foreground data-active:bg-primary/16 data-active:font-semibold data-active:text-gold dark:text-muted-foreground dark:hover:text-foreground dark:data-active:border-transparent dark:data-active:bg-primary/16 dark:data-active:text-gold"
 
 type ContractsList = ReturnType<typeof useClientContractsList>
 type DocumentsList = ReturnType<typeof useClientDocumentsList>
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
-  return <h2 className="text-xl font-bold text-lux-cream">{children}</h2>
+  return <h2 className="text-xl font-bold text-foreground">{children}</h2>
 }
 
 // Ce que dit la liste du type choisi : tous les contrats, les locations, les ventes ou un type de bien (le
@@ -130,7 +130,7 @@ export function ClientDetailTabs({
           la barre) y ferait apparaître un défilement vertical. */}
       <TabsList
         aria-label={CLIENT.detail.tabs.label}
-        className="h-auto w-full scrollbar-none justify-start gap-0.5 overflow-x-auto overflow-y-hidden rounded-lg border border-lux-cream/12 bg-transparent p-[3px] group-data-horizontal/tabs:h-auto lg:w-fit [&::-webkit-scrollbar]:hidden"
+        className="h-auto w-full scrollbar-none justify-start gap-0.5 overflow-x-auto overflow-y-hidden rounded-lg border border-foreground/12 bg-transparent p-[3px] group-data-horizontal/tabs:h-auto lg:w-fit [&::-webkit-scrollbar]:hidden"
       >
         {CLIENT_VIEWS.map((view) => (
           <TabsTrigger key={view} value={view} className={TRIGGER_CLASS_NAME}>

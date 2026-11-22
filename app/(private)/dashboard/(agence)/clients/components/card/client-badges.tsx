@@ -24,8 +24,8 @@ export function ClientAvatar({
         "grid shrink-0 place-items-center rounded-full",
         AVATAR_SIZE[size],
         client.isDead
-          ? "bg-lux-cream/12 text-lux-muted"
-          : "bg-lux-gold text-lux-ink"
+          ? "bg-foreground/12 text-muted-foreground"
+          : "bg-primary text-primary-foreground"
       )}
     >
       {toInitials(client)}
@@ -53,8 +53,8 @@ export function StatusBadge({
         "inline-flex shrink-0 items-center rounded-full border leading-none font-semibold",
         BADGE_SIZE[size].badge,
         isDead
-          ? "border-lux-cream/12 text-lux-muted"
-          : "border-transparent bg-lux-gold/16 text-lux-gold"
+          ? "border-foreground/12 text-muted-foreground"
+          : "border-transparent bg-primary/16 text-gold"
       )}
     >
       <span

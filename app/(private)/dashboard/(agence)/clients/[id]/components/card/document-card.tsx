@@ -51,32 +51,32 @@ export function DocumentCard({
         type="button"
         aria-label={CLIENT_DOCUMENT.card.open(document.title)}
         onClick={() => onOpen(document)}
-        className="flex h-full w-full min-w-0 cursor-pointer flex-col gap-3 rounded-[14px] border border-lux-cream/12 bg-lux-surface-1 p-[18px] text-left transition-colors outline-none hover:border-lux-gold/40 focus-visible:border-lux-gold/50 focus-visible:shadow-lux-focus"
+        className="flex h-full w-full min-w-0 cursor-pointer flex-col gap-3 rounded-[14px] border border-foreground/12 bg-card p-[18px] text-left transition-colors outline-none hover:border-primary/40 focus-visible:border-ring/50 focus-visible:shadow-lux-focus"
       >
         <span className="flex w-full items-center justify-between gap-2">
           <span
             aria-hidden="true"
-            className="flex size-[34px] shrink-0 items-center justify-center rounded-[9px] bg-lux-gold/16 text-lux-gold"
+            className="flex size-[34px] shrink-0 items-center justify-center rounded-[9px] bg-primary/16 text-gold"
           >
             <Icon className="size-[17px]" />
           </span>
-          <span className="rounded-full border border-lux-cream/12 px-2 py-[3px] text-[10.5px] font-semibold tracking-[0.4px] text-lux-muted">
+          <span className="rounded-full border border-foreground/12 px-2 py-[3px] text-[10.5px] font-semibold tracking-[0.4px] text-muted-foreground">
             {toDocumentFormat(document)}
           </span>
         </span>
 
-        <span className="w-full truncate text-base font-bold text-lux-cream">
+        <span className="w-full truncate text-base font-bold text-foreground">
           {document.title}
         </span>
-        <span className="w-full truncate text-[11.5px] text-lux-muted">
+        <span className="w-full truncate text-[11.5px] text-muted-foreground">
           {document.originalName}
         </span>
 
         <span className="mt-auto flex w-full items-end justify-between gap-2">
-          <span className="text-[15px] font-bold text-lux-cream">
+          <span className="text-[15px] font-bold text-foreground">
             {toDocumentSize(document.size)}
           </span>
-          <span className="text-[10.5px] text-lux-muted">
+          <span className="text-[10.5px] text-muted-foreground">
             {CLIENT_DOCUMENT.card.uploadedAt(
               toContractDate(document.createdAt)
             )}

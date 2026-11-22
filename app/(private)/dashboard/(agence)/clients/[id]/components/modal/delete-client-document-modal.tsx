@@ -31,11 +31,11 @@ export function DeleteClientDocumentModal({
       onCancel={async () => onCancel?.()}
       onConfirm={() => remove.mutateAsync({ clientId, id: document.id })}
     >
-      <div className="flex flex-col gap-0.5 rounded-md border border-lux-cream/12 bg-lux-surface-1 px-3.5 py-3">
-        <span className="truncate text-sm font-semibold text-lux-cream">
+      <div className="flex flex-col gap-0.5 rounded-md border border-foreground/12 bg-card px-3.5 py-3">
+        <span className="truncate text-sm font-semibold text-foreground">
           {document.title}
         </span>
-        <span className="truncate text-xs text-lux-muted">
+        <span className="truncate text-xs text-muted-foreground">
           {document.originalName}
         </span>
       </div>

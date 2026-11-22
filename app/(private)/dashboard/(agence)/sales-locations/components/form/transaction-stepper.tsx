@@ -12,11 +12,11 @@ type StepState = "done" | "current" | "upcoming"
 
 const BULLET_CLASS = {
   // En cours : or plein, chiffre `lux-ink`.
-  current: "border-transparent bg-lux-gold text-lux-ink",
+  current: "border-transparent bg-primary text-primary-foreground",
   // Faite : fond or pâle, contour et coche or.
-  done: "border-lux-gold/50 bg-lux-gold/16 text-lux-gold",
+  done: "border-primary/50 bg-primary/16 text-gold",
   // À venir : grise.
-  upcoming: "border-lux-cream/12 bg-lux-cream/8 text-lux-muted",
+  upcoming: "border-foreground/12 bg-foreground/8 text-muted-foreground",
 } satisfies Record<StepState, string>
 
 // La barre d'étapes de la fenêtre d'ajout (maquette `DKaWZ`) : trois pastilles numérotées de 22 px reliées par
@@ -57,9 +57,9 @@ export function TransactionStepper({
                   className={cn(
                     "flex items-center gap-2 rounded-full text-[12.5px] whitespace-nowrap outline-none focus-visible:shadow-lux-focus",
                     state === "current"
-                      ? "font-semibold text-lux-cream"
-                      : "font-medium text-lux-muted",
-                    isLink && "cursor-pointer hover:text-lux-cream",
+                      ? "font-semibold text-foreground"
+                      : "font-medium text-muted-foreground",
+                    isLink && "cursor-pointer hover:text-foreground",
                     "transition-colors duration-300 disabled:cursor-default"
                   )}
                 >
@@ -83,7 +83,7 @@ export function TransactionStepper({
               {index < TRANSACTION_STEPS.length - 1 ? (
                 <li
                   aria-hidden="true"
-                  className="h-px min-w-3 flex-1 bg-lux-cream/12"
+                  className="h-px min-w-3 flex-1 bg-foreground/12"
                 />
               ) : null}
             </Fragment>

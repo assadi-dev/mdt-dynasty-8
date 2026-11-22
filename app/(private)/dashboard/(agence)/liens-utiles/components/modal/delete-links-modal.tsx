@@ -50,26 +50,26 @@ export function DeleteLinksModal({
       pendingLabel={LINK.button.deleting}
       onConfirm={confirm}
     >
-      <ul className="flex min-w-0 flex-col gap-1.5 rounded-md border border-lux-cream/12 bg-lux-surface-1 px-3.5 py-3 text-sm">
+      <ul className="flex min-w-0 flex-col gap-1.5 rounded-md border border-foreground/12 bg-card px-3.5 py-3 text-sm">
         {listed.map((link) => (
           <li key={link.id} className="flex min-w-0 flex-col gap-0.5">
             <span className="flex min-w-0 items-center gap-2">
-              <span className="truncate font-medium text-lux-text-soft">
+              <span className="truncate font-medium text-fg-2">
                 {link.title}
               </span>
               {link.isPublic ? (
-                <span className="shrink-0 rounded-full bg-lux-gold/12 px-2 py-0.5 text-[10.5px] leading-[13px] font-semibold text-lux-gold">
+                <span className="shrink-0 rounded-full bg-primary/12 px-2 py-0.5 text-[10.5px] leading-[13px] font-semibold text-gold">
                   {LINK.scope.agency}
                 </span>
               ) : null}
             </span>
-            <span className="truncate font-mono text-xs text-lux-text-dim">
+            <span className="truncate font-mono text-xs text-meta">
               {toDisplayUrl(link.url)}
             </span>
           </li>
         ))}
         {hidden > 0 ? (
-          <li className="text-lux-text-dim">
+          <li className="text-meta">
             + {hidden} {LINK.dialog.others}
           </li>
         ) : null}

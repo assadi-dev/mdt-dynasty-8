@@ -129,7 +129,7 @@ export function PropertyField({
                 {options.isError ? (
                   <p
                     role="alert"
-                    className="px-3 py-4 text-center text-[13px] text-lux-alert-soft"
+                    className="px-3 py-4 text-center text-[13px] text-danger-text"
                   >
                     {T.loadError}
                   </p>
@@ -141,7 +141,7 @@ export function PropertyField({
                 <ComboboxList>
                   {(group: PropertyGroup) => (
                     <ComboboxGroup key={group.value} items={group.items}>
-                      <ComboboxLabel className="text-[11px] font-semibold tracking-wider text-lux-muted uppercase">
+                      <ComboboxLabel className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
                         {group.value}
                       </ComboboxLabel>
                       <ComboboxCollection>
@@ -153,15 +153,15 @@ export function PropertyField({
                             className="min-h-[52px] gap-2.5"
                           >
                             <Cover property={property} />
-                            <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-lux-cream">
+                            <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-foreground">
                               {property.name}
                             </span>
                             {property.isAvailable ? null : (
-                              <span className="shrink-0 text-[11px] text-lux-muted">
+                              <span className="shrink-0 text-[11px] text-muted-foreground">
                                 {T.unavailable}
                               </span>
                             )}
-                            <span className="shrink-0 rounded-full bg-lux-gold/12 px-2 py-1 text-[11px] leading-none font-semibold text-lux-gold">
+                            <span className="shrink-0 rounded-full bg-primary/12 px-2 py-1 text-[11px] leading-none font-semibold text-gold">
                               {
                                 PROPERTY.form.commercialModes[
                                   property.commercialMode
