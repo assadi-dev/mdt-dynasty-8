@@ -43,7 +43,7 @@ Un **tableau** (`DataTable`, mode serveur, état dans l'URL) : la liste a besoin
 - **« À restaurer »** : bouton à bascule avec son compteur (suppressions pas encore restaurées **dans la période et les filtres affichés**) ; **rôle système seulement**.
 - **Colonnes** : case · **DATE** (jj-mm-aaaa, l'heure dessous, tri par défaut décroissant) · **AUTEUR** (avatar, « Prénom Nom », grade dessous) · **ACTION** · **CATÉGORIE**
   (masquable) · menu « ⋮ ». Auteur et Catégorie sont masquables par « Colonnes ».
-- **ACTION** : médaillon de catégorie (or pour une action métier, neutre pour compte, équipe et sécurité, **rouge** pour une suppression), titre « Libellé — cible » (nom de la cible **à
+- **ACTION** : médaillon de catégorie (or pour une action métier, neutre pour compte, équipe, sécurité et paramètres, **rouge** pour une suppression), titre « Libellé — cible » (nom de la cible **à
   l'instant de l'action**), dessous le résumé (« Client : Malick Drake · Del Perro », « Nom, Prix de vente… », « Employé → Manageur »), à droite le **montant** (pastille or : une
   vente, une location « 60 $ / jour » : une location se paie par jour, la capture `bo-journal-audit-v4.png` dit encore « / mois ») ou l'étiquette **Supprimé** (rouge) / **Restauré** (neutre).
 - **Une ligne ouvre le détail** (clic sur la ligne ; survol en or/8). Seules les **suppressions restaurables et pas encore restaurées** ont une case à cocher (rôle système) ; les

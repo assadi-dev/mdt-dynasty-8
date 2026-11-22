@@ -92,8 +92,8 @@ et la page est un placeholder (`app/(private)/admin/audit-logs/`) ; rien n'écri
 - **Liste blanche de champs par ressource**, jamais un dump du DTO. **Jamais de secret** (mot de passe, jeton). Tout le reste est stocké **en clair**,
   **IBAN compris** : ce n'est pas une donnée bancaire (décision du 19/11/2026), donc pas de niveau « sensible », pas de masquage, pas de `read-sensitive`.
 - **Photos** : les **données brutes** seulement (id du média, nom du fichier, ajoutées / retirées), jamais le contenu du fichier.
-- **Catégories à deux niveaux** : `category` (grandes familles, une **colonne** pour filtrer en SQL : **vente, location, bien, client, compte, équipe, sécurité, agence** — « équipe » :
-  fiches des employés, grades, suspensions ; « sécurité » : les rôles et leurs permissions (ajoutée le 22/11/2026 à la demande de l'utilisateur) ; « agence » : secteurs, marges, taxes, décorateurs, galerie ; liste arrêtée par la maquette du 20/11/2026, complétée de « sécurité ») et `resource` + `action` (filtre fin). Le profil n'affiche qu'un sous-ensemble des catégories ; chaque page prend
+- **Catégories à deux niveaux** : `category` (grandes familles, une **colonne** pour filtrer en SQL : **vente, location, bien, client, compte, équipe, sécurité, paramètres, agence** — « équipe » :
+  fiches des employés, grades, suspensions ; « sécurité » : les rôles et leurs permissions (ajoutée le 22/11/2026 à la demande de l'utilisateur) ; « paramètres » : les secteurs (ajoutée le 22/11/2026, même demande) ; « agence » : marges, taxes, décorateurs, galerie ; liste arrêtée par la maquette du 20/11/2026, complétée de « sécurité ») et `resource` + `action` (filtre fin). Le profil n'affiche qu'un sous-ensemble des catégories ; chaque page prend
   ce dont elle a besoin. Le mapping action → catégorie est dans le catalogue ; une transaction est « vente » ou « location » selon son mode.
 
 ### Écriture
@@ -133,7 +133,7 @@ et la page est un placeholder (`app/(private)/admin/audit-logs/`) ; rien n'écri
 Faits dans `features/audit/` : `entities/audit-catalog.ts` (le catalogue), `entities/audit-diff.ts` (les fonctions pures), `dto/schema.ts` (`recordAuditSchema`, `listAuditLogsSchema`), `services.ts`, `repositories/write.ts`.
 
 - **Catalogue des actions** : 17 clés — `account.sign-in`, `password-changed`, `email-changed`, `sessions-revoked`, `deleted` ; puis `created`, `updated`, `deleted`, `restored` pour `client`, `property` et `transaction`. Chacune
-  dit sa **ressource**, sa **forme** (`event`, `created`, `updated`, `deleted`, `restored` : ce que porte son `data`) et sa **catégorie** (huit familles : vente, location, bien, client, compte, équipe, sécurité, agence). Une transaction est rangée en
+  dit sa **ressource**, sa **forme** (`event`, `created`, `updated`, `deleted`, `restored` : ce que porte son `data`) et sa **catégorie** (neuf familles : vente, location, bien, client, compte, équipe, sécurité, paramètres, agence). Une transaction est rangée en
   « vente » ou « location » selon `data.context.commercialMode`, et **refusée sans mode** plutôt que rangée au hasard. Une ressource ou une action s'ajoute quand la feature qui l'écrit est instrumentée.
 - **Champs audités** (la liste blanche) : par ressource, chaque champ a son libellé français, sa **nature** (texte, nombre, montant, booléen, date, énumération, référence, riche, liste, json) et, pour une énumération, le libellé de chaque
   code. Les clés sont celles des DTO. Un test vérifie qu'aucun nom de champ ne ressemble à un secret.
@@ -215,11 +215,17 @@ Le **service de la feature écrit** son journal, après l'écriture réussie, pa
   - **Création** : la saisie (nom, rang, permissions de départ) et, quand on copie un rôle, `context.copiedFrom` (son nom). **Suppression** : l'instantané du rôle et, dans le `context`, **`memberCount`** (les membres touchés) et **`reassignedTo`** (le nom du rôle qui les reprend, absent sans membre). Les grades des membres déplacés **ne s'écrivent pas un à un** (une seule ligne : la suppression) ; les rangs des autres rôles qui se décalent non plus (effet de bord).
   - **L'auteur** est la fiche de l'acteur (`requireActor` rend maintenant `{ role, authorId }`) ; rien n'est écrit quand l'action est refusée, et **rien quand rien ne change** (même nom, mêmes permissions). Le journal ne fait jamais échouer l'action (`recordAudit` attrape la préparation). **Les seeds** (`seedDefaults`, `completeDefaultPermissions`, `renameLegacyPermissions`) ne sont pas journalisés : sans acteur, comme décidé pour tous les seeds. Aucun lien vers le rôle depuis le journal (un rôle supprimé ouvrirait le premier de la liste).
   - Vérifié sur une base Postgres jetable : création (copie d'un rôle), modification (nom + permissions), modification sans effet (aucune ligne), suppression ; la liste (`team`, auteur, « Nom, Permissions »), le détail (libellés, rang 5) et la recherche par l'ancien nom.
+- **Secteurs : faits** (22/11/2026 ; ressource `zone`, **catégorie « paramètres »** — une famille à part, demandée par l'utilisateur le 22/11/2026 : « Paramètres », icône engrenage, filtre « Catégorie » de la page admin, jamais au profil —, `features/zones/services.ts`). Décisions :
+  - **Trois actions** : `zone.created`, `zone.updated`, `zone.deleted`. Titres « Secteur ajouté / modifié / supprimé » (le mot de l'interface est « secteur » ; la ressource garde le nom `zone`). Champs : **nom** et **description** (facultative). Cible = le secteur, nommé par son nom (figé) ; l'ancien nom d'un secteur renommé est un terme de recherche.
+  - **L'avant se relit avant l'écriture** (`findById`), l'après est la ligne écrite ; **rien n'est écrit si rien ne change** (mêmes valeurs renvoyées). **Une suppression relit les secteurs avant** (`findByIds`, nouveau : une zone supprimée en douce ne se relit plus) **et compte les employés** que la suppression désaffecte (`countEmployees`, nouveau, fiches non supprimées seulement) : `context.employeeCount`, absent quand personne n'y était affecté ; le détail l'affiche « Employés désaffectés ». Les fiches des employés **n'ont pas de ligne propre** pour cette désaffectation (une seule ligne : la suppression du secteur), comme les membres d'un rôle supprimé.
+  - **`deleteMany`** écrit **une ligne par secteur réellement supprimé, en un lot** (`recordMany`, `batchId`) ; un secteur retenu par une marge ou introuvable (`fail`) n'en a pas.
+  - **Aide partagée `lib/audit-safely.ts`** (`auditSafely`) : préparer une ligne (relire, comparer, figer) ne fait jamais échouer l'action ; une panne est consignée et la ligne manque. Extraite de `employees/` (copie locale) et reprise par `roles/` et `zones/`.
+  - Vérifié sur une base Postgres jetable : création, deux modifications dont une sans effet (aucune ligne), suppression d'un secteur avec deux employés affectés (un archivé, non compté), suppression multiple (un lot, un secteur inconnu en `fail`) ; liste (catégorie `agency`, lot — avant le passage en « paramètres »), détail et recherche par l'ancien nom.
 - **Avant de tester sur une vraie base**, `0036` doit être appliquée : sinon chaque action instrumentée consigne une erreur d'écriture (sans conséquence fonctionnelle).
 
 ### Couverture du journal : ce qui écrit, ce qui reste (22/11/2026)
 
-Le catalogue (`AUDIT_RESOURCES`) a **six ressources** : `account`, `client`, `employee`, `property`, `role` (22/11/2026), `transaction` (25 actions). Une ressource s'ajoute au catalogue **quand la feature qui l'écrit est instrumentée** : ses actions, ses champs audités (`AUDIT_FIELDS`), ses titres (`AUDIT_ACTION_TITLES`) et sa catégorie. Aucune route ne contourne le service : une feature qui écrit sans appeler `AuditServicesImpl` n'est pas journalisée.
+Le catalogue (`AUDIT_RESOURCES`) a **sept ressources** : `account`, `client`, `employee`, `property`, `role`, `transaction`, `zone` (22/11/2026 : 28 actions). Une ressource s'ajoute au catalogue **quand la feature qui l'écrit est instrumentée** : ses actions, ses champs audités (`AUDIT_FIELDS`), ses titres (`AUDIT_ACTION_TITLES`) et sa catégorie. Aucune route ne contourne le service : une feature qui écrit sans appeler `AuditServicesImpl` n'est pas journalisée.
 
 **Couvert**
 
@@ -237,11 +243,16 @@ Le catalogue (`AUDIT_RESOURCES`) a **six ressources** : `account`, `client`, `em
 | `employee` (équipe) | `employees/` | `create` (la fiche et son compte, une seule ligne `employee.created`), `update`, `updatePhoto`, `updateMyProfile` (la sienne), `setZonesMany`, `changeRole` / `changeRoleMany` (le grade, un champ de la fiche) → `employee.updated` avec ce qui a changé ; `suspend` / `suspendMany` → `employee.suspended` ; `lift` / `liftMany` → `employee.suspension-lifted` ; `delete` / `deleteMany` d'une **fiche sans compte** → `employee.deleted` | `employee.restored` (la restauration n'existe pas) ; la création du premier Admin (`bootstrapAdmin`, `/creer-admin`) et le seed, sans auteur |
 | `role` (sécurité) | `roles/` | `create` (saisie, rôle copié), `update` (nom, **permissions ajoutées et retirées**) , `delete` (instantané, membres touchés, rôle de reprise) | `role.restored` (la restauration n'existe pas) ; les seeds (`seedDefaults`, `completeDefaultPermissions`), sans auteur ; les grades des membres déplacés par une suppression (une seule ligne) |
 
-**Reste à couvrir — catégorie « agence »** (secteurs, marges, taxes, décorateurs, galerie) : aucune ressource n'est au catalogue.
+**Couvert — catégorie « paramètres » : les secteurs** (`zone`, 22/11/2026) :
+
+| Ressource | Feature | Journalisé | Pas encore |
+|---|---|---|---|
+| `zone` (paramètres) | `zones/` | `create`, `update` (nom, description), `delete`, `deleteMany` (une ligne par secteur réellement supprimé, en un lot) | `zone.restored` (la restauration n'existe pas) ; le seed (`seedDefaults`), sans auteur |
+
+**Reste à couvrir — catégorie « agence »** (marges, taxes, décorateurs, galerie, biens d'exception) :
 
 | Ressource à créer | Feature | Actions à journaliser |
 |---|---|---|
-| `zone` (secteur) | `zones/` | `create`, `update`, `delete`, `deleteMany` |
 | `transaction-type` (marge) | `transaction-types/` | `create`, `update` (nom, valeur, sens, secteur), `delete`, `deleteMany`, `setZoneMany` |
 | `tax` | `taxes/` | `create`, `update`, `delete`, `deleteMany` |
 | `decorator` | `decorators/` | `create`, `update`, `updatePhoto`, `delete`, `deleteMany` |
