@@ -158,6 +158,52 @@ describe("catalogue des paramètres : les secteurs (zone)", () => {
   })
 })
 
+describe("catalogue des paramètres : les marges (transaction-type)", () => {
+  test("trois actions, dans la catégorie « paramètres », aux trois formes d'une ressource", () => {
+    const actions = AUDIT_ACTIONS.filter((action) =>
+      action.startsWith("transaction-type.")
+    )
+    expect(actions).toEqual([
+      "transaction-type.created",
+      "transaction-type.updated",
+      "transaction-type.deleted",
+    ])
+    for (const action of actions) expect(categoryOf(action)).toBe("settings")
+    expect(AUDIT_ACTION_CATALOG["transaction-type.created"].kind).toBe(
+      "created"
+    )
+    expect(AUDIT_ACTION_CATALOG["transaction-type.updated"].kind).toBe(
+      "updated"
+    )
+    expect(AUDIT_ACTION_CATALOG["transaction-type.deleted"].kind).toBe(
+      "deleted"
+    )
+  })
+
+  test("les champs d'une marge : nom, pourcentage, sens, mode, secteur en référence", () => {
+    const fields = AUDIT_FIELDS["transaction-type"]
+    expect(Object.keys(fields)).toEqual([
+      "name",
+      "value",
+      "operator",
+      "commercialMode",
+      "zoneId",
+    ])
+    expect(fields.value.nature).toBe("percent")
+    expect(fields.zoneId.nature).toBe("reference")
+  })
+
+  test("une marge supprimée ne se restaure pas, et ne se confond pas avec une transaction", () => {
+    expect(AUDIT_RESTORABLE_RESOURCES).not.toContain("transaction-type")
+    expect(AUDIT_ACTIONS.filter((a) => a.startsWith("transaction."))).toEqual([
+      "transaction.created",
+      "transaction.updated",
+      "transaction.deleted",
+      "transaction.restored",
+    ])
+  })
+})
+
 describe("categoryOf", () => {
   test("la catégorie de l'action, quand elle est fixe", () => {
     expect(categoryOf("client.updated")).toBe("client")

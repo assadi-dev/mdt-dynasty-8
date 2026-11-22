@@ -503,3 +503,30 @@ describe("un secteur (zone)", () => {
     expect(auditSummary("zone", "zone.created", null)).toBeNull()
   })
 })
+
+describe("une marge (transaction-type)", () => {
+  test("le titre dit « marge », le résumé nomme les champs modifiés", () => {
+    expect(auditTitle("transaction-type.created")).toBe("Marge ajoutée")
+    expect(auditTitle("transaction-type.updated")).toBe("Marge modifiée")
+    expect(auditTitle("transaction-type.deleted")).toBe("Marge supprimée")
+    expect(
+      auditSummary("transaction-type", "transaction-type.updated", [
+        "value",
+        "zoneId",
+      ])
+    ).toBe("Pourcentage, Secteur")
+  })
+
+  test("le sens et le mode se lisent par leur libellé, le pourcentage garde sa nature", () => {
+    const views = auditChangeViews("transaction-type", [
+      { field: "operator", from: "increase", to: "decrease" },
+      { field: "commercialMode", from: "rental", to: "sale" },
+      { field: "value", from: 20, to: 25 },
+    ])
+    expect(views).toMatchObject([
+      { label: "Sens", from: "Augmentation", to: "Réduction" },
+      { label: "Mode de commercialisation", from: "Location", to: "Vente" },
+      { label: "Pourcentage", nature: "percent", from: 20, to: 25 },
+    ])
+  })
+})

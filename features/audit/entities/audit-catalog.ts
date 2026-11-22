@@ -6,8 +6,8 @@
 // de chaque ressource (la liste blanche : jamais un dump d'un DTO, jamais un secret).
 
 // Les familles du journal : les puces de « Mes activités » en sont un sous-ensemble (`ACTIVITY_TYPES`) ; « équipe » (fiches des
-// employés, suspensions), « sécurité » (les rôles et leurs permissions : qui a le droit de quoi), « paramètres » (les secteurs, un
-// réglage de l'agence) et « agence » (marges, taxes, décorateurs, galerie) sont pour l'admin.
+// employés, suspensions), « sécurité » (les rôles et leurs permissions : qui a le droit de quoi), « paramètres » (les secteurs, les marges :
+// les réglages de l'agence) et « agence » (taxes, décorateurs, galerie) sont pour l'admin.
 export const AUDIT_CATEGORIES = [
   "sale",
   "rental",
@@ -30,6 +30,7 @@ export const AUDIT_RESOURCES = [
   "property",
   "role",
   "transaction",
+  "transaction-type",
   "zone",
 ] as const
 export type AuditResource = (typeof AUDIT_RESOURCES)[number]
@@ -64,6 +65,9 @@ export const AUDIT_ACTIONS = [
   "zone.created",
   "zone.updated",
   "zone.deleted",
+  "transaction-type.created",
+  "transaction-type.updated",
+  "transaction-type.deleted",
   "client.created",
   "client.updated",
   "client.deleted",
@@ -151,6 +155,22 @@ export const AUDIT_ACTION_CATALOG: Record<AuditAction, AuditActionDef> = {
   "zone.created": { resource: "zone", kind: "created", category: "settings" },
   "zone.updated": { resource: "zone", kind: "updated", category: "settings" },
   "zone.deleted": { resource: "zone", kind: "deleted", category: "settings" },
+  // Les marges (la ressource s'appelle `transaction-type`, la page « Marges ») : un réglage de l'agence, comme les secteurs.
+  "transaction-type.created": {
+    resource: "transaction-type",
+    kind: "created",
+    category: "settings",
+  },
+  "transaction-type.updated": {
+    resource: "transaction-type",
+    kind: "updated",
+    category: "settings",
+  },
+  "transaction-type.deleted": {
+    resource: "transaction-type",
+    kind: "deleted",
+    category: "settings",
+  },
   "client.created": { resource: "client", kind: "created", category: "client" },
   "client.updated": { resource: "client", kind: "updated", category: "client" },
   "client.deleted": { resource: "client", kind: "deleted", category: "client" },
@@ -220,6 +240,9 @@ export const AUDIT_ACTION_TITLES: Record<AuditAction, string> = {
   "zone.created": "Secteur ajouté",
   "zone.updated": "Secteur modifié",
   "zone.deleted": "Secteur supprimé",
+  "transaction-type.created": "Marge ajoutée",
+  "transaction-type.updated": "Marge modifiée",
+  "transaction-type.deleted": "Marge supprimée",
   "client.created": "Client ajouté",
   "client.updated": "Client modifié",
   "client.deleted": "Client supprimé",
@@ -274,7 +297,8 @@ export function categoryOf(
 }
 
 // La nature d'un champ dit comment on le compare, comment on le stocke et comment la page l'affiche :
-//  - `text`, `number`, `money` (dollars entiers), `boolean`, `date` (ISO) : la valeur brute ;
+//  - `text`, `number`, `money` (dollars entiers), `percent` (un pourcentage entier : 20 pour 20 %), `boolean`, `date` (ISO) : la valeur
+//    brute ;
 //  - `enum` : le code (le libellé vient de `options`) ;
 //  - `reference` : `{ id, label }`, le nom figé (le journal reste lisible après un renommage) ;
 //  - `rich` : un texte riche, en Markdown (la description d'un bien) ; la modification est ses blocs retirés et ajoutés ;
@@ -284,6 +308,7 @@ export const AUDIT_FIELD_NATURES = [
   "text",
   "number",
   "money",
+  "percent",
   "boolean",
   "date",
   "enum",
@@ -338,6 +363,23 @@ export const AUDIT_FIELDS: Record<
     name: { label: "Nom", nature: "text" },
     rank: { label: "Rang", nature: "number" },
     permissions: { label: "Permissions", nature: "list" },
+  },
+  // Une marge : son nom, son pourcentage, son sens (le prix augmente ou baisse), ce qu'elle commercialise et son secteur (facultatif :
+  // une référence figée `{ id, label }`, le nom du secteur).
+  "transaction-type": {
+    name: { label: "Nom", nature: "text" },
+    value: { label: "Pourcentage", nature: "percent" },
+    operator: {
+      label: "Sens",
+      nature: "enum",
+      options: { increase: "Augmentation", decrease: "Réduction" },
+    },
+    commercialMode: {
+      label: "Mode de commercialisation",
+      nature: "enum",
+      options: { rental: "Location", sale: "Vente" },
+    },
+    zoneId: { label: "Secteur", nature: "reference" },
   },
   // Un secteur : son nom et sa description (facultative).
   zone: {

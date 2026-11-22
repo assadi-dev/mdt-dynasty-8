@@ -74,6 +74,7 @@ function normalizeValue(def: AuditFieldDef, raw: unknown): AuditValueJson {
     }
     case "number":
     case "money":
+    case "percent":
       return typeof raw === "number" && Number.isFinite(raw) ? raw : null
     case "boolean":
       return typeof raw === "boolean" ? raw : null

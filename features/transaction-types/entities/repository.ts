@@ -22,6 +22,9 @@ export type TransactionTypeRow = TransactionTypesSqlInfer & {
 // Les types supprimés (suppression douce) ne sont jamais renvoyés, sauf par `hasAny`.
 export interface ITransactionTypesReadRepository {
   findById(id: string): Promise<TransactionTypeRow | null>
+  // Les types demandés (non supprimés), avec le nom de leur secteur, dans n'importe quel ordre : l'avant d'une suppression ou d'une
+  // affectation à un secteur, pour le journal d'audit.
+  findByIds(ids: string[]): Promise<TransactionTypeRow[]>
   // Casse ignorée, comme l'unicité du nom en base.
   findByName(name: string): Promise<TransactionTypesSqlInfer | null>
   // Une page filtrée et triée, le nombre total de lignes qui correspondent aux filtres, et le

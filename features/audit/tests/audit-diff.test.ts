@@ -21,6 +21,29 @@ describe("auditChanges : champs simples", () => {
     ])
   })
 
+  test("un pourcentage et un secteur (référence) d'une marge : l'ancienne et la nouvelle valeur", () => {
+    expect(
+      auditChanges(
+        "transaction-type",
+        {
+          name: "Location LS",
+          value: 20,
+          operator: "decrease",
+          zoneId: { id: "z1", label: "Nord" },
+        },
+        {
+          name: "Location LS",
+          value: 25,
+          operator: "increase",
+          zoneId: { id: "z1", label: "Nord (renommé)" },
+        }
+      )
+    ).toEqual([
+      { field: "value", from: 20, to: 25 },
+      { field: "operator", from: "decrease", to: "increase" },
+    ])
+  })
+
   test("rien n'a changé : liste vide, donc aucune ligne à écrire", () => {
     expect(
       auditChanges("client", { firstName: "Lester" }, { firstName: "Lester" })

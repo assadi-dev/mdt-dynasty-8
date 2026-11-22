@@ -83,6 +83,13 @@ export const TransactionTypesReadRepositoriesImpl: ITransactionTypesReadReposito
       return row ?? null
     },
 
+    async findByIds(ids) {
+      if (ids.length === 0) return []
+      return selectTypes().where(
+        and(inArray(transactionTypes.id, ids), notDeleted)
+      )
+    },
+
     async findByName(name) {
       // Même expression que l'index unique `transaction_types_name_active_idx`.
       const [row] = await db
