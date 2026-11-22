@@ -41,6 +41,9 @@ export function formatAuditValue(nature: string, value: unknown): string {
   if (nature === "money" && typeof value === "number") {
     return formatAmount(value)
   }
+  if (nature === "percent" && typeof value === "number") {
+    return `${value} %`
+  }
   if (nature === "date" && typeof value === "string" && DATE_ONLY.test(value)) {
     const date = new Date(value)
     if (!Number.isNaN(date.getTime())) return formatLogDate(date)

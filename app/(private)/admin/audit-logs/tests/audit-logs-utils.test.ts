@@ -20,6 +20,8 @@ test("une valeur se met en forme selon la nature de son champ", () => {
     "Duplex Mirror Park"
   )
   expect(formatAuditValue("money", 1250000)).toMatch(/^1\s250\s000 \$$/)
+  expect(formatAuditValue("percent", 20)).toBe("20 %")
+  expect(formatAuditValue("percent", 0)).toBe("0 %")
   expect(formatAuditValue("boolean", true)).toBe("Oui")
   expect(formatAuditValue("boolean", false)).toBe("Non")
   expect(formatAuditValue("date", "2026-11-20T10:00:00.000Z")).toMatch(
