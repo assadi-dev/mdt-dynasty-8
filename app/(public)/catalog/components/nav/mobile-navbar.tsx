@@ -4,6 +4,7 @@ import { User } from "lucide-react"
 import Link from "next/link"
 import { cn } from "cn"
 
+import { ThemeSelect } from "@/components/shared/ThemeSelect/theme-select"
 import { APP_PAGES } from "@/core/page-and-routes"
 
 import { useHiddenOverHero } from "../../hooks/use-hidden-over-hero"
@@ -36,13 +37,16 @@ export function MobileNavbar() {
       )}
     >
       <CatalogLogo className="h-7" />
-      <Link
-        href={APP_PAGES.dashboard.path}
-        aria-label={APP_PAGES.dashboard.label}
-        className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-primary/40 bg-primary/8 text-gold-soft transition-colors hover:bg-primary/16 focus-visible:shadow-lux-focus focus-visible:outline-none"
-      >
-        <User aria-hidden className="size-4.5" />
-      </Link>
+      <div className="flex items-center gap-2">
+        <ThemeSelect className="size-10 border-primary/40 bg-primary/8 text-gold-soft hover:bg-primary/16" />
+        <Link
+          href={APP_PAGES.dashboard.path}
+          aria-label={APP_PAGES.dashboard.label}
+          className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-primary/40 bg-primary/8 text-gold-soft transition-colors hover:bg-primary/16 focus-visible:shadow-lux-focus focus-visible:outline-none"
+        >
+          <User aria-hidden className="size-4.5" />
+        </Link>
+      </div>
     </header>
   )
 }

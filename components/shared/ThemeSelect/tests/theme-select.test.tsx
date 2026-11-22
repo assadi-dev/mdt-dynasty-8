@@ -1,0 +1,65 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { beforeEach, describe, expect, test, vi } from "vitest"
+
+const themeState = vi.hoisted(() => ({
+  theme: "system" as string | undefined,
+  setTheme: vi.fn(),
+}))
+
+vi.mock("next-themes", () => ({ useTheme: () => themeState }))
+
+import { ThemeSelect } from "../theme-select"
+
+const trigger = () => screen.getByRole("combobox", { name: "Changer de thème" })
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  themeState.theme = "system"
+})
+
+describe("ThemeSelect", () => {
+  test("un bouton à l'icône seule, nommé pour les technologies d'assistance", () => {
+    render(<ThemeSelect />)
+    expect(trigger()).toBeInTheDocument()
+    expect(trigger()).toHaveTextContent("")
+  })
+
+  test("l'icône montre le thème choisi", () => {
+    const { rerender } = render(<ThemeSelect />)
+    expect(trigger().querySelector("svg")).toHaveClass("lucide-monitor")
+
+    themeState.theme = "light"
+    rerender(<ThemeSelect />)
+    expect(trigger().querySelector("svg")).toHaveClass("lucide-sun")
+
+    themeState.theme = "dark"
+    rerender(<ThemeSelect />)
+    expect(trigger().querySelector("svg")).toHaveClass("lucide-moon")
+  })
+
+  test("propose Système, Clair et Sombre", async () => {
+    render(<ThemeSelect />)
+    fireEvent.click(trigger())
+    const options = await screen.findAllByRole("option")
+    expect(options.map((option) => option.textContent)).toEqual([
+      "Système",
+      "Clair",
+      "Sombre",
+    ])
+  })
+
+  test("applique le choix", async () => {
+    render(<ThemeSelect />)
+    fireEvent.click(trigger())
+    const dark = await screen.findByRole("option", { name: "Sombre" })
+    // Base UI n'accepte un clic que précédé de l'appui sur l'option.
+    fireEvent.pointerDown(dark)
+    fireEvent.click(dark)
+    await waitFor(() => expect(themeState.setTheme).toHaveBeenCalledWith("dark"))
+  })
+
+  test("la classe donnée règle le bouton (navbar dorée du catalogue)", () => {
+    render(<ThemeSelect className="size-10 text-gold-soft" />)
+    expect(trigger()).toHaveClass("size-10", "text-gold-soft")
+  })
+})

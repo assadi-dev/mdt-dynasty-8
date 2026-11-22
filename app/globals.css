@@ -320,14 +320,15 @@
   * {
     @apply border-border outline-ring/50;
     }
-  /* Le fond de la page entière suit le mode (ivoire en clair, encre en sombre) : posé sur `html` et `body`, pas sur
-     un layout, pour que le rebond du défilement de macOS (en haut ou en bas de page) ne laisse pas voir un autre
-     fond. Même couleur que `theme-color` (`app/layout.tsx`, `core/pwa.ts`). */
+  /* `html` reste ENCRE dans les deux modes : c'est ce que le rebond du défilement de macOS révèle en haut et en bas de
+     la page, et ces bords sont sombres (le hero de l'accueil en haut, le pied de page du catalogue en bas) ; un
+     `html` ivoire y ferait une bande claire. Le fond du mode (ivoire en clair, encre en sombre) est celui de `body`,
+     qui couvre toute la fenêtre (`min-h-dvh`) : il ne reste donc d'encre que le rebond. */
   body {
-    @apply bg-background text-foreground;
+    @apply min-h-dvh bg-background text-foreground;
     }
   html {
-    @apply bg-background font-sans;
+    @apply bg-lux-ink font-sans;
     }
 }
 

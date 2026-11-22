@@ -275,7 +275,8 @@ via URL signée ou publique selon que le bien est publié.
 - Design system **à deux modes**, **implémenté dans `app/globals.css`** (Tailwind v4) :
   **Ivoire**, le clair (`:root`, fond `#F1EDE4`, `maquette/palette-ivoire.md`), et **lux**, le
   sombre (`.dark`, `maquette/design-tokens-v4.md`). Le mode suit l'appareil par `next-themes`
-  (« Mon profil › Apparence »). Tokens et guide pour l'agent : `maquette/open-design/dynasty-8-lux/`.
+  (« Mon profil › Apparence », et `ThemeSelect` dans les barres du catalogue :
+  `components/shared/ThemeSelect/`, Système / Clair / Sombre). Tokens et guide pour l'agent : `maquette/open-design/dynasty-8-lux/`.
 - **Couleurs : toujours les jetons sémantiques, qui prennent la valeur du mode.**
   `bg-background`, `text-foreground`, `bg-card`, `bg-secondary`, `text-muted-foreground`,
   `border-border` ; l'or **en fond** `bg-primary` (texte dessus : `text-primary-foreground`) ;
