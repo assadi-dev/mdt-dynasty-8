@@ -207,10 +207,37 @@ describe("AuditLogsPageClient — tableau", () => {
     // L'action : le résumé des champs modifiés, le montant d'une vente, « Supprimé » d'une suppression.
     expect(within(table).getByText("Nom, Téléphone")).toBeInTheDocument()
     expect(within(table).getByText(/1\s250\s000 \$/)).toBeInTheDocument()
-    expect(within(table).getByText(AUDIT_LOG.tag.deleted)).toBeInTheDocument()
+    // Le type d'action, en badge : une modification, un ajout, une suppression (plus d'étiquette « Supprimé » sur la ligne d'action).
+    expect(within(table).getByText(AUDIT_LOG.type.updated)).toBeInTheDocument()
+    expect(within(table).getByText(AUDIT_LOG.type.created)).toBeInTheDocument()
+    expect(within(table).getByText(AUDIT_LOG.type.deleted)).toBeInTheDocument()
     // La catégorie, en pastille.
     expect(within(table).getByText("Ventes")).toBeInTheDocument()
     expect(within(table).getByText("Biens")).toBeInTheDocument()
+  })
+
+  test("les colonnes de badges, Type et Catégorie, sont centrées avec leur en-tête", async () => {
+    renderPage()
+    const table = await screen.findByRole("table", {
+      name: AUDIT_LOG.table.label,
+    })
+    await within(table).findByText(AUDIT_LOG.type.created)
+
+    for (const name of [AUDIT_LOG.column.type, AUDIT_LOG.column.category]) {
+      expect(
+        within(table).getByRole("columnheader", { name: new RegExp(name) })
+      ).toHaveClass("text-center")
+    }
+    for (const badge of [
+      within(table).getByText(AUDIT_LOG.type.created),
+      within(table).getByText("Ventes"),
+    ]) {
+      expect(badge.closest("td")).toHaveClass("text-center")
+    }
+    // Les autres colonnes ne le sont pas.
+    expect(
+      within(table).getByRole("columnheader", { name: /Auteur/ })
+    ).not.toHaveClass("text-center")
   })
 
   test("la Date est triée par défaut, la plus récente d'abord", async () => {
@@ -230,7 +257,11 @@ describe("AuditLogsPageClient — tableau", () => {
       await screen.findByRole("button", { name: LIST.table.columnsLabel })
     )
     const menu = await screen.findByRole("menu")
-    for (const name of [AUDIT_LOG.column.author, AUDIT_LOG.column.category]) {
+    for (const name of [
+      AUDIT_LOG.column.author,
+      AUDIT_LOG.column.type,
+      AUDIT_LOG.column.category,
+    ]) {
       expect(within(menu).getByText(name)).toBeInTheDocument()
     }
   })

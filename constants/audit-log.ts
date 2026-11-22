@@ -12,7 +12,17 @@ export const AUDIT_LOG = {
     date: "Date",
     author: "Auteur",
     action: "Action",
+    type: "Type",
     category: "Catégorie",
+  },
+  // Le badge du type d'action (colonne « Type ») : création, modification, suppression, restauration, ou un événement (connexion, mot
+  // de passe, déconnexion…).
+  type: {
+    created: "Création",
+    updated: "Modification",
+    deleted: "Suppression",
+    restored: "Restauration",
+    event: "Événement",
   },
   search: {
     label: "Rechercher dans le journal",
@@ -39,11 +49,6 @@ export const AUDIT_LOG = {
   },
   // Une action sans employé (le seed, la reprise de la V1).
   system: "Système",
-  // L'étiquette d'une suppression et celle d'une restauration, à droite de l'action.
-  tag: {
-    deleted: "Supprimé",
-    restored: "Restauré",
-  },
   empty: {
     title: "Aucune action",
     description: "Aucune action n'a été enregistrée sur la période choisie.",

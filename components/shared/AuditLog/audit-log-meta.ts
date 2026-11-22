@@ -39,6 +39,26 @@ const UNKNOWN_CATEGORY: CategoryMeta = {
 export const categoryMetaOf = (category: string): CategoryMeta =>
   AUDIT_CATEGORY_META[category] ?? UNKNOWN_CATEGORY
 
+// Le type d'une action, lu sur le suffixe de sa clé (`client.created`, `property.deleted`) : création, modification, suppression, restauration ;
+// tout le reste (connexion, mot de passe, déconnexion…) est un événement. Les mêmes formes que `AUDIT_KINDS` du catalogue, sans l'importer
+// (un composant partagé n'importe rien de `features/`).
+export const AUDIT_ACTION_TYPES = [
+  "created",
+  "updated",
+  "deleted",
+  "restored",
+  "event",
+] as const
+export type AuditActionType = (typeof AUDIT_ACTION_TYPES)[number]
+
+export function actionTypeOf(action: string): AuditActionType {
+  if (action.endsWith(".created")) return "created"
+  if (action.endsWith(".updated")) return "updated"
+  if (action.endsWith(".deleted")) return "deleted"
+  if (action.endsWith(".restored")) return "restored"
+  return "event"
+}
+
 // Une suppression se montre en rouge (« Supprimé »), une restauration en neutre : le ton se lit sur la clé de l'action.
 export const isDeletion = (action: string) => action.endsWith(".deleted")
 export const isRestoration = (action: string) => action.endsWith(".restored")
