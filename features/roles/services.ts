@@ -10,6 +10,7 @@ import { DEFAULT_ROLES, type DefaultRoleKey } from "@/core/roles"
 import type { RolesSqlInfer } from "@/db/schemas"
 import type { RecordAuditDto } from "@/features/audit/dto/schema"
 import { AuditServicesImpl } from "@/features/audit/services"
+import { auditSafely } from "@/lib/audit-safely"
 import { ValidationError } from "@/lib/errors"
 
 import type { Role, RoleListItem } from "./dto/schema"
@@ -220,16 +221,10 @@ function roleEventFactory(
   }
 }
 
-// Préparer une ligne du journal ne fait jamais échouer l'action : le rôle est déjà écrit. Une panne est consignée, la ligne manque.
-// `record` ne lève jamais non plus (cf. `audit/services.ts`).
+// Écrit la ligne préparée par `prepare` (`null` : rien à écrire). Préparer ne fait jamais échouer l'action, le rôle est déjà écrit
+// (`auditSafely`) ; `record` ne lève jamais non plus (cf. `audit/services.ts`).
 async function recordAudit(prepare: () => RecordAuditDto | null) {
-  let event: RecordAuditDto | null
-  try {
-    event = prepare()
-  } catch (error) {
-    console.error("[audit] Action non journalisée (préparation).", error)
-    return
-  }
+  const event = await auditSafely(prepare)
   if (event) await AuditServicesImpl.record(event)
 }
 

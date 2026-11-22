@@ -23,6 +23,7 @@ import type { RoleRef } from "@/features/roles/entities/services"
 import { RolesServicesImpl } from "@/features/roles/services"
 import { StorageServicesImpl } from "@/features/storage/services"
 import { ZonesServicesImpl } from "@/features/zones/services"
+import { auditSafely } from "@/lib/audit-safely"
 import { auth } from "@/lib/auth"
 import { ForbiddenError, ValidationError } from "@/lib/errors"
 import { toEmployeeEmail, toEmployeeLogin } from "@/lib/employee-login"
@@ -463,17 +464,6 @@ async function auditSourceFactory(employee: Employee) {
     photoId: employee.photoId
       ? [{ id: employee.photoId, name: await auditPhotoName(employee.photoId) }]
       : [],
-  }
-}
-
-// Préparer une ligne du journal (relire une fiche, comparer) ne fait jamais échouer l'action : elle est déjà écrite. Une panne est
-// consignée, la ligne manque.
-async function auditSafely<T>(prepare: () => Promise<T>): Promise<T | null> {
-  try {
-    return await prepare()
-  } catch (error) {
-    console.error("[audit] Action non journalisée (préparation).", error)
-    return null
   }
 }
 
