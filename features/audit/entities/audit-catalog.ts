@@ -2,12 +2,12 @@
 // `features/roles/entities/permissions.ts`). Rien ne s'y ajoute depuis l'interface. Cf. `decisions/historique-des-actions.md`.
 //
 // Trois choses : les **actions** (la clé écrite en base, sa ressource, sa catégorie, la forme de son `data`), les
-// **catégories** (les familles de la page : vente, location, bien, client, compte, équipe, agence) et les **champs audités**
+// **catégories** (les familles de la page : vente, location, bien, client, compte, équipe, sécurité, paramètres, agence) et les **champs audités**
 // de chaque ressource (la liste blanche : jamais un dump d'un DTO, jamais un secret).
 
 // Les familles du journal : les puces de « Mes activités » en sont un sous-ensemble (`ACTIVITY_TYPES`) ; « équipe » (fiches des
-// employés, suspensions), « sécurité » (les rôles et leurs permissions : qui a le droit de quoi) et « agence » (secteurs, marges,
-// taxes, décorateurs, galerie) sont pour l'admin.
+// employés, suspensions), « sécurité » (les rôles et leurs permissions : qui a le droit de quoi), « paramètres » (les secteurs, un
+// réglage de l'agence) et « agence » (marges, taxes, décorateurs, galerie) sont pour l'admin.
 export const AUDIT_CATEGORIES = [
   "sale",
   "rental",
@@ -16,6 +16,7 @@ export const AUDIT_CATEGORIES = [
   "account",
   "team",
   "security",
+  "settings",
   "agency",
 ] as const
 export type AuditCategory = (typeof AUDIT_CATEGORIES)[number]
@@ -29,6 +30,7 @@ export const AUDIT_RESOURCES = [
   "property",
   "role",
   "transaction",
+  "zone",
 ] as const
 export type AuditResource = (typeof AUDIT_RESOURCES)[number]
 
@@ -59,6 +61,9 @@ export const AUDIT_ACTIONS = [
   "role.created",
   "role.updated",
   "role.deleted",
+  "zone.created",
+  "zone.updated",
+  "zone.deleted",
   "client.created",
   "client.updated",
   "client.deleted",
@@ -142,6 +147,10 @@ export const AUDIT_ACTION_CATALOG: Record<AuditAction, AuditActionDef> = {
   "role.created": { resource: "role", kind: "created", category: "security" },
   "role.updated": { resource: "role", kind: "updated", category: "security" },
   "role.deleted": { resource: "role", kind: "deleted", category: "security" },
+  // Les paramètres : les secteurs (la ressource s'appelle `zone`, la page « Secteurs »), une famille à part (« paramètres »).
+  "zone.created": { resource: "zone", kind: "created", category: "settings" },
+  "zone.updated": { resource: "zone", kind: "updated", category: "settings" },
+  "zone.deleted": { resource: "zone", kind: "deleted", category: "settings" },
   "client.created": { resource: "client", kind: "created", category: "client" },
   "client.updated": { resource: "client", kind: "updated", category: "client" },
   "client.deleted": { resource: "client", kind: "deleted", category: "client" },
@@ -208,6 +217,9 @@ export const AUDIT_ACTION_TITLES: Record<AuditAction, string> = {
   "role.created": "Rôle ajouté",
   "role.updated": "Rôle modifié",
   "role.deleted": "Rôle supprimé",
+  "zone.created": "Secteur ajouté",
+  "zone.updated": "Secteur modifié",
+  "zone.deleted": "Secteur supprimé",
   "client.created": "Client ajouté",
   "client.updated": "Client modifié",
   "client.deleted": "Client supprimé",
@@ -326,6 +338,11 @@ export const AUDIT_FIELDS: Record<
     name: { label: "Nom", nature: "text" },
     rank: { label: "Rang", nature: "number" },
     permissions: { label: "Permissions", nature: "list" },
+  },
+  // Un secteur : son nom et sa description (facultative).
+  zone: {
+    name: { label: "Nom", nature: "text" },
+    description: { label: "Description", nature: "text" },
   },
   client: {
     firstName: { label: "Prénom", nature: "text" },

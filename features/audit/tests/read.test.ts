@@ -315,13 +315,18 @@ describe("collections", () => {
   test("une action retirée du catalogue ne casse pas la liste : sa clé tient lieu de titre", async () => {
     read.findPage.mockResolvedValue({
       rows: [
-        { ...row, action: "zone.created", resource: "zone", changedFields: [] },
+        {
+          ...row,
+          action: "ghost.created",
+          resource: "ghost",
+          changedFields: [],
+        },
       ],
       total: 1,
       totalPage: 1,
     })
     const [item] = (await AuditServicesImpl.collections()).items
-    expect(item).toMatchObject({ title: "zone.created", summary: null })
+    expect(item).toMatchObject({ title: "ghost.created", summary: null })
   })
 
   describe("« À restaurer » (restorable)", () => {
@@ -475,14 +480,14 @@ describe("getById", () => {
 
   test("une version de `data` inconnue ou absente s'affiche, sans faire échouer la page", async () => {
     read.findById.mockResolvedValue(
-      detailRow("zone.created", "zone", {
+      detailRow("ghost.created", "ghost", {
         v: 9,
         input: { name: "Nord" },
       } as never)
     )
     const detail = await AuditServicesImpl.getById("log-1")
     expect(detail).toMatchObject({
-      title: "zone.created",
+      title: "ghost.created",
       version: 9,
       kind: "event",
     })

@@ -139,6 +139,25 @@ describe("catalogue des rôles (role)", () => {
   })
 })
 
+describe("catalogue des paramètres : les secteurs (zone)", () => {
+  test("trois actions, dans la catégorie « paramètres », aux trois formes d'une ressource", () => {
+    const actions = AUDIT_ACTIONS.filter((action) => action.startsWith("zone."))
+    expect(actions).toEqual(["zone.created", "zone.updated", "zone.deleted"])
+    for (const action of actions) expect(categoryOf(action)).toBe("settings")
+    expect(AUDIT_ACTION_CATALOG["zone.created"].kind).toBe("created")
+    expect(AUDIT_ACTION_CATALOG["zone.updated"].kind).toBe("updated")
+    expect(AUDIT_ACTION_CATALOG["zone.deleted"].kind).toBe("deleted")
+  })
+
+  test("les champs d'un secteur : le nom et la description", () => {
+    expect(Object.keys(AUDIT_FIELDS.zone)).toEqual(["name", "description"])
+  })
+
+  test("un secteur supprimé ne se restaure pas", () => {
+    expect(AUDIT_RESTORABLE_RESOURCES).not.toContain("zone")
+  })
+})
+
 describe("categoryOf", () => {
   test("la catégorie de l'action, quand elle est fixe", () => {
     expect(categoryOf("client.updated")).toBe("client")

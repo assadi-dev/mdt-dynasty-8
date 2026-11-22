@@ -40,7 +40,7 @@ describe("auditTitle", () => {
   })
 
   test("une action retirée du catalogue garde sa clé brute : la page ne casse pas", () => {
-    expect(auditTitle("zone.created")).toBe("zone.created")
+    expect(auditTitle("ghost.created")).toBe("ghost.created")
   })
 })
 
@@ -51,7 +51,7 @@ describe("auditKindOf", () => {
     expect(auditKindOf("client.deleted")).toBe("deleted")
     expect(auditKindOf("client.restored")).toBe("restored")
     expect(auditKindOf("account.sign-in")).toBe("event")
-    expect(auditKindOf("zone.created")).toBe("event")
+    expect(auditKindOf("ghost.created")).toBe("event")
   })
 })
 
@@ -397,7 +397,7 @@ describe("auditEntryViews", () => {
   })
 
   test("une ressource inconnue garde toutes ses clés brutes", () => {
-    expect(auditEntryViews("zone", { name: "Nord" })).toEqual([
+    expect(auditEntryViews("ghost", { name: "Nord" })).toEqual([
       { field: "name", label: "name", nature: "unknown", value: "Nord" },
     ])
   })
@@ -486,5 +486,20 @@ describe("les permissions d'un rôle", () => {
     expect(auditSummary("role", "role.updated", ["name", "permissions"])).toBe(
       "Nom, Permissions"
     )
+  })
+})
+
+describe("un secteur (zone)", () => {
+  test("le titre dit « secteur », le résumé nomme les champs modifiés", () => {
+    expect(auditTitle("zone.created")).toBe("Secteur ajouté")
+    expect(auditTitle("zone.updated")).toBe("Secteur modifié")
+    expect(auditTitle("zone.deleted")).toBe("Secteur supprimé")
+    expect(auditSummary("zone", "zone.updated", ["name", "description"])).toBe(
+      "Nom, Description"
+    )
+  })
+
+  test("l'ajout n'a pas de résumé : le nom du secteur est la cible", () => {
+    expect(auditSummary("zone", "zone.created", null)).toBeNull()
   })
 })

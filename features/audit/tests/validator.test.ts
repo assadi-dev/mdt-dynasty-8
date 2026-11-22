@@ -23,8 +23,15 @@ describe("validateListMyActivities", () => {
     expect(result.data?.types).toEqual(["sale", "rental"])
   })
 
-  test("refuse une catégorie inconnue (l'équipe, la sécurité et l'agence ne sont pas au profil), un décalage négatif", () => {
-    for (const types of [["x"], ["team"], ["security"], ["agency"], "sale"]) {
+  test("refuse une catégorie inconnue (l'équipe, la sécurité, les paramètres et l'agence ne sont pas au profil), un décalage négatif", () => {
+    for (const types of [
+      ["x"],
+      ["team"],
+      ["security"],
+      ["settings"],
+      ["agency"],
+      "sale",
+    ]) {
       expect(auditValidator.validateListMyActivities({ types }).success).toBe(
         false
       )
@@ -307,7 +314,7 @@ describe("validateList : les filtres du journal", () => {
     expect(
       auditValidator.validateList({ resources: "client,property" }).success
     ).toBe(true)
-    expect(auditValidator.validateList({ resources: "zone" }).success).toBe(
+    expect(auditValidator.validateList({ resources: "ghost" }).success).toBe(
       false
     )
     expect(
