@@ -2,9 +2,8 @@ import { PersonAvatar } from "@/components/shared/Avatars/person-avatar"
 import { formatAmount, groupByDay } from "@/lib/audit-log-format"
 import { formatTime } from "@/lib/date-format"
 import { toFullName, toInitials } from "@/lib/full-name"
-import { cn } from "@/lib/utils"
 
-import { categoryMetaOf, isDeletion } from "./audit-log-meta"
+import { AuditLogMedallion } from "./audit-log-medallion"
 
 // Ce que le fil affiche d'une ligne du journal. La forme est la **vue** que les services d'audit rendent (`AuditLog`), décrite ici sans
 // l'importer : un composant partagé n'importe rien de `features/`, TypeScript compare les formes.
@@ -33,19 +32,20 @@ export const feedItemTitle = ({ title, target }: AuditLogFeedItem) =>
 
 // Le fil du journal, regroupé par jour (« Aujourd'hui », « Hier »…) : un médaillon de catégorie (rouge pour une suppression), le titre et
 // la cible, le résumé, le montant d'une transaction, l'heure. Sert « Mes activités » et, sous `md`, la page admin (avec l'auteur).
-export function AuditLogFeed({
+// Générique : `onSelect` reçoit l'élément tel que l'appelant l'a fourni (`AuditLog`), pas seulement ce que le fil en lit.
+export function AuditLogFeed<T extends AuditLogFeedItem>({
   items,
   now,
   showAuthor = false,
   onSelect,
 }: {
-  items: AuditLogFeedItem[]
+  items: T[]
   // Le « maintenant » du regroupement (« Aujourd'hui »), pour les tests.
   now?: Date
   // La page admin montre qui a agi ; « Mes activités », jamais (c'est soi).
   showAuthor?: boolean
   // Une ligne qui s'ouvre (le détail de la page admin) devient un bouton.
-  onSelect?: (item: AuditLogFeedItem) => void
+  onSelect?: (item: T) => void
 }) {
   const days = groupByDay(items, (item) => item.createdAt, now)
   return (
@@ -71,33 +71,19 @@ export function AuditLogFeed({
   )
 }
 
-function AuditLogFeedRow({
+function AuditLogFeedRow<T extends AuditLogFeedItem>({
   item,
   showAuthor,
   onSelect,
 }: {
-  item: AuditLogFeedItem
+  item: T
   showAuthor: boolean
-  onSelect?: (item: AuditLogFeedItem) => void
+  onSelect?: (item: T) => void
 }) {
-  const { icon: Icon, business } = categoryMetaOf(item.category)
-  const deletion = isDeletion(item.action)
   const author = showAuthor ? item.author : null
   const content = (
     <>
-      <span
-        aria-hidden="true"
-        className={cn(
-          "grid size-9 shrink-0 place-items-center rounded-lg",
-          deletion
-            ? "bg-lux-alert/16 text-lux-alert-soft"
-            : business
-              ? "bg-lux-gold/16 text-lux-gold"
-              : "bg-lux-cream/8 text-lux-text-nav"
-        )}
-      >
-        <Icon className="size-4" />
-      </span>
+      <AuditLogMedallion category={item.category} action={item.action} />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-left">
         <p className="truncate text-sm font-medium text-lux-cream">
           {feedItemTitle(item)}
