@@ -12,12 +12,9 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
-import { DASHBOARD } from "@/constants/dashboard"
+import { useCurrentMinute } from "@/hooks/use-current-minute"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import { parseIsoDate, toIsoDate } from "@/lib/iso-date"
-import { cn } from "@/lib/utils"
-
-import { useCurrentMinute } from "../../hooks/use-current-minute"
 import {
   formatPeriodRange,
   hasPeriod,
@@ -25,11 +22,25 @@ import {
   NO_PERIOD,
   PERIOD_PRESETS,
   presetPeriod,
-  type DashboardPeriod,
+  type Period,
   type PeriodPresetId,
-} from "../../services/dashboard.period"
+} from "@/lib/period"
+import { cn } from "@/lib/utils"
 
-const TEXTS = DASHBOARD.period
+// Les textes du sélecteur, donnés par la page (un composant partagé n'a pas de texte à lui) : `constants/dashboard.ts` et
+// `constants/activity.ts` les écrivent chacun pour leur page.
+export type PeriodPickerTexts = {
+  label: string
+  all: string
+  since: string
+  until: string
+  presets: { label: string } & Record<PeriodPresetId, string>
+  calendar: string
+  // Ce que filtre la période (« Contrats commencés pendant la période »).
+  hint: string
+  pick: string
+  apply: string
+}
 
 // Le bouton de la barre d'outils : le gabarit de « Filtres » des listes ; quand une période s'applique, fond et
 // texte or (comme « Filtres » avec des filtres actifs) ; ouvert, contour et fond or.
@@ -69,10 +80,12 @@ function RangeDayButton(props: React.ComponentProps<typeof CalendarDayButton>) {
 // la page.
 function PeriodPanel({
   period,
+  texts: TEXTS,
   onApply,
 }: {
-  period: DashboardPeriod
-  onApply: (period: DashboardPeriod) => void
+  period: Period
+  texts: PeriodPickerTexts
+  onApply: (period: Period) => void
 }) {
   const [today] = useState(() => new Date())
   const wide = useMediaQuery("(min-width: 48rem)")
@@ -86,7 +99,7 @@ function PeriodPanel({
   const active = matchPreset(period, today)
 
   // Une seule date cliquée vaut ce jour-là.
-  const draftPeriod: DashboardPeriod | null = draft?.from
+  const draftPeriod: Period | null = draft?.from
     ? {
         from: toIsoDate(draft.from),
         to: toIsoDate(draft.to ?? draft.from),
@@ -166,17 +179,19 @@ function PeriodPanel({
 
 // Le sélecteur de période de la page : un bouton qui dit la période (« Toute la période », « Ce mois-ci », ou les
 // deux dates) et ouvre un panneau avec des périodes prédéfinies et un calendrier de plage. Choisir une période
-// prédéfinie l'applique tout de suite ; un calendrier se valide par « Appliquer ». La période filtre les contrats
-// par leur date de début.
-export function DashboardPeriodPicker({
+// prédéfinie l'applique tout de suite ; un calendrier se valide par « Appliquer ». Ce que la période filtre est dit par la page
+// (`texts.hint`) : les contrats par leur date de début au tableau de bord, les actions par leur date dans « Mes activités ».
+export function PeriodPicker({
   period,
   preset: knownPreset,
+  texts: TEXTS,
   onChange,
 }: {
-  period: DashboardPeriod
+  period: Period
   // La période prédéfinie que la page connaît déjà (la valeur par défaut) : le bouton la nomme dès le rendu serveur.
   preset?: PeriodPresetId | null
-  onChange: (period: DashboardPeriod) => void
+  texts: PeriodPickerTexts
+  onChange: (period: Period) => void
 }) {
   const [open, setOpen] = useState(false)
   // Pas d'heure pendant le rendu serveur : une période prédéfinie se nomme dès que le navigateur la connaît.
@@ -210,6 +225,7 @@ export function DashboardPeriodPicker({
       >
         <PeriodPanel
           period={period}
+          texts={TEXTS}
           onApply={(next) => {
             onChange(next)
             setOpen(false)

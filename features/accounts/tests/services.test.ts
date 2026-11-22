@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, test, vi } from "vitest"
 
 import { Conflict } from "@/core/http/http-errors"
+import { AuditServicesImpl } from "@/features/audit/services"
 import type { Role } from "@/features/roles/dto/schema"
 import { RolesServicesImpl } from "@/features/roles/services"
 import {
@@ -16,6 +17,10 @@ import { AccountsReadRepositoriesImpl } from "../repositories/read"
 import { AccountsWriteRepositoriesImpl } from "../repositories/write"
 import { AccountsServicesImpl } from "../services"
 
+// Le journal d'audit : l'écriture est une simulation (aucune base ici).
+vi.mock("@/features/audit/services", () => ({
+  AuditServicesImpl: { record: vi.fn(), recordMany: vi.fn() },
+}))
 vi.mock("../repositories/read", () => ({
   AccountsReadRepositoriesImpl: {
     findCurrentSession: vi.fn(),
@@ -61,6 +66,7 @@ vi.mock("@/features/roles/services", async (importOriginal) => {
 const read = vi.mocked(AccountsReadRepositoriesImpl)
 const write = vi.mocked(AccountsWriteRepositoriesImpl)
 const roles = vi.mocked(RolesServicesImpl)
+const audit = vi.mocked(AuditServicesImpl)
 
 const admin: Role = {
   id: "admin",
@@ -784,5 +790,155 @@ describe("collections", () => {
       "/api/v1/media?key=photos%2Femployees%2F1760875200000.jpg"
     )
     expect(items[1].photoUrl).toBeNull()
+  })
+})
+
+// Le journal d'audit (`decisions/historique-des-actions.md`) : chaque action du titulaire sur son propre compte laisse une ligne, après
+// l'écriture ; un refus ou un échec n'en laisse aucune. Le titulaire est l'auteur et la cible, sans libellé ; jamais d'adresse e-mail
+// ni de mot de passe dans le journal.
+describe("journal d'audit", () => {
+  const EMPLOYEE = {
+    id: "employee-1",
+    firstName: "Dominic",
+    lastName: "Weston",
+  }
+  const event = (action: string) => ({
+    authorId: "employee-1",
+    action,
+    targetId: "user-id",
+    targetLabel: null,
+  })
+
+  beforeEach(() => {
+    read.findCurrentSession.mockResolvedValue(session())
+    read.findEmployeeByUserId.mockResolvedValue(EMPLOYEE)
+    read.verifyCurrentPassword.mockResolvedValue(true)
+    read.existsByEmail.mockResolvedValue(false)
+  })
+
+  describe("changeEmail", () => {
+    const dto = {
+      newEmail: "Nouvelle@Dynasty8.us",
+      currentPassword: "secret-123",
+    }
+
+    test("écrit account.email-changed, une fois l'adresse changée, sans aucune adresse dans la ligne", async () => {
+      await AccountsServicesImpl.changeEmail(dto)
+      expect(audit.record).toHaveBeenCalledTimes(1)
+      expect(audit.record).toHaveBeenCalledWith(event("account.email-changed"))
+      expect(write.updateEmail.mock.invocationCallOrder[0]).toBeLessThan(
+        audit.record.mock.invocationCallOrder[0]
+      )
+      const written = JSON.stringify(audit.record.mock.calls)
+      expect(written).not.toContain("nouvelle@")
+      expect(written).not.toContain("dominic.weston@")
+      expect(written).not.toContain("secret-123")
+    })
+
+    test("rien n'est écrit si le mot de passe est faux, l'adresse prise ou inchangée", async () => {
+      read.verifyCurrentPassword.mockResolvedValue(false)
+      await expect(
+        AccountsServicesImpl.changeEmail(dto)
+      ).rejects.toBeInstanceOf(InvalidPasswordError)
+      read.verifyCurrentPassword.mockResolvedValue(true)
+      read.existsByEmail.mockResolvedValue(true)
+      await expect(
+        AccountsServicesImpl.changeEmail(dto)
+      ).rejects.toBeInstanceOf(Conflict)
+      await expect(
+        AccountsServicesImpl.changeEmail({
+          ...dto,
+          newEmail: "dominic.weston@dynasty8.us",
+        })
+      ).rejects.toBeInstanceOf(Conflict)
+      expect(audit.record).not.toHaveBeenCalled()
+    })
+  })
+
+  describe("changeMyPassword", () => {
+    test("écrit account.password-changed, sans le mot de passe", async () => {
+      await AccountsServicesImpl.changeMyPassword({
+        newPassword: "nouveau-secret-42",
+      })
+      expect(audit.record).toHaveBeenCalledWith(
+        event("account.password-changed")
+      )
+      expect(JSON.stringify(audit.record.mock.calls)).not.toContain(
+        "nouveau-secret-42"
+      )
+    })
+
+    test("un mot de passe refusé n'écrit rien", async () => {
+      await expect(
+        AccountsServicesImpl.changeMyPassword({ newPassword: "court" })
+      ).rejects.toBeInstanceOf(ValidationError)
+      expect(audit.record).not.toHaveBeenCalled()
+    })
+  })
+
+  test("signOutEverywhere écrit account.sessions-revoked, une fois les sessions fermées", async () => {
+    await AccountsServicesImpl.signOutEverywhere()
+    expect(audit.record).toHaveBeenCalledWith(event("account.sessions-revoked"))
+    expect(write.revokeAllSessions.mock.invocationCallOrder[0]).toBeLessThan(
+      audit.record.mock.invocationCallOrder[0]
+    )
+  })
+
+  describe("deleteMyAccount", () => {
+    const dto = { currentPassword: "secret-123" }
+
+    test("écrit account.deleted avec la fiche du titulaire comme auteur, une fois le compte supprimé", async () => {
+      await AccountsServicesImpl.deleteMyAccount(dto)
+      expect(audit.record).toHaveBeenCalledWith(event("account.deleted"))
+      expect(write.deleteAccount.mock.invocationCallOrder[0]).toBeLessThan(
+        audit.record.mock.invocationCallOrder[0]
+      )
+    })
+
+    test("le dernier Admin ou un mot de passe faux : rien n'est écrit", async () => {
+      roles.getById.mockResolvedValue(admin)
+      read.countByRoleId.mockResolvedValue(1)
+      await expect(
+        AccountsServicesImpl.deleteMyAccount(dto)
+      ).rejects.toBeInstanceOf(Conflict)
+
+      roles.getById.mockResolvedValue(manager)
+      read.verifyCurrentPassword.mockResolvedValue(false)
+      await expect(
+        AccountsServicesImpl.deleteMyAccount(dto)
+      ).rejects.toBeInstanceOf(InvalidPasswordError)
+      expect(audit.record).not.toHaveBeenCalled()
+    })
+  })
+
+  describe("recordSignIn", () => {
+    test("écrit account.sign-in : la fiche du compte est l'auteur, le compte la cible, sans appareil ni adresse IP", async () => {
+      await AccountsServicesImpl.recordSignIn("user-id")
+      expect(read.findEmployeeByUserId).toHaveBeenCalledWith("user-id")
+      expect(audit.record).toHaveBeenCalledWith(event("account.sign-in"))
+    })
+
+    test("un compte sans fiche écrit quand même, sans auteur", async () => {
+      read.findEmployeeByUserId.mockResolvedValue(null)
+      await AccountsServicesImpl.recordSignIn("user-id")
+      expect(audit.record).toHaveBeenCalledWith({
+        ...event("account.sign-in"),
+        authorId: null,
+      })
+    })
+
+    test("ne lève jamais : une connexion n'échoue pas parce que le journal n'a pas pu s'écrire", async () => {
+      const consoleError = vi
+        .spyOn(console, "error")
+        .mockImplementation(() => undefined)
+      read.findEmployeeByUserId.mockRejectedValue(
+        new Error("base indisponible")
+      )
+      await expect(
+        AccountsServicesImpl.recordSignIn("user-id")
+      ).resolves.toBeUndefined()
+      expect(consoleError).toHaveBeenCalled()
+      consoleError.mockRestore()
+    })
   })
 })

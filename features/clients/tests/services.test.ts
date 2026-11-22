@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest"
 import { NotFound } from "@/core/http/http-errors"
 import type { ClientsSqlInfer, ClientsWithCountsSqlInfer } from "@/db/schemas"
 import { AccountsServicesImpl } from "@/features/accounts/services"
+import { AuditServicesImpl } from "@/features/audit/services"
 import {
   ForbiddenError,
   UnauthenticatedError,
@@ -17,8 +18,27 @@ import { ClientsServicesImpl } from "../services"
 vi.mock("@/features/accounts/services", () => ({
   AccountsServicesImpl: { requirePermission: vi.fn() },
 }))
+// Le journal : l'écriture est une simulation, mais `changes` et `values` sont les vraies fonctions pures, pour que ces tests
+// vérifient aussi ce que le journal écrirait.
+vi.mock("@/features/audit/services", async () => {
+  const diff = await vi.importActual<
+    typeof import("@/features/audit/entities/audit-diff")
+  >("@/features/audit/entities/audit-diff")
+  return {
+    AuditServicesImpl: {
+      record: vi.fn(),
+      recordMany: vi.fn(),
+      changes: diff.auditChanges,
+      values: diff.auditValues,
+    },
+  }
+})
 vi.mock("../repositories/read", () => ({
-  ClientsReadRepositoriesImpl: { findById: vi.fn(), findPage: vi.fn() },
+  ClientsReadRepositoriesImpl: {
+    findById: vi.fn(),
+    findByIds: vi.fn(),
+    findPage: vi.fn(),
+  },
 }))
 vi.mock("../repositories/write", () => ({
   ClientsWriteRepositoriesImpl: {
@@ -31,6 +51,7 @@ vi.mock("../repositories/write", () => ({
 }))
 
 const accounts = vi.mocked(AccountsServicesImpl)
+const audit = vi.mocked(AuditServicesImpl)
 const read = vi.mocked(ClientsReadRepositoriesImpl)
 const write = vi.mocked(ClientsWriteRepositoriesImpl)
 
@@ -74,9 +95,14 @@ const client = {
   updatedAt: row.updatedAt,
 }
 
+const EMPLOYEE_ID = "employee-id"
+
 beforeEach(() => {
   vi.resetAllMocks()
-  accounts.requirePermission.mockResolvedValue({} as never)
+  accounts.requirePermission.mockResolvedValue({
+    employeeId: EMPLOYEE_ID,
+  } as never)
+  read.findByIds.mockResolvedValue([])
 })
 
 // Chaque méthode refuse avant de lire, d'écrire ou même de valider l'entrée.
@@ -382,20 +408,30 @@ describe("update", () => {
     expect(write.update).toHaveBeenCalledWith("client-id", { phone: null })
   })
 
-  test("NotFound si le client n'existe pas ou est supprimé", async () => {
-    write.update.mockResolvedValue(null)
+  test("NotFound si le client n'existe pas ou est supprimé : aucune écriture", async () => {
+    read.findById.mockResolvedValue(null)
     await expect(
       ClientsServicesImpl.update("nope", { isDead: true })
     ).rejects.toBeInstanceOf(NotFound)
-    expect(read.findById).not.toHaveBeenCalled()
+    expect(write.update).not.toHaveBeenCalled()
   })
 
-  test("NotFound si le client est supprimé entre l'écriture et la relecture", async () => {
-    write.update.mockResolvedValue(savedRow)
-    read.findById.mockResolvedValue(null)
+  test("NotFound si le client est supprimé entre la lecture et l'écriture", async () => {
+    read.findById.mockResolvedValue(row)
+    write.update.mockResolvedValue(null)
     await expect(
       ClientsServicesImpl.update("client-id", { isDead: true })
     ).rejects.toBeInstanceOf(NotFound)
+    expect(audit.record).not.toHaveBeenCalled()
+  })
+
+  test("NotFound si le client est supprimé entre l'écriture et la relecture", async () => {
+    read.findById.mockResolvedValueOnce(row).mockResolvedValueOnce(null)
+    write.update.mockResolvedValue(savedRow)
+    await expect(
+      ClientsServicesImpl.update("client-id", { isDead: true })
+    ).rejects.toBeInstanceOf(NotFound)
+    expect(audit.record).not.toHaveBeenCalled()
   })
 
   test("ValidationError sur une modification vide ou un identifiant vide : aucune écriture", async () => {
@@ -411,6 +447,7 @@ describe("update", () => {
 
 describe("delete", () => {
   test("supprime le client", async () => {
+    read.findById.mockResolvedValue(row)
     write.delete.mockResolvedValue(true)
     await expect(
       ClientsServicesImpl.delete("client-id")
@@ -418,11 +455,21 @@ describe("delete", () => {
     expect(write.delete).toHaveBeenCalledWith("client-id")
   })
 
-  test("NotFound si le client n'existe pas ou est déjà supprimé", async () => {
-    write.delete.mockResolvedValue(false)
+  test("NotFound si le client n'existe pas ou est déjà supprimé : aucune écriture", async () => {
+    read.findById.mockResolvedValue(null)
     await expect(ClientsServicesImpl.delete("nope")).rejects.toBeInstanceOf(
       NotFound
     )
+    expect(write.delete).not.toHaveBeenCalled()
+  })
+
+  test("NotFound si le client est supprimé entre la lecture et l'écriture : rien n'est journalisé", async () => {
+    read.findById.mockResolvedValue(row)
+    write.delete.mockResolvedValue(false)
+    await expect(
+      ClientsServicesImpl.delete("client-id")
+    ).rejects.toBeInstanceOf(NotFound)
+    expect(audit.record).not.toHaveBeenCalled()
   })
 
   test("ValidationError sur un identifiant vide : aucune écriture", async () => {
@@ -563,5 +610,285 @@ describe("declareDeathMany", () => {
       >[0])
     ).rejects.toBeInstanceOf(ValidationError)
     expect(write.setIsDeadMany).not.toHaveBeenCalled()
+  })
+})
+
+// Le journal d'audit (`decisions/historique-des-actions.md`) : chaque écriture réussie laisse une ligne ; un refus, un échec ou une
+// modification sans effet n'en laissent aucune. `changes` et `values` sont les vraies fonctions : on lit ce que le journal écrirait.
+describe("journal d'audit", () => {
+  const newRow = { ...row, contractCount: 0, documentCount: 0 }
+
+  describe("create", () => {
+    test("écrit client.created : l'auteur, le nom figé, le téléphone cherchable et la saisie", async () => {
+      write.create.mockResolvedValue(savedRow)
+      read.findById.mockResolvedValue(newRow)
+      await ClientsServicesImpl.create({
+        firstName: "Weston",
+        lastName: "Dominic",
+        phone: "555-0142",
+        gender: "male",
+      })
+      expect(audit.record).toHaveBeenCalledTimes(1)
+      expect(audit.record).toHaveBeenCalledWith({
+        authorId: EMPLOYEE_ID,
+        action: "client.created",
+        targetId: "client-id",
+        targetLabel: "Weston Dominic",
+        searchTerms: ["555-0142"],
+        data: {
+          input: {
+            firstName: "Weston",
+            lastName: "Dominic",
+            phone: "555-0142",
+            gender: "male",
+            isDead: false,
+          },
+        },
+      })
+    })
+
+    test("sans téléphone : ni terme de recherche, ni champ dans la saisie", async () => {
+      write.create.mockResolvedValue({ ...savedRow, phone: null })
+      read.findById.mockResolvedValue({ ...newRow, phone: null })
+      await ClientsServicesImpl.create({
+        firstName: "Weston",
+        lastName: "Dominic",
+        gender: "male",
+      })
+      const [event] = audit.record.mock.calls[0]
+      expect(event.searchTerms).toEqual([])
+      expect(event.data?.input).not.toHaveProperty("phone")
+    })
+
+    test("un compte sans fiche employé écrit quand même, sans auteur", async () => {
+      accounts.requirePermission.mockResolvedValue({
+        employeeId: null,
+      } as never)
+      write.create.mockResolvedValue(savedRow)
+      read.findById.mockResolvedValue(newRow)
+      await ClientsServicesImpl.create({
+        firstName: "Weston",
+        lastName: "Dominic",
+        gender: "male",
+      })
+      expect(audit.record.mock.calls[0][0].authorId).toBeNull()
+    })
+
+    test("une saisie refusée n'écrit rien", async () => {
+      await expect(
+        ClientsServicesImpl.create({
+          firstName: "",
+          lastName: "Dominic",
+          gender: "male",
+        })
+      ).rejects.toBeInstanceOf(ValidationError)
+      expect(audit.record).not.toHaveBeenCalled()
+    })
+  })
+
+  describe("update", () => {
+    test("écrit client.updated avec l'ancien et le nouveau de chaque champ modifié", async () => {
+      read.findById
+        .mockResolvedValueOnce(row)
+        .mockResolvedValueOnce({ ...row, phone: "555-0199" })
+      write.update.mockResolvedValue({ ...savedRow, phone: "555-0199" })
+      await ClientsServicesImpl.update("client-id", { phone: "555-0199" })
+      expect(audit.record).toHaveBeenCalledTimes(1)
+      expect(audit.record).toHaveBeenCalledWith({
+        authorId: EMPLOYEE_ID,
+        action: "client.updated",
+        targetId: "client-id",
+        targetLabel: "Weston Dominic",
+        searchTerms: ["555-0199"],
+        data: {
+          changes: [{ field: "phone", from: "555-0142", to: "555-0199" }],
+        },
+      })
+    })
+
+    test("un client renommé garde son ancien nom parmi les termes de recherche", async () => {
+      read.findById
+        .mockResolvedValueOnce(row)
+        .mockResolvedValueOnce({ ...row, firstName: "Wes" })
+      write.update.mockResolvedValue({ ...savedRow, firstName: "Wes" })
+      await ClientsServicesImpl.update("client-id", { firstName: "Wes" })
+      expect(audit.record.mock.calls[0][0]).toMatchObject({
+        targetLabel: "Wes Dominic",
+        searchTerms: ["555-0142", "Weston Dominic"],
+        data: {
+          changes: [{ field: "firstName", from: "Weston", to: "Wes" }],
+        },
+      })
+    })
+
+    test("plusieurs champs : tous sont dans les changements, dans l'ordre du catalogue", async () => {
+      read.findById
+        .mockResolvedValueOnce(row)
+        .mockResolvedValueOnce({ ...row, gender: "female", isDead: true })
+      write.update.mockResolvedValue({
+        ...savedRow,
+        gender: "female",
+        isDead: true,
+      })
+      await ClientsServicesImpl.update("client-id", {
+        isDead: true,
+        gender: "female",
+      })
+      expect(audit.record.mock.calls[0][0].data?.changes).toEqual([
+        { field: "gender", from: "male", to: "female" },
+        { field: "isDead", from: false, to: true },
+      ])
+    })
+
+    test("renvoyer les mêmes valeurs n'écrit aucune ligne", async () => {
+      read.findById.mockResolvedValue(row)
+      write.update.mockResolvedValue(savedRow)
+      await ClientsServicesImpl.update("client-id", {
+        firstName: " Weston ",
+        phone: "555-0142",
+        isDead: false,
+      })
+      expect(audit.record).not.toHaveBeenCalled()
+    })
+
+    test("vider un téléphone que le client n'a pas n'est pas une modification", async () => {
+      read.findById.mockResolvedValue({ ...row, phone: null })
+      write.update.mockResolvedValue({ ...savedRow, phone: null })
+      await ClientsServicesImpl.update("client-id", { phone: "" })
+      expect(audit.record).not.toHaveBeenCalled()
+    })
+
+    test("effacer le téléphone d'un client qui en avait un l'écrit : l'ancien numéro, puis rien", async () => {
+      read.findById
+        .mockResolvedValueOnce(row)
+        .mockResolvedValueOnce({ ...row, phone: null })
+      write.update.mockResolvedValue({ ...savedRow, phone: null })
+      await ClientsServicesImpl.update("client-id", { phone: "" })
+      expect(audit.record.mock.calls[0][0].data?.changes).toEqual([
+        { field: "phone", from: "555-0142", to: null },
+      ])
+    })
+  })
+
+  describe("delete", () => {
+    test("écrit client.deleted avec l'instantané du client supprimé", async () => {
+      read.findById.mockResolvedValue(row)
+      write.delete.mockResolvedValue(true)
+      await ClientsServicesImpl.delete("client-id")
+      expect(audit.record).toHaveBeenCalledTimes(1)
+      expect(audit.record).toHaveBeenCalledWith({
+        authorId: EMPLOYEE_ID,
+        action: "client.deleted",
+        targetId: "client-id",
+        targetLabel: "Weston Dominic",
+        searchTerms: ["555-0142"],
+        data: {
+          snapshot: {
+            firstName: "Weston",
+            lastName: "Dominic",
+            phone: "555-0142",
+            gender: "male",
+            isDead: false,
+          },
+        },
+      })
+    })
+
+    test("l'instantané ne porte pas les compteurs de la vue", async () => {
+      read.findById.mockResolvedValue(row)
+      write.delete.mockResolvedValue(true)
+      await ClientsServicesImpl.delete("client-id")
+      const snapshot = audit.record.mock.calls[0][0].data?.snapshot
+      expect(snapshot).not.toHaveProperty("contractCount")
+      expect(snapshot).not.toHaveProperty("documentCount")
+    })
+  })
+
+  describe("deleteMany", () => {
+    const rows = ["a", "b", "c"].map((id) => ({
+      ...row,
+      id,
+      firstName: `Prénom ${id}`,
+    }))
+
+    test("une ligne par client réellement supprimé, dans l'ordre de la demande", async () => {
+      // La base rend les clients et les ids supprimés dans son ordre, pas dans celui de la demande.
+      read.findByIds.mockResolvedValue([rows[2], rows[0], rows[1]])
+      write.deleteMany.mockResolvedValue(["c", "a"])
+      await ClientsServicesImpl.deleteMany({ ids: ["a", "b", "c", "d"] })
+      expect(read.findByIds).toHaveBeenCalledWith(["a", "b", "c", "d"])
+      expect(audit.recordMany).toHaveBeenCalledTimes(1)
+      const events = audit.recordMany.mock.calls[0][0]
+      expect(events.map((event) => event.targetId)).toEqual(["a", "c"])
+      expect(events.map((event) => event.action)).toEqual([
+        "client.deleted",
+        "client.deleted",
+      ])
+      expect(events[0]).toMatchObject({
+        authorId: EMPLOYEE_ID,
+        targetLabel: "Prénom a Dominic",
+        data: { snapshot: { firstName: "Prénom a" } },
+      })
+    })
+
+    test("aucun client supprimé : aucune ligne", async () => {
+      read.findByIds.mockResolvedValue(rows)
+      write.deleteMany.mockResolvedValue([])
+      await ClientsServicesImpl.deleteMany({ ids: ["a", "b"] })
+      expect(audit.recordMany).toHaveBeenCalledWith([])
+    })
+
+    test("un client supprimé entre la lecture et l'écriture n'a pas de ligne", async () => {
+      // Lu `a` seulement ; l'écriture a supprimé `a` et `b` (`b` est arrivé entre-temps) : on n'écrit que ce qu'on a vu.
+      read.findByIds.mockResolvedValue([rows[0]])
+      write.deleteMany.mockResolvedValue(["a", "b"])
+      await ClientsServicesImpl.deleteMany({ ids: ["a", "b"] })
+      expect(
+        audit.recordMany.mock.calls[0][0].map((event) => event.targetId)
+      ).toEqual(["a"])
+    })
+  })
+
+  describe("declareDeathMany", () => {
+    const rows = [
+      { ...row, id: "a", isDead: false },
+      { ...row, id: "b", isDead: true },
+      { ...row, id: "c", isDead: false },
+    ]
+
+    test("une ligne client.updated par client dont l'état change", async () => {
+      read.findByIds.mockResolvedValue(rows)
+      write.setIsDeadMany.mockResolvedValue(["a", "b"])
+      await ClientsServicesImpl.declareDeathMany({
+        ids: ["a", "b", "c"],
+        isDead: true,
+      })
+      const events = audit.recordMany.mock.calls[0][0]
+      // `b` l'était déjà (pas un échec, pas une modification) ; `c` n'a pas été traité.
+      expect(events.map((event) => event.targetId)).toEqual(["a"])
+      expect(events[0]).toMatchObject({
+        authorId: EMPLOYEE_ID,
+        action: "client.updated",
+        data: { changes: [{ field: "isDead", from: false, to: true }] },
+      })
+    })
+
+    test("retirer le décès s'écrit de même, dans l'autre sens", async () => {
+      read.findByIds.mockResolvedValue(rows)
+      write.setIsDeadMany.mockResolvedValue(["b"])
+      await ClientsServicesImpl.declareDeathMany({ ids: ["b"], isDead: false })
+      expect(audit.recordMany.mock.calls[0][0][0].data?.changes).toEqual([
+        { field: "isDead", from: true, to: false },
+      ])
+    })
+  })
+
+  test("sans permission, rien n'est lu ni journalisé", async () => {
+    accounts.requirePermission.mockRejectedValue(new ForbiddenError("client"))
+    await expect(
+      ClientsServicesImpl.deleteMany({ ids: ["a"] })
+    ).rejects.toBeInstanceOf(ForbiddenError)
+    expect(read.findByIds).not.toHaveBeenCalled()
+    expect(audit.recordMany).not.toHaveBeenCalled()
   })
 })

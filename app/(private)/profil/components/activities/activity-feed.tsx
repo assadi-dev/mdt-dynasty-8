@@ -1,24 +1,22 @@
 "use client"
 
-import { SearchIcon } from "lucide-react"
+import { FilterIcon, SearchIcon } from "lucide-react"
 import { useMemo } from "react"
 
+import { AuditLogFeed } from "@/components/shared/AuditLog/audit-log-feed"
+import { DataTableMultiSelectFilter } from "@/components/shared/DataTable/data-table-multi-select-filter"
 import LoaderSpinner from "@/components/shared/Icons/LoaderSpinner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import type { ActivityFilter } from "@/features/audit/dto/schema"
+import { ACTIVITY } from "@/constants/activity"
+import type { ActivityType } from "@/features/audit/dto/schema"
 import { cn } from "@/lib/utils"
 
 import {
   useActivityFeed,
   type ActivityFilters,
 } from "../../hooks/use-activities"
-import {
-  formatActivityAmount,
-  formatActivityTime,
-  groupActivitiesByDay,
-} from "../../services/activities"
-import { ACTIVITY_FILTER_OPTIONS, ACTIVITY_TYPE_META } from "./activity-meta"
+import { ACTIVITY_TYPE_OPTIONS } from "./activity-meta"
 
 const SKELETON_ROWS = 5
 
@@ -27,21 +25,21 @@ export function ActivityFeed({
   filters,
   searchInput,
   onSearchInputChange,
-  onTypeChange,
+  onTypesChange,
 }: {
   userId: string
   // `filters.search` est la recherche temporisée ; `searchInput` ce que la personne tape.
   filters: ActivityFilters
   searchInput: string
   onSearchInputChange: (value: string) => void
-  onTypeChange: (type: ActivityFilter) => void
+  // Le choix multiple des catégories : `[]` = toutes celles du profil.
+  onTypesChange: (types: ActivityType[]) => void
 }) {
   const feed = useActivityFeed(userId, filters)
   const items = useMemo(
     () => feed.data?.pages.flatMap((page) => page.items) ?? [],
     [feed.data]
   )
-  const days = useMemo(() => groupActivitiesByDay(items), [items])
   const total = feed.data?.pages.at(-1)?.total ?? 0
 
   return (
@@ -50,31 +48,16 @@ export function ActivityFeed({
       className="flex flex-col rounded-2xl border border-lux-cream/12 bg-lux-surface-1"
     >
       <div className="flex flex-col gap-3 border-b border-lux-cream/12 p-4 lg:flex-row lg:items-center lg:justify-between">
-        <div
-          role="group"
-          aria-label="Filtrer par catégorie"
-          className="flex gap-2 overflow-x-auto pb-1 lg:pb-0"
-        >
-          {ACTIVITY_FILTER_OPTIONS.map((option) => {
-            const active = filters.type === option.value
-            return (
-              <button
-                key={option.value}
-                type="button"
-                aria-pressed={active}
-                onClick={() => onTypeChange(option.value)}
-                className={cn(
-                  "h-8 shrink-0 rounded-full border px-3.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-lux-gold/50",
-                  active
-                    ? "border-lux-gold/50 bg-lux-gold/16 text-lux-gold-soft"
-                    : "border-lux-cream/12 text-lux-text-nav hover:bg-lux-surface-3 hover:text-lux-cream"
-                )}
-              >
-                {option.label}
-              </button>
-            )
-          })}
-        </div>
+        <DataTableMultiSelectFilter
+          label={ACTIVITY.types.label}
+          allLabel={ACTIVITY.types.all}
+          searchPlaceholder={ACTIVITY.types.search}
+          emptyText={ACTIVITY.types.empty}
+          options={ACTIVITY_TYPE_OPTIONS}
+          value={filters.types}
+          onValueChange={(types) => onTypesChange(types as ActivityType[])}
+          icon={FilterIcon}
+        />
         <div className="relative lg:w-64">
           <SearchIcon
             aria-hidden="true"
@@ -121,61 +104,12 @@ export function ActivityFeed({
               Réessayer
             </Button>
           </div>
-        ) : days.length === 0 ? (
+        ) : items.length === 0 ? (
           <p className="py-8 text-center text-sm text-lux-muted">
             Aucune activité ne correspond à ces filtres.
           </p>
         ) : (
-          days.map((day) => (
-            <section key={day.key} aria-label={day.label}>
-              <h3 className="mb-2 text-[11px] font-semibold tracking-widest text-lux-text-dim uppercase">
-                {day.label}
-              </h3>
-              <ul className="flex flex-col divide-y divide-lux-cream/8">
-                {day.items.map((activity) => {
-                  const { icon: Icon, business } =
-                    ACTIVITY_TYPE_META[activity.type]
-                  return (
-                    <li
-                      key={activity.id}
-                      className="flex items-center gap-3 py-3"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={cn(
-                          "grid size-9 shrink-0 place-items-center rounded-lg",
-                          business
-                            ? "bg-lux-gold/16 text-lux-gold"
-                            : "bg-lux-cream/8 text-lux-text-nav"
-                        )}
-                      >
-                        <Icon className="size-4" />
-                      </span>
-                      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <p className="truncate text-sm font-medium text-lux-cream">
-                          {activity.title}
-                        </p>
-                        <p className="truncate text-xs text-lux-muted">
-                          {activity.description}
-                        </p>
-                      </div>
-                      {activity.amount ? (
-                        <span className="hidden shrink-0 rounded-full bg-lux-gold/16 px-2.5 py-1 text-xs font-semibold text-lux-gold-soft sm:inline">
-                          {formatActivityAmount(activity.amount)}
-                        </span>
-                      ) : null}
-                      <time
-                        dateTime={activity.occurredAt.toISOString()}
-                        className="w-11 shrink-0 text-right text-xs text-lux-text-dim tabular-nums"
-                      >
-                        {formatActivityTime(activity.occurredAt)}
-                      </time>
-                    </li>
-                  )
-                })}
-              </ul>
-            </section>
-          ))
+          <AuditLogFeed items={items} />
         )}
       </div>
 

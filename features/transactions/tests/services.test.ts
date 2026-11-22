@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest"
 import { BadRequest, NotFound } from "@/core/http/http-errors"
 import type { TransactionsSqlInfer } from "@/db/schemas"
 import { AccountsServicesImpl } from "@/features/accounts/services"
+import { AuditServicesImpl } from "@/features/audit/services"
 import { ClientsServicesImpl } from "@/features/clients/services"
 import { PropertiesServicesImpl } from "@/features/properties/services"
 import { TaxesServicesImpl } from "@/features/taxes/services"
@@ -23,6 +24,21 @@ import { TransactionsServicesImpl } from "../services"
 vi.mock("@/features/accounts/services", () => ({
   AccountsServicesImpl: { requirePermission: vi.fn() },
 }))
+// Le journal : l'écriture est une simulation, mais `changes` et `values` sont les vraies fonctions pures, pour que ces tests
+// vérifient aussi ce que le journal écrirait.
+vi.mock("@/features/audit/services", async () => {
+  const diff = await vi.importActual<
+    typeof import("@/features/audit/entities/audit-diff")
+  >("@/features/audit/entities/audit-diff")
+  return {
+    AuditServicesImpl: {
+      record: vi.fn(),
+      recordMany: vi.fn(),
+      changes: diff.auditChanges,
+      values: diff.auditValues,
+    },
+  }
+})
 vi.mock("@/features/clients/services", () => ({
   ClientsServicesImpl: { getById: vi.fn() },
 }))
@@ -39,7 +55,11 @@ vi.mock("@/features/taxes/services", () => ({
   TaxesServicesImpl: { getById: vi.fn() },
 }))
 vi.mock("../repositories/read", () => ({
-  TransactionsReadRepositoriesImpl: { findById: vi.fn(), findPage: vi.fn() },
+  TransactionsReadRepositoriesImpl: {
+    findById: vi.fn(),
+    findByIds: vi.fn(),
+    findPage: vi.fn(),
+  },
 }))
 vi.mock("../repositories/write", () => ({
   TransactionsWriteRepositoriesImpl: {
@@ -51,6 +71,7 @@ vi.mock("../repositories/write", () => ({
 }))
 
 const accounts = vi.mocked(AccountsServicesImpl)
+const audit = vi.mocked(AuditServicesImpl)
 const clients = vi.mocked(ClientsServicesImpl)
 const properties = vi.mocked(PropertiesServicesImpl)
 const stats = vi.mocked(TransactionStatsServicesImpl)
@@ -189,6 +210,7 @@ beforeEach(() => {
   }) as never)
   write.create.mockResolvedValue(savedRow)
   read.findById.mockResolvedValue(row)
+  read.findByIds.mockResolvedValue([])
 })
 
 // Chaque méthode refuse avant de lire, d'écrire ou même de valider l'entrée.
@@ -841,11 +863,20 @@ describe("update", () => {
     expect(write.update).not.toHaveBeenCalled()
   })
 
-  test("NotFound si la transaction n'existe pas (ou plus)", async () => {
-    write.update.mockResolvedValue(null)
+  test("NotFound si la transaction n'existe pas (ou plus) : aucune écriture", async () => {
+    read.findById.mockResolvedValue(null)
     await expect(
       TransactionsServicesImpl.update("inconnue", { keyCount: 3 })
     ).rejects.toBeInstanceOf(NotFound)
+    expect(write.update).not.toHaveBeenCalled()
+  })
+
+  test("NotFound si elle est supprimée entre la lecture et l'écriture : rien n'est journalisé", async () => {
+    write.update.mockResolvedValue(null)
+    await expect(
+      TransactionsServicesImpl.update("sale-id", { keyCount: 3 })
+    ).rejects.toBeInstanceOf(NotFound)
+    expect(audit.record).not.toHaveBeenCalled()
   })
 
   test("ValidationError sur une modification vide : aucune écriture", async () => {
@@ -863,11 +894,20 @@ describe("delete", () => {
     expect(write.delete).toHaveBeenCalledWith("sale-id")
   })
 
-  test("NotFound si la transaction n'existe pas (ou plus)", async () => {
-    write.delete.mockResolvedValue(false)
+  test("NotFound si la transaction n'existe pas (ou plus) : aucune écriture", async () => {
+    read.findById.mockResolvedValue(null)
     await expect(
       TransactionsServicesImpl.delete("inconnue")
     ).rejects.toBeInstanceOf(NotFound)
+    expect(write.delete).not.toHaveBeenCalled()
+  })
+
+  test("NotFound si elle est supprimée entre la lecture et l'écriture : rien n'est journalisé", async () => {
+    write.delete.mockResolvedValue(false)
+    await expect(
+      TransactionsServicesImpl.delete("sale-id")
+    ).rejects.toBeInstanceOf(NotFound)
+    expect(audit.record).not.toHaveBeenCalled()
   })
 })
 
@@ -918,7 +958,9 @@ describe("suivi des statistiques", () => {
       "update",
       async () => {
         write.update.mockResolvedValue(savedRow)
-        await TransactionsServicesImpl.update("sale-id", { status: "investigation" })
+        await TransactionsServicesImpl.update("sale-id", {
+          status: "investigation",
+        })
         return write.update.mock.calls[0][2]!
       },
     ],
@@ -938,5 +980,250 @@ describe("suivi des statistiques", () => {
     track(written, null)
     const [first, second] = stats.trackingRow.mock.calls
     expect(second[2]).toBe(first[2])
+  })
+})
+
+// Le journal d'audit (`decisions/historique-des-actions.md`) : chaque écriture réussie laisse une ligne ; un refus, un échec ou une
+// modification sans effet n'en laissent aucune. `changes` et `values` sont les vraies fonctions : on lit ce que le journal écrirait.
+describe("journal d'audit", () => {
+  // La même transaction, lue avec d'autres valeurs.
+  const rowWith = (
+    changes: Partial<TransactionsSqlInfer>,
+    id = "sale-id"
+  ): TransactionRow => ({
+    ...row,
+    transaction: { ...savedRow, ...changes, id },
+  })
+
+  describe("create", () => {
+    test("écrit transaction.created : l'auteur, « Client · Bien » figé, le numéro de clé cherchable, la saisie et le mode", async () => {
+      await TransactionsServicesImpl.create(input)
+
+      expect(audit.record).toHaveBeenCalledTimes(1)
+      expect(audit.record).toHaveBeenCalledWith({
+        authorId: "employee-id",
+        action: "transaction.created",
+        targetId: "sale-id",
+        targetLabel: "Mitch Crown · Eli House",
+        searchTerms: ["5049"],
+        data: {
+          input: {
+            clientId: { id: "client-id", label: "Mitch Crown" },
+            propertyId: { id: "property-id", label: "Eli House" },
+            transactionTypeId: { id: "type-id", label: "Location LS" },
+            status: "ongoing",
+            keyCount: 2,
+            keyNumber: "5049",
+            basePrice: 60,
+            taxes: [{ name: "Taxe de vente", type: "percent", value: 7 }],
+            total: 71,
+          },
+          context: { commercialMode: "rental" },
+        },
+      })
+    })
+
+    test("une vente porte son mode : c'est lui qui la range en « vente » ou en « location »", async () => {
+      read.findById.mockResolvedValue(rowWith({ commercialMode: "sale" }))
+      await TransactionsServicesImpl.create(input)
+      expect(audit.record.mock.calls[0][0].data?.context).toEqual({
+        commercialMode: "sale",
+      })
+    })
+
+    test("une facture saisie à la création est cherchable aussi", async () => {
+      read.findById.mockResolvedValue(rowWith({ invoiceNumber: "F-12" }))
+      await TransactionsServicesImpl.create(input)
+      expect(audit.record.mock.calls[0][0].searchTerms).toEqual([
+        "5049",
+        "F-12",
+      ])
+    })
+
+    test("une transaction refusée (bien indisponible) n'écrit rien", async () => {
+      properties.getById.mockResolvedValue({
+        ...property,
+        isAvailable: false,
+      } as never)
+      await expect(
+        TransactionsServicesImpl.create(input)
+      ).rejects.toBeInstanceOf(BadRequest)
+      expect(write.create).not.toHaveBeenCalled()
+      expect(audit.record).not.toHaveBeenCalled()
+    })
+  })
+
+  describe("update", () => {
+    test("écrit transaction.updated avec l'ancien et le nouveau statut, et le mode", async () => {
+      read.findById
+        .mockResolvedValueOnce(row)
+        .mockResolvedValueOnce(rowWith({ status: "terminated" }))
+      write.update.mockResolvedValue(savedRow)
+      await TransactionsServicesImpl.update("sale-id", { status: "terminated" })
+
+      expect(audit.record).toHaveBeenCalledTimes(1)
+      expect(audit.record).toHaveBeenCalledWith({
+        authorId: "employee-id",
+        action: "transaction.updated",
+        targetId: "sale-id",
+        targetLabel: "Mitch Crown · Eli House",
+        searchTerms: ["5049"],
+        data: {
+          changes: [{ field: "status", from: "ongoing", to: "terminated" }],
+          context: { commercialMode: "rental" },
+        },
+      })
+    })
+
+    test("les clés et la facture : seuls les champs modifiés, dans l'ordre du catalogue ; la nouvelle facture devient cherchable", async () => {
+      read.findById
+        .mockResolvedValueOnce(row)
+        .mockResolvedValueOnce(rowWith({ keyCount: 3, invoiceNumber: "F-9" }))
+      write.update.mockResolvedValue(savedRow)
+      await TransactionsServicesImpl.update("sale-id", {
+        invoiceNumber: "F-9",
+        keyCount: 3,
+      })
+      const event = audit.record.mock.calls[0][0]
+      expect(event.data?.changes).toEqual([
+        { field: "keyCount", from: 2, to: 3 },
+        { field: "invoiceNumber", from: null, to: "F-9" },
+      ])
+      expect(event.searchTerms).toEqual(["5049", "F-9"])
+    })
+
+    test("effacer la facture écrit l'ancienne, puis rien", async () => {
+      read.findById
+        .mockResolvedValueOnce(rowWith({ invoiceNumber: "F-9" }))
+        .mockResolvedValueOnce(row)
+      write.update.mockResolvedValue(savedRow)
+      await TransactionsServicesImpl.update("sale-id", { invoiceNumber: "" })
+      expect(audit.record.mock.calls[0][0].data?.changes).toEqual([
+        { field: "invoiceNumber", from: "F-9", to: null },
+      ])
+    })
+
+    test("les taxes d'avant les types de taxe (sans `type`) ne font pas de faux changement", async () => {
+      // `savedRow` porte une taxe sans `type` : lue comme un pourcentage avant comme après.
+      read.findById
+        .mockResolvedValueOnce(row)
+        .mockResolvedValueOnce(rowWith({ keyCount: 3 }))
+      write.update.mockResolvedValue(savedRow)
+      await TransactionsServicesImpl.update("sale-id", { keyCount: 3 })
+      expect(
+        audit.record.mock.calls[0][0].data?.changes?.map((c) => c.field)
+      ).toEqual(["keyCount"])
+    })
+
+    test("renvoyer les mêmes valeurs n'écrit aucune ligne", async () => {
+      write.update.mockResolvedValue(savedRow)
+      await TransactionsServicesImpl.update("sale-id", {
+        status: "ongoing",
+        keyCount: 2,
+        keyNumber: " 5049 ",
+        invoiceNumber: "",
+      })
+      expect(audit.record).not.toHaveBeenCalled()
+    })
+
+    test("un compte sans fiche employé écrit quand même, sans auteur", async () => {
+      accounts.requirePermission.mockResolvedValue({
+        employeeId: null,
+      } as never)
+      read.findById
+        .mockResolvedValueOnce(row)
+        .mockResolvedValueOnce(rowWith({ keyCount: 3 }))
+      write.update.mockResolvedValue(savedRow)
+      await TransactionsServicesImpl.update("sale-id", { keyCount: 3 })
+      expect(audit.record.mock.calls[0][0].authorId).toBeNull()
+    })
+  })
+
+  describe("delete", () => {
+    test("écrit transaction.deleted avec l'instantané, prix et taxes figés compris", async () => {
+      write.delete.mockResolvedValue(true)
+      await TransactionsServicesImpl.delete("sale-id")
+
+      expect(audit.record).toHaveBeenCalledTimes(1)
+      expect(audit.record).toHaveBeenCalledWith({
+        authorId: "employee-id",
+        action: "transaction.deleted",
+        targetId: "sale-id",
+        targetLabel: "Mitch Crown · Eli House",
+        searchTerms: ["5049"],
+        data: {
+          snapshot: {
+            clientId: { id: "client-id", label: "Mitch Crown" },
+            propertyId: { id: "property-id", label: "Eli House" },
+            transactionTypeId: { id: "type-id", label: "Location LS" },
+            status: "ongoing",
+            keyCount: 2,
+            keyNumber: "5049",
+            basePrice: 60,
+            taxes: [{ name: "Taxe de vente", type: "percent", value: 7 }],
+            total: 71,
+          },
+          context: { commercialMode: "rental" },
+        },
+      })
+    })
+  })
+
+  describe("deleteMany", () => {
+    test("une ligne par transaction réellement supprimée, dans l'ordre de la demande, chacune avec son mode", async () => {
+      // La base rend les lignes et les ids supprimés dans son ordre, pas dans celui de la demande.
+      read.findByIds.mockResolvedValue([
+        rowWith({ commercialMode: "sale" }, "c"),
+        rowWith({}, "a"),
+        rowWith({}, "b"),
+      ])
+      write.deleteMany.mockResolvedValue(["c", "a"])
+      await TransactionsServicesImpl.deleteMany({ ids: ["a", "b", "c", "d"] })
+
+      expect(read.findByIds).toHaveBeenCalledWith(["a", "b", "c", "d"])
+      expect(audit.recordMany).toHaveBeenCalledTimes(1)
+      const events = audit.recordMany.mock.calls[0][0]
+      expect(events.map((event) => event.targetId)).toEqual(["a", "c"])
+      expect(events.map((event) => event.action)).toEqual([
+        "transaction.deleted",
+        "transaction.deleted",
+      ])
+      expect(events.map((event) => event.data?.context)).toEqual([
+        { commercialMode: "rental" },
+        { commercialMode: "sale" },
+      ])
+      expect(events[0]).toMatchObject({
+        authorId: "employee-id",
+        targetLabel: "Mitch Crown · Eli House",
+        data: { snapshot: { total: 71 } },
+      })
+    })
+
+    test("aucune transaction supprimée : aucune ligne", async () => {
+      read.findByIds.mockResolvedValue([rowWith({}, "a")])
+      write.deleteMany.mockResolvedValue([])
+      await TransactionsServicesImpl.deleteMany({ ids: ["a"] })
+      expect(audit.recordMany).toHaveBeenCalledWith([])
+    })
+
+    test("une transaction supprimée entre la lecture et l'écriture n'a pas de ligne", async () => {
+      read.findByIds.mockResolvedValue([rowWith({}, "a")])
+      write.deleteMany.mockResolvedValue(["a", "b"])
+      await TransactionsServicesImpl.deleteMany({ ids: ["a", "b"] })
+      expect(
+        audit.recordMany.mock.calls[0][0].map((event) => event.targetId)
+      ).toEqual(["a"])
+    })
+  })
+
+  test("sans permission, rien n'est lu ni journalisé", async () => {
+    accounts.requirePermission.mockRejectedValue(
+      new ForbiddenError("transaction")
+    )
+    await expect(
+      TransactionsServicesImpl.deleteMany({ ids: ["a"] })
+    ).rejects.toBeInstanceOf(ForbiddenError)
+    expect(read.findByIds).not.toHaveBeenCalled()
+    expect(audit.recordMany).not.toHaveBeenCalled()
   })
 })

@@ -12,6 +12,7 @@ import type {
   EmployeesSqlInfer,
 } from "@/db/schemas"
 import { AccountsServicesImpl } from "@/features/accounts/services"
+import { AuditServicesImpl } from "@/features/audit/services"
 import { MediasServicesImpl } from "@/features/medias/services"
 import type { Role } from "@/features/roles/dto/schema"
 import {
@@ -48,6 +49,10 @@ const ctx = vi.hoisted(() => ({
 }))
 vi.mock("@/lib/auth", () => ({ auth: { $context: Promise.resolve(ctx) } }))
 
+// Le journal d'audit : l'écriture est une simulation (aucune base ici).
+vi.mock("@/features/audit/services", () => ({
+  AuditServicesImpl: { record: vi.fn(), recordMany: vi.fn() },
+}))
 vi.mock("@/features/accounts/services", () => ({
   AccountsServicesImpl: {
     requirePermission: vi.fn(),
@@ -115,6 +120,7 @@ vi.mock("@/features/roles/services", async (importOriginal) => {
 })
 
 const accounts = vi.mocked(AccountsServicesImpl)
+const audit = vi.mocked(AuditServicesImpl)
 const medias = vi.mocked(MediasServicesImpl)
 const storage = vi.mocked(StorageServicesImpl)
 const zones = vi.mocked(ZonesServicesImpl)
@@ -1594,12 +1600,24 @@ describe("revokeAllSessions", () => {
   test("ferme les sessions des comptes connectés de rang inférieur (et sans rôle), jamais la sienne", async () => {
     actAs(manager, "actor-id")
     read.findSignedInAccounts.mockResolvedValue([
-      { userId: "actor-id", role: { level: 3, kind: "custom" } },
-      { userId: "agent-1", role: { level: 5, kind: "custom" } },
-      { userId: "same-rank", role: { level: 3, kind: "custom" } },
-      { userId: "patron-1", role: { level: 2, kind: "default" } },
-      { userId: "admin-1", role: { level: 1, kind: "system" } },
-      { userId: "no-role", role: null },
+      {
+        userId: "actor-id",
+        role: { level: 3, kind: "custom" },
+        employee: null,
+      },
+      { userId: "agent-1", role: { level: 5, kind: "custom" }, employee: null },
+      {
+        userId: "same-rank",
+        role: { level: 3, kind: "custom" },
+        employee: null,
+      },
+      {
+        userId: "patron-1",
+        role: { level: 2, kind: "default" },
+        employee: null,
+      },
+      { userId: "admin-1", role: { level: 1, kind: "system" }, employee: null },
+      { userId: "no-role", role: null, employee: null },
     ])
 
     const result = await EmployeesServicesImpl.revokeAllSessions()
@@ -1614,9 +1632,17 @@ describe("revokeAllSessions", () => {
   test("un Admin déconnecte tout le monde, sauf lui-même", async () => {
     actAs(admin, "actor-id")
     read.findSignedInAccounts.mockResolvedValue([
-      { userId: "actor-id", role: { level: 1, kind: "system" } },
-      { userId: "admin-2", role: { level: 1, kind: "system" } },
-      { userId: "patron-1", role: { level: 2, kind: "default" } },
+      {
+        userId: "actor-id",
+        role: { level: 1, kind: "system" },
+        employee: null,
+      },
+      { userId: "admin-2", role: { level: 1, kind: "system" }, employee: null },
+      {
+        userId: "patron-1",
+        role: { level: 2, kind: "default" },
+        employee: null,
+      },
     ])
 
     expect(await EmployeesServicesImpl.revokeAllSessions()).toEqual({
@@ -2908,5 +2934,209 @@ describe("suspension", () => {
       read.findSuspensionsByEmployeeId.mockResolvedValue([])
       expect(await EmployeesServicesImpl.suspensions("employee-id")).toEqual([])
     })
+  })
+})
+
+// Le journal d'audit (`decisions/historique-des-actions.md`) : une action d'un administrateur sur le compte d'un autre écrit une ligne
+// par compte touché, après l'écriture. L'acteur en est l'auteur, le compte la cible, nommée par sa fiche (« Prénom Nom », figé) ; les
+// actions groupées écrivent leurs lignes en un lot. Un refus ou un échec n'écrit rien.
+describe("journal d'audit (comptes)", () => {
+  const ACTOR = "actor-employee-id"
+  const entry = (
+    action: string,
+    userId = "user-1",
+    label: string | null = "Dominic Weston"
+  ) => ({
+    authorId: ACTOR,
+    action,
+    targetId: userId,
+    targetLabel: label,
+  })
+  // Une fiche par id, avec son propre compte : `user-<id>`, et son nom.
+  const rowFor = (id: string, role: Role | null = agent): EmployeeRow => ({
+    employee: { ...employee, id, firstName: `Prénom ${id}`, lastName: "Test" },
+    photoKey: null,
+    account: accountOf(role, `user-${id}`),
+  })
+  const serve = (rows: Record<string, EmployeeRow>) =>
+    read.findById.mockImplementation(async (id) => rows[id] ?? null)
+
+  describe("changePassword", () => {
+    test("écrit account.password-changed : le mot de passe est temporaire, jamais écrit", async () => {
+      const { temporaryPassword } =
+        await EmployeesServicesImpl.changePassword("employee-id")
+      expect(audit.record).toHaveBeenCalledTimes(1)
+      expect(audit.record).toHaveBeenCalledWith({
+        ...entry("account.password-changed"),
+        data: { context: { temporary: true } },
+      })
+      expect(JSON.stringify(audit.record.mock.calls)).not.toContain(
+        temporaryPassword
+      )
+      expect(adapter.updatePassword.mock.invocationCallOrder[0]).toBeLessThan(
+        audit.record.mock.invocationCallOrder[0]
+      )
+    })
+
+    test("un refus (rang supérieur, son propre compte) n'écrit rien", async () => {
+      read.findById.mockResolvedValue(rowOf(manager))
+      await expect(
+        EmployeesServicesImpl.changePassword("employee-id")
+      ).rejects.toBeInstanceOf(Forbidden)
+      actAs(manager, "user-1")
+      await expect(
+        EmployeesServicesImpl.changePassword("employee-id")
+      ).rejects.toBeInstanceOf(Conflict)
+      expect(audit.record).not.toHaveBeenCalled()
+    })
+  })
+
+  describe("revokeSessions", () => {
+    test("écrit account.sessions-revoked, une fois les sessions fermées", async () => {
+      await EmployeesServicesImpl.revokeSessions("employee-id")
+      expect(audit.recordMany).toHaveBeenCalledTimes(1)
+      expect(audit.recordMany).toHaveBeenCalledWith([
+        entry("account.sessions-revoked"),
+      ])
+      expect(
+        adapter.deleteUserSessions.mock.invocationCallOrder[0]
+      ).toBeLessThan(audit.recordMany.mock.invocationCallOrder[0])
+    })
+
+    test("un refus n'écrit rien", async () => {
+      read.findById.mockResolvedValue(rowOf(manager))
+      await expect(
+        EmployeesServicesImpl.revokeSessions("employee-id")
+      ).rejects.toBeInstanceOf(Forbidden)
+      expect(audit.recordMany).not.toHaveBeenCalled()
+    })
+  })
+
+  describe("revokeSessionsMany", () => {
+    test("une ligne par compte réellement déconnecté, en un lot, dans l'ordre traité ; les refus n'en ont pas", async () => {
+      serve({
+        a: rowFor("a"),
+        b: rowFor("b"),
+        higher: rowFor("higher", manager),
+      })
+      const result = await EmployeesServicesImpl.revokeSessionsMany({
+        ids: ["b", "higher", "a", "inconnu"],
+      })
+      expect(result.success).toEqual(["b", "a"])
+      expect(audit.recordMany).toHaveBeenCalledTimes(1)
+      expect(audit.recordMany).toHaveBeenCalledWith([
+        entry("account.sessions-revoked", "user-b", "Prénom b Test"),
+        entry("account.sessions-revoked", "user-a", "Prénom a Test"),
+      ])
+    })
+  })
+
+  describe("revokeAllSessions", () => {
+    test("une ligne par compte déconnecté, nommé par sa fiche (sans fiche : sans libellé), jamais la sienne", async () => {
+      actAs(manager, "actor-id")
+      read.findSignedInAccounts.mockResolvedValue([
+        {
+          userId: "actor-id",
+          role: { level: 3, kind: "custom" },
+          employee: null,
+        },
+        {
+          userId: "agent-1",
+          role: { level: 5, kind: "custom" },
+          employee: { id: "e1", firstName: "Marc", lastName: "Dupont" },
+        },
+        { userId: "no-fiche", role: null, employee: null },
+        {
+          userId: "patron-1",
+          role: { level: 2, kind: "default" },
+          employee: { id: "e2", firstName: "Eva", lastName: "Stone" },
+        },
+      ])
+      const result = await EmployeesServicesImpl.revokeAllSessions()
+      expect(result).toEqual({ count: 2 })
+      expect(audit.recordMany).toHaveBeenCalledTimes(1)
+      expect(audit.recordMany).toHaveBeenCalledWith([
+        entry("account.sessions-revoked", "agent-1", "Marc Dupont"),
+        entry("account.sessions-revoked", "no-fiche", null),
+      ])
+    })
+
+    test("personne de connecté : aucune ligne", async () => {
+      read.findSignedInAccounts.mockResolvedValue([])
+      await EmployeesServicesImpl.revokeAllSessions()
+      expect(audit.recordMany).toHaveBeenCalledWith([])
+    })
+  })
+
+  describe("delete", () => {
+    test("écrit account.deleted : le nom de la fiche est figé, l'acteur est l'auteur", async () => {
+      await EmployeesServicesImpl.delete("employee-id")
+      expect(audit.recordMany).toHaveBeenCalledTimes(1)
+      expect(audit.recordMany).toHaveBeenCalledWith([entry("account.deleted")])
+      expect(adapter.deleteUser.mock.invocationCallOrder[0]).toBeLessThan(
+        audit.recordMany.mock.invocationCallOrder[0]
+      )
+    })
+
+    test("l'archivage de la fiche échoue après la suppression du compte : la ligne est quand même écrite", async () => {
+      write.archive.mockRejectedValue(new Error("base indisponible"))
+      await expect(EmployeesServicesImpl.delete("employee-id")).rejects.toThrow(
+        "base indisponible"
+      )
+      expect(audit.recordMany).toHaveBeenCalledWith([entry("account.deleted")])
+    })
+
+    test("une fiche sans compte n'écrit rien : supprimer un employé n'est pas un événement de compte", async () => {
+      read.findById.mockResolvedValue({
+        employee,
+        photoKey: null,
+        account: null,
+      })
+      await EmployeesServicesImpl.delete("employee-id")
+      expect(adapter.deleteUser).not.toHaveBeenCalled()
+      expect(audit.recordMany).toHaveBeenCalledWith([])
+    })
+
+    test("un refus (rang supérieur) n'écrit rien", async () => {
+      read.findById.mockResolvedValue(rowOf(manager))
+      await expect(
+        EmployeesServicesImpl.delete("employee-id")
+      ).rejects.toBeInstanceOf(Forbidden)
+      expect(adapter.deleteUser).not.toHaveBeenCalled()
+      expect(audit.recordMany).toHaveBeenCalledWith([])
+    })
+  })
+
+  describe("deleteMany", () => {
+    test("une ligne par compte réellement supprimé, en un lot, dans l'ordre traité ; les refus n'en ont pas", async () => {
+      serve({
+        a: rowFor("a"),
+        c: rowFor("c"),
+        higher: rowFor("higher", manager),
+      })
+      const result = await EmployeesServicesImpl.deleteMany({
+        ids: ["c", "higher", "a", "inconnu"],
+      })
+      expect(result.success).toEqual(["c", "a"])
+      expect(audit.recordMany).toHaveBeenCalledTimes(1)
+      expect(audit.recordMany).toHaveBeenCalledWith([
+        entry("account.deleted", "user-c", "Prénom c Test"),
+        entry("account.deleted", "user-a", "Prénom a Test"),
+      ])
+    })
+  })
+
+  test("sans permission, rien n'est lu ni écrit", async () => {
+    accounts.requirePermission.mockRejectedValue(
+      new ForbiddenError("account:delete")
+    )
+    await expect(
+      EmployeesServicesImpl.deleteMany({ ids: ["a"] })
+    ).rejects.toThrow(ForbiddenError)
+    await expect(EmployeesServicesImpl.revokeAllSessions()).rejects.toThrow(
+      ForbiddenError
+    )
+    expect(audit.record).not.toHaveBeenCalled()
+    expect(audit.recordMany).not.toHaveBeenCalled()
   })
 })

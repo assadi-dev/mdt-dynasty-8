@@ -40,6 +40,9 @@ const ENTRY_GRADE_PERMISSIONS: readonly ActionPermission[] = [
   "dashboard:read",
   "client:read",
   "property:read",
+  // Voir sa propre trace (« Mes activités ») : ce n'est pas un privilège, tout grade par défaut l'a. `audit-log:read-all` (tout le journal)
+  // reste au Patron et au système.
+  "audit-log:read",
   "link:read",
   "link:create",
   "link:update",

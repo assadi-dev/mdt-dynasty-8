@@ -12,6 +12,10 @@ import { EmployeesReadRepositoriesImpl } from "../repositories/read"
 import { EmployeesWriteRepositoriesImpl } from "../repositories/write"
 import { EmployeesServicesImpl } from "../services"
 
+// Le journal d'audit : l'écriture est une simulation (aucune base ici).
+vi.mock("@/features/audit/services", () => ({
+  AuditServicesImpl: { record: vi.fn(), recordMany: vi.fn() },
+}))
 vi.mock("@/features/accounts/services", () => ({
   AccountsServicesImpl: { requireUser: vi.fn(), syncMyAccountName: vi.fn() },
 }))

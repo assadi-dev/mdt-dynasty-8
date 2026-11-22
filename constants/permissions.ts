@@ -79,6 +79,7 @@ const ACTION_LABELS: Record<string, string> = {
   // `<page>:*` : toutes les actions de la page, celles à venir comprises.
   "*": "Contrôle total",
   read: "Voir",
+  "read-all": "Voir tout",
   create: "Ajouter",
   update: "Modifier",
   delete: "Supprimer",

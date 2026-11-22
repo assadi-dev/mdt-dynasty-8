@@ -42,6 +42,28 @@ export function listParam(message: string) {
     .pipe(z.array(z.string()).min(1, message))
 }
 
+// Un jour `AAAA-MM-JJ` (une borne de période : `from`, `to`), lu à l'heure du serveur. Facultatif : une valeur vide
+// (`?from=`) vaut « pas de borne ». Refuse un jour qui n'existe pas (« 2026-02-31 » se recalerait sur mars).
+const DATE_PARAM = /^\d{4}-\d{2}-\d{2}$/
+
+export function dayParam(message: string) {
+  return z
+    .string()
+    .trim()
+    .refine((value) => value === "" || DATE_PARAM.test(value), { message })
+    .refine(
+      (value) => {
+        if (value === "") return true
+        const [year, month, day] = value.split("-").map(Number)
+        const date = new Date(year, month - 1, day)
+        return date.getMonth() === month - 1 && date.getDate() === day
+      },
+      { message }
+    )
+    .transform((value) => (value === "" ? undefined : value))
+    .optional()
+}
+
 // Pagination et sens de tri communs aux listes : chaque feature l'étend avec ses filtres et
 // son champ de tri (`orderBy`, propre à ses colonnes). Les valeurs absentes prennent les
 // défauts ci-dessus.

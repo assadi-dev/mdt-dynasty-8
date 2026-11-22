@@ -1,24 +1,13 @@
-import { formatRelativeTime } from "@/lib/date-format"
+import {
+  calendarDaysBetween,
+  formatRelativeTime,
+  formatTime,
+} from "@/lib/date-format"
 
 const LOCALE = "fr-FR"
 
-function startOfDay(date: Date) {
-  const day = new Date(date)
-  day.setHours(0, 0, 0, 0)
-  return day
-}
-
-// Écart en jours calendaires entre deux dates (0 = même jour, 1 = la veille).
-export function calendarDaysBetween(later: Date, earlier: Date) {
-  return Math.round(
-    (startOfDay(later).getTime() - startOfDay(earlier).getTime()) /
-      (24 * 60 * 60 * 1000)
-  )
-}
-
-export function formatTime(date: Date) {
-  return date.toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" })
-}
+// Promus dans `lib/date-format.ts` (le journal d'audit les partage avec la page admin).
+export { calendarDaysBetween, formatTime } from "@/lib/date-format"
 
 // « 14 mars 2025 »
 export function formatMemberSince(date: Date) {

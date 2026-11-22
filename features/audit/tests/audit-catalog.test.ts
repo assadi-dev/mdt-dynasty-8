@@ -1,0 +1,116 @@
+// @vitest-environment node
+import { describe, expect, test } from "vitest"
+
+import {
+  AUDIT_ACTION_CATALOG,
+  AUDIT_ACTIONS,
+  AUDIT_CATEGORIES,
+  AUDIT_FIELD_NATURES,
+  AUDIT_FIELDS,
+  AUDIT_KINDS,
+  AUDIT_RESOURCES,
+  categoryOf,
+  normalizeSearchText,
+} from "../entities/audit-catalog"
+
+describe("catalogue des actions", () => {
+  test("chaque action est décrite, sur une ressource et une forme connues", () => {
+    for (const action of AUDIT_ACTIONS) {
+      const def = AUDIT_ACTION_CATALOG[action]
+      expect(def, action).toBeDefined()
+      expect(AUDIT_RESOURCES).toContain(def.resource)
+      expect(AUDIT_KINDS).toContain(def.kind)
+    }
+  })
+
+  test("la clé d'une action commence par sa ressource", () => {
+    for (const action of AUDIT_ACTIONS) {
+      expect(
+        action.startsWith(`${AUDIT_ACTION_CATALOG[action].resource}.`)
+      ).toBe(true)
+    }
+  })
+
+  test("une action qui écrit des champs a une ressource qui en a", () => {
+    for (const action of AUDIT_ACTIONS) {
+      const { resource, kind } = AUDIT_ACTION_CATALOG[action]
+      if (kind === "created" || kind === "updated" || kind === "deleted") {
+        expect(
+          Object.keys(AUDIT_FIELDS[resource]).length,
+          action
+        ).toBeGreaterThan(0)
+      }
+    }
+  })
+
+  test("chaque ressource a une entrée de champs, et chaque énumération ses libellés", () => {
+    for (const resource of AUDIT_RESOURCES) {
+      expect(AUDIT_FIELDS[resource]).toBeDefined()
+      for (const [field, def] of Object.entries(AUDIT_FIELDS[resource])) {
+        expect(AUDIT_FIELD_NATURES, `${resource}.${field}`).toContain(
+          def.nature
+        )
+        expect(def.label.length).toBeGreaterThan(0)
+        if (def.nature === "enum") {
+          expect(
+            Object.keys(def.options ?? {}).length,
+            `${resource}.${field}`
+          ).toBeGreaterThan(0)
+        }
+      }
+    }
+  })
+
+  test("aucun secret dans les champs audités", () => {
+    const keys = AUDIT_RESOURCES.flatMap((resource) =>
+      Object.keys(AUDIT_FIELDS[resource])
+    )
+    for (const key of keys) {
+      expect(key.toLowerCase()).not.toMatch(/password|token|secret|hash/)
+    }
+  })
+})
+
+describe("categoryOf", () => {
+  test("la catégorie de l'action, quand elle est fixe", () => {
+    expect(categoryOf("client.updated")).toBe("client")
+    expect(categoryOf("account.sign-in")).toBe("account")
+    expect(categoryOf("property.deleted")).toBe("property")
+  })
+
+  test("une transaction est une vente ou une location selon son mode", () => {
+    expect(categoryOf("transaction.created", { commercialMode: "sale" })).toBe(
+      "sale"
+    )
+    expect(
+      categoryOf("transaction.updated", { commercialMode: "rental" })
+    ).toBe("rental")
+  })
+
+  test("null quand une transaction n'a pas de mode connu", () => {
+    expect(categoryOf("transaction.created")).toBeNull()
+    expect(
+      categoryOf("transaction.deleted", { commercialMode: "both" })
+    ).toBeNull()
+  })
+
+  test("toutes les catégories rendues sont dans le catalogue", () => {
+    for (const action of AUDIT_ACTIONS) {
+      const category = categoryOf(action, { commercialMode: "sale" })
+      expect(AUDIT_CATEGORIES).toContain(category)
+    }
+  })
+})
+
+describe("normalizeSearchText", () => {
+  test("sans casse ni accents, espaces réduits", () => {
+    expect(normalizeSearchText("  Villa  ÉCLIPSE   Tower ")).toBe(
+      "villa eclipse tower"
+    )
+    expect(normalizeSearchText("Hélène Müller")).toBe("helene muller")
+  })
+
+  test("un texte vide reste vide", () => {
+    expect(normalizeSearchText("   ")).toBe("")
+  })
+})

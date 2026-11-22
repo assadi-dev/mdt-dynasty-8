@@ -3,9 +3,13 @@ import type { z } from "zod"
 import { creationDates } from "@/core/dates"
 import { NotFound } from "@/core/http/http-errors"
 import { toPaginated } from "@/core/params"
+import { processedRows } from "@/core/processed-rows"
 import type { ClientsWithCountsSqlInfer } from "@/db/schemas"
 import { AccountsServicesImpl } from "@/features/accounts/services"
+import type { RecordAuditDto } from "@/features/audit/dto/schema"
+import { AuditServicesImpl } from "@/features/audit/services"
 import { ValidationError } from "@/lib/errors"
+import { toFullName } from "@/lib/full-name"
 
 import type { Client, ManyClientsResult, UpdateClientDto } from "./dto/schema"
 import { clientsValidator } from "./dto/validator"
@@ -65,6 +69,32 @@ function manyResultFactory(
   }
 }
 
+// L'événement du journal d'audit pour un client : son nom figé (« Prénom Nom ») et son téléphone, que la recherche retrouve. Un
+// client renommé garde aussi son ancien nom parmi les termes de recherche : chercher l'ancien nom retrouve la modification.
+function auditEventFactory(
+  authorId: string | null,
+  action: "client.created" | "client.updated" | "client.deleted",
+  client: Pick<
+    ClientsWithCountsSqlInfer,
+    "id" | "firstName" | "lastName" | "phone"
+  >,
+  data: NonNullable<RecordAuditDto["data"]>,
+  formerName?: string
+): RecordAuditDto {
+  const label = toFullName(client)
+  return {
+    authorId,
+    action,
+    targetId: client.id,
+    targetLabel: label,
+    searchTerms: [
+      client.phone,
+      formerName !== label ? formerName : undefined,
+    ].filter((term): term is string => Boolean(term)),
+    data,
+  }
+}
+
 // Relit le client avec ses compteurs : la ligne qu'un repository d'écriture rend n'a que les colonnes de la table.
 async function loadClient(id: string) {
   const row = await ClientsReadRepositoriesImpl.findById(id)
@@ -86,50 +116,109 @@ export const ClientsServicesImpl: ClientsServices = {
   },
 
   async create(dto) {
-    await AccountsServicesImpl.requirePermission("client:create")
+    const currentUser =
+      await AccountsServicesImpl.requirePermission("client:create")
     const { createdAt, ...data } = unwrap(clientsValidator.validateCreate(dto))
     const row = await ClientsWriteRepositoriesImpl.create({
       ...data,
       phone: data.phone || null,
       ...creationDates(createdAt),
     })
-    return loadClient(row.id)
+    const client = await loadClient(row.id)
+    await AuditServicesImpl.record(
+      auditEventFactory(currentUser.employeeId, "client.created", client, {
+        input: AuditServicesImpl.values("client", client),
+      })
+    )
+    return client
   },
 
   async update(id, dto) {
-    await AccountsServicesImpl.requirePermission("client:update")
+    const currentUser =
+      await AccountsServicesImpl.requirePermission("client:update")
     const clientId = unwrap(clientsValidator.validateId(id))
     const data = unwrap(clientsValidator.validateUpdate(dto))
+    // L'avant : le journal écrit ce qui a changé, ancien et nouveau.
+    const before = await ClientsReadRepositoriesImpl.findById(clientId)
+    if (!before) throw new NotFound(CLIENT_NOT_FOUND)
     const row = await ClientsWriteRepositoriesImpl.update(
       clientId,
       updateFactory(data)
     )
     if (!row) throw new NotFound(CLIENT_NOT_FOUND)
-    return loadClient(row.id)
+    const client = await loadClient(row.id)
+    // Une modification qui ne change rien (les mêmes valeurs renvoyées) n'écrit aucune ligne.
+    const changes = AuditServicesImpl.changes("client", before, data)
+    if (changes.length > 0) {
+      await AuditServicesImpl.record(
+        auditEventFactory(
+          currentUser.employeeId,
+          "client.updated",
+          client,
+          { changes },
+          toFullName(before)
+        )
+      )
+    }
+    return client
   },
 
   async delete(id) {
-    await AccountsServicesImpl.requirePermission("client:delete")
+    const currentUser =
+      await AccountsServicesImpl.requirePermission("client:delete")
     const clientId = unwrap(clientsValidator.validateId(id))
+    // L'avant : le journal garde l'instantané du client supprimé (de quoi le restaurer et le reconnaître).
+    const before = await ClientsReadRepositoriesImpl.findById(clientId)
+    if (!before) throw new NotFound(CLIENT_NOT_FOUND)
     if (!(await ClientsWriteRepositoriesImpl.delete(clientId))) {
       throw new NotFound(CLIENT_NOT_FOUND)
     }
+    await AuditServicesImpl.record(
+      auditEventFactory(currentUser.employeeId, "client.deleted", before, {
+        snapshot: AuditServicesImpl.values("client", before),
+      })
+    )
   },
 
   async deleteMany(dto) {
-    await AccountsServicesImpl.requirePermission("client:delete")
+    const currentUser =
+      await AccountsServicesImpl.requirePermission("client:delete")
     const { ids } = unwrap(clientsValidator.validateDeleteMany(dto))
+    const before = await ClientsReadRepositoriesImpl.findByIds(ids)
     const deleted = new Set(await ClientsWriteRepositoriesImpl.deleteMany(ids))
+    // Une ligne par client réellement supprimé ; elles partagent un lot (`recordMany`).
+    await AuditServicesImpl.recordMany(
+      processedRows(ids, before, deleted).map((row) =>
+        auditEventFactory(currentUser.employeeId, "client.deleted", row, {
+          snapshot: AuditServicesImpl.values("client", row),
+        })
+      )
+    )
     return manyResultFactory(ids, deleted)
   },
 
   async declareDeathMany(dto) {
-    await AccountsServicesImpl.requirePermission("client:update")
+    const currentUser =
+      await AccountsServicesImpl.requirePermission("client:update")
     const { ids, isDead } = unwrap(
       clientsValidator.validateDeclareDeathMany(dto)
     )
+    const before = await ClientsReadRepositoriesImpl.findByIds(ids)
     const updated = new Set(
       await ClientsWriteRepositoriesImpl.setIsDeadMany(ids, isDead)
+    )
+    // Poser l'état qu'un client a déjà n'est pas un échec, mais n'est pas non plus une modification : pas de ligne.
+    await AuditServicesImpl.recordMany(
+      processedRows(ids, before, updated).flatMap((row) => {
+        const changes = AuditServicesImpl.changes("client", row, { isDead })
+        return changes.length > 0
+          ? [
+              auditEventFactory(currentUser.employeeId, "client.updated", row, {
+                changes,
+              }),
+            ]
+          : []
+      })
     )
     return manyResultFactory(ids, updated)
   },

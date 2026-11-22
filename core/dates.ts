@@ -28,3 +28,19 @@ export function creationDates(createdAt: string | undefined) {
   const date = new Date(createdAt)
   return { createdAt: date, updatedAt: date }
 }
+
+// Minuit, heure du serveur, du jour « AAAA-MM-JJ » (déjà validé par `dayParam`), décalé de `offsetDays` jours. Une période de jours se
+// borne par `from` à minuit et `to` au lendemain à minuit, exclu (`to` couvre son jour entier). Le tableau de bord et le journal d'audit
+// lisent leurs périodes ainsi.
+export function dayStart(day: string, offsetDays = 0) {
+  const [year, month, date] = day.split("-").map(Number)
+  return new Date(year, month - 1, date + offsetDays)
+}
+
+// « 2026-09-14 », en heure du serveur (`toISOString` donnerait la date UTC, parfois la veille) : le jour d'une date, au format de
+// `dayParam`.
+export function toDayString(date: Date) {
+  const month = String(date.getMonth() + 1).padStart(2, "0")
+  const day = String(date.getDate()).padStart(2, "0")
+  return `${date.getFullYear()}-${month}-${day}`
+}

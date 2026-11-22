@@ -2,8 +2,11 @@ import type { z } from "zod"
 
 import { BadRequest, Conflict, NotFound } from "@/core/http/http-errors"
 import { toPaginated } from "@/core/params"
+import { processedRows } from "@/core/processed-rows"
 import type { PropertiesSqlInfer } from "@/db/schemas"
 import { AccountsServicesImpl } from "@/features/accounts/services"
+import type { RecordAuditDto } from "@/features/audit/dto/schema"
+import { AuditServicesImpl } from "@/features/audit/services"
 import { PropertyCategoriesServicesImpl } from "@/features/property-categories/services"
 import type { PropertyPhoto } from "@/features/property-photos/dto/schema"
 import { PropertyPhotosServicesImpl } from "@/features/property-photos/services"
@@ -272,6 +275,147 @@ async function collectionPage(params: ListPropertiesQuery) {
   )
 }
 
+// ---- Journal d'audit (`decisions/historique-des-actions.md`) ------------------------------------------------------------------
+
+// Préparer une ligne du journal (lire des noms, comparer) ne fait jamais échouer l'action : elle est déjà écrite. Une panne est consignée.
+async function journal(prepare: () => Promise<void>) {
+  try {
+    await prepare()
+  } catch (error) {
+    console.error("[audit] Action non journalisée (préparation).", error)
+  }
+}
+
+// Les noms des types et des catégories des biens, pour figer `{ id, label }` : le journal reste lisible après un renommage. Un nom
+// introuvable laisse l'identifiant tenir lieu de libellé.
+type AuditLabels = {
+  types: Map<string, string>
+  categories: Map<string, string>
+}
+
+async function auditLabels(
+  rows: Pick<PropertiesSqlInfer, "typeId" | "categoryId">[]
+): Promise<AuditLabels> {
+  const typeIds = [
+    ...new Set(rows.flatMap((row) => (row.typeId ? [row.typeId] : []))),
+  ]
+  const categoryIds = [...new Set(rows.map((row) => row.categoryId))]
+  const found = await PropertiesReadRepositoriesImpl.findReferenceNames(
+    typeIds,
+    categoryIds
+  )
+  return {
+    types: new Map(found.types.map(({ id, name }) => [id, name])),
+    categories: new Map(found.categories.map(({ id, name }) => [id, name])),
+  }
+}
+
+const referenceOf = (id: string | null, names: Map<string, string>) =>
+  id ? { id, label: names.get(id) ?? id } : null
+
+// Le bien tel que le journal le lit : les champs du catalogue (`AUDIT_FIELDS.property`). Ce qui n'a pas de sens n'y est pas : le prix
+// d'un mode que le bien n'offre pas (remis à 0 par le service) et une capacité de coffre à 0 sont « rien », pas un prix ni une capacité
+// — sans quoi une création afficherait « prix de vente : 0 » sur une location. La description est son Markdown canonique, celui que
+// `docToMarkdown(markdownToDoc(…))` rend : l'avant et l'après se comparent à égalité.
+function auditSourceFactory(
+  row: PropertiesSqlInfer,
+  labels: AuditLabels,
+  photos: PropertyPhoto[]
+): Record<string, unknown> {
+  return {
+    name: row.name,
+    typeId: referenceOf(row.typeId, labels.types),
+    categoryId: referenceOf(row.categoryId, labels.categories),
+    tagline: row.tagline,
+    description: docToMarkdown(row.description),
+    address: row.address,
+    mapView: row.mapView,
+    commercialMode: row.commercialMode,
+    rentalPrice: hasRentalPrice(row.commercialMode) ? row.rentalPrice : null,
+    salePrice: hasSalePrice(row.commercialMode) ? row.salePrice : null,
+    isFurnished: row.isFurnished,
+    chestType: row.chestType,
+    chestCapacity: row.chestCapacity || null,
+    isOnline: row.isOnline,
+    isAvailable: row.isAvailable,
+    photos: photos.map(({ id, name }) => ({ id, name })),
+  }
+}
+
+// L'événement du journal pour un bien : son nom figé et son adresse, que la recherche retrouve. Un bien renommé garde aussi son ancien
+// nom parmi les termes de recherche : chercher l'ancien nom retrouve la modification.
+function auditEventFactory(
+  authorId: string | null,
+  action: "property.created" | "property.updated" | "property.deleted",
+  property: Pick<PropertiesSqlInfer, "id" | "name" | "address">,
+  data: NonNullable<RecordAuditDto["data"]>,
+  formerName?: string
+): RecordAuditDto {
+  return {
+    authorId,
+    action,
+    targetId: property.id,
+    targetLabel: property.name,
+    searchTerms: [
+      property.address,
+      formerName !== property.name ? formerName : undefined,
+    ].filter((term): term is string => Boolean(term)),
+    data,
+  }
+}
+
+// Une action groupée qui pose un seul interrupteur (`isAvailable` ou `isOnline`) : une ligne par bien dont il change. Poser l'état
+// qu'un bien a déjà n'est pas un échec, mais n'est pas non plus une modification : pas de ligne.
+async function recordFlagChanges(
+  authorId: string | null,
+  ids: string[],
+  before: PropertiesSqlInfer[],
+  processed: Set<string>,
+  flag: "isAvailable" | "isOnline",
+  value: boolean
+) {
+  await journal(async () => {
+    const events = processedRows(ids, before, processed).flatMap((row) => {
+      const changes = AuditServicesImpl.changes(
+        "property",
+        { [flag]: row[flag] },
+        { [flag]: value }
+      )
+      return changes.length > 0
+        ? [auditEventFactory(authorId, "property.updated", row, { changes })]
+        : []
+    })
+    await AuditServicesImpl.recordMany(events)
+  })
+}
+
+// Les biens qui viennent d'être supprimés, chacun avec son instantané : les photos restent liées au bien supprimé, elles se lisent encore
+// (sans permission : l'appelant vient de contrôler `property:delete`).
+async function recordDeletions(
+  authorId: string | null,
+  rows: PropertiesSqlInfer[]
+) {
+  await journal(async () => {
+    if (rows.length === 0) return
+    const [labels, photoLists] = await Promise.all([
+      auditLabels(rows),
+      Promise.all(
+        rows.map((row) => PropertyPhotosServicesImpl.uncheckedList(row.id))
+      ),
+    ])
+    await AuditServicesImpl.recordMany(
+      rows.map((row, index) =>
+        auditEventFactory(authorId, "property.deleted", row, {
+          snapshot: AuditServicesImpl.values(
+            "property",
+            auditSourceFactory(row, labels, photoLists[index])
+          ),
+        })
+      )
+    )
+  })
+}
+
 // Poser seulement la disponibilité d'un bien demande l'action `update-availability` de la ressource `property` **ou**
 // de la ressource `available-properties` (la page « Biens disponibles ») ; `property:update`, qui change tout du bien,
 // y suffit aussi. Le refus rendu nomme `property:update-availability`.
@@ -285,8 +429,7 @@ async function requireAvailabilityPermission() {
   let refusal: ForbiddenError | undefined
   for (const permission of AVAILABILITY_PERMISSIONS) {
     try {
-      await AccountsServicesImpl.requirePermission(permission)
-      return
+      return await AccountsServicesImpl.requirePermission(permission)
     } catch (error) {
       if (!(error instanceof ForbiddenError)) throw error
       refusal ??= error
@@ -394,29 +537,44 @@ export const PropertiesServicesImpl: PropertiesServices = {
   },
 
   async create(dto) {
-    await AccountsServicesImpl.requirePermission("property:create")
+    const currentUser =
+      await AccountsServicesImpl.requirePermission("property:create")
     const { photos, ...data } = unwrap(propertiesValidator.validateCreate(dto))
     await assertReferences(data)
 
     const created = await PropertiesWriteRepositoriesImpl.create(
       rowFactory(data)
     )
+    let attached: PropertyPhoto[]
     try {
       // Les photos sont de la feature `property-photos` (ses règles, ses droits) ; la première est la couverture.
-      const attached = await PropertyPhotosServicesImpl.attach(created.id, {
+      attached = await PropertyPhotosServicesImpl.attach(created.id, {
         mediaIds: photos.map((photo) => photo.id),
       })
-      return propertyFactory(created, attached)
     } catch (error) {
       // Pas de bien sans ses photos : le bien créé n'est pas gardé.
       await PropertiesWriteRepositoriesImpl.delete(created.id)
       throw error
     }
+    // Le journal, une fois le bien complet (hors du `try` : une panne du journal ne défait jamais la création).
+    await journal(async () => {
+      const labels = await auditLabels([created])
+      await AuditServicesImpl.record(
+        auditEventFactory(currentUser.employeeId, "property.created", created, {
+          input: AuditServicesImpl.values(
+            "property",
+            auditSourceFactory(created, labels, attached)
+          ),
+        })
+      )
+    })
+    return propertyFactory(created, attached)
   },
 
   async update(id, dto) {
-    if (isAvailabilityOnly(dto)) await requireAvailabilityPermission()
-    else await AccountsServicesImpl.requirePermission("property:update")
+    const currentUser = isAvailabilityOnly(dto)
+      ? await requireAvailabilityPermission()
+      : await AccountsServicesImpl.requirePermission("property:update")
     const propertyId = unwrap(propertiesValidator.validateId(id))
     const { photos: photoInputs, ...changes } = unwrap(
       propertiesValidator.validateUpdate(dto)
@@ -455,49 +613,99 @@ export const PropertiesServicesImpl: PropertiesServices = {
       changes.description === undefined ? fields : { ...fields, description }
     )
     if (!row) throw new NotFound(PROPERTY_NOT_FOUND)
+    // Le journal compare le bien lu avant (`current`, `currentPhotos`) à celui qui vient d'être écrit ; rien n'est écrit s'il n'a pas changé.
+    await journal(async () => {
+      const labels = await auditLabels([current, row])
+      const changes = AuditServicesImpl.changes(
+        "property",
+        auditSourceFactory(current, labels, currentPhotos),
+        auditSourceFactory(row, labels, photos)
+      )
+      if (changes.length === 0) return
+      await AuditServicesImpl.record(
+        auditEventFactory(
+          currentUser.employeeId,
+          "property.updated",
+          row,
+          { changes },
+          current.name
+        )
+      )
+    })
     return propertyFactory(row, photos)
   },
 
   async delete(id) {
-    await AccountsServicesImpl.requirePermission("property:delete")
+    const currentUser =
+      await AccountsServicesImpl.requirePermission("property:delete")
     const propertyId = unwrap(propertiesValidator.validateId(id))
+    // L'avant : le journal garde l'instantané du bien supprimé (de quoi le restaurer et le reconnaître).
+    const before = await PropertiesReadRepositoriesImpl.findById(propertyId)
+    if (!before) throw new NotFound(PROPERTY_NOT_FOUND)
     if (!(await PropertiesWriteRepositoriesImpl.delete(propertyId))) {
       throw new NotFound(PROPERTY_NOT_FOUND)
     }
+    await recordDeletions(currentUser.employeeId, [before])
   },
 
   async deleteMany(dto) {
-    await AccountsServicesImpl.requirePermission("property:delete")
+    const currentUser =
+      await AccountsServicesImpl.requirePermission("property:delete")
     const { ids } = unwrap(propertiesValidator.validateDeleteMany(dto))
+    const before = await PropertiesReadRepositoriesImpl.findByIds(ids)
     const deleted = new Set(
       await PropertiesWriteRepositoriesImpl.deleteMany(ids)
+    )
+    // Une ligne par bien réellement supprimé ; elles partagent un lot (`recordMany`).
+    await recordDeletions(
+      currentUser.employeeId,
+      processedRows(ids, before, deleted)
     )
     return manyResultFactory(ids, deleted)
   },
 
   async setAvailableMany(dto) {
-    await requireAvailabilityPermission()
+    const currentUser = await requireAvailabilityPermission()
     const { ids, isAvailable } = unwrap(
       propertiesValidator.validateSetAvailableMany(dto)
     )
+    const before = await PropertiesReadRepositoriesImpl.findByIds(ids)
     const updated = new Set(
       await PropertiesWriteRepositoriesImpl.updateManyFlags(ids, {
         isAvailable,
       })
     )
+    await recordFlagChanges(
+      currentUser.employeeId,
+      ids,
+      before,
+      updated,
+      "isAvailable",
+      isAvailable
+    )
     return manyResultFactory(ids, updated)
   },
 
   async setOnlineMany(dto) {
-    await AccountsServicesImpl.requirePermission("property:update")
+    const currentUser =
+      await AccountsServicesImpl.requirePermission("property:update")
     const { ids, isOnline } = unwrap(
       propertiesValidator.validateSetOnlineMany(dto)
     )
+    const before = await PropertiesReadRepositoriesImpl.findByIds(ids)
     if (!isOnline) {
       const updated = new Set(
         await PropertiesWriteRepositoriesImpl.updateManyFlags(ids, {
           isOnline: false,
         })
+      )
+      await recordFlagChanges(
+        currentUser.employeeId,
+        ids,
+        before,
+        updated,
+        "isOnline",
+        false
       )
       return manyResultFactory(ids, updated)
     }
@@ -520,6 +728,14 @@ export const PropertiesServicesImpl: PropertiesServices = {
         ids.filter((id) => !refused.has(id)),
         { isOnline: true }
       )
+    )
+    await recordFlagChanges(
+      currentUser.employeeId,
+      ids,
+      before,
+      updated,
+      "isOnline",
+      true
     )
     return manyResultFactory(
       ids,

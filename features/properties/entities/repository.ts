@@ -61,6 +61,15 @@ export interface IPropertiesReadRepository {
   // Les biens qui existent parmi `ids`, dans un ordre quelconque : un identifiant inconnu ou supprimé n'y
   // figure pas.
   findByIds(ids: string[]): Promise<PropertiesSqlInfer[]>
+  // Le nom des types et des catégories demandés, **masqués ou supprimés compris** : le journal d'audit fige le nom de ce que le bien
+  // référençait, et un type masqué depuis reste nommé. Un identifiant inconnu n'y figure pas.
+  findReferenceNames(
+    typeIds: string[],
+    categoryIds: string[]
+  ): Promise<{
+    types: { id: string; name: string }[]
+    categories: { id: string; name: string }[]
+  }>
   // Les biens **en ligne** (`isOnline`), disponibles ou non, pour la liste de choix du formulaire d'une location /
   // vente : une seule requête, sans pagination. Rangés par nom de type de propriété (les biens sans type en dernier), puis
   // par date de création du bien : un groupe tient donc en lignes consécutives.

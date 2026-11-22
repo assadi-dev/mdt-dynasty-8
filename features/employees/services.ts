@@ -14,6 +14,8 @@ import type {
 } from "@/db/schemas"
 import type { CurrentUser } from "@/features/accounts/dto/schema"
 import { AccountsServicesImpl } from "@/features/accounts/services"
+import type { RecordAuditDto } from "@/features/audit/dto/schema"
+import { AuditServicesImpl } from "@/features/audit/services"
 import { MediasServicesImpl } from "@/features/medias/services"
 import type { Role } from "@/features/roles/dto/schema"
 import type { Permission } from "@/features/roles/entities/permissions"
@@ -410,10 +412,34 @@ async function loadProfile(currentUser: CurrentUser) {
 
 type Actor = Awaited<ReturnType<typeof requireActor>>
 
+// L'événement du journal d'audit pour une action d'un administrateur sur le **compte d'un autre** : l'acteur en est l'auteur, la cible
+// est le compte (`userId`), nommé par sa fiche (« Prénom Nom », figé : sans lui, la ligne ne dit pas de qui il s'agit). Les actions
+// qu'un titulaire fait sur son propre compte s'écrivent dans `accounts/` (`selfEventFactory`). Pas d'adresse e-mail, ni de mot de passe.
+function accountEventFactory(
+  authorId: string | null,
+  action:
+    "account.password-changed" | "account.sessions-revoked" | "account.deleted",
+  account: { id: string },
+  person: { firstName: string; lastName: string } | null,
+  context?: Record<string, boolean>
+): RecordAuditDto {
+  return {
+    authorId,
+    action,
+    targetId: account.id,
+    targetLabel: person ? toFullName(person) : null,
+    ...(context && { data: { context } }),
+  }
+}
+
 // Supprime un employé : son compte de connexion, puis sa fiche (archivée). Les droits de l'acteur
 // sont déjà vérifiés (`requireActor`) ; les règles propres à cet employé le sont ici — c'est ce
 // que `delete` applique une fois et `deleteMany` à chaque employé de la sélection.
-async function deleteEmployee({ currentUser, actorRole }: Actor, id: string) {
+async function deleteEmployee(
+  { currentUser, actorRole }: Actor,
+  id: string,
+  events: RecordAuditDto[]
+) {
   const row = await requireEmployee(id)
   // Se supprimer soi-même passe par « Mon profil › Préférences » (mot de passe redemandé).
   if (isSelf(currentUser, row)) throw new Conflict(OWN_ACCOUNT)
@@ -425,6 +451,16 @@ async function deleteEmployee({ currentUser, actorRole }: Actor, id: string) {
   if (row.account) {
     if (row.account.role) await assertNotLastAdmin(row.account.role)
     await deleteLogin(row.account.id)
+    // Le compte est supprimé : la ligne du journal est due, même si l'archivage de la fiche échoue ensuite. Une fiche sans compte
+    // n'écrit rien ici (la suppression d'un employé est un événement d'équipe, pas de compte).
+    events.push(
+      accountEventFactory(
+        currentUser.employeeId,
+        "account.deleted",
+        row.account,
+        row.employee
+      )
+    )
   }
   await EmployeesWriteRepositoriesImpl.archive(row.employee.id)
 }
@@ -512,7 +548,8 @@ async function setEmployeeZones(
 // ce que `revokeSessions` applique une fois et `revokeSessionsMany` à chacun.
 async function revokeEmployeeSessions(
   { currentUser, actorRole }: Actor,
-  id: string
+  id: string,
+  events: RecordAuditDto[]
 ) {
   const row = await requireEmployee(id)
   const account = requireAccount(row)
@@ -521,6 +558,14 @@ async function revokeEmployeeSessions(
 
   const ctx = await auth.$context
   await ctx.internalAdapter.deleteUserSessions(account.id)
+  events.push(
+    accountEventFactory(
+      currentUser.employeeId,
+      "account.sessions-revoked",
+      account,
+      row.employee
+    )
+  )
 }
 
 // Le grade demandé : il existe, et l'acteur peut le donner. Vérifié une fois par demande.
@@ -751,22 +796,35 @@ export const EmployeesServicesImpl: EmployeesServices = {
 
   async delete(id) {
     const actor = await requireActor("employee:delete", "account:delete")
-    await deleteEmployee(actor, unwrap(employeesValidator.validateId(id)))
+    const events: RecordAuditDto[] = []
+    try {
+      await deleteEmployee(
+        actor,
+        unwrap(employeesValidator.validateId(id)),
+        events
+      )
+    } finally {
+      // Le journal reçoit ce qui a été fait, même si l'archivage de la fiche a échoué après la suppression du compte.
+      await AuditServicesImpl.recordMany(events)
+    }
   },
 
   async deleteMany(dto) {
     const actor = await requireActor("employee:delete", "account:delete")
     const { ids } = unwrap(employeesValidator.validateDeleteMany(dto))
     const result: ManyEmployeesResult = { success: [], fail: [] }
+    const events: RecordAuditDto[] = []
     // Un par un : « dernier Admin » compte les comptes restants, il doit voir ceux déjà supprimés.
     for (const id of ids) {
       try {
-        await deleteEmployee(actor, id)
+        await deleteEmployee(actor, id, events)
         result.success.push(id)
       } catch (error) {
         result.fail.push({ id, reason: failureReason(error, DELETE_FAILED) })
       }
     }
+    // Une ligne par compte réellement supprimé, en un lot.
+    await AuditServicesImpl.recordMany(events)
     return result
   },
 
@@ -781,6 +839,16 @@ export const EmployeesServicesImpl: EmployeesServices = {
 
     const temporaryPassword = generateTemporaryPassword()
     await changeLoginPassword(account.id, temporaryPassword)
+    // `temporary` : le mot de passe a été généré par l'administrateur (le journal ne garde jamais le mot de passe lui-même).
+    await AuditServicesImpl.record(
+      accountEventFactory(
+        currentUser.employeeId,
+        "account.password-changed",
+        account,
+        row.employee,
+        { temporary: true }
+      )
+    )
     return { temporaryPassword }
   },
 
@@ -795,28 +863,43 @@ export const EmployeesServicesImpl: EmployeesServices = {
         userId !== currentUser.id && (!role || canManageMember(actorRole, role))
     )
     const ctx = await auth.$context
-    for (const { userId } of targets) {
+    const events: RecordAuditDto[] = []
+    for (const { userId, employee } of targets) {
       await ctx.internalAdapter.deleteUserSessions(userId)
+      events.push(
+        accountEventFactory(
+          currentUser.employeeId,
+          "account.sessions-revoked",
+          { id: userId },
+          employee
+        )
+      )
     }
+    // Une ligne par compte déconnecté, en un lot : « 12 comptes déconnectés » se lit en une ligne dépliable.
+    await AuditServicesImpl.recordMany(events)
     return { count: targets.length }
   },
 
   async revokeSessions(id) {
     const actor = await requireActor("account:revoke-sessions")
+    const events: RecordAuditDto[] = []
     await revokeEmployeeSessions(
       actor,
-      unwrap(employeesValidator.validateId(id))
+      unwrap(employeesValidator.validateId(id)),
+      events
     )
+    await AuditServicesImpl.recordMany(events)
   },
 
   async revokeSessionsMany(dto) {
     const actor = await requireActor("account:revoke-sessions")
     const { ids } = unwrap(employeesValidator.validateRevokeSessionsMany(dto))
     const result: ManyEmployeesResult = { success: [], fail: [] }
+    const events: RecordAuditDto[] = []
     // Un par un, dans l'ordre : même parcours que `suspendMany`.
     for (const id of ids) {
       try {
-        await revokeEmployeeSessions(actor, id)
+        await revokeEmployeeSessions(actor, id, events)
         result.success.push(id)
       } catch (error) {
         result.fail.push({
@@ -825,6 +908,8 @@ export const EmployeesServicesImpl: EmployeesServices = {
         })
       }
     }
+    // Une ligne par compte déconnecté, en un lot.
+    await AuditServicesImpl.recordMany(events)
     return result
   },
 

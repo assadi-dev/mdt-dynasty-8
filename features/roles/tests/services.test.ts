@@ -313,6 +313,7 @@ describe("seedDefaults", () => {
       "dashboard:read",
       "client:read",
       "property:read",
+      "audit-log:read",
       "link:read",
       "link:create",
       "link:update",
@@ -434,6 +435,7 @@ describe("completeDefaultPermissions", () => {
       "dashboard:read",
       "client:read",
       "property:read",
+      "audit-log:read",
       "link:read",
       "link:create",
       "link:update",
@@ -453,6 +455,7 @@ describe("completeDefaultPermissions", () => {
         "client:read",
         "property:read",
         "property:update",
+        "audit-log:read",
         "link:read",
         "link:create",
       ],
@@ -471,8 +474,20 @@ describe("completeDefaultPermissions", () => {
           (action) => !SYSTEM_ONLY_PERMISSIONS.includes(action)
         ),
       ],
-      Manageur: ["dashboard:read", "client:read", "property:read", "link:*"],
-      Employé: ["dashboard:read", "client:read", "property:read", "link:*"],
+      Manageur: [
+        "dashboard:read",
+        "client:read",
+        "property:read",
+        "audit-log:read",
+        "link:*",
+      ],
+      Employé: [
+        "dashboard:read",
+        "client:read",
+        "property:read",
+        "audit-log:read",
+        "link:*",
+      ],
     })
 
     const completions = await RolesServicesImpl.completeDefaultPermissions()
@@ -504,6 +519,7 @@ describe("completeDefaultPermissions — une page ajoutée au catalogue après l
     "dashboard:read",
     "client:read",
     "property:read",
+    "audit-log:read",
     "link:read",
     "link:create",
     "link:update",

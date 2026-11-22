@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest"
 import { BadRequest, Conflict, NotFound } from "@/core/http/http-errors"
 import type { PropertiesSqlInfer } from "@/db/schemas"
 import { AccountsServicesImpl } from "@/features/accounts/services"
+import { AuditServicesImpl } from "@/features/audit/services"
 import { PropertyCategoriesServicesImpl } from "@/features/property-categories/services"
 import type { PropertyPhoto } from "@/features/property-photos/dto/schema"
 import { PropertyPhotosServicesImpl } from "@/features/property-photos/services"
@@ -28,6 +29,21 @@ import { PropertiesServicesImpl } from "../services"
 vi.mock("@/features/accounts/services", () => ({
   AccountsServicesImpl: { requirePermission: vi.fn() },
 }))
+// Le journal : l'écriture est une simulation, mais `changes` et `values` sont les vraies fonctions pures, pour que ces tests
+// vérifient aussi ce que le journal écrirait.
+vi.mock("@/features/audit/services", async () => {
+  const diff = await vi.importActual<
+    typeof import("@/features/audit/entities/audit-diff")
+  >("@/features/audit/entities/audit-diff")
+  return {
+    AuditServicesImpl: {
+      record: vi.fn(),
+      recordMany: vi.fn(),
+      changes: diff.auditChanges,
+      values: diff.auditValues,
+    },
+  }
+})
 vi.mock("@/features/property-types/services", () => ({
   PropertyTypesServicesImpl: { getById: vi.fn() },
 }))
@@ -49,6 +65,7 @@ vi.mock("../repositories/read", () => ({
   PropertiesReadRepositoriesImpl: {
     findById: vi.fn(),
     findByIds: vi.fn(),
+    findReferenceNames: vi.fn(),
     findOnlineOptions: vi.fn(),
     findPage: vi.fn(),
     findCatalogPage: vi.fn(),
@@ -68,6 +85,7 @@ vi.mock("../repositories/write", () => ({
 }))
 
 const accounts = vi.mocked(AccountsServicesImpl)
+const audit = vi.mocked(AuditServicesImpl)
 const types = vi.mocked(PropertyTypesServicesImpl)
 const categories = vi.mocked(PropertyCategoriesServicesImpl)
 const photosService = vi.mocked(PropertyPhotosServicesImpl)
@@ -162,9 +180,19 @@ const CREATE_ROW = {
   isAvailable: true,
 }
 
+const EMPLOYEE_ID = "employee-id"
+
 beforeEach(() => {
   vi.resetAllMocks()
-  accounts.requirePermission.mockResolvedValue({} as never)
+  accounts.requirePermission.mockResolvedValue({
+    employeeId: EMPLOYEE_ID,
+  } as never)
+  read.findByIds.mockResolvedValue([])
+  read.findReferenceNames.mockResolvedValue({
+    types: [{ id: "type-id", name: "Villa" }],
+    categories: [{ id: "category-id", name: "Luxe" }],
+  })
+  photosService.uncheckedList.mockResolvedValue(photos)
   types.getById.mockResolvedValue({} as never)
   categories.getById.mockResolvedValue({} as never)
   photosService.list.mockResolvedValue(photos)
@@ -1644,6 +1672,7 @@ describe("update", () => {
 
 describe("delete", () => {
   test("supprime le bien", async () => {
+    read.findById.mockResolvedValue(row)
     write.delete.mockResolvedValue(true)
     await expect(
       PropertiesServicesImpl.delete("property-id")
@@ -1651,11 +1680,21 @@ describe("delete", () => {
     expect(write.delete).toHaveBeenCalledWith("property-id")
   })
 
-  test("NotFound si le bien n'existe pas ou est déjà supprimé", async () => {
-    write.delete.mockResolvedValue(false)
+  test("NotFound si le bien n'existe pas ou est déjà supprimé : aucune écriture", async () => {
+    read.findById.mockResolvedValue(null)
     await expect(PropertiesServicesImpl.delete("nope")).rejects.toBeInstanceOf(
       NotFound
     )
+    expect(write.delete).not.toHaveBeenCalled()
+  })
+
+  test("NotFound si le bien est supprimé entre la lecture et l'écriture : rien n'est journalisé", async () => {
+    read.findById.mockResolvedValue(row)
+    write.delete.mockResolvedValue(false)
+    await expect(
+      PropertiesServicesImpl.delete("property-id")
+    ).rejects.toBeInstanceOf(NotFound)
+    expect(audit.recordMany).not.toHaveBeenCalled()
   })
 
   test("ValidationError sur un identifiant vide : aucune écriture", async () => {
@@ -2004,5 +2043,419 @@ describe("type et adresse facultatifs", () => {
     await expect(
       PropertiesServicesImpl.update("property-id", { typeId: "inconnu" })
     ).rejects.toBeInstanceOf(BadRequest)
+  })
+})
+
+// Le journal d'audit (`decisions/historique-des-actions.md`) : chaque écriture réussie laisse une ligne ; un refus, un échec ou une
+// modification sans effet n'en laissent aucune. `changes` et `values` sont les vraies fonctions : on lit ce que le journal écrirait.
+describe("journal d'audit", () => {
+  const rowOf = (id: string, overrides: Partial<PropertiesSqlInfer> = {}) => ({
+    ...row,
+    id,
+    name: `Bien ${id}`,
+    ...overrides,
+  })
+
+  describe("create", () => {
+    test("écrit property.created : l'auteur, le nom figé, l'adresse cherchable et la saisie, références nommées", async () => {
+      write.create.mockResolvedValue(row)
+      await PropertiesServicesImpl.create(CREATE)
+
+      expect(read.findReferenceNames).toHaveBeenCalledWith(
+        ["type-id"],
+        ["category-id"]
+      )
+      expect(audit.record).toHaveBeenCalledTimes(1)
+      expect(audit.record).toHaveBeenCalledWith({
+        authorId: EMPLOYEE_ID,
+        action: "property.created",
+        targetId: "property-id",
+        targetLabel: "Villa Vespucci Beach",
+        searchTerms: ["4 Vespucci Boulevard, Del Perro"],
+        data: {
+          input: {
+            name: "Villa Vespucci Beach",
+            typeId: { id: "type-id", label: "Villa" },
+            categoryId: { id: "category-id", label: "Luxe" },
+            tagline: "Villa pieds dans l'eau",
+            description: "Grande terrasse.",
+            address: "4 Vespucci Boulevard, Del Perro",
+            mapView: MAP_VIEW,
+            commercialMode: "both",
+            rentalPrice: 250,
+            salePrice: 30000,
+            isFurnished: true,
+            chestType: "chest",
+            chestCapacity: 250,
+            isOnline: true,
+            isAvailable: true,
+            photos: [
+              { id: "media-1", name: "facade.jpg" },
+              { id: "media-2", name: "salon.jpg" },
+            ],
+          },
+        },
+      })
+    })
+
+    test("une location n'écrit pas de prix de vente, un bien sans coffre pas de capacité, un bien sans type pas de type", async () => {
+      write.create.mockResolvedValue(
+        rowOf("property-id", {
+          commercialMode: "rental",
+          salePrice: 0,
+          chestType: "none",
+          chestCapacity: 0,
+          typeId: null,
+        })
+      )
+      await PropertiesServicesImpl.create(CREATE)
+      const input = audit.record.mock.calls[0][0].data?.input
+      expect(input).toMatchObject({ rentalPrice: 250, chestType: "none" })
+      expect(input).not.toHaveProperty("salePrice")
+      expect(input).not.toHaveProperty("chestCapacity")
+      expect(input).not.toHaveProperty("typeId")
+    })
+
+    test("un nom de type introuvable laisse l'identifiant tenir lieu de libellé", async () => {
+      write.create.mockResolvedValue(row)
+      read.findReferenceNames.mockResolvedValue({ types: [], categories: [] })
+      await PropertiesServicesImpl.create(CREATE)
+      expect(audit.record.mock.calls[0][0].data?.input).toMatchObject({
+        typeId: { id: "type-id", label: "type-id" },
+        categoryId: { id: "category-id", label: "category-id" },
+      })
+    })
+
+    test("si les photos ne s'ajoutent pas, le bien n'est pas gardé et rien n'est journalisé", async () => {
+      write.create.mockResolvedValue(row)
+      photosService.attach.mockRejectedValue(new BadRequest("média inconnu"))
+      await expect(
+        PropertiesServicesImpl.create(CREATE)
+      ).rejects.toBeInstanceOf(BadRequest)
+      expect(audit.record).not.toHaveBeenCalled()
+    })
+
+    test("une panne de préparation du journal ne défait pas la création", async () => {
+      const consoleError = vi
+        .spyOn(console, "error")
+        .mockImplementation(() => undefined)
+      write.create.mockResolvedValue(row)
+      read.findReferenceNames.mockRejectedValue(new Error("base indisponible"))
+      await expect(PropertiesServicesImpl.create(CREATE)).resolves.toEqual(
+        property
+      )
+      expect(write.delete).not.toHaveBeenCalled()
+      expect(audit.record).not.toHaveBeenCalled()
+      expect(consoleError).toHaveBeenCalled()
+      consoleError.mockRestore()
+    })
+
+    test("une saisie refusée n'écrit rien", async () => {
+      await expect(
+        PropertiesServicesImpl.create({ ...CREATE, name: "" })
+      ).rejects.toBeInstanceOf(ValidationError)
+      expect(audit.record).not.toHaveBeenCalled()
+    })
+  })
+
+  describe("update", () => {
+    test("écrit property.updated avec l'ancien et le nouveau de chaque champ modifié, dans l'ordre du catalogue", async () => {
+      read.findById.mockResolvedValue(row)
+      write.update.mockResolvedValue({
+        ...row,
+        tagline: "Villa face à la mer",
+        salePrice: 35000,
+      })
+      await PropertiesServicesImpl.update("property-id", {
+        salePrice: 35000,
+        tagline: "Villa face à la mer",
+      })
+      expect(audit.record).toHaveBeenCalledTimes(1)
+      expect(audit.record).toHaveBeenCalledWith({
+        authorId: EMPLOYEE_ID,
+        action: "property.updated",
+        targetId: "property-id",
+        targetLabel: "Villa Vespucci Beach",
+        searchTerms: ["4 Vespucci Boulevard, Del Perro"],
+        data: {
+          changes: [
+            {
+              field: "tagline",
+              from: "Villa pieds dans l'eau",
+              to: "Villa face à la mer",
+            },
+            { field: "salePrice", from: 30000, to: 35000 },
+          ],
+        },
+      })
+    })
+
+    test("un changement de type ou de catégorie garde les deux noms, l'ancien et le nouveau", async () => {
+      read.findById.mockResolvedValue(row)
+      write.update.mockResolvedValue({ ...row, typeId: "type-2" })
+      read.findReferenceNames.mockResolvedValue({
+        types: [
+          { id: "type-id", name: "Villa" },
+          { id: "type-2", name: "Penthouse" },
+        ],
+        categories: [{ id: "category-id", name: "Luxe" }],
+      })
+      await PropertiesServicesImpl.update("property-id", { typeId: "type-2" })
+      expect(audit.record.mock.calls[0][0].data?.changes).toEqual([
+        {
+          field: "typeId",
+          from: { id: "type-id", label: "Villa" },
+          to: { id: "type-2", label: "Penthouse" },
+        },
+      ])
+    })
+
+    test("la description : le nombre de caractères et les blocs retirés et ajoutés, jamais le JSON TipTap", async () => {
+      read.findById.mockResolvedValue(row)
+      write.update.mockResolvedValue({
+        ...row,
+        description: markdownToDoc("Grande terrasse.\n\nPiscine chauffée."),
+      })
+      await PropertiesServicesImpl.update("property-id", {
+        description: "Grande terrasse.\n\nPiscine chauffée.",
+      })
+      const [change] = audit.record.mock.calls[0][0].data?.changes ?? []
+      expect(change).toEqual({
+        field: "description",
+        chars: { from: 16, to: 34 },
+        removed: [],
+        added: ["Piscine chauffée."],
+      })
+    })
+
+    test("les photos : celles qui entrent et celles qui sortent, l'ordre n'est pas une modification", async () => {
+      read.findById.mockResolvedValue(row)
+      photosService.replace.mockResolvedValue([
+        { id: "media-2", name: "salon.jpg", position: 1 },
+        { id: "media-3", name: "cuisine.jpg", position: 2 },
+      ])
+      write.update.mockResolvedValue(row)
+      await PropertiesServicesImpl.update("property-id", {
+        photos: [{ id: "media-2" }, { id: "media-3" }],
+      })
+      expect(audit.record.mock.calls[0][0].data?.changes).toEqual([
+        {
+          field: "photos",
+          added: [{ id: "media-3", name: "cuisine.jpg" }],
+          removed: [{ id: "media-1", name: "facade.jpg" }],
+        },
+      ])
+    })
+
+    test("réordonner les photos sans en changer n'écrit aucune ligne", async () => {
+      read.findById.mockResolvedValue(row)
+      photosService.replace.mockResolvedValue([photos[1], photos[0]])
+      write.update.mockResolvedValue(row)
+      await PropertiesServicesImpl.update("property-id", {
+        photos: [{ id: "media-2" }, { id: "media-1" }],
+      })
+      expect(audit.record).not.toHaveBeenCalled()
+    })
+
+    test("changer de mode écrit aussi le prix que le service remet à zéro, comme « aucun prix »", async () => {
+      read.findById.mockResolvedValue(row)
+      write.update.mockResolvedValue({
+        ...row,
+        commercialMode: "rental",
+        salePrice: 0,
+      })
+      await PropertiesServicesImpl.update("property-id", {
+        commercialMode: "rental",
+      })
+      expect(audit.record.mock.calls[0][0].data?.changes).toEqual([
+        { field: "commercialMode", from: "both", to: "rental" },
+        { field: "salePrice", from: 30000, to: null },
+      ])
+    })
+
+    test("un bien renommé garde son ancien nom parmi les termes de recherche", async () => {
+      read.findById.mockResolvedValue(row)
+      write.update.mockResolvedValue({ ...row, name: "Villa Rénovée" })
+      await PropertiesServicesImpl.update("property-id", {
+        name: "Villa Rénovée",
+      })
+      expect(audit.record.mock.calls[0][0]).toMatchObject({
+        targetLabel: "Villa Rénovée",
+        searchTerms: [
+          "4 Vespucci Boulevard, Del Perro",
+          "Villa Vespucci Beach",
+        ],
+      })
+    })
+
+    test("l'interrupteur « Disponible » s'écrit de même, avec l'auteur de la permission de disponibilité", async () => {
+      read.findById.mockResolvedValue(row)
+      write.update.mockResolvedValue({ ...row, isAvailable: false })
+      await PropertiesServicesImpl.update("property-id", {
+        isAvailable: false,
+      })
+      expect(audit.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          authorId: EMPLOYEE_ID,
+          action: "property.updated",
+          data: {
+            changes: [{ field: "isAvailable", from: true, to: false }],
+          },
+        })
+      )
+    })
+
+    test("renvoyer les mêmes valeurs n'écrit aucune ligne", async () => {
+      read.findById.mockResolvedValue(row)
+      write.update.mockResolvedValue(row)
+      await PropertiesServicesImpl.update("property-id", {
+        name: " Villa Vespucci Beach ",
+        isAvailable: true,
+      })
+      expect(audit.record).not.toHaveBeenCalled()
+    })
+
+    test("une description réécrite à l'identique n'est pas une modification", async () => {
+      read.findById.mockResolvedValue(row)
+      write.update.mockResolvedValue(row)
+      await PropertiesServicesImpl.update("property-id", {
+        description: "Grande terrasse.\n\n\n",
+      })
+      expect(audit.record).not.toHaveBeenCalled()
+    })
+
+    test("un bien introuvable : rien n'est journalisé", async () => {
+      read.findById.mockResolvedValue(null)
+      await expect(
+        PropertiesServicesImpl.update("nope", { isAvailable: false })
+      ).rejects.toBeInstanceOf(NotFound)
+      expect(audit.record).not.toHaveBeenCalled()
+    })
+  })
+
+  describe("delete", () => {
+    test("écrit property.deleted avec l'instantané du bien, photos comprises", async () => {
+      read.findById.mockResolvedValue(row)
+      write.delete.mockResolvedValue(true)
+      await PropertiesServicesImpl.delete("property-id")
+
+      expect(photosService.uncheckedList).toHaveBeenCalledWith("property-id")
+      expect(audit.recordMany).toHaveBeenCalledTimes(1)
+      const [event] = audit.recordMany.mock.calls[0][0]
+      expect(event).toMatchObject({
+        authorId: EMPLOYEE_ID,
+        action: "property.deleted",
+        targetId: "property-id",
+        targetLabel: "Villa Vespucci Beach",
+        searchTerms: ["4 Vespucci Boulevard, Del Perro"],
+      })
+      expect(event.data?.snapshot).toMatchObject({
+        name: "Villa Vespucci Beach",
+        typeId: { id: "type-id", label: "Villa" },
+        description: "Grande terrasse.",
+        photos: [
+          { id: "media-1", name: "facade.jpg" },
+          { id: "media-2", name: "salon.jpg" },
+        ],
+      })
+    })
+  })
+
+  describe("deleteMany", () => {
+    test("une ligne par bien réellement supprimé, dans l'ordre de la demande, avec ses propres photos", async () => {
+      read.findByIds.mockResolvedValue([rowOf("c"), rowOf("a"), rowOf("b")])
+      write.deleteMany.mockResolvedValue(["c", "a"])
+      photosService.uncheckedList.mockImplementation(async (id: string) => [
+        { id: `media-of-${id}`, name: `${id}.jpg`, position: 1 },
+      ])
+      await PropertiesServicesImpl.deleteMany({ ids: ["a", "b", "c", "d"] })
+
+      expect(read.findByIds).toHaveBeenCalledWith(["a", "b", "c", "d"])
+      const events = audit.recordMany.mock.calls[0][0]
+      expect(events.map((event) => event.targetId)).toEqual(["a", "c"])
+      expect(events[0]).toMatchObject({
+        authorId: EMPLOYEE_ID,
+        action: "property.deleted",
+        targetLabel: "Bien a",
+        data: { snapshot: { photos: [{ id: "media-of-a", name: "a.jpg" }] } },
+      })
+    })
+
+    test("aucun bien supprimé : aucune ligne", async () => {
+      read.findByIds.mockResolvedValue([rowOf("a")])
+      write.deleteMany.mockResolvedValue([])
+      await PropertiesServicesImpl.deleteMany({ ids: ["a"] })
+      expect(audit.recordMany).not.toHaveBeenCalled()
+    })
+  })
+
+  describe("setAvailableMany", () => {
+    test("une ligne par bien dont la disponibilité change ; un bien déjà dans cet état n'en a pas", async () => {
+      read.findByIds.mockResolvedValue([
+        rowOf("a", { isAvailable: true }),
+        rowOf("b", { isAvailable: false }),
+      ])
+      write.updateManyFlags.mockResolvedValue(["a", "b"])
+      await PropertiesServicesImpl.setAvailableMany({
+        ids: ["a", "b"],
+        isAvailable: false,
+      })
+      const events = audit.recordMany.mock.calls[0][0]
+      expect(events).toHaveLength(1)
+      expect(events[0]).toMatchObject({
+        authorId: EMPLOYEE_ID,
+        action: "property.updated",
+        targetId: "a",
+        data: { changes: [{ field: "isAvailable", from: true, to: false }] },
+      })
+    })
+  })
+
+  describe("setOnlineMany", () => {
+    test("mise hors ligne : une ligne par bien qui l'était", async () => {
+      read.findByIds.mockResolvedValue([
+        rowOf("a", { isOnline: true }),
+        rowOf("b", { isOnline: false }),
+      ])
+      write.updateManyFlags.mockResolvedValue(["a", "b"])
+      await PropertiesServicesImpl.setOnlineMany({
+        ids: ["a", "b"],
+        isOnline: false,
+      })
+      const events = audit.recordMany.mock.calls[0][0]
+      expect(events.map((event) => event.targetId)).toEqual(["a"])
+      expect(events[0].data?.changes).toEqual([
+        { field: "isOnline", from: true, to: false },
+      ])
+    })
+
+    test("mise en ligne : seuls les biens réellement passés en ligne ont une ligne, ni le refusé (sans photo) ni celui qui l'était déjà", async () => {
+      const rows = [
+        rowOf("a", { isOnline: false }),
+        rowOf("b", { isOnline: true }),
+        rowOf("c", { isOnline: false }),
+      ]
+      read.findByIds.mockResolvedValue(rows)
+      photosService.listMany.mockResolvedValue({ a: photos, b: photos })
+      write.updateManyFlags.mockResolvedValue(["a", "b"])
+      await PropertiesServicesImpl.setOnlineMany({
+        ids: ["a", "b", "c"],
+        isOnline: true,
+      })
+      const events = audit.recordMany.mock.calls[0][0]
+      expect(events.map((event) => event.targetId)).toEqual(["a"])
+      expect(events[0].data?.changes).toEqual([
+        { field: "isOnline", from: false, to: true },
+      ])
+    })
+  })
+
+  test("sans permission, rien n'est lu ni journalisé", async () => {
+    accounts.requirePermission.mockRejectedValue(new ForbiddenError("property"))
+    await expect(
+      PropertiesServicesImpl.deleteMany({ ids: ["a"] })
+    ).rejects.toBeInstanceOf(ForbiddenError)
+    expect(read.findByIds).not.toHaveBeenCalled()
+    expect(audit.recordMany).not.toHaveBeenCalled()
   })
 })

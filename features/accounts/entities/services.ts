@@ -45,6 +45,10 @@ export type AccountsServices = {
   // base, sa fiche employé est archivée. Lève ValidationError, InvalidPasswordError,
   // Conflict (dernier Admin), UnauthenticatedError.
   deleteMyAccount(dto: DeleteMyAccountDto): Promise<void>
+  // Écrit `account.sign-in` dans le journal d'audit : appelée par le hook de création de session de Better Auth (`lib/auth.ts`), donc
+  // **sans session** (celle-ci vient de s'ouvrir). L'auteur est la fiche du compte ; sans fiche, la ligne s'écrit sans auteur. Aucun
+  // appareil ni adresse IP n'est gardé (point non tranché de `decisions/historique-des-actions.md`). Ne lève jamais.
+  recordSignIn(userId: string): Promise<void>
   // Aligne `user.name` (nom de la session Better Auth) sur la fiche employé : « prénom nom ».
   // Agit sur le compte connecté uniquement, jamais sur un autre. Lève UnauthenticatedError.
   syncMyAccountName(person: {

@@ -44,7 +44,7 @@ const profile: EmployeeProfile = {
 
 let onUrlUpdate: ReturnType<typeof vi.fn<(event: UrlUpdateEvent) => void>>
 
-function renderTabs(searchParams = "") {
+function renderTabs(searchParams = "", canReadActivities = true) {
   return render(
     <NuqsTestingAdapter searchParams={searchParams} onUrlUpdate={onUrlUpdate}>
       <ProfileTabs
@@ -54,6 +54,7 @@ function renderTabs(searchParams = "") {
         profileUpdatedLabel="28 sept. 2026"
         passwordAgeLabel="Jamais modifié depuis la création du compte."
         isAdmin={false}
+        canReadActivities={canReadActivities}
       />
     </NuqsTestingAdapter>
   )
@@ -140,4 +141,17 @@ test("changer d'onglet ne perd pas une saisie en cours", () => {
     screen.getByRole("tab", { name: "Informations personnelles" })
   )
   expect(screen.getByLabelText("Prénom")).toHaveValue("Wes")
+})
+
+test("sans audit-log:read, l'onglet « Mes activités » n'existe pas, même demandé par l'URL", () => {
+  renderTabs("?view=activites", false)
+  expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+    "Informations personnelles",
+    "Sécurité",
+    "Préférences",
+  ])
+  expect(screen.queryByText(/Panneau des activités/)).not.toBeInTheDocument()
+  expect(
+    screen.getByRole("tab", { name: "Informations personnelles" })
+  ).toHaveAttribute("aria-selected", "true")
 })

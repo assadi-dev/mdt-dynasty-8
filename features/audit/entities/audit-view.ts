@@ -1,0 +1,183 @@
+import type { AuditChangeJson, AuditValueJson } from "@/db/schemas"
+
+import {
+  AUDIT_ACTION_CATALOG,
+  AUDIT_ACTION_TITLES,
+  AUDIT_FIELDS,
+  AUDIT_RESOURCES,
+  AUDIT_TRANSACTION_TITLES,
+  type AuditAction,
+  type AuditFieldDef,
+  type AuditKind,
+  type AuditResource,
+} from "./audit-catalog"
+
+// Les fonctions pures qui font **la vue** d'une ligne du journal : ce que la liste et la fenêtre de détail affichent, calculé à la
+// lecture depuis `action` et `data` (rien n'est stocké : une reformulation du catalogue vaut aussi pour l'historique). Une clé
+// inconnue (une action ou un champ retirés du catalogue, une version de `data` plus récente) s'affiche avec sa clé brute : le
+// journal ne fait jamais échouer une page. Cf. `decisions/historique-des-actions.md`, « Lecture ».
+
+const isAction = (action: string): action is AuditAction =>
+  Object.hasOwn(AUDIT_ACTION_CATALOG, action)
+
+const isResource = (resource: string): resource is AuditResource =>
+  (AUDIT_RESOURCES as readonly string[]).includes(resource)
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value)
+
+// La forme de `data` de l'action (`event`, `created`…) ; `event` quand l'action n'est plus au catalogue.
+export function auditKindOf(action: string): AuditKind {
+  return isAction(action) ? AUDIT_ACTION_CATALOG[action].kind : "event"
+}
+
+// Le titre : « Client modifié », « Vente ajoutée » (une transaction dit son mode, lu dans `context.commercialMode`). Une action
+// inconnue garde sa clé.
+export function auditTitle(
+  action: string,
+  context?: Record<string, unknown> | null
+) {
+  if (!isAction(action)) return action
+  const mode = context?.commercialMode
+  if (mode === "sale" || mode === "rental") {
+    const title = AUDIT_TRANSACTION_TITLES[mode][action]
+    if (title) return title
+  }
+  return AUDIT_ACTION_TITLES[action]
+}
+
+function fieldDef(resource: string, field: string): AuditFieldDef | null {
+  if (!isResource(resource)) return null
+  return Object.hasOwn(AUDIT_FIELDS[resource], field)
+    ? AUDIT_FIELDS[resource][field]
+    : null
+}
+
+// Le libellé d'un champ, pris dans le catalogue ; un champ inconnu garde sa clé.
+export const auditFieldLabel = (resource: string, field: string) =>
+  fieldDef(resource, field)?.label ?? field
+
+// Le résumé d'une modification : les libellés des champs modifiés (« Nom, Prix de vente »). Les autres actions n'en ont pas : leur
+// titre et leur cible suffisent.
+export function auditSummary(
+  resource: string,
+  action: string,
+  changedFields: string[] | null
+) {
+  if (auditKindOf(action) !== "updated" || !changedFields?.length) return null
+  return changedFields
+    .map((field) => auditFieldLabel(resource, field))
+    .join(", ")
+}
+
+// La valeur d'une énumération se lit par son libellé (« Résilié », pas `terminated`) ; les autres natures gardent leur valeur : la page
+// les met en forme (un montant en dollars, une date, une référence `{ id, label }`).
+function displayValue(def: AuditFieldDef | null, value: AuditValueJson) {
+  if (def?.nature === "enum" && typeof value === "string") {
+    return def.options?.[value] ?? value
+  }
+  return value
+}
+
+export type AuditItemView = { id: string; name: string }
+
+// Une propriété modifiée, sous l'une de ses trois formes. `nature` dit à la page comment mettre la valeur en forme ; `unknown` : un
+// champ que le catalogue ne connaît plus.
+export type AuditChangeView =
+  | {
+      type: "value"
+      field: string
+      label: string
+      nature: AuditFieldDef["nature"] | "unknown"
+      from: AuditValueJson
+      to: AuditValueJson
+    }
+  | {
+      type: "rich"
+      field: string
+      label: string
+      chars: { from: number; to: number }
+      removed: string[]
+      added: string[]
+    }
+  | {
+      type: "list"
+      field: string
+      label: string
+      added: AuditItemView[]
+      removed: AuditItemView[]
+    }
+
+export function auditChangeViews(
+  resource: string,
+  changes: AuditChangeJson[] | undefined
+): AuditChangeView[] {
+  return (changes ?? []).map((change) => {
+    const field = change.field
+    const def = fieldDef(resource, field)
+    const label = def?.label ?? field
+    if ("chars" in change) {
+      return {
+        type: "rich" as const,
+        field,
+        label,
+        chars: change.chars,
+        removed: change.removed,
+        added: change.added,
+      }
+    }
+    if ("added" in change) {
+      return {
+        type: "list" as const,
+        field,
+        label,
+        added: change.added,
+        removed: change.removed,
+      }
+    }
+    return {
+      type: "value" as const,
+      field,
+      label,
+      nature: def?.nature ?? "unknown",
+      from: displayValue(def, change.from),
+      to: displayValue(def, change.to),
+    }
+  })
+}
+
+// Un champ saisi à la création, ou gardé dans l'instantané d'une suppression : son libellé et sa valeur.
+export type AuditEntryView = {
+  field: string
+  label: string
+  nature: AuditFieldDef["nature"] | "unknown"
+  value: AuditValueJson
+}
+
+// Les champs d'une saisie ou d'un instantané, dans l'ordre du catalogue ; les champs que le catalogue ne connaît plus suivent, avec
+// leur clé brute.
+export function auditEntryViews(
+  resource: string,
+  values: Record<string, AuditValueJson> | undefined
+): AuditEntryView[] {
+  if (!values) return []
+  const known = isResource(resource) ? Object.keys(AUDIT_FIELDS[resource]) : []
+  const ordered = [
+    ...known.filter((field) => Object.hasOwn(values, field)),
+    ...Object.keys(values).filter((field) => !known.includes(field)),
+  ]
+  return ordered.map((field) => {
+    const def = fieldDef(resource, field)
+    return {
+      field,
+      label: def?.label ?? field,
+      nature: def?.nature ?? "unknown",
+      value: displayValue(def, values[field]),
+    }
+  })
+}
+
+// Le contexte d'une ligne (mode d'une transaction, `temporary` d'un mot de passe généré…) : un objet, ou rien.
+export function auditContext(value: unknown): Record<string, AuditValueJson> {
+  return isRecord(value) ? (value as Record<string, AuditValueJson>) : {}
+}
