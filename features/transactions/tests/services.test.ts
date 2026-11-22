@@ -996,7 +996,7 @@ describe("journal d'audit", () => {
   })
 
   describe("create", () => {
-    test("écrit transaction.created : l'auteur, « Client · Bien » figé, le numéro de clé cherchable, la saisie et le mode", async () => {
+    test("écrit transaction.created : l'auteur, le bien figé comme cible, le client (recherche), le numéro de clé cherchable, la saisie et le mode", async () => {
       await TransactionsServicesImpl.create(input)
 
       expect(audit.record).toHaveBeenCalledTimes(1)
@@ -1004,8 +1004,8 @@ describe("journal d'audit", () => {
         authorId: "employee-id",
         action: "transaction.created",
         targetId: "sale-id",
-        targetLabel: "Mitch Crown · Eli House",
-        searchTerms: ["5049"],
+        targetLabel: "Eli House",
+        searchTerms: ["Mitch Crown", "5049"],
         data: {
           input: {
             clientId: { id: "client-id", label: "Mitch Crown" },
@@ -1035,6 +1035,7 @@ describe("journal d'audit", () => {
       read.findById.mockResolvedValue(rowWith({ invoiceNumber: "F-12" }))
       await TransactionsServicesImpl.create(input)
       expect(audit.record.mock.calls[0][0].searchTerms).toEqual([
+        "Mitch Crown",
         "5049",
         "F-12",
       ])

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest"
 import { Conflict, NotFound } from "@/core/http/http-errors"
 import type { ZonesSqlInfer } from "@/db/schemas"
 import { AccountsServicesImpl } from "@/features/accounts/services"
+import { AuditServicesImpl } from "@/features/audit/services"
 import {
   ForbiddenError,
   UnauthenticatedError,
@@ -17,9 +18,24 @@ import { ZonesServicesImpl } from "../services"
 vi.mock("@/features/accounts/services", () => ({
   AccountsServicesImpl: { requirePermission: vi.fn() },
 }))
+vi.mock("@/features/audit/services", async () => {
+  const diff = await vi.importActual<
+    typeof import("@/features/audit/entities/audit-diff")
+  >("@/features/audit/entities/audit-diff")
+  return {
+    AuditServicesImpl: {
+      record: vi.fn(),
+      recordMany: vi.fn(),
+      changes: diff.auditChanges,
+      values: diff.auditValues,
+    },
+  }
+})
 vi.mock("../repositories/read", () => ({
   ZonesReadRepositoriesImpl: {
     findById: vi.fn(),
+    findByIds: vi.fn(),
+    countEmployees: vi.fn(),
     findByName: vi.fn(),
     findPage: vi.fn(),
     countTransactionTypes: vi.fn(),
@@ -37,6 +53,7 @@ vi.mock("../repositories/write", () => ({
 }))
 
 const accounts = vi.mocked(AccountsServicesImpl)
+const audit = vi.mocked(AuditServicesImpl)
 const read = vi.mocked(ZonesReadRepositoriesImpl)
 const write = vi.mocked(ZonesWriteRepositoriesImpl)
 
@@ -537,5 +554,175 @@ describe("seedDefaults", () => {
     }
     expect(read.findAllNames).not.toHaveBeenCalled()
     expect(write.createMany).not.toHaveBeenCalled()
+  })
+})
+
+describe("journal d'audit", () => {
+  beforeEach(() => {
+    accounts.requirePermission.mockResolvedValue({
+      employeeId: "emp-1",
+    } as never)
+    read.findByName.mockResolvedValue(null)
+    read.countEmployees.mockResolvedValue(new Map())
+  })
+
+  test("création : la saisie (nom, description), l'auteur et la cible", async () => {
+    write.create.mockResolvedValue(row)
+    await ZonesServicesImpl.create({
+      name: "Vinewood",
+      description: "Les collines",
+    })
+    expect(audit.record).toHaveBeenCalledWith({
+      authorId: "emp-1",
+      action: "zone.created",
+      targetId: "zone-id",
+      targetLabel: "Vinewood",
+      searchTerms: [],
+      data: { input: { name: "Vinewood", description: "Les collines" } },
+    })
+  })
+
+  test("création sans description : la saisie ne la porte pas", async () => {
+    write.create.mockResolvedValue({ ...row, description: null })
+    await ZonesServicesImpl.create({ name: "Vinewood" })
+    expect(audit.record.mock.calls[0][0].data).toEqual({
+      input: { name: "Vinewood" },
+    })
+  })
+
+  test("modification : l'ancien et le nouveau nom, l'ancien reste cherchable", async () => {
+    read.findById.mockResolvedValue(row)
+    write.update.mockResolvedValue({ ...row, name: "Port" })
+    await ZonesServicesImpl.update("zone-id", { name: "Port" })
+    expect(audit.record).toHaveBeenCalledWith({
+      authorId: "emp-1",
+      action: "zone.updated",
+      targetId: "zone-id",
+      targetLabel: "Port",
+      searchTerms: ["Vinewood"],
+      data: { changes: [{ field: "name", from: "Vinewood", to: "Port" }] },
+    })
+  })
+
+  test("modification de la description, effacée : ancienne valeur, puis `null`", async () => {
+    read.findById.mockResolvedValue(row)
+    write.update.mockResolvedValue({ ...row, description: null })
+    await ZonesServicesImpl.update("zone-id", { description: null })
+    expect(audit.record.mock.calls[0][0].data?.changes).toEqual([
+      { field: "description", from: "Les collines", to: null },
+    ])
+  })
+
+  test("aucune ligne quand rien ne change (mêmes valeurs renvoyées)", async () => {
+    read.findById.mockResolvedValue(row)
+    write.update.mockResolvedValue(row)
+    await ZonesServicesImpl.update("zone-id", {
+      name: "Vinewood",
+      description: "Les collines",
+    })
+    expect(write.update).toHaveBeenCalledTimes(1)
+    expect(audit.record).not.toHaveBeenCalled()
+  })
+
+  test("suppression : l'instantané et le nombre d'employés désaffectés ; la zone est lue avant d'être supprimée", async () => {
+    read.findByIds.mockResolvedValue([row])
+    read.countEmployees.mockResolvedValue(new Map([["zone-id", 3]]))
+    write.delete.mockImplementation(async () => {
+      // Au moment de l'écriture, l'avant est déjà lu.
+      expect(read.findByIds).toHaveBeenCalledWith(["zone-id"])
+      return true
+    })
+    await ZonesServicesImpl.delete("zone-id")
+    expect(audit.record).toHaveBeenCalledWith({
+      authorId: "emp-1",
+      action: "zone.deleted",
+      targetId: "zone-id",
+      targetLabel: "Vinewood",
+      searchTerms: [],
+      data: {
+        snapshot: { name: "Vinewood", description: "Les collines" },
+        context: { employeeCount: 3 },
+      },
+    })
+  })
+
+  test("suppression d'une zone sans employé : pas de contexte", async () => {
+    read.findByIds.mockResolvedValue([row])
+    write.delete.mockResolvedValue(true)
+    await ZonesServicesImpl.delete("zone-id")
+    expect(audit.record.mock.calls[0][0].data).toEqual({
+      snapshot: { name: "Vinewood", description: "Les collines" },
+    })
+  })
+
+  test("suppression multiple : une ligne par zone réellement supprimée, en un lot, dans l'ordre de la demande", async () => {
+    const other = { ...row, id: "b", name: "Port", description: null }
+    // `c` est retenue par une marge, `ghost` n'existe pas : ni l'une ni l'autre n'est journalisée.
+    read.countTransactionTypes.mockResolvedValue(new Map([["c", 1]]))
+    read.findByIds.mockResolvedValue([other, row])
+    read.countEmployees.mockResolvedValue(new Map([["b", 2]]))
+    write.deleteMany.mockResolvedValue(["b", "zone-id"])
+    await ZonesServicesImpl.deleteMany({ ids: ["zone-id", "c", "b", "ghost"] })
+
+    expect(read.findByIds).toHaveBeenCalledWith(["zone-id", "b", "ghost"])
+    expect(audit.record).not.toHaveBeenCalled()
+    const [events] = vi.mocked(audit.recordMany).mock.calls[0]
+    expect(events.map((event) => [event.targetId, event.action])).toEqual([
+      ["zone-id", "zone.deleted"],
+      ["b", "zone.deleted"],
+    ])
+    expect(events[1].data).toEqual({
+      snapshot: { name: "Port" },
+      context: { employeeCount: 2 },
+    })
+    expect(events.every((event) => event.authorId === "emp-1")).toBe(true)
+  })
+
+  test("suppression multiple sans aucune zone supprimée : rien n'est écrit", async () => {
+    read.countTransactionTypes.mockResolvedValue(new Map([["a", 1]]))
+    await ZonesServicesImpl.deleteMany({ ids: ["a"] })
+    expect(audit.recordMany).not.toHaveBeenCalled()
+  })
+
+  test("un compte sans fiche employé : l'auteur est `null`", async () => {
+    accounts.requirePermission.mockResolvedValue({ employeeId: null } as never)
+    write.create.mockResolvedValue(row)
+    await ZonesServicesImpl.create({ name: "Vinewood" })
+    expect(audit.record.mock.calls[0][0].authorId).toBeNull()
+  })
+
+  test("rien n'est écrit quand l'action est refusée (nom pris, zone retenue, introuvable)", async () => {
+    read.findByName.mockResolvedValue(row)
+    await expect(
+      ZonesServicesImpl.create({ name: "Vinewood" })
+    ).rejects.toBeInstanceOf(Conflict)
+    read.countTransactionTypes.mockResolvedValue(new Map([["zone-id", 1]]))
+    await expect(ZonesServicesImpl.delete("zone-id")).rejects.toBeInstanceOf(
+      Conflict
+    )
+    read.countTransactionTypes.mockResolvedValue(new Map())
+    write.delete.mockResolvedValue(false)
+    await expect(ZonesServicesImpl.delete("zone-id")).rejects.toBeInstanceOf(
+      NotFound
+    )
+    expect(audit.record).not.toHaveBeenCalled()
+  })
+
+  test("une panne de lecture de l'avant ne fait pas échouer l'action : la ligne manque", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {})
+    read.findByIds.mockRejectedValue(new Error("boom"))
+    write.delete.mockResolvedValue(true)
+    await expect(ZonesServicesImpl.delete("zone-id")).resolves.toBeUndefined()
+    expect(audit.record).not.toHaveBeenCalled()
+    expect(error).toHaveBeenCalled()
+    error.mockRestore()
+  })
+
+  test("le seed n'écrit rien dans le journal", async () => {
+    read.findAllNames.mockResolvedValue([])
+    write.createMany.mockResolvedValue([row])
+    await ZonesServicesImpl.seedDefaults([{ name: "Vinewood" }])
+    expect(audit.record).not.toHaveBeenCalled()
+    expect(audit.recordMany).not.toHaveBeenCalled()
   })
 })

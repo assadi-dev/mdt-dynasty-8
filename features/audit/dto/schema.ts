@@ -13,6 +13,7 @@ import {
   AUDIT_ACTIONS,
   AUDIT_CATEGORIES,
   AUDIT_CATEGORY_BY_COMMERCIAL_MODE,
+  AUDIT_CATEGORY_BY_LINK_SCOPE,
   AUDIT_FIELD_NATURES,
   AUDIT_KINDS,
   AUDIT_RESOURCES,
@@ -182,6 +183,15 @@ export const recordAuditSchema = z
       missing(
         "context",
         "Une transaction porte son mode (`context.commercialMode` : sale ou rental)."
+      )
+    }
+    if (
+      category === AUDIT_CATEGORY_BY_LINK_SCOPE &&
+      categoryOf(event.action, event.data.context) === null
+    ) {
+      missing(
+        "context",
+        "Un lien porte sa portée (`context.linkScope` : agency ou personal)."
       )
     }
   })

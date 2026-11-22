@@ -7,7 +7,10 @@ import type {
   TransactionTypesSqlInsert,
 } from "@/db/schemas"
 import { AccountsServicesImpl } from "@/features/accounts/services"
+import type { RecordAuditDto } from "@/features/audit/dto/schema"
+import { AuditServicesImpl } from "@/features/audit/services"
 import { ZonesServicesImpl } from "@/features/zones/services"
+import { auditSafely } from "@/lib/audit-safely"
 import { ValidationError } from "@/lib/errors"
 
 import type { ManyTransactionTypesResult, TransactionType } from "./dto/schema"
@@ -130,9 +133,99 @@ function manyResultFactory(
 }
 
 // Le secteur choisi doit exister (NotFound, « Zone introuvable. »). Passer par `ZonesServicesImpl` demande
-// aussi `zone:read`, comme pour l'affectation d'un employé. Sans secteur (`null`, absent), rien à vérifier.
+// aussi `zone:read`, comme pour l'affectation d'un employé. Sans secteur (`null`, absent), rien à vérifier. Rend le secteur
+// (son nom sert au journal d'audit), `null` sans secteur.
 async function assertZoneExists(zoneId: string | null | undefined) {
-  if (zoneId) await ZonesServicesImpl.getById(zoneId)
+  return zoneId ? await ZonesServicesImpl.getById(zoneId) : null
+}
+
+// ---- Journal d'audit des marges (`decisions/historique-des-actions.md`, catégorie « paramètres ») ----------------------------------
+
+// Une marge telle que le journal la compare : son secteur est une référence figée `{ id, label }` (le nom du secteur).
+function auditSourceFactory(row: TransactionTypeRow) {
+  return {
+    name: row.name,
+    value: row.value,
+    operator: row.operator,
+    commercialMode: row.commercialMode,
+    zoneId: row.zoneId
+      ? { id: row.zoneId, label: row.zoneName ?? row.zoneId }
+      : null,
+  }
+}
+
+// L'événement du journal d'une marge : son nom figé ; l'ancien nom (en cas de renommage) et le nom de son secteur sont cherchables.
+function transactionTypeEventFactory(
+  authorId: string | null,
+  action:
+    | "transaction-type.created"
+    | "transaction-type.updated"
+    | "transaction-type.deleted",
+  row: Pick<TransactionTypeRow, "id" | "name" | "zoneName">,
+  data: NonNullable<RecordAuditDto["data"]>,
+  formerName?: string
+): RecordAuditDto {
+  return {
+    authorId,
+    action,
+    targetId: row.id,
+    targetLabel: row.name,
+    searchTerms: [
+      formerName && formerName !== row.name ? formerName : null,
+      row.zoneName,
+    ].filter((term): term is string => Boolean(term)),
+    data,
+  }
+}
+
+// L'auteur : la fiche de l'employé qui agit (`null` pour un compte sans fiche).
+const authorOf = (user: { employeeId?: string | null }) =>
+  user.employeeId ?? null
+
+// Les marges lues **avant** une écriture (ensuite, une suppression ne les relit plus ; une affectation les a changées), par id.
+async function readForAudit(ids: string[]) {
+  return auditSafely(async () => {
+    const rows = await TransactionTypesReadRepositoriesImpl.findByIds(ids)
+    return new Map(rows.map((row) => [row.id, row]))
+  })
+}
+
+// `transaction-type.updated` : ce qui a changé entre l'avant et l'après. `null` quand rien ne change ou que l'avant n'a pas pu être lu.
+function updatedEvent(
+  authorId: string | null,
+  before: TransactionTypeRow | undefined,
+  after: TransactionTypeRow
+) {
+  if (!before) return null
+  const changes = AuditServicesImpl.changes(
+    "transaction-type",
+    auditSourceFactory(before),
+    auditSourceFactory(after)
+  )
+  return changes.length === 0
+    ? null
+    : transactionTypeEventFactory(
+        authorId,
+        "transaction-type.updated",
+        after,
+        { changes },
+        before.name
+      )
+}
+
+// `transaction-type.deleted` : l'instantané de la marge supprimée.
+function deletedEvent(authorId: string | null, row: TransactionTypeRow) {
+  return transactionTypeEventFactory(
+    authorId,
+    "transaction-type.deleted",
+    row,
+    {
+      snapshot: AuditServicesImpl.values(
+        "transaction-type",
+        auditSourceFactory(row)
+      ),
+    }
+  )
 }
 
 // Le nom doit être libre, ou être celui du type modifié (`exceptId`).
@@ -162,55 +255,119 @@ export const TransactionTypesServicesImpl: TransactionTypesServices = {
   },
 
   async create(dto) {
-    await AccountsServicesImpl.requirePermission("transaction-type:create")
+    const user = await AccountsServicesImpl.requirePermission(
+      "transaction-type:create"
+    )
     const data = writeDataFactory(
       unwrap(transactionTypesValidator.validateCreate(dto))
     )
     await assertNameAvailable(data.name)
     await assertZoneExists(data.zoneId)
     const row = await TransactionTypesWriteRepositoriesImpl.create(data)
-    return transactionTypeFactory(await withZoneName(row))
+    const created = await withZoneName(row)
+    const event = await auditSafely(() =>
+      transactionTypeEventFactory(
+        authorOf(user),
+        "transaction-type.created",
+        created,
+        {
+          input: AuditServicesImpl.values(
+            "transaction-type",
+            auditSourceFactory(created)
+          ),
+        }
+      )
+    )
+    if (event) await AuditServicesImpl.record(event)
+    return transactionTypeFactory(created)
   },
 
   async update(id, dto) {
-    await AccountsServicesImpl.requirePermission("transaction-type:update")
+    const user = await AccountsServicesImpl.requirePermission(
+      "transaction-type:update"
+    )
     const typeId = unwrap(transactionTypesValidator.validateId(id))
     const data = writeDataFactory(
       unwrap(transactionTypesValidator.validateUpdate(dto))
     )
     if (data.name !== undefined) await assertNameAvailable(data.name, typeId)
     await assertZoneExists(data.zoneId)
+    // L'avant se relit avant l'écriture (PostgreSQL ne rend pas l'ancienne ligne d'un `UPDATE … RETURNING`).
+    const before = await readForAudit([typeId])
     const row = await TransactionTypesWriteRepositoriesImpl.update(typeId, data)
     if (!row) throw new NotFound(TRANSACTION_TYPE_NOT_FOUND)
-    return transactionTypeFactory(await withZoneName(row))
+    const updated = await withZoneName(row)
+    // Rien n'est écrit quand rien ne change (mêmes valeurs renvoyées).
+    const event = await auditSafely(() =>
+      updatedEvent(authorOf(user), before?.get(typeId), updated)
+    )
+    if (event) await AuditServicesImpl.record(event)
+    return transactionTypeFactory(updated)
   },
 
   async delete(id) {
-    await AccountsServicesImpl.requirePermission("transaction-type:delete")
+    const user = await AccountsServicesImpl.requirePermission(
+      "transaction-type:delete"
+    )
     const typeId = unwrap(transactionTypesValidator.validateId(id))
+    const before = await readForAudit([typeId])
     if (!(await TransactionTypesWriteRepositoriesImpl.delete(typeId))) {
       throw new NotFound(TRANSACTION_TYPE_NOT_FOUND)
     }
+    const event = await auditSafely(() => {
+      const row = before?.get(typeId)
+      return row ? deletedEvent(authorOf(user), row) : null
+    })
+    if (event) await AuditServicesImpl.record(event)
   },
 
   async deleteMany(dto) {
-    await AccountsServicesImpl.requirePermission("transaction-type:delete")
+    const user = await AccountsServicesImpl.requirePermission(
+      "transaction-type:delete"
+    )
     const { ids } = unwrap(transactionTypesValidator.validateDeleteMany(dto))
+    const before = await readForAudit(ids)
     const deleted = new Set(
       await TransactionTypesWriteRepositoriesImpl.deleteMany(ids)
     )
+    // Une ligne par marge réellement supprimée, en un lot (`batchId`), dans l'ordre de la demande.
+    const events = await auditSafely(() =>
+      ids.flatMap((id) => {
+        const row = before?.get(id)
+        return deleted.has(id) && row ? [deletedEvent(authorOf(user), row)] : []
+      })
+    )
+    if (events?.length) await AuditServicesImpl.recordMany(events)
     return manyResultFactory(ids, deleted)
   },
 
   async setZoneMany(dto) {
-    await AccountsServicesImpl.requirePermission("transaction-type:update")
+    const user = await AccountsServicesImpl.requirePermission(
+      "transaction-type:update"
+    )
     const { ids, zoneId } = writeDataFactory(
       unwrap(transactionTypesValidator.validateSetZoneMany(dto))
     )
-    await assertZoneExists(zoneId)
+    const zone = await assertZoneExists(zoneId)
+    const before = await readForAudit(ids)
     const updated = new Set(
       await TransactionTypesWriteRepositoriesImpl.updateManyZone(ids, zoneId)
     )
+    // Une ligne `transaction-type.updated` par marge dont le secteur a réellement changé (une marge déjà dans ce secteur n'en a pas),
+    // en un lot : le secteur est le seul champ qui bouge.
+    const events = await auditSafely(() =>
+      ids.flatMap((id) => {
+        const row = before?.get(id)
+        if (!updated.has(id) || !row) return []
+        const event = updatedEvent(authorOf(user), row, {
+          ...row,
+          zoneId: zone?.id ?? null,
+          zoneName: zone?.name ?? null,
+        })
+        return event ? [event] : []
+      })
+    )
+    if (events?.length) await AuditServicesImpl.recordMany(events)
     return manyResultFactory(ids, updated)
   },
 

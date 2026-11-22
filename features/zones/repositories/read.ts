@@ -16,7 +16,7 @@ import {
 
 import { toPageCount } from "@/core/params"
 import { db } from "@/db"
-import { transactionTypes, zones } from "@/db/schemas"
+import { employees, employeeZones, transactionTypes, zones } from "@/db/schemas"
 
 import type { ListZonesQuery } from "../dto/schema"
 import type { IZonesReadRepository } from "../entities/repository"
@@ -67,6 +67,14 @@ export const ZonesReadRepositoriesImpl: IZonesReadRepository = {
     return row ?? null
   },
 
+  async findByIds(ids) {
+    if (ids.length === 0) return []
+    return db
+      .select()
+      .from(zones)
+      .where(and(inArray(zones.id, ids), notDeleted))
+  },
+
   async findByName(name) {
     // Même expression que l'index unique `zones_name_active_idx`.
     const [row] = await db
@@ -109,6 +117,19 @@ export const ZonesReadRepositoriesImpl: IZonesReadRepository = {
     return new Map(
       rows.flatMap(({ zoneId, total }) => (zoneId ? [[zoneId, total]] : []))
     )
+  },
+
+  async countEmployees(zoneIds) {
+    if (zoneIds.length === 0) return new Map()
+    const rows = await db
+      .select({ zoneId: employeeZones.zoneId, total: count() })
+      .from(employeeZones)
+      .innerJoin(employees, eq(employees.id, employeeZones.employeeId))
+      .where(
+        and(inArray(employeeZones.zoneId, zoneIds), isNull(employees.deletedAt))
+      )
+      .groupBy(employeeZones.zoneId)
+    return new Map(rows.map(({ zoneId, total }) => [zoneId, total]))
   },
 
   async findAllNames() {

@@ -1,4 +1,9 @@
+import { actionLabel, pageLabel } from "@/constants/permissions"
 import type { AuditChangeJson, AuditValueJson } from "@/db/schemas"
+import {
+  resourceOf,
+  type Permission,
+} from "@/features/roles/entities/permissions"
 
 import {
   AUDIT_ACTION_CATALOG,
@@ -57,17 +62,87 @@ function fieldDef(resource: string, field: string): AuditFieldDef | null {
 export const auditFieldLabel = (resource: string, field: string) =>
   fieldDef(resource, field)?.label ?? field
 
-// Le résumé d'une modification : les libellés des champs modifiés (« Nom, Prix de vente »). Les autres actions n'en ont pas : leur
-// titre et leur cible suffisent.
+// Ce que la vue lit d'une ligne pour un ajout : la cible figée et, à l'ajout d'une transaction, le client et le bien de sa saisie
+// (`input.clientId.label`, `input.propertyId.label` : des références `{ id, label }` figées à l'écriture).
+type CreationSource = {
+  resource: string
+  action: string
+  targetLabel: string | null
+  inputClient?: string | null
+  inputProperty?: string | null
+}
+
+// Le libellé figé d'une référence de la saisie (`{ id, label }`), `null` sans cette référence : le détail d'une ligne en tire le client
+// et le bien, que la liste lit directement en SQL.
+export function auditReferenceLabel(
+  values: Record<string, unknown> | undefined,
+  field: string
+): string | null {
+  const reference = values?.[field]
+  return isRecord(reference) && typeof reference.label === "string"
+    ? reference.label
+    : null
+}
+
+// Le client d'un **ajout**, « Prénom Nom » : pour un client, sa cible figée ; pour une location ou vente, le client de la saisie. Lu
+// dans `data` à la lecture : les lignes écrites avant ce choix en profitent aussi. Aucun autre événement n'a de client.
+export function auditCreatedClient(row: CreationSource): string | null {
+  if (auditKindOf(row.action) !== "created") return null
+  if (row.resource === "client") return row.targetLabel || null
+  if (row.resource === "transaction") return row.inputClient || null
+  return null
+}
+
+// La cible à afficher. À l'ajout d'une location ou vente, c'est le **bien** (« Vente ajoutée — Villa Vespucci Beach », le client est
+// dessous) : les lignes écrites avant ce choix avaient « Prénom Nom · Bien » pour cible, le bien se lit alors dans la saisie. Sans bien
+// dans la saisie, ou pour toute autre action, la cible figée telle quelle.
+export function auditTargetLabel(row: CreationSource): string | null {
+  if (
+    row.resource === "transaction" &&
+    auditKindOf(row.action) === "created" &&
+    row.inputProperty
+  ) {
+    return row.inputProperty
+  }
+  return row.targetLabel
+}
+
+// Le résumé, sous le titre de la ligne : pour l'**ajout** d'une location ou vente, « Client : Malick Drake » (`client`, de
+// `auditCreatedClient` : le préfixe distingue le client du bien) ; pour l'ajout d'un client, son nom seul, « Malick Drake » (« Client : »
+// n'apprendrait rien) ; pour une modification, les libellés des champs modifiés (« Nom, Prix de vente »), et pour le grade d'un employé
+// les deux noms (« Grade : Employé → Manageur », lus dans `context.previousRole` et `context.role`). Les autres actions n'en ont pas :
+// leur titre et leur cible suffisent.
 export function auditSummary(
   resource: string,
   action: string,
-  changedFields: string[] | null
+  changedFields: string[] | null,
+  client: string | null = null,
+  context: Record<string, unknown> | null = null
 ) {
-  if (auditKindOf(action) !== "updated" || !changedFields?.length) return null
+  const kind = auditKindOf(action)
+  if (kind === "created" && client) {
+    return resource === "client" ? client : `Client : ${client}`
+  }
+  if (kind !== "updated" || !changedFields?.length) return null
   return changedFields
-    .map((field) => auditFieldLabel(resource, field))
+    .map((field) =>
+      resource === "employee" && field === "roleId"
+        ? gradeSummary(field, context)
+        : auditFieldLabel(resource, field)
+    )
     .join(", ")
+}
+
+// « Grade : Employé → Manageur » ; un employé sans grade avant ou après : « Sans grade ». Une ligne écrite avant que le contexte porte les
+// noms n'a que le libellé du champ (« Grade »).
+function gradeSummary(field: string, context: Record<string, unknown> | null) {
+  const label = auditFieldLabel("employee", field)
+  if (!context || !("role" in context) || !("previousRole" in context)) {
+    return label
+  }
+  const name = (value: unknown) =>
+    typeof value === "string" && value ? value : "Sans grade"
+  return `${label} : ${name(context.previousRole)} → ${name(context.role)}`
 }
 
 // La valeur d'une énumération se lit par son libellé (« Résilié », pas `terminated`) ; les autres natures gardent leur valeur : la page
@@ -80,6 +155,24 @@ function displayValue(def: AuditFieldDef | null, value: AuditValueJson) {
 }
 
 export type AuditItemView = { id: string; name: string }
+
+// Les permissions d'un rôle sont écrites par leur clé (`client:read`, `client:*`) : la vue en fait ce que la page « Rôles & permissions »
+// affiche, « Clients › Voir » (« Clients › Contrôle total »), à la lecture : une reformulation des libellés vaut aussi pour l'historique.
+function isPermissionList(resource: string, field: string) {
+  return resource === "role" && field === "permissions"
+}
+
+function permissionName(item: AuditItemView): AuditItemView {
+  const permission = item.id as Permission
+  return {
+    id: item.id,
+    name: `${pageLabel(resourceOf(permission))} › ${actionLabel(permission)}`,
+  }
+}
+
+function itemViews(resource: string, field: string, items: AuditItemView[]) {
+  return isPermissionList(resource, field) ? items.map(permissionName) : items
+}
 
 // Une propriété modifiée, sous l'une de ses trois formes. `nature` dit à la page comment mettre la valeur en forme ; `unknown` : un
 // champ que le catalogue ne connaît plus.
@@ -131,8 +224,8 @@ export function auditChangeViews(
         type: "list" as const,
         field,
         label,
-        added: change.added,
-        removed: change.removed,
+        added: itemViews(resource, field, change.added),
+        removed: itemViews(resource, field, change.removed),
       }
     }
     return {
@@ -147,6 +240,23 @@ export function auditChangeViews(
 }
 
 // Un champ saisi à la création, ou gardé dans l'instantané d'une suppression : son libellé et sa valeur.
+// La valeur d'un champ saisi ou figé : l'énumération en libellé, la liste de permissions d'un rôle en libellés lisibles.
+function entryValue(
+  resource: string,
+  field: string,
+  def: AuditFieldDef | null,
+  value: AuditValueJson
+) {
+  if (isPermissionList(resource, field) && Array.isArray(value)) {
+    return itemViews(
+      resource,
+      field,
+      value as AuditItemView[]
+    ) as AuditValueJson
+  }
+  return displayValue(def, value)
+}
+
 export type AuditEntryView = {
   field: string
   label: string
@@ -172,7 +282,7 @@ export function auditEntryViews(
       field,
       label: def?.label ?? field,
       nature: def?.nature ?? "unknown",
-      value: displayValue(def, values[field]),
+      value: entryValue(resource, field, def, values[field]),
     }
   })
 }

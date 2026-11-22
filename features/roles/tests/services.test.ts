@@ -16,6 +16,18 @@ import { RolesReadRepositoriesImpl } from "../repositories/read"
 import { RolesWriteRepositoriesImpl } from "../repositories/write"
 import { RolesServicesImpl } from "../services"
 
+vi.mock("@/features/audit/services", async () => {
+  const diff = await vi.importActual<
+    typeof import("@/features/audit/entities/audit-diff")
+  >("@/features/audit/entities/audit-diff")
+  return {
+    AuditServicesImpl: {
+      record: vi.fn(),
+      changes: diff.auditChanges,
+      values: diff.auditValues,
+    },
+  }
+})
 vi.mock("../repositories/read", () => ({
   RolesReadRepositoriesImpl: {
     findById: vi.fn(),

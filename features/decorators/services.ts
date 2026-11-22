@@ -4,8 +4,12 @@ import { creationDates } from "@/core/dates"
 import { BadRequest, NotFound } from "@/core/http/http-errors"
 import { toPaginated } from "@/core/params"
 import { AccountsServicesImpl } from "@/features/accounts/services"
+import type { RecordAuditDto } from "@/features/audit/dto/schema"
+import { AuditServicesImpl } from "@/features/audit/services"
 import { MediasServicesImpl } from "@/features/medias/services"
+import { auditSafely } from "@/lib/audit-safely"
 import { ValidationError } from "@/lib/errors"
+import { toFullName } from "@/lib/full-name"
 import { toMediaUrl } from "@/lib/media-url"
 
 import {
@@ -137,6 +141,114 @@ async function discardPhoto(mediaId: string) {
   }
 }
 
+// ---- Journal d'audit des décorateurs (`decisions/historique-des-actions.md`, catégorie « agence ») --------------------------------
+
+type AuditDecorator = Pick<
+  DecoratorRow["decorator"],
+  | "firstName"
+  | "lastName"
+  | "phone"
+  | "email"
+  | "experience"
+  | "averageCreationTime"
+  | "decorationType"
+>
+
+// Les champs de texte d'un décorateur tels que le journal les compare (la photo a son propre champ, et sa propre action).
+const auditTextSource = (decorator: AuditDecorator) => ({
+  firstName: decorator.firstName,
+  lastName: decorator.lastName,
+  phone: decorator.phone,
+  email: decorator.email,
+  experience: decorator.experience,
+  averageCreationTime: decorator.averageCreationTime,
+  decorationType: decorator.decorationType,
+})
+
+// La photo, une liste d'un fichier : l'id du média et son nom (données brutes, jamais le contenu) ; l'identifiant tient lieu de nom
+// quand le média ne se lit plus. Lue **avant** que le fichier d'une ancienne photo soit retiré.
+async function auditPhotoItems(photoId: string | null) {
+  if (!photoId) return []
+  try {
+    return [
+      {
+        id: photoId,
+        name: (await MediasServicesImpl.getById(photoId)).originalName,
+      },
+    ]
+  } catch {
+    return [{ id: photoId, name: photoId }]
+  }
+}
+
+async function auditSourceFactory(
+  decorator: AuditDecorator & { photoId: string | null }
+) {
+  return {
+    ...auditTextSource(decorator),
+    photoId: await auditPhotoItems(decorator.photoId),
+  }
+}
+
+// L'événement du journal d'un décorateur : « Prénom Nom » figé, son téléphone (et son ancien nom, en cas de renommage) cherchables.
+function decoratorEventFactory(
+  authorId: string | null,
+  action: "decorator.created" | "decorator.updated" | "decorator.deleted",
+  decorator: Pick<
+    DecoratorRow["decorator"],
+    "id" | "firstName" | "lastName" | "phone"
+  >,
+  data: NonNullable<RecordAuditDto["data"]>,
+  formerName?: string
+): RecordAuditDto {
+  const label = toFullName(decorator)
+  return {
+    authorId,
+    action,
+    targetId: decorator.id,
+    targetLabel: label,
+    searchTerms: [
+      decorator.phone,
+      formerName !== label ? formerName : undefined,
+    ].filter((term): term is string => Boolean(term)),
+    data,
+  }
+}
+
+// L'auteur : la fiche de l'employé qui agit (`null` pour un compte sans fiche).
+const authorOf = (user: { employeeId?: string | null }) =>
+  user.employeeId ?? null
+
+// Les décorateurs que l'on va supprimer, lus **avant** (ensuite ils ne se lisent plus), avec leur instantané (photo comprise).
+async function readDeletionForAudit(ids: string[]) {
+  return auditSafely(async () => {
+    const rows = await read.findByIds(ids)
+    const entries = await Promise.all(
+      rows.map(
+        async ({ decorator }) =>
+          [
+            decorator.id,
+            { decorator, source: await auditSourceFactory(decorator) },
+          ] as const
+      )
+    )
+    return new Map(entries)
+  })
+}
+
+// `decorator.deleted` : l'instantané du décorateur supprimé.
+function deletedEvent(
+  authorId: string | null,
+  entry: {
+    decorator: DecoratorRow["decorator"]
+    source: Record<string, unknown>
+  }
+) {
+  return decoratorEventFactory(authorId, "decorator.deleted", entry.decorator, {
+    snapshot: AuditServicesImpl.values("decorator", entry.source),
+  })
+}
+
 export const DecoratorsServicesImpl: DecoratorsServices = {
   // Publique, comme `collections` : aucune session ni permission (le catalogue est ouvert à tout visiteur). Une seule
   // lecture, bornée à `PUBLIC_DECORATORS_MAX` : rien à valider, le service ne reçoit aucun paramètre.
@@ -176,7 +288,8 @@ export const DecoratorsServicesImpl: DecoratorsServices = {
   },
 
   async create(dto) {
-    await AccountsServicesImpl.requirePermission("decorator:create")
+    const user =
+      await AccountsServicesImpl.requirePermission("decorator:create")
     const { photoId, createdAt, ...fields } = unwrap(
       decoratorsValidator.validateCreate(dto)
     )
@@ -187,20 +300,53 @@ export const DecoratorsServicesImpl: DecoratorsServices = {
       photoId,
       ...creationDates(createdAt),
     })
+    const event = await auditSafely(async () =>
+      decoratorEventFactory(authorOf(user), "decorator.created", row, {
+        input: AuditServicesImpl.values(
+          "decorator",
+          await auditSourceFactory(row)
+        ),
+      })
+    )
+    if (event) await AuditServicesImpl.record(event)
     return loadDecorator(row.id)
   },
 
   async update(id, dto) {
-    await AccountsServicesImpl.requirePermission("decorator:update")
+    const user =
+      await AccountsServicesImpl.requirePermission("decorator:update")
     const decoratorId = unwrap(decoratorsValidator.validateId(id))
     const data = unwrap(decoratorsValidator.validateUpdate(dto))
+    // L'avant se relit avant l'écriture (PostgreSQL ne rend pas l'ancienne ligne d'un `UPDATE … RETURNING`).
+    const before = await auditSafely(() => read.findById(decoratorId))
     const row = await write.update(decoratorId, updateFactory(data))
     if (!row) throw new NotFound(DECORATOR_NOT_FOUND)
+    // Les champs de texte seulement (la photo a sa propre action) ; rien n'est écrit quand rien ne change.
+    const event = await auditSafely(() => {
+      if (!before) return null
+      const changes = AuditServicesImpl.changes(
+        "decorator",
+        auditTextSource(before.decorator),
+        auditTextSource(row)
+      )
+      return changes.length === 0
+        ? null
+        : decoratorEventFactory(
+            authorOf(user),
+            "decorator.updated",
+            row,
+            { changes },
+            toFullName(before.decorator)
+          )
+    })
+    if (event) await AuditServicesImpl.record(event)
     return loadDecorator(row.id)
   },
 
   async updatePhoto(id, dto) {
-    await AccountsServicesImpl.requirePermission("decorator:update-photo")
+    const user = await AccountsServicesImpl.requirePermission(
+      "decorator:update-photo"
+    )
     const decoratorId = unwrap(decoratorsValidator.validateId(id))
     const { photoId } = unwrap(decoratorsValidator.validateUpdatePhoto(dto))
     const current = await read.findById(decoratorId)
@@ -209,25 +355,66 @@ export const DecoratorsServicesImpl: DecoratorsServices = {
     const previousPhotoId = current.decorator.photoId
     if (photoId === previousPhotoId) return decoratorFactory(current)
     if (photoId) await assertPhoto(photoId)
+    // Le nom de l'ancienne photo se lit **avant** que son fichier soit retiré.
+    const removed = await auditSafely(() => auditPhotoItems(previousPhotoId))
     if (!(await write.setPhoto(decoratorId, photoId))) {
       throw new NotFound(DECORATOR_NOT_FOUND)
     }
+    // Une photo posée, remplacée ou retirée : `decorator.updated` avec le champ « Photo » (éléments ajoutés et retirés).
+    const event = await auditSafely(async () => {
+      if (!removed) return null
+      const changes = AuditServicesImpl.changes(
+        "decorator",
+        { photoId: removed },
+        { photoId: await auditPhotoItems(photoId) }
+      )
+      return changes.length === 0
+        ? null
+        : decoratorEventFactory(
+            authorOf(user),
+            "decorator.updated",
+            current.decorator,
+            {
+              changes,
+            }
+          )
+    })
+    if (event) await AuditServicesImpl.record(event)
     if (previousPhotoId) await discardPhoto(previousPhotoId)
     return loadDecorator(decoratorId)
   },
 
   async delete(id) {
-    await AccountsServicesImpl.requirePermission("decorator:delete")
+    const user =
+      await AccountsServicesImpl.requirePermission("decorator:delete")
     const decoratorId = unwrap(decoratorsValidator.validateId(id))
+    const before = await readDeletionForAudit([decoratorId])
     if (!(await write.delete(decoratorId))) {
       throw new NotFound(DECORATOR_NOT_FOUND)
     }
+    const event = await auditSafely(() => {
+      const entry = before?.get(decoratorId)
+      return entry ? deletedEvent(authorOf(user), entry) : null
+    })
+    if (event) await AuditServicesImpl.record(event)
   },
 
   async deleteMany(dto) {
-    await AccountsServicesImpl.requirePermission("decorator:delete")
+    const user =
+      await AccountsServicesImpl.requirePermission("decorator:delete")
     const { ids } = unwrap(decoratorsValidator.validateDeleteMany(dto))
+    const before = await readDeletionForAudit(ids)
     const deleted = new Set(await write.deleteMany(ids))
+    // Une ligne par décorateur réellement supprimé, en un lot (`batchId`), dans l'ordre de la demande.
+    const events = await auditSafely(() =>
+      ids.flatMap((id) => {
+        const entry = before?.get(id)
+        return deleted.has(id) && entry
+          ? [deletedEvent(authorOf(user), entry)]
+          : []
+      })
+    )
+    if (events?.length) await AuditServicesImpl.recordMany(events)
     return deleteManyResultFactory(ids, deleted)
   },
 

@@ -5,6 +5,7 @@ import { NotFound } from "@/core/http/http-errors"
 import type { BookmarksSqlInfer } from "@/db/schemas"
 import type { CurrentUser } from "@/features/accounts/dto/schema"
 import { AccountsServicesImpl } from "@/features/accounts/services"
+import { AuditServicesImpl } from "@/features/audit/services"
 import type { Permission } from "@/features/roles/entities/permissions"
 import { Forbidden } from "@/core/http/http-errors"
 import { ForbiddenError, ValidationError } from "@/lib/errors"
@@ -19,6 +20,19 @@ vi.mock("@/core/env", () => ({
 vi.mock("@/features/accounts/services", () => ({
   AccountsServicesImpl: { requirePermission: vi.fn() },
 }))
+vi.mock("@/features/audit/services", async () => {
+  const diff = await vi.importActual<
+    typeof import("@/features/audit/entities/audit-diff")
+  >("@/features/audit/entities/audit-diff")
+  return {
+    AuditServicesImpl: {
+      record: vi.fn(),
+      recordMany: vi.fn(),
+      changes: diff.auditChanges,
+      values: diff.auditValues,
+    },
+  }
+})
 vi.mock("../repositories/read", () => ({
   LinksReadRepositoriesImpl: {
     findVisibleById: vi.fn(),
@@ -37,6 +51,7 @@ vi.mock("../repositories/write", () => ({
 }))
 
 const accounts = vi.mocked(AccountsServicesImpl)
+const audit = vi.mocked(AuditServicesImpl)
 const read = vi.mocked(LinksReadRepositoriesImpl)
 const write = vi.mocked(LinksWriteRepositoriesImpl)
 
@@ -477,5 +492,191 @@ describe("frame", () => {
         contentSecurityPolicy: "frame-ancestors *",
       })
     ).toBe("embeddable")
+  })
+})
+
+describe("journal d'audit", () => {
+  const URL_OF_ROW = "https://docs.dynasty8.fr/procedures"
+
+  test("un favori personnel ajouté : la saisie, la portée « personnel » (catégorie privée), l'adresse cherchable", async () => {
+    signIn(EMPLOYEE)
+    write.create.mockResolvedValue(row())
+    await LinksServicesImpl.create({
+      title: "Procédures de l'agence",
+      url: URL_OF_ROW,
+    })
+    expect(audit.record).toHaveBeenCalledWith({
+      authorId: "employee-id",
+      action: "link.created",
+      targetId: "link-id",
+      targetLabel: "Procédures de l'agence",
+      searchTerms: [URL_OF_ROW],
+      data: {
+        input: {
+          title: "Procédures de l'agence",
+          url: URL_OF_ROW,
+          isPublic: false,
+        },
+        context: { linkScope: "personal" },
+      },
+    })
+  })
+
+  test("un lien de l'agence ajouté : la portée « agence »", async () => {
+    signIn(DIRECTION)
+    write.create.mockResolvedValue(row({ isPublic: true }))
+    await LinksServicesImpl.create({
+      title: "Procédures de l'agence",
+      url: URL_OF_ROW,
+      isPublic: true,
+    })
+    const [event] = audit.record.mock.calls[0]
+    expect(event.data?.context).toEqual({ linkScope: "agency" })
+    expect(event.data?.input).toMatchObject({ isPublic: true })
+  })
+
+  test("modification d'un favori : l'ancien et le nouveau titre, l'ancien reste cherchable, portée « personnel »", async () => {
+    signIn(EMPLOYEE)
+    read.findVisibleById.mockResolvedValue(row())
+    write.update.mockResolvedValue(
+      row({ title: "Nouveau", description: "Une ligne" })
+    )
+    await LinksServicesImpl.update("link-id", {
+      title: "Nouveau",
+      description: "Une ligne",
+    })
+    expect(audit.record).toHaveBeenCalledWith({
+      authorId: "employee-id",
+      action: "link.updated",
+      targetId: "link-id",
+      targetLabel: "Nouveau",
+      searchTerms: [URL_OF_ROW, "Procédures de l'agence"],
+      data: {
+        changes: [
+          { field: "title", from: "Procédures de l'agence", to: "Nouveau" },
+          { field: "description", from: null, to: "Une ligne" },
+        ],
+        context: { linkScope: "personal" },
+      },
+    })
+  })
+
+  test("rendre un favori public : il devient un lien de l'agence (portée « agence »), le champ « Lien de l'agence » passe à vrai", async () => {
+    signIn(DIRECTION)
+    read.findVisibleById.mockResolvedValue(row())
+    write.update.mockResolvedValue(row({ isPublic: true }))
+    await LinksServicesImpl.update("link-id", { isPublic: true })
+    const [event] = audit.record.mock.calls[0]
+    expect(event.data?.changes).toEqual([
+      { field: "isPublic", from: false, to: true },
+    ])
+    expect(event.data?.context).toEqual({ linkScope: "agency" })
+  })
+
+  test("reprendre un lien de l'agence en favori : la ligne reste de l'agence (il l'était)", async () => {
+    signIn(DIRECTION)
+    read.findVisibleById.mockResolvedValue(row({ isPublic: true }))
+    write.update.mockResolvedValue(row({ isPublic: false }))
+    await LinksServicesImpl.update("link-id", { isPublic: false })
+    const [event] = audit.record.mock.calls[0]
+    expect(event.data?.changes).toEqual([
+      { field: "isPublic", from: true, to: false },
+    ])
+    expect(event.data?.context).toEqual({ linkScope: "agency" })
+  })
+
+  test("aucune ligne quand rien ne change", async () => {
+    signIn(EMPLOYEE)
+    read.findVisibleById.mockResolvedValue(row())
+    write.update.mockResolvedValue(row())
+    await LinksServicesImpl.update("link-id", {
+      title: "Procédures de l'agence",
+    })
+    expect(write.update).toHaveBeenCalledTimes(1)
+    expect(audit.record).not.toHaveBeenCalled()
+  })
+
+  test("suppression d'un favori : l'instantané, portée « personnel » ; d'un lien de l'agence : portée « agence »", async () => {
+    signIn(EMPLOYEE)
+    read.findVisibleById.mockResolvedValue(row())
+    write.delete.mockResolvedValue(true)
+    await LinksServicesImpl.delete("link-id")
+    expect(audit.record).toHaveBeenLastCalledWith({
+      authorId: "employee-id",
+      action: "link.deleted",
+      targetId: "link-id",
+      targetLabel: "Procédures de l'agence",
+      searchTerms: [URL_OF_ROW],
+      data: {
+        snapshot: {
+          title: "Procédures de l'agence",
+          url: URL_OF_ROW,
+          isPublic: false,
+        },
+        context: { linkScope: "personal" },
+      },
+    })
+
+    signIn(DIRECTION)
+    read.findVisibleById.mockResolvedValue(row({ isPublic: true }))
+    await LinksServicesImpl.delete("link-id")
+    expect(audit.record.mock.calls[1][0].data?.context).toEqual({
+      linkScope: "agency",
+    })
+  })
+
+  test("suppression multiple : une ligne par lien réellement supprimé, en un lot, chacune avec sa portée, dans l'ordre de la demande", async () => {
+    signIn(DIRECTION)
+    read.findVisibleByIds.mockResolvedValue([
+      row({ id: "pub", isPublic: true, title: "Public" }),
+      row({ id: "perso", isPublic: false, title: "Perso" }),
+      row({ id: "kept", isPublic: false, title: "Resté" }),
+    ])
+    // `kept` n'est pas supprimé en base, `ghost` n'est pas visible : ni l'un ni l'autre n'est journalisé.
+    write.deleteMany.mockResolvedValue(["perso", "pub"])
+    await LinksServicesImpl.deleteMany({
+      ids: ["pub", "ghost", "perso", "kept"],
+    })
+
+    expect(audit.record).not.toHaveBeenCalled()
+    const [events] = vi.mocked(audit.recordMany).mock.calls[0]
+    expect(
+      events.map((event) => [event.targetId, event.data?.context])
+    ).toEqual([
+      ["pub", { linkScope: "agency" }],
+      ["perso", { linkScope: "personal" }],
+    ])
+    expect(events.every((event) => event.action === "link.deleted")).toBe(true)
+  })
+
+  test("rien n'est écrit quand l'action est refusée", async () => {
+    signIn(EMPLOYEE)
+    read.findVisibleById.mockResolvedValue(row({ isPublic: true }))
+    await expect(
+      LinksServicesImpl.update("link-id", { title: "Nouveau" })
+    ).rejects.toBeInstanceOf(ForbiddenError)
+    await expect(LinksServicesImpl.delete("link-id")).rejects.toBeInstanceOf(
+      ForbiddenError
+    )
+    await expect(
+      LinksServicesImpl.create({ title: "X", url: URL_OF_ROW, isPublic: true })
+    ).rejects.toBeInstanceOf(ForbiddenError)
+    expect(audit.record).not.toHaveBeenCalled()
+  })
+
+  test("une panne de préparation du journal ne fait pas échouer la modification", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {})
+    signIn(EMPLOYEE)
+    read.findVisibleById.mockResolvedValue(row())
+    write.update.mockResolvedValue(row({ title: "Nouveau" }))
+    vi.spyOn(audit, "changes").mockImplementation(() => {
+      throw new Error("boom")
+    })
+    await expect(
+      LinksServicesImpl.update("link-id", { title: "Nouveau" })
+    ).resolves.toMatchObject({ title: "Nouveau" })
+    expect(audit.record).not.toHaveBeenCalled()
+    expect(error).toHaveBeenCalled()
+    error.mockRestore()
   })
 })

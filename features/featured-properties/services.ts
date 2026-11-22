@@ -2,9 +2,12 @@ import type { z } from "zod"
 
 import { BadRequest } from "@/core/http/http-errors"
 import { AccountsServicesImpl } from "@/features/accounts/services"
+import type { RecordAuditDto } from "@/features/audit/dto/schema"
+import { AuditServicesImpl } from "@/features/audit/services"
 import { PropertyCategoriesServicesImpl } from "@/features/property-categories/services"
 import { PropertyPhotosServicesImpl } from "@/features/property-photos/services"
 import { PropertyTypesServicesImpl } from "@/features/property-types/services"
+import { auditSafely } from "@/lib/audit-safely"
 import { ValidationError } from "@/lib/errors"
 
 import type { FeaturedProperty, ManagedFeaturedProperties } from "./dto/schema"
@@ -78,6 +81,57 @@ async function assertPublishable(propertyIds: string[]) {
   }
 }
 
+// ---- Journal d'audit des biens d'exception (`decisions/historique-des-actions.md`, catégorie « agence ») ---------------------------
+
+// Les biens placés, dans l'ordre d'affichage : le premier est la grande carte.
+type AuditProperty = { id: string; name: string }
+
+// L'avant d'une publication, lu **avant** que la liste soit remplacée (hors ligne compris : un bien hors ligne garde sa place).
+async function readForAudit(): Promise<AuditProperty[]> {
+  return (await read.findPlaced()).map(({ id, name }) => ({ id, name }))
+}
+
+// Un côté de la comparaison. L'ordre n'est que celui des biens que l'autre côté contient aussi (ajouter ou retirer n'est pas
+// réordonner) ; la grande carte est le premier bien de la liste, quel qu'il soit.
+function auditSideFactory(list: AuditProperty[], other: AuditProperty[]) {
+  const otherIds = new Set(other.map(({ id }) => id))
+  const [main] = list
+  return {
+    properties: list.map(({ id, name }) => ({ id, name })),
+    order: list.filter(({ id }) => otherIds.has(id)).map(({ name }) => name),
+    mainProperty: main ? { id: main.id, label: main.name } : null,
+  }
+}
+
+// `featured-property.updated` : ce que la publication a changé (biens ajoutés et retirés, ordre, grande carte). `null` quand rien ne
+// change (republier la même liste) ou que l'avant n'a pas pu être lu. Les noms des biens ajoutés et retirés sont cherchables.
+function updatedEvent(
+  authorId: string | null,
+  before: AuditProperty[] | null,
+  after: AuditProperty[]
+): RecordAuditDto | null {
+  if (!before) return null
+  const changes = AuditServicesImpl.changes(
+    "featured-property",
+    auditSideFactory(before, after),
+    auditSideFactory(after, before)
+  )
+  if (changes.length === 0) return null
+  const names = changes.flatMap((change) =>
+    "added" in change && !("chars" in change)
+      ? [...change.added, ...change.removed].map(({ name }) => name)
+      : []
+  )
+  return {
+    authorId,
+    action: "featured-property.updated",
+    targetId: null,
+    targetLabel: "Biens d'exception",
+    searchTerms: [...new Set(names)],
+    data: { changes },
+  }
+}
+
 export const FeaturedPropertiesServicesImpl: FeaturedPropertiesServices = {
   async collections() {
     const rows = (await read.findPlaced()).filter(({ isOnline }) => isOnline)
@@ -119,14 +173,20 @@ export const FeaturedPropertiesServicesImpl: FeaturedPropertiesServices = {
   },
 
   async publish(dto) {
-    await AccountsServicesImpl.requirePermission(
+    const user = await AccountsServicesImpl.requirePermission(
       "manage-property-exceptions:update"
     )
     const { propertyIds } = unwrap(
       featuredPropertiesValidator.validatePublish(dto)
     )
     await assertPublishable(propertyIds)
+    const before = await auditSafely(readForAudit)
     await write.replace(propertyIds)
-    return managedPropertiesFactory()
+    const published = await managedPropertiesFactory()
+    const event = await auditSafely(() =>
+      updatedEvent(user.employeeId ?? null, before, published)
+    )
+    if (event) await AuditServicesImpl.record(event)
+    return published
   },
 }

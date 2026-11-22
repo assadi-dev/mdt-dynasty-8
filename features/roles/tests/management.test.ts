@@ -9,6 +9,7 @@ import {
 } from "@/core/http/http-errors"
 import type { RolesSqlInfer } from "@/db/schemas"
 import { AccountsServicesImpl } from "@/features/accounts/services"
+import { AuditServicesImpl } from "@/features/audit/services"
 import { ForbiddenError, ValidationError } from "@/lib/errors"
 
 import type { Role } from "../dto/schema"
@@ -21,6 +22,18 @@ import { RolesReadRepositoriesImpl } from "../repositories/read"
 import { RolesWriteRepositoriesImpl } from "../repositories/write"
 import { RolesServicesImpl } from "../services"
 
+vi.mock("@/features/audit/services", async () => {
+  const diff = await vi.importActual<
+    typeof import("@/features/audit/entities/audit-diff")
+  >("@/features/audit/entities/audit-diff")
+  return {
+    AuditServicesImpl: {
+      record: vi.fn(),
+      changes: diff.auditChanges,
+      values: diff.auditValues,
+    },
+  }
+})
 vi.mock("@/features/accounts/services", () => ({
   AccountsServicesImpl: { requirePermission: vi.fn() },
 }))
@@ -43,6 +56,7 @@ vi.mock("../repositories/write", () => ({
 }))
 
 const accounts = vi.mocked(AccountsServicesImpl)
+const audit = vi.mocked(AuditServicesImpl)
 const read = vi.mocked(RolesReadRepositoriesImpl)
 const write = vi.mocked(RolesWriteRepositoriesImpl)
 
@@ -96,12 +110,12 @@ function rowOf(role: Role): RolesSqlInfer {
   }
 }
 
-function actAs(role: Role) {
+function actAs(role: Role, employeeId: string | null = null) {
   accounts.requirePermission.mockResolvedValue({
     id: "user",
     name: "Utilisateur",
     email: "user@dynasty8.us",
-    employeeId: null,
+    employeeId,
     role,
   })
 }
@@ -509,5 +523,173 @@ describe("delete", () => {
     await expect(RolesServicesImpl.delete("agent")).rejects.toBeInstanceOf(
       NotFound
     )
+  })
+})
+
+describe("journal d'audit", () => {
+  beforeEach(() => {
+    actAs(admin, "emp-1")
+  })
+
+  test("création : la saisie (nom, rang de la page, permissions) et le rôle copié", async () => {
+    read.findPermissions.mockImplementation(async (id) =>
+      id === "created"
+        ? ["client:*", "account:read"]
+        : (ROLES.find((role) => role.id === id)?.permissions ?? [])
+    )
+    await RolesServicesImpl.create({
+      name: "Stagiaire",
+      afterRoleId: "manager",
+      copyFromRoleId: "agent",
+    })
+
+    expect(audit.record).toHaveBeenCalledTimes(1)
+    expect(audit.record).toHaveBeenCalledWith({
+      authorId: "emp-1",
+      action: "role.created",
+      targetId: "created",
+      targetLabel: "Stagiaire",
+      searchTerms: [],
+      data: {
+        // Le rang de la page : le niveau de la base (3) plus un.
+        input: {
+          name: "Stagiaire",
+          rank: 4,
+          permissions: [
+            { id: "account:read", name: "account:read" },
+            { id: "client:*", name: "client:*" },
+          ],
+        },
+        context: { copiedFrom: "Agent" },
+      },
+    })
+  })
+
+  test("création sans copie : pas de contexte", async () => {
+    await RolesServicesImpl.create({ name: "Stagiaire", afterRoleId: "agent" })
+    const [event] = audit.record.mock.calls[0]
+    expect(event.data).toEqual({ input: { name: "Stagiaire", rank: 5 } })
+  })
+
+  test("modification : les permissions ajoutées et retirées, rangées comme on les stocke", async () => {
+    // L'Agent a `client:read`, `client:create`, `account:read` : on lui donne le contrôle total des clients et on lui retire `account:read`.
+    read.findPermissions
+      .mockResolvedValueOnce(agent.permissions)
+      .mockResolvedValueOnce(["client:*"])
+    await RolesServicesImpl.update("agent", {
+      permissions: ["client:*"],
+    })
+
+    expect(audit.record).toHaveBeenCalledTimes(1)
+    const [event] = audit.record.mock.calls[0]
+    expect(event).toMatchObject({
+      authorId: "emp-1",
+      action: "role.updated",
+      targetId: "agent",
+      targetLabel: "Agent",
+      searchTerms: [],
+    })
+    expect(event.data?.changes).toEqual([
+      {
+        field: "permissions",
+        added: [{ id: "client:*", name: "client:*" }],
+        removed: [
+          { id: "account:read", name: "account:read" },
+          { id: "client:read", name: "client:read" },
+          { id: "client:create", name: "client:create" },
+        ],
+      },
+    ])
+  })
+
+  test("renommage : l'ancien et le nouveau nom, l'ancien reste cherchable", async () => {
+    await RolesServicesImpl.update("agent", { name: "Agent senior" })
+
+    const [event] = audit.record.mock.calls[0]
+    expect(event).toMatchObject({
+      action: "role.updated",
+      targetLabel: "Agent senior",
+      searchTerms: ["Agent"],
+    })
+    expect(event.data?.changes).toEqual([
+      { field: "name", from: "Agent", to: "Agent senior" },
+    ])
+  })
+
+  test("aucune ligne quand rien ne change (même nom, mêmes permissions)", async () => {
+    await RolesServicesImpl.update("agent", { name: "Agent" })
+    await RolesServicesImpl.update("agent", {
+      permissions: ["client:read", "client:create", "account:read"],
+    })
+    expect(write.update).toHaveBeenCalledTimes(2)
+    expect(audit.record).not.toHaveBeenCalled()
+  })
+
+  test("suppression : l'instantané, le nombre de membres et le rôle de reprise", async () => {
+    read.countMembersByRole.mockResolvedValue({ agent: 2 })
+    await RolesServicesImpl.delete("agent", { reassignToId: "manager" })
+
+    expect(audit.record).toHaveBeenCalledTimes(1)
+    expect(audit.record).toHaveBeenCalledWith({
+      authorId: "emp-1",
+      action: "role.deleted",
+      targetId: "agent",
+      targetLabel: "Agent",
+      searchTerms: [],
+      data: {
+        snapshot: {
+          name: "Agent",
+          rank: 4,
+          permissions: [
+            { id: "account:read", name: "account:read" },
+            { id: "client:read", name: "client:read" },
+            { id: "client:create", name: "client:create" },
+          ],
+        },
+        context: { memberCount: 2, reassignedTo: "Manager" },
+      },
+    })
+  })
+
+  test("suppression d'un rôle sans membre : pas de rôle de reprise", async () => {
+    await RolesServicesImpl.delete("agent")
+    const [event] = audit.record.mock.calls[0]
+    expect(event.data?.context).toEqual({ memberCount: 0 })
+  })
+
+  test("un compte sans fiche employé : l'auteur est `null`", async () => {
+    actAs(admin, null)
+    await RolesServicesImpl.delete("agent")
+    expect(audit.record.mock.calls[0][0].authorId).toBeNull()
+  })
+
+  test("rien n'est écrit quand l'action est refusée", async () => {
+    actAs(manager, "emp-2")
+    await expect(
+      RolesServicesImpl.update("patron", { name: "Autre" })
+    ).rejects.toBeInstanceOf(Forbidden)
+    await expect(RolesServicesImpl.delete("patron")).rejects.toBeInstanceOf(
+      Forbidden
+    )
+    write.remove.mockResolvedValue(false)
+    actAs(admin, "emp-1")
+    await expect(RolesServicesImpl.delete("agent")).rejects.toBeInstanceOf(
+      NotFound
+    )
+    expect(audit.record).not.toHaveBeenCalled()
+  })
+
+  test("une panne de préparation du journal ne fait pas échouer l'action", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {})
+    vi.spyOn(audit, "changes").mockImplementation(() => {
+      throw new Error("boom")
+    })
+    const item = await RolesServicesImpl.update("agent", {
+      name: "Agent senior",
+    })
+    expect(item.name).toBe("Agent senior")
+    expect(audit.record).not.toHaveBeenCalled()
+    expect(error).toHaveBeenCalled()
+    error.mockRestore()
   })
 })

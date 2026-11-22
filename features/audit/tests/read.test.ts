@@ -56,6 +56,8 @@ const row: AuditLogRow = {
   context: { commercialMode: undefined },
   changedFields: ["name", "salePrice"],
   amount: null,
+  inputClient: null,
+  inputProperty: null,
 }
 
 beforeEach(() => {
@@ -93,13 +95,17 @@ describe.each([
 describe("collections", () => {
   test("sans argument : la première page, la plus récente d'abord, 25 lignes", async () => {
     await AuditServicesImpl.collections()
-    expect(read.findPage).toHaveBeenCalledWith({
-      page: 1,
-      pageSize: 25,
-      search: "",
-      orderBy: "createdAt",
-      orderDirection: "desc",
-    })
+    expect(read.findPage).toHaveBeenCalledWith(
+      {
+        page: 1,
+        pageSize: 25,
+        search: "",
+        orderBy: "createdAt",
+        orderDirection: "desc",
+      },
+      // Un lecteur qui n'est pas le rôle système ne voit pas les catégories « privé ».
+      { hiddenCategories: ["private"] }
+    )
   })
 
   test("transmet les filtres validés au repository", async () => {
@@ -121,7 +127,8 @@ describe("collections", () => {
         categories: ["sale", "rental"],
         orderBy: "author",
         orderDirection: "asc",
-      })
+      }),
+      expect.anything()
     )
   })
 
@@ -197,6 +204,97 @@ describe("collections", () => {
     })
   })
 
+  test("l'ajout d'une location ou vente : le bien en cible, « Client : Prénom Nom » dessous, même pour une ligne écrite avant (cible « Prénom Nom · Bien »)", async () => {
+    read.findPage.mockResolvedValue({
+      rows: [
+        {
+          ...row,
+          action: "transaction.created",
+          resource: "transaction",
+          category: "sale",
+          targetLabel: "Channel Coco · Appart Orange 1",
+          context: { commercialMode: "sale" },
+          changedFields: [],
+          amount: 200000,
+          inputClient: "Channel Coco",
+          inputProperty: "Appart Orange 1",
+        },
+      ],
+      total: 1,
+      totalPage: 1,
+    })
+    const [item] = (await AuditServicesImpl.collections()).items
+    expect(item).toMatchObject({
+      title: "Vente ajoutée",
+      target: { label: "Appart Orange 1" },
+      summary: "Client : Channel Coco",
+      amount: 200000,
+    })
+  })
+
+  test("l'ajout d'un client : « Prénom Nom » dessous ; sa suppression ou sa modification n'ont pas cette ligne", async () => {
+    const client = {
+      ...row,
+      resource: "client",
+      category: "client",
+      targetLabel: "Channel Coco",
+      changedFields: [],
+    }
+    read.findPage.mockResolvedValue({
+      rows: [
+        { ...client, id: "a", action: "client.created" },
+        { ...client, id: "b", action: "client.deleted" },
+        {
+          ...client,
+          id: "c",
+          action: "client.updated",
+          changedFields: ["phone"],
+        },
+      ],
+      total: 3,
+      totalPage: 1,
+    })
+    const items = (await AuditServicesImpl.collections()).items
+    expect(items.map((item) => item.summary)).toEqual([
+      "Channel Coco",
+      null,
+      "Téléphone",
+    ])
+    expect(items[0].target.label).toBe("Channel Coco")
+  })
+
+  test("le grade d'un employé : « Grade : Employé → Manageur » dessous, lu dans le contexte ; une ligne d'avant n'a que « Grade »", async () => {
+    const employee = {
+      ...row,
+      action: "employee.updated",
+      resource: "employee",
+      category: "team",
+      targetLabel: "Serena Sexton",
+      changedFields: ["roleId"],
+    }
+    read.findPage.mockResolvedValue({
+      rows: [
+        {
+          ...employee,
+          id: "a",
+          context: { previousRole: "Employé", role: "Manageur" },
+        },
+        { ...employee, id: "b", context: null },
+      ],
+      total: 2,
+      totalPage: 1,
+    })
+    const items = (await AuditServicesImpl.collections()).items
+    expect(items.map((item) => item.title)).toEqual([
+      "Employé modifié",
+      "Employé modifié",
+    ])
+    expect(items.map((item) => item.summary)).toEqual([
+      "Grade : Employé → Manageur",
+      "Grade",
+    ])
+  })
+
   test("une action sans employé n'a pas d'auteur ; sans photo ni compte, l'auteur n'a ni photo ni grade", async () => {
     read.findPage.mockResolvedValue({
       rows: [
@@ -222,13 +320,18 @@ describe("collections", () => {
   test("une action retirée du catalogue ne casse pas la liste : sa clé tient lieu de titre", async () => {
     read.findPage.mockResolvedValue({
       rows: [
-        { ...row, action: "zone.created", resource: "zone", changedFields: [] },
+        {
+          ...row,
+          action: "ghost.created",
+          resource: "ghost",
+          changedFields: [],
+        },
       ],
       total: 1,
       totalPage: 1,
     })
     const [item] = (await AuditServicesImpl.collections()).items
-    expect(item).toMatchObject({ title: "zone.created", summary: null })
+    expect(item).toMatchObject({ title: "ghost.created", summary: null })
   })
 
   describe("« À restaurer » (restorable)", () => {
@@ -243,7 +346,8 @@ describe("collections", () => {
       accounts.requirePermission.mockResolvedValue(system as never)
       await AuditServicesImpl.collections({ restorable: "true" })
       expect(read.findPage).toHaveBeenCalledWith(
-        expect.objectContaining({ restorable: true })
+        expect.objectContaining({ restorable: true }),
+        expect.anything()
       )
     })
 
@@ -274,6 +378,28 @@ describe("getById", () => {
     await expect(AuditServicesImpl.getById("nope")).rejects.toBeInstanceOf(
       NotFound
     )
+  })
+
+  test("l'ajout d'une location ou vente : le bien en cible et le client dessous, lus dans la saisie", async () => {
+    read.findById.mockResolvedValue({
+      ...detailRow("transaction.created", "transaction", {
+        v: 1,
+        input: {
+          clientId: { id: "c1", label: "Channel Coco" },
+          propertyId: { id: "p1", label: "Appart Orange 1" },
+          total: 200000,
+        },
+        context: { commercialMode: "sale" },
+      }),
+      targetLabel: "Channel Coco · Appart Orange 1",
+    })
+    const detail = await AuditServicesImpl.getById("log-1")
+    expect(detail).toMatchObject({
+      title: "Vente ajoutée",
+      target: { label: "Appart Orange 1" },
+      summary: "Client : Channel Coco",
+      amount: 200000,
+    })
   })
 
   test("une modification : ce qui a changé, en libellé / ancien / nouveau", async () => {
@@ -360,14 +486,14 @@ describe("getById", () => {
 
   test("une version de `data` inconnue ou absente s'affiche, sans faire échouer la page", async () => {
     read.findById.mockResolvedValue(
-      detailRow("zone.created", "zone", {
+      detailRow("ghost.created", "ghost", {
         v: 9,
         input: { name: "Nord" },
       } as never)
     )
     const detail = await AuditServicesImpl.getById("log-1")
     expect(detail).toMatchObject({
-      title: "zone.created",
+      title: "ghost.created",
       version: 9,
       kind: "event",
     })
@@ -426,15 +552,18 @@ describe("listMyActivities", () => {
 
   test("sans filtre : les actions de la fiche de la session, toute la période, toutes catégories du profil, 8 par page", async () => {
     await AuditServicesImpl.listMyActivities()
-    expect(read.findPage).toHaveBeenCalledWith({
-      page: 1,
-      pageSize: 8,
-      search: "",
-      orderBy: "createdAt",
-      orderDirection: "desc",
-      authorIds: ["my-employee-id"],
-      categories: ["sale", "rental", "property", "client", "account"],
-    })
+    expect(read.findPage).toHaveBeenCalledWith(
+      {
+        page: 1,
+        pageSize: 8,
+        search: "",
+        orderBy: "createdAt",
+        orderDirection: "desc",
+        authorIds: ["my-employee-id"],
+        categories: ["sale", "rental", "property", "client", "account"],
+      },
+      { hiddenCategories: ["private"] }
+    )
   })
 
   test("l'auteur vient de la session, jamais de la requête", async () => {
@@ -457,7 +586,8 @@ describe("listMyActivities", () => {
         search: "éclipse",
         from: "2026-11-16",
         to: "2026-11-22",
-      })
+      }),
+      expect.anything()
     )
   })
 
@@ -644,5 +774,81 @@ describe("getMyActivitySummary", () => {
     })
     expect(summary.kpis.every((k) => k.value === 0 && k.delta === 0)).toBe(true)
     expect(read.countCreations).not.toHaveBeenCalled()
+  })
+})
+
+describe("la catégorie « privé » : lue par le seul rôle système", () => {
+  const privateDetail = (): AuditLogDetailRow => ({
+    ...base,
+    action: "link.created",
+    resource: "link",
+    category: "private",
+    data: {
+      v: 1,
+      input: { title: "Mon favori" },
+      context: { linkScope: "personal" },
+    },
+  })
+
+  test("la liste : un lecteur qui n'est pas le rôle système ne reçoit jamais les lignes privées (exclues avant le total)", async () => {
+    await AuditServicesImpl.collections()
+    expect(read.findPage.mock.calls[0][1]).toEqual({
+      hiddenCategories: ["private"],
+    })
+  })
+
+  test("la liste : demander la catégorie « privé » n'y change rien pour un autre que le rôle système (l'exclusion prime)", async () => {
+    await AuditServicesImpl.collections({ categories: "private" })
+    expect(read.findPage.mock.calls[0][0].categories).toEqual(["private"])
+    expect(read.findPage.mock.calls[0][1]).toEqual({
+      hiddenCategories: ["private"],
+    })
+  })
+
+  test("la liste : le rôle système lit tout, rien n'est exclu", async () => {
+    accounts.requirePermission.mockResolvedValue(system as never)
+    await AuditServicesImpl.collections()
+    expect(read.findPage.mock.calls[0][1]).toEqual({ hiddenCategories: [] })
+  })
+
+  test("le détail d'une ligne privée : introuvable pour un autre que le rôle système, comme si elle n'existait pas", async () => {
+    read.findById.mockResolvedValue(privateDetail())
+    await expect(AuditServicesImpl.getById("log-1")).rejects.toBeInstanceOf(
+      NotFound
+    )
+  })
+
+  test("le détail d'une ligne privée : le rôle système la lit", async () => {
+    accounts.requirePermission.mockResolvedValue(system as never)
+    read.findById.mockResolvedValue(privateDetail())
+    const detail = await AuditServicesImpl.getById("log-1")
+    expect(detail).toMatchObject({
+      category: "private",
+      action: "link.created",
+      context: { linkScope: "personal" },
+    })
+  })
+
+  test("le détail d'une ligne d'une autre catégorie : inchangé pour tout lecteur", async () => {
+    read.findById.mockResolvedValue({
+      ...base,
+      data: { v: 1, changes: [{ field: "name", from: "A", to: "B" }] },
+    })
+    await expect(AuditServicesImpl.getById("log-1")).resolves.toBeDefined()
+  })
+
+  test("« Mes activités » : les lignes privées n'y figurent jamais, même pour le rôle système", async () => {
+    accounts.requirePermission.mockResolvedValue({
+      employeeId: "my-employee-id",
+      role: { kind: "system" },
+    } as never)
+    await AuditServicesImpl.listMyActivities()
+    const [query, scope] = read.findPage.mock.calls[0]
+    expect(query.categories).not.toContain("private")
+    expect(scope).toEqual({ hiddenCategories: [] })
+    // Le profil refuse la catégorie si on la demande.
+    await expect(
+      AuditServicesImpl.listMyActivities({ types: ["private"] } as never)
+    ).rejects.toBeInstanceOf(ValidationError)
   })
 })

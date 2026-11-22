@@ -1,4 +1,4 @@
-import { and, count, desc, eq, isNull } from "drizzle-orm"
+import { and, count, desc, eq, inArray, isNull } from "drizzle-orm"
 
 import { db } from "@/db"
 import {
@@ -102,6 +102,14 @@ export const DecoratorsReadRepositoriesImpl: IDecoratorsReadRepository = {
       .where(and(eq(decorators.id, id), notDeleted))
       .limit(1)
     return row ? rowFactory(row) : null
+  },
+
+  async findByIds(ids) {
+    if (ids.length === 0) return []
+    const rows = await selectDecorators().where(
+      and(inArray(decorators.id, ids), notDeleted)
+    )
+    return rows.map(rowFactory)
   },
 
   findPage(query) {

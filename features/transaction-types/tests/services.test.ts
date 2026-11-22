@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest"
 import { Conflict, NotFound } from "@/core/http/http-errors"
 import type { TransactionTypesSqlInfer } from "@/db/schemas"
 import { AccountsServicesImpl } from "@/features/accounts/services"
+import { AuditServicesImpl } from "@/features/audit/services"
 import { ZonesServicesImpl } from "@/features/zones/services"
 import {
   ForbiddenError,
@@ -19,12 +20,26 @@ import { TransactionTypesServicesImpl } from "../services"
 vi.mock("@/features/accounts/services", () => ({
   AccountsServicesImpl: { requirePermission: vi.fn() },
 }))
+vi.mock("@/features/audit/services", async () => {
+  const diff = await vi.importActual<
+    typeof import("@/features/audit/entities/audit-diff")
+  >("@/features/audit/entities/audit-diff")
+  return {
+    AuditServicesImpl: {
+      record: vi.fn(),
+      recordMany: vi.fn(),
+      changes: diff.auditChanges,
+      values: diff.auditValues,
+    },
+  }
+})
 vi.mock("@/features/zones/services", () => ({
   ZonesServicesImpl: { getById: vi.fn() },
 }))
 vi.mock("../repositories/read", () => ({
   TransactionTypesReadRepositoriesImpl: {
     findById: vi.fn(),
+    findByIds: vi.fn(),
     findByName: vi.fn(),
     findPage: vi.fn(),
     hasAny: vi.fn(),
@@ -43,6 +58,7 @@ vi.mock("../repositories/write", () => ({
 
 const accounts = vi.mocked(AccountsServicesImpl)
 const zones = vi.mocked(ZonesServicesImpl)
+const audit = vi.mocked(AuditServicesImpl)
 const read = vi.mocked(TransactionTypesReadRepositoriesImpl)
 const write = vi.mocked(TransactionTypesWriteRepositoriesImpl)
 
@@ -787,5 +803,261 @@ describe("seedDefaults", () => {
     read.hasAny.mockResolvedValue(true)
     await TransactionTypesServicesImpl.seedDefaults()
     expect(accounts.requirePermission).not.toHaveBeenCalled()
+  })
+})
+
+describe("journal d'audit", () => {
+  const SUD = { id: "zone-sud", name: "Sud" } as const
+
+  beforeEach(() => {
+    accounts.requirePermission.mockResolvedValue({
+      employeeId: "emp-1",
+    } as never)
+    read.findByName.mockResolvedValue(null)
+    read.findByIds.mockResolvedValue([])
+  })
+
+  test("création : la saisie (nom, pourcentage, sens, mode), l'auteur et la cible", async () => {
+    write.create.mockResolvedValue(row)
+    await TransactionTypesServicesImpl.create({
+      name: "Location LS",
+      value: 20,
+      operator: "decrease",
+      commercialMode: "rental",
+    })
+    expect(audit.record).toHaveBeenCalledWith({
+      authorId: "emp-1",
+      action: "transaction-type.created",
+      targetId: "type-id",
+      targetLabel: "Location LS",
+      searchTerms: [],
+      data: {
+        input: {
+          name: "Location LS",
+          value: 20,
+          operator: "decrease",
+          commercialMode: "rental",
+        },
+      },
+    })
+  })
+
+  test("création avec un secteur : une référence figée, le nom du secteur cherchable", async () => {
+    zones.getById.mockResolvedValue({ ...NORD } as never)
+    write.create.mockResolvedValue({ ...row, zoneId: NORD.id })
+    read.findById.mockResolvedValue(listedNord)
+    await TransactionTypesServicesImpl.create({
+      name: "Location LS",
+      value: 20,
+      operator: "decrease",
+      commercialMode: "rental",
+      zoneId: NORD.id,
+    })
+    const [event] = audit.record.mock.calls[0]
+    expect(event.searchTerms).toEqual(["Nord"])
+    expect(event.data?.input).toMatchObject({
+      zoneId: { id: NORD.id, label: "Nord" },
+    })
+  })
+
+  test("modification : l'ancienne et la nouvelle valeur ; l'ancien nom reste cherchable", async () => {
+    read.findByIds.mockResolvedValue([listed])
+    write.update.mockResolvedValue({
+      ...row,
+      name: "Location Vinewood",
+      value: 25,
+    })
+    await TransactionTypesServicesImpl.update("type-id", {
+      name: "Location Vinewood",
+      value: 25,
+    })
+    expect(read.findByIds).toHaveBeenCalledWith(["type-id"])
+    expect(audit.record).toHaveBeenCalledWith({
+      authorId: "emp-1",
+      action: "transaction-type.updated",
+      targetId: "type-id",
+      targetLabel: "Location Vinewood",
+      searchTerms: ["Location LS"],
+      data: {
+        changes: [
+          { field: "name", from: "Location LS", to: "Location Vinewood" },
+          { field: "value", from: 20, to: 25 },
+        ],
+      },
+    })
+  })
+
+  test("modification du secteur : de rien au secteur, puis le secteur retiré", async () => {
+    zones.getById.mockResolvedValue({ ...NORD } as never)
+    read.findByIds.mockResolvedValue([listed])
+    write.update.mockResolvedValue({ ...row, zoneId: NORD.id })
+    read.findById.mockResolvedValue(listedNord)
+    await TransactionTypesServicesImpl.update("type-id", { zoneId: NORD.id })
+    expect(audit.record.mock.calls[0][0].data?.changes).toEqual([
+      { field: "zoneId", from: null, to: { id: NORD.id, label: "Nord" } },
+    ])
+
+    read.findByIds.mockResolvedValue([listedNord])
+    write.update.mockResolvedValue(row)
+    await TransactionTypesServicesImpl.update("type-id", { zoneId: null })
+    expect(audit.record.mock.calls[1][0].data?.changes).toEqual([
+      { field: "zoneId", from: { id: NORD.id, label: "Nord" }, to: null },
+    ])
+  })
+
+  test("aucune ligne quand rien ne change", async () => {
+    read.findByIds.mockResolvedValue([listed])
+    write.update.mockResolvedValue(row)
+    await TransactionTypesServicesImpl.update("type-id", {
+      name: "Location LS",
+      value: 20,
+    })
+    expect(write.update).toHaveBeenCalledTimes(1)
+    expect(audit.record).not.toHaveBeenCalled()
+  })
+
+  test("suppression : l'instantané, relu avant d'être supprimé", async () => {
+    read.findByIds.mockResolvedValue([listedNord])
+    write.delete.mockImplementation(async () => {
+      expect(read.findByIds).toHaveBeenCalledWith(["type-id"])
+      return true
+    })
+    await TransactionTypesServicesImpl.delete("type-id")
+    expect(audit.record).toHaveBeenCalledWith({
+      authorId: "emp-1",
+      action: "transaction-type.deleted",
+      targetId: "type-id",
+      targetLabel: "Location LS",
+      searchTerms: ["Nord"],
+      data: {
+        snapshot: {
+          name: "Location LS",
+          value: 20,
+          operator: "decrease",
+          commercialMode: "rental",
+          zoneId: { id: NORD.id, label: "Nord" },
+        },
+      },
+    })
+  })
+
+  test("suppression multiple : une ligne par marge réellement supprimée, en un lot, dans l'ordre de la demande", async () => {
+    const other: TransactionTypeRow = { ...listed, id: "b", name: "Ventes LS" }
+    read.findByIds.mockResolvedValue([other, listed])
+    write.deleteMany.mockResolvedValue(["b", "type-id"])
+    await TransactionTypesServicesImpl.deleteMany({
+      ids: ["type-id", "ghost", "b"],
+    })
+    expect(audit.record).not.toHaveBeenCalled()
+    const [events] = vi.mocked(audit.recordMany).mock.calls[0]
+    expect(events.map((event) => event.targetId)).toEqual(["type-id", "b"])
+    expect(
+      events.every((event) => event.action === "transaction-type.deleted")
+    ).toBe(true)
+  })
+
+  test("affectation à un secteur : une ligne par marge dont le secteur change, en un lot", async () => {
+    zones.getById.mockResolvedValue({ ...NORD } as never)
+    const sud: TransactionTypeRow = {
+      ...listed,
+      id: "c",
+      name: "Ventes LS",
+      zoneId: SUD.id,
+      zoneName: SUD.name,
+    }
+    // `b` est déjà dans le secteur Nord : elle est « modifiée » en base mais rien ne change pour le journal.
+    read.findByIds.mockResolvedValue([
+      { ...listed, id: "a" },
+      { ...listedNord, id: "b", name: "Ventes Blaine" },
+      sud,
+    ])
+    write.updateManyZone.mockResolvedValue(["a", "b", "c"])
+    await TransactionTypesServicesImpl.setZoneMany({
+      ids: ["a", "b", "c", "ghost"],
+      zoneId: NORD.id,
+    })
+
+    const [events] = vi.mocked(audit.recordMany).mock.calls[0]
+    expect(events.map((event) => event.targetId)).toEqual(["a", "c"])
+    expect(events[0].data?.changes).toEqual([
+      { field: "zoneId", from: null, to: { id: NORD.id, label: "Nord" } },
+    ])
+    expect(events[1].data?.changes).toEqual([
+      {
+        field: "zoneId",
+        from: { id: SUD.id, label: "Sud" },
+        to: { id: NORD.id, label: "Nord" },
+      },
+    ])
+    expect(events.every((event) => event.authorId === "emp-1")).toBe(true)
+  })
+
+  test("détacher les marges de leur secteur : le secteur retiré", async () => {
+    read.findByIds.mockResolvedValue([{ ...listedNord, id: "a" }])
+    write.updateManyZone.mockResolvedValue(["a"])
+    await TransactionTypesServicesImpl.setZoneMany({ ids: ["a"], zoneId: null })
+    const [events] = vi.mocked(audit.recordMany).mock.calls[0]
+    expect(events[0].data?.changes).toEqual([
+      { field: "zoneId", from: { id: NORD.id, label: "Nord" }, to: null },
+    ])
+  })
+
+  test("affectation sans aucune marge modifiée : rien n'est écrit", async () => {
+    zones.getById.mockResolvedValue({ ...NORD } as never)
+    write.updateManyZone.mockResolvedValue([])
+    await TransactionTypesServicesImpl.setZoneMany({
+      ids: ["a"],
+      zoneId: NORD.id,
+    })
+    expect(audit.recordMany).not.toHaveBeenCalled()
+  })
+
+  test("un compte sans fiche employé : l'auteur est `null`", async () => {
+    accounts.requirePermission.mockResolvedValue({ employeeId: null } as never)
+    write.create.mockResolvedValue(row)
+    await TransactionTypesServicesImpl.create({
+      name: "Location LS",
+      value: 20,
+      operator: "decrease",
+      commercialMode: "rental",
+    })
+    expect(audit.record.mock.calls[0][0].authorId).toBeNull()
+  })
+
+  test("rien n'est écrit quand l'action est refusée (nom pris, introuvable)", async () => {
+    read.findByName.mockResolvedValue(row)
+    await expect(
+      TransactionTypesServicesImpl.create({
+        name: "Location LS",
+        value: 20,
+        operator: "decrease",
+        commercialMode: "rental",
+      })
+    ).rejects.toBeInstanceOf(Conflict)
+    write.delete.mockResolvedValue(false)
+    await expect(
+      TransactionTypesServicesImpl.delete("type-id")
+    ).rejects.toBeInstanceOf(NotFound)
+    expect(audit.record).not.toHaveBeenCalled()
+  })
+
+  test("une panne de lecture de l'avant ne fait pas échouer l'action : la ligne manque", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {})
+    read.findByIds.mockRejectedValue(new Error("boom"))
+    write.delete.mockResolvedValue(true)
+    await expect(
+      TransactionTypesServicesImpl.delete("type-id")
+    ).resolves.toBeUndefined()
+    expect(audit.record).not.toHaveBeenCalled()
+    expect(error).toHaveBeenCalled()
+    error.mockRestore()
+  })
+
+  test("le seed n'écrit rien dans le journal", async () => {
+    read.hasAny.mockResolvedValue(false)
+    write.createMany.mockResolvedValue([row])
+    await TransactionTypesServicesImpl.seedDefaults()
+    expect(audit.record).not.toHaveBeenCalled()
+    expect(audit.recordMany).not.toHaveBeenCalled()
   })
 })

@@ -70,8 +70,8 @@ describe("formatAmount", () => {
   // Le séparateur de milliers est une espace insécable fine : on le normalise.
   const plain = (text: string) => text.replace(/\s/g, " ")
 
-  test("vente : montant seul ; loyer : par mois", () => {
+  test("vente : montant seul ; location : par jour", () => {
     expect(plain(formatAmount(1_250_000))).toBe("1 250 000 $")
-    expect(plain(formatAmount(12_500, true))).toBe("12 500 $ / mois")
+    expect(plain(formatAmount(60, true))).toBe("60 $ / jour")
   })
 })

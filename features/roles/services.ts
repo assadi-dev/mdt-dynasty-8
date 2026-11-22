@@ -8,6 +8,9 @@ import {
 } from "@/core/http/http-errors"
 import { DEFAULT_ROLES, type DefaultRoleKey } from "@/core/roles"
 import type { RolesSqlInfer } from "@/db/schemas"
+import type { RecordAuditDto } from "@/features/audit/dto/schema"
+import { AuditServicesImpl } from "@/features/audit/services"
+import { auditSafely } from "@/lib/audit-safely"
 import { ValidationError } from "@/lib/errors"
 
 import type { Role, RoleListItem } from "./dto/schema"
@@ -138,11 +141,19 @@ function listItemFactory(
 // `accounts` importe déjà ce fichier (rôle de la session, droits) : l'importer à son tour en tête
 // de fichier ferait un cycle de modules, qui détraque aussi les doublures des tests. Il se charge
 // donc à l'appel.
-async function requireActorRole(permission: Permission): Promise<Role> {
+async function requireActor(
+  permission: Permission
+): Promise<{ role: Role; authorId: string | null }> {
   const { AccountsServicesImpl } = await import("@/features/accounts/services")
-  const { role } = await AccountsServicesImpl.requirePermission(permission)
+  const { role, employeeId } =
+    await AccountsServicesImpl.requirePermission(permission)
   if (!role) throw new Forbidden(`Permission manquante : ${permission}.`)
-  return role
+  // L'auteur du journal est la fiche de l'employé qui agit (`null` pour un compte sans fiche).
+  return { role, authorId: employeeId }
+}
+
+async function requireActorRole(permission: Permission): Promise<Role> {
+  return (await requireActor(permission)).role
 }
 
 async function requireRole(id: string): Promise<Role> {
@@ -174,6 +185,47 @@ function assertCanGrant(actor: Role, permissions: readonly Permission[]) {
       "Vous ne pouvez accorder ou retirer que des actions que vous possédez."
     )
   }
+}
+
+// ---- Journal d'audit des rôles (`decisions/historique-des-actions.md`, catégorie « équipe ») -------------------------------
+
+// Un rôle tel que le journal le compare : son nom, son rang (celui de la page : le niveau de la base, de 0, plus un) et ses permissions
+// **comme on les stocke** (`collapsePermissions` : un contrôle total est un seul élément, ses actions ne s'y ajoutent pas). Chaque
+// permission est un élément `{ id, name }` portant sa clé ; la vue du journal en écrit le libellé à la lecture.
+function auditSourceFactory(role: Role) {
+  return {
+    name: role.name,
+    rank: role.level + 1,
+    permissions: collapsePermissions(role.permissions).map((permission) => ({
+      id: permission,
+      name: permission,
+    })),
+  }
+}
+
+// L'événement du journal d'un rôle : son nom figé, et l'ancien nom (en cas de renommage) cherchable.
+function roleEventFactory(
+  authorId: string | null,
+  action: "role.created" | "role.updated" | "role.deleted",
+  role: Pick<Role, "id" | "name">,
+  data: NonNullable<RecordAuditDto["data"]>,
+  formerName?: string
+): RecordAuditDto {
+  return {
+    authorId,
+    action,
+    targetId: role.id,
+    targetLabel: role.name,
+    searchTerms: formerName && formerName !== role.name ? [formerName] : [],
+    data,
+  }
+}
+
+// Écrit la ligne préparée par `prepare` (`null` : rien à écrire). Préparer ne fait jamais échouer l'action, le rôle est déjà écrit
+// (`auditSafely`) ; `record` ne lève jamais non plus (cf. `audit/services.ts`).
+async function recordAudit(prepare: () => RecordAuditDto | null) {
+  const event = await auditSafely(prepare)
+  if (event) await AuditServicesImpl.record(event)
 }
 
 // Les actions ajoutées ou retirées entre deux listes (contrôles totaux dépliés : seuls les droits
@@ -249,7 +301,7 @@ export const RolesServicesImpl: RolesServices = {
   },
 
   async create(dto) {
-    const actor = await requireActorRole("role:create")
+    const { role: actor, authorId } = await requireActor("role:create")
     const data = unwrap(rolesValidator.validateCreate(dto))
     const after = await requireRole(data.afterRoleId)
     // Un rôle se place sous le sien (ou juste sous lui), jamais au-dessus. L'Admin, au rang 0,
@@ -260,8 +312,10 @@ export const RolesServicesImpl: RolesServices = {
     await assertNameAvailable(data.name)
 
     let permissions: Permission[] = []
+    let copiedFrom: Role | null = null
     if (data.copyFromRoleId) {
       const source = await requireRole(data.copyFromRoleId)
+      copiedFrom = source
       // Copier l'Admin ne rapporte pas ses actions réservées, ni des contrôles totaux qu'il n'a que
       // par construction : sa copie reçoit ses actions une à une.
       permissions = (
@@ -276,11 +330,18 @@ export const RolesServicesImpl: RolesServices = {
       { name: data.name, level: after.level + 1 },
       collapsePermissions(RolesServicesImpl.withImpliedRead(permissions))
     )
-    return listItemFactory(actor, await roleFactory(row), 0)
+    const created = await roleFactory(row)
+    await recordAudit(() =>
+      roleEventFactory(authorId, "role.created", created, {
+        input: AuditServicesImpl.values("role", auditSourceFactory(created)),
+        ...(copiedFrom && { context: { copiedFrom: copiedFrom.name } }),
+      })
+    )
+    return listItemFactory(actor, created, 0)
   },
 
   async update(id, dto) {
-    const actor = await requireActorRole("role:update")
+    const { role: actor, authorId } = await requireActor("role:update")
     const roleId = unwrap(rolesValidator.validateId(id))
     const data = unwrap(rolesValidator.validateUpdate(dto))
     const current = await requireRole(roleId)
@@ -316,12 +377,31 @@ export const RolesServicesImpl: RolesServices = {
       permissions && collapsePermissions(permissions)
     )
     if (!row) throw new NotFound(ROLE_NOT_FOUND)
+    const updated = await roleFactory(row)
+    // Ce qui a changé entre le rôle lu avant l'écriture et le rôle relu : le nom, les permissions ajoutées et retirées. Rien quand
+    // rien ne change (renvoyer la même liste, un nom identique).
+    await recordAudit(() => {
+      const changes = AuditServicesImpl.changes(
+        "role",
+        auditSourceFactory(current),
+        auditSourceFactory(updated)
+      )
+      return changes.length === 0
+        ? null
+        : roleEventFactory(
+            authorId,
+            "role.updated",
+            updated,
+            { changes },
+            current.name
+          )
+    })
     const counts = await RolesReadRepositoriesImpl.countMembersByRole()
-    return listItemFactory(actor, await roleFactory(row), counts[row.id] ?? 0)
+    return listItemFactory(actor, updated, counts[row.id] ?? 0)
   },
 
   async delete(id, dto = {}) {
-    const actor = await requireActorRole("role:delete")
+    const { role: actor, authorId } = await requireActor("role:delete")
     const roleId = unwrap(rolesValidator.validateId(id))
     const { reassignToId } = unwrap(rolesValidator.validateDelete(dto))
     const target = await requireRole(roleId)
@@ -336,13 +416,14 @@ export const RolesServicesImpl: RolesServices = {
         "Choisissez le rôle que recevront les membres avant de supprimer celui-ci."
       )
     }
+    let heir: Role | null = null
     if (reassignToId) {
       if (reassignToId === target.id) {
         throw new BadRequest(
           "Les membres ne peuvent pas rester dans le rôle supprimé."
         )
       }
-      const heir = await requireRole(reassignToId)
+      heir = await requireRole(reassignToId)
       if (heir.kind === "system") {
         throw new BadRequest("Un compte ne se réaffecte pas au rôle Admin.")
       }
@@ -351,6 +432,16 @@ export const RolesServicesImpl: RolesServices = {
     if (!(await RolesWriteRepositoriesImpl.remove(target.id, reassignToId))) {
       throw new NotFound(ROLE_NOT_FOUND)
     }
+    // L'instantané du rôle supprimé, le nombre de membres touchés et le rôle qui les reprend.
+    await recordAudit(() =>
+      roleEventFactory(authorId, "role.deleted", target, {
+        snapshot: AuditServicesImpl.values("role", auditSourceFactory(target)),
+        context: {
+          memberCount,
+          ...(heir && { reassignedTo: heir.name }),
+        },
+      })
+    )
   },
 
   // Idempotent : crée Admin, Patron, Manageur et Employé s'ils manquent, sans toucher à un rôle existant.

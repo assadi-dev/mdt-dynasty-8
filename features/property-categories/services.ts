@@ -7,6 +7,9 @@ import type {
   PropertyCategoriesSqlInsert,
 } from "@/db/schemas"
 import { AccountsServicesImpl } from "@/features/accounts/services"
+import type { RecordAuditDto } from "@/features/audit/dto/schema"
+import { AuditServicesImpl } from "@/features/audit/services"
+import { auditSafely } from "@/lib/audit-safely"
 import { ValidationError } from "@/lib/errors"
 
 import type {
@@ -77,6 +80,85 @@ function seedRowsFactory(
   })
 }
 
+// ---- Journal d'audit (catégories de biens, `decisions/historique-des-actions.md`, catégorie « paramètres ») ---------------------------------------
+
+// Une catégorie de bien tel que le journal le compare : son nom et sa visibilité.
+const auditSourceFactory = (
+  row: Pick<PropertyCategoriesSqlInfer, "name" | "isVisible">
+) => ({
+  name: row.name,
+  isVisible: row.isVisible,
+})
+
+// L'événement du journal : le nom figé, et l'ancien nom (en cas de renommage) cherchable.
+function auditEventFactory(
+  authorId: string | null,
+  action:
+    | "property-category.created"
+    | "property-category.updated"
+    | "property-category.deleted",
+  row: Pick<PropertyCategoriesSqlInfer, "id" | "name">,
+  data: NonNullable<RecordAuditDto["data"]>,
+  formerName?: string
+): RecordAuditDto {
+  return {
+    authorId,
+    action,
+    targetId: row.id,
+    targetLabel: row.name,
+    searchTerms: formerName && formerName !== row.name ? [formerName] : [],
+    data,
+  }
+}
+
+// L'auteur : la fiche de l'employé qui agit (`null` pour un compte sans fiche).
+const authorOf = (user: { employeeId?: string | null }) =>
+  user.employeeId ?? null
+
+// Les lignes lues **avant** une écriture (une suppression ne les relit plus ; un changement de visibilité les a changées), par id.
+async function readForAudit(ids: string[]) {
+  return auditSafely(async () => {
+    const rows = await PropertyCategoriesReadRepositoriesImpl.findByIds(ids)
+    return new Map(rows.map((row) => [row.id, row]))
+  })
+}
+
+// `property-category.updated` : ce qui a changé entre l'avant et l'après. `null` quand rien ne change ou que l'avant n'a pas pu être lu.
+function updatedEvent(
+  authorId: string | null,
+  before: PropertyCategoriesSqlInfer | undefined,
+  after: PropertyCategoriesSqlInfer
+) {
+  if (!before) return null
+  const changes = AuditServicesImpl.changes(
+    "property-category",
+    auditSourceFactory(before),
+    auditSourceFactory(after)
+  )
+  return changes.length === 0
+    ? null
+    : auditEventFactory(
+        authorId,
+        "property-category.updated",
+        after,
+        { changes },
+        before.name
+      )
+}
+
+// `property-category.deleted` : l'instantané.
+function deletedEvent(
+  authorId: string | null,
+  row: PropertyCategoriesSqlInfer
+) {
+  return auditEventFactory(authorId, "property-category.deleted", row, {
+    snapshot: AuditServicesImpl.values(
+      "property-category",
+      auditSourceFactory(row)
+    ),
+  })
+}
+
 // Le nom doit être libre, ou être celui de la catégorie modifiée (`exceptId`).
 async function assertNameAvailable(name: string, exceptId?: string) {
   const existing = await PropertyCategoriesReadRepositoriesImpl.findByName(name)
@@ -111,55 +193,107 @@ export const PropertyCategoriesServicesImpl: PropertyCategoriesServices = {
   },
 
   async create(dto) {
-    await AccountsServicesImpl.requirePermission("property-category:create")
+    const user = await AccountsServicesImpl.requirePermission(
+      "property-category:create"
+    )
     const data = unwrap(propertyCategoriesValidator.validateCreate(dto))
     await assertNameAvailable(data.name)
     const row = await PropertyCategoriesWriteRepositoriesImpl.create(data)
+    const event = await auditSafely(() =>
+      auditEventFactory(authorOf(user), "property-category.created", row, {
+        input: AuditServicesImpl.values(
+          "property-category",
+          auditSourceFactory(row)
+        ),
+      })
+    )
+    if (event) await AuditServicesImpl.record(event)
     return propertyCategoryFactory(row)
   },
 
   async update(id, dto) {
-    await AccountsServicesImpl.requirePermission("property-category:update")
+    const user = await AccountsServicesImpl.requirePermission(
+      "property-category:update"
+    )
     const categoryId = unwrap(propertyCategoriesValidator.validateId(id))
     const data = unwrap(propertyCategoriesValidator.validateUpdate(dto))
     if (data.name !== undefined)
       await assertNameAvailable(data.name, categoryId)
+    // L'avant se relit avant l'écriture (PostgreSQL ne rend pas l'ancienne ligne d'un `UPDATE … RETURNING`).
+    const before = await readForAudit([categoryId])
     const row = await PropertyCategoriesWriteRepositoriesImpl.update(
       categoryId,
       data
     )
     if (!row) throw new NotFound(PROPERTY_CATEGORY_NOT_FOUND)
+    // Rien n'est écrit quand rien ne change (mêmes valeurs renvoyées).
+    const event = await auditSafely(() =>
+      updatedEvent(authorOf(user), before?.get(categoryId), row)
+    )
+    if (event) await AuditServicesImpl.record(event)
     return propertyCategoryFactory(row)
   },
 
   async delete(id) {
-    await AccountsServicesImpl.requirePermission("property-category:delete")
+    const user = await AccountsServicesImpl.requirePermission(
+      "property-category:delete"
+    )
     const categoryId = unwrap(propertyCategoriesValidator.validateId(id))
+    const before = await readForAudit([categoryId])
     if (!(await PropertyCategoriesWriteRepositoriesImpl.delete(categoryId))) {
       throw new NotFound(PROPERTY_CATEGORY_NOT_FOUND)
     }
+    const event = await auditSafely(() => {
+      const row = before?.get(categoryId)
+      return row ? deletedEvent(authorOf(user), row) : null
+    })
+    if (event) await AuditServicesImpl.record(event)
   },
 
   async deleteMany(dto) {
-    await AccountsServicesImpl.requirePermission("property-category:delete")
+    const user = await AccountsServicesImpl.requirePermission(
+      "property-category:delete"
+    )
     const { ids } = unwrap(propertyCategoriesValidator.validateDeleteMany(dto))
+    const before = await readForAudit(ids)
     const deleted = new Set(
       await PropertyCategoriesWriteRepositoriesImpl.deleteMany(ids)
     )
+    // Une ligne par élément réellement supprimé, en un lot (`batchId`), dans l'ordre de la demande.
+    const events = await auditSafely(() =>
+      ids.flatMap((id) => {
+        const row = before?.get(id)
+        return deleted.has(id) && row ? [deletedEvent(authorOf(user), row)] : []
+      })
+    )
+    if (events?.length) await AuditServicesImpl.recordMany(events)
     return manyResultFactory(ids, deleted)
   },
 
   async setVisibilityMany(dto) {
-    await AccountsServicesImpl.requirePermission("property-category:update")
+    const user = await AccountsServicesImpl.requirePermission(
+      "property-category:update"
+    )
     const { ids, isVisible } = unwrap(
       propertyCategoriesValidator.validateSetVisibilityMany(dto)
     )
+    const before = await readForAudit(ids)
     const updated = new Set(
       await PropertyCategoriesWriteRepositoriesImpl.updateManyVisibility(
         ids,
         isVisible
       )
     )
+    // Une ligne `property-category.updated` par élément dont la visibilité change réellement (un élément déjà dans cet état n'en a pas), en un lot.
+    const events = await auditSafely(() =>
+      ids.flatMap((id) => {
+        const row = before?.get(id)
+        if (!updated.has(id) || !row) return []
+        const event = updatedEvent(authorOf(user), row, { ...row, isVisible })
+        return event ? [event] : []
+      })
+    )
+    if (events?.length) await AuditServicesImpl.recordMany(events)
     return manyResultFactory(ids, updated)
   },
 
