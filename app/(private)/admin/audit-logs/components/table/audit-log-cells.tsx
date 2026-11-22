@@ -67,7 +67,7 @@ export function AuditLogAuthorCell({ author }: { author: AuditLog["author"] }) {
 const PILL =
   "inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-[11px] leading-none font-semibold"
 
-// Le montant d'une vente ou d'une location, à droite de la ligne d'action : pastille or, « / mois » pour une location. Les autres
+// Le montant d'une vente ou d'une location, à droite de la ligne d'action : pastille or, « / jour » pour une location. Les autres
 // lignes n'ont rien : le type d'action (création, suppression…) a sa colonne.
 export function AuditLogTag({ log }: { log: AuditLogFeedItem }) {
   if (log.amount === null) return null

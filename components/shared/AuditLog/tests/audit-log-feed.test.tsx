@@ -70,19 +70,19 @@ test("le résumé d'une modification est affiché sous le titre", () => {
   expect(screen.getByText("Prénom, Téléphone")).toBeInTheDocument()
 })
 
-test("le montant d'une vente, le loyer par mois, rien sans montant", () => {
+test("le montant d'une vente, le loyer par jour, rien sans montant", () => {
   render(
     <AuditLogFeed
       now={NOW}
       items={[
         item("a", { amount: 1_250_000, commercialMode: "sale" }),
-        item("b", { amount: 12_500, commercialMode: "rental" }),
+        item("b", { amount: 60, commercialMode: "rental" }),
         item("c"),
       ]}
     />
   )
   expect(screen.getByText(/1\s250\s000\s\$$/)).toBeInTheDocument()
-  expect(screen.getByText(/12\s500\s\$\s\/\smois/)).toBeInTheDocument()
+  expect(screen.getByText(/60\s\$\s\/\sjour/)).toBeInTheDocument()
   expect(screen.getAllByText(/\$/)).toHaveLength(2)
 })
 

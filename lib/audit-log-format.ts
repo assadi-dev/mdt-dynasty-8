@@ -39,8 +39,8 @@ export function groupByDay<T>(
   return days
 }
 
-// « 1 250 000 $ », « 12 500 $ / mois »
-export function formatAmount(value: number, perMonth = false) {
+// « 1 250 000 $ », « 60 $ / jour » : une location se paie **par jour**.
+export function formatAmount(value: number, perDay = false) {
   const formatted = new Intl.NumberFormat(LOCALE).format(value)
-  return perMonth ? `${formatted} $ / mois` : `${formatted} $`
+  return perDay ? `${formatted} $ / jour` : `${formatted} $`
 }
