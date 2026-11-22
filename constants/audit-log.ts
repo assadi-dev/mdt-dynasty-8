@@ -88,6 +88,9 @@ export const AUDIT_LOG = {
     // Le contexte d'une ligne : la clé écrite par la feature, le libellé que la page lit.
     contextLabel: {
       commercialMode: "Mode",
+      // Un changement de grade : les noms écrits en clair à côté des identifiants.
+      previousRole: "Ancien grade",
+      role: "Nouveau grade",
       // Une suspension d'employé : le motif, et ses dates (la fin absente : sans fin).
       reason: "Motif",
       startedAt: "Début",
