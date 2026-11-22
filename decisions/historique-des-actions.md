@@ -160,7 +160,7 @@ Faits dans `features/audit/` : `entities/audit-catalog.ts` (le catalogue), `enti
 
   Le sélecteur de période de la page envoie `from` et `to` (« Cette semaine » par défaut) ; l'API sans période rend tout. `dayParam`, le jour `AAAA-MM-JJ`, a été **promu dans `core/params.ts`** (le tableau de bord l'importe maintenant) plutôt
   que dupliqué.
-- **Pas encore fait** : le repository de lecture et le service qui lit (liste, détail), la route, les permissions `audit-log:*`, et l'instrumentation des features (les clients sont faits, voir ci-dessous).
+- **Pas encore fait** à ce stade : le repository de lecture et le service qui lit, la route, les permissions et l'instrumentation des features — **faits depuis** (voir « Instrumentation » et « Lecture » ci-dessous).
 
 ### Instrumentation des features (22/11/2026)
 
@@ -201,6 +201,22 @@ Le **service de la feature écrit** son journal, après l'écriture réussie, pa
   - **Ouvert** : le libellé figé d'un `account.deleted` fait par un administrateur **garde le nom** de la personne (c'est ce qui dit qui a été supprimé) alors que le compte est anonymisé ; à confirmer. Aucun appareil ni adresse IP n'est gardé à la connexion, et les **échecs de connexion** ne s'écrivent pas (point non tranché plus bas).
 - **Avant de tester sur une vraie base**, `0036` doit être appliquée : sinon chaque action instrumentée consigne une erreur d'écriture (sans conséquence fonctionnelle).
 
+### Lecture : repository, service et routes (22/11/2026)
+
+La liste et le détail de la page admin. **Un seul repository de lecture et une seule fabrique de vues serviront aussi au profil** (« Mes activités » : même `findPage`, borné à la fiche de la session) : rien n'est écrit pour l'un qui ne serve pas à l'autre.
+
+- **Permissions** (`features/roles/entities/permissions.ts`) : `audit-log` = `read`, **`read-all`**, `export`, `delete`, `purge`, `restore`. `read` = ses propres actions, `read-all` = tout le journal (la page admin) ; **`delete`, `purge` et `restore` sont désormais dans `SYSTEM_ONLY_PERMISSIONS`** (le contrôle total du Patron se déplie sans elles). Libellé « Voir tout » ; l'entrée « Journal d'audit » du menu exige `audit-log:read-all`.
+- **`AuditServicesImpl.collections(query)`** (`audit-log:read-all`) : une page de **vues** (`AuditLog`), sans argument la plus récente d'abord. **`getById(id)`** (`audit-log:read-all`) : le détail (`AuditLogDetail`), `NotFound` si inconnu. Le filtre **`restorable=true` est réservé au rôle système** (`ForbiddenError("audit-log:restore")` sinon : l'écran « À restaurer » est celui qui restaure) ; `restorable=false` ne filtre pas.
+- **La vue d'une ligne** (`entities/audit-view.ts`, fonctions pures) : `title` (« Client modifié » ; une transaction dit son mode, « Vente ajoutée » / « Location modifiée », lu dans `context.commercialMode`), `summary` (une modification : les libellés des champs modifiés, « Nom, Prix de vente »), `target { id, label }` (le nom **figé**), `author { id, firstName, lastName, photoUrl, role }` (`null` sans employé), `batchId`, `commercialMode` et `amount` (le total d'une transaction, lu dans `input` ou `snapshot`), `restorable`. Les titres vivent dans le catalogue (`AUDIT_ACTION_TITLES`, `AUDIT_TRANSACTION_TITLES`) : **rien n'est stocké**, une reformulation vaut aussi pour l'historique.
+- **Le détail** ajoute `kind`, `version`, `changes` (`value` : ancien → nouveau, une énumération par son libellé ; `rich` : `chars` + blocs retirés / ajoutés ; `list` : éléments ajoutés / retirés), `input` (la saisie) et `snapshot` (l'instantané), chacun en libellé / nature / valeur dans l'ordre du catalogue, et `context`. **Une action, un champ ou une version inconnus s'affichent avec leur clé brute** (`nature: "unknown"`), sans faire échouer la page.
+- **La liste ne charge pas `data`** : le repository lit par un chemin JSON `data -> 'context'`, `jsonb_path_query_array(data, '$.changes[*].field')` (les clés des champs modifiés) et `coalesce(data #> '{input,total}', data #> '{snapshot,total}')` ; le détail charge `data` en entier, par identifiant.
+- **Recherche sans casse ni accents, côté SQL et côté saisie** : la saisie passe par `normalizeSearchText` (la fonction qui écrit `searchText`) ; `searchText` est comparé tel quel, et le prénom et le nom de l'auteur par `regexp_replace(normalize(lower(…), NFD), '[\u0300-\u036f]', '', 'g')` : « eva » trouve « Éva », « eclipse » trouve « Éclipse ». Chaque mot est cherché dans la cible, ses références ou l'auteur (`paginations`, AND entre les mots).
+- **Filtres** : `from` / `to` (jours, `to` jusqu'à la fin de son jour : `dayStart` est promu dans `core/dates.ts`, le tableau de bord l'importe), `authorIds`, `categories`, `resources`, `actions`, `targetId`, `batchId`, `restorable`. Tri : `createdAt` (défaut, décroissant), `author` (nom puis prénom), `action`, `category`, `targetLabel` ; `id` départage.
+- **« Restaurable »** : une suppression d'une ressource restaurable (`AUDIT_RESTORABLE_RESOURCES` : client, bien, transaction ; **pas** un compte) **qu'aucune ligne de la même cible n'a suivie** (`NOT EXISTS` d'une ligne plus récente, par l'index `(resource, target_id, created_at)`). Le même prédicat filtre (`restorable=true`) et pose la colonne `restorable` de chaque ligne.
+- **Routes** (`app/api/v1/(audit-logs)/`) : `GET /api/v1/audit-logs` et `GET /api/v1/audit-log/[id]`. **Lecture seule** : aucune écriture par l'API, le journal s'écrit par les services.
+- **Vérifié sur une base Postgres jetable** (détruite ensuite), avec de vraies lignes : recherche sans accents (cible, adresse, auteur, deux mots dans n'importe quel ordre, jokers `%` et `_` cherchés littéralement), périodes, filtres, tri par auteur, pagination sans ligne perdue ni doublée, colonnes lues par chemin JSON, « à restaurer » (une suppression suivie d'une restauration n'en est plus une, un compte jamais), `findById`.
+- **Point d'attention** : un Patron créé **avant** `read-all` a `audit-log:read` mais pas `audit-log:read-all`, et `completeDefaultPermissions` n'ajoute que les ressources sans aucune ligne : il faut lui accorder « Voir tout » (par l'éditeur de rôle) ou étendre le seed (voir « Points ouverts »).
+
 ### Page admin : détail en fenêtre, pas en aside (20/11/2026)
 
 - **Le détail d'une ligne s'ouvre dans une fenêtre à corps scrollable** (en-tête et pied fixes), **pas dans un panneau latéral** : choix de l'utilisateur, parce que le
@@ -240,6 +256,7 @@ Le **service de la feature écrit** son journal, après l'écriture réussie, pa
 
 ## Points ouverts
 
+- **Le Patron existant et `audit-log:read-all`** *(à trancher)* : `completeDefaultPermissions` n'ajoute le contrôle total qu'aux ressources sur lesquelles le Patron n'a **aucune** ligne ; un Patron seedé avec `audit-log:read` ne reçoit donc pas `read-all`. Soit l'Admin le coche dans l'éditeur de rôle, soit le seed ajoute les nouvelles actions d'une ressource que le Patron contrôle déjà.
 - **Rôles personnalisés existants** *(proposé, sans réponse)* : leur accorder `audit-log:read` une fois par un script de seed (ma préférence : voir sa
   propre trace n'est pas un privilège), ou laisser l'Admin le cocher à la main.
 - **Références** (type, catégorie, secteur, client) *(proposé, sans objection)* : stocker `{ id, label }` figé pour que le journal reste lisible après

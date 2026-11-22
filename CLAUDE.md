@@ -383,7 +383,7 @@ via URL signée ou publique selon que le bien est publié.
 - `.env` a été versionné par le passé : ses secrets sont dans l'historique git et
   doivent être changés si le dépôt a été poussé.
 - Pas encore implémentés : journal d'audit (depuis le 21/11/2026 la table `audit_logs`, le catalogue et le service d'écriture existent, les clients, les biens, les transactions et les comptes écrivent
-  dans le journal (22/11/2026 ; ni l'équipe ni l'agence encore) et la lecture reste simulée : `decisions/historique-des-actions.md`), règle « dernier Admin » (à poser avec les
+  dans le journal (22/11/2026 ; ni l'équipe ni l'agence encore) et « Mes activités » lit encore un mock ; la lecture du journal d'agence (`GET /api/v1/audit-logs`, `/audit-log/[id]`, permission `audit-log:read-all`) existe côté serveur : `decisions/historique-des-actions.md`), règle « dernier Admin » (à poser avec les
   actions supprimer / changer de rôle), création / blocage / reset de compte côté service.
 - Points ouverts : comptes en attente de validation (`account:validate` ?), actions de
   Charges / Fournitures / Fourrière. (Ordre Nom/Prénom : tranché le 22/10/2026, voir
