@@ -10,8 +10,8 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 
-import { useThemePreference } from "../../hooks/use-theme-preference"
-import { THEME_OPTIONS, type ThemeChoice } from "../../types/profile"
+import { THEME_OPTIONS, type ThemeChoice } from "@/constants/theme"
+import { useThemePreference } from "@/hooks/use-theme-preference"
 import { SectionCard } from "../section-card"
 
 const HINTS: Record<ThemeChoice, string> = {

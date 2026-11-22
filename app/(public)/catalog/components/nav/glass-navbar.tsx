@@ -5,6 +5,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { cn } from "cn"
 
+import { ThemeSelect } from "@/components/shared/ThemeSelect/theme-select"
 import { APP_PAGES } from "@/core/page-and-routes"
 
 import { useScrolled } from "../../hooks/use-scrolled"
@@ -60,13 +61,16 @@ export function GlassNavbar() {
           })}
         </ul>
 
-        <Link
-          href={APP_PAGES.signIn.path}
-          className="flex items-center gap-1.5 font-lux-body text-[12.5px] text-subtle transition-colors hover:text-foreground"
-        >
-          <User className="size-4" />
-          Espace membre
-        </Link>
+        <div className="flex items-center gap-4">
+          <ThemeSelect className="size-9 border-primary/40 bg-primary/8 text-gold-soft hover:bg-primary/16" />
+          <Link
+            href={APP_PAGES.signIn.path}
+            className="flex items-center gap-1.5 font-lux-body text-[12.5px] text-subtle transition-colors hover:text-foreground"
+          >
+            <User className="size-4" />
+            Espace membre
+          </Link>
+        </div>
       </nav>
     </div>
   )

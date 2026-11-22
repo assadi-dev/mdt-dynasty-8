@@ -3,7 +3,7 @@
 import { useTheme } from "next-themes"
 import { useSyncExternalStore } from "react"
 
-import { THEME_OPTIONS, type ThemeChoice } from "../types/profile"
+import { THEME_OPTIONS, type ThemeChoice } from "@/constants/theme"
 
 const subscribe = () => () => {}
 

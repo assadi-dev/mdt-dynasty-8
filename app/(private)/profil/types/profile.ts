@@ -59,12 +59,3 @@ export type ChangePasswordValues = z.infer<typeof changePasswordSchema>
 // Suppression du compte : même DTO que le serveur (le mot de passe actuel est redemandé).
 export const deleteAccountFormSchema = deleteMyAccountSchema
 export type DeleteAccountValues = z.infer<typeof deleteAccountFormSchema>
-
-// Thème de l'interface : « system » suit le réglage de l'appareil. Les valeurs sont celles
-// de `next-themes` (`useTheme`), qui garde le choix dans le navigateur.
-export const THEME_OPTIONS = [
-  { value: "system", label: "Système" },
-  { value: "light", label: "Clair" },
-  { value: "dark", label: "Sombre" },
-] as const
-export type ThemeChoice = (typeof THEME_OPTIONS)[number]["value"]
