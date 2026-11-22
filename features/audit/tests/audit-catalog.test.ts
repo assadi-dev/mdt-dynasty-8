@@ -272,6 +272,53 @@ describe("catalogue de l'agence : les décorateurs (decorator)", () => {
   })
 })
 
+describe("catalogue de l'agence : la galerie (gallery)", () => {
+  test("une seule action, `gallery.updated`, dans la catégorie « agence »", () => {
+    const actions = AUDIT_ACTIONS.filter((action) =>
+      action.startsWith("gallery.")
+    )
+    expect(actions).toEqual(["gallery.updated"])
+    expect(categoryOf("gallery.updated")).toBe("agency")
+    expect(AUDIT_ACTION_CATALOG["gallery.updated"].kind).toBe("updated")
+  })
+
+  test("les champs : trois listes, et l'ordre des catégories et des biens (valeurs structurées)", () => {
+    const fields = AUDIT_FIELDS.gallery
+    expect(Object.keys(fields)).toEqual([
+      "categories",
+      "hiddenCategories",
+      "properties",
+      "categoryOrder",
+      "propertyOrder",
+    ])
+    expect(fields.categories.nature).toBe("list")
+    expect(fields.properties.nature).toBe("list")
+    expect(fields.categoryOrder.nature).toBe("json")
+    expect(fields.propertyOrder.nature).toBe("json")
+  })
+})
+
+describe("catalogue de l'agence : les biens d'exception (featured-property)", () => {
+  test("une seule action, `featured-property.updated`, dans la catégorie « agence »", () => {
+    const actions = AUDIT_ACTIONS.filter((action) =>
+      action.startsWith("featured-property.")
+    )
+    expect(actions).toEqual(["featured-property.updated"])
+    expect(categoryOf("featured-property.updated")).toBe("agency")
+    expect(AUDIT_ACTION_CATALOG["featured-property.updated"].kind).toBe(
+      "updated"
+    )
+  })
+
+  test("les champs : la liste des biens, leur ordre et le bien de la grande carte", () => {
+    const fields = AUDIT_FIELDS["featured-property"]
+    expect(Object.keys(fields)).toEqual(["properties", "order", "mainProperty"])
+    expect(fields.properties.nature).toBe("list")
+    expect(fields.order.nature).toBe("json")
+    expect(fields.mainProperty.nature).toBe("reference")
+  })
+})
+
 describe("categoryOf", () => {
   test("la catégorie de l'action, quand elle est fixe", () => {
     expect(categoryOf("client.updated")).toBe("client")

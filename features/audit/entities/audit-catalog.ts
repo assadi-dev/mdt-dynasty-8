@@ -28,6 +28,8 @@ export const AUDIT_RESOURCES = [
   "client",
   "decorator",
   "employee",
+  "featured-property",
+  "gallery",
   "property",
   "role",
   "tax",
@@ -76,6 +78,8 @@ export const AUDIT_ACTIONS = [
   "decorator.created",
   "decorator.updated",
   "decorator.deleted",
+  "gallery.updated",
+  "featured-property.updated",
   "client.created",
   "client.updated",
   "client.deleted",
@@ -199,6 +203,19 @@ export const AUDIT_ACTION_CATALOG: Record<AuditAction, AuditActionDef> = {
     kind: "deleted",
     category: "agency",
   },
+  // La galerie de l'accueil : un bloc unique publié d'un coup (« Publier la galerie »), une seule action, `gallery.updated`, qui écrit ce
+  // que la publication a changé (catégories, biens, visibilité, ordre).
+  "gallery.updated": {
+    resource: "gallery",
+    kind: "updated",
+    category: "agency",
+  },
+  // Les biens d'exception de l'accueil : même mécanique que la galerie, un bloc publié d'un coup (« Publier »), une seule action.
+  "featured-property.updated": {
+    resource: "featured-property",
+    kind: "updated",
+    category: "agency",
+  },
   "client.created": { resource: "client", kind: "created", category: "client" },
   "client.updated": { resource: "client", kind: "updated", category: "client" },
   "client.deleted": { resource: "client", kind: "deleted", category: "client" },
@@ -277,6 +294,8 @@ export const AUDIT_ACTION_TITLES: Record<AuditAction, string> = {
   "decorator.created": "Décorateur ajouté",
   "decorator.updated": "Décorateur modifié",
   "decorator.deleted": "Décorateur supprimé",
+  "gallery.updated": "Galerie modifiée",
+  "featured-property.updated": "Biens d'exception modifiés",
   "client.created": "Client ajouté",
   "client.updated": "Client modifié",
   "client.deleted": "Client supprimé",
@@ -397,6 +416,27 @@ export const AUDIT_FIELDS: Record<
     name: { label: "Nom", nature: "text" },
     rank: { label: "Rang", nature: "number" },
     permissions: { label: "Permissions", nature: "list" },
+  },
+  // Les biens d'exception de l'accueil : jusqu'à cinq biens ordonnés, **le premier est la grande carte**. `properties` est la liste des biens
+  // (ajoutés et retirés) ; `order`, leurs noms dans l'ordre d'affichage, restreints à ce qui était déjà placé (ajouter ou retirer n'est
+  // pas réordonner) ; `mainProperty`, le bien de la grande carte : il change aussi quand un ajout ou un retrait fait passer un autre bien
+  // en tête, ce que l'ordre restreint ne dirait pas.
+  "featured-property": {
+    properties: { label: "Biens", nature: "list" },
+    order: { label: "Ordre", nature: "json" },
+    mainProperty: { label: "Grande carte", nature: "reference" },
+  },
+  // La galerie de l'accueil. Les catégories, les catégories masquées et les biens sont des listes (éléments ajoutés et retirés ; un bien
+  // s'écrit « Catégorie › Bien » : le même bien dans deux catégories est deux éléments). **L'ordre est le sujet d'une publication**
+  // (glisser-déposer) : `categoryOrder` et `propertyOrder` sont les noms **dans l'ordre d'affichage**, restreints à ce qui était déjà
+  // dans la galerie (ajouter ou retirer n'est pas réordonner) ; `propertyOrder` regroupe les biens par catégorie, **les catégories
+  // rangées par nom** (réordonner les catégories ne change pas l'ordre des biens).
+  gallery: {
+    categories: { label: "Catégories", nature: "list" },
+    hiddenCategories: { label: "Catégories masquées", nature: "list" },
+    properties: { label: "Biens", nature: "list" },
+    categoryOrder: { label: "Ordre des catégories", nature: "json" },
+    propertyOrder: { label: "Ordre des biens", nature: "json" },
   },
   // Une taxe : son nom, son type (fixe ou pourcentage) et sa valeur, **écrite selon le type** — un `amount` en dollars pour une taxe
   // fixe, un `rate` en pourcentage pour une taxe en pourcentage (l'autre est vide) : « 500 $ » et « 7 % » ne se mélangent pas —, et sa

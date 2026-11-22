@@ -582,3 +582,74 @@ describe("un décorateur (decorator)", () => {
     })
   })
 })
+
+describe("la galerie (gallery)", () => {
+  test("le titre, et le résumé qui nomme les champs modifiés", () => {
+    expect(auditTitle("gallery.updated")).toBe("Galerie modifiée")
+    expect(
+      auditSummary("gallery", "gallery.updated", [
+        "properties",
+        "propertyOrder",
+      ])
+    ).toBe("Biens, Ordre des biens")
+  })
+
+  test("l'ordre est une valeur structurée, les biens une liste", () => {
+    const views = auditChangeViews("gallery", [
+      {
+        field: "categoryOrder",
+        from: ["Villas", "Lofts"],
+        to: ["Lofts", "Villas"],
+      },
+      {
+        field: "properties",
+        added: [{ id: "villas:a", name: "Villas › Bien a" }],
+        removed: [],
+      },
+    ])
+    expect(views).toMatchObject([
+      {
+        type: "value",
+        label: "Ordre des catégories",
+        nature: "json",
+        from: ["Villas", "Lofts"],
+        to: ["Lofts", "Villas"],
+      },
+      { type: "list", label: "Biens", added: [{ name: "Villas › Bien a" }] },
+    ])
+  })
+})
+
+describe("les biens d'exception (featured-property)", () => {
+  test("le titre, et le résumé qui nomme les champs modifiés", () => {
+    expect(auditTitle("featured-property.updated")).toBe(
+      "Biens d'exception modifiés"
+    )
+    expect(
+      auditSummary("featured-property", "featured-property.updated", [
+        "properties",
+        "mainProperty",
+      ])
+    ).toBe("Biens, Grande carte")
+  })
+
+  test("la grande carte est une référence, l'ordre une valeur structurée", () => {
+    const views = auditChangeViews("featured-property", [
+      { field: "order", from: ["A", "B"], to: ["B", "A"] },
+      {
+        field: "mainProperty",
+        from: { id: "a", label: "A" },
+        to: { id: "b", label: "B" },
+      },
+    ])
+    expect(views).toMatchObject([
+      { label: "Ordre", nature: "json", from: ["A", "B"], to: ["B", "A"] },
+      {
+        label: "Grande carte",
+        nature: "reference",
+        from: { label: "A" },
+        to: { label: "B" },
+      },
+    ])
+  })
+})
