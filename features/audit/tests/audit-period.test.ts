@@ -5,49 +5,79 @@ import { activityWindows } from "../entities/audit-period"
 const NOW = new Date("2026-11-22T15:30:00")
 
 describe("activityWindows", () => {
-  test("7 jours : aujourd'hui et les six précédents, `to` au lendemain à minuit (exclu)", () => {
-    const { current } = activityWindows("7d", NOW)
+  test("une plage : `from` à minuit, `to` au lendemain à minuit (le jour entier, exclu)", () => {
+    const { current } = activityWindows(
+      { from: "2026-11-16", to: "2026-11-22" },
+      NOW
+    )
     expect(current.from).toEqual(new Date("2026-11-16T00:00:00"))
     expect(current.to).toEqual(new Date("2026-11-23T00:00:00"))
   })
 
-  test("la période précédente a la même durée et touche la période courante", () => {
-    for (const [period, days] of [
-      ["7d", 7],
-      ["30d", 30],
-      ["90d", 90],
-    ] as const) {
-      const { current, previous } = activityWindows(period, NOW)
-      const day = 24 * 60 * 60 * 1000
-      expect(previous.to).toEqual(current.from)
-      // Un changement d'heure peut décaler d'une heure : on compare en jours, arrondis.
-      expect(
-        Math.round((current.to.getTime() - current.from.getTime()) / day)
-      ).toBe(days)
-      expect(
-        Math.round((previous.to.getTime() - previous.from.getTime()) / day)
-      ).toBe(days)
-    }
+  test("la période précédente a la même durée et touche la période demandée", () => {
+    const { previous } = activityWindows(
+      { from: "2026-11-16", to: "2026-11-22" },
+      NOW
+    )
+    expect(previous).toEqual({
+      from: new Date("2026-11-09T00:00:00"),
+      to: new Date("2026-11-16T00:00:00"),
+    })
   })
 
-  test("30 jours : du 24 octobre au 22 novembre", () => {
-    const { current, previous } = activityWindows("30d", NOW)
-    expect(current.from).toEqual(new Date("2026-10-24T00:00:00"))
-    expect(previous.from).toEqual(new Date("2026-09-24T00:00:00"))
+  test("un seul jour : la veille est la période précédente", () => {
+    const { current, previous } = activityWindows(
+      { from: "2026-11-22", to: "2026-11-22" },
+      NOW
+    )
+    expect(current.to).toEqual(new Date("2026-11-23T00:00:00"))
+    expect(previous).toEqual({
+      from: new Date("2026-11-21T00:00:00"),
+      to: new Date("2026-11-22T00:00:00"),
+    })
+  })
+
+  test("un mois entier : un mois de 30 jours précède un mois de 30 jours", () => {
+    const { previous } = activityWindows(
+      { from: "2026-11-01", to: "2026-11-30" },
+      NOW
+    )
+    expect(previous?.from).toEqual(new Date("2026-10-02T00:00:00"))
+    expect(previous?.to).toEqual(new Date("2026-11-01T00:00:00"))
+  })
+
+  test("sans fin : la plage court jusqu'à la fin d'aujourd'hui, la période précédente a sa durée", () => {
+    const { current, previous } = activityWindows({ from: "2026-11-16" }, NOW)
+    expect(current.to).toBeNull()
+    // Du 16 au 22 novembre, aujourd'hui compris : 7 jours.
+    expect(previous).toEqual({
+      from: new Date("2026-11-09T00:00:00"),
+      to: new Date("2026-11-16T00:00:00"),
+    })
+  })
+
+  test("sans début (toute la période, ou « jusqu'au ») : aucune période précédente", () => {
+    expect(activityWindows({}, NOW)).toEqual({
+      current: { from: null, to: null },
+      previous: null,
+    })
+    const untilOnly = activityWindows({ to: "2026-11-20" }, NOW)
+    expect(untilOnly.current.to).toEqual(new Date("2026-11-21T00:00:00"))
+    expect(untilOnly.previous).toBeNull()
   })
 
   test("traverse le changement d'année", () => {
-    const { current, previous } = activityWindows(
-      "7d",
-      new Date("2027-01-03T08:00:00")
+    const { previous } = activityWindows(
+      { from: "2027-01-01", to: "2027-01-03" },
+      NOW
     )
-    expect(current.from).toEqual(new Date("2026-12-28T00:00:00"))
-    expect(previous.from).toEqual(new Date("2026-12-21T00:00:00"))
+    expect(previous?.from).toEqual(new Date("2026-12-29T00:00:00"))
   })
 
   test("l'heure du jour n'y change rien", () => {
-    expect(activityWindows("7d", new Date("2026-11-22T00:00:01"))).toEqual(
-      activityWindows("7d", new Date("2026-11-22T23:59:59"))
+    const range = { from: "2026-11-16" }
+    expect(activityWindows(range, new Date("2026-11-22T00:00:01"))).toEqual(
+      activityWindows(range, new Date("2026-11-22T23:59:59"))
     )
   })
 })

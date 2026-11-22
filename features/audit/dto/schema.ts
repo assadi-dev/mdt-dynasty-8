@@ -28,20 +28,12 @@ export const ACTIVITY_TYPES = [
   "account",
 ] as const
 
-export const ACTIVITY_FILTERS = ["all", ...ACTIVITY_TYPES] as const
-
-export const ACTIVITY_PERIODS = ["7d", "30d", "90d"] as const
-
 export const ACTIVITIES_PAGE_SIZE = 8
 const SEARCH_MAX_LENGTH = 100
 
 export const ActivityTypeSchema = z.enum(ACTIVITY_TYPES)
-export const ActivityFilterSchema = z.enum(ACTIVITY_FILTERS)
-export const ActivityPeriodSchema = z.enum(ACTIVITY_PERIODS)
 
 export type ActivityType = z.infer<typeof ActivityTypeSchema>
-export type ActivityFilter = z.infer<typeof ActivityFilterSchema>
-export type ActivityPeriod = z.infer<typeof ActivityPeriodSchema>
 
 export const ACTIVITY_KPI_KEYS = [
   "sales",
@@ -50,33 +42,54 @@ export const ACTIVITY_KPI_KEYS = [
   "clients",
 ] as const
 
+// La période des indicateurs : la plage de jours demandée (`null` : sans borne) ; chaque indicateur est ce que la fiche a créé dedans,
+// et son écart avec la période précédente de même durée qui la touche (`null` quand il n'y en a pas : sans début, il n'y a pas de
+// « période précédente »).
 export const ActivitySummarySchema = z.object({
-  period: ActivityPeriodSchema,
+  from: z.string().nullable(),
+  to: z.string().nullable(),
   kpis: z.array(
     z.object({
       key: z.enum(ACTIVITY_KPI_KEYS),
       value: z.number().int(),
-      // Écart avec la période précédente de même durée.
-      delta: z.number().int(),
+      delta: z.number().int().nullable(),
     })
   ),
 })
 
 export type ActivitySummary = z.infer<typeof ActivitySummarySchema>
 
-// Filtres de la liste. Les valeurs absentes prennent leur défaut.
-export const listMyActivitiesSchema = z.object({
-  type: ActivityFilterSchema.default("all"),
-  search: z.string().trim().max(SEARCH_MAX_LENGTH).default(""),
-  period: ActivityPeriodSchema.default("30d"),
-  offset: z.number().int().min(0).default(0),
-})
+// La plage de jours d'une période : des jours `AAAA-MM-JJ`, bornes comprises, lus à l'heure du serveur ; une borne absente n'en pose pas.
+const activityDayRange = {
+  from: dayParam("La date de début doit être un jour au format AAAA-MM-JJ."),
+  to: dayParam("La date de fin doit être un jour au format AAAA-MM-JJ."),
+}
+
+const dayRangeIsOrdered = {
+  check: ({ from, to }: { from?: string; to?: string }) =>
+    !from || !to || from <= to,
+  options: {
+    message: "La date de début ne peut pas suivre la date de fin.",
+    path: ["from"],
+  },
+}
+
+// Filtres de la liste. Les valeurs absentes prennent leur défaut ; sans période, toutes les actions.
+export const listMyActivitiesSchema = z
+  .object({
+    // Les catégories choisies (choix multiple) ; aucune = toutes celles du profil.
+    types: z.array(ActivityTypeSchema).default([]),
+    search: z.string().trim().max(SEARCH_MAX_LENGTH).default(""),
+    ...activityDayRange,
+    offset: z.number().int().min(0).default(0),
+  })
+  .refine(dayRangeIsOrdered.check, dayRangeIsOrdered.options)
 
 export type ListMyActivitiesDto = z.input<typeof listMyActivitiesSchema>
 
-export const activitySummaryPeriodSchema = z.object({
-  period: ActivityPeriodSchema.default("30d"),
-})
+export const activitySummaryPeriodSchema = z
+  .object(activityDayRange)
+  .refine(dayRangeIsOrdered.check, dayRangeIsOrdered.options)
 
 export type ActivitySummaryDto = z.input<typeof activitySummaryPeriodSchema>
 

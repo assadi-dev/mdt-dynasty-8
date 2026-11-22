@@ -4,14 +4,9 @@ import { describe, expect, test } from "vitest"
 import { auditValidator } from "../dto/validator"
 
 describe("validateListMyActivities", () => {
-  test("applique les défauts : tout, 30 jours, première page", () => {
+  test("applique les défauts : toutes les catégories, sans période, première page", () => {
     const result = auditValidator.validateListMyActivities({})
-    expect(result.data).toEqual({
-      type: "all",
-      search: "",
-      period: "30d",
-      offset: 0,
-    })
+    expect(result.data).toEqual({ types: [], search: "", offset: 0 })
   })
 
   test("retire les espaces autour de la recherche", () => {
@@ -21,16 +16,48 @@ describe("validateListMyActivities", () => {
     expect(result.data?.search).toBe("villa")
   })
 
-  test("refuse un type ou une période inconnus, un décalage négatif", () => {
-    expect(auditValidator.validateListMyActivities({ type: "x" }).success).toBe(
-      false
-    )
-    expect(
-      auditValidator.validateListMyActivities({ period: "1y" }).success
-    ).toBe(false)
+  test("les catégories se choisissent à plusieurs", () => {
+    const result = auditValidator.validateListMyActivities({
+      types: ["sale", "rental"],
+    })
+    expect(result.data?.types).toEqual(["sale", "rental"])
+  })
+
+  test("refuse une catégorie inconnue (l'équipe et l'agence ne sont pas au profil), un décalage négatif", () => {
+    for (const types of [["x"], ["team"], ["agency"], "sale"]) {
+      expect(auditValidator.validateListMyActivities({ types }).success).toBe(
+        false
+      )
+    }
     expect(
       auditValidator.validateListMyActivities({ offset: -1 }).success
     ).toBe(false)
+  })
+
+  test("la période est une plage de jours : une borne seule suffit, vide n'en pose pas", () => {
+    expect(
+      auditValidator.validateListMyActivities({
+        from: "2026-11-16",
+        to: "2026-11-22",
+      }).data
+    ).toMatchObject({ from: "2026-11-16", to: "2026-11-22" })
+    expect(
+      auditValidator.validateListMyActivities({ from: "2026-11-16" }).data?.to
+    ).toBeUndefined()
+    expect(
+      auditValidator.validateListMyActivities({ from: "", to: "" }).data
+    ).toMatchObject({ from: undefined, to: undefined })
+  })
+
+  test("refuse un jour qui n'existe pas, un mauvais format, un début après la fin", () => {
+    for (const range of [
+      { from: "2026-02-31" },
+      { from: "16/11/2026" },
+      { to: "demain" },
+      { from: "2026-11-22", to: "2026-11-16" },
+    ]) {
+      expect(auditValidator.validateListMyActivities(range).success).toBe(false)
+    }
   })
 
   test("refuse une recherche trop longue", () => {
@@ -42,13 +69,25 @@ describe("validateListMyActivities", () => {
 })
 
 describe("validateActivitySummary", () => {
-  test("30 jours par défaut, refuse une période inconnue", () => {
-    expect(auditValidator.validateActivitySummary({}).data?.period).toBe("30d")
+  test("sans plage : aucune borne ; une plage de jours valide", () => {
+    expect(auditValidator.validateActivitySummary({}).data).toEqual({})
     expect(
-      auditValidator.validateActivitySummary({ period: "7d" }).data?.period
-    ).toBe("7d")
+      auditValidator.validateActivitySummary({
+        from: "2026-11-16",
+        to: "2026-11-22",
+      }).data
+    ).toEqual({ from: "2026-11-16", to: "2026-11-22" })
+  })
+
+  test("refuse un jour invalide ou un début après la fin", () => {
+    expect(auditValidator.validateActivitySummary({ from: "x" }).success).toBe(
+      false
+    )
     expect(
-      auditValidator.validateActivitySummary({ period: "x" }).success
+      auditValidator.validateActivitySummary({
+        from: "2026-11-22",
+        to: "2026-11-16",
+      }).success
     ).toBe(false)
   })
 })

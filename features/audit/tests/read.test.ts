@@ -401,7 +401,7 @@ describe("listMyActivities", () => {
 
   test("ValidationError sur un filtre invalide, avant toute lecture", async () => {
     await expect(
-      AuditServicesImpl.listMyActivities({ period: "1y" as never })
+      AuditServicesImpl.listMyActivities({ from: "pas-un-jour" })
     ).rejects.toBeInstanceOf(ValidationError)
     expect(accounts.requirePermission).not.toHaveBeenCalled()
     expect(read.findPage).not.toHaveBeenCalled()
@@ -424,7 +424,7 @@ describe("listMyActivities", () => {
     )
   })
 
-  test("sans filtre : les actions de la fiche de la session, 30 jours, toutes catégories du profil, 8 par page", async () => {
+  test("sans filtre : les actions de la fiche de la session, toute la période, toutes catégories du profil, 8 par page", async () => {
     await AuditServicesImpl.listMyActivities()
     expect(read.findPage).toHaveBeenCalledWith({
       page: 1,
@@ -434,7 +434,6 @@ describe("listMyActivities", () => {
       orderDirection: "desc",
       authorIds: ["my-employee-id"],
       categories: ["sale", "rental", "property", "client", "account"],
-      from: "2026-10-24",
     })
   })
 
@@ -445,19 +444,28 @@ describe("listMyActivities", () => {
     expect(read.findPage.mock.calls[0][0].authorIds).toEqual(["my-employee-id"])
   })
 
-  test("une puce de catégorie, la recherche et la période se transmettent", async () => {
+  test("les catégories choisies (à plusieurs), la recherche et la plage de jours se transmettent", async () => {
     await AuditServicesImpl.listMyActivities({
-      type: "sale",
+      types: ["sale", "rental"],
       search: " éclipse ",
-      period: "7d",
+      from: "2026-11-16",
+      to: "2026-11-22",
     })
     expect(read.findPage).toHaveBeenCalledWith(
       expect.objectContaining({
-        categories: ["sale"],
+        categories: ["sale", "rental"],
         search: "éclipse",
         from: "2026-11-16",
+        to: "2026-11-22",
       })
     )
+  })
+
+  test("une catégorie d'équipe ou d'agence est refusée : le profil ne les montre jamais", async () => {
+    await expect(
+      AuditServicesImpl.listMyActivities({ types: ["team" as never] })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(read.findPage).not.toHaveBeenCalled()
   })
 
   test("rend les mêmes vues que la page admin", async () => {
@@ -526,11 +534,11 @@ describe("getMyActivitySummary", () => {
     vi.useRealTimers()
   })
 
-  test("exige audit-log:read ; ValidationError sur une période inconnue, avant toute lecture", async () => {
+  test("exige audit-log:read ; ValidationError sur une plage invalide, avant toute lecture", async () => {
     await AuditServicesImpl.getMyActivitySummary()
     expect(accounts.requirePermission).toHaveBeenCalledWith("audit-log:read")
     await expect(
-      AuditServicesImpl.getMyActivitySummary({ period: "x" as never })
+      AuditServicesImpl.getMyActivitySummary({ from: "x" })
     ).rejects.toBeInstanceOf(ValidationError)
   })
 
@@ -549,7 +557,10 @@ describe("getMyActivitySummary", () => {
   })
 
   test("compte la période courante et la précédente, de la fiche de la session", async () => {
-    await AuditServicesImpl.getMyActivitySummary({ period: "7d" })
+    await AuditServicesImpl.getMyActivitySummary({
+      from: "2026-11-16",
+      to: "2026-11-22",
+    })
     expect(read.countCreations).toHaveBeenCalledTimes(2)
     expect(read.countCreations).toHaveBeenCalledWith({
       authorId: "my-employee-id",
@@ -577,10 +588,12 @@ describe("getMyActivitySummary", () => {
         { action: "property.created", category: "property", total: 4 },
       ])
     const summary = await AuditServicesImpl.getMyActivitySummary({
-      period: "30d",
+      from: "2026-11-01",
+      to: "2026-11-30",
     })
     expect(summary).toEqual({
-      period: "30d",
+      from: "2026-11-01",
+      to: "2026-11-30",
       kpis: [
         { key: "sales", value: 3, delta: 2 },
         { key: "rentals", value: 5, delta: 0 },
@@ -591,7 +604,10 @@ describe("getMyActivitySummary", () => {
   })
 
   test("sans aucune action : quatre zéros", async () => {
-    const summary = await AuditServicesImpl.getMyActivitySummary()
+    const summary = await AuditServicesImpl.getMyActivitySummary({
+      from: "2026-11-16",
+      to: "2026-11-22",
+    })
     expect(summary.kpis.map((k) => [k.key, k.value, k.delta])).toEqual([
       ["sales", 0, 0],
       ["rentals", 0, 0],
@@ -600,9 +616,32 @@ describe("getMyActivitySummary", () => {
     ])
   })
 
+  test("sans plage (toute la période) : tout est compté, une seule lecture, aucun écart", async () => {
+    read.countCreations.mockResolvedValue([
+      { action: "client.created", category: "client", total: 12 },
+    ])
+    const summary = await AuditServicesImpl.getMyActivitySummary()
+    expect(read.countCreations).toHaveBeenCalledTimes(1)
+    expect(read.countCreations).toHaveBeenCalledWith({
+      authorId: "my-employee-id",
+      from: null,
+      to: null,
+    })
+    expect(summary).toMatchObject({ from: null, to: null })
+    expect(summary.kpis).toEqual([
+      { key: "sales", value: 0, delta: null },
+      { key: "rentals", value: 0, delta: null },
+      { key: "properties", value: 0, delta: null },
+      { key: "clients", value: 12, delta: null },
+    ])
+  })
+
   test("une personne sans fiche employé : quatre zéros, aucune lecture", async () => {
     accounts.requirePermission.mockResolvedValue({ employeeId: null } as never)
-    const summary = await AuditServicesImpl.getMyActivitySummary()
+    const summary = await AuditServicesImpl.getMyActivitySummary({
+      from: "2026-11-16",
+      to: "2026-11-22",
+    })
     expect(summary.kpis.every((k) => k.value === 0 && k.delta === 0)).toBe(true)
     expect(read.countCreations).not.toHaveBeenCalled()
   })

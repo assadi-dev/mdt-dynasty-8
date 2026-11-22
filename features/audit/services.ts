@@ -1,6 +1,5 @@
 import type { z } from "zod"
 
-import { toDayString } from "@/core/dates"
 import { NotFound } from "@/core/http/http-errors"
 import { toPaginated } from "@/core/params"
 import type { AuditLogsSqlInsert } from "@/db/schemas"
@@ -219,7 +218,7 @@ export const AuditServicesImpl: AuditServices = {
   },
 
   async listMyActivities(dto = {}) {
-    const { type, search, period, offset } = unwrap(
+    const { types, search, from, to, offset } = unwrap(
       auditValidator.validateListMyActivities(dto)
     )
     const currentUser = await requirePermission("audit-log:read")
@@ -236,8 +235,9 @@ export const AuditServicesImpl: AuditServices = {
         pageSize: ACTIVITIES_PAGE_SIZE,
         search,
         authorIds: [currentUser.employeeId],
-        categories: type === "all" ? [...ACTIVITY_TYPES] : [type],
-        from: toDayString(activityWindows(period).current.from),
+        categories: types.length > 0 ? types : [...ACTIVITY_TYPES],
+        from,
+        to,
       })
     )
     const { rows, total } = await AuditReadRepositoriesImpl.findPage(params)
@@ -250,10 +250,10 @@ export const AuditServicesImpl: AuditServices = {
   },
 
   async getMyActivitySummary(dto = {}) {
-    const { period } = unwrap(auditValidator.validateActivitySummary(dto))
+    const { from, to } = unwrap(auditValidator.validateActivitySummary(dto))
     const currentUser = await requirePermission("audit-log:read")
-    const { current, previous } = activityWindows(period)
-    const countOf = async (window: { from: Date; to: Date }) => {
+    const { current, previous } = activityWindows({ from, to })
+    const countOf = async (window: { from: Date | null; to: Date | null }) => {
       // Sans fiche employé, rien n'est compté.
       if (!currentUser.employeeId) return []
       return AuditReadRepositoriesImpl.countCreations({
@@ -263,13 +263,19 @@ export const AuditServicesImpl: AuditServices = {
     }
     const [now, before] = await Promise.all([
       countOf(current),
-      countOf(previous),
+      // Sans début, pas de période précédente : pas d'écart.
+      previous ? countOf(previous) : null,
     ])
     return {
-      period,
+      from: from ?? null,
+      to: to ?? null,
       kpis: ACTIVITY_KPI_KEYS.map((key) => {
         const value = creationsOf(now, key)
-        return { key, value, delta: value - creationsOf(before, key) }
+        return {
+          key,
+          value,
+          delta: before ? value - creationsOf(before, key) : null,
+        }
       }),
     } satisfies ActivitySummary
   },

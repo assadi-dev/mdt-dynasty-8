@@ -184,8 +184,8 @@ export const AuditReadRepositoriesImpl: IAuditReadRepository = {
       .where(
         and(
           eq(auditLogs.authorId, authorId),
-          gte(auditLogs.createdAt, from),
-          lt(auditLogs.createdAt, to),
+          from ? gte(auditLogs.createdAt, from) : undefined,
+          to ? lt(auditLogs.createdAt, to) : undefined,
           inArray(auditLogs.action, [...CREATION_ACTIONS])
         )
       )
