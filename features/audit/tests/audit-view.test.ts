@@ -101,6 +101,56 @@ describe("auditSummary", () => {
     ).toBeNull()
   })
 
+  test("le grade d'un employé : les deux noms, « Grade : Employé → Manageur »", () => {
+    const context = { previousRole: "Employé", role: "Manageur" }
+    expect(
+      auditSummary("employee", "employee.updated", ["roleId"], null, context)
+    ).toBe("Grade : Employé → Manageur")
+    // Avec d'autres champs, le grade garde sa place dans l'ordre du catalogue.
+    expect(
+      auditSummary(
+        "employee",
+        "employee.updated",
+        ["phone", "roleId"],
+        null,
+        context
+      )
+    ).toBe("Téléphone, Grade : Employé → Manageur")
+  })
+
+  test("un employé sans grade avant ou après : « Sans grade »", () => {
+    expect(
+      auditSummary("employee", "employee.updated", ["roleId"], null, {
+        previousRole: null,
+        role: "Manageur",
+      })
+    ).toBe("Grade : Sans grade → Manageur")
+    expect(
+      auditSummary("employee", "employee.updated", ["roleId"], null, {
+        previousRole: "Employé",
+        role: null,
+      })
+    ).toBe("Grade : Employé → Sans grade")
+  })
+
+  test("une ligne écrite avant que le contexte porte les noms n'a que le libellé du champ", () => {
+    expect(auditSummary("employee", "employee.updated", ["roleId"])).toBe(
+      "Grade"
+    )
+    expect(
+      auditSummary("employee", "employee.updated", ["roleId"], null, {})
+    ).toBe("Grade")
+  })
+
+  test("le contexte du grade ne se lit que pour un employé", () => {
+    expect(
+      auditSummary("client", "client.updated", ["firstName"], null, {
+        previousRole: "Employé",
+        role: "Manageur",
+      })
+    ).toBe("Prénom")
+  })
+
   test("les autres actions n'ont pas de résumé", () => {
     expect(auditSummary("client", "client.created", ["firstName"])).toBeNull()
     expect(auditSummary("client", "client.deleted", null)).toBeNull()

@@ -3432,6 +3432,24 @@ describe("journal d'audit (fiches)", () => {
       })
     })
 
+    test("les noms des deux grades sont aussi écrits en clair dans le contexte, à côté des identifiants de `changes`", async () => {
+      world.row = rowOf(employe)
+      giveRole(agent)
+      await EmployeesServicesImpl.changeRole("employee-id", { roleId: "agent" })
+      expect(recorded().data?.context).toEqual({
+        previousRole: "Employé",
+        role: "Agent immobilier",
+      })
+    })
+
+    test("une autre modification de la fiche n'écrit pas ce contexte", async () => {
+      write.update.mockImplementation(async () => {
+        world.row = rowOf(agent, { phone: "555-9999" })
+      })
+      await EmployeesServicesImpl.update("employee-id", { phone: "555-9999" })
+      expect(recorded().data).not.toHaveProperty("context")
+    })
+
     test("le grade que l'employé a déjà n'écrit rien", async () => {
       world.row = rowOf(agent)
       await EmployeesServicesImpl.changeRole("employee-id", { roleId: "agent" })

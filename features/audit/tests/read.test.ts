@@ -258,6 +258,38 @@ describe("collections", () => {
     expect(items[0].target.label).toBe("Channel Coco")
   })
 
+  test("le grade d'un employé : « Grade : Employé → Manageur » dessous, lu dans le contexte ; une ligne d'avant n'a que « Grade »", async () => {
+    const employee = {
+      ...row,
+      action: "employee.updated",
+      resource: "employee",
+      category: "team",
+      targetLabel: "Serena Sexton",
+      changedFields: ["roleId"],
+    }
+    read.findPage.mockResolvedValue({
+      rows: [
+        {
+          ...employee,
+          id: "a",
+          context: { previousRole: "Employé", role: "Manageur" },
+        },
+        { ...employee, id: "b", context: null },
+      ],
+      total: 2,
+      totalPage: 1,
+    })
+    const items = (await AuditServicesImpl.collections()).items
+    expect(items.map((item) => item.title)).toEqual([
+      "Employé modifié",
+      "Employé modifié",
+    ])
+    expect(items.map((item) => item.summary)).toEqual([
+      "Grade : Employé → Manageur",
+      "Grade",
+    ])
+  })
+
   test("une action sans employé n'a pas d'auteur ; sans photo ni compte, l'auteur n'a ni photo ni grade", async () => {
     read.findPage.mockResolvedValue({
       rows: [

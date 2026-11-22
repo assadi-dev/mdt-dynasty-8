@@ -145,7 +145,8 @@ function auditLogFactory(row: AuditLogRow): AuditLog {
       row.resource,
       row.action,
       row.changedFields,
-      auditCreatedClient(row)
+      auditCreatedClient(row),
+      context
     ),
     target: { id: row.targetId, label: auditTargetLabel(row) },
     author: authorFactory(row),

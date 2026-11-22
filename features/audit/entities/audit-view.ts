@@ -104,13 +104,15 @@ export function auditTargetLabel(row: CreationSource): string | null {
 
 // Le résumé, sous le titre de la ligne : pour l'**ajout** d'une location ou vente, « Client : Malick Drake » (`client`, de
 // `auditCreatedClient` : le préfixe distingue le client du bien) ; pour l'ajout d'un client, son nom seul, « Malick Drake » (« Client : »
-// n'apprendrait rien) ; pour une modification, les libellés des champs modifiés (« Nom, Prix de vente »). Les autres actions n'en ont
-// pas : leur titre et leur cible suffisent.
+// n'apprendrait rien) ; pour une modification, les libellés des champs modifiés (« Nom, Prix de vente »), et pour le grade d'un employé
+// les deux noms (« Grade : Employé → Manageur », lus dans `context.previousRole` et `context.role`). Les autres actions n'en ont pas :
+// leur titre et leur cible suffisent.
 export function auditSummary(
   resource: string,
   action: string,
   changedFields: string[] | null,
-  client: string | null = null
+  client: string | null = null,
+  context: Record<string, unknown> | null = null
 ) {
   const kind = auditKindOf(action)
   if (kind === "created" && client) {
@@ -118,8 +120,24 @@ export function auditSummary(
   }
   if (kind !== "updated" || !changedFields?.length) return null
   return changedFields
-    .map((field) => auditFieldLabel(resource, field))
+    .map((field) =>
+      resource === "employee" && field === "roleId"
+        ? gradeSummary(field, context)
+        : auditFieldLabel(resource, field)
+    )
     .join(", ")
+}
+
+// « Grade : Employé → Manageur » ; un employé sans grade avant ou après : « Sans grade ». Une ligne écrite avant que le contexte porte les
+// noms n'a que le libellé du champ (« Grade »).
+function gradeSummary(field: string, context: Record<string, unknown> | null) {
+  const label = auditFieldLabel("employee", field)
+  if (!context || !("role" in context) || !("previousRole" in context)) {
+    return label
+  }
+  const name = (value: unknown) =>
+    typeof value === "string" && value ? value : "Sans grade"
+  return `${label} : ${name(context.previousRole)} → ${name(context.role)}`
 }
 
 // La valeur d'une énumération se lit par son libellé (« Résilié », pas `terminated`) ; les autres natures gardent leur valeur : la page

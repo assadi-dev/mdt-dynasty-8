@@ -520,6 +520,16 @@ function employeeEventFactory(
   }
 }
 
+// Le nom d'un grade, lu dans une référence figée `{ id, label }` de `changes` ; `null` sans grade.
+function roleNameOf(reference: unknown) {
+  return typeof reference === "object" &&
+    reference !== null &&
+    "label" in reference &&
+    typeof reference.label === "string"
+    ? reference.label
+    : null
+}
+
 // `employee.updated` : ce qui a changé entre l'avant (lu avant l'écriture) et l'après (la fiche relue). **Rien** quand rien n'a changé
 // (renvoyer les mêmes valeurs, attribuer le grade que l'employé a déjà). `null` aussi quand l'avant n'a pas pu être lu.
 function updatedEvent(
@@ -536,11 +546,24 @@ function updatedEvent(
       await auditSourceFactory(employee)
     )
     if (changes.length === 0) return null
+    // Un changement de grade : les identifiants sont dans `changes` (`from.id`, `to.id`), les **noms** sont aussi écrits en clair dans
+    // le contexte (`previousRole`, `role`) : la liste en tire « Employé → Manageur » sans charger `changes`, et le nom reste lisible
+    // quel que soit le sort du rôle (renommé, supprimé).
+    const grade = changes.find((change) => change.field === "roleId")
     return employeeEventFactory(
       authorId,
       "employee.updated",
       employee,
-      { changes },
+      {
+        changes,
+        ...(grade &&
+          "from" in grade && {
+            context: {
+              previousRole: roleNameOf(grade.from),
+              role: roleNameOf(grade.to),
+            },
+          }),
+      },
       toFullName(before.employee)
     )
   })
