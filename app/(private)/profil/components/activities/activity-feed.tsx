@@ -45,9 +45,9 @@ export function ActivityFeed({
   return (
     <section
       aria-label="Journal d'activité"
-      className="flex flex-col rounded-2xl border border-lux-cream/12 bg-lux-surface-1"
+      className="flex flex-col rounded-2xl border border-foreground/12 bg-card"
     >
-      <div className="flex flex-col gap-3 border-b border-lux-cream/12 p-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-3 border-b border-foreground/12 p-4 lg:flex-row lg:items-center lg:justify-between">
         <DataTableMultiSelectFilter
           label={ACTIVITY.types.label}
           allLabel={ACTIVITY.types.all}
@@ -61,7 +61,7 @@ export function ActivityFeed({
         <div className="relative lg:w-64">
           <SearchIcon
             aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-lux-text-dim"
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-meta"
           />
           <Input
             type="search"
@@ -69,7 +69,7 @@ export function ActivityFeed({
             placeholder="Rechercher..."
             value={searchInput}
             onChange={(event) => onSearchInputChange(event.target.value)}
-            className="h-9 rounded-md border-lux-cream/12 bg-lux-ink pl-9 text-lux-cream placeholder:text-lux-text-dim focus-visible:border-lux-gold/50 focus-visible:shadow-lux-focus focus-visible:ring-0 dark:bg-lux-ink"
+            className="h-9 rounded-md border-foreground/12 bg-background pl-9 text-foreground placeholder:text-meta focus-visible:border-ring/50 focus-visible:shadow-lux-focus focus-visible:ring-0 dark:bg-background"
           />
         </div>
       </div>
@@ -86,13 +86,13 @@ export function ActivityFeed({
             {Array.from({ length: SKELETON_ROWS }, (_, index) => (
               <li
                 key={index}
-                className="h-14 animate-pulse rounded-lg bg-lux-ink"
+                className="h-14 animate-pulse rounded-lg bg-background"
               />
             ))}
           </ul>
         ) : feed.isError ? (
           <div role="alert" className="flex flex-col items-start gap-3">
-            <p className="text-sm text-lux-muted">
+            <p className="text-sm text-muted-foreground">
               Impossible de charger le journal d&apos;activité.
             </p>
             <Button
@@ -105,7 +105,7 @@ export function ActivityFeed({
             </Button>
           </div>
         ) : items.length === 0 ? (
-          <p className="py-8 text-center text-sm text-lux-muted">
+          <p className="py-8 text-center text-sm text-muted-foreground">
             Aucune activité ne correspond à ces filtres.
           </p>
         ) : (
@@ -114,8 +114,8 @@ export function ActivityFeed({
       </div>
 
       {feed.isSuccess && items.length > 0 ? (
-        <div className="flex items-center justify-between gap-3 border-t border-lux-cream/12 px-4 py-3">
-          <p aria-live="polite" className="text-xs text-lux-text-dim">
+        <div className="flex items-center justify-between gap-3 border-t border-foreground/12 px-4 py-3">
+          <p aria-live="polite" className="text-xs text-meta">
             {items.length}{" "}
             {items.length > 1 ? "activités affichées" : "activité affichée"} sur{" "}
             {total}

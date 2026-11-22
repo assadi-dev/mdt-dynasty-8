@@ -44,10 +44,10 @@ export function RoleEditorHeader({
     <header className="flex flex-wrap items-start justify-between gap-3">
       <div className="flex min-w-0 flex-col gap-1.5">
         <p className="flex items-center gap-2">
-          <span className="rounded-xs bg-lux-gold/16 px-1.5 py-0.5 text-[11px] font-semibold text-lux-gold">
+          <span className="rounded-xs bg-primary/16 px-1.5 py-0.5 text-[11px] font-semibold text-gold">
             {toRankLabel(role.level)}
           </span>
-          <span className="text-xs text-lux-text-dim">
+          <span className="text-xs text-meta">
             {ROLE.kind[role.kind]}
           </span>
         </p>
@@ -63,14 +63,14 @@ export function RoleEditorHeader({
               if (event.key === "Enter") commit(event.currentTarget.value)
               if (event.key === "Escape") setEditing(false)
             }}
-            className="h-10 w-72 max-w-full rounded-md border-lux-gold/50 bg-lux-ink px-3 text-xl font-semibold text-lux-cream shadow-lux-focus focus-visible:ring-0 md:text-xl dark:bg-lux-ink"
+            className="h-10 w-72 max-w-full rounded-md border-primary/50 bg-background px-3 text-xl font-semibold text-foreground shadow-lux-focus focus-visible:ring-0 md:text-xl dark:bg-background"
           />
         ) : (
           <div className="flex min-w-0 items-center gap-2">
             <h2
               className={cn(
-                "truncate text-xl font-semibold text-lux-cream",
-                name !== role.name && "text-lux-gold-soft"
+                "truncate text-xl font-semibold text-foreground",
+                name !== role.name && "text-gold-soft"
               )}
             >
               {name}
@@ -80,7 +80,7 @@ export function RoleEditorHeader({
                 type="button"
                 onClick={() => setEditing(true)}
                 aria-label={ROLE.button.rename}
-                className="grid size-7 shrink-0 place-items-center rounded-md text-lux-text-dim outline-none hover:bg-lux-cream/8 hover:text-lux-cream focus-visible:shadow-lux-focus"
+                className="grid size-7 shrink-0 place-items-center rounded-md text-meta outline-none hover:bg-foreground/8 hover:text-foreground focus-visible:shadow-lux-focus"
               >
                 <PencilIcon aria-hidden="true" className="size-3.5" />
               </button>
@@ -106,7 +106,7 @@ export function RoleEditorHeader({
             type="button"
             variant="outline"
             onClick={onDelete}
-            className="h-9 gap-2 rounded-md border-lux-alert/40 px-3 text-lux-alert-soft hover:bg-lux-alert-strong/16 hover:text-lux-alert-soft dark:border-lux-alert/40"
+            className="h-9 gap-2 rounded-md border-danger/40 px-3 text-danger-text hover:bg-destructive/16 hover:text-danger-text dark:border-danger/40"
           >
             <Trash2Icon aria-hidden="true" className="size-4" />
             {ROLE.button.delete}

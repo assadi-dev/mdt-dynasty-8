@@ -20,7 +20,7 @@ export function LockedField({
 
   return (
     <div className="flex flex-col gap-2">
-      <Label htmlFor={id} className="text-lux-text-soft">
+      <Label htmlFor={id} className="text-fg-2">
         {label}
       </Label>
       <div className="relative">
@@ -28,11 +28,11 @@ export function LockedField({
           id={id}
           readOnly
           value={value}
-          className="h-11 cursor-not-allowed rounded-md border-lux-cream/8 bg-lux-ink px-3.5 pr-10 text-lux-text-dim focus-visible:border-lux-cream/20 focus-visible:ring-0 dark:bg-lux-ink"
+          className="h-11 cursor-not-allowed rounded-md border-foreground/8 bg-background px-3.5 pr-10 text-meta focus-visible:border-foreground/20 focus-visible:ring-0 dark:bg-background"
         />
         <LockIcon
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-lux-text-dim"
+          className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-meta"
         />
       </div>
     </div>

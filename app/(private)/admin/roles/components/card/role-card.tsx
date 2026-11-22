@@ -34,28 +34,28 @@ export function RoleCard({
         className={cn(
           "flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors outline-none focus-visible:shadow-lux-focus",
           selected
-            ? "border-lux-gold/50 bg-lux-gold/12"
-            : "border-lux-cream/12 bg-lux-ink hover:bg-lux-surface-3"
+            ? "border-primary/50 bg-primary/12"
+            : "border-foreground/12 bg-background hover:bg-surface-warm"
         )}
       >
         <span
           aria-hidden="true"
-          className="w-5 shrink-0 text-xs text-lux-text-dim tabular-nums"
+          className="w-5 shrink-0 text-xs text-meta tabular-nums"
         >
           {toRankNumber(role.level)}
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex items-center gap-2">
-            <span className="truncate text-sm font-semibold text-lux-cream">
+            <span className="truncate text-sm font-semibold text-foreground">
               {role.name}
             </span>
             {role.kind !== "custom" ? (
-              <span className="shrink-0 rounded-xs bg-lux-gold/16 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-lux-gold">
+              <span className="shrink-0 rounded-xs bg-primary/16 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-gold">
                 {BADGE[role.kind]}
               </span>
             ) : null}
           </span>
-          <span className="truncate text-xs text-lux-muted">
+          <span className="truncate text-xs text-muted-foreground">
             {toRoleMeta(role)}
           </span>
         </span>
@@ -63,14 +63,14 @@ export function RoleCard({
           <>
             <LockIcon
               aria-hidden="true"
-              className="size-3.5 shrink-0 text-lux-text-dim"
+              className="size-3.5 shrink-0 text-meta"
             />
             <span className="sr-only">{ROLE.panel.locked}</span>
           </>
         ) : null}
         <ChevronRightIcon
           aria-hidden="true"
-          className="size-4 shrink-0 text-lux-text-dim"
+          className="size-4 shrink-0 text-meta"
         />
       </button>
     </li>

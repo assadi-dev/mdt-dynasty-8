@@ -25,7 +25,7 @@ import { RoleEditorHeader } from "./role-editor-header"
 import { RoleMembers } from "./role-members"
 
 const TAB_TRIGGER =
-  "h-auto flex-none gap-2 rounded-none px-0.5 pb-3 text-sm text-lux-muted after:bg-lux-gold hover:text-lux-cream data-active:text-lux-gold dark:text-lux-muted dark:data-active:text-lux-gold"
+  "h-auto flex-none gap-2 rounded-none px-0.5 pb-3 text-sm text-muted-foreground after:bg-primary hover:text-foreground data-active:text-gold dark:text-muted-foreground dark:data-active:text-gold"
 
 // Pourquoi le rôle est en lecture seule, selon le cas.
 function readOnlyReason(role: RoleListItem, canUpdate: boolean) {
@@ -72,7 +72,7 @@ export function RoleEditor({
     <section
       aria-label={role.name}
       // 8rem : la topbar au-dessus de la page et la marge du bas du shell.
-      className="flex min-w-0 flex-col gap-5 rounded-2xl border border-lux-cream/12 bg-lux-surface-1 p-5 fit-screen:h-[calc(100dvh-8rem)]"
+      className="flex min-w-0 flex-col gap-5 rounded-2xl border border-foreground/12 bg-card p-5 fit-screen:h-[calc(100dvh-8rem)]"
     >
       <RoleEditorHeader
         role={role}
@@ -90,19 +90,19 @@ export function RoleEditor({
       >
         <TabsList
           variant="line"
-          className="h-auto w-full justify-start gap-6 border-b border-lux-cream/12 p-0"
+          className="h-auto w-full justify-start gap-6 border-b border-foreground/12 p-0"
         >
           <TabsTrigger value="permissions" className={TAB_TRIGGER}>
             <ShieldCheckIcon aria-hidden="true" />
             {ROLE.tab.permissions}
-            <span className="rounded-full bg-lux-cream/8 px-1.5 py-0.5 text-[11px] tabular-nums">
+            <span className="rounded-full bg-foreground/8 px-1.5 py-0.5 text-[11px] tabular-nums">
               {countActions(editor.permissions)} / {TOTAL_PERMISSIONS}
             </span>
           </TabsTrigger>
           <TabsTrigger value="members" className={TAB_TRIGGER}>
             <UsersIcon aria-hidden="true" />
             {ROLE.tab.members}
-            <span className="rounded-full bg-lux-cream/8 px-1.5 py-0.5 text-[11px] tabular-nums">
+            <span className="rounded-full bg-foreground/8 px-1.5 py-0.5 text-[11px] tabular-nums">
               {role.memberCount}
             </span>
           </TabsTrigger>
@@ -115,10 +115,10 @@ export function RoleEditor({
           {editable ? (
             <div className="flex flex-col gap-2">
               <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                <p className="text-xs font-medium text-lux-muted">
+                <p className="text-xs font-medium text-muted-foreground">
                   {ROLE.editor.actionsLabel}
                 </p>
-                <p className="text-xs text-lux-text-dim">
+                <p className="text-xs text-meta">
                   {ROLE.editor.actionsHint}
                 </p>
               </div>
@@ -136,15 +136,15 @@ export function RoleEditor({
               />
             </div>
           ) : (
-            <div className="flex flex-col gap-3 rounded-xl border border-lux-gold/30 bg-lux-gold/8 p-4">
-              <p className="flex items-center gap-2 text-sm text-lux-gold-soft">
+            <div className="flex flex-col gap-3 rounded-xl border border-primary/30 bg-primary/8 p-4">
+              <p className="flex items-center gap-2 text-sm text-gold-soft">
                 <LockIcon aria-hidden="true" className="size-4 shrink-0" />
                 <span>
                   <span className="font-semibold">{ROLE.readOnly.title}</span> —{" "}
                   {readOnlyReason(role, abilities.canUpdate)}
                 </span>
               </p>
-              <p className="text-xs text-lux-text-dim">
+              <p className="text-xs text-meta">
                 {countActions(role.permissions)} {ROLE.action.many} ·{" "}
                 {pages.granted} {ROLE.editor.pageMany} ·{" "}
                 {countActions(role.permissions) === TOTAL_PERMISSIONS
@@ -153,7 +153,7 @@ export function RoleEditor({
               </p>
               {abilities.canCreate ? (
                 <div className="flex flex-col items-start gap-1.5">
-                  <p className="text-xs text-lux-text-dim">
+                  <p className="text-xs text-meta">
                     {ROLE.readOnly.hint}
                   </p>
                   <Button

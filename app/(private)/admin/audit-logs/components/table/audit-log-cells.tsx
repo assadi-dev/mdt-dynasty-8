@@ -31,8 +31,8 @@ import { formatLogDate } from "../../services/audit-logs.utils"
 export function AuditLogDateCell({ date }: { date: Date }) {
   return (
     <div className="flex flex-col gap-0.5 tabular-nums">
-      <span className="text-[13px] text-lux-cream">{formatLogDate(date)}</span>
-      <span className="text-[11.5px] text-lux-text-soft">
+      <span className="text-[13px] text-foreground">{formatLogDate(date)}</span>
+      <span className="text-[11.5px] text-fg-2">
         {formatTime(date)}
       </span>
     </div>
@@ -44,18 +44,18 @@ export function AuditLogDateCell({ date }: { date: Date }) {
 export function AuditLogAuthorCell({ author }: { author: AuditLog["author"] }) {
   if (!author) {
     return (
-      <span className="text-[13px] text-lux-text-soft">{AUDIT_LOG.system}</span>
+      <span className="text-[13px] text-fg-2">{AUDIT_LOG.system}</span>
     )
   }
   return (
     <div className="flex min-w-0 items-center gap-3">
       <PersonAvatar src={author.photoUrl} initials={toInitials(author)} />
       <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="truncate text-[13px] font-semibold text-lux-cream">
+        <span className="truncate text-[13px] font-semibold text-foreground">
           {toFullName(author)}
         </span>
         {author.role ? (
-          <span className="truncate text-[11.5px] text-lux-text-soft">
+          <span className="truncate text-[11.5px] text-fg-2">
             {author.role}
           </span>
         ) : null}
@@ -72,7 +72,7 @@ const PILL =
 export function AuditLogTag({ log }: { log: AuditLogFeedItem }) {
   if (log.amount === null) return null
   return (
-    <span className={`${PILL} bg-lux-gold/16 text-lux-gold-soft`}>
+    <span className={`${PILL} bg-primary/16 text-gold-soft`}>
       {formatAmount(log.amount, log.commercialMode === "rental")}
     </span>
   )
@@ -86,23 +86,23 @@ const TYPE_BADGE: Record<
 > = {
   created: {
     icon: PlusIcon,
-    className: "border-emerald-400/30 bg-emerald-400/12 text-emerald-300",
+    className: "border-success/30 bg-success/12 text-success-text",
   },
   updated: {
     icon: PencilIcon,
-    className: "border-lux-gold/30 bg-lux-gold/12 text-lux-gold-soft",
+    className: "border-primary/30 bg-primary/12 text-gold-soft",
   },
   deleted: {
     icon: Trash2Icon,
-    className: "border-lux-alert-soft/30 bg-lux-alert/16 text-lux-alert-soft",
+    className: "border-danger-text/30 bg-danger/16 text-danger-text",
   },
   restored: {
     icon: ArchiveRestoreIcon,
-    className: "border-lux-cream/20 bg-lux-cream/8 text-lux-cream",
+    className: "border-foreground/20 bg-foreground/8 text-foreground",
   },
   event: {
     icon: ZapIcon,
-    className: "border-lux-cream/12 text-lux-text-soft",
+    className: "border-foreground/12 text-fg-2",
   },
 }
 
@@ -131,11 +131,11 @@ export function AuditLogActionCell({ log }: { log: AuditLog }) {
     <div className="flex min-w-[300px] items-center gap-3">
       <AuditLogMedallion category={log.category} action={log.action} />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="truncate text-[13px] font-semibold text-lux-cream">
+        <span className="truncate text-[13px] font-semibold text-foreground">
           {feedItemTitle(log)}
         </span>
         {log.summary ? (
-          <span className="truncate text-[11.5px] text-lux-text-soft">
+          <span className="truncate text-[11.5px] text-fg-2">
             {log.summary}
           </span>
         ) : null}
@@ -149,7 +149,7 @@ export function AuditLogActionCell({ log }: { log: AuditLog }) {
 export function AuditLogCategoryCell({ category }: { category: string }) {
   const { icon: Icon, label } = categoryMetaOf(category)
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-lux-cream/12 px-2 py-[3px] text-[11px] leading-none font-semibold text-lux-text-soft">
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-foreground/12 px-2 py-[3px] text-[11px] leading-none font-semibold text-fg-2">
       <Icon aria-hidden="true" className="size-3" />
       {label}
     </span>

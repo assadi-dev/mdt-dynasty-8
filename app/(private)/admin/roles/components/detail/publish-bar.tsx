@@ -29,13 +29,13 @@ export function PublishBar({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 14 }}
       transition={{ duration: 0.25, ease: EASE_OUT }}
-      className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-lux-gold/30 bg-lux-surface-2/95 px-4 py-3 shadow-lux-nav backdrop-blur-lux-sm"
+      className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-secondary/95 px-4 py-3 shadow-lux-nav backdrop-blur-lux-sm"
     >
       <p role="status" className="flex min-w-0 flex-col">
-        <span className="text-sm font-semibold text-lux-cream">
+        <span className="text-sm font-semibold text-foreground">
           {count} {count > 1 ? ROLE.publish.many : ROLE.publish.one}
         </span>
-        <span className="truncate text-xs text-lux-text-dim">{detail}</span>
+        <span className="truncate text-xs text-meta">{detail}</span>
       </p>
       <div className="flex items-center gap-2 max-sm:w-full max-sm:flex-col-reverse">
         <Button

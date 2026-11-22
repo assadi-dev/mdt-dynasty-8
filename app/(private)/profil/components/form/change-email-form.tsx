@@ -27,10 +27,10 @@ export function ChangeEmailForm({ currentEmail }: { currentEmail: string }) {
         <ServerErrorAlert message={serverError} />
 
         <dl className="flex flex-col gap-2">
-          <dt className="text-sm font-medium text-lux-text-soft">
+          <dt className="text-sm font-medium text-fg-2">
             Adresse actuelle
           </dt>
-          <dd className="flex h-11 items-center truncate rounded-md border border-lux-cream/8 bg-lux-ink px-3.5 text-sm text-lux-text-soft">
+          <dd className="flex h-11 items-center truncate rounded-md border border-foreground/8 bg-background px-3.5 text-sm text-fg-2">
             {currentEmail}
           </dd>
         </dl>
@@ -52,10 +52,10 @@ export function ChangeEmailForm({ currentEmail }: { currentEmail: string }) {
           {...LUX_FIELD}
         />
 
-        <p className="flex items-start gap-2 rounded-md border border-lux-gold/25 bg-lux-gold/8 px-3.5 py-2.5 text-xs text-lux-text-soft">
+        <p className="flex items-start gap-2 rounded-md border border-primary/25 bg-primary/8 px-3.5 py-2.5 text-xs text-fg-2">
           <InfoIcon
             aria-hidden="true"
-            className="mt-px size-3.5 shrink-0 text-lux-gold"
+            className="mt-px size-3.5 shrink-0 text-gold"
           />
           Le changement est immédiat : aucun e-mail de confirmation n&apos;est
           envoyé. Utilisez la nouvelle adresse dès votre prochaine connexion.

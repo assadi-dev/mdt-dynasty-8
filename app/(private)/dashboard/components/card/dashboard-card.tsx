@@ -14,7 +14,7 @@ export function DashboardCard({
   return (
     <motion.section
       className={cn(
-        "flex h-full min-w-0 flex-col gap-[18px] rounded-xl border border-lux-cream/12 bg-lux-surface-1 p-5",
+        "flex h-full min-w-0 flex-col gap-[18px] rounded-xl border border-foreground/12 bg-card p-5",
         className
       )}
       {...props}
@@ -38,12 +38,12 @@ export function CardHeading({
     <div className={cn("flex min-w-0 flex-col gap-[3px]", className)}>
       <h2
         id={id}
-        className="truncate text-[15px] leading-[18px] font-semibold text-lux-cream"
+        className="truncate text-[15px] leading-[18px] font-semibold text-foreground"
       >
         {title}
       </h2>
       {subtitle && (
-        <p className="text-xs leading-[15px] text-lux-muted">{subtitle}</p>
+        <p className="text-xs leading-[15px] text-muted-foreground">{subtitle}</p>
       )}
     </div>
   )
@@ -56,13 +56,13 @@ export function CardError({ onRetry }: { onRetry: () => void }) {
       role="alert"
       className="flex flex-1 flex-col items-start justify-center gap-2"
     >
-      <p className="text-sm text-lux-text-soft">{LIST.error.title}</p>
+      <p className="text-sm text-fg-2">{LIST.error.title}</p>
       <Button
         type="button"
         variant="outline"
         size="sm"
         onClick={onRetry}
-        className="border-lux-gold/50 bg-transparent text-lux-gold hover:bg-lux-gold/12 hover:text-lux-gold-soft dark:border-lux-gold/50 dark:bg-transparent dark:hover:bg-lux-gold/12"
+        className="border-primary/50 bg-transparent text-gold hover:bg-primary/12 hover:text-gold-soft dark:border-primary/50 dark:bg-transparent dark:hover:bg-primary/12"
       >
         {LIST.error.retry}
       </Button>
@@ -99,7 +99,7 @@ export function ScrollableRows({
       tabIndex={scrolls ? 0 : undefined}
       style={{ height: visibleRows * rowHeight + (visibleRows - 1) * gap }}
       className={cn(
-        "-mr-2 flex [scrollbar-width:thin] [scrollbar-color:color-mix(in_oklab,var(--color-lux-cream)_25%,transparent)_transparent] flex-col overflow-y-auto overscroll-contain pr-2 focus-visible:shadow-lux-focus focus-visible:outline-none",
+        "-mr-2 flex [scrollbar-width:thin] [scrollbar-color:color-mix(in_oklab,var(--foreground)_25%,transparent)_transparent] flex-col overflow-y-auto overscroll-contain pr-2 focus-visible:shadow-lux-focus focus-visible:outline-none",
         className
       )}
     >

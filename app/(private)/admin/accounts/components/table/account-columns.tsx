@@ -23,7 +23,7 @@ import { SuspendAccountAction } from "./suspend-account-action"
 
 const helper = createDataTableColumnHelper<Account>()
 
-const DATE_CELL = "tabular-nums text-lux-text-soft"
+const DATE_CELL = "tabular-nums text-fg-2"
 
 // Les colonnes de la maquette `XrvD4` (Compte, Rôle, Statut, Connexion), puis « Créé le » (tri par
 // défaut, le plus récent d'abord). L'id d'une colonne triable est un champ de `ACCOUNT_SORT_FIELDS`

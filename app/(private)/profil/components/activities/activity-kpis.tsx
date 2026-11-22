@@ -10,7 +10,7 @@ import { KPI_META } from "./activity-meta"
 const KPI_COUNT = Object.keys(KPI_META).length
 
 const TILE_CLASS_NAME =
-  "flex flex-col gap-3 rounded-xl border border-lux-cream/12 bg-lux-surface-1 p-4"
+  "flex flex-col gap-3 rounded-xl border border-foreground/12 bg-card p-4"
 
 export function ActivityKpis({
   userId,
@@ -23,7 +23,7 @@ export function ActivityKpis({
 
   if (isError) {
     return (
-      <p role="alert" className={cn(TILE_CLASS_NAME, "text-sm text-lux-muted")}>
+      <p role="alert" className={cn(TILE_CLASS_NAME, "text-sm text-muted-foreground")}>
         Les indicateurs sont momentanément indisponibles.
       </p>
     )
@@ -50,22 +50,22 @@ export function ActivityKpis({
                 <div className="flex items-center gap-2.5">
                   <span
                     aria-hidden="true"
-                    className="grid size-8 shrink-0 place-items-center rounded-lg bg-lux-gold/16 text-lux-gold"
+                    className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/16 text-gold"
                   >
                     <Icon className="size-4" />
                   </span>
-                  <span className="text-xs text-lux-muted">{label}</span>
+                  <span className="text-xs text-muted-foreground">{label}</span>
                 </div>
-                <p className="text-3xl font-bold tracking-tight text-lux-cream tabular-nums">
+                <p className="text-3xl font-bold tracking-tight text-foreground tabular-nums">
                   {kpi.value}
                 </p>
                 <p
                   className={cn(
                     "text-xs",
-                    kpi.delta !== null && kpi.delta > 0 && "text-lux-gold-soft",
+                    kpi.delta !== null && kpi.delta > 0 && "text-gold-soft",
                     (kpi.delta === null || kpi.delta === 0) &&
-                      "text-lux-text-dim",
-                    kpi.delta !== null && kpi.delta < 0 && "text-lux-alert-soft"
+                      "text-meta",
+                    kpi.delta !== null && kpi.delta < 0 && "text-danger-text"
                   )}
                 >
                   {formatKpiDelta(kpi.delta)}

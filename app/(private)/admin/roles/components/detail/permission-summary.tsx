@@ -34,13 +34,13 @@ export function PermissionSummary({
       aria-label={ROLE.editor.summaryTitle}
       // Sur tablette et desktop, il prend la hauteur qui reste dans l'éditeur et sa liste défile sous
       // son en-tête (cf. `RoleEditor`).
-      className="@container flex flex-col gap-3 rounded-xl border border-lux-cream/12 bg-lux-ink p-4 fit-screen:min-h-0 fit-screen:flex-1"
+      className="@container flex flex-col gap-3 rounded-xl border border-foreground/12 bg-background p-4 fit-screen:min-h-0 fit-screen:flex-1"
     >
       <header className="flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-lux-cream">
+        <h3 className="text-sm font-semibold text-foreground">
           {ROLE.editor.summaryTitle}
         </h3>
-        <p className="text-xs text-lux-text-dim">
+        <p className="text-xs text-meta">
           {countActions(permissions)} / {TOTAL_PERMISSIONS} {ROLE.action.many} ·{" "}
           {pages.granted} / {pages.total} {ROLE.editor.pageMany}
         </p>
@@ -49,7 +49,7 @@ export function PermissionSummary({
       <div className="flex flex-col fit-screen:-mr-2 fit-screen:min-h-0 fit-screen:overflow-y-auto fit-screen:pr-2">
         {sections.map((section) => (
           <div key={section.label} className="flex flex-col">
-            <p className="pt-3 pb-1 text-[11px] font-semibold tracking-wide text-lux-text-dim uppercase">
+            <p className="pt-3 pb-1 text-[11px] font-semibold tracking-wide text-meta uppercase">
               {section.label}
             </p>
             {section.rows.map(({ page, granted, total, fullControl }) => (
@@ -57,32 +57,32 @@ export function PermissionSummary({
                 key={page.resource}
                 // Récapitulatif étroit (colonne de tablette, smartphone) : le nom de la page passe sur sa
                 // propre ligne, au-dessus des pastilles, plutôt que de les écraser.
-                className="flex flex-wrap items-start gap-x-3 gap-y-1.5 border-t border-lux-cream/8 py-2"
+                className="flex flex-wrap items-start gap-x-3 gap-y-1.5 border-t border-foreground/8 py-2"
               >
-                <p className="shrink-0 basis-full text-sm text-lux-text-soft @md:w-40 @md:basis-auto">
+                <p className="shrink-0 basis-full text-sm text-fg-2 @md:w-40 @md:basis-auto">
                   {page.label}
                 </p>
                 <ul className="flex min-w-0 flex-1 flex-wrap gap-1.5">
                   {fullControl ? (
-                    <li className="rounded-xs bg-lux-gold/16 px-1.5 py-0.5 text-[11px] font-medium text-lux-gold-soft">
+                    <li className="rounded-xs bg-primary/16 px-1.5 py-0.5 text-[11px] font-medium text-gold-soft">
                       {actionLabel(wildcardOf(page.resource))}
                     </li>
                   ) : granted.length === 0 ? (
-                    <li className="text-xs text-lux-text-dim">
+                    <li className="text-xs text-meta">
                       {ROLE.editor.noAccess}
                     </li>
                   ) : (
                     granted.map((permission) => (
                       <li
                         key={permission}
-                        className="rounded-xs bg-lux-gold/16 px-1.5 py-0.5 text-[11px] font-medium text-lux-gold-soft"
+                        className="rounded-xs bg-primary/16 px-1.5 py-0.5 text-[11px] font-medium text-gold-soft"
                       >
                         {actionLabel(permission)}
                       </li>
                     ))
                   )}
                 </ul>
-                <span className="w-9 shrink-0 text-right text-xs text-lux-text-dim tabular-nums">
+                <span className="w-9 shrink-0 text-right text-xs text-meta tabular-nums">
                   {granted.length} / {total}
                 </span>
                 {onEditPage ? (
@@ -90,7 +90,7 @@ export function PermissionSummary({
                     type="button"
                     onClick={() => onEditPage(page.resource)}
                     aria-label={`${ROLE.editor.editPage} ${page.label}`}
-                    className="grid size-6 shrink-0 place-items-center rounded-md text-lux-text-dim outline-none hover:bg-lux-cream/8 hover:text-lux-cream focus-visible:shadow-lux-focus"
+                    className="grid size-6 shrink-0 place-items-center rounded-md text-meta outline-none hover:bg-foreground/8 hover:text-foreground focus-visible:shadow-lux-focus"
                   >
                     <PencilIcon aria-hidden="true" className="size-3.5" />
                   </button>

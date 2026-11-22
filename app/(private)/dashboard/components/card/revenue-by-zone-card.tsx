@@ -28,7 +28,7 @@ function ZoneRevenueBars({
   revenue: ZoneRevenueView | undefined
 }) {
   if (revenue?.isEmpty) {
-    return <p className="text-sm text-lux-muted">{TEXTS.empty}</p>
+    return <p className="text-sm text-muted-foreground">{TEXTS.empty}</p>
   }
 
   return (
@@ -36,35 +36,35 @@ function ZoneRevenueBars({
       {revenue === undefined
         ? Array.from({ length: SKELETON_ROWS }, (_, index) => (
             <li key={index} aria-hidden="true" className="flex flex-col gap-2">
-              <Skeleton className="h-4 w-2/5 bg-lux-cream/8" />
-              <Skeleton className="h-2.5 w-full rounded-[5px] bg-lux-cream/8" />
+              <Skeleton className="h-4 w-2/5 bg-foreground/8" />
+              <Skeleton className="h-2.5 w-full rounded-[5px] bg-foreground/8" />
             </li>
           ))
         : revenue.items.map((zone) => (
             <li key={zone.zoneId} className="flex flex-col gap-2">
               <div className="flex items-center justify-between gap-3">
-                <span className="truncate text-[13px] font-medium text-lux-cream">
+                <span className="truncate text-[13px] font-medium text-foreground">
                   {zone.name}
                 </span>
                 <span className="flex shrink-0 items-baseline gap-2 tabular-nums">
-                  <span className="text-[13px] font-semibold text-lux-cream">
+                  <span className="text-[13px] font-semibold text-foreground">
                     {formatDollars(zone.amount)}
                   </span>
-                  <span className="min-w-9 text-right text-xs font-semibold text-lux-muted">
+                  <span className="min-w-9 text-right text-xs font-semibold text-muted-foreground">
                     {formatShare(zone.share)}
                   </span>
                 </span>
               </div>
               <div
                 aria-hidden="true"
-                className="h-2.5 overflow-hidden rounded-[5px] bg-lux-cream/8"
+                className="h-2.5 overflow-hidden rounded-[5px] bg-foreground/8"
               >
                 <div
                   className={cn(
                     "h-full rounded-[5px] transition-[width] duration-500 ease-out",
                     zone.zoneId === revenue.leaderId
-                      ? "bg-lux-gold"
-                      : "bg-lux-cream/30"
+                      ? "bg-primary"
+                      : "bg-foreground/30"
                   )}
                   style={{ width: `${zone.share * 100}%` }}
                 />
@@ -86,7 +86,7 @@ export function RevenueByZoneCard() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2
           id="revenue-by-zone-title"
-          className="text-[15px] font-semibold text-lux-cream"
+          className="text-[15px] font-semibold text-foreground"
         >
           {TEXTS.title}
         </h2>
@@ -112,7 +112,7 @@ export function RevenueByZoneCard() {
 
       {/* La carte partage sa rangée avec les annonces (la vidéo), bien plus hautes que quelques barres : la note reste
           en bas de la carte, comme dans la carte du CA par type. */}
-      <p className="mt-auto text-[11.5px] text-lux-muted">{TEXTS.note}</p>
+      <p className="mt-auto text-[11.5px] text-muted-foreground">{TEXTS.note}</p>
     </DashboardCard>
   )
 }

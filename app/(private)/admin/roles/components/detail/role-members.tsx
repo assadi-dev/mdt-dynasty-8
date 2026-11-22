@@ -31,11 +31,11 @@ export function RoleMembers({ roleId }: { roleId: string }) {
 
   if (members.data.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-lux-cream/20 bg-lux-ink px-4 py-10 text-center">
-        <p className="text-sm font-semibold text-lux-cream">
+      <div className="rounded-xl border border-dashed border-foreground/20 bg-background px-4 py-10 text-center">
+        <p className="text-sm font-semibold text-foreground">
           {ROLE.members.empty}
         </p>
-        <p className="text-sm text-lux-muted">{ROLE.members.emptyHint}</p>
+        <p className="text-sm text-muted-foreground">{ROLE.members.emptyHint}</p>
       </div>
     )
   }
@@ -45,14 +45,14 @@ export function RoleMembers({ roleId }: { roleId: string }) {
       {members.data.map((member) => (
         <li
           key={member.id}
-          className="flex items-center gap-3 rounded-xl border border-lux-cream/12 bg-lux-ink px-3 py-2.5"
+          className="flex items-center gap-3 rounded-xl border border-foreground/12 bg-background px-3 py-2.5"
         >
           <Avatar className="size-9">
-            <AvatarFallback className="bg-lux-gold/16 text-xs text-lux-gold">
+            <AvatarFallback className="bg-primary/16 text-xs text-gold">
               {toInitials(member)}
             </AvatarFallback>
           </Avatar>
-          <span className="text-sm font-medium text-lux-cream">
+          <span className="text-sm font-medium text-foreground">
             {toFullName(member)}
           </span>
         </li>

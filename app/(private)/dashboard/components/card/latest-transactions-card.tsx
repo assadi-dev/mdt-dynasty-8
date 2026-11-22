@@ -43,11 +43,11 @@ export function LatestTransactionsCard() {
       <div className="flex min-w-0 flex-col gap-[3px]">
         <h2
           id="latest-transactions-title"
-          className="truncate text-base leading-[19px] font-bold text-lux-cream"
+          className="truncate text-base leading-[19px] font-bold text-foreground"
         >
           {TEXTS.title}
         </h2>
-        <p className="min-h-[15px] text-[12.5px] leading-[15px] text-lux-muted">
+        <p className="min-h-[15px] text-[12.5px] leading-[15px] text-muted-foreground">
           {data && data.length > 0
             ? `${data.length} ${pluralize(data.length, TEXTS.count)}`
             : null}
@@ -64,13 +64,13 @@ export function LatestTransactionsCard() {
         {isError ? (
           <CardError onRetry={() => refetch()} />
         ) : data?.length === 0 ? (
-          <p className="text-sm text-lux-muted">{TEXTS.empty}</p>
+          <p className="text-sm text-muted-foreground">{TEXTS.empty}</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {data === undefined
               ? Array.from({ length: SKELETON_ROWS }, (_, index) => (
                   <li key={index} aria-hidden="true" className="shrink-0">
-                    <Skeleton className="h-[60px] w-full rounded-xl bg-lux-cream/8" />
+                    <Skeleton className="h-[60px] w-full rounded-xl bg-foreground/8" />
                   </li>
                 ))
               : data.map((transaction) => {
@@ -78,19 +78,19 @@ export function LatestTransactionsCard() {
                   return (
                     <li
                       key={transaction.transactionId}
-                      className="flex h-[60px] shrink-0 items-center gap-3 rounded-xl bg-lux-ink p-3"
+                      className="flex h-[60px] shrink-0 items-center gap-3 rounded-xl bg-background p-3"
                     >
                       <span
                         aria-hidden="true"
-                        className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-lux-surface-1 text-lux-gold"
+                        className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-card text-gold"
                       >
                         <Icon className="size-4" />
                       </span>
                       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <p className="truncate text-[13px] leading-4 font-semibold text-lux-cream">
+                        <p className="truncate text-[13px] leading-4 font-semibold text-foreground">
                           {transaction.propertyName}
                         </p>
-                        <p className="truncate text-[11.5px] leading-[14px] text-lux-muted">
+                        <p className="truncate text-[11.5px] leading-[14px] text-muted-foreground">
                           {[
                             transaction.transactionTypeName,
                             transaction.propertyTypeName,
@@ -100,12 +100,12 @@ export function LatestTransactionsCard() {
                         </p>
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-0.5">
-                        <p className="text-[13px] leading-4 font-bold text-lux-cream tabular-nums">
+                        <p className="text-[13px] leading-4 font-bold text-foreground tabular-nums">
                           {formatDollars(transaction.total)}
                         </p>
                         <time
                           dateTime={transaction.startedAt.toISOString()}
-                          className="text-[11px] leading-[13px] whitespace-nowrap text-lux-muted"
+                          className="text-[11px] leading-[13px] whitespace-nowrap text-muted-foreground"
                         >
                           {formatTransactionDate(transaction.startedAt)}
                         </time>
