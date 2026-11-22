@@ -56,6 +56,8 @@ const row: AuditLogRow = {
   context: { commercialMode: undefined },
   changedFields: ["name", "salePrice"],
   amount: null,
+  inputClient: null,
+  inputProperty: null,
 }
 
 beforeEach(() => {
@@ -197,6 +199,65 @@ describe("collections", () => {
     })
   })
 
+  test("l'ajout d'une location ou vente : le bien en cible, « Client : Prénom Nom » dessous, même pour une ligne écrite avant (cible « Prénom Nom · Bien »)", async () => {
+    read.findPage.mockResolvedValue({
+      rows: [
+        {
+          ...row,
+          action: "transaction.created",
+          resource: "transaction",
+          category: "sale",
+          targetLabel: "Channel Coco · Appart Orange 1",
+          context: { commercialMode: "sale" },
+          changedFields: [],
+          amount: 200000,
+          inputClient: "Channel Coco",
+          inputProperty: "Appart Orange 1",
+        },
+      ],
+      total: 1,
+      totalPage: 1,
+    })
+    const [item] = (await AuditServicesImpl.collections()).items
+    expect(item).toMatchObject({
+      title: "Vente ajoutée",
+      target: { label: "Appart Orange 1" },
+      summary: "Client : Channel Coco",
+      amount: 200000,
+    })
+  })
+
+  test("l'ajout d'un client : « Prénom Nom » dessous ; sa suppression ou sa modification n'ont pas cette ligne", async () => {
+    const client = {
+      ...row,
+      resource: "client",
+      category: "client",
+      targetLabel: "Channel Coco",
+      changedFields: [],
+    }
+    read.findPage.mockResolvedValue({
+      rows: [
+        { ...client, id: "a", action: "client.created" },
+        { ...client, id: "b", action: "client.deleted" },
+        {
+          ...client,
+          id: "c",
+          action: "client.updated",
+          changedFields: ["phone"],
+        },
+      ],
+      total: 3,
+      totalPage: 1,
+    })
+    const items = (await AuditServicesImpl.collections()).items
+    expect(items.map((item) => item.summary)).toEqual([
+      "Channel Coco",
+      null,
+      "Téléphone",
+    ])
+    expect(items[0].target.label).toBe("Channel Coco")
+  })
+
   test("une action sans employé n'a pas d'auteur ; sans photo ni compte, l'auteur n'a ni photo ni grade", async () => {
     read.findPage.mockResolvedValue({
       rows: [
@@ -274,6 +335,28 @@ describe("getById", () => {
     await expect(AuditServicesImpl.getById("nope")).rejects.toBeInstanceOf(
       NotFound
     )
+  })
+
+  test("l'ajout d'une location ou vente : le bien en cible et le client dessous, lus dans la saisie", async () => {
+    read.findById.mockResolvedValue({
+      ...detailRow("transaction.created", "transaction", {
+        v: 1,
+        input: {
+          clientId: { id: "c1", label: "Channel Coco" },
+          propertyId: { id: "p1", label: "Appart Orange 1" },
+          total: 200000,
+        },
+        context: { commercialMode: "sale" },
+      }),
+      targetLabel: "Channel Coco · Appart Orange 1",
+    })
+    const detail = await AuditServicesImpl.getById("log-1")
+    expect(detail).toMatchObject({
+      title: "Vente ajoutée",
+      target: { label: "Appart Orange 1" },
+      summary: "Client : Channel Coco",
+      amount: 200000,
+    })
   })
 
   test("une modification : ce qui a changé, en libellé / ancien / nouveau", async () => {

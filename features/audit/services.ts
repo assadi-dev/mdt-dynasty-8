@@ -29,9 +29,12 @@ import { activityWindows } from "./entities/audit-period"
 import {
   auditChangeViews,
   auditContext,
+  auditCreatedClient,
   auditEntryViews,
   auditKindOf,
+  auditReferenceLabel,
   auditSummary,
+  auditTargetLabel,
   auditTitle,
 } from "./entities/audit-view"
 import type {
@@ -138,8 +141,13 @@ function auditLogFactory(row: AuditLogRow): AuditLog {
     resource: row.resource,
     category: row.category,
     title: auditTitle(row.action, context),
-    summary: auditSummary(row.resource, row.action, row.changedFields),
-    target: { id: row.targetId, label: row.targetLabel },
+    summary: auditSummary(
+      row.resource,
+      row.action,
+      row.changedFields,
+      auditCreatedClient(row)
+    ),
+    target: { id: row.targetId, label: auditTargetLabel(row) },
     author: authorFactory(row),
     batchId: row.batchId,
     commercialMode: mode === "rental" || mode === "sale" ? mode : null,
@@ -159,6 +167,8 @@ function auditLogDetailFactory(row: AuditLogDetailRow): AuditLogDetail {
       context: data.context,
       changedFields: (data.changes ?? []).map((change) => change.field),
       amount: typeof total === "number" ? total : null,
+      inputClient: auditReferenceLabel(data.input, "clientId"),
+      inputProperty: auditReferenceLabel(data.input, "propertyId"),
     }),
     kind: auditKindOf(row.action),
     version: data.v ?? 1,

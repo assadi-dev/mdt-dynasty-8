@@ -57,14 +57,66 @@ function fieldDef(resource: string, field: string): AuditFieldDef | null {
 export const auditFieldLabel = (resource: string, field: string) =>
   fieldDef(resource, field)?.label ?? field
 
-// Le résumé d'une modification : les libellés des champs modifiés (« Nom, Prix de vente »). Les autres actions n'en ont pas : leur
-// titre et leur cible suffisent.
+// Ce que la vue lit d'une ligne pour un ajout : la cible figée et, à l'ajout d'une transaction, le client et le bien de sa saisie
+// (`input.clientId.label`, `input.propertyId.label` : des références `{ id, label }` figées à l'écriture).
+type CreationSource = {
+  resource: string
+  action: string
+  targetLabel: string | null
+  inputClient?: string | null
+  inputProperty?: string | null
+}
+
+// Le libellé figé d'une référence de la saisie (`{ id, label }`), `null` sans cette référence : le détail d'une ligne en tire le client
+// et le bien, que la liste lit directement en SQL.
+export function auditReferenceLabel(
+  values: Record<string, unknown> | undefined,
+  field: string
+): string | null {
+  const reference = values?.[field]
+  return isRecord(reference) && typeof reference.label === "string"
+    ? reference.label
+    : null
+}
+
+// Le client d'un **ajout**, « Prénom Nom » : pour un client, sa cible figée ; pour une location ou vente, le client de la saisie. Lu
+// dans `data` à la lecture : les lignes écrites avant ce choix en profitent aussi. Aucun autre événement n'a de client.
+export function auditCreatedClient(row: CreationSource): string | null {
+  if (auditKindOf(row.action) !== "created") return null
+  if (row.resource === "client") return row.targetLabel || null
+  if (row.resource === "transaction") return row.inputClient || null
+  return null
+}
+
+// La cible à afficher. À l'ajout d'une location ou vente, c'est le **bien** (« Vente ajoutée — Villa Vespucci Beach », le client est
+// dessous) : les lignes écrites avant ce choix avaient « Prénom Nom · Bien » pour cible, le bien se lit alors dans la saisie. Sans bien
+// dans la saisie, ou pour toute autre action, la cible figée telle quelle.
+export function auditTargetLabel(row: CreationSource): string | null {
+  if (
+    row.resource === "transaction" &&
+    auditKindOf(row.action) === "created" &&
+    row.inputProperty
+  ) {
+    return row.inputProperty
+  }
+  return row.targetLabel
+}
+
+// Le résumé, sous le titre de la ligne : pour l'**ajout** d'une location ou vente, « Client : Malick Drake » (`client`, de
+// `auditCreatedClient` : le préfixe distingue le client du bien) ; pour l'ajout d'un client, son nom seul, « Malick Drake » (« Client : »
+// n'apprendrait rien) ; pour une modification, les libellés des champs modifiés (« Nom, Prix de vente »). Les autres actions n'en ont
+// pas : leur titre et leur cible suffisent.
 export function auditSummary(
   resource: string,
   action: string,
-  changedFields: string[] | null
+  changedFields: string[] | null,
+  client: string | null = null
 ) {
-  if (auditKindOf(action) !== "updated" || !changedFields?.length) return null
+  const kind = auditKindOf(action)
+  if (kind === "created" && client) {
+    return resource === "client" ? client : `Client : ${client}`
+  }
+  if (kind !== "updated" || !changedFields?.length) return null
   return changedFields
     .map((field) => auditFieldLabel(resource, field))
     .join(", ")

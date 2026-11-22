@@ -6,7 +6,10 @@ import {
   auditEntryViews,
   auditFieldLabel,
   auditKindOf,
+  auditCreatedClient,
+  auditReferenceLabel,
   auditSummary,
+  auditTargetLabel,
   auditTitle,
 } from "../entities/audit-view"
 
@@ -65,11 +68,149 @@ describe("auditSummary", () => {
     ).toBe("Prénom, vieux")
   })
 
+  test("l'ajout d'une location ou vente : « Client : Prénom Nom » sous le titre", () => {
+    expect(
+      auditSummary("transaction", "transaction.created", null, "Malick Drake")
+    ).toBe("Client : Malick Drake")
+  })
+
+  test("l'ajout d'un client : son nom seul, sans « Client : »", () => {
+    expect(
+      auditSummary("client", "client.created", ["firstName"], "Malick Drake")
+    ).toBe("Malick Drake")
+  })
+
+  test("le client ne se lit qu'à l'ajout : une modification n'a que ses champs, une suppression rien", () => {
+    expect(
+      auditSummary(
+        "transaction",
+        "transaction.updated",
+        ["status", "keyCount"],
+        "Malick Drake"
+      )
+    ).toBe("Statut, Nombre de clés")
+    expect(
+      auditSummary("transaction", "transaction.deleted", null, "Malick Drake")
+    ).toBeNull()
+  })
+
+  test("sans client, un ajout n'a pas de résumé", () => {
+    expect(auditSummary("transaction", "transaction.created", null)).toBeNull()
+    expect(
+      auditSummary("transaction", "transaction.created", null, null)
+    ).toBeNull()
+  })
+
   test("les autres actions n'ont pas de résumé", () => {
     expect(auditSummary("client", "client.created", ["firstName"])).toBeNull()
     expect(auditSummary("client", "client.deleted", null)).toBeNull()
     expect(auditSummary("client", "client.updated", [])).toBeNull()
     expect(auditSummary("client", "client.updated", null)).toBeNull()
+  })
+})
+
+describe("auditCreatedClient", () => {
+  const added = {
+    resource: "transaction",
+    action: "transaction.created",
+    targetLabel: "Appart Orange 1",
+  }
+
+  test("l'ajout d'une location ou vente : le client de la saisie", () => {
+    expect(auditCreatedClient({ ...added, inputClient: "Channel Coco" })).toBe(
+      "Channel Coco"
+    )
+  })
+
+  test("l'ajout d'un client : sa cible figée, « Prénom Nom »", () => {
+    expect(
+      auditCreatedClient({
+        resource: "client",
+        action: "client.created",
+        targetLabel: "Channel Coco",
+      })
+    ).toBe("Channel Coco")
+  })
+
+  test("pas de client sans saisie, ni pour une modification, une suppression ou un autre événement", () => {
+    expect(auditCreatedClient(added)).toBeNull()
+    expect(
+      auditCreatedClient({
+        ...added,
+        action: "transaction.updated",
+        inputClient: "Channel Coco",
+      })
+    ).toBeNull()
+    expect(
+      auditCreatedClient({
+        resource: "client",
+        action: "client.deleted",
+        targetLabel: "Channel Coco",
+      })
+    ).toBeNull()
+    expect(
+      auditCreatedClient({
+        resource: "property",
+        action: "property.created",
+        targetLabel: "Appart Orange 1",
+        inputClient: "Channel Coco",
+      })
+    ).toBeNull()
+  })
+})
+
+describe("auditTargetLabel", () => {
+  test("l'ajout d'une location ou vente : le bien de la saisie, même quand la cible figée était « Prénom Nom · Bien »", () => {
+    expect(
+      auditTargetLabel({
+        resource: "transaction",
+        action: "transaction.created",
+        targetLabel: "Channel Coco · Appart Orange 1",
+        inputProperty: "Appart Orange 1",
+      })
+    ).toBe("Appart Orange 1")
+  })
+
+  test("sans bien dans la saisie, ou pour toute autre action, la cible figée", () => {
+    expect(
+      auditTargetLabel({
+        resource: "transaction",
+        action: "transaction.created",
+        targetLabel: "Channel Coco · Appart Orange 1",
+      })
+    ).toBe("Channel Coco · Appart Orange 1")
+    expect(
+      auditTargetLabel({
+        resource: "transaction",
+        action: "transaction.updated",
+        targetLabel: "Channel Coco · Appart Orange 1",
+        inputProperty: "Appart Orange 1",
+      })
+    ).toBe("Channel Coco · Appart Orange 1")
+    expect(
+      auditTargetLabel({
+        resource: "client",
+        action: "client.created",
+        targetLabel: "Channel Coco",
+      })
+    ).toBe("Channel Coco")
+  })
+})
+
+describe("auditReferenceLabel", () => {
+  test("le libellé figé d'une référence de la saisie", () => {
+    expect(
+      auditReferenceLabel(
+        { clientId: { id: "c1", label: "Channel Coco" } },
+        "clientId"
+      )
+    ).toBe("Channel Coco")
+  })
+
+  test("null sans cette référence, ou si ce n'est pas une référence", () => {
+    expect(auditReferenceLabel(undefined, "clientId")).toBeNull()
+    expect(auditReferenceLabel({}, "clientId")).toBeNull()
+    expect(auditReferenceLabel({ clientId: "c1" }, "clientId")).toBeNull()
   })
 })
 

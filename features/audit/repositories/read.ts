@@ -158,6 +158,15 @@ export const AuditReadRepositoriesImpl: IAuditReadRepository = {
         >`coalesce(${auditLogs.data} #> '{input,total}', ${auditLogs.data} #> '{snapshot,total}')`.as(
           "amount"
         ),
+        // Le client et le bien de la saisie d'une transaction (`#>>` rend du texte, `null` sans ce chemin).
+        inputClient: sql<
+          string | null
+        >`${auditLogs.data} #>> '{input,clientId,label}'`.as("input_client"),
+        inputProperty: sql<
+          string | null
+        >`${auditLogs.data} #>> '{input,propertyId,label}'`.as(
+          "input_property"
+        ),
       })
         .where(where)
         .orderBy(...orderBy)

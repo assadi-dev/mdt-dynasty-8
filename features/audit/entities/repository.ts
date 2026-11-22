@@ -30,11 +30,15 @@ export type AuditLogBaseRow = {
 }
 
 // Une ligne de la liste. **`data` n'est pas chargé en entier** (il peut être volumineux, sans limite de longueur) : seulement ce que la
-// ligne affiche, lu par un chemin JSON — le contexte, les champs modifiés (leurs clés) et le total d'une transaction.
+// ligne affiche, lu par un chemin JSON — le contexte, les champs modifiés (leurs clés), le total d'une transaction et, à l'ajout d'une
+// transaction, le client et le bien de la saisie (les références figées `input.clientId.label` et `input.propertyId.label` : elles
+// donnent « Client : Prénom Nom » aussi aux lignes écrites avant que le contexte porte le client).
 export type AuditLogRow = AuditLogBaseRow & {
   context: unknown
   changedFields: string[] | null
   amount: number | null
+  inputClient: string | null
+  inputProperty: string | null
 }
 
 // Le détail d'une ligne : `data` en entier, chargé à la demande par son identifiant.

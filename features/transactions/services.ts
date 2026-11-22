@@ -144,22 +144,31 @@ function auditSourceFactory(transaction: Transaction) {
   }
 }
 
-// L'événement du journal pour une location ou vente : « Prénom Nom · Bien » figé, le numéro de clé et la facture que la recherche
-// retrouve. Une transaction n'a pas d'action propre à son mode : la catégorie (vente ou location) se lit sur `context.commercialMode`.
+// L'événement du journal pour une location ou vente. **À l'ajout** (`transaction.created`), comme dans la maquette (« Vente conclue —
+// Villa Vespucci Beach » puis « Client : Malick Drake ») : la cible figée est le **bien** (son nom) ; le client « Prénom Nom » est déjà
+// dans la saisie (`input.clientId`), la liste le lit de là pour l'afficher sous le titre, et son nom est un terme de recherche, avec le
+// numéro de clé et la facture. **À la modification et à la suppression**, la cible reste « Prénom Nom · Bien ».
+// Une transaction n'a pas d'action propre à son mode : la catégorie (vente ou location) se lit sur `context.commercialMode`.
 function auditEventFactory(
   authorId: string | null,
   action: "transaction.created" | "transaction.updated" | "transaction.deleted",
   transaction: Transaction,
   data: NonNullable<RecordAuditDto["data"]>
 ): RecordAuditDto {
+  const client = toFullName(transaction.client)
+  const created = action === "transaction.created"
   return {
     authorId,
     action,
     targetId: transaction.id,
-    targetLabel: `${toFullName(transaction.client)} · ${transaction.property.name}`,
-    searchTerms: [transaction.keyNumber, transaction.invoiceNumber].filter(
-      (term): term is string => Boolean(term)
-    ),
+    targetLabel: created
+      ? transaction.property.name
+      : `${client} · ${transaction.property.name}`,
+    searchTerms: [
+      created ? client : null,
+      transaction.keyNumber,
+      transaction.invoiceNumber,
+    ].filter((term): term is string => Boolean(term)),
     data: { ...data, context: { commercialMode: transaction.commercialMode } },
   }
 }
