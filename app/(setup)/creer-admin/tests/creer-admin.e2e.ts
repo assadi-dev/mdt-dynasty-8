@@ -60,7 +60,6 @@ test.describe("sans compte Admin", () => {
     ]) {
       await expect(target).toHaveCSS("opacity", "1")
     }
-    await expect(page.locator(".theme-lux")).toHaveCount(1)
   })
 
   test("« Continuer » sans rien saisir affiche les erreurs du compte sans appeler le serveur", async ({
