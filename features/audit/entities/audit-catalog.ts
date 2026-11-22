@@ -5,8 +5,9 @@
 // **catégories** (les familles de la page : vente, location, bien, client, compte, équipe, agence) et les **champs audités**
 // de chaque ressource (la liste blanche : jamais un dump d'un DTO, jamais un secret).
 
-// Les familles du journal : les puces de « Mes activités » en sont un sous-ensemble (`ACTIVITY_TYPES`) ; « équipe »
-// (employés, comptes, rôles, suspensions) et « agence » (secteurs, marges, taxes, décorateurs, galerie) sont pour l'admin.
+// Les familles du journal : les puces de « Mes activités » en sont un sous-ensemble (`ACTIVITY_TYPES`) ; « équipe » (fiches des
+// employés, suspensions), « sécurité » (les rôles et leurs permissions : qui a le droit de quoi) et « agence » (secteurs, marges,
+// taxes, décorateurs, galerie) sont pour l'admin.
 export const AUDIT_CATEGORIES = [
   "sale",
   "rental",
@@ -14,6 +15,7 @@ export const AUDIT_CATEGORIES = [
   "client",
   "account",
   "team",
+  "security",
   "agency",
 ] as const
 export type AuditCategory = (typeof AUDIT_CATEGORIES)[number]
@@ -25,6 +27,7 @@ export const AUDIT_RESOURCES = [
   "client",
   "employee",
   "property",
+  "role",
   "transaction",
 ] as const
 export type AuditResource = (typeof AUDIT_RESOURCES)[number]
@@ -53,6 +56,9 @@ export const AUDIT_ACTIONS = [
   "employee.deleted",
   "employee.suspended",
   "employee.suspension-lifted",
+  "role.created",
+  "role.updated",
+  "role.deleted",
   "client.created",
   "client.updated",
   "client.deleted",
@@ -131,6 +137,11 @@ export const AUDIT_ACTION_CATALOG: Record<AuditAction, AuditActionDef> = {
     kind: "event",
     category: "team",
   },
+  // Les rôles et leurs permissions : qui a donné quels droits à qui, une famille à part (« sécurité »). Le grade attribué à un employé
+  // reste `employee.updated` (champ `roleId`, catégorie « équipe »).
+  "role.created": { resource: "role", kind: "created", category: "security" },
+  "role.updated": { resource: "role", kind: "updated", category: "security" },
+  "role.deleted": { resource: "role", kind: "deleted", category: "security" },
   "client.created": { resource: "client", kind: "created", category: "client" },
   "client.updated": { resource: "client", kind: "updated", category: "client" },
   "client.deleted": { resource: "client", kind: "deleted", category: "client" },
@@ -194,6 +205,9 @@ export const AUDIT_ACTION_TITLES: Record<AuditAction, string> = {
   "employee.deleted": "Employé supprimé",
   "employee.suspended": "Employé suspendu",
   "employee.suspension-lifted": "Suspension levée",
+  "role.created": "Rôle ajouté",
+  "role.updated": "Rôle modifié",
+  "role.deleted": "Rôle supprimé",
   "client.created": "Client ajouté",
   "client.updated": "Client modifié",
   "client.deleted": "Client supprimé",
@@ -304,6 +318,14 @@ export const AUDIT_FIELDS: Record<
     zoneIds: { label: "Affectation", nature: "list" },
     roleId: { label: "Grade", nature: "reference" },
     photoId: { label: "Photo", nature: "list" },
+  },
+  // Un rôle : son nom, son rang (celui que la page affiche, de 1 : l'Admin ; le `level` de la base, de 0, plus un) et ses permissions, **telles qu'on les stocke** (`client:read`, ou `client:*` pour le
+  // contrôle total d'une ressource : celui-ci reste un seul élément, les actions qu'une feature ajoutera plus tard n'y changent rien).
+  // Chaque permission est un élément `{ id, name }` dont l'id est la clé (`client:read`) ; la vue en écrit le libellé à la lecture.
+  role: {
+    name: { label: "Nom", nature: "text" },
+    rank: { label: "Rang", nature: "number" },
+    permissions: { label: "Permissions", nature: "list" },
   },
   client: {
     firstName: { label: "Prénom", nature: "text" },

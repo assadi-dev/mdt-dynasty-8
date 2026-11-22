@@ -1,4 +1,9 @@
+import { actionLabel, pageLabel } from "@/constants/permissions"
 import type { AuditChangeJson, AuditValueJson } from "@/db/schemas"
+import {
+  resourceOf,
+  type Permission,
+} from "@/features/roles/entities/permissions"
 
 import {
   AUDIT_ACTION_CATALOG,
@@ -151,6 +156,24 @@ function displayValue(def: AuditFieldDef | null, value: AuditValueJson) {
 
 export type AuditItemView = { id: string; name: string }
 
+// Les permissions d'un rôle sont écrites par leur clé (`client:read`, `client:*`) : la vue en fait ce que la page « Rôles & permissions »
+// affiche, « Clients › Voir » (« Clients › Contrôle total »), à la lecture : une reformulation des libellés vaut aussi pour l'historique.
+function isPermissionList(resource: string, field: string) {
+  return resource === "role" && field === "permissions"
+}
+
+function permissionName(item: AuditItemView): AuditItemView {
+  const permission = item.id as Permission
+  return {
+    id: item.id,
+    name: `${pageLabel(resourceOf(permission))} › ${actionLabel(permission)}`,
+  }
+}
+
+function itemViews(resource: string, field: string, items: AuditItemView[]) {
+  return isPermissionList(resource, field) ? items.map(permissionName) : items
+}
+
 // Une propriété modifiée, sous l'une de ses trois formes. `nature` dit à la page comment mettre la valeur en forme ; `unknown` : un
 // champ que le catalogue ne connaît plus.
 export type AuditChangeView =
@@ -201,8 +224,8 @@ export function auditChangeViews(
         type: "list" as const,
         field,
         label,
-        added: change.added,
-        removed: change.removed,
+        added: itemViews(resource, field, change.added),
+        removed: itemViews(resource, field, change.removed),
       }
     }
     return {
@@ -217,6 +240,23 @@ export function auditChangeViews(
 }
 
 // Un champ saisi à la création, ou gardé dans l'instantané d'une suppression : son libellé et sa valeur.
+// La valeur d'un champ saisi ou figé : l'énumération en libellé, la liste de permissions d'un rôle en libellés lisibles.
+function entryValue(
+  resource: string,
+  field: string,
+  def: AuditFieldDef | null,
+  value: AuditValueJson
+) {
+  if (isPermissionList(resource, field) && Array.isArray(value)) {
+    return itemViews(
+      resource,
+      field,
+      value as AuditItemView[]
+    ) as AuditValueJson
+  }
+  return displayValue(def, value)
+}
+
 export type AuditEntryView = {
   field: string
   label: string
@@ -242,7 +282,7 @@ export function auditEntryViews(
       field,
       label: def?.label ?? field,
       nature: def?.nature ?? "unknown",
-      value: displayValue(def, values[field]),
+      value: entryValue(resource, field, def, values[field]),
     }
   })
 }

@@ -115,6 +115,30 @@ describe("catalogue de l'équipe (employee)", () => {
   })
 })
 
+describe("catalogue des rôles (role)", () => {
+  test("trois actions, dans la catégorie « sécurité », aux trois formes d'une ressource", () => {
+    const actions = AUDIT_ACTIONS.filter((action) => action.startsWith("role."))
+    expect(actions).toEqual(["role.created", "role.updated", "role.deleted"])
+    for (const action of actions) expect(categoryOf(action)).toBe("security")
+    expect(AUDIT_ACTION_CATALOG["role.created"].kind).toBe("created")
+    expect(AUDIT_ACTION_CATALOG["role.updated"].kind).toBe("updated")
+    expect(AUDIT_ACTION_CATALOG["role.deleted"].kind).toBe("deleted")
+  })
+
+  test("les champs d'un rôle : le nom, le rang, les permissions en liste", () => {
+    expect(Object.keys(AUDIT_FIELDS.role)).toEqual([
+      "name",
+      "rank",
+      "permissions",
+    ])
+    expect(AUDIT_FIELDS.role.permissions.nature).toBe("list")
+  })
+
+  test("un rôle supprimé ne se restaure pas encore", () => {
+    expect(AUDIT_RESTORABLE_RESOURCES).not.toContain("role")
+  })
+})
+
 describe("categoryOf", () => {
   test("la catégorie de l'action, quand elle est fixe", () => {
     expect(categoryOf("client.updated")).toBe("client")

@@ -23,8 +23,8 @@ describe("validateListMyActivities", () => {
     expect(result.data?.types).toEqual(["sale", "rental"])
   })
 
-  test("refuse une catégorie inconnue (l'équipe et l'agence ne sont pas au profil), un décalage négatif", () => {
-    for (const types of [["x"], ["team"], ["agency"], "sale"]) {
+  test("refuse une catégorie inconnue (l'équipe, la sécurité et l'agence ne sont pas au profil), un décalage négatif", () => {
+    for (const types of [["x"], ["team"], ["security"], ["agency"], "sale"]) {
       expect(auditValidator.validateListMyActivities({ types }).success).toBe(
         false
       )

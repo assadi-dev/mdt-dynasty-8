@@ -414,3 +414,77 @@ describe("auditContext", () => {
     expect(auditContext("texte")).toEqual({})
   })
 })
+
+describe("les permissions d'un rôle", () => {
+  const items = [
+    { id: "client:read", name: "client:read" },
+    { id: "client:*", name: "client:*" },
+    { id: "audit-log:read-all", name: "audit-log:read-all" },
+  ]
+
+  test("une modification : les éléments ajoutés et retirés portent le libellé de la page « Rôles »", () => {
+    const [view] = auditChangeViews("role", [
+      {
+        field: "permissions",
+        added: items.slice(0, 2),
+        removed: items.slice(2),
+      },
+    ])
+    expect(view).toEqual({
+      type: "list",
+      field: "permissions",
+      label: "Permissions",
+      added: [
+        { id: "client:read", name: "Clients › Voir" },
+        { id: "client:*", name: "Clients › Contrôle total" },
+      ],
+      removed: [
+        { id: "audit-log:read-all", name: "Journal d'audit › Voir tout" },
+      ],
+    })
+  })
+
+  test("une saisie ou un instantané : la liste des permissions en libellés", () => {
+    const [name, rank, permissions] = auditEntryViews("role", {
+      name: "Agent",
+      rank: 4,
+      permissions: items.slice(0, 1),
+    })
+    expect(name).toMatchObject({ label: "Nom", value: "Agent" })
+    expect(rank).toMatchObject({ label: "Rang", value: 4 })
+    expect(permissions).toMatchObject({
+      label: "Permissions",
+      nature: "list",
+      value: [{ id: "client:read", name: "Clients › Voir" }],
+    })
+  })
+
+  test("une permission que le catalogue ne connaît plus garde sa clé", () => {
+    const [view] = auditChangeViews("role", [
+      {
+        field: "permissions",
+        added: [{ id: "ghost:fly", name: "ghost:fly" }],
+        removed: [],
+      },
+    ])
+    expect(view).toMatchObject({
+      added: [{ id: "ghost:fly", name: "ghost › fly" }],
+    })
+  })
+
+  test("les listes des autres ressources ne sont pas touchées", () => {
+    const [view] = auditChangeViews("employee", [
+      { field: "zoneIds", added: [{ id: "z1", name: "Nord" }], removed: [] },
+    ])
+    expect(view).toMatchObject({ added: [{ id: "z1", name: "Nord" }] })
+  })
+
+  test("le titre et le résumé d'une modification", () => {
+    expect(auditTitle("role.updated")).toBe("Rôle modifié")
+    expect(auditTitle("role.created")).toBe("Rôle ajouté")
+    expect(auditTitle("role.deleted")).toBe("Rôle supprimé")
+    expect(auditSummary("role", "role.updated", ["name", "permissions"])).toBe(
+      "Nom, Permissions"
+    )
+  })
+})
