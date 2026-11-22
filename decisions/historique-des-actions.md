@@ -92,9 +92,8 @@ et la page est un placeholder (`app/(private)/admin/audit-logs/`) ; rien n'écri
 - **Liste blanche de champs par ressource**, jamais un dump du DTO. **Jamais de secret** (mot de passe, jeton). Tout le reste est stocké **en clair**,
   **IBAN compris** : ce n'est pas une donnée bancaire (décision du 19/11/2026), donc pas de niveau « sensible », pas de masquage, pas de `read-sensitive`.
 - **Photos** : les **données brutes** seulement (id du média, nom du fichier, ajoutées / retirées), jamais le contenu du fichier.
-- **Catégories à deux niveaux** : `category` (grandes familles, une **colonne** pour filtrer en SQL : **vente, location, bien, client, compte, équipe, agence** — « équipe » :
-  employés, comptes, rôles, suspensions ; « agence » : secteurs, marges, taxes, décorateurs, galerie ; liste arrêtée par la maquette du 20/11/2026, qui remplace
-  « équipe, accès, sécurité ») et `resource` + `action` (filtre fin). Le profil n'affiche qu'un sous-ensemble des catégories ; chaque page prend
+- **Catégories à deux niveaux** : `category` (grandes familles, une **colonne** pour filtrer en SQL : **vente, location, bien, client, compte, équipe, sécurité, agence** — « équipe » :
+  fiches des employés, grades, suspensions ; « sécurité » : les rôles et leurs permissions (ajoutée le 22/11/2026 à la demande de l'utilisateur) ; « agence » : secteurs, marges, taxes, décorateurs, galerie ; liste arrêtée par la maquette du 20/11/2026, complétée de « sécurité ») et `resource` + `action` (filtre fin). Le profil n'affiche qu'un sous-ensemble des catégories ; chaque page prend
   ce dont elle a besoin. Le mapping action → catégorie est dans le catalogue ; une transaction est « vente » ou « location » selon son mode.
 
 ### Écriture
@@ -134,7 +133,7 @@ et la page est un placeholder (`app/(private)/admin/audit-logs/`) ; rien n'écri
 Faits dans `features/audit/` : `entities/audit-catalog.ts` (le catalogue), `entities/audit-diff.ts` (les fonctions pures), `dto/schema.ts` (`recordAuditSchema`, `listAuditLogsSchema`), `services.ts`, `repositories/write.ts`.
 
 - **Catalogue des actions** : 17 clés — `account.sign-in`, `password-changed`, `email-changed`, `sessions-revoked`, `deleted` ; puis `created`, `updated`, `deleted`, `restored` pour `client`, `property` et `transaction`. Chacune
-  dit sa **ressource**, sa **forme** (`event`, `created`, `updated`, `deleted`, `restored` : ce que porte son `data`) et sa **catégorie** (sept familles : vente, location, bien, client, compte, équipe, agence). Une transaction est rangée en
+  dit sa **ressource**, sa **forme** (`event`, `created`, `updated`, `deleted`, `restored` : ce que porte son `data`) et sa **catégorie** (huit familles : vente, location, bien, client, compte, équipe, sécurité, agence). Une transaction est rangée en
   « vente » ou « location » selon `data.context.commercialMode`, et **refusée sans mode** plutôt que rangée au hasard. Une ressource ou une action s'ajoute quand la feature qui l'écrit est instrumentée.
 - **Champs audités** (la liste blanche) : par ressource, chaque champ a son libellé français, sa **nature** (texte, nombre, montant, booléen, date, énumération, référence, riche, liste, json) et, pour une énumération, le libellé de chaque
   code. Les clés sont celles des DTO. Un test vérifie qu'aucun nom de champ ne ressemble à un secret.
@@ -209,11 +208,18 @@ Le **service de la feature écrit** son journal, après l'écriture réussie, pa
   - **La suppression** : une fiche **sans compte** écrit `employee.deleted` (l'instantané de la fiche, après l'archivage) ; **avec un compte, seule `account.deleted` est écrite** (la ligne de la catégorie « compte » est l'événement, la fiche archivée n'en ajoute pas une seconde).
   - **Le journal ne fait jamais échouer l'action** : relire, comparer et préparer une ligne sont protégés (`auditSafely`) ; une panne est consignée, la ligne manque. Un employé qui change **sa propre** fiche ou sa photo en est l'auteur (`currentUser.employeeId`).
   - **Pas de lien vers la fiche** depuis le détail du journal : une fiche d'employé s'ouvre dans la page Employés (panneau d'URL), pas par une adresse propre.
+- **Rôles : faits** (22/11/2026 ; ressource `role`, **catégorie « sécurité »** — une famille à part, demandée par l'utilisateur le 22/11/2026 : « Sécurité », icône cadenas, filtre « Catégorie » de la page admin, jamais au profil —, `features/roles/services.ts`). Décisions :
+  - **Trois actions** : `role.created`, `role.updated`, `role.deleted`. Cible = le rôle, nommé par son **nom** (figé) ; l'ancien nom d'un rôle renommé est un terme de recherche. Le grade d'un employé reste `employee.updated` (champ `roleId`).
+  - **Champs** : nom, **rang** (celui de la page, de 1 : le `level` de la base plus un) et **permissions**. Les permissions sont une **liste** d'éléments `{ id, name }` **telles qu'on les stocke** (`collapsePermissions` : `client:*` est un seul élément, ses actions n'y figurent pas — une action qu'une feature ajoutera plus tard ne change rien au journal) ; l'avant se range de la même façon (les permissions lues sont dépliées, on les replie), pour qu'enregistrer une liste équivalente ne fasse pas de faux changement. Une modification écrit donc les permissions **ajoutées et retirées** et le nom (ancien → nouveau).
+  - **Libellés à la lecture** : la clé (`client:read`) est ce qui s'écrit ; la vue (`audit-view.ts`) la rend « Clients › Voir » / « Clients › Contrôle total » avec les libellés de `constants/permissions.ts` (ceux de la page « Rôles & permissions » : une reformulation vaut aussi pour l'historique). Une clé que le catalogue ne connaît plus garde sa forme brute (« ghost › fly »).
+  - **Création** : la saisie (nom, rang, permissions de départ) et, quand on copie un rôle, `context.copiedFrom` (son nom). **Suppression** : l'instantané du rôle et, dans le `context`, **`memberCount`** (les membres touchés) et **`reassignedTo`** (le nom du rôle qui les reprend, absent sans membre). Les grades des membres déplacés **ne s'écrivent pas un à un** (une seule ligne : la suppression) ; les rangs des autres rôles qui se décalent non plus (effet de bord).
+  - **L'auteur** est la fiche de l'acteur (`requireActor` rend maintenant `{ role, authorId }`) ; rien n'est écrit quand l'action est refusée, et **rien quand rien ne change** (même nom, mêmes permissions). Le journal ne fait jamais échouer l'action (`recordAudit` attrape la préparation). **Les seeds** (`seedDefaults`, `completeDefaultPermissions`, `renameLegacyPermissions`) ne sont pas journalisés : sans acteur, comme décidé pour tous les seeds. Aucun lien vers le rôle depuis le journal (un rôle supprimé ouvrirait le premier de la liste).
+  - Vérifié sur une base Postgres jetable : création (copie d'un rôle), modification (nom + permissions), modification sans effet (aucune ligne), suppression ; la liste (`team`, auteur, « Nom, Permissions »), le détail (libellés, rang 5) et la recherche par l'ancien nom.
 - **Avant de tester sur une vraie base**, `0036` doit être appliquée : sinon chaque action instrumentée consigne une erreur d'écriture (sans conséquence fonctionnelle).
 
 ### Couverture du journal : ce qui écrit, ce qui reste (22/11/2026)
 
-Le catalogue (`AUDIT_RESOURCES`) a **cinq ressources** : `account`, `client`, `employee` (22/11/2026), `property`, `transaction` (22 actions). Une ressource s'ajoute au catalogue **quand la feature qui l'écrit est instrumentée** : ses actions, ses champs audités (`AUDIT_FIELDS`), ses titres (`AUDIT_ACTION_TITLES`) et sa catégorie. Aucune route ne contourne le service : une feature qui écrit sans appeler `AuditServicesImpl` n'est pas journalisée.
+Le catalogue (`AUDIT_RESOURCES`) a **six ressources** : `account`, `client`, `employee`, `property`, `role` (22/11/2026), `transaction` (25 actions). Une ressource s'ajoute au catalogue **quand la feature qui l'écrit est instrumentée** : ses actions, ses champs audités (`AUDIT_FIELDS`), ses titres (`AUDIT_ACTION_TITLES`) et sa catégorie. Aucune route ne contourne le service : une feature qui écrit sans appeler `AuditServicesImpl` n'est pas journalisée.
 
 **Couvert**
 
@@ -224,12 +230,12 @@ Le catalogue (`AUDIT_RESOURCES`) a **cinq ressources** : `account`, `client`, `e
 | `transaction` (vente ou location) | `transactions/` | `create`, `update` (statut, clés, facture), `delete`, `deleteMany` | `transaction.restored` ; **la reprise de la V1** (`imports/`) |
 | `account` (compte) | `accounts/` et `employees/` | connexion, e-mail, mot de passe (le sien, ou réinitialisé par un administrateur), déconnexion (la sienne, ou d'un, de plusieurs, de tous), suppression (la sienne, ou d'un employé qui a un compte) | **création d'un compte** (`employees.create`, premier Admin `bootstrapAdmin`), **suspension / levée**, **changement de rôle** (équipe, voir plus bas) ; échecs de connexion, appareil et IP (non tranché) |
 
-**Couvert — catégorie « équipe » : la fiche de l'employé** (`employee`, 22/11/2026) ; **reste le rôle** (`role`) :
+**Couvert — catégorie « équipe » : la fiche de l'employé** (`employee`) ; **catégorie « sécurité » : le rôle** (`role`), 22/11/2026 :
 
 | Ressource | Feature | Journalisé | Pas encore |
 |---|---|---|---|
 | `employee` (équipe) | `employees/` | `create` (la fiche et son compte, une seule ligne `employee.created`), `update`, `updatePhoto`, `updateMyProfile` (la sienne), `setZonesMany`, `changeRole` / `changeRoleMany` (le grade, un champ de la fiche) → `employee.updated` avec ce qui a changé ; `suspend` / `suspendMany` → `employee.suspended` ; `lift` / `liftMany` → `employee.suspension-lifted` ; `delete` / `deleteMany` d'une **fiche sans compte** → `employee.deleted` | `employee.restored` (la restauration n'existe pas) ; la création du premier Admin (`bootstrapAdmin`, `/creer-admin`) et le seed, sans auteur |
-| `role` | `roles/` | — | `create`, `update` (nom, rang, **permissions ajoutées et retirées**), `delete` (avec le rôle de reprise des membres) |
+| `role` (sécurité) | `roles/` | `create` (saisie, rôle copié), `update` (nom, **permissions ajoutées et retirées**) , `delete` (instantané, membres touchés, rôle de reprise) | `role.restored` (la restauration n'existe pas) ; les seeds (`seedDefaults`, `completeDefaultPermissions`), sans auteur ; les grades des membres déplacés par une suppression (une seule ligne) |
 
 **Reste à couvrir — catégorie « agence »** (secteurs, marges, taxes, décorateurs, galerie) : aucune ressource n'est au catalogue.
 
