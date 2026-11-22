@@ -20,6 +20,8 @@ test("une valeur se met en forme selon la nature de son champ", () => {
     "Duplex Mirror Park"
   )
   expect(formatAuditValue("money", 1250000)).toMatch(/^1\s250\s000 \$$/)
+  // L'ordre d'une galerie : une liste de noms, dans l'ordre.
+  expect(formatAuditValue("json", ["Villas", "Lofts"])).toBe("Villas, Lofts")
   expect(formatAuditValue("percent", 20)).toBe("20 %")
   expect(formatAuditValue("percent", 0)).toBe("0 %")
   expect(formatAuditValue("boolean", true)).toBe("Oui")
