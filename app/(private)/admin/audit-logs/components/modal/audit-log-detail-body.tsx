@@ -5,6 +5,7 @@ import { isDeletion } from "@/components/shared/AuditLog/audit-log-meta"
 import {
   formatAuditValue,
   formatCharCount,
+  formatLogDateTime,
 } from "../../services/audit-logs.utils"
 import { AuditLogChangeCard } from "./audit-log-change-card"
 
@@ -61,6 +62,20 @@ function EntryList({ entries }: { entries: Entry[] }) {
   )
 }
 
+// Une valeur du contexte, en clair : le mode d'une transaction par son libellé, les dates d'une suspension en jj-mm-aaaa à hh:mm (la fin
+// absente : « Sans fin »), le reste tel quel.
+function formatContextValue(key: string, value: unknown) {
+  if (key === "commercialMode" && typeof value === "string") {
+    return AUDIT_LOG.detail.commercialMode[value] ?? value
+  }
+  if (key === "startedAt" || key === "endedAt") {
+    if (value === null) return AUDIT_LOG.detail.noEnd
+    const date = typeof value === "string" ? new Date(value) : null
+    if (date && !Number.isNaN(date.getTime())) return formatLogDateTime(date)
+  }
+  return formatAuditValue("json", value)
+}
+
 // Le contexte d'une ligne : ce que la feature a écrit à côté du changement (le mode d'une transaction, un mot de passe temporaire).
 function ContextList({ context }: { context: AuditLogDetail["context"] }) {
   const entries = Object.entries(context)
@@ -75,9 +90,7 @@ function ContextList({ context }: { context: AuditLogDetail["context"] }) {
             {AUDIT_LOG.detail.contextLabel[key] ?? key}
           </dt>
           <dd className="text-[13px] break-words text-lux-cream">
-            {key === "commercialMode" && typeof value === "string"
-              ? (AUDIT_LOG.detail.commercialMode[value] ?? value)
-              : formatAuditValue("json", value)}
+            {formatContextValue(key, value)}
           </dd>
         </div>
       ))}

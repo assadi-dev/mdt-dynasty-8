@@ -13,9 +13,19 @@ import { EmployeesWriteRepositoriesImpl } from "../repositories/write"
 import { EmployeesServicesImpl } from "../services"
 
 // Le journal d'audit : l'écriture est une simulation (aucune base ici).
-vi.mock("@/features/audit/services", () => ({
-  AuditServicesImpl: { record: vi.fn(), recordMany: vi.fn() },
-}))
+vi.mock("@/features/audit/services", async () => {
+  const diff = await vi.importActual<
+    typeof import("@/features/audit/entities/audit-diff")
+  >("@/features/audit/entities/audit-diff")
+  return {
+    AuditServicesImpl: {
+      record: vi.fn(),
+      recordMany: vi.fn(),
+      changes: diff.auditChanges,
+      values: diff.auditValues,
+    },
+  }
+})
 vi.mock("@/features/accounts/services", () => ({
   AccountsServicesImpl: { requireUser: vi.fn(), syncMyAccountName: vi.fn() },
 }))

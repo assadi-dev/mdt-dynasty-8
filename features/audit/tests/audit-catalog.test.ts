@@ -9,6 +9,7 @@ import {
   AUDIT_FIELDS,
   AUDIT_KINDS,
   AUDIT_RESOURCES,
+  AUDIT_RESTORABLE_RESOURCES,
   categoryOf,
   normalizeSearchText,
 } from "../entities/audit-catalog"
@@ -68,6 +69,49 @@ describe("catalogue des actions", () => {
     for (const key of keys) {
       expect(key.toLowerCase()).not.toMatch(/password|token|secret|hash/)
     }
+  })
+})
+
+describe("catalogue de l'équipe (employee)", () => {
+  const EMPLOYEE_ACTIONS = AUDIT_ACTIONS.filter((action) =>
+    action.startsWith("employee.")
+  )
+
+  test("cinq actions, toutes dans la catégorie « équipe »", () => {
+    expect(EMPLOYEE_ACTIONS).toEqual([
+      "employee.created",
+      "employee.updated",
+      "employee.deleted",
+      "employee.suspended",
+      "employee.suspension-lifted",
+    ])
+    for (const action of EMPLOYEE_ACTIONS) {
+      expect(categoryOf(action)).toBe("team")
+    }
+  })
+
+  test("une suspension et sa levée sont des événements, la fiche a les trois formes d'une ressource", () => {
+    expect(AUDIT_ACTION_CATALOG["employee.created"].kind).toBe("created")
+    expect(AUDIT_ACTION_CATALOG["employee.updated"].kind).toBe("updated")
+    expect(AUDIT_ACTION_CATALOG["employee.deleted"].kind).toBe("deleted")
+    expect(AUDIT_ACTION_CATALOG["employee.suspended"].kind).toBe("event")
+    expect(AUDIT_ACTION_CATALOG["employee.suspension-lifted"].kind).toBe(
+      "event"
+    )
+  })
+
+  test("les champs de la fiche : le grade en référence, l'affectation, les secteurs et la photo en listes ; aucun e-mail", () => {
+    const fields = AUDIT_FIELDS.employee
+    expect(fields.roleId.nature).toBe("reference")
+    expect(fields.zoneIds.nature).toBe("list")
+    expect(fields.sectors.nature).toBe("list")
+    expect(fields.photoId.nature).toBe("list")
+    expect(Object.keys(fields)).not.toContain("email")
+    expect(Object.keys(fields)).not.toContain("login")
+  })
+
+  test("une fiche supprimée ne se restaure pas encore (aucune feature n'a de `restore`)", () => {
+    expect(AUDIT_RESTORABLE_RESOURCES).not.toContain("employee")
   })
 })
 

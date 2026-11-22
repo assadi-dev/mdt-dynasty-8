@@ -50,9 +50,19 @@ const ctx = vi.hoisted(() => ({
 vi.mock("@/lib/auth", () => ({ auth: { $context: Promise.resolve(ctx) } }))
 
 // Le journal d'audit : l'écriture est une simulation (aucune base ici).
-vi.mock("@/features/audit/services", () => ({
-  AuditServicesImpl: { record: vi.fn(), recordMany: vi.fn() },
-}))
+vi.mock("@/features/audit/services", async () => {
+  const diff = await vi.importActual<
+    typeof import("@/features/audit/entities/audit-diff")
+  >("@/features/audit/entities/audit-diff")
+  return {
+    AuditServicesImpl: {
+      record: vi.fn(),
+      recordMany: vi.fn(),
+      changes: diff.auditChanges,
+      values: diff.auditValues,
+    },
+  }
+})
 vi.mock("@/features/accounts/services", () => ({
   AccountsServicesImpl: {
     requirePermission: vi.fn(),
@@ -3086,7 +3096,7 @@ describe("journal d'audit (comptes)", () => {
       expect(audit.recordMany).toHaveBeenCalledWith([entry("account.deleted")])
     })
 
-    test("une fiche sans compte n'écrit rien : supprimer un employé n'est pas un événement de compte", async () => {
+    test("une fiche sans compte n'écrit aucune ligne de compte : son archivage est `employee.deleted` (voir « journal d'audit (fiches) »)", async () => {
       read.findById.mockResolvedValue({
         employee,
         photoKey: null,
@@ -3094,7 +3104,8 @@ describe("journal d'audit (comptes)", () => {
       })
       await EmployeesServicesImpl.delete("employee-id")
       expect(adapter.deleteUser).not.toHaveBeenCalled()
-      expect(audit.recordMany).toHaveBeenCalledWith([])
+      const events = audit.recordMany.mock.calls[0][0]
+      expect(events.map((event) => event.action)).toEqual(["employee.deleted"])
     })
 
     test("un refus (rang supérieur) n'écrit rien", async () => {
@@ -3138,5 +3149,631 @@ describe("journal d'audit (comptes)", () => {
     )
     expect(audit.record).not.toHaveBeenCalled()
     expect(audit.recordMany).not.toHaveBeenCalled()
+  })
+})
+
+// Le journal d'audit de la **fiche** (catégorie « équipe », ressource `employee`) : l'avant est relu avant l'écriture, l'après après ;
+// une ligne n'est écrite que si quelque chose a changé. Le grade, l'affectation, les secteurs et la photo sont des champs de la fiche.
+// Jamais d'adresse e-mail ni de mot de passe dans le journal.
+describe("journal d'audit (fiches)", () => {
+  const ACTOR = "actor-employee-id"
+
+  // Une fiche qui change : l'état relu par `findById`, `findSectors` et `findZones`, que les écritures simulées mutent.
+  const world = {
+    row: rowOf(),
+    sectors: ["San Andreas"],
+    zones: [NORD],
+  }
+  beforeEach(() => {
+    world.row = rowOf()
+    world.sectors = ["San Andreas"]
+    world.zones = [NORD]
+    read.findById.mockImplementation(async () => world.row)
+    read.findSectors.mockImplementation(async () => world.sectors)
+    read.findZones.mockImplementation(async () => world.zones)
+    medias.getById.mockImplementation(async (id) => {
+      if (id === "media-old") {
+        return {
+          id,
+          key: "photos/old.png",
+          originalName: "ancienne.png",
+        } as never
+      }
+      if (id === "media-new") {
+        return {
+          id,
+          key: "photos/new.png",
+          mimetype: "image/png",
+          originalName: "portrait.png",
+        } as never
+      }
+      throw new NotFound("Fichier introuvable.")
+    })
+  })
+
+  const recorded = () => audit.record.mock.calls[0][0]
+
+  describe("create", () => {
+    test("écrit employee.created : la saisie de la fiche, le grade figé ; ni e-mail ni mot de passe", async () => {
+      const { temporaryPassword } =
+        await EmployeesServicesImpl.create(validCreate)
+
+      expect(audit.record).toHaveBeenCalledTimes(1)
+      expect(recorded()).toEqual({
+        authorId: ACTOR,
+        action: "employee.created",
+        targetId: "employee-id",
+        targetLabel: "Dominic Weston",
+        searchTerms: ["555-1728"],
+        data: {
+          input: {
+            firstName: "Dominic",
+            lastName: "Weston",
+            gender: "male",
+            birthDate: "1994-04-12",
+            phone: "555-1728",
+            iban: "068NOF",
+            sectors: [{ id: "San Andreas", name: "San Andreas" }],
+            zoneIds: [{ id: "zone-nord", name: "Nord" }],
+            roleId: { id: "agent", label: "Agent immobilier" },
+          },
+        },
+      })
+      const written = JSON.stringify(audit.record.mock.calls)
+      expect(written).not.toContain("dynasty8.us")
+      expect(written).not.toContain(temporaryPassword as string)
+    })
+
+    test("un refus (grade supérieur) n'écrit rien", async () => {
+      await expect(
+        EmployeesServicesImpl.create({ ...validCreate, roleId: "admin" })
+      ).rejects.toBeInstanceOf(Forbidden)
+      expect(audit.record).not.toHaveBeenCalled()
+    })
+  })
+
+  describe("update", () => {
+    test("écrit employee.updated : ancien et nouveau de chaque champ modifié, dans l'ordre du catalogue ; l'ancien nom reste cherchable", async () => {
+      write.update.mockImplementation(async () => {
+        world.row = rowOf(agent, { firstName: "Marc", phone: "555-9999" })
+        world.sectors = ["San Andreas", "Los Santos"]
+        world.zones = [SUD]
+      })
+      await EmployeesServicesImpl.update("employee-id", {
+        firstName: "Marc",
+        phone: "555-9999",
+        sectors: ["San Andreas", "Los Santos"],
+        zoneIds: [SUD.id],
+      })
+
+      expect(audit.record).toHaveBeenCalledTimes(1)
+      expect(recorded()).toEqual({
+        authorId: ACTOR,
+        action: "employee.updated",
+        targetId: "employee-id",
+        targetLabel: "Marc Weston",
+        searchTerms: ["555-9999", "Dominic Weston"],
+        data: {
+          changes: [
+            { field: "firstName", from: "Dominic", to: "Marc" },
+            { field: "phone", from: "555-1728", to: "555-9999" },
+            {
+              field: "sectors",
+              added: [{ id: "Los Santos", name: "Los Santos" }],
+              removed: [],
+            },
+            {
+              field: "zoneIds",
+              added: [{ id: "zone-sud", name: "Sud" }],
+              removed: [{ id: "zone-nord", name: "Nord" }],
+            },
+          ],
+        },
+      })
+    })
+
+    test("renvoyer les mêmes valeurs n'écrit aucune ligne", async () => {
+      await EmployeesServicesImpl.update("employee-id", {
+        firstName: "Dominic",
+        phone: "555-1728",
+      })
+      expect(write.update).toHaveBeenCalledTimes(1)
+      expect(audit.record).not.toHaveBeenCalled()
+    })
+
+    test("l'IBAN et la date de naissance vidés s'écrivent « de … à rien »", async () => {
+      write.update.mockImplementation(async () => {
+        world.row = rowOf(agent, { iban: null, birthDate: null })
+      })
+      await EmployeesServicesImpl.update("employee-id", {
+        iban: "",
+        birthDate: "",
+      })
+      expect(recorded().data?.changes).toEqual([
+        { field: "birthDate", from: "1994-04-12", to: null },
+        { field: "iban", from: "068NOF", to: null },
+      ])
+    })
+
+    test("un refus (rang supérieur) n'écrit rien", async () => {
+      world.row = rowOf(manager)
+      await expect(
+        EmployeesServicesImpl.update("employee-id", { firstName: "Marc" })
+      ).rejects.toBeInstanceOf(Forbidden)
+      expect(audit.record).not.toHaveBeenCalled()
+    })
+  })
+
+  describe("updatePhoto", () => {
+    beforeEach(() => {
+      world.row = rowOf(agent, { photoId: "media-old" })
+      actAs(employe, "user-1")
+    })
+
+    test("écrit employee.updated : l'ancienne et la nouvelle photo, par leur nom de fichier (jamais leur contenu)", async () => {
+      write.setPhoto.mockImplementation(async () => {
+        world.row = rowOf(agent, { photoId: "media-new" })
+      })
+      await EmployeesServicesImpl.updatePhoto("employee-id", {
+        photoId: "media-new",
+      })
+
+      expect(audit.record).toHaveBeenCalledTimes(1)
+      expect(recorded()).toMatchObject({
+        authorId: ACTOR,
+        action: "employee.updated",
+        data: {
+          changes: [
+            {
+              field: "photoId",
+              added: [{ id: "media-new", name: "portrait.png" }],
+              removed: [{ id: "media-old", name: "ancienne.png" }],
+            },
+          ],
+        },
+      })
+    })
+
+    test("retirer la photo n'écrit que son retrait", async () => {
+      write.setPhoto.mockImplementation(async () => {
+        world.row = rowOf(agent, { photoId: null })
+      })
+      await EmployeesServicesImpl.updatePhoto("employee-id", { photoId: null })
+      expect(recorded().data?.changes).toEqual([
+        {
+          field: "photoId",
+          added: [],
+          removed: [{ id: "media-old", name: "ancienne.png" }],
+        },
+      ])
+    })
+
+    test("la même photo n'écrit rien", async () => {
+      await EmployeesServicesImpl.updatePhoto("employee-id", {
+        photoId: "media-old",
+      })
+      expect(write.setPhoto).not.toHaveBeenCalled()
+      expect(audit.record).not.toHaveBeenCalled()
+    })
+
+    test("un média qui ne se lit plus : son identifiant tient lieu de nom, l'action réussit", async () => {
+      world.row = rowOf(agent, { photoId: "media-gone" })
+      write.setPhoto.mockImplementation(async () => {
+        world.row = rowOf(agent, { photoId: "media-new" })
+      })
+      await EmployeesServicesImpl.updatePhoto("employee-id", {
+        photoId: "media-new",
+      })
+      expect(recorded().data?.changes).toEqual([
+        {
+          field: "photoId",
+          added: [{ id: "media-new", name: "portrait.png" }],
+          removed: [{ id: "media-gone", name: "media-gone" }],
+        },
+      ])
+    })
+  })
+
+  describe("updateMyProfile", () => {
+    test("sa propre fiche : il en est l'auteur, seuls les champs modifiés sont écrits", async () => {
+      actAs(employe, "user-1")
+      read.findByUserId.mockImplementation(async () => world.row.employee)
+      write.updateProfile.mockImplementation(async () => {
+        world.row = rowOf(agent, { lastName: "Weston-Cruz", phone: "555-0001" })
+      })
+      await EmployeesServicesImpl.updateMyProfile({
+        firstName: "Dominic",
+        lastName: "Weston-Cruz",
+        birthDate: "1994-04-12",
+        phone: "555-0001",
+      })
+
+      expect(audit.record).toHaveBeenCalledTimes(1)
+      expect(recorded()).toMatchObject({
+        authorId: ACTOR,
+        action: "employee.updated",
+        targetId: "employee-id",
+        data: {
+          changes: [
+            { field: "lastName", from: "Weston", to: "Weston-Cruz" },
+            { field: "phone", from: "555-1728", to: "555-0001" },
+          ],
+        },
+      })
+    })
+  })
+
+  describe("changeRole", () => {
+    // `user-1` : le compte de la fiche ; le grade change par `updateUser` de Better Auth.
+    const giveRole = (role: Role) =>
+      adapter.updateUser.mockImplementation(async () => {
+        world.row = rowOf(role)
+      })
+
+    test("écrit employee.updated : l'ancien et le nouveau grade, figés par leur nom", async () => {
+      world.row = rowOf(employe)
+      giveRole(agent)
+      await EmployeesServicesImpl.changeRole("employee-id", { roleId: "agent" })
+
+      expect(audit.record).toHaveBeenCalledTimes(1)
+      expect(recorded()).toMatchObject({
+        authorId: ACTOR,
+        action: "employee.updated",
+        targetLabel: "Dominic Weston",
+        data: {
+          changes: [
+            {
+              field: "roleId",
+              from: { id: "employe", label: "Employé" },
+              to: { id: "agent", label: "Agent immobilier" },
+            },
+          ],
+        },
+      })
+    })
+
+    test("le grade que l'employé a déjà n'écrit rien", async () => {
+      world.row = rowOf(agent)
+      await EmployeesServicesImpl.changeRole("employee-id", { roleId: "agent" })
+      expect(audit.record).not.toHaveBeenCalled()
+    })
+
+    test("un refus (rang supérieur, son propre compte) n'écrit rien", async () => {
+      world.row = rowOf(manager)
+      await expect(
+        EmployeesServicesImpl.changeRole("employee-id", { roleId: "agent" })
+      ).rejects.toBeInstanceOf(Forbidden)
+      actAs(manager, "user-1")
+      world.row = rowOf(agent)
+      await expect(
+        EmployeesServicesImpl.changeRole("employee-id", { roleId: "employe" })
+      ).rejects.toBeInstanceOf(Conflict)
+      expect(audit.record).not.toHaveBeenCalled()
+    })
+  })
+
+  // Une fiche par id, avec son propre compte `user-<id>`, que les écritures simulées font évoluer.
+  describe("actions groupées", () => {
+    const state: Record<
+      string,
+      { row: EmployeeRow; zones: { id: string; name: string }[] }
+    > = {}
+    const rowFor = (id: string, role: Role | null = agent): EmployeeRow => ({
+      employee: {
+        ...employee,
+        id,
+        firstName: `Prénom ${id}`,
+        lastName: "Test",
+      },
+      photoKey: null,
+      account: accountOf(role, `user-${id}`),
+    })
+    beforeEach(() => {
+      state.a = { row: rowFor("a", employe), zones: [NORD] }
+      state.b = { row: rowFor("b", agent), zones: [SUD] }
+      read.findById.mockImplementation(async (id) => state[id]?.row ?? null)
+      read.findZones.mockImplementation(async (id) => state[id]?.zones ?? [])
+    })
+
+    test("changeRoleMany : une ligne par employé dont le grade change, en un lot ; celui qui l'avait déjà n'en a pas", async () => {
+      adapter.updateUser.mockImplementation(async (userId: string) => {
+        const id = userId.replace("user-", "")
+        state[id].row = rowFor(id, agent)
+      })
+      const result = await EmployeesServicesImpl.changeRoleMany({
+        ids: ["a", "b"],
+        roleId: "agent",
+      })
+
+      expect(result.success).toEqual(["a", "b"])
+      expect(audit.recordMany).toHaveBeenCalledTimes(1)
+      const events = audit.recordMany.mock.calls[0][0]
+      expect(events).toHaveLength(1)
+      expect(events[0]).toMatchObject({
+        authorId: ACTOR,
+        action: "employee.updated",
+        targetId: "a",
+        targetLabel: "Prénom a Test",
+        data: {
+          changes: [
+            {
+              field: "roleId",
+              from: { id: "employe", label: "Employé" },
+              to: { id: "agent", label: "Agent immobilier" },
+            },
+          ],
+        },
+      })
+    })
+
+    test("changeRoleMany : un employé refusé n'a pas de ligne, les autres si", async () => {
+      state.higher = { row: rowFor("higher", manager), zones: [] }
+      adapter.updateUser.mockImplementation(async (userId: string) => {
+        const id = userId.replace("user-", "")
+        state[id].row = rowFor(id, agent)
+      })
+      const result = await EmployeesServicesImpl.changeRoleMany({
+        ids: ["higher", "a"],
+        roleId: "agent",
+      })
+      expect(result.success).toEqual(["a"])
+      expect(result.fail.map((entry) => entry.id)).toEqual(["higher"])
+      const events = audit.recordMany.mock.calls[0][0]
+      expect(events.map((event) => event.targetId)).toEqual(["a"])
+    })
+
+    test("setZonesMany : une ligne par employé dont l'affectation change", async () => {
+      write.update.mockImplementation(
+        async (id: string, _fields, _sectors, zoneIds) => {
+          state[id].zones = (zoneIds ?? []).map((zoneId) =>
+            zoneId === SUD.id ? SUD : NORD
+          )
+        }
+      )
+      const result = await EmployeesServicesImpl.setZonesMany({
+        ids: ["a", "b"],
+        zoneIds: [SUD.id],
+      })
+
+      expect(result.success).toEqual(["a", "b"])
+      const events = audit.recordMany.mock.calls[0][0]
+      // `b` était déjà dans le Sud : rien n'a changé pour lui.
+      expect(events).toHaveLength(1)
+      expect(events[0]).toMatchObject({
+        action: "employee.updated",
+        targetId: "a",
+        data: {
+          changes: [
+            {
+              field: "zoneIds",
+              added: [{ id: "zone-sud", name: "Sud" }],
+              removed: [{ id: "zone-nord", name: "Nord" }],
+            },
+          ],
+        },
+      })
+    })
+  })
+
+  describe("suspensions", () => {
+    const FROM = new Date("2026-11-01T10:00:00.000Z")
+    const UNTIL = new Date("2099-01-01T00:00:00.000Z")
+
+    test("suspend écrit employee.suspended : le motif et les dates dans le contexte", async () => {
+      await EmployeesServicesImpl.suspend("employee-id", {
+        reason: "Absences répétées",
+        startedAt: FROM,
+        endedAt: UNTIL,
+      })
+
+      expect(audit.recordMany).toHaveBeenCalledTimes(1)
+      expect(audit.recordMany).toHaveBeenCalledWith([
+        {
+          authorId: ACTOR,
+          action: "employee.suspended",
+          targetId: "employee-id",
+          targetLabel: "Dominic Weston",
+          searchTerms: ["555-1728"],
+          data: {
+            context: {
+              reason: "Absences répétées",
+              startedAt: FROM.toISOString(),
+              endedAt: UNTIL.toISOString(),
+            },
+          },
+        },
+      ])
+    })
+
+    test("une suspension sans fin écrit `endedAt: null`", async () => {
+      await EmployeesServicesImpl.suspend("employee-id", {
+        reason: "Enquête",
+        startedAt: FROM,
+        endedAt: null,
+      })
+      const [event] = audit.recordMany.mock.calls[0][0]
+      expect(event.data?.context).toMatchObject({ endedAt: null })
+    })
+
+    test("la fermeture des sessions est un nettoyage au mieux : si elle échoue, la suspension posée est quand même journalisée", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => {})
+      adapter.deleteUserSessions.mockRejectedValueOnce(new Error("panne"))
+      await EmployeesServicesImpl.suspend("employee-id", {
+        reason: "Enquête",
+        endedAt: UNTIL,
+      })
+      expect(audit.recordMany.mock.calls[0][0].map((e) => e.action)).toEqual([
+        "employee.suspended",
+      ])
+    })
+
+    test("un refus (déjà suspendu, rang supérieur) n'écrit rien", async () => {
+      world.row = {
+        employee,
+        photoKey: null,
+        account: accountOf(agent, "user-1", true),
+      }
+      await expect(
+        EmployeesServicesImpl.suspend("employee-id", {
+          reason: "Enquête",
+          endedAt: UNTIL,
+        })
+      ).rejects.toBeInstanceOf(Conflict)
+      expect(audit.recordMany).toHaveBeenCalledWith([])
+    })
+
+    test("suspendMany : une ligne par suspension réellement posée, en un lot", async () => {
+      const rows: Record<string, EmployeeRow> = {
+        a: {
+          employee: { ...employee, id: "a" },
+          photoKey: null,
+          account: accountOf(agent, "user-a"),
+        },
+        b: {
+          employee: { ...employee, id: "b" },
+          photoKey: null,
+          account: accountOf(agent, "user-b", true),
+        },
+      }
+      read.findById.mockImplementation(async (id) => rows[id] ?? null)
+      const result = await EmployeesServicesImpl.suspendMany({
+        ids: ["a", "b"],
+        reason: "Enquête",
+        startedAt: FROM,
+        endedAt: UNTIL,
+      })
+      expect(result.success).toEqual(["a"])
+      expect(result.fail.map((entry) => entry.id)).toEqual(["b"])
+      const events = audit.recordMany.mock.calls[0][0]
+      expect(events.map((event) => event.targetId)).toEqual(["a"])
+    })
+
+    test("lift écrit employee.suspension-lifted, sans contexte", async () => {
+      world.row = {
+        employee,
+        photoKey: null,
+        account: accountOf(agent, "user-1", true),
+      }
+      await EmployeesServicesImpl.lift("employee-id")
+      expect(audit.recordMany).toHaveBeenCalledWith([
+        {
+          authorId: ACTOR,
+          action: "employee.suspension-lifted",
+          targetId: "employee-id",
+          targetLabel: "Dominic Weston",
+          searchTerms: ["555-1728"],
+        },
+      ])
+    })
+
+    test("lever la suspension d'un compte qui n'est pas suspendu n'écrit rien", async () => {
+      await expect(
+        EmployeesServicesImpl.lift("employee-id")
+      ).rejects.toBeInstanceOf(Conflict)
+      expect(audit.recordMany).not.toHaveBeenCalledWith([
+        expect.objectContaining({ action: "employee.suspension-lifted" }),
+      ])
+    })
+
+    test("liftMany : une ligne par suspension réellement levée", async () => {
+      const rows: Record<string, EmployeeRow> = {
+        a: {
+          employee: { ...employee, id: "a" },
+          photoKey: null,
+          account: accountOf(agent, "user-a", true),
+        },
+        b: {
+          employee: { ...employee, id: "b" },
+          photoKey: null,
+          account: accountOf(agent, "user-b", false),
+        },
+      }
+      read.findById.mockImplementation(async (id) => rows[id] ?? null)
+      const result = await EmployeesServicesImpl.liftMany({ ids: ["a", "b"] })
+      expect(result.success).toEqual(["a"])
+      const events = audit.recordMany.mock.calls[0][0]
+      expect(events.map((event) => [event.action, event.targetId])).toEqual([
+        ["employee.suspension-lifted", "a"],
+      ])
+    })
+  })
+
+  describe("delete", () => {
+    test("une fiche sans compte : employee.deleted, l'instantané de la fiche écrit après l'archivage", async () => {
+      world.row = { employee, photoKey: null, account: null }
+      await EmployeesServicesImpl.delete("employee-id")
+
+      expect(adapter.deleteUser).not.toHaveBeenCalled()
+      expect(audit.recordMany).toHaveBeenCalledTimes(1)
+      expect(audit.recordMany).toHaveBeenCalledWith([
+        {
+          authorId: ACTOR,
+          action: "employee.deleted",
+          targetId: "employee-id",
+          targetLabel: "Dominic Weston",
+          searchTerms: ["555-1728"],
+          data: {
+            snapshot: {
+              firstName: "Dominic",
+              lastName: "Weston",
+              gender: "male",
+              birthDate: "1994-04-12",
+              phone: "555-1728",
+              iban: "068NOF",
+              sectors: [{ id: "San Andreas", name: "San Andreas" }],
+              zoneIds: [{ id: "zone-nord", name: "Nord" }],
+            },
+          },
+        },
+      ])
+      expect(write.archive.mock.invocationCallOrder[0]).toBeLessThan(
+        audit.recordMany.mock.invocationCallOrder[0]
+      )
+    })
+
+    test("une fiche avec un compte n'écrit que `account.deleted` : pas de seconde ligne pour la fiche archivée", async () => {
+      await EmployeesServicesImpl.delete("employee-id")
+      const events = audit.recordMany.mock.calls[0][0]
+      expect(events.map((event) => event.action)).toEqual(["account.deleted"])
+    })
+
+    test("deleteMany : une ligne par fiche, `account.deleted` pour celle qui a un compte, `employee.deleted` pour l'autre ; un refus n'en a pas", async () => {
+      const rows: Record<string, EmployeeRow> = {
+        a: {
+          employee: { ...employee, id: "a" },
+          photoKey: null,
+          account: accountOf(agent, "user-a"),
+        },
+        b: {
+          employee: { ...employee, id: "b" },
+          photoKey: null,
+          account: null,
+        },
+        higher: {
+          employee: { ...employee, id: "higher" },
+          photoKey: null,
+          account: accountOf(manager, "user-higher"),
+        },
+      }
+      read.findById.mockImplementation(async (id) => rows[id] ?? null)
+      const result = await EmployeesServicesImpl.deleteMany({
+        ids: ["a", "higher", "b"],
+      })
+      expect(result.success).toEqual(["a", "b"])
+      const events = audit.recordMany.mock.calls[0][0]
+      expect(events.map((event) => [event.action, event.targetId])).toEqual([
+        ["account.deleted", "user-a"],
+        ["employee.deleted", "b"],
+      ])
+    })
+
+    test("un archivage qui échoue n'écrit pas `employee.deleted`", async () => {
+      world.row = { employee, photoKey: null, account: null }
+      write.archive.mockRejectedValueOnce(new Error("base injoignable"))
+      await expect(EmployeesServicesImpl.delete("employee-id")).rejects.toThrow(
+        "base injoignable"
+      )
+      expect(audit.recordMany).toHaveBeenCalledWith([])
+    })
   })
 })

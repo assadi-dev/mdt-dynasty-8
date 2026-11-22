@@ -14,16 +14,15 @@ import type { AuditLogAbilities } from "../types/audit-log"
 import { AuditLogCardList } from "./card/audit-log-card-list"
 import { auditLogColumns } from "./table/audit-log-columns"
 import { AuditLogsEmpty } from "./table/audit-logs-empty"
-import { AuthorFilter } from "./table/author-filter"
-import { CategoryFilter } from "./table/category-filter"
+import { AuditLogFilters } from "./table/audit-log-filters"
 import { RestorableFilter } from "./table/restorable-filter"
 
 // `md` de Tailwind : en dessous, le tableau devient un fil de cartes.
 const DESKTOP_QUERY = "(min-width: 48rem)"
 
 // La page « Journal d'audit » (maquette `journal-audit`, `decisions/historique-des-actions.md`) : les actions de l'agence, branchées sur
-// `GET /api/v1/audit-logs` (`audit-log:read-all`). Recherche (cible, auteur), filtres (auteur, catégorie, période — la semaine en cours
-// par défaut —, « À restaurer » pour le rôle système), tri, page et colonnes passent par `useAuditLogsTable`, état dans l'URL. Une ligne
+// `GET /api/v1/audit-logs` (`audit-log:read-all`). Recherche (cible, auteur), filtres (le panneau « Filtres » : auteur et catégorie ; la
+// période — la semaine en cours par défaut —, « À restaurer » pour le rôle système), tri, page et colonnes passent par `useAuditLogsTable`, état dans l'URL. Une ligne
 // ouvre son détail dans une fenêtre (feuille du bas sur mobile). Sous `md`, un fil de cartes par jour remplace le tableau. Lecture seule :
 // aucun bouton or plein sur la page.
 export function AuditLogsPageClient({
@@ -38,10 +37,9 @@ export function AuditLogsPageClient({
   // Les mêmes filtres au-dessus du tableau et du fil : la barre d'outils du tableau les range à gauche de « Colonnes ».
   const filters = (
     <>
-      <AuthorFilter value={list.authorIds} onValueChange={list.setAuthorIds} />
-      <CategoryFilter
-        value={list.categories}
-        onValueChange={list.setCategories}
+      <AuditLogFilters
+        value={{ authorIds: list.authorIds, categories: list.categories }}
+        onApply={list.applyFilters}
       />
       <PeriodPicker
         texts={AUDIT_LOG.period}

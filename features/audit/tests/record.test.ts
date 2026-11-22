@@ -129,6 +129,92 @@ describe("record", () => {
   })
 })
 
+describe("record : l'équipe (la fiche d'un employé)", () => {
+  const employee = {
+    authorId: "emp-1",
+    targetId: "emp-2",
+    targetLabel: "Dominic Weston",
+  }
+
+  test("toute ligne d'employé est rangée dans la catégorie « équipe », sur la ressource « employee »", async () => {
+    await AuditServicesImpl.record({
+      ...employee,
+      action: "employee.created",
+      data: { input: { firstName: "Dominic" } },
+    })
+    await AuditServicesImpl.record({
+      ...employee,
+      action: "employee.updated",
+      data: { changes: [{ field: "firstName", from: "Dom", to: "Dominic" }] },
+    })
+    await AuditServicesImpl.record({
+      ...employee,
+      action: "employee.deleted",
+      data: { snapshot: { firstName: "Dominic" } },
+    })
+    const rows = createMany.mock.calls.map(([written]) => written[0])
+    expect(rows.map((row) => [row.action, row.resource, row.category])).toEqual(
+      [
+        ["employee.created", "employee", "team"],
+        ["employee.updated", "employee", "team"],
+        ["employee.deleted", "employee", "team"],
+      ]
+    )
+  })
+
+  test("une suspension et sa levée sont des événements : le contexte suffit, sans saisie ni changement", async () => {
+    await AuditServicesImpl.record({
+      ...employee,
+      action: "employee.suspended",
+      data: {
+        context: {
+          reason: "Absences répétées",
+          startedAt: "2026-11-01T10:00:00.000Z",
+          endedAt: null,
+        },
+      },
+    })
+    await AuditServicesImpl.record({
+      ...employee,
+      action: "employee.suspension-lifted",
+    })
+    expect(consoleError).not.toHaveBeenCalled()
+    const rows = createMany.mock.calls.map(([written]) => written[0])
+    expect(rows.map((row) => [row.action, row.category])).toEqual([
+      ["employee.suspended", "team"],
+      ["employee.suspension-lifted", "team"],
+    ])
+    expect(rows[0].data).toMatchObject({
+      context: { reason: "Absences répétées", endedAt: null },
+    })
+  })
+
+  test("une modification sans changement ou une suppression sans instantané sont refusées, comme pour les autres ressources", async () => {
+    await AuditServicesImpl.record({
+      ...employee,
+      action: "employee.updated",
+      data: { changes: [] },
+    })
+    await AuditServicesImpl.record({
+      ...employee,
+      action: "employee.deleted",
+    })
+    expect(createMany).not.toHaveBeenCalled()
+  })
+
+  test("le téléphone de la fiche est cherchable, normalisé", async () => {
+    await AuditServicesImpl.record({
+      ...employee,
+      action: "employee.updated",
+      searchTerms: ["555-1728", "Dominic Weston"],
+      data: { changes: [{ field: "phone", from: null, to: "555-1728" }] },
+    })
+    expect(createMany.mock.calls[0][0][0].searchText).toBe(
+      "dominic weston 555-1728 dominic weston"
+    )
+  })
+})
+
 describe("recordMany : une action groupée", () => {
   test("les lignes partagent un même lot, en une seule requête", async () => {
     await AuditServicesImpl.recordMany([

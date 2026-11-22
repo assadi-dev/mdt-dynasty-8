@@ -25,6 +25,7 @@ import {
   type Period,
 } from "@/lib/period"
 
+import type { AuditLogFilterValue } from "../components/table/audit-log-filters"
 import { useFetchAuditLogCollection } from "./use-fetch-audit-log-collection"
 
 // Comme les autres tableaux du back-office : 15 par page, puis 30 et 60.
@@ -106,18 +107,18 @@ export function useAuditLogsTable() {
     preset,
     setPeriod: (next: Period) => table.setFilters(toPeriodParams(next, today)),
 
-    // Les auteurs cochés (des fiches d'employés) ; aucun : tous.
+    // Les auteurs et les catégories cochés (le panneau « Filtres ») ; aucun : tous. Un seul appel pour les deux : retour en page 1 une fois.
     authorIds,
-    setAuthorIds: (next: string[]) =>
-      table.setFilters({ authorIds: next.length > 0 ? next : null }),
-
-    // Les catégories cochées ; aucune : toutes.
     categories,
-    setCategories: (next: string[]) =>
+    applyFilters: (next: AuditLogFilterValue) =>
       table.setFilters({
+        authorIds: next.authorIds.length > 0 ? next.authorIds : null,
+        // Dans l'ordre du catalogue : l'URL reste la même quel que soit l'ordre des coches.
         categories:
-          next.length > 0
-            ? AuditCategorySchema.options.filter((c) => next.includes(c))
+          next.categories.length > 0
+            ? AuditCategorySchema.options.filter((category) =>
+                next.categories.includes(category)
+              )
             : null,
       }),
 

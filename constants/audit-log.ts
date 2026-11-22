@@ -30,21 +30,23 @@ export const AUDIT_LOG = {
   },
   // Le sélecteur de période : celui de « Mes activités » (« Actions faites pendant la période »), le même composant.
   period: ACTIVITY.period,
+  // Le bouton « Filtres » et son panneau : l'auteur et la catégorie, à choix multiple (aucun coché = tous), comme le panneau de
+  // Locations - Ventes.
   filter: {
-    author: {
-      label: "Filtrer par auteur",
-      all: "Tous les auteurs",
-      search: "Rechercher un auteur…",
-      empty: "Aucun auteur trouvé.",
-    },
-    category: {
-      label: "Filtrer par catégorie",
-      all: "Toutes les catégories",
-      search: "Rechercher une catégorie…",
-      empty: "Aucune catégorie trouvée.",
-    },
-    // « À restaurer » : les suppressions que rien n'a restaurées depuis (rôle système).
+    button: "Filtres",
+    title: "Filtres",
+    close: "Fermer les filtres",
+    // Lu par les technologies d'assistance après « Filtres » : la pastille de 18 px est visuelle.
+    active: (count: number) =>
+      count === 1 ? ", 1 filtre actif" : `, ${count} filtres actifs`,
+    author: { label: "Auteur", all: "Tous les auteurs" },
+    category: { label: "Catégorie", all: "Toutes les catégories" },
+    // « À restaurer » : les suppressions que rien n'a restaurées depuis (rôle système), un bouton à part de la barre d'outils.
     restorable: "À restaurer",
+    // Vide le brouillon du panneau.
+    clear: "Réinitialiser",
+    apply: "Appliquer",
+    // Efface la recherche et tous les filtres (l'état « aucun résultat »).
     reset: "Effacer les filtres",
   },
   // Une action sans employé (le seed, la reprise de la V1).
@@ -79,11 +81,17 @@ export const AUDIT_LOG = {
       removed: { one: "retirée", many: "retirées" },
     },
     empty: "—",
+    // La fin d'une suspension qui n'en a pas (`endedAt: null`).
+    noEnd: "Sans fin",
     yes: "Oui",
     no: "Non",
     // Le contexte d'une ligne : la clé écrite par la feature, le libellé que la page lit.
     contextLabel: {
       commercialMode: "Mode",
+      // Une suspension d'employé : le motif, et ses dates (la fin absente : sans fin).
+      reason: "Motif",
+      startedAt: "Début",
+      endedAt: "Fin",
       temporary: "Mot de passe temporaire",
     } as Record<string, string>,
     commercialMode: {

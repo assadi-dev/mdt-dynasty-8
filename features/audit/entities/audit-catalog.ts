@@ -23,6 +23,7 @@ export type AuditCategory = (typeof AUDIT_CATEGORIES)[number]
 export const AUDIT_RESOURCES = [
   "account",
   "client",
+  "employee",
   "property",
   "transaction",
 ] as const
@@ -47,6 +48,11 @@ export const AUDIT_ACTIONS = [
   "account.email-changed",
   "account.sessions-revoked",
   "account.deleted",
+  "employee.created",
+  "employee.updated",
+  "employee.deleted",
+  "employee.suspended",
+  "employee.suspension-lifted",
   "client.created",
   "client.updated",
   "client.deleted",
@@ -97,6 +103,33 @@ export const AUDIT_ACTION_CATALOG: Record<AuditAction, AuditActionDef> = {
     resource: "account",
     kind: "event",
     category: "account",
+  },
+  // L'équipe : la fiche d'un employé (créée avec son compte, modifiée — son grade et son affectation comprises —, archivée sans compte)
+  // et ses suspensions (des événements : leur `context` porte le motif et les dates).
+  "employee.created": {
+    resource: "employee",
+    kind: "created",
+    category: "team",
+  },
+  "employee.updated": {
+    resource: "employee",
+    kind: "updated",
+    category: "team",
+  },
+  "employee.deleted": {
+    resource: "employee",
+    kind: "deleted",
+    category: "team",
+  },
+  "employee.suspended": {
+    resource: "employee",
+    kind: "event",
+    category: "team",
+  },
+  "employee.suspension-lifted": {
+    resource: "employee",
+    kind: "event",
+    category: "team",
   },
   "client.created": { resource: "client", kind: "created", category: "client" },
   "client.updated": { resource: "client", kind: "updated", category: "client" },
@@ -156,6 +189,11 @@ export const AUDIT_ACTION_TITLES: Record<AuditAction, string> = {
   "account.email-changed": "Adresse e-mail modifiée",
   "account.sessions-revoked": "Sessions fermées",
   "account.deleted": "Compte supprimé",
+  "employee.created": "Employé ajouté",
+  "employee.updated": "Employé modifié",
+  "employee.deleted": "Employé supprimé",
+  "employee.suspended": "Employé suspendu",
+  "employee.suspension-lifted": "Suspension levée",
   "client.created": "Client ajouté",
   "client.updated": "Client modifié",
   "client.deleted": "Client supprimé",
@@ -247,6 +285,26 @@ export const AUDIT_FIELDS: Record<
 > = {
   // Les comptes n'ont que des événements : pas de champ.
   account: {},
+  // La fiche d'un employé. **Jamais d'adresse e-mail ni de mot de passe** : le compte de connexion n'a pas de champ ici (l'e-mail d'un
+  // compte supprimé est anonymisé, le journal ne doit pas le garder). L'IBAN est stocké en clair, comme partout (`decisions/…`).
+  // Le grade est une référence figée `{ id, label }` (le nom du rôle), l'affectation et les secteurs des listes, la photo une liste d'un
+  // fichier (id du média et nom du fichier, jamais son contenu).
+  employee: {
+    firstName: { label: "Prénom", nature: "text" },
+    lastName: { label: "Nom", nature: "text" },
+    gender: {
+      label: "Genre",
+      nature: "enum",
+      options: { male: "Homme", female: "Femme" },
+    },
+    birthDate: { label: "Date de naissance", nature: "date" },
+    phone: { label: "Téléphone", nature: "text" },
+    iban: { label: "IBAN", nature: "text" },
+    sectors: { label: "Secteurs", nature: "list" },
+    zoneIds: { label: "Affectation", nature: "list" },
+    roleId: { label: "Grade", nature: "reference" },
+    photoId: { label: "Photo", nature: "list" },
+  },
   client: {
     firstName: { label: "Prénom", nature: "text" },
     lastName: { label: "Nom", nature: "text" },

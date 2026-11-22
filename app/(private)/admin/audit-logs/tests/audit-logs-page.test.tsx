@@ -67,6 +67,15 @@ const romy = {
   role: "Admin",
 }
 
+const team = (id: string, firstName: string, lastName: string) => ({
+  id,
+  firstName,
+  lastName,
+  phone: "",
+  photoUrl: null,
+  role: { id: "r1", name: "Admin", level: 0, kind: "system" as const },
+})
+
 const log = (overrides: Partial<AuditLog> = {}): AuditLog => ({
   id: "l1",
   createdAt: new Date(2026, 10, 20, 9, 58),
@@ -152,6 +161,34 @@ function renderPage({
 
 const lastQuery = () => fetchCollection.mock.calls.at(-1)?.[0]
 
+// Le Select de Base UI réagit au pointeur, pas au seul `click`.
+function press(element: HTMLElement) {
+  fireEvent.pointerDown(element)
+  fireEvent.mouseDown(element)
+  fireEvent.pointerUp(element)
+  fireEvent.mouseUp(element)
+  fireEvent.click(element)
+}
+
+// Le bouton « Filtres » (son nom annonce le nombre de filtres actifs) et les listes de son panneau.
+const openFilters = () =>
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: new RegExp(`^${AUDIT_LOG.filter.button}`),
+    })
+  )
+const menu = (label: string) => screen.findByRole("combobox", { name: label })
+async function openMenu(label: string) {
+  const trigger = await menu(label)
+  await waitFor(() => expect(trigger).toBeEnabled())
+  press(trigger)
+}
+const pick = (name: string) => press(screen.getByRole("option", { name }))
+const optionNames = () =>
+  screen.getAllByRole("option").map((option) => option.textContent)
+const applyFilters = () =>
+  fireEvent.click(screen.getByRole("button", { name: AUDIT_LOG.filter.apply }))
+
 beforeEach(() => {
   cleanup()
   vi.resetAllMocks()
@@ -159,11 +196,15 @@ beforeEach(() => {
   stubMatchMedia()
   fetchCollection.mockResolvedValue(PAGE)
   fetchTeam.mockResolvedValue({
-    items: [],
-    total: 0,
+    items: [
+      team("e1", "Romy", "Lyons"),
+      team("e2", "Éva", "Stone"),
+      team("e3", "Hope", "Cook"),
+    ],
+    total: 3,
     page: 1,
     pageSize: 100,
-    pageCount: 0,
+    pageCount: 1,
   })
 })
 
@@ -282,6 +323,124 @@ describe("AuditLogsPageClient — tableau", () => {
         to: "2026-11-07",
       })
     )
+  })
+
+  test("auteur et catégorie sont regroupés dans un seul bouton « Filtres » : plus de liste isolée dans la barre d'outils", async () => {
+    renderPage()
+    await screen.findByRole("table", { name: AUDIT_LOG.table.label })
+
+    expect(
+      screen.getByRole("button", { name: AUDIT_LOG.filter.button })
+    ).toBeInTheDocument()
+    // Fermé, le panneau n'a aucune liste.
+    expect(
+      screen.queryByRole("combobox", { name: AUDIT_LOG.filter.author.label })
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole("combobox", {
+        name: AUDIT_LOG.filter.category.label,
+      })
+    ).not.toBeInTheDocument()
+  })
+
+  test("le bouton annonce le nombre de filtres actifs : un par liste, plusieurs valeurs d'une même liste comptent pour un", async () => {
+    renderPage({ searchParams: "?authorIds=e1,e2&categories=sale,rental" })
+    await screen.findByRole("table", { name: AUDIT_LOG.table.label })
+
+    expect(
+      screen.getByRole("button", {
+        name: new RegExp(
+          `${AUDIT_LOG.filter.button}${AUDIT_LOG.filter.active(2)}`
+        ),
+      })
+    ).toBeInTheDocument()
+
+    cleanup()
+    renderPage({ searchParams: "?categories=sale,rental" })
+    await screen.findByRole("table", { name: AUDIT_LOG.table.label })
+    expect(
+      screen.getByRole("button", {
+        name: new RegExp(
+          `${AUDIT_LOG.filter.button}${AUDIT_LOG.filter.active(1)}`
+        ),
+      })
+    ).toBeInTheDocument()
+  })
+
+  test("le panneau : l'auteur (l'équipe), puis la catégorie (dans l'ordre du catalogue)", async () => {
+    renderPage()
+    await screen.findByRole("table", { name: AUDIT_LOG.table.label })
+    openFilters()
+
+    await openMenu(AUDIT_LOG.filter.author.label)
+    expect(optionNames()).toEqual(["Romy Lyons", "Éva Stone", "Hope Cook"])
+
+    await openMenu(AUDIT_LOG.filter.category.label)
+    expect(optionNames()).toEqual([
+      "Ventes",
+      "Locations",
+      "Biens",
+      "Clients",
+      "Compte",
+      "Équipe",
+      "Agence",
+    ])
+  })
+
+  test("cocher des auteurs et des catégories puis « Appliquer » filtre, ramène en page 1 et ferme le panneau ; rien ne part avant", async () => {
+    renderPage({ searchParams: "?page=2" })
+    await screen.findByRole("table", { name: AUDIT_LOG.table.label })
+    openFilters()
+
+    await openMenu(AUDIT_LOG.filter.author.label)
+    pick("Éva Stone")
+    pick("Romy Lyons")
+    await openMenu(AUDIT_LOG.filter.category.label)
+    // Cochées dans le désordre : l'URL garde l'ordre du catalogue.
+    pick("Locations")
+    pick("Ventes")
+    // Un brouillon : rien ne part tant que « Appliquer » n'est pas cliqué.
+    expect(lastQuery()).not.toHaveProperty("authorIds")
+    expect(lastQuery()).not.toHaveProperty("categories")
+
+    applyFilters()
+    await waitFor(() =>
+      expect(lastQuery()).toMatchObject({
+        authorIds: ["e2", "e1"],
+        categories: ["sale", "rental"],
+        page: 1,
+      })
+    )
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: AUDIT_LOG.filter.apply })
+      ).not.toBeInTheDocument()
+    )
+  })
+
+  test("« Réinitialiser » vide le brouillon sans l'envoyer : seul « Appliquer » enlève les filtres", async () => {
+    renderPage({ searchParams: "?categories=sale&authorIds=e1" })
+    await screen.findByRole("table", { name: AUDIT_LOG.table.label })
+    openFilters()
+    expect(await menu(AUDIT_LOG.filter.category.label)).toHaveTextContent(
+      "Ventes"
+    )
+
+    fireEvent.click(
+      screen.getByRole("button", { name: AUDIT_LOG.filter.clear })
+    )
+    expect(await menu(AUDIT_LOG.filter.category.label)).toHaveTextContent(
+      AUDIT_LOG.filter.category.all
+    )
+    expect(await menu(AUDIT_LOG.filter.author.label)).toHaveTextContent(
+      AUDIT_LOG.filter.author.all
+    )
+    // Pas encore envoyé.
+    expect(lastQuery()).toMatchObject({ categories: ["sale"] })
+
+    applyFilters()
+    await waitFor(() => expect(lastQuery()).not.toHaveProperty("categories"))
+    expect(lastQuery()).not.toHaveProperty("authorIds")
   })
 
   test("« Toute la période » n'envoie ni from ni to", async () => {
@@ -499,6 +658,49 @@ describe("AuditLogsPageClient — fenêtre de détail", () => {
     // Le contexte : le mode, en clair.
     expect(within(dialog).getByText("Mode")).toBeInTheDocument()
     expect(within(dialog).getByText("Vente")).toBeInTheDocument()
+  })
+
+  test("une suspension : le motif et les dates dans le contexte, « Sans fin » quand elle n'a pas de fin", async () => {
+    const suspension = log({
+      id: "l9",
+      action: "employee.suspended",
+      resource: "employee",
+      category: "team",
+      title: "Employé suspendu",
+      summary: null,
+      target: { id: "e2", label: "Dominic Weston" },
+    })
+    fetchCollection.mockResolvedValue({
+      ...PAGE,
+      items: [suspension],
+      total: 1,
+    })
+    fetchDetail.mockResolvedValue(
+      detailOf(suspension, {
+        kind: "event",
+        context: {
+          reason: "Absences répétées",
+          startedAt: "2026-11-01T10:00:00.000Z",
+          endedAt: null,
+        },
+      })
+    )
+    renderPage()
+    fireEvent.click(
+      await screen.findByText("Employé suspendu — Dominic Weston")
+    )
+
+    const dialog = await screen.findByRole("dialog")
+    expect(await within(dialog).findByText("Motif")).toBeInTheDocument()
+    expect(within(dialog).getByText("Absences répétées")).toBeInTheDocument()
+    expect(within(dialog).getByText("Début")).toBeInTheDocument()
+    expect(
+      within(dialog).getByText(/^\d{2}-\d{2}-2026 à \d{2}:\d{2}$/)
+    ).toBeInTheDocument()
+    expect(within(dialog).getByText("Fin")).toBeInTheDocument()
+    expect(within(dialog).getByText(AUDIT_LOG.detail.noEnd)).toBeInTheDocument()
+    // Une fiche d'employé n'a pas de page de détail à ouvrir depuis le journal.
+    expect(within(dialog).queryByRole("link")).not.toBeInTheDocument()
   })
 
   test("un détail qui ne charge pas propose de réessayer, sans fermer la fenêtre", async () => {
