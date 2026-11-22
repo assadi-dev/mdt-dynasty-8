@@ -1,5 +1,6 @@
 import {
   activitySummaryPeriodSchema,
+  auditLogIdSchema,
   listAuditLogsSchema,
   listMyActivitiesSchema,
   recordAuditSchema,
@@ -12,4 +13,5 @@ export const auditValidator = {
     activitySummaryPeriodSchema.safeParse(data),
   validateRecord: (data: unknown) => recordAuditSchema.safeParse(data),
   validateList: (data: unknown) => listAuditLogsSchema.safeParse(data),
+  validateId: (data: unknown) => auditLogIdSchema.safeParse(data),
 }

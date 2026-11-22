@@ -148,6 +148,54 @@ export const AUDIT_ACTION_CATALOG: Record<AuditAction, AuditActionDef> = {
   },
 }
 
+// Le titre d'une action, écrit à la lecture (jamais stocké : une reformulation vaut aussi pour l'historique). Une transaction se dit
+// « vente » ou « location » selon son mode (`AUDIT_TRANSACTION_TITLES`).
+export const AUDIT_ACTION_TITLES: Record<AuditAction, string> = {
+  "account.sign-in": "Connexion",
+  "account.password-changed": "Mot de passe modifié",
+  "account.email-changed": "Adresse e-mail modifiée",
+  "account.sessions-revoked": "Sessions fermées",
+  "account.deleted": "Compte supprimé",
+  "client.created": "Client ajouté",
+  "client.updated": "Client modifié",
+  "client.deleted": "Client supprimé",
+  "client.restored": "Client restauré",
+  "property.created": "Bien ajouté",
+  "property.updated": "Bien modifié",
+  "property.deleted": "Bien supprimé",
+  "property.restored": "Bien restauré",
+  "transaction.created": "Location ou vente ajoutée",
+  "transaction.updated": "Location ou vente modifiée",
+  "transaction.deleted": "Location ou vente supprimée",
+  "transaction.restored": "Location ou vente restaurée",
+}
+
+export const AUDIT_TRANSACTION_TITLES: Record<
+  (typeof AUDIT_COMMERCIAL_MODES)[number],
+  Partial<Record<AuditAction, string>>
+> = {
+  sale: {
+    "transaction.created": "Vente ajoutée",
+    "transaction.updated": "Vente modifiée",
+    "transaction.deleted": "Vente supprimée",
+    "transaction.restored": "Vente restaurée",
+  },
+  rental: {
+    "transaction.created": "Location ajoutée",
+    "transaction.updated": "Location modifiée",
+    "transaction.deleted": "Location supprimée",
+    "transaction.restored": "Location restaurée",
+  },
+}
+
+// Les ressources dont une suppression se restaure (la suppression douce se lève). Un compte supprimé n'en fait pas partie : la ligne
+// `user` a disparu (`decisions/historique-des-actions.md`, « Restauration »).
+export const AUDIT_RESTORABLE_RESOURCES: readonly AuditResource[] = [
+  "client",
+  "property",
+  "transaction",
+]
+
 // La catégorie d'une ligne : celle de son action, ou, pour une transaction, celle de son mode (`null` quand le mode manque :
 // l'écriture refuse la ligne plutôt que de la ranger au hasard).
 export function categoryOf(

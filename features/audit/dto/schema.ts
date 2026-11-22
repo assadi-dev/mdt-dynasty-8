@@ -1,6 +1,11 @@
 import { z } from "zod"
 
-import { booleanParam, dayParam, listParam } from "@/core/params"
+import {
+  booleanParam,
+  dayParam,
+  listParam,
+  paginatedSchema,
+} from "@/core/params"
 import { createCollectionQuerySchema } from "@/features/paginations/dto/schema"
 
 import {
@@ -8,6 +13,8 @@ import {
   AUDIT_ACTIONS,
   AUDIT_CATEGORIES,
   AUDIT_CATEGORY_BY_COMMERCIAL_MODE,
+  AUDIT_FIELD_NATURES,
+  AUDIT_KINDS,
   AUDIT_RESOURCES,
   categoryOf,
 } from "../entities/audit-catalog"
@@ -245,3 +252,101 @@ export const listAuditLogsSchema = listAuditLogsBase.refine(
 // repositories reçoivent.
 export type ListAuditLogsDto = z.input<typeof listAuditLogsSchema>
 export type ListAuditLogsQuery = z.infer<typeof listAuditLogsSchema>
+
+// ─── Le journal : la lecture, les vues que l'API rend (cf. `entities/audit-view.ts`) ───
+// Les valeurs de la réponse sont des `string` (pas les enums du catalogue) : une action ou une catégorie retirée du catalogue reste
+// lisible dans une ligne ancienne, sans faire échouer la page.
+
+// L'auteur d'une ligne : la fiche de l'employé (nom, photo, grade), `null` pour une action sans employé (seed, reprise de la V1).
+export const AuditAuthorSchema = z.object({
+  id: z.string(),
+  firstName: z.string(),
+  lastName: z.string(),
+  photoUrl: z.string().nullable(),
+  // Le grade (le nom du rôle du compte), `null` sans compte (compte supprimé).
+  role: z.string().nullable(),
+})
+
+export type AuditAuthor = z.infer<typeof AuditAuthorSchema>
+
+// Une ligne de la liste : de quoi dessiner la ligne, jamais `data` en entier (il peut être volumineux).
+export const AuditLogSchema = z.object({
+  id: z.string(),
+  createdAt: z.coerce.date(),
+  action: z.string(),
+  resource: z.string(),
+  category: z.string(),
+  // « Client modifié », « Vente ajoutée » : calculé à la lecture.
+  title: z.string(),
+  // Une modification : les libellés des champs modifiés (« Nom, Prix de vente ») ; sinon `null`.
+  summary: z.string().nullable(),
+  // La cible **à l'instant de l'action** (jamais relue) ; l'identifiant n'a pas de clé étrangère : la cible peut avoir disparu.
+  target: z.object({ id: z.string().nullable(), label: z.string().nullable() }),
+  author: AuditAuthorSchema.nullable(),
+  // Les lignes d'une même action groupée partagent ce lot.
+  batchId: z.string().nullable(),
+  // Une transaction : son mode et son total (de la saisie ou de l'instantané), pour la pastille de la ligne.
+  commercialMode: z.enum(["rental", "sale"]).nullable(),
+  amount: z.number().nullable(),
+  // Une suppression qu'aucune ligne n'a suivie, d'une ressource restaurable : « Restaurer » (rôle système) n'est proposé que pour elle.
+  restorable: z.boolean(),
+})
+
+export type AuditLog = z.infer<typeof AuditLogSchema>
+
+export const AuditLogCollectionSchema = paginatedSchema(AuditLogSchema)
+
+const AuditItemViewSchema = z.object({ id: z.string(), name: z.string() })
+const AuditNatureSchema = z.enum([...AUDIT_FIELD_NATURES, "unknown"])
+
+export const AuditChangeViewSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("value"),
+    field: z.string(),
+    label: z.string(),
+    nature: AuditNatureSchema,
+    from: AuditValueSchema,
+    to: AuditValueSchema,
+  }),
+  z.object({
+    type: z.literal("rich"),
+    field: z.string(),
+    label: z.string(),
+    chars: z.object({ from: z.number(), to: z.number() }),
+    removed: z.array(z.string()),
+    added: z.array(z.string()),
+  }),
+  z.object({
+    type: z.literal("list"),
+    field: z.string(),
+    label: z.string(),
+    added: z.array(AuditItemViewSchema),
+    removed: z.array(AuditItemViewSchema),
+  }),
+])
+
+export const AuditEntryViewSchema = z.object({
+  field: z.string(),
+  label: z.string(),
+  nature: AuditNatureSchema,
+  value: AuditValueSchema,
+})
+
+// Le détail d'une ligne, chargé à la demande par son identifiant : selon la forme de l'action, ce qui a changé (`changes`), ce qui a été
+// saisi (`input`) ou l'instantané de ce qui a été supprimé (`snapshot`), avec le contexte.
+export const AuditLogDetailSchema = AuditLogSchema.extend({
+  kind: z.enum(AUDIT_KINDS),
+  // La version de `data` lue ; une version inconnue s'affiche avec ses clés brutes.
+  version: z.number().int(),
+  changes: z.array(AuditChangeViewSchema),
+  input: z.array(AuditEntryViewSchema),
+  snapshot: z.array(AuditEntryViewSchema),
+  context: z.record(z.string(), AuditValueSchema),
+})
+
+export type AuditLogDetail = z.infer<typeof AuditLogDetailSchema>
+
+export const auditLogIdSchema = z
+  .string()
+  .trim()
+  .min(1, "Ligne du journal introuvable.")

@@ -9,6 +9,9 @@ import { AuditWriteRepositoriesImpl } from "../repositories/write"
 vi.mock("@/features/accounts/services", () => ({
   AccountsServicesImpl: { requireUser: vi.fn(), requirePermission: vi.fn() },
 }))
+vi.mock("../repositories/read", () => ({
+  AuditReadRepositoriesImpl: { findPage: vi.fn(), findById: vi.fn() },
+}))
 vi.mock("../repositories/write", () => ({
   AuditWriteRepositoriesImpl: { createMany: vi.fn() },
 }))

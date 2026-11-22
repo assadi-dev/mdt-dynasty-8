@@ -1,3 +1,4 @@
+import type { Paginated } from "@/core/params"
 import type { AuditValueJson } from "@/db/schemas"
 
 import type {
@@ -5,6 +6,9 @@ import type {
   ActivitySummary,
   ActivitySummaryDto,
   AuditChange,
+  AuditLog,
+  AuditLogDetail,
+  ListAuditLogsDto,
   ListMyActivitiesDto,
   RecordAuditDto,
 } from "../dto/schema"
@@ -17,6 +21,14 @@ export type AuditServices = {
   listMyActivities(dto?: ListMyActivitiesDto): Promise<ActivityPage>
   // Indicateurs de l'utilisateur connecté sur une période.
   getMyActivitySummary(dto?: ActivitySummaryDto): Promise<ActivitySummary>
+
+  // `audit-log:read-all`. Le journal de l'agence : une page filtrée et triée (sans argument : première page, la plus récente d'abord),
+  // chaque ligne en vue (titre, résumé, auteur, cible figée), jamais `data` en entier. Le filtre `restorable` est réservé au rôle
+  // système. Lève UnauthenticatedError, ForbiddenError, ValidationError.
+  collections(query?: ListAuditLogsDto): Promise<Paginated<AuditLog>>
+  // `audit-log:read-all`. Le détail d'une ligne, chargé à la demande : ce qui a changé, ce qui a été saisi ou l'instantané de ce
+  // qui a été supprimé, en libellé / valeur. Lève UnauthenticatedError, ForbiddenError, ValidationError, NotFound.
+  getById(id: string): Promise<AuditLogDetail>
 
   // Écrit une action dans le journal. **Ne lève jamais** : une ligne invalide ou une base qui refuse est consignée
   // (`console.error`) et l'action de l'appelant continue (décidé le 19/11/2026 : une vente ne tombe pas parce qu'une ligne d'audit

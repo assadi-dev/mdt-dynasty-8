@@ -65,7 +65,10 @@ export const PERMISSION_CATALOG = {
     "update-availability",
     "publish",
   ],
-  "audit-log": ["read", "export", "delete", "purge", "restore"],
+  // Le journal d'audit (feature `audit/`). `read` : **ses propres** actions (« Mes activités ») ; `read-all` : tout le journal de
+  // l'agence (la page « Journal d'audit ») — le nom est `read-all` et non `read:all`, la clé se découpe sur `:` ; `delete`, `purge` et
+  // `restore` sont réservées au système (`SYSTEM_ONLY_PERMISSIONS`). Cf. `decisions/historique-des-actions.md`.
+  "audit-log": ["read", "read-all", "export", "delete", "purge", "restore"],
   decorator: ["read", "create", "update", "delete", "update-photo"],
   charges: ["read", "create", "update", "delete"],
   // Le suivi des revenus des transactions (`transaction_stats`, feature `transaction-stats/`). `populate` crée
@@ -119,6 +122,9 @@ export const SYSTEM_ONLY_PERMISSIONS: readonly ActionPermission[] = [
   "role:delete",
   "transaction-stats:populate",
   "import:run",
+  "audit-log:delete",
+  "audit-log:purge",
+  "audit-log:restore",
 ]
 
 export function isWildcard(
