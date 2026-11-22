@@ -40,7 +40,7 @@ export function GalleryContent() {
     <section
       id={CATALOG.gallery.id}
       aria-busy={isPending}
-      className="scroll-mt-24 bg-lux-ink-deep py-20 lg:pt-26 lg:pb-27.5"
+      className="scroll-mt-24 bg-deep py-20 lg:pt-26 lg:pb-27.5"
     >
       <div className="mx-auto flex w-full max-w-360 flex-col gap-11 px-6 md:px-10 xl:px-16">
         <RevealOnView

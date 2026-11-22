@@ -1,11 +1,17 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react"
 import { beforeEach, expect, test, vi } from "vitest"
 
 import type {
-  Activity,
   ActivityPage,
   ActivitySummary,
+  AuditLog,
 } from "@/features/audit/dto/schema"
 
 const listActivitiesAction = vi.hoisted(() => vi.fn())
@@ -16,34 +22,59 @@ vi.mock("../services/activities-action", () => ({
   getActivitySummaryAction,
 }))
 
+import { DEFAULT_PRESET, presetPeriod } from "@/lib/period"
+
 import { ActivitiesPanel } from "../components/activities/activities-panel"
 
+// La période par défaut : la semaine en cours, du lundi à aujourd'hui, comme au tableau de bord.
+const WEEK = presetPeriod(DEFAULT_PRESET, new Date())
+
+// Une ligne du journal en vue : le titre et la cible, que le fil réunit en « Titre — Cible ».
 function activity(
   id: string,
   title: string,
-  overrides: Partial<Activity> = {}
-): Activity {
+  target: string | null,
+  overrides: Partial<AuditLog> = {}
+): AuditLog {
   return {
     id,
-    type: "sale",
+    createdAt: new Date(),
+    action: "transaction.created",
+    resource: "transaction",
+    category: "sale",
     title,
-    description: "Client : Malick Drake",
-    amount: { value: 1_250_000, perMonth: false },
-    occurredAt: new Date(),
+    summary: null,
+    target: { id: null, label: target },
+    author: null,
+    batchId: null,
+    commercialMode: "sale",
+    amount: 1_250_000,
+    restorable: false,
     ...overrides,
   }
 }
 
 const FIRST = [
-  activity("1", "Vente conclue — Villa Vespucci Beach"),
-  activity("2", "Connexion au back-office", { type: "account", amount: null }),
+  activity("1", "Vente conclue", "Villa Vespucci Beach"),
+  activity("2", "Connexion au back-office", null, {
+    action: "account.sign-in",
+    resource: "account",
+    category: "account",
+    commercialMode: null,
+    amount: null,
+  }),
 ]
 const SECOND = [
-  activity("3", "Location signée — Loft Vinewood Hills", { type: "rental" }),
+  activity("3", "Location signée", "Loft Vinewood Hills", {
+    category: "rental",
+    commercialMode: "rental",
+    amount: 12_500,
+  }),
 ]
 
 const summary: ActivitySummary = {
-  period: "30d",
+  from: "2026-11-16",
+  to: "2026-11-22",
   kpis: [
     { key: "sales", value: 6, delta: 2 },
     { key: "rentals", value: 11, delta: 0 },
@@ -94,14 +125,81 @@ test("charge les indicateurs et le journal, groupés par jour", async () => {
   expect(kpis).toHaveTextContent("= période précédente")
   expect(kpis).toHaveTextContent("−1 vs période précédente")
 
-  expect(getActivitySummaryAction).toHaveBeenCalledWith({ period: "30d" })
+  expect(getActivitySummaryAction).toHaveBeenCalledWith({
+    from: WEEK.from,
+    to: WEEK.to,
+  })
   expect(listActivitiesAction).toHaveBeenCalledWith({
-    type: "all",
+    types: [],
     search: "",
-    period: "30d",
+    from: WEEK.from,
+    to: WEEK.to,
     offset: 0,
   })
-  expect(screen.getByText("30 derniers jours")).toBeInTheDocument()
+})
+
+test("la période est celle du tableau de bord : le sélecteur de plage, la semaine en cours par défaut", async () => {
+  renderPanel()
+  await screen.findByText("Vente conclue — Villa Vespucci Beach")
+  expect(
+    screen.getByRole("button", { name: "Période : Cette semaine" })
+  ).toBeInTheDocument()
+})
+
+test("choisir « Toute la période » ne borne plus rien, et les indicateurs n'ont plus de période précédente", async () => {
+  getActivitySummaryAction.mockImplementation(
+    async ({ from }: { from?: string }) => ({
+      from: from ?? null,
+      to: null,
+      kpis: from
+        ? summary.kpis
+        : summary.kpis.map((kpi) => ({ ...kpi, delta: null })),
+    })
+  )
+  renderPanel()
+  await screen.findByText("Vente conclue — Villa Vespucci Beach")
+
+  fireEvent.click(screen.getByRole("button", { name: /^Période : / }))
+  fireEvent.click(screen.getByRole("button", { name: "Toute la période" }))
+
+  await waitFor(() =>
+    expect(listActivitiesAction).toHaveBeenLastCalledWith({
+      types: [],
+      search: "",
+      from: undefined,
+      to: undefined,
+      offset: 0,
+    })
+  )
+  expect(getActivitySummaryAction).toHaveBeenLastCalledWith({
+    from: undefined,
+    to: undefined,
+  })
+  expect(await screen.findAllByText("Pas de période précédente")).toHaveLength(
+    4
+  )
+  expect(
+    screen.getByRole("button", { name: "Période : Toute la période" })
+  ).toBeInTheDocument()
+})
+
+test("une période prédéfinie relance les deux requêtes avec ses jours", async () => {
+  renderPanel()
+  await screen.findByText("Vente conclue — Villa Vespucci Beach")
+
+  fireEvent.click(screen.getByRole("button", { name: /^Période : / }))
+  fireEvent.click(screen.getByRole("button", { name: "Aujourd'hui" }))
+
+  const today = presetPeriod("today", new Date())
+  await waitFor(() =>
+    expect(listActivitiesAction).toHaveBeenLastCalledWith(
+      expect.objectContaining({ from: today.from, to: today.to, offset: 0 })
+    )
+  )
+  expect(getActivitySummaryAction).toHaveBeenLastCalledWith({
+    from: today.from,
+    to: today.to,
+  })
 })
 
 test("affiche le montant d'une vente, pas celui d'une action de compte", async () => {
@@ -130,24 +228,54 @@ test("« Charger plus » ajoute la page suivante puis disparaît à la dernière
   )
 })
 
-test("une puce de catégorie relance la requête avec ce type", async () => {
+test("les catégories se choisissent à plusieurs : chaque choix relance la requête avec la liste, « Effacer » les rend toutes", async () => {
   renderPanel()
   await screen.findByText("Vente conclue — Villa Vespucci Beach")
-  const all = screen.getByRole("button", { name: "Tout" })
-  expect(all).toHaveAttribute("aria-pressed", "true")
+  const filter = screen.getByRole("combobox", {
+    name: "Filtrer par catégorie",
+  })
+  expect(filter).toHaveTextContent("Toutes les catégories")
 
-  fireEvent.click(screen.getByRole("button", { name: "Locations" }))
+  fireEvent.click(filter)
+  expect(
+    screen.getAllByRole("option").map((option) => option.textContent)
+  ).toEqual(["Ventes", "Locations", "Biens", "Clients", "Compte"])
 
+  fireEvent.click(screen.getByRole("option", { name: "Locations" }))
   await waitFor(() =>
-    expect(listActivitiesAction).toHaveBeenCalledWith(
-      expect.objectContaining({ type: "rental", offset: 0 })
+    expect(listActivitiesAction).toHaveBeenLastCalledWith(
+      expect.objectContaining({ types: ["rental"], offset: 0 })
     )
   )
-  expect(screen.getByRole("button", { name: "Locations" })).toHaveAttribute(
-    "aria-pressed",
-    "true"
+  fireEvent.click(screen.getByRole("option", { name: "Compte" }))
+  await waitFor(() =>
+    expect(listActivitiesAction).toHaveBeenLastCalledWith(
+      expect.objectContaining({ types: ["rental", "account"], offset: 0 })
+    )
   )
-  expect(all).toHaveAttribute("aria-pressed", "false")
+  expect(filter).toHaveTextContent("Locations +1")
+
+  fireEvent.click(screen.getByRole("button", { name: "Effacer" }))
+  await waitFor(() =>
+    expect(listActivitiesAction).toHaveBeenLastCalledWith(
+      expect.objectContaining({ types: [], offset: 0 })
+    )
+  )
+  expect(filter).toHaveTextContent("Toutes les catégories")
+})
+
+test("le filtre n'offre ni l'équipe ni l'agence : le profil ne les montre jamais", async () => {
+  renderPanel()
+  await screen.findByText("Vente conclue — Villa Vespucci Beach")
+  fireEvent.click(
+    screen.getByRole("combobox", { name: "Filtrer par catégorie" })
+  )
+  const options = screen.getAllByRole("option").map((o) => o.textContent)
+  expect(options).not.toContain("Équipe")
+  expect(options).not.toContain("Agence")
+  expect(
+    within(screen.getByRole("listbox")).getAllByRole("option")
+  ).toHaveLength(5)
 })
 
 test("la recherche part après une courte pause, sans les espaces autour", async () => {

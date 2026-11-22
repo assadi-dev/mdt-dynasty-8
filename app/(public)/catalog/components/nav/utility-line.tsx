@@ -11,12 +11,12 @@ export function UtilityLine({ className }: UtilityLineProps) {
   return (
     <div
       className={cn(
-        "hidden items-center justify-between font-lux-body text-[10px] text-lux-text-dim md:flex",
+        "hidden items-center justify-between font-lux-body text-[10px] text-meta md:flex",
         className
       )}
     >
       <div className="flex items-center gap-2">
-        <span aria-hidden className="size-1.5 rounded-full bg-lux-gold" />
+        <span aria-hidden className="size-1.5 rounded-full bg-primary" />
         <span className="uppercase">
           Agence ouverte {AGENCY_HOURS.range} · {AGENCY_HOURS.weeklyNote}
         </span>

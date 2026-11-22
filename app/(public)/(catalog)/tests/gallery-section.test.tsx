@@ -343,7 +343,7 @@ test("sur écran tactile, le parallax de la galerie est deux fois plus discret",
   }
 })
 
-test("le bouton de chaque carte mène à la fiche du bien, qu'il soit disponible ou pris", async () => {
+test("la carte entière mène à la fiche du bien, qu'il soit disponible ou pris", async () => {
   renderSection()
   await screen.findByText("Villa Aurore")
 
@@ -359,26 +359,69 @@ test("le bouton de chaque carte mène à la fiche du bien, qu'il soit disponible
     "href",
     "/properties/gallery-domaine-des-cypres"
   )
-  // Douze cartes, douze boutons ; les trois « Tout voir » sont à part.
+  // Douze cartes, douze liens ; les trois « Tout voir » sont à part.
   expect(
     screen.getAllByRole("link", { name: /^Voir la fiche de / })
   ).toHaveLength(12)
 })
 
-test("le bouton est de la taille du texte : 24 px sur mobile, 28 px dès sm, et le panneau n'a plus de hauteur fixe", async () => {
+test("le lien couvre toute la carte ; le rond de droite n'est plus un bouton mais une div décorative", async () => {
   renderSection()
   await screen.findByText("Villa Aurore")
 
   const card = screen.getByText("Villa Aurore").closest("article")!
-  const button = within(card).getByRole("link", {
+  const link = within(card).getByRole("link", {
     name: "Voir la fiche de Villa Aurore",
   })
-  expect(button).toHaveClass("size-6", "sm:size-7")
+  // Le lien est étiré sur la carte (il est vide : son nom vient de `aria-label`) ; le nom reste un titre à part.
+  expect(link).toHaveClass("absolute", "inset-0")
+  expect(link.parentElement).toBe(card)
+  expect(link).toBeEmptyDOMElement()
+  expect(
+    within(card).getByRole("heading", { name: "Villa Aurore" })
+  ).toBeInTheDocument()
+
+  // Le rond : une `div` cachée aux lecteurs d'écran, sans bouton ni lien dedans (un seul lien par carte).
+  const circle = card.querySelector(".size-6")!
+  expect(circle.tagName).toBe("DIV")
+  expect(circle).toHaveAttribute("aria-hidden", "true")
+  expect(within(card).getAllByRole("link")).toHaveLength(1)
+  expect(within(card).queryByRole("button")).not.toBeInTheDocument()
+})
+
+test("l'icône du rond s'anime au survol de la carte : la flèche glisse, la cloche d'un bien pris se balance, rien en mouvement réduit", async () => {
+  renderSection()
+  await screen.findByText("Villa Aurore")
+
+  const icon = (name: string) =>
+    screen.getByText(name).closest("article")!.querySelector(".size-6 svg")!
+
+  // Le survol est celui de la carte (`group` sur l'`article`), pas celui du rond.
+  expect(screen.getByText("Villa Aurore").closest("article")).toHaveClass(
+    "group"
+  )
+  expect(icon("Villa Aurore")).toHaveClass(
+    "motion-safe:group-hover:animate-lux-arrow-slide",
+    "motion-safe:group-focus-within:animate-lux-arrow-slide"
+  )
+  expect(icon("Domaine des Cyprès")).toHaveClass(
+    "motion-safe:group-hover:animate-lux-bell-ring",
+    "motion-safe:group-focus-within:animate-lux-bell-ring"
+  )
+})
+
+test("le rond est de la taille du texte : 24 px sur mobile, 28 px dès sm, et le panneau n'a plus de hauteur fixe", async () => {
+  renderSection()
+  await screen.findByText("Villa Aurore")
+
+  const card = screen.getByText("Villa Aurore").closest("article")!
+  const circle = card.querySelector(".size-6")!
+  expect(circle).toHaveClass("size-6", "sm:size-7")
   // Le texte est dans `OverflowText` (un `span`) : la taille est sur le titre qui le contient.
   expect(
     within(card).getByRole("heading", { name: "Villa Aurore" })
   ).toHaveClass("text-xs", "sm:text-base")
-  expect(button.parentElement).not.toHaveClass("h-18.5")
+  expect(circle.parentElement).not.toHaveClass("h-18.5")
 })
 
 test("les filtres sont regroupés dans un seul menu : un bouton « Filtres » les ouvre, aucun champ n'est posé dans la barre", async () => {

@@ -1,5 +1,6 @@
 import { z } from "zod"
 
+import { createdAtSchema } from "@/core/dates"
 import { ORDER_DIRECTIONS, listParam, paginatedSchema } from "@/core/params"
 import { createCollectionQuerySchema } from "@/features/paginations/dto/schema"
 import { RoleSummarySchema } from "@/features/roles/dto/schema"
@@ -278,6 +279,9 @@ export const createEmployeeSchema = z.object({
     .string()
     .min(MIN_PASSWORD_LENGTH, PASSWORD_TOO_SHORT_MESSAGE)
     .optional(),
+  // La date de création d'un employé repris d'une autre source (l'outil d'import de la V1) ; absente, c'est maintenant.
+  // Elle date la fiche (`employees.createdAt`, que le trombinoscope trie), pas le compte de connexion.
+  createdAt: createdAtSchema.optional(),
 })
 
 export type CreateEmployeeDto = z.input<typeof createEmployeeSchema>

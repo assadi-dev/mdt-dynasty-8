@@ -71,13 +71,13 @@ export function PropertySummary({
       data-catalog-section="summary"
       aria-labelledby={HEADING_ID}
       className={cn(
-        "flex flex-col gap-6 rounded-lg border border-lux-gold/20 bg-lux-surface-1 p-6",
+        "flex flex-col gap-6 rounded-lg border border-primary/20 bg-card p-6",
         className
       )}
     >
       <h2
         id={HEADING_ID}
-        className="font-lux text-[22px] leading-tight font-normal text-lux-cream"
+        className="font-lux text-[22px] leading-tight font-normal text-foreground"
       >
         {TEXTS.title}
       </h2>
@@ -87,10 +87,10 @@ export function PropertySummary({
             key={row.key}
             className="flex items-baseline justify-between gap-4 font-lux-body text-[13px]"
           >
-            <dt className="text-lux-muted">{row.label}</dt>
+            <dt className="text-muted-foreground">{row.label}</dt>
             <dd
               className={cn(
-                "text-right font-semibold text-lux-cream",
+                "text-right font-semibold text-foreground",
                 row.className
               )}
             >

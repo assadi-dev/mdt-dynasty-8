@@ -2,9 +2,12 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-/* `.theme-lux` (catalogue) est sombre uniquement : les styles `dark:` des composants s'y
-   appliquent aussi, quel que soit le thème choisi pour le back-office. */
-@custom-variant dark (&:is(.dark *, .theme-lux *));
+/* Mode sombre : la classe `.dark`, posée sur <html> par `next-themes` (`components/theme-provider.tsx`, thème
+   « système » par défaut, réglable dans « Mon profil › Apparence »). La même classe posée sur un élément en fait
+   un « îlot encre » : tout son sous-arbre reprend les valeurs sombres, quel que soit le mode de la page (photo
+   et ses voiles, navbar flottante, pied de page du catalogue). `&:is(.dark, .dark *)` inclut l'élément lui-même,
+   pour que les variantes `dark:` d'une racine d'îlot s'appliquent à elle aussi. */
+@custom-variant dark (&:is(.dark, .dark *));
 
 /* Un écran assez large ET assez haut pour qu'une page tienne dans la fenêtre (tablette, desktop) :
    ses zones longues défilent alors à l'intérieur. Un smartphone à l'horizontale, trop bas, n'en est
@@ -12,9 +15,14 @@
 @custom-variant fit-screen (@media (min-width: 48rem) and (min-height: 37.5rem));
 
 /* ─────────────────────────────────────────────────────────────────────────────
-   Design system V4 « lux » — source : maquette/design-tokens-v4.md
-   Primitives disponibles partout (`bg-lux-gold/20`, `text-lux-cream`…) ; la
-   correspondance avec les variables shadcn n'est active que sous `.theme-lux`.
+   Design system Dynasty 8, en deux modes — sources : maquette/palette-ivoire.md (clair, « Ivoire », par défaut)
+   et maquette/design-tokens-v4.md (sombre, « lux »), tokens : maquette/open-design/dynasty-8-lux/tokens.css.
+
+   Les primitives `--color-lux-*` ci-dessous sont les valeurs SOMBRES, FIXES : elles ne basculent jamais. Elles ne
+   servent plus qu'à définir le mode sombre (`.dark`) et les voiles posés sur une photo (`bg-scrim-*`). Pour tout le
+   reste, utiliser les couleurs SÉMANTIQUES, qui prennent la valeur du mode (`:root` = Ivoire, `.dark` = lux) :
+   `bg-background`, `text-foreground`, `bg-card`, `text-muted-foreground`, `border-border`, `bg-primary` (l'or, EN
+   FOND) et celles du projet (`text-gold` pour du texte doré, `text-meta`, `text-fg-2`, `text-danger-text`…).
    Alpha : utiliser l'échelle /8 /12 /16 /20 /25 /30 /40 /50 /65 /85.
    ───────────────────────────────────────────────────────────────────────────── */
 @theme {
@@ -49,14 +57,12 @@
     /* Rayon 2 px (tag hero, marqueur carte) */
     --radius-xs: 2px;
 
-    /* Ombres : nav verre, bouton rond or, lueur du point d'état, halo de focus */
+    /* Ombres fixes : nav verre, bouton rond or, lueur du point d'état (le halo de focus dépend du mode : plus bas) */
     --shadow-lux-nav: 0 14px 40px -10px rgb(0 0 0 / 0.4);
     --shadow-lux-gold: 0 8px 26px -4px
         color-mix(in oklab, var(--color-lux-gold) 40%, transparent);
     --shadow-lux-alert-glow: 0 0 9px 1px
         color-mix(in oklab, var(--color-lux-alert) 85%, transparent);
-    --shadow-lux-focus: 0 0 0 3px
-        color-mix(in oklab, var(--color-lux-gold) 16%, transparent);
 
     /* Flous de verre (backdrop-blur-lux-sm / -lg) */
     --blur-lux-sm: 12px;
@@ -144,8 +150,33 @@
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
-    /* sm / md en soustraction : 4 / 6 / 8 px exacts sous .theme-lux (--radius 8px),
-       valeurs inchangées pour le back-office (--radius 10px → 6 / 8 / 10 px). */
+    /* Couleurs sémantiques du projet : une valeur par mode (`:root` / `.dark`). */
+    --color-fg-2: var(--fg-2);
+    --color-meta: var(--meta);
+    --color-disabled: var(--disabled);
+    --color-subtle: var(--subtle);
+    --color-gold: var(--gold);
+    --color-gold-soft: var(--gold-soft);
+    --color-gold-display: var(--gold-display);
+    --color-primary-soft: var(--primary-soft);
+    --color-danger: var(--danger);
+    --color-danger-text: var(--danger-text);
+    --color-destructive-foreground: var(--destructive-foreground);
+    --color-danger-foreground: var(--danger-foreground);
+    --color-success: var(--success);
+    --color-success-text: var(--success-text);
+    --color-online: var(--online);
+    --color-online-text: var(--online-text);
+    --color-tone-red: var(--tone-red);
+    --color-tone-blue: var(--tone-blue);
+    --color-tone-orange: var(--tone-orange);
+    --color-surface-warm: var(--surface-warm);
+    --color-surface-sunk: var(--surface-sunk);
+    --color-deep: var(--deep);
+    /* Ombres qui suivent le mode : halo de focus et ombre des menus / popovers. */
+    --shadow-lux-focus: 0 0 0 3px var(--focus-halo);
+    --shadow-menu: 0 16px 40px var(--menu-shadow);
+    /* sm / md en soustraction : 4 / 6 / 8 px exacts (--radius 8px). */
     --radius-sm: calc(var(--radius) - 4px);
     --radius-md: calc(var(--radius) - 2px);
     --radius-lg: var(--radius);
@@ -155,82 +186,79 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-:root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
-}
-
-.dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
-}
-
-/* Catalogue public : thème V4 « lux », posé sur le layout `app/(public)`.
-   Les valeurs translucides sont aplaties sur ink (cf. design-tokens-v4.md §3) ; sur une
-   photo, utiliser les primitives avec alpha (`border-lux-cream/20`), pas `border-border`.
-   --sidebar-* : shell du back-office (maquette gdau6). La sidebar a un fond plein
-   (surface-1), ses valeurs translucides n'ont donc pas besoin d'être aplaties.
+/* ══ MODE CLAIR — « Ivoire » (par défaut) ══ source : maquette/palette-ivoire.md. Fond #f1ede4, texte #1f1a14.
+   L'or #c9a24b ne tient qu'EN FOND (`--primary`) : en texte il ne ferait que 2,05:1 sur l'ivoire. Le texte et les
+   icônes dorés prennent `--gold` (bronze #7d5c0f, 5,27:1), le grand texte doré `--gold-display` (#9a7420, 3,67:1).
    --chart-* n'est pas redéfini (absent de la V4). */
-.theme-lux {
+:root {
+    --background: #f1ede4;
+    --foreground: #1f1a14;
+    --card: #fbf9f4;
+    --card-foreground: #1f1a14;
+    --popover: #fbf9f4;
+    --popover-foreground: #1f1a14;
+    --primary: #c9a24b;
+    --primary-foreground: #1f1a14;
+    --secondary: #e8e2d5;
+    --secondary-foreground: #4a4034;
+    --muted: #e8e2d5;
+    --muted-foreground: #6a5f4e;
+    --accent: #ebe1cc; /* or/16 aplati sur --background */
+    --accent-foreground: #7d5c0f;
+    --destructive: #c2200e;
+    --border: rgb(31 26 20 / 12%); /* encre en alpha : mêmes paliers que le crème du mode sombre */
+    --input: rgb(31 26 20 / 12%);
+    --ring: #7d5c0f;
+    --chart-1: oklch(0.87 0 0);
+    --chart-2: oklch(0.556 0 0);
+    --chart-3: oklch(0.439 0 0);
+    --chart-4: oklch(0.371 0 0);
+    --chart-5: oklch(0.269 0 0);
+    --radius: 0.5rem;
+    --sidebar: #e8e2d5;
+    --sidebar-foreground: #4a4034;
+    --sidebar-primary: #c9a24b;
+    --sidebar-primary-foreground: #1f1a14;
+    --sidebar-accent: color-mix(in oklab, #c9a24b 16%, transparent);
+    --sidebar-accent-foreground: #7d5c0f;
+    --sidebar-border: rgb(31 26 20 / 12%);
+    --sidebar-ring: #7d5c0f;
+
+    /* Couleurs sémantiques du projet */
+    --fg-2: #4a4034; /* descriptions, sous-titres */
+    --meta: #71664f; /* labels, compteurs, placeholders */
+    --disabled: #a99f8b; /* icône désactivée uniquement */
+    --subtle: #4a4034; /* liens de navigation */
+    --gold: #7d5c0f; /* texte et icônes dorés */
+    --gold-soft: #7d5c0f; /* eyebrows, initiales : même bronze (l'or doux n'est lisible qu'en sombre) */
+    --gold-display: #9a7420; /* grand texte doré (≥ 24 px) */
+    --primary-soft: #bb9540; /* survol d'un bouton or, jauge */
+    --danger: #c2200e; /* icône et fond de la suppression */
+    --danger-text: #a91b0b; /* texte « Supprimé », erreur */
+    --destructive-foreground: #fff1ed;
+    --danger-foreground: #fff1ed; /* texte sur un fond `--danger` plein (rouge foncé en clair) */
+    --success: #36632f; /* validé, vérifié */
+    --success-text: #36632f;
+    --online: #36632f; /* catégorie visible, bien en ligne */
+    --online-text: #36632f;
+    --tone-red: #a91b0b; /* états des locations et ventes : texte, point et teinte */
+    --tone-blue: #2c5f9e;
+    --tone-orange: #8f520a;
+    --surface-warm: #f5efe0;
+    --surface-sunk: #e8e2d5;
+    --deep: #e8e2d5; /* section ou pastille « enfoncée » */
+    --focus-halo: color-mix(in oklab, #c9a24b 30%, transparent); /* l'or/16 serait invisible sur ivoire */
+    --menu-shadow: rgb(58 42 16 / 0.18); /* brun chaud, jamais du noir */
+
+    color-scheme: light;
+}
+
+/* ══ MODE SOMBRE — « lux » ══ source : maquette/design-tokens-v4.md. Posé sur <html> par `next-themes`, ou sur un
+   élément pour en faire un îlot encre (photo, navbar, pied de page du catalogue). Valeurs exactement celles de
+   l'ancien thème `.theme-lux`. Les valeurs translucides sont aplaties sur ink (design-tokens-v4.md §3) ; sur une
+   photo, utiliser les primitives avec alpha (`border-lux-cream/20`), pas `border-border`.
+   --sidebar-* : shell du back-office (maquette gdau6), fond plein (surface-1) : valeurs translucides non aplaties. */
+.dark {
     --background: var(--color-lux-ink);
     --foreground: var(--color-lux-cream);
     --card: var(--color-lux-surface-1);
@@ -259,24 +287,47 @@
     --sidebar-border: color-mix(in oklab, var(--color-lux-cream) 12%, transparent);
     --sidebar-ring: var(--color-lux-gold);
 
+    /* Couleurs sémantiques du projet */
+    --fg-2: var(--color-lux-text-soft);
+    --meta: var(--color-lux-text-dim);
+    --disabled: var(--color-lux-text-disabled);
+    --subtle: var(--color-lux-text-nav);
+    --gold: var(--color-lux-gold);
+    --gold-soft: var(--color-lux-gold-soft);
+    --gold-display: var(--color-lux-gold);
+    --primary-soft: var(--color-lux-gold-soft);
+    --danger: var(--color-lux-alert);
+    --danger-text: var(--color-lux-alert-soft);
+    --destructive-foreground: var(--color-lux-alert-text);
+    --danger-foreground: var(--color-lux-ink); /* texte sur un fond `--danger` plein (corail en sombre) */
+    --success: oklch(0.765 0.177 163.223); /* émeraude 400 de Tailwind */
+    --success-text: oklch(0.845 0.143 164.978); /* émeraude 300 */
+    --online: #6fbf73;
+    --online-text: #8fd493;
+    --tone-red: #f2665c;
+    --tone-blue: #7fb2f0;
+    --tone-orange: #f0a35a;
+    --surface-warm: var(--color-lux-surface-3);
+    --surface-sunk: var(--color-lux-surface-2);
+    --deep: var(--color-lux-ink-deep);
+    --focus-halo: color-mix(in oklab, var(--color-lux-gold) 16%, transparent);
+    --menu-shadow: rgb(0 0 0 / 0.6);
+
     color-scheme: dark;
-    background-color: var(--background);
-    color: var(--foreground);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
     }
-  /* Fond de la page entière en `lux-ink`, quel que soit le thème du système : toutes les pages
-     sont sous `.theme-lux` (catalogue, setup, back-office), mais ce thème est posé sur leur layout,
-     pas sur `html` / `body`. Sans cela, le rebond du défilement de macOS (en haut ou en bas de
-     page) laisse voir le fond blanc de `:root`. Même couleur que `theme-color` (`core/pwa.ts`). */
+  /* Le fond de la page entière suit le mode (ivoire en clair, encre en sombre) : posé sur `html` et `body`, pas sur
+     un layout, pour que le rebond du défilement de macOS (en haut ou en bas de page) ne laisse pas voir un autre
+     fond. Même couleur que `theme-color` (`app/layout.tsx`, `core/pwa.ts`). */
   body {
-    @apply bg-lux-ink text-foreground;
+    @apply bg-background text-foreground;
     }
   html {
-    @apply bg-lux-ink font-sans;
+    @apply bg-background font-sans;
     }
 }
 
@@ -316,6 +367,57 @@
     }
 }
 
+/* Icône du rond d'une carte de bien (`PropertyGalleryCard`), jouée une fois au survol de la carte. La flèche sort par le
+   coin haut droit du rond (`overflow-hidden`), puis revient par le coin bas gauche : elle accélère en sortant, freine en
+   entrant (courbe posée par image clé). Sorties et entrées en % de l'icône elle-même : le rond fait deux fois sa taille. */
+@keyframes lux-arrow-slide {
+    0% {
+        transform: translate(0, 0);
+        animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+    }
+    45% {
+        transform: translate(160%, -160%);
+    }
+    46% {
+        transform: translate(-160%, 160%);
+        animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    100% {
+        transform: translate(0, 0);
+    }
+}
+
+/* La cloche d'un bien indisponible : elle se balance depuis son sommet (`origin-top`) et s'amortit. */
+@keyframes lux-bell-ring {
+    0%,
+    100% {
+        transform: rotate(0deg);
+    }
+    15% {
+        transform: rotate(16deg);
+    }
+    30% {
+        transform: rotate(-13deg);
+    }
+    45% {
+        transform: rotate(9deg);
+    }
+    60% {
+        transform: rotate(-5deg);
+    }
+    75% {
+        transform: rotate(2deg);
+    }
+}
+
+@utility animate-lux-arrow-slide {
+    animation: lux-arrow-slide 0.6s linear;
+}
+
+@utility animate-lux-bell-ring {
+    animation: lux-bell-ring 0.8s ease-in-out;
+}
+
 @utility animate-lux-wave {
     animation: lux-wave 2.4s ease-out infinite;
 }
@@ -331,7 +433,9 @@
 @media (prefers-reduced-motion: reduce) {
     .animate-lux-wave,
     .animate-lux-pulse-dot,
-    .animate-lux-bounce-y {
+    .animate-lux-bounce-y,
+    .animate-lux-arrow-slide,
+    .animate-lux-bell-ring {
         animation: none;
     }
 }

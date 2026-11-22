@@ -5,6 +5,7 @@ import {
   desc,
   eq,
   ilike,
+  inArray,
   isNull,
   or,
   sql,
@@ -56,6 +57,14 @@ export const TaxesReadRepositoriesImpl: ITaxesReadRepository = {
       .where(and(eq(taxes.id, id), notDeleted))
       .limit(1)
     return row ?? null
+  },
+
+  async findByIds(ids) {
+    if (ids.length === 0) return []
+    return db
+      .select()
+      .from(taxes)
+      .where(and(inArray(taxes.id, ids), notDeleted))
   },
 
   async findByName(name) {

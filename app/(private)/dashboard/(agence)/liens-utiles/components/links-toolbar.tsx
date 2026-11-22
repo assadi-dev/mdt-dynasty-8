@@ -18,7 +18,7 @@ import { toCountLabel } from "../services/links.utils"
 
 // Les deux boutons contourés de la barre (« Sélectionner » / « Annuler », « Tout sélectionner »).
 const OUTLINE_BUTTON =
-  "h-[38px] flex-1 gap-2 rounded-[10px] border-lux-cream/12 bg-lux-surface-1 px-3.5 text-[13px] font-medium text-lux-cream hover:bg-lux-cream/8 sm:flex-none dark:border-lux-cream/12 dark:bg-lux-surface-1 dark:hover:bg-lux-cream/8"
+  "h-[38px] flex-1 gap-2 rounded-[10px] border-foreground/12 bg-card px-3.5 text-[13px] font-medium text-foreground hover:bg-foreground/8 sm:flex-none dark:border-foreground/12 dark:bg-card dark:hover:bg-foreground/8"
 
 // Le menu de type : « Tous », « Agence », « Personnel ». Dans l'URL, `isPublic` absent, `true` ou `false`.
 const ALL = "all"
@@ -97,8 +97,8 @@ export function LinksToolbar({
 
       <div className="flex flex-wrap items-center gap-3 sm:flex-nowrap">
         {total === null ? null : (
-          <span className="flex items-center gap-2 rounded-full border border-lux-cream/12 bg-lux-surface-1 px-3.5 py-2 text-[12.5px] font-semibold text-lux-cream">
-            <LinkIcon aria-hidden="true" className="size-3.5 text-lux-gold" />
+          <span className="flex items-center gap-2 rounded-full border border-foreground/12 bg-card px-3.5 py-2 text-[12.5px] font-semibold text-foreground">
+            <LinkIcon aria-hidden="true" className="size-3.5 text-gold" />
             {toCountLabel(total)}
           </span>
         )}

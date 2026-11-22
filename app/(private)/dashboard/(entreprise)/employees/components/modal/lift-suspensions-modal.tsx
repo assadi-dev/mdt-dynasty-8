@@ -41,7 +41,7 @@ export function LiftSuspensionsModal({
       pendingLabel={EMPLOYEE.button.lifting}
       onConfirm={confirm}
     >
-      <p className="rounded-md border border-lux-cream/12 bg-lux-surface-1 px-3.5 py-3 text-sm text-lux-text-soft">
+      <p className="rounded-md border border-foreground/12 bg-card px-3.5 py-3 text-sm text-fg-2">
         {toNamesSummary(employees)}
       </p>
     </ConfirmModalContent>

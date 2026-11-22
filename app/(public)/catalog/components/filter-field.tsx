@@ -23,7 +23,7 @@ export function FilterField({
     <div className={cn("flex min-w-0 flex-col gap-2", className)}>
       <span
         aria-hidden
-        className="font-lux-body text-[10.5px] tracking-[0.18em] text-lux-text-dim uppercase"
+        className="font-lux-body text-[10.5px] tracking-[0.18em] text-meta uppercase"
       >
         {label}
       </span>

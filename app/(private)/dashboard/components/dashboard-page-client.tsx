@@ -3,6 +3,8 @@
 import { motion } from "motion/react"
 
 import { ListError } from "@/components/shared/ListStates/list-states"
+import { PeriodPicker } from "@/components/shared/PeriodPicker/period-picker"
+import { DASHBOARD } from "@/constants/dashboard"
 
 import { DashboardPeriodProvider } from "../hooks/dashboard-period-context"
 import { useDashboardPeriodState } from "../hooks/use-dashboard-period-state"
@@ -12,7 +14,6 @@ import { AnnouncementsCard } from "./card/announcements-card"
 import { popIn } from "./card/card-motion"
 import { KpiGrid } from "./card/kpi-grid"
 import { LatestTransactionsCard } from "./card/latest-transactions-card"
-import { DashboardPeriodPicker } from "./period/dashboard-period-picker"
 import { RevenueByTransactionTypeCard } from "./card/revenue-by-transaction-type-card"
 import { RevenueByZoneCard } from "./card/revenue-by-zone-card"
 import { RevenueCard } from "./card/revenue-card"
@@ -35,7 +36,8 @@ export function DashboardPageClient() {
     <DashboardPeriodProvider period={period}>
       <div className="flex flex-col gap-4">
         <div className="flex justify-end">
-          <DashboardPeriodPicker
+          <PeriodPicker
+            texts={DASHBOARD.period}
             period={period}
             preset={preset}
             onChange={setPeriod}

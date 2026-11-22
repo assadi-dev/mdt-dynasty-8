@@ -21,12 +21,12 @@ export function PropertySectionHeading({
       <Eyebrow rule="left">{eyebrow}</Eyebrow>
       <h2
         id={id}
-        className="flex flex-wrap items-end gap-x-3 font-lux text-lux-cream"
+        className="flex flex-wrap items-end gap-x-3 font-lux text-foreground"
       >
         <span className="text-[30px] leading-[1.1] font-normal sm:text-[38px]">
           {title}
         </span>{" "}
-        <span className="text-[32px] leading-[1.1] font-medium text-lux-gold italic sm:text-[40px]">
+        <span className="text-[32px] leading-[1.1] font-medium text-gold italic sm:text-[40px]">
           {accent}
         </span>
       </h2>

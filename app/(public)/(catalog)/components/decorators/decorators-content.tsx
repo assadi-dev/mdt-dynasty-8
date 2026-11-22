@@ -46,7 +46,7 @@ export function DecoratorsContent() {
     <section
       id={CATALOG.decorators.id}
       aria-busy={isPending}
-      className="scroll-mt-24 overflow-hidden bg-lux-ink py-20 lg:pt-26 lg:pb-27.5"
+      className="scroll-mt-24 overflow-hidden bg-background py-20 lg:pt-26 lg:pb-27.5"
     >
       <Carousel
         opts={CAROUSEL_OPTIONS}

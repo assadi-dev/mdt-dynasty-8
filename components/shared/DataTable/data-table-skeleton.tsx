@@ -24,7 +24,7 @@ export function DataTableSkeletonRows<TData extends RowData>({
     <TableRow
       key={rowIndex}
       data-testid="data-table-skeleton-row"
-      className="h-[54px] border-lux-cream/8 hover:bg-transparent"
+      className="h-[54px] border-foreground/8 hover:bg-transparent"
     >
       {columns.map((column, columnIndex) => (
         <TableCell
@@ -33,7 +33,7 @@ export function DataTableSkeletonRows<TData extends RowData>({
         >
           <Skeleton
             className={cn(
-              "h-3.5 rounded bg-lux-cream/8",
+              "h-3.5 rounded bg-foreground/8",
               column.id === selectColumnId
                 ? "size-4"
                 : WIDTHS[(rowIndex + columnIndex) % WIDTHS.length]

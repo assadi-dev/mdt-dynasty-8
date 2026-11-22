@@ -4,7 +4,8 @@ import { handleApiError, readJsonBody } from "@/app/api/api-handlers"
 import type { CreateClientDto } from "@/features/clients/dto/schema"
 import { ClientsServicesImpl } from "@/features/clients/services"
 
-// POST /api/v1/client  { firstName, lastName, gender, phone?, isDead? }
+// POST /api/v1/client  { firstName, lastName, gender, phone?, isDead?, createdAt? }
+// `createdAt` (texte ISO 8601, ni futur ni avant 2000) date le client d'une autre source (l'import de la V1) ; absent, c'est maintenant.
 export async function POST(request: NextRequest) {
   try {
     const client = await ClientsServicesImpl.create(

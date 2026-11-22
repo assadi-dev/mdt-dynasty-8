@@ -26,15 +26,15 @@ export function StepIndicator({
               aria-hidden="true"
               className={cn(
                 "h-1 rounded-full transition-colors duration-300",
-                step.id <= current ? "bg-lux-gold" : "bg-lux-cream/12"
+                step.id <= current ? "bg-primary" : "bg-foreground/12"
               )}
             />
             <span
               className={cn(
                 "text-xs transition-colors",
                 step.id === current
-                  ? "font-medium text-lux-cream"
-                  : "text-lux-text-dim"
+                  ? "font-medium text-foreground"
+                  : "text-meta"
               )}
             >
               {step.id}. {step.label}

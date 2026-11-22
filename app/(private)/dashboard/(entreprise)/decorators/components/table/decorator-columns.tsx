@@ -14,7 +14,7 @@ import { EditDecoratorAction } from "./edit-decorator-action"
 
 const helper = createDataTableColumnHelper<Decorator>()
 
-const SOFT = "text-lux-text-soft"
+const SOFT = "text-fg-2"
 // Un texte libre (expérience, type de décoration) : coupé à la largeur de la colonne, entier au survol.
 const FREE_TEXT = `${SOFT} max-w-[220px] truncate`
 

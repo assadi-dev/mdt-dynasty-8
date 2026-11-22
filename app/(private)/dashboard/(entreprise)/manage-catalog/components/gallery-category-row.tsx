@@ -15,7 +15,7 @@ import { GALLERY } from "@/constants/gallery"
 import type { GalleryDraftCategory } from "../types/gallery"
 
 const MOVE_BUTTON =
-  "grid h-[18px] w-[22px] place-items-center rounded-[5px] bg-lux-cream/6 text-lux-cream outline-none transition-colors hover:bg-lux-cream/12 focus-visible:shadow-lux-focus disabled:cursor-default disabled:bg-transparent disabled:opacity-30"
+  "grid h-[18px] w-[22px] place-items-center rounded-[5px] bg-foreground/6 text-foreground outline-none transition-colors hover:bg-foreground/12 focus-visible:shadow-lux-focus disabled:cursor-default disabled:bg-transparent disabled:opacity-30"
 
 // Une catégorie de la liste de gauche (maquette `Y69r3`) : la poignée de glissement, son rang (« 01 », en Cormorant),
 // son nom et « 6 / 10 biens », les flèches pour la monter ou la descendre, l'œil qui la masque sur le site, et un
@@ -57,8 +57,8 @@ export function GalleryCategoryRow({
           // et les laisserait voir. Glissée, elle prend la couleur qu'elle a au repos, mais **opaque** (le même voile
           // mélangé d'avance au fond de la carte).
           isSelected
-            ? "border-lux-gold bg-lux-gold/24 group-data-[swapy-dragging]/item:bg-[color-mix(in_oklab,var(--color-lux-gold)_24%,var(--color-lux-surface-1))]"
-            : "border-lux-cream/12 bg-lux-cream/8 group-data-[swapy-dragging]/item:bg-[color-mix(in_oklab,var(--color-lux-cream)_8%,var(--color-lux-surface-1))]"
+            ? "border-primary bg-primary/24 group-data-[swapy-dragging]/item:bg-[color-mix(in_oklab,var(--primary)_24%,var(--card))]"
+            : "border-foreground/12 bg-foreground/8 group-data-[swapy-dragging]/item:bg-[color-mix(in_oklab,var(--foreground)_8%,var(--card))]"
         )}
       >
         {canEdit ? (
@@ -68,7 +68,7 @@ export function GalleryCategoryRow({
             aria-hidden="true"
             className={cn(
               "grid size-[15px] shrink-0 cursor-grab touch-manipulation place-items-center active:cursor-grabbing",
-              isSelected ? "text-lux-gold" : "text-lux-muted"
+              isSelected ? "text-gold" : "text-muted-foreground"
             )}
           >
             <GripVerticalIcon className="size-[15px]" />
@@ -83,7 +83,7 @@ export function GalleryCategoryRow({
         >
           <span
             aria-hidden="true"
-            className="font-lux text-lg leading-none text-lux-gold"
+            className="font-lux text-lg leading-none text-gold"
           >
             {String(rank).padStart(2, "0")}
           </span>
@@ -91,18 +91,18 @@ export function GalleryCategoryRow({
             <span
               className={cn(
                 "truncate text-[13px] font-semibold",
-                isSelected ? "text-lux-gold-soft" : "text-lux-cream",
+                isSelected ? "text-gold-soft" : "text-foreground",
                 !category.isVisible && "opacity-60"
               )}
             >
               {category.name}
             </span>
-            <span className="flex items-center gap-1.5 text-[11px] text-lux-muted">
+            <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
               <span
                 aria-hidden="true"
                 className={cn(
                   "size-1.5 rounded-full",
-                  category.isVisible ? "bg-lux-gold" : "bg-lux-text-dim"
+                  category.isVisible ? "bg-primary" : "bg-meta"
                 )}
               />
               {text.propertyCount(category.properties.length)}
@@ -143,7 +143,7 @@ export function GalleryCategoryRow({
           }
           disabled={!canEdit}
           onClick={onToggleVisibility}
-          className="grid size-7 shrink-0 place-items-center rounded-[7px] border border-lux-cream/12 text-lux-muted transition-colors outline-none hover:bg-lux-cream/8 hover:text-lux-cream focus-visible:shadow-lux-focus disabled:cursor-default disabled:hover:bg-transparent disabled:hover:text-lux-muted"
+          className="grid size-7 shrink-0 place-items-center rounded-[7px] border border-foreground/12 text-muted-foreground transition-colors outline-none hover:bg-foreground/8 hover:text-foreground focus-visible:shadow-lux-focus disabled:cursor-default disabled:hover:bg-transparent disabled:hover:text-muted-foreground"
         >
           <EyeStateIcon aria-hidden="true" className="size-3.5" />
         </button>
@@ -151,7 +151,7 @@ export function GalleryCategoryRow({
         {isSelected ? (
           <ChevronRightIcon
             aria-hidden="true"
-            className="size-3.5 shrink-0 text-lux-gold"
+            className="size-3.5 shrink-0 text-gold"
           />
         ) : null}
       </div>

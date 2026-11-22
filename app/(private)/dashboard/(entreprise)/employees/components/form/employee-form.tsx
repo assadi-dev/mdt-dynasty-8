@@ -28,10 +28,10 @@ import { EmployeeProfileFields } from "./employee-profile-fields"
 import { LoginCheckButton } from "./login-check-button"
 import { ZonesField } from "./zones-field"
 
-const FIELD_ICON = "size-[15px] text-lux-muted"
+const FIELD_ICON = "size-[15px] text-muted-foreground"
 
 const ICON_BUTTON =
-  "size-8 rounded-md text-lux-muted hover:bg-lux-cream/8 hover:text-lux-cream dark:hover:bg-lux-cream/8"
+  "size-8 rounded-md text-muted-foreground hover:bg-foreground/8 hover:text-foreground dark:hover:bg-foreground/8"
 
 // Marge du conteneur des étapes : le halo de focus des champs n'est pas rogné sur les bords.
 const STEP_INSET = 4
@@ -100,7 +100,7 @@ export function EmployeeForm({ onSuccess }: { onSuccess: () => void }) {
           icon={<AtSignIcon className={FIELD_ICON} />}
           transform={toLogin}
           suffix={
-            <span className="pointer-events-none rounded-sm bg-lux-cream/8 px-2.5 py-1 text-[13px] text-lux-muted select-none">
+            <span className="pointer-events-none rounded-sm bg-foreground/8 px-2.5 py-1 text-[13px] text-muted-foreground select-none">
               @{ACCOUNT_EMAIL_DOMAIN}
             </span>
           }
@@ -140,8 +140,8 @@ export function EmployeeForm({ onSuccess }: { onSuccess: () => void }) {
             </>
           }
           {...LUX_FIELD}
-          className={`${LUX_FIELD.className} pr-20 font-mono text-lux-gold-soft`}
-          hintClassName="text-lux-text-dim"
+          className={`${LUX_FIELD.className} pr-20 font-mono text-gold-soft`}
+          hintClassName="text-meta"
         />
         {zones.isForbidden ? null : (
           <ZonesField

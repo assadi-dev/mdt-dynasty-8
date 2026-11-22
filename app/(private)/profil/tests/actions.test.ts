@@ -237,11 +237,17 @@ describe("actions de lecture des activités", () => {
       total: 0,
       nextOffset: null,
     })
-    getMyActivitySummary.mockResolvedValue({ period: "7d", kpis: [] })
-    await listActivitiesAction({ type: "sale", offset: 8 })
-    await getActivitySummaryAction({ period: "7d" })
-    expect(listMyActivities).toHaveBeenCalledWith({ type: "sale", offset: 8 })
-    expect(getMyActivitySummary).toHaveBeenCalledWith({ period: "7d" })
+    getMyActivitySummary.mockResolvedValue({ from: null, to: null, kpis: [] })
+    await listActivitiesAction({ types: ["sale", "rental"], offset: 8 })
+    await getActivitySummaryAction({ from: "2026-11-16", to: "2026-11-22" })
+    expect(listMyActivities).toHaveBeenCalledWith({
+      types: ["sale", "rental"],
+      offset: 8,
+    })
+    expect(getMyActivitySummary).toHaveBeenCalledWith({
+      from: "2026-11-16",
+      to: "2026-11-22",
+    })
 
     listMyActivities.mockRejectedValue(new UnauthenticatedError())
     await expect(listActivitiesAction({})).rejects.toBeInstanceOf(

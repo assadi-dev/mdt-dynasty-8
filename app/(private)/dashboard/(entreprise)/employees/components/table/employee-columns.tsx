@@ -30,7 +30,7 @@ type IdentityProps = {
   onOpen?: (employeeId: string) => void
 }
 
-const MONO = "font-mono text-[12px] tracking-wide text-lux-text-soft uppercase"
+const MONO = "font-mono text-[12px] tracking-wide text-fg-2 uppercase"
 
 // Les colonnes de la maquette `I06FEl` (Employé, Grade, IBAN, Téléphone ; pas de Secteurs : ils ne
 // sont pas exploités dans cette version) et « Zone » (l'affectation, « Non affecté » sans zone ; elle
@@ -66,7 +66,7 @@ const baseColumns = ({ onOpen }: IdentityProps) =>
       enableSorting: false,
       meta: {
         label: EMPLOYEE.column.zone,
-        cellClassName: "text-lux-text-soft",
+        cellClassName: "text-fg-2",
       },
       cell: ({ row }) => <EmployeeZonesCell employee={row.original} />,
     }),
@@ -81,7 +81,7 @@ const baseColumns = ({ onOpen }: IdentityProps) =>
       enableSorting: false,
       meta: {
         label: EMPLOYEE.column.phone,
-        cellClassName: "tabular-nums text-lux-text-soft",
+        cellClassName: "tabular-nums text-fg-2",
       },
       cell: ({ getValue }) => getValue() || EMPLOYEE.noValue,
     }),
@@ -89,7 +89,7 @@ const baseColumns = ({ onOpen }: IdentityProps) =>
       header: EMPLOYEE.column.createdAt,
       meta: {
         label: EMPLOYEE.column.createdAt,
-        cellClassName: "text-lux-text-soft",
+        cellClassName: "text-fg-2",
       },
       cell: ({ getValue }) => formatEmployeeDate(getValue()),
     }),
@@ -97,7 +97,7 @@ const baseColumns = ({ onOpen }: IdentityProps) =>
       header: EMPLOYEE.column.updatedAt,
       meta: {
         label: EMPLOYEE.column.updatedAt,
-        cellClassName: "text-lux-text-soft",
+        cellClassName: "text-fg-2",
       },
       cell: ({ getValue }) => formatEmployeeDate(getValue()),
     }),

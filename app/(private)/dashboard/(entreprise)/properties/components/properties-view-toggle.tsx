@@ -34,7 +34,7 @@ export function PropertiesViewToggle({
       role="group"
       aria-label={PROPERTY.view.label}
       className={cn(
-        "flex h-[38px] items-center gap-0.5 rounded-[10px] border border-lux-cream/12 bg-lux-surface-1 p-[3px]",
+        "flex h-[38px] items-center gap-0.5 rounded-[10px] border border-foreground/12 bg-card p-[3px]",
         className
       )}
     >
@@ -51,8 +51,8 @@ export function PropertiesViewToggle({
             className={cn(
               BUTTON,
               active
-                ? "bg-lux-gold/16 text-lux-gold"
-                : "text-lux-muted hover:bg-lux-cream/8 hover:text-lux-cream"
+                ? "bg-primary/16 text-gold"
+                : "text-muted-foreground hover:bg-foreground/8 hover:text-foreground"
             )}
           >
             <Icon aria-hidden="true" className="size-4" />

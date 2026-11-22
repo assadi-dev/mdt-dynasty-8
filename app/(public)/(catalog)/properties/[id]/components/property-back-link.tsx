@@ -9,7 +9,7 @@ export function PropertyBackLink() {
   return (
     <Link
       href={APP_PAGES.catalogProperties.path}
-      className="inline-flex w-fit items-center gap-2.5 rounded-xs font-lux-body text-[13.5px] text-lux-text-soft transition-colors hover:text-lux-cream focus-visible:shadow-lux-focus focus-visible:outline-none"
+      className="inline-flex w-fit items-center gap-2.5 rounded-xs font-lux-body text-[13.5px] text-fg-2 transition-colors hover:text-foreground focus-visible:shadow-lux-focus focus-visible:outline-none"
     >
       <ChevronLeft aria-hidden className="size-4" />
       {CATALOG.property.back}

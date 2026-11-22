@@ -11,7 +11,7 @@ import { DASHBOARD } from "@/constants/dashboard"
 import { cn } from "@/lib/utils"
 
 import { useDashboardPeriod } from "../../hooks/dashboard-period-context"
-import { useCurrentMinute } from "../../hooks/use-current-minute"
+import { useCurrentMinute } from "@/hooks/use-current-minute"
 import {
   formatDayLabel,
   formatRate,
@@ -25,7 +25,7 @@ import { TrendIcon } from "./trend-icon"
 
 const NUMBER_FORMAT = new Intl.NumberFormat("fr-FR")
 
-const SUB = "shrink-0 text-[11.5px] text-lux-muted"
+const SUB = "shrink-0 text-[11.5px] text-muted-foreground"
 
 // Les quatre mini indicateurs, deux par deux : locations et ventes, total des clients et son
 // évolution, puis la semaine en cours et l'heure (horloge du lecteur, sans donnée serveur).
@@ -70,8 +70,8 @@ export function KpiGrid({
               className={cn(
                 "flex shrink-0 items-center gap-[3px] text-[11.5px] font-semibold tabular-nums",
                 summary.clients.deltaRate < 0
-                  ? "text-lux-alert-soft"
-                  : "text-lux-gold"
+                  ? "text-danger-text"
+                  : "text-gold"
               )}
             >
               {formatRate(summary.clients.deltaRate)}

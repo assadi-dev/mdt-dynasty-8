@@ -14,15 +14,15 @@ export function RoleChip({ role }: { role: TeamMember["role"] }) {
   return (
     <span
       className={cn(
-        "inline-flex max-w-full items-center gap-[5px] rounded-full border px-[9px] py-1 text-[11px] leading-none",
+        "dark inline-flex max-w-full items-center gap-[5px] rounded-full border px-[9px] py-1 text-[11px] leading-none",
         isTop
-          ? "border-transparent bg-lux-gold font-bold text-lux-ink"
-          : "border-lux-cream/16 bg-lux-ink/65 font-semibold text-lux-cream backdrop-blur-lux-sm"
+          ? "border-transparent bg-primary font-bold text-primary-foreground"
+          : "border-foreground/16 bg-background/65 font-semibold text-foreground backdrop-blur-lux-sm"
       )}
     >
       <Icon
         aria-hidden="true"
-        className={cn("size-[11px] shrink-0", !isTop && "text-lux-gold")}
+        className={cn("size-[11px] shrink-0", !isTop && "text-gold")}
       />
       <span className="truncate">{role?.name ?? TEAM_MEMBER.card.noRole}</span>
     </span>

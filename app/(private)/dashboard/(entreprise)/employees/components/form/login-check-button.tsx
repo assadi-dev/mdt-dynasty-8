@@ -26,22 +26,22 @@ const STATES = {
     label: checkLogin.idle,
     icon: <SearchCheckIcon aria-hidden="true" className={ICON} />,
     className:
-      "border-lux-cream/12 bg-lux-cream/8 text-lux-cream hover:bg-lux-cream/16",
+      "border-foreground/12 bg-foreground/8 text-foreground hover:bg-foreground/16",
   },
   pending: {
     label: checkLogin.pending,
     icon: <LoaderSpinner aria-hidden="true" className={ICON} />,
-    className: "border-lux-gold/30 bg-lux-gold/12 text-lux-gold",
+    className: "border-primary/30 bg-primary/12 text-gold",
   },
   success: {
     label: checkLogin.success,
     icon: <CheckIcon aria-hidden="true" className={ICON} />,
-    className: "border-emerald-400/30 bg-emerald-400/16 text-emerald-300",
+    className: "border-success/30 bg-success/16 text-success-text",
   },
   error: {
     label: checkLogin.error,
     icon: <XIcon aria-hidden="true" className={ICON} />,
-    className: "border-lux-alert/40 bg-lux-alert/16 text-lux-alert-soft",
+    className: "border-danger/40 bg-danger/16 text-danger-text",
   },
 } satisfies Record<
   LoginCheckStatus,

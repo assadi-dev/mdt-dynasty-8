@@ -18,21 +18,21 @@ export function StatusBadge({ status, className }: StatusBadgeProps) {
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border font-lux-body text-[9px] text-lux-cream uppercase backdrop-blur-[6px]",
+        "dark inline-flex items-center rounded-full border font-lux-body text-[9px] text-foreground uppercase backdrop-blur-[6px]",
         available
-          ? "gap-1.75 border-lux-gold/50 bg-lux-ink/65 px-3.25 py-1.75 font-medium tracking-[1.4px]"
-          : "gap-2 border-lux-alert-soft/45 bg-lux-alert-strong/77 px-3.5 py-1.5 font-semibold tracking-[1.6px] text-lux-alert-text",
+          ? "gap-1.75 border-primary/50 bg-background/65 px-3.25 py-1.75 font-medium tracking-[1.4px]"
+          : "gap-2 border-danger-text/45 bg-destructive/77 px-3.5 py-1.5 font-semibold tracking-[1.6px] text-destructive-foreground",
         className
       )}
     >
       {available ? (
-        <span aria-hidden className="size-1.25 rounded-full bg-lux-gold" />
+        <span aria-hidden className="size-1.25 rounded-full bg-primary" />
       ) : (
         <span
           aria-hidden
-          className="grid size-3.5 place-items-center rounded-full bg-lux-alert/20"
+          className="grid size-3.5 place-items-center rounded-full bg-danger/20"
         >
-          <span className="size-1.5 animate-lux-pulse-dot rounded-full bg-lux-alert shadow-lux-alert-glow" />
+          <span className="size-1.5 animate-lux-pulse-dot rounded-full bg-danger shadow-lux-alert-glow" />
         </span>
       )}
       {CATALOG.status[status]}

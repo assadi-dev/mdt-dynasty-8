@@ -13,6 +13,8 @@ export type ZoneUsageRow = ZonesSqlInfer & { transactionTypeCount: number }
 // Les zones supprimées (suppression douce) ne sont jamais renvoyées, sauf par `findAllNames`.
 export interface IZonesReadRepository {
   findById(id: string): Promise<ZonesSqlInfer | null>
+  // Les zones demandées (non supprimées), dans n'importe quel ordre : l'avant d'une suppression, pour le journal d'audit.
+  findByIds(ids: string[]): Promise<ZonesSqlInfer[]>
   // Casse ignorée, comme l'unicité du nom en base.
   findByName(name: string): Promise<ZonesSqlInfer | null>
   // Une page filtrée et triée, le nombre total de lignes qui correspondent aux filtres, et le
@@ -25,6 +27,9 @@ export interface IZonesReadRepository {
   // Le nombre de marges (types de transaction non supprimés) de chacune des zones demandées. Une zone sans
   // marge n'a pas d'entrée : le nombre est zéro.
   countTransactionTypes(zoneIds: string[]): Promise<Map<string, number>>
+  // Le nombre de fiches d'employés (non supprimées) affectées à chacune des zones demandées : ce qu'une suppression leur retire. Une
+  // zone sans employé n'a pas d'entrée.
+  countEmployees(zoneIds: string[]): Promise<Map<string, number>>
   // Les noms de toutes les zones, **suppression douce comprise** : le seed ne crée que les noms absents, et ne
   // ressuscite donc jamais une zone que l'on a supprimée exprès.
   findAllNames(): Promise<string[]>

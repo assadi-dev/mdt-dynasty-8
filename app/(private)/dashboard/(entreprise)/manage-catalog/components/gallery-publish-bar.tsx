@@ -31,7 +31,7 @@ export function GalleryPublishBar({
     <div
       role="region"
       aria-label={text.submit}
-      className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-lux-gold/30 bg-lux-surface-1 py-3 pr-3.5 pl-[18px] shadow-lg"
+      className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-card py-3 pr-3.5 pl-[18px] shadow-lg"
     >
       <p
         aria-live="polite"
@@ -41,13 +41,13 @@ export function GalleryPublishBar({
           aria-hidden="true"
           className={cn(
             "size-2 shrink-0 rounded-full",
-            isDirty ? "bg-lux-gold" : "bg-lux-text-dim"
+            isDirty ? "bg-primary" : "bg-meta"
           )}
         />
-        <span className="text-[12.5px] font-semibold text-lux-cream">
+        <span className="text-[12.5px] font-semibold text-foreground">
           {isDirty ? text.dirty(changes.length) : text.clean}
         </span>
-        <span className="min-w-0 text-[11.5px] text-lux-muted">
+        <span className="min-w-0 text-[11.5px] text-muted-foreground">
           {isDirty
             ? changes.map(({ label }) => label).join(" · ")
             : text.cleanDetail}

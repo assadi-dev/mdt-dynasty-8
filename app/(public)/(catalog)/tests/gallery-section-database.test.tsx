@@ -149,7 +149,7 @@ test("côté navigateur, la lecture appelle la route publique et valide sa répo
   expect(collections).not.toHaveBeenCalled()
 })
 
-test("la lecture refuse une réponse qui n'a pas la forme attendue : plus de quatre biens, un statut inconnu, ou plus de cinq catégories", async () => {
+test("la lecture refuse une réponse qui n'a pas la forme attendue : plus de quatre biens, un statut inconnu, ou plus de dix catégories", async () => {
   const property = IN_DATABASE[0].properties[0]
 
   stubRoutes([
@@ -169,7 +169,7 @@ test("la lecture refuse une réponse qui n'a pas la forme attendue : plus de qua
   await expect(fetchGalleryApi()).rejects.toThrow()
 
   stubRoutes(
-    Array.from({ length: 6 }, (_, index) => ({
+    Array.from({ length: 11 }, (_, index) => ({
       ...IN_DATABASE[0],
       id: `categorie-${index}`,
     }))

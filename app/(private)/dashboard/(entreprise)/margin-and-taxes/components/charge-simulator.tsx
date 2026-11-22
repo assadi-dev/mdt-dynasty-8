@@ -54,14 +54,14 @@ function PriceBar({
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-baseline justify-between text-xs">
-        <span className="text-lux-muted">{label}</span>
-        <span className="font-semibold text-lux-cream tabular-nums">
+        <span className="text-muted-foreground">{label}</span>
+        <span className="font-semibold text-foreground tabular-nums">
           {formatDollars(amount)}
         </span>
       </div>
       <div
         aria-hidden="true"
-        className="h-2 overflow-hidden rounded-full bg-lux-cream/12"
+        className="h-2 overflow-hidden rounded-full bg-foreground/12"
       >
         <div
           className={cn(
@@ -113,33 +113,33 @@ export function ChargeSimulator({
     <aside
       aria-label={CHARGES.simulator.title}
       className={cn(
-        "flex flex-col gap-[18px] rounded-xl border border-lux-cream/12 bg-lux-surface-1 p-5",
+        "flex flex-col gap-[18px] rounded-xl border border-foreground/12 bg-card p-5",
         className
       )}
     >
       <div className="flex items-center gap-3">
         <span
           aria-hidden="true"
-          className="grid size-9 shrink-0 place-items-center rounded-[9px] bg-lux-gold/16 text-lux-gold"
+          className="grid size-9 shrink-0 place-items-center rounded-[9px] bg-primary/16 text-gold"
         >
           <CalculatorIcon className="size-[17px]" />
         </span>
         <div className="flex min-w-0 flex-col gap-0.5">
-          <h2 className="text-[15px] font-bold text-lux-cream">
+          <h2 className="text-[15px] font-bold text-foreground">
             {CHARGES.simulator.title}
           </h2>
-          <p className="text-[11.5px] text-lux-muted">{texts.subtitle}</p>
+          <p className="text-[11.5px] text-muted-foreground">{texts.subtitle}</p>
         </div>
       </div>
 
       {item ? (
         <>
           <div className="flex flex-col gap-2">
-            <span className="text-[9.5px] font-bold tracking-[0.08em] text-lux-muted uppercase">
+            <span className="text-[9.5px] font-bold tracking-[0.08em] text-muted-foreground uppercase">
               {texts.selected}
             </span>
-            <div className="flex items-center gap-2.5 rounded-[10px] border border-lux-gold/30 bg-lux-gold/8 px-3 py-2.5">
-              <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-lux-gold-soft">
+            <div className="flex items-center gap-2.5 rounded-[10px] border border-primary/30 bg-primary/8 px-3 py-2.5">
+              <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-gold-soft">
                 {item.name}
               </span>
               <span
@@ -166,7 +166,7 @@ export function ChargeSimulator({
           <div className="flex flex-col gap-2">
             <label
               htmlFor="charge-simulator-base"
-              className="text-[11.5px] font-semibold text-lux-muted"
+              className="text-[11.5px] font-semibold text-muted-foreground"
             >
               {CHARGES.simulator.base}
             </label>
@@ -179,8 +179,8 @@ export function ChargeSimulator({
               step={1}
               suffix={CHARGES.simulator.unit}
               format={{ maximumFractionDigits: 0 }}
-              className="h-[42px] rounded-[9px] border-lux-cream/12 bg-lux-cream/8 px-3 focus-within:border-lux-gold/50 focus-within:shadow-lux-focus focus-within:ring-0"
-              inputClassName="text-[15px] font-semibold text-lux-cream"
+              className="h-[42px] rounded-[9px] border-foreground/12 bg-foreground/8 px-3 focus-within:border-ring/50 focus-within:shadow-lux-focus focus-within:ring-0"
+              inputClassName="text-[15px] font-semibold text-foreground"
             />
           </div>
 
@@ -189,7 +189,7 @@ export function ChargeSimulator({
               label={CHARGES.simulator.base}
               amount={price}
               ratio={price / scale}
-              barClassName="bg-lux-cream/30"
+              barClassName="bg-foreground/30"
             />
             <PriceBar
               label={texts.total}
@@ -201,13 +201,13 @@ export function ChargeSimulator({
 
           <dl className="flex flex-col gap-2.5 text-[12.5px]">
             <div className="flex items-baseline justify-between">
-              <dt className="text-lux-muted">{CHARGES.simulator.base}</dt>
-              <dd className="font-semibold text-lux-cream tabular-nums">
+              <dt className="text-muted-foreground">{CHARGES.simulator.base}</dt>
+              <dd className="font-semibold text-foreground tabular-nums">
                 {formatDollars(price)}
               </dd>
             </div>
             <div className="flex items-baseline justify-between gap-3">
-              <dt className="text-lux-muted">
+              <dt className="text-muted-foreground">
                 {kind === "margin"
                   ? `${CHARGES.simulator.margin[item.operator]} ${formatPercent(item.value)}`
                   : `${item.name} · ${formatTaxValue({ value: item.value, type: item.type ?? "percent" })}`}
@@ -216,24 +216,24 @@ export function ChargeSimulator({
                 {formatSignedDollars(amount, item.operator)}
               </dd>
             </div>
-            <div className="flex items-baseline justify-between border-t border-lux-cream/12 pt-3">
-              <dt className="text-[13px] font-semibold text-lux-cream">
+            <div className="flex items-baseline justify-between border-t border-foreground/12 pt-3">
+              <dt className="text-[13px] font-semibold text-foreground">
                 {texts.total}
               </dt>
               <dd
                 aria-live="polite"
-                className="text-2xl font-bold text-lux-gold tabular-nums"
+                className="text-2xl font-bold text-gold tabular-nums"
               >
                 {formatDollars(total)}
               </dd>
             </div>
           </dl>
 
-          <div className="flex flex-col gap-1.5 rounded-lg bg-lux-cream/8 px-3 py-2.5">
-            <span className="text-[9px] font-bold tracking-[0.08em] text-lux-text-dim uppercase">
+          <div className="flex flex-col gap-1.5 rounded-lg bg-foreground/8 px-3 py-2.5">
+            <span className="text-[9px] font-bold tracking-[0.08em] text-meta uppercase">
               {CHARGES.simulator.formula}
             </span>
-            <code className="font-mono text-[11.5px] break-words text-lux-gold-soft">
+            <code className="font-mono text-[11.5px] break-words text-gold-soft">
               {fixed
                 ? toFixedFormula(price, item.value)
                 : toAdjustmentFormula(price, item.value, item.operator)}
@@ -241,7 +241,7 @@ export function ChargeSimulator({
           </div>
         </>
       ) : (
-        <p className="py-6 text-center text-xs text-lux-muted">
+        <p className="py-6 text-center text-xs text-muted-foreground">
           {CHARGES.simulator.empty}
         </p>
       )}

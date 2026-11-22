@@ -34,12 +34,12 @@ const FADE = {}
 // Le bouton de la barre, du gabarit des anciennes listes (maquette : 44 px de haut, rayon 6, texte en Jost) ; ouvert,
 // fond et contour or comme le bouton « Filtres » du back-office.
 const TRIGGER =
-  "h-11 w-full gap-2.5 rounded-md border-lux-cream/12 bg-lux-surface-1 px-4 font-lux-body text-[12.5px] font-semibold text-lux-cream hover:bg-lux-surface-3 data-popup-open:border-lux-gold data-popup-open:bg-lux-gold/16 aria-expanded:bg-lux-gold/16 lg:w-auto dark:border-lux-cream/12 dark:bg-lux-surface-1 dark:hover:bg-lux-surface-3 dark:data-popup-open:border-lux-gold dark:data-popup-open:bg-lux-gold/16"
+  "h-11 w-full gap-2.5 rounded-md border-foreground/12 bg-card px-4 font-lux-body text-[12.5px] font-semibold text-foreground hover:bg-surface-warm data-popup-open:border-primary data-popup-open:bg-primary/16 aria-expanded:bg-primary/16 lg:w-auto dark:border-foreground/12 dark:bg-card dark:hover:bg-surface-warm dark:data-popup-open:border-primary dark:data-popup-open:bg-primary/16"
 
 // Le panneau : sur le thème lux (il s'ouvre dans un portail, hors de `.theme-lux`), 22 rem au plus et jamais plus large
 // que l'écran moins les gouttières.
 const PANEL =
-  "theme-lux w-[min(22rem,calc(100vw-3rem))] rounded-xl p-4 shadow-[0_16px_40px_rgba(0,0,0,0.6)] ring-lux-cream/12"
+  "w-[min(22rem,calc(100vw-3rem))] rounded-xl p-4 shadow-menu ring-foreground/12"
 
 type Choice = { id: string; name: string }
 
@@ -86,7 +86,7 @@ export function GalleryFiltersBar({
           {TEXTS.trigger}
           <ChevronDown
             aria-hidden
-            className="ml-auto size-4 text-lux-muted lg:ml-1"
+            className="ml-auto size-4 text-muted-foreground lg:ml-1"
           />
         </PopoverTrigger>
         <PopoverContent align="end" aria-label={TEXTS.label} className={PANEL}>

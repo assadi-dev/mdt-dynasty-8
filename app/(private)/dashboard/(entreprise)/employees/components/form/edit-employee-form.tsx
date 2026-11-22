@@ -48,10 +48,10 @@ export function EditEmployeeForm({
           hasAccount ? EMPLOYEE.form.gradePlaceholder : EMPLOYEE.noGrade
         }
       >
-        <p className="flex items-start gap-2 rounded-md border border-lux-gold/25 bg-lux-gold/8 px-3.5 py-2.5 text-xs text-lux-text-soft">
+        <p className="flex items-start gap-2 rounded-md border border-primary/25 bg-primary/8 px-3.5 py-2.5 text-xs text-fg-2">
           <InfoIcon
             aria-hidden="true"
-            className="mt-px size-3.5 shrink-0 text-lux-gold"
+            className="mt-px size-3.5 shrink-0 text-gold"
           />
           {EMPLOYEE.form.gradeNote}
         </p>

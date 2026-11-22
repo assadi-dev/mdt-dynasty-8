@@ -11,8 +11,8 @@ export type ModalTone = "default" | "destructive"
 
 // Couleur de l'icône : or pour une fenêtre ordinaire, rouge pour une alerte.
 const ICON_TONE_CLASS = {
-  default: "text-lux-gold",
-  destructive: "text-lux-alert-soft",
+  default: "text-gold",
+  destructive: "text-danger-text",
 } satisfies Record<ModalTone, string>
 
 // Titre et description d'une fenêtre, reliés à elle pour les technologies d'assistance. Une
@@ -31,7 +31,7 @@ export function ModalHeader({
 }) {
   return (
     <DialogHeader>
-      <DialogTitle className="flex items-center gap-2.5 text-base font-semibold text-lux-cream">
+      <DialogTitle className="flex items-center gap-2.5 text-base font-semibold text-foreground">
         {/* Décorative : le titre dit déjà de quoi il s'agit. */}
         {Icon ? (
           <Icon
@@ -43,7 +43,7 @@ export function ModalHeader({
         {title}
       </DialogTitle>
       {description ? (
-        <DialogDescription className="text-lux-muted">
+        <DialogDescription className="text-muted-foreground">
           {description}
         </DialogDescription>
       ) : null}

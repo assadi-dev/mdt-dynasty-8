@@ -20,7 +20,7 @@ function DecoratorAvatar({ decorator }: { decorator: Decorator }) {
   return (
     <span
       aria-hidden="true"
-      className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-lux-gold/16 text-[12.5px] font-semibold text-lux-gold group-data-[active=true]/row:ring-1 group-data-[active=true]/row:ring-lux-gold/40"
+      className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-primary/16 text-[12.5px] font-semibold text-gold group-data-[active=true]/row:ring-1 group-data-[active=true]/row:ring-ring/40"
     >
       {photoUrl ? (
         // Image servie par `/api/v1/media` : `next/image` n'a rien à optimiser ici.
@@ -55,19 +55,19 @@ export function DecoratorIdentityCell({
     <>
       <DecoratorAvatar decorator={decorator} />
       <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="truncate text-[13px] font-semibold text-lux-cream group-data-[active=true]/row:text-lux-gold-soft">
+        <span className="truncate text-[13px] font-semibold text-foreground group-data-[active=true]/row:text-gold-soft">
           {toFullName(decorator)}
         </span>
         {decorator.email ? (
-          <span className="inline-flex min-w-0 items-center gap-1 text-[11px] text-lux-text-soft">
+          <span className="inline-flex min-w-0 items-center gap-1 text-[11px] text-fg-2">
             <MailIcon
               aria-hidden="true"
-              className="size-3 shrink-0 text-lux-muted"
+              className="size-3 shrink-0 text-muted-foreground"
             />
             <span className="truncate">{decorator.email}</span>
           </span>
         ) : (
-          <span className="text-[11px] text-lux-muted italic">
+          <span className="text-[11px] text-muted-foreground italic">
             {DECORATOR.noEmail}
           </span>
         )}

@@ -35,14 +35,14 @@ function Line({
   return (
     <div className={cn("flex items-start justify-between gap-4", className)}>
       <dt className="flex min-w-0 flex-col gap-0.5">
-        <span className="text-[13px] font-medium text-lux-cream">{label}</span>
+        <span className="text-[13px] font-medium text-foreground">{label}</span>
         {detail ? (
-          <span className="text-[11.5px] text-lux-muted">{detail}</span>
+          <span className="text-[11.5px] text-muted-foreground">{detail}</span>
         ) : null}
       </dt>
       <dd
         className={cn(
-          "shrink-0 text-[13px] font-semibold text-lux-cream tabular-nums",
+          "shrink-0 text-[13px] font-semibold text-foreground tabular-nums",
           amountClassName
         )}
       >
@@ -98,16 +98,16 @@ export function TransactionPriceBreakdown({
           : `${formatSignedTaxValue(tax)} ${showSubtotal ? T.taxOfSubtotal : T.taxOfBase}`
       }
       amount={formatSignedDollars(breakdown.taxAmounts[index], "increase")}
-      amountClassName="text-lux-gold"
+      amountClassName="text-gold"
       // Dépliées, les taxes d'un groupe se retrouvent sous leur ligne, en retrait.
       className={
-        isGrouped ? "ml-2 border-l border-lux-gold/25 pl-3" : undefined
+        isGrouped ? "ml-2 border-l border-primary/25 pl-3" : undefined
       }
     />
   ))
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-lux-gold/25 bg-lux-gold/8 p-4">
+    <div className="flex flex-col gap-3 rounded-xl border border-primary/25 bg-primary/8 p-4">
       <dl className="flex flex-col gap-3">
         <Line label={T.basePrice} amount={formatDollars(breakdown.base)} />
         {hasMargin ? (
@@ -125,7 +125,7 @@ export function TransactionPriceBreakdown({
           <Line
             label={T.subtotal}
             amount={formatDollars(breakdown.subtotal)}
-            className="border-t border-lux-cream/12 pt-3"
+            className="border-t border-foreground/12 pt-3"
           />
         ) : null}
         {isGrouped ? (
@@ -135,27 +135,27 @@ export function TransactionPriceBreakdown({
                 type="button"
                 aria-expanded={isTaxesOpen}
                 onClick={() => setIsTaxesOpen((open) => !open)}
-                className="-ml-1 flex items-center gap-1.5 rounded-md px-1 py-0.5 text-[13px] font-medium text-lux-cream outline-none hover:text-lux-gold focus-visible:shadow-lux-focus"
+                className="-ml-1 flex items-center gap-1.5 rounded-md px-1 py-0.5 text-[13px] font-medium text-foreground outline-none hover:text-gold focus-visible:shadow-lux-focus"
               >
                 <ChevronDownIcon
                   aria-hidden="true"
                   className={cn(
-                    "size-4 text-lux-muted transition-transform duration-200",
+                    "size-4 text-muted-foreground transition-transform duration-200",
                     isTaxesOpen && "rotate-180"
                   )}
                 />
                 {T.taxesGroup(taxes.length)}
               </button>
             </dt>
-            <dd className="shrink-0 text-[13px] font-semibold text-lux-gold tabular-nums">
+            <dd className="shrink-0 text-[13px] font-semibold text-gold tabular-nums">
               {formatSignedDollars(taxesAmount, "increase")}
             </dd>
           </div>
         ) : null}
         {isGrouped && !isTaxesOpen ? null : taxLines}
-        <div className="flex items-baseline justify-between gap-4 border-t border-lux-cream/12 pt-3">
-          <dt className="text-sm font-semibold text-lux-cream">{T.total}</dt>
-          <dd className="text-[22px] leading-7 font-bold text-lux-gold tabular-nums">
+        <div className="flex items-baseline justify-between gap-4 border-t border-foreground/12 pt-3">
+          <dt className="text-sm font-semibold text-foreground">{T.total}</dt>
+          <dd className="text-[22px] leading-7 font-bold text-gold tabular-nums">
             {formatDollars(breakdown.total)}
           </dd>
         </div>

@@ -19,7 +19,7 @@ import { LIST } from "@/constants/list"
 import { cn } from "@/lib/utils"
 
 const NAV_BUTTON =
-  "size-8 rounded-lg border-lux-cream/12 bg-lux-surface-1 text-lux-cream hover:bg-lux-cream/8 dark:border-lux-cream/12 dark:bg-lux-surface-1 dark:hover:bg-lux-cream/8"
+  "size-8 rounded-lg border-foreground/12 bg-card text-foreground hover:bg-foreground/8 dark:border-foreground/12 dark:bg-card dark:hover:bg-foreground/8"
 
 // Pied d'une liste paginée côté serveur (maquette BO V4) : à gauche « Éléments par page » et son
 // choix, à droite « Page 1 sur 45 » et quatre boutons (première, précédente, suivante, dernière).
@@ -52,7 +52,7 @@ export function Pagination({
     <nav
       aria-label={pagination.label}
       className={cn(
-        "flex flex-wrap items-center justify-between gap-3 text-[12.5px] text-lux-muted",
+        "flex flex-wrap items-center justify-between gap-3 text-[12.5px] text-muted-foreground",
         className
       )}
     >
@@ -66,13 +66,13 @@ export function Pagination({
           <SelectTrigger
             aria-label={pagination.perPageLabel}
             size="sm"
-            className="h-[27px] gap-2 rounded-lg border-lux-cream/12 bg-lux-surface-1 px-2.5 text-[12.5px] font-semibold text-lux-cream dark:bg-lux-surface-1 dark:hover:bg-lux-surface-3"
+            className="h-[27px] gap-2 rounded-lg border-foreground/12 bg-card px-2.5 text-[12.5px] font-semibold text-foreground dark:bg-card dark:hover:bg-surface-warm"
           >
             <SelectValue />
           </SelectTrigger>
           <SelectContent
             alignItemWithTrigger={false}
-            className="theme-lux ring-lux-cream/12"
+            className="ring-foreground/12"
           >
             {items.map((item) => (
               <SelectItem key={item.value} value={item.value}>

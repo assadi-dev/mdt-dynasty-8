@@ -25,14 +25,14 @@ export function PersonAvatar({
     <Avatar
       aria-hidden="true"
       className={cn(
-        "size-9 shrink-0 border border-lux-gold/50 after:hidden",
+        "size-9 shrink-0 border border-primary/50 after:hidden",
         className
       )}
     >
       {src ? <AvatarImage src={src} alt="" /> : null}
       <AvatarFallback
         className={cn(
-          "bg-lux-gold/16 text-[12.5px] font-semibold text-lux-gold",
+          "bg-primary/16 text-[12.5px] font-semibold text-gold",
           fallbackClassName
         )}
       >

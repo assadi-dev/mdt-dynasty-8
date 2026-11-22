@@ -8,7 +8,7 @@ export const TRANSACTION = {
   // En-têtes des colonnes, aussi affichés dans le menu « Colonnes ».
   column: {
     property: "Bien",
-    price: "Prix · Secteur",
+    price: "Prix · Mode",
     client: "Client",
     seller: "Vendeur",
     keyNumber: "N° clé",
@@ -20,7 +20,7 @@ export const TRANSACTION = {
   status: {
     ongoing: "En cours",
     terminated: "Résilié",
-    search: "Perquisition",
+    investigation: "Perquisition",
     missing: "Disparition",
     deceased: "Décès",
   },

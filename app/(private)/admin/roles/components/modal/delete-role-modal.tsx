@@ -71,7 +71,7 @@ export function DeleteRoleModal({
     >
       {hasMembers ? (
         <div className="flex flex-col gap-4">
-          <ul className="flex flex-col gap-2 rounded-md border border-lux-cream/12 bg-lux-surface-1 p-3.5">
+          <ul className="flex flex-col gap-2 rounded-md border border-foreground/12 bg-card p-3.5">
             {members.isPending
               ? Array.from(
                   { length: Math.min(role.memberCount, 3) },
@@ -85,28 +85,28 @@ export function DeleteRoleModal({
             {listed.map((member) => (
               <li
                 key={member.id}
-                className="flex items-center gap-2.5 text-sm text-lux-text-soft"
+                className="flex items-center gap-2.5 text-sm text-fg-2"
               >
                 <Avatar className="size-7">
-                  <AvatarFallback className="bg-lux-gold/16 text-[11px] text-lux-gold">
+                  <AvatarFallback className="bg-primary/16 text-[11px] text-gold">
                     {toInitials(member)}
                   </AvatarFallback>
                 </Avatar>
                 <span className="min-w-0 flex-1 truncate">
                   {toFullName(member)}
                 </span>
-                <span className="text-xs text-lux-text-dim">{role.name}</span>
+                <span className="text-xs text-meta">{role.name}</span>
               </li>
             ))}
             {hidden > 0 ? (
-              <li className="text-xs text-lux-text-dim">
+              <li className="text-xs text-meta">
                 + {hidden} {ROLE.dialog.others}
               </li>
             ) : null}
           </ul>
 
           <div className="flex flex-col gap-2">
-            <Label htmlFor={selectId} className="text-lux-text-soft">
+            <Label htmlFor={selectId} className="text-fg-2">
               {ROLE.dialog.reassign}
             </Label>
             <Select
@@ -116,14 +116,14 @@ export function DeleteRoleModal({
             >
               <SelectTrigger
                 id={selectId}
-                className="w-full rounded-md border-lux-cream/12 bg-lux-surface-1 px-3.5 text-lux-cream hover:bg-lux-surface-3 focus-visible:border-lux-gold/50 focus-visible:shadow-lux-focus focus-visible:ring-0 data-placeholder:text-lux-text-dim data-[size=default]:h-11 dark:bg-lux-surface-1 dark:hover:bg-lux-surface-3"
+                className="w-full rounded-md border-foreground/12 bg-card px-3.5 text-foreground hover:bg-surface-warm focus-visible:border-ring/50 focus-visible:shadow-lux-focus focus-visible:ring-0 data-placeholder:text-meta data-[size=default]:h-11 dark:bg-card dark:hover:bg-surface-warm"
               >
                 <SelectValue placeholder={ROLE.dialog.reassignPlaceholder} />
               </SelectTrigger>
               <SelectContent
                 alignItemWithTrigger={false}
                 align="start"
-                className="theme-lux ring-lux-cream/12"
+                className="ring-foreground/12"
               >
                 {options.map((option) => (
                   <SelectItem key={option.value} value={option.value}>
@@ -132,14 +132,14 @@ export function DeleteRoleModal({
                 ))}
               </SelectContent>
             </Select>
-            <p className="text-xs text-lux-text-dim">
+            <p className="text-xs text-meta">
               {ROLE.dialog.reassignRequired}
             </p>
           </div>
         </div>
       ) : null}
 
-      <p className="rounded-md border border-lux-alert-strong/30 bg-lux-alert-strong/10 px-3.5 py-3 text-xs text-lux-alert-soft">
+      <p className="rounded-md border border-destructive/30 bg-destructive/10 px-3.5 py-3 text-xs text-danger-text">
         {ROLE.dialog.warning}
       </p>
     </ConfirmModalContent>

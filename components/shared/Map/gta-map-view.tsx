@@ -64,7 +64,7 @@ export type GtaMapViewProps = {
 // Repère « goutte » en SVG, couleur `lux-alert` (le repère rouge de la maquette). La classe
 // remplace celle de Leaflet (`leaflet-div-icon`), qui pose un fond et un cadre blancs.
 const PIN_ICON = L.divIcon({
-  className: "text-lux-alert drop-shadow-[0_2px_3px_rgb(0_0_0/0.45)]",
+  className: "text-danger drop-shadow-[0_2px_3px_rgb(0_0_0/0.45)]",
   html: `<svg width="28" height="38" viewBox="0 0 30 42" aria-hidden="true">
     <path d="M15 0C6.716 0 0 6.716 0 15c0 10.5 15 27 15 27s15-16.5 15-27C30 6.716 23.284 0 15 0z" fill="currentColor"/>
     <circle cx="15" cy="15" r="6" fill="#fff"/>
@@ -234,8 +234,8 @@ function ZoomHint() {
   const Icon = device === "touch" ? HandIcon : MouseIcon
 
   return (
-    <p className="pointer-events-none absolute bottom-3 left-3 z-1000 hidden items-center gap-1.5 rounded-[9px] border border-lux-cream/18 bg-lux-ink/85 px-2.5 py-1.5 text-[11.5px] leading-3.5 font-medium text-lux-cream md:flex">
-      <Icon aria-hidden="true" className="size-3.25 text-lux-muted" />
+    <p className="pointer-events-none absolute bottom-3 left-3 z-1000 hidden items-center gap-1.5 rounded-[9px] border border-foreground/18 bg-background/85 px-2.5 py-1.5 text-[11.5px] leading-3.5 font-medium text-foreground md:flex">
+      <Icon aria-hidden="true" className="size-3.25 text-muted-foreground" />
       {LABELS.hint[device]}
     </p>
   )
@@ -342,7 +342,7 @@ export function GtaMapView({
       // contour du navigateur, le halo or du thème au clavier seulement (à l'intérieur : le cadre
       // coupe ce qui dépasse).
       className={cn(
-        "size-full bg-transparent! outline-none focus-visible:ring-2 focus-visible:ring-lux-gold/50 focus-visible:ring-inset",
+        "size-full bg-transparent! outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset",
         onSelect && "cursor-crosshair!"
       )}
     >

@@ -1,5 +1,6 @@
 import { z } from "zod"
 
+import { createdAtSchema } from "@/core/dates"
 import { ORDER_DIRECTIONS, paginatedSchema } from "@/core/params"
 import {
   createCollectionQuerySchema,
@@ -220,6 +221,8 @@ export const createDecoratorSchema = z.object({
   averageCreationTime: decoratorFields.averageCreationTime.default(""),
   decorationType: decoratorFields.decorationType.default(""),
   photoId: photoIdField.default(null),
+  // La date de création d'un décorateur repris d'une autre source (l'outil d'import de la V1) ; absente, c'est maintenant.
+  createdAt: createdAtSchema.optional(),
 })
 
 export type CreateDecoratorDto = z.input<typeof createDecoratorSchema>
@@ -241,7 +244,7 @@ export const decoratorPhoneSuffixSchema = z
 // Le formulaire d'ajout et de modification (fenêtre en trois étapes) : le schéma de la création sans la photo,
 // qui a sa propre étape et sa propre route, et le téléphone sans son préfixe.
 export const decoratorFormSchema = createDecoratorSchema
-  .omit({ photoId: true })
+  .omit({ photoId: true, createdAt: true })
   .extend({ phone: decoratorPhoneSuffixSchema.default("") })
 
 export type DecoratorFormDto = z.input<typeof decoratorFormSchema>

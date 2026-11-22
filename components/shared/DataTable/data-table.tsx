@@ -34,7 +34,7 @@ import type { DataTableControls } from "./hooks/use-data-table"
 export const SELECT_COLUMN_ID = "select"
 
 const CHECKBOX =
-  "border-lux-cream/30 data-checked:border-lux-gold data-checked:bg-lux-gold data-checked:text-lux-ink data-indeterminate:border-lux-gold data-indeterminate:bg-lux-gold data-indeterminate:text-lux-ink dark:bg-transparent dark:data-checked:bg-lux-gold"
+  "border-foreground/30 data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground data-indeterminate:border-primary data-indeterminate:bg-primary data-indeterminate:text-primary-foreground dark:bg-transparent dark:data-checked:bg-primary"
 
 // Un clic sur un élément interactif d'une cellule (case, bouton, lien, menu) n'ouvre pas la ligne.
 const INTERACTIVE =
@@ -250,7 +250,7 @@ export function DataTable<TData extends { id: string }>({
       ) : isEmpty ? (
         empty
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-lux-cream/12 bg-lux-surface-1">
+        <div className="overflow-hidden rounded-2xl border border-foreground/12 bg-card">
           <div
             data-slot="data-table-scroll-area"
             className={cn(
@@ -261,9 +261,9 @@ export function DataTable<TData extends { id: string }>({
             <table
               aria-label={label}
               aria-busy={isLoading || isRefetching}
-              className="w-full caption-bottom text-[13px] text-lux-cream"
+              className="w-full caption-bottom text-[13px] text-foreground"
             >
-              <TableHeader className="sticky top-0 z-10 bg-lux-surface-2 [&_tr]:border-lux-cream/12">
+              <TableHeader className="sticky top-0 z-10 bg-secondary [&_tr]:border-foreground/12">
                 {table.getHeaderGroups().map((group) => (
                   <TableRow key={group.id} className="hover:bg-transparent">
                     {group.headers.map((header) => (
@@ -311,9 +311,9 @@ export function DataTable<TData extends { id: string }>({
                             : undefined
                         }
                         className={cn(
-                          "group/row h-[54px] border-lux-cream/8 hover:bg-lux-cream/8 data-[active=true]:bg-lux-gold/16 data-[active=true]:outline data-[active=true]:-outline-offset-1 data-[active=true]:outline-lux-gold/50 data-[state=selected]:bg-lux-gold/8",
+                          "group/row h-[54px] border-foreground/8 hover:bg-foreground/8 data-[active=true]:bg-primary/16 data-[active=true]:outline data-[active=true]:-outline-offset-1 data-[active=true]:outline-ring/50 data-[state=selected]:bg-primary/8",
                           openRow &&
-                            "cursor-pointer outline-none focus-visible:bg-lux-cream/8 focus-visible:shadow-lux-focus",
+                            "cursor-pointer outline-none focus-visible:bg-foreground/8 focus-visible:shadow-lux-focus",
                           rowClassName
                         )}
                       >

@@ -26,7 +26,7 @@ const MODES = ["rental", "sale"] as const satisfies TransactionCommercialMode[]
 // plus est en or, les autres en crème atténuée. `revenue` absent : squelette.
 function ModeRevenueBars({ revenue }: { revenue: ModeRevenue | undefined }) {
   if (revenue?.isEmpty) {
-    return <p className="text-sm text-lux-muted">{TEXTS.empty}</p>
+    return <p className="text-sm text-muted-foreground">{TEXTS.empty}</p>
   }
 
   return (
@@ -34,8 +34,8 @@ function ModeRevenueBars({ revenue }: { revenue: ModeRevenue | undefined }) {
       {revenue === undefined
         ? Array.from({ length: SKELETON_ROWS }, (_, index) => (
             <li key={index} aria-hidden="true" className="flex flex-col gap-2">
-              <Skeleton className="h-4 w-2/5 bg-lux-cream/8" />
-              <Skeleton className="h-2.5 w-full rounded-[5px] bg-lux-cream/8" />
+              <Skeleton className="h-4 w-2/5 bg-foreground/8" />
+              <Skeleton className="h-2.5 w-full rounded-[5px] bg-foreground/8" />
             </li>
           ))
         : revenue.items.map((type) => (
@@ -45,23 +45,23 @@ function ModeRevenueBars({ revenue }: { revenue: ModeRevenue | undefined }) {
               className="flex flex-col gap-2"
             >
               <div className="flex items-center justify-between gap-3">
-                <span className="truncate text-[13px] font-medium text-lux-cream">
+                <span className="truncate text-[13px] font-medium text-foreground">
                   {type.name}
                 </span>
-                <span className="shrink-0 text-xs font-semibold text-lux-muted tabular-nums">
+                <span className="shrink-0 text-xs font-semibold text-muted-foreground tabular-nums">
                   {formatShare(type.share)}
                 </span>
               </div>
               <div
                 aria-hidden="true"
-                className="h-2.5 overflow-hidden rounded-[5px] bg-lux-cream/8"
+                className="h-2.5 overflow-hidden rounded-[5px] bg-foreground/8"
               >
                 <div
                   className={cn(
                     "h-full rounded-[5px] transition-[width] duration-500 ease-out",
                     type.transactionTypeId === revenue.leaderId
-                      ? "bg-lux-gold"
-                      : "bg-lux-cream/30"
+                      ? "bg-primary"
+                      : "bg-foreground/30"
                   )}
                   style={{ width: `${type.share * 100}%` }}
                 />
@@ -82,7 +82,7 @@ export function RevenueByTransactionTypeCard() {
     <motion.section
       {...slideInFromRight}
       aria-labelledby="revenue-by-transaction-type-title"
-      className="flex h-full flex-col gap-[18px] rounded-xl border border-lux-cream/12 bg-lux-surface-1 p-5"
+      className="flex h-full flex-col gap-[18px] rounded-xl border border-foreground/12 bg-card p-5"
     >
       <Tabs
         value={mode}
@@ -92,19 +92,19 @@ export function RevenueByTransactionTypeCard() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2
             id="revenue-by-transaction-type-title"
-            className="text-[15px] font-semibold text-lux-cream"
+            className="text-[15px] font-semibold text-foreground"
           >
             {TEXTS.title}
           </h2>
           <TabsList
             aria-label={TEXTS.modes.label}
-            className="h-[30px] gap-0.5 rounded-lg border border-lux-cream/12 bg-transparent p-0.5 group-data-horizontal/tabs:h-[30px]"
+            className="h-[30px] gap-0.5 rounded-lg border border-foreground/12 bg-transparent p-0.5 group-data-horizontal/tabs:h-[30px]"
           >
             {MODES.map((value) => (
               <TabsTrigger
                 key={value}
                 value={value}
-                className="h-full rounded-md px-2.5 text-xs font-medium text-lux-muted hover:text-lux-cream data-active:bg-lux-cream/8 data-active:font-semibold data-active:text-lux-cream dark:data-active:border-transparent dark:data-active:bg-lux-cream/8 dark:data-active:text-lux-cream"
+                className="h-full rounded-md px-2.5 text-xs font-medium text-muted-foreground hover:text-foreground data-active:bg-foreground/8 data-active:font-semibold data-active:text-foreground dark:data-active:border-transparent dark:data-active:bg-foreground/8 dark:data-active:text-foreground"
               >
                 {TEXTS.modes[value]}
               </TabsTrigger>
@@ -123,7 +123,7 @@ export function RevenueByTransactionTypeCard() {
         )}
       </Tabs>
 
-      <p className="text-[11.5px] text-lux-muted">{TEXTS.note}</p>
+      <p className="text-[11.5px] text-muted-foreground">{TEXTS.note}</p>
     </motion.section>
   )
 }

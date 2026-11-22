@@ -26,7 +26,7 @@ function PreviewTile({
       <div
         aria-hidden="true"
         className={cn(
-          "grid place-items-center rounded-lg border border-dashed border-lux-cream/20 font-lux text-sm text-lux-muted",
+          "grid place-items-center rounded-lg border border-dashed border-foreground/20 font-lux text-sm text-muted-foreground",
           className
         )}
       >
@@ -38,7 +38,7 @@ function PreviewTile({
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-lg border border-lux-cream/12",
+        "relative overflow-hidden rounded-lg border border-foreground/12",
         className
       )}
     >
@@ -46,7 +46,7 @@ function PreviewTile({
         url={property.coverUrl}
         className="size-full rounded-none border-0"
       />
-      <span className="absolute inset-x-0 bottom-0 truncate bg-lux-ink/70 px-2 py-1 font-lux text-xs text-lux-cream">
+      <span className="dark absolute inset-x-0 bottom-0 truncate bg-background/70 px-2 py-1 font-lux text-xs text-foreground">
         {property.name}
       </span>
     </div>
@@ -65,8 +65,8 @@ export function FeaturedPropertiesPreview({ draft }: { draft: FeaturedDraft }) {
   return (
     <div className="flex flex-col gap-2.5">
       <header className="flex flex-col gap-0.5">
-        <h2 className="text-sm font-bold text-lux-cream">{text.title}</h2>
-        <p className="text-[11.5px] text-lux-muted">{text.hint}</p>
+        <h2 className="text-sm font-bold text-foreground">{text.title}</h2>
+        <p className="text-[11.5px] text-muted-foreground">{text.hint}</p>
       </header>
 
       <div
@@ -87,7 +87,7 @@ export function FeaturedPropertiesPreview({ draft }: { draft: FeaturedDraft }) {
       </div>
 
       {shown.length === 0 ? (
-        <p className="text-[11.5px] text-lux-muted">{text.empty}</p>
+        <p className="text-[11.5px] text-muted-foreground">{text.empty}</p>
       ) : null}
     </div>
   )

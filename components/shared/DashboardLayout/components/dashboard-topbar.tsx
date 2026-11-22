@@ -38,21 +38,21 @@ export function DashboardTopbar({ user }: { user: ShellUser }) {
   return (
     <header
       data-scrolled={scrolled}
-      className="sticky top-0 z-30 flex items-center gap-3 border-b border-transparent px-4 py-3 transition-[background-color,border-color,box-shadow,padding] duration-300 data-[scrolled=true]:border-lux-cream/12 data-[scrolled=true]:bg-lux-ink/85 data-[scrolled=true]:shadow-lux-nav data-[scrolled=true]:backdrop-blur-lux-lg md:min-h-24 md:px-7 md:py-5 md:data-[scrolled=true]:py-3"
+      className="sticky top-0 z-30 flex items-center gap-3 border-b border-transparent px-4 py-3 transition-[background-color,border-color,box-shadow,padding] duration-300 data-[scrolled=true]:border-foreground/12 data-[scrolled=true]:bg-background/85 data-[scrolled=true]:shadow-lux-nav data-[scrolled=true]:backdrop-blur-lux-lg md:min-h-24 md:px-7 md:py-5 md:data-[scrolled=true]:py-3"
     >
       <div className="md:hidden">
         <UserMenu user={user} variant="avatar" />
       </div>
       <AnimatedSidebarTrigger
         aria-label={triggerLabel}
-        className="order-last ml-auto size-10 rounded-full border border-lux-cream/12 bg-lux-surface-1 text-lux-cream transition-colors hover:bg-lux-surface-3 md:order-0 md:ml-0 md:size-9 md:rounded-lg"
+        className="order-last ml-auto size-10 rounded-full border border-foreground/12 bg-card text-foreground transition-colors hover:bg-surface-warm md:order-0 md:ml-0 md:size-9 md:rounded-lg"
       >
         <Menu aria-hidden="true" className="size-[18px] md:hidden" />
         <PanelLeft aria-hidden="true" className="hidden size-4 md:block" />
       </AnimatedSidebarTrigger>
       <span
         aria-hidden="true"
-        className="hidden h-5.5 w-px bg-lux-cream/12 md:block"
+        className="hidden h-5.5 w-px bg-foreground/12 md:block"
       />
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
@@ -65,11 +65,11 @@ export function DashboardTopbar({ user }: { user: ShellUser }) {
         >
           {/* Sur le tableau de bord, le fil d'Ariane répéterait le titre. */}
           {breadcrumb.length > 1 ? <Breadcrumb items={breadcrumb} /> : null}
-          <h1 className="truncate text-xl font-bold tracking-tight text-lux-cream md:text-[22px]">
+          <h1 className="truncate text-xl font-bold tracking-tight text-foreground md:text-[22px]">
             {title}
           </h1>
           {header?.subtitle ? (
-            <p className="truncate text-xs text-lux-muted md:text-[12.5px]">
+            <p className="truncate text-xs text-muted-foreground md:text-[12.5px]">
               {header.subtitle}
             </p>
           ) : null}

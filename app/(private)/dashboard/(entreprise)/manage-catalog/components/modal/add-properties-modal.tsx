@@ -77,12 +77,12 @@ function PropertyChoice({
       disabled={disabled}
       onClick={onToggle}
       className={cn(
-        "flex h-[132px] flex-col overflow-hidden rounded-[10px] border bg-lux-ink text-left transition-colors outline-none focus-visible:shadow-lux-focus disabled:cursor-default",
-        isSelected ? "border-lux-gold-soft" : "border-lux-cream/12",
+        "flex h-[132px] flex-col overflow-hidden rounded-[10px] border bg-background text-left transition-colors outline-none focus-visible:shadow-lux-focus disabled:cursor-default",
+        isSelected ? "border-primary-soft" : "border-foreground/12",
         disabled && !isPlaced && "opacity-50"
       )}
     >
-      <span className="relative block h-[92px] shrink-0">
+      <span className="dark relative block h-[92px] shrink-0">
         <PropertyCover
           url={property.coverUrl}
           offline={isPlaced}
@@ -93,13 +93,13 @@ function PropertyChoice({
             <span
               className={cn(
                 TAG,
-                "left-[7px] w-[22px] justify-center bg-lux-cream/15 px-0 text-lux-cream"
+                "left-[7px] w-[22px] justify-center bg-foreground/15 px-0 text-foreground"
               )}
             >
               {placedRank}
             </span>
             <span
-              className={cn(TAG, "right-[7px] bg-lux-ink/80 text-lux-cream")}
+              className={cn(TAG, "right-[7px] bg-background/80 text-foreground")}
             >
               <CheckIcon aria-hidden="true" className="size-3" />
               {text.added}
@@ -108,11 +108,11 @@ function PropertyChoice({
         ) : isSelected ? (
           <>
             <span
-              className={cn(TAG, "left-[7px] bg-lux-gold-soft text-lux-ink")}
+              className={cn(TAG, "left-[7px] bg-primary-soft text-primary-foreground")}
             >
               {GALLERY.editor.position(selectedPosition)}
             </span>
-            <span className={cn(CHECK, "bg-lux-gold-soft text-lux-ink")}>
+            <span className={cn(CHECK, "bg-primary-soft text-primary-foreground")}>
               <CheckIcon aria-hidden="true" className="size-3" />
             </span>
           </>
@@ -122,7 +122,7 @@ function PropertyChoice({
               <span
                 className={cn(
                   TAG,
-                  "left-[7px] border border-lux-cream/12 bg-lux-ink/70 text-lux-cream"
+                  "left-[7px] border border-foreground/12 bg-background/70 text-foreground"
                 )}
               >
                 {text.elsewhere(elsewhere)}
@@ -130,7 +130,7 @@ function PropertyChoice({
             ) : null}
             <span
               aria-hidden="true"
-              className={cn(CHECK, "border border-lux-cream/70 bg-lux-ink/60")}
+              className={cn(CHECK, "border border-foreground/70 bg-background/60")}
             />
           </>
         )}
@@ -138,17 +138,17 @@ function PropertyChoice({
       <span
         className={cn(
           "flex flex-1 items-center px-2.5",
-          isSelected && "bg-lux-gold-soft/12"
+          isSelected && "bg-primary-soft/12"
         )}
       >
         <span
           className={cn(
             "truncate font-lux text-sm leading-none font-medium",
             isSelected
-              ? "text-lux-gold-soft"
+              ? "text-gold-soft"
               : isPlaced
-                ? "text-lux-muted"
-                : "text-lux-cream"
+                ? "text-muted-foreground"
+                : "text-foreground"
           )}
         >
           {property.name}
@@ -292,7 +292,7 @@ export function AddPropertiesModal({
             placeholder={text.search}
             className="sm:flex-1"
           />
-          <label className="flex shrink-0 cursor-pointer items-center gap-2 px-1 text-[11.5px] text-lux-muted">
+          <label className="flex shrink-0 cursor-pointer items-center gap-2 px-1 text-[11.5px] text-muted-foreground">
             <Switch
               size="default"
               checked={hidePlaced}
@@ -303,7 +303,7 @@ export function AddPropertiesModal({
           </label>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-lux-muted">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
           <div className="flex flex-col gap-0.5">
             <p className="text-xs font-medium">{counter}</p>
             {showsAllByDefault ? (
@@ -312,8 +312,8 @@ export function AddPropertiesModal({
           </div>
           <ul className="flex flex-wrap items-center gap-3.5">
             {[
-              ["bg-lux-gold-soft", text.legend.selected],
-              ["bg-lux-gold", text.legend.added],
+              ["bg-primary-soft", text.legend.selected],
+              ["bg-primary", text.legend.added],
               ["bg-lux-stone", text.legend.elsewhere],
             ].map(([dot, label]) => (
               <li key={label} className="flex items-center gap-1.5">
@@ -379,7 +379,7 @@ export function AddPropertiesModal({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-lux-cream/12 pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-foreground/12 pt-4">
         <div className="flex items-center gap-3">
           <SegmentBar
             total={GALLERY_PROPERTIES_MAX}
@@ -389,10 +389,10 @@ export function AddPropertiesModal({
             className="hidden w-[127px] sm:flex"
           />
           <div aria-live="polite" className="flex flex-col gap-0.5">
-            <span className="text-[12.5px] font-bold text-lux-cream">
+            <span className="text-[12.5px] font-bold text-foreground">
               {text.selectedCount(chosen.length)}
             </span>
-            <span className="text-[11.5px] text-lux-muted">
+            <span className="text-[11.5px] text-muted-foreground">
               {room === 0
                 ? text.full
                 : chosen.length > 0

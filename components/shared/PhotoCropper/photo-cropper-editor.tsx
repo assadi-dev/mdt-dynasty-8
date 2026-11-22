@@ -49,7 +49,7 @@ function ToolButton({
       aria-label={label}
       title={label}
       onClick={onClick}
-      className="size-9 rounded-md text-lux-muted hover:bg-lux-cream/8 hover:text-lux-cream dark:hover:bg-lux-cream/8"
+      className="size-9 rounded-md text-muted-foreground hover:bg-foreground/8 hover:text-foreground dark:hover:bg-foreground/8"
     >
       <Icon aria-hidden="true" />
     </Button>
@@ -83,7 +83,7 @@ export function PhotoCropperEditor({
   } = controller
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-lux-cream/12 bg-black p-3">
+    <div className="flex flex-col gap-3 rounded-lg border border-foreground/12 bg-black p-3">
       <div className="grid w-full gap-3 sm:grid-cols-[auto_1fr]">
         <div
           role="toolbar"
@@ -130,16 +130,16 @@ export function PhotoCropperEditor({
             }}
             className="h-[260px] w-full sm:h-[300px]"
           />
-          <span className="pointer-events-none absolute top-3 left-3 rounded-full border border-lux-cream/20 bg-lux-ink/70 px-2.5 py-1 text-[11px] font-semibold text-lux-cream backdrop-blur-lux-sm">
+          <span className="dark pointer-events-none absolute top-3 left-3 rounded-full border border-foreground/20 bg-background/70 px-2.5 py-1 text-[11px] font-semibold text-foreground backdrop-blur-lux-sm">
             {aspectRatio === SQUARE_ASPECT_RATIO ? T.ratioSquare : T.ratio}
           </span>
         </div>
       </div>
 
       <div className="flex items-center justify-between gap-3 text-xs">
-        <span className="min-w-0 truncate text-lux-muted">
+        <span className="min-w-0 truncate text-muted-foreground">
           {T.file} :{" "}
-          <span className="text-lux-text-soft">{source.file.name}</span>
+          <span className="text-fg-2">{source.file.name}</span>
         </span>
         <Button
           type="button"
@@ -147,7 +147,7 @@ export function PhotoCropperEditor({
           size="sm"
           disabled={disabled}
           onClick={clear}
-          className="h-8 shrink-0 gap-1.5 rounded-md px-2.5 text-xs font-semibold text-lux-alert-soft/75 hover:bg-lux-alert/12 hover:text-lux-alert-soft"
+          className="h-8 shrink-0 gap-1.5 rounded-md px-2.5 text-xs font-semibold text-danger-text/75 hover:bg-danger/12 hover:text-danger-text"
         >
           <Trash2Icon aria-hidden="true" className="size-3.5" />
           {T.remove}

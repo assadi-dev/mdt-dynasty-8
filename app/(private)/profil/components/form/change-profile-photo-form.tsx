@@ -40,7 +40,7 @@ export function ChangeProfilePhotoForm({
         alt={name}
         initials={showUserInitials(name)}
       />
-      <span className="text-xs text-lux-muted">
+      <span className="text-xs text-muted-foreground">
         {photoUrl ? EMPLOYEE.photoModal.current : EMPLOYEE.photoModal.empty}
       </span>
     </div>
@@ -59,7 +59,7 @@ export function ChangeProfilePhotoForm({
             variant="ghost"
             onClick={remove}
             disabled={isPending}
-            className="h-10 gap-2 rounded-md px-4 font-semibold text-lux-alert-soft/75 hover:bg-lux-alert/12 hover:text-lux-alert-soft"
+            className="h-10 gap-2 rounded-md px-4 font-semibold text-danger-text/75 hover:bg-danger/12 hover:text-danger-text"
           >
             <Trash2Icon aria-hidden="true" />
             {PHOTO_CROPPER.remove}

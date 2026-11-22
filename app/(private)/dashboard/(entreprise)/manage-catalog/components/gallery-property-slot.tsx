@@ -14,7 +14,7 @@ import { GALLERY } from "@/constants/gallery"
 import type { GalleryDraftProperty } from "../types/gallery"
 
 const OVERLAY_BUTTON =
-  "grid place-items-center text-lux-cream outline-none transition-colors focus-visible:shadow-lux-focus"
+  "grid place-items-center text-foreground outline-none transition-colors focus-visible:shadow-lux-focus"
 
 // Un bien placé dans la catégorie (maquette `Y69r3`, « Slot 1 ») : sa couverture sous un voile, la pastille de
 // position (poignée de glissement) en haut à gauche, la croix qui le retire en haut à droite, les flèches ‹ › pour
@@ -45,9 +45,9 @@ export function GalleryPropertySlot({
     <div data-swapy-item={property.id} className="group/item size-full">
       <article
         aria-label={property.name}
-        className="flex size-full flex-col overflow-hidden rounded-[9px] border border-lux-gold/35 bg-lux-surface-3 group-data-[swapy-dragging]/item:shadow-lg"
+        className="flex size-full flex-col overflow-hidden rounded-[9px] border border-primary/35 bg-surface-warm group-data-[swapy-dragging]/item:shadow-lg"
       >
-        <div className="relative min-h-0 flex-1">
+        <div className="dark relative min-h-0 flex-1">
           <PropertyCover
             url={property.coverUrl}
             offline={!property.isOnline}
@@ -61,7 +61,7 @@ export function GalleryPropertySlot({
                   canEdit ? text.dragHandle(property.name, rank) : undefined
                 }
                 className={cn(
-                  "flex h-5 items-center gap-[3px] rounded-full bg-lux-gold pr-[7px] pl-[5px] text-[10.5px] font-bold text-lux-ink",
+                  "flex h-5 items-center gap-[3px] rounded-full bg-primary pr-[7px] pl-[5px] text-[10.5px] font-bold text-primary-foreground",
                   canEdit &&
                     "cursor-grab touch-manipulation active:cursor-grabbing"
                 )}
@@ -79,7 +79,7 @@ export function GalleryPropertySlot({
                   onClick={onRemove}
                   className={cn(
                     OVERLAY_BUTTON,
-                    "size-5 rounded-full bg-lux-ink/70 hover:bg-lux-ink"
+                    "size-5 rounded-full bg-background/70 hover:bg-background"
                   )}
                 >
                   <XIcon aria-hidden="true" className="size-[11px]" />
@@ -91,14 +91,14 @@ export function GalleryPropertySlot({
               {property.isOnline ? (
                 <span />
               ) : (
-                <span className="rounded-full bg-lux-ink/80 px-2 py-0.5 text-[10px] font-semibold text-lux-alert-soft">
+                <span className="rounded-full bg-background/80 px-2 py-0.5 text-[10px] font-semibold text-danger-text">
                   {text.offline}
                 </span>
               )}
               {canEdit ? (
                 <span
                   data-swapy-no-drag
-                  className="flex gap-px rounded-md bg-lux-ink/70 p-px"
+                  className="flex gap-px rounded-md bg-background/70 p-px"
                 >
                   <button
                     type="button"
@@ -107,7 +107,7 @@ export function GalleryPropertySlot({
                     onClick={() => onMove(-1)}
                     className={cn(
                       OVERLAY_BUTTON,
-                      "h-[18px] w-5 rounded-[5px] hover:bg-lux-cream/12 disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent"
+                      "h-[18px] w-5 rounded-[5px] hover:bg-foreground/12 disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent"
                     )}
                   >
                     <ChevronLeftIcon
@@ -122,7 +122,7 @@ export function GalleryPropertySlot({
                     onClick={() => onMove(1)}
                     className={cn(
                       OVERLAY_BUTTON,
-                      "h-[18px] w-5 rounded-[5px] hover:bg-lux-cream/12 disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent"
+                      "h-[18px] w-5 rounded-[5px] hover:bg-foreground/12 disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent"
                     )}
                   >
                     <ChevronRightIcon
@@ -136,7 +136,7 @@ export function GalleryPropertySlot({
           </div>
         </div>
         <div className="flex h-9 shrink-0 items-center px-3">
-          <h3 className="truncate font-lux text-[13.5px] leading-none font-medium text-lux-cream">
+          <h3 className="truncate font-lux text-[13.5px] leading-none font-medium text-foreground">
             {property.name}
           </h3>
         </div>

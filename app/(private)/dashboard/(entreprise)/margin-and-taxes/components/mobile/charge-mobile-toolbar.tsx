@@ -38,7 +38,7 @@ export function ChargeMobileToolbar({
         {filter}
       </div>
       <div className="flex items-center justify-between gap-3">
-        <span className="text-xs text-lux-muted">{count}</span>
+        <span className="text-xs text-muted-foreground">{count}</span>
         {sort}
       </div>
     </div>

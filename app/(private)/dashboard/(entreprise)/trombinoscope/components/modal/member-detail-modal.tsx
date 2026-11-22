@@ -64,7 +64,7 @@ export function MemberDetailModal({
 
   return (
     <>
-      <header className="relative flex h-60 flex-col justify-between overflow-hidden bg-lux-surface-1">
+      <header className="dark relative flex h-60 flex-col justify-between overflow-hidden bg-card">
         <MemberPortrait member={member} />
         <div className="relative flex justify-end p-3">
           <EmployeeDetailClose onClose={close} />
@@ -109,7 +109,7 @@ export function MemberDetailModal({
       </DetailSection>
 
       {!canReadEmployee ? (
-        <p className="border-t border-lux-cream/12 px-[18px] py-[13px] text-[12px] text-lux-muted italic">
+        <p className="border-t border-foreground/12 px-[18px] py-[13px] text-[12px] text-muted-foreground italic">
           {TEAM_MEMBER.detail.restricted}
         </p>
       ) : employee ? (
@@ -150,9 +150,9 @@ export function MemberDetailModal({
       ) : isError ? (
         <div
           role="alert"
-          className="flex flex-col items-center gap-3 border-t border-lux-cream/12 px-6 py-8 text-center"
+          className="flex flex-col items-center gap-3 border-t border-foreground/12 px-6 py-8 text-center"
         >
-          <p className="text-sm text-lux-text-soft">
+          <p className="text-sm text-fg-2">
             {error instanceof NotFound
               ? EMPLOYEE.detail.notFound
               : EMPLOYEE.detail.error}
@@ -162,7 +162,7 @@ export function MemberDetailModal({
               type="button"
               variant="outline"
               onClick={() => refetch()}
-              className="h-9 rounded-md border-lux-gold/50 bg-transparent px-4 text-lux-gold hover:bg-lux-gold/12 hover:text-lux-gold-soft dark:border-lux-gold/50 dark:bg-transparent dark:hover:bg-lux-gold/12"
+              className="h-9 rounded-md border-primary/50 bg-transparent px-4 text-gold hover:bg-primary/12 hover:text-gold-soft dark:border-primary/50 dark:bg-transparent dark:hover:bg-primary/12"
             >
               {EMPLOYEE.detail.retry}
             </Button>
@@ -172,11 +172,11 @@ export function MemberDetailModal({
         <div
           role="status"
           aria-label={EMPLOYEE.detail.loading}
-          className="flex flex-col gap-3 border-t border-lux-cream/12 px-[18px] py-[13px]"
+          className="flex flex-col gap-3 border-t border-foreground/12 px-[18px] py-[13px]"
         >
-          <Skeleton className="h-10 w-full bg-lux-cream/8" />
-          <Skeleton className="h-10 w-full bg-lux-cream/8" />
-          <Skeleton className="h-9 w-full bg-lux-cream/8" />
+          <Skeleton className="h-10 w-full bg-foreground/8" />
+          <Skeleton className="h-10 w-full bg-foreground/8" />
+          <Skeleton className="h-9 w-full bg-foreground/8" />
         </div>
       )}
     </>

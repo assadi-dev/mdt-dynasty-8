@@ -13,6 +13,8 @@ export type PropertyCategoriesSqlUpdate = Partial<
 // Les catégories supprimées (suppression douce) ne sont jamais renvoyées.
 export interface IPropertyCategoriesReadRepository {
   findById(id: string): Promise<PropertyCategoriesSqlInfer | null>
+  // Les lignes demandées (non supprimées), dans n'importe quel ordre : l'avant d'une suppression ou d'un changement de visibilité, pour le journal d'audit.
+  findByIds(ids: string[]): Promise<PropertyCategoriesSqlInfer[]>
   // Casse ignorée, comme l'unicité du nom en base.
   findByName(name: string): Promise<PropertyCategoriesSqlInfer | null>
   // Une page filtrée et triée, le nombre total de lignes qui correspondent aux filtres, et le

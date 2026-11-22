@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils"
 export type DataTableFilterOption = { value: string; label: string }
 
 const TRIGGER =
-  "h-[38px] max-w-64 max-sm:w-full max-sm:max-w-none gap-2 rounded-[10px] border-lux-cream/12 bg-lux-surface-1 px-3 text-[12.5px] font-semibold text-lux-cream hover:bg-lux-cream/8 data-popup-open:border-lux-gold/50 dark:border-lux-cream/12 dark:bg-lux-surface-1 dark:hover:bg-lux-cream/8"
+  "h-[38px] max-w-64 max-sm:w-full max-sm:max-w-none gap-2 rounded-[10px] border-foreground/12 bg-card px-3 text-[12.5px] font-semibold text-foreground hover:bg-foreground/8 data-popup-open:border-primary/50 dark:border-foreground/12 dark:bg-card dark:hover:bg-foreground/8"
 
 // Un filtre à choix multiple de la barre d'outils d'un tableau (« Tous les grades »). Le bouton
 // affiche le choix : `allLabel` sans choix, le libellé s'il n'y en a qu'un, le premier et « +n »
@@ -91,18 +91,18 @@ export function DataTableMultiSelectFilter({
         }
       >
         {Icon ? (
-          <Icon aria-hidden="true" className="size-[15px] text-lux-muted" />
+          <Icon aria-hidden="true" className="size-[15px] text-muted-foreground" />
         ) : null}
         <span className="truncate">{display}</span>
         {selected.length > 0 ? (
-          <span className="grid min-w-5 place-items-center rounded-full bg-lux-gold/16 px-1.5 text-[11px] leading-5 text-lux-gold tabular-nums">
+          <span className="grid min-w-5 place-items-center rounded-full bg-primary/16 px-1.5 text-[11px] leading-5 text-gold tabular-nums">
             {selected.length}
           </span>
         ) : null}
       </ComboboxTrigger>
       <ComboboxContent
         align="start"
-        className="theme-lux w-64 ring-lux-cream/12"
+        className="w-64 ring-foreground/12"
       >
         <ComboboxInput
           placeholder={searchPlaceholder}
@@ -118,13 +118,13 @@ export function DataTableMultiSelectFilter({
           )}
         </ComboboxList>
         {selected.length > 0 ? (
-          <div className="border-t border-lux-cream/12 p-1">
+          <div className="border-t border-foreground/12 p-1">
             <Button
               type="button"
               variant="ghost"
               size="sm"
               onClick={() => onValueChange([])}
-              className="w-full justify-center text-[12.5px] text-lux-muted hover:text-lux-cream"
+              className="w-full justify-center text-[12.5px] text-muted-foreground hover:text-foreground"
             >
               {LIST.table.clearFilter}
             </Button>

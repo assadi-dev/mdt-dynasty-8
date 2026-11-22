@@ -15,7 +15,7 @@ Serveur et page du back-office en place, branchement de l'accueil à faire · 05
   - `property_galleries` : `category_id` (vers `gallery_categories`, `cascade`), `property_id` (vers `properties`,
     `cascade`), `position`. Clé primaire `(category_id, property_id)` : un bien peut être dans plusieurs catégories, une
     fois par catégorie, **sans lien avec `properties.category_id`**. Unique `(category_id, position)`.
-- **Limites** : 5 catégories, 10 biens par catégorie, vérifiées par Zod à la publication (SQL ne sait pas compter les
+- **Limites** : 10 catégories (5 jusqu'au 19/11/2026), 10 biens par catégorie, vérifiées par Zod à la publication (SQL ne sait pas compter les
   lignes). Comme chaque publication remplace tout, elles tiennent toujours.
 - **Publication d'un bloc** : le brouillon reste dans le navigateur ; `PATCH /api/v1/gallery`
   `{ categories: [{ categoryId, isVisible?, propertyIds }] }` remplace toute la galerie en une transaction. Les rangs
@@ -58,7 +58,7 @@ Maquette `Y69r3` (page) et `R28ZY` (fenêtre « Ajouter des biens »), cf. `maqu
   efface. Une galerie rechargée pendant qu'on modifie ne remplace pas le brouillon. Toutes les règles du brouillon sont des
   fonctions pures (`galleryDraftReducer`, `services/gallery.utils.ts`), testées seules.
 - **Étape 1, les catégories** : monter / descendre (flèches), glisser par la poignée, œil (masque sur le site sans retirer),
-  « Ajouter une catégorie · N restantes » (éteint à 5). **Étape 2, la catégorie choisie** : ses 10 cases, ‹ › et croix sur
+  « Ajouter une catégorie · N restantes » (éteint à 10). **Étape 2, la catégorie choisie** : ses 10 cases, ‹ › et croix sur
   chaque bien, glisser par la pastille de position, prochaine case libre = « Ajouter un bien ».
 - **Fenêtre « Ajouter des biens »** : filtre par catégorie de bien, recherche par nom (sans casse ni accents), « Masquer
   les biens placés ailleurs », quatre états de carte (déjà ici, choisi « Position 7 », « Aussi en 02 » qui n'empêche rien,
@@ -130,7 +130,7 @@ Maquette `Y69r3` (page) et `R28ZY` (fenêtre « Ajouter des biens »), cf. `maqu
 - **Accueil : la section « La galerie » affiche la vraie galerie** (demandé le 05/11/2026). Côté serveur, `GallerySection`
   précharge `loadGallery()` (`services/gallery.server.ts`), qui appelle `GalleryServicesImpl.collections()` (une URL relative
   ne se résout pas côté serveur) : le HTML reçu contient déjà les catégories et les biens publiés. Côté navigateur,
-  `fetchGalleryApi` appelle `GET /api/v1/gallery` et valide la réponse (`GallerySchema` : 5 catégories au plus, 4 biens au plus
+  `fetchGalleryApi` appelle `GET /api/v1/gallery` et valide la réponse (`GallerySchema` : 10 catégories au plus, 4 biens au plus
   par catégorie, `available | unavailable`). Même montage que « Les signatures » (`decorators.server.ts`). **Le mock devient
   optionnel** : `NEXT_PUBLIC_USE_GALLERY_MOCK=true` rend les trois catégories de quatre biens de `mocks/gallery.mock.ts`, pour juger
   la mise en page quand la base de dev n'a que quelques biens (le drapeau vit dans `gallery.api.ts`). Ce qu'on voit : les

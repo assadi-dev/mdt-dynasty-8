@@ -51,18 +51,18 @@ export function DecoratorPhotoStep({
     <div className="flex items-center gap-4">
       <DecoratorPhotoFrame src={currentPhotoUrl} alt={T.current} />
       <div className="flex min-w-0 flex-col items-start gap-2">
-        <span className="text-[13.5px] font-semibold text-lux-cream">
+        <span className="text-[13.5px] font-semibold text-foreground">
           {T.current}
         </span>
         {disabled ? (
-          <span className="text-xs text-lux-muted">{T.readOnly}</span>
+          <span className="text-xs text-muted-foreground">{T.readOnly}</span>
         ) : (
           <Button
             type="button"
             variant="ghost"
             size="sm"
             onClick={onRemoveCurrent}
-            className="-ml-2.5 h-8 rounded-md px-2.5 text-xs font-semibold text-lux-alert-soft/75 hover:bg-lux-alert/12 hover:text-lux-alert-soft"
+            className="-ml-2.5 h-8 rounded-md px-2.5 text-xs font-semibold text-danger-text/75 hover:bg-danger/12 hover:text-danger-text"
           >
             {PHOTO_CROPPER.remove}
           </Button>
@@ -73,7 +73,7 @@ export function DecoratorPhotoStep({
     <div className="flex items-center gap-4">
       <DecoratorPhotoFrame initials={initials} />
       <div className="flex min-w-0 flex-col items-start gap-1.5">
-        <span className="text-[13.5px] font-semibold text-lux-cream">
+        <span className="text-[13.5px] font-semibold text-foreground">
           {isPhotoRemoved ? T.removed : T.emptyTitle}
         </span>
         {isPhotoRemoved ? (
@@ -82,12 +82,12 @@ export function DecoratorPhotoStep({
             variant="ghost"
             size="sm"
             onClick={onKeepCurrent}
-            className="-ml-2.5 h-8 rounded-md px-2.5 text-xs font-semibold text-lux-gold hover:bg-lux-gold/12 hover:text-lux-gold-soft"
+            className="-ml-2.5 h-8 rounded-md px-2.5 text-xs font-semibold text-gold hover:bg-primary/12 hover:text-gold-soft"
           >
             {T.restore}
           </Button>
         ) : (
-          <span className="text-xs text-lux-muted">
+          <span className="text-xs text-muted-foreground">
             {disabled && hasPhoto ? T.readOnly : T.emptyDescription}
           </span>
         )}
@@ -98,10 +98,10 @@ export function DecoratorPhotoStep({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
-        <h3 className="text-[13.5px] font-semibold text-lux-cream">
+        <h3 className="text-[13.5px] font-semibold text-foreground">
           {T.title}
         </h3>
-        <span className="rounded-full border border-lux-cream/12 px-2 py-0.5 text-[11px] font-medium text-lux-muted">
+        <span className="rounded-full border border-foreground/12 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
           {T.optional}
         </span>
       </div>

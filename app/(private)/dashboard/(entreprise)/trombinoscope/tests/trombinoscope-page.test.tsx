@@ -207,13 +207,13 @@ describe("carte", () => {
     await screen.findByText("Romy Lyons")
 
     const patron = within(card("Romy Lyons")).getByText("Patron")
-    expect(patron.parentElement).toHaveClass("bg-lux-gold", "text-lux-ink")
+    expect(patron.parentElement).toHaveClass("bg-primary", "text-primary-foreground")
     expect(patron.parentElement?.querySelector("svg")).toHaveClass(
       "lucide-crown"
     )
 
     const employe = within(card("Dominic Weston")).getByText("Employé")
-    expect(employe.parentElement).not.toHaveClass("bg-lux-gold")
+    expect(employe.parentElement).not.toHaveClass("bg-primary")
     expect(employe.parentElement?.querySelector("svg")).toHaveClass(
       "lucide-briefcase"
     )
@@ -282,7 +282,7 @@ describe("carte", () => {
       "transition-[border-color,box-shadow]",
       "duration-250",
       "ease-out",
-      "hover:border-lux-gold",
+      "hover:border-primary",
       "hover:shadow-lux-gold"
     )
 
@@ -294,8 +294,8 @@ describe("carte", () => {
       "duration-250",
       "ease-out",
       "motion-reduce:transition-none",
-      "group-hover:bg-lux-gold",
-      "group-focus-within:bg-lux-gold"
+      "group-hover:bg-primary",
+      "group-focus-within:bg-primary"
     )
 
     // Au repos le bouton est replié, transparent, un peu décalé et réduit ; au survol (ou au focus)

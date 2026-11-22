@@ -1,3 +1,4 @@
+import { dayStart, toDayString } from "@/core/dates"
 import type { CurrentUser } from "@/features/accounts/dto/schema"
 import { AccountsServicesImpl } from "@/features/accounts/services"
 import { RolesServicesImpl } from "@/features/roles/services"
@@ -42,24 +43,11 @@ function weekStartFactory(now: Date) {
   return start
 }
 
-// « 2026-09-14 », en heure du serveur (`toISOString` donnerait la date UTC, parfois la veille).
-function isoDateFactory(date: Date) {
-  const month = String(date.getMonth() + 1).padStart(2, "0")
-  const day = String(date.getDate()).padStart(2, "0")
-  return `${date.getFullYear()}-${month}-${day}`
-}
-
-// Minuit, heure du serveur, du jour « AAAA-MM-JJ » (déjà validé), décalé de `offsetDays` jours.
-function dayStartFactory(day: string, offsetDays = 0) {
-  const [year, month, date] = day.split("-").map(Number)
-  return new Date(year, month - 1, date + offsetDays)
-}
-
 // La période demandée : `from` à minuit, et `to` jusqu'à la fin de son jour (donc le lendemain à minuit, exclu).
 function periodFactory(query: DashboardKpisQuery): DashboardPeriod {
   return {
-    from: query.from ? dayStartFactory(query.from) : null,
-    to: query.to ? dayStartFactory(query.to, 1) : null,
+    from: query.from ? dayStart(query.from) : null,
+    to: query.to ? dayStart(query.to, 1) : null,
   }
 }
 
@@ -151,7 +139,7 @@ function summaryFactory(input: {
       total,
       deltaAmount,
       deltaRate: rateFactory(deltaAmount, total - deltaAmount),
-      since: isoDateFactory(since),
+      since: toDayString(since),
     },
     rentals: countOf("rental"),
     sales: countOf("sale"),

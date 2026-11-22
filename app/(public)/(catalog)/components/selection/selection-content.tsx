@@ -41,7 +41,7 @@ export function SelectionContent() {
     <section
       id={CATALOG.selection.id}
       aria-busy={isPending}
-      className="hidden scroll-mt-24 bg-lux-ink py-20 sm:block lg:pt-26 lg:pb-27.5"
+      className="hidden scroll-mt-24 bg-background py-20 sm:block lg:pt-26 lg:pb-27.5"
     >
       <RevealOnView
         stagger={CASCADE_STAGGER}

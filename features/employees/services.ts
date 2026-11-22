@@ -6,6 +6,7 @@ import {
   Forbidden,
   NotFound,
 } from "@/core/http/http-errors"
+import { creationDates } from "@/core/dates"
 import { toPaginated } from "@/core/params"
 import type {
   EmployeeSuspensionsSqlInfer,
@@ -13,6 +14,8 @@ import type {
 } from "@/db/schemas"
 import type { CurrentUser } from "@/features/accounts/dto/schema"
 import { AccountsServicesImpl } from "@/features/accounts/services"
+import type { RecordAuditDto } from "@/features/audit/dto/schema"
+import { AuditServicesImpl } from "@/features/audit/services"
 import { MediasServicesImpl } from "@/features/medias/services"
 import type { Role } from "@/features/roles/dto/schema"
 import type { Permission } from "@/features/roles/entities/permissions"
@@ -20,6 +23,7 @@ import type { RoleRef } from "@/features/roles/entities/services"
 import { RolesServicesImpl } from "@/features/roles/services"
 import { StorageServicesImpl } from "@/features/storage/services"
 import { ZonesServicesImpl } from "@/features/zones/services"
+import { auditSafely } from "@/lib/audit-safely"
 import { auth } from "@/lib/auth"
 import { ForbiddenError, ValidationError } from "@/lib/errors"
 import { toEmployeeEmail, toEmployeeLogin } from "@/lib/employee-login"
@@ -409,14 +413,178 @@ async function loadProfile(currentUser: CurrentUser) {
 
 type Actor = Awaited<ReturnType<typeof requireActor>>
 
+// L'événement du journal d'audit pour une action d'un administrateur sur le **compte d'un autre** : l'acteur en est l'auteur, la cible
+// est le compte (`userId`), nommé par sa fiche (« Prénom Nom », figé : sans lui, la ligne ne dit pas de qui il s'agit). Les actions
+// qu'un titulaire fait sur son propre compte s'écrivent dans `accounts/` (`selfEventFactory`). Pas d'adresse e-mail, ni de mot de passe.
+function accountEventFactory(
+  authorId: string | null,
+  action:
+    "account.password-changed" | "account.sessions-revoked" | "account.deleted",
+  account: { id: string },
+  person: { firstName: string; lastName: string } | null,
+  context?: Record<string, boolean>
+): RecordAuditDto {
+  return {
+    authorId,
+    action,
+    targetId: account.id,
+    targetLabel: person ? toFullName(person) : null,
+    ...(context && { data: { context } }),
+  }
+}
+
+// ---- Journal d'audit de la fiche (`decisions/historique-des-actions.md`, catégorie « équipe ») -------------------------------
+
+// La fiche telle que le journal la compare : `source` est ce que `AUDIT_FIELDS.employee` lit (le grade en référence figée, l'affectation
+// et les secteurs en listes, la photo en une liste d'un fichier). Jamais d'e-mail ni de mot de passe : le compte n'a pas de champ.
+type AuditSnapshot = { employee: Employee; source: Record<string, unknown> }
+
+// Le nom du fichier d'une photo, pour la figer dans le journal (données brutes : jamais son contenu) ; l'identifiant tient lieu de nom
+// quand le média ne se lit plus.
+async function auditPhotoName(mediaId: string) {
+  try {
+    return (await MediasServicesImpl.getById(mediaId)).originalName
+  } catch {
+    return mediaId
+  }
+}
+
+async function auditSourceFactory(employee: Employee) {
+  const role = employee.account?.role
+  return {
+    firstName: employee.firstName,
+    lastName: employee.lastName,
+    gender: employee.gender,
+    birthDate: employee.birthDate,
+    phone: employee.phone,
+    iban: employee.iban,
+    sectors: employee.sectors.map((name) => ({ id: name, name })),
+    zoneIds: employee.zones.map(({ id, name }) => ({ id, name })),
+    roleId: role ? { id: role.id, label: role.name } : null,
+    photoId: employee.photoId
+      ? [{ id: employee.photoId, name: await auditPhotoName(employee.photoId) }]
+      : [],
+  }
+}
+
+// L'avant d'une écriture sur la fiche : relue **avant** l'écriture (PostgreSQL ne rend pas l'ancienne ligne d'un `UPDATE … RETURNING`).
+// Une fiche introuvable n'est pas une panne : l'écriture qui suit la refusera (`NotFound`), il n'y a alors rien à journaliser.
+async function readForAudit(id: string): Promise<AuditSnapshot | null> {
+  try {
+    const employee = await loadEmployee(id)
+    return { employee, source: await auditSourceFactory(employee) }
+  } catch (error) {
+    if (!(error instanceof NotFound)) {
+      console.error("[audit] Action non journalisée (préparation).", error)
+    }
+    return null
+  }
+}
+
+// L'événement du journal pour une fiche : « Prénom Nom » figé, son téléphone (et son ancien nom, en cas de renommage) cherchables.
+function employeeEventFactory(
+  authorId: string | null,
+  action:
+    | "employee.created"
+    | "employee.updated"
+    | "employee.deleted"
+    | "employee.suspended"
+    | "employee.suspension-lifted",
+  employee: Pick<Employee, "id" | "firstName" | "lastName"> & {
+    phone?: string | null
+  },
+  data?: RecordAuditDto["data"],
+  formerName?: string
+): RecordAuditDto {
+  const label = toFullName(employee)
+  return {
+    authorId,
+    action,
+    targetId: employee.id,
+    targetLabel: label,
+    searchTerms: [
+      employee.phone,
+      formerName !== label ? formerName : undefined,
+    ].filter((term): term is string => Boolean(term)),
+    ...(data && { data }),
+  }
+}
+
+// Le nom d'un grade, lu dans une référence figée `{ id, label }` de `changes` ; `null` sans grade.
+function roleNameOf(reference: unknown) {
+  return typeof reference === "object" &&
+    reference !== null &&
+    "label" in reference &&
+    typeof reference.label === "string"
+    ? reference.label
+    : null
+}
+
+// `employee.updated` : ce qui a changé entre l'avant (lu avant l'écriture) et l'après (la fiche relue). **Rien** quand rien n'a changé
+// (renvoyer les mêmes valeurs, attribuer le grade que l'employé a déjà). `null` aussi quand l'avant n'a pas pu être lu.
+function updatedEvent(
+  authorId: string | null,
+  before: AuditSnapshot | null,
+  after: Employee | (() => Promise<Employee>)
+): Promise<RecordAuditDto | null> {
+  return auditSafely(async () => {
+    if (!before) return null
+    const employee = typeof after === "function" ? await after() : after
+    const changes = AuditServicesImpl.changes(
+      "employee",
+      before.source,
+      await auditSourceFactory(employee)
+    )
+    if (changes.length === 0) return null
+    // Un changement de grade : les identifiants sont dans `changes` (`from.id`, `to.id`), les **noms** sont aussi écrits en clair dans
+    // le contexte (`previousRole`, `role`) : la liste en tire « Employé → Manageur » sans charger `changes`, et le nom reste lisible
+    // quel que soit le sort du rôle (renommé, supprimé).
+    const grade = changes.find((change) => change.field === "roleId")
+    return employeeEventFactory(
+      authorId,
+      "employee.updated",
+      employee,
+      {
+        changes,
+        ...(grade &&
+          "from" in grade && {
+            context: {
+              previousRole: roleNameOf(grade.from),
+              role: roleNameOf(grade.to),
+            },
+          }),
+      },
+      toFullName(before.employee)
+    )
+  })
+}
+
+async function recordUpdate(
+  authorId: string | null,
+  before: AuditSnapshot | null,
+  after: Employee | (() => Promise<Employee>)
+) {
+  const event = await updatedEvent(authorId, before, after)
+  if (event) await AuditServicesImpl.record(event)
+}
+
 // Supprime un employé : son compte de connexion, puis sa fiche (archivée). Les droits de l'acteur
 // sont déjà vérifiés (`requireActor`) ; les règles propres à cet employé le sont ici — c'est ce
 // que `delete` applique une fois et `deleteMany` à chaque employé de la sélection.
-async function deleteEmployee({ currentUser, actorRole }: Actor, id: string) {
+async function deleteEmployee(
+  { currentUser, actorRole }: Actor,
+  id: string,
+  events: RecordAuditDto[]
+) {
   const row = await requireEmployee(id)
   // Se supprimer soi-même passe par « Mon profil › Préférences » (mot de passe redemandé).
   if (isSelf(currentUser, row)) throw new Conflict(OWN_ACCOUNT)
   assertCanManage(actorRole, row)
+
+  // Une fiche **sans compte** : son archivage est un événement d'équipe (`employee.deleted`, l'instantané de la fiche). Avec un compte,
+  // la suppression du compte (`account.deleted`) est la ligne du journal : la fiche archivée n'en ajoute pas une seconde. L'instantané
+  // est lu avant l'archivage, la ligne n'est écrite qu'après.
+  const before = row.account ? null : await readForAudit(row.employee.id)
 
   // Le compte part avant la fiche : s'il échoue, rien n'a changé ; si c'est la fiche, plus
   // personne ne peut se connecter et l'appel se rejoue (la fiche, déliée, n'a plus de compte
@@ -424,8 +592,30 @@ async function deleteEmployee({ currentUser, actorRole }: Actor, id: string) {
   if (row.account) {
     if (row.account.role) await assertNotLastAdmin(row.account.role)
     await deleteLogin(row.account.id)
+    // Le compte est supprimé : la ligne du journal est due, même si l'archivage de la fiche échoue ensuite. Une fiche sans compte
+    // n'écrit rien ici (la suppression d'un employé est un événement d'équipe, pas de compte).
+    events.push(
+      accountEventFactory(
+        currentUser.employeeId,
+        "account.deleted",
+        row.account,
+        row.employee
+      )
+    )
   }
   await EmployeesWriteRepositoriesImpl.archive(row.employee.id)
+  if (before) {
+    // L'archivage est fait : préparer la ligne ne fait jamais échouer la suppression.
+    const event = await auditSafely(async () =>
+      employeeEventFactory(
+        currentUser.employeeId,
+        "employee.deleted",
+        before.employee,
+        { snapshot: AuditServicesImpl.values("employee", before.source) }
+      )
+    )
+    if (event) events.push(event)
+  }
 }
 
 // Suspend un employé : la suspension entre dans l'historique, datée de `startedAt` (absent :
@@ -437,7 +627,8 @@ async function deleteEmployee({ currentUser, actorRole }: Actor, id: string) {
 async function suspendEmployee(
   { currentUser, actorRole }: Actor,
   id: string,
-  { reason, startedAt, endedAt }: SuspendEmployee
+  { reason, startedAt, endedAt }: SuspendEmployee,
+  events: RecordAuditDto[]
 ) {
   const row = await requireEmployee(id)
   const account = requireAccount(row)
@@ -445,19 +636,40 @@ async function suspendEmployee(
   assertCanManage(actorRole, row)
   if (account.suspended) throw new Conflict(ALREADY_SUSPENDED)
 
+  const start = startedAt ?? new Date()
   await EmployeesWriteRepositoriesImpl.createSuspension({
     employeeId: row.employee.id,
     reason,
-    startedAt: startedAt ?? new Date(),
+    startedAt: start,
     endedAt,
   })
+  // La suspension est posée : la ligne du journal est due, même si la fermeture des sessions échoue ensuite (`endedAt: null`,
+  // sans fin).
+  events.push(
+    employeeEventFactory(
+      currentUser.employeeId,
+      "employee.suspended",
+      row.employee,
+      {
+        context: {
+          reason,
+          startedAt: start.toISOString(),
+          endedAt: endedAt ? endedAt.toISOString() : null,
+        },
+      }
+    )
+  )
   await closeSessions(account.id)
 }
 
 // Lève la suspension d'un employé avant son terme : la fin de la suspension en cours est ramenée à
 // l'instant de l'appel, le compte se rouvre aussitôt. Rien d'autre à défaire : le compte ne porte
 // aucun blocage.
-async function liftSuspension({ actorRole }: Actor, id: string) {
+async function liftSuspension(
+  { currentUser, actorRole }: Actor,
+  id: string,
+  events: RecordAuditDto[]
+) {
   const row = await requireEmployee(id)
   const account = requireAccount(row)
   assertCanManage(actorRole, row)
@@ -466,6 +678,13 @@ async function liftSuspension({ actorRole }: Actor, id: string) {
   await EmployeesWriteRepositoriesImpl.endSuspensions(
     row.employee.id,
     new Date()
+  )
+  events.push(
+    employeeEventFactory(
+      currentUser.employeeId,
+      "employee.suspension-lifted",
+      row.employee
+    )
   )
 }
 
@@ -511,7 +730,8 @@ async function setEmployeeZones(
 // ce que `revokeSessions` applique une fois et `revokeSessionsMany` à chacun.
 async function revokeEmployeeSessions(
   { currentUser, actorRole }: Actor,
-  id: string
+  id: string,
+  events: RecordAuditDto[]
 ) {
   const row = await requireEmployee(id)
   const account = requireAccount(row)
@@ -520,6 +740,14 @@ async function revokeEmployeeSessions(
 
   const ctx = await auth.$context
   await ctx.internalAdapter.deleteUserSessions(account.id)
+  events.push(
+    accountEventFactory(
+      currentUser.employeeId,
+      "account.sessions-revoked",
+      account,
+      row.employee
+    )
+  )
 }
 
 // Le grade demandé : il existe, et l'acteur peut le donner. Vérifié une fois par demande.
@@ -572,6 +800,7 @@ export const EmployeesServicesImpl: EmployeesServices = {
     if (!result.success) throw new ValidationError(result.error)
     const currentUser = await AccountsServicesImpl.requireUser()
     const row = await findMyEmployee(currentUser)
+    const before = await readForAudit(row.id)
     await EmployeesWriteRepositoriesImpl.updateProfile(row.id, {
       firstName: result.data.firstName,
       lastName: result.data.lastName,
@@ -586,6 +815,10 @@ export const EmployeesServicesImpl: EmployeesServices = {
       firstName: result.data.firstName,
       lastName: result.data.lastName,
     })
+    // Sa propre fiche : il en est l'auteur. Rien n'est écrit si rien n'a changé.
+    await recordUpdate(currentUser.employeeId, before, () =>
+      loadEmployee(row.id)
+    )
     return loadProfile(currentUser)
   },
 
@@ -660,7 +893,7 @@ export const EmployeesServicesImpl: EmployeesServices = {
   },
 
   async create(dto) {
-    const { actorRole } = await requireActor(
+    const { currentUser, actorRole } = await requireActor(
       "employee:create",
       "account:create"
     )
@@ -691,6 +924,7 @@ export const EmployeesServicesImpl: EmployeesServices = {
           birthDate: data.birthDate || null,
           phone: data.phone,
           iban: data.iban || null,
+          ...creationDates(data.createdAt),
         },
         data.sectors,
         data.zoneIds
@@ -700,10 +934,24 @@ export const EmployeesServicesImpl: EmployeesServices = {
       await deleteLogin(userId)
       throw error
     }
-    return {
-      employee: await loadEmployee(employeeId),
-      temporaryPassword: data.password ? null : password,
-    }
+    const employee = await loadEmployee(employeeId)
+    // La fiche et son compte naissent ensemble : une seule ligne, la saisie de la fiche (jamais l'e-mail ni le mot de passe).
+    await auditSafely(async () =>
+      AuditServicesImpl.record(
+        employeeEventFactory(
+          currentUser.employeeId,
+          "employee.created",
+          employee,
+          {
+            input: AuditServicesImpl.values(
+              "employee",
+              await auditSourceFactory(employee)
+            ),
+          }
+        )
+      )
+    )
+    return { employee, temporaryPassword: data.password ? null : password }
   },
 
   async checkLogin(dto) {
@@ -724,6 +972,8 @@ export const EmployeesServicesImpl: EmployeesServices = {
     if (!isSelf(currentUser, row)) assertCanManage(actorRole, row)
     if (zoneIds) await assertZonesExist(zoneIds)
 
+    // L'avant, relu avant l'écriture : le journal écrit ce qui a changé.
+    const before = await readForAudit(employeeId)
     await EmployeesWriteRepositoriesImpl.update(
       employeeId,
       updateFactory(fields),
@@ -744,27 +994,42 @@ export const EmployeesServicesImpl: EmployeesServices = {
         })
       )
     }
-    return loadEmployee(employeeId)
+    const employee = await loadEmployee(employeeId)
+    await recordUpdate(currentUser.employeeId, before, employee)
+    return employee
   },
 
   async delete(id) {
     const actor = await requireActor("employee:delete", "account:delete")
-    await deleteEmployee(actor, unwrap(employeesValidator.validateId(id)))
+    const events: RecordAuditDto[] = []
+    try {
+      await deleteEmployee(
+        actor,
+        unwrap(employeesValidator.validateId(id)),
+        events
+      )
+    } finally {
+      // Le journal reçoit ce qui a été fait, même si l'archivage de la fiche a échoué après la suppression du compte.
+      await AuditServicesImpl.recordMany(events)
+    }
   },
 
   async deleteMany(dto) {
     const actor = await requireActor("employee:delete", "account:delete")
     const { ids } = unwrap(employeesValidator.validateDeleteMany(dto))
     const result: ManyEmployeesResult = { success: [], fail: [] }
+    const events: RecordAuditDto[] = []
     // Un par un : « dernier Admin » compte les comptes restants, il doit voir ceux déjà supprimés.
     for (const id of ids) {
       try {
-        await deleteEmployee(actor, id)
+        await deleteEmployee(actor, id, events)
         result.success.push(id)
       } catch (error) {
         result.fail.push({ id, reason: failureReason(error, DELETE_FAILED) })
       }
     }
+    // Une ligne par compte réellement supprimé, en un lot.
+    await AuditServicesImpl.recordMany(events)
     return result
   },
 
@@ -779,6 +1044,16 @@ export const EmployeesServicesImpl: EmployeesServices = {
 
     const temporaryPassword = generateTemporaryPassword()
     await changeLoginPassword(account.id, temporaryPassword)
+    // `temporary` : le mot de passe a été généré par l'administrateur (le journal ne garde jamais le mot de passe lui-même).
+    await AuditServicesImpl.record(
+      accountEventFactory(
+        currentUser.employeeId,
+        "account.password-changed",
+        account,
+        row.employee,
+        { temporary: true }
+      )
+    )
     return { temporaryPassword }
   },
 
@@ -793,28 +1068,43 @@ export const EmployeesServicesImpl: EmployeesServices = {
         userId !== currentUser.id && (!role || canManageMember(actorRole, role))
     )
     const ctx = await auth.$context
-    for (const { userId } of targets) {
+    const events: RecordAuditDto[] = []
+    for (const { userId, employee } of targets) {
       await ctx.internalAdapter.deleteUserSessions(userId)
+      events.push(
+        accountEventFactory(
+          currentUser.employeeId,
+          "account.sessions-revoked",
+          { id: userId },
+          employee
+        )
+      )
     }
+    // Une ligne par compte déconnecté, en un lot : « 12 comptes déconnectés » se lit en une ligne dépliable.
+    await AuditServicesImpl.recordMany(events)
     return { count: targets.length }
   },
 
   async revokeSessions(id) {
     const actor = await requireActor("account:revoke-sessions")
+    const events: RecordAuditDto[] = []
     await revokeEmployeeSessions(
       actor,
-      unwrap(employeesValidator.validateId(id))
+      unwrap(employeesValidator.validateId(id)),
+      events
     )
+    await AuditServicesImpl.recordMany(events)
   },
 
   async revokeSessionsMany(dto) {
     const actor = await requireActor("account:revoke-sessions")
     const { ids } = unwrap(employeesValidator.validateRevokeSessionsMany(dto))
     const result: ManyEmployeesResult = { success: [], fail: [] }
+    const events: RecordAuditDto[] = []
     // Un par un, dans l'ordre : même parcours que `suspendMany`.
     for (const id of ids) {
       try {
-        await revokeEmployeeSessions(actor, id)
+        await revokeEmployeeSessions(actor, id, events)
         result.success.push(id)
       } catch (error) {
         result.fail.push({
@@ -823,6 +1113,8 @@ export const EmployeesServicesImpl: EmployeesServices = {
         })
       }
     }
+    // Une ligne par compte déconnecté, en un lot.
+    await AuditServicesImpl.recordMany(events)
     return result
   },
 
@@ -848,9 +1140,13 @@ export const EmployeesServicesImpl: EmployeesServices = {
         throw new BadRequest("Le fichier doit être une image.")
       }
     }
+    // L'avant, relu avant l'écriture : le nom de l'ancienne photo s'y lit encore (son fichier est retiré ensuite).
+    const before = await readForAudit(employeeId)
     await EmployeesWriteRepositoriesImpl.setPhoto(employeeId, photoId)
     if (previousPhotoId) await discardPhoto(previousPhotoId)
-    return loadEmployee(employeeId)
+    const employee = await loadEmployee(employeeId)
+    await recordUpdate(currentUser.employeeId, before, employee)
+    return employee
   },
 
   async changeRole(id, dto) {
@@ -863,8 +1159,12 @@ export const EmployeesServicesImpl: EmployeesServices = {
     assertCanManage(actor.actorRole, row)
 
     const role = await requireAssignableRole(actor.actorRole, roleId)
+    const before = await readForAudit(employeeId)
     await changeEmployeeRole(actor, employeeId, role)
-    return loadEmployee(employeeId)
+    const employee = await loadEmployee(employeeId)
+    // Le grade est un champ de la fiche : ancien et nouveau grade. Rien si l'employé avait déjà ce grade.
+    await recordUpdate(actor.currentUser.employeeId, before, employee)
+    return employee
   },
 
   async changeRoleMany(dto) {
@@ -875,11 +1175,19 @@ export const EmployeesServicesImpl: EmployeesServices = {
     // Le grade est le même pour tous : vérifié une fois, il refuse toute la demande.
     const role = await requireAssignableRole(actor.actorRole, roleId)
     const result: ManyEmployeesResult = { success: [], fail: [] }
+    const events: RecordAuditDto[] = []
     // Un par un, dans l'ordre : « dernier Admin » doit voir les rétrogradations précédentes.
     for (const id of ids) {
       try {
+        const before = await readForAudit(id)
         await changeEmployeeRole(actor, id, role)
         result.success.push(id)
+        const event = await updatedEvent(
+          actor.currentUser.employeeId,
+          before,
+          () => loadEmployee(id)
+        )
+        if (event) events.push(event)
       } catch (error) {
         result.fail.push({
           id,
@@ -887,6 +1195,8 @@ export const EmployeesServicesImpl: EmployeesServices = {
         })
       }
     }
+    // Une ligne par employé dont le grade a changé, en un lot.
+    await AuditServicesImpl.recordMany(events)
     return result
   },
 
@@ -898,15 +1208,25 @@ export const EmployeesServicesImpl: EmployeesServices = {
     // Les zones sont les mêmes pour tous : vérifiées une fois, une zone inconnue refuse toute la demande.
     await assertZonesExist(zoneIds)
     const result: ManyEmployeesResult = { success: [], fail: [] }
+    const events: RecordAuditDto[] = []
     // Un par un, dans l'ordre : même parcours que `changeRoleMany`.
     for (const id of ids) {
       try {
+        const before = await readForAudit(id)
         await setEmployeeZones(actor, id, zoneIds)
         result.success.push(id)
+        const event = await updatedEvent(
+          actor.currentUser.employeeId,
+          before,
+          () => loadEmployee(id)
+        )
+        if (event) events.push(event)
       } catch (error) {
         result.fail.push({ id, reason: failureReason(error, SET_ZONES_FAILED) })
       }
     }
+    // Une ligne par employé dont l'affectation a changé, en un lot.
+    await AuditServicesImpl.recordMany(events)
     return result
   },
 
@@ -914,7 +1234,13 @@ export const EmployeesServicesImpl: EmployeesServices = {
     const actor = await requireActor("account:suspend")
     const employeeId = unwrap(employeesValidator.validateId(id))
     const data = unwrap(employeesValidator.validateSuspend(dto))
-    await suspendEmployee(actor, employeeId, data)
+    const events: RecordAuditDto[] = []
+    try {
+      await suspendEmployee(actor, employeeId, data, events)
+    } finally {
+      // La suspension posée est journalisée même si la fermeture des sessions a échoué ensuite.
+      await AuditServicesImpl.recordMany(events)
+    }
     return loadEmployee(employeeId)
   },
 
@@ -924,22 +1250,27 @@ export const EmployeesServicesImpl: EmployeesServices = {
       employeesValidator.validateSuspendMany(dto)
     )
     const result: ManyEmployeesResult = { success: [], fail: [] }
+    const events: RecordAuditDto[] = []
     // Un par un, dans l'ordre : même parcours que `deleteMany`.
     for (const id of ids) {
       try {
-        await suspendEmployee(actor, id, suspension)
+        await suspendEmployee(actor, id, suspension, events)
         result.success.push(id)
       } catch (error) {
         result.fail.push({ id, reason: failureReason(error, SUSPEND_FAILED) })
       }
     }
+    // Une ligne par suspension réellement posée, en un lot.
+    await AuditServicesImpl.recordMany(events)
     return result
   },
 
   async lift(id) {
     const actor = await requireActor("account:unsuspend")
     const employeeId = unwrap(employeesValidator.validateId(id))
-    await liftSuspension(actor, employeeId)
+    const events: RecordAuditDto[] = []
+    await liftSuspension(actor, employeeId, events)
+    await AuditServicesImpl.recordMany(events)
     return loadEmployee(employeeId)
   },
 
@@ -947,15 +1278,18 @@ export const EmployeesServicesImpl: EmployeesServices = {
     const actor = await requireActor("account:unsuspend")
     const { ids } = unwrap(employeesValidator.validateLiftMany(dto))
     const result: ManyEmployeesResult = { success: [], fail: [] }
+    const events: RecordAuditDto[] = []
     // Un par un, dans l'ordre : même parcours que `deleteMany` et `suspendMany`.
     for (const id of ids) {
       try {
-        await liftSuspension(actor, id)
+        await liftSuspension(actor, id, events)
         result.success.push(id)
       } catch (error) {
         result.fail.push({ id, reason: failureReason(error, LIFT_FAILED) })
       }
     }
+    // Une ligne par suspension réellement levée, en un lot.
+    await AuditServicesImpl.recordMany(events)
     return result
   },
 

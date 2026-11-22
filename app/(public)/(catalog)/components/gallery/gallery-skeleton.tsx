@@ -6,7 +6,7 @@ import {
 
 // Le squelette de la Galerie, aux dimensions des vraies catégories (en-tête de 40 px, cartes de 400 dès `xl`, au rapport du grand écran dessous) : la page ne bouge
 // pas quand les biens arrivent. Il n'apparaît qu'au premier chargement sans données préchargées.
-const BLOCK = "animate-pulse rounded-lg bg-lux-surface-1"
+const BLOCK = "animate-pulse rounded-lg bg-card"
 
 export function GallerySkeleton() {
   return (

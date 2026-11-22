@@ -32,7 +32,7 @@ import { PercentField } from "./percent-field"
 // Dès `sm`, la fenêtre est resserrée pour tenir dans un écran de bureau court (champs de 36 px au lieu de 44,
 // cartes et espaces réduits) ; la feuille du bas mobile garde ses cibles tactiles.
 const CHOICE_CARD =
-  "border-lux-cream/12 bg-lux-surface-1 text-lux-cream hover:bg-lux-surface-3 has-[[data-checked]]:border-lux-gold/50 has-[[data-checked]]:bg-lux-gold/12 has-[:focus-visible]:shadow-lux-focus sm:gap-0.5 sm:px-3 sm:py-2"
+  "border-foreground/12 bg-card text-foreground hover:bg-surface-warm has-[[data-checked]]:border-primary/50 has-[[data-checked]]:bg-primary/12 has-[:focus-visible]:shadow-lux-focus sm:gap-0.5 sm:px-3 sm:py-2"
 const COMPACT_FIELD = {
   ...LUX_FIELD,
   className: cn(LUX_FIELD.className, "sm:h-9 sm:text-[13px]"),
@@ -54,7 +54,7 @@ const COMMERCIAL_MODE_OPTIONS = TRANSACTION_COMMERCIAL_MODES.map((mode) => {
     label: MARGIN.commercialMode[mode],
     description:
       mode === "rental" ? MARGIN.form.rentalHint : MARGIN.form.saleHint,
-    icon: <Icon className="size-4 text-lux-gold-soft" />,
+    icon: <Icon className="size-4 text-gold-soft" />,
   }
 })
 
@@ -155,7 +155,7 @@ export function MarginForm({
           </RevealItem>
         ) : zones.isError && !zones.isForbidden ? (
           <RevealItem>
-            <p role="status" className="text-xs text-lux-muted">
+            <p role="status" className="text-xs text-muted-foreground">
               {MARGIN.form.zoneLoadError}
             </p>
           </RevealItem>
@@ -172,10 +172,10 @@ export function MarginForm({
             labelClassName={LUX_FIELD.labelClassName}
             errorClassName={LUX_FIELD.errorClassName}
             cardClassName={CHOICE_CARD}
-            titleClassName="text-lux-cream"
-            descriptionClassName="text-lux-text-dim sm:text-xs"
-            indicatorClassName="border-lux-cream/30 group-has-[[data-checked]]/card:border-lux-gold"
-            indicatorDotClassName="bg-lux-gold group-has-[[data-checked]]/card:scale-100"
+            titleClassName="text-foreground"
+            descriptionClassName="text-meta sm:text-xs"
+            indicatorClassName="border-foreground/30 group-has-[[data-checked]]/card:border-primary"
+            indicatorDotClassName="bg-primary group-has-[[data-checked]]/card:scale-100"
           />
         </RevealItem>
 
@@ -198,10 +198,10 @@ export function MarginForm({
               labelClassName={LUX_FIELD.labelClassName}
               errorClassName={LUX_FIELD.errorClassName}
               cardClassName={CHOICE_CARD}
-              titleClassName="text-lux-cream"
-              descriptionClassName="text-lux-text-dim sm:text-xs"
-              indicatorClassName="border-lux-cream/30 group-has-[[data-checked]]/card:border-lux-gold"
-              indicatorDotClassName="bg-lux-gold group-has-[[data-checked]]/card:scale-100"
+              titleClassName="text-foreground"
+              descriptionClassName="text-meta sm:text-xs"
+              indicatorClassName="border-foreground/30 group-has-[[data-checked]]/card:border-primary"
+              indicatorDotClassName="bg-primary group-has-[[data-checked]]/card:scale-100"
             />
           )}
         </RevealItem>

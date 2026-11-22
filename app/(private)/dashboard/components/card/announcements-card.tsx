@@ -27,23 +27,23 @@ export function AnnouncementsCard() {
         <div className="flex min-w-0 items-center gap-2.5">
           <span
             aria-hidden="true"
-            className="grid size-8 shrink-0 place-items-center rounded-lg bg-lux-gold/16 text-lux-gold"
+            className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/16 text-gold"
           >
             <MegaphoneIcon className="size-4" />
           </span>
           <h2
             id="announcements-title"
-            className="truncate text-[15px] leading-[18px] font-semibold text-lux-cream"
+            className="truncate text-[15px] leading-[18px] font-semibold text-foreground"
           >
             {TEXTS.title}
           </h2>
         </div>
-        <span className="shrink-0 rounded-full bg-lux-gold px-2.5 py-1 text-[10.5px] leading-none font-bold tracking-wide text-lux-ink uppercase">
+        <span className="shrink-0 rounded-full bg-primary px-2.5 py-1 text-[10.5px] leading-none font-bold tracking-wide text-primary-foreground uppercase">
           {TEXTS.soon}
         </span>
       </div>
 
-      <div className="relative aspect-video w-full overflow-hidden rounded-[10px] bg-lux-ink">
+      <div className="dark relative aspect-video w-full overflow-hidden rounded-[10px] bg-background">
         <video
           aria-hidden="true"
           tabIndex={-1}

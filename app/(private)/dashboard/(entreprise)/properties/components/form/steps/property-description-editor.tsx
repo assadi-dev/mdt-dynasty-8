@@ -46,10 +46,10 @@ function DescriptionRow({
     <div>
       <div className="flex items-center gap-3.5">
         <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
-          <p className="text-[13.5px] leading-4 font-semibold text-lux-cream">
+          <p className="text-[13.5px] leading-4 font-semibold text-foreground">
             {PROPERTY.form.description}
           </p>
-          <p className="text-xs leading-[15px] text-lux-muted">
+          <p className="text-xs leading-[15px] text-muted-foreground">
             {PROPERTY.form.descriptionHint}
           </p>
         </div>
@@ -58,14 +58,14 @@ function DescriptionRow({
           variant="outline"
           aria-haspopup="dialog"
           onClick={openEditor}
-          className="h-[34px] shrink-0 gap-2 rounded-[10px] border-lux-cream/12 bg-lux-ink px-3.5 text-[13px] font-medium text-lux-cream hover:bg-lux-cream/8 dark:border-lux-cream/12 dark:bg-lux-ink dark:hover:bg-lux-cream/8"
+          className="h-[34px] shrink-0 gap-2 rounded-[10px] border-foreground/12 bg-background px-3.5 text-[13px] font-medium text-foreground hover:bg-foreground/8 dark:border-foreground/12 dark:bg-background dark:hover:bg-foreground/8"
         >
           <PenLineIcon className="size-[15px]" />
           {value ? PROPERTY.form.edit : PROPERTY.form.write}
         </Button>
       </div>
       {count > 0 ? (
-        <p className="mt-3 text-[12.5px] text-lux-text-soft tabular-nums">
+        <p className="mt-3 text-[12.5px] text-fg-2 tabular-nums">
           {PROPERTY.form.descriptionCount(count)}
         </p>
       ) : null}

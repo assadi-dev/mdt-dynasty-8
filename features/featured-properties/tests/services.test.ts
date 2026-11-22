@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest"
 
 import { BadRequest } from "@/core/http/http-errors"
 import { AccountsServicesImpl } from "@/features/accounts/services"
+import { AuditServicesImpl } from "@/features/audit/services"
 import { PropertyCategoriesServicesImpl } from "@/features/property-categories/services"
 import { PropertyPhotosServicesImpl } from "@/features/property-photos/services"
 import { PropertyTypesServicesImpl } from "@/features/property-types/services"
@@ -17,6 +18,18 @@ import { FeaturedPropertiesServicesImpl } from "../services"
 vi.mock("@/features/accounts/services", () => ({
   AccountsServicesImpl: { requirePermission: vi.fn() },
 }))
+vi.mock("@/features/audit/services", async () => {
+  const diff = await vi.importActual<
+    typeof import("@/features/audit/entities/audit-diff")
+  >("@/features/audit/entities/audit-diff")
+  return {
+    AuditServicesImpl: {
+      record: vi.fn(),
+      changes: diff.auditChanges,
+      values: diff.auditValues,
+    },
+  }
+})
 vi.mock("@/features/property-photos/services", () => ({
   PropertyPhotosServicesImpl: { uncheckedCoverUrls: vi.fn() },
 }))
@@ -39,6 +52,7 @@ vi.mock("../repositories/write", () => ({
 }))
 
 const accounts = vi.mocked(AccountsServicesImpl)
+const audit = vi.mocked(AuditServicesImpl)
 const photos = vi.mocked(PropertyPhotosServicesImpl)
 const categories = vi.mocked(PropertyCategoriesServicesImpl)
 const types = vi.mocked(PropertyTypesServicesImpl)
@@ -294,5 +308,157 @@ describe("publish", () => {
   test("une liste vide vide la section", async () => {
     await FeaturedPropertiesServicesImpl.publish({ propertyIds: [] })
     expect(write.replace).toHaveBeenCalledWith([])
+  })
+})
+
+describe("journal d'audit", () => {
+  // Les biens placés (leurs identifiants, nommés « Bien <id> »), dans l'ordre d'affichage. `before` se lit à la première lecture (avant
+  // l'écriture), `after` à la suivante (la liste relue par la publication).
+  function publishing(before: string[], after: string[]) {
+    read.findPlaced
+      .mockResolvedValueOnce(before.map((id) => property(id)))
+      .mockResolvedValueOnce(after.map((id) => property(id)))
+    return FeaturedPropertiesServicesImpl.publish({ propertyIds: after })
+  }
+
+  const changesOf = () => audit.record.mock.calls[0][0].data?.changes
+  const item = (id: string) => ({ id, name: `Bien ${id}` })
+  const main = (id: string) => ({ id, label: `Bien ${id}` })
+
+  beforeEach(() => {
+    accounts.requirePermission.mockResolvedValue({
+      employeeId: "emp-1",
+    } as never)
+    read.findCandidates.mockImplementation(async (ids) =>
+      ids.map((id) => ({ id, isOnline: true }))
+    )
+    photos.uncheckedCoverUrls.mockImplementation(async (ids) =>
+      coversOf(...ids)
+    )
+  })
+
+  test("première publication : les biens ajoutés et la grande carte ; l'auteur, la cible, les noms cherchables", async () => {
+    await publishing([], ["a", "b"])
+
+    expect(audit.record).toHaveBeenCalledTimes(1)
+    expect(audit.record).toHaveBeenCalledWith({
+      authorId: "emp-1",
+      action: "featured-property.updated",
+      targetId: null,
+      targetLabel: "Biens d'exception",
+      searchTerms: ["Bien a", "Bien b"],
+      data: {
+        changes: [
+          { field: "properties", added: [item("a"), item("b")], removed: [] },
+          { field: "mainProperty", from: null, to: main("a") },
+        ],
+      },
+    })
+  })
+
+  test("un bien ajouté à la fin : seule la liste change (ni l'ordre ni la grande carte)", async () => {
+    await publishing(["a", "b"], ["a", "b", "c"])
+    expect(changesOf()).toEqual([
+      { field: "properties", added: [item("c")], removed: [] },
+    ])
+  })
+
+  test("un bien ajouté en tête devient la grande carte, ce que l'ordre ne dirait pas", async () => {
+    await publishing(["a", "b"], ["c", "a", "b"])
+    expect(changesOf()).toEqual([
+      { field: "properties", added: [item("c")], removed: [] },
+      { field: "mainProperty", from: main("a"), to: main("c") },
+    ])
+  })
+
+  test("retirer le bien de la grande carte : le suivant la prend", async () => {
+    await publishing(["a", "b"], ["b"])
+    expect(changesOf()).toEqual([
+      { field: "properties", added: [], removed: [item("a")] },
+      { field: "mainProperty", from: main("a"), to: main("b") },
+    ])
+  })
+
+  test("réordonner : l'ordre, et la grande carte si le premier change", async () => {
+    await publishing(["a", "b", "c"], ["c", "a", "b"])
+    expect(changesOf()).toEqual([
+      {
+        field: "order",
+        from: ["Bien a", "Bien b", "Bien c"],
+        to: ["Bien c", "Bien a", "Bien b"],
+      },
+      { field: "mainProperty", from: main("a"), to: main("c") },
+    ])
+  })
+
+  test("réordonner sans changer la grande carte : seul l'ordre change", async () => {
+    await publishing(["a", "b", "c"], ["a", "c", "b"])
+    expect(changesOf()).toEqual([
+      {
+        field: "order",
+        from: ["Bien a", "Bien b", "Bien c"],
+        to: ["Bien a", "Bien c", "Bien b"],
+      },
+    ])
+  })
+
+  test("vider la section : tout est retiré, plus de grande carte", async () => {
+    await publishing(["a", "b"], [])
+    expect(changesOf()).toEqual([
+      { field: "properties", added: [], removed: [item("a"), item("b")] },
+      { field: "mainProperty", from: main("a"), to: null },
+    ])
+  })
+
+  test("aucune ligne quand la publication ne change rien", async () => {
+    await publishing(["a", "b"], ["a", "b"])
+    expect(write.replace).toHaveBeenCalledTimes(1)
+    expect(audit.record).not.toHaveBeenCalled()
+  })
+
+  test("un bien déjà placé, devenu hors ligne, reste dans l'avant : réordonner ne l'ajoute ni ne le retire", async () => {
+    read.findPlaced
+      .mockResolvedValueOnce([
+        property("a", { isOnline: false }),
+        property("b"),
+      ])
+      .mockResolvedValueOnce([
+        property("b"),
+        property("a", { isOnline: false }),
+      ])
+    read.findPlacedIds.mockResolvedValue(["a", "b"])
+    await FeaturedPropertiesServicesImpl.publish({ propertyIds: ["b", "a"] })
+    expect(changesOf()?.map((change) => change.field)).toEqual([
+      "order",
+      "mainProperty",
+    ])
+  })
+
+  test("un compte sans fiche employé : l'auteur est `null`", async () => {
+    accounts.requirePermission.mockResolvedValue({ employeeId: null } as never)
+    await publishing([], ["a"])
+    expect(audit.record.mock.calls[0][0].authorId).toBeNull()
+  })
+
+  test("rien n'est écrit quand la publication est refusée (bien inconnu)", async () => {
+    read.findCandidates.mockResolvedValue([])
+    await expect(
+      FeaturedPropertiesServicesImpl.publish({ propertyIds: ["a"] })
+    ).rejects.toBeInstanceOf(BadRequest)
+    expect(audit.record).not.toHaveBeenCalled()
+  })
+
+  test("une panne de lecture de l'avant ne fait pas échouer la publication : la ligne manque", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {})
+    read.findPlaced.mockRejectedValueOnce(new Error("boom"))
+    read.findPlaced.mockResolvedValue([property("a")])
+    const list = await FeaturedPropertiesServicesImpl.publish({
+      propertyIds: ["a"],
+    })
+    expect(list.map(({ id }) => id)).toEqual(["a"])
+    expect(write.replace).toHaveBeenCalledTimes(1)
+    expect(audit.record).not.toHaveBeenCalled()
+    expect(error).toHaveBeenCalled()
+    error.mockRestore()
   })
 })

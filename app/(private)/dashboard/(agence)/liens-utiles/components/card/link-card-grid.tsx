@@ -13,16 +13,16 @@ const GRID = "grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3"
 
 function CardSkeleton() {
   return (
-    <li className="flex flex-col gap-3 rounded-[12px] border border-lux-cream/12 bg-lux-surface-1 p-4">
+    <li className="flex flex-col gap-3 rounded-[12px] border border-foreground/12 bg-card p-4">
       <div className="flex items-center gap-3">
-        <Skeleton className="size-9 shrink-0 rounded-[9px] bg-lux-cream/8" />
+        <Skeleton className="size-9 shrink-0 rounded-[9px] bg-foreground/8" />
         <div className="flex flex-1 flex-col gap-2">
-          <Skeleton className="h-3.5 w-3/5 bg-lux-cream/8" />
-          <Skeleton className="h-3 w-4/5 bg-lux-cream/8" />
+          <Skeleton className="h-3.5 w-3/5 bg-foreground/8" />
+          <Skeleton className="h-3 w-4/5 bg-foreground/8" />
         </div>
       </div>
-      <Skeleton className="h-3 w-full bg-lux-cream/8" />
-      <Skeleton className="h-5 w-20 rounded-full bg-lux-cream/8" />
+      <Skeleton className="h-3 w-full bg-foreground/8" />
+      <Skeleton className="h-5 w-20 rounded-full bg-foreground/8" />
     </li>
   )
 }

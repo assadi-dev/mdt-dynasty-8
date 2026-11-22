@@ -45,7 +45,7 @@ export function FilterMultiSelect({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-xs font-medium text-lux-muted">{label}</span>
+      <span className="text-xs font-medium text-muted-foreground">{label}</span>
       <Select
         multiple
         items={items}
@@ -57,7 +57,7 @@ export function FilterMultiSelect({
           aria-label={label}
           className={cn(
             FILTER_SELECT_TRIGGER,
-            shown.length > 0 && "text-lux-gold"
+            shown.length > 0 && "text-gold"
           )}
         >
           <SelectValue>
@@ -66,7 +66,7 @@ export function FilterMultiSelect({
         </SelectTrigger>
         <SelectContent
           alignItemWithTrigger={false}
-          className="theme-lux ring-lux-cream/12"
+          className="ring-foreground/12"
         >
           {items.map((item) => (
             <SelectItem key={item.value} value={item.value}>

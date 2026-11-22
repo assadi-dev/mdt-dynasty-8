@@ -23,7 +23,7 @@ const width = (className: string) => ({
 
 // Une cellule sans valeur : « — » en `lux-text-disabled`.
 const NoValue = () => (
-  <span className="font-normal text-lux-text-disabled">{PROPERTY.noValue}</span>
+  <span className="font-normal text-disabled">{PROPERTY.noValue}</span>
 )
 
 // Un prix à 0 : le mode de commercialisation du bien ne le comprend pas.
@@ -75,7 +75,7 @@ export function createPropertyColumns({
             <span className="text-[13.5px] font-semibold">
               {row.original.name}
             </span>
-            <span className="text-xs font-normal text-lux-muted">
+            <span className="text-xs font-normal text-muted-foreground">
               {PROPERTY.photos.count(row.original.photos.length)}
             </span>
           </div>
@@ -87,7 +87,7 @@ export function createPropertyColumns({
       enableSorting: false,
       meta: {
         label: T.address,
-        cellClassName: "text-[12.5px] text-lux-muted",
+        cellClassName: "text-[12.5px] text-muted-foreground",
       },
     }),
     helper.display({
@@ -114,7 +114,7 @@ export function createPropertyColumns({
         const name =
           row.original.categoryId && categoryNames.get(row.original.categoryId)
         return name ? (
-          <span className="inline-flex rounded-full border border-lux-cream/12 px-2.5 py-1 text-xs font-medium">
+          <span className="inline-flex rounded-full border border-foreground/12 px-2.5 py-1 text-xs font-medium">
             {name}
           </span>
         ) : (

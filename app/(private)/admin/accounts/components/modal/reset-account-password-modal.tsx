@@ -38,7 +38,7 @@ export function ResetAccountPasswordModal({ account }: { account: Account }) {
           setPassword(result.temporaryPassword)
         }}
       >
-        <p className="rounded-md border border-lux-cream/12 bg-lux-surface-1 px-3.5 py-3 text-sm text-lux-text-soft">
+        <p className="rounded-md border border-foreground/12 bg-card px-3.5 py-3 text-sm text-fg-2">
           {toFullName(account)} · {account.email}
         </p>
       </ConfirmModalContent>
@@ -52,9 +52,9 @@ export function ResetAccountPasswordModal({ account }: { account: Account }) {
       description={ACCOUNT.resetPassword.resultDescription}
     >
       <div className="flex flex-col gap-5">
-        <div className="flex items-center gap-2 rounded-md border border-lux-gold/25 bg-lux-gold/8 py-2 pr-2 pl-3.5">
+        <div className="flex items-center gap-2 rounded-md border border-primary/25 bg-primary/8 py-2 pr-2 pl-3.5">
           <span className="sr-only">{ACCOUNT.resetPassword.password}</span>
-          <code className="min-w-0 flex-1 truncate font-mono text-[15px] tracking-wide text-lux-cream">
+          <code className="min-w-0 flex-1 truncate font-mono text-[15px] tracking-wide text-foreground">
             {password}
           </code>
           <Button

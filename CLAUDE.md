@@ -80,7 +80,8 @@ pnpm db:generate         # générer une migration Drizzle depuis les schémas
 pnpm db:migrate          # appliquer les migrations
 pnpm db:studio           # Drizzle Studio
 pnpm db:seed             # rôles Admin/Patron/Employé, types de biens (features/property-types/data/property_types.json), types de transaction, catégories de biens (features/property-categories/data/property_categories.json), zones Nord et Sud (features/zones/data/zones.json) + premier Admin si SEED_ADMIN_EMAIL (idempotent)
-pnpm db:export-v1        # export des biens de la V1 (dump + photos de dynasty-backup/) vers import-v2/ ; n'écrit rien en base, cf. decisions/reprise-des-biens-v1.md
+pnpm db:export-v1        # export des biens de la V1 (dump + photos de dynasty-backup/) vers dynasty-backup/tools/biens/ ; n'écrit rien en base, cf. decisions/reprise-des-biens-v1.md
+pnpm db:import-v1        # (remplacé par la section « Biens » de l'outil Tauri, qui met à jour au lieu de doubler) import de dynasty-backup/tools/biens/ en base + S3, biens en ligne ; relancé, il double les biens ; --dry-run vérifie sans écrire
 pnpm auth:generate       # régénère schemas/auth.ts après un changement de config Better Auth
 ```
 
@@ -154,8 +155,8 @@ besoin, jamais de dossier vide.
 
 ### Découpage cible de `app/`
 
-- `app/(public)/…` — pages publiques (catalogue, connexion) ; `app/(public)/layout.tsx`
-  pose `className="theme-lux"`.
+- `app/(public)/…` — pages publiques (catalogue, connexion) ; elles suivent le mode de
+  l'appareil (Ivoire en clair, lux en sombre), comme tout le site.
 - `app/(back-office)/…` — pages protégées par `proxy.ts` + vérification de permission côté
   serveur (le proxy seul ne suffit pas : chaque server action / route revérifie la session
   et la permission).
@@ -168,7 +169,7 @@ besoin, jamais de dossier vide.
 
 - **Tableau de bord** : Dashboard (KPIs, top 3, annonces), Trombinoscope.
 - **Agence immobilière** : Biens, Biens d'exception (5 biens mis en avant, ordre fixe),
-  Galerie (max 5 catégories × 10 biens ; un bien peut être dans plusieurs catégories),
+  Galerie (max 10 catégories × 10 biens ; un bien peut être dans plusieurs catégories),
   Locations - Ventes (tableau avec tri, colonnes masquables, filtres), Clients, Disponibilités.
 - **Gestion de l'entreprise** : Employés, Marges, taxes et secteurs, Fournitures, Fourrière.
 - **Administration** : Comptes, Rôles & permissions, Journal d'audit.
@@ -271,16 +272,28 @@ via URL signée ou publique selon que le bien est publié.
   `maquette/decisions/pencil-reconnect.md`.
 - Décisions par écran : `maquette/decisions/*.md` (IDs de frames + choix validés).
   Les lire avant d'implémenter la page correspondante.
-- Design system V4 « lux » : `maquette/design-tokens-v4.md` (spec), **implémenté dans
-  `app/globals.css`** (Tailwind v4). Primitives utilisables partout : `bg-lux-ink`,
-  `text-lux-cream`, `bg-lux-gold/20` (alpha sur l'échelle /8 /12 /16 /20 /25 /30 /40 /50
-  /65 /85), `shadow-lux-nav|gold|alert-glow|focus`, `backdrop-blur-lux-sm|lg`,
-  `rounded-xs`, `bg-scrim-card|card-unavailable|hero-card|hero-vignette|hero-bottom`.
-  Les variables shadcn (`bg-background`, `bg-primary`, `border-border`…) prennent la
-  palette lux sous `.theme-lux`, posé par `app/(public)/layout.tsx` ; les `dark:` y
-  s'appliquent toujours. Le back-office garde `:root` / `.dark` (thème BO pas encore défini).
-- Sur une photo, utiliser les primitives avec alpha (`border-lux-cream/20`), pas
-  `border-border` (valeurs aplaties sur ink).
+- Design system **à deux modes**, **implémenté dans `app/globals.css`** (Tailwind v4) :
+  **Ivoire**, le clair (`:root`, fond `#F1EDE4`, `maquette/palette-ivoire.md`), et **lux**, le
+  sombre (`.dark`, `maquette/design-tokens-v4.md`). Le mode suit l'appareil par `next-themes`
+  (« Mon profil › Apparence »). Tokens et guide pour l'agent : `maquette/open-design/dynasty-8-lux/`.
+- **Couleurs : toujours les jetons sémantiques, qui prennent la valeur du mode.**
+  `bg-background`, `text-foreground`, `bg-card`, `bg-secondary`, `text-muted-foreground`,
+  `border-border` ; l'or **en fond** `bg-primary` (texte dessus : `text-primary-foreground`) ;
+  et ceux du projet : `text-gold` (texte et icônes dorés : bronze en clair, l'or en sombre),
+  `text-gold-display` (grand texte ≥ 24 px), `text-fg-2`, `text-meta`, `text-subtle`,
+  `text-danger-text`, `bg-danger` / `text-danger-foreground`, `text-success`, `bg-surface-warm`,
+  `bg-surface-sunk`. L'alpha prend l'échelle /8 /12 /16 /20 /25 /30 /40 /50 /65 /85 (une encre
+  en alpha en clair, du crème en sombre : `border-foreground/12`, `bg-foreground/8`).
+  **L'or `bg-primary` ne sert jamais de texte** (2,05:1 sur l'ivoire) : `text-gold`.
+- **Les primitives `lux-*`** (`--color-lux-*`) sont les valeurs **sombres fixes** ; elles ne
+  servent plus qu'à définir `.dark` et les voiles sur photo (`bg-scrim-card|card-unavailable|hero-card|
+  hero-vignette|hero-bottom`, `shadow-lux-nav|gold|alert-glow`, `backdrop-blur-lux-sm|lg`).
+  Ne pas écrire `bg-lux-*` / `text-lux-*` dans un composant : il resterait sombre en clair.
+- **Îlot encre** : tout ce qui est posé sur une photo (pastille, badge, bouton, texte sur voile),
+  la navbar flottante et le pied de page du catalogue gardent leurs valeurs sombres dans les deux
+  modes : on pose la classe **`dark`** sur l'élément (il reprend `.dark` pour tout son sous-arbre,
+  `dark:` compris). Un logo blanc sur fond clair : `[filter:invert(1)_hue-rotate(180deg)] dark:filter-none`.
+  Un menu ou popover ouvert dans un portail suit le mode de la page, sans classe de thème.
 - Règles BO : un seul bouton or plein par page ; listes en cartes sauf besoin de tri /
   colonnes (alors tableau, cf. Locations - Ventes).
 
@@ -304,7 +317,7 @@ via URL signée ou publique selon que le bien est publié.
 
 - Socle auth + RBAC en place ; pages de connexion et de création du premier Admin faites.
   Page « Mon profil » faite (changement de mot de passe et d'email réels, fiche employé en
-  base — cf. `decisions/employes.md` ; journal d'activité **simulé** dans `mocks/`, cf.
+  base — cf. `decisions/employes.md` ; journal d'activité **réel** depuis le 22/11/2026, cf.
   `decisions/profil.md`). Le premier Admin se crée avec sa fiche employé, en deux étapes
   (cf. `decisions/premier-admin.md`). Page « Trombinoscope » faite : cartes portrait, route
   `GET /api/v1/employees/team` (session seule, aucune donnée RH), tri par date de création décroissante (les derniers arrivés d'abord ; `orderBy=rank` reste possible) ; un clic sur une carte ouvre la fiche du membre (la fiche entière demande `employee:read`) — cf. `decisions/trombinoscope.md`. Page « Comptes » (`/admin/accounts`) faite : liste `GET /api/v1/accounts` (`account:read`), « Créer un compte » (fenêtre d'ajout d'Employés), suspendre / lever (fenêtres d'Employés), attribuer un rôle, mot de passe généré (`POST /api/v1/employee/[id]/password`), déconnecter tous les appareils (`POST /api/v1/employee/[id]/revoke-sessions`), modifier (fenêtre d'Employés), supprimer (compte supprimé, fiche archivée), actions groupées (suspendre, lever, attribuer un rôle — `POST /api/v1/employees/role` —, déconnecter — `POST /api/v1/employees/revoke-sessions` —, supprimer) et « Tout déconnecter » (`POST /api/v1/employees/revoke-all-sessions`) ; pas encore de panneau de détail — cf. `decisions/comptes.md`. Feature `clients` en place :
@@ -351,7 +364,7 @@ via URL signée ou publique selon que le bien est publié.
   étapes** (fichiers, puis titre et description de chacun ; clic extérieur désactivé), un clic sur une carte ouvre l'aperçu (image dans la visionneuse
   `react-photo-view`, PDF dans un lecteur à pages continues avec zoom, responsive, par `react-pdf`, avec `pdfjs-dist` en dépendance directe) avec « Supprimer » — cf. `decisions/documents-des-clients.md` (fenêtres à dessiner dans la maquette).
 - Feature `gallery` en place (05/11/2026) : tables `gallery_categories` et `property_galleries` (migration `0025`),
-  catégories = `property_categories` (5 max, 10 biens chacune), publication d'un bloc (`PATCH /api/v1/gallery`), lecture du
+  catégories = `property_categories` (10 max, 10 biens chacune), publication d'un bloc (`PATCH /api/v1/gallery`), lecture du
   back-office (`GET /api/v1/gallery/manage`), choix de la page (`GET /api/v1/gallery/options`), lecture publique
   (`GET /api/v1/gallery`) ; la page `/dashboard/manage-catalog` (brouillon, glisser-déposer, fenêtres d'ajout, barre de publication,
   **API réelle**) est faite ; la section « La galerie » de l'accueil affiche la galerie publiée (lecture publique, mock optionnel par
@@ -376,9 +389,13 @@ via URL signée ou publique selon que le bien est publié.
   `generateMetadata` et le préchargement ; **même 404** (`not-found.tsx`, `noindex`) pour un id inconnu ou mal formé, un bien
   supprimé, hors ligne ou sans photo — cf. `decisions/fiche-du-bien.md` et `maquette/decisions/fiche-bien-catalogue.md`
   (mise en page à vérifier sur `HJoQI`, animations à faire).
+- Feature `imports` en place (19/11/2026) : reprise des biens (`POST /api/v1/import/property` : retrouvés par leur nom, mis à jour ou créés) et des locations et ventes de la V1 par `POST /api/v1/import/transaction` (permission `import:run`,
+  **réservée au rôle système**), appelée par l'outil Tauri de `dynasty-backup/tools` ; idempotente, sans traçabilité des identifiants (les fiches se
+  retrouvent par leur identité), vendeurs supprimés de la V1 repris en fiches archivées, clients « entreprise » — cf. `decisions/reprise-des-biens-v1.md`.
 - `.env` a été versionné par le passé : ses secrets sont dans l'historique git et
   doivent être changés si le dépôt a été poussé.
-- Pas encore implémentés : journal d'audit, règle « dernier Admin » (à poser avec les
+- Pas encore implémentés : journal d'audit (depuis le 21/11/2026 la table `audit_logs`, le catalogue et le service d'écriture existent, les clients, les biens, les transactions et les comptes écrivent
+  dans le journal (22/11/2026, les fiches des employés, les rôles, les secteurs, les marges, les taxes, les types et catégories de biens, les décorateurs, la galerie, les biens d'exception et les liens utiles compris : `employee.*`, `role.*`, `zone.*`, `transaction-type.*`, `tax.*`, `property-type.*`, `property-category.*`, `decorator.*`, `gallery.*`, `featured-property.*`, `link.*` : toute la couverture équipe et agence est faite ; les favoris personnels sont « privé », lus du seul rôle système) et « Mes activités » lit le journal (`audit-log:read`, composant partagé `AuditLogFeed`) ; la lecture du journal d'agence (`GET /api/v1/audit-logs`, `/audit-log/[id]`, permission `audit-log:read-all`) existe côté serveur, et la page `/admin/audit-logs` (tableau, filtres, fenêtre de détail, fil mobile) la lit depuis le 22/11/2026, sans restauration ni export : `decisions/historique-des-actions.md`), règle « dernier Admin » (à poser avec les
   actions supprimer / changer de rôle), création / blocage / reset de compte côté service.
 - Points ouverts : comptes en attente de validation (`account:validate` ?), actions de
   Charges / Fournitures / Fourrière. (Ordre Nom/Prénom : tranché le 22/10/2026, voir

@@ -51,7 +51,7 @@ export function ContractCard({
         delay: Math.min(index, STAGGERED_CARDS) * CARD_STAGGER,
       }}
       className={cn(
-        "flex min-w-0 flex-col gap-3 rounded-[14px] border border-lux-cream/12 bg-lux-surface-1 p-[18px]",
+        "flex min-w-0 flex-col gap-3 rounded-[14px] border border-foreground/12 bg-card p-[18px]",
         className
       )}
     >
@@ -59,11 +59,11 @@ export function ContractCard({
         <div className="flex min-w-0 items-center gap-2">
           <span
             aria-hidden="true"
-            className="grid size-[34px] shrink-0 place-items-center rounded-[9px] bg-lux-gold/16 text-lux-gold"
+            className="grid size-[34px] shrink-0 place-items-center rounded-[9px] bg-primary/16 text-gold"
           >
             <Building2Icon className="size-[17px]" />
           </span>
-          <span className="truncate text-[11px] font-semibold text-lux-muted">
+          <span className="truncate text-[11px] font-semibold text-muted-foreground">
             {contract.property.type ?? contract.property.category}
           </span>
         </div>
@@ -71,8 +71,8 @@ export function ContractCard({
           className={cn(
             "inline-flex shrink-0 items-center gap-[5px] rounded-full border px-[9px] py-1 text-[10.5px] leading-none font-semibold",
             isActive
-              ? "border-transparent bg-lux-gold/16 text-lux-gold"
-              : "border-lux-cream/12 text-lux-muted"
+              ? "border-transparent bg-primary/16 text-gold"
+              : "border-foreground/12 text-muted-foreground"
           )}
         >
           <span
@@ -83,24 +83,24 @@ export function ContractCard({
         </span>
       </div>
 
-      <h3 className="text-base font-bold text-lux-cream">
+      <h3 className="text-base font-bold text-foreground">
         {contract.property.name}
       </h3>
-      <p className="text-[11.5px] text-lux-muted">{toContractMeta(contract)}</p>
+      <p className="text-[11.5px] text-muted-foreground">{toContractMeta(contract)}</p>
 
       <div className="flex items-end justify-between gap-2">
-        <span className="text-xl font-extrabold text-lux-cream tabular-nums">
+        <span className="text-xl font-extrabold text-foreground tabular-nums">
           {formatPrice(contract.total)}
         </span>
         <time
           dateTime={contract.createdAt.toISOString()}
-          className="text-[10.5px] text-lux-muted"
+          className="text-[10.5px] text-muted-foreground"
         >
           {toContractDate(contract.createdAt)}
         </time>
       </div>
 
-      <p className="text-[10.5px] text-lux-muted">{toContractRefs(contract)}</p>
+      <p className="text-[10.5px] text-muted-foreground">{toContractRefs(contract)}</p>
     </motion.li>
   )
 }

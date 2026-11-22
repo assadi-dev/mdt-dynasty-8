@@ -23,17 +23,17 @@ export function BentoCardSkeleton({ className }: { className: string }) {
   return (
     <li
       className={cn(
-        "flex flex-col gap-3 rounded-[14px] border border-lux-cream/12 bg-lux-surface-1 p-[18px]",
+        "flex flex-col gap-3 rounded-[14px] border border-foreground/12 bg-card p-[18px]",
         className
       )}
     >
       <div className="flex items-center justify-between">
-        <Skeleton className="size-[34px] rounded-[9px] bg-lux-cream/8" />
-        <Skeleton className="h-5 w-16 rounded-full bg-lux-cream/8" />
+        <Skeleton className="size-[34px] rounded-[9px] bg-foreground/8" />
+        <Skeleton className="h-5 w-16 rounded-full bg-foreground/8" />
       </div>
-      <Skeleton className="h-4 w-3/4 bg-lux-cream/8" />
-      <Skeleton className="h-3 w-1/2 bg-lux-cream/8" />
-      <Skeleton className="h-6 w-1/4 bg-lux-cream/8" />
+      <Skeleton className="h-4 w-3/4 bg-foreground/8" />
+      <Skeleton className="h-3 w-1/2 bg-foreground/8" />
+      <Skeleton className="h-6 w-1/4 bg-foreground/8" />
     </li>
   )
 }

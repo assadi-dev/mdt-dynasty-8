@@ -56,7 +56,7 @@ export function TopContributorsCard() {
         {isError ? (
           <CardError onRetry={() => refetch()} />
         ) : data?.length === 0 ? (
-          <p className="text-sm text-lux-muted">{TEXTS.empty}</p>
+          <p className="text-sm text-muted-foreground">{TEXTS.empty}</p>
         ) : (
           <ol className="flex flex-col gap-[18px]">
             {data === undefined
@@ -66,9 +66,9 @@ export function TopContributorsCard() {
                     aria-hidden="true"
                     className="flex h-[52px] shrink-0 items-center gap-3"
                   >
-                    <Skeleton className="size-9 shrink-0 rounded-full bg-lux-cream/8" />
-                    <Skeleton className="h-7 flex-1 bg-lux-cream/8" />
-                    <Skeleton className="h-4 w-16 bg-lux-cream/8" />
+                    <Skeleton className="size-9 shrink-0 rounded-full bg-foreground/8" />
+                    <Skeleton className="h-7 flex-1 bg-foreground/8" />
+                    <Skeleton className="h-4 w-16 bg-foreground/8" />
                   </li>
                 ))
               : data.map((contributor, index) => {
@@ -85,18 +85,18 @@ export function TopContributorsCard() {
                         className={cn(
                           "grid size-9 shrink-0 place-items-center rounded-full text-xs font-semibold",
                           isLeader
-                            ? "bg-lux-gold text-lux-ink"
-                            : "bg-lux-gold/16 text-lux-gold"
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-primary/16 text-gold"
                         )}
                       >
                         {toInitials(contributor)}
                       </span>
                       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                         <div className="flex items-center justify-between gap-3">
-                          <span className="truncate text-[13px] leading-4 font-semibold text-lux-cream">
+                          <span className="truncate text-[13px] leading-4 font-semibold text-foreground">
                             {fullName}
                           </span>
-                          <span className="shrink-0 text-[11.5px] leading-[14px] text-lux-muted">
+                          <span className="shrink-0 text-[11.5px] leading-[14px] text-muted-foreground">
                             {contributor.rentals}{" "}
                             {pluralize(contributor.rentals, NOUNS.rental)} ·{" "}
                             {contributor.sales}{" "}
@@ -105,12 +105,12 @@ export function TopContributorsCard() {
                         </div>
                         <div
                           aria-hidden="true"
-                          className="h-1.5 overflow-hidden rounded-[3px] bg-lux-cream/8"
+                          className="h-1.5 overflow-hidden rounded-[3px] bg-foreground/8"
                         >
                           <div
                             className={cn(
                               "h-full rounded-[3px] transition-[width] duration-500 ease-out",
-                              isLeader ? "bg-lux-gold" : "bg-lux-gold/50"
+                              isLeader ? "bg-primary" : "bg-primary/50"
                             )}
                             style={{
                               width: `${leaderAmount > 0 ? (contributor.amount / leaderAmount) * 100 : 0}%`,
@@ -118,7 +118,7 @@ export function TopContributorsCard() {
                           />
                         </div>
                       </div>
-                      <span className="w-[72px] shrink-0 text-right text-[13px] leading-4 font-bold text-lux-cream tabular-nums">
+                      <span className="w-[72px] shrink-0 text-right text-[13px] leading-4 font-bold text-foreground tabular-nums">
                         {formatDollars(contributor.amount)}
                       </span>
                     </li>

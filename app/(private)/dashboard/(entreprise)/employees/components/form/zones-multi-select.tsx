@@ -34,7 +34,7 @@ export function ZonesMultiSelect({
 
   if (zones.isError) {
     return (
-      <p role="alert" className="text-sm text-lux-muted">
+      <p role="alert" className="text-sm text-muted-foreground">
         {T.loadError}
       </p>
     )
@@ -71,7 +71,7 @@ export function ZonesMultiSelect({
           className={cn(
             "w-full",
             LUX_SELECT.triggerClassName,
-            shown.length === 0 && "text-lux-text-dim"
+            shown.length === 0 && "text-meta"
           )}
         >
           <SelectValue>
@@ -91,7 +91,7 @@ export function ZonesMultiSelect({
         </SelectContent>
       </Select>
       {!zones.isPending && zones.options.length === 0 ? (
-        <p className="text-xs text-lux-text-dim">{T.empty}</p>
+        <p className="text-xs text-meta">{T.empty}</p>
       ) : null}
     </div>
   )

@@ -106,5 +106,5 @@ Tables, services, routes API, seed et page de gestion en place · 18/10/2026, `p
   base**, le mock seulement pour les tests (`NODE_ENV === "test"`, 21/10/2026). La catégorie y est
   **facultative** (`decisions/biens.md`) et son champ est grisé quand la liste est vide. La page de réglages est
   `/dashboard/property-types-and-categories` (`page-types-et-categories.md`).
-- **Sens du mot « catégorie »** : tranché le 05/11/2026, la Galerie (max 5 catégories × 10 biens) utilise
+- **Sens du mot « catégorie »** : tranché le 05/11/2026, la Galerie (max 10 catégories × 10 biens) utilise
   `property_categories` (cf. `galerie.md`).

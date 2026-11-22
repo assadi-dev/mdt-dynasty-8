@@ -75,7 +75,7 @@ export function DataTableRowActions({
             size="icon"
             aria-label={label}
             className={cn(
-              "size-7 rounded-md text-lux-muted hover:bg-lux-cream/8 hover:text-lux-cream data-popup-open:bg-lux-cream/8 data-popup-open:text-lux-cream dark:hover:bg-lux-cream/8",
+              "size-7 rounded-md text-muted-foreground hover:bg-foreground/8 hover:text-foreground data-popup-open:bg-foreground/8 data-popup-open:text-foreground dark:hover:bg-foreground/8",
               triggerClassName
             )}
           />
@@ -85,7 +85,7 @@ export function DataTableRowActions({
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className="theme-lux w-auto min-w-44 ring-lux-cream/12"
+        className="w-auto min-w-44 ring-foreground/12"
       >
         {items}
       </DropdownMenuContent>

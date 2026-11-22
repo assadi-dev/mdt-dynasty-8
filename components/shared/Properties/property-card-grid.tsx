@@ -24,13 +24,13 @@ function CardSkeleton() {
   return (
     <li
       aria-hidden="true"
-      className="flex flex-col overflow-hidden rounded-[14px] border border-lux-cream/12 bg-lux-surface-1"
+      className="flex flex-col overflow-hidden rounded-[14px] border border-foreground/12 bg-card"
     >
-      <Skeleton className="h-32 rounded-none bg-lux-cream/8 sm:h-40" />
+      <Skeleton className="h-32 rounded-none bg-foreground/8 sm:h-40" />
       <div className="flex flex-col gap-2.5 px-2.5 py-3 sm:px-3.5 sm:py-4">
-        <Skeleton className="h-3.5 w-3/5 bg-lux-cream/8" />
-        <Skeleton className="h-3 w-4/5 bg-lux-cream/8" />
-        <Skeleton className="h-3 w-2/5 bg-lux-cream/8" />
+        <Skeleton className="h-3.5 w-3/5 bg-foreground/8" />
+        <Skeleton className="h-3 w-4/5 bg-foreground/8" />
+        <Skeleton className="h-3 w-2/5 bg-foreground/8" />
       </div>
     </li>
   )
@@ -104,7 +104,7 @@ export function PropertyCardGrid({
         <div
           ref={sentinel}
           role="status"
-          className="flex items-center justify-center gap-2 py-1 text-[12.5px] text-lux-muted"
+          className="flex items-center justify-center gap-2 py-1 text-[12.5px] text-muted-foreground"
         >
           {isError ? (
             // La page suivante n'a pas pu se charger : les cartes déjà là restent, on la redemande ici.
@@ -114,7 +114,7 @@ export function PropertyCardGrid({
                 type="button"
                 variant="link"
                 onClick={onLoadMore}
-                className="h-auto p-0 text-[12.5px] text-lux-gold"
+                className="h-auto p-0 text-[12.5px] text-gold"
               >
                 {LIST.error.retry}
               </Button>
@@ -123,7 +123,7 @@ export function PropertyCardGrid({
           {!isError && hasNextPage ? (
             <LoaderSpinner
               aria-hidden="true"
-              className="size-3.5 text-lux-gold"
+              className="size-3.5 text-gold"
             />
           ) : null}
           {isError

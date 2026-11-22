@@ -5,7 +5,9 @@ import type { CreateDecoratorDto } from "@/features/decorators/dto/schema"
 import { DecoratorsServicesImpl } from "@/features/decorators/services"
 
 // POST /api/v1/decorator
-// { firstName, lastName, phone?, email?, experience?, averageCreationTime?, decorationType?, photoId? }
+// { firstName, lastName, phone?, email?, experience?, averageCreationTime?, decorationType?, photoId?, createdAt? }
+// `createdAt` (texte ISO 8601, ni futur ni avant 2000) : la date de création d'un décorateur repris de la V1 ; elle date aussi la
+// dernière modification. Absente, la base date la création.
 export async function POST(request: NextRequest) {
   try {
     const decorator = await DecoratorsServicesImpl.create(

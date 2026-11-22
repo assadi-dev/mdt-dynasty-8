@@ -38,17 +38,17 @@ export function AdjustmentPreview({
   return (
     <div
       aria-live="polite"
-      className="flex flex-col gap-3 rounded-xl border border-lux-gold/30 bg-lux-gold/8 p-3.5 sm:gap-2 sm:p-3"
+      className="flex flex-col gap-3 rounded-xl border border-primary/30 bg-primary/8 p-3.5 sm:gap-2 sm:p-3"
     >
       <div className="flex items-center gap-2">
         <CalculatorIcon
           aria-hidden="true"
-          className="size-3.5 shrink-0 text-lux-gold"
+          className="size-3.5 shrink-0 text-gold"
         />
-        <span className="flex-1 text-[10px] font-bold tracking-[0.08em] text-lux-gold uppercase">
+        <span className="flex-1 text-[10px] font-bold tracking-[0.08em] text-gold uppercase">
           {CHARGES.preview.title}
         </span>
-        <span className="text-xs text-lux-muted">
+        <span className="text-xs text-muted-foreground">
           {CHARGES.preview.for} {formatDollars(BASE_PRICE)}
         </span>
       </div>
@@ -56,14 +56,14 @@ export function AdjustmentPreview({
       {ready && operator ? (
         <>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <span className="text-[15px] font-medium text-lux-muted">
+            <span className="text-[15px] font-medium text-muted-foreground">
               {formatDollars(BASE_PRICE)}
             </span>
             <ArrowRightIcon
               aria-hidden="true"
-              className="size-4 text-lux-muted"
+              className="size-4 text-muted-foreground"
             />
-            <span className="text-2xl font-bold text-lux-gold sm:text-xl">
+            <span className="text-2xl font-bold text-gold sm:text-xl">
               {formatDollars(
                 fixed
                   ? BASE_PRICE + value
@@ -86,14 +86,14 @@ export function AdjustmentPreview({
               </span>
             ) : null}
           </div>
-          <code className="font-mono text-[11.5px] text-lux-gold-soft">
+          <code className="font-mono text-[11.5px] text-gold-soft">
             {fixed
               ? toFixedFormula(BASE_PRICE, value)
               : toAdjustmentFormula(BASE_PRICE, value, operator)}
           </code>
         </>
       ) : (
-        <p className="text-xs text-lux-muted">
+        <p className="text-xs text-muted-foreground">
           {fixed ? CHARGES.preview.emptyAmount : CHARGES.preview.empty}
         </p>
       )}

@@ -38,8 +38,8 @@ export function ArrowButton({
       className={cn(
         "inline-flex items-center justify-center rounded-full border transition-colors focus-visible:shadow-lux-focus focus-visible:outline-none",
         disabled
-          ? "cursor-default border-lux-cream/12 bg-transparent text-lux-text-disabled"
-          : "border-lux-gold/40 bg-lux-gold/8 text-lux-gold-soft hover:bg-lux-gold/16",
+          ? "cursor-default border-foreground/12 bg-transparent text-disabled"
+          : "border-primary/40 bg-primary/8 text-gold-soft hover:bg-primary/16",
         SIZES[size].button,
         className
       )}

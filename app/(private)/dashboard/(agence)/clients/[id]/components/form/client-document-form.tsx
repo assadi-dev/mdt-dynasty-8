@@ -63,25 +63,25 @@ function SelectedFile({
   return (
     <div
       className={cn(
-        "flex items-center gap-3 rounded-[12px] border border-lux-gold/50 bg-lux-ink p-3",
-        error && "border-lux-alert-soft"
+        "flex items-center gap-3 rounded-[12px] border border-primary/50 bg-background p-3",
+        error && "border-danger-text"
       )}
     >
       <span
         aria-hidden="true"
-        className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-lux-gold/16 text-lux-gold"
+        className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-primary/16 text-gold"
       >
         <Icon className="size-5" />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="truncate text-[13.5px] font-semibold text-lux-cream">
+        <span className="truncate text-[13.5px] font-semibold text-foreground">
           {file.name}
         </span>
-        <span className="text-xs text-lux-muted">
+        <span className="text-xs text-muted-foreground">
           {toDocumentSize(file.size)} · {format.toUpperCase()}
         </span>
         {error ? (
-          <span role="alert" className="text-xs text-lux-alert-soft">
+          <span role="alert" className="text-xs text-danger-text">
             {error}
           </span>
         ) : null}
@@ -94,7 +94,7 @@ function SelectedFile({
           aria-label={CLIENT_DOCUMENT.form.removeFile(file.name)}
           disabled={disabled}
           onClick={onRemove}
-          className="text-lux-muted hover:bg-lux-cream/8 hover:text-lux-cream dark:hover:bg-lux-cream/8"
+          className="text-muted-foreground hover:bg-foreground/8 hover:text-foreground dark:hover:bg-foreground/8"
         >
           <XIcon />
         </Button>
@@ -113,7 +113,7 @@ function Rejections({ rejections }: { rejections: PhotoRejection[] }) {
   return (
     <ul
       role="alert"
-      className="flex flex-col gap-0.5 text-xs text-lux-alert-soft"
+      className="flex flex-col gap-0.5 text-xs text-danger-text"
     >
       {shown.map(({ fileName, reason }, index) => (
         <li key={`${fileName}-${index}`}>
@@ -177,12 +177,12 @@ export function ClientDocumentForm({
       <FieldError
         id={errorId}
         message={listError}
-        className="text-lux-alert-soft"
+        className="text-danger-text"
       />
 
       {fields.length > 0 ? (
         <div className="flex flex-col gap-2">
-          <p className="text-xs font-semibold text-lux-text-soft">
+          <p className="text-xs font-semibold text-fg-2">
             {CLIENT_DOCUMENT.form.count(
               fields.length,
               CLIENT_DOCUMENT_MAX_FILES

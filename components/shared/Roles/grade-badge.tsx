@@ -17,15 +17,15 @@ export function GradeBadge({
   emptyLabel: string
 }) {
   if (!role)
-    return <span className="text-[12px] text-lux-muted">{emptyLabel}</span>
+    return <span className="text-[12px] text-muted-foreground">{emptyLabel}</span>
   const isTop = role.level <= DEFAULT_ROLES.patron.level
   return (
     <span
       className={cn(
         PILL,
         isTop
-          ? "border-transparent bg-lux-gold/16 text-lux-gold"
-          : "border-lux-cream/12 text-lux-text-soft"
+          ? "border-transparent bg-primary/16 text-gold"
+          : "border-foreground/12 text-fg-2"
       )}
     >
       {isTop ? <CrownIcon aria-hidden="true" className="size-3" /> : null}

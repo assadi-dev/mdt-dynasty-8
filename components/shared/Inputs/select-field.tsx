@@ -42,7 +42,7 @@ export type SelectFieldProps<TValues extends FieldValues> = {
   errorClassName?: string
   triggerClassName?: string
   // La liste est rendue dans un portail, hors du thème de la page : y poser la classe de thème
-  // (ex. `theme-lux`).
+  // (ex. ``).
   contentClassName?: string
 }
 

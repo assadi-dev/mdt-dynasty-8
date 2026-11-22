@@ -12,9 +12,9 @@ type StepState = "done" | "current" | "upcoming"
 // Mêmes pastilles que le stepper de l'éditeur de bien : or plein pour l'étape en cours, coche or
 // pour une étape faite, contour seul pour la suivante.
 const BULLET_CLASS = {
-  current: "border-transparent bg-lux-gold text-lux-ink",
-  done: "border-lux-gold bg-lux-gold/16 text-lux-gold",
-  upcoming: "border-lux-cream/12 text-lux-muted",
+  current: "border-transparent bg-primary text-primary-foreground",
+  done: "border-primary bg-primary/16 text-gold",
+  upcoming: "border-foreground/12 text-muted-foreground",
 } satisfies Record<StepState, string>
 
 // Les étapes d'un formulaire de fenêtre (ajout d'un employé, d'un décorateur) : des pastilles numérotées
@@ -61,7 +61,7 @@ export function FormStepper({
                   onClick={() => onSelect(index)}
                   className={cn(
                     "grid size-[26px] place-items-center rounded-full border text-[12.5px] font-semibold transition-colors duration-300 outline-none focus-visible:shadow-lux-focus disabled:cursor-default",
-                    isLink && "cursor-pointer hover:bg-lux-gold/25",
+                    isLink && "cursor-pointer hover:bg-primary/25",
                     BULLET_CLASS[state]
                   )}
                 >
@@ -90,7 +90,7 @@ export function FormStepper({
                   aria-hidden="true"
                   className={cn(
                     "h-px flex-1 transition-colors duration-300",
-                    index < current ? "bg-lux-gold/50" : "bg-lux-cream/12"
+                    index < current ? "bg-primary/50" : "bg-foreground/12"
                   )}
                 />
               ) : null}

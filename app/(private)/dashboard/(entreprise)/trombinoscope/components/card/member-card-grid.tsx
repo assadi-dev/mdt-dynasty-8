@@ -17,7 +17,7 @@ const GRID =
 function CardSkeleton() {
   return (
     <li>
-      <Skeleton className="h-[300px] rounded-[18px] border border-lux-cream/12 bg-lux-surface-1" />
+      <Skeleton className="h-[300px] rounded-[18px] border border-foreground/12 bg-card" />
     </li>
   )
 }

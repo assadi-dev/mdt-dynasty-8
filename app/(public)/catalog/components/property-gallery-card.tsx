@@ -32,10 +32,18 @@ const DEFAULT_SIZES =
 // bouton qu'à gauche du nom.
 //
 // Un bien disponible a le contour et le panneau or ; un bien indisponible passe en noir et blanc, sous un voile plus
-// dense, avec un panneau neutre, un nom atténué et une cloche à la place de la flèche. **Le bouton est un lien vers la
-// fiche du bien** (`/properties/[id]`, page vide pour l'instant) dans les deux cas : le parcours de la cloche (prévenir
-// l'agence qu'on s'intéresse à un bien pris, cf. maquette/decisions/catalogue-biens.md §7) n'est pas dessiné, la fiche
-// est en attendant le seul endroit où elle peut mener.
+// dense, avec un panneau neutre, un nom atténué et une cloche à la place de la flèche. **La carte entière est un lien vers
+// la fiche du bien** (`/properties/[id]`) dans les deux cas : le parcours de la cloche (prévenir l'agence qu'on s'intéresse
+// à un bien pris, cf. maquette/decisions/catalogue-biens.md §7) n'est pas dessiné, la fiche est en attendant le seul
+// endroit où elle peut mener.
+//
+// **Lien étiré** (comme `DecoratorCard`) : un `Link` vide couvre toute la carte (`absolute inset-0`) et porte le nom
+// accessible « Voir la fiche de … » ; le nom reste un titre à part, que les lecteurs d'écran trouvent par leurs titres. Le
+// rond de droite n'est donc plus un bouton mais une `div` décorative (`aria-hidden`), qui répond au survol de la
+// **carte** (`group`) : le fond du rond s'éclaire et l'icône s'anime une fois (`animate-lux-arrow-slide` : la flèche sort
+// en haut à droite et revient par le bas à gauche ; `animate-lux-bell-ring` : la cloche se balance). Rien ne bouge sous
+// `prefers-reduced-motion` (`motion-safe:`) ni sur écran tactile (le survol de Tailwind n'y est pas actif). Le halo de
+// focus est posé sur la carte (`has-focus-visible`) : le lien est dans un cadre `overflow-hidden`, qui couperait le sien.
 export function PropertyGalleryCard({
   property,
   heading: Heading = "h3",
@@ -57,11 +65,16 @@ export function PropertyGalleryCard({
     <article
       data-overflow-scope
       className={cn(
-        "relative flex h-100 flex-col justify-end overflow-hidden rounded-lg border bg-lux-surface-2 p-2.5",
-        available ? "border-lux-cream/18" : "border-lux-cream/8",
+        "group relative flex h-100 flex-col justify-end overflow-hidden rounded-lg border bg-secondary p-2.5 has-focus-visible:shadow-lux-focus",
+        available ? "border-foreground/18" : "border-foreground/8",
         className
       )}
     >
+      <Link
+        href={APP_PAGES.catalogProperty(property.id).path}
+        aria-label={CATALOG.property.open(property.name)}
+        className="absolute inset-0 z-10 rounded-lg outline-none"
+      />
       <ParallaxPhoto
         src={property.coverUrl}
         sizes={sizes}
@@ -79,32 +92,38 @@ export function PropertyGalleryCard({
 
       <div
         className={cn(
-          "relative flex items-center gap-2.5 overflow-hidden rounded-full border p-1.5 pl-4 backdrop-blur-[10px] sm:pl-5",
+          "dark relative flex items-center gap-2.5 overflow-hidden rounded-full border p-1.5 pl-4 backdrop-blur-[10px] sm:pl-5",
           available
-            ? "border-lux-gold/30 bg-lux-surface-3/85"
-            : "border-lux-cream/12 bg-lux-surface-2/85"
+            ? "border-primary/30 bg-surface-warm/85"
+            : "border-foreground/12 bg-secondary/85"
         )}
       >
         <Heading
           className={cn(
             "min-w-0 flex-1 font-lux text-xs leading-normal font-medium sm:text-base",
-            available ? "text-lux-cream" : "text-lux-text-nav"
+            available ? "text-foreground" : "text-subtle"
           )}
         >
           <OverflowText>{property.name}</OverflowText>
         </Heading>
-        <Link
-          href={APP_PAGES.catalogProperty(property.id).path}
-          aria-label={CATALOG.property.open(property.name)}
+        <div
+          aria-hidden
           className={cn(
-            "grid size-6 shrink-0 place-items-center rounded-full border transition-colors focus-visible:shadow-lux-focus focus-visible:outline-none sm:size-7",
+            "grid size-6 shrink-0 place-items-center overflow-hidden rounded-full border transition-colors sm:size-7",
             available
-              ? "border-lux-gold/40 bg-lux-gold/16 text-lux-gold-soft hover:bg-lux-gold/30"
-              : "border-lux-cream/18 bg-lux-cream/6 text-lux-text-nav hover:bg-lux-cream/12"
+              ? "border-primary/40 bg-primary/16 text-gold-soft group-hover:bg-primary/30"
+              : "border-foreground/18 bg-foreground/6 text-subtle group-hover:bg-foreground/12"
           )}
         >
-          <ActionIcon aria-hidden className="size-3 sm:size-3.5" />
-        </Link>
+          <ActionIcon
+            className={cn(
+              "size-3 sm:size-3.5",
+              available
+                ? "motion-safe:group-focus-within:animate-lux-arrow-slide motion-safe:group-hover:animate-lux-arrow-slide"
+                : "origin-top motion-safe:group-focus-within:animate-lux-bell-ring motion-safe:group-hover:animate-lux-bell-ring"
+            )}
+          />
+        </div>
       </div>
     </article>
   )

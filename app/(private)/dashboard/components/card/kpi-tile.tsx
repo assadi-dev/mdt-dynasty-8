@@ -24,24 +24,24 @@ export function KpiTile({
     <motion.li
       {...popIn(index)}
       aria-busy={value === undefined}
-      className="flex min-w-0 flex-col gap-2.5 rounded-xl border border-lux-cream/12 bg-lux-surface-1 p-4"
+      className="flex min-w-0 flex-col gap-2.5 rounded-xl border border-foreground/12 bg-card p-4"
     >
       <div className="flex min-w-0 items-center gap-2">
         <span
           aria-hidden="true"
-          className="grid size-7 shrink-0 place-items-center rounded-[7px] bg-lux-gold/16 text-lux-gold"
+          className="grid size-7 shrink-0 place-items-center rounded-[7px] bg-primary/16 text-gold"
         >
           <Icon className="size-3.5" />
         </span>
-        <span className="truncate text-[12.5px] font-medium text-lux-muted">
+        <span className="truncate text-[12.5px] font-medium text-muted-foreground">
           {label}
         </span>
       </div>
       <div className="flex min-w-0 items-end justify-between gap-2">
         {value === undefined ? (
-          <Skeleton className="h-7 w-14 bg-lux-cream/8" />
+          <Skeleton className="h-7 w-14 bg-foreground/8" />
         ) : (
-          <span className="text-2xl leading-tight font-bold tracking-[-0.5px] text-lux-cream tabular-nums">
+          <span className="text-2xl leading-tight font-bold tracking-[-0.5px] text-foreground tabular-nums">
             {value}
           </span>
         )}

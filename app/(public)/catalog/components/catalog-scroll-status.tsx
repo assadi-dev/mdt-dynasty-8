@@ -66,9 +66,9 @@ export function CatalogScrollStatus({
       ref={sentinel}
       role="status"
       data-catalog-status
-      className="flex items-center justify-center gap-4 pt-4 font-lux-body text-[12px] tracking-[0.08em] text-lux-text-dim"
+      className="flex items-center justify-center gap-4 pt-4 font-lux-body text-[12px] tracking-[0.08em] text-meta"
     >
-      <span aria-hidden className="h-px w-11 bg-lux-gold/40" />
+      <span aria-hidden className="h-px w-11 bg-primary/40" />
       {text === null ? (
         <span
           key={version}
@@ -82,7 +82,7 @@ export function CatalogScrollStatus({
             type="button"
             variant="link"
             onClick={onLoadMore}
-            className="h-auto p-0 font-lux-body text-[12px] text-lux-gold"
+            className="h-auto p-0 font-lux-body text-[12px] text-gold"
           >
             {texts.retry}
           </Button>
@@ -92,7 +92,7 @@ export function CatalogScrollStatus({
           {text}
         </span>
       )}
-      <span aria-hidden className="h-px w-11 bg-lux-gold/40" />
+      <span aria-hidden className="h-px w-11 bg-primary/40" />
     </div>
   )
 }

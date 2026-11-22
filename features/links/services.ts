@@ -6,8 +6,11 @@ import { toPaginated } from "@/core/params"
 import type { BookmarksSqlInfer } from "@/db/schemas"
 import type { CurrentUser } from "@/features/accounts/dto/schema"
 import { AccountsServicesImpl } from "@/features/accounts/services"
+import type { RecordAuditDto } from "@/features/audit/dto/schema"
+import { AuditServicesImpl } from "@/features/audit/services"
 import type { Permission } from "@/features/roles/entities/permissions"
 import { RolesServicesImpl } from "@/features/roles/services"
+import { auditSafely } from "@/lib/audit-safely"
 import { ForbiddenError, ValidationError } from "@/lib/errors"
 
 import {
@@ -117,6 +120,53 @@ function manyResultFactory(
   }
 }
 
+// ---- Journal d'audit des liens (`decisions/historique-des-actions.md`, catégorie « agence ») -----------------------------------------
+
+// Un lien tel que le journal le compare : son titre, sa description (facultative), son adresse et sa portée (lien de l'agence ou favori
+// personnel). Les liens personnels sont journalisés aussi (décidé le 22/11/2026).
+const auditSourceFactory = (
+  link: Pick<BookmarksSqlInfer, "title" | "description" | "url" | "isPublic">
+) => ({
+  title: link.title,
+  description: link.description,
+  url: link.url,
+  isPublic: link.isPublic,
+})
+
+// L'événement du journal d'un lien : son titre figé ; son adresse (et son ancien titre, en cas de renommage) sont cherchables. **La
+// portée est écrite dans le `context`** (`linkScope`) : elle range la ligne dans « agence » (un lien public) ou dans « compte » (un
+// favori personnel). Un lien qui change de portée est de l'agence, qu'il le devienne ou qu'il cesse de l'être.
+function linkEventFactory(
+  user: CurrentUser,
+  action: "link.created" | "link.updated" | "link.deleted",
+  link: Pick<BookmarksSqlInfer, "id" | "title" | "url">,
+  data: Omit<NonNullable<RecordAuditDto["data"]>, "context">,
+  { agency, formerTitle }: { agency: boolean; formerTitle?: string }
+): RecordAuditDto {
+  return {
+    authorId: user.employeeId,
+    action,
+    targetId: link.id,
+    targetLabel: link.title,
+    searchTerms: [
+      link.url,
+      formerTitle && formerTitle !== link.title ? formerTitle : null,
+    ].filter((term): term is string => Boolean(term)),
+    data: { ...data, context: { linkScope: agency ? "agency" : "personal" } },
+  }
+}
+
+// `link.deleted` : l'instantané du lien supprimé.
+function deletedEvent(user: CurrentUser, link: BookmarksSqlInfer) {
+  return linkEventFactory(
+    user,
+    "link.deleted",
+    link,
+    { snapshot: AuditServicesImpl.values("link", auditSourceFactory(link)) },
+    { agency: link.isPublic }
+  )
+}
+
 // Une source de `frame-ancestors` laisse-t-elle l'app afficher la page ? `'self'` désigne le site
 // lui-même, jamais l'app ; `'none'` ne laisse personne.
 function sourceAllows(source: string, app: URL) {
@@ -179,6 +229,16 @@ export const LinksServicesImpl: LinksServices = {
       description: data.description || null,
       employeeId: user.employeeId,
     })
+    const event = await auditSafely(() =>
+      linkEventFactory(
+        user,
+        "link.created",
+        row,
+        { input: AuditServicesImpl.values("link", auditSourceFactory(row)) },
+        { agency: row.isPublic }
+      )
+    )
+    if (event) await AuditServicesImpl.record(event)
     return linkFactory(row)
   },
 
@@ -192,6 +252,24 @@ export const LinksServicesImpl: LinksServices = {
       updateFactory(data)
     )
     if (!row) throw new NotFound(LINK_NOT_FOUND)
+    // `link` est le lien lu avant l'écriture ; rien n'est écrit quand rien ne change (mêmes valeurs renvoyées).
+    const event = await auditSafely(() => {
+      const changes = AuditServicesImpl.changes(
+        "link",
+        auditSourceFactory(link),
+        auditSourceFactory(row)
+      )
+      return changes.length === 0
+        ? null
+        : linkEventFactory(
+            user,
+            "link.updated",
+            row,
+            { changes },
+            { agency: link.isPublic || row.isPublic, formerTitle: link.title }
+          )
+    })
+    if (event) await AuditServicesImpl.record(event)
     return linkFactory(row)
   },
 
@@ -202,6 +280,8 @@ export const LinksServicesImpl: LinksServices = {
     if (!(await LinksWriteRepositoriesImpl.delete(link.id))) {
       throw new NotFound(LINK_NOT_FOUND)
     }
+    const event = await auditSafely(() => deletedEvent(user, link))
+    if (event) await AuditServicesImpl.record(event)
   },
 
   async deleteMany(dto) {
@@ -219,9 +299,18 @@ export const LinksServicesImpl: LinksServices = {
       allowed.length > 0
         ? await LinksWriteRepositoriesImpl.deleteMany(allowed, scope)
         : []
+    // Une ligne par lien réellement supprimé, en un lot (`batchId`), dans l'ordre de la demande.
+    const deletedIds = new Set(deleted)
+    const events = await auditSafely(() =>
+      ids.flatMap((id) => {
+        const link = visible.find((row) => row.id === id)
+        return link && deletedIds.has(id) ? [deletedEvent(user, link)] : []
+      })
+    )
+    if (events?.length) await AuditServicesImpl.recordMany(events)
     return manyResultFactory(
       ids,
-      new Set(deleted),
+      deletedIds,
       new Set(visible.filter((row) => row.isPublic).map((row) => row.id))
     )
   },

@@ -16,7 +16,7 @@ export function SheetGrabber({ className }: { className?: string }) {
       data-slot="sheet-grabber"
       className={cn("-mt-2 -mb-2 flex justify-center sm:hidden", className)}
     >
-      <span className="h-1 w-10 rounded-full bg-lux-cream/20" />
+      <span className="h-1 w-10 rounded-full bg-foreground/20" />
     </div>
   )
 }

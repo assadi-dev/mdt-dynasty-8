@@ -39,7 +39,7 @@ function BarButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="size-8 shrink-0 rounded-lg text-lux-cream hover:bg-lux-cream/8 disabled:text-lux-muted/60 dark:hover:bg-lux-cream/8"
+      className="size-8 shrink-0 rounded-lg text-foreground hover:bg-foreground/8 disabled:text-muted-foreground/60 dark:hover:bg-foreground/8"
     >
       <Icon aria-hidden="true" className="size-[15px]" />
     </Button>
@@ -76,7 +76,7 @@ export function BrowserBar({
   const LockStateIcon = isInsecure ? LockOpenIcon : LockIcon
 
   return (
-    <div className="flex items-center gap-1.5 border-b border-lux-cream/12 px-2.5 py-2">
+    <div className="flex items-center gap-1.5 border-b border-foreground/12 px-2.5 py-2">
       <BarButton
         icon={ArrowLeftIcon}
         label={browser.back}
@@ -101,7 +101,7 @@ export function BrowserBar({
           aria-hidden="true"
           className={cn(
             "pointer-events-none absolute top-1/2 left-3 size-[13px] -translate-y-1/2",
-            isInsecure ? "text-lux-alert-soft" : "text-lux-muted"
+            isInsecure ? "text-danger-text" : "text-muted-foreground"
           )}
         />
         <Input
@@ -110,8 +110,8 @@ export function BrowserBar({
           value={url}
           title={url}
           className={cn(
-            "h-[34px] rounded-[9px] border-lux-cream/12 bg-lux-cream/4 pr-3 pl-[31px] font-mono text-[12.5px] focus-visible:border-lux-gold/50 focus-visible:ring-0 dark:bg-lux-cream/4",
-            isInsecure ? "text-lux-alert-soft" : "text-lux-cream"
+            "h-[34px] rounded-[9px] border-foreground/12 bg-foreground/4 pr-3 pl-[31px] font-mono text-[12.5px] focus-visible:border-ring/50 focus-visible:ring-0 dark:bg-foreground/4",
+            isInsecure ? "text-danger-text" : "text-foreground"
           )}
         />
       </div>
@@ -124,17 +124,17 @@ export function BrowserBar({
               aria-label={browser.newTab}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-lux-cream/12 px-2.5 text-xs font-semibold text-lux-cream outline-none hover:bg-lux-cream/8 focus-visible:shadow-lux-focus"
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-foreground/12 px-2.5 text-xs font-semibold text-foreground outline-none hover:bg-foreground/8 focus-visible:shadow-lux-focus"
             />
           }
         >
           <ExternalLinkIcon
             aria-hidden="true"
-            className="size-[13px] text-lux-muted"
+            className="size-[13px] text-muted-foreground"
           />
           <span className="hidden sm:inline">{browser.newTab}</span>
         </TooltipTrigger>
-        <TooltipContent side="bottom" align="end" className="theme-lux">
+        <TooltipContent side="bottom" align="end" className="">
           {browser.newTabTip}
         </TooltipContent>
       </Tooltip>

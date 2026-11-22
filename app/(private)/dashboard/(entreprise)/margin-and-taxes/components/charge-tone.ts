@@ -25,33 +25,33 @@ export type ChargeTone = {
 export const OPERATOR_TONES = {
   increase: {
     icon: TrendingUpIcon,
-    text: "text-emerald-400",
-    soft: "bg-emerald-400/12",
-    border: "border-emerald-400/25",
-    bar: "bg-emerald-400",
+    text: "text-success",
+    soft: "bg-success/12",
+    border: "border-success/25",
+    bar: "bg-success",
   },
   decrease: {
     icon: TrendingDownIcon,
-    text: "text-lux-alert-soft",
-    soft: "bg-lux-alert-soft/12",
-    border: "border-lux-alert-soft/25",
-    bar: "bg-lux-alert-soft",
+    text: "text-danger-text",
+    soft: "bg-danger-text/12",
+    border: "border-danger-text/25",
+    bar: "bg-danger-text",
   },
 } as const satisfies Record<PriceAdjustmentOperator, ChargeTone>
 
 export const TAX_TONE = {
   icon: ReceiptIcon,
-  text: "text-lux-gold",
-  soft: "bg-lux-gold/16",
-  border: "border-lux-gold/30",
-  bar: "bg-lux-gold",
+  text: "text-gold",
+  soft: "bg-primary/16",
+  border: "border-primary/30",
+  bar: "bg-primary",
 } as const satisfies ChargeTone
 
 // Un secteur : le même or qu'une taxe (ni sens ni simulateur), avec le repère de la carte.
 export const ZONE_TONE = {
   icon: MapPinIcon,
-  text: "text-lux-gold",
-  soft: "bg-lux-gold/16",
-  border: "border-lux-gold/30",
-  bar: "bg-lux-gold",
+  text: "text-gold",
+  soft: "bg-primary/16",
+  border: "border-primary/30",
+  bar: "bg-primary",
 } as const satisfies ChargeTone

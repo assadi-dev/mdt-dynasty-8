@@ -69,3 +69,18 @@ export const formatRelativeTimeFromTimestamp = (timestamp: string) => {
     const date = new Date(Number(timestamp))
     return formatRelativeTime(date)
 }
+function startOfDay(date: Date) {
+    const day = new Date(date)
+    day.setHours(0, 0, 0, 0)
+    return day
+}
+
+/** Écart en jours calendaires entre deux dates (0 = même jour, 1 = la veille). */
+export function calendarDaysBetween(later: Date, earlier: Date) {
+    return Math.round((startOfDay(later).getTime() - startOfDay(earlier).getTime()) / DAY)
+}
+
+/** L'heure d'une date, « 09:42 ». */
+export function formatTime(date: Date) {
+    return date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })
+}

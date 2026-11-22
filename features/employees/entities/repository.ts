@@ -77,8 +77,13 @@ export interface IEmployeesReadRepository {
   findZonesByEmployeeIds(ids: string[]): Promise<Record<string, EmployeeZone[]>>
   // Les comptes qui ont au moins une session ouverte, avec le rang de leur rôle (null sans rôle) : ceux
   // que « Tout déconnecter » peut viser.
+  // La fiche de chaque compte (`null` sans fiche) donne son nom, que le journal d'audit fige.
   findSignedInAccounts(): Promise<
-    { userId: string; role: Pick<RolesSqlInfer, "level" | "kind"> | null }[]
+    {
+      userId: string
+      role: Pick<RolesSqlInfer, "level" | "kind"> | null
+      employee: { id: string; firstName: string; lastName: string } | null
+    }[]
   >
   // Combien de comptes portent ce rôle (règle « dernier Admin »).
   countAccountsByRoleId(roleId: string): Promise<number>

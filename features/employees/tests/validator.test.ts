@@ -381,6 +381,31 @@ describe("validateList", () => {
   })
 })
 
+describe("validateCreate : date de création facultative", () => {
+  test("sans date de création, le DTO est valide et n'en porte pas", () => {
+    const result = employeesValidator.validateCreate(validCreate)
+    expect(result.success).toBe(true)
+    expect(result.data).not.toHaveProperty("createdAt")
+  })
+
+  test("avec une date ISO valide, elle est gardée telle quelle (texte)", () => {
+    expect(
+      employeesValidator.validateCreate({
+        ...validCreate,
+        createdAt: "2024-11-09T09:17:54.000Z",
+      }).data
+    ).toMatchObject({ createdAt: "2024-11-09T09:17:54.000Z" })
+  })
+
+  test("refuse une date illisible ou dans le futur", () => {
+    for (const createdAt of ["hier", "2999-01-01T00:00:00.000Z"]) {
+      expect(
+        employeesValidator.validateCreate({ ...validCreate, createdAt }).success
+      ).toBe(false)
+    }
+  })
+})
+
 describe("validateTeamList (trombinoscope)", () => {
   test("sans paramètre : par date de création décroissante (le plus récent d'abord), première page, 25 membres", () => {
     expect(employeesValidator.validateTeamList({}).data).toEqual({

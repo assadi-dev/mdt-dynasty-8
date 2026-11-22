@@ -55,7 +55,7 @@ export function AddCategoryModal({
         ) : isError ? (
           <ListError onRetry={() => void refetch()} />
         ) : available.length === 0 ? (
-          <p className="rounded-[10px] border border-dashed border-lux-cream/20 px-3 py-8 text-center text-sm text-lux-muted">
+          <p className="rounded-[10px] border border-dashed border-foreground/20 px-3 py-8 text-center text-sm text-muted-foreground">
             {text.empty}
           </p>
         ) : (
@@ -80,8 +80,8 @@ export function AddCategoryModal({
                   className={cn(
                     "flex h-11 items-center justify-between gap-3 rounded-[10px] border px-3.5 text-left text-[13px] font-semibold transition-colors outline-none focus-visible:shadow-lux-focus",
                     isChosen
-                      ? "border-lux-gold bg-lux-gold/16 text-lux-gold-soft"
-                      : "border-lux-cream/12 bg-lux-cream/6 text-lux-cream hover:bg-lux-cream/10"
+                      ? "border-primary bg-primary/16 text-gold-soft"
+                      : "border-foreground/12 bg-foreground/6 text-foreground hover:bg-foreground/10"
                   )}
                 >
                   <span className="truncate">{name}</span>
@@ -90,7 +90,7 @@ export function AddCategoryModal({
                       id={countId}
                       className={cn(
                         "text-[11.5px] font-medium",
-                        isChosen ? "text-lux-gold-soft/80" : "text-lux-muted"
+                        isChosen ? "text-gold-soft/80" : "text-muted-foreground"
                       )}
                     >
                       {text.propertyCount(counts.get(id) ?? 0)}
@@ -98,7 +98,7 @@ export function AddCategoryModal({
                     {isChosen ? (
                       <CheckIcon
                         aria-hidden="true"
-                        className="size-4 shrink-0 text-lux-gold"
+                        className="size-4 shrink-0 text-gold"
                       />
                     ) : null}
                   </span>

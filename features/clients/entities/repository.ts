@@ -18,6 +18,9 @@ export type ClientsSqlUpdate = Partial<
 // documents). Les clients supprimés (suppression douce) n'y figurent pas : ils ne sont jamais renvoyés.
 export interface IClientsReadRepository {
   findById(id: string): Promise<ClientsWithCountsSqlInfer | null>
+  // Les clients trouvés, dans un ordre quelconque : un identifiant inconnu ou supprimé n'y figure pas. Le journal d'audit les lit
+  // avant une suppression ou une action groupée, pour en garder l'instantané ou l'état d'avant.
+  findByIds(ids: string[]): Promise<ClientsWithCountsSqlInfer[]>
   // Une page filtrée et triée, le nombre total de lignes qui correspondent aux filtres, et le
   // nombre de pages qu'elles font (`totalPage`, 0 sans résultat).
   findPage(query: ListClientsQuery): Promise<{

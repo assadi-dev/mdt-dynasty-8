@@ -261,7 +261,7 @@ describe("vue cartes", () => {
 
     const veil = (card: HTMLElement) =>
       card.querySelector("div[aria-hidden='true'].absolute")
-    expect(veil(await cardOf("Maison Grapeseed"))).toHaveClass("bg-lux-ink/65")
+    expect(veil(await cardOf("Maison Grapeseed"))).toHaveClass("bg-background/65")
     expect(veil(await cardOf("Bureau Downtown"))).toBeNull()
   })
 

@@ -45,12 +45,12 @@ export function FeaturedPropertiesOrder({
   return (
     <div className="flex flex-col gap-2.5">
       <header className="flex flex-col gap-0.5">
-        <h2 className="text-sm font-bold text-lux-cream">{text.title}</h2>
-        <p className="text-[11.5px] text-lux-muted">{text.hint}</p>
+        <h2 className="text-sm font-bold text-foreground">{text.title}</h2>
+        <p className="text-[11.5px] text-muted-foreground">{text.hint}</p>
       </header>
 
       {draft.length === 0 ? (
-        <p className="rounded-[10px] border border-dashed border-lux-cream/20 px-3 py-6 text-center text-xs text-lux-muted">
+        <p className="rounded-[10px] border border-dashed border-foreground/20 px-3 py-6 text-center text-xs text-muted-foreground">
           {text.empty}
         </p>
       ) : null}
@@ -68,7 +68,7 @@ export function FeaturedPropertiesOrder({
             <li
               key={slotId(index)}
               data-swapy-slot={slotId(index)}
-              className="rounded-[10px] data-[swapy-highlighted]:ring-2 data-[swapy-highlighted]:ring-lux-gold/60"
+              className="rounded-[10px] data-[swapy-highlighted]:ring-2 data-[swapy-highlighted]:ring-ring/60"
             >
               <FeaturedPropertyRow
                 key={property.id}

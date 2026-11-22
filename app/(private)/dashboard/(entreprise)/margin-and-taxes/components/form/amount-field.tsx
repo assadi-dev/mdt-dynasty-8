@@ -8,7 +8,7 @@ import { NumberField } from "@/components/shared/Inputs/number-field"
 // Le cadre d'un champ de saisie des fenêtres (`LUX_FIELD`), pour le groupe du champ numérique : le halo or suit
 // le focus de l'intérieur.
 const FRAME =
-  "h-11 rounded-md border-lux-cream/12 bg-lux-surface-1 px-3.5 text-lux-cream focus-within:border-lux-gold/50 focus-within:shadow-lux-focus focus-within:ring-0"
+  "h-11 rounded-md border-foreground/12 bg-card px-3.5 text-foreground focus-within:border-ring/50 focus-within:shadow-lux-focus focus-within:ring-0"
 
 // Un montant entier en dollars, branché sur React Hook Form : le champ numérique et son « $ ». C'est la valeur
 // d'une taxe fixe, ajoutée telle quelle au prix (le pourcentage, lui, a `PercentField` et son curseur).

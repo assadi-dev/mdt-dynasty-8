@@ -12,7 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import type { EmployeeProfile } from "@/features/employees/dto/schema"
 
 import { useProfileTab } from "../hooks/use-profile-tab"
-import type { ProfileTab } from "../types/profile"
+import { DEFAULT_PROFILE_TAB, type ProfileTab } from "../types/profile"
 import { ActivitiesPanel } from "./activities/activities-panel"
 import { ChangeEmailForm } from "./form/change-email-form"
 import { ChangePasswordForm } from "./form/change-password-form"
@@ -23,7 +23,7 @@ import { PreferencesPanel } from "./preferences/preferences-panel"
 const PANEL_DELAY = 0.1
 
 const TRIGGER_CLASS_NAME =
-  "h-9 flex-none gap-2 rounded-lg px-3.5 text-lux-text-nav hover:text-lux-cream data-active:bg-lux-gold/16 data-active:text-lux-gold-soft dark:text-lux-text-nav dark:hover:text-lux-cream dark:data-active:border-transparent dark:data-active:bg-lux-gold/16 dark:data-active:text-lux-gold-soft"
+  "h-9 flex-none gap-2 rounded-lg px-3.5 text-subtle hover:text-foreground data-active:bg-primary/16 data-active:text-gold-soft dark:text-subtle dark:hover:text-foreground dark:data-active:border-transparent dark:data-active:bg-primary/16 dark:data-active:text-gold-soft"
 
 export function ProfileTabs({
   userId,
@@ -32,6 +32,7 @@ export function ProfileTabs({
   profileUpdatedLabel,
   passwordAgeLabel,
   isAdmin,
+  canReadActivities = true,
 }: {
   userId: string
   currentEmail: string
@@ -41,8 +42,15 @@ export function ProfileTabs({
   // Compte du rôle système (Admin) : le panneau Préférences lui rappelle la règle du dernier
   // Admin.
   isAdmin: boolean
+  // `audit-log:read` : voir sa propre trace. Sans lui, l'onglet « Mes activités » n'existe pas (un lien `?view=activites` ouvre l'onglet
+  // par défaut), plutôt qu'un panneau qui ne charge qu'une erreur.
+  canReadActivities?: boolean
 }) {
-  const [tab, setTab] = useProfileTab()
+  const [requestedTab, setTab] = useProfileTab()
+  const tab =
+    requestedTab === "activites" && !canReadActivities
+      ? DEFAULT_PROFILE_TAB
+      : requestedTab
 
   // Chaque panneau rejoue sa cascade quand on l'ouvre (`show`), sans être démonté : la
   // saisie en cours de `keepMounted` survit au changement d'onglet.
@@ -55,7 +63,7 @@ export function ProfileTabs({
       <Reveal from={{ y: -8 }} delay={0.05}>
         {/* Sur un écran étroit, la barre défile à l'horizontale, sans ascenseur visible. `overflow-y-hidden` est explicite :
             `overflow-x-auto` seul ferait passer l'axe vertical en `auto`, et un ascenseur vertical y apparaîtrait. */}
-        <TabsList className="h-auto w-full [scrollbar-width:none] justify-start gap-1 overflow-x-auto overflow-y-hidden rounded-xl border border-lux-cream/12 bg-lux-surface-1 p-1 xl:w-fit [&::-webkit-scrollbar]:hidden">
+        <TabsList className="h-auto w-full [scrollbar-width:none] justify-start gap-1 overflow-x-auto overflow-y-hidden rounded-xl border border-foreground/12 bg-card p-1 xl:w-fit [&::-webkit-scrollbar]:hidden">
           <TabsTrigger value="informations" className={TRIGGER_CLASS_NAME}>
             <UserRoundIcon />
             Informations personnelles
@@ -64,10 +72,12 @@ export function ProfileTabs({
             <ShieldCheckIcon />
             Sécurité
           </TabsTrigger>
-          <TabsTrigger value="activites" className={TRIGGER_CLASS_NAME}>
-            <ActivityIcon />
-            Mes activités
-          </TabsTrigger>
+          {canReadActivities ? (
+            <TabsTrigger value="activites" className={TRIGGER_CLASS_NAME}>
+              <ActivityIcon />
+              Mes activités
+            </TabsTrigger>
+          ) : null}
           <TabsTrigger value="preferences" className={TRIGGER_CLASS_NAME}>
             <SlidersHorizontalIcon />
             Préférences
@@ -93,11 +103,13 @@ export function ProfileTabs({
         </Reveal>
       </TabsContent>
       {/* Sans `keepMounted` : le journal n'est chargé qu'à l'ouverture de l'onglet. */}
-      <TabsContent value="activites">
-        <Reveal show={tab === "activites"} delay={PANEL_DELAY} bare>
-          <ActivitiesPanel userId={userId} />
-        </Reveal>
-      </TabsContent>
+      {canReadActivities ? (
+        <TabsContent value="activites">
+          <Reveal show={tab === "activites"} delay={PANEL_DELAY} bare>
+            <ActivitiesPanel userId={userId} />
+          </Reveal>
+        </TabsContent>
+      ) : null}
       <TabsContent value="preferences" keepMounted>
         <Reveal show={tab === "preferences"} delay={PANEL_DELAY} bare>
           <PreferencesPanel isAdmin={isAdmin} />

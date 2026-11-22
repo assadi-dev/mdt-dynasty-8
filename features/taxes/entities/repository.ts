@@ -10,6 +10,8 @@ export type TaxesSqlUpdate = Partial<
 // Les taxes supprimées (suppression douce) ne sont jamais renvoyées.
 export interface ITaxesReadRepository {
   findById(id: string): Promise<TaxesSqlInfer | null>
+  // Les taxes demandées (non supprimées), dans n'importe quel ordre : l'avant d'une suppression multiple, pour le journal d'audit.
+  findByIds(ids: string[]): Promise<TaxesSqlInfer[]>
   // Casse ignorée, comme l'unicité du nom en base.
   findByName(name: string): Promise<TaxesSqlInfer | null>
   // Une page filtrée et triée, le nombre total de lignes qui correspondent aux filtres, et le

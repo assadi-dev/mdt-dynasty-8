@@ -2,13 +2,17 @@ import type { z } from "zod"
 
 import { BadRequest, NotFound } from "@/core/http/http-errors"
 import { toPaginated } from "@/core/params"
+import { processedRows } from "@/core/processed-rows"
 import { AccountsServicesImpl } from "@/features/accounts/services"
+import type { RecordAuditDto } from "@/features/audit/dto/schema"
+import { AuditServicesImpl } from "@/features/audit/services"
 import { ClientsServicesImpl } from "@/features/clients/services"
 import { PropertiesServicesImpl } from "@/features/properties/services"
 import { TaxesServicesImpl } from "@/features/taxes/services"
 import { TransactionStatsServicesImpl } from "@/features/transaction-stats/services"
 import { TransactionTypesServicesImpl } from "@/features/transaction-types/services"
 import { ValidationError } from "@/lib/errors"
+import { toFullName } from "@/lib/full-name"
 import {
   basePriceFor,
   offersCommercialMode,
@@ -112,6 +116,63 @@ function trackingFactory(): TrackingRow {
     TransactionStatsServicesImpl.trackingRow(transaction, previous, now)
 }
 
+// La location ou vente telle que le journal la lit (`AUDIT_FIELDS.transaction`) : les liens sont des références `{ id, label }` figées
+// (le client « Prénom Nom », le bien, la marge par son nom), le prix, les taxes et le total ceux qui ont été figés à la création.
+// On part de la forme que l'app lit (`Transaction`), dont les taxes d'avant les types de taxe sont déjà des pourcentages : l'avant et
+// l'après se comparent à égalité.
+function auditSourceFactory(transaction: Transaction) {
+  return {
+    clientId: {
+      id: transaction.client.id,
+      label: toFullName(transaction.client),
+    },
+    propertyId: {
+      id: transaction.property.id,
+      label: transaction.property.name,
+    },
+    transactionTypeId: {
+      id: transaction.transactionTypeId,
+      label: transaction.margin.name,
+    },
+    status: transaction.status,
+    keyCount: transaction.keyCount,
+    keyNumber: transaction.keyNumber,
+    invoiceNumber: transaction.invoiceNumber,
+    basePrice: transaction.basePrice,
+    taxes: transaction.taxes,
+    total: transaction.total,
+  }
+}
+
+// L'événement du journal pour une location ou vente. **À l'ajout** (`transaction.created`), comme dans la maquette (« Vente conclue —
+// Villa Vespucci Beach » puis « Client : Malick Drake ») : la cible figée est le **bien** (son nom) ; le client « Prénom Nom » est déjà
+// dans la saisie (`input.clientId`), la liste le lit de là pour l'afficher sous le titre, et son nom est un terme de recherche, avec le
+// numéro de clé et la facture. **À la modification et à la suppression**, la cible reste « Prénom Nom · Bien ».
+// Une transaction n'a pas d'action propre à son mode : la catégorie (vente ou location) se lit sur `context.commercialMode`.
+function auditEventFactory(
+  authorId: string | null,
+  action: "transaction.created" | "transaction.updated" | "transaction.deleted",
+  transaction: Transaction,
+  data: NonNullable<RecordAuditDto["data"]>
+): RecordAuditDto {
+  const client = toFullName(transaction.client)
+  const created = action === "transaction.created"
+  return {
+    authorId,
+    action,
+    targetId: transaction.id,
+    targetLabel: created
+      ? transaction.property.name
+      : `${client} · ${transaction.property.name}`,
+    searchTerms: [
+      created ? client : null,
+      transaction.keyNumber,
+      transaction.invoiceNumber,
+    ].filter((term): term is string => Boolean(term)),
+    data: { ...data, context: { commercialMode: transaction.commercialMode } },
+  }
+}
+
 // Relit la transaction avec ses liens (la ligne écrite n'a que des identifiants).
 async function loadTransaction(id: string) {
   const row = await TransactionsReadRepositoriesImpl.findById(id)
@@ -211,15 +272,34 @@ export const TransactionsServicesImpl: TransactionsServices = {
       },
       trackingFactory()
     )
-    return loadTransaction(row.id)
+    const created = await loadTransaction(row.id)
+    await AuditServicesImpl.record(
+      auditEventFactory(
+        currentUser.employeeId,
+        "transaction.created",
+        created,
+        {
+          input: AuditServicesImpl.values(
+            "transaction",
+            auditSourceFactory(created)
+          ),
+        }
+      )
+    )
+    return created
   },
 
   async update(id, dto) {
-    await AccountsServicesImpl.requirePermission("transaction:update")
+    const currentUser =
+      await AccountsServicesImpl.requirePermission("transaction:update")
     const transactionId = unwrap(transactionsValidator.validateId(id))
     const { invoiceNumber, ...data } = unwrap(
       transactionsValidator.validateUpdate(dto)
     )
+    // L'avant : le journal écrit ce qui a changé, ancien et nouveau.
+    const before =
+      await TransactionsReadRepositoriesImpl.findById(transactionId)
+    if (!before) throw new NotFound(TRANSACTION_NOT_FOUND)
     // Une facture vide l'efface (`null`) ; l'omettre la laisse telle quelle. Seul un changement de statut
     // touche au suivi (il commence ou termine le contrat) : les clés et la facture n'y changent rien.
     const row = await TransactionsWriteRepositoriesImpl.update(
@@ -230,22 +310,80 @@ export const TransactionsServicesImpl: TransactionsServices = {
       data.status === undefined ? undefined : trackingFactory()
     )
     if (!row) throw new NotFound(TRANSACTION_NOT_FOUND)
-    return loadTransaction(row.id)
+    const updated = await loadTransaction(row.id)
+    // Une modification qui ne change rien (les mêmes valeurs renvoyées) n'écrit aucune ligne.
+    const changes = AuditServicesImpl.changes(
+      "transaction",
+      auditSourceFactory(transactionFactory(before)),
+      auditSourceFactory(updated)
+    )
+    if (changes.length > 0) {
+      await AuditServicesImpl.record(
+        auditEventFactory(
+          currentUser.employeeId,
+          "transaction.updated",
+          updated,
+          {
+            changes,
+          }
+        )
+      )
+    }
+    return updated
   },
 
   async delete(id) {
-    await AccountsServicesImpl.requirePermission("transaction:delete")
+    const currentUser =
+      await AccountsServicesImpl.requirePermission("transaction:delete")
     const transactionId = unwrap(transactionsValidator.validateId(id))
+    // L'avant : le journal garde l'instantané de la transaction supprimée (de quoi la restaurer et la reconnaître).
+    const before =
+      await TransactionsReadRepositoriesImpl.findById(transactionId)
+    if (!before) throw new NotFound(TRANSACTION_NOT_FOUND)
     if (!(await TransactionsWriteRepositoriesImpl.delete(transactionId))) {
       throw new NotFound(TRANSACTION_NOT_FOUND)
     }
+    const deleted = transactionFactory(before)
+    await AuditServicesImpl.record(
+      auditEventFactory(
+        currentUser.employeeId,
+        "transaction.deleted",
+        deleted,
+        {
+          snapshot: AuditServicesImpl.values(
+            "transaction",
+            auditSourceFactory(deleted)
+          ),
+        }
+      )
+    )
   },
 
   async deleteMany(dto) {
-    await AccountsServicesImpl.requirePermission("transaction:delete")
+    const currentUser =
+      await AccountsServicesImpl.requirePermission("transaction:delete")
     const { ids } = unwrap(transactionsValidator.validateDeleteMany(dto))
+    const before = (await TransactionsReadRepositoriesImpl.findByIds(ids)).map(
+      transactionFactory
+    )
     const deleted = new Set(
       await TransactionsWriteRepositoriesImpl.deleteMany(ids)
+    )
+    // Une ligne par transaction réellement supprimée ; elles partagent un lot (`recordMany`).
+    await AuditServicesImpl.recordMany(
+      processedRows(ids, before, deleted).map((transaction) =>
+        auditEventFactory(
+          currentUser.employeeId,
+          "transaction.deleted",
+          transaction,
+          {
+            snapshot: AuditServicesImpl.values(
+              "transaction",
+              auditSourceFactory(transaction)
+            ),
+          }
+        )
+      )
     )
     return deleteManyResultFactory(ids, deleted)
   },

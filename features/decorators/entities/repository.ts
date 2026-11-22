@@ -30,6 +30,8 @@ export type DecoratorRow = {
 // Les décorateurs supprimés (suppression douce) ne sont jamais renvoyés.
 export interface IDecoratorsReadRepository {
   findById(id: string): Promise<DecoratorRow | null>
+  // Les décorateurs demandés (non supprimés), dans n'importe quel ordre : l'avant d'une suppression, pour le journal d'audit.
+  findByIds(ids: string[]): Promise<DecoratorRow[]>
   // Une page filtrée et triée, et le nombre total de lignes qui correspondent aux filtres.
   findPage(
     query: ListDecoratorsQuery

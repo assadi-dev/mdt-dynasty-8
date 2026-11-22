@@ -83,12 +83,12 @@ export function ClientForm({
               control={form.control}
               name="isDead"
               render={({ field }) => (
-                <label className="flex cursor-pointer items-start justify-between gap-4 rounded-md border border-lux-cream/12 bg-lux-surface-1 p-3.5">
+                <label className="flex cursor-pointer items-start justify-between gap-4 rounded-md border border-foreground/12 bg-card p-3.5">
                   <span className="flex flex-col gap-1">
-                    <span className="text-sm font-medium text-lux-cream">
+                    <span className="text-sm font-medium text-foreground">
                       {CLIENT.form.isDead}
                     </span>
-                    <span className="text-xs text-lux-text-dim">
+                    <span className="text-xs text-meta">
                       {CLIENT.form.isDeadHint}
                     </span>
                   </span>
