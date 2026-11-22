@@ -96,6 +96,10 @@ export const AUDIT_LOG = {
       startedAt: "Début",
       endedAt: "Fin",
       temporary: "Mot de passe temporaire",
+      // Un rôle : celui dont on a copié les actions, et, à sa suppression, le rôle que reçoivent ses membres.
+      copiedFrom: "Copié depuis",
+      memberCount: "Membres concernés",
+      reassignedTo: "Repris par le rôle",
     } as Record<string, string>,
     commercialMode: {
       sale: "Vente",

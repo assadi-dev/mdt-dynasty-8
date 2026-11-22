@@ -4,6 +4,7 @@ import {
   HandCoinsIcon,
   HistoryIcon,
   KeyRoundIcon,
+  LockKeyholeIcon,
   ShieldCheckIcon,
   UsersIcon,
   UsersRoundIcon,
@@ -16,7 +17,7 @@ import {
 type CategoryMeta = {
   label: string
   icon: LucideIcon
-  // Une action métier a une pastille or, une action de compte, d'équipe ou d'agence une pastille neutre.
+  // Une action métier a une pastille or, une action de compte, d'équipe, de sécurité ou d'agence une pastille neutre.
   business: boolean
 }
 
@@ -27,6 +28,7 @@ export const AUDIT_CATEGORY_META: Record<string, CategoryMeta> = {
   client: { label: "Clients", icon: UsersIcon, business: true },
   account: { label: "Compte", icon: ShieldCheckIcon, business: false },
   team: { label: "Équipe", icon: UsersRoundIcon, business: false },
+  security: { label: "Sécurité", icon: LockKeyholeIcon, business: false },
   agency: { label: "Agence", icon: BuildingIcon, business: false },
 }
 

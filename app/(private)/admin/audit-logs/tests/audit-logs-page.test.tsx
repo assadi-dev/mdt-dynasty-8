@@ -383,6 +383,7 @@ describe("AuditLogsPageClient — tableau", () => {
       "Clients",
       "Compte",
       "Équipe",
+      "Sécurité",
       "Agence",
     ])
   })
@@ -700,6 +701,53 @@ describe("AuditLogsPageClient — fenêtre de détail", () => {
     expect(within(dialog).getByText("Fin")).toBeInTheDocument()
     expect(within(dialog).getByText(AUDIT_LOG.detail.noEnd)).toBeInTheDocument()
     // Une fiche d'employé n'a pas de page de détail à ouvrir depuis le journal.
+    expect(within(dialog).queryByRole("link")).not.toBeInTheDocument()
+  })
+
+  test("un rôle supprimé : l'instantané avec les permissions en clair, les membres touchés et le rôle de reprise, sans lien", async () => {
+    const deletion = log({
+      id: "l10",
+      action: "role.deleted",
+      resource: "role",
+      category: "security",
+      title: "Rôle supprimé",
+      summary: null,
+      target: { id: "r1", label: "Stagiaire" },
+    })
+    fetchCollection.mockResolvedValue({
+      ...PAGE,
+      items: [deletion],
+      total: 1,
+    })
+    fetchDetail.mockResolvedValue(
+      detailOf(deletion, {
+        kind: "deleted",
+        snapshot: [
+          { field: "name", label: "Nom", nature: "text", value: "Stagiaire" },
+          {
+            field: "permissions",
+            label: "Permissions",
+            nature: "list",
+            value: [
+              { id: "client:read", name: "Clients › Voir" },
+              { id: "zone:*", name: "Zones › Contrôle total" },
+            ],
+          },
+        ],
+        context: { memberCount: 2, reassignedTo: "Employé" },
+      })
+    )
+    renderPage()
+    fireEvent.click(await screen.findByText("Rôle supprimé — Stagiaire"))
+
+    const dialog = await screen.findByRole("dialog")
+    expect(
+      await within(dialog).findByText("Clients › Voir, Zones › Contrôle total")
+    ).toBeInTheDocument()
+    expect(within(dialog).getByText("Membres concernés")).toBeInTheDocument()
+    expect(within(dialog).getByText("2")).toBeInTheDocument()
+    expect(within(dialog).getByText("Repris par le rôle")).toBeInTheDocument()
+    expect(within(dialog).getByText("Employé")).toBeInTheDocument()
     expect(within(dialog).queryByRole("link")).not.toBeInTheDocument()
   })
 
