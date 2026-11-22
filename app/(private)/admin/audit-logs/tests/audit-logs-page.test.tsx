@@ -384,6 +384,7 @@ describe("AuditLogsPageClient — tableau", () => {
       "Compte",
       "Équipe",
       "Sécurité",
+      "Paramètres",
       "Agence",
     ])
   })
@@ -748,6 +749,41 @@ describe("AuditLogsPageClient — fenêtre de détail", () => {
     expect(within(dialog).getByText("2")).toBeInTheDocument()
     expect(within(dialog).getByText("Repris par le rôle")).toBeInTheDocument()
     expect(within(dialog).getByText("Employé")).toBeInTheDocument()
+    expect(within(dialog).queryByRole("link")).not.toBeInTheDocument()
+  })
+
+  test("un secteur supprimé : l'instantané et le nombre d'employés désaffectés, dans la catégorie « Paramètres »", async () => {
+    const deletion = log({
+      id: "l11",
+      action: "zone.deleted",
+      resource: "zone",
+      category: "settings",
+      title: "Secteur supprimé",
+      summary: null,
+      target: { id: "z1", label: "Vinewood" },
+    })
+    fetchCollection.mockResolvedValue({
+      ...PAGE,
+      items: [deletion],
+      total: 1,
+    })
+    fetchDetail.mockResolvedValue(
+      detailOf(deletion, {
+        kind: "deleted",
+        snapshot: [
+          { field: "name", label: "Nom", nature: "text", value: "Vinewood" },
+        ],
+        context: { employeeCount: 3 },
+      })
+    )
+    renderPage()
+    fireEvent.click(await screen.findByText("Secteur supprimé — Vinewood"))
+
+    const dialog = await screen.findByRole("dialog")
+    expect(
+      await within(dialog).findByText("Employés désaffectés")
+    ).toBeInTheDocument()
+    expect(within(dialog).getByText("3")).toBeInTheDocument()
     expect(within(dialog).queryByRole("link")).not.toBeInTheDocument()
   })
 

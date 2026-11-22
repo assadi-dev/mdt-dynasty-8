@@ -100,6 +100,8 @@ export const AUDIT_LOG = {
       copiedFrom: "Copié depuis",
       memberCount: "Membres concernés",
       reassignedTo: "Repris par le rôle",
+      // Un secteur supprimé : les employés qui y étaient affectés et ne le sont plus.
+      employeeCount: "Employés désaffectés",
     } as Record<string, string>,
     commercialMode: {
       sale: "Vente",

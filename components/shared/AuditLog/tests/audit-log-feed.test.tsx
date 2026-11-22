@@ -134,6 +134,10 @@ test("la catégorie : son libellé et son ton ; une catégorie inconnue ne casse
     label: "Sécurité",
     business: false,
   })
+  expect(categoryMetaOf("settings")).toMatchObject({
+    label: "Paramètres",
+    business: false,
+  })
   expect(categoryMetaOf("agency").label).toBe("Agence")
   expect(categoryMetaOf("inconnue")).toMatchObject({
     label: "Autre",
