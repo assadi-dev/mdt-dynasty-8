@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest"
 import { Conflict, NotFound } from "@/core/http/http-errors"
 import type { PropertyCategoriesSqlInfer } from "@/db/schemas"
 import { AccountsServicesImpl } from "@/features/accounts/services"
+import { AuditServicesImpl } from "@/features/audit/services"
 import {
   ForbiddenError,
   UnauthenticatedError,
@@ -17,9 +18,23 @@ import { PropertyCategoriesServicesImpl } from "../services"
 vi.mock("@/features/accounts/services", () => ({
   AccountsServicesImpl: { requirePermission: vi.fn() },
 }))
+vi.mock("@/features/audit/services", async () => {
+  const diff = await vi.importActual<
+    typeof import("@/features/audit/entities/audit-diff")
+  >("@/features/audit/entities/audit-diff")
+  return {
+    AuditServicesImpl: {
+      record: vi.fn(),
+      recordMany: vi.fn(),
+      changes: diff.auditChanges,
+      values: diff.auditValues,
+    },
+  }
+})
 vi.mock("../repositories/read", () => ({
   PropertyCategoriesReadRepositoriesImpl: {
     findById: vi.fn(),
+    findByIds: vi.fn(),
     findByName: vi.fn(),
     findPage: vi.fn(),
     findVisible: vi.fn(),
@@ -38,6 +53,7 @@ vi.mock("../repositories/write", () => ({
 }))
 
 const accounts = vi.mocked(AccountsServicesImpl)
+const audit = vi.mocked(AuditServicesImpl)
 const read = vi.mocked(PropertyCategoriesReadRepositoriesImpl)
 const write = vi.mocked(PropertyCategoriesWriteRepositoriesImpl)
 
@@ -541,5 +557,170 @@ describe("seedDefaults", () => {
     }
     expect(read.findAllNames).not.toHaveBeenCalled()
     expect(write.createMany).not.toHaveBeenCalled()
+  })
+})
+
+describe("journal d'audit", () => {
+  const hidden = { ...row, isVisible: false }
+
+  beforeEach(() => {
+    accounts.requirePermission.mockResolvedValue({
+      employeeId: "emp-1",
+    } as never)
+    read.findByName.mockResolvedValue(null)
+    read.findByIds.mockResolvedValue([])
+  })
+
+  test("création : la saisie (nom, visibilité), l'auteur et la cible", async () => {
+    write.create.mockResolvedValue(row)
+    await PropertyCategoriesServicesImpl.create({
+      name: "Luxe",
+      isVisible: true,
+    })
+    expect(audit.record).toHaveBeenCalledWith({
+      authorId: "emp-1",
+      action: "property-category.created",
+      targetId: "cat-id",
+      targetLabel: "Luxe",
+      searchTerms: [],
+      data: { input: { name: "Luxe", isVisible: true } },
+    })
+  })
+
+  test("modification : l'ancien et le nouveau nom, l'ancien reste cherchable", async () => {
+    read.findByIds.mockResolvedValue([row])
+    write.update.mockResolvedValue({ ...row, name: "Premium" })
+    await PropertyCategoriesServicesImpl.update("cat-id", { name: "Premium" })
+    expect(read.findByIds).toHaveBeenCalledWith(["cat-id"])
+    expect(audit.record).toHaveBeenCalledWith({
+      authorId: "emp-1",
+      action: "property-category.updated",
+      targetId: "cat-id",
+      targetLabel: "Premium",
+      searchTerms: ["Luxe"],
+      data: {
+        changes: [{ field: "name", from: "Luxe", to: "Premium" }],
+      },
+    })
+  })
+
+  test("masquer : le champ « visible » passe de vrai à faux", async () => {
+    read.findByIds.mockResolvedValue([row])
+    write.update.mockResolvedValue(hidden)
+    await PropertyCategoriesServicesImpl.update("cat-id", { isVisible: false })
+    expect(audit.record.mock.calls[0][0].data?.changes).toEqual([
+      { field: "isVisible", from: true, to: false },
+    ])
+  })
+
+  test("aucune ligne quand rien ne change", async () => {
+    read.findByIds.mockResolvedValue([row])
+    write.update.mockResolvedValue(row)
+    await PropertyCategoriesServicesImpl.update("cat-id", { name: "Luxe" })
+    expect(write.update).toHaveBeenCalledTimes(1)
+    expect(audit.record).not.toHaveBeenCalled()
+  })
+
+  test("suppression : l'instantané, relu avant d'être supprimé", async () => {
+    read.findByIds.mockResolvedValue([row])
+    write.delete.mockImplementation(async () => {
+      expect(read.findByIds).toHaveBeenCalledWith(["cat-id"])
+      return true
+    })
+    await PropertyCategoriesServicesImpl.delete("cat-id")
+    expect(audit.record).toHaveBeenCalledWith({
+      authorId: "emp-1",
+      action: "property-category.deleted",
+      targetId: "cat-id",
+      targetLabel: "Luxe",
+      searchTerms: [],
+      data: { snapshot: { name: "Luxe", isVisible: true } },
+    })
+  })
+
+  test("suppression multiple : une ligne par élément réellement supprimé, en un lot, dans l'ordre de la demande", async () => {
+    const other = { ...row, id: "b", name: "Premium" }
+    read.findByIds.mockResolvedValue([other, row])
+    write.deleteMany.mockResolvedValue(["b", "cat-id"])
+    await PropertyCategoriesServicesImpl.deleteMany({
+      ids: ["cat-id", "ghost", "b"],
+    })
+    expect(audit.record).not.toHaveBeenCalled()
+    const [events] = vi.mocked(audit.recordMany).mock.calls[0]
+    expect(events.map((event) => event.targetId)).toEqual(["cat-id", "b"])
+    expect(
+      events.every((event) => event.action === "property-category.deleted")
+    ).toBe(true)
+  })
+
+  test("visibilité de plusieurs : une ligne par élément dont l'état change, en un lot", async () => {
+    // `b` est déjà masqué : il est « mis à jour » en base, rien ne change pour le journal.
+    const already = { ...hidden, id: "b", name: "Premium" }
+    read.findByIds.mockResolvedValue([row, already])
+    write.updateManyVisibility.mockResolvedValue(["cat-id", "b"])
+    await PropertyCategoriesServicesImpl.setVisibilityMany({
+      ids: ["cat-id", "b", "ghost"],
+      isVisible: false,
+    })
+    const [events] = vi.mocked(audit.recordMany).mock.calls[0]
+    expect(events.map((event) => event.targetId)).toEqual(["cat-id"])
+    expect(events[0].action).toBe("property-category.updated")
+    expect(events[0].data?.changes).toEqual([
+      { field: "isVisible", from: true, to: false },
+    ])
+  })
+
+  test("visibilité de plusieurs sans aucun changement : rien n'est écrit", async () => {
+    read.findByIds.mockResolvedValue([row])
+    write.updateManyVisibility.mockResolvedValue([])
+    await PropertyCategoriesServicesImpl.setVisibilityMany({
+      ids: ["cat-id"],
+      isVisible: false,
+    })
+    expect(audit.recordMany).not.toHaveBeenCalled()
+  })
+
+  test("un compte sans fiche employé : l'auteur est `null`", async () => {
+    accounts.requirePermission.mockResolvedValue({ employeeId: null } as never)
+    write.create.mockResolvedValue(row)
+    await PropertyCategoriesServicesImpl.create({
+      name: "Luxe",
+      isVisible: true,
+    })
+    expect(audit.record.mock.calls[0][0].authorId).toBeNull()
+  })
+
+  test("rien n'est écrit quand l'action est refusée (nom pris, introuvable)", async () => {
+    read.findByName.mockResolvedValue(row)
+    await expect(
+      PropertyCategoriesServicesImpl.create({ name: "Luxe", isVisible: true })
+    ).rejects.toBeInstanceOf(Conflict)
+    write.delete.mockResolvedValue(false)
+    await expect(
+      PropertyCategoriesServicesImpl.delete("cat-id")
+    ).rejects.toBeInstanceOf(NotFound)
+    expect(audit.record).not.toHaveBeenCalled()
+  })
+
+  test("une panne de lecture de l'avant ne fait pas échouer la suppression : la ligne manque", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {})
+    read.findByIds.mockRejectedValue(new Error("boom"))
+    write.delete.mockResolvedValue(true)
+    await expect(
+      PropertyCategoriesServicesImpl.delete("cat-id")
+    ).resolves.toBeUndefined()
+    expect(audit.record).not.toHaveBeenCalled()
+    expect(error).toHaveBeenCalled()
+    error.mockRestore()
+  })
+
+  test("le seed n'écrit rien dans le journal", async () => {
+    read.findAllNames.mockResolvedValue([])
+    write.createMany.mockResolvedValue([row])
+    await PropertyCategoriesServicesImpl.seedDefaults([
+      { name: "Luxe", is_visible: true },
+    ])
+    expect(audit.record).not.toHaveBeenCalled()
+    expect(audit.recordMany).not.toHaveBeenCalled()
   })
 })

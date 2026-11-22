@@ -5,6 +5,7 @@ import {
   desc,
   eq,
   ilike,
+  inArray,
   isNull,
   sql,
   type AnyColumn,
@@ -52,6 +53,14 @@ export const PropertyCategoriesReadRepositoriesImpl: IPropertyCategoriesReadRepo
         .where(and(eq(propertyCategories.id, id), notDeleted))
         .limit(1)
       return row ?? null
+    },
+
+    async findByIds(ids) {
+      if (ids.length === 0) return []
+      return db
+        .select()
+        .from(propertyCategories)
+        .where(and(inArray(propertyCategories.id, ids), notDeleted))
     },
 
     async findByName(name) {

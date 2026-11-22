@@ -7,6 +7,9 @@ import type {
   PropertyTypesSqlInsert,
 } from "@/db/schemas"
 import { AccountsServicesImpl } from "@/features/accounts/services"
+import type { RecordAuditDto } from "@/features/audit/dto/schema"
+import { AuditServicesImpl } from "@/features/audit/services"
+import { auditSafely } from "@/lib/audit-safely"
 import { ValidationError } from "@/lib/errors"
 
 import type {
@@ -75,6 +78,80 @@ function manyResultFactory(
   }
 }
 
+// ---- Journal d'audit (types de biens, `decisions/historique-des-actions.md`, catégorie « paramètres ») ---------------------------------------
+
+// Un type de bien tel que le journal le compare : son nom et sa visibilité.
+const auditSourceFactory = (
+  row: Pick<PropertyTypesSqlInfer, "name" | "isVisible">
+) => ({
+  name: row.name,
+  isVisible: row.isVisible,
+})
+
+// L'événement du journal : le nom figé, et l'ancien nom (en cas de renommage) cherchable.
+function auditEventFactory(
+  authorId: string | null,
+  action:
+    "property-type.created" | "property-type.updated" | "property-type.deleted",
+  row: Pick<PropertyTypesSqlInfer, "id" | "name">,
+  data: NonNullable<RecordAuditDto["data"]>,
+  formerName?: string
+): RecordAuditDto {
+  return {
+    authorId,
+    action,
+    targetId: row.id,
+    targetLabel: row.name,
+    searchTerms: formerName && formerName !== row.name ? [formerName] : [],
+    data,
+  }
+}
+
+// L'auteur : la fiche de l'employé qui agit (`null` pour un compte sans fiche).
+const authorOf = (user: { employeeId?: string | null }) =>
+  user.employeeId ?? null
+
+// Les lignes lues **avant** une écriture (une suppression ne les relit plus ; un changement de visibilité les a changées), par id.
+async function readForAudit(ids: string[]) {
+  return auditSafely(async () => {
+    const rows = await PropertyTypesReadRepositoriesImpl.findByIds(ids)
+    return new Map(rows.map((row) => [row.id, row]))
+  })
+}
+
+// `property-type.updated` : ce qui a changé entre l'avant et l'après. `null` quand rien ne change ou que l'avant n'a pas pu être lu.
+function updatedEvent(
+  authorId: string | null,
+  before: PropertyTypesSqlInfer | undefined,
+  after: PropertyTypesSqlInfer
+) {
+  if (!before) return null
+  const changes = AuditServicesImpl.changes(
+    "property-type",
+    auditSourceFactory(before),
+    auditSourceFactory(after)
+  )
+  return changes.length === 0
+    ? null
+    : auditEventFactory(
+        authorId,
+        "property-type.updated",
+        after,
+        { changes },
+        before.name
+      )
+}
+
+// `property-type.deleted` : l'instantané.
+function deletedEvent(authorId: string | null, row: PropertyTypesSqlInfer) {
+  return auditEventFactory(authorId, "property-type.deleted", row, {
+    snapshot: AuditServicesImpl.values(
+      "property-type",
+      auditSourceFactory(row)
+    ),
+  })
+}
+
 // Le nom doit être libre, ou être celui du type modifié (`exceptId`).
 async function assertNameAvailable(name: string, exceptId?: string) {
   const existing = await PropertyTypesReadRepositoriesImpl.findByName(name)
@@ -109,51 +186,103 @@ export const PropertyTypesServicesImpl: PropertyTypesServices = {
   },
 
   async create(dto) {
-    await AccountsServicesImpl.requirePermission("property-type:create")
+    const user = await AccountsServicesImpl.requirePermission(
+      "property-type:create"
+    )
     const data = unwrap(propertyTypesValidator.validateCreate(dto))
     await assertNameAvailable(data.name)
     const row = await PropertyTypesWriteRepositoriesImpl.create(data)
+    const event = await auditSafely(() =>
+      auditEventFactory(authorOf(user), "property-type.created", row, {
+        input: AuditServicesImpl.values(
+          "property-type",
+          auditSourceFactory(row)
+        ),
+      })
+    )
+    if (event) await AuditServicesImpl.record(event)
     return propertyTypeFactory(row)
   },
 
   async update(id, dto) {
-    await AccountsServicesImpl.requirePermission("property-type:update")
+    const user = await AccountsServicesImpl.requirePermission(
+      "property-type:update"
+    )
     const typeId = unwrap(propertyTypesValidator.validateId(id))
     const data = unwrap(propertyTypesValidator.validateUpdate(dto))
     if (data.name !== undefined) await assertNameAvailable(data.name, typeId)
+    // L'avant se relit avant l'écriture (PostgreSQL ne rend pas l'ancienne ligne d'un `UPDATE … RETURNING`).
+    const before = await readForAudit([typeId])
     const row = await PropertyTypesWriteRepositoriesImpl.update(typeId, data)
     if (!row) throw new NotFound(PROPERTY_TYPE_NOT_FOUND)
+    // Rien n'est écrit quand rien ne change (mêmes valeurs renvoyées).
+    const event = await auditSafely(() =>
+      updatedEvent(authorOf(user), before?.get(typeId), row)
+    )
+    if (event) await AuditServicesImpl.record(event)
     return propertyTypeFactory(row)
   },
 
   async delete(id) {
-    await AccountsServicesImpl.requirePermission("property-type:delete")
+    const user = await AccountsServicesImpl.requirePermission(
+      "property-type:delete"
+    )
     const typeId = unwrap(propertyTypesValidator.validateId(id))
+    const before = await readForAudit([typeId])
     if (!(await PropertyTypesWriteRepositoriesImpl.delete(typeId))) {
       throw new NotFound(PROPERTY_TYPE_NOT_FOUND)
     }
+    const event = await auditSafely(() => {
+      const row = before?.get(typeId)
+      return row ? deletedEvent(authorOf(user), row) : null
+    })
+    if (event) await AuditServicesImpl.record(event)
   },
 
   async deleteMany(dto) {
-    await AccountsServicesImpl.requirePermission("property-type:delete")
+    const user = await AccountsServicesImpl.requirePermission(
+      "property-type:delete"
+    )
     const { ids } = unwrap(propertyTypesValidator.validateDeleteMany(dto))
+    const before = await readForAudit(ids)
     const deleted = new Set(
       await PropertyTypesWriteRepositoriesImpl.deleteMany(ids)
     )
+    // Une ligne par élément réellement supprimé, en un lot (`batchId`), dans l'ordre de la demande.
+    const events = await auditSafely(() =>
+      ids.flatMap((id) => {
+        const row = before?.get(id)
+        return deleted.has(id) && row ? [deletedEvent(authorOf(user), row)] : []
+      })
+    )
+    if (events?.length) await AuditServicesImpl.recordMany(events)
     return manyResultFactory(ids, deleted)
   },
 
   async setVisibilityMany(dto) {
-    await AccountsServicesImpl.requirePermission("property-type:update")
+    const user = await AccountsServicesImpl.requirePermission(
+      "property-type:update"
+    )
     const { ids, isVisible } = unwrap(
       propertyTypesValidator.validateSetVisibilityMany(dto)
     )
+    const before = await readForAudit(ids)
     const updated = new Set(
       await PropertyTypesWriteRepositoriesImpl.updateManyVisibility(
         ids,
         isVisible
       )
     )
+    // Une ligne `property-type.updated` par élément dont la visibilité change réellement (un élément déjà dans cet état n'en a pas), en un lot.
+    const events = await auditSafely(() =>
+      ids.flatMap((id) => {
+        const row = before?.get(id)
+        if (!updated.has(id) || !row) return []
+        const event = updatedEvent(authorOf(user), row, { ...row, isVisible })
+        return event ? [event] : []
+      })
+    )
+    if (events?.length) await AuditServicesImpl.recordMany(events)
     return manyResultFactory(ids, updated)
   },
 
