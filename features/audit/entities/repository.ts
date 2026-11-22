@@ -49,4 +49,11 @@ export interface IAuditReadRepository {
     totalPage: number
   }>
   findById(id: string): Promise<AuditLogDetailRow | null>
+  // Combien de fois un auteur a **créé** une location ou vente, un bien ou un client dans `[from, to[`, par action et par catégorie
+  // (une transaction est « vente » ou « location » selon son mode) : ce que comptent les indicateurs de « Mes activités ».
+  countCreations(query: {
+    authorId: string
+    from: Date
+    to: Date
+  }): Promise<{ action: string; category: string; total: number }[]>
 }

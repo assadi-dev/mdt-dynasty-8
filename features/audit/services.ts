@@ -1,5 +1,6 @@
 import type { z } from "zod"
 
+import { toDayString } from "@/core/dates"
 import { NotFound } from "@/core/http/http-errors"
 import { toPaginated } from "@/core/params"
 import type { AuditLogsSqlInsert } from "@/db/schemas"
@@ -7,11 +8,16 @@ import type { Permission } from "@/features/roles/entities/permissions"
 import { ForbiddenError, ValidationError } from "@/lib/errors"
 import { toMediaUrl } from "@/lib/media-url"
 
-import type {
-  AuditAuthor,
-  AuditLog,
-  AuditLogDetail,
-  RecordAudit,
+import {
+  ACTIVITIES_PAGE_SIZE,
+  ACTIVITY_KPI_KEYS,
+  ACTIVITY_TYPES,
+  type ActivityPage,
+  type ActivitySummary,
+  type AuditAuthor,
+  type AuditLog,
+  type AuditLogDetail,
+  type RecordAudit,
 } from "./dto/schema"
 import { auditValidator } from "./dto/validator"
 import {
@@ -20,6 +26,7 @@ import {
   normalizeSearchText,
 } from "./entities/audit-catalog"
 import { auditChanges, auditValues } from "./entities/audit-diff"
+import { activityWindows } from "./entities/audit-period"
 import {
   auditChangeViews,
   auditContext,
@@ -34,7 +41,6 @@ import type {
   AuditLogRow,
 } from "./entities/repository"
 import type { AuditServices } from "./entities/services"
-import { ActivitiesMock } from "./mocks/activities"
 import { AuditReadRepositoriesImpl } from "./repositories/read"
 import { AuditWriteRepositoriesImpl } from "./repositories/write"
 
@@ -70,10 +76,6 @@ async function accounts() {
   return (await import("@/features/accounts/services")).AccountsServicesImpl
 }
 
-async function requireUser() {
-  return (await accounts()).requireUser()
-}
-
 async function requirePermission(permission: Permission) {
   return (await accounts()).requirePermission(permission)
 }
@@ -81,6 +83,30 @@ async function requirePermission(permission: Permission) {
 function unwrap<T>(result: z.ZodSafeParseResult<T>) {
   if (!result.success) throw new ValidationError(result.error)
   return result.data
+}
+
+// Les créations d'un indicateur : les ventes et les locations sont les transactions créées, rangées par leur mode (la catégorie de la
+// ligne) ; les biens et les clients, leurs créations.
+const KPI_CREATION: Record<
+  (typeof ACTIVITY_KPI_KEYS)[number],
+  { action: string; category?: string }
+> = {
+  sales: { action: "transaction.created", category: "sale" },
+  rentals: { action: "transaction.created", category: "rental" },
+  properties: { action: "property.created" },
+  clients: { action: "client.created" },
+}
+
+function creationsOf(
+  rows: { action: string; category: string; total: number }[],
+  key: (typeof ACTIVITY_KPI_KEYS)[number]
+) {
+  const { action, category } = KPI_CREATION[key]
+  return rows
+    .filter(
+      (row) => row.action === action && (!category || row.category === category)
+    )
+    .reduce((sum, row) => sum + row.total, 0)
 }
 
 // L'auteur d'une ligne, lu sur sa fiche : « Prénom Nom », sa photo (adresse signée par `toMediaUrl`) et son grade. Une action sans
@@ -193,17 +219,59 @@ export const AuditServicesImpl: AuditServices = {
   },
 
   async listMyActivities(dto = {}) {
-    const result = auditValidator.validateListMyActivities(dto)
-    if (!result.success) throw new ValidationError(result.error)
-    await requireUser()
-    return ActivitiesMock.list(result.data)
+    const { type, search, period, offset } = unwrap(
+      auditValidator.validateListMyActivities(dto)
+    )
+    const currentUser = await requirePermission("audit-log:read")
+    // Sans fiche employé, aucune action ne lui est attribuée.
+    if (!currentUser.employeeId)
+      return { items: [], total: 0, nextOffset: null }
+
+    // Les mêmes lignes et les mêmes vues que la page admin, **bornées à la fiche de la session** : l'auteur ne vient jamais de la
+    // requête. Un décalage s'arrondit à sa page (le serveur ne rend que des multiples de la taille de page).
+    const page = Math.floor(offset / ACTIVITIES_PAGE_SIZE) + 1
+    const params = unwrap(
+      auditValidator.validateList({
+        page,
+        pageSize: ACTIVITIES_PAGE_SIZE,
+        search,
+        authorIds: [currentUser.employeeId],
+        categories: type === "all" ? [...ACTIVITY_TYPES] : [type],
+        from: toDayString(activityWindows(period).current.from),
+      })
+    )
+    const { rows, total } = await AuditReadRepositoriesImpl.findPage(params)
+    const loaded = (page - 1) * ACTIVITIES_PAGE_SIZE + rows.length
+    return {
+      items: rows.map(auditLogFactory),
+      total,
+      nextOffset: loaded < total ? loaded : null,
+    } satisfies ActivityPage
   },
 
   async getMyActivitySummary(dto = {}) {
-    const result = auditValidator.validateActivitySummary(dto)
-    if (!result.success) throw new ValidationError(result.error)
-    await requireUser()
-    return ActivitiesMock.summary(result.data.period)
+    const { period } = unwrap(auditValidator.validateActivitySummary(dto))
+    const currentUser = await requirePermission("audit-log:read")
+    const { current, previous } = activityWindows(period)
+    const countOf = async (window: { from: Date; to: Date }) => {
+      // Sans fiche employé, rien n'est compté.
+      if (!currentUser.employeeId) return []
+      return AuditReadRepositoriesImpl.countCreations({
+        authorId: currentUser.employeeId,
+        ...window,
+      })
+    }
+    const [now, before] = await Promise.all([
+      countOf(current),
+      countOf(previous),
+    ])
+    return {
+      period,
+      kpis: ACTIVITY_KPI_KEYS.map((key) => {
+        const value = creationsOf(now, key)
+        return { key, value, delta: value - creationsOf(before, key) }
+      }),
+    } satisfies ActivitySummary
   },
 
   async record(event) {

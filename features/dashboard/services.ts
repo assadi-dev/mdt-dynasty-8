@@ -1,4 +1,4 @@
-import { dayStart } from "@/core/dates"
+import { dayStart, toDayString } from "@/core/dates"
 import type { CurrentUser } from "@/features/accounts/dto/schema"
 import { AccountsServicesImpl } from "@/features/accounts/services"
 import { RolesServicesImpl } from "@/features/roles/services"
@@ -41,13 +41,6 @@ function weekStartFactory(now: Date) {
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   start.setDate(start.getDate() - ((start.getDay() + 6) % 7))
   return start
-}
-
-// « 2026-09-14 », en heure du serveur (`toISOString` donnerait la date UTC, parfois la veille).
-function isoDateFactory(date: Date) {
-  const month = String(date.getMonth() + 1).padStart(2, "0")
-  const day = String(date.getDate()).padStart(2, "0")
-  return `${date.getFullYear()}-${month}-${day}`
 }
 
 // La période demandée : `from` à minuit, et `to` jusqu'à la fin de son jour (donc le lendemain à minuit, exclu).
@@ -146,7 +139,7 @@ function summaryFactory(input: {
       total,
       deltaAmount,
       deltaRate: rateFactory(deltaAmount, total - deltaAmount),
-      since: isoDateFactory(since),
+      since: toDayString(since),
     },
     rentals: countOf("rental"),
     sales: countOf("sale"),

@@ -43,29 +43,6 @@ export type ActivityType = z.infer<typeof ActivityTypeSchema>
 export type ActivityFilter = z.infer<typeof ActivityFilterSchema>
 export type ActivityPeriod = z.infer<typeof ActivityPeriodSchema>
 
-// Une action de l'utilisateur connecté (vente, bien ajouté, connexion…).
-export const ActivitySchema = z.object({
-  id: z.string(),
-  type: ActivityTypeSchema,
-  title: z.string(),
-  description: z.string(),
-  // Montant de l'opération ; `perMonth` pour un loyer.
-  amount: z.object({ value: z.number(), perMonth: z.boolean() }).nullable(),
-  occurredAt: z.date(),
-})
-
-export type Activity = z.infer<typeof ActivitySchema>
-
-export const ActivityPageSchema = z.object({
-  items: z.array(ActivitySchema),
-  // Nombre d'activités qui correspondent aux filtres, toutes pages confondues.
-  total: z.number().int(),
-  // Décalage de la page suivante, null à la dernière.
-  nextOffset: z.number().int().nullable(),
-})
-
-export type ActivityPage = z.infer<typeof ActivityPageSchema>
-
 export const ACTIVITY_KPI_KEYS = [
   "sales",
   "rentals",
@@ -350,3 +327,14 @@ export const auditLogIdSchema = z
   .string()
   .trim()
   .min(1, "Ligne du journal introuvable.")
+
+// « Mes activités » : la même vue (`AuditLog`) que la page admin, bornée aux actions de la fiche de la session. Chargée par pages de
+// `ACTIVITIES_PAGE_SIZE` lignes (« Charger plus ») : `nextOffset` est le décalage de la page suivante, `null` à la dernière.
+export const ActivityPageSchema = z.object({
+  items: z.array(AuditLogSchema),
+  // Nombre d'actions qui correspondent aux filtres, toutes pages confondues.
+  total: z.number().int(),
+  nextOffset: z.number().int().nullable(),
+})
+
+export type ActivityPage = z.infer<typeof ActivityPageSchema>

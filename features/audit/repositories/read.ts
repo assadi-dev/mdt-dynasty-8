@@ -44,6 +44,13 @@ import type {
 const unaccented = (column: AnyColumn | SQL) =>
   sql`regexp_replace(normalize(lower(${column}), NFD), '[\\u0300-\\u036f]', '', 'g')`
 
+// Les actions que comptent les indicateurs de « Mes activités » : ce que la personne a créé.
+const CREATION_ACTIONS = [
+  "transaction.created",
+  "property.created",
+  "client.created",
+] as const
+
 // La ligne qui suit une cible : n'importe quelle ligne plus récente de la même ressource et de la même cible. Une suppression n'est
 // « à restaurer » que si rien ne l'a suivie (ni restauration, ni nouvelle ligne).
 const later = alias(auditLogs, "later")
@@ -164,6 +171,25 @@ export const AuditReadRepositoriesImpl: IAuditReadRepository = {
         .where(where),
     ])
     return { rows, total, totalPage: toPageCount(total, query.pageSize) }
+  },
+
+  async countCreations({ authorId, from, to }) {
+    return db
+      .select({
+        action: auditLogs.action,
+        category: auditLogs.category,
+        total: count(),
+      })
+      .from(auditLogs)
+      .where(
+        and(
+          eq(auditLogs.authorId, authorId),
+          gte(auditLogs.createdAt, from),
+          lt(auditLogs.createdAt, to),
+          inArray(auditLogs.action, [...CREATION_ACTIONS])
+        )
+      )
+      .groupBy(auditLogs.action, auditLogs.category)
   },
 
   async findById(id) {

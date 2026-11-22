@@ -16,10 +16,12 @@ import type { AuditResource } from "./audit-catalog"
 import type { AuditSource } from "./audit-diff"
 
 export type AuditServices = {
-  // Activités de l'utilisateur connecté, de la plus récente à la plus ancienne, par page.
-  // Chacun voit les siennes : pas de permission. Lève ValidationError, UnauthenticatedError.
+  // `audit-log:read`. Les actions de **la fiche de la session** (jamais un identifiant venu de la requête, même si le rôle a `read-all`),
+  // de la plus récente à la plus ancienne, par pages de 8 (`offset`) : les mêmes vues que `collections`. Une personne sans fiche
+  // employé n'a aucune action. Lève ValidationError, UnauthenticatedError, ForbiddenError.
   listMyActivities(dto?: ListMyActivitiesDto): Promise<ActivityPage>
-  // Indicateurs de l'utilisateur connecté sur une période.
+  // `audit-log:read`. Les indicateurs de la session sur une période : ce qu'elle a créé (ventes, locations, biens, clients), et l'écart
+  // avec la période précédente de même durée. Calculés sur le journal : les biens et les clients n'ont pas d'auteur ailleurs.
   getMyActivitySummary(dto?: ActivitySummaryDto): Promise<ActivitySummary>
 
   // `audit-log:read-all`. Le journal de l'agence : une page filtrée et triée (sans argument : première page, la plus récente d'abord),

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, test, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 
 import { NotFound } from "@/core/http/http-errors"
 import { AccountsServicesImpl } from "@/features/accounts/services"
@@ -18,7 +18,11 @@ vi.mock("@/features/accounts/services", () => ({
 }))
 // Les repositories ouvrent la base : on les isole.
 vi.mock("../repositories/read", () => ({
-  AuditReadRepositoriesImpl: { findPage: vi.fn(), findById: vi.fn() },
+  AuditReadRepositoriesImpl: {
+    findPage: vi.fn(),
+    findById: vi.fn(),
+    countCreations: vi.fn(),
+  },
 }))
 vi.mock("../repositories/write", () => ({
   AuditWriteRepositoriesImpl: { createMany: vi.fn() },
@@ -370,5 +374,236 @@ describe("getById", () => {
     expect(detail.input).toEqual([
       { field: "name", label: "name", nature: "unknown", value: "Nord" },
     ])
+  })
+})
+
+// « Mes activités » (`audit-log:read`) : les mêmes lignes et les mêmes vues que la page admin, bornées à la fiche de la session.
+describe("listMyActivities", () => {
+  const me = { employeeId: "my-employee-id", role: { kind: "default" } }
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date("2026-11-22T10:00:00"))
+    accounts.requirePermission.mockResolvedValue(me as never)
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  test("exige audit-log:read (ses actions), pas read-all", async () => {
+    await AuditServicesImpl.listMyActivities()
+    expect(accounts.requirePermission).toHaveBeenCalledWith("audit-log:read")
+    expect(accounts.requirePermission).not.toHaveBeenCalledWith(
+      "audit-log:read-all"
+    )
+  })
+
+  test("ValidationError sur un filtre invalide, avant toute lecture", async () => {
+    await expect(
+      AuditServicesImpl.listMyActivities({ period: "1y" as never })
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(accounts.requirePermission).not.toHaveBeenCalled()
+    expect(read.findPage).not.toHaveBeenCalled()
+  })
+
+  test("ForbiddenError sans la permission : rien n'est lu", async () => {
+    accounts.requirePermission.mockRejectedValue(
+      new ForbiddenError("audit-log:read")
+    )
+    await expect(AuditServicesImpl.listMyActivities()).rejects.toBeInstanceOf(
+      ForbiddenError
+    )
+    expect(read.findPage).not.toHaveBeenCalled()
+  })
+
+  test("UnauthenticatedError sans session", async () => {
+    accounts.requirePermission.mockRejectedValue(new UnauthenticatedError())
+    await expect(AuditServicesImpl.listMyActivities()).rejects.toBeInstanceOf(
+      UnauthenticatedError
+    )
+  })
+
+  test("sans filtre : les actions de la fiche de la session, 30 jours, toutes catégories du profil, 8 par page", async () => {
+    await AuditServicesImpl.listMyActivities()
+    expect(read.findPage).toHaveBeenCalledWith({
+      page: 1,
+      pageSize: 8,
+      search: "",
+      orderBy: "createdAt",
+      orderDirection: "desc",
+      authorIds: ["my-employee-id"],
+      categories: ["sale", "rental", "property", "client", "account"],
+      from: "2026-10-24",
+    })
+  })
+
+  test("l'auteur vient de la session, jamais de la requête", async () => {
+    await AuditServicesImpl.listMyActivities({
+      authorIds: ["someone-else"],
+    } as never)
+    expect(read.findPage.mock.calls[0][0].authorIds).toEqual(["my-employee-id"])
+  })
+
+  test("une puce de catégorie, la recherche et la période se transmettent", async () => {
+    await AuditServicesImpl.listMyActivities({
+      type: "sale",
+      search: " éclipse ",
+      period: "7d",
+    })
+    expect(read.findPage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        categories: ["sale"],
+        search: "éclipse",
+        from: "2026-11-16",
+      })
+    )
+  })
+
+  test("rend les mêmes vues que la page admin", async () => {
+    const page = await AuditServicesImpl.listMyActivities()
+    expect(page.items).toHaveLength(1)
+    expect(page.items[0]).toMatchObject({
+      id: "log-1",
+      title: "Bien modifié",
+      summary: "Nom, Prix de vente",
+      target: { label: "Duplex Mirror Park" },
+    })
+  })
+
+  test.each([
+    // offset, lignes rendues, total, décalage suivant
+    [0, 8, 20, 8],
+    [8, 8, 20, 16],
+    [16, 4, 20, null],
+    [0, 3, 3, null],
+    [0, 0, 0, null],
+  ])(
+    "décalage %i : %i lignes sur %i → page suivante à %s",
+    async (offset, count, total, next) => {
+      read.findPage.mockResolvedValue({
+        rows: Array.from({ length: count }, (_, i) => ({
+          ...row,
+          id: `l${i}`,
+        })),
+        total,
+        totalPage: Math.ceil(total / 8),
+      })
+      const page = await AuditServicesImpl.listMyActivities({ offset })
+      expect(read.findPage.mock.calls[0][0].page).toBe(offset / 8 + 1)
+      expect(page.total).toBe(total)
+      expect(page.nextOffset).toBe(next)
+    }
+  )
+
+  test("un décalage qui n'est pas un multiple de la page est arrondi à sa page", async () => {
+    await AuditServicesImpl.listMyActivities({ offset: 11 })
+    expect(read.findPage.mock.calls[0][0].page).toBe(2)
+  })
+
+  test("une personne sans fiche employé n'a aucune action : aucune lecture", async () => {
+    accounts.requirePermission.mockResolvedValue({ employeeId: null } as never)
+    expect(await AuditServicesImpl.listMyActivities()).toEqual({
+      items: [],
+      total: 0,
+      nextOffset: null,
+    })
+    expect(read.findPage).not.toHaveBeenCalled()
+  })
+})
+
+describe("getMyActivitySummary", () => {
+  const me = { employeeId: "my-employee-id" }
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date("2026-11-22T10:00:00"))
+    accounts.requirePermission.mockResolvedValue(me as never)
+    read.countCreations.mockResolvedValue([])
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  test("exige audit-log:read ; ValidationError sur une période inconnue, avant toute lecture", async () => {
+    await AuditServicesImpl.getMyActivitySummary()
+    expect(accounts.requirePermission).toHaveBeenCalledWith("audit-log:read")
+    await expect(
+      AuditServicesImpl.getMyActivitySummary({ period: "x" as never })
+    ).rejects.toBeInstanceOf(ValidationError)
+  })
+
+  test("ForbiddenError et UnauthenticatedError : rien n'est lu", async () => {
+    accounts.requirePermission.mockRejectedValue(
+      new ForbiddenError("audit-log:read")
+    )
+    await expect(
+      AuditServicesImpl.getMyActivitySummary()
+    ).rejects.toBeInstanceOf(ForbiddenError)
+    accounts.requirePermission.mockRejectedValue(new UnauthenticatedError())
+    await expect(
+      AuditServicesImpl.getMyActivitySummary()
+    ).rejects.toBeInstanceOf(UnauthenticatedError)
+    expect(read.countCreations).not.toHaveBeenCalled()
+  })
+
+  test("compte la période courante et la précédente, de la fiche de la session", async () => {
+    await AuditServicesImpl.getMyActivitySummary({ period: "7d" })
+    expect(read.countCreations).toHaveBeenCalledTimes(2)
+    expect(read.countCreations).toHaveBeenCalledWith({
+      authorId: "my-employee-id",
+      from: new Date("2026-11-16T00:00:00"),
+      to: new Date("2026-11-23T00:00:00"),
+    })
+    expect(read.countCreations).toHaveBeenCalledWith({
+      authorId: "my-employee-id",
+      from: new Date("2026-11-09T00:00:00"),
+      to: new Date("2026-11-16T00:00:00"),
+    })
+  })
+
+  test("quatre indicateurs, dans l'ordre : ventes, locations, biens, clients ; l'écart est celui de la période précédente", async () => {
+    read.countCreations
+      .mockResolvedValueOnce([
+        { action: "transaction.created", category: "sale", total: 3 },
+        { action: "transaction.created", category: "rental", total: 5 },
+        { action: "property.created", category: "property", total: 2 },
+        { action: "client.created", category: "client", total: 7 },
+      ])
+      .mockResolvedValueOnce([
+        { action: "transaction.created", category: "sale", total: 1 },
+        { action: "transaction.created", category: "rental", total: 5 },
+        { action: "property.created", category: "property", total: 4 },
+      ])
+    const summary = await AuditServicesImpl.getMyActivitySummary({
+      period: "30d",
+    })
+    expect(summary).toEqual({
+      period: "30d",
+      kpis: [
+        { key: "sales", value: 3, delta: 2 },
+        { key: "rentals", value: 5, delta: 0 },
+        { key: "properties", value: 2, delta: -2 },
+        { key: "clients", value: 7, delta: 7 },
+      ],
+    })
+  })
+
+  test("sans aucune action : quatre zéros", async () => {
+    const summary = await AuditServicesImpl.getMyActivitySummary()
+    expect(summary.kpis.map((k) => [k.key, k.value, k.delta])).toEqual([
+      ["sales", 0, 0],
+      ["rentals", 0, 0],
+      ["properties", 0, 0],
+      ["clients", 0, 0],
+    ])
+  })
+
+  test("une personne sans fiche employé : quatre zéros, aucune lecture", async () => {
+    accounts.requirePermission.mockResolvedValue({ employeeId: null } as never)
+    const summary = await AuditServicesImpl.getMyActivitySummary()
+    expect(summary.kpis.every((k) => k.value === 0 && k.delta === 0)).toBe(true)
+    expect(read.countCreations).not.toHaveBeenCalled()
   })
 })
