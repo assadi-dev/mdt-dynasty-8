@@ -93,7 +93,7 @@ et la page est un placeholder (`app/(private)/admin/audit-logs/`) ; rien n'écri
   **IBAN compris** : ce n'est pas une donnée bancaire (décision du 19/11/2026), donc pas de niveau « sensible », pas de masquage, pas de `read-sensitive`.
 - **Photos** : les **données brutes** seulement (id du média, nom du fichier, ajoutées / retirées), jamais le contenu du fichier.
 - **Catégories à deux niveaux** : `category` (grandes familles, une **colonne** pour filtrer en SQL : **vente, location, bien, client, compte, équipe, sécurité, paramètres, agence** — « équipe » :
-  fiches des employés, grades, suspensions ; « sécurité » : les rôles et leurs permissions (ajoutée le 22/11/2026 à la demande de l'utilisateur) ; « paramètres » : les secteurs (ajoutée le 22/11/2026, même demande) ; « agence » : marges, taxes, décorateurs, galerie ; liste arrêtée par la maquette du 20/11/2026, complétée de « sécurité ») et `resource` + `action` (filtre fin). Le profil n'affiche qu'un sous-ensemble des catégories ; chaque page prend
+  fiches des employés, grades, suspensions ; « sécurité » : les rôles et leurs permissions (ajoutée le 22/11/2026 à la demande de l'utilisateur) ; « paramètres » : les secteurs et les marges (ajoutée le 22/11/2026, même demande) ; « agence » : taxes, décorateurs, galerie ; liste arrêtée par la maquette du 20/11/2026, complétée de « sécurité ») et `resource` + `action` (filtre fin). Le profil n'affiche qu'un sous-ensemble des catégories ; chaque page prend
   ce dont elle a besoin. Le mapping action → catégorie est dans le catalogue ; une transaction est « vente » ou « location » selon son mode.
 
 ### Écriture
@@ -221,11 +221,17 @@ Le **service de la feature écrit** son journal, après l'écriture réussie, pa
   - **`deleteMany`** écrit **une ligne par secteur réellement supprimé, en un lot** (`recordMany`, `batchId`) ; un secteur retenu par une marge ou introuvable (`fail`) n'en a pas.
   - **Aide partagée `lib/audit-safely.ts`** (`auditSafely`) : préparer une ligne (relire, comparer, figer) ne fait jamais échouer l'action ; une panne est consignée et la ligne manque. Extraite de `employees/` (copie locale) et reprise par `roles/` et `zones/`.
   - Vérifié sur une base Postgres jetable : création, deux modifications dont une sans effet (aucune ligne), suppression d'un secteur avec deux employés affectés (un archivé, non compté), suppression multiple (un lot, un secteur inconnu en `fail`) ; liste (catégorie `agency`, lot — avant le passage en « paramètres »), détail et recherche par l'ancien nom.
+- **Marges : faites** (22/11/2026 ; ressource `transaction-type`, **catégorie « paramètres »**, choisie par l'utilisateur comme celle des secteurs, `features/transaction-types/services.ts`). Décisions :
+  - **Trois actions** : `transaction-type.created`, `transaction-type.updated`, `transaction-type.deleted`. Titres « Marge ajoutée / modifiée / supprimée » (le mot de l'interface est « marge » ; la ressource garde le nom `transaction-type`, qu'il ne faut pas confondre avec `transaction.*`). Cible = la marge, nommée par son nom (figé) ; l'ancien nom et **le nom de son secteur** sont des termes de recherche.
+  - **Champs** : nom, **pourcentage** (nouvelle nature `percent` : 20 pour 20 %, affichée « 20 % »), **sens** (énumération : Augmentation / Réduction), **mode de commercialisation** (Location / Vente) et **secteur** (`zoneId`, une référence figée `{ id, label }` : le nom du secteur, relu par la jointure du repository ; un secteur renommé n'est pas une modification de la marge).
+  - **L'avant se relit avant l'écriture** (`findByIds`, nouveau : une marge supprimée en douce ne se relit plus), l'après est la ligne écrite relue avec son secteur ; **rien n'est écrit si rien ne change**. **`deleteMany`** écrit **une ligne par marge réellement supprimée, en un lot**.
+  - **`setZoneMany`** (affecter plusieurs marges à un secteur, ou les détacher) écrit **une ligne `transaction-type.updated` par marge dont le secteur change réellement, en un lot** (champ `zoneId`, de l'ancien au nouveau secteur) ; une marge déjà dans ce secteur, ou introuvable, n'en a pas.
+  - Le seed (`seedDefaults`) n'est pas journalisé (sans auteur). Vérifié sur une base Postgres jetable : création (avec et sans secteur), modification, modification sans effet (aucune ligne), affectation groupée (une marge déjà dans le secteur, une inconnue), détachement, suppression et suppression multiple ; liste (catégorie `settings`, lots, « Nom, Pourcentage », « Secteur »), détail et recherche par le nom du secteur.
 - **Avant de tester sur une vraie base**, `0036` doit être appliquée : sinon chaque action instrumentée consigne une erreur d'écriture (sans conséquence fonctionnelle).
 
 ### Couverture du journal : ce qui écrit, ce qui reste (22/11/2026)
 
-Le catalogue (`AUDIT_RESOURCES`) a **sept ressources** : `account`, `client`, `employee`, `property`, `role`, `transaction`, `zone` (22/11/2026 : 28 actions). Une ressource s'ajoute au catalogue **quand la feature qui l'écrit est instrumentée** : ses actions, ses champs audités (`AUDIT_FIELDS`), ses titres (`AUDIT_ACTION_TITLES`) et sa catégorie. Aucune route ne contourne le service : une feature qui écrit sans appeler `AuditServicesImpl` n'est pas journalisée.
+Le catalogue (`AUDIT_RESOURCES`) a **huit ressources** : `account`, `client`, `employee`, `property`, `role`, `transaction`, `transaction-type`, `zone` (22/11/2026 : 31 actions). Une ressource s'ajoute au catalogue **quand la feature qui l'écrit est instrumentée** : ses actions, ses champs audités (`AUDIT_FIELDS`), ses titres (`AUDIT_ACTION_TITLES`) et sa catégorie. Aucune route ne contourne le service : une feature qui écrit sans appeler `AuditServicesImpl` n'est pas journalisée.
 
 **Couvert**
 
@@ -243,17 +249,17 @@ Le catalogue (`AUDIT_RESOURCES`) a **sept ressources** : `account`, `client`, `e
 | `employee` (équipe) | `employees/` | `create` (la fiche et son compte, une seule ligne `employee.created`), `update`, `updatePhoto`, `updateMyProfile` (la sienne), `setZonesMany`, `changeRole` / `changeRoleMany` (le grade, un champ de la fiche) → `employee.updated` avec ce qui a changé ; `suspend` / `suspendMany` → `employee.suspended` ; `lift` / `liftMany` → `employee.suspension-lifted` ; `delete` / `deleteMany` d'une **fiche sans compte** → `employee.deleted` | `employee.restored` (la restauration n'existe pas) ; la création du premier Admin (`bootstrapAdmin`, `/creer-admin`) et le seed, sans auteur |
 | `role` (sécurité) | `roles/` | `create` (saisie, rôle copié), `update` (nom, **permissions ajoutées et retirées**) , `delete` (instantané, membres touchés, rôle de reprise) | `role.restored` (la restauration n'existe pas) ; les seeds (`seedDefaults`, `completeDefaultPermissions`), sans auteur ; les grades des membres déplacés par une suppression (une seule ligne) |
 
-**Couvert — catégorie « paramètres » : les secteurs** (`zone`, 22/11/2026) :
+**Couvert — catégorie « paramètres » : les secteurs** (`zone`) et **les marges** (`transaction-type`), 22/11/2026 :
 
 | Ressource | Feature | Journalisé | Pas encore |
 |---|---|---|---|
 | `zone` (paramètres) | `zones/` | `create`, `update` (nom, description), `delete`, `deleteMany` (une ligne par secteur réellement supprimé, en un lot) | `zone.restored` (la restauration n'existe pas) ; le seed (`seedDefaults`), sans auteur |
+| `transaction-type` (paramètres) | `transaction-types/` | `create`, `update` (nom, pourcentage, sens, mode, secteur), `delete`, `deleteMany` (un lot), `setZoneMany` (une ligne par marge dont le secteur change, en un lot) | `transaction-type.restored` (la restauration n'existe pas) ; le seed, sans auteur |
 
-**Reste à couvrir — catégorie « agence »** (marges, taxes, décorateurs, galerie, biens d'exception) :
+**Reste à couvrir — catégorie « agence »** (taxes, décorateurs, galerie, biens d'exception ; la catégorie n'a encore aucune action) :
 
 | Ressource à créer | Feature | Actions à journaliser |
 |---|---|---|
-| `transaction-type` (marge) | `transaction-types/` | `create`, `update` (nom, valeur, sens, secteur), `delete`, `deleteMany`, `setZoneMany` |
 | `tax` | `taxes/` | `create`, `update`, `delete`, `deleteMany` |
 | `decorator` | `decorators/` | `create`, `update`, `updatePhoto`, `delete`, `deleteMany` |
 | `gallery` | `gallery/` | `publish` (la galerie publiée d'un bloc : catégories et biens ordonnés) |
