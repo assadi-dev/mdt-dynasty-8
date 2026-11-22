@@ -337,6 +337,9 @@ Capture : `images/catalogue-biens-ivoire-v4.png`. Vérifié dans un navigateur �
   halo de focus et ombre des menus qui suivent le mode. La variante `dark:` suit la classe `.dark`, élément compris : posée sur un élément, elle en fait un **îlot encre**.
 - **Composants** : les 2 970 usages de `lux-*` (310 fichiers) sont passés aux jetons par une transformation outillée, qui prouve pour chaque règle que la valeur sombre du jeton est celle de la
   primitive remplacée. Les îlots (zones sur photo, navbar, pied de page, en-têtes de fiche) portent la classe `dark`. Le logo blanc sur la sidebar claire est inversé en encre.
+- **Barre d'état et barre du navigateur** (`theme-color`, `apple-mobile-web-app-status-bar-style`) : **encre dans les deux modes**, pas ivoire en clair. Le haut de l'accueil (le hero) et le bas de chaque page
+  du catalogue (le pied de page) sont sombres ; sur iPhone une barre ivoire passe pour du blanc et fait une bande claire. L'app installée sur l'écran d'accueil prend `black` (barre noire, texte blanc, la page commence
+  dessous). Safari iOS teinte aussi sa barre du bas avec `theme-color` : elle est sombre elle aussi en mode clair.
 - **Couleurs en dur** (vert émeraude, rouge, bleu, orange des états, verts « en ligne ») : devenues des jetons à deux valeurs. Restent volontairement en dur : le fond blanc d'un PDF et d'une page web
   affichés, la carte de Los Santos, les fonds noirs du recadrage et du lecteur de photos.
 - **Vérifié** : en sombre, les captures des pages publiques (accueil, `/properties`, fiche d'un bien, `/decorators`, connexion ; bureau et mobile) sont **identiques au code d'origine** à 6 niveaux près (le

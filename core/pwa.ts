@@ -9,12 +9,12 @@ export const APP_TAGLINE = "Agence immobilière · Los Santos"
 
 export const PWA_SHORT_NAME = "D8"
 
-// Fond des icônes (le logo blanc et or du manifeste, sur l'encre `--color-lux-ink`, `app/globals.css`) : le manifeste
-// ne connaît qu'une couleur, elle reste celle de l'encre.
+// L'encre `--color-lux-ink` (`app/globals.css`), **dans les deux modes** : la barre d'état et la barre du navigateur
+// (`theme-color`, `app/layout.tsx`), le fond de l'app installée et celui des icônes (le logo blanc et or du manifeste).
+// Elle ne suit pas le mode clair : le haut de l'accueil (le hero) et le bas de chaque page du catalogue (le pied de
+// page) sont sombres, et une barre ivoire y ferait une bande claire, surtout sur iPhone, où elle passe pour du blanc.
 export const PWA_THEME_COLOR = "#0b0908"
 export const PWA_BACKGROUND_COLOR = PWA_THEME_COLOR
-// Barre d'état du navigateur en mode clair : le fond Ivoire (`--background`, `:root`). En sombre : `PWA_THEME_COLOR`.
-export const PWA_THEME_COLOR_LIGHT = "#f1ede4"
 
 export const PWA_ICONS = {
   favicon: "/icons/favicon.ico",

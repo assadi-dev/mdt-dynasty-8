@@ -4,11 +4,7 @@ import { Cormorant_Garamond, Geist, Geist_Mono, Jost } from "next/font/google"
 import "./globals.css"
 import { Providers } from "@/components/providers"
 import { ENV } from "@/core/env"
-import {
-  APP_DESCRIPTION,
-  PWA_THEME_COLOR,
-  PWA_THEME_COLOR_LIGHT,
-} from "@/core/pwa"
+import { APP_DESCRIPTION, PWA_THEME_COLOR } from "@/core/pwa"
 import { generateTitleMetadata } from "@/lib/page-metadata"
 import { cn } from "cn"
 
@@ -57,16 +53,21 @@ export function generateMetadata(): Metadata {
     twitter: {
       card: "summary_large_image",
     },
+    // L'app installée sur l'écran d'accueil d'un iPhone : sans cela, iOS lui met une barre d'état blanche. `black` est une
+    // barre noire à texte blanc, et la page commence dessous (`black-translucent` la ferait passer sous la barre).
+    appleWebApp: {
+      capable: true,
+      statusBarStyle: "black",
+    },
+    // Next n'écrit que `mobile-web-app-capable` ; iOS documente `apple-mobile-web-app-capable` (avant 16.4, il ne lit pas le
+    // manifeste pour décider qu'une page ajoutée à l'écran d'accueil est une app).
+    other: { "apple-mobile-web-app-capable": "yes" },
   }
 }
 
-// Couleur de la barre du navigateur : le fond de la page, selon le mode de l'appareil (Ivoire en clair, encre en
-// sombre). L'app installée garde celle du manifeste (le fond de son icône).
+// Couleur de la barre d'état et de la barre du navigateur : l'encre, dans les deux modes (voir `core/pwa.ts`).
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: PWA_THEME_COLOR_LIGHT },
-    { media: "(prefers-color-scheme: dark)", color: PWA_THEME_COLOR },
-  ],
+  themeColor: PWA_THEME_COLOR,
 }
 
 export default function RootLayout({
