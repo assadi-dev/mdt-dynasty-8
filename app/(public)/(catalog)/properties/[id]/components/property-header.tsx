@@ -26,7 +26,7 @@ export function PropertyHeader({
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
         <h1
           id={PROPERTY_TITLE_ID}
-          className="min-w-0 font-lux text-[40px] leading-[1.05] font-normal break-words text-lux-cream sm:text-[52px]"
+          className="min-w-0 font-lux text-[40px] leading-[1.05] font-normal break-words text-foreground sm:text-[52px]"
         >
           {property.name}
         </h1>
@@ -34,14 +34,14 @@ export function PropertyHeader({
           className={cn(
             "inline-flex items-center rounded-full border px-4 py-1.5 font-lux-body text-[11px] font-semibold tracking-[1.6px] uppercase",
             available
-              ? "border-lux-gold/40 bg-lux-gold/12 text-lux-gold-soft"
-              : "border-lux-alert-soft/30 bg-lux-alert-strong/20 text-lux-alert-soft"
+              ? "border-primary/40 bg-primary/12 text-gold-soft"
+              : "border-danger-text/30 bg-destructive/20 text-danger-text"
           )}
         >
           {TEXTS.availability[property.status]}
         </span>
       </div>
-      <p className="flex items-center gap-2.5 font-lux-body text-[15px] text-lux-muted italic">
+      <p className="flex items-center gap-2.5 font-lux-body text-[15px] text-muted-foreground italic">
         <MapPin aria-hidden className="size-4 shrink-0" />
         {property.address ?? TEXTS.noAddress}
       </p>

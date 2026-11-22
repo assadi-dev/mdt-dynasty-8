@@ -46,14 +46,14 @@ export function DecoratorCard({
       )}
       <div
         className={cn(
-          "relative aspect-250/340 w-full overflow-hidden rounded-md border border-lux-gold/35 bg-lux-surface-2",
+          "relative aspect-250/340 w-full overflow-hidden rounded-md border border-primary/35 bg-secondary",
           onOpen &&
-            "transition-[border-color,box-shadow] duration-250 ease-out group-focus-within:border-lux-gold group-focus-within:shadow-lux-gold group-hover:border-lux-gold group-hover:shadow-lux-gold motion-reduce:transition-none"
+            "transition-[border-color,box-shadow] duration-250 ease-out group-focus-within:border-ring group-focus-within:shadow-lux-gold group-hover:border-primary group-hover:shadow-lux-gold motion-reduce:transition-none"
         )}
       >
         <span
           aria-hidden
-          className="absolute inset-0 grid place-items-center font-lux text-[56px] font-light text-lux-gold/60"
+          className="absolute inset-0 grid place-items-center font-lux text-[56px] font-light text-gold/60"
         >
           {toInitials(decorator)}
         </span>
@@ -69,15 +69,15 @@ export function DecoratorCard({
       <div className="flex flex-col gap-1.5">
         <h3
           className={cn(
-            "font-lux text-[19px] leading-6.25 font-medium wrap-break-word text-lux-cream @[14rem]:truncate @[14rem]:text-[22px]",
+            "font-lux text-[19px] leading-6.25 font-medium wrap-break-word text-foreground @[14rem]:truncate @[14rem]:text-[22px]",
             onOpen &&
-              "transition-colors duration-250 ease-out group-focus-within:text-lux-gold group-hover:text-lux-gold motion-reduce:transition-none"
+              "transition-colors duration-250 ease-out group-focus-within:text-gold group-hover:text-gold motion-reduce:transition-none"
           )}
         >
           {toFullName(decorator)}
         </h3>
         {decorator.decorationType && (
-          <p className="truncate font-lux text-[14px] leading-4.5 text-lux-gold-soft italic">
+          <p className="truncate font-lux text-[14px] leading-4.5 text-gold-soft italic">
             {decorator.decorationType}
           </p>
         )}

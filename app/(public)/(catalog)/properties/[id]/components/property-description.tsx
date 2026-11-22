@@ -25,7 +25,7 @@ export function PropertyDescription({ description }: { description: string }) {
       />
       <RichTextContent
         markdown={description}
-        className="max-w-[72ch] font-lux-body text-[15px] leading-[1.8] text-lux-text-soft"
+        className="max-w-[72ch] font-lux-body text-[15px] leading-[1.8] text-fg-2"
       />
     </section>
   )

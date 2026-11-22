@@ -38,7 +38,7 @@ export function HeroBackground() {
   })
 
   return (
-    <div aria-hidden className="absolute inset-0 bg-lux-ink">
+    <div aria-hidden className="absolute inset-0 bg-background">
       <picture>
         <source media={SHOWS_IMAGE} srcSet={srcSet} sizes={sizes} />
         <img
@@ -61,7 +61,7 @@ export function HeroBackground() {
           preload="auto"
         />
       )}
-      <div className="absolute inset-0 bg-lux-ink/50" />
+      <div className="absolute inset-0 bg-background/50" />
       <div className="absolute inset-0 bg-scrim-hero-vignette" />
       <div className="absolute inset-0 bg-scrim-hero-bottom" />
     </div>

@@ -54,14 +54,14 @@ function DecoratorPortrait({ decorator }: { decorator: PublicDecorator }) {
       ) : (
         <span
           aria-hidden="true"
-          className="absolute inset-0 grid place-items-center pb-16 font-lux text-[96px] font-light text-lux-gold/60"
+          className="absolute inset-0 grid place-items-center pb-16 font-lux text-[96px] font-light text-gold/60"
         >
           {toInitials(decorator)}
         </span>
       )}
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-linear-to-b from-lux-ink/25 via-transparent via-40% to-lux-surface-1"
+        className="absolute inset-0 bg-linear-to-b from-background/25 via-transparent via-40% to-card"
       />
     </>
   )
@@ -88,7 +88,7 @@ export function DecoratorDetailModal({
 
   return (
     <>
-      <header className="relative flex h-80 flex-col justify-between overflow-hidden bg-lux-surface-2">
+      <header className="dark relative flex h-80 flex-col justify-between overflow-hidden bg-secondary">
         <DecoratorPortrait decorator={decorator} />
         <div className="relative flex justify-end p-3">
           <DialogClose
@@ -96,7 +96,7 @@ export function DecoratorDetailModal({
               <button
                 type="button"
                 aria-label={MODAL.button.close}
-                className="grid size-[30px] cursor-pointer place-items-center rounded-full bg-lux-ink/65 text-lux-cream outline-none hover:bg-lux-ink/85 focus-visible:shadow-lux-focus"
+                className="grid size-[30px] cursor-pointer place-items-center rounded-full bg-background/65 text-foreground outline-none hover:bg-background/85 focus-visible:shadow-lux-focus"
               />
             }
           >
@@ -104,11 +104,11 @@ export function DecoratorDetailModal({
           </DialogClose>
         </div>
         <div className="relative flex flex-col gap-1 px-[18px] pb-4">
-          <DialogTitle className="font-lux text-[30px] leading-8 font-medium wrap-break-word text-lux-cream">
+          <DialogTitle className="font-lux text-[30px] leading-8 font-medium wrap-break-word text-foreground">
             {toFullName(decorator)}
           </DialogTitle>
           {decorator.decorationType ? (
-            <DialogDescription className="font-lux text-[16px] leading-5 text-lux-gold-soft italic">
+            <DialogDescription className="font-lux text-[16px] leading-5 text-gold-soft italic">
               {decorator.decorationType}
             </DialogDescription>
           ) : null}
@@ -163,9 +163,9 @@ export function DecoratorDetailModal({
       ) : isError ? (
         <div
           role="alert"
-          className="flex flex-col items-center gap-3 border-t border-lux-cream/12 px-6 py-8 text-center"
+          className="flex flex-col items-center gap-3 border-t border-foreground/12 px-6 py-8 text-center"
         >
-          <p className="text-sm text-lux-text-soft">
+          <p className="text-sm text-fg-2">
             {error instanceof NotFound ? TEXTS.notFound : TEXTS.loadError}
           </p>
           {error instanceof NotFound ? null : (
@@ -173,7 +173,7 @@ export function DecoratorDetailModal({
               type="button"
               variant="outline"
               onClick={() => refetch()}
-              className="h-9 rounded-md border-lux-gold/50 bg-transparent px-4 text-lux-gold hover:bg-lux-gold/12 hover:text-lux-gold-soft dark:border-lux-gold/50 dark:bg-transparent dark:hover:bg-lux-gold/12"
+              className="h-9 rounded-md border-primary/50 bg-transparent px-4 text-gold hover:bg-primary/12 hover:text-gold-soft dark:border-primary/50 dark:bg-transparent dark:hover:bg-primary/12"
             >
               {TEXTS.retry}
             </Button>
@@ -183,11 +183,11 @@ export function DecoratorDetailModal({
         <div
           role="status"
           aria-label={TEXTS.loading}
-          className="flex flex-col gap-3 border-t border-lux-cream/12 px-[18px] py-[13px]"
+          className="flex flex-col gap-3 border-t border-foreground/12 px-[18px] py-[13px]"
         >
-          <Skeleton className="h-10 w-full bg-lux-cream/8" />
-          <Skeleton className="h-10 w-full bg-lux-cream/8" />
-          <Skeleton className="h-10 w-full bg-lux-cream/8" />
+          <Skeleton className="h-10 w-full bg-foreground/8" />
+          <Skeleton className="h-10 w-full bg-foreground/8" />
+          <Skeleton className="h-10 w-full bg-foreground/8" />
         </div>
       )}
     </>

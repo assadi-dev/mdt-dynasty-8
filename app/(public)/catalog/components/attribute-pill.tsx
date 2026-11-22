@@ -23,8 +23,8 @@ export function AttributePill({
       className={cn(
         "inline-flex items-center gap-2 rounded-full border px-3.5 py-2 font-lux-body text-[12.5px] font-medium tracking-[0.03em]",
         muted
-          ? "border-lux-cream/12 bg-lux-cream/8 text-lux-text-dim"
-          : "border-lux-gold/30 bg-lux-gold/12 text-lux-cream",
+          ? "border-foreground/12 bg-foreground/8 text-meta"
+          : "border-primary/30 bg-primary/12 text-foreground",
         className
       )}
     >
@@ -32,7 +32,7 @@ export function AttributePill({
         aria-hidden
         className={cn(
           "size-3.75 shrink-0",
-          muted ? "text-lux-text-disabled" : "text-lux-gold-soft"
+          muted ? "text-disabled" : "text-gold-soft"
         )}
       />
       {children}

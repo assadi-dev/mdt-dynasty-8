@@ -36,7 +36,7 @@ export function PropertiesPageClient() {
   const { data: categories = [] } = useFetchVisiblePropertyCategories()
 
   return (
-    <main className="min-h-svh bg-lux-ink pt-36 pb-24 lg:pt-44 lg:pb-32">
+    <main className="min-h-svh bg-background pt-36 pb-24 lg:pt-44 lg:pb-32">
       <div className="mx-auto flex w-full max-w-360 flex-col gap-10 px-4 sm:px-6 md:px-10 lg:gap-12 xl:px-16">
         <CatalogHeader
           eyebrow={TEXTS.eyebrow}

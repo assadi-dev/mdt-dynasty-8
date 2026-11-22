@@ -93,7 +93,7 @@ export function CatalogTabBar() {
       <nav
         aria-label="Navigation mobile"
         onPointerLeave={release}
-        className="pointer-events-auto relative flex h-15.5 items-center rounded-full border border-lux-cream/12 bg-lux-surface-1/85 p-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.5)] backdrop-blur-lux-lg"
+        className="pointer-events-auto relative flex h-15.5 items-center rounded-full border border-foreground/12 bg-card/85 p-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.5)] backdrop-blur-lux-lg"
       >
         <motion.span
           aria-hidden
@@ -107,7 +107,7 @@ export function CatalogTabBar() {
             opacity: FADE,
           }}
           style={{ width: PILL_WIDTH }}
-          className={cn(PILL, "bg-lux-cream/8")}
+          className={cn(PILL, "bg-foreground/8")}
         />
         <motion.span
           aria-hidden
@@ -120,7 +120,7 @@ export function CatalogTabBar() {
           }}
           transition={{ x: SPRING_LAYOUT, opacity: FADE }}
           style={{ width: PILL_WIDTH }}
-          className={cn(PILL, "bg-lux-gold/14")}
+          className={cn(PILL, "bg-primary/14")}
         />
         {CATALOG_NAV_LINKS.map(({ label, href, icon: Icon }, index) => {
           const isLit = href === lit
@@ -141,15 +141,15 @@ export function CatalogTabBar() {
               onFocus={() => point(index)}
               onBlur={release}
               className={cn(
-                "relative flex h-full flex-1 flex-col items-center justify-center gap-0.75 rounded-full font-lux-body text-[10px] text-lux-muted transition-colors focus-visible:shadow-lux-focus focus-visible:outline-none",
+                "relative flex h-full flex-1 flex-col items-center justify-center gap-0.75 rounded-full font-lux-body text-[10px] text-muted-foreground transition-colors focus-visible:shadow-lux-focus focus-visible:outline-none",
                 isLit
-                  ? "font-semibold text-lux-gold-soft"
-                  : "font-medium hover:text-lux-cream"
+                  ? "font-semibold text-gold-soft"
+                  : "font-medium hover:text-foreground"
               )}
             >
               <Icon
                 aria-hidden
-                className={cn("size-5.25", isLit && "text-lux-gold")}
+                className={cn("size-5.25", isLit && "text-gold")}
               />
               {label}
             </MotionLink>

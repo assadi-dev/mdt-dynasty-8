@@ -47,13 +47,13 @@ export function PropertyLocation({ mapView }: { mapView: PropertyMapView }) {
           wheelZoom="modifier"
           controls
           label={TEXTS.map}
-          className="h-72 overflow-hidden rounded-lg border border-lux-cream/18 sm:h-96 lg:h-[420px]"
+          className="h-72 overflow-hidden rounded-lg border border-foreground/18 sm:h-96 lg:h-[420px]"
         />
         {address && (
-          <figcaption className="flex items-center gap-2.5 font-lux-body text-[13.5px] text-lux-text-soft">
+          <figcaption className="flex items-center gap-2.5 font-lux-body text-[13.5px] text-fg-2">
             <MapPin
               aria-hidden
-              className="size-4 shrink-0 text-lux-gold-soft"
+              className="size-4 shrink-0 text-gold-soft"
             />
             {address}
           </figcaption>

@@ -50,14 +50,14 @@ export function LoginForm({ callbackUrl }: { callbackUrl?: string }) {
           control={form.control}
           name="rememberMe"
           render={({ field }) => (
-            <Label className="w-fit cursor-pointer gap-2.5 text-lux-text-soft">
+            <Label className="w-fit cursor-pointer gap-2.5 text-fg-2">
               <Checkbox
                 name={field.name}
                 ref={field.ref}
                 checked={field.value}
                 onCheckedChange={field.onChange}
                 onBlur={field.onBlur}
-                className="border-lux-cream/30"
+                className="border-foreground/30"
               />
               Se souvenir de moi
             </Label>

@@ -41,7 +41,7 @@ export function PropertyPageClient({ propertyId }: { propertyId: string }) {
   if (error instanceof NotFound) return <PropertyNotFound />
 
   return (
-    <main className="min-h-svh bg-lux-ink pt-36 pb-24 lg:pt-44 lg:pb-32">
+    <main className="min-h-svh bg-background pt-36 pb-24 lg:pt-44 lg:pb-32">
       <div className="mx-auto flex w-full max-w-360 flex-col gap-16 px-4 sm:px-6 md:px-10 lg:gap-24 xl:px-16">
         <div className="flex flex-col gap-6 lg:gap-8">
           <PropertyBackLink />

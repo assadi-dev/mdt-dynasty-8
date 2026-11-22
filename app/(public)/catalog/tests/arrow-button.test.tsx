@@ -9,7 +9,7 @@ test("un bouton nommé, de 34 px par défaut, qui transmet le clic", () => {
   render(<ArrowButton icon={ArrowRight} label="Suivant" onClick={onClick} />)
 
   const button = screen.getByRole("button", { name: "Suivant" })
-  expect(button).toHaveClass("size-8.5", "border-lux-gold/40")
+  expect(button).toHaveClass("size-8.5", "border-primary/40")
   fireEvent.click(button)
   expect(onClick).toHaveBeenCalledTimes(1)
 })
@@ -30,9 +30,9 @@ test("désactivé, le rond s'éteint (ni bordure or, ni survol) et ne répond pl
 
   const button = screen.getByRole("button", { name: "Suivant" })
   expect(button).toBeDisabled()
-  expect(button).toHaveClass("border-lux-cream/12", "text-lux-text-disabled")
-  expect(button).not.toHaveClass("border-lux-gold/40")
-  expect(button.className).not.toContain("hover:bg-lux-gold/16")
+  expect(button).toHaveClass("border-foreground/12", "text-disabled")
+  expect(button).not.toHaveClass("border-primary/40")
+  expect(button.className).not.toContain("hover:bg-primary/16")
   fireEvent.click(button)
   expect(onClick).not.toHaveBeenCalled()
 })

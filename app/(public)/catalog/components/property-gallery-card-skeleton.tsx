@@ -12,7 +12,7 @@ export function PropertyGalleryCardSkeleton({
     <div
       aria-hidden
       className={cn(
-        "h-100 animate-pulse rounded-lg bg-lux-surface-1 motion-reduce:animate-none",
+        "h-100 animate-pulse rounded-lg bg-card motion-reduce:animate-none",
         className
       )}
     />
