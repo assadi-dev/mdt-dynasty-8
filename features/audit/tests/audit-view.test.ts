@@ -530,3 +530,55 @@ describe("une marge (transaction-type)", () => {
     ])
   })
 })
+
+describe("une taxe (tax)", () => {
+  test("le titre dit « taxe », le résumé nomme les champs modifiés", () => {
+    expect(auditTitle("tax.created")).toBe("Taxe ajoutée")
+    expect(auditTitle("tax.updated")).toBe("Taxe modifiée")
+    expect(auditTitle("tax.deleted")).toBe("Taxe supprimée")
+    expect(auditSummary("tax", "tax.updated", ["rate"])).toBe("Taux")
+    expect(auditSummary("tax", "tax.updated", ["type", "amount", "rate"])).toBe(
+      "Type, Montant, Taux"
+    )
+  })
+
+  test("le type se lit par son libellé, le montant et le taux gardent leur nature", () => {
+    const views = auditChangeViews("tax", [
+      { field: "type", from: "percent", to: "fixed" },
+      { field: "amount", from: null, to: 500 },
+      { field: "rate", from: 7, to: null },
+    ])
+    expect(views).toMatchObject([
+      { label: "Type", from: "Pourcentage", to: "Fixe" },
+      { label: "Montant", nature: "money", from: null, to: 500 },
+      { label: "Taux", nature: "percent", from: 7, to: null },
+    ])
+  })
+})
+
+describe("un décorateur (decorator)", () => {
+  test("le titre dit « décorateur », le résumé nomme les champs modifiés", () => {
+    expect(auditTitle("decorator.created")).toBe("Décorateur ajouté")
+    expect(auditTitle("decorator.updated")).toBe("Décorateur modifié")
+    expect(auditTitle("decorator.deleted")).toBe("Décorateur supprimé")
+    expect(
+      auditSummary("decorator", "decorator.updated", ["email", "photoId"])
+    ).toBe("Adresse e-mail, Photo")
+  })
+
+  test("la photo est une liste : éléments ajoutés et retirés", () => {
+    const [view] = auditChangeViews("decorator", [
+      {
+        field: "photoId",
+        added: [{ id: "m2", name: "nouvelle.webp" }],
+        removed: [{ id: "m1", name: "ancienne.webp" }],
+      },
+    ])
+    expect(view).toMatchObject({
+      type: "list",
+      label: "Photo",
+      added: [{ id: "m2", name: "nouvelle.webp" }],
+      removed: [{ id: "m1", name: "ancienne.webp" }],
+    })
+  })
+})

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest"
 import { BadRequest, Conflict, NotFound } from "@/core/http/http-errors"
 import type { TaxesSqlInfer } from "@/db/schemas"
 import { AccountsServicesImpl } from "@/features/accounts/services"
+import { AuditServicesImpl } from "@/features/audit/services"
 import {
   ForbiddenError,
   UnauthenticatedError,
@@ -17,9 +18,23 @@ import { TaxesServicesImpl } from "../services"
 vi.mock("@/features/accounts/services", () => ({
   AccountsServicesImpl: { requirePermission: vi.fn() },
 }))
+vi.mock("@/features/audit/services", async () => {
+  const diff = await vi.importActual<
+    typeof import("@/features/audit/entities/audit-diff")
+  >("@/features/audit/entities/audit-diff")
+  return {
+    AuditServicesImpl: {
+      record: vi.fn(),
+      recordMany: vi.fn(),
+      changes: diff.auditChanges,
+      values: diff.auditValues,
+    },
+  }
+})
 vi.mock("../repositories/read", () => ({
   TaxesReadRepositoriesImpl: {
     findById: vi.fn(),
+    findByIds: vi.fn(),
     findByName: vi.fn(),
     findPage: vi.fn(),
   },
@@ -34,6 +49,7 @@ vi.mock("../repositories/write", () => ({
 }))
 
 const accounts = vi.mocked(AccountsServicesImpl)
+const audit = vi.mocked(AuditServicesImpl)
 const read = vi.mocked(TaxesReadRepositoriesImpl)
 const write = vi.mocked(TaxesWriteRepositoriesImpl)
 
@@ -508,5 +524,189 @@ describe("deleteMany", () => {
       TaxesServicesImpl.deleteMany({ ids: [] })
     ).rejects.toBeInstanceOf(ValidationError)
     expect(write.deleteMany).not.toHaveBeenCalled()
+  })
+})
+
+describe("journal d'audit", () => {
+  const fixed: TaxesSqlInfer = {
+    ...row,
+    id: "fixed-id",
+    name: "Frais de dossier",
+    type: "fixed",
+    value: 500,
+    description: null,
+  }
+
+  beforeEach(() => {
+    accounts.requirePermission.mockResolvedValue({
+      employeeId: "emp-1",
+    } as never)
+    read.findByName.mockResolvedValue(null)
+  })
+
+  test("création d'un pourcentage : un taux, pas de montant", async () => {
+    write.create.mockResolvedValue(row)
+    await TaxesServicesImpl.create({
+      name: "Taxe de vente",
+      type: "percent",
+      value: 7,
+      description: "Sur chaque vente",
+    })
+    expect(audit.record).toHaveBeenCalledWith({
+      authorId: "emp-1",
+      action: "tax.created",
+      targetId: "tax-id",
+      targetLabel: "Taxe de vente",
+      searchTerms: [],
+      data: {
+        input: {
+          name: "Taxe de vente",
+          type: "percent",
+          rate: 7,
+          description: "Sur chaque vente",
+        },
+      },
+    })
+  })
+
+  test("création d'une taxe fixe : un montant, pas de taux", async () => {
+    write.create.mockResolvedValue(fixed)
+    await TaxesServicesImpl.create({
+      name: "Frais de dossier",
+      type: "fixed",
+      value: 500,
+    })
+    expect(audit.record.mock.calls[0][0].data).toEqual({
+      input: { name: "Frais de dossier", type: "fixed", amount: 500 },
+    })
+  })
+
+  test("modification du taux : un seul champ change ; l'ancien nom reste cherchable", async () => {
+    read.findById.mockResolvedValue(row)
+    write.update.mockResolvedValue({ ...row, name: "TVA", value: 8 })
+    await TaxesServicesImpl.update("tax-id", { name: "TVA", value: 8 })
+    // La lecture de l'avant sert aussi à la cohérence du type et de la valeur : une seule lecture.
+    expect(read.findById).toHaveBeenCalledTimes(1)
+    expect(audit.record).toHaveBeenCalledWith({
+      authorId: "emp-1",
+      action: "tax.updated",
+      targetId: "tax-id",
+      targetLabel: "TVA",
+      searchTerms: ["Taxe de vente"],
+      data: {
+        changes: [
+          { field: "name", from: "Taxe de vente", to: "TVA" },
+          { field: "rate", from: 7, to: 8 },
+        ],
+      },
+    })
+  })
+
+  test("changer le type : le type, le montant qui apparaît et le taux qui disparaît", async () => {
+    read.findById.mockResolvedValue(row)
+    write.update.mockResolvedValue({ ...row, type: "fixed", value: 100 })
+    await TaxesServicesImpl.update("tax-id", { type: "fixed", value: 100 })
+    expect(audit.record.mock.calls[0][0].data?.changes).toEqual([
+      { field: "type", from: "percent", to: "fixed" },
+      { field: "amount", from: null, to: 100 },
+      { field: "rate", from: 7, to: null },
+    ])
+  })
+
+  test("description effacée : l'ancienne valeur, puis `null`", async () => {
+    read.findById.mockResolvedValue(row)
+    write.update.mockResolvedValue({ ...row, description: null })
+    await TaxesServicesImpl.update("tax-id", { description: null })
+    expect(audit.record.mock.calls[0][0].data?.changes).toEqual([
+      { field: "description", from: "Sur chaque vente", to: null },
+    ])
+  })
+
+  test("aucune ligne quand rien ne change", async () => {
+    read.findById.mockResolvedValue(row)
+    write.update.mockResolvedValue(row)
+    await TaxesServicesImpl.update("tax-id", {
+      name: "Taxe de vente",
+      value: 7,
+    })
+    expect(write.update).toHaveBeenCalledTimes(1)
+    expect(audit.record).not.toHaveBeenCalled()
+  })
+
+  test("suppression : l'instantané, relu avant d'être supprimé", async () => {
+    read.findById.mockResolvedValue(fixed)
+    write.delete.mockImplementation(async () => {
+      expect(read.findById).toHaveBeenCalledWith("fixed-id")
+      return true
+    })
+    await TaxesServicesImpl.delete("fixed-id")
+    expect(audit.record).toHaveBeenCalledWith({
+      authorId: "emp-1",
+      action: "tax.deleted",
+      targetId: "fixed-id",
+      targetLabel: "Frais de dossier",
+      searchTerms: [],
+      data: {
+        snapshot: { name: "Frais de dossier", type: "fixed", amount: 500 },
+      },
+    })
+  })
+
+  test("suppression multiple : une ligne par taxe réellement supprimée, en un lot, dans l'ordre de la demande", async () => {
+    read.findByIds.mockResolvedValue([fixed, row])
+    write.deleteMany.mockResolvedValue(["fixed-id", "tax-id"])
+    await TaxesServicesImpl.deleteMany({ ids: ["tax-id", "ghost", "fixed-id"] })
+    expect(audit.record).not.toHaveBeenCalled()
+    const [events] = vi.mocked(audit.recordMany).mock.calls[0]
+    expect(events.map((event) => event.targetId)).toEqual([
+      "tax-id",
+      "fixed-id",
+    ])
+    expect(events.every((event) => event.action === "tax.deleted")).toBe(true)
+  })
+
+  test("un compte sans fiche employé : l'auteur est `null`", async () => {
+    accounts.requirePermission.mockResolvedValue({ employeeId: null } as never)
+    write.create.mockResolvedValue(row)
+    await TaxesServicesImpl.create({
+      name: "Taxe de vente",
+      type: "percent",
+      value: 7,
+    })
+    expect(audit.record.mock.calls[0][0].authorId).toBeNull()
+  })
+
+  test("rien n'est écrit quand l'action est refusée (nom pris, introuvable)", async () => {
+    read.findByName.mockResolvedValue(row)
+    await expect(
+      TaxesServicesImpl.create({
+        name: "Taxe de vente",
+        type: "percent",
+        value: 7,
+      })
+    ).rejects.toBeInstanceOf(Conflict)
+    write.delete.mockResolvedValue(false)
+    await expect(TaxesServicesImpl.delete("tax-id")).rejects.toBeInstanceOf(
+      NotFound
+    )
+    expect(audit.record).not.toHaveBeenCalled()
+  })
+
+  test("une panne de lecture de l'avant ne fait pas échouer la suppression : la ligne manque", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {})
+    read.findById.mockRejectedValue(new Error("boom"))
+    write.delete.mockResolvedValue(true)
+    await expect(TaxesServicesImpl.delete("tax-id")).resolves.toBeUndefined()
+    expect(audit.record).not.toHaveBeenCalled()
+    expect(error).toHaveBeenCalled()
+    error.mockRestore()
+  })
+
+  test("une taxe introuvable à la modification d'un type : NotFound, rien n'est écrit", async () => {
+    read.findById.mockResolvedValue(null)
+    await expect(
+      TaxesServicesImpl.update("tax-id", { value: 8 })
+    ).rejects.toBeInstanceOf(NotFound)
+    expect(audit.record).not.toHaveBeenCalled()
   })
 })

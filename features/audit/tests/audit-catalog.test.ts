@@ -204,6 +204,74 @@ describe("catalogue des paramètres : les marges (transaction-type)", () => {
   })
 })
 
+describe("catalogue des paramètres : les taxes (tax)", () => {
+  test("trois actions, dans la catégorie « paramètres », aux trois formes d'une ressource", () => {
+    const actions = AUDIT_ACTIONS.filter((action) => action.startsWith("tax."))
+    expect(actions).toEqual(["tax.created", "tax.updated", "tax.deleted"])
+    for (const action of actions) expect(categoryOf(action)).toBe("settings")
+    expect(AUDIT_ACTION_CATALOG["tax.created"].kind).toBe("created")
+    expect(AUDIT_ACTION_CATALOG["tax.updated"].kind).toBe("updated")
+    expect(AUDIT_ACTION_CATALOG["tax.deleted"].kind).toBe("deleted")
+  })
+
+  test("la valeur s'écrit selon le type : un montant en dollars, un taux en pourcentage", () => {
+    const fields = AUDIT_FIELDS.tax
+    expect(Object.keys(fields)).toEqual([
+      "name",
+      "type",
+      "amount",
+      "rate",
+      "description",
+    ])
+    expect(fields.amount.nature).toBe("money")
+    expect(fields.rate.nature).toBe("percent")
+    expect(fields.type.options).toEqual({
+      fixed: "Fixe",
+      percent: "Pourcentage",
+    })
+  })
+
+  test("une taxe supprimée ne se restaure pas", () => {
+    expect(AUDIT_RESTORABLE_RESOURCES).not.toContain("tax")
+  })
+})
+
+describe("catalogue de l'agence : les décorateurs (decorator)", () => {
+  test("trois actions, dans la catégorie « agence », aux trois formes d'une ressource", () => {
+    const actions = AUDIT_ACTIONS.filter((action) =>
+      action.startsWith("decorator.")
+    )
+    expect(actions).toEqual([
+      "decorator.created",
+      "decorator.updated",
+      "decorator.deleted",
+    ])
+    for (const action of actions) expect(categoryOf(action)).toBe("agency")
+    expect(AUDIT_ACTION_CATALOG["decorator.created"].kind).toBe("created")
+    expect(AUDIT_ACTION_CATALOG["decorator.updated"].kind).toBe("updated")
+    expect(AUDIT_ACTION_CATALOG["decorator.deleted"].kind).toBe("deleted")
+  })
+
+  test("les champs d'un décorateur : sept textes et la photo en liste", () => {
+    const fields = AUDIT_FIELDS.decorator
+    expect(Object.keys(fields)).toEqual([
+      "firstName",
+      "lastName",
+      "phone",
+      "email",
+      "experience",
+      "averageCreationTime",
+      "decorationType",
+      "photoId",
+    ])
+    expect(fields.photoId.nature).toBe("list")
+  })
+
+  test("un décorateur supprimé ne se restaure pas encore", () => {
+    expect(AUDIT_RESTORABLE_RESOURCES).not.toContain("decorator")
+  })
+})
+
 describe("categoryOf", () => {
   test("la catégorie de l'action, quand elle est fixe", () => {
     expect(categoryOf("client.updated")).toBe("client")

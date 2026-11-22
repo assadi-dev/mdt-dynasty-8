@@ -6,8 +6,8 @@
 // de chaque ressource (la liste blanche : jamais un dump d'un DTO, jamais un secret).
 
 // Les familles du journal : les puces de « Mes activités » en sont un sous-ensemble (`ACTIVITY_TYPES`) ; « équipe » (fiches des
-// employés, suspensions), « sécurité » (les rôles et leurs permissions : qui a le droit de quoi), « paramètres » (les secteurs, les marges :
-// les réglages de l'agence) et « agence » (taxes, décorateurs, galerie) sont pour l'admin.
+// employés, suspensions), « sécurité » (les rôles et leurs permissions : qui a le droit de quoi), « paramètres » (les secteurs, les marges,
+// les taxes : les réglages de l'agence) et « agence » (décorateurs, galerie, biens d'exception) sont pour l'admin.
 export const AUDIT_CATEGORIES = [
   "sale",
   "rental",
@@ -26,9 +26,11 @@ export type AuditCategory = (typeof AUDIT_CATEGORIES)[number]
 export const AUDIT_RESOURCES = [
   "account",
   "client",
+  "decorator",
   "employee",
   "property",
   "role",
+  "tax",
   "transaction",
   "transaction-type",
   "zone",
@@ -68,6 +70,12 @@ export const AUDIT_ACTIONS = [
   "transaction-type.created",
   "transaction-type.updated",
   "transaction-type.deleted",
+  "tax.created",
+  "tax.updated",
+  "tax.deleted",
+  "decorator.created",
+  "decorator.updated",
+  "decorator.deleted",
   "client.created",
   "client.updated",
   "client.deleted",
@@ -171,6 +179,26 @@ export const AUDIT_ACTION_CATALOG: Record<AuditAction, AuditActionDef> = {
     kind: "deleted",
     category: "settings",
   },
+  // Les taxes : un réglage de l'agence, comme les marges et les secteurs (catégorie « paramètres »).
+  "tax.created": { resource: "tax", kind: "created", category: "settings" },
+  "tax.updated": { resource: "tax", kind: "updated", category: "settings" },
+  "tax.deleted": { resource: "tax", kind: "deleted", category: "settings" },
+  // L'agence : les décorateurs (l'annuaire du catalogue public ; sa photo est un champ de `decorator.updated`).
+  "decorator.created": {
+    resource: "decorator",
+    kind: "created",
+    category: "agency",
+  },
+  "decorator.updated": {
+    resource: "decorator",
+    kind: "updated",
+    category: "agency",
+  },
+  "decorator.deleted": {
+    resource: "decorator",
+    kind: "deleted",
+    category: "agency",
+  },
   "client.created": { resource: "client", kind: "created", category: "client" },
   "client.updated": { resource: "client", kind: "updated", category: "client" },
   "client.deleted": { resource: "client", kind: "deleted", category: "client" },
@@ -243,6 +271,12 @@ export const AUDIT_ACTION_TITLES: Record<AuditAction, string> = {
   "transaction-type.created": "Marge ajoutée",
   "transaction-type.updated": "Marge modifiée",
   "transaction-type.deleted": "Marge supprimée",
+  "tax.created": "Taxe ajoutée",
+  "tax.updated": "Taxe modifiée",
+  "tax.deleted": "Taxe supprimée",
+  "decorator.created": "Décorateur ajouté",
+  "decorator.updated": "Décorateur modifié",
+  "decorator.deleted": "Décorateur supprimé",
   "client.created": "Client ajouté",
   "client.updated": "Client modifié",
   "client.deleted": "Client supprimé",
@@ -363,6 +397,32 @@ export const AUDIT_FIELDS: Record<
     name: { label: "Nom", nature: "text" },
     rank: { label: "Rang", nature: "number" },
     permissions: { label: "Permissions", nature: "list" },
+  },
+  // Une taxe : son nom, son type (fixe ou pourcentage) et sa valeur, **écrite selon le type** — un `amount` en dollars pour une taxe
+  // fixe, un `rate` en pourcentage pour une taxe en pourcentage (l'autre est vide) : « 500 $ » et « 7 % » ne se mélangent pas —, et sa
+  // description (facultative).
+  tax: {
+    name: { label: "Nom", nature: "text" },
+    type: {
+      label: "Type",
+      nature: "enum",
+      options: { fixed: "Fixe", percent: "Pourcentage" },
+    },
+    amount: { label: "Montant", nature: "money" },
+    rate: { label: "Taux", nature: "percent" },
+    description: { label: "Description", nature: "text" },
+  },
+  // Un décorateur (l'annuaire du catalogue public) : son identité, ses coordonnées (publiques dans le catalogue), son expérience, son
+  // temps de création moyen, ce qu'il décore et sa photo (une liste d'un fichier : id du média et nom du fichier, jamais son contenu).
+  decorator: {
+    firstName: { label: "Prénom", nature: "text" },
+    lastName: { label: "Nom", nature: "text" },
+    phone: { label: "Téléphone", nature: "text" },
+    email: { label: "Adresse e-mail", nature: "text" },
+    experience: { label: "Expérience", nature: "text" },
+    averageCreationTime: { label: "Temps de création moyen", nature: "text" },
+    decorationType: { label: "Type de décoration", nature: "text" },
+    photoId: { label: "Photo", nature: "list" },
   },
   // Une marge : son nom, son pourcentage, son sens (le prix augmente ou baisse), ce qu'elle commercialise et son secteur (facultatif :
   // une référence figée `{ id, label }`, le nom du secteur).
