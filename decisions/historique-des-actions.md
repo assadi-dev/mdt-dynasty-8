@@ -272,6 +272,19 @@ La liste et le détail de la page admin. **Un seul repository de lecture et une 
 - **Mobile** : sous `md`, le tableau devient un **fil de cartes regroupées par jour** (le gabarit de « Mes activités », avec l'auteur en plus). La page admin exige `audit-log:read-all` ;
   l'onglet du profil, `audit-log:read`. Détail des trames : `maquette/decisions/bo-journal-audit.md`.
 
+### Page admin : faite (22/11/2026)
+
+`/admin/audit-logs` (`APP_PAGES.audit`, `app/(private)/admin/audit-logs/`) lit `GET /api/v1/audit-logs` et `GET /api/v1/audit-log/[id]`. Branche `feat/page-admin-journal-audit`. **Fait** :
+
+- **Tableau** (`DataTable`, mode serveur, état dans l'URL) : Date (tri par défaut, la plus récente d'abord), Auteur (avatar, « Prénom Nom », grade ; « Système » sans employé), Action (médaillon de catégorie, « Libellé — cible », résumé, montant ou étiquette Supprimé / Restauré), Catégorie ; Auteur et Catégorie se masquent. Les quatre colonnes se trient (`createdAt`, `author`, `action`, `category` : des colonnes à **accesseur**, une colonne `display` ne se trie pas). 15 par page, puis 30 et 60.
+- **Filtres** : recherche « Cible, auteur… », **Auteur** et **Catégorie** en choix multiple (`DataTableMultiSelectFilter` ; les auteurs viennent de `GET /employees/team`, ouvert à toute session), **Période** (`PeriodPicker`, « Cette semaine » par défaut : `from` / `to` / `period=all` dans l'URL, résolus en jours pour l'API par `resolvePeriod`), **« À restaurer »** (bouton à bascule, `restorable=true`, montré seulement avec `audit-log:restore`, donc au rôle système). La période n'est pas un « filtre actif » : une liste vide sans recherche ni filtre dit « Aucune action sur la période », pas « aucun résultat ».
+- **Fenêtre de détail** (`useAuditLogDetailModal`, 600 px, corps qui défile, **feuille du bas sous `sm`**) : en-tête (médaillon rouge pour une suppression), cartes Auteur et Cible (la cible **figée**), puis selon l'action : modifications (ancienne valeur barrée → nouvelle ; texte riche : `chars` + blocs retirés / ajoutés, « Seule la mise en forme a changé » quand le texte lu est le même ; liste : éléments ajoutés / retirés), saisie d'une création, instantané d'une suppression restaurable avec sa mention, contexte (mode, mot de passe temporaire ; une clé inconnue garde sa clé brute). Le détail se charge à l'ouverture (`useFetchAuditLog`, gardé 5 min : une ligne ne change jamais) ; une panne propose « Réessayer » sans fermer la fenêtre. Pied : « Fermer » et « Ouvrir la fiche du client / du bien » (pas pour une suppression : la fiche est archivée, ni pour une transaction ou un compte, qui n'ont pas de fiche à part).
+- **Mobile** : sous `md` (`useMediaQuery`), le tableau devient `AuditLogCardList`, le fil de cartes par jour de « Mes activités » (`AuditLogFeed`, `showAuthor`, `onSelect`), avec recherche, filtres et la pagination partagée.
+- **Briques partagées** : `AuditLogMedallion` (`components/shared/AuditLog/`, extrait du fil : le médaillon sert maintenant au fil, au tableau et à la fenêtre) ; `AuditLogFeed` devient **générique** (`onSelect` reçoit l'élément tel que l'appelant l'a fourni, `AuditLog`). Textes : `constants/audit-log.ts` (la période réutilise `ACTIVITY.period`).
+- **Tests** : `tests/audit-logs-page.test.tsx` (requête par défaut, lignes, tri, URL → filtres, « À restaurer » selon le droit, vide / vide filtré / erreur, détail modification / suppression / création / erreur, mobile) et `tests/audit-logs-utils.test.ts`.
+
+**Pas encore fait** (voir la maquette `bo-journal-audit.md`) : la **restauration** (cases, barre d'actions, bouton « Restaurer » du pied de fenêtre, confirmation — aucune feature n'a de `restore`), le **lot dépliable** (les lignes d'un même `batchId` s'affichent à plat), le **menu « ⋮ »** de ligne (« Voir le détail » et « Ouvrir la fiche » font déjà partie de la ligne et du pied de fenêtre ; « Restaurer » vient avec la restauration), le **compteur** de « À restaurer », « **Exporter** » (`audit-log:export`), le mode sélection mobile et la feuille de filtres du mobile (non dessinés). **Rien n'a été vu dans un navigateur** : les migrations `0036` / `0037` ne sont appliquées à aucune base, la page n'a été vérifiée que par les tests de composants.
+
 ### Profil : « Mes activités » sur le journal (22/11/2026)
 
 L'onglet lit maintenant le journal : `listMyActivities` et `getMyActivitySummary` (`AuditServicesImpl`), **le mock est supprimé** (`features/audit/mocks/`).
@@ -307,7 +320,7 @@ Pour que la page admin reprenne ce qui sert déjà au profil, rien de ce qui est
 2. **Profil réel** : `listMyActivities` / `getMyActivitySummary` lisent la base, le mock disparaît.
 3. **Instrumentation** feature par feature : **clients, biens, transactions et comptes (faits, 22/11/2026)**, puis le reste : l'équipe (employés, rôles, suspensions, création de compte) et l'agence (secteurs, marges, taxes, décorateurs, galerie), dont les ressources et les actions sont à ajouter au catalogue.
 4. **Permissions** : `read-all`, actions réservées au système, seed des rôles par défaut.
-5. **Page admin** : maquette Open Design faite le 20/11/2026 (à valider), puis la page.
+5. **Page admin** : maquette Open Design faite le 20/11/2026 (à valider) ; **la page est faite le 22/11/2026** (tableau, filtres, fenêtre de détail, fil mobile ; sans restauration ni export, voir « Page admin : faite »).
 6. **Restauration** : `restore` / `restoreMany` par feature, bouton et sélection multiple dans le journal.
 
 ## Points ouverts
