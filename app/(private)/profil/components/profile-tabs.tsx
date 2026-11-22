@@ -12,7 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import type { EmployeeProfile } from "@/features/employees/dto/schema"
 
 import { useProfileTab } from "../hooks/use-profile-tab"
-import type { ProfileTab } from "../types/profile"
+import { DEFAULT_PROFILE_TAB, type ProfileTab } from "../types/profile"
 import { ActivitiesPanel } from "./activities/activities-panel"
 import { ChangeEmailForm } from "./form/change-email-form"
 import { ChangePasswordForm } from "./form/change-password-form"
@@ -32,6 +32,7 @@ export function ProfileTabs({
   profileUpdatedLabel,
   passwordAgeLabel,
   isAdmin,
+  canReadActivities = true,
 }: {
   userId: string
   currentEmail: string
@@ -41,8 +42,15 @@ export function ProfileTabs({
   // Compte du rôle système (Admin) : le panneau Préférences lui rappelle la règle du dernier
   // Admin.
   isAdmin: boolean
+  // `audit-log:read` : voir sa propre trace. Sans lui, l'onglet « Mes activités » n'existe pas (un lien `?view=activites` ouvre l'onglet
+  // par défaut), plutôt qu'un panneau qui ne charge qu'une erreur.
+  canReadActivities?: boolean
 }) {
-  const [tab, setTab] = useProfileTab()
+  const [requestedTab, setTab] = useProfileTab()
+  const tab =
+    requestedTab === "activites" && !canReadActivities
+      ? DEFAULT_PROFILE_TAB
+      : requestedTab
 
   // Chaque panneau rejoue sa cascade quand on l'ouvre (`show`), sans être démonté : la
   // saisie en cours de `keepMounted` survit au changement d'onglet.
@@ -64,10 +72,12 @@ export function ProfileTabs({
             <ShieldCheckIcon />
             Sécurité
           </TabsTrigger>
-          <TabsTrigger value="activites" className={TRIGGER_CLASS_NAME}>
-            <ActivityIcon />
-            Mes activités
-          </TabsTrigger>
+          {canReadActivities ? (
+            <TabsTrigger value="activites" className={TRIGGER_CLASS_NAME}>
+              <ActivityIcon />
+              Mes activités
+            </TabsTrigger>
+          ) : null}
           <TabsTrigger value="preferences" className={TRIGGER_CLASS_NAME}>
             <SlidersHorizontalIcon />
             Préférences
@@ -93,11 +103,13 @@ export function ProfileTabs({
         </Reveal>
       </TabsContent>
       {/* Sans `keepMounted` : le journal n'est chargé qu'à l'ouverture de l'onglet. */}
-      <TabsContent value="activites">
-        <Reveal show={tab === "activites"} delay={PANEL_DELAY} bare>
-          <ActivitiesPanel userId={userId} />
-        </Reveal>
-      </TabsContent>
+      {canReadActivities ? (
+        <TabsContent value="activites">
+          <Reveal show={tab === "activites"} delay={PANEL_DELAY} bare>
+            <ActivitiesPanel userId={userId} />
+          </Reveal>
+        </TabsContent>
+      ) : null}
       <TabsContent value="preferences" keepMounted>
         <Reveal show={tab === "preferences"} delay={PANEL_DELAY} bare>
           <PreferencesPanel isAdmin={isAdmin} />

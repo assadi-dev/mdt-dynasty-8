@@ -2,42 +2,29 @@ import {
   Building2Icon,
   HandCoinsIcon,
   KeyRoundIcon,
-  ShieldCheckIcon,
   UsersIcon,
   type LucideIcon,
 } from "lucide-react"
 
-import type {
-  ActivityFilter,
-  ActivityPeriod,
-  ActivitySummary,
-  ActivityType,
+import { categoryMetaOf } from "@/components/shared/AuditLog/audit-log-meta"
+import {
+  ACTIVITY_TYPES,
+  type ActivityFilter,
+  type ActivityPeriod,
+  type ActivitySummary,
 } from "@/features/audit/dto/schema"
 
-type TypeMeta = {
-  label: string
-  icon: LucideIcon
-  // Une action métier a une pastille or, une action de compte une pastille neutre.
-  business: boolean
-}
-
-export const ACTIVITY_TYPE_META: Record<ActivityType, TypeMeta> = {
-  sale: { label: "Ventes", icon: HandCoinsIcon, business: true },
-  rental: { label: "Locations", icon: KeyRoundIcon, business: true },
-  property: { label: "Biens", icon: Building2Icon, business: true },
-  client: { label: "Clients", icon: UsersIcon, business: true },
-  account: { label: "Compte", icon: ShieldCheckIcon, business: false },
-}
-
-// Puces de filtre, dans l'ordre de la maquette : Tout, Ventes, Locations, Biens, Clients, Compte.
+// Puces de filtre, dans l'ordre de la maquette : Tout, Ventes, Locations, Biens, Clients, Compte. Le libellé et l'icône d'une catégorie
+// sont ceux du journal (`AUDIT_CATEGORY_META`), partagés avec la page admin ; le profil n'en montre qu'un sous-ensemble.
 export const ACTIVITY_FILTER_OPTIONS: {
   value: ActivityFilter
   label: string
 }[] = [
   { value: "all", label: "Tout" },
-  ...(Object.entries(ACTIVITY_TYPE_META) as [ActivityType, TypeMeta][]).map(
-    ([value, meta]) => ({ value, label: meta.label })
-  ),
+  ...ACTIVITY_TYPES.map((value) => ({
+    value,
+    label: categoryMetaOf(value).label,
+  })),
 ]
 
 export const ACTIVITY_PERIOD_OPTIONS: {

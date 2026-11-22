@@ -3,9 +3,9 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, expect, test, vi } from "vitest"
 
 import type {
-  Activity,
   ActivityPage,
   ActivitySummary,
+  AuditLog,
 } from "@/features/audit/dto/schema"
 
 const listActivitiesAction = vi.hoisted(() => vi.fn())
@@ -18,28 +18,47 @@ vi.mock("../services/activities-action", () => ({
 
 import { ActivitiesPanel } from "../components/activities/activities-panel"
 
+// Une ligne du journal en vue : le titre et la cible, que le fil réunit en « Titre — Cible ».
 function activity(
   id: string,
   title: string,
-  overrides: Partial<Activity> = {}
-): Activity {
+  target: string | null,
+  overrides: Partial<AuditLog> = {}
+): AuditLog {
   return {
     id,
-    type: "sale",
+    createdAt: new Date(),
+    action: "transaction.created",
+    resource: "transaction",
+    category: "sale",
     title,
-    description: "Client : Malick Drake",
-    amount: { value: 1_250_000, perMonth: false },
-    occurredAt: new Date(),
+    summary: null,
+    target: { id: null, label: target },
+    author: null,
+    batchId: null,
+    commercialMode: "sale",
+    amount: 1_250_000,
+    restorable: false,
     ...overrides,
   }
 }
 
 const FIRST = [
-  activity("1", "Vente conclue — Villa Vespucci Beach"),
-  activity("2", "Connexion au back-office", { type: "account", amount: null }),
+  activity("1", "Vente conclue", "Villa Vespucci Beach"),
+  activity("2", "Connexion au back-office", null, {
+    action: "account.sign-in",
+    resource: "account",
+    category: "account",
+    commercialMode: null,
+    amount: null,
+  }),
 ]
 const SECOND = [
-  activity("3", "Location signée — Loft Vinewood Hills", { type: "rental" }),
+  activity("3", "Location signée", "Loft Vinewood Hills", {
+    category: "rental",
+    commercialMode: "rental",
+    amount: 12_500,
+  }),
 ]
 
 const summary: ActivitySummary = {
