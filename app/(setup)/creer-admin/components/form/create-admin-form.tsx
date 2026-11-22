@@ -157,7 +157,7 @@ function EmployeeStep({ form, onBack }: StepProps & { onBack: () => void }) {
           variant="ghost"
           onClick={onBack}
           disabled={isSubmitting}
-          className="h-10 w-full rounded-md text-lux-text-nav hover:bg-lux-surface-3 hover:text-lux-cream dark:hover:bg-lux-surface-3"
+          className="h-10 w-full rounded-md text-subtle hover:bg-surface-warm hover:text-foreground dark:hover:bg-surface-warm"
         >
           Retour
         </Button>

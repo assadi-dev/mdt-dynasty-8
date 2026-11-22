@@ -23,21 +23,21 @@ export function SectionCard({
       as="section"
       aria-label={title}
       className={cn(
-        "flex flex-col gap-6 rounded-2xl border border-lux-cream/12 bg-lux-surface-1 p-5 md:p-6",
+        "flex flex-col gap-6 rounded-2xl border border-foreground/12 bg-card p-5 md:p-6",
         className
       )}
     >
       <header className="flex items-start gap-3">
         <span
           aria-hidden="true"
-          className="grid size-9 shrink-0 place-items-center rounded-lg bg-lux-gold/16 text-lux-gold"
+          className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/16 text-gold"
         >
           <Icon className="size-[18px]" />
         </span>
         <div className="flex min-w-0 flex-col gap-1">
-          <h2 className="text-base font-semibold text-lux-cream">{title}</h2>
+          <h2 className="text-base font-semibold text-foreground">{title}</h2>
           {description ? (
-            <p className="text-sm text-lux-muted">{description}</p>
+            <p className="text-sm text-muted-foreground">{description}</p>
           ) : null}
         </div>
       </header>

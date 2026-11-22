@@ -41,10 +41,10 @@ export function ActivitiesPanel({ userId }: { userId: string }) {
         className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"
       >
         <div className="flex flex-col gap-1">
-          <h2 className="text-base font-semibold text-lux-cream">
+          <h2 className="text-base font-semibold text-foreground">
             Journal d&apos;activité
           </h2>
-          <p className="text-sm text-lux-muted">
+          <p className="text-sm text-muted-foreground">
             Toutes vos actions sur le back-office, de la plus récente à la plus
             ancienne.
           </p>

@@ -58,12 +58,12 @@ export function AppSidebar({ user }: { user: ShellUser }) {
             alt=""
             width={755}
             height={390}
-            className="size-8 shrink-0 object-contain"
+            className="size-8 shrink-0 object-contain [filter:invert(1)_hue-rotate(180deg)] dark:filter-none"
           />
           <span className="truncate text-[15px] font-extrabold tracking-[0.5px] group-data-[state=collapsed]/sidebar:hidden">
             DYNASTY 8
           </span>
-          <AnimatedSidebarClose className="ml-auto size-9 rounded-lg text-lux-muted hover:bg-sidebar-foreground/8 md:hidden">
+          <AnimatedSidebarClose className="ml-auto size-9 rounded-lg text-muted-foreground hover:bg-sidebar-foreground/8 md:hidden">
             <X aria-hidden="true" className="size-4" />
           </AnimatedSidebarClose>
         </div>

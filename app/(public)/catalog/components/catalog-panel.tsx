@@ -31,7 +31,7 @@ export function CatalogPanel({
         onSubmit?.()
       }}
       className={cn(
-        "rounded-lg border border-lux-gold/20 bg-lux-surface-1 p-4 sm:p-6",
+        "rounded-lg border border-primary/20 bg-card p-4 sm:p-6",
         className
       )}
     >

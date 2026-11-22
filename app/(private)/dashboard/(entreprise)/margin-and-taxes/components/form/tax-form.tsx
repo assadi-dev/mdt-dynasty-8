@@ -101,7 +101,7 @@ export function TaxForm({
               label={TAX.form.value}
               unit={TAX.form.valueUnit}
               sign="+"
-              signClassName="text-lux-gold"
+              signClassName="text-gold"
               required
             />
           )}

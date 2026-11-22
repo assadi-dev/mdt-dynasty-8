@@ -68,21 +68,21 @@ function ClientCardBody({ client }: { client: Client }) {
             title={toFullName(client)}
             className={cn(
               "max-w-full min-w-0 truncate text-[14.5px] font-semibold sm:flex-1",
-              client.isDead ? "text-lux-muted" : "text-lux-cream"
+              client.isDead ? "text-muted-foreground" : "text-foreground"
             )}
           >
             {toFullName(client)}
           </span>
           <StatusBadge isDead={client.isDead} />
         </div>
-        <span className="flex max-w-full min-w-0 items-center gap-1.5 text-lux-muted">
+        <span className="flex max-w-full min-w-0 items-center gap-1.5 text-muted-foreground">
           <PhoneIcon aria-hidden="true" className="size-3 shrink-0" />
           <span className="truncate">
             {client.phone || CLIENT.card.noPhone}
           </span>
         </span>
         {counts.length === 0 ? null : (
-          <div className="flex max-w-full flex-col items-center gap-1 text-lux-muted sm:flex-row sm:gap-1.5">
+          <div className="flex max-w-full flex-col items-center gap-1 text-muted-foreground sm:flex-row sm:gap-1.5">
             {counts.map(({ key, icon: Icon, label }, index) => (
               <Fragment key={key}>
                 {index === 0 ? null : (
@@ -139,8 +139,8 @@ export function ClientCard({
             CARD,
             "cursor-pointer",
             selected
-              ? "border-lux-gold/50 bg-lux-gold/8"
-              : "border-lux-cream/12 bg-lux-surface-1 hover:border-lux-gold/40"
+              ? "border-primary/50 bg-primary/8"
+              : "border-foreground/12 bg-card hover:border-primary/40"
           )}
         >
           <span
@@ -148,8 +148,8 @@ export function ClientCard({
             className={cn(
               "absolute top-3 left-3 grid size-[18px] shrink-0 place-items-center rounded-[5px] border transition-colors sm:static",
               selected
-                ? "border-lux-gold bg-lux-gold text-lux-ink"
-                : "border-lux-cream/30"
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-foreground/30"
             )}
           >
             {selected ? <CheckIcon className="size-3.5" /> : null}
@@ -161,7 +161,7 @@ export function ClientCard({
           href={APP_PAGES.client(client.id).path}
           className={cn(
             CARD,
-            "border-lux-cream/12 bg-lux-surface-1 hover:border-lux-gold/40 hover:shadow-lux-gold"
+            "border-foreground/12 bg-card hover:border-primary/40 hover:shadow-lux-gold"
           )}
         >
           <ClientCardBody client={client} />

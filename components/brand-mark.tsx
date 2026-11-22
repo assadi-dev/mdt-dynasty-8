@@ -8,12 +8,12 @@ export function BrandMark() {
   return (
     <div
       data-intro="logo"
-      className="relative flex size-28 items-center justify-center rounded-full border border-lux-gold/30 bg-lux-ink-deep opacity-0 shadow-lux-gold"
+      className="dark relative flex size-28 items-center justify-center rounded-full border border-primary/30 bg-deep opacity-0 shadow-lux-gold"
     >
       <span
         data-halo
         aria-hidden
-        className="pointer-events-none absolute -inset-px rounded-full border border-lux-gold/50 opacity-0"
+        className="pointer-events-none absolute -inset-px rounded-full border border-primary/50 opacity-0"
       />
       <Image
         data-logo-mark

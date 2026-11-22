@@ -21,7 +21,7 @@ function Section({
 }) {
   return (
     <section className="flex flex-col gap-2" aria-label={title}>
-      <h3 className="text-[11px] font-semibold tracking-widest text-lux-text-dim uppercase">
+      <h3 className="text-[11px] font-semibold tracking-widest text-meta uppercase">
         {title}
       </h3>
       {children}
@@ -33,15 +33,15 @@ function Section({
 // texte riche (la description d'un bien) s'affiche en entier, en Markdown tel qu'il est stocké, avec son nombre de caractères.
 function EntryList({ entries }: { entries: Entry[] }) {
   return (
-    <dl className="flex flex-col divide-y divide-lux-cream/8 rounded-xl border border-lux-cream/12 bg-lux-surface-2 px-3">
+    <dl className="flex flex-col divide-y divide-foreground/8 rounded-xl border border-foreground/12 bg-secondary px-3">
       {entries.map((entry) => {
         const rich = entry.nature === "rich" && typeof entry.value === "string"
         return (
           <div key={entry.field} className="flex flex-col gap-1 py-2.5">
             <div className="flex items-baseline justify-between gap-3">
-              <dt className="text-[12px] text-lux-text-soft">{entry.label}</dt>
+              <dt className="text-[12px] text-fg-2">{entry.label}</dt>
               {rich ? (
-                <span className="text-[11.5px] text-lux-text-soft tabular-nums">
+                <span className="text-[11.5px] text-fg-2 tabular-nums">
                   {formatCharCount((entry.value as string).length)}
                 </span>
               ) : null}
@@ -49,8 +49,8 @@ function EntryList({ entries }: { entries: Entry[] }) {
             <dd
               className={
                 rich
-                  ? "text-[12.5px] break-words whitespace-pre-wrap text-lux-cream"
-                  : "text-[13px] break-words text-lux-cream"
+                  ? "text-[12.5px] break-words whitespace-pre-wrap text-foreground"
+                  : "text-[13px] break-words text-foreground"
               }
             >
               {formatAuditValue(entry.nature, entry.value)}
@@ -83,16 +83,16 @@ function formatContextValue(key: string, value: unknown) {
 function ContextList({ context }: { context: AuditLogDetail["context"] }) {
   const entries = Object.entries(context)
   return (
-    <dl className="flex flex-col divide-y divide-lux-cream/8 rounded-xl border border-lux-cream/12 bg-lux-surface-2 px-3">
+    <dl className="flex flex-col divide-y divide-foreground/8 rounded-xl border border-foreground/12 bg-secondary px-3">
       {entries.map(([key, value]) => (
         <div
           key={key}
           className="flex items-baseline justify-between gap-3 py-2.5"
         >
-          <dt className="text-[12px] text-lux-text-soft">
+          <dt className="text-[12px] text-fg-2">
             {AUDIT_LOG.detail.contextLabel[key] ?? key}
           </dt>
-          <dd className="text-[13px] break-words text-lux-cream">
+          <dd className="text-[13px] break-words text-foreground">
             {formatContextValue(key, value)}
           </dd>
         </div>
@@ -128,7 +128,7 @@ export function AuditLogDetailBody({ detail }: { detail: AuditLogDetail }) {
       {snapshot.length > 0 ? (
         <>
           {isDeletion(detail.action) && detail.restorable ? (
-            <p className="rounded-xl border border-lux-gold/30 bg-lux-gold/8 px-3 py-2.5 text-[12.5px] text-lux-text-soft">
+            <p className="rounded-xl border border-primary/30 bg-primary/8 px-3 py-2.5 text-[12.5px] text-fg-2">
               {AUDIT_LOG.detail.deletedNotice}
             </p>
           ) : null}

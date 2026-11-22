@@ -21,13 +21,13 @@ const FOOTER_OFFSET = { y: 8 }
 // du bas sont masquées sur ce hero jusqu'à 100 px de défilement (`useHiddenOverHero`) : le CTA reste à sa place.
 export function HeroSection() {
   return (
-    <section className="relative flex min-h-svh flex-col items-center justify-start overflow-hidden px-6 text-center md:justify-center">
+    <section className="dark relative flex min-h-svh flex-col items-center justify-start overflow-hidden px-6 text-center md:justify-center">
       <HeroBackground />
 
       <div className="relative z-10 flex max-w-[640px] flex-col items-center gap-6 pt-32 md:justify-center md:pt-0">
         <HeroEyebrow>Agence immobilière &amp; décoration</HeroEyebrow>
 
-        <h1 className="flex flex-col font-lux text-lux-cream">
+        <h1 className="flex flex-col font-lux text-foreground">
           <span className="text-[44px] leading-[1.18] font-light sm:text-[62px]">
             <MaskedWords
               text="Bienvenue dans"
@@ -42,7 +42,7 @@ export function HeroSection() {
           </span>
         </h1>
 
-        <p className="max-w-[460px] font-lux-body text-[15px] leading-[1.7] text-lux-text-soft">
+        <p className="max-w-[460px] font-lux-body text-[15px] leading-[1.7] text-fg-2">
           <Reveal
             as="span"
             className={cn("block", VISIBLE_WITHOUT_JS)}
@@ -80,7 +80,7 @@ export function HeroSection() {
         <Reveal
           as="span"
           className={cn(
-            "font-lux-body text-[10.5px] tracking-[0.18em] text-lux-text-nav uppercase",
+            "font-lux-body text-[10.5px] tracking-[0.18em] text-subtle uppercase",
             VISIBLE_WITHOUT_JS
           )}
           delay={HERO_ENTRANCE.scrollLabel}
@@ -91,17 +91,17 @@ export function HeroSection() {
         <span className="relative flex size-14 items-center justify-center">
           <span
             aria-hidden
-            className="absolute inset-0 animate-lux-wave rounded-full border border-lux-gold/40"
+            className="absolute inset-0 animate-lux-wave rounded-full border border-primary/40"
           />
           <span
             aria-hidden
-            className="absolute inset-0 animate-lux-wave rounded-full border border-lux-gold/40 [animation-delay:0.4s]"
+            className="absolute inset-0 animate-lux-wave rounded-full border border-primary/40 [animation-delay:0.4s]"
           />
           <span
             aria-hidden
-            className="absolute inset-0 animate-lux-wave rounded-full border border-lux-gold/40 [animation-delay:0.8s]"
+            className="absolute inset-0 animate-lux-wave rounded-full border border-primary/40 [animation-delay:0.8s]"
           />
-          <span className="relative inline-flex size-14 animate-lux-bounce-y items-center justify-center rounded-full border border-lux-gold/40 bg-lux-gold/8 text-lux-gold-soft shadow-lux-gold">
+          <span className="relative inline-flex size-14 animate-lux-bounce-y items-center justify-center rounded-full border border-primary/40 bg-primary/8 text-gold-soft shadow-lux-gold">
             <ArrowDown className="size-5" />
           </span>
         </span>

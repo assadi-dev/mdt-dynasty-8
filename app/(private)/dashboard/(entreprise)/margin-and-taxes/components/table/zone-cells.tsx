@@ -18,10 +18,10 @@ export function ZoneIdentityCell({ zone }: { zone: Zone }) {
         <ZONE_TONE.icon className={`size-4 ${ZONE_TONE.text}`} />
       </span>
       <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="truncate text-[13px] font-semibold text-lux-cream">
+        <span className="truncate text-[13px] font-semibold text-foreground">
           {zone.name}
         </span>
-        <span className="max-w-[320px] truncate text-[11px] text-lux-muted">
+        <span className="max-w-[320px] truncate text-[11px] text-muted-foreground">
           {zone.description ?? ZONE.noValue}
         </span>
       </div>
@@ -34,7 +34,7 @@ export function ZoneIdentityCell({ zone }: { zone: Zone }) {
 export function ZoneMarginsCell({ zone }: { zone: ZoneWithUsage }) {
   const count = zone.transactionTypeCount
   if (count === 0) {
-    return <span className="text-lux-muted">{ZONE.margins.none}</span>
+    return <span className="text-muted-foreground">{ZONE.margins.none}</span>
   }
   const word = count > 1 ? ZONE.margins.many : ZONE.margins.one
   const href = `${APP_PAGES.marginAndTaxes.path}?${new URLSearchParams({ zoneIds: zone.id })}`
@@ -42,7 +42,7 @@ export function ZoneMarginsCell({ zone }: { zone: ZoneWithUsage }) {
     <Link
       href={href}
       aria-label={`${count} ${word}, ${ZONE.margins.open} ${zone.name}`}
-      className="text-[13px] font-semibold text-lux-gold underline-offset-4 outline-none hover:text-lux-gold-soft hover:underline focus-visible:shadow-lux-focus"
+      className="text-[13px] font-semibold text-gold underline-offset-4 outline-none hover:text-gold-soft hover:underline focus-visible:shadow-lux-focus"
     >
       {count} {word}
     </Link>

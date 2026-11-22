@@ -53,7 +53,7 @@ export function SectionHeader({
       </RevealItem>
       <h2
         className={cn(
-          "flex flex-wrap items-end gap-x-4 font-lux text-lux-cream",
+          "flex flex-wrap items-end gap-x-4 font-lux text-foreground",
           centered && "justify-center"
         )}
       >
@@ -73,7 +73,7 @@ export function SectionHeader({
           staggered
           from={TITLE_FROM}
           className={cn(
-            "text-[40px] leading-[1.1] font-medium text-lux-gold italic sm:text-[56px]",
+            "text-[40px] leading-[1.1] font-medium text-gold italic sm:text-[56px]",
             VISIBLE_WITHOUT_JS
           )}
         >
@@ -86,7 +86,7 @@ export function SectionHeader({
           from={SUBTITLE_FROM}
           className={VISIBLE_WITHOUT_JS}
         >
-          <p className="max-w-[580px] font-lux-body text-[14.5px] leading-[1.7] text-lux-muted">
+          <p className="max-w-[580px] font-lux-body text-[14.5px] leading-[1.7] text-muted-foreground">
             {subtitle}
           </p>
         </RevealItem>

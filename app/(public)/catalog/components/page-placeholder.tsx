@@ -22,20 +22,20 @@ export function PagePlaceholder({
   return (
     <main
       className={cn(
-        "flex min-h-svh flex-col items-center justify-center gap-6 bg-lux-ink px-6 pt-40 pb-32 text-center",
+        "flex min-h-svh flex-col items-center justify-center gap-6 bg-background px-6 pt-40 pb-32 text-center",
         classNames?.main
       )}
     >
       <Eyebrow rule="both">{eyebrow}</Eyebrow>
-      <h1 className="flex flex-wrap justify-center gap-x-4 font-lux text-lux-cream">
+      <h1 className="flex flex-wrap justify-center gap-x-4 font-lux text-foreground">
         <span className="text-[44px] leading-[1.1] font-normal sm:text-[64px]">
           {title}
         </span>
-        <span className="text-[46px] leading-[1.1] font-medium text-lux-gold italic sm:text-[66px]">
+        <span className="text-[46px] leading-[1.1] font-medium text-gold italic sm:text-[66px]">
           {accent}
         </span>
       </h1>
-      <p className="max-w-[520px] font-lux-body text-[14.5px] leading-[1.7] text-lux-muted">
+      <p className="max-w-[520px] font-lux-body text-[14.5px] leading-[1.7] text-muted-foreground">
         {description}
       </p>
     </main>

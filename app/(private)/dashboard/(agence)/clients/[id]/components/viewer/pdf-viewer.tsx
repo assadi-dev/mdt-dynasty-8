@@ -43,12 +43,12 @@ function PdfMessage({
   return (
     <div
       role={isError ? "alert" : "status"}
-      className="flex min-h-[40vh] w-full flex-col items-center justify-center gap-2 px-4 text-center text-sm text-lux-muted"
+      className="flex min-h-[40vh] w-full flex-col items-center justify-center gap-2 px-4 text-center text-sm text-muted-foreground"
     >
       {isError ? (
         <TriangleAlertIcon
           aria-hidden="true"
-          className="size-6 text-lux-alert-soft"
+          className="size-6 text-danger-text"
         />
       ) : (
         <LoaderSpinner />

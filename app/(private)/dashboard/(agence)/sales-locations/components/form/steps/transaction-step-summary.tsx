@@ -13,11 +13,11 @@ import { TransactionPriceBreakdown } from "../transaction-price-breakdown"
 // précise.
 function Cell({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1 rounded-[10px] border border-lux-cream/12 bg-lux-ink px-3.5 py-2.5">
-      <dt className="text-[10.5px] font-semibold tracking-wider text-lux-muted uppercase">
+    <div className="flex min-w-0 flex-col gap-1 rounded-[10px] border border-foreground/12 bg-background px-3.5 py-2.5">
+      <dt className="text-[10.5px] font-semibold tracking-wider text-muted-foreground uppercase">
         {label}
       </dt>
-      <dd className="truncate text-[13px] font-semibold text-lux-cream">
+      <dd className="truncate text-[13px] font-semibold text-foreground">
         {value}
       </dd>
     </div>
@@ -34,7 +34,7 @@ function SectionTitle({
   return (
     <h3
       id={id}
-      className="text-[11px] font-semibold tracking-wider text-lux-muted uppercase"
+      className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase"
     >
       {children}
     </h3>

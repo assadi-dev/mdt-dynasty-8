@@ -38,8 +38,8 @@ export function ChargeCard({
     <li
       data-active={active ? "true" : undefined}
       className={cn(
-        "flex items-center rounded-[14px] border bg-lux-surface-1 pr-1 transition-colors",
-        active ? "border-lux-gold/50 bg-lux-gold/8" : "border-lux-cream/12"
+        "flex items-center rounded-[14px] border bg-card pr-1 transition-colors",
+        active ? "border-primary/50 bg-primary/8" : "border-foreground/12"
       )}
     >
       <button
@@ -61,7 +61,7 @@ export function ChargeCard({
           <span
             className={cn(
               "truncate text-sm font-bold",
-              active ? "text-lux-gold-soft" : "text-lux-cream"
+              active ? "text-gold-soft" : "text-foreground"
             )}
           >
             {title}

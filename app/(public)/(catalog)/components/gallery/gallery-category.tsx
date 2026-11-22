@@ -52,29 +52,29 @@ export function GalleryCategoryBlock({
       >
         <span
           aria-hidden
-          className="font-lux text-[20px] leading-none font-normal text-lux-gold"
+          className="font-lux text-[20px] leading-none font-normal text-gold"
         >
           {String(rank).padStart(2, "0")}
         </span>
-        <h3 className="font-lux text-[24px] leading-none font-medium text-lux-cream sm:text-[28px]">
+        <h3 className="font-lux text-[24px] leading-none font-medium text-foreground sm:text-[28px]">
           {category.name}
         </h3>
-        <p className="order-last basis-full font-lux-body text-[11px] tracking-[1.4px] text-lux-text-dim sm:order-none sm:basis-auto">
+        <p className="order-last basis-full font-lux-body text-[11px] tracking-[1.4px] text-meta sm:order-none sm:basis-auto">
           {CATALOG.gallery.count(category.availableCount)}
         </p>
         <span
           aria-hidden
-          className="hidden h-px min-w-6 flex-1 bg-lux-cream/8 sm:block"
+          className="hidden h-px min-w-6 flex-1 bg-foreground/8 sm:block"
         />
         <Link
           href={APP_PAGES.catalogProperties.path}
           aria-label={CATALOG.gallery.seeAllLabel(category.name)}
-          className="group/link ml-auto inline-flex items-center gap-2 rounded-xs font-lux-body text-xs text-lux-text-nav transition-colors hover:text-lux-cream focus-visible:shadow-lux-focus focus-visible:outline-none sm:ml-0"
+          className="group/link ml-auto inline-flex items-center gap-2 rounded-xs font-lux-body text-xs text-subtle transition-colors hover:text-foreground focus-visible:shadow-lux-focus focus-visible:outline-none sm:ml-0"
         >
           {CATALOG.gallery.seeAll}
           <ArrowRight
             aria-hidden
-            className="size-3.25 text-lux-gold transition-transform group-hover/link:translate-x-0.5 motion-reduce:transition-none"
+            className="size-3.25 text-gold transition-transform group-hover/link:translate-x-0.5 motion-reduce:transition-none"
           />
         </Link>
       </RevealItem>

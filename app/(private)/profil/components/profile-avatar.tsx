@@ -34,9 +34,9 @@ export function ProfileAvatar({
       from={{ scale: 0.6, y: 0 }}
       className="relative block size-20"
     >
-      <Avatar className="size-full border-4 border-lux-surface-1">
+      <Avatar className="size-full border-4 border-card">
         {photoUrl ? <AvatarImage src={photoUrl} alt={name} /> : null}
-        <AvatarFallback className="bg-lux-gold text-2xl font-semibold text-lux-ink">
+        <AvatarFallback className="bg-primary text-2xl font-semibold text-primary-foreground">
           {showUserInitials(name)}
         </AvatarFallback>
       </Avatar>
@@ -57,7 +57,7 @@ export function ProfileAvatar({
               ...CHANGE_PROFILE_PHOTO_MODAL,
             })
           }
-          className="absolute -right-1 -bottom-1 grid size-8 place-items-center rounded-full border-2 border-lux-surface-1 bg-lux-ink text-lux-gold transition-colors outline-none hover:bg-lux-ink-deep focus-visible:ring-2 focus-visible:ring-lux-gold/60"
+          className="absolute -right-1 -bottom-1 grid size-8 place-items-center rounded-full border-2 border-card bg-background text-gold transition-colors outline-none hover:bg-deep focus-visible:ring-2 focus-visible:ring-ring/60"
         >
           <CameraIcon aria-hidden="true" className="size-4" />
         </button>

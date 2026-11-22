@@ -11,7 +11,7 @@ import { PropertyCover } from "./property-cover"
 function Price({ label, amount }: { label: string; amount: number }) {
   return (
     <div className="flex min-w-0 flex-col gap-[3px]">
-      <span className="truncate text-[9px] leading-[1.25] font-semibold tracking-[0.3px] text-lux-muted uppercase sm:text-[10.5px] sm:tracking-[0.4px]">
+      <span className="truncate text-[9px] leading-[1.25] font-semibold tracking-[0.3px] text-muted-foreground uppercase sm:text-[10.5px] sm:tracking-[0.4px]">
         {label}
       </span>
       {amount > 0 ? (
@@ -19,7 +19,7 @@ function Price({ label, amount }: { label: string; amount: number }) {
           {formatPrice(amount)}
         </span>
       ) : (
-        <span className="text-xs leading-[1.2] font-semibold text-lux-text-disabled sm:text-sm">
+        <span className="text-xs leading-[1.2] font-semibold text-disabled sm:text-sm">
           {PROPERTY.noValue}
         </span>
       )}
@@ -82,17 +82,17 @@ export function PropertyCard({
   return (
     <li
       className={cn(
-        "flex flex-col overflow-hidden rounded-[14px] border border-lux-cream/12 bg-lux-surface-1 text-lux-cream",
+        "flex flex-col overflow-hidden rounded-[14px] border border-foreground/12 bg-card text-foreground",
         className
       )}
     >
-      <div className="relative h-32 sm:h-40">
+      <div className="dark relative h-32 sm:h-40">
         <PropertyCover
           url={property.photos[0]?.url}
           className="size-full rounded-none border-0"
         />
         {dimOffline && !property.isOnline ? (
-          <div aria-hidden="true" className="absolute inset-0 bg-lux-ink/65" />
+          <div aria-hidden="true" className="absolute inset-0 bg-background/65" />
         ) : null}
         {badge || menu ? (
           <div className="absolute inset-x-2 top-2 flex items-start justify-between gap-1 sm:inset-x-2.5 sm:top-2.5">
@@ -110,7 +110,7 @@ export function PropertyCard({
           >
             {property.name}
           </span>
-          <span className="truncate text-[11px] leading-[1.25] text-lux-muted sm:text-xs">
+          <span className="truncate text-[11px] leading-[1.25] text-muted-foreground sm:text-xs">
             {meta}
           </span>
         </div>
@@ -124,7 +124,7 @@ export function PropertyCard({
       </div>
 
       {footer ? (
-        <div className="mt-auto flex items-center justify-between gap-2 border-t border-lux-cream/12 px-2.5 py-2 sm:px-3.5 sm:py-2.5">
+        <div className="mt-auto flex items-center justify-between gap-2 border-t border-foreground/12 px-2.5 py-2 sm:px-3.5 sm:py-2.5">
           {footer}
         </div>
       ) : null}

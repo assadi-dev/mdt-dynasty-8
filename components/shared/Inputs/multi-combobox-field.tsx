@@ -72,7 +72,7 @@ export type MultiComboboxFieldProps<TValues extends FieldValues> = {
   // Une ligne de la liste.
   itemClassName?: string
   // La liste est rendue dans un portail, hors du thème de la page : y poser la classe de thème
-  // (ex. `theme-lux`).
+  // (ex. ``).
   contentClassName?: string
 }
 

@@ -155,8 +155,8 @@ besoin, jamais de dossier vide.
 
 ### Découpage cible de `app/`
 
-- `app/(public)/…` — pages publiques (catalogue, connexion) ; `app/(public)/layout.tsx`
-  pose `className="theme-lux"`.
+- `app/(public)/…` — pages publiques (catalogue, connexion) ; elles suivent le mode de
+  l'appareil (Ivoire en clair, lux en sombre), comme tout le site.
 - `app/(back-office)/…` — pages protégées par `proxy.ts` + vérification de permission côté
   serveur (le proxy seul ne suffit pas : chaque server action / route revérifie la session
   et la permission).
@@ -272,16 +272,28 @@ via URL signée ou publique selon que le bien est publié.
   `maquette/decisions/pencil-reconnect.md`.
 - Décisions par écran : `maquette/decisions/*.md` (IDs de frames + choix validés).
   Les lire avant d'implémenter la page correspondante.
-- Design system V4 « lux » : `maquette/design-tokens-v4.md` (spec), **implémenté dans
-  `app/globals.css`** (Tailwind v4). Primitives utilisables partout : `bg-lux-ink`,
-  `text-lux-cream`, `bg-lux-gold/20` (alpha sur l'échelle /8 /12 /16 /20 /25 /30 /40 /50
-  /65 /85), `shadow-lux-nav|gold|alert-glow|focus`, `backdrop-blur-lux-sm|lg`,
-  `rounded-xs`, `bg-scrim-card|card-unavailable|hero-card|hero-vignette|hero-bottom`.
-  Les variables shadcn (`bg-background`, `bg-primary`, `border-border`…) prennent la
-  palette lux sous `.theme-lux`, posé par `app/(public)/layout.tsx` ; les `dark:` y
-  s'appliquent toujours. Le back-office garde `:root` / `.dark` (thème BO pas encore défini).
-- Sur une photo, utiliser les primitives avec alpha (`border-lux-cream/20`), pas
-  `border-border` (valeurs aplaties sur ink).
+- Design system **à deux modes**, **implémenté dans `app/globals.css`** (Tailwind v4) :
+  **Ivoire**, le clair (`:root`, fond `#F1EDE4`, `maquette/palette-ivoire.md`), et **lux**, le
+  sombre (`.dark`, `maquette/design-tokens-v4.md`). Le mode suit l'appareil par `next-themes`
+  (« Mon profil › Apparence »). Tokens et guide pour l'agent : `maquette/open-design/dynasty-8-lux/`.
+- **Couleurs : toujours les jetons sémantiques, qui prennent la valeur du mode.**
+  `bg-background`, `text-foreground`, `bg-card`, `bg-secondary`, `text-muted-foreground`,
+  `border-border` ; l'or **en fond** `bg-primary` (texte dessus : `text-primary-foreground`) ;
+  et ceux du projet : `text-gold` (texte et icônes dorés : bronze en clair, l'or en sombre),
+  `text-gold-display` (grand texte ≥ 24 px), `text-fg-2`, `text-meta`, `text-subtle`,
+  `text-danger-text`, `bg-danger` / `text-danger-foreground`, `text-success`, `bg-surface-warm`,
+  `bg-surface-sunk`. L'alpha prend l'échelle /8 /12 /16 /20 /25 /30 /40 /50 /65 /85 (une encre
+  en alpha en clair, du crème en sombre : `border-foreground/12`, `bg-foreground/8`).
+  **L'or `bg-primary` ne sert jamais de texte** (2,05:1 sur l'ivoire) : `text-gold`.
+- **Les primitives `lux-*`** (`--color-lux-*`) sont les valeurs **sombres fixes** ; elles ne
+  servent plus qu'à définir `.dark` et les voiles sur photo (`bg-scrim-card|card-unavailable|hero-card|
+  hero-vignette|hero-bottom`, `shadow-lux-nav|gold|alert-glow`, `backdrop-blur-lux-sm|lg`).
+  Ne pas écrire `bg-lux-*` / `text-lux-*` dans un composant : il resterait sombre en clair.
+- **Îlot encre** : tout ce qui est posé sur une photo (pastille, badge, bouton, texte sur voile),
+  la navbar flottante et le pied de page du catalogue gardent leurs valeurs sombres dans les deux
+  modes : on pose la classe **`dark`** sur l'élément (il reprend `.dark` pour tout son sous-arbre,
+  `dark:` compris). Un logo blanc sur fond clair : `[filter:invert(1)_hue-rotate(180deg)] dark:filter-none`.
+  Un menu ou popover ouvert dans un portail suit le mode de la page, sans classe de thème.
 - Règles BO : un seul bouton or plein par page ; listes en cartes sauf besoin de tri /
   colonnes (alors tableau, cf. Locations - Ventes).
 

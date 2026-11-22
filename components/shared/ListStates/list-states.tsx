@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 import { LIST } from "@/constants/list"
 
 const OUTLINE_GOLD =
-  "h-9 rounded-md border-lux-gold/50 bg-transparent px-4 text-lux-gold hover:bg-lux-gold/12 hover:text-lux-gold-soft dark:border-lux-gold/50 dark:bg-transparent dark:hover:bg-lux-gold/12"
+  "h-9 rounded-md border-primary/50 bg-transparent px-4 text-gold hover:bg-primary/12 hover:text-gold-soft dark:border-primary/50 dark:bg-transparent dark:hover:bg-primary/12"
 
 // Le chargement d'une liste a échoué : un message (`LIST.error`) et « Réessayer ». Un `alert` :
 // les technologies d'assistance l'annoncent.
@@ -15,13 +15,13 @@ export function ListError({ onRetry }: { onRetry: () => void }) {
   return (
     <div
       role="alert"
-      className="flex flex-col items-center gap-3 rounded-2xl border border-lux-cream/12 bg-lux-surface-1 px-4 py-14 text-center"
+      className="flex flex-col items-center gap-3 rounded-2xl border border-foreground/12 bg-card px-4 py-14 text-center"
     >
       <TriangleAlertIcon
         aria-hidden="true"
-        className="size-6 text-lux-alert-soft"
+        className="size-6 text-danger-text"
       />
-      <p className="text-sm text-lux-text-soft">{LIST.error.title}</p>
+      <p className="text-sm text-fg-2">{LIST.error.title}</p>
       <Button
         type="button"
         variant="outline"
@@ -58,20 +58,20 @@ export function ListEmpty({
   return (
     <div
       className={cn(
-        "rounded-2xl border border-dashed border-lux-cream/20 bg-lux-surface-1 px-4 py-14",
+        "rounded-2xl border border-dashed border-foreground/20 bg-card px-4 py-14",
         className
       )}
     >
       <div className="flex flex-col items-center gap-3 text-center">
         <span
           aria-hidden="true"
-          className="grid size-11 place-items-center rounded-full bg-lux-gold/16 text-lux-gold"
+          className="grid size-11 place-items-center rounded-full bg-primary/16 text-gold"
         >
           <Icon className="size-5" />
         </span>
         <div className="flex flex-col gap-1">
-          <p className="text-sm font-semibold text-lux-cream">{title}</p>
-          <p className="text-sm text-lux-muted">{description}</p>
+          <p className="text-sm font-semibold text-foreground">{title}</p>
+          <p className="text-sm text-muted-foreground">{description}</p>
         </div>
         {actionLabel && onAction ? (
           <Button

@@ -24,16 +24,16 @@ export function PropertyPrices({ prices }: { prices: CatalogPropertyPrices }) {
       className="flex flex-col gap-2"
     >
       <div className="flex flex-col gap-2">
-        <dt className="flex items-center gap-2 font-lux-body text-[12px] text-lux-text-soft">
-          <span aria-hidden className="size-1.5 rounded-xs bg-lux-gold" />
+        <dt className="flex items-center gap-2 font-lux-body text-[12px] text-fg-2">
+          <span aria-hidden className="size-1.5 rounded-xs bg-primary" />
           {main.label}
         </dt>
-        <dd className="font-lux text-[36px] leading-none font-normal text-lux-cream tabular-nums">
+        <dd className="font-lux text-[36px] leading-none font-normal text-foreground tabular-nums">
           {formatPrice(main.amount)}
         </dd>
       </div>
       {secondary !== null && (
-        <div className="flex items-center gap-2 font-lux-body text-[12px] text-lux-muted">
+        <div className="flex items-center gap-2 font-lux-body text-[12px] text-muted-foreground">
           <dt>{TEXTS.rental}</dt>
           <span aria-hidden>·</span>
           <dd className="tabular-nums">{formatPrice(secondary)}</dd>

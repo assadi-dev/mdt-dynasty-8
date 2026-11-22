@@ -55,10 +55,10 @@ export function PropertyPhotoRail({
               }
               aria-pressed={isMore ? undefined : isSelected}
               className={cn(
-                "group absolute inset-0 overflow-hidden rounded-md border bg-lux-surface-2 transition-colors focus-visible:shadow-lux-focus focus-visible:outline-none motion-reduce:transition-none",
+                "group absolute inset-0 overflow-hidden rounded-md border bg-secondary transition-colors focus-visible:shadow-lux-focus focus-visible:outline-none motion-reduce:transition-none",
                 isSelected
-                  ? "border-lux-gold"
-                  : "border-lux-cream/12 hover:border-lux-gold/50"
+                  ? "border-primary"
+                  : "border-foreground/12 hover:border-primary/50"
               )}
             >
               <PropertyPhoto
@@ -72,7 +72,7 @@ export function PropertyPhotoRail({
               {isMore && (
                 <span
                   aria-hidden
-                  className="absolute inset-0 grid place-items-center bg-lux-ink/65 font-lux text-2xl font-light text-lux-cream sm:text-[28px]"
+                  className="dark absolute inset-0 grid place-items-center bg-background/65 font-lux text-2xl font-light text-foreground sm:text-[28px]"
                 >
                   {TEXTS.more(hidden)}
                 </span>

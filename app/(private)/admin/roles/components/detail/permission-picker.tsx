@@ -43,7 +43,7 @@ import {
 } from "../../services/roles.utils"
 
 const FOOTER_BUTTON =
-  "rounded-md px-2 py-1 text-xs font-medium text-lux-muted transition-colors hover:bg-lux-cream/8 hover:text-lux-cream focus-visible:shadow-lux-focus focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40"
+  "rounded-md px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-foreground/8 hover:text-foreground focus-visible:shadow-lux-focus focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40"
 
 // La liste en cascade des actions d'un rôle (maquettes `HJ6gZ`, `tKGJU` et `W77BxV`) : un bouton
 // ouvre une liste de pages (niveau 1) ; une page ouvre ses actions (niveau 2) ; une saisie cherche
@@ -89,45 +89,45 @@ export function PermissionPicker({
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger
-        className="flex h-11 w-full items-center gap-3 rounded-md border border-lux-cream/12 bg-lux-ink px-3.5 text-left text-sm text-lux-cream transition-colors outline-none hover:bg-lux-surface-3 focus-visible:border-lux-gold/50 focus-visible:shadow-lux-focus data-popup-open:border-lux-gold/50"
+        className="flex h-11 w-full items-center gap-3 rounded-md border border-foreground/12 bg-background px-3.5 text-left text-sm text-foreground transition-colors outline-none hover:bg-surface-warm focus-visible:border-ring/50 focus-visible:shadow-lux-focus data-popup-open:border-primary/50"
         aria-label={ROLE.editor.actionsLabel}
       >
-        <ListChecksIcon aria-hidden="true" className="size-4 text-lux-gold" />
+        <ListChecksIcon aria-hidden="true" className="size-4 text-gold" />
         <span className="flex-1 font-medium">
           {countActions(permissions)}{" "}
           {countActions(permissions) > 1
             ? ROLE.editor.selectedMany
             : ROLE.editor.selectedOne}
         </span>
-        <span className="rounded-full bg-lux-gold/16 px-2 py-0.5 text-xs font-medium text-lux-gold">
+        <span className="rounded-full bg-primary/16 px-2 py-0.5 text-xs font-medium text-gold">
           {pages.granted}{" "}
           {pages.granted > 1 ? ROLE.editor.pageMany : ROLE.editor.pageOne}
         </span>
         <ChevronDownIcon
           aria-hidden="true"
-          className="size-4 text-lux-text-dim"
+          className="size-4 text-meta"
         />
       </PopoverTrigger>
 
       <PopoverContent
         align="start"
         sideOffset={6}
-        className="w-(--anchor-width) min-w-[min(22rem,calc(100vw-2rem))] gap-0 overflow-hidden rounded-xl bg-lux-surface-1 p-0 text-lux-cream ring-lux-cream/12"
+        className="w-(--anchor-width) min-w-[min(22rem,calc(100vw-2rem))] gap-0 overflow-hidden rounded-xl bg-card p-0 text-foreground ring-foreground/12"
       >
-        <div className="flex items-center gap-2 border-b border-lux-cream/12 px-3 py-2.5">
+        <div className="flex items-center gap-2 border-b border-foreground/12 px-3 py-2.5">
           {page && !searching ? (
             <button
               type="button"
               onClick={() => onPageChange(null)}
               aria-label={ROLE.picker.back}
-              className="grid size-7 shrink-0 place-items-center rounded-md text-lux-muted outline-none hover:bg-lux-cream/8 hover:text-lux-cream focus-visible:shadow-lux-focus"
+              className="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground outline-none hover:bg-foreground/8 hover:text-foreground focus-visible:shadow-lux-focus"
             >
               <ChevronLeftIcon aria-hidden="true" className="size-4" />
             </button>
           ) : (
             <SearchIcon
               aria-hidden="true"
-              className="ml-1 size-4 shrink-0 text-lux-text-dim"
+              className="ml-1 size-4 shrink-0 text-meta"
             />
           )}
           <input
@@ -140,7 +140,7 @@ export function PermissionPicker({
             }
             aria-label={ROLE.picker.searchPages}
             autoComplete="off"
-            className="min-w-0 flex-1 bg-transparent text-sm text-lux-cream outline-none placeholder:text-lux-text-dim"
+            className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-meta"
           />
         </div>
 
@@ -192,7 +192,7 @@ function PageList({
     <>
       {PERMISSION_SECTIONS.map((section) => (
         <div key={section.label} className="flex flex-col">
-          <p className="px-2.5 pt-2 pb-1 text-[11px] font-semibold tracking-wide text-lux-text-dim uppercase">
+          <p className="px-2.5 pt-2 pb-1 text-[11px] font-semibold tracking-wide text-meta uppercase">
             {section.label}
           </p>
           {section.pages.map((entry) => {
@@ -206,13 +206,13 @@ function PageList({
                 key={entry.resource}
                 type="button"
                 onClick={() => onOpenPage(entry.resource)}
-                className="flex items-center gap-3 rounded-lg px-2.5 py-2 text-left outline-none hover:bg-lux-cream/8 focus-visible:shadow-lux-focus"
+                className="flex items-center gap-3 rounded-lg px-2.5 py-2 text-left outline-none hover:bg-foreground/8 focus-visible:shadow-lux-focus"
               >
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-sm font-medium text-lux-cream">
+                  <span className="truncate text-sm font-medium text-foreground">
                     {entry.label}
                   </span>
-                  <span className="text-[11px] text-lux-text-dim">
+                  <span className="text-[11px] text-meta">
                     {entry.resource}:*
                   </span>
                 </span>
@@ -220,8 +220,8 @@ function PageList({
                   className={cn(
                     "rounded-full px-2 py-0.5 text-xs tabular-nums",
                     granted > 0
-                      ? "bg-lux-gold/16 text-lux-gold"
-                      : "text-lux-text-dim"
+                      ? "bg-primary/16 text-gold"
+                      : "text-meta"
                   )}
                 >
                   {fullControl
@@ -232,7 +232,7 @@ function PageList({
                 </span>
                 <ChevronRightIcon
                   aria-hidden="true"
-                  className="size-4 text-lux-text-dim"
+                  className="size-4 text-meta"
                 />
               </button>
             )
@@ -260,7 +260,7 @@ function PageActions({
 }) {
   return (
     <div className="flex flex-col">
-      <p className="truncate px-2.5 py-1.5 text-sm font-semibold text-lux-cream">
+      <p className="truncate px-2.5 py-1.5 text-sm font-semibold text-foreground">
         {pageLabel(resource)}
       </p>
       {[wildcardOf(resource), ...permissionsOf(resource)].map((permission) => (
@@ -321,7 +321,7 @@ function ActionRow({
       }}
       className={cn(
         "flex items-center gap-3 rounded-lg px-2.5 py-2 text-left outline-none focus-visible:shadow-lux-focus",
-        disabled ? "cursor-not-allowed" : "hover:bg-lux-cream/8"
+        disabled ? "cursor-not-allowed" : "hover:bg-foreground/8"
       )}
     >
       <span
@@ -329,8 +329,8 @@ function ActionRow({
         className={cn(
           "grid size-[18px] shrink-0 place-items-center rounded-[5px] border transition-colors",
           checked
-            ? "border-lux-gold bg-lux-gold text-lux-ink"
-            : "border-lux-cream/30",
+            ? "border-primary bg-primary text-primary-foreground"
+            : "border-foreground/30",
           disabled && "opacity-50"
         )}
       >
@@ -342,32 +342,32 @@ function ActionRow({
         <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
           <span
             className={cn(
-              "text-sm text-lux-cream",
+              "text-sm text-foreground",
               isWildcard(permission) ? "font-semibold" : "font-medium"
             )}
           >
             {actionLabel(permission)}
             {context ? (
-              <span className="font-normal text-lux-muted"> · {context}</span>
+              <span className="font-normal text-muted-foreground"> · {context}</span>
             ) : null}
           </span>
           {required || implied ? (
-            <span className="rounded-xs bg-lux-cream/8 px-1.5 py-0.5 text-[10px] font-semibold text-lux-muted">
+            <span className="rounded-xs bg-foreground/8 px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
               {implied ? ROLE.picker.included : ROLE.picker.required}
             </span>
           ) : null}
           {reserved ? (
-            <span className="rounded-xs bg-lux-gold/16 px-1.5 py-0.5 text-[10px] font-semibold text-lux-gold">
+            <span className="rounded-xs bg-primary/16 px-1.5 py-0.5 text-[10px] font-semibold text-gold">
               {ROLE.picker.systemOnly}
             </span>
           ) : null}
           {state ? (
-            <span className="rounded-xs bg-lux-gold/16 px-1.5 py-0.5 text-[10px] font-semibold text-lux-gold">
+            <span className="rounded-xs bg-primary/16 px-1.5 py-0.5 text-[10px] font-semibold text-gold">
               {state === "added" ? ROLE.picker.added : ROLE.picker.removed}
             </span>
           ) : null}
         </span>
-        <span className="text-[11px] text-lux-text-dim">{permission}</span>
+        <span className="text-[11px] text-meta">{permission}</span>
       </span>
     </button>
   )
@@ -391,7 +391,7 @@ function SearchResults({
 }) {
   if (entries.length === 0) {
     return (
-      <p className="px-3 py-6 text-center text-sm text-lux-text-dim">
+      <p className="px-3 py-6 text-center text-sm text-meta">
         {ROLE.picker.noResult}
       </p>
     )
@@ -407,7 +407,7 @@ function SearchResults({
   return (
     <div className="flex flex-col">
       <div className="flex items-center justify-between gap-2 px-2.5 py-1.5">
-        <p className="text-[11px] text-lux-text-dim">
+        <p className="text-[11px] text-meta">
           {entries.length}{" "}
           {entries.length > 1 ? ROLE.picker.resultsMany : ROLE.picker.results} ·{" "}
           {pageCount}{" "}
@@ -456,7 +456,7 @@ function PickerFooter({
 }) {
   if (searching) {
     return (
-      <p className="border-t border-lux-cream/12 px-3 py-2 text-[11px] text-lux-text-dim">
+      <p className="border-t border-foreground/12 px-3 py-2 text-[11px] text-meta">
         {ROLE.picker.impliedHint}
       </p>
     )
@@ -465,7 +465,7 @@ function PickerFooter({
   if (page) {
     const { granted, total } = countResource(permissions, page)
     return (
-      <div className="flex items-center justify-between gap-2 border-t border-lux-cream/12 px-3 py-2">
+      <div className="flex items-center justify-between gap-2 border-t border-foreground/12 px-3 py-2">
         <button
           type="button"
           onClick={() => onSetMany(permissionsOf(page), false)}
@@ -473,7 +473,7 @@ function PickerFooter({
         >
           {ROLE.picker.clearPage}
         </button>
-        <span className="text-xs text-lux-text-dim tabular-nums">
+        <span className="text-xs text-meta tabular-nums">
           {granted} / {total}
         </span>
       </div>
@@ -481,7 +481,7 @@ function PickerFooter({
   }
 
   return (
-    <div className="flex items-center justify-between gap-2 border-t border-lux-cream/12 px-3 py-2">
+    <div className="flex items-center justify-between gap-2 border-t border-foreground/12 px-3 py-2">
       <button
         type="button"
         onClick={() => onSetAll(false)}
@@ -493,7 +493,7 @@ function PickerFooter({
         type="button"
         disabled={grantable.length === 0}
         onClick={() => onSetAll(true)}
-        className={cn(FOOTER_BUTTON, "text-lux-gold hover:text-lux-gold-soft")}
+        className={cn(FOOTER_BUTTON, "text-gold hover:text-gold-soft")}
       >
         {ROLE.picker.grantAll}
       </button>

@@ -21,14 +21,21 @@ import { UtilityLine } from "./utility-line"
 export function GlassNavbar() {
   const pathname = usePathname()
   const scrolled = useScrolled()
+  // Le verre encre/65 est pensé pour flotter sur la photo du hero ; posé sur du papier ivoire il donne un gris brun
+  // terne (liens à 3,59:1). Hors de l'accueil, la pastille est presque opaque.
+  const overHero = pathname === APP_PAGES.catalog.path
 
   return (
     <div className="fixed inset-x-0 top-0 z-50 mx-auto hidden max-w-[90%] flex-col items-center gap-2 pt-3 lg:flex">
       <nav
         aria-label="Navigation principale"
         className={cn(
-          "flex w-full items-center justify-between rounded-full border border-lux-gold/20 bg-lux-ink/65 px-6 shadow-lux-nav backdrop-blur-lux-lg transition-all duration-300",
-          scrolled ? "mx-6 h-14 bg-lux-ink/85" : "mx-12 h-18"
+          "dark flex w-full items-center justify-between rounded-full border border-primary/20 px-6 shadow-lux-nav backdrop-blur-lux-lg transition-all duration-300",
+          scrolled
+            ? "mx-6 h-14 bg-background/85"
+            : overHero
+              ? "mx-12 h-18 bg-background/65"
+              : "mx-12 h-18 bg-background/94"
         )}
       >
         <CatalogLogo />
@@ -42,8 +49,8 @@ export function GlassNavbar() {
                   href={link.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "rounded-full px-4 py-2 font-lux-body text-[13px] text-lux-text-nav transition-colors hover:text-lux-cream",
-                    active && "bg-lux-gold/14 font-medium text-lux-cream"
+                    "rounded-full px-4 py-2 font-lux-body text-[13px] text-subtle transition-colors hover:text-foreground",
+                    active && "bg-primary/14 font-medium text-foreground"
                   )}
                 >
                   {link.label}
@@ -55,7 +62,7 @@ export function GlassNavbar() {
 
         <Link
           href={APP_PAGES.signIn.path}
-          className="flex items-center gap-1.5 font-lux-body text-[12.5px] text-lux-text-nav transition-colors hover:text-lux-cream"
+          className="flex items-center gap-1.5 font-lux-body text-[12.5px] text-subtle transition-colors hover:text-foreground"
         >
           <User className="size-4" />
           Espace membre

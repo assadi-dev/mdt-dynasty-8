@@ -2,6 +2,8 @@
 
 Extrait des 4 écrans V4 de `pencil-new.pen` : **Home V4 Premium** (`a6sFds`), **Properties V4** (`cD4Ck`), **Decorators V4** (`u4FpoC`), **Property Detail V4** (`HJoQI`). Les compteurs d'usage sont ceux de la maquette. Complète la note « Spec Système V4 — Tokens & Intégration » sans la remplacer.
 
+> **Ce document décrit le mode sombre « lux ».** Depuis le 22/11/2026 le design system a **deux modes** : **Ivoire**, le clair, **par défaut** (`:root`, fond `#F1EDE4`, cf. [palette-ivoire.md](palette-ivoire.md)) et **lux**, le sombre, tel que relevé ci-dessous (`.dark`). Les deux sont dans `open-design/dynasty-8-lux/tokens.css`. Dans le code, le scope `.theme-lux` n'existe plus : le mode sombre se pose par la classe `.dark` de `next-themes`, et les valeurs de ce document sont celles de `.dark` et des primitives `lux-*` posées sur une photo, qui ne basculent jamais (« îlots encre »).
+
 Cible : shadcn (style `new-york`, variables HSL) + Tailwind 3.4, comme le back-office existant. Tout est préfixé `lux-` et scopé sous `.theme-lux` pour ne pas toucher au thème BO.
 
 ---

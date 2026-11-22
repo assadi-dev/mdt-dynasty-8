@@ -1,6 +1,6 @@
 // Le squelette de la mosaïque, aux dimensions exactes des cartes (656 × 620, vignettes 330 / 266) : la page ne
 // bouge pas quand les biens arrivent. Il n'apparaît qu'au premier chargement sans données préchargées.
-const BLOCK = "animate-pulse rounded-lg bg-lux-surface-2"
+const BLOCK = "animate-pulse rounded-lg bg-secondary"
 
 export function SelectionSkeleton() {
   return (

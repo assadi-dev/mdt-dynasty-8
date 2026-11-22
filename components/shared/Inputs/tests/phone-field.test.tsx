@@ -52,8 +52,8 @@ test("le préfixe « 555- » est écrit dans le champ, verrouillé, sans fond, e
 })
 
 test("`prefixClassName` habille le texte du préfixe", () => {
-  render(<Harness prefixClassName="text-lux-muted" />)
-  expect(screen.getByText("555-")).toHaveClass("text-lux-muted")
+  render(<Harness prefixClassName="text-muted-foreground" />)
+  expect(screen.getByText("555-")).toHaveClass("text-muted-foreground")
 })
 
 test("un champ numérique sans limite : type tel, clavier numérique, aucun maxLength", () => {

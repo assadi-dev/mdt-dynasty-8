@@ -58,13 +58,13 @@ export function RevokeAccountSessionsModal({
       pendingLabel={ACCOUNT.button.revokingSessions}
       onConfirm={confirm}
     >
-      <ul className="flex flex-col gap-1 rounded-md border border-lux-cream/12 bg-lux-surface-1 px-3.5 py-3 text-sm text-lux-text-soft">
+      <ul className="flex flex-col gap-1 rounded-md border border-foreground/12 bg-card px-3.5 py-3 text-sm text-fg-2">
         {listed.map((account) => (
           <li key={account.id}>
             {toFullName(account)} · {account.email}
           </li>
         ))}
-        {hidden > 0 ? <li className="text-lux-text-dim">+ {hidden}</li> : null}
+        {hidden > 0 ? <li className="text-meta">+ {hidden}</li> : null}
       </ul>
     </ConfirmModalContent>
   )

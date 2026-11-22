@@ -32,7 +32,7 @@ export function ThemeCard() {
       <div className="flex flex-col gap-2">
         <span
           id="theme-label"
-          className="text-sm font-medium text-lux-text-soft"
+          className="text-sm font-medium text-fg-2"
         >
           Thème
         </span>
@@ -44,14 +44,14 @@ export function ThemeCard() {
         >
           <SelectTrigger
             aria-labelledby="theme-label"
-            className="h-11 w-full rounded-md border-lux-cream/12 bg-lux-surface-1 px-3.5 text-lux-cream hover:bg-lux-surface-3 dark:bg-lux-surface-1 dark:hover:bg-lux-surface-3"
+            className="h-11 w-full rounded-md border-foreground/12 bg-card px-3.5 text-foreground hover:bg-surface-warm dark:bg-card dark:hover:bg-surface-warm"
           >
             <SelectValue placeholder="" />
           </SelectTrigger>
           <SelectContent
             alignItemWithTrigger={false}
             align="start"
-            className="theme-lux ring-lux-cream/12"
+            className="ring-foreground/12"
           >
             {THEME_OPTIONS.map((option) => (
               <SelectItem key={option.value} value={option.value}>
@@ -60,7 +60,7 @@ export function ThemeCard() {
             ))}
           </SelectContent>
         </Select>
-        <p className="min-h-4 text-xs text-lux-text-dim">
+        <p className="min-h-4 text-xs text-meta">
           {theme ? HINTS[theme] : null}
         </p>
       </div>

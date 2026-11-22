@@ -65,8 +65,8 @@ export function PropertyGalleryCard({
     <article
       data-overflow-scope
       className={cn(
-        "group relative flex h-100 flex-col justify-end overflow-hidden rounded-lg border bg-lux-surface-2 p-2.5 has-focus-visible:shadow-lux-focus",
-        available ? "border-lux-cream/18" : "border-lux-cream/8",
+        "group relative flex h-100 flex-col justify-end overflow-hidden rounded-lg border bg-secondary p-2.5 has-focus-visible:shadow-lux-focus",
+        available ? "border-foreground/18" : "border-foreground/8",
         className
       )}
     >
@@ -92,16 +92,16 @@ export function PropertyGalleryCard({
 
       <div
         className={cn(
-          "relative flex items-center gap-2.5 overflow-hidden rounded-full border p-1.5 pl-4 backdrop-blur-[10px] sm:pl-5",
+          "dark relative flex items-center gap-2.5 overflow-hidden rounded-full border p-1.5 pl-4 backdrop-blur-[10px] sm:pl-5",
           available
-            ? "border-lux-gold/30 bg-lux-surface-3/85"
-            : "border-lux-cream/12 bg-lux-surface-2/85"
+            ? "border-primary/30 bg-surface-warm/85"
+            : "border-foreground/12 bg-secondary/85"
         )}
       >
         <Heading
           className={cn(
             "min-w-0 flex-1 font-lux text-xs leading-normal font-medium sm:text-base",
-            available ? "text-lux-cream" : "text-lux-text-nav"
+            available ? "text-foreground" : "text-subtle"
           )}
         >
           <OverflowText>{property.name}</OverflowText>
@@ -111,8 +111,8 @@ export function PropertyGalleryCard({
           className={cn(
             "grid size-6 shrink-0 place-items-center overflow-hidden rounded-full border transition-colors sm:size-7",
             available
-              ? "border-lux-gold/40 bg-lux-gold/16 text-lux-gold-soft group-hover:bg-lux-gold/30"
-              : "border-lux-cream/18 bg-lux-cream/6 text-lux-text-nav group-hover:bg-lux-cream/12"
+              ? "border-primary/40 bg-primary/16 text-gold-soft group-hover:bg-primary/30"
+              : "border-foreground/18 bg-foreground/6 text-subtle group-hover:bg-foreground/12"
           )}
         >
           <ActionIcon

@@ -45,7 +45,7 @@ export type ComboboxFieldProps<TValues extends FieldValues> = {
   // champ de saisie, son chevron et la croix. Le texte saisi se règle par `*:data-[slot=input-group-control]:`.
   inputClassName?: string
   // La liste est rendue dans un portail, hors du thème de la page : y poser la classe de thème
-  // (ex. `theme-lux`).
+  // (ex. ``).
   contentClassName?: string
 }
 

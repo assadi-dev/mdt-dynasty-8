@@ -33,7 +33,7 @@ function ClientAvatar({
     <span
       aria-hidden="true"
       className={cn(
-        "grid shrink-0 place-items-center rounded-full bg-lux-gold/16 text-[10px] font-bold text-lux-gold",
+        "grid shrink-0 place-items-center rounded-full bg-primary/16 text-[10px] font-bold text-gold",
         className
       )}
     >
@@ -84,10 +84,10 @@ export function ClientField({
         <>
           <ClientAvatar client={client} className="size-8 text-[11px]" />
           <span className="flex min-w-0 flex-col">
-            <span className="truncate text-[13px] font-semibold text-lux-cream">
+            <span className="truncate text-[13px] font-semibold text-foreground">
               {toFullName(client)}
             </span>
-            <span className="truncate text-[11.5px] text-lux-muted">
+            <span className="truncate text-[11.5px] text-muted-foreground">
               {client.phone || T.noPhone}
             </span>
           </span>

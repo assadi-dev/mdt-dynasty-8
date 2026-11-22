@@ -3,12 +3,12 @@
 
 export function StepSectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <h3 className="text-[10.5px] leading-[13px] font-semibold tracking-[0.12em] text-lux-muted uppercase">
+    <h3 className="text-[10.5px] leading-[13px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
       {children}
     </h3>
   )
 }
 
 export function StepDivider() {
-  return <hr className="border-lux-cream/12" />
+  return <hr className="border-foreground/12" />
 }

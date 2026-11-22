@@ -35,7 +35,7 @@ export function FeaturedPropertyCard({
   return (
     <article
       className={cn(
-        "relative flex flex-col justify-end overflow-hidden rounded-lg border border-lux-gold/30 bg-lux-surface-2 p-6 sm:p-9",
+        "dark relative flex flex-col justify-end overflow-hidden rounded-lg border border-primary/30 bg-secondary p-6 sm:p-9",
         className
       )}
     >
@@ -45,15 +45,15 @@ export function FeaturedPropertyCard({
       />
       <div aria-hidden className="absolute inset-0 bg-scrim-hero-card" />
 
-      <p className="absolute top-6.5 left-6.5 rounded-xs border border-lux-gold/40 bg-lux-ink/65 px-4 py-2 font-lux-body text-[10px] tracking-[0.2em] text-lux-gold-soft uppercase backdrop-blur-[5px]">
+      <p className="absolute top-6.5 left-6.5 rounded-xs border border-primary/40 bg-background/65 px-4 py-2 font-lux-body text-[10px] tracking-[0.2em] text-gold-soft uppercase backdrop-blur-[5px]">
         {CATALOG.selection.exclusive}
       </p>
 
       <div className="relative flex flex-col items-start gap-3.5">
-        <p className="font-lux-body text-[10.5px] tracking-[0.27em] text-lux-gold-soft uppercase">
+        <p className="font-lux-body text-[10.5px] tracking-[0.27em] text-gold-soft uppercase">
           {toSector(property.address)}
         </p>
-        <h3 className="font-lux text-[34px] leading-[1.05] font-medium text-lux-cream sm:text-[46px]">
+        <h3 className="font-lux text-[34px] leading-[1.05] font-medium text-foreground sm:text-[46px]">
           {property.name}
         </h3>
         <div className="flex flex-wrap gap-2.5">
@@ -64,8 +64,8 @@ export function FeaturedPropertyCard({
           </AttributePill>
           <ChestPill property={property} />
         </div>
-        <div aria-hidden className="h-px w-full bg-lux-gold/20" />
-        <p className="max-w-[460px] font-lux-body text-[13px] leading-[1.6] text-lux-text-soft">
+        <div aria-hidden className="h-px w-full bg-primary/20" />
+        <p className="max-w-[460px] font-lux-body text-[13px] leading-[1.6] text-fg-2">
           {property.tagline}
         </p>
       </div>

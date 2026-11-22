@@ -1,5 +1,5 @@
 const BLOCK =
-  "animate-pulse rounded-xs bg-lux-surface-1 motion-reduce:animate-none"
+  "animate-pulse rounded-xs bg-card motion-reduce:animate-none"
 
 // La fiche en attente (rare : `page.tsx` la précharge côté serveur ; seulement si ce préchargement a raté) : le nom, son
 // état, l'adresse et la galerie à leur place, pour que rien ne saute à l'arrivée de la fiche.

@@ -40,7 +40,7 @@ export function ServerErrorAlert({
             animate={{ y: 0, scale: 1 }}
             transition={{ type: "spring", stiffness: 380, damping: 26 }}
             className={cn(
-              "relative flex items-start gap-2.5 overflow-hidden rounded-md border border-lux-alert-soft/25 bg-lux-alert-strong/16 px-3.5 py-2.5 text-sm text-lux-alert-text",
+              "relative flex items-start gap-2.5 overflow-hidden rounded-md border border-danger-text/25 bg-destructive/16 px-3.5 py-2.5 text-sm text-destructive-foreground",
               placement === "above" ? "mb-5" : "mt-5"
             )}
           >
@@ -49,7 +49,7 @@ export function ServerErrorAlert({
               initial={{ opacity: 1 }}
               animate={{ opacity: 0 }}
               transition={{ duration: 0.9, delay: 0.15 }}
-              className="pointer-events-none absolute inset-0 bg-lux-alert/25"
+              className="pointer-events-none absolute inset-0 bg-danger/25"
             />
             <motion.span
               aria-hidden
@@ -61,7 +61,7 @@ export function ServerErrorAlert({
                 damping: 15,
                 delay: 0.12,
               }}
-              className="mt-px flex shrink-0 text-lux-alert-soft"
+              className="mt-px flex shrink-0 text-danger-text"
             >
               <CircleAlertIcon className="size-4" />
             </motion.span>

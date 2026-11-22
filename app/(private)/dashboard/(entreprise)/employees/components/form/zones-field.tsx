@@ -12,7 +12,7 @@ import { EMPLOYEE } from "@/constants/employee"
 import type { CreateEmployeeFormDto } from "@/features/employees/dto/schema"
 
 const FRAME =
-  "rounded-md border border-lux-cream/12 bg-lux-surface-1 px-3.5 py-3 text-sm"
+  "rounded-md border border-foreground/12 bg-card px-3.5 py-3 text-sm"
 
 // « Affectation » : les zones où l'employé travaille. Un champ à choix multiples avec recherche ; les zones
 // choisies sont des jetons, dans l'ordre où on les a choisies, **aucune à l'ouverture**. Facultatif. Sans le
@@ -42,13 +42,13 @@ export function ZonesField({
   }
   if (isError) {
     return (
-      <p role="alert" className={`${FRAME} text-lux-alert-soft`}>
+      <p role="alert" className={`${FRAME} text-danger-text`}>
         {T.loadError}
       </p>
     )
   }
   if (options.length === 0) {
-    return <p className={`${FRAME} text-lux-muted`}>{T.empty}</p>
+    return <p className={`${FRAME} text-muted-foreground`}>{T.empty}</p>
   }
 
   return (
@@ -57,7 +57,7 @@ export function ZonesField({
       name="zoneIds"
       label={T.label}
       labelAddon={
-        <span className="text-[11px] font-normal text-lux-text-dim">
+        <span className="text-[11px] font-normal text-meta">
           {T.optional}
         </span>
       }

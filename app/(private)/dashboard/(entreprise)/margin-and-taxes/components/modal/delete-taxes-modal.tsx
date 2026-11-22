@@ -44,12 +44,12 @@ export function DeleteTaxesModal({
       pendingLabel={TAX.button.deleting}
       onConfirm={confirm}
     >
-      <ul className="flex flex-col gap-1 rounded-md border border-lux-cream/12 bg-lux-surface-1 px-3.5 py-3 text-sm text-lux-text-soft">
+      <ul className="flex flex-col gap-1 rounded-md border border-foreground/12 bg-card px-3.5 py-3 text-sm text-fg-2">
         {listed.map((tax) => (
           <li key={tax.id}>{tax.name}</li>
         ))}
         {hidden > 0 ? (
-          <li className="text-lux-text-dim">
+          <li className="text-meta">
             + {hidden} {TAX.dialog.others}
           </li>
         ) : null}

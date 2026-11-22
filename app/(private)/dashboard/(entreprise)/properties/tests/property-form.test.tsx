@@ -181,7 +181,7 @@ describe("création : à l'étape 1", () => {
     await next()
 
     await waitFor(() =>
-      expect(screen.getByRole("status")).toHaveClass("text-lux-alert-soft")
+      expect(screen.getByRole("status")).toHaveClass("text-danger-text")
     )
     expect(currentStep()).toBe("Le bien")
     expect(onStepChange).not.toHaveBeenCalled()
@@ -193,7 +193,7 @@ describe("création : à l'étape 1", () => {
     fireEvent.submit(container.querySelector("form") as HTMLFormElement)
 
     await waitFor(() =>
-      expect(screen.getByRole("status")).toHaveClass("text-lux-alert-soft")
+      expect(screen.getByRole("status")).toHaveClass("text-danger-text")
     )
     expect(currentStep()).toBe("Le bien")
     expect(toast.success).not.toHaveBeenCalled()
@@ -253,7 +253,7 @@ describe("création : l'étape 1 « Le bien »", () => {
       screen.getByText("Saisissez l'accroche du bien.")
     ).toBeInTheDocument()
     expect(currentStep()).toBe("Le bien")
-    expect(screen.getByRole("status")).toHaveClass("text-lux-alert-soft")
+    expect(screen.getByRole("status")).toHaveClass("text-danger-text")
   })
 
   test("corriger un champ fait disparaître son erreur sans attendre de le quitter", async () => {
@@ -829,7 +829,7 @@ describe("modification : un bien complet", () => {
     fireEvent.click(await savingButton())
 
     await waitFor(() => expect(currentStep()).toBe("Le bien"))
-    expect(screen.getByRole("status")).toHaveClass("text-lux-alert-soft")
+    expect(screen.getByRole("status")).toHaveClass("text-danger-text")
     expect(onSuccess).not.toHaveBeenCalled()
     expect(toast.success).not.toHaveBeenCalled()
   })

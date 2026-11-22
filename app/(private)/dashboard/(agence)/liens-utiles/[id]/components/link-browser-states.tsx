@@ -13,16 +13,16 @@ export function LinkBrowserSkeleton() {
   return (
     <div
       aria-busy="true"
-      className="flex min-h-[480px] flex-1 flex-col overflow-hidden rounded-xl border border-lux-cream/12 bg-lux-surface-1"
+      className="flex min-h-[480px] flex-1 flex-col overflow-hidden rounded-xl border border-foreground/12 bg-card"
     >
-      <div className="flex items-center gap-1.5 border-b border-lux-cream/12 px-2.5 py-2">
-        <Skeleton className="size-8 rounded-lg bg-lux-cream/8" />
-        <Skeleton className="size-8 rounded-lg bg-lux-cream/8" />
-        <Skeleton className="size-8 rounded-lg bg-lux-cream/8" />
-        <Skeleton className="h-[34px] flex-1 rounded-[9px] bg-lux-cream/8" />
-        <Skeleton className="h-8 w-28 rounded-lg bg-lux-cream/8" />
+      <div className="flex items-center gap-1.5 border-b border-foreground/12 px-2.5 py-2">
+        <Skeleton className="size-8 rounded-lg bg-foreground/8" />
+        <Skeleton className="size-8 rounded-lg bg-foreground/8" />
+        <Skeleton className="size-8 rounded-lg bg-foreground/8" />
+        <Skeleton className="h-[34px] flex-1 rounded-[9px] bg-foreground/8" />
+        <Skeleton className="h-8 w-28 rounded-lg bg-foreground/8" />
       </div>
-      <Skeleton className="flex-1 rounded-none bg-lux-cream/4" />
+      <Skeleton className="flex-1 rounded-none bg-foreground/4" />
     </div>
   )
 }
@@ -38,7 +38,7 @@ export function LinkNotFound() {
     >
       <Link
         href={APP_PAGES.links.path}
-        className="inline-flex h-9 items-center rounded-md border border-lux-gold/50 px-4 text-sm font-medium text-lux-gold transition-colors outline-none hover:bg-lux-gold/12 hover:text-lux-gold-soft focus-visible:shadow-lux-focus"
+        className="inline-flex h-9 items-center rounded-md border border-primary/50 px-4 text-sm font-medium text-gold transition-colors outline-none hover:bg-primary/12 hover:text-gold-soft focus-visible:shadow-lux-focus"
       >
         {LINK.browser.backToList}
       </Link>

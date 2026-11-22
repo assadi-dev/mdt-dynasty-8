@@ -72,7 +72,7 @@ export function LinkForm({
             maxLength={LINK_DESCRIPTION_MAX_LENGTH}
             placeholder={LINK.form.descriptionPlaceholder}
             labelAddon={
-              <span className="text-[11px] leading-[13px] font-medium text-lux-muted">
+              <span className="text-[11px] leading-[13px] font-medium text-muted-foreground">
                 {(description ?? "").length} / {LINK_DESCRIPTION_MAX_LENGTH}
               </span>
             }
@@ -92,7 +92,7 @@ export function LinkForm({
             maxLength={LINK_URL_MAX_LENGTH}
             placeholder={LINK.form.urlPlaceholder}
             hint={LINK.form.urlHint}
-            icon={<GlobeIcon className="size-[15px] text-lux-muted" />}
+            icon={<GlobeIcon className="size-[15px] text-muted-foreground" />}
             {...LUX_FIELD}
             className={`${LUX_FIELD.className} font-mono text-[13px]`}
           />
@@ -106,7 +106,7 @@ export function LinkForm({
               label={LINK.form.isPublic}
               hint={LINK.form.isPublicHint}
               {...LUX_SWITCH}
-              className="border-lux-gold/25 bg-lux-gold/8"
+              className="border-primary/25 bg-primary/8"
             />
           </RevealItem>
         ) : null}

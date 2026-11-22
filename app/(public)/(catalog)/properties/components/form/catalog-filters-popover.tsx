@@ -45,20 +45,20 @@ const SORT_ITEMS = (Object.keys(CATALOG_SORTS) as CatalogSort[]).map(
 // Le bouton de la barre, du gabarit de celui de la Galerie de l'accueil (44 px de haut, rayon 6, texte en Jost) ; ouvert,
 // fond et contour or. Pleine largeur sur mobile (la barre y est en colonne), à sa taille dès `sm`.
 const TRIGGER =
-  "h-11 w-full gap-2.5 rounded-md border-lux-cream/12 bg-lux-surface-1 px-4 font-lux-body text-[12.5px] font-semibold text-lux-cream hover:bg-lux-surface-3 data-popup-open:border-lux-gold data-popup-open:bg-lux-gold/16 aria-expanded:bg-lux-gold/16 sm:w-auto dark:border-lux-cream/12 dark:bg-lux-surface-1 dark:hover:bg-lux-surface-3 dark:data-popup-open:border-lux-gold dark:data-popup-open:bg-lux-gold/16"
+  "h-11 w-full gap-2.5 rounded-md border-foreground/12 bg-card px-4 font-lux-body text-[12.5px] font-semibold text-foreground hover:bg-surface-warm data-popup-open:border-primary data-popup-open:bg-primary/16 aria-expanded:bg-primary/16 sm:w-auto dark:border-foreground/12 dark:bg-card dark:hover:bg-surface-warm dark:data-popup-open:border-primary dark:data-popup-open:bg-primary/16"
 
 // « Réinitialiser » : un bouton de contour, de la hauteur d'« Appliquer » (le seul bouton or reste « Appliquer »).
 const RESET =
-  "h-11 w-full gap-2 rounded-md border-lux-cream/12 bg-transparent px-4 font-lux-body text-[12.5px] font-semibold text-lux-cream hover:bg-lux-surface-3 dark:border-lux-cream/12 dark:bg-transparent dark:hover:bg-lux-surface-3"
+  "h-11 w-full gap-2 rounded-md border-foreground/12 bg-transparent px-4 font-lux-body text-[12.5px] font-semibold text-foreground hover:bg-surface-warm dark:border-foreground/12 dark:bg-transparent dark:hover:bg-surface-warm"
 
 // Le popover : sur le thème lux (il s'ouvre dans un portail, hors de `.theme-lux`), 22 rem au plus et jamais plus large
 // que l'écran moins les gouttières.
 const PANEL =
-  "theme-lux w-[min(22rem,calc(100vw-3rem))] gap-4 rounded-xl p-4 shadow-[0_16px_40px_rgba(0,0,0,0.6)] ring-lux-cream/12"
+  "w-[min(22rem,calc(100vw-3rem))] gap-4 rounded-xl p-4 shadow-menu ring-foreground/12"
 
 // Le nombre sur le bouton : une pastille or, comme un compteur de filtres.
 const BADGE =
-  "grid size-5 place-items-center rounded-full bg-lux-gold text-[10.5px] leading-none font-semibold text-lux-ink"
+  "grid size-5 place-items-center rounded-full bg-primary text-[10.5px] leading-none font-semibold text-primary-foreground"
 
 // Les listes du catalogue — type de bien, catégorie, disponibilité et « Trier par » — **regroupées dans un popover** que
 // le bouton « Filtres » de la barre ouvre. Il édite le brouillon du panneau (`draft`, `onChange`) : rien ne part avant
@@ -119,7 +119,7 @@ export function CatalogFiltersPopover({
         )}
         <ChevronDown
           aria-hidden
-          className="ml-auto size-4 text-lux-muted sm:ml-1"
+          className="ml-auto size-4 text-muted-foreground sm:ml-1"
         />
       </PopoverTrigger>
       <PopoverContent align="end" aria-label={TEXTS.panel} className={PANEL}>

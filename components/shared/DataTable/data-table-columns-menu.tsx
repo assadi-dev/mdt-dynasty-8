@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils"
 import type { DataTableFeatures } from "./data-table-features"
 
 const TRIGGER =
-  "h-[38px] gap-2 max-sm:w-full rounded-[10px] border-lux-cream/12 bg-lux-surface-1 px-3.5 text-[13px] font-medium text-lux-cream hover:bg-lux-cream/8 data-popup-open:border-lux-gold data-popup-open:bg-lux-gold/16 dark:border-lux-cream/12 dark:bg-lux-surface-1 dark:hover:bg-lux-cream/8 dark:data-popup-open:border-lux-gold dark:data-popup-open:bg-lux-gold/16"
+  "h-[38px] gap-2 max-sm:w-full rounded-[10px] border-foreground/12 bg-card px-3.5 text-[13px] font-medium text-foreground hover:bg-foreground/8 data-popup-open:border-primary data-popup-open:bg-primary/16 dark:border-foreground/12 dark:bg-card dark:hover:bg-foreground/8 dark:data-popup-open:border-primary dark:data-popup-open:bg-primary/16"
 
 // Les couleurs du libellé, de la case et du cadenas sont imposées (`!`) : le composant de base recolore tous les
 // descendants d'une ligne surlignée (`focus:**:text-accent-foreground`), ce qui ferait virer le libellé à l'or
@@ -29,7 +29,7 @@ const TRIGGER =
 // le clavier la surlignent d'un voile crème. La case intégrée du composant (à droite) est masquée : c'est la
 // nôtre, à gauche.
 const ITEM =
-  "group/column h-8 gap-2.5 rounded-lg px-2.5 py-0 text-[13px] font-medium text-lux-cream focus:bg-lux-cream/4 focus:text-lux-cream data-disabled:opacity-100 [&>[data-slot=dropdown-menu-checkbox-item-indicator]]:hidden"
+  "group/column h-8 gap-2.5 rounded-lg px-2.5 py-0 text-[13px] font-medium text-foreground focus:bg-foreground/4 focus:text-foreground data-disabled:opacity-100 [&>[data-slot=dropdown-menu-checkbox-item-indicator]]:hidden"
 
 // Un pied de menu : un texte, pas un bouton plein.
 const FOOTER_ACTION = "h-auto rounded-sm p-0 text-[12.5px] focus:bg-transparent"
@@ -69,14 +69,14 @@ export function DataTableColumnsMenu<TData extends RowData>({
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className="theme-lux w-[248px] rounded-xl p-1.5 shadow-[0_16px_40px_rgba(0,0,0,0.6)] ring-lux-cream/12"
+        className="w-[248px] rounded-xl p-1.5 shadow-menu ring-foreground/12"
       >
         <DropdownMenuGroup>
           <div className="flex items-center justify-between px-2.5 pt-2 pb-1.5">
-            <DropdownMenuLabel className="p-0 text-[10.5px] font-semibold tracking-[0.5px] text-lux-muted uppercase">
+            <DropdownMenuLabel className="p-0 text-[10.5px] font-semibold tracking-[0.5px] text-muted-foreground uppercase">
               {LIST.table.columnsTitle}
             </DropdownMenuLabel>
-            <span className="text-[11px] font-medium text-lux-muted tabular-nums">
+            <span className="text-[11px] font-medium text-muted-foreground tabular-nums">
               {shown} / {columns.length}
             </span>
           </div>
@@ -93,9 +93,9 @@ export function DataTableColumnsMenu<TData extends RowData>({
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "grid size-4 shrink-0 place-items-center rounded-[4px] border-[1.5px] border-lux-cream/30 text-lux-ink! **:text-lux-ink! group-data-checked/column:border-lux-gold group-data-checked/column:bg-lux-gold",
+                    "grid size-4 shrink-0 place-items-center rounded-[4px] border-[1.5px] border-foreground/30 text-primary-foreground! **:text-primary-foreground! group-data-checked/column:border-primary group-data-checked/column:bg-primary",
                     locked &&
-                      "group-data-checked/column:border-lux-text-disabled group-data-checked/column:bg-lux-text-disabled"
+                      "group-data-checked/column:border-disabled group-data-checked/column:bg-disabled"
                   )}
                 >
                   <CheckIcon
@@ -103,14 +103,14 @@ export function DataTableColumnsMenu<TData extends RowData>({
                     className="size-[11px] opacity-0 group-data-checked/column:opacity-100"
                   />
                 </span>
-                <span className="flex-1 text-lux-cream!">
+                <span className="flex-1 text-foreground!">
                   {column.columnDef.meta?.label ?? column.id}
                 </span>
                 {locked ? (
                   <>
                     <LockIcon
                       aria-hidden="true"
-                      className="size-3 text-lux-text-disabled!"
+                      className="size-3 text-disabled!"
                     />
                     <span className="sr-only">{LIST.table.columnLocked}</span>
                   </>
@@ -119,12 +119,12 @@ export function DataTableColumnsMenu<TData extends RowData>({
             )
           })}
         </DropdownMenuGroup>
-        <DropdownMenuSeparator className="-mx-0 my-1 bg-lux-cream/12" />
+        <DropdownMenuSeparator className="-mx-0 my-1 bg-foreground/12" />
         <div className="flex items-center justify-between px-2.5 pt-2 pb-1">
           <DropdownMenuItem
             closeOnClick={false}
             onClick={onReset}
-            className={cn(FOOTER_ACTION, "font-medium text-lux-muted")}
+            className={cn(FOOTER_ACTION, "font-medium text-muted-foreground")}
           >
             {LIST.table.columnsReset}
           </DropdownMenuItem>
@@ -133,7 +133,7 @@ export function DataTableColumnsMenu<TData extends RowData>({
             onClick={() => table.toggleAllColumnsVisible(true)}
             className={cn(
               FOOTER_ACTION,
-              "font-semibold text-lux-gold focus:text-lux-gold-soft"
+              "font-semibold text-gold focus:text-gold-soft"
             )}
           >
             {LIST.table.columnsShowAll}

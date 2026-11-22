@@ -5,7 +5,7 @@ import { IntroStage } from "./intro-stage"
 // lueur, médaillon du logo, panneau titré, note de bas de page. L'entrée est animée par
 // GSAP (`IntroStage`) via les attributs `data-intro` ; le formulaire passé en enfant
 // s'anime lui-même avec Motion (`AnimatedForm`).
-// À poser sous un layout `theme-lux`.
+// À poser sous un layout ``.
 export function AuthShell({
   title,
   description,
@@ -24,13 +24,13 @@ export function AuthShell({
 
         <section
           data-intro="card"
-          className="w-full rounded-lg border border-lux-cream/12 bg-lux-surface-2 p-6 opacity-0 shadow-lux-nav sm:p-8"
+          className="w-full rounded-lg border border-foreground/12 bg-secondary p-6 opacity-0 shadow-lux-nav sm:p-8"
         >
           <header className="mb-6 flex flex-col gap-1.5 text-center">
-            <h1 className="text-2xl font-semibold tracking-tight text-lux-cream">
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
               {title}
             </h1>
-            <p className="text-sm text-lux-muted">{description}</p>
+            <p className="text-sm text-muted-foreground">{description}</p>
           </header>
 
           {children}
@@ -39,7 +39,7 @@ export function AuthShell({
         {note && (
           <p
             data-intro="note"
-            className="text-center text-xs text-lux-text-dim opacity-0"
+            className="text-center text-xs text-meta opacity-0"
           >
             {note}
           </p>

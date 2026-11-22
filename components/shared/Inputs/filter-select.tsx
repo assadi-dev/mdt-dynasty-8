@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils"
 // Une liste du panneau : 38 px, fond `lux-ink`, rayon 8. Une valeur choisie s'affiche en or. Partagé avec
 // `FilterMultiSelect` : les deux listes d'un même panneau ont le même gabarit.
 export const FILTER_SELECT_TRIGGER =
-  "w-full rounded-lg border-lux-cream/12 bg-lux-ink px-3 text-[13px] text-lux-cream data-[size=default]:h-[38px] dark:bg-lux-ink dark:hover:bg-lux-ink"
+  "w-full rounded-lg border-foreground/12 bg-background px-3 text-[13px] text-foreground data-[size=default]:h-[38px] dark:bg-background dark:hover:bg-background"
 
 // « Tous… » : le choix qui retire le filtre. Un filtre n'a pas de valeur `null` dans une liste : son choix
 // « tous » porte cette valeur-ci.
@@ -39,7 +39,7 @@ export function FilterSelect({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-xs font-medium text-lux-muted">{label}</span>
+      <span className="text-xs font-medium text-muted-foreground">{label}</span>
       <Select
         items={choices}
         value={value ?? ALL}
@@ -52,14 +52,14 @@ export function FilterSelect({
           aria-label={label}
           className={cn(
             FILTER_SELECT_TRIGGER,
-            value !== null && "text-lux-gold"
+            value !== null && "text-gold"
           )}
         >
           <SelectValue />
         </SelectTrigger>
         <SelectContent
           alignItemWithTrigger={false}
-          className="theme-lux ring-lux-cream/12"
+          className="ring-foreground/12"
         >
           {choices.map((choice) => (
             <SelectItem key={choice.value} value={choice.value}>

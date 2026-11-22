@@ -11,7 +11,7 @@ import {
 type Change = AuditLogDetail["changes"][number]
 
 const CARD =
-  "flex flex-col gap-2 rounded-xl border border-lux-cream/12 bg-lux-surface-2 p-3"
+  "flex flex-col gap-2 rounded-xl border border-foreground/12 bg-secondary p-3"
 
 // Le libellé du champ à gauche ; à droite, l'ampleur ou la nature de la valeur.
 function CardHeader({
@@ -23,9 +23,9 @@ function CardHeader({
 }) {
   return (
     <div className="flex items-baseline justify-between gap-3">
-      <span className="text-[13px] font-semibold text-lux-cream">{label}</span>
+      <span className="text-[13px] font-semibold text-foreground">{label}</span>
       {aside ? (
-        <span className="text-[11.5px] text-lux-text-soft tabular-nums">
+        <span className="text-[11.5px] text-fg-2 tabular-nums">
           {aside}
         </span>
       ) : null}
@@ -40,15 +40,15 @@ function BlockLine({ sign, children }: { sign: "-" | "+"; children: string }) {
   return (
     <p
       className={cn(
-        "flex gap-2 rounded-md px-2 py-1.5 text-[12.5px] break-words whitespace-pre-wrap text-lux-text-soft",
-        removed ? "bg-lux-alert/8" : "bg-lux-gold/12"
+        "flex gap-2 rounded-md px-2 py-1.5 text-[12.5px] break-words whitespace-pre-wrap text-fg-2",
+        removed ? "bg-danger/8" : "bg-primary/12"
       )}
     >
       <span
         aria-hidden="true"
         className={cn(
           "w-3 shrink-0 font-semibold",
-          removed ? "text-lux-alert-soft" : "text-lux-gold"
+          removed ? "text-danger-text" : "text-gold"
         )}
       >
         {removed ? "−" : "+"}
@@ -82,7 +82,7 @@ export function AuditLogChangeCard({ change }: { change: Change }) {
       <div className={CARD}>
         <CardHeader label={change.label} aside={formatChars(change.chars)} />
         {isFormatOnlyChange(change.removed, change.added) ? (
-          <p className="text-[12px] text-lux-muted">
+          <p className="text-[12px] text-muted-foreground">
             {AUDIT_LOG.detail.richFormatOnly}
           </p>
         ) : null}
@@ -129,13 +129,13 @@ export function AuditLogChangeCard({ change }: { change: Change }) {
     <div className={CARD}>
       <CardHeader label={change.label} />
       <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
-        <span className="rounded-md bg-lux-alert/8 px-2 py-1 break-words text-lux-alert-soft line-through">
+        <span className="rounded-md bg-danger/8 px-2 py-1 break-words text-danger-text line-through">
           {formatAuditValue(change.nature, change.from)}
         </span>
-        <span aria-hidden="true" className="text-lux-muted">
+        <span aria-hidden="true" className="text-muted-foreground">
           →
         </span>
-        <span className="rounded-md bg-lux-gold/12 px-2 py-1 break-words text-lux-gold-soft">
+        <span className="rounded-md bg-primary/12 px-2 py-1 break-words text-gold-soft">
           {formatAuditValue(change.nature, change.to)}
         </span>
       </div>

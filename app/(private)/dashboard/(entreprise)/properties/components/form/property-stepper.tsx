@@ -15,11 +15,11 @@ type StepState = "done" | "current" | "upcoming"
 
 const BULLET_CLASS = {
   // En cours : or plein, numéro `lux-ink`.
-  current: "border-transparent bg-lux-gold text-lux-ink",
+  current: "border-transparent bg-primary text-primary-foreground",
   // Fait : fond or discret, contour et coche or.
-  done: "border-lux-gold bg-lux-gold/16 text-lux-gold",
+  done: "border-primary bg-primary/16 text-gold",
   // À venir : contour seul, numéro `lux-muted`.
-  upcoming: "border-lux-cream/12 text-lux-muted",
+  upcoming: "border-foreground/12 text-muted-foreground",
 } satisfies Record<StepState, string>
 
 // La pastille : le numéro, ou la coche d'une étape faite. Le contenu se remplace par un fondu
@@ -63,7 +63,7 @@ export function PropertyStepper({
 }) {
   return (
     <nav aria-label={PROPERTY.editor.stepsLabel}>
-      <ol className="flex items-center gap-3.5 rounded-[14px] border border-lux-cream/12 bg-lux-surface-1 px-5.5 py-3.5">
+      <ol className="flex items-center gap-3.5 rounded-[14px] border border-foreground/12 bg-card px-5.5 py-3.5">
         {PROPERTY_STEPS.map((step, index) => {
           const state: StepState =
             index < current
@@ -84,9 +84,9 @@ export function PropertyStepper({
                   className={cn(
                     "flex items-center gap-2.5 rounded-full text-[13px] whitespace-nowrap outline-none focus-visible:shadow-lux-focus",
                     state === "current"
-                      ? "font-semibold text-lux-cream"
-                      : "font-medium text-lux-muted",
-                    isLink && "cursor-pointer hover:text-lux-cream",
+                      ? "font-semibold text-foreground"
+                      : "font-medium text-muted-foreground",
+                    isLink && "cursor-pointer hover:text-foreground",
                     "transition-colors duration-300 disabled:cursor-default"
                   )}
                 >
@@ -102,7 +102,7 @@ export function PropertyStepper({
               {index < PROPERTY_STEPS.length - 1 ? (
                 <li
                   aria-hidden="true"
-                  className="h-px min-w-3 flex-1 bg-lux-cream/12"
+                  className="h-px min-w-3 flex-1 bg-foreground/12"
                 />
               ) : null}
             </Fragment>

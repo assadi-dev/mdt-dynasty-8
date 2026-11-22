@@ -42,7 +42,7 @@ export function BrowserChecking() {
   return (
     <div
       role="status"
-      className="flex flex-1 items-center justify-center gap-2.5 text-[13px] text-lux-muted"
+      className="flex flex-1 items-center justify-center gap-2.5 text-[13px] text-muted-foreground"
     >
       <LoaderSpinner />
       {LINK.browser.checking}
@@ -72,14 +72,14 @@ export function BrowserBlocked({
           className={cn(
             "grid size-[52px] place-items-center rounded-[14px]",
             reason === "insecure"
-              ? "bg-lux-alert-strong/16 text-lux-alert-soft"
-              : "bg-lux-gold/16 text-lux-gold"
+              ? "bg-destructive/16 text-danger-text"
+              : "bg-primary/16 text-gold"
           )}
         >
           <Icon className="size-[22px]" />
         </span>
-        <h2 className="text-[17px] font-bold text-lux-cream">{text.title}</h2>
-        <p className="text-[12.5px] leading-relaxed text-lux-muted">
+        <h2 className="text-[17px] font-bold text-foreground">{text.title}</h2>
+        <p className="text-[12.5px] leading-relaxed text-muted-foreground">
           {text.description.replace("{host}", toHost(url))}
         </p>
         <a

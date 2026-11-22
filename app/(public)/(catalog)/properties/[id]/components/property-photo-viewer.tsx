@@ -57,7 +57,7 @@ export function PropertyPhotoViewer({
           "md:grid-cols-[minmax(0,1fr)_8.5rem] lg:grid-cols-[minmax(0,1fr)_10rem]"
       )}
     >
-      <div className="relative aspect-[4/3] overflow-hidden rounded-lg border border-lux-cream/18 bg-lux-surface-2 sm:aspect-[16/10]">
+      <div className="relative aspect-[4/3] overflow-hidden rounded-lg border border-foreground/18 bg-secondary sm:aspect-[16/10]">
         {current ? (
           <button
             ref={mainRef}
@@ -79,9 +79,9 @@ export function PropertyPhotoViewer({
             </span>
             <span
               aria-hidden
-              className="absolute right-3 bottom-3 inline-flex items-center gap-2 rounded-full border border-lux-cream/20 bg-lux-ink/65 px-3 py-1.5 font-lux-body text-[11px] tracking-[0.12em] text-lux-cream tabular-nums transition-colors group-hover:border-lux-gold/50"
+              className="dark absolute right-3 bottom-3 inline-flex items-center gap-2 rounded-full border border-foreground/20 bg-background/65 px-3 py-1.5 font-lux-body text-[11px] tracking-[0.12em] text-foreground tabular-nums transition-colors group-hover:border-primary/50"
             >
-              <Expand className="size-3.5 text-lux-gold-soft" />
+              <Expand className="size-3.5 text-gold-soft" />
               {viewer.index + 1} / {total}
             </span>
           </button>

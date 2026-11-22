@@ -20,16 +20,16 @@ export function AccountIdentityCell({
       <PersonAvatar src={account.photoUrl} initials={toInitials(account)} />
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="flex min-w-0 items-center gap-2">
-          <span className="truncate text-[13px] font-semibold text-lux-cream">
+          <span className="truncate text-[13px] font-semibold text-foreground">
             {toFullName(account)}
           </span>
           {isSelf ? (
-            <span className="shrink-0 rounded-full border border-lux-gold/40 px-1.5 py-px text-[10px] font-semibold tracking-wide text-lux-gold uppercase">
+            <span className="shrink-0 rounded-full border border-primary/40 px-1.5 py-px text-[10px] font-semibold tracking-wide text-gold uppercase">
               {ACCOUNT.self}
             </span>
           ) : null}
         </span>
-        <span className="truncate text-[11.5px] text-lux-text-soft">
+        <span className="truncate text-[11.5px] text-fg-2">
           {account.email}
         </span>
       </div>
@@ -43,13 +43,13 @@ const PILL =
 // « Actif » (coche verte) ou « Suspendu » (rouge doux), comme l'état du compte de la page Employés.
 export function AccountStatusBadge({ suspended }: { suspended: boolean }) {
   return suspended ? (
-    <span className={`${PILL} border-lux-alert-soft/40 text-lux-alert-soft`}>
+    <span className={`${PILL} border-danger-text/40 text-danger-text`}>
       <CirclePauseIcon aria-hidden="true" className="size-3" />
       {ACCOUNT.status.suspended}
     </span>
   ) : (
-    <span className={`${PILL} border-lux-cream/12 text-lux-text-soft`}>
-      <CheckIcon aria-hidden="true" className="size-3 text-emerald-400" />
+    <span className={`${PILL} border-foreground/12 text-fg-2`}>
+      <CheckIcon aria-hidden="true" className="size-3 text-success" />
       {ACCOUNT.status.active}
     </span>
   )

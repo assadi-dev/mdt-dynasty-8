@@ -46,7 +46,7 @@ const baseColumns = () =>
       meta: {
         label: TAX.column.createdAt,
         headerClassName: FROM_SM,
-        cellClassName: `${FROM_SM} text-lux-text-soft`,
+        cellClassName: `${FROM_SM} text-fg-2`,
       },
       cell: ({ getValue }) => formatChargeDate(getValue()),
     }),
@@ -55,7 +55,7 @@ const baseColumns = () =>
       meta: {
         label: TAX.column.updatedAt,
         headerClassName: FROM_SM,
-        cellClassName: `${FROM_SM} text-lux-text-soft`,
+        cellClassName: `${FROM_SM} text-fg-2`,
       },
       cell: ({ getValue }) => formatChargeDate(getValue()),
     }),

@@ -29,7 +29,7 @@ function FieldGroup({
 }) {
   return (
     <RevealItem as="fieldset" className="flex flex-col gap-4">
-      <legend className="mb-4 text-[11px] font-semibold tracking-widest text-lux-text-dim uppercase">
+      <legend className="mb-4 text-[11px] font-semibold tracking-widest text-meta uppercase">
         {title}
       </legend>
       {children}
@@ -104,14 +104,14 @@ export function PersonalInfoForm({
               }
             />
           </div>
-          <p className="flex items-center gap-1.5 text-xs text-lux-text-dim">
+          <p className="flex items-center gap-1.5 text-xs text-meta">
             <LockIcon aria-hidden="true" className="size-3" />
             Modifiable uniquement par un administrateur.
           </p>
         </FieldGroup>
 
-        <RevealItem className="flex flex-col-reverse gap-3 border-t border-lux-cream/12 pt-5 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs text-lux-text-dim">
+        <RevealItem className="flex flex-col-reverse gap-3 border-t border-foreground/12 pt-5 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs text-meta">
             Dernière modification le {updatedAtLabel}
           </p>
           <div className="flex gap-3">

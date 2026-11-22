@@ -23,7 +23,7 @@ function AuditLogCardsSkeleton() {
       {Array.from({ length: SKELETON_ROWS }, (_, index) => (
         <Skeleton
           key={index}
-          className="h-14 w-full rounded-lg bg-lux-cream/8"
+          className="h-14 w-full rounded-lg bg-foreground/8"
         />
       ))}
     </div>

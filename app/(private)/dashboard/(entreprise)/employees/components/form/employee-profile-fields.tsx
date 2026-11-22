@@ -21,7 +21,7 @@ import type { CreateEmployeeDto } from "@/features/employees/dto/schema"
 
 import { GENDER_OPTIONS } from "../../services/employees.utils"
 
-const FIELD_ICON = "size-[15px] text-lux-muted"
+const FIELD_ICON = "size-[15px] text-muted-foreground"
 
 const toUpperCase = (value: string) => value.toUpperCase()
 
@@ -114,7 +114,7 @@ export function EmployeeProfileFields<TValues extends EmployeeProfileValues>({
           required
           placeholder={EMPLOYEE.form.phonePlaceholder}
           icon={<PhoneIcon className={FIELD_ICON} />}
-          prefixClassName="text-lux-muted"
+          prefixClassName="text-muted-foreground"
           {...LUX_FIELD}
         />
         <InputField

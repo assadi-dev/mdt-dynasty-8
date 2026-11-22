@@ -217,9 +217,9 @@ test("le total des ventes et locations : les deux totaux et sept jours, du lundi
     "Mercredi : Locations 327, Revenu 189 660$"
   )
   const bars = days.map((day) => day.querySelector<HTMLElement>("[style]"))
-  expect(bars[2]?.classList.contains("bg-lux-gold")).toBe(true)
+  expect(bars[2]?.classList.contains("bg-primary")).toBe(true)
   expect(bars[2]?.style.height).toBe("100%")
-  expect(bars[0]?.classList.contains("bg-lux-gold/30")).toBe(true)
+  expect(bars[0]?.classList.contains("bg-primary/30")).toBe(true)
   expect(bars[5]?.style.height).toBe(`${(110 / 327) * 100}%`)
 })
 

@@ -8,7 +8,7 @@ import type { Employee } from "@/features/employees/dto/schema"
 import { toFullName, toInitials } from "@/lib/full-name"
 
 const CHIP =
-  "inline-flex items-center gap-[5px] rounded-full border border-lux-cream/20 bg-lux-ink/65 px-[9px] py-[3px] text-[11px] leading-none font-semibold text-lux-cream"
+  "inline-flex items-center gap-[5px] rounded-full border border-foreground/20 bg-background/65 px-[9px] py-[3px] text-[11px] leading-none font-semibold text-foreground"
 
 // La croix du panneau : aussi dans ses états de chargement et d'erreur.
 export function EmployeeDetailClose({ onClose }: { onClose: () => void }) {
@@ -17,7 +17,7 @@ export function EmployeeDetailClose({ onClose }: { onClose: () => void }) {
       type="button"
       onClick={onClose}
       aria-label={EMPLOYEE.detail.close}
-      className="grid size-[30px] cursor-pointer place-items-center rounded-full bg-lux-ink/65 text-lux-cream outline-none hover:bg-lux-ink/85 focus-visible:shadow-lux-focus"
+      className="grid size-[30px] cursor-pointer place-items-center rounded-full bg-background/65 text-foreground outline-none hover:bg-background/85 focus-visible:shadow-lux-focus"
     >
       <XIcon aria-hidden="true" className="size-3.5" />
     </button>
@@ -48,7 +48,7 @@ export function EmployeeDetailHeader({
       : null
 
   return (
-    <header className="relative flex h-60 flex-col justify-between overflow-hidden bg-lux-gold/12">
+    <header className="dark relative flex h-60 flex-col justify-between overflow-hidden bg-primary/12">
       {photoUrl ? (
         // Image du navigateur (adresse signée) : `next/image` n'a rien à optimiser ici.
         // eslint-disable-next-line @next/next/no-img-element
@@ -63,21 +63,21 @@ export function EmployeeDetailHeader({
       ) : (
         <span
           aria-hidden="true"
-          className="absolute inset-0 grid place-items-center pb-12 text-[96px] font-bold text-lux-gold/30"
+          className="absolute inset-0 grid place-items-center pb-12 text-[96px] font-bold text-gold/30"
         >
           {toInitials(employee)}
         </span>
       )}
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-linear-to-b from-lux-ink/20 via-transparent via-35% to-lux-surface-1/85"
+        className="absolute inset-0 bg-linear-to-b from-background/20 via-transparent via-35% to-card/85"
       />
       <div className="relative flex items-start justify-between p-3">
         {onChangePhoto ? (
           <button
             type="button"
             onClick={onChangePhoto}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-lux-cream/20 bg-lux-ink/65 px-2.5 py-1.5 text-[11.5px] leading-none font-semibold text-lux-cream backdrop-blur-lux-sm outline-none hover:bg-lux-ink/85 focus-visible:shadow-lux-focus"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-foreground/20 bg-background/65 px-2.5 py-1.5 text-[11.5px] leading-none font-semibold text-foreground backdrop-blur-lux-sm outline-none hover:bg-background/85 focus-visible:shadow-lux-focus"
           >
             <CameraIcon aria-hidden="true" className="size-3.5" />
             {EMPLOYEE.detail.changePhoto}
@@ -95,7 +95,7 @@ export function EmployeeDetailHeader({
           <span className={CHIP}>
             <BriefcaseBusinessIcon
               aria-hidden="true"
-              className="size-[11px] text-lux-gold"
+              className="size-[11px] text-gold"
             />
             {role?.name ?? EMPLOYEE.noGrade}
           </span>

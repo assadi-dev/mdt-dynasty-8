@@ -29,7 +29,7 @@ export function CustomFormModalContent({
             variant="ghost"
             size="icon-sm"
             aria-label={MODAL.button.close}
-            className="absolute top-4 right-4 text-lux-muted hover:bg-lux-cream/8 hover:text-lux-cream dark:hover:bg-lux-cream/8"
+            className="absolute top-4 right-4 text-muted-foreground hover:bg-foreground/8 hover:text-foreground dark:hover:bg-foreground/8"
           />
         }
       >

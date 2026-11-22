@@ -18,7 +18,7 @@ import {
 import type { CreateTransactionDto } from "@/features/transactions/dto/schema"
 
 const FRAME =
-  "flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2 rounded-[10px] border border-lux-cream/12 bg-lux-ink px-3.5 py-1.5"
+  "flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2 rounded-[10px] border border-foreground/12 bg-background px-3.5 py-1.5"
 
 // « Prix de base » (étape 2, maquette `bZR8z`) : le prix du bien selon le type choisi (le loyer d'une location,
 // le prix de vente d'une vente), en 16/700, avec sa pastille d'origine (« Loyer du bien ») et « Modifier ».
@@ -78,7 +78,7 @@ export function BasePriceField({
             </FieldLabel>
 
             {mode === null ? (
-              <p className={`${FRAME} text-[13px] text-lux-muted`}>
+              <p className={`${FRAME} text-[13px] text-muted-foreground`}>
                 {T.noType}
               </p>
             ) : isEditing ? (
@@ -104,7 +104,7 @@ export function BasePriceField({
                   type="button"
                   variant="ghost"
                   onClick={onReset}
-                  className="h-9 gap-1.5 rounded-lg px-2.5 text-[12.5px] font-medium text-lux-muted hover:bg-lux-cream/8 hover:text-lux-cream"
+                  className="h-9 gap-1.5 rounded-lg px-2.5 text-[12.5px] font-medium text-muted-foreground hover:bg-foreground/8 hover:text-foreground"
                 >
                   <RotateCcwIcon aria-hidden="true" className="size-3.5" />
                   {T.reset}
@@ -114,12 +114,12 @@ export function BasePriceField({
               <div className={FRAME}>
                 <output
                   id={inputId}
-                  className="text-base font-bold text-lux-cream tabular-nums"
+                  className="text-base font-bold text-foreground tabular-nums"
                 >
                   {price === null ? TRANSACTION.noValue : formatDollars(price)}
                 </output>
                 {source ? (
-                  <span className="rounded-full bg-lux-cream/8 px-2 py-1 text-[11px] leading-none font-semibold text-lux-text-soft">
+                  <span className="rounded-full bg-foreground/8 px-2 py-1 text-[11px] leading-none font-semibold text-fg-2">
                     {source}
                   </span>
                 ) : null}
@@ -127,7 +127,7 @@ export function BasePriceField({
                   type="button"
                   variant="ghost"
                   onClick={onEdit}
-                  className="ml-auto h-8 gap-1.5 rounded-lg px-2.5 text-[12.5px] font-medium text-lux-gold hover:bg-lux-gold/12 hover:text-lux-gold"
+                  className="ml-auto h-8 gap-1.5 rounded-lg px-2.5 text-[12.5px] font-medium text-gold hover:bg-primary/12 hover:text-gold"
                 >
                   <PencilIcon aria-hidden="true" className="size-3.5" />
                   {T.edit}

@@ -63,7 +63,7 @@ export function DecoratorsIntro() {
         </RevealItem>
 
         {/* Le titre est un `h2` lu d'un trait ; ses trois lignes sont des `span` qui entrent chacune à son tour. */}
-        <h2 className="flex flex-col font-lux text-lux-cream">
+        <h2 className="flex flex-col font-lux text-foreground">
           <RevealItem
             as="span"
             staggered
@@ -80,7 +80,7 @@ export function DecoratorsIntro() {
             staggered
             from={RISE}
             className={cn(
-              "block text-[42px] leading-[1.08] font-medium text-lux-gold italic sm:text-[54px]",
+              "block text-[42px] leading-[1.08] font-medium text-gold italic sm:text-[54px]",
               VISIBLE_WITHOUT_JS
             )}
           >
@@ -100,7 +100,7 @@ export function DecoratorsIntro() {
         </h2>
 
         <RevealItem staggered from={RISE} className={VISIBLE_WITHOUT_JS}>
-          <p className="max-w-90 font-lux-body text-[13.5px] leading-[23px] text-lux-muted">
+          <p className="max-w-90 font-lux-body text-[13.5px] leading-[23px] text-muted-foreground">
             {CATALOG.decorators.description}
           </p>
         </RevealItem>
@@ -108,7 +108,7 @@ export function DecoratorsIntro() {
         <RevealItem staggered from={RISE} className={VISIBLE_WITHOUT_JS}>
           <Link
             href={APP_PAGES.catalogDecorators.path}
-            className="inline-flex items-center gap-2.5 rounded-full bg-lux-gold px-7.5 py-4 font-lux-body text-[13px] font-semibold text-lux-ink transition-colors hover:bg-lux-gold-soft focus-visible:shadow-lux-focus focus-visible:outline-none"
+            className="inline-flex items-center gap-2.5 rounded-full bg-primary px-7.5 py-4 font-lux-body text-[13px] font-semibold text-primary-foreground transition-colors hover:bg-primary-soft focus-visible:shadow-lux-focus focus-visible:outline-none"
           >
             {CATALOG.decorators.cta}
             <ArrowRight aria-hidden className="size-3.5" />

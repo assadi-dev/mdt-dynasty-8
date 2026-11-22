@@ -15,11 +15,11 @@ import {
 } from "../../services/transactions.utils"
 import { STATUS_TONES } from "./transaction-tone"
 
-const SECONDARY = "text-[12px] font-normal text-lux-muted"
+const SECONDARY = "text-[12px] font-normal text-muted-foreground"
 
 // Une cellule sans valeur : « — » en `lux-text-disabled`.
 const NoValue = () => (
-  <span className="font-normal text-lux-text-disabled">
+  <span className="font-normal text-disabled">
     {TRANSACTION.noValue}
   </span>
 )
@@ -34,7 +34,7 @@ function TwoLines({
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
-      <span className="text-[13.5px] font-semibold text-lux-cream">
+      <span className="text-[13.5px] font-semibold text-foreground">
         {primary}
       </span>
       <span className={SECONDARY}>{secondary}</span>
@@ -80,11 +80,11 @@ export function SellerCell({ transaction }: { transaction: Transaction }) {
     <div className="flex items-center gap-2.5">
       <span
         aria-hidden="true"
-        className="grid size-[26px] shrink-0 place-items-center rounded-full bg-lux-gold/16 text-[10px] font-bold text-lux-gold"
+        className="grid size-[26px] shrink-0 place-items-center rounded-full bg-primary/16 text-[10px] font-bold text-gold"
       >
         {toInitials(transaction.seller)}
       </span>
-      <span className="text-[13px] font-normal text-lux-cream">
+      <span className="text-[13px] font-normal text-foreground">
         {toFullName(transaction.seller)}
       </span>
     </div>
@@ -94,8 +94,8 @@ export function SellerCell({ transaction }: { transaction: Transaction }) {
 // Le numéro de la clé, dans une pastille avec l'icône clé.
 export function KeyNumberCell({ transaction }: { transaction: Transaction }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-md border border-lux-cream/12 bg-lux-cream/8 px-2 py-1 text-[12px] font-semibold text-lux-cream tabular-nums">
-      <KeyRoundIcon aria-hidden="true" className="size-3 text-lux-muted" />
+    <span className="inline-flex items-center gap-1.5 rounded-md border border-foreground/12 bg-foreground/8 px-2 py-1 text-[12px] font-semibold text-foreground tabular-nums">
+      <KeyRoundIcon aria-hidden="true" className="size-3 text-muted-foreground" />
       {transaction.keyNumber}
     </span>
   )
@@ -103,7 +103,7 @@ export function KeyNumberCell({ transaction }: { transaction: Transaction }) {
 
 export function InvoiceCell({ transaction }: { transaction: Transaction }) {
   return transaction.invoiceNumber ? (
-    <span className="text-[13px] font-normal text-lux-cream">
+    <span className="text-[13px] font-normal text-foreground">
       {transaction.invoiceNumber}
     </span>
   ) : (

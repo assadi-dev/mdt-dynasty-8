@@ -44,12 +44,12 @@ export function FeaturedPropertyChoice({
       disabled={disabled}
       onClick={onToggle}
       className={cn(
-        "flex aspect-square w-full flex-col overflow-hidden rounded-[10px] border bg-lux-ink text-left transition-colors outline-none focus-visible:shadow-lux-focus disabled:cursor-not-allowed",
-        isSelected ? "border-lux-gold" : "border-lux-cream/12",
+        "flex aspect-square w-full flex-col overflow-hidden rounded-[10px] border bg-background text-left transition-colors outline-none focus-visible:shadow-lux-focus disabled:cursor-not-allowed",
+        isSelected ? "border-primary" : "border-foreground/12",
         disabled && "opacity-50"
       )}
     >
-      <span className="relative block min-h-0 flex-[72]">
+      <span className="dark relative block min-h-0 flex-[72]">
         <PropertyCover
           url={property.coverUrl}
           className={cn(
@@ -62,7 +62,7 @@ export function FeaturedPropertyChoice({
             <span
               className={cn(
                 TAG,
-                "left-[7px] w-[22px] justify-center bg-lux-gold px-0 text-lux-ink"
+                "left-[7px] w-[22px] justify-center bg-primary px-0 text-primary-foreground"
               )}
             >
               {rank}
@@ -70,34 +70,34 @@ export function FeaturedPropertyChoice({
             <span
               className={cn(
                 TAG,
-                "right-[7px] w-[22px] justify-center bg-lux-gold px-0 text-lux-ink"
+                "right-[7px] w-[22px] justify-center bg-primary px-0 text-primary-foreground"
               )}
             >
               <CheckIcon aria-hidden="true" className="size-3" />
             </span>
           </>
         ) : !hasPhoto ? (
-          <span className={cn(TAG, "left-[7px] bg-lux-ink/80 text-lux-cream")}>
+          <span className={cn(TAG, "left-[7px] bg-background/80 text-foreground")}>
             {text.withoutPhoto}
           </span>
         ) : !disabled ? (
           // Le rond vide d'une carte libre : on voit qu'elle se coche.
           <span
             aria-hidden="true"
-            className="absolute top-[7px] right-[7px] size-[22px] rounded-full border border-lux-cream/70 bg-lux-ink/60"
+            className="absolute top-[7px] right-[7px] size-[22px] rounded-full border border-foreground/70 bg-background/60"
           />
         ) : null}
       </span>
       <span
         className={cn(
           "flex min-w-0 flex-[28] items-center px-2.5",
-          isSelected && "bg-lux-gold/12"
+          isSelected && "bg-primary/12"
         )}
       >
         <span
           className={cn(
             "truncate font-lux text-sm leading-none font-medium",
-            isSelected ? "text-lux-gold-soft" : "text-lux-cream"
+            isSelected ? "text-gold-soft" : "text-foreground"
           )}
         >
           {property.name}

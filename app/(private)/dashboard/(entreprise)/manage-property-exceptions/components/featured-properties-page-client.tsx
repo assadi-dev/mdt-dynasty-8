@@ -69,7 +69,7 @@ export function FeaturedPropertiesPageClient({
           <FeaturedPropertiesPicker draft={draft} dispatch={dispatch} />
         ) : null}
 
-        <div className="flex min-w-0 flex-col gap-[18px] rounded-xl border border-lux-cream/12 bg-lux-surface-1 p-5 lg:min-h-0">
+        <div className="flex min-w-0 flex-col gap-[18px] rounded-xl border border-foreground/12 bg-card p-5 lg:min-h-0">
           <div className={cn("flex flex-1 flex-col gap-[18px]", SCROLL_AREA)}>
             <FeaturedPropertiesPreview draft={draft} />
             <FeaturedPropertiesOrder
@@ -80,16 +80,16 @@ export function FeaturedPropertiesPageClient({
           </div>
 
           {abilities.canUpdate ? (
-            <div className="flex items-center justify-between gap-3 border-t border-lux-cream/12 pt-3.5">
+            <div className="flex items-center justify-between gap-3 border-t border-foreground/12 pt-3.5">
               <p
                 aria-live="polite"
-                className="flex items-center gap-2 text-[12px] font-semibold text-lux-cream"
+                className="flex items-center gap-2 text-[12px] font-semibold text-foreground"
               >
                 <span
                   aria-hidden="true"
                   className={cn(
                     "size-2 shrink-0 rounded-full",
-                    isDirty ? "bg-lux-gold" : "bg-lux-text-dim"
+                    isDirty ? "bg-primary" : "bg-meta"
                   )}
                 />
                 {isDirty ? text.dirty : text.clean}

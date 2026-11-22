@@ -4,21 +4,33 @@
 
 Design system de **Dynasty 8**, agence immobilière d'un serveur GTA RP. L'application a deux faces :
 le **catalogue public** (vitrine des biens, sans compte) et le **back-office** (BO, employés connectés :
-biens, locations et ventes, clients, équipe, comptes, droits). Les deux partagent la palette « lux » :
-une encre chaude presque noire, de l'or, du crème. Tout le contenu est en **français**.
+biens, locations et ventes, clients, équipe, comptes, droits). Les deux partagent la même identité (de
+l'or, du chaud, jamais de blanc ni de noir purs) en **deux modes** : **Ivoire**, le mode clair **par
+défaut** (papier `#F1EDE4`, encre brune), et **lux**, le mode sombre (encre presque noire, crème). Tout le
+contenu est en **français**.
 
-Les valeurs exactes sont dans `tokens.css` : coller son bloc `:root` dans chaque artefact et ne
-référencer que `var(--…)`.
+Les valeurs exactes sont dans `tokens.css` : coller ses blocs `:root` (Ivoire) et `.dark` (lux) dans chaque
+artefact et ne référencer que `var(--…)`. Un artefact est clair par défaut ; pour le sombre, poser
+`data-theme="dark"` sur `<html>`. Les couleurs de ce document sont celles du mode **sombre** sauf mention
+« en clair » ; le détail du clair (et ses contrastes calculés) est dans `maquette/palette-ivoire.md`.
 
 ## 1. Ambiance et principes
 
-- **Luxe sobre, de nuit.** On pense à une agence haut de gamme de Los Santos : vitrine éclairée la nuit,
-  laiton, cuir, verre fumé. Pas de néon, pas de dégradé arc-en-ciel, pas de blanc clinique.
-- **Sombre uniquement.** Le catalogue n'a pas de thème clair ; le BO suit la même palette sombre.
-  Jamais de blanc pur ni de noir pur : le plus clair est le crème `--fg`, le plus sombre l'encre `--bg`.
+- **Luxe sobre.** On pense à une agence haut de gamme de Los Santos : papier chaud le jour, vitrine
+  éclairée la nuit, laiton, cuir, verre fumé. Pas de néon, pas de dégradé arc-en-ciel, pas de blanc clinique.
+- **Deux modes, une identité.** **Ivoire** (clair, par défaut) et **lux** (sombre) suivent le réglage de
+  l'appareil ou le choix de « Mon profil ». Jamais de blanc pur ni de noir pur : en clair le fond est
+  l'ivoire `#F1EDE4` et le texte une encre brune `#1F1A14` ; en sombre le plus clair est le crème `--fg`,
+  le plus sombre l'encre `--bg`.
+- **Ivoire pour le papier, encre pour ce qui est posé sur une photo.** Voiles, badges, verre des cartes,
+  texte sur image, navbar flottante et pied de page du catalogue gardent leurs valeurs sombres dans les
+  deux modes (tokens fixes `--ink-*` / `--on-ink-*`) : un texte crème sur un voile d'encre est lisible
+  quelle que soit l'image.
 - **L'or est rare.** Un seul bouton or plein par écran (l'action principale : « Ajouter », « Publier le
   bien »). Partout ailleurs l'or passe en alpha : fond `/16` pour un état actif, bordure `/20` à `/40`,
-  texte or pour l'élément sélectionné.
+  texte or pour l'élément sélectionné. **En clair l'or ne tient qu'en fond** (2,05:1 sur l'ivoire, illisible
+  en texte) : le texte et les icônes dorés prennent `--accent-strong` (bronze `#7D5C0F`, 5,27:1), et le
+  grand texte (≥ 24 px) `--accent-display` (`#9A7420`, 3,67:1). En sombre, `--accent-strong` est l'or.
 - **Relief par la lumière, pas par l'ombre.** Bordures crème ou or en alpha, verre flou sur les photos.
   Trois ombres seulement dans tout le système (§6).
 - **Photos en vedette.** Les biens et les personnes s'affichent en photo bord à bord, avec un voile
@@ -26,26 +38,36 @@ référencer que `var(--…)`.
 
 ## 2. Palette et rôles
 
-| Rôle | Token | Hex | Usage |
-|---|---|---|---|
-| Fond | `--bg` (lux-ink) | `#0B0908` | fond de page, texte sur or |
-| Surface | `--surface` (lux-surface-1) | `#17130F` | cartes, champs, menus, sidebar |
-| Surface chaude | `--surface-warm` (lux-surface-3) | `#1C140A` | verre des cartes de biens disponibles (à 85 %) |
-| Fond footer | `--lux-ink-deep` | `#0E0C0B` | pied du catalogue |
-| Accent | `--accent` (lux-gold) | `#C9A24B` | CTA plein, item actif, point d'état, anneau de focus |
-| Or doux | `--lux-gold-soft` | `#E3C88E` | eyebrows, icônes or, initiales sur fond or/16 |
-| Texte | `--fg` (lux-cream) | `#F2ECE1` | titres, noms, valeurs |
-| Texte doux | `--fg-2` | `#D8CFC0` | descriptions, sous-titres |
-| Texte nav | `--lux-text-nav` | `#C3B9A6` | liens de navigation du catalogue |
-| Secondaire | `--muted` | `#B4A891` | texte secondaire, icônes d'action, items de menu inactifs |
-| Méta | `--meta` (lux-text-dim) | `#8E8471` | labels, compteurs, placeholders, fil d'Ariane |
-| Désactivé | `--lux-text-disabled` | `#6E6555` | icône désactivée uniquement (contraste 3,5) |
-| Neutre « indisponible » | `--lux-stone` | `#8C8676` | remplace l'or (en alpha) sur un élément indisponible ou masqué |
-| Alerte | `--danger` (lux-alert) | `#FF6A4D` | suppression, point RÉSERVÉ / LOUÉ et son halo |
-| Alerte forte | `--lux-alert-strong` | `#C2200E` | fond du badge RÉSERVÉ / LOUÉ (à 85 %) |
+Un token, un rôle, **deux valeurs** : les mêmes noms servent dans les deux modes.
 
-Contrastes sur `--bg` : crème 16,9 · texte doux 12,9 · secondaire 8,5 · méta 5,4. Le méta est la teinte
-la plus sombre autorisée pour un texte lisible.
+| Rôle | Token | Clair (Ivoire) | Sombre (lux) | Usage |
+|---|---|---|---|---|
+| Fond | `--bg` | `#F1EDE4` | `#0B0908` | fond de page |
+| Surface | `--surface` | `#FBF9F4` | `#17130F` | cartes, champs, menus, fenêtres |
+| Surface enfoncée | `--surface-sunk` | `#E8E2D5` | `#141210` | sidebar, en-tête de tableau, chips, squelettes |
+| Surface chaude | `--surface-warm` | `#F5EFE0` | `#1C140A` | zone mise en avant (carte résumé) |
+| Texte | `--fg` | `#1F1A14` | `#F2ECE1` | titres, noms, valeurs |
+| Texte doux | `--fg-2` | `#4A4034` | `#D8CFC0` | descriptions, sous-titres |
+| Secondaire | `--muted` | `#6A5F4E` | `#B4A891` | texte secondaire, icônes d'action, items de menu inactifs |
+| Méta | `--meta` | `#71664F` | `#8E8471` | labels, compteurs, placeholders, fil d'Ariane |
+| Désactivé | `--text-disabled` | `#A99F8B` | `#6E6555` | icône désactivée uniquement (jamais du texte à lire) |
+| Accent (fond) | `--accent` | `#C9A24B` | `#C9A24B` | CTA plein, barre active, pastille, anneau de focus |
+| Texte sur or | `--accent-on` | `#1F1A14` | `#0B0908` | l'encre, jamais le blanc |
+| Or en texte | `--accent-strong` | `#7D5C0F` | `#C9A24B` | texte et icônes dorés : item actif, eyebrow, montant, lien |
+| Or en grand texte | `--accent-display` | `#9A7420` | `#C9A24B` | titre, compteur, prix (≥ 24 px) |
+| Alerte (fond, icône) | `--danger` | `#C2200E` | `#FF6A4D` | suppression, point d'alerte |
+| Alerte (texte) | `--danger-text` | `#A91B0B` | `#FF8A70` | « Supprimé », valeur barrée, toast d'erreur |
+| Neutre « indisponible » | `--lux-stone` | `#8C8676` | `#8C8676` | remplace l'or (en alpha) sur un élément indisponible ou masqué |
+
+Contrastes **en clair** (sur `--bg`) : texte 14,8 · texte doux 8,7 · secondaire 5,35 · méta 4,84 ; bronze
+5,27 · or en grand texte 3,67 · alerte 6,3 ; texte encre sur or 7,2 ; l'or seul 2,05, donc **jamais en
+texte**. **En sombre** : crème 16,9 · texte doux 12,9 · secondaire 8,5 · méta 5,4, la teinte la plus sombre
+autorisée pour un texte lisible. Sur `--surface-sunk` clair, le méta tombe à 4,38 : y mettre `--muted`.
+
+**Les îlots encre** (identiques dans les deux modes) : fond `--ink` `#0B0908`, pied de page `--ink-deep`
+`#0E0C0B`, surfaces `--ink-1` / `--ink-2` / `--ink-3`, texte `--on-ink` `#F2ECE1`, `--on-ink-2`,
+`--on-ink-nav` `#C3B9A6` (liens de la navbar), `--on-ink-muted`, `--on-ink-dim`, or `--on-ink-gold`
+`#E3C88E`, alerte `--on-ink-alert*` et `--ink-alert-strong`, bordure sur photo `--on-ink-border`.
 
 ## 3. Échelle d'alpha
 
@@ -60,9 +82,9 @@ Toute transparence prend une valeur de l'échelle **/8 /12 /16 /20 /25 /30 /40 /
 | or | /30 | bordure du verre des cartes, des portraits |
 | or | /40 | bordure des boutons ronds, prev/next, CTA secondaire ; couleur de `--lux-shadow-gold` |
 | or | /50 | bordure des badges de statut, bordure de champ au focus |
-| crème | /8 | filets, séparateurs (`--border-soft`) |
-| crème | /12 | bordure standard du BO : cartes, champs, boutons contour (`--border`) |
-| crème | /20 | bordure des cartes de biens, bordure sur photo (`--lux-cream-20`) |
+| crème (clair : encre) | /8 | filets, séparateurs (`--border-soft`) |
+| crème (clair : encre) | /12 | bordure standard du BO : cartes, champs, boutons contour (`--border`) |
+| crème (clair : encre) | /20 | bordure forte (`--border-strong`) ; **sur photo** toujours crème /20 (`--on-ink-border`) |
 | encre | /50 | voile sur la vidéo du hero |
 | encre | **/65** | **verre** : nav, badges, pastilles posées sur une photo (`--lux-glass`) |
 | encre | /85 | voile des panneaux de carte |
@@ -113,9 +135,13 @@ Sur une photo, toujours ces primitives en alpha, jamais les bordures aplaties du
   - `--elev-raised` (nav verre flottante, menus ouverts) ;
   - `--lux-shadow-gold` (survol d'une carte portrait, bouton rond « Découvrir ») ;
   - `--lux-shadow-alert-glow` (point d'état RÉSERVÉ / LOUÉ).
-- **Focus** : bordure or/50 + `--focus-ring` (halo or/16 de 3 px). Jamais d'anneau bleu.
-- **Verre** sur photo : fond `--lux-glass` + `backdrop-filter: blur(var(--lux-blur-sm))` + bordure or/30
-  (ou crème/20). Nav et panneaux de carte : flou `--lux-blur-lg`.
+- **En clair**, ces trois ombres sont brunes et plus douces (`rgba(58,42,16,…)`, jamais du noir) ;
+  l'ombre du bouton or sur ivoire est `--lux-shadow-gold`, celle posée sur photo reste `--ink-shadow-gold`.
+- **Focus** : bordure `--accent-strong` (en sombre or/50) + `--focus-ring` (halo or de 3 px : `/30` en
+  clair, `/16` en sombre, car l'or/16 est invisible sur ivoire). Jamais d'anneau bleu.
+- **Verre** sur photo : fond `--ink-glass` (fixe) + `backdrop-filter: blur(var(--lux-blur-sm))` + bordure
+  or/30 (ou `--on-ink-border`). Nav et panneaux de carte : flou `--lux-blur-lg`. `--lux-glass` est le verre
+  du **papier** du back-office (ivoire en clair, encre/65 en sombre), pas celui d'une photo.
 - **Scrims** : tout texte posé sur une photo a un dégradé d'encre en dessous (`--lux-scrim-card` pour les
   biens, `--lux-scrim-portrait` pour les personnes, `--lux-scrim-unavailable` pour un bien indisponible).
 
@@ -163,14 +189,19 @@ Sur une photo, toujours ces primitives en alpha, jamais les bordures aplaties du
 
 ## 8. Composants du catalogue public
 
-- **Nav verre flottante** : pilule de 88 px, fond `--lux-glass`, bordure or/20, flou `--lux-blur-lg`,
-  `--elev-raised` ; liens `--lux-text-nav`, lien actif en chip or/16 + bordure or/25.
+- **Nav verre flottante** : pilule de 88 px, **îlot encre dans les deux modes** (fond `--ink-glass`, bordure
+  or/20, flou `--lux-blur-lg`, `--elev-raised`) ; liens `--on-ink-nav`, lien actif en chip or/16 + bordure
+  or/25. Sur une page sans hero, le verre encre/65 posé sur de l'ivoire donne un gris brun terne (liens à
+  3,59:1) : la pastille y passe à **encre/94** (liens 9,2:1).
 - **Hero** : vidéo ou photo plein écran sous `--lux-scrim-card` ; eyebrow or doux, titre 64 px, CTA or en
   pilule et bouton rond « Découvrir » (`--lux-shadow-gold`).
-- **Carte de bien** (313 × 400, rayon 8, bordure crème/20) : photo + `--lux-scrim-card`, panneau verre en bas
-  (fond `--surface-warm` /85, bordure or/30, flou lg) avec nom, type, prix et bouton rond. **Indisponible** :
-  scrim indisponible, panneau `--lux-surface-2` /85 et `--lux-stone` à la place de l'or, badge RÉSERVÉ /
-  LOUÉ en haut.
+- **Carte de bien** (313 × 400, rayon 8) : photo + `--lux-scrim-card`, panneau verre en bas (fond `--ink-3`
+  /85, bordure or/30, flou lg) avec nom, type, prix et bouton rond, **le tout en îlot encre dans les deux
+  modes**. Seule la **bordure extérieure** suit le mode : crème/20 en sombre, `--border` en clair (le crème
+  serait invisible sur ivoire). **Indisponible** : scrim indisponible, panneau `--ink-2` /85 et `--lux-stone`
+  à la place de l'or, badge RÉSERVÉ / LOUÉ en haut.
+- **Pied de page** : îlot encre `--ink-deep` dans les deux modes, liseré or/20 ; il se pose franchement sous
+  la page, sans fondu.
 - **Champs** : hauteur 44, rayon 6, fond `--surface`, bordure crème/12 ; focus or/50 + `--focus-ring`.
 
 ## 9. Mouvement et interactions
@@ -203,11 +234,16 @@ Sur une photo, toujours ces primitives en alpha, jamais les bordures aplaties du
 
 ## 12. Guide pour l'agent
 
-1. Coller `:root` de `tokens.css` en tête du premier `<style>` ; aucune couleur en dur ailleurs.
+1. Coller `:root` (Ivoire) **et** `.dark` (lux) de `tokens.css` en tête du premier `<style>` ; aucune couleur
+   en dur ailleurs. L'artefact est **clair par défaut** ; `data-theme="dark"` sur `<html>` pour le sombre.
 2. Fond `--bg`, texte `--fg`, cartes `--surface` + `--border`. Pas de blanc, pas de noir pur.
-3. **Un seul bouton or plein par écran.** L'or ailleurs = alpha (/16 fond, /20–/40 bordure).
+3. **Un seul bouton or plein par écran.** L'or ailleurs = alpha (/16 fond, /20–/40 bordure). Du **texte ou
+   une icône dorés** = `--accent-strong` (jamais `--accent`, illisible en clair), du grand texte doré
+   (≥ 24 px) = `--accent-display`. Le texte posé sur l'or est `--accent-on`.
 4. Toute alpha prend une valeur de l'échelle du §3.
-5. Texte sur photo = scrim + verre ; bordures sur photo en crème/20 ou or/30.
+5. Texte sur photo = scrim + verre ; bordures sur photo en crème/20 ou or/30. Tout ce qui est posé sur une
+   photo, la navbar flottante et le pied de page du catalogue utilisent les tokens **fixes** `--ink-*` /
+   `--on-ink-*` (jamais `--bg` / `--fg`, qui basculent avec le mode).
 6. Icônes : lucide, trait 2 px, 12–16 px, couleur `--muted` (or sur un élément actif ou sur verre).
 7. Pastilles et badges en pilule ; champs et boutons BO à rayon 10 ; cartes à 14 (portrait 18).
 8. Back-office : shell sidebar 256 + colonne 1128, en-tête fil d'Ariane / titre / sous-titre, barre

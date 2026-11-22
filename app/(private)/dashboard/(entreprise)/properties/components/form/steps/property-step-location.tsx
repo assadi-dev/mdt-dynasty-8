@@ -45,7 +45,7 @@ export function PropertyStepLocation({ control }: PropertyStepProps) {
           label={PROPERTY.form.address}
           maxLength={PROPERTY_ADDRESS_MAX_LENGTH}
           autoComplete="off"
-          icon={<MapPinIcon className="size-3.75 text-lux-muted" />}
+          icon={<MapPinIcon className="size-3.75 text-muted-foreground" />}
           {...BO_FIELD}
         />
         <div className="grid gap-4 sm:grid-cols-2">

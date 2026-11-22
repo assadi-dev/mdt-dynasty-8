@@ -69,21 +69,21 @@ export function GalleryCategoryEditor({
   return (
     <section
       aria-labelledby={titleId}
-      className="flex min-w-0 flex-col gap-[18px] rounded-xl border border-lux-cream/12 bg-lux-surface-1 p-5 lg:min-h-0"
+      className="flex min-w-0 flex-col gap-[18px] rounded-xl border border-foreground/12 bg-card p-5 lg:min-h-0"
     >
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex items-center gap-2">
-            <span className="rounded-full bg-lux-cream/6 px-2 py-[3px] text-[10.5px] font-semibold text-lux-muted">
+            <span className="rounded-full bg-foreground/6 px-2 py-[3px] text-[10.5px] font-semibold text-muted-foreground">
               {text.step}
             </span>
-            <span className="text-[11.5px] font-semibold text-lux-gold">
+            <span className="text-[11.5px] font-semibold text-gold">
               {text.context(rank)}
             </span>
           </div>
           <h2
             id={titleId}
-            className="truncate text-[19px] font-bold text-lux-cream"
+            className="truncate text-[19px] font-bold text-foreground"
           >
             {category.name}
           </h2>
@@ -94,15 +94,15 @@ export function GalleryCategoryEditor({
             className={cn(
               "flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11.5px] font-semibold",
               category.isVisible
-                ? "bg-[#6fbf73]/12 text-[#8fd493]"
-                : "bg-lux-cream/6 text-lux-muted"
+                ? "bg-online/12 text-online-text"
+                : "bg-foreground/6 text-muted-foreground"
             )}
           >
             <span
               aria-hidden="true"
               className={cn(
                 "size-1.5 rounded-full",
-                category.isVisible ? "bg-[#6fbf73]" : "bg-lux-text-dim"
+                category.isVisible ? "bg-online" : "bg-meta"
               )}
             />
             {category.isVisible ? text.visible : text.hidden}
@@ -111,12 +111,12 @@ export function GalleryCategoryEditor({
             href={`${APP_PAGES.catalog.path}#${CATALOG.gallery.id}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-1.5 rounded-lg border border-lux-cream/12 px-2.5 py-1.5 text-[11.5px] font-semibold text-lux-cream transition-colors outline-none hover:bg-lux-cream/8 focus-visible:shadow-lux-focus"
+            className="flex items-center gap-1.5 rounded-lg border border-foreground/12 px-2.5 py-1.5 text-[11.5px] font-semibold text-foreground transition-colors outline-none hover:bg-foreground/8 focus-visible:shadow-lux-focus"
           >
             {text.viewOnSite}
             <ExternalLinkIcon
               aria-hidden="true"
-              className="size-3 text-lux-gold"
+              className="size-3 text-gold"
             />
           </a>
           {canEdit ? (
@@ -127,7 +127,7 @@ export function GalleryCategoryEditor({
               aria-label={text.removeCategory}
               title={text.removeCategory}
               onClick={onRemoveCategory}
-              className="text-lux-muted hover:bg-lux-alert/12 hover:text-lux-alert-soft dark:hover:bg-lux-alert/12"
+              className="text-muted-foreground hover:bg-danger/12 hover:text-danger-text dark:hover:bg-danger/12"
             >
               <Trash2Icon aria-hidden="true" />
             </Button>
@@ -139,7 +139,7 @@ export function GalleryCategoryEditor({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center gap-2.5">
-              <h3 className="text-[13px] font-bold text-lux-cream">
+              <h3 className="text-[13px] font-bold text-foreground">
                 {text.properties}
               </h3>
               <SegmentBar
@@ -148,12 +148,12 @@ export function GalleryCategoryEditor({
                 label={text.progress(count)}
                 className="w-[127px]"
               />
-              <span className="text-[12.5px] font-bold text-lux-gold">
+              <span className="text-[12.5px] font-bold text-gold">
                 {text.counter(count)}
               </span>
             </div>
             {canEdit ? (
-              <p className="flex items-center gap-[5px] text-[11.5px] text-lux-muted">
+              <p className="flex items-center gap-[5px] text-[11.5px] text-muted-foreground">
                 <MoveIcon aria-hidden="true" className="size-[13px]" />
                 {text.hint}
               </p>
@@ -185,7 +185,7 @@ export function GalleryCategoryEditor({
                 data-swapy-slot={slotId(index)}
                 className={cn(
                   CELL,
-                  "rounded-[9px] data-[swapy-highlighted]:ring-2 data-[swapy-highlighted]:ring-lux-gold/60"
+                  "rounded-[9px] data-[swapy-highlighted]:ring-2 data-[swapy-highlighted]:ring-ring/60"
                 )}
               >
                 <GalleryPropertySlot
@@ -216,16 +216,16 @@ export function GalleryCategoryEditor({
                     onClick={onAddProperties}
                     className={cn(
                       CELL,
-                      "flex flex-col items-center justify-center gap-1.5 rounded-[9px] border border-dashed border-lux-gold/50 bg-lux-gold/6 transition-colors outline-none hover:bg-lux-gold/12 focus-visible:shadow-lux-focus"
+                      "flex flex-col items-center justify-center gap-1.5 rounded-[9px] border border-dashed border-primary/50 bg-primary/6 transition-colors outline-none hover:bg-primary/12 focus-visible:shadow-lux-focus"
                     )}
                   >
-                    <span className="grid size-7 place-items-center rounded-full bg-lux-gold/24 text-lux-gold">
+                    <span className="grid size-7 place-items-center rounded-full bg-primary/24 text-gold">
                       <PlusIcon aria-hidden="true" className="size-3.5" />
                     </span>
-                    <span className="text-xs font-semibold text-lux-gold-soft">
+                    <span className="text-xs font-semibold text-gold-soft">
                       {text.addProperty}
                     </span>
-                    <span className="text-[10.5px] text-lux-muted">
+                    <span className="text-[10.5px] text-muted-foreground">
                       {text.position(count + index + 1)}
                     </span>
                   </button>
@@ -235,7 +235,7 @@ export function GalleryCategoryEditor({
                     aria-hidden="true"
                     className={cn(
                       CELL,
-                      "grid place-items-center rounded-[9px] border border-lux-cream/8 bg-lux-cream/[0.02] text-[13px] font-semibold text-lux-cream/20"
+                      "grid place-items-center rounded-[9px] border border-foreground/8 bg-foreground/[0.02] text-[13px] font-semibold text-foreground/20"
                     )}
                   >
                     {count + index + 1}

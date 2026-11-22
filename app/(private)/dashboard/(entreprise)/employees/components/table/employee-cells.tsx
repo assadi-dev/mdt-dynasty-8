@@ -13,7 +13,7 @@ import { formatEmployeeZones } from "../../services/employees.utils"
 export function EmployeeZonesCell({ employee }: { employee: Employee }) {
   const names = formatEmployeeZones(employee.zones)
   if (!names) {
-    return <span className="text-lux-muted italic">{EMPLOYEE.noZone}</span>
+    return <span className="text-muted-foreground italic">{EMPLOYEE.noZone}</span>
   }
   return (
     <span title={names} className="block max-w-[200px] truncate">
@@ -42,24 +42,24 @@ export function EmployeeIdentityCell({
       <PersonAvatar
         src={employee.photoUrl}
         initials={toInitials(employee)}
-        className="group-data-[active=true]/row:ring-1 group-data-[active=true]/row:ring-lux-gold/40"
+        className="group-data-[active=true]/row:ring-1 group-data-[active=true]/row:ring-ring/40"
       />
       <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="truncate text-[13px] font-semibold text-lux-cream group-data-[active=true]/row:text-lux-gold-soft">
+        <span className="truncate text-[13px] font-semibold text-foreground group-data-[active=true]/row:text-gold-soft">
           {toFullName(employee)}
         </span>
         {employee.account?.suspended ? (
-          <span className="inline-flex items-center gap-1 text-[11px] text-lux-alert-soft">
+          <span className="inline-flex items-center gap-1 text-[11px] text-danger-text">
             <CirclePauseIcon aria-hidden="true" className="size-3" />
             {EMPLOYEE.account.suspended}
           </span>
         ) : employee.account ? (
-          <span className="inline-flex items-center gap-1 text-[11px] text-lux-text-soft">
-            <CheckIcon aria-hidden="true" className="size-3 text-emerald-400" />
+          <span className="inline-flex items-center gap-1 text-[11px] text-fg-2">
+            <CheckIcon aria-hidden="true" className="size-3 text-success" />
             {EMPLOYEE.account.active}
           </span>
         ) : (
-          <span className="text-[11px] text-lux-muted italic">
+          <span className="text-[11px] text-muted-foreground italic">
             {EMPLOYEE.account.none}
           </span>
         )}

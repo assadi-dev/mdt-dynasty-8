@@ -168,7 +168,7 @@ export function PropertyFiltersSubmit({
       type={type}
       onClick={onClick}
       className={cn(
-        "h-11 w-full gap-2.25 rounded-md border-0 bg-lux-gold px-5 font-lux-body text-[12.5px] font-semibold tracking-[0.4px] text-lux-ink hover:bg-lux-gold-soft focus-visible:shadow-lux-focus focus-visible:ring-0",
+        "h-11 w-full gap-2.25 rounded-md border-0 bg-primary px-5 font-lux-body text-[12.5px] font-semibold tracking-[0.4px] text-primary-foreground hover:bg-primary-soft focus-visible:shadow-lux-focus focus-visible:ring-0",
         className
       )}
     >

@@ -102,7 +102,7 @@ export function IntroStage({
       <div
         data-glow
         aria-hidden
-        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60%_50%_at_50%_0%,color-mix(in_oklab,var(--color-lux-gold)_12%,transparent),transparent)] opacity-0"
+        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60%_50%_at_50%_0%,color-mix(in_oklab,var(--primary)_12%,transparent),transparent)] opacity-0"
       />
       {children}
     </main>

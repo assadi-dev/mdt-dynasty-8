@@ -78,7 +78,7 @@ export function LinkBrowserPageClient({ id }: { id: string }) {
   }
 
   return (
-    <div className="flex min-h-[480px] flex-1 flex-col overflow-hidden rounded-xl border border-lux-cream/12 bg-lux-surface-1">
+    <div className="flex min-h-[480px] flex-1 flex-col overflow-hidden rounded-xl border border-foreground/12 bg-card">
       <BrowserBar
         url={link.url}
         isInsecure={isInsecure}

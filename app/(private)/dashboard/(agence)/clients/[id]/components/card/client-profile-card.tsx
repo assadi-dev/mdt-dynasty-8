@@ -24,13 +24,13 @@ function Tile({
   return (
     <div
       className={cn(
-        "flex min-w-0 flex-col gap-[5px] rounded-[10px] bg-lux-ink p-3",
+        "flex min-w-0 flex-col gap-[5px] rounded-[10px] bg-background p-3",
         className
       )}
     >
-      <dt className="text-[11.5px] text-lux-muted">{label}</dt>
+      <dt className="text-[11.5px] text-muted-foreground">{label}</dt>
       <dd
-        className="truncate text-[14.5px] font-bold text-lux-cream"
+        className="truncate text-[14.5px] font-bold text-foreground"
         title={value}
       >
         {value}
@@ -66,14 +66,14 @@ export function ClientProfileCard({
       aria-label={detail.profile.label}
       from={{ x: -20 }}
       stagger={0.08}
-      className="flex flex-col items-center gap-5 rounded-2xl border border-lux-cream/12 bg-lux-surface-1 p-7 lg:sticky lg:top-24"
+      className="flex flex-col items-center gap-5 rounded-2xl border border-foreground/12 bg-card p-7 lg:sticky lg:top-24"
     >
       <RevealItem as="span" from={{ scale: 0.6, y: 0 }}>
         <ClientAvatar client={client} size="xl" />
       </RevealItem>
 
       <RevealItem className="flex flex-col items-center gap-2 text-center">
-        <h2 className="text-xl font-bold text-lux-cream">
+        <h2 className="text-xl font-bold text-foreground">
           {toFullName(client)}
         </h2>
         <StatusBadge isDead={client.isDead} size="lg" />
@@ -98,7 +98,7 @@ export function ClientProfileCard({
               type="button"
               variant="outline"
               onClick={onEdit}
-              className="h-auto w-full rounded-[10px] border-lux-cream/12 bg-lux-ink py-[11px] text-[13px] font-semibold text-lux-cream hover:bg-lux-cream/8 dark:border-lux-cream/12 dark:bg-lux-ink dark:hover:bg-lux-cream/8"
+              className="h-auto w-full rounded-[10px] border-foreground/12 bg-background py-[11px] text-[13px] font-semibold text-foreground hover:bg-foreground/8 dark:border-foreground/12 dark:bg-background dark:hover:bg-foreground/8"
             >
               {detail.edit}
             </Button>
@@ -107,7 +107,7 @@ export function ClientProfileCard({
             <Button
               type="button"
               onClick={onDelete}
-              className="h-auto w-full rounded-[10px] border-transparent bg-lux-alert py-[11px] text-[13px] font-semibold text-lux-ink hover:bg-lux-alert/90"
+              className="h-auto w-full rounded-[10px] border-transparent bg-danger py-[11px] text-[13px] font-semibold text-danger-foreground hover:bg-danger/90"
             >
               {detail.remove}
             </Button>

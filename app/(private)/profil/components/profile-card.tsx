@@ -47,12 +47,12 @@ export function ProfileCard({
       aria-label="Mon profil"
       from={{ x: -20 }}
       stagger={0.08}
-      className="overflow-hidden rounded-2xl border border-lux-cream/12 bg-lux-surface-1 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto lg:overscroll-contain"
+      className="overflow-hidden rounded-2xl border border-foreground/12 bg-card lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto lg:overscroll-contain"
     >
       <RevealItem
         aria-hidden="true"
         from={{ y: 0 }}
-        className="h-24 bg-linear-to-br from-lux-gold/40 via-lux-gold/16 to-lux-surface-3"
+        className="h-24 bg-linear-to-br from-primary/40 via-primary/16 to-surface-warm"
       />
       <RevealItem
         from={{ y: 10 }}
@@ -63,11 +63,11 @@ export function ProfileCard({
           employeeId={employeeId}
           photoUrl={photoUrl}
         />
-        <h2 className="text-lg font-bold text-lux-cream">{name}</h2>
-        <span className="rounded-full border border-lux-gold/30 bg-lux-gold/12 px-3 py-0.5 text-xs font-medium text-lux-gold-soft">
+        <h2 className="text-lg font-bold text-foreground">{name}</h2>
+        <span className="rounded-full border border-primary/30 bg-primary/12 px-3 py-0.5 text-xs font-medium text-gold-soft">
           {roleName ?? "Sans rôle"}
         </span>
-        <p className="text-xs text-lux-text-dim">
+        <p className="text-xs text-meta">
           Membre depuis le {memberSinceLabel}
         </p>
       </RevealItem>
@@ -78,17 +78,17 @@ export function ProfileCard({
           return (
             <RevealItem
               key={key}
-              className="flex items-center gap-3 rounded-xl border border-lux-cream/8 bg-lux-ink p-3"
+              className="flex items-center gap-3 rounded-xl border border-foreground/8 bg-background p-3"
             >
               <span
                 aria-hidden="true"
-                className="grid size-8 shrink-0 place-items-center rounded-lg bg-lux-gold/12 text-lux-gold"
+                className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/12 text-gold"
               >
                 <Icon className="size-4" />
               </span>
               <div className="flex min-w-0 flex-col gap-0.5">
-                <dt className="text-[11px] text-lux-text-dim">{label}</dt>
-                <dd className="truncate text-sm text-lux-cream" title={value}>
+                <dt className="text-[11px] text-meta">{label}</dt>
+                <dd className="truncate text-sm text-foreground" title={value}>
                   {value}
                 </dd>
               </div>
@@ -97,7 +97,7 @@ export function ProfileCard({
         })}
       </dl>
 
-      <RevealItem from={{ y: 8 }} className="border-t border-lux-cream/12 p-4">
+      <RevealItem from={{ y: 8 }} className="border-t border-foreground/12 p-4">
         <SignOutButton className="h-10 w-full rounded-md" />
       </RevealItem>
     </Reveal>

@@ -204,4 +204,19 @@ TanStack Query et nuqs) rend l'unique `Dialog`. Détail et raisons : `decisions/
     de connexion (`user.name`) est écrit avec la même fonction. Une personne dont on n'a que le nom
     complet de la session : `showUserInitials` (`lib/user-session.ts`). Ne concerne pas l'ordre des
     champs d'un formulaire, ni les colonnes de tri (le tri par nom de famille reste `lastName`).
+## Couleurs et thème
+
+21. **Un composant n'écrit que des jetons sémantiques**, jamais une primitive `lux-*` ni une couleur en dur
+    (hex, `emerald-400`…) : le site a deux modes (Ivoire en clair, lux en sombre, `app/globals.css`) et seuls
+    les jetons prennent la valeur du mode. `bg-background`, `text-foreground`, `bg-card`, `border-border`,
+    `bg-primary` + `text-primary-foreground` (l'or **en fond**), `text-gold` (texte et icônes dorés),
+    `text-meta`, `text-fg-2`, `text-danger-text`, `text-success`… ; la liste et les règles sont dans
+    `CLAUDE.md`, section « Design ». Un état qui n'a pas de jeton (une teinte nouvelle) s'ajoute à
+    `globals.css` avec ses **deux** valeurs, clair et sombre, plutôt que d'écrire un hex dans le composant.
+22. **Ce qui est posé sur une photo, la navbar flottante et le pied de page du catalogue** sont des îlots
+    encre : la classe **`dark`** sur l'élément leur rend les valeurs sombres dans les deux modes. On ne la
+    pose pas sur un conteneur qui mêle photo et papier (une carte avec sa légende) : seulement sur la zone
+    de la photo et ses pastilles. Le critère de sortie est le contraste : texte ≥ 4,5:1 (≥ 3:1 au-dessus de 24 px)
+    dans **les deux** modes.
+
 <!-- END:code-conventions -->

@@ -33,7 +33,7 @@ const NO_FILTERS: MarginFilters = { operator: null, zoneIds: [] }
 
 // La case d'une liste du panneau : or une fois cochée, comme celles du tableau.
 const CHECKBOX =
-  "border-lux-cream/30 data-checked:border-lux-gold data-checked:bg-lux-gold data-checked:text-lux-ink dark:bg-transparent dark:data-checked:bg-lux-gold"
+  "border-foreground/30 data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground dark:bg-transparent dark:data-checked:bg-primary"
 
 const OPERATOR_ITEMS = TRANSACTION_OPERATORS.map((operator) => ({
   value: operator,
@@ -43,13 +43,13 @@ const OPERATOR_ITEMS = TRANSACTION_OPERATORS.map((operator) => ({
 
 // Le bouton « Filtres » : même gabarit que « Colonnes » ; ouvert, fond et contour or. `compact` (vue mobile) : 44 px.
 const TRIGGER =
-  "h-[38px] gap-2 max-sm:w-full rounded-[10px] border-lux-cream/12 bg-lux-surface-1 px-3.5 text-[13px] font-medium text-lux-cream hover:bg-lux-cream/8 data-popup-open:border-lux-gold data-popup-open:bg-lux-gold/16 dark:border-lux-cream/12 dark:bg-lux-surface-1 dark:hover:bg-lux-cream/8 dark:data-popup-open:border-lux-gold dark:data-popup-open:bg-lux-gold/16"
+  "h-[38px] gap-2 max-sm:w-full rounded-[10px] border-foreground/12 bg-card px-3.5 text-[13px] font-medium text-foreground hover:bg-foreground/8 data-popup-open:border-primary data-popup-open:bg-primary/16 dark:border-foreground/12 dark:bg-card dark:hover:bg-foreground/8 dark:data-popup-open:border-primary dark:data-popup-open:bg-primary/16"
 const TRIGGER_COMPACT = "h-11 max-sm:w-auto rounded-xl"
 
 // Des filtres s'appliquent (panneau fermé) : le bouton prend le fond or léger et le texte or ; ouvert, il garde le
 // texte crème.
 const TRIGGER_ACTIVE =
-  "border-lux-gold/16 bg-lux-gold/16 text-lux-gold hover:bg-lux-gold/20 data-popup-open:text-lux-cream dark:border-lux-gold/16 dark:bg-lux-gold/16 dark:hover:bg-lux-gold/20"
+  "border-primary/16 bg-primary/16 text-gold hover:bg-primary/20 data-popup-open:text-foreground dark:border-primary/16 dark:bg-primary/16 dark:hover:bg-primary/20"
 
 // Combien de filtres s'appliquent : un par liste qui n'est pas sur « tous… » (trois secteurs cochés comptent pour un
 // seul filtre). La recherche ne compte pas (son champ est déjà sous les yeux).
@@ -77,14 +77,14 @@ function ZoneCheckboxes({
 
   return (
     <fieldset disabled={disabled} className="flex min-w-0 flex-col gap-1.5">
-      <legend className="mb-1.5 text-xs font-medium text-lux-muted">
+      <legend className="mb-1.5 text-xs font-medium text-muted-foreground">
         {MARGIN.filter.zone.label}
       </legend>
-      <div className="flex max-h-[11.5rem] flex-col gap-0.5 overflow-y-auto rounded-lg border border-lux-cream/12 bg-lux-ink p-1">
+      <div className="flex max-h-[11.5rem] flex-col gap-0.5 overflow-y-auto rounded-lg border border-foreground/12 bg-background p-1">
         {items.map((item) => (
           <label
             key={item.value}
-            className="flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] text-lux-cream hover:bg-lux-cream/8 has-data-disabled:cursor-not-allowed has-data-disabled:opacity-50"
+            className="flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] text-foreground hover:bg-foreground/8 has-data-disabled:cursor-not-allowed has-data-disabled:opacity-50"
           >
             <Checkbox
               aria-label={item.label}
@@ -130,20 +130,20 @@ function MarginsFiltersForm({
       {/* La croix et « Réinitialiser » dessinent la maquette, mais leur zone cliquable dépasse le dessin (marges
           négatives) : au moins 24 × 24 px, la cible minimale de WCAG 2.2 AA. */}
       <div className="flex items-center justify-between px-4 py-3.5">
-        <PopoverTitle className="text-sm font-semibold text-lux-cream">
+        <PopoverTitle className="text-sm font-semibold text-foreground">
           {MARGIN.filter.title}
         </PopoverTitle>
         <button
           type="button"
           aria-label={MARGIN.filter.close}
           onClick={onClose}
-          className="-my-1.5 -mr-2 grid size-8 place-items-center rounded-md text-lux-muted outline-none hover:text-lux-cream focus-visible:shadow-lux-focus"
+          className="-my-1.5 -mr-2 grid size-8 place-items-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:shadow-lux-focus"
         >
           <XIcon aria-hidden="true" className="size-[15px]" />
         </button>
       </div>
 
-      <div className="flex flex-col gap-3.5 border-y border-lux-cream/12 p-4">
+      <div className="flex flex-col gap-3.5 border-y border-foreground/12 p-4">
         {showZone ? (
           <ZoneCheckboxes
             items={zoneItems}
@@ -172,7 +172,7 @@ function MarginsFiltersForm({
         <button
           type="button"
           onClick={() => setDraft(NO_FILTERS)}
-          className="-mx-2 -my-1.5 rounded-md px-2 py-1.5 text-[12.5px] font-medium text-lux-muted outline-none hover:text-lux-cream focus-visible:shadow-lux-focus"
+          className="-mx-2 -my-1.5 rounded-md px-2 py-1.5 text-[12.5px] font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:shadow-lux-focus"
         >
           {MARGIN.filter.clear}
         </button>
@@ -227,7 +227,7 @@ export function MarginsFilters({
             {/* La pastille (18 px) est visuelle ; le nombre est annoncé à part. */}
             <span
               aria-hidden="true"
-              className="grid size-[18px] place-items-center rounded-full bg-lux-gold text-[11px] font-bold text-lux-ink"
+              className="grid size-[18px] place-items-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground"
             >
               {activeCount}
             </span>
@@ -237,7 +237,7 @@ export function MarginsFilters({
       </PopoverTrigger>
       <PopoverContent
         align="end"
-        className="theme-lux w-80 gap-0 rounded-xl p-0 shadow-[0_16px_40px_rgba(0,0,0,0.6)] ring-lux-cream/12"
+        className="w-80 gap-0 rounded-xl p-0 shadow-menu ring-foreground/12"
       >
         <MarginsFiltersForm
           initial={value}

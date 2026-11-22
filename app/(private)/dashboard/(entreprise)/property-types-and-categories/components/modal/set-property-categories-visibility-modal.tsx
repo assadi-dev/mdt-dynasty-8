@@ -52,12 +52,12 @@ export function SetPropertyCategoriesVisibilityModal({
       pendingLabel={PROPERTY_CATEGORY.button.applying}
       onConfirm={confirm}
     >
-      <ul className="flex flex-col gap-1 rounded-md border border-lux-cream/12 bg-lux-surface-1 px-3.5 py-3 text-sm text-lux-text-soft">
+      <ul className="flex flex-col gap-1 rounded-md border border-foreground/12 bg-card px-3.5 py-3 text-sm text-fg-2">
         {listed.map((category) => (
           <li key={category.id}>{category.name}</li>
         ))}
         {hidden > 0 ? (
-          <li className="text-lux-text-dim">
+          <li className="text-meta">
             + {hidden} {texts.others}
           </li>
         ) : null}
@@ -65,13 +65,13 @@ export function SetPropertyCategoriesVisibilityModal({
 
       <label
         htmlFor={switchId}
-        className="flex cursor-pointer items-center justify-between gap-4 rounded-md border border-lux-cream/12 bg-lux-surface-1 p-3.5"
+        className="flex cursor-pointer items-center justify-between gap-4 rounded-md border border-foreground/12 bg-card p-3.5"
       >
         <span className="flex flex-col gap-1">
-          <span className="text-sm font-medium text-lux-cream">
+          <span className="text-sm font-medium text-foreground">
             {texts.switchLabel}
           </span>
-          <span id={hintId} className="text-xs text-lux-text-dim">
+          <span id={hintId} className="text-xs text-meta">
             {isVisible
               ? many
                 ? texts.hintYesMany
@@ -87,7 +87,7 @@ export function SetPropertyCategoriesVisibilityModal({
             aria-hidden="true"
             className={cn(
               "w-8 text-right text-sm font-semibold",
-              isVisible ? "text-lux-gold" : "text-lux-muted"
+              isVisible ? "text-gold" : "text-muted-foreground"
             )}
           >
             {isVisible ? texts.yes : texts.no}

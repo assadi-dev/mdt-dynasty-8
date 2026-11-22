@@ -11,8 +11,8 @@ export function DetailSection({
   children: React.ReactNode
 }) {
   return (
-    <section className="flex flex-col gap-[9px] border-t border-lux-cream/12 px-[18px] py-[13px]">
-      <h3 className="text-[9.5px] font-bold tracking-[0.12em] text-lux-muted uppercase">
+    <section className="flex flex-col gap-[9px] border-t border-foreground/12 px-[18px] py-[13px]">
+      <h3 className="text-[9.5px] font-bold tracking-[0.12em] text-muted-foreground uppercase">
         {title}
       </h3>
       {children}
@@ -48,17 +48,17 @@ export function DetailField({
     >
       <span
         aria-hidden="true"
-        className="grid size-7 shrink-0 place-items-center rounded-[7px] bg-lux-cream/8 text-lux-muted"
+        className="grid size-7 shrink-0 place-items-center rounded-[7px] bg-foreground/8 text-muted-foreground"
       >
         <Icon className="size-[13px]" />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-px">
-        <span className="text-[10.5px] text-lux-muted">{label}</span>
+        <span className="text-[10.5px] text-muted-foreground">{label}</span>
         <span
           className={cn(
-            "text-[13px] font-semibold text-lux-cream",
+            "text-[13px] font-semibold text-foreground",
             multiline
-              ? "leading-snug font-normal text-lux-text-soft"
+              ? "leading-snug font-normal text-fg-2"
               : "truncate",
             mono && "font-mono tracking-wide uppercase"
           )}
@@ -71,7 +71,7 @@ export function DetailField({
           type="button"
           onClick={() => onCopy(value)}
           aria-label={copyLabel}
-          className="grid size-[26px] shrink-0 cursor-pointer place-items-center rounded-[7px] border border-lux-cream/12 text-lux-muted outline-none hover:bg-lux-cream/8 hover:text-lux-cream focus-visible:shadow-lux-focus"
+          className="grid size-[26px] shrink-0 cursor-pointer place-items-center rounded-[7px] border border-foreground/12 text-muted-foreground outline-none hover:bg-foreground/8 hover:text-foreground focus-visible:shadow-lux-focus"
         >
           <CopyIcon aria-hidden="true" className="size-3" />
         </button>

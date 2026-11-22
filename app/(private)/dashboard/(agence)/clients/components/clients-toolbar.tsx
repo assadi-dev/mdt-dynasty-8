@@ -15,7 +15,7 @@ import { CLIENT } from "@/constants/client"
 
 // Les deux boutons contourés de la barre (« Sélectionner » / « Annuler », « Tout sélectionner »).
 const OUTLINE_BUTTON =
-  "h-[38px] flex-1 gap-2 rounded-[10px] border-lux-cream/12 bg-lux-surface-1 px-3.5 text-[13px] font-medium text-lux-cream hover:bg-lux-cream/8 sm:flex-none dark:border-lux-cream/12 dark:bg-lux-surface-1 dark:hover:bg-lux-cream/8"
+  "h-[38px] flex-1 gap-2 rounded-[10px] border-foreground/12 bg-card px-3.5 text-[13px] font-medium text-foreground hover:bg-foreground/8 sm:flex-none dark:border-foreground/12 dark:bg-card dark:hover:bg-foreground/8"
 
 // Le menu d'état : « Tous », « Actif », « Décédé ». Dans l'URL, `isDead` absent, `false` ou `true`.
 const ALL = "all"

@@ -44,8 +44,8 @@ export function DeclareDeathModal({
       pendingLabel={CLIENT.button.saving}
       onConfirm={confirm}
     >
-      <label className="flex cursor-pointer items-center justify-between gap-4 border-b border-lux-cream/12 pb-5">
-        <span className="flex items-center gap-3 text-sm font-medium text-lux-cream">
+      <label className="flex cursor-pointer items-center justify-between gap-4 border-b border-foreground/12 pb-5">
+        <span className="flex items-center gap-3 text-sm font-medium text-foreground">
           <Switch
             aria-label={CLIENT.dialog.deathSwitch}
             checked={isDead}
@@ -58,8 +58,8 @@ export function DeclareDeathModal({
           className={cn(
             "rounded-md border px-3 py-1 text-xs font-bold",
             isDead
-              ? "border-lux-gold/30 bg-lux-gold/16 text-lux-gold"
-              : "border-lux-cream/12 text-lux-muted"
+              ? "border-primary/30 bg-primary/16 text-gold"
+              : "border-foreground/12 text-muted-foreground"
           )}
         >
           {isDead ? CLIENT.dialog.deathYes : CLIENT.dialog.deathNo}

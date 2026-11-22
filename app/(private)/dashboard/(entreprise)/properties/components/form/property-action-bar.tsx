@@ -65,7 +65,7 @@ export function PropertyActionBar({
           role="status"
           className={cn(
             "flex items-center gap-2 text-xs transition-colors duration-300",
-            blocked ? "text-lux-alert-soft" : "text-lux-muted"
+            blocked ? "text-danger-text" : "text-muted-foreground"
           )}
         >
           <InfoIcon aria-hidden="true" className="size-3.5 shrink-0" />
@@ -97,7 +97,7 @@ export function PropertyActionBar({
           variant="outline"
           disabled={step === 0 || isPending || locked}
           onClick={onPrevious}
-          className="h-9 flex-1 gap-2 rounded-[10px] border-lux-cream/12 px-4 text-[13px] font-medium text-lux-muted hover:bg-lux-cream/8 hover:text-lux-cream disabled:opacity-45 sm:flex-none dark:border-lux-cream/12 dark:bg-transparent dark:hover:bg-lux-cream/8"
+          className="h-9 flex-1 gap-2 rounded-[10px] border-foreground/12 px-4 text-[13px] font-medium text-muted-foreground hover:bg-foreground/8 hover:text-foreground disabled:opacity-45 sm:flex-none dark:border-foreground/12 dark:bg-transparent dark:hover:bg-foreground/8"
         >
           <ArrowLeftIcon className="size-[15px]" />
           {PROPERTY.button.previous}

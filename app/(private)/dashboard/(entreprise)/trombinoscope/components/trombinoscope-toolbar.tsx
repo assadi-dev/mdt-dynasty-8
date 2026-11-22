@@ -31,9 +31,9 @@ export function TrombinoscopeToolbar({
       {total === null ? null : (
         <span
           aria-live="polite"
-          className="inline-flex items-center gap-2 self-start rounded-full border border-lux-cream/12 bg-lux-surface-1 px-3.5 py-2 text-[12.5px] leading-none font-medium text-lux-cream sm:self-auto"
+          className="inline-flex items-center gap-2 self-start rounded-full border border-foreground/12 bg-card px-3.5 py-2 text-[12.5px] leading-none font-medium text-foreground sm:self-auto"
         >
-          <UsersIcon aria-hidden="true" className="size-3.5 text-lux-muted" />
+          <UsersIcon aria-hidden="true" className="size-3.5 text-muted-foreground" />
           {total} {total > 1 ? TEAM_MEMBER.count.many : TEAM_MEMBER.count.one}
         </span>
       )}

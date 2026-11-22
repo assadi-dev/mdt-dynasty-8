@@ -79,7 +79,7 @@ export function SuspendEmployeesForm({
             {...LUX_DATE_PICKER}
           />
           {indefinite ? null : (
-            <p className="text-xs text-lux-text-dim sm:col-span-2">
+            <p className="text-xs text-meta sm:col-span-2">
               {EMPLOYEE.suspend.endHint}
             </p>
           )}
@@ -98,10 +98,10 @@ export function SuspendEmployeesForm({
         </RevealItem>
 
         <RevealItem>
-          <p className="flex items-start gap-2 rounded-md border border-lux-gold/25 bg-lux-gold/8 px-3.5 py-2.5 text-xs text-lux-text-soft">
+          <p className="flex items-start gap-2 rounded-md border border-primary/25 bg-primary/8 px-3.5 py-2.5 text-xs text-fg-2">
             <InfoIcon
               aria-hidden="true"
-              className="mt-px size-3.5 shrink-0 text-lux-gold"
+              className="mt-px size-3.5 shrink-0 text-gold"
             />
             {employees.length > 1
               ? EMPLOYEE.suspend.noteMany

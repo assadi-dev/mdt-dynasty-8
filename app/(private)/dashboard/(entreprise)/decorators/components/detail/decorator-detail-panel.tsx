@@ -37,7 +37,7 @@ const PANEL_GAP = 24
 const DURATION = 0.35
 
 const PANEL =
-  "w-full overflow-hidden rounded-2xl border border-lux-gold/20 bg-lux-surface-1 text-lux-cream outline-none"
+  "w-full overflow-hidden rounded-2xl border border-primary/20 bg-card text-foreground outline-none"
 
 // Le panneau de détail d'un décorateur (360 px), à droite du tableau, comme celui des Employés. Il n'existe
 // qu'à partir de `sm`. Il lit la fiche (`useFetchDecorator`), avec la ligne de la liste en attendant
@@ -178,7 +178,7 @@ export function DecoratorDetailPanel({
               role="alert"
               className="flex flex-col items-center gap-3 px-6 py-12 text-center"
             >
-              <p className="text-sm text-lux-text-soft">
+              <p className="text-sm text-fg-2">
                 {error instanceof NotFound
                   ? DECORATOR.detail.notFound
                   : DECORATOR.detail.error}
@@ -188,7 +188,7 @@ export function DecoratorDetailPanel({
                   type="button"
                   variant="outline"
                   onClick={() => refetch()}
-                  className="h-9 rounded-md border-lux-gold/50 bg-transparent px-4 text-lux-gold hover:bg-lux-gold/12 hover:text-lux-gold-soft dark:border-lux-gold/50 dark:bg-transparent dark:hover:bg-lux-gold/12"
+                  className="h-9 rounded-md border-primary/50 bg-transparent px-4 text-gold hover:bg-primary/12 hover:text-gold-soft dark:border-primary/50 dark:bg-transparent dark:hover:bg-primary/12"
                 >
                   {DECORATOR.detail.retry}
                 </Button>
@@ -200,10 +200,10 @@ export function DecoratorDetailPanel({
               <div className="flex justify-end">
                 <DecoratorDetailClose onClose={onClose} />
               </div>
-              <Skeleton className="h-6 w-2/3 bg-lux-cream/12" />
-              <Skeleton className="h-10 w-full bg-lux-cream/8" />
-              <Skeleton className="h-10 w-full bg-lux-cream/8" />
-              <Skeleton className="h-9 w-full bg-lux-cream/8" />
+              <Skeleton className="h-6 w-2/3 bg-foreground/12" />
+              <Skeleton className="h-10 w-full bg-foreground/8" />
+              <Skeleton className="h-10 w-full bg-foreground/8" />
+              <Skeleton className="h-9 w-full bg-foreground/8" />
             </div>
           )}
         </aside>

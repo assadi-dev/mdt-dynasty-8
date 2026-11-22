@@ -12,11 +12,11 @@ export function PropertyCategoryIdentityCell({
     <div className="flex min-w-0 items-center gap-3">
       <span
         aria-hidden="true"
-        className="grid size-[34px] shrink-0 place-items-center rounded-[9px] bg-lux-gold/16"
+        className="grid size-[34px] shrink-0 place-items-center rounded-[9px] bg-primary/16"
       >
-        <TagsIcon className="size-4 text-lux-gold" />
+        <TagsIcon className="size-4 text-gold" />
       </span>
-      <span className="truncate text-[13px] font-semibold text-lux-cream">
+      <span className="truncate text-[13px] font-semibold text-foreground">
         {category.name}
       </span>
     </div>

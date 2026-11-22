@@ -35,8 +35,8 @@ export function ChangeEmployeeRoleForm({
     <form onSubmit={submit} noValidate className="flex flex-col gap-5">
       <Reveal className="flex flex-col gap-5" stagger={0.05} from={{ y: 10 }}>
         {single ? (
-          <RevealItem className="flex items-center justify-between gap-3 rounded-md border border-lux-cream/12 bg-lux-surface-1 px-3.5 py-3">
-            <span className="text-sm text-lux-text-soft">
+          <RevealItem className="flex items-center justify-between gap-3 rounded-md border border-foreground/12 bg-card px-3.5 py-3">
+            <span className="text-sm text-fg-2">
               {EMPLOYEE.changeRole.current}
             </span>
             <GradeBadge
@@ -60,10 +60,10 @@ export function ChangeEmployeeRoleForm({
         </RevealItem>
 
         <RevealItem>
-          <p className="flex items-start gap-2 rounded-md border border-lux-gold/25 bg-lux-gold/8 px-3.5 py-2.5 text-xs text-lux-text-soft">
+          <p className="flex items-start gap-2 rounded-md border border-primary/25 bg-primary/8 px-3.5 py-2.5 text-xs text-fg-2">
             <InfoIcon
               aria-hidden="true"
-              className="mt-px size-3.5 shrink-0 text-lux-gold"
+              className="mt-px size-3.5 shrink-0 text-gold"
             />
             {EMPLOYEE.form.gradeNote}
           </p>

@@ -58,7 +58,7 @@ const dayCount = (
 // L'infobulle d'une barre : le nom du jour, puis ce que le graphique compte (« Locations : 3 »). Avec un mode
 // choisi, une seule ligne ; sans choix, les deux.
 const BUBBLE =
-  "theme-lux w-auto min-w-32 flex-col items-start gap-0.5 rounded-lg bg-lux-cream! px-[11px] py-2 text-lux-ink!"
+  "w-auto min-w-32 flex-col items-start gap-0.5 rounded-lg bg-foreground! px-[11px] py-2 text-background!"
 
 // Une ligne par mode compté (son nombre de contrats), puis le revenu de ces contrats : les loyers cumulés des
 // locations (jusqu'à maintenant) et le prix des ventes, additionnés quand les deux modes comptent.
@@ -130,7 +130,7 @@ export function ActivityByWeekdayCard() {
         <>
           <ul
             aria-label={TEXTS.filter}
-            className="grid grid-cols-2 divide-x divide-lux-cream/12 overflow-hidden rounded-[10px] border border-lux-cream/12"
+            className="grid grid-cols-2 divide-x divide-foreground/12 overflow-hidden rounded-[10px] border border-foreground/12"
           >
             {COUNTERS.map((counter) => {
               const value = summary.data?.[counter.count]
@@ -143,20 +143,20 @@ export function ActivityByWeekdayCard() {
                     onClick={() => setMode(isActive ? null : counter.mode)}
                     className={cn(
                       COUNTER,
-                      "cursor-pointer transition-colors outline-none hover:bg-lux-cream/8 focus-visible:inset-ring-2 focus-visible:inset-ring-lux-gold/60 aria-pressed:bg-lux-gold/16 aria-pressed:hover:bg-lux-gold/20"
+                      "cursor-pointer transition-colors outline-none hover:bg-foreground/8 focus-visible:inset-ring-2 focus-visible:inset-ring-ring/60 aria-pressed:bg-primary/16 aria-pressed:hover:bg-primary/20"
                     )}
                   >
                     <span
                       className={cn(
-                        "text-[11.5px] leading-[14px] text-lux-muted",
-                        isActive && "text-lux-gold-soft"
+                        "text-[11.5px] leading-[14px] text-muted-foreground",
+                        isActive && "text-gold-soft"
                       )}
                     >
                       {counter.label}
                     </span>
-                    <span className="text-[22px] leading-[27px] font-bold text-lux-cream tabular-nums">
+                    <span className="text-[22px] leading-[27px] font-bold text-foreground tabular-nums">
                       {value === undefined ? (
-                        <Skeleton className="my-0.5 h-6 w-12 bg-lux-cream/8" />
+                        <Skeleton className="my-0.5 h-6 w-12 bg-foreground/8" />
                       ) : (
                         NUMBER_FORMAT.format(value)
                       )}
@@ -175,7 +175,7 @@ export function ActivityByWeekdayCard() {
               const day = activity.data?.[index]
               const count = counts?.[index] ?? 0
               const label = (
-                <span className="text-center text-[11px] leading-[13px] text-lux-muted">
+                <span className="text-center text-[11px] leading-[13px] text-muted-foreground">
                   {weekday.short}
                 </span>
               )
@@ -188,7 +188,7 @@ export function ActivityByWeekdayCard() {
                     <div className="flex flex-1 items-end">
                       <Skeleton
                         aria-hidden="true"
-                        className="w-full rounded-t-[4px] rounded-b-none bg-lux-cream/8"
+                        className="w-full rounded-t-[4px] rounded-b-none bg-foreground/8"
                         style={{ height: `${SKELETON_HEIGHTS[index]}%` }}
                       />
                     </div>
@@ -214,8 +214,8 @@ export function ActivityByWeekdayCard() {
                         className={cn(
                           "w-full rounded-t-[4px] transition-[height] duration-500 ease-out",
                           peak > 0 && count === peak
-                            ? "bg-lux-gold"
-                            : "bg-lux-gold/30"
+                            ? "bg-primary"
+                            : "bg-primary/30"
                         )}
                         style={{
                           height:
@@ -234,7 +234,7 @@ export function ActivityByWeekdayCard() {
                     {lines.map((line) => (
                       <span
                         key={line.label}
-                        className="text-[11.5px] text-lux-ink/75 tabular-nums"
+                        className="text-[11.5px] text-background/75 tabular-nums"
                       >
                         {line.label} : {line.value}
                       </span>

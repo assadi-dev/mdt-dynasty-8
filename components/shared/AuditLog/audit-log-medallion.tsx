@@ -21,10 +21,10 @@ export function AuditLogMedallion({
       className={cn(
         "grid size-9 shrink-0 place-items-center rounded-lg",
         isDeletion(action)
-          ? "bg-lux-alert/16 text-lux-alert-soft"
+          ? "bg-danger/16 text-danger-text"
           : business
-            ? "bg-lux-gold/16 text-lux-gold"
-            : "bg-lux-cream/8 text-lux-text-nav",
+            ? "bg-primary/16 text-gold"
+            : "bg-foreground/8 text-subtle",
         className
       )}
     >

@@ -15,9 +15,9 @@ export function DeleteAccountCard({ isAdmin }: { isAdmin: boolean }) {
       icon={Trash2Icon}
       title="Supprimer mon compte"
       description="Une action définitive, à réserver au cas où vous quittez l'agence."
-      className="border-lux-alert-soft/25 xl:col-span-2"
+      className="border-danger-text/25 xl:col-span-2"
     >
-      <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm text-lux-text-soft marker:text-lux-alert-soft">
+      <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm text-fg-2 marker:text-danger-text">
         <li>Votre accès est supprimé immédiatement, sur tous vos appareils.</li>
         <li>
           Votre fiche employé est archivée : elle reste dans l&apos;historique

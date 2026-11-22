@@ -32,14 +32,14 @@ const CARD_STAGGER = 0.04
 // Un lien de la direction (public) se distingue d'un lien personnel : bordure et badge or.
 const TONE = {
   agency: {
-    card: "border-lux-gold/25",
-    iconBox: "bg-lux-gold/16 text-lux-gold",
-    badge: "bg-lux-gold/12 text-lux-gold",
+    card: "border-primary/25",
+    iconBox: "bg-primary/16 text-gold",
+    badge: "bg-primary/12 text-gold",
   },
   personal: {
-    card: "border-lux-cream/12",
-    iconBox: "bg-lux-cream/8 text-lux-muted",
-    badge: "bg-lux-cream/8 text-lux-muted",
+    card: "border-foreground/12",
+    iconBox: "bg-foreground/8 text-muted-foreground",
+    badge: "bg-foreground/8 text-muted-foreground",
   },
 } as const
 
@@ -112,14 +112,14 @@ export function LinkCard({
       }}
       title={selection && !selectable ? LINK.card.notSelectable : undefined}
       className={cn(
-        "relative flex flex-col gap-3 rounded-[12px] border bg-lux-surface-1 p-4 transition-[colors,opacity] duration-200 focus-within:shadow-lux-focus",
+        "relative flex flex-col gap-3 rounded-[12px] border bg-card p-4 transition-[colors,opacity] duration-200 focus-within:shadow-lux-focus",
         selection
           ? selectable
             ? selected
-              ? "border-lux-gold/50 bg-lux-gold/8"
-              : "hover:border-lux-gold/40"
+              ? "border-primary/50 bg-primary/8"
+              : "hover:border-primary/40"
             : ""
-          : "hover:border-lux-gold/40 hover:shadow-lux-gold",
+          : "hover:border-primary/40 hover:shadow-lux-gold",
         !(selection && selectable && selected) && tone.card
       )}
     >
@@ -130,8 +130,8 @@ export function LinkCard({
             className={cn(
               "grid size-[18px] shrink-0 place-items-center rounded-[5px] border transition-colors",
               selected
-                ? "border-lux-gold bg-lux-gold text-lux-ink"
-                : "border-lux-cream/30"
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-foreground/30"
             )}
           >
             {selected ? <CheckIcon className="size-3.5" /> : null}
@@ -152,21 +152,21 @@ export function LinkCard({
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
           {selection ? (
-            <span className="truncate text-sm font-semibold text-lux-cream">
+            <span className="truncate text-sm font-semibold text-foreground">
               {link.title}
             </span>
           ) : (
             <NextLink
               href={toLinkHref(link)}
               title={link.title}
-              className="truncate rounded-sm text-sm font-semibold text-lux-cream outline-none after:absolute after:inset-0 after:rounded-[12px]"
+              className="truncate rounded-sm text-sm font-semibold text-foreground outline-none after:absolute after:inset-0 after:rounded-[12px]"
             >
               {link.title}
             </NextLink>
           )}
           <span
             title={link.url}
-            className="truncate font-mono text-[11px] text-lux-muted"
+            className="truncate font-mono text-[11px] text-muted-foreground"
           >
             {toDisplayUrl(link.url)}
           </span>
@@ -182,7 +182,7 @@ export function LinkCard({
       </div>
 
       {link.description ? (
-        <p className="line-clamp-2 text-[12.5px] leading-[15px] text-lux-muted">
+        <p className="line-clamp-2 text-[12.5px] leading-[15px] text-muted-foreground">
           {link.description}
         </p>
       ) : null}
@@ -200,10 +200,10 @@ export function LinkCard({
         {selection ? null : (
           <span
             aria-hidden="true"
-            className="flex items-center gap-1.5 text-xs font-semibold text-lux-cream"
+            className="flex items-center gap-1.5 text-xs font-semibold text-foreground"
           >
             {LINK.button.open}
-            <ArrowRightIcon className="size-[13px] text-lux-muted" />
+            <ArrowRightIcon className="size-[13px] text-muted-foreground" />
           </span>
         )}
       </div>

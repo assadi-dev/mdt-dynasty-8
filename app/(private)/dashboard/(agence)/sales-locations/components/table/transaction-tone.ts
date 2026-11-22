@@ -5,29 +5,29 @@ import type { TransactionStatus } from "@/features/transactions/dto/schema"
 //  - En cours : or ; Résilié : rouge ; Perquisition : bleu ; Disparition : orange ; Décès : gris.
 export const STATUS_TONES = {
   ongoing: {
-    dot: "bg-lux-gold",
-    text: "text-lux-gold",
-    soft: "bg-lux-gold/12",
+    dot: "bg-primary",
+    text: "text-gold",
+    soft: "bg-primary/12",
   },
   terminated: {
-    dot: "bg-[#F2665C]",
-    text: "text-[#F2665C]",
-    soft: "bg-[#F2665C]/12",
+    dot: "bg-tone-red",
+    text: "text-tone-red",
+    soft: "bg-tone-red/12",
   },
   investigation: {
-    dot: "bg-[#7FB2F0]",
-    text: "text-[#7FB2F0]",
-    soft: "bg-[#7FB2F0]/12",
+    dot: "bg-tone-blue",
+    text: "text-tone-blue",
+    soft: "bg-tone-blue/12",
   },
   missing: {
-    dot: "bg-[#F0A35A]",
-    text: "text-[#F0A35A]",
-    soft: "bg-[#F0A35A]/12",
+    dot: "bg-tone-orange",
+    text: "text-tone-orange",
+    soft: "bg-tone-orange/12",
   },
   deceased: {
-    dot: "bg-[#B4A891]",
-    text: "text-[#B4A891]",
-    soft: "bg-[#B4A891]/12",
+    dot: "bg-muted-foreground",
+    text: "text-muted-foreground",
+    soft: "bg-muted-foreground/12",
   },
 } as const satisfies Record<
   TransactionStatus,

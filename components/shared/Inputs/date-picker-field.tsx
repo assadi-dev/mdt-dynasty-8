@@ -44,7 +44,7 @@ export type DatePickerFieldProps<TValues extends FieldValues> = {
   errorClassName?: string
   triggerClassName?: string
   // Le sélecteur est rendu dans un portail, hors du thème de la page : y poser la classe de
-  // thème (ex. `theme-lux`).
+  // thème (ex. ``).
   contentClassName?: string
 }
 

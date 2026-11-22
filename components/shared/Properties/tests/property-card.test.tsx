@@ -42,7 +42,7 @@ describe("PropertyCard (carte partagée)", () => {
     // Sans emplacement rempli : ni pastille, ni menu, ni pied, ni voile.
     expect(container.querySelector("button")).toBeNull()
     expect(
-      container.querySelector("[aria-hidden='true'].bg-lux-ink\\/65")
+      container.querySelector("[aria-hidden='true'].bg-background\\/65")
     ).toBeNull()
   })
 
@@ -59,7 +59,7 @@ describe("PropertyCard (carte partagée)", () => {
 
   test("un bien hors ligne est assombri seulement si la page montre l'état", () => {
     const { container, rerender } = renderCard({ dimOffline: true })
-    expect(container.querySelector(".bg-lux-ink\\/65")).not.toBeNull()
+    expect(container.querySelector(".bg-background\\/65")).not.toBeNull()
     rerender(
       <ul>
         <PropertyCard
@@ -69,7 +69,7 @@ describe("PropertyCard (carte partagée)", () => {
         />
       </ul>
     )
-    expect(container.querySelector(".bg-lux-ink\\/65")).toBeNull()
+    expect(container.querySelector(".bg-background\\/65")).toBeNull()
   })
 
   test("« Type · Catégorie · Quartier » : le type et l'adresse sont facultatifs, leur part manque alors", () => {

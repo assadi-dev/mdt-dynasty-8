@@ -34,7 +34,7 @@ export function EditAccountModal({
   }
   if (isError) return <ListError onRetry={() => refetch()} />
   return (
-    <div className="flex justify-center py-14 text-lux-gold">
+    <div className="flex justify-center py-14 text-gold">
       <Spinner aria-label={ACCOUNT.edit.loading} />
     </div>
   )

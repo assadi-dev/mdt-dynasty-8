@@ -19,13 +19,13 @@ import { toSector } from "../../services/properties.utils"
 import { PROPERTY_STEPS } from "../../types/property-step"
 
 const SECTION_TITLE =
-  "text-[10.5px] font-semibold tracking-[0.12em] text-lux-muted uppercase"
+  "text-[10.5px] font-semibold tracking-[0.12em] text-muted-foreground uppercase"
 
 // La photo de couverture de la carte (la première photo du bien), ou son emplacement vide. Une
 // autre photo de tête remplace la précédente par un fondu.
 function CoverSlot({ url }: { url: string | undefined }) {
   return (
-    <div className="relative grid aspect-[316/178] place-items-center overflow-hidden rounded-[10px] border border-lux-cream/12 bg-lux-surface-1">
+    <div className="relative grid aspect-[316/178] place-items-center overflow-hidden rounded-[10px] border border-foreground/12 bg-card">
       <AnimatePresence initial={false}>
         {url ? (
           <motion.div
@@ -39,7 +39,7 @@ function CoverSlot({ url }: { url: string | undefined }) {
             {/* Image du navigateur (aperçu local) : `next/image` n'a rien à optimiser ici. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={url} alt="" className="size-full object-cover" />
-            <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-lux-gold px-2 py-[3px] text-[10px] font-semibold text-lux-ink">
+            <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-primary px-2 py-[3px] text-[10px] font-semibold text-primary-foreground">
               <StarIcon aria-hidden="true" className="size-3" />
               {PROPERTY.preview.cover}
             </span>
@@ -47,7 +47,7 @@ function CoverSlot({ url }: { url: string | undefined }) {
         ) : null}
       </AnimatePresence>
       {url ? null : (
-        <div className="flex flex-col items-center gap-2 text-lux-muted">
+        <div className="flex flex-col items-center gap-2 text-muted-foreground">
           <ImageIcon aria-hidden="true" className="size-[22px]" />
           <span className="text-[11.5px]">{PROPERTY.preview.emptyCover}</span>
         </div>
@@ -74,8 +74,8 @@ function Pill({
       className={cn(
         "rounded-full border px-2.5 py-1 text-[11px] font-semibold",
         highlighted
-          ? "border-transparent bg-lux-gold/16 text-lux-gold"
-          : "border-lux-cream/12 text-lux-muted"
+          ? "border-transparent bg-primary/16 text-gold"
+          : "border-foreground/12 text-muted-foreground"
       )}
     >
       {children}
@@ -99,7 +99,7 @@ function Checklist({ completion }: { completion: boolean[] }) {
               key={step.id}
               className={cn(
                 "flex items-center gap-[9px] text-[12.5px] transition-colors duration-300",
-                done ? "font-medium text-lux-cream" : "text-lux-muted"
+                done ? "font-medium text-foreground" : "text-muted-foreground"
               )}
             >
               <AnimatePresence mode="wait" initial={false}>
@@ -114,12 +114,12 @@ function Checklist({ completion }: { completion: boolean[] }) {
                   {done ? (
                     <CircleCheckIcon
                       aria-hidden="true"
-                      className="size-[15px] text-lux-gold"
+                      className="size-[15px] text-gold"
                     />
                   ) : (
                     <CircleDashedIcon
                       aria-hidden="true"
-                      className="size-[15px] text-lux-muted"
+                      className="size-[15px] text-muted-foreground"
                     />
                   )}
                 </motion.span>
@@ -171,29 +171,29 @@ export function PropertyPreview({
     <aside
       aria-label={PROPERTY.preview.title}
       className={cn(
-        "flex flex-col gap-3.5 rounded-[14px] border border-lux-cream/12 bg-lux-surface-1 p-4.5",
+        "flex flex-col gap-3.5 rounded-[14px] border border-foreground/12 bg-card p-4.5",
         className
       )}
     >
       <div className="flex items-center justify-between">
         <h2 className={SECTION_TITLE}>{PROPERTY.preview.title}</h2>
-        <span className="text-[11px] text-lux-muted">
+        <span className="text-[11px] text-muted-foreground">
           {PROPERTY.preview.context}
         </span>
       </div>
 
-      <div className="flex flex-col gap-3 rounded-xl border border-lux-cream/12 bg-lux-ink p-3">
+      <div className="flex flex-col gap-3 rounded-xl border border-foreground/12 bg-background p-3">
         <CoverSlot url={photos?.[0]?.url} />
         <div className="flex flex-col gap-[5px]">
           <p
             className={cn(
               "truncate text-[15px] font-semibold",
-              hasName ? "text-lux-cream" : "text-lux-text-dim"
+              hasName ? "text-foreground" : "text-meta"
             )}
           >
             {hasName ? name : PROPERTY.preview.unnamed}
           </p>
-          {meta ? <p className="text-xs text-lux-muted">{meta}</p> : null}
+          {meta ? <p className="text-xs text-muted-foreground">{meta}</p> : null}
         </div>
         <ul className="flex min-h-[21px] flex-wrap gap-2">
           <AnimatePresence initial={false}>
@@ -209,7 +209,7 @@ export function PropertyPreview({
         </ul>
       </div>
 
-      <hr className="border-lux-cream/12" />
+      <hr className="border-foreground/12" />
       <Checklist completion={completion} />
     </aside>
   )

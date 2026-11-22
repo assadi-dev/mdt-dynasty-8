@@ -18,8 +18,9 @@ type DashboardShellProps = {
   children: React.ReactNode
 }
 
-// Shell du back-office (maquette gdau6) : sidebar, topbar collante et contenu, sous le
-// thème lux. Le tiroir mobile est rendu dans ce wrapper et hérite donc du thème.
+// Shell du back-office (maquette gdau6) : sidebar, topbar collante et contenu, dans le mode
+// du compte (Ivoire en clair, lux en sombre : `Mon profil › Apparence`). Le tiroir mobile est
+// rendu dans ce wrapper et hérite donc du mode.
 export function DashboardShell({
   user,
   defaultOpen,
@@ -29,7 +30,6 @@ export function DashboardShell({
     <AnimatedSidebarProvider
       defaultOpen={defaultOpen}
       onOpenChange={persistSidebarState}
-      className="theme-lux"
     >
       <AppSidebar user={user} />
       <AnimatedSidebarInset>

@@ -42,7 +42,7 @@ export function CatalogHeader({
         >
           <Eyebrow rule="left">{eyebrow}</Eyebrow>
         </div>
-        <h1 className="flex flex-wrap items-end gap-x-4 font-lux text-lux-cream">
+        <h1 className="flex flex-wrap items-end gap-x-4 font-lux text-foreground">
           <span
             style={enterDelay(CATALOG_ENTRANCE.title)}
             className={cn(
@@ -56,7 +56,7 @@ export function CatalogHeader({
           <span
             style={enterDelay(CATALOG_ENTRANCE.accent)}
             className={cn(
-              "text-[42px] leading-[1.1] font-medium text-lux-gold italic sm:text-[54px]",
+              "text-[42px] leading-[1.1] font-medium text-gold italic sm:text-[54px]",
               styles.rise,
               styles.riseLarge
             )}
@@ -100,9 +100,9 @@ export function CatalogCount({
   if (!ready) {
     return (
       <div aria-hidden className="flex flex-col gap-2 lg:items-end">
-        <div className="h-10 w-28 animate-pulse rounded-xs bg-lux-surface-1 motion-reduce:animate-none" />
+        <div className="h-10 w-28 animate-pulse rounded-xs bg-card motion-reduce:animate-none" />
         {detail !== undefined && (
-          <div className="h-3.5 w-36 animate-pulse rounded-xs bg-lux-surface-1 motion-reduce:animate-none" />
+          <div className="h-3.5 w-36 animate-pulse rounded-xs bg-card motion-reduce:animate-none" />
         )}
       </div>
     )
@@ -116,13 +116,13 @@ export function CatalogCount({
           key={version}
           data-catalog-count
           className={cn(
-            "font-lux text-[44px] leading-none font-light text-lux-gold tabular-nums",
+            "font-lux text-[44px] leading-none font-light text-gold tabular-nums",
             changed && styles.countChange
           )}
         >
           {total}
         </span>{" "}
-        <span className="font-lux-body text-[11px] tracking-[0.32em] text-lux-text-soft uppercase">
+        <span className="font-lux-body text-[11px] tracking-[0.32em] text-fg-2 uppercase">
           {unit}
         </span>
       </span>{" "}
@@ -131,7 +131,7 @@ export function CatalogCount({
           key={version}
           style={changed ? enterDelay(COUNT_DETAIL_DELAY) : undefined}
           className={cn(
-            "font-lux-body text-[12.5px] text-lux-muted",
+            "font-lux-body text-[12.5px] text-muted-foreground",
             changed && styles.fadeIn
           )}
         >

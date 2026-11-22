@@ -33,7 +33,7 @@ const STEP_INSET = 6
 // « Enregistrer » du haut de la page (en modification) : un bouton tonal, pas plein, la page n'a qu'un bouton or plein
 // (« Continuer » / « Enregistrer » de la barre d'action).
 const SAVE_BUTTON_CLASS =
-  "h-9 gap-2 rounded-[10px] border-lux-gold/40 bg-lux-gold/12 px-4 text-[13px] font-semibold text-lux-gold hover:bg-lux-gold/20 hover:text-lux-gold dark:border-lux-gold/40 dark:bg-lux-gold/12 dark:hover:bg-lux-gold/20"
+  "h-9 gap-2 rounded-[10px] border-primary/40 bg-primary/12 px-4 text-[13px] font-semibold text-gold hover:bg-primary/20 hover:text-gold dark:border-primary/40 dark:bg-primary/12 dark:hover:bg-primary/20"
 
 // L'étape en erreur la plus proche du début : l'enregistrement final y ramène.
 function firstStepWithError(errors: FieldErrors<CreatePropertyDto>) {
@@ -189,7 +189,7 @@ export function PropertyForm({
             ref={cardRef}
             tabIndex={-1}
             aria-label={toStepSubtitle(steps.current)}
-            className="rounded-[14px] border border-lux-cream/12 bg-lux-surface-1 p-5.5 outline-none"
+            className="rounded-[14px] border border-foreground/12 bg-card p-5.5 outline-none"
           >
             <StepTransition
               stepKey={steps.current}

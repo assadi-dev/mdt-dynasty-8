@@ -23,7 +23,7 @@ import { Button } from "@/components/ui/button"
 import { useDeleteAccountForm } from "../../hooks/use-delete-account-form"
 
 // Confirmation de la suppression du compte : le mot de passe actuel est redemandé. La
-// fenêtre est rendue dans un portail, hors du shell `theme-lux` : elle reprend la classe.
+// fenêtre est rendue dans un portail, hors du shell `` : elle reprend la classe.
 // `trigger` est le bouton qui l'ouvre.
 export function DeleteAccountModal({
   trigger,
@@ -46,9 +46,9 @@ export function DeleteAccountModal({
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogTrigger render={trigger} />
-      <AlertDialogContent className="theme-lux ring-lux-cream/12 data-[size=default]:sm:max-w-md">
+      <AlertDialogContent className="ring-foreground/12 data-[size=default]:sm:max-w-md">
         <AlertDialogHeader>
-          <AlertDialogMedia className="bg-lux-alert-strong/16 text-lux-alert-soft">
+          <AlertDialogMedia className="bg-destructive/16 text-danger-text">
             <TriangleAlertIcon />
           </AlertDialogMedia>
           <AlertDialogTitle>
