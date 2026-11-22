@@ -1,50 +1,144 @@
 /* ─────────────────────────────────────────────────────────────────────────
  * design-systems/dynasty-8-lux/tokens.css
  *
- * Tokens du design system V4 « lux » de Dynasty 8. Sources : maquette/design-tokens-v4.md
- * (relevé de la maquette) et app/globals.css (implémentation Tailwind v4).
- * Coller le bloc `:root { … }` tel quel dans le premier <style> de chaque artefact,
- * puis n'utiliser que var(--…). Jamais de hex en dur hors de ce fichier.
+ * Tokens du design system Dynasty 8, en DEUX MODES :
+ *   - « Ivoire » : le mode clair, PAR DÉFAUT (`:root`). Fond #F1EDE4, texte #1F1A14.
+ *   - « lux »    : le mode sombre (`.dark` ou `[data-theme="dark"]`). Encre #0B0908, crème, or.
  *
- * L'identité en trois phrases :
- *   1. Tout est sombre et chaud : fond encre #0B0908, surfaces brunes, texte crème.
- *      Ni blanc pur ni noir pur.
- *   2. L'or #C9A24B est l'unique accent : un seul bouton or plein par écran, le reste
- *      de l'or passe en alpha (fonds /16, bordures /20 à /40).
- *   3. Le relief vient des bordures en alpha et du verre (flou + voile d'encre), pas des
- *      ombres : trois ombres seulement dans tout le système.
+ * Sources : maquette/design-tokens-v4.md (le mode sombre, relevé de la maquette), maquette/palette-ivoire.md
+ * (le mode clair, contrastes calculés) et app/globals.css (implémentation Tailwind v4).
+ * Coller les deux blocs tels quels dans le premier <style> de chaque artefact, puis n'utiliser que var(--…).
+ * Jamais de hex en dur hors de ce fichier. Pour un artefact sombre : <html data-theme="dark">.
+ *
+ * L'identité en quatre phrases :
+ *   1. Chaud, jamais clinique : en clair un papier ivoire et une encre brune, en sombre une encre presque
+ *      noire et du crème. Ni blanc pur ni noir pur.
+ *   2. L'or #C9A24B est l'unique accent, et il ne tient qu'EN FOND (bouton plein, pastille, barre active) :
+ *      un seul bouton or plein par écran, le reste de l'or passe en alpha. Le TEXTE et les icônes dorés
+ *      prennent --accent-strong (bronze en clair, or en sombre) ; le grand texte doré, --accent-display.
+ *   3. Le relief vient des bordures en alpha (encre en clair, crème en sombre) et du verre, pas des ombres.
+ *   4. Ivoire pour le papier, ENCRE pour ce qui est posé sur une photo (voiles, badges, verre des cartes),
+ *      la navbar flottante du catalogue et son pied de page : les tokens --ink-* / --on-ink-* ne
+ *      basculent jamais avec le mode.
  *
  * Les valeurs du schéma sont réglées sur le back-office (densité de 13 px, rayons 10 / 14).
  * Le catalogue public a ses rayons plus fins (6 / 8) : voir les extensions --lux-*.
  * ─────────────────────────────────────────────────────────────────────── */
 
+/* ═════════════════════════════ MODE CLAIR : IVOIRE (par défaut) ═════════════════════════════ */
 :root {
+  /* ─── Surfaces ─── */
+  --bg: #F1EDE4;                 /* fond de page, topbar */
+  --surface: #FBF9F4;            /* cartes, tableau, champs, fenêtres, menus, popover de filtres */
+  --surface-sunk: #E8E2D5;       /* sidebar, en-tête de tableau, chips, squelettes, lignes enfants */
+  --surface-warm: #F5EFE0;       /* or/12 aplati sur --surface : carte résumé, zone mise en avant */
+  --canvas: #DDD7C8;             /* toile de présentation autour d'une trame (pas dans l'app) */
+
+  /* ─── Texte (du plus sombre au plus clair) ─── */
+  --fg: #1F1A14;                 /* titres, noms, valeurs (14,8:1 sur --bg) */
+  --fg-2: #4A4034;               /* descriptions (8,7) */
+  --muted: #6A5F4E;              /* texte secondaire, icônes d'action (5,35) */
+  --meta: #71664F;               /* labels, compteurs, placeholders (4,84) */
+  --text-disabled: #A99F8B;      /* icône désactivée uniquement (2,24, jamais du texte à lire) */
+
+  /* ─── Bordures (encre en alpha) ─── */
+  --border: rgba(31, 26, 20, 0.12);          /* cartes, champs, menus */
+  --border-soft: rgba(31, 26, 20, 0.08);     /* filets, séparateurs */
+  --border-strong: rgba(31, 26, 20, 0.20);   /* avatar, chips hors photo */
+
+  /* ─── Accent : l'or (en fond) et le bronze (en texte) ─── */
+  --accent: #C9A24B;             /* lux-gold : FOND du bouton plein, barre active, pastille, anneau de focus */
+  --accent-on: #1F1A14;          /* texte et icône sur or : l'encre, jamais le blanc (7,2:1) */
+  --accent-strong: #7D5C0F;      /* TEXTE et icônes dorés : item actif, eyebrow, montant, lien (5,27) */
+  --accent-display: #9A7420;     /* GRAND texte doré, ≥ 24 px : titre, compteur, prix (3,67 : seuil 3:1) */
+  --accent-line: rgba(125, 92, 15, 0.60);    /* bordure d'un bouton contour ou d'un chip doré actif */
+  --accent-hover: color-mix(in oklab, var(--accent), var(--accent-strong) 18%);
+  --accent-active: color-mix(in oklab, var(--accent), var(--accent-strong) 30%);
+
+  /* ─── Sémantique ─── */
+  --success: #36632F;            /* hors V4 : sauge assombrie */
+  --warn: #7D5C0F;               /* = --accent-strong */
+  --danger: #C2200E;             /* icône et fond plein de la suppression (= lux-alert-strong) */
+  --danger-text: #A91B0B;        /* texte « Supprimé », valeur barrée, toast d'erreur (6,3:1) */
+
+  /* ─── Relief ─── */
+  --elev-flat: none;
+  --elev-ring: 0 0 0 1px var(--border);
+  --elev-raised: 0 14px 40px -12px rgba(58, 42, 16, 0.22);   /* menus, popover, barre d'actions */
+  --lux-shadow-gold: 0 8px 26px -6px rgba(125, 92, 15, 0.35);
+  --focus-ring: 0 0 0 3px rgba(201, 162, 75, 0.30);          /* avec bordure --accent-strong */
+  --lux-glass: rgba(241, 237, 228, 0.72);                    /* verre du back-office (ivoire) */
+
+  /* ─── Neutre « indisponible / masqué » (icône seulement) ─── */
+  --lux-stone: #8C8676;
+
+  /* ─── Alias historiques (mode sombre) relus par les anciens artefacts : suivent le papier ─── */
+  --lux-gold-soft: var(--accent-strong);
+  --lux-alert-soft: var(--danger-text);
+  --lux-alert-strong: #C2200E;
+  --lux-text-disabled: var(--text-disabled);
+  --lux-surface-2: var(--surface-sunk);
+  --lux-ink-deep: #0E0C0B;
+  --lux-text-nav: #C3B9A6;       /* liens de la navbar d'encre : voir --on-ink-nav */
+  --lux-alert-text: #FFF1ED;
+
+  color-scheme: light;
+}
+
+/* ═════════════════════════════ MODE SOMBRE : LUX ═════════════════════════════ */
+.dark,
+[data-theme="dark"] {
   /* ─── Surfaces ─── */
   --bg: #0B0908;                 /* lux-ink : fond global */
   --surface: #17130F;            /* lux-surface-1 : cartes, champs, sidebar */
+  --surface-sunk: #141210;       /* lux-surface-2 */
   --surface-warm: #1C140A;       /* lux-surface-3 : verre des cartes disponibles (à 85 %) */
+  --canvas: #060504;
 
   /* ─── Texte (du plus clair au plus sombre) ─── */
-  --fg: #F2ECE1;                 /* lux-cream : texte principal, titres, noms */
-  --fg-2: #D8CFC0;               /* lux-text-soft : descriptions, sous-titre hero */
-  --muted: #B4A891;              /* lux-muted : texte secondaire, icônes d'action */
-  --meta: #8E8471;               /* lux-text-dim : labels, compteurs, placeholders */
+  --fg: #F2ECE1;                 /* lux-cream */
+  --fg-2: #D8CFC0;               /* lux-text-soft */
+  --muted: #B4A891;              /* lux-muted */
+  --meta: #8E8471;               /* lux-text-dim */
+  --text-disabled: #6E6555;      /* lux-text-disabled */
 
   /* ─── Bordures (crème en alpha) ─── */
-  --border: rgba(242, 236, 225, 0.12);       /* lux-cream/12 : cartes BO, champs */
-  --border-soft: rgba(242, 236, 225, 0.08);  /* lux-cream/8 : filets, séparateurs */
+  --border: rgba(242, 236, 225, 0.12);
+  --border-soft: rgba(242, 236, 225, 0.08);
+  --border-strong: rgba(242, 236, 225, 0.20);
 
-  /* ─── Accent : l'or ─── */
-  --accent: #C9A24B;             /* lux-gold */
-  --accent-on: #0B0908;          /* texte et icône sur or : l'encre, jamais le blanc */
+  /* ─── Accent ─── */
+  --accent: #C9A24B;
+  --accent-on: #0B0908;
+  --accent-strong: #C9A24B;      /* en sombre, l'or lui-même est lisible en texte (7,4:1) */
+  --accent-display: #C9A24B;
+  --accent-line: rgba(201, 162, 75, 0.50);
   --accent-hover: color-mix(in oklab, var(--accent), #E3C88E 18%);
   --accent-active: color-mix(in oklab, var(--accent), black 12%);
 
   /* ─── Sémantique ─── */
-  --success: #8DBF8A;            /* hors V4 : vert sauge réchauffé, à n'utiliser qu'au besoin */
-  --warn: #E3C88E;               /* lux-gold-soft */
-  --danger: #FF6A4D;             /* lux-alert : supprimer, statut d'alerte */
+  --success: #8DBF8A;
+  --warn: #E3C88E;
+  --danger: #FF6A4D;             /* lux-alert */
+  --danger-text: #FF8A70;        /* lux-alert-soft */
 
+  /* ─── Relief ─── */
+  --elev-raised: 0 14px 40px -10px rgba(0, 0, 0, 0.40);      /* shadow-lux-nav */
+  --lux-shadow-gold: 0 8px 26px -4px rgba(201, 162, 75, 0.40);
+  --focus-ring: 0 0 0 3px rgba(201, 162, 75, 0.16);          /* avec bordure or/50 */
+  --lux-glass: rgba(11, 9, 8, 0.65);                         /* lux-ink/65 */
+
+  /* ─── Alias : en sombre, ils reprennent leurs valeurs d'origine ─── */
+  --lux-gold-soft: #E3C88E;      /* eyebrows, icônes or sur fond sombre, initiales */
+  --lux-alert-soft: #FF8A70;
+  --lux-text-disabled: #6E6555;
+  --lux-surface-2: #141210;
+
+  color-scheme: dark;
+}
+
+/* ═════════════ TOUS MODES : ce qui ne bascule pas ═════════════ */
+:root {
   /* ─── Typographie ─── */
   --font-display: "Geist", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-body: "Geist", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -81,12 +175,6 @@
   --radius-lg: 14px;             /* cartes (18 pour les cartes portrait) */
   --radius-pill: 9999px;         /* pastilles, badges, chips */
 
-  /* ─── Relief ─── */
-  --elev-flat: none;
-  --elev-ring: 0 0 0 1px var(--border);
-  --elev-raised: 0 14px 40px -10px rgba(0, 0, 0, 0.40);   /* shadow-lux-nav */
-  --focus-ring: 0 0 0 3px rgba(201, 162, 75, 0.16);       /* shadow-lux-focus, avec bordure or/50 */
-
   /* ─── Mouvement ─── */
   --motion-fast: 150ms;
   --motion-base: 250ms;
@@ -98,18 +186,7 @@
   --container-gutter-tablet: 24px;
   --container-gutter-phone: 16px;
 
-  /* ─── Extensions de marque (--lux-*) ─── */
-  --lux-ink-deep: #0E0C0B;       /* fond du footer catalogue */
-  --lux-surface-2: #141210;      /* verre des cartes indisponibles (à 85 %) */
-  --lux-gold-soft: #E3C88E;      /* eyebrows, icônes or sur fond sombre, initiales */
-  --lux-text-nav: #C3B9A6;       /* liens de nav du catalogue */
-  --lux-text-disabled: #6E6555;  /* icône désactivée uniquement */
-  --lux-stone: #8C8676;          /* neutre « indisponible / masqué » (en alpha) */
-  --lux-alert-strong: #C2200E;   /* fond du badge RÉSERVÉ / LOUÉ (à 85 %) */
-  --lux-alert-soft: #FF8A70;     /* bordure du badge d'alerte */
-  --lux-alert-text: #FFF1ED;     /* texte du badge d'alerte */
-
-  /* Or en alpha (échelle /8 /12 /16 /20 /25 /30 /40 /50) */
+  /* ─── Or en alpha (échelle /8 /12 /16 /20 /25 /30 /40 /50) : même or dans les deux modes ─── */
   --lux-gold-8: rgba(201, 162, 75, 0.08);
   --lux-gold-12: rgba(201, 162, 75, 0.12);
   --lux-gold-16: rgba(201, 162, 75, 0.16);   /* fond actif : item de menu, pastille, onglet */
@@ -117,15 +194,35 @@
   --lux-gold-30: rgba(201, 162, 75, 0.30);
   --lux-gold-40: rgba(201, 162, 75, 0.40);
   --lux-gold-50: rgba(201, 162, 75, 0.50);
-  --lux-cream-20: rgba(242, 236, 225, 0.20); /* bordure sur photo */
 
-  /* Verre */
-  --lux-glass: rgba(11, 9, 8, 0.65);          /* lux-ink/65 */
+  /* ─── Îlots encre : valeurs FIXES, elles ne basculent pas avec le mode ───
+     Tout ce qui est posé sur une photo (voiles, badges, panneau de verre d'une carte, texte sur
+     image), la navbar flottante du catalogue et le pied de page. */
+  --ink: #0B0908;
+  --ink-deep: #0E0C0B;           /* pied de page */
+  --ink-1: #17130F;
+  --ink-2: #141210;              /* fond d'une carte, panneau de verre indisponible */
+  --ink-3: #1C140A;              /* panneau de verre disponible */
+  --on-ink: #F2ECE1;
+  --on-ink-2: #D8CFC0;
+  --on-ink-nav: #C3B9A6;         /* liens de la navbar */
+  --on-ink-muted: #B4A891;
+  --on-ink-dim: #8E8471;
+  --on-ink-gold: #E3C88E;        /* eyebrows, icônes or sur photo ou sur encre */
+  --on-ink-alert: #FF6A4D;
+  --on-ink-alert-soft: #FF8A70;
+  --on-ink-alert-text: #FFF1ED;
+  --ink-alert-strong: #C2200E;   /* fond du badge RÉSERVÉ / LOUÉ (à 85 %) */
+  --on-ink-border: rgba(242, 236, 225, 0.20);   /* bordure sur photo : crème /20 */
+  --lux-cream-20: var(--on-ink-border);
+
+  /* Verre sur photo et sur la navbar d'encre */
+  --ink-glass: rgba(11, 9, 8, 0.65);            /* ink/65 : badges, compteur, prev/next ; la navbar hors hero : ink/94 */
   --lux-blur-sm: 12px;
   --lux-blur-lg: 20px;
 
-  /* Ombres de marque */
-  --lux-shadow-gold: 0 8px 26px -4px rgba(201, 162, 75, 0.40);
+  /* Ombre de marque sur photo, lueur du point d'état */
+  --ink-shadow-gold: 0 8px 26px -4px rgba(201, 162, 75, 0.40);
   --lux-shadow-alert-glow: 0 0 9px 1px rgba(255, 106, 77, 0.85);
 
   /* Scrims sur photo (encre, de haut en bas) */

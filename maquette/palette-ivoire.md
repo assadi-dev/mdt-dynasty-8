@@ -336,7 +336,13 @@ Capture : `images/catalogue-biens-ivoire-v4.png`. Vérifié dans un navigateur �
    bien** (prix en `--accent-display`, chips, visionneuse) : à décider.
 3. Capture dans `maquette/images/` et section dans `decisions/bo-journal-audit.md` ; les décisions retenues ici passent dans `design-tokens-v4.md` (ou un `design-tokens-ivoire.md`).
 
-## Questions ouvertes
+## Décisions prises (22/11/2026)
+
+L'utilisateur a demandé d'ajouter Ivoire au design system **en mode clair par défaut** et de garder le lux actuel **pour le sombre**, puis de mettre à jour Tailwind, le CSS et les composants. Les
+quatre questions ci-dessous sont donc tranchées **sur mes recommandations**, faute d'avis contraire : sidebar claire (A) ; navbar, hero et pied de page en encre (îlots) ; thème sombre conservé en
+`.dark` ; bronze `#7D5C0F`. Design system : `open-design/dynasty-8-lux/` (`tokens.css` à deux modes, `DESIGN.md`). Le détail de la migration du code est dans « Pour le code » ci-dessus.
+
+## Questions ouvertes (avant la décision ci-dessus)
 
 - **Sidebar** du back-office : claire (A, recommandée) ou encre (B) ?
 - **Îlots encre** : la nav pastille, le hero et le pied de page restent-ils encre (recommandé : ils ancrent le luxe et gardent les valeurs de `tokens.css`), ou tout passe-t-il en ivoire (nav
