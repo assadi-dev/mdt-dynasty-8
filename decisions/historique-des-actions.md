@@ -236,11 +236,22 @@ Le **service de la feature écrit** son journal, après l'écriture réussie, pa
   - **Champs** : prénom, nom, téléphone, **adresse e-mail**, expérience, temps de création moyen, type de décoration, photo. Le téléphone et l'e-mail y figurent en clair : ils sont **publics** dans le catalogue depuis le 11/11/2026 (`decisions/decorateurs.md`) ; la photo est une liste d'un fichier (id du média et nom du fichier, jamais son contenu ; **le nom de l'ancienne photo est lu avant que son fichier soit retiré** du stockage).
   - **Une modification de texte** ne relit pas la photo (champs de texte seulement) ; **une photo** écrit sa ligne avant le nettoyage de l'ancien fichier ; la même photo ne change rien. **L'avant se relit avant l'écriture**, **rien n'est écrit si rien ne change**. **Suppression** : l'instantané (photo comprise) lu avant ; **`deleteMany`** écrit **une ligne par décorateur réellement supprimé, en un lot** (`findByIds`, nouveau).
   - Vérifié sur une base Postgres jetable (taxes et décorateurs ensemble) : créations, modifications dont une sans effet (aucune ligne), changement de type d'une taxe, photo remplacée puis retirée, suppressions simples et multiples ; liste (catégories `settings` et `agency`, lots), détail et recherche par le nouveau nom.
+- **Galerie : faite** (22/11/2026 ; ressource `gallery`, **catégorie « agence »**, choisie par l'utilisateur, `features/gallery/services.ts`). Décisions :
+  - **Une seule action, `gallery.updated`** (« Galerie modifiée ») : « Publier la galerie » (`publish`) remplace le bloc entier en une transaction ; le journal écrit **ce que la publication a changé**. La galerie n'a pas d'identifiant : cible sans id, nommée « Galerie ». Les noms des catégories et des biens ajoutés et retirés sont cherchables.
+  - **Cinq champs** : `categories`, `hiddenCategories` (catégories masquées : ajoutée = masquée, retirée = montrée) et `properties` sont des **listes** (éléments ajoutés et retirés ; un bien s'écrit « Catégorie › Bien », le même bien dans deux catégories est deux éléments) ; **`categoryOrder` et `propertyOrder`** sont les noms **dans l'ordre d'affichage** (valeurs structurées, affichées « Villas, Lofts »).
+  - **L'ordre est un sujet de la publication** (glisser-déposer) : une liste ordinaire l'ignorerait. Il est **restreint à ce qui était déjà dans la galerie** (ajouter ou retirer n'est pas réordonner), et `propertyOrder` regroupe les biens **par catégorie, les catégories rangées par nom** (réordonner les catégories ne change pas l'ordre des biens). Réordonner seulement les biens d'une catégorie n'écrit que `propertyOrder`.
+  - **L'avant se lit avant le remplacement** (catégories et biens, sans les couvertures), l'après est la galerie relue par la publication ; **rien n'est écrit si rien ne change** (republier la même galerie). Le journal ne fait jamais échouer la publication.
+  - Vérifié sur une base Postgres jetable : première publication, republication sans effet (aucune ligne), réordonnancement + visibilité, retrait d'une catégorie, galerie vidée ; liste (catégorie `agency`, « Catégories, Catégories masquées, Biens »), détail et recherche par le nom d'un bien.
+- **Biens d'exception : faits** (22/11/2026 ; ressource `featured-property`, **catégorie « agence »**, la même que la galerie, choisie par l'utilisateur, `features/featured-properties/services.ts`). Décisions :
+  - **Une seule action, `featured-property.updated`** (« Biens d'exception modifiés »), comme la galerie : `publish` remplace la liste entière (5 biens au plus, **le premier est la grande carte**) ; cible sans id, nommée « Biens d'exception » ; les noms des biens ajoutés et retirés sont cherchables.
+  - **Trois champs** : `properties` (liste : biens ajoutés et retirés), `order` (les noms **dans l'ordre d'affichage**, restreints aux biens déjà placés : ajouter ou retirer n'est pas réordonner) et **`mainProperty`** (« Grande carte » : le bien en tête, une référence figée). `mainProperty` change aussi quand un ajout en tête ou un retrait fait passer un autre bien en première position, ce que l'ordre restreint ne dirait pas.
+  - **L'avant se lit avant le remplacement** (`findPlaced`, hors ligne compris : un bien déjà placé qui est passé hors ligne garde sa place, réordonner ne l'ajoute ni ne le retire), l'après est la liste relue par la publication ; **rien n'est écrit si rien ne change**. Le journal ne fait jamais échouer la publication.
+  - Vérifié sur une base Postgres jetable (couvertures simulées) : première publication, republication sans effet (aucune ligne), un bien ajouté en tête (nouvelle grande carte), réordonnancement, section vidée ; liste (catégorie `agency`, « Biens, Grande carte », « Ordre, Grande carte »), détail et recherche par le nom d'un bien.
 - **Avant de tester sur une vraie base**, `0036` doit être appliquée : sinon chaque action instrumentée consigne une erreur d'écriture (sans conséquence fonctionnelle).
 
 ### Couverture du journal : ce qui écrit, ce qui reste (22/11/2026)
 
-Le catalogue (`AUDIT_RESOURCES`) a **dix ressources** : `account`, `client`, `decorator`, `employee`, `property`, `role`, `tax`, `transaction`, `transaction-type`, `zone` (22/11/2026 : 37 actions). Une ressource s'ajoute au catalogue **quand la feature qui l'écrit est instrumentée** : ses actions, ses champs audités (`AUDIT_FIELDS`), ses titres (`AUDIT_ACTION_TITLES`) et sa catégorie. Aucune route ne contourne le service : une feature qui écrit sans appeler `AuditServicesImpl` n'est pas journalisée.
+Le catalogue (`AUDIT_RESOURCES`) a **douze ressources** : `account`, `client`, `decorator`, `employee`, `featured-property`, `gallery`, `property`, `role`, `tax`, `transaction`, `transaction-type`, `zone` (22/11/2026 : 39 actions). Une ressource s'ajoute au catalogue **quand la feature qui l'écrit est instrumentée** : ses actions, ses champs audités (`AUDIT_FIELDS`), ses titres (`AUDIT_ACTION_TITLES`) et sa catégorie. Aucune route ne contourne le service : une feature qui écrit sans appeler `AuditServicesImpl` n'est pas journalisée.
 
 **Couvert**
 
@@ -258,23 +269,20 @@ Le catalogue (`AUDIT_RESOURCES`) a **dix ressources** : `account`, `client`, `de
 | `employee` (équipe) | `employees/` | `create` (la fiche et son compte, une seule ligne `employee.created`), `update`, `updatePhoto`, `updateMyProfile` (la sienne), `setZonesMany`, `changeRole` / `changeRoleMany` (le grade, un champ de la fiche) → `employee.updated` avec ce qui a changé ; `suspend` / `suspendMany` → `employee.suspended` ; `lift` / `liftMany` → `employee.suspension-lifted` ; `delete` / `deleteMany` d'une **fiche sans compte** → `employee.deleted` | `employee.restored` (la restauration n'existe pas) ; la création du premier Admin (`bootstrapAdmin`, `/creer-admin`) et le seed, sans auteur |
 | `role` (sécurité) | `roles/` | `create` (saisie, rôle copié), `update` (nom, **permissions ajoutées et retirées**) , `delete` (instantané, membres touchés, rôle de reprise) | `role.restored` (la restauration n'existe pas) ; les seeds (`seedDefaults`, `completeDefaultPermissions`), sans auteur ; les grades des membres déplacés par une suppression (une seule ligne) |
 
-**Couvert — catégorie « paramètres » : les secteurs** (`zone`), **les marges** (`transaction-type`) et **les taxes** (`tax`) ; **catégorie « agence » : les décorateurs** (`decorator`), 22/11/2026 :
+**Couvert — catégorie « paramètres » : les secteurs** (`zone`), **les marges** (`transaction-type`) et **les taxes** (`tax`) ; **catégorie « agence » : les décorateurs** (`decorator`) , la galerie (`gallery`) et les biens d'exception (`featured-property`), 22/11/2026 :
 
 | Ressource | Feature | Journalisé | Pas encore |
 |---|---|---|---|
 | `zone` (paramètres) | `zones/` | `create`, `update` (nom, description), `delete`, `deleteMany` (une ligne par secteur réellement supprimé, en un lot) | `zone.restored` (la restauration n'existe pas) ; le seed (`seedDefaults`), sans auteur |
 | `transaction-type` (paramètres) | `transaction-types/` | `create`, `update` (nom, pourcentage, sens, mode, secteur), `delete`, `deleteMany` (un lot), `setZoneMany` (une ligne par marge dont le secteur change, en un lot) | `transaction-type.restored` (la restauration n'existe pas) ; le seed, sans auteur |
 | `tax` (paramètres) | `taxes/` | `create`, `update` (nom, type, montant ou taux, description), `delete`, `deleteMany` (un lot) | `tax.restored` (la restauration n'existe pas) |
+| `featured-property` (agence) | `featured-properties/` | `publish` → `featured-property.updated` : biens ajoutés et retirés, ordre, bien de la grande carte | rien (une seule action) |
+| `gallery` (agence) | `gallery/` | `publish` → `gallery.updated` : catégories, catégories masquées et biens ajoutés et retirés, ordre des catégories et des biens | rien (une seule action) |
 | `decorator` (agence) | `decorators/` | `create`, `update` (champs de texte), `updatePhoto` (→ `decorator.updated`, champ « Photo »), `delete`, `deleteMany` (un lot) | `decorator.restored` (la restauration n'existe pas) ; **l'import de la V1** (`imports/` ne touche pas aux décorateurs) |
 
-**Reste à couvrir — catégorie « agence »** (galerie, biens d'exception) :
+**Toute l'agence est couverte** (22/11/2026) : secteurs, marges et taxes (« paramètres »), décorateurs, galerie et biens d'exception (« agence »).
 
-| Ressource à créer | Feature | Actions à journaliser |
-|---|---|---|
-| `gallery` | `gallery/` | `publish` (la galerie publiée d'un bloc : catégories et biens ordonnés) |
-| `featured-property` | `featured-properties/` | `publish` (les 5 biens d'exception et leur ordre) |
-
-**À arbitrer avant de les coder** (ressources que la liste des catégories ne nomme pas) :
+**Reste à arbitrer** (ressources que la liste des catégories ne nomme pas) :
 
 - **Types et catégories de biens** (`property-types/`, `property-categories/` : `create`, `update`, `delete`, `deleteMany`, `setVisibilityMany`) : catégorie « agence » (référentiel du catalogue) ou « bien » ?
 - **Liens utiles** (`links/` : `create`, `update`, `delete`, `deleteMany`, et `publish`) : journalisés ou non (un lien n'est pas une donnée de l'agence) ?
