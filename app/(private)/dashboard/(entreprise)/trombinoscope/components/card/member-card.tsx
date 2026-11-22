@@ -28,14 +28,14 @@ const COPY_MESSAGES = {
 // La pastille du numéro : au repos, un verre clair ; au survol, elle devient le bouton or de la
 // maquette. Le texte ne change pas (le numéro seul), seuls le fond, la couleur et la graisse bougent.
 const PHONE_CHIP =
-  "flex h-[30px] min-w-0 flex-1 items-center gap-1.5 rounded-full border border-lux-cream/12 bg-accent/70 px-2.5 text-[12.5px] font-medium tracking-[0.3px] text-lux-cream transition-[color,background-color,border-color,font-weight] duration-250 ease-out motion-reduce:transition-none group-focus-within:border-transparent group-focus-within:bg-lux-gold group-focus-within:font-semibold group-focus-within:text-lux-ink group-hover:border-transparent group-hover:bg-lux-gold group-hover:font-semibold group-hover:text-lux-ink"
+  "flex h-[30px] min-w-0 flex-1 items-center gap-1.5 rounded-full border border-foreground/12 bg-accent/70 px-2.5 text-[12.5px] font-medium tracking-[0.3px] text-foreground transition-[color,background-color,border-color,font-weight] duration-250 ease-out motion-reduce:transition-none group-focus-within:border-transparent group-focus-within:bg-primary group-focus-within:font-semibold group-focus-within:text-primary-foreground group-hover:border-transparent group-hover:bg-primary group-hover:font-semibold group-hover:text-primary-foreground"
 
 // Le bouton rond « copier » : il ne prend aucune place au repos (largeur nulle, mais il reste
 // atteignable au clavier : le focus l'ouvre). Au survol de la carte, il apparaît : la largeur s'ouvre
 // (la pastille lui cède la place), il se fond, glisse depuis la droite et grandit de 75 % à 100 %.
 // Il reste visible sur un écran tactile, qui n'a pas de survol.
 const COPY_BUTTON =
-  "relative z-20 grid h-[30px] w-0 shrink-0 translate-x-2 scale-75 place-items-center overflow-hidden rounded-full border-0 bg-lux-cream/8 text-lux-cream opacity-0 outline-none transition-[width,margin,opacity,translate,scale,background-color] duration-250 ease-out motion-reduce:transition-none group-focus-within:ml-1.5 group-focus-within:w-[30px] group-focus-within:translate-x-0 group-focus-within:scale-100 group-focus-within:border group-focus-within:border-lux-cream/12 group-focus-within:opacity-100 group-hover:ml-1.5 group-hover:w-[30px] group-hover:translate-x-0 group-hover:scale-100 group-hover:border group-hover:border-lux-cream/12 group-hover:opacity-100 hover:bg-lux-cream/16 focus-visible:shadow-lux-focus pointer-coarse:ml-1.5 pointer-coarse:w-[30px] pointer-coarse:translate-x-0 pointer-coarse:scale-100 pointer-coarse:border pointer-coarse:border-lux-cream/12 pointer-coarse:opacity-100"
+  "relative z-20 grid h-[30px] w-0 shrink-0 translate-x-2 scale-75 place-items-center overflow-hidden rounded-full border-0 bg-foreground/8 text-foreground opacity-0 outline-none transition-[width,margin,opacity,translate,scale,background-color] duration-250 ease-out motion-reduce:transition-none group-focus-within:ml-1.5 group-focus-within:w-[30px] group-focus-within:translate-x-0 group-focus-within:scale-100 group-focus-within:border group-focus-within:border-foreground/12 group-focus-within:opacity-100 group-hover:ml-1.5 group-hover:w-[30px] group-hover:translate-x-0 group-hover:scale-100 group-hover:border group-hover:border-foreground/12 group-hover:opacity-100 hover:bg-foreground/16 focus-visible:shadow-lux-focus pointer-coarse:ml-1.5 pointer-coarse:w-[30px] pointer-coarse:translate-x-0 pointer-coarse:scale-100 pointer-coarse:border pointer-coarse:border-foreground/12 pointer-coarse:opacity-100"
 
 // Le numéro, et le bouton qui le copie. Les numéros sont ceux du jeu : on les copie pour les composer
 // en jeu, il n'y a pas de lien `tel:`. Sans numéro, une pastille éteinte.
@@ -44,7 +44,7 @@ function PhoneRow({ member }: { member: TeamMember }) {
 
   if (!member.phone) {
     return (
-      <div className="flex h-[30px] items-center gap-1.5 rounded-full border border-lux-cream/12 bg-lux-cream/8 px-2.5 text-[12.5px] text-lux-muted">
+      <div className="flex h-[30px] items-center gap-1.5 rounded-full border border-foreground/12 bg-foreground/8 px-2.5 text-[12.5px] text-muted-foreground">
         <PhoneIcon aria-hidden="true" className="size-3 shrink-0" />
         <span className="truncate">{TEAM_MEMBER.card.noPhone}</span>
       </div>
@@ -56,7 +56,7 @@ function PhoneRow({ member }: { member: TeamMember }) {
       <span className={PHONE_CHIP}>
         <PhoneIcon
           aria-hidden="true"
-          className="size-3 shrink-0 text-lux-gold transition-colors duration-250 ease-out group-focus-within:text-lux-ink group-hover:text-lux-ink motion-reduce:transition-none"
+          className="size-3 shrink-0 text-gold transition-colors duration-250 ease-out group-focus-within:text-primary-foreground group-hover:text-primary-foreground motion-reduce:transition-none"
         />
         <span className="truncate">{member.phone}</span>
       </span>
@@ -98,7 +98,7 @@ export function MemberCard({
         delay: Math.min(index, STAGGERED_CARDS) * CARD_STAGGER,
       }}
     >
-      <article className="group relative flex h-[300px] flex-col justify-between overflow-hidden rounded-[18px] border border-lux-cream/12 bg-lux-surface-1 p-3 transition-[border-color,box-shadow] duration-250 ease-out focus-within:border-lux-gold focus-within:shadow-lux-gold hover:border-lux-gold hover:shadow-lux-gold motion-reduce:transition-none">
+      <article className="dark group relative flex h-[300px] flex-col justify-between overflow-hidden rounded-[18px] border border-foreground/12 bg-card p-3 transition-[border-color,box-shadow] duration-250 ease-out focus-within:border-ring focus-within:shadow-lux-gold hover:border-primary hover:shadow-lux-gold motion-reduce:transition-none">
         <MemberPortrait member={member} />
         <button
           type="button"
@@ -112,7 +112,7 @@ export function MemberCard({
         <div className="relative flex flex-col gap-2">
           <span
             title={fullName}
-            className="truncate text-base font-semibold text-lux-cream"
+            className="truncate text-base font-semibold text-foreground"
           >
             {fullName}
           </span>

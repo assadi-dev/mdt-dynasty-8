@@ -51,18 +51,18 @@ export function GalleryCategoriesPanel({
   return (
     <section
       aria-labelledby={titleId}
-      className="flex flex-col gap-3.5 rounded-xl border border-lux-cream/12 bg-lux-surface-1 p-[18px] lg:min-h-0"
+      className="flex flex-col gap-3.5 rounded-xl border border-foreground/12 bg-card p-[18px] lg:min-h-0"
     >
       <header className="flex flex-col gap-1">
         <div className="flex items-center justify-between">
-          <h2 id={titleId} className="text-sm font-bold text-lux-cream">
+          <h2 id={titleId} className="text-sm font-bold text-foreground">
             {text.title}
           </h2>
-          <span className="rounded-full bg-lux-cream/6 px-2 py-[3px] text-[10.5px] font-semibold text-lux-muted">
+          <span className="rounded-full bg-foreground/6 px-2 py-[3px] text-[10.5px] font-semibold text-muted-foreground">
             {text.step}
           </span>
         </div>
-        <p className="text-[11.5px] text-lux-muted">{text.hint}</p>
+        <p className="text-[11.5px] text-muted-foreground">{text.hint}</p>
       </header>
 
       <div className="flex items-center gap-2.5">
@@ -72,13 +72,13 @@ export function GalleryCategoriesPanel({
           label={text.progress(categories.length)}
           className="flex-1 gap-1"
         />
-        <span className="text-xs font-bold text-lux-gold">
+        <span className="text-xs font-bold text-gold">
           {text.counter(categories.length)}
         </span>
       </div>
 
       {categories.length === 0 ? (
-        <p className="rounded-[10px] border border-dashed border-lux-cream/20 px-3 py-6 text-center text-xs text-lux-muted">
+        <p className="rounded-[10px] border border-dashed border-foreground/20 px-3 py-6 text-center text-xs text-muted-foreground">
           {text.empty}
         </p>
       ) : (
@@ -91,7 +91,7 @@ export function GalleryCategoriesPanel({
             <li
               key={slotId(index)}
               data-swapy-slot={slotId(index)}
-              className="rounded-[10px] data-[swapy-highlighted]:ring-2 data-[swapy-highlighted]:ring-lux-gold/60"
+              className="rounded-[10px] data-[swapy-highlighted]:ring-2 data-[swapy-highlighted]:ring-ring/60"
             >
               <GalleryCategoryRow
                 key={category.id}
@@ -115,20 +115,20 @@ export function GalleryCategoriesPanel({
           type="button"
           disabled={remaining <= 0}
           onClick={onAdd}
-          className="flex h-10 items-center justify-center gap-2 rounded-[10px] border border-lux-gold/40 text-[12.5px] font-semibold text-lux-gold transition-colors outline-none hover:bg-lux-gold/8 focus-visible:shadow-lux-focus disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
+          className="flex h-10 items-center justify-center gap-2 rounded-[10px] border border-primary/40 text-[12.5px] font-semibold text-gold transition-colors outline-none hover:bg-primary/8 focus-visible:shadow-lux-focus disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
         >
           <PlusIcon aria-hidden="true" className="size-3.5" />
           {text.add}
-          <span className="rounded-full bg-lux-gold/24 px-[7px] py-0.5 text-[10.5px] font-semibold">
+          <span className="rounded-full bg-primary/24 px-[7px] py-0.5 text-[10.5px] font-semibold">
             {remaining > 0 ? text.remaining(remaining) : text.full}
           </span>
         </button>
       ) : null}
 
-      <p className="mt-auto flex gap-2.5 rounded-[10px] bg-lux-cream/6 p-3 text-[11.5px] leading-[1.45] text-lux-muted">
+      <p className="mt-auto flex gap-2.5 rounded-[10px] bg-foreground/6 p-3 text-[11.5px] leading-[1.45] text-muted-foreground">
         <LightbulbIcon
           aria-hidden="true"
-          className="mt-px size-3.5 shrink-0 text-lux-gold"
+          className="mt-px size-3.5 shrink-0 text-gold"
         />
         {text.tip}
       </p>

@@ -59,14 +59,14 @@ function CapacityStrip({ control }: { control: Control<CreatePropertyDto> }) {
           const message = fieldState.error?.message
           return (
             <div className="flex flex-col gap-2">
-              <div className="flex items-center gap-3 rounded-[10px] bg-lux-gold/16 px-3.5 py-2.5">
+              <div className="flex items-center gap-3 rounded-[10px] bg-primary/16 px-3.5 py-2.5">
                 <PackageIcon
                   aria-hidden="true"
-                  className="size-[15px] shrink-0 text-lux-gold"
+                  className="size-[15px] shrink-0 text-gold"
                 />
                 <label
                   htmlFor={id}
-                  className="flex-1 text-[12.5px] font-medium text-lux-cream"
+                  className="flex-1 text-[12.5px] font-medium text-foreground"
                 >
                   {PROPERTY.form.chestCapacity}
                 </label>
@@ -83,9 +83,9 @@ function CapacityStrip({ control }: { control: Control<CreatePropertyDto> }) {
                     suffix={PROPERTY.form.chestCapacityUnit}
                     invalid={!!message}
                     aria-describedby={message ? errorId : undefined}
-                    className="h-[34px] rounded-lg border-lux-gold bg-lux-ink px-2.5 focus-within:border-lux-gold focus-within:shadow-lux-focus focus-within:ring-0 data-[invalid]:border-lux-alert-soft data-[invalid]:ring-0"
-                    inputClassName="text-[13px] font-medium text-lux-cream"
-                    suffixClassName="text-xs text-lux-muted"
+                    className="h-[34px] rounded-lg border-primary bg-background px-2.5 focus-within:border-ring focus-within:shadow-lux-focus focus-within:ring-0 data-[invalid]:border-danger-text data-[invalid]:ring-0"
+                    inputClassName="text-[13px] font-medium text-foreground"
+                    suffixClassName="text-xs text-muted-foreground"
                   />
                 </div>
               </div>
@@ -162,7 +162,7 @@ export function PropertyStepProperty({
       {isOptionsError ? (
         <div
           role="alert"
-          className="flex flex-col gap-2 rounded-[10px] border border-lux-alert-strong/40 bg-lux-alert-strong/12 px-3.5 py-2.5 text-xs text-lux-alert-soft sm:flex-row sm:items-center sm:justify-between"
+          className="flex flex-col gap-2 rounded-[10px] border border-destructive/40 bg-destructive/12 px-3.5 py-2.5 text-xs text-danger-text sm:flex-row sm:items-center sm:justify-between"
         >
           <span>{PROPERTY.form.optionsError}</span>
           <Button
@@ -184,7 +184,7 @@ export function PropertyStepProperty({
         maxLength={PROPERTY_TAGLINE_MAX_LENGTH}
         autoComplete="off"
         labelAddon={
-          <span className="text-[11px] leading-[13px] font-medium text-lux-muted">
+          <span className="text-[11px] leading-[13px] font-medium text-muted-foreground">
             {tagline.length} / {PROPERTY_TAGLINE_MAX_LENGTH}
           </span>
         }

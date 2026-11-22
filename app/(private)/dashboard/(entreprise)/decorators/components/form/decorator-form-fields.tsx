@@ -11,7 +11,7 @@ import { Reveal, RevealItem } from "@/components/shared/Motion/reveal"
 import { DECORATOR } from "@/constants/decorator"
 import type { DecoratorFormDto } from "@/features/decorators/dto/schema"
 
-const FIELD_ICON = "size-[15px] text-lux-muted"
+const FIELD_ICON = "size-[15px] text-muted-foreground"
 
 // Étape 1 du formulaire (maquette `decorateurs-formulaire.html`) : Nom / Prénom (obligatoires), puis N°
 // Téléphone (préfixe « 555- » verrouillé, chiffres seulement) / Email, tous deux facultatifs. `disabled` :
@@ -56,7 +56,7 @@ export function DecoratorIdentityFields({
           disabled={disabled}
           placeholder={T.phonePlaceholder}
           icon={<PhoneIcon className={FIELD_ICON} />}
-          prefixClassName="text-lux-muted"
+          prefixClassName="text-muted-foreground"
           {...LUX_FIELD}
         />
         <InputField
@@ -64,7 +64,7 @@ export function DecoratorIdentityFields({
           name="email"
           label={T.email}
           labelAddon={
-            <span className="text-xs font-normal text-lux-text-dim">
+            <span className="text-xs font-normal text-meta">
               {T.optional}
             </span>
           }
@@ -128,7 +128,7 @@ export function DecoratorProfileFields({
           rows={4}
           placeholder={T.decorationTypePlaceholder}
           {...LUX_TEXTAREA}
-          hintClassName="text-lux-text-dim"
+          hintClassName="text-meta"
         />
       </RevealItem>
     </Reveal>

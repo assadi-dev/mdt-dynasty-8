@@ -41,7 +41,7 @@ export function ZoneSelect({
 
   if (zones.isError) {
     return (
-      <p role="alert" className="text-sm text-lux-muted">
+      <p role="alert" className="text-sm text-muted-foreground">
         {MARGIN.assignZone.loadError}
       </p>
     )
@@ -90,7 +90,7 @@ export function ZoneSelect({
               >
                 {item.label}
                 {isCurrent ? (
-                  <span className="ml-auto rounded-full border border-lux-cream/20 px-2 py-0.5 text-[11px] font-medium text-lux-text-soft">
+                  <span className="ml-auto rounded-full border border-foreground/20 px-2 py-0.5 text-[11px] font-medium text-fg-2">
                     {MARGIN.assignZone.current}
                   </span>
                 ) : null}
@@ -100,12 +100,12 @@ export function ZoneSelect({
         </SelectContent>
       </Select>
       {value === NO_ZONE_CHOICE ? (
-        <p className="text-xs text-lux-text-dim">
+        <p className="text-xs text-meta">
           {MARGIN.assignZone.noneHint}
         </p>
       ) : null}
       {zones.options.length === 0 && !zones.isPending ? (
-        <p className="text-xs text-lux-text-dim">{MARGIN.assignZone.empty}</p>
+        <p className="text-xs text-meta">{MARGIN.assignZone.empty}</p>
       ) : null}
     </div>
   )

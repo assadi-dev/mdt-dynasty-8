@@ -53,7 +53,7 @@ export function ChargeSortMenu({
       value={key}
       onValueChange={(next) => onSortingChange([{ ...SORTS[next as SortKey] }])}
       renderValue={() => CHARGES.mobile.sort[key]}
-      className="h-auto border-transparent bg-transparent px-1 text-lux-gold data-[size=default]:h-9 dark:bg-transparent"
+      className="h-auto border-transparent bg-transparent px-1 text-gold data-[size=default]:h-9 dark:bg-transparent"
     />
   )
 }

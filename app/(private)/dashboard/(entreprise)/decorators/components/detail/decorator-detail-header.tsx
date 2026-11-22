@@ -10,7 +10,7 @@ import { toFullName, toInitials } from "@/lib/full-name"
 import { formatDecoratorDate } from "../../services/decorators.utils"
 
 const CHIP =
-  "inline-flex max-w-full items-center gap-[5px] rounded-full border border-lux-cream/20 bg-lux-ink/65 px-[9px] py-[3px] text-[11px] leading-none font-semibold text-lux-cream"
+  "inline-flex max-w-full items-center gap-[5px] rounded-full border border-foreground/20 bg-background/65 px-[9px] py-[3px] text-[11px] leading-none font-semibold text-foreground"
 
 // La croix du panneau : aussi dans ses états de chargement et d'erreur.
 export function DecoratorDetailClose({ onClose }: { onClose: () => void }) {
@@ -19,7 +19,7 @@ export function DecoratorDetailClose({ onClose }: { onClose: () => void }) {
       type="button"
       onClick={onClose}
       aria-label={DECORATOR.detail.close}
-      className="grid size-[30px] cursor-pointer place-items-center rounded-full bg-lux-ink/65 text-lux-cream outline-none hover:bg-lux-ink/85 focus-visible:shadow-lux-focus"
+      className="grid size-[30px] cursor-pointer place-items-center rounded-full bg-background/65 text-foreground outline-none hover:bg-background/85 focus-visible:shadow-lux-focus"
     >
       <XIcon aria-hidden="true" className="size-3.5" />
     </button>
@@ -46,7 +46,7 @@ export function DecoratorDetailHeader({
       : null
 
   return (
-    <header className="relative flex h-60 flex-col justify-between overflow-hidden bg-lux-gold/12">
+    <header className="dark relative flex h-60 flex-col justify-between overflow-hidden bg-primary/12">
       {photoUrl ? (
         // Image servie par `/api/v1/media` : `next/image` n'a rien à optimiser ici.
         // eslint-disable-next-line @next/next/no-img-element
@@ -61,21 +61,21 @@ export function DecoratorDetailHeader({
       ) : (
         <span
           aria-hidden="true"
-          className="absolute inset-0 grid place-items-center pb-12 text-[96px] font-bold text-lux-gold/30"
+          className="absolute inset-0 grid place-items-center pb-12 text-[96px] font-bold text-gold/30"
         >
           {toInitials(decorator)}
         </span>
       )}
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-linear-to-b from-lux-ink/20 via-transparent via-30% to-lux-surface-1/95"
+        className="absolute inset-0 bg-linear-to-b from-background/20 via-transparent via-30% to-card/95"
       />
       <div className="relative flex items-start justify-between p-3">
         {onChangePhoto ? (
           <button
             type="button"
             onClick={onChangePhoto}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-lux-cream/20 bg-lux-ink/65 px-2.5 py-1.5 text-[11.5px] leading-none font-semibold text-lux-cream backdrop-blur-lux-sm outline-none hover:bg-lux-ink/85 focus-visible:shadow-lux-focus"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-foreground/20 bg-background/65 px-2.5 py-1.5 text-[11.5px] leading-none font-semibold text-foreground backdrop-blur-lux-sm outline-none hover:bg-background/85 focus-visible:shadow-lux-focus"
           >
             <CameraIcon aria-hidden="true" className="size-3.5" />
             {DECORATOR.detail.changePhoto}
@@ -86,7 +86,7 @@ export function DecoratorDetailHeader({
         <DecoratorDetailClose onClose={onClose} />
       </div>
       <div className="relative flex flex-col gap-1.5 px-[18px] pb-3.5">
-        <h2 className="truncate text-[19px] font-bold text-lux-cream">
+        <h2 className="truncate text-[19px] font-bold text-foreground">
           {toFullName(decorator)}
         </h2>
         <div className="flex flex-wrap gap-1.5">
@@ -94,7 +94,7 @@ export function DecoratorDetailHeader({
             <span className={CHIP}>
               <AwardIcon
                 aria-hidden="true"
-                className="size-[11px] shrink-0 text-lux-gold"
+                className="size-[11px] shrink-0 text-gold"
               />
               <span className="truncate">{decorator.experience}</span>
             </span>
@@ -102,7 +102,7 @@ export function DecoratorDetailHeader({
           <span className={CHIP}>
             <CalendarIcon
               aria-hidden="true"
-              className="size-[11px] shrink-0 text-lux-gold"
+              className="size-[11px] shrink-0 text-gold"
             />
             {DECORATOR.detail.since} {formatDecoratorDate(decorator.createdAt)}
           </span>

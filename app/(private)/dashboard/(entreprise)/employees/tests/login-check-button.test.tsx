@@ -71,12 +71,12 @@ describe("LoginCheckButton", () => {
     const { rerender } = render(
       <LoginCheckButton status="success" onCheck={vi.fn()} />
     )
-    expect(button()).toHaveClass("bg-emerald-400/16", "text-emerald-300")
+    expect(button()).toHaveClass("bg-success/16", "text-success-text")
     rerender(<LoginCheckButton status="error" onCheck={vi.fn()} />)
-    expect(button()).toHaveClass("bg-lux-alert/16", "text-lux-alert-soft")
-    expect(button()).not.toHaveClass("bg-emerald-400/16")
+    expect(button()).toHaveClass("bg-danger/16", "text-danger-text")
+    expect(button()).not.toHaveClass("bg-success/16")
     rerender(<LoginCheckButton status="pending" onCheck={vi.fn()} />)
-    expect(button()).toHaveClass("bg-lux-gold/12", "text-lux-gold")
+    expect(button()).toHaveClass("bg-primary/12", "text-gold")
   })
 
   test("désactivé par le formulaire (envoi en cours) : inactif même au repos", () => {

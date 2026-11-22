@@ -39,7 +39,7 @@ export function ChargesTabs({
     >
       <TabsList
         aria-label={CHARGES.tabs.label}
-        className="h-[38px] gap-0.5 rounded-[10px] border border-lux-cream/12 bg-transparent p-[3px] group-data-horizontal/tabs:h-[38px] max-sm:w-full"
+        className="h-[38px] gap-0.5 rounded-[10px] border border-foreground/12 bg-transparent p-[3px] group-data-horizontal/tabs:h-[38px] max-sm:w-full"
       >
         {available.map((id) => {
           const { label, icon: Icon } = TABS[id]
@@ -49,8 +49,8 @@ export function ChargesTabs({
               key={id}
               value={id}
               className={cn(
-                "h-full flex-1 gap-2 rounded-[7px] px-3 text-xs font-medium text-lux-muted sm:flex-none",
-                "hover:text-lux-cream data-active:bg-lux-cream/8 data-active:font-semibold data-active:text-lux-cream dark:data-active:border-transparent dark:data-active:bg-lux-cream/8 dark:data-active:text-lux-cream"
+                "h-full flex-1 gap-2 rounded-[7px] px-3 text-xs font-medium text-muted-foreground sm:flex-none",
+                "hover:text-foreground data-active:bg-foreground/8 data-active:font-semibold data-active:text-foreground dark:data-active:border-transparent dark:data-active:bg-foreground/8 dark:data-active:text-foreground"
               )}
             >
               <Icon aria-hidden="true" className="size-[13px]" />
@@ -59,7 +59,7 @@ export function ChargesTabs({
                 <span
                   className={cn(
                     "text-[10.5px] font-bold tabular-nums",
-                    view === id ? "text-lux-gold" : "text-lux-muted/60"
+                    view === id ? "text-gold" : "text-muted-foreground/60"
                   )}
                 >
                   {count}

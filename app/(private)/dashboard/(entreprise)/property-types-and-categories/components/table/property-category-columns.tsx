@@ -58,7 +58,7 @@ export function createPropertyCategoryColumns({
       meta: {
         label: PROPERTY_CATEGORY.column.createdAt,
         headerClassName: FROM_SM,
-        cellClassName: `${FROM_SM} text-lux-text-soft`,
+        cellClassName: `${FROM_SM} text-fg-2`,
       },
       cell: ({ getValue }) => formatClassificationDate(getValue()),
     }),

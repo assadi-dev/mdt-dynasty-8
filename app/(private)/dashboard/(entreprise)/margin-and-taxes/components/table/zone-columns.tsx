@@ -38,7 +38,7 @@ const baseColumns = () =>
       sortDescFirst: true,
       meta: {
         label: ZONE.column.createdAt,
-        cellClassName: "text-lux-text-soft",
+        cellClassName: "text-fg-2",
       },
       cell: ({ getValue }) => formatChargeDate(getValue()),
     }),

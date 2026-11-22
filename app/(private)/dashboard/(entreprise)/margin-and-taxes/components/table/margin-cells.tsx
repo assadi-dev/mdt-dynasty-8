@@ -25,7 +25,7 @@ export function MarginIdentityCell({ margin }: { margin: TransactionType }) {
         <tone.icon className={cn("size-4", tone.text)} />
       </span>
       <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="truncate text-[13px] font-semibold text-lux-cream group-data-[active=true]/row:text-lux-gold-soft">
+        <span className="truncate text-[13px] font-semibold text-foreground group-data-[active=true]/row:text-gold-soft">
           {margin.name}
         </span>
         <span className={cn("text-[11px] sm:hidden", tone.text)}>
@@ -69,7 +69,7 @@ export function CommercialModeBadge({
   const Icon = commercialMode === "rental" ? KeyIcon : TagIcon
 
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-lux-cream/16 bg-lux-cream/8 px-2.5 py-[3px] text-[11px] leading-none font-semibold text-lux-text-soft">
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-foreground/16 bg-foreground/8 px-2.5 py-[3px] text-[11px] leading-none font-semibold text-fg-2">
       <Icon aria-hidden="true" className="size-3" />
       {MARGIN.commercialMode[commercialMode]}
     </span>
@@ -80,10 +80,10 @@ export function CommercialModeBadge({
 // information du tableau, pas un sens : la couleur reste au sens.
 export function ZoneBadge({ zone }: { zone: TransactionType["zone"] }) {
   if (!zone) {
-    return <span className="text-lux-muted">{MARGIN.noZone}</span>
+    return <span className="text-muted-foreground">{MARGIN.noZone}</span>
   }
   return (
-    <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-lux-cream/16 bg-lux-cream/8 px-2.5 py-[3px] text-[11px] leading-none font-semibold text-lux-text-soft">
+    <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-foreground/16 bg-foreground/8 px-2.5 py-[3px] text-[11px] leading-none font-semibold text-fg-2">
       <MapPinIcon aria-hidden="true" className="size-3 shrink-0" />
       <span className="truncate">{zone.name}</span>
     </span>

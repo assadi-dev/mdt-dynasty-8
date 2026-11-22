@@ -315,7 +315,7 @@ describe("PropertiesPageClient — panneau « Filtres »", () => {
     expect(
       screen.getByRole("button", { name: PROPERTY.filter.button })
     ).toHaveTextContent(/^Filtres$/)
-    expect(filtersButton()).not.toHaveClass("text-lux-gold")
+    expect(filtersButton()).not.toHaveClass("text-gold")
 
     await openFilters()
     await choose(PROPERTY.filter.online.label, PROPERTY.filter.online.offline)
@@ -336,7 +336,7 @@ describe("PropertiesPageClient — panneau « Filtres »", () => {
     expect(
       filtersButton().querySelector("[aria-hidden='true']:not(svg)")
     ).toHaveTextContent("2")
-    expect(filtersButton()).toHaveClass("text-lux-gold")
+    expect(filtersButton()).toHaveClass("text-gold")
   })
 
   test("un seul filtre s'annonce au singulier ; la recherche ne compte pas", async () => {
@@ -435,7 +435,7 @@ describe("PropertiesPageClient — panneau « Filtres »", () => {
       name: PROPERTY.filter.online.label,
     })
     expect(online).toHaveTextContent(PROPERTY.filter.online.offline)
-    expect(online).toHaveClass("text-lux-gold")
+    expect(online).toHaveClass("text-gold")
 
     press(screen.getByRole("button", { name: PROPERTY.filter.reset }))
     expect(online).toHaveTextContent(PROPERTY.filter.online.all)

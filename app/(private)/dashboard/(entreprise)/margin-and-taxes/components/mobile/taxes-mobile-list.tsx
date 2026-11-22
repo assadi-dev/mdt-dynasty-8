@@ -81,7 +81,7 @@ export function TaxesMobileList({
             tone={TAX_TONE}
             title={tax.name}
             subtitle={
-              <span className="truncate text-[11.5px] text-lux-muted">
+              <span className="truncate text-[11.5px] text-muted-foreground">
                 {tax.description ?? TAX.noValue}
               </span>
             }

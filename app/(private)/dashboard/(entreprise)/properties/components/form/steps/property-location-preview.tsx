@@ -53,7 +53,7 @@ function LocationMap({
   return (
     // Sur mobile, carrée (1:1, demande du 18/10/2026) ; à partir de `md`, toute la hauteur
     // que l'étape lui laisse, et au moins les 260 px de la maquette.
-    <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-lux-cream/12 md:aspect-auto md:min-h-65 md:flex-1">
+    <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-foreground/12 md:aspect-auto md:min-h-65 md:flex-1">
       <GtaMap
         positions={position ? [position] : []}
         wheelZoom="modifier"
@@ -69,7 +69,7 @@ function LocationMap({
         label={PROPERTY.form.openMap}
         aria-haspopup="dialog"
         onClick={openMap}
-        className="absolute top-3 right-3 z-10 [&_svg]:size-3.5 [&_svg]:text-lux-gold"
+        className="absolute top-3 right-3 z-10 [&_svg]:size-3.5 [&_svg]:text-gold"
       >
         <Maximize2Icon aria-hidden="true" />
       </GtaMapButton>

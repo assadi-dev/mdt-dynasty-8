@@ -27,9 +27,9 @@ export function SavingPropertyModal({
       />
       <div
         role="status"
-        className="flex items-center gap-3 rounded-lg border border-lux-cream/12 bg-lux-surface-1 px-4 py-3.5 text-sm text-lux-muted"
+        className="flex items-center gap-3 rounded-lg border border-foreground/12 bg-card px-4 py-3.5 text-sm text-muted-foreground"
       >
-        <LoaderSpinner aria-hidden="true" className="h-6 w-6 text-lux-gold" />
+        <LoaderSpinner aria-hidden="true" className="h-6 w-6 text-gold" />
         {T.status}
       </div>
     </>

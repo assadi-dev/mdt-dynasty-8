@@ -16,7 +16,7 @@ import type { FeaturedDraftProperty } from "../types/featured-properties"
 const text = FEATURED_PROPERTY.order
 
 const MOVE_BUTTON =
-  "grid h-[18px] w-[22px] place-items-center rounded-[5px] bg-lux-cream/6 text-lux-cream outline-none transition-colors hover:bg-lux-cream/12 focus-visible:shadow-lux-focus disabled:cursor-default disabled:bg-transparent disabled:opacity-30"
+  "grid h-[18px] w-[22px] place-items-center rounded-[5px] bg-foreground/6 text-foreground outline-none transition-colors hover:bg-foreground/12 focus-visible:shadow-lux-focus disabled:cursor-default disabled:bg-transparent disabled:opacity-30"
 
 const TAG =
   "rounded-full px-1.5 py-px text-[10px] font-semibold whitespace-nowrap"
@@ -57,13 +57,13 @@ export function FeaturedPropertyRow({
 
   return (
     <div data-swapy-item={property.id} className="group/item size-full">
-      <div className="flex items-center gap-2 rounded-[10px] border border-lux-cream/12 bg-lux-cream/8 py-2 pr-2 pl-2 transition-colors group-data-[swapy-dragging]/item:bg-[color-mix(in_oklab,var(--color-lux-cream)_8%,var(--color-lux-surface-1))] group-data-[swapy-dragging]/item:shadow-lg">
+      <div className="flex items-center gap-2 rounded-[10px] border border-foreground/12 bg-foreground/8 py-2 pr-2 pl-2 transition-colors group-data-[swapy-dragging]/item:bg-[color-mix(in_oklab,var(--foreground)_8%,var(--card))] group-data-[swapy-dragging]/item:shadow-lg">
         <span
           data-swapy-handle={canEdit ? "" : undefined}
           title={text.dragHandle(property.name)}
           aria-hidden="true"
           className={cn(
-            "grid size-[15px] shrink-0 cursor-grab touch-manipulation place-items-center text-lux-muted active:cursor-grabbing",
+            "grid size-[15px] shrink-0 cursor-grab touch-manipulation place-items-center text-muted-foreground active:cursor-grabbing",
             !canEdit && "invisible"
           )}
         >
@@ -72,7 +72,7 @@ export function FeaturedPropertyRow({
 
         <span
           aria-hidden="true"
-          className="w-5 shrink-0 font-lux text-lg leading-none text-lux-gold"
+          className="w-5 shrink-0 font-lux text-lg leading-none text-gold"
         >
           {String(rank).padStart(2, "0")}
         </span>
@@ -84,15 +84,15 @@ export function FeaturedPropertyRow({
         />
 
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="truncate text-[13px] font-semibold text-lux-cream">
+          <span className="truncate text-[13px] font-semibold text-foreground">
             {property.name}
           </span>
-          <span className="flex flex-wrap items-center gap-1 text-[11px] text-lux-muted">
+          <span className="flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground">
             <span>{place}</span>
             <span
               className={cn(
                 TAG,
-                "bg-lux-cream/10 text-lux-cream",
+                "bg-foreground/10 text-foreground",
                 property.isOnline && "hidden"
               )}
             >
@@ -101,7 +101,7 @@ export function FeaturedPropertyRow({
             <span
               className={cn(
                 TAG,
-                "bg-lux-cream/10 text-lux-cream",
+                "bg-foreground/10 text-foreground",
                 property.coverUrl !== null && "hidden"
               )}
             >
@@ -110,7 +110,7 @@ export function FeaturedPropertyRow({
             <span
               className={cn(
                 TAG,
-                "bg-lux-gold/20 text-lux-gold-soft",
+                "bg-primary/20 text-gold-soft",
                 property.isAvailable && "hidden"
               )}
             >
@@ -151,7 +151,7 @@ export function FeaturedPropertyRow({
             aria-label={text.remove(property.name)}
             disabled={!canEdit}
             onClick={onRemove}
-            className="grid size-7 place-items-center rounded-[7px] border border-lux-cream/12 text-lux-muted transition-colors outline-none hover:bg-lux-cream/8 hover:text-lux-cream focus-visible:shadow-lux-focus"
+            className="grid size-7 place-items-center rounded-[7px] border border-foreground/12 text-muted-foreground transition-colors outline-none hover:bg-foreground/8 hover:text-foreground focus-visible:shadow-lux-focus"
           >
             <XIcon aria-hidden="true" className="size-3.5" />
           </button>

@@ -75,7 +75,7 @@ export function AssignEmployeeZonesModal({
       <EmployeeNamesList employees={employees} />
       <ZonesMultiSelect value={value} onChange={setChoice} />
       {choice !== null && value.length === 0 ? (
-        <p className="-mt-3 text-xs text-lux-text-dim">
+        <p className="-mt-3 text-xs text-meta">
           {EMPLOYEE.assignZone.noneHint}
         </p>
       ) : null}

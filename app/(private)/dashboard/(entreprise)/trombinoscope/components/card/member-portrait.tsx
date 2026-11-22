@@ -41,14 +41,14 @@ export function MemberPortrait({ member }: { member: TeamMember }) {
   }
 
   return (
-    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[radial-gradient(ellipse_at_50%_35%,#2a2219,var(--color-lux-surface-1))] pb-10">
+    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[radial-gradient(ellipse_at_50%_35%,#2a2219,var(--card))] pb-10">
       <span
         aria-hidden="true"
-        className="grid size-[76px] place-items-center rounded-full border border-lux-gold/16 bg-lux-gold/16 text-[26px] font-semibold tracking-[1px] text-lux-gold"
+        className="grid size-[76px] place-items-center rounded-full border border-primary/16 bg-primary/16 text-[26px] font-semibold tracking-[1px] text-gold"
       >
         {toInitials(member)}
       </span>
-      <span className="inline-flex items-center gap-[5px] text-[11px] text-lux-muted">
+      <span className="inline-flex items-center gap-[5px] text-[11px] text-muted-foreground">
         <CameraOffIcon aria-hidden="true" className="size-[11px]" />
         {TEAM_MEMBER.card.noPhoto}
       </span>

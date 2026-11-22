@@ -9,13 +9,13 @@ const SKELETON_CARDS = 5
 
 function CardSkeleton() {
   return (
-    <li className="flex items-center gap-3 rounded-[14px] border border-lux-cream/12 bg-lux-surface-1 p-3.5">
-      <Skeleton className="size-10 shrink-0 rounded-[11px] bg-lux-cream/8" />
+    <li className="flex items-center gap-3 rounded-[14px] border border-foreground/12 bg-card p-3.5">
+      <Skeleton className="size-10 shrink-0 rounded-[11px] bg-foreground/8" />
       <div className="flex flex-1 flex-col gap-2">
-        <Skeleton className="h-4 w-3/5 bg-lux-cream/8" />
-        <Skeleton className="h-3 w-2/5 bg-lux-cream/8" />
+        <Skeleton className="h-4 w-3/5 bg-foreground/8" />
+        <Skeleton className="h-3 w-2/5 bg-foreground/8" />
       </div>
-      <Skeleton className="h-5 w-14 bg-lux-cream/8" />
+      <Skeleton className="h-5 w-14 bg-foreground/8" />
     </li>
   )
 }

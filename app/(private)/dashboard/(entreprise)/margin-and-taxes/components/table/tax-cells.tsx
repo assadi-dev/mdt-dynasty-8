@@ -17,10 +17,10 @@ export function TaxIdentityCell({ tax }: { tax: Tax }) {
         <TAX_TONE.icon className={`size-4 ${TAX_TONE.text}`} />
       </span>
       <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="truncate text-[13px] font-semibold text-lux-cream group-data-[active=true]/row:text-lux-gold-soft">
+        <span className="truncate text-[13px] font-semibold text-foreground group-data-[active=true]/row:text-gold-soft">
           {tax.name}
         </span>
-        <span className="max-w-[320px] truncate text-[11px] text-lux-muted">
+        <span className="max-w-[320px] truncate text-[11px] text-muted-foreground">
           {tax.description ?? TAX.noValue}
         </span>
       </div>
@@ -31,7 +31,7 @@ export function TaxIdentityCell({ tax }: { tax: Tax }) {
 // Fixe ou Pourcentage, en pastille.
 export function TaxTypeCell({ tax }: { tax: Tax }) {
   return (
-    <span className="inline-flex items-center rounded-full border border-lux-cream/12 bg-lux-cream/6 px-2.5 py-1 text-[11.5px] leading-none font-semibold text-lux-text-soft">
+    <span className="inline-flex items-center rounded-full border border-foreground/12 bg-foreground/6 px-2.5 py-1 text-[11.5px] leading-none font-semibold text-fg-2">
       {TAX.type[tax.type]}
     </span>
   )

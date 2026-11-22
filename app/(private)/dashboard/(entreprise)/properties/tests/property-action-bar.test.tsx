@@ -109,13 +109,13 @@ describe("PropertyActionBar", () => {
   test("un « Continuer » refusé met le rappel en corail", () => {
     setup({ blockedCount: 1 })
 
-    expect(screen.getByRole("status")).toHaveClass("text-lux-alert-soft")
+    expect(screen.getByRole("status")).toHaveClass("text-danger-text")
   })
 
   test("sans refus, le rappel reste atténué", () => {
     setup({ blockedCount: 0 })
 
-    expect(screen.getByRole("status")).toHaveClass("text-lux-muted")
-    expect(screen.getByRole("status")).not.toHaveClass("text-lux-alert-soft")
+    expect(screen.getByRole("status")).toHaveClass("text-muted-foreground")
+    expect(screen.getByRole("status")).not.toHaveClass("text-danger-text")
   })
 })

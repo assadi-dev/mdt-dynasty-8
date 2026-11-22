@@ -16,7 +16,7 @@ export function DecoratorPhotoFrame({
   return (
     <div
       className={cn(
-        "grid aspect-[3/4] w-[96px] shrink-0 place-items-center overflow-hidden rounded-lg border border-lux-cream/12 bg-lux-gold/16",
+        "grid aspect-[3/4] w-[96px] shrink-0 place-items-center overflow-hidden rounded-lg border border-foreground/12 bg-primary/16",
         className
       )}
     >
@@ -26,7 +26,7 @@ export function DecoratorPhotoFrame({
       ) : (
         <span
           aria-hidden="true"
-          className="text-2xl font-semibold tracking-wide text-lux-gold"
+          className="text-2xl font-semibold tracking-wide text-gold"
         >
           {initials}
         </span>

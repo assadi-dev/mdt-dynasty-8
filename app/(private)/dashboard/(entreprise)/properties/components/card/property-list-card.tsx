@@ -34,7 +34,7 @@ function FooterToggle({
 
   return (
     <div className="flex items-center gap-2">
-      <span className="hidden text-xs font-medium text-lux-muted sm:inline">
+      <span className="hidden text-xs font-medium text-muted-foreground sm:inline">
         {label}
       </span>
       <PropertyToggle
@@ -116,7 +116,7 @@ export function PropertyListCard({
         <DataTableRowActions
           label={`${LIST.table.actionsFor} ${property.name}`}
           actions={items}
-          triggerClassName="size-7 rounded-full bg-lux-ink/85 text-lux-cream hover:bg-lux-ink dark:hover:bg-lux-ink data-popup-open:bg-lux-ink"
+          triggerClassName="size-7 rounded-full bg-background/85 text-foreground hover:bg-background dark:hover:bg-background data-popup-open:bg-background"
         />
       }
       footer={

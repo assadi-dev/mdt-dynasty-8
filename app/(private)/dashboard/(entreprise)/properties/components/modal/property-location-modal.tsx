@@ -107,7 +107,7 @@ export function PropertyLocationModal({
           // Presque carrée (demande du 18/10/2026), mais jamais au point de faire déborder la fenêtre :
           // le reste de la fenêtre (en-tête, champs, rappel, pied, marges) prend environ 344 px, et
           // 480 sur mobile, où X et Y s'empilent.
-          className="aspect-square max-h-[calc(100dvh-480px)] min-h-50 w-full border border-lux-cream/12 sm:max-h-[calc(100dvh-344px)] sm:min-h-75"
+          className="aspect-square max-h-[calc(100dvh-480px)] min-h-50 w-full border border-foreground/12 sm:max-h-[calc(100dvh-344px)] sm:min-h-75"
         />
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -125,13 +125,13 @@ export function PropertyLocationModal({
           />
         </div>
 
-        <p className="flex items-center gap-1.75 text-[11.5px] leading-3.5 text-lux-muted">
+        <p className="flex items-center gap-1.75 text-[11.5px] leading-3.5 text-muted-foreground">
           <InfoIcon aria-hidden="true" className="size-3.25 shrink-0" />
           {TEXT.hint}
         </p>
 
         {/* Le pied de la maquette : un trait sur toute la largeur, puis les boutons à droite. */}
-        <div className="-mx-6 mt-1 -mb-6 flex flex-col-reverse gap-2.5 border-t border-lux-cream/12 px-6 py-4 sm:flex-row sm:justify-end">
+        <div className="-mx-6 mt-1 -mb-6 flex flex-col-reverse gap-2.5 border-t border-foreground/12 px-6 py-4 sm:flex-row sm:justify-end">
           <Button
             type="button"
             variant="outline"

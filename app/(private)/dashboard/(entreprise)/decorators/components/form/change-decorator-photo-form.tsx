@@ -37,7 +37,7 @@ export function ChangeDecoratorPhotoForm({
         alt={toFullName(decorator)}
         initials={toInitials(decorator)}
       />
-      <span className="text-xs text-lux-muted">
+      <span className="text-xs text-muted-foreground">
         {decorator.photoUrl
           ? DECORATOR.form.photo.current
           : DECORATOR.form.photo.emptyTitle}
@@ -58,7 +58,7 @@ export function ChangeDecoratorPhotoForm({
             variant="ghost"
             onClick={remove}
             disabled={isPending}
-            className="h-10 gap-2 rounded-md px-4 font-semibold text-lux-alert-soft/75 hover:bg-lux-alert/12 hover:text-lux-alert-soft"
+            className="h-10 gap-2 rounded-md px-4 font-semibold text-danger-text/75 hover:bg-danger/12 hover:text-danger-text"
           >
             <Trash2Icon aria-hidden="true" />
             {PHOTO_CROPPER.remove}

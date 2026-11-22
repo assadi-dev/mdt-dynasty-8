@@ -76,9 +76,9 @@ export function FeaturedPropertiesPicker({
   return (
     <section
       aria-labelledby={titleId}
-      className="flex min-w-0 flex-col gap-3.5 rounded-xl border border-lux-cream/12 bg-lux-surface-1 p-5 lg:min-h-0"
+      className="flex min-w-0 flex-col gap-3.5 rounded-xl border border-foreground/12 bg-card p-5 lg:min-h-0"
     >
-      <h2 id={titleId} className="text-sm font-bold text-lux-cream">
+      <h2 id={titleId} className="text-sm font-bold text-foreground">
         {text.title}
       </h2>
 
@@ -111,12 +111,12 @@ export function FeaturedPropertiesPicker({
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <span
           aria-live="polite"
-          className="rounded-full bg-lux-cream/6 px-2.5 py-1 text-[11.5px] font-semibold text-lux-muted"
+          className="rounded-full bg-foreground/6 px-2.5 py-1 text-[11.5px] font-semibold text-muted-foreground"
         >
           {text.count(properties.length)}
         </span>
         <div className="flex min-w-[200px] flex-1 items-center gap-2.5">
-          <span className="text-[11.5px] font-semibold text-lux-muted">
+          <span className="text-[11.5px] font-semibold text-muted-foreground">
             {text.selection}
           </span>
           <SegmentBar
@@ -125,7 +125,7 @@ export function FeaturedPropertiesPicker({
             label={text.progress(draft.length)}
             className="flex-1 gap-1"
           />
-          <span className="text-xs font-bold text-lux-gold">
+          <span className="text-xs font-bold text-gold">
             {text.counter(draft.length)}
           </span>
         </div>
