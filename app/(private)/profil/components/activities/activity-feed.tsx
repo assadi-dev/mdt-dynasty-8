@@ -1,20 +1,22 @@
 "use client"
 
-import { SearchIcon } from "lucide-react"
+import { FilterIcon, SearchIcon } from "lucide-react"
 import { useMemo } from "react"
 
 import { AuditLogFeed } from "@/components/shared/AuditLog/audit-log-feed"
+import { DataTableMultiSelectFilter } from "@/components/shared/DataTable/data-table-multi-select-filter"
 import LoaderSpinner from "@/components/shared/Icons/LoaderSpinner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import type { ActivityFilter } from "@/features/audit/dto/schema"
+import { ACTIVITY } from "@/constants/activity"
+import type { ActivityType } from "@/features/audit/dto/schema"
 import { cn } from "@/lib/utils"
 
 import {
   useActivityFeed,
   type ActivityFilters,
 } from "../../hooks/use-activities"
-import { ACTIVITY_FILTER_OPTIONS } from "./activity-meta"
+import { ACTIVITY_TYPE_OPTIONS } from "./activity-meta"
 
 const SKELETON_ROWS = 5
 
@@ -23,14 +25,15 @@ export function ActivityFeed({
   filters,
   searchInput,
   onSearchInputChange,
-  onTypeChange,
+  onTypesChange,
 }: {
   userId: string
   // `filters.search` est la recherche temporisée ; `searchInput` ce que la personne tape.
   filters: ActivityFilters
   searchInput: string
   onSearchInputChange: (value: string) => void
-  onTypeChange: (type: ActivityFilter) => void
+  // Le choix multiple des catégories : `[]` = toutes celles du profil.
+  onTypesChange: (types: ActivityType[]) => void
 }) {
   const feed = useActivityFeed(userId, filters)
   const items = useMemo(
@@ -45,31 +48,16 @@ export function ActivityFeed({
       className="flex flex-col rounded-2xl border border-lux-cream/12 bg-lux-surface-1"
     >
       <div className="flex flex-col gap-3 border-b border-lux-cream/12 p-4 lg:flex-row lg:items-center lg:justify-between">
-        <div
-          role="group"
-          aria-label="Filtrer par catégorie"
-          className="flex gap-2 overflow-x-auto pb-1 lg:pb-0"
-        >
-          {ACTIVITY_FILTER_OPTIONS.map((option) => {
-            const active = filters.type === option.value
-            return (
-              <button
-                key={option.value}
-                type="button"
-                aria-pressed={active}
-                onClick={() => onTypeChange(option.value)}
-                className={cn(
-                  "h-8 shrink-0 rounded-full border px-3.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-lux-gold/50",
-                  active
-                    ? "border-lux-gold/50 bg-lux-gold/16 text-lux-gold-soft"
-                    : "border-lux-cream/12 text-lux-text-nav hover:bg-lux-surface-3 hover:text-lux-cream"
-                )}
-              >
-                {option.label}
-              </button>
-            )
-          })}
-        </div>
+        <DataTableMultiSelectFilter
+          label={ACTIVITY.types.label}
+          allLabel={ACTIVITY.types.all}
+          searchPlaceholder={ACTIVITY.types.search}
+          emptyText={ACTIVITY.types.empty}
+          options={ACTIVITY_TYPE_OPTIONS}
+          value={filters.types}
+          onValueChange={(types) => onTypesChange(types as ActivityType[])}
+          icon={FilterIcon}
+        />
         <div className="relative lg:w-64">
           <SearchIcon
             aria-hidden="true"

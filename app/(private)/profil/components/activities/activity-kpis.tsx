@@ -1,6 +1,6 @@
 "use client"
 
-import type { ActivityPeriod } from "@/features/audit/dto/schema"
+import type { Period } from "@/lib/period"
 import { cn } from "@/lib/utils"
 
 import { useActivitySummary } from "../../hooks/use-activities"
@@ -17,7 +17,7 @@ export function ActivityKpis({
   period,
 }: {
   userId: string
-  period: ActivityPeriod
+  period: Period
 }) {
   const { data, isPending, isError } = useActivitySummary(userId, period)
 
@@ -62,9 +62,10 @@ export function ActivityKpis({
                 <p
                   className={cn(
                     "text-xs",
-                    kpi.delta > 0 && "text-lux-gold-soft",
-                    kpi.delta === 0 && "text-lux-text-dim",
-                    kpi.delta < 0 && "text-lux-alert-soft"
+                    kpi.delta !== null && kpi.delta > 0 && "text-lux-gold-soft",
+                    (kpi.delta === null || kpi.delta === 0) &&
+                      "text-lux-text-dim",
+                    kpi.delta !== null && kpi.delta < 0 && "text-lux-alert-soft"
                   )}
                 >
                   {formatKpiDelta(kpi.delta)}

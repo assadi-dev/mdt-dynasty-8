@@ -11,7 +11,7 @@ import { DASHBOARD } from "@/constants/dashboard"
 import { cn } from "@/lib/utils"
 
 import { useDashboardPeriod } from "../../hooks/dashboard-period-context"
-import { useCurrentMinute } from "../../hooks/use-current-minute"
+import { useCurrentMinute } from "@/hooks/use-current-minute"
 import {
   formatDayLabel,
   formatRate,
