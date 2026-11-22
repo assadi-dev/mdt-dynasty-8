@@ -52,10 +52,10 @@ export function AuditLogFeed<T extends AuditLogFeedItem>({
     <>
       {days.map((day) => (
         <section key={day.key} aria-label={day.label}>
-          <h3 className="mb-2 text-[11px] font-semibold tracking-widest text-lux-text-dim uppercase">
+          <h3 className="mb-2 text-[11px] font-semibold tracking-widest text-meta uppercase">
             {day.label}
           </h3>
-          <ul className="flex flex-col divide-y divide-lux-cream/8">
+          <ul className="flex flex-col divide-y divide-foreground/8">
             {day.items.map((item) => (
               <AuditLogFeedRow
                 key={item.id}
@@ -85,11 +85,11 @@ function AuditLogFeedRow<T extends AuditLogFeedItem>({
     <>
       <AuditLogMedallion category={item.category} action={item.action} />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-left">
-        <p className="truncate text-sm font-medium text-lux-cream">
+        <p className="truncate text-sm font-medium text-foreground">
           {feedItemTitle(item)}
         </p>
         {item.summary || author ? (
-          <p className="flex min-w-0 items-center gap-1.5 truncate text-xs text-lux-muted">
+          <p className="flex min-w-0 items-center gap-1.5 truncate text-xs text-muted-foreground">
             {author ? (
               <>
                 <PersonAvatar
@@ -109,13 +109,13 @@ function AuditLogFeedRow<T extends AuditLogFeedItem>({
         ) : null}
       </div>
       {item.amount !== null ? (
-        <span className="hidden shrink-0 rounded-full bg-lux-gold/16 px-2.5 py-1 text-xs font-semibold text-lux-gold-soft sm:inline">
+        <span className="hidden shrink-0 rounded-full bg-primary/16 px-2.5 py-1 text-xs font-semibold text-gold-soft sm:inline">
           {formatAmount(item.amount, item.commercialMode === "rental")}
         </span>
       ) : null}
       <time
         dateTime={item.createdAt.toISOString()}
-        className="w-11 shrink-0 text-right text-xs text-lux-text-dim tabular-nums"
+        className="w-11 shrink-0 text-right text-xs text-meta tabular-nums"
       >
         {formatTime(item.createdAt)}
       </time>
@@ -127,7 +127,7 @@ function AuditLogFeedRow<T extends AuditLogFeedItem>({
         <button
           type="button"
           onClick={() => onSelect(item)}
-          className="flex w-full items-center gap-3 rounded-lg py-3 outline-none focus-visible:ring-2 focus-visible:ring-lux-gold/50"
+          className="flex w-full items-center gap-3 rounded-lg py-3 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
         >
           {content}
         </button>

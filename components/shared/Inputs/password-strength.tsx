@@ -75,11 +75,11 @@ export function getPasswordStrength(password: string) {
 const BAR_COUNT = RULES.length
 
 const BAR_COLOR: Record<PasswordStrengthLevel, string> = {
-  empty: "bg-lux-cream/12",
-  weak: "bg-lux-alert",
-  fair: "bg-lux-gold/60",
-  good: "bg-lux-gold",
-  strong: "bg-lux-gold-soft",
+  empty: "bg-foreground/12",
+  weak: "bg-danger",
+  fair: "bg-primary/60",
+  good: "bg-primary",
+  strong: "bg-primary-soft",
 }
 
 export function PasswordStrength({
@@ -116,7 +116,7 @@ export function PasswordStrength({
         </div>
         <span
           aria-live="polite"
-          className="min-w-14 text-right text-xs font-medium text-lux-text-soft"
+          className="min-w-14 text-right text-xs font-medium text-fg-2"
         >
           {label}
         </span>
@@ -129,7 +129,7 @@ export function PasswordStrength({
             data-passed={rule.passed}
             className={cn(
               "flex items-center gap-2 text-xs transition-colors",
-              rule.passed ? "text-lux-text-soft" : "text-lux-text-dim"
+              rule.passed ? "text-fg-2" : "text-meta"
             )}
           >
             <span
@@ -137,8 +137,8 @@ export function PasswordStrength({
               className={cn(
                 "grid size-4 shrink-0 place-items-center rounded-full border transition-colors",
                 rule.passed
-                  ? "border-lux-gold bg-lux-gold text-lux-ink"
-                  : "border-lux-cream/20"
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-foreground/20"
               )}
             >
               {rule.passed ? (

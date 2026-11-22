@@ -46,7 +46,7 @@ export function PhotoCropperField({
         </>
       )}
       {error ? (
-        <p id={errorId} role="alert" className="text-sm text-lux-alert-soft">
+        <p id={errorId} role="alert" className="text-sm text-danger-text">
           {error}
         </p>
       ) : null}

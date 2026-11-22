@@ -168,7 +168,7 @@ describe("ModalProvider", () => {
     click(screen.getByRole("button", { name: "Large" }))
     const dialog = await screen.findByRole("dialog")
 
-    expect(dialog).toHaveClass("sm:max-w-lg", "ma-classe", "theme-lux")
+    expect(dialog).toHaveClass("sm:max-w-lg", "ma-classe", "")
     expect(dialog).not.toHaveClass("sm:max-w-sm")
   })
 
@@ -244,7 +244,7 @@ describe("FormModalContent", () => {
     // Dans le titre, avant le texte : à sa gauche, sur sa ligne.
     expect(heading.firstElementChild).toBe(icon)
     expect(icon).toHaveAttribute("aria-hidden", "true")
-    expect(icon).toHaveClass("text-lux-gold")
+    expect(icon).toHaveClass("text-gold")
   })
 
   test("sans icône, le titre n'en porte pas", async () => {
@@ -424,7 +424,7 @@ describe("CustomFormModalContent", () => {
     const dialog = await screen.findByRole("dialog", { name: "Mot de passe" })
     const badge = dialog.querySelector('[data-slot="modal-icon-badge"]')
     expect(badge).not.toBeNull()
-    expect(badge).toHaveClass("text-lux-gold")
+    expect(badge).toHaveClass("text-gold")
     expect(badge).toHaveAttribute("aria-hidden", "true")
     expect(within(dialog).getByText("Temporaire.")).toBeInTheDocument()
     expect(
@@ -439,7 +439,7 @@ describe("CustomFormModalContent", () => {
     click(screen.getByRole("button", { name: "Alerte" }))
     const alert = await screen.findByRole("dialog", { name: "Danger" })
     expect(alert.querySelector('[data-slot="modal-icon-badge"]')).toHaveClass(
-      "text-lux-alert-soft"
+      "text-danger-text"
     )
   })
 })
@@ -548,7 +548,7 @@ describe("ConfirmModalContent", () => {
 
     const icon = titleIcon(dialog)
     expect(icon).not.toBeNull()
-    expect(icon).toHaveClass("text-lux-alert-soft")
+    expect(icon).toHaveClass("text-danger-text")
     expect(
       within(dialog).getByRole("heading", { name: "Supprimer ?" })
         .firstElementChild

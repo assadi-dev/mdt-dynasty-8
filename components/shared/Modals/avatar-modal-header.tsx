@@ -27,7 +27,7 @@ export function AvatarModalHeader({
       media={
         <Avatar role="img" aria-label={fullName} className="size-12">
           {src ? <AvatarImage src={src} alt="" /> : null}
-          <AvatarFallback className="bg-lux-gold/16 text-base font-semibold text-lux-gold">
+          <AvatarFallback className="bg-primary/16 text-base font-semibold text-gold">
             {initials ?? showUserInitials(fullName)}
           </AvatarFallback>
         </Avatar>

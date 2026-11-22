@@ -22,8 +22,8 @@ const SIZE_CLASS = {
   lg: "sm:max-w-lg",
 } satisfies Record<ModalSize, string>
 
-// La fenêtre est rendue dans un portail, hors du shell `theme-lux` : elle reprend la classe.
-const MODAL_CLASS = "theme-lux gap-5 p-6 ring-lux-cream/12"
+// La fenêtre est rendue dans un portail, hors du shell `` : elle reprend la classe.
+const MODAL_CLASS = "gap-5 p-6 ring-foreground/12"
 
 // La fenêtre unique de l'application : `useModalController().open({ components })` y affiche
 // n'importe quel contenu (formulaire, confirmation…). Monté une fois, dans `Providers`, sous

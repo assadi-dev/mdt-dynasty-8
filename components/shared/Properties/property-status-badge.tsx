@@ -13,9 +13,9 @@ export const toStatus = ({
 
 // La couleur du point : or (en ligne), `lux-alert` (indisponible), `lux-muted` (hors ligne).
 const DOT: Record<PropertyStatus, string> = {
-  online: "bg-lux-gold",
-  unavailable: "bg-lux-alert",
-  offline: "bg-lux-muted",
+  online: "bg-primary",
+  unavailable: "bg-danger",
+  offline: "bg-muted-foreground",
 }
 
 // La pastille posée sur la photo d'une carte : fond `lux-ink` à 80 %, rayon plein, un point de 6 px et l'état en
@@ -33,7 +33,7 @@ export function PropertyStatusBadge({
     <span
       data-slot="property-status"
       className={cn(
-        "inline-flex h-5 items-center gap-1.5 rounded-full bg-lux-ink/85 px-2 text-[10px] font-semibold text-lux-cream sm:h-[22px] sm:px-[9px] sm:text-[11px]",
+        "inline-flex h-5 items-center gap-1.5 rounded-full bg-background/85 px-2 text-[10px] font-semibold text-foreground sm:h-[22px] sm:px-[9px] sm:text-[11px]",
         className
       )}
     >

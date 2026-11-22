@@ -27,7 +27,7 @@ export function PropertyCover({
   return (
     <span
       className={cn(
-        "block h-[42px] w-[60px] shrink-0 overflow-hidden rounded-lg border border-lux-cream/12 bg-lux-surface-3",
+        "block h-[42px] w-[60px] shrink-0 overflow-hidden rounded-lg border border-foreground/12 bg-surface-warm",
         offline && "opacity-45",
         className
       )}

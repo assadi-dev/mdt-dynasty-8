@@ -28,7 +28,7 @@ export function SearchField({
     <div className={cn("relative w-full", className)}>
       <SearchIcon
         aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 left-3 size-[15px] -translate-y-1/2 text-lux-muted"
+        className="pointer-events-none absolute top-1/2 left-3 size-[15px] -translate-y-1/2 text-muted-foreground"
       />
       <Input
         type="search"
@@ -37,7 +37,7 @@ export function SearchField({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         className={cn(
-          "h-[38px] rounded-[10px] border-lux-cream/12 bg-lux-surface-1 pr-3 pl-[37px] text-[12.5px] text-lux-cream placeholder:text-lux-muted focus-visible:border-lux-gold/50 focus-visible:shadow-lux-focus focus-visible:ring-0 dark:bg-lux-surface-1",
+          "h-[38px] rounded-[10px] border-foreground/12 bg-card pr-3 pl-[37px] text-[12.5px] text-foreground placeholder:text-muted-foreground focus-visible:border-ring/50 focus-visible:shadow-lux-focus focus-visible:ring-0 dark:bg-card",
           inputClassName
         )}
       />

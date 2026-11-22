@@ -37,7 +37,7 @@ export function DataTableColumnHeader<TData extends RowData>({
     <TableHead
       aria-sort={sorted ? ARIA_SORT[sorted] : undefined}
       className={cn(
-        "h-[37px] px-3 text-[10.5px] font-semibold tracking-[0.08em] text-lux-muted uppercase",
+        "h-[37px] px-3 text-[10.5px] font-semibold tracking-[0.08em] text-muted-foreground uppercase",
         meta?.headerClassName
       )}
     >
@@ -53,8 +53,8 @@ export function DataTableColumnHeader<TData extends RowData>({
                 : ""
           }`}
           className={cn(
-            "-mx-1 inline-flex items-center gap-1.5 rounded px-1 py-0.5 uppercase outline-none hover:text-lux-cream focus-visible:shadow-lux-focus",
-            sorted && "text-lux-gold"
+            "-mx-1 inline-flex items-center gap-1.5 rounded px-1 py-0.5 uppercase outline-none hover:text-foreground focus-visible:shadow-lux-focus",
+            sorted && "text-gold"
           )}
         >
           <FlexRender header={header} />

@@ -41,7 +41,7 @@ export function GtaMapButton({
           if (!disabled) onClick()
         }}
         className={cn(
-          "grid size-[34px] place-items-center rounded-[9px] border border-lux-cream/18 bg-lux-ink/85 text-lux-cream transition-colors outline-none hover:bg-lux-ink focus-visible:shadow-lux-focus aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:bg-lux-ink/85 [&_svg]:size-3.75",
+          "grid size-[34px] place-items-center rounded-[9px] border border-foreground/18 bg-background/85 text-foreground transition-colors outline-none hover:bg-background focus-visible:shadow-lux-focus aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:bg-background/85 [&_svg]:size-3.75",
           className
         )}
         {...props}

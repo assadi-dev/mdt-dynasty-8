@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils"
 // Le menu des barres d'outils du back-office (maquette BO V4) : 38 px comme `SearchField`, fond
 // `lux-surface-1`, icône à gauche, valeur choisie en 12,5 px, chevron à droite.
 const TRIGGER =
-  "gap-2 rounded-[10px] border-lux-cream/12 bg-lux-surface-1 px-3 text-[12.5px] font-semibold text-lux-cream data-[size=default]:h-[38px] dark:bg-lux-surface-1 dark:hover:bg-lux-surface-3"
+  "gap-2 rounded-[10px] border-foreground/12 bg-card px-3 text-[12.5px] font-semibold text-foreground data-[size=default]:h-[38px] dark:bg-card dark:hover:bg-surface-warm"
 
 export type MenuSelectItem = { value: string; label: string }
 
@@ -49,14 +49,14 @@ export function MenuSelect({
     >
       <SelectTrigger aria-label={label} className={cn(TRIGGER, className)}>
         {Icon && (
-          <Icon aria-hidden="true" className="size-3.5 text-lux-muted" />
+          <Icon aria-hidden="true" className="size-3.5 text-muted-foreground" />
         )}
         <SelectValue>{renderValue}</SelectValue>
       </SelectTrigger>
       <SelectContent
         alignItemWithTrigger={false}
         align="end"
-        className="theme-lux ring-lux-cream/12"
+        className="ring-foreground/12"
       >
         {items.map((item) => (
           <SelectItem key={item.value} value={item.value}>
