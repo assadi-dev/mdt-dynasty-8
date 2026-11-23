@@ -1,7 +1,7 @@
 # Palette « Dynasty » — le thème vert, jaune et encre sur l'ivoire (variante C « Forêt »)
 
 **Décidée le 23/11/2026** : l'utilisateur a demandé un **nouveau thème nommé « dynasty »**, qui reprend l'ivoire du mode clair (`palette-ivoire.md`) et y ajoute trois couleurs :
-`#18713C` (vert), `#F2C335` (jaune) et `#141412` (encre). Trois variantes ont été dessinées sur la page du journal d'audit ; **la C « Forêt » est retenue**, A et B sont écartées.
+`#18713C` (vert), `#F2C335` (jaune) et `#141412` (encre). Trois variantes ont été dessinées sur la page du journal d'audit ; **la C « Forêt » est retenue**, A et B sont écartées. Dynasty devient le **quatrième choix du sélecteur** et le **thème par défaut de tout le site** (catalogue et back-office).
 **Rien n'est implémenté dans le code** : la branche `feat/theme-dynasty` ne contient que cette fiche, `decisions/theme-dynasty.md` et les captures. Cadrage de la migration : voir « Pour le code ».
 
 Les maquettes sont dans le projet Open Design « Dynasty 8 — Back-office » (voir « Aperçus »), les calculs de contraste sont des rapports WCAG calculés, pas estimés.
@@ -172,7 +172,7 @@ statique), l'accueil, la fiche d'un bien, `/decorators`, la connexion, et les si
 
 ## Pour le code (à cadrer avant tout code)
 
-Dynasty s'ajoute à Clair (Ivoire) et Sombre (lux) : ce n'est **pas** un remplacement. Aujourd'hui `ThemeProvider` (`components/theme-provider.tsx`, `next-themes`, `attribute="class"`, `defaultTheme="system"`)
+Dynasty devient le **quatrième choix du sélecteur** (Système, Clair, Sombre, Dynasty) et le **thème par défaut de tout le site** (décidé le 23/11/2026) ; Clair (Ivoire) et Sombre (lux) restent des choix. Aujourd'hui `ThemeProvider` (`components/theme-provider.tsx`, `next-themes`, `attribute="class"`, `defaultTheme="system"`)
 connaît deux classes, `:root` (Ivoire) et `.dark` (lux), et `ThemeSelect` propose Système / Clair / Sombre. La migration d'Ivoire (PR #65) a déjà mis les composants sur des **jetons sémantiques** : l'essentiel du travail est donc
 une **troisième série de valeurs**, pas une réécriture des classes. À décider au cadrage : voir « Points ouverts » de `decisions/theme-dynasty.md`.
 

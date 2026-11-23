@@ -1,15 +1,16 @@
 # Thème « dynasty » : ivoire, vert, jaune et encre
 
-**Statut** : décidé le 23/11/2026 (variante C « Forêt ») ; **maquette faite, code pas commencé** (branche `feat/theme-dynasty`, créée depuis `dev`)
-**Date** : 2026-11-23
+**Statut** : décidé le 23/11/2026 (variante C « Forêt » ; **quatrième choix du sélecteur et thème par défaut de tout le site**) ; **maquette faite, code pas commencé** (branche `feat/theme-dynasty`, créée depuis `dev`)
+**Date** : 2026-11-23 (mis à jour le 23/11/2026 : place dans le sélecteur et thème par défaut)
 **Code** : aucun pour l'instant. Concerné plus tard : `app/globals.css` (jetons), `components/theme-provider.tsx` (`next-themes`), `components/shared/ThemeSelect/theme-select.tsx`,
 `core/pwa.ts` et le `viewport` de `app/layout.tsx` (couleur de la barre d'état)
 **Spec complète** : [`maquette/palette-dynasty.md`](../maquette/palette-dynasty.md) (jetons, contrastes, zones, bloc CSS) ; captures dans `maquette/images/`
 
 ## Décision
 
-- **Un nouveau thème, nommé « dynasty »**, s'ajoute à Clair (Ivoire) et à Sombre (lux). Il reprend le fond **ivoire** `#F1EDE4` et y ajoute trois couleurs données par l'utilisateur : le vert **`#18713C`**, le jaune
-  **`#F2C335`** et l'encre **`#141412`**.
+- **Un nouveau thème, nommé « dynasty »**. Il reprend le fond **ivoire** `#F1EDE4` et y ajoute trois couleurs données par l'utilisateur : le vert **`#18713C`**, le jaune **`#F2C335`** et l'encre **`#141412`**.
+- **Sa place** (décidé le 23/11/2026) : il devient le **quatrième choix du sélecteur** (Système, Clair, Sombre, **Dynasty**) et **remplace le thème par défaut de tout le site**, catalogue public et back-office. Aujourd'hui le
+  défaut est « Système » (`defaultTheme="system"`) : un visiteur qui n'a rien choisi verra dynasty. Clair (Ivoire) et Sombre (lux) **restent des choix** du sélecteur.
 - **La variante C « Forêt » est retenue** (A « Prairie » et B « Soleil » sont écartées) :
   - **îlots verts** `#18713C` : la barre latérale du back-office, la navbar flottante et le pied de page du catalogue (aplats opaques) ;
   - **le jaune porte le bouton plein** (un seul par page : « Espace membre » au catalogue, « Restaurer » dans la barre d'actions) **et la sélection** ; il est toujours un fond, avec l'encre dessus ;
@@ -19,7 +20,7 @@
   - « Haut de page » : fond jaune plein, flèche encre ;
   - boutons ronds des cartes disponibles : même style ; les cloches des cartes indisponibles restent grises ;
   - pas de surlignage jaune derrière « Biens ».
-- Le thème Sombre (lux) et le thème Clair (Ivoire) **ne changent pas**.
+- Les valeurs du thème Sombre (lux) et du thème Clair (Ivoire) **ne changent pas** ; seul leur statut de thème par défaut passe à dynasty.
 
 ## Pourquoi
 
@@ -46,7 +47,8 @@ La raison du choix de C plutôt que de A ou B n'est pas consignée (décision de
 
 ## Où dans le code
 
-Rien n'est implémenté. La maquette est dans le projet Open Design « Dynasty 8 — Back-office » (sources HTML et CSS) ; le dépôt garde :
+Rien n'est implémenté. À mettre à jour **le jour de l'implémentation** : `CLAUDE.md` (section « Design » : « design system à deux modes… le mode suit l'appareil ») et les tests de `ThemeSelect` et de `ThemeProvider`.
+La maquette est dans le projet Open Design « Dynasty 8 — Back-office » (sources HTML et CSS) ; le dépôt garde :
 
 | Fichier | Contenu |
 |---|---|
@@ -59,8 +61,11 @@ Fichiers Open Design : `journal-audit-dynasty-{foret,prairie,soleil}.html`, `cat
 
 ## Points ouverts
 
-- **Mécanisme**. Dynasty s'ajoute à Clair et Sombre : une troisième valeur de `next-themes` (classe `dynasty`), qui redéfinit les jetons de `:root`, et un quatrième choix dans `ThemeSelect` et dans « Mon profil › Préférences ».
-  À trancher : le choix « Système » (qui ne connaît que clair / sombre), le thème par défaut, et si le **catalogue public** suit le thème du visiteur ou reste en Ivoire.
+- **Mécanisme du sélecteur** (le principe est décidé, pas le détail). Dynasty devient une valeur de `next-themes` (classe `dynasty`, `color-scheme: light`), `defaultTheme` passe de `system` à `dynasty`, et `ThemeSelect`
+  (barres du catalogue) comme la carte de thème de « Mon profil › Préférences » gagnent un quatrième choix. À trancher : son **libellé, son icône et son rang** dans la liste ; ce que fait désormais « Système » (suivre
+  l'appareil : Clair en clair, Sombre en sombre, sans passer par dynasty) ; le sort des **visiteurs qui ont déjà choisi** (`next-themes` garde le choix dans le navigateur : à vérifier qu'un choix déjà enregistré est conservé).
+- **Conséquence du nouveau défaut** : un appareil en mode sombre voyait jusqu'ici le lux par défaut ; il verra dynasty (clair) tant qu'il n'a pas choisi. À valider avec l'utilisateur, sans quoi le catalogue change d'ambiance
+  pour tous ses visiteurs nocturnes.
 - **Un thème sombre dynasty ?** `.dark` reste le lux doré. Pas de variante sombre vert et jaune dessinée.
 - **Surfaces non dessinées** : le menu « Filtres » ouvert (« Appliquer » serait le bouton jaune), les états chargement / vide / erreur, le mobile, les survols et les anneaux de focus, l'accueil, la fiche d'un bien, `/decorators`,
   la connexion, et les six autres trames du journal.

@@ -1,6 +1,6 @@
 # Palette « Ivoire » — déclinaison claire de tout le site (catalogue et back-office)
 
-> **Mise à jour du 23/11/2026** : un **nouveau thème « dynasty »** (vert `#18713C`, jaune `#F2C335`, encre `#141412` sur le même fond ivoire) s'ajoute à Ivoire sans le remplacer ; variante C « Forêt » retenue.
+> **Mise à jour du 23/11/2026** : un **nouveau thème « dynasty »** (vert `#18713C`, jaune `#F2C335`, encre `#141412` sur le même fond ivoire) devient le **thème par défaut de tout le site** et le quatrième choix du sélecteur ; Ivoire reste un choix (« Clair »). Variante C « Forêt » retenue.
 > Cf. [palette-dynasty.md](palette-dynasty.md) et `decisions/theme-dynasty.md`. Ce qui suit reste la référence du thème Clair.
 
 Proposition du 22/11/2026, **à valider**. Elle vaut pour **l'ensemble du site** : le catalogue public (accueil, `/properties`, fiche d'un bien, `/decorators`, connexion) **et** le
