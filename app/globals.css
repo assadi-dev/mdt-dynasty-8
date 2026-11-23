@@ -3,11 +3,16 @@
 @import "shadcn/tailwind.css";
 
 /* Mode sombre : la classe `.dark`, posée sur <html> par `next-themes` (`components/theme-provider.tsx`, thème
-   « système » par défaut, réglable dans « Mon profil › Apparence »). La même classe posée sur un élément en fait
+   `dynasty` par défaut, réglable dans « Mon profil › Apparence »). La même classe posée sur un élément en fait
    un « îlot encre » : tout son sous-arbre reprend les valeurs sombres, quel que soit le mode de la page (photo
    et ses voiles, navbar flottante, pied de page du catalogue). `&:is(.dark, .dark *)` inclut l'élément lui-même,
    pour que les variantes `dark:` d'une racine d'îlot s'appliquent à elle aussi. */
 @custom-variant dark (&:is(.dark, .dark *));
+
+/* Thème dynasty (`decisions/theme-dynasty.md`) : la classe `.dynasty`, posée sur <html> par `next-themes`, est le thème
+   PAR DÉFAUT du site. `dynasty:` réserve une classe à ce thème (ex. `dynasty:bg-isle`). `.dynasty` vient APRÈS `:root`
+   et `.dark` dans ce fichier : à spécificité égale, le plus tardif gagne. */
+@custom-variant dynasty (&:is(.dynasty, .dynasty *));
 
 /* Un écran assez large ET assez haut pour qu'une page tienne dans la fenêtre (tablette, desktop) :
    ses zones longues défilent alors à l'intérieur. Un smartphone à l'horizontale, trop bas, n'en est
@@ -15,8 +20,9 @@
 @custom-variant fit-screen (@media (min-width: 48rem) and (min-height: 37.5rem));
 
 /* ─────────────────────────────────────────────────────────────────────────────
-   Design system Dynasty 8, en deux modes — sources : maquette/palette-ivoire.md (clair, « Ivoire », par défaut)
-   et maquette/design-tokens-v4.md (sombre, « lux »), tokens : maquette/open-design/dynasty-8-lux/tokens.css.
+   Design system Dynasty 8, en trois thèmes — sources : maquette/palette-dynasty.md (« dynasty », par défaut),
+   maquette/palette-ivoire.md (clair, « Ivoire ») et maquette/design-tokens-v4.md (sombre, « lux »), tokens :
+   maquette/open-design/dynasty-8-lux/tokens.css.
 
    Les primitives `--color-lux-*` ci-dessous sont les valeurs SOMBRES, FIXES : elles ne basculent jamais. Elles ne
    servent plus qu'à définir le mode sombre (`.dark`) et les voiles posés sur une photo (`bg-scrim-*`). Pour tout le
@@ -173,6 +179,19 @@
     --color-surface-warm: var(--surface-warm);
     --color-surface-sunk: var(--surface-sunk);
     --color-deep: var(--deep);
+    /* Thème dynasty. `tint` : la couleur des fonds et filets d'état (`bg-tint/16`) ; `line` : la bordure d'un bouton
+       contour ; `primary-edge` : la bordure d'un fond `primary` ; `isle*` : un îlot (barre latérale, navbar, pied de
+       page). Dans Ivoire et lux ils valent exactement ce que valaient `primary/N` et l'encre : rien ne change. */
+    --color-tint: var(--tint);
+    --color-line: var(--line);
+    --color-primary-edge: var(--primary-edge);
+    --color-isle: var(--isle);
+    --color-isle-deep: var(--isle-deep);
+    --color-isle-border: var(--isle-border);
+    --color-isle-line: var(--isle-line);
+    --color-on-isle: var(--on-isle);
+    --color-on-isle-2: var(--on-isle-2);
+    --color-on-isle-3: var(--on-isle-3);
     /* Ombres qui suivent le mode : halo de focus et ombre des menus / popovers. */
     --shadow-lux-focus: 0 0 0 3px var(--focus-halo);
     --shadow-menu: 0 16px 40px var(--menu-shadow);
@@ -250,6 +269,18 @@
     --focus-halo: color-mix(in oklab, #c9a24b 30%, transparent); /* l'or/16 serait invisible sur ivoire */
     --menu-shadow: rgb(58 42 16 / 0.18); /* brun chaud, jamais du noir */
 
+    /* Thème dynasty : ici les valeurs d'Ivoire, c'est-à-dire celles de `primary/N` et de l'îlot encre d'avant. */
+    --tint: #c9a24b; /* échelle d'alpha des fonds et filets d'état : `bg-tint/16` */
+    --line: rgb(201 162 75 / 50%); /* bordure d'un bouton contour : `border-line` */
+    --primary-edge: #c9a24b; /* bordure d'un fond `primary` (case cochée, interrupteur) */
+    --isle: var(--color-lux-ink); /* îlot : barre latérale, navbar, pied de page */
+    --isle-deep: rgb(201 162 75 / 14%); /* item actif d'un îlot */
+    --isle-border: rgb(201 162 75 / 20%);
+    --isle-line: rgb(242 236 225 / 8%);
+    --on-isle: var(--color-lux-cream);
+    --on-isle-2: var(--color-lux-text-nav);
+    --on-isle-3: var(--color-lux-muted);
+
     color-scheme: light;
 }
 
@@ -313,7 +344,117 @@
     --focus-halo: color-mix(in oklab, var(--color-lux-gold) 16%, transparent);
     --menu-shadow: rgb(0 0 0 / 0.6);
 
+    /* Thème dynasty : en sombre, l'or d'avant (les valeurs d'îlot viennent de `:root`, déjà sombres). */
+    --tint: var(--color-lux-gold);
+    --line: color-mix(in oklab, var(--color-lux-gold) 50%, transparent);
+    --primary-edge: var(--color-lux-gold);
+
     color-scheme: dark;
+}
+
+/* ══ THÈME « dynasty » (par défaut du site) ══ source : maquette/palette-dynasty.md, variante C « Forêt ».
+   Posé sur <html> par `next-themes`. Il garde le papier d'Ivoire (`:root`) et ne redéfinit que ce qui change : l'encre
+   #141412, l'accent JAUNE #f2c335 (un FOND, jamais du texte sur l'ivoire : 1,42:1), le vert #18713c (îlots, icônes,
+   grand texte) et son vert de texte #135f31, la teinte verte, le bord ambre d'un fond jaune. Le bloc doit rester
+   APRÈS `:root` et `.dark` : même spécificité, le plus tardif gagne. */
+.dynasty {
+    --dynasty-green: #18713c;
+    --dynasty-yellow: #f2c335;
+    --dynasty-ink: #141412;
+
+    --background: #f1ede4;
+    --foreground: var(--dynasty-ink);
+    --card: #fbf9f4;
+    --card-foreground: var(--dynasty-ink);
+    --popover: #fbf9f4;
+    --popover-foreground: var(--dynasty-ink);
+    --primary: var(--dynasty-yellow);
+    --primary-foreground: var(--dynasty-ink); /* encre sur jaune : 11,10:1 */
+    --secondary: #e8e2d5;
+    --secondary-foreground: #4a4034;
+    --muted: #e8e2d5;
+    --muted-foreground: #6a5f4e;
+    --accent: #ced9c9; /* vert/16 aplati sur --background (fond de survol shadcn) */
+    --accent-foreground: #135f31;
+    --destructive: #c2200e;
+    --border: rgb(20 20 18 / 12%); /* l'encre #141412 en alpha */
+    --input: rgb(20 20 18 / 12%);
+    --ring: #135f31; /* 6,64:1 sur l'ivoire ; sur un îlot vert, un anneau jaune (`.isle`) */
+    --sidebar: var(--dynasty-green);
+    --sidebar-foreground: #e4ede0; /* 5,05:1 sur le vert */
+    --sidebar-primary: var(--dynasty-yellow); /* le repère jaune d'un sous-menu actif */
+    --sidebar-primary-foreground: var(--dynasty-ink);
+    --sidebar-accent: rgb(4 32 16 / 38%); /* item actif : ivoire dessus 8,79:1 */
+    --sidebar-accent-foreground: #fbf9f4;
+    --sidebar-border: rgb(4 32 16 / 35%);
+    --sidebar-ring: var(--dynasty-yellow);
+
+    /* Couleurs sémantiques du projet */
+    --gold: #135f31; /* texte et icônes colorés : 6,64:1 (le jaune ne se lit pas sur l'ivoire) */
+    --gold-soft: #135f31;
+    --gold-display: var(--dynasty-green); /* grand texte (≥ 24 px) : 5,19:1 */
+    --primary-soft: #e0b532; /* survol d'un bouton jaune */
+    --success: var(--dynasty-green); /* le vert de marque est aussi le vert de succès */
+    --success-text: #135f31;
+    --online: var(--dynasty-green);
+    --online-text: #135f31;
+    --focus-halo: rgb(242 195 53 / 60%);
+    --menu-shadow: rgb(20 20 18 / 0.18);
+
+    /* Teinte verte, contour vert, bord ambre d'un fond jaune (3,27:1 sur l'ivoire) */
+    --tint: var(--dynasty-green);
+    --line: rgb(24 113 60 / 78%); /* 3,45:1 sur l'ivoire */
+    --primary-edge: #a67c00;
+
+    /* Îlots verts : barre latérale du back-office, navbar et pied de page du catalogue */
+    --isle: var(--dynasty-green);
+    --isle-deep: rgb(4 32 16 / 38%);
+    --isle-border: rgb(4 32 16 / 35%);
+    --isle-line: rgb(251 249 244 / 22%);
+    --on-isle: #fbf9f4; /* 5,76:1 */
+    --on-isle-2: #e4ede0; /* 5,05:1 */
+    --on-isle-3: #d9e6d5; /* 4,68:1, le plus bas autorisé pour un petit texte */
+
+    color-scheme: light;
+}
+
+/* Un îlot ENCRE de dynasty (`dark` posé sur un élément : voile et verre sur photo, en-têtes de fiche, barre d'actions) :
+   l'encre #141412 et le JAUNE à la place de l'or. */
+.dynasty .dark {
+    --background: var(--dynasty-ink);
+    --primary: var(--dynasty-yellow);
+    --primary-foreground: var(--dynasty-ink);
+    --primary-soft: var(--dynasty-yellow);
+    --accent-foreground: var(--dynasty-yellow);
+    --ring: var(--dynasty-yellow);
+    --gold: var(--dynasty-yellow);
+    --gold-soft: var(--dynasty-yellow);
+    --gold-display: var(--dynasty-yellow);
+    --tint: var(--dynasty-yellow);
+    --line: rgb(242 195 53 / 50%);
+    --primary-edge: var(--dynasty-yellow);
+}
+
+/* Un îlot VERT de dynasty (`isle` posé sur un élément : barre latérale, navbar, pied de page) : le sous-arbre reprend
+   les jetons sémantiques de l'îlot, de sorte qu'une classe `text-foreground`, `text-muted-foreground` ou `border-border`
+   y reste lisible sans être retouchée. Le jaune n'y sert qu'en fond, en forme ou en grand texte (3,64:1 sur le vert).
+   Hors dynasty, `isle` ne fait rien : l'îlot reste ce qu'il est (`dark`). Après `.dynasty .dark`, pour l'emporter. */
+.dynasty .isle {
+    --background: var(--isle);
+    --foreground: var(--on-isle);
+    --fg-2: var(--on-isle-2);
+    --subtle: var(--on-isle-2);
+    --muted-foreground: var(--on-isle-3);
+    --meta: var(--on-isle-3);
+    --border: var(--isle-line);
+    --accent-foreground: var(--on-isle);
+    --gold: var(--on-isle);
+    --gold-soft: var(--on-isle);
+    --gold-display: var(--dynasty-yellow);
+    --tint: rgb(4 32 16); /* vert foncé opaque : `bg-tint/14` reste lisible */
+    --line: var(--isle-line);
+    --ring: var(--dynasty-yellow);
+    --focus-halo: rgb(242 195 53 / 60%);
 }
 
 @layer base {
