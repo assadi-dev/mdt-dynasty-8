@@ -185,6 +185,7 @@
     --color-tint: var(--tint);
     --color-line: var(--line);
     --color-primary-edge: var(--primary-edge);
+    --color-ink: var(--ink);
     --color-isle: var(--isle);
     --color-isle-deep: var(--isle-deep);
     --color-isle-border: var(--isle-border);
@@ -273,6 +274,7 @@
     --tint: #c9a24b; /* échelle d'alpha des fonds et filets d'état : `bg-tint/16` */
     --line: rgb(201 162 75 / 50%); /* bordure d'un bouton contour : `border-line` */
     --primary-edge: #c9a24b; /* bordure d'un fond `primary` (case cochée, interrupteur) */
+    --ink: var(--color-lux-ink); /* l'encre d'un îlot sombre : bandeau légal du pied de page (`bg-ink`) */
     --isle: var(--color-lux-ink); /* îlot : barre latérale, navbar, pied de page */
     --isle-deep: rgb(201 162 75 / 14%); /* item actif d'un îlot */
     --isle-border: rgb(201 162 75 / 20%);
@@ -407,6 +409,7 @@
     --primary-edge: #a67c00;
 
     /* Îlots verts : barre latérale du back-office, navbar et pied de page du catalogue */
+    --ink: var(--dynasty-ink);
     --isle: var(--dynasty-green);
     --isle-deep: rgb(4 32 16 / 38%);
     --isle-border: rgb(4 32 16 / 35%);
@@ -422,9 +425,12 @@
    l'encre #141412 et le JAUNE à la place de l'or. */
 .dynasty .dark {
     --background: var(--dynasty-ink);
+    --card: var(--dynasty-ink);
+    --secondary: var(--dynasty-ink);
+    --surface-warm: var(--dynasty-ink); /* le panneau de verre d'une carte : l'encre neutre, plus le brun */
     --primary: var(--dynasty-yellow);
     --primary-foreground: var(--dynasty-ink);
-    --primary-soft: var(--dynasty-yellow);
+    --primary-soft: #e0b532; /* survol d'un bouton jaune */
     --accent-foreground: var(--dynasty-yellow);
     --ring: var(--dynasty-yellow);
     --gold: var(--dynasty-yellow);
