@@ -1,0 +1,72 @@
+# Thème « dynasty » : ivoire, vert, jaune et encre
+
+**Statut** : décidé le 23/11/2026 (variante C « Forêt ») ; **maquette faite, code pas commencé** (branche `feat/theme-dynasty`, créée depuis `dev`)
+**Date** : 2026-11-23
+**Code** : aucun pour l'instant. Concerné plus tard : `app/globals.css` (jetons), `components/theme-provider.tsx` (`next-themes`), `components/shared/ThemeSelect/theme-select.tsx`,
+`core/pwa.ts` et le `viewport` de `app/layout.tsx` (couleur de la barre d'état)
+**Spec complète** : [`maquette/palette-dynasty.md`](../maquette/palette-dynasty.md) (jetons, contrastes, zones, bloc CSS) ; captures dans `maquette/images/`
+
+## Décision
+
+- **Un nouveau thème, nommé « dynasty »**, s'ajoute à Clair (Ivoire) et à Sombre (lux). Il reprend le fond **ivoire** `#F1EDE4` et y ajoute trois couleurs données par l'utilisateur : le vert **`#18713C`**, le jaune
+  **`#F2C335`** et l'encre **`#141412`**.
+- **La variante C « Forêt » est retenue** (A « Prairie » et B « Soleil » sont écartées) :
+  - **îlots verts** `#18713C` : la barre latérale du back-office, la navbar flottante et le pied de page du catalogue (aplats opaques) ;
+  - **le jaune porte le bouton plein** (un seul par page : « Espace membre » au catalogue, « Restaurer » dans la barre d'actions) **et la sélection** ; il est toujours un fond, avec l'encre dessus ;
+  - **l'encre `#141412`** remplace le brun : texte, bordures en alpha, voile et verre sur photo, tuile du logo, barre d'actions flottante, bandeau légal du pied de page ;
+  - les teintes du contenu (médaillons, avatars, pastilles, période active, survol) sont **vertes** ; le texte et les petites icônes colorés sont en vert profond **`#135F31`**.
+- **Ajustements de la maquette** (23/11/2026) :
+  - « Haut de page » : fond jaune plein, flèche encre ;
+  - boutons ronds des cartes disponibles : même style ; les cloches des cartes indisponibles restent grises ;
+  - pas de surlignage jaune derrière « Biens ».
+- Le thème Sombre (lux) et le thème Clair (Ivoire) **ne changent pas**.
+
+## Pourquoi
+
+Les contraintes de lisibilité, mesurées (rapports WCAG calculés), ont dicté le partage des rôles :
+
+- **Le jaune ne se lit pas sur l'ivoire** (1,42:1) : ni texte, ni icône, ni bordure ; il ne sert qu'en fond, avec l'encre dessus (11,10:1). Un bouton jaune sur l'ivoire porte un bord ambre `#A67C00` (3,27:1).
+- **Le vert de marque `#18713C` tient en texte sur l'ivoire (5,19:1) mais pas sur sa propre teinte** (4,16:1 sur vert/16) : d'où le vert de texte `#135F31` (6,64:1 sur le fond, 5,32:1 sur vert/16).
+- **Sur un îlot vert, le jaune ne fait que 3,64:1** : forme ou grand texte seulement (les horaires du pied de page, 44 px) ; les petits textes y sont ivoire (5,76:1) ou `#D9E6D5` (4,68:1).
+- **Le rouge de suppression et le vert de marque ont la même clarté** (0,125 et 0,123) : un daltonien ne les distingue pas. D'où le texte et une icône sur les étiquettes d'état, et un repère (barre ou point) sur l'élément actif
+  de la navigation.
+
+La raison du choix de C plutôt que de A ou B n'est pas consignée (décision de l'utilisateur).
+
+## Règles
+
+1. **Jamais de jaune en texte, en icône ni en bordure sur l'ivoire.** Fond uniquement, `--accent-on` (encre) dessus.
+2. **Texte coloré = `#135F31`** ; `#18713C` pour les fonds, les icônes (≥ 3:1) et le grand texte (≥ 24 px).
+3. **Sur un îlot vert** : texte ivoire `#FBF9F4`, `#E4EDE0` ou `#D9E6D5` ; jaune en forme ou en grand texte seulement.
+4. **Un seul bouton plein jaune par page.** Sur l'ivoire il a le bord ambre `--accent-edge` ; sur un îlot vert ou encre, aucun bord.
+5. **Ce qui est posé sur une photo** garde un voile et un verre d'encre `#141412` dans tous les thèmes (îlots encre, comme aujourd'hui avec la classe `dark`).
+6. **Une information n'est jamais portée par la couleur seule** : texte et icône sur « Supprimé » et « Restauré », repère sur l'item actif, texte et cloche sur « Indisponible ».
+7. **Case à cocher** : bordure encre/58 (4,43:1), pas encre/45 (2,85:1, sous le seuil de 3:1).
+8. Un composant n'écrit que des **jetons sémantiques** (`convention-code.md`, règles 21 et 22) : le thème dynasty n'ajoute aucune exception.
+
+## Où dans le code
+
+Rien n'est implémenté. La maquette est dans le projet Open Design « Dynasty 8 — Back-office » (sources HTML et CSS) ; le dépôt garde :
+
+| Fichier | Contenu |
+|---|---|
+| `maquette/palette-dynasty.md` | la spec : couleurs, principes, jetons, îlot vert, zones du back-office et du catalogue, variantes écartées, bloc CSS, correspondance avec les variables shadcn |
+| `maquette/images/bo-journal-audit-dynasty-foret-v4.png` | liste du journal d'audit, variante C (4 lignes cochées, barre d'actions) |
+| `maquette/images/catalogue-biens-dynasty-foret-v4.png` | `/properties` du catalogue, variante C |
+| `maquette/images/bo-journal-audit-dynasty-prairie-v4.png`, `…-soleil-v4.png` | variantes A et B, écartées |
+
+Fichiers Open Design : `journal-audit-dynasty-{foret,prairie,soleil}.html`, `catalogue-biens-dynasty-foret.html` / `.css`, `theme-dynasty-{commun,foret,prairie,soleil}.css`.
+
+## Points ouverts
+
+- **Mécanisme**. Dynasty s'ajoute à Clair et Sombre : une troisième valeur de `next-themes` (classe `dynasty`), qui redéfinit les jetons de `:root`, et un quatrième choix dans `ThemeSelect` et dans « Mon profil › Préférences ».
+  À trancher : le choix « Système » (qui ne connaît que clair / sombre), le thème par défaut, et si le **catalogue public** suit le thème du visiteur ou reste en Ivoire.
+- **Un thème sombre dynasty ?** `.dark` reste le lux doré. Pas de variante sombre vert et jaune dessinée.
+- **Surfaces non dessinées** : le menu « Filtres » ouvert (« Appliquer » serait le bouton jaune), les états chargement / vide / erreur, le mobile, les survols et les anneaux de focus, l'accueil, la fiche d'un bien, `/decorators`,
+  la connexion, et les six autres trames du journal.
+- **Les états déjà verts du site** (« En ligne », succès, statuts de transaction) risquent de se confondre avec le vert de marque : à revoir quand le code sera cadré. `--success` devient le vert de marque `#18713C`.
+- **Le logo** (`public/logo.png`, blanc et jaune `#CFBE31`) n'est lisible que sur un îlot (vert : 3,19:1, encre : 9,72:1) ; son jaune n'est pas `#F2C335`. À garder tel quel ou à recolorer ?
+- **Barre d'état et PWA** : `theme-color` et le manifest sont en encre dans les deux modes (`core/pwa.ts`). Que devient la barre d'état avec la navbar verte du catalogue ?
+- **Noms des jetons** : `text-gold`, `--gold-display` et l'échelle `--lux-gold-*` désignent désormais du vert dans ce thème. Garder les noms (la valeur change par thème) ou renommer.
+- **Le bouton « Haut de page »** fait 34 px, sous les 44 px recommandés pour le tactile.
+- **Correctif Ivoire, indépendant du thème** : la case à cocher d'Ivoire (encre/45) est à 2,85:1, sous le seuil de 3:1 ; la bordure encre/58 la corrigerait aussi en Clair.

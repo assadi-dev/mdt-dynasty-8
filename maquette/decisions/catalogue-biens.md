@@ -19,6 +19,10 @@ le §11.
 dans le groupe `(catalog)` pour recevoir la navbar et le pied de page du layout (le §10 la plaçait à `app/(public)/properties/`). « Tout voir » de la
 Galerie de l'accueil y mène (cf. [accueil-catalogue.md](accueil-catalogue.md) §14). Le reste du plan (filtres, grille infinie) est à construire.
 
+**Mise à jour du 23/11/2026 — thème « dynasty »** : la page existe aussi dans le thème vert, jaune et encre, variante C « Forêt » **retenue** : navbar et pied de page en îlots verts, « Espace membre » seul bouton plein (jaune),
+boutons ronds des cartes disponibles et « Haut de page » en jaune à flèche encre, filtres en contour vert, sans surlignage derrière « Biens ». Trame Open Design `catalogue-biens-dynasty-foret.html`, capture
+`images/catalogue-biens-dynasty-foret-v4.png`. Cf. [palette-dynasty.md](../palette-dynasty.md) et `decisions/theme-dynasty.md`.
+
 ## 1. Rôle de la page
 
 Liste **l'intégralité des biens catalogués** (par opposition au teaser de l'accueil). D'après

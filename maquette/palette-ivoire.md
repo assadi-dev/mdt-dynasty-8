@@ -1,5 +1,8 @@
 # Palette « Ivoire » — déclinaison claire de tout le site (catalogue et back-office)
 
+> **Mise à jour du 23/11/2026** : un **nouveau thème « dynasty »** (vert `#18713C`, jaune `#F2C335`, encre `#141412` sur le même fond ivoire) s'ajoute à Ivoire sans le remplacer ; variante C « Forêt » retenue.
+> Cf. [palette-dynasty.md](palette-dynasty.md) et `decisions/theme-dynasty.md`. Ce qui suit reste la référence du thème Clair.
+
 Proposition du 22/11/2026, **à valider**. Elle vaut pour **l'ensemble du site** : le catalogue public (accueil, `/properties`, fiche d'un bien, `/decorators`, connexion) **et** le
 back-office. **Implémentée dans le code le 22/11/2026** (Tailwind, CSS et composants, branche `feat/couleurs-theme-ivoire`, voir « Implémentation »). Dessinée dans Open Design (projet « Dynasty 8 — Back-office ») : la liste du journal d'audit (trames sombres décrites dans
 `decisions/bo-journal-audit.md`) et la page `/properties` du catalogue, chacune en copie Ivoire, voir « Aperçu » plus bas.
