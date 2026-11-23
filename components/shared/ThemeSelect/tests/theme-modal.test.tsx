@@ -140,10 +140,13 @@ describe("ThemeModal", () => {
     )
   })
 
-  test("une phrase décrit le thème choisi dans la liste", async () => {
+  test("« Appliquer » prend toute la largeur, sans phrase d'explication sous la liste", async () => {
     const dialog = await openModal()
     expect(
-      within(dialog).getByText(/le thème de Dynasty 8, celui par défaut/i)
-    ).toBeInTheDocument()
+      within(dialog).getByRole("button", { name: "Appliquer" })
+    ).toHaveClass("w-full")
+    expect(
+      within(dialog).queryByText(/le thème de Dynasty 8, celui par défaut/i)
+    ).not.toBeInTheDocument()
   })
 })

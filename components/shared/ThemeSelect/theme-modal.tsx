@@ -19,8 +19,7 @@ import { useThemePreference } from "@/hooks/use-theme-preference"
 type ThemeFormValues = { theme: ThemeChoice }
 
 // Contenu de la fenêtre « Apparence » du menu du compte, à passer à `useModalController().open()` : la liste des
-// thèmes (Système, Clair, Sombre, Dynasty), une phrase sur celui qui est choisi, puis « Appliquer », qui change le thème
-// et ferme la fenêtre. Le choix n'est appliqué qu'au clic : la liste ne change rien à la page tant qu'on n'a pas
+// thèmes (Système, Clair, Sombre, Dynasty), puis « Appliquer » (pleine largeur), qui change le thème et ferme la fenêtre. Le choix n'est appliqué qu'au clic : la liste ne change rien à la page tant qu'on n'a pas
 // confirmé. Même choix, même stockage (`next-themes`, cet appareil seulement) que « Mon profil › Apparence » et que le
 // sélecteur des barres (`ThemeSelect`).
 export function ThemeModal() {
@@ -29,7 +28,6 @@ export function ThemeModal() {
   const form = useForm<ThemeFormValues>({
     defaultValues: { theme: theme ?? DEFAULT_THEME },
   })
-  const chosen = form.watch("theme")
 
   return (
     <FormModalContent
@@ -45,23 +43,18 @@ export function ThemeModal() {
         })}
         className="flex flex-col gap-5"
       >
-        <div className="flex flex-col gap-2">
-          <SelectField
-            control={form.control}
-            name="theme"
-            label={THEME.modal.label}
-            options={[...THEME_OPTIONS]}
-            {...LUX_SELECT}
-          />
-          <p className="min-h-4 text-xs text-meta">{THEME.hints[chosen]}</p>
-        </div>
+        <SelectField
+          control={form.control}
+          name="theme"
+          label={THEME.modal.label}
+          options={[...THEME_OPTIONS]}
+          {...LUX_SELECT}
+        />
 
-        <div className="flex sm:justify-end">
-          <Button type="submit" className="h-10 rounded-md px-5 font-semibold">
-            <CheckIcon />
-            {THEME.modal.apply}
-          </Button>
-        </div>
+        <Button type="submit" className="h-10 w-full rounded-md font-semibold">
+          <CheckIcon />
+          {THEME.modal.apply}
+        </Button>
       </form>
     </FormModalContent>
   )
