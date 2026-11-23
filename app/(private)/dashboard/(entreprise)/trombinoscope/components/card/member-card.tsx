@@ -98,7 +98,7 @@ export function MemberCard({
         delay: Math.min(index, STAGGERED_CARDS) * CARD_STAGGER,
       }}
     >
-      <article className="dark group relative flex h-[300px] flex-col justify-between overflow-hidden rounded-[18px] border border-foreground/12 bg-card p-3 transition-[border-color,box-shadow] duration-250 ease-out focus-within:border-ring focus-within:shadow-lux-gold hover:border-primary hover:shadow-lux-gold motion-reduce:transition-none">
+      <article className="dark group relative flex h-[300px] flex-col justify-between overflow-hidden rounded-[18px] border border-foreground/12 bg-card p-3 transition-[border-color,box-shadow] duration-250 ease-out focus-within:border-ring focus-within:shadow-lux-gold hover:border-primary-edge hover:shadow-lux-gold motion-reduce:transition-none">
         <MemberPortrait member={member} />
         <button
           type="button"

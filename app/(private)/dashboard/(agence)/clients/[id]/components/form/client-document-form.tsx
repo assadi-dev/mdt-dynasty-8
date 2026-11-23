@@ -63,13 +63,13 @@ function SelectedFile({
   return (
     <div
       className={cn(
-        "flex items-center gap-3 rounded-[12px] border border-primary/50 bg-background p-3",
+        "flex items-center gap-3 rounded-[12px] border border-line bg-background p-3",
         error && "border-danger-text"
       )}
     >
       <span
         aria-hidden="true"
-        className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-primary/16 text-gold"
+        className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-tint/16 text-gold"
       >
         <Icon className="size-5" />
       </span>

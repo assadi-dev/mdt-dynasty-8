@@ -33,7 +33,7 @@ const STEP_INSET = 6
 // « Enregistrer » du haut de la page (en modification) : un bouton tonal, pas plein, la page n'a qu'un bouton or plein
 // (« Continuer » / « Enregistrer » de la barre d'action).
 const SAVE_BUTTON_CLASS =
-  "h-9 gap-2 rounded-[10px] border-primary/40 bg-primary/12 px-4 text-[13px] font-semibold text-gold hover:bg-primary/20 hover:text-gold dark:border-primary/40 dark:bg-primary/12 dark:hover:bg-primary/20"
+  "h-9 gap-2 rounded-[10px] border-tint/40 bg-tint/12 px-4 text-[13px] font-semibold text-gold hover:bg-tint/20 hover:text-gold dark:border-tint/40 dark:bg-tint/12 dark:hover:bg-tint/20"
 
 // L'étape en erreur la plus proche du début : l'enregistrement final y ramène.
 function firstStepWithError(errors: FieldErrors<CreatePropertyDto>) {

@@ -38,11 +38,11 @@ export function MobileNavbar() {
     >
       <CatalogLogo className="h-7" />
       <div className="flex items-center gap-2">
-        <ThemeSelect className="size-10 border-primary/40 bg-primary/8 text-gold-soft hover:bg-primary/16" />
+        <ThemeSelect className="size-10 border-tint/40 bg-tint/8 text-gold-soft hover:bg-tint/16" />
         <Link
           href={APP_PAGES.dashboard.path}
           aria-label={APP_PAGES.dashboard.label}
-          className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-primary/40 bg-primary/8 text-gold-soft transition-colors hover:bg-primary/16 focus-visible:shadow-lux-focus focus-visible:outline-none"
+          className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-tint/40 bg-tint/8 text-gold-soft transition-colors hover:bg-tint/16 focus-visible:shadow-lux-focus focus-visible:outline-none"
         >
           <User aria-hidden className="size-4.5" />
         </Link>

@@ -14,7 +14,7 @@ const BULLET_CLASS = {
   // En cours : or plein, chiffre `lux-ink`.
   current: "border-transparent bg-primary text-primary-foreground",
   // Faite : fond or pâle, contour et coche or.
-  done: "border-primary/50 bg-primary/16 text-gold",
+  done: "border-line bg-tint/16 text-gold",
   // À venir : grise.
   upcoming: "border-foreground/12 bg-foreground/8 text-muted-foreground",
 } satisfies Record<StepState, string>

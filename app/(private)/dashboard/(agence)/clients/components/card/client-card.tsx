@@ -139,8 +139,8 @@ export function ClientCard({
             CARD,
             "cursor-pointer",
             selected
-              ? "border-primary/50 bg-primary/8"
-              : "border-foreground/12 bg-card hover:border-primary/40"
+              ? "border-line bg-tint/8"
+              : "border-foreground/12 bg-card hover:border-tint/40"
           )}
         >
           <span
@@ -148,7 +148,7 @@ export function ClientCard({
             className={cn(
               "absolute top-3 left-3 grid size-[18px] shrink-0 place-items-center rounded-[5px] border transition-colors sm:static",
               selected
-                ? "border-primary bg-primary text-primary-foreground"
+                ? "border-primary-edge bg-primary text-primary-foreground"
                 : "border-foreground/30"
             )}
           >
@@ -161,7 +161,7 @@ export function ClientCard({
           href={APP_PAGES.client(client.id).path}
           className={cn(
             CARD,
-            "border-foreground/12 bg-card hover:border-primary/40 hover:shadow-lux-gold"
+            "border-foreground/12 bg-card hover:border-tint/40 hover:shadow-lux-gold"
           )}
         >
           <ClientCardBody client={client} />

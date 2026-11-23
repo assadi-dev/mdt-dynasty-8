@@ -34,7 +34,7 @@ export function RoleCard({
         className={cn(
           "flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors outline-none focus-visible:shadow-lux-focus",
           selected
-            ? "border-primary/50 bg-primary/12"
+            ? "border-line bg-tint/12"
             : "border-foreground/12 bg-background hover:bg-surface-warm"
         )}
       >
@@ -50,7 +50,7 @@ export function RoleCard({
               {role.name}
             </span>
             {role.kind !== "custom" ? (
-              <span className="shrink-0 rounded-xs bg-primary/16 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-gold">
+              <span className="shrink-0 rounded-xs bg-tint/16 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-gold">
                 {BADGE[role.kind]}
               </span>
             ) : null}

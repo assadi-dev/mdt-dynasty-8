@@ -45,21 +45,21 @@ export type PeriodPickerTexts = {
 // Le bouton de la barre d'outils : le gabarit de « Filtres » des listes ; quand une période s'applique, fond et
 // texte or (comme « Filtres » avec des filtres actifs) ; ouvert, contour et fond or.
 const TRIGGER =
-  "h-[38px] gap-2 max-sm:w-full rounded-[10px] border-foreground/12 bg-card px-3.5 text-[13px] font-medium text-foreground hover:bg-foreground/8 data-popup-open:border-primary data-popup-open:bg-primary/16 dark:border-foreground/12 dark:bg-card dark:hover:bg-foreground/8 dark:data-popup-open:border-primary dark:data-popup-open:bg-primary/16"
+  "h-[38px] gap-2 max-sm:w-full rounded-[10px] border-foreground/12 bg-card px-3.5 text-[13px] font-medium text-foreground hover:bg-foreground/8 data-popup-open:border-primary-edge data-popup-open:bg-tint/16 dark:border-foreground/12 dark:bg-card dark:hover:bg-foreground/8 dark:data-popup-open:border-primary-edge dark:data-popup-open:bg-tint/16"
 const TRIGGER_ACTIVE =
-  "border-primary/16 bg-primary/16 text-gold hover:bg-primary/20 data-popup-open:text-foreground dark:border-primary/16 dark:bg-primary/16 dark:hover:bg-primary/20"
+  "border-tint/16 bg-tint/16 text-gold hover:bg-tint/20 data-popup-open:text-foreground dark:border-tint/16 dark:bg-tint/16 dark:hover:bg-tint/20"
 
 // Une ligne de la colonne des périodes prédéfinies ; la période en cours est en or.
 const PRESET =
-  "shrink-0 rounded-lg px-3 py-2 text-left text-[13px] whitespace-nowrap text-fg-2 outline-none hover:bg-foreground/8 hover:text-foreground focus-visible:shadow-lux-focus aria-pressed:bg-primary/16 aria-pressed:text-gold"
+  "shrink-0 rounded-lg px-3 py-2 text-left text-[13px] whitespace-nowrap text-fg-2 outline-none hover:bg-foreground/8 hover:text-foreground focus-visible:shadow-lux-focus aria-pressed:bg-tint/16 aria-pressed:text-gold"
 
 // Sous ``, `muted` et la fenêtre ont la même couleur : la plage du calendrier (`bg-muted` par défaut)
 // y serait invisible. Elle prend l'or léger de la page ; le début et la fin gardent l'or plein (`primary`).
 const RANGE_CLASS_NAMES = {
   range_start:
-    "relative isolate z-0 rounded-l-(--cell-radius) bg-primary/16 after:absolute after:inset-y-0 after:right-0 after:w-4 after:bg-primary/16",
+    "relative isolate z-0 rounded-l-(--cell-radius) bg-tint/16 after:absolute after:inset-y-0 after:right-0 after:w-4 after:bg-tint/16",
   range_end:
-    "relative isolate z-0 rounded-r-(--cell-radius) bg-primary/16 after:absolute after:inset-y-0 after:left-0 after:w-4 after:bg-primary/16",
+    "relative isolate z-0 rounded-r-(--cell-radius) bg-tint/16 after:absolute after:inset-y-0 after:left-0 after:w-4 after:bg-tint/16",
   range_middle: "rounded-none",
   today:
     "rounded-(--cell-radius) bg-foreground/8 text-foreground data-[selected=true]:rounded-none",
@@ -70,7 +70,7 @@ function RangeDayButton(props: React.ComponentProps<typeof CalendarDayButton>) {
     <CalendarDayButton
       {...props}
       locale={fr}
-      className="data-[range-middle=true]:bg-primary/16 data-[range-middle=true]:text-foreground"
+      className="data-[range-middle=true]:bg-tint/16 data-[range-middle=true]:text-foreground"
     />
   )
 }

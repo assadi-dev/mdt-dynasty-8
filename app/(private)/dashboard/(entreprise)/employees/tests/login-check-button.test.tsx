@@ -76,7 +76,7 @@ describe("LoginCheckButton", () => {
     expect(button()).toHaveClass("bg-danger/16", "text-danger-text")
     expect(button()).not.toHaveClass("bg-success/16")
     rerender(<LoginCheckButton status="pending" onCheck={vi.fn()} />)
-    expect(button()).toHaveClass("bg-primary/12", "text-gold")
+    expect(button()).toHaveClass("bg-tint/12", "text-gold")
   })
 
   test("désactivé par le formulaire (envoi en cours) : inactif même au repos", () => {

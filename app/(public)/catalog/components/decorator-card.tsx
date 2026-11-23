@@ -46,9 +46,9 @@ export function DecoratorCard({
       )}
       <div
         className={cn(
-          "relative aspect-250/340 w-full overflow-hidden rounded-md border border-primary/35 bg-secondary",
+          "relative aspect-250/340 w-full overflow-hidden rounded-md border border-tint/35 bg-secondary",
           onOpen &&
-            "transition-[border-color,box-shadow] duration-250 ease-out group-focus-within:border-ring group-focus-within:shadow-lux-gold group-hover:border-primary group-hover:shadow-lux-gold motion-reduce:transition-none"
+            "transition-[border-color,box-shadow] duration-250 ease-out group-focus-within:border-ring group-focus-within:shadow-lux-gold group-hover:border-primary-edge group-hover:shadow-lux-gold motion-reduce:transition-none"
         )}
       >
         <span

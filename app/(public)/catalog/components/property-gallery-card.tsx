@@ -94,7 +94,7 @@ export function PropertyGalleryCard({
         className={cn(
           "dark relative flex items-center gap-2.5 overflow-hidden rounded-full border p-1.5 pl-4 backdrop-blur-[10px] sm:pl-5",
           available
-            ? "border-primary/30 bg-surface-warm/85"
+            ? "border-tint/30 bg-surface-warm/85"
             : "border-foreground/12 bg-secondary/85"
         )}
       >
@@ -111,7 +111,7 @@ export function PropertyGalleryCard({
           className={cn(
             "grid size-6 shrink-0 place-items-center overflow-hidden rounded-full border transition-colors sm:size-7",
             available
-              ? "border-primary/40 bg-primary/16 text-gold-soft group-hover:bg-primary/30"
+              ? "border-tint/40 bg-tint/16 text-gold-soft group-hover:bg-tint/30"
               : "border-foreground/18 bg-foreground/6 text-subtle group-hover:bg-foreground/12"
           )}
         >

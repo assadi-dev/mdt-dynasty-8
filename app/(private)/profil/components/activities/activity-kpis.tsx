@@ -50,7 +50,7 @@ export function ActivityKpis({
                 <div className="flex items-center gap-2.5">
                   <span
                     aria-hidden="true"
-                    className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/16 text-gold"
+                    className="grid size-8 shrink-0 place-items-center rounded-lg bg-tint/16 text-gold"
                   >
                     <Icon className="size-4" />
                   </span>

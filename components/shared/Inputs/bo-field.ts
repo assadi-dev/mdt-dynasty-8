@@ -23,7 +23,7 @@ export const BO_SELECT = {
   labelClassName: BO_FIELD.labelClassName,
   requiredClassName: BO_FIELD.requiredClassName,
   errorClassName: BO_FIELD.errorClassName,
-  triggerClassName: `data-[size=default]:h-10 data-placeholder:font-normal data-placeholder:text-meta hover:bg-surface-warm aria-expanded:border-primary/50 dark:hover:bg-surface-warm ${BO_FRAME}`,
+  triggerClassName: `data-[size=default]:h-10 data-placeholder:font-normal data-placeholder:text-meta hover:bg-surface-warm aria-expanded:border-line dark:hover:bg-surface-warm ${BO_FRAME}`,
   contentClassName: "ring-foreground/12",
 }
 
@@ -49,7 +49,7 @@ export const BO_MULTI_COMBOBOX = {
   chipsClassName:
     "min-h-10 w-full gap-1.5 rounded-[10px] border-foreground/12 bg-background px-2 py-1 focus-within:border-ring/50 focus-within:shadow-lux-focus focus-within:ring-0 has-aria-invalid:border-danger-text has-aria-invalid:ring-0 dark:bg-background *:data-[slot=combobox-chip-input]:text-[13px] *:data-[slot=combobox-chip-input]:font-medium *:data-[slot=combobox-chip-input]:text-foreground *:data-[slot=combobox-chip-input]:placeholder:font-normal *:data-[slot=combobox-chip-input]:placeholder:text-meta",
   chipClassName:
-    "h-6 rounded-md bg-primary/16 px-2 text-[12px] font-semibold text-gold [&_[data-slot=combobox-chip-remove]]:text-gold [&_[data-slot=combobox-chip-remove]]:hover:bg-primary/20",
+    "h-6 rounded-md bg-tint/16 px-2 text-[12px] font-semibold text-gold [&_[data-slot=combobox-chip-remove]]:text-gold [&_[data-slot=combobox-chip-remove]]:hover:bg-tint/20",
   overflowClassName: "text-[12px] font-semibold text-gold",
   contentClassName: "ring-foreground/12",
 }
@@ -103,12 +103,12 @@ export const BO_CHOICE = {
   requiredClassName: BO_FIELD.requiredClassName,
   errorClassName: BO_FIELD.errorClassName,
   cardClassName:
-    "border-foreground/12 bg-background has-[[data-checked]]:border-primary has-[[data-checked]]:bg-primary/16 has-[:focus-visible]:shadow-lux-focus",
+    "border-foreground/12 bg-background has-[[data-checked]]:border-primary-edge has-[[data-checked]]:bg-tint/16 has-[:focus-visible]:shadow-lux-focus",
   titleClassName:
     "text-[13px] leading-4 text-foreground group-has-[[data-checked]]/card:text-gold",
   descriptionClassName: "text-[11.5px] leading-3.5 text-muted-foreground",
   indicatorClassName:
-    "border-foreground/20 group-has-[[data-checked]]/card:border-primary",
+    "border-foreground/20 group-has-[[data-checked]]/card:border-primary-edge",
   indicatorDotClassName:
     "bg-primary group-has-[[data-checked]]/card:scale-100",
 }
@@ -129,7 +129,7 @@ export const BO_CHOICE_MODE = {
 // carte : fond `lux-ink` 85 %, contour `lux-cream` 18 %).
 export const BO_PHOTOS = {
   dropzone:
-    "h-[168px] gap-[7px] rounded-[12px] border-solid border-primary bg-background p-4 hover:bg-primary/8 focus-visible:shadow-lux-focus focus-visible:ring-0 data-[dragging]:bg-primary/16 data-[invalid]:border-danger-text",
+    "h-[168px] gap-[7px] rounded-[12px] border-solid border-primary-edge bg-background p-4 hover:bg-tint/8 focus-visible:shadow-lux-focus focus-visible:ring-0 data-[dragging]:bg-tint/16 data-[invalid]:border-danger-text",
   dropIcon: "size-7 text-gold",
   dropTitle: "text-[14.5px] leading-[18px] font-semibold text-foreground",
   dropPaste: "text-xs leading-[15px] text-muted-foreground",
@@ -161,7 +161,7 @@ export const BO_PHOTOS = {
   grid: "content-start sm:min-h-[calc(2*11rem+min(var(--photo-gap,0.75rem),1.5rem))] sm:grid-cols-[repeat(3,minmax(0,11rem))] sm:justify-between sm:[row-gap:min(var(--photo-gap,0.75rem),1.5rem)] @min-[46.25rem]:grid-cols-[repeat(auto-fill,minmax(0,11rem))]",
   slot: "aspect-square rounded-[10px] data-[swapy-highlighted]:ring-ring/60",
   tile: "rounded-[10px] border-foreground/12 bg-secondary focus-visible:shadow-lux-focus focus-visible:ring-0",
-  tileCover: "border-primary",
+  tileCover: "border-primary-edge",
   coverPill: "bg-primary text-primary-foreground",
   remove:
     "border-foreground/18 bg-background/85 text-foreground hover:bg-background focus-visible:shadow-lux-focus focus-visible:ring-0",
@@ -173,5 +173,5 @@ export const BO_PHOTOS = {
 export const BO_PHOTO_DROPZONE = {
   ...BO_PHOTOS,
   dropzone:
-    "h-[168px] gap-[7px] rounded-[12px] border-dashed border-primary bg-background p-4 hover:bg-primary/8 focus-visible:shadow-lux-focus focus-visible:ring-0 data-[dragging]:bg-primary/16 data-[invalid]:border-danger-text",
+    "h-[168px] gap-[7px] rounded-[12px] border-dashed border-primary-edge bg-background p-4 hover:bg-tint/8 focus-visible:shadow-lux-focus focus-visible:ring-0 data-[dragging]:bg-tint/16 data-[invalid]:border-danger-text",
 }

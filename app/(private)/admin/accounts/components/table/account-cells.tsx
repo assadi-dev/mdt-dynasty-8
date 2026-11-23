@@ -24,7 +24,7 @@ export function AccountIdentityCell({
             {toFullName(account)}
           </span>
           {isSelf ? (
-            <span className="shrink-0 rounded-full border border-primary/40 px-1.5 py-px text-[10px] font-semibold tracking-wide text-gold uppercase">
+            <span className="shrink-0 rounded-full border border-tint/40 px-1.5 py-px text-[10px] font-semibold tracking-wide text-gold uppercase">
               {ACCOUNT.self}
             </span>
           ) : null}

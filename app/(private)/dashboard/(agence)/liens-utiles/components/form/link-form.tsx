@@ -106,7 +106,7 @@ export function LinkForm({
               label={LINK.form.isPublic}
               hint={LINK.form.isPublicHint}
               {...LUX_SWITCH}
-              className="border-primary/25 bg-primary/8"
+              className="border-tint/25 bg-tint/8"
             />
           </RevealItem>
         ) : null}

@@ -37,7 +37,7 @@ const PANEL_GAP = 24
 const DURATION = 0.35
 
 const PANEL =
-  "w-full overflow-hidden rounded-2xl border border-primary/20 bg-card text-foreground outline-none"
+  "w-full overflow-hidden rounded-2xl border border-tint/20 bg-card text-foreground outline-none"
 
 // Le panneau de détail d'un décorateur (360 px), à droite du tableau, comme celui des Employés. Il n'existe
 // qu'à partir de `sm`. Il lit la fiche (`useFetchDecorator`), avec la ligne de la liste en attendant
@@ -188,7 +188,7 @@ export function DecoratorDetailPanel({
                   type="button"
                   variant="outline"
                   onClick={() => refetch()}
-                  className="h-9 rounded-md border-primary/50 bg-transparent px-4 text-gold hover:bg-primary/12 hover:text-gold-soft dark:border-primary/50 dark:bg-transparent dark:hover:bg-primary/12"
+                  className="h-9 rounded-md border-line bg-transparent px-4 text-gold hover:bg-tint/12 hover:text-gold-soft dark:border-line dark:bg-transparent dark:hover:bg-tint/12"
                 >
                   {DECORATOR.detail.retry}
                 </Button>

@@ -68,7 +68,7 @@ export function CatalogScrollStatus({
       data-catalog-status
       className="flex items-center justify-center gap-4 pt-4 font-lux-body text-[12px] tracking-[0.08em] text-meta"
     >
-      <span aria-hidden className="h-px w-11 bg-primary/40" />
+      <span aria-hidden className="h-px w-11 bg-tint/40" />
       {text === null ? (
         <span
           key={version}
@@ -92,7 +92,7 @@ export function CatalogScrollStatus({
           {text}
         </span>
       )}
-      <span aria-hidden className="h-px w-11 bg-primary/40" />
+      <span aria-hidden className="h-px w-11 bg-tint/40" />
     </div>
   )
 }

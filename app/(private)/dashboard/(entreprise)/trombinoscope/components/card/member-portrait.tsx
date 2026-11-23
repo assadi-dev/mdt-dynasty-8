@@ -44,7 +44,7 @@ export function MemberPortrait({ member }: { member: TeamMember }) {
     <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[radial-gradient(ellipse_at_50%_35%,#2a2219,var(--card))] pb-10">
       <span
         aria-hidden="true"
-        className="grid size-[76px] place-items-center rounded-full border border-primary/16 bg-primary/16 text-[26px] font-semibold tracking-[1px] text-gold"
+        className="grid size-[76px] place-items-center rounded-full border border-tint/16 bg-tint/16 text-[26px] font-semibold tracking-[1px] text-gold"
       >
         {toInitials(member)}
       </span>

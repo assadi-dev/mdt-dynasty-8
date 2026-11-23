@@ -137,7 +137,7 @@ export function PasswordStrength({
               className={cn(
                 "grid size-4 shrink-0 place-items-center rounded-full border transition-colors",
                 rule.passed
-                  ? "border-primary bg-primary text-primary-foreground"
+                  ? "border-primary-edge bg-primary text-primary-foreground"
                   : "border-foreground/20"
               )}
             >

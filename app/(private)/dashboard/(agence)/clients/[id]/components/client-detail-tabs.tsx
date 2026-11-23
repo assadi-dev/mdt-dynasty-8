@@ -22,7 +22,7 @@ import { DocumentsPanel } from "./documents-panel"
 // `group-data-horizontal/tabs:h-auto` : `TabsList` fixe `h-8` à ce niveau de spécificité, qu'un simple `h-auto` ne bat pas (la barre
 // serait restée à 32 px et aurait rogné les pastilles).
 const TRIGGER_CLASS_NAME =
-  "h-auto flex-1 rounded-[calc(var(--radius)-3px)] px-4 py-[9px] lg:flex-none text-[13px] font-medium text-muted-foreground hover:text-foreground data-active:bg-primary/16 data-active:font-semibold data-active:text-gold dark:text-muted-foreground dark:hover:text-foreground dark:data-active:border-transparent dark:data-active:bg-primary/16 dark:data-active:text-gold"
+  "h-auto flex-1 rounded-[calc(var(--radius)-3px)] px-4 py-[9px] lg:flex-none text-[13px] font-medium text-muted-foreground hover:text-foreground data-active:bg-tint/16 data-active:font-semibold data-active:text-gold dark:text-muted-foreground dark:hover:text-foreground dark:data-active:border-transparent dark:data-active:bg-tint/16 dark:data-active:text-gold"
 
 type ContractsList = ReturnType<typeof useClientContractsList>
 type DocumentsList = ReturnType<typeof useClientDocumentsList>

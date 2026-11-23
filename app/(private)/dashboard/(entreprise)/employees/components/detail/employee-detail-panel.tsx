@@ -33,7 +33,7 @@ const PANEL_GAP = 24
 const DURATION = 0.35
 
 const PANEL =
-  "w-full overflow-hidden rounded-2xl border border-primary/20 bg-card text-foreground outline-none"
+  "w-full overflow-hidden rounded-2xl border border-tint/20 bg-card text-foreground outline-none"
 
 // Le panneau de détail d'un employé (maquette `RbeMX`, 360 px), à droite du tableau. Il n'existe qu'à
 // partir de `sm` : en vue mobile la page ne le rend pas (`useEmployeePanel`). Il lit la fiche par `GET /api/v1/employee/[id]`, avec la ligne de la liste en
@@ -185,7 +185,7 @@ export function EmployeeDetailPanel({
                   type="button"
                   variant="outline"
                   onClick={() => refetch()}
-                  className="h-9 rounded-md border-primary/50 bg-transparent px-4 text-gold hover:bg-primary/12 hover:text-gold-soft dark:border-primary/50 dark:bg-transparent dark:hover:bg-primary/12"
+                  className="h-9 rounded-md border-line bg-transparent px-4 text-gold hover:bg-tint/12 hover:text-gold-soft dark:border-line dark:bg-transparent dark:hover:bg-tint/12"
                 >
                   {EMPLOYEE.detail.retry}
                 </Button>

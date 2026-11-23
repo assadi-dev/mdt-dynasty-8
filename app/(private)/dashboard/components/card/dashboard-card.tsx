@@ -62,7 +62,7 @@ export function CardError({ onRetry }: { onRetry: () => void }) {
         variant="outline"
         size="sm"
         onClick={onRetry}
-        className="border-primary/50 bg-transparent text-gold hover:bg-primary/12 hover:text-gold-soft dark:border-primary/50 dark:bg-transparent dark:hover:bg-primary/12"
+        className="border-line bg-transparent text-gold hover:bg-tint/12 hover:text-gold-soft dark:border-line dark:bg-transparent dark:hover:bg-tint/12"
       >
         {LIST.error.retry}
       </Button>

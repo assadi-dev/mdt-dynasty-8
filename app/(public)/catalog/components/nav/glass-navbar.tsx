@@ -31,7 +31,7 @@ export function GlassNavbar() {
       <nav
         aria-label="Navigation principale"
         className={cn(
-          "dark flex w-full items-center justify-between rounded-full border border-primary/20 px-6 shadow-lux-nav backdrop-blur-lux-lg transition-all duration-300",
+          "dark flex w-full items-center justify-between rounded-full border border-tint/20 px-6 shadow-lux-nav backdrop-blur-lux-lg transition-all duration-300",
           scrolled
             ? "mx-6 h-14 bg-background/85"
             : overHero
@@ -51,7 +51,7 @@ export function GlassNavbar() {
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "rounded-full px-4 py-2 font-lux-body text-[13px] text-subtle transition-colors hover:text-foreground",
-                    active && "bg-primary/14 font-medium text-foreground"
+                    active && "bg-tint/14 font-medium text-foreground"
                   )}
                 >
                   {link.label}
@@ -62,7 +62,7 @@ export function GlassNavbar() {
         </ul>
 
         <div className="flex items-center gap-4">
-          <ThemeSelect className="size-9 border-primary/40 bg-primary/8 text-gold-soft hover:bg-primary/16" />
+          <ThemeSelect className="size-9 border-tint/40 bg-tint/8 text-gold-soft hover:bg-tint/16" />
           <Link
             href={APP_PAGES.signIn.path}
             className="flex items-center gap-1.5 font-lux-body text-[12.5px] text-subtle transition-colors hover:text-foreground"

@@ -33,7 +33,7 @@ export function PropertyNotFound() {
         </p>
         <Link
           href={APP_PAGES.catalogProperties.path}
-          className="mt-2 inline-flex min-h-11 items-center gap-2.5 rounded-full border border-primary/40 bg-primary/12 px-6 font-lux-body text-[13px] font-medium tracking-[0.04em] text-foreground transition-colors hover:bg-primary/25 focus-visible:shadow-lux-focus focus-visible:outline-none motion-reduce:transition-none"
+          className="mt-2 inline-flex min-h-11 items-center gap-2.5 rounded-full border border-tint/40 bg-tint/12 px-6 font-lux-body text-[13px] font-medium tracking-[0.04em] text-foreground transition-colors hover:bg-tint/25 focus-visible:shadow-lux-focus focus-visible:outline-none motion-reduce:transition-none"
         >
           <ArrowLeft aria-hidden className="size-4 text-gold-soft" />
           {TEXTS.back}

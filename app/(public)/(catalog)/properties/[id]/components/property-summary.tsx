@@ -71,7 +71,7 @@ export function PropertySummary({
       data-catalog-section="summary"
       aria-labelledby={HEADING_ID}
       className={cn(
-        "flex flex-col gap-6 rounded-lg border border-primary/20 bg-card p-6",
+        "flex flex-col gap-6 rounded-lg border border-tint/20 bg-card p-6",
         className
       )}
     >

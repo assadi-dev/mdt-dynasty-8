@@ -21,7 +21,7 @@ export function CatalogFooter() {
     <footer
       id="footer"
       className={cn(
-        "dark border-t border-primary/20 bg-deep",
+        "dark border-t border-tint/20 bg-deep",
         TAB_BAR_CLEARANCE
       )}
     >

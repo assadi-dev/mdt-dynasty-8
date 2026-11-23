@@ -48,7 +48,7 @@ export function RoleMembers({ roleId }: { roleId: string }) {
           className="flex items-center gap-3 rounded-xl border border-foreground/12 bg-background px-3 py-2.5"
         >
           <Avatar className="size-9">
-            <AvatarFallback className="bg-primary/16 text-xs text-gold">
+            <AvatarFallback className="bg-tint/16 text-xs text-gold">
               {toInitials(member)}
             </AvatarFallback>
           </Avatar>

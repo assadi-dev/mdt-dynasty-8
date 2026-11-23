@@ -51,11 +51,11 @@ describe("PersonAvatar", () => {
 
   test("cadre or fin autour de l'avatar, avec ou sans photo : il ne change pas de taille quand la photo arrive", async () => {
     const { rerender } = render(<PersonAvatar src={null} initials="DW" />)
-    expect(avatar()).toHaveClass("border", "border-primary/50", "size-9")
+    expect(avatar()).toHaveClass("border", "border-line", "size-9")
 
     rerender(<PersonAvatar src={PHOTO} initials="DW" />)
     await waitFor(() => expect(photo()).toBeInTheDocument())
-    expect(avatar()).toHaveClass("border", "border-primary/50", "size-9")
+    expect(avatar()).toHaveClass("border", "border-line", "size-9")
   })
 
   test("la taille et la couleur des initiales se règlent par l'appelant", () => {

@@ -7,7 +7,7 @@ export const STATUS_TONES = {
   ongoing: {
     dot: "bg-primary",
     text: "text-gold",
-    soft: "bg-primary/12",
+    soft: "bg-tint/12",
   },
   terminated: {
     dot: "bg-tone-red",

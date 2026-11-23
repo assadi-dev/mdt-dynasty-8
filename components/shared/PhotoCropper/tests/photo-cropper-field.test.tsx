@@ -108,7 +108,7 @@ describe("sans photo choisie", () => {
 
     const classes = zone().className
     expect(classes).toContain("border-dashed")
-    expect(classes).toContain("border-primary")
+    expect(classes).toContain("border-primary-edge")
     expect(classes).toContain("h-[168px]")
     expect(classes).not.toContain("border-solid")
   })

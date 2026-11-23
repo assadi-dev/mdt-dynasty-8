@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 import { LIST } from "@/constants/list"
 
 const OUTLINE_GOLD =
-  "h-9 rounded-md border-primary/50 bg-transparent px-4 text-gold hover:bg-primary/12 hover:text-gold-soft dark:border-primary/50 dark:bg-transparent dark:hover:bg-primary/12"
+  "h-9 rounded-md border-line bg-transparent px-4 text-gold hover:bg-tint/12 hover:text-gold-soft dark:border-line dark:bg-transparent dark:hover:bg-tint/12"
 
 // Le chargement d'une liste a échoué : un message (`LIST.error`) et « Réessayer ». Un `alert` :
 // les technologies d'assistance l'annoncent.
@@ -65,7 +65,7 @@ export function ListEmpty({
       <div className="flex flex-col items-center gap-3 text-center">
         <span
           aria-hidden="true"
-          className="grid size-11 place-items-center rounded-full bg-primary/16 text-gold"
+          className="grid size-11 place-items-center rounded-full bg-tint/16 text-gold"
         >
           <Icon className="size-5" />
         </span>

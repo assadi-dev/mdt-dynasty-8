@@ -39,7 +39,7 @@ export function ChargeCard({
       data-active={active ? "true" : undefined}
       className={cn(
         "flex items-center rounded-[14px] border bg-card pr-1 transition-colors",
-        active ? "border-primary/50 bg-primary/8" : "border-foreground/12"
+        active ? "border-line bg-tint/8" : "border-foreground/12"
       )}
     >
       <button

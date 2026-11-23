@@ -45,7 +45,7 @@ export function FeaturedPropertyChoice({
       onClick={onToggle}
       className={cn(
         "flex aspect-square w-full flex-col overflow-hidden rounded-[10px] border bg-background text-left transition-colors outline-none focus-visible:shadow-lux-focus disabled:cursor-not-allowed",
-        isSelected ? "border-primary" : "border-foreground/12",
+        isSelected ? "border-primary-edge" : "border-foreground/12",
         disabled && "opacity-50"
       )}
     >
@@ -91,7 +91,7 @@ export function FeaturedPropertyChoice({
       <span
         className={cn(
           "flex min-w-0 flex-[28] items-center px-2.5",
-          isSelected && "bg-primary/12"
+          isSelected && "bg-tint/12"
         )}
       >
         <span

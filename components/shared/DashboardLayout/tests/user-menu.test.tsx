@@ -53,11 +53,11 @@ describe.each(["card", "avatar"] as const)("UserMenu (%s)", (variant) => {
     )
     const avatar = () =>
       document.querySelector<HTMLElement>('[data-slot="avatar"]')!
-    expect(avatar()).toHaveClass("border", "border-primary/50")
+    expect(avatar()).toHaveClass("border", "border-line")
 
     rerender(<UserMenu user={user(IMAGE)} variant={variant} />)
     await waitFor(() => expect(photo()).toBeInTheDocument())
-    expect(avatar()).toHaveClass("border", "border-primary/50")
+    expect(avatar()).toHaveClass("border", "border-line")
   })
 
   test("une photo qui ne charge pas : les initiales prennent le relais", async () => {

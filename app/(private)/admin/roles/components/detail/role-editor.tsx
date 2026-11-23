@@ -136,7 +136,7 @@ export function RoleEditor({
               />
             </div>
           ) : (
-            <div className="flex flex-col gap-3 rounded-xl border border-primary/30 bg-primary/8 p-4">
+            <div className="flex flex-col gap-3 rounded-xl border border-tint/30 bg-tint/8 p-4">
               <p className="flex items-center gap-2 text-sm text-gold-soft">
                 <LockIcon aria-hidden="true" className="size-4 shrink-0" />
                 <span>

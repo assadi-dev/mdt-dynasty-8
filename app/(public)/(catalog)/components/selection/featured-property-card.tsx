@@ -35,7 +35,7 @@ export function FeaturedPropertyCard({
   return (
     <article
       className={cn(
-        "dark relative flex flex-col justify-end overflow-hidden rounded-lg border border-primary/30 bg-secondary p-6 sm:p-9",
+        "dark relative flex flex-col justify-end overflow-hidden rounded-lg border border-tint/30 bg-secondary p-6 sm:p-9",
         className
       )}
     >
@@ -45,7 +45,7 @@ export function FeaturedPropertyCard({
       />
       <div aria-hidden className="absolute inset-0 bg-scrim-hero-card" />
 
-      <p className="absolute top-6.5 left-6.5 rounded-xs border border-primary/40 bg-background/65 px-4 py-2 font-lux-body text-[10px] tracking-[0.2em] text-gold-soft uppercase backdrop-blur-[5px]">
+      <p className="absolute top-6.5 left-6.5 rounded-xs border border-tint/40 bg-background/65 px-4 py-2 font-lux-body text-[10px] tracking-[0.2em] text-gold-soft uppercase backdrop-blur-[5px]">
         {CATALOG.selection.exclusive}
       </p>
 
@@ -64,7 +64,7 @@ export function FeaturedPropertyCard({
           </AttributePill>
           <ChestPill property={property} />
         </div>
-        <div aria-hidden className="h-px w-full bg-primary/20" />
+        <div aria-hidden className="h-px w-full bg-tint/20" />
         <p className="max-w-[460px] font-lux-body text-[13px] leading-[1.6] text-fg-2">
           {property.tagline}
         </p>

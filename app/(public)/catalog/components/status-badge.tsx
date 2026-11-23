@@ -20,7 +20,7 @@ export function StatusBadge({ status, className }: StatusBadgeProps) {
       className={cn(
         "dark inline-flex items-center rounded-full border font-lux-body text-[9px] text-foreground uppercase backdrop-blur-[6px]",
         available
-          ? "gap-1.75 border-primary/50 bg-background/65 px-3.25 py-1.75 font-medium tracking-[1.4px]"
+          ? "gap-1.75 border-line bg-background/65 px-3.25 py-1.75 font-medium tracking-[1.4px]"
           : "gap-2 border-danger-text/45 bg-destructive/77 px-3.5 py-1.5 font-semibold tracking-[1.6px] text-destructive-foreground",
         className
       )}

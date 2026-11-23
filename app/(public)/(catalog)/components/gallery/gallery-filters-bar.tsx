@@ -34,7 +34,7 @@ const FADE = {}
 // Le bouton de la barre, du gabarit des anciennes listes (maquette : 44 px de haut, rayon 6, texte en Jost) ; ouvert,
 // fond et contour or comme le bouton « Filtres » du back-office.
 const TRIGGER =
-  "h-11 w-full gap-2.5 rounded-md border-foreground/12 bg-card px-4 font-lux-body text-[12.5px] font-semibold text-foreground hover:bg-surface-warm data-popup-open:border-primary data-popup-open:bg-primary/16 aria-expanded:bg-primary/16 lg:w-auto dark:border-foreground/12 dark:bg-card dark:hover:bg-surface-warm dark:data-popup-open:border-primary dark:data-popup-open:bg-primary/16"
+  "h-11 w-full gap-2.5 rounded-md border-foreground/12 bg-card px-4 font-lux-body text-[12.5px] font-semibold text-foreground hover:bg-surface-warm data-popup-open:border-primary-edge data-popup-open:bg-tint/16 aria-expanded:bg-tint/16 lg:w-auto dark:border-foreground/12 dark:bg-card dark:hover:bg-surface-warm dark:data-popup-open:border-primary-edge dark:data-popup-open:bg-tint/16"
 
 // Le panneau : sur le thème lux (il s'ouvre dans un portail, hors de `.theme-lux`), 22 rem au plus et jamais plus large
 // que l'écran moins les gouttières.

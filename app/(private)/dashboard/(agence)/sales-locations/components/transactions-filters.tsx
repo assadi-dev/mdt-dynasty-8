@@ -23,12 +23,12 @@ import type { TransactionFilters } from "../types/transaction"
 
 // Le bouton « Filtres » de la barre d'outils : même gabarit que « Colonnes » ; ouvert, fond et contour or.
 const TRIGGER =
-  "h-[38px] gap-2 max-sm:w-full rounded-[10px] border-foreground/12 bg-card px-3.5 text-[13px] font-medium text-foreground hover:bg-foreground/8 data-popup-open:border-primary data-popup-open:bg-primary/16 dark:border-foreground/12 dark:bg-card dark:hover:bg-foreground/8 dark:data-popup-open:border-primary dark:data-popup-open:bg-primary/16"
+  "h-[38px] gap-2 max-sm:w-full rounded-[10px] border-foreground/12 bg-card px-3.5 text-[13px] font-medium text-foreground hover:bg-foreground/8 data-popup-open:border-primary-edge data-popup-open:bg-tint/16 dark:border-foreground/12 dark:bg-card dark:hover:bg-foreground/8 dark:data-popup-open:border-primary-edge dark:data-popup-open:bg-tint/16"
 
 // Des filtres s'appliquent (panneau fermé) : le bouton prend le fond or léger et le texte or (`hpXHz`) ;
 // ouvert, il garde le texte crème.
 const TRIGGER_ACTIVE =
-  "border-primary/16 bg-primary/16 text-gold hover:bg-primary/20 data-popup-open:text-foreground dark:border-primary/16 dark:bg-primary/16 dark:hover:bg-primary/20"
+  "border-tint/16 bg-tint/16 text-gold hover:bg-tint/20 data-popup-open:text-foreground dark:border-tint/16 dark:bg-tint/16 dark:hover:bg-tint/20"
 
 const NO_FILTERS: TransactionFilters = {
   categoryId: null,

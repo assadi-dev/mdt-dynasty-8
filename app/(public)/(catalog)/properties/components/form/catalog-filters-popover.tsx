@@ -45,7 +45,7 @@ const SORT_ITEMS = (Object.keys(CATALOG_SORTS) as CatalogSort[]).map(
 // Le bouton de la barre, du gabarit de celui de la Galerie de l'accueil (44 px de haut, rayon 6, texte en Jost) ; ouvert,
 // fond et contour or. Pleine largeur sur mobile (la barre y est en colonne), à sa taille dès `sm`.
 const TRIGGER =
-  "h-11 w-full gap-2.5 rounded-md border-foreground/12 bg-card px-4 font-lux-body text-[12.5px] font-semibold text-foreground hover:bg-surface-warm data-popup-open:border-primary data-popup-open:bg-primary/16 aria-expanded:bg-primary/16 sm:w-auto dark:border-foreground/12 dark:bg-card dark:hover:bg-surface-warm dark:data-popup-open:border-primary dark:data-popup-open:bg-primary/16"
+  "h-11 w-full gap-2.5 rounded-md border-foreground/12 bg-card px-4 font-lux-body text-[12.5px] font-semibold text-foreground hover:bg-surface-warm data-popup-open:border-primary-edge data-popup-open:bg-tint/16 aria-expanded:bg-tint/16 sm:w-auto dark:border-foreground/12 dark:bg-card dark:hover:bg-surface-warm dark:data-popup-open:border-primary-edge dark:data-popup-open:bg-tint/16"
 
 // « Réinitialiser » : un bouton de contour, de la hauteur d'« Appliquer » (le seul bouton or reste « Appliquer »).
 const RESET =

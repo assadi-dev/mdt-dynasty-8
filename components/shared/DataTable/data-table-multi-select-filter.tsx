@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils"
 export type DataTableFilterOption = { value: string; label: string }
 
 const TRIGGER =
-  "h-[38px] max-w-64 max-sm:w-full max-sm:max-w-none gap-2 rounded-[10px] border-foreground/12 bg-card px-3 text-[12.5px] font-semibold text-foreground hover:bg-foreground/8 data-popup-open:border-primary/50 dark:border-foreground/12 dark:bg-card dark:hover:bg-foreground/8"
+  "h-[38px] max-w-64 max-sm:w-full max-sm:max-w-none gap-2 rounded-[10px] border-foreground/12 bg-card px-3 text-[12.5px] font-semibold text-foreground hover:bg-foreground/8 data-popup-open:border-line dark:border-foreground/12 dark:bg-card dark:hover:bg-foreground/8"
 
 // Un filtre à choix multiple de la barre d'outils d'un tableau (« Tous les grades »). Le bouton
 // affiche le choix : `allLabel` sans choix, le libellé s'il n'y en a qu'un, le premier et « +n »
@@ -95,7 +95,7 @@ export function DataTableMultiSelectFilter({
         ) : null}
         <span className="truncate">{display}</span>
         {selected.length > 0 ? (
-          <span className="grid min-w-5 place-items-center rounded-full bg-primary/16 px-1.5 text-[11px] leading-5 text-gold tabular-nums">
+          <span className="grid min-w-5 place-items-center rounded-full bg-tint/16 px-1.5 text-[11px] leading-5 text-gold tabular-nums">
             {selected.length}
           </span>
         ) : null}
