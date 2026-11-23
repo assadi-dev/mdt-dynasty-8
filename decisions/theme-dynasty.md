@@ -1,9 +1,9 @@
 # Thème « dynasty » : ivoire, vert, jaune et encre
 
-**Statut** : décidé le 23/11/2026 (variante C « Forêt » ; **quatrième choix du sélecteur et thème par défaut de tout le site**) ; **maquette faite, code pas commencé** (branche `feat/theme-dynasty`, créée depuis `dev`)
-**Date** : 2026-11-23 (mis à jour le 23/11/2026 : place dans le sélecteur et thème par défaut)
-**Code** : aucun pour l'instant. Concerné plus tard : `app/globals.css` (jetons), `components/theme-provider.tsx` (`next-themes`), `components/shared/ThemeSelect/theme-select.tsx`,
-`core/pwa.ts` et le `viewport` de `app/layout.tsx` (couleur de la barre d'état)
+**Statut** : décidé le 23/11/2026 (variante C « Forêt » ; **quatrième choix du sélecteur et thème par défaut de tout le site**) ; **jetons, sélecteur et défaut en place** (branche `feat/theme-dynasty`, depuis `dev`, pas encore fusionnée) ; **îlots verts et boutons de la maquette à faire**
+**Date** : 2026-11-23 (mis à jour le 23/11/2026 : implémentation des jetons et du sélecteur)
+**Code** : `app/globals.css` (`.dynasty`, `.dynasty .dark`, `.dynasty .isle`, jetons `tint` / `line` / `primary-edge` / `isle*`), `constants/theme.ts`, `components/theme-provider.tsx` (`next-themes`),
+`components/shared/ThemeSelect/theme-select.tsx`, `app/(private)/profil/components/preferences/theme-card.tsx` ; à venir : les îlots (barre latérale, navbar, pied de page), `core/pwa.ts` et le `viewport` de `app/layout.tsx` (barre d'état)
 **Spec complète** : [`maquette/palette-dynasty.md`](../maquette/palette-dynasty.md) (jetons, contrastes, zones, bloc CSS) ; captures dans `maquette/images/`
 
 ## Décision
@@ -47,7 +47,20 @@ La raison du choix de C plutôt que de A ou B n'est pas consignée (décision de
 
 ## Où dans le code
 
-Rien n'est implémenté. À mettre à jour **le jour de l'implémentation** : `CLAUDE.md` (section « Design » : « design system à deux modes… le mode suit l'appareil ») et les tests de `ThemeSelect` et de `ThemeProvider`.
+**Implémenté le 23/11/2026** (branche `feat/theme-dynasty`, un commit par couche) :
+
+| Couche | Contenu |
+|---|---|
+| Design system | `maquette/open-design/dynasty-8-lux/` : bloc `.dynasty` de `tokens.css` (le **dernier** du fichier), section 13 de `DESIGN.md`, manifeste |
+| Jetons | `app/globals.css` : `.dynasty` (surcharge d'Ivoire), `.dynasty .dark` (îlot encre : encre `#141412` et jaune), `.dynasty .isle` (îlot vert : redéfinit les jetons sémantiques du sous-arbre), variante `dynasty:`, jetons Tailwind `tint`, `line`, `primary-edge`, `isle`, `isle-deep`, `isle-border`, `isle-line`, `on-isle`, `on-isle-2`, `on-isle-3`. Dans Ivoire et lux ils valent exactement ce que valaient `primary/N`, l'or à 50 % et l'îlot encre |
+| Migration des classes | 140 fichiers, outillée : `bg\|from\|via\|to-primary/N` (N ≤ 40) et `border-primary/N` (16 à 40) → `tint/N` (279) ; `border-primary/50` → `border-line` (49) ; `border-primary` plein → `border-primary-edge` (49) ; `text-primary` plein → `text-gold` (2). Rendu identique en Clair et en Sombre (valeurs calculées vérifiées dans un navigateur) |
+| Sélecteur | `THEME_OPTIONS` à quatre choix (rang 4, libellé « Dynasty », icône maison), `THEME_NAMES`, `DEFAULT_THEME = "dynasty"` ; `ThemeProvider` : `themes` et `defaultTheme` ; carte « Apparence » de « Mon profil » |
+| Touche D | bascule vers le sombre puis **revient au thème d'où l'on est parti** (dynasty par défaut), au lieu de clair ↔ sombre ; ne plante plus sur un événement sans `key` (saisie automatique du navigateur) |
+| Documents | `CLAUDE.md` (section « Design »), `.claude/rules/convention-code.md` (règles 21 et 22 : plus de `primary/N` pour une teinte) |
+
+**Vérifié** : `tsc` propre ; `eslint` sans nouvelle alerte ; toute la suite de tests donne les mêmes échecs qu'avant sur `dev` (91 sur 6 302, aucun nouveau) ; dans un navigateur, sans choix enregistré `<html>` porte la classe `dynasty`
+(`color-scheme: light`), un choix Clair ou Sombre déjà enregistré est conservé et ses jetons valent ceux d'avant ; `/connexion` et `/properties` s'affichent en dynasty (« Se connecter » est le seul bouton plein, jaune).
+
 La maquette est dans le projet Open Design « Dynasty 8 — Back-office » (sources HTML et CSS) ; le dépôt garde :
 
 | Fichier | Contenu |
@@ -59,11 +72,21 @@ La maquette est dans le projet Open Design « Dynasty 8 — Back-office » (sour
 
 Fichiers Open Design : `journal-audit-dynasty-{foret,prairie,soleil}.html`, `catalogue-biens-dynasty-foret.html` / `.css`, `theme-dynasty-{commun,foret,prairie,soleil}.css`.
 
+## Reste à faire (code)
+
+1. **Îlots verts** : poser `isle` (en plus de `dark`) sur la **barre latérale** du back-office (`components/ui/animated-sidebar.tsx`, `components/shared/DashboardLayout/`), la **navbar** (`glass-navbar.tsx`, `mobile-navbar.tsx`) et le **pied de
+   page** du catalogue. Aujourd'hui la navbar et le pied de page restent encre (avec le jaune à la place de l'or) et la barre latérale prend les jetons `--sidebar-*` verts mais sans `isle`, donc ses libellés en
+   `text-muted-foreground` sont **illisibles sur le vert** tant que ce n'est pas fait.
+2. **Boutons et détails de la maquette** : tuile du logo en encre avec « D8 » jaune, « Espace membre » jaune plein, puce active de la navbar (foncée + point jaune), repère jaune de la barre latérale, bouton « Haut de page » et boutons
+   ronds des cartes (fond jaune, flèche encre, cloche grise pour un bien indisponible), bandeau légal en encre.
+3. **Relire les `border-tint` et `border-line`** : en dynasty une teinte verte à 30-50 % sur l'ivoire fait moins de 3:1 ; un bord qui porte une information (focus, ouverture d'une liste, sélection) doit passer à `--ring` ou `--line`.
+   Les listes ouvertes (`data-popup-open:border-primary-edge`) sont ambre en dynasty, pas vertes comme sur la maquette.
+4. **Reste de `primary`** : 80 `bg-primary` pleins (jaune : voulu), 4 `bg-primary/50`, 1 `/60`, 1 `/80` (le survol de `button.tsx`) ; 10 `shadow-lux-gold` (halo or fixe) ; les dégradés d'or de `/connexion` et du hero.
+5. **Recette dans un navigateur** avec un compte du back-office (aucun compte QA n'existe en local) : seules `/connexion` et `/properties` ont été vues.
+
 ## Points ouverts
 
-- **Mécanisme du sélecteur** (le principe est décidé, pas le détail). Dynasty devient une valeur de `next-themes` (classe `dynasty`, `color-scheme: light`), `defaultTheme` passe de `system` à `dynasty`, et `ThemeSelect`
-  (barres du catalogue) comme la carte de thème de « Mon profil › Préférences » gagnent un quatrième choix. À trancher : son **libellé, son icône et son rang** dans la liste ; ce que fait désormais « Système » (suivre
-  l'appareil : Clair en clair, Sombre en sombre, sans passer par dynasty) ; le sort des **visiteurs qui ont déjà choisi** (`next-themes` garde le choix dans le navigateur : à vérifier qu'un choix déjà enregistré est conservé).
+- **« Système »** : il suit toujours l'appareil (Clair ou Sombre), sans passer par dynasty : comportement inchangé, pas une décision de l'utilisateur. Le libellé « Dynasty », l'icône maison et le rang 4 sont mes choix, à confirmer.
 - **Conséquence du nouveau défaut** : un appareil en mode sombre voyait jusqu'ici le lux par défaut ; il verra dynasty (clair) tant qu'il n'a pas choisi. À valider avec l'utilisateur, sans quoi le catalogue change d'ambiance
   pour tous ses visiteurs nocturnes.
 - **Un thème sombre dynasty ?** `.dark` reste le lux doré. Pas de variante sombre vert et jaune dessinée.

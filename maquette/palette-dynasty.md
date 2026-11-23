@@ -2,7 +2,7 @@
 
 **Décidée le 23/11/2026** : l'utilisateur a demandé un **nouveau thème nommé « dynasty »**, qui reprend l'ivoire du mode clair (`palette-ivoire.md`) et y ajoute trois couleurs :
 `#18713C` (vert), `#F2C335` (jaune) et `#141412` (encre). Trois variantes ont été dessinées sur la page du journal d'audit ; **la C « Forêt » est retenue**, A et B sont écartées. Dynasty devient le **quatrième choix du sélecteur** et le **thème par défaut de tout le site** (catalogue et back-office).
-**Rien n'est implémenté dans le code** : la branche `feat/theme-dynasty` ne contient que cette fiche, `decisions/theme-dynasty.md` et les captures. Cadrage de la migration : voir « Pour le code ».
+**Implémenté le 23/11/2026 dans le code** (branche `feat/theme-dynasty`) : jetons de `app/globals.css`, sélecteur et thème par défaut, migration des classes `primary/N`. **À faire** : les îlots verts (barre latérale, navbar, pied de page) et les boutons de la maquette, voir « Reste à faire » de `decisions/theme-dynasty.md`.
 
 Les maquettes sont dans le projet Open Design « Dynasty 8 — Back-office » (voir « Aperçus »), les calculs de contraste sont des rapports WCAG calculés, pas estimés.
 
