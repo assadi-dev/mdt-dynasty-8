@@ -280,8 +280,8 @@ via URL signée ou publique selon que le bien est publié.
   `components/shared/ThemeSelect/`, Système / Clair / Sombre / Dynasty ; « Système » suit l'appareil, Clair ou Sombre,
   jamais Dynasty). `.dynasty` vient **après** `:root` et `.dark` dans `globals.css` : spécificité égale, le plus tardif
   gagne. Tokens et guide pour l'agent : `maquette/open-design/dynasty-8-lux/`. **État (23/11/2026)** : jetons,
-  sélecteur et défaut en place ; la barre latérale, la navbar et le pied de page verts (classe `isle`) et les
-  boutons de la maquette restent à faire.
+  sélecteur, défaut et îlots verts (classe `isle` : barre latérale, navbar, pied de page) en place ; la recette
+  du back-office, la relecture des bordures et quelques halos or restent à faire (`decisions/theme-dynasty.md`).
 - **Couleurs : toujours les jetons sémantiques, qui prennent la valeur du mode.**
   `bg-background`, `text-foreground`, `bg-card`, `bg-secondary`, `text-muted-foreground`,
   `border-border` ; l'or **en fond** `bg-primary` (texte dessus : `text-primary-foreground`) ;

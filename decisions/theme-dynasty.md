@@ -1,9 +1,9 @@
 # Thème « dynasty » : ivoire, vert, jaune et encre
 
-**Statut** : décidé le 23/11/2026 (variante C « Forêt » ; **quatrième choix du sélecteur et thème par défaut de tout le site**) ; **jetons, sélecteur et défaut en place** (branche `feat/theme-dynasty`, depuis `dev`, pas encore fusionnée) ; **îlots verts et boutons de la maquette à faire**
+**Statut** : décidé le 23/11/2026 (variante C « Forêt » ; **quatrième choix du sélecteur et thème par défaut de tout le site**) ; **jetons, sélecteur, défaut et îlots verts en place** (branche `feat/theme-dynasty`, depuis `dev`, pas encore fusionnée) ; **recette du back-office, relecture des bordures et quelques halos or à faire**
 **Date** : 2026-11-23 (mis à jour le 23/11/2026 : implémentation des jetons et du sélecteur)
 **Code** : `app/globals.css` (`.dynasty`, `.dynasty .dark`, `.dynasty .isle`, jetons `tint` / `line` / `primary-edge` / `isle*`), `constants/theme.ts`, `components/theme-provider.tsx` (`next-themes`),
-`components/shared/ThemeSelect/theme-select.tsx`, `app/(private)/profil/components/preferences/theme-card.tsx` ; à venir : les îlots (barre latérale, navbar, pied de page), `core/pwa.ts` et le `viewport` de `app/layout.tsx` (barre d'état)
+`components/shared/ThemeSelect/theme-select.tsx`, `app/(private)/profil/components/preferences/theme-card.tsx` ; `components/ui/animated-sidebar.tsx`, `components/shared/DashboardLayout/`, `app/(public)/catalog/components/` (navbar, pied de page, boutons ronds) ; à venir : `core/pwa.ts` et le `viewport` de `app/layout.tsx` (barre d'état)
 **Spec complète** : [`maquette/palette-dynasty.md`](../maquette/palette-dynasty.md) (jetons, contrastes, zones, bloc CSS) ; captures dans `maquette/images/`
 
 ## Décision
@@ -56,6 +56,7 @@ La raison du choix de C plutôt que de A ou B n'est pas consignée (décision de
 | Migration des classes | 140 fichiers, outillée : `bg\|from\|via\|to-primary/N` (N ≤ 40) et `border-primary/N` (16 à 40) → `tint/N` (279) ; `border-primary/50` → `border-line` (49) ; `border-primary` plein → `border-primary-edge` (49) ; `text-primary` plein → `text-gold` (2). Rendu identique en Clair et en Sombre (valeurs calculées vérifiées dans un navigateur) |
 | Sélecteur | `THEME_OPTIONS` à quatre choix (rang 4, libellé « Dynasty », icône maison), `THEME_NAMES`, `DEFAULT_THEME = "dynasty"` ; `ThemeProvider` : `themes` et `defaultTheme` ; carte « Apparence » de « Mon profil » |
 | Touche D | bascule vers le sombre puis **revient au thème d'où l'on est parti** (dynasty par défaut), au lieu de clair ↔ sombre ; ne plante plus sur un événement sans `key` (saisie automatique du navigateur) |
+| Îlots verts (23/11/2026) | **Barre latérale** du back-office : classe `isle` sur le panneau du bureau et sur le tiroir mobile (`animated-sidebar.tsx`), repère jaune de 3 px sur l'item actif, sous-item actif en ivoire sur la pastille foncée avec son rail jaune, carte du compte en vert foncé, logo sans l'inversion de la barre claire. **Catalogue** : navbar du bureau et barre du haut mobile en îlot vert opaque (lien actif en puce foncée + point jaune, « Espace membre » seul bouton plein, jaune), pied de page en bloc vert avec horaires jaunes et **bandeau légal en encre** (`bg-ink`), boutons ronds jaunes à flèche encre (`ArrowButton` : « Haut de page » et flèches du carrousel, bouton d'une carte disponible). Tout est réservé au thème par la variante `dynasty:` : Clair et Sombre ne changent pas |
 | Documents | `CLAUDE.md` (section « Design »), `.claude/rules/convention-code.md` (règles 21 et 22 : plus de `primary/N` pour une teinte) |
 
 **Vérifié** : `tsc` propre ; `eslint` sans nouvelle alerte ; toute la suite de tests donne les mêmes échecs qu'avant sur `dev` (91 sur 6 302, aucun nouveau) ; dans un navigateur, sans choix enregistré `<html>` porte la classe `dynasty`
@@ -74,15 +75,16 @@ Fichiers Open Design : `journal-audit-dynasty-{foret,prairie,soleil}.html`, `cat
 
 ## Reste à faire (code)
 
-1. **Îlots verts** : poser `isle` (en plus de `dark`) sur la **barre latérale** du back-office (`components/ui/animated-sidebar.tsx`, `components/shared/DashboardLayout/`), la **navbar** (`glass-navbar.tsx`, `mobile-navbar.tsx`) et le **pied de
-   page** du catalogue. Aujourd'hui la navbar et le pied de page restent encre (avec le jaune à la place de l'or) et la barre latérale prend les jetons `--sidebar-*` verts mais sans `isle`, donc ses libellés en
-   `text-muted-foreground` sont **illisibles sur le vert** tant que ce n'est pas fait.
-2. **Boutons et détails de la maquette** : tuile du logo en encre avec « D8 » jaune, « Espace membre » jaune plein, puce active de la navbar (foncée + point jaune), repère jaune de la barre latérale, bouton « Haut de page » et boutons
-   ronds des cartes (fond jaune, flèche encre, cloche grise pour un bien indisponible), bandeau légal en encre.
+Fait le 23/11/2026 : les trois îlots verts (barre latérale, navbar, pied de page) et les boutons de la maquette (« Espace membre », « Haut de page », boutons ronds des cartes, cloche grise d'un bien indisponible, bandeau légal en encre).
+Vérifié dans un navigateur sur `/`, `/properties` (bureau et mobile) et, faute de compte du back-office en local, sur **la vraie coque du back-office montée avec un faux utilisateur** dans une page d'essai supprimée ensuite.
+
+1. **Écart avec la maquette : le logo de la barre latérale.** La maquette dessine une tuile d'encre portant « D8 » en jaune ; l'application affiche l'image `public/logo.png` (blanc et jaune), que j'ai gardée telle quelle sur le vert (le filtre d'inversion de la barre claire est coupé en dynasty). À confirmer.
+2. **Recette du back-office avec un compte réel** (aucun compte QA n'existe en local) : tableaux, fenêtres, formulaires, menus, listes déroulantes et toasts n'ont pas été vus en dynasty. Les fenêtres et menus s'ouvrent dans un portail : ils suivent le thème de la page, pas un îlot.
 3. **Relire les `border-tint` et `border-line`** : en dynasty une teinte verte à 30-50 % sur l'ivoire fait moins de 3:1 ; un bord qui porte une information (focus, ouverture d'une liste, sélection) doit passer à `--ring` ou `--line`.
    Les listes ouvertes (`data-popup-open:border-primary-edge`) sont ambre en dynasty, pas vertes comme sur la maquette.
-4. **Reste de `primary`** : 80 `bg-primary` pleins (jaune : voulu), 4 `bg-primary/50`, 1 `/60`, 1 `/80` (le survol de `button.tsx`) ; 10 `shadow-lux-gold` (halo or fixe) ; les dégradés d'or de `/connexion` et du hero.
-5. **Recette dans un navigateur** avec un compte du back-office (aucun compte QA n'existe en local) : seules `/connexion` et `/properties` ont été vues.
+4. **Halos et dégradés d'or restants** : 10 `shadow-lux-gold` (halo or fixe : cartes du back-office, hero), le dégradé d'or de `/connexion`, l'anneau du bouton « Découvrir » du hero. Reste de `primary` : 80 `bg-primary` pleins (jaune : voulu), 4 `bg-primary/50`, 1 `/60`, 1 `/80` (le survol de `button.tsx`).
+5. **Barre d'onglets du bas (mobile)** : volontairement laissée en pastille ivoire (`bg-card/85`), onglet actif en vert ; elle n'est pas dessinée dans la maquette Forêt.
+6. **Accueil** : seule la navbar a été vue en dynasty ; le hero, la Galerie et « Les signatures » n'ont pas été relus.
 
 ## Points ouverts
 
