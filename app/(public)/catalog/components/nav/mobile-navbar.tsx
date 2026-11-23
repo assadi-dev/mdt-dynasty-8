@@ -31,7 +31,7 @@ export function MobileNavbar() {
     <header
       inert={hidden}
       className={cn(
-        "dark fixed inset-x-0 top-0 z-50 flex items-center justify-between bg-background/94 px-4 shadow-lux-nav backdrop-blur-lux-lg transition-all duration-300 motion-reduce:transition-none lg:hidden",
+        "dark isle fixed inset-x-0 top-0 z-50 flex items-center justify-between bg-background/94 px-4 shadow-lux-nav backdrop-blur-lux-lg transition-all duration-300 motion-reduce:transition-none lg:hidden dynasty:bg-isle dynasty:backdrop-blur-none",
         scrolled ? "h-14 bg-background/85" : "h-16",
         hidden && "-translate-y-full opacity-0"
       )}

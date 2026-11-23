@@ -39,7 +39,7 @@ export function ArrowButton({
         "inline-flex items-center justify-center rounded-full border transition-colors focus-visible:shadow-lux-focus focus-visible:outline-none",
         disabled
           ? "cursor-default border-foreground/12 bg-transparent text-disabled"
-          : "border-tint/40 bg-tint/8 text-gold-soft hover:bg-tint/16",
+          : "border-tint/40 bg-tint/8 text-gold-soft hover:bg-tint/16 dynasty:border-primary dynasty:bg-primary dynasty:text-primary-foreground dynasty:hover:bg-primary-soft",
         SIZES[size].button,
         className
       )}

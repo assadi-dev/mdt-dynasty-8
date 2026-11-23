@@ -111,7 +111,7 @@ export function PropertyGalleryCard({
           className={cn(
             "grid size-6 shrink-0 place-items-center overflow-hidden rounded-full border transition-colors sm:size-7",
             available
-              ? "border-tint/40 bg-tint/16 text-gold-soft group-hover:bg-tint/30"
+              ? "border-tint/40 bg-tint/16 text-gold-soft group-hover:bg-tint/30 dynasty:border-primary dynasty:bg-primary dynasty:text-primary-foreground dynasty:group-hover:bg-primary-soft"
               : "border-foreground/18 bg-foreground/6 text-subtle group-hover:bg-foreground/12"
           )}
         >
