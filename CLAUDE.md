@@ -276,8 +276,8 @@ via URL signée ou publique selon que le bien est publié.
   thème **par défaut de tout le site** (`.dynasty` : ivoire, vert `#18713C`, jaune `#F2C335`, encre `#141412`,
   `maquette/palette-dynasty.md`, `decisions/theme-dynasty.md`), **Ivoire**, le clair (`:root`, fond `#F1EDE4`,
   `maquette/palette-ivoire.md`), et **lux**, le sombre (`.dark`, `maquette/design-tokens-v4.md`). Le thème se
-  choisit par `next-themes` (« Mon profil › Apparence », et `ThemeSelect` dans les barres du catalogue :
-  `components/shared/ThemeSelect/`, Système / Clair / Sombre / Dynasty ; « Système » suit l'appareil, Clair ou Sombre,
+  choisit par `next-themes` (« Mon profil › Apparence », `ThemeSelect` dans les barres du catalogue et du back-office, et l'entrée « Apparence » du
+  menu du compte, qui ouvre une fenêtre avec la liste et « Appliquer » : `components/shared/ThemeSelect/`, Système / Clair / Sombre / Dynasty ; « Système » suit l'appareil, Clair ou Sombre,
   jamais Dynasty). `.dynasty` vient **après** `:root` et `.dark` dans `globals.css` : spécificité égale, le plus tardif
   gagne. Tokens et guide pour l'agent : `maquette/open-design/dynasty-8-lux/`. **État (23/11/2026)** : jetons,
   sélecteur, défaut et îlots verts (classe `isle` : barre latérale, navbar, pied de page) en place ; la recette
