@@ -1058,7 +1058,7 @@ export function AnimatedSidebarMenuButton({
         <motion.span
           layoutId={context.layoutId}
           transition={context.reduce ? { duration: 0 } : SPRING_LAYOUT}
-          className="absolute inset-0 rounded-lg bg-sidebar-accent dynasty:shadow-[inset_3px_0_0_var(--sidebar-primary)]"
+          className="absolute inset-0 rounded-lg bg-sidebar-accent"
         />
       ) : null}
       {icon ? (
