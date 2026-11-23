@@ -107,6 +107,8 @@ L'ambre sur une teinte verte jurait (liste « Filtres » ouverte : bord ambre au
   (fond jaune translucide, fin liseré) a été remplacé, à la demande, par le fond plein.
 - **Boutons ronds des cartes disponibles** : même style que « Haut de page ». Les boutons **cloche des cartes indisponibles** restent neutres (gris).
 - **Surlignage jaune derrière « Biens »** : essayé puis **supprimé**. Il ne reste aucun jaune sur l'ivoire hors d'un bouton.
+- **Barre jaune à gauche de l'item actif de la barre latérale** : **supprimée** (demande du 23/11/2026, après l'avoir vue dans l'application). L'item actif garde sa pastille vert foncé et son gras.
+- **Sélecteur de thème dans la barre du haut du back-office** (23/11/2026, **dessiné avant le code** à la demande de l'utilisateur) : un bouton à l'icône du thème choisi (maison pour Dynasty), à droite de la barre, **après la cloche** (`journal-audit-dynasty-foret.html`) ; ouvert (`journal-audit-dynasty-foret-theme.html`), il prend le fond vert/16 et un bord vert plein, et sa liste propose Système, Clair, Sombre, Dynasty, avec une coche sur le thème choisi. Capture : `maquette/images/bo-journal-audit-dynasty-foret-theme-v4.png`. Mobile : à placer à gauche du menu hamburger (non dessiné).
 
 ## Variantes écartées (même page, mêmes données)
 
