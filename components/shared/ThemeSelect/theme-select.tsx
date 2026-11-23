@@ -14,7 +14,8 @@ import { THEME_ICONS } from "./theme-icons"
 // choisi, et dont la liste s'ouvre dessous. Même choix que « Mon profil › Apparence » (`useThemePreference` :
 // `next-themes` garde le thème dans le navigateur, cet appareil seulement).
 //
-// La liste s'ouvre dans un portail, hors de la barre : elle suit le mode de la page, jamais celui d'un îlot encre.
+// La liste s'ouvre dans un portail, hors de la barre : elle suit le mode de la page, jamais celui d'un îlot encre. Un
+// léger retrait (`p-1.5`) la sépare de ses bords : les choix ne touchent pas le cadre.
 // `className` règle le bouton (la navbar du catalogue, un îlot encre, le veut doré).
 //
 // Avant l'hydratation le thème est inconnu (le stockage local diffère du rendu serveur) : le bouton montre une
@@ -45,7 +46,11 @@ export function ThemeSelect({
       >
         <Icon aria-hidden className="size-4" />
       </SelectPrimitive.Trigger>
-      <SelectContent align={align} alignItemWithTrigger={false}>
+      <SelectContent
+        align={align}
+        alignItemWithTrigger={false}
+        className="p-1.5"
+      >
         {THEME_OPTIONS.map((option) => {
           const OptionIcon = THEME_ICONS[option.value]
           return (

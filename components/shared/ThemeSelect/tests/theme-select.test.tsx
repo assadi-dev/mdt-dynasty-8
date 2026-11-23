@@ -53,6 +53,13 @@ describe("ThemeSelect", () => {
     ])
   })
 
+  test("la liste a un léger retrait : les choix ne touchent pas son cadre", async () => {
+    render(<ThemeSelect />)
+    fireEvent.click(trigger())
+    const list = await screen.findByRole("listbox")
+    expect(list.closest("[data-slot='select-content']")).toHaveClass("p-1.5")
+  })
+
   test("applique le choix", async () => {
     render(<ThemeSelect />)
     fireEvent.click(trigger())
