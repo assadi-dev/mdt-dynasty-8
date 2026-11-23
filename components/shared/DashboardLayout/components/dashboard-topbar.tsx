@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation"
 import { useContext } from "react"
 
 import { Breadcrumb } from "@/components/shared/Breadcrumb/breadcrumb"
+import { ThemeSelect } from "@/components/shared/ThemeSelect/theme-select"
 import {
   AnimatedSidebarTrigger,
   useAnimatedSidebar,
@@ -18,8 +19,10 @@ import { pageHeaderContext } from "./page-header-provider"
 import { UserMenu } from "./user-menu"
 
 // Topbar collante : transparente en haut de page, en verre dépoli dès qu'on défile.
-// Mobile : avatar du compte à gauche, hamburger à droite (ouvre la sidebar en tiroir).
-// Desktop : bouton de repli de la sidebar à gauche (⌘B / Ctrl+B), pas d'avatar.
+// Mobile : avatar du compte à gauche, puis à droite le sélecteur de thème et le hamburger (ouvre la sidebar en tiroir).
+// Desktop : bouton de repli de la sidebar à gauche (⌘B / Ctrl+B), pas d'avatar, sélecteur de thème à droite.
+// Le sélecteur est centré sur la hauteur de la barre, comme le bouton de repli (`items-center`) : il est au niveau du
+// titre. Ouvert, il prend la teinte du thème (fond `tint/16`, bord `tint` plein).
 export function DashboardTopbar({ user }: { user: ShellUser }) {
   const pathname = usePathname()
   const scrolled = useScrolled()
@@ -45,7 +48,7 @@ export function DashboardTopbar({ user }: { user: ShellUser }) {
       </div>
       <AnimatedSidebarTrigger
         aria-label={triggerLabel}
-        className="order-last ml-auto size-10 rounded-full border border-foreground/12 bg-card text-foreground transition-colors hover:bg-surface-warm md:order-0 md:ml-0 md:size-9 md:rounded-lg"
+        className="order-last size-10 rounded-full border border-foreground/12 bg-card text-foreground transition-colors hover:bg-surface-warm md:order-0 md:size-9 md:rounded-lg"
       >
         <Menu aria-hidden="true" className="size-[18px] md:hidden" />
         <PanelLeft aria-hidden="true" className="hidden size-4 md:block" />
@@ -63,8 +66,11 @@ export function DashboardTopbar({ user }: { user: ShellUser }) {
           transition={{ duration: 0.16 }}
           className="flex min-w-0 flex-col gap-0.5"
         >
-          {/* Sur le tableau de bord, le fil d'Ariane répéterait le titre. */}
-          {breadcrumb.length > 1 ? <Breadcrumb items={breadcrumb} /> : null}
+          {/* Sur le tableau de bord, le fil d'Ariane répéterait le titre ; sous `sm` il est masqué (la barre est trop
+              étroite : avatar, titre, thème et menu). */}
+          {breadcrumb.length > 1 ? (
+            <Breadcrumb items={breadcrumb} className="hidden sm:block" />
+          ) : null}
           <h1 className="truncate text-xl font-bold tracking-tight text-foreground md:text-[22px]">
             {title}
           </h1>
@@ -75,6 +81,7 @@ export function DashboardTopbar({ user }: { user: ShellUser }) {
           ) : null}
         </motion.div>
       </AnimatePresence>
+      <ThemeSelect className="ml-auto size-10 rounded-full border-foreground/12 hover:bg-surface-warm data-popup-open:border-tint data-popup-open:bg-tint/16 data-popup-open:text-gold md:size-9 md:rounded-lg" />
     </header>
   )
 }
