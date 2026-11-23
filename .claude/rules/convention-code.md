@@ -214,8 +214,9 @@ TanStack Query et nuqs) rend l'unique `Dialog`. Détail et raisons : `decisions/
     `CLAUDE.md`, section « Design ». Un état qui n'a pas de jeton (une teinte nouvelle) s'ajoute à
     `globals.css` avec ses valeurs **pour chaque thème** (`:root`, `.dark`, `.dynasty`), plutôt que d'écrire un hex
     dans le composant. **Une teinte, un filet ou un contour n'est jamais `primary/N`** (jaune en dynasty, invisible
-    sur l'ivoire) : `bg-tint/16`, `border-tint/30`, `border-line` (bouton contour), `border-primary-edge` (bord d'un
-    fond `primary`).
+    sur l'ivoire) : `bg-tint/16` et `border-tint/30` pour du décor (jamais seuls pour un état : moins de 3:1),
+    `border-line` (bouton contour) ou `border-tint` plein (élément choisi, actif ou ouvert, sur une teinte),
+    `border-primary-edge` (bord d'un fond `bg-primary` seulement : case cochée, interrupteur, rond d'un radio).
 22. **Ce qui est posé sur une photo, la navbar flottante et le pied de page du catalogue** sont des îlots
     encre : la classe **`dark`** sur l'élément leur rend les valeurs sombres dans les deux modes. On ne la
     pose pas sur un conteneur qui mêle photo et papier (une carte avec sa légende) : seulement sur la zone

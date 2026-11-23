@@ -275,7 +275,8 @@ papier d'Ivoire et change l'accent, l'encre, la teinte et les îlots. Bloc `.dyn
 | Grand texte coloré | `--accent-display` | `#9A7420` | `#18713C` | titre, compteur (≥ 24 px, 5,19:1) |
 | Bordure contour | `--accent-line` | `rgba(125,92,15,.60)` | `rgba(24,113,60,.78)` | bouton contour (3,45:1) |
 | Bord d'un fond jaune | `--accent-edge` | — | `#A67C00` | 3,27:1 sur l'ivoire (seuil 3:1 des composants) |
-| Teinte | `--tint` | `#C9A24B` | **`#18713C`** | couleur de l'échelle d'alpha : fonds `/8` à `/16`, filets `/20` à `/50` |
+| Teinte | `--tint` | `#C9A24B` | **`#18713C`** | couleur de l'échelle d'alpha : fonds `/8` à `/16`, filets `/20` à `/50` **décoratifs** (moins de 3:1) ; plein (`border-tint`, 5,19:1) pour l'état d'un élément sur une teinte |
+| Anneau de focus | `--focus-ring` | `#C9A24B` à 30 % | `rgba(24,113,60,.78)` | anneau de 3 px des champs (3,45:1 ; le jaune à 60 % ne faisait que 1,2:1) ; sur un îlot, `--focus-ring-on-isle` (jaune) |
 | Succès | `--success` | `#36632F` | `#18713C` | le vert de marque est le vert de succès |
 | Avertissement | `--warn` | `#7D5C0F` | `#7A5B00` | ocre (5,41:1) : le jaune ne peut pas porter un texte d'avertissement |
 | Îlot vert | `--isle` | — | `#18713C` | barre latérale du BO, navbar et pied de page du catalogue |

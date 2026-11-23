@@ -48,6 +48,20 @@ Les maquettes sont dans le projet Open Design « Dynasty 8 — Back-office » (v
 
 La **case à cocher** passe à une bordure encre/58 (4,43:1) : celle d'Ivoire (encre/45) ne fait que 2,85:1, sous le seuil de 3:1. Le **survol** d'une ligne est vert/8 (méta dessus 4,80:1).
 
+### Bordures (relues le 23/11/2026)
+
+Un filet vert **ne passe 3:1 qu'à partir de 71 % d'alpha** sur l'ivoire (68 % sur une carte). Il faut donc distinguer le décor de l'état :
+
+| Bordure | Contraste sur l'ivoire | Rôle |
+|---|---|---|
+| `border-tint/16 … /40` (vert à 16-40 %) | 1,25 à 1,79:1 | **décor seulement** : cadre d'un panneau, d'une pastille ou d'une puce teintée, dont le fond, le texte et l'icône portent l'information. Même lisibilité que l'or à 20-40 % d'Ivoire |
+| `border-line` (vert à 78 %) | 3,45:1 (3,70 sur une carte, 3,22 sur la zone enfoncée) | **bouton contour** et élément **choisi, actif ou ouvert** |
+| `border-tint` plein (vert) | 5,19:1 | élément choisi, actif ou ouvert **sur une teinte** `bg-tint/16` (liste ouverte, étape faite, carte choisie, zone de dépôt) |
+| `border-primary-edge` (ambre) | 3,27:1 | **bord d'un fond jaune seulement** : case cochée, interrupteur, rond d'un radio, pastille jaune |
+| halo de focus `--focus-halo` (vert à 78 %) | 3,45:1 | anneau de 3 px des champs, des cartes-choix et des tuiles ; **le jaune à 60 % n'y faisait que 1,2:1**. Sur un îlot (vert ou encre) il reste jaune |
+
+L'ambre sur une teinte verte jurait (liste « Filtres » ouverte : bord ambre autour d'un fond vert) : ces bords sont verts.
+
 ### Îlot vert (barre latérale du back-office, navbar et pied de page du catalogue)
 
 | Élément | Valeur | Contraste sur `#18713C` |
@@ -189,6 +203,7 @@ Correspondance proposée avec les variables shadcn (à vérifier au cadrage) :
 | `--destructive` | `#C2200E` |
 | `--border`, `--input` | `rgb(20 20 18 / 12%)` |
 | `--ring` | `#135F31` (6,64:1 sur l'ivoire ; sur un îlot vert, un anneau jaune, 3,64:1) |
+| `--focus-halo` | `rgb(24 113 60 / 78%)` (3,45:1 ; jaune 60 % sur un îlot) |
 | `--sidebar` / `--sidebar-foreground` | `#18713C` / `#E4EDE0` |
 | `--sidebar-primary` / `-primary-foreground` | `#F2C335` / `#141412` |
 | `--sidebar-accent` / `-accent-foreground` | `rgb(4 32 16 / 38%)` / `#FBF9F4` |

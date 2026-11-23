@@ -298,7 +298,8 @@
   /* ─── Relief ─── */
   --elev-raised: 0 14px 40px -12px rgba(20, 20, 18, 0.28);
   --lux-shadow-gold: 0 8px 26px -6px rgba(166, 124, 0, 0.35);
-  --focus-ring: 0 0 0 3px rgba(242, 195, 53, 0.60);   /* avec bordure --accent-strong ; sur un îlot vert, anneau jaune */
+  --focus-ring: 0 0 0 3px rgba(24, 113, 60, 0.78);    /* vert de --accent-line : 3,45:1 sur l'ivoire (le jaune à 60 % ne faisait que 1,2:1) ; avec bordure --accent-strong */
+  --focus-ring-on-isle: 0 0 0 3px rgba(242, 195, 53, 0.60); /* sur un îlot vert ou encre : l'anneau reste jaune */
   --lux-glass: rgba(241, 237, 228, 0.72);
 
   /* ─── Îlot vert : barre latérale du BO, navbar et pied de page du catalogue ─── */

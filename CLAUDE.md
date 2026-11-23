@@ -293,9 +293,11 @@ via URL signée ou publique selon que le bien est publié.
   **L'or `bg-primary` ne sert jamais de texte** (2,05:1 sur l'ivoire) : `text-gold`.
 - **Teintes, contours, bords : jamais `primary/N`.** En dynasty `bg-primary` est le **jaune**, qui ne se lit pas
   sur l'ivoire (1,42:1) : ni texte, ni icône, ni bordure, seulement un fond avec `text-primary-foreground` dessus.
-  Une **teinte ou un filet d'état** : `bg-tint/16`, `border-tint/30` ; la bordure d'un **bouton contour** :
-  `border-line` ; la bordure d'un **fond `primary`** (case cochée, interrupteur) : `border-primary-edge`. Dans
-  Ivoire et lux ils valent l'or d'avant ; en dynasty le vert, le vert à 78 % et l'ambre.
+  Une **teinte décorative** : `bg-tint/16`, `border-tint/30` (un filet à 16-40 % ne passe jamais 3:1 : il ne porte
+  **aucun état**) ; la bordure d'un **bouton contour** ou d'un élément **choisi, actif ou ouvert** : `border-line`
+  (3,45:1 en dynasty) ou `border-tint` plein (5,19:1, sur une teinte `bg-tint/16`) ; la bordure d'un **fond `primary`**
+  (case cochée, interrupteur) et d'elle seule : `border-primary-edge`. Dans Ivoire et lux ils valent l'or d'avant ; en
+  dynasty le vert, le vert à 78 %, le vert plein et l'ambre. Le halo de focus (`--focus-halo`) est vert en dynasty.
 - **Les primitives `lux-*`** (`--color-lux-*`) sont les valeurs **sombres fixes** ; elles ne
   servent plus qu'à définir `.dark` et les voiles sur photo (`bg-scrim-card|card-unavailable|hero-card|
   hero-vignette|hero-bottom`, `shadow-lux-nav|gold|alert-glow`, `backdrop-blur-lux-sm|lg`).
