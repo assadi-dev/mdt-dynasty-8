@@ -790,7 +790,11 @@ describe("EmployeeForm — le refus du serveur, en alerte sous le mot de passe",
     const alert = await screen.findByRole("alert")
     expect(alert).toHaveTextContent(TAKEN)
     // L'habillage de l'alerte du formulaire de connexion.
-    expect(alert).toHaveClass("rounded-md", "bg-destructive/16")
+    expect(alert).toHaveClass(
+      "rounded-md",
+      "bg-danger",
+      "text-danger-foreground"
+    )
   })
 
   test("l'alerte est sous le champ mot de passe (et son aide), avant les boutons", async () => {
