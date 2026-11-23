@@ -37,7 +37,7 @@ export function UserMenu({ user, variant }: UserMenuProps) {
         className={cn(
           "outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
           variant === "card"
-            ? "flex w-full items-center gap-2.5 rounded-[10px] bg-background p-2.5 text-left transition-colors group-data-[state=collapsed]/sidebar:bg-transparent group-data-[state=collapsed]/sidebar:p-1 hover:bg-deep data-popup-open:ring-1 data-popup-open:ring-ring/40"
+            ? "flex w-full items-center gap-2.5 rounded-[10px] bg-background p-2.5 text-left transition-colors group-data-[state=collapsed]/sidebar:bg-transparent group-data-[state=collapsed]/sidebar:p-1 hover:bg-deep data-popup-open:ring-1 data-popup-open:ring-ring/40 dynasty:bg-tint/30 dynasty:group-data-[state=collapsed]/sidebar:bg-transparent dynasty:hover:bg-tint/40"
             : "rounded-full"
         )}
       >

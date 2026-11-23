@@ -469,7 +469,7 @@ function MobileSidebar({
         }}
         className={cn(
           "pointer-events-auto fixed inset-y-0 flex h-dvh w-(--sidebar-width-mobile) max-w-[88vw] flex-col overflow-hidden",
-          "border-sidebar-border bg-sidebar text-sidebar-foreground shadow-2xl will-change-transform",
+          "isle border-sidebar-border bg-sidebar text-sidebar-foreground shadow-2xl will-change-transform",
           side === "left" ? "left-0 border-r" : "right-0 border-l",
           !context.openMobile && "pointer-events-none",
           className
@@ -559,7 +559,7 @@ export const AnimatedSidebar = forwardRef<HTMLElement, AnimatedSidebarProps>(
           }}
           transition={context.reduce ? REDUCED_TRANSITION : PANEL_TRANSITION}
           className={cn(
-            "sticky top-0 flex h-svh w-full flex-col overflow-hidden bg-sidebar text-sidebar-foreground",
+            "isle sticky top-0 flex h-svh w-full flex-col overflow-hidden bg-sidebar text-sidebar-foreground",
             collapsible === "offcanvas" && "w-(--sidebar-width)",
             variant === "sidebar" &&
               (side === "left"
@@ -965,7 +965,7 @@ export function AnimatedSidebarMenuSubButton({
     "text-muted-foreground transition-colors hover:bg-sidebar-foreground/8 hover:text-sidebar-foreground",
     "focus-visible:bg-sidebar-foreground/8 focus-visible:ring-2 focus-visible:ring-sidebar-ring",
     isActive &&
-      "bg-sidebar-primary/8 font-semibold text-sidebar-primary hover:bg-sidebar-primary/12 hover:text-sidebar-primary",
+      "bg-sidebar-primary/8 font-semibold text-sidebar-primary hover:bg-sidebar-primary/12 hover:text-sidebar-primary dynasty:bg-sidebar-accent dynasty:text-sidebar-accent-foreground dynasty:hover:bg-sidebar-accent dynasty:hover:text-sidebar-accent-foreground",
     disabled && "cursor-not-allowed opacity-40",
     className
   )
@@ -1058,7 +1058,7 @@ export function AnimatedSidebarMenuButton({
         <motion.span
           layoutId={context.layoutId}
           transition={context.reduce ? { duration: 0 } : SPRING_LAYOUT}
-          className="absolute inset-0 rounded-lg bg-sidebar-accent"
+          className="absolute inset-0 rounded-lg bg-sidebar-accent dynasty:shadow-[inset_3px_0_0_var(--sidebar-primary)]"
         />
       ) : null}
       {icon ? (
