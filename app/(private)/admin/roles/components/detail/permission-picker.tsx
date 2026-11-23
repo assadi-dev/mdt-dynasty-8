@@ -89,7 +89,7 @@ export function PermissionPicker({
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger
-        className="flex h-11 w-full items-center gap-3 rounded-md border border-foreground/12 bg-background px-3.5 text-left text-sm text-foreground transition-colors outline-none hover:bg-surface-warm focus-visible:border-ring/50 focus-visible:shadow-lux-focus data-popup-open:border-primary/50"
+        className="flex h-11 w-full items-center gap-3 rounded-md border border-foreground/12 bg-background px-3.5 text-left text-sm text-foreground transition-colors outline-none hover:bg-surface-warm focus-visible:border-ring/50 focus-visible:shadow-lux-focus data-popup-open:border-line"
         aria-label={ROLE.editor.actionsLabel}
       >
         <ListChecksIcon aria-hidden="true" className="size-4 text-gold" />
@@ -99,7 +99,7 @@ export function PermissionPicker({
             ? ROLE.editor.selectedMany
             : ROLE.editor.selectedOne}
         </span>
-        <span className="rounded-full bg-primary/16 px-2 py-0.5 text-xs font-medium text-gold">
+        <span className="rounded-full bg-tint/16 px-2 py-0.5 text-xs font-medium text-gold">
           {pages.granted}{" "}
           {pages.granted > 1 ? ROLE.editor.pageMany : ROLE.editor.pageOne}
         </span>
@@ -220,7 +220,7 @@ function PageList({
                   className={cn(
                     "rounded-full px-2 py-0.5 text-xs tabular-nums",
                     granted > 0
-                      ? "bg-primary/16 text-gold"
+                      ? "bg-tint/16 text-gold"
                       : "text-meta"
                   )}
                 >
@@ -329,7 +329,7 @@ function ActionRow({
         className={cn(
           "grid size-[18px] shrink-0 place-items-center rounded-[5px] border transition-colors",
           checked
-            ? "border-primary bg-primary text-primary-foreground"
+            ? "border-primary-edge bg-primary text-primary-foreground"
             : "border-foreground/30",
           disabled && "opacity-50"
         )}
@@ -357,12 +357,12 @@ function ActionRow({
             </span>
           ) : null}
           {reserved ? (
-            <span className="rounded-xs bg-primary/16 px-1.5 py-0.5 text-[10px] font-semibold text-gold">
+            <span className="rounded-xs bg-tint/16 px-1.5 py-0.5 text-[10px] font-semibold text-gold">
               {ROLE.picker.systemOnly}
             </span>
           ) : null}
           {state ? (
-            <span className="rounded-xs bg-primary/16 px-1.5 py-0.5 text-[10px] font-semibold text-gold">
+            <span className="rounded-xs bg-tint/16 px-1.5 py-0.5 text-[10px] font-semibold text-gold">
               {state === "added" ? ROLE.picker.added : ROLE.picker.removed}
             </span>
           ) : null}

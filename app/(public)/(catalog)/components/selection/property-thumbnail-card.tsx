@@ -17,7 +17,7 @@ export function PropertyThumbnailCard({
   return (
     <article
       className={cn(
-        "flex flex-col overflow-hidden rounded-lg border border-primary/20 bg-secondary",
+        "flex flex-col overflow-hidden rounded-lg border border-tint/20 bg-secondary",
         className
       )}
     >
@@ -27,7 +27,7 @@ export function PropertyThumbnailCard({
           sizes="(min-width: 1440px) 316px, 25vw"
         />
       </div>
-      <h3 className="truncate border-t border-primary/16 px-3.5 py-4 font-lux text-[18px] leading-6 font-medium text-foreground lg:px-5 lg:text-[21px]">
+      <h3 className="truncate border-t border-tint/16 px-3.5 py-4 font-lux text-[18px] leading-6 font-medium text-foreground lg:px-5 lg:text-[21px]">
         {property.name}
       </h3>
     </article>

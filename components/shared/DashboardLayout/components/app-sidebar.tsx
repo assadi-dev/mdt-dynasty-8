@@ -58,7 +58,7 @@ export function AppSidebar({ user }: { user: ShellUser }) {
             alt=""
             width={755}
             height={390}
-            className="size-8 shrink-0 object-contain [filter:invert(1)_hue-rotate(180deg)] dark:filter-none"
+            className="size-8 shrink-0 object-contain [filter:invert(1)_hue-rotate(180deg)] dark:filter-none dynasty:filter-none"
           />
           <span className="truncate text-[15px] font-extrabold tracking-[0.5px] group-data-[state=collapsed]/sidebar:hidden">
             DYNASTY 8

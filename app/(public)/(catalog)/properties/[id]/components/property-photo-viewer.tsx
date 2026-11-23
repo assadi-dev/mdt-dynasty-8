@@ -79,7 +79,7 @@ export function PropertyPhotoViewer({
             </span>
             <span
               aria-hidden
-              className="dark absolute right-3 bottom-3 inline-flex items-center gap-2 rounded-full border border-foreground/20 bg-background/65 px-3 py-1.5 font-lux-body text-[11px] tracking-[0.12em] text-foreground tabular-nums transition-colors group-hover:border-primary/50"
+              className="dark absolute right-3 bottom-3 inline-flex items-center gap-2 rounded-full border border-foreground/20 bg-background/65 px-3 py-1.5 font-lux-body text-[11px] tracking-[0.12em] text-foreground tabular-nums transition-colors group-hover:border-line"
             >
               <Expand className="size-3.5 text-gold-soft" />
               {viewer.index + 1} / {total}

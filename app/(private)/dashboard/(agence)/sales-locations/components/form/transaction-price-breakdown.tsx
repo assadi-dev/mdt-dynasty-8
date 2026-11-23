@@ -101,13 +101,13 @@ export function TransactionPriceBreakdown({
       amountClassName="text-gold"
       // Dépliées, les taxes d'un groupe se retrouvent sous leur ligne, en retrait.
       className={
-        isGrouped ? "ml-2 border-l border-primary/25 pl-3" : undefined
+        isGrouped ? "ml-2 border-l border-tint/25 pl-3" : undefined
       }
     />
   ))
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-primary/25 bg-primary/8 p-4">
+    <div className="flex flex-col gap-3 rounded-xl border border-tint/25 bg-tint/8 p-4">
       <dl className="flex flex-col gap-3">
         <Line label={T.basePrice} amount={formatDollars(breakdown.base)} />
         {hasMargin ? (

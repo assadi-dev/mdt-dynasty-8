@@ -57,7 +57,7 @@ export function GalleryCategoryRow({
           // et les laisserait voir. Glissée, elle prend la couleur qu'elle a au repos, mais **opaque** (le même voile
           // mélangé d'avance au fond de la carte).
           isSelected
-            ? "border-primary bg-primary/24 group-data-[swapy-dragging]/item:bg-[color-mix(in_oklab,var(--primary)_24%,var(--card))]"
+            ? "border-tint bg-tint/24 group-data-[swapy-dragging]/item:bg-[color-mix(in_oklab,var(--tint)_24%,var(--card))]"
             : "border-foreground/12 bg-foreground/8 group-data-[swapy-dragging]/item:bg-[color-mix(in_oklab,var(--foreground)_8%,var(--card))]"
         )}
       >

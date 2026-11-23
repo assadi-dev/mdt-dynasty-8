@@ -41,7 +41,7 @@ function BlockLine({ sign, children }: { sign: "-" | "+"; children: string }) {
     <p
       className={cn(
         "flex gap-2 rounded-md px-2 py-1.5 text-[12.5px] break-words whitespace-pre-wrap text-fg-2",
-        removed ? "bg-danger/8" : "bg-primary/12"
+        removed ? "bg-danger/8" : "bg-tint/12"
       )}
     >
       <span
@@ -135,7 +135,7 @@ export function AuditLogChangeCard({ change }: { change: Change }) {
         <span aria-hidden="true" className="text-muted-foreground">
           →
         </span>
-        <span className="rounded-md bg-primary/12 px-2 py-1 break-words text-gold-soft">
+        <span className="rounded-md bg-tint/12 px-2 py-1 break-words text-gold-soft">
           {formatAuditValue(change.nature, change.to)}
         </span>
       </div>

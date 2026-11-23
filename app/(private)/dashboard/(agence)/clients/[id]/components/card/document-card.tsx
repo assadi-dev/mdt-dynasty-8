@@ -51,12 +51,12 @@ export function DocumentCard({
         type="button"
         aria-label={CLIENT_DOCUMENT.card.open(document.title)}
         onClick={() => onOpen(document)}
-        className="flex h-full w-full min-w-0 cursor-pointer flex-col gap-3 rounded-[14px] border border-foreground/12 bg-card p-[18px] text-left transition-colors outline-none hover:border-primary/40 focus-visible:border-ring/50 focus-visible:shadow-lux-focus"
+        className="flex h-full w-full min-w-0 cursor-pointer flex-col gap-3 rounded-[14px] border border-foreground/12 bg-card p-[18px] text-left transition-colors outline-none hover:border-tint/40 focus-visible:border-ring/50 focus-visible:shadow-lux-focus"
       >
         <span className="flex w-full items-center justify-between gap-2">
           <span
             aria-hidden="true"
-            className="flex size-[34px] shrink-0 items-center justify-center rounded-[9px] bg-primary/16 text-gold"
+            className="flex size-[34px] shrink-0 items-center justify-center rounded-[9px] bg-tint/16 text-gold"
           >
             <Icon className="size-[17px]" />
           </span>

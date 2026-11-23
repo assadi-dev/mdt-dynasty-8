@@ -23,7 +23,7 @@ import { PreferencesPanel } from "./preferences/preferences-panel"
 const PANEL_DELAY = 0.1
 
 const TRIGGER_CLASS_NAME =
-  "h-9 flex-none gap-2 rounded-lg px-3.5 text-subtle hover:text-foreground data-active:bg-primary/16 data-active:text-gold-soft dark:text-subtle dark:hover:text-foreground dark:data-active:border-transparent dark:data-active:bg-primary/16 dark:data-active:text-gold-soft"
+  "h-9 flex-none gap-2 rounded-lg px-3.5 text-subtle hover:text-foreground data-active:bg-tint/16 data-active:text-gold-soft dark:text-subtle dark:hover:text-foreground dark:data-active:border-transparent dark:data-active:bg-tint/16 dark:data-active:text-gold-soft"
 
 export function ProfileTabs({
   userId,

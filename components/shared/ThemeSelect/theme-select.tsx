@@ -2,29 +2,20 @@
 
 import { Select as SelectPrimitive } from "@base-ui/react/select"
 import { cn } from "cn"
-import {
-  MonitorIcon,
-  MoonIcon,
-  SunIcon,
-  SunMoonIcon,
-  type LucideIcon,
-} from "lucide-react"
+import { SunMoonIcon } from "lucide-react"
 
 import { Select, SelectContent, SelectItem } from "@/components/ui/select"
-import { THEME, THEME_OPTIONS, type ThemeChoice } from "@/constants/theme"
+import { THEME, THEME_OPTIONS } from "@/constants/theme"
 import { useThemePreference } from "@/hooks/use-theme-preference"
 
-const ICONS: Record<ThemeChoice, LucideIcon> = {
-  system: MonitorIcon,
-  light: SunIcon,
-  dark: MoonIcon,
-}
+import { THEME_ICONS } from "./theme-icons"
 
-// Le sélecteur de thème d'une barre (Système, Clair, Sombre) : un bouton rond à l'icône seule, qui montre le thème
+// Le sélecteur de thème d'une barre (Système, Clair, Sombre, Dynasty) : un bouton rond à l'icône seule, qui montre le thème
 // choisi, et dont la liste s'ouvre dessous. Même choix que « Mon profil › Apparence » (`useThemePreference` :
 // `next-themes` garde le thème dans le navigateur, cet appareil seulement).
 //
-// La liste s'ouvre dans un portail, hors de la barre : elle suit le mode de la page, jamais celui d'un îlot encre.
+// La liste s'ouvre dans un portail, hors de la barre : elle suit le mode de la page, jamais celui d'un îlot encre. Un
+// léger retrait (`p-1.5`) la sépare de ses bords : les choix ne touchent pas le cadre.
 // `className` règle le bouton (la navbar du catalogue, un îlot encre, le veut doré).
 //
 // Avant l'hydratation le thème est inconnu (le stockage local diffère du rendu serveur) : le bouton montre une
@@ -37,7 +28,7 @@ export function ThemeSelect({
   align?: "start" | "center" | "end"
 }) {
   const { theme, isReady, setTheme } = useThemePreference()
-  const Icon = theme ? ICONS[theme] : SunMoonIcon
+  const Icon = theme ? THEME_ICONS[theme] : SunMoonIcon
 
   return (
     <Select
@@ -55,9 +46,13 @@ export function ThemeSelect({
       >
         <Icon aria-hidden className="size-4" />
       </SelectPrimitive.Trigger>
-      <SelectContent align={align} alignItemWithTrigger={false}>
+      <SelectContent
+        align={align}
+        alignItemWithTrigger={false}
+        className="p-1.5"
+      >
         {THEME_OPTIONS.map((option) => {
-          const OptionIcon = ICONS[option.value]
+          const OptionIcon = THEME_ICONS[option.value]
           return (
             <SelectItem key={option.value} value={option.value}>
               <span className="flex items-center gap-2">

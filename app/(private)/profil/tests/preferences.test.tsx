@@ -54,7 +54,20 @@ describe("Apparence", () => {
     )
   })
 
-  test("propose Système, Clair et Sombre, et applique le choix", async () => {
+  test("reprend le thème dynasty choisi et ce qu'il signifie", () => {
+    themeState.theme = "dynasty"
+    render(<PreferencesPanel isAdmin={false} />)
+    expect(screen.getByRole("combobox", { name: "Thème" })).toHaveTextContent(
+      "Dynasty"
+    )
+    expect(
+      screen.getByText(
+        "Ivoire, vert et jaune : le thème de Dynasty 8, celui par défaut."
+      )
+    ).toBeInTheDocument()
+  })
+
+  test("propose Système, Clair, Sombre et Dynasty, et applique le choix", async () => {
     render(<PreferencesPanel isAdmin={false} />)
     fireEvent.click(screen.getByRole("combobox", { name: "Thème" }))
     const options = await screen.findAllByRole("option")
@@ -62,6 +75,7 @@ describe("Apparence", () => {
       "Système",
       "Clair",
       "Sombre",
+      "Dynasty",
     ])
     // Base UI n'accepte un clic que précédé de l'appui sur l'option.
     const light = screen.getByRole("option", { name: "Clair" })

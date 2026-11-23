@@ -88,7 +88,7 @@ export function DeleteRoleModal({
                 className="flex items-center gap-2.5 text-sm text-fg-2"
               >
                 <Avatar className="size-7">
-                  <AvatarFallback className="bg-primary/16 text-[11px] text-gold">
+                  <AvatarFallback className="bg-tint/16 text-[11px] text-gold">
                     {toInitials(member)}
                   </AvatarFallback>
                 </Avatar>

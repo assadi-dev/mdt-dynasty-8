@@ -7,7 +7,7 @@ import { ModalMediaHeader } from "./modal-media-header"
 
 // Couleurs du médaillon : or pour une fenêtre ordinaire, rouge pour une alerte.
 const BADGE_TONE_CLASS = {
-  default: "bg-primary/16 text-gold",
+  default: "bg-tint/16 text-gold",
   destructive: "bg-destructive/16 text-danger-text",
 } satisfies Record<ModalTone, string>
 

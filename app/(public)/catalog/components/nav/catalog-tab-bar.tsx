@@ -120,7 +120,7 @@ export function CatalogTabBar() {
           }}
           transition={{ x: SPRING_LAYOUT, opacity: FADE }}
           style={{ width: PILL_WIDTH }}
-          className={cn(PILL, "bg-primary/14")}
+          className={cn(PILL, "bg-tint/14")}
         />
         {CATALOG_NAV_LINKS.map(({ label, href, icon: Icon }, index) => {
           const isLit = href === lit

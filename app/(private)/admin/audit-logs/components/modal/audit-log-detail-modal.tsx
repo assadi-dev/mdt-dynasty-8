@@ -152,7 +152,7 @@ export function AuditLogDetailModal({ log }: { log: AuditLog }) {
               href={href}
               className={cn(
                 buttonVariants({ variant: "outline" }),
-                "border-primary/50 text-gold hover:bg-primary/12 hover:text-gold-soft"
+                "border-line text-gold hover:bg-tint/12 hover:text-gold-soft"
               )}
             >
               {openLabel}

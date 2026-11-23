@@ -13,7 +13,7 @@ type StepState = "done" | "current" | "upcoming"
 // pour une étape faite, contour seul pour la suivante.
 const BULLET_CLASS = {
   current: "border-transparent bg-primary text-primary-foreground",
-  done: "border-primary bg-primary/16 text-gold",
+  done: "border-tint bg-tint/16 text-gold",
   upcoming: "border-foreground/12 text-muted-foreground",
 } satisfies Record<StepState, string>
 
@@ -61,7 +61,7 @@ export function FormStepper({
                   onClick={() => onSelect(index)}
                   className={cn(
                     "grid size-[26px] place-items-center rounded-full border text-[12.5px] font-semibold transition-colors duration-300 outline-none focus-visible:shadow-lux-focus disabled:cursor-default",
-                    isLink && "cursor-pointer hover:bg-primary/25",
+                    isLink && "cursor-pointer hover:bg-tint/25",
                     BULLET_CLASS[state]
                   )}
                 >
@@ -90,7 +90,7 @@ export function FormStepper({
                   aria-hidden="true"
                   className={cn(
                     "h-px flex-1 transition-colors duration-300",
-                    index < current ? "bg-primary/50" : "bg-foreground/12"
+                    index < current ? "bg-tint/50" : "bg-foreground/12"
                   )}
                 />
               ) : null}

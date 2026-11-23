@@ -44,7 +44,7 @@ export function RoleEditorHeader({
     <header className="flex flex-wrap items-start justify-between gap-3">
       <div className="flex min-w-0 flex-col gap-1.5">
         <p className="flex items-center gap-2">
-          <span className="rounded-xs bg-primary/16 px-1.5 py-0.5 text-[11px] font-semibold text-gold">
+          <span className="rounded-xs bg-tint/16 px-1.5 py-0.5 text-[11px] font-semibold text-gold">
             {toRankLabel(role.level)}
           </span>
           <span className="text-xs text-meta">
@@ -63,7 +63,7 @@ export function RoleEditorHeader({
               if (event.key === "Enter") commit(event.currentTarget.value)
               if (event.key === "Escape") setEditing(false)
             }}
-            className="h-10 w-72 max-w-full rounded-md border-primary/50 bg-background px-3 text-xl font-semibold text-foreground shadow-lux-focus focus-visible:ring-0 md:text-xl dark:bg-background"
+            className="h-10 w-72 max-w-full rounded-md border-line bg-background px-3 text-xl font-semibold text-foreground shadow-lux-focus focus-visible:ring-0 md:text-xl dark:bg-background"
           />
         ) : (
           <div className="flex min-w-0 items-center gap-2">

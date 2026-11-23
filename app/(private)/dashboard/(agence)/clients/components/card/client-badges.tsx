@@ -54,7 +54,7 @@ export function StatusBadge({
         BADGE_SIZE[size].badge,
         isDead
           ? "border-foreground/12 text-muted-foreground"
-          : "border-transparent bg-primary/16 text-gold"
+          : "border-transparent bg-tint/16 text-gold"
       )}
     >
       <span

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 
 import { PersonAvatar } from "@/components/shared/Avatars/person-avatar"
 import { SignOutButton } from "@/components/shared/Auth/sign-out-button"
+import { ThemeMenuItem } from "@/components/shared/ThemeSelect/theme-menu-item"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -37,7 +38,7 @@ export function UserMenu({ user, variant }: UserMenuProps) {
         className={cn(
           "outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
           variant === "card"
-            ? "flex w-full items-center gap-2.5 rounded-[10px] bg-background p-2.5 text-left transition-colors group-data-[state=collapsed]/sidebar:bg-transparent group-data-[state=collapsed]/sidebar:p-1 hover:bg-deep data-popup-open:ring-1 data-popup-open:ring-ring/40"
+            ? "flex w-full items-center gap-2.5 rounded-[10px] bg-background p-2.5 text-left transition-colors group-data-[state=collapsed]/sidebar:bg-transparent group-data-[state=collapsed]/sidebar:p-1 hover:bg-deep data-popup-open:ring-1 data-popup-open:ring-ring/40 dynasty:bg-tint/30 dynasty:group-data-[state=collapsed]/sidebar:bg-transparent dynasty:hover:bg-tint/40"
             : "rounded-full"
         )}
       >
@@ -83,6 +84,7 @@ export function UserMenu({ user, variant }: UserMenuProps) {
           <UserRound aria-hidden="true" />
           {PROFILE_LINK.label}
         </DropdownMenuItem>
+        <ThemeMenuItem />
         <DropdownMenuSeparator />
         <SignOutButton as="menu-item" />
       </DropdownMenuContent>

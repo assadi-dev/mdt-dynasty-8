@@ -120,7 +120,7 @@ export function ChargeSimulator({
       <div className="flex items-center gap-3">
         <span
           aria-hidden="true"
-          className="grid size-9 shrink-0 place-items-center rounded-[9px] bg-primary/16 text-gold"
+          className="grid size-9 shrink-0 place-items-center rounded-[9px] bg-tint/16 text-gold"
         >
           <CalculatorIcon className="size-[17px]" />
         </span>
@@ -138,7 +138,7 @@ export function ChargeSimulator({
             <span className="text-[9.5px] font-bold tracking-[0.08em] text-muted-foreground uppercase">
               {texts.selected}
             </span>
-            <div className="flex items-center gap-2.5 rounded-[10px] border border-primary/30 bg-primary/8 px-3 py-2.5">
+            <div className="flex items-center gap-2.5 rounded-[10px] border border-tint/30 bg-tint/8 px-3 py-2.5">
               <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-gold-soft">
                 {item.name}
               </span>

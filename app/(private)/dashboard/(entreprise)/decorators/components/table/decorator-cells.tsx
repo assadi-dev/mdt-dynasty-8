@@ -20,7 +20,7 @@ function DecoratorAvatar({ decorator }: { decorator: Decorator }) {
   return (
     <span
       aria-hidden="true"
-      className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-primary/16 text-[12.5px] font-semibold text-gold group-data-[active=true]/row:ring-1 group-data-[active=true]/row:ring-ring/40"
+      className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-tint/16 text-[12.5px] font-semibold text-gold group-data-[active=true]/row:ring-1 group-data-[active=true]/row:ring-ring/40"
     >
       {photoUrl ? (
         // Image servie par `/api/v1/media` : `next/image` n'a rien à optimiser ici.

@@ -91,17 +91,17 @@ export function HeroSection() {
         <span className="relative flex size-14 items-center justify-center">
           <span
             aria-hidden
-            className="absolute inset-0 animate-lux-wave rounded-full border border-primary/40"
+            className="absolute inset-0 animate-lux-wave rounded-full border border-tint/40"
           />
           <span
             aria-hidden
-            className="absolute inset-0 animate-lux-wave rounded-full border border-primary/40 [animation-delay:0.4s]"
+            className="absolute inset-0 animate-lux-wave rounded-full border border-tint/40 [animation-delay:0.4s]"
           />
           <span
             aria-hidden
-            className="absolute inset-0 animate-lux-wave rounded-full border border-primary/40 [animation-delay:0.8s]"
+            className="absolute inset-0 animate-lux-wave rounded-full border border-tint/40 [animation-delay:0.8s]"
           />
-          <span className="relative inline-flex size-14 animate-lux-bounce-y items-center justify-center rounded-full border border-primary/40 bg-primary/8 text-gold-soft shadow-lux-gold">
+          <span className="relative inline-flex size-14 animate-lux-bounce-y items-center justify-center rounded-full border border-tint/40 bg-tint/8 text-gold-soft shadow-lux-gold">
             <ArrowDown className="size-5" />
           </span>
         </span>

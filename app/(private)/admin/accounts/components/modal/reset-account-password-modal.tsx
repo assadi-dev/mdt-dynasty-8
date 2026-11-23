@@ -52,7 +52,7 @@ export function ResetAccountPasswordModal({ account }: { account: Account }) {
       description={ACCOUNT.resetPassword.resultDescription}
     >
       <div className="flex flex-col gap-5">
-        <div className="flex items-center gap-2 rounded-md border border-primary/25 bg-primary/8 py-2 pr-2 pl-3.5">
+        <div className="flex items-center gap-2 rounded-md border border-tint/25 bg-tint/8 py-2 pr-2 pl-3.5">
           <span className="sr-only">{ACCOUNT.resetPassword.password}</span>
           <code className="min-w-0 flex-1 truncate font-mono text-[15px] tracking-wide text-foreground">
             {password}

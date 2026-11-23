@@ -110,7 +110,7 @@ export function FeaturedPropertyRow({
             <span
               className={cn(
                 TAG,
-                "bg-primary/20 text-gold-soft",
+                "bg-tint/20 text-gold-soft",
                 property.isAvailable && "hidden"
               )}
             >

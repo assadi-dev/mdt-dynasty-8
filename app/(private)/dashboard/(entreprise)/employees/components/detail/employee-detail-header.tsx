@@ -48,7 +48,7 @@ export function EmployeeDetailHeader({
       : null
 
   return (
-    <header className="dark relative flex h-60 flex-col justify-between overflow-hidden bg-primary/12">
+    <header className="dark relative flex h-60 flex-col justify-between overflow-hidden bg-tint/12">
       {photoUrl ? (
         // Image du navigateur (adresse signée) : `next/image` n'a rien à optimiser ici.
         // eslint-disable-next-line @next/next/no-img-element

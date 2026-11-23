@@ -24,7 +24,7 @@ export function AttributePill({
         "inline-flex items-center gap-2 rounded-full border px-3.5 py-2 font-lux-body text-[12.5px] font-medium tracking-[0.03em]",
         muted
           ? "border-foreground/12 bg-foreground/8 text-meta"
-          : "border-primary/30 bg-primary/12 text-foreground",
+          : "border-tint/30 bg-tint/12 text-foreground",
         className
       )}
     >

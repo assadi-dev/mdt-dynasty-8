@@ -143,7 +143,7 @@ export function ActivityByWeekdayCard() {
                     onClick={() => setMode(isActive ? null : counter.mode)}
                     className={cn(
                       COUNTER,
-                      "cursor-pointer transition-colors outline-none hover:bg-foreground/8 focus-visible:inset-ring-2 focus-visible:inset-ring-ring/60 aria-pressed:bg-primary/16 aria-pressed:hover:bg-primary/20"
+                      "cursor-pointer transition-colors outline-none hover:bg-foreground/8 focus-visible:inset-ring-2 focus-visible:inset-ring-ring/60 aria-pressed:bg-tint/16 aria-pressed:hover:bg-tint/20"
                     )}
                   >
                     <span
@@ -215,7 +215,7 @@ export function ActivityByWeekdayCard() {
                           "w-full rounded-t-[4px] transition-[height] duration-500 ease-out",
                           peak > 0 && count === peak
                             ? "bg-primary"
-                            : "bg-primary/30"
+                            : "bg-tint/30"
                         )}
                         style={{
                           height:

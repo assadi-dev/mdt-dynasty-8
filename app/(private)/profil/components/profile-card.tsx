@@ -52,7 +52,7 @@ export function ProfileCard({
       <RevealItem
         aria-hidden="true"
         from={{ y: 0 }}
-        className="h-24 bg-linear-to-br from-primary/40 via-primary/16 to-surface-warm"
+        className="h-24 bg-linear-to-br from-tint/40 via-tint/16 to-surface-warm"
       />
       <RevealItem
         from={{ y: 10 }}
@@ -64,7 +64,7 @@ export function ProfileCard({
           photoUrl={photoUrl}
         />
         <h2 className="text-lg font-bold text-foreground">{name}</h2>
-        <span className="rounded-full border border-primary/30 bg-primary/12 px-3 py-0.5 text-xs font-medium text-gold-soft">
+        <span className="rounded-full border border-tint/30 bg-tint/12 px-3 py-0.5 text-xs font-medium text-gold-soft">
           {roleName ?? "Sans rôle"}
         </span>
         <p className="text-xs text-meta">
@@ -82,7 +82,7 @@ export function ProfileCard({
             >
               <span
                 aria-hidden="true"
-                className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/12 text-gold"
+                className="grid size-8 shrink-0 place-items-center rounded-lg bg-tint/12 text-gold"
               >
                 <Icon className="size-4" />
               </span>

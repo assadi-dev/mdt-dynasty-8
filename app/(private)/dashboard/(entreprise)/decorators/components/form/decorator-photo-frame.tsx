@@ -16,7 +16,7 @@ export function DecoratorPhotoFrame({
   return (
     <div
       className={cn(
-        "grid aspect-[3/4] w-[96px] shrink-0 place-items-center overflow-hidden rounded-lg border border-foreground/12 bg-primary/16",
+        "grid aspect-[3/4] w-[96px] shrink-0 place-items-center overflow-hidden rounded-lg border border-foreground/12 bg-tint/16",
         className
       )}
     >

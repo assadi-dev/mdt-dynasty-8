@@ -34,7 +34,7 @@ import type { DataTableControls } from "./hooks/use-data-table"
 export const SELECT_COLUMN_ID = "select"
 
 const CHECKBOX =
-  "border-foreground/30 data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground data-indeterminate:border-primary data-indeterminate:bg-primary data-indeterminate:text-primary-foreground dark:bg-transparent dark:data-checked:bg-primary"
+  "border-foreground/30 data-checked:border-primary-edge data-checked:bg-primary data-checked:text-primary-foreground data-indeterminate:border-primary-edge data-indeterminate:bg-primary data-indeterminate:text-primary-foreground dark:bg-transparent dark:data-checked:bg-primary"
 
 // Un clic sur un élément interactif d'une cellule (case, bouton, lien, menu) n'ouvre pas la ligne.
 const INTERACTIVE =
@@ -311,7 +311,7 @@ export function DataTable<TData extends { id: string }>({
                             : undefined
                         }
                         className={cn(
-                          "group/row h-[54px] border-foreground/8 hover:bg-foreground/8 data-[active=true]:bg-primary/16 data-[active=true]:outline data-[active=true]:-outline-offset-1 data-[active=true]:outline-ring/50 data-[state=selected]:bg-primary/8",
+                          "group/row h-[54px] border-foreground/8 hover:bg-foreground/8 data-[active=true]:bg-tint/16 data-[active=true]:outline data-[active=true]:-outline-offset-1 data-[active=true]:outline-ring/50 data-[state=selected]:bg-tint/8",
                           openRow &&
                             "cursor-pointer outline-none focus-visible:bg-foreground/8 focus-visible:shadow-lux-focus",
                           rowClassName

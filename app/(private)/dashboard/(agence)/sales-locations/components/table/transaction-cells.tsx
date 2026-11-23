@@ -80,7 +80,7 @@ export function SellerCell({ transaction }: { transaction: Transaction }) {
     <div className="flex items-center gap-2.5">
       <span
         aria-hidden="true"
-        className="grid size-[26px] shrink-0 place-items-center rounded-full bg-primary/16 text-[10px] font-bold text-gold"
+        className="grid size-[26px] shrink-0 place-items-center rounded-full bg-tint/16 text-[10px] font-bold text-gold"
       >
         {toInitials(transaction.seller)}
       </span>

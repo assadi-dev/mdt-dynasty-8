@@ -58,7 +58,7 @@ export function DeleteLinksModal({
                 {link.title}
               </span>
               {link.isPublic ? (
-                <span className="shrink-0 rounded-full bg-primary/12 px-2 py-0.5 text-[10.5px] leading-[13px] font-semibold text-gold">
+                <span className="shrink-0 rounded-full bg-tint/12 px-2 py-0.5 text-[10.5px] leading-[13px] font-semibold text-gold">
                   {LINK.scope.agency}
                 </span>
               ) : null}

@@ -31,7 +31,7 @@ const STATES = {
   pending: {
     label: checkLogin.pending,
     icon: <LoaderSpinner aria-hidden="true" className={ICON} />,
-    className: "border-primary/30 bg-primary/12 text-gold",
+    className: "border-tint/30 bg-tint/12 text-gold",
   },
   success: {
     label: checkLogin.success,

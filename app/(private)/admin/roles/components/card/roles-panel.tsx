@@ -79,7 +79,7 @@ export function RolesPanel({
           type="button"
           variant="outline"
           onClick={onCreate}
-          className="h-10 gap-2 rounded-xl border-dashed border-primary/50 bg-transparent text-gold hover:bg-primary/12 hover:text-gold-soft dark:border-primary/50 dark:bg-transparent dark:hover:bg-primary/12"
+          className="h-10 gap-2 rounded-xl border-dashed border-line bg-transparent text-gold hover:bg-tint/12 hover:text-gold-soft dark:border-line dark:bg-transparent dark:hover:bg-tint/12"
         >
           <PlusIcon aria-hidden="true" className="size-4" />
           {ROLE.button.create}

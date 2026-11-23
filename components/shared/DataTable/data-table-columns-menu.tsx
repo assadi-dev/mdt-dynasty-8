@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils"
 import type { DataTableFeatures } from "./data-table-features"
 
 const TRIGGER =
-  "h-[38px] gap-2 max-sm:w-full rounded-[10px] border-foreground/12 bg-card px-3.5 text-[13px] font-medium text-foreground hover:bg-foreground/8 data-popup-open:border-primary data-popup-open:bg-primary/16 dark:border-foreground/12 dark:bg-card dark:hover:bg-foreground/8 dark:data-popup-open:border-primary dark:data-popup-open:bg-primary/16"
+  "h-[38px] gap-2 max-sm:w-full rounded-[10px] border-foreground/12 bg-card px-3.5 text-[13px] font-medium text-foreground hover:bg-foreground/8 data-popup-open:border-tint data-popup-open:bg-tint/16 dark:border-foreground/12 dark:bg-card dark:hover:bg-foreground/8 dark:data-popup-open:border-tint dark:data-popup-open:bg-tint/16"
 
 // Les couleurs du libellé, de la case et du cadenas sont imposées (`!`) : le composant de base recolore tous les
 // descendants d'une ligne surlignée (`focus:**:text-accent-foreground`), ce qui ferait virer le libellé à l'or
@@ -93,7 +93,7 @@ export function DataTableColumnsMenu<TData extends RowData>({
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "grid size-4 shrink-0 place-items-center rounded-[4px] border-[1.5px] border-foreground/30 text-primary-foreground! **:text-primary-foreground! group-data-checked/column:border-primary group-data-checked/column:bg-primary",
+                    "grid size-4 shrink-0 place-items-center rounded-[4px] border-[1.5px] border-foreground/30 text-primary-foreground! **:text-primary-foreground! group-data-checked/column:border-primary-edge group-data-checked/column:bg-primary",
                     locked &&
                       "group-data-checked/column:border-disabled group-data-checked/column:bg-disabled"
                   )}

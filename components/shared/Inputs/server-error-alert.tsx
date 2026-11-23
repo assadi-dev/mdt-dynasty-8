@@ -11,6 +11,8 @@ import { cn } from "@/lib/utils"
 //   2. l'alerte descend de 12 px et se stabilise avec un ressort ;
 //   3. l'icône « saute » (ressort plus nerveux, légèrement décalé) ;
 //   4. un voile d'alerte s'éteint, comme un flash qui attire l'œil.
+// Fond plein et texte clair en Clair et en dynasty (le texte crème sur une teinte rouge à 16 % ne se lisait pas
+// sur l'ivoire) ; en sombre, la teinte de corail à 16 % et le texte corail d'origine.
 // À la disparition, elle se replie. Sous `prefers-reduced-motion`, `MotionConfig` retire
 // la descente, l'échelle et la rotation : il reste le fondu et le repli.
 // `placement` : « above » (par défaut) la pose au-dessus des champs, avec une marge dessous ; « below » la
@@ -40,7 +42,7 @@ export function ServerErrorAlert({
             animate={{ y: 0, scale: 1 }}
             transition={{ type: "spring", stiffness: 380, damping: 26 }}
             className={cn(
-              "relative flex items-start gap-2.5 overflow-hidden rounded-md border border-danger-text/25 bg-destructive/16 px-3.5 py-2.5 text-sm text-destructive-foreground",
+              "relative flex items-start gap-2.5 overflow-hidden rounded-md border border-danger bg-danger px-3.5 py-2.5 text-sm text-danger-foreground dark:border-danger-text/25 dark:bg-destructive/16 dark:text-destructive-foreground",
               placement === "above" ? "mb-5" : "mt-5"
             )}
           >
@@ -49,7 +51,7 @@ export function ServerErrorAlert({
               initial={{ opacity: 1 }}
               animate={{ opacity: 0 }}
               transition={{ duration: 0.9, delay: 0.15 }}
-              className="pointer-events-none absolute inset-0 bg-danger/25"
+              className="pointer-events-none absolute inset-0 bg-danger-foreground/25 dark:bg-danger/25"
             />
             <motion.span
               aria-hidden
@@ -61,7 +63,7 @@ export function ServerErrorAlert({
                 damping: 15,
                 delay: 0.12,
               }}
-              className="mt-px flex shrink-0 text-danger-text"
+              className="mt-px flex shrink-0 text-danger-foreground dark:text-danger-text"
             >
               <CircleAlertIcon className="size-4" />
             </motion.span>

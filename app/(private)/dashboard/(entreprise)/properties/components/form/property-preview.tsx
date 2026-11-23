@@ -74,7 +74,7 @@ function Pill({
       className={cn(
         "rounded-full border px-2.5 py-1 text-[11px] font-semibold",
         highlighted
-          ? "border-transparent bg-primary/16 text-gold"
+          ? "border-transparent bg-tint/16 text-gold"
           : "border-foreground/12 text-muted-foreground"
       )}
     >

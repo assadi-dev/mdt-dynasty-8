@@ -173,7 +173,7 @@ export function DecoratorDetailModal({
               type="button"
               variant="outline"
               onClick={() => refetch()}
-              className="h-9 rounded-md border-primary/50 bg-transparent px-4 text-gold hover:bg-primary/12 hover:text-gold-soft dark:border-primary/50 dark:bg-transparent dark:hover:bg-primary/12"
+              className="h-9 rounded-md border-line bg-transparent px-4 text-gold hover:bg-tint/12 hover:text-gold-soft dark:border-line dark:bg-transparent dark:hover:bg-tint/12"
             >
               {TEXTS.retry}
             </Button>

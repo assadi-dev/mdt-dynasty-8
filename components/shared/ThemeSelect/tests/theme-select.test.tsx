@@ -35,9 +35,13 @@ describe("ThemeSelect", () => {
     themeState.theme = "dark"
     rerender(<ThemeSelect />)
     expect(trigger().querySelector("svg")).toHaveClass("lucide-moon")
+
+    themeState.theme = "dynasty"
+    rerender(<ThemeSelect />)
+    expect(trigger().querySelector("svg")).toHaveClass("lucide-palette")
   })
 
-  test("propose Système, Clair et Sombre", async () => {
+  test("propose Système, Clair, Sombre et Dynasty", async () => {
     render(<ThemeSelect />)
     fireEvent.click(trigger())
     const options = await screen.findAllByRole("option")
@@ -45,7 +49,15 @@ describe("ThemeSelect", () => {
       "Système",
       "Clair",
       "Sombre",
+      "Dynasty",
     ])
+  })
+
+  test("la liste a un léger retrait : les choix ne touchent pas son cadre", async () => {
+    render(<ThemeSelect />)
+    fireEvent.click(trigger())
+    const list = await screen.findByRole("listbox")
+    expect(list.closest("[data-slot='select-content']")).toHaveClass("p-1.5")
   })
 
   test("applique le choix", async () => {
@@ -56,6 +68,17 @@ describe("ThemeSelect", () => {
     fireEvent.pointerDown(dark)
     fireEvent.click(dark)
     await waitFor(() => expect(themeState.setTheme).toHaveBeenCalledWith("dark"))
+  })
+
+  test("choisir Dynasty l'applique", async () => {
+    render(<ThemeSelect />)
+    fireEvent.click(trigger())
+    const dynasty = await screen.findByRole("option", { name: "Dynasty" })
+    fireEvent.pointerDown(dynasty)
+    fireEvent.click(dynasty)
+    await waitFor(() =>
+      expect(themeState.setTheme).toHaveBeenCalledWith("dynasty")
+    )
   })
 
   test("la classe donnée règle le bouton (navbar dorée du catalogue)", () => {

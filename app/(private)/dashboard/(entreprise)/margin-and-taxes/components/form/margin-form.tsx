@@ -32,7 +32,7 @@ import { PercentField } from "./percent-field"
 // Dès `sm`, la fenêtre est resserrée pour tenir dans un écran de bureau court (champs de 36 px au lieu de 44,
 // cartes et espaces réduits) ; la feuille du bas mobile garde ses cibles tactiles.
 const CHOICE_CARD =
-  "border-foreground/12 bg-card text-foreground hover:bg-surface-warm has-[[data-checked]]:border-primary/50 has-[[data-checked]]:bg-primary/12 has-[:focus-visible]:shadow-lux-focus sm:gap-0.5 sm:px-3 sm:py-2"
+  "border-foreground/12 bg-card text-foreground hover:bg-surface-warm has-[[data-checked]]:border-line has-[[data-checked]]:bg-tint/12 has-[:focus-visible]:shadow-lux-focus sm:gap-0.5 sm:px-3 sm:py-2"
 const COMPACT_FIELD = {
   ...LUX_FIELD,
   className: cn(LUX_FIELD.className, "sm:h-9 sm:text-[13px]"),
@@ -174,7 +174,7 @@ export function MarginForm({
             cardClassName={CHOICE_CARD}
             titleClassName="text-foreground"
             descriptionClassName="text-meta sm:text-xs"
-            indicatorClassName="border-foreground/30 group-has-[[data-checked]]/card:border-primary"
+            indicatorClassName="border-foreground/30 group-has-[[data-checked]]/card:border-primary-edge"
             indicatorDotClassName="bg-primary group-has-[[data-checked]]/card:scale-100"
           />
         </RevealItem>
@@ -200,7 +200,7 @@ export function MarginForm({
               cardClassName={CHOICE_CARD}
               titleClassName="text-foreground"
               descriptionClassName="text-meta sm:text-xs"
-              indicatorClassName="border-foreground/30 group-has-[[data-checked]]/card:border-primary"
+              indicatorClassName="border-foreground/30 group-has-[[data-checked]]/card:border-primary-edge"
               indicatorDotClassName="bg-primary group-has-[[data-checked]]/card:scale-100"
             />
           )}

@@ -23,7 +23,7 @@ export function AuditLogMedallion({
         isDeletion(action)
           ? "bg-danger/16 text-danger-text"
           : business
-            ? "bg-primary/16 text-gold"
+            ? "bg-tint/16 text-gold"
             : "bg-foreground/8 text-subtle",
         className
       )}

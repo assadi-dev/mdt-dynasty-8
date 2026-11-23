@@ -31,18 +31,18 @@ export function MobileNavbar() {
     <header
       inert={hidden}
       className={cn(
-        "dark fixed inset-x-0 top-0 z-50 flex items-center justify-between bg-background/94 px-4 shadow-lux-nav backdrop-blur-lux-lg transition-all duration-300 motion-reduce:transition-none lg:hidden",
+        "dark isle fixed inset-x-0 top-0 z-50 flex items-center justify-between bg-background/94 px-4 shadow-lux-nav backdrop-blur-lux-lg transition-all duration-300 motion-reduce:transition-none lg:hidden dynasty:bg-isle dynasty:backdrop-blur-none",
         scrolled ? "h-14 bg-background/85" : "h-16",
         hidden && "-translate-y-full opacity-0"
       )}
     >
       <CatalogLogo className="h-7" />
       <div className="flex items-center gap-2">
-        <ThemeSelect className="size-10 border-primary/40 bg-primary/8 text-gold-soft hover:bg-primary/16" />
+        <ThemeSelect className="size-10 border-tint/40 bg-tint/8 text-gold-soft hover:bg-tint/16" />
         <Link
           href={APP_PAGES.dashboard.path}
           aria-label={APP_PAGES.dashboard.label}
-          className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-primary/40 bg-primary/8 text-gold-soft transition-colors hover:bg-primary/16 focus-visible:shadow-lux-focus focus-visible:outline-none"
+          className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-tint/40 bg-tint/8 text-gold-soft transition-colors hover:bg-tint/16 focus-visible:shadow-lux-focus focus-visible:outline-none"
         >
           <User aria-hidden className="size-4.5" />
         </Link>

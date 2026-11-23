@@ -59,7 +59,7 @@ export function ContractCard({
         <div className="flex min-w-0 items-center gap-2">
           <span
             aria-hidden="true"
-            className="grid size-[34px] shrink-0 place-items-center rounded-[9px] bg-primary/16 text-gold"
+            className="grid size-[34px] shrink-0 place-items-center rounded-[9px] bg-tint/16 text-gold"
           >
             <Building2Icon className="size-[17px]" />
           </span>
@@ -71,7 +71,7 @@ export function ContractCard({
           className={cn(
             "inline-flex shrink-0 items-center gap-[5px] rounded-full border px-[9px] py-1 text-[10.5px] leading-none font-semibold",
             isActive
-              ? "border-transparent bg-primary/16 text-gold"
+              ? "border-transparent bg-tint/16 text-gold"
               : "border-foreground/12 text-muted-foreground"
           )}
         >
