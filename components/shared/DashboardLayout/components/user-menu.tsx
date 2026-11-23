@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 
 import { PersonAvatar } from "@/components/shared/Avatars/person-avatar"
 import { SignOutButton } from "@/components/shared/Auth/sign-out-button"
+import { ThemeMenuItem } from "@/components/shared/ThemeSelect/theme-menu-item"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -83,6 +84,7 @@ export function UserMenu({ user, variant }: UserMenuProps) {
           <UserRound aria-hidden="true" />
           {PROFILE_LINK.label}
         </DropdownMenuItem>
+        <ThemeMenuItem />
         <DropdownMenuSeparator />
         <SignOutButton as="menu-item" />
       </DropdownMenuContent>

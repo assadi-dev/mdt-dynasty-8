@@ -24,4 +24,24 @@ export const DEFAULT_THEME = "dynasty" as const satisfies ThemeChoice
 export const THEME = {
   // Le nom accessible du sélecteur à icône seule : l'icône montre le thème choisi, pas son nom.
   selectLabel: "Changer de thème",
-} as const
+  // L'entrée du menu du compte (sidebar, avatar mobile), qui ouvre la fenêtre ci-dessous.
+  menu: "Apparence",
+  modal: {
+    title: "Apparence",
+    description: "Le thème de l'interface, enregistré sur cet appareil.",
+    label: "Thème",
+    apply: "Appliquer",
+  },
+  // Une phrase sous le choix : « Mon profil › Apparence » et la fenêtre du menu du compte.
+  hints: {
+    system: "Suit le réglage de votre appareil.",
+    light: "Fond clair en toute circonstance.",
+    dark: "Fond sombre en toute circonstance.",
+    dynasty: "Ivoire, vert et jaune : le thème de Dynasty 8, celui par défaut.",
+  },
+} as const satisfies {
+  selectLabel: string
+  menu: string
+  modal: Record<string, string>
+  hints: Record<ThemeChoice, string>
+}

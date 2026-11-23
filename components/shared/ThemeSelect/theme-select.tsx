@@ -2,25 +2,13 @@
 
 import { Select as SelectPrimitive } from "@base-ui/react/select"
 import { cn } from "cn"
-import {
-  HouseIcon,
-  MonitorIcon,
-  MoonIcon,
-  SunIcon,
-  SunMoonIcon,
-  type LucideIcon,
-} from "lucide-react"
+import { SunMoonIcon } from "lucide-react"
 
 import { Select, SelectContent, SelectItem } from "@/components/ui/select"
-import { THEME, THEME_OPTIONS, type ThemeChoice } from "@/constants/theme"
+import { THEME, THEME_OPTIONS } from "@/constants/theme"
 import { useThemePreference } from "@/hooks/use-theme-preference"
 
-const ICONS: Record<ThemeChoice, LucideIcon> = {
-  system: MonitorIcon,
-  light: SunIcon,
-  dark: MoonIcon,
-  dynasty: HouseIcon,
-}
+import { THEME_ICONS } from "./theme-icons"
 
 // Le sélecteur de thème d'une barre (Système, Clair, Sombre, Dynasty) : un bouton rond à l'icône seule, qui montre le thème
 // choisi, et dont la liste s'ouvre dessous. Même choix que « Mon profil › Apparence » (`useThemePreference` :
@@ -39,7 +27,7 @@ export function ThemeSelect({
   align?: "start" | "center" | "end"
 }) {
   const { theme, isReady, setTheme } = useThemePreference()
-  const Icon = theme ? ICONS[theme] : SunMoonIcon
+  const Icon = theme ? THEME_ICONS[theme] : SunMoonIcon
 
   return (
     <Select
@@ -59,7 +47,7 @@ export function ThemeSelect({
       </SelectPrimitive.Trigger>
       <SelectContent align={align} alignItemWithTrigger={false}>
         {THEME_OPTIONS.map((option) => {
-          const OptionIcon = ICONS[option.value]
+          const OptionIcon = THEME_ICONS[option.value]
           return (
             <SelectItem key={option.value} value={option.value}>
               <span className="flex items-center gap-2">

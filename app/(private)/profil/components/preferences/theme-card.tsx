@@ -10,16 +10,9 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 
-import { THEME_OPTIONS, type ThemeChoice } from "@/constants/theme"
+import { THEME, THEME_OPTIONS } from "@/constants/theme"
 import { useThemePreference } from "@/hooks/use-theme-preference"
 import { SectionCard } from "../section-card"
-
-const HINTS: Record<ThemeChoice, string> = {
-  system: "Suit le réglage de votre appareil.",
-  light: "Fond clair en toute circonstance.",
-  dark: "Fond sombre en toute circonstance.",
-  dynasty: "Ivoire, vert et jaune : le thème de Dynasty 8, celui par défaut.",
-}
 
 export function ThemeCard() {
   const { theme, isReady, setTheme } = useThemePreference()
@@ -31,10 +24,7 @@ export function ThemeCard() {
       description="Le thème de l'interface, enregistré sur cet appareil."
     >
       <div className="flex flex-col gap-2">
-        <span
-          id="theme-label"
-          className="text-sm font-medium text-fg-2"
-        >
+        <span id="theme-label" className="text-sm font-medium text-fg-2">
           Thème
         </span>
         <Select
@@ -62,7 +52,7 @@ export function ThemeCard() {
           </SelectContent>
         </Select>
         <p className="min-h-4 text-xs text-meta">
-          {theme ? HINTS[theme] : null}
+          {theme ? THEME.hints[theme] : null}
         </p>
       </div>
     </SectionCard>
