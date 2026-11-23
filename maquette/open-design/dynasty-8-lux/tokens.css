@@ -1,9 +1,14 @@
 /* ─────────────────────────────────────────────────────────────────────────
  * design-systems/dynasty-8-lux/tokens.css
  *
- * Tokens du design system Dynasty 8, en DEUX MODES :
- *   - « Ivoire » : le mode clair, PAR DÉFAUT (`:root`). Fond #F1EDE4, texte #1F1A14.
- *   - « lux »    : le mode sombre (`.dark` ou `[data-theme="dark"]`). Encre #0B0908, crème, or.
+ * Tokens du design system Dynasty 8, en TROIS THÈMES :
+ *   - « dynasty » : le thème PAR DÉFAUT du site (`.dynasty` ou `[data-theme="dynasty"]`). Fond ivoire #F1EDE4,
+ *                   encre #141412, vert #18713C, jaune #F2C335. Décidé le 23/11/2026 (variante C « Forêt »).
+ *   - « Ivoire »  : le mode clair d'origine (`:root`). Fond #F1EDE4, texte #1F1A14, or.
+ *   - « lux »     : le mode sombre (`.dark` ou `[data-theme="dark"]`). Encre #0B0908, crème, or.
+ *
+ * `:root` reste Ivoire : c'est la base. Le bloc `.dynasty` ne redéfinit que ce qui change (accent, encre, teinte,
+ * îlots verts). Pour un artefact en dynasty : <html data-theme="dynasty">.
  *
  * Sources : maquette/design-tokens-v4.md (le mode sombre, relevé de la maquette), maquette/palette-ivoire.md
  * (le mode clair, contrastes calculés) et app/globals.css (implémentation Tailwind v4).
@@ -186,7 +191,12 @@
   --container-gutter-tablet: 24px;
   --container-gutter-phone: 16px;
 
-  /* ─── Or en alpha (échelle /8 /12 /16 /20 /25 /30 /40 /50) : même or dans les deux modes ─── */
+  /* ─── Teinte : la couleur de l'échelle d'alpha ci-dessous. L'or en Ivoire et en lux ; le thème dynasty
+         la passe au vert (et redéfinit l'échelle). ─── */
+  --tint: #C9A24B;
+
+  /* ─── Or en alpha (échelle /8 /12 /16 /20 /25 /30 /40 /50) : même or dans les deux modes (le thème dynasty
+         redéfinit l'échelle en vert, voir son bloc) ─── */
   --lux-gold-8: rgba(201, 162, 75, 0.08);
   --lux-gold-12: rgba(201, 162, 75, 0.12);
   --lux-gold-16: rgba(201, 162, 75, 0.16);   /* fond actif : item de menu, pastille, onglet */
@@ -235,4 +245,98 @@
   --lux-radius-field: 6px;       /* champs, portraits décorateurs */
   --lux-radius-card: 8px;        /* cartes de biens 313 × 400 */
   --lux-radius-portrait: 18px;   /* cartes portrait du BO (Trombinoscope, Décorateurs) */
+}
+
+/* ⚠ Ce bloc est volontairement LE DERNIER du fichier : `.dynasty` et `:root` ont la même spécificité, et le bloc « tous modes » ci-dessus définit des valeurs (--ink, --tint, --lux-gold-*, scrims) que dynasty redéfinit. Le plus tardif gagne ; dans l'app (app/globals.css), `.dynasty` vient après `:root` pour la même raison. */
+
+/* ═════════════════════════════ THÈME DYNASTY (par défaut du site) ═════════════════════════════
+   Spec : maquette/palette-dynasty.md. Ivoire + vert #18713C + jaune #F2C335 + encre #141412.
+   Le JAUNE est un fond (jamais texte, icône ni bordure sur l'ivoire : 1,42:1), avec l'encre dessus (11,10:1).
+   Le VERT fait deux métiers : #18713C (îlots, icônes, grand texte) et #135F31 (texte et petites icônes).
+   Les îlots (barre latérale, navbar, pied de page) sont VERTS ; l'encre #141412 sert au texte, aux voiles sur
+   photo, à la tuile du logo, à la barre d'actions et au bandeau légal. */
+.dynasty,
+[data-theme="dynasty"] {
+  /* ─── Surfaces : celles d'Ivoire ─── */
+  --bg: #F1EDE4;
+  --surface: #FBF9F4;
+  --surface-sunk: #E8E2D5;
+  --surface-warm: #F5EFE0;
+  --canvas: #DDD7C8;
+
+  /* ─── Texte : l'encre #141412 remplace le brun (15,79:1 sur --bg) ─── */
+  --fg: #141412;
+  --fg-2: #4A4034;
+  --muted: #6A5F4E;
+  --meta: #71664F;
+  --text-disabled: #A99F8B;
+
+  /* ─── Bordures (encre #141412 en alpha) ─── */
+  --border: rgba(20, 20, 18, 0.12);
+  --border-soft: rgba(20, 20, 18, 0.08);
+  --border-strong: rgba(20, 20, 18, 0.20);
+
+  /* ─── Accent : le jaune (en fond), le vert (en texte) ─── */
+  --accent: #F2C335;             /* FOND du bouton plein, des cases cochées, de la pastille de compte */
+  --accent-on: #141412;          /* texte et icône sur jaune (11,10:1) */
+  --accent-strong: #135F31;      /* TEXTE et petites icônes colorés (6,64:1 sur --bg) */
+  --accent-display: #18713C;     /* GRAND texte ≥ 24 px (5,19:1) */
+  --accent-line: rgba(24, 113, 60, 0.78);    /* bordure d'un bouton contour (3,45:1) */
+  --accent-edge: #A67C00;        /* bord d'un fond jaune posé sur l'ivoire (3,27:1) */
+  --accent-hover: #E0B532;
+  --accent-active: #CEA72F;
+
+  /* Teinte : la couleur des fonds et filets d'état (alpha de --lux-gold-*). Or en Ivoire et lux, VERT ici. */
+  --tint: #18713C;
+
+  /* ─── Sémantique ─── */
+  --success: #18713C;            /* le vert de marque est aussi le vert de succès */
+  --warn: #7A5B00;               /* ocre (5,41:1) : le jaune ne peut pas porter un avertissement en texte */
+  --danger: #C2200E;
+  --danger-text: #A91B0B;
+
+  /* ─── Relief ─── */
+  --elev-raised: 0 14px 40px -12px rgba(20, 20, 18, 0.28);
+  --lux-shadow-gold: 0 8px 26px -6px rgba(166, 124, 0, 0.35);
+  --focus-ring: 0 0 0 3px rgba(242, 195, 53, 0.60);   /* avec bordure --accent-strong ; sur un îlot vert, anneau jaune */
+  --lux-glass: rgba(241, 237, 228, 0.72);
+
+  /* ─── Îlot vert : barre latérale du BO, navbar et pied de page du catalogue ─── */
+  --isle: #18713C;
+  --isle-deep: rgba(4, 32, 16, 0.38);        /* item actif (texte ivoire 8,79:1) */
+  --isle-border: rgba(4, 32, 16, 0.35);
+  --isle-line: rgba(251, 249, 244, 0.22);    /* filets, séparateurs */
+  --on-isle: #FBF9F4;            /* 5,76:1 */
+  --on-isle-2: #E4EDE0;          /* 5,05:1 : liens, texte courant */
+  --on-isle-3: #D9E6D5;          /* 4,68:1 : sous-texte (le plus clair-bas autorisé) */
+
+  /* ─── Alias historiques : suivent le papier ─── */
+  --lux-gold-soft: var(--accent-strong);
+  --lux-alert-soft: var(--danger-text);
+  --lux-text-disabled: var(--text-disabled);
+  --lux-surface-2: var(--surface-sunk);
+
+  /* ─── Teintes (échelle /8 … /50) : le vert, à la place de l'or ─── */
+  --lux-gold-8: rgba(24, 113, 60, 0.08);
+  --lux-gold-12: rgba(24, 113, 60, 0.12);
+  --lux-gold-16: rgba(24, 113, 60, 0.16);
+  --lux-gold-20: rgba(24, 113, 60, 0.20);
+  --lux-gold-30: rgba(24, 113, 60, 0.30);
+  --lux-gold-40: rgba(24, 113, 60, 0.40);
+  --lux-gold-50: rgba(24, 113, 60, 0.50);
+
+  /* ─── Îlots encre : l'encre neutre #141412 (voile, verre, tuile du logo, barre d'actions, bandeau légal) ─── */
+  --ink: #141412;
+  --ink-deep: #141412;
+  --ink-1: #141412;
+  --ink-2: #141412;
+  --ink-3: #141412;
+  --on-ink-gold: #F2C335;        /* repères et boutons ronds sur photo ou sur encre : jaune (11,10:1) */
+  --ink-glass: rgba(20, 20, 18, 0.65);
+  --ink-shadow-gold: 0 8px 26px -4px rgba(242, 195, 53, 0.40);
+  --lux-scrim-card: linear-gradient(to bottom, rgba(20, 20, 18, 0) 20%, rgba(20, 20, 18, 0.45) 60%, rgba(20, 20, 18, 0.90) 100%);
+  --lux-scrim-portrait: linear-gradient(to bottom, rgba(20, 20, 18, 0) 45%, rgba(20, 20, 18, 0.95) 100%);
+  --lux-scrim-unavailable: linear-gradient(to bottom, rgba(20, 20, 18, 0.35) 20%, rgba(20, 20, 18, 0.65) 60%, rgba(20, 20, 18, 0.90) 100%);
+
+  color-scheme: light;
 }

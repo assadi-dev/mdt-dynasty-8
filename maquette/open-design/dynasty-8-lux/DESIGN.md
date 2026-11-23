@@ -5,21 +5,25 @@
 Design system de **Dynasty 8**, agence immobilière d'un serveur GTA RP. L'application a deux faces :
 le **catalogue public** (vitrine des biens, sans compte) et le **back-office** (BO, employés connectés :
 biens, locations et ventes, clients, équipe, comptes, droits). Les deux partagent la même identité (de
-l'or, du chaud, jamais de blanc ni de noir purs) en **deux modes** : **Ivoire**, le mode clair **par
-défaut** (papier `#F1EDE4`, encre brune), et **lux**, le mode sombre (encre presque noire, crème). Tout le
-contenu est en **français**.
+l'or, du chaud, jamais de blanc ni de noir purs) en **trois thèmes** : **dynasty**, le thème **par
+défaut de tout le site** (papier ivoire `#F1EDE4`, vert `#18713C`, jaune `#F2C335`, encre `#141412` : §13),
+**Ivoire**, le mode clair d'origine (papier `#F1EDE4`, encre brune, or) et **lux**, le mode sombre (encre
+presque noire, crème, or). Tout le contenu est en **français**.
 
-Les valeurs exactes sont dans `tokens.css` : coller ses blocs `:root` (Ivoire) et `.dark` (lux) dans chaque
-artefact et ne référencer que `var(--…)`. Un artefact est clair par défaut ; pour le sombre, poser
-`data-theme="dark"` sur `<html>`. Les couleurs de ce document sont celles du mode **sombre** sauf mention
-« en clair » ; le détail du clair (et ses contrastes calculés) est dans `maquette/palette-ivoire.md`.
+Les valeurs exactes sont dans `tokens.css` : coller ses blocs `:root` (Ivoire), `.dark` (lux) **et**
+`.dynasty` (dynasty, le dernier du fichier : il doit venir après les autres) dans chaque artefact et ne
+référencer que `var(--…)`. Pour un artefact en dynasty, poser `data-theme="dynasty"` sur `<html>` ;
+`data-theme="dark"` pour lux, rien pour Ivoire. **Les sections 1 à 12 décrivent Ivoire et lux** (leurs
+couleurs sont celles du mode **sombre** sauf mention « en clair ») ; **le §13 donne tout ce qui change en
+dynasty**. Le détail d'Ivoire (et ses contrastes calculés) est dans `maquette/palette-ivoire.md`, celui de
+dynasty dans `maquette/palette-dynasty.md`.
 
 ## 1. Ambiance et principes
 
 - **Luxe sobre.** On pense à une agence haut de gamme de Los Santos : papier chaud le jour, vitrine
   éclairée la nuit, laiton, cuir, verre fumé. Pas de néon, pas de dégradé arc-en-ciel, pas de blanc clinique.
-- **Deux modes, une identité.** **Ivoire** (clair, par défaut) et **lux** (sombre) suivent le réglage de
-  l'appareil ou le choix de « Mon profil ». Jamais de blanc pur ni de noir pur : en clair le fond est
+- **Trois thèmes, une identité.** **dynasty** (par défaut, §13), **Ivoire** (clair) et **lux** (sombre) se
+  choisissent dans le sélecteur de thème ou dans « Mon profil ». Jamais de blanc pur ni de noir pur : en clair le fond est
   l'ivoire `#F1EDE4` et le texte une encre brune `#1F1A14` ; en sombre le plus clair est le crème `--fg`,
   le plus sombre l'encre `--bg`.
 - **Ivoire pour le papier, encre pour ce qui est posé sur une photo.** Voiles, badges, verre des cartes,
@@ -234,8 +238,11 @@ Sur une photo, toujours ces primitives en alpha, jamais les bordures aplaties du
 
 ## 12. Guide pour l'agent
 
-1. Coller `:root` (Ivoire) **et** `.dark` (lux) de `tokens.css` en tête du premier `<style>` ; aucune couleur
-   en dur ailleurs. L'artefact est **clair par défaut** ; `data-theme="dark"` sur `<html>` pour le sombre.
+0. **Thème par défaut du site : dynasty.** Pour une trame de l'application, coller aussi `.dynasty` et poser
+   `data-theme="dynasty"` sur `<html>` ; les règles propres à ce thème sont au §13 (elles priment sur les
+   points 3 et 5 ci-dessous, écrits pour l'or).
+1. Coller `:root` (Ivoire), `.dark` (lux) **et** `.dynasty` de `tokens.css` en tête du premier `<style>` ;
+   aucune couleur en dur ailleurs. Sans attribut, l'artefact est Ivoire ; `data-theme="dark"` pour le sombre.
 2. Fond `--bg`, texte `--fg`, cartes `--surface` + `--border`. Pas de blanc, pas de noir pur.
 3. **Un seul bouton or plein par écran.** L'or ailleurs = alpha (/16 fond, /20–/40 bordure). Du **texte ou
    une icône dorés** = `--accent-strong` (jamais `--accent`, illisible en clair), du grand texte doré
@@ -250,3 +257,67 @@ Sur une photo, toujours ces primitives en alpha, jamais les bordures aplaties du
    d'outils, liste (cartes par défaut, tableau seulement s'il faut trier), pagination.
 9. Menu de ligne « ⋮ » vertical ; la suppression est toujours la dernière action.
 10. Textes en français, noms en « Prénom Nom ».
+
+## 13. Thème dynasty (par défaut de tout le site)
+
+Décidé le 23/11/2026 : variante C « Forêt » (`maquette/palette-dynasty.md`, `decisions/theme-dynasty.md`), **quatrième
+choix du sélecteur** (Système, Clair, Sombre, Dynasty) et **thème par défaut** du catalogue et du back-office. Il garde le
+papier d'Ivoire et change l'accent, l'encre, la teinte et les îlots. Bloc `.dynasty` de `tokens.css`.
+
+### Ce qui change (le reste est celui d'Ivoire : fonds, `--fg-2`, `--muted`, `--meta`, alerte)
+
+| Rôle | Token | Ivoire | dynasty | Usage |
+|---|---|---|---|---|
+| Texte | `--fg` | `#1F1A14` | `#141412` | l'encre neutre remplace le brun (15,79:1 sur `--bg`) |
+| Accent (fond) | `--accent` | `#C9A24B` | **`#F2C335`** | **fond** du bouton plein, des cases cochées, de la pastille de compte |
+| Texte sur accent | `--accent-on` | `#1F1A14` | `#141412` | libellé sur jaune (11,10:1) |
+| Texte coloré | `--accent-strong` | `#7D5C0F` | **`#135F31`** | texte et petites icônes colorés (6,64:1 sur `--bg`) |
+| Grand texte coloré | `--accent-display` | `#9A7420` | `#18713C` | titre, compteur (≥ 24 px, 5,19:1) |
+| Bordure contour | `--accent-line` | `rgba(125,92,15,.60)` | `rgba(24,113,60,.78)` | bouton contour (3,45:1) |
+| Bord d'un fond jaune | `--accent-edge` | — | `#A67C00` | 3,27:1 sur l'ivoire (seuil 3:1 des composants) |
+| Teinte | `--tint` | `#C9A24B` | **`#18713C`** | couleur de l'échelle d'alpha : fonds `/8` à `/16`, filets `/20` à `/50` |
+| Succès | `--success` | `#36632F` | `#18713C` | le vert de marque est le vert de succès |
+| Avertissement | `--warn` | `#7D5C0F` | `#7A5B00` | ocre (5,41:1) : le jaune ne peut pas porter un texte d'avertissement |
+| Îlot vert | `--isle` | — | `#18713C` | barre latérale du BO, navbar et pied de page du catalogue |
+| Item actif d'un îlot | `--isle-deep` | — | `rgba(4,32,16,.38)` | ivoire dessus 8,79:1 ; repère jaune de 3 px à gauche (point jaune dans la navbar) |
+| Texte sur îlot vert | `--on-isle`, `-2`, `-3` | — | `#FBF9F4`, `#E4EDE0`, `#D9E6D5` | 5,76 · 5,05 · 4,68:1 (le dernier est le plus bas autorisé) |
+| Encre des îlots | `--ink`, `--ink-1…3`, `--ink-deep` | `#0B0908` et dérivés | `#141412` | voile et verre sur photo, tuile du logo, barre d'actions, bandeau légal |
+| Repères sur encre | `--on-ink-gold` | `#E3C88E` | `#F2C335` | point « Disponible », bouton rond (11,10:1) |
+
+### Principes
+
+1. **Le jaune est un fond.** Sur l'ivoire il ne fait que 1,42:1 : **ni texte, ni icône, ni bordure**. Toujours un aplat avec
+   `--accent-on` dessus. Posé sur l'ivoire, il porte le bord `--accent-edge` ; sur un îlot vert (3,64:1) ou encre (11,10:1), aucun.
+2. **Le vert fait deux métiers.** `--accent-display` / `--isle` (`#18713C`) pour les fonds, les icônes (≥ 3:1) et le grand texte ;
+   `--accent-strong` (`#135F31`) pour tout texte courant et toute petite icône colorée (`#18713C` seul tombe à 4,16:1 sur sa propre
+   teinte /16). **Sur un îlot vert**, le jaune ne sert qu'en forme ou en grand texte (3,64:1), jamais en petit texte.
+3. **Un seul bouton plein par écran, en jaune** (« Espace membre » au catalogue, « Restaurer » dans la barre d'actions). Le reste :
+   contour vert (`--accent-line`, texte `--accent-strong`) ou teinte.
+4. **Les teintes sont vertes.** Fond actif, médaillon d'action, avatar sans photo, pastille de catégorie, période active, survol de
+   ligne : `--lux-gold-N` (la même échelle `/8 /12 /16 /20 /30 /40 /50`, en vert). La **sélection** d'une ligne est jaune `/22`.
+5. **Jamais la couleur seule.** Le rouge de suppression et le vert de marque ont la même clarté (0,125 et 0,123) : « Supprimé » et
+   « Restauré » portent le texte **et une icône** ; l'item actif d'un îlot a un repère ; « Indisponible » garde le texte, la cloche et la
+   photo en gris. Une case à cocher a une bordure encre/58 (4,43:1).
+
+### Composants qui changent
+
+- **Barre latérale du BO** : îlot vert opaque `--isle`, bordure `--isle-border` ; texte `--on-isle-2`, élément ouvert et nom
+  `--on-isle`, sous-texte `--on-isle-3` ; item actif sur `--isle-deep` + repère jaune ; carte du compte en `rgba(4,32,16,.28)` ;
+  **tuile du logo** `--ink` avec « D8 » jaune.
+- **Navbar flottante du catalogue** : pastille **verte** opaque (plus de verre encre), liens `--on-isle-2`, lien actif en puce
+  `--isle-deep` + point jaune ; **« Espace membre » est le seul bouton plein**, jaune, libellé encre.
+- **Pied de page** : îlot vert ; horaires en jaune (grand texte seulement), texte `--on-isle-3` ; **bandeau légal en encre** avec le
+  bouton « Haut de page » jaune à flèche encre.
+- **Carte de bien** : voile et panneau de verre en encre `#141412` ; point « Disponible » jaune ; **bouton rond jaune, flèche encre**.
+  Une carte indisponible garde sa cloche neutre (grise), sa photo grise et son badge rouge.
+- **Barre d'actions flottante** : îlot encre, compteur crème, bouton plein jaune sans bord.
+- **Champs et filtres** : bordure `--border-strong` ; bouton « Filtres » en contour vert ; focus = bordure `--accent-strong` + halo
+  jaune `--focus-ring` (sur un îlot vert : anneau jaune).
+- **Tableau** : survol de ligne `--lux-gold-8` (vert), ligne cochée jaune `/22` avec case jaune à bord ambre.
+
+### Guide dynasty pour l'agent
+
+- Jaune : fond uniquement, `--accent-on` dessus. Texte coloré : `--accent-strong`. Grand texte : `--accent-display`.
+- Teinte (fond ou filet d'état) : `--lux-gold-N`, jamais `--accent` en alpha (ce serait jaune).
+- Îlot : `--isle` et `--on-isle*` pour le vert, `--ink` et `--on-ink*` pour l'encre ; jamais `--bg` / `--fg` dans un îlot.
+- Un seul bouton plein jaune par écran ; pas de surlignage jaune derrière un titre.
