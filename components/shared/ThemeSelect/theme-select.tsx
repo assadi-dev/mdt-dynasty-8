@@ -3,6 +3,7 @@
 import { Select as SelectPrimitive } from "@base-ui/react/select"
 import { cn } from "cn"
 import {
+  HouseIcon,
   MonitorIcon,
   MoonIcon,
   SunIcon,
@@ -18,9 +19,10 @@ const ICONS: Record<ThemeChoice, LucideIcon> = {
   system: MonitorIcon,
   light: SunIcon,
   dark: MoonIcon,
+  dynasty: HouseIcon,
 }
 
-// Le sélecteur de thème d'une barre (Système, Clair, Sombre) : un bouton rond à l'icône seule, qui montre le thème
+// Le sélecteur de thème d'une barre (Système, Clair, Sombre, Dynasty) : un bouton rond à l'icône seule, qui montre le thème
 // choisi, et dont la liste s'ouvre dessous. Même choix que « Mon profil › Apparence » (`useThemePreference` :
 // `next-themes` garde le thème dans le navigateur, cet appareil seulement).
 //

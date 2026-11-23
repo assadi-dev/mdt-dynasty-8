@@ -18,6 +18,7 @@ const HINTS: Record<ThemeChoice, string> = {
   system: "Suit le réglage de votre appareil.",
   light: "Fond clair en toute circonstance.",
   dark: "Fond sombre en toute circonstance.",
+  dynasty: "Ivoire, vert et jaune : le thème de Dynasty 8, celui par défaut.",
 }
 
 export function ThemeCard() {
