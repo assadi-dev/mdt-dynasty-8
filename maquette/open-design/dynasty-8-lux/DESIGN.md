@@ -280,7 +280,7 @@ papier d'Ivoire et change l'accent, l'encre, la teinte et les îlots. Bloc `.dyn
 | Succès | `--success` | `#36632F` | `#18713C` | le vert de marque est le vert de succès |
 | Avertissement | `--warn` | `#7D5C0F` | `#7A5B00` | ocre (5,41:1) : le jaune ne peut pas porter un texte d'avertissement |
 | Îlot vert | `--isle` | — | `#18713C` | barre latérale du BO, navbar et pied de page du catalogue |
-| Item actif d'un îlot | `--isle-deep` | — | `rgba(4,32,16,.38)` | ivoire dessus 8,79:1 ; repère jaune de 3 px à gauche (point jaune dans la navbar) |
+| Item actif d'un îlot | `--isle-deep` | — | `rgba(4,32,16,.38)` | ivoire dessus 8,79:1 ; pas de barre jaune à gauche (retirée le 23/11/2026) ; point jaune dans la navbar |
 | Texte sur îlot vert | `--on-isle`, `-2`, `-3` | — | `#FBF9F4`, `#E4EDE0`, `#D9E6D5` | 5,76 · 5,05 · 4,68:1 (le dernier est le plus bas autorisé) |
 | Encre des îlots | `--ink`, `--ink-1…3`, `--ink-deep` | `#0B0908` et dérivés | `#141412` | voile et verre sur photo, tuile du logo, barre d'actions, bandeau légal |
 | Repères sur encre | `--on-ink-gold` | `#E3C88E` | `#F2C335` | point « Disponible », bouton rond (11,10:1) |
@@ -303,7 +303,7 @@ papier d'Ivoire et change l'accent, l'encre, la teinte et les îlots. Bloc `.dyn
 ### Composants qui changent
 
 - **Barre latérale du BO** : îlot vert opaque `--isle`, bordure `--isle-border` ; texte `--on-isle-2`, élément ouvert et nom
-  `--on-isle`, sous-texte `--on-isle-3` ; item actif sur `--isle-deep` + repère jaune ; carte du compte en `rgba(4,32,16,.28)` ;
+  `--on-isle`, sous-texte `--on-isle-3` ; item actif sur `--isle-deep`, sans barre jaune ; carte du compte en `rgba(4,32,16,.28)` ;
   **tuile du logo** `--ink` avec « D8 » jaune.
 - **Navbar flottante du catalogue** : pastille **verte** opaque (plus de verre encre), liens `--on-isle-2`, lien actif en puce
   `--isle-deep` + point jaune ; **« Espace membre » est le seul bouton plein**, jaune, libellé encre.

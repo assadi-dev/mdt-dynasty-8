@@ -70,7 +70,7 @@ L'ambre sur une teinte verte jurait (liste « Filtres » ouverte : bord ambre au
 | texte courant, liens | `#E4EDE0` | 5,05:1 |
 | élément ouvert, nom | `#FBF9F4` | 5,76:1 |
 | sous-texte (« Back-office », rôle) | `#D9E6D5` | 4,68:1 |
-| item actif | fond `rgba(4,32,16,.38)` (= `#10522B`), texte `#FBF9F4`, **barre jaune de 3 px** (point jaune dans la navbar) | texte 8,79:1 ; repère jaune 5,56:1 sur le fond foncé |
+| item actif | fond `rgba(4,32,16,.38)` (= `#10522B`), texte `#FBF9F4`, **sans barre jaune** (retirée le 23/11/2026 à la demande de l'utilisateur ; le point jaune reste dans la navbar) | texte 8,79:1 ; l'item actif se distingue par son fond foncé et son texte en gras |
 | carte du compte (pied) | fond `rgba(4,32,16,.28)` | nom 7,85:1, rôle 6,39:1 |
 | tuile du logo | fond `#141412`, « D8 » jaune | jaune sur encre 11,10:1 ; forme encre/vert 3,04:1 |
 | filets | `rgba(251,249,244,.22)` (séparateur), `.30` (guide des sous-menus) | décoratif |
