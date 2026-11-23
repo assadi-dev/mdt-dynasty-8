@@ -38,7 +38,7 @@ describe("ThemeSelect", () => {
 
     themeState.theme = "dynasty"
     rerender(<ThemeSelect />)
-    expect(trigger().querySelector("svg")).toHaveClass("lucide-house")
+    expect(trigger().querySelector("svg")).toHaveClass("lucide-palette")
   })
 
   test("propose Système, Clair, Sombre et Dynasty", async () => {

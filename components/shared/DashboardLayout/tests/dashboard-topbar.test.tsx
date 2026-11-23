@@ -55,7 +55,7 @@ test("la barre du haut propose le sélecteur de thème, à l'icône du thème ch
   const select = within(topbar).getByRole("combobox", {
     name: "Changer de thème",
   })
-  expect(select.querySelector("svg")).toHaveClass("lucide-house")
+  expect(select.querySelector("svg")).toHaveClass("lucide-palette")
 })
 
 test("le sélecteur de thème est le dernier élément de la barre, après le titre", () => {

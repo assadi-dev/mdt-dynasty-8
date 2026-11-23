@@ -66,7 +66,7 @@ describe("ThemeMenuItem", () => {
   test("une entrée « Apparence » dont l'icône montre le thème choisi", async () => {
     renderMenu()
     const item = await openMenuItem()
-    expect(item.querySelector("svg")).toHaveClass("lucide-house")
+    expect(item.querySelector("svg")).toHaveClass("lucide-palette")
   })
 
   test("l'icône suit le thème : Sombre, la lune", async () => {

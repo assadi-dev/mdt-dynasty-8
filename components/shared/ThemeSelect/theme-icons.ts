@@ -1,7 +1,7 @@
 import {
-  HouseIcon,
   MonitorIcon,
   MoonIcon,
+  PaletteIcon,
   SunIcon,
   type LucideIcon,
 } from "lucide-react"
@@ -14,5 +14,5 @@ export const THEME_ICONS: Record<ThemeChoice, LucideIcon> = {
   system: MonitorIcon,
   light: SunIcon,
   dark: MoonIcon,
-  dynasty: HouseIcon,
+  dynasty: PaletteIcon,
 }
