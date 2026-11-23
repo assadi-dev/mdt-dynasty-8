@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils"
 import type { DataTableFeatures } from "./data-table-features"
 
 const TRIGGER =
-  "h-[38px] gap-2 max-sm:w-full rounded-[10px] border-foreground/12 bg-card px-3.5 text-[13px] font-medium text-foreground hover:bg-foreground/8 data-popup-open:border-primary-edge data-popup-open:bg-tint/16 dark:border-foreground/12 dark:bg-card dark:hover:bg-foreground/8 dark:data-popup-open:border-primary-edge dark:data-popup-open:bg-tint/16"
+  "h-[38px] gap-2 max-sm:w-full rounded-[10px] border-foreground/12 bg-card px-3.5 text-[13px] font-medium text-foreground hover:bg-foreground/8 data-popup-open:border-tint data-popup-open:bg-tint/16 dark:border-foreground/12 dark:bg-card dark:hover:bg-foreground/8 dark:data-popup-open:border-tint dark:data-popup-open:bg-tint/16"
 
 // Les couleurs du libellé, de la case et du cadenas sont imposées (`!`) : le composant de base recolore tous les
 // descendants d'une ligne surlignée (`focus:**:text-accent-foreground`), ce qui ferait virer le libellé à l'or

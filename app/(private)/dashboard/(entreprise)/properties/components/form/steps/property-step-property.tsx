@@ -83,7 +83,7 @@ function CapacityStrip({ control }: { control: Control<CreatePropertyDto> }) {
                     suffix={PROPERTY.form.chestCapacityUnit}
                     invalid={!!message}
                     aria-describedby={message ? errorId : undefined}
-                    className="h-[34px] rounded-lg border-primary-edge bg-background px-2.5 focus-within:border-ring focus-within:shadow-lux-focus focus-within:ring-0 data-[invalid]:border-danger-text data-[invalid]:ring-0"
+                    className="h-[34px] rounded-lg border-tint bg-background px-2.5 focus-within:border-ring focus-within:shadow-lux-focus focus-within:ring-0 data-[invalid]:border-danger-text data-[invalid]:ring-0"
                     inputClassName="text-[13px] font-medium text-foreground"
                     suffixClassName="text-xs text-muted-foreground"
                   />

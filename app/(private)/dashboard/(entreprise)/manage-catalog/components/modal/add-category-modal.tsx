@@ -80,7 +80,7 @@ export function AddCategoryModal({
                   className={cn(
                     "flex h-11 items-center justify-between gap-3 rounded-[10px] border px-3.5 text-left text-[13px] font-semibold transition-colors outline-none focus-visible:shadow-lux-focus",
                     isChosen
-                      ? "border-primary-edge bg-tint/16 text-gold-soft"
+                      ? "border-tint bg-tint/16 text-gold-soft"
                       : "border-foreground/12 bg-foreground/6 text-foreground hover:bg-foreground/10"
                   )}
                 >

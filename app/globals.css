@@ -400,7 +400,7 @@
     --success-text: #135f31;
     --online: var(--dynasty-green);
     --online-text: #135f31;
-    --focus-halo: rgb(242 195 53 / 60%);
+    --focus-halo: rgb(24 113 60 / 78%); /* le vert de `--line` : 3,45:1 sur l'ivoire, 3,22:1 sur le fond secondaire (le jaune à 60 % ne faisait que 1,2:1) */
     --menu-shadow: rgb(20 20 18 / 0.18);
 
     /* Teinte verte, contour vert, bord ambre d'un fond jaune (3,27:1 sur l'ivoire) */

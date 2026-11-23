@@ -57,7 +57,7 @@ export function PropertyPhotoRail({
               className={cn(
                 "group absolute inset-0 overflow-hidden rounded-md border bg-secondary transition-colors focus-visible:shadow-lux-focus focus-visible:outline-none motion-reduce:transition-none",
                 isSelected
-                  ? "border-primary-edge"
+                  ? "border-tint"
                   : "border-foreground/12 hover:border-line"
               )}
             >

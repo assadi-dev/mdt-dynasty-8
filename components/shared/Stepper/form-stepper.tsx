@@ -13,7 +13,7 @@ type StepState = "done" | "current" | "upcoming"
 // pour une étape faite, contour seul pour la suivante.
 const BULLET_CLASS = {
   current: "border-transparent bg-primary text-primary-foreground",
-  done: "border-primary-edge bg-tint/16 text-gold",
+  done: "border-tint bg-tint/16 text-gold",
   upcoming: "border-foreground/12 text-muted-foreground",
 } satisfies Record<StepState, string>
 
@@ -90,7 +90,7 @@ export function FormStepper({
                   aria-hidden="true"
                   className={cn(
                     "h-px flex-1 transition-colors duration-300",
-                    index < current ? "bg-primary/50" : "bg-foreground/12"
+                    index < current ? "bg-tint/50" : "bg-foreground/12"
                   )}
                 />
               ) : null}

@@ -41,8 +41,10 @@ test("garde l'habillage d'alerte du formulaire de connexion, quelle que soit sa 
     expect(screen.getByRole("alert")).toHaveClass(
       "rounded-md",
       "border",
-      "bg-destructive/16",
-      "text-destructive-foreground"
+      "bg-danger",
+      "text-danger-foreground",
+      "dark:bg-destructive/16",
+      "dark:text-destructive-foreground"
     )
     unmount()
   }

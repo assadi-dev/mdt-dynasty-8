@@ -45,7 +45,7 @@ export function FeaturedPropertyChoice({
       onClick={onToggle}
       className={cn(
         "flex aspect-square w-full flex-col overflow-hidden rounded-[10px] border bg-background text-left transition-colors outline-none focus-visible:shadow-lux-focus disabled:cursor-not-allowed",
-        isSelected ? "border-primary-edge" : "border-foreground/12",
+        isSelected ? "border-tint" : "border-foreground/12",
         disabled && "opacity-50"
       )}
     >

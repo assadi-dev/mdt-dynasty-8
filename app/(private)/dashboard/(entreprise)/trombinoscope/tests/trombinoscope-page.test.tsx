@@ -282,7 +282,7 @@ describe("carte", () => {
       "transition-[border-color,box-shadow]",
       "duration-250",
       "ease-out",
-      "hover:border-primary-edge",
+      "hover:border-tint",
       "hover:shadow-lux-gold"
     )
 
