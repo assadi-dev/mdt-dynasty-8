@@ -34,6 +34,7 @@ export const AUDIT_SYSTEM_ONLY_CATEGORIES: readonly AuditCategory[] = [
 export const AUDIT_RESOURCES = [
   "account",
   "client",
+  "database",
   "decorator",
   "employee",
   "featured-property",
@@ -112,6 +113,7 @@ export const AUDIT_ACTIONS = [
   "transaction.updated",
   "transaction.deleted",
   "transaction.restored",
+  "database.truncated",
 ] as const
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]
 
@@ -195,6 +197,13 @@ export const AUDIT_ACTION_CATALOG: Record<AuditAction, AuditActionDef> = {
   },
   // Les rôles et leurs permissions : qui a donné quels droits à qui, une famille à part (« sécurité »). Le grade attribué à un employé
   // reste `employee.updated` (champ `roleId`, catégorie « équipe »).
+  // La base de données vidée (feature `database/`) : un événement de sécurité, la première ligne du journal qui repart de zéro (le vidage
+  // efface le journal d'avant). Son `context` dit quelle base, qui l'a lancé et ce qui est parti.
+  "database.truncated": {
+    resource: "database",
+    kind: "event",
+    category: "security",
+  },
   "role.created": { resource: "role", kind: "created", category: "security" },
   "role.updated": { resource: "role", kind: "updated", category: "security" },
   "role.deleted": { resource: "role", kind: "deleted", category: "security" },
@@ -358,6 +367,7 @@ export const AUDIT_ACTION_TITLES: Record<AuditAction, string> = {
   "account.email-changed": "Adresse e-mail modifiée",
   "account.sessions-revoked": "Sessions fermées",
   "account.deleted": "Compte supprimé",
+  "database.truncated": "Base de données vidée",
   "employee.created": "Employé ajouté",
   "employee.updated": "Employé modifié",
   "employee.deleted": "Employé supprimé",
@@ -489,6 +499,8 @@ export const AUDIT_FIELDS: Record<
 > = {
   // Les comptes n'ont que des événements : pas de champ.
   account: {},
+  // La base vidée n'est qu'un événement : ce qu'elle porte est dans son `context`.
+  database: {},
   // La fiche d'un employé. **Jamais d'adresse e-mail ni de mot de passe** : le compte de connexion n'a pas de champ ici (l'e-mail d'un
   // compte supprimé est anonymisé, le journal ne doit pas le garder). L'IBAN est stocké en clair, comme partout (`decisions/…`).
   // Le grade est une référence figée `{ id, label }` (le nom du rôle), l'affectation et les secteurs des listes, la photo une liste d'un

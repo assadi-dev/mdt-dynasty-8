@@ -17,6 +17,7 @@ import { MediasServicesImpl } from "@/features/medias/services"
 import type { Role } from "@/features/roles/dto/schema"
 import {
   ALL_PERMISSIONS,
+  OPT_IN_PERMISSIONS,
   SYSTEM_ONLY_PERMISSIONS,
 } from "@/features/roles/entities/permissions"
 import { RolesServicesImpl } from "@/features/roles/services"
@@ -165,7 +166,9 @@ const patron: Role = {
   level: 2,
   kind: "default",
   permissions: ALL_PERMISSIONS.filter(
-    (permission) => !SYSTEM_ONLY_PERMISSIONS.includes(permission)
+    (permission) =>
+      !SYSTEM_ONLY_PERMISSIONS.includes(permission) &&
+      !OPT_IN_PERMISSIONS.includes(permission)
   ),
 }
 const manager: Role = {

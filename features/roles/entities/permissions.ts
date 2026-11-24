@@ -77,6 +77,10 @@ export const PERMISSION_CATALOG = {
   // La reprise des données de la V1 (feature `imports/`) : `run` écrit l'historique d'une autre source (dates, vendeur,
   // prix figés), ce qu'aucune route ordinaire ne permet. Réservée au système (`SYSTEM_ONLY_PERMISSIONS`).
   import: ["run"],
+  // La base de données (feature `database/`) : `read` donne le nom de la base connectée et ce qu'un vidage conserverait ; `truncate` la vide
+  // (toutes les données sauf les comptes des employés système et les réglages de l'agence). Accordables, mais **sur option**
+  // (`OPT_IN_PERMISSIONS`) : le rôle système les a, aucun autre rôle ne les reçoit de lui-même.
+  database: ["read", "truncate"],
 } as const
 
 export type Resource = keyof typeof PERMISSION_CATALOG
@@ -125,6 +129,15 @@ export const SYSTEM_ONLY_PERMISSIONS: readonly ActionPermission[] = [
   "audit-log:delete",
   "audit-log:purge",
   "audit-log:restore",
+]
+
+// Les actions **sur option** : accordables à n'importe quel rôle depuis la page Rôles (contrairement aux actions réservées au système), mais
+// qu'aucun rôle ne reçoit de lui-même. Le rôle système les a (il a tout le catalogue) ; le Patron ne les reçoit pas à son seed — son contrôle
+// total de chaque ressource les emporterait — et la copie de l'Admin ne les reprend pas. Pour ce qu'aucun seed ni aucune copie ne doit
+// distribuer : vider la base de données.
+export const OPT_IN_PERMISSIONS: readonly ActionPermission[] = [
+  "database:read",
+  "database:truncate",
 ]
 
 export function isWildcard(
@@ -191,6 +204,14 @@ export function collapsePermissions(permissions: readonly Permission[]) {
 export function isSystemOnlyPermission(permission: Permission) {
   return actionsIn([permission]).some((action) =>
     SYSTEM_ONLY_PERMISSIONS.includes(action)
+  )
+}
+
+// Une action sur option, ou un contrôle total qui en emporterait une : accordable, mais jamais distribuée d'office (seed du Patron,
+// copie de l'Admin).
+export function isOptInPermission(permission: Permission) {
+  return actionsIn([permission]).some((action) =>
+    OPT_IN_PERMISSIONS.includes(action)
   )
 }
 

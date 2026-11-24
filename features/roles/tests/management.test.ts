@@ -256,6 +256,17 @@ describe("create", () => {
     expect(permissions).toContain("account:create")
   })
 
+  test("copier l'Admin ne rapporte pas vider la base : elle ne s'accorde que sur option", async () => {
+    await RolesServicesImpl.create({
+      name: "Double",
+      afterRoleId: "agent",
+      copyFromRoleId: "admin",
+    })
+    const permissions = write.createAtLevel.mock.calls[0][1]
+    expect(permissions).not.toContain("database:truncate")
+    expect(permissions).not.toContain("database:*")
+  })
+
   test("copier un rôle garde son contrôle total, sans ses actions une à une", async () => {
     read.findPermissions.mockResolvedValue(["client:*"])
     await RolesServicesImpl.create({
@@ -439,6 +450,48 @@ describe("update", () => {
         permissions: ["client:read", "client:create"],
       })
     ).rejects.toBeInstanceOf(Forbidden)
+  })
+
+  test("vider la base s'accorde à un rôle : par l'Admin, une à une ou en contrôle total (elle n'est pas réservée au système)", async () => {
+    actAs(admin)
+    await RolesServicesImpl.update("agent", {
+      permissions: ["client:read", "database:truncate"],
+    })
+    // Une action implique la lecture de sa page : `database:read` s'ajoute.
+    expect(write.update).toHaveBeenLastCalledWith("agent", {}, [
+      "client:read",
+      "database:read",
+      "database:truncate",
+    ])
+
+    await RolesServicesImpl.update("agent", { permissions: ["database:*"] })
+    expect(write.update).toHaveBeenLastCalledWith("agent", {}, ["database:*"])
+  })
+
+  test("qui n'a pas vider la base ne peut pas l'accorder", async () => {
+    actAs(manager)
+    // Le rôle « agent » garde tout ce qu'il a : seule l'action ajoutée est demandée.
+    await expect(
+      RolesServicesImpl.update("agent", {
+        permissions: [...agent.permissions, "database:truncate"],
+      })
+    ).rejects.toBeInstanceOf(Forbidden)
+    expect(write.update).not.toHaveBeenCalled()
+  })
+
+  test("qui l'a (accordée par l'Admin) peut l'accorder à un rang inférieur", async () => {
+    actAs({
+      ...manager,
+      permissions: [
+        ...manager.permissions,
+        "database:read",
+        "database:truncate",
+      ],
+    })
+    await RolesServicesImpl.update("agent", {
+      permissions: [...agent.permissions, "database:truncate"],
+    })
+    expect(write.update).toHaveBeenCalledTimes(1)
   })
 
   test("role:delete ne se range dans aucun rôle, l'Admin compris", async () => {

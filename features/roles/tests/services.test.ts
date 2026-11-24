@@ -7,6 +7,7 @@ import type { RolesSqlInfer } from "@/db/schemas"
 import {
   actionsIn,
   ALL_PERMISSIONS,
+  OPT_IN_PERMISSIONS,
   PERMISSION_KEYS,
   RENAMED_RESOURCES,
   SYSTEM_ONLY_PERMISSIONS,
@@ -15,6 +16,13 @@ import {
 import { RolesReadRepositoriesImpl } from "../repositories/read"
 import { RolesWriteRepositoriesImpl } from "../repositories/write"
 import { RolesServicesImpl } from "../services"
+
+// Les actions que le Patron reçoit d'office : tout le catalogue sauf ce que le système se réserve et ce qui ne s'accorde que sur option.
+const PATRON_ACTIONS = ALL_PERMISSIONS.filter(
+  (action) =>
+    !SYSTEM_ONLY_PERMISSIONS.includes(action) &&
+    !OPT_IN_PERMISSIONS.includes(action)
+)
 
 vi.mock("@/features/audit/services", async () => {
   const diff = await vi.importActual<
@@ -313,12 +321,12 @@ describe("seedDefaults", () => {
     expect(patronCall[1]).toEqual(
       expect.arrayContaining(["role:read", "role:create", "role:update"])
     )
-    // Au bout du compte, toutes les actions du catalogue sauf celles du système (`role:delete`, le peuplement).
-    expect(actionsIn(patronCall[1] as Permission[])).toEqual(
-      ALL_PERMISSIONS.filter(
-        (action) => !SYSTEM_ONLY_PERMISSIONS.includes(action)
-      )
-    )
+    // Vider la base ne s'accorde que sur option : ni `database:*`, ni `database:truncate`, le Patron n'en a pas le contrôle total.
+    expect(patronCall[1]).not.toContain("database:*")
+    expect(patronCall[1]).not.toContain("database:truncate")
+    expect(patronCall[1]).not.toContain("database:read")
+    // Au bout du compte, toutes les actions du catalogue sauf celles du système (`role:delete`, le peuplement) et celles sur option.
+    expect(actionsIn(patronCall[1] as Permission[])).toEqual(PATRON_ACTIONS)
     expect(managerCall[0]).toMatchObject(DEFAULT_ROLES.manager)
     expect(employeeCall[0]).toMatchObject(DEFAULT_ROLES.employee)
     expect(employeeCall[1]).toEqual([
@@ -438,11 +446,7 @@ describe("completeDefaultPermissions", () => {
     const [patron, manager, employee] =
       await RolesServicesImpl.completeDefaultPermissions()
 
-    expect(actionsIn(patron.added)).toEqual(
-      ALL_PERMISSIONS.filter(
-        (action) => !SYSTEM_ONLY_PERMISSIONS.includes(action)
-      )
-    )
+    expect(actionsIn(patron.added)).toEqual(PATRON_ACTIONS)
     const entryGrade = [
       "dashboard:read",
       "client:read",
@@ -481,11 +485,7 @@ describe("completeDefaultPermissions", () => {
 
   test("est idempotente : un rôle complet ne reçoit rien et aucune écriture n'est lancée", async () => {
     storeRoles({
-      Patron: [
-        ...ALL_PERMISSIONS.filter(
-          (action) => !SYSTEM_ONLY_PERMISSIONS.includes(action)
-        ),
-      ],
+      Patron: [...PATRON_ACTIONS],
       Manageur: [
         "dashboard:read",
         "client:read",

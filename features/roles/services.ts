@@ -20,6 +20,7 @@ import {
   ALL_PERMISSIONS,
   collapsePermissions,
   expandPermissions,
+  isOptInPermission,
   isSystemOnlyPermission,
   PERMISSION_KEYS,
   RENAMED_RESOURCES,
@@ -52,19 +53,22 @@ const ENTRY_GRADE_PERMISSIONS: readonly ActionPermission[] = [
   "link:delete",
 ]
 
+// Ce qu'un rôle par défaut ne reçoit pas de lui-même : une action réservée au système, ou sur option (vider la base : un administrateur
+// l'accorde expressément). Leur contrôle total non plus : il les emporterait.
+const withheldByDefault = (permission: Permission) =>
+  isSystemOnlyPermission(permission) || isOptInPermission(permission)
+
 // Le Patron a le **contrôle total** (`resource:*`) de chaque ressource du catalogue : une action qu'une feature
 // ajoutera plus tard lui est accordée sans nouvelle ligne en base (« Locations - Ventes » : `transaction:*`). Seule
-// exception, ce que le système se réserve : `role:*` emporterait `role:delete`, le Patron n'a donc que les autres
-// actions de `role` (lire, créer, modifier), une à une.
+// exception, ce que le système se réserve ou n'accorde que sur option : `role:*` emporterait `role:delete`, le Patron n'a donc
+// que les autres actions de `role` (lire, créer, modifier), une à une ; `database:*` n'est pas à lui.
 function patronPermissionsFactory(): Permission[] {
   return collapsePermissions([
-    ...WILDCARD_PERMISSIONS.filter(
-      (wildcard) => !isSystemOnlyPermission(wildcard)
-    ),
+    ...WILDCARD_PERMISSIONS.filter((wildcard) => !withheldByDefault(wildcard)),
     ...ALL_PERMISSIONS.filter(
       (action) =>
-        !SYSTEM_ONLY_PERMISSIONS.includes(action) &&
-        isSystemOnlyPermission(wildcardOf(resourceOf(action)))
+        !withheldByDefault(action) &&
+        withheldByDefault(wildcardOf(resourceOf(action)))
     ),
   ])
 }
@@ -316,13 +320,13 @@ export const RolesServicesImpl: RolesServices = {
     if (data.copyFromRoleId) {
       const source = await requireRole(data.copyFromRoleId)
       copiedFrom = source
-      // Copier l'Admin ne rapporte pas ses actions réservées, ni des contrôles totaux qu'il n'a que
-      // par construction : sa copie reçoit ses actions une à une.
+      // Copier l'Admin ne rapporte pas ses actions réservées ni celles qui ne s'accordent que sur option (vider la base), ni des
+      // contrôles totaux qu'il n'a que par construction : sa copie reçoit ses actions une à une.
       permissions = (
         source.kind === "system"
           ? actionsIn(source.permissions)
           : source.permissions
-      ).filter((permission) => !isSystemOnlyPermission(permission))
+      ).filter((permission) => !withheldByDefault(permission))
       assertCanGrant(actor, permissions)
     }
 
