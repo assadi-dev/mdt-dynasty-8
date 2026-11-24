@@ -1,4 +1,5 @@
 import type {
+  AuditLogsSqlInsert,
   ClientsSqlInfer,
   ClientsSqlInsert,
   EmployeesSqlInfer,
@@ -26,13 +27,14 @@ export interface IImportsReadRepository {
   ): Promise<Pick<PropertiesSqlInfer, "id" | "name">[]>
   // Les types de transaction (les marges) non supprimés.
   findTransactionTypes(): Promise<TransactionTypesSqlInfer[]>
-  // Une transaction non supprimée du même client, bien et type, créée au même instant : la reprise l'a déjà écrite.
+  // Une transaction non supprimée du même client, bien et type, créée au même instant : la reprise l'a déjà écrite. La ligne entière :
+  // le journal de la transaction se refait depuis ce qui est en base (vendeur, prix, taxes), pas depuis la demande.
   findTransaction(key: {
     clientId: string
     propertyId: string
     transactionTypeId: string
     createdAt: Date
-  }): Promise<Pick<TransactionsSqlInfer, "id"> | null>
+  }): Promise<TransactionsSqlInfer | null>
 
   // ── Biens ──
   // Les catégories et les types de propriété non supprimés (la reprise les désigne par leur nom).
@@ -55,11 +57,21 @@ export type ImportedTracking = (
   transaction: TransactionsSqlInfer
 ) => TransactionStatsSqlInsert
 
+// La ligne du journal d'audit (`audit_logs`) de la transaction qui vient d'être écrite : l'ajout de la transaction, **de son vendeur et à
+// sa date de création** (une règle du service, que le repository ne fait qu'appliquer dans la même transaction SQL, comme le suivi).
+export type ImportedJournal = (
+  transaction: TransactionsSqlInfer
+) => AuditLogsSqlInsert
+
+// Ce que l'écriture de la ligne du journal a fait : elle manquait (`created`) ou existait déjà et a été réécrite (`updated`).
+export type ImportedJournalWrite = "created" | "updated"
+
 export type ImportedTransactionWrite = {
   client: ImportedReference<ClientsSqlInsert>
   seller: ImportedReference<EmployeesSqlInsert>
   transaction: Omit<TransactionsSqlInsert, "clientId" | "sellerId">
   track: ImportedTracking
+  journal: ImportedJournal
 }
 
 export interface IImportsWriteRepository {
@@ -76,10 +88,18 @@ export interface IImportsWriteRepository {
   // un bien sans photo n'existe pas (la V2 l'exige), et rien d'autre ne le référence encore.
   removeProperty(id: string): Promise<void>
 
-  // Écrit, dans **une seule transaction SQL**, la fiche du client et celle du vendeur si elles manquent, la transaction
-  // et sa ligne de suivi : tout est écrit, ou rien (une reprise interrompue ne laisse jamais une fiche sans sa
-  // transaction). Les dates (`createdAt`, `updatedAt`) sont celles de la V1.
+  // Écrit, dans **une seule transaction SQL**, la fiche du client et celle du vendeur si elles manquent, la transaction,
+  // sa ligne de suivi et sa ligne du journal d'audit : tout est écrit, ou rien (une reprise interrompue ne laisse jamais une fiche
+  // sans sa transaction, ni une transaction sans son journal). Les dates (`createdAt`, `updatedAt`) sont celles de la V1.
   createTransaction(
     write: ImportedTransactionWrite
   ): Promise<TransactionsSqlInfer>
+
+  // Pose la ligne du journal d'une transaction **déjà reprise** (les reprises d'avant le journal n'en ont pas) : si une ligne de cette
+  // action existe pour cette cible, elle est **réécrite** (auteur, date, libellés, saisie), sinon elle est créée. Une seule fois par
+  // transaction : relancée, la reprise ne double jamais la ligne. Seule écriture de `imports/` qui modifie le journal (qui ne se
+  // réécrit jamais ailleurs : 5ᵉ exception de `convention-code-metier.md`).
+  upsertTransactionJournal(
+    row: AuditLogsSqlInsert
+  ): Promise<ImportedJournalWrite>
 }

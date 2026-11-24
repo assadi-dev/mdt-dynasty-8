@@ -114,15 +114,18 @@ export type ImportTransaction = z.infer<typeof importTransactionSchema>
 
 // Ce que la reprise d'une transaction rend :
 //  - `created` : écrite ;
-//  - `existing` : une transaction du même client, bien, type et jour de création existe déjà, rien n'est écrit
-//    (relancer la reprise ne double donc pas l'historique) ;
+//  - `existing` : une transaction du même client, bien, type et jour de création existe déjà, elle n'est pas réécrite (relancer
+//    la reprise ne double donc pas l'historique) ; seule sa ligne du journal d'audit est posée ou remise à jour ;
 //  - `ready` : essai à blanc, elle serait écrite.
 // `clientCreated` / `sellerCreated` : la fiche a été créée (ou le serait) pour elle ; `warnings` : ce qui a été corrigé.
+// `audit` : sa ligne du journal d'audit (« Vente ajoutée » / « Location ajoutée », de son vendeur, à sa date de création) — `created`
+// elle manquait, `updated` elle existait et a été réécrite ; `null` quand rien n'est écrit (essai à blanc).
 export type ImportTransactionResult = {
   status: "created" | "existing" | "ready"
   transactionId: string | null
   clientCreated: boolean
   sellerCreated: boolean
+  audit: "created" | "updated" | null
   warnings: string[]
 }
 

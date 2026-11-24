@@ -12,6 +12,7 @@ import type {
   TransactionTypesSqlInfer,
 } from "@/db/schemas"
 import { AccountsServicesImpl } from "@/features/accounts/services"
+import { AuditServicesImpl } from "@/features/audit/services"
 import { CLIENT_NAME_MAX_LENGTH } from "@/features/clients/dto/schema"
 import { PROPERTY_NAME_MAX_LENGTH } from "@/features/properties/dto/schema"
 import { PropertyPhotosServicesImpl } from "@/features/property-photos/services"
@@ -23,6 +24,7 @@ import {
   type TransactionStatus,
 } from "@/features/transactions/dto/schema"
 import { ValidationError } from "@/lib/errors"
+import { toFullName } from "@/lib/full-name"
 import type { TipTapDoc } from "@/lib/tiptap"
 
 import type {
@@ -33,7 +35,11 @@ import type {
   V1TransactionStatus,
 } from "./dto/schema"
 import { importsValidator } from "./dto/validator"
-import type { ImportedReference, ImportedTracking } from "./entities/repository"
+import type {
+  ImportedJournal,
+  ImportedReference,
+  ImportedTracking,
+} from "./entities/repository"
 import type { ImportsServices } from "./entities/services"
 import { ImportsReadRepositoriesImpl } from "./repositories/read"
 import { ImportsWriteRepositoriesImpl } from "./repositories/write"
@@ -251,6 +257,55 @@ function trackingFactory(
     TransactionStatsServicesImpl.trackingRow(transaction, null, now)
 }
 
+// La ligne du journal d'audit d'une transaction reprise : son **ajout** (`transaction.created`, « Vente ajoutée » ou « Location
+// ajoutée » selon son mode), **de son vendeur** et **à sa date de création** (celle de la V1, pas celle de la reprise). Même forme que
+// l'ajout dans l'application (`TransactionsServicesImpl.create`) : la cible figée est le bien, le client « Prénom Nom » est dans la
+// saisie et dans les termes de recherche, avec le numéro de clé et la facture. Faite d'après la ligne **en base** : la même pour une
+// transaction qui vient d'être écrite et pour une transaction déjà reprise (dont le vendeur est celui de la base).
+function journalFactory(labels: {
+  client: string
+  property: string
+}): ImportedJournal {
+  return (transaction) =>
+    AuditServicesImpl.row(
+      {
+        authorId: transaction.sellerId,
+        action: "transaction.created",
+        targetId: transaction.id,
+        targetLabel: labels.property,
+        searchTerms: [
+          labels.client,
+          transaction.keyNumber,
+          transaction.invoiceNumber,
+        ].filter((term): term is string => Boolean(term)),
+        data: {
+          input: AuditServicesImpl.values("transaction", {
+            clientId: { id: transaction.clientId, label: labels.client },
+            propertyId: { id: transaction.propertyId, label: labels.property },
+            transactionTypeId: {
+              id: transaction.transactionTypeId,
+              label: transaction.margin.name,
+            },
+            status: transaction.status,
+            keyCount: transaction.keyCount,
+            keyNumber: transaction.keyNumber,
+            invoiceNumber: transaction.invoiceNumber,
+            basePrice: transaction.basePrice,
+            // Une taxe sans type est un pourcentage (lignes d'avant les types de taxe) : l'avant et l'après se comparent à égalité.
+            taxes: transaction.taxes.map(({ name, type, value }) => ({
+              name,
+              type: type ?? "percent",
+              value,
+            })),
+            total: transaction.total,
+          }),
+          context: { commercialMode: transaction.commercialMode },
+        },
+      },
+      transaction.createdAt
+    )
+}
+
 function unwrap<T>(result: z.ZodSafeParseResult<T>) {
   if (!result.success) throw new ValidationError(result.error)
   return result.data
@@ -265,7 +320,6 @@ async function resolveClient(
   created: boolean
 }> {
   const identity = clientIdentityFactory(dto.client, warnings)
-  const label = `${identity.firstName} ${identity.lastName}`
   const found = pickByNames<ClientsSqlInfer>(
     await ImportsReadRepositoriesImpl.findClientsCreatedAt(
       new Date(dto.client.createdAt)
@@ -274,7 +328,15 @@ async function resolveClient(
     identity.lastName,
     "clients"
   )
-  if (found) return { reference: { id: found.id }, label, created: false }
+  // Le nom du client tel qu'il est écrit en base : c'est lui que le journal fige.
+  if (found) {
+    return {
+      reference: { id: found.id },
+      label: toFullName(found),
+      created: false,
+    }
+  }
+  const label = toFullName(identity)
   if (!identity.company) {
     throw new BadRequest(
       `Client « ${label} » introuvable : importez d'abord les clients.`
@@ -501,6 +563,11 @@ export const ImportsServicesImpl: ImportsServices = {
     )
     const status = STATUSES[data.status]
 
+    const journal = journalFactory({
+      client: client.label,
+      property: property.name,
+    })
+
     // Les liens existent tous : cherche la transaction avant d'écrire, pour qu'une reprise relancée ne la double pas.
     if ("id" in client.reference && "id" in seller.reference) {
       const existing = await ImportsReadRepositoriesImpl.findTransaction({
@@ -510,11 +577,18 @@ export const ImportsServicesImpl: ImportsServices = {
         createdAt,
       })
       if (existing) {
+        // La transaction n'est pas réécrite, mais sa ligne du journal est posée ou remise à jour : les transactions reprises avant le
+        // journal n'en ont pas, et celles qui en ont une la retrouvent à jour (vendeur, date de création de la V1).
         return {
           status: "existing",
           transactionId: existing.id,
           clientCreated: false,
           sellerCreated: false,
+          audit: data.dryRun
+            ? null
+            : await ImportsWriteRepositoriesImpl.upsertTransactionJournal(
+                journal(existing)
+              ),
           warnings: [],
         }
       }
@@ -529,6 +603,7 @@ export const ImportsServicesImpl: ImportsServices = {
         transactionId: null,
         clientCreated: client.created,
         sellerCreated: seller.created,
+        audit: null,
         warnings,
       } satisfies ImportTransactionResult
     }
@@ -553,12 +628,15 @@ export const ImportsServicesImpl: ImportsServices = {
         updatedAt,
       },
       track: trackingFactory(status, updatedAt),
+      journal,
     })
     return {
       status: "created",
       transactionId: row.id,
       clientCreated: client.created,
       sellerCreated: seller.created,
+      // Une transaction qui vient d'être écrite n'a pas encore de ligne : celle-ci est écrite avec elle.
+      audit: "created",
       warnings,
     }
   },

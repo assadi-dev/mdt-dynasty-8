@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 
 import { AccountsServicesImpl } from "@/features/accounts/services"
+import { ValidationError } from "@/lib/errors"
 
 import { AuditServicesImpl } from "../services"
 import { AuditWriteRepositoriesImpl } from "../repositories/write"
@@ -274,5 +275,57 @@ describe("changes et values", () => {
     expect(
       AuditServicesImpl.values("client", { firstName: "L", phone: "" })
     ).toEqual({ firstName: "L" })
+  })
+})
+
+describe("row : la ligne sans l'écrire", () => {
+  const sale = {
+    authorId: "emp-1",
+    action: "transaction.created" as const,
+    targetId: "tx-1",
+    targetLabel: "Villa Éclipse",
+    searchTerms: ["Mitch Crown"],
+    data: {
+      input: { total: 1250000 },
+      context: { commercialMode: "sale" },
+    },
+  }
+
+  test("rend la ligne que record écrirait, sans rien écrire", () => {
+    expect(AuditServicesImpl.row(sale)).toEqual({
+      authorId: "emp-1",
+      action: "transaction.created",
+      resource: "transaction",
+      category: "sale",
+      targetId: "tx-1",
+      targetLabel: "Villa Éclipse",
+      searchText: "villa eclipse mitch crown",
+      batchId: null,
+      data: {
+        v: 1,
+        input: { total: 1250000 },
+        context: { commercialMode: "sale" },
+      },
+    })
+    expect(createMany).not.toHaveBeenCalled()
+  })
+
+  test("sans date, la base date la ligne à l'écriture : pas de createdAt", () => {
+    expect(AuditServicesImpl.row(sale)).not.toHaveProperty("createdAt")
+  })
+
+  test("avec une date, la ligne est datée de celle-ci", () => {
+    const createdAt = new Date("2026-06-01T20:10:00.000Z")
+    expect(AuditServicesImpl.row(sale, createdAt).createdAt).toEqual(createdAt)
+  })
+
+  test("lève sur une action invalide (record, lui, la consigne et continue)", () => {
+    expect(() =>
+      AuditServicesImpl.row({ authorId: "emp-1", action: "client.updated" })
+    ).toThrow(ValidationError)
+    // Une transaction sans son mode n'a pas de catégorie.
+    expect(() =>
+      AuditServicesImpl.row({ ...sale, data: { input: { total: 1 } } })
+    ).toThrow(ValidationError)
   })
 })

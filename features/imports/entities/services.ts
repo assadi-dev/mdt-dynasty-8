@@ -9,8 +9,10 @@ export type ImportsServices = {
   // `import:run` (réservée au rôle système). Reprend **une** location ou vente de la V1 (`ImportTransactionDto`) :
   // retrouve le client, le bien, le vendeur et le type de transaction par leur identité, crée ce qui manque
   // légitimement (un client « entreprise », un vendeur supprimé de la V1, archivé), écrit la transaction avec ses dates, son
-  // prix et ses taxes figés, et sa ligne de suivi. Idempotente : une transaction déjà reprise n'est pas réécrite
-  // (`status: "existing"`). `dryRun` : résout et vérifie sans rien écrire (`"ready"`).
+  // prix et ses taxes figés, sa ligne de suivi et sa ligne du journal d'audit (« Vente ajoutée » ou « Location ajoutée » : **de son
+  // vendeur**, **à sa date de création**), le tout dans une seule transaction SQL. Idempotente : une transaction déjà reprise n'est pas
+  // réécrite (`status: "existing"`), mais sa ligne du journal est créée si elle manque, sinon **mise à jour** (`audit: "created" | "updated"`) :
+  // relancer la reprise remplit le journal des transactions reprises avant lui. `dryRun` : résout et vérifie sans rien écrire (`"ready"`).
   // Lève UnauthenticatedError, ForbiddenError, ValidationError, et BadRequest quand un lien est introuvable ou ambigu.
   transaction(dto: ImportTransactionDto): Promise<ImportTransactionResult>
 

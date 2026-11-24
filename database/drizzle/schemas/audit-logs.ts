@@ -41,10 +41,12 @@ export type AuditDataJson = {
 
 // Journal d'audit : une ligne par action faite dans l'application, et par élément pour une action groupée (connexion,
 // vente conclue, bien modifié, client supprimé…). On n'y écrit que, on ne le réécrit jamais : ni `updatedAt`, ni
-// suppression douce.
+// suppression douce. **Seule exception** : la reprise des locations et ventes de la V1 (`features/imports/`) réécrit la ligne
+// `transaction.created` d'une transaction qu'elle a déjà reprise (auteur, date, saisie), pour qu'une relance ne la double pas.
 //
 // L'auteur est la **fiche** de l'employé, pas son compte : la fiche survit à un compte supprimé (elle est archivée),
-// l'historique garde donc son auteur. Null pour une action sans employé (seed, reprise de la V1).
+// l'historique garde donc son auteur. Null pour une action sans employé (seed, reprise de la V1 hors locations et ventes : celles-ci
+// ont pour auteur leur vendeur, et pour date celle de leur création dans la V1).
 // `action` est une clé du catalogue d'audit défini dans le code (`client.updated`) ; `resource` et `category` rangent la
 // ligne (le filtre fin, et les familles de la page : vente, location, bien, client, compte, équipe, agence).
 // La cible (`targetId`) est une copie d'identifiant, **sans clé étrangère** : l'élément peut être supprimé, le journal le

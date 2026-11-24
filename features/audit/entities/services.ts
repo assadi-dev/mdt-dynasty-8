@@ -1,5 +1,5 @@
 import type { Paginated } from "@/core/params"
-import type { AuditValueJson } from "@/db/schemas"
+import type { AuditLogsSqlInsert, AuditValueJson } from "@/db/schemas"
 
 import type {
   ActivityPage,
@@ -43,6 +43,10 @@ export type AuditServices = {
 
   // Pures, pour les features qui journalisent. `changes` : ce qui a changé entre `before` et `after` sur les champs du catalogue
   // (vide si rien : on n'écrit alors aucune ligne). `values` : la saisie d'une création ou l'instantané d'une suppression.
+  // `row` : la ligne que `record` écrirait pour cette action, **sans l'écrire**, datée de `createdAt` (sans date, la base met l'instant
+  // de l'écriture). Pour la reprise de la V1 (`imports/`), qui écrit la ligne dans sa propre transaction SQL, à la date de l'action
+  // d'origine. Contrairement à `record`, **lève** ValidationError sur une action invalide : la reprise refuse la ligne plutôt que de la perdre.
+  row(event: RecordAuditDto, createdAt?: Date): AuditLogsSqlInsert
   changes(
     resource: AuditResource,
     before: AuditSource,

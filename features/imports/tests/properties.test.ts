@@ -21,6 +21,13 @@ vi.mock("@/features/transaction-stats/services", () => ({
 vi.mock("@/features/property-photos/services", () => ({
   PropertyPhotosServicesImpl: { attach: vi.fn(), replace: vi.fn() },
 }))
+// Le service importe le journal d'audit (reprise des transactions) : sa base est une doublure.
+vi.mock("@/features/audit/repositories/read", () => ({
+  AuditReadRepositoriesImpl: {},
+}))
+vi.mock("@/features/audit/repositories/write", () => ({
+  AuditWriteRepositoriesImpl: { createMany: vi.fn() },
+}))
 vi.mock("../repositories/read", () => ({
   ImportsReadRepositoriesImpl: {
     findPropertyCategories: vi.fn(),
