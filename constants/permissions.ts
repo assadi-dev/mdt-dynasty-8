@@ -66,6 +66,7 @@ export const PERMISSION_SECTIONS: PermissionSection[] = [
       { resource: "account", label: "Comptes" },
       { resource: "role", label: "Rôles & permissions" },
       { resource: "audit-log", label: "Journal d'audit" },
+      { resource: "database", label: "Base de données" },
     ],
   },
 ]
@@ -103,6 +104,7 @@ const ACTION_LABELS: Record<string, string> = {
   restore: "Restaurer",
   populate: "Peupler",
   run: "Lancer",
+  truncate: "Vider la base",
 }
 
 const ACTION_LABEL_OVERRIDES: Partial<Record<Permission, string>> = {
