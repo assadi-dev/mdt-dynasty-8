@@ -65,6 +65,24 @@ Ce que ça a appris :
 - Le serveur de dev garde un état périmé après l'installation de paquets ou un changement de schéma : le redémarrer.
 - `adminCreateOAuthClient` exige une session : pour un client de test, insérer la ligne dans `oauth_client` (et `oauth_client_resource`).
 
+## Essayer en local
+
+Le serveur de dev tourne (`pnpm dev`) et `.mcp.json` porte deux entrées, que Claude Code propose d'approuver au prochain lancement de `claude`
+(un `claude` déjà ouvert ne relit pas le fichier : le relancer) :
+
+1. **Une fois** : `pnpm mcp:dev-client` crée le client OAuth de développement (`dynasty8-dev-claude-code`, public, PKCE) lié à la ressource MCP.
+   Idempotent. **Refusé hors d'une base locale** (`database/dev/mcp-dev.ts` lit l'hôte de `DATABASE_URL`).
+2. **Entrée `dynasty8` (parcours OAuth réel)** : dans Claude Code, `/mcp`, « dynasty8 », s'authentifier ; le navigateur s'ouvre sur `/connexion`, puis
+   `/autorisation`. Teste la connexion, la page d'autorisation, le jeton et l'outil. **Non essayé avec Claude Code** : le chemin de rappel
+   (`http://localhost:8765/callback`) et l'envoi de `resource` sont ceux que le protocole prévoit, pas vérifiés sur ce client.
+3. **Entrée `dynasty8-token` (outils seuls, sans navigateur)** : `export DYNASTY8_MCP_TOKEN=$(pnpm -s mcp:dev-token prenom.nom@dynasty8.us 60)`
+   dans le terminal d'où part `claude`. Le jeton est signé comme ceux du serveur d'autorisation (clés, émetteur, audience, `azp`), valable 60 minutes
+   (24 h au plus), et **les droits restent ceux du rôle du compte**. Même jeton pour MCP Inspector (`npx @modelcontextprotocol/inspector`,
+   transport « Streamable HTTP », en-tête `Authorization: Bearer …`). Vérifié : sortie standard = le jeton seul, `list_clients` rend les 858 clients.
+4. Sans jeton : `curl -i -X POST http://localhost:3000/api/mcp …` rend 401 avec `WWW-Authenticate` ; les routes `/.well-known/…` rendent 200.
+
+`.mcp.json` est versionné : sans serveur de dev, ces entrées s'affichent « échec de connexion » chez les autres développeurs.
+
 ## À vérifier (non testé)
 
 - **Le parcours avec Claude et ChatGPT** : jamais essayé. Il faut une **URL publique en HTTPS** (`localhost` n'est pas joignable depuis `claude.ai`
