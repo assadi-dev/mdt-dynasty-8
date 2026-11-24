@@ -5,6 +5,7 @@ import { AccountsServicesImpl } from "@/features/accounts/services"
 import { AuditServicesImpl } from "@/features/audit/services"
 import { UnauthenticatedError, ValidationError } from "@/lib/errors"
 
+import type { McpTokenHours } from "../dto/schema"
 import { McpWriteRepositoriesImpl } from "../repositories/write"
 import { McpServicesImpl } from "../services"
 
@@ -62,12 +63,16 @@ describe("createToken", () => {
     })
   })
 
-  test.each([1, 8, 24])("accepte une durée de %i h", async (hours) => {
-    await McpServicesImpl.createToken({ hours: hours as 1 | 8 | 24 })
-    expect(write.signAccessToken).toHaveBeenCalledWith("user-id", hours)
-  })
+  // 1 h, 8 h, 24 h, 30 jours, 6 mois (180 jours), 12 mois (365 jours) et « jamais » (10 ans).
+  test.each([1, 8, 24, 720, 4320, 8760, 87600])(
+    "accepte une durée de %i h",
+    async (hours) => {
+      await McpServicesImpl.createToken({ hours: hours as McpTokenHours })
+      expect(write.signAccessToken).toHaveBeenCalledWith("user-id", hours)
+    }
+  )
 
-  test.each([0, 2, 48, 8.5, -1, "8", null])(
+  test.each([0, 2, 48, 168, 8.5, -1, 87601, "8", null])(
     "refuse la durée %j sans rien signer ni écrire",
     async (hours) => {
       await expect(
