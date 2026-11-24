@@ -1,6 +1,6 @@
 import { headers } from "next/headers"
 
-import { auth } from "@/lib/auth"
+import { auth, MCP_RESOURCE } from "@/lib/auth"
 
 import type { IMcpReadRepository } from "../entities/repository"
 
@@ -16,5 +16,9 @@ export const McpReadRepositoriesImpl: IMcpReadRepository = {
       // Client inconnu, désactivé ou lecture refusée : la page montre un nom générique.
       return { name: null }
     }
+  },
+
+  resourceUrl() {
+    return MCP_RESOURCE
   },
 }

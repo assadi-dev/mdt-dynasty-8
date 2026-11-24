@@ -218,3 +218,44 @@ export type McpListClientTransactionsInput = z.infer<
 
 // `get_filter_options` ne prend aucun paramètre.
 export const mcpGetFilterOptionsInputSchema = z.object({})
+
+// Le jeton d'accès MCP qu'un employé génère pour lui-même (Mon profil › MCP), à coller dans un client MCP (en-tête
+// `Authorization: Bearer …`). Un jeton ne se révoque pas avant son expiration : seul l'archivage ou la suspension du compte le coupe
+// (`AccountsServicesImpl.getCurrentUser`).
+//
+// Les durées proposées, en heures : 1 h, 8 h, 24 h, 30 jours (720), 6 mois (180 jours, 4 320) et 12 mois (365 jours, 8 760), puis « jamais ».
+// « Jamais » vaut **10 ans** : un jeton sans `exp` est mal accepté par les bibliothèques de vérification, et 10 ans reste avant le
+// 19 janvier 2038, où un horodatage sur 32 bits déborde.
+export const MCP_TOKEN_NEVER_HOURS = 87_600
+export const MCP_TOKEN_HOURS = [
+  1,
+  8,
+  24,
+  720,
+  4_320,
+  8_760,
+  MCP_TOKEN_NEVER_HOURS,
+] as const
+export type McpTokenHours = (typeof MCP_TOKEN_HOURS)[number]
+export const MCP_TOKEN_HOURS_DEFAULT = 8
+
+export const createMcpTokenSchema = z.object({
+  hours: z
+    .literal(
+      [...MCP_TOKEN_HOURS],
+      "Choisissez une durée parmi celles proposées."
+    )
+    .default(MCP_TOKEN_HOURS_DEFAULT),
+})
+
+export type CreateMcpTokenDto = z.input<typeof createMcpTokenSchema>
+
+// Ce que la route rend, une seule fois : le jeton, sa fin de validité et l'adresse du serveur MCP (la ressource à laquelle il est lié).
+// Les dates arrivent en texte ISO quand le front lit l'API : `coerce` les relit en `Date`.
+export const McpTokenSchema = z.object({
+  token: z.string().min(1),
+  expiresAt: z.coerce.date(),
+  url: z.url(),
+})
+
+export type McpToken = z.infer<typeof McpTokenSchema>

@@ -3,6 +3,7 @@ import type { Metadata } from "next"
 import { APP_PAGES } from "@/core/page-and-routes"
 import { AccountsServicesImpl } from "@/features/accounts/services"
 import { EmployeesServicesImpl } from "@/features/employees/services"
+import { McpServicesImpl } from "@/features/mcp/services"
 import { RolesServicesImpl } from "@/features/roles/services"
 import { generateTitleMetadata } from "@/lib/page-metadata"
 
@@ -32,7 +33,7 @@ export default async function ProfilPage() {
   })
 
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)]">
       <ProfileCard
         name={currentUser.name}
         employeeId={currentUser.employeeId}
@@ -52,6 +53,7 @@ export default async function ProfilPage() {
           currentUser.role?.permissions ?? [],
           "audit-log:read"
         )}
+        mcpUrl={McpServicesImpl.endpointUrl()}
       />
     </div>
   )

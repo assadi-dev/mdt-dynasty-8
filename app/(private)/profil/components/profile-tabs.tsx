@@ -2,6 +2,7 @@
 
 import {
   ActivityIcon,
+  BotIcon,
   SlidersHorizontalIcon,
   ShieldCheckIcon,
   UserRoundIcon,
@@ -17,6 +18,7 @@ import { ActivitiesPanel } from "./activities/activities-panel"
 import { ChangeEmailForm } from "./form/change-email-form"
 import { ChangePasswordForm } from "./form/change-password-form"
 import { PersonalInfoForm } from "./form/personal-info-form"
+import { McpPanel } from "./mcp/mcp-panel"
 import { PreferencesPanel } from "./preferences/preferences-panel"
 
 // Les panneaux attendent un instant : la barre d'onglets et la carte du profil entrent d'abord.
@@ -33,6 +35,7 @@ export function ProfileTabs({
   passwordAgeLabel,
   isAdmin,
   canReadActivities = true,
+  mcpUrl,
 }: {
   userId: string
   currentEmail: string
@@ -45,6 +48,8 @@ export function ProfileTabs({
   // `audit-log:read` : voir sa propre trace. Sans lui, l'onglet « Mes activités » n'existe pas (un lien `?view=activites` ouvre l'onglet
   // par défaut), plutôt qu'un panneau qui ne charge qu'une erreur.
   canReadActivities?: boolean
+  // L'adresse du serveur MCP (`McpServicesImpl.endpointUrl`, lue côté serveur par la page) : l'onglet MCP l'affiche, à copier.
+  mcpUrl: string
 }) {
   const [requestedTab, setTab] = useProfileTab()
   const tab =
@@ -82,6 +87,10 @@ export function ProfileTabs({
             <SlidersHorizontalIcon />
             Préférences
           </TabsTrigger>
+          <TabsTrigger value="mcp" className={TRIGGER_CLASS_NAME}>
+            <BotIcon />
+            MCP
+          </TabsTrigger>
         </TabsList>
       </Reveal>
 
@@ -113,6 +122,12 @@ export function ProfileTabs({
       <TabsContent value="preferences" keepMounted>
         <Reveal show={tab === "preferences"} delay={PANEL_DELAY} bare>
           <PreferencesPanel isAdmin={isAdmin} />
+        </Reveal>
+      </TabsContent>
+      {/* Sans `keepMounted`, comme le journal : le jeton qu'on vient de générer n'est montré qu'une fois, il disparaît dès qu'on quitte l'onglet. */}
+      <TabsContent value="mcp">
+        <Reveal show={tab === "mcp"} delay={PANEL_DELAY} bare>
+          <McpPanel url={mcpUrl} />
         </Reveal>
       </TabsContent>
     </Tabs>
