@@ -7,6 +7,7 @@ import { AccountsServicesImpl } from "@/features/accounts/services"
 import type { RecordAuditDto } from "@/features/audit/dto/schema"
 import { AuditServicesImpl } from "@/features/audit/services"
 import { MediasServicesImpl } from "@/features/medias/services"
+import { auditCreatedAt } from "@/lib/audit-created-at"
 import { auditSafely } from "@/lib/audit-safely"
 import { ValidationError } from "@/lib/errors"
 import { toFullName } from "@/lib/full-name"
@@ -308,7 +309,13 @@ export const DecoratorsServicesImpl: DecoratorsServices = {
         ),
       })
     )
-    if (event) await AuditServicesImpl.record(event)
+    // Un décorateur repris de la V1 (`createdAt` imposé) a sa ligne datée de sa création, pour le seul rôle système.
+    const dated = auditCreatedAt(user, createdAt)
+    if (event) {
+      await AuditServicesImpl.record(
+        dated ? { ...event, createdAt: dated } : event
+      )
+    }
     return loadDecorator(row.id)
   },
 

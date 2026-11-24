@@ -2,6 +2,7 @@ import type { z } from "zod"
 
 import { BadRequest } from "@/core/http/http-errors"
 import type {
+  AuditLogsSqlInsert,
   ClientsSqlInfer,
   ClientsSqlInsert,
   EmployeesSqlInfer,
@@ -12,8 +13,14 @@ import type {
   TransactionTypesSqlInfer,
 } from "@/db/schemas"
 import { AccountsServicesImpl } from "@/features/accounts/services"
+import { AuditServicesImpl } from "@/features/audit/services"
 import { CLIENT_NAME_MAX_LENGTH } from "@/features/clients/dto/schema"
-import { PROPERTY_NAME_MAX_LENGTH } from "@/features/properties/dto/schema"
+import {
+  hasRentalPrice,
+  hasSalePrice,
+  PROPERTY_NAME_MAX_LENGTH,
+} from "@/features/properties/dto/schema"
+import type { PropertyPhoto } from "@/features/property-photos/dto/schema"
 import { PropertyPhotosServicesImpl } from "@/features/property-photos/services"
 import { TransactionStatsServicesImpl } from "@/features/transaction-stats/services"
 import {
@@ -23,7 +30,8 @@ import {
   type TransactionStatus,
 } from "@/features/transactions/dto/schema"
 import { ValidationError } from "@/lib/errors"
-import type { TipTapDoc } from "@/lib/tiptap"
+import { toFullName } from "@/lib/full-name"
+import { docToMarkdown, type TipTapDoc } from "@/lib/tiptap"
 
 import type {
   ImportProperty,
@@ -33,7 +41,11 @@ import type {
   V1TransactionStatus,
 } from "./dto/schema"
 import { importsValidator } from "./dto/validator"
-import type { ImportedReference, ImportedTracking } from "./entities/repository"
+import type {
+  ImportedJournal,
+  ImportedReference,
+  ImportedTracking,
+} from "./entities/repository"
 import type { ImportsServices } from "./entities/services"
 import { ImportsReadRepositoriesImpl } from "./repositories/read"
 import { ImportsWriteRepositoriesImpl } from "./repositories/write"
@@ -251,6 +263,53 @@ function trackingFactory(
     TransactionStatsServicesImpl.trackingRow(transaction, null, now)
 }
 
+// La ligne du journal d'audit d'une transaction reprise : son **ajout** (`transaction.created`, « Vente ajoutée » ou « Location
+// ajoutée » selon son mode), **de son vendeur** et **à sa date de création** (celle de la V1, pas celle de la reprise). Même forme que
+// l'ajout dans l'application (`TransactionsServicesImpl.create`) : la cible figée est le bien, le client « Prénom Nom » est dans la
+// saisie et dans les termes de recherche, avec le numéro de clé et la facture. Faite d'après la ligne **en base** : la même pour une
+// transaction qui vient d'être écrite et pour une transaction déjà reprise (dont le vendeur est celui de la base).
+function journalFactory(labels: {
+  client: string
+  property: string
+}): ImportedJournal {
+  return (transaction) =>
+    AuditServicesImpl.row({
+      authorId: transaction.sellerId,
+      action: "transaction.created",
+      targetId: transaction.id,
+      targetLabel: labels.property,
+      createdAt: transaction.createdAt,
+      searchTerms: [
+        labels.client,
+        transaction.keyNumber,
+        transaction.invoiceNumber,
+      ].filter((term): term is string => Boolean(term)),
+      data: {
+        input: AuditServicesImpl.values("transaction", {
+          clientId: { id: transaction.clientId, label: labels.client },
+          propertyId: { id: transaction.propertyId, label: labels.property },
+          transactionTypeId: {
+            id: transaction.transactionTypeId,
+            label: transaction.margin.name,
+          },
+          status: transaction.status,
+          keyCount: transaction.keyCount,
+          keyNumber: transaction.keyNumber,
+          invoiceNumber: transaction.invoiceNumber,
+          basePrice: transaction.basePrice,
+          // Une taxe sans type est un pourcentage (lignes d'avant les types de taxe) : l'avant et l'après se comparent à égalité.
+          taxes: transaction.taxes.map(({ name, type, value }) => ({
+            name,
+            type: type ?? "percent",
+            value,
+          })),
+          total: transaction.total,
+        }),
+        context: { commercialMode: transaction.commercialMode },
+      },
+    })
+}
+
 function unwrap<T>(result: z.ZodSafeParseResult<T>) {
   if (!result.success) throw new ValidationError(result.error)
   return result.data
@@ -265,7 +324,6 @@ async function resolveClient(
   created: boolean
 }> {
   const identity = clientIdentityFactory(dto.client, warnings)
-  const label = `${identity.firstName} ${identity.lastName}`
   const found = pickByNames<ClientsSqlInfer>(
     await ImportsReadRepositoriesImpl.findClientsCreatedAt(
       new Date(dto.client.createdAt)
@@ -274,7 +332,15 @@ async function resolveClient(
     identity.lastName,
     "clients"
   )
-  if (found) return { reference: { id: found.id }, label, created: false }
+  // Le nom du client tel qu'il est écrit en base : c'est lui que le journal fige.
+  if (found) {
+    return {
+      reference: { id: found.id },
+      label: toFullName(found),
+      created: false,
+    }
+  }
+  const label = toFullName(identity)
   if (!identity.company) {
     throw new BadRequest(
       `Client « ${label} » introuvable : importez d'abord les clients.`
@@ -481,6 +547,73 @@ async function resolveByName(
   return found.id
 }
 
+// ── Journal d'audit des biens ────────────────────────────────────────────────────────────────────────────────────────
+
+// Les noms de la catégorie et du type du bien, figés dans la ligne du journal (`{ id, label }` : elle reste lisible après un
+// renommage). Un nom introuvable laisse l'identifiant tenir lieu de libellé, comme à l'ajout dans l'application.
+async function propertyLabels(
+  property: Pick<PropertiesSqlInfer, "categoryId" | "typeId">
+) {
+  const [categories, types] = await Promise.all([
+    ImportsReadRepositoriesImpl.findPropertyCategories(),
+    ImportsReadRepositoriesImpl.findPropertyTypes(),
+  ])
+  const reference = (id: string, names: { id: string; name: string }[]) => ({
+    id,
+    label: names.find((item) => item.id === id)?.name ?? id,
+  })
+  return {
+    category: reference(property.categoryId, categories),
+    type: property.typeId ? reference(property.typeId, types) : null,
+  }
+}
+
+// La ligne du journal d'audit d'un bien repris : son **ajout** (`property.created`, « Bien ajouté »), **de la session qui lance la
+// reprise** (un bien n'a pas de vendeur : l'auteur est l'employé connecté, comme à l'ajout dans l'application) et **à la date de création
+// du bien** (celle de la V1, pas celle de la reprise). Même forme que `PropertiesServicesImpl.create` : la cible figée est le nom du
+// bien, son adresse est cherchable, la saisie porte les champs du catalogue d'audit. Faite d'après le bien **en base** et ses photos :
+// la même pour un bien qui vient d'être écrit et pour un bien déjà repris.
+function propertyJournalFactory(
+  authorId: string | null,
+  property: PropertiesSqlInfer,
+  labels: Awaited<ReturnType<typeof propertyLabels>>,
+  photos: PropertyPhoto[]
+): AuditLogsSqlInsert {
+  return AuditServicesImpl.row({
+    authorId,
+    action: "property.created",
+    targetId: property.id,
+    targetLabel: property.name,
+    createdAt: property.createdAt,
+    searchTerms: property.address ? [property.address] : [],
+    data: {
+      input: AuditServicesImpl.values("property", {
+        name: property.name,
+        typeId: labels.type,
+        categoryId: labels.category,
+        tagline: property.tagline,
+        description: docToMarkdown(property.description),
+        address: property.address,
+        mapView: property.mapView,
+        commercialMode: property.commercialMode,
+        // Le prix d'un mode que le bien n'offre pas, et une capacité de coffre à 0, sont « rien » (comme à l'ajout dans l'application).
+        rentalPrice: hasRentalPrice(property.commercialMode)
+          ? property.rentalPrice
+          : null,
+        salePrice: hasSalePrice(property.commercialMode)
+          ? property.salePrice
+          : null,
+        isFurnished: property.isFurnished,
+        chestType: property.chestType,
+        chestCapacity: property.chestCapacity || null,
+        isOnline: property.isOnline,
+        isAvailable: property.isAvailable,
+        photos: photos.map(({ id, name }) => ({ id, name })),
+      }),
+    },
+  })
+}
+
 export const ImportsServicesImpl: ImportsServices = {
   async transaction(dto) {
     await AccountsServicesImpl.requirePermission("import:run")
@@ -501,6 +634,11 @@ export const ImportsServicesImpl: ImportsServices = {
     )
     const status = STATUSES[data.status]
 
+    const journal = journalFactory({
+      client: client.label,
+      property: property.name,
+    })
+
     // Les liens existent tous : cherche la transaction avant d'écrire, pour qu'une reprise relancée ne la double pas.
     if ("id" in client.reference && "id" in seller.reference) {
       const existing = await ImportsReadRepositoriesImpl.findTransaction({
@@ -510,11 +648,18 @@ export const ImportsServicesImpl: ImportsServices = {
         createdAt,
       })
       if (existing) {
+        // La transaction n'est pas réécrite, mais sa ligne du journal est posée ou remise à jour : les transactions reprises avant le
+        // journal n'en ont pas, et celles qui en ont une la retrouvent à jour (vendeur, date de création de la V1).
         return {
           status: "existing",
           transactionId: existing.id,
           clientCreated: false,
           sellerCreated: false,
+          audit: data.dryRun
+            ? null
+            : await ImportsWriteRepositoriesImpl.upsertJournal(
+                journal(existing)
+              ),
           warnings: [],
         }
       }
@@ -529,6 +674,7 @@ export const ImportsServicesImpl: ImportsServices = {
         transactionId: null,
         clientCreated: client.created,
         sellerCreated: seller.created,
+        audit: null,
         warnings,
       } satisfies ImportTransactionResult
     }
@@ -553,21 +699,37 @@ export const ImportsServicesImpl: ImportsServices = {
         updatedAt,
       },
       track: trackingFactory(status, updatedAt),
+      journal,
     })
     return {
       status: "created",
       transactionId: row.id,
       clientCreated: client.created,
       sellerCreated: seller.created,
+      // Une transaction qui vient d'être écrite n'a pas encore de ligne : celle-ci est écrite avec elle.
+      audit: "created",
       warnings,
     }
   },
 
   async property(dto) {
-    await AccountsServicesImpl.requirePermission("import:run")
+    const currentUser =
+      await AccountsServicesImpl.requirePermission("import:run")
     const data = unwrap(importsValidator.validateProperty(dto))
     const { property: values, photos, mediaIds, dryRun } = data
     const warnings: string[] = []
+
+    // La ligne « Bien ajouté » du journal : posée si elle manque, réécrite sinon. L'auteur est la session (`null` pour un compte sans
+    // fiche employé, comme partout dans le journal).
+    const journal = async (row: PropertiesSqlInfer, list: PropertyPhoto[]) =>
+      ImportsWriteRepositoriesImpl.upsertJournal(
+        propertyJournalFactory(
+          currentUser.employeeId ?? null,
+          row,
+          await propertyLabels(row),
+          list
+        )
+      )
 
     const categoryId = await resolveByName(
       () => ImportsReadRepositoriesImpl.findPropertyCategories(),
@@ -592,6 +754,7 @@ export const ImportsServicesImpl: ImportsServices = {
         propertyId: null,
         changes: [],
         photosChanged: true,
+        audit: null,
         warnings,
       }
       if (dryRun) return { ...result, status: "ready" }
@@ -599,15 +762,29 @@ export const ImportsServicesImpl: ImportsServices = {
       const created = await ImportsWriteRepositoriesImpl.createProperty(
         propertyInsertFactory(values, categoryId, typeId)
       )
+      let attached: PropertyPhoto[]
       try {
         // La première photo est la couverture ; un bien sans photo n'existe pas, il n'est pas gardé.
-        await PropertyPhotosServicesImpl.attach(created.id, { mediaIds })
+        attached = await PropertyPhotosServicesImpl.attach(created.id, {
+          mediaIds,
+        })
       } catch (error) {
         await ImportsWriteRepositoriesImpl.removeProperty(created.id)
         throw error
       }
-      return { ...result, status: "created", propertyId: created.id }
+      // Le journal, une fois le bien complet. S'il échoue, le bien reste : la relance le retrouve par son nom et pose sa ligne.
+      return {
+        ...result,
+        status: "created",
+        propertyId: created.id,
+        audit: await journal(created, attached),
+      }
     }
+
+    // Un bien repris a la date de création de la V1. Un bien de même nom créé dans l'application (autre date) n'est pas un bien
+    // repris : sa ligne « Bien ajouté » est la sienne, avec son vrai auteur, et la reprise n'y touche pas.
+    const imported =
+      existing.createdAt.getTime() === new Date(values.createdAt).getTime()
 
     const { changes, update } = propertyChangesFactory(
       existing,
@@ -624,22 +801,48 @@ export const ImportsServicesImpl: ImportsServices = {
       propertyId: existing.id,
       changes,
       photosChanged,
+      audit: null,
       warnings,
     }
     if (!photosChanged && changes.length === 0) {
-      return { ...result, status: "unchanged" }
+      // Le bien est à jour, mais sa ligne du journal peut manquer (les biens repris avant le journal n'en ont pas) : elle est posée.
+      return {
+        ...result,
+        status: "unchanged",
+        audit:
+          imported && !dryRun
+            ? await journal(
+                existing,
+                await PropertyPhotosServicesImpl.uncheckedList(existing.id)
+              )
+            : null,
+      }
     }
     if (dryRun) return { ...result, status: "ready" }
     if (photosChanged && !mediaIds)
       return { ...result, status: "photos-required" }
 
     // Les photos d'abord : c'est ce qui peut refuser (média inconnu), et la même liste redonne la même liste.
+    let replaced: PropertyPhoto[] | null = null
     if (photosChanged && mediaIds) {
-      await PropertyPhotosServicesImpl.replace(existing.id, { mediaIds })
+      replaced = await PropertyPhotosServicesImpl.replace(existing.id, {
+        mediaIds,
+      })
     }
     if (changes.length > 0) {
       await ImportsWriteRepositoriesImpl.updateProperty(existing.id, update)
     }
-    return { ...result, status: "updated" }
+    return {
+      ...result,
+      status: "updated",
+      // Le bien tel qu'il est maintenant (ses champs mis à jour) : la saisie de la ligne se met à jour avec lui.
+      audit: imported
+        ? await journal(
+            { ...existing, ...update } as PropertiesSqlInfer,
+            replaced ??
+              (await PropertyPhotosServicesImpl.uncheckedList(existing.id))
+          )
+        : null,
+    }
   },
 }

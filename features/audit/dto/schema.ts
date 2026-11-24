@@ -158,6 +158,9 @@ export const recordAuditSchema = z
     batchId: z.string().nullable().default(null),
     searchTerms: z.array(z.string()).default([]),
     data: AuditDataSchema.default({ v: AUDIT_DATA_VERSION }),
+    // La date de l'action quand ce n'est pas maintenant : la reprise des données de la V1 date ses lignes de la création de la fiche.
+    // Absente, la base date la ligne à l'écriture (toute action ordinaire). Jamais lue d'une requête : seuls les services la posent.
+    createdAt: z.date().optional(),
   })
   .superRefine((event, ctx) => {
     const { kind, category } = AUDIT_ACTION_CATALOG[event.action]

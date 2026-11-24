@@ -36,7 +36,17 @@ vi.mock("../repositories/read", () => ({
   },
 }))
 vi.mock("../repositories/write", () => ({
-  ImportsWriteRepositoriesImpl: { createTransaction: vi.fn() },
+  ImportsWriteRepositoriesImpl: {
+    createTransaction: vi.fn(),
+    upsertJournal: vi.fn(),
+  },
+}))
+// Le journal d'audit est réel (c'est lui qui range la ligne : catégorie, texte de recherche) ; seule sa base est une doublure.
+vi.mock("@/features/audit/repositories/read", () => ({
+  AuditReadRepositoriesImpl: {},
+}))
+vi.mock("@/features/audit/repositories/write", () => ({
+  AuditWriteRepositoriesImpl: { createMany: vi.fn() },
 }))
 
 const accounts = vi.mocked(AccountsServicesImpl)
@@ -67,7 +77,26 @@ const typeRow = {
   operator: "decrease",
   commercialMode: "rental",
 } as TransactionTypesSqlInfer
-const savedRow = { id: "transaction-id" } as TransactionsSqlInfer
+// La ligne que la base rend après l'écriture : c'est d'elle que le journal est fait.
+const savedRow = {
+  id: "transaction-id",
+  clientId: "client-id",
+  propertyId: "property-id",
+  sellerId: "seller-id",
+  transactionTypeId: "type-id",
+  commercialMode: "rental",
+  status: "ongoing",
+  keyCount: 2,
+  keyNumber: "5049",
+  invoiceNumber: null,
+  basePrice: 85,
+  margin: { name: "Location LS", value: 0, operator: "increase" },
+  taxes: [],
+  total: 85,
+  createdAt: new Date(createdAt),
+  updatedAt: new Date(updatedAt),
+  deletedAt: null,
+} as TransactionsSqlInfer
 
 // Une location de la V1 sans taxe : tout existe déjà dans la V2.
 function dto(overrides: Partial<ImportTransactionDto> = {}) {
@@ -119,6 +148,7 @@ beforeEach(() => {
   read.findTransactionTypes.mockResolvedValue([typeRow])
   read.findTransaction.mockResolvedValue(null)
   write.createTransaction.mockResolvedValue(savedRow)
+  write.upsertJournal.mockResolvedValue("created")
 })
 
 describe("droit et validation", () => {
@@ -185,6 +215,7 @@ describe("écriture d'une transaction de la V1", () => {
       transactionId: "transaction-id",
       clientCreated: false,
       sellerCreated: false,
+      audit: "created",
       warnings: [],
     })
     expect(written()).toMatchObject({
@@ -579,7 +610,7 @@ describe("biens et types", () => {
 
 describe("relance, essai à blanc et suivi des revenus", () => {
   test("une transaction déjà reprise n'est pas réécrite", async () => {
-    read.findTransaction.mockResolvedValue({ id: "already-id" })
+    read.findTransaction.mockResolvedValue({ ...savedRow, id: "already-id" })
 
     const result = await ImportsServicesImpl.transaction(dto())
 
@@ -594,6 +625,7 @@ describe("relance, essai à blanc et suivi des revenus", () => {
       transactionId: "already-id",
       clientCreated: false,
       sellerCreated: false,
+      audit: "created",
       warnings: [],
     })
     expect(write.createTransaction).not.toHaveBeenCalled()
@@ -638,9 +670,11 @@ describe("relance, essai à blanc et suivi des revenus", () => {
       transactionId: null,
       clientCreated: true,
       sellerCreated: false,
+      audit: null,
     })
     expect(result.warnings).toHaveLength(1)
     expect(write.createTransaction).not.toHaveBeenCalled()
+    expect(write.upsertJournal).not.toHaveBeenCalled()
   })
 
   test("un contrat terminé est suivi jusqu'à la dernière modification de la V1", async () => {
@@ -666,5 +700,185 @@ describe("relance, essai à blanc et suivi des revenus", () => {
     const now = stats.trackingRow.mock.calls[0]?.[2] as Date
     expect(now.getTime()).toBeGreaterThanOrEqual(before)
     expect(now.getTime()).toBeLessThanOrEqual(Date.now())
+  })
+})
+
+describe("journal d'audit de la transaction", () => {
+  // La ligne que le repository écrit avec la transaction : la fonction `journal` reçoit la ligne que la base vient de rendre.
+  function journalOf(row = savedRow) {
+    return written()?.journal(row)
+  }
+
+  test("l'ajout est inscrit : le vendeur en est l'auteur, la date de création de la transaction en est la date", async () => {
+    await ImportsServicesImpl.transaction(dto())
+
+    expect(journalOf()).toEqual({
+      authorId: "seller-id",
+      action: "transaction.created",
+      resource: "transaction",
+      category: "rental",
+      targetId: "transaction-id",
+      // Comme l'ajout dans l'application : la cible figée est le bien, le client est dans la saisie et la recherche.
+      targetLabel: "Eli House",
+      searchText: "eli house mitch crown 5049",
+      batchId: null,
+      createdAt: new Date(createdAt),
+      data: {
+        v: 1,
+        input: {
+          clientId: { id: "client-id", label: "Mitch Crown" },
+          propertyId: { id: "property-id", label: "Eli House" },
+          transactionTypeId: { id: "type-id", label: "Location LS" },
+          status: "ongoing",
+          keyCount: 2,
+          keyNumber: "5049",
+          basePrice: 85,
+          total: 85,
+        },
+        context: { commercialMode: "rental" },
+      },
+    })
+  })
+
+  test("l'auteur est le vendeur de la ligne écrite : la fiche archivée qui vient d'être créée l'est aussi", async () => {
+    read.findEmployeesCreatedAt.mockResolvedValue([])
+    await ImportsServicesImpl.transaction(
+      dto({
+        seller: {
+          firstName: "Gadalero",
+          lastName: "Makua",
+          gender: "male",
+          createdAt: sellerCreatedAt,
+          deletedAt: "2026-10-23T19:50:10.000Z",
+        },
+      })
+    )
+
+    expect(
+      journalOf({ ...savedRow, sellerId: "new-seller-id" })?.authorId
+    ).toBe("new-seller-id")
+  })
+
+  test("la date est celle de la V1, pas celle de la reprise", async () => {
+    await ImportsServicesImpl.transaction(dto())
+
+    expect(journalOf()?.createdAt).toEqual(new Date(createdAt))
+    expect(journalOf()?.createdAt).not.toEqual(new Date(updatedAt))
+  })
+
+  test("une vente est rangée en « vente »", async () => {
+    read.findTransactionTypes.mockResolvedValue([
+      { ...typeRow, name: "Ventes LS", commercialMode: "sale" },
+    ])
+    await ImportsServicesImpl.transaction(dto({ service: "Ventes LS" }))
+
+    expect(
+      journalOf({
+        ...savedRow,
+        commercialMode: "sale",
+        margin: { name: "Ventes LS", value: 0, operator: "increase" },
+      })
+    ).toMatchObject({
+      category: "sale",
+      data: { context: { commercialMode: "sale" } },
+    })
+  })
+
+  test("le client est nommé comme en base, pas comme la V1 l'a saisi", async () => {
+    await ImportsServicesImpl.transaction(
+      dto({
+        client: {
+          firstName: "MITCH",
+          lastName: "crown",
+          gender: "male",
+          createdAt: clientCreatedAt,
+        },
+      })
+    )
+
+    expect(journalOf()?.data?.input?.clientId).toEqual({
+      id: "client-id",
+      label: "Mitch Crown",
+    })
+  })
+
+  test("les taxes et la facture sont dans la saisie", async () => {
+    await ImportsServicesImpl.transaction(dto({ invoice: "+ P" }))
+
+    const row = {
+      ...savedRow,
+      invoiceNumber: "+ P",
+      basePrice: 150,
+      total: 200,
+      taxes: [{ name: "Piscine", type: "fixed" as const, value: 50 }],
+    }
+    expect(journalOf(row)?.data?.input).toMatchObject({
+      invoiceNumber: "+ P",
+      taxes: [{ name: "Piscine", type: "fixed", value: 50 }],
+    })
+    expect(journalOf(row)?.searchText).toContain("+ p")
+  })
+
+  describe("une transaction déjà reprise", () => {
+    const already = {
+      ...savedRow,
+      id: "already-id",
+      sellerId: "base-seller-id",
+    }
+
+    beforeEach(() => {
+      read.findTransaction.mockResolvedValue(already)
+    })
+
+    test("n'est pas réécrite, mais sa ligne du journal est créée quand elle manque", async () => {
+      write.upsertJournal.mockResolvedValue("created")
+
+      const result = await ImportsServicesImpl.transaction(dto())
+
+      expect(result).toMatchObject({ status: "existing", audit: "created" })
+      expect(write.createTransaction).not.toHaveBeenCalled()
+      expect(write.upsertJournal).toHaveBeenCalledTimes(1)
+    })
+
+    test("sa ligne du journal existante est mise à jour", async () => {
+      write.upsertJournal.mockResolvedValue("updated")
+
+      const result = await ImportsServicesImpl.transaction(dto())
+
+      expect(result).toMatchObject({ status: "existing", audit: "updated" })
+    })
+
+    test("la ligne est faite d'après la transaction en base : son vendeur, sa date de création", async () => {
+      await ImportsServicesImpl.transaction(dto())
+
+      expect(write.upsertJournal).toHaveBeenCalledWith(
+        expect.objectContaining({
+          authorId: "base-seller-id",
+          action: "transaction.created",
+          targetId: "already-id",
+          createdAt: new Date(createdAt),
+        })
+      )
+    })
+
+    test("l'essai à blanc n'écrit rien, pas même le journal", async () => {
+      const result = await ImportsServicesImpl.transaction(
+        dto({ dryRun: true })
+      )
+
+      expect(result).toMatchObject({ status: "existing", audit: null })
+      expect(write.upsertJournal).not.toHaveBeenCalled()
+    })
+  })
+
+  test("une transaction refusée n'écrit aucune ligne du journal", async () => {
+    read.findPropertiesCreatedAt.mockResolvedValue([])
+
+    await expect(ImportsServicesImpl.transaction(dto())).rejects.toBeInstanceOf(
+      BadRequest
+    )
+
+    expect(write.createTransaction).not.toHaveBeenCalled()
+    expect(write.upsertJournal).not.toHaveBeenCalled()
   })
 })

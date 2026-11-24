@@ -51,7 +51,7 @@ export const ImportsReadRepositoriesImpl: IImportsReadRepository = {
     createdAt,
   }) {
     const [row] = await db
-      .select({ id: transactions.id })
+      .select()
       .from(transactions)
       .where(
         and(

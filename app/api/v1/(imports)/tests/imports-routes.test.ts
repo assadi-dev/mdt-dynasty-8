@@ -34,6 +34,7 @@ const result = {
   transactionId: "transaction-id",
   clientCreated: false,
   sellerCreated: false,
+  audit: "created" as const,
   warnings: [],
 }
 
@@ -130,6 +131,7 @@ describe("POST /import/property", () => {
     propertyId: "property-id",
     changes: [],
     photosChanged: true,
+    audit: "created",
     warnings: [],
   }
 

@@ -23,6 +23,7 @@ import type { RoleRef } from "@/features/roles/entities/services"
 import { RolesServicesImpl } from "@/features/roles/services"
 import { StorageServicesImpl } from "@/features/storage/services"
 import { ZonesServicesImpl } from "@/features/zones/services"
+import { auditCreatedAt } from "@/lib/audit-created-at"
 import { auditSafely } from "@/lib/audit-safely"
 import { auth } from "@/lib/auth"
 import { ForbiddenError, ValidationError } from "@/lib/errors"
@@ -935,10 +936,12 @@ export const EmployeesServicesImpl: EmployeesServices = {
       throw error
     }
     const employee = await loadEmployee(employeeId)
-    // La fiche et son compte naissent ensemble : une seule ligne, la saisie de la fiche (jamais l'e-mail ni le mot de passe).
+    // La fiche et son compte naissent ensemble : une seule ligne, la saisie de la fiche (jamais l'e-mail ni le mot de passe). Un employé
+    // repris de la V1 (`createdAt` imposé) a sa ligne datée de sa création, pour le seul rôle système.
+    const dated = auditCreatedAt(currentUser, data.createdAt)
     await auditSafely(async () =>
-      AuditServicesImpl.record(
-        employeeEventFactory(
+      AuditServicesImpl.record({
+        ...employeeEventFactory(
           currentUser.employeeId,
           "employee.created",
           employee,
@@ -948,8 +951,9 @@ export const EmployeesServicesImpl: EmployeesServices = {
               await auditSourceFactory(employee)
             ),
           }
-        )
-      )
+        ),
+        ...(dated && { createdAt: dated }),
+      })
     )
     return { employee, temporaryPassword: data.password ? null : password }
   },

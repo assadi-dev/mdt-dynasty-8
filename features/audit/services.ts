@@ -1,6 +1,6 @@
 import type { z } from "zod"
 
-import { NotFound } from "@/core/http/http-errors"
+import { BadRequest, NotFound } from "@/core/http/http-errors"
 import { toPaginated } from "@/core/params"
 import type { AuditLogsSqlInsert } from "@/db/schemas"
 import type { Permission } from "@/features/roles/entities/permissions"
@@ -48,6 +48,7 @@ import { AuditReadRepositoriesImpl } from "./repositories/read"
 import { AuditWriteRepositoriesImpl } from "./repositories/write"
 
 const AUDIT_LOG_NOT_FOUND = "Ligne du journal introuvable."
+const AUDIT_ROW_WITHOUT_CATEGORY = "Cette action n'a pas de catégorie."
 
 // La ligne à écrire pour une action validée. La catégorie vient du catalogue (ou du mode d'une transaction), jamais de l'appelant ;
 // `searchText` réunit le nom de la cible et ses termes de recherche, sans casse ni accents.
@@ -69,6 +70,8 @@ function rowFactory(
     ),
     batchId: event.batchId ?? batchId,
     data: event.data,
+    // Sans date, la base date la ligne à l'écriture.
+    ...(event.createdAt && { createdAt: event.createdAt }),
   }
 }
 
@@ -314,6 +317,14 @@ export const AuditServicesImpl: AuditServices = {
 
   async recordMany(events) {
     await write(events)
+  },
+
+  row(event) {
+    const row = rowFactory(unwrap(auditValidator.validateRecord(event)), null)
+    // Sans catégorie, la ligne n'a pas de place dans le journal : `validateRecord` l'a déjà refusée pour une transaction ou un lien
+    // sans contexte, cette garde ne sert qu'au typage.
+    if (!row) throw new BadRequest(AUDIT_ROW_WITHOUT_CATEGORY)
+    return row
   },
 
   changes(resource, before, after) {

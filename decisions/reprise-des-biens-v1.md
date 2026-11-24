@@ -219,6 +219,55 @@ Extension de la 5ᵉ exception de convention (`convention-code-metier.md`) : les
 bien nouveau (photos demandées puis posées, description et dates de la V1 intactes), relance (identique), accroche et prix modifiés (seuls ces
 champs changent), photos remplacées (les anciennes retirées), relance (identique).
 
+## Journal d'audit des reprises (24/11/2026)
+
+Demandé le 24/11/2026 : **chaque fiche reprise s'inscrit dans `audit_logs`**, comme si elle avait été ajoutée ce jour-là, **à sa date de création de la V1**.
+Avant, la reprise des transactions et des biens n'écrivait aucune ligne, et celle des clients, employés et décorateurs (par l'API ordinaire) les
+écrivait **à l'instant de l'import**. L'**auteur** dépend de la fiche : le vendeur pour une transaction, **la session connectée** pour le reste.
+
+| Fiche reprise | Par | Ligne | Auteur | Date |
+|---|---|---|---|---|
+| **Transaction** | `POST /api/v1/import/transaction` (service dédié) | `transaction.created` | le **vendeur** de la transaction (`sellerId` : fiche reprise, ou fiche archivée créée pour un vendeur supprimé de la V1) | `createdAt` de la transaction |
+| **Bien** | `POST /api/v1/import/property` (service dédié) | `property.created` | la **session** (`currentUser.employeeId`, `null` pour un compte sans fiche) | `createdAt` du bien |
+| **Décorateur** | `POST /api/v1/decorator` (API ordinaire) | `decorator.created` | la **session** | `createdAt` imposé, **rôle système seulement** |
+| **Employé** | `POST /api/v1/employee` (API ordinaire) | `employee.created` | la **session** | `createdAt` imposé, **rôle système seulement** |
+
+**Transactions et biens** (services de reprise, idempotents) :
+
+| Question | Règle retenue |
+|---|---|
+| **Quelle ligne** | la **même forme que l'ajout dans l'application** : transaction → cible figée = le bien, client « Prénom Nom », bien, type, statut, clés, facture, prix de base, taxes et total dans la saisie, mode dans le contexte ; bien → cible figée = son nom, adresse cherchable, catégorie et type figés `{ id, label }`, description en Markdown, prix du seul mode offert, photos `{ id, name }`. Faite par `AuditServicesImpl.row` (pure, datée par `event.createdAt`) ; la forme est recopiée de `TransactionsServicesImpl.create` et `PropertiesServicesImpl.create` (qui n'exposent pas la leur) : si l'une change, l'autre suit |
+| **Atomicité** | transaction : écrite dans la **même transaction SQL** que la transaction et son suivi (extension de la 5ᵉ exception de `convention-code-metier.md`), la ligne du journal échoue → rien n'est écrit. Bien : le bien et ses photos s'écrivent par des services distincts (pas de transaction SQL commune) ; le journal vient **après**, et s'il échoue la reprise lève, **le bien reste** : la relance le retrouve par son nom et pose sa ligne. C'est l'inverse du journal des actions ordinaires (best-effort : il ne fait jamais échouer l'action), mais une reprise est un acte de l'outil, relançable, dont on veut un résultat complet |
+| **Existence** | une seule ligne `*.created` par fiche (même ressource, même action, même cible) ; **si elle existe, elle est réécrite** (auteur, date, libellés, saisie), sinon créée. Le seul endroit où le journal se modifie (`ImportsWriteRepositoriesImpl.upsertJournal`) |
+| **Fiche déjà reprise** | transaction `existing` / bien `unchanged` : la fiche n'est **pas** réécrite, mais sa ligne du journal est posée ou remise à jour, d'après ce qui est **en base** (son vendeur, ses prix ; le bien et ses photos). **Relancer la reprise remplit donc le journal des fiches déjà reprises**. Un bien `updated` rafraîchit aussi la saisie de sa ligne |
+| **Un bien du même nom créé dans l'application** | le bien est retrouvé **par son nom** : un bien de même nom créé à la main (date de création ≠ celle de la V1) n'est pas un bien repris ; **sa ligne « Bien ajouté » et son vrai auteur ne sont pas touchés** (`audit: null`) |
+| **Essai à blanc** (`dryRun`), photos à envoyer | n'écrivent rien, journal compris (`audit: null`) |
+
+Le résultat de la reprise d'une transaction **et d'un bien** porte un champ de plus, `audit` (`"created"` | `"updated"` | `null`) : l'outil Tauri ne lit que
+`status`, il continue de marcher sans changement (il pourrait afficher ce champ plus tard).
+
+**Décorateurs et employés** : l'outil passe par l'API ordinaire (rien à relier, pas de service de reprise) ; leur création écrit déjà la ligne, avec la session
+pour auteur. Seule la **date** change : quand `createdAt` est imposé, la ligne prend la même date (`auditCreatedAt`, `lib/audit-created-at.ts`,
+transmise par `event.createdAt` à `AuditServicesImpl.record`). **Réservée au rôle système**, comme `import:run` : le droit de créer une fiche permet
+de l'antidater (`createdAt` est ouvert à qui peut créer), pas d'antidater le journal, sinon tout compte qui crée choisirait la date de sa propre ligne d'audit.
+Un autre rôle garde une ligne datée à l'écriture. **Limite : pas d'existence ni de mise à jour** — ces créations ne sont pas idempotentes (relancer crée de
+nouvelles fiches, donc de nouvelles lignes) et les fiches déjà reprises gardent leur ligne datée de l'import (celle des décorateurs n'existe même pas : elle date
+du 22/11/2026). Un service de reprise dédié (retrouver par l'identité, mettre à jour, `upsertJournal`) réglerait les deux ; il n'est pas fait.
+**Les clients** (même API ordinaire, 839 lignes `client.created` datées des 20–23/11/2026) ont le même écart ; ils n'ont pas été demandés.
+
+**Concurrence** : aucune contrainte d'unicité sur `audit_logs` ; comme pour les clients, ne pas lancer deux passages de la reprise à la fois.
+
+**Effet à connaître** : « Mes activités » compte les `transaction.created` et `property.created` d'un employé **sur la période choisie** : une location de la V1
+compte pour son vendeur, un bien repris pour la session qui l'a importé (l'administrateur), dans la plage qui contient leur date de création. Rien n'est
+compté en dehors de ces dates.
+
+**Vérification (24/11/2026)** : tests unitaires des services (journal, auteur, date, catégorie, déjà repris, essai à blanc, bien créé dans l'application, journal qui
+échoue), de `AuditServicesImpl.row` / `record` datés, de `auditCreatedAt` et de la création des décorateurs et des employés (rôle système, autre rôle, sans date).
+Sur la base locale, avec des lignes de test supprimées ensuite : l'upsert crée puis met à jour **la même** ligne (auteur, date et libellé changent, une seule ligne) ; sans
+cible il n'écrase rien ; `record` écrit à la date donnée ; `createTransaction` écrit la transaction, son suivi et sa ligne de journal (auteur = vendeur, même date que la
+transaction), et une ligne de journal qui échoue annule toute l'écriture. Après une relance de l'import par l'utilisateur sur la base locale : 2 202 lignes
+`transaction.created` datées de la V1, aucune en double.
+
 ## L'historique de l'outil : une sauvegarde par serveur (19/11/2026)
 
 L'historique des passages (`import-history.json`, un seul fichier jusque-là) est maintenant **un fichier par serveur**
