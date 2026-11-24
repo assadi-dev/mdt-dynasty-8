@@ -92,7 +92,7 @@ describe("canManage", () => {
     expect(RolesServicesImpl.canManage(admin, admin)).toBe(false)
   })
 
-  test("un rôle custom ne gère que les rangs strictement inférieurs", () => {
+  test("un rôle ne gère que les rangs strictement inférieurs", () => {
     expect(
       RolesServicesImpl.canManage(manager, { kind: "custom", level: 4 })
     ).toBe(true)
@@ -104,9 +104,26 @@ describe("canManage", () => {
     ).toBe(false)
   })
 
-  test("le Patron n'est modifiable que par l'Admin", () => {
+  test("les rôles par défaut se gèrent comme les autres : selon le rang", () => {
+    // Le Patron, de rang plus haut, gère un rôle par défaut situé sous lui (l'Employé du seed).
+    expect(
+      RolesServicesImpl.canManage(patron, { kind: "default", level: 4 })
+    ).toBe(true)
+    // Ni lui-même, ni un rôle par défaut de rang égal ou supérieur.
     expect(RolesServicesImpl.canManage(patron, patron)).toBe(false)
     expect(RolesServicesImpl.canManage(manager, patron)).toBe(false)
+    expect(
+      RolesServicesImpl.canManage(manager, { kind: "default", level: 4 })
+    ).toBe(true)
+  })
+
+  test("personne ne gère le rôle système, quel que soit le rang", () => {
+    expect(
+      RolesServicesImpl.canManage(patron, { kind: "system", level: 4 })
+    ).toBe(false)
+    expect(
+      RolesServicesImpl.canManage(manager, { kind: "system", level: 9 })
+    ).toBe(false)
   })
 })
 
@@ -121,17 +138,32 @@ describe("canGrant", () => {
     expect(RolesServicesImpl.canGrant(actor, ["account:delete"])).toBe(false)
   })
 
-  test("role:delete reste réservé au rôle système", () => {
+  test("role:delete s'accorde comme les autres actions : à qui la possède", () => {
     const patron = {
       kind: "default",
       level: 2,
       permissions: ["role:read", "role:delete"],
     } as const
-    expect(RolesServicesImpl.canGrant(patron, ["role:delete"])).toBe(false)
+    expect(RolesServicesImpl.canGrant(patron, ["role:delete"])).toBe(true)
+    expect(
+      RolesServicesImpl.canGrant(
+        { kind: "custom", level: 3, permissions: ["role:read"] },
+        ["role:delete"]
+      )
+    ).toBe(false)
+  })
+
+  test("une action réservée au système (import:run) n'est accordée par aucun rôle autre que l'Admin", () => {
+    const patron = {
+      kind: "default",
+      level: 2,
+      permissions: ["import:run"],
+    } as const
+    expect(RolesServicesImpl.canGrant(patron, ["import:run"])).toBe(false)
     expect(
       RolesServicesImpl.canGrant(
         { kind: "system", level: 1, permissions: [] },
-        ["role:delete"]
+        ["import:run"]
       )
     ).toBe(true)
   })
@@ -266,7 +298,7 @@ describe("renameLegacyPermissions", () => {
 })
 
 describe("seedDefaults", () => {
-  test("crée Admin, Patron, Manageur et Employé, sans role:delete pour le Patron", async () => {
+  test("crée Admin, Patron, Manageur et Employé, le Patron avec le contrôle total des rôles", async () => {
     read.findByKind.mockResolvedValue(null)
     read.findByKindAndName.mockResolvedValue(null)
     write.create.mockImplementation(async (data) =>
@@ -307,13 +339,10 @@ describe("seedDefaults", () => {
     expect(patronCall[1]).not.toContain("transaction-stats:*")
     expect(patronCall[1]).not.toContain("transaction-stats:populate")
     expect(patronCall[1]).toContain("transaction-stats:read")
-    // `role:*` emporterait `role:delete`, réservé au système : le Patron n'a que les autres actions de `role`.
-    expect(patronCall[1]).not.toContain("role:*")
+    // `role:delete` n'est plus réservée au système : le Patron d'une base neuve a le contrôle total de `role`.
+    expect(patronCall[1]).toContain("role:*")
     expect(patronCall[1]).not.toContain("role:delete")
-    expect(patronCall[1]).toEqual(
-      expect.arrayContaining(["role:read", "role:create", "role:update"])
-    )
-    // Au bout du compte, toutes les actions du catalogue sauf celles du système (`role:delete`, le peuplement).
+    // Au bout du compte, toutes les actions du catalogue sauf celles du système (le peuplement, la reprise, le journal).
     expect(actionsIn(patronCall[1] as Permission[])).toEqual(
       ALL_PERMISSIONS.filter(
         (action) => !SYSTEM_ONLY_PERMISSIONS.includes(action)
@@ -425,9 +454,11 @@ describe("completeDefaultPermissions", () => {
     // Une ressource déjà présente n'est pas redéfinie, même incomplète (`audit-log` n'a que `read`).
     expect(patron.added.some((p) => p.startsWith("client:"))).toBe(false)
     expect(patron.added.some((p) => p.startsWith("audit-log:"))).toBe(false)
-    // Ce que le système se réserve ne s'ajoute jamais.
+    // `role` a déjà des lignes (lire, créer, modifier) : le seed n'y ajoute pas `role:delete`, un Patron existant
+    // ne l'obtient que de l'Admin, depuis la page Rôles.
     expect(patron.added).not.toContain("role:delete")
     expect(patron.added).not.toContain("role:*")
+    // Ce que le système se réserve ne s'ajoute jamais.
     expect(patron.added).not.toContain("transaction-stats:populate")
     expect(patron.added).not.toContain("transaction-stats:*")
   })
@@ -560,8 +591,8 @@ describe("completeDefaultPermissions — une page ajoutée au catalogue après l
     expect(patron?.added).not.toContain("tax:*")
     expect(patron?.added).not.toContain("transaction-type:*")
     expect(patron?.added).not.toContain("client:*")
-    // `role:delete` reste réservé au système.
-    expect(patron?.added).not.toContain("role:*")
+    // Ce Patron n'a aucune ligne `role:*` : il reçoit le contrôle total des rôles, comme n'importe quelle page ajoutée.
+    expect(patron?.added).toContain("role:*")
     expect(patron?.added).not.toContain("role:delete")
     expect(write.addPermissions).toHaveBeenCalledWith(
       DEFAULT_ROLES.patron.name,

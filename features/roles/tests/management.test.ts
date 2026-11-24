@@ -1,12 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, test, vi } from "vitest"
 
-import {
-  BadRequest,
-  Conflict,
-  Forbidden,
-  NotFound,
-} from "@/core/http/http-errors"
+import { Conflict, Forbidden, NotFound } from "@/core/http/http-errors"
 import type { RolesSqlInfer } from "@/db/schemas"
 import { AccountsServicesImpl } from "@/features/accounts/services"
 import { AuditServicesImpl } from "@/features/audit/services"
@@ -16,6 +11,7 @@ import type { Role } from "../dto/schema"
 import {
   ALL_PERMISSIONS,
   PERMISSION_KEYS,
+  SYSTEM_ONLY_PERMISSIONS,
   type Permission,
 } from "../entities/permissions"
 import { RolesReadRepositoriesImpl } from "../repositories/read"
@@ -72,7 +68,10 @@ const patron: Role = {
   name: "Patron",
   level: 1,
   kind: "default",
-  permissions: ALL_PERMISSIONS.filter((p) => p !== "role:delete"),
+  // Tout le catalogue sauf ce que le système se réserve : `role:delete` compris, un rôle peut la posséder.
+  permissions: ALL_PERMISSIONS.filter(
+    (p) => !SYSTEM_ONLY_PERMISSIONS.includes(p)
+  ),
 }
 const manager: Role = {
   id: "manager",
@@ -245,14 +244,17 @@ describe("create", () => {
     )
   })
 
-  test("copier l'Admin ne rapporte pas role:delete", async () => {
+  test("copier l'Admin ne rapporte pas ses actions réservées au système", async () => {
     await RolesServicesImpl.create({
       name: "Double",
       afterRoleId: "agent",
       copyFromRoleId: "admin",
     })
     const permissions = write.createAtLevel.mock.calls[0][1]
-    expect(permissions).not.toContain("role:delete")
+    expect(permissions).not.toContain("import:run")
+    expect(permissions).not.toContain("transaction-stats:populate")
+    // `role:delete` n'est plus réservée : la copie l'emporte, une à une.
+    expect(permissions).toContain("role:delete")
     expect(permissions).toContain("account:create")
   })
 
@@ -345,12 +347,18 @@ describe("update", () => {
     ])
   })
 
-  test("role:* est refusé, l'Admin compris : il emporterait role:delete", async () => {
+  test("un contrôle total qui emporterait une action du système est refusé, l'Admin compris", async () => {
     actAs(admin)
     await expect(
-      RolesServicesImpl.update("agent", { permissions: ["role:*"] })
+      RolesServicesImpl.update("agent", { permissions: ["audit-log:*"] })
     ).rejects.toBeInstanceOf(Forbidden)
     expect(write.update).not.toHaveBeenCalled()
+  })
+
+  test("role:* s'accorde comme les autres contrôles totaux (il emporte role:delete)", async () => {
+    actAs(admin)
+    await RolesServicesImpl.update("agent", { permissions: ["role:*"] })
+    expect(write.update).toHaveBeenCalledWith("agent", {}, ["role:*"])
   })
 
   test("on n'accorde un contrôle total que si l'on possède toutes les actions de la page", async () => {
@@ -441,13 +449,32 @@ describe("update", () => {
     ).rejects.toBeInstanceOf(Forbidden)
   })
 
-  test("role:delete ne se range dans aucun rôle, l'Admin compris", async () => {
+  test("une action réservée au système ne se range dans aucun rôle, l'Admin compris", async () => {
     actAs(admin)
     await expect(
       RolesServicesImpl.update("agent", {
-        permissions: ["client:read", "role:delete" as Permission],
+        permissions: ["client:read", "import:run" as Permission],
       })
     ).rejects.toBeInstanceOf(Forbidden)
+  })
+
+  test("role:delete se range dans un rôle, comme role:create et role:update", async () => {
+    actAs(admin)
+    await RolesServicesImpl.update("agent", {
+      permissions: ["role:delete"],
+    })
+    expect(write.update).toHaveBeenCalledWith("agent", {}, [
+      "role:read",
+      "role:delete",
+    ])
+  })
+
+  test("sans role:delete, on ne l'accorde pas : on n'accorde que ce que l'on possède", async () => {
+    actAs(manager)
+    await expect(
+      RolesServicesImpl.update("agent", { permissions: ["role:delete"] })
+    ).rejects.toBeInstanceOf(Forbidden)
+    expect(write.update).not.toHaveBeenCalled()
   })
 
   test("ValidationError sans aucune modification", async () => {
@@ -479,43 +506,59 @@ describe("delete", () => {
     expect(write.remove).not.toHaveBeenCalled()
   })
 
-  test("supprime un rôle sans membre, sans réaffectation", async () => {
+  test("supprime un rôle sans membre", async () => {
     await RolesServicesImpl.delete("agent")
-    expect(write.remove).toHaveBeenCalledWith("agent", undefined)
+    expect(write.remove).toHaveBeenCalledWith("agent")
   })
 
-  test("exige un rôle d'accueil quand il y a des membres", async () => {
+  test("refuse un rôle qui a encore des membres : aucune réaffectation, rien n'est supprimé", async () => {
+    read.countMembersByRole.mockResolvedValue({ agent: 1 })
+    await expect(RolesServicesImpl.delete("agent")).rejects.toThrow(
+      "Ce rôle a encore 1 membre."
+    )
     read.countMembersByRole.mockResolvedValue({ agent: 2 })
     await expect(RolesServicesImpl.delete("agent")).rejects.toBeInstanceOf(
-      BadRequest
+      Conflict
     )
-    await RolesServicesImpl.delete("agent", { reassignToId: "manager" })
-    expect(write.remove).toHaveBeenCalledWith("agent", "manager")
-  })
-
-  test("les membres ne vont ni au rôle supprimé ni au rôle Admin", async () => {
-    read.countMembersByRole.mockResolvedValue({ agent: 2 })
-    await expect(
-      RolesServicesImpl.delete("agent", { reassignToId: "agent" })
-    ).rejects.toBeInstanceOf(BadRequest)
-    await expect(
-      RolesServicesImpl.delete("agent", { reassignToId: "admin" })
-    ).rejects.toBeInstanceOf(BadRequest)
-    await expect(
-      RolesServicesImpl.delete("agent", { reassignToId: "absent" })
-    ).rejects.toBeInstanceOf(NotFound)
+    await expect(RolesServicesImpl.delete("agent")).rejects.toThrow(
+      "Ce rôle a encore 2 membres."
+    )
     expect(write.remove).not.toHaveBeenCalled()
   })
 
-  test("le rôle Admin ne se supprime pas", async () => {
+  test("un rôle vidé de ses membres se supprime ensuite", async () => {
+    read.countMembersByRole.mockResolvedValue({ agent: 2 })
+    await expect(RolesServicesImpl.delete("agent")).rejects.toBeInstanceOf(
+      Conflict
+    )
+    read.countMembersByRole.mockResolvedValue({})
+    await RolesServicesImpl.delete("agent")
+    expect(write.remove).toHaveBeenCalledWith("agent")
+  })
+
+  test("le rôle Admin ne se supprime pas, même par lui-même", async () => {
     await expect(RolesServicesImpl.delete("admin")).rejects.toBeInstanceOf(
       Forbidden
     )
+    expect(write.remove).not.toHaveBeenCalled()
   })
 
-  test("l'Admin peut supprimer un rôle par défaut", async () => {
+  test("l'Admin peut supprimer un rôle par défaut sans membre", async () => {
     await RolesServicesImpl.delete("patron")
-    expect(write.remove).toHaveBeenCalledWith("patron", undefined)
+    expect(write.remove).toHaveBeenCalledWith("patron")
+  })
+
+  test("on ne supprime qu'un rôle de rang inférieur au sien", async () => {
+    actAs(manager)
+    await expect(RolesServicesImpl.delete("patron")).rejects.toBeInstanceOf(
+      Forbidden
+    )
+    await expect(RolesServicesImpl.delete("manager")).rejects.toBeInstanceOf(
+      Forbidden
+    )
+    expect(write.remove).not.toHaveBeenCalled()
+    await RolesServicesImpl.delete("agent")
+    expect(write.remove).toHaveBeenCalledWith("agent")
   })
 
   test("NotFound si le rôle a disparu entre-temps", async () => {
@@ -523,6 +566,65 @@ describe("delete", () => {
     await expect(RolesServicesImpl.delete("agent")).rejects.toBeInstanceOf(
       NotFound
     )
+  })
+})
+
+describe("rôles par défaut", () => {
+  // Un rôle par défaut sous le Patron et le Manager, comme l'Employé du seed.
+  const employee: Role = {
+    id: "employee",
+    name: "Employé",
+    level: 4,
+    kind: "default",
+    permissions: ["client:read"],
+  }
+
+  beforeEach(() => {
+    const all = [...ROLES, employee]
+    read.findAll.mockResolvedValue(all.map(rowOf))
+    read.findById.mockImplementation(async (id) => {
+      const role = all.find((candidate) => candidate.id === id)
+      return role ? rowOf(role) : null
+    })
+    read.findPermissions.mockImplementation(
+      async (id) => all.find((role) => role.id === id)?.permissions ?? []
+    )
+  })
+
+  test("`editable` : un rôle par défaut de rang inférieur se gère comme les autres", async () => {
+    actAs(manager)
+    const items = await RolesServicesImpl.collections()
+    expect(items.find((item) => item.id === "employee")?.editable).toBe(true)
+    expect(items.find((item) => item.id === "patron")?.editable).toBe(false)
+  })
+
+  test("un porteur de role:update modifie ses actions", async () => {
+    actAs(manager)
+    await RolesServicesImpl.update("employee", {
+      permissions: ["client:read", "client:create"],
+    })
+    expect(write.update).toHaveBeenCalledWith("employee", {}, [
+      "client:read",
+      "client:create",
+    ])
+  })
+
+  test("mais pas son nom : le seed le retrouve par son nom", async () => {
+    await expect(
+      RolesServicesImpl.update("employee", { name: "Stagiaire" })
+    ).rejects.toBeInstanceOf(Conflict)
+    expect(write.update).not.toHaveBeenCalled()
+  })
+
+  test("un porteur de role:delete le supprime quand il n'a plus de membre", async () => {
+    actAs(manager)
+    read.countMembersByRole.mockResolvedValue({ employee: 1 })
+    await expect(RolesServicesImpl.delete("employee")).rejects.toBeInstanceOf(
+      Conflict
+    )
+    read.countMembersByRole.mockResolvedValue({})
+    await RolesServicesImpl.delete("employee")
+    expect(write.remove).toHaveBeenCalledWith("employee")
   })
 })
 
@@ -625,9 +727,8 @@ describe("journal d'audit", () => {
     expect(audit.record).not.toHaveBeenCalled()
   })
 
-  test("suppression : l'instantané, le nombre de membres et le rôle de reprise", async () => {
-    read.countMembersByRole.mockResolvedValue({ agent: 2 })
-    await RolesServicesImpl.delete("agent", { reassignToId: "manager" })
+  test("suppression : l'instantané du rôle supprimé", async () => {
+    await RolesServicesImpl.delete("agent")
 
     expect(audit.record).toHaveBeenCalledTimes(1)
     expect(audit.record).toHaveBeenCalledWith({
@@ -646,15 +747,16 @@ describe("journal d'audit", () => {
             { id: "client:create", name: "client:create" },
           ],
         },
-        context: { memberCount: 2, reassignedTo: "Manager" },
       },
     })
   })
 
-  test("suppression d'un rôle sans membre : pas de rôle de reprise", async () => {
-    await RolesServicesImpl.delete("agent")
-    const [event] = audit.record.mock.calls[0]
-    expect(event.data?.context).toEqual({ memberCount: 0 })
+  test("un rôle refusé faute d'être vide n'écrit rien dans le journal", async () => {
+    read.countMembersByRole.mockResolvedValue({ agent: 2 })
+    await expect(RolesServicesImpl.delete("agent")).rejects.toBeInstanceOf(
+      Conflict
+    )
+    expect(audit.record).not.toHaveBeenCalled()
   })
 
   test("un compte sans fiche employé : l'auteur est `null`", async () => {

@@ -1,6 +1,5 @@
 import type {
   CreateRoleDto,
-  DeleteRoleDto,
   Role,
   RoleListItem,
   RoleMember,
@@ -59,7 +58,8 @@ export type RolesServices = {
   // complète des actions. Lève NotFound, Forbidden (rôle de rang égal ou supérieur, action qu'on
   // ne possède pas, action réservée au système), Conflict (nom déjà pris, nom d'un rôle par défaut).
   update(id: string, dto: UpdateRoleDto): Promise<RoleListItem>
-  // `role:delete` (réservée au rôle système). Suppression douce ; les membres passent à
-  // `reassignToId`, obligatoire s'il y en a. Lève NotFound, Forbidden, BadRequest.
-  delete(id: string, dto?: DeleteRoleDto): Promise<void>
+  // `role:delete`. Suppression douce, d'un rôle de rang inférieur au sien (rôles par défaut compris, jamais
+  // l'Admin) et **sans membre** : aucune réaffectation. Lève NotFound, Forbidden, Conflict (des membres
+  // ont encore ce rôle).
+  delete(id: string): Promise<void>
 }

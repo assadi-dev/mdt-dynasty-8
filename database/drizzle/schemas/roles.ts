@@ -11,7 +11,7 @@ import {
 import { timestamps } from "../utils/timestamps"
 
 // system  = Admin : seul rôle système, toutes les permissions, au-dessus de tout.
-// default = Patron, Manageur, Employé : seedés, modifiables/supprimables uniquement par l'Admin.
+// default = Patron, Manageur, Employé : seedés, gérés selon le rang comme les rôles custom (nom intouchable).
 // custom  = rôles créés depuis le back-office.
 export const roleKind = pgEnum("role_kind", ["system", "default", "custom"])
 

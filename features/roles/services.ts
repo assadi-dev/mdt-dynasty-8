@@ -1,11 +1,6 @@
 import type { z } from "zod"
 
-import {
-  BadRequest,
-  Conflict,
-  Forbidden,
-  NotFound,
-} from "@/core/http/http-errors"
+import { Conflict, Forbidden, NotFound } from "@/core/http/http-errors"
 import { DEFAULT_ROLES, type DefaultRoleKey } from "@/core/roles"
 import type { RolesSqlInfer } from "@/db/schemas"
 import type { RecordAuditDto } from "@/features/audit/dto/schema"
@@ -54,8 +49,9 @@ const ENTRY_GRADE_PERMISSIONS: readonly ActionPermission[] = [
 
 // Le Patron a le **contrôle total** (`resource:*`) de chaque ressource du catalogue : une action qu'une feature
 // ajoutera plus tard lui est accordée sans nouvelle ligne en base (« Locations - Ventes » : `transaction:*`). Seule
-// exception, ce que le système se réserve : `role:*` emporterait `role:delete`, le Patron n'a donc que les autres
-// actions de `role` (lire, créer, modifier), une à une.
+// exception, ce que le système se réserve (`SYSTEM_ONLY_PERMISSIONS`) : une ressource qui en emporterait une
+// (`audit-log:*`, `import:*`) n'a que ses autres actions, une à une. `role:*` en fait désormais partie du contrôle
+// total : le Patron d'une base neuve gère les rôles de rang inférieur, suppression comprise.
 function patronPermissionsFactory(): Permission[] {
   return collapsePermissions([
     ...WILDCARD_PERMISSIONS.filter(
@@ -171,8 +167,8 @@ async function assertNameAvailable(name: string, exceptId?: string) {
   }
 }
 
-// Les actions réservées au système (`role:delete`, donc aussi `role:*`) ne se rangent dans aucun autre
-// rôle, l'Admin compris : c'est ce qui garantit que seul le rôle système supprime un rôle.
+// Les actions réservées au système (`SYSTEM_ONLY_PERMISSIONS`, et le contrôle total qui en emporterait une) ne se
+// rangent dans aucun autre rôle, l'Admin compris.
 function assertNoSystemOnly(permissions: readonly Permission[]) {
   if (permissions.some(isSystemOnlyPermission)) {
     throw new Forbidden("Cette action est réservée au rôle Admin.")
@@ -267,9 +263,10 @@ export const RolesServicesImpl: RolesServices = {
   },
 
   canManage(actor, target) {
-    if (actor.kind === "system") return target.kind !== "system"
-    // Le Patron (rôle par défaut) n'est modifiable que par l'Admin.
-    if (target.kind !== "custom") return false
+    // Le rôle système (Admin) n'est ni modifié ni supprimé, par personne.
+    if (target.kind === "system") return false
+    if (actor.kind === "system") return true
+    // Les autres, rôles par défaut compris, se gèrent selon le rang : on ne gère que les rôles situés sous le sien.
     return target.level > actor.level
   },
 
@@ -400,10 +397,11 @@ export const RolesServicesImpl: RolesServices = {
     return listItemFactory(actor, updated, counts[row.id] ?? 0)
   },
 
-  async delete(id, dto = {}) {
+  // Un rôle ne se supprime que sans membre : aucune réaffectation, ses membres sont d'abord passés à un autre rôle
+  // (page Comptes). Les rôles par défaut se suppriment comme les autres, selon le rang ; seul l'Admin ne se supprime pas.
+  async delete(id) {
     const { role: actor, authorId } = await requireActor("role:delete")
     const roleId = unwrap(rolesValidator.validateId(id))
-    const { reassignToId } = unwrap(rolesValidator.validateDelete(dto))
     const target = await requireRole(roleId)
     if (!RolesServicesImpl.canManage(actor, target)) {
       throw new Forbidden("Vous ne pouvez pas supprimer ce rôle.")
@@ -411,35 +409,21 @@ export const RolesServicesImpl: RolesServices = {
 
     const counts = await RolesReadRepositoriesImpl.countMembersByRole()
     const memberCount = counts[target.id] ?? 0
-    if (memberCount > 0 && !reassignToId) {
-      throw new BadRequest(
-        "Choisissez le rôle que recevront les membres avant de supprimer celui-ci."
+    if (memberCount > 0) {
+      throw new Conflict(
+        memberCount === 1
+          ? "Ce rôle a encore 1 membre. Attribuez-lui un autre rôle avant de supprimer celui-ci."
+          : `Ce rôle a encore ${memberCount} membres. Attribuez-leur un autre rôle avant de supprimer celui-ci.`
       )
     }
-    let heir: Role | null = null
-    if (reassignToId) {
-      if (reassignToId === target.id) {
-        throw new BadRequest(
-          "Les membres ne peuvent pas rester dans le rôle supprimé."
-        )
-      }
-      heir = await requireRole(reassignToId)
-      if (heir.kind === "system") {
-        throw new BadRequest("Un compte ne se réaffecte pas au rôle Admin.")
-      }
-    }
 
-    if (!(await RolesWriteRepositoriesImpl.remove(target.id, reassignToId))) {
+    if (!(await RolesWriteRepositoriesImpl.remove(target.id))) {
       throw new NotFound(ROLE_NOT_FOUND)
     }
-    // L'instantané du rôle supprimé, le nombre de membres touchés et le rôle qui les reprend.
+    // L'instantané du rôle supprimé.
     await recordAudit(() =>
       roleEventFactory(authorId, "role.deleted", target, {
         snapshot: AuditServicesImpl.values("role", auditSourceFactory(target)),
-        context: {
-          memberCount,
-          ...(heir && { reassignedTo: heir.name }),
-        },
       })
     )
   },
