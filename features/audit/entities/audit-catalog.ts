@@ -68,6 +68,7 @@ export const AUDIT_ACTIONS = [
   "account.password-changed",
   "account.email-changed",
   "account.sessions-revoked",
+  "account.mcp-token-created",
   "account.deleted",
   "employee.created",
   "employee.updated",
@@ -157,6 +158,12 @@ export const AUDIT_ACTION_CATALOG: Record<AuditAction, AuditActionDef> = {
     category: "account",
   },
   "account.sessions-revoked": {
+    resource: "account",
+    kind: "event",
+    category: "account",
+  },
+  // Un employé génère un jeton d'accès MCP à son nom (Mon profil › MCP) : la ligne ne porte ni le jeton ni sa durée.
+  "account.mcp-token-created": {
     resource: "account",
     kind: "event",
     category: "account",
@@ -357,6 +364,7 @@ export const AUDIT_ACTION_TITLES: Record<AuditAction, string> = {
   "account.password-changed": "Mot de passe modifié",
   "account.email-changed": "Adresse e-mail modifiée",
   "account.sessions-revoked": "Sessions fermées",
+  "account.mcp-token-created": "Jeton MCP généré",
   "account.deleted": "Compte supprimé",
   "employee.created": "Employé ajouté",
   "employee.updated": "Employé modifié",

@@ -1,3 +1,5 @@
+import { AsyncLocalStorage } from "node:async_hooks"
+
 import { Conflict } from "@/core/http/http-errors"
 import { toPaginated } from "@/core/params"
 import type { RecordAuditDto } from "@/features/audit/dto/schema"
@@ -20,6 +22,12 @@ import type { AccountsServices } from "./entities/services"
 import type { AuthSessionPayload } from "./entities/type"
 import { AccountsReadRepositoriesImpl } from "./repositories/read"
 import { AccountsWriteRepositoriesImpl } from "./repositories/write"
+
+// L'utilisateur au nom duquel s'exécute la requête en cours, quand elle ne porte pas de cookie de session : un
+// assistant IA (serveur MCP) s'authentifie par un jeton OAuth dont le serveur a vérifié la signature, l'audience
+// et l'expiration. Posé par `runAsUser`, lu seulement par `getCurrentUser` : les actions sensibles du compte
+// (mot de passe, sessions, suppression) passent par `requireActiveSession`, qui exige toujours le cookie.
+const delegatedUserId = new AsyncLocalStorage<string>()
 
 // Un compte archivé ou suspendu (table `employee_suspensions`) n'a plus d'accès, même avec une
 // session déjà ouverte : le hook de session ne refuse que la connexion.
@@ -84,29 +92,38 @@ export const AccountsServicesImpl: AccountsServices = {
   },
 
   async getCurrentUser() {
-    const session = await AccountsReadRepositoriesImpl.findCurrentSession()
-    if (!session) return null
+    // Un jeton d'assistant IA (`runAsUser`) désigne le compte par son identifiant ; sinon, le cookie de session.
+    const delegatedId = delegatedUserId.getStore()
+    const user =
+      delegatedId !== undefined
+        ? await AccountsReadRepositoriesImpl.findUserById(delegatedId)
+        : (await AccountsReadRepositoriesImpl.findCurrentSession())?.user
+    if (!user) return null
     // La connexion est déjà refusée par le hook de session ; ce contrôle coupe aussi les sessions
     // ouvertes avant la suspension (leurs cookies restent valides, mais plus rien ne passe).
-    if (session.user.archivedAt) return null
+    if (user.archivedAt) return null
     const [role, employee, suspended] = await Promise.all([
-      session.user.roleId
-        ? RolesServicesImpl.getById(session.user.roleId)
-        : null,
-      AccountsReadRepositoriesImpl.findEmployeeByUserId(session.user.id),
-      AccountsReadRepositoriesImpl.hasActiveSuspension(session.user.id),
+      user.roleId ? RolesServicesImpl.getById(user.roleId) : null,
+      AccountsReadRepositoriesImpl.findEmployeeByUserId(user.id),
+      AccountsReadRepositoriesImpl.hasActiveSuspension(user.id),
     ])
     if (suspended) return null
     const currentUser: CurrentUser = {
-      id: session.user.id,
+      id: user.id,
       // Le nom de la fiche employé fait foi ; `user.name` en est le miroir (synchronisé à
       // chaque modification) et ne sert qu'à défaut de fiche.
-      name: employee ? toFullName(employee) : session.user.name,
-      email: session.user.email,
+      name: employee ? toFullName(employee) : user.name,
+      email: user.email,
       employeeId: employee?.id ?? null,
       role,
     }
     return currentUser
+  },
+
+  async runAsUser(userId, run) {
+    // Un identifiant vide ne doit jamais retomber sur le cookie : la requête n'a pas d'utilisateur.
+    if (!userId) throw new UnauthenticatedError()
+    return delegatedUserId.run(userId, run)
   },
 
   async requireUser() {

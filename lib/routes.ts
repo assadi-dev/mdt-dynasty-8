@@ -8,6 +8,8 @@ export const ROUTES = {
   // Accueil du catalogue public.
   catalog: APP_PAGES.catalog.path,
   signIn: APP_PAGES.signIn.path,
+  // Consentement OAuth d'un assistant IA (serveur MCP).
+  consent: APP_PAGES.consent.path,
   // URL prévue du back-office (proxy, callbackUrl) ; la page existante est `/dashboard`.
   backOffice: APP_PAGES.dashboard.path,
   dashboard: APP_PAGES.dashboard.path,

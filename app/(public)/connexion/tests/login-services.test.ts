@@ -109,3 +109,29 @@ describe("signInWithEmail", () => {
     expect(result.ok).toBe(false)
   })
 })
+
+describe("connexion ouverte par un assistant IA (MCP)", () => {
+  test("oauthContinuationUrl : l'adresse du serveur d'autorisation, sinon rien", async () => {
+    const { oauthContinuationUrl } = await import("../services/login")
+    expect(
+      oauthContinuationUrl({ redirect: true, url: "/autorisation?client_id=x" })
+    ).toBe("/autorisation?client_id=x")
+    expect(
+      oauthContinuationUrl({ redirect: false, token: "t" })
+    ).toBeUndefined()
+    expect(oauthContinuationUrl({ redirect: true })).toBeUndefined()
+    expect(oauthContinuationUrl(null)).toBeUndefined()
+    expect(oauthContinuationUrl(undefined)).toBeUndefined()
+  })
+
+  test("signInWithEmail suit la reprise du flux OAuth au lieu du tableau de bord", async () => {
+    signInEmail.mockResolvedValue({
+      data: { redirect: true, url: "/autorisation?client_id=claude" },
+      error: null,
+    })
+    expect(await signInWithEmail(values, undefined)).toEqual({
+      ok: true,
+      redirectTo: "/autorisation?client_id=claude",
+    })
+  })
+})
