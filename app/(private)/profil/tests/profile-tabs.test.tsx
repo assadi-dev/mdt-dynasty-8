@@ -181,6 +181,15 @@ test("l'onglet MCP porte la carte du jeton, et seulement lui", () => {
   expect(screen.getByRole("region", { name: "Jeton MCP" })).toBeInTheDocument()
 })
 
+// jsdom ne calcule aucune mise en page : on garde la classe qui empêche le débordement. Sans `grid-cols-1` (`minmax(0, 1fr)`), la colonne
+// implicite de la grille s'élargit à la largeur du jeton (qui ne se coupe pas) et la carte sort de l'écran (reproduit dans Chrome :
+// 4 295 px dans une fenêtre de 1 100 px).
+test("la carte du jeton est dans une colonne à largeur bornée : un jeton long ne la fait pas déborder", () => {
+  renderTabs("?view=mcp")
+  const grid = screen.getByRole("region", { name: "Jeton MCP" }).parentElement
+  expect(grid).toHaveClass("grid", "grid-cols-1")
+})
+
 test("l'onglet MCP affiche l'adresse du serveur que la page lui passe", () => {
   renderTabs("?view=mcp")
   expect(screen.getByText(MCP_URL)).toBeInTheDocument()
