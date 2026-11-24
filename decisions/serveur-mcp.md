@@ -1,6 +1,6 @@
 # Serveur MCP
 
-Premier essai en place et vérifié en local (migration `0038` appliquée) · 24/11/2026 · `features/mcp/`, `app/api/mcp/`, `app/.well-known/`, `app/(public)/autorisation/`
+En place, vérifié en local et essayé avec Claude et ChatGPT (migration `0038` appliquée) · 24/11/2026 · `features/mcp/`, `app/api/mcp/`, `app/.well-known/`, `app/(public)/autorisation/`
 
 Les assistants IA (Claude, ChatGPT…) lisent les données de l'agence par le protocole MCP, au nom d'un employé.
 
@@ -77,7 +77,8 @@ Ce que ça a appris :
 - `requireMcpAuth` exige la revendication **`azp`** et l'émetteur `…/api/auth` : un jeton signé à la main par `auth.api.signJWT` doit les porter
   (`overrideOptions.jwt.issuer`), le plugin `jwt` met sinon l'origine seule.
 - Un client OAuth écrit à la main en base doit être **lié à la ressource** (`oauth_client_resource`), sinon l'autorisation répond
-  `invalid_target`. Les clients enregistrés par le serveur (CIMD) le sont à l'enregistrement : à confirmer avec un vrai client.
+  `invalid_target`. Les clients enregistrés par le serveur (CIMD) le sont à l'enregistrement : **confirmé** avec Claude Code (24/11/2026), qui s'est
+  enregistré par `https://claude.ai/oauth/claude-code-client-metadata` (client public, mode CIMD) et a été lié tout seul à la ressource.
 - Le serveur de dev garde un état périmé après l'installation de paquets ou un changement de schéma : le redémarrer.
 - `adminCreateOAuthClient` exige une session : pour un client de test, insérer la ligne dans `oauth_client` (et `oauth_client_resource`).
 
@@ -89,8 +90,8 @@ Le serveur de dev tourne (`pnpm dev`) et `.mcp.json` porte deux entrées, que Cl
 1. **Une fois** : `pnpm mcp:dev-client` crée le client OAuth de développement (`dynasty8-dev-claude-code`, public, PKCE) lié à la ressource MCP.
    Idempotent. **Refusé hors d'une base locale** (`database/dev/mcp-dev.ts` lit l'hôte de `DATABASE_URL`).
 2. **Entrée `dynasty8` (parcours OAuth réel)** : dans Claude Code, `/mcp`, « dynasty8 », s'authentifier ; le navigateur s'ouvre sur `/connexion`, puis
-   `/autorisation`. Teste la connexion, la page d'autorisation, le jeton et l'outil. **Non essayé avec Claude Code** : le chemin de rappel
-   (`http://localhost:8765/callback`) et l'envoi de `resource` sont ceux que le protocole prévoit, pas vérifiés sur ce client.
+   `/autorisation`. Teste la connexion, la page d'autorisation, le jeton et l'outil. **Essayé avec Claude Code (24/11/2026)** : l'outil `list_clients`
+   a lu les clients par cette entrée. Claude Code s'identifie aussi par sa propre adresse (CIMD, voir plus haut), sans passer par le client de développement.
 3. **Entrée `dynasty8-token` (outils seuls, sans navigateur)** : `export DYNASTY8_MCP_TOKEN=$(pnpm -s mcp:dev-token prenom.nom@dynasty8.us 60)`
    dans le terminal d'où part `claude`. Le jeton est signé comme ceux du serveur d'autorisation (clés, émetteur, audience, `azp`), valable 60 minutes
    (24 h au plus), et **les droits restent ceux du rôle du compte**. Même jeton pour MCP Inspector (`npx @modelcontextprotocol/inspector`,
@@ -99,11 +100,14 @@ Le serveur de dev tourne (`pnpm dev`) et `.mcp.json` porte deux entrées, que Cl
 
 `.mcp.json` est versionné : sans serveur de dev, ces entrées s'affichent « échec de connexion » chez les autres développeurs.
 
+## Essayé avec Claude et ChatGPT
+
+**Claude et ChatGPT fonctionnent** avec le serveur (essai du développeur, 24/11/2026). Comme le serveur n'accepte pas l'enregistrement dynamique
+(DCR), cela confirme qu'ils passent par l'identité publiée de leur client (CIMD) ou par un client déclaré ; **les détails de cet essai ne sont pas
+consignés** (adresse publique utilisée, mode d'enregistrement de ChatGPT, offre) : à noter ici.
+
 ## À vérifier (non testé)
 
-- **Le parcours avec Claude et ChatGPT** : jamais essayé. Il faut une **URL publique en HTTPS** (`localhost` n'est pas joignable depuis `claude.ai`
-  ni `chatgpt.com`), l'enregistrement réel d'un client par son adresse (CIMD : le serveur doit pouvoir lire le document du client) et la liaison
-  automatique à la ressource.
 - Le refus par « Refuser », un rôle sans `client:read` (couvert par un test unitaire, pas sur la base), l'expiration et le renouvellement du jeton
   (`offline_access`).
 - **CORS** des routes de découverte et du jeton pour les clients qui tournent dans un navigateur (MCP Inspector).
