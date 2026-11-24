@@ -75,7 +75,7 @@ beforeEach(() => {
   onUrlUpdate = vi.fn()
 })
 
-test("quatre onglets ; « Informations personnelles » est ouvert par défaut", async () => {
+test("cinq onglets ; « Informations personnelles » est ouvert par défaut", async () => {
   renderTabs()
   const tabs = screen.getAllByRole("tab")
   expect(tabs.map((tab) => tab.textContent)).toEqual([
@@ -83,6 +83,7 @@ test("quatre onglets ; « Informations personnelles » est ouvert par défaut", 
     "Sécurité",
     "Mes activités",
     "Préférences",
+    "MCP",
   ])
   expect(
     screen.getByRole("tab", { name: "Informations personnelles" })
@@ -160,9 +161,39 @@ test("sans audit-log:read, l'onglet « Mes activités » n'existe pas, même dem
     "Informations personnelles",
     "Sécurité",
     "Préférences",
+    "MCP",
   ])
   expect(screen.queryByText(/Panneau des activités/)).not.toBeInTheDocument()
   expect(
     screen.getByRole("tab", { name: "Informations personnelles" })
   ).toHaveAttribute("aria-selected", "true")
+})
+
+test("l'onglet MCP porte la carte du jeton, et seulement lui", () => {
+  renderTabs("?view=mcp")
+  expect(screen.getByRole("tab", { name: "MCP" })).toHaveAttribute(
+    "aria-selected",
+    "true"
+  )
+  expect(screen.getByRole("region", { name: "Jeton MCP" })).toBeInTheDocument()
+})
+
+test("la carte du jeton n'est plus dans Préférences, et n'est montée qu'à l'ouverture de l'onglet MCP", () => {
+  renderTabs("?view=preferences")
+  expect(
+    screen.queryByRole("region", { name: "Jeton MCP" })
+  ).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole("tab", { name: "MCP" }))
+  expect(screen.getByRole("region", { name: "Jeton MCP" })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole("tab", { name: "Préférences" }))
+  expect(
+    screen.queryByRole("region", { name: "Jeton MCP" })
+  ).not.toBeInTheDocument()
+})
+
+test("l'onglet MCP est ouvert à tous, même sans audit-log:read, et écrit `view=mcp` dans l'URL", async () => {
+  renderTabs("", false)
+  fireEvent.click(screen.getByRole("tab", { name: "MCP" }))
+  await waitFor(() => expect(onUrlUpdate).toHaveBeenCalledTimes(1))
+  expect(onUrlUpdate.mock.calls[0][0].searchParams.get("view")).toBe("mcp")
 })

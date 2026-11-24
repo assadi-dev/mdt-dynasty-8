@@ -1,4 +1,4 @@
-// Textes de la carte « Jeton MCP » de Mon profil › Préférences : l'employé génère un jeton d'accès à son nom, pour un client MCP
+// Textes de la carte « Jeton MCP » de Mon profil › MCP : l'employé génère un jeton d'accès à son nom, pour un client MCP
 // (Claude Code, MCP Inspector…). Le toast d'erreur part du hook (`use-mcp-token-mutation.ts`).
 export const MCP_TOKEN = {
   title: "Jeton MCP",

@@ -22,7 +22,7 @@ const writeText = vi.hoisted(() => vi.fn())
 vi.mock("../services/mcp-token.api", () => ({ createMcpTokenApi }))
 vi.mock("@/lib/toaster", () => ({ toast }))
 
-import { McpTokenCard } from "../components/preferences/mcp-token-card"
+import { McpTokenCard } from "../components/mcp/mcp-token-card"
 
 const TOKEN = "eyJhbGciOi.charge-utile.signature"
 const URL = "https://dynasty8.test/api/mcp"
@@ -220,6 +220,29 @@ describe("carte « Jeton MCP »", () => {
     await waitFor(() =>
       expect(screen.queryByText(TOKEN)).not.toBeInTheDocument()
     )
+    expect(screen.queryByRole("status")).not.toBeInTheDocument()
+  })
+
+  test("le jeton ne survit pas à la carte : démontée puis remontée, elle repart à zéro", async () => {
+    const client = new QueryClient({
+      defaultOptions: { mutations: { retry: false } },
+    })
+    const view = render(
+      <QueryClientProvider client={client}>
+        <McpTokenCard />
+      </QueryClientProvider>
+    )
+    fireEvent.click(generateButton())
+    await screen.findByText(TOKEN)
+
+    // Quitter l'onglet MCP démonte la carte.
+    view.unmount()
+    render(
+      <QueryClientProvider client={client}>
+        <McpTokenCard />
+      </QueryClientProvider>
+    )
+    expect(screen.queryByText(TOKEN)).not.toBeInTheDocument()
     expect(screen.queryByRole("status")).not.toBeInTheDocument()
   })
 

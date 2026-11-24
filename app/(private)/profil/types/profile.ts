@@ -13,6 +13,7 @@ export const PROFILE_TABS = [
   "securite",
   "activites",
   "preferences",
+  "mcp",
 ] as const
 export type ProfileTab = (typeof PROFILE_TABS)[number]
 export const DEFAULT_PROFILE_TAB: ProfileTab = "informations"

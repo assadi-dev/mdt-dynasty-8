@@ -2,6 +2,7 @@
 
 import {
   ActivityIcon,
+  BotIcon,
   SlidersHorizontalIcon,
   ShieldCheckIcon,
   UserRoundIcon,
@@ -17,6 +18,7 @@ import { ActivitiesPanel } from "./activities/activities-panel"
 import { ChangeEmailForm } from "./form/change-email-form"
 import { ChangePasswordForm } from "./form/change-password-form"
 import { PersonalInfoForm } from "./form/personal-info-form"
+import { McpPanel } from "./mcp/mcp-panel"
 import { PreferencesPanel } from "./preferences/preferences-panel"
 
 // Les panneaux attendent un instant : la barre d'onglets et la carte du profil entrent d'abord.
@@ -82,6 +84,10 @@ export function ProfileTabs({
             <SlidersHorizontalIcon />
             Préférences
           </TabsTrigger>
+          <TabsTrigger value="mcp" className={TRIGGER_CLASS_NAME}>
+            <BotIcon />
+            MCP
+          </TabsTrigger>
         </TabsList>
       </Reveal>
 
@@ -113,6 +119,12 @@ export function ProfileTabs({
       <TabsContent value="preferences" keepMounted>
         <Reveal show={tab === "preferences"} delay={PANEL_DELAY} bare>
           <PreferencesPanel isAdmin={isAdmin} />
+        </Reveal>
+      </TabsContent>
+      {/* Sans `keepMounted`, comme le journal : le jeton qu'on vient de générer n'est montré qu'une fois, il disparaît dès qu'on quitte l'onglet. */}
+      <TabsContent value="mcp">
+        <Reveal show={tab === "mcp"} delay={PANEL_DELAY} bare>
+          <McpPanel />
         </Reveal>
       </TabsContent>
     </Tabs>
