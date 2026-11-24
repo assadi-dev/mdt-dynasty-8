@@ -98,7 +98,7 @@ export const ImportsWriteRepositoriesImpl: IImportsWriteRepository = {
     })
   },
 
-  async upsertTransactionJournal(row) {
+  async upsertJournal(row) {
     return db.transaction((tx) => upsertJournal(tx, row))
   },
 }

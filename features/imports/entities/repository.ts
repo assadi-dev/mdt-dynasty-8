@@ -95,11 +95,9 @@ export interface IImportsWriteRepository {
     write: ImportedTransactionWrite
   ): Promise<TransactionsSqlInfer>
 
-  // Pose la ligne du journal d'une transaction **déjà reprise** (les reprises d'avant le journal n'en ont pas) : si une ligne de cette
-  // action existe pour cette cible, elle est **réécrite** (auteur, date, libellés, saisie), sinon elle est créée. Une seule fois par
-  // transaction : relancée, la reprise ne double jamais la ligne. Seule écriture de `imports/` qui modifie le journal (qui ne se
-  // réécrit jamais ailleurs : 5ᵉ exception de `convention-code-metier.md`).
-  upsertTransactionJournal(
-    row: AuditLogsSqlInsert
-  ): Promise<ImportedJournalWrite>
+  // Pose la ligne du journal d'une fiche **reprise** (une transaction déjà reprise, un bien : les reprises d'avant le journal n'en ont
+  // pas) : si une ligne de cette action existe pour cette cible, elle est **réécrite** (auteur, date, libellés, saisie), sinon elle est
+  // créée. Une seule fois par fiche : relancée, la reprise ne double jamais la ligne. Seule écriture de `imports/` qui modifie le
+  // journal (qui ne se réécrit jamais ailleurs : 5ᵉ exception de `convention-code-metier.md`).
+  upsertJournal(row: AuditLogsSqlInsert): Promise<ImportedJournalWrite>
 }

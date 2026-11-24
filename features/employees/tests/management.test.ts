@@ -3230,6 +3230,49 @@ describe("journal d'audit (fiches)", () => {
       ).rejects.toBeInstanceOf(Forbidden)
       expect(audit.record).not.toHaveBeenCalled()
     })
+
+    describe("fiche reprise de la V1 (date de création imposée)", () => {
+      const imposed = "2025-03-04T05:06:07.000Z"
+
+      test("le rôle système : la ligne du journal est datée de la création de la fiche, la session en est l'auteur", async () => {
+        actAs(admin)
+
+        await EmployeesServicesImpl.create({
+          ...validCreate,
+          createdAt: imposed,
+        })
+
+        expect(recorded()).toMatchObject({
+          authorId: ACTOR,
+          action: "employee.created",
+          createdAt: new Date(imposed),
+        })
+      })
+
+      test("un autre rôle ne peut pas antidater le journal : la ligne est datée à l'écriture, la fiche garde la date imposée", async () => {
+        actAs(manager)
+
+        await EmployeesServicesImpl.create({
+          ...validCreate,
+          createdAt: imposed,
+        })
+
+        expect(recorded()).not.toHaveProperty("createdAt")
+        expect(write.create).toHaveBeenCalledWith(
+          expect.objectContaining({ createdAt: new Date(imposed) }),
+          expect.anything(),
+          expect.anything()
+        )
+      })
+
+      test("le rôle système sans date imposée : la ligne n'est pas datée", async () => {
+        actAs(admin)
+
+        await EmployeesServicesImpl.create(validCreate)
+
+        expect(recorded()).not.toHaveProperty("createdAt")
+      })
+    })
   })
 
   describe("update", () => {

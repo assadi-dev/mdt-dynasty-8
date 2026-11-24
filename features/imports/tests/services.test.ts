@@ -38,7 +38,7 @@ vi.mock("../repositories/read", () => ({
 vi.mock("../repositories/write", () => ({
   ImportsWriteRepositoriesImpl: {
     createTransaction: vi.fn(),
-    upsertTransactionJournal: vi.fn(),
+    upsertJournal: vi.fn(),
   },
 }))
 // Le journal d'audit est réel (c'est lui qui range la ligne : catégorie, texte de recherche) ; seule sa base est une doublure.
@@ -148,7 +148,7 @@ beforeEach(() => {
   read.findTransactionTypes.mockResolvedValue([typeRow])
   read.findTransaction.mockResolvedValue(null)
   write.createTransaction.mockResolvedValue(savedRow)
-  write.upsertTransactionJournal.mockResolvedValue("created")
+  write.upsertJournal.mockResolvedValue("created")
 })
 
 describe("droit et validation", () => {
@@ -674,7 +674,7 @@ describe("relance, essai à blanc et suivi des revenus", () => {
     })
     expect(result.warnings).toHaveLength(1)
     expect(write.createTransaction).not.toHaveBeenCalled()
-    expect(write.upsertTransactionJournal).not.toHaveBeenCalled()
+    expect(write.upsertJournal).not.toHaveBeenCalled()
   })
 
   test("un contrat terminé est suivi jusqu'à la dernière modification de la V1", async () => {
@@ -831,17 +831,17 @@ describe("journal d'audit de la transaction", () => {
     })
 
     test("n'est pas réécrite, mais sa ligne du journal est créée quand elle manque", async () => {
-      write.upsertTransactionJournal.mockResolvedValue("created")
+      write.upsertJournal.mockResolvedValue("created")
 
       const result = await ImportsServicesImpl.transaction(dto())
 
       expect(result).toMatchObject({ status: "existing", audit: "created" })
       expect(write.createTransaction).not.toHaveBeenCalled()
-      expect(write.upsertTransactionJournal).toHaveBeenCalledTimes(1)
+      expect(write.upsertJournal).toHaveBeenCalledTimes(1)
     })
 
     test("sa ligne du journal existante est mise à jour", async () => {
-      write.upsertTransactionJournal.mockResolvedValue("updated")
+      write.upsertJournal.mockResolvedValue("updated")
 
       const result = await ImportsServicesImpl.transaction(dto())
 
@@ -851,7 +851,7 @@ describe("journal d'audit de la transaction", () => {
     test("la ligne est faite d'après la transaction en base : son vendeur, sa date de création", async () => {
       await ImportsServicesImpl.transaction(dto())
 
-      expect(write.upsertTransactionJournal).toHaveBeenCalledWith(
+      expect(write.upsertJournal).toHaveBeenCalledWith(
         expect.objectContaining({
           authorId: "base-seller-id",
           action: "transaction.created",
@@ -867,7 +867,7 @@ describe("journal d'audit de la transaction", () => {
       )
 
       expect(result).toMatchObject({ status: "existing", audit: null })
-      expect(write.upsertTransactionJournal).not.toHaveBeenCalled()
+      expect(write.upsertJournal).not.toHaveBeenCalled()
     })
   })
 
@@ -879,6 +879,6 @@ describe("journal d'audit de la transaction", () => {
     )
 
     expect(write.createTransaction).not.toHaveBeenCalled()
-    expect(write.upsertTransactionJournal).not.toHaveBeenCalled()
+    expect(write.upsertJournal).not.toHaveBeenCalled()
   })
 })

@@ -70,6 +70,8 @@ function rowFactory(
     ),
     batchId: event.batchId ?? batchId,
     data: event.data,
+    // Sans date, la base date la ligne à l'écriture.
+    ...(event.createdAt && { createdAt: event.createdAt }),
   }
 }
 
@@ -317,12 +319,12 @@ export const AuditServicesImpl: AuditServices = {
     await write(events)
   },
 
-  row(event, createdAt) {
+  row(event) {
     const row = rowFactory(unwrap(auditValidator.validateRecord(event)), null)
     // Sans catégorie, la ligne n'a pas de place dans le journal : `validateRecord` l'a déjà refusée pour une transaction ou un lien
     // sans contexte, cette garde ne sert qu'au typage.
     if (!row) throw new BadRequest(AUDIT_ROW_WITHOUT_CATEGORY)
-    return createdAt ? { ...row, createdAt } : row
+    return row
   },
 
   changes(resource, before, after) {

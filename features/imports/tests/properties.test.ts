@@ -19,7 +19,11 @@ vi.mock("@/features/transaction-stats/services", () => ({
   TransactionStatsServicesImpl: { trackingRow: vi.fn() },
 }))
 vi.mock("@/features/property-photos/services", () => ({
-  PropertyPhotosServicesImpl: { attach: vi.fn(), replace: vi.fn() },
+  PropertyPhotosServicesImpl: {
+    attach: vi.fn(),
+    replace: vi.fn(),
+    uncheckedList: vi.fn(),
+  },
 }))
 // Le service importe le journal d'audit (reprise des transactions) : sa base est une doublure.
 vi.mock("@/features/audit/repositories/read", () => ({
@@ -41,6 +45,7 @@ vi.mock("../repositories/write", () => ({
     createProperty: vi.fn(),
     updateProperty: vi.fn(),
     removeProperty: vi.fn(),
+    upsertJournal: vi.fn(),
   },
 }))
 
@@ -125,6 +130,14 @@ const existing: PropertiesSqlInfer = {
   deletedAt: null,
 }
 
+// Les photos du bien telles que le service des photos les rend (l'identifiant est celui du média).
+const photoList = [
+  { id: "media-1", name: "screenshot_2.jpeg", position: 1 },
+  { id: "media-2", name: "screenshot_1.jpeg", position: 2 },
+]
+
+const SESSION_EMPLOYEE = "admin-employee-id"
+
 const storedPhotos = [
   { originalName: "screenshot_2.jpeg", size: 246948 },
   { originalName: "screenshot_1.jpeg", size: 299564 },
@@ -132,7 +145,9 @@ const storedPhotos = [
 
 beforeEach(() => {
   vi.resetAllMocks()
-  accounts.requirePermission.mockResolvedValue({} as never)
+  accounts.requirePermission.mockResolvedValue({
+    employeeId: SESSION_EMPLOYEE,
+  } as never)
   read.findPropertyCategories.mockResolvedValue([
     { id: "category-id", name: "Appartement" },
     { id: "garage-id", name: "Garage" },
@@ -143,6 +158,10 @@ beforeEach(() => {
   read.findPropertiesByName.mockResolvedValue([])
   read.findPropertyPhotos.mockResolvedValue(storedPhotos)
   write.createProperty.mockResolvedValue(existing)
+  photosService.attach.mockResolvedValue(photoList)
+  photosService.replace.mockResolvedValue(photoList)
+  photosService.uncheckedList.mockResolvedValue(photoList)
+  write.upsertJournal.mockResolvedValue("created")
 })
 
 describe("droit et validation", () => {
@@ -483,5 +502,198 @@ describe("un bien qui existe déjà (retrouvé par son nom)", () => {
       /mise à jour ambiguë/
     )
     expect(write.updateProperty).not.toHaveBeenCalled()
+  })
+})
+
+// Le journal d'audit : « Bien ajouté », de la session qui lance la reprise, à la date de création du bien (celle de la V1).
+describe("journal d'audit du bien", () => {
+  const journalWritten = () => write.upsertJournal.mock.calls[0]?.[0]
+
+  test("un bien créé inscrit son ajout : la session en est l'auteur, la date de création du bien en est la date", async () => {
+    const result = await ImportsServicesImpl.property(
+      dto({}, { mediaIds: ["media-1", "media-2"] })
+    )
+
+    expect(result).toMatchObject({ status: "created", audit: "created" })
+    expect(write.upsertJournal).toHaveBeenCalledTimes(1)
+    expect(journalWritten()).toEqual({
+      authorId: SESSION_EMPLOYEE,
+      action: "property.created",
+      resource: "property",
+      category: "property",
+      targetId: "property-id",
+      targetLabel: "Appart Franklin Vide",
+      searchText: "appart franklin vide",
+      batchId: null,
+      createdAt: new Date(createdAt),
+      data: {
+        v: 1,
+        input: {
+          name: "Appart Franklin Vide",
+          categoryId: { id: "category-id", label: "Appartement" },
+          tagline: "Appartement · Appart Franklin Vide",
+          description: "Un appartement.",
+          commercialMode: "both",
+          rentalPrice: 60,
+          salePrice: 25000,
+          isFurnished: false,
+          chestType: "onRequest",
+          isOnline: true,
+          isAvailable: true,
+          photos: [
+            { id: "media-1", name: "screenshot_2.jpeg" },
+            { id: "media-2", name: "screenshot_1.jpeg" },
+          ],
+        },
+      },
+    })
+  })
+
+  test("l'adresse du bien est cherchable, son type est figé avec son nom", async () => {
+    write.createProperty.mockResolvedValue({
+      ...existing,
+      typeId: "type-id",
+      address: "Vinewood Blvd",
+    })
+
+    await ImportsServicesImpl.property(
+      dto({ typeName: "Prestige" }, { mediaIds: ["a", "b"] })
+    )
+
+    expect(journalWritten()).toMatchObject({
+      searchText: "appart franklin vide vinewood blvd",
+      data: {
+        input: {
+          typeId: { id: "type-id", label: "Prestige" },
+          address: "Vinewood Blvd",
+        },
+      },
+    })
+  })
+
+  test("un compte sans fiche employé : la ligne n'a pas d'auteur", async () => {
+    accounts.requirePermission.mockResolvedValue({ employeeId: null } as never)
+
+    await ImportsServicesImpl.property(dto({}, { mediaIds: ["a", "b"] }))
+
+    expect(journalWritten()).toMatchObject({ authorId: null })
+  })
+
+  test("sans médias, ou à blanc : rien n'est écrit, journal compris", async () => {
+    expect(await ImportsServicesImpl.property(dto())).toMatchObject({
+      status: "photos-required",
+      audit: null,
+    })
+    expect(
+      await ImportsServicesImpl.property(
+        dto({}, { dryRun: true, mediaIds: ["a", "b"] })
+      )
+    ).toMatchObject({ status: "ready", audit: null })
+    expect(write.upsertJournal).not.toHaveBeenCalled()
+  })
+
+  test("des photos qui ne se posent pas : le bien est retiré, aucune ligne du journal", async () => {
+    photosService.attach.mockRejectedValue(
+      new BadRequest("Fichier introuvable.")
+    )
+
+    await expect(
+      ImportsServicesImpl.property(dto({}, { mediaIds: ["a", "b"] }))
+    ).rejects.toThrow("Fichier introuvable.")
+
+    expect(write.upsertJournal).not.toHaveBeenCalled()
+  })
+
+  test("un journal qui échoue lève, mais le bien reste : la relance le retrouve et pose sa ligne", async () => {
+    write.upsertJournal.mockRejectedValue(new Error("base indisponible"))
+
+    await expect(
+      ImportsServicesImpl.property(dto({}, { mediaIds: ["a", "b"] }))
+    ).rejects.toThrow("base indisponible")
+
+    expect(write.removeProperty).not.toHaveBeenCalled()
+  })
+
+  describe("un bien déjà repris", () => {
+    beforeEach(() => {
+      read.findPropertiesByName.mockResolvedValue([existing])
+    })
+
+    test("à jour : il n'est pas réécrit, mais sa ligne du journal est posée (celles d'avant le journal manquent)", async () => {
+      const result = await ImportsServicesImpl.property(dto())
+
+      expect(result).toMatchObject({ status: "unchanged", audit: "created" })
+      expect(write.updateProperty).not.toHaveBeenCalled()
+      expect(photosService.uncheckedList).toHaveBeenCalledWith("property-id")
+      expect(journalWritten()).toMatchObject({
+        authorId: SESSION_EMPLOYEE,
+        action: "property.created",
+        targetId: "property-id",
+        createdAt: new Date(createdAt),
+        data: { input: { photos: [{ id: "media-1" }, { id: "media-2" }] } },
+      })
+    })
+
+    test("sa ligne existante est mise à jour", async () => {
+      write.upsertJournal.mockResolvedValue("updated")
+
+      const result = await ImportsServicesImpl.property(dto())
+
+      expect(result).toMatchObject({ status: "unchanged", audit: "updated" })
+    })
+
+    test("mis à jour : la ligne reprend le bien tel qu'il est maintenant", async () => {
+      const result = await ImportsServicesImpl.property(
+        dto({ tagline: "Appartement meublé", isFurnished: true })
+      )
+
+      expect(result).toMatchObject({ status: "updated", audit: "created" })
+      expect(journalWritten()).toMatchObject({
+        createdAt: new Date(createdAt),
+        data: {
+          input: { tagline: "Appartement meublé", isFurnished: true },
+        },
+      })
+    })
+
+    test("avec de nouvelles photos : la ligne porte la liste que le service des photos rend", async () => {
+      read.findPropertyPhotos.mockResolvedValue([])
+      photosService.replace.mockResolvedValue([
+        { id: "m1", name: "a.jpg", position: 1 },
+      ])
+
+      await ImportsServicesImpl.property(dto({}, { mediaIds: ["m1", "m2"] }))
+
+      expect(photosService.uncheckedList).not.toHaveBeenCalled()
+      expect(journalWritten()).toMatchObject({
+        data: { input: { photos: [{ id: "m1", name: "a.jpg" }] } },
+      })
+    })
+
+    test("l'essai à blanc, ou des photos à envoyer : aucune écriture, journal compris", async () => {
+      expect(
+        await ImportsServicesImpl.property(dto({}, { dryRun: true }))
+      ).toMatchObject({ status: "unchanged", audit: null })
+
+      read.findPropertyPhotos.mockResolvedValue([])
+      expect(await ImportsServicesImpl.property(dto())).toMatchObject({
+        status: "photos-required",
+        audit: null,
+      })
+      expect(write.upsertJournal).not.toHaveBeenCalled()
+    })
+
+    test("un bien du même nom créé dans l'application (autre date) n'est pas un bien repris : sa ligne et son auteur ne sont pas touchés", async () => {
+      read.findPropertiesByName.mockResolvedValue([
+        { ...existing, createdAt: new Date("2026-11-20T10:00:00.000Z") },
+      ])
+
+      const result = await ImportsServicesImpl.property(
+        dto({ tagline: "Appartement meublé" })
+      )
+
+      expect(result).toMatchObject({ status: "updated", audit: null })
+      expect(write.upsertJournal).not.toHaveBeenCalled()
+    })
   })
 })

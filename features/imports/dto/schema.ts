@@ -246,11 +246,15 @@ export type ImportProperty = z.infer<typeof importPropertySchema>
 //    photos qui ne sont pas celles du bien) ;
 //  - `ready` : essai à blanc (`dryRun`), ce que `action` dit serait fait.
 // `changes` : les champs mis à jour (ou qui le seraient) ; `photosChanged` : les photos diffèrent de celles du bien.
+// `audit` : la ligne « Bien ajouté » du journal d'audit — de la session qui lance la reprise, à la date de création du bien (celle de la
+// V1) : `created` elle manquait, `updated` elle existait et a été réécrite ; `null` quand rien n'est écrit (essai à blanc, photos à
+// envoyer d'abord) et pour un bien qui n'est pas un bien repris (créé dans l'application, sous le même nom : sa ligne est la sienne).
 export type ImportPropertyResult = {
   status: "created" | "updated" | "unchanged" | "photos-required" | "ready"
   action: "create" | "update" | "none"
   propertyId: string | null
   changes: string[]
   photosChanged: boolean
+  audit: "created" | "updated" | null
   warnings: string[]
 }

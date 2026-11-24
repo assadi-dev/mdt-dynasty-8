@@ -314,9 +314,11 @@ describe("row : la ligne sans l'écrire", () => {
     expect(AuditServicesImpl.row(sale)).not.toHaveProperty("createdAt")
   })
 
-  test("avec une date, la ligne est datée de celle-ci", () => {
+  test("avec une date dans l'événement, la ligne est datée de celle-ci", () => {
     const createdAt = new Date("2026-06-01T20:10:00.000Z")
-    expect(AuditServicesImpl.row(sale, createdAt).createdAt).toEqual(createdAt)
+    expect(AuditServicesImpl.row({ ...sale, createdAt }).createdAt).toEqual(
+      createdAt
+    )
   })
 
   test("lève sur une action invalide (record, lui, la consigne et continue)", () => {
@@ -327,5 +329,20 @@ describe("row : la ligne sans l'écrire", () => {
     expect(() =>
       AuditServicesImpl.row({ ...sale, data: { input: { total: 1 } } })
     ).toThrow(ValidationError)
+  })
+})
+
+describe("record : une action d'origine ancienne", () => {
+  test("une ligne datée est écrite à sa date (la reprise de la V1), les autres à l'instant de l'écriture", async () => {
+    const createdAt = new Date("2025-03-04T05:06:07.000Z")
+    await AuditServicesImpl.record({
+      ...clientCreated("Lester Crest"),
+      createdAt,
+    })
+    await AuditServicesImpl.record(clientCreated("Michael De Santa"))
+
+    const [dated, undated] = createMany.mock.calls.map(([rows]) => rows[0])
+    expect(dated.createdAt).toEqual(createdAt)
+    expect(undated).not.toHaveProperty("createdAt")
   })
 })
