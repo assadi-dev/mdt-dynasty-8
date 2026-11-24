@@ -33,6 +33,10 @@ export const McpServicesImpl: McpServices = {
     return McpReadRepositoriesImpl.findPublicClient(clientId)
   },
 
+  endpointUrl() {
+    return McpReadRepositoriesImpl.resourceUrl()
+  },
+
   async createToken(dto = {}) {
     // La session d'abord, la saisie ensuite : sans compte, aucune réponse ne renseigne sur le format attendu.
     const currentUser = await AccountsServicesImpl.requireUser()
