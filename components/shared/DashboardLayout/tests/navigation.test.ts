@@ -50,6 +50,18 @@ describe("filterNavSections", () => {
     expect(visible).toContain(APP_PAGES.audit.label)
   })
 
+  test("« Biens » (Gestion de l'entreprise) demande `manage-property:read`", () => {
+    const biens = APP_PAGES.manageProperties.label
+    // Ni sans permission, ni avec la seule lecture du catalogue des biens.
+    expect(labels(filterNavSections(NAV_SECTIONS, []))).not.toContain(biens)
+    expect(
+      labels(filterNavSections(NAV_SECTIONS, ["property:read"]))
+    ).not.toContain(biens)
+    expect(
+      labels(filterNavSections(NAV_SECTIONS, ["manage-property:read"]))
+    ).toContain(biens)
+  })
+
   test("avec la permission, le lien est affiché", () => {
     const visible = labels(filterNavSections(NAV_SECTIONS, ["account:read"]))
     expect(visible).toContain(APP_PAGES.accounts.label)
