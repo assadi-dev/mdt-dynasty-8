@@ -30,7 +30,7 @@ const invalidateGrades = (queryClient: QueryClient) =>
 
 // Les actions d'écriture d'un rôle : `create`, `update` et `remove`. Chacune invalide les lectures
 // qu'elle touche, et seulement celles-là, puis notifie par un toast. Pas de `removeMany` : on ne
-// supprime les rôles qu'un par un (la suppression réaffecte des membres).
+// supprime les rôles qu'un par un.
 export function useRoleMutation() {
   const queryClient = useQueryClient()
 
@@ -67,15 +67,14 @@ export function useRoleMutation() {
       queryClient.invalidateQueries({ queryKey: ROLES.collection }),
   })
 
-  // Un rôle supprimé : ses membres sont passés à `reassignToId`, donc la page Employés change aussi.
-  // Les membres du rôle supprimé sont oubliés (recharger répondrait 404).
+  // Un rôle supprimé n'a plus de membre : seuls les choix de grade changent. Les membres du rôle
+  // supprimé sont oubliés (recharger répondrait 404). La liste se recharge aussi en cas d'échec : un
+  // refus « des membres ont encore ce rôle » vient d'un compte attribué entre-temps, que le nombre
+  // affiché ne montre pas encore.
   const remove = useMutation({
-    mutationFn: ({ id, reassignToId }: { id: string; reassignToId?: string }) =>
-      removeRoleApi(id, { reassignToId }),
+    mutationFn: ({ id }: { id: string }) => removeRoleApi(id),
     onSuccess: (_data, { id }) => {
       queryClient.removeQueries({ queryKey: ROLES.members(id) })
-      queryClient.invalidateQueries({ queryKey: ROLES.collection })
-      queryClient.invalidateQueries({ queryKey: EMPLOYEES.collection })
       invalidateGrades(queryClient)
       toast.success({ title: ROLE.success.delete })
     },
@@ -84,6 +83,8 @@ export function useRoleMutation() {
         title: ROLE.error.delete,
         description: userFacingMessage(error),
       }),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: ROLES.collection }),
   })
 
   return { create, update, remove }

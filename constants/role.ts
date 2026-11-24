@@ -25,7 +25,6 @@ export const ROLE = {
     duplicateRole: "Dupliquer ce rôle",
     rename: "Renommer le rôle",
     delete: "Supprimer",
-    deleteAndReassign: "Réaffecter et supprimer",
     deleteRole: "Supprimer le rôle",
     deleting: "Suppression…",
     cancel: "Annuler",
@@ -55,7 +54,7 @@ export const ROLE = {
     locked: "Ce rôle est en lecture seule pour vous.",
     rulesTitle: "Règles de gestion",
     rules:
-      "Admin est au-dessus de tout. Les rôles Patron, Manageur et Employé ne sont modifiables et supprimables que par l'Admin. Seul l'Admin peut supprimer un rôle.",
+      "Admin est au-dessus de tout et ne se modifie ni ne se supprime. Les autres rôles, ceux par défaut compris, se créent, se modifient et se suppriment selon les droits « Rôles & permissions » et le rang. Un rôle ne se supprime que s'il n'a plus de membre.",
   },
   rank: "Rang",
   member: {
@@ -77,8 +76,7 @@ export const ROLE = {
     title: "Lecture seule",
     system:
       "ce rôle reçoit toutes les actions, y compris celles ajoutées plus tard.",
-    default: "ce rôle n'est modifiable que par l'Admin.",
-    custom: "ce rôle est de rang égal ou supérieur au vôtre.",
+    rank: "ce rôle est de rang égal ou supérieur au vôtre.",
     noPermission: "vous n'avez pas le droit de modifier les rôles.",
     hint: "Pour créer un rôle proche, dupliquez-le puis retirez les actions inutiles.",
   },
@@ -159,19 +157,15 @@ export const ROLE = {
     positionPlaceholder: "Choisir une position",
     info: "Les actions disponibles sont définies par l'application (ex. client:create). Vous ne pouvez accorder que celles que vous possédez vous-même.",
   },
-  // La fenêtre de suppression.
+  // La fenêtre de suppression : un rôle ne se supprime que sans membre.
   dialog: {
     deleteTitle: "Supprimer le rôle",
     deleteDescriptionNone: "Aucun membre n'a ce rôle : il sera supprimé.",
     deleteDescriptionOne:
-      "1 membre a ce rôle. Choisissez le rôle qu'il recevra avant la suppression.",
+      "1 membre a encore ce rôle. Attribuez-lui un autre rôle depuis la page Comptes, puis supprimez celui-ci.",
     deleteDescriptionMany:
-      "membres ont ce rôle. Choisissez le rôle qu'ils recevront avant la suppression.",
-    reassign: "Réaffecter les membres au rôle",
-    reassignRequired: "Obligatoire : un membre ne peut pas rester sans rôle.",
-    reassignPlaceholder: "Choisir un rôle",
-    warning:
-      "Action définitive, réservée à l'Admin. Les actions du rôle seront supprimées.",
+      "membres ont encore ce rôle. Attribuez-leur un autre rôle depuis la page Comptes, puis supprimez celui-ci.",
+    warning: "Action définitive. Les actions du rôle seront supprimées.",
     others: "autres",
   },
 } as const

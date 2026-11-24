@@ -352,7 +352,7 @@ export function searchEntries(
 }
 
 // ---------------------------------------------------------------------------------------------
-// Fenêtres de création et de suppression
+// Fenêtre de création
 
 export type Option = { value: string; label: string }
 
@@ -368,30 +368,4 @@ export function toPositionOptions(
       value: role.id,
       label: `${toRankLabel(role.level + 1)} — juste sous « ${role.name} »`,
     }))
-}
-
-// Les rôles qui peuvent recevoir les membres d'un rôle supprimé : ni lui, ni le rôle système.
-export function toHeirOptions(
-  roles: readonly RoleListItem[],
-  target: Pick<RoleListItem, "id">
-): Option[] {
-  return roles
-    .filter((role) => role.id !== target.id && role.kind !== "system")
-    .map((role) => ({
-      value: role.id,
-      label: `${toRankLabel(role.level)} · ${role.name}`,
-    }))
-}
-
-// Par défaut les membres passent au rôle juste en dessous, à défaut juste au-dessus.
-export function defaultHeirId(
-  roles: readonly RoleListItem[],
-  target: Pick<RoleListItem, "id" | "level">
-) {
-  const candidates = roles.filter(
-    (role) => role.id !== target.id && role.kind !== "system"
-  )
-  return (
-    candidates.find((role) => role.level > target.level) ?? candidates.at(-1)
-  )?.id
 }

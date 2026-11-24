@@ -29,8 +29,8 @@ const TAB_TRIGGER =
 
 // Pourquoi le rôle est en lecture seule, selon le cas.
 function readOnlyReason(role: RoleListItem, canUpdate: boolean) {
-  if (role.kind !== "custom") return ROLE.readOnly[role.kind]
-  return canUpdate ? ROLE.readOnly.custom : ROLE.readOnly.noPermission
+  if (role.kind === "system") return ROLE.readOnly.system
+  return canUpdate ? ROLE.readOnly.rank : ROLE.readOnly.noPermission
 }
 
 // L'éditeur d'un rôle (maquettes `tKGJU`, `HJ6gZ`, `Y4iBl`), à droite du panneau des rôles : en-tête,
