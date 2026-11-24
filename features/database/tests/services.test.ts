@@ -35,7 +35,7 @@ const DATABASE = "dynasty_immo_db"
 
 const outcome = {
   truncated: ["audit_logs", "clients", "transactions"],
-  kept: { accounts: 2, employees: 2 },
+  kept: { accounts: 2, employees: 2, properties: 0 },
   removed: { accounts: 16, employees: 49, medias: 120 },
 }
 
@@ -136,7 +136,9 @@ describe("clear : le vidage", () => {
     const result = await DatabaseServicesImpl.clear({ confirm: DATABASE })
 
     expect(write.truncate).toHaveBeenCalledTimes(1)
-    expect(result).toEqual({ database: DATABASE, ...outcome })
+    // Le mode « tout » : le catalogue part avec le reste.
+    expect(write.truncate).toHaveBeenCalledWith("all")
+    expect(result).toEqual({ database: DATABASE, scope: "all", ...outcome })
   })
 
   test("aucun compte système : conflit, rien n'est écrit au journal", async () => {
@@ -173,11 +175,13 @@ describe("clear : le journal repart avec la ligne du vidage", () => {
       data: {
         context: {
           database: DATABASE,
+          scope: "all",
           actor: "Dominic Weston",
           removedAccounts: 16,
           removedEmployees: 49,
           removedMedias: 120,
           keptAccounts: 2,
+          keptProperties: 0,
         },
       },
     })
@@ -208,5 +212,101 @@ describe("clear : le journal repart avec la ligne du vidage", () => {
     await DatabaseServicesImpl.clear({ confirm: DATABASE })
 
     expect(written()).toMatchObject({ authorId: null })
+  })
+})
+
+describe("clearKeepingCatalog : vider en gardant le catalogue", () => {
+  const catalogOutcome = {
+    truncated: ["audit_logs", "clients", "transactions"],
+    kept: { accounts: 2, employees: 2, properties: 111 },
+    removed: { accounts: 16, employees: 49, medias: 72 },
+  }
+
+  beforeEach(() => {
+    write.truncate.mockResolvedValue(catalogOutcome)
+  })
+
+  test("exige `database:truncate`, comme `clear`, avant de lire ou d'écrire quoi que ce soit", async () => {
+    accounts.requirePermission.mockRejectedValue(
+      new ForbiddenError("database:truncate")
+    )
+
+    await expect(
+      DatabaseServicesImpl.clearKeepingCatalog({ confirm: DATABASE })
+    ).rejects.toBeInstanceOf(ForbiddenError)
+
+    expect(accounts.requirePermission).toHaveBeenCalledWith("database:truncate")
+    expect(read.currentName).not.toHaveBeenCalled()
+    expect(write.truncate).not.toHaveBeenCalled()
+  })
+
+  test("la même confirmation : le nom de la base, sinon refus qui dit laquelle", async () => {
+    const attempt = DatabaseServicesImpl.clearKeepingCatalog({
+      confirm: "burger-shot-db",
+    })
+
+    await expect(attempt).rejects.toBeInstanceOf(BadRequest)
+    await expect(attempt).rejects.toThrow(/dynasty_immo_db/)
+    expect(write.truncate).not.toHaveBeenCalled()
+    expect(audit.record).not.toHaveBeenCalled()
+  })
+
+  test("vide en mode « catalog » (les biens restent) et rend le bilan avec le mode et les biens conservés", async () => {
+    const result = await DatabaseServicesImpl.clearKeepingCatalog({
+      confirm: DATABASE,
+    })
+
+    expect(write.truncate).toHaveBeenCalledTimes(1)
+    expect(write.truncate).toHaveBeenCalledWith("catalog")
+    expect(result).toEqual({
+      database: DATABASE,
+      scope: "catalog",
+      ...catalogOutcome,
+    })
+  })
+
+  test("`clear` et `clearKeepingCatalog` ne vident pas de la même façon : chacune passe son mode", async () => {
+    await DatabaseServicesImpl.clear({ confirm: DATABASE })
+    await DatabaseServicesImpl.clearKeepingCatalog({ confirm: DATABASE })
+
+    expect(write.truncate.mock.calls.map(([scope]) => scope)).toEqual([
+      "all",
+      "catalog",
+    ])
+  })
+
+  test("le journal repart avec la ligne du vidage : le mode et les biens conservés sont dans le contexte", async () => {
+    await DatabaseServicesImpl.clearKeepingCatalog({ confirm: DATABASE })
+
+    expect(audit.record).toHaveBeenCalledTimes(1)
+    expect(audit.record.mock.calls[0][0]).toMatchObject({
+      authorId: "actor-employee",
+      action: "database.truncated",
+      targetLabel: DATABASE,
+      data: {
+        context: {
+          scope: "catalog",
+          keptProperties: 111,
+          removedMedias: 72,
+        },
+      },
+    })
+  })
+
+  test("aucun compte système : conflit, rien n'est écrit au journal", async () => {
+    write.truncate.mockResolvedValue(null)
+
+    await expect(
+      DatabaseServicesImpl.clearKeepingCatalog({ confirm: DATABASE })
+    ).rejects.toBeInstanceOf(Conflict)
+    expect(audit.record).not.toHaveBeenCalled()
+  })
+
+  test("un autre rôle qui a la permission perd sa fiche : pas d'auteur", async () => {
+    actAs({ kind: "default" })
+
+    await DatabaseServicesImpl.clearKeepingCatalog({ confirm: DATABASE })
+
+    expect(audit.record.mock.calls[0][0]).toMatchObject({ authorId: null })
   })
 })

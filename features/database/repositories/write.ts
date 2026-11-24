@@ -1,14 +1,22 @@
-import { eq, isNotNull, isNull, notInArray, or, sql } from "drizzle-orm"
+import { and, eq, isNotNull, isNull, notInArray, or, sql } from "drizzle-orm"
 import { getTableConfig } from "drizzle-orm/pg-core"
 
 import { db } from "@/db"
-import { employees, medias, roles, user } from "@/db/schemas"
+import {
+  employees,
+  medias,
+  properties,
+  propertyPhotos,
+  roles,
+  user,
+} from "@/db/schemas"
 
 import type { IDatabaseWriteRepository } from "../entities/repository"
-import { WIPED_TABLES } from "./truncate-plan"
+import { TRUNCATE_PLANS } from "./truncate-plan"
 
 export const DatabaseWriteRepositoriesImpl: IDatabaseWriteRepository = {
-  async truncate() {
+  async truncate(scope) {
+    const plan = TRUNCATE_PLANS[scope]
     return db.transaction(async (tx) => {
       // Les comptes qui survivent : ceux du rôle système. Aucun, et rien n'est écrit (la base ne se vide pas si plus personne ne peut s'y connecter).
       const kept = await tx
@@ -22,7 +30,7 @@ export const DatabaseWriteRepositoriesImpl: IDatabaseWriteRepository = {
       // 1. Les tables de données, d'un seul `TRUNCATE` (sans CASCADE) : toutes celles qui se référencent sont dans la liste.
       await tx.execute(
         sql`truncate table ${sql.join(
-          WIPED_TABLES.map((table) => sql`${table}`),
+          plan.wiped.map((table) => sql`${table}`),
           sql`, `
         )}`
       )
@@ -42,25 +50,28 @@ export const DatabaseWriteRepositoriesImpl: IDatabaseWriteRepository = {
         .where(notInArray(user.id, keptIds))
         .returning({ id: user.id })
 
-      // 4. Les médias : ne restent que les photos des fiches conservées. Les fichiers du stockage ne sont pas touchés.
+      // 4. Les médias : ne restent que les photos des fiches conservées, et — avec le catalogue — celles des photos des biens. Les fichiers du
+      // stockage ne sont pas touchés.
+      const keptMedias = [
+        tx
+          .select({ id: employees.photoId })
+          .from(employees)
+          .where(isNotNull(employees.photoId)),
+        ...(plan.keepsPropertyMedias
+          ? [tx.select({ id: propertyPhotos.mediaId }).from(propertyPhotos)]
+          : []),
+      ]
       const removedMedias = await tx
         .delete(medias)
-        .where(
-          notInArray(
-            medias.id,
-            tx
-              .select({ id: employees.photoId })
-              .from(employees)
-              .where(isNotNull(employees.photoId))
-          )
-        )
+        .where(and(...keptMedias.map((kept) => notInArray(medias.id, kept))))
         .returning({ id: medias.id })
 
       return {
-        truncated: WIPED_TABLES.map((table) => getTableConfig(table).name),
+        truncated: plan.wiped.map((table) => getTableConfig(table).name),
         kept: {
           accounts: keptIds.length,
           employees: await tx.$count(employees),
+          properties: await tx.$count(properties),
         },
         removed: {
           accounts: removedAccounts.length,

@@ -16,4 +16,11 @@ export type DatabaseServices = {
   // confirmation (`dto.confirm`) est le nom de la base connectée. Le stockage S3 n'est pas touché. Lève UnauthenticatedError, ForbiddenError,
   // ValidationError, BadRequest (confirmation qui n'est pas le nom de la base : le message dit laquelle) et Conflict (aucun compte système).
   clear(dto: ClearDatabaseDto): Promise<ClearDatabaseResult>
+
+  // `database:truncate`, comme `clear` (même confirmation, mêmes erreurs, même journal). **Garde en plus le catalogue** : les biens avec leurs
+  // photos (leurs médias), la galerie de l'accueil et les biens d'exception — avec les catégories, les types de biens, les marges, les taxes
+  // et les secteurs, que `clear` garde déjà. Vide le reste : clients, locations et ventes (et leur suivi), décorateurs, employés et comptes qui ne
+  // sont pas système, favoris, documents, autres médias, et le journal d'audit (sa première ligne dit ce vidage). Pour reprendre les clients, les
+  // employés et les locations et ventes sans refaire les biens.
+  clearKeepingCatalog(dto: ClearDatabaseDto): Promise<ClearDatabaseResult>
 }
