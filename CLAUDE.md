@@ -228,7 +228,8 @@ besoin, jamais de dossier vide.
   catalogue sans ligne en base ; `role:delete` est réservé au rôle système.
 - **Assistants IA (MCP)** : `POST /api/mcp`, jeton OAuth vérifié par `requireMcpAuth` ; son `sub` passe dans
   `AccountsServicesImpl.runAsUser`, que `getCurrentUser` lit à la place du cookie (mêmes contrôles : compte archivé,
-  suspendu, rôle). Les actions sensibles du compte exigent toujours le cookie. Page d'autorisation `/autorisation`.
+  suspendu, rôle). Les actions sensibles du compte exigent toujours le cookie. Page d'autorisation `/autorisation`. Un employé génère un jeton à son nom
+  (1 h, 8 h, 24 h) dans « Mon profil › Préférences » (`POST /api/v1/mcp-token`, `account.mcp-token-created`).
 - **Vérification des droits** : uniquement dans les `services.ts`, via
   `AccountsServicesImpl.requireUser()` / `requirePermission("resource:action")`, qui lèvent
   `UnauthenticatedError` (401) ou `ForbiddenError` (403).
@@ -416,7 +417,7 @@ via URL signée ou publique selon que le bien est publié.
 - Serveur MCP, premier essai (24/11/2026, branche `feat/serveur-mcp`) : route `POST /api/mcp` protégée par OAuth 2.1 (Better Auth 1.7.27),
   routes de découverte `app/.well-known/`, page `/autorisation`, six outils en lecture seule (`list_clients`, `get_client`, `list_transactions`, `get_transaction`, `list_client_transactions`,
   `get_filter_options`), migration `0038` ; **parcours complet et outils vérifiés en local** (navigateur, jeton, rôles Admin et Employé) ; **essayé avec Claude et
-  ChatGPT : fonctionnel** (24/11/2026) — cf. `decisions/serveur-mcp.md`.
+  ChatGPT : fonctionnel** (24/11/2026) ; carte « Jeton MCP » dans Mon profil › Préférences — cf. `decisions/serveur-mcp.md`.
 - Feature `imports` en place (19/11/2026) : reprise des biens (`POST /api/v1/import/property` : retrouvés par leur nom, mis à jour ou créés) et des locations et ventes de la V1 par `POST /api/v1/import/transaction` (chaque transaction et chaque bien repris inscrit son ajout dans `audit_logs`, à sa date de création de la V1, créé ou mis à jour à la relance — 24/11/2026 : auteur = le vendeur pour une transaction, la session pour un bien ; les décorateurs et employés, créés par l'API ordinaire, datent leur ligne de la création imposée pour le rôle système ; permission `import:run`,
   **réservée au rôle système**), appelée par l'outil Tauri de `dynasty-backup/tools` ; idempotente, sans traçabilité des identifiants (les fiches se
   retrouvent par leur identité), vendeurs supprimés de la V1 repris en fiches archivées, clients « entreprise » — cf. `decisions/reprise-des-biens-v1.md`.

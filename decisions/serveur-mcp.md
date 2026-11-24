@@ -82,6 +82,30 @@ Ce que ça a appris :
 - Le serveur de dev garde un état périmé après l'installation de paquets ou un changement de schéma : le redémarrer.
 - `adminCreateOAuthClient` exige une session : pour un client de test, insérer la ligne dans `oauth_client` (et `oauth_client_resource`).
 
+## Jeton personnel (Mon profil › Préférences)
+
+Une carte « Jeton MCP » dans l'onglet Préférences laisse un employé **générer un jeton d'accès à son nom**, à coller dans un client MCP
+(en-tête `Authorization: Bearer …`) : c'est `pnpm mcp:dev-token` pour les employés, sur n'importe quel serveur (démo, production).
+`POST /api/v1/mcp-token` → `McpServicesImpl.createToken` → `McpWriteRepositoriesImpl.signAccessToken` (`auth.api.signJWT`, mêmes clés,
+émetteur `…/api/auth` et audience que les jetons OAuth ; `azp` = `dynasty8-personal-token`, `jti` unique). Décidé le 24/11/2026 :
+
+- **Durées : 1 h, 8 h (défaut) ou 24 h**, rien d'autre (`MCP_TOKEN_HOURS`). **Affiché une seule fois** (il vit dans l'état de la mutation du
+  navigateur, « Masquer » l'efface) ; la réponse porte `Cache-Control: no-store`. La carte propose de copier le jeton et la commande
+  `claude mcp add … --header "Authorization: Bearer …"`.
+- **Aucune permission propre** : c'est un accès à son propre compte (`requireUser`), avec **les droits de son rôle, ni plus ni moins**.
+  La session est vérifiée avant la saisie.
+- **Pas de mot de passe redemandé** (choix de la personne qui pilote le projet). Conséquence connue : quelqu'un qui détient une session
+  ouverte peut générer un jeton qui **survit à « Se déconnecter de tous les appareils »** jusqu'à son expiration (24 h au plus). À
+  reconsidérer si le serveur devient public : un champ mot de passe dans la carte, comme la suppression du compte.
+- **Pas de révocation** : un jeton est un JWT sans état ; seuls l'archivage ou la suspension du compte le coupent (vérifié : accès refusé
+  tout de suite, jeton encore valide). Une liste de jetons et une révocation demanderaient une table : non faites.
+- **Journal d'audit** : `account.mcp-token-created` (« Jeton MCP généré », ressource `account`, catégorie `account`, événement), sans le
+  jeton ni la durée. La clé commence par sa ressource (règle du catalogue) : ce n'est donc pas `mcp.token-created`, qui aurait demandé une
+  ressource `mcp` entière dans le journal. La ligne n'est écrite qu'**après** la signature.
+- Vérifié le 24/11/2026 : service sur la vraie base (jeton de 60 min, 480 par défaut, 2 h refusée, accepté par `/api/mcp` avec les droits
+  du rôle « Employé », accès coupé à l'archivage, aucune trace du jeton dans le journal) et tests de la route et de la carte.
+  **Route HTTP et carte dans un navigateur : non vérifiées en direct** (le serveur de dev gardait une ancienne version du module).
+
 ## Essayer en local
 
 Le serveur de dev tourne (`pnpm dev`) et `.mcp.json` porte deux entrées, que Claude Code propose d'approuver au prochain lancement de `claude`

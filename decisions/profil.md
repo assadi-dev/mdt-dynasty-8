@@ -187,3 +187,6 @@ En place (journal d'activité réel depuis le 22/11/2026) · 17/10/2026 · `app/
   n'écrivent dans le journal tant que la feature `audit` n'écrit pas.
 - Le formulaire de connexion utilise encore `InputField type="password"` : à passer sur
   `InputPassword` pour homogénéiser.
+- **Carte « Jeton MCP »** (24/11/2026, onglet Préférences, entre « Appareils connectés » et la suppression du compte, qui reste en dernier) :
+  l'employé génère un jeton d'accès MCP à son nom (1 h, 8 h ou 24 h), montré une seule fois — cf. `serveur-mcp.md`, « Jeton personnel ».
+  Pas de trame dans la maquette : dessinée avec `SectionCard`, le sélecteur de la carte Apparence et le bouton or contouré de l'onglet Sécurité.
