@@ -216,10 +216,10 @@ export function GalleryCategoryEditor({
                     onClick={onAddProperties}
                     className={cn(
                       CELL,
-                      "flex flex-col items-center justify-center gap-1.5 rounded-[9px] border border-dashed border-primary/50 bg-primary/6 transition-colors outline-none hover:bg-primary/12 focus-visible:shadow-lux-focus"
+                      "flex flex-col items-center justify-center gap-1.5 rounded-[9px] border border-dashed border-line bg-tint/6 transition-colors outline-none hover:bg-tint/12 focus-visible:shadow-lux-focus"
                     )}
                   >
-                    <span className="grid size-7 place-items-center rounded-full bg-primary/24 text-gold">
+                    <span className="grid size-7 place-items-center rounded-full bg-tint/24 text-gold">
                       <PlusIcon aria-hidden="true" className="size-3.5" />
                     </span>
                     <span className="text-xs font-semibold text-gold-soft">

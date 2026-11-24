@@ -73,7 +73,7 @@ export function BrowserBlocked({
             "grid size-[52px] place-items-center rounded-[14px]",
             reason === "insecure"
               ? "bg-destructive/16 text-danger-text"
-              : "bg-primary/16 text-gold"
+              : "bg-tint/16 text-gold"
           )}
         >
           <Icon className="size-[22px]" />

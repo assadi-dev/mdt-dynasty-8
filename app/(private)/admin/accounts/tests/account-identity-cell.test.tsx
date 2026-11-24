@@ -47,7 +47,7 @@ describe("AccountIdentityCell — avatar", () => {
     expect(screen.queryByText("DW")).not.toBeInTheDocument()
     expect(document.querySelector('[data-slot="avatar"]')).toHaveClass(
       "border",
-      "border-primary/50"
+      "border-line"
     )
   })
 

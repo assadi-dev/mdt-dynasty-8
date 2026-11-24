@@ -51,7 +51,7 @@ export function PropertiesViewToggle({
             className={cn(
               BUTTON,
               active
-                ? "bg-primary/16 text-gold"
+                ? "bg-tint/16 text-gold"
                 : "text-muted-foreground hover:bg-foreground/8 hover:text-foreground"
             )}
           >

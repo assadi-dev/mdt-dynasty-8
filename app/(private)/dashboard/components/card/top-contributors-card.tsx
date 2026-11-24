@@ -86,7 +86,7 @@ export function TopContributorsCard() {
                           "grid size-9 shrink-0 place-items-center rounded-full text-xs font-semibold",
                           isLeader
                             ? "bg-primary text-primary-foreground"
-                            : "bg-primary/16 text-gold"
+                            : "bg-tint/16 text-gold"
                         )}
                       >
                         {toInitials(contributor)}

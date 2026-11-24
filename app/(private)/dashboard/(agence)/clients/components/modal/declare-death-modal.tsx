@@ -58,7 +58,7 @@ export function DeclareDeathModal({
           className={cn(
             "rounded-md border px-3 py-1 text-xs font-bold",
             isDead
-              ? "border-primary/30 bg-primary/16 text-gold"
+              ? "border-tint/30 bg-tint/16 text-gold"
               : "border-foreground/12 text-muted-foreground"
           )}
         >

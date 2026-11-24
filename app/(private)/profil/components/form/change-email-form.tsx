@@ -52,7 +52,7 @@ export function ChangeEmailForm({ currentEmail }: { currentEmail: string }) {
           {...LUX_FIELD}
         />
 
-        <p className="flex items-start gap-2 rounded-md border border-primary/25 bg-primary/8 px-3.5 py-2.5 text-xs text-fg-2">
+        <p className="flex items-start gap-2 rounded-md border border-tint/25 bg-tint/8 px-3.5 py-2.5 text-xs text-fg-2">
           <InfoIcon
             aria-hidden="true"
             className="mt-px size-3.5 shrink-0 text-gold"

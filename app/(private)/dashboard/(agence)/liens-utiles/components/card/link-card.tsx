@@ -32,9 +32,9 @@ const CARD_STAGGER = 0.04
 // Un lien de la direction (public) se distingue d'un lien personnel : bordure et badge or.
 const TONE = {
   agency: {
-    card: "border-primary/25",
-    iconBox: "bg-primary/16 text-gold",
-    badge: "bg-primary/12 text-gold",
+    card: "border-tint/25",
+    iconBox: "bg-tint/16 text-gold",
+    badge: "bg-tint/12 text-gold",
   },
   personal: {
     card: "border-foreground/12",
@@ -116,10 +116,10 @@ export function LinkCard({
         selection
           ? selectable
             ? selected
-              ? "border-primary/50 bg-primary/8"
-              : "hover:border-primary/40"
+              ? "border-line bg-tint/8"
+              : "hover:border-tint/40"
             : ""
-          : "hover:border-primary/40 hover:shadow-lux-gold",
+          : "hover:border-tint/40 hover:shadow-lux-gold",
         !(selection && selectable && selected) && tone.card
       )}
     >
@@ -130,7 +130,7 @@ export function LinkCard({
             className={cn(
               "grid size-[18px] shrink-0 place-items-center rounded-[5px] border transition-colors",
               selected
-                ? "border-primary bg-primary text-primary-foreground"
+                ? "border-primary-edge bg-primary text-primary-foreground"
                 : "border-foreground/30"
             )}
           >

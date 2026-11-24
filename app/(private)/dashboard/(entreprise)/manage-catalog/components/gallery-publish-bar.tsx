@@ -31,7 +31,7 @@ export function GalleryPublishBar({
     <div
       role="region"
       aria-label={text.submit}
-      className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-card py-3 pr-3.5 pl-[18px] shadow-lg"
+      className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-tint/30 bg-card py-3 pr-3.5 pl-[18px] shadow-lg"
     >
       <p
         aria-live="polite"

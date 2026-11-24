@@ -33,7 +33,7 @@ function ClientAvatar({
     <span
       aria-hidden="true"
       className={cn(
-        "grid shrink-0 place-items-center rounded-full bg-primary/16 text-[10px] font-bold text-gold",
+        "grid shrink-0 place-items-center rounded-full bg-tint/16 text-[10px] font-bold text-gold",
         className
       )}
     >

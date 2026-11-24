@@ -109,7 +109,7 @@ function AuditLogFeedRow<T extends AuditLogFeedItem>({
         ) : null}
       </div>
       {item.amount !== null ? (
-        <span className="hidden shrink-0 rounded-full bg-primary/16 px-2.5 py-1 text-xs font-semibold text-gold-soft sm:inline">
+        <span className="hidden shrink-0 rounded-full bg-tint/16 px-2.5 py-1 text-xs font-semibold text-gold-soft sm:inline">
           {formatAmount(item.amount, item.commercialMode === "rental")}
         </span>
       ) : null}

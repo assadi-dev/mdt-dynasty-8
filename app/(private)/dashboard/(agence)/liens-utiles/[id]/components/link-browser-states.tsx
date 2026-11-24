@@ -38,7 +38,7 @@ export function LinkNotFound() {
     >
       <Link
         href={APP_PAGES.links.path}
-        className="inline-flex h-9 items-center rounded-md border border-primary/50 px-4 text-sm font-medium text-gold transition-colors outline-none hover:bg-primary/12 hover:text-gold-soft focus-visible:shadow-lux-focus"
+        className="inline-flex h-9 items-center rounded-md border border-line px-4 text-sm font-medium text-gold transition-colors outline-none hover:bg-tint/12 hover:text-gold-soft focus-visible:shadow-lux-focus"
       >
         {LINK.browser.backToList}
       </Link>

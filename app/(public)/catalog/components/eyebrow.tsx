@@ -13,11 +13,11 @@ type EyebrowProps = {
 export function Eyebrow({ children, rule = "left", className }: EyebrowProps) {
   return (
     <div className={cn("flex items-center gap-3", className)}>
-      <span aria-hidden className="h-px w-11 bg-primary/50" />
+      <span aria-hidden className="h-px w-11 bg-tint/50" />
       <span className="font-lux-body text-[11px] tracking-[0.32em] text-gold-soft uppercase">
         {children}
       </span>
-      {rule === "both" && <span aria-hidden className="h-px w-11 bg-primary/50" />}
+      {rule === "both" && <span aria-hidden className="h-px w-11 bg-tint/50" />}
     </div>
   )
 }

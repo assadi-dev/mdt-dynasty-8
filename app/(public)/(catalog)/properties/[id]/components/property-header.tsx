@@ -34,7 +34,7 @@ export function PropertyHeader({
           className={cn(
             "inline-flex items-center rounded-full border px-4 py-1.5 font-lux-body text-[11px] font-semibold tracking-[1.6px] uppercase",
             available
-              ? "border-primary/40 bg-primary/12 text-gold-soft"
+              ? "border-tint/40 bg-tint/12 text-gold-soft"
               : "border-danger-text/30 bg-destructive/20 text-danger-text"
           )}
         >

@@ -15,7 +15,7 @@ export const LUX_RADIO = {
   labelClassName: "text-fg-2",
   errorClassName: "text-danger-text",
   optionClassName:
-    "border-foreground/12 bg-card text-foreground hover:bg-surface-warm has-[[data-checked]]:border-primary/50 has-[[data-checked]]:bg-primary/12 has-[:focus-visible]:shadow-lux-focus",
+    "border-foreground/12 bg-card text-foreground hover:bg-surface-warm has-[[data-checked]]:border-line has-[[data-checked]]:bg-tint/12 has-[:focus-visible]:shadow-lux-focus",
 }
 
 // Même habillage pour `SelectField` : bouton comme un champ de saisie, liste sombre.
@@ -23,7 +23,7 @@ export const LUX_SELECT = {
   labelClassName: "text-fg-2",
   errorClassName: "text-danger-text",
   triggerClassName:
-    "rounded-md border-foreground/12 bg-card px-3.5 text-foreground data-[size=default]:h-11 data-placeholder:text-meta hover:bg-surface-warm focus-visible:border-ring/50 focus-visible:shadow-lux-focus focus-visible:ring-0 aria-expanded:border-primary/50 dark:bg-card dark:hover:bg-surface-warm",
+    "rounded-md border-foreground/12 bg-card px-3.5 text-foreground data-[size=default]:h-11 data-placeholder:text-meta hover:bg-surface-warm focus-visible:border-ring/50 focus-visible:shadow-lux-focus focus-visible:ring-0 aria-expanded:border-line dark:bg-card dark:hover:bg-surface-warm",
   contentClassName: "ring-foreground/12",
 }
 
@@ -36,7 +36,7 @@ export const LUX_MULTI_COMBOBOX = {
   chipsClassName:
     "min-h-11 w-full gap-1.5 rounded-md border-foreground/12 bg-card px-2 py-1 focus-within:border-ring/50 focus-within:shadow-lux-focus focus-within:ring-0 has-aria-invalid:border-danger-text has-aria-invalid:ring-0 dark:bg-card *:data-[slot=combobox-chip-input]:text-foreground *:data-[slot=combobox-chip-input]:placeholder:text-meta",
   chipClassName:
-    "h-6 rounded-md bg-primary/16 px-2 text-[12px] font-semibold text-gold [&_[data-slot=combobox-chip-remove]]:text-gold [&_[data-slot=combobox-chip-remove]]:hover:bg-primary/20",
+    "h-6 rounded-md bg-tint/16 px-2 text-[12px] font-semibold text-gold [&_[data-slot=combobox-chip-remove]]:text-gold [&_[data-slot=combobox-chip-remove]]:hover:bg-tint/20",
   overflowClassName: "text-[12px] font-semibold text-gold",
   contentClassName: "ring-foreground/12",
 }
@@ -54,7 +54,7 @@ export const LUX_RICH_TEXT = {
   root: "border-foreground/12 bg-card text-foreground focus-within:border-ring/50 focus-within:shadow-lux-focus focus-within:ring-0 dark:bg-card",
   toolbar: "border-foreground/12",
   button:
-    "text-fg-2 hover:bg-foreground/8 hover:text-foreground aria-pressed:bg-primary/16 aria-pressed:text-gold dark:hover:bg-foreground/8",
+    "text-fg-2 hover:bg-foreground/8 hover:text-foreground aria-pressed:bg-tint/16 aria-pressed:text-gold dark:hover:bg-foreground/8",
   // Le sélecteur de style : un bouton sans cadre comme ceux de la barre, une liste sombre (`` : la liste est rendue
   // hors de la fenêtre, donc hors du thème).
   select:
@@ -75,6 +75,6 @@ export const LUX_DATE_PICKER = {
   labelClassName: "text-fg-2",
   errorClassName: "text-danger-text",
   triggerClassName:
-    "h-11 rounded-md border-foreground/12 bg-card px-3.5 text-foreground hover:bg-surface-warm hover:text-foreground aria-expanded:border-primary/50 aria-expanded:bg-card aria-expanded:shadow-lux-focus focus-visible:border-ring/50 focus-visible:shadow-lux-focus focus-visible:ring-0 dark:border-foreground/12 dark:bg-card dark:hover:bg-surface-warm",
+    "h-11 rounded-md border-foreground/12 bg-card px-3.5 text-foreground hover:bg-surface-warm hover:text-foreground aria-expanded:border-line aria-expanded:bg-card aria-expanded:shadow-lux-focus focus-visible:border-ring/50 focus-visible:shadow-lux-focus focus-visible:ring-0 dark:border-foreground/12 dark:bg-card dark:hover:bg-surface-warm",
   contentClassName: "ring-foreground/12",
 }

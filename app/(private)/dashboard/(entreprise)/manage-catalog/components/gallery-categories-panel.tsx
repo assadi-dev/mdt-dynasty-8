@@ -115,11 +115,11 @@ export function GalleryCategoriesPanel({
           type="button"
           disabled={remaining <= 0}
           onClick={onAdd}
-          className="flex h-10 items-center justify-center gap-2 rounded-[10px] border border-primary/40 text-[12.5px] font-semibold text-gold transition-colors outline-none hover:bg-primary/8 focus-visible:shadow-lux-focus disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
+          className="flex h-10 items-center justify-center gap-2 rounded-[10px] border border-tint/40 text-[12.5px] font-semibold text-gold transition-colors outline-none hover:bg-tint/8 focus-visible:shadow-lux-focus disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
         >
           <PlusIcon aria-hidden="true" className="size-3.5" />
           {text.add}
-          <span className="rounded-full bg-primary/24 px-[7px] py-0.5 text-[10.5px] font-semibold">
+          <span className="rounded-full bg-tint/24 px-[7px] py-0.5 text-[10.5px] font-semibold">
             {remaining > 0 ? text.remaining(remaining) : text.full}
           </span>
         </button>

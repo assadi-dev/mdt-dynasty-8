@@ -42,8 +42,8 @@ export const OPERATOR_TONES = {
 export const TAX_TONE = {
   icon: ReceiptIcon,
   text: "text-gold",
-  soft: "bg-primary/16",
-  border: "border-primary/30",
+  soft: "bg-tint/16",
+  border: "border-tint/30",
   bar: "bg-primary",
 } as const satisfies ChargeTone
 
@@ -51,7 +51,7 @@ export const TAX_TONE = {
 export const ZONE_TONE = {
   icon: MapPinIcon,
   text: "text-gold",
-  soft: "bg-primary/16",
-  border: "border-primary/30",
+  soft: "bg-tint/16",
+  border: "border-tint/30",
   bar: "bg-primary",
 } as const satisfies ChargeTone

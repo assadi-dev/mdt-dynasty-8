@@ -30,7 +30,7 @@ export function SectionCard({
       <header className="flex items-start gap-3">
         <span
           aria-hidden="true"
-          className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/16 text-gold"
+          className="grid size-9 shrink-0 place-items-center rounded-lg bg-tint/16 text-gold"
         >
           <Icon className="size-[18px]" />
         </span>

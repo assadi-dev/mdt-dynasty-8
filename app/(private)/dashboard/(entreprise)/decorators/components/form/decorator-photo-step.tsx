@@ -82,7 +82,7 @@ export function DecoratorPhotoStep({
             variant="ghost"
             size="sm"
             onClick={onKeepCurrent}
-            className="-ml-2.5 h-8 rounded-md px-2.5 text-xs font-semibold text-gold hover:bg-primary/12 hover:text-gold-soft"
+            className="-ml-2.5 h-8 rounded-md px-2.5 text-xs font-semibold text-gold hover:bg-tint/12 hover:text-gold-soft"
           >
             {T.restore}
           </Button>

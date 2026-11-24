@@ -21,6 +21,10 @@ Page `/admin/audit-logs` (`APP_PAGES.audit`), menu **Administration › Journal 
 **`audit-log:read-all`** (le rôle système et le Patron) : chacun voit **ses propres** actions dans l'onglet « Mes activités » de « Mon profil » (`audit-log:read`),
 jamais ici.
 
+**Thème « dynasty » (23/11/2026)** : la liste existe aussi dans le thème vert, jaune et encre, variante C « Forêt » **retenue** (barre latérale verte, jaune sur le bouton plein et la sélection, 4 lignes cochées et
+barre d'actions affichées, étiquettes « Supprimé » et « Restauré » avec icône). Trame Open Design `journal-audit-dynasty-foret.html`, capture `images/bo-journal-audit-dynasty-foret-v4.png` ; variantes écartées
+`…-prairie-v4.png` et `…-soleil-v4.png`. Les six autres trames ne sont pas déclinées. Cf. [palette-dynasty.md](../palette-dynasty.md).
+
 ## Décision de mise en page : détail dans une fenêtre scrollable, pas dans un aside
 
 Choix de l'utilisateur, le 20/11/2026 : **le détail d'une ligne s'ouvre dans une fenêtre à corps scrollable**, pas dans un panneau latéral. Raison : le journal doit

@@ -38,7 +38,7 @@ export function AdjustmentPreview({
   return (
     <div
       aria-live="polite"
-      className="flex flex-col gap-3 rounded-xl border border-primary/30 bg-primary/8 p-3.5 sm:gap-2 sm:p-3"
+      className="flex flex-col gap-3 rounded-xl border border-tint/30 bg-tint/8 p-3.5 sm:gap-2 sm:p-3"
     >
       <div className="flex items-center gap-2">
         <CalculatorIcon

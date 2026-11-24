@@ -16,7 +16,7 @@ export function ProfilePhotoFrame({
   return (
     <div
       className={cn(
-        "grid aspect-square w-24 shrink-0 place-items-center overflow-hidden rounded-lg border border-foreground/12 bg-primary/16",
+        "grid aspect-square w-24 shrink-0 place-items-center overflow-hidden rounded-lg border border-foreground/12 bg-tint/16",
         className
       )}
     >

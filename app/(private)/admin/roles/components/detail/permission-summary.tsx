@@ -64,7 +64,7 @@ export function PermissionSummary({
                 </p>
                 <ul className="flex min-w-0 flex-1 flex-wrap gap-1.5">
                   {fullControl ? (
-                    <li className="rounded-xs bg-primary/16 px-1.5 py-0.5 text-[11px] font-medium text-gold-soft">
+                    <li className="rounded-xs bg-tint/16 px-1.5 py-0.5 text-[11px] font-medium text-gold-soft">
                       {actionLabel(wildcardOf(page.resource))}
                     </li>
                   ) : granted.length === 0 ? (
@@ -75,7 +75,7 @@ export function PermissionSummary({
                     granted.map((permission) => (
                       <li
                         key={permission}
-                        className="rounded-xs bg-primary/16 px-1.5 py-0.5 text-[11px] font-medium text-gold-soft"
+                        className="rounded-xs bg-tint/16 px-1.5 py-0.5 text-[11px] font-medium text-gold-soft"
                       >
                         {actionLabel(permission)}
                       </li>

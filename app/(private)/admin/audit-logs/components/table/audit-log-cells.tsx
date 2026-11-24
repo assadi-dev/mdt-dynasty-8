@@ -72,7 +72,7 @@ const PILL =
 export function AuditLogTag({ log }: { log: AuditLogFeedItem }) {
   if (log.amount === null) return null
   return (
-    <span className={`${PILL} bg-primary/16 text-gold-soft`}>
+    <span className={`${PILL} bg-tint/16 text-gold-soft`}>
       {formatAmount(log.amount, log.commercialMode === "rental")}
     </span>
   )
@@ -90,7 +90,7 @@ const TYPE_BADGE: Record<
   },
   updated: {
     icon: PencilIcon,
-    className: "border-primary/30 bg-primary/12 text-gold-soft",
+    className: "border-tint/30 bg-tint/12 text-gold-soft",
   },
   deleted: {
     icon: Trash2Icon,

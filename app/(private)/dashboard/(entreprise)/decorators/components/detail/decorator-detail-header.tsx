@@ -46,7 +46,7 @@ export function DecoratorDetailHeader({
       : null
 
   return (
-    <header className="dark relative flex h-60 flex-col justify-between overflow-hidden bg-primary/12">
+    <header className="dark relative flex h-60 flex-col justify-between overflow-hidden bg-tint/12">
       {photoUrl ? (
         // Image servie par `/api/v1/media` : `next/image` n'a rien à optimiser ici.
         // eslint-disable-next-line @next/next/no-img-element

@@ -790,6 +790,75 @@ describe("journal d'audit", () => {
     })
   })
 
+  describe("création reprise de la V1 (date de création imposée)", () => {
+    const imposed = "2026-10-30T22:50:48.000Z"
+    const create = () =>
+      DecoratorsServicesImpl.create({
+        firstName: "Rose",
+        lastName: "De Bellombre",
+        createdAt: imposed,
+      })
+
+    beforeEach(() => {
+      write.create.mockResolvedValue(saved)
+      read.findById.mockResolvedValue(row)
+    })
+
+    test("le rôle système : la ligne du journal est datée de la création du décorateur, la session en est l'auteur", async () => {
+      accounts.requirePermission.mockResolvedValue({
+        employeeId: "emp-1",
+        role: { kind: "system" },
+      } as never)
+
+      await create()
+
+      expect(audit.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          authorId: "emp-1",
+          action: "decorator.created",
+          createdAt: new Date(imposed),
+        })
+      )
+    })
+
+    test.each([
+      ["un rôle personnalisé", { kind: "custom" }],
+      ["un rôle par défaut", { kind: "default" }],
+      ["aucun rôle", null],
+    ])(
+      "%s ne peut pas antidater le journal : la ligne est datée à l'écriture",
+      async (_label, role) => {
+        accounts.requirePermission.mockResolvedValue({
+          employeeId: "emp-1",
+          role,
+        } as never)
+
+        await create()
+
+        expect(audit.record).toHaveBeenCalledTimes(1)
+        expect(audit.record.mock.calls[0][0]).not.toHaveProperty("createdAt")
+        // Le décorateur, lui, garde la date imposée : seul le journal est protégé.
+        expect(write.create).toHaveBeenCalledWith(
+          expect.objectContaining({ createdAt: new Date(imposed) })
+        )
+      }
+    )
+
+    test("le rôle système sans date imposée : la ligne n'est pas datée", async () => {
+      accounts.requirePermission.mockResolvedValue({
+        employeeId: "emp-1",
+        role: { kind: "system" },
+      } as never)
+
+      await DecoratorsServicesImpl.create({
+        firstName: "Rose",
+        lastName: "De Bellombre",
+      })
+
+      expect(audit.record.mock.calls[0][0]).not.toHaveProperty("createdAt")
+    })
+  })
+
   test("modification : l'ancienne et la nouvelle valeur ; la photo n'est pas relue", async () => {
     read.findById.mockResolvedValue(row)
     write.update.mockResolvedValue({

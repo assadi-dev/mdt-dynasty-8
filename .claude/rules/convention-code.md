@@ -207,16 +207,21 @@ TanStack Query et nuqs) rend l'unique `Dialog`. Détail et raisons : `decisions/
 ## Couleurs et thème
 
 21. **Un composant n'écrit que des jetons sémantiques**, jamais une primitive `lux-*` ni une couleur en dur
-    (hex, `emerald-400`…) : le site a deux modes (Ivoire en clair, lux en sombre, `app/globals.css`) et seuls
-    les jetons prennent la valeur du mode. `bg-background`, `text-foreground`, `bg-card`, `border-border`,
+    (hex, `emerald-400`…) : le site a trois thèmes (dynasty par défaut, Ivoire en clair, lux en sombre,
+    `app/globals.css`) et seuls les jetons prennent la valeur du thème. `bg-background`, `text-foreground`, `bg-card`, `border-border`,
     `bg-primary` + `text-primary-foreground` (l'or **en fond**), `text-gold` (texte et icônes dorés),
     `text-meta`, `text-fg-2`, `text-danger-text`, `text-success`… ; la liste et les règles sont dans
     `CLAUDE.md`, section « Design ». Un état qui n'a pas de jeton (une teinte nouvelle) s'ajoute à
-    `globals.css` avec ses **deux** valeurs, clair et sombre, plutôt que d'écrire un hex dans le composant.
+    `globals.css` avec ses valeurs **pour chaque thème** (`:root`, `.dark`, `.dynasty`), plutôt que d'écrire un hex
+    dans le composant. **Une teinte, un filet ou un contour n'est jamais `primary/N`** (jaune en dynasty, invisible
+    sur l'ivoire) : `bg-tint/16` et `border-tint/30` pour du décor (jamais seuls pour un état : moins de 3:1),
+    `border-line` (bouton contour) ou `border-tint` plein (élément choisi, actif ou ouvert, sur une teinte),
+    `border-primary-edge` (bord d'un fond `bg-primary` seulement : case cochée, interrupteur, rond d'un radio).
 22. **Ce qui est posé sur une photo, la navbar flottante et le pied de page du catalogue** sont des îlots
     encre : la classe **`dark`** sur l'élément leur rend les valeurs sombres dans les deux modes. On ne la
     pose pas sur un conteneur qui mêle photo et papier (une carte avec sa légende) : seulement sur la zone
-    de la photo et ses pastilles. Le critère de sortie est le contraste : texte ≥ 4,5:1 (≥ 3:1 au-dessus de 24 px)
-    dans **les deux** modes.
+    de la photo et ses pastilles. En dynasty, la barre latérale, la navbar et le pied de page sont des îlots **verts** :
+    classe **`isle`** en plus de `dark` (sans effet hors dynasty). Le critère de sortie est le contraste : texte ≥ 4,5:1
+    (≥ 3:1 au-dessus de 24 px) dans **tous** les thèmes.
 
 <!-- END:code-conventions -->

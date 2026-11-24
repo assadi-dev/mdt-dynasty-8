@@ -1,12 +1,12 @@
 {
   "schemaVersion": "od-design-system-project/v1",
   "id": "dynasty-8-lux",
-  "name": "Dynasty 8 Lux V4 + Ivoire",
+  "name": "Dynasty 8 Lux V4 + Ivoire + dynasty",
   "category": "Real Estate",
-  "description": "Design system de Dynasty 8 (agence immobilière GTA RP) en deux modes : Ivoire, le clair par défaut (papier #F1EDE4, encre brune, bronze pour le texte doré), et lux, le sombre (encre, or, crème). Les îlots posés sur une photo, la navbar et le pied de page du catalogue restent encre dans les deux modes.",
+  "description": "Design system de Dynasty 8 (agence immobilière GTA RP) en trois thèmes : dynasty, le thème par défaut du site (papier ivoire #F1EDE4, vert #18713C, jaune #F2C335, encre #141412, îlots verts), Ivoire, le clair d'origine (encre brune, bronze pour le texte doré), et lux, le sombre (encre, or, crème). Les îlots posés sur une photo restent encre dans tous les thèmes.",
   "source": {
     "type": "user",
-    "origin": "dynasty-8 : maquette/design-tokens-v4.md (sombre), maquette/palette-ivoire.md (clair), app/globals.css, maquette/decisions/*.md"
+    "origin": "dynasty-8 : maquette/design-tokens-v4.md (sombre), maquette/palette-ivoire.md (clair), maquette/palette-dynasty.md (dynasty), app/globals.css, maquette/decisions/*.md"
   },
   "files": {
     "design": "DESIGN.md",

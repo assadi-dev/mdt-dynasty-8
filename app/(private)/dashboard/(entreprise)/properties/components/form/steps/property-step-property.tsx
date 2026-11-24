@@ -59,7 +59,7 @@ function CapacityStrip({ control }: { control: Control<CreatePropertyDto> }) {
           const message = fieldState.error?.message
           return (
             <div className="flex flex-col gap-2">
-              <div className="flex items-center gap-3 rounded-[10px] bg-primary/16 px-3.5 py-2.5">
+              <div className="flex items-center gap-3 rounded-[10px] bg-tint/16 px-3.5 py-2.5">
                 <PackageIcon
                   aria-hidden="true"
                   className="size-[15px] shrink-0 text-gold"
@@ -83,7 +83,7 @@ function CapacityStrip({ control }: { control: Control<CreatePropertyDto> }) {
                     suffix={PROPERTY.form.chestCapacityUnit}
                     invalid={!!message}
                     aria-describedby={message ? errorId : undefined}
-                    className="h-[34px] rounded-lg border-primary bg-background px-2.5 focus-within:border-ring focus-within:shadow-lux-focus focus-within:ring-0 data-[invalid]:border-danger-text data-[invalid]:ring-0"
+                    className="h-[34px] rounded-lg border-tint bg-background px-2.5 focus-within:border-ring focus-within:shadow-lux-focus focus-within:ring-0 data-[invalid]:border-danger-text data-[invalid]:ring-0"
                     inputClassName="text-[13px] font-medium text-foreground"
                     suffixClassName="text-xs text-muted-foreground"
                   />

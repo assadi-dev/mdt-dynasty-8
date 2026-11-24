@@ -161,7 +161,7 @@ export function PropertyField({
                                 {T.unavailable}
                               </span>
                             )}
-                            <span className="shrink-0 rounded-full bg-primary/12 px-2 py-1 text-[11px] leading-none font-semibold text-gold">
+                            <span className="shrink-0 rounded-full bg-tint/12 px-2 py-1 text-[11px] leading-none font-semibold text-gold">
                               {
                                 PROPERTY.form.commercialModes[
                                   property.commercialMode

@@ -20,7 +20,7 @@ import { useRoleForm } from "../../hooks/use-role-form"
 import { countActions, toActionCountLabel } from "../../services/roles.utils"
 
 const START_CARD =
-  "border-foreground/12 bg-card text-foreground hover:bg-surface-warm has-[[data-checked]]:border-primary/50 has-[[data-checked]]:bg-primary/12 has-[:focus-visible]:shadow-lux-focus"
+  "border-foreground/12 bg-card text-foreground hover:bg-surface-warm has-[[data-checked]]:border-line has-[[data-checked]]:bg-tint/12 has-[:focus-visible]:shadow-lux-focus"
 
 // Le formulaire de création d'un rôle : son nom, son point de départ (de zéro, ou la copie d'un rôle
 // dont on reprend les actions) et sa place dans la hiérarchie. Les champs entrent en cascade à
@@ -92,7 +92,7 @@ export function RoleForm({
             cardClassName={START_CARD}
             titleClassName="text-foreground"
             descriptionClassName="text-meta"
-            indicatorClassName="border-foreground/30 group-has-[[data-checked]]/card:border-primary"
+            indicatorClassName="border-foreground/30 group-has-[[data-checked]]/card:border-primary-edge"
             indicatorDotClassName="bg-primary group-has-[[data-checked]]/card:scale-100"
           />
           {start === "copy" ? (

@@ -127,7 +127,7 @@ export function BasePriceField({
                   type="button"
                   variant="ghost"
                   onClick={onEdit}
-                  className="ml-auto h-8 gap-1.5 rounded-lg px-2.5 text-[12.5px] font-medium text-gold hover:bg-primary/12 hover:text-gold"
+                  className="ml-auto h-8 gap-1.5 rounded-lg px-2.5 text-[12.5px] font-medium text-gold hover:bg-tint/12 hover:text-gold"
                 >
                   <PencilIcon aria-hidden="true" className="size-3.5" />
                   {T.edit}

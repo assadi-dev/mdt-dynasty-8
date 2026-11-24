@@ -3,6 +3,8 @@
 import * as React from "react"
 import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes"
 
+import { DEFAULT_THEME, THEME_NAMES } from "@/constants/theme"
+
 function ThemeProvider({
   children,
   ...props
@@ -10,7 +12,8 @@ function ThemeProvider({
   return (
     <NextThemesProvider
       attribute="class"
-      defaultTheme="system"
+      themes={[...THEME_NAMES]}
+      defaultTheme={DEFAULT_THEME}
       enableSystem
       disableTransitionOnChange
       {...props}
@@ -36,6 +39,8 @@ function isTypingTarget(target: EventTarget | null) {
 
 function ThemeHotkey() {
   const { resolvedTheme, setTheme } = useTheme()
+  // Le thème d'où l'on est parti : la touche y revient. Par défaut, dynasty (le thème par défaut du site).
+  const previous = React.useRef<string>(DEFAULT_THEME)
 
   React.useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -47,7 +52,7 @@ function ThemeHotkey() {
         return
       }
 
-      if (event.key.toLowerCase() !== "d") {
+      if (event.key?.toLowerCase() !== "d") {
         return
       }
 
@@ -55,7 +60,12 @@ function ThemeHotkey() {
         return
       }
 
-      setTheme(resolvedTheme === "dark" ? "light" : "dark")
+      if (resolvedTheme === "dark") {
+        setTheme(previous.current)
+      } else {
+        previous.current = resolvedTheme ?? DEFAULT_THEME
+        setTheme("dark")
+      }
     }
 
     window.addEventListener("keydown", onKeyDown)

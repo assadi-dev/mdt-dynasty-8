@@ -128,7 +128,7 @@ export function AuditLogDetailBody({ detail }: { detail: AuditLogDetail }) {
       {snapshot.length > 0 ? (
         <>
           {isDeletion(detail.action) && detail.restorable ? (
-            <p className="rounded-xl border border-primary/30 bg-primary/8 px-3 py-2.5 text-[12.5px] text-fg-2">
+            <p className="rounded-xl border border-tint/30 bg-tint/8 px-3 py-2.5 text-[12.5px] text-fg-2">
               {AUDIT_LOG.detail.deletedNotice}
             </p>
           ) : null}
