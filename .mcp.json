@@ -30,6 +30,21 @@
     "motion-plus": {
       "type": "http",
       "url": "https://mcp.motion.dev/plus"
+    },
+    "dynasty8": {
+      "type": "http",
+      "url": "http://localhost:3000/api/mcp",
+      "oauth": {
+        "clientId": "dynasty8-dev-claude-code",
+        "callbackPort": 8765
+      }
+    },
+    "dynasty8-token": {
+      "type": "http",
+      "url": "http://localhost:3000/api/mcp",
+      "headers": {
+        "Authorization": "Bearer ${DYNASTY8_MCP_TOKEN:-}"
+      }
     }
   }
 }
