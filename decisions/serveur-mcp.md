@@ -27,9 +27,16 @@ Les assistants IA (Claude, ChatGPT…) lisent les données de l'agence par le pr
 - **Outils, lecture seule** (`readOnlyHint`) : entrées décrites pour le modèle (`describe`), schémas plats distincts de ceux des features
   (`listClientsSchema` accepte du texte de query string et passe par des `pipe`, que le modèle n'envoie pas ; le service revalide) ; 10 éléments
   par page par défaut, 50 au plus ; une erreur de refus (4xx) devient un résultat `isError` lisible, une panne reste générique et part dans
-  les journaux. **Livré : `list_clients`.** À faire : `get_client`, `list_transactions` (filtres : statuts, mode, types, secteurs, catégorie,
-  type de bien, client, bien, vendeur), `get_transaction`, `list_client_transactions` (`collectionsByClient`), et **`get_filter_options`** :
-  les filtres prennent des identifiants qu'un agent ne peut pas deviner, l'outil rend statuts, modes, secteurs, types et catégories avec leurs id et nom.
+  les journaux. **Six outils livrés**, enregistrés par `features/mcp/tools/index.ts` :
+  `list_clients`, `get_client`, `list_transactions`, `get_transaction`, `list_client_transactions` (`collectionsByClient` : le client est un
+  argument, pas un filtre) et `get_filter_options`. Les filtres de `list_transactions` : statuts (tableau), mode, types de transaction, secteurs
+  (`none` garde aussi les transactions dont la marge n'a pas de secteur), catégorie et type du bien, client, bien, vendeur, recherche (bien, client,
+  vendeur, n° de clé ou de facture : retrouver un vendeur par son nom passe par `search`), tri et pagination. Les transactions rendent l'entité
+  entière (client, bien, vendeur, secteur, statut, prix de base, marge et taxes figées, `total`) : montants en dollars entiers.
+  **`get_filter_options`** : les filtres prennent des identifiants qu'un agent ne peut pas deviner, l'outil rend statuts et modes (les mots de la V1 :
+  « Résilié », « Perquisition »…), secteurs, marges, types et catégories de biens avec leur id et leur nom. **Chaque section est lue avec la permission
+  de sa feature** (`zone:read`, `transaction-type:read` ; types et catégories de biens : lecture publique) : une section refusée au rôle est `null`
+  et expliquée dans `unavailable`, les autres restent lues ; `truncated` nomme une liste plus longue que la page (100). Aucun outil n'écrit.
 - **Base** : `0038_serveur_mcp.sql` (appliquée sur la base locale le 24/11/2026), 8 tables ajoutées (`jwks`, `oauth_client`, `oauth_resource`, `oauth_client_resource`, `oauth_refresh_token`,
   `oauth_access_token`, `oauth_consent`, `oauth_client_assertion`), aucune table existante modifiée. `schemas/auth.ts` : tables telles que générées
   (`pnpm dlx auth@latest generate`, écrit dans un fichier à part puis fusionné pour ne pas écraser les ajouts à la main).
@@ -55,6 +62,15 @@ supprimés à la fin :
 4. **compte archivé après l'émission du jeton** : le jeton reste valide mais l'accès tombe aussitôt (résultat d'outil `isError`, « Authentification
    requise. », HTTP 200) ; jeton falsifié, mauvaise audience : 401 ; sans jeton : 401 avec `WWW-Authenticate` vers
    `/.well-known/oauth-protected-resource/api/mcp`.
+
+**Les six outils, vérifiés le 24/11/2026** sur le serveur de dev, avec un jeton Admin puis un employé de test au rôle « Employé » (supprimé) :
+2 199 transactions et 858 clients lus ; filtres de statut, de mode, de secteur (« Nord » : 1 739), de catégorie et de recherche corrects ; tri par
+total ; `get_client` et `list_client_transactions` cohérents (`contractCount` = total des transactions du client) ; un id inconnu rend
+`isError` avec le message du service (« Client introuvable. ») sauf `list_client_transactions`, qui rend une page vide ; plafond de 50 par page,
+statut inconnu et mode inconnu refusés par le schéma d'entrée. **Le rôle « Employé » lit clients et transactions, mais pas les secteurs ni les
+marges** : son `get_filter_options` rend ces deux sections `null` (« Permission manquante : zone:read. »), donc un agent à ce rôle ne peut pas
+filtrer par secteur ni par marge, seulement par statut, mode, catégorie, type de bien, client, bien et recherche. Ce n'est pas corrigé : le RBAC
+(« une action autorisée s'applique à toutes les données ») reste la seule règle, à donner `zone:read` / `transaction-type:read` au rôle si on veut ces filtres.
 
 Ce que ça a appris :
 
