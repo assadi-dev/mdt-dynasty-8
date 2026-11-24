@@ -187,6 +187,8 @@ En place (journal d'activité réel depuis le 22/11/2026) · 17/10/2026 · `app/
   n'écrivent dans le journal tant que la feature `audit` n'écrit pas.
 - Le formulaire de connexion utilise encore `InputField type="password"` : à passer sur
   `InputPassword` pour homogénéiser.
-- **Carte « Jeton MCP »** (24/11/2026, onglet Préférences, entre « Appareils connectés » et la suppression du compte, qui reste en dernier) :
-  l'employé génère un jeton d'accès MCP à son nom (1 h à 12 mois, ou « Jamais » = 10 ans), montré une seule fois — cf. `serveur-mcp.md`, « Jeton personnel ».
+- **Onglet « MCP » et carte « Jeton MCP »** (24/11/2026) : un cinquième onglet, le dernier (`?view=mcp`), ouvert à tout employé (aucun droit
+  requis : c'est un accès à son propre compte). La carte avait d'abord été posée dans Préférences ; déplacée dans son onglet le jour même. L'employé
+  y génère un jeton d'accès MCP à son nom (1 h à 12 mois, ou « Jamais » = 10 ans), montré une seule fois — cf. `serveur-mcp.md`, « Jeton personnel ».
+  Le panneau n'est **pas** `keepMounted` : le jeton disparaît de l'écran dès qu'on quitte l'onglet (testé). Préférences retrouve ses quatre cartes.
   Pas de trame dans la maquette : dessinée avec `SectionCard`, le sélecteur de la carte Apparence et le bouton or contouré de l'onglet Sécurité.

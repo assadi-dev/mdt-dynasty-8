@@ -82,9 +82,9 @@ Ce que ça a appris :
 - Le serveur de dev garde un état périmé après l'installation de paquets ou un changement de schéma : le redémarrer.
 - `adminCreateOAuthClient` exige une session : pour un client de test, insérer la ligne dans `oauth_client` (et `oauth_client_resource`).
 
-## Jeton personnel (Mon profil › Préférences)
+## Jeton personnel (Mon profil › MCP)
 
-Une carte « Jeton MCP » dans l'onglet Préférences laisse un employé **générer un jeton d'accès à son nom**, à coller dans un client MCP
+Une carte « Jeton MCP » dans l'onglet **MCP** de Mon profil laisse un employé **générer un jeton d'accès à son nom**, à coller dans un client MCP
 (en-tête `Authorization: Bearer …`) : c'est `pnpm mcp:dev-token` pour les employés, sur n'importe quel serveur (démo, production).
 `POST /api/v1/mcp-token` → `McpServicesImpl.createToken` → `McpWriteRepositoriesImpl.signAccessToken` (`auth.api.signJWT`, mêmes clés,
 émetteur `…/api/auth` et audience que les jetons OAuth ; `azp` = `dynasty8-personal-token`, `jti` unique). Décidé le 24/11/2026 :

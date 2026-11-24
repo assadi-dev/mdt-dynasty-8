@@ -219,7 +219,7 @@ export type McpListClientTransactionsInput = z.infer<
 // `get_filter_options` ne prend aucun paramètre.
 export const mcpGetFilterOptionsInputSchema = z.object({})
 
-// Le jeton d'accès MCP qu'un employé génère pour lui-même (Mon profil › Préférences), à coller dans un client MCP (en-tête
+// Le jeton d'accès MCP qu'un employé génère pour lui-même (Mon profil › MCP), à coller dans un client MCP (en-tête
 // `Authorization: Bearer …`). Un jeton ne se révoque pas avant son expiration : seul l'archivage ou la suspension du compte le coupe
 // (`AccountsServicesImpl.getCurrentUser`).
 //

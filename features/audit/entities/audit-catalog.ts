@@ -162,7 +162,7 @@ export const AUDIT_ACTION_CATALOG: Record<AuditAction, AuditActionDef> = {
     kind: "event",
     category: "account",
   },
-  // Un employé génère un jeton d'accès MCP à son nom (Mon profil › Préférences) : la ligne ne porte ni le jeton ni sa durée.
+  // Un employé génère un jeton d'accès MCP à son nom (Mon profil › MCP) : la ligne ne porte ni le jeton ni sa durée.
   "account.mcp-token-created": {
     resource: "account",
     kind: "event",
