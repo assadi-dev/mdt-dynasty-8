@@ -165,6 +165,17 @@ couverture (`/api/v1/media?key=`). Elle n'est pas la liste de cette page : `prop
 - Partagé : `DataTable` accepte `search.className` et `rowClassName` ; le bouton « Colonnes » a son état ouvert.
 - Tests : `tests/properties-page.test.tsx` (barre d'outils, filtres), `properties-table-cells.test.tsx` (cellules, interrupteurs, menu, sélection), `properties-cards.test.tsx` (vue cartes, défilement infini), `property-cover.test.tsx`, `properties-cache.test.ts`.
 
+## Droits (24/11/2026)
+
+- **Le lien « Biens » du menu « Gestion de l'entreprise » demande `manage-property:read`** : une ressource RBAC d'accès à la page,
+  comme `manage-property-types-and-categories` (rangée dans « Gestion de l'entreprise » de l'éditeur de rôles, libellé « Biens »).
+  Avant, l'entrée n'avait aucune permission et tout compte la voyait. Ce que l'on fait sur la page reste gouverné par `property:*`,
+  vérifié par l'API ; la page elle-même n'est pas encore verrouillée par URL (pas d'« Accès restreint », contrairement à
+  `/dashboard/property-types-and-categories`).
+- Le Patron l'obtient au prochain `pnpm db:seed` (`completeDefaultPermissions` : contrôle total d'une ressource sans aucune ligne). Le
+  Manageur et l'Employé ne la reçoivent pas (`ENTRY_GRADE_PERMISSIONS` ne la contient pas) : leur menu perd « Biens » tant que l'Admin
+  ne la leur accorde pas.
+
 ## Reste à faire
 
 - **API** : une liste allégée (la couverture seule, pas toutes les photos signées) et les libellés du type et de la
