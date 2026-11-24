@@ -103,20 +103,22 @@ describe("PATCH /role/[id]", () => {
 })
 
 describe("DELETE /role/[id]", () => {
-  test("lit le rôle d'accueil dans la query string et répond 204", async () => {
+  test("appelle le service avec l'id seul et répond 204", async () => {
     const response = await DELETE(
-      request("role/role-id?reassignToId=heir", { method: "DELETE" }),
+      request("role/role-id", { method: "DELETE" }),
       ctx("role-id")
     )
-    expect(roles.delete).toHaveBeenCalledWith("role-id", {
-      reassignToId: "heir",
-    })
+    expect(roles.delete).toHaveBeenCalledWith("role-id")
     expect(response.status).toBe(204)
   })
 
-  test("sans query string, le service reçoit un objet vide", async () => {
-    await DELETE(request("role/role-id", { method: "DELETE" }), ctx("role-id"))
-    expect(roles.delete).toHaveBeenCalledWith("role-id", {})
+  test("répond 409 quand des membres ont encore le rôle", async () => {
+    roles.delete.mockRejectedValue(new Conflict("Ce rôle a encore 2 membres."))
+    const response = await DELETE(
+      request("role/role-id", { method: "DELETE" }),
+      ctx("role-id")
+    )
+    expect(response.status).toBe(409)
   })
 })
 

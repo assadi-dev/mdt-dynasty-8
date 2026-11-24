@@ -34,6 +34,9 @@ export const PERMISSION_CATALOG = {
   "property-type": ["read", "create", "update", "delete"],
   "property-category": ["read", "create", "update", "delete"],
   "transaction-type": ["read", "create", "update", "delete"],
+  // L'accès à la page « Biens » du menu « Gestion de l'entreprise » (`/dashboard/properties`) : le lien du menu. Ce que l'on y fait
+  // reste gouverné par `property:*`, que l'API vérifie.
+  "manage-property": ["read"],
   "manage-property-exceptions": ["read", "create", "update", "delete"],
   "manage-catalog": ["read", "create", "update", "delete"],
   // L'accès à la page « Types et catégories » (`/dashboard/property-types-and-categories`) : lien du menu et
@@ -116,10 +119,10 @@ export const PERMISSION_KEYS: readonly [Permission, ...Permission[]] = [
   ...WILDCARD_PERMISSIONS,
 ]
 
-// Réservées au rôle système : le Patron crée et modifie des rôles, mais n'en supprime jamais, ne
-// lance pas le peuplement du suivi des transactions et ne reprend pas les données de la V1.
+// Réservées au rôle système : un autre rôle ne lance pas le peuplement du suivi des transactions, ne
+// reprend pas les données de la V1 et ne purge pas le journal. `role:delete` n'en fait plus partie
+// (décidé le 24/11/2026) : un rôle qui la possède supprime les rôles de rang inférieur sans membre.
 export const SYSTEM_ONLY_PERMISSIONS: readonly ActionPermission[] = [
-  "role:delete",
   "transaction-stats:populate",
   "import:run",
   "audit-log:delete",
@@ -186,8 +189,8 @@ export function collapsePermissions(permissions: readonly Permission[]) {
   )
 }
 
-// Une action réservée au système, ou un contrôle total qui en emporterait une (`role:*` comprend
-// `role:delete`) : elle ne se range dans aucun autre rôle.
+// Une action réservée au système, ou un contrôle total qui en emporterait une (`audit-log:*` comprend
+// `audit-log:purge`) : elle ne se range dans aucun autre rôle.
 export function isSystemOnlyPermission(permission: Permission) {
   return actionsIn([permission]).some((action) =>
     SYSTEM_ONLY_PERMISSIONS.includes(action)

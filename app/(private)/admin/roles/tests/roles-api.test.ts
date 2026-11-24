@@ -95,25 +95,17 @@ describe("updateRoleApi", () => {
 })
 
 describe("removeRoleApi", () => {
-  test("envoie le rôle d'accueil en query string et ne lit pas de corps (204)", async () => {
+  test("appelle DELETE sans query string ni corps (204)", async () => {
     const spy = respond(null, 204)
-    await expect(
-      removeRoleApi("manager", { reassignToId: "agent" })
-    ).resolves.toBeUndefined()
-    expect(spy).toHaveBeenCalledWith(
-      "/api/v1/role/manager?reassignToId=agent",
-      {
-        method: "DELETE",
-      }
-    )
-  })
-
-  test("sans rôle d'accueil, pas de query string", async () => {
-    const spy = respond(null, 204)
-    await removeRoleApi("manager")
+    await expect(removeRoleApi("manager")).resolves.toBeUndefined()
     expect(spy).toHaveBeenCalledWith("/api/v1/role/manager", {
       method: "DELETE",
     })
+  })
+
+  test("409 tant que des membres ont encore le rôle", async () => {
+    respond({ message: "Ce rôle a encore 2 membres." }, 409)
+    await expect(removeRoleApi("manager")).rejects.toBeInstanceOf(Conflict)
   })
 
   test("404 quand le rôle n'existe plus", async () => {

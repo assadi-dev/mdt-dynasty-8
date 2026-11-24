@@ -10,20 +10,25 @@
   son rôle. Pas de champ « poste » à part.
 - **Admin** est le seul rôle système (`kind = system`, `level` 0), au-dessus de tout. Le dernier
   Admin ne peut être ni supprimé ni rétrogradé.
-- **Patron** est seedé par défaut (`kind = default`, `level` 1). Seul l'Admin peut l'éditer ou le
-  supprimer. Le Patron crée et modifie des rôles `custom`, il n'en supprime jamais. **Le seed lui donne le contrôle total
+- **Patron** est seedé par défaut (`kind = default`, `level` 1). **Le seed lui donne le contrôle total
   (`resource:*`) de chaque ressource du catalogue** (décidé le 27/10/2026) : une action ajoutée plus tard lui est accordée sans nouvelle
-  ligne en base. Seule exception, `role` : `role:*` emporterait `role:delete`, réservé au système ; il n'a que `role:read`, `role:create`
-  et `role:update` (`patronPermissionsFactory`, `features/roles/services.ts`). Ne vaut que pour un Patron **créé** par le seed.
+  ligne en base. Seule exception, ce que le système se réserve (`SYSTEM_ONLY_PERMISSIONS` : `transaction-stats:populate`, `import:run`,
+  `audit-log:delete|purge|restore`) ; `role:*` n'en fait plus partie depuis le 24/11/2026 (`patronPermissionsFactory`,
+  `features/roles/services.ts`). Ne vaut que pour un Patron **créé** par le seed : un Patron existant n'a pas `role:delete` tant que
+  l'Admin ne la lui a pas accordée. Sa gestion suit la règle « Gérer les rôles » ci-dessous (avant le 24/11/2026 : l'Admin seul).
+- **Gérer les rôles (décidé le 24/11/2026)** : `role:create`, `role:update` et `role:delete` sont des permissions comme les
+  autres. Qui les possède crée, modifie et supprime les rôles de **rang inférieur au sien**, **rôles par défaut compris** ; **seul le
+  rôle système (Admin) n'est jamais modifié ni supprimé**. Un rôle ne se supprime que s'il **n'a plus aucun membre** (409 sinon) : pas de
+  réaffectation, on attribue d'abord un autre rôle à ses membres (page Comptes). Le nom d'un rôle par défaut ne se change pas, et un rôle
+  par défaut supprimé est recréé au prochain `pnpm db:seed`. Remplace « Admin seul supprime » et « le Patron n'en supprime jamais ».
 - **Employé** est seedé par défaut lui aussi (`kind = default`, juste sous le Patron) : le grade
-  d'entrée, en consultation seule (`dashboard:read`, `client:read`, `property:read`). Comme le
-  Patron, seul l'Admin modifie ou supprime ce rôle ; mais le Patron (et tout rang supérieur)
-  **attribue** ce grade et gère ses membres : la gestion d'un membre suit le rang seul, quel que
-  soit le `kind` de son rôle (`canManageMember`, `features/employees/services.ts`).
+  d'entrée, en consultation seule (`dashboard:read`, `client:read`, `property:read`). Le Patron (et
+  tout rang supérieur) **attribue** ce grade et gère ses membres : la gestion d'un membre suit le
+  rang seul, quel que soit le `kind` de son rôle (`canManageMember`, `features/employees/services.ts`).
 - **Manageur** est seedé par défaut aussi (`kind = default`, `level` 2, entre le Patron et l'Employé,
   qui passe au rang 3) : mêmes permissions de départ que l'Employé (décidé le 23/10/2026), l'Admin les
-  fera diverger depuis la page Rôles. Même régime que l'Employé : éditable/supprimable par l'Admin
-  seul, attribuable par les rangs supérieurs. Sur une base existante, le seed insère le Manageur au
+  fera diverger depuis la page Rôles. Même régime que l'Employé : géré selon le rang, attribuable par
+  les rangs supérieurs. Sur une base existante, le seed insère le Manageur au
   rang 2 et décale l'Employé (et les rôles custom) d'un rang (`create` du repository d'écriture).
 - Noms, rangs et `kind` des rôles du seed : `DEFAULT_ROLES` (`core/roles.ts`, lu aussi par le badge
   de grade) ; permissions de départ : `features/roles/services.ts`. Le seed retrouve l'Admin par son
@@ -44,8 +49,9 @@
     menu continuent de chercher une action précise (rien à changer dans les vérifications).
   - **Envoi** : la page envoie `["link:*"]` seul ; le serveur ajoute `:read` et range comme ci-dessus.
   - **Accorder** : un contrôle total se juge sur chacune de ses actions (`canGrant` : il faut les posséder
-    toutes) ; `grantablePermissions` ne propose `link:*` qu'à qui a toutes les actions de `link`. `role:*` est
-    refusé à tout rôle, l'Admin compris (il emporterait `role:delete`) ; l'Admin a toutes les clés par construction.
+    toutes) ; `grantablePermissions` ne propose `link:*` qu'à qui a toutes les actions de `link`. Un contrôle
+    total qui emporterait une action réservée au système (`audit-log:*`) est refusé à tout rôle, l'Admin compris ; `role:*`, lui, s'accorde
+    (24/11/2026) ; l'Admin a toutes les clés par construction.
   - **Éditeur** : tant qu'il est coché, les actions de la page s'affichent cochées et « Inclus », sans se changer
     une à une. Le décocher les laisse cochées (on retire ensuite celles qu'on ne veut pas) ; décocher une action
     ou effacer la page le retire. Il ne compte pas comme une action de plus (« 4 / 42 »). La barre
@@ -66,9 +72,9 @@
   « supprimer » donne tous les `*:delete`, absorbe un changement de règle RP en une opération).
 - Le rôle système n'a **aucune ligne** dans `role_permissions` : il reçoit tout le catalogue par
   construction, donc aussi les actions ajoutées plus tard, sans migration.
-- `role:delete` est réservé au rôle système : c'est ce qui traduit « le Patron ne supprime jamais
-  un rôle » sans cas particulier dans l'UI.
-- `transaction-stats:populate` l'est aussi (01/11/2026, `SYSTEM_ONLY_PERMISSIONS`) : lancer le peuplement du suivi des
+- ~~`role:delete` est réservé au rôle système~~ : **retiré le 24/11/2026**. Qui possède `role:delete` supprime les rôles de rang
+  inférieur sans membre ; l'Admin l'accorde depuis la page Rôles comme toute autre action.
+- `transaction-stats:populate` est réservée au rôle système (01/11/2026, `SYSTEM_ONLY_PERMISSIONS`) : lancer le peuplement du suivi des
   transactions est une opération de maintenance, pas un droit d'équipe. La ressource `transaction-stats` (`read`, `populate`) est
   rangée dans la section « Tableau de bord » de l'éditeur de rôles ; comme `role`, elle n'a pas de contrôle total, et le Patron
   seedé n'a que `transaction-stats:read`. La clé est dans une ressource neuve plutôt que dans `dashboard` : un rôle qui a déjà
@@ -82,8 +88,8 @@
   optimiste.
 - Erreurs : `UnauthenticatedError` (401), `ForbiddenError` (403), `ValidationError` (400), dans
   `lib/errors.ts`.
-- `RolesServicesImpl.canManage(actor, target)` : l'Admin gère tout sauf un rôle système ; un autre
-  rôle ne gère que les rôles `custom` de rang plus grand que le sien.
+- `RolesServicesImpl.canManage(actor, target)` : personne ne gère le rôle système ; l'Admin gère tous les autres ;
+  un autre rôle gère les rôles (`default` et `custom`) de rang plus grand que le sien (avant le 24/11/2026 : `custom` seulement).
 - `RolesServicesImpl.canGrant(actor, requested)` : l'Admin peut tout donner ; sinon chaque
   permission demandée doit être détenue par l'acteur et ne pas être réservée au système.
 - Une clé stockée qui n'est plus au catalogue (action retirée du code) est ignorée à la lecture.
@@ -97,7 +103,7 @@
 |---|---|
 | `account` | `read`, `create`, `delete`, `block`, `reset-password`, `assign-role` |
 | `employee` | `read`, `create`, `update`, `update-photo`, `delete` |
-| `role` | `read`, `create`, `update`, `delete` (`delete` réservé au système) |
+| `role` | `read`, `create`, `update`, `delete` (`delete` : rôles sans membre, de rang inférieur) |
 | `dashboard` | `read`, `read-team-stats` |
 
 Clés validées avec l'utilisateur : `account:*` et `employee:*`. Les autres ressources prévues

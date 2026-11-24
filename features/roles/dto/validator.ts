@@ -1,6 +1,5 @@
 import {
   createRoleSchema,
-  deleteRoleSchema,
   permissionSchema,
   roleIdSchema,
   updateRoleSchema,
@@ -11,5 +10,4 @@ export const rolesValidator = {
   validateId: (data: unknown) => roleIdSchema.safeParse(data),
   validateCreate: (data: unknown) => createRoleSchema.safeParse(data),
   validateUpdate: (data: unknown) => updateRoleSchema.safeParse(data),
-  validateDelete: (data: unknown) => deleteRoleSchema.safeParse(data),
 }

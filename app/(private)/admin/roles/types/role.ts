@@ -7,7 +7,7 @@ export type RoleAbilities = {
   canCreate: boolean
   // Modifier le nom et les actions d'un rôle : `role:update`. Quels rôles, c'est `RoleListItem.editable`.
   canUpdate: boolean
-  // Supprimer un rôle : `role:delete`, réservée au rôle système.
+  // Supprimer un rôle sans membre : `role:delete`. Quels rôles, c'est `RoleListItem.editable`.
   canDelete: boolean
   // Le rang de l'utilisateur (0 = Admin) : un rôle ne se place que sous le sien.
   actorLevel: number

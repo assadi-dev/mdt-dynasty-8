@@ -20,7 +20,7 @@ import { RoleEditor } from "./detail/role-editor"
 // sur `GET /api/v1/roles`. Les modifications d'un rôle attendent « Enregistrer le rôle » ; un brouillon
 // par rôle survit quand on parcourt la liste, et la page prévient avant d'être quittée avec des
 // modifications non enregistrées. « Créer un rôle » et « Dupliquer » partagent la même fenêtre ;
-// « Supprimer » (Admin seulement) ouvre une confirmation qui réaffecte les membres.
+// « Supprimer » (`role:delete`) ouvre une confirmation, refusée tant que le rôle a des membres.
 export function RolesPageClient({ abilities }: { abilities: RoleAbilities }) {
   const roles = useFetchRoleCollection()
   const { selected, select } = useSelectedRole(roles.data)
@@ -65,7 +65,7 @@ export function RolesPageClient({ abilities }: { abilities: RoleAbilities }) {
             abilities={abilities}
             editor={editor}
             onDuplicate={() => create(selected)}
-            onDelete={() => openDelete({ role: selected, roles: list })}
+            onDelete={() => openDelete({ role: selected })}
           />
         ) : roles.isPending ? (
           <Skeleton className="h-[34rem] w-full rounded-2xl" />

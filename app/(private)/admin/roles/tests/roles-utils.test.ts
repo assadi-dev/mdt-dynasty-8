@@ -6,13 +6,13 @@ import type { Permission } from "@/features/roles/entities/permissions"
 import {
   ALL_PERMISSIONS,
   grantablePermissions,
+  SYSTEM_ONLY_PERMISSIONS,
 } from "@/features/roles/entities/permissions"
 
 import {
   countActions,
   countPages,
   countResource,
-  defaultHeirId,
   describeChange,
   isImpliedByWildcard,
   isRequiredRead,
@@ -23,7 +23,6 @@ import {
   setResource,
   toChanges,
   togglePermission,
-  toHeirOptions,
   toPositionOptions,
   toRankLabel,
   toRoleMeta,
@@ -31,8 +30,11 @@ import {
   withImpliedRead,
 } from "../services/roles.utils"
 
-const GRANT_ALL = ALL_PERMISSIONS.filter((p) => p !== "role:delete")
-// Ce que peut accorder l'Admin : les actions, et le contrôle total de chaque page (`role:*` exclu).
+// Les actions qu'un rôle peut accorder : tout le catalogue sauf ce que le système se réserve (`role:delete` n'en fait plus partie).
+const GRANT_ALL = ALL_PERMISSIONS.filter(
+  (p) => !SYSTEM_ONLY_PERMISSIONS.includes(p)
+)
+// Ce que peut accorder l'Admin : les actions, et le contrôle total de chaque page dont aucune action n'est réservée au système.
 const GRANT_ALL_AND_FULL_CONTROL = grantablePermissions(ALL_PERMISSIONS)
 
 function role(overrides: Partial<RoleListItem> = {}): RoleListItem {
@@ -115,10 +117,12 @@ describe("contrôle total (`page:*`)", () => {
     "client:delete",
   ]
 
-  test("l'Admin peut accorder le contrôle total de chaque page, sauf `role:*`", () => {
+  test("l'Admin peut accorder le contrôle total de chaque page, `role:*` compris, sauf celles qui emportent une action du système", () => {
     expect(GRANT_ALL_AND_FULL_CONTROL).toContain("client:*")
-    expect(GRANT_ALL_AND_FULL_CONTROL).not.toContain("role:*")
-    expect(GRANT_ALL_AND_FULL_CONTROL).not.toContain("role:delete")
+    expect(GRANT_ALL_AND_FULL_CONTROL).toContain("role:*")
+    expect(GRANT_ALL_AND_FULL_CONTROL).toContain("role:delete")
+    expect(GRANT_ALL_AND_FULL_CONTROL).not.toContain("audit-log:*")
+    expect(GRANT_ALL_AND_FULL_CONTROL).not.toContain("import:run")
     // Il manque `link:publish` : le contrôle total de `link` ne s'accorde pas.
     expect(
       grantablePermissions(["link:read", "link:create"]).includes("link:*")
@@ -257,7 +261,7 @@ describe("setPermissions / setResource", () => {
     expect(
       setPermissions(
         ["dashboard:read"],
-        ["client:delete", "employee:delete", "role:delete"],
+        ["client:delete", "employee:delete", "import:run"],
         true,
         GRANT_ALL
       )
@@ -381,7 +385,7 @@ describe("recherche dans la liste en cascade", () => {
   })
 })
 
-describe("fenêtres de création et de suppression", () => {
+describe("fenêtre de création", () => {
   const roles = [
     role({ id: "admin", name: "Admin", level: 0, kind: "system" }),
     role({ id: "patron", name: "Patron", level: 1, kind: "default" }),
@@ -398,17 +402,5 @@ describe("fenêtres de création et de suppression", () => {
     expect(toPositionOptions(roles, 2)[1].label).toBe(
       "Rang 05 — juste sous « Agent »"
     )
-  })
-
-  test("les membres ne vont ni au rôle supprimé ni à l'Admin", () => {
-    expect(toHeirOptions(roles, roles[2]).map((o) => o.value)).toEqual([
-      "patron",
-      "agent",
-    ])
-  })
-
-  test("par défaut : le rôle juste en dessous, à défaut au-dessus", () => {
-    expect(defaultHeirId(roles, roles[2])).toBe("agent")
-    expect(defaultHeirId(roles, roles[3])).toBe("manager")
   })
 })

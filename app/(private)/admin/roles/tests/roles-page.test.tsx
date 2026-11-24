@@ -213,7 +213,7 @@ describe("un rôle en lecture seule", () => {
     const section = await editor("Patron")
     expect(within(section).getByText(ROLE.readOnly.title)).toBeInTheDocument()
     expect(
-      within(section).getByText(new RegExp(ROLE.readOnly.default))
+      within(section).getByText(new RegExp(ROLE.readOnly.rank))
     ).toBeInTheDocument()
     expect(
       within(section).queryByRole("button", { name: ROLE.editor.actionsLabel })
@@ -238,8 +238,57 @@ describe("un rôle en lecture seule", () => {
     renderPage("?role=chef")
     const section = await editor("Chef")
     expect(
-      within(section).getByText(new RegExp(ROLE.readOnly.custom))
+      within(section).getByText(new RegExp(ROLE.readOnly.rank))
     ).toBeInTheDocument()
+  })
+
+  test("le rôle système dit qu'il reçoit tout, et ne propose ni suppression ni renommage", async () => {
+    renderPage("?role=admin")
+    const section = await editor("Admin")
+    expect(
+      within(section).getByText(new RegExp(ROLE.readOnly.system))
+    ).toBeInTheDocument()
+    expect(
+      within(section).queryByRole("button", { name: ROLE.button.delete })
+    ).toBeNull()
+  })
+
+  test("sans `role:update`, le motif est le droit manquant", async () => {
+    renderPage("?role=manager", { ...ALL, canUpdate: false })
+    const section = await editor("Manager")
+    expect(
+      within(section).getByText(new RegExp(ROLE.readOnly.noPermission))
+    ).toBeInTheDocument()
+  })
+})
+
+describe("un rôle par défaut de rang inférieur", () => {
+  // Comme l'Employé du seed : `default`, sous le rôle de l'utilisateur, donc modifiable et supprimable.
+  const EMPLOYEE = role({
+    id: "employee",
+    name: "Employé",
+    level: 3,
+    kind: "default",
+    permissions: ["client:read"],
+    memberCount: 0,
+    editable: true,
+  })
+
+  test("se modifie et se supprime comme un rôle personnalisé, mais ne se renomme pas", async () => {
+    fetchCollection.mockResolvedValue([ADMIN, PATRON, EMPLOYEE])
+    renderPage("?role=employee")
+    const section = await editor("Employé")
+    expect(
+      within(section).getByRole("button", { name: ROLE.editor.actionsLabel })
+    ).toBeInTheDocument()
+    expect(
+      within(section).getByRole("button", { name: ROLE.button.delete })
+    ).toBeInTheDocument()
+    // Le seed retrouve les rôles par défaut par leur nom : le renommer le ferait recréer.
+    expect(
+      within(section).queryByRole("button", { name: ROLE.button.rename })
+    ).toBeNull()
+    expect(within(section).queryByText(ROLE.readOnly.title)).toBeNull()
   })
 })
 
@@ -563,8 +612,7 @@ describe("supprimer un rôle", () => {
     ).toBeNull()
   })
 
-  test("un rôle avec des membres les passe au rôle d'accueil choisi", async () => {
-    remove.mockResolvedValue(undefined)
+  test("un rôle qui a encore des membres les liste et ne se supprime pas", async () => {
     renderPage("?role=manager")
     const section = await editor("Manager")
     fireEvent.click(
@@ -575,25 +623,22 @@ describe("supprimer un rôle", () => {
     expect(
       within(dialog).getByText("Supprimer le rôle « Manager » ?")
     ).toBeInTheDocument()
+    expect(
+      within(dialog).getByText(new RegExp(ROLE.dialog.deleteDescriptionMany))
+    ).toBeInTheDocument()
     expect(await within(dialog).findByText("Leon Bad")).toBeInTheDocument()
     expect(within(dialog).getByText("Owen Carter")).toBeInTheDocument()
-    // Par défaut : le rôle juste en dessous.
-    expect(within(dialog).getByText(/Rang 04 · Agent/)).toBeInTheDocument()
-
-    fireEvent.click(
-      within(dialog).getByRole("button", {
-        name: ROLE.button.deleteAndReassign,
-      })
-    )
-    await waitFor(() =>
-      expect(remove).toHaveBeenCalledWith("manager", { reassignToId: "agent" })
-    )
-    await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith({ title: ROLE.success.delete })
-    )
+    // Plus de rôle d'accueil à choisir : on attribue d'abord un autre rôle à ces membres.
+    expect(within(dialog).queryByRole("combobox")).toBeNull()
+    const confirm = within(dialog).getByRole("button", {
+      name: ROLE.button.deleteRole,
+    })
+    expect(confirm).toBeDisabled()
+    fireEvent.click(confirm)
+    expect(remove).not.toHaveBeenCalled()
   })
 
-  test("un rôle sans membre se supprime sans rôle d'accueil", async () => {
+  test("un rôle sans membre se supprime", async () => {
     remove.mockResolvedValue(undefined)
     renderPage("?role=agent")
     const section = await editor("Agent")
@@ -606,9 +651,28 @@ describe("supprimer un rôle", () => {
     fireEvent.click(
       within(dialog).getByRole("button", { name: ROLE.button.deleteRole })
     )
+    await waitFor(() => expect(remove).toHaveBeenCalledWith("agent"))
     await waitFor(() =>
-      expect(remove).toHaveBeenCalledWith("agent", { reassignToId: undefined })
+      expect(toast.success).toHaveBeenCalledWith({ title: ROLE.success.delete })
     )
+  })
+
+  test("un refus du serveur (des membres attribués entre-temps) garde la fenêtre ouverte et relit la liste", async () => {
+    remove.mockRejectedValue(new Error("Ce rôle a encore 1 membre."))
+    renderPage("?role=agent")
+    const section = await editor("Agent")
+    fireEvent.click(
+      within(section).getByRole("button", { name: ROLE.button.delete })
+    )
+    const dialog = await screen.findByRole("alertdialog")
+    const reads = fetchCollection.mock.calls.length
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: ROLE.button.deleteRole })
+    )
+    await waitFor(() =>
+      expect(fetchCollection.mock.calls.length).toBeGreaterThan(reads)
+    )
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument()
   })
 
   test("un échec garde la confirmation ouverte", async () => {

@@ -80,6 +80,7 @@ export const NAV_SECTIONS: NavSection[] = [
         {
           label: APP_PAGES.manageProperties.label,
           href: APP_PAGES.manageProperties.path,
+          permission: "manage-property:read",
         },
 
         {

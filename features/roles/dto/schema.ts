@@ -96,11 +96,3 @@ export const updateRoleSchema = z
   )
 
 export type UpdateRoleDto = z.input<typeof updateRoleSchema>
-
-// Suppression : le rôle que reçoivent les membres, obligatoire quand il y en a (un compte ne peut
-// pas rester sans rôle). Venu de la query string (`?reassignToId=`).
-export const deleteRoleSchema = z.object({
-  reassignToId: roleIdSchema.optional(),
-})
-
-export type DeleteRoleDto = z.input<typeof deleteRoleSchema>

@@ -48,9 +48,10 @@ export interface IRolesWriteRepository {
     data: RolesSqlUpdate,
     permissions?: RolePermissionsSqlInfer["permission"][]
   ): Promise<RolesSqlInfer | null>
-  // Supprime le rôle (suppression douce), donne ses comptes à `reassignToId` et referme le trou
-  // laissé dans les rangs. Une seule transaction. false si le rôle n'existe plus.
-  remove(id: string, reassignToId?: string): Promise<boolean>
+  // Supprime le rôle (suppression douce) et referme le trou laissé dans les rangs. Une seule
+  // transaction. false si le rôle n'existe plus. Ne déplace aucun compte : le service refuse d'abord un
+  // rôle qui a des membres.
+  remove(id: string): Promise<boolean>
   // Ajoute ces permissions au rôle sans toucher à celles qu'il a déjà : une clé déjà présente est
   // ignorée, aucune n'est retirée. Une seule requête.
   addPermissions(

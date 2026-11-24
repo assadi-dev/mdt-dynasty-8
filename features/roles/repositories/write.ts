@@ -1,7 +1,7 @@
 import { and, eq, gt, gte, isNull, like, lt, sql } from "drizzle-orm"
 
 import { db } from "@/db"
-import { rolePermissions, roles, user } from "@/db/schemas"
+import { rolePermissions, roles } from "@/db/schemas"
 
 import type { IRolesWriteRepository } from "../entities/repository"
 
@@ -82,7 +82,7 @@ export const RolesWriteRepositoriesImpl: IRolesWriteRepository = {
     })
   },
 
-  async remove(id, reassignToId) {
+  async remove(id) {
     return db.transaction(async (tx) => {
       const [role] = await tx
         .update(roles)
@@ -90,13 +90,6 @@ export const RolesWriteRepositoriesImpl: IRolesWriteRepository = {
         .where(and(eq(roles.id, id), isNull(roles.deletedAt)))
         .returning()
       if (!role) return false
-      // Le compte garde une clé étrangère vers le rôle (`restrict`) : on le déplace, archivés compris.
-      if (reassignToId) {
-        await tx
-          .update(user)
-          .set({ roleId: reassignToId })
-          .where(eq(user.roleId, id))
-      }
       // Le rôle supprimé a quitté l'index d'unicité : on referme le trou qu'il laisse.
       await shiftLevels(tx, role.level, -1)
       return true

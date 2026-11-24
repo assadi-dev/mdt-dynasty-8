@@ -4,10 +4,8 @@ import {
   RoleListItemSchema,
   RoleMembersSchema,
   type CreateRoleDto,
-  type DeleteRoleDto,
   type UpdateRoleDto,
 } from "@/features/roles/dto/schema"
-import { toQueryString } from "@/lib/query-string"
 
 // La collection se lit au pluriel ; un rôle se crée, se modifie et se supprime au singulier
 // (`app/api/v1/(roles)`).
@@ -55,15 +53,10 @@ export const updateRoleApi = async (id: string, input: UpdateRoleDto) => {
   return RoleListItemSchema.parse(await response.json())
 }
 
-// Supprime un rôle ; ses membres passent à `reassignToId` (obligatoire s'il y en a). L'API répond
-// sans corps (204) ou lève : 400 (pas de rôle d'accueil), 403, 404.
-export const removeRoleApi = async (
-  id: string,
-  input: DeleteRoleDto = {}
-): Promise<void> => {
-  const queryString = toQueryString(input)
-  const url = `${ITEM_URL}/${encodeURIComponent(id)}`
-  const response = await fetch(queryString ? `${url}?${queryString}` : url, {
+// Supprime un rôle sans membre. L'API répond sans corps (204) ou lève : 403, 404, 409 (des membres
+// ont encore ce rôle).
+export const removeRoleApi = async (id: string): Promise<void> => {
+  const response = await fetch(`${ITEM_URL}/${encodeURIComponent(id)}`, {
     method: "DELETE",
   })
   if (!response.ok) throw await readHttpError(response)
