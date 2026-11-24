@@ -405,7 +405,7 @@ via URL signée ou publique selon que le bien est publié.
   `generateMetadata` et le préchargement ; **même 404** (`not-found.tsx`, `noindex`) pour un id inconnu ou mal formé, un bien
   supprimé, hors ligne ou sans photo — cf. `decisions/fiche-du-bien.md` et `maquette/decisions/fiche-bien-catalogue.md`
   (mise en page à vérifier sur `HJoQI`, animations à faire).
-- Feature `imports` en place (19/11/2026) : reprise des biens (`POST /api/v1/import/property` : retrouvés par leur nom, mis à jour ou créés) et des locations et ventes de la V1 par `POST /api/v1/import/transaction` (chaque transaction reprise inscrit son ajout dans `audit_logs`, de son vendeur et à sa date de création, créé ou mis à jour à la relance — 24/11/2026 ; permission `import:run`,
+- Feature `imports` en place (19/11/2026) : reprise des biens (`POST /api/v1/import/property` : retrouvés par leur nom, mis à jour ou créés) et des locations et ventes de la V1 par `POST /api/v1/import/transaction` (chaque transaction et chaque bien repris inscrit son ajout dans `audit_logs`, à sa date de création de la V1, créé ou mis à jour à la relance — 24/11/2026 : auteur = le vendeur pour une transaction, la session pour un bien ; les décorateurs et employés, créés par l'API ordinaire, datent leur ligne de la création imposée pour le rôle système ; permission `import:run`,
   **réservée au rôle système**), appelée par l'outil Tauri de `dynasty-backup/tools` ; idempotente, sans traçabilité des identifiants (les fiches se
   retrouvent par leur identité), vendeurs supprimés de la V1 repris en fiches archivées, clients « entreprise » — cf. `decisions/reprise-des-biens-v1.md`.
 - `.env` a été versionné par le passé : ses secrets sont dans l'historique git et

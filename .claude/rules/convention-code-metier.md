@@ -56,7 +56,7 @@ le repository ne fait que l'appliquer. N'étendre cette exception à une autre f
 **Cinquième exception (décidée le 19/11/2026)** : les repositories de `features/imports/` (la reprise des données de la V1) lisent les tables
 `clients`, `employees`, `properties`, `property_categories`, `property_types`, `property_photos`, `medias`, `transaction_types` et `transactions`, et écrivent `clients`, `employees` (fiche archivée d'un vendeur
 supprimé de la V1), `properties` (la reprise des biens, étendue le 19/11/2026 : les photos se posent par `PropertyPhotosServicesImpl`), `transactions`, `transaction_stats` et `audit_logs` (étendue le 24/11/2026 : la ligne
-`transaction.created` de chaque transaction reprise, de son vendeur et à sa date de création de la V1 ; **réécrite** quand elle existe déjà — le seul endroit où le journal se modifie, sans quoi une relance
+`transaction.created` de chaque transaction reprise, de son vendeur, et `property.created` de chaque bien repris, de la session, à leur date de création de la V1 ; **réécrite** quand elle existe déjà — le seul endroit où le journal se modifie, sans quoi une relance
 la doublerait), dans la **même transaction SQL** : la fiche créée, la transaction, sa ligne de
 suivi et sa ligne du journal réussissent ou échouent ensemble, et la reprise ne passe par aucune règle d'écriture ordinaire (vendeur = employé connecté, total recalculé,
 dates de création). La ligne du journal se fait par `AuditServicesImpl.row` (pure : le service la prépare, le repository l'écrit). Chaque fiche se retrouve par son identité (noms et date de création de la V1), jamais par un identifiant. La **règle** (statuts,
