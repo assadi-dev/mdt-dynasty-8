@@ -4,6 +4,11 @@ export const MCP_TOKEN = {
   title: "Jeton MCP",
   description:
     "Un accès à votre compte pour un assistant IA (Claude Code, MCP Inspector…). Il lit les clients et les transactions avec les droits de votre rôle, sans rien modifier.",
+  // L'adresse du serveur MCP (`McpServicesImpl.endpointUrl`), toujours visible : c'est elle, avec le jeton, qu'on donne à l'assistant.
+  endpoint: {
+    label: "Adresse du serveur MCP",
+    hint: "À renseigner dans votre assistant IA, avec le jeton.",
+  },
   duration: {
     label: "Durée de validité",
     // Les durées de `MCP_TOKEN_HOURS` (`features/mcp/dto/schema.ts`) : la valeur est le nombre d'heures (un test garde les deux listes
@@ -39,8 +44,10 @@ export const MCP_TOKEN = {
       "Il n'est affiché qu'une seule fois. Il donne accès à vos données avec les droits de votre rôle : ne le partagez pas et ne l'enregistrez pas dans un fichier suivi par git.",
   },
   copy: {
+    url: "Copier l'adresse",
     token: "Copier le jeton",
     command: "Copier la commande Claude Code",
+    urlCopied: "Adresse copiée.",
     tokenCopied: "Jeton copié.",
     commandCopied: "Commande copiée.",
     failed: "Copie impossible.",

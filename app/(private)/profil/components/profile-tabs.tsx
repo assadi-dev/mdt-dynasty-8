@@ -35,6 +35,7 @@ export function ProfileTabs({
   passwordAgeLabel,
   isAdmin,
   canReadActivities = true,
+  mcpUrl,
 }: {
   userId: string
   currentEmail: string
@@ -47,6 +48,8 @@ export function ProfileTabs({
   // `audit-log:read` : voir sa propre trace. Sans lui, l'onglet « Mes activités » n'existe pas (un lien `?view=activites` ouvre l'onglet
   // par défaut), plutôt qu'un panneau qui ne charge qu'une erreur.
   canReadActivities?: boolean
+  // L'adresse du serveur MCP (`McpServicesImpl.endpointUrl`, lue côté serveur par la page) : l'onglet MCP l'affiche, à copier.
+  mcpUrl: string
 }) {
   const [requestedTab, setTab] = useProfileTab()
   const tab =
@@ -124,7 +127,7 @@ export function ProfileTabs({
       {/* Sans `keepMounted`, comme le journal : le jeton qu'on vient de générer n'est montré qu'une fois, il disparaît dès qu'on quitte l'onglet. */}
       <TabsContent value="mcp">
         <Reveal show={tab === "mcp"} delay={PANEL_DELAY} bare>
-          <McpPanel />
+          <McpPanel url={mcpUrl} />
         </Reveal>
       </TabsContent>
     </Tabs>

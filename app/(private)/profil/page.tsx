@@ -3,6 +3,7 @@ import type { Metadata } from "next"
 import { APP_PAGES } from "@/core/page-and-routes"
 import { AccountsServicesImpl } from "@/features/accounts/services"
 import { EmployeesServicesImpl } from "@/features/employees/services"
+import { McpServicesImpl } from "@/features/mcp/services"
 import { RolesServicesImpl } from "@/features/roles/services"
 import { generateTitleMetadata } from "@/lib/page-metadata"
 
@@ -52,6 +53,7 @@ export default async function ProfilPage() {
           currentUser.role?.permissions ?? [],
           "audit-log:read"
         )}
+        mcpUrl={McpServicesImpl.endpointUrl()}
       />
     </div>
   )

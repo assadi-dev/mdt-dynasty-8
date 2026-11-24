@@ -1,11 +1,11 @@
 import { McpTokenCard } from "./mcp-token-card"
 
 // Onglet « MCP » : l'accès d'un assistant IA (Claude Code, MCP Inspector…) au compte de l'employé. Pour l'instant, la génération d'un
-// jeton d'accès. Même grille que les autres onglets : la carte prend la moitié de la largeur sur grand écran.
-export function McpPanel() {
+// jeton d'accès. Une seule colonne : la carte prend toute la largeur. `url` : l'adresse du serveur MCP, lue côté serveur par la page.
+export function McpPanel({ url }: { url: string }) {
   return (
-    <div className="grid items-start gap-5 xl:grid-cols-2">
-      <McpTokenCard />
+    <div className="grid items-start gap-5">
+      <McpTokenCard url={url} />
     </div>
   )
 }

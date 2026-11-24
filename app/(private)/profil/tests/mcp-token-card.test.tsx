@@ -35,7 +35,7 @@ function renderCard() {
         new QueryClient({ defaultOptions: { mutations: { retry: false } } })
       }
     >
-      <McpTokenCard />
+      <McpTokenCard url={URL} />
     </QueryClientProvider>
   )
 }
@@ -76,6 +76,39 @@ describe("carte « Jeton MCP »", () => {
     ).toHaveTextContent("8 heures")
     expect(screen.queryByText(TOKEN)).not.toBeInTheDocument()
     expect(screen.queryByRole("status")).not.toBeInTheDocument()
+  })
+
+  test("affiche l'adresse du serveur MCP avant toute génération, dans un groupe nommé", () => {
+    renderCard()
+    const group = screen.getByRole("group", {
+      name: MCP_TOKEN.endpoint.label,
+    })
+    expect(within(group).getByText(URL)).toBeInTheDocument()
+    expect(screen.getByText(MCP_TOKEN.endpoint.hint)).toBeInTheDocument()
+  })
+
+  test("« Copier l'adresse » met l'adresse dans le presse-papiers, sans générer de jeton", async () => {
+    renderCard()
+    fireEvent.click(screen.getByRole("button", { name: MCP_TOKEN.copy.url }))
+
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(URL))
+    expect(toast.success).toHaveBeenCalledWith({
+      title: MCP_TOKEN.copy.urlCopied,
+    })
+    expect(createMcpTokenApi).not.toHaveBeenCalled()
+  })
+
+  test("l'adresse reste affichée après la génération, et « Masquer » ne l'efface pas", async () => {
+    renderCard()
+    fireEvent.click(generateButton())
+    await screen.findByText(TOKEN)
+    expect(screen.getByText(URL)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("button", { name: MCP_TOKEN.button.hide }))
+    await waitFor(() =>
+      expect(screen.queryByText(TOKEN)).not.toBeInTheDocument()
+    )
+    expect(screen.getByText(URL)).toBeInTheDocument()
   })
 
   test("« Générer un jeton » demande 8 heures par défaut et montre le jeton, sa validité et l'avertissement", async () => {
@@ -229,7 +262,7 @@ describe("carte « Jeton MCP »", () => {
     })
     const view = render(
       <QueryClientProvider client={client}>
-        <McpTokenCard />
+        <McpTokenCard url={URL} />
       </QueryClientProvider>
     )
     fireEvent.click(generateButton())
@@ -239,7 +272,7 @@ describe("carte « Jeton MCP »", () => {
     view.unmount()
     render(
       <QueryClientProvider client={client}>
-        <McpTokenCard />
+        <McpTokenCard url={URL} />
       </QueryClientProvider>
     )
     expect(screen.queryByText(TOKEN)).not.toBeInTheDocument()

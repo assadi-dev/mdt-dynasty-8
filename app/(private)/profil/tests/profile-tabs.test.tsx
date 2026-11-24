@@ -53,6 +53,8 @@ const profile: EmployeeProfile = {
   updatedAt: new Date(2026, 8, 28),
 }
 
+const MCP_URL = "https://dynasty8.test/api/mcp"
+
 let onUrlUpdate: ReturnType<typeof vi.fn<(event: UrlUpdateEvent) => void>>
 
 function renderTabs(searchParams = "", canReadActivities = true) {
@@ -66,6 +68,7 @@ function renderTabs(searchParams = "", canReadActivities = true) {
         passwordAgeLabel="Jamais modifié depuis la création du compte."
         isAdmin={false}
         canReadActivities={canReadActivities}
+        mcpUrl={MCP_URL}
       />
     </NuqsTestingAdapter>
   )
@@ -176,6 +179,11 @@ test("l'onglet MCP porte la carte du jeton, et seulement lui", () => {
     "true"
   )
   expect(screen.getByRole("region", { name: "Jeton MCP" })).toBeInTheDocument()
+})
+
+test("l'onglet MCP affiche l'adresse du serveur que la page lui passe", () => {
+  renderTabs("?view=mcp")
+  expect(screen.getByText(MCP_URL)).toBeInTheDocument()
 })
 
 test("la carte du jeton n'est plus dans Préférences, et n'est montée qu'à l'ouverture de l'onglet MCP", () => {
