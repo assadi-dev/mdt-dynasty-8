@@ -5,7 +5,7 @@ export const CONSENT = {
   unknownClient: "Une application",
   description: (client: string) =>
     `${client} demande l'accès à votre compte Dynasty 8.`,
-  intro: "Elle pourra :",
+  intro: "Cette application pourra :",
   // Les accès standard d'OAuth que le client demande ; un accès inconnu s'affiche tel que demandé.
   scopes: {
     openid: "Vous identifier",
