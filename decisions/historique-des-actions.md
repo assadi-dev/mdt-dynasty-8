@@ -259,7 +259,7 @@ Le **service de la feature écrit** son journal, après l'écriture réussie, pa
 
 ### Couverture du journal : ce qui écrit, ce qui reste (22/11/2026)
 
-Le catalogue (`AUDIT_RESOURCES`) a **quinze ressources** : `account`, `client`, `decorator`, `employee`, `featured-property`, `gallery`, `link`, `property`, `property-category`, `property-type`, `role`, `tax`, `transaction`, `transaction-type`, `zone` (22/11/2026 : 48 actions). Une ressource s'ajoute au catalogue **quand la feature qui l'écrit est instrumentée** : ses actions, ses champs audités (`AUDIT_FIELDS`), ses titres (`AUDIT_ACTION_TITLES`) et sa catégorie. Aucune route ne contourne le service : une feature qui écrit sans appeler `AuditServicesImpl` n'est pas journalisée.
+Le catalogue (`AUDIT_RESOURCES`) a **seize ressources** : `account`, `client`, `database`, `decorator`, `employee`, `featured-property`, `gallery`, `link`, `property`, `property-category`, `property-type`, `role`, `tax`, `transaction`, `transaction-type`, `zone` (22/11/2026 : 48 actions ; 24/11/2026 : `database.truncated`, la base vidée — événement de sécurité, première ligne du journal qui repart de zéro, cf. `vidage-de-la-base.md`). Une ressource s'ajoute au catalogue **quand la feature qui l'écrit est instrumentée** : ses actions, ses champs audités (`AUDIT_FIELDS`), ses titres (`AUDIT_ACTION_TITLES`) et sa catégorie. Aucune route ne contourne le service : une feature qui écrit sans appeler `AuditServicesImpl` n'est pas journalisée.
 
 **Couvert**
 

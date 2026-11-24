@@ -196,7 +196,9 @@ besoin, jamais de dossier vide.
   Cocher une action coche automatiquement `:read`. **Contrôle total** : `resource:*` (ex. `link:*`)
   accorde toutes les actions de la ressource, celles ajoutées plus tard comprises ; il remplace « Tout
   cocher » dans l'éditeur de rôle, se range seul en base et se déplie à la lecture (`role:*` est refusé :
-  il emporterait `role:delete`).
+  il emporterait `role:delete`). Trois familles d'actions sensibles : **réservées au système** (`SYSTEM_ONLY_PERMISSIONS` : `role:delete`,
+  `import:run`… jamais accordables), **sur option** (`OPT_IN_PERMISSIONS` : `database:read` / `database:truncate` — accordables depuis la page
+  Rôles, mais qu'aucun rôle ne reçoit de lui-même : ni le Patron à son seed, ni la copie de l'Admin) et les autres.
 - **Pas de scope de propriété** : une action autorisée s'applique à toutes les données.
   Exception : les stats — chacun voit les siennes sauf `dashboard:read-team-stats`.
 - Clés validées : `account:read|create|delete|suspend|unsuspend|reset-password|revoke-sessions|assign-role` (`account:ban` / `unban` au catalogue, sens à définir),
@@ -408,6 +410,7 @@ via URL signée ou publique selon que le bien est publié.
 - Feature `imports` en place (19/11/2026) : reprise des biens (`POST /api/v1/import/property` : retrouvés par leur nom, mis à jour ou créés) et des locations et ventes de la V1 par `POST /api/v1/import/transaction` (chaque transaction et chaque bien repris inscrit son ajout dans `audit_logs`, à sa date de création de la V1, créé ou mis à jour à la relance — 24/11/2026 : auteur = le vendeur pour une transaction, la session pour un bien ; les décorateurs et employés, créés par l'API ordinaire, datent leur ligne de la création imposée pour le rôle système ; permission `import:run`,
   **réservée au rôle système**), appelée par l'outil Tauri de `dynasty-backup/tools` ; idempotente, sans traçabilité des identifiants (les fiches se
   retrouvent par leur identité), vendeurs supprimés de la V1 repris en fiches archivées, clients « entreprise » — cf. `decisions/reprise-des-biens-v1.md`.
+- Feature `database` en place (24/11/2026) : `POST /api/v1/database/truncate` (`database:truncate`, **sur option**) **vide la base de données sans retour**, sauf les comptes des employés système et les réglages (rôles, marges, taxes, secteurs, types et catégories) ; `confirm` = le nom de la base connectée ; `GET /api/v1/database` (`database:read`) dit ce qui serait conservé ; une transaction SQL, `TRUNCATE` sans `CASCADE`, journal repartant de la ligne `database.truncated` — cf. `decisions/vidage-de-la-base.md`.
 - `.env` a été versionné par le passé : ses secrets sont dans l'historique git et
   doivent être changés si le dépôt a été poussé.
 - Pas encore implémentés : journal d'audit (depuis le 21/11/2026 la table `audit_logs`, le catalogue et le service d'écriture existent, les clients, les biens, les transactions et les comptes écrivent
