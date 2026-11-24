@@ -11,8 +11,7 @@ metadata:
 ## Rules decided by the user (2026-10-06, after a challenge round)
 - **Poste and Rôle are ONE concept.** Separating them confused users, so don't propose a separate "poste" field again. The trombinoscope shows the role name.
 - **Admin is the only system role and is above everything.** The last Admin can't be removed, by deletion or by demotion.
-- **Patron is not a system role.** It is seeded by default, and only the Admin can edit or delete it. The Patron sees it read-only.
-- **The Patron creates and edits custom roles but never deletes one.** Only the Admin deletes roles.
+- **Patron is not a system role.** It is seeded by default. *(Superseded 24/11/2026: any role with `role:update` / `role:delete` manages roles ranked below its own, default roles included; only the Admin is never edited or deleted. A role is deleted only when it has no members left, no reassignment step.)*
 - **The action catalog comes from code.** Nobody creates actions in the UI.
 - **Roles are ranked.** A member who holds "Gérer les rôles" only manages roles and members ranked below their own, and only grants rights they hold. The rank also sorts the trombinoscope.
 - **One role per member.**

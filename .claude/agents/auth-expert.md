@@ -66,7 +66,7 @@ la plus sûre et tu l'expliques.
 - Poste = Rôle, **un seul rôle par compte**.
 - **Admin** : seul rôle système, au-dessus de tout ; le dernier Admin ne peut
   être ni supprimé ni rétrogradé.
-- **Patron** : rôle seedé, modifiable/supprimable uniquement par l'Admin.
+- **Patron** : rôle seedé, géré selon le rang comme tout rôle (modifiable, supprimable sans membre). `role:create|update|delete` s'accordent comme les autres actions ; seul l'Admin n'est jamais modifié ni supprimé.
 - **Rang** : un membre ne gère que les rôles et comptes de rang strictement
   inférieur, et ne peut accorder que des permissions qu'il possède.
 - Permissions `resource:action` stockées en base ; **le catalogue d'actions

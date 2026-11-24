@@ -1,6 +1,6 @@
 # Page « Rôles & permissions »
 
-**Statut** : en place (24/10/2026) — liste, éditeur, création, duplication, suppression avec réaffectation, onglet Membres
+**Statut** : en place (24/10/2026) — liste, éditeur, création, duplication, suppression d'un rôle sans membre, onglet Membres ; **règles de gestion revues le 24/11/2026** (ci-dessous)
 **Code** : `app/(private)/admin/roles/` · `features/roles/` · `app/api/v1/(roles)/` · `constants/role.ts`, `constants/permissions.ts`
 **Design** : `maquette/pencil-new.pen`, frames `tKGJU`, `HJ6gZ`, `W77BxV`, `Y4iBl`, `zPHTN`, `YylCe` (cf. [maquette/decisions/bo-rbac.md](../maquette/decisions/bo-rbac.md)) ; règles : [rbac.md](rbac.md)
 
@@ -19,17 +19,27 @@
 - **Rang d'un nouveau rôle** : on choisit le rôle **sous lequel** il se place (« Rang 05 — juste sous « Agent » »),
   par défaut en bas ; les rôles plus bas descendent d'un rang. On ne place un rôle que **sous le sien** (ou
   juste sous lui). La suppression referme le trou (les rangs restent contigus).
-- **Suppression** : `role:delete` (Admin seul). Un rôle qui a des membres exige un **rôle d'accueil** (jamais
-  le rôle Admin, jamais le rôle supprimé) ; par défaut le rôle juste en dessous. Les comptes, archivés compris,
-  passent au rôle d'accueil dans la même transaction que la suppression douce.
+- **Qui gère les rôles (24/11/2026)** : `role:create`, `role:update` et `role:delete` sont des permissions comme les
+  autres, que l'Admin accorde depuis cette page. Qui les possède crée, modifie et supprime les rôles de **rang inférieur
+  au sien**, **rôles par défaut compris** (Patron, Manageur, Employé) ; seul le rôle système (Admin) n'est jamais modifié
+  ni supprimé. Avant : `role:delete` était réservée à l'Admin et les rôles par défaut ne se gérait que par lui.
+- **Suppression** : `role:delete`, **seulement si le rôle n'a plus aucun membre** (409 sinon, avec le nombre de membres).
+  Plus de rôle d'accueil ni de réaffectation : la fenêtre liste les membres qui restent et sa confirmation est
+  désactivée ; on leur attribue d'abord un autre rôle depuis la page Comptes. Un membre = une fiche non supprimée dont
+  le compte n'est pas archivé : les comptes archivés ne bloquent pas (ils gardent leur `roleId`, devenu sans effet).
 - **Dupliquer** = la fenêtre de création avec « Copier un rôle » présélectionné, placé juste sous la source.
   Une copie n'emporte que des actions que l'on possède, et jamais `role:delete`.
 - **Renommer** : rôles `custom` seulement. Le seed retrouve Patron, Manageur et Employé par leur nom : les
-  renommer les ferait recréer au prochain `pnpm db:seed`.
-- **Lecture seule** : un rôle que l'on ne peut pas modifier (système, par défaut, rang égal ou supérieur) affiche
-  une bannière qui dit pourquoi, la liste verrouillée et le récapitulatif ; « Dupliquer » reste proposé.
-- **`role:delete` ne se range dans aucun autre rôle**, même par l'Admin (refus 403) : c'est ce qui garantit que
-  seul le rôle système supprime un rôle.
+  renommer les ferait recréer au prochain `pnpm db:seed`. Pour la même raison, **un rôle par défaut supprimé est recréé
+  au prochain `pnpm db:seed`** (le seed est idempotent et ne se souvient pas d'une suppression).
+- **Lecture seule** : un rôle que l'on ne peut pas modifier (système, rang égal ou supérieur, ou sans `role:update`)
+  affiche une bannière qui dit pourquoi, la liste verrouillée et le récapitulatif ; « Dupliquer » reste proposé.
+- **`role:delete` se range comme n'importe quelle action** : on ne l'accorde que si on la possède. Les actions réservées
+  au système (`SYSTEM_ONLY_PERMISSIONS` : `transaction-stats:populate`, `import:run`, `audit-log:delete|purge|restore`)
+  restent refusées à tout autre rôle (403), l'Admin compris. `role:*` n'est plus refusé.
+- **Un Patron déjà créé ne reçoit pas `role:delete` tout seul** : `completeDefaultPermissions` ne complète que les
+  ressources sans aucune ligne, et `role` en a déjà. L'Admin coche `role:delete` depuis cette page. Un Patron créé
+  à neuf par le seed reçoit `role:*`.
 
 ## Règles côté serveur (`RolesServicesImpl`)
 
@@ -38,14 +48,14 @@
 | `collections()` | `role:read` | — ; rend chaque rôle avec `memberCount` et `editable` (règle de rang calculée serveur) |
 | `members(id)` | `role:read` | 404 |
 | `create(dto)` | `role:create` | 403 (au-dessus du sien, action non possédée), 409 (nom pris), 404 |
-| `update(id, dto)` | `role:update` | 403 (rang égal/supérieur, action ajoutée **ou retirée** non possédée, action réservée au système), 409 (nom pris, nom d'un rôle par défaut) |
-| `delete(id, dto)` | `role:delete` | 403, 400 (membres sans rôle d'accueil, accueil = soi ou Admin), 404 |
+| `update(id, dto)` | `role:update` | 403 (rôle système, rang égal/supérieur, action ajoutée **ou retirée** non possédée, action réservée au système), 409 (nom pris, nom d'un rôle par défaut) |
+| `delete(id)` | `role:delete` | 403 (rôle système, rang égal/supérieur), 404, **409 (des membres ont encore ce rôle)** |
 
 - Les permissions se vérifient dans le service (`AccountsServicesImpl`, chargé **à l'appel** dans
   `requireActorRole` : `accounts` importe déjà `roles/services`, un import statique ferait un cycle de modules
   qui détraque aussi les doublures des tests).
 - Changer une action que l'on ne possède pas est refusé **dans les deux sens** (ajouter comme retirer).
-- Routes : `GET /roles`, `POST /role`, `PATCH` et `DELETE /role/[id]` (`?reassignToId=`), `GET /role/[id]/members`.
+- Routes : `GET /roles`, `POST /role`, `PATCH` et `DELETE /role/[id]` (sans paramètre), `GET /role/[id]/members`.
   **Liste non paginée** (exception à `convention-api.md` §5) : les rôles sont peu nombreux et tous affichés,
   comme `GET /employees/grades`.
 - Le rang unique (index partiel) est décalé par une double mise à jour via des valeurs négatives
@@ -68,7 +78,7 @@
 - Déplacer un rôle existant (changer son rang) : route `move` et glisser-déposer.
 - `employees/` affiche le rang d'un grade avec `level` brut (« Rang 00 » pour l'Admin) alors que cette page, comme
   la maquette, part de 01 (`level + 1`) : à harmoniser.
-- Journal d'audit : création, modification et suppression d'un rôle sont des actions sensibles, mais la feature
-  `audit/` n'existe pas.
+- Journal d'audit : la suppression d'un rôle n'écrit plus `memberCount` ni `reassignedTo` dans le `context` (un rôle
+  supprimé n'a plus de membre) ; les anciennes lignes les gardent, leurs libellés restent dans `constants/audit-log.ts`.
 - Une copie depuis un rôle plus haut est refusée par le serveur (403) mais « Dupliquer » reste affiché ; le refus
   est annoncé par un toast.

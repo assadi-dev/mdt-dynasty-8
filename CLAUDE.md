@@ -187,21 +187,21 @@ besoin, jamais de dossier vide.
   son rôle.
 - **Admin** est le seul rôle système, au-dessus de tout ; le dernier Admin ne peut être ni
   supprimé ni rétrogradé.
-- **Patron** : rôle seedé par défaut avec le **contrôle total** (`resource:*`) de chaque ressource (sauf `role:delete`, réservé au système), éditable/supprimable uniquement par l'Admin ; `seedDefaults` ne modifie jamais un Patron déjà créé, et `completeDefaultPermissions` (appelée par `pnpm db:seed`) se borne à lui **ajouter** le contrôle total des ressources sur lesquelles il n'a encore aucune ligne (une page ajoutée au catalogue depuis sa création), sans rien retirer ni redéfinir ; même règle pour le Manageur et l'Employé, jamais pour l'Admin ni les rôles `custom`.
-  Le Patron crée et modifie des rôles custom mais n'en supprime jamais.
+- **Patron** : rôle seedé par défaut avec le **contrôle total** (`resource:*`) de chaque ressource (sauf ce que le système se réserve : `transaction-stats:populate`, `import:run`, `audit-log:delete|purge|restore`), gérable comme les autres rôles de rang inférieur ; `seedDefaults` ne modifie jamais un Patron déjà créé, et `completeDefaultPermissions` (appelée par `pnpm db:seed`) se borne à lui **ajouter** le contrôle total des ressources sur lesquelles il n'a encore aucune ligne (une page ajoutée au catalogue depuis sa création), sans rien retirer ni redéfinir ; même règle pour le Manageur et l'Employé, jamais pour l'Admin ni les rôles `custom`.
+  **Gérer les rôles (décidé le 24/11/2026)** : `role:create`, `role:update` et `role:delete` s'accordent comme toute autre action ; qui les possède crée, modifie et supprime les rôles de rang inférieur au sien, **rôles par défaut compris** (seul l'Admin, rôle système, n'est jamais modifié ni supprimé). Un rôle ne se supprime que s'il **n'a plus aucun membre** (409 sinon, pas de réaffectation : on attribue d'abord un autre rôle à ses membres depuis les Comptes). Le nom d'un rôle par défaut ne se change pas (le seed le retrouve par son nom).
 - **Manageur** : rôle seedé par défaut (rang 2, entre le Patron et l'Employé), mêmes permissions de
-  départ que l'Employé, éditable/supprimable uniquement par l'Admin.
+  départ que l'Employé, gérable selon le rang comme tout rôle.
 - **Employé** : rôle seedé par défaut (grade d'entrée, sous le Manageur, consultation seule),
-  éditable/supprimable uniquement par l'Admin, attribuable par les rangs supérieurs
-  (`DEFAULT_ROLES`, `core/roles.ts`).
+  gérable selon le rang comme tout rôle (modifiable, supprimable sans membre), attribuable par les rangs
+  supérieurs (`DEFAULT_ROLES`, `core/roles.ts`).
 - **Rôles hiérarchisés (rang)** : on ne gère que les rôles/membres de rang inférieur et on
   ne donne que les droits qu'on possède. Le rang trie aussi le trombinoscope.
 - **Permissions = `resource:action`** stockées en base (ex. `transaction:create`).
   Le **catalogue d'actions est défini dans le code** ; rien n'est créé depuis l'UI.
   Cocher une action coche automatiquement `:read`. **Contrôle total** : `resource:*` (ex. `link:*`)
   accorde toutes les actions de la ressource, celles ajoutées plus tard comprises ; il remplace « Tout
-  cocher » dans l'éditeur de rôle, se range seul en base et se déplie à la lecture (`role:*` est refusé :
-  il emporterait `role:delete`).
+  cocher » dans l'éditeur de rôle, se range seul en base et se déplie à la lecture (`role:*` s'accorde comme les
+  autres ; seul un contrôle total qui emporterait une action réservée au système est refusé, `audit-log:*`).
 - **Pas de scope de propriété** : une action autorisée s'applique à toutes les données.
   Exception : les stats — chacun voit les siennes sauf `dashboard:read-team-stats`.
 - Clés validées : `account:read|create|delete|suspend|unsuspend|reset-password|revoke-sessions|assign-role` (`account:ban` / `unban` au catalogue, sens à définir),
@@ -225,7 +225,7 @@ besoin, jamais de dossier vide.
 - **RBAC maison** : tables `roles` (nom, rang `level` — 0 = le plus haut —, `kind`
   `system|default|custom`, suppression douce) et `role_permissions`. Catalogue typé dans
   `features/roles/entities/permissions.ts` ; le rôle `system` (Admin) reçoit tout le
-  catalogue sans ligne en base ; `role:delete` est réservé au rôle système.
+  catalogue sans ligne en base ; seules les actions de `SYSTEM_ONLY_PERMISSIONS` lui sont réservées.
 - **Assistants IA (MCP)** : `POST /api/mcp`, jeton OAuth vérifié par `requireMcpAuth` ; son `sub` passe dans
   `AccountsServicesImpl.runAsUser`, que `getCurrentUser` lit à la place du cookie (mêmes contrôles : compte archivé,
   suspendu, rôle). Les actions sensibles du compte exigent toujours le cookie. Page d'autorisation `/autorisation`. Un employé génère un jeton à son nom
