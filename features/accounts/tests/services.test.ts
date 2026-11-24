@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, test, vi } from "vitest"
 
 import { Conflict } from "@/core/http/http-errors"
+import type { UserSqlInfer } from "@/db/schemas"
 import { AuditServicesImpl } from "@/features/audit/services"
 import type { Role } from "@/features/roles/dto/schema"
 import { RolesServicesImpl } from "@/features/roles/services"
@@ -24,6 +25,7 @@ vi.mock("@/features/audit/services", () => ({
 vi.mock("../repositories/read", () => ({
   AccountsReadRepositoriesImpl: {
     findCurrentSession: vi.fn(),
+    findUserById: vi.fn(),
     findPage: vi.fn(),
     findEmployeeByUserId: vi.fn(),
     hasActiveSuspension: vi.fn(),
@@ -103,6 +105,22 @@ function session(
   }
 }
 
+// Le compte tel que la base le rend (`findUserById`), à la différence de celui de la session Better Auth.
+function userRow(overrides: Partial<UserSqlInfer> = {}): UserSqlInfer {
+  return {
+    id: "user-id",
+    name: "Weston Dominic",
+    email: "dominic.weston@dynasty8.us",
+    emailVerified: true,
+    image: null,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    roleId: "manager",
+    archivedAt: null,
+    ...overrides,
+  }
+}
+
 beforeEach(() => {
   vi.resetAllMocks()
   roles.getById.mockResolvedValue(manager)
@@ -142,6 +160,77 @@ describe("getCurrentUser", () => {
     read.hasActiveSuspension.mockResolvedValue(false)
     const user = await AccountsServicesImpl.getCurrentUser()
     expect(user).toMatchObject({ id: "user-id", role: manager })
+  })
+})
+
+describe("runAsUser — requête sans cookie (jeton OAuth du serveur MCP)", () => {
+  test("getCurrentUser lit le compte du jeton, jamais le cookie de session", async () => {
+    read.findUserById.mockResolvedValue(userRow())
+    read.hasActiveSuspension.mockResolvedValue(false)
+    const user = await AccountsServicesImpl.runAsUser("user-id", () =>
+      AccountsServicesImpl.getCurrentUser()
+    )
+    expect(user).toMatchObject({ id: "user-id", role: manager })
+    expect(read.findUserById).toHaveBeenCalledWith("user-id")
+    expect(read.findCurrentSession).not.toHaveBeenCalled()
+  })
+
+  test("les droits du rôle s'appliquent : requirePermission refuse ce que le rôle n'accorde pas", async () => {
+    read.findUserById.mockResolvedValue(userRow())
+    read.hasActiveSuspension.mockResolvedValue(false)
+    await expect(
+      AccountsServicesImpl.runAsUser("user-id", () =>
+        AccountsServicesImpl.requirePermission("account:read")
+      )
+    ).resolves.toMatchObject({ id: "user-id" })
+    await expect(
+      AccountsServicesImpl.runAsUser("user-id", () =>
+        AccountsServicesImpl.requirePermission("account:delete")
+      )
+    ).rejects.toBeInstanceOf(ForbiddenError)
+  })
+
+  test("un compte archivé, suspendu ou inconnu n'a aucun accès, jeton valide ou non", async () => {
+    read.hasActiveSuspension.mockResolvedValue(false)
+
+    read.findUserById.mockResolvedValue(userRow({ archivedAt: new Date() }))
+    await expect(
+      AccountsServicesImpl.runAsUser("user-id", () =>
+        AccountsServicesImpl.requireUser()
+      )
+    ).rejects.toBeInstanceOf(UnauthenticatedError)
+
+    read.findUserById.mockResolvedValue(userRow())
+    read.hasActiveSuspension.mockResolvedValue(true)
+    await expect(
+      AccountsServicesImpl.runAsUser("user-id", () =>
+        AccountsServicesImpl.requireUser()
+      )
+    ).rejects.toBeInstanceOf(UnauthenticatedError)
+
+    read.findUserById.mockResolvedValue(null)
+    await expect(
+      AccountsServicesImpl.runAsUser("inconnu", () =>
+        AccountsServicesImpl.requireUser()
+      )
+    ).rejects.toBeInstanceOf(UnauthenticatedError)
+  })
+
+  test("un identifiant vide ne retombe jamais sur le cookie de session", async () => {
+    read.findCurrentSession.mockResolvedValue(session())
+    await expect(
+      AccountsServicesImpl.runAsUser("", () =>
+        AccountsServicesImpl.getCurrentUser()
+      )
+    ).rejects.toBeInstanceOf(UnauthenticatedError)
+    expect(read.findCurrentSession).not.toHaveBeenCalled()
+  })
+
+  test("hors de runAsUser, le cookie de session reste la seule source", async () => {
+    read.findCurrentSession.mockResolvedValue(session())
+    read.hasActiveSuspension.mockResolvedValue(false)
+    await AccountsServicesImpl.getCurrentUser()
+    expect(read.findUserById).not.toHaveBeenCalled()
   })
 })
 

@@ -13,8 +13,15 @@ import type {
 } from "../dto/schema"
 
 export type AccountsServices = {
-  // null si pas de session, compte archivé ou bloqué.
+  // null si pas de session, compte archivé ou bloqué. Dans `runAsUser`, l'utilisateur est celui de l'identifiant
+  // donné (pas de cookie), avec les mêmes contrôles : compte archivé, suspendu, rôle.
   getCurrentUser(): Promise<CurrentUser | null>
+  // Exécute `run` au nom du compte `userId`, sans cookie de session : tout service appelé dedans le voit comme
+  // l'utilisateur courant. Réservé à un appelant qui a **déjà authentifié** l'identifiant (le `sub` d'un jeton
+  // OAuth vérifié, serveur MCP) ; ne vérifie ni le compte ni ses droits, `getCurrentUser` s'en charge à chaque
+  // lecture. Les actions sensibles du compte (mot de passe, sessions, suppression) exigent toujours le cookie.
+  // Lève UnauthenticatedError sur un identifiant vide.
+  runAsUser<T>(userId: string, run: () => Promise<T>): Promise<T>
   // Lève UnauthenticatedError.
   requireUser(): Promise<CurrentUser>
   // Lève en plus ForbiddenError si la permission manque.

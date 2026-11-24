@@ -28,7 +28,10 @@ Tout le contenu (UI, code métier, commits, docs) est en **français**.
   `cn` vient du paquet `cn` (remplace clsx + tailwind-merge). Ajouter un composant :
   `pnpm dlx shadcn@latest add <composant>`.
 - **Better Auth 1.7** (email + mot de passe, sans inscription publique) — voir la section
-  « Authentification et RBAC » ; agent `auth-expert`.
+  « Authentification et RBAC » ; agent `auth-expert`. Serveur d'autorisation OAuth 2.1 des assistants IA :
+  `@better-auth/mcp`, `@better-auth/cimd`, `@better-auth/oauth-provider`.
+- **MCP** (`@modelcontextprotocol/server` v2) : le serveur que lisent Claude et ChatGPT, `POST /api/mcp`
+  (`features/mcp/`) — cf. `decisions/serveur-mcp.md`.
 - **Drizzle ORM 0.45 + node-postgres** sur PostgreSQL 17 (image pgvector). Client `db`
   exporté par `@/db` (= `database/drizzle/index.ts`), schémas importables via
   `@/db/schemas` (= `database/drizzle/schemas/`).
@@ -83,6 +86,8 @@ pnpm db:seed             # rôles Admin/Patron/Employé, types de biens (feature
 pnpm db:export-v1        # export des biens de la V1 (dump + photos de dynasty-backup/) vers dynasty-backup/tools/biens/ ; n'écrit rien en base, cf. decisions/reprise-des-biens-v1.md
 pnpm db:import-v1        # (remplacé par la section « Biens » de l'outil Tauri, qui met à jour au lieu de doubler) import de dynasty-backup/tools/biens/ en base + S3, biens en ligne ; relancé, il double les biens ; --dry-run vérifie sans écrire
 pnpm auth:generate       # régénère schemas/auth.ts après un changement de config Better Auth
+pnpm mcp:dev-client      # client OAuth de développement du serveur MCP (entrée `dynasty8` de `.mcp.json`) ; refusé hors base locale
+pnpm -s mcp:dev-token <email> [minutes]   # jeton d'accès de développement au nom d'un compte (entrée `dynasty8-token`) ; refusé hors base locale
 ```
 
 - Schémas Drizzle : `database/drizzle/schemas/` · migrations : `database/drizzle/migrations/`
@@ -221,6 +226,9 @@ besoin, jamais de dossier vide.
   `system|default|custom`, suppression douce) et `role_permissions`. Catalogue typé dans
   `features/roles/entities/permissions.ts` ; le rôle `system` (Admin) reçoit tout le
   catalogue sans ligne en base ; `role:delete` est réservé au rôle système.
+- **Assistants IA (MCP)** : `POST /api/mcp`, jeton OAuth vérifié par `requireMcpAuth` ; son `sub` passe dans
+  `AccountsServicesImpl.runAsUser`, que `getCurrentUser` lit à la place du cookie (mêmes contrôles : compte archivé,
+  suspendu, rôle). Les actions sensibles du compte exigent toujours le cookie. Page d'autorisation `/autorisation`.
 - **Vérification des droits** : uniquement dans les `services.ts`, via
   `AccountsServicesImpl.requireUser()` / `requirePermission("resource:action")`, qui lèvent
   `UnauthenticatedError` (401) ou `ForbiddenError` (403).
@@ -405,6 +413,10 @@ via URL signée ou publique selon que le bien est publié.
   `generateMetadata` et le préchargement ; **même 404** (`not-found.tsx`, `noindex`) pour un id inconnu ou mal formé, un bien
   supprimé, hors ligne ou sans photo — cf. `decisions/fiche-du-bien.md` et `maquette/decisions/fiche-bien-catalogue.md`
   (mise en page à vérifier sur `HJoQI`, animations à faire).
+- Serveur MCP, premier essai (24/11/2026, branche `feat/serveur-mcp`) : route `POST /api/mcp` protégée par OAuth 2.1 (Better Auth 1.7.27),
+  routes de découverte `app/.well-known/`, page `/autorisation`, six outils en lecture seule (`list_clients`, `get_client`, `list_transactions`, `get_transaction`, `list_client_transactions`,
+  `get_filter_options`), migration `0038` ; **parcours complet et outils vérifiés en local** (navigateur, jeton, rôles Admin et Employé) ; **essayé avec Claude et
+  ChatGPT : fonctionnel** (24/11/2026) — cf. `decisions/serveur-mcp.md`.
 - Feature `imports` en place (19/11/2026) : reprise des biens (`POST /api/v1/import/property` : retrouvés par leur nom, mis à jour ou créés) et des locations et ventes de la V1 par `POST /api/v1/import/transaction` (chaque transaction et chaque bien repris inscrit son ajout dans `audit_logs`, à sa date de création de la V1, créé ou mis à jour à la relance — 24/11/2026 : auteur = le vendeur pour une transaction, la session pour un bien ; les décorateurs et employés, créés par l'API ordinaire, datent leur ligne de la création imposée pour le rôle système ; permission `import:run`,
   **réservée au rôle système**), appelée par l'outil Tauri de `dynasty-backup/tools` ; idempotente, sans traçabilité des identifiants (les fiches se
   retrouvent par leur identité), vendeurs supprimés de la V1 repris en fiches archivées, clients « entreprise » — cf. `decisions/reprise-des-biens-v1.md`.

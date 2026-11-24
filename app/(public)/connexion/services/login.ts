@@ -35,19 +35,31 @@ export function resolveCallbackUrl(callbackUrl: string | undefined): string {
   return callbackUrl
 }
 
+// Connexion ouverte par un assistant IA (serveur MCP) : une fois la session créée, le serveur d'autorisation
+// répond `{ redirect: true, url }`, l'adresse suivante (la page d'autorisation, ou le retour à l'assistant).
+// Une connexion ordinaire n'a ni `redirect` ni `url` : on part alors vers `callbackUrl`.
+export function oauthContinuationUrl(data: unknown): string | undefined {
+  if (typeof data !== "object" || data === null) return undefined
+  const { redirect, url } = data as { redirect?: unknown; url?: unknown }
+  return redirect === true && typeof url === "string" && url ? url : undefined
+}
+
 export async function signInWithEmail(
   values: LoginValues,
   callbackUrl: string | undefined
 ): Promise<LoginResult> {
   try {
-    const { error } = await authClient.signIn.email({
+    const { data, error } = await authClient.signIn.email({
       email: values.email,
       password: values.password,
       rememberMe: values.rememberMe,
     })
     if (error) return { ok: false, message: loginErrorMessage(error) }
 
-    return { ok: true, redirectTo: resolveCallbackUrl(callbackUrl) }
+    return {
+      ok: true,
+      redirectTo: oauthContinuationUrl(data) ?? resolveCallbackUrl(callbackUrl),
+    }
   } catch {
     // Réseau coupé : le client Better Auth lève au lieu de renvoyer `error`.
     return { ok: false, message: DEFAULT_ERROR_MESSAGE }
