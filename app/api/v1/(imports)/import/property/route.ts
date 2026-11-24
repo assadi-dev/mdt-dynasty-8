@@ -13,6 +13,8 @@ import { ImportsServicesImpl } from "@/features/imports/services"
 // diffèrent) sont mis à jour, sinon il est créé. `isOnline` et `isAvailable` d'un bien existant ne sont jamais touchés.
 // Les photos se reconnaissent par nom d'origine et taille : sans `mediaIds`, la réponse `photos-required` dit qu'elles sont à
 // envoyer (`POST /api/v1/upload/pictures?prefix=photos/properties`) puis la demande à renvoyer avec les ids des médias.
+// Le bien repris inscrit son ajout dans le journal d'audit (« Bien ajouté » : auteur = la session, date = celle de création du bien),
+// posée si elle manque, réécrite sinon, y compris pour un bien déjà à jour : `audit` rend `created`, `updated` ou `null` (rien d'écrit).
 // Réponses : 201 `{ status: "created", … }` ; 200 `{ status: "updated" | "unchanged" | "photos-required" | "ready", … }` ;
 // 400 si la catégorie ou le type est introuvable, ou si le nom est ambigu.
 export async function POST(request: NextRequest) {

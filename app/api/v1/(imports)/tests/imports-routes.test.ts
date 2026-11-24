@@ -131,6 +131,7 @@ describe("POST /import/property", () => {
     propertyId: "property-id",
     changes: [],
     photosChanged: true,
+    audit: "created",
     warnings: [],
   }
 
