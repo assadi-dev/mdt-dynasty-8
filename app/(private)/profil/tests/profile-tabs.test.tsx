@@ -21,6 +21,17 @@ vi.mock("@/hooks/use-install-app", () => ({
     install: vi.fn(),
   }),
 }))
+// La carte « Jeton MCP » génère par une mutation TanStack Query, que ce fichier ne monte pas (`mcp-token-card.test.tsx`).
+vi.mock("../hooks/use-mcp-token-mutation", () => ({
+  useMcpTokenMutation: () => ({
+    create: {
+      mutate: vi.fn(),
+      reset: vi.fn(),
+      isPending: false,
+      data: undefined,
+    },
+  }),
+}))
 // Le panneau charge des données : il a ses propres tests.
 vi.mock("../components/activities/activities-panel", () => ({
   ActivitiesPanel: ({ userId }: { userId: string }) => (
