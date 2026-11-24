@@ -1,6 +1,6 @@
 # Serveur MCP
 
-Premier essai en place, **migration `0038` générée et non appliquée** · 24/11/2026 · `features/mcp/`, `app/api/mcp/`, `app/.well-known/`, `app/(public)/autorisation/`
+Premier essai en place et vérifié en local (migration `0038` appliquée) · 24/11/2026 · `features/mcp/`, `app/api/mcp/`, `app/.well-known/`, `app/(public)/autorisation/`
 
 Les assistants IA (Claude, ChatGPT…) lisent les données de l'agence par le protocole MCP, au nom d'un employé.
 
@@ -30,7 +30,7 @@ Les assistants IA (Claude, ChatGPT…) lisent les données de l'agence par le pr
   les journaux. **Livré : `list_clients`.** À faire : `get_client`, `list_transactions` (filtres : statuts, mode, types, secteurs, catégorie,
   type de bien, client, bien, vendeur), `get_transaction`, `list_client_transactions` (`collectionsByClient`), et **`get_filter_options`** :
   les filtres prennent des identifiants qu'un agent ne peut pas deviner, l'outil rend statuts, modes, secteurs, types et catégories avec leurs id et nom.
-- **Base** : `0038_serveur_mcp.sql`, 8 tables ajoutées (`jwks`, `oauth_client`, `oauth_resource`, `oauth_client_resource`, `oauth_refresh_token`,
+- **Base** : `0038_serveur_mcp.sql` (appliquée sur la base locale le 24/11/2026), 8 tables ajoutées (`jwks`, `oauth_client`, `oauth_resource`, `oauth_client_resource`, `oauth_refresh_token`,
   `oauth_access_token`, `oauth_consent`, `oauth_client_assertion`), aucune table existante modifiée. `schemas/auth.ts` : tables telles que générées
   (`pnpm dlx auth@latest generate`, écrit dans un fichier à part puis fusionné pour ne pas écraser les ajouts à la main).
 
@@ -41,10 +41,37 @@ Les assistants IA (Claude, ChatGPT…) lisent les données de l'agence par le pr
 - `convention-code-metier.md` : `features/mcp/repositories/read.ts` appelle `auth.api` (lecture du nom public du client OAuth), comme les repositories
   d'`accounts` ; `accounts/` porte `runAsUser`.
 
+## Vérifié le 24/11/2026 (base et serveur locaux)
+
+Parcours rejoué avec un vrai navigateur (Chrome piloté par Playwright), un client OAuth de test et un employé de test au rôle « Employé », tous
+supprimés à la fin :
+
+1. l'adresse d'autorisation renvoie sur `/connexion` avec la requête signée ; la connexion répond `{ redirect: true, url: "/autorisation?…" }`
+   (adresse **relative**) et la page d'autorisation s'ouvre ;
+2. « Autoriser » renvoie au client avec un `code` et le bon `state` ; l'échange (PKCE, `resource`) rend un jeton **JWT**
+   (`iss` = `…/api/auth`, `aud` = la ressource et `userinfo`, `azp`, 1 h) ;
+3. `POST /api/mcp` avec ce jeton : `tools/list` rend `list_clients`, `list_clients` rend les 858 clients de la base locale (pagination, recherche,
+   tri, plafond de 50 par page refusé par le SDK) ;
+4. **compte archivé après l'émission du jeton** : le jeton reste valide mais l'accès tombe aussitôt (résultat d'outil `isError`, « Authentification
+   requise. », HTTP 200) ; jeton falsifié, mauvaise audience : 401 ; sans jeton : 401 avec `WWW-Authenticate` vers
+   `/.well-known/oauth-protected-resource/api/mcp`.
+
+Ce que ça a appris :
+
+- `requireMcpAuth` exige la revendication **`azp`** et l'émetteur `…/api/auth` : un jeton signé à la main par `auth.api.signJWT` doit les porter
+  (`overrideOptions.jwt.issuer`), le plugin `jwt` met sinon l'origine seule.
+- Un client OAuth écrit à la main en base doit être **lié à la ressource** (`oauth_client_resource`), sinon l'autorisation répond
+  `invalid_target`. Les clients enregistrés par le serveur (CIMD) le sont à l'enregistrement : à confirmer avec un vrai client.
+- Le serveur de dev garde un état périmé après l'installation de paquets ou un changement de schéma : le redémarrer.
+- `adminCreateOAuthClient` exige une session : pour un client de test, insérer la ligne dans `oauth_client` (et `oauth_client_resource`).
+
 ## À vérifier (non testé)
 
-- **Le parcours complet avec Claude et ChatGPT** : jamais essayé. Il faut la migration appliquée, un serveur de dev **redémarré** (il garde un
-  état périmé après l'installation des paquets) et une **URL publique en HTTPS** (`localhost` n'est pas joignable depuis `claude.ai` ni `chatgpt.com`).
+- **Le parcours avec Claude et ChatGPT** : jamais essayé. Il faut une **URL publique en HTTPS** (`localhost` n'est pas joignable depuis `claude.ai`
+  ni `chatgpt.com`), l'enregistrement réel d'un client par son adresse (CIMD : le serveur doit pouvoir lire le document du client) et la liaison
+  automatique à la ressource.
+- Le refus par « Refuser », un rôle sans `client:read` (couvert par un test unitaire, pas sur la base), l'expiration et le renouvellement du jeton
+  (`offline_access`).
 - **CORS** des routes de découverte et du jeton pour les clients qui tournent dans un navigateur (MCP Inspector).
 - `/connexion` renvoie un employé déjà connecté vers le tableau de bord (`isAlreadyLogged`) : un parcours OAuth avec `prompt=login` ne doit pas y passer.
 - Offres : une source dit que ChatGPT Plus et Pro n'acceptent que des serveurs en lecture seule (v1 : c'est le cas) ; offres de Claude non vérifiées.
