@@ -95,6 +95,12 @@ Une carte « Jeton MCP » dans l'onglet **MCP** de Mon profil laisse un employé
   accepté par les bibliothèques de vérification, et 10 ans reste avant le 19/01/2038 (débordement des horodatages 32 bits). **Affiché une seule fois** (il vit dans l'état de la mutation du
   navigateur, « Masquer » l'efface) ; la réponse porte `Cache-Control: no-store`. La carte propose de copier le jeton et la commande
   `claude mcp add … --header "Authorization: Bearer …"`.
+- **Adresse du serveur toujours visible, à copier** (24/11/2026) : en tête de la carte, avant toute génération. Elle vient de
+  `McpServicesImpl.endpointUrl()` (`BETTER_AUTH_URL` + `/api/mcp`, c'est-à-dire `MCP_RESOURCE`), lue **côté serveur** par `page.tsx` et passée à l'onglet :
+  `BETTER_AUTH_URL` n'est pas une variable publique, et **ce n'est volontairement pas `NEXT_PUBLIC_API_URL`**, qui peut différer (c'est l'adresse
+  de l'API pour le navigateur, avec ou sans `/api` selon les fichiers) alors que l'audience du jeton, elle, est `MCP_RESOURCE` : une adresse affichée
+  autre que celle-là ferait refuser le jeton. `endpointUrl` est publique (déjà annoncée par `/.well-known/oauth-protected-resource`), sans session.
+  La carte prend **toute la largeur** de l'onglet (une seule colonne).
 - **Aucune permission propre** : c'est un accès à son propre compte (`requireUser`), avec **les droits de son rôle, ni plus ni moins**.
   La session est vérifiée avant la saisie.
 - **Pas de mot de passe redemandé** (choix de la personne qui pilote le projet). Conséquence connue : quelqu'un qui détient une session

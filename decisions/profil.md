@@ -192,3 +192,5 @@ En place (journal d'activité réel depuis le 22/11/2026) · 17/10/2026 · `app/
   y génère un jeton d'accès MCP à son nom (1 h à 12 mois, ou « Jamais » = 10 ans), montré une seule fois — cf. `serveur-mcp.md`, « Jeton personnel ».
   Le panneau n'est **pas** `keepMounted` : le jeton disparaît de l'écran dès qu'on quitte l'onglet (testé). Préférences retrouve ses quatre cartes.
   Pas de trame dans la maquette : dessinée avec `SectionCard`, le sélecteur de la carte Apparence et le bouton or contouré de l'onglet Sécurité.
+  La carte occupe **toute la largeur** de l'onglet et affiche en tête l'**adresse du serveur MCP**, avec un bouton « Copier l'adresse » (`mcpUrl`, lue côté
+  serveur par `page.tsx` : `McpServicesImpl.endpointUrl()`, cf. `serveur-mcp.md`).
