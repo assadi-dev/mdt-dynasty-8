@@ -328,6 +328,8 @@ describe("seedDefaults", () => {
         "available-properties:*",
         // La page « Types et catégories de biens » : le Patron a son contrôle total dès la création du rôle.
         "manage-property-types-and-categories:*",
+        // Le lien « Biens » du menu « Gestion de l'entreprise » : il demande `manage-property:read`.
+        "manage-property:*",
       ])
     )
     // Sans ligne par action quand un contrôle total la couvre.
@@ -447,6 +449,8 @@ describe("completeDefaultPermissions", () => {
         "manage-property-exceptions:*",
         // La page « Types et catégories de biens », ajoutée au catalogue après la création du Patron.
         "manage-property-types-and-categories:*",
+        // Ajoutée au catalogue après la création du Patron : le lien « Biens » du menu.
+        "manage-property:*",
         "transaction-stats:read",
       ])
     )

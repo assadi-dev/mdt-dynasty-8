@@ -34,6 +34,9 @@ export const PERMISSION_CATALOG = {
   "property-type": ["read", "create", "update", "delete"],
   "property-category": ["read", "create", "update", "delete"],
   "transaction-type": ["read", "create", "update", "delete"],
+  // L'accès à la page « Biens » du menu « Gestion de l'entreprise » (`/dashboard/properties`) : le lien du menu. Ce que l'on y fait
+  // reste gouverné par `property:*`, que l'API vérifie.
+  "manage-property": ["read"],
   "manage-property-exceptions": ["read", "create", "update", "delete"],
   "manage-catalog": ["read", "create", "update", "delete"],
   // L'accès à la page « Types et catégories » (`/dashboard/property-types-and-categories`) : lien du menu et
