@@ -25,6 +25,11 @@ export function useLoginForm(callbackUrl: string | undefined) {
       form.resetField("password")
       return
     }
+    // Retour à l'assistant IA (MCP) : une adresse d'un autre site, que le routeur ne sait pas ouvrir.
+    if (!result.redirectTo.startsWith("/")) {
+      window.location.assign(result.redirectTo)
+      return
+    }
     // `replace` : le retour arrière ne doit pas ramener sur le formulaire de connexion.
     router.replace(result.redirectTo)
     router.refresh()
