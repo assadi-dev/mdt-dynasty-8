@@ -219,6 +219,32 @@ Extension de la 5ᵉ exception de convention (`convention-code-metier.md`) : les
 bien nouveau (photos demandées puis posées, description et dates de la V1 intactes), relance (identique), accroche et prix modifiés (seuls ces
 champs changent), photos remplacées (les anciennes retirées), relance (identique).
 
+## Journal d'audit des transactions reprises (24/11/2026)
+
+Demandé le 24/11/2026 : **chaque transaction reprise s'inscrit dans `audit_logs`**, comme si le vendeur l'avait ajoutée ce jour-là. Avant, la
+reprise n'écrivait aucune ligne : « Mes activités » et la page « Journal d'audit » ignoraient les 2 200 locations et ventes de la V1.
+
+| Question | Règle retenue |
+|---|---|
+| **Quelle ligne** | `transaction.created` (« Vente ajoutée » / « Location ajoutée » selon le mode du type), **la même forme que l'ajout dans l'application** : cible figée = le bien, client « Prénom Nom », bien, type, statut, clés, facture, prix de base, taxes et total dans la saisie, mode dans le contexte. Faite par `AuditServicesImpl.row` (pure, datée) ; la forme est recopiée de `TransactionsServicesImpl.create` (le service `transactions` n'expose pas la sienne) : si l'une change, l'autre suit |
+| **Auteur** | le **vendeur de la transaction** (`transactions.sellerId`) : la fiche reprise, ou la fiche archivée créée pour un vendeur supprimé de la V1 (le journal garde son auteur, la FK `restrict` n'empêche rien : la fiche reste en base) |
+| **Date** | `createdAt` de la **transaction** (celle de la V1), pas l'instant de la reprise |
+| **Atomicité** | écrite dans la **même transaction SQL** que la transaction et son suivi (extension de la 5ᵉ exception de `convention-code-metier.md`) : la ligne du journal échoue → rien n'est écrit. C'est l'inverse du journal des actions ordinaires (best-effort : il ne fait jamais échouer l'action), mais ici la reprise est un acte de l'outil, relançable, dont on veut un résultat complet |
+| **Existence** | une seule ligne `transaction.created` par transaction (même ressource, même action, même cible) ; **si elle existe, elle est réécrite** (auteur, date, libellés, saisie), sinon créée. Le seul endroit où le journal se modifie |
+| **Transaction déjà reprise** | `status: "existing"` : la transaction n'est **pas** réécrite, mais sa ligne du journal est posée ou remise à jour, d'après ce qui est **en base** (son vendeur, ses prix). **Relancer la reprise remplit donc le journal des 2 200 transactions déjà reprises** (la base locale en a 2 202 et 52 lignes de journal) |
+| **Essai à blanc** (`dryRun`) | n'écrit rien, journal compris (`audit: null`) |
+
+Le résultat porte un champ de plus, `audit` (`"created"` | `"updated"` | `null`) : l'outil Tauri ne lit que `status`, il continue de marcher sans changement
+(il pourrait afficher ce champ plus tard). **Concurrence** : aucune contrainte d'unicité sur `audit_logs` ; comme pour les clients, ne pas lancer deux passages à la fois.
+
+**Effet à connaître** : « Mes activités » compte les `transaction.created` d'un employé **sur la période choisie** : une location de la V1 compte pour son
+vendeur dans la plage qui contient sa date de création. Rien n'est compté en dehors de ces dates.
+
+**Vérification (24/11/2026)** : tests unitaires du service (journal, vendeur, date, catégorie, déjà reprise, essai à blanc) et de `AuditServicesImpl.row`. Sur la
+base locale, avec des lignes de test supprimées ensuite : l'upsert crée puis met à jour **la même** ligne (auteur, date et libellé changent, une seule ligne) ; sans cible il
+n'écrase rien ; `createTransaction` écrit la transaction, son suivi et sa ligne de journal (auteur = vendeur, même date que la transaction), et une ligne de journal qui échoue annule
+toute l'écriture. La reprise réelle des 2 200 transactions n'a pas été relancée.
+
 ## L'historique de l'outil : une sauvegarde par serveur (19/11/2026)
 
 L'historique des passages (`import-history.json`, un seul fichier jusque-là) est maintenant **un fichier par serveur**
