@@ -82,6 +82,15 @@ export const AccountsReadRepositoriesImpl: IAccountsReadRepository = {
     return auth.api.getSession({ headers: await headers() })
   },
 
+  async findUserById(userId) {
+    const [row] = await db
+      .select()
+      .from(user)
+      .where(eq(user.id, userId))
+      .limit(1)
+    return row ?? null
+  },
+
   // Le compte, sa fiche (jointure directe sur la table partagée, comme `findEmployeeByUserId`) et
   // son rôle. Le total passe par la même jointure de fiche : la recherche lit le nom.
   async findPage(query) {

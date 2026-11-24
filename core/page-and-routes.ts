@@ -60,6 +60,13 @@ export const APP_PAGES = {
     path: "/connexion",
     description: "Connexion",
   },
+  // L'écran où un employé autorise un assistant IA (Claude, ChatGPT…) à lire les données de l'agence en son
+  // nom : atteint par la redirection du serveur d'autorisation MCP, jamais par un lien de l'app.
+  consent: {
+    label: "Autorisation",
+    path: "/autorisation",
+    description: "Autoriser l'accès de l'assistant à votre compte",
+  },
   dashboard: {
     label: "Tableau de bord",
     path: "/dashboard",

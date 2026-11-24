@@ -32,6 +32,9 @@ export type AccountRow = {
 
 export interface IAccountsReadRepository {
   findCurrentSession(): Promise<AuthSessionPayload | null>
+  // Le compte d'identifiant `userId`, archivé compris (le service décide), null s'il n'existe pas : le chemin
+  // des requêtes sans cookie (jeton OAuth du serveur MCP, `AccountsServices.runAsUser`).
+  findUserById(userId: string): Promise<UserSqlInfer | null>
   // Une page des comptes non archivés qui ont une fiche (non supprimée), filtrée et triée ; `total`
   // compte toutes les lignes qui correspondent aux filtres.
   findPage(
