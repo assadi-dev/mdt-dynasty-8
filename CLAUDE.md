@@ -229,7 +229,7 @@ besoin, jamais de dossier vide.
 - **Assistants IA (MCP)** : `POST /api/mcp`, jeton OAuth vérifié par `requireMcpAuth` ; son `sub` passe dans
   `AccountsServicesImpl.runAsUser`, que `getCurrentUser` lit à la place du cookie (mêmes contrôles : compte archivé,
   suspendu, rôle). Les actions sensibles du compte exigent toujours le cookie. Page d'autorisation `/autorisation`. Un employé génère un jeton à son nom
-  (1 h, 8 h, 24 h) dans « Mon profil › Préférences » (`POST /api/v1/mcp-token`, `account.mcp-token-created`).
+  (de 1 h à 12 mois, ou « Jamais » = 10 ans) dans « Mon profil › Préférences » (`POST /api/v1/mcp-token`, `account.mcp-token-created`).
 - **Vérification des droits** : uniquement dans les `services.ts`, via
   `AccountsServicesImpl.requireUser()` / `requirePermission("resource:action")`, qui lèvent
   `UnauthenticatedError` (401) ou `ForbiddenError` (403).
