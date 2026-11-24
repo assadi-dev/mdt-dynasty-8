@@ -82,6 +82,40 @@ Ce que ça a appris :
 - Le serveur de dev garde un état périmé après l'installation de paquets ou un changement de schéma : le redémarrer.
 - `adminCreateOAuthClient` exige une session : pour un client de test, insérer la ligne dans `oauth_client` (et `oauth_client_resource`).
 
+## Jeton personnel (Mon profil › MCP)
+
+Une carte « Jeton MCP » dans l'onglet **MCP** de Mon profil laisse un employé **générer un jeton d'accès à son nom**, à coller dans un client MCP
+(en-tête `Authorization: Bearer …`) : c'est `pnpm mcp:dev-token` pour les employés, sur n'importe quel serveur (démo, production).
+`POST /api/v1/mcp-token` → `McpServicesImpl.createToken` → `McpWriteRepositoriesImpl.signAccessToken` (`auth.api.signJWT`, mêmes clés,
+émetteur `…/api/auth` et audience que les jetons OAuth ; `azp` = `dynasty8-personal-token`, `jti` unique). Décidé le 24/11/2026 :
+
+- **Durées : 1 h, 8 h (défaut), 24 h, 30 jours, 6 mois, 12 mois ou « Jamais »**, rien d'autre (`MCP_TOKEN_HOURS`, en heures : 1, 8, 24, 720, 4 320,
+  8 760, 87 600 ; 6 mois = 180 jours, 12 mois = 365 jours). Elles étaient d'abord 1 h, 8 h et 24 h ; 30 jours, 6 mois, 12 mois et « Jamais » ont été
+  ajoutés le 24/11/2026 à la demande du développeur. **« Jamais » vaut 10 ans** (`MCP_TOKEN_NEVER_HOURS`) et la carte le dit : un jeton sans `exp` est mal
+  accepté par les bibliothèques de vérification, et 10 ans reste avant le 19/01/2038 (débordement des horodatages 32 bits). **Affiché une seule fois** (il vit dans l'état de la mutation du
+  navigateur, « Masquer » l'efface) ; la réponse porte `Cache-Control: no-store`. La carte propose de copier le jeton et la commande
+  `claude mcp add … --header "Authorization: Bearer …"`.
+- **Adresse du serveur toujours visible, à copier** (24/11/2026) : en tête de la carte, avant toute génération. Elle vient de
+  `McpServicesImpl.endpointUrl()` (`BETTER_AUTH_URL` + `/api/mcp`, c'est-à-dire `MCP_RESOURCE`), lue **côté serveur** par `page.tsx` et passée à l'onglet :
+  `BETTER_AUTH_URL` n'est pas une variable publique, et **ce n'est volontairement pas `NEXT_PUBLIC_API_URL`**, qui peut différer (c'est l'adresse
+  de l'API pour le navigateur, avec ou sans `/api` selon les fichiers) alors que l'audience du jeton, elle, est `MCP_RESOURCE` : une adresse affichée
+  autre que celle-là ferait refuser le jeton. `endpointUrl` est publique (déjà annoncée par `/.well-known/oauth-protected-resource`), sans session.
+  La carte prend **toute la largeur** de l'onglet (une seule colonne).
+- **Aucune permission propre** : c'est un accès à son propre compte (`requireUser`), avec **les droits de son rôle, ni plus ni moins**.
+  La session est vérifiée avant la saisie.
+- **Pas de mot de passe redemandé** (choix de la personne qui pilote le projet). Conséquence connue : quelqu'un qui détient une session
+  ouverte peut générer un jeton qui **survit à « Se déconnecter de tous les appareils »** jusqu'à son expiration, **jusqu'à 10 ans pour « Jamais »**. À
+  reconsidérer si le serveur devient public : un champ mot de passe dans la carte, comme la suppression du compte.
+- **Pas de révocation** : un jeton est un JWT sans état ; seuls l'archivage ou la suspension du compte le coupent (vérifié : accès refusé
+  tout de suite, jeton encore valide), ou la rotation des clés de signature (`jwks`), qui invalide **tous** les jetons d'un coup. Avec des durées
+  longues (6 mois, 12 mois, « Jamais »), un jeton perdu reste donc exploitable jusqu'à l'archivage du compte. Une liste de jetons et une révocation demanderaient une table : non faites.
+- **Journal d'audit** : `account.mcp-token-created` (« Jeton MCP généré », ressource `account`, catégorie `account`, événement), sans le
+  jeton ni la durée (la ligne ne dit donc pas si le jeton est permanent : à ajouter dans le `context` si le journal doit le montrer). La clé commence par sa ressource (règle du catalogue) : ce n'est donc pas `mcp.token-created`, qui aurait demandé une
+  ressource `mcp` entière dans le journal. La ligne n'est écrite qu'**après** la signature.
+- Vérifié le 24/11/2026 : service sur la vraie base (jeton de 60 min, 480 par défaut, 2 h refusée, accepté par `/api/mcp` avec les droits
+  du rôle « Employé », accès coupé à l'archivage, aucune trace du jeton dans le journal) et tests de la route et de la carte.
+  **Route HTTP et carte dans un navigateur : non vérifiées en direct** (le serveur de dev gardait une ancienne version du module).
+
 ## Essayer en local
 
 Le serveur de dev tourne (`pnpm dev`) et `.mcp.json` porte deux entrées, que Claude Code propose d'approuver au prochain lancement de `claude`
