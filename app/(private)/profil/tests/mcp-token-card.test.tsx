@@ -9,6 +9,11 @@ import {
 import { beforeEach, describe, expect, test, vi } from "vitest"
 
 import { MCP_TOKEN, mcpAddCommand } from "@/constants/mcp-token"
+import {
+  MCP_TOKEN_HOURS,
+  MCP_TOKEN_HOURS_DEFAULT,
+  MCP_TOKEN_NEVER_HOURS,
+} from "@/features/mcp/dto/schema"
 
 const createMcpTokenApi = vi.hoisted(() => vi.fn())
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
@@ -37,6 +42,16 @@ function renderCard() {
 
 const generateButton = () =>
   screen.getByRole("button", { name: MCP_TOKEN.button.generate })
+
+// Choisit une durée dans la liste. Base UI n'accepte un clic que précédé de l'appui sur l'option.
+async function choose(label: string) {
+  fireEvent.click(
+    screen.getByRole("combobox", { name: MCP_TOKEN.duration.label })
+  )
+  const option = await screen.findByRole("option", { name: label })
+  fireEvent.pointerDown(option)
+  fireEvent.click(option)
+}
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -78,20 +93,86 @@ describe("carte « Jeton MCP »", () => {
     ).toBeInTheDocument()
   })
 
-  test("la durée choisie part dans la demande", async () => {
+  test("la liste propose exactement les durées acceptées par le serveur, 8 heures par défaut", () => {
+    expect(MCP_TOKEN.duration.options.map((o) => Number(o.value))).toEqual([
+      ...MCP_TOKEN_HOURS,
+    ])
+    expect(Number(MCP_TOKEN.duration.default)).toBe(MCP_TOKEN_HOURS_DEFAULT)
+    expect(Number(MCP_TOKEN.duration.never)).toBe(MCP_TOKEN_NEVER_HOURS)
+    expect(MCP_TOKEN.duration.options.map((o) => o.label)).toEqual([
+      "1 heure",
+      "8 heures",
+      "24 heures",
+      "30 jours",
+      "6 mois",
+      "12 mois",
+      "Jamais",
+    ])
+  })
+
+  test.each([
+    ["1 heure", 1],
+    ["24 heures", 24],
+    ["30 jours", 720],
+    ["6 mois", 4320],
+    ["12 mois", 8760],
+    ["Jamais", 87600],
+  ])("la durée « %s » part dans la demande (%i h)", async (label, hours) => {
     renderCard()
-    fireEvent.click(
-      screen.getByRole("combobox", { name: MCP_TOKEN.duration.label })
-    )
-    // Base UI n'accepte un clic que précédé de l'appui sur l'option.
-    const option = await screen.findByRole("option", { name: "24 heures" })
-    fireEvent.pointerDown(option)
-    fireEvent.click(option)
+    await choose(label)
     fireEvent.click(generateButton())
 
     await waitFor(() =>
-      expect(createMcpTokenApi).toHaveBeenCalledWith({ hours: 24 })
+      expect(createMcpTokenApi).toHaveBeenCalledWith({ hours })
     )
+  })
+
+  test("« Jamais » avertit avant de générer ; les autres durées gardent le conseil ordinaire", async () => {
+    renderCard()
+    expect(screen.getByText(MCP_TOKEN.duration.hint)).toBeInTheDocument()
+    expect(
+      screen.queryByText(MCP_TOKEN.duration.hintNever)
+    ).not.toBeInTheDocument()
+
+    await choose("Jamais")
+    expect(screen.getByText(MCP_TOKEN.duration.hintNever)).toBeInTheDocument()
+    expect(screen.queryByText(MCP_TOKEN.duration.hint)).not.toBeInTheDocument()
+
+    await choose("6 mois")
+    expect(screen.getByText(MCP_TOKEN.duration.hint)).toBeInTheDocument()
+  })
+
+  test("un jeton « Jamais » le dit, et la ligne ne change pas si la liste change ensuite", async () => {
+    renderCard()
+    await choose("Jamais")
+    fireEvent.click(generateButton())
+    const result = await screen.findByRole("status", {
+      name: MCP_TOKEN.result.title,
+    })
+    expect(
+      within(result).getByText(/Sans expiration choisie/)
+    ).toBeInTheDocument()
+    expect(
+      within(result).queryByText(/^Valable jusqu'au/)
+    ).not.toBeInTheDocument()
+
+    await choose("1 heure")
+    expect(
+      within(result).getByText(/Sans expiration choisie/)
+    ).toBeInTheDocument()
+  })
+
+  test("un jeton à durée limitée annonce sa date de fin, pas « sans expiration »", async () => {
+    renderCard()
+    await choose("30 jours")
+    fireEvent.click(generateButton())
+    const result = await screen.findByRole("status", {
+      name: MCP_TOKEN.result.title,
+    })
+    expect(within(result).getByText(/^Valable jusqu'au/)).toBeInTheDocument()
+    expect(
+      within(result).queryByText(/Sans expiration choisie/)
+    ).not.toBeInTheDocument()
   })
 
   test("pendant la génération, le bouton et la liste sont bloqués", async () => {

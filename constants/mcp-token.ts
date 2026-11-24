@@ -6,14 +6,23 @@ export const MCP_TOKEN = {
     "Un accès à votre compte pour un assistant IA (Claude Code, MCP Inspector…). Il lit les clients et les transactions avec les droits de votre rôle, sans rien modifier.",
   duration: {
     label: "Durée de validité",
-    // Les trois durées de `MCP_TOKEN_HOURS` (`features/mcp/dto/schema.ts`) : la valeur est le nombre d'heures.
+    // Les durées de `MCP_TOKEN_HOURS` (`features/mcp/dto/schema.ts`) : la valeur est le nombre d'heures (un test garde les deux listes
+    // d'accord). 6 mois = 180 jours, 12 mois = 365 jours.
     options: [
       { value: "1", label: "1 heure" },
       { value: "8", label: "8 heures" },
       { value: "24", label: "24 heures" },
+      { value: "720", label: "30 jours" },
+      { value: "4320", label: "6 mois" },
+      { value: "8760", label: "12 mois" },
+      { value: "87600", label: "Jamais" },
     ],
     default: "8",
+    // « Jamais » : la valeur de `MCP_TOKEN_NEVER_HOURS`.
+    never: "87600",
     hint: "Un jeton ne s'annule pas avant son expiration : choisissez la durée la plus courte qui vous suffit.",
+    hintNever:
+      "« Jamais » donne un jeton valable 10 ans, tant que votre compte est actif. Il ne peut pas être annulé : à réserver à un poste de confiance.",
   },
   button: {
     generate: "Générer un jeton",
@@ -24,6 +33,8 @@ export const MCP_TOKEN = {
     title: "Votre jeton",
     token: "Jeton d'accès",
     validUntil: (date: string) => `Valable jusqu'au ${date}.`,
+    neverExpires: (date: string) =>
+      `Sans expiration choisie : valable jusqu'au ${date} (10 ans).`,
     warning:
       "Il n'est affiché qu'une seule fois. Il donne accès à vos données avec les droits de votre rôle : ne le partagez pas et ne l'enregistrez pas dans un fichier suivi par git.",
   },

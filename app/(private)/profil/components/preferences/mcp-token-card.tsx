@@ -14,6 +14,10 @@ import {
 } from "@/components/ui/select"
 import { MCP_TOKEN, mcpAddCommand } from "@/constants/mcp-token"
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard"
+import {
+  MCP_TOKEN_NEVER_HOURS,
+  type McpTokenHours,
+} from "@/features/mcp/dto/schema"
 import { formatLongDateTime } from "@/lib/date-format"
 
 import { useMcpTokenMutation } from "../../hooks/use-mcp-token-mutation"
@@ -27,6 +31,9 @@ export function McpTokenCard() {
   const copy = useCopyToClipboard()
   const [hours, setHours] = useState<string>(MCP_TOKEN.duration.default)
   const generated = create.data
+  const isNever = hours === MCP_TOKEN.duration.never
+  // La durée de **ce** jeton (celle demandée), pas celle que la liste affiche maintenant : on peut la changer après la génération.
+  const generatedNever = create.variables?.hours === MCP_TOKEN_NEVER_HOURS
 
   return (
     <SectionCard
@@ -65,14 +72,20 @@ export function McpTokenCard() {
             ))}
           </SelectContent>
         </Select>
-        <p className="text-xs text-meta">{MCP_TOKEN.duration.hint}</p>
+        <p
+          className={isNever ? "text-xs text-danger-text" : "text-xs text-meta"}
+        >
+          {isNever ? MCP_TOKEN.duration.hintNever : MCP_TOKEN.duration.hint}
+        </p>
       </div>
 
       <div>
         <Button
           type="button"
           variant="outline"
-          onClick={() => create.mutate({ hours: Number(hours) as 1 | 8 | 24 })}
+          onClick={() =>
+            create.mutate({ hours: Number(hours) as McpTokenHours })
+          }
           disabled={create.isPending}
           className={GOLD_OUTLINE_BUTTON}
         >
@@ -110,7 +123,9 @@ export function McpTokenCard() {
             </Button>
           </div>
           <p className="text-sm text-fg-2">
-            {MCP_TOKEN.result.validUntil(
+            {(generatedNever
+              ? MCP_TOKEN.result.neverExpires
+              : MCP_TOKEN.result.validUntil)(
               formatLongDateTime(generated.expiresAt)
             )}
           </p>
