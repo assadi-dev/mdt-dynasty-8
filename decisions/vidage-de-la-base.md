@@ -4,6 +4,25 @@ Un service qui **vide la base de données, sans retour possible**, pour repartir
 lançait à la main un `TRUNCATE` sur une liste de tables, cf. `reprise-des-biens-v1.md`). Feature `features/database/`, route
 `POST /api/v1/database/truncate` ; le service s'appelle `clear` (le `truncate` de la convention est celui du repository).
 
+## Deux méthodes (24/11/2026)
+
+| Méthode | Route | Ce qu'elle garde en plus des comptes système et des réglages |
+|---|---|---|
+| `clear` | `POST /api/v1/database/truncate` | rien : **les biens partent aussi** |
+| `clearKeepingCatalog` | `POST /api/v1/database/truncate-keeping-catalog` | **le catalogue** : les biens, leurs photos (et leurs médias), la galerie de l'accueil et les biens d'exception |
+
+Même droit (`database:truncate`), même confirmation (le nom de la base), même journal (`database.truncated`, `context.scope` = `all` ou `catalog`, `keptProperties`), même
+transaction SQL, mêmes erreurs. **Le journal d'audit est vidé dans les deux** (choisi le 24/11/2026 : le garder aurait obligé à garder ou à effacer les auteurs des lignes, la clé
+`audit_logs.author_id` est en restriction). Le résultat dit le mode (`scope`) et le nombre de biens conservés (`kept.properties`).
+
+`clearKeepingCatalog` sert à **reprendre les clients, les employés, les décorateurs et les locations et ventes sans refaire les biens** (111 biens, 401 photos, ~90 Mo à renvoyer).
+Demandé : garder les catégories, les biens, les marges et les taxes ; **les secteurs (zones)** aussi (les marges les référencent : la base refuserait de les vider) ; les types de biens
+(les biens les référencent) et les rôles restent comme dans l'autre méthode. **Choisi : la galerie et les biens d'exception sont gardés** avec les biens (ce sont des sélections faites à la main
+parmi eux ; vidées, l'accueil du catalogue serait à refaire). Les médias des photos des biens restent : sans photo, un bien n'existe pas.
+
+Le plan est un `TRUNCATE_PLANS` par mode (`repositories/truncate-plan.ts`) : les deux ne diffèrent que par cinq tables (`properties`, `property_photos`, `property_galleries`,
+`gallery_categories`, `featured_properties`), que `all` vide et que `catalog` range avec les conservées. Le garde-fou lit le schéma pour **chaque** mode.
+
 ## Ce qui est vidé, ce qui reste
 
 Demandé : tout vider **sauf les comptes des employés système**. Choisi le 24/11/2026 : **garder aussi les réglages** (rôles et permissions, marges, taxes,
@@ -11,10 +30,10 @@ secteurs, types et catégories de biens) : on peut reprendre la V1 tout de suite
 
 | Famille | Tables | Comment |
 |---|---|---|
-| **Vidées** | `audit_logs`, `bookmarks`, `client_documents`, `clients`, `decorators`, `featured_properties`, `gallery_categories`, `properties`, `property_galleries`, `property_photos`, `rate_limit`, `transaction_stats`, `transactions`, `verification` | un seul `TRUNCATE`, **sans `CASCADE`** |
-| **Filtrées** | `user`, `employees`, `medias` | seuls restent le compte du **rôle système**, la fiche d'employé qui s'y rattache et le média de sa photo |
+| **Vidées** | `audit_logs`, `bookmarks`, `client_documents`, `clients`, `decorators`, `rate_limit`, `transaction_stats`, `transactions`, `verification` — et, avec `clear` seulement, `featured_properties`, `gallery_categories`, `properties`, `property_galleries`, `property_photos` | un seul `TRUNCATE`, **sans `CASCADE`** |
+| **Filtrées** | `user`, `employees`, `medias` | seuls restent le compte du **rôle système**, la fiche d'employé qui s'y rattache et le média de sa photo (avec `clearKeepingCatalog`, les médias des photos des biens aussi) |
 | **En cascade** | `account`, `session`, `employee_sectors`, `employee_zones`, `employee_suspensions` | suivent leur compte ou leur fiche (`on delete cascade`) ; ceux des comptes système restent |
-| **Conservées** | `roles`, `role_permissions`, `transaction_types` (marges), `taxes`, `zones`, `property_types`, `property_categories` | les réglages |
+| **Conservées** | `roles`, `role_permissions`, `transaction_types` (marges), `taxes`, `zones` (secteurs), `property_types`, `property_categories` — et, avec `clearKeepingCatalog`, les cinq tables du catalogue | les réglages |
 
 Pourquoi **sans `CASCADE`** : `TRUNCATE medias CASCADE` irait vider `employees` (la photo) et `user`, donc les comptes qu'on veut garder. PostgreSQL refuse de vider
 une table que référence une table non vidée : le plan est donc écrit pour que toutes les tables qui se référencent soient dans la même liste.
@@ -55,6 +74,11 @@ qui a la permission **perd son propre compte avec les autres** (« sauf les comp
 - Les sessions des comptes système survivent : l'administrateur qui vide reste connecté.
 
 ## Vérification
+
+**Deuxième méthode (24/11/2026)** : sur une copie de la base locale **chargée d'un jeu de test** (2 biens, 3 photos, une galerie, un bien d'exception, des clients, un document, une transaction et son suivi, un
+décorateur, un employé non système avec compte, session, photo et secteur, un favori, du journal) : `catalog` garde les 2 biens, les 3 photos, la galerie et le bien d'exception, les médias passent de 7 à 4
+(les 3 photos de biens et celle du compte système), et vide tout le reste ; `all` rend 0 bien et ne garde que le média du compte système ; les deux sont idempotents. (Un premier essai sur une copie
+déjà vide ne prouvait rien : la base locale avait été vidée entre-temps en mode `all`, par l'outil d'import.) La première vérification, ci-dessous :
 
 Tests unitaires (service : droit avant toute lecture, confirmation, auteur du journal selon le rôle, aucun compte système, panne ; validateur ; routes ; garde-fou du plan ; droits : le Patron, la copie de l'Admin,
 l'attribution). **Sur PostgreSQL, sur une copie de la base locale** (`pg_dump` vers une base jetable, supprimée ensuite ; le script refuse de tourner sur une autre base) : 2 205 transactions, 17 comptes
