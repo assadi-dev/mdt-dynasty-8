@@ -218,3 +218,27 @@ export type McpListClientTransactionsInput = z.infer<
 
 // `get_filter_options` ne prend aucun paramètre.
 export const mcpGetFilterOptionsInputSchema = z.object({})
+
+// Le jeton d'accès MCP qu'un employé génère pour lui-même (Mon profil › Préférences), à coller dans un client MCP (en-tête
+// `Authorization: Bearer …`). Trois durées au plus : un jeton ne se révoque pas avant son expiration, seul l'archivage ou la suspension du
+// compte le coupe (`AccountsServicesImpl.getCurrentUser`).
+export const MCP_TOKEN_HOURS = [1, 8, 24] as const
+export const MCP_TOKEN_HOURS_DEFAULT = 8
+
+export const createMcpTokenSchema = z.object({
+  hours: z
+    .literal([...MCP_TOKEN_HOURS], "Choisissez une durée de 1, 8 ou 24 heures.")
+    .default(MCP_TOKEN_HOURS_DEFAULT),
+})
+
+export type CreateMcpTokenDto = z.input<typeof createMcpTokenSchema>
+
+// Ce que la route rend, une seule fois : le jeton, sa fin de validité et l'adresse du serveur MCP (la ressource à laquelle il est lié).
+// Les dates arrivent en texte ISO quand le front lit l'API : `coerce` les relit en `Date`.
+export const McpTokenSchema = z.object({
+  token: z.string().min(1),
+  expiresAt: z.coerce.date(),
+  url: z.url(),
+})
+
+export type McpToken = z.infer<typeof McpTokenSchema>

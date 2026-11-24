@@ -1,3 +1,4 @@
+import type { CreateMcpTokenDto, McpToken } from "../dto/schema"
 import type { McpClientInfo } from "./repository"
 import type { McpAccessTokenClaims } from "./type"
 
@@ -9,4 +10,9 @@ export type McpServices = {
   // Le nom de l'application qui demande l'autorisation, pour la page d'autorisation. `requireUser` : seul un
   // employé connecté la voit. Lève UnauthenticatedError ; un client inconnu rend `{ name: null }`.
   describeClient(clientId: string): Promise<McpClientInfo>
+  // Génère un jeton d'accès MCP **au nom de l'employé connecté** (Mon profil › Préférences), valable 1, 8 (défaut) ou 24 heures : les droits
+  // sont ceux de son rôle, ni plus ni moins. Le jeton est rendu **une seule fois** et ne se révoque pas avant son expiration (seul l'archivage
+  // ou la suspension du compte le coupe). `requireUser` : aucune permission propre, c'est un accès à son propre compte. Écrit
+  // `account.mcp-token-created` dans le journal, sans le jeton ni la durée. Lève UnauthenticatedError, ValidationError.
+  createToken(dto?: CreateMcpTokenDto): Promise<McpToken>
 }
