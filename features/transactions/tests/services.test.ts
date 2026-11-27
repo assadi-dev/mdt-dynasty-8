@@ -65,6 +65,7 @@ vi.mock("../repositories/write", () => ({
   TransactionsWriteRepositoriesImpl: {
     create: vi.fn(),
     update: vi.fn(),
+    setStatusMany: vi.fn(),
     delete: vi.fn(),
     deleteMany: vi.fn(),
   },
@@ -239,6 +240,15 @@ describe.each([
     "update",
     "transaction:update",
     () => TransactionsServicesImpl.update("sale-id", { keyCount: 3 }),
+  ],
+  [
+    "setStatusMany",
+    "transaction:update",
+    () =>
+      TransactionsServicesImpl.setStatusMany({
+        ids: ["sale-id"],
+        status: "terminated",
+      }),
   ],
   [
     "delete",
@@ -887,6 +897,59 @@ describe("update", () => {
   })
 })
 
+describe("setStatusMany", () => {
+  test("écrit le statut avec la règle du suivi et rend compte transaction par transaction", async () => {
+    write.setStatusMany.mockResolvedValue(["a", "c"])
+    expect(
+      await TransactionsServicesImpl.setStatusMany({
+        ids: ["a", "b", "c", "a"],
+        status: "terminated",
+      })
+    ).toEqual({
+      success: ["a", "c"],
+      fail: [{ id: "b", reason: "Location ou vente introuvable." }],
+    })
+    // Un identifiant coché deux fois ne compte qu'une fois.
+    expect(write.setStatusMany).toHaveBeenCalledWith(
+      ["a", "b", "c"],
+      "terminated",
+      expect.any(Function)
+    )
+  })
+
+  test("la règle du suivi est celle de `transaction-stats`, au même instant pour tout le lot", async () => {
+    write.setStatusMany.mockResolvedValue(["sale-id"])
+    await TransactionsServicesImpl.setStatusMany({
+      ids: ["sale-id"],
+      status: "missing",
+    })
+    const track = write.setStatusMany.mock.calls[0][2]
+    track(savedRow, null)
+    track({ ...savedRow, id: "other-id" }, null)
+    const [first, second] = stats.trackingRow.mock.calls
+    expect(first).toEqual([savedRow, null, expect.any(Date)])
+    expect(second[2]).toBe(first[2])
+  })
+
+  test.each([
+    ["une sélection vide", { ids: [], status: "terminated" }],
+    ["un statut inconnu", { ids: ["a"], status: "archived" }],
+    ["un statut absent", { ids: ["a"] }],
+    [
+      "plus de 100 identifiants",
+      {
+        ids: Array.from({ length: 101 }, (_, index) => `id-${index}`),
+        status: "terminated",
+      },
+    ],
+  ])("ValidationError sur %s : aucune écriture", async (_name, dto) => {
+    await expect(
+      TransactionsServicesImpl.setStatusMany(dto as never)
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(write.setStatusMany).not.toHaveBeenCalled()
+  })
+})
+
 describe("delete", () => {
   test("suppression douce, sans règle de suivi : le repository retire la ligne", async () => {
     write.delete.mockResolvedValue(true)
@@ -1137,6 +1200,46 @@ describe("journal d'audit", () => {
       write.update.mockResolvedValue(savedRow)
       await TransactionsServicesImpl.update("sale-id", { keyCount: 3 })
       expect(audit.record.mock.calls[0][0].authorId).toBeNull()
+    })
+  })
+
+  describe("setStatusMany", () => {
+    test("une ligne par transaction dont le statut change, avec l'ancien et le nouveau", async () => {
+      read.findByIds.mockResolvedValue([
+        rowWith({ status: "terminated" }, "c"),
+        rowWith({}, "a"),
+        rowWith({}, "b"),
+      ])
+      // « b » est supprimée entre la lecture et l'écriture ; « c » avait déjà ce statut.
+      write.setStatusMany.mockResolvedValue(["c", "a"])
+      await TransactionsServicesImpl.setStatusMany({
+        ids: ["a", "b", "c"],
+        status: "terminated",
+      })
+
+      expect(audit.recordMany).toHaveBeenCalledTimes(1)
+      expect(audit.recordMany.mock.calls[0][0]).toEqual([
+        expect.objectContaining({
+          authorId: "employee-id",
+          action: "transaction.updated",
+          targetId: "a",
+          targetLabel: "Mitch Crown · Eli House",
+          data: {
+            changes: [{ field: "status", from: "ongoing", to: "terminated" }],
+            context: { commercialMode: "rental" },
+          },
+        }),
+      ])
+    })
+
+    test("rien ne change : aucune ligne", async () => {
+      read.findByIds.mockResolvedValue([rowWith({}, "a")])
+      write.setStatusMany.mockResolvedValue(["a"])
+      await TransactionsServicesImpl.setStatusMany({
+        ids: ["a"],
+        status: "ongoing",
+      })
+      expect(audit.recordMany).toHaveBeenCalledWith([])
     })
   })
 
