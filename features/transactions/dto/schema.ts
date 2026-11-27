@@ -132,9 +132,24 @@ const referenceId = (message: string) =>
 // Le client dont on lit les transactions (`collectionsByClient`).
 export const transactionClientIdSchema = referenceId("Client introuvable.")
 
+const PRICE_MIN = "Le prix de base doit être d'au moins 1 $."
+
+const basePriceAmount = z
+  .number("Saisissez le prix de base.")
+  .int("Saisissez un prix entier.")
+  .max(PROPERTY_PRICE_MAX, "Prix trop élevé.")
+
 // Sans valeurs par défaut : `updateTransactionSchema` en dérive, et un défaut y écraserait en base un
 // champ que l'appelant n'a pas envoyé.
-const editableFields = {
+const transactionFields = {
+  clientId: referenceId("Choisissez un client."),
+  propertyId: referenceId("Choisissez un bien."),
+  transactionTypeId: referenceId("Choisissez un type de transaction."),
+  basePrice: basePriceAmount.min(1, PRICE_MIN),
+  taxIds: z
+    .array(referenceId("Taxe introuvable."))
+    .max(TRANSACTION_TAXES_MAX, `Pas plus de ${TRANSACTION_TAXES_MAX} taxes.`)
+    .transform((ids) => [...new Set(ids)]),
   status: z.enum(TRANSACTION_STATUSES, "Statut invalide."),
   keyCount: z
     .number("Saisissez le nombre de clés.")
@@ -171,35 +186,43 @@ const editableFields = {
 //  - `status` absent : « En cours ».
 // Le vendeur n'est pas un champ : c'est l'employé connecté.
 export const createTransactionSchema = z.object({
-  clientId: referenceId("Choisissez un client."),
-  propertyId: referenceId("Choisissez un bien."),
-  transactionTypeId: referenceId("Choisissez un type de transaction."),
-  basePrice: z
-    .number("Saisissez le prix de base.")
-    .int("Saisissez un prix entier.")
-    .min(1, "Le prix de base doit être d'au moins 1 $.")
-    .max(PROPERTY_PRICE_MAX, "Prix trop élevé.")
-    .optional(),
-  taxIds: z
-    .array(referenceId("Taxe introuvable."))
-    .max(TRANSACTION_TAXES_MAX, `Pas plus de ${TRANSACTION_TAXES_MAX} taxes.`)
-    .transform((ids) => [...new Set(ids)])
-    .default([]),
-  status: editableFields.status.default("ongoing"),
-  keyCount: editableFields.keyCount,
-  keyNumber: editableFields.keyNumber,
-  invoiceNumber: editableFields.invoiceNumber.optional(),
+  ...transactionFields,
+  basePrice: transactionFields.basePrice.optional(),
+  taxIds: transactionFields.taxIds.default([]),
+  status: transactionFields.status.default("ongoing"),
+  invoiceNumber: transactionFields.invoiceNumber.optional(),
 })
 
 export type CreateTransactionDto = z.input<typeof createTransactionSchema>
 // La valeur validée (défauts appliqués : `taxIds` et `status` toujours présents), que le formulaire reçoit.
 export type CreateTransaction = z.infer<typeof createTransactionSchema>
 
-// Modification partielle : seuls le statut, les clés et la facture changent. Le client, le bien, le type, le
-// prix, la marge et les taxes sont figés à la création (un prix faux se corrige en supprimant la
-// transaction et en la refaisant). Au moins un champ est exigé.
+// Le formulaire de modification : les champs et les règles de l'ajout, à une exception près. Une transaction
+// reprise de la V1 peut avoir un prix de base à 0 $ : il reste enregistrable tant qu'on n'y touche pas.
+export function editTransactionFormSchema(recordedBasePrice: number) {
+  return createTransactionSchema.extend({
+    basePrice: basePriceAmount
+      .refine((price) => price >= 1 || price === recordedBasePrice, PRICE_MIN)
+      .optional(),
+  })
+}
+
+// Modification partielle : seuls les champs envoyés changent, au moins un est exigé. Tout se corrige (client,
+// bien, type, prix, taxes, statut, clés, facture) sauf le vendeur et la date. Le total, la marge et les taux ne
+// se saisissent jamais : le serveur les relit et recalcule.
+//  - Les taxes : `keptTaxes` reprend celles déjà figées sur la transaction qu'on garde, `taxIds` celles qu'on
+//    ajoute, au taux d'aujourd'hui. Envoyer l'un des deux remplace la liste (l'autre absent : vide) ; aucun des
+//    deux : les taxes ne bougent pas.
 export const updateTransactionSchema = z
-  .object(editableFields)
+  .object({
+    ...transactionFields,
+    keptTaxes: z
+      .array(TransactionTaxSchema)
+      .max(
+        TRANSACTION_TAXES_MAX,
+        `Pas plus de ${TRANSACTION_TAXES_MAX} taxes.`
+      ),
+  })
   .partial()
   .refine(
     (value) => Object.values(value).some((field) => field !== undefined),
@@ -270,7 +293,7 @@ export type DeleteManyTransactionsDto = z.input<
 // Donner le même statut à plusieurs transactions.
 export const setStatusManyTransactionsSchema = z.object({
   ids: manyTransactionIdsSchema,
-  status: editableFields.status,
+  status: transactionFields.status,
 })
 
 export type SetStatusManyTransactionsDto = z.input<

@@ -230,7 +230,7 @@ Une feature suit toujours la même structure (`dto/`, `entities/`, `repositories
 
 | Fichier | Contenu |
 |---|---|
-| [`CLAUDE.md`](CLAUDE.md) | contexte complet : règles métier, RBAC, design, état du projet |
+| [`CLAUDE.md`](CLAUDE.md) | contexte essentiel, avec renvois vers `.claude/rules/`, `docs/` et `decisions/` |
 | [`.claude/rules/convention-code.md`](.claude/rules/convention-code.md) | structure d'une page dans `app/` |
 | [`.claude/rules/convention-code-metier.md`](.claude/rules/convention-code-metier.md) | structure d'une feature et carte des features |
 | [`maquette/decisions/`](maquette/decisions/) | décisions d'interface écran par écran |

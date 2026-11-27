@@ -7,12 +7,12 @@ import type {
 
 import type { ListTransactionsQuery } from "../dto/schema"
 
-// Champs modifiables d'une transaction, tous facultatifs (modification partielle) : le reste est figé à
-// la création.
+// Ce qu'une modification peut écrire, tout facultatif (modification partielle). Le vendeur et la date de la
+// transaction ne changent jamais.
 export type TransactionsSqlUpdate = Partial<
-  Pick<
+  Omit<
     TransactionsSqlInsert,
-    "status" | "keyCount" | "keyNumber" | "invoiceNumber"
+    "id" | "sellerId" | "createdAt" | "updatedAt" | "deletedAt"
   >
 >
 

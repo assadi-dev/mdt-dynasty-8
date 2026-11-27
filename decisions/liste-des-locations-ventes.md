@@ -62,7 +62,8 @@ description (« Locations et ventes de biens aux clients »).
   porte le nombre, comme sur la page Biens.
 - **Le menu « Colonnes » liste les huit colonnes affichées**, pas les onze champs d'origine : Bien + catégorie, Prix + type, Client + téléphone et
   Date + heure sont fusionnées en une cellule, donc masquées ensemble.
-- **« Modifier » et « Ajouter » sont faits** (`decisions/formulaire-locations-ventes.md`) ; la fenêtre de modification n'est pas dessinée. **Pas de ligne
+- **« Modifier » et « Ajouter » sont faits** (`decisions/formulaire-locations-ventes.md`, la même fenêtre en trois étapes depuis le 27/11/2026) ; la
+  fenêtre de modification n'est pas dessinée. **Pas de ligne
   cliquable** : la modification passe par le menu « ⋮ » (le statut seul se change aussi par sa pastille). La fenêtre « Changer le statut » n'est pas
   dessinée non plus.
 

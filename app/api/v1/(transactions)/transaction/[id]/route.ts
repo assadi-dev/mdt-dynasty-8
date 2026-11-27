@@ -17,9 +17,11 @@ export async function GET(
   }
 }
 
-// PATCH /api/v1/transaction/[id]  { status?, keyCount?, keyNumber?, invoiceNumber? }
+// PATCH /api/v1/transaction/[id]  { status?, keyCount?, keyNumber?, invoiceNumber?, clientId?, propertyId?,
+//   transactionTypeId?, basePrice?, taxIds?, keptTaxes? }
 // Modification partielle : l'id est dans l'URL, le corps ne porte que les champs modifiés. `invoiceNumber:
-// null` efface la facture. Le client, le bien, le type, le prix, la marge et les taxes sont figés à la création.
+// null` efface la facture. `keptTaxes` : les taxes figées à garder ; `taxIds` : celles qu'on ajoute. La marge et le
+// total ne se saisissent pas (recalculés par le serveur) ; le vendeur et la date ne changent pas.
 export async function PATCH(
   request: NextRequest,
   ctx: RouteContext<"/api/v1/transaction/[id]">

@@ -16,8 +16,9 @@ const notDeleted = isNull(transactions.deletedAt)
 
 type Executor = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
-// Écrit la ligne de suivi de chaque transaction donnée, d'après celle d'avant (créée si elle manque). Seules les
-// colonnes que le suivi fait bouger sont mises à jour : les copies de la transaction ne changent jamais.
+// Écrit la ligne de suivi de chaque transaction donnée, d'après celle d'avant (créée si elle manque). Les copies
+// de la transaction suivent sa correction (client, bien, type, prix) avec la période et le cumul ; le vendeur et le
+// début ne changent jamais.
 async function trackAll(
   tx: Executor,
   rows: TransactionsSqlInfer[],
@@ -43,6 +44,12 @@ async function trackAll(
     .onConflictDoUpdate({
       target: transactionStats.transactionId,
       set: {
+        basePrice: sql`excluded.base_price`,
+        total: sql`excluded.total`,
+        commercialMode: sql`excluded.commercial_mode`,
+        transactionTypeId: sql`excluded.transaction_type_id`,
+        clientId: sql`excluded.client_id`,
+        propertyId: sql`excluded.property_id`,
         endedAt: sql`excluded.ended_at`,
         elapsedDays: sql`excluded.elapsed_days`,
         accumulatedTotal: sql`excluded.accumulated_total`,

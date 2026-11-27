@@ -111,12 +111,10 @@ export const TRANSACTION = {
     edit: "Modifier",
     delete: "Supprimer",
   },
-  // La fenêtre d'ajout en trois étapes (maquette `DKaWZ`, `bZR8z`, `IJQ5o`) et celle de modification.
+  // La fenêtre en trois étapes (maquette `DKaWZ`, `bZR8z`, `IJQ5o`) : ajout et modification.
   form: {
     createTitle: "Nouvelle location / vente",
     editTitle: "Modifier la location / vente",
-    editDescription:
-      "Statut, clés et facture. Le client, le bien et le prix ne changent plus.",
     // « Étape 1 sur 3 — Client, bien et taxes » : le sous-titre de la fenêtre.
     stepOf: (step: number, count: number, name: string) =>
       `Étape ${step} sur ${count} — ${name}`,
@@ -128,6 +126,8 @@ export const TRANSACTION = {
     },
     required: "* Champ obligatoire",
     summaryReminder: "La marge et les taxes sont figées à l'enregistrement.",
+    summaryReminderEdit:
+      "La marge et les taxes non changées gardent leurs taux d'origine.",
     client: {
       label: "Client",
       placeholder: "Rechercher un client",
@@ -143,6 +143,8 @@ export const TRANSACTION = {
       loadError: "Impossible de charger les biens.",
       // Le titre du groupe des biens qui n'ont aucun type de propriété (facultatif).
       noType: "Sans type",
+      // En modification, le bien de la transaction quand la liste ne le propose pas (hors ligne ou supprimé).
+      recordedGroup: "Bien actuel",
       // Un bien en ligne mais pas disponible est listé, grisé : il ne peut être ni loué ni vendu.
       unavailable: "Indisponible",
     },
@@ -157,6 +159,8 @@ export const TRANSACTION = {
       // Les taxes choisies au-delà des trois jetons affichés : « +2 autres ».
       more: (count: number) => `+${count} ${count > 1 ? "autres" : "autre"}`,
       loadError: "Impossible de charger les taxes.",
+      // En modification, la description d'une taxe déjà sur la transaction.
+      recorded: "Taux enregistré sur cette location ou vente",
     },
     transactionType: {
       label: "Type de transaction",
@@ -179,6 +183,7 @@ export const TRANSACTION = {
         rental: "Loyer du bien",
         sale: "Prix de vente du bien",
         negotiated: "Prix négocié",
+        recorded: "Prix enregistré",
       },
       noType: "Choisissez un type de transaction pour afficher le prix.",
       hint: "Repris du bien selon le type ; modifiable pour un prix négocié.",

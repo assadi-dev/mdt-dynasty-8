@@ -11,14 +11,15 @@ import {
 } from "@/components/shared/Inputs/multi-combobox-field"
 import { TRANSACTION } from "@/constants/transaction"
 import type { CreateTransactionDto } from "@/features/transactions/dto/schema"
-import type { Tax } from "@/features/taxes/dto/schema"
+
+import type { TaxChoice } from "../../types/transaction"
 
 const FRAME =
   "rounded-[10px] border border-foreground/12 bg-background px-3.5 py-3 text-[13px]"
 
 // Une taxe dans la liste : son nom, sa description dessous et sa valeur à droite (« + 7 % », ou « + 500 $ »
 // pour une taxe fixe). Une taxe s'ajoute toujours au prix.
-const toOption = (tax: Tax): MultiComboboxFieldOption => ({
+const toOption = (tax: TaxChoice): MultiComboboxFieldOption => ({
   value: tax.id,
   label: tax.name,
   description: tax.description,
@@ -35,7 +36,7 @@ export function TaxField({
   isError,
 }: {
   control: Control<CreateTransactionDto>
-  taxes: readonly Tax[]
+  taxes: readonly TaxChoice[]
   isPending: boolean
   isError: boolean
 }) {
@@ -65,9 +66,7 @@ export function TaxField({
       name="taxIds"
       label={T.label}
       labelAddon={
-        <span className="text-[11px] font-normal text-meta">
-          {T.optional}
-        </span>
+        <span className="text-[11px] font-normal text-meta">{T.optional}</span>
       }
       placeholder={T.placeholder}
       emptyText={T.noResult}

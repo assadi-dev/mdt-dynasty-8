@@ -20,9 +20,19 @@ import {
   type TransactionCommercialMode,
 } from "@/lib/price-adjustment"
 
-import type { ManyTransactionsResult, Transaction } from "./dto/schema"
+import {
+  TRANSACTION_TAXES_MAX,
+  type ManyTransactionsResult,
+  type Transaction,
+  type TransactionTax,
+  type UpdateTransactionDto,
+} from "./dto/schema"
 import { transactionsValidator } from "./dto/validator"
-import type { TrackingRow, TransactionRow } from "./entities/repository"
+import type {
+  TrackingRow,
+  TransactionRow,
+  TransactionsSqlUpdate,
+} from "./entities/repository"
 import type { TransactionsServices } from "./entities/services"
 import { TransactionsReadRepositoriesImpl } from "./repositories/read"
 import { TransactionsWriteRepositoriesImpl } from "./repositories/write"
@@ -90,6 +100,130 @@ async function loadReference<T>(load: () => Promise<T>, message: string) {
   } catch (error) {
     if (error instanceof NotFound) throw new BadRequest(message)
     throw error
+  }
+}
+
+// La marge et les taxes copiées dans la transaction : ce que le type et la taxe valent au moment où on les choisit.
+const marginFactory = ({ name, value, operator }: Transaction["margin"]) => ({
+  name,
+  value,
+  operator,
+})
+
+const taxFactory = ({ name, type, value }: TransactionTax) => ({
+  name,
+  type,
+  value,
+})
+
+const isSameTax = (left: TransactionTax, right: TransactionTax) =>
+  left.name === right.name &&
+  left.type === right.type &&
+  left.value === right.value
+
+// Les taxes figées qu'une correction garde, dans leur ordre d'origine. Chacune doit être sur la transaction : on
+// ne choisit pas un taux. Deux taxes identiques se gardent une par une.
+function keptTaxesFactory(
+  recorded: TransactionTax[],
+  kept: TransactionTax[]
+): TransactionTax[] {
+  const wanted = [...kept]
+  const result = recorded.filter((tax) => {
+    const index = wanted.findIndex((item) => isSameTax(item, tax))
+    if (index === -1) return false
+    wanted.splice(index, 1)
+    return true
+  })
+  if (wanted.length > 0) throw new BadRequest(TAX_NOT_FOUND)
+  return result
+}
+
+// La correction d'une transaction (client, bien, type, prix, taxes) : les seules colonnes à réécrire. Ce qui ne
+// change pas garde sa copie (une marge ou une taxe modifiée depuis dans Marges et taxes n'y touche pas) ; ce qui
+// est nouveau est relu et prend les valeurs d'aujourd'hui. Un champ renvoyé tel quel n'est pas une correction.
+async function correctionFactory(
+  before: Transaction,
+  dto: UpdateTransactionDto
+): Promise<TransactionsSqlUpdate> {
+  const changed = (value: string | undefined, current: string) =>
+    value === current ? undefined : value
+  const clientId = changed(dto.clientId, before.client.id)
+  const propertyId = changed(dto.propertyId, before.property.id)
+  const typeId = changed(dto.transactionTypeId, before.transactionTypeId)
+  const replacesTaxes = dto.taxIds !== undefined || dto.keptTaxes !== undefined
+  const kept = replacesTaxes
+    ? keptTaxesFactory(before.taxes, dto.keptTaxes ?? [])
+    : before.taxes
+
+  const [client, type, added] = await Promise.all([
+    clientId
+      ? loadReference(
+          () => ClientsServicesImpl.getById(clientId),
+          CLIENT_NOT_FOUND
+        )
+      : null,
+    typeId
+      ? loadReference(
+          () => TransactionTypesServicesImpl.getById(typeId),
+          TRANSACTION_TYPE_NOT_FOUND
+        )
+      : null,
+    Promise.all(
+      (dto.taxIds ?? []).map((taxId) =>
+        loadReference(() => TaxesServicesImpl.getById(taxId), TAX_NOT_FOUND)
+      )
+    ),
+  ])
+  const margin = type ? marginFactory(type) : before.margin
+  const commercialMode = type?.commercialMode ?? before.commercialMode
+
+  // Le bien n'est relu que s'il change, ou si la transaction passe de la location à la vente (ou l'inverse) :
+  // celle d'un bien devenu indisponible, ou qui a changé de mode depuis, reste corrigeable.
+  const readId =
+    propertyId ??
+    (commercialMode === before.commercialMode ? undefined : before.property.id)
+  const property = readId
+    ? await loadReference(
+        () => PropertiesServicesImpl.getById(readId),
+        PROPERTY_NOT_FOUND
+      )
+    : null
+  if (property) {
+    if (propertyId && !property.isAvailable) {
+      throw new BadRequest(PROPERTY_UNAVAILABLE)
+    }
+    if (!offersCommercialMode(property.commercialMode, commercialMode)) {
+      throw new BadRequest(NOT_OFFERED[commercialMode])
+    }
+  }
+
+  // Un autre bien ou un autre mode : l'ancien prix ne veut plus rien dire, on reprend celui du bien.
+  const basePrice =
+    dto.basePrice ??
+    (property ? basePriceFor(property, commercialMode) : before.basePrice)
+  const taxes = [...kept, ...added.map(taxFactory)]
+  if (replacesTaxes && taxes.length > TRANSACTION_TAXES_MAX) {
+    throw new BadRequest(`Pas plus de ${TRANSACTION_TAXES_MAX} taxes.`)
+  }
+  // Le total n'est recalculé que si le prix change : celui d'une transaction reprise reste le sien sinon.
+  const isRepriced =
+    basePrice !== before.basePrice ||
+    margin.value !== before.margin.value ||
+    margin.operator !== before.margin.operator ||
+    taxes.length !== before.taxes.length ||
+    taxes.some((tax, index) => !isSameTax(tax, before.taxes[index]))
+
+  return {
+    ...(client ? { clientId: client.id } : {}),
+    ...(propertyId ? { propertyId } : {}),
+    ...(type ? { transactionTypeId: type.id, commercialMode, margin } : {}),
+    ...(isRepriced
+      ? {
+          basePrice,
+          taxes,
+          total: priceBreakdown(basePrice, margin, taxes).total,
+        }
+      : {}),
   }
 }
 
@@ -260,16 +394,8 @@ export const TransactionsServicesImpl: TransactionsServices = {
     // sont copiées telles quelles ; le total est **recalculé** ici, jamais lu du corps.
     const basePrice =
       data.basePrice ?? basePriceFor(property, type.commercialMode)
-    const margin = {
-      name: type.name,
-      value: type.value,
-      operator: type.operator,
-    }
-    const taxesSnapshot = taxes.map(({ name, type, value }) => ({
-      name,
-      type,
-      value,
-    }))
+    const margin = marginFactory(type)
+    const taxesSnapshot = taxes.map(taxFactory)
 
     const row = await TransactionsWriteRepositoriesImpl.create(
       {
@@ -310,29 +436,37 @@ export const TransactionsServicesImpl: TransactionsServices = {
     const currentUser =
       await AccountsServicesImpl.requirePermission("transaction:update")
     const transactionId = unwrap(transactionsValidator.validateId(id))
-    const { invoiceNumber, ...data } = unwrap(
-      transactionsValidator.validateUpdate(dto)
-    )
-    // L'avant : le journal écrit ce qui a changé, ancien et nouveau.
-    const before =
-      await TransactionsReadRepositoriesImpl.findById(transactionId)
-    if (!before) throw new NotFound(TRANSACTION_NOT_FOUND)
-    // Une facture vide l'efface (`null`) ; l'omettre la laisse telle quelle. Seul un changement de statut
-    // touche au suivi (il commence ou termine le contrat) : les clés et la facture n'y changent rien.
-    const row = await TransactionsWriteRepositoriesImpl.update(
-      transactionId,
-      invoiceNumber === undefined
-        ? data
-        : { ...data, invoiceNumber: invoiceNumber || null },
-      data.status === undefined ? undefined : trackingFactory()
-    )
+    const data = unwrap(transactionsValidator.validateUpdate(dto))
+    // L'avant : la correction part de lui, et le journal écrit ce qui a changé, ancien et nouveau.
+    const row = await TransactionsReadRepositoriesImpl.findById(transactionId)
     if (!row) throw new NotFound(TRANSACTION_NOT_FOUND)
-    const updated = await loadTransaction(row.id)
-    const event = updateEventFactory(
-      currentUser.employeeId,
-      transactionFactory(before),
-      updated
+    const before = transactionFactory(row)
+
+    const correction = await correctionFactory(before, data)
+    const { status, keyCount, keyNumber, invoiceNumber } = data
+    const patch: TransactionsSqlUpdate = {
+      ...correction,
+      ...(status === undefined ? {} : { status }),
+      ...(keyCount === undefined ? {} : { keyCount }),
+      ...(keyNumber === undefined ? {} : { keyNumber }),
+      // Une facture vide l'efface (`null`) ; l'omettre la laisse telle quelle.
+      ...(invoiceNumber === undefined
+        ? {}
+        : { invoiceNumber: invoiceNumber || null }),
+    }
+    // Les valeurs envoyées sont déjà celles de la transaction : rien à écrire.
+    if (Object.keys(patch).length === 0) return before
+    // Le suivi bouge avec le statut (il commence ou termine le contrat) et avec la correction (il copie le prix et
+    // les liens) ; les clés et la facture n'y changent rien.
+    const tracked = status !== undefined || Object.keys(correction).length > 0
+    const written = await TransactionsWriteRepositoriesImpl.update(
+      transactionId,
+      patch,
+      tracked ? trackingFactory() : undefined
     )
+    if (!written) throw new NotFound(TRANSACTION_NOT_FOUND)
+    const updated = await loadTransaction(written.id)
+    const event = updateEventFactory(currentUser.employeeId, before, updated)
     if (event) await AuditServicesImpl.record(event)
     return updated
   },

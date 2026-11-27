@@ -32,7 +32,7 @@ const T = TRANSACTION.column
 //
 // Avec le droit de modifier, la pastille de « Statut » est un bouton : elle ouvre la fenêtre de choix du statut.
 //
-// Puis la colonne d'actions : « Modifier » (statut, clés, facture) puis « Supprimer », toujours la dernière ;
+// Puis la colonne d'actions : « Modifier » puis « Supprimer », toujours la dernière ;
 // une action refusée est omise, et sans aucune des deux, la colonne n'existe pas. Les colonnes se construisent une fois par jeu de droits (`useMemo`) :
 // une référence stable à TanStack Table.
 export function createTransactionColumns({

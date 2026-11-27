@@ -29,8 +29,9 @@ Schéma, service, routes API, hooks et page en cartes, branchés sur l'API réel
   recherche texte et filtres `gender` / `isDead`. Résultat : `{ items, total, page, pageSize,
   pageCount }` (`Paginated<T>`, `core/params.ts`, réutilisable par les autres listes).
 - **Recherche** : chaque mot doit se retrouver dans le prénom, le nom ou le téléphone, sans
-  tenir compte de la casse ni de l'ordre (« dupont jean » = « jean dupont »). Les jokers `%`
-  et `_` saisis se cherchent littéralement.
+  tenir compte de la casse ni de l'ordre (« dupont jean » = « jean dupont »). Le nom se compare
+  aussi sans accents ni différence d'apostrophe (`personNameSearch`, cf. `pagination.md`,
+  27/11/2026). Les jokers `%` et `_` saisis se cherchent littéralement.
 - **Suppression d'un client** : `delete(id)` renvoie `Promise<void>` et lève `NotFound` si le
   client n'existe pas (ou plus).
 - **Suppression multiple** : `deleteMany({ ids })`, 1 à 100 identifiants, doublons retirés. Le

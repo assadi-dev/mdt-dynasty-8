@@ -21,6 +21,26 @@ une fois. Inspirée de `features/paginations` d'open-mdm-stack (schéma de requ�
 - **Un seul tri** (`orderBy` + `orderDirection`), pas de tri multiple. Le défaut (`defaultOrderBy`) est
   dans le **schéma**, pas dans la config du repository.
 
+## Recherche d'une personne par son nom (27/11/2026)
+
+Une liste qui cherche un prénom et un nom ne déclare pas deux colonnes mais **`personNameSearch(table)`**
+(`database/drizzle/utils/person-name.ts`) dans `searchable`.
+
+- Le prénom et le nom sont réunis en un texte (`concat_ws`), et **chaque mot saisi** s'y cherche : « Jean Dupont », « Dupont
+  Jean » et « dup jea » trouvent la même personne, noms composés compris. Les deux ordres étaient déjà couverts par le
+  découpage mot par mot : ajouter les combinaisons « prénom nom » et « nom prénom » à la clause n'aurait rien changé.
+- Ce qui échouait vraiment (mesuré sur la base locale, 865 vendeurs et clients de transactions) : la saisie **sans accent**
+  (« Mephisto » pour « Méphisto ») et **l'autre apostrophe** (« O’Quin », celle d'un téléphone, pour « O'Quin ») : 36 noms. Le
+  nom et le mot sont désormais comparés sans casse ni accents, toutes les apostrophes réduites à `'`. Après correction : 0 échec.
+- Appliqué aux locations et ventes (vendeur **et** client), aux employés, au trombinoscope, aux comptes, au journal d'audit
+  (l'auteur ; le journal avait sa propre version de cette normalisation, remplacée par celle-ci) et aux **clients** (page
+  Clients, liste de choix de la fenêtre d'une transaction, serveur MCP : `clients/repositories/read.ts`, qui garde son filtre
+  écrit à la main et y appelle la fonction).
+- Seuls les noms de personnes sont concernés : les autres colonnes (nom d'un bien, téléphone, n° de clé…) restent en `ILIKE`
+  simple. `searchable` accepte pour cela une fonction `(motif) => SQL` à côté d'une colonne.
+- Les décorateurs (back-office et page publique) gardent leur recherche d'avant : à brancher sur la même brique si on le
+  souhaite.
+
 ## Pourquoi
 
 `clients` et `properties` répètent la même mécanique à la main : `escapeLike`, filtre de recherche par
@@ -45,7 +65,7 @@ Le **repository de lecture** déclare sa config une fois, puis appelle le servic
 const COLLECTION = {
   sortable: { lastName: employees.lastName, createdAt: employees.createdAt },
   tieBreaker: employees.id,                       // trié en dernier : une ligne ne change pas de page
-  searchable: [employees.firstName, employees.lastName],
+  searchable: [personNameSearch(employees), employees.phone],
   filters: { hasAccount: (value) => (value ? isNotNull(employees.userId) : isNull(employees.userId)) },
 } satisfies CollectionConfig<ListEmployeesQuery>
 

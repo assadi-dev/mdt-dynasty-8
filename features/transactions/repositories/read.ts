@@ -12,6 +12,7 @@ import {
   transactionTypes,
   zones,
 } from "@/db/schemas"
+import { personNameSearch } from "@/db/utils/person-name"
 import type { CollectionConfig } from "@/features/paginations/entities/services"
 import { PaginationsServicesImpl } from "@/features/paginations/services"
 import { TRANSACTION_TYPE_NO_ZONE } from "@/features/transaction-types/dto/schema"
@@ -43,11 +44,9 @@ const TRANSACTIONS_COLLECTION = {
   tieBreaker: transactions.id,
   searchable: [
     properties.name,
-    clients.firstName,
-    clients.lastName,
+    personNameSearch(clients),
     clients.phone,
-    employees.firstName,
-    employees.lastName,
+    personNameSearch(employees),
     transactions.keyNumber,
     transactions.invoiceNumber,
   ],

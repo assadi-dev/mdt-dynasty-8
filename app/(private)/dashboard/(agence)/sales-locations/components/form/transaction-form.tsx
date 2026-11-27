@@ -15,13 +15,14 @@ import { TransactionStepParties } from "./steps/transaction-step-parties"
 import { TransactionStepSummary } from "./steps/transaction-step-summary"
 import { TransactionStepTransaction } from "./steps/transaction-step-transaction"
 
-// Le formulaire d'ajout d'une location ou vente (maquette `DKaWZ`, `bZR8z`, `IJQ5o`), de ses trois étapes. Son
-// état (`useTransactionForm`) est tenu par la fenêtre, qui écrit l'étape en cours dans son sous-titre. Il montre :
-// la barre d'étapes, l'étape en cours (elle glisse du côté du déplacement, la hauteur suit), puis le pied.
+// Le formulaire d'une location ou vente (maquette `DKaWZ`, `bZR8z`, `IJQ5o`), de ses trois étapes : l'ajout comme
+// la modification. Son état (`useTransactionForm`) est tenu par la fenêtre, qui écrit l'étape en cours dans son
+// sous-titre. Il montre : la barre d'étapes, l'étape en cours (elle glisse du côté du déplacement, la hauteur
+// suit), puis le pied.
 // Pied : « Précédent » (contour, atténué à l'étape 1), un rappel au centre, et « Suivant » ou, à la dernière
-// étape, « Enregistrer » — le seul bouton or de la fenêtre. « Suivant » ne valide que les champs de l'étape. La
-// touche Entrée fait comme le bouton. Pendant l'envoi, la fenêtre qui le porte ne se ferme pas
-// (`useModalLock`).
+// étape, « Enregistrer » — le seul bouton or de la fenêtre, grisé tant qu'une modification ne change rien.
+// « Suivant » ne valide que les champs de l'étape. La touche Entrée fait comme le bouton. Pendant l'envoi, la
+// fenêtre qui le porte ne se ferme pas (`useModalLock`).
 export function TransactionForm({ state }: { state: TransactionFormState }) {
   const T = TRANSACTION
   useModalLock(state.isPending)
@@ -56,6 +57,7 @@ export function TransactionForm({ state }: { state: TransactionFormState }) {
               control={form.control}
               client={state.client}
               property={state.property}
+              currentProperty={state.recordedProperty}
               taxes={options.taxes}
               isTaxesPending={options.isTaxesPending}
               isTaxesError={options.isTaxesError}
@@ -69,6 +71,7 @@ export function TransactionForm({ state }: { state: TransactionFormState }) {
               compatibleTypes={state.compatibleTypes}
               type={state.type}
               suggestedPrice={state.suggestedPrice}
+              recordedPrice={state.recordedPrice}
               isEditingPrice={state.isEditingPrice}
               isTypesPending={options.isTypesPending}
               isTypesError={options.isTypesError}
@@ -105,12 +108,16 @@ export function TransactionForm({ state }: { state: TransactionFormState }) {
         </Button>
 
         <p className="hidden text-center text-xs text-muted-foreground sm:block">
-          {steps.isLast ? T.form.summaryReminder : T.form.required}
+          {!steps.isLast
+            ? T.form.required
+            : state.isEdit
+              ? T.form.summaryReminderEdit
+              : T.form.summaryReminder}
         </p>
 
         <Button
           type="submit"
-          disabled={state.isPending}
+          disabled={state.isPending || (steps.isLast && !state.hasChanges)}
           className="h-10 gap-2 rounded-md px-5 font-semibold"
         >
           {steps.isLast ? (
@@ -120,7 +127,11 @@ export function TransactionForm({ state }: { state: TransactionFormState }) {
               ) : (
                 <CheckIcon aria-hidden="true" />
               )}
-              {state.isPending ? T.button.saving : T.button.submitCreate}
+              {state.isPending
+                ? T.button.saving
+                : state.isEdit
+                  ? T.button.submitUpdate
+                  : T.button.submitCreate}
             </>
           ) : (
             <>
