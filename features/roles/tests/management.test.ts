@@ -370,7 +370,12 @@ describe("update", () => {
 
     actAs({
       ...manager,
-      permissions: [...manager.permissions, "client:update"],
+      permissions: [
+        ...manager.permissions,
+        "client:update",
+        "client:update-documents",
+        "client:update-death-status",
+      ],
     })
     await RolesServicesImpl.update("agent", {
       permissions: ["client:*", "account:read"],

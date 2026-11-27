@@ -78,7 +78,8 @@ Schéma, service, routes API, hooks et page en cartes, branchés sur l'API réel
   Décédé » à droite de la recherche (`MenuSelect`, `?isDead=` : absent, `false`, `true`) ; il ramène à
   la page 1, vide la sélection et se combine avec la recherche ; sans résultat, « Aucun résultat » et
   « Effacer les filtres » (recherche et état). Pagination : « Éléments par page » (15, 30 ou 60) et « Page 1 sur N » avec
-  première, précédente, suivante, dernière. Liste triée par nom de A à Z ; état dans l'URL (`page`,
+  première, précédente, suivante, dernière. Liste triée par date d'ajout, les plus récents d'abord (27/10/2026,
+  auparavant par nom de A à Z) ; état dans l'URL (`page`,
   `pageSize`, `search`, `isDead`).
 - **Une carte mène à la fiche** (`/clients/[id]`, cf. ci-dessous) ; « Modifier » et « Supprimer » un
   seul client sont sur la fiche. Sur la liste : « Ajouter » ouvre une fenêtre de formulaire,

@@ -182,6 +182,9 @@ npx @modelcontextprotocol/inspector --cli http://localhost:3000/api/mcp \
 Réponse `auth_required` : jeton absent, expiré ou mal copié. Réponse 403 : le compte
 n'a pas `mcp:read`.
 
+Les outils `set_transaction_status` et `set_many_transactions_status` **écrivent** dans la
+base du serveur interrogé. Ils demandent en plus `mcp:write` et `transaction:update`.
+
 ---
 
 ## Structure

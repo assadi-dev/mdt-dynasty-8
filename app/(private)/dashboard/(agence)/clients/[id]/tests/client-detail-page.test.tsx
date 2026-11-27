@@ -11,7 +11,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest"
 
 const navigation = vi.hoisted(() => ({
   push: vi.fn(),
-  pathname: "/clients/mock-client-001",
+  pathname: "",
 }))
 
 vi.mock("next/navigation", () => ({
@@ -150,7 +150,7 @@ beforeEach(() => {
     pageSize: 5,
     pageCount: 0,
   })
-  navigation.pathname = `/clients/${DRAKE}`
+  navigation.pathname = APP_PAGES.client(DRAKE).path
 })
 
 describe("carte profil", () => {

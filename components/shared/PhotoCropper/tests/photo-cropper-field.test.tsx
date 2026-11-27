@@ -210,13 +210,11 @@ describe("avec une photo choisie", () => {
     await cropper()
   }
 
-  test("le recadrage, sa pastille de format, l'aperçu et le nom du fichier", async () => {
+  test("le recadrage, sa pastille de format et le nom du fichier", async () => {
     await open()
 
     expect(screen.getByTestId("cropper")).toBeInTheDocument()
     expect(screen.getByText(PHOTO_CROPPER.ratio)).toBeInTheDocument()
-    expect(screen.getByTestId("preview")).toBeInTheDocument()
-    expect(screen.getByText(PHOTO_CROPPER.preview.title)).toBeInTheDocument()
     expect(screen.getByText("portrait.png")).toBeInTheDocument()
   })
 

@@ -11,10 +11,18 @@ vi.mock("../services/consent", () => ({ answerConsentApi }))
 // Le toast d'erreur passe par le composant de toasts, hors sujet ici.
 vi.mock("@/lib/toaster", () => ({ toast: { error: vi.fn() } }))
 
-function renderPage(scope: string | undefined, canAllow = true) {
+function renderPage(
+  scope: string | undefined,
+  canAllow = true,
+  canWrite = false
+) {
   return render(
     <QueryClientProvider client={new QueryClient()}>
-      <AutorisationPageClient scope={scope} canAllow={canAllow} />
+      <AutorisationPageClient
+        scope={scope}
+        canAllow={canAllow}
+        canWrite={canWrite}
+      />
     </QueryClientProvider>
   )
 }
@@ -30,7 +38,19 @@ describe("page d'autorisation d'un assistant IA", () => {
     expect(screen.getByText(CONSENT.scopes.openid)).toBeInTheDocument()
     expect(screen.getByText(CONSENT.scopes.profile)).toBeInTheDocument()
     expect(screen.getByText(CONSENT.scopes.email)).toBeInTheDocument()
-    expect(screen.getByText(CONSENT.data)).toBeInTheDocument()
+    expect(screen.getByText(CONSENT.data.read)).toBeInTheDocument()
+  })
+
+  test("sans droit d'écriture, la page dit qu'aucune modification n'est possible", () => {
+    renderPage("openid")
+    expect(screen.getByText(CONSENT.data.readOnly)).toBeInTheDocument()
+    expect(screen.queryByText(CONSENT.data.write)).not.toBeInTheDocument()
+  })
+
+  test("avec le droit d'écriture, la page annonce le changement de statut", () => {
+    renderPage("openid", true, true)
+    expect(screen.getByText(CONSENT.data.write)).toBeInTheDocument()
+    expect(screen.queryByText(CONSENT.data.readOnly)).not.toBeInTheDocument()
   })
 
   test("un accès inconnu s'affiche tel que demandé, jamais masqué", () => {
@@ -40,7 +60,7 @@ describe("page d'autorisation d'un assistant IA", () => {
 
   test("sans accès demandé, la ligne sur les données reste affichée", () => {
     renderPage(undefined)
-    expect(screen.getByText(CONSENT.data)).toBeInTheDocument()
+    expect(screen.getByText(CONSENT.data.read)).toBeInTheDocument()
   })
 
   test("« Autoriser » répond oui avec les accès demandés", async () => {
@@ -62,7 +82,7 @@ describe("page d'autorisation d'un assistant IA", () => {
   test("sans mcp:read : le motif, ni liste des accès ni « Autoriser »", () => {
     renderPage("openid profile", false)
     expect(screen.getByRole("alert")).toHaveTextContent(CONSENT.forbidden)
-    expect(screen.queryByText(CONSENT.data)).not.toBeInTheDocument()
+    expect(screen.queryByText(CONSENT.data.read)).not.toBeInTheDocument()
     expect(
       screen.queryByRole("button", { name: CONSENT.button.allow })
     ).not.toBeInTheDocument()

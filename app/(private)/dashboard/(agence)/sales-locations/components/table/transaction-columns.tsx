@@ -18,6 +18,7 @@ import {
   SellerCell,
   StatusBadge,
 } from "./transaction-cells"
+import { TransactionStatusButton } from "./transaction-status-button"
 
 const helper = createDataTableColumnHelper<Transaction>()
 
@@ -28,6 +29,8 @@ const T = TRANSACTION.column
 // colonne triable est un champ de `TRANSACTION_SORT_FIELDS` : « Bien », « Client » et « Vendeur » se trient par nom, « Prix · Mode »
 // par total, « Date » par date de création. « N° facture » n'a pas de flèche de tri dans la maquette. « Bien »
 // est verrouillée (jamais masquée).
+//
+// Avec le droit de modifier, la pastille de « Statut » est un bouton : elle ouvre la fenêtre de choix du statut.
 //
 // Puis la colonne d'actions : « Modifier » (statut, clés, facture) puis « Supprimer », toujours la dernière ;
 // une action refusée est omise, et sans aucune des deux, la colonne n'existe pas. Les colonnes se construisent une fois par jeu de droits (`useMemo`) :
@@ -83,7 +86,15 @@ export function createTransactionColumns({
     helper.accessor("status", {
       header: T.status,
       meta: { label: T.status },
-      cell: ({ row }) => <StatusBadge status={row.original.status} />,
+      cell: ({ row }) =>
+        abilities.canUpdate ? (
+          <TransactionStatusButton
+            transaction={row.original}
+            onRequest={actions.setStatus}
+          />
+        ) : (
+          <StatusBadge status={row.original.status} />
+        ),
     }),
   ])
   if (!abilities.canUpdate && !abilities.canDelete) return columns

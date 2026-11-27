@@ -6,7 +6,8 @@ export type McpServices = {
   // Sert une requête MCP (JSON-RPC sur HTTP) au nom du compte du jeton : chaque outil appelle les services de
   // l'agence, qui vérifient la session, le rôle et la permission comme pour un employé connecté. `claims` vient de
   // `requireMcpAuth` : le jeton est déjà vérifié. Le compte doit avoir `mcp:read` (le rôle système l'a d'office), revérifié à chaque
-  // requête. Lève UnauthenticatedError (sans `sub`, compte archivé ou suspendu), ForbiddenError (sans `mcp:read`).
+  // requête. Lève UnauthenticatedError (sans `sub`, compte archivé ou suspendu), ForbiddenError (sans `mcp:read`). Les outils qui écrivent
+  // demandent en plus `mcp:write`, vérifié à leur appel : le refus est un résultat d'outil `isError`.
   handle(request: Request, claims: McpAccessTokenClaims): Promise<Response>
   // Le nom de l'application qui demande l'autorisation, pour la page d'autorisation. `requireUser` : seul un
   // employé connecté la voit. Lève UnauthenticatedError ; un client inconnu rend `{ name: null }`.

@@ -2,6 +2,7 @@ import {
   createTransactionSchema,
   deleteManyTransactionsSchema,
   listTransactionsSchema,
+  setStatusManyTransactionsSchema,
   transactionClientIdSchema,
   transactionIdSchema,
   updateTransactionSchema,
@@ -16,4 +17,6 @@ export const transactionsValidator = {
   validateList: (data: unknown) => listTransactionsSchema.safeParse(data),
   validateDeleteMany: (data: unknown) =>
     deleteManyTransactionsSchema.safeParse(data),
+  validateSetStatusMany: (data: unknown) =>
+    setStatusManyTransactionsSchema.safeParse(data),
 }

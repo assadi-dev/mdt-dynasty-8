@@ -48,7 +48,8 @@ vi.mock("../repositories/write", () => ({
 // Ce que le seed donne au Patron : tout le catalogue, sauf ce que le système se réserve et ce qui s'accorde depuis la
 // page Rôles.
 const PATRON_ACTIONS = ALL_PERMISSIONS.filter(
-  (action) => !SYSTEM_ONLY_PERMISSIONS.includes(action) && action !== "mcp:read"
+  (action) =>
+    !SYSTEM_ONLY_PERMISSIONS.includes(action) && !action.startsWith("mcp:")
 )
 
 const read = vi.mocked(RolesReadRepositoriesImpl)
@@ -353,6 +354,7 @@ describe("seedDefaults", () => {
     // L'onglet MCP s'accorde depuis la page Rôles : le seed ne le donne pas au Patron.
     expect(patronCall[1]).not.toContain("mcp:*")
     expect(patronCall[1]).not.toContain("mcp:read")
+    expect(patronCall[1]).not.toContain("mcp:write")
     // Au bout du compte, toutes les actions du catalogue sauf celles du système (le peuplement, la reprise, le journal)
     // et celles à accorder.
     expect(actionsIn(patronCall[1] as Permission[])).toEqual(PATRON_ACTIONS)
@@ -471,6 +473,7 @@ describe("completeDefaultPermissions", () => {
     // Une ressource à accorder depuis la page Rôles ne s'ajoute pas non plus.
     expect(patron.added).not.toContain("mcp:*")
     expect(patron.added).not.toContain("mcp:read")
+    expect(patron.added).not.toContain("mcp:write")
     // Ce que le système se réserve ne s'ajoute jamais.
     expect(patron.added).not.toContain("transaction-stats:populate")
     expect(patron.added).not.toContain("transaction-stats:*")

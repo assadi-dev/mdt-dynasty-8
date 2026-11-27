@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest"
 
+import { APP_PAGES } from "@/core/page-and-routes"
+
 import {
   canManageLink,
   canSelectLink,
@@ -65,7 +67,7 @@ describe("toLinkHref", () => {
   test("une adresse web mène au navigateur intégré", () => {
     expect(
       toLinkHref({ id: "abc", url: "https://docs.dynasty8.fr/procedures" })
-    ).toBe("/liens-utiles/abc")
+    ).toBe(APP_PAGES.link("abc").path)
   })
 
   test("une page de l'application s'ouvre directement, query et ancre comprises", () => {

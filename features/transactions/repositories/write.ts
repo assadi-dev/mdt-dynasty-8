@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, sql, type SQL } from "drizzle-orm"
+import { and, eq, inArray, isNull, ne, sql, type SQL } from "drizzle-orm"
 
 import { db } from "@/db"
 import {
@@ -90,6 +90,24 @@ export const TransactionsWriteRepositoriesImpl: ITransactionsWriteRepository = {
       if (!row) return null
       if (track) await trackAll(tx, [row], track)
       return row
+    })
+  },
+
+  async setStatusMany(ids, status, track) {
+    return db.transaction(async (tx) => {
+      const selected = and(inArray(transactions.id, ids), notDeleted)
+      // Celles qui ont déjà ce statut ne sont pas réécrites : ni `updatedAt` ni suivi à toucher.
+      const changed = await tx
+        .update(transactions)
+        .set({ status })
+        .where(and(selected, ne(transactions.status, status)))
+        .returning()
+      await trackAll(tx, changed, track)
+      const found = await tx
+        .select({ id: transactions.id })
+        .from(transactions)
+        .where(selected)
+      return found.map((row) => row.id)
     })
   },
 

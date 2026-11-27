@@ -78,6 +78,14 @@ export interface ITransactionsWriteRepository {
     data: TransactionsSqlUpdate,
     track?: TrackingRow
   ): Promise<TransactionsSqlInfer | null>
+  // Donne le même statut à plusieurs transactions. Seules celles qui ne l'ont pas encore sont écrites (leur ligne
+  // de suivi avec), les autres ne bougent pas. Renvoie les ids des transactions qui existent, toutes au statut
+  // demandé : un identifiant inconnu ou supprimé n'y figure pas.
+  setStatusMany(
+    ids: string[],
+    status: TransactionsSqlInfer["status"],
+    track: TrackingRow
+  ): Promise<string[]>
   // Suppression douce, et retrait de la ligne de suivi. false si la transaction n'existe pas (ou plus).
   delete(id: string): Promise<boolean>
   // Suppression douce, et retrait des lignes de suivi. Renvoie les ids réellement supprimés : un identifiant

@@ -47,7 +47,18 @@ describe("filterNavSections", () => {
     expect(visible).not.toContain(APP_PAGES.employees.label)
     expect(visible).not.toContain(APP_PAGES.accounts.label)
     expect(visible).not.toContain(APP_PAGES.roles.label)
-    expect(visible).toContain(APP_PAGES.audit.label)
+    expect(visible).not.toContain(APP_PAGES.audit.label)
+    expect(visible).toContain(APP_PAGES.trombinoscope.label)
+  })
+
+  test("le « Journal d'audit » demande `audit-log:read-all`, pas la seule lecture de ses actions", () => {
+    const audit = APP_PAGES.audit.label
+    expect(
+      labels(filterNavSections(NAV_SECTIONS, ["audit-log:read"]))
+    ).not.toContain(audit)
+    expect(
+      labels(filterNavSections(NAV_SECTIONS, ["audit-log:read-all"]))
+    ).toContain(audit)
   })
 
   test("« Biens » (Gestion de l'entreprise) demande `manage-property:read`", () => {

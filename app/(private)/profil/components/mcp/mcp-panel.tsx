@@ -4,10 +4,16 @@ import { McpTokenCard } from "./mcp-token-card"
 // jeton d'accès. Une seule colonne : la carte prend toute la largeur. `url` : l'adresse du serveur MCP, lue côté serveur par la page.
 // `grid-cols-1` (`minmax(0, 1fr)`) et non la colonne implicite : celle-ci s'élargit à la largeur du jeton, qui ne se coupe pas, et la carte
 // déborderait de l'écran.
-export function McpPanel({ url }: { url: string }) {
+export function McpPanel({
+  url,
+  canWrite,
+}: {
+  url: string
+  canWrite: boolean
+}) {
   return (
     <div className="grid grid-cols-1 items-start gap-5">
-      <McpTokenCard url={url} />
+      <McpTokenCard url={url} canWrite={canWrite} />
     </div>
   )
 }

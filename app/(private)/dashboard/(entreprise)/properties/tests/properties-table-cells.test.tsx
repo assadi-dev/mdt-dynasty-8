@@ -9,6 +9,7 @@ import {
 import { NuqsTestingAdapter } from "nuqs/adapters/testing"
 import { beforeEach, describe, expect, test, vi } from "vitest"
 
+import { APP_PAGES } from "@/core/page-and-routes"
 import { ModalProvider } from "@/components/shared/Modals/modal-provider"
 import { LIST } from "@/constants/list"
 import { PROPERTY, PROPERTY_FALLBACK_IMAGE } from "@/constants/property"
@@ -305,7 +306,7 @@ describe("menu de ligne", () => {
 
     press(items[0])
     expect(router.push).toHaveBeenCalledWith(
-      `/properties/editor/${await idOf("Garage Strawberry")}`
+      APP_PAGES.propertyEditor(await idOf("Garage Strawberry")).path
     )
   })
 

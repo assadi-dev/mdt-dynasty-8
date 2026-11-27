@@ -36,6 +36,7 @@ export function ProfileTabs({
   isAdmin,
   canReadActivities = true,
   canReadMcp,
+  canWriteMcp = false,
   mcpUrl,
 }: {
   userId: string
@@ -51,6 +52,8 @@ export function ProfileTabs({
   canReadActivities?: boolean
   // `mcp:read` : sans lui, l'onglet « MCP » n'existe pas, selon la même règle que « Mes activités ».
   canReadMcp: boolean
+  // `mcp:write` et `transaction:update` : la carte du jeton annonce que l'assistant pourra changer des statuts.
+  canWriteMcp?: boolean
   // L'adresse du serveur MCP (`McpServicesImpl.endpointUrl`, lue côté serveur par la page) : l'onglet MCP l'affiche, à copier.
   mcpUrl: string
 }) {
@@ -133,7 +136,7 @@ export function ProfileTabs({
       {canReadMcp ? (
         <TabsContent value="mcp">
           <Reveal show={tab === "mcp"} delay={PANEL_DELAY} bare>
-            <McpPanel url={mcpUrl} />
+            <McpPanel url={mcpUrl} canWrite={canWriteMcp} />
           </Reveal>
         </TabsContent>
       ) : null}

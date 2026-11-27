@@ -50,16 +50,20 @@ export const TRANSACTION = {
     update: "Location ou vente modifiée.",
     delete: "Location ou vente supprimée.",
     deleteMany: "Locations et ventes supprimées.",
+    setStatusMany: "Statuts modifiés.",
   },
   error: {
     create: "Impossible d'enregistrer la location ou la vente.",
     update: "Impossible de modifier la location ou la vente.",
     delete: "Impossible de supprimer la location ou la vente.",
     deleteMany: "Impossible de supprimer les locations et ventes.",
+    setStatusMany: "Impossible de modifier les statuts.",
   },
   // Le toast d'une action multiple dont une partie seulement a réussi.
   partial: {
     deleteMany: "Certaines locations ou ventes n'ont pas pu être supprimées.",
+    setStatusMany:
+      "Le statut de certaines locations ou ventes n'a pas pu être modifié.",
   },
   // La confirmation de suppression, pour une transaction (action de ligne) comme pour plusieurs
   // (sélection).
@@ -73,6 +77,18 @@ export const TRANSACTION = {
       "Elles seront retirées de la liste. Les biens ne changent pas de disponibilité.",
     others: "autres",
   },
+  // La fenêtre de choix du statut : le clic sur la pastille d'une ligne comme l'action groupée de la sélection.
+  statusDialog: {
+    title: "Changer le statut",
+    manyTitle: (count: number) =>
+      `Changer le statut de ${count} locations ou ventes`,
+    description:
+      "Un statut autre que « En cours » met fin au contrat dans les statistiques ; « En cours » le relance.",
+    label: "Nouveau statut",
+    placeholder: "Choisir un statut",
+    // Le statut qu'ont déjà toutes les transactions visées.
+    current: "Actuel",
+  },
   button: {
     create: "Ajouter",
     previous: "Précédent",
@@ -83,7 +99,13 @@ export const TRANSACTION = {
     delete: "Supprimer",
     deleting: "Suppression…",
     deleteMany: "Supprimer",
+    setStatus: "Changer le statut",
+    apply: "Appliquer",
+    applying: "Application…",
   },
+  // La pastille de statut d'une ligne, cliquable avec le droit de modifier.
+  statusButton: (name: string, status: string) =>
+    `Changer le statut de ${name} (actuel : ${status})`,
   // Le menu « ⋮ » d'une ligne, dans l'ordre d'affichage (la suppression en dernier).
   rowAction: {
     edit: "Modifier",

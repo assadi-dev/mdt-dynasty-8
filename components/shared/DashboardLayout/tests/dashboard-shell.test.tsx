@@ -22,7 +22,7 @@ const admin: ShellUser = {
   email: "admin@dynasty8.us",
   photoUrl: null,
   roleName: "Admin",
-  permissions: ["account:read", "role:read", "employee:read"],
+  permissions: ["account:read", "role:read", "employee:read", "client:read"],
 }
 
 function renderShell(user: ShellUser = admin) {
@@ -108,8 +108,9 @@ test("sans permission, les liens protégés ne sont pas proposés", () => {
   navigation.pathname = APP_PAGES.audit.path
   renderShell({ ...admin, permissions: [] })
   expect(
-    screen.getByRole("link", { name: APP_PAGES.audit.label })
+    screen.getByRole("link", { name: APP_PAGES.trombinoscope.label })
   ).toBeInTheDocument()
+  expect(screen.queryByRole("link", { name: APP_PAGES.audit.label })).toBeNull()
   expect(
     screen.queryByRole("link", { name: APP_PAGES.accounts.label })
   ).toBeNull()

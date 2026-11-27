@@ -14,6 +14,7 @@ import {
   PATCH,
 } from "../transaction/[id]/route"
 import { DELETE, GET } from "../transactions/route"
+import { POST as SET_STATUS } from "../transactions/status/route"
 
 vi.mock("@/features/transactions/services", () => ({
   TransactionsServicesImpl: {
@@ -21,6 +22,7 @@ vi.mock("@/features/transactions/services", () => ({
     collections: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
+    setStatusMany: vi.fn(),
     delete: vi.fn(),
     deleteMany: vi.fn(),
   },
@@ -287,5 +289,39 @@ describe("DELETE /transaction/[id]", () => {
       ctx("nope")
     )
     expect(response.status).toBe(404)
+  })
+})
+
+describe("POST /transactions/status", () => {
+  const post = (body: string) =>
+    SET_STATUS(request("transactions/status", json("POST", body)))
+
+  test("passe le corps au service et renvoie le résultat transaction par transaction", async () => {
+    const result = {
+      success: ["a"],
+      fail: [{ id: "b", reason: "Location ou vente introuvable." }],
+    }
+    transactions.setStatusMany.mockResolvedValue(result)
+    const response = await post('{"ids":["a","b"],"status":"terminated"}')
+    expect(transactions.setStatusMany).toHaveBeenCalledWith({
+      ids: ["a", "b"],
+      status: "terminated",
+    })
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual(result)
+  })
+
+  test("une entrée refusée par le service répond 400, un accès refusé 403", async () => {
+    transactions.setStatusMany.mockRejectedValueOnce(validationError())
+    expect((await post('{"ids":[]}')).status).toBe(400)
+    transactions.setStatusMany.mockRejectedValueOnce(
+      new ForbiddenError("transaction:update")
+    )
+    expect((await post('{"ids":["a"],"status":"ongoing"}')).status).toBe(403)
+  })
+
+  test("un corps qui n'est pas un objet JSON répond 400, sans appeler le service", async () => {
+    expect((await post("[]")).status).toBe(400)
+    expect(transactions.setStatusMany).not.toHaveBeenCalled()
   })
 })

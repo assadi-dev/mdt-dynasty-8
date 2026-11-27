@@ -18,6 +18,7 @@ import { useTransactionsSelectionActions } from "../hooks/use-transactions-selec
 import { useTransactionsTable } from "../hooks/use-transactions-table"
 import type { TransactionAbilities } from "../types/transaction"
 import { RemoveTransactionsAction } from "./selection-actions/remove-transactions-action"
+import { SetTransactionsStatusAction } from "./selection-actions/set-transactions-status-action"
 import { TransactionsFilters } from "./transactions-filters"
 import { createTransactionColumns } from "./table/transaction-columns"
 import { TransactionsEmpty } from "./table/transactions-empty"
@@ -30,9 +31,9 @@ const getRowLabel = (transaction: Transaction) =>
 // La page « Locations - Ventes » (maquette `QJktN`) : le tableau partagé, branché sur
 // `GET /api/v1/transactions`. Recherche, filtres, tri, page et colonnes affichées passent par
 // `useTransactionsTable`. La barre d'outils, de gauche à droite : la recherche (bien, client, n° de clé…),
-// « Filtres » (catégorie, type, statut) et « Colonnes ». Cocher des lignes ouvre la barre d'actions groupées
-// (« Supprimer », avec le droit de suppression). « Ajouter » (le seul bouton or plein, avec le droit de
-// création) ouvre la fenêtre en trois étapes.
+// « Filtres » (catégorie, type, statut) et « Colonnes ». Cocher des lignes ouvre la barre d'actions groupées :
+// « Changer le statut » (avec le droit de modifier) puis « Supprimer » (avec le droit de suppression). « Ajouter »
+// (le seul bouton or plein, avec le droit de création) ouvre la fenêtre en trois étapes.
 export function TransactionsPageClient({
   abilities,
 }: {
@@ -43,8 +44,9 @@ export function TransactionsPageClient({
   const rowActions = useTransactionRowActions()
   const openCreate = useCreateTransactionModal()
   const actions = useTransactionsSelectionActions({
-    onDeleted: list.clearSelection,
+    onDone: list.clearSelection,
   })
+  const selectable = abilities.canUpdate || abilities.canDelete
 
   const columns = useMemo(
     () => createTransactionColumns({ abilities, actions: rowActions }),
@@ -76,7 +78,7 @@ export function TransactionsPageClient({
               ...TRANSACTION.search,
               className: "sm:w-[400px]",
             }}
-            selectable={abilities.canDelete}
+            selectable={selectable}
             toolbar={
               abilities.canCreate ? (
                 <Button
@@ -104,15 +106,23 @@ export function TransactionsPageClient({
         </RevealItem>
       </Reveal>
 
-      {abilities.canDelete ? (
+      {selectable ? (
         <SelectionActionBar
           selectedCount={list.selected.length}
           onClear={list.clearSelection}
         >
-          <RemoveTransactionsAction
-            transactions={list.selected}
-            onRequest={actions.remove}
-          />
+          {abilities.canUpdate ? (
+            <SetTransactionsStatusAction
+              transactions={list.selected}
+              onRequest={actions.setStatus}
+            />
+          ) : null}
+          {abilities.canDelete ? (
+            <RemoveTransactionsAction
+              transactions={list.selected}
+              onRequest={actions.remove}
+            />
+          ) : null}
         </SelectionActionBar>
       ) : null}
     </>

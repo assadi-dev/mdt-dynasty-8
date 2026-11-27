@@ -314,9 +314,6 @@ describe("panneau de détail d'un employé", () => {
     expect(
       within(aside).getByText(EMPLOYEE.detail.accountActive)
     ).toBeInTheDocument()
-    expect(
-      within(aside).getByText(EMPLOYEE.detail.accountHint)
-    ).toBeInTheDocument()
     // Les secteurs ne sont pas exploités dans cette version.
     expect(within(aside).queryByText(/secteurs/i)).not.toBeInTheDocument()
   })

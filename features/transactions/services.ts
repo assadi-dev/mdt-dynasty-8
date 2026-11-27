@@ -20,7 +20,7 @@ import {
   type TransactionCommercialMode,
 } from "@/lib/price-adjustment"
 
-import type { DeleteManyTransactionsResult, Transaction } from "./dto/schema"
+import type { ManyTransactionsResult, Transaction } from "./dto/schema"
 import { transactionsValidator } from "./dto/validator"
 import type { TrackingRow, TransactionRow } from "./entities/repository"
 import type { TransactionsServices } from "./entities/services"
@@ -95,14 +95,14 @@ async function loadReference<T>(load: () => Promise<T>, message: string) {
 
 // Un id absent des transactions traitées n'existe pas ou est supprimé : c'est le seul échec possible
 // pour l'instant. Les deux listes gardent l'ordre de la demande.
-function deleteManyResultFactory(
+function manyResultFactory(
   ids: string[],
-  deleted: Set<string>
-): DeleteManyTransactionsResult {
+  processed: Set<string>
+): ManyTransactionsResult {
   return {
-    success: ids.filter((id) => deleted.has(id)),
+    success: ids.filter((id) => processed.has(id)),
     fail: ids
-      .filter((id) => !deleted.has(id))
+      .filter((id) => !processed.has(id))
       .map((id) => ({ id, reason: TRANSACTION_NOT_FOUND })),
   }
 }
@@ -171,6 +171,23 @@ function auditEventFactory(
     ].filter((term): term is string => Boolean(term)),
     data: { ...data, context: { commercialMode: transaction.commercialMode } },
   }
+}
+
+// La modification au journal : ce qui a changé, ancien et nouveau. `null` quand rien ne change (les mêmes valeurs
+// renvoyées) : aucune ligne à écrire.
+function updateEventFactory(
+  authorId: string | null,
+  before: Transaction,
+  after: Transaction
+) {
+  const changes = AuditServicesImpl.changes(
+    "transaction",
+    auditSourceFactory(before),
+    auditSourceFactory(after)
+  )
+  return changes.length > 0
+    ? auditEventFactory(authorId, "transaction.updated", after, { changes })
+    : null
 }
 
 // Relit la transaction avec ses liens (la ligne écrite n'a que des identifiants).
@@ -311,25 +328,43 @@ export const TransactionsServicesImpl: TransactionsServices = {
     )
     if (!row) throw new NotFound(TRANSACTION_NOT_FOUND)
     const updated = await loadTransaction(row.id)
-    // Une modification qui ne change rien (les mêmes valeurs renvoyées) n'écrit aucune ligne.
-    const changes = AuditServicesImpl.changes(
-      "transaction",
-      auditSourceFactory(transactionFactory(before)),
-      auditSourceFactory(updated)
+    const event = updateEventFactory(
+      currentUser.employeeId,
+      transactionFactory(before),
+      updated
     )
-    if (changes.length > 0) {
-      await AuditServicesImpl.record(
-        auditEventFactory(
-          currentUser.employeeId,
-          "transaction.updated",
-          updated,
-          {
-            changes,
-          }
-        )
-      )
-    }
+    if (event) await AuditServicesImpl.record(event)
     return updated
+  },
+
+  async setStatusMany(dto) {
+    const currentUser =
+      await AccountsServicesImpl.requirePermission("transaction:update")
+    const { ids, status } = unwrap(
+      transactionsValidator.validateSetStatusMany(dto)
+    )
+    // L'avant : le journal écrit l'ancien et le nouveau statut de chaque transaction.
+    const before = (await TransactionsReadRepositoriesImpl.findByIds(ids)).map(
+      transactionFactory
+    )
+    const processed = new Set(
+      await TransactionsWriteRepositoriesImpl.setStatusMany(
+        ids,
+        status,
+        trackingFactory()
+      )
+    )
+    // Une ligne par transaction dont le statut a vraiment changé ; elles partagent un lot (`recordMany`).
+    await AuditServicesImpl.recordMany(
+      processedRows(ids, before, processed).flatMap(
+        (transaction) =>
+          updateEventFactory(currentUser.employeeId, transaction, {
+            ...transaction,
+            status,
+          }) ?? []
+      )
+    )
+    return manyResultFactory(ids, processed)
   },
 
   async delete(id) {
@@ -385,6 +420,6 @@ export const TransactionsServicesImpl: TransactionsServices = {
         )
       )
     )
-    return deleteManyResultFactory(ids, deleted)
+    return manyResultFactory(ids, deleted)
   },
 }
