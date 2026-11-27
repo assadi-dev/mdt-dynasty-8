@@ -38,6 +38,15 @@ description (« Locations et ventes de biens aux clients »).
     `statuses` et `transactionTypeIds`** (listes) : la liste des contrats de la fiche client (un seul statut à la fois) envoie `statuses: [statut]`.
 - **Menu « ⋮ »** : « Modifier » (`transaction:update`) puis « Supprimer » (`transaction:delete`), la suppression toujours en dernier ; sans l'un
   ni l'autre, la colonne n'existe pas.
+- **Changer le statut** (`transaction:update`, 27/11/2026) : deux entrées, **une seule fenêtre** (`SetTransactionsStatusModal`).
+  - Dans la colonne « Statut », **la pastille est un bouton** (filet au survol et au focus) ; sans le droit de modifier, elle reste une simple pastille.
+  - Dans la barre d'actions groupées, « Changer le statut », avant « Supprimer ». La barre et les cases existent désormais avec `transaction:update`
+    **ou** `transaction:delete`, chaque action restant soumise à la sienne.
+  - La fenêtre (480 px, un clic à côté ne la ferme pas, elle défile sur petit écran) rappelle les lignes visées (cinq au plus, avec leur statut actuel
+    quand il y en a plusieurs) et propose les cinq statuts en liste à choix unique. Le choix part du **statut commun** à toutes les lignes, marqué « Actuel »
+    (aucun s'ils diffèrent) ; **« Appliquer »** attend un statut qui change quelque chose. Rien ne s'écrit avant ce clic.
+  - Une ligne passe par `PATCH /transaction/[id]` (échec : la fenêtre reste ouverte), plusieurs par `POST /transactions/status`. La sélection se vide à la
+    réussite ; sur un échec, même partiel, elle reste.
 - **Suppression** : le menu « ⋮ » d'une ligne et la barre d'actions groupées de la sélection ouvrent **la même fenêtre de confirmation**
   (`DeleteTransactionsModal`, « Eli House — Mitch Crown ») ; une transaction passe par `DELETE /transaction/[id]`, plusieurs par
   `DELETE /transactions`. Cases, menu et barre n'existent qu'avec `transaction:delete`.
@@ -53,7 +62,8 @@ description (« Locations et ventes de biens aux clients »).
 - **Le menu « Colonnes » liste les huit colonnes affichées**, pas les onze champs d'origine : Bien + catégorie, Prix + type, Client + téléphone et
   Date + heure sont fusionnées en une cellule, donc masquées ensemble.
 - **« Modifier » et « Ajouter » sont faits** (`decisions/formulaire-locations-ventes.md`) ; la fenêtre de modification n'est pas dessinée. **Pas de ligne
-  cliquable** : la modification passe par le menu « ⋮ ».
+  cliquable** : la modification passe par le menu « ⋮ » (le statut seul se change aussi par sa pastille). La fenêtre « Changer le statut » n'est pas
+  dessinée non plus.
 
 ## Où dans le code
 
