@@ -3,14 +3,18 @@ import { beforeEach, describe, expect, test, vi } from "vitest"
 
 import { AccountsServicesImpl } from "@/features/accounts/services"
 import { AuditServicesImpl } from "@/features/audit/services"
-import { UnauthenticatedError, ValidationError } from "@/lib/errors"
+import {
+  ForbiddenError,
+  UnauthenticatedError,
+  ValidationError,
+} from "@/lib/errors"
 
 import type { McpTokenHours } from "../dto/schema"
 import { McpWriteRepositoriesImpl } from "../repositories/write"
 import { McpServicesImpl } from "../services"
 
 vi.mock("@/features/accounts/services", () => ({
-  AccountsServicesImpl: { requireUser: vi.fn(), runAsUser: vi.fn() },
+  AccountsServicesImpl: { requirePermission: vi.fn(), runAsUser: vi.fn() },
 }))
 vi.mock("@/features/audit/services", () => ({
   AuditServicesImpl: { record: vi.fn() },
@@ -44,7 +48,7 @@ function currentUser(overrides: { employeeId?: string | null } = {}) {
 
 beforeEach(() => {
   vi.resetAllMocks()
-  accounts.requireUser.mockResolvedValue(currentUser())
+  accounts.requirePermission.mockResolvedValue(currentUser())
   write.signAccessToken.mockResolvedValue({
     token: SECRET,
     expiresAt: EXPIRES_AT,
@@ -86,10 +90,20 @@ describe("createToken", () => {
   )
 
   test("sans session : UnauthenticatedError, rien n'est signé ni écrit, même avec une durée invalide", async () => {
-    accounts.requireUser.mockRejectedValue(new UnauthenticatedError())
+    accounts.requirePermission.mockRejectedValue(new UnauthenticatedError())
     await expect(
       McpServicesImpl.createToken({ hours: 2 as unknown as 8 })
     ).rejects.toBeInstanceOf(UnauthenticatedError)
+    expect(write.signAccessToken).not.toHaveBeenCalled()
+    expect(audit.record).not.toHaveBeenCalled()
+  })
+
+  test("sans mcp:read : ForbiddenError, rien n'est signé ni écrit", async () => {
+    accounts.requirePermission.mockRejectedValue(new ForbiddenError("mcp:read"))
+    await expect(McpServicesImpl.createToken()).rejects.toBeInstanceOf(
+      ForbiddenError
+    )
+    expect(accounts.requirePermission).toHaveBeenCalledWith("mcp:read")
     expect(write.signAccessToken).not.toHaveBeenCalled()
     expect(audit.record).not.toHaveBeenCalled()
   })
@@ -110,7 +124,9 @@ describe("createToken", () => {
   })
 
   test("un compte sans fiche employé écrit la ligne sans auteur", async () => {
-    accounts.requireUser.mockResolvedValue(currentUser({ employeeId: null }))
+    accounts.requirePermission.mockResolvedValue(
+      currentUser({ employeeId: null })
+    )
     await McpServicesImpl.createToken()
     expect(audit.record.mock.calls[0][0]).toMatchObject({ authorId: null })
   })

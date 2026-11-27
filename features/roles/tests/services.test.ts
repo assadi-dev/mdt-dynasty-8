@@ -45,6 +45,12 @@ vi.mock("../repositories/write", () => ({
   },
 }))
 
+// Ce que le seed donne au Patron : tout le catalogue, sauf ce que le système se réserve et ce qui s'accorde depuis la
+// page Rôles.
+const PATRON_ACTIONS = ALL_PERMISSIONS.filter(
+  (action) => !SYSTEM_ONLY_PERMISSIONS.includes(action) && action !== "mcp:read"
+)
+
 const read = vi.mocked(RolesReadRepositoriesImpl)
 const write = vi.mocked(RolesWriteRepositoriesImpl)
 
@@ -344,12 +350,12 @@ describe("seedDefaults", () => {
     // `role:delete` n'est plus réservée au système : le Patron d'une base neuve a le contrôle total de `role`.
     expect(patronCall[1]).toContain("role:*")
     expect(patronCall[1]).not.toContain("role:delete")
-    // Au bout du compte, toutes les actions du catalogue sauf celles du système (le peuplement, la reprise, le journal).
-    expect(actionsIn(patronCall[1] as Permission[])).toEqual(
-      ALL_PERMISSIONS.filter(
-        (action) => !SYSTEM_ONLY_PERMISSIONS.includes(action)
-      )
-    )
+    // L'onglet MCP s'accorde depuis la page Rôles : le seed ne le donne pas au Patron.
+    expect(patronCall[1]).not.toContain("mcp:*")
+    expect(patronCall[1]).not.toContain("mcp:read")
+    // Au bout du compte, toutes les actions du catalogue sauf celles du système (le peuplement, la reprise, le journal)
+    // et celles à accorder.
+    expect(actionsIn(patronCall[1] as Permission[])).toEqual(PATRON_ACTIONS)
     expect(managerCall[0]).toMatchObject(DEFAULT_ROLES.manager)
     expect(employeeCall[0]).toMatchObject(DEFAULT_ROLES.employee)
     expect(employeeCall[1]).toEqual([
@@ -462,6 +468,9 @@ describe("completeDefaultPermissions", () => {
     // ne l'obtient que de l'Admin, depuis la page Rôles.
     expect(patron.added).not.toContain("role:delete")
     expect(patron.added).not.toContain("role:*")
+    // Une ressource à accorder depuis la page Rôles ne s'ajoute pas non plus.
+    expect(patron.added).not.toContain("mcp:*")
+    expect(patron.added).not.toContain("mcp:read")
     // Ce que le système se réserve ne s'ajoute jamais.
     expect(patron.added).not.toContain("transaction-stats:populate")
     expect(patron.added).not.toContain("transaction-stats:*")
@@ -473,11 +482,7 @@ describe("completeDefaultPermissions", () => {
     const [patron, manager, employee] =
       await RolesServicesImpl.completeDefaultPermissions()
 
-    expect(actionsIn(patron.added)).toEqual(
-      ALL_PERMISSIONS.filter(
-        (action) => !SYSTEM_ONLY_PERMISSIONS.includes(action)
-      )
-    )
+    expect(actionsIn(patron.added)).toEqual(PATRON_ACTIONS)
     const entryGrade = [
       "dashboard:read",
       "client:read",

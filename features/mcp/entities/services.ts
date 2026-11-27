@@ -15,7 +15,8 @@ export type McpServices = {
   endpointUrl(): string
   // Génère un jeton d'accès MCP **au nom de l'employé connecté** (Mon profil › MCP), valable 1 h, 8 h (défaut), 24 h, 30 jours, 6 mois, 12 mois ou « jamais » (10 ans) : les droits
   // sont ceux de son rôle, ni plus ni moins. Le jeton est rendu **une seule fois** et ne se révoque pas avant son expiration (seul l'archivage
-  // ou la suspension du compte le coupe). `requireUser` : aucune permission propre, c'est un accès à son propre compte. Écrit
-  // `account.mcp-token-created` dans le journal, sans le jeton ni la durée. Lève UnauthenticatedError, ValidationError.
+  // ou la suspension du compte le coupe). Demande `mcp:read` (par défaut, le seul rôle système). Écrit
+  // `account.mcp-token-created` dans le journal, sans le jeton ni la durée. Lève UnauthenticatedError, ForbiddenError,
+  // ValidationError.
   createToken(dto?: CreateMcpTokenDto): Promise<McpToken>
 }

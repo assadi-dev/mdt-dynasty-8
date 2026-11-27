@@ -38,8 +38,8 @@ export const McpServicesImpl: McpServices = {
   },
 
   async createToken(dto = {}) {
-    // La session d'abord, la saisie ensuite : sans compte, aucune réponse ne renseigne sur le format attendu.
-    const currentUser = await AccountsServicesImpl.requireUser()
+    // Les droits d'abord, la saisie ensuite : sans eux, aucune réponse ne renseigne sur le format attendu.
+    const currentUser = await AccountsServicesImpl.requirePermission("mcp:read")
     const result = mcpValidator.validateCreateToken(dto)
     if (!result.success) throw new ValidationError(result.error)
     const { token, expiresAt, resource } =
