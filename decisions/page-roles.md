@@ -65,7 +65,9 @@
 
 - **Pages et actions** : la maquette montre 14 pages et 53 actions ; l'interface montre ce que le catalogue du
   code contient (10 pages, 42 actions). Une ressource ajoutée au catalogue **doit** l'être aussi à
-  `PERMISSION_SECTIONS` (`constants/permissions.ts`), sinon `constants/tests/permissions.test.ts` échoue.
+  `PERMISSION_SECTIONS` (`constants/permissions.ts`), sinon `constants/tests/permissions.test.ts` échoue. Seule exception : une
+  ressource dont toutes les actions sont réservées au système (`import`) n'a pas de ligne. « Décorateurs » (`decorator`) et
+  « Marges, taxes et secteurs » (`charges`, que le menu demande) y ont été ajoutées le 27/11/2026 : elles manquaient.
 - **Pas de poignée de glisser** : la maquette dessine une poignée sur les rôles personnalisés. Le réordonnancement
   n'existe que par le choix de la position à la création ; déplacer un rôle existant reste à faire.
 - Le menu d'actions du champ n'a pas d'icône « effacer » : « Effacer toute la sélection » est dans le pied de liste.

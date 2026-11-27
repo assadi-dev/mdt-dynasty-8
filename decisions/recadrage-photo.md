@@ -22,7 +22,7 @@ Brique partagée · 31/10/2026 · `hooks/use-photo-cropper.ts`, `components/shar
     l'éditeur de bien). Uppy n'est que la porte d'entrée (`usePhotoDrop`) : le premier fichier d'un lot part à
     `select`, qui juge le format et la taille et écrit le refus sous la zone (une seule source des messages) ; une
     zone `disabled` ne prend rien, même déposé dessus. Puis le recadrage — canevas noir, cadre **3:4** à poignées d'angle, outils (pivoter, zoom +/−, réinitialiser),
-    pastille « Portrait 3:4 », **aperçu en direct** du portrait, nom du fichier, « Retirer la photo ». `placeholder`
+    pastille « Portrait 3:4 », nom du fichier, « Retirer la photo » (l'aperçu à côté du cadre a été retiré le 31/10/2026). `placeholder`
     : ce qu'il affiche tant qu'aucune photo n'est choisie (initiales, photo actuelle) ; `disabled` : lecture seule.
   - `uploadPictureApi(file, prefix)` (`lib/upload-picture.ts`) : envoie le fichier à `POST /api/v1/upload/pictures`
     dans le dossier `prefix` (une valeur de `S3_STORAGE_PREFIXES`, `decoratorPictures` pour un décorateur : la clé
