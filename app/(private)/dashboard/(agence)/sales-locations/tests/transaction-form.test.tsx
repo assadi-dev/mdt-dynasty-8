@@ -17,6 +17,7 @@ import { fetchMarginCollectionApi } from "@/app/(private)/dashboard/(entreprise)
 import { fetchTaxCollectionApi } from "@/app/(private)/dashboard/(entreprise)/margin-and-taxes/services/taxes.api"
 import { ModalProvider } from "@/components/shared/Modals/modal-provider"
 import { LIST } from "@/constants/list"
+import { PROPERTY_FALLBACK_IMAGE } from "@/constants/property"
 import { TRANSACTION } from "@/constants/transaction"
 import { Conflict } from "@/core/http/http-errors"
 import type { Transaction } from "@/features/transactions/dto/schema"
@@ -1195,6 +1196,12 @@ describe("modification", () => {
     expect(
       screen.getByRole("combobox", { name: T.property.label })
     ).toHaveValue("Eli House")
+    // Sans photo à montrer, sa vignette est l'image de secours.
+    expect(
+      screen
+        .getByRole("dialog")
+        .querySelector(`img[src="${PROPERTY_FALLBACK_IMAGE}"]`)
+    ).toBeInTheDocument()
 
     await goTo("transaction")
     fireEvent.click(screen.getByRole("button", { name: T.basePrice.edit }))
