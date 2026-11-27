@@ -4,6 +4,7 @@ import { describe, expect, test } from "vitest"
 import {
   ALL_PERMISSIONS,
   PERMISSION_CATALOG,
+  SYSTEM_ONLY_PERMISSIONS,
   type Resource,
 } from "@/features/roles/entities/permissions"
 
@@ -15,8 +16,14 @@ import {
 } from "../permissions"
 
 describe("catalogue des actions vu par l'interface", () => {
-  test("chaque ressource du catalogue a exactement une page", () => {
-    const resources = Object.keys(PERMISSION_CATALOG) as Resource[]
+  test("chaque ressource qu'un rôle peut recevoir a exactement une page", () => {
+    // Une ressource dont toutes les actions sont réservées au système (`import:run`) n'a rien à cocher.
+    const resources = (Object.keys(PERMISSION_CATALOG) as Resource[]).filter(
+      (resource) =>
+        permissionsOf(resource).some(
+          (permission) => !SYSTEM_ONLY_PERMISSIONS.includes(permission)
+        )
+    )
     const listed = PERMISSION_PAGES.map((page) => page.resource)
     expect([...listed].sort()).toEqual([...resources].sort())
   })

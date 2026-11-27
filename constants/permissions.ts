@@ -52,6 +52,8 @@ export const PERMISSION_SECTIONS: PermissionSection[] = [
     label: "Gestion de l'entreprise",
     pages: [
       { resource: "employee", label: "Employés" },
+      { resource: "decorator", label: "Décorateurs" },
+      { resource: "charges", label: "Marges, taxes et secteurs" },
       { resource: "tax", label: "Taxes" },
       { resource: "manage-property", label: "Biens" },
       { resource: "manage-catalog", label: "Gestion du catalogue" },
@@ -101,6 +103,8 @@ const ACTION_LABELS: Record<string, string> = {
   "assign-role": "Attribuer un rôle",
   "update-availability": "Modifier la disponibilité",
   "update-photos": "Modifier les photos",
+  "update-documents": "Documents",
+  "update-death-status": "Déclarer un décès",
   "upload-photo": "upload photo",
   "upload-documents": "upload documents",
   "audit-log": "Journal d'audit",
