@@ -17,7 +17,7 @@ import {
   type UseQueryStatesKeysMap,
   type Values,
 } from "nuqs"
-import { useMemo, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 
 import { ORDER_DIRECTIONS } from "@/core/params"
 import { useDebouncedValue } from "@/hooks/use-debounced-value"
@@ -105,9 +105,12 @@ const hasValue = (value: unknown) =>
 // Les valeurs par défaut n'y sont pas écrites.
 //
 // Le hook rend `query` (les paramètres de l'API, recherche temporisée) et `controls` (à donner à
-// `DataTable`). Changer la recherche, un filtre, le tri ou la taille de page ramène en page 1 ;
-// changer de vue (page, recherche, filtre, tri, taille) vide la sélection : elle ne porte que sur
-// les lignes affichées. Les options sont des constantes de module de la page.
+// `DataTable`). Changer la recherche, un filtre, le tri ou la taille de page ramène en page 1.
+//
+// La sélection couvre toutes les pages : changer de page, de taille de page ou de tri la garde ; une autre
+// recherche ou un autre filtre la vide, la liste n'étant plus la même. Elle vit dans l'état du tableau
+// (rien dans l'URL ni dans le navigateur) : quitter l'écran la perd. Les lignes cochées des autres pages se
+// retrouvent par `useSelectedRows`. Les options sont des constantes de module de la page.
 export function useDataTable<
   const TSortField extends string,
   TFilters extends UseQueryStatesKeysMap = NoFilters,
@@ -154,12 +157,30 @@ export function useDataTable<
   ) as DataTableFilterQuery<TFilters>
   const filterKey = JSON.stringify(filterQuery)
 
-  // La sélection est rattachée à la vue qui l'a vue naître : une autre page, recherche, taille,
-  // un autre filtre ou un autre tri (même par le bouton retour) la vident, sans effet à
-  // synchroniser.
-  const view = `${page}|${pageSize}|${search}|${orderBy}|${orderDirection}|${filterKey}`
-  const [selection, setSelection] = useState({ view, ids: NO_SELECTION })
-  const rowSelection = selection.view === view ? selection.ids : NO_SELECTION
+  // La sélection est rattachée à la recherche et aux filtres qui l'ont vue naître. Quand ils changent (même
+  // par un lien ou le bouton retour), elle est effacée pendant le rendu, sans effet à synchroniser : seulement
+  // masquée, elle reviendrait avec la même recherche.
+  const scope = `${search.trim()}|${filterKey}`
+  const [selection, setSelection] = useState({ scope, ids: NO_SELECTION })
+  if (selection.scope !== scope) setSelection({ scope, ids: NO_SELECTION })
+  const rowSelection = selection.scope === scope ? selection.ids : NO_SELECTION
+  const selectedIds = useMemo(() => Object.keys(rowSelection), [rowSelection])
+
+  // Références stables : les colonnes d'une page, qui portent ses actions de ligne, en dépendent.
+  const clearSelection = useCallback(
+    () => setSelection((previous) => ({ ...previous, ids: NO_SELECTION })),
+    []
+  )
+  const deselect = useCallback(
+    (id: string) =>
+      setSelection((previous) => {
+        if (!previous.ids[id]) return previous
+        const ids = { ...previous.ids }
+        delete ids[id]
+        return { ...previous, ids }
+      }),
+    []
+  )
 
   const [columnVisibility, setColumnVisibility] = useState(
     initialColumnVisibility
@@ -197,11 +218,8 @@ export function useDataTable<
     rowSelection,
     onRowSelectionChange: (updater) =>
       setSelection((previous) => ({
-        view,
-        ids: functionalUpdate(
-          updater,
-          previous.view === view ? previous.ids : NO_SELECTION
-        ),
+        ...previous,
+        ids: functionalUpdate(updater, previous.ids),
       })),
     columnVisibility,
     onColumnVisibilityChange: (updater) =>
@@ -224,9 +242,11 @@ export function useDataTable<
   return {
     query,
     controls,
-    // Les ids cochés, parmi les lignes affichées.
-    selectedIds: Object.keys(rowSelection),
-    clearSelection: () => setSelection({ view, ids: NO_SELECTION }),
+    // Les ids cochés, toutes pages confondues, dans l'ordre où ils l'ont été.
+    selectedIds,
+    clearSelection,
+    // Retire une ligne de la sélection (elle vient d'être supprimée).
+    deselect,
     // Les valeurs des filtres de la page (null : pas de filtre) ; les changer ramène en page 1.
     filters: filterValues,
     setFilters: (next: Partial<Nullable<Values<TFilters>>>) => {
