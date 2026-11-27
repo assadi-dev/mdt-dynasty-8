@@ -4,11 +4,11 @@ import {
   useDataTable,
   type UseDataTableOptions,
 } from "@/components/shared/DataTable/hooks/use-data-table"
-import { useSelectedRows } from "@/components/shared/DataTable/hooks/use-selected-rows"
 import {
   DECORATOR_SORT_FIELDS,
   type Decorator,
 } from "@/features/decorators/dto/schema"
+import { useSelectedRows } from "@/hooks/use-selected-rows"
 
 import { useFetchDecoratorCollection } from "./use-fetch-decorator-collection"
 

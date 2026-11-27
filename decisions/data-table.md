@@ -88,8 +88,9 @@ Ce que le composant fait :
 - `components/shared/DataTable/data-table.tsx` (`DataTable`), `data-table-features.ts` (features, `meta`,
   helper de colonnes), `data-table-column-header.tsx`, `data-table-columns-menu.tsx`,
   `data-table-skeleton.tsx`, `data-table-row-actions.tsx` (`DataTableRowActions`, `DataTableAction`,
-  `createActionsColumn`), `hooks/use-data-table.ts`, `hooks/use-selected-rows.ts`, `tests/data-table.test.tsx`,
+  `createActionsColumn`), `hooks/use-data-table.ts`, `tests/data-table.test.tsx`,
   `tests/data-table-selection.test.tsx`.
+- `hooks/use-selected-rows.ts` (à la racine) : les lignes cochées de toutes les pages.
 - `lib/send-in-batches.ts` : l'envoi par lots des actions groupées.
 - `components/ui/table.tsx` (primitive shadcn) : ses `TableHeader`, `TableRow`, `TableHead`, `TableCell`.
 - Textes communs : `constants/list.ts` (`LIST.table`).

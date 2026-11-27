@@ -200,7 +200,7 @@ use-clients-list ──►  useFetchClientCollection(query)  ──►  clients.
 |---|---|
 | `components/shared/pagination/pagination.tsx` | pied de liste de la maquette : « Éléments par page » + choix à gauche, « Page 1 sur N » et quatre boutons (première, précédente, suivante, dernière) à droite ; contrôlé (`page` à partir de 1) |
 | `components/shared/selection-action-bar/selection-action-bar.tsx` | la barre flottante des actions groupées (`ActionBar`), nombre sélectionné + croix |
-| `components/shared/DataTable/hooks/use-selected-rows.ts` | les lignes cochées d'un **tableau**, toutes pages confondues |
+| `hooks/use-selected-rows.ts` | les éléments cochés d'une liste paginée (tableau ou cartes), toutes pages confondues |
 | `hooks/use-selection.ts` | éléments cochés de la page affichée d'une **liste en cartes** : `selected`, `isSelected`, `toggle`, `clear` |
 | `lib/send-in-batches.ts` | une action groupée au-delà du maximum de l'API, envoyée par lots : `sendInBatches(ids, max, send)` |
 | `hooks/use-debounced-value.ts` | valeur temporisée, pour la recherche |

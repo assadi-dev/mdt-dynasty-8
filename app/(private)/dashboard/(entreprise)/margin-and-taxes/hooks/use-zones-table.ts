@@ -4,11 +4,11 @@ import {
   useDataTable,
   type UseDataTableOptions,
 } from "@/components/shared/DataTable/hooks/use-data-table"
-import { useSelectedRows } from "@/components/shared/DataTable/hooks/use-selected-rows"
 import {
   ZONE_SORT_FIELDS,
   type ZoneWithUsage,
 } from "@/features/zones/dto/schema"
+import { useSelectedRows } from "@/hooks/use-selected-rows"
 
 import { useFetchZoneCollection } from "./use-fetch-zone-collection"
 

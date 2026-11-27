@@ -6,13 +6,13 @@ import {
   useDataTable,
   type UseDataTableOptions,
 } from "@/components/shared/DataTable/hooks/use-data-table"
-import { useSelectedRows } from "@/components/shared/DataTable/hooks/use-selected-rows"
 import {
   TRANSACTION_OPERATORS,
   TRANSACTION_TYPE_SORT_FIELDS,
   type TransactionOperator,
   type TransactionType,
 } from "@/features/transaction-types/dto/schema"
+import { useSelectedRows } from "@/hooks/use-selected-rows"
 
 import { useFetchMarginCollection } from "./use-fetch-margin-collection"
 

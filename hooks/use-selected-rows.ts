@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react"
 
-// Les lignes cochées d'un tableau paginé côté serveur. La sélection (`selectedIds`, de `useDataTable`) couvre
+// Les éléments cochés d'une liste paginée côté serveur (tableau ou cartes). La sélection (`selectedIds`) couvre
 // toutes les pages, alors que l'API ne rend que la page affichée, et les actions groupées ont besoin des lignes
 // elles-mêmes : on prend celle de la page quand elle y est (donc à jour), sinon la copie gardée en mémoire depuis
 // la dernière fois qu'elle y était. Rien n'est écrit dans le navigateur.

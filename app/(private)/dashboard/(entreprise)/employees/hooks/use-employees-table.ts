@@ -6,13 +6,13 @@ import {
   useDataTable,
   type UseDataTableOptions,
 } from "@/components/shared/DataTable/hooks/use-data-table"
-import { useSelectedRows } from "@/components/shared/DataTable/hooks/use-selected-rows"
 import {
   EMPLOYEE_SORT_FIELDS,
   EMPLOYEE_STATUSES,
   type Employee,
   type EmployeeStatus,
 } from "@/features/employees/dto/schema"
+import { useSelectedRows } from "@/hooks/use-selected-rows"
 
 import { useFetchEmployeeCollection } from "./use-fetch-employee-collection"
 

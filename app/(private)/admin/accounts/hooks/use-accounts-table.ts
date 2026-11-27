@@ -6,13 +6,13 @@ import {
   useDataTable,
   type UseDataTableOptions,
 } from "@/components/shared/DataTable/hooks/use-data-table"
-import { useSelectedRows } from "@/components/shared/DataTable/hooks/use-selected-rows"
 import {
   ACCOUNT_SORT_FIELDS,
   ACCOUNT_STATUSES,
   type Account,
   type AccountStatus,
 } from "@/features/accounts/dto/schema"
+import { useSelectedRows } from "@/hooks/use-selected-rows"
 
 import { useFetchAccountCollection } from "./use-fetch-account-collection"
 

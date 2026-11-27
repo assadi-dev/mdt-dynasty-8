@@ -6,12 +6,12 @@ import {
   useDataTable,
   type UseDataTableOptions,
 } from "@/components/shared/DataTable/hooks/use-data-table"
-import { useSelectedRows } from "@/components/shared/DataTable/hooks/use-selected-rows"
 import {
   PROPERTY_COMMERCIAL_MODES,
   PROPERTY_SORT_FIELDS,
   type Property,
 } from "@/features/properties/dto/schema"
+import { useSelectedRows } from "@/hooks/use-selected-rows"
 
 import type { PropertyFilters, PropertyScope } from "../types/property"
 import { useFetchPropertyCollection } from "./use-fetch-property-collection"

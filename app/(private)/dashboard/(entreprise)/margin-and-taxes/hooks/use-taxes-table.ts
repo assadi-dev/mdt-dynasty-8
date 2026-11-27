@@ -6,13 +6,13 @@ import {
   useDataTable,
   type UseDataTableOptions,
 } from "@/components/shared/DataTable/hooks/use-data-table"
-import { useSelectedRows } from "@/components/shared/DataTable/hooks/use-selected-rows"
 import {
   TAX_SORT_FIELDS,
   TAX_TYPES,
   type Tax,
   type TaxType,
 } from "@/features/taxes/dto/schema"
+import { useSelectedRows } from "@/hooks/use-selected-rows"
 
 import { useFetchTaxCollection } from "./use-fetch-tax-collection"
 

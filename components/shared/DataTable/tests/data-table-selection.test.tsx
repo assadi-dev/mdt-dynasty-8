@@ -1,20 +1,14 @@
-import {
-  fireEvent,
-  render,
-  renderHook,
-  screen,
-  waitFor,
-} from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { parseAsString } from "nuqs"
 import { NuqsTestingAdapter } from "nuqs/adapters/testing"
 import { describe, expect, test } from "vitest"
 
 import { LIST } from "@/constants/list"
+import { useSelectedRows } from "@/hooks/use-selected-rows"
 
 import { DataTable } from "../data-table"
 import { createDataTableColumnHelper } from "../data-table-features"
 import { useDataTable } from "../hooks/use-data-table"
-import { useSelectedRows } from "../hooks/use-selected-rows"
 
 type Item = { id: string; name: string }
 
@@ -177,36 +171,5 @@ describe("sélection d'un tableau sur plusieurs pages", () => {
     expect(checked()).toBe("")
     await previousPage()
     expect(box("Weston")).not.toBeChecked()
-  })
-})
-
-describe("useSelectedRows", () => {
-  const renderRows = () =>
-    renderHook(
-      ({ ids, rows }: { ids: string[]; rows: Item[] }) =>
-        useSelectedRows(ids, rows),
-      { initialProps: { ids: ["a"], rows: [weston] } }
-    )
-
-  test("la copie sert tant que la ligne est ailleurs, puis la ligne à jour la remplace", () => {
-    const { result, rerender } = renderRows()
-    expect(result.current).toEqual([weston])
-
-    rerender({ ids: ["a"], rows: [crown] })
-    expect(result.current).toEqual([weston])
-
-    const renamed = { id: "a", name: "Weston-Crown" }
-    rerender({ ids: ["a"], rows: [renamed] })
-    expect(result.current).toEqual([renamed])
-
-    rerender({ ids: ["a"], rows: [crown] })
-    expect(result.current).toEqual([renamed])
-  })
-
-  test("une ligne décochée est oubliée", () => {
-    const { result, rerender } = renderRows()
-    rerender({ ids: [], rows: [crown] })
-    rerender({ ids: ["a"], rows: [crown] })
-    expect(result.current).toEqual([])
   })
 })

@@ -5,11 +5,11 @@ import {
   useDataTable,
   type UseDataTableOptions,
 } from "@/components/shared/DataTable/hooks/use-data-table"
-import { useSelectedRows } from "@/components/shared/DataTable/hooks/use-selected-rows"
 import {
   PROPERTY_CATEGORY_SORT_FIELDS,
   type PropertyCategory,
 } from "@/features/property-categories/dto/schema"
+import { useSelectedRows } from "@/hooks/use-selected-rows"
 
 // « 15 par page » comme les autres tableaux, puis 30 et 60.
 export const PROPERTY_CATEGORY_PAGE_SIZES = [15, 30, 60] as const
