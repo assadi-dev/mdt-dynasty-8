@@ -12,8 +12,8 @@ import {
 
 import { StatusBadge } from "../table/transaction-cells"
 
-// Le choix d'un statut dans la fenêtre « Changer le statut » : les cinq statuts à la suite, chacun sous sa
-// pastille, un seul coché. `value` vaut `null` tant qu'aucun ne l'est ; `currentValue` est le statut qu'ont déjà
+// Le choix d'un statut dans la fenêtre « Changer le statut » d'une transaction (clic sur sa pastille) : les cinq
+// statuts à la suite, chacun sous sa pastille, un seul coché. `value` vaut `null` tant qu'aucun ne l'est ; `currentValue` est le statut qu'ont déjà
 // toutes les transactions visées, marqué « Actuel ».
 export function StatusChoiceList({
   value,

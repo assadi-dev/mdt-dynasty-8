@@ -85,6 +85,7 @@ export const TRANSACTION = {
     description:
       "Un statut autre que « En cours » met fin au contrat dans les statistiques ; « En cours » le relance.",
     label: "Nouveau statut",
+    placeholder: "Choisir un statut",
     // Le statut qu'ont déjà toutes les transactions visées.
     current: "Actuel",
   },

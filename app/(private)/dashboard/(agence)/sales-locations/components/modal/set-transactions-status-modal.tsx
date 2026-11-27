@@ -12,6 +12,7 @@ import type {
 
 import { useTransactionMutation } from "../../hooks/use-transaction-mutation"
 import { StatusChoiceList } from "../form/status-choice-list"
+import { StatusSelect } from "../form/status-select"
 import { TransactionNamesList } from "./transaction-names-list"
 
 // Le statut qu'ont toutes les transactions, `null` si elles en ont plusieurs.
@@ -24,8 +25,9 @@ function commonStatus(transactions: Transaction[]) {
 
 // Contenu de la fenêtre « Changer le statut », à passer à `useModalController().open()`. Pour une transaction (clic
 // sur sa pastille) comme pour plusieurs (sélection) : elle reçoit une liste, garde l'instantané pris à l'ouverture
-// et rappelle le statut actuel de chacune. Le choix part du statut commun à toutes (aucun s'il diffère) ;
-// « Appliquer » attend un statut qui change quelque chose. Une transaction passe par `update` (la route de la
+// et rappelle le statut actuel de chacune. Le choix se fait dans une liste à choix unique pour une transaction, dans
+// un menu déroulant pour plusieurs. Il part du statut commun à toutes (aucun s'il diffère) ; « Appliquer » attend
+// un statut qui change quelque chose. Une transaction passe par `update` (la route de la
 // modification), plusieurs par `setStatusMany` (`POST /transactions/status`). `onUpdated` vide la sélection de la
 // page, sauf échec partiel : elle reste pour un nouvel essai. Le toast part de la mutation ; `mutateAsync` lève en
 // cas d'échec, la fenêtre reste alors ouverte avec le choix fait.
@@ -40,6 +42,7 @@ export function SetTransactionsStatusModal({
   const current = commonStatus(transactions)
   const [status, setStatus] = useState<TransactionStatus | null>(current)
   const single = transactions.length === 1 ? transactions[0] : null
+  const StatusChoice = single ? StatusChoiceList : StatusSelect
 
   async function confirm() {
     if (status === null) return
@@ -70,7 +73,7 @@ export function SetTransactionsStatusModal({
       onConfirm={confirm}
     >
       <TransactionNamesList transactions={transactions} showStatus={!single} />
-      <StatusChoiceList
+      <StatusChoice
         value={status}
         onChange={setStatus}
         currentValue={current}

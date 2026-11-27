@@ -867,6 +867,16 @@ describe("changement de statut", () => {
   const apply = (dialog: HTMLElement) =>
     within(dialog).getByRole("button", { name: TRANSACTION.button.apply })
 
+  // La sélection multiple choisit son statut dans un menu déroulant.
+  const statusMenu = (dialog: HTMLElement) =>
+    within(dialog).getByRole("combobox", {
+      name: TRANSACTION.statusDialog.label,
+    })
+  async function pickInMenu(dialog: HTMLElement, label: string) {
+    press(statusMenu(dialog))
+    press(await screen.findByRole("option", { name: new RegExp(label) }))
+  }
+
   async function selectBoth() {
     for (const label of [
       "Eli House — Mitch Crown",
@@ -944,16 +954,21 @@ describe("changement de statut", () => {
     expect(choice(dialog, TRANSACTION.status.deceased)).toBeChecked()
   })
 
-  test("sélection aux statuts différents : rien de coché, un seul appel groupé, la sélection se vide", async () => {
+  test("sélection aux statuts différents : menu déroulant vide, un seul appel groupé, la sélection se vide", async () => {
     setStatusMany.mockResolvedValue({ success: ["s1", "s2"], fail: [] })
     renderPage()
     const dialog = await selectBoth()
 
-    for (const radio of within(dialog).getAllByRole("radio")) {
-      expect(radio).not.toBeChecked()
-    }
+    // Un menu déroulant, pas la liste à choix unique de la pastille.
+    expect(within(dialog).queryByRole("radio")).not.toBeInTheDocument()
+    expect(statusMenu(dialog)).toHaveTextContent(
+      TRANSACTION.statusDialog.placeholder
+    )
     expect(apply(dialog)).toBeDisabled()
-    press(choice(dialog, TRANSACTION.status.investigation))
+    await pickInMenu(dialog, TRANSACTION.status.investigation)
+    expect(statusMenu(dialog)).toHaveTextContent(
+      TRANSACTION.status.investigation
+    )
     fireEvent.click(apply(dialog))
 
     await waitFor(() =>
@@ -978,7 +993,7 @@ describe("changement de statut", () => {
     })
     renderPage()
     const dialog = await selectBoth()
-    press(choice(dialog, TRANSACTION.status.deceased))
+    await pickInMenu(dialog, TRANSACTION.status.deceased)
     fireEvent.click(apply(dialog))
 
     await waitFor(() =>
@@ -991,6 +1006,34 @@ describe("changement de statut", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
     )
     expect(screen.getByText(/2\s+sélectionnés$/)).toBeInTheDocument()
+  })
+
+  test("sélection au même statut : le menu part de lui, « Appliquer » attend un autre", async () => {
+    fetchTransactions.mockResolvedValue(
+      page(
+        TRANSACTIONS_DATA.map((item) => ({
+          ...item,
+          status: "ongoing" as const,
+        }))
+      ) as Awaited<ReturnType<typeof fetchTransactionCollectionApi>>
+    )
+    renderPage()
+    const dialog = await selectBoth()
+    expect(statusMenu(dialog)).toHaveTextContent(TRANSACTION.status.ongoing)
+    expect(apply(dialog)).toBeDisabled()
+
+    press(statusMenu(dialog))
+    expect(
+      await screen.findByRole("option", {
+        name: new RegExp(TRANSACTION.status.ongoing),
+      })
+    ).toHaveTextContent(TRANSACTION.statusDialog.current)
+    press(
+      screen.getByRole("option", {
+        name: new RegExp(TRANSACTION.status.terminated),
+      })
+    )
+    expect(apply(dialog)).toBeEnabled()
   })
 
   test("sans le droit de modifier : la pastille n'est pas cliquable, pas d'action groupée", async () => {
