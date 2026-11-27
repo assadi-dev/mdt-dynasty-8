@@ -43,8 +43,9 @@ description (« Locations et ventes de biens aux clients »).
   - Dans la barre d'actions groupées, « Changer le statut », avant « Supprimer ». La barre et les cases existent désormais avec `transaction:update`
     **ou** `transaction:delete`, chaque action restant soumise à la sienne.
   - La fenêtre (480 px, un clic à côté ne la ferme pas, elle défile sur petit écran) rappelle les lignes visées (cinq au plus, avec leur statut actuel
-    quand il y en a plusieurs) et propose les cinq statuts en liste à choix unique. Le choix part du **statut commun** à toutes les lignes, marqué « Actuel »
-    (aucun s'ils diffèrent) ; **« Appliquer »** attend un statut qui change quelque chose. Rien ne s'écrit avant ce clic.
+    quand il y en a plusieurs) et propose les cinq statuts : en **liste à choix unique** pour une ligne (pastille), en **menu déroulant** pour la sélection
+    multiple (la liste faisait une fenêtre trop haute sous les lignes visées). Le choix part du **statut commun** à toutes les lignes, marqué « Actuel »
+    (aucun s'ils diffèrent : le menu affiche « Choisir un statut ») ; **« Appliquer »** attend un statut qui change quelque chose. Rien ne s'écrit avant ce clic.
   - Une ligne passe par `PATCH /transaction/[id]` (échec : la fenêtre reste ouverte), plusieurs par `POST /transactions/status`. La sélection se vide à la
     réussite ; sur un échec, même partiel, elle reste.
 - **Suppression** : le menu « ⋮ » d'une ligne et la barre d'actions groupées de la sélection ouvrent **la même fenêtre de confirmation**
