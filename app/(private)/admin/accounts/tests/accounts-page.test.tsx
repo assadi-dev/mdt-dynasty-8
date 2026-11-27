@@ -33,7 +33,7 @@ vi.mock("../services/accounts.api", () => ({
 }))
 // Le filtre « Rôle » lit les grades de la page Employés.
 vi.mock(
-  "@/app/(private)/dashboard/(entreprise)/employes/services/employees.api",
+  "@/app/(private)/dashboard/(entreprise)/employees/services/employees.api",
   async (importOriginal) => ({
     ...(await importOriginal<object>()),
     fetchEmployeeGradesApi: vi.fn(),

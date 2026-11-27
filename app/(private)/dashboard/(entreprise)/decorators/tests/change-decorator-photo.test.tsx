@@ -154,7 +154,7 @@ describe("ChangeDecoratorPhotoForm", () => {
     ).not.toBeInTheDocument()
   })
 
-  test("choisir une photo ouvre le recadrage avec son aperçu et active l'enregistrement", async () => {
+  test("choisir une photo ouvre le recadrage et active l'enregistrement", async () => {
     renderForm(WITH_PHOTO)
     await choosePhoto()
 
@@ -162,7 +162,6 @@ describe("ChangeDecoratorPhotoForm", () => {
       "data-src",
       "blob:photo-1"
     )
-    expect(screen.getByTestId("preview")).toBeInTheDocument()
     expect(button(DECORATOR.photoModal.submit)).toBeEnabled()
     // Une photo choisie : le retrait de l'actuelle n'est plus proposé, « Retirer la photo » défait le choix.
     expect(

@@ -33,11 +33,11 @@ const READ_ONLY: ClientAbilities = {
   canDelete: false,
 }
 
-// Les noms (« Prénom Nom ») d'une page du mock, triés par nom de famille comme la page.
+// Les noms (« Prénom Nom ») d'une page du mock, les plus récents d'abord comme la page.
 async function pageNames(page: number, pageSize = 15) {
   const { items } = await ClientsMock.list({
-    orderBy: "lastName",
-    orderDirection: "asc",
+    orderBy: "createdAt",
+    orderDirection: "desc",
     page,
     pageSize,
   })
@@ -104,12 +104,12 @@ async function chooseState(option: string) {
   )
 }
 
-// Les noms (« Prénom Nom ») des clients actifs ou décédés du mock, triés par nom de famille.
+// Les noms (« Prénom Nom ») des clients actifs ou décédés du mock, les plus récents d'abord.
 async function namesWhere(isDead: boolean, pageSize = 15) {
   const { items } = await ClientsMock.list({
     isDead,
-    orderBy: "lastName",
-    orderDirection: "asc",
+    orderBy: "createdAt",
+    orderDirection: "desc",
     pageSize,
   })
   return items.map((client) => `${client.firstName} ${client.lastName}`)
@@ -121,7 +121,7 @@ beforeEach(() => {
 })
 
 describe("liste", () => {
-  test("affiche la première page par nom : 15 cartes, la barre d'outils et la pagination", async () => {
+  test("affiche la première page, les plus récents d'abord : 15 cartes, la barre d'outils et la pagination", async () => {
     renderPage()
 
     await screen.findByText("Malick Drake")
@@ -716,12 +716,12 @@ describe("sélection et suppression", () => {
     click(screen.getByRole("button", { name: "Sélectionner" }))
 
     click(screen.getByRole("checkbox", { name: "Sélectionner Malick Drake" }))
-    click(screen.getByRole("checkbox", { name: "Sélectionner Alice Blanc" }))
+    click(screen.getByRole("checkbox", { name: "Sélectionner Romy Lyons" }))
 
     const bar = await screen.findByRole("toolbar")
     expect(within(bar).getByText(/2\s+sélectionnés/)).toBeInTheDocument()
     expect(
-      screen.getByRole("checkbox", { name: "Sélectionner Alice Blanc" })
+      screen.getByRole("checkbox", { name: "Sélectionner Romy Lyons" })
     ).toBeChecked()
 
     click(within(bar).getByRole("button", { name: "Supprimer la sélection" }))
@@ -730,7 +730,7 @@ describe("sélection et suppression", () => {
       within(dialog).getByRole("heading", { name: "Supprimer 2 clients ?" })
     ).toBeInTheDocument()
     expect(within(dialog).getByText("Malick Drake")).toBeInTheDocument()
-    expect(within(dialog).getByText("Alice Blanc")).toBeInTheDocument()
+    expect(within(dialog).getByText("Romy Lyons")).toBeInTheDocument()
     // La barre reste affichée pendant la confirmation (la modale la masque seulement aux
     // technologies d'assistance).
     expect(screen.getByRole("toolbar", { hidden: true })).toBeInTheDocument()
@@ -745,7 +745,7 @@ describe("sélection et suppression", () => {
     await waitFor(() =>
       expect(screen.queryByText("Malick Drake")).not.toBeInTheDocument()
     )
-    expect(screen.queryByText("Alice Blanc")).not.toBeInTheDocument()
+    expect(screen.queryByText("Romy Lyons")).not.toBeInTheDocument()
     // La sélection est terminée : fin du mode, plus de barre.
     await waitFor(() =>
       expect(screen.queryByRole("toolbar")).not.toBeInTheDocument()

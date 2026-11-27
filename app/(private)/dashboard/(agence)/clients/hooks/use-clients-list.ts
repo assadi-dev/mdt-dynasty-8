@@ -20,8 +20,8 @@ const DEFAULT_PAGE_SIZE = 15
 const SEARCH_DEBOUNCE_MS = 300
 const FIRST_PAGE = 1
 
-// Un annuaire : par nom, de A à Z. Pas de tri choisi par l'utilisateur (une liste en cartes n'a
-// pas d'en-têtes de colonnes) ; l'API, elle, sait trier par prénom et par date.
+// Les plus récents d'abord. Pas de tri choisi par l'utilisateur (une liste en cartes n'a pas d'en-têtes de
+// colonnes) ; l'API, elle, sait aussi trier par nom et par prénom.
 const ORDER_BY = "createdAt"
 const ORDER_DIRECTION = "desc"
 

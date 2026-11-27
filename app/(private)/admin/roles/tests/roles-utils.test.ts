@@ -115,7 +115,10 @@ describe("contrôle total (`page:*`)", () => {
     "client:create",
     "client:update",
     "client:delete",
+    "client:update-documents",
+    "client:update-death-status",
   ]
+  const WITHOUT_DELETE = CLIENT_ACTIONS.filter((p) => p !== "client:delete")
 
   test("l'Admin peut accorder le contrôle total de chaque page, `role:*` compris, sauf celles qui emportent une action du système", () => {
     expect(GRANT_ALL_AND_FULL_CONTROL).toContain("client:*")
@@ -149,7 +152,7 @@ describe("contrôle total (`page:*`)", () => {
         "client:delete",
         GRANT_ALL_AND_FULL_CONTROL
       )
-    ).toEqual(["client:read", "client:create", "client:update"])
+    ).toEqual(WITHOUT_DELETE)
   })
 
   test("tant qu'il est coché, les actions de la page ne se changent pas une à une", () => {
@@ -173,7 +176,7 @@ describe("contrôle total (`page:*`)", () => {
     ).toEqual([])
     expect(
       setPermissions(full, ["client:delete"], false, GRANT_ALL_AND_FULL_CONTROL)
-    ).toEqual(["client:read", "client:create", "client:update"])
+    ).toEqual(WITHOUT_DELETE)
   })
 
   test("`withImpliedRead` garde le contrôle total", () => {
@@ -182,8 +185,8 @@ describe("contrôle total (`page:*`)", () => {
 
   test("il n'est pas une action de plus", () => {
     const full: Permission[] = [...CLIENT_ACTIONS, "client:*"]
-    expect(countActions(full)).toBe(4)
-    expect(countResource(full, "client")).toEqual({ granted: 4, total: 4 })
+    expect(countActions(full)).toBe(6)
+    expect(countResource(full, "client")).toEqual({ granted: 6, total: 6 })
     expect(countPages(full).granted).toBe(1)
     const row = toSummary(full)
       .flatMap((section) => section.rows)
@@ -219,7 +222,7 @@ describe("contrôle total (`page:*`)", () => {
     expect(
       toChanges(
         { name: "Manager", permissions: [...CLIENT_ACTIONS, "client:*"] },
-        { permissions: ["client:read", "client:create", "client:update"] }
+        { permissions: WITHOUT_DELETE }
       )
     ).toEqual([
       { kind: "removed", permission: "client:delete" },
@@ -241,6 +244,8 @@ describe("setPermissions / setResource", () => {
       "client:create",
       "client:update",
       "client:delete",
+      "client:update-documents",
+      "client:update-death-status",
     ])
   })
 
@@ -280,7 +285,7 @@ describe("comptes", () => {
     const permissions: Permission[] = ["client:read", "client:create"]
     expect(countResource(permissions, "client")).toEqual({
       granted: 2,
-      total: 4,
+      total: 6,
     })
     expect(countPages(permissions).granted).toBe(1)
     expect(countPages(ALL_PERMISSIONS).granted).toBe(countPages([]).total)
@@ -299,7 +304,7 @@ describe("comptes", () => {
       .flatMap((section) => section.rows)
       .find((row) => row.page.resource === "client")
     expect(clients?.granted).toEqual(["client:read"])
-    expect(clients?.total).toBe(4)
+    expect(clients?.total).toBe(6)
   })
 })
 
