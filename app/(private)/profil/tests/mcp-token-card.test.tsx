@@ -28,14 +28,14 @@ const TOKEN = "eyJhbGciOi.charge-utile.signature"
 const URL = "https://dynasty8.test/api/mcp"
 const EXPIRES_AT = new Date("2026-11-25T08:30:00.000Z")
 
-function renderCard() {
+function renderCard(canWrite?: boolean) {
   return render(
     <QueryClientProvider
       client={
         new QueryClient({ defaultOptions: { mutations: { retry: false } } })
       }
     >
-      <McpTokenCard url={URL} />
+      <McpTokenCard url={URL} canWrite={canWrite} />
     </QueryClientProvider>
   )
 }
@@ -68,6 +68,19 @@ beforeEach(() => {
 })
 
 describe("carte « Jeton MCP »", () => {
+  test("sans droit d'écriture, elle annonce un accès sans modification", () => {
+    renderCard()
+    expect(screen.getByText(MCP_TOKEN.description.read)).toBeInTheDocument()
+  })
+
+  test("avec le droit d'écriture, elle annonce le changement de statut", () => {
+    renderCard(true)
+    expect(screen.getByText(MCP_TOKEN.description.write)).toBeInTheDocument()
+    expect(
+      screen.queryByText(MCP_TOKEN.description.read)
+    ).not.toBeInTheDocument()
+  })
+
   test("annonce 8 heures par défaut et n'affiche aucun jeton avant d'en générer un", () => {
     renderCard()
     expect(screen.getByText(MCP_TOKEN.title)).toBeInTheDocument()

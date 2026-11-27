@@ -59,7 +59,14 @@ function CopyField({
 // Génère un jeton d'accès MCP au nom de l'employé connecté (`POST /api/v1/mcp-token`). Le jeton est **montré une seule fois** : il
 // vit dans l'état de la mutation, jamais ailleurs, et « Masquer » l'efface. Rien n'est enregistré dans le navigateur. `url` est l'adresse
 // du serveur MCP (`McpServicesImpl.endpointUrl`, lue côté serveur par la page) : visible avant toute génération, à copier.
-export function McpTokenCard({ url }: { url: string }) {
+export function McpTokenCard({
+  url,
+  canWrite = false,
+}: {
+  url: string
+  // L'assistant pourra changer des statuts (`mcp:write` et `transaction:update`) : seule la description change.
+  canWrite?: boolean
+}) {
   const { create } = useMcpTokenMutation()
   const copy = useCopyToClipboard()
   const [hours, setHours] = useState<string>(MCP_TOKEN.duration.default)
@@ -72,7 +79,7 @@ export function McpTokenCard({ url }: { url: string }) {
     <SectionCard
       icon={KeyRoundIcon}
       title={MCP_TOKEN.title}
-      description={MCP_TOKEN.description}
+      description={MCP_TOKEN.description[canWrite ? "write" : "read"]}
     >
       <div className="flex flex-col gap-2">
         <span id="mcp-endpoint-label" className="text-sm font-medium text-fg-2">

@@ -32,10 +32,12 @@ export default async function AutorisationPage({ searchParams }: PageProps) {
   if (!currentUser) redirect(ROUTES.signIn)
   // Sans `mcp:read` (le rôle système l'a d'office), la page ne propose que de revenir à l'application. La vraie
   // barrière est `POST /api/mcp`, qui revérifie le droit à chaque requête.
-  const canAllow = RolesServicesImpl.hasPermission(
-    currentUser.role?.permissions ?? [],
-    "mcp:read"
-  )
+  const permissions = currentUser.role?.permissions ?? []
+  const canAllow = RolesServicesImpl.hasPermission(permissions, "mcp:read")
+  // Ce que la page annonce : le seul outil qui écrit demande les deux droits.
+  const canWrite =
+    RolesServicesImpl.hasPermission(permissions, "mcp:write") &&
+    RolesServicesImpl.hasPermission(permissions, "transaction:update")
 
   const client =
     typeof clientId === "string"
@@ -50,6 +52,7 @@ export default async function AutorisationPage({ searchParams }: PageProps) {
       <AutorisationPageClient
         scope={typeof scope === "string" ? scope : undefined}
         canAllow={canAllow}
+        canWrite={canWrite}
       />
     </AuthShell>
   )
