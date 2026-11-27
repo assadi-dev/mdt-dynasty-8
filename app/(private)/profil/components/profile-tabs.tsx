@@ -35,6 +35,7 @@ export function ProfileTabs({
   passwordAgeLabel,
   isAdmin,
   canReadActivities = true,
+  canReadMcp,
   mcpUrl,
 }: {
   userId: string
@@ -48,14 +49,16 @@ export function ProfileTabs({
   // `audit-log:read` : voir sa propre trace. Sans lui, l'onglet « Mes activités » n'existe pas (un lien `?view=activites` ouvre l'onglet
   // par défaut), plutôt qu'un panneau qui ne charge qu'une erreur.
   canReadActivities?: boolean
+  // `mcp:read` : sans lui, l'onglet « MCP » n'existe pas, selon la même règle que « Mes activités ».
+  canReadMcp: boolean
   // L'adresse du serveur MCP (`McpServicesImpl.endpointUrl`, lue côté serveur par la page) : l'onglet MCP l'affiche, à copier.
   mcpUrl: string
 }) {
   const [requestedTab, setTab] = useProfileTab()
-  const tab =
-    requestedTab === "activites" && !canReadActivities
-      ? DEFAULT_PROFILE_TAB
-      : requestedTab
+  const isHidden =
+    (requestedTab === "activites" && !canReadActivities) ||
+    (requestedTab === "mcp" && !canReadMcp)
+  const tab = isHidden ? DEFAULT_PROFILE_TAB : requestedTab
 
   // Chaque panneau rejoue sa cascade quand on l'ouvre (`show`), sans être démonté : la
   // saisie en cours de `keepMounted` survit au changement d'onglet.
@@ -87,10 +90,12 @@ export function ProfileTabs({
             <SlidersHorizontalIcon />
             Préférences
           </TabsTrigger>
-          <TabsTrigger value="mcp" className={TRIGGER_CLASS_NAME}>
-            <BotIcon />
-            MCP
-          </TabsTrigger>
+          {canReadMcp ? (
+            <TabsTrigger value="mcp" className={TRIGGER_CLASS_NAME}>
+              <BotIcon />
+              MCP
+            </TabsTrigger>
+          ) : null}
         </TabsList>
       </Reveal>
 
@@ -125,11 +130,13 @@ export function ProfileTabs({
         </Reveal>
       </TabsContent>
       {/* Sans `keepMounted`, comme le journal : le jeton qu'on vient de générer n'est montré qu'une fois, il disparaît dès qu'on quitte l'onglet. */}
-      <TabsContent value="mcp">
-        <Reveal show={tab === "mcp"} delay={PANEL_DELAY} bare>
-          <McpPanel url={mcpUrl} />
-        </Reveal>
-      </TabsContent>
+      {canReadMcp ? (
+        <TabsContent value="mcp">
+          <Reveal show={tab === "mcp"} delay={PANEL_DELAY} bare>
+            <McpPanel url={mcpUrl} />
+          </Reveal>
+        </TabsContent>
+      ) : null}
     </Tabs>
   )
 }

@@ -292,6 +292,7 @@ describe("comptes", () => {
       "Tableau de bord",
       "Agence immobilière",
       "Gestion de l'entreprise",
+      "Mon profil",
       "Administration",
     ])
     const clients = summary

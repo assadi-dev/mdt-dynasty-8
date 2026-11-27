@@ -53,6 +53,10 @@ export default async function ProfilPage() {
           currentUser.role?.permissions ?? [],
           "audit-log:read"
         )}
+        canReadMcp={RolesServicesImpl.hasPermission(
+          currentUser.role?.permissions ?? [],
+          "mcp:read"
+        )}
         mcpUrl={McpServicesImpl.endpointUrl()}
       />
     </div>
