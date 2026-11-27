@@ -9,7 +9,6 @@ import {
   notExists,
   notInArray,
   sql,
-  type AnyColumn,
   type SQL,
 } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
@@ -25,6 +24,7 @@ import {
   user,
   type AuditDataJson,
 } from "@/db/schemas"
+import { personNameSearch } from "@/db/utils/person-name"
 import type { CollectionConfig } from "@/features/paginations/entities/services"
 import { PaginationsServicesImpl } from "@/features/paginations/services"
 
@@ -38,12 +38,6 @@ import type {
   AuditLogRow,
   IAuditReadRepository,
 } from "../entities/repository"
-
-// Un texte sans casse ni accents, côté SQL : la même normalisation que `normalizeSearchText` (qui écrit `searchText` et lit la recherche).
-// `normalize(…, NFD)` sépare les lettres de leurs accents, la classe `\u0300-\u036f` les retire. Sert au nom de l'auteur, qui n'est pas dans
-// `searchText` (il peut changer ou être anonymisé : il se cherche par la jointure sur sa fiche).
-const unaccented = (column: AnyColumn | SQL) =>
-  sql`regexp_replace(normalize(lower(${column}), NFD), '[\\u0300-\\u036f]', '', 'g')`
 
 // Les actions que comptent les indicateurs de « Mes activités » : ce que la personne a créé.
 const CREATION_ACTIONS = [
@@ -85,11 +79,9 @@ const AUDIT_COLLECTION = {
     targetLabel: auditLogs.targetLabel,
   },
   tieBreaker: auditLogs.id,
-  searchable: [
-    auditLogs.searchText,
-    unaccented(employees.firstName),
-    unaccented(employees.lastName),
-  ],
+  // Le nom de l'auteur n'est pas dans `searchText` (il peut changer ou être anonymisé) : il se cherche par la jointure sur
+  // sa fiche.
+  searchable: [auditLogs.searchText, personNameSearch(employees)],
   filters: {
     // La date de l'action : `from` à minuit, `to` jusqu'à la fin de son jour (le lendemain à minuit, exclu).
     from: (day) => gte(auditLogs.createdAt, dayStart(day)),

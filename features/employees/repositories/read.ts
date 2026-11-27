@@ -28,6 +28,7 @@ import {
 } from "@/db/schemas"
 import type { MediasSqlInfer, RolesSqlInfer, UserSqlInfer } from "@/db/schemas"
 import type { EmployeesSqlInfer } from "@/db/schemas"
+import { personNameSearch } from "@/db/utils/person-name"
 import { activeSuspension } from "@/db/utils/suspensions"
 import type { CollectionConfig } from "@/features/paginations/entities/services"
 import { PaginationsServicesImpl } from "@/features/paginations/services"
@@ -73,12 +74,7 @@ const EMPLOYEES_COLLECTION = {
     updatedAt: employees.updatedAt,
   },
   tieBreaker: employees.id,
-  searchable: [
-    employees.firstName,
-    employees.lastName,
-    employees.phone,
-    employees.iban,
-  ],
+  searchable: [personNameSearch(employees), employees.phone, employees.iban],
   filters: {
     // « Actifs » : tout ce qui n'est pas suspendu, une fiche sans compte comprise.
     status: (value) => (value === "suspended" ? suspended() : not(suspended())),
@@ -114,7 +110,7 @@ const EMPLOYEES_COLLECTION = {
 const TEAM_COLLECTION = {
   sortable: { createdAt: employees.createdAt, rank: roles.level },
   tieBreaker: employees.id,
-  searchable: [employees.firstName, employees.lastName, employees.phone],
+  searchable: [personNameSearch(employees), employees.phone],
   filters: {},
 } satisfies CollectionConfig<ListTeamQuery>
 
