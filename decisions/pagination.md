@@ -32,12 +32,14 @@ Une liste qui cherche un prénom et un nom ne déclare pas deux colonnes mais **
 - Ce qui échouait vraiment (mesuré sur la base locale, 865 vendeurs et clients de transactions) : la saisie **sans accent**
   (« Mephisto » pour « Méphisto ») et **l'autre apostrophe** (« O’Quin », celle d'un téléphone, pour « O'Quin ») : 36 noms. Le
   nom et le mot sont désormais comparés sans casse ni accents, toutes les apostrophes réduites à `'`. Après correction : 0 échec.
-- Appliqué aux locations et ventes (vendeur **et** client), aux employés, au trombinoscope, aux comptes et au journal d'audit
-  (l'auteur ; le journal avait sa propre version de cette normalisation, remplacée par celle-ci).
+- Appliqué aux locations et ventes (vendeur **et** client), aux employés, au trombinoscope, aux comptes, au journal d'audit
+  (l'auteur ; le journal avait sa propre version de cette normalisation, remplacée par celle-ci) et aux **clients** (page
+  Clients, liste de choix de la fenêtre d'une transaction, serveur MCP : `clients/repositories/read.ts`, qui garde son filtre
+  écrit à la main et y appelle la fonction).
 - Seuls les noms de personnes sont concernés : les autres colonnes (nom d'un bien, téléphone, n° de clé…) restent en `ILIKE`
   simple. `searchable` accepte pour cela une fonction `(motif) => SQL` à côté d'une colonne.
-- Les clients (page Clients et liste de choix des fenêtres, `clients/repositories/read.ts`) et les décorateurs gardent leur
-  recherche d'avant : à brancher sur la même brique si on le souhaite.
+- Les décorateurs (back-office et page publique) gardent leur recherche d'avant : à brancher sur la même brique si on le
+  souhaite.
 
 ## Pourquoi
 
