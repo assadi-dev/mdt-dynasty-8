@@ -24,8 +24,8 @@ export type PermissionSection = {
   pages: PermissionPage[]
 }
 
-// Les sections reprennent le menu de la maquette, dans son ordre. « Mon profil » porte les onglets de la page qui
-// demandent un droit.
+// Les sections reprennent le menu de la maquette, dans son ordre. « Plugins » porte les accès des extensions
+// branchées sur l'application (le serveur MCP des assistants IA).
 export const PERMISSION_SECTIONS: PermissionSection[] = [
   {
     label: "Tableau de bord",
@@ -63,7 +63,7 @@ export const PERMISSION_SECTIONS: PermissionSection[] = [
     ],
   },
   {
-    label: "Mon profil",
+    label: "Plugins",
     pages: [{ resource: "mcp", label: "MCP" }],
   },
   {
