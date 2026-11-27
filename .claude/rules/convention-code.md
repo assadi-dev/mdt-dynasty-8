@@ -211,7 +211,7 @@ TanStack Query et nuqs) rend l'unique `Dialog`. Détail et raisons : `decisions/
     `app/globals.css`) et seuls les jetons prennent la valeur du thème. `bg-background`, `text-foreground`, `bg-card`, `border-border`,
     `bg-primary` + `text-primary-foreground` (l'or **en fond**), `text-gold` (texte et icônes dorés),
     `text-meta`, `text-fg-2`, `text-danger-text`, `text-success`… ; la liste et les règles sont dans
-    `CLAUDE.md`, section « Design ». Un état qui n'a pas de jeton (une teinte nouvelle) s'ajoute à
+    `.claude/rules/design.md`. Un état qui n'a pas de jeton (une teinte nouvelle) s'ajoute à
     `globals.css` avec ses valeurs **pour chaque thème** (`:root`, `.dark`, `.dynasty`), plutôt que d'écrire un hex
     dans le composant. **Une teinte, un filet ou un contour n'est jamais `primary/N`** (jaune en dynasty, invisible
     sur l'ivoire) : `bg-tint/16` et `border-tint/30` pour du décor (jamais seuls pour un état : moins de 3:1),

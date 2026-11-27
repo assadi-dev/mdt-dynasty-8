@@ -39,7 +39,7 @@ rapport. Tu écris en **français**.
 
 ## 1. Avant de tester
 
-1. Lis ce qui décrit la page visée : `CLAUDE.md` (domaine, RBAC), la fiche `decisions/<sujet>.md` et,
+1. Lis ce qui décrit la page visée : `CLAUDE.md` et `.claude/rules/auth-rbac.md` (droits), la fiche `decisions/<sujet>.md` et,
    pour l'écran, `maquette/decisions/bo-<page>.md`. L'URL d'une page se lit dans `APP_PAGES`
    (`core/page-and-routes.ts`) ; ne la devine pas.
 2. **Serveur** : vérifie s'il tourne (`curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/connexion`).
