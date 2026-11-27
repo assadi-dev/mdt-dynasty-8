@@ -16,7 +16,8 @@
   `audit-log:delete|purge|restore`) ; `role:*` n'en fait plus partie depuis le 24/11/2026 (`patronPermissionsFactory`,
   `features/roles/services.ts`). Ne vaut que pour un Patron **créé** par le seed : un Patron existant n'a pas `role:delete` tant que
   l'Admin ne la lui a pas accordée. Sa gestion suit la règle « Gérer les rôles » ci-dessous (avant le 24/11/2026 : l'Admin seul).
-- **Ressources à accorder (`OPT_IN_RESOURCES`, 27/11/2026)** : `mcp` (`mcp:read`) n'est donnée à **aucun rôle par défaut**,
+- **Ressources à accorder (`OPT_IN_RESOURCES`, 27/11/2026)** : `mcp` (`mcp:read`, l'accès ; `mcp:write`, les outils qui
+  modifient des données, cf. `serveur-mcp.md`) n'est donnée à **aucun rôle par défaut**,
   Patron compris, ni à la création ni par `completeDefaultPermissions` ; seul le rôle système l'a d'office. Contrairement à
   `SYSTEM_ONLY_PERMISSIONS`, elle s'accorde depuis la page Rôles (section « Mon profil » de l'éditeur), selon la règle
   habituelle : on ne donne que les droits qu'on possède.
