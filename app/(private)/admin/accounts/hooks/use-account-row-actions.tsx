@@ -23,8 +23,11 @@ import type { AccountAbilities } from "../types/account"
 // de passe généré, montré une seule fois) et `revokeSessions` (confirmation) sont propres à la page.
 export function useAccountRowActions({
   abilities,
+  onRemoved,
 }: {
   abilities: AccountAbilities
+  // La ligne vient d'être supprimée : la page la retire de la sélection (référence stable).
+  onRemoved?: (id: string) => void
 }) {
   const { open } = useModalController()
   const { canChangeRole } = abilities
@@ -65,7 +68,10 @@ export function useAccountRowActions({
           contentClassName: "sm:max-w-[560px]",
           disablePointerDismissal: true,
         }),
-      remove: (account: Account) => requestDelete([toEmployeeTarget(account)]),
+      remove: (account: Account) =>
+        requestDelete([toEmployeeTarget(account)], () =>
+          onRemoved?.(account.id)
+        ),
     }),
     [
       open,
@@ -74,6 +80,7 @@ export function useAccountRowActions({
       requestDelete,
       requestChangeRole,
       canChangeRole,
+      onRemoved,
     ]
   )
 }

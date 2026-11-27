@@ -51,7 +51,7 @@ export function MarginsSection({
 }) {
   const list = useMarginsTable()
   const actions = useMarginsSelectionActions({ onDone: list.clearSelection })
-  const rowActions = useMarginRowActions()
+  const rowActions = useMarginRowActions({ onRemoved: list.deselect })
   const modal = useModalController()
   const isMobile = useIsMobile()
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -152,6 +152,7 @@ export function MarginsSection({
       {canSelect && !isMobile ? (
         <SelectionActionBar
           selectedCount={list.selected.length}
+          offPageCount={list.offPageCount}
           onClear={list.clearSelection}
         >
           {abilities.canAssignZone ? (

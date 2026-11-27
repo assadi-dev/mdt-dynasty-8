@@ -71,11 +71,13 @@ const SEVEN = Array.from({ length: 7 }, (_, i) =>
 function Harness({
   selection,
   onDeleted,
+  onRemoved,
 }: {
   selection: Employee[]
   onDeleted: () => void
+  onRemoved: (id: string) => void
 }) {
-  const row = useEmployeeRowActions({ abilities: ABILITIES })
+  const row = useEmployeeRowActions({ abilities: ABILITIES, onRemoved })
   const bar = useEmployeesSelectionActions({
     onDeleted,
     onSuspended: vi.fn(),
@@ -92,6 +94,7 @@ function Harness({
 
 function renderHarness(selection: Employee[] = [WESTON, HUNTER]) {
   const onDeleted = vi.fn()
+  const onRemoved = vi.fn()
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   })
@@ -100,11 +103,15 @@ function renderHarness(selection: Employee[] = [WESTON, HUNTER]) {
   render(
     <QueryClientProvider client={queryClient}>
       <ModalProvider>
-        <Harness selection={selection} onDeleted={onDeleted} />
+        <Harness
+          selection={selection}
+          onDeleted={onDeleted}
+          onRemoved={onRemoved}
+        />
       </ModalProvider>
     </QueryClientProvider>
   )
-  return { onDeleted, invalidate, forget }
+  return { onDeleted, onRemoved, invalidate, forget }
 }
 
 const dialog = () => screen.findByRole("alertdialog")
@@ -131,7 +138,7 @@ describe("Supprimer un employé (action de ligne)", () => {
 
   test("confirmer appelle la route de l'employé seul, notifie, recharge la liste et oublie la fiche", async () => {
     removeOne.mockResolvedValue(undefined)
-    const { invalidate, forget, onDeleted } = renderHarness()
+    const { invalidate, forget, onDeleted, onRemoved } = renderHarness()
     fireEvent.click(screen.getByText("row"))
     await dialog()
     confirm()
@@ -146,8 +153,9 @@ describe("Supprimer un employé (action de ligne)", () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: EMPLOYEES.collection })
     // Une fiche supprimée est oubliée, pas rechargée (404 inutile).
     expect(forget).toHaveBeenCalledWith({ queryKey: EMPLOYEES.detail("e1") })
-    // Le bouton de ligne ne touche pas à la sélection de la barre.
+    // Le bouton de ligne ne vide pas la sélection de la barre : il en retire seulement sa ligne.
     expect(onDeleted).not.toHaveBeenCalled()
+    await waitFor(() => expect(onRemoved).toHaveBeenCalledWith("e1"))
     await waitFor(() =>
       expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
     )
@@ -159,7 +167,7 @@ describe("Supprimer un employé (action de ligne)", () => {
         "C'est le dernier Admin : il ne peut être ni supprimé ni rétrogradé."
       )
     )
-    renderHarness()
+    const { onRemoved } = renderHarness()
     fireEvent.click(screen.getByText("row"))
     await dialog()
     confirm()
@@ -173,6 +181,8 @@ describe("Supprimer un employé (action de ligne)", () => {
     )
     expect(screen.getByRole("alertdialog")).toBeInTheDocument()
     expect(toast.success).not.toHaveBeenCalled()
+    // L'employé est toujours là : il reste coché.
+    expect(onRemoved).not.toHaveBeenCalled()
   })
 
   test("« Annuler » ferme la fenêtre sans rien supprimer", async () => {

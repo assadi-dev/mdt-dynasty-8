@@ -1,13 +1,13 @@
 "use client"
 
 import { parseAsBoolean } from "nuqs"
-import { useMemo } from "react"
 
 import { useFetchPropertyTypeCollection } from "@/app/(private)/dashboard/(entreprise)/properties/hooks/use-fetch-property-type-collection"
 import {
   useDataTable,
   type UseDataTableOptions,
 } from "@/components/shared/DataTable/hooks/use-data-table"
+import { useSelectedRows } from "@/components/shared/DataTable/hooks/use-selected-rows"
 import {
   PROPERTY_TYPE_SORT_FIELDS,
   type PropertyType,
@@ -46,12 +46,8 @@ export function usePropertyTypesTable() {
     useFetchPropertyTypeCollection(table.query)
   const types = data?.items ?? NO_TYPES
 
-  // Les types cochés, parmi les lignes affichées (un id resté d'une ligne disparue est ignoré).
-  const { selectedIds } = table
-  const selected = useMemo(() => {
-    const ids = new Set(selectedIds)
-    return types.filter((type) => ids.has(type.id))
-  }, [types, selectedIds])
+  // Les types cochés, toutes pages confondues.
+  const { selected, offPageCount } = useSelectedRows(table.selectedIds, types)
 
   return {
     types,
@@ -65,7 +61,9 @@ export function usePropertyTypesTable() {
     refetch,
     controls: table.controls,
     selected,
+    offPageCount,
     clearSelection: table.clearSelection,
+    deselect: table.deselect,
 
     // La visibilité filtrée ; `null` : tous les types.
     isVisible: table.filters.isVisible,

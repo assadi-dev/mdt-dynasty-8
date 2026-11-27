@@ -38,7 +38,10 @@ export function DecoratorsPageClient({
   const actions = useDecoratorsSelectionActions({
     onDeleted: list.clearSelection,
   })
-  const rowActions = useDecoratorRowActions({ abilities })
+  const rowActions = useDecoratorRowActions({
+    abilities,
+    onRemoved: list.deselect,
+  })
   const panel = useDecoratorPanel()
 
   const columns = useMemo(
@@ -113,6 +116,7 @@ export function DecoratorsPageClient({
       {abilities.canDelete ? (
         <SelectionActionBar
           selectedCount={list.selected.length}
+          offPageCount={list.offPageCount}
           onClear={list.clearSelection}
         >
           <RemoveDecoratorsAction

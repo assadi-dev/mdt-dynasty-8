@@ -59,7 +59,7 @@ export function PropertiesTableView({
   const available = scope === "available"
   const list = usePropertiesTable(scope)
   const options = usePropertyOptions()
-  const rowActions = usePropertyRowActions()
+  const rowActions = usePropertyRowActions({ onRemoved: list.deselect })
   const actions = usePropertiesSelectionActions({
     onDeleted: list.clearSelection,
     onUpdated: list.clearSelection,
@@ -152,6 +152,7 @@ export function PropertiesTableView({
       {canSelect ? (
         <SelectionActionBar
           selectedCount={selected.length}
+          offPageCount={list.offPageCount}
           onClear={list.clearSelection}
         >
           {/* L'ordre : l'état d'abord (disponibilité, puis mise en ligne), et **la suppression toujours en

@@ -49,7 +49,7 @@ export function TaxesSection({
 }) {
   const list = useTaxesTable()
   const actions = useTaxesSelectionActions({ onDeleted: list.clearSelection })
-  const rowActions = useTaxRowActions()
+  const rowActions = useTaxRowActions({ onRemoved: list.deselect })
   const modal = useModalController()
   const isMobile = useIsMobile()
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -154,6 +154,7 @@ export function TaxesSection({
       {abilities.canDelete && !isMobile ? (
         <SelectionActionBar
           selectedCount={list.selected.length}
+          offPageCount={list.offPageCount}
           onClear={list.clearSelection}
         >
           <RemoveTaxesAction taxes={list.selected} onRequest={actions.remove} />

@@ -34,8 +34,9 @@ const account: Account = {
 }
 
 // L'action réelle de la page Comptes : elle ouvre la confirmation de la page Employés.
-function Opener() {
+function Opener({ onRemoved }: { onRemoved: (id: string) => void }) {
   const { remove } = useAccountRowActions({
+    onRemoved,
     abilities: {
       currentUserId: "u-admin",
       canCreate: false,
@@ -60,15 +61,16 @@ function renderAction() {
     defaultOptions: { mutations: { retry: false } },
   })
   const invalidate = vi.spyOn(queryClient, "invalidateQueries")
+  const onRemoved = vi.fn()
   render(
     <QueryClientProvider client={queryClient}>
       <ModalProvider>
-        <Opener />
+        <Opener onRemoved={onRemoved} />
       </ModalProvider>
     </QueryClientProvider>
   )
   fireEvent.click(screen.getByRole("button", { name: "supprimer" }))
-  return { invalidate }
+  return { invalidate, onRemoved }
 }
 
 beforeEach(() => {
@@ -78,7 +80,7 @@ beforeEach(() => {
 describe("supprimer un compte", () => {
   test("la confirmation nomme le compte, supprime sa fiche (le compte part avec elle) et recharge la liste des comptes", async () => {
     removeEmployee.mockResolvedValue(undefined)
-    const { invalidate } = renderAction()
+    const { invalidate, onRemoved } = renderAction()
 
     expect(await screen.findByRole("alertdialog")).toBeInTheDocument()
     expect(screen.getByText("Dominic Weston")).toBeInTheDocument()
@@ -96,5 +98,7 @@ describe("supprimer un compte", () => {
         queryKey: ACCOUNTS.collection,
       })
     )
+    // La sélection du tableau porte l'id du compte, pas celui de la fiche.
+    await waitFor(() => expect(onRemoved).toHaveBeenCalledWith("u1"))
   })
 })

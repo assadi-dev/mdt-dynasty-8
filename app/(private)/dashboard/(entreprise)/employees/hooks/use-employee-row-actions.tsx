@@ -31,8 +31,11 @@ import { useSuspendEmployeesModal } from "./use-suspend-employees-modal"
 // liste là où celles-ci reçoivent un employé.
 export function useEmployeeRowActions({
   abilities,
+  onRemoved,
 }: {
   abilities: EmployeeAbilities
+  // La ligne vient d'être supprimée : la page la retire de la sélection (référence stable).
+  onRemoved?: (id: string) => void
 }) {
   const { open } = useModalController()
   const requestDelete = useDeleteEmployeesModal()
@@ -75,7 +78,8 @@ export function useEmployeeRowActions({
           ),
           ...CHANGE_PROFILE_PHOTO_MODAL,
         }),
-      remove: (employee: Employee) => requestDelete([employee]),
+      remove: (employee: Employee) =>
+        requestDelete([employee], () => onRemoved?.(employee.id)),
       suspend: (employee: Employee) => requestSuspend([employee]),
       lift: (employee: Employee) => requestLift([employee]),
     }),
@@ -87,6 +91,7 @@ export function useEmployeeRowActions({
       requestChangeRole,
       requestAssignZone,
       canChangeRole,
+      onRemoved,
     ]
   )
 }

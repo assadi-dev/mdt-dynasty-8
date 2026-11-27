@@ -1,12 +1,12 @@
 "use client"
 
 import { parseAsArrayOf, parseAsString, parseAsStringLiteral } from "nuqs"
-import { useMemo } from "react"
 
 import {
   useDataTable,
   type UseDataTableOptions,
 } from "@/components/shared/DataTable/hooks/use-data-table"
+import { useSelectedRows } from "@/components/shared/DataTable/hooks/use-selected-rows"
 import {
   ACCOUNT_SORT_FIELDS,
   ACCOUNT_STATUSES,
@@ -44,20 +44,19 @@ const NO_ACCOUNTS: Account[] = []
 const NO_ROLES: string[] = []
 
 // Le tableau des comptes : son état d'URL (page, taille, recherche, tri, filtres) donne la requête
-// de la page affichée (cf. `convention-requetes.md` §6), et la sélection donne les comptes cochés de
-// cette page (les actions groupées).
+// de la page affichée (cf. `convention-requetes.md` §6), et la sélection donne les comptes cochés,
+// toutes pages confondues (les actions groupées).
 export function useAccountsTable() {
   const table = useDataTable(OPTIONS)
   const { data, isPending, isError, isFetching, isPlaceholderData, refetch } =
     useFetchAccountCollection(table.query)
   const accounts = data?.items ?? NO_ACCOUNTS
 
-  // Les comptes cochés, parmi les lignes affichées (un id resté d'une ligne disparue est ignoré).
-  const { selectedIds } = table
-  const selected = useMemo(() => {
-    const ids = new Set(selectedIds)
-    return accounts.filter((account) => ids.has(account.id))
-  }, [accounts, selectedIds])
+  // Les comptes cochés, toutes pages confondues.
+  const { selected, offPageCount } = useSelectedRows(
+    table.selectedIds,
+    accounts
+  )
 
   return {
     accounts,
@@ -71,7 +70,9 @@ export function useAccountsTable() {
     refetch,
     controls: table.controls,
     selected,
+    offPageCount,
     clearSelection: table.clearSelection,
+    deselect: table.deselect,
 
     // Le statut du compte ; `null` : tous les comptes.
     status: table.filters.status,

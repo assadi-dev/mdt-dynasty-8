@@ -1,12 +1,12 @@
 "use client"
 
 import { parseAsArrayOf, parseAsString, parseAsStringLiteral } from "nuqs"
-import { useMemo } from "react"
 
 import {
   useDataTable,
   type UseDataTableOptions,
 } from "@/components/shared/DataTable/hooks/use-data-table"
+import { useSelectedRows } from "@/components/shared/DataTable/hooks/use-selected-rows"
 import {
   TRANSACTION_OPERATORS,
   TRANSACTION_TYPE_SORT_FIELDS,
@@ -56,12 +56,8 @@ export function useMarginsTable() {
     useFetchMarginCollection(table.query)
   const margins = data?.items ?? NO_MARGINS
 
-  // Les marges cochées, parmi les lignes affichées (un id resté d'une ligne disparue est ignoré).
-  const { selectedIds } = table
-  const selected = useMemo(() => {
-    const ids = new Set(selectedIds)
-    return margins.filter((margin) => ids.has(margin.id))
-  }, [margins, selectedIds])
+  // Les marges cochées, toutes pages confondues.
+  const { selected, offPageCount } = useSelectedRows(table.selectedIds, margins)
 
   return {
     margins,
@@ -75,7 +71,9 @@ export function useMarginsTable() {
     refetch,
     controls: table.controls,
     selected,
+    offPageCount,
     clearSelection: table.clearSelection,
+    deselect: table.deselect,
 
     // Le sens filtré ; `null` : toutes les marges.
     operator: table.filters.operator,

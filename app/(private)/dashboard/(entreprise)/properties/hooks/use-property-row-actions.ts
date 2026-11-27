@@ -11,7 +11,12 @@ import { useDeletePropertiesModal } from "./use-delete-properties-modal"
 // Les actions du menu « ⋮ » d'un bien (tableau et cartes). `edit` ouvre l'éditeur (une page, pas une
 // fenêtre : le bien se modifie en quatre étapes) ; `remove` ouvre la confirmation de suppression, la même
 // fenêtre que l'action groupée de la sélection.
-export function usePropertyRowActions() {
+export function usePropertyRowActions({
+  onRemoved,
+}: {
+  // La ligne vient d'être supprimée : la page la retire de la sélection (référence stable).
+  onRemoved?: (id: string) => void
+} = {}) {
   const router = useRouter()
   const requestDelete = useDeletePropertiesModal()
 
@@ -19,10 +24,10 @@ export function usePropertyRowActions() {
     () => ({
       edit: (property: Property) =>
         router.push(APP_PAGES.propertyEditor(property.id).path),
-      remove: (property: Property, onDeleted?: () => void) =>
-        requestDelete([property], onDeleted),
+      remove: (property: Property) =>
+        requestDelete([property], () => onRemoved?.(property.id)),
     }),
-    [router, requestDelete]
+    [router, requestDelete, onRemoved]
   )
 }
 

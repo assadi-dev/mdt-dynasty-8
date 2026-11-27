@@ -41,7 +41,7 @@ export function TransactionsPageClient({
 }) {
   const list = useTransactionsTable()
   const options = useTransactionOptions()
-  const rowActions = useTransactionRowActions()
+  const rowActions = useTransactionRowActions({ onRemoved: list.deselect })
   const openCreate = useCreateTransactionModal()
   const actions = useTransactionsSelectionActions({
     onDone: list.clearSelection,
@@ -109,6 +109,7 @@ export function TransactionsPageClient({
       {selectable ? (
         <SelectionActionBar
           selectedCount={list.selected.length}
+          offPageCount={list.offPageCount}
           onClear={list.clearSelection}
         >
           {abilities.canUpdate ? (

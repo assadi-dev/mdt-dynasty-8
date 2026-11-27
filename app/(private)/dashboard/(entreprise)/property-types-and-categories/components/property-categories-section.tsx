@@ -45,7 +45,7 @@ export function PropertyCategoriesSection({
   const actions = usePropertyCategoriesSelectionActions({
     onDone: list.clearSelection,
   })
-  const rowActions = usePropertyCategoryRowActions()
+  const rowActions = usePropertyCategoryRowActions({ onRemoved: list.deselect })
   const modal = useModalController()
 
   const columns = useMemo(
@@ -107,6 +107,7 @@ export function PropertyCategoriesSection({
       {abilities.canUpdate || abilities.canDelete ? (
         <SelectionActionBar
           selectedCount={list.selected.length}
+          offPageCount={list.offPageCount}
           onClear={list.clearSelection}
         >
           {abilities.canUpdate ? (

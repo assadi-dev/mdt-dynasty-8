@@ -1,12 +1,12 @@
 "use client"
 
 import { parseAsArrayOf, parseAsString, parseAsStringLiteral } from "nuqs"
-import { useMemo } from "react"
 
 import {
   useDataTable,
   type UseDataTableOptions,
 } from "@/components/shared/DataTable/hooks/use-data-table"
+import { useSelectedRows } from "@/components/shared/DataTable/hooks/use-selected-rows"
 import {
   EMPLOYEE_SORT_FIELDS,
   EMPLOYEE_STATUSES,
@@ -56,12 +56,11 @@ export function useEmployeesTable() {
     useFetchEmployeeCollection(table.query)
   const employees = data?.items ?? NO_EMPLOYEES
 
-  // Les employés cochés, parmi les lignes affichées (un id resté d'une ligne disparue est ignoré).
-  const { selectedIds } = table
-  const selected = useMemo(() => {
-    const ids = new Set(selectedIds)
-    return employees.filter((employee) => ids.has(employee.id))
-  }, [employees, selectedIds])
+  // Les employés cochés, toutes pages confondues.
+  const { selected, offPageCount } = useSelectedRows(
+    table.selectedIds,
+    employees
+  )
 
   return {
     employees,
@@ -75,7 +74,9 @@ export function useEmployeesTable() {
     refetch,
     controls: table.controls,
     selected,
+    offPageCount,
     clearSelection: table.clearSelection,
+    deselect: table.deselect,
 
     // Le statut du compte ; `null` : tous les employés.
     status: table.filters.status,

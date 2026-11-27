@@ -54,7 +54,10 @@ export function EmployeesPageClient({
     onLifted: list.clearSelection,
     onAssigned: list.clearSelection,
   })
-  const rowActions = useEmployeeRowActions({ abilities })
+  const rowActions = useEmployeeRowActions({
+    abilities,
+    onRemoved: list.deselect,
+  })
   const modal = useModalController()
   const panel = useEmployeePanel()
 
@@ -167,6 +170,7 @@ export function EmployeesPageClient({
       {canSelect ? (
         <SelectionActionBar
           selectedCount={list.selected.length}
+          offPageCount={list.offPageCount}
           onClear={list.clearSelection}
         >
           {abilities.canSuspend && suspendable.length > 0 ? (

@@ -1,12 +1,11 @@
 "use client"
 
-import { useMemo } from "react"
-
 import { useFetchPropertyCategoryCollection } from "@/app/(private)/dashboard/(entreprise)/properties/hooks/use-fetch-property-category-collection"
 import {
   useDataTable,
   type UseDataTableOptions,
 } from "@/components/shared/DataTable/hooks/use-data-table"
+import { useSelectedRows } from "@/components/shared/DataTable/hooks/use-selected-rows"
 import {
   PROPERTY_CATEGORY_SORT_FIELDS,
   type PropertyCategory,
@@ -36,12 +35,11 @@ export function usePropertyCategoriesTable() {
     useFetchPropertyCategoryCollection(table.query)
   const categories = data?.items ?? NO_CATEGORIES
 
-  // Les catégories cochées, parmi les lignes affichées (un id resté d'une ligne disparue est ignoré).
-  const { selectedIds } = table
-  const selected = useMemo(() => {
-    const ids = new Set(selectedIds)
-    return categories.filter((category) => ids.has(category.id))
-  }, [categories, selectedIds])
+  // Les catégories cochées, toutes pages confondues.
+  const { selected, offPageCount } = useSelectedRows(
+    table.selectedIds,
+    categories
+  )
 
   return {
     categories,
@@ -54,7 +52,9 @@ export function usePropertyCategoriesTable() {
     refetch,
     controls: table.controls,
     selected,
+    offPageCount,
     clearSelection: table.clearSelection,
+    deselect: table.deselect,
 
     isFiltered: table.isFiltered,
     resetFilters: table.resetFilters,
