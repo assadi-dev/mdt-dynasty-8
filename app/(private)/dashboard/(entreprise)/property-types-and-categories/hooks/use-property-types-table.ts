@@ -47,7 +47,7 @@ export function usePropertyTypesTable() {
   const types = data?.items ?? NO_TYPES
 
   // Les types cochés, toutes pages confondues.
-  const { selected, offPageCount } = useSelectedRows(table.selectedIds, types)
+  const selected = useSelectedRows(table.selectedIds, types)
 
   return {
     types,
@@ -61,7 +61,6 @@ export function usePropertyTypesTable() {
     refetch,
     controls: table.controls,
     selected,
-    offPageCount,
     clearSelection: table.clearSelection,
     deselect: table.deselect,
 

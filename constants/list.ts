@@ -17,10 +17,6 @@ export const LIST = {
     many: "sélectionnés",
     clear: "Désélectionner",
     select: "Sélectionner",
-    // La part de la sélection d'un tableau qui n'est pas sur la page affichée : « , dont 8 sur d'autres pages ».
-    among: "dont",
-    onAnotherPage: "sur une autre page",
-    onOtherPages: "sur d'autres pages",
     // La raison d'un élément dont le lot n'a pas abouti, quand l'erreur n'a pas de message pour l'utilisateur.
     interrupted: "Envoi interrompu : vérifiez la liste.",
   },

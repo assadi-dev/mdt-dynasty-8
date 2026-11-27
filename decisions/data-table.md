@@ -118,7 +118,8 @@ Avant, la sélection était rattachée à la vue entière : on ne pouvait agir q
   d'une visite à l'autre serait périmée. Quitter l'écran, bouton retour du navigateur compris (les changements de page
   n'empilent pas d'historique), ou recharger la perd.
 - **`useSelectedRows`** rend les lignes cochées : celle de la page affichée quand elle y est, sinon la copie gardée en
-  mémoire. La barre dit combien sont ailleurs (« 12 sélectionnés, dont 8 sur d'autres pages »).
+  mémoire. La barre donne le **total coché**, toutes pages confondues (« 12 sélectionnés »), sans détailler ce qui est
+  sur d'autres pages (essayé puis retiré le 27/11/2026, à la demande de l'utilisateur).
 - **Pas de limite** : au-delà de 100 ids, l'envoi part par lots (`lib/send-in-batches.ts`). Retirer le maximum de l'API
   a été écarté : certaines actions traitent les éléments un par un, une requête énorme expirerait.
 - Une ligne **supprimée depuis son menu** sort de la sélection (`deselect`).

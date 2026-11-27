@@ -104,7 +104,6 @@ export function ZonesSection({
       {abilities.canDelete ? (
         <SelectionActionBar
           selectedCount={list.selected.length}
-          offPageCount={list.offPageCount}
           onClear={list.clearSelection}
         >
           <RemoveZonesAction zones={list.selected} onRequest={actions.remove} />

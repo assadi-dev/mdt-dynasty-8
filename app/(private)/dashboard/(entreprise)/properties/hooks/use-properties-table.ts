@@ -65,10 +65,7 @@ export function usePropertiesTable(scope: PropertyScope = "all") {
   const properties = data?.items ?? NO_PROPERTIES
 
   // Les biens cochés, toutes pages confondues.
-  const { selected, offPageCount } = useSelectedRows(
-    table.selectedIds,
-    properties
-  )
+  const selected = useSelectedRows(table.selectedIds, properties)
 
   const filters: PropertyFilters = {
     typeId: table.filters.typeId,
@@ -90,7 +87,6 @@ export function usePropertiesTable(scope: PropertyScope = "all") {
     refetch,
     controls: table.controls,
     selected,
-    offPageCount,
     clearSelection: table.clearSelection,
     deselect: table.deselect,
 

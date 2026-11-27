@@ -154,7 +154,6 @@ export function TaxesSection({
       {abilities.canDelete && !isMobile ? (
         <SelectionActionBar
           selectedCount={list.selected.length}
-          offPageCount={list.offPageCount}
           onClear={list.clearSelection}
         >
           <RemoveTaxesAction taxes={list.selected} onRequest={actions.remove} />

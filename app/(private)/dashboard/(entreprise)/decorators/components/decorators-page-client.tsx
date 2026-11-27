@@ -116,7 +116,6 @@ export function DecoratorsPageClient({
       {abilities.canDelete ? (
         <SelectionActionBar
           selectedCount={list.selected.length}
-          offPageCount={list.offPageCount}
           onClear={list.clearSelection}
         >
           <RemoveDecoratorsAction

@@ -53,10 +53,7 @@ export function useAccountsTable() {
   const accounts = data?.items ?? NO_ACCOUNTS
 
   // Les comptes cochés, toutes pages confondues.
-  const { selected, offPageCount } = useSelectedRows(
-    table.selectedIds,
-    accounts
-  )
+  const selected = useSelectedRows(table.selectedIds, accounts)
 
   return {
     accounts,
@@ -70,7 +67,6 @@ export function useAccountsTable() {
     refetch,
     controls: table.controls,
     selected,
-    offPageCount,
     clearSelection: table.clearSelection,
     deselect: table.deselect,
 

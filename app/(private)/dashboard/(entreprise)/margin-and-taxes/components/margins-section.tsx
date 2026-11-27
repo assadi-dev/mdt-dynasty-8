@@ -152,7 +152,6 @@ export function MarginsSection({
       {canSelect && !isMobile ? (
         <SelectionActionBar
           selectedCount={list.selected.length}
-          offPageCount={list.offPageCount}
           onClear={list.clearSelection}
         >
           {abilities.canAssignZone ? (

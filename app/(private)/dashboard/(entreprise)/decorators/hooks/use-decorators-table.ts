@@ -38,10 +38,7 @@ export function useDecoratorsTable() {
   const decorators = data?.items ?? NO_DECORATORS
 
   // Les décorateurs cochés, toutes pages confondues.
-  const { selected, offPageCount } = useSelectedRows(
-    table.selectedIds,
-    decorators
-  )
+  const selected = useSelectedRows(table.selectedIds, decorators)
 
   return {
     decorators,
@@ -54,7 +51,6 @@ export function useDecoratorsTable() {
     refetch,
     controls: table.controls,
     selected,
-    offPageCount,
     clearSelection: table.clearSelection,
     deselect: table.deselect,
     isFiltered: table.isFiltered,

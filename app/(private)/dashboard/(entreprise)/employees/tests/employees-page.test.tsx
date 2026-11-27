@@ -602,7 +602,7 @@ describe("EmployeesPageClient", () => {
     ).toBeInTheDocument()
   })
 
-  test("la sélection suit d'une page à l'autre : la barre le dit, les actions reçoivent les employés des deux pages", async () => {
+  test("la sélection suit d'une page à l'autre : la barre en donne le total, les actions reçoivent les employés des deux pages", async () => {
     fetchCollection.mockImplementation(async (query) => {
       const page = Number(query?.page ?? 1)
       return {
@@ -618,9 +618,7 @@ describe("EmployeesPageClient", () => {
 
     fireEvent.click(screen.getByRole("button", { name: LIST.pagination.next }))
     await check("Marc Dupont")
-    expect(
-      await screen.findByText(/, dont 1 sur une autre page/)
-    ).toBeInTheDocument()
+    expect(await screen.findByText(/2\s+sélectionnés$/)).toBeInTheDocument()
     // Les actions se calculent sur les deux pages.
     fireEvent.click(suspendButton()!)
     expect(selectionActions.suspend).toHaveBeenCalledWith([ACTIVE])

@@ -57,7 +57,7 @@ export function useMarginsTable() {
   const margins = data?.items ?? NO_MARGINS
 
   // Les marges cochées, toutes pages confondues.
-  const { selected, offPageCount } = useSelectedRows(table.selectedIds, margins)
+  const selected = useSelectedRows(table.selectedIds, margins)
 
   return {
     margins,
@@ -71,7 +71,6 @@ export function useMarginsTable() {
     refetch,
     controls: table.controls,
     selected,
-    offPageCount,
     clearSelection: table.clearSelection,
     deselect: table.deselect,
 

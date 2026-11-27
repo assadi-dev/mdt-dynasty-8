@@ -57,10 +57,7 @@ export function useEmployeesTable() {
   const employees = data?.items ?? NO_EMPLOYEES
 
   // Les employés cochés, toutes pages confondues.
-  const { selected, offPageCount } = useSelectedRows(
-    table.selectedIds,
-    employees
-  )
+  const selected = useSelectedRows(table.selectedIds, employees)
 
   return {
     employees,
@@ -74,7 +71,6 @@ export function useEmployeesTable() {
     refetch,
     controls: table.controls,
     selected,
-    offPageCount,
     clearSelection: table.clearSelection,
     deselect: table.deselect,
 

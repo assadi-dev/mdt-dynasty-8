@@ -36,10 +36,7 @@ export function usePropertyCategoriesTable() {
   const categories = data?.items ?? NO_CATEGORIES
 
   // Les catégories cochées, toutes pages confondues.
-  const { selected, offPageCount } = useSelectedRows(
-    table.selectedIds,
-    categories
-  )
+  const selected = useSelectedRows(table.selectedIds, categories)
 
   return {
     categories,
@@ -52,7 +49,6 @@ export function usePropertyCategoriesTable() {
     refetch,
     controls: table.controls,
     selected,
-    offPageCount,
     clearSelection: table.clearSelection,
     deselect: table.deselect,
 

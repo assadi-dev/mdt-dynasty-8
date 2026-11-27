@@ -52,7 +52,7 @@ export function useTaxesTable() {
   const taxes = data?.items ?? NO_TAXES
 
   // Les taxes cochées, toutes pages confondues.
-  const { selected, offPageCount } = useSelectedRows(table.selectedIds, taxes)
+  const selected = useSelectedRows(table.selectedIds, taxes)
 
   return {
     taxes,
@@ -66,7 +66,6 @@ export function useTaxesTable() {
     refetch,
     controls: table.controls,
     selected,
-    offPageCount,
     clearSelection: table.clearSelection,
     deselect: table.deselect,
 

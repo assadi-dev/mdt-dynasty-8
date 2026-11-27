@@ -109,7 +109,6 @@ export function TransactionsPageClient({
       {selectable ? (
         <SelectionActionBar
           selectedCount={list.selected.length}
-          offPageCount={list.offPageCount}
           onClear={list.clearSelection}
         >
           {abilities.canUpdate ? (

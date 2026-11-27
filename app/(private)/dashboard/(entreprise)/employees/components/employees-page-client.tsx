@@ -170,7 +170,6 @@ export function EmployeesPageClient({
       {canSelect ? (
         <SelectionActionBar
           selectedCount={list.selected.length}
-          offPageCount={list.offPageCount}
           onClear={list.clearSelection}
         >
           {abilities.canSuspend && suspendable.length > 0 ? (

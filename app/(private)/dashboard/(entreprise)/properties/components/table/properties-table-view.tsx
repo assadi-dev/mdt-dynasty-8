@@ -152,7 +152,6 @@ export function PropertiesTableView({
       {canSelect ? (
         <SelectionActionBar
           selectedCount={selected.length}
-          offPageCount={list.offPageCount}
           onClear={list.clearSelection}
         >
           {/* L'ordre : l'état d'abord (disponibilité, puis mise en ligne), et **la suppression toujours en

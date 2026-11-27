@@ -107,7 +107,6 @@ export function PropertyCategoriesSection({
       {abilities.canUpdate || abilities.canDelete ? (
         <SelectionActionBar
           selectedCount={list.selected.length}
-          offPageCount={list.offPageCount}
           onClear={list.clearSelection}
         >
           {abilities.canUpdate ? (

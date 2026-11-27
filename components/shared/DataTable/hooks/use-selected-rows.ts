@@ -14,18 +14,9 @@ export function useSelectedRows<T extends { id: string }>(
 ) {
   const [copies, setCopies] = useState<ReadonlyMap<string, T>>(() => new Map())
 
-  const { selected, offPageCount } = useMemo(() => {
+  const selected = useMemo(() => {
     const page = new Map(rows.map((row) => [row.id, row]))
-    const selected: T[] = []
-    let offPageCount = 0
-    for (const id of selectedIds) {
-      const onPage = page.get(id)
-      const row = onPage ?? copies.get(id)
-      if (!row) continue
-      selected.push(row)
-      if (!onPage) offPageCount += 1
-    }
-    return { selected, offPageCount }
+    return selectedIds.flatMap((id) => page.get(id) ?? copies.get(id) ?? [])
   }, [selectedIds, rows, copies])
 
   // Les copies suivent la sélection : ajoutées, rafraîchies ou oubliées pendant le rendu, sans effet à
@@ -37,10 +28,6 @@ export function useSelectedRows<T extends { id: string }>(
     setCopies(new Map(selected.map((row) => [row.id, row])))
   }
 
-  return {
-    // Les lignes cochées, toutes pages confondues.
-    selected,
-    // Combien d'entre elles ne sont pas sur la page affichée.
-    offPageCount,
-  }
+  // Les lignes cochées, toutes pages confondues.
+  return selected
 }

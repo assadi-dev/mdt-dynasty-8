@@ -59,10 +59,7 @@ export function useTransactionsTable() {
   const transactions = data?.items ?? NO_TRANSACTIONS
 
   // Les transactions cochées, toutes pages confondues.
-  const { selected, offPageCount } = useSelectedRows(
-    table.selectedIds,
-    transactions
-  )
+  const selected = useSelectedRows(table.selectedIds, transactions)
 
   const filters: TransactionFilters = {
     categoryId: table.filters.categoryId,
@@ -83,7 +80,6 @@ export function useTransactionsTable() {
     refetch,
     controls: table.controls,
     selected,
-    offPageCount,
     clearSelection: table.clearSelection,
     deselect: table.deselect,
 

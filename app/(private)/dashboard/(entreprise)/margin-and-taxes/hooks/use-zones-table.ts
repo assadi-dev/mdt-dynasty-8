@@ -43,7 +43,7 @@ export function useZonesTable() {
   const zones = data?.items ?? NO_ZONES
 
   // Les secteurs cochés, toutes pages confondues.
-  const { selected, offPageCount } = useSelectedRows(table.selectedIds, zones)
+  const selected = useSelectedRows(table.selectedIds, zones)
 
   return {
     zones,
@@ -56,7 +56,6 @@ export function useZonesTable() {
     refetch,
     controls: table.controls,
     selected,
-    offPageCount,
     clearSelection: table.clearSelection,
     deselect: table.deselect,
 

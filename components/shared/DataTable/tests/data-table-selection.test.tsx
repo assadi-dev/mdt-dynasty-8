@@ -44,13 +44,12 @@ const getName = (item: Item) => item.name
 function Harness() {
   const table = useDataTable(OPTIONS)
   const rows = PAGES[table.query.page] ?? NO_ITEMS
-  const { selected, offPageCount } = useSelectedRows(table.selectedIds, rows)
+  const selected = useSelectedRows(table.selectedIds, rows)
   return (
     <>
       <output aria-label="Lignes cochées">
         {selected.map(getName).join(", ")}
       </output>
-      <output aria-label="Hors de la page">{offPageCount}</output>
       <button onClick={() => table.setFilters({ city: "Paleto" })}>
         Filtrer
       </button>
@@ -84,7 +83,6 @@ const box = (name: string) =>
 const pageBox = () =>
   screen.getByRole("checkbox", { name: LIST.table.selectPage })
 const checked = () => screen.getByLabelText("Lignes cochées").textContent
-const offPage = () => screen.getByLabelText("Hors de la page").textContent
 const click = (name: string) =>
   fireEvent.click(screen.getByRole("button", { name }))
 
@@ -102,12 +100,10 @@ describe("sélection d'un tableau sur plusieurs pages", () => {
 
     await nextPage()
     expect(checked()).toBe("Weston")
-    expect(offPage()).toBe("1")
     expect(box("Crown")).not.toBeChecked()
 
     fireEvent.click(box("Crown"))
     expect(checked()).toBe("Weston, Crown")
-    expect(offPage()).toBe("1")
 
     await previousPage()
     expect(box("Weston")).toBeChecked()
@@ -169,7 +165,6 @@ describe("sélection d'un tableau sur plusieurs pages", () => {
 
     click("Retirer Weston")
     expect(checked()).toBe("Hunter")
-    expect(offPage()).toBe("1")
   })
 
   test("`clearSelection` vide toutes les pages", async () => {
@@ -195,23 +190,23 @@ describe("useSelectedRows", () => {
 
   test("la copie sert tant que la ligne est ailleurs, puis la ligne à jour la remplace", () => {
     const { result, rerender } = renderRows()
-    expect(result.current).toEqual({ selected: [weston], offPageCount: 0 })
+    expect(result.current).toEqual([weston])
 
     rerender({ ids: ["a"], rows: [crown] })
-    expect(result.current).toEqual({ selected: [weston], offPageCount: 1 })
+    expect(result.current).toEqual([weston])
 
     const renamed = { id: "a", name: "Weston-Crown" }
     rerender({ ids: ["a"], rows: [renamed] })
-    expect(result.current).toEqual({ selected: [renamed], offPageCount: 0 })
+    expect(result.current).toEqual([renamed])
 
     rerender({ ids: ["a"], rows: [crown] })
-    expect(result.current.selected).toEqual([renamed])
+    expect(result.current).toEqual([renamed])
   })
 
   test("une ligne décochée est oubliée", () => {
     const { result, rerender } = renderRows()
     rerender({ ids: [], rows: [crown] })
     rerender({ ids: ["a"], rows: [crown] })
-    expect(result.current).toEqual({ selected: [], offPageCount: 0 })
+    expect(result.current).toEqual([])
   })
 })

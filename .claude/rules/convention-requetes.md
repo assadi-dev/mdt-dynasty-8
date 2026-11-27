@@ -199,8 +199,8 @@ use-clients-list ──►  useFetchClientCollection(query)  ──►  clients.
 | Brique | Rôle |
 |---|---|
 | `components/shared/pagination/pagination.tsx` | pied de liste de la maquette : « Éléments par page » + choix à gauche, « Page 1 sur N » et quatre boutons (première, précédente, suivante, dernière) à droite ; contrôlé (`page` à partir de 1) |
-| `components/shared/selection-action-bar/selection-action-bar.tsx` | la barre flottante des actions groupées (`ActionBar`), nombre sélectionné (dont ceux d'autres pages, `offPageCount`) + croix |
-| `components/shared/DataTable/hooks/use-selected-rows.ts` | les lignes cochées d'un **tableau**, toutes pages confondues : `selected`, `offPageCount` |
+| `components/shared/selection-action-bar/selection-action-bar.tsx` | la barre flottante des actions groupées (`ActionBar`), nombre sélectionné + croix |
+| `components/shared/DataTable/hooks/use-selected-rows.ts` | les lignes cochées d'un **tableau**, toutes pages confondues |
 | `hooks/use-selection.ts` | éléments cochés de la page affichée d'une **liste en cartes** : `selected`, `isSelected`, `toggle`, `clear` |
 | `lib/send-in-batches.ts` | une action groupée au-delà du maximum de l'API, envoyée par lots : `sendInBatches(ids, max, send)` |
 | `hooks/use-debounced-value.ts` | valeur temporisée, pour la recherche |
@@ -303,6 +303,6 @@ et raisons : `decisions/data-table.md`. Référence : `app/(private)/(entreprise
 - `selectable` ajoute les cases (« tout cocher » : la page affichée seulement) ; `onRowClick` rend la ligne cliquable.
 - **La sélection couvre toutes les pages** : page, taille de page et tri la gardent ; la recherche et les filtres la
   vident ; elle vit dans l'état du tableau (ni URL ni `localStorage`), donc quitter l'écran la perd. Le hook de la page
-  rend `selected` et `offPageCount` par `useSelectedRows(table.selectedIds, <lignes de la page>)` (jamais un filtre des
-  lignes affichées), passe `offPageCount` à `SelectionActionBar`, et la suppression d'une ligne depuis son menu l'en
-  retire (`use<Ressource>RowActions({ onRemoved: list.deselect })`).
+  rend `selected` par `useSelectedRows(table.selectedIds, <lignes de la page>)` (jamais un filtre des lignes affichées) ;
+  la barre en donne le total, et la suppression d'une ligne depuis son menu l'en retire
+  (`use<Ressource>RowActions({ onRemoved: list.deselect })`).

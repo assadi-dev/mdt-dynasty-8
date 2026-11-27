@@ -5,15 +5,11 @@ import { ActionBarItem } from "@/components/ui/action-bar"
 
 import { SelectionActionBar } from "../selection-action-bar"
 
-function setup(selectedCount: number, offPageCount?: number) {
+function setup(selectedCount: number) {
   const onClear = vi.fn()
   const onSelect = vi.fn((event: Event) => event.preventDefault())
   render(
-    <SelectionActionBar
-      selectedCount={selectedCount}
-      offPageCount={offPageCount}
-      onClear={onClear}
-    >
+    <SelectionActionBar selectedCount={selectedCount} onClear={onClear}>
       <ActionBarItem onSelect={onSelect}>Supprimer la sélection</ActionBarItem>
     </SelectionActionBar>
   )
@@ -34,22 +30,6 @@ describe("SelectionActionBar", () => {
   test("affiche le nombre au pluriel", async () => {
     setup(3)
     expect(await screen.findByText(/3\s+sélectionnés/)).toBeInTheDocument()
-  })
-
-  test.each([
-    [1, "sur une autre page"],
-    [3, "sur d'autres pages"],
-  ])("dit combien (%i) ne sont pas sur la page affichée", async (off, text) => {
-    setup(5, off)
-    expect(
-      await screen.findByText(new RegExp(`, dont ${off} ${text}`))
-    ).toBeInTheDocument()
-  })
-
-  test("tout sur la page affichée : le nombre seul", async () => {
-    setup(2, 0)
-    await screen.findByRole("toolbar")
-    expect(screen.queryByText(/dont/)).not.toBeInTheDocument()
   })
 
   test("la croix désélectionne", async () => {
