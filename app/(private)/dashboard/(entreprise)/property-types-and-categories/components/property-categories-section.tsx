@@ -45,7 +45,7 @@ export function PropertyCategoriesSection({
   const actions = usePropertyCategoriesSelectionActions({
     onDone: list.clearSelection,
   })
-  const rowActions = usePropertyCategoryRowActions()
+  const rowActions = usePropertyCategoryRowActions({ onRemoved: list.deselect })
   const modal = useModalController()
 
   const columns = useMemo(

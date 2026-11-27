@@ -45,7 +45,10 @@ export function AccountsPageClient({
   abilities: AccountAbilities
 }) {
   const list = useAccountsTable()
-  const actions = useAccountRowActions({ abilities })
+  const actions = useAccountRowActions({
+    abilities,
+    onRemoved: list.deselect,
+  })
   const selectionActions = useAccountsSelectionActions({
     onDone: list.clearSelection,
   })

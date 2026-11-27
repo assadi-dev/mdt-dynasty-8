@@ -802,20 +802,104 @@ describe("sélection et suppression", () => {
     expect(toast.success).not.toHaveBeenCalled()
   })
 
-  test("changer de page vide la sélection", async () => {
+  // Passe à la page voisine et attend sa première carte.
+  async function turnPage(button: string, page: number) {
+    const [first] = await pageNames(page)
+    fireEvent.click(screen.getByRole("button", { name: button }))
+    await screen.findByRole("checkbox", { name: `Sélectionner ${first}` })
+  }
+  const barCount = (count: number) =>
+    within(screen.getByRole("toolbar")).findByText(
+      new RegExp(`^${count}\\s+sélectionné`)
+    )
+
+  test("changer de page garde la sélection : la barre donne le total, et revenir retrouve les cartes cochées", async () => {
     renderPage()
     await screen.findByText("Malick Drake")
     click(screen.getByRole("button", { name: "Sélectionner" }))
     click(screen.getByRole("checkbox", { name: "Sélectionner Malick Drake" }))
     expect(await screen.findByRole("toolbar")).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole("button", { name: "Page suivante" }))
+    await turnPage("Page suivante", 2)
+    expect(await barCount(1)).toBeInTheDocument()
+    const [other] = await pageNames(2)
+    click(screen.getByRole("checkbox", { name: `Sélectionner ${other}` }))
+    expect(await barCount(2)).toBeInTheDocument()
 
+    await turnPage("Page précédente", 1)
+    expect(
+      screen.getByRole("checkbox", { name: "Sélectionner Malick Drake" })
+    ).toBeChecked()
+    expect(await barCount(2)).toBeInTheDocument()
+  })
+
+  test("« Tout désélectionner » ne décoche que la page affichée", async () => {
+    renderPage()
+    await screen.findByText("Malick Drake")
+    click(screen.getByRole("button", { name: "Sélectionner" }))
+    click(screen.getByRole("checkbox", { name: "Sélectionner Malick Drake" }))
+
+    await turnPage("Page suivante", 2)
+    click(screen.getByRole("button", { name: "Tout sélectionner" }))
+    expect(await barCount(16)).toBeInTheDocument()
+
+    click(screen.getByRole("button", { name: "Tout désélectionner" }))
+    expect(await barCount(1)).toBeInTheDocument()
+  })
+
+  test("la suppression vise les clients cochés de toutes les pages", async () => {
+    renderPage()
+    await screen.findByText("Malick Drake")
+    click(screen.getByRole("button", { name: "Sélectionner" }))
+    click(screen.getByRole("checkbox", { name: "Sélectionner Malick Drake" }))
+    await turnPage("Page suivante", 2)
+    const [other] = await pageNames(2)
+    click(screen.getByRole("checkbox", { name: `Sélectionner ${other}` }))
+
+    click(
+      within(screen.getByRole("toolbar")).getByRole("button", {
+        name: "Supprimer la sélection",
+      })
+    )
+    const dialog = await screen.findByRole("alertdialog")
+    expect(within(dialog).getByText("Malick Drake")).toBeInTheDocument()
+    expect(within(dialog).getByText(other)).toBeInTheDocument()
+    click(within(dialog).getByRole("button", { name: "Supprimer" }))
+
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith({
+        title: "Clients supprimés.",
+      })
+    )
+    const remaining = await ClientsMock.list({ search: "Drake" })
+    expect(remaining.items.map((client) => client.lastName)).not.toContain(
+      "Drake"
+    )
+  })
+
+  test("une recherche vide la sélection, et l'effacer ne la fait pas revenir", async () => {
+    renderPage()
+    await screen.findByText("Malick Drake")
+    click(screen.getByRole("button", { name: "Sélectionner" }))
+    click(screen.getByRole("checkbox", { name: "Sélectionner Malick Drake" }))
+    expect(await screen.findByRole("toolbar")).toBeInTheDocument()
+    const search = screen.getByRole("searchbox", {
+      name: "Rechercher un client",
+    })
+
+    fireEvent.change(search, { target: { value: "drake" } })
     await waitFor(() =>
       expect(screen.queryByRole("toolbar")).not.toBeInTheDocument()
     )
-    // Le mode sélection reste actif sur la page suivante.
-    expect(screen.getAllByRole("checkbox").length).toBeGreaterThan(0)
+
+    fireEvent.change(search, { target: { value: "" } })
+    await waitFor(() => expect(search).toHaveValue(""))
+    expect(screen.queryByRole("toolbar")).not.toBeInTheDocument()
+    expect(
+      await screen.findByRole("checkbox", {
+        name: "Sélectionner Malick Drake",
+      })
+    ).not.toBeChecked()
   })
 
   test("la croix de la barre désélectionne tout", async () => {

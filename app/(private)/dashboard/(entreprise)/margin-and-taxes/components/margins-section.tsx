@@ -51,7 +51,7 @@ export function MarginsSection({
 }) {
   const list = useMarginsTable()
   const actions = useMarginsSelectionActions({ onDone: list.clearSelection })
-  const rowActions = useMarginRowActions()
+  const rowActions = useMarginRowActions({ onRemoved: list.deselect })
   const modal = useModalController()
   const isMobile = useIsMobile()
   const [selectedId, setSelectedId] = useState<string | null>(null)

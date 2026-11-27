@@ -1,6 +1,7 @@
 import { readHttpError } from "@/core/http/http-errors"
 import { S3_STORAGE_PREFIXES } from "@/core/storage"
 import {
+  DELETE_MANY_DECORATORS_MAX,
   DecoratorCollectionSchema,
   DecoratorSchema,
   DeleteManyDecoratorsResultSchema,
@@ -10,6 +11,7 @@ import {
   type UpdateDecoratorPhotoDto,
 } from "@/features/decorators/dto/schema"
 import { toQueryString } from "@/lib/query-string"
+import { sendInBatches } from "@/lib/send-in-batches"
 import { uploadPictureApi } from "@/lib/upload-picture"
 
 import { DecoratorsMock, USE_DECORATORS_MOCK } from "../mocks/decorators.mock"
@@ -112,13 +114,14 @@ export const removeDecoratorApi = async (id: string): Promise<void> => {
 // Suppression de plusieurs décorateurs, résultat décorateur par décorateur : `success` liste les ids
 // supprimés, `fail` les autres avec leur raison. Un échec partiel ne lève pas ; seule une demande refusée
 // (permission, sélection vide) lève.
-export const removeDecoratorsApi = async (ids: string[]) => {
-  if (USE_DECORATORS_MOCK) return DecoratorsMock.removeMany({ ids })
-  const response = await fetch(COLLECTION_URL, {
-    method: "DELETE",
-    headers: JSON_HEADERS,
-    body: JSON.stringify({ ids }),
+export const removeDecoratorsApi = (ids: string[]) =>
+  sendInBatches(ids, DELETE_MANY_DECORATORS_MAX, async (batch) => {
+    if (USE_DECORATORS_MOCK) return DecoratorsMock.removeMany({ ids: batch })
+    const response = await fetch(COLLECTION_URL, {
+      method: "DELETE",
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ ids: batch }),
+    })
+    if (!response.ok) throw await readHttpError(response)
+    return DeleteManyDecoratorsResultSchema.parse(await response.json())
   })
-  if (!response.ok) throw await readHttpError(response)
-  return DeleteManyDecoratorsResultSchema.parse(await response.json())
-}

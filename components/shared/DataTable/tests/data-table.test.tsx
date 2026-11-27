@@ -309,7 +309,7 @@ describe("DataTable", () => {
     await waitFor(() => expect(lastUrl()).toBe("?search=wes"))
   })
 
-  test("sélection : une ligne, puis toute la page ; changer de page la vide", () => {
+  test("sélection : une ligne, puis toute la page ; changer de page la garde", () => {
     const onQuery = vi.fn()
     renderTable({ onQuery })
     fireEvent.click(
@@ -326,7 +326,7 @@ describe("DataTable", () => {
     fireEvent.click(screen.getByRole("button", { name: LIST.pagination.next }))
     expect(onQuery).toHaveBeenLastCalledWith(
       expect.objectContaining({ page: 2 }),
-      []
+      ["a", "b"]
     )
   })
 

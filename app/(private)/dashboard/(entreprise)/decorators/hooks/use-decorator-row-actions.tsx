@@ -27,8 +27,11 @@ export const DECORATOR_FORM_MODAL = {
 // `use-decorators-selection-actions.tsx`, qui reçoivent une liste là où celles-ci reçoivent un décorateur.
 export function useDecoratorRowActions({
   abilities,
+  onRemoved,
 }: {
   abilities: DecoratorAbilities
+  // La ligne vient d'être supprimée : la page la retire de la sélection (référence stable).
+  onRemoved?: (id: string) => void
 }) {
   const { open } = useModalController()
   const requestDelete = useDeleteDecoratorsModal()
@@ -58,9 +61,10 @@ export function useDecoratorRowActions({
           components: <ChangeDecoratorPhotoModal decorator={decorator} />,
           ...DECORATOR_FORM_MODAL,
         }),
-      remove: (decorator: Decorator) => requestDelete([decorator]),
+      remove: (decorator: Decorator) =>
+        requestDelete([decorator], () => onRemoved?.(decorator.id)),
     }),
-    [open, requestDelete, canUpdate, canUpdatePhoto]
+    [open, requestDelete, canUpdate, canUpdatePhoto, onRemoved]
   )
 }
 

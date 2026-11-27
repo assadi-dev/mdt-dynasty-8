@@ -38,7 +38,7 @@ const toIsDead = (value: string) => (value === ALL ? null : value === DEAD)
 // Le seul bouton or plein de la page est « Ajouter ». « Sélectionner » active le mode sélection
 // (les cartes se cochent au lieu d'ouvrir la fiche) et devient « Annuler » tant qu'il est actif ;
 // « Ajouter » est alors remplacé par « Tout sélectionner », qui coche toute la page affichée (et
-// devient « Tout désélectionner » quand elle l'est).
+// devient « Tout désélectionner », pour cette page, quand elle l'est). Les autres pages ne bougent pas.
 export function ClientsToolbar({
   search,
   onSearchChange,
@@ -60,7 +60,7 @@ export function ClientsToolbar({
   selecting: boolean
   onToggleSelecting: () => void
   // Tous les clients de la page affichée sont cochés ; `onToggleSelectAll` les coche tous, ou les
-  // décoche tous s'ils l'étaient.
+  // décoche tous s'ils l'étaient (ceux de cette page seulement).
   allSelected: boolean
   onToggleSelectAll: () => void
   canSelect: boolean

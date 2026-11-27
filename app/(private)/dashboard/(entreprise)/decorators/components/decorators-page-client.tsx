@@ -38,7 +38,10 @@ export function DecoratorsPageClient({
   const actions = useDecoratorsSelectionActions({
     onDeleted: list.clearSelection,
   })
-  const rowActions = useDecoratorRowActions({ abilities })
+  const rowActions = useDecoratorRowActions({
+    abilities,
+    onRemoved: list.deselect,
+  })
   const panel = useDecoratorPanel()
 
   const columns = useMemo(

@@ -1,7 +1,6 @@
 "use client"
 
 import { parseAsBoolean } from "nuqs"
-import { useMemo } from "react"
 
 import { useFetchPropertyTypeCollection } from "@/app/(private)/dashboard/(entreprise)/properties/hooks/use-fetch-property-type-collection"
 import {
@@ -12,6 +11,7 @@ import {
   PROPERTY_TYPE_SORT_FIELDS,
   type PropertyType,
 } from "@/features/property-types/dto/schema"
+import { useSelectedRows } from "@/hooks/use-selected-rows"
 
 // « 15 par page » comme les autres tableaux, puis 30 et 60.
 export const PROPERTY_TYPE_PAGE_SIZES = [15, 30, 60] as const
@@ -46,12 +46,8 @@ export function usePropertyTypesTable() {
     useFetchPropertyTypeCollection(table.query)
   const types = data?.items ?? NO_TYPES
 
-  // Les types cochés, parmi les lignes affichées (un id resté d'une ligne disparue est ignoré).
-  const { selectedIds } = table
-  const selected = useMemo(() => {
-    const ids = new Set(selectedIds)
-    return types.filter((type) => ids.has(type.id))
-  }, [types, selectedIds])
+  // Les types cochés, toutes pages confondues.
+  const selected = useSelectedRows(table.selectedIds, types)
 
   return {
     types,
@@ -66,6 +62,7 @@ export function usePropertyTypesTable() {
     controls: table.controls,
     selected,
     clearSelection: table.clearSelection,
+    deselect: table.deselect,
 
     // La visibilité filtrée ; `null` : tous les types.
     isVisible: table.filters.isVisible,

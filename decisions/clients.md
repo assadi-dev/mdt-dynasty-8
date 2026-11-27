@@ -88,6 +88,10 @@ Schéma, service, routes API, hooks et page en cartes, branchés sur l'API réel
   alors remplacé par « Tout sélectionner », qui coche la page affichée et devient « Tout désélectionner ») et la
   barre d'actions « Supprimer la sélection » ouvre une confirmation unique (un client ou
   plusieurs). Boutons masqués selon les permissions (`abilities`, calculé par `page.tsx`).
+- **La sélection reste d'une page à l'autre** (27/11/2026, `hooks/use-paged-selection.ts`, même règle que les
+  tableaux, cf. `data-table.md`) : changer de page ou de taille de page la garde, la barre donne le total ; la
+  recherche et le filtre d'état la vident. « Tout sélectionner » ajoute la page affichée, « Tout désélectionner »
+  ne retire qu'elle (la croix de la barre vide tout). Elle vit en mémoire : ouvrir une autre page la perd.
 - **Les deux fenêtres passent par le `ModalProvider` de l'app** (cf. `modales.md`) : la page les
   ouvre avec `useModalController().open(…)`, sans état local. Formulaire : `ClientFormModal`
   (`FormModalContent` + `ClientForm`), en `lg`, sans fermeture par un clic à côté. Suppression :
@@ -215,7 +219,7 @@ Schéma, service, routes API, hooks et page en cartes, branchés sur l'API réel
   `types/contract.ts`, `tests/`). Textes : `constants/client-contract.ts`.
 - Partagé : `components/shared/Inputs/search-field.tsx`, `components/shared/Inputs/menu-select.tsx` (le menu des barres d'outils : filtre d'état de la liste, type, tri et statut de la fiche) et `components/shared/ListStates/` (erreur et
   vide des listes, aussi utilisés par la fiche), `components/shared/DashboardLayout/` (`usePageHeader`), `components/shared/pagination/`, `components/shared/selection-action-bar/`,
-  `components/shared/Modals/` (cf. `modales.md`), `hooks/use-selection.ts`,
+  `components/shared/Modals/` (cf. `modales.md`), `hooks/use-paged-selection.ts`,
   `hooks/use-debounced-value.ts` (promu depuis « Mon profil »), `hooks/use-modal-controller.ts`,
   `hooks/use-modal-lock.ts`, `constants/list.ts`, `constants/modal.ts`.
 - `features/roles/entities/permissions.ts` : ressource `client`.

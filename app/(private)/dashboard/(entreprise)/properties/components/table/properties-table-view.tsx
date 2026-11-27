@@ -59,7 +59,7 @@ export function PropertiesTableView({
   const available = scope === "available"
   const list = usePropertiesTable(scope)
   const options = usePropertyOptions()
-  const rowActions = usePropertyRowActions()
+  const rowActions = usePropertyRowActions({ onRemoved: list.deselect })
   const actions = usePropertiesSelectionActions({
     onDeleted: list.clearSelection,
     onUpdated: list.clearSelection,

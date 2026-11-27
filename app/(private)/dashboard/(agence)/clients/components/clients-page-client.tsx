@@ -7,7 +7,7 @@ import { Reveal, RevealItem } from "@/components/shared/Motion/reveal"
 import { SelectionActionBar } from "@/components/shared/selection-action-bar/selection-action-bar"
 import type { Client } from "@/features/clients/dto/schema"
 import { useModalController } from "@/hooks/use-modal-controller"
-import { useSelection } from "@/hooks/use-selection"
+import { usePagedSelection } from "@/hooks/use-paged-selection"
 
 import { CLIENT_PAGE_SIZES, useClientsList } from "../hooks/use-clients-list"
 import type { ClientAbilities } from "../types/client"
@@ -32,34 +32,16 @@ export function ClientsPageClient({
   abilities: ClientAbilities
 }) {
   const list = useClientsList()
-  const selection = useSelection(list.clients)
+  // La sélection reste d'une page à l'autre ; la recherche et le filtre d'état la vident.
+  const selection = usePagedSelection(
+    list.clients,
+    `${list.search.trim()}|${list.isDead}`
+  )
 
   const modal = useModalController()
 
   const [selecting, setSelecting] = useState(false)
 
-  // Changer de page, de taille de page, de recherche ou de filtre vide la sélection : elle ne porte que sur
-  // la page affichée.
-  const changePage = (page: number) => {
-    selection.clear()
-    list.setPage(page)
-  }
-  const changePageSize = (pageSize: number) => {
-    selection.clear()
-    list.setPageSize(pageSize)
-  }
-  const changeSearch = (search: string) => {
-    selection.clear()
-    list.setSearch(search)
-  }
-  const changeIsDead = (isDead: boolean | null) => {
-    selection.clear()
-    list.setIsDead(isDead)
-  }
-  const resetFilters = () => {
-    selection.clear()
-    list.resetFilters()
-  }
   const toggleSelecting = () => {
     selection.clear()
     setSelecting((previous) => !previous)
@@ -103,14 +85,16 @@ export function ClientsPageClient({
         <RevealItem>
           <ClientsToolbar
             search={list.search}
-            onSearchChange={changeSearch}
+            onSearchChange={list.setSearch}
             isDead={list.isDead}
-            onIsDeadChange={changeIsDead}
+            onIsDeadChange={list.setIsDead}
             selecting={selecting}
             onToggleSelecting={toggleSelecting}
             allSelected={selection.allSelected}
             onToggleSelectAll={
-              selection.allSelected ? selection.clear : selection.selectAll
+              selection.allSelected
+                ? selection.unselectPage
+                : selection.selectPage
             }
             canSelect={canSelect}
             canCreate={abilities.canCreate}
@@ -128,7 +112,7 @@ export function ClientsPageClient({
             empty={
               <ClientsEmpty
                 isFiltered={list.isFiltered}
-                onReset={resetFilters}
+                onReset={list.resetFilters}
               />
             }
             renderCard={(client, index) => (
@@ -148,8 +132,8 @@ export function ClientsPageClient({
               pageCount={list.pageCount}
               pageSize={list.pageSize}
               pageSizeOptions={CLIENT_PAGE_SIZES}
-              onPageChange={changePage}
-              onPageSizeChange={changePageSize}
+              onPageChange={list.setPage}
+              onPageSizeChange={list.setPageSize}
             />
           ) : null}
         </RevealItem>

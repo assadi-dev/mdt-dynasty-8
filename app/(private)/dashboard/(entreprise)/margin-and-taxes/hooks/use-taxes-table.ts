@@ -1,7 +1,6 @@
 "use client"
 
 import { parseAsStringLiteral } from "nuqs"
-import { useMemo } from "react"
 
 import {
   useDataTable,
@@ -13,6 +12,7 @@ import {
   type Tax,
   type TaxType,
 } from "@/features/taxes/dto/schema"
+import { useSelectedRows } from "@/hooks/use-selected-rows"
 
 import { useFetchTaxCollection } from "./use-fetch-tax-collection"
 
@@ -51,12 +51,8 @@ export function useTaxesTable() {
     useFetchTaxCollection(table.query)
   const taxes = data?.items ?? NO_TAXES
 
-  // Les taxes cochées, parmi les lignes affichées (un id resté d'une ligne disparue est ignoré).
-  const { selectedIds } = table
-  const selected = useMemo(() => {
-    const ids = new Set(selectedIds)
-    return taxes.filter((tax) => ids.has(tax.id))
-  }, [taxes, selectedIds])
+  // Les taxes cochées, toutes pages confondues.
+  const selected = useSelectedRows(table.selectedIds, taxes)
 
   return {
     taxes,
@@ -71,6 +67,7 @@ export function useTaxesTable() {
     controls: table.controls,
     selected,
     clearSelection: table.clearSelection,
+    deselect: table.deselect,
 
     // Le type filtré ; `null` : toutes les taxes.
     type: table.filters.type,

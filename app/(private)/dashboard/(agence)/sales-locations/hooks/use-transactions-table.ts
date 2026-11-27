@@ -1,7 +1,6 @@
 "use client"
 
 import { parseAsArrayOf, parseAsString, parseAsStringLiteral } from "nuqs"
-import { useMemo } from "react"
 
 import {
   useDataTable,
@@ -13,6 +12,7 @@ import {
   type Transaction,
   type TransactionStatus,
 } from "@/features/transactions/dto/schema"
+import { useSelectedRows } from "@/hooks/use-selected-rows"
 
 import type { TransactionFilters } from "../types/transaction"
 import { useFetchTransactionCollection } from "./use-fetch-transaction-collection"
@@ -58,12 +58,8 @@ export function useTransactionsTable() {
 
   const transactions = data?.items ?? NO_TRANSACTIONS
 
-  // Les transactions cochées, parmi les lignes affichées (un id resté d'une ligne disparue est ignoré).
-  const { selectedIds } = table
-  const selected = useMemo(() => {
-    const ids = new Set(selectedIds)
-    return transactions.filter((transaction) => ids.has(transaction.id))
-  }, [transactions, selectedIds])
+  // Les transactions cochées, toutes pages confondues.
+  const selected = useSelectedRows(table.selectedIds, transactions)
 
   const filters: TransactionFilters = {
     categoryId: table.filters.categoryId,
@@ -85,6 +81,7 @@ export function useTransactionsTable() {
     controls: table.controls,
     selected,
     clearSelection: table.clearSelection,
+    deselect: table.deselect,
 
     // Les valeurs des filtres (`null`, ou une liste vide : pas de filtre) ; les changer ramène en page 1.
     filters,

@@ -1,7 +1,5 @@
 "use client"
 
-import { useMemo } from "react"
-
 import {
   useDataTable,
   type UseDataTableOptions,
@@ -10,6 +8,7 @@ import {
   ZONE_SORT_FIELDS,
   type ZoneWithUsage,
 } from "@/features/zones/dto/schema"
+import { useSelectedRows } from "@/hooks/use-selected-rows"
 
 import { useFetchZoneCollection } from "./use-fetch-zone-collection"
 
@@ -43,12 +42,8 @@ export function useZonesTable() {
     useFetchZoneCollection(table.query)
   const zones = data?.items ?? NO_ZONES
 
-  // Les secteurs cochés, parmi les lignes affichées (un id resté d'une ligne disparue est ignoré).
-  const { selectedIds } = table
-  const selected = useMemo(() => {
-    const ids = new Set(selectedIds)
-    return zones.filter((zone) => ids.has(zone.id))
-  }, [zones, selectedIds])
+  // Les secteurs cochés, toutes pages confondues.
+  const selected = useSelectedRows(table.selectedIds, zones)
 
   return {
     zones,
@@ -62,6 +57,7 @@ export function useZonesTable() {
     controls: table.controls,
     selected,
     clearSelection: table.clearSelection,
+    deselect: table.deselect,
 
     isFiltered: table.isFiltered,
     resetFilters: table.resetFilters,

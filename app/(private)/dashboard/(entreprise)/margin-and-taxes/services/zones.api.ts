@@ -1,5 +1,6 @@
 import { readHttpError } from "@/core/http/http-errors"
 import {
+  DELETE_MANY_ZONES_MAX,
   DeleteManyZonesResultSchema,
   ZoneSchema,
   ZoneWithUsageCollectionSchema,
@@ -8,6 +9,7 @@ import {
   type UpdateZoneDto,
 } from "@/features/zones/dto/schema"
 import { toQueryString } from "@/lib/query-string"
+import { sendInBatches } from "@/lib/send-in-batches"
 
 // La collection se lit et se supprime au pluriel ; une zone se crée, se modifie et se supprime au
 // singulier (`app/api/v1/(zones)`).
@@ -65,12 +67,13 @@ export const removeZoneApi = async (id: string): Promise<void> => {
 // Supprime plusieurs zones, résultat zone par zone : `success` liste les ids supprimés, `fail` les
 // autres avec leur raison. Un échec partiel ne lève pas ; seule une demande refusée (permission,
 // sélection vide) lève.
-export const removeZonesApi = async (ids: string[]) => {
-  const response = await fetch(COLLECTION_URL, {
-    method: "DELETE",
-    headers: JSON_HEADERS,
-    body: JSON.stringify({ ids }),
+export const removeZonesApi = (ids: string[]) =>
+  sendInBatches(ids, DELETE_MANY_ZONES_MAX, async (batch) => {
+    const response = await fetch(COLLECTION_URL, {
+      method: "DELETE",
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ ids: batch }),
+    })
+    if (!response.ok) throw await readHttpError(response)
+    return DeleteManyZonesResultSchema.parse(await response.json())
   })
-  if (!response.ok) throw await readHttpError(response)
-  return DeleteManyZonesResultSchema.parse(await response.json())
-}

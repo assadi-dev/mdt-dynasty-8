@@ -12,7 +12,12 @@ import { useDeleteZonesModal } from "./use-delete-zones-modal"
 
 // Les actions du menu « ⋮ » d'une ligne. `edit` ouvre la fenêtre du secteur, `remove` la confirmation
 // de suppression : la même que celle de l'action groupée de la sélection.
-export function useZoneRowActions() {
+export function useZoneRowActions({
+  onRemoved,
+}: {
+  // La ligne vient d'être supprimée : la page la retire de la sélection (référence stable).
+  onRemoved?: (id: string) => void
+} = {}) {
   const { open } = useModalController()
   const requestDelete = useDeleteZonesModal()
 
@@ -27,9 +32,10 @@ export function useZoneRowActions() {
           contentClassName: cn("sm:max-w-[560px]", MOBILE_SHEET_CLASS),
           disablePointerDismissal: true,
         }),
-      remove: (zone: ZoneWithUsage) => requestDelete([zone]),
+      remove: (zone: ZoneWithUsage) =>
+        requestDelete([zone], () => onRemoved?.(zone.id)),
     }),
-    [open, requestDelete]
+    [open, requestDelete, onRemoved]
   )
 }
 

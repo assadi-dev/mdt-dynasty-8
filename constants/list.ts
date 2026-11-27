@@ -17,6 +17,8 @@ export const LIST = {
     many: "sélectionnés",
     clear: "Désélectionner",
     select: "Sélectionner",
+    // La raison d'un élément dont le lot n'a pas abouti, quand l'erreur n'a pas de message pour l'utilisateur.
+    interrupted: "Envoi interrompu : vérifiez la liste.",
   },
   error: {
     title: "Impossible de charger les données.",

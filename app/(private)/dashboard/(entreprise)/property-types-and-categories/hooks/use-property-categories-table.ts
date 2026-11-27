@@ -1,7 +1,5 @@
 "use client"
 
-import { useMemo } from "react"
-
 import { useFetchPropertyCategoryCollection } from "@/app/(private)/dashboard/(entreprise)/properties/hooks/use-fetch-property-category-collection"
 import {
   useDataTable,
@@ -11,6 +9,7 @@ import {
   PROPERTY_CATEGORY_SORT_FIELDS,
   type PropertyCategory,
 } from "@/features/property-categories/dto/schema"
+import { useSelectedRows } from "@/hooks/use-selected-rows"
 
 // « 15 par page » comme les autres tableaux, puis 30 et 60.
 export const PROPERTY_CATEGORY_PAGE_SIZES = [15, 30, 60] as const
@@ -36,12 +35,8 @@ export function usePropertyCategoriesTable() {
     useFetchPropertyCategoryCollection(table.query)
   const categories = data?.items ?? NO_CATEGORIES
 
-  // Les catégories cochées, parmi les lignes affichées (un id resté d'une ligne disparue est ignoré).
-  const { selectedIds } = table
-  const selected = useMemo(() => {
-    const ids = new Set(selectedIds)
-    return categories.filter((category) => ids.has(category.id))
-  }, [categories, selectedIds])
+  // Les catégories cochées, toutes pages confondues.
+  const selected = useSelectedRows(table.selectedIds, categories)
 
   return {
     categories,
@@ -55,6 +50,7 @@ export function usePropertyCategoriesTable() {
     controls: table.controls,
     selected,
     clearSelection: table.clearSelection,
+    deselect: table.deselect,
 
     isFiltered: table.isFiltered,
     resetFilters: table.resetFilters,

@@ -1,5 +1,6 @@
 import { readHttpError } from "@/core/http/http-errors"
 import {
+  DELETE_MANY_CLIENTS_MAX,
   ClientCollectionSchema,
   ClientSchema,
   DeleteManyClientsResultSchema,
@@ -9,6 +10,7 @@ import {
   type ListClientsDto,
 } from "@/features/clients/dto/schema"
 import { toQueryString } from "@/lib/query-string"
+import { sendInBatches } from "@/lib/send-in-batches"
 
 import { ClientsMock, USE_CLIENTS_MOCK } from "../mocks/clients.mock"
 import type { UpdateClientInput } from "../types/client"
@@ -82,29 +84,29 @@ export const removeClientApi = async (id: string): Promise<void> => {
 // Suppression de plusieurs clients, résultat client par client : `success` liste les ids
 // supprimés, `fail` les autres avec leur raison. Un échec partiel ne lève pas ; seule une
 // demande refusée (permission, sélection vide) lève.
-export const removeClientsApi = async (ids: string[]) => {
-  if (USE_CLIENTS_MOCK) return ClientsMock.removeMany({ ids })
-  const response = await fetch(COLLECTION_URL, {
-    method: "DELETE",
-    headers: JSON_HEADERS,
-    body: JSON.stringify({ ids }),
+export const removeClientsApi = (ids: string[]) =>
+  sendInBatches(ids, DELETE_MANY_CLIENTS_MAX, async (batch) => {
+    if (USE_CLIENTS_MOCK) return ClientsMock.removeMany({ ids: batch })
+    const response = await fetch(COLLECTION_URL, {
+      method: "DELETE",
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ ids: batch }),
+    })
+    if (!response.ok) throw await readHttpError(response)
+    return DeleteManyClientsResultSchema.parse(await response.json())
   })
-  if (!response.ok) throw await readHttpError(response)
-  return DeleteManyClientsResultSchema.parse(await response.json())
-}
 
 // Déclare le décès de plusieurs clients (`isDead: true`) ou le retire (`false`), résultat client
 // par client comme la suppression multiple : un échec partiel ne lève pas, seule une demande
 // refusée (permission, sélection vide) lève. Route dédiée : `POST /api/v1/clients/death`.
-export const declareClientsDeathApi = async (
-  input: DeclareDeathManyClientsDto
-) => {
-  if (USE_CLIENTS_MOCK) return ClientsMock.declareDeathMany(input)
-  const response = await fetch(`${COLLECTION_URL}/death`, {
-    method: "POST",
-    headers: JSON_HEADERS,
-    body: JSON.stringify(input),
+export const declareClientsDeathApi = (input: DeclareDeathManyClientsDto) =>
+  sendInBatches(input.ids, DELETE_MANY_CLIENTS_MAX, async (ids) => {
+    if (USE_CLIENTS_MOCK) return ClientsMock.declareDeathMany({ ...input, ids })
+    const response = await fetch(`${COLLECTION_URL}/death`, {
+      method: "POST",
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ ...input, ids }),
+    })
+    if (!response.ok) throw await readHttpError(response)
+    return ManyClientsResultSchema.parse(await response.json())
   })
-  if (!response.ok) throw await readHttpError(response)
-  return ManyClientsResultSchema.parse(await response.json())
-}

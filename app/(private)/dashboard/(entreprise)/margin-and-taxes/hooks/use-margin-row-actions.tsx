@@ -15,7 +15,12 @@ import { useDeleteMarginsModal } from "./use-delete-margins-modal"
 // Les actions du menu « ⋮ » d'une ligne. `edit` ouvre la fenêtre de la marge, `assignZone` celle du choix de
 // son secteur, `remove` la confirmation de suppression : les deux dernières sont les mêmes que celles des
 // actions groupées de la sélection.
-export function useMarginRowActions() {
+export function useMarginRowActions({
+  onRemoved,
+}: {
+  // La ligne vient d'être supprimée : la page la retire de la sélection (référence stable).
+  onRemoved?: (id: string) => void
+} = {}) {
   const { open } = useModalController()
   const requestAssignZone = useAssignMarginZoneModal()
   const requestDelete = useDeleteMarginsModal()
@@ -32,9 +37,10 @@ export function useMarginRowActions() {
           disablePointerDismissal: true,
         }),
       assignZone: (margin: TransactionType) => requestAssignZone([margin]),
-      remove: (margin: TransactionType) => requestDelete([margin]),
+      remove: (margin: TransactionType) =>
+        requestDelete([margin], () => onRemoved?.(margin.id)),
     }),
-    [open, requestAssignZone, requestDelete]
+    [open, requestAssignZone, requestDelete, onRemoved]
   )
 }
 

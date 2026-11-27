@@ -179,9 +179,10 @@ use-clients-list ──►  useFetchClientCollection(query)  ──►  clients.
 - Les réglages du hook (taille de page, tri, parsers de filtres) sont des **constantes de
   module**, en haut du fichier. L'état d'URL porte les noms du DTO (`page`, `search`, `gender`,
   `isDead`) ; les valeurs par défaut n'y sont pas écrites.
-- Changer la recherche ou un filtre **ramène en page 1** ; changer de page, de recherche ou de
-  filtre **vide la sélection**. La frappe remplace l'entrée d'historique (`history: "replace"`)
-  au lieu d'en empiler une par touche.
+- Changer la recherche ou un filtre **ramène en page 1** et **vide la sélection**. Changer de page la
+  **garde dans un tableau** (§ Tableaux) **et dans la liste des clients** (`usePagedSelection`) ; les liens
+  utiles la vident (`useSelection`). La frappe remplace l'entrée d'historique (`history: "replace"`) au lieu
+  d'en empiler une par touche.
 - La recherche part vers l'API après une pause de frappe (`useDebouncedValue`, 300 ms, dans
   `hooks/`) ; la page et les filtres partent tout de suite. L'URL, elle, suit la frappe.
 - Une page au-delà de la dernière (le dernier élément d'une page vient d'être supprimé, un lien
@@ -200,7 +201,10 @@ use-clients-list ──►  useFetchClientCollection(query)  ──►  clients.
 |---|---|
 | `components/shared/pagination/pagination.tsx` | pied de liste de la maquette : « Éléments par page » + choix à gauche, « Page 1 sur N » et quatre boutons (première, précédente, suivante, dernière) à droite ; contrôlé (`page` à partir de 1) |
 | `components/shared/selection-action-bar/selection-action-bar.tsx` | la barre flottante des actions groupées (`ActionBar`), nombre sélectionné + croix |
-| `hooks/use-selection.ts` | éléments cochés de la page affichée : `selected`, `isSelected`, `toggle`, `clear` |
+| `hooks/use-selected-rows.ts` | les éléments cochés d'une liste paginée (tableau ou cartes), toutes pages confondues |
+| `hooks/use-paged-selection.ts` | sélection d'une **liste en cartes** gardée d'une page à l'autre, effacée quand `scope` (recherche, filtres) change : `selected`, `isSelected`, `toggle`, `selectPage`, `unselectPage`, `clear` |
+| `hooks/use-selection.ts` | sélection d'une liste en cartes limitée à la page affichée (liens utiles) : `selected`, `isSelected`, `toggle`, `clear` |
+| `lib/send-in-batches.ts` | une action groupée au-delà du maximum de l'API, envoyée par lots : `sendInBatches(ids, max, send)` |
 | `hooks/use-debounced-value.ts` | valeur temporisée, pour la recherche |
 | `constants/list.ts` | textes communs : pagination, sélection, erreur de chargement |
 
@@ -218,9 +222,10 @@ La règle du back-office : **listes en cartes, sauf besoin de tri ou de colonnes
 - **Mode sélection** : le bouton « Sélectionner » de la barre d'outils le bascule (et devient
   « Annuler »). Actif, les cartes se cochent au lieu d'ouvrir la fiche (`role="checkbox"`) et la
   barre d'actions apparaît dès qu'une carte est cochée. Le bouton principal de la barre d'outils
-  (« Ajouter ») est alors remplacé par « Tout sélectionner » (`selectAll` de `useSelection` : la page
-  affichée seulement), qui devient « Tout désélectionner » quand tout est coché. Changer de page, de taille
-  de page ou de recherche vide la sélection ; la suppression réussie ferme le mode.
+  (« Ajouter ») est alors remplacé par « Tout sélectionner » (`selectPage` de `usePagedSelection` : la page
+  affichée seulement), qui devient « Tout désélectionner » quand toute la page est cochée et ne décoche qu'elle.
+  Changer de page ou de taille de page garde la sélection ; la recherche et les filtres la vident ; la
+  suppression réussie ferme le mode.
 - **Apparition avec Motion** : la page entre en cascade (`Reveal` / `RevealItem` : barre d'outils,
   puis liste), chaque carte entre par un fondu et un léger glissement décalé selon son rang
   (`motion.li`, `EASE_OUT` de `lib/animation.ts`), le formulaire d'une fenêtre entre champ par
@@ -242,6 +247,11 @@ plutôt que d'exister en deux versions, appelle `remove.mutateAsync` (un éléme
 `removeMany.mutateAsync` (plusieurs), et vide la sélection à la réussite (`onDeleted`). La page
 l'ouvre avec `role: "alertdialog"`. **Dans la barre, l'action de suppression vient en dernier**, comme dans le menu
 de ligne (§ Tableaux, « Ordre des actions »).
+
+**La sélection n'a pas de limite** ; l'API, elle, en a une (`*_MANY_*_MAX`, 100). Toute fonction d'API d'une action
+groupée passe donc par `sendInBatches(ids, <MAX de la feature>, send)` (`@/lib/send-in-batches`) : lots envoyés l'un
+après l'autre, un seul `{ success, fail }`. Le premier lot refusé lève comme une requête seule ; un lot suivant en
+échec range ses ids dans `fail`.
 
 ### Fiche d'un élément (`[id]/`)
 
@@ -293,4 +303,9 @@ et raisons : `decisions/data-table.md`. Référence : `app/(private)/(entreprise
   une liste : `parseAsArrayOf(parseAsString, ",")`, relue côté API par `listParam`), changés par
   `setFilters` (retour en page 1). Le contrôle est `DataTableMultiSelectFilter`, posé par la prop
   `filters` de `DataTable` (en fin de barre, à gauche de « Colonnes ») ; ses choix viennent d'une route.
-- `selectable` ajoute les cases (la page affichée seulement) ; `onRowClick` rend la ligne cliquable.
+- `selectable` ajoute les cases (« tout cocher » : la page affichée seulement) ; `onRowClick` rend la ligne cliquable.
+- **La sélection couvre toutes les pages** : page, taille de page et tri la gardent ; la recherche et les filtres la
+  vident ; elle vit dans l'état du tableau (ni URL ni `localStorage`), donc quitter l'écran la perd. Le hook de la page
+  rend `selected` par `useSelectedRows(table.selectedIds, <lignes de la page>)` (jamais un filtre des lignes affichées) ;
+  la barre en donne le total, et la suppression d'une ligne depuis son menu l'en retire
+  (`use<Ressource>RowActions({ onRemoved: list.deselect })`).

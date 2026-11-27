@@ -1,7 +1,5 @@
 "use client"
 
-import { useMemo } from "react"
-
 import {
   useDataTable,
   type UseDataTableOptions,
@@ -10,6 +8,7 @@ import {
   DECORATOR_SORT_FIELDS,
   type Decorator,
 } from "@/features/decorators/dto/schema"
+import { useSelectedRows } from "@/hooks/use-selected-rows"
 
 import { useFetchDecoratorCollection } from "./use-fetch-decorator-collection"
 
@@ -38,12 +37,8 @@ export function useDecoratorsTable() {
     useFetchDecoratorCollection(table.query)
   const decorators = data?.items ?? NO_DECORATORS
 
-  // Les lignes cochées de la page affichée.
-  const { selectedIds } = table
-  const selected = useMemo(() => {
-    const ids = new Set(selectedIds)
-    return decorators.filter((decorator) => ids.has(decorator.id))
-  }, [decorators, selectedIds])
+  // Les décorateurs cochés, toutes pages confondues.
+  const selected = useSelectedRows(table.selectedIds, decorators)
 
   return {
     decorators,
@@ -57,6 +52,7 @@ export function useDecoratorsTable() {
     controls: table.controls,
     selected,
     clearSelection: table.clearSelection,
+    deselect: table.deselect,
     isFiltered: table.isFiltered,
     resetFilters: table.resetFilters,
   }

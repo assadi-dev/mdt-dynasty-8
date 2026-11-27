@@ -1,7 +1,6 @@
 "use client"
 
 import { parseAsArrayOf, parseAsString, parseAsStringLiteral } from "nuqs"
-import { useMemo } from "react"
 
 import {
   useDataTable,
@@ -13,6 +12,7 @@ import {
   type Employee,
   type EmployeeStatus,
 } from "@/features/employees/dto/schema"
+import { useSelectedRows } from "@/hooks/use-selected-rows"
 
 import { useFetchEmployeeCollection } from "./use-fetch-employee-collection"
 
@@ -56,12 +56,8 @@ export function useEmployeesTable() {
     useFetchEmployeeCollection(table.query)
   const employees = data?.items ?? NO_EMPLOYEES
 
-  // Les employés cochés, parmi les lignes affichées (un id resté d'une ligne disparue est ignoré).
-  const { selectedIds } = table
-  const selected = useMemo(() => {
-    const ids = new Set(selectedIds)
-    return employees.filter((employee) => ids.has(employee.id))
-  }, [employees, selectedIds])
+  // Les employés cochés, toutes pages confondues.
+  const selected = useSelectedRows(table.selectedIds, employees)
 
   return {
     employees,
@@ -76,6 +72,7 @@ export function useEmployeesTable() {
     controls: table.controls,
     selected,
     clearSelection: table.clearSelection,
+    deselect: table.deselect,
 
     // Le statut du compte ; `null` : tous les employés.
     status: table.filters.status,

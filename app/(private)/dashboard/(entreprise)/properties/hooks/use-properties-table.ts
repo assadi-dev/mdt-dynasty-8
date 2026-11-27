@@ -1,7 +1,6 @@
 "use client"
 
 import { parseAsBoolean, parseAsString, parseAsStringLiteral } from "nuqs"
-import { useMemo } from "react"
 
 import {
   useDataTable,
@@ -12,6 +11,7 @@ import {
   PROPERTY_SORT_FIELDS,
   type Property,
 } from "@/features/properties/dto/schema"
+import { useSelectedRows } from "@/hooks/use-selected-rows"
 
 import type { PropertyFilters, PropertyScope } from "../types/property"
 import { useFetchPropertyCollection } from "./use-fetch-property-collection"
@@ -64,12 +64,8 @@ export function usePropertiesTable(scope: PropertyScope = "all") {
 
   const properties = data?.items ?? NO_PROPERTIES
 
-  // Les biens cochés, parmi les lignes affichées (un id resté d'une ligne disparue est ignoré).
-  const { selectedIds } = table
-  const selected = useMemo(() => {
-    const ids = new Set(selectedIds)
-    return properties.filter((property) => ids.has(property.id))
-  }, [properties, selectedIds])
+  // Les biens cochés, toutes pages confondues.
+  const selected = useSelectedRows(table.selectedIds, properties)
 
   const filters: PropertyFilters = {
     typeId: table.filters.typeId,
@@ -92,6 +88,7 @@ export function usePropertiesTable(scope: PropertyScope = "all") {
     controls: table.controls,
     selected,
     clearSelection: table.clearSelection,
+    deselect: table.deselect,
 
     // Les valeurs des cinq filtres (`null` : pas de filtre) ; les changer ramène en page 1.
     filters,

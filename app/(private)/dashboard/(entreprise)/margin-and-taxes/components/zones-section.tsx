@@ -42,7 +42,7 @@ export function ZonesSection({
 }) {
   const list = useZonesTable()
   const actions = useZonesSelectionActions({ onDeleted: list.clearSelection })
-  const rowActions = useZoneRowActions()
+  const rowActions = useZoneRowActions({ onRemoved: list.deselect })
   const modal = useModalController()
 
   const columns = useMemo(

@@ -12,7 +12,12 @@ import { useDeleteTaxesModal } from "./use-delete-taxes-modal"
 
 // Les actions du menu « ⋮ » d'une ligne. `edit` ouvre la fenêtre de la taxe, `remove` la confirmation
 // de suppression : la même que celle de l'action groupée de la sélection.
-export function useTaxRowActions() {
+export function useTaxRowActions({
+  onRemoved,
+}: {
+  // La ligne vient d'être supprimée : la page la retire de la sélection (référence stable).
+  onRemoved?: (id: string) => void
+} = {}) {
   const { open } = useModalController()
   const requestDelete = useDeleteTaxesModal()
 
@@ -27,9 +32,9 @@ export function useTaxRowActions() {
           contentClassName: cn("sm:max-w-[560px]", MOBILE_SHEET_CLASS),
           disablePointerDismissal: true,
         }),
-      remove: (tax: Tax) => requestDelete([tax]),
+      remove: (tax: Tax) => requestDelete([tax], () => onRemoved?.(tax.id)),
     }),
-    [open, requestDelete]
+    [open, requestDelete, onRemoved]
   )
 }
 

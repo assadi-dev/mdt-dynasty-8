@@ -1,5 +1,6 @@
 import { readHttpError } from "@/core/http/http-errors"
 import {
+  MANY_TRANSACTIONS_MAX,
   ManyTransactionsResultSchema,
   TransactionCollectionSchema,
   TransactionSchema,
@@ -9,6 +10,7 @@ import {
   type UpdateTransactionDto,
 } from "@/features/transactions/dto/schema"
 import { toQueryString } from "@/lib/query-string"
+import { sendInBatches } from "@/lib/send-in-batches"
 
 // La collection se lit et se supprime au pluriel, une location ou vente se supprime au singulier
 // (`app/api/v1/(transactions)`).
@@ -68,15 +70,16 @@ export const removeTransactionApi = async (id: string): Promise<void> => {
 // Supprime plusieurs locations ou ventes, résultat une par une : `success` liste les ids supprimés,
 // `fail` les autres avec leur raison. Un échec partiel ne lève pas ; seule une demande refusée
 // (permission, sélection vide) lève.
-export const removeTransactionsApi = async (ids: string[]) => {
-  const response = await fetch(COLLECTION_URL, {
-    method: "DELETE",
-    headers: JSON_HEADERS,
-    body: JSON.stringify({ ids }),
+export const removeTransactionsApi = (ids: string[]) =>
+  sendInBatches(ids, MANY_TRANSACTIONS_MAX, async (batch) => {
+    const response = await fetch(COLLECTION_URL, {
+      method: "DELETE",
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ ids: batch }),
+    })
+    if (!response.ok) throw await readHttpError(response)
+    return ManyTransactionsResultSchema.parse(await response.json())
   })
-  if (!response.ok) throw await readHttpError(response)
-  return ManyTransactionsResultSchema.parse(await response.json())
-}
 
 // Donne le même statut à plusieurs locations ou ventes, résultat une par une, comme la suppression multiple.
 export const setTransactionsStatusApi = async (

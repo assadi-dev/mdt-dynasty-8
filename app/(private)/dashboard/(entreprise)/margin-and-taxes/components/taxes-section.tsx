@@ -49,7 +49,7 @@ export function TaxesSection({
 }) {
   const list = useTaxesTable()
   const actions = useTaxesSelectionActions({ onDeleted: list.clearSelection })
-  const rowActions = useTaxRowActions()
+  const rowActions = useTaxRowActions({ onRemoved: list.deselect })
   const modal = useModalController()
   const isMobile = useIsMobile()
   const [selectedId, setSelectedId] = useState<string | null>(null)

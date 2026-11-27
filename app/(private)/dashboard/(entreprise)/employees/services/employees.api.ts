@@ -1,5 +1,6 @@
 import { readHttpError } from "@/core/http/http-errors"
 import {
+  DELETE_MANY_EMPLOYEES_MAX,
   CheckLoginResultSchema,
   CreateEmployeeResultSchema,
   EmployeeCollectionSchema,
@@ -13,6 +14,7 @@ import {
   type UpdateEmployeeDto,
 } from "@/features/employees/dto/schema"
 import { toQueryString } from "@/lib/query-string"
+import { sendInBatches } from "@/lib/send-in-batches"
 
 // La collection se lit au pluriel ; un employé se crée et se lit au singulier
 // (`app/api/v1/(employees)`).
@@ -122,15 +124,16 @@ export const removeEmployeeApi = async (id: string): Promise<void> => {
 // Supprime plusieurs employés, résultat employé par employé : `success` liste les ids supprimés,
 // `fail` les autres avec leur raison. Un échec partiel ne lève pas ; seule une demande refusée
 // (permission, sélection vide) lève.
-export const removeEmployeesApi = async (ids: string[]) => {
-  const response = await fetch(COLLECTION_URL, {
-    method: "DELETE",
-    headers: JSON_HEADERS,
-    body: JSON.stringify({ ids }),
+export const removeEmployeesApi = (ids: string[]) =>
+  sendInBatches(ids, DELETE_MANY_EMPLOYEES_MAX, async (batch) => {
+    const response = await fetch(COLLECTION_URL, {
+      method: "DELETE",
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ ids: batch }),
+    })
+    if (!response.ok) throw await readHttpError(response)
+    return ManyEmployeesResultSchema.parse(await response.json())
   })
-  if (!response.ok) throw await readHttpError(response)
-  return ManyEmployeesResultSchema.parse(await response.json())
-}
 
 // Suspend un employé : son compte est bloqué dès l'appel. 409 pour sa propre fiche, une fiche sans
 // compte ou un employé déjà suspendu ; 403 pour un rang supérieur. L'id part dans l'URL.
@@ -163,56 +166,54 @@ export const liftEmployeeApi = async (id: string) => {
 // Lève la suspension de plusieurs employés, résultat employé par employé : `success` liste les ids
 // rouverts, `fail` les autres avec leur raison. Un échec partiel ne lève pas ; seule une demande
 // refusée (permission, sélection vide) lève.
-export const liftEmployeesApi = async (ids: string[]) => {
-  const response = await fetch(`${COLLECTION_URL}/lift`, {
-    method: "POST",
-    headers: JSON_HEADERS,
-    body: JSON.stringify({ ids }),
+export const liftEmployeesApi = (ids: string[]) =>
+  sendInBatches(ids, DELETE_MANY_EMPLOYEES_MAX, async (batch) => {
+    const response = await fetch(`${COLLECTION_URL}/lift`, {
+      method: "POST",
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ ids: batch }),
+    })
+    if (!response.ok) throw await readHttpError(response)
+    return ManyEmployeesResultSchema.parse(await response.json())
   })
-  if (!response.ok) throw await readHttpError(response)
-  return ManyEmployeesResultSchema.parse(await response.json())
-}
 
 // Suspend plusieurs employés avec le même motif, début et fin, résultat employé par employé :
 // `success` liste les ids suspendus, `fail` les autres avec leur raison. Un échec partiel ne lève
 // pas ; seule une demande refusée (permission, sélection vide) lève.
 // Attribue le même grade à plusieurs employés, résultat employé par employé (`{ success, fail }`). Un
 // grade inconnu ou trop haut refuse toute la demande (404, 403).
-export const changeEmployeesRoleApi = async (ids: string[], roleId: string) => {
-  const response = await fetch(`${COLLECTION_URL}/role`, {
-    method: "POST",
-    headers: JSON_HEADERS,
-    body: JSON.stringify({ ids, roleId }),
+export const changeEmployeesRoleApi = (ids: string[], roleId: string) =>
+  sendInBatches(ids, DELETE_MANY_EMPLOYEES_MAX, async (batch) => {
+    const response = await fetch(`${COLLECTION_URL}/role`, {
+      method: "POST",
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ ids: batch, roleId }),
+    })
+    if (!response.ok) throw await readHttpError(response)
+    return ManyEmployeesResultSchema.parse(await response.json())
   })
-  if (!response.ok) throw await readHttpError(response)
-  return ManyEmployeesResultSchema.parse(await response.json())
-}
 
 // Affecte plusieurs employés aux mêmes zones, résultat employé par employé (`{ success, fail }`) : `zoneIds` remplace
 // l'affectation de chacun, une liste vide la retire. Une zone inconnue (400) refuse toute la demande. Pour un seul
 // employé : `updateEmployeeApi` avec `{ zoneIds }`.
-export const setEmployeesZonesApi = async (
-  ids: string[],
-  zoneIds: string[]
-) => {
-  const response = await fetch(`${COLLECTION_URL}/zones`, {
-    method: "POST",
-    headers: JSON_HEADERS,
-    body: JSON.stringify({ ids, zoneIds }),
+export const setEmployeesZonesApi = (ids: string[], zoneIds: string[]) =>
+  sendInBatches(ids, DELETE_MANY_EMPLOYEES_MAX, async (batch) => {
+    const response = await fetch(`${COLLECTION_URL}/zones`, {
+      method: "POST",
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ ids: batch, zoneIds }),
+    })
+    if (!response.ok) throw await readHttpError(response)
+    return ManyEmployeesResultSchema.parse(await response.json())
   })
-  if (!response.ok) throw await readHttpError(response)
-  return ManyEmployeesResultSchema.parse(await response.json())
-}
 
-export const suspendEmployeesApi = async (
-  ids: string[],
-  input: SuspendEmployeeDto
-) => {
-  const response = await fetch(`${COLLECTION_URL}/suspend`, {
-    method: "POST",
-    headers: JSON_HEADERS,
-    body: JSON.stringify({ ids, ...input }),
+export const suspendEmployeesApi = (ids: string[], input: SuspendEmployeeDto) =>
+  sendInBatches(ids, DELETE_MANY_EMPLOYEES_MAX, async (batch) => {
+    const response = await fetch(`${COLLECTION_URL}/suspend`, {
+      method: "POST",
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ ids: batch, ...input }),
+    })
+    if (!response.ok) throw await readHttpError(response)
+    return ManyEmployeesResultSchema.parse(await response.json())
   })
-  if (!response.ok) throw await readHttpError(response)
-  return ManyEmployeesResultSchema.parse(await response.json())
-}

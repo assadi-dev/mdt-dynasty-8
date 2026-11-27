@@ -54,7 +54,10 @@ export function EmployeesPageClient({
     onLifted: list.clearSelection,
     onAssigned: list.clearSelection,
   })
-  const rowActions = useEmployeeRowActions({ abilities })
+  const rowActions = useEmployeeRowActions({
+    abilities,
+    onRemoved: list.deselect,
+  })
   const modal = useModalController()
   const panel = useEmployeePanel()
 

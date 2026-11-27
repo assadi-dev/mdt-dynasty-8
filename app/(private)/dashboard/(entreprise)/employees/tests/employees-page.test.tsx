@@ -602,6 +602,43 @@ describe("EmployeesPageClient", () => {
     ).toBeInTheDocument()
   })
 
+  test("la sélection suit d'une page à l'autre : la barre en donne le total, les actions reçoivent les employés des deux pages", async () => {
+    fetchCollection.mockImplementation(async (query) => {
+      const page = Number(query?.page ?? 1)
+      return {
+        ...PAGE,
+        items: page === 2 ? [SUSPENDED] : [ACTIVE],
+        total: 2,
+        page,
+        pageCount: 2,
+      }
+    })
+    renderPage()
+    await check("Dominic Weston")
+
+    fireEvent.click(screen.getByRole("button", { name: LIST.pagination.next }))
+    await check("Marc Dupont")
+    expect(await screen.findByText(/2\s+sélectionnés$/)).toBeInTheDocument()
+    // Les actions se calculent sur les deux pages.
+    fireEvent.click(suspendButton()!)
+    expect(selectionActions.suspend).toHaveBeenCalledWith([ACTIVE])
+    fireEvent.click(liftButton()!)
+    expect(selectionActions.lift).toHaveBeenCalledWith([SUSPENDED])
+    fireEvent.click(
+      screen.getByRole("button", { name: EMPLOYEE.button.deleteMany })
+    )
+    expect(selectionActions.remove).toHaveBeenCalledWith([ACTIVE, SUSPENDED])
+
+    fireEvent.click(
+      screen.getByRole("button", { name: LIST.pagination.previous })
+    )
+    expect(
+      await screen.findByRole("checkbox", {
+        name: `${LIST.table.selectRow} Dominic Weston`,
+      })
+    ).toBeChecked()
+  })
+
   test("la croix de la barre vide la sélection", async () => {
     fetchCollection.mockResolvedValue(PAGE)
     renderPage()

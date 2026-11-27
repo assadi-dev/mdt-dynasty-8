@@ -12,7 +12,12 @@ import { useDeletePropertyCategoriesModal } from "./use-delete-property-categori
 
 // Les actions du menu « ⋮ » d'une ligne. `edit` ouvre la fenêtre de la catégorie, `remove` la confirmation
 // de suppression : la même que celle de l'action groupée de la sélection.
-export function usePropertyCategoryRowActions() {
+export function usePropertyCategoryRowActions({
+  onRemoved,
+}: {
+  // La ligne vient d'être supprimée : la page la retire de la sélection (référence stable).
+  onRemoved?: (id: string) => void
+} = {}) {
   const { open } = useModalController()
   const requestDelete = useDeletePropertyCategoriesModal()
 
@@ -27,9 +32,10 @@ export function usePropertyCategoryRowActions() {
           contentClassName: cn("sm:max-w-[560px]", MOBILE_SHEET_CLASS),
           disablePointerDismissal: true,
         }),
-      remove: (category: PropertyCategory) => requestDelete([category]),
+      remove: (category: PropertyCategory) =>
+        requestDelete([category], () => onRemoved?.(category.id)),
     }),
-    [open, requestDelete]
+    [open, requestDelete, onRemoved]
   )
 }
 

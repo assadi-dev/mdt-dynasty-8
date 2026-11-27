@@ -12,7 +12,12 @@ import { useDeletePropertyTypesModal } from "./use-delete-property-types-modal"
 
 // Les actions du menu « ⋮ » d'une ligne. `edit` ouvre la fenêtre du type, `remove` la confirmation de
 // suppression : la même que celle de l'action groupée de la sélection.
-export function usePropertyTypeRowActions() {
+export function usePropertyTypeRowActions({
+  onRemoved,
+}: {
+  // La ligne vient d'être supprimée : la page la retire de la sélection (référence stable).
+  onRemoved?: (id: string) => void
+} = {}) {
   const { open } = useModalController()
   const requestDelete = useDeletePropertyTypesModal()
 
@@ -27,9 +32,10 @@ export function usePropertyTypeRowActions() {
           contentClassName: cn("sm:max-w-[560px]", MOBILE_SHEET_CLASS),
           disablePointerDismissal: true,
         }),
-      remove: (type: PropertyType) => requestDelete([type]),
+      remove: (type: PropertyType) =>
+        requestDelete([type], () => onRemoved?.(type.id)),
     }),
-    [open, requestDelete]
+    [open, requestDelete, onRemoved]
   )
 }
 
