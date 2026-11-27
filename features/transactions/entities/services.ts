@@ -36,7 +36,11 @@ export type TransactionsServices = {
   // se commercialise pas ainsi (un bien en location seule avec un type de vente). Le prix de base est
   // celui du bien (ou `basePrice`, négocié) ; la marge et les taxes sont copiées, le total **recalculé**.
   create(dto: CreateTransactionDto): Promise<Transaction>
-  // `transaction:update`. Modification partielle du statut, des clés et de la facture. Lève NotFound.
+  // `transaction:update`. Modification partielle : statut, clés, facture, et correction du client, du bien, du
+  // type, du prix de base et des taxes (jamais du vendeur ni de la date). Ce qui ne change pas garde sa copie ; ce
+  // qui est nouveau est relu par son service (permission de lecture exigée) et prend les valeurs d'aujourd'hui ; le
+  // total est recalculé dès que le prix, la marge ou les taxes changent. Un nouveau bien doit être disponible et se
+  // commercialiser ainsi (BadRequest, comme pour une référence introuvable). Lève NotFound.
   update(id: string, dto: UpdateTransactionDto): Promise<Transaction>
   // `transaction:update`. Donne le même statut à plusieurs transactions, résultat transaction par transaction :
   // celles qui l'ont déjà sont des réussites (rien ne change pour elles), un identifiant inconnu ou supprimé est

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, test } from "vitest"
 
-import { TransactionTaxSchema } from "../dto/schema"
+import { editTransactionFormSchema, TransactionTaxSchema } from "../dto/schema"
 import { transactionsValidator } from "../dto/validator"
 
 const valid = {
@@ -192,18 +192,52 @@ describe("validateUpdate", () => {
     )
   })
 
-  test("le prix, la marge, les taxes, le client, le bien et le type sont figés : ignorés", () => {
+  test("le client, le bien, le type, le prix et les taxes se corrigent", () => {
     const result = transactionsValidator.validateUpdate({
-      status: "terminated",
-      basePrice: 1,
-      total: 1,
-      clientId: "autre",
-      taxes: [],
+      clientId: " c2 ",
+      propertyId: "p2",
+      transactionTypeId: "t2",
+      basePrice: 90,
+      taxIds: ["tax-1", "tax-1"],
+      keptTaxes: [{ name: "Piscine", value: 50 }],
     })
-    expect(result.data).toEqual({ status: "terminated" })
+    expect(result.data).toEqual({
+      clientId: "c2",
+      propertyId: "p2",
+      transactionTypeId: "t2",
+      basePrice: 90,
+      taxIds: ["tax-1"],
+      keptTaxes: [{ name: "Piscine", type: "percent", value: 50 }],
+    })
+  })
+
+  test("le total, la marge, les taux et le vendeur ne se saisissent pas : ignorés", () => {
+    const refused = {
+      total: 1,
+      margin: { name: "Gratuit", value: 100, operator: "decrease" },
+      taxes: [],
+      sellerId: "autre",
+    }
     expect(
-      transactionsValidator.validateUpdate({ basePrice: 1, total: 1 }).success
-    ).toBe(false)
+      transactionsValidator.validateUpdate({
+        ...refused,
+        status: "terminated",
+      }).data
+    ).toEqual({ status: "terminated" })
+    expect(transactionsValidator.validateUpdate(refused).success).toBe(false)
+  })
+
+  test("refuse un client, un bien ou un type vides, et un prix sous 1 $", () => {
+    for (const change of [
+      { clientId: "" },
+      { propertyId: " " },
+      { transactionTypeId: "" },
+      { basePrice: 0 },
+      { basePrice: 1.5 },
+      { taxIds: [""] },
+    ]) {
+      expect(transactionsValidator.validateUpdate(change).success).toBe(false)
+    }
   })
 
   test("refuse un statut inconnu, un nombre de clés invalide ou un numéro vide", () => {
@@ -215,6 +249,34 @@ describe("validateUpdate", () => {
     ]) {
       expect(transactionsValidator.validateUpdate(change).success).toBe(false)
     }
+  })
+})
+
+describe("editTransactionFormSchema", () => {
+  const values = {
+    clientId: "c1",
+    propertyId: "p1",
+    transactionTypeId: "t1",
+    keyCount: 1,
+    keyNumber: "12",
+  }
+
+  test("garde le prix à 0 $ d'une transaction reprise tant qu'on n'y touche pas", () => {
+    for (const basePrice of [0, 5]) {
+      expect(
+        editTransactionFormSchema(0).safeParse({ ...values, basePrice }).success
+      ).toBe(true)
+    }
+  })
+
+  test("refuse 0 $ saisi sur une transaction qui avait un prix", () => {
+    const result = editTransactionFormSchema(60).safeParse({
+      ...values,
+      basePrice: 0,
+    })
+    expect(result.error?.issues[0].message).toBe(
+      "Le prix de base doit être d'au moins 1 $."
+    )
   })
 })
 

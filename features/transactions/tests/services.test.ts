@@ -863,11 +863,11 @@ describe("update", () => {
     expect(read.findById).toHaveBeenCalledWith("sale-id")
   })
 
-  test("le prix, la marge et les taxes ne se modifient pas : ValidationError", async () => {
+  test("le total et la marge ne se saisissent pas : ValidationError", async () => {
     await expect(
       TransactionsServicesImpl.update("sale-id", {
         total: 1,
-        basePrice: 1,
+        margin: { name: "Gratuit", value: 100, operator: "decrease" },
       } as never)
     ).rejects.toBeInstanceOf(ValidationError)
     expect(write.update).not.toHaveBeenCalled()
@@ -893,6 +893,208 @@ describe("update", () => {
     await expect(
       TransactionsServicesImpl.update("sale-id", {})
     ).rejects.toBeInstanceOf(ValidationError)
+    expect(write.update).not.toHaveBeenCalled()
+  })
+})
+
+describe("update : correction", () => {
+  const otherClient = { ...row.client, id: "other-client-id" }
+  const otherProperty = {
+    ...property,
+    id: "other-property-id",
+    rentalPrice: 90,
+  }
+  const otherType = {
+    id: "other-type-id",
+    name: "Location BC",
+    value: 20,
+    operator: "increase",
+    commercialMode: "rental",
+  }
+  // La taxe figée sur la transaction (7 %), que Marges et taxes a depuis passée à 12 %.
+  const recordedTax = {
+    name: "Taxe de vente",
+    type: "percent" as const,
+    value: 7,
+  }
+
+  beforeEach(() => {
+    write.update.mockResolvedValue(savedRow)
+    clients.getById.mockResolvedValue(otherClient as never)
+    properties.getById.mockResolvedValue(otherProperty as never)
+    types.getById.mockResolvedValue(otherType as never)
+    taxes.getById.mockImplementation(
+      async (id) =>
+        (id === "tax-3" ? feeTax : { ...salesTax, value: 12 }) as never
+    )
+  })
+
+  const written = () => write.update.mock.calls[0][1]
+
+  test("des valeurs identiques ne relisent rien et n'écrivent rien", async () => {
+    expect(
+      await TransactionsServicesImpl.update("sale-id", {
+        clientId: "client-id",
+        propertyId: "property-id",
+        transactionTypeId: "type-id",
+      })
+    ).toEqual(transaction)
+    expect(clients.getById).not.toHaveBeenCalled()
+    expect(properties.getById).not.toHaveBeenCalled()
+    expect(types.getById).not.toHaveBeenCalled()
+    expect(write.update).not.toHaveBeenCalled()
+    expect(audit.record).not.toHaveBeenCalled()
+  })
+
+  test("un autre client : seul le lien change, ni le prix ni le total", async () => {
+    await TransactionsServicesImpl.update("sale-id", {
+      clientId: "other-client-id",
+    })
+    expect(written()).toEqual({ clientId: "other-client-id" })
+    expect(write.update.mock.calls[0][2]).toEqual(expect.any(Function))
+    expect(properties.getById).not.toHaveBeenCalled()
+    expect(types.getById).not.toHaveBeenCalled()
+    expect(taxes.getById).not.toHaveBeenCalled()
+  })
+
+  test("un autre bien : son prix remplace l'ancien, la marge et les taxes restent figées", async () => {
+    await TransactionsServicesImpl.update("sale-id", {
+      propertyId: "other-property-id",
+    })
+    // 90 $ + 10 % = 99 $, + 7 % = 106 $.
+    expect(written()).toEqual({
+      propertyId: "other-property-id",
+      basePrice: 90,
+      taxes: [recordedTax],
+      total: 106,
+    })
+  })
+
+  test("un autre bien avec un prix négocié : ce prix est gardé", async () => {
+    await TransactionsServicesImpl.update("sale-id", {
+      propertyId: "other-property-id",
+      basePrice: 100,
+    })
+    expect(written()).toMatchObject({ basePrice: 100, total: 118 })
+  })
+
+  test("un nouveau bien indisponible, ou qui ne se commercialise pas ainsi : BadRequest", async () => {
+    properties.getById.mockResolvedValue({
+      ...otherProperty,
+      isAvailable: false,
+    } as never)
+    await expect(
+      TransactionsServicesImpl.update("sale-id", {
+        propertyId: "other-property-id",
+      })
+    ).rejects.toThrow("Ce bien n'est pas disponible.")
+    properties.getById.mockResolvedValue({
+      ...otherProperty,
+      commercialMode: "sale",
+    } as never)
+    await expect(
+      TransactionsServicesImpl.update("sale-id", {
+        propertyId: "other-property-id",
+      })
+    ).rejects.toThrow("Ce bien n'est pas proposé à la location.")
+    expect(write.update).not.toHaveBeenCalled()
+  })
+
+  test("un autre type du même mode : sa marge du jour, le prix gardé, le bien non relu", async () => {
+    await TransactionsServicesImpl.update("sale-id", {
+      transactionTypeId: "other-type-id",
+    })
+    // 60 $ + 20 % = 72 $, + 7 % = 77 $.
+    expect(written()).toEqual({
+      transactionTypeId: "other-type-id",
+      commercialMode: "rental",
+      margin: { name: "Location BC", value: 20, operator: "increase" },
+      basePrice: 60,
+      taxes: [recordedTax],
+      total: 77,
+    })
+    expect(properties.getById).not.toHaveBeenCalled()
+  })
+
+  test("de la location à la vente : le bien est relu, son prix de vente repris, indisponible compris", async () => {
+    types.getById.mockResolvedValue(saleType as never)
+    properties.getById.mockResolvedValue({
+      ...property,
+      isAvailable: false,
+    } as never)
+    await TransactionsServicesImpl.update("sale-id", {
+      transactionTypeId: "sale-type-id",
+    })
+    expect(properties.getById).toHaveBeenCalledWith("property-id")
+    expect(written()).toMatchObject({
+      commercialMode: "sale",
+      basePrice: 25000,
+    })
+  })
+
+  test("de la location à la vente d'un bien en location seule : BadRequest", async () => {
+    types.getById.mockResolvedValue(saleType as never)
+    properties.getById.mockResolvedValue({
+      ...property,
+      commercialMode: "rental",
+    } as never)
+    await expect(
+      TransactionsServicesImpl.update("sale-id", {
+        transactionTypeId: "sale-type-id",
+      })
+    ).rejects.toThrow("Ce bien n'est pas à vendre.")
+    expect(write.update).not.toHaveBeenCalled()
+  })
+
+  test("les taxes gardées restent à leur taux, les ajoutées prennent celui du jour", async () => {
+    await TransactionsServicesImpl.update("sale-id", {
+      keptTaxes: [recordedTax],
+      taxIds: ["tax-3"],
+    })
+    // 66 $ + 7 % (5 $) + 500 $ = 571 $.
+    expect(written()).toEqual({
+      basePrice: 60,
+      taxes: [
+        recordedTax,
+        { name: "Frais de dossier", type: "fixed", value: 500 },
+      ],
+      total: 571,
+    })
+    expect(taxes.getById).toHaveBeenCalledTimes(1)
+  })
+
+  test("une liste de taxes vide les retire toutes", async () => {
+    await TransactionsServicesImpl.update("sale-id", {
+      keptTaxes: [],
+      taxIds: [],
+    })
+    expect(written()).toMatchObject({ taxes: [], total: 66 })
+  })
+
+  test("les mêmes taxes renvoyées ne changent rien", async () => {
+    await TransactionsServicesImpl.update("sale-id", {
+      keptTaxes: [recordedTax],
+    })
+    expect(write.update).not.toHaveBeenCalled()
+  })
+
+  test("on ne choisit pas le taux d'une taxe gardée : BadRequest si elle n'est pas sur la transaction", async () => {
+    for (const keptTaxes of [
+      [{ ...recordedTax, value: 1 }],
+      [recordedTax, recordedTax],
+    ]) {
+      await expect(
+        TransactionsServicesImpl.update("sale-id", { keptTaxes })
+      ).rejects.toBeInstanceOf(BadRequest)
+    }
+    expect(write.update).not.toHaveBeenCalled()
+  })
+
+  test("une référence introuvable est une erreur de saisie (400)", async () => {
+    clients.getById.mockRejectedValue(new NotFound("Client introuvable."))
+    await expect(
+      TransactionsServicesImpl.update("sale-id", { clientId: "inconnu" })
+    ).rejects.toBeInstanceOf(BadRequest)
     expect(write.update).not.toHaveBeenCalled()
   })
 })

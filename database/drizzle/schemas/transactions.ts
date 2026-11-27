@@ -49,7 +49,7 @@ export type TransactionTaxJson = {
 
 // Location ou vente d'un bien à un client (« Locations - Ventes »). Le client, le bien, le vendeur et le
 // type sont des liens (`restrict` : leur suppression est douce, jamais réelle) ; le prix, la marge et
-// les taxes sont des copies figées. Total = `basePrice` + marge (`adjustPrice`) + chaque taxe sur le
+// les taxes sont des copies figées, réécrites par la seule correction de la transaction. Total = `basePrice` + marge (`adjustPrice`) + chaque taxe sur le
 // prix après marge (`lib/price-adjustment.ts`), recalculé par le serveur. Une transaction supprimée
 // (suppression douce, `deletedAt`) n'est plus listée.
 export const transactions = pgTable(
