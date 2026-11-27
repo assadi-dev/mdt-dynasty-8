@@ -1,5 +1,6 @@
 import { readHttpError } from "@/core/http/http-errors"
 import {
+  DELETE_MANY_LINKS_MAX,
   DeleteManyLinksResultSchema,
   LinkCollectionSchema,
   LinkFrameSchema,
@@ -8,6 +9,7 @@ import {
   type ListLinksDto,
 } from "@/features/links/dto/schema"
 import { toQueryString } from "@/lib/query-string"
+import { sendInBatches } from "@/lib/send-in-batches"
 
 import type { UpdateLinkInput } from "../types/link"
 
@@ -79,12 +81,13 @@ export const removeLinkApi = async (id: string): Promise<void> => {
 // les autres avec leur raison (un lien de l'agence en fait partie : il n'est jamais supprimé avec la
 // sélection). Un échec partiel ne lève pas ; seule une demande refusée (permission, sélection vide)
 // lève.
-export const removeLinksApi = async (ids: string[]) => {
-  const response = await fetch(COLLECTION_URL, {
-    method: "DELETE",
-    headers: JSON_HEADERS,
-    body: JSON.stringify({ ids }),
+export const removeLinksApi = (ids: string[]) =>
+  sendInBatches(ids, DELETE_MANY_LINKS_MAX, async (batch) => {
+    const response = await fetch(COLLECTION_URL, {
+      method: "DELETE",
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ ids: batch }),
+    })
+    if (!response.ok) throw await readHttpError(response)
+    return DeleteManyLinksResultSchema.parse(await response.json())
   })
-  if (!response.ok) throw await readHttpError(response)
-  return DeleteManyLinksResultSchema.parse(await response.json())
-}

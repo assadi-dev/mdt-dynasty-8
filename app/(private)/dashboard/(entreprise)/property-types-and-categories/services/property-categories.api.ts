@@ -1,11 +1,13 @@
 import { readHttpError } from "@/core/http/http-errors"
 import {
+  DELETE_MANY_PROPERTY_CATEGORIES_MAX,
   DeleteManyPropertyCategoriesResultSchema,
   ManyPropertyCategoriesResultSchema,
   PropertyCategorySchema,
   type CreatePropertyCategoryDto,
   type UpdatePropertyCategoryDto,
 } from "@/features/property-categories/dto/schema"
+import { sendInBatches } from "@/lib/send-in-batches"
 
 // La lecture de la liste est celle de la page Biens (`fetchPropertyCategoryCollectionApi`) : même route,
 // mêmes clés de requête. Ici, les écritures. La collection se supprime au pluriel ; une catégorie se crée,
@@ -53,28 +55,30 @@ export const removePropertyCategoryApi = async (id: string): Promise<void> => {
 // Supprime plusieurs catégories, résultat catégorie par catégorie : `success` liste les ids supprimés,
 // `fail` les autres avec leur raison. Un échec partiel ne lève pas ; seule une demande refusée
 // (permission, sélection vide) lève.
-export const removePropertyCategoriesApi = async (ids: string[]) => {
-  const response = await fetch(COLLECTION_URL, {
-    method: "DELETE",
-    headers: JSON_HEADERS,
-    body: JSON.stringify({ ids }),
+export const removePropertyCategoriesApi = (ids: string[]) =>
+  sendInBatches(ids, DELETE_MANY_PROPERTY_CATEGORIES_MAX, async (batch) => {
+    const response = await fetch(COLLECTION_URL, {
+      method: "DELETE",
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ ids: batch }),
+    })
+    if (!response.ok) throw await readHttpError(response)
+    return DeleteManyPropertyCategoriesResultSchema.parse(await response.json())
   })
-  if (!response.ok) throw await readHttpError(response)
-  return DeleteManyPropertyCategoriesResultSchema.parse(await response.json())
-}
 
 // Rend plusieurs catégories visibles dans le catalogue (`isVisible: true`) ou les masque (`false`), résultat
 // catégorie par catégorie : `success` liste les ids mis à jour, `fail` les autres avec leur raison. Un échec
 // partiel ne lève pas ; seule une demande refusée (permission, sélection vide) lève.
-export const setPropertyCategoriesVisibilityApi = async (
+export const setPropertyCategoriesVisibilityApi = (
   ids: string[],
   isVisible: boolean
-) => {
-  const response = await fetch(`${COLLECTION_URL}/visibility`, {
-    method: "POST",
-    headers: JSON_HEADERS,
-    body: JSON.stringify({ ids, isVisible }),
+) =>
+  sendInBatches(ids, DELETE_MANY_PROPERTY_CATEGORIES_MAX, async (batch) => {
+    const response = await fetch(`${COLLECTION_URL}/visibility`, {
+      method: "POST",
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ ids: batch, isVisible }),
+    })
+    if (!response.ok) throw await readHttpError(response)
+    return ManyPropertyCategoriesResultSchema.parse(await response.json())
   })
-  if (!response.ok) throw await readHttpError(response)
-  return ManyPropertyCategoriesResultSchema.parse(await response.json())
-}

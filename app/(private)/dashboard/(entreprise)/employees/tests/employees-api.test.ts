@@ -270,6 +270,27 @@ describe("suspendEmployeesApi", () => {
   })
 })
 
+describe("au-delà de 100 employés cochés", () => {
+  test("la demande part par lots, avec les mêmes réglages, et rend un seul résultat", async () => {
+    const ids = Array.from({ length: 150 }, (_, index) => `e${index}`)
+    const sent: { ids: string[]; reason: string }[] = []
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (_url, init) => {
+      const body = JSON.parse(String(init?.body))
+      sent.push(body)
+      return new Response(JSON.stringify({ success: body.ids, fail: [] }), {
+        headers: { "Content-Type": "application/json" },
+      })
+    })
+
+    await expect(
+      suspendEmployeesApi(ids, { reason: "Congés", endedAt: null })
+    ).resolves.toEqual({ success: ids, fail: [] })
+
+    expect(sent.map((body) => body.ids.length)).toEqual([100, 50])
+    expect(sent.map((body) => body.reason)).toEqual(["Congés", "Congés"])
+  })
+})
+
 describe("liftEmployeeApi", () => {
   test("POST sans corps sur la sous-route de l'employé : l'id dans l'URL (encodé)", async () => {
     const fetchSpy = respond(page.items[0])

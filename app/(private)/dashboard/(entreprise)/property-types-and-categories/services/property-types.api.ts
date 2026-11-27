@@ -1,11 +1,13 @@
 import { readHttpError } from "@/core/http/http-errors"
 import {
+  DELETE_MANY_PROPERTY_TYPES_MAX,
   DeleteManyPropertyTypesResultSchema,
   ManyPropertyTypesResultSchema,
   PropertyTypeSchema,
   type CreatePropertyTypeDto,
   type UpdatePropertyTypeDto,
 } from "@/features/property-types/dto/schema"
+import { sendInBatches } from "@/lib/send-in-batches"
 
 // La lecture de la liste est celle de la page Biens (`fetchPropertyTypeCollectionApi`) : même route, mêmes
 // clés de requête. Ici, les écritures. La collection se supprime au pluriel ; un type se crée, se modifie et
@@ -51,28 +53,30 @@ export const removePropertyTypeApi = async (id: string): Promise<void> => {
 // Supprime plusieurs types, résultat type par type : `success` liste les ids supprimés, `fail` les autres
 // avec leur raison. Un échec partiel ne lève pas ; seule une demande refusée (permission, sélection vide)
 // lève.
-export const removePropertyTypesApi = async (ids: string[]) => {
-  const response = await fetch(COLLECTION_URL, {
-    method: "DELETE",
-    headers: JSON_HEADERS,
-    body: JSON.stringify({ ids }),
+export const removePropertyTypesApi = (ids: string[]) =>
+  sendInBatches(ids, DELETE_MANY_PROPERTY_TYPES_MAX, async (batch) => {
+    const response = await fetch(COLLECTION_URL, {
+      method: "DELETE",
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ ids: batch }),
+    })
+    if (!response.ok) throw await readHttpError(response)
+    return DeleteManyPropertyTypesResultSchema.parse(await response.json())
   })
-  if (!response.ok) throw await readHttpError(response)
-  return DeleteManyPropertyTypesResultSchema.parse(await response.json())
-}
 
 // Rend plusieurs types visibles dans le catalogue (`isVisible: true`) ou les masque (`false`), résultat type
 // par type : `success` liste les ids mis à jour, `fail` les autres avec leur raison. Un échec partiel ne lève
 // pas ; seule une demande refusée (permission, sélection vide) lève.
-export const setPropertyTypesVisibilityApi = async (
+export const setPropertyTypesVisibilityApi = (
   ids: string[],
   isVisible: boolean
-) => {
-  const response = await fetch(`${COLLECTION_URL}/visibility`, {
-    method: "POST",
-    headers: JSON_HEADERS,
-    body: JSON.stringify({ ids, isVisible }),
+) =>
+  sendInBatches(ids, DELETE_MANY_PROPERTY_TYPES_MAX, async (batch) => {
+    const response = await fetch(`${COLLECTION_URL}/visibility`, {
+      method: "POST",
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ ids: batch, isVisible }),
+    })
+    if (!response.ok) throw await readHttpError(response)
+    return ManyPropertyTypesResultSchema.parse(await response.json())
   })
-  if (!response.ok) throw await readHttpError(response)
-  return ManyPropertyTypesResultSchema.parse(await response.json())
-}

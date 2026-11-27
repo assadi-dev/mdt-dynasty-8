@@ -2,6 +2,7 @@ import { PROPERTY } from "@/constants/property"
 import { readHttpError } from "@/core/http/http-errors"
 import { S3_STORAGE_PREFIXES } from "@/core/storage"
 import {
+  DELETE_MANY_PROPERTIES_MAX,
   DeleteManyPropertiesResultSchema,
   ManyPropertiesResultSchema,
   PropertyCollectionSchema,
@@ -17,6 +18,7 @@ import { UploadPicturesResultSchema } from "@/features/uploads/dto/schema"
 import { userFacingMessage } from "@/lib/http-error-message"
 import { mapWithLimit } from "@/lib/map-with-limit"
 import { toQueryString } from "@/lib/query-string"
+import { sendInBatches } from "@/lib/send-in-batches"
 
 import { PropertiesMock, USE_PROPERTIES_MOCK } from "../mocks/properties.mock"
 import type { PhotoUploadOutcome, UpdatePropertyInput } from "../types/property"
@@ -129,16 +131,17 @@ export const removePropertyApi = async (id: string): Promise<void> => {
 // Suppression de plusieurs biens : l'API répond bien par bien (200), `success` les ids supprimés, `fail` les
 // autres avec leur raison. Un échec partiel ne lève pas ; seule une demande refusée (permission, sélection
 // vide) lève.
-export const removePropertiesApi = async (ids: string[]) => {
-  if (USE_PROPERTIES_MOCK) return PropertiesMock.removeMany({ ids })
-  const response = await fetch(COLLECTION_URL, {
-    method: "DELETE",
-    headers: JSON_HEADERS,
-    body: JSON.stringify({ ids }),
+export const removePropertiesApi = (ids: string[]) =>
+  sendInBatches(ids, DELETE_MANY_PROPERTIES_MAX, async (batch) => {
+    if (USE_PROPERTIES_MOCK) return PropertiesMock.removeMany({ ids: batch })
+    const response = await fetch(COLLECTION_URL, {
+      method: "DELETE",
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ ids: batch }),
+    })
+    if (!response.ok) throw await readHttpError(response)
+    return DeleteManyPropertiesResultSchema.parse(await response.json())
   })
-  if (!response.ok) throw await readHttpError(response)
-  return DeleteManyPropertiesResultSchema.parse(await response.json())
-}
 
 // Rendre plusieurs biens disponibles ou indisponibles (`POST /api/v1/properties/available`), ou les mettre en
 // ligne ou les retirer du catalogue (`POST /api/v1/properties/online`). Même contrat que la suppression
@@ -154,19 +157,23 @@ const postMany = async (path: string, body: unknown) => {
   return ManyPropertiesResultSchema.parse(await response.json())
 }
 
-export const setPropertiesAvailableApi = async (
+export const setPropertiesAvailableApi = (
   input: SetAvailableManyPropertiesDto
-) => {
-  if (USE_PROPERTIES_MOCK) return PropertiesMock.setAvailableMany(input)
-  return postMany("available", input)
-}
+) =>
+  sendInBatches(input.ids, DELETE_MANY_PROPERTIES_MAX, async (ids) => {
+    if (USE_PROPERTIES_MOCK) {
+      return PropertiesMock.setAvailableMany({ ...input, ids })
+    }
+    return postMany("available", { ...input, ids })
+  })
 
-export const setPropertiesOnlineApi = async (
-  input: SetOnlineManyPropertiesDto
-) => {
-  if (USE_PROPERTIES_MOCK) return PropertiesMock.setOnlineMany(input)
-  return postMany("online", input)
-}
+export const setPropertiesOnlineApi = (input: SetOnlineManyPropertiesDto) =>
+  sendInBatches(input.ids, DELETE_MANY_PROPERTIES_MAX, async (ids) => {
+    if (USE_PROPERTIES_MOCK) {
+      return PropertiesMock.setOnlineMany({ ...input, ids })
+    }
+    return postMany("online", { ...input, ids })
+  })
 
 // Le fichier d'une photo du formulaire. Uppy ne garde pas les fichiers (`usePhotoIntake` ne retient qu'un
 // aperçu `blob:`) : le contenu se relit depuis l'aperçu, qui vit tant que la photo est dans la liste.

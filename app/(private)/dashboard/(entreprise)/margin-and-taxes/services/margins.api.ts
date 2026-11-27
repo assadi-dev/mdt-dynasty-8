@@ -1,5 +1,6 @@
 import { readHttpError } from "@/core/http/http-errors"
 import {
+  DELETE_MANY_TRANSACTION_TYPES_MAX,
   DeleteManyTransactionTypesResultSchema,
   ManyTransactionTypesResultSchema,
   TransactionTypeCollectionSchema,
@@ -9,6 +10,7 @@ import {
   type UpdateTransactionTypeDto,
 } from "@/features/transaction-types/dto/schema"
 import { toQueryString } from "@/lib/query-string"
+import { sendInBatches } from "@/lib/send-in-batches"
 
 // Une marge est un type de transaction : la collection se lit au pluriel, une marge se crée, se
 // modifie et se supprime au singulier (`app/api/v1/(transaction-types)`).
@@ -69,29 +71,28 @@ export const removeMarginApi = async (id: string): Promise<void> => {
 // Supprime plusieurs marges, résultat marge par marge : `success` liste les ids supprimés, `fail`
 // les autres avec leur raison. Un échec partiel ne lève pas ; seule une demande refusée
 // (permission, sélection vide) lève.
-export const removeMarginsApi = async (ids: string[]) => {
-  const response = await fetch(COLLECTION_URL, {
-    method: "DELETE",
-    headers: JSON_HEADERS,
-    body: JSON.stringify({ ids }),
+export const removeMarginsApi = (ids: string[]) =>
+  sendInBatches(ids, DELETE_MANY_TRANSACTION_TYPES_MAX, async (batch) => {
+    const response = await fetch(COLLECTION_URL, {
+      method: "DELETE",
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ ids: batch }),
+    })
+    if (!response.ok) throw await readHttpError(response)
+    return DeleteManyTransactionTypesResultSchema.parse(await response.json())
   })
-  if (!response.ok) throw await readHttpError(response)
-  return DeleteManyTransactionTypesResultSchema.parse(await response.json())
-}
 
 // Affecte plusieurs marges au même secteur (`zoneId`), ou les en détache (`null`), résultat marge par marge :
 // `success` liste les ids modifiés, `fail` les autres avec leur raison. Un échec partiel ne lève pas ; une
 // demande refusée (permission, secteur inconnu, sélection vide) lève. Pour une seule marge : `updateMarginApi`
 // avec `{ zoneId }`.
-export const setMarginsZoneApi = async (
-  ids: string[],
-  zoneId: string | null
-) => {
-  const response = await fetch(ZONE_URL, {
-    method: "POST",
-    headers: JSON_HEADERS,
-    body: JSON.stringify({ ids, zoneId }),
+export const setMarginsZoneApi = (ids: string[], zoneId: string | null) =>
+  sendInBatches(ids, DELETE_MANY_TRANSACTION_TYPES_MAX, async (batch) => {
+    const response = await fetch(ZONE_URL, {
+      method: "POST",
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ ids: batch, zoneId }),
+    })
+    if (!response.ok) throw await readHttpError(response)
+    return ManyTransactionTypesResultSchema.parse(await response.json())
   })
-  if (!response.ok) throw await readHttpError(response)
-  return ManyTransactionTypesResultSchema.parse(await response.json())
-}

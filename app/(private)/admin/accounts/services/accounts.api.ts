@@ -4,11 +4,13 @@ import {
   type ListAccountsDto,
 } from "@/features/accounts/dto/schema"
 import {
+  DELETE_MANY_EMPLOYEES_MAX,
   ChangePasswordResultSchema,
   ManyEmployeesResultSchema,
   RevokeAllSessionsResultSchema,
 } from "@/features/employees/dto/schema"
 import { toQueryString } from "@/lib/query-string"
+import { sendInBatches } from "@/lib/send-in-batches"
 
 // La collection se lit au pluriel (`app/api/v1/(accounts)`). Les actions sur un compte passent par
 // sa fiche (`app/api/v1/(employees)/employee/[id]/…`) : le service des employés orchestre les deux.
@@ -66,12 +68,13 @@ export const revokeAllAccountsSessionsApi = async () => {
 
 // Ferme les sessions des comptes de plusieurs fiches, résultat fiche par fiche (`{ success, fail }`,
 // ids de fiches). Un échec partiel ne lève pas ; seule une demande refusée lève.
-export const revokeAccountsSessionsApi = async (employeeIds: string[]) => {
-  const response = await fetch(`${EMPLOYEES_URL}/revoke-sessions`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ ids: employeeIds }),
+export const revokeAccountsSessionsApi = (employeeIds: string[]) =>
+  sendInBatches(employeeIds, DELETE_MANY_EMPLOYEES_MAX, async (batch) => {
+    const response = await fetch(`${EMPLOYEES_URL}/revoke-sessions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids: batch }),
+    })
+    if (!response.ok) throw await readHttpError(response)
+    return ManyEmployeesResultSchema.parse(await response.json())
   })
-  if (!response.ok) throw await readHttpError(response)
-  return ManyEmployeesResultSchema.parse(await response.json())
-}
